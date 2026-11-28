@@ -27,6 +27,8 @@ CCM = '20261005120000_community_comment_count_visible'
 ENM = '20261005130000_community_challenges_en'
 DM = 'direct_messages'
 DMM = '20261020130000_community_direct_messages'
+PB = 'privacy_bounds'
+PBM = '20261128120000_community_privacy_bounds'
 CASES = [
   # ── hồ sơ ──
   dict(suite=F, id='1', mig=FM, how='trigger không gạt is_official khi TẠO',
@@ -1476,4 +1478,30 @@ CASES += [
   # round 3 (AUD-10): một khoá ngoại Cộng đồng mất index thì FK1 phải đỏ
   dict(suite='fk_indexes', id='FK1', mig='20261112130100_community_fk_indexes', how='bỏ index của community_likes.user_id',
        old='CREATE INDEX IF NOT EXISTS idx_community_likes_user_id ON public.community_likes (user_id);\n', new='', expect='FK1 '),
+  # Master Audit 28/11 SEC-07 + SEC-14 (`20261128120000_community_privacy_bounds.sql`)
+  dict(suite=PB, id='PB1', mig=PBM, how='anon gọi được community_blocked_with',
+       old='REVOKE EXECUTE ON FUNCTION public.community_blocked_with(uuid) FROM PUBLIC, anon;',
+       new='GRANT EXECUTE ON FUNCTION public.community_blocked_with(uuid) TO anon;', expect='PB1 '),
+  dict(suite=PB, id='PB1b', mig=PBM, how='community_blocked_between quay lại SECURITY DEFINER',
+       old="LANGUAGE sql STABLE SECURITY INVOKER SET search_path = public\nAS $$\n  SELECT CASE",
+       new="LANGUAGE sql STABLE SECURITY DEFINER SET search_path = public\nAS $$\n  SELECT CASE", expect='PB1b '),
+  dict(suite=PB, id='PB1c', mig=PBM, how='nhánh nội bộ (vai chủ: policy, trigger) không còn đọc dòng chặn',
+       old="    ELSE EXISTS (\n      SELECT 1 FROM public.community_blocks\n      WHERE (blocker_id = a AND blocked_id = b) OR (blocker_id = b AND blocked_id = a))",
+       new="    ELSE false", expect='PB1c '),
+  dict(suite=PB, id='PB2', mig=PBM, how='người ngoài (không là a, không là b) vẫn nhận một câu trả lời khác false',
+       old="           ELSE false END", new="           ELSE true END", expect='PB2 '),
+  dict(suite=PB, id='PB3', mig=PBM, how='bỏ REVOKE của dm_can_message',
+       old='REVOKE EXECUTE ON FUNCTION public.dm_can_message(uuid, uuid) FROM PUBLIC, anon, authenticated;\n',
+       new='', expect='PB3 '),
+  dict(suite=PB, id='PB4', mig=PBM, how='community_blocked_with chỉ nhìn chiều "mình chặn người kia"',
+       old=" OR (blocker_id = p_other AND blocked_id = auth.uid())", new='', expect='PB4 '),
+  dict(suite=PB, id='PB5b', mig=PBM, how='community_blocked_with trả true cho mọi cặp',
+       old="  SELECT EXISTS (\n    SELECT 1 FROM public.community_blocks\n    WHERE (blocker_id = auth.uid()",
+       new="  SELECT true OR EXISTS (\n    SELECT 1 FROM public.community_blocks\n    WHERE (blocker_id = auth.uid()", expect='PB5b '),
+  dict(suite=PB, id='PB6', mig=PBM, how='nới trần workout 2 KB',
+       old='octet_length(NEW.workout::text) > 2048', new='octet_length(NEW.workout::text) > 2048000', expect='PB6 '),
+  dict(suite=PB, id='PB7', mig=PBM, how='bỏ chốt workout phải là object',
+       old="jsonb_typeof(NEW.workout) <> 'object' OR ", new='', expect='PB7 '),
+  dict(suite=PB, id='PB8', mig=PBM, how='nới trần last_text',
+       old='char_length(NEW.last_text) > 140 THEN', new='char_length(NEW.last_text) > 1400 THEN', expect='PB8 '),
 ]

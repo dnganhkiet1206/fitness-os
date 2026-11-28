@@ -46,4 +46,4 @@ SELECT dm_send(dm_open('bb070000-0000-4000-8000-0000000000d4'), '', jsonb_build_
 DO $$ BEGIN ASSERT (SELECT char_length(last_text) FROM dm_threads) = 140, 'PB8 tiêu đề workout vào last_text không cắt 140'; END $$;
 RESET ROLE;
 
-\echo 'TẤT CẢ 8 KỊCH BẢN RIÊNG TƯ + GIỚI HẠN TIN NHẮN ĐÚNG'
+\echo 'TẤT CẢ 12 KỊCH BẢN RIÊNG TƯ + GIỚI HẠN TIN NHẮN ĐÚNG'
