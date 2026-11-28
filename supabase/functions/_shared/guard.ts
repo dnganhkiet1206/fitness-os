@@ -191,6 +191,8 @@ export async function readJsonCapped(req: Request, maxBytes: number): Promise<{ 
 export interface Caller {
   userId: string;
   supabase: SupabaseClient;
+  /** The verified token's claims — `delete-account` reads `amr` (SEC-06). */
+  claims: Record<string, unknown>;
 }
 
 /**
@@ -212,7 +214,9 @@ export async function requireUser(req: Request): Promise<Caller | Response> {
 
   const token = authHeader.replace("Bearer ", "");
   const { data, error } = await supabase.auth.getClaims(token);
-  const claims = data?.claims as { sub?: string; role?: string; aud?: string | string[] } | undefined;
+  const claims = data?.claims as
+    | { sub?: string; role?: string; aud?: string | string[]; [k: string]: unknown }
+    | undefined;
 
   // `sub` is what the anon key lacks; `role` is what tells a user token from
   // a service one. Both, or nothing.
@@ -233,7 +237,7 @@ export async function requireUser(req: Request): Promise<Caller | Response> {
     return json({ error: "Unauthorized" }, 401);
   }
 
-  return { userId: claims.sub, supabase };
+  return { userId: claims.sub, supabase, claims };
 }
 
 /**

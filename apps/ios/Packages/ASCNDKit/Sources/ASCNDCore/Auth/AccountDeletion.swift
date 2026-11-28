@@ -17,14 +17,16 @@ public enum AccountDeletion: Sendable, Hashable {
   case unconfirmed
   /// Chưa có phiên (không gửi gì).
   case notSignedIn
+  /// Server đòi đăng nhập lại (`403 reauth_required`, SEC-06): lần đăng nhập
+  /// đã quá 10 phút hay phiên mở từ link email. Chưa có gì bị xoá.
+  case reauthRequired
 
   /// Đọc phản hồi của hàm: mã HTTP + thân JSON (`{"ok":true}` / `{"error","partial"}`).
   public static func outcome(status: Int, body: Data?) -> AccountDeletion {
     if (200..<300).contains(status) { return .deleted }
-    let partial = body
-      .flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
-      .flatMap { $0["partial"] as? Bool } ?? false
-    return .failed(partial: partial)
+    let object = body.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+    if status == 403, object?["error"] as? String == "reauth_required" { return .reauthRequired }
+    return .failed(partial: object?["partial"] as? Bool ?? false)
   }
 
   /// Lỗi trước khi yêu cầu kịp rời máy: không mạng, không phân giải / không nối
@@ -46,5 +48,7 @@ public enum AccountDeletion: Sendable, Hashable {
 
 /// Cổng gọi hàm xoá — bản Supabase ở `ASCNDBackend`.
 public protocol AccountDeleter: Sendable {
-  func deleteAccount() async -> AccountDeletion
+  /// `appleAuthorizationCode`: mã của lần đăng nhập lại bằng Apple ngay trước
+  /// đó — server dùng để thu hồi quyền Sign in with Apple (5.1.1(v)).
+  func deleteAccount(appleAuthorizationCode: String?) async -> AccountDeletion
 }

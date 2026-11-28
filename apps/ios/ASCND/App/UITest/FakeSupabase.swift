@@ -384,6 +384,11 @@
     }
 
     private func function(_ name: String, _ body: JSONValue?) -> Reply {
+      // Xoá tài khoản (SEC-06): máy chủ giả KHÔNG bao giờ xoá; nó đáp như hàm thật khi
+      // phiên chưa đăng nhập lại — phiên giả không có `amr` — để kiểm đường báo lỗi ấy.
+      if name == EdgeFunction.Name.deleteAccount.rawValue {
+        return Reply(status: 403, body: Data(#"{"error":"reauth_required","partial":false}"#.utf8))
+      }
       if name == EdgeFunction.Name.coach.rawValue {
         // Câu mồi cho kiểm lỗi luồng (KOA-T06/T07/T09): "#cut" → luồng đứt không có [DONE];
         // "#quota" → 429 với thân lỗi thật của `guard.ts`; "#slow" → byte đầu sau 12 giây.

@@ -44,7 +44,7 @@ public struct SettingsView: View {
   var healthAvailable = false
   /// Xoá tài khoản (App Store 5.1.1(v); 16/10, chủ dự án: "không có tuỳ chọn xoá
   /// tài khoản"). `nil` → không hiện hàng.
-  var deleteAccount: (@MainActor () async -> AccountDeletion)?
+  var deleteAccount: (@MainActor (_ appleAuthorizationCode: String?) async -> AccountDeletion)?
   /// Tắt / bật lại đồng bộ Apple Health (Kiệt 01/11: công tắc ở Cài đặt).
   var healthPause: HealthPause?
 
@@ -57,8 +57,10 @@ public struct SettingsView: View {
   @AppStorage(KoaSound.offKey) private var koaSoundOff = false
   @State private var passwordChanged = false
   @Environment(\.dismiss) private var dismiss
-  @State private var deleting = false
-  @State private var deleteResult: AccountDeletion?
+  /// Luồng xoá tài khoản (SEC-06) — state sống ở `AppServices`, không ở đây: trang này bị
+  /// dựng lại khi hộp thoại hiện lên (xem `AccountDeletionFlow`).
+  @State private var localDeletionFlow = AccountDeletionFlow()
+  private var deletion: AccountDeletionFlow { services?.accountDeletionFlow ?? localDeletionFlow }
   @State private var selectedTheme: String
 
   /// Theme như RN `settings.tsx`: "Theo máy" đứng đầu (mặc định), rồi sáng, tối.
@@ -77,14 +79,15 @@ public struct SettingsView: View {
     ("vi", "Tiếng Việt"), ("en", "English"), ("es", "Español"),
   ]
 
-  private func runDelete() {
+  private func runDelete(appleAuthorizationCode: String?) {
     guard let deleteAccount else { return }
-    deleting = true
-    deleteResult = nil
+    let flow = deletion
+    flow.deleting = true
+    flow.result = nil
     Task {
-      let result = await deleteAccount()
-      deleting = false
-      deleteResult = result
+      let result = await deleteAccount(appleAuthorizationCode)
+      flow.deleting = false
+      flow.result = result
     }
   }
 
@@ -93,16 +96,26 @@ public struct SettingsView: View {
   @ViewBuilder private var deleteFooter: some View {
     VStack(alignment: .leading, spacing: 4) {
       Button(role: .destructive) {
+        let flow = deletion
         ConfirmAlert.present(
           title: String(localized: "settings.delete.title"),
           message: String(localized: "settings.delete.message"),
           confirm: String(localized: "settings.delete.confirm"),
           cancel: String(localized: "settings.cancel"),
-          action: runDelete)
+          // Xác nhận xong thì đăng nhập lại (SEC-06) rồi mới xoá. Tấm đăng nhập lại do
+          // UIKit trình bày (xem `DeleteReauthSheet.present`); không có `AppServices`
+          // (preview) thì không có phiên để hỏi, không có gì để xoá.
+          action: {
+            flow.result = nil
+            guard let services else { return }
+            DeleteReauthSheet.present(services: services) { code in
+              runDelete(appleAuthorizationCode: code)
+            }
+          })
       } label: {
         HStack(spacing: 6) {
-          if deleting { ProgressView().controlSize(.small) }
-          Text(deleting ? String(localized: "settings.delete.progress") : String(localized: "settings.delete"))
+          if deletion.deleting { ProgressView().controlSize(.small) }
+          Text(deletion.deleting ? String(localized: "settings.delete.progress") : String(localized: "settings.delete"))
             .font(DS.TextStyle.footnote.weight(.semibold))
         }
         .frame(minHeight: 44)
@@ -110,8 +123,8 @@ public struct SettingsView: View {
       }
       .buttonStyle(.plain)
       .foregroundStyle(DS.Color.destructive.swiftUI)
-      .disabled(deleting)
-      if let deleteResult, let text = Self.deleteText(deleteResult) {
+      .disabled(deletion.deleting)
+      if let result = deletion.result, let text = Self.deleteText(result) {
         Text(text)
           .font(DS.TextStyle.footnote)
           .foregroundStyle(DS.Color.destructive.swiftUI)
@@ -130,6 +143,7 @@ public struct SettingsView: View {
     case .offline: String(localized: "settings.delete.offline")
     case .unconfirmed: String(localized: "settings.delete.unconfirmed")
     case .notSignedIn: String(localized: "settings.delete.failed")
+    case .reauthRequired: String(localized: "settings.delete.reauthRequired")
     }
   }
 
@@ -151,7 +165,7 @@ public struct SettingsView: View {
     healthSync: (@MainActor () async throws(HealthSync.Failure) -> Void)? = nil,
     healthConnected: (@MainActor () async -> Bool)? = nil,
     phoneSteps: PhoneSteps? = nil,
-    deleteAccount: (@MainActor () async -> AccountDeletion)? = nil,
+    deleteAccount: (@MainActor (_ appleAuthorizationCode: String?) async -> AccountDeletion)? = nil,
     healthPause: HealthPause? = nil
   ) {
     self.account = account
