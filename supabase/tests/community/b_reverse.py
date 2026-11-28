@@ -220,6 +220,14 @@ COVERAGE_OK = {
                'công khai cuối cùng trước lượt anon (lỗi #14 của 35), không khi migration sai. '
                'Mọi phép phá migration làm bài mới không công khai đều bị 19/20 bắt trước.',
     },
+    'privacy_bounds': {
+        'PB3b': 'đối chứng: REVOKE của dm_can_message không được làm hỏng dm_open (gọi nó bên trong, '
+                'dưới quyền chủ hàm). Chủ hàm là superuser trong cụm thử nên không phép phá quyền nào '
+                'của migration với tới; PB3 canh chính REVOKE.',
+        'PB5': 'policy theo dõi gọi community_blocked_between(follower_id = auth.uid(), followee_id): '
+               'CÙNG nhánh `auth.uid() = a` với PB4, nên mọi phép phá làm PB5 xanh sai đều làm PB4 '
+               'đỏ trước (đo: ca PB4).',
+    },
     'notifications': {
         'N4': 'thích lại đi đúng đường của N2 (trigger) sau N3 (dọn): mọi phép phá làm N4 lệch '
               '— trigger mất, dọn mất — bị N2/N3 bắt trước. Khác N10: thông báo theo dõi đầu '
