@@ -1,5 +1,12 @@
 # Backend & Supabase audit reports
 
+> **28/11/2026 (Master Audit P3-05 / D-21):** Round 1 and Round 2 were written on 12/11 on
+> the branch `agent/c/backend-audits` (commit `00d045c7`) and never merged. They are
+> committed here unchanged, so the history can be found in the repo. Current status of
+> every R1/R2 finding is in the Master Audit's historical reconciliation (28/11). Findings
+> below are stated against `b19e9822` and are NOT current. Later material in this folder:
+> `round-3/`, `2026-11-28-live-checks.md`.
+
 Read-only audit artifacts. No code was modified to produce them.
 
 - **Audited tip:** `b19e9822` (`native/ios-rewrite`, Merge PR #868, 2026-11-10 13:22 CST).
