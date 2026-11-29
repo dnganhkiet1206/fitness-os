@@ -344,7 +344,6 @@ public enum KoaGains {
     // Tuần (theo ngày T2) có buổi nặng / cardio — ngày nghỉ của tuần ấy mới được Gains.
     let trainedWeeks = Set(kinds.filter { $0.value.active }.keys.map(monday))
     func isActive(_ d: LocalDate) -> Bool { kinds[d]?.active ?? false }
-    var weekTarget = week.target(week: monday(first), active: isActive)
     var s = State.zero
     var weekSessions = 0
     var weekPaid = false
@@ -356,7 +355,6 @@ public enum KoaGains {
         weekSessions = 0
         weekPaid = false
         weekRests = 0
-        weekTarget = week.target(week: day, active: isActive)
       }
       let kind = kinds[day]
       var gain = 0
@@ -378,6 +376,11 @@ public enum KoaGains {
         }
         // KOA-T20: buổi thứ 7 tập liền không có Gains riêng nhưng vẫn tính cho "đủ tuần" (như Tuần của Koa).
         weekSessions += 1
+        // Đích tuần TẠI ngày này: chỉ biết buổi đã tập tới hôm nay. Ngày Tạm nghỉ phía sau mà chưa tập
+        // vẫn được trừ, như lúc người dùng thật sự ở ngày này. Thưởng đủ tuần vì vậy khoá vào ngày đã
+        // nhận: tập thêm vào một ngày Tạm nghỉ sau đó không dời thưởng sang ngày mới (Kiệt 29/11,
+        // "khoá vào ngày đã nhận"; phát hiện của test thuộc tính #1031).
+        let weekTarget = week.target(week: monday(day), active: { $0 <= day && isActive($0) })
         if !weekPaid, weekTarget > 0, weekSessions >= weekTarget {
           gain += fullWeek
           weekPaid = true
