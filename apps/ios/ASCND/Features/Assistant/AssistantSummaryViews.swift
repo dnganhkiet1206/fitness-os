@@ -16,24 +16,6 @@ struct AssistantSurface: ViewModifier {
   }
 }
 
-/// Nhãn nhỏ đầu thẻ: icon + tên mảng, màu của mảng.
-struct AssistantCaption: View {
-  let symbol: String
-  let text: String
-  let tint: Color
-
-  var body: some View {
-    Label {
-      Text(verbatim: text)
-    } icon: {
-      Image(systemName: symbol)
-    }
-    .font(.system(size: 13, weight: .semibold))
-    .foregroundStyle(tint)
-    .labelStyle(.titleAndIcon)
-  }
-}
-
 enum AssistantText {
   /// "hôm qua" / "Thứ Ba".
   static func dayText(_ d: LocalDate) -> String {
@@ -88,37 +70,6 @@ enum AssistantText {
     case .sleep: String(localized: "metric.sleep")
     case .kcal: String(localized: "metric.kcal")
     case .hr: String(localized: "metric.hr")
-    }
-  }
-}
-
-/// Đường nhỏ, điểm cuối tô đậm.
-private struct Sparkline: View {
-  let values: [Double]
-
-  var body: some View {
-    if values.count >= 2 {
-      let lo = values.min() ?? 0
-      let hi = values.max() ?? 1
-      let span = max(hi - lo, 0.001)
-      GeometryReader { g in
-        let pts = values.enumerated().map { i, v in
-          CGPoint(
-            x: g.size.width * CGFloat(i) / CGFloat(values.count - 1),
-            y: g.size.height - 4 - (g.size.height - 8) * CGFloat((v - lo) / span))
-        }
-        ZStack {
-          Path { p in
-            p.addLines(pts)
-          }
-          .stroke(DS.Color.metricRose.swiftUI, style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
-          if let last = pts.last {
-            Circle().fill(DS.Color.metricRose.swiftUI).frame(width: 7, height: 7).position(last)
-          }
-        }
-      }
-      .frame(width: 86, height: 40)
-      .accessibilityHidden(true)
     }
   }
 }
