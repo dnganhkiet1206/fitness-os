@@ -17,18 +17,34 @@ public enum Experiments {
     public let variants: [String]
     /// `false` = ai cũng ở nhóm đối chứng và nhãn không nhắc tới thí nghiệm này.
     public let active: Bool
+    /// Ngày bắt đầu (thí nghiệm đổi luật tính, như `missed_bonus`): luật mới chỉ áp từ ngày này.
+    public let startedOn: LocalDate?
 
-    public init(name: String, variants: [String], active: Bool) {
+    public init(name: String, variants: [String], active: Bool, startedOn: LocalDate? = nil) {
       self.name = name
       self.variants = variants
       self.active = active
+      self.startedOn = startedOn
     }
 
     public var control: String { variants.first ?? "control" }
   }
 
-  /// Các thí nghiệm đang khai báo. Trống: chưa có thí nghiệm nào được duyệt.
-  public static let all: [Experiment] = []
+  /// Thưởng Gains nhỏ cho buổi trong lịch đầu tiên sau đúng một buổi lỡ (29/11; báo cáo Phòng thí nghiệm
+  /// ASCND số 1; Kiệt giao agent quyết). **TẮT**: bật = đặt `active: true` và `startedOn` là ngày bật — một
+  /// quyết định của Kiệt khi có TestFlight. Câu hỏi: thưởng có làm tăng tỉ lệ tập buổi kế tiếp sau một
+  /// lần lỡ không (`comeback_session`, `workout_completed` theo nhãn `exp`).
+  public static let missedBonus = Experiment(name: "missed_bonus", variants: ["control", "bonus"], active: false)
+
+  /// Các thí nghiệm đang khai báo. Thí nghiệm tắt không đổi hành vi và không vào nhãn đo lường.
+  public static let all: [Experiment] = [missedBonus]
+
+  /// Ngày bắt đầu thưởng `missed_bonus` cho người này (`KoaGains.Week.comebackBonusFrom`); `nil` khi thí
+  /// nghiệm tắt, chưa có ngày bắt đầu, hay người này ở nhóm đối chứng.
+  public static func comebackBonusFrom(userId: String?, experiment e: Experiment = missedBonus) -> LocalDate? {
+    guard e.active, let start = e.startedOn, variant(e, userId: userId) == "bonus" else { return nil }
+    return start
+  }
 
   /// Trần độ dài nhãn — trùng trần token của `TelemetryScrubber.isToken`.
   public static let maxLabelLength = 64

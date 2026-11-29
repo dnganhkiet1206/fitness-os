@@ -18,8 +18,28 @@ struct ExperimentsTests {
   }
 
   @Test func noExperimentIsRunningByDefault() {
-    #expect(Experiments.all.isEmpty)
-    #expect(Experiments.label(userId: "8f14e45f-ceea-467a-9f2b-3c2a1d5e9b10") == nil)
+    // `missed_bonus` khai báo nhưng TẮT (29/11): không nhãn, không ai được thưởng.
+    #expect(Experiments.all.allSatisfy { !$0.active })
+    #expect(Experiments.all.map(\.name) == ["missed_bonus"])
+    for id in Self.ids(500, seed: 9) {
+      #expect(Experiments.label(userId: id) == nil)
+      #expect(Experiments.comebackBonusFrom(userId: id) == nil)
+    }
+  }
+
+  @Test func missedBonusOnlyForTheBonusGroupOnceStarted() {
+    let start = LocalDate("2027-01-04")!
+    let on = Experiments.Experiment(name: "missed_bonus", variants: ["control", "bonus"], active: true, startedOn: start)
+    let noDate = Experiments.Experiment(name: "missed_bonus", variants: ["control", "bonus"], active: true)
+    var bonus = 0
+    for id in Self.ids(2000, seed: 10) {
+      let from = Experiments.comebackBonusFrom(userId: id, experiment: on)
+      #expect(from == nil || from == start)
+      #expect((from != nil) == (Experiments.variant(on, userId: id) == "bonus"))
+      #expect(Experiments.comebackBonusFrom(userId: id, experiment: noDate) == nil, "chưa có ngày bắt đầu thì không bật")
+      if from != nil { bonus += 1 }
+    }
+    #expect(abs(Double(bonus) / 2000 - 0.5) < 0.05)
   }
 
   @Test func fnvMatchesTheReferenceVectors() {
