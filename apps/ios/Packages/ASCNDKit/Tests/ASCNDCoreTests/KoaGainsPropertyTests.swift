@@ -69,7 +69,9 @@ import Testing
         spells.append(KoaPause(start: s, last: s.adding(days: pick(&r, KoaPause.maxDays))))
       }
     }
-    let week = KoaGains.Week(planned: planned, rest: rest, overrides: overrides, pauses: KoaPauseLog(spells))
+    var week = KoaGains.Week(planned: planned, rest: rest, overrides: overrides, pauses: KoaPauseLog(spells))
+    // Thí nghiệm `missed_bonus` bật ở một nửa số lịch sử, từ một ngày ngẫu nhiên (29/11).
+    if chance(&r, 50) { week.comebackBonusFrom = start.adding(days: pick(&r, span)) }
     return History(days: days, week: week, today: start.adding(days: span - 1 + pick(&r, 10)))
   }
 
@@ -144,7 +146,9 @@ import Testing
           session = KoaGains.cardioSession
         }
         // ↳ G5: ngày liền thứ 7+ chỉ còn thưởng đủ tuần.
-        #expect(b.points == session + (b.fullWeek ? KoaGains.fullWeek : 0), "G5: Gains ngày \(date) = \(b.points)")
+        #expect(
+          b.points == session + (b.fullWeek ? KoaGains.fullWeek : 0) + (b.comeback ? KoaGains.comebackAfterMiss : 0),
+          "G5: Gains ngày \(date) = \(b.points)")
         if b.streak > KoaGains.maxActiveStreak {
           #expect(!b.planned && !b.personalRecord && !b.overload, "G5: ngày liền thứ \(b.streak) vẫn có thưởng buổi")
         }
@@ -271,5 +275,44 @@ import Testing
     let ledger = KoaGains.ledger([monday, wednesday], week: week, today: mon.adding(days: 2))
     #expect(ledger[0].1.fullWeek && ledger[0].1.points == KoaGains.plannedSession + KoaGains.fullWeek)
     #expect(!ledger[1].1.fullWeek && ledger[1].1.points == KoaGains.plannedSession)
+  }
+
+  // MARK: G9 — thí nghiệm `missed_bonus` (29/11, tắt mặc định)
+
+  /// G9: thưởng quay lại chỉ ở ngày tập nặng trong lịch, từ ngày bật, tối đa một lần mỗi tuần, và đúng khi
+  /// buổi trong lịch liền trước bị lỡ còn buổi trước nữa đã tập (Tạm nghỉ không tính). Bật lên không đổi
+  /// Gains của những ngày trước ngày bật; tắt (`nil`) thì không ai được thưởng.
+  @Test(arguments: seeds) func comebackBonusFollowsTheExperimentRule(seed: UInt64) {
+    var r = SplitMix64(seed: seed)
+    var h = Self.history(&r)
+    let from = h.week.comebackBonusFrom ?? Self.origin.adding(days: 30)
+    h.week.comebackBonusFrom = from
+    let active = Set(h.days.filter { $0.kind != .walk && $0.date <= h.today }.map(\.date))
+    let heavy = Set(h.days.filter { $0.kind == .heavy }.map(\.date))
+    var paid: Set<LocalDate> = []
+    for (date, b) in KoaGains.ledger(h.days, week: h.week, today: h.today) where b.comeback {
+      // Cách tính độc lập: hai ngày trong lịch (không Tạm nghỉ) gần nhất trước `date`.
+      let prior = (1...14).map { date.adding(days: -$0) }.filter { h.week.isPlanned($0) && !h.week.pauses.contains($0) }
+      #expect(date >= from && b.planned && heavy.contains(date) && b.streak <= KoaGains.maxActiveStreak, "G9: \(date) \(b)")
+      #expect(prior.count >= 2 && !active.contains(prior[0]) && active.contains(prior[1]), "G9: \(date) không phải sau đúng một lần lỡ")
+      #expect(paid.insert(date.weekStart).inserted, "G9: thưởng hai lần tuần \(date.weekStart)")
+    }
+    // Trước ngày bật: như khi tắt.
+    var off = h.week
+    off.comebackBonusFrom = nil
+    let before = from.adding(days: -1)
+    #expect(KoaGains.compute(h.days, week: h.week, today: before) == KoaGains.compute(h.days, week: off, today: before), "G9: đổi Gains quá khứ")
+    #expect(KoaGains.ledger(h.days, week: off, today: h.today).allSatisfy { !$0.1.comeback }, "G9: tắt mà vẫn thưởng")
+  }
+
+  /// Ví dụ: lịch T2 / T4 / T6; tập T2, lỡ T4, tập T6 → T6 được +3. Tập tiếp T2 tuần sau (không lỡ) → không thưởng.
+  @Test func comebackBonusExample() {
+    let mon = Self.origin
+    var week = KoaGains.Week(planned: [0, 2, 4], rest: [])
+    week.comebackBonusFrom = mon
+    let days = [0, 4, 7].map { KoaGains.Day(date: mon.adding(days: $0), personalRecord: false, kind: .heavy) }
+    let ledger = KoaGains.ledger(days, week: week, today: mon.adding(days: 7))
+    #expect(ledger.map(\.1.comeback) == [false, true, false])
+    #expect(ledger[1].1.points == KoaGains.plannedSession + KoaGains.comebackAfterMiss)
   }
 }
