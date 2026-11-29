@@ -84,8 +84,28 @@ jobs:
       # thành gói tải riêng. Ảnh runner thiếu thì tải (~700 MB), có rồi thì bỏ qua.
       - name: Metal Toolchain
         run: xcrun -f metal >/dev/null 2>&1 || xcodebuild -downloadComponent MetalToolchain
-      - name: Cài XcodeGen + Periphery
-        run: brew install xcodegen periphery
+      # Periphery: repo gốc peripheryapp/periphery bị archive 12/08/2026, tap Homebrew của họ archive
+      # 14/09/2026, formula homebrew-core deprecated và bị tắt 12/08/2027. Không có bản kế nhiệm đáng tin
+      # (các fork 0–14 sao). Kiệt duyệt 29/11: ghim bản phát hành chính thức CUỐI CÙNG (3.8.0, kèm
+      # libIndexStore.dylib), tải thẳng từ GitHub Releases, kiểm SHA-256 (tự tính 29/11 — repo không công bố
+      # checksum). Xcode mới làm hỏng định dạng index store thì job này đỏ nhưng vẫn continue-on-error;
+      # lúc ấy mới cần công cụ khác.
+      - name: Cài XcodeGen + Periphery (ghim 3.8.0)
+        env:
+          PERIPHERY_VERSION: 3.8.0
+          PERIPHERY_SHA256: 07d4e286e31dd79164df39097e0b59f533c94badbe18158464a455ea88a166d7
+        run: |
+          set -euo pipefail
+          brew install xcodegen
+          dir="$RUNNER_TEMP/periphery"
+          mkdir -p "$dir"
+          curl -fsSL -o "$dir/periphery.zip" \
+            "https://github.com/peripheryapp/periphery/releases/download/${PERIPHERY_VERSION}/periphery-${PERIPHERY_VERSION}.zip"
+          echo "${PERIPHERY_SHA256}  $dir/periphery.zip" | shasum -a 256 -c -
+          unzip -q -o "$dir/periphery.zip" -d "$dir"
+          chmod +x "$dir/periphery"
+          echo "$dir" >> "$GITHUB_PATH"
+          "$dir/periphery" version
       - name: XcodeGen
         working-directory: apps/ios
         run: xcodegen generate
