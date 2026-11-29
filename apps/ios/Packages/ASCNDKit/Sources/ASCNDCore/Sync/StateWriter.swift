@@ -82,6 +82,11 @@ public final class StateWriter {
 
   @ObservationIgnored public var environment: Environment
   @ObservationIgnored private var entries: [String: Entry] = [:]
+  /// Khoá có lượt gửi đang bay mà ý của nó đã bị bỏ (`remove` / `clear`) — lượt ấy vẫn chạy tới khi
+  /// về. Ý mới cùng khoá phải xếp SAU nó, và phản hồi của nó không được quyết định ý mới (phát hiện
+  /// của test thuộc tính 29/11, #1033: trước đây ý mới mở lượt thứ hai song song, rồi phản hồi cũ ghi
+  /// đè `server` của ý mới, hay về `.gone` thì bỏ nhầm ý mới).
+  @ObservationIgnored private var orphaned: Set<String> = []
   @ObservationIgnored private var persistence: (any StateIntentPersistence)?
   /// Lần lưu / nạp gần nhất hỏng — ý trong bộ nhớ vẫn đúng, nhưng đĩa đang đi
   /// sau; lần lưu sau thử lại. `false` khi chưa gắn nơi lưu nào.
@@ -115,7 +120,8 @@ public final class StateWriter {
     }
     var added = false
     for intent in loaded where entries[intent.key] == nil {
-      entries[intent.key] = Entry(desired: intent.desired, server: intent.server, send: nil, inFlight: false)
+      entries[intent.key] = Entry(
+        desired: intent.desired, server: intent.server, send: nil, inFlight: orphaned.contains(intent.key))
       added = true
     }
     // Lưu lại hợp nhất (ý đang sống có thể mới hơn đĩa). Trống hoàn toàn
@@ -136,7 +142,8 @@ public final class StateWriter {
       if !e.inFlight { e.server = server }
       entries[key] = e
     } else {
-      entries[key] = Entry(desired: value, server: server, send: send, inFlight: false)
+      // Lượt cũ của khoá này còn bay (ý của nó đã bị bỏ): xếp sau nó, không mở lượt thứ hai.
+      entries[key] = Entry(desired: value, server: server, send: send, inFlight: orphaned.contains(key))
     }
     persist()
     let entry = entries[key]!
@@ -201,7 +208,8 @@ public final class StateWriter {
   /// khi khoá không có ý nào.
   @discardableResult
   public func remove(key: String) -> Bool {
-    guard entries[key] != nil else { return false }
+    guard let e = entries[key] else { return false }
+    if e.inFlight { orphaned.insert(key) }
     entries[key] = nil
     persist()
     notify()
@@ -219,6 +227,7 @@ public final class StateWriter {
   /// Đăng xuất: ý thuộc về người đã tạo ra nó — bỏ cả trong bộ nhớ lẫn trên
   /// đĩa, để ý của người này không sống sang phiên của người khác.
   public func clear() {
+    for (key, e) in entries where e.inFlight { orphaned.insert(key) }
     entries.removeAll()
     persist()
     notify()
@@ -270,6 +279,10 @@ public final class StateWriter {
   }
 
   private func finished(_ key: String, sent: Bool, result: SendResult) {
+    if orphaned.remove(key) != nil {
+      settleOrphan(key, sentOK: result == .ok ? sent : nil)
+      return
+    }
     guard var e = entries[key] else { return }
     e.inFlight = false
     if result == .gone {
@@ -296,7 +309,33 @@ public final class StateWriter {
     environment.onSettled(key)
   }
 
+  /// Lượt của một ý đã bị bỏ vừa về. Không báo gone / lỗi (ý ấy không còn), không quyết định ý mới:
+  /// chỉ cập nhật giá trị server khi lượt ấy thật sự ghi được (`sentOK`), rồi gửi ý mới nếu còn khác.
+  /// `.gone` của lượt cũ cũng không bỏ ý mới — lượt của chính ý mới sẽ tự nhận `.gone` nếu đúng vậy.
+  private func settleOrphan(_ key: String, sentOK: Bool?) {
+    guard var e = entries[key] else {
+      environment.onSettled(key)
+      return
+    }
+    e.inFlight = false
+    if let sentOK { e.server = sentOK }
+    entries[key] = e
+    persist()
+    start(key)
+    if entries[key] == nil {
+      // Ý mới trùng giá trị server vừa ghi: xong, không gửi gì (`start` đã báo đổi).
+      environment.onSettled(key)
+    } else if entries[key]?.inFlight == false {
+      // Đang mất mạng, hay ý khôi phục chưa có `send`: đợi `flush` / `adopt`.
+      notify()
+    }
+  }
+
   private func failed(_ key: String, _ error: any Error) {
+    if orphaned.remove(key) != nil {
+      settleOrphan(key, sentOK: nil)
+      return
+    }
     guard var e = entries[key] else { return }
     e.inFlight = false
     if environment.isOffline(error) {
