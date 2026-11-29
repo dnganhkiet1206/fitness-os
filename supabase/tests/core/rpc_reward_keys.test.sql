@@ -47,7 +47,10 @@ DO $$ DECLARE m date := pg_temp.monday(); k text := pg_temp.picked(pg_temp.monda
   ASSERT public.reward_amount_for(format('ch:%s:%s:%s', pg_temp.tier(off), m, off)) IS NULL, 'K3 thử thách của tuần khác vẫn có giá';
   ASSERT public.reward_amount_for(format('ch:silver:%s:koa_week', m + 1)) IS NULL, 'K3 ngày không phải thứ Hai vẫn có giá';
   ASSERT public.reward_amount_for(format('ch:silver:%s:koa_week', pg_temp.monday(3))) IS NULL, 'K3 tuần quá cũ vẫn có giá';
-  ASSERT public.reward_amount_for(format('ch:silver:%s:koa_week', pg_temp.monday(-1))) IS NULL, 'K3 tuần tương lai vẫn có giá';
+  -- Thứ Hai cách HAI tuần, không phải tuần sau: hàm cố ý nhận `v_date <= hôm nay + 1` (máy ở
+  -- múi giờ đi trước UTC đã sang thứ Hai), nên vào Chủ nhật UTC thứ Hai tuần sau là hợp lệ và
+  -- `monday(-1)` làm ca này đỏ mỗi Chủ nhật (CI #1026, 29/11 00:01 UTC).
+  ASSERT public.reward_amount_for(format('ch:silver:%s:koa_week', pg_temp.monday(-2))) IS NULL, 'K3 tuần tương lai vẫn có giá';
   ASSERT public.reward_amount_for('ch:silver:2026-13-40:koa_week') IS NULL, 'K3 ngày hỏng vẫn có giá';
   ASSERT public.reward_amount_for('ch:silver:koa_week') IS NULL, 'K3 thiếu phần vẫn có giá';
 END $$;
