@@ -125,13 +125,10 @@ import Testing
       let p = r.pick(100)
       h.resume.resume(returning: p < 70 ? .ok : p < 78 ? .gone : p < 90 ? .offline : .boom)
     case 80..<86:
-      // Chỉ khoá không đang bay: `remove` lúc đang bay là phản ví dụ đã ghim
-      // (`StateWriterRemoveInFlightTests`).
+      // Cả khoá đang bay (phản ví dụ 29/11, đã sửa: lượt cũ vẫn chạy, ý mới xếp sau nó).
       let key = keys[r.pick(keys.count)]
-      guard !r.server.held.contains(where: { $0.key == key }) else { return }
       if r.writer.remove(key: key) { r.dropped.insert(key) }
     case 86..<88:
-      guard r.server.held.isEmpty else { return }
       r.writer.clear()
       r.dropped.formUnion(keys)
     default:
@@ -227,34 +224,66 @@ import Testing
   }
 }
 
-/// Phản ví dụ S1 (test thuộc tính, 29/11), GHIM hành vi hiện tại, chờ Kiệt — không sửa trong PR test.
+/// Phản ví dụ S1 (test thuộc tính 29/11, #1033), đã sửa theo quyết định của Kiệt (29/11, "Sửa").
 ///
-/// `remove(key:)` / `clear()` lúc khoá đang bay xoá luôn cờ `inFlight`. `set` kế tiếp cùng khoá mở lượt
-/// thứ hai trong khi lượt cũ chưa về (phá luật "mỗi khoá một lượt bay"), và khi lượt cũ về sau, nó ghi
-/// `server` của ý MỚI bằng giá trị cũ (phá luật "phản hồi cũ không ghi đè"); về `.gone` thì bỏ nhầm ý mới.
-/// Hiện ít khả năng xảy ra: `remove` chỉ dọn khoá đã qua ngày, `clear` lúc đăng xuất và khoá mang id
-/// riêng của từng người. Sửa đúng là giữ dấu lượt đang bay (hay số thế hệ) qua `remove` / `clear`.
+/// `remove(key:)` / `clear()` lúc khoá đang bay: lượt cũ vẫn chạy tới khi về, ý mới cùng khoá xếp SAU
+/// nó (không mở lượt thứ hai), và phản hồi của lượt cũ không quyết định ý mới: `.ok` chỉ cập nhật giá
+/// trị server; `.gone` / lỗi không bỏ ý mới và không báo gì.
 @MainActor
 @Suite struct StateWriterRemoveInFlightTests {
-  @Test func removeWhileInFlightThenSetOpensASecondFlight() async {
+  static func make() -> (StateWriterPropertyTests.Server, StateWriter, Box) {
+    let box = Box()
     let server = StateWriterPropertyTests.Server()
-    let w = StateWriter(environment: .init(online: { true }, isOffline: { _ in false }))
+    let w = StateWriter(environment: .init(
+      online: { true }, isOffline: { _ in false },
+      onGone: { box.gone.append($0) }, onError: { k, _ in box.errors.append(k) }))
+    return (server, w, box)
+  }
+
+  @MainActor final class Box {
+    var gone: [String] = []
+    var errors: [String] = []
+  }
+
+  @Test func removeWhileInFlightThenSetQueuesBehindTheOldFlight() async {
+    let (server, w, _) = Self.make()
     w.set(key: "k", value: true, server: false, send: server.send("k"))
     await StateWriterPropertyTests.drain()
     #expect(server.held.count == 1)
     w.remove(key: "k")
-    w.set(key: "k", value: true, server: false, send: server.send("k"))
+    #expect(w.set(key: "k", value: true, server: false, send: server.send("k")) == .queued)
     await StateWriterPropertyTests.drain()
-    // Hành vi hiện tại: hai lượt bay cùng khoá.
-    #expect(server.held.map(\.value) == [true, true])
-    #expect(server.violations == ["S1: hai lượt bay cho k"])
-    // Lượt cũ về `.gone` sau: ý mới (vẫn đang bay) bị bỏ và báo như thể thực thể đã xoá.
-    let old = server.held.removeFirst()
-    old.resume.resume(returning: .gone)
-    await StateWriterPropertyTests.drain()
-    #expect(w.pending("k") == nil && w.notice == .gone)
+    // Một lượt bay duy nhất.
+    #expect(server.held.count == 1 && server.violations.isEmpty)
+    // Lượt cũ ghi được true: ý mới (true) đã trùng server, không gửi lại.
     server.held.removeFirst().resume.resume(returning: .ok)
     await StateWriterPropertyTests.drain()
+    #expect(server.held.isEmpty && w.pending("k") == nil && server.truth["k"] == true)
+  }
+
+  @Test func oldFlightGoneDoesNotDropTheNewIntent() async {
+    let (server, w, box) = Self.make()
+    w.set(key: "k", value: true, server: false, send: server.send("k"))
+    await StateWriterPropertyTests.drain()
+    w.remove(key: "k")
+    w.set(key: "k", value: true, server: false, send: server.send("k"))
+    server.held.removeFirst().resume.resume(returning: .gone)
+    await StateWriterPropertyTests.drain()
+    // Không báo gone cho ý đã bỏ; ý mới được gửi bằng lượt của chính nó.
+    #expect(box.gone.isEmpty && w.notice == nil)
+    #expect(server.held.map(\.value) == [true] && w.pending("k") == true)
+    server.held.removeFirst().resume.resume(returning: .ok)
+    await StateWriterPropertyTests.drain()
+    #expect(w.pending("k") == nil && server.truth["k"] == true && server.violations.isEmpty)
+  }
+
+  @Test func clearWhileInFlightThenOldFlightFailsQuietly() async {
+    let (server, w, box) = Self.make()
+    w.set(key: "k", value: true, server: false, send: server.send("k"))
+    await StateWriterPropertyTests.drain()
+    w.clear()
+    server.held.removeFirst().resume.resume(returning: .boom)
+    await StateWriterPropertyTests.drain()
+    #expect(box.errors.isEmpty && w.notice == nil && w.size == 0)
   }
 }
-
