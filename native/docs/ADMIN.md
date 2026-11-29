@@ -1,5 +1,7 @@
 # Vận hành Cộng đồng — vai trò, kiểm duyệt, nhật ký
 
+> **Ghi chú (29/11/2026, Master Audit 28/11 D-13):** trang này viết thời app React Native (đã bỏ làm tham chiếu, [ADR-0004](../../docs/adr/0004-drop-rn-reference.md)) và nói các màn `/admin/*` "chỉ trên web". App iOS native nay **đã có** màn quản trị / kiểm duyệt riêng ở `apps/ios/ASCND/Features/Community/`: `AdminArtView`, `AdminAuditView`, `AdminUsersView`, `AdminUserView`, `ModerationDashboardView`, `ModerationReportsView`, `ModerationAppealsView`, `ModerationTargetView`, `ModerationReasonSheet`. Phần vai trò và RPC ở dưới vẫn là nguồn để đọc; việc đối chiếu RPC được cấp quyền với các màn native (AUD-61) chưa làm.
+
 Tài liệu cho người vận hành ASCND: cách có admin đầu tiên, ai làm được gì, và
 quyền được kiểm ở đâu. Mã nguồn: `supabase/migrations/20261007130000_community_admin.sql`,
 `supabase/functions/admin-art/`, và các màn `/admin/*` (chỉ trên web).
