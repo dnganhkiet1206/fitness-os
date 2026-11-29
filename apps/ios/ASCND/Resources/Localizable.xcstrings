@@ -81270,6 +81270,75 @@
           }
         }
       }
+    },
+    "dp.why.fresh.month": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New month, clean slate. The first session of a month is the easiest place to start again, and everything Koa earned is still there."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mes nuevo, página nueva. La primera sesión del mes es el mejor momento para volver, y todo lo que Koa ganó sigue ahí."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tháng mới, trang mới. Buổi đầu tháng là lúc dễ bắt đầu lại nhất, Koa vẫn giữ nguyên thành tích."
+          }
+        }
+      }
+    },
+    "dp.why.fresh.pause": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your break is over. First session back: go at your own pace."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se acabó tu pausa. Primera sesión de vuelta: a tu ritmo."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hết tạm nghỉ rồi. Buổi đầu sau kỳ nghỉ, cứ tập vừa sức."
+          }
+        }
+      }
+    },
+    "dp.why.fresh.week": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New week, clean slate. The first session of a week is the easiest place to start again, and everything Koa earned is still there."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Semana nueva, página nueva. La primera sesión de la semana es el mejor momento para volver, y todo lo que Koa ganó sigue ahí."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tuần mới, trang mới. Buổi đầu tuần là lúc dễ bắt đầu lại nhất, Koa vẫn giữ nguyên thành tích."
+          }
+        }
+      }
     }
   }
 }
