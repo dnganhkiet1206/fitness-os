@@ -1,0 +1,54 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mock — Dời lịch thông minh</title>
+<style>body{margin:0;background:#0d0d0e;color:#f2f0ec;font-family:-apple-system,system-ui;padding:26px 16px;line-height:1.45}main{max-width:1240px;margin:0 auto}
+h1{font-size:26px;margin:0 0 6px}h2{font-size:18px;margin:32px 0 10px}.lead,.m{color:#9b968f;font-size:13.5px;max-width:78ch}
+.flow{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start}.ph{width:282px}.scr{border-radius:34px;background:#0a0a0b;border:1px solid #2a2a2e;padding:16px 14px;display:flex;flex-direction:column;gap:12px}
+.cap{font-size:12.5px;color:#c9c3b9;margin:8px 4px;font-weight:600}
+.top{display:flex;gap:10px;align-items:center}.kc{width:52px;flex:none;border-radius:16px;background:radial-gradient(circle at 50% 70%,#2a2a2e,#151517)}.kc svg{width:52px;height:auto}
+.dt{font-size:11.5px;color:#9b968f}.gn{font-size:13.5px}.gn span{color:#9b968f}
+.hero{background:linear-gradient(180deg,#1f1d1a,#141413);border:1px solid #2e2a24;border-radius:22px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.hero.soft{background:linear-gradient(180deg,#221d14,#141413);border-color:#3a2f1e}.hero.done{background:linear-gradient(180deg,#132219,#141413);border-color:#1f3a2a}
+.eb{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:#9b968f}.ht{font-weight:800;font-size:20px;line-height:1.2}.why{font-size:12.5px;color:#c9c3b9}
+.btn{margin-top:6px;text-align:center;background:#ede8df;color:#111;border-radius:999px;padding:11px;font-weight:800;font-size:14px}
+.alts{display:flex;flex-direction:column;gap:2px}.alt{text-align:center;font-size:12.5px;color:#d6b27a;padding:4px}
+.wl{display:flex;justify-content:space-between;font-size:11px;color:#9b968f;letter-spacing:.06em;text-transform:uppercase}.wds{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:6px}
+.wd{border-radius:10px;padding:6px 0;text-align:center;font-size:10.5px;background:#161617;display:flex;flex-direction:column;align-items:center;gap:4px}.wd i{width:8px;height:8px;border-radius:50%;border:1.5px solid #3a3a3e}
+.wd.done i{background:#3ee6a4;border-color:#3ee6a4}.wd.plan i{border-color:#ede8df}.wd.rest i{border-style:dashed;opacity:.5}.wd.today{outline:1.5px solid #d6b27a}
+.ql{background:#161617;border:1px solid #232325;border-radius:16px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}.qt{display:flex;flex-direction:column;gap:2px;font-size:12px}.qs{color:#9b968f;font-family:Menlo,monospace;font-size:10.5px}
+.qb{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.qb span{text-align:center;background:#1f1f22;border-radius:10px;padding:7px 0;font-size:12px;font-weight:600}
+.more{display:flex;justify-content:space-between;font-size:12.5px;color:#9b968f;padding:2px 4px}
+table{width:100%;border-collapse:collapse;font-size:13px;max-width:1000px}td,th{padding:8px 6px;border-bottom:1px solid #26262a;text-align:left;vertical-align:top}th{color:#9b968f;font-size:12px}td:first-child{font-family:Menlo,monospace;color:#d6b27a}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}.box{background:#141415;border:1px solid #232325;border-radius:16px;padding:14px}.box h3{margin:0 0 6px;font-size:15px}.box ul{margin:0;padding-left:18px;font-size:13px;color:#c9c3b9}
+
+table td:first-child{font-family:inherit;color:#f2f0ec;font-size:13px;white-space:normal}
+.note{font-size:12px;color:#9b968f;max-width:78ch}.tag{display:inline-block;align-self:flex-start;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:#d6b27a;border:1px solid #3a2f1e;border-radius:999px;padding:2px 8px}
+.wd.miss i{border-color:#e07a5f;background:transparent}.wd.miss b{color:#e07a5f}.wd.moved i{background:#d6b27a;border-color:#d6b27a}.wd.drop{opacity:.45}
+.prop{background:#161617;border:1px solid #2e2a24;border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:8px}.prop h4{margin:0;font-size:13.5px}.prop p{margin:0;font-size:12px;color:#c9c3b9}
+.chart{background:#141415;border:1px solid #232325;border-radius:16px;padding:12px}.chart svg{width:100%;height:auto;display:block}.leg{display:flex;gap:12px;font-size:11.5px;color:#9b968f;flex-wrap:wrap}.leg i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.q{background:#161617;border:1px solid #232325;border-radius:14px;padding:10px 12px;font-size:12.5px;display:flex;justify-content:space-between;gap:8px}.q b{font-weight:600}.q span{color:#9b968f;white-space:nowrap}
+.bar{height:8px;border-radius:99px;background:#232325;overflow:hidden}.bar i{display:block;height:100%;background:#d6b27a}
+.res{display:grid;grid-template-columns:1fr 1fr;gap:8px}.res div{background:#161617;border-radius:12px;padding:10px;font-size:12px;color:#9b968f}.res b{display:block;font-size:20px;color:#f2f0ec}
+.koa{display:flex;gap:10px;align-items:flex-start}.koa .av{width:40px;height:40px;flex:none;border-radius:14px;background:radial-gradient(circle at 50% 65%,#3a3530,#1a1816);display:grid;place-items:center;font-weight:800;color:#d6b27a}.koa p{margin:0;font-size:12.5px;color:#c9c3b9}
+</style><main><h1>Dời lịch thông minh</h1>
+<p class="lead">Lời hứa của V1: "giúp tôi tiếp tục khi lịch sống bị đảo lộn". Khi lỡ một buổi trong lịch, Koa <b>đề xuất</b> xếp lại phần còn lại của tuần; người dùng chấp nhận bằng một chạm hoặc bỏ qua. Không bao giờ tự đổi lịch.</p>
+<h2>1 · Ba tình huống</h2><div class="flow"><div class="ph"><div class="scr"><div class="hero soft"><div class="eb">Việc chính hôm nay</div><div class="ht">Leg day · ~40 phút</div>
+<div class="why">Buổi T4 chưa tập được. Lỡ một lần không sao, tập hôm nay là giữ được nhịp.</div><div class="btn">Bắt đầu</div></div>
+<div class="prop"><span class="tag">Koa đề xuất</span><h4>Xếp lại tuần</h4><p>Dời Leg day (T4) sang hôm nay. T6 giữ Push day như cũ. Tuần vẫn đủ 3 buổi.</p>
+<div class="wk"><div class="wl"><span>Trước</span><span>1/3 buổi</span></div><div class="wds"><div class="wd done"><b>T2</b><i></i></div><div class="wd rest"><b>T3</b><i></i></div><div class="wd miss"><b>T4</b><i></i></div><div class="wd today"><b>T5</b><i></i></div><div class="wd plan"><b>T6</b><i></i></div><div class="wd rest"><b>T7</b><i></i></div><div class="wd rest"><b>CN</b><i></i></div></div></div>
+<div class="wk"><div class="wl"><span>Sau</span><span>vẫn 3 buổi</span></div><div class="wds"><div class="wd done"><b>T2</b><i></i></div><div class="wd rest"><b>T3</b><i></i></div><div class="wd drop"><b>T4</b><i></i></div><div class="wd moved today"><b>T5</b><i></i></div><div class="wd plan"><b>T6</b><i></i></div><div class="wd rest"><b>T7</b><i></i></div><div class="wd rest"><b>CN</b><i></i></div></div></div>
+<div class="btn">Dời Leg day sang hôm nay</div><div class="alts"><div class="alt">Bỏ buổi T4, giữ lịch còn lại</div><div class="alt">Tự sắp lại</div></div></div></div><div class="cap">① Hôm sau một buổi lỡ: đề xuất, một chạm chấp nhận</div></div><div class="ph"><div class="scr"><div class="hero done"><div class="eb">Đã xếp lại tuần</div><div class="ht">Xong Leg day</div>
+<div class="why">Buổi T4 đã dời sang hôm nay. Còn Push day thứ Sáu là đủ tuần.</div></div>
+<div class="wk"><div class="wl"><span>Tuần của Koa</span><span>2/3 buổi</span></div><div class="wds"><div class="wd done"><b>T2</b><i></i></div><div class="wd rest"><b>T3</b><i></i></div><div class="wd drop"><b>T4</b><i></i></div><div class="wd done"><b>T5</b><i></i></div><div class="wd plan"><b>T6</b><i></i></div><div class="wd rest"><b>T7</b><i></i></div><div class="wd rest"><b>CN</b><i></i></div></div></div>
+<div class="note">Dời là một bản ghi đổi lịch theo ngày, như thao tác dời tay hiện nay. Không xoá buổi nào.</div></div><div class="cap">② Sau khi chấp nhận và tập xong</div></div><div class="ph"><div class="scr"><div class="hero"><div class="eb">Việc chính hôm nay</div><div class="ht">Hồi phục hôm nay</div>
+<div class="why">Bạn đã tập 5 ngày liền. Dời buổi Chủ nhật sang hôm nay sẽ thành 7 ngày liền, quá mức Koa cho phép (6). Koa giữ lịch như cũ.</div></div>
+<div class="wk"><div class="wl"><span>Tuần của Koa</span><span>5/6 buổi</span></div><div class="wds"><div class="wd done"><b>T2</b><i></i></div><div class="wd done"><b>T3</b><i></i></div><div class="wd done"><b>T4</b><i></i></div><div class="wd done"><b>T5</b><i></i></div><div class="wd done"><b>T6</b><i></i></div><div class="wd miss today"><b>T7</b><i></i></div><div class="wd plan"><b>CN</b><i></i></div></div></div>
+<div class="alts"><div class="alt">Vẫn muốn tập hôm nay? Ghi buổi tự do</div></div></div><div class="cap">③ Không có cách dời hợp lệ: nói rõ vì sao</div></div></div>
+<h2>2 · Luật xếp lại (lõi thuần, test thuộc tính)</h2>
+<table><tr><th>Luật</th><th>Vì sao</th></tr>
+<tr><td>Chỉ đề xuất khi buổi lỡ là buổi trong lịch, trong tuần hiện tại, và có ngày đích hợp lệ</td><td>Không đề xuất cho buổi tự do hay tuần đã qua</td></tr>
+<tr><td>Ngày đích: hôm nay hoặc ngày trống gần nhất trước Chủ nhật; không đè lên ngày đã có buổi</td><td>Giữ nguyên các buổi còn lại</td></tr>
+<tr><td>Không tạo quá 6 ngày tập nặng / cardio liền (<code>KoaGains.maxActiveStreak</code>)</td><td>"Nghỉ là một phần của tập" (29/10)</td></tr>
+<tr><td>Không đè lên ngày nghỉ đã đặt hay ngày Tạm nghỉ</td><td>Ngày nghỉ có chủ ý không phải ngày trống</td></tr>
+<tr><td>Không có cách hợp lệ → không đề xuất, nói rõ lý do</td><td>"Thiếu dữ liệu thì nói rõ"</td></tr>
+<tr><td>Chấp nhận = một bản ghi đổi lịch theo ngày (như dời tay); bỏ qua = không đổi gì</td><td>Không xoá buổi, không đổi Gains quá khứ</td></tr></table>
+<h2>3 · Cần Kiệt quyết</h2><ul class="m"><li>Đề xuất nằm trong thẻ việc chính (như mock) hay thành thẻ riêng ngay dưới?</li><li>Có phương án "bỏ buổi" không, hay chỉ "dời"?</li><li>Có cho dời sang tuần sau không (mock: chỉ trong tuần)?</li></ul>
+<p class="note">Số liệu minh hoạ. Hình Koa và thẻ Hôm nay giữ như bản hiện tại; mock chỉ vẽ phần mới.</p></main>

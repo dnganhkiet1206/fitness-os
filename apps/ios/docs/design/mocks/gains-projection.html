@@ -1,0 +1,47 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mock — Mô phỏng hành trình Gains</title>
+<style>body{margin:0;background:#0d0d0e;color:#f2f0ec;font-family:-apple-system,system-ui;padding:26px 16px;line-height:1.45}main{max-width:1240px;margin:0 auto}
+h1{font-size:26px;margin:0 0 6px}h2{font-size:18px;margin:32px 0 10px}.lead,.m{color:#9b968f;font-size:13.5px;max-width:78ch}
+.flow{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start}.ph{width:282px}.scr{border-radius:34px;background:#0a0a0b;border:1px solid #2a2a2e;padding:16px 14px;display:flex;flex-direction:column;gap:12px}
+.cap{font-size:12.5px;color:#c9c3b9;margin:8px 4px;font-weight:600}
+.top{display:flex;gap:10px;align-items:center}.kc{width:52px;flex:none;border-radius:16px;background:radial-gradient(circle at 50% 70%,#2a2a2e,#151517)}.kc svg{width:52px;height:auto}
+.dt{font-size:11.5px;color:#9b968f}.gn{font-size:13.5px}.gn span{color:#9b968f}
+.hero{background:linear-gradient(180deg,#1f1d1a,#141413);border:1px solid #2e2a24;border-radius:22px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.hero.soft{background:linear-gradient(180deg,#221d14,#141413);border-color:#3a2f1e}.hero.done{background:linear-gradient(180deg,#132219,#141413);border-color:#1f3a2a}
+.eb{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:#9b968f}.ht{font-weight:800;font-size:20px;line-height:1.2}.why{font-size:12.5px;color:#c9c3b9}
+.btn{margin-top:6px;text-align:center;background:#ede8df;color:#111;border-radius:999px;padding:11px;font-weight:800;font-size:14px}
+.alts{display:flex;flex-direction:column;gap:2px}.alt{text-align:center;font-size:12.5px;color:#d6b27a;padding:4px}
+.wl{display:flex;justify-content:space-between;font-size:11px;color:#9b968f;letter-spacing:.06em;text-transform:uppercase}.wds{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:6px}
+.wd{border-radius:10px;padding:6px 0;text-align:center;font-size:10.5px;background:#161617;display:flex;flex-direction:column;align-items:center;gap:4px}.wd i{width:8px;height:8px;border-radius:50%;border:1.5px solid #3a3a3e}
+.wd.done i{background:#3ee6a4;border-color:#3ee6a4}.wd.plan i{border-color:#ede8df}.wd.rest i{border-style:dashed;opacity:.5}.wd.today{outline:1.5px solid #d6b27a}
+.ql{background:#161617;border:1px solid #232325;border-radius:16px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}.qt{display:flex;flex-direction:column;gap:2px;font-size:12px}.qs{color:#9b968f;font-family:Menlo,monospace;font-size:10.5px}
+.qb{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.qb span{text-align:center;background:#1f1f22;border-radius:10px;padding:7px 0;font-size:12px;font-weight:600}
+.more{display:flex;justify-content:space-between;font-size:12.5px;color:#9b968f;padding:2px 4px}
+table{width:100%;border-collapse:collapse;font-size:13px;max-width:1000px}td,th{padding:8px 6px;border-bottom:1px solid #26262a;text-align:left;vertical-align:top}th{color:#9b968f;font-size:12px}td:first-child{font-family:Menlo,monospace;color:#d6b27a}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}.box{background:#141415;border:1px solid #232325;border-radius:16px;padding:14px}.box h3{margin:0 0 6px;font-size:15px}.box ul{margin:0;padding-left:18px;font-size:13px;color:#c9c3b9}
+
+table td:first-child{font-family:inherit;color:#f2f0ec;font-size:13px;white-space:normal}
+.note{font-size:12px;color:#9b968f;max-width:78ch}.tag{display:inline-block;align-self:flex-start;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:#d6b27a;border:1px solid #3a2f1e;border-radius:999px;padding:2px 8px}
+.wd.miss i{border-color:#e07a5f;background:transparent}.wd.miss b{color:#e07a5f}.wd.moved i{background:#d6b27a;border-color:#d6b27a}.wd.drop{opacity:.45}
+.prop{background:#161617;border:1px solid #2e2a24;border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:8px}.prop h4{margin:0;font-size:13.5px}.prop p{margin:0;font-size:12px;color:#c9c3b9}
+.chart{background:#141415;border:1px solid #232325;border-radius:16px;padding:12px}.chart svg{width:100%;height:auto;display:block}.leg{display:flex;gap:12px;font-size:11.5px;color:#9b968f;flex-wrap:wrap}.leg i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.q{background:#161617;border:1px solid #232325;border-radius:14px;padding:10px 12px;font-size:12.5px;display:flex;justify-content:space-between;gap:8px}.q b{font-weight:600}.q span{color:#9b968f;white-space:nowrap}
+.bar{height:8px;border-radius:99px;background:#232325;overflow:hidden}.bar i{display:block;height:100%;background:#d6b27a}
+.res{display:grid;grid-template-columns:1fr 1fr;gap:8px}.res div{background:#161617;border-radius:12px;padding:10px;font-size:12px;color:#9b968f}.res b{display:block;font-size:20px;color:#f2f0ec}
+.koa{display:flex;gap:10px;align-items:flex-start}.koa .av{width:40px;height:40px;flex:none;border-radius:14px;background:radial-gradient(circle at 50% 65%,#3a3530,#1a1816);display:grid;place-items:center;font-weight:800;color:#d6b27a}.koa p{margin:0;font-size:12.5px;color:#c9c3b9}
+</style><main><h1>Mô phỏng hành trình Gains</h1>
+<p class="lead">Cho người dùng thấy tập đều hơn một chút đổi được gì, bằng đúng công thức <code>KoaGains.compute</code>: giả lập các tuần tới theo nhịp thật của họ, so với khi thêm một buổi. Chỉ nói về Gains và hạng, <b>không</b> nói về cơ thể.</p>
+<h2>1 · Hai trạng thái</h2><div class="flow"><div class="ph"><div class="scr"><div class="eb">Tiến bộ</div><div class="ht">Swole sau khoảng 8 tuần</div>
+<div class="why">Bạn đang ở Lifter (200 Gains). Nếu giữ nhịp hiện tại (3 buổi mỗi tuần, nghỉ đúng lịch).</div>
+<div class="chart"><svg viewBox="0 0 300 170" xmlns="http://www.w3.org/2000/svg"><line x1="34" x2="292" y1="64.4" y2="64.4" stroke="#3a3530" stroke-dasharray="3 4"/><text x="36" y="60.4" fill="#9b968f" font-size="9">Swole · 540</text><text x="34.0" y="162" fill="#9b968f" font-size="9" text-anchor="middle">nay</text><text x="120.0" y="162" fill="#9b968f" font-size="9" text-anchor="middle">+4 tuần</text><text x="206.0" y="162" fill="#9b968f" font-size="9" text-anchor="middle">+8 tuần</text><text x="292.0" y="162" fill="#9b968f" font-size="9" text-anchor="middle">+12 tuần</text><path d="M34.0,135.5 L55.5,126.1 L77.0,116.7 L98.5,107.3 L120.0,97.9 L141.5,88.5 L163.0,79.0 L184.5,69.6 L206.0,60.2 L227.5,50.8 L249.0,41.4 L270.5,32.0 L292.0,22.6" fill="none" stroke="#ede8df" stroke-width="2"/><path d="M34.0,135.5 L55.5,122.8 L77.0,110.0 L98.5,97.2 L120.0,84.5 L141.5,71.7 L163.0,59.0 L184.5,46.2 L206.0,33.4 L227.5,20.7 L249.0,10.0 L270.5,10.0 L292.0,10.0" fill="none" stroke="#d6b27a" stroke-width="2" stroke-dasharray="5 4"/><circle cx="34.0" cy="135.5" r="3.5" fill="#ede8df"/></svg><div class="leg"><span><i style="background:#ede8df"></i>Giữ nhịp: 3 buổi / tuần</span><span><i style="background:#d6b27a"></i>Thêm 1 buổi / tuần</span></div></div>
+<div class="prop"><h4>Thêm một buổi mỗi tuần?</h4><p>Swole sớm hơn khoảng 2 tuần. Koa vẫn giữ ít nhất một ngày nghỉ sau 6 ngày tập liền.</p><div class="btn">Thêm buổi vào lịch</div></div>
+<div class="note">Gains là thang tiến bộ của Koa, không phải số đo cơ bắp. Mô phỏng chạy đúng công thức Gains với lịch của bạn.</div></div><div class="cap">① Mô phỏng ở Tiến bộ / Hành trình</div></div><div class="ph"><div class="scr"><div class="eb">Tiến bộ</div><div class="ht">Chưa đủ để dự đoán</div>
+<div class="why">Koa cần ít nhất 2 tuần có lịch và buổi tập để biết nhịp của bạn. Bạn mới có 4 ngày.</div>
+<div class="bar"><i style="width:28%"></i></div><div class="note">4 / 14 ngày</div></div><div class="cap">② Thiếu dữ liệu: nói thẳng, không đoán</div></div></div>
+<h2>2 · Lõi tính (hàm thuần, test)</h2>
+<table><tr><th>Bước</th><th>Ghi chú</th></tr>
+<tr><td>Nhịp hiện tại = số buổi trung bình mỗi tuần trong 4 tuần gần nhất (tối thiểu 2 tuần dữ liệu)</td><td>Ít hơn → "chưa đủ để dự đoán"</td></tr>
+<tr><td>Giả lập các tuần tới theo lịch tuần thật (ngày trong lịch, ngày nghỉ), chạy <code>KoaGains.compute</code></td><td>Cùng luật với Gains thật: đủ tuần, ngày nghỉ, 6 ngày liền</td></tr>
+<tr><td>Kịch bản "+1 buổi": thêm vào ngày trống không phá luật 6 ngày liền</td><td>Không dùng ngày nghỉ đã đặt</td></tr>
+<tr><td>Kết quả: ngày dự kiến chạm mốc hạng / bậc kế tiếp, cho cả hai kịch bản</td><td>Làm tròn theo tuần, ghi "khoảng"</td></tr></table>
+<h2>3 · Cần Kiệt quyết</h2><ul class="m"><li>Đặt ở Tiến bộ, ở Hành trình Koa, hay ở tổng kết tuần?</li><li>Có nút "Thêm buổi vào lịch" (mở Builder) không, hay chỉ thông tin?</li><li>Mốc hiển thị: hạng kế tiếp hay bậc kế tiếp?</li></ul>
+<p class="note">Số liệu minh hoạ (đường thẳng cho dễ đọc; bản thật là bậc thang theo tuần).</p></main>
