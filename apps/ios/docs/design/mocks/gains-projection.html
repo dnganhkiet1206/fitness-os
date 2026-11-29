@@ -1,0 +1,54 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mock — Mô phỏng hành trình Gains (bản 2)</title>
+<style>body{margin:0;background:#0d0d0e;color:#f2f0ec;font-family:-apple-system,system-ui;padding:26px 16px;line-height:1.45}main{max-width:1240px;margin:0 auto}
+h1{font-size:26px;margin:0 0 6px}h2{font-size:18px;margin:32px 0 10px}.lead,.m{color:#9b968f;font-size:13.5px;max-width:78ch}
+.flow{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start}.ph{width:282px}.scr{border-radius:34px;background:#0a0a0b;border:1px solid #2a2a2e;padding:16px 14px;display:flex;flex-direction:column;gap:12px}
+.cap{font-size:12.5px;color:#c9c3b9;margin:8px 4px;font-weight:600}
+.top{display:flex;gap:10px;align-items:center}.kc{width:52px;flex:none;border-radius:16px;background:radial-gradient(circle at 50% 70%,#2a2a2e,#151517)}.kc svg{width:52px;height:auto}
+.dt{font-size:11.5px;color:#9b968f}.gn{font-size:13.5px}.gn span{color:#9b968f}
+.hero{background:linear-gradient(180deg,#1f1d1a,#141413);border:1px solid #2e2a24;border-radius:22px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.hero.soft{background:linear-gradient(180deg,#221d14,#141413);border-color:#3a2f1e}.hero.done{background:linear-gradient(180deg,#132219,#141413);border-color:#1f3a2a}
+.eb{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:#9b968f}.ht{font-weight:800;font-size:20px;line-height:1.2}.why{font-size:12.5px;color:#c9c3b9}
+.btn{margin-top:6px;text-align:center;background:#ede8df;color:#111;border-radius:999px;padding:11px;font-weight:800;font-size:14px}
+.alts{display:flex;flex-direction:column;gap:2px}.alt{text-align:center;font-size:12.5px;color:#d6b27a;padding:4px}
+.wl{display:flex;justify-content:space-between;font-size:11px;color:#9b968f;letter-spacing:.06em;text-transform:uppercase}.wds{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:6px}
+.wd{border-radius:10px;padding:6px 0;text-align:center;font-size:10.5px;background:#161617;display:flex;flex-direction:column;align-items:center;gap:4px}.wd i{width:8px;height:8px;border-radius:50%;border:1.5px solid #3a3a3e}
+.wd.done i{background:#3ee6a4;border-color:#3ee6a4}.wd.plan i{border-color:#ede8df}.wd.rest i{border-style:dashed;opacity:.5}.wd.today{outline:1.5px solid #d6b27a}
+.ql{background:#161617;border:1px solid #232325;border-radius:16px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}.qt{display:flex;flex-direction:column;gap:2px;font-size:12px}.qs{color:#9b968f;font-family:Menlo,monospace;font-size:10.5px}
+.qb{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.qb span{text-align:center;background:#1f1f22;border-radius:10px;padding:7px 0;font-size:12px;font-weight:600}
+.more{display:flex;justify-content:space-between;font-size:12.5px;color:#9b968f;padding:2px 4px}
+table{width:100%;border-collapse:collapse;font-size:13px;max-width:1000px}td,th{padding:8px 6px;border-bottom:1px solid #26262a;text-align:left;vertical-align:top}th{color:#9b968f;font-size:12px}td:first-child{font-family:Menlo,monospace;color:#d6b27a}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}.box{background:#141415;border:1px solid #232325;border-radius:16px;padding:14px}.box h3{margin:0 0 6px;font-size:15px}.box ul{margin:0;padding-left:18px;font-size:13px;color:#c9c3b9}
+
+table td:first-child{font-family:inherit;color:#f2f0ec;font-size:13px;white-space:normal}
+.note{font-size:12px;color:#9b968f;max-width:78ch}
+.wd.miss i{border-color:#e07a5f;background:transparent}.wd.miss b{color:#e07a5f}.wd.moved i{background:#d6b27a;border-color:#d6b27a}.wd.drop{opacity:.4}
+.chart{background:#141415;border:1px solid #232325;border-radius:16px;padding:12px}.chart svg{width:100%;height:auto;display:block}
+.leg{display:flex;gap:12px;font-size:11.5px;color:#9b968f;flex-wrap:wrap}.leg i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.card{background:#161617;border:1px solid #232325;border-radius:18px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.card .k{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:#9b968f}.card .v{font-weight:800;font-size:18px}
+.bar{height:8px;border-radius:99px;background:#232325;overflow:hidden}.bar i{display:block;height:100%;background:#d6b27a}
+.line{font-size:12.5px;color:#c9c3b9}.line b{color:#f2f0ec}.more2{font-size:12px;color:#d6b27a}
+.koa{display:flex;gap:10px;align-items:flex-start}.koa .av{width:34px;height:34px;flex:none;border-radius:12px;background:radial-gradient(circle at 50% 65%,#3a3530,#1a1816);display:grid;place-items:center;font-weight:800;color:#d6b27a;font-size:13px}.koa p{margin:0;font-size:12.5px;color:#c9c3b9}
+.pr{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;max-width:1000px}.pr div{background:#141415;border:1px solid #232325;border-radius:14px;padding:12px;font-size:12.5px;color:#c9c3b9}.pr b{display:block;color:#f2f0ec;margin-bottom:4px}
+a{color:#d6b27a}
+.ghost{color:#9b968f;font-size:12px;text-align:center;padding:4px}
+</style><main><h1>Mô phỏng hành trình Gains · bản 2</h1>
+<p class="lead">Không thêm thẻ, không thêm nút. Thẻ hạng sẵn có ở tab Tiến bộ có thêm <b>một dòng</b>: còn bao nhiêu Gains tới hạng kế tiếp và khoảng bao lâu nếu giữ nhịp. Chạm thẻ thì biểu đồ "giữ nhịp / thêm 1 buổi" mở ngay tại chỗ. Chỉ nói về Gains và hạng, không nói về cơ thể.</p>
+<h2>Nguyên tắc (Kiệt 29/11: "không rối, ít nút, không thêm trang, chạm là xong, vẫn đẹp và premium")</h2>
+<div class="pr">
+<div><b>1 · Một hành động chính</b>Mỗi bề mặt một nút chính; phương án nên chọn được làm nổi bật. Thời gian quyết định tăng theo số lựa chọn (Hick's law).</div>
+<div><b>2 · App chọn sẵn, một chạm là đồng ý</b>Mặc định tốt nhất được chọn sẵn; luôn có một lối từ chối nhỏ, nói rõ. Mặc định ảnh hưởng mạnh tới lựa chọn (phân tích gộp 58 nghiên cứu, d = 0,68), nên phải minh bạch.</div>
+<div><b>3 · Chi tiết chỉ khi chạm</b>Chi tiết phụ mở ngay tại chỗ khi chạm, tối đa 2 tầng, không sang trang mới (progressive disclosure, NN/g).</div>
+<div><b>4 · Không có thì không hiện</b>Không thêm trang, không thêm thẻ. Chưa đủ dữ liệu thì không hiện gì, thay vì một thanh chờ hay một lời hứa.</div>
+</div><h2>1 · Ba trạng thái</h2><div class="flow"><div class="ph"><div class="scr"><div class="card"><div class="k">Hạng của Koa</div><div class="v">Lifter · 200 Gains</div><div class="bar"><i style="width:6%"></i></div><div class="line">Còn 340 Gains tới <b>Swole</b> · khoảng <b>8 tuần</b> nếu giữ nhịp.</div></div>
+<div class="ghost">(phần còn lại của tab Tiến bộ giữ nguyên)</div></div><div class="cap">① Mặc định: chỉ thêm MỘT dòng vào thẻ hạng sẵn có</div></div><div class="ph"><div class="scr"><div class="card"><div class="k">Hạng của Koa</div><div class="v">Lifter · 200 Gains</div><div class="bar"><i style="width:6%"></i></div><div class="line">Còn 340 Gains tới <b>Swole</b> · khoảng <b>8 tuần</b> nếu giữ nhịp.</div>
+<div class="chart"><svg viewBox="0 0 300 150" xmlns="http://www.w3.org/2000/svg"><line x1="30" x2="292" y1="57.2" y2="57.2" stroke="#3a3530" stroke-dasharray="3 4"/><text x="32" y="53.2" fill="#9b968f" font-size="9">Swole · 540</text><text x="30.0" y="144" fill="#9b968f" font-size="9" text-anchor="middle">nay</text><text x="117.3" y="144" fill="#9b968f" font-size="9" text-anchor="middle">+4 tuần</text><text x="204.7" y="144" fill="#9b968f" font-size="9" text-anchor="middle">+8 tuần</text><text x="292.0" y="144" fill="#9b968f" font-size="9" text-anchor="middle">+12 tuần</text><path d="M30.0,118.9 L195.0,57.2" fill="none" stroke="#ede8df" stroke-width="2"/><path d="M30.0,118.9 L151.7,57.2" fill="none" stroke="#d6b27a" stroke-width="2" stroke-dasharray="5 4"/><circle cx="30.0" cy="118.9" r="3.5" fill="#ede8df"/><circle cx="195.0" cy="57.2" r="3.5" fill="#ede8df"/><circle cx="151.7" cy="57.2" r="3.5" fill="#d6b27a"/></svg><div class="leg"><span><i style="background:#ede8df"></i>Giữ nhịp 3 buổi / tuần</span><span><i style="background:#d6b27a"></i>Thêm 1 buổi: sớm hơn ~2 tuần</span></div></div>
+<div class="note">Gains là thang của Koa, không phải số đo cơ bắp. Tính bằng đúng công thức Gains với lịch của bạn.</div></div></div><div class="cap">② Chạm vào thẻ: biểu đồ mở ngay tại chỗ (tầng 2, không sang trang)</div></div><div class="ph"><div class="scr"><div class="card"><div class="k">Hạng của Koa</div><div class="v">Newbie · 30 Gains</div><div class="bar"><i style="width:75%"></i></div></div>
+<div class="ghost">(chưa đủ 2 tuần dữ liệu: không có dòng dự đoán)</div></div><div class="cap">③ Chưa đủ dữ liệu: không hiện gì thêm</div></div></div>
+<h2>2 · Lõi tính (hàm thuần, test)</h2>
+<table><tr><th>Bước</th><th>Ghi chú</th></tr>
+<tr><td>Nhịp = số buổi trung bình mỗi tuần trong 4 tuần gần nhất; cần ≥ 2 tuần dữ liệu và có lịch</td><td>Thiếu → không hiện dòng nào (③)</td></tr>
+<tr><td>Giả lập các tuần tới theo lịch tuần thật, chạy đúng <code>KoaGains.compute</code></td><td>Cùng luật với Gains thật</td></tr>
+<tr><td>"+1 buổi": thêm vào ngày trống không phá luật 6 ngày liền; chỉ hiện nếu sớm hơn ≥ 1 tuần</td><td>Không hiện một khác biệt vô nghĩa</td></tr>
+<tr><td>Mốc: hạng kế tiếp; nếu &gt; 26 tuần thì nói bậc kế tiếp thay vì hạng</td><td>Mục tiêu gần thì mới có sức kéo</td></tr></table>
+<p class="note">Nguồn: <a href="https://www.nngroup.com/articles/progressive-disclosure/">NN/g — Progressive Disclosure</a> · <a href="https://lawsofux.com/hicks-law/">Laws of UX — Hick's Law</a> · <a href="https://collaborate.princeton.edu/en/publications/when-and-why-defaults-influence-decisions-a-meta-analysis-of-defa/">Jachimowicz và cộng sự — meta-analysis về mặc định</a>. Bản 1 của mock (có thẻ đề xuất riêng, màn chọn câu hỏi, nút thêm buổi) đã bị thay bằng bản này.</p><p class="note">Số liệu minh hoạ (đường thẳng cho dễ đọc; bản thật là bậc thang theo tuần).</p></main>
