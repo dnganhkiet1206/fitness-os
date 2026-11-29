@@ -81247,6 +81247,29 @@
           }
         }
       }
+    },
+    "dp.why.missedOnce": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yesterday's session didn't happen. One miss is fine; training today keeps your rhythm."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La sesión de ayer no se hizo. Fallar una vez está bien; entrenar hoy mantiene tu ritmo."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buổi hôm qua chưa tập được. Lỡ một lần không sao, tập hôm nay là giữ được nhịp."
+          }
+        }
+      }
     }
   }
 }

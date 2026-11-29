@@ -221,6 +221,7 @@ struct TodayPlanHero: View {
       let list = signals.map(signal).joined(separator: ", ")
       return String(localized: "dp.why.low \(list)")
     case .returning(let days): return String(localized: "dp.why.returning \(days)")
+    case .missedOnce: return String(localized: "dp.why.missedOnce")
     case .proteinLeft(let g): return String(localized: "dp.why.protein \(g)")
     case .trainedToday: return String(localized: "dp.why.trained")
     case .restDay: return String(localized: "dp.why.rest")

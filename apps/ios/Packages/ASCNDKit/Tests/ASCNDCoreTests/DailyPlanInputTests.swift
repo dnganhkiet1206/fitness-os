@@ -92,4 +92,46 @@ struct DailyPlanInputTests {
     #expect(HomeWidgets.todayWorkout(sessions: [], copy: copy, plan: plan).statusText == "not started")
     #expect(HomeWidgets.todayWorkout(sessions: [], copy: copy, plan: plan, planStatus: "Welcome back").statusText == "Welcome back")
   }
+
+  // MARK: Đừng lỡ hai lần (29/11)
+
+  /// T3 có buổi; T4 (hôm nay) có buổi. Buổi gần nhất là T2 → hôm qua lỡ → "lỡ một lần".
+  static let tueWedChest = [
+    RoutineDay(dayOfWeek: 1, isRest: false, templateId: "t-chest"), RoutineDay(dayOfWeek: 2, isRest: false, templateId: "t-chest"),
+  ]
+
+  @Test func missedYesterdaysPlannedSessionSaysOneMissIsFine() {
+    let i = DailyPlan.input(
+      date: Self.wed, library: Self.library(Self.tueWedChest), active: nil, doneToday: [], daysOff: 1, recovery: nil,
+      proteinLeftG: nil, lastSession: Self.wed.adding(days: -2))
+    #expect(i.missedYesterday)
+    let r = DailyPlan.decide(i)
+    #expect(r.action == .start(DailyPlan.session(Self.chest)) && r.reason == .missedOnce)
+  }
+
+  @Test func trainedYesterdayOrNoPlanYesterdayIsNotAMiss() {
+    let trained = DailyPlan.input(
+      date: Self.wed, library: Self.library(Self.tueWedChest), active: nil, doneToday: [], daysOff: 0, recovery: nil,
+      proteinLeftG: nil, lastSession: Self.wed.adding(days: -1))
+    #expect(!trained.missedYesterday && DailyPlan.decide(trained).reason == .planned)
+    // Chỉ T4 có buổi: hôm qua (T3) không có gì để lỡ.
+    let free = DailyPlan.input(
+      date: Self.wed, library: Self.library(Self.wedChest), active: nil, doneToday: [], daysOff: 1, recovery: nil,
+      proteinLeftG: nil, lastSession: Self.wed.adding(days: -5))
+    #expect(!free.missedYesterday)
+  }
+
+  @Test func newUsersAndPausedYesterdayAreNeverMissed() {
+    // Chưa từng tập: không có nhịp nào để giữ.
+    let new = DailyPlan.input(
+      date: Self.wed, library: Self.library(Self.tueWedChest), active: nil, doneToday: [], daysOff: 0, recovery: nil,
+      proteinLeftG: nil, lastSession: nil)
+    #expect(!new.missedYesterday)
+    // Hôm qua đang Tạm nghỉ (đợt kết thúc hôm qua): nghỉ có chủ ý, không phải lỡ.
+    let pause = KoaPause(start: Self.wed.adding(days: -3), last: Self.wed.adding(days: -1))
+    let paused = DailyPlan.input(
+      date: Self.wed, library: Self.library(Self.tueWedChest), active: nil, doneToday: [], daysOff: 0, recovery: nil,
+      proteinLeftG: nil, pause: pause, lastSession: Self.wed.adding(days: -6))
+    #expect(!paused.missedYesterday && DailyPlan.decide(paused).reason == .planned)
+  }
 }
