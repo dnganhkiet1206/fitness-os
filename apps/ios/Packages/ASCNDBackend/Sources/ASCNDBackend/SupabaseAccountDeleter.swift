@@ -11,12 +11,14 @@ public struct SupabaseAccountDeleter: AccountDeleter {
     self.client = backend.client
   }
 
-  public func deleteAccount() async -> AccountDeletion {
+  public func deleteAccount(appleAuthorizationCode: String?) async -> AccountDeletion {
     guard let session = try? await client.auth.session else { return .notSignedIn }
+    var body: [String: String] = [:]
+    if let appleAuthorizationCode { body["apple_authorization_code"] = appleAuthorizationCode }
     do {
       try await client.functions.invoke(
         EdgeFunction.Name.deleteAccount.rawValue,
-        options: FunctionInvokeOptions(headers: ["Authorization": "Bearer \(session.accessToken)"], body: [String: String]()))
+        options: FunctionInvokeOptions(headers: ["Authorization": "Bearer \(session.accessToken)"], body: body))
       return .deleted
     } catch let FunctionsError.httpError(code, data) {
       return AccountDeletion.outcome(status: code, body: data)

@@ -3,6 +3,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.119.0";
 
 import { revokeAppleGrantIfLinked } from "../_shared/apple-signin.ts";
 import { corsHeaders, json, requireUser } from "../_shared/guard.ts";
+import { recentStrongSignIn } from "../_shared/reauth.ts";
 
 /**
  * Deleting an account, for real.
@@ -93,6 +94,17 @@ serve(async (req) => {
     const caller = await requireUser(req);
     if (caller instanceof Response) return caller;
     const { userId } = caller;
+
+    /*
+      Đăng nhập lại trước (SEC-06): một phiên mở từ link đặt lại mật khẩu, hay
+      một lần đăng nhập đã cũ, không xoá được tài khoản. App bắt người dùng
+      đăng nhập lại (mật khẩu / Apple / Google) ngay trước khi gọi, và đọc mã
+      `reauth_required` để hỏi lại nếu cửa sổ đã trôi. Chặn TRƯỚC mọi thứ — kể
+      cả thu hồi Apple — nên chưa có gì bị đụng tới (`partial: false`).
+    */
+    if (!recentStrongSignIn(caller.claims, Math.floor(Date.now() / 1000))) {
+      return json({ error: "reauth_required", partial: false }, 403);
+    }
 
     const admin = createClient(
       Deno.env.get("SUPABASE_URL")!,

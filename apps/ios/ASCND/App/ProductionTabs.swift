@@ -273,9 +273,9 @@ struct SettingsSheet: View {
         // Ghi rõ `@Sendable`: closure đi qua `Optional.map` (kiểu generic) nên Swift không tự coi nó là
         // `@Sendable` như closure viết thẳng vào tham số `@MainActor`. Chỉ bắt `deleter` và `services`,
         // cả hai đều `Sendable`.
-        { @Sendable @MainActor [services] in
+        { @Sendable @MainActor [services] (appleAuthorizationCode: String?) in
           let gone = services.session.session?.userId
-          let result = await deleter.deleteAccount()
+          let result = await deleter.deleteAccount(appleAuthorizationCode: appleAuthorizationCode)
           if result == .deleted {
             // Tài khoản không còn: bản ghi chờ gửi của nó không bao giờ gửi được nữa
             // (đăng xuất thường thì ĐỖ chúng lại — AUD-06), nên bỏ hẳn khỏi máy.

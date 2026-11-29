@@ -5,9 +5,23 @@ public import Observation
 public struct AuthSession: Sendable, Hashable {
   public let userId: String
   public let email: String?
-  public init(userId: String, email: String?) {
+  /// Cách tài khoản được tạo (`app_metadata.provider`) — màn xoá tài khoản hỏi
+  /// đăng nhập lại bằng đúng cách ấy (SEC-06).
+  public let provider: AuthProvider
+  public init(userId: String, email: String?, provider: AuthProvider = .email) {
     self.userId = userId
     self.email = email
+    self.provider = provider
+  }
+}
+
+/// Nhà cung cấp đăng nhập của tài khoản.
+public enum AuthProvider: String, Sendable, Hashable {
+  case email, apple, google, other
+
+  /// Đọc `app_metadata.provider` của Supabase; lạ hay thiếu → `.other`.
+  public init(metadata: String?) {
+    self = metadata.flatMap(AuthProvider.init(rawValue:)) ?? .other
   }
 }
 

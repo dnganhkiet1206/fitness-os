@@ -120,7 +120,9 @@ public struct SupabaseAuthAPI: AuthAPI {
   }
 
   static func session(from s: Session) -> AuthSession {
-    AuthSession(userId: s.user.id.uuidString.lowercased(), email: s.user.email)
+    AuthSession(
+      userId: s.user.id.uuidString.lowercased(), email: s.user.email,
+      provider: AuthProvider(metadata: s.user.appMetadata["provider"]?.stringValue))
   }
 
   static func event(from e: AuthChangeEvent) -> AuthEvent {

@@ -87,7 +87,8 @@ try {
   copyFileSync(path.join(REPO, 'supabase/functions/delete-account/index.ts'), path.join(fnDir, 'delete-account.ts'));
   copyFileSync(path.join(REPO, 'supabase/functions/_shared/guard.ts'), path.join(fnDir, 'guard.ts'));
   copyFileSync(path.join(REPO, 'supabase/functions/_shared/apple-signin.ts'), path.join(fnDir, 'apple-signin.ts'));
-  for (const f of ['delete-account.ts', 'guard.ts', 'apple-signin.ts']) {
+  copyFileSync(path.join(REPO, 'supabase/functions/_shared/reauth.ts'), path.join(fnDir, 'reauth.ts'));
+  for (const f of ['delete-account.ts', 'guard.ts', 'apple-signin.ts', 'reauth.ts']) {
     const p = path.join(fnDir, f);
     writeFileSync(
       p,
@@ -95,7 +96,8 @@ try {
         .replace('https://deno.land/std@0.168.0/http/server.ts', './shim-serve.js')
         .replace(/https:\/\/esm\.sh\/@supabase\/supabase-js@[0-9.]+/, './shim-sb.js')
         .replaceAll('"../_shared/guard.ts"', '"./guard.ts"')
-        .replaceAll('"../_shared/apple-signin.ts"', '"./apple-signin.ts"'),
+        .replaceAll('"../_shared/apple-signin.ts"', '"./apple-signin.ts"')
+        .replaceAll('"../_shared/reauth.ts"', '"./reauth.ts"'),
     );
   }
   writeFileSync(
@@ -180,13 +182,13 @@ try {
     execFileSync(
       'npx',
       ['tsc', path.join(fnDir, 'delete-account.ts'), path.join(fnDir, 'guard.ts'), path.join(fnDir, 'apple-signin.ts'),
-        '--outDir', fnDir, '--module', 'commonjs', '--target', 'es2020', '--skipLibCheck', '--ignoreConfig'],
+        path.join(fnDir, 'reauth.ts'), '--outDir', fnDir, '--module', 'commonjs', '--target', 'es2020', '--skipLibCheck', '--ignoreConfig'],
       { cwd: NATIVE, stdio: ['ignore', 'pipe', 'pipe'] },
     );
   } catch { /* Deno globals have no types here — emitted anyway. */ }
   for (const f of readdirSync(fnDir).filter((f) => f.endsWith('.js') && !f.startsWith('shim-'))) {
     const p = path.join(fnDir, f);
-    writeFileSync(p, readFileSync(p, 'utf8').replace('require("./guard.ts")', 'require("./guard.js")').replace('require("./apple-signin.ts")', 'require("./apple-signin.js")'));
+    writeFileSync(p, readFileSync(p, 'utf8').replace('require("./guard.ts")', 'require("./guard.js")').replace('require("./apple-signin.ts")', 'require("./apple-signin.js")').replace('require("./reauth.ts")', 'require("./reauth.js")'));
   }
 
   writeFileSync(
@@ -207,8 +209,16 @@ try {
        W.users = new Set([A, B]);
        W.files = { [A]: ['a1.jpg', 'a2.jpg'], [B]: ['b1.jpg'] };
        W.log = []; W.fail = {}; W.latency = 0; W.throwDeleteUser = null; W.throwRemove = null; W.bodyReads = 0;
-       W.tokens = { tokA: { sub: A, role: 'authenticated', aud: 'authenticated' }, tokB: { sub: B, role: 'authenticated', aud: 'authenticated' },
-                    anonTok: { role: 'anon' } };
+       /* SEC-06: a deletion needs a strong sign-in in the last 10 minutes —
+          the ordinary tokens carry one; section G carries the others. */
+       const now = Math.floor(Date.now() / 1000);
+       const amr = (method, ago) => [{ method, timestamp: now - ago }];
+       const user = (sub, method, ago) => ({ sub, role: 'authenticated', aud: 'authenticated', amr: amr(method, ago) });
+       W.tokens = { tokA: user(A, 'password', 30), tokB: user(B, 'oauth', 30),
+                    anonTok: { role: 'anon' },
+                    tokARecovery: user(A, 'recovery', 30), tokAMagic: user(A, 'magiclink', 30),
+                    tokAStale: user(A, 'password', 3600),
+                    tokANoAmr: { sub: A, role: 'authenticated', aud: 'authenticated' } };
        Object.assign(W, over || {});
      }
      async function call(token, body, contentLength) {
@@ -310,6 +320,16 @@ try {
        const e3 = await call('tokA', { apple_authorization_code: 'code' }, 5_000_000);
        o.apple.oversized = { status: e3.status, aAlive: W.users.has(A), bodyReads: W.bodyReads };
 
+       /* ── G. a reset link, or an old sign-in, deletes nothing (SEC-06) ── */
+       o.reauth = {};
+       for (const tok of ['tokARecovery', 'tokAMagic', 'tokAStale', 'tokANoAmr']) {
+         reset();
+         const r = await call(tok, { apple_authorization_code: 'code' });
+         o.reauth[tok] = { status: r.status, error: r.body.error, partial: r.body.partial,
+                           adminActions: W.log.length, aAlive: W.users.has(A),
+                           aFiles: (W.files[A] || []).length, bodyReads: W.bodyReads };
+       }
+
        console.log = real;
        console.log(JSON.stringify(o));
      })();\n`,
@@ -409,6 +429,20 @@ try {
     `thân khai báo 5 MB ra ${JSON.stringify(r.apple.oversized)} — thân quá 4 KB không được parse ` +
       '(SEC-13: req.json() không giới hạn đọc hết thứ người gọi gửi), và việc xoá vẫn phải xong',
   );
+
+  /* ── G ── */
+  for (const [tok, x] of Object.entries(r.reauth)) {
+    want(
+      x.status === 403 && x.error === 'reauth_required' && x.partial === false,
+      `${tok}: ra ${JSON.stringify(x)} thay vì 403 reauth_required partial:false — một link đặt lại mật khẩu ` +
+        '(hay một lần đăng nhập đã cũ) không được đủ để xoá vĩnh viễn tài khoản (SEC-06)',
+    );
+    want(
+      x.adminActions === 0 && x.aAlive && x.aFiles === 2 && x.bodyReads === 0,
+      `${tok}: bị chặn nhưng đã kịp chạm service role / ảnh / thân yêu cầu: ${JSON.stringify(x)} — ` +
+        'phải chặn TRƯỚC mọi thứ, kể cả thu hồi Apple',
+    );
+  }
 } finally {
   rmSync(out, { recursive: true, force: true });
 }
