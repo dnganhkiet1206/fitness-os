@@ -268,13 +268,6 @@ final class KoaDirectorDriver {
     camera.reveal()
   }
 
-  /// Người xem chọc Koa: đáp ngay, không tính vào lịch nói.
-  func poked() {
-    guard speech == nil else { return }
-    let probe = KoaTalk.Beat(topic: .poke, variant: Int.random(in: 0..<KoaTalk.variants(.poke)))
-    speak(KoaTalk.Beat(topic: .poke, variant: probe.variant, line: lineOf?(probe) ?? ""))
-  }
-
   /// Chạm vào một chỗ trên người Koa (Kiệt 04/11): chọc xong (giật mình tại chỗ) là nét mặt của
   /// chỗ ấy kèm tiếng koala kiểu mèo Tom, rồi câu nói. Chạm lại khi đang nói: thay câu.
   func tapped(_ zone: KoaTap.Zone) {
