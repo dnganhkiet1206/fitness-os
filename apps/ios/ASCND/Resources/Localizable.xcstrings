@@ -81270,6 +81270,167 @@
           }
         }
       }
+    },
+    "gains.projection.line %lld %@ %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld Gains to %2$@ · about %3$lld weeks at your current pace."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faltan %1$lld Gains para %2$@ · unas %3$lld semanas a tu ritmo actual."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Còn %1$lld Gains tới %2$@ · khoảng %3$lld tuần nếu giữ nhịp."
+          }
+        }
+      }
+    },
+    "gains.projection.pace %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep %lld sessions / week"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantener %lld sesiones / semana"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giữ nhịp %lld buổi / tuần"
+          }
+        }
+      }
+    },
+    "gains.projection.more %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 more session / week: about %lld weeks sooner"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 sesión más / semana: unas %lld semanas antes"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thêm 1 buổi / tuần: sớm hơn khoảng %lld tuần"
+          }
+        }
+      }
+    },
+    "gains.projection.note": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gains are Koa's scale, not a measure of your muscles. Worked out with the real Gains rules and your schedule."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los Gains son la escala de Koa, no una medida de tus músculos. Se calculan con las reglas reales de Gains y tu plan."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gains là thang của Koa, không phải số đo cơ bắp. Tính bằng đúng công thức Gains với lịch của bạn."
+          }
+        }
+      }
+    },
+    "gains.projection.now": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "now"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hoy"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nay"
+          }
+        }
+      }
+    },
+    "gains.projection.week %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+%lld wk"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+%lld sem"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+%lld tuần"
+          }
+        }
+      }
+    },
+    "gains.projection.hint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap to see the chart"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toca para ver el gráfico"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chạm để xem biểu đồ"
+          }
+        }
+      }
     }
   }
 }
