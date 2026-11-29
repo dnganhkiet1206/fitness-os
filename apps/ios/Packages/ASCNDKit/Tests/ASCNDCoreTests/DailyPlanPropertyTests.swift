@@ -16,6 +16,8 @@ import Testing
 /// - **P7 (điều kiện 03):** dời / đổi thành nghỉ chỉ khi ghi được đổi lịch.
 /// - **P8 (#796):** đang Tạm nghỉ mà không còn buổi trong lịch và chưa tập → hồi phục, nói ngày tập lại.
 /// - **P9:** bước quay lại không giảm khi số ngày nghỉ tăng, đúng các ngưỡng 7 / 28.
+/// - **P11 (29/11, "Đừng lỡ hai lần"):** trong luật 3, quay lại thắng phục hồi thấp, phục hồi thấp thắng
+///   "lỡ một lần", và "lỡ một lần" chỉ khi hôm qua lỡ buổi trong lịch.
 /// - **P10:** `remaining` giữ thứ tự lịch, mỗi buổi đã ghi trả cho đúng một buổi, buổi tự do không trả.
 @Suite struct DailyPlanPropertyTests {
   typealias S = DailyPlan.Session
@@ -56,7 +58,8 @@ import Testing
       next: chance(&r, 70) ? DailyPlan.Upcoming(date: Self.today.adding(days: 1 + pick(&r, 6)), session: session(&r)) : nil,
       canReschedule: canReschedule,
       postponeTo: chance(&r, 70) ? Self.today.adding(days: 1 + pick(&r, 5)) : nil,
-      pausedUntil: chance(&r, 15) ? Self.today.adding(days: 1 + pick(&r, 10)) : nil)
+      pausedUntil: chance(&r, 15) ? Self.today.adding(days: 1 + pick(&r, 10)) : nil,
+      missedYesterday: chance(&r, 30))
   }
 
   @Test(arguments: Array(UInt64(1)...60))
@@ -112,7 +115,10 @@ import Testing
       case .trainedToday, .anotherSession:
         #expect(trained, "P5 đã tập: \(at)")
       case .planned:
-        #expect(!trained, "P5: \(at)")
+        #expect(!trained && !i.missedYesterday, "P5: \(at)")
+      case .missedOnce:
+        #expect(i.missedYesterday && !trained && i.daysOff < DailyPlan.comebackDays, "P5 lỡ một lần: \(at)")
+        if case .start = out.action {} else { Issue.record("P5: lỡ một lần mà không phải bắt đầu buổi: \(at)") }
       case .restDay:
         #expect(i.today == .rest && !trained, "P5 ngày nghỉ: \(at)")
       case .none, .noSchedule:
@@ -133,6 +139,16 @@ import Testing
         case .postpone(let to): #expect(i.canReschedule && to == i.postponeTo, "P7: \(at)")
         case .makeRest: #expect(i.canReschedule, "P7: \(at)")
         default: break
+        }
+      }
+      // ↳ P11 (29/11): thứ tự ưu tiên trong luật 3 — quay lại, rồi phục hồi thấp, rồi "đừng lỡ hai lần".
+      if i.hasSchedule, !left.isEmpty, !trained {
+        if i.daysOff >= DailyPlan.comebackDays {
+          #expect(out.reason == .returning(daysOff: i.daysOff), "P11 quay lại thắng: \(at)")
+        } else if i.recovery?.suggestsLighter(today: i.date) == true {
+          if case .lowRecovery = out.reason {} else { Issue.record("P11 phục hồi thấp thắng: \(at)") }
+        } else {
+          #expect(out.reason == (i.missedYesterday ? .missedOnce : .planned), "P11 lỡ một lần: \(at)")
         }
       }
       // ↳ P8

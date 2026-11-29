@@ -11,6 +11,7 @@
 /// 3. còn buổi trong lịch hôm nay CHƯA tập (kể cả khi đã tập một buổi khác —
 ///    điều kiện 01): quay lại sau ≥ 3 ngày nghỉ (④, không nhắc mất mát) hoặc
 ///    bắt đầu buổi; "tập nhẹ hơn" chỉ khi phục hồi thấp ĐỦ chắc (điều kiện 02);
+///    hôm qua lỡ buổi theo lịch → "đừng lỡ hai lần" (29/11, megastudy Nature 2021);
 /// 4. đã tập hôm nay → ghi bữa sau tập nếu còn thiếu đạm, không thì xem tiến bộ;
 /// 5. đang tạm nghỉ → hồi phục, nói rõ là tạm nghỉ và ngày tập lại (#796); ngày nghỉ đã
 ///    đặt → hồi phục;
@@ -102,12 +103,15 @@ public enum DailyPlan {
     public var postponeTo: LocalDate?
     /// Đang tạm nghỉ (`KoaPause`): ngày tập lại; `nil` = không nghỉ.
     public var pausedUntil: LocalDate?
+    /// Hôm qua có buổi trong lịch (không Tạm nghỉ) mà không tập buổi nào — "đừng lỡ hai lần".
+    public var missedYesterday: Bool
     public var date: LocalDate
 
     public init(
       date: LocalDate, loaded: Bool, inProgress: Session? = nil, hasSchedule: Bool, today: Day,
       doneToday: [String?] = [], daysOff: Int = 0, recovery: Recovery? = nil, proteinLeftG: Int? = nil,
-      next: Upcoming? = nil, canReschedule: Bool = false, postponeTo: LocalDate? = nil, pausedUntil: LocalDate? = nil
+      next: Upcoming? = nil, canReschedule: Bool = false, postponeTo: LocalDate? = nil, pausedUntil: LocalDate? = nil,
+      missedYesterday: Bool = false
     ) {
       self.date = date
       self.loaded = loaded
@@ -122,6 +126,7 @@ public enum DailyPlan {
       self.canReschedule = canReschedule
       self.postponeTo = postponeTo
       self.pausedUntil = pausedUntil
+      self.missedYesterday = missedYesterday
     }
   }
 
@@ -156,6 +161,10 @@ public enum DailyPlan {
     case anotherSession
     case lowRecovery([Signal])
     case returning(daysOff: Int)
+    /// Hôm qua lỡ một buổi trong lịch: lỡ một lần không sao, tập hôm nay là giữ được nhịp. Không nhắc
+    /// mất mát, không trừ gì (29/11; Milkman và cộng sự, Nature 2021: thưởng quay lại ngay sau MỘT lần
+    /// lỡ là can thiệp mạnh nhất; Lally 2010: một lần lỡ không làm hỏng thói quen).
+    case missedOnce
     case proteinLeft(grams: Int)
     case trainedToday
     case restDay
@@ -239,6 +248,9 @@ public enum DailyPlan {
       }
       if let r = i.recovery, r.suggestsLighter(today: i.date) {
         return Result(action: .start(s), reason: .lowRecovery(r.signals), alternatives: [.lighter] + reschedule)
+      }
+      if !trained, i.missedYesterday {
+        return Result(action: .start(s), reason: .missedOnce, alternatives: reschedule)
       }
       return Result(action: .start(s), reason: trained ? .anotherSession : .planned, alternatives: reschedule)
     }

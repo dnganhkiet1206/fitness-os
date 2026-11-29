@@ -60,7 +60,7 @@ final class DailyPlanSource {
     let input = DailyPlan.input(
       date: date, library: library, active: active, doneToday: done, daysOff: daysOff,
       recovery: dataDate == date ? recovery : nil, proteinLeftG: dataDate == date ? proteinLeftG : nil,
-      pause: services.koaPause(userId: flow.today.userId, today: date))
+      pause: services.koaPause(userId: flow.today.userId, today: date), lastSession: gains?.state.lastSession)
     self.input = input
     var result = DailyPlan.decide(input)
     #if DEBUG
@@ -90,6 +90,8 @@ final class DailyPlanSource {
         let signals: [DailyPlan.Signal] = [.shortSleep(minutes: 310, target: 480), .lowHRV(percentBelow: 18)]
         return .init(action: .start(chest), reason: .lowRecovery(signals), alternatives: [.lighter, .postpone(to: tomorrow)])
       case "rest": return .init(action: .recovery, reason: .restDay, alternatives: [.logFree])
+      case "missed":
+        return .init(action: .start(chest), reason: .missedOnce, alternatives: [.postpone(to: tomorrow), .makeRest])
       case "comeback":
         return .init(action: .comeback(back), reason: .returning(daysOff: 5), alternatives: [.lighter, .viewPlan])
       case "comeback-week":
