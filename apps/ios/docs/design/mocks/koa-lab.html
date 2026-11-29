@@ -1,4 +1,4 @@
-<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mock — Phòng thí nghiệm của Koa</title>
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mock — Phòng thí nghiệm của Koa (bản 2)</title>
 <style>body{margin:0;background:#0d0d0e;color:#f2f0ec;font-family:-apple-system,system-ui;padding:26px 16px;line-height:1.45}main{max-width:1240px;margin:0 auto}
 h1{font-size:26px;margin:0 0 6px}h2{font-size:18px;margin:32px 0 10px}.lead,.m{color:#9b968f;font-size:13.5px;max-width:78ch}
 .flow{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start}.ph{width:282px}.scr{border-radius:34px;background:#0a0a0b;border:1px solid #2a2a2e;padding:16px 14px;display:flex;flex-direction:column;gap:12px}
@@ -20,35 +20,39 @@ table{width:100%;border-collapse:collapse;font-size:13px;max-width:1000px}td,th{
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}.box{background:#141415;border:1px solid #232325;border-radius:16px;padding:14px}.box h3{margin:0 0 6px;font-size:15px}.box ul{margin:0;padding-left:18px;font-size:13px;color:#c9c3b9}
 
 table td:first-child{font-family:inherit;color:#f2f0ec;font-size:13px;white-space:normal}
-.note{font-size:12px;color:#9b968f;max-width:78ch}.tag{display:inline-block;align-self:flex-start;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:#d6b27a;border:1px solid #3a2f1e;border-radius:999px;padding:2px 8px}
-.wd.miss i{border-color:#e07a5f;background:transparent}.wd.miss b{color:#e07a5f}.wd.moved i{background:#d6b27a;border-color:#d6b27a}.wd.drop{opacity:.45}
-.prop{background:#161617;border:1px solid #2e2a24;border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:8px}.prop h4{margin:0;font-size:13.5px}.prop p{margin:0;font-size:12px;color:#c9c3b9}
-.chart{background:#141415;border:1px solid #232325;border-radius:16px;padding:12px}.chart svg{width:100%;height:auto;display:block}.leg{display:flex;gap:12px;font-size:11.5px;color:#9b968f;flex-wrap:wrap}.leg i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
-.q{background:#161617;border:1px solid #232325;border-radius:14px;padding:10px 12px;font-size:12.5px;display:flex;justify-content:space-between;gap:8px}.q b{font-weight:600}.q span{color:#9b968f;white-space:nowrap}
+.note{font-size:12px;color:#9b968f;max-width:78ch}
+.wd.miss i{border-color:#e07a5f;background:transparent}.wd.miss b{color:#e07a5f}.wd.moved i{background:#d6b27a;border-color:#d6b27a}.wd.drop{opacity:.4}
+.chart{background:#141415;border:1px solid #232325;border-radius:16px;padding:12px}.chart svg{width:100%;height:auto;display:block}
+.leg{display:flex;gap:12px;font-size:11.5px;color:#9b968f;flex-wrap:wrap}.leg i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.card{background:#161617;border:1px solid #232325;border-radius:18px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.card .k{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:#9b968f}.card .v{font-weight:800;font-size:18px}
 .bar{height:8px;border-radius:99px;background:#232325;overflow:hidden}.bar i{display:block;height:100%;background:#d6b27a}
-.res{display:grid;grid-template-columns:1fr 1fr;gap:8px}.res div{background:#161617;border-radius:12px;padding:10px;font-size:12px;color:#9b968f}.res b{display:block;font-size:20px;color:#f2f0ec}
-.koa{display:flex;gap:10px;align-items:flex-start}.koa .av{width:40px;height:40px;flex:none;border-radius:14px;background:radial-gradient(circle at 50% 65%,#3a3530,#1a1816);display:grid;place-items:center;font-weight:800;color:#d6b27a}.koa p{margin:0;font-size:12.5px;color:#c9c3b9}
-</style><main><h1>Phòng thí nghiệm của Koa</h1>
-<p class="lead">Biến dữ liệu đã có (ngủ, ăn, tập, HRV, nhịp tim nghỉ) thành hiểu biết về chính mình. Người dùng chọn một câu hỏi; Koa so hai nhóm ngày, <b>chỉ kết luận khi mỗi bên có ít nhất 5 ngày</b>, và luôn nói "đi kèm", không nói "gây ra" (như Whoop Behavior Insights). Không lời khuyên y tế.</p>
-<h2>1 · Bốn bước</h2><div class="flow"><div class="ph"><div class="scr"><div class="koa"><div class="av">K</div><p>Muốn thử xem thói quen nào giúp bạn tập tốt hơn không? Chọn một câu hỏi, Koa theo dõi giúp trong 2–4 tuần.</p></div>
-<div class="q"><b>Ngủ trước 23 giờ có giúp buổi tập hôm sau?</b><span>›</span></div>
-<div class="q"><b>Ăn đủ đạm có giúp phục hồi?</b><span>›</span></div>
-<div class="q"><b>Đi bộ ngày nghỉ có giúp HRV?</b><span>›</span></div>
-<div class="note">Dùng dữ liệu bạn đã ghi (giấc ngủ, bữa ăn, buổi tập, sức khoẻ). Không cần ghi thêm.</div></div><div class="cap">① Chọn một câu hỏi</div></div><div class="ph"><div class="scr"><div class="eb">Thí nghiệm đang chạy · ngày 9</div><div class="ht">Ngủ trước 23 giờ → buổi tập hôm sau</div>
-<div class="why">Koa so khối lượng tập của những ngày sau đêm ngủ sớm với những ngày sau đêm ngủ muộn.</div>
-<div class="q"><b>Ngủ trước 23 giờ</b><span>4 / 5 ngày</span></div><div class="bar"><i style="width:80%"></i></div>
-<div class="q"><b>Ngủ sau 23 giờ</b><span>3 / 5 ngày</span></div><div class="bar"><i style="width:60%"></i></div>
-<div class="note">Cần ít nhất 5 ngày mỗi bên mới kết luận.</div></div><div class="cap">② Đang thu thập: mỗi bên cần ≥ 5 ngày</div></div><div class="ph"><div class="scr"><div class="eb">Kết quả · sau 19 ngày</div><div class="ht">Có vẻ có liên quan</div>
-<div class="res"><div><b>+8%</b>khối lượng tập sau đêm ngủ trước 23 giờ (7 ngày)</div><div><b>so với</b>sau đêm ngủ muộn (6 ngày)</div></div>
-<div class="koa"><div class="av">K</div><p>Đây là <b>đi kèm</b>, không chắc là <b>vì</b>: những ngày bạn ngủ sớm có thể cũng là ngày nhẹ việc. Thử tiếp 2 tuần nữa để chắc hơn?</p></div>
-<div class="btn">Thử tiếp 2 tuần</div><div class="alts"><div class="alt">Thử câu hỏi khác</div></div></div><div class="cap">③ Kết quả: luôn ghi 'đi kèm', kèm số ngày mỗi bên</div></div><div class="ph"><div class="scr"><div class="eb">Kết quả · sau 28 ngày</div><div class="ht">Chưa thấy khác biệt</div>
-<div class="why">Khối lượng tập sau đêm ngủ sớm và ngủ muộn gần như nhau (chênh dưới 3%). Với bạn, giờ ngủ có vẻ không phải điều quan trọng nhất.</div>
-<div class="alts"><div class="alt">Thử câu hỏi khác</div></div></div><div class="cap">④ Không có khác biệt cũng là một kết quả</div></div></div>
+.line{font-size:12.5px;color:#c9c3b9}.line b{color:#f2f0ec}.more2{font-size:12px;color:#d6b27a}
+.koa{display:flex;gap:10px;align-items:flex-start}.koa .av{width:34px;height:34px;flex:none;border-radius:12px;background:radial-gradient(circle at 50% 65%,#3a3530,#1a1816);display:grid;place-items:center;font-weight:800;color:#d6b27a;font-size:13px}.koa p{margin:0;font-size:12.5px;color:#c9c3b9}
+.pr{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;max-width:1000px}.pr div{background:#141415;border:1px solid #232325;border-radius:14px;padding:12px;font-size:12.5px;color:#c9c3b9}.pr b{display:block;color:#f2f0ec;margin-bottom:4px}
+a{color:#d6b27a}
+.ghost{color:#9b968f;font-size:12px;text-align:center;padding:4px}
+</style><main><h1>Phòng thí nghiệm của Koa · bản 2</h1>
+<p class="lead">Không màn chọn câu hỏi, không nút "bắt đầu". Koa tự so các cặp thói quen ↔ kết quả trên dữ liệu đã có (ngủ, ăn, tập, HRV, nhịp tim nghỉ), ngay trên máy. <b>Chỉ khi có một phát hiện đủ chắc</b> (mỗi bên ≥ 5 ngày, chênh ≥ 3%), tab Tiến bộ có thêm một dòng "Koa để ý". Người dùng không phải chạm lần nào để nhận giá trị; luôn ghi "đi kèm", không nói "gây ra"; không lời khuyên y tế.</p>
+<h2>Nguyên tắc (Kiệt 29/11: "không rối, ít nút, không thêm trang, chạm là xong, vẫn đẹp và premium")</h2>
+<div class="pr">
+<div><b>1 · Một hành động chính</b>Mỗi bề mặt một nút chính; phương án nên chọn được làm nổi bật. Thời gian quyết định tăng theo số lựa chọn (Hick's law).</div>
+<div><b>2 · App chọn sẵn, một chạm là đồng ý</b>Mặc định tốt nhất được chọn sẵn; luôn có một lối từ chối nhỏ, nói rõ. Mặc định ảnh hưởng mạnh tới lựa chọn (phân tích gộp 58 nghiên cứu, d = 0,68), nên phải minh bạch.</div>
+<div><b>3 · Chi tiết chỉ khi chạm</b>Chi tiết phụ mở ngay tại chỗ khi chạm, tối đa 2 tầng, không sang trang mới (progressive disclosure, NN/g).</div>
+<div><b>4 · Không có thì không hiện</b>Không thêm trang, không thêm thẻ. Chưa đủ dữ liệu thì không hiện gì, thay vì một thanh chờ hay một lời hứa.</div>
+</div><h2>1 · Ba trạng thái</h2><div class="flow"><div class="ph"><div class="scr"><div class="card"><div class="k">Koa để ý</div>
+<div class="koa"><div class="av">K</div><p>Sau những đêm bạn ngủ trước 23 giờ, buổi tập hôm sau nhiều hơn khoảng <b>8%</b>.</p></div>
+<div class="more2">Xem vì sao ›</div></div>
+<div class="ghost">(một dòng trong tab Tiến bộ, chỉ khi có phát hiện đủ chắc)</div></div><div class="cap">① Không phải chọn gì: Koa tự để ý trên dữ liệu sẵn có</div></div><div class="ph"><div class="scr"><div class="card"><div class="k">Koa để ý</div>
+<div class="koa"><div class="av">K</div><p>Sau những đêm bạn ngủ trước 23 giờ, buổi tập hôm sau nhiều hơn khoảng <b>8%</b>.</p></div>
+<div class="line">So <b>7 ngày</b> sau đêm ngủ sớm với <b>6 ngày</b> sau đêm ngủ muộn, trong 3 tuần qua. Đây là <b>đi kèm</b>, không chắc là <b>vì</b>: ngày ngủ sớm có thể cũng là ngày nhẹ việc.</div>
+<div class="alts"><div class="alt">Ẩn phát hiện này</div></div></div></div><div class="cap">② Chạm: chi tiết mở tại chỗ, có số ngày mỗi bên và chữ 'đi kèm'</div></div><div class="ph"><div class="scr"><div class="card"><div class="k">Hạng của Koa</div><div class="v">Lifter · 200 Gains</div><div class="bar"><i style="width:6%"></i></div></div>
+<div class="ghost">(chưa đủ 5 ngày mỗi bên, hay chênh &lt; 3%: không hiện gì)</div></div><div class="cap">③ Chưa đủ chắc: không hiện gì, không thanh chờ</div></div></div>
 <h2>2 · Lõi tính (hàm thuần, chạy trên máy)</h2>
 <table><tr><th>Phần</th><th>Ghi chú</th></tr>
-<tr><td>Câu hỏi = (điều kiện của một ngày, chỉ số của ngày hôm sau); ví dụ ngủ trước 23 giờ → khối lượng tập</td><td>Bộ câu hỏi cố định, Kiệt duyệt danh sách</td></tr>
-<tr><td>Nhóm "có" / "không" theo điều kiện; chỉ tính ngày có đủ dữ liệu cả hai phía</td><td>Ngày thiếu dữ liệu không vào nhóm nào</td></tr>
-<tr><td>Kết luận khi mỗi nhóm ≥ 5 ngày; báo chênh lệch trung vị và số ngày mỗi bên; chênh &lt; 3% → "chưa thấy khác biệt"</td><td>Trung vị bền hơn trung bình với mẫu nhỏ</td></tr>
-<tr><td>Dữ liệu sức khoẻ không rời máy; không gọi AI</td><td>Không tốn server, riêng tư</td></tr></table>
-<h2>3 · Cần Kiệt quyết</h2><ul class="m"><li>Danh sách câu hỏi đầu tiên (mock có 3)?</li><li>Lối vào: phòng Koa, tab Tiến bộ, hay Koa Coach?</li><li>Ngưỡng "chưa thấy khác biệt" 3% có hợp không?</li></ul>
-<p class="note">Số liệu minh hoạ. Hình Koa vẽ tạm bằng ô chữ "K"; bản thật dùng art Koa hiện có.</p></main>
+<tr><td>Bộ cặp cố định: giờ ngủ → khối lượng tập hôm sau; đủ đạm → điểm sẵn sàng hôm sau; đi bộ ngày nghỉ → HRV hôm sau</td><td>Ba cặp đầu, mở rộng sau</td></tr>
+<tr><td>Nhóm "có" / "không" theo điều kiện; chỉ tính ngày có đủ dữ liệu cả hai phía; cửa sổ 28 ngày</td><td>Ngày thiếu dữ liệu không vào nhóm nào</td></tr>
+<tr><td>Hiện khi mỗi nhóm ≥ 5 ngày và chênh trung vị ≥ 3%; chọn cặp có chênh lớn nhất; tối đa một dòng</td><td>Trung vị bền với mẫu nhỏ; một dòng thì không rối</td></tr>
+<tr><td>"Ẩn phát hiện này" = không hiện lại cặp đó 28 ngày</td><td>Người dùng luôn tắt được</td></tr>
+<tr><td>Dữ liệu sức khoẻ không rời máy; không gọi AI</td><td>Riêng tư, không tốn server</td></tr></table>
+<p class="note">Nguồn: <a href="https://www.nngroup.com/articles/progressive-disclosure/">NN/g — Progressive Disclosure</a> · <a href="https://lawsofux.com/hicks-law/">Laws of UX — Hick's Law</a> · <a href="https://collaborate.princeton.edu/en/publications/when-and-why-defaults-influence-decisions-a-meta-analysis-of-defa/">Jachimowicz và cộng sự — meta-analysis về mặc định</a>. Bản 1 của mock (có thẻ đề xuất riêng, màn chọn câu hỏi, nút thêm buổi) đã bị thay bằng bản này.</p><p class="note">Số liệu minh hoạ. Hình Koa vẽ tạm bằng ô chữ "K"; bản thật dùng art Koa hiện có.</p></main>
