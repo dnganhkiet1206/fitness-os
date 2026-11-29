@@ -18,10 +18,14 @@ import Testing
 /// - **P9:** bước quay lại không giảm khi số ngày nghỉ tăng, đúng các ngưỡng 7 / 28.
 /// - **P11 (29/11, "Đừng lỡ hai lần"):** trong luật 3, quay lại thắng phục hồi thấp, phục hồi thấp thắng
 ///   "lỡ một lần", và "lỡ một lần" chỉ khi hôm qua lỡ buổi trong lịch.
+/// - **P12 (29/11, "Khởi đầu mới"):** quay lại sau ≥ 7 ngày vào thứ Hai / mùng 1, hay ngày hết Tạm nghỉ →
+///   lý do `freshStart` với đúng mốc của hôm nay; ngoài mốc thì không bao giờ.
 /// - **P10:** `remaining` giữ thứ tự lịch, mỗi buổi đã ghi trả cho đúng một buổi, buổi tự do không trả.
 @Suite struct DailyPlanPropertyTests {
   typealias S = DailyPlan.Session
   static let today = LocalDate("2026-11-30")!
+  /// Hôm nay ngẫu nhiên quanh `today` để gặp đủ thứ Hai, mùng 1 và ngày thường.
+  static let days = (-10...10).map { today.adding(days: $0) }
   static let pool = ["push", "pull", "legs"]
 
   static func pick(_ r: inout SplitMix64, _ n: Int) -> Int { Int(r.next(below: UInt64(n))) }
@@ -32,6 +36,7 @@ import Testing
   }
 
   static func input(_ r: inout SplitMix64) -> DailyPlan.Input {
+    let date = days[pick(&r, days.count)]
     let dayRoll = pick(&r, 10)
     let today: DailyPlan.Day =
       dayRoll < 6 ? .planned((0..<(1 + pick(&r, 3))).map { _ in session(&r) }) : dayRoll < 8 ? .rest : .empty
@@ -46,20 +51,21 @@ import Testing
     let recovery: DailyPlan.Recovery? =
       chance(&r, 60)
       ? DailyPlan.Recovery(
-        date: chance(&r, 75) ? Self.today : Self.today.adding(days: -1 - pick(&r, 3)),
+        date: chance(&r, 75) ? date : date.adding(days: -1 - pick(&r, 3)),
         level: [.low, .normal, .high][pick(&r, 3)], confident: chance(&r, 70), signals: signals)
       : nil
     let canReschedule = chance(&r, 60)
+    let paused = chance(&r, 15)
     return DailyPlan.Input(
-      date: Self.today, loaded: chance(&r, 92), inProgress: chance(&r, 10) ? session(&r) : nil,
+      date: date, loaded: chance(&r, 92), inProgress: chance(&r, 10) ? session(&r) : nil,
       hasSchedule: chance(&r, 85), today: today, doneToday: done,
       daysOff: [0, 0, 1, 2, 3, 5, 7, 12, 27, 28, 40][pick(&r, 11)], recovery: recovery,
       proteinLeftG: chance(&r, 70) ? pick(&r, 60) : nil,
-      next: chance(&r, 70) ? DailyPlan.Upcoming(date: Self.today.adding(days: 1 + pick(&r, 6)), session: session(&r)) : nil,
+      next: chance(&r, 70) ? DailyPlan.Upcoming(date: date.adding(days: 1 + pick(&r, 6)), session: session(&r)) : nil,
       canReschedule: canReschedule,
-      postponeTo: chance(&r, 70) ? Self.today.adding(days: 1 + pick(&r, 5)) : nil,
-      pausedUntil: chance(&r, 15) ? Self.today.adding(days: 1 + pick(&r, 10)) : nil,
-      missedYesterday: chance(&r, 30))
+      postponeTo: chance(&r, 70) ? date.adding(days: 1 + pick(&r, 5)) : nil,
+      pausedUntil: paused ? date.adding(days: 1 + pick(&r, 10)) : nil,
+      missedYesterday: chance(&r, 30), pauseEndedToday: !paused && chance(&r, 12))
   }
 
   @Test(arguments: Array(UInt64(1)...60))
@@ -115,7 +121,12 @@ import Testing
       case .trainedToday, .anotherSession:
         #expect(trained, "P5 đã tập: \(at)")
       case .planned:
-        #expect(!trained && !i.missedYesterday, "P5: \(at)")
+        #expect(!trained && !i.missedYesterday && !i.pauseEndedToday, "P5: \(at)")
+      case .freshStart(let mark, let d):
+        // ↳ P12
+        #expect(d == i.daysOff && !trained && mark == DailyPlan.landmark(i.date, pauseEnded: i.pauseEndedToday), "P12 mốc: \(at)")
+        #expect(mark == .pauseEnded || d >= DailyPlan.freshStartDays, "P12 nghỉ đủ lâu: \(at)")
+        if mark == .pauseEnded { #expect(i.pauseEndedToday, "P12: \(at)") }
       case .missedOnce:
         #expect(i.missedYesterday && !trained && i.daysOff < DailyPlan.comebackDays, "P5 lỡ một lần: \(at)")
         if case .start = out.action {} else { Issue.record("P5: lỡ một lần mà không phải bắt đầu buổi: \(at)") }
@@ -143,10 +154,15 @@ import Testing
       }
       // ↳ P11 (29/11): thứ tự ưu tiên trong luật 3 — quay lại, rồi phục hồi thấp, rồi "đừng lỡ hai lần".
       if i.hasSchedule, !left.isEmpty, !trained {
+        let mark = DailyPlan.landmark(i.date, pauseEnded: i.pauseEndedToday)
         if i.daysOff >= DailyPlan.comebackDays {
-          #expect(out.reason == .returning(daysOff: i.daysOff), "P11 quay lại thắng: \(at)")
+          let fresh = mark.map { $0 == .pauseEnded || i.daysOff >= DailyPlan.freshStartDays } ?? false
+          #expect(out.reason == (fresh ? .freshStart(mark!, daysOff: i.daysOff) : .returning(daysOff: i.daysOff)), "P11/P12 quay lại thắng: \(at)")
+          #expect(out.reason.returningDays == i.daysOff, "P12: bước quay lại giữ số ngày: \(at)")
         } else if i.recovery?.suggestsLighter(today: i.date) == true {
           if case .lowRecovery = out.reason {} else { Issue.record("P11 phục hồi thấp thắng: \(at)") }
+        } else if i.pauseEndedToday {
+          #expect(out.reason == .freshStart(.pauseEnded, daysOff: i.daysOff), "P12 hết tạm nghỉ: \(at)")
         } else {
           #expect(out.reason == (i.missedYesterday ? .missedOnce : .planned), "P11 lỡ một lần: \(at)")
         }

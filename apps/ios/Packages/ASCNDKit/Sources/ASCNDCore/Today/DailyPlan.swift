@@ -12,6 +12,8 @@
 ///    điều kiện 01): quay lại sau ≥ 3 ngày nghỉ (④, không nhắc mất mát) hoặc
 ///    bắt đầu buổi; "tập nhẹ hơn" chỉ khi phục hồi thấp ĐỦ chắc (điều kiện 02);
 ///    hôm qua lỡ buổi theo lịch → "đừng lỡ hai lần" (29/11, megastudy Nature 2021);
+///    quay lại sau ≥ 7 ngày đúng mốc (thứ Hai, mùng 1) hay ngày hết Tạm nghỉ → "khởi đầu mới"
+///    (29/11, fresh-start effect: Dai, Milkman, Riis 2014);
 /// 4. đã tập hôm nay → ghi bữa sau tập nếu còn thiếu đạm, không thì xem tiến bộ;
 /// 5. đang tạm nghỉ → hồi phục, nói rõ là tạm nghỉ và ngày tập lại (#796); ngày nghỉ đã
 ///    đặt → hồi phục;
@@ -105,13 +107,15 @@ public enum DailyPlan {
     public var pausedUntil: LocalDate?
     /// Hôm qua có buổi trong lịch (không Tạm nghỉ) mà không tập buổi nào — "đừng lỡ hai lần".
     public var missedYesterday: Bool
+    /// Hôm nay là ngày tập lại sau Tạm nghỉ (`KoaPause.returnDay`).
+    public var pauseEndedToday: Bool
     public var date: LocalDate
 
     public init(
       date: LocalDate, loaded: Bool, inProgress: Session? = nil, hasSchedule: Bool, today: Day,
       doneToday: [String?] = [], daysOff: Int = 0, recovery: Recovery? = nil, proteinLeftG: Int? = nil,
       next: Upcoming? = nil, canReschedule: Bool = false, postponeTo: LocalDate? = nil, pausedUntil: LocalDate? = nil,
-      missedYesterday: Bool = false
+      missedYesterday: Bool = false, pauseEndedToday: Bool = false
     ) {
       self.date = date
       self.loaded = loaded
@@ -127,6 +131,7 @@ public enum DailyPlan {
       self.postponeTo = postponeTo
       self.pausedUntil = pausedUntil
       self.missedYesterday = missedYesterday
+      self.pauseEndedToday = pauseEndedToday
     }
   }
 
@@ -165,6 +170,10 @@ public enum DailyPlan {
     /// mất mát, không trừ gì (29/11; Milkman và cộng sự, Nature 2021: thưởng quay lại ngay sau MỘT lần
     /// lỡ là can thiệp mạnh nhất; Lally 2010: một lần lỡ không làm hỏng thói quen).
     case missedOnce
+    /// Khởi đầu mới đúng mốc (29/11): quay lại vào thứ Hai / mùng 1 sau ≥ `freshStartDays` ngày nghỉ, hay
+    /// ngày hết Tạm nghỉ. Mốc thời gian làm người ta dễ bắt đầu lại hơn (Dai, Milkman, Riis 2014,
+    /// "The Fresh Start Effect"). `daysOff` giữ nguyên để chọn bước quay lại như `.returning`.
+    case freshStart(Landmark, daysOff: Int)
     case proteinLeft(grams: Int)
     case trainedToday
     case restDay
@@ -172,6 +181,32 @@ public enum DailyPlan {
     case paused(until: LocalDate)
     case noSchedule
     case nextOn(LocalDate)
+
+    /// Số ngày nghỉ của lý do quay lại (`.returning` hay `.freshStart`); `nil` với lý do khác.
+    public var returningDays: Int? {
+      switch self {
+      case .returning(let d), .freshStart(_, let d): d
+      default: nil
+      }
+    }
+  }
+
+  /// Mốc của "khởi đầu mới".
+  public enum Landmark: Sendable, Hashable {
+    case pauseEnded
+    case monthStart
+    case weekStart
+  }
+
+  /// Nghỉ từ chừng này ngày thì thứ Hai / mùng 1 mới tính là "khởi đầu mới" (một tuần trọn).
+  public static let freshStartDays = 7
+
+  /// Mốc của hôm nay; ưu tiên hết Tạm nghỉ, rồi mùng 1, rồi thứ Hai.
+  public static func landmark(_ date: LocalDate, pauseEnded: Bool) -> Landmark? {
+    if pauseEnded { return .pauseEnded }
+    if date.day == 1 { return .monthStart }
+    if date.mondayIndex == 0 { return .weekStart }
+    return nil
   }
 
   public enum Alternative: Sendable, Hashable {
@@ -244,10 +279,18 @@ public enum DailyPlan {
         i.canReschedule ? [i.postponeTo.map { .postpone(to: $0) }, .makeRest].compactMap { $0 } : []
       if !trained, i.daysOff >= comebackDays {
         let alts: [Alternative] = comebackStep(daysOff: i.daysOff) == .asBefore ? [.lighter, .viewPlan] : [.fullSession, .viewPlan]
-        return Result(action: .comeback(s), reason: .returning(daysOff: i.daysOff), alternatives: alts)
+        let mark = landmark(i.date, pauseEnded: i.pauseEndedToday)
+        let reason: Reason =
+          if let mark, mark == .pauseEnded || i.daysOff >= freshStartDays { .freshStart(mark, daysOff: i.daysOff) } else {
+            .returning(daysOff: i.daysOff)
+          }
+        return Result(action: .comeback(s), reason: reason, alternatives: alts)
       }
       if let r = i.recovery, r.suggestsLighter(today: i.date) {
         return Result(action: .start(s), reason: .lowRecovery(r.signals), alternatives: [.lighter] + reschedule)
+      }
+      if !trained, i.pauseEndedToday {
+        return Result(action: .start(s), reason: .freshStart(.pauseEnded, daysOff: i.daysOff), alternatives: reschedule)
       }
       if !trained, i.missedYesterday {
         return Result(action: .start(s), reason: .missedOnce, alternatives: reschedule)

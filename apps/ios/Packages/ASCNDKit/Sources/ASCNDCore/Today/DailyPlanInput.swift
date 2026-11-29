@@ -43,6 +43,7 @@ extension DailyPlan {
       today: today, doneToday: doneToday, daysOff: paused ? 0 : daysOff ?? 0, recovery: recovery, proteinLeftG: proteinLeftG,
       next: next, canReschedule: library.overridesSupported,
       postponeTo: library.overridesSupported ? Reschedule.target(from: date, in: library) : nil,
-      pausedUntil: paused ? pause?.returnDay : nil, missedYesterday: missedYesterday)
+      pausedUntil: paused ? pause?.returnDay : nil, missedYesterday: missedYesterday,
+      pauseEndedToday: pause?.returnDay == date)
   }
 }
