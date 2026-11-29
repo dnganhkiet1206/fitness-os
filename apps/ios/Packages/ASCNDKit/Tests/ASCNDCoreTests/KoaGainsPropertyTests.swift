@@ -18,6 +18,9 @@ import Testing
 /// - **G7 (02/11) — chỉ buổi tạ ĐẦU TIÊN trong ngày có kỷ lục:** `firstSessionBonus` bất biến khi
 ///   chạy lại, giữ số buổi, chỉ buổi tạ sớm nhất (hay buổi không giờ) giữ cờ kỷ lục.
 ///
+/// - **G8 (Kiệt 29/11) — ngày tập cũ không đổi:** phần Gains của một ngày tập nặng / cardio tính lúc
+///   ấy giữ nguyên khi lịch sử dài thêm (thưởng đủ tuần khoá vào ngày đã nhận).
+///
 /// Phép thử ngược (mỗi bất biến bắt đúng bug của nó) ghi ở PR và #527.
 @Suite struct KoaGainsPropertyTests {
   /// Thứ Hai.
@@ -159,9 +162,10 @@ import Testing
       #expect(tail.1.total == KoaGains.compute(h.days, week: h.week, today: tail.0).points, "G4: ledger ≠ compute")
       #expect(state.points >= tail.1.total)
     }
-    // ↳ G4: breakdown của một ngày khớp ledger (khi không có Tạm nghỉ — xem `pauseTargetLooksAhead`).
-    if h.week.pauses.spells.isEmpty, !ledger.isEmpty {
-      let (date, b) = ledger[Self.pick(&r, ledger.count)]
+    // ↳ G4: breakdown của một ngày tập khớp ledger, cả khi có Tạm nghỉ (thưởng đủ tuần đã khoá, 29/11).
+    let trainingDays = ledger.filter { d in h.days.contains { $0.date == d.0 && $0.kind != .walk } }
+    if !trainingDays.isEmpty {
+      let (date, b) = trainingDays[Self.pick(&r, trainingDays.count)]
       #expect(KoaGains.breakdown(h.days, week: h.week, on: date) == b, "G4: breakdown ≠ ledger ở \(date)")
     }
   }
@@ -220,26 +224,52 @@ import Testing
     }
   }
 
-  // MARK: Phát hiện: đích tuần khi Tạm nghỉ nhìn về phía trước
+  // MARK: G8 — dòng hành trình của ngày tập cũ không đổi khi lịch sử dài thêm
 
-  /// `Week.target(week:active:)` trừ ngày theo lịch đang Tạm nghỉ mà KHÔNG tập — tính trên cả tuần,
-  /// kể cả ngày SAU hôm nay. Nên một buổi tập trong ngày Tạm nghỉ, sau khi đã nhận đủ tuần, nâng đích
-  /// lại và Gains của những ngày trước bị tính lại (ghim hành vi hiện tại, ghi sổ 29/11, chờ Kiệt).
-  @Test func pauseTargetLooksAhead() {
+  /// G8 (Kiệt 29/11, "khoá vào ngày đã nhận"; phát hiện #1031): phần Gains của một ngày tập nặng /
+  /// cardio tính tại hôm ấy giữ nguyên khi người dùng tập tiếp. Ngày nghỉ / đi bộ được loại trừ có chủ
+  /// ý: thưởng ngày nghỉ (+3) chỉ trả khi tuần có buổi tập, nên ngày nghỉ trước buổi đầu tuần được cộng
+  /// muộn — luật 29/10, không phải lỗi.
+  @Test(arguments: seeds) func pastTrainingDaysNeverChange(seed: UInt64) {
+    var r = SplitMix64(seed: seed)
+    let h = Self.history(&r)
+    guard let first = h.days.map(\.date).min() else { return }
+    let active = Set(h.days.filter { $0.kind != .walk }.map(\.date))
+    let final = Dictionary(KoaGains.ledger(h.days, week: h.week, today: h.today).map { ($0.0, $0.1) }, uniquingKeysWith: { a, _ in a })
+    var t = first
+    while t <= h.today {
+      // Lịch sử như lúc người dùng ở ngày t.
+      let then = KoaGains.ledger(h.days.filter { $0.date <= t }, week: h.week, today: t)
+      for (date, b) in then where active.contains(date) {
+        var x = b, y = final[date]!
+        // Tổng cộng dồn có thể khác vì thưởng ngày nghỉ được cộng muộn; phần CỦA NGÀY ẤY thì không.
+        x.total = 0
+        y.total = 0
+        #expect(x == y, "G8: ngày \(date) xem lúc \(t): \(b) ≠ về sau \(final[date]!)")
+      }
+      t = t.adding(days: 1)
+    }
+  }
+
+  /// KOA-T20 sau khi khoá (Kiệt 29/11): đã đủ tuần rồi mà tập thêm vào ngày Tạm nghỉ thì thưởng đủ
+  /// tuần vẫn ở ngày đã nhận. Tổng như trước (ghim cũ: thưởng dời sang ngày mới, dòng ngày cũ mất
+  /// "tuần đủ buổi").
+  @Test func pauseFullWeekStaysOnTheDayItWasEarned() {
     let mon = Self.origin
     // Lịch T2 + T4; Tạm nghỉ trọn tuần.
     let week = KoaGains.Week(
       planned: [0, 2], rest: [], pauses: KoaPauseLog([KoaPause(start: mon, last: mon.adding(days: 6))]))
     let monday = KoaGains.Day(date: mon, personalRecord: false, kind: .heavy)
     let wednesday = KoaGains.Day(date: mon.adding(days: 2), personalRecord: false, kind: .heavy)
-    // Thứ Hai: chỉ tập T2 → đích 2 − 1 (T4 nghỉ mà không tập) = 1 → đủ tuần ngay.
+    // Thứ Hai: đích 2 − 1 (T4 Tạm nghỉ, chưa tập) = 1 → đủ tuần ngay.
     let before = KoaGains.compute([monday], week: week, today: mon)
     #expect(before.points == KoaGains.plannedSession + KoaGains.fullWeek)
-    // Tập T4 trong lúc Tạm nghỉ: đích về 2, đủ tuần chuyển sang T4 — tổng vẫn không giảm.
+    // Tập T4 trong lúc Tạm nghỉ: tổng như trước.
     let after = KoaGains.compute([monday, wednesday], week: week, today: mon.adding(days: 2))
     #expect(after.points == 2 * KoaGains.plannedSession + KoaGains.fullWeek)
-    // Nhưng phần của thứ Hai, xem lại, đã mất thưởng đủ tuần.
-    let mondayNow = KoaGains.ledger([monday, wednesday], week: week, today: mon.adding(days: 2)).first!.1
-    #expect(!mondayNow.fullWeek && mondayNow.points == KoaGains.plannedSession)
+    // Và thứ Hai, xem lại, vẫn giữ "tuần đủ buổi".
+    let ledger = KoaGains.ledger([monday, wednesday], week: week, today: mon.adding(days: 2))
+    #expect(ledger[0].1.fullWeek && ledger[0].1.points == KoaGains.plannedSession + KoaGains.fullWeek)
+    #expect(!ledger[1].1.fullWeek && ledger[1].1.points == KoaGains.plannedSession)
   }
 }
