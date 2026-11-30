@@ -22,6 +22,8 @@ extension KoaMath {
   }
 }
 
+/// Gradual face change: old expression fades out, new one fades in.
+///
 /// Đổi nét mặt dần (Koa V2): nét cũ mờ đi, nét mới hiện lên trong `duration`, dịu hai đầu.
 public struct KoaFaceTween: Sendable {
   /// Thời gian chuyển (ms).
@@ -70,6 +72,8 @@ public struct KoaFaceTween: Sendable {
   public func from(at ms: Double) -> KoaRender.Options.Face? { mix(at: ms) < 1 ? previous : nil }
 }
 
+/// Living gaze outside the room, sharing `KoaGaze`.
+///
 /// Ánh nhìn sống ngoài phòng (Koa V2): Hôm nay và các thẻ có Koa động dùng cùng `KoaGaze` của
 /// phòng — nhìn người xem, thỉnh thoảng liếc đi rồi về, chớp mắt lúc không đều thay cho chu kỳ cố
 /// định 5,2 s của bản vẽ.

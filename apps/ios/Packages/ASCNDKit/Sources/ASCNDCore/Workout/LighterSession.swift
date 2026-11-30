@@ -1,5 +1,8 @@
 public import Foundation
 
+/// "Train lighter": drop ONE working set per exercise for TODAY only — template, weights and schedule
+/// unchanged.
+///
 /// "Tập nhẹ hơn" (#527 GĐ1, Kiệt 21/10): bớt MỘT hiệp làm việc mỗi bài cho buổi
 /// HÔM NAY. Không sửa mẫu, không đổi tạ, không đổi lịch; bài chỉ còn một hiệp thì
 /// giữ nguyên. Người dùng tự chọn — đây là phương án, không phải kết luận y tế.
@@ -64,6 +67,8 @@ public enum LighterSession {
   }
 }
 
+/// "Short session" when returning after ≥ 4 weeks off: keep the first half of the exercises.
+///
 /// "Buổi ngắn" khi quay lại sau ≥ 4 tuần nghỉ (`DailyPlan.ComebackStep.short`):
 /// giữ nửa số bài ĐẦU của buổi (bài chính thường xếp trước), ít nhất hai bài; số
 /// hiệp, số lần, tạ giữ nguyên. Lựa chọn lưu theo (người, ngày, mẫu) như bản nhẹ.
@@ -89,6 +94,8 @@ public enum ShortSession {
   }
 }
 
+/// The variant of today's session the user chose.
+///
 /// Bản của buổi hôm nay người dùng đã chọn.
 public enum TodayVariant: Sendable, Hashable {
   case full, lighter, short

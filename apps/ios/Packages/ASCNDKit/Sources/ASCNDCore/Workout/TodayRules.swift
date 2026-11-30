@@ -2,6 +2,8 @@
 /// văn RN (`lib/today-cta.ts`, `lib/day-progress.ts`), golden
 /// `spec/vectors/today-controller.json` (TC-1, TC-4).
 
+/// The main button of the Today card.
+///
 /// Nút chính của thẻ Hôm nay (RN `TodayCta`).
 public enum TodayCta: String, Sendable, Hashable {
   /// Có kế hoạch và chưa tập: nút đặc "Bắt đầu", cộng nút phụ ghi tự do.

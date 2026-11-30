@@ -1,5 +1,7 @@
 public import Observation
 
+/// Which set the rest prepares for; `nil` after the last set.
+///
 /// Quãng nghỉ chuẩn bị cho set nào (RT-12). `nil` ở set cuối — không bịa.
 public struct RestTarget: Sendable, Hashable, Codable {
   public let exerciseName: String
@@ -12,6 +14,8 @@ public struct RestTarget: Sendable, Hashable, Codable {
   }
 }
 
+/// What the Live Activity / Dynamic Island needs — a projection of `RestTimer`, not a second state.
+///
 /// Những gì Live Activity / Dynamic Island cần — PHÉP CHIẾU của `RestTimer`,
 /// không phải một trạng thái thứ hai (#227 H5). Island vẽ:
 /// - chữ số: `Text(timerInterval: now...endsAt)` (hệ thống tự tick);
@@ -60,6 +64,8 @@ public struct RestActivityContent: Sendable, Hashable, Codable {
   }
 }
 
+/// Koa's pose during rest (drawn poses only).
+///
 /// Hình Koa của quãng nghỉ, chỉ dùng dáng đã vẽ.
 public enum RestKoa: String, Sendable, Hashable, CaseIterable {
   case resting, record, waiting
@@ -84,6 +90,9 @@ extension RestTimer {
   }
 }
 
+/// Bridge to ActivityKit. Real implementation in the app (iOS only); tests use a fake. Calls are
+/// sequential, from `RestTimerController`.
+///
 /// Cầu sang ActivityKit. Bản thật nằm trong app (chỉ iOS); test dùng bản giả.
 /// Mọi lời gọi đến từ `RestTimerController`, tuần tự — không bao giờ hai lời
 /// gọi chồng nhau.
@@ -99,6 +108,9 @@ public protocol RestActivityDriver: Sendable {
   func end() async
 }
 
+/// The ONLY source of truth for rest: the workout screen reads it, the Live Activity projects it,
+/// Island ±15 buttons update it.
+///
 /// Nguồn sự thật DUY NHẤT của quãng nghỉ: màn tập đọc nó, Live Activity là
 /// phép chiếu của nó, nút ±15 trên Island (`LiveActivityIntent`, chạy trong
 /// process của app) gọi vào chính `adjust(by:)` này.

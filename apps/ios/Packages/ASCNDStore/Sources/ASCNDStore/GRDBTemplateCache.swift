@@ -2,6 +2,8 @@ public import ASCNDCore
 import Foundation
 import GRDB
 
+/// `TemplateCache` on SQLite — latest snapshot of routine days and templates per user.
+///
 /// `TemplateCache` trên SQLite: bản chụp `routine_days` + `workout_templates`
 /// mới nhất của từng người dùng (#270).
 public final class GRDBTemplateCache: TemplateCache {

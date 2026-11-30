@@ -4,6 +4,8 @@
 import CryptoKit
 public import Foundation
 
+/// Native Google sign-in using the project's iOS OAuth client.
+///
 /// Đăng nhập Google kiểu native (23/10, Kiệt chọn cách A): đi thẳng tới Google bằng
 /// OAuth client **iOS** của project Google Cloud "ASCND" — không qua trang của
 /// Supabase, nên Google chỉ hiện tên "ASCND" (không hiện địa chỉ dự án Supabase).

@@ -1,5 +1,7 @@
 import Foundation
 
+/// "Tell Koa": parse one spoken or typed sentence into exact log entries.
+///
 /// "Kể cho Koa" (18/10, chủ dự án: ghi bằng lời trong chat và ở Hôm nay, có nói
 /// thay gõ, "phải log chính xác, tránh bug nhiều nhất có thể"). Một câu kể —
 /// gõ hay đọc ra từ giọng nói — thành các mục ghi: ngủ, nước, cân, tập, bữa.

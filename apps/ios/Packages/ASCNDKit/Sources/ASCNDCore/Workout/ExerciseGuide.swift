@@ -17,6 +17,8 @@ public import Observation
 // Golden: `Fixtures/guide-golden.json` sinh bằng chính mã RN biên dịch
 // (`apps/ios/tools/insights-golden/gen-guide.mjs`).
 
+/// Guide content language: vi or en (es reads en).
+///
 /// Ngôn ngữ của nội dung: chỉ có vi / en (es đọc en, `guideLang`).
 public enum GuideLang: String, Sendable, Hashable, Codable {
   case vi, en
@@ -30,6 +32,8 @@ public enum GuideLang: String, Sendable, Hashable, Codable {
   }
 }
 
+/// One `exercise_guide_content` row.
+///
 /// Một hàng `exercise_guide_content`.
 public struct GuideContentRow: Sendable, Hashable, Codable {
   public let locale: String
@@ -72,6 +76,8 @@ public struct GuideContent: Sendable, Hashable, Codable {
   }
 }
 
+/// Caption of one media item.
+///
 /// Chú thích của một tấm (`exercise_media_content`).
 public struct MediaCaptionRow: Sendable, Hashable, Codable {
   public let locale: String
@@ -85,6 +91,8 @@ public struct MediaCaptionRow: Sendable, Hashable, Codable {
   }
 }
 
+/// One `exercise_media` row.
+///
 /// Một hàng `exercise_media`.
 public struct MediaRow: Sendable, Hashable, Codable {
   public let kind: String?
@@ -122,6 +130,8 @@ public struct MediaItem: Sendable, Hashable, Codable {
   public let description: String
 }
 
+/// Media state: none / one image / image set / one video.
+///
 /// `MediaState`: không có / một ảnh / bộ ảnh / một video.
 public struct MediaState: Sendable, Hashable, Codable {
   public enum Shape: String, Sendable, Hashable, Codable {
@@ -209,6 +219,8 @@ extension Equipment {
   }
 }
 
+/// One `exercises` row as the guide sheet reads it.
+///
 /// Một hàng `exercises` như sheet hướng dẫn đọc (thêm `video_url`).
 public struct GuideExerciseRow: Sendable, Hashable, Codable {
   public let id: String
@@ -228,6 +240,8 @@ public struct GuideExerciseRow: Sendable, Hashable, Codable {
   }
 }
 
+/// Guide sheet content.
+///
 /// Nội dung sheet hướng dẫn (`ExerciseGuide`).
 public struct ExerciseGuide: Sendable, Hashable, Codable {
   public enum Match: String, Sendable, Hashable, Codable { case id, name, none }
@@ -284,6 +298,8 @@ public struct ExerciseGuide: Sendable, Hashable, Codable {
   }
 }
 
+/// Reads guides from the server.
+///
 /// Đọc từ server (`ASCNDBackend.SupabaseExerciseGuideSource`).
 public protocol ExerciseGuideSource: Sendable {
   /// Bài mẫu + bài của mình; `id` khác `nil` thì chỉ hàng có id ấy.
@@ -334,6 +350,8 @@ public enum ExerciseGuides {
   }
 }
 
+/// Related exercises for a guide.
+///
 /// Bài liên quan (`lib/guide-related.ts`).
 public enum GuideRelated {
   public static let limit = 8
@@ -420,6 +438,8 @@ public enum GuideRelated {
   }
 }
 
+/// Guide sheet, local-first, refreshed after 30 minutes.
+///
 /// Sheet hướng dẫn, local-first — `staleTime` 30 phút như baseline.
 ///
 /// RN behavior: mỗi lần mở sheet (sau 30 phút) đọc lại; offline lần đầu thì

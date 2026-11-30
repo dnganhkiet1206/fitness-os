@@ -1,5 +1,7 @@
 import Foundation
 
+/// "One set at a time" workout screen logic.
+///
 /// Màn tập "từng set một" (#527, thiết kế lại 14/10 — chủ dự án duyệt mock v2).
 ///
 /// RN (`day-plan.tsx`) chỉ có dạng bảng: mọi set của mọi bài, gõ tay từng ô.

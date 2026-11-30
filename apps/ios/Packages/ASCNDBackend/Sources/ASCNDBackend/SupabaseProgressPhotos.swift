@@ -2,6 +2,8 @@ public import ASCNDCore
 import Foundation
 import Supabase
 
+/// Progress photos: `progress_photos` table plus a PRIVATE storage bucket with signed URLs.
+///
 /// Ảnh tiến trình (#527) — `use-progress-photos.ts` @ fac9ac2: bảng
 /// `progress_photos` (RLS "CRUD own") + bucket RIÊNG TƯ `progress-photos`
 /// (chính sách theo thư mục đầu = uid). Mọi lệnh lọc `user_id` của phiên; ghi

@@ -1,3 +1,5 @@
+/// Koa shadow mode: Koa silently predicts whether the user will train on a day, then scores itself.
+///
 /// Chế độ bóng của Koa (E2, 30/11 — `docs/research/LAB_REPORT_02.md`): Koa dự đoán ÂM THẦM "ngày `d` người dùng có tập
 /// không", rồi được chấm điểm bằng chính thực tế. Chưa hiện gì cho người dùng. Chỉ khi dự đoán tốt hơn rõ rệt cách đoán
 /// ngây thơ "cứ theo lịch" thì Koa mới được phép đề xuất đổi kế hoạch (lớp niềm tin của Evidence Engine).

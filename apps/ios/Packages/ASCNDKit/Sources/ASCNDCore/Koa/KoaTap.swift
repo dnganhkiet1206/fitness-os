@@ -1,5 +1,7 @@
 import Foundation
 
+/// Tapping Koa by location: each spot gets its own emotional reaction.
+///
 /// Chạm vào Koa theo CHỖ chạm (Kiệt 04/11: "thay vì nhảy lên, Koa phải thể hiện cảm xúc theo từng
 /// vị trí chạm"): chọc một cái (giật mình nhẹ, không nhảy), rồi nét mặt của chỗ ấy, rồi nói một câu
 /// kèm tiếng "nói" của koala kiểu mèo Tom (`koa-v-*`, `tools/koa-sound/koala.py`).

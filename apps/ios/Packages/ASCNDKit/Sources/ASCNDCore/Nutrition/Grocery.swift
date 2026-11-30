@@ -1,6 +1,8 @@
 public import Foundation
 public import Observation
 
+/// Grocery list; the server owns the data.
+///
 /// Danh sách đi chợ (#527, N1) — `app/grocery.tsx` + `useGroceryItems` /
 /// `useGroceryMutations` (`hooks/use-extras.ts`) @ fac9ac2. Server là chủ:
 /// bảng `grocery_items`, RLS `auth.uid() = user_id`.
@@ -67,6 +69,8 @@ public enum Grocery {
   }
 }
 
+/// One grocery item.
+///
 /// Một món — hình dạng `select('id, name, quantity, checked, category')`.
 public struct GroceryItem: Sendable, Hashable, Codable, Identifiable {
   public let id: String
@@ -84,6 +88,8 @@ public struct GroceryItem: Sendable, Hashable, Codable, Identifiable {
   }
 }
 
+/// Reads/writes `grocery_items`.
+///
 /// Đọc / ghi `grocery_items` (`ASCNDBackend.SupabaseGrocerySource`).
 public protocol GrocerySource: Sendable {
   /// `.order('checked').order('created_at', desc)` — thứ tự của server giữ nguyên.
@@ -99,6 +105,8 @@ public protocol GrocerySource: Sendable {
   func latestPlanRows(userId: String) async throws -> [(name: String?, grams: Double?)]
 }
 
+/// Grocery list of ONE user (read errors are retryable errors, never "empty list").
+///
 /// Danh sách đi chợ của MỘT người.
 ///
 /// RN behavior:

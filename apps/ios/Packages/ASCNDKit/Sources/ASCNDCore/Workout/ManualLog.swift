@@ -1,6 +1,8 @@
 public import Foundation
 public import Observation
 
+/// Manual workout logging draft ("Log a workout" screen): form fields, rules and commit.
+///
 /// Ghi buổi tập thủ công (#418) — màn "Ghi buổi tập" (`app/log-workout.tsx`).
 ///
 /// Nguồn baseline (`fac9ac2`):
@@ -32,6 +34,8 @@ public struct ManualDraft: Sendable, Hashable, Codable {
   }
 }
 
+/// One row of the form; text kept exactly as typed, converted to numbers when saved.
+///
 /// Một hàng của form. Chữ giữ nguyên như người dùng gõ; đổi ra số lúc ghi.
 public struct ManualSetRow: Sendable, Hashable, Codable, Identifiable {
   /// Khoá ổn định cho màn (thêm / bỏ hàng không làm ô nhảy chỗ).
@@ -67,6 +71,8 @@ public struct ManualSetRow: Sendable, Hashable, Codable, Identifiable {
   }
 }
 
+/// One exercise card on the manual log screen: consecutive rows with the same key.
+///
 /// Một thẻ bài trên màn ghi: các hàng liền nhau cùng khoá.
 public struct ManualExerciseGroup: Sendable, Hashable, Identifiable {
   /// Id hàng đầu — ổn định khi thêm / bỏ set phía sau.

@@ -2,6 +2,8 @@ public import ASCNDCore
 import Foundation
 import Supabase
 
+/// Real `MealFoodSource`: food search and recent foods.
+///
 /// `MealFoodSource` thật — tìm `food_items` của `log-meal.tsx` và
 /// `useRecentFoods` (`use-nutrition.ts`). RLS: `food_items` trả món mẫu chung
 /// (`user_id IS NULL`) + món của chính người; `meal_entry_items` chỉ của người.

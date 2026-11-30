@@ -1,5 +1,7 @@
 import Foundation
 
+/// The hours a person usually does a task (user rhythm), locked by golden tests.
+///
 /// Giờ một người hay làm một việc — `lib/user-rhythm.ts` @ fac9ac2, port
 /// nguyên văn (#527 A-NEXT-7 · S1). Golden THẬT: `UserRhythmGoldenTests`.
 ///

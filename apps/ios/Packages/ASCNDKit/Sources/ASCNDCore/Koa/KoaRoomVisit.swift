@@ -1,3 +1,5 @@
+/// One visit to Koa's room, for analytics (bucketed, not exact numbers).
+///
 /// Một lượt ở phòng Koa, cho đo lường (01/11): ở bao lâu, chạm Koa mấy lần, gọi Koa đi mấy lần.
 /// Gửi theo khoảng, không gửi số đúng, để sự kiện chỉ nói "đã làm gì" như mọi sự kiện khác.
 public struct KoaRoomVisit: Sendable, Hashable {

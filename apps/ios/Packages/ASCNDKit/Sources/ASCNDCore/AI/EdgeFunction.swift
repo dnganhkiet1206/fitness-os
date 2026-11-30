@@ -1,5 +1,8 @@
 import Foundation
 
+/// Calling Supabase Edge Functions: no call without a session; failures mapped to one shared table of
+/// messages.
+///
 /// Gọi edge function của Supabase (#527) — `lib/edge.ts` + `lib/edge-failure.ts`
 /// + `EDGE_FUNCTIONS` của `lib/backend.ts` @ fac9ac2.
 ///
@@ -76,6 +79,8 @@ public enum EdgeFunction {
   }
 }
 
+/// One Edge Function call: JSON in, JSON out; `nil` when the function returns nothing.
+///
 /// Một lần gọi edge function: thân JSON vào, JSON ra. `nil` khi hàm trả rỗng.
 public protocol EdgeCaller: Sendable {
   func call(_ fn: EdgeFunction.Name, body: [String: JSONValue]) async throws(EdgeFunction.Failure) -> JSONValue?

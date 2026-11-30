@@ -1,5 +1,7 @@
 public import Foundation
 
+/// Height / weight ruler maths for onboarding.
+///
 /// Thước chiều cao / cân nặng của onboarding (#527 1.3) — `HeightBody` /
 /// `WeightBody` (`onboarding-flow.tsx`) + `useRulerIndex` @ fac9ac2. Chỉ số học;
 /// cây thước là việc của màn.

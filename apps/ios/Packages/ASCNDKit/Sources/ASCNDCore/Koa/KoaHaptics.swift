@@ -1,3 +1,5 @@
+/// Scripted haptics for Koa scenes.
+///
 /// Rung theo kịch bản Koa (KOA-T15, audit Koa 17/11): dữ liệu `Cue.haptic` đã có từ khi duyệt
 /// storyboard nhưng chưa bao giờ được phát — màn nghỉ / phản ứng chỉ có tiếng, nên ai tắt tiếng
 /// thì không có nhịp nào. Phần thuần (không UIKit): mốc rung của một cảnh và luật có rung hay không.

@@ -1,5 +1,7 @@
 import Foundation
 
+/// Community comments: thread structure; the server decides visibility and counts.
+///
 /// Bình luận Cộng đồng (#527, lát 3) — `lib/comment-thread.ts` + phần đọc của
 /// `useComments` (`hooks/use-community.ts`) @ fac9ac2.
 ///
@@ -41,6 +43,8 @@ public struct CommunityComment: Sendable, Hashable, Identifiable {
   }
 }
 
+/// Pure comment-thread logic.
+///
 /// Phần thuần của `comment-thread.ts`.
 public enum CommentThread {
   public static let commentColumns = "id, post_id, parent_id, author_id, body, hidden, created_at"

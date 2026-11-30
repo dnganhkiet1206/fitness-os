@@ -1,5 +1,8 @@
 public import Foundation
 
+/// Result of deleting an account (`delete-account`). 2xx only when everything is gone; `partial: true`
+/// when something was destroyed before a failure.
+///
 /// Kết quả xoá tài khoản (`supabase/functions/delete-account` — App Store 5.1.1(v)).
 ///
 /// Hàm trả 2xx CHỈ khi mọi thứ đã xoá; lỗi kèm `partial: true` khi đã có thứ bị
@@ -46,6 +49,8 @@ public enum AccountDeletion: Sendable, Hashable {
   }
 }
 
+/// Port to the account-deletion function (Supabase implementation in `ASCNDBackend`).
+///
 /// Cổng gọi hàm xoá — bản Supabase ở `ASCNDBackend`.
 public protocol AccountDeleter: Sendable {
   /// `appleAuthorizationCode`: mã của lần đăng nhập lại bằng Apple ngay trước

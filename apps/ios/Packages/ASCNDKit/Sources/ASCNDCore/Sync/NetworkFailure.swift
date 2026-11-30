@@ -1,5 +1,7 @@
 public import Foundation
 
+/// Whether an error means "could not reach the server" — one list for the whole app.
+///
 /// Lỗi này có phải "không tới được server" không — MỘT danh sách cho cả app:
 /// vòng sync (`SupabaseRemoteWriter.classify`: không tính vào ngân sách thử
 /// lại) và các màn đọc (`TodayController.failure`: "đang offline").

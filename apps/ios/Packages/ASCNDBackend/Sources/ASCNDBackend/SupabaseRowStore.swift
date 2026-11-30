@@ -2,6 +2,9 @@ public import ASCNDCore
 import Foundation
 import Supabase
 
+/// Real `RowStore`: executes a Core `RowQuery` on PostgREST — Core decides what to read, this only runs
+/// it.
+///
 /// `RowStore` thật: thực thi một `RowQuery` của Core trên PostgREST. Core
 /// quyết đọc GÌ (bảng, cột, cửa sổ — khoá bằng golden RN); ở đây chỉ dịch
 /// sang supabase-swift.

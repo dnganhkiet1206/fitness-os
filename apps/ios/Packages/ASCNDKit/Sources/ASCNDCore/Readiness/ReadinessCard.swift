@@ -1,6 +1,8 @@
 import Foundation
 public import Observation
 
+/// Readiness card: presentation logic (gauge, labels, training-load comparison).
+///
 /// Thẻ sẵn sàng (#527 Phase 4/9) — phần trình bày của `readiness-gauge.tsx`,
 /// `lib/readiness-i18n.ts`, `lib/training-card.ts` (`acwrZone`,
 /// `loadComparison`, `latestAcwr`) @ fac9ac2. Golden: `readiness-card-golden.json`
@@ -238,6 +240,9 @@ public enum ReadinessCard {
   }
 }
 
+/// Readiness card of ONE account for one day. Closed when the session changes; late results are not
+/// applied.
+///
 /// Thẻ sẵn sàng của MỘT tài khoản cho một ngày. Đóng khi phiên đổi — kết quả
 /// về sau không được áp.
 @MainActor @Observable

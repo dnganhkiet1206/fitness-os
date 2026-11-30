@@ -1,5 +1,7 @@
 public import Foundation
 
+/// The Apple Health history window iOS lets the app read (iOS 27 "recent window" vs all history).
+///
 /// Cửa sổ lịch sử Apple Health mà iOS cho app đọc (iOS 27).
 ///
 /// Từ iOS 27, sau màn chọn loại dữ liệu, hệ thống hỏi thêm người dùng muốn cho

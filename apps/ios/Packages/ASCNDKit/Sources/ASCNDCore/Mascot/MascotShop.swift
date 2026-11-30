@@ -1,6 +1,8 @@
 import Foundation
 public import Observation
 
+/// Koa's shop: catalogue (outfits and stages), rarity order and purchase rules.
+///
 /// Cửa hàng của Koa (#527) — catalog + luật của `lib/mascot-room.ts` và phần
 /// lọc / chặn của `app/shop.tsx` @ fac9ac2.
 ///
@@ -327,6 +329,8 @@ public enum MascotShop {
   }
 }
 
+/// One `mascot_inventory` row.
+///
 /// Một hàng `mascot_inventory`.
 public struct InventoryRow: Sendable, Hashable {
   public let itemKey: String
@@ -338,6 +342,8 @@ public struct InventoryRow: Sendable, Hashable {
   }
 }
 
+/// The wardrobe on the server. Throws `MascotFailure`.
+///
 /// Tủ đồ trên server. Ném `MascotFailure` (adapter dịch thông điệp Postgres).
 public protocol MascotWardrobe: Sendable {
   /// `mascot_inventory` (`item_key`, `equipped`) của tài khoản.
@@ -350,6 +356,8 @@ public protocol MascotWardrobe: Sendable {
   func setWorn(userId: String, on: String?, off: [String]) async throws -> Bool
 }
 
+/// The shop of ONE account. Closed when the session changes.
+///
 /// Cửa hàng của MỘT tài khoản. Dựng theo phiên; đóng khi phiên đổi.
 @MainActor @Observable
 public final class MascotShopBook {

@@ -1,5 +1,7 @@
 public import Foundation
 
+/// Gains — Koa's physique grows ONLY from training.
+///
 /// Gains — vóc dáng của Koa CHỈ lên nhờ tập (#527 đợt 1, Kiệt duyệt 20/10
 /// `docs/design/mocks/koa-train-loop.html`). Cấp (XP) vẫn đến từ mọi thói quen;
 /// Gains quyết định 6 hạng vóc dáng Newbie → Mass Monster.
@@ -481,6 +483,8 @@ public enum KoaGains {
   }
 }
 
+/// Reads training history for Gains: every session, date and record flag only.
+///
 /// Đọc lịch sử tập cho Gains: mọi buổi của người dùng, chỉ ngày + cờ kỷ lục.
 public enum KoaGainsSync {
   /// Một trang đọc. KOA-T52: bản cũ đọc MỘT lần `limit 2000` — vượt trần `max_rows` của PostgREST (thường

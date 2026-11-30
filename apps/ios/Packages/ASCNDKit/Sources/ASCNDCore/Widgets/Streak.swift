@@ -1,3 +1,5 @@
+/// Day streak, locked by golden tests.
+///
 /// Chuỗi ngày — `lib/streak.ts` @ fac9ac2, nguyên văn (dùng chung với huy
 /// chương ở RN). Golden: `streak-golden.json`, output của chính `streakFrom`.
 public enum Streak {

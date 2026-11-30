@@ -1,3 +1,5 @@
+/// Estimated ACTIVE calories of a logged session.
+///
 /// Calo HOẠT ĐỘNG ước lượng của một buổi đã ghi — `lib/energy.ts` @ fac9ac2
 /// (+ `trainingMinutes` của `activity.ts:104`, `estimatedMinutes` của
 /// `prescription.ts:86`, `restingKcalPerMin` của `fitness-calc.ts:36`), port

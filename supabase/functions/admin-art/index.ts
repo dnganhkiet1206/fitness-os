@@ -5,6 +5,9 @@ import { corsHeaders, dbServiceKey, dbUrl, json, opaque, requireUser } from "../
 import { MAX_FORM_BYTES, validateArtForm } from "./validate.ts";
 
 /**
+ * Adds an image to the Community art library — admins only. A function is needed because the
+ * `community-art` bucket has no client write policy.
+ *
  * Thêm một ảnh vào thư viện ảnh Cộng đồng — chỉ admin.
  *
  * ── vì sao phải là một function ──

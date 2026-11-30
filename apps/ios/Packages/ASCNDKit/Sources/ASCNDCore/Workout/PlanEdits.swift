@@ -1,5 +1,7 @@
 public import Foundation
 
+/// Writing the training plan: create / delete templates, assign templates to weekdays.
+///
 /// Ghi kế hoạch tập (#401): tạo / xoá template, gán template vào ngày trong tuần.
 ///
 /// Nguồn baseline (`fac9ac2`, `use-library.ts`):
@@ -32,6 +34,8 @@ public enum PlanEdit {
   public static let days = 0...6
 }
 
+/// Durable storage of plan commands, and reading the ones not yet on the server.
+///
 /// Ghi bền các lệnh kế hoạch, và đọc lại những lệnh chưa tới server
 /// (`ASCNDStore.OutboxStore`).
 public protocol PlanWriteStore: PendingWrites {
@@ -107,6 +111,9 @@ extension WorkoutTemplate {
   }
 }
 
+/// Writes the training plan — the one entry point for builder, template list and plan screens: validate
+/// → durable outbox write → notify.
+///
 /// Ghi kế hoạch tập: chỗ duy nhất builder, danh sách template và màn Plan gọi.
 ///
 /// Mỗi lệnh: kiểm → ghi bền xuống outbox (một giao dịch) → báo `onEnqueued`

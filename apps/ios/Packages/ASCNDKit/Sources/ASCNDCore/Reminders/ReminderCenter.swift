@@ -1,6 +1,8 @@
 public import Foundation
 public import Observation
 
+/// Text of one notification.
+///
 /// Chữ của một thông báo.
 public struct ReminderText: Sendable, Hashable {
   public let title: String
@@ -17,6 +19,8 @@ public struct ReminderText: Sendable, Hashable {
 /// Chữ theo khoá, ở ngôn ngữ đang dùng (`ReminderCopy`). Bên gọi giữ i18n.
 public typealias ReminderCopy = [ReminderKey: ReminderText]
 
+/// One concrete one-off notification handed to the OS.
+///
 /// Một thông báo một lần cụ thể giao cho hệ điều hành.
 public struct ScheduledReminder: Sendable, Hashable {
   public let key: ReminderKey
@@ -29,6 +33,8 @@ public struct ScheduledReminder: Sendable, Hashable {
   }
 }
 
+/// What actually reached the OS; `requested > scheduled` means the tail did not fit.
+///
 /// Điều thật sự tới được hệ điều hành. `requested > scheduled` nghĩa là phần
 /// đuôi không chờ.
 public struct ScheduleOutcome: Sendable, Hashable {
@@ -43,6 +49,8 @@ public struct ScheduleOutcome: Sendable, Hashable {
   }
 }
 
+/// OS port for notifications (`UNUserNotificationCenter` on iOS); Core only knows this contract.
+///
 /// Cổng hệ điều hành (`lib/notifications.ts`). Bản iOS bọc
 /// `UNUserNotificationCenter`; Core chỉ biết hợp đồng này.
 ///
@@ -61,6 +69,8 @@ public protocol ReminderScheduler: Sendable {
   func cancelAll() async
 }
 
+/// Reminder settings plus the OS schedule — one settings copy for the whole app.
+///
 /// Cài đặt nhắc nhở + lịch của hệ điều hành (`use-reminders.ts`).
 ///
 /// RN behavior (giữ nguyên):
@@ -349,6 +359,8 @@ public final class ReminderCenter {
   }
 }
 
+/// Notification text in the app's language.
+///
 /// Chữ thông báo theo ngôn ngữ app (`nReminder*` của `native-strings.ts` @
 /// fac9ac2, nguyên văn). Thông báo không phải chữ trên màn hình: nó được đặt
 /// trước nhiều ngày theo ngôn ngữ của `AppPreferences.lang` (không phải ngôn

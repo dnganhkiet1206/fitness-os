@@ -1,3 +1,5 @@
+/// A/B experiment infrastructure: deterministic group assignment, built before real users exist.
+///
 /// Thí nghiệm A/B (#527, 29/11; báo cáo Phòng thí nghiệm ASCND số 1): hạ tầng dựng TRƯỚC ngày có người
 /// dùng thật, để nhóm TestFlight đầu tiên đã đo được, không mất tháng dữ liệu đầu.
 ///

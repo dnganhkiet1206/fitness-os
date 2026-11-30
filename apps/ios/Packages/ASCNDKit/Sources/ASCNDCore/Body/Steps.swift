@@ -1,6 +1,8 @@
 import Foundation
 public import Observation
 
+/// Activity / steps: 14 days of steps and the step goal.
+///
 /// Vận động (#527) — `app/steps.tsx`, `hooks/use-steps-goal.ts`,
 /// `useStepsHistory` (`use-fitness-data.ts`) @ fac9ac2.
 ///
@@ -90,6 +92,8 @@ public enum Steps {
   static func goalKey(_ userId: String) -> String { "ascnd-steps-goal.\(userId)" }
 }
 
+/// The step goal of ONE account, stored on device.
+///
 /// Mục tiêu bước của MỘT tài khoản, trên máy (`KeyValueStore`).
 public struct StepsGoalStore: Sendable {
   private let store: any KeyValueStore
@@ -110,6 +114,8 @@ public struct StepsGoalStore: Sendable {
   }
 }
 
+/// The activity screen of ONE account.
+///
 /// Màn Vận động của MỘT tài khoản.
 @MainActor @Observable
 public final class StepsBook {

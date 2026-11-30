@@ -2,6 +2,8 @@ public import ASCNDCore
 import Foundation
 import GRDB
 
+/// `PerformanceCache` on SQLite — "last time" per user.
+///
 /// `PerformanceCache` trên SQLite — "lần trước" theo người dùng (#331), cùng
 /// bảng `read_cache` (đăng xuất xoá cùng).
 public final class GRDBPerformanceCache: PerformanceCache {

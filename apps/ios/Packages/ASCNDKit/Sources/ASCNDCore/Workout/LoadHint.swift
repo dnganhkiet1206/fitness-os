@@ -1,6 +1,8 @@
 public import Foundation
 public import Observation
 
+/// Load hint for the manual workout screen: user state, recent load and the suggestion.
+///
 /// Gợi ý tải của màn ghi buổi tập (#527, `log-workout`) @ fac9ac2.
 ///
 /// Ba tầng, đúng như RN:
@@ -266,6 +268,8 @@ public enum LoadHint {
   }
 }
 
+/// Data for the load hint: logged days, today's daily log, 56 days of sessions.
+///
 /// Dữ liệu cho câu gợi ý tải của màn ghi buổi tập: ngày đã ghi (streak), hàng
 /// `daily_logs` hôm nay, các buổi 56 ngày — ba lượt đọc qua kho hàng chung.
 ///

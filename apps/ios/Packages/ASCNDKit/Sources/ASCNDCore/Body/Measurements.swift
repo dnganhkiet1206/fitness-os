@@ -1,6 +1,8 @@
 import Foundation
 public import Observation
 
+/// Body measurements history and trend (12 measurements).
+///
 /// Số đo cơ thể (#527) — `app/measurements-trend.tsx` +
 /// `useMeasurementHistory` (`use-today-data.ts`) @ fac9ac2.
 ///
@@ -90,6 +92,8 @@ public enum Measurements {
   }
 }
 
+/// The body measurements screen of ONE account.
+///
 /// Màn Số đo cơ thể của MỘT tài khoản.
 @MainActor @Observable
 public final class MeasurementsBook {

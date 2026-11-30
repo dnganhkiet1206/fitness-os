@@ -1,5 +1,7 @@
 import Foundation
 
+/// The hours a person actually does each daily task (on-device personal model).
+///
 /// Phần `hours` của mô hình cá nhân trên máy (`lib/personal-model.ts` @ fac9ac2,
 /// #527 A-NEXT-7 · S1): giờ một người THẬT SỰ làm từng nhiệm vụ ngày.
 ///

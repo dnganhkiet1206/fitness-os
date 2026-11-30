@@ -1,3 +1,6 @@
+/// The window for every 7-day average: the seven days before today (today is unfinished, so it never
+/// drags an average down).
+///
 /// Khung của MỌI trung bình 7 ngày (Kiệt 27/10): bảy ngày TRƯỚC hôm nay. Hôm nay chưa
 /// xong (bước buổi sáng, nước mới uống nửa ngày) nên không kéo trung bình xuống; số hôm
 /// nay hiện riêng là "Hôm nay".

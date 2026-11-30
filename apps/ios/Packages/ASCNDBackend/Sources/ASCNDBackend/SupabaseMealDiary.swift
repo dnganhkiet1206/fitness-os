@@ -2,6 +2,8 @@ public import ASCNDCore
 import Foundation
 import Supabase
 
+/// Real `MealDiarySource` on `meal_entries` / `meal_entry_items`.
+///
 /// `MealDiarySource` thật — đúng các truy vấn của `use-nutrition.ts` trên
 /// `meal_entries` / `meal_entry_items` (RLS `auth.uid() = user_id`; món đi theo
 /// bữa của chính người).

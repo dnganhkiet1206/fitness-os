@@ -1,3 +1,5 @@
+/// A schedule change for ONE day only (`plan_day_overrides`).
+///
 /// Đổi lịch cho RIÊNG một ngày (#527 GĐ1 — bảng `plan_day_overrides`, Kiệt chọn
 /// "bảng mới trên server" 21/10; điều kiện 03 của lần duyệt GĐ1).
 ///
@@ -43,6 +45,8 @@ public struct DayOverride: Sendable, Hashable, Codable {
   }
 }
 
+/// Picks the target day when moving a session: the nearest free day within 6 days after `from`.
+///
 /// Chọn ngày đích khi dời một buổi (điều kiện 03): ngày GẦN NHẤT sau `from`,
 /// trong 6 ngày, CHƯA có buổi — ưu tiên ngày trống, rồi mới tới ngày nghỉ đã
 /// đặt. Không có thì `nil` (không có phương án dời) — không bao giờ chồng hai

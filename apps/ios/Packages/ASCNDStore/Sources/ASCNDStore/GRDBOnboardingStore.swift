@@ -2,6 +2,8 @@ public import ASCNDCore
 import Foundation
 import GRDB
 
+/// `OnboardingStore` on SQLite — onboarding draft and last known completed flag, per user.
+///
 /// `OnboardingStore` trên SQLite (#424): nháp của luồng và cờ "đã xong" lần
 /// cuối biết được, theo người dùng, trong `read_cache` — đăng xuất xoá cùng,
 /// đăng nhập dọn của người khác (#397).

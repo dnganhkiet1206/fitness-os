@@ -1,3 +1,6 @@
+/// Internal load of a session by session-RPE: RPE × total reps; sessions that cannot be measured are
+/// excluded.
+///
 /// Tải nội sinh của một buổi theo phương pháp session-RPE — `lib/session-load.ts`
 /// @ fac9ac2, nguyên văn.
 ///

@@ -1,5 +1,7 @@
 import Foundation
 
+/// Per-exercise progress by load: top set of the latest session vs the previous one.
+///
 /// "Tiến bộ từng bài" theo MỨC TẠ: set đỉnh của buổi gần nhất so với buổi trước
 /// (Kiệt duyệt mock 28/10 — điều người tập quan tâm nhất, không phải tổng khối
 /// lượng hay "tốt nhất 90 ngày").

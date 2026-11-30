@@ -2,6 +2,8 @@ public import ASCNDCore
 import Foundation
 import GRDB
 
+/// `ProfileCache` on SQLite — profile per user.
+///
 /// `ProfileCache` trên SQLite — hồ sơ theo người dùng (#425), cùng
 /// bảng `read_cache` (đăng xuất xoá cùng; đăng nhập dọn của người khác, #397).
 public final class GRDBProfileCache: ProfileCache {

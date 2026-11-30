@@ -1,5 +1,7 @@
 public import Foundation
 
+/// Pure rules for community post payloads.
+///
 /// Luật thuần của feed Cộng đồng (#527) @ fac9ac2:
 /// - `hooks/use-community.ts`: `readWorkoutPayload`, `readProgressPayload`,
 ///   `readDiscoverKinds` — payload là JSON server dựng, nhưng bài cũ / seed viết

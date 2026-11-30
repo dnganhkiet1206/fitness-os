@@ -1,3 +1,5 @@
+/// A reps cell: a count ("10") or a hold time ("45s").
+///
 /// Ô reps của một set: số lần ("10") hoặc thời gian giữ ("45s").
 ///
 /// Theo `native/src/lib/rep-entry.ts` @ fac9ac2 — nguồn, không phải bản chép

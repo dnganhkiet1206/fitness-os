@@ -1,3 +1,5 @@
+/// Starter programs offered during onboarding (by sessions per week and goal).
+///
 /// Chương trình khởi đầu của onboarding (#527 đợt 3, Kiệt duyệt 20/10
 /// `docs/design/mocks/koa-wave3-activation.html`).
 ///

@@ -1,4 +1,7 @@
 /**
+ * Stops the model's "thinking draft" (which can quote the system prompt) from reaching the user:
+ * the answer must start after a fixed marker; everything before it is dropped.
+ *
  * Chặn phần "nháp suy nghĩ" của model lọt ra cho người dùng (18/10, chủ dự án:
  * "này là bị lộ system prompt rồi").
  *

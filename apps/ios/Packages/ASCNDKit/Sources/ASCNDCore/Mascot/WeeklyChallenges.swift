@@ -1,6 +1,8 @@
 public import Foundation
 public import Observation
 
+/// Weekly challenges: seed, measure progress, pay once.
+///
 /// Thử thách tuần (#527) — `app/challenges.tsx` + `useWeeklyChallenges` /
 /// `useInitWeeklyChallenges` / `useUpdateChallengeProgress` (`hooks/use-extras.ts`)
 /// + `lib/challenge-progress.ts` @ fac9ac2.
@@ -246,6 +248,8 @@ extension MacroTargets {
   }
 }
 
+/// Weekly challenge book of one account.
+///
 /// Sổ thử thách tuần của một tài khoản.
 @MainActor
 @Observable

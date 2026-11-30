@@ -1,5 +1,8 @@
 import Foundation
 
+/// Detects when the user tells the coach something they did ("I slept 7 hours") and offers a one-tap
+/// log button.
+///
 /// "Tôi ngủ được 7 tiếng" → nút "Ghi 7 giờ ngủ" dưới câu trả lời (16/10, chủ dự
 /// án: AI nói "đã ghi nhận" trong khi app chưa lưu gì). App tự nhận ra người dùng
 /// KỂ một việc đã làm — ngủ, tập, ăn, uống nước, cân — và chỉ gợi ý ghi khi

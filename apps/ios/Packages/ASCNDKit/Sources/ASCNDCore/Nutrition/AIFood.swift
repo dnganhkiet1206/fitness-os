@@ -1,5 +1,7 @@
 public import Foundation
 
+/// Nutrition AI features: `scan-food` and `ai-meal-suggest`.
+///
 /// Hai tính năng AI của Dinh dưỡng (#527, chủ dự án bật 13/10) — `scan-food`
 /// (`app/scan-food.tsx`) và `ai-meal-suggest` (`components/ascnd/ai-meal-suggest.tsx`)
 /// @ fac9ac2. Core chỉ dựng thân yêu cầu và đọc trả lời; lời gọi qua `EdgeCaller`.

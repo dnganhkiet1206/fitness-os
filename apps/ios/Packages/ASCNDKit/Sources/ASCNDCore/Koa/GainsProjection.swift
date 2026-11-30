@@ -1,3 +1,5 @@
+/// Gains journey projection (UI pending owner review).
+///
 /// Mô phỏng hành trình Gains (29/11, Kiệt chọn; mock `docs/design/mocks/gains-projection.html` bản 2 — CHỜ
 /// DUYỆT, phần giao diện chưa làm): "còn X Gains tới <hạng> · khoảng N tuần nếu giữ nhịp", và "thêm 1 buổi /
 /// tuần thì sớm hơn bao lâu".

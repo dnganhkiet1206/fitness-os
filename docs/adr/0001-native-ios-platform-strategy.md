@@ -1,5 +1,7 @@
 # ADR-0001: iOS native (SwiftUI), React Native giữ cho Android
 
+*English: [en/0001-native-ios-platform-strategy.md](en/0001-native-ios-platform-strategy.md)*
+
 - **Trạng thái:** Accepted (05/10/2026). Product Authority: Kiệt.
 - **Owner:** A
 

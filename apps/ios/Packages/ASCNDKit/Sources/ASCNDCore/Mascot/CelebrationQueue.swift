@@ -1,5 +1,8 @@
 public import Observation
 
+/// Celebration queue: newly granted medals and finished challenges shown one at a time, in order;
+/// cleared on sign-out.
+///
 /// Hàng đợi ăn mừng (`lib/celebration-queue.ts` @ fac9ac2): huy chương vừa trao,
 /// thử thách vừa xong — hiện MỘT cái mỗi lần, theo thứ tự đến; đăng xuất thì bỏ
 /// hết (`onUserScopedReset`), để người sau không thấy pháo hoa của người trước.

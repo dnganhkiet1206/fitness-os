@@ -1,5 +1,7 @@
 import Foundation
 
+/// Nutrition plan from body stats (Mifflin-St Jeor, activity factor, calorie floor, protein per kg).
+///
 /// Kế hoạch dinh dưỡng từ số đo cơ thể — `lib/fitness-calc.ts` @ fac9ac2, port
 /// nguyên công thức (Mifflin-St Jeor, hệ số vận động, sàn calo theo giới, đạm
 /// theo cân nặng tham chiếu, sàn chất béo / tinh bột, nước theo BMI).

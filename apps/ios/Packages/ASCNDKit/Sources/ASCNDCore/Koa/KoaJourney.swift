@@ -1,5 +1,7 @@
 import Foundation
 
+/// The user's journey with Koa: every milestone recomputed from stored data.
+///
 /// Hành trình của người dùng cùng Koa (02/11, Kiệt duyệt Koa Ecosystem V2). Mọi cột mốc TÍNH LẠI
 /// từ dữ liệu đã lưu (buổi tập, kỷ lục, lịch tuần) qua đúng phép tính Gains, nên:
 /// - không có bảng mốc riêng để lệch hay cộng trùng; gửi lại, đổi máy, mất mạng đều ra cùng kết quả;
@@ -179,6 +181,8 @@ public enum KoaJourney {
   }
 }
 
+/// Reads logging days for the consistent-logging milestone.
+///
 /// Đọc các ngày có ghi cho mốc ghi đều: cả lịch sử `daily_logs`, chỉ ngày và ba số ghi.
 public enum KoaLogDaysSync {
   /// ~5 năm ghi mỗi ngày, cùng trần với lịch sử Gains.
@@ -219,6 +223,8 @@ public enum KoaLogDaysSync {
   }
 }
 
+/// 30-day logging rhythm (logging also feeds Koa).
+///
 /// Nhịp ghi 30 ngày (12/11, Kiệt duyệt mock "Ghi chép cũng nuôi Koa", lớp A,
 /// `docs/design/mocks/koa-logging-rhythm.html`): số ngày có ghi bữa / nước / giấc ngủ trong cửa sổ
 /// cuốn chiếu 30 ngày, so với 30 ngày trước đó. Cùng tinh thần với `KoaRhythm`: không có số liên tiếp
@@ -259,6 +265,8 @@ public enum KoaLogRhythm {
   }
 }
 
+/// 30-day training rhythm (replaces streaks): sessions in a rolling window, nothing to break.
+///
 /// Nhịp 30 ngày (02/11, thay "chuỗi ngày"): đếm buổi trong cửa sổ cuốn chiếu, không có số liên tiếp
 /// để gãy. Một ngày trống chỉ là một chấm trống. Ngày nghỉ đã hẹn và ngày tạm nghỉ được gọi tên.
 public enum KoaRhythm {
@@ -300,6 +308,9 @@ public enum KoaRhythm {
   }
 }
 
+/// Koa moment feed: one place decides which milestone Koa mentions, so screens and notifications never
+/// repeat each other.
+///
 /// Bộ điều phối khoảnh khắc của Koa: một nguồn duy nhất quyết định Koa nên nhắc mốc nào, để Hôm
 /// nay, phòng, tổng kết và thông báo không mỗi nơi tự nói một kiểu. Mốc đã thấy ở bất kỳ đâu thì
 /// không nhắc lại.

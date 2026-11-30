@@ -1,6 +1,8 @@
 public import Foundation
 public import Observation
 
+/// Community admin (admins only): user rows.
+///
 /// Quản trị Cộng đồng (#915, giai đoạn 2 — chỉ admin) — port của
 /// `native/src/app/admin/{users,user,audit,images}.tsx` + `use-admin.ts`
 /// (RN web) lên SwiftUI, trên đúng RPC `admin_*` của migration
@@ -47,6 +49,8 @@ public struct AdminUserRow: Sendable, Hashable, Identifiable {
   }
 }
 
+/// Everything about one user for admins: profile, posts, reports, audit history.
+///
 /// Toàn bộ một người (`admin_user`): hồ sơ, bài, báo cáo về họ, báo cáo họ
 /// đã gửi (số lượng), lịch sử kiểm toán.
 public struct AdminUserDetail: Sendable, Hashable {
@@ -136,6 +140,8 @@ public struct AdminUserDetail: Sendable, Hashable {
   }
 }
 
+/// One image of the art library (`admin_art`), including disabled ones.
+///
 /// Một ảnh của thư viện (`admin_art`): toàn bộ, kể cả ảnh đã tắt.
 public struct ArtRow: Sendable, Hashable, Identifiable {
   public let id: String
@@ -168,6 +174,9 @@ public struct ArtRow: Sendable, Hashable, Identifiable {
   }
 }
 
+/// An image to upload to the library via `admin-art`, validated client-side with the same rules as the
+/// function.
+///
 /// Ảnh sắp tải lên thư viện qua Edge Function `admin-art`.
 ///
 /// Kiểm ở client TRƯỚC khi gửi (cùng luật với function: PNG/JPEG/WebP ≤
@@ -237,6 +246,8 @@ public struct ArtUpload: Sendable, Hashable {
   }
 }
 
+/// Admin reads/writes on the server. Throws `ModerationFailure`.
+///
 /// Đọc / ghi quản trị trên server. Ném `ModerationFailure` (backend đã map).
 /// `myRole` / `restrict` / `unrestrict` / `userRestriction` trùng chữ ký với
 /// `ModerationRemote` — một backend thỏa cả hai protocol bằng cùng một hàm.
@@ -260,6 +271,8 @@ public protocol AdminRemote: Sendable {
   func artImageURL(path: String) -> URL?
 }
 
+/// Admin panel of ONE account (admins only).
+///
 /// Bảng quản trị của MỘT tài khoản (chỉ admin).
 @MainActor @Observable
 public final class AdminBook {

@@ -1,5 +1,7 @@
 import Foundation
 
+/// Medal disc shapes per domain as SVG paths in a 72×72 box.
+///
 /// Dáng đĩa huy chương theo miền (`medalPath` của `components/ascnd/medal.tsx`
 /// @ fac9ac2) — đường SVG trong hộp 72×72, tâm (36, 36). Cùng chuỗi lệnh RN
 /// vẽ, từng ký tự (`MedalGeometryGoldenTests`), để view dựng `Path` từ đó.

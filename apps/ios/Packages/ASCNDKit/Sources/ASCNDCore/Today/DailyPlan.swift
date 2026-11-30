@@ -1,3 +1,6 @@
+/// Today's main action (Daily Plan): pure rules, no AI — one primary action plus alternatives, chosen
+/// from the schedule and recent history.
+///
 /// Việc chính của hôm nay (#527 GĐ1, Kiệt duyệt có điều kiện 21/10 —
 /// `docs/design/mocks/daily-plan-today.html`, `docs/GD1-DAILY-PLAN.md`).
 ///

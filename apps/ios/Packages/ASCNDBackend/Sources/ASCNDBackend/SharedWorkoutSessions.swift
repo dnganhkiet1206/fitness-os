@@ -2,6 +2,8 @@ public import ASCNDCore
 import Foundation
 import Supabase
 
+/// One shared read of `workout_sessions` for history, "last time" and Today.
+///
 /// Một lượt đọc `workout_sessions` chung cho ba nguồn (R2-OPS-08): màn lịch
 /// sử, "lần trước" và màn Today đều đọc các buổi trong cửa sổ lùi — ba truy
 /// vấn chồng nhau, chỉ khác cột và mốc `since`. Lượt đọc chung lấy hợp các cột;

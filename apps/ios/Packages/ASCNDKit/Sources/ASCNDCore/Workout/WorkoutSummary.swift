@@ -1,3 +1,6 @@
+/// What the summary screen needs after finishing — computed from the record that went into the outbox,
+/// not from the screen.
+///
 /// Những gì màn Tổng kết (C) cần sau khi chốt buổi — tính từ ĐÚNG bản ghi đã
 /// vào outbox, không tính lại từ màn hình, để con số người dùng thấy và con số
 /// lên server là một.

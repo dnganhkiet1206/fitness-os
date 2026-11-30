@@ -1,6 +1,8 @@
 public import Foundation
 public import Observation
 
+/// Reads / deletes `water_logs` on the server.
+///
 /// Đọc / xoá `water_logs` trên server (`ASCNDBackend.SupabaseWaterSource`).
 public protocol WaterSource: Sendable {
   /// `useTodayWaterLogs`: `select id, amount_ml, logged_at, created_at` của
@@ -14,6 +16,8 @@ public protocol WaterSource: Sendable {
   func removeNewest(userId: String, date: LocalDate) async throws -> Int?
 }
 
+/// Last server copy per user, so the screen has numbers offline.
+///
 /// Bản server lần đọc gần nhất, theo người dùng — mở màn lúc mất mạng vẫn có
 /// số (RN giữ cache React Query trên đĩa).
 public protocol WaterCache: Sendable {
@@ -33,6 +37,8 @@ public struct WaterSnapshot: Sendable, Hashable, Codable {
   }
 }
 
+/// Water today plus 7 days for ONE user (adds are optimistic and go through the durable queue).
+///
 /// Nước uống hôm nay + 7 ngày của MỘT người (`use-water.ts`).
 ///
 /// RN behavior:

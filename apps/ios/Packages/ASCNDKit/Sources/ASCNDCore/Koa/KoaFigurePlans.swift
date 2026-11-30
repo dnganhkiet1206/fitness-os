@@ -1,5 +1,7 @@
 import Foundation
 
+/// Cached draw plans of the whole Koa figure (performance).
+///
 /// Kế hoạch vẽ của cả hình Koa, đệm theo `KoaRender.Options` (KOA-T10, audit Koa 17/11).
 ///
 /// Trước: mỗi lần SwiftUI dựng lại khung vẽ, `KoaPaint.plan(KoaRender.figure(o))` chạy lại từ đầu

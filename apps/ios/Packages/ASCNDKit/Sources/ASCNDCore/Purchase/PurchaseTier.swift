@@ -1,5 +1,8 @@
 import Foundation
 
+/// Account tier: `free` / `plus` / `max` (same CHECK as the `entitlements` table). The server is the
+/// only authority.
+///
 /// Gói của tài khoản: `free` / `plus` / `max` — cùng CHECK của bảng
 /// `entitlements` (`20260810120000_economy_server_authority.sql`).
 ///

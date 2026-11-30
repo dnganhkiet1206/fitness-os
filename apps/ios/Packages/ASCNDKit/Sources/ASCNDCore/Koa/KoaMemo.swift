@@ -1,5 +1,7 @@
 import Foundation
 
+/// Small cache for Koa's renderer (performance).
+///
 /// Bộ nhớ đệm nhỏ cho bộ dựng hình Koa (30/10, hiệu năng): mỗi khung Koa dựng lại cả cây
 /// hình, và trước đây phân tích lại cùng những chuỗi (transform, hoạt ảnh, mã màu) và dựng
 /// lại cùng `defs` ánh sáng mỗi khung — bản release tốn ~4 ms / khung trên Mac. Kết quả của

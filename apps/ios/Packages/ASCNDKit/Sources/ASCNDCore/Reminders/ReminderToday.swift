@@ -1,6 +1,8 @@
 public import Foundation
 public import Observation
 
+/// The remaining "done today?" signals used by reminders.
+///
 /// Bốn tín hiệu "hôm nay đã làm chưa" còn lại của `useReminders`
 /// (`hooks/use-reminders.ts` @ fac9ac2) — #527 A-NEXT-4.
 ///
@@ -94,6 +96,8 @@ extension ReminderContext {
   }
 }
 
+/// The four signals of ONE user for today, living with the session.
+///
 /// Bốn tín hiệu của MỘT người cho ngày địa phương hôm nay, sống theo phiên.
 @MainActor
 @Observable

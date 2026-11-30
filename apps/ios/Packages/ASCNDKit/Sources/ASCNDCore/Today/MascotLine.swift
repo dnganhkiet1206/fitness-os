@@ -1,3 +1,5 @@
+/// What Koa says on Today and what the day's "next thing" is.
+///
 /// Koa nói gì, và "việc kế tiếp" của ngày là gì (#527, tab Hôm nay —
 /// `docs/design/today`) — `lib/mascot-message.ts` (`mascotLine`) @ fac9ac2.
 ///

@@ -1,5 +1,7 @@
 public import Foundation
 
+/// Barcode lookup via Open Food Facts.
+///
 /// Tra mã vạch qua Open Food Facts (#527, `scan-barcode`) — `lookupBarcode` của
 /// `app/scan-barcode.tsx` @ fac9ac2, port nguyên văn phần đọc trả lời; lời gọi
 /// mạng ở app (Core build được trên Linux, không kéo `URLSession`).

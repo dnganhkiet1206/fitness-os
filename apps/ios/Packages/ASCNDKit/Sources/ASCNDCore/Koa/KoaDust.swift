@@ -1,5 +1,7 @@
 import Foundation
 
+/// Koa's room gathers dust while the user is away (overlay only).
+///
 /// Phòng Koa bám bụi khi người dùng vắng (#527 phần 5, Kiệt duyệt mock bản 3 ngày 29/10).
 ///
 /// Chỉ là lớp phủ (bụi trên kệ, mạng nhện, bụi chân tường) — không đổi màu phòng, không
@@ -65,6 +67,8 @@ public enum KoaDust {
   }
 }
 
+/// Reads the data that drives dust: logging days and coin-paid cleanings.
+///
 /// Đọc dữ liệu cho bụi: việc ghi theo ngày (`daily_logs`, `weight_logs`) và ngày đã dọn
 /// bằng xu (sổ xu). Buổi tập lấy từ lịch sử Gains đã đọc.
 public enum KoaDustSync {

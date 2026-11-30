@@ -1,6 +1,9 @@
 public import Foundation
 public import Observation
 
+/// AI body-fat estimate from a progress photo (`body-check`): one result per photo; an estimate, not a
+/// measurement.
+///
 /// Đo cơ thể bằng AI trong Ảnh tiến trình (Kiệt duyệt 04/11): hàm `body-check` ước tính tỉ lệ mỡ của
 /// MỘT ảnh và ghi `body_checks` (một kết quả mỗi ảnh). Là ước tính từ ảnh: luôn có khoảng thấp–cao và
 /// độ tin, app hiện "~18 %" chứ không phải "18 %".
@@ -84,6 +87,8 @@ public enum BodyCheck {
   }
 }
 
+/// One user's body-check results: read `body_checks`, measure a photo via `body-check`.
+///
 /// Kết quả đo của một người: đọc `body_checks`, đo một ảnh qua `body-check`.
 @MainActor
 @Observable

@@ -2,6 +2,8 @@ public import ASCNDCore
 import Foundation
 import Supabase
 
+/// Real `TemplateSource`: the weekly plan and the user's templates.
+///
 /// `TemplateSource` thật: đọc kế hoạch tuần và các template của người dùng —
 /// đúng hai truy vấn của baseline (`useRoutineDays`, `useWorkoutTemplates`,
 /// `use-library.ts:349`, `:387`), chỉ lấy những cột màn tập cần.

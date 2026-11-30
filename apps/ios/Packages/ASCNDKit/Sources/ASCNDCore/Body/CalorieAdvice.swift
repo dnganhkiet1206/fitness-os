@@ -1,5 +1,7 @@
 public import Foundation
 
+/// Calorie advice on top of the smart-goals analysis — the user decides whether to apply it.
+///
 /// Lời khuyên calo trên `SmartGoals.Analysis` (09/11, Kiệt duyệt mock "Áp dụng gợi ý
 /// calo" bản 2, `https://claude.ai/artifact/XtvfHmkLzoqyLBnmgLB2m9`).
 ///
@@ -62,6 +64,8 @@ public enum CalorieAdvice: Sendable, Hashable {
   }
 }
 
+/// Per-account apply / later choice for calorie advice, stored on device.
+///
 /// Áp dụng / để sau của một tài khoản, lưu trên máy.
 public struct CalorieAdviceMemory: Sendable {
   public let userId: String

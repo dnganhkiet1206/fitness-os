@@ -1,5 +1,8 @@
 public import Foundation
 
+/// Purchase coordination: StoreKit only sells, the server decides entitlements. Every transaction is
+/// verified server-side.
+///
 /// Điều phối mua hàng: StoreKit chỉ bán, server mới quyết định quyền lợi.
 ///
 /// Luồng bắt buộc cho mọi giao dịch, không ngoại lệ:

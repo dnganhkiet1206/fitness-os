@@ -1,5 +1,7 @@
 import Foundation
 
+/// One logged set — enough for volume and records.
+///
 /// Một set đã ghi, đủ cho volume và kỷ lục.
 public struct LoggedSet: Sendable, Hashable {
   public var reps: Int
@@ -39,6 +41,8 @@ public enum WorkoutMath {
   }
 }
 
+/// Personal records.
+///
 /// Kỷ lục cá nhân — theo `native/src/lib/personal-record.ts` @ fac9ac2.
 public enum PersonalRecords {
   /// Biên chống "kỷ lục ma" khi đổi kg ↔ lb khứ hồi.

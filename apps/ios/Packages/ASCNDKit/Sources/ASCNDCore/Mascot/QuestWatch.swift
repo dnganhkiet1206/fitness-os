@@ -1,3 +1,5 @@
+/// Detecting "a quest just finished" from successive daily-signal reads.
+///
 /// Phần "thấy một nhiệm vụ vừa xong" của `useQuestAutoClaim`
 /// (`hooks/use-quest-autoclaim.ts:97-100, 139-147, 230-234` @ fac9ac2) — #527
 /// A-NEXT-7 · S2.

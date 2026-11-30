@@ -1,6 +1,9 @@
 import Foundation
 public import Observation
 
+/// Password change rules: minimum length (counted like JS `String.length`) and confirmation must match
+/// exactly.
+///
 /// Đổi mật khẩu (#423) — màn `app/change-password.tsx` @ fac9ac2.
 ///
 /// RN behavior: hai ô (mới, nhập lại); tối thiểu 6 ký tự (`MIN_LENGTH`, đếm
@@ -28,6 +31,8 @@ public enum PasswordRules {
   public static func same(_ a: String, _ b: String) -> Bool { a.utf16.elementsEqual(b.utf16) }
 }
 
+/// Why a password change failed, grouped by what the user can do about it.
+///
 /// Vì sao đổi mật khẩu không xong, theo thứ người dùng làm được với nó.
 public enum PasswordChangeFailure: Error, Sendable, Hashable {
   /// Không tới được server — thử lại khi có mạng.
@@ -47,6 +52,8 @@ public enum PasswordChangeFailure: Error, Sendable, Hashable {
   case server(code: String?)
 }
 
+/// Password change form: screen rules only, no network calls in the View.
+///
 /// Form đổi mật khẩu: luật của màn, không có lời gọi mạng nào trong View.
 @MainActor @Observable
 public final class PasswordChangeController {

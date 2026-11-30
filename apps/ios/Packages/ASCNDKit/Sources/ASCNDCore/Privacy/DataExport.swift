@@ -1,5 +1,7 @@
 public import Foundation
 
+/// "Download your data": exports every table row owned by the user, paged.
+///
 /// "Tải dữ liệu của bạn" (#527 mục 7, Kiệt duyệt mock v2 01/11).
 ///
 /// RN behavior: `exportData` của `settings.tsx` — 16 bảng theo `user_id`, đọc từng

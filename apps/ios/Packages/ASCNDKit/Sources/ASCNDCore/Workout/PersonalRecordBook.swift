@@ -9,6 +9,8 @@ public import Observation
 /// bài ấy thì không có gì để vượt; mỗi bài nhiều nhất một kỷ lục, tạ nặng hơn
 /// thắng thêm reps, xếp theo mức tăng.
 
+/// One set considered for personal records.
+///
 /// Một set đưa vào phép so kỷ lục (`RecordSet`).
 public struct RecordSet: Sendable, Hashable {
   public let exerciseName: String
@@ -169,6 +171,8 @@ extension WorkoutSessionRecord {
   }
 }
 
+/// History for record comparison: the `sets` column of recent sessions.
+///
 /// Lịch sử để so kỷ lục: cột `sets` của các buổi gần nhất
 /// (`ASCNDBackend.SupabaseRecordHistory`).
 /// Mỗi phần tử: `{id, sets}` (nguồn thật), hoặc chỉ cột `sets` (nguồn cũ /
@@ -177,6 +181,8 @@ public protocol RecordHistory: Sendable {
   func recentSessionSets(userId: String, limit: Int) async throws -> [JSONValue]
 }
 
+/// On-device cache of the best-of table per user, so offline finishes still detect records.
+///
 /// Cache bảng tốt-nhất trên máy (theo người dùng) — chốt buổi offline vẫn so
 /// được kỷ lục.
 public protocol RecordBookCache: Sendable {
@@ -184,6 +190,8 @@ public protocol RecordBookCache: Sendable {
   func save(userId: String, _ bests: PersonalRecords.Bests) async throws
 }
 
+/// One user's personal-best table, local-first.
+///
 /// Bảng tốt-nhất của một người dùng, local-first (#295).
 ///
 /// RN behavior: hỏi server 400 buổi NGAY LÚC chốt (`use-fitness-data.ts:367`);

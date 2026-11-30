@@ -1,5 +1,7 @@
 import Foundation
 
+/// Features that need the paid Apple Developer Program, gated by Info.plist flags.
+///
 /// Tính năng cần Apple Developer Program trả phí (#527, chỉ thị 6093754296).
 ///
 /// Theo bảng "Supported capabilities (iOS)" của Apple, cột "Apple Developer"
