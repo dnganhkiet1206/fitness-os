@@ -81,13 +81,13 @@ struct CoachChatView: View {
         // hơn ~60% chiều cao màn, tối thiểu 320 pt.
         g.contentSize.height - (g.contentOffset.y + g.containerSize.height) < max(320, g.containerSize.height * 0.6)
       } action: { _, bottom in
-        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { atBottom = bottom }
+        withAnimation(DSMotion.animation(DSMotion.fastState, reduceMotion: reduceMotion)) { atBottom = bottom }
       }
       // Nút mũi tên về cuối (16/10, chủ dự án: "như ChatGPT"), ngay trên ô chat.
       .overlay(alignment: .bottom) {
         if !atBottom, !chat.messages.isEmpty {
           Button {
-            withAnimation(reduceMotion ? nil : .smooth(duration: 0.45)) {
+            withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) {
               proxy.scrollTo(Self.bottom, anchor: .bottom)
             }
           } label: {
@@ -367,8 +367,8 @@ struct CoachChatView: View {
       Color.clear.frame(height: DS.Spacing.lg).id(Self.bottom)
     }
     // Tin vừa gửi bay lên như iMessage (`messageSendTransition`).
-    .animation(reduceMotion ? nil : .spring(response: 0.38, dampingFraction: 0.82), value: chat.messages.count)
-    .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: chat.isLoading)
+    .animation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion), value: chat.messages.count)
+    .animation(DSMotion.animation(DSMotion.fastState, reduceMotion: reduceMotion), value: chat.isLoading)
     .padding(.horizontal, 20)
     .padding(.top, DS.Spacing.lg)
   }
@@ -412,7 +412,7 @@ struct CoachChatView: View {
   }
 
   private func setCollapsed(_ value: Bool) {
-    withAnimation(reduceMotion ? nil : .spring(response: 0.42, dampingFraction: 0.82)) { collapsed = value }
+    withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { collapsed = value }
   }
 
   private var disclaimer: some View {
@@ -805,7 +805,7 @@ private struct CoachMessageRow: View {
           while !Task.isCancelled {
             let current = shown ?? 0
             if current < target.count {
-              withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) {
+              withAnimation(DSMotion.animation(DSMotion.fastState, reduceMotion: reduceMotion)) {
                 shown = CoachReveal.step(shown: current, total: target)
               }
             } else if !live {

@@ -57,7 +57,7 @@ struct SessionProgressHeader: View {
         }
       }
       .frame(height: 6)
-      .animation(DSMotion.animation(.snappy, reduceMotion: reduceMotion), value: done)
+      .animation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion), value: done)
       .accessibilityHidden(true)
     }
     .accessibilityElement(children: .combine)

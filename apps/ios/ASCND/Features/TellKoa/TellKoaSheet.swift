@@ -231,7 +231,7 @@ struct TellKoaSheet: View {
           Text(verbatim: String(localized: "logday.fix.editing \(title(part))"))
             .font(.system(size: 13, weight: .semibold))
           Button {
-            withAnimation(reduceMotion ? nil : .smooth(duration: 0.2)) { stopCorrecting() }
+            withAnimation(DSMotion.animation(DSMotion.fastState, reduceMotion: reduceMotion)) { stopCorrecting() }
           } label: {
             Image(systemName: "xmark").font(.system(size: 11, weight: .bold))
               .frame(width: 32, height: 32)
@@ -300,7 +300,7 @@ struct TellKoaSheet: View {
     .padding(.trailing, 5)
     .glassComposer(radius: 24)
     .intelligenceGlow(thinking || correcting != nil, radius: 24)
-    .animation(reduceMotion ? nil : .smooth(duration: 0.3), value: thinking)
+    .animation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion), value: thinking)
   }
 
   private func toggleMic() {
@@ -352,7 +352,7 @@ struct TellKoaSheet: View {
       Spacer(minLength: 0)
     }
     .accessibilityElement(children: .combine)
-    .animation(reduceMotion ? nil : .smooth(duration: 0.3), value: busyLine)
+    .animation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion), value: busyLine)
   }
 
   private var busyLine: Bool { (thinking && correcting == nil) || fixing != nil }
@@ -422,7 +422,7 @@ struct TellKoaSheet: View {
     tilesBody
       .opacity(thinking ? 0.45 : 1)
       .blur(radius: thinking && !reduceMotion ? 1.5 : 0)
-      .animation(reduceMotion ? nil : .smooth(duration: 0.35), value: thinking)
+      .animation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion), value: thinking)
   }
 
   @ViewBuilder private var tilesBody: some View {
@@ -458,7 +458,7 @@ struct TellKoaSheet: View {
         Spacer(minLength: 0)
         if fixable(part) {
           Button {
-            withAnimation(reduceMotion ? nil : .smooth(duration: 0.2)) {
+            withAnimation(DSMotion.animation(DSMotion.fastState, reduceMotion: reduceMotion)) {
               if correcting == part { stopCorrecting() } else {
                 correcting = part
                 correction = ""
@@ -506,7 +506,7 @@ struct TellKoaSheet: View {
     let v = bigValue(part)
     return tileShell(part) {
       Button {
-        withAnimation(reduceMotion ? nil : .smooth(duration: 0.25)) { expanded = expanded == part ? nil : part }
+        withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { expanded = expanded == part ? nil : part }
       } label: {
         VStack(alignment: .leading, spacing: 2) {
           Text(verbatim: v.big).font(.system(size: 22, weight: .bold).monospacedDigit())
@@ -664,7 +664,7 @@ struct TellKoaSheet: View {
   private func changePortion(_ f: FoodEdit, slot: String, up: Bool) {
     guard let i = meals.firstIndex(where: { $0.slot == slot }), let j = meals[i].foods.firstIndex(where: { $0.id == f.id })
     else { return }
-    withAnimation(reduceMotion ? nil : .smooth(duration: 0.2)) {
+    withAnimation(DSMotion.animation(DSMotion.fastState, reduceMotion: reduceMotion)) {
       if let g = meals[i].foods[j].spoken.grams {
         meals[i].foods[j].spoken.grams = max(25, g + (up ? 25 : -25))
       } else {
@@ -992,7 +992,7 @@ struct TellKoaSheet: View {
   static func hhmm(_ c: SleepLog.Clock) -> String { String(format: "%d:%02d", c.hour, c.minute) }
 
   private func remove(_ p: Part) {
-    withAnimation(reduceMotion ? nil : .smooth(duration: 0.2)) {
+    withAnimation(DSMotion.animation(DSMotion.fastState, reduceMotion: reduceMotion)) {
       if expanded == p { expanded = nil }
       switch p {
       case .sleep: if adds.contains(.sleep), !parsed(.sleep) { adds.remove(.sleep); sleep = nil } else { skipped.insert(p) }
@@ -1072,7 +1072,7 @@ struct TellKoaSheet: View {
   }
 
   private func add(_ a: Add) {
-    withAnimation(reduceMotion ? nil : .smooth(duration: 0.25)) {
+    withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) {
       adds.insert(a)
       switch a {
       case .sleep:
@@ -1265,7 +1265,7 @@ struct TellKoaSheet: View {
         }
         Spacer(minLength: 0)
         Button {
-          withAnimation(reduceMotion ? nil : .smooth(duration: 0.2)) { f.editing.toggle() }
+          withAnimation(DSMotion.animation(DSMotion.fastState, reduceMotion: reduceMotion)) { f.editing.toggle() }
         } label: {
           Text("logday.macros.edit").font(DS.TextStyle.caption.weight(.semibold))
             .padding(.horizontal, 10).frame(minHeight: 32)
@@ -1432,7 +1432,7 @@ struct TellKoaSheet: View {
         AccessibilityNotification.Announcement(String(localized: "tellkoa.saved")).post()
         onSaved()
       }
-      withAnimation(reduceMotion ? nil : .smooth) { done = true }
+      withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { done = true }
       if mealsToPick.isEmpty, !workoutToPick { dismiss() }
     }
   }
@@ -1632,7 +1632,7 @@ struct TellKoaSheet: View {
           .fixedSize(horizontal: false, vertical: true)
       }
       Button {
-        withAnimation(reduceMotion ? nil : .smooth(duration: 0.25)) {
+        withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) {
           restore(fix.before)
           lastFix = nil
         }
@@ -1714,7 +1714,7 @@ struct TellKoaSheet: View {
       fixMissed = part
       return
     }
-    withAnimation(reduceMotion ? nil : .smooth(duration: 0.3)) { applyOnly(part, from: r) }
+    withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { applyOnly(part, from: r) }
     // Món mới khớp xong mới biết kcal — so sau khi khớp, không hiện "→ 0 kcal".
     await matchFoods()
     var changes: [String] = []
@@ -1723,7 +1723,7 @@ struct TellKoaSheet: View {
     if let a = oldKcal, let b = mealKcal(part), b > 0, Int(a.rounded()) != Int(b.rounded()) {
       changes.append("\(Int(a.rounded())) → \(Int(b.rounded())) kcal")
     }
-    withAnimation(reduceMotion ? nil : .smooth(duration: 0.3)) {
+    withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) {
       lastFix = Fix(part: part, before: before, changes: changes)
       correcting = nil
       correction = ""

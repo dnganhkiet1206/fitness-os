@@ -194,7 +194,7 @@ public struct WorkoutView: View {
         },
         cards: last.map(restCards) ?? [],
         onAdjust: onAdjustRest, onSkip: onSkipRest, onSetPaused: onSetRestPaused, onSettle: onSettleRest,
-        onMinimize: { withAnimation(DSMotion.animation(.snappy, reduceMotion: reduceMotion)) { restMinimized = true } },
+        onMinimize: { withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { restMinimized = true } },
         onEditJustDone: last.flatMap { row in
           controller.canEdit(row.key)
             ? {
@@ -278,7 +278,7 @@ public struct WorkoutView: View {
             Menu {
               if !controller.isLogged, !controller.plan.rows.isEmpty {
                 Button {
-                  withAnimation(DSMotion.animation(.snappy, reduceMotion: reduceMotion)) { tableLayout.toggle() }
+                  withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { tableLayout.toggle() }
                 } label: {
                   Label(
                     String(localized: tableLayout ? "ws.layout.focus" : "ws.layout.table"),
@@ -387,8 +387,8 @@ public struct WorkoutView: View {
         }
       }
       .padding(DS.Spacing.md)
-      .animation(DSMotion.animation(.snappy, reduceMotion: reduceMotion), value: editingKey)
-      .animation(DSMotion.animation(.snappy, reduceMotion: reduceMotion), value: controller.progress.done)
+      .animation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion), value: editingKey)
+      .animation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion), value: controller.progress.done)
     }
     .scrollDismissesKeyboard(.interactively)
   }
@@ -498,7 +498,7 @@ public struct WorkoutView: View {
 
         if exercises.count > 1 {
           ExerciseQueue(exercises: exercises, current: current) { key in
-            withAnimation(DSMotion.animation(.snappy, reduceMotion: reduceMotion)) { pinned = key }
+            withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { pinned = key }
           }
         }
         addExerciseButton
@@ -513,8 +513,8 @@ public struct WorkoutView: View {
       }
       .padding(DS.Spacing.md)
       .padding(.bottom, DS.Spacing.lg)
-      .animation(DSMotion.animation(.snappy, reduceMotion: reduceMotion), value: next?.key)
-      .animation(DSMotion.animation(.snappy, reduceMotion: reduceMotion), value: restTimer == nil)
+      .animation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion), value: next?.key)
+      .animation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion), value: restTimer == nil)
     }
     .scrollDismissesKeyboard(.interactively)
     // Tick / bỏ tick đều đổi `doneCount` nên cùng rung một tiếng firm
@@ -803,7 +803,7 @@ public struct WorkoutView: View {
           .foregroundStyle(done == work.count ? WorkoutsHomeView.accent : DS.Color.mutedForeground.swiftUI)
         if !holdsNext, !controller.isLogged {
           Button {
-            withAnimation(DSMotion.animation(.snappy, reduceMotion: reduceMotion)) {
+            withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) {
               if openGroups.contains(group.key) { openGroups.remove(group.key) } else { openGroups.insert(group.key) }
             }
           } label: {
@@ -901,7 +901,7 @@ public struct WorkoutView: View {
 
       Button {
         guard controller.canEdit(row.key) else { return }
-        withAnimation(DSMotion.animation(.snappy, reduceMotion: reduceMotion)) { editingKey = row.key }
+        withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { editingKey = row.key }
       } label: {
         HStack(spacing: DS.Spacing.sm) {
           Text(verbatim: setText(row))
@@ -947,7 +947,7 @@ public struct WorkoutView: View {
           Button(String(localized: "workout.done")) {
             Task { await flushWrites() }
             focusedField = nil
-            withAnimation(DSMotion.animation(.snappy, reduceMotion: reduceMotion)) { editingKey = nil }
+            withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { editingKey = nil }
           }
           .font(DS.TextStyle.footnote.weight(.semibold))
           .foregroundStyle(WorkoutsHomeView.accent)
@@ -1111,7 +1111,7 @@ public struct WorkoutView: View {
         Task {
           await flushWrites()
           guard let id = await controller.addExercise() else { return }
-          withAnimation(DSMotion.animation(.snappy, reduceMotion: reduceMotion)) { pinned = "x:\(id)" }
+          withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { pinned = "x:\(id)" }
           try? await Task.sleep(for: .milliseconds(250))
           focusedField = .name(id)
         }
@@ -1887,6 +1887,6 @@ private struct FirstSessionTip: View {
     .padding(10)
     .background(DS.Color.card.swiftUI, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(DS.Color.metricOrangeGraphic.swiftUI.opacity(0.35)))
-    .animation(DSMotion.animation(.easeInOut(duration: 0.25), reduceMotion: reduceMotion), value: text)
+    .animation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion), value: text)
   }
 }

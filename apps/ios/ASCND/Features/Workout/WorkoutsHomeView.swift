@@ -559,7 +559,7 @@ struct MuscleGrid: View {
         }
       }
       Button {
-        withAnimation(DSMotion.animation(.snappy, reduceMotion: reduceMotion)) { expanded.toggle() }
+        withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { expanded.toggle() }
       } label: {
         Label(
           String(localized: expanded ? "lib.fewerGroups" : "lib.allGroups"),
