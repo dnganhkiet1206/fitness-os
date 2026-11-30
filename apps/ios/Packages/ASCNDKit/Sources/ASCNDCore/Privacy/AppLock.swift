@@ -1,5 +1,7 @@
 public import Foundation
 
+/// Face ID app lock: when it may be enabled, when the app locks and unlocks.
+///
 /// Khoá app bằng Face ID (#527 mục 7, Kiệt duyệt mock v2 01/11).
 ///
 /// RN behavior: `use-app-lock.tsx` — bật được khi máy có Face ID / Touch ID đã cài;

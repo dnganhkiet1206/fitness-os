@@ -2,6 +2,9 @@ public import ASCNDCore
 import Foundation
 import Supabase
 
+/// Calls `delete-account` with the session token (identity from the token, never the body); reads the
+/// error body to keep `partial`.
+///
 /// Gọi `delete-account` bằng token của phiên (danh tính lấy từ token, không từ
 /// thân yêu cầu). Đọc cả thân lỗi để giữ cờ `partial`.
 public struct SupabaseAccountDeleter: AccountDeleter {

@@ -1,4 +1,7 @@
 /**
+ * Per-exercise load progress for the coach: the LATEST session vs the one BEFORE it (top set
+ * weight and reps), instead of total volume.
+ *
  * Mức tạ từng bài: buổi GẦN NHẤT so với buổi TRƯỚC ĐÓ (Kiệt 28/10).
  *
  * ── vì sao ──

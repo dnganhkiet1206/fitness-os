@@ -1,4 +1,7 @@
 /**
+ * The user's water unit for AI text (`waterUnit: oz | ml`); stored values stay in ml and are
+ * converted here before reaching the model. Old apps sending nothing get ml.
+ *
  * Đơn vị nước của người dùng cho câu AI (Kiệt 27/10, #527).
  *
  * App gửi `waterUnit: "oz" | "ml"` (Cài đặt → đơn vị thể tích). Trước đây hai

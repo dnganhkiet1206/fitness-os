@@ -1,5 +1,8 @@
 import Foundation
 
+/// At the start of the week Koa summarises last week and suggests this one; the user accepts or keeps
+/// the schedule.
+///
 /// Đầu tuần, Koa tóm tắt tuần trước và đề xuất kiểu tuần này (Kiệt duyệt mock 03/11). Người dùng
 /// nhận hoặc giữ lịch như cũ; không nhận thì không đổi gì. Luật đối chiếu nghiên cứu gốc
 /// (`docs/research/WEEK_RULES_EVIDENCE.md`):

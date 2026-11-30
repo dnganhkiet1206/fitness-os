@@ -1,3 +1,5 @@
+/// Root of the Training tab: week strip, today card state.
+///
 /// Trang gốc tab Tập luyện (#527, thiết kế lại 14/10 — chủ dự án duyệt mock):
 /// dải tuần trên thẻ hôm nay và trạng thái của thẻ — `today-training.tsx` @
 /// fac9ac2 (`WeekStrip` + bốn trạng thái), cộng trạng thái "đang tập dở" của

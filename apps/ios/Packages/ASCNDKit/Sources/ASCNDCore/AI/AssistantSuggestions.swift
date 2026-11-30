@@ -1,5 +1,7 @@
 import Foundation
 
+/// Suggestion chips for the assistant / AI coach, chosen from today's numbers.
+///
 /// Chip gợi ý của Trợ lý / AI Coach (#527) — `lib/assistant-suggestions.ts` +
 /// `hooks/use-assistant-signal.ts` @ fac9ac2.
 ///

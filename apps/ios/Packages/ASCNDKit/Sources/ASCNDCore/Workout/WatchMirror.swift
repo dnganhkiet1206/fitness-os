@@ -1,5 +1,8 @@
 public import Foundation
 
+/// Apple Watch workout: a projection of the iPhone session plus commands not yet acknowledged by the
+/// iPhone.
+///
 /// Buổi tập trên Apple Watch — phép chiếu của buổi đang mở trên iPhone, cộng
 /// hàng lệnh chưa được iPhone xác nhận.
 ///
@@ -51,6 +54,8 @@ extension WorkoutSessionController.Phase {
   }
 }
 
+/// A set as the wrist needs it to draw and log.
+///
 /// Một set như cổ tay cần để vẽ và để ghi — không phải cả `PlannedSet`.
 public struct WatchSetCue: Sendable, Hashable, Codable {
   public var key: String
@@ -89,6 +94,8 @@ public struct WatchSetCue: Sendable, Hashable, Codable {
   }
 }
 
+/// Workout snapshot the iPhone sends to the watch (`updateApplicationContext`).
+///
 /// Ảnh buổi tập iPhone gửi sang đồng hồ (`updateApplicationContext`).
 public struct WatchWorkoutSnapshot: Sendable, Hashable, Codable {
   /// Trần số set trong một ảnh. Buổi dài hơn thì giữ cửa sổ quanh set kế —
@@ -129,6 +136,8 @@ public struct WatchWorkoutSnapshot: Sendable, Hashable, Codable {
   }
 }
 
+/// The set card currently shown on the wrist.
+///
 /// Thẻ set cổ tay đang vẽ.
 public struct WatchLoggingCard: Sendable, Hashable, Codable {
   public var key: String
@@ -185,6 +194,8 @@ public struct WatchDisplay: Sendable, Hashable {
   }
 }
 
+/// A command from the wrist; `id` deduplicates so the iPhone applies it exactly once.
+///
 /// Một lệnh từ cổ tay. `id` là khoá bỏ trùng: iPhone xử lý đúng một lần.
 public struct WatchCommand: Sendable, Hashable, Codable, Identifiable {
   public var id: String
@@ -207,6 +218,9 @@ public struct WatchCommand: Sendable, Hashable, Codable, Identifiable {
   }
 }
 
+/// Unacknowledged command queue; drafts and rest commands coalesce, ticks are never dropped while there
+/// is room.
+///
 /// Hàng lệnh chưa được xác nhận. Gộp bản nháp cùng set và các lệnh nghỉ:
 /// chỉ bản mới nhất còn nghĩa. Không bao giờ bỏ lệnh tick khi còn chỗ cho nó.
 public struct WatchCommandQueue: Sendable, Hashable, Codable {
@@ -265,6 +279,8 @@ public struct WatchCommandQueue: Sendable, Hashable, Codable {
   }
 }
 
+/// Snapshot + unacknowledged commands; `displayed` applies them so the wrist updates without waiting.
+///
 /// Ảnh gốc + lệnh chưa xác nhận. `displayed` áp lệnh lên ảnh để cổ tay vẽ
 /// ngay, không chờ iPhone.
 public struct WatchMirrorState: Sendable, Hashable, Codable {
@@ -390,6 +406,8 @@ public struct WatchMirrorState: Sendable, Hashable, Codable {
   }
 }
 
+/// Wrist buttons → commands (steps from `WorkoutFocus`, rest from `RestTimer`).
+///
 /// Nút trên cổ tay → một lệnh. Bước kg / reps là `WorkoutFocus`; quãng nghỉ
 /// là `RestTimer` (không có công thức thứ hai).
 public enum WatchWrist {
@@ -471,6 +489,8 @@ public struct WatchHapticMemory: Sendable, Hashable, Codable {
   }
 }
 
+/// Haptics: once entering the last 5 seconds, once at the end; none while paused.
+///
 /// Rung một lần khi vào 5 giây cuối, một lần khi hết giờ. Tạm dừng không rung
 /// (đồng hồ không chạy — cùng `RestTimer.warns`).
 public enum WatchHaptics {
@@ -496,6 +516,8 @@ public enum WatchHaptics {
   }
 }
 
+/// Rest marks the iPhone accepted from the wrist, so late commands never overwrite newer ones.
+///
 /// Quãng nghỉ iPhone đã nhận từ cổ tay, để lệnh tới muộn không đè lệnh mới hơn.
 public struct WatchRestMark: Sendable, Hashable, Codable {
   public var at: EpochMillis
@@ -506,6 +528,8 @@ public struct WatchRestMark: Sendable, Hashable, Codable {
   }
 }
 
+/// Processed ids and draft / rest marks, sized to cover the wrist queue.
+///
 /// Id đã xử lý và mốc thời gian bản nháp / quãng nghỉ. Giữ vừa đủ để phủ hàng
 /// đợi trên cổ tay (`WatchCommandQueue.limit`).
 public struct WatchApplyContext: Sendable, Hashable, Codable {
@@ -548,6 +572,8 @@ public struct WatchApplyContext: Sendable, Hashable, Codable {
   }
 }
 
+/// What the iPhone must do with a watch command before touching `WorkoutSessionController`.
+///
 /// Việc iPhone phải làm với một lệnh, trước khi đụng `WorkoutSessionController`.
 public enum WatchPhonePlan {
   public enum Step: Sendable, Hashable {
@@ -629,6 +655,8 @@ public enum WatchPhonePlan {
   }
 }
 
+/// Builds the watch snapshot from the real session.
+///
 /// Dựng ảnh từ buổi thật. Chữ tạ / reps cùng nguồn với ô trên iPhone.
 public enum WatchWorkoutMirror {
   public static func make(

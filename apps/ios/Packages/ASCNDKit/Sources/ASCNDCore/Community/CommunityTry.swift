@@ -1,6 +1,8 @@
 import Foundation
 public import Observation
 
+/// "Try this workout" on a post card.
+///
 /// "Thử workout" trên thẻ bài (#527, Cộng đồng lát 15) — `tryIt` của
 /// `workout-post-card.tsx` + `useRecordTry` (`hooks/use-community.ts`) @ fac9ac2,
 /// trên lõi chép template của A (`TemplateCopy` / `PlanEditor.copyShared`, #430).
@@ -49,6 +51,9 @@ public enum CommunityTry {
   }
 }
 
+/// "Try" taps of a screen; the template id is generated once per post, so double taps never create two
+/// templates.
+///
 /// Lượt "Thử" của một màn. Id template sinh MỘT lần cho mỗi bài và giữ qua các
 /// lần bấm lại, nên bấm hai lần không thành hai template (lõi chép idempotent
 /// theo id).

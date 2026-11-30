@@ -2,6 +2,8 @@ public import ASCNDCore
 import Foundation
 import Supabase
 
+/// Real `MeasurementLogSource` (`body_measurements`).
+///
 /// `MeasurementLogSource` thật (#527, `log-measurement`): `body_measurements`.
 public struct SupabaseMeasurementLog: MeasurementLogSource {
   private let client: SupabaseClient

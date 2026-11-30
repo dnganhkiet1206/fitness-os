@@ -1,6 +1,8 @@
 public import ASCNDCore
 import Foundation
 
+/// Account lifecycle order for on-device data (`read_cache`, `workout_day`) in ONE place.
+///
 /// Thứ tự vòng đời tài khoản của dữ liệu trên máy (#431, #455) — `read_cache`
 /// và `workout_day` — ở MỘT chỗ, để `AppServices` và test chạy cùng một thứ tự.
 ///

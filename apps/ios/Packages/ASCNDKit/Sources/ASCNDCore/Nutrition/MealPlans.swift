@@ -1,6 +1,8 @@
 public import Foundation
 public import Observation
 
+/// Meal plans (secondary area per Product Decision V1).
+///
 /// Kế hoạch ăn (#527 Phase 3 · 3.4) — `app/meal-plans.tsx` + `app/meal-plan.tsx`
 /// + `components/ascnd/meal-plan-wizard.tsx` + `lib/planned-meal.ts` + hook
 /// `useMealPlans` / `useMealPlanFill` / `useCreateMealPlan` / `useDeleteMealPlan`
@@ -202,6 +204,8 @@ public enum MealPlans {
   }
 }
 
+/// Reads/writes `meal_plans` + `meal_plan_items`.
+///
 /// Đọc / ghi `meal_plans` + `meal_plan_items` (`ASCNDBackend.SupabaseMealPlans`).
 public protocol MealPlansSource: Sendable {
   func plans(userId: String) async throws -> [JSONValue]
@@ -222,6 +226,8 @@ public protocol MealPlansSource: Sendable {
   func todayItems(entryIds: [String]) async throws -> [JSONValue]
 }
 
+/// Result of one meal-plan write.
+///
 /// Kết quả một lệnh ghi của sổ kế hoạch ăn.
 public enum MealPlanWrite: Sendable, Hashable {
   case done
@@ -231,6 +237,8 @@ public enum MealPlanWrite: Sendable, Hashable {
   case failed
 }
 
+/// Meal plan list of ONE user.
+///
 /// Danh sách kế hoạch ăn của MỘT người.
 @MainActor
 @Observable
@@ -299,6 +307,8 @@ public final class MealPlansBook {
   }
 }
 
+/// ONE open meal plan.
+///
 /// MỘT kế hoạch ăn đang mở.
 @MainActor
 @Observable

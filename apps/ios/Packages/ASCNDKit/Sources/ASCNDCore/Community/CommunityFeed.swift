@@ -1,6 +1,8 @@
 public import Foundation
 public import Observation
 
+/// Read-only community feed.
+///
 /// Feed Cộng đồng chỉ đọc (#527, lát 1) — `useCommunityFeed`, `hydrate`,
 /// `useUsefulThisWeek`, `useMyRestriction`, `useMyCommunityProfile` @ fac9ac2.
 ///
@@ -135,6 +137,8 @@ extension CommunityFeed {
   }
 }
 
+/// One read of `community_posts`.
+///
 /// Một lượt đọc bài (`community_posts`).
 public struct CommunityPostQuery: Sendable, Hashable {
   /// `author_id in (...)` (Đang theo dõi).
@@ -154,6 +158,8 @@ public struct CommunityPostQuery: Sendable, Hashable {
   public init() {}
 }
 
+/// Community reads on the server; every query goes through RLS.
+///
 /// Đọc Cộng đồng trên server. Mọi lệnh đi qua RLS; ném lỗi thô.
 public protocol CommunityFeedRemote: Sendable {
   func followees(me: String) async throws -> [String]
@@ -171,6 +177,8 @@ public protocol CommunityFeedRemote: Sendable {
   func artURL(path: String) -> URL?
 }
 
+/// The feed of ONE account.
+///
 /// Feed của MỘT tài khoản.
 @MainActor @Observable
 public final class CommunityFeedBook {

@@ -1,5 +1,7 @@
 import Foundation
 
+/// Pure part of the per-exercise progress screen.
+///
 /// Phần thuần của màn "Tiến bộ từng bài" (`app/exercise-insight.tsx` @
 /// fac9ac2) và `lib/plan-exercises.ts` — màn chỉ còn việc vẽ.
 ///

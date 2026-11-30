@@ -1,6 +1,8 @@
 public import Foundation
 public import Observation
 
+/// Coach memory: the server writes `coach_memory`, the app only reads and deletes.
+///
 /// Trí nhớ của coach (#527 Phase 6) — `app/coach-memory.tsx` @ fac9ac2.
 ///
 /// Bảng `coach_memory`: server (`ai-coach-memory`) ghi, app chỉ đọc và xoá.
@@ -56,6 +58,8 @@ public enum CoachMemory {
   }
 }
 
+/// The `coach_memory` store (per-user RLS).
+///
 /// Kho `coach_memory` (RLS theo người dùng).
 public protocol CoachMemoryStore: Sendable {
   /// Mọi hàng của người dùng, `last_confirmed` giảm dần.
@@ -66,6 +70,8 @@ public protocol CoachMemoryStore: Sendable {
   func forgetAll(userId: String) async throws
 }
 
+/// Coach memory of ONE account. Closed when the session changes.
+///
 /// Trí nhớ coach của MỘT tài khoản. Đóng khi phiên đổi.
 @MainActor @Observable
 public final class CoachMemoryBook {

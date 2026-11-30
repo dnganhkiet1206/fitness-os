@@ -1,6 +1,8 @@
 public import Foundation
 public import Observation
 
+/// The signed-in session as the rest of the app sees it.
+///
 /// Phiên đăng nhập như phần còn lại của app thấy nó.
 public struct AuthSession: Sendable, Hashable {
   public let userId: String
@@ -15,6 +17,8 @@ public struct AuthSession: Sendable, Hashable {
   }
 }
 
+/// The account's sign-in provider (email, Apple, Google).
+///
 /// Nhà cung cấp đăng nhập của tài khoản.
 public enum AuthProvider: String, Sendable, Hashable {
   case email, apple, google, other
@@ -25,11 +29,16 @@ public enum AuthProvider: String, Sendable, Hashable {
   }
 }
 
+/// Session events from the backend, without exposing Supabase types.
+///
 /// Những gì backend báo về phiên — đủ cho app, không lộ kiểu của supabase.
 public enum AuthEvent: Sendable, Hashable {
   case initialSession, signedIn, signedOut, tokenRefreshed, userUpdated, passwordRecovery, other
 }
 
+/// Port to the authentication service. Real implementation wraps supabase-swift; tests use a fake, so
+/// `SessionStore` runs on Linux.
+///
 /// Cổng tới dịch vụ đăng nhập. Bản thật bọc supabase-swift (`ASCNDBackend`);
 /// test dùng bản giả — nên `SessionStore` chạy được trên Linux.
 public protocol AuthAPI: Sendable {
@@ -61,6 +70,8 @@ extension AuthAPI {
   public func signInWithGoogle() async throws { throw AuthLinkFailure.invalid }
 }
 
+/// The app's sign-in state — one observable source. Every way a session ends runs the per-user cleanup.
+///
 /// Trạng thái đăng nhập của app — một nguồn, quan sát được.
 ///
 /// Theo `native/src/hooks/use-auth.tsx` @ fac9ac2:

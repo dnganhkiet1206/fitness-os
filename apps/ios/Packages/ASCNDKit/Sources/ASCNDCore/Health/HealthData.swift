@@ -1,5 +1,8 @@
 public import Foundation
 
+/// Apple Health sync — the pure part: HealthKit samples come in here and all arithmetic on them happens
+/// here.
+///
 /// Đồng bộ Apple Health — phần thuần của `lib/health.ts`, `step-days.ts`,
 /// `health-days.ts` (RN), port nguyên văn. Lớp đọc HealthKit thật (chỉ iOS)
 /// đưa mẫu vào đây; mọi phép gom / làm tròn / lọc nằm ở đây và khoá bằng

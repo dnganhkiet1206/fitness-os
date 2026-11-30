@@ -1,6 +1,8 @@
 public import Foundation
 public import Observation
 
+/// Sharing progress.
+///
 /// Chia sẻ tiến trình (#527, lát 12) — `app/community-share-progress.tsx` +
 /// `useProgressPreview` / `useShareProgress` (`hooks/use-community.ts`) @
 /// fac9ac2.

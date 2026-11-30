@@ -1,6 +1,8 @@
 public import Foundation
 public import Observation
 
+/// "Koa's Week": a weekly goal from the user's own schedule (replaces generic weekly challenges).
+///
 /// "Tuần của Koa" (#527 GĐ2, Kiệt duyệt 21/10 `docs/design/mocks/gd2-progress-koa-week.html`)
 /// — thay 8 thử thách tuần chung.
 ///
@@ -123,6 +125,8 @@ extension KoaWeek {
   }
 }
 
+/// Claiming the "Koa's Week" reward for ONE account — once per week, on every device.
+///
 /// Nhận thưởng "Tuần của Koa" của MỘT tài khoản — một lần mỗi tuần, ở mọi máy.
 @MainActor @Observable
 public final class KoaWeekBook {

@@ -1,5 +1,7 @@
 public import Foundation
 
+/// Builds the Koa's Lab data pairs from tables the app already reads.
+///
 /// Dữ liệu cho Phòng thí nghiệm của Koa (29/11, Kiệt duyệt mock bản 2): dựng ba cặp `KoaLab.Pair` từ các bảng
 /// app đã đọc sẵn. Hàm thuần — mọi ngày thiếu số đều BỎ (không đoán, không coi là 0).
 ///

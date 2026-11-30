@@ -17,6 +17,8 @@ public import Foundation
 // Jaro–Winkler trên chuỗi token đã xếp, phạt khi khác biến thể (incline / decline,
 // front / back…) hay khác dụng cụ; ngưỡng giải thích ở `ExerciseDuplicates.threshold`.
 
+/// Normalises exercise names into tokens — shared by search and duplicate detection.
+///
 /// Chuẩn hoá tên bài thành token — dùng chung cho tìm kiếm và chống trùng.
 public enum ExerciseText {
   /// Cụm có dấu phải đổi TRƯỚC khi bỏ dấu: "tạ đơn" (dumbbell) và "tạ đòn"
@@ -201,6 +203,8 @@ public enum ExerciseText {
   }
 }
 
+/// Ranks exercise search results — pure; used by the library, builder and manual log.
+///
 /// Xếp hạng kết quả tìm bài — hàm thuần, dùng cho thư viện, builder và màn ghi tay.
 public enum ExerciseSearch {
   /// Bài phổ biến (tên đúng như thư viện chung, gập bằng `PersonalRecords.exerciseKey`)
@@ -409,6 +413,8 @@ public enum ExerciseSearch {
   }
 }
 
+/// "Did you mean…?" when creating a new exercise.
+///
 /// "Có phải bạn muốn…?" khi tạo bài mới.
 public enum ExerciseDuplicates {
   public struct Match: Sendable, Hashable {

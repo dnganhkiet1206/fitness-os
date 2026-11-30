@@ -1,5 +1,7 @@
 public import Foundation
 
+/// Dust motes drifting on a slow swirling air field.
+///
 /// Bụi trong phòng (Kiệt 02/11). Bụi thật không tự bay: nó bị luồng khí cuốn đi, nên mỗi hạt trôi
 /// theo một trường dòng khí xoáy chậm (curl noise của Bridson), hạt gần nhau đi cùng nhau, hạt xa
 /// đi hướng khác. Trường này không có điểm tụ nên bụi không vón lại. Thêm một vòng đối lưu: khí ấm
@@ -74,6 +76,8 @@ public struct KoaMotes: Sendable {
   }
 }
 
+/// Room daylight follows the device clock, not the app's light/dark theme.
+///
 /// Phòng sáng tối theo giờ trên máy, không theo giao diện sáng tối của app (Kiệt 02/11).
 public enum KoaDaylight {
   public static func isDay(hour: Int) -> Bool { (6..<18).contains(hour) }

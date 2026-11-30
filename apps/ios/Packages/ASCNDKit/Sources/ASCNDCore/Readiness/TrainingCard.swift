@@ -1,6 +1,8 @@
 public import Foundation
 public import Observation
 
+/// Today's training card: the computed part (load, zone, comparison).
+///
 /// Thẻ tập luyện của Hôm nay (#527 N3) — phần tính của `TrainingCard`
 /// (`components/ascnd/today-widgets-2.tsx:400`) cùng `lib/training-card.ts`,
 /// `lib/training-week.ts` (`strengthDaysIn`), `lib/goal-training.ts`
@@ -290,6 +292,8 @@ public enum TrainingCard {
   }
 }
 
+/// Training card data of ONE account. Closed when the session changes.
+///
 /// Dữ liệu của thẻ tập luyện cho MỘT tài khoản. Đóng khi phiên đổi.
 @MainActor @Observable
 public final class TrainingCardBook {

@@ -1,6 +1,9 @@
 public import Foundation
 
 
+/// The "day" block of Today: sleep / meals / water / workout / steps progress, all read from the same
+/// day data.
+///
 /// Khối "ngày" của tab Hôm nay (#527, bản thiết kế `docs/design/today`, phương
 /// án C): năm ống ngủ / bữa / nước / buổi tập / bước, và việc Koa chỉ là "kế
 /// tiếp" — đọc từ CÙNG một `DailySignals` mà vòng năng lượng và nhiệm vụ ngày

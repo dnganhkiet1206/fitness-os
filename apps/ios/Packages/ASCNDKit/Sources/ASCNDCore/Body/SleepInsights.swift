@@ -1,6 +1,8 @@
 public import Foundation
 public import Observation
 
+/// Sleep insights: 7 nights of sleep logs, averages and deletion.
+///
 /// Giấc ngủ (#527) — `app/sleep-insights.tsx`, `useSleepHistory`
 /// (`use-today-data.ts`), `useDeleteSleepLog` (`use-fitness-data.ts`) @ fac9ac2.
 ///
@@ -182,11 +184,15 @@ public enum SleepInsights {
   }
 }
 
+/// Deletes one night (`sleep_logs`), filtered by `id` AND `user_id`; returns rows touched.
+///
 /// Lệnh xoá một đêm (`sleep_logs`), lọc `id` VÀ `user_id`, trả số hàng đã chạm.
 public protocol SleepLogRemover: Sendable {
   func deleteNight(id: String, userId: String) async throws(RowStoreError) -> Int
 }
 
+/// The sleep screen of ONE account.
+///
 /// Màn Giấc ngủ của MỘT tài khoản.
 @MainActor @Observable
 public final class SleepInsightsBook {

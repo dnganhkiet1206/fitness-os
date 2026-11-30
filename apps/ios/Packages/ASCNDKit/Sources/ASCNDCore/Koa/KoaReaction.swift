@@ -1,5 +1,7 @@
 import Foundation
 
+/// Full-screen Koa reactions, as pure storyboard data.
+///
 /// Koa phản ứng toàn màn hình (05/11, Kiệt: "phản ứng của Koa sẽ là full màn hình có storyboard đầy đủ").
 ///
 /// Storyboard thuần dữ liệu: cảnh → các khung, mỗi khung có thời lượng, dáng / mặt Koa, "máy quay" 2D

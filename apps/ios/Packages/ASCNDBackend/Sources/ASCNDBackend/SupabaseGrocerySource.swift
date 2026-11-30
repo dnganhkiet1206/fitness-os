@@ -2,6 +2,8 @@ public import ASCNDCore
 import Foundation
 import Supabase
 
+/// Real `GrocerySource`.
+///
 /// `GrocerySource` thật — đúng các truy vấn của `useGroceryItems` /
 /// `useGroceryMutations` (`hooks/use-extras.ts`) và `grocery_meal_plan`
 /// (`app/grocery.tsx`) @ fac9ac2. RLS `auth.uid() = user_id`.

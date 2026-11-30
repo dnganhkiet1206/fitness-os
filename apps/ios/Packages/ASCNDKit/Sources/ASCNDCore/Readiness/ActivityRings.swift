@@ -1,6 +1,8 @@
 public import Foundation
 public import Observation
 
+/// Today's three activity rings: values, targets and labels.
+///
 /// Ba vòng hoạt động của Hôm nay (#527 N4) — `lib/activity.ts`
 /// (`activityModel`, `ringValueText`, `ringTargetText`) và các đầu vào của
 /// `ActivityRingsCard` (`(tabs)/index.tsx:1371`, `useTodayTrainingMinutes` /
@@ -179,6 +181,8 @@ public enum ActivityRings {
   }
 }
 
+/// Ring data of ONE account. Closed when the session changes.
+///
 /// Dữ liệu của ba vòng cho MỘT tài khoản. Đóng khi phiên đổi.
 @MainActor @Observable
 public final class ActivityRingsBook {

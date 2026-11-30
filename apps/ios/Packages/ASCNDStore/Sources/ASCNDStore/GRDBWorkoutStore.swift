@@ -2,6 +2,9 @@ public import ASCNDCore
 import Foundation
 import GRDB
 
+/// `WorkoutStore` on SQLite — same file as `OutboxStore`, so finishing a session is ONE transaction
+/// (outbox row + finished day).
+///
 /// `WorkoutStore` trên SQLite — cùng tệp với `OutboxStore`, nên chốt buổi là
 /// MỘT transaction thật: hàng outbox và ngày đã chốt cùng có hoặc cùng không.
 ///
@@ -205,6 +208,8 @@ public final class GRDBWorkoutStore: WorkoutStore {
   }
 }
 
+/// Refused: writing `workout_day` with nobody signed in, or for someone other than the signed-in user.
+///
 /// Ghi `workout_day` khi không ai đăng nhập (#452), hoặc cho người không phải
 /// người đang đăng nhập (#454): từ chối trước khi có gì bền — lượt ghi muộn
 /// của người vừa rời đi không dựng lại ngày của họ, ở máy trống hay trong

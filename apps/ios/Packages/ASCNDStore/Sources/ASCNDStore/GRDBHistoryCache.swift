@@ -2,6 +2,8 @@ public import ASCNDCore
 import Foundation
 import GRDB
 
+/// `HistoryCache` on SQLite — workout history per user.
+///
 /// `HistoryCache` trên SQLite — lịch sử buổi tập theo người dùng (#400), cùng
 /// bảng `read_cache` (đăng xuất xoá cùng; đăng nhập dọn của người khác, #397).
 public final class GRDBHistoryCache: HistoryCache {

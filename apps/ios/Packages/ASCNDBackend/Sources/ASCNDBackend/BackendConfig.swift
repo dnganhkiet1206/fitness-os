@@ -1,5 +1,7 @@
 public import Foundation
 
+/// Where the backend is. Values come from `Config/Backend.xcconfig` via Info.plist — nowhere else.
+///
 /// Backend ở đâu. Giá trị đến từ `Config/Backend.xcconfig` qua Info.plist —
 /// không ghi URL hay key ở chỗ nào khác trong app iOS.
 ///

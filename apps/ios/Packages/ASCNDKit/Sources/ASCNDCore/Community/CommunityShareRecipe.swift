@@ -1,6 +1,8 @@
 public import Foundation
 public import Observation
 
+/// Sharing a recipe.
+///
 /// Chia sẻ một công thức (#527, lát 13) — `app/community-share-recipe.tsx` +
 /// `useShareableMeals` / `useShareRecipe` (`hooks/use-community-recipe.ts`) +
 /// `payloadFromMeal` (`lib/recipe-post.ts`) @ fac9ac2.

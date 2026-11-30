@@ -2,6 +2,8 @@ public import ASCNDCore
 import Foundation
 import Supabase
 
+/// Community feed reads; everything through RLS (two-way blocks, privacy).
+///
 /// Đọc feed Cộng đồng (#527, lát 1) — cùng truy vấn với `use-community.ts` @
 /// fac9ac2. Mọi lệnh đi qua RLS: chặn hai chiều, riêng tư, ẩn, tắt tiếng do
 /// server lọc (`20260927120000_community_foundation.sql`,

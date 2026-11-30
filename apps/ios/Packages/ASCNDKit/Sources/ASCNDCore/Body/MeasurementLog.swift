@@ -1,6 +1,8 @@
 public import Foundation
 public import Observation
 
+/// Logging body measurements (neck … calf, body fat %): form rules and offline write.
+///
 /// Ghi số đo cơ thể (#527) — `app/log-measurement.tsx` + `useUpsertBodyMeasurement`
 /// (`hooks/use-fitness-data.ts:1040`) + `case 'measurement'` của
 /// `offline-write.ts:611`. Golden THẬT: `MeasurementLogGoldenTests`.
@@ -126,12 +128,16 @@ public enum MeasurementLog {
   }
 }
 
+/// Writes `body_measurements` when online (`SupabaseMeasurementLog`).
+///
 /// Ghi `body_measurements` khi có mạng (`ASCNDBackend.SupabaseMeasurementLog`).
 public protocol MeasurementLogSource: Sendable {
   /// `useUpsertBodyMeasurement`: upsert theo `(user_id, date)`.
   func upsert(_ row: JSONValue) async throws
 }
 
+/// The measurement logging screen of ONE user.
+///
 /// Màn ghi số đo của MỘT người.
 @MainActor @Observable
 public final class MeasurementLogger {

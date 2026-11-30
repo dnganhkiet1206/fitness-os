@@ -1,5 +1,7 @@
 public import Foundation
 
+/// Text of the "Share" button on post cards.
+///
 /// Chữ của nút "Chia sẻ" trên thẻ bài (#527, lát 16) — `shareText` của
 /// `workout-post-card.tsx`, `progress-post-card.tsx`, `recipe-post-card.tsx`
 /// @ fac9ac2 (đưa cho bảng chia sẻ hệ thống).

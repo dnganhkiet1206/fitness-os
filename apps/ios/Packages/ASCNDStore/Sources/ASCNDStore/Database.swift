@@ -1,6 +1,9 @@
 import Foundation
 import GRDB
 
+/// ONE SQLite file for everything the app keeps on device (ADR-0003 §1), so finishing a workout is one
+/// real transaction.
+///
 /// MỘT tệp SQLite cho mọi thứ app giữ trên máy (ADR-0003 §1).
 ///
 /// Một tệp chứ không mỗi store một tệp: chốt buổi tập phải ghi hàng outbox và

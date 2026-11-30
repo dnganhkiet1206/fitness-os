@@ -1,6 +1,8 @@
 public import Foundation
 public import Observation
 
+/// Meal diary of one day.
+///
 /// Nhật ký bữa ăn của một ngày (#527 Phase 3 · 3.10) — `app/diary.tsx` +
 /// `DayMeals` (`components/ascnd/today-meals.tsx`) + `useTodayLog(date)` /
 /// `useDeleteMealItem` / `useRestoreMealItem` / `useUpdateMealItemServings` /
@@ -236,6 +238,8 @@ public enum MealDiary {
   }
 }
 
+/// Enough to restore a deleted meal item exactly, including its id.
+///
 /// Đủ để dựng lại một món đã xoá, nguyên văn — kể cả id (`DeletedMealItem`).
 public struct DeletedMealItem: Sendable, Hashable {
   public let item: JSONValue
@@ -246,6 +250,8 @@ public struct DeletedMealItem: Sendable, Hashable {
   }
 }
 
+/// Reads/edits `meal_entries` + `meal_entry_items`.
+///
 /// Đọc / sửa `meal_entries` + `meal_entry_items` (`ASCNDBackend.SupabaseMealDiary`).
 public protocol MealDiarySource: Sendable {
   /// `useTodayLog`, lượt 1: bữa của người trong `[start, end)`, theo `date_time` tăng.
@@ -270,9 +276,13 @@ public protocol MealDiarySource: Sendable {
   func restore(item: JSONValue) async throws
 }
 
+/// A confirmed write touched no row — it was changed or deleted on another device.
+///
 /// `confirmWrite` không chạm hàng nào — hàng đã bị xoá / đổi ở máy khác.
 public struct MealDiaryNothingWritten: Error, Sendable, Hashable {}
 
+/// Meal diary of ONE user, one day at a time.
+///
 /// Nhật ký bữa ăn của MỘT người, xem MỘT ngày tại một lúc.
 @MainActor
 @Observable

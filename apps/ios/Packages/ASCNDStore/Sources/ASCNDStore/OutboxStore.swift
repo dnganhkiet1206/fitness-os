@@ -2,6 +2,9 @@ public import ASCNDCore
 import Foundation
 import GRDB
 
+/// The Record queue on disk (ADR-0003 §1, §3). `Outbox` in ASCNDCore owns the logic; this only makes it
+/// durable.
+///
 /// Hàng đợi lớp Ghi nhận trên đĩa (ADR-0003 §1, §3).
 ///
 /// Giá trị `Outbox` của ASCNDCore là nguồn sự thật về LOGIC; nơi này chỉ giữ

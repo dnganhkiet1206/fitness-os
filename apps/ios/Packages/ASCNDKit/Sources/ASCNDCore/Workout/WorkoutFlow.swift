@@ -1,6 +1,9 @@
 public import Foundation
 public import Observation
 
+/// The workout flow of the signed-in user: one place wiring Today → session → durable store → outbox →
+/// sync.
+///
 /// Luồng tập của người đang đăng nhập (#272): một chỗ duy nhất nối
 ///
 ///     TodayController ─▶ WorkoutSessionController ─▶ (bền) ─▶ outbox ─▶ sync

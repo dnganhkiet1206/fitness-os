@@ -1,5 +1,7 @@
 import Foundation
 
+/// Koa performs one continuous take (linked motions rather than stitched poses).
+///
 /// Koa diễn một cú quay liền (05/11 lần 4, Kiệt: "mọi chuyển động chưa có sự liên kết với nhau").
 ///
 /// Bản trước ghép các dáng có sẵn (cầm tạ, ngồi, `cheer`) rồi đổi qua lại: dù có nén / nảy vẫn là từng khối rời.

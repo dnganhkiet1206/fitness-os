@@ -1,5 +1,7 @@
 public import Observation
 
+/// "Does this network reach the internet?" — reachability probing configuration.
+///
 /// "Mạng ấy có ra được internet không" — port của NetInfo 12
 /// (`internetReachability.ts` + `state.ts`), thứ app RN chạy trên iOS (#530).
 ///
@@ -41,12 +43,16 @@ public struct ReachabilityConfig: Sendable, Hashable {
   public static func isReachable(status: Int) -> Bool { status == 204 }
 }
 
+/// An in-flight reachability probe (cancellable).
+///
 /// Một phép dò đang bay — huỷ được.
 @MainActor
 public protocol ReachabilityProbe: AnyObject {
   func cancel()
 }
 
+/// Sends a reachability probe; `done(status)` with HTTP code or `done(nil)` on network error.
+///
 /// Gửi phép dò. `done(status)`: mã HTTP; `done(nil)`: lỗi mạng. Không gọi
 /// `done` sau `cancel()`.
 @MainActor
@@ -150,6 +156,8 @@ public final class InternetReachability {
   }
 }
 
+/// The network path: type and whether it is expensive.
+///
 /// Đường mạng như `RNCConnectionState`: loại + đắt (`isExpensive`). Có nối khi
 /// loại không phải `none` / `unknown`.
 public struct NetPath: Sendable, Hashable {
@@ -168,6 +176,8 @@ public struct NetPath: Sendable, Hashable {
   public var isConnected: Bool { kind != .none && kind != .unknown }
 }
 
+/// Combines "connected" from the OS with "reaches the internet" from probes into one state.
+///
 /// Lớp trạng thái của NetInfo (`state.ts`): ghép "có nối" của native với "ra
 /// được internet" của phép dò thành MỘT trạng thái, phát cho `NetStatusMonitor`.
 ///
@@ -237,6 +247,9 @@ public final class NetworkObserver {
   }
 }
 
+/// Two parallel probes — a standard one and one to the app's own backend; either succeeding means
+/// online.
+///
 /// Hai phép dò song song (23/10, Kiệt duyệt đề xuất P2): phép dò chuẩn (Google
 /// `generate_204`, như NetInfo) VÀ một phép dò tới backend của chính app. Một bên
 /// xác nhận có internet (204) là đủ; cả hai không thì báo kết quả của phép dò chuẩn.

@@ -1,6 +1,8 @@
 public import ASCNDCore
 import Foundation
 
+/// Real `TrainingHistory`: session times in the window plus one day's sessions.
+///
 /// `TrainingHistory` thật: thời điểm các buổi trong cửa sổ + buổi của một ngày
 /// — qua lượt đọc chung `SharedWorkoutSessions` (R2-OPS-08), lọc trong bộ nhớ
 /// theo đúng cửa sổ, thay cho hai truy vấn riêng. Màn Today chỉ cần biết ngày

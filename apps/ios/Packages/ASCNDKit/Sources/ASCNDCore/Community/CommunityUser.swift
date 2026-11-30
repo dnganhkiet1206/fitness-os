@@ -1,6 +1,8 @@
 public import Foundation
 public import Observation
 
+/// A user's community profile.
+///
 /// Hồ sơ cộng đồng của một người (#527, lát 5) — `app/community-user.tsx` +
 /// `useCommunityUser` / `useCommunityUserKinds` / `useCommunityUserPosts` /
 /// `useUserStats` / `useUserBadges` / `useProgressJourney` / `useFollow` /
@@ -69,6 +71,8 @@ public enum CommunityUser {
   }
 }
 
+/// Progress journey: every visible progress post merged into one line per metric.
+///
 /// `lib/progress-journey.ts`: mọi bài Tiến trình người xem ĐƯỢC THẤY gộp
 /// thành một dòng cho mỗi chỉ số — số đầu của lần đầu tới số cuối của lần mới
 /// nhất; cần ≥ 2 bài; bài nâng chỉ lấy bài tập xuất hiện nhiều nhất (hoà thì
@@ -193,6 +197,8 @@ public enum ProgressJourney {
   }
 }
 
+/// Reads/writes for a user profile screen; everything through RLS.
+///
 /// Đọc / ghi màn hồ sơ một người. Mọi lệnh qua RLS; ghi ném
 /// `CommunityModerationFailure`.
 public protocol CommunityUserRemote: CommunityFeedRemote {

@@ -1,3 +1,6 @@
+/// A local calendar day (`YYYY-MM-DD`): no time, no time zone. "Today" and "last 14 days" are calendar
+/// questions, not instants.
+///
 /// Một ngày theo lịch địa phương: `YYYY-MM-DD`, không giờ, không múi giờ.
 ///
 /// "Hôm nay", "14 ngày gần nhất", "ngày của buổi tập" là chuyện LỊCH, không

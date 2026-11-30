@@ -1,5 +1,7 @@
 public import Foundation
 
+/// Rebuilds one `daily_logs` row from its sources (the server has no trigger for this).
+///
 /// Dựng lại một hàng `daily_logs` (#266; gốc từ `recomputeDailyLog` của
 /// `lib/daily-log-service.ts` @ fac9ac2, RN đã bỏ 17/11/2026).
 ///
@@ -356,6 +358,8 @@ public enum DailyLog {
 
 // MARK: - Truy vấn chung
 
+/// A PostgREST query as data: Core decides what to read, Backend only executes it.
+///
 /// Một truy vấn PostgREST dạng dữ liệu — để Core quyết ĐỌC GÌ, còn Backend chỉ
 /// thực thi; test thực thi cùng truy vấn trên bảng giả và kiểm bất biến native.
 public struct RowQuery: Sendable, Hashable {
@@ -396,6 +400,8 @@ public struct RowQuery: Sendable, Hashable {
   }
 }
 
+/// Error from a server read/write, carrying the PostgREST code when present.
+///
 /// Lỗi một lệnh đọc / ghi của server, mang mã PostgREST nếu có.
 public struct RowStoreError: Error, Sendable, Hashable {
   public let code: String?
@@ -410,6 +416,9 @@ public struct RowStoreError: Error, Sendable, Hashable {
   }
 }
 
+/// Executes queries. `select` returns rows; `maybeSingle` / `single` return 0 or 1 row (`single` with
+/// no row is `RowStoreError` `PGRST116`).
+///
 /// Thực thi truy vấn. `select` trả các hàng (`maybeSingle` / `single`: 0 hoặc 1
 /// hàng; `single` không có hàng là `RowStoreError` mã `PGRST116`).
 public protocol RowStore: Sendable {
@@ -428,6 +437,8 @@ extension RowStore {
   }
 }
 
+/// A daily-log rebuild failed — the old row stays and the error surfaces to the caller.
+///
 /// Dựng lại không được — hàng cũ ở yên, lỗi nổi lên cho bên gọi.
 public struct DailyLogRebuildError: Error, Sendable, Hashable {
   public let message: String

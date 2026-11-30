@@ -3,6 +3,8 @@ import CryptoKit
 public import Foundation
 import Supabase
 
+/// The real `AuthAPI` on supabase-swift; session in the Keychain, auto-refreshed.
+///
 /// `AuthAPI` thật, trên supabase-swift. Phiên nằm trong Keychain (mặc định của
 /// supabase-swift trên nền Apple) và tự làm mới.
 public struct SupabaseAuthAPI: AuthAPI {
@@ -138,6 +140,8 @@ public struct SupabaseAuthAPI: AuthAPI {
   }
 }
 
+/// Sign in with Apple nonce: Apple gets its SHA-256, Supabase gets the raw value to compare.
+///
 /// Nonce cho Sign in with Apple: Apple nhận SHA-256 của nó, Supabase nhận bản
 /// gốc để so (use-auth.tsx: "Supabase expects the RAW nonce; Apple receives its
 /// SHA-256 hash"). Mỗi lần đăng nhập một nonce mới.

@@ -1,6 +1,8 @@
 public import Foundation
 public import Observation
 
+/// Today's nutrition card: numbers and state (text is the view's job).
+///
 /// Thẻ Dinh dưỡng hôm nay (#527, `(tabs)/nutrition` → `NutritionCard` của
 /// `components/ascnd/dashboard-cards.tsx` @ fac9ac2): số và trạng thái, chữ là
 /// việc của màn.
@@ -152,6 +154,8 @@ public enum NutritionToday {
   }
 }
 
+/// Today's nutrition numbers of ONE user (loading is its own state, never a confident "0 / 2,200").
+///
 /// Số dinh dưỡng hôm nay của MỘT người — thẻ trên tab Dinh dưỡng.
 ///
 /// Như RN: đang tải là một trạng thái RIÊNG (không vẽ "0 / 2.200" tự tin trước

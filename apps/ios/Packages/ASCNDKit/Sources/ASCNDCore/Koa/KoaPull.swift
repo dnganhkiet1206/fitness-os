@@ -1,5 +1,7 @@
 import Foundation
 
+/// Koa runs in to pull the quest card.
+///
 /// Cảnh Koa chạy tới kéo thẻ nhiệm vụ (01/11, Kiệt). Thuần theo thời gian như `KoaBedtime`: app đưa
 /// giây đã trôi, nhận về khung diễn. Dùng đủ bộ của phim hoạt hình: lấy đà, co giãn khi chạy, chạy
 /// theo đường cong về phía máy, thụp xuống, thò đầu lên TRƯỚC khi thẻ nhúc nhích, kéo hai nhịp
@@ -184,6 +186,8 @@ extension KoaPull {
   }
 }
 
+/// Koa's run cycle on the real rig (four key poses per step).
+///
 /// Chu kỳ chạy của Koa trên rig thật (`KoaWalk.Pose`), vẽ theo bốn dáng chìa khoá của phim hoạt
 /// hình cho mỗi bước: chạm đất, khuỵu xuống, đạp, bay. Có quãng cả hai chân rời đất nên đọc ra là
 /// chạy chứ không phải đi. Tay đánh ngược chân, tai và đầu trễ một nhịp theo thân.

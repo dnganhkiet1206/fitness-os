@@ -1,5 +1,7 @@
 import Foundation
 
+/// Koa's gaze: eyes reach the target first, the head follows.
+///
 /// Ánh nhìn của Koa trong phòng (29/10, phần 2): mắt tới đích trước, đầu theo sau (lò xo
 /// chậm hơn); trong lúc nhìn có những cú liếc nhỏ (saccade), thỉnh thoảng liếc sang chỗ
 /// khác rồi về, chớp mắt vào lúc không đều (và chớp khi đổi đích nhìn lớn — như người).

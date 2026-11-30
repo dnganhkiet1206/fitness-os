@@ -1,5 +1,8 @@
 public import Foundation
 
+/// Which AI functions are deployed, per function (one failing function only hides its own entry
+/// points).
+///
 /// Function AI nào đã deploy, theo từng function (`AppServices.probeAI`).
 ///
 /// Trước: một `Bool?` duy nhất, dò chỉ `ai-coach` — coach sập thì mọi lối vào

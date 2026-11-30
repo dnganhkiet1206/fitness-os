@@ -1,5 +1,7 @@
 public import Foundation
 
+/// Durable state of a workout day — what must survive an app kill.
+///
 /// Trạng thái bền của một ngày tập — thứ phải sống sót khi app bị kill.
 ///
 /// `progress` là điểm quay lại của baseline (`routine-day:<ngày>:<template>`).
@@ -49,6 +51,8 @@ public struct DayState: Sendable, Hashable, Codable {
   }
 }
 
+/// Storage port of the workout screen; `ASCNDStore` (GRDB) implements it, tests use an in-memory one.
+///
 /// Cổng lưu của màn tập. Core chỉ biết hợp đồng; `ASCNDStore` (GRDB) hiện thực
 /// nó ở A2, test dùng bản trong bộ nhớ.
 ///
@@ -86,6 +90,8 @@ public protocol WorkoutStore: Sendable {
   func commitDelete(sessionId: String, _ entry: OutboxEntry) async throws
 }
 
+/// The day was already finished with session `sessionId` — not a disk error, nothing to retry.
+///
 /// Ngày đã được chốt bằng buổi `sessionId` — bởi controller khác, hay trước
 /// lần mở này. Không phải lỗi đĩa: không có gì để thử lại.
 public struct DayAlreadyLogged: Error, Sendable, Hashable {
@@ -93,6 +99,9 @@ public struct DayAlreadyLogged: Error, Sendable, Hashable {
   public init(sessionId: String) { self.sessionId = sessionId }
 }
 
+/// A LOCAL write error (to the device), unlike `WriteFailure` (to the server): nothing is durable, the
+/// screen must say so.
+///
 /// Lỗi ghi XUỐNG MÁY — khác hẳn `WriteFailure` (ghi lên server). Ghi máy hỏng
 /// thì không có gì để thử lại sau: dữ liệu chưa bền, và màn phải nói thế.
 public struct LocalWriteError: Error, Sendable, Hashable {

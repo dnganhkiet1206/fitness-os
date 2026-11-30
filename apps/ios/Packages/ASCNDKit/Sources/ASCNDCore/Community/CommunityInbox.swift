@@ -1,6 +1,8 @@
 import Foundation
 public import Observation
 
+/// Community notification inbox.
+///
 /// Hộp thông báo Cộng đồng (#527, lát 9) — `app/community-inbox.tsx` +
 /// `useInbox` / `useMarkInboxRead` / `localizeChallenge`
 /// (`hooks/use-community.ts`) @ fac9ac2.
@@ -186,6 +188,8 @@ public protocol CommunityInboxRemote: Sendable {
   func markNotificationsRead() async throws
 }
 
+/// Inbox of ONE account — shared by the feed bell and the inbox screen.
+///
 /// Hộp thư của MỘT tài khoản — dùng chung cho chuông trên feed (chấm "mới") và
 /// màn hộp thư.
 @MainActor @Observable

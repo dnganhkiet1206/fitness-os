@@ -1,5 +1,7 @@
 import Foundation
 
+/// Vector mascots (avatar characters).
+///
 /// Linh vật vector (#527, V1) — `VectorMascot` (`components/ascnd/vector-mascot.tsx`)
 /// @ fac9ac2: Blaze / Swift / Titan / Drago / Nova (và bản Koa cũ), vẽ bằng mã —
 /// mỗi phần là màu nền + bản tối cắt trong chính nó, lệch xuống phải + chút sáng.

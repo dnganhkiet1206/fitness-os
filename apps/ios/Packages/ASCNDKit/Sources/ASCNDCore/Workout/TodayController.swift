@@ -58,6 +58,8 @@ extension EpochMillis {
   }
 }
 
+/// Days that already have a session on the server.
+///
 /// Những ngày đã có buổi trên server (`workout_sessions.date_time`).
 /// `ASCNDBackend.SupabaseTrainingHistory` hiện thực.
 public protocol TrainingHistory: Sendable {
@@ -73,6 +75,9 @@ extension TrainingHistory {
   public func sessions(userId: String, from: EpochMillis, to: EpochMillis) async throws -> [JSONValue] { [] }
 }
 
+/// Application layer of the Today screen: the user's real day, local-first plan, day state, and opening
+/// the right workout.
+///
 /// Tầng ứng dụng của màn Today (#271): ngày thật của người dùng, kế hoạch
 /// local-first, trạng thái `dayStateOf`, và mở màn tập cho đúng ngày.
 ///

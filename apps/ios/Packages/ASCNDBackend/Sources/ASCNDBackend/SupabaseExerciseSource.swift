@@ -2,6 +2,8 @@ public import ASCNDCore
 import Foundation
 import Supabase
 
+/// Real `ExerciseSource`: built-in exercises plus the user's own.
+///
 /// `ExerciseSource` thật: đúng truy vấn của `useExercises` (`use-library.ts:200`)
 /// — bài mẫu (`user_id` null) + bài của mình, xếp `muscle_group` rồi `name`.
 public struct SupabaseExerciseSource: ExerciseSource {

@@ -1,5 +1,8 @@
 public import Foundation
 
+/// An injectable wall clock: all time-dependent logic gets the time here instead of calling `Date()`,
+/// so tests are deterministic.
+///
 /// Giờ thật, tiêm vào được.
 ///
 /// Mọi logic phụ thuộc thời điểm (rest timer, "hôm nay", chuỗi ngày, hết hạn

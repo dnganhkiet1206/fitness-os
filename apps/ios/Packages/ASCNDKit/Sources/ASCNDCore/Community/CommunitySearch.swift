@@ -1,6 +1,8 @@
 public import Foundation
 public import Observation
 
+/// Search people / recipes / posts.
+///
 /// Tìm người / công thức / bài viết (#527, lát 8) — `app/community-search.tsx`
 /// + `searchTerm` / `useSearchPeople` / `useFindRecipes` / `useSearchPosts` /
 /// `useFollowSuggestions` / `useFollow` (`hooks/use-community.ts`) @ fac9ac2.
@@ -98,6 +100,8 @@ public protocol CommunitySearchRemote: CommunityFeedRemote {
   func follow(me: String, userId: String, on: Bool) async throws
 }
 
+/// Search screen of ONE account.
+///
 /// Màn tìm của MỘT tài khoản.
 @MainActor @Observable
 public final class CommunitySearchBook {

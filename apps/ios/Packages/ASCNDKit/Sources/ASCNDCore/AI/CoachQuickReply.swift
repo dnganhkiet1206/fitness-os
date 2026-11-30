@@ -1,5 +1,7 @@
 import Foundation
 
+/// Questions answered locally without AI: greetings, thanks, typos, and looking up today's numbers.
+///
 /// Câu hỏi gần như không cần AI (16/10, chủ dự án): lời chào, cảm ơn, "ok", tin
 /// thử / gõ nhầm, và tra một con số của hôm nay ("hôm nay ăn bao nhiêu calo?").
 /// App trả lời ngay bằng kho câu mẫu điền SỐ THẬT của người dùng — nhanh, không

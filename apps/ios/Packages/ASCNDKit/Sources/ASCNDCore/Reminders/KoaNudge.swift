@@ -1,5 +1,7 @@
 public import Foundation
 
+/// Koa's workout reminders: rotating lines, never repeated, never nagging.
+///
 /// Lời nhắc buổi tập của Koa không lặp và không làm phiền (#800, Koa Ecosystem V2 quyết định 4):
 /// - câu xoay vòng theo ngày, không dùng lại câu của lần nhắc ngay trước;
 /// - bị bỏ qua 3 lần liền (bắn mà không mở) thì giãn ra 2 ngày một lần, mở một lần là về như cũ.

@@ -4,6 +4,10 @@ import { aiGate, aiPayload, corsHeaders, json, opaque, quotaExceeded, requireUse
 import { cleanParse, readContext } from "./parse.ts";
 
 /**
+ * "Log today": turns a spoken/typed sentence into a fixed JSON list of entries. Writes nothing —
+ * the app shows the list and the user taps Save. Every number is range-checked here and again in
+ * the app.
+ *
  * "Ghi hôm nay" — hiểu câu kể (19/10, chủ dự án: "Koa vẫn chưa đủ hiểu nhiều khi
  * người dùng ghi để log"). Câu kể → danh sách mục theo một khuôn JSON cố định.
  * Hàm này KHÔNG ghi gì: app hiện danh sách, người dùng bấm Lưu. Mọi số đi qua

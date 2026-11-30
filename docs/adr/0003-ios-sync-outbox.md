@@ -1,5 +1,7 @@
 # ADR-0003: Đồng bộ và outbox cho iOS native
 
+*English: [en/0003-ios-sync-outbox.md](en/0003-ios-sync-outbox.md)*
+
 - **Trạng thái:** Proposed (05/10/2026). Cần review: D (correctness/spec), A tự review. `B OFFLINE — substitute review`.
 - **Owner:** A · **Issue:** #225
 

@@ -1,5 +1,7 @@
 import Foundation
 
+/// Koa render flags: expression + pose + worn items → which layers are on.
+///
 /// Cờ của Koa (#527, K1) — `koa-flags.ts` @ fac9ac2, tức `renderVals()` của
 /// bản export: biểu cảm + tư thế + đồ đang mặc → cờ bật / tắt từng lớp và các
 /// chuỗi transform / hoạt ảnh do lớp logic đưa xuống.

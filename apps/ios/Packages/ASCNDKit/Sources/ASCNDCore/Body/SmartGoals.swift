@@ -1,6 +1,9 @@
 import Foundation
 public import Observation
 
+/// Adaptive TDEE: what this person actually burns, from intake and weight change (energy balance, 7700
+/// kcal/kg).
+///
 /// Cơ thể người này thật sự tiêu bao nhiêu (#527) — `lib/adaptive-tdee.ts` @ fac9ac2.
 ///
 /// Đẳng thức cân bằng năng lượng: TDEE ≈ trung bình ăn vào − (kg/ngày × 7700).
@@ -107,6 +110,8 @@ public enum AdaptiveTDEE {
   }
 }
 
+/// Smart goals: recalibrate targets from 35 days of weight and 14 days of intake.
+///
 /// Hiệu chỉnh mục tiêu (#527) — `app/smart-goals.tsx` @ fac9ac2.
 ///
 /// Như RN: 35 ngày cân (`weight_logs`), 14 ngày `daily_logs` (calo, đạm), hồ sơ
@@ -294,6 +299,8 @@ public enum SmartGoals {
   }
 }
 
+/// The smart goals screen of ONE account.
+///
 /// Màn Hiệu chỉnh mục tiêu của MỘT tài khoản.
 @MainActor @Observable
 public final class SmartGoalsBook {

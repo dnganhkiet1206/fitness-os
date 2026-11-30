@@ -2,6 +2,8 @@ public import ASCNDCore
 import Foundation
 import Supabase
 
+/// Real `WeightLogSource` on `weight_logs` (`UNIQUE(user_id, date)`).
+///
 /// `WeightLogSource` thật — `useTodayWeight` / `useLogWeight` trên `weight_logs`
 /// (`UNIQUE(user_id, date)`, RLS theo `user_id`). Đường phát lại outbox
 /// (`SupabaseRemoteWriter`, kind `weight`) đi qua CÙNG `write`.

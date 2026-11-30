@@ -1,5 +1,7 @@
 import Foundation
 
+/// Exercise kind — decides what "progress" means for it (e.g. bodyweight exercises compare reps).
+///
 /// Loại bài — quyết định "tiến bộ" nghĩa là gì với nó (`exercise-kind.ts` @
 /// fac9ac2). Ở đây dùng cho "lần trước" (#417): bài bodyweight được tải bởi
 /// chính cơ thể, nên tạ hiện = cân nặng + tạ đeo.
@@ -27,6 +29,8 @@ public enum ExerciseKind: String, Sendable, Hashable, Codable, CaseIterable {
   }
 }
 
+/// One weigh-in (`weight_logs`).
+///
 /// Một lần cân (`weight_logs`: `date`, `weight_kg`).
 public struct WeighIn: Sendable, Hashable, Codable {
   public let date: LocalDate

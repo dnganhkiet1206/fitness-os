@@ -1,5 +1,7 @@
 import Foundation
 
+/// "If… then…" training plan (implementation intention), with an optional 15-minute fallback.
+///
 /// Kế hoạch "nếu… thì…" cho buổi tập (Kiệt duyệt 03/11): "Mình sẽ tập sau khi tan làm", và tuỳ
 /// chọn "Nếu hôm đó bận thì tập bản 15 phút". Gắn buổi tập vào một việc sẵn có trong ngày.
 /// Bằng chứng riêng cho vận động: SMD 0,31 ngay sau can thiệp, 0,24 khi theo dõi; kế hoạch có

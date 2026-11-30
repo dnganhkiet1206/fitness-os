@@ -1,3 +1,6 @@
+/// Sign in with Apple nonces, each bound to the exact authorization request that created it (one-time
+/// use).
+///
 /// Nonce của Sign in with Apple, gắn với ĐÚNG lượt xin quyền đã tạo ra nó.
 ///
 /// Bản trước giữ một `appleNonce` dùng chung trong View: bấm nút hai lần (hoặc

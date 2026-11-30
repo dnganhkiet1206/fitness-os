@@ -11,6 +11,8 @@ public import Observation
 // Số dư / XP / cấp là PHÉP CỘNG trên sổ `mascot_transactions` mà RLS cho đọc —
 // đúng như RN `useMascotWallet`; app không ghi sổ, không gửi số xu.
 
+/// One coin ledger row (`mascot_transactions`), or an aggregated wallet row from the server.
+///
 /// Một dòng sổ xu (`mascot_transactions.amount, ref_key`) — hoặc một dòng GỘP
 /// của ví ở server (`mascot_wallet()`, round 3 AUD-28).
 public struct LedgerRow: Sendable, Hashable {
@@ -29,6 +31,8 @@ public struct LedgerRow: Sendable, Hashable {
   }
 }
 
+/// The wallet: balance, XP and claimed `ref_key`s, built from the ledger.
+///
 /// Ví (`useMascotWallet`): số dư, XP và các `ref_key` đã nhận — dựng từ sổ.
 public struct MascotWallet: Sendable, Hashable {
   public let balance: Int
@@ -43,6 +47,8 @@ public struct MascotWallet: Sendable, Hashable {
   }
 }
 
+/// A streak freeze (`streak_freezes.used_on`): `nil` = held, not used.
+///
 /// Một băng chuỗi (`streak_freezes.used_on`): `nil` = đang giữ, chưa dùng.
 public struct FreezeRow: Sendable, Hashable {
   public let usedOn: LocalDate?
@@ -50,6 +56,8 @@ public struct FreezeRow: Sendable, Hashable {
   public init(usedOn: LocalDate?) { self.usedOn = usedOn }
 }
 
+/// A weekly challenge row, only the parts this screen reads.
+///
 /// Thử thách tuần (`weekly_challenges`), chỉ phần màn này đọc.
 public struct WeeklyChallenge: Sendable, Hashable, Identifiable {
   public let id: String
@@ -73,6 +81,8 @@ public struct WeeklyChallenge: Sendable, Hashable, Identifiable {
   }
 }
 
+/// The day's five quest signals — read only.
+///
 /// Năm tín hiệu của ngày (`use-daily-quests.ts`) — đọc, không ghi.
 public struct DailySignals: Sendable, Hashable {
   /// `daily_logs` của hôm nay (`nil` = chưa có hàng / cột trống).
@@ -124,6 +134,8 @@ public struct DailySignals: Sendable, Hashable {
   }
 }
 
+/// Reads for the mascot room — every call carries the session's `userId`.
+///
 /// Đọc cho phòng linh vật — mọi lời gọi mang `userId` của phiên.
 public protocol MascotSource: Sendable {
   func ledger(userId: String) async throws -> [LedgerRow]
@@ -135,12 +147,16 @@ public protocol MascotSource: Sendable {
   func dailySignals(userId: String, date: LocalDate) async throws -> DailySignals
 }
 
+/// Server economy RPCs. Throws `MascotFailure`.
+///
 /// RPC của server. Ném `MascotFailure` (adapter dịch thông điệp Postgres).
 public protocol MascotEconomy: Sendable {
   /// `claim_quest_reward(p_ref_key, p_reason)` → số xu server trả.
   func claimReward(refKey: String, reason: String) async throws -> Int
 }
 
+/// Why an economy action failed — by what the user can do.
+///
 /// Vì sao một hành động kinh tế không xong — theo thứ người dùng làm được.
 public enum MascotFailure: Error, Sendable, Hashable {
   case offline
@@ -162,6 +178,8 @@ public enum MascotFailure: Error, Sendable, Hashable {
   case server(code: String?)
 }
 
+/// The mascot room of ONE account. Closed when the session changes; late results are never applied.
+///
 /// Phòng linh vật của MỘT tài khoản. Dựng theo phiên; đóng khi phiên đổi —
 /// kết quả về sau khi đóng không bao giờ được áp (không mang ví người trước).
 @MainActor @Observable

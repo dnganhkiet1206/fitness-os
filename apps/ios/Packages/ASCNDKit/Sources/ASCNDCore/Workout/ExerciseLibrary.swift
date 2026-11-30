@@ -15,6 +15,8 @@ public import Observation
 // - `use-exercise-insights.ts:63`: loại bài khai báo theo `exerciseKey`, bài
 //   của mình thắng bài mẫu cùng tên.
 
+/// One `exercises` row.
+///
 /// Một hàng `exercises`.
 public struct LibraryExercise: Sendable, Hashable, Codable, Identifiable {
   public let id: String
@@ -68,6 +70,8 @@ public struct LibraryExercise: Sendable, Hashable, Codable, Identifiable {
   public var muscles: [MuscleGroup] { MuscleGroup.keys(for: muscleGroup) }
 }
 
+/// Muscle group keys and their synonyms.
+///
 /// `MuscleArtKey` + bảng đồng nghĩa (`lib/muscle-group.ts`).
 public enum MuscleGroup: String, Sendable, Hashable, Codable, CaseIterable {
   case chest, back, shoulders, biceps, triceps, legs, glutes, calves, abs, cardio
@@ -201,6 +205,8 @@ public enum MuscleGroup: String, Sendable, Hashable, Codable, CaseIterable {
   }
 }
 
+/// Pure reads on the exercise list: grouping, filtering, matching.
+///
 /// Các phép đọc trên danh sách — thuần, cùng luật với ba màn của RN.
 public enum ExerciseCatalog {
   /// Tìm theo tên: chứa, không phân biệt hoa thường (`name.toLowerCase().includes(q)`).
@@ -286,6 +292,8 @@ public enum ExerciseCatalog {
   }
 }
 
+/// Equipment: five keys; aliases match whole words only ("db" means dumbbell only on its own).
+///
 /// Thiết bị (`lib/equipment.ts`): năm khoá, bí danh khớp NGUYÊN chữ (không
 /// bao giờ khớp một phần — "db" là tạ đơn chỉ khi đứng một mình).
 public enum Equipment: String, Sendable, Hashable, Codable, CaseIterable {
@@ -352,6 +360,8 @@ public enum Equipment: String, Sendable, Hashable, Codable, CaseIterable {
   }
 }
 
+/// Writes to the exercise library (add / delete).
+///
 /// Ghi thư viện bài tập (#421) — `useAddExercise` / `useDeleteExercise`
 /// (`use-library.ts:224`, `:241`).
 public enum ExerciseEdit {
@@ -389,6 +399,8 @@ extension ExerciseCatalog {
   }
 }
 
+/// Reads the exercise library from the server.
+///
 /// Đọc thư viện từ server (`ASCNDBackend.SupabaseExerciseSource`).
 public protocol ExerciseSource: Sendable {
   func exercises(userId: String) async throws -> [LibraryExercise]
@@ -399,6 +411,8 @@ public protocol ExerciseCache: Sendable {
   func save(userId: String, _ list: [LibraryExercise]) async throws
 }
 
+/// The exercise library, local-first: shown at once from the device, refreshed from the server.
+///
 /// Thư viện bài tập, local-first — cùng mẫu với `HistoryBook`.
 ///
 /// RN behavior: đọc mỗi lần mở màn (cache của React Query); offline lần đầu
