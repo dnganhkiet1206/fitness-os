@@ -5,7 +5,7 @@
 /// Chỉ nói khi đủ chắc: mỗi nhóm ("có" / "không") ≥ `minDaysPerGroup` ngày trong `windowDays` ngày gần nhất, và
 /// trung vị chênh ≥ `minPercent` %, VÀ chênh vượt được may rủi (Mann–Whitney, `minZ` — thêm 30/11 sau phép đo trên
 /// người dùng mô phỏng: chỉ ngưỡng 5 / 5 + 3 % thì người không có hiệu ứng vẫn có "phát hiện" 87,5 % số lần). Tối đa MỘT phát hiện (cặp chênh nhiều nhất). Luôn là "đi kèm", không phải
-/// "gây ra"; không lời khuyên y tế. "Ẩn phát hiện này" = không nói lại cặp đó trong `hideDays` ngày.
+/// "gây ra"; không lời khuyên y tế. Nhiều cặp cùng đủ chắc: ưu tiên phát hiện TRÁI kỳ vọng (`surprising`, E3 30/11). "Ẩn phát hiện này" = không nói lại cặp đó trong `hideDays` ngày.
 public enum KoaLab {
   public static let windowDays = 28
   public static let minDaysPerGroup = 5
@@ -65,10 +65,20 @@ public enum KoaLab {
     for pair in Pair.allCases {
       if let at = hidden[pair], today.daysSinceEpoch - at.daysSinceEpoch < hideDays { continue }
       guard let f = evaluate(pair, data[pair] ?? [], today: today) else { continue }
-      if abs(f.percent) > abs(best?.percent ?? 0) { best = f }
+      if best.map({ rank(f) > rank($0) }) ?? true { best = f }
     }
     return best
   }
+
+  /// Chiều mà ai cũng đoán trước (E3, 30/11): ngủ sớm, đủ đạm, đi bộ ngày nghỉ đều "tốt". Một phát hiện cùng chiều chỉ
+  /// xác nhận điều người dùng đã biết; ngược chiều mới là điều họ không tự thấy được.
+  public static func expectedSign(_ pair: Pair) -> Int { 1 }
+
+  /// Phát hiện trái kỳ vọng.
+  public static func surprising(_ f: Finding) -> Bool { f.percent.signum() == -expectedSign(f.pair) }
+
+  /// Thứ tự chọn MỘT dòng: trái kỳ vọng trước, rồi chênh lớn hơn; bằng nhau giữ cặp đứng trước.
+  static func rank(_ f: Finding) -> (Int, Int) { (surprising(f) ? 1 : 0, abs(f.percent)) }
 
   /// Một cặp: trong cửa sổ (kết quả hôm sau phải đã có, nên ngày điều kiện ≤ hôm qua).
   static func evaluate(_ pair: Pair, _ samples: [Sample], today: LocalDate) -> Finding? {
