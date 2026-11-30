@@ -22,23 +22,20 @@
 #if canImport(SwiftUI)
 public import SwiftUI
 
-extension DSHapticImpactWeight {
-  /// Trọng lượng `SensoryFeedback` tương ứng.
-  var sensoryWeight: SensoryFeedback.ImpactWeight {
-    switch self {
-    case .light: .light
-    case .medium: .medium
-    case .heavy: .heavy
-    }
-  }
-}
-
 extension SensoryFeedback {
   /// `SensoryFeedback` tương ứng với một loại rung thuần.
   public static func ds(_ feedback: DSHapticFeedback) -> SensoryFeedback {
     switch feedback {
     case .selection: .selection
-    case .impact(let weight, let intensity): .impact(weight: weight.sensoryWeight, intensity: intensity)
+    case .impact(let weight, let intensity):
+      // Trọng lượng suy ra từ chữ ký `.impact(weight:intensity:)` —
+      // không nêu tên kiểu lồng nhau: tên `SensoryFeedback.ImpactWeight`
+      // đã dùng trước đây KHÔNG tồn tại (app-macos fail, PR #1061).
+      switch weight {
+      case .light: .impact(weight: .light, intensity: intensity)
+      case .medium: .impact(weight: .medium, intensity: intensity)
+      case .heavy: .impact(weight: .heavy, intensity: intensity)
+      }
     case .success: .success
     case .error: .error
     case .warning: .warning
