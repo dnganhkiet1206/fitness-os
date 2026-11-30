@@ -27,9 +27,18 @@ public struct DSPillButtonStyle: ButtonStyle {
       }
       .contentShape(Capsule())
       .frame(minHeight: 44)
-      .opacity(isEnabled ? (configuration.isPressed ? 0.75 : 1) : 0.4)
-      .scaleEffect(configuration.isPressed ? 0.97 : 1)
-      .animation(DSMotion.animation(.easeOut(duration: 0.12), reduceMotion: reduceMotion), value: configuration.isPressed)
+      .opacity(isEnabled ? 1 : 0.4)
+      // Nhấn (giữ đúng tham số cũ): scale 0.97 + opacity 0.75 khi nhấn,
+      // easeOut 0.12 qua `DSMotion.animation` (Reduce Motion: animation `nil`
+      // nên scale/opacity nhảy tức thì). Nút disabled không bao giờ nhấn nên
+      // tách opacity disabled (0.4) khỏi opacity nhấn không đổi kết quả.
+      .modifier(DSPressEffect(
+        isPressed: configuration.isPressed,
+        scale: 0.97,
+        pressedOpacity: DSMotionTokens.pillPressedOpacity,
+        animation: DSMotion.animation(.easeOut(duration: DSMotionTokens.press), reduceMotion: reduceMotion),
+        gateScaleOnReduceMotion: false
+      ))
   }
 }
 
