@@ -8,6 +8,8 @@ import SwiftUI
 struct KoaLabCard: View {
   let finding: KoaLab.Finding
   let onHide: () -> Void
+  /// E1 (30/11): đề nghị "Thử 4 tuần" ngay trong thẻ; `nil` khi đang có thí nghiệm.
+  var onTry: (() -> Void)? = nil
   @State private var expanded = false
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -42,6 +44,14 @@ struct KoaLabCard: View {
       }
       .buttonStyle(.plain)
       .accessibilityIdentifier("progress.koaLab")
+      if let onTry {
+        Text(verbatim: String(localized: "koa.trial.offer \(KoaTrialStore.doIt(finding.pair))"))
+          .font(DS.TextStyle.footnote)
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+          .fixedSize(horizontal: false, vertical: true)
+        DSButton(String(localized: "koa.trial.start"), style: .primary, action: onTry)
+          .accessibilityIdentifier("progress.koaLab.try")
+      }
       if expanded {
         Text(verbatim: String(localized: "koa.lab.detail \(finding.daysWith) \(finding.daysWithout)"))
           .font(DS.TextStyle.footnote)
