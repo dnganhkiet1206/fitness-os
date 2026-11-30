@@ -53,6 +53,7 @@ extension View {
 private struct StatusBarScrim: ViewModifier {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+  @Environment(\.colorScheme) private var scheme
   /// Chiều cao vùng thanh trạng thái, đọc từ nội dung (một `GeometryReader` đã
   /// bỏ qua vùng an toàn thì đọc ra 0).
   @State private var top: CGFloat = 0
@@ -82,7 +83,7 @@ private struct StatusBarScrim: ViewModifier {
           if reduceTransparency {
             Rectangle().fill(DS.Color.background.swiftUI)
           } else {
-            PureBlur()
+            PureBlur(scheme: scheme)
           }
         }
         .frame(height: top + 20)
@@ -101,14 +102,20 @@ private struct StatusBarScrim: ViewModifier {
 /// Nhoè của hệ thống KHÔNG có lớp tô: `UIVisualEffectView` giữ lớp nhoè nền
 /// (backdrop) và ẩn các lớp tô màu / độ sáng mà mọi kiểu material mang theo.
 /// Không gọi API riêng — chỉ ẩn các view con công khai trong cây của nó.
+/// Nhoè theo ĐÚNG chế độ màu của app, không theo của UIKit: app chọn sáng / tối riêng
+/// (Cài đặt → Giao diện), nên trait của view UIKit có thể vẫn là sáng khi màn đang tối — và
+/// bộ lọc của vật liệu sáng làm sáng nền, thành một dải trắng đục trên màn tối (Kiệt 29/11:
+/// "màn tối đang lấy phần blur của màn trắng").
 private struct PureBlur: UIViewRepresentable {
-  func makeUIView(context: Context) -> UntintedBlurView { UntintedBlurView() }
-  func updateUIView(_ view: UntintedBlurView, context: Context) {}
+  let scheme: ColorScheme
+  func makeUIView(context: Context) -> UntintedBlurView { UntintedBlurView(dark: scheme == .dark) }
+  func updateUIView(_ view: UntintedBlurView, context: Context) { view.setDark(scheme == .dark) }
 }
 
 private final class UntintedBlurView: UIVisualEffectView {
-  init() {
-    super.init(effect: UIBlurEffect(style: .systemUltraThinMaterial))
+  init(dark: Bool) {
+    super.init(effect: UIBlurEffect(style: dark ? .systemUltraThinMaterialDark : .systemUltraThinMaterialLight))
+    overrideUserInterfaceStyle = dark ? .dark : .light
     isUserInteractionEnabled = false
     // Đổi sáng / tối / tương phản: UIKit dựng lại lớp tô, ẩn lại (thay `traitCollectionDidChange`,
     // khai tử từ iOS 17).
@@ -118,6 +125,15 @@ private final class UntintedBlurView: UIVisualEffectView {
   }
 
   required init?(coder: NSCoder) { nil }
+
+  /// Đổi sáng / tối: đổi hẳn vật liệu (bản sáng làm sáng nền, bản tối làm tối nền).
+  func setDark(_ dark: Bool) {
+    let style: UIUserInterfaceStyle = dark ? .dark : .light
+    guard overrideUserInterfaceStyle != style else { return }
+    overrideUserInterfaceStyle = style
+    effect = UIBlurEffect(style: dark ? .systemUltraThinMaterialDark : .systemUltraThinMaterialLight)
+    stripTint()
+  }
 
   override func layoutSubviews() {
     super.layoutSubviews()

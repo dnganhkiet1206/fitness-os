@@ -315,7 +315,8 @@ public enum ExerciseSearch {
   ///   bài quen vượt biến thể lạ cùng độ khớp, không đủ để một khớp sai chính tả
   ///   vượt một khớp đúng của bài khác ở cùng độ phổ biến.
   static func score(
-    _ entry: Entry, query: [String], phrase: String, popularity: Double, usage: Int, favorite: Bool = false
+    _ entry: Entry, query: [String], phrase: String, popularity: Double, usage: Int, favorite: Bool = false,
+    picked: Int = 0
   ) -> Double? {
     guard !query.isEmpty else { return nil }
     var sum = 0.0
@@ -340,6 +341,10 @@ public enum ExerciseSearch {
     // Bài yêu thích: +0,8 — lựa chọn của chính người dùng thắng độ phổ biến chung
     // (tối đa 0,5) và phần cụm / gọn, nhưng không cứu được một bài không khớp.
     if favorite { score += 0.8 }
+    // Đã chọn bài này sau khi tìm chữ này (`ExerciseSearchMemory`, 29/11): tín hiệu mạnh nhất
+    // về ý người dùng — 1 lần +0,6, 3 lần trở lên +1,2 (vượt cả yêu thích). Vẫn chỉ cộng cho
+    // bài khớp: không kéo một bài không liên quan vào kết quả.
+    if picked > 0 { score += min(1.2, 0.6 * log2(Double(picked) + 1)) }
     return score
   }
 
@@ -347,7 +352,8 @@ public enum ExerciseSearch {
   /// tự thư viện. `usage`: số buổi người dùng đã tập mỗi bài (khoá `exerciseKey`);
   /// `favorites`: id bài có sao.
   public static func rank(
-    _ list: [LibraryExercise], query: String, usage: [String: Int] = [:], favorites: Set<String> = []
+    _ list: [LibraryExercise], query: String, usage: [String: Int] = [:], favorites: Set<String> = [],
+    picks: [String: Int] = [:]
   ) -> [LibraryExercise] {
     let q = ExerciseText.tokens(query)
     guard !q.isEmpty else {
@@ -364,11 +370,15 @@ public enum ExerciseSearch {
     return list.enumerated()
       .compactMap { i, e -> (s: Double, i: Int, e: LibraryExercise)? in
         let pop = popularity(of: e)
-        let use = usage[PersonalRecords.exerciseKey(e.name)] ?? 0
+        let key = PersonalRecords.exerciseKey(e.name)
+        let use = usage[key] ?? 0
         let fav = favorites.contains(e.id.lowercased())
+        let picked = picks[key] ?? 0
         let entry = Entry(e)
         let best = variants.compactMap {
-          score(entry, query: $0, phrase: $0.joined(separator: " "), popularity: pop, usage: use, favorite: fav)
+          score(
+            entry, query: $0, phrase: $0.joined(separator: " "), popularity: pop, usage: use, favorite: fav,
+            picked: picked)
         }.max()
         if let s = best { return (s, i, e) }
         // Lưới an toàn: chữ thô vẫn nằm trong tên (ký tự lạ, "3/4") thì không mất bài.

@@ -34,3 +34,24 @@ enum ExerciseFavoritesShared {
     return book
   }
 }
+
+/// Lịch sử tìm bài lưu trên máy theo tài khoản (`ex.search.<uid>`), không gửi lên server.
+struct DefaultsExerciseSearchMemoryStore: ExerciseSearchMemoryStore {
+  static func key(_ userId: String) -> String { "ex.search.\(userId.lowercased())" }
+  func load(userId: String) -> Data? { UserDefaults.standard.data(forKey: Self.key(userId)) }
+  func save(userId: String, _ data: Data) { UserDefaults.standard.set(data, forKey: Self.key(userId)) }
+}
+
+/// Một `ExerciseSearchMemory` cho mỗi tài khoản (thư viện và các màn chọn bài dùng chung).
+@MainActor
+enum ExerciseSearchMemoryShared {
+  private static var books: [String: ExerciseSearchMemory] = [:]
+
+  static func book(for userId: String) -> ExerciseSearchMemory {
+    let key = userId.lowercased()
+    if let hit = books[key] { return hit }
+    let book = ExerciseSearchMemory(userId: key, store: DefaultsExerciseSearchMemoryStore())
+    books[key] = book
+    return book
+  }
+}
