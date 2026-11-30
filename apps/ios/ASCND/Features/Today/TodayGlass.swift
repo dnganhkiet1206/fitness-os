@@ -158,15 +158,14 @@ private struct TodayEntrance: ViewModifier {
 
 /// Nhấn: thu nhẹ và sáng lại bằng lò xo — phản hồi ngay dưới ngón tay, không
 /// đợi màn kế. Reduce Motion: chỉ đổi độ mờ.
+/// Chạy trên `DSPressEffect` với đúng tham số cũ (scale 0.97 mặc định,
+/// opacity 0.85, lò xo token `press`) — hành vi không đổi; `scale` giữ lại
+/// vì 10 chỗ dùng ở Dinh dưỡng truyền 0.94 / 0.98 / 0.99.
 struct TodayPressStyle: ButtonStyle {
   var scale: CGFloat = 0.97
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   func makeBody(configuration: Configuration) -> some View {
-    configuration.label
-      .scaleEffect(configuration.isPressed && !reduceMotion ? scale : 1)
-      .opacity(configuration.isPressed ? 0.85 : 1)
-      .animation(.spring(duration: 0.28, bounce: 0.25), value: configuration.isPressed)
+    configuration.label.modifier(DSPressEffect(isPressed: configuration.isPressed, scale: scale))
   }
 }
 
