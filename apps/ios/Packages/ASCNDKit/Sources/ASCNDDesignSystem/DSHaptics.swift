@@ -110,6 +110,15 @@ public enum DSHaptics {
   /// chỉ có impact 0.8. Tách riêng để call site phải quyết có chủ đích.
   public static let restCompletedAutoStartExtra: DSHapticFeedback = .success
 
+  /// Rung cho Koa ló lên (`KoaPeekHost`): xong hết việc của ngày là mốc
+  /// mục tiêu (`.success`); còn không chỉ là xu về (tick nhẹ `.xpCoin`).
+  /// Không dùng `.success` cho lần nhận xu thường — đó là trạng thái trung
+  /// gian, không phải hoàn thành (quét Phase 3: chỉ ba mốc hoàn thành thật
+  /// được rung `.success`).
+  public static func peekFeedback(allDone: Bool) -> DSHapticFeedback {
+    feedback(for: allDone ? .goalCompleted : .xpCoin)
+  }
+
   /// Gộp nhiều sự kiện cùng lúc thành dãy rung không trùng loại: giữ thứ tự,
   /// mỗi loại rung chỉ phát một lần. Dùng khi hai mốc hoàn thành cùng tới
   /// (vd mục tiêu xong trong buổi tập: `.success` một lần, không hai lần).

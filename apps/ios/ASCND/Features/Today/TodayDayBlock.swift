@@ -358,7 +358,9 @@ struct TodayDayBlock: View {
     .modifier(ZoomSource(id: "koa", space: zoom))
     .accessibilityLabel(Text(String(localized: "today.koa.a11y")))
     // Xu vừa về: rung nhẹ `.xpCoin`, không phải `.success` (chưa hoàn thành gì).
-    .dsHaptic(.xpCoin, trigger: burst?.id)
+    // Chỉ rung lúc xu xuất hiện — `burst` về `nil` lúc bay xong cũng đổi
+    // trigger, nên cổng `new == nil` để không rung thêm một tick lúc nó biến mất.
+    .dsHaptic(trigger: burst?.id) { _, new in new == nil ? nil : DSHaptics.feedback(for: .xpCoin) }
   }
 
   /// "+N" vàng bay lên trên đầu Koa khi xu vừa về.
