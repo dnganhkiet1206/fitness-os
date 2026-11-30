@@ -60,6 +60,8 @@ enum Telemetry {
     // Dời lịch thông minh (29/11): buổi bù được nhận / từ chối. Không thuộc tính.
     case reflowAccepted = "reflow_accepted"
     case reflowDeclined = "reflow_declined"
+    // Thí nghiệm có chủ đích (E1, 30/11): bắt đầu. Không thuộc tính, không gửi cặp nào (dữ liệu sức khoẻ).
+    case koaTrialStarted = "koa_trial_started"
   }
 
   private static var analytics = false

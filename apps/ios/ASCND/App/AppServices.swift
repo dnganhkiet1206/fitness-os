@@ -1277,6 +1277,12 @@ final class AppServices {
   func loadKoaLabFinding(userId: String, today: LocalDate, profile: Profile?, hidden: [KoaLab.Pair: LocalDate])
     async -> KoaLab.Finding?
   {
+    guard let data = await loadKoaLabData(userId: userId, today: today, profile: profile) else { return nil }
+    return KoaLab.finding(data, today: today, hidden: hidden)
+  }
+
+  /// Ba cặp của Phòng thí nghiệm (điều kiện tự đọc + kết quả hôm sau), cho phát hiện và cho kết luận thí nghiệm (E1).
+  func loadKoaLabData(userId: String, today: LocalDate, profile: Profile?) async -> [KoaLab.Pair: [KoaLab.Sample]]? {
     await ensureKoaGainsHistory()
     guard let rows, let h = koaGainsHistory else { return nil }
     let q = KoaLabData.queries(userId: userId, today: today)
@@ -1285,9 +1291,8 @@ final class AppServices {
     async let bio = rows.select(q.bio)
     guard let d = try? await daily, let s = try? await sleeps, let b = try? await bio else { return nil }
     let target = profile.map { NutritionToday.macroTargets($0).protein }
-    let data = KoaLabData.samples(
+    return KoaLabData.samples(
       .init(dailyLogs: d, sleeps: s, biometrics: b), gains: h.days, week: h.week, proteinTargetG: target, in: .current)
-    return KoaLab.finding(data, today: today, hidden: hidden)
   }
 
   /// Ghi giấc ngủ (#527 `log-sleep`): đọc / ghi `sleep_logs` và dựng lại
