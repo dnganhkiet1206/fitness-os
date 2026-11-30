@@ -6,16 +6,6 @@ import SwiftUI
 // tóm tắt trước, chi tiết khi chạm; điểm sẵn sàng có NHÃN CHỮ và so với mức
 // thường của chính mình; mỗi mảng một thẻ với MỘT câu nhận xét).
 
-/// Mặt thẻ của tab = mặt thẻ chung `dsCard` (15/10, gom kiểu thẻ).
-struct AssistantSurface: ViewModifier {
-  func body(content: Content) -> some View {
-    content
-      .padding(14)
-      .frame(maxWidth: .infinity, alignment: .leading)
-      .dsCard()
-  }
-}
-
 enum AssistantText {
   /// "hôm qua" / "Thứ Ba".
   static func dayText(_ d: LocalDate) -> String {
