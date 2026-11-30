@@ -900,7 +900,7 @@ struct TodayExtras<Plan: View>: View {
     case .resume, .start: onStartWorkout?()
     case .comeback:
       // Bản gợi ý theo số ngày nghỉ; đã chọn một bản rồi thì giữ bản ấy.
-      guard let flow, case .returning(let days) = dailyPlan?.result.reason,
+      guard let flow, let days = dailyPlan?.result.reason.returningDays,
         !flow.today.lighterToday, !flow.today.shortToday
       else { onStartWorkout?(); return }
       let variant: TodayVariant = switch DailyPlan.comebackStep(daysOff: days) {
