@@ -159,6 +159,24 @@ struct DailyPlanInputTests {
     #expect(DailyPlan.landmark(thursday, pauseEnded: false) == nil)
   }
 
+  @Test func aMissedSessionYesterdayBecomesTodaysMakeUp() {
+    // T3 có buổi, lỡ; T4 (hôm nay) trống → buổi bù của T3.
+    let tue = [RoutineDay(dayOfWeek: 1, isRest: false, templateId: "t-chest")]
+    let lib = TemplateSnapshot(routine: tue, templates: [Self.chest], overridesSupported: true, fetchedAt: EpochMillis(1))
+    let proposal = Reflow.proposal(today: Self.wed, snapshot: lib, trained: [])
+    #expect(proposal?.from == Self.wed.adding(days: -1))
+    let i = DailyPlan.input(
+      date: Self.wed, library: lib, active: nil, doneToday: [], daysOff: 1, recovery: nil, proteinLeftG: nil,
+      lastSession: Self.wed.adding(days: -5), reflow: proposal)
+    let r = DailyPlan.decide(i)
+    #expect(r == .init(action: .start(DailyPlan.session(Self.chest)), reason: .makeUp(from: Self.wed.adding(days: -1)), alternatives: [.keepPlan]))
+    // đề xuất của ngày khác, hay mẫu đã xoá → không nhận
+    let stale = DailyPlan.input(
+      date: Self.wed.adding(days: 1), library: lib, active: nil, doneToday: [], daysOff: 1, recovery: nil, proteinLeftG: nil,
+      reflow: proposal)
+    #expect(stale.makeUp == nil)
+  }
+
   @Test func comingBackOnALandmarkAfterAWeekIsAFreshStart() {
     let monday = LocalDate("2026-11-02")!, first = LocalDate("2026-12-01")!, thursday = LocalDate("2026-11-05")!
     #expect(Self.back(on: monday, daysOff: 9).reason == .freshStart(.weekStart, daysOff: 9))

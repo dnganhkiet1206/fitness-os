@@ -17,9 +17,11 @@ extension DailyPlan {
   ///   - daysOff: `KoaGains.State.missedDays`; `nil` = chưa đọc (coi 0, không đoán quay lại).
   ///   - lastSession: ngày có buổi gần nhất (`KoaGains.State.lastSession`); `nil` = chưa từng tập hay chưa
   ///     đọc — không bao giờ coi là "lỡ" (người mới chưa có nhịp nào để giữ).
+  ///   - reflow: buổi bù đề xuất (`Reflow.proposal`); chỉ nhận khi đề xuất cho đúng hôm nay và mẫu còn.
   public static func input(
     date: LocalDate, library: TemplateSnapshot?, active: WorkoutTemplate?, doneToday: [String?], daysOff: Int?,
-    recovery: Recovery?, proteinLeftG: Int?, pause: KoaPause? = nil, lastSession: LocalDate? = nil
+    recovery: Recovery?, proteinLeftG: Int?, pause: KoaPause? = nil, lastSession: LocalDate? = nil,
+    reflow: Reflow.Proposal? = nil
   ) -> Input {
     guard let library else {
       return Input(date: date, loaded: false, hasSchedule: false, today: .empty)
@@ -44,6 +46,10 @@ extension DailyPlan {
       next: next, canReschedule: library.overridesSupported,
       postponeTo: library.overridesSupported ? Reschedule.target(from: date, in: library) : nil,
       pausedUntil: paused ? pause?.returnDay : nil, missedYesterday: missedYesterday,
-      pauseEndedToday: pause?.returnDay == date)
+      pauseEndedToday: pause?.returnDay == date,
+      makeUp: reflow.flatMap { p in
+        guard p.to == date, let t = library.templates.first(where: { $0.id == p.templateId }) else { return nil }
+        return MakeUp(from: p.from, session: session(t))
+      })
   }
 }
