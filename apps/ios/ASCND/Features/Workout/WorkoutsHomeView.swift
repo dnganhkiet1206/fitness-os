@@ -103,6 +103,8 @@ struct WorkoutsHomeView: View {
       selected: flow.today.today, accent: Self.accent
     )
     .padding(.top, DS.Spacing.sm)
+    // Cùng bộ dấu với Kế hoạch tuần (Kiệt 28/11).
+    .environment(\.weekDayPlanMarks, true)
     if flow.plan != nil {
       NavigationLink {
         WeekPlanView(flow: flow, onOpenToday: onOpenSession)
@@ -122,7 +124,7 @@ struct WorkoutsHomeView: View {
   /// kéo cả trang tràn ngang, mép trái bị cắt (soát AX3 20/11).
   private var weekLegend: some View {
     ViewThatFits(in: .horizontal) {
-      HStack(spacing: 12) {
+      HStack(spacing: 10) {
         legend(.done, "wp.status.done")
         legend(.planned, "wp.legend.planned")
         legend(.missed, "wp.status.missed")
@@ -159,17 +161,21 @@ struct WorkoutsHomeView: View {
     }
   }
 
+  /// Một mục chú giải — đúng dấu và cỡ của chú giải ở Kế hoạch tuần (Kiệt 28/11: "giống nhau").
   private func legend(_ m: WeekDay.Mark, _ key: String.LocalizationValue) -> some View {
     HStack(spacing: 4) {
-      switch m {
-      case .done: Circle().fill(Self.accent).frame(width: 6, height: 6)
-      case .planned: Circle().strokeBorder(Self.accent, lineWidth: 1.2).frame(width: 6, height: 6)
-      case .missed:
-        Circle().strokeBorder(Self.accent.opacity(0.45), style: StrokeStyle(lineWidth: 1, dash: [1.5, 1.5]))
-          .frame(width: 6, height: 6)
-      default: Capsule().fill(DS.Color.mutedForeground.swiftUI.opacity(0.5)).frame(width: 7, height: 2)
-      }
+      PlanDayMark(status: Self.planStatus(m), tint: Self.accent, muted: DS.Color.mutedForeground.swiftUI, size: 9)
       Text(String(localized: key))
+    }
+  }
+
+  private static func planStatus(_ m: WeekDay.Mark) -> DayStatus {
+    switch m {
+    case .done: .done
+    case .planned: .todo
+    case .missed: .missed
+    case .rest: .rest
+    case .none: .unplanned
     }
   }
 

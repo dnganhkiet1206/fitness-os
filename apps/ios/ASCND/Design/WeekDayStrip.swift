@@ -73,6 +73,9 @@ struct WeekDayCell: View {
   /// trang tràn ngang, mép trái bị cắt (soát AX3 20/11). Số bên trong tự thu nhỏ (`minimumScaleFactor`).
   private var circle: CGFloat { min(scaledCircle, 44) }
   @Environment(\.dynamicTypeSize) private var typeSize
+  /// Dấu kiểu Kế hoạch tuần (`PlanDayMark`) thay cho chấm — trang Tập luyện (Kiệt 28/11:
+  /// "sửa lại cho giống nhau", chọn bộ dấu của Kế hoạch tuần). Dinh dưỡng giữ chấm.
+  @Environment(\.weekDayPlanMarks) private var planMarks
 
   var body: some View {
     VStack(spacing: 4) {
@@ -96,7 +99,7 @@ struct WeekDayCell: View {
             Circle().strokeBorder(accent, lineWidth: 1.5)
           }
         }
-      markView.frame(height: 6)
+      markView.frame(height: planMarks ? 13 : 6)
     }
     .padding(.vertical, 4)
     .frame(minHeight: 44)
@@ -120,6 +123,25 @@ struct WeekDayCell: View {
   }
 
   @ViewBuilder private var markView: some View {
+    if planMarks, let status = planStatus {
+      PlanDayMark(status: status, tint: accent, muted: DS.Color.mutedForeground.swiftUI)
+    } else {
+      dotMark
+    }
+  }
+
+  /// `WeekDay.Mark` → trạng thái của Kế hoạch tuần; `.none` không có dấu.
+  private var planStatus: DayStatus? {
+    switch day.mark {
+    case .done: .done
+    case .planned: .todo
+    case .missed: .missed
+    case .rest: .rest
+    case .none: nil
+    }
+  }
+
+  @ViewBuilder private var dotMark: some View {
     switch day.mark {
     case .done: Circle().fill(accent).frame(width: 6, height: 6)
     case .planned: Circle().strokeBorder(accent, lineWidth: 1.2).frame(width: 6, height: 6)
@@ -140,4 +162,9 @@ struct WeekDayCell: View {
     case .none: ""
     }
   }
+}
+
+extension EnvironmentValues {
+  /// `WeekDayCell` vẽ dấu kiểu Kế hoạch tuần (`PlanDayMark`) thay cho chấm.
+  @Entry var weekDayPlanMarks = false
 }
