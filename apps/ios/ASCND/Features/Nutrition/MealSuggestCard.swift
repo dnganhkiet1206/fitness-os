@@ -163,7 +163,9 @@ struct MealSuggestCard: View {
         }
         .buttonStyle(.plain)
         .disabled(isAdded)
-        .sensoryFeedback(.success, trigger: isAdded)
+        // Thêm một món gợi ý vào bữa: rung nhấn `.button`, không phải
+        // `.success` — bữa còn chưa chốt, đây chưa phải hoàn thành.
+        .dsHaptic(.button, trigger: isAdded)
       }
       if isOpen {
         if !s.description.isEmpty {

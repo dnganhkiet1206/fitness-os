@@ -496,7 +496,7 @@ struct WeightGoalSheet: View {
     .onAppear { tick = seed }
     // Mỗi vạch rung nhẹ; qua một đơn vị nguyên rung chắc hơn (RN: selection /
     // light) — cú kéo có "khấc" để cảm.
-    .sensoryFeedback(trigger: tick) { old, new in
+    .dsHaptic(trigger: tick) { old, new in
       guard let old, let new else { return nil }
       return Int((Double(old) / 10).rounded(.down)) != Int((Double(new) / 10).rounded(.down))
         ? .impact(weight: .medium, intensity: 0.8) : .selection

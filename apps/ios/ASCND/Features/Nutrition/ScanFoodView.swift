@@ -34,6 +34,9 @@ struct ScanFoodView: View {
   @State private var rows: [Row] = []
   @State private var editing: String?
   @State private var work: Task<Void, Never>?
+  /// Số lần bấm "Thêm" thành công — trigger rung `.success` (xem `bottomBar`).
+  /// Trước rung theo `kept.count`, tức là cả lúc mới chọn món để xem.
+  @State private var addedTick = 0
 
   enum Phase: Equatable {
     case capture
@@ -437,6 +440,7 @@ struct ScanFoodView: View {
     VStack(spacing: DS.Spacing.sm) {
       if !rows.isEmpty {
         Button {
+          addedTick += 1
           onAdd(kept.map { $0.food() })
           // nhiệm vụ khám phá "ghi bữa bằng camera" (#527 phần 4)
           services.exploreDone(.mealcam)
@@ -451,7 +455,10 @@ struct ScanFoodView: View {
         .buttonStyle(TodayPressStyle())
         .disabled(kept.isEmpty)
         .opacity(kept.isEmpty ? 0.4 : 1)
-        .sensoryFeedback(.success, trigger: kept.count)
+        // `.success` chỉ khi bấm "Thêm" xong (món đã vào bữa) — không rung
+        // khi mới chọn/bỏ chọn món ở danh sách xem lại. Không có sự kiện
+        // đặt tên cho "thêm món đã quét" trong bảng §3 nên dùng dạng chọn-rung.
+        .dsHaptic(trigger: addedTick) { _, _ in .success }
       }
       Button(String(localized: "sf.retake")) { retake() }
         .font(DS.TextStyle.headline)
