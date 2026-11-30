@@ -15,7 +15,7 @@ public enum KoaLab {
   public static let earlyBedtimeMinute = 23 * 60
 
   /// Các cặp cố định, theo thứ tự ưu tiên khi chênh bằng nhau.
-  public enum Pair: String, Sendable, Hashable, CaseIterable {
+  public enum Pair: String, Sendable, Hashable, CaseIterable, Codable {
     /// Ngủ trước 23 giờ → khối lượng tập hôm sau.
     case earlySleepVolume
     /// Đủ đạm → điểm sẵn sàng hôm sau.
@@ -43,6 +43,13 @@ public enum KoaLab {
     public let daysWithout: Int
     /// Chênh của trung vị nhóm "có" so với nhóm "không", %, làm tròn; âm = thấp hơn.
     public let percent: Int
+
+    public init(pair: Pair, daysWith: Int, daysWithout: Int, percent: Int) {
+      self.pair = pair
+      self.daysWith = daysWith
+      self.daysWithout = daysWithout
+      self.percent = percent
+    }
   }
 
   /// Ghép điều kiện ngày `d` với kết quả ngày `d + 1`. Ngày thiếu một trong hai không vào nhóm nào.

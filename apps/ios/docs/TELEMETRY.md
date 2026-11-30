@@ -77,6 +77,7 @@ Bản Debug (simulator) không upload — sự kiện từ bản Debug vẫn kh�
 | `pause_ended_early` | bấm "quay lại sớm" | `days_used`, `days_left` |
 | `reflow_accepted` | chạm "Bắt đầu" trên buổi bù (dời buổi lỡ hôm qua sang hôm nay) | — |
 | `reflow_declined` | chạm "Giữ lịch như cũ" | — |
+| `koa_trial_started` | chạm "Thử 4 tuần" (thí nghiệm có chủ đích, E1) | — (không gửi cặp nào) |
 
 Sự kiện "một lần mỗi lần xảy ra" dùng `Telemetry.once` (khoá theo tài khoản, `TelemetryLedger`
 giữ 200 khoá mới nhất trong UserDefaults); thuộc tính dựng ở `KoaAnalytics` (Core, có test).
