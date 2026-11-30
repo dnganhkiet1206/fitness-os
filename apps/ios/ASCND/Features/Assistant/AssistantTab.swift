@@ -35,6 +35,10 @@ struct AssistantTab: View {
   @Environment(WorkoutFlow.self) private var flow
   @Environment(AppServices.self) private var services
   @Environment(\.scenePhase) private var scenePhase
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(ProfileBook.self) private var profileBook: ProfileBook?
+  /// Phòng thí nghiệm của Koa (29/11): phát hiện đủ chắc, hay `nil` (không hiện gì).
+  @State private var koaLab: KoaLab.Finding?
   /// Chi tiết nhóm zoom ra từ đúng mảng chữ A vừa chạm (Kiệt duyệt mock 22/10); mở từ
   /// thẻ kết quả thì chuyển cảnh thường.
   @Namespace private var heroZoom
@@ -93,6 +97,13 @@ struct AssistantTab: View {
               .padding(.top, DS.Spacing.sm)
             ProgressLegend()
             focusBlock(results)
+            if let koaLab {
+              KoaLabCard(finding: koaLab) {
+                let userId = flow.today.userId
+                KoaLabCard.hide(koaLab.pair, userId: userId, on: Self.today())
+                withAnimation(reduceMotion ? nil : .default) { self.koaLab = nil }
+              }
+            }
             let shown = ProgressStatus.ordered(results).filter { $0.level != .insufficient }
             if !shown.isEmpty {
               sectionHeader("ps.results", trailing: attentionLine(results))
@@ -280,6 +291,10 @@ struct AssistantTab: View {
       built = true
       Task { await awards?.load() }
       Task { await progress?.load() }
+      Task {
+        koaLab = await services.loadKoaLabFinding(
+          userId: userId, today: today, profile: profileBook?.profile, hidden: KoaLabCard.hidden(userId: userId))
+      }
       await signal?.load()
       // Sau tín hiệu: phân tích calo cần mục tiêu calo của hồ sơ.
       await metrics?.load(kcalTarget: kcalTarget)
