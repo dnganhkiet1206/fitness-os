@@ -39,6 +39,9 @@ struct AssistantTab: View {
   @Environment(ProfileBook.self) private var profileBook: ProfileBook?
   /// Phòng thí nghiệm của Koa (29/11): phát hiện đủ chắc, hay `nil` (không hiện gì).
   @State private var koaLab: KoaLab.Finding?
+  /// E1 (30/11): thí nghiệm có chủ đích đang chạy, và kết luận khi đã hết kỳ.
+  @State private var koaTrial: KoaTrialState?
+  @State private var koaTrialVerdict: KoaTrial.Verdict?
   /// Chi tiết nhóm zoom ra từ đúng mảng chữ A vừa chạm (Kiệt duyệt mock 22/10); mở từ
   /// thẻ kết quả thì chuyển cảnh thường.
   @Namespace private var heroZoom
@@ -97,12 +100,28 @@ struct AssistantTab: View {
               .padding(.top, DS.Spacing.sm)
             ProgressLegend()
             focusBlock(results)
-            if let koaLab {
-              KoaLabCard(finding: koaLab) {
-                let userId = flow.today.userId
-                KoaLabCard.hide(koaLab.pair, userId: userId, on: Self.today())
-                withAnimation(reduceMotion ? nil : .default) { self.koaLab = nil }
+            if let trial = koaTrial, let verdict = koaTrialVerdict {
+              KoaTrialResultCard(pair: trial.pair, verdict: verdict) {
+                KoaTrialStore.save(nil, userId: flow.today.userId)
+                withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) {
+                  koaTrial = nil
+                  koaTrialVerdict = nil
+                }
               }
+            } else if let koaLab {
+              KoaLabCard(
+                finding: koaLab,
+                onHide: {
+                  let userId = flow.today.userId
+                  KoaLabCard.hide(koaLab.pair, userId: userId, on: Self.today())
+                  withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { self.koaLab = nil }
+                },
+                onTry: koaTrial != nil ? nil : {
+                  let s = KoaTrialState.begin(koaLab.pair, today: Self.today(), seed: UInt64.random(in: 1...UInt64.max))
+                  KoaTrialStore.save(s, userId: flow.today.userId)
+                  Telemetry.capture(.koaTrialStarted)
+                  koaTrial = s
+                })
             }
             let shown = ProgressStatus.ordered(results).filter { $0.level != .insufficient }
             if !shown.isEmpty {
@@ -292,8 +311,16 @@ struct AssistantTab: View {
       Task { await awards?.load() }
       Task { await progress?.load() }
       Task {
-        koaLab = await services.loadKoaLabFinding(
-          userId: userId, today: today, profile: profileBook?.profile, hidden: KoaLabCard.hidden(userId: userId))
+        koaTrial = KoaTrialStore.load(userId: userId)
+        guard let data = await services.loadKoaLabData(userId: userId, today: today, profile: profileBook?.profile) else { return }
+        koaLab = KoaLab.finding(data, today: today, hidden: KoaLabCard.hidden(userId: userId))
+        // Thí nghiệm đã hết kỳ → kết luận (③a / ③b của mock E1).
+        if let t = koaTrial {
+          let samples = data[t.pair] ?? []
+          let known = Dictionary(samples.map { ($0.date, $0.condition) }, uniquingKeysWith: { a, _ in a })
+          let v = t.verdict(samples: samples, known: known, today: today)
+          if case .running = v {} else { koaTrialVerdict = v }
+        }
       }
       await signal?.load()
       // Sau tín hiệu: phân tích calo cần mục tiêu calo của hồ sơ.

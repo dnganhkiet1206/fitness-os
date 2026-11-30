@@ -181,7 +181,7 @@ struct WeekPlanView: View {
     .accessibilityLabel(Text(verbatim: Self.date(d).formatted(.dateTime.weekday(.wide).day().month(.wide).locale(.app))))
     .accessibilityValue(Text(Self.statusLabel(status)))
     .accessibilityAddTraits(on ? .isSelected : [])
-    .sensoryFeedback(.selection, trigger: selected)
+    .dsHaptic(.selection, trigger: selected)
   }
 
   /// Dấu của một ngày — cùng bộ dấu dải tuần ở trang gốc.
@@ -251,7 +251,7 @@ struct WeekPlanView: View {
       .disabled(offset >= WeekPlanning.weeksForward)
       .accessibilityLabel(Text("wp.nextWeek"))
     }
-    .sensoryFeedback(.selection, trigger: offset)
+    .dsHaptic(.selection, trigger: offset)
   }
 
   /// "Tuần này", hay ngày đầu – cuối tuần theo locale (`rangeLabel`).

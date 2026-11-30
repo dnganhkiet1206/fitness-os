@@ -160,7 +160,7 @@ struct LogBiometricsView: View {
           .buttonStyle(.plain)
           .accessibilityLabel(Text(verbatim: "\(n)"))
           .accessibilityAddTraits(on ? .isSelected : [])
-          .sensoryFeedback(.selection, trigger: soreness)
+          .dsHaptic(.selection, trigger: soreness)
         }
       }
       Text(String(localized: "bioLog.sorenessHint"))

@@ -138,6 +138,8 @@ struct TodayExtras<Plan: View>: View {
   @State private var dailyPlan: DailyPlanSource?
   /// Đang ghi một phương án của thẻ việc chính (dời / nghỉ / nhẹ hơn).
   @State private var planBusy = false
+  /// Thí nghiệm có chủ đích đang chạy (E1, 30/11): một dòng dưới việc chính.
+  @State private var koaTrial: KoaTrialState?
   @State private var planFailed = false
 
   var body: some View {
@@ -185,7 +187,7 @@ struct TodayExtras<Plan: View>: View {
           .todayEntrance(1)
           .preference(key: TodayAccentPreference.self, value: nextSignal(mascot))
           // Rung NGAY lúc chạm nước (RN `Haptics.light()` trong `onPress`).
-          .sensoryFeedback(.impact(weight: .light), trigger: waterTaps)
+          .dsHaptic(.button, trigger: waterTaps)
         if let waterNote {
           Text(verbatim: waterNote)
             .font(DS.TextStyle.footnote)
@@ -220,6 +222,15 @@ struct TodayExtras<Plan: View>: View {
             planHero(dailyPlan, flow, hint: withHint ? stackHint(backs) : nil)
           }
           .todayEntrance(2)
+        }
+        // E1 (30/11, Kiệt duyệt mock `koa-trial.html`): thí nghiệm đang chạy — một dòng + câu hỏi về hôm qua.
+        if let trial = koaTrial {
+          KoaTrialTodayCard(state: trial, today: flow.today.today) { day, did in
+            var s = trial
+            s.answers[day] = did
+            KoaTrialStore.save(s, userId: userId)
+            koaTrial = s
+          }
         }
         // Insight hôm nay (Kiệt 21/10, GĐ3) ngay dưới việc chính, kiểu Apple Health.
         TodayCoachSection(
@@ -388,6 +399,7 @@ struct TodayExtras<Plan: View>: View {
       if let biometrics { BiometricsView(book: biometrics).todayZoom(biometricsSource, in: zoom) }
     }
     .task {
+      koaTrial = KoaTrialStore.load(userId: userId)
       guard !built else { return }
       built = true
       let today = Self.today()

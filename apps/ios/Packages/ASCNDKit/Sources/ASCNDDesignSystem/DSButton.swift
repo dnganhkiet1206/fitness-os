@@ -63,13 +63,20 @@ public struct DSButton: View {
   }
 }
 
-/// Pressed state: scale nhẹ khi chạm (#304).
+/// Pressed state: scale nhẹ khi chạm (#304). Chạy trên `DSPressEffect` với
+/// đúng tham số cũ — scale 0.97, không đổi opacity, easeInOut 0.1 qua
+/// `DSMotion.animation` (Reduce Motion: animation `nil` nên scale nhảy tức
+/// thì, KHÔNG tắt scale như TodayPressStyle). Hành vi không đổi.
 private struct DSButtonPressStyle: ButtonStyle {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   func makeBody(configuration: Configuration) -> some View {
-    configuration.label
-      .scaleEffect(configuration.isPressed ? 0.97 : 1.0)
-      .animation(DSMotion.animation(.easeInOut(duration: 0.1), reduceMotion: reduceMotion), value: configuration.isPressed)
+    configuration.label.modifier(DSPressEffect(
+      isPressed: configuration.isPressed,
+      scale: 0.97,
+      pressedOpacity: 1.0,
+      animation: DSMotion.animation(.easeInOut(duration: DSMotion.pressDuration), reduceMotion: reduceMotion),
+      gateScaleOnReduceMotion: false
+    ))
   }
 }
 

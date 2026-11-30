@@ -58,8 +58,8 @@ struct WeeklyReviewView: View {
     // nhiệm vụ khám phá "xem Tổng kết tuần" (#527 phần 4)
     .onAppear { services?.exploreDone(.review) }
     .refreshable { await book.load() }
-    .sensoryFeedback(.selection, trigger: book.weekOffset)
-    .sensoryFeedback(.selection, trigger: chart)
+    .dsHaptic(.selection, trigger: book.weekOffset)
+    .dsHaptic(.selection, trigger: chart)
     // Kết quả AI vừa về (`Haptics.success()` khi `analyze.data` có).
     .sensoryFeedback(.success, trigger: book.analysis(lang: lang.rawValue)) { _, new in
       guard case .ready = new else { return false }
@@ -69,9 +69,9 @@ struct WeeklyReviewView: View {
 
   private var big: Bool { typeSize.isAccessibilitySize }
   /// Chuyển động chung của màn; `nil` khi bật Giảm chuyển động.
-  private var motion: Animation? { DSMotion.animation(.snappy(duration: 0.35), reduceMotion: reduceMotion) }
+  private var motion: Animation? { DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion) }
   /// Đổi tab biểu đồ: lò xo hơi chậm, gần như không nảy, cho chiều cao thẻ.
-  private var tabMotion: Animation? { DSMotion.animation(.spring(duration: 0.5, bounce: 0.12), reduceMotion: reduceMotion) }
+  private var tabMotion: Animation? { DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion) }
   private var muted: Color { DS.Color.mutedForeground.swiftUI }
   /// Tuần đang chạy (không tiến được nữa): trung bình chưa tính hôm nay.
   private var running: Bool { !book.canGoForward }
@@ -761,7 +761,7 @@ private struct ProgressLine: View {
       }
     }
     .frame(height: 4)
-    .animation(DSMotion.animation(.spring(duration: 0.5, bounce: 0.1), reduceMotion: reduceMotion), value: fraction)
+    .animation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion), value: fraction)
     .onAppear {
       guard !shown else { return }
       withAnimation(
@@ -799,7 +799,7 @@ private struct DayRing: View {
                 .scaleEffect(on ? 1 : 0.3)
                 .opacity(on ? 1 : 0)
                 .animation(
-                  DSMotion.animation(.spring(duration: 0.45, bounce: 0.45).delay(0.1 + 0.06 * Double(i)), reduceMotion: reduceMotion),
+                  DSMotion.animation(DSMotion.emphasis.delay(0.1 + 0.06 * Double(i)), reduceMotion: reduceMotion),
                   value: on)
             }
           }
@@ -833,7 +833,7 @@ private struct Reveal: ViewModifier {
       .onAppear {
         guard !shown else { return }
         withAnimation(
-          DSMotion.animation(.spring(duration: 0.5, bounce: 0.05).delay(0.06 * Double(order)), reduceMotion: reduceMotion)
+          DSMotion.animation(DSMotion.entrance.delay(0.06 * Double(order)), reduceMotion: reduceMotion)
         ) { shown = true }
       }
   }
@@ -878,7 +878,7 @@ private struct WeekBars: View {
               .frame(maxWidth: .infinity)
               // Cột mọc từ đáy, trái sang phải.
               .animation(
-                DSMotion.animation(.spring(duration: 0.6, bounce: 0.15).delay(0.04 * Double(i)), reduceMotion: reduceMotion),
+                DSMotion.animation(DSMotion.entrance.delay(0.04 * Double(i)), reduceMotion: reduceMotion),
                 value: on)
             }
           }

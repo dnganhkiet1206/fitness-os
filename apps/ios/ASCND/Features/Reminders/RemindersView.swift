@@ -142,7 +142,7 @@ struct RemindersView: View {
     }
     .navigationTitle(Text(String(localized: "reminders.title")))
     .ascndPage()
-    .sensoryFeedback(.selection, trigger: center.prefs)
+    .dsHaptic(.selection, trigger: center.prefs)
     // Không kéo để làm mới (Kiệt 01/11): cài đặt nhắc nằm trên máy, không có gì để tải lại.
     .task { await load() }
   }

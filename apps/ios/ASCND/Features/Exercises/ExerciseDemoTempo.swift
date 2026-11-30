@@ -99,7 +99,7 @@
                 .transition(reduceMotion ? .opacity : .push(from: .bottom))
             }
             .clipped()
-            .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.45, bounce: 0.18), value: phase?.kind)
+            .animation(DSMotion.animation(.spring(duration: 0.45, bounce: 0.18), reduceMotion: reduceMotion), value: phase?.kind)
             if let key = breath(phase?.breath) {
               // Chấm thở: phồng khi hít vào, xẹp khi thở ra, theo đúng thời gian clip.
               // Giảm chuyển động: chấm đứng yên.
@@ -118,7 +118,7 @@
                   .id(phase?.breath ?? "")
                   .transition(.opacity)
               }
-              .animation(reduceMotion ? nil : .easeInOut(duration: 0.3), value: phase?.breath)
+              .animation(DSMotion.animation(.easeInOut(duration: 0.3), reduceMotion: reduceMotion), value: phase?.breath)
             }
           }
           .lineLimit(1)

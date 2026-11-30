@@ -1,0 +1,56 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mock — Thí nghiệm có chủ đích của Koa (E1)</title>
+<style>body{margin:0;background:#0d0d0e;color:#f2f0ec;font-family:-apple-system,system-ui;padding:26px 16px;line-height:1.45}main{max-width:1240px;margin:0 auto}
+h1{font-size:26px;margin:0 0 6px}h2{font-size:18px;margin:32px 0 10px}.lead,.m{color:#9b968f;font-size:13.5px;max-width:78ch}
+.flow{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start}.ph{width:282px}.scr{border-radius:34px;background:#0a0a0b;border:1px solid #2a2a2e;padding:16px 14px;display:flex;flex-direction:column;gap:12px}
+.cap{font-size:12.5px;color:#c9c3b9;margin:8px 4px;font-weight:600}
+.top{display:flex;gap:10px;align-items:center}.kc{width:52px;flex:none;border-radius:16px;background:radial-gradient(circle at 50% 70%,#2a2a2e,#151517)}.kc svg{width:52px;height:auto}
+.dt{font-size:11.5px;color:#9b968f}.gn{font-size:13.5px}.gn span{color:#9b968f}
+.hero{background:linear-gradient(180deg,#1f1d1a,#141413);border:1px solid #2e2a24;border-radius:22px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.hero.soft{background:linear-gradient(180deg,#221d14,#141413);border-color:#3a2f1e}.hero.done{background:linear-gradient(180deg,#132219,#141413);border-color:#1f3a2a}
+.eb{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:#9b968f}.ht{font-weight:800;font-size:20px;line-height:1.2}.why{font-size:12.5px;color:#c9c3b9}
+.btn{margin-top:6px;text-align:center;background:#ede8df;color:#111;border-radius:999px;padding:11px;font-weight:800;font-size:14px}
+.alts{display:flex;flex-direction:column;gap:2px}.alt{text-align:center;font-size:12.5px;color:#d6b27a;padding:4px}
+.wl{display:flex;justify-content:space-between;font-size:11px;color:#9b968f;letter-spacing:.06em;text-transform:uppercase}.wds{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:6px}
+.wd{border-radius:10px;padding:6px 0;text-align:center;font-size:10.5px;background:#161617;display:flex;flex-direction:column;align-items:center;gap:4px}.wd i{width:8px;height:8px;border-radius:50%;border:1.5px solid #3a3a3e}
+.wd.done i{background:#3ee6a4;border-color:#3ee6a4}.wd.plan i{border-color:#ede8df}.wd.rest i{border-style:dashed;opacity:.5}.wd.today{outline:1.5px solid #d6b27a}
+.ql{background:#161617;border:1px solid #232325;border-radius:16px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}.qt{display:flex;flex-direction:column;gap:2px;font-size:12px}.qs{color:#9b968f;font-family:Menlo,monospace;font-size:10.5px}
+.qb{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.qb span{text-align:center;background:#1f1f22;border-radius:10px;padding:7px 0;font-size:12px;font-weight:600}
+.more{display:flex;justify-content:space-between;font-size:12.5px;color:#9b968f;padding:2px 4px}
+table{width:100%;border-collapse:collapse;font-size:13px;max-width:1000px}td,th{padding:8px 6px;border-bottom:1px solid #26262a;text-align:left;vertical-align:top}th{color:#9b968f;font-size:12px}td:first-child{font-family:Menlo,monospace;color:#d6b27a}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}.box{background:#141415;border:1px solid #232325;border-radius:16px;padding:14px}.box h3{margin:0 0 6px;font-size:15px}.box ul{margin:0;padding-left:18px;font-size:13px;color:#c9c3b9}
+
+table td:first-child{font-family:inherit;color:#f2f0ec;font-size:13px;white-space:normal}
+.note{font-size:12px;color:#9b968f;max-width:78ch}
+.wd.miss i{border-color:#e07a5f;background:transparent}.wd.miss b{color:#e07a5f}.wd.moved i{background:#d6b27a;border-color:#d6b27a}.wd.drop{opacity:.4}
+.chart{background:#141415;border:1px solid #232325;border-radius:16px;padding:12px}.chart svg{width:100%;height:auto;display:block}
+.leg{display:flex;gap:12px;font-size:11.5px;color:#9b968f;flex-wrap:wrap}.leg i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.card{background:#161617;border:1px solid #232325;border-radius:18px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.card .k{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:#9b968f}.card .v{font-weight:800;font-size:18px}
+.bar{height:8px;border-radius:99px;background:#232325;overflow:hidden}.bar i{display:block;height:100%;background:#d6b27a}
+.line{font-size:12.5px;color:#c9c3b9}.line b{color:#f2f0ec}.more2{font-size:12px;color:#d6b27a}
+.koa{display:flex;gap:10px;align-items:flex-start}.koa .av{width:34px;height:34px;flex:none;border-radius:12px;background:radial-gradient(circle at 50% 65%,#3a3530,#1a1816);display:grid;place-items:center;font-weight:800;color:#d6b27a;font-size:13px}.koa p{margin:0;font-size:12.5px;color:#c9c3b9}
+.pr{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;max-width:1000px}.pr div{background:#141415;border:1px solid #232325;border-radius:14px;padding:12px;font-size:12.5px;color:#c9c3b9}.pr b{display:block;color:#f2f0ec;margin-bottom:4px}
+a{color:#d6b27a}
+.ghost{color:#9b968f;font-size:12px;text-align:center;padding:4px}
+</style><main><h1>Thí nghiệm có chủ đích · E1</h1>
+<p class="lead">Bước tiếp của "Koa để ý": thay vì chờ tương quan tự hiện, Koa đề nghị <b>thử 4 tuần</b> với lịch có/không do Koa đặt (khối hai ngày ngẫu nhiên có cân bằng). Cuối kỳ: một kết luận cho riêng bạn. Không thêm trang: đề nghị nằm trong thẻ sẵn có, việc hằng ngày là một dòng dưới việc chính và một câu hỏi tối.</p>
+<h2>Nguyên tắc (Kiệt 29/11: "không rối, ít nút, không thêm trang, chạm là xong, vẫn đẹp và premium")</h2>
+<div class="pr">
+<div><b>1 · Một hành động chính</b>Mỗi bề mặt một nút chính; phương án nên chọn được làm nổi bật. Thời gian quyết định tăng theo số lựa chọn (Hick's law).</div>
+<div><b>2 · App chọn sẵn, một chạm là đồng ý</b>Mặc định tốt nhất được chọn sẵn; luôn có một lối từ chối nhỏ, nói rõ. Mặc định ảnh hưởng mạnh tới lựa chọn (phân tích gộp 58 nghiên cứu, d = 0,68), nên phải minh bạch.</div>
+<div><b>3 · Chi tiết chỉ khi chạm</b>Chi tiết phụ mở ngay tại chỗ khi chạm, tối đa 2 tầng, không sang trang mới (progressive disclosure, NN/g).</div>
+<div><b>4 · Không có thì không hiện</b>Không thêm trang, không thêm thẻ. Chưa đủ dữ liệu thì không hiện gì, thay vì một thanh chờ hay một lời hứa.</div>
+</div><h2>1 · Bốn trạng thái</h2><div class="flow"><div class="ph"><div class="scr"><div class="card"><div class="k">Koa để ý</div><div class="koa"><div class="av">K</div><p>Những ngày bạn ăn đủ đạm, điểm sẵn sàng hôm sau cao hơn khoảng <b>7%</b>.</p></div><div class="line">Muốn biết chắc? Koa và bạn thử 4 tuần: Koa đánh dấu ngày nào ăn đủ đạm, ngày nào ăn như thường.</div><div class="btn">Thử 4 tuần</div><div class="alts"><div class="alt">Để sau</div></div></div></div><div class="cap">① Đề nghị nằm ngay trong thẻ 'Koa để ý' sẵn có: một nút</div></div><div class="ph"><div class="scr"><div class="hero soft"><div class="eb">Việc chính hôm nay</div><div class="ht">Leg day · ~40 phút</div><div class="why">Buổi theo lịch.</div><div class="btn">Bắt đầu</div></div><div class="card"><div class="k">Thử nghiệm của Koa · ngày 9/28</div><div class="line">Hôm nay: <b>ăn đủ đạm</b> (≥ 120 g).</div><div class="bar"><i style="width:32%"></i></div><div class="ghost">tối nay Koa hỏi một câu: "Hôm nay bạn đã ăn đủ đạm chưa?"</div></div></div><div class="cap">② Trong 4 tuần: một dòng dưới việc chính; tối trả lời có / không một chạm</div></div><div class="ph"><div class="scr"><div class="card"><div class="k">Kết quả thử nghiệm</div><div class="koa"><div class="av">K</div><p>Với bạn, ăn đủ đạm đi kèm điểm sẵn sàng hôm sau cao hơn <b>8%</b>.</p></div><div class="line">So <b>12 ngày</b> có với <b>11 ngày</b> không, theo lịch Koa đặt sẵn — đây là thử có kiểm soát, chắc hơn "đi kèm".</div><div class="line">Koa ghi vào <b>Cái gì hiệu quả với bạn</b>.</div></div></div><div class="cap">③a Có tác dụng: ghi vào sổ bằng chứng của riêng bạn</div></div><div class="ph"><div class="scr"><div class="card"><div class="k">Kết quả thử nghiệm</div><div class="koa"><div class="av">K</div><p>4 tuần chưa thấy khác biệt rõ: chênh <b>2%</b>, nhỏ hơn mức Koa phân biệt được.</p></div><div class="line">Không phải thất bại: nghĩa là với bạn, đạm không phải nút bấm lớn nhất cho điểm sẵn sàng. Koa sẽ đề nghị thử điều khác.</div></div></div><div class="cap">③b Chưa thấy khác biệt: kết quả hay gặp nhất — nói tử tế, không giả vờ chắc</div></div></div>
+<h2>2 · Số đo trên người dùng mô phỏng [Mô phỏng]</h2>
+<table><tr><th>Tình huống (nhiễu 8 %/ngày, làm đúng lịch 85 %)</th><th>Kết quả trên 200 lần</th></tr>
+<tr><td>Không có hiệu ứng thật</td><td>Báo "có tác dụng" sai ~5 % (14 ngày 11, 28 ngày 10)</td></tr>
+<tr><td>Hiệu ứng thật 6 %</td><td>Bắt được 19 % (14 ngày) · 32 % (28 ngày)</td></tr>
+<tr><td>Hiệu ứng thật 10 %</td><td>Bắt được 38 % (14 ngày) · <b>72 % (28 ngày)</b> → chọn 4 tuần</td></tr>
+<tr><td>Làm đúng lịch &lt; 70 %</td><td>Không kết luận ("chưa đủ dữ liệu"), mời thử lại</td></tr></table>
+<p class="note">Vì nhiễu hằng ngày lớn, "chưa thấy khác biệt rõ" sẽ là kết quả thường gặp — thiết kế ③b là trọng tâm, không phải phụ. Mô phỏng chỉ kiểm cơ chế; người thật có làm theo 4 tuần không thì chưa biết.</p>
+<h2>3 · Cần Kiệt quyết</h2>
+<table><tr><th>Câu hỏi</th><th>Đề xuất</th></tr>
+<tr><td>Độ dài</td><td>4 tuần (theo số đo); cho phép dừng sớm, không kết luận</td></tr>
+<tr><td>Cách ghi "đã làm"</td><td>Một câu hỏi tối có / không; ngủ thì đọc từ giấc ngủ đã ghi, không hỏi</td></tr>
+<tr><td>Một thí nghiệm một lúc</td><td>Có (ngân sách thay đổi — một biến mỗi lần)</td></tr></table>
+<p class="note">Nguồn: <a href="https://www.nngroup.com/articles/progressive-disclosure/">NN/g — Progressive Disclosure</a> · <a href="https://lawsofux.com/hicks-law/">Laws of UX — Hick's Law</a> · <a href="https://collaborate.princeton.edu/en/publications/when-and-why-defaults-influence-decisions-a-meta-analysis-of-defa/">Jachimowicz và cộng sự — meta-analysis về mặc định</a>. Bản 1 của mock (có thẻ đề xuất riêng, màn chọn câu hỏi, nút thêm buổi) đã bị thay bằng bản này.</p></main>

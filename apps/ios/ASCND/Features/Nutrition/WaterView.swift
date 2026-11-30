@@ -129,7 +129,7 @@ struct WaterView: View {
             .monospacedDigit()
             // Số chạy lên khi thêm nước (Kiệt 22/10).
             .contentTransition(.numericText(value: Double(book.totalMl)))
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.6), value: book.totalMl)
+            .animation(DSMotion.animation(DSMotion.count, reduceMotion: reduceMotion), value: book.totalMl)
           Text(verbatim: "/ " + Water.shortLabel(ml: target, unit, locale: .app))
             .font(DS.TextStyle.number(15, .body))
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
@@ -137,7 +137,7 @@ struct WaterView: View {
         Text(verbatim: Water.percentLabel(pct))
           .font(DS.TextStyle.footnote.weight(.semibold).monospacedDigit())
           .contentTransition(.numericText(value: pct))
-          .animation(reduceMotion ? nil : .easeOut(duration: 0.6), value: pct)
+          .animation(DSMotion.animation(DSMotion.count, reduceMotion: reduceMotion), value: pct)
           .foregroundStyle(Self.ink)
           .padding(.horizontal, DS.Spacing.sm)
           .padding(.vertical, 3)
@@ -160,7 +160,7 @@ struct WaterView: View {
       }
       .buttonStyle(.plain)
       .accessibilityLabel(Text(String(localized: "water.custom")))
-      .sensoryFeedback(.selection, trigger: showsManual) { _, open in open }
+      .dsHaptic(.selection, trigger: showsManual) { _, open in open }
 
       WaterFeedbackLine(feedback: feedback)
     }
@@ -183,7 +183,7 @@ struct WaterView: View {
         .buttonStyle(.plain)
         .accessibilityLabel(Text(String(localized: "water.todayLog")))
         .accessibilityValue(Text(verbatim: logState))
-        .sensoryFeedback(.selection, trigger: logsOpen)
+        .dsHaptic(.selection, trigger: logsOpen)
       if logsOpen {
         VStack(spacing: 0) {
           ForEach(Array(book.logs.enumerated()), id: \.element.id) { i, log in
@@ -199,11 +199,7 @@ struct WaterView: View {
   }
 
   private func toggleLogs() {
-    if reduceMotion {
-      logsOpen.toggle()
-    } else {
-      withAnimation(.easeOut(duration: DSMotion.transitionDuration)) { logsOpen.toggle() }
-    }
+    withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { logsOpen.toggle() }
   }
 
   /// Số lần vẫn hiện khi gập — tiêu đề nói còn bao nhiêu ở sau nó.
@@ -268,7 +264,7 @@ struct WaterQuickAddRow: View {
       .overlay(Capsule().stroke(DS.Color.border.swiftUI, lineWidth: 1))
       .opacity(book.canRemove ? 1 : 0.4)
       .disabled(!book.canRemove)
-      .sensoryFeedback(.selection, trigger: book.removing) { _, running in running }
+      .dsHaptic(.selection, trigger: book.removing) { _, running in running }
       .accessibilityLabel(Text(String(localized: "water.a11y.undo")))
 
       ForEach(Water.quickAmounts(unit), id: \.self) { amount in
@@ -290,7 +286,7 @@ struct WaterQuickAddRow: View {
       }
     }
     // Rung NGAY lúc chạm (RN `Haptics.light()` trong `onPress`), không đợi server.
-    .sensoryFeedback(.impact(weight: .light), trigger: added)
+    .dsHaptic(.button, trigger: added)
   }
 }
 
@@ -508,7 +504,7 @@ struct WaterCup: View {
       CupRim().stroke(edge, lineWidth: small ? 1 : 1.5)
       if !small { CupRim().fill(.white.opacity(0.25)) }
     }
-    .animation(reduceMotion ? nil : .spring(duration: 0.7, bounce: 0.2), value: level)
+    .dsFillDelta(value: level, reduceMotion: reduceMotion)
     .accessibilityHidden(true)
   }
 }
@@ -570,7 +566,7 @@ struct WaterWeekCups: View {
           .accessibilityValue(Text(verbatim: Water.chartVolume(Double(d.totalMl), unit)))
         }
       }
-      .sensoryFeedback(.selection, trigger: picked)
+      .dsHaptic(.selection, trigger: picked)
     }
   }
 

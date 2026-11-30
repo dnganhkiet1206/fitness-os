@@ -26,7 +26,7 @@ struct MetricPanelView: View {
       tiles
       panel
     }
-    .sensoryFeedback(.selection, trigger: book.kind)
+    .dsHaptic(.selection, trigger: book.kind)
   }
 
   private var kcalTarget: Double { signal?.signal.kcalTarget ?? 2200 }

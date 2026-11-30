@@ -36,7 +36,7 @@ extension View {
   }
 
   /// Vào trang lần đầu: mờ + nhoè + nhích lên, so le theo `order` (tổng ≤ 200 ms).
-  /// Reduce Motion: chỉ mờ dần.
+  /// Reduce Motion: đổi ngay tức thì (cổng token `DSMotion.animation`).
   func todayEntrance(_ order: Int) -> some View {
     modifier(TodayEntrance(order: order))
   }
@@ -67,7 +67,7 @@ private struct StatusBarScrim: ViewModifier {
       .onScrollGeometryChange(for: Bool.self) { g in
         g.contentOffset.y + g.contentInsets.top > 6
       } action: { _, now in
-        withAnimation(DSMotion.animation(.easeOut(duration: 0.18), reduceMotion: reduceMotion)) { scrolled = now }
+        withAnimation(DSMotion.animation(DSMotion.scrim, reduceMotion: reduceMotion)) { scrolled = now }
       }
       .background {
         GeometryReader { g in
@@ -190,23 +190,23 @@ private struct TodayEntrance: ViewModifier {
           shown = true
           return
         }
-        // reduce-motion: chỉ còn mờ dần — offset và blur ở trên đã tắt
-        withAnimation(.smooth(duration: 0.55).delay(Double(min(order, 4)) * 0.05)) { shown = true }
+        // reduce-motion: đổi ngay tức thì — offset và blur ở trên đã tắt,
+        // cổng token trả `nil` nên opacity cũng không mờ dần.
+        withAnimation(DSMotion.animation(DSMotion.entrance.delay(Double(min(order, 4)) * 0.05), reduceMotion: reduceMotion)) { shown = true }
       }
   }
 }
 
 /// Nhấn: thu nhẹ và sáng lại bằng lò xo — phản hồi ngay dưới ngón tay, không
 /// đợi màn kế. Reduce Motion: chỉ đổi độ mờ.
+/// Chạy trên `DSPressEffect` với đúng tham số cũ (scale 0.97 mặc định,
+/// opacity 0.85, lò xo token `press`) — hành vi không đổi; `scale` giữ lại
+/// vì 10 chỗ dùng ở Dinh dưỡng truyền 0.94 / 0.98 / 0.99.
 struct TodayPressStyle: ButtonStyle {
   var scale: CGFloat = 0.97
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   func makeBody(configuration: Configuration) -> some View {
-    configuration.label
-      .scaleEffect(configuration.isPressed && !reduceMotion ? scale : 1)
-      .opacity(configuration.isPressed ? 0.85 : 1)
-      .animation(.spring(duration: 0.28, bounce: 0.25), value: configuration.isPressed)
+    configuration.label.modifier(DSPressEffect(isPressed: configuration.isPressed, scale: scale))
   }
 }
 

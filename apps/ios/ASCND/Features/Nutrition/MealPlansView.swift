@@ -279,7 +279,7 @@ struct MealPlanView: View {
         .accessibilityAddTraits(on ? [.isSelected] : [])
       }
     }
-    .sensoryFeedback(.selection, trigger: day)
+    .dsHaptic(.selection, trigger: day)
   }
 
   /// kcal của ngày (Menlo), % mục tiêu và một thanh; tổng cả tuần ở dòng phụ.
@@ -344,7 +344,7 @@ struct MealPlanView: View {
             addMeal = meal
             adding = true
           } else {
-            withAnimation(DSMotion.animation(.smooth(duration: 0.25), reduceMotion: reduceMotion)) {
+            withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) {
               if open { expanded.remove(meal) } else { expanded.insert(meal) }
             }
           }
