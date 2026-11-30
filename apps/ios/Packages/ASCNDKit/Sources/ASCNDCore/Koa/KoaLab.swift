@@ -43,6 +43,13 @@ public enum KoaLab {
     public let daysWithout: Int
     /// Chênh của trung vị nhóm "có" so với nhóm "không", %, làm tròn; âm = thấp hơn.
     public let percent: Int
+
+    public init(pair: Pair, daysWith: Int, daysWithout: Int, percent: Int) {
+      self.pair = pair
+      self.daysWith = daysWith
+      self.daysWithout = daysWithout
+      self.percent = percent
+    }
   }
 
   /// Ghép điều kiện ngày `d` với kết quả ngày `d + 1`. Ngày thiếu một trong hai không vào nhóm nào.
