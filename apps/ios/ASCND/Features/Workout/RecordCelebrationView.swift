@@ -88,8 +88,15 @@ struct RecordCelebrationView: View {
         shown = true
         popped = true
       } else {
-        withAnimation(.easeOut(duration: 0.22)) { shown = true }
-        withAnimation(.spring(response: 0.45, dampingFraction: 0.55).delay(0.09)) { popped = true }
+        // Hiện thẻ dùng token `standard` (0.25s, gần bằng `easeOut` 0.22s
+        // cũ); Koa nảy lên dùng token `emphasis` (0.45s, cùng thời lượng
+        // với lò xo cũ, giữ trễ 0.09s) — nảy ít hơn một chút (bounce 0.3
+        // thay damping 0.55), đúng mức kiềm chế của §2. Không thêm rung:
+        // màn này chỉ phủ lên sau khi lưu buổi, mà `ManualLogView` đã
+        // rung `.workoutCompleted` (`.success`) lúc lưu xong — thêm
+        // `.achievement` ở đây sẽ rung `.success` hai lần cùng lúc.
+        withAnimation(DSMotion.standard) { shown = true }
+        withAnimation(DSMotion.emphasis.delay(0.09)) { popped = true }
       }
       try? await Task.sleep(for: Self.hold)
       leave()

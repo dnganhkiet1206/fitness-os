@@ -111,7 +111,12 @@ struct KoaPeekHost: View {
     AccessibilityNotification.Announcement("\(Self.line(r)) · \(String(localized: "koa.say.coins \(r.amount)"))").post()
     peekEvent = r.allDone ? .goalCompleted : .xpCoin
     peekTick += 1
-    withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.5, bounce: 0.3)) { showing = r }
+    // Thẻ ló lên là khoảnh khắc thưởng → token `emphasis` (0.45s, cùng độ
+    // nảy 0.3 với lò xo 0.5s cũ, chỉ nhanh hơn 50ms); lặn xuống dùng token
+    // `standard` (0.25s thay `easeIn` 0.3s). Nhánh Giảm chuyển động giữ
+    // nguyên mờ dần 0.2s có chủ đích — không dùng cổng token (nó sẽ cho
+    // hiện tức thì, trái với mờ dần đã ghi trong file này).
+    withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : DSMotion.emphasis) { showing = r }
     Task {
       try? await Task.sleep(for: voiceOver ? Self.holdForVoiceOver : Self.holdFor)
       dismiss(r)
@@ -120,7 +125,7 @@ struct KoaPeekHost: View {
 
   private func dismiss(_ r: AppServices.KoaReward) {
     guard showing == r else { return }
-    withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .easeIn(duration: 0.3)) { showing = nil }
+    withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : DSMotion.standard) { showing = nil }
   }
 
   /// Câu của Koa cho việc vừa xong.
