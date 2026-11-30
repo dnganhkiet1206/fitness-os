@@ -1,4 +1,5 @@
 import ASCNDCore
+import ASCNDDesignSystem
 import SwiftUI
 
 /// Phòng ngủ gác mái (`KoaBedroom`): Koa thật đang ngủ. Tranh tĩnh vẽ một lần; đồ động (`KoaBedroom.live`)
@@ -72,7 +73,9 @@ struct KoaBedroomView: View {
         }
         .accessibilityHidden(true)
     }
-    .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: lampOff)
+    // Đèn ngủ: đổi trạng thái dùng token `standard` (0.25s — cùng thời lượng
+    // với `easeInOut` cũ, chỉ đổi đường cong sang token chung).
+    .animation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion), value: lampOff)
     .sensoryFeedback(.selection, trigger: lampOff)
     .onScrollVisibilityChange(threshold: 0.2) { onScreen = $0 }
     .accessibilityHidden(true)
@@ -134,12 +137,16 @@ struct KoaBedtimeActor: View {
 
   @Environment(\.colorScheme) private var scheme
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  /// Ra nền thì đồng hồ cảnh dừng (KOA-T11) — như mọi cảnh Koa khác; trước
+  /// đây chỉ dừng khi Giảm chuyển động nên app ra nền giữa cảnh thì
+  /// `TimelineView` vẫn chạy 60 khung/giây cho tới khi cảnh hết giờ.
+  @Environment(\.scenePhase) private var scenePhase
 
   var body: some View {
     let light = scheme == .light
     // Phòng không dựng cảnh này khi bật Giảm chuyển động (`MascotStage`, `inBedroom`); bật giữa cảnh thì
     // Koa đứng yên tới khi cảnh hết giờ, không đi tiếp.
-    TimelineView(.animation(minimumInterval: 1.0 / 60, paused: reduceMotion)) { tl in
+    TimelineView(.animation(minimumInterval: 1.0 / 60, paused: reduceMotion || scenePhase != .active)) { tl in
       let current = clock.shot(at: tl.date.timeIntervalSince(start))
       Canvas { ctx, canvas in
         guard let shot = current else { return }
