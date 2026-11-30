@@ -1,5 +1,7 @@
 import Foundation
 
+/// Studio lighting on Koa.
+///
 /// Đèn của studio trên Koa (#527, K2) — `koa-light.ts` @ fac9ac2.
 ///
 /// Mỗi màu phẳng của bản export thành một dải dọc trong không gian người dùng

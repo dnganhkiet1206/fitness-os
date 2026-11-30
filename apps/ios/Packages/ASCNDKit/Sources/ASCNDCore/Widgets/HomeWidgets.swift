@@ -1,5 +1,7 @@
 public import Foundation
 
+/// Data for the two home-screen widgets (today's workout, streak / readiness).
+///
 /// Hai widget màn hình chính — `TodayWorkoutWidget`, `StreakReadinessWidget`
 /// và `usePushWidgetData` (`use-fitness-data.ts`) của RN.
 ///
@@ -151,6 +153,9 @@ public enum HomeWidgets {
   }
 }
 
+/// Koa widget data for the home / lock screen (a static pose, since widgets cannot run Koa's animated
+/// renderer).
+///
 /// Widget Koa (#527, đợt 2C): Koa của Hôm nay trên màn hình chính / màn khoá.
 ///
 /// Widget không chạy được bộ vẽ Canvas của Koa (hoạt ảnh, bộ nhớ), nên app vẽ sẵn
@@ -251,6 +256,8 @@ public struct KoaWidgetData: Codable, Sendable, Hashable {
   }
 }
 
+/// Where the app writes and widgets read — App Group `UserDefaults`.
+///
 /// Nơi app ghi và widget đọc — UserDefaults của App Group, như
 /// `WidgetDataStore` / `updateWidgetData` của RN.
 public struct WidgetDataStore: Sendable {

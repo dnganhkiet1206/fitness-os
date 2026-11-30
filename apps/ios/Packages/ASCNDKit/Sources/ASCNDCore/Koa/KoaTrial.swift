@@ -1,3 +1,5 @@
+/// Koa trial: a deliberate, user-approved experiment.
+///
 /// Thí nghiệm có chủ đích của Koa (E1, 30/11 — `docs/research/LAB_REPORT_02.md`). Bước tiếp của Phòng thí nghiệm:
 /// thay vì chờ tương quan tự hiện ra (thiếu sức mạnh — 25 % độ nhạy trên người dùng mô phỏng), Koa đề nghị một
 /// thử nghiệm N-of-1: trong `days` ngày (mặc định 4 tuần), mỗi ngày Koa gán "làm" (A) hay "không" (B) theo khối hai ngày ngẫu nhiên có

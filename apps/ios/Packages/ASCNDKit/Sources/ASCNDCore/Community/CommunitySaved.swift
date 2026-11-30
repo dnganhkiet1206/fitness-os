@@ -1,6 +1,8 @@
 public import Foundation
 public import Observation
 
+/// Saved posts library.
+///
 /// Thư viện Đã lưu (#527, lát 7) — `app/community-saved.tsx` +
 /// `useSavedPosts` (`hooks/use-community-saved.ts`) + `lib/saved-library.ts` @
 /// fac9ac2.
@@ -65,6 +67,8 @@ public protocol CommunitySavedRemote: CommunityFeedRemote {
   func posts(ids: [String]) async throws -> [JSONValue]
 }
 
+/// Saved library of ONE account.
+///
 /// Thư viện của MỘT tài khoản.
 @MainActor @Observable
 public final class CommunitySavedBook {

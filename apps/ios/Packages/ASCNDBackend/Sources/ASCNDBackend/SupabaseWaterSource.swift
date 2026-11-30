@@ -2,6 +2,8 @@ public import ASCNDCore
 import Foundation
 import Supabase
 
+/// Real `WaterSource` on `water_logs` (adds go through the outbox, not here).
+///
 /// `WaterSource` thật — đúng các truy vấn của `use-water.ts` trên `water_logs`
 /// (RLS: `auth.uid() = user_id`). Ghi THÊM không ở đây: nó đi qua outbox
 /// (`SupabaseRemoteWriter`, kind `water`).

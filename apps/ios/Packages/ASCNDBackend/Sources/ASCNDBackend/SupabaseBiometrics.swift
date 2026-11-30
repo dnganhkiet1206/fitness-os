@@ -2,6 +2,8 @@ public import ASCNDCore
 import Foundation
 import Supabase
 
+/// Deletes one biometric reading (`id` AND `user_id`) and returns rows deleted.
+///
 /// Xoá một lần đo (`useDeleteBiometricSample`): `delete().eq('id').eq('user_id')`
 /// rồi `confirmWrite` — trả số hàng đã xoá để bên gọi phân biệt "đã xoá" với
 /// "không có gì để xoá" (RLS cũng chỉ cho xoá hàng của mình).

@@ -1,6 +1,8 @@
 public import Foundation
 public import Observation
 
+/// Logging sleep: sleep window span, same-day replace, Health-owned values, offline write.
+///
 /// Ghi giấc ngủ (#527) — `app/log-sleep.tsx` + `lib/sleep-window.ts`
 /// (`sleepSpan`) + `lib/same-day-entry.ts` (`sleepRowToReplace`) +
 /// `lib/health-owned.ts` + `case 'sleep'` của `offline-write.ts`. Golden THẬT:
@@ -330,6 +332,9 @@ public enum SleepLog {
   }
 }
 
+/// The sleep logging screen of ONE user, on `RowStore` (reads/writes `sleep_logs`, rebuilds
+/// `daily_logs`) + outbox.
+///
 /// Màn ghi giấc ngủ của MỘT người, trên `RowStore` (đọc / ghi `sleep_logs`,
 /// dựng lại `daily_logs`) + outbox.
 @MainActor @Observable

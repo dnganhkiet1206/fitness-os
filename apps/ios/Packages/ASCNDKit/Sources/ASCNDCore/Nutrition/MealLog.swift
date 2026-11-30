@@ -1,6 +1,8 @@
 public import Foundation
 public import Observation
 
+/// Logging a meal: items, search, recent foods, offline write.
+///
 /// Ghi bữa ăn (#527 Phase 3 · 3.2) — `app/log-meal.tsx` + `case 'meal'` của
 /// `offline-write.ts` + `useRecentFoods` / tìm `food_items` (`use-nutrition.ts`).
 ///
@@ -486,6 +488,8 @@ public enum MealLog {
   }
 }
 
+/// Reads foods to add to a meal.
+///
 /// Đọc món để thêm vào bữa (`ASCNDBackend.SupabaseMealLog`).
 public protocol MealFoodSource: Sendable {
   /// `food_items` theo tên (`ilike %q%`), xếp theo tên, `limit` hàng.
@@ -498,6 +502,8 @@ public protocol MealFoodSource: Sendable {
   func recentMeals(userId: String, limit: Int) async throws -> [JSONValue]
 }
 
+/// Meal logging screen of ONE user for ONE day.
+///
 /// Màn ghi bữa của MỘT người cho MỘT ngày.
 @MainActor
 @Observable

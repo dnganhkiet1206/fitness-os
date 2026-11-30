@@ -1,5 +1,7 @@
 import Foundation
 
+/// Tall (portrait) studio room.
+///
 /// Phòng tập khung dọc (01/11, Kiệt duyệt mock `https://claude.ai/artifact/FQ31MadePEtWGxpfDVKwqz`).
 /// Vẽ mới phần lớn của căn phòng: tường, cửa sổ vòm, trời, thành phố, đèn thả, sàn, bảng hiệu lớn.
 /// Cùng toạ độ với `StudioScene` (y âm là phần tường cao hơn tranh gốc), nên Koa, bản đồ phòng, kệ,

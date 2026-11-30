@@ -1,6 +1,8 @@
 import Foundation
 public import Observation
 
+/// Food library: the user's foods, favourites and editor rules.
+///
 /// Thư viện thực phẩm (#527 Phase 3 · 3.3) — `app/food-list.tsx` +
 /// `app/food-editor.tsx` + `components/ascnd/food-cards.tsx` + `useMyFoods` /
 /// `useMyFoodsSorted` / `useFoodItem` / `useCreateFoodItem` /
@@ -172,6 +174,8 @@ public enum FoodLibrary {
   }
 }
 
+/// Food favourite star — an absolute flag through the State layer.
+///
 /// Ngôi sao "yêu thích" (`useToggleFavoriteFood`, #527 N2) — một cờ TUYỆT ĐỐI
 /// qua lớp Trạng thái #161: chạm là sao đổi ngay, mất mạng thì ý đợi mạng về,
 /// chạm hai lần lúc mất mạng là không gửi gì.
@@ -207,6 +211,8 @@ public enum FoodFavorite {
   }
 }
 
+/// Reads/writes for food favourites.
+///
 /// Đọc / ghi cho ngôi sao (`ASCNDBackend.SupabaseFoodLibrary`).
 public protocol FoodFavoriteSource: Sendable {
   /// `select('user_id, name, brand, serving_g, kcal, protein_g, carbs_g, fat_g, fiber_g').eq('id').maybeSingle()`.
@@ -219,6 +225,8 @@ public protocol FoodFavoriteSource: Sendable {
   func insert(userId: String, _ row: [String: JSONValue]) async throws
 }
 
+/// Reads/writes `food_items`.
+///
 /// Đọc / ghi `food_items` (`ASCNDBackend.SupabaseFoodLibrary`).
 public protocol FoodLibrarySource: Sendable {
   /// Một trang `[from, to]` món của người, theo tên rồi id.
@@ -232,6 +240,8 @@ public protocol FoodLibrarySource: Sendable {
   func delete(id: String, userId: String) async throws -> Int
 }
 
+/// Food library of ONE user.
+///
 /// Thư viện thực phẩm của MỘT người.
 @MainActor
 @Observable

@@ -1,3 +1,5 @@
+/// Koa's expressive gestures: extra rotations / offsets per body part.
+///
 /// Dáng biểu cảm mới của Koa (24/10, Kiệt duyệt hướng mock "dáng hài hước như
 /// Duolingo"): mỗi dáng là phép xoay / dời THÊM cho từng mảng, chồng lên tư thế đứng,
 /// dáng nghỉ và đèn của bản vẽ — tay giữ đúng hình tay gốc (chỉ xoay quanh vai),

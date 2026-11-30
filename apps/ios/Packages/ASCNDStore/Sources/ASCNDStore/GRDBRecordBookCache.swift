@@ -2,6 +2,8 @@ public import ASCNDCore
 import Foundation
 import GRDB
 
+/// `RecordBookCache` on SQLite — personal-best table per user.
+///
 /// `RecordBookCache` trên SQLite — bảng tốt-nhất theo người dùng (#295), cùng
 /// bảng `read_cache` với kế hoạch tuần.
 public final class GRDBRecordBookCache: RecordBookCache {

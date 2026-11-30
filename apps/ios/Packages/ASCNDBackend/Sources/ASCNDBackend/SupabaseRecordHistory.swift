@@ -2,6 +2,8 @@ public import ASCNDCore
 import Foundation
 import Supabase
 
+/// Real `RecordHistory`: the `sets` column of recent sessions.
+///
 /// `RecordHistory` thật: cột `sets` của các buổi gần nhất — đúng truy vấn của
 /// baseline (`use-fitness-data.ts:368`: `select('sets')`, mới nhất trước,
 /// `limit(PR_HISTORY)`), thêm `id` để buổi đã xoá trên máy mà lệnh xoá chưa

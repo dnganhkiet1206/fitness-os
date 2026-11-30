@@ -1,3 +1,5 @@
+/// A Record-layer write waiting to be sent.
+///
 /// Một bản ghi lớp Ghi nhận đang chờ gửi.
 public struct OutboxEntry: Sendable, Hashable, Codable, Identifiable {
   /// Idempotency key: sinh MỘT lần lúc tạo bản ghi, đi theo mọi lần gửi lại.
@@ -36,6 +38,9 @@ public struct OutboxEntry: Sendable, Hashable, Codable, Identifiable {
   }
 }
 
+/// A record that left the queue without reaching the server — kept on device for diagnosis and manual
+/// retry (ADR-0003 §7).
+///
 /// Bản ghi đã rời hàng đợi mà không tới được server. Chỉ trên máy, để chẩn
 /// đoán (ADR-0003 §7; baseline vứt đi) — và để gửi lại bằng tay qua
 /// `Outbox.retryDead` (AUD-62): lỗi từng làm nó bỏ cuộc có thể đã hết (server
@@ -82,6 +87,9 @@ extension WriteFailure: Codable {
   }
 }
 
+/// The Record queue: one sequential lane in creation order (ADR-0003). Pure rules; persistence is
+/// elsewhere.
+///
 /// Hàng đợi lớp Ghi nhận: MỘT làn tuần tự, đúng thứ tự tạo (baseline
 /// `scope: offline-write`). Hai lần ghi cùng `(user_id, date)` phải tới server
 /// theo thứ tự, nếu không giá trị sai thắng.

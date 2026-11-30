@@ -1,3 +1,5 @@
+/// Avatar initials: first letter of the first and last word of the name, uppercased.
+///
 /// Chữ cái đầu trên avatar tài khoản (`lib/initials.ts` @ fac9ac2): chữ cái
 /// (`\p{L}`) đầu tiên của từ đầu + của từ cuối trong tên, viết hoa; một từ thì
 /// một chữ. Không có tên dùng được thì MỘT chữ từ phần trước `@` của email

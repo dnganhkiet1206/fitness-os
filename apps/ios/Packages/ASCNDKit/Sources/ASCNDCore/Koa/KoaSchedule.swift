@@ -1,3 +1,5 @@
+/// Koa follows the training schedule (rest-day and training-day states).
+///
 /// Koa sống theo lịch tập (#527 đợt 2, Kiệt duyệt 20/10
 /// `docs/design/mocks/koa-wave2-schedule.html`).
 ///

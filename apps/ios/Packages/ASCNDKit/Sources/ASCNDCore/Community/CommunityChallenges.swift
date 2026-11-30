@@ -1,6 +1,8 @@
 public import Foundation
 public import Observation
 
+/// Community challenges (feature deferred by Product Decision V1).
+///
 /// Thử thách cộng đồng (#527, lát 14) — `app/community-challenges.tsx` +
 /// `app/community-challenge.tsx` + `components/ascnd/challenge-hero.tsx` +
 /// `useChallenges` / `useChallengeHistory` / `useJoinChallenge` /
@@ -169,6 +171,8 @@ public protocol CommunityChallengesRemote: Sendable {
   func claimChallenge(_ challengeId: String, offsetMinutes: Int) async throws -> Int
 }
 
+/// Community challenges of ONE account.
+///
 /// Thử thách cộng đồng của MỘT tài khoản — thẻ Khám phá, trang thử thách,
 /// màn một thử thách, thẻ nhắc trong hộp thư dùng chung.
 @MainActor @Observable

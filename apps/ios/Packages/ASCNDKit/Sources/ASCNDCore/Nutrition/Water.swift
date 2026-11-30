@@ -1,5 +1,7 @@
 public import Foundation
 
+/// Water: pure arithmetic (ml ↔ oz, presets, scale).
+///
 /// Nước uống (#527 Phase 3) — phép tính thuần, port 1:1 từ RN:
 /// `lib/units.ts` (ml ↔ oz), `lib/water-presets.ts`, `lib/water-scale.ts`, và
 /// các biểu thức hiển thị của `app/water.tsx` / `components/ascnd/water-chart.tsx`.
@@ -297,6 +299,8 @@ public enum Water {
   }
 }
 
+/// One drink in a day.
+///
 /// Một lần uống trong ngày (`select id, amount_ml, logged_at, created_at`).
 public struct WaterLog: Sendable, Hashable, Codable, Identifiable {
   public let id: String
@@ -330,6 +334,8 @@ public struct WaterLog: Sendable, Hashable, Codable, Identifiable {
   }
 }
 
+/// One row for the 7-day window (the id prevents counting a drink twice while it is in flight).
+///
 /// Một hàng cho khung 7 ngày (`select id, date, amount_ml`). `id` để không cộng
 /// hai lần một lần uống vừa tới server mà outbox chưa kịp xoá.
 public struct WaterRow: Sendable, Hashable, Codable {
@@ -351,6 +357,8 @@ public struct WaterRow: Sendable, Hashable, Codable {
   }
 }
 
+/// Daily total for the chart.
+///
 /// Tổng một ngày của biểu đồ.
 public struct WaterDay: Sendable, Hashable, Codable {
   public let date: LocalDate

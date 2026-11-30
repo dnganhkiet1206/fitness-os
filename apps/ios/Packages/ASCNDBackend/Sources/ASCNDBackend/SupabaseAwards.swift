@@ -2,6 +2,8 @@ public import ASCNDCore
 import Foundation
 import Supabase
 
+/// Reads/writes for the medals screen.
+///
 /// Đọc / ghi cho màn huy chương (#527) — cùng truy vấn với RN (`useAwards`,
 /// `readAwardSources`, `useCheckAwards.grant` trong `hooks/use-extras.ts`); mọi
 /// truy vấn lọc `user_id` của phiên (RLS cũng chỉ cho đọc / ghi hàng của mình).
@@ -122,5 +124,7 @@ public struct SupabaseAwardsSource: AwardsSource {
   }
 }
 
+/// Too many rows: more than 50 pages × 1,000 rows.
+///
 /// `TooManyRowsError`: quá 50 trang × 1 000 hàng.
 struct TooManyRows: Error {}

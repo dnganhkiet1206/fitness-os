@@ -1,5 +1,7 @@
 import Foundation
 
+/// Koa's attic bedroom scene, shown during the user's sleep hours.
+///
 /// Phòng ngủ gác mái của Koa (Kiệt duyệt mock 30/10): cảnh riêng, khác hẳn sân khấu. Koa ở đây
 /// trong giờ ngủ của người dùng (`KoaMood.SleepWindow`).
 ///

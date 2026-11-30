@@ -2,6 +2,8 @@ public import ASCNDCore
 import Foundation
 import Supabase
 
+/// Streamed `ai-coach` reply: POST to `functions/v1/ai-coach`, parse the stream, idle timeout.
+///
 /// Luồng trả lời của `ai-coach` (#527 Phase 6) — phần `expoFetch` của
 /// `use-coach-chat.tsx`: POST thẳng tới `functions/v1/ai-coach` với token của
 /// phiên + `apikey`, đọc SSE từng dòng.
@@ -149,6 +151,8 @@ public struct SupabaseCoachStream: CoachStream {
   }
 }
 
+/// Idle watchdog for a stream: counts only after the first byte.
+///
 /// Đồng hồ idle của một luồng: chưa có byte đầu thì không tính (đó là việc của
 /// `timeoutInterval`); có rồi thì im quá giới hạn là treo.
 final class StreamWatch: @unchecked Sendable {
@@ -164,6 +168,8 @@ final class StreamWatch: @unchecked Sendable {
   var timedOut: Bool { lock.withLock { didTimeOut } }
 }
 
+/// Coach conversation store (`ai_conversations`, `ai_messages`).
+///
 /// Kho cuộc trò chuyện của coach (`ai_conversations`, `ai_messages`).
 public struct SupabaseCoachStore: CoachStore {
   private let client: SupabaseClient
@@ -249,6 +255,8 @@ public struct SupabaseCoachStore: CoachStore {
   }
 }
 
+/// Coach memory store (`coach_memory`): read + delete; only the server writes.
+///
 /// Kho trí nhớ coach (`coach_memory`): đọc + xoá — server mới ghi.
 public struct SupabaseCoachMemoryStore: CoachMemoryStore {
   private let client: SupabaseClient

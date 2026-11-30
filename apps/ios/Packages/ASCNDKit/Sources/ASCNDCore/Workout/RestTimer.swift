@@ -1,3 +1,6 @@
+/// One rest between two sets — the ONLY source of truth for both the workout screen and the Live
+/// Activity / Dynamic Island.
+///
 /// Một quãng nghỉ giữa hai set — nguồn sự thật DUY NHẤT cho cả màn tập lẫn
 /// Live Activity / Dynamic Island (#227, H5).
 ///
@@ -164,6 +167,8 @@ public enum RestPhase: Sendable, Hashable {
   case over
 }
 
+/// Events that change a rest, in the order they happen.
+///
 /// Những gì làm thay đổi quãng nghỉ, theo đúng thứ tự chúng xảy ra.
 public enum RestEvent: Sendable, Hashable {
   /// Tick xong một set có thời gian nghỉ `seconds`.

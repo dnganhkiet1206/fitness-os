@@ -1,3 +1,5 @@
+/// Rewriting a finished session WITHOUT overwriting another device's changes.
+///
 /// Ghi lại một buổi đã chốt mà KHÔNG đè thay đổi của máy khác (#523 P1).
 ///
 /// Bản ghi lại (#296) mang ảnh chụp TOÀN BỘ hàng, chụp lúc xếp hàng. Gửi thẳng

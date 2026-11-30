@@ -1,5 +1,7 @@
 import Foundation
 
+/// One exercise line of a shared workout.
+///
 /// Một dòng bài của buổi tập được chia sẻ (`WorkoutExerciseLine`,
 /// `use-community.ts:53` @ fac9ac2) — đã qua `readWorkoutPayload`.
 public struct SharedWorkoutLine: Sendable, Hashable {
@@ -19,6 +21,8 @@ public struct SharedWorkoutLine: Sendable, Hashable {
   }
 }
 
+/// "Try this workout": copy a shared workout into the user's templates.
+///
 /// "Thử workout" (#430) — `workoutFromPost` + `tryIt` (`workout-post-card.tsx`)
 /// @ fac9ac2: hành động sao chép template DUY NHẤT của RN. RN không có "nhân
 /// bản template" hay "sửa template": builder chỉ tạo mới

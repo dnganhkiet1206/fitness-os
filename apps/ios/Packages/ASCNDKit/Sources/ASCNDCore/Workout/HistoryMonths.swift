@@ -1,5 +1,7 @@
 public import Foundation
 
+/// One month of the logged-sessions list.
+///
 /// Một tháng của màn "Buổi tập đã ghi" — RN `sessions.tsx` (`months`).
 public struct HistoryMonth: Sendable, Hashable, Identifiable {
   /// `YYYY-MM` theo NGÀY ĐỊA PHƯƠNG của buổi (RN `localDateStr(at).slice(0, 7)`):

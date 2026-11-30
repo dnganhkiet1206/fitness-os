@@ -1,5 +1,7 @@
 import Foundation
 
+/// Koa repair scene, timed from the approved storyboard.
+///
 /// Đoạn diễn Koa sửa đồ (storyboard động Kiệt duyệt 06–07/11), chép từ kịch bản storyboard
 /// (`scratchpad/anim/animc.py` …): mỗi thời điểm cho ra Koa (chỗ đứng, tư thế, nét mặt, ánh mắt,
 /// khẩu hình), đồ cầm tay, trạng thái món đang sửa, góc máy, lời thoại và tiếng.

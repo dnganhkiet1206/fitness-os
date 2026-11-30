@@ -1,5 +1,7 @@
 public import Foundation
 
+/// Text on community post cards.
+///
 /// Chữ trên thẻ bài Cộng đồng (#527) — `workout-post-card.tsx`,
 /// `progress-post-card.tsx`, `recipe-post-card.tsx`, `useful-this-week.tsx`
 /// @ fac9ac2. Số in như JS (`String(n)`), tạ theo đơn vị của tài khoản.

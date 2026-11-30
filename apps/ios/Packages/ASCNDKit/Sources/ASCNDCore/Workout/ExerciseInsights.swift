@@ -14,6 +14,8 @@ public import Observation
 // Golden: `Fixtures/insights-golden.json` sinh bằng chính mã RN biên dịch
 // (`apps/ios/tools/insights-golden`), không chép tay con số nào.
 
+/// One exercise within one session.
+///
 /// Một bài trong một buổi (`ExercisePerformance`).
 public struct ExercisePerformance: Sendable, Hashable, Codable {
   public let exerciseKey: String
@@ -331,6 +333,8 @@ public enum ExerciseTrend {
   }
 }
 
+/// Analysis of one exercise.
+///
 /// Phân tích một bài (`ExerciseInsight`).
 public struct ExerciseInsight: Sendable, Hashable, Identifiable {
   public var id: String { exerciseKey }
@@ -428,6 +432,9 @@ extension ExerciseTrend {
 
 // MARK: - Read model
 
+/// On-device snapshot for the analysis (session rows and weigh-ins); recomputed because it depends on
+/// "today".
+///
 /// Bản lưu trên máy của phân tích: chính các hàng buổi tập và lần cân của
 /// cửa sổ — phân tích tính lại từ đây (nó phụ thuộc "hôm nay").
 public struct InsightSnapshot: Sendable, Hashable, Codable {
@@ -445,6 +452,8 @@ public protocol InsightCache: Sendable {
   func save(userId: String, _ snapshot: InsightSnapshot) async throws
 }
 
+/// Exercise analysis, local-first (same pattern as `HistoryBook`).
+///
 /// Phân tích bài tập, local-first — cùng mẫu với `HistoryBook`.
 ///
 /// RN behavior: mỗi lần mở màn đọc lại 90 ngày; offline thì lỗi, không có gì.

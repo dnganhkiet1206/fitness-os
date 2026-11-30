@@ -1,5 +1,8 @@
 public import Foundation
 
+/// Re-authentication before account deletion (SEC-06): the server requires a strong sign-in within 10
+/// minutes.
+///
 /// Đăng nhập lại ngay trước khi xoá tài khoản (Master Audit 28/11, SEC-06).
 ///
 /// `delete-account` chỉ nhận token có một lần đăng nhập mạnh (mật khẩu /

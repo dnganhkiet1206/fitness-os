@@ -1,5 +1,7 @@
 public import Foundation
 
+/// Reminder keys and defaults.
+///
 /// Nhắc nhở (#427) — `lib/reminder-plan.ts`, `lib/notifications.ts`
 /// (`DEFAULT_REMINDERS`), `hooks/use-reminders.ts` (`merge`) @ fac9ac2.
 ///
@@ -29,6 +31,8 @@ public enum ReminderKey: String, Sendable, Hashable, Codable, CaseIterable {
   public static let timed: [ReminderKey] = [.supplements, .bedtime, .weighIn, .workout, .meal, .biometrics, .sleepLog]
 }
 
+/// A time of day.
+///
 /// Giờ trong ngày.
 public struct ReminderClock: Sendable, Hashable, Codable {
   public var hour: Int
@@ -242,6 +246,8 @@ extension ReminderPrefs {
 
 // MARK: - Kế hoạch
 
+/// A challenge reached but not yet claimed.
+///
 /// Thử thách đã đạt mà chưa nhận (`pendingClaims` của `challenge-reminders`);
 /// tiêu đề / nội dung do bên gọi dựng (bên ấy giữ i18n).
 public struct PendingClaim: Sendable, Hashable {
@@ -260,6 +266,8 @@ public struct PendingClaim: Sendable, Hashable {
   }
 }
 
+/// Koa's line for workout reminders when returning after ≥ 3 days off: welcoming, no counting, no loss.
+///
 /// Câu của Koa cho lời nhắc buổi tập khi người dùng đang quay lại sau ≥ 3 ngày
 /// nghỉ. Chào đón, không đếm lỗi, không nói mất mát (Kiệt 21/10, duyệt GĐ1: bỏ
 /// "mất pump" / "tụt hạng").
@@ -270,6 +278,8 @@ public struct KoaWorkoutCopy: Sendable, Hashable {
   }
 }
 
+/// What is known about today for reminders.
+///
 /// Điều hôm nay đã biết (`ReminderContext`).
 public struct ReminderContext: Sendable, Hashable {
   public var workedOutToday = false

@@ -1,5 +1,8 @@
 import Foundation
 
+/// 7-day metric analysis for the assistant tab (missing days are gaps, not zeros; trend only with ≥ 4
+/// days).
+///
 /// Bảng chỉ số 7 ngày của tab Trợ lý (#527) — `lib/metric-analysis.ts` @ fac9ac2.
 ///
 /// Như RN: 7 cột (ngày trống là cột "thiếu", không phải 0), hướng xu thế chỉ

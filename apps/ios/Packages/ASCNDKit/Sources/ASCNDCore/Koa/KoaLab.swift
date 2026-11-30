@@ -1,3 +1,5 @@
+/// Koa's Lab: personal correlations from the user's own data (UI pending owner review).
+///
 /// Phòng thí nghiệm của Koa (29/11, Kiệt chọn; mock `docs/design/mocks/koa-lab.html` bản 2 — CHỜ DUYỆT, phần
 /// giao diện chưa làm). Koa tự so vài cặp thói quen → kết quả hôm sau trên dữ liệu đã có, ngay trên máy (dữ liệu
 /// sức khoẻ không rời máy, không gọi AI). Không có màn chọn câu hỏi, không nút "bắt đầu".

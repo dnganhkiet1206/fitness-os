@@ -2,6 +2,8 @@ public import ASCNDCore
 import Foundation
 import Supabase
 
+/// Real `SupplementSource`.
+///
 /// `SupplementSource` thật — đúng các truy vấn của `use-library.ts` trên
 /// `supplements` / `supplement_intake_logs` (RLS `auth.uid() = user_id`).
 public struct SupabaseSupplementSource: SupplementSource {

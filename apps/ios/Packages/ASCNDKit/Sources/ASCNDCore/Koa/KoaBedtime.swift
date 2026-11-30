@@ -1,5 +1,7 @@
 import Foundation
 
+/// Bedtime cartoon scene: Koa walks left to right while the room scrolls.
+///
 /// Cảnh đi ngủ kiểu phim hoạt hình (Kiệt 31/10): Koa đi từ trái sang phải, phòng trôi ngược lại,
 /// mảng tường lướt qua phía trước che chỗ đổi phòng; sang gác mái Koa khuỵu, nhảy lên giường,
 /// chăn kéo lên. Thuần theo thời gian: app đưa giây đã trôi, nhận về `Shot`.
@@ -105,6 +107,8 @@ public struct KoaBedtime: Sendable {
   }
 }
 
+/// Wake-up scene, the reverse of `KoaBedtime`.
+///
 /// Cảnh Koa dậy, ngược chiều `KoaBedtime`: chăn gập về chân giường, Koa nhảy xuống, đi từ phải sang
 /// trái, phòng trôi ngược lại, mảng tường lướt qua, về đúng chỗ đứng trên sân khấu.
 public struct KoaWakeUp: Sendable {

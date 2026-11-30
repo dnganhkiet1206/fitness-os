@@ -4,6 +4,8 @@ public import Observation
 /// (`RetryPolicy`), không có hệ thứ hai cho tầng mạng.
 extension WriteFailure: Error {}
 
+/// Sends ONE record to the server. Replaying the same `entry.id` is harmless — the server deduplicates.
+///
 /// Gửi MỘT bản ghi lên server. `ASCNDBackend` hiện thực bằng Supabase (A4).
 ///
 /// Hợp đồng: phát lại cùng `entry.id` là vô hại — server bỏ trùng (upsert
@@ -29,6 +31,8 @@ extension RemoteWriter {
   public func drainCompleted() async {}
 }
 
+/// Where the queue is stored (`ASCNDStore.OutboxStore`).
+///
 /// Nơi lưu hàng đợi. `ASCNDStore.OutboxStore` hiện thực nó.
 public protocol OutboxPersistence: Sendable {
   func load() async throws -> Outbox
@@ -53,6 +57,9 @@ extension OutboxPersistence {
   public func pruneDead(now: EpochMillis) async throws -> Int { 0 }
 }
 
+/// The Record-layer send loop (ADR-0003): one sequential lane, reads `Outbox` rules, persists each
+/// step.
+///
 /// Vòng gửi của lớp Ghi nhận (ADR-0003): MỘT làn tuần tự, đọc `Outbox` (luật)
 /// và đẩy từng bước xuống đĩa.
 ///

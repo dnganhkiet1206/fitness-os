@@ -1,5 +1,7 @@
 import Foundation
 
+/// Detail of one logged session — read only, built from rows already in `HistoryBook`.
+///
 /// Chi tiết một buổi đã tập (#428) — chỉ đọc, dựng từ hàng `workout_sessions`
 /// đã có trong `HistoryBook`.
 ///
@@ -195,6 +197,8 @@ extension SessionDetail {
   }
 }
 
+/// Where the session detail screen is.
+///
 /// Màn chi tiết đang ở đâu.
 public enum SessionDetailState: Sendable, Hashable {
   /// Lịch sử chưa có gì để hiện (cache trống, server chưa trả lời).

@@ -1,5 +1,7 @@
 import Foundation
 
+/// Per-rep tempo of a 3D clip: the phases of each rep on the clip timeline (ms).
+///
 /// Nhịp từng rep của một clip 3D (C1, Kiệt 17/11): các pha của mỗi rep trên dòng thời gian của
 /// clip (mili giây), từ `tempo.json` của Motion Lab (`<bài>_demo.json` → `tempo`). Logic thuần:
 /// trình xem trong app chỉ hỏi "pha nào đang chạy", "chữ nào hiện", "chấm thở cỡ nào".

@@ -2,6 +2,8 @@ public import ASCNDCore
 import Foundation
 import Supabase
 
+/// Real `FoodLibrarySource`.
+///
 /// `FoodLibrarySource` thật — `useMyFoods` / `useCreateFoodItem` /
 /// `useUpdateFoodItem` / `useDeleteFoodItem` (`use-nutrition.ts`) trên
 /// `food_items` (RLS: món mẫu chung `user_id IS NULL` + món của chính người).

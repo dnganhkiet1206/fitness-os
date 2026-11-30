@@ -2,6 +2,8 @@ public import ASCNDCore
 import Foundation
 import Supabase
 
+/// Real `RemoteWriter`: sends ONE outbox record to Supabase and maps errors to `WriteFailure`.
+///
 /// `RemoteWriter` thật: gửi MỘT bản ghi outbox lên Supabase.
 ///
 /// Theo `applyOfflineWrite` của baseline (`offline-write.ts` @ fac9ac2):

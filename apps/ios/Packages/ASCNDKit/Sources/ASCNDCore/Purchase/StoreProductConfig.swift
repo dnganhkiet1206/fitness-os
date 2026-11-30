@@ -1,5 +1,7 @@
 import Foundation
 
+/// App Store Connect product ids, read from Info.plist (filled via `Config/Backend.xcconfig`).
+///
 /// Product ID của App Store Connect — đọc từ Info.plist, điền qua
 /// `Config/Backend.xcconfig`, cùng mẫu với `BackendConfig` (URL/key Supabase).
 ///

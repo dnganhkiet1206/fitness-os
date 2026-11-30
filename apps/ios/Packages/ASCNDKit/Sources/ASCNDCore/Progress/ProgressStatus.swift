@@ -1,6 +1,9 @@
 import Foundation
 public import Observation
 
+/// Progress as status words: six groups, each rated Good / Needs attention / Not enough data from the
+/// last 7 days.
+///
 /// Tiến bộ theo chữ trạng thái (#527, Kiệt duyệt mock `progress-status-words.html` bản 10,
 /// 22/10). Sáu nhóm, mỗi nhóm MỘT chữ — Tốt · Cần chú ý · Chưa đủ dữ liệu — so số 7 ngày
 /// TRƯỚC hôm nay (`AverageWindow`, Kiệt 27/10: hôm nay chưa xong) với mục tiêu của chính
@@ -249,6 +252,8 @@ public enum ProgressStatus {
   }
 }
 
+/// Progress data for ONE account: 7 days of daily logs, 4 weeks of weight, profile goals.
+///
 /// Số liệu Tiến bộ của MỘT tài khoản: 7 ngày `daily_logs`, 4 tuần cân, mục tiêu hồ sơ.
 /// Tập luyện đến từ lịch đã áp (Tuần của Koa) — app đưa vào khi tính.
 @MainActor @Observable

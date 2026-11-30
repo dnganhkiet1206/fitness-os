@@ -1,5 +1,8 @@
 import Foundation
 
+/// Training quest: follow the overload suggestion — at least one exercise heavier or more reps than
+/// last time.
+///
 /// Nhiệm vụ tập luyện mới (#527 phần 4, Kiệt duyệt 29/10): làm theo gợi ý tăng tải —
 /// trong buổi hôm nay, ít nhất một bài nặng hơn hay nhiều rep hơn lần trước của chính
 /// bài ấy (đúng hai lời khuyên của thẻ "Tăng tải hôm nay": thêm tạ / thêm rep).
@@ -47,6 +50,8 @@ public enum OverloadQuest {
   }
 }
 
+/// Explore the app: each feature is a one-time lifetime quest paid in coins (`x:<feature>`).
+///
 /// Khám phá app — mỗi tính năng có sẵn là một nhiệm vụ MỘT LẦN trọn đời (#527 phần 4,
 /// Kiệt duyệt 29/10: bảy việc, chỉ xu). Khoá `x:<việc>` → `reward_prices['explore:<việc>']`;
 /// server giữ "một lần" bằng `UNIQUE(user_id, ref_key)`, ngoài trần ngày. Xong rồi thì
@@ -70,6 +75,8 @@ public enum ExploreQuest: String, Sendable, Hashable, CaseIterable {
   }
 }
 
+/// Self-claimed rewards that failed for network reasons, kept to claim later.
+///
 /// Thưởng tự nhận (tăng tải, khám phá) mà lời gọi hỏng vì mạng — giữ lại để nhận bù
 /// khi có mạng / lần mở Hôm nay sau (31/10, rà mất mạng). Trước đây mất mạng đúng lúc
 /// ấy là mất: khám phá chỉ thử lại khi dùng lại tính năng, tăng tải không thử lại

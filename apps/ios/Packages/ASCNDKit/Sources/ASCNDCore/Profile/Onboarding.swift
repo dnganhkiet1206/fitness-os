@@ -1,6 +1,8 @@
 public import Foundation
 public import Observation
 
+/// Onboarding draft: screen order, skip rules, Continue-button rules (data layer only).
+///
 /// Onboarding (#424) — `components/ascnd/onboarding-flow.tsx` + cổng
 /// `app/_layout.tsx:292` @ fac9ac2. Chỉ tầng dữ liệu / ứng dụng: thứ tự màn,
 /// luật bỏ màn, luật mở nút Tiếp, câu ghi cuối. Lời văn, hình, thước là của C.
@@ -71,6 +73,8 @@ public struct OnboardingDraft: Sendable, Hashable, Codable {
   public init() {}
 }
 
+/// Onboarding flow rules — pure, so every permutation can be tested.
+///
 /// Luật của luồng — thuần, để test đủ mọi hoán vị.
 public enum OnboardingRules {
   /// Thiết kế lại 22/10 (Kiệt duyệt mock theo style màn đăng nhập): 13 màn → 6.
@@ -148,18 +152,24 @@ public enum OnboardingRules {
   }
 }
 
+/// Writes the profile when onboarding finishes (`SupabaseProfileWriter`).
+///
 /// Ghi hồ sơ khi xong (`ASCNDBackend.SupabaseProfileWriter`).
 public protocol OnboardingWriter: Sendable {
   /// `upsert profiles … onConflict: 'user_id'`. Ném `OnboardingFailure`.
   func completeOnboarding(userId: String, row: JSONValue) async throws
 }
 
+/// Reads `profiles.onboarding_completed` (`SupabaseProfileSource`).
+///
 /// Đọc cờ `profiles.onboarding_completed` (`ASCNDBackend.SupabaseProfileSource`).
 public protocol OnboardingStatusSource: Sendable {
   /// `nil` khi không có hàng hồ sơ.
   func onboardingCompleted(userId: String) async throws -> Bool?
 }
 
+/// Onboarding draft and completed flag on device, per user (`ASCNDStore`).
+///
 /// Nháp và cờ đã xong trên máy, theo người dùng (`ASCNDStore`).
 public protocol OnboardingStore: Sendable {
   func loadDraft(userId: String) async throws -> OnboardingDraft?
@@ -176,6 +186,8 @@ public enum OnboardingFailure: Error, Sendable, Hashable {
   case server(code: String?)
 }
 
+/// Post-sign-in gate: onboarding or the app.
+///
 /// Cổng sau đăng nhập: vào luồng onboarding hay vào app.
 @MainActor @Observable
 public final class OnboardingGate {
@@ -226,6 +238,8 @@ public final class OnboardingGate {
   }
 }
 
+/// One user's onboarding flow: the single source of truth for its screens.
+///
 /// Luồng onboarding của một người dùng: một nguồn sự thật cho màn của C.
 @MainActor @Observable
 public final class OnboardingController {
@@ -552,6 +566,8 @@ public final class OnboardingController {
   public func settled() async { await saves?.value }
 }
 
+/// Message shown when the final onboarding write fails.
+///
 /// Câu báo khi câu ghi cuối thất bại — `Alert.alert('ASCND', errorText(e))` của
 /// `finish` qua `useOnlineMutation` (`lib/error-copy.ts` @ fac9ac2).
 public enum OnboardingFailureCopy: String, Sendable, Hashable {
@@ -580,6 +596,8 @@ extension OnboardingFailure {
   ]
 }
 
+/// Body stats read from Apple Health for the "About you" screen. `nil` = unavailable.
+///
 /// Số đo đọc từ Apple Health cho màn Về bạn. `nil` = Health không có (hay không cho đọc).
 public struct HealthBodyStats: Sendable, Hashable {
   public var sex: FitnessCalc.Sex?

@@ -1,6 +1,8 @@
 import Foundation
 public import Observation
 
+/// Medals: which awards a user has earned and granting each exactly once.
+///
 /// Huy chương (#527) — `lib/award-grant.ts` + `readAwardSources` /
 /// `useCheckAwards` (`hooks/use-extras.ts`) + các biểu thức của `app/awards.tsx`
 /// @ fac9ac2.
@@ -267,6 +269,8 @@ public enum Awards {
   }
 }
 
+/// An earned medal.
+///
 /// Một huy chương đã có.
 public struct EarnedAward: Sendable, Hashable {
   public let key: String
@@ -283,12 +287,16 @@ public struct EarnedAward: Sendable, Hashable {
   }
 }
 
+/// Error writing a medal, carrying the PostgREST code.
+///
 /// Lỗi ghi một huy chương, mang mã PostgREST.
 public struct AwardGrantError: Error, Sendable, Hashable {
   public let code: String?
   public init(code: String?) { self.code = code }
 }
 
+/// Reads/writes for the medals screen — every call carries the session's `userId`.
+///
 /// Đọc / ghi cho màn huy chương — mọi lời gọi mang `userId` của phiên.
 public protocol AwardsSource: Sendable {
   /// `useAwards`: mới → cũ.
@@ -300,6 +308,8 @@ public protocol AwardsSource: Sendable {
     async throws(AwardGrantError)
 }
 
+/// One account's medal book: read, evaluate, grant once per screen open.
+///
 /// Sổ huy chương của một tài khoản: đọc, xét, trao một lần mỗi lần mở màn.
 @MainActor
 @Observable

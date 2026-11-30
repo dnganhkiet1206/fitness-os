@@ -1,5 +1,7 @@
 import Foundation
 
+/// Mascot room rules: prices, rewards and thresholds, locked by golden tests.
+///
 /// Luật của phòng linh vật (#527 Phase 7) — `native/src/lib/mascot-room.ts`
 /// @ fac9ac2, chép từng con số. Golden: `mascot-golden.json`
 /// (`tools/insights-golden/gen-mascot.mjs`, sinh bằng CHÍNH mã RN).
@@ -193,6 +195,8 @@ public enum MascotRules {
   }
 }
 
+/// What kind of day today is for Koa's quests.
+///
 /// Hôm nay là loại ngày nào cho nhiệm vụ của Koa (Kiệt duyệt 03/11).
 public enum QuestDay: Sendable, Hashable {
   /// Có buổi trong lịch, hay hôm nay đã tập (kể cả buổi tự do, bài tự tạo ngoài lịch).

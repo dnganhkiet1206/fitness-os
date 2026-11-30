@@ -5,6 +5,10 @@ import { clampBody, num } from "./clamp.ts";
 import { aiGate, aiPayload, corsHeaders, json, opaque, quotaExceeded, requireUser, toolArgs } from "../_shared/guard.ts";
 
 /**
+ * AI body-fat ESTIMATE from one of the caller's own progress photos, written to `body_checks` (one
+ * result per photo). Always a low–high range with confidence; not a diagnosis. Non-body or
+ * unusable photos write nothing and return `not_body`.
+ *
  * Đo cơ thể bằng AI trong Ảnh tiến trình (Kiệt duyệt 04/11): ước tính tỉ lệ mỡ từ MỘT ảnh tiến trình
  * của chính người gọi, ghi vào `body_checks` (một kết quả mỗi ảnh, đo lại thì thay).
  *

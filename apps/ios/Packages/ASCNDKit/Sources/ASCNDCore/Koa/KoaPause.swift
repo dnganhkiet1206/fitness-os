@@ -1,5 +1,8 @@
 import Foundation
 
+/// A pause with a return date (illness, travel, recovery): no training reminders and no penalties while
+/// paused.
+///
 /// Tạm nghỉ có hẹn ngày quay lại (Koa Ecosystem V2, Kiệt duyệt 02/11): ốm, đi xa, cần hồi phục.
 /// Trong lúc nghỉ: không nhắc tập, phòng Koa không bám bụi, Daily Plan chỉ gợi việc nhẹ, Tuần của
 /// Koa không tính những ngày ấy, Nhịp 30 ngày gọi tên là "tạm nghỉ". Hết hẹn thì tự hết, không cần
@@ -56,6 +59,8 @@ extension ReminderContext {
   }
 }
 
+/// The `koa_pauses` table: one row per person, overwritten, never deleted.
+///
 /// Bảng `koa_pauses` (migration `20261103120000`, deploy 03/11 khi Kiệt duyệt): mỗi người một
 /// dòng, ghi đè. Không xoá: kết thúc sớm là ghi một đợt đã qua.
 public enum KoaPauseSync {
@@ -81,6 +86,8 @@ public enum KoaPauseSync {
   }
 }
 
+/// Past pauses in the last `keepDays` days, including the current one.
+///
 /// Các đợt tạm nghỉ trong `keepDays` ngày gần nhất, cả đợt đang có (03/11). Đợt đã qua vẫn là
 /// ngày nghỉ: Nhịp 30 ngày ghi "tạm nghỉ", phòng Koa không tính bụi cho những ngày ấy, Tuần của
 /// Koa không tính chúng vào đích. Trước đây chỉ nhớ đợt đang có, nên vừa quay lại là phòng bám
@@ -117,6 +124,8 @@ public struct KoaPauseLog: Sendable, Hashable, Codable {
   }
 }
 
+/// The `koa_pause_log` table: one row per pause, keyed by (person, start day).
+///
 /// Bảng `koa_pause_log` (migration `20261104120000`, deploy 04/11 khi Kiệt duyệt): một dòng mỗi
 /// đợt, khoá (người, ngày bắt đầu). Không xoá: đợt bị huỷ ngay hôm đầu ghi `ends_on` trước
 /// `starts_on` và bị bỏ qua khi đọc. Đọc/ghi hỏng thì sổ nằm trên máy, gửi bù sau.

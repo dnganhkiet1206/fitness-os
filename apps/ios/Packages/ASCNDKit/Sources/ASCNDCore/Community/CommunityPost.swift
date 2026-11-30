@@ -1,6 +1,8 @@
 public import Foundation
 public import Observation
 
+/// Error posting a comment.
+///
 /// Lỗi khi gửi bình luận — `postingError(…, 'comment')` của RN.
 public enum CommunityCommentFailure: Error, Sendable, Hashable {
   /// 54000: trần bình luận mỗi giờ.
@@ -11,6 +13,8 @@ public enum CommunityCommentFailure: Error, Sendable, Hashable {
   case server(code: String?)
 }
 
+/// A root comment and its replies.
+///
 /// Một gốc + các câu trả lời của nó.
 public struct CommentGroup: Sendable, Hashable, Identifiable {
   public let root: CommunityComment
@@ -18,6 +22,8 @@ public struct CommentGroup: Sendable, Hashable, Identifiable {
   public var id: String { root.id }
 }
 
+/// Reads/writes for the single-post screen; everything through RLS.
+///
 /// Đọc / ghi màn một bài trên server (#527, lát 3). Mọi lệnh qua RLS.
 public protocol CommunityPostRemote: CommunityFeedRemote {
   /// Một hàng `community_posts` (cột `CommunityFeed.postColumns`), `nil` khi
@@ -46,6 +52,8 @@ public protocol CommunityPostRemote: CommunityFeedRemote {
   func appeal(commentId: String, message: String) async throws
 }
 
+/// Single post screen with comments.
+///
 /// Màn một bài + bình luận (`app/community-post.tsx`, `useCommunityPost`,
 /// `useComments`, `useAddComment` @ fac9ac2).
 ///

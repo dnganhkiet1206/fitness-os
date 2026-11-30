@@ -1,5 +1,7 @@
 public import Foundation
 
+/// Workout builder draft — pure part; writing is `PlanEditor.create`.
+///
 /// Bản nháp của builder buổi tập (#527 Phase 2) — phần thuần của
 /// `app/workout-builder.tsx` @ fac9ac2. Ghi là việc của `PlanEditor.create`.
 ///

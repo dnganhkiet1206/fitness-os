@@ -1,5 +1,7 @@
 public import Foundation
 
+/// Koa's trophy shelf and milestone frames.
+///
 /// Kệ cúp và khung mốc trong phòng Koa (#792). Theo mock A, Kiệt giao E quyết ngày 04/11 (#527):
 /// - cúp vàng đặt vào chỗ trống sẵn có trên kệ cho các kỷ lục thật mới nhất, tối đa `maxCups`;
 /// - khung mốc nhỏ trên tường cho buổi đầu, tuần đủ buổi đầu tiên và lần lên hạng gần nhất;
@@ -263,6 +265,8 @@ public enum KoaShelf {
   }
 }
 
+/// Reads history to recompute the shelf's records.
+///
 /// Đọc lịch sử để tính lại kỷ lục của kệ cúp: ngày và set của các buổi gần nhất.
 public enum KoaShelfSync {
   /// Cùng cửa sổ với lúc chốt buổi (`PersonalRecords.historyLimit` buổi gần nhất).

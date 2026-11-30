@@ -2,6 +2,8 @@ public import ASCNDCore
 import Foundation
 import Supabase
 
+/// Calls Edge Functions via supabase-swift; no call without a valid session.
+///
 /// Gọi edge function qua supabase-swift (`callEdge` của `lib/edge.ts`).
 ///
 /// Như RN: chưa có phiên (hoặc không làm mới được) thì không gọi — `unauthorised`;

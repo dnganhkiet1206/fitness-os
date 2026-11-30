@@ -1,5 +1,7 @@
 public import Foundation
 
+/// Training stats on the user's own athlete card, computed from on-device history.
+///
 /// Chỉ số tập luyện trên thẻ vận động viên của CHÍNH MÌNH (15/10, chủ dự án: trang
 /// cá nhân cần chất gym) — tính từ lịch sử buổi tập trên máy (`HistoryBook`, 90
 /// ngày, local-first). Người khác: chờ server có chỉ số công khai.

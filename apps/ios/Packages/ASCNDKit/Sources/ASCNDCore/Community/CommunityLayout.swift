@@ -1,5 +1,7 @@
 import Foundation
 
+/// Community feed layout (sections, numbered trending block).
+///
 /// Bố cục feed Cộng đồng kiểu Apple News pha Instagram (15/10, chủ dự án duyệt
 /// mock): mỗi bài một CHUYÊN MỤC có logo; khối "Thịnh hành" đánh số; phần còn
 /// lại xếp nhịp thẻ lớn → thẻ hàng → lưới hai cột, không để hai bài cùng

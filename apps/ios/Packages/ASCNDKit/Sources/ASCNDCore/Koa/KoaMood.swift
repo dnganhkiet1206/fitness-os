@@ -1,3 +1,5 @@
+/// Koa's mood engine: Today's face changes with the user's REAL day.
+///
 /// Bộ máy cảm xúc của Koa (#527, Koa đợt 1, Kiệt duyệt 19/10) — Koa ở Hôm nay
 /// đổi nét mặt theo ngày THẬT của người dùng, chỉ dùng 11 biểu cảm × 6 tư thế đã vẽ.
 ///

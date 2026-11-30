@@ -1,3 +1,5 @@
+/// Mascot emotion → Koa's pose.
+///
 /// Cảm xúc của linh vật → dáng của Koa (#527, K4) — `koaStateFor`
 /// (`lib/koa-emotion.ts`) và `wornFrom` (`mascot-figure.tsx`) @ fac9ac2.
 public enum KoaEmotion {

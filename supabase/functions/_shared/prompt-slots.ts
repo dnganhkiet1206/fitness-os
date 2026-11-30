@@ -1,3 +1,7 @@
+// Prompt templates: language swaps plus a slot for user data, so translating the template never
+// rewrites user-entered text (KOA-T37). Reads no env vars, so CI tests load it without
+// permissions.
+//
 // Khuôn prompt: đổi chữ theo ngôn ngữ + chỗ giữ dữ liệu người dùng (KOA-T37). Không đọc
 // biến môi trường — test Deno của CI nạp được mà không cần quyền.
 

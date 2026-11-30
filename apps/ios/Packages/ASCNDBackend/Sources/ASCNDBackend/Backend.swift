@@ -1,6 +1,8 @@
 public import Foundation
 public import Supabase
 
+/// One Supabase client for the whole app; the session lives in the Keychain.
+///
 /// Một client Supabase cho cả app.
 ///
 /// Phiên đăng nhập: supabase-swift mặc định lưu trong Keychain trên nền Apple
@@ -64,6 +66,8 @@ public final class Backend: Sendable {
   }
 }
 
+/// In-memory session storage (UI-test mode): gone when the app quits, never touches the Keychain.
+///
 /// Kho phiên trong bộ nhớ (chế độ UI test): mất khi app tắt, không đụng Keychain.
 final class InMemoryAuthStorage: AuthLocalStorage, @unchecked Sendable {
   private let lock = NSLock()

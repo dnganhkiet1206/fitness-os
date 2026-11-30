@@ -1,5 +1,7 @@
 import Foundation
 
+/// Greeting and today's summary for the assistant tab (up to three lines).
+///
 /// Lời chào + tóm tắt hôm nay của tab Trợ lý (#527) — `lib/assistant-brief.ts`
 /// @ fac9ac2.
 ///

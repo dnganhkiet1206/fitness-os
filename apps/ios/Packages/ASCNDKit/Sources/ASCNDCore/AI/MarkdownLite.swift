@@ -1,5 +1,7 @@
 import Foundation
 
+/// Minimal markdown the coach actually writes: headings, bullets, numbered lists, bold.
+///
 /// `components/ascnd/markdown-lite.tsx` @ fac9ac2 — phần markdown mà coach
 /// thật sự viết: tiêu đề `#`/`##`/`###`, gạch đầu dòng `-`/`*`, danh sách
 /// `1.`/`1)`, chữ đậm `**…**`. Mỗi dòng một khối, dòng trống là một khoảng.

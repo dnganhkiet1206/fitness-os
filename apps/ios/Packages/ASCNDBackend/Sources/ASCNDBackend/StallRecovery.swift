@@ -1,5 +1,8 @@
 public import Foundation
 
+/// Recovers from a dead HTTP/2 connection that made the app report "Offline" while the network was
+/// fine.
+///
 /// Kết nối HTTP/2 chết thì app báo "Offline" dù mạng vẫn có (audit 28/10).
 ///
 /// Log simulator: mọi request tới Supabase dồn vào MỘT kết nối đã chết

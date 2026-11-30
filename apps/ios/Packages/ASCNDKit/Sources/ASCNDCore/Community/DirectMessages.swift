@@ -1,6 +1,8 @@
 public import Foundation
 public import Observation
 
+/// Direct messages between users (UI built; feature deferred by Product Decision V1).
+///
 /// Nhắn tin giữa người dùng (15/10, chủ dự án duyệt mock: hộp thư + hội thoại).
 /// Server CHƯA có (xem `docs/design/community/MESSAGING-PLAN.md`): lõi chỉ nói
 /// chuyện với `DMSource`; bản Debug cắm nguồn giả sau cờ `ASCND_FAKE_DM=1`, bản
@@ -142,9 +144,13 @@ public protocol DMSource: Sendable {
   func markRead(threadId: String, userId: String) async throws
 }
 
+/// Marks a source as sample data (Debug fake source).
+///
 /// Đánh dấu một nguồn là dữ liệu mẫu (nguồn giả của bản Debug).
 public protocol DMSampleSource: DMSource {}
 
+/// DM inbox.
+///
 /// Hộp thư.
 @MainActor
 @Observable
@@ -189,6 +195,8 @@ public final class DMInboxBook {
   }
 }
 
+/// One DM conversation.
+///
 /// Một hội thoại.
 @MainActor
 @Observable

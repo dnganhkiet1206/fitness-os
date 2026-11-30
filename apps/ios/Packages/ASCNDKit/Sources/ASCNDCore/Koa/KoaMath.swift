@@ -1,5 +1,7 @@
 import Foundation
 
+/// Pure maths of Koa's renderer (matrices, CSS curves, keyframe sampling).
+///
 /// Toán thuần của bộ dựng hình Koa (#527, K1) — chép nguyên văn từ
 /// `koa-figure.tsx` (ma trận, đường cong CSS, lấy mẫu keyframe, `parseOps` /
 /// `parseAnim`), `koa-frame.ts`, `koa-pose.ts`, `koa-dress.ts`,

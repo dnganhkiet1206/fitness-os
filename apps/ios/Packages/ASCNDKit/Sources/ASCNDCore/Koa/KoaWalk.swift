@@ -1,5 +1,7 @@
 import Foundation
 
+/// Koa walking in the room: position, velocity, steps, feet and facing.
+///
 /// Koa đi trong phòng (29/10): mô hình đi bộ thuần — vị trí trên sàn, vận tốc có tăng /
 /// giảm tốc, nhịp bước, hai bàn chân, hướng mặt, nhảy lên / xuống bục. App chỉ việc gọi
 /// `step` mỗi khung rồi đưa `pose` cho `KoaRender` (dời / nhấc từng bàn chân, nhún thân,

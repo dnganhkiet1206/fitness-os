@@ -1,4 +1,7 @@
 /**
+ * The coach answers only within health and fitness, and never says what model it runs on — a
+ * prompt rule plus a server-side output check.
+ *
  * Coach chỉ trả lời trong phạm vi sức khoẻ, và không bao giờ nói mình chạy bằng gì.
  *
  * ── hai lớp, và điều mỗi lớp THẬT SỰ mua được ──

@@ -1,6 +1,8 @@
 public import Foundation
 public import Observation
 
+/// Weekly review: the computed part (numbers, charts, recommendations), locked by golden tests.
+///
 /// Tổng kết tuần (#527) — phần tính của `app/weekly-review.tsx` @ fac9ac2.
 /// Golden: `weekly-golden.json` (`tools/insights-golden/gen-weekly.mjs`, chép
 /// nguyên văn biểu thức của màn + CHÍNH `nutrition-mean.ts`, `readiness-week.ts`,
@@ -371,6 +373,9 @@ public enum WeeklyReview {
   static func num(_ x: Double) -> String { ReadinessEngine.jsString(x) }
 }
 
+/// AI analysis of one week (`ai-weekly-review`), decoded leniently — model-written text may be
+/// incomplete.
+///
 /// Phân tích AI của một tuần (`AIAnalysis` — kết quả của `ai-weekly-review`).
 ///
 /// Đọc khoan dung: thiếu trường thì rỗng, mục lạ bỏ qua — chữ do mô hình viết,
@@ -429,6 +434,8 @@ public struct WeeklyAnalysis: Sendable, Hashable {
   }
 }
 
+/// Weekly reviews of ONE account, week by week. Closed when the session changes.
+///
 /// Tổng kết của MỘT tài khoản, từng tuần một. Đóng khi phiên đổi — kết quả về
 /// sau không được áp.
 @MainActor @Observable

@@ -1,3 +1,5 @@
+/// Smart rescheduling of the week (UI pending owner review).
+///
 /// Dời lịch thông minh (29/11, Kiệt chọn; mock `docs/design/mocks/dp-reflow-week.html` bản 2 — CHỜ DUYỆT,
 /// phần giao diện chưa làm). Lời hứa V1: "giúp tôi tiếp tục khi lịch sống bị đảo lộn".
 ///

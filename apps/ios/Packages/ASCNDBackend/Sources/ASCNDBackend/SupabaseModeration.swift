@@ -2,6 +2,8 @@ public import ASCNDCore
 import Foundation
 import Supabase
 
+/// Community moderation through `mod_*` RPCs.
+///
 /// Bảng kiểm duyệt Cộng đồng qua RPC `mod_*` (#915) — cùng hợp đồng với
 /// `use-admin.ts` (RN web, A 03/10) trên migration
 /// `20261007130000_community_admin.sql` (+ `counted` của

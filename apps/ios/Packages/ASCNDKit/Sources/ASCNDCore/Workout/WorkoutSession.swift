@@ -1,5 +1,7 @@
 public import Foundation
 
+/// One set as written to `workout_sessions.sets`.
+///
 /// Một set như được ghi vào `workout_sessions.sets`.
 public struct SessionSet: Sendable, Hashable {
   public let exerciseId: String
@@ -21,6 +23,8 @@ public struct SessionSet: Sendable, Hashable {
   }
 }
 
+/// A finished session — exactly one `workout_sessions` row, written through the outbox (ADR-0003).
+///
 /// Một buổi tập đã chốt — đúng một hàng `workout_sessions`.
 ///
 /// Bản native ghi MỌI buổi qua outbox (ADR-0003), nên hình dạng là của đường

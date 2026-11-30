@@ -1,3 +1,5 @@
+/// Weekly plan screen — pure part; writes go through `PlanEditor`.
+///
 /// Màn kế hoạch tuần (#527 Phase 2) — phần thuần của
 /// `components/ascnd/week-plan.tsx` @ fac9ac2. Ghi qua `PlanEditor`
 /// (`assign` / `setDeload`); trạng thái ngày là `WorkoutPlanning.plan`

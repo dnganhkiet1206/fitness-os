@@ -1,5 +1,7 @@
 import Foundation
 
+/// User-side comment moderation: report reasons and actions.
+///
 /// Kiểm duyệt bình luận phía người dùng (#527, lát 4) — menu nhấn giữ của
 /// `app/community-post.tsx:229-253`, `useDeleteComment` / `useReport` /
 /// `useHiddenReasons` / `useRequestReview` (`hooks/use-community.ts:669`,
@@ -12,6 +14,8 @@ public enum CommunityReportReason: String, Sendable, Hashable, CaseIterable {
   case spam, harassment, inappropriate, misleading, other
 }
 
+/// Errors of delete / report / appeal — one message each.
+///
 /// Lỗi của xoá / báo cáo / kháng nghị — mỗi loại một câu.
 public enum CommunityModerationFailure: Error, Sendable, Hashable {
   case offline
@@ -22,6 +26,8 @@ public enum CommunityModerationFailure: Error, Sendable, Hashable {
   case server(code: String?)
 }
 
+/// One row of `community_my_hidden_reasons()`.
+///
 /// Một dòng của `community_my_hidden_reasons()` — `HiddenReason` của RN.
 public struct CommunityHiddenReason: Sendable, Hashable {
   public let postId: String?
@@ -77,6 +83,8 @@ public struct CommunityHiddenReason: Sendable, Hashable {
   }
 }
 
+/// Pure part of the hidden-content notice.
+///
 /// Phần thuần của `HiddenNotice`.
 public enum HiddenNotice {
   /// Dòng "vì sao": `nCmHiddenWhy` (có lý do) / `nCmHiddenWhyN` (không), chỉ

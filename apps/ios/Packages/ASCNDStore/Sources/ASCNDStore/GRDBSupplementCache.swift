@@ -2,6 +2,8 @@ public import ASCNDCore
 import Foundation
 import GRDB
 
+/// `SupplementCache` on SQLite — supplement list per user.
+///
 /// `SupplementCache` trên SQLite — danh sách thực phẩm bổ sung theo người dùng
 /// (#527 Phase 3), cùng bảng `read_cache` và chốt tài khoản (#431).
 public final class GRDBSupplementCache: SupplementCache {
