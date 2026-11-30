@@ -69,14 +69,32 @@ Each claim below was checked against the diff `60f5d690..HEAD`, not assumed:
 
 ## 3. CI evidence
 
-<!-- CI STATUS — filled in Phase 6 after the watch completes. -->
+Run on PR head `0d462ff9` (2026-11-30 06:43 UTC; `gh pr checks 1061`):
 
 | Job | Status | Duration |
 |---|---|---|
-| core-linux | _pending at time of writing_ | — |
-| gate | _pending at time of writing_ | — |
-| swiftlint | _pending at time of writing_ | — |
-| app-macos | _pending at time of writing_ | — |
+| core-linux | pass | 4m18s |
+| swiftlint | pass | 1m22s |
+| app-macos | **fail** — 4 Swift compile errors, all fixed in Phase 6 (`c689ac12`) | 16m54s |
+| gate | **fail** — 1/343 steps (`native-motion-audit`), fixed in Phase 6 (`c689ac12`) | 16m21s |
+
+The two failures, both introduced by the mission itself and both fixed in Phase 6
+(CI must re-run after the coordinator pushes — Phase 6 does not push):
+
+1. **app-macos:** `Button { tapTick += 1; onX() } { ... }` at `KoaRestScreen.swift`
+   :213/:225/:332 and `WorkoutFocusViews.swift:256` — two unlabeled trailing
+   closures, which Swift rejects ("consecutive statements on a line must be
+   separated by ';'"). Fixed by adding `label:` to the second closure (the form
+   `RestCard.swift` already used). This is the third SwiftUI-API-shape failure on
+   this PR caught only by `app-macos` (after `SensoryFeedback.ImpactWeight` and
+   the `sensoryFeedback(_:trigger:condition:)` gate form).
+2. **gate:** `native-motion-audit` flagged `RecordCelebrationView.swift:98-99` —
+   the two `withAnimation` calls sit 10 lines below `if reduceMotion`, outside the
+   audit's 5-line window (Phase 4's comment pushed them down; at base they were 4
+   lines below, inside the window). Fixed by routing both through
+   `DSMotion.animation(..., reduceMotion:)` and dropping the now-redundant
+   `if/else` (gate returns `nil` → instant assignment, identical behaviour).
+   Verified locally: `native-motion-audit.mjs` now reports XANH (913 files).
 
 What CI does and does not prove: `core-linux` runs the pure-logic tests
 (`DSMotionTokensTests`, `DSHapticsTests`) on Linux; `app-macos` compiles the full
