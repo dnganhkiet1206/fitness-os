@@ -133,7 +133,7 @@ struct SmartGoalsView: View {
     .transition(.move(edge: .bottom).combined(with: .opacity))
     .task(id: kcal) {
       try? await Task.sleep(for: .seconds(8))
-      withAnimation(DSMotion.animation(.easeOut(duration: 0.25), reduceMotion: reduceMotion)) { applied = nil }
+      withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { applied = nil }
     }
   }
 

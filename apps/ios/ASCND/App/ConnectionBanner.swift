@@ -56,9 +56,9 @@ struct ConnectionBanner: View {
             sub: nil, offline: false)
       }
     }
-    .animation(DSMotion.animation(.easeInOut(duration: DSMotion.transitionDuration), reduceMotion: reduceMotion),
+    .animation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion),
       value: services.net.status)
-    .animation(DSMotion.animation(.easeInOut(duration: DSMotion.transitionDuration), reduceMotion: reduceMotion),
+    .animation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion),
       value: showsSent)
     .onChange(of: pending, initial: true) { _, count in
       if count > 0, services.net.status != .online { waitedOffline = true }

@@ -138,7 +138,7 @@ struct ProgressPhotosView: View {
       Button("common.cancel", role: .cancel) {}
       Button("photos.delete.confirm", role: .destructive) { Task { await delete(p) } }
     }
-    .sensoryFeedback(.selection, trigger: selected)
+    .dsHaptic(.selection, trigger: selected)
   }
 
   // MARK: - Ô ảnh

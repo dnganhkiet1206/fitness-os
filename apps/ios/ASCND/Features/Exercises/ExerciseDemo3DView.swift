@@ -492,7 +492,7 @@
           Spacer(minLength: DS.Spacing.sm)
           if bodySkins.ready, !legendCollapsed, legend.contains(where: { !$0.roleKey.hasSuffix(".primary") }) {
             Button {
-              withAnimation(reduceMotion ? nil : .smooth(duration: 0.2)) { hideSecondary.toggle() }
+              withAnimation(DSMotion.animation(DSMotion.fastState, reduceMotion: reduceMotion)) { hideSecondary.toggle() }
             } label: {
               Label(hideSecondary ? "eg.demo3d.showSecondary" : "eg.demo3d.hideSecondary",
                     systemImage: hideSecondary ? "eye" : "eye.slash")
@@ -672,7 +672,7 @@
 
     /// Đổi giữa động tác đúng (nil) và một clip lỗi sai, tại chỗ (C2, 17/11).
     private func showMistake(_ id: String?) {
-      withAnimation(reduceMotion ? nil : .smooth(duration: 0.25)) {
+      withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) {
         mistakeID = id
         showTips = false
         selectedTip = nil

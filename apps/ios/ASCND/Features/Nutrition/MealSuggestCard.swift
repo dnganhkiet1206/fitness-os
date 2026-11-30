@@ -119,7 +119,7 @@ struct MealSuggestCard: View {
     return VStack(alignment: .leading, spacing: DS.Spacing.xs) {
       HStack(alignment: .top, spacing: DS.Spacing.sm) {
         Button {
-          withAnimation(DSMotion.animation(.snappy, reduceMotion: reduceMotion)) { open = isOpen ? nil : s.id }
+          withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { open = isOpen ? nil : s.id }
         } label: {
           VStack(alignment: .leading, spacing: 3) {
             Text(verbatim: s.name)
@@ -163,7 +163,9 @@ struct MealSuggestCard: View {
         }
         .buttonStyle(.plain)
         .disabled(isAdded)
-        .sensoryFeedback(.success, trigger: isAdded)
+        // Thêm một món gợi ý vào bữa: rung nhấn `.button`, không phải
+        // `.success` — bữa còn chưa chốt, đây chưa phải hoàn thành.
+        .dsHaptic(.button, trigger: isAdded)
       }
       if isOpen {
         if !s.description.isEmpty {

@@ -148,7 +148,7 @@ struct WeightTrendCard: View {
         if entries.count > Self.collapsed {
           Divider().opacity(0.6)
           Button {
-            withAnimation(DSMotion.animation(.snappy, reduceMotion: reduceMotion)) { showsAll.toggle() }
+            withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { showsAll.toggle() }
           } label: {
             Text(showsAll ? String(localized: "wt.log.less") : String(localized: "wt.log.all \(entries.count)"))
               .font(DS.TextStyle.footnote.weight(.semibold))
@@ -259,7 +259,7 @@ struct WeightTrendCard: View {
         BodyTrendChart(
           points: pts, goal: book.goalKg.map { unit.convert($0) }, height: 150,
           selection: $scrubDate, selected: picked)
-          .sensoryFeedback(.selection, trigger: scrubbed(points)?.date)
+          .dsHaptic(.selection, trigger: scrubbed(points)?.date)
           .accessibilityElement(children: .ignore)
           .accessibilityLabel(Text(String(localized: "wh.body.weight")))
       }
@@ -277,7 +277,7 @@ struct WeightTrendCard: View {
       ForEach(WeightTrend.Range.allCases, id: \.self) { r in
         let on = range == r
         Button {
-          withAnimation(DSMotion.animation(.snappy, reduceMotion: reduceMotion)) { range = r }
+          withAnimation(DSMotion.animation(DSMotion.selection, reduceMotion: reduceMotion)) { range = r }
         } label: {
           Text(Self.rangeLabel(r))
             .font(DS.TextStyle.footnote.weight(.semibold))
@@ -289,7 +289,7 @@ struct WeightTrendCard: View {
         .accessibilityAddTraits(on ? .isSelected : [])
       }
     }
-    .sensoryFeedback(.selection, trigger: range)
+    .dsHaptic(.selection, trigger: range)
   }
 
   // MARK: - BMI
@@ -430,11 +430,11 @@ struct WeightGoalSheet: View {
         .padding(.vertical, 6)
         .background(WeightTrendCard.tint.opacity(0.12), in: Capsule())
         .opacity(currentKg == nil ? 0 : 1)
-        .animation(DSMotion.animation(.snappy, reduceMotion: reduceMotion), value: intentLine)
+        .animation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion), value: intentLine)
 
       BathroomScale(value: value, unit: unit.label)
         .frame(width: 250, height: 250)
-        .animation(reduceMotion ? nil : .spring(duration: 0.45, bounce: 0.25), value: value)
+        .animation(DSMotion.animation(DSMotion.emphasis, reduceMotion: reduceMotion), value: value)
         .padding(.vertical, DS.Spacing.md)
         .accessibilityHidden(true)
 
@@ -443,7 +443,7 @@ struct WeightGoalSheet: View {
           .font(DS.TextStyle.number(48, .largeTitle).weight(.bold))
           .monospacedDigit()
           .contentTransition(.numericText(value: value))
-          .animation(DSMotion.animation(.snappy(duration: 0.2), reduceMotion: reduceMotion), value: value)
+          .animation(DSMotion.animation(DSMotion.count, reduceMotion: reduceMotion), value: value)
         Text(verbatim: unit.label)
           .font(DS.TextStyle.number(18, .title3))
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
@@ -496,7 +496,7 @@ struct WeightGoalSheet: View {
     .onAppear { tick = seed }
     // Mỗi vạch rung nhẹ; qua một đơn vị nguyên rung chắc hơn (RN: selection /
     // light) — cú kéo có "khấc" để cảm.
-    .sensoryFeedback(trigger: tick) { old, new in
+    .dsHaptic(trigger: tick) { old, new in
       guard let old, let new else { return nil }
       return Int((Double(old) / 10).rounded(.down)) != Int((Double(new) / 10).rounded(.down))
         ? .impact(weight: .medium, intensity: 0.8) : .selection
@@ -514,7 +514,7 @@ struct WeightGoalSheet: View {
 
   private func step(_ by: Int) {
     let next = min(maxTick, max(minTick, current + by))
-    withAnimation(DSMotion.animation(.snappy, reduceMotion: reduceMotion)) { tick = next }
+    withAnimation(DSMotion.animation(DSMotion.fastState, reduceMotion: reduceMotion)) { tick = next }
   }
 
   private func stepButton(_ symbol: String, _ by: Int) -> some View {
