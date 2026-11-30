@@ -128,6 +128,8 @@ struct ExercisesView: View {
         }
     }
       .navigationTitle(Text("ex.title"))
+      // Gọn (Kiệt 29/11 "làm mục tìm kiếm cho gọn lại"): tiêu đề nhỏ trên thanh, nhường chỗ cho danh sách.
+      .navigationBarTitleDisplayMode(.inline)
       .ascndPage()
       .toolbar {
         ToolbarItem(placement: .primaryAction) {
@@ -196,7 +198,7 @@ struct ExercisesView: View {
   private var searchField: some View {
     HStack(spacing: 10) {
       Image(systemName: "magnifyingglass")
-        .font(.system(size: 16, weight: .semibold))
+        .font(.system(size: 15, weight: .semibold))
         .foregroundStyle(MascotRoomView.signalColor(.workout))
         .accessibilityHidden(true)
       TextField(text: $search, prompt: Text(String(localized: "ex.search"))) {
@@ -221,11 +223,12 @@ struct ExercisesView: View {
     }
     .padding(.leading, 18)
     .padding(.trailing, search.isEmpty ? 18 : 4)
-    .frame(minHeight: 52)
+    .frame(minHeight: 44)
     .background(Capsule().fill(.regularMaterial))
     .overlay(Capsule().strokeBorder(MascotRoomView.signalColor(.workout).opacity(0.55), lineWidth: 1.5))
     .padding(.horizontal, DS.Spacing.md)
-    .padding(.vertical, DS.Spacing.sm)
+    .padding(.top, DS.Spacing.xs)
+    .padding(.bottom, 6)
   }
 
   /// Lọc theo nhóm cơ — danh sách ~900 bài, cuộn tìm theo mục là quá dài.
@@ -267,8 +270,8 @@ struct ExercisesView: View {
         .labelStyle(ChipLabelStyle())
         .font(DS.TextStyle.footnote.weight(on ? .bold : .medium))
         .foregroundStyle(on ? Color.white : DS.Color.foreground.swiftUI)
-        .padding(.horizontal, DS.Spacing.md)
-        .frame(minHeight: 40)
+        .padding(.horizontal, 14)
+        .frame(minHeight: 34)
         .background(Capsule().fill(on ? AnyShapeStyle(rose) : AnyShapeStyle(.regularMaterial)))
         .overlay(Capsule().strokeBorder(on ? Color.clear : DS.Color.border.swiftUI, lineWidth: 1))
         .frame(minHeight: 44)
@@ -350,20 +353,7 @@ struct ExercisesView: View {
       if !memory.recent.isEmpty {
         Section {
           ForEach(memory.recent, id: \.self) { q in
-            Button {
-              search = q
-              debounced = q
-              memory.recordSearch(q)
-            } label: {
-              Label {
-                Text(verbatim: q).foregroundStyle(DS.Color.foreground.swiftUI)
-              } icon: {
-                Image(systemName: "clock.arrow.circlepath").foregroundStyle(DS.Color.mutedForeground.swiftUI)
-              }
-              .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
-              .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
+            suggestionLine(q, icon: "clock.arrow.circlepath")
             .swipeActions {
               Button(role: .destructive) {
                 memory.removeRecent(q)
@@ -384,20 +374,48 @@ struct ExercisesView: View {
       }
       if !mine.isEmpty {
         Section {
-          ForEach(mine) { e in row(e) }
+          ForEach(mine) { e in suggestionLine(e.displayName, icon: "figure.strengthtraining.traditional") }
         } header: {
           Text(String(localized: "ex.search.yours"))
         }
       }
       if !popular.isEmpty {
         Section {
-          ForEach(Array(popular)) { e in row(e) }
+          ForEach(Array(popular)) { e in suggestionLine(e.displayName, icon: "chart.line.uptrend.xyaxis") }
         } header: {
           Text(String(localized: "ex.search.trending"))
         }
       }
     }
+    .environment(\.defaultMinListRowHeight, 40)
     .scrollDismissesKeyboard(.interactively)
+  }
+
+  /// Một dòng gợi ý gọn (như gợi ý tìm của YouTube): biểu tượng nhỏ + chữ; chạm là tìm chữ ấy.
+  private func suggestionLine(_ text: String, icon: String) -> some View {
+    Button {
+      search = text
+      debounced = text
+      memory.recordSearch(text)
+    } label: {
+      HStack(spacing: 12) {
+        Image(systemName: icon)
+          .font(.footnote.weight(.semibold))
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+          .frame(width: 20)
+        Text(verbatim: text)
+          .font(DS.TextStyle.body)
+          .foregroundStyle(DS.Color.foreground.swiftUI)
+          .lineLimit(1)
+        Spacer(minLength: 0)
+        Image(systemName: "arrow.up.left")
+          .font(.caption.weight(.semibold))
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI.opacity(0.7))
+      }
+      .frame(minHeight: 40)
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
   }
 
   /// Thẻ A (Kiệt duyệt 15/11): poster 3D khi có, nhóm cơ chính + dụng cụ.

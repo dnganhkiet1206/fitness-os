@@ -84,6 +84,18 @@ private struct StatusBarScrim: ViewModifier {
             Rectangle().fill(DS.Color.background.swiftUI)
           } else {
             PureBlur(scheme: scheme)
+              // Tối: nội dung chìm dần vào nền như Apple Music (Kiệt 29/11) — nhoè thuần trên nền
+              // tối chỉ thành một dải xám. Sáng giữ nhoè không tô (13/10).
+              .overlay {
+                if scheme == .dark {
+                  LinearGradient(
+                    stops: [
+                      .init(color: DS.Color.background.swiftUI.opacity(0.92), location: 0),
+                      .init(color: DS.Color.background.swiftUI.opacity(0.6), location: 0.6),
+                      .init(color: .clear, location: 1),
+                    ], startPoint: .top, endPoint: .bottom)
+                }
+              }
           }
         }
         .frame(height: top + 20)
