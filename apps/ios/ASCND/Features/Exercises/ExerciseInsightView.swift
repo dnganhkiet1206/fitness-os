@@ -96,7 +96,7 @@ struct ExerciseInsightView: View {
             EmptyView()
           }
           .pickerStyle(.segmented)
-          .sensoryFeedback(.selection, trigger: scope)
+          .dsHaptic(.selection, trigger: scope)
           summaryCard
         }
 
@@ -253,7 +253,7 @@ struct InsightCard: View {
     .buttonStyle(.plain)
     .accessibilityLabel(Text(verbatim: "\(i.exerciseName) — \(Self.trendName(i.trend))"))
     .accessibilityValue(Text(open ? LocalizedStringKey("xi.a11y.expanded") : LocalizedStringKey("xi.a11y.collapsed")))
-    .sensoryFeedback(.selection, trigger: open)
+    .dsHaptic(.selection, trigger: open)
   }
 
   private var head: some View {

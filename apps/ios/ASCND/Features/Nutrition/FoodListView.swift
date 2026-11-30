@@ -466,7 +466,7 @@ struct StarredFoodRow<Content: View>: View {
           .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
-      .sensoryFeedback(.selection, trigger: on)
+      .dsHaptic(.selection, trigger: on)
       .accessibilityLabel(Text(verbatim: [String(localized: "logMeal.a11y.favorite"), pending ? String(localized: "state.pending") : nil]
         .compactMap { $0 }.joined(separator: ", ")))
       .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)

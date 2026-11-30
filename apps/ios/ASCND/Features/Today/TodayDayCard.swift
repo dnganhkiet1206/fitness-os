@@ -73,7 +73,7 @@ struct TodayDayCard: View {
         Text(verbatim: String(localized: "day.card.progress \("\(progress.done)/\(progress.total)")"))
           .font(.system(size: pt13, weight: pending ? .regular : .bold))
           .contentTransition(.numericText(value: Double(progress.done)))
-          .animation(reduceMotion ? nil : .easeOut(duration: 0.6), value: progress.done)
+          .animation(DSMotion.animation(DSMotion.count, reduceMotion: reduceMotion), value: progress.done)
           .foregroundStyle(pending ? DS.Color.mutedForeground.swiftUI : DS.Color.readinessGreen.swiftUI)
       }
       .padding(.horizontal, 4)
@@ -152,8 +152,7 @@ struct TodayDayCard: View {
               .foregroundStyle(DS.Color.foreground.swiftUI)
               .lineLimit(1).minimumScaleFactor(0.7)
               // Số lăn như ở Dinh dưỡng khi vừa ghi ("8 / 65 oz" → "16 / 65 oz") — Kiệt 22/10.
-              .contentTransition(.numericText())
-              .animation(reduceMotion ? nil : .easeOut(duration: 0.6), value: t.detail)
+              .dsCount(value: t.detail, reduceMotion: reduceMotion)
             // Không lặp: số liệu đã là "Chưa ghi" thì bỏ dòng trạng thái.
             if Self.badgeText(t)?.lowercased() != t.detail.lowercased() { status(t) }
             if t.item == .meal, let planNext {

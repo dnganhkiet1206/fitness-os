@@ -59,10 +59,10 @@ struct BrandLockup: View {
 
   /// Mờ hẳn (0,3 s) → đổi nội dung → hiện lại (0,35 s).
   private func swap(to intelligence: Bool) async {
-    withAnimation(reduceMotion ? nil : .easeIn(duration: 0.3)) { visible = false }
+    withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { visible = false }
     try? await Task.sleep(for: .milliseconds(320))
     showsIntelligence = intelligence
-    withAnimation(reduceMotion ? nil : .easeOut(duration: 0.35)) { visible = true }
+    withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { visible = true }
   }
 
   /// Cùng cỡ với logo mặc định (chủ dự án: "cỡ chữ và logo phải tương đương bản

@@ -56,7 +56,7 @@ struct PlanWizardView: View {
           }
         }
         .padding(DS.Spacing.md)
-        .animation(reduceMotion ? nil : .smooth(duration: 0.3), value: step)
+        .animation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion), value: step)
       }
       .scrollDismissesKeyboard(.interactively)
       .ascndPage()

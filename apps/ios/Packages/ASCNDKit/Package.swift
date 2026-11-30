@@ -47,6 +47,14 @@ let package = Package(
       resources: [.copy("Fixtures")],
       swiftSettings: swiftSettings
     ),
+    // DesignSystem: chỉ test phần thuần (token, bảng rung) chạy được trên
+    // Linux; test SwiftUI (cổng Reduce Motion) nằm sau `#if canImport(SwiftUI)`
+    // trong cùng file test và chỉ chạy trên macOS.
+    .testTarget(
+      name: "ASCNDDesignSystemTests",
+      dependencies: ["ASCNDDesignSystem"],
+      swiftSettings: swiftSettings
+    ),
   ],
   swiftLanguageModes: [.v6]
 )

@@ -183,12 +183,12 @@ public struct WorkoutHistoryView: View {
       }
       .padding(.horizontal, DS.Spacing.md)
     }
-    .sensoryFeedback(.selection, trigger: filter)
+    .dsHaptic(.selection, trigger: filter)
   }
 
   private func chip(_ title: String, on: Bool, action: @escaping () -> Void) -> some View {
     Button {
-      withAnimation(DSMotion.animation(.snappy, reduceMotion: reduceMotion)) { action() }
+      withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { action() }
     } label: {
       Text(verbatim: title)
         .font(DS.TextStyle.footnote.weight(.semibold))

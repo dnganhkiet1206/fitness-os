@@ -80,7 +80,7 @@ struct TodayOverloadStack<Hero: View>: View {
       .frame(maxWidth: .infinity, alignment: .leading)
       .todayCard()
     }
-    .sensoryFeedback(.selection, trigger: top)
+    .dsHaptic(.selection, trigger: top)
   }
 
   private var stackedBody: some View {
@@ -115,7 +115,7 @@ struct TodayOverloadStack<Hero: View>: View {
         onEnded: { dx, vx in
           if abs(dx) > 60 || abs(vx) > 500 { swap(direction: dx < 0 ? -1 : 1) } else { settle() }
         }))
-    .sensoryFeedback(.selection, trigger: top)
+    .dsHaptic(.selection, trigger: top)
     // Rời màn giữa lúc kéo / bay: lần sau quay lại thẻ nằm đúng chỗ.
     .onDisappear {
       dragX = 0
@@ -125,21 +125,21 @@ struct TodayOverloadStack<Hero: View>: View {
 
   /// Kéo chưa đủ xa: thẻ bật về chỗ.
   private func settle() {
-    withAnimation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.7)) { dragX = 0 }
+    withAnimation(DSMotion.animation(DSMotion.drag, reduceMotion: reduceMotion)) { dragX = 0 }
   }
 
   /// Đổi thẻ như chồng bài: thẻ trên bay ra theo chiều vuốt, thẻ kế tiến lên phía trước
   /// (từ vị trí thấp, nhỏ của nó). Vuốt trái (`-1`) tới thẻ kế, vuốt phải lùi một thẻ.
-  /// Giảm chuyển động: chỉ mờ chéo.
+  /// Giảm chuyển động: đổi ngay tức thì (cổng token, trước là mờ chéo 0,2 s).
   private func swap(direction: CGFloat = -1) {
     let count = backs.count + 1
     let target = direction < 0 ? next : (shown + count - 1) % count
     guard !reduceMotion else {
       dragX = 0
-      withAnimation(.easeInOut(duration: 0.2)) { top = target }
+      withAnimation(DSMotion.animation(DSMotion.selection, reduceMotion: reduceMotion)) { top = target }
       return
     }
-    withAnimation(.easeIn(duration: 0.18)) {
+    withAnimation(DSMotion.animation(DSMotion.fastState, reduceMotion: reduceMotion)) {
       dragX = direction * (frontWidth + 40)
     } completion: {
       var t = Transaction()
@@ -149,7 +149,7 @@ struct TodayOverloadStack<Hero: View>: View {
         dragX = 0
         entering = true
       }
-      withAnimation(reduceMotion ? nil : .spring(response: 0.42, dampingFraction: 0.78)) { entering = false }
+      withAnimation(DSMotion.animation(DSMotion.drag, reduceMotion: reduceMotion)) { entering = false }
     }
   }
 

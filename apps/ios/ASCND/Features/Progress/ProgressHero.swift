@@ -23,7 +23,7 @@ struct ProgressHero: View {
 
   /// Chuyển động (Kiệt duyệt mock 22/10): lúc mở màn 6 mảng hiện theo đường leo,
   /// mảng "Cần chú ý" thở 3 nhịp rồi đứng yên, chạm lún nhẹ, đổi trạng thái thì
-  /// đổi màu tại chỗ và nảy một lần. Reduce Motion: chỉ mờ dần.
+  /// đổi màu tại chỗ và nảy một lần. Reduce Motion: đổi ngay tức thì (cổng token).
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var shown = false
   @State private var breathe = 0
@@ -41,7 +41,11 @@ struct ProgressHero: View {
           } label: {
             ProgressSegment(group: g, level: level, scale: k, breathe: breathe, reduceMotion: reduceMotion)
           }
-          .buttonStyle(SegmentPressStyle(anchor: Self.anchor(g), reduceMotion: reduceMotion))
+          .buttonStyle(DSPressStyle(
+            scale: 0.95, pressedOpacity: 1.0,
+            animation: reduceMotion ? nil : .spring(duration: 0.22, bounce: 0.3),
+            gateScaleOnReduceMotion: true, anchor: Self.anchor(g)
+          ))
           .modifier(ZoomSource(id: "ps.\(g.rawValue)", space: zoom))
           .opacity(shown ? 1 : 0)
           .scaleEffect(shown || reduceMotion ? 1 : 0.9, anchor: Self.anchor(g))
@@ -55,7 +59,7 @@ struct ProgressHero: View {
       .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
     }
     .aspectRatio(Self.frame.width / Self.frame.height, contentMode: .fit)
-    .sensoryFeedback(.impact(weight: .light), trigger: tapCount)
+    .dsHaptic(.button, trigger: tapCount)
     .accessibilityElement(children: .contain)
     .onAppear {
       shown = true
@@ -69,14 +73,14 @@ struct ProgressHero: View {
     .onDisappear { shown = false }
   }
 
-  /// Rung nhẹ mỗi lần chạm một mảng (đếm trong `SegmentPressStyle` không được — đếm ở đây).
+  /// Rung nhẹ mỗi lần chạm một mảng (đếm trong `DSPressStyle` không được — đếm ở đây).
   @State private var tapCount = 0
 
   /// Thứ tự đường leo: chân trái dưới → trên → đỉnh → chân phải trên → dưới.
   static let climb: [ProgressStatus.Group] = [.training, .steps, .nutrition, .sleep, .recovery, .body]
 
-  static func entrance(_ step: Int, reduceMotion: Bool) -> Animation {
-    reduceMotion ? .easeOut(duration: 0.25) : .spring(duration: 0.42, bounce: 0.2).delay(Double(step) * 0.09)
+  static func entrance(_ step: Int, reduceMotion: Bool) -> Animation? {
+    DSMotion.animation(DSMotion.entrance.delay(Double(step) * 0.09), reduceMotion: reduceMotion)
   }
 
   /// Tâm diện tích của mảng, theo tỉ lệ khung — gốc co / nảy của mảng.
@@ -241,7 +245,7 @@ struct ProgressSegment: View {
     .shadow(color: .black.opacity(scheme == .dark ? 0.4 : 0.18), radius: 1.6 * scale, x: 0, y: 0.8 * scale)
     .contentShape(outline)
     // Vừa ghi dữ liệu: đổi màu tại chỗ rồi nảy một lần.
-    .animation(reduceMotion ? nil : .smooth(duration: 0.6), value: level)
+    .animation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion), value: level)
     .keyframeAnimator(initialValue: 1.0, trigger: level) { content, s in
       content.scaleEffect(reduceMotion ? 1 : s, anchor: bounce)
     } keyframes: { _ in
@@ -266,17 +270,6 @@ private struct SegmentShape: Shape {
     let k = rect.width / ProgressHero.frame.width
     return path.applying(
       CGAffineTransform(scaleX: k, y: k).translatedBy(x: -ProgressHero.frame.minX, y: -ProgressHero.frame.minY))
-  }
-}
-
-/// Chạm: mảng lún nhẹ quanh tâm của nó.
-private struct SegmentPressStyle: ButtonStyle {
-  let anchor: UnitPoint
-  let reduceMotion: Bool
-  func makeBody(configuration: Configuration) -> some View {
-    configuration.label
-      .scaleEffect(configuration.isPressed && !reduceMotion ? 0.95 : 1, anchor: anchor)
-      .animation(reduceMotion ? nil : .spring(duration: 0.22, bounce: 0.3), value: configuration.isPressed)
   }
 }
 
