@@ -63,6 +63,11 @@ Chỗ nào trong `docs/WORKFLOW.md` khác trang này thì **trang này thắng**
 - Kết thúc bằng các dòng attribution mà harness yêu cầu.
 - **Không ghi tên hay ID model** trong commit, PR, comment code hay comment GitHub.
 
+**Việc dở trên nhánh đã xoá (29/11/2026):** repo đã dọn từ 595 nhánh còn 16. Việc chưa gộp
+nằm ở tag `archive/<nhánh>` (hoặc `refs/pull/<N>/head` nếu có PR) — bảng đầy đủ ở
+[`docs/BRANCH_ARCHIVE.md`](../../../docs/BRANCH_ARCHIVE.md). Trước khi làm lại một việc, tra
+bảng ấy: có thể đã có nửa đường. Làm tiếp: `git switch -c <nhánh> archive/<nhánh>`.
+
 ## 3. Ràng buộc (nguyên văn của Kiệt — không ngoại lệ)
 
 - "Tôi KHÔNG muốn workaround nguy hiểm hoặc grant ownership cho Supabase system table"
