@@ -104,8 +104,8 @@ private struct StatusBarScrim: ViewModifier {
             }
           }
         }
-        // Vừa phải (Kiệt 29/11: "bạn làm sâu quá"): chỉ quá vùng thanh trạng thái 6 pt.
-        .frame(height: top + 6)
+        // Vừa phải (Kiệt 29/11: "bạn làm sâu quá"): chỉ phủ đúng vùng thanh trạng thái.
+        .frame(height: top)
         .opacity(scrolled ? 1 : 0)
         .ignoresSafeArea(edges: .top)
         .allowsHitTesting(false)
