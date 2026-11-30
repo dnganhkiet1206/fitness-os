@@ -236,7 +236,7 @@ struct CoachChatView: View {
     .sheet(isPresented: $showsHistory) {
       CoachHistorySheet(chat: chat)
     }
-    .sensoryFeedback(.selection, trigger: showsHistory)
+    .dsHaptic(.selection, trigger: showsHistory)
   }
 
   private static let bottom = "coach.bottom"

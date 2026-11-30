@@ -90,7 +90,7 @@ struct SupplementsView: View {
               .frame(minWidth: 44, minHeight: 44)
           }
           .accessibilityLabel(Text(adding ? String(localized: "supplements.a11y.close") : String(localized: "supplements.a11y.add")))
-          .sensoryFeedback(.selection, trigger: adding)
+          .dsHaptic(.selection, trigger: adding)
         }
       }
       .refreshable { await book.refresh() }
@@ -185,7 +185,7 @@ struct SupplementsView: View {
           .trim(from: 0, to: items.isEmpty ? 0 : CGFloat(taken) / CGFloat(items.count))
           .stroke(accent, style: StrokeStyle(lineWidth: 6, lineCap: .round))
           .rotationEffect(.degrees(-90))
-          .animation(DSMotion.animation(.snappy, reduceMotion: reduceMotion), value: taken)
+          .dsFillDelta(value: taken, reduceMotion: reduceMotion)
         Text(verbatim: "\(taken)/\(items.count)")
           .font(DS.TextStyle.number(15, .body).weight(.semibold))
           .monospacedDigit()
@@ -228,7 +228,7 @@ struct SupplementsView: View {
           .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
-      .sensoryFeedback(.selection, trigger: taken)
+      .dsHaptic(.selection, trigger: taken)
       .accessibilityAddTraits(taken ? [.isButton, .isSelected] : .isButton)
       .accessibilityAction(named: Text(String(localized: "supplements.a11y.delete \(item.name)"))) {
         pendingDelete = item

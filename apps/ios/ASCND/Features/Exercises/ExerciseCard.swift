@@ -175,7 +175,7 @@ struct FavoriteStarButton: View {
         .contentShape(Rectangle())
     }
     .buttonStyle(.borderless)
-    .sensoryFeedback(.selection, trigger: on)
+    .dsHaptic(.toggle, trigger: on)
     .accessibilityLabel(Text(String(localized: on ? "ex.favorite.remove" : "ex.favorite.add")))
     .accessibilityAddTraits(on ? .isSelected : [])
   }

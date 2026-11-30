@@ -114,7 +114,7 @@ struct NutritionTodayCard: View {
     let tiles = NutritionToday.tiles(t, targets: NutritionToday.macroTargets(profile?.profile))
     return VStack(alignment: .leading, spacing: DS.Spacing.sm) {
       Button {
-        if reduceMotion { showLeft.toggle() } else { withAnimation(.spring(duration: 0.45, bounce: 0.25)) { showLeft.toggle() } }
+        withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { showLeft.toggle() }
       } label: {
         VStack(alignment: .leading, spacing: DS.Spacing.md) {
           (typeSize.isAccessibilitySize
@@ -141,7 +141,7 @@ struct NutritionTodayCard: View {
         .contentShape(Rectangle())
       }
       .buttonStyle(TodayPressStyle(scale: 0.99))
-      .sensoryFeedback(.selection, trigger: showLeft)
+      .dsHaptic(.selection, trigger: showLeft)
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(Text(verbatim: summary(t, ring: ring, target: target, tiles: tiles)))
       .accessibilityHint(Text(String(localized: "nc.toggleHint")))
@@ -153,10 +153,10 @@ struct NutritionTodayCard: View {
     .padding(.bottom, DS.Spacing.xs)
     .frame(maxWidth: .infinity, alignment: .leading)
     .todayCard()
-    .animation(reduceMotion ? nil : .easeOut(duration: 0.6), value: t.kcal)
+    .dsFillDelta(value: t.kcal, reduceMotion: reduceMotion)
     .onAppear {
       guard !appeared else { return }
-      if reduceMotion { appeared = true } else { withAnimation(.easeOut(duration: 0.8).delay(0.1)) { appeared = true } }
+      withAnimation(DSMotion.animation(DSMotion.ringFill.delay(0.1), reduceMotion: reduceMotion)) { appeared = true }
     }
   }
 

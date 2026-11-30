@@ -259,7 +259,7 @@ struct WeightTrendCard: View {
         BodyTrendChart(
           points: pts, goal: book.goalKg.map { unit.convert($0) }, height: 150,
           selection: $scrubDate, selected: picked)
-          .sensoryFeedback(.selection, trigger: scrubbed(points)?.date)
+          .dsHaptic(.selection, trigger: scrubbed(points)?.date)
           .accessibilityElement(children: .ignore)
           .accessibilityLabel(Text(String(localized: "wh.body.weight")))
       }
@@ -289,7 +289,7 @@ struct WeightTrendCard: View {
         .accessibilityAddTraits(on ? .isSelected : [])
       }
     }
-    .sensoryFeedback(.selection, trigger: range)
+    .dsHaptic(.selection, trigger: range)
   }
 
   // MARK: - BMI

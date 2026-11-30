@@ -151,7 +151,7 @@ struct ScanFoodView: View {
         .padding(.horizontal, DS.Spacing.lg)
     }
     .padding(.top, DS.Spacing.sm)
-    .sensoryFeedback(.selection, trigger: mode)
+    .dsHaptic(.selection, trigger: mode)
   }
 
   private var captureBar: some View {
@@ -329,9 +329,9 @@ struct ScanFoodView: View {
         .buttonStyle(.plain)
         .accessibilityLabel(Text(verbatim: r.item.name))
         .accessibilityValue(Text(r.keep ? String(localized: "sf.a11y.kept") : String(localized: "sf.a11y.skipped")))
-        .sensoryFeedback(.selection, trigger: r.keep)
+        .dsHaptic(.selection, trigger: r.keep)
         Button {
-          withAnimation(DSMotion.animation(.snappy, reduceMotion: reduceMotion)) { editing = open ? nil : r.id }
+          withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { editing = open ? nil : r.id }
         } label: {
           HStack {
             VStack(alignment: .leading, spacing: 2) {
