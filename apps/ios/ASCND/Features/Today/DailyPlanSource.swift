@@ -92,6 +92,8 @@ final class DailyPlanSource {
       case "rest": return .init(action: .recovery, reason: .restDay, alternatives: [.logFree])
       case "missed":
         return .init(action: .start(chest), reason: .missedOnce, alternatives: [.postpone(to: tomorrow), .makeRest])
+      case "fresh":
+        return .init(action: .comeback(back), reason: .freshStart(.weekStart, daysOff: 10), alternatives: [.fullSession, .viewPlan])
       case "comeback":
         return .init(action: .comeback(back), reason: .returning(daysOff: 5), alternatives: [.lighter, .viewPlan])
       case "comeback-week":
