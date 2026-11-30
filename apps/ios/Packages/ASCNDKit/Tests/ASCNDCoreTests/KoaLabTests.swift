@@ -4,7 +4,8 @@ import Testing
 
 /// Phòng thí nghiệm của Koa (29/11, lõi thuần; giao diện chờ Kiệt duyệt mock bản 2).
 ///
-/// - **L1 — chỉ nói khi đủ chắc:** có phát hiện ⇒ mỗi nhóm ≥ 5 ngày trong 28 ngày, |chênh trung vị| ≥ 3%, cặp không bị ẩn.
+/// - **L1 — chỉ nói khi đủ chắc:** có phát hiện ⇒ mỗi nhóm ≥ 5 ngày trong 28 ngày, |chênh trung vị| ≥ 3%, Mann–Whitney
+///   |z| ≥ `minZ`, cặp không bị ẩn.
 /// - **L2 — số thật:** số ngày và % khớp đếm lại từ đầu vào (chỉ ngày trong cửa sổ, mỗi ngày một lần).
 /// - **L3 — một dòng, chênh nhiều nhất:** không cặp đủ điều kiện nào chênh nhiều hơn cặp được chọn.
 /// - **L4 — đủ thì nói:** có cặp đủ điều kiện ⇒ có phát hiện.
@@ -49,6 +50,13 @@ import Testing
     #expect(s == [KoaLab.Sample(date: d, condition: true, outcome: 50)], "ngày thiếu kết quả hôm sau không vào nhóm nào")
   }
 
+  @Test func mannWhitneyMatchesAHandComputedValue() {
+    // U = 0, trung bình 12,5, phương sai 5·5·11/12 → z = −12,5 / 4,787 ≈ −2,611
+    #expect(abs(KoaLab.mannWhitneyZ([1, 2, 3, 4, 5], [6, 7, 8, 9, 10]) + 2.611) < 0.001)
+    #expect(abs(KoaLab.mannWhitneyZ([6, 7, 8, 9, 10], [1, 2, 3, 4, 5]) - 2.611) < 0.001)
+    #expect(KoaLab.mannWhitneyZ([3, 3, 3], [3, 3, 3]) == 0, "toàn hạng trùng: không có chênh")
+  }
+
   @Test func medianOfEvenAndOdd() {
     #expect(KoaLab.median([3, 1, 2]) == 2)
     #expect(KoaLab.median([4, 1, 3, 2]) == 2.5)
@@ -82,6 +90,7 @@ import Testing
         let w = last.values.filter(\.condition).map(\.outcome), o = last.values.filter { !$0.condition }.map(\.outcome)
         guard w.count >= 5, o.count >= 5 else { return nil }
         let p = Int(((KoaLab.median(w) - KoaLab.median(o)) / KoaLab.median(o) * 100).rounded())
+        guard abs(KoaLab.mannWhitneyZ(w, o)) >= KoaLab.minZ else { return nil }
         return abs(p) >= 3 ? KoaLab.Finding(pair: pair, daysWith: w.count, daysWithout: o.count, percent: p) : nil
       }
       let eligible = KoaLab.Pair.allCases.compactMap(recount)

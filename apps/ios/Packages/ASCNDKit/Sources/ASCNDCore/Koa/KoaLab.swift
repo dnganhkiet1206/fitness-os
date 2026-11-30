@@ -3,7 +3,8 @@
 /// sức khoẻ không rời máy, không gọi AI). Không có màn chọn câu hỏi, không nút "bắt đầu".
 ///
 /// Chỉ nói khi đủ chắc: mỗi nhóm ("có" / "không") ≥ `minDaysPerGroup` ngày trong `windowDays` ngày gần nhất, và
-/// trung vị chênh ≥ `minPercent` %. Tối đa MỘT phát hiện (cặp chênh nhiều nhất). Luôn là "đi kèm", không phải
+/// trung vị chênh ≥ `minPercent` %, VÀ chênh vượt được may rủi (Mann–Whitney, `minZ` — thêm 30/11 sau phép đo trên
+/// người dùng mô phỏng: chỉ ngưỡng 5 / 5 + 3 % thì người không có hiệu ứng vẫn có "phát hiện" 87,5 % số lần). Tối đa MỘT phát hiện (cặp chênh nhiều nhất). Luôn là "đi kèm", không phải
 /// "gây ra"; không lời khuyên y tế. "Ẩn phát hiện này" = không nói lại cặp đó trong `hideDays` ngày.
 public enum KoaLab {
   public static let windowDays = 28
@@ -74,7 +75,37 @@ public enum KoaLab {
     guard b > 0 else { return nil }
     let percent = Int(((a - b) / b * 100).rounded())
     guard abs(percent) >= minPercent else { return nil }
+    // Chênh phải vượt được may rủi (30/11): người dùng mô phỏng không có hiệu ứng nào vẫn ra "phát hiện" 175/200 lần
+    // chỉ với luật 5 / 5 + 3 %. Mann–Whitney hai phía, ngưỡng hiệu chỉnh Bonferroni cho ba cặp.
+    guard abs(mannWhitneyZ(with, without)) >= minZ else { return nil }
     return Finding(pair: pair, daysWith: with.count, daysWithout: without.count, percent: percent)
+  }
+
+  /// |z| tối thiểu: hai phía α = 0,05 chia cho ba cặp (Bonferroni) → 0,0167 → z ≈ 2,394.
+  public static let minZ = 2.394
+
+  /// z của kiểm định Mann–Whitney U (xấp xỉ chuẩn, hiệu chỉnh hạng trùng), dương khi nhóm `a` cao hơn.
+  static func mannWhitneyZ(_ a: [Double], _ b: [Double]) -> Double {
+    let n1 = Double(a.count), n2 = Double(b.count), n = n1 + n2
+    guard n1 > 0, n2 > 0 else { return 0 }
+    let all = (a.map { ($0, true) } + b.map { ($0, false) }).sorted { $0.0 < $1.0 }
+    var ranks = [Double](repeating: 0, count: all.count)
+    var tie = 0.0
+    var i = 0
+    while i < all.count {
+      var j = i
+      while j + 1 < all.count, all[j + 1].0 == all[i].0 { j += 1 }
+      let r = Double(i + j) / 2 + 1
+      for k in i...j { ranks[k] = r }
+      let t = Double(j - i + 1)
+      tie += t * t * t - t
+      i = j + 1
+    }
+    let r1 = zip(all, ranks).filter { $0.0.1 }.reduce(0) { $0 + $1.1 }
+    let u = r1 - n1 * (n1 + 1) / 2
+    let variance = n1 * n2 / 12 * ((n + 1) - tie / (n * (n - 1)))
+    guard variance > 0 else { return 0 }
+    return (u - n1 * n2 / 2) / variance.squareRoot()
   }
 
   static func median(_ xs: [Double]) -> Double {
