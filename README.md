@@ -1,5 +1,9 @@
 # ASCND — app fitness
 
+> **English readers:** start with [`docs/HISTORY.en.md`](docs/HISTORY.en.md) — product
+> direction, codebase map, engineering timeline and known gaps. Most commit messages and PR
+> descriptions are in Vietnamese.
+
 ASCND là app fitness của Kiệt, có Koa làm linh vật. App theo dõi buổi tập, dinh dưỡng, giấc ngủ, nước và tiến bộ, kèm một lớp AI (Insight, Koa Coach).
 
 **Sản phẩm đang phát triển: app iOS native** ở `apps/ios` (SwiftUI). Nhánh tích hợp là `native/ios-rewrite`; điều phối và báo cáo ở issue #527.
