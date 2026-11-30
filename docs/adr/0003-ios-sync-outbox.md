@@ -3,6 +3,11 @@
 - **Trạng thái:** Proposed (05/10/2026). Cần review: D (correctness/spec), A tự review. `B OFFLINE — substitute review`.
 - **Owner:** A · **Issue:** #225
 
+> **Phụ lục (29/11/2026, Master Audit 28/11 D-03): §8 và §9 dưới đây không còn khớp code.** Đối chiếu tại tip `native/ios-rewrite`:
+> - **§9 (đăng xuất xoá hàng đợi Ghi nhận) — đã đổi theo quyết định #241 phương án (b) của Kiệt** (ghi ở `apps/ios/docs/CONSTRAINTS_AND_DEFERRED.md`, mục #241, 12/11). Kết thúc phiên (đăng xuất, token hết hạn, đổi tài khoản) **đỗ** hàng đợi thay vì xoá: `Outbox.park()` (`ASCNDCore/Sync/Outbox.swift`) chỉ bỏ lượt đang bay, `SyncWorker.signOut()` không xoá gì trên đĩa. Bản ghi giữ `userId`, chỉ gửi dưới phiên của đúng chủ. Chỉ khi **tài khoản bị xoá trên server** mới bỏ hẳn bản ghi của nó: `Outbox.purge(userId:)`, `SyncWorker.purge(userId:)`, `OutboxStore.purge(userId:)`.
+> - **§8 (lớp Trạng thái chỉ trong bộ nhớ) — đã đổi (AUD-29):** ý chờ gửi của lớp Trạng thái nay được lưu xuống đĩa theo tài khoản ở `StateIntentStore` (`ASCNDStore/StateIntentStore.swift`, #930), qua chốt tài khoản như `read_cache`; người khác không bao giờ thấy ý của ai.
+> - **Trạng thái ADR vẫn ghi "Proposed".** Chuyển sang "Accepted" (kèm hai thay đổi trên) là việc Kiệt quyết; phụ lục này chỉ ghi lại code đang làm gì. Giữ chữ §8 / §9 bên dưới làm lịch sử.
+
 ## Product contract, không đổi
 
 [`native/docs/OFFLINE-POLICY.md`](../../native/docs/OFFLINE-POLICY.md) (Kiệt quyết, #65, #161, #165) là hợp đồng. Bản native thực thi **đúng bốn lớp** của nó và **đúng sáu câu hỏi xếp lớp**. ADR này chỉ nói *cách làm trên iOS*, không đổi *hành vi*.

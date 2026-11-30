@@ -31,6 +31,8 @@ public enum TelemetryScrubber {
     "sessions", "place", "days_since_first_open", "delta", "planned", "pr",
     "rank_up", "tier_up", "kind", "major", "paused", "days_used", "days_left",
     "duration", "pokes", "walks",
+    // Nhãn thí nghiệm A/B (`Experiments.label`, 29/11): "<tên>:<nhóm>+…", không mã tài khoản.
+    "exp",
   ]
 
   /// Khoá chỉ mang số nguyên (`String(Int)`): "82.5" ở đây là số đo lọt vào,

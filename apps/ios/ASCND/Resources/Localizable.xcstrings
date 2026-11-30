@@ -81248,6 +81248,535 @@
         }
       }
     },
+    "dp.why.missedOnce": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yesterday's session didn't happen. One miss is fine; training today keeps your rhythm."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La sesión de ayer no se hizo. Fallar una vez está bien; entrenar hoy mantiene tu ritmo."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buổi hôm qua chưa tập được. Lỡ một lần không sao, tập hôm nay là giữ được nhịp."
+          }
+        }
+      }
+    },
+    "dp.why.fresh.month": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New month, clean slate. The first session of a month is the easiest place to start again, and everything Koa earned is still there."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mes nuevo, página nueva. La primera sesión del mes es el mejor momento para volver, y todo lo que Koa ganó sigue ahí."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tháng mới, trang mới. Buổi đầu tháng là lúc dễ bắt đầu lại nhất, Koa vẫn giữ nguyên thành tích."
+          }
+        }
+      }
+    },
+    "dp.why.fresh.pause": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your break is over. First session back: go at your own pace."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se acabó tu pausa. Primera sesión de vuelta: a tu ritmo."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hết tạm nghỉ rồi. Buổi đầu sau kỳ nghỉ, cứ tập vừa sức."
+          }
+        }
+      }
+    },
+    "dp.why.fresh.week": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New week, clean slate. The first session of a week is the easiest place to start again, and everything Koa earned is still there."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Semana nueva, página nueva. La primera sesión de la semana es el mejor momento para volver, y todo lo que Koa ganó sigue ahí."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tuần mới, trang mới. Buổi đầu tuần là lúc dễ bắt đầu lại nhất, Koa vẫn giữ nguyên thành tích."
+          }
+        }
+      }
+    },
+    "dp.why.makeUp %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Making up %@'s session. Train today and your week stays on track."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recuperas la sesión del %@. Entrena hoy y tu semana sigue completa."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bù buổi %@. Tập hôm nay là tuần vẫn đủ buổi."
+          }
+        }
+      }
+    },
+    "dp.alt.keepPlan": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep my plan"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantener mi plan"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giữ lịch như cũ"
+          }
+        }
+      }
+    },
+    "gains.projection.line %lld %@ %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld Gains to %2$@ · about %3$lld weeks at your current pace."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faltan %1$lld Gains para %2$@ · unas %3$lld semanas a tu ritmo actual."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Còn %1$lld Gains tới %2$@ · khoảng %3$lld tuần nếu giữ nhịp."
+          }
+        }
+      }
+    },
+    "gains.projection.pace %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep %lld sessions / week"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantener %lld sesiones / semana"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giữ nhịp %lld buổi / tuần"
+          }
+        }
+      }
+    },
+    "gains.projection.more %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 more session / week: about %lld weeks sooner"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 sesión más / semana: unas %lld semanas antes"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thêm 1 buổi / tuần: sớm hơn khoảng %lld tuần"
+          }
+        }
+      }
+    },
+    "gains.projection.note": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gains are Koa's scale, not a measure of your muscles. Worked out with the real Gains rules and your schedule."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los Gains son la escala de Koa, no una medida de tus músculos. Se calculan con las reglas reales de Gains y tu plan."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gains là thang của Koa, không phải số đo cơ bắp. Tính bằng đúng công thức Gains với lịch của bạn."
+          }
+        }
+      }
+    },
+    "gains.projection.now": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "now"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hoy"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nay"
+          }
+        }
+      }
+    },
+    "gains.projection.week %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+%lld wk"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+%lld sem"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+%lld tuần"
+          }
+        }
+      }
+    },
+    "gains.projection.hint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap to see the chart"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toca para ver el gráfico"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chạm để xem biểu đồ"
+          }
+        }
+      }
+    },
+    "koa.lab.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koa noticed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koa notó"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koa để ý"
+          }
+        }
+      }
+    },
+    "koa.lab.why": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See why ›"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver por qué ›"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xem vì sao ›"
+          }
+        }
+      }
+    },
+    "koa.lab.hide": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide this"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ocultar esto"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ẩn phát hiện này"
+          }
+        }
+      }
+    },
+    "koa.lab.detail %lld %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comparing %1$lld days with and %2$lld days without, over the last 4 weeks. These go together, which doesn't mean one causes the other."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comparando %1$lld días con y %2$lld días sin, en las últimas 4 semanas. Van juntos, lo que no significa que uno cause el otro."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "So %1$lld ngày có với %2$lld ngày không, trong 4 tuần qua. Đây là đi kèm, không chắc là vì: nhiều thứ khác cũng đổi theo ngày."
+          }
+        }
+      }
+    },
+    "koa.lab.sleep.more %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After nights you're asleep before 11 pm, the next day's workout is about %lld%% bigger."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tras las noches que duermes antes de las 23 h, el entrenamiento del día siguiente es un %lld%% mayor."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sau những đêm bạn ngủ trước 23 giờ, buổi tập hôm sau nhiều hơn khoảng %lld%%."
+          }
+        }
+      }
+    },
+    "koa.lab.sleep.less %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After nights you're asleep before 11 pm, the next day's workout is about %lld%% smaller."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tras las noches que duermes antes de las 23 h, el entrenamiento del día siguiente es un %lld%% menor."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sau những đêm bạn ngủ trước 23 giờ, buổi tập hôm sau ít hơn khoảng %lld%%."
+          }
+        }
+      }
+    },
+    "koa.lab.protein.more %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On days you hit your protein, the next day's readiness is about %lld%% higher."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los días que llegas a tu proteína, la preparación del día siguiente es un %lld%% más alta."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Những ngày bạn ăn đủ đạm, điểm sẵn sàng hôm sau cao hơn khoảng %lld%%."
+          }
+        }
+      }
+    },
+    "koa.lab.protein.less %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On days you hit your protein, the next day's readiness is about %lld%% lower."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los días que llegas a tu proteína, la preparación del día siguiente es un %lld%% más baja."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Những ngày bạn ăn đủ đạm, điểm sẵn sàng hôm sau thấp hơn khoảng %lld%%."
+          }
+        }
+      }
+    },
+    "koa.lab.walk.more %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On rest days with a walk, the next day's HRV is about %lld%% higher."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los días de descanso con caminata, la VFC del día siguiente es un %lld%% más alta."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Những ngày nghỉ có đi bộ, HRV hôm sau cao hơn khoảng %lld%%."
+          }
+        }
+      }
+    },
+    "koa.lab.walk.less %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On rest days with a walk, the next day's HRV is about %lld%% lower."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los días de descanso con caminata, la VFC del día siguiente es un %lld%% más baja."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Những ngày nghỉ có đi bộ, HRV hôm sau thấp hơn khoảng %lld%%."
+          }
+        }
+      }
+    },
     "workoutshome.plan.hint": {
       "extractionState": "manual",
       "localizations": {

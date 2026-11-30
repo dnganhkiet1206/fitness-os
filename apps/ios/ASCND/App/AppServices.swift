@@ -1272,6 +1272,24 @@ final class AppServices {
     return (await recovery, protein)
   }
 
+  /// Phòng thí nghiệm của Koa (29/11): ba lượt đọc 30 ngày + lịch sử Gains, tính trên máy. Thiếu kho / lịch sử /
+  /// lỗi đọc → `nil` (không hiện gì). Dữ liệu sức khoẻ không gửi đi đâu, không gọi AI.
+  func loadKoaLabFinding(userId: String, today: LocalDate, profile: Profile?, hidden: [KoaLab.Pair: LocalDate])
+    async -> KoaLab.Finding?
+  {
+    await ensureKoaGainsHistory()
+    guard let rows, let h = koaGainsHistory else { return nil }
+    let q = KoaLabData.queries(userId: userId, today: today)
+    async let daily = rows.select(q.daily)
+    async let sleeps = rows.select(q.sleeps)
+    async let bio = rows.select(q.bio)
+    guard let d = try? await daily, let s = try? await sleeps, let b = try? await bio else { return nil }
+    let target = profile.map { NutritionToday.macroTargets($0).protein }
+    let data = KoaLabData.samples(
+      .init(dailyLogs: d, sleeps: s, biometrics: b), gains: h.days, week: h.week, proteinTargetG: target, in: .current)
+    return KoaLab.finding(data, today: today, hidden: hidden)
+  }
+
   /// Ghi giấc ngủ (#527 `log-sleep`): đọc / ghi `sleep_logs` và dựng lại
   /// `daily_logs` qua `RowStore`; mất mạng xếp outbox kind `sleep`.
   func makeSleepLogger(userId: String) -> SleepLogger? {

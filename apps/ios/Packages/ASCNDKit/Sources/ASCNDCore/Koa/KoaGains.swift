@@ -59,6 +59,11 @@ public enum KoaGains {
   public static let cardioSession = offPlanSession
   /// Buổi đi bộ — phục hồi chủ động.
   public static let walkSession = 3
+  /// Thí nghiệm `missed_bonus` (29/11, TẮT): buổi trong lịch đầu tiên sau ĐÚNG một buổi lỡ — "đừng lỡ hai
+  /// lần" (Milkman và cộng sự, Nature 2021). Nhỏ hơn giá trị một buổi để không ai lợi khi cố tình lỡ.
+  public static let comebackAfterMiss = 3
+  /// Số ngày nhìn lại để tìm hai buổi trong lịch trước đó.
+  static let comebackLookback = 14
   /// Ngày nghỉ có kế hoạch mà không tập nặng / cardio.
   public static let plannedRest = 3
   /// Ngày nghỉ được Gains tối đa trong một tuần.
@@ -137,6 +142,10 @@ public enum KoaGains {
     /// Các đợt Tạm nghỉ (KOA-T20, Kiệt 21/11: một luật đủ tuần): ngày theo lịch mà đang Tạm nghỉ và
     /// không tập thì không tính vào đích tuần — cùng luật với `KoaWeek` (+50 xu).
     public var pauses: KoaPauseLog
+    /// Thí nghiệm `missed_bonus` (`Experiments.comebackBonusFrom`): từ ngày này, buổi trong lịch đầu tiên
+    /// sau đúng một buổi lỡ được `comebackAfterMiss`. `nil` = tắt (mặc định; không ai được thưởng). Chỉ áp
+    /// cho buổi từ ngày bật trở đi, nên bật lên không đổi Gains quá khứ.
+    public var comebackBonusFrom: LocalDate? = nil
     public init(planned: Set<Int>, rest: Set<Int>, overrides: [LocalDate: DayOverride] = [:], pauses: KoaPauseLog = KoaPauseLog()) {
       self.planned = planned
       self.rest = rest
@@ -300,6 +309,8 @@ public enum KoaGains {
     public var personalRecord = false
     public var overload = false
     public var fullWeek = false
+    /// Thưởng quay lại sau đúng một buổi lỡ (thí nghiệm `missed_bonus`).
+    public var comeback = false
     /// Ngày tập liền thứ mấy; quá `maxActiveStreak` thì buổi không có Gains.
     public var streak = 0
     public var points = 0
@@ -344,11 +355,11 @@ public enum KoaGains {
     // Tuần (theo ngày T2) có buổi nặng / cardio — ngày nghỉ của tuần ấy mới được Gains.
     let trainedWeeks = Set(kinds.filter { $0.value.active }.keys.map(monday))
     func isActive(_ d: LocalDate) -> Bool { kinds[d]?.active ?? false }
-    var weekTarget = week.target(week: monday(first), active: isActive)
     var s = State.zero
     var weekSessions = 0
     var weekPaid = false
     var weekRests = 0
+    var weekComebackPaid = false
     var streak = 0
     var day = first
     while day <= today {
@@ -356,7 +367,7 @@ public enum KoaGains {
         weekSessions = 0
         weekPaid = false
         weekRests = 0
-        weekTarget = week.target(week: day, active: isActive)
+        weekComebackPaid = false
       }
       let kind = kinds[day]
       var gain = 0
@@ -372,12 +383,24 @@ public enum KoaGains {
             gain = b.planned ? plannedSession : offPlanSession
             if b.personalRecord { gain += personalRecord }
             if b.overload { gain += overload }
+            if b.planned, let from = week.comebackBonusFrom, day >= from, !weekComebackPaid,
+              returnsAfterOneMiss(day, week: week, isActive: isActive)
+            {
+              gain += comebackAfterMiss
+              b.comeback = true
+              weekComebackPaid = true
+            }
           } else {
             gain = cardioSession
           }
         }
         // KOA-T20: buổi thứ 7 tập liền không có Gains riêng nhưng vẫn tính cho "đủ tuần" (như Tuần của Koa).
         weekSessions += 1
+        // Đích tuần TẠI ngày này: chỉ biết buổi đã tập tới hôm nay. Ngày Tạm nghỉ phía sau mà chưa tập
+        // vẫn được trừ, như lúc người dùng thật sự ở ngày này. Thưởng đủ tuần vì vậy khoá vào ngày đã
+        // nhận: tập thêm vào một ngày Tạm nghỉ sau đó không dời thưởng sang ngày mới (Kiệt 29/11,
+        // "khoá vào ngày đã nhận"; phát hiện của test thuộc tính #1031).
+        let weekTarget = week.target(week: monday(day), active: { $0 <= day && isActive($0) })
         if !weekPaid, weekTarget > 0, weekSessions >= weekTarget {
           gain += fullWeek
           weekPaid = true
@@ -414,6 +437,16 @@ public enum KoaGains {
   }
 
   static func monday(_ d: LocalDate) -> LocalDate { d.weekStart }
+
+  /// Buổi trong lịch ngay trước `day` bị lỡ, còn buổi trong lịch trước nữa đã tập: quay lại sau ĐÚNG một
+  /// lần lỡ. Ngày Tạm nghỉ không phải ngày trong lịch (nghỉ có chủ ý, không phải lỡ). Chỉ nhìn lại
+  /// `comebackLookback` ngày; không đủ hai buổi trong lịch thì không thưởng.
+  static func returnsAfterOneMiss(_ day: LocalDate, week: Week, isActive: (LocalDate) -> Bool) -> Bool {
+    let planned = (1...comebackLookback).map { day.adding(days: -$0) }
+      .filter { week.isPlanned($0) && !week.pauses.contains($0) }
+    guard planned.count >= 2 else { return false }
+    return !isActive(planned[0]) && isActive(planned[1])
+  }
 
   /// Ngày tập nặng / cardio liền tính tới `day` (gồm `day`) — từ `maxActiveStreak + 1` thì
   /// buổi hôm ấy không có Gains (màn tổng kết buổi tập nói ra).
@@ -544,6 +577,7 @@ public enum KoaGainsSync {
     else { return nil }
     let days = mark(days(sessions.rows, in: tz), overload: overloadDays(overload.rows))
     var week = plans.map(KoaGains.Week.init) ?? .none
+    week.comebackBonusFrom = Experiments.comebackBonusFrom(userId: userId)
     let server = (try? await store.select(KoaPauseLogSync.queryAll(userId: userId))).map(KoaPauseLogSync.decodeAll)
     week.pauses = KoaPauseLogSync.merged(server ?? KoaPauseLog(), pauses)
     return Loaded(

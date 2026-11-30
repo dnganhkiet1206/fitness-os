@@ -11,10 +11,14 @@
 /// 3. còn buổi trong lịch hôm nay CHƯA tập (kể cả khi đã tập một buổi khác —
 ///    điều kiện 01): quay lại sau ≥ 3 ngày nghỉ (④, không nhắc mất mát) hoặc
 ///    bắt đầu buổi; "tập nhẹ hơn" chỉ khi phục hồi thấp ĐỦ chắc (điều kiện 02);
+///    hôm qua lỡ buổi theo lịch → "đừng lỡ hai lần" (29/11, megastudy Nature 2021);
+///    quay lại sau ≥ 7 ngày đúng mốc (thứ Hai, mùng 1) hay ngày hết Tạm nghỉ → "khởi đầu mới"
+///    (29/11, fresh-start effect: Dai, Milkman, Riis 2014);
 /// 4. đã tập hôm nay → ghi bữa sau tập nếu còn thiếu đạm, không thì xem tiến bộ;
 /// 5. đang tạm nghỉ → hồi phục, nói rõ là tạm nghỉ và ngày tập lại (#796); ngày nghỉ đã
 ///    đặt → hồi phục;
-/// 6. ngày trống → buổi kế tiếp trong lịch, không thì ghi tự do.
+/// 6. ngày trống: hôm qua lỡ buổi trong lịch và dời được (`Reflow`) → buổi bù, chạm Bắt đầu là dời
+///    (29/11, Kiệt duyệt mock `dp-reflow-week.html` bản 2); không thì buổi kế tiếp, không thì ghi tự do.
 public enum DailyPlan {
   /// Một buổi trong lịch.
   public struct Session: Sendable, Hashable {
@@ -80,6 +84,16 @@ public enum DailyPlan {
     }
   }
 
+  /// Buổi bù đề xuất cho hôm nay (`Reflow.proposal`): buổi lỡ của ngày `from`.
+  public struct MakeUp: Sendable, Hashable {
+    public let from: LocalDate
+    public let session: Session
+    public init(from: LocalDate, session: Session) {
+      self.from = from
+      self.session = session
+    }
+  }
+
   public struct Input: Sendable, Hashable {
     /// Lịch và các buổi hôm nay đã đọc xong (cache cũng được).
     public var loaded: Bool
@@ -102,12 +116,19 @@ public enum DailyPlan {
     public var postponeTo: LocalDate?
     /// Đang tạm nghỉ (`KoaPause`): ngày tập lại; `nil` = không nghỉ.
     public var pausedUntil: LocalDate?
+    /// Hôm qua có buổi trong lịch (không Tạm nghỉ) mà không tập buổi nào — "đừng lỡ hai lần".
+    public var missedYesterday: Bool
+    /// Hôm nay là ngày tập lại sau Tạm nghỉ (`KoaPause.returnDay`).
+    public var pauseEndedToday: Bool
+    /// Buổi bù (`Reflow`); chỉ dùng khi hôm nay trống.
+    public var makeUp: MakeUp?
     public var date: LocalDate
 
     public init(
       date: LocalDate, loaded: Bool, inProgress: Session? = nil, hasSchedule: Bool, today: Day,
       doneToday: [String?] = [], daysOff: Int = 0, recovery: Recovery? = nil, proteinLeftG: Int? = nil,
-      next: Upcoming? = nil, canReschedule: Bool = false, postponeTo: LocalDate? = nil, pausedUntil: LocalDate? = nil
+      next: Upcoming? = nil, canReschedule: Bool = false, postponeTo: LocalDate? = nil, pausedUntil: LocalDate? = nil,
+      missedYesterday: Bool = false, pauseEndedToday: Bool = false, makeUp: MakeUp? = nil
     ) {
       self.date = date
       self.loaded = loaded
@@ -122,6 +143,9 @@ public enum DailyPlan {
       self.canReschedule = canReschedule
       self.postponeTo = postponeTo
       self.pausedUntil = pausedUntil
+      self.missedYesterday = missedYesterday
+      self.pauseEndedToday = pauseEndedToday
+      self.makeUp = makeUp
     }
   }
 
@@ -156,6 +180,14 @@ public enum DailyPlan {
     case anotherSession
     case lowRecovery([Signal])
     case returning(daysOff: Int)
+    /// Hôm qua lỡ một buổi trong lịch: lỡ một lần không sao, tập hôm nay là giữ được nhịp. Không nhắc
+    /// mất mát, không trừ gì (29/11; Milkman và cộng sự, Nature 2021: thưởng quay lại ngay sau MỘT lần
+    /// lỡ là can thiệp mạnh nhất; Lally 2010: một lần lỡ không làm hỏng thói quen).
+    case missedOnce
+    /// Khởi đầu mới đúng mốc (29/11): quay lại vào thứ Hai / mùng 1 sau ≥ `freshStartDays` ngày nghỉ, hay
+    /// ngày hết Tạm nghỉ. Mốc thời gian làm người ta dễ bắt đầu lại hơn (Dai, Milkman, Riis 2014,
+    /// "The Fresh Start Effect"). `daysOff` giữ nguyên để chọn bước quay lại như `.returning`.
+    case freshStart(Landmark, daysOff: Int)
     case proteinLeft(grams: Int)
     case trainedToday
     case restDay
@@ -163,6 +195,34 @@ public enum DailyPlan {
     case paused(until: LocalDate)
     case noSchedule
     case nextOn(LocalDate)
+    /// Buổi bù cho buổi lỡ ngày `from` (29/11): "Bù buổi thứ Tư. Tập hôm nay là tuần vẫn đủ buổi."
+    case makeUp(from: LocalDate)
+
+    /// Số ngày nghỉ của lý do quay lại (`.returning` hay `.freshStart`); `nil` với lý do khác.
+    public var returningDays: Int? {
+      switch self {
+      case .returning(let d), .freshStart(_, let d): d
+      default: nil
+      }
+    }
+  }
+
+  /// Mốc của "khởi đầu mới".
+  public enum Landmark: Sendable, Hashable {
+    case pauseEnded
+    case monthStart
+    case weekStart
+  }
+
+  /// Nghỉ từ chừng này ngày thì thứ Hai / mùng 1 mới tính là "khởi đầu mới" (một tuần trọn).
+  public static let freshStartDays = 7
+
+  /// Mốc của hôm nay; ưu tiên hết Tạm nghỉ, rồi mùng 1, rồi thứ Hai.
+  public static func landmark(_ date: LocalDate, pauseEnded: Bool) -> Landmark? {
+    if pauseEnded { return .pauseEnded }
+    if date.day == 1 { return .monthStart }
+    if date.mondayIndex == 0 { return .weekStart }
+    return nil
   }
 
   public enum Alternative: Sendable, Hashable {
@@ -177,6 +237,8 @@ public enum DailyPlan {
     case viewPlan
     /// Quay lại: bỏ bản nhẹ / buổi ngắn đã gợi ý, tập đủ buổi như lần trước.
     case fullSession
+    /// Từ chối buổi bù: giữ lịch như cũ, không hỏi lại trong ngày.
+    case keepPlan
   }
 
   /// Bước gợi ý khi quay lại, theo số ngày nghỉ (#527, Kiệt giao quyết 22/10).
@@ -235,10 +297,21 @@ public enum DailyPlan {
         i.canReschedule ? [i.postponeTo.map { .postpone(to: $0) }, .makeRest].compactMap { $0 } : []
       if !trained, i.daysOff >= comebackDays {
         let alts: [Alternative] = comebackStep(daysOff: i.daysOff) == .asBefore ? [.lighter, .viewPlan] : [.fullSession, .viewPlan]
-        return Result(action: .comeback(s), reason: .returning(daysOff: i.daysOff), alternatives: alts)
+        let mark = landmark(i.date, pauseEnded: i.pauseEndedToday)
+        let reason: Reason =
+          if let mark, mark == .pauseEnded || i.daysOff >= freshStartDays { .freshStart(mark, daysOff: i.daysOff) } else {
+            .returning(daysOff: i.daysOff)
+          }
+        return Result(action: .comeback(s), reason: reason, alternatives: alts)
       }
       if let r = i.recovery, r.suggestsLighter(today: i.date) {
         return Result(action: .start(s), reason: .lowRecovery(r.signals), alternatives: [.lighter] + reschedule)
+      }
+      if !trained, i.pauseEndedToday {
+        return Result(action: .start(s), reason: .freshStart(.pauseEnded, daysOff: i.daysOff), alternatives: reschedule)
+      }
+      if !trained, i.missedYesterday {
+        return Result(action: .start(s), reason: .missedOnce, alternatives: reschedule)
       }
       return Result(action: .start(s), reason: trained ? .anotherSession : .planned, alternatives: reschedule)
     }
@@ -255,6 +328,9 @@ public enum DailyPlan {
     }
     if case .rest = i.today { return Result(action: .recovery, reason: .restDay, alternatives: [.logFree]) }
     // 6
+    if case .empty = i.today, let m = i.makeUp {
+      return Result(action: .start(m.session), reason: .makeUp(from: m.from), alternatives: [.keepPlan])
+    }
     if let n = i.next {
       return Result(action: .nextSession(date: n.date, session: n.session), reason: .nextOn(n.date), alternatives: [.logFree])
     }

@@ -3,6 +3,8 @@
 - **Trạng thái:** Accepted (05/10/2026). Product Authority: Kiệt.
 - **Owner:** A
 
+> **Thay thế một phần (29/11/2026):** [ADR-0004](0004-drop-rn-reference.md) — bỏ React Native làm tham chiếu hành vi (Kiệt 17/11, xác nhận 28/11). Quyết định 2 (`native/` là app Android) và vế golden-vector TS + Swift của quyết định 3 hết hiệu lực; xem bảng trong ADR-0004. Giữ chữ dưới đây làm lịch sử.
+
 ## Bối cảnh
 
 Kiệt đã thử app React Native (`native/`, Expo 57 / RN 0.86) trên iPhone thật nhiều lần. Các lỗi tương tác trên máy vẫn lặp lại:

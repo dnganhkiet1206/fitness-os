@@ -1,0 +1,54 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mock — Dời lịch thông minh (bản 2)</title>
+<style>body{margin:0;background:#0d0d0e;color:#f2f0ec;font-family:-apple-system,system-ui;padding:26px 16px;line-height:1.45}main{max-width:1240px;margin:0 auto}
+h1{font-size:26px;margin:0 0 6px}h2{font-size:18px;margin:32px 0 10px}.lead,.m{color:#9b968f;font-size:13.5px;max-width:78ch}
+.flow{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start}.ph{width:282px}.scr{border-radius:34px;background:#0a0a0b;border:1px solid #2a2a2e;padding:16px 14px;display:flex;flex-direction:column;gap:12px}
+.cap{font-size:12.5px;color:#c9c3b9;margin:8px 4px;font-weight:600}
+.top{display:flex;gap:10px;align-items:center}.kc{width:52px;flex:none;border-radius:16px;background:radial-gradient(circle at 50% 70%,#2a2a2e,#151517)}.kc svg{width:52px;height:auto}
+.dt{font-size:11.5px;color:#9b968f}.gn{font-size:13.5px}.gn span{color:#9b968f}
+.hero{background:linear-gradient(180deg,#1f1d1a,#141413);border:1px solid #2e2a24;border-radius:22px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.hero.soft{background:linear-gradient(180deg,#221d14,#141413);border-color:#3a2f1e}.hero.done{background:linear-gradient(180deg,#132219,#141413);border-color:#1f3a2a}
+.eb{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:#9b968f}.ht{font-weight:800;font-size:20px;line-height:1.2}.why{font-size:12.5px;color:#c9c3b9}
+.btn{margin-top:6px;text-align:center;background:#ede8df;color:#111;border-radius:999px;padding:11px;font-weight:800;font-size:14px}
+.alts{display:flex;flex-direction:column;gap:2px}.alt{text-align:center;font-size:12.5px;color:#d6b27a;padding:4px}
+.wl{display:flex;justify-content:space-between;font-size:11px;color:#9b968f;letter-spacing:.06em;text-transform:uppercase}.wds{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:6px}
+.wd{border-radius:10px;padding:6px 0;text-align:center;font-size:10.5px;background:#161617;display:flex;flex-direction:column;align-items:center;gap:4px}.wd i{width:8px;height:8px;border-radius:50%;border:1.5px solid #3a3a3e}
+.wd.done i{background:#3ee6a4;border-color:#3ee6a4}.wd.plan i{border-color:#ede8df}.wd.rest i{border-style:dashed;opacity:.5}.wd.today{outline:1.5px solid #d6b27a}
+.ql{background:#161617;border:1px solid #232325;border-radius:16px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}.qt{display:flex;flex-direction:column;gap:2px;font-size:12px}.qs{color:#9b968f;font-family:Menlo,monospace;font-size:10.5px}
+.qb{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.qb span{text-align:center;background:#1f1f22;border-radius:10px;padding:7px 0;font-size:12px;font-weight:600}
+.more{display:flex;justify-content:space-between;font-size:12.5px;color:#9b968f;padding:2px 4px}
+table{width:100%;border-collapse:collapse;font-size:13px;max-width:1000px}td,th{padding:8px 6px;border-bottom:1px solid #26262a;text-align:left;vertical-align:top}th{color:#9b968f;font-size:12px}td:first-child{font-family:Menlo,monospace;color:#d6b27a}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}.box{background:#141415;border:1px solid #232325;border-radius:16px;padding:14px}.box h3{margin:0 0 6px;font-size:15px}.box ul{margin:0;padding-left:18px;font-size:13px;color:#c9c3b9}
+
+table td:first-child{font-family:inherit;color:#f2f0ec;font-size:13px;white-space:normal}
+.note{font-size:12px;color:#9b968f;max-width:78ch}
+.wd.miss i{border-color:#e07a5f;background:transparent}.wd.miss b{color:#e07a5f}.wd.moved i{background:#d6b27a;border-color:#d6b27a}.wd.drop{opacity:.4}
+.chart{background:#141415;border:1px solid #232325;border-radius:16px;padding:12px}.chart svg{width:100%;height:auto;display:block}
+.leg{display:flex;gap:12px;font-size:11.5px;color:#9b968f;flex-wrap:wrap}.leg i{display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.card{background:#161617;border:1px solid #232325;border-radius:18px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.card .k{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:#9b968f}.card .v{font-weight:800;font-size:18px}
+.bar{height:8px;border-radius:99px;background:#232325;overflow:hidden}.bar i{display:block;height:100%;background:#d6b27a}
+.line{font-size:12.5px;color:#c9c3b9}.line b{color:#f2f0ec}.more2{font-size:12px;color:#d6b27a}
+.koa{display:flex;gap:10px;align-items:flex-start}.koa .av{width:34px;height:34px;flex:none;border-radius:12px;background:radial-gradient(circle at 50% 65%,#3a3530,#1a1816);display:grid;place-items:center;font-weight:800;color:#d6b27a;font-size:13px}.koa p{margin:0;font-size:12.5px;color:#c9c3b9}
+.pr{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;max-width:1000px}.pr div{background:#141415;border:1px solid #232325;border-radius:14px;padding:12px;font-size:12.5px;color:#c9c3b9}.pr b{display:block;color:#f2f0ec;margin-bottom:4px}
+a{color:#d6b27a}
+.ghost{color:#9b968f;font-size:12px;text-align:center;padding:4px}
+</style><main><h1>Dời lịch thông minh · bản 2</h1>
+<p class="lead">Lời hứa của V1: "giúp tôi tiếp tục khi lịch sống bị đảo lộn". Bản 2 không thêm thẻ đề xuất: khi hôm nay trống mà hôm qua lỡ một buổi trong lịch, <b>thẻ việc chính chính là buổi bù</b>. Chạm "Bắt đầu" là đồng ý dời; một dòng nhỏ "Giữ lịch như cũ" để từ chối. Dải tuần sẵn có cho thấy buổi đã dời (chấm vàng), không thêm dải thứ hai.</p>
+<h2>Nguyên tắc (Kiệt 29/11: "không rối, ít nút, không thêm trang, chạm là xong, vẫn đẹp và premium")</h2>
+<div class="pr">
+<div><b>1 · Một hành động chính</b>Mỗi bề mặt một nút chính; phương án nên chọn được làm nổi bật. Thời gian quyết định tăng theo số lựa chọn (Hick's law).</div>
+<div><b>2 · App chọn sẵn, một chạm là đồng ý</b>Mặc định tốt nhất được chọn sẵn; luôn có một lối từ chối nhỏ, nói rõ. Mặc định ảnh hưởng mạnh tới lựa chọn (phân tích gộp 58 nghiên cứu, d = 0,68), nên phải minh bạch.</div>
+<div><b>3 · Chi tiết chỉ khi chạm</b>Chi tiết phụ mở ngay tại chỗ khi chạm, tối đa 2 tầng, không sang trang mới (progressive disclosure, NN/g).</div>
+<div><b>4 · Không có thì không hiện</b>Không thêm trang, không thêm thẻ. Chưa đủ dữ liệu thì không hiện gì, thay vì một thanh chờ hay một lời hứa.</div>
+</div><h2>1 · Ba tình huống</h2><div class="flow"><div class="ph"><div class="scr"><div class="hero soft"><div class="eb">Việc chính hôm nay</div><div class="ht">Leg day · ~40 phút</div>
+<div class="why">Bù buổi thứ Tư. Tập hôm nay là tuần vẫn đủ 3 buổi.</div><div class="btn">Bắt đầu</div>
+<div class="alts"><div class="alt">Giữ lịch như cũ</div></div></div><div class="wk"><div class="wl"><span>Tuần của Koa</span><span>1/3 buổi</span></div><div class="wds"><div class="wd done"><b>T2</b><i></i></div><div class="wd rest"><b>T3</b><i></i></div><div class="wd drop"><b>T4</b><i></i></div><div class="wd moved today"><b>T5</b><i></i></div><div class="wd plan"><b>T6</b><i></i></div><div class="wd rest"><b>T7</b><i></i></div><div class="wd rest"><b>CN</b><i></i></div></div></div></div><div class="cap">① Hôm nay trống, hôm qua lỡ: thẻ việc chính đã là buổi bù. Chạm Bắt đầu = đồng ý dời</div></div><div class="ph"><div class="scr"><div class="hero"><div class="eb">Việc chính hôm nay</div><div class="ht">Push day · ~35 phút</div>
+<div class="why">Buổi thứ Tư chưa tập được. Lỡ một lần không sao, tập hôm nay là giữ được nhịp.</div><div class="btn">Bắt đầu</div></div><div class="wk"><div class="wl"><span>Tuần của Koa</span><span>1/3 buổi</span></div><div class="wds"><div class="wd done"><b>T2</b><i></i></div><div class="wd rest"><b>T3</b><i></i></div><div class="wd miss"><b>T4</b><i></i></div><div class="wd plan today"><b>T5</b><i></i></div><div class="wd plan"><b>T6</b><i></i></div><div class="wd rest"><b>T7</b><i></i></div><div class="wd rest"><b>CN</b><i></i></div></div></div></div><div class="cap">② Hôm nay đã có buổi: không đề xuất thêm gì (không chồng thông tin)</div></div><div class="ph"><div class="scr"><div class="hero"><div class="eb">Việc chính hôm nay</div><div class="ht">Hồi phục hôm nay</div>
+<div class="why">5 ngày tập liền rồi. Nghỉ hôm nay, Koa giữ buổi Chủ nhật như cũ.</div></div><div class="wk"><div class="wl"><span>Tuần của Koa</span><span>5/6 buổi</span></div><div class="wds"><div class="wd done"><b>T2</b><i></i></div><div class="wd done"><b>T3</b><i></i></div><div class="wd done"><b>T4</b><i></i></div><div class="wd done"><b>T5</b><i></i></div><div class="wd done"><b>T6</b><i></i></div><div class="wd miss today"><b>T7</b><i></i></div><div class="wd plan"><b>CN</b><i></i></div></div></div></div><div class="cap">③ Dời sẽ thành 7 ngày tập liền: không đề xuất, nói vì sao trong một câu</div></div></div>
+<h2>2 · Luật (lõi thuần, test thuộc tính)</h2>
+<table><tr><th>Luật</th><th>Vì sao</th></tr>
+<tr><td>Chỉ đề xuất khi: hôm qua có buổi trong lịch bị lỡ, hôm nay trống (không buổi, không nghỉ đã đặt, không Tạm nghỉ), cùng tuần</td><td>Hôm nay đã có buổi thì không chồng thêm đề xuất (②)</td></tr>
+<tr><td>Không tạo quá 6 ngày tập nặng / cardio liền (<code>KoaGains.maxActiveStreak</code>)</td><td>"Nghỉ là một phần của tập" (29/10) — ③</td></tr>
+<tr><td>Chạm "Bắt đầu" = ghi một đổi lịch theo ngày (buổi T4 sang hôm nay), như dời tay; "Giữ lịch như cũ" = không đổi gì, không hỏi lại trong ngày</td><td>Một chạm; không xoá buổi; không đổi Gains quá khứ</td></tr>
+<tr><td>Chỉ dời trong tuần; không có phương án "bỏ buổi" (bỏ qua = không tập, đã là hành vi mặc định)</td><td>Ít lựa chọn hơn, không mất gì</td></tr></table>
+<p class="note">Nguồn: <a href="https://www.nngroup.com/articles/progressive-disclosure/">NN/g — Progressive Disclosure</a> · <a href="https://lawsofux.com/hicks-law/">Laws of UX — Hick's Law</a> · <a href="https://collaborate.princeton.edu/en/publications/when-and-why-defaults-influence-decisions-a-meta-analysis-of-defa/">Jachimowicz và cộng sự — meta-analysis về mặc định</a>. Bản 1 của mock (có thẻ đề xuất riêng, màn chọn câu hỏi, nút thêm buổi) đã bị thay bằng bản này.</p><p class="note">Số liệu minh hoạ. Hình Koa và phần còn lại của Hôm nay giữ như bản hiện tại.</p></main>

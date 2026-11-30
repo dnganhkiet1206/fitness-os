@@ -92,4 +92,101 @@ struct DailyPlanInputTests {
     #expect(HomeWidgets.todayWorkout(sessions: [], copy: copy, plan: plan).statusText == "not started")
     #expect(HomeWidgets.todayWorkout(sessions: [], copy: copy, plan: plan, planStatus: "Welcome back").statusText == "Welcome back")
   }
+
+  // MARK: Đừng lỡ hai lần (29/11)
+
+  /// T3 có buổi; T4 (hôm nay) có buổi. Buổi gần nhất là T2 → hôm qua lỡ → "lỡ một lần".
+  static let tueWedChest = [
+    RoutineDay(dayOfWeek: 1, isRest: false, templateId: "t-chest"), RoutineDay(dayOfWeek: 2, isRest: false, templateId: "t-chest"),
+  ]
+
+  @Test func missedYesterdaysPlannedSessionSaysOneMissIsFine() {
+    let i = DailyPlan.input(
+      date: Self.wed, library: Self.library(Self.tueWedChest), active: nil, doneToday: [], daysOff: 1, recovery: nil,
+      proteinLeftG: nil, lastSession: Self.wed.adding(days: -2))
+    #expect(i.missedYesterday)
+    let r = DailyPlan.decide(i)
+    #expect(r.action == .start(DailyPlan.session(Self.chest)) && r.reason == .missedOnce)
+  }
+
+  @Test func trainedYesterdayOrNoPlanYesterdayIsNotAMiss() {
+    let trained = DailyPlan.input(
+      date: Self.wed, library: Self.library(Self.tueWedChest), active: nil, doneToday: [], daysOff: 0, recovery: nil,
+      proteinLeftG: nil, lastSession: Self.wed.adding(days: -1))
+    #expect(!trained.missedYesterday && DailyPlan.decide(trained).reason == .planned)
+    // Chỉ T4 có buổi: hôm qua (T3) không có gì để lỡ.
+    let free = DailyPlan.input(
+      date: Self.wed, library: Self.library(Self.wedChest), active: nil, doneToday: [], daysOff: 1, recovery: nil,
+      proteinLeftG: nil, lastSession: Self.wed.adding(days: -5))
+    #expect(!free.missedYesterday)
+  }
+
+  @Test func newUsersAndPausedYesterdayAreNeverMissed() {
+    // Chưa từng tập: không có nhịp nào để giữ.
+    let new = DailyPlan.input(
+      date: Self.wed, library: Self.library(Self.tueWedChest), active: nil, doneToday: [], daysOff: 0, recovery: nil,
+      proteinLeftG: nil, lastSession: nil)
+    #expect(!new.missedYesterday)
+    // Hôm qua đang Tạm nghỉ (đợt kết thúc hôm qua): nghỉ có chủ ý, không phải lỡ.
+    let pause = KoaPause(start: Self.wed.adding(days: -3), last: Self.wed.adding(days: -1))
+    let paused = DailyPlan.input(
+      date: Self.wed, library: Self.library(Self.tueWedChest), active: nil, doneToday: [], daysOff: 0, recovery: nil,
+      proteinLeftG: nil, pause: pause, lastSession: Self.wed.adding(days: -6))
+    #expect(!paused.missedYesterday && paused.pauseEndedToday)
+    // …và hôm nay là ngày tập lại: "khởi đầu mới" thay cho "theo lịch" (29/11).
+    #expect(DailyPlan.decide(paused).reason == .freshStart(.pauseEnded, daysOff: 0))
+    #expect(DailyPlan.decide(paused).action == .start(DailyPlan.session(Self.chest)))
+  }
+
+  // MARK: - Khởi đầu mới (29/11)
+
+  static let everyDay = (0...6).map { RoutineDay(dayOfWeek: $0, isRest: false, templateId: "t-chest") }
+
+  static func back(on date: LocalDate, daysOff: Int) -> DailyPlan.Result {
+    DailyPlan.decide(
+      DailyPlan.input(
+        date: date, library: library(everyDay), active: nil, doneToday: [], daysOff: daysOff, recovery: nil,
+        proteinLeftG: nil, lastSession: date.adding(days: -daysOff - 1)))
+  }
+
+  @Test func landmarksAreMondayTheFirstAndTheEndOfAPause() {
+    let monday = LocalDate("2026-11-02")!, first = LocalDate("2026-12-01")!, thursday = LocalDate("2026-11-05")!
+    #expect(monday.mondayIndex == 0 && first.mondayIndex != 0)
+    #expect(DailyPlan.landmark(monday, pauseEnded: false) == .weekStart)
+    #expect(DailyPlan.landmark(first, pauseEnded: false) == .monthStart)
+    #expect(DailyPlan.landmark(LocalDate("2027-02-01")!, pauseEnded: false) == .monthStart, "mùng 1 là thứ Hai: tháng thắng")
+    #expect(DailyPlan.landmark(monday, pauseEnded: true) == .pauseEnded)
+    #expect(DailyPlan.landmark(thursday, pauseEnded: false) == nil)
+  }
+
+  @Test func aMissedSessionYesterdayBecomesTodaysMakeUp() {
+    // T3 có buổi, lỡ; T4 (hôm nay) trống → buổi bù của T3.
+    let tue = [RoutineDay(dayOfWeek: 1, isRest: false, templateId: "t-chest")]
+    let lib = TemplateSnapshot(routine: tue, templates: [Self.chest], overridesSupported: true, fetchedAt: EpochMillis(1))
+    let proposal = Reflow.proposal(today: Self.wed, snapshot: lib, trained: [])
+    #expect(proposal?.from == Self.wed.adding(days: -1))
+    let i = DailyPlan.input(
+      date: Self.wed, library: lib, active: nil, doneToday: [], daysOff: 1, recovery: nil, proteinLeftG: nil,
+      lastSession: Self.wed.adding(days: -5), reflow: proposal)
+    let r = DailyPlan.decide(i)
+    #expect(r == .init(action: .start(DailyPlan.session(Self.chest)), reason: .makeUp(from: Self.wed.adding(days: -1)), alternatives: [.keepPlan]))
+    // đề xuất của ngày khác, hay mẫu đã xoá → không nhận
+    let stale = DailyPlan.input(
+      date: Self.wed.adding(days: 1), library: lib, active: nil, doneToday: [], daysOff: 1, recovery: nil, proteinLeftG: nil,
+      reflow: proposal)
+    #expect(stale.makeUp == nil)
+  }
+
+  @Test func comingBackOnALandmarkAfterAWeekIsAFreshStart() {
+    let monday = LocalDate("2026-11-02")!, first = LocalDate("2026-12-01")!, thursday = LocalDate("2026-11-05")!
+    #expect(Self.back(on: monday, daysOff: 9).reason == .freshStart(.weekStart, daysOff: 9))
+    #expect(Self.back(on: first, daysOff: 30).reason == .freshStart(.monthStart, daysOff: 30))
+    // ngày thường, hay chưa nghỉ đủ một tuần → vẫn là "quay lại"
+    #expect(Self.back(on: thursday, daysOff: 9).reason == .returning(daysOff: 9))
+    #expect(Self.back(on: monday, daysOff: 4).reason == .returning(daysOff: 4))
+    // bước quay lại vẫn theo số ngày nghỉ
+    let fresh = Self.back(on: monday, daysOff: 30)
+    #expect(fresh.reason.returningDays == 30 && fresh.alternatives == [.fullSession, .viewPlan])
+    if case .comeback = fresh.action {} else { Issue.record("khởi đầu mới vẫn là hành động quay lại") }
+  }
 }

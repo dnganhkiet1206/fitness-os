@@ -59,6 +59,7 @@ Huy chương và mốc hành trình trùng nhau một phần (buổi đầu, s�
 - Mốc nhỏ (kỷ lục, quay lại, tuần đủ buổi, lên bậc trong hạng, 3 / 60 ngày ghi) được nhắc trong 1 ngày (`minorFreshDays`).
 - Đã nhắc ở đâu thì không nhắc lại ở chỗ khác. Hôm nay (thẻ đầy đủ — dạng gọn không hiện câu mốc nên không tính) và phòng Koa đều đánh dấu "đã nhắc" (`KoaMomentsStore.markSeen`); trước 20/11 chỉ phòng đánh dấu nên mốc lặp ở Hôm nay mỗi lần mở app (KOA-T60). "Đã nhắc" lưu trên máy theo tài khoản (lên server: việc 5 ở §6).
 - Trong một lần mở app, Hôm nay và phòng Koa nói cùng một mốc. Màn khác không tự quyết.
+- **Đã đối chiếu với code ngày 29/11/2026 (Master Audit 28/11 D-11 / KOA-T60, khớp):** `KoaMomentFeed.majorFreshDays = 3`, `minorFreshDays = 1`, và phân loại lớn / nhỏ ở `KoaJourney.Moment.major` (`ASCNDCore/Koa/KoaJourney.swift`) đúng như hai dòng trên. Hôm nay đánh dấu qua `KoaMomentsStore.shownOnToday` (bỏ qua dạng gọn) ở `Features/Today/TodayDayBlock.swift`; phòng Koa qua `KoaMomentsStore.markSeen` ở `Features/Mascot/MascotRoomView.swift`; "cùng một mốc trong một lần mở" là nhờ bản `launchSeen` giữ cho cả lần mở (`Features/Progress/KoaJourneyView.swift`). **Sắc thái cho sơ đồ ở đầu trang:** analytics nhận sự kiện của tầng Gains / phòng (`gains_earned`, `koa_rank_up`, `koa_room_*`, `Telemetry.swift`), **không** có sự kiện nào cho mốc hành trình của `KoaMomentFeed`.
 
 ### Tiến trình của Koa (không phải thú ảo)
 

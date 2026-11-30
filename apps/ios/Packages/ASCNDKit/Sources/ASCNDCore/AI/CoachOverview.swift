@@ -254,18 +254,6 @@ public struct CoachOverview: Equatable, Sendable {
       steps: Array(all.flatMap(\.steps).prefix(5)))
   }
 
-  static func stripExtraBlocks(_ text: String) -> String {
-    var out = text
-    while let open = out.range(of: "```ascnd") {
-      if let close = out[open.upperBound...].range(of: "```") {
-        out.replaceSubrange(open.lowerBound..<close.upperBound, with: "\n\n")
-      } else {
-        out.removeSubrange(open.lowerBound...)
-      }
-    }
-    return out
-  }
-
   /// Số trong JSON: số hoặc chuỗi số. `true` / `false` không phải số — giải mã
   /// bằng `JSONDecoder` (không ép kiểu Bool → số như `JSONSerialization` + NSNumber,
   /// và chạy được trên Linux, nơi không có `CFGetTypeID`).

@@ -143,7 +143,7 @@ struct TodayPlanHero: View {
 
   /// Bước gợi ý khi quay lại (`DailyPlan.comebackStep`).
   private var comebackStep: DailyPlan.ComebackStep? {
-    guard case .comeback = result.action, case .returning(let days) = result.reason else { return nil }
+    guard case .comeback = result.action, let days = result.reason.returningDays else { return nil }
     return DailyPlan.comebackStep(daysOff: days)
   }
 
@@ -221,12 +221,17 @@ struct TodayPlanHero: View {
       let list = signals.map(signal).joined(separator: ", ")
       return String(localized: "dp.why.low \(list)")
     case .returning(let days): return String(localized: "dp.why.returning \(days)")
+    case .missedOnce: return String(localized: "dp.why.missedOnce")
+    case .freshStart(.pauseEnded, _): return String(localized: "dp.why.fresh.pause")
+    case .freshStart(.monthStart, _): return String(localized: "dp.why.fresh.month")
+    case .freshStart(.weekStart, _): return String(localized: "dp.why.fresh.week")
     case .proteinLeft(let g): return String(localized: "dp.why.protein \(g)")
     case .trainedToday: return String(localized: "dp.why.trained")
     case .restDay: return String(localized: "dp.why.rest")
     case .paused(let back): return String(localized: "dp.why.paused \(weekday(back)) \(day(back))")
     case .noSchedule: return String(localized: "dp.why.noSchedule")
     case .nextOn(let date): return String(localized: "dp.why.next \(weekday(date)) \(day(date))")
+    case .makeUp(let from): return String(localized: "dp.why.makeUp \(weekday(from))")
     }
   }
 
@@ -249,6 +254,7 @@ struct TodayPlanHero: View {
     case .viewSession: String(localized: "dp.alt.viewSession")
     case .viewPlan: String(localized: "dp.alt.viewPlan")
     case .fullSession: String(localized: "dp.alt.fullSession")
+    case .keepPlan: String(localized: "dp.alt.keepPlan")
     }
   }
 

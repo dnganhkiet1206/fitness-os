@@ -897,10 +897,27 @@ struct TodayExtras<Plan: View>: View {
   private func primary(_ action: DailyPlan.Action) {
     switch action {
     case .loading: break
-    case .resume, .start: onStartWorkout?()
+    case .resume: onStartWorkout?()
+    case .start:
+      // Buổi bù (29/11): chạm Bắt đầu = đồng ý dời buổi lỡ sang hôm nay, như dời tay, rồi tập.
+      guard let flow, case .makeUp(let from) = dailyPlan?.result.reason else { onStartWorkout?(); return }
+      Task {
+        planBusy = true
+        planFailed = false
+        defer { planBusy = false }
+        do {
+          try await flow.plan?.postpone(date: from, to: flow.today.today)
+          Telemetry.capture(.reflowAccepted)
+        } catch {
+          planFailed = true
+          return
+        }
+        dailyPlan?.recompute(services: services, flow: flow)
+        onStartWorkout?()
+      }
     case .comeback:
       // Bản gợi ý theo số ngày nghỉ; đã chọn một bản rồi thì giữ bản ấy.
-      guard let flow, case .returning(let days) = dailyPlan?.result.reason,
+      guard let flow, let days = dailyPlan?.result.reason.returningDays,
         !flow.today.lighterToday, !flow.today.shortToday
       else { onStartWorkout?(); return }
       let variant: TodayVariant = switch DailyPlan.comebackStep(daysOff: days) {
@@ -940,6 +957,10 @@ struct TodayExtras<Plan: View>: View {
     case .logFree: onLogWorkout?()
     case .viewSession: onStartWorkout?()
     case .viewPlan: onChoosePlan?()
+    case .keepPlan:
+      DailyPlanSource.declineReflow(userId: userId, on: flow.today.today)
+      Telemetry.capture(.reflowDeclined)
+      dailyPlan?.recompute(services: services, flow: flow)
     case .fullSession:
       Task {
         planBusy = true

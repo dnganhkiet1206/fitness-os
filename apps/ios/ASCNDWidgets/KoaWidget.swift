@@ -130,20 +130,6 @@ struct KoaPassMetal: View {
   }
 }
 
-/// Giấy ấm của app: nền + quầng cam nhạt ở góc trên.
-struct KoaWidgetPaper: View {
-  @Environment(\.colorScheme) private var scheme
-  var body: some View {
-    let dark = scheme == .dark
-    ZStack {
-      KoaWidgetInk.paper(dark)
-      RadialGradient(
-        colors: [KoaWidgetInk.halo(dark).opacity(dark ? 0.22 : 0.20), .clear],
-        center: UnitPoint(x: 0.85, y: -0.1), startRadius: 0, endRadius: 220)
-    }
-  }
-}
-
 struct KoaWidgetView: View {
   let entry: KoaEntry
   /// Cỡ ép khi vẽ ngoài WidgetKit (ảnh soát); widget thật đọc `widgetFamily`.

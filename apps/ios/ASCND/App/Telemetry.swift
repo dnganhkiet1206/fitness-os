@@ -57,9 +57,14 @@ enum Telemetry {
     case rhythmViewed = "rhythm_viewed"
     case pauseStarted = "pause_started"
     case pauseEndedEarly = "pause_ended_early"
+    // Dời lịch thông minh (29/11): buổi bù được nhận / từ chối. Không thuộc tính.
+    case reflowAccepted = "reflow_accepted"
+    case reflowDeclined = "reflow_declined"
   }
 
   private static var analytics = false
+  /// Nhãn thí nghiệm của người đang đăng nhập (`Experiments.label`); `nil` = không thí nghiệm nào chạy.
+  private static var experimentLabel: String?
   private static let firstOpenKey = "telemetry.firstOpen"
 
   static var build: String {
@@ -140,6 +145,7 @@ enum Telemetry {
 
   /// Phiên đổi: gắn / bỏ mã tài khoản (UUID — không email).
   static func setUser(_ userId: String?) {
+    experimentLabel = Experiments.label(userId: userId)
     if let userId {
       SentrySDK.setUser(User(userId: userId))
       if analytics { PostHogSDK.shared.identify(userId) }
@@ -204,7 +210,10 @@ enum Telemetry {
 
   static func capture(_ event: Event, _ props: [String: String] = [:]) {
     guard analytics else { return }
-    // Mọi chỗ gọi đều qua đây: khoá lạ / giá trị lạ bị lọc trước khi gửi (AUD-74).
+    // Mọi chỗ gọi đều qua đây: khoá lạ / giá trị lạ bị lọc trước khi gửi (AUD-74). Nhóm thí nghiệm
+    // (nếu có) đi kèm mọi sự kiện, để mọi chỉ số đều tách được theo nhóm.
+    var props = props
+    if let experimentLabel { props["exp"] = experimentLabel }
     PostHogSDK.shared.capture(event.rawValue, properties: TelemetryScrubber.scrubbedProperties(props))
   }
 

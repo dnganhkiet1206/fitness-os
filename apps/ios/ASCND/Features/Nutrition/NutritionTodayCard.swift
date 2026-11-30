@@ -322,11 +322,6 @@ struct NutritionTodayCard: View {
     .frame(width: 118, height: 118)
   }
 
-  private func isSurplus(_ l: NutritionToday.Line) -> Bool {
-    if case .surplus = l { return true }
-    return false
-  }
-
   private func lineText(_ l: NutritionToday.Line) -> String {
     switch l {
     case .onTarget: String(localized: "nc.onTarget")
