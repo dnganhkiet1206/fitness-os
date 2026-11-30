@@ -81271,70 +81271,115 @@
         }
       }
     },
+<<<<<<< HEAD
     "koa.lab.title": {
+=======
+    "dp.why.fresh.month": {
+>>>>>>> origin/native/ios-rewrite
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
+<<<<<<< HEAD
             "value": "Koa noticed"
+=======
+            "value": "New month, clean slate. The first session of a month is the easiest place to start again, and everything Koa earned is still there."
+>>>>>>> origin/native/ios-rewrite
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
+<<<<<<< HEAD
             "value": "Koa notó"
+=======
+            "value": "Mes nuevo, página nueva. La primera sesión del mes es el mejor momento para volver, y todo lo que Koa ganó sigue ahí."
+>>>>>>> origin/native/ios-rewrite
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
+<<<<<<< HEAD
             "value": "Koa để ý"
+=======
+            "value": "Tháng mới, trang mới. Buổi đầu tháng là lúc dễ bắt đầu lại nhất, Koa vẫn giữ nguyên thành tích."
+>>>>>>> origin/native/ios-rewrite
           }
         }
       }
     },
+<<<<<<< HEAD
     "koa.lab.why": {
+=======
+    "dp.why.fresh.pause": {
+>>>>>>> origin/native/ios-rewrite
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
+<<<<<<< HEAD
             "value": "See why ›"
+=======
+            "value": "Your break is over. First session back: go at your own pace."
+>>>>>>> origin/native/ios-rewrite
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
+<<<<<<< HEAD
             "value": "Ver por qué ›"
+=======
+            "value": "Se acabó tu pausa. Primera sesión de vuelta: a tu ritmo."
+>>>>>>> origin/native/ios-rewrite
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
+<<<<<<< HEAD
             "value": "Xem vì sao ›"
+=======
+            "value": "Hết tạm nghỉ rồi. Buổi đầu sau kỳ nghỉ, cứ tập vừa sức."
+>>>>>>> origin/native/ios-rewrite
           }
         }
       }
     },
+<<<<<<< HEAD
     "koa.lab.hide": {
+=======
+    "dp.why.fresh.week": {
+>>>>>>> origin/native/ios-rewrite
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
+<<<<<<< HEAD
             "value": "Hide this"
+=======
+            "value": "New week, clean slate. The first session of a week is the easiest place to start again, and everything Koa earned is still there."
+>>>>>>> origin/native/ios-rewrite
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
+<<<<<<< HEAD
             "value": "Ocultar esto"
+=======
+            "value": "Semana nueva, página nueva. La primera sesión de la semana es el mejor momento para volver, y todo lo que Koa ganó sigue ahí."
+>>>>>>> origin/native/ios-rewrite
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
+<<<<<<< HEAD
             "value": "Ẩn phát hiện này"
           }
         }
@@ -81497,6 +81542,9 @@
           "stringUnit": {
             "state": "translated",
             "value": "Những ngày nghỉ có đi bộ, HRV hôm sau thấp hơn khoảng %lld%%."
+=======
+            "value": "Tuần mới, trang mới. Buổi đầu tuần là lúc dễ bắt đầu lại nhất, Koa vẫn giữ nguyên thành tích."
+>>>>>>> origin/native/ios-rewrite
           }
         }
       }
