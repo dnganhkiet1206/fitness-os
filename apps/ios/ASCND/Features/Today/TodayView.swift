@@ -69,7 +69,7 @@ public struct TodayView: View {
           refreshTick += 1
           await parentRefresh?()
         }
-        .sensoryFeedback(.impact(weight: .light), trigger: refreshTick)
+        .dsHaptic(.button, trigger: refreshTick)
         .background { TodayAmbient(accent: accent) }
         .onPreferenceChange(TodayAccentPreference.self) { accent = $0 }
         .statusBarScrim()
