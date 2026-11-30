@@ -7,7 +7,7 @@ import Testing
 /// - **L1 — chỉ nói khi đủ chắc:** có phát hiện ⇒ mỗi nhóm ≥ 5 ngày trong 28 ngày, |chênh trung vị| ≥ 3%, Mann–Whitney
 ///   |z| ≥ `minZ`, cặp không bị ẩn.
 /// - **L2 — số thật:** số ngày và % khớp đếm lại từ đầu vào (chỉ ngày trong cửa sổ, mỗi ngày một lần).
-/// - **L3 — một dòng, chênh nhiều nhất:** không cặp đủ điều kiện nào chênh nhiều hơn cặp được chọn.
+/// - **L3 — một dòng:** phát hiện trái kỳ vọng (E3) được chọn trước; trong cùng nhóm, chênh nhiều nhất.
 /// - **L4 — đủ thì nói:** có cặp đủ điều kiện ⇒ có phát hiện.
 @Suite struct KoaLabTests {
   static let today = LocalDate("2026-11-29")!
@@ -48,6 +48,16 @@ import Testing
     let d = Self.today.adding(days: -3)
     let s = KoaLab.samples(conditions: [d: true, d.adding(days: 1): false], outcomes: [d.adding(days: 1): 50, d: 10])
     #expect(s == [KoaLab.Sample(date: d, condition: true, outcome: 50)], "ngày thiếu kết quả hôm sau không vào nhóm nào")
+  }
+
+  @Test func aSurprisingFindingBeatsABiggerExpectedOne() throws {
+    // ngủ sớm → tập nhiều hơn 20 % (ai cũng đoán), đủ đạm → sẵn sàng THẤP hơn 8 % (không ai đoán)
+    let sleep = Self.days([120, 121, 122, 119, 120, 123], [100, 99, 101, 100, 98, 102])
+    let protein = Self.days([60, 61, 59, 60, 62, 60], [65, 66, 64, 65, 67, 65])
+    let f = try #require(KoaLab.finding([.earlySleepVolume: sleep, .proteinReadiness: protein], today: Self.today))
+    #expect(f.pair == .proteinReadiness && f.percent < 0 && KoaLab.surprising(f))
+    // chỉ còn phát hiện cùng chiều thì vẫn nói
+    #expect(KoaLab.finding([.earlySleepVolume: sleep], today: Self.today)?.pair == .earlySleepVolume)
   }
 
   @Test func mannWhitneyMatchesAHandComputedValue() {
@@ -102,8 +112,9 @@ import Testing
       // L1 + L2
       #expect(eligible.contains(f), "L1/L2: \(at) — đếm lại: \(eligible)")
       #expect(f.daysWith >= KoaLab.minDaysPerGroup && f.daysWithout >= KoaLab.minDaysPerGroup && abs(f.percent) >= KoaLab.minPercent, "L1: \(at)")
-      // L3
-      #expect(eligible.allSatisfy { abs($0.percent) <= abs(f.percent) }, "L3: \(at)")
+      // L3 (E3 30/11): trái kỳ vọng trước, rồi chênh lớn nhất
+      if !KoaLab.surprising(f) { #expect(!eligible.contains(where: KoaLab.surprising), "L3 bất ngờ trước: \(at)") }
+      #expect(eligible.filter { KoaLab.surprising($0) == KoaLab.surprising(f) }.allSatisfy { abs($0.percent) <= abs(f.percent) }, "L3: \(at)")
     }
     #expect(shown > 0)
   }
