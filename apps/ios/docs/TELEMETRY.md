@@ -75,6 +75,8 @@ Bản Debug (simulator) không upload — sự kiện từ bản Debug vẫn kh�
 | `rhythm_viewed` | thẻ Nhịp 30 ngày hiện ở Tiến bộ. Một lần mỗi ngày | `sessions` (`0` / `1_3` / `4_8` / `9_15` / `16_plus`), `paused` |
 | `pause_started` | bắt đầu tạm nghỉ | `days` (1…14) |
 | `pause_ended_early` | bấm "quay lại sớm" | `days_used`, `days_left` |
+| `reflow_accepted` | chạm "Bắt đầu" trên buổi bù (dời buổi lỡ hôm qua sang hôm nay) | — |
+| `reflow_declined` | chạm "Giữ lịch như cũ" | — |
 
 Sự kiện "một lần mỗi lần xảy ra" dùng `Telemetry.once` (khoá theo tài khoản, `TelemetryLedger`
 giữ 200 khoá mới nhất trong UserDefaults); thuộc tính dựng ở `KoaAnalytics` (Core, có test).

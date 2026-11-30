@@ -20,6 +20,8 @@ import Testing
 ///   "lỡ một lần", và "lỡ một lần" chỉ khi hôm qua lỡ buổi trong lịch.
 /// - **P12 (29/11, "Khởi đầu mới"):** quay lại sau ≥ 7 ngày vào thứ Hai / mùng 1, hay ngày hết Tạm nghỉ →
 ///   lý do `freshStart` với đúng mốc của hôm nay; ngoài mốc thì không bao giờ.
+/// - **P13 (29/11, "Dời lịch thông minh"):** buổi bù chỉ khi hôm nay trống, chưa tập, không Tạm nghỉ, có đề xuất;
+///   khi ấy luôn là buổi bù, nút chính mở ĐÚNG buổi được dời, phương án duy nhất "Giữ lịch như cũ".
 /// - **P10:** `remaining` giữ thứ tự lịch, mỗi buổi đã ghi trả cho đúng một buổi, buổi tự do không trả.
 @Suite struct DailyPlanPropertyTests {
   typealias S = DailyPlan.Session
@@ -65,7 +67,8 @@ import Testing
       canReschedule: canReschedule,
       postponeTo: chance(&r, 70) ? date.adding(days: 1 + pick(&r, 5)) : nil,
       pausedUntil: paused ? date.adding(days: 1 + pick(&r, 10)) : nil,
-      missedYesterday: chance(&r, 30), pauseEndedToday: !paused && chance(&r, 12))
+      missedYesterday: chance(&r, 30), pauseEndedToday: !paused && chance(&r, 12),
+      makeUp: chance(&r, 30) ? DailyPlan.MakeUp(from: date.adding(days: -1), session: session(&r)) : nil)
   }
 
   @Test(arguments: Array(UInt64(1)...60))
@@ -95,6 +98,8 @@ import Testing
       // P4
       let left: [S] = if case .planned(let ss) = i.today { DailyPlan.remaining(ss, done: i.doneToday) } else { [] }
       switch out.action {
+      case .start(let s) where out.reason == .makeUp(from: i.makeUp?.from ?? i.date):
+        #expect(left.isEmpty && s == i.makeUp?.session, "P13: \(at)")
       case .start(let s), .comeback(let s):
         #expect(i.hasSchedule && s == left.first, "P4: buổi \(s.templateId) không phải buổi đầu còn lại: \(at)")
       default:
@@ -130,6 +135,10 @@ import Testing
       case .missedOnce:
         #expect(i.missedYesterday && !trained && i.daysOff < DailyPlan.comebackDays, "P5 lỡ một lần: \(at)")
         if case .start = out.action {} else { Issue.record("P5: lỡ một lần mà không phải bắt đầu buổi: \(at)") }
+      case .makeUp(let from):
+        // ↳ P13
+        #expect(i.today == .empty && !trained && i.pausedUntil == nil && from == i.makeUp?.from, "P13: \(at)")
+        #expect(out.alternatives == [.keepPlan], "P13 phương án: \(at)")
       case .restDay:
         #expect(i.today == .rest && !trained, "P5 ngày nghỉ: \(at)")
       case .none, .noSchedule:
@@ -166,6 +175,13 @@ import Testing
         } else {
           #expect(out.reason == (i.missedYesterday ? .missedOnce : .planned), "P11 lỡ một lần: \(at)")
         }
+      }
+      // ↳ P13 đủ thì có
+      if i.hasSchedule, i.today == .empty, !trained, i.pausedUntil == nil, let m = i.makeUp {
+        #expect(out.action == .start(m.session) && out.reason == .makeUp(from: m.from), "P13 im lặng: \(at)")
+      }
+      if out.alternatives.contains(.keepPlan) {
+        if case .makeUp = out.reason {} else { Issue.record("P13: giữ lịch mà không có buổi bù: \(at)") }
       }
       // ↳ P8
       if i.hasSchedule, left.isEmpty, !trained, let back = i.pausedUntil {
