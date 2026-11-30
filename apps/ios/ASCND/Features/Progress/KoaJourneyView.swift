@@ -83,6 +83,8 @@ enum KoaMomentsStore {
 /// Nhịp 30 ngày: số buổi trong cửa sổ cuốn chiếu và một chấm cho mỗi ngày.
 struct KoaRhythmCard: View {
   let state: KoaRhythm.State
+  /// Mô phỏng Gains (29/11): một dòng cuối thẻ, chạm mở biểu đồ; `nil` = không hiện gì.
+  var projection: GainsProjection.Projection? = nil
   /// 26 pt ở cỡ chữ mặc định, lớn theo Dynamic Type như chữ quanh nó (#795: ảnh chữ lớn cho
   /// thấy số buổi đứng yên 26 pt trong khi nhãn trên nó to gấp đôi).
   @ScaledMetric(relativeTo: .title) private var sessionsSize: CGFloat = 26
@@ -109,11 +111,16 @@ struct KoaRhythmCard: View {
       Text(verbatim: compare)
         .font(DS.TextStyle.footnote)
         .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+      if let projection {
+        Divider().opacity(0.4)
+        GainsProjectionLine(projection: projection)
+      }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
     .padding(DS.Spacing.md)
     .todayCard()
-    .accessibilityElement(children: .combine)
+    // Có dòng dự đoán (nút) thì giữ các phần tử riêng để VoiceOver chạm được nút.
+    .accessibilityElement(children: projection == nil ? .combine : .contain)
   }
 
   private static let trained = DS.Color.readinessYellow.swiftUI
