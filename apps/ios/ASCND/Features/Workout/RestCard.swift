@@ -16,6 +16,10 @@ public struct RestCard: View {
   /// Tạm dừng (`true`) / tiếp tục (`false`) — `RestTimerController.setPaused`.
   var onSetPaused: (Bool) -> Void
 
+  /// Số lần chạm ±15 / Bỏ qua — trigger rung `.button`. Tạm dừng rung riêng
+  /// qua `.toggle` theo `paused`, không đếm vào đây (kẻo rung đôi một chạm).
+  @State private var tapTick = 0
+
   public init(
     timer: RestTimer,
     onAdjust: @escaping (Int) -> Void = { _ in },
@@ -97,6 +101,7 @@ public struct RestCard: View {
           pauseButton(paused: paused)
           Spacer(minLength: 0)
           Button(String(localized: "workout.rest.skip")) {
+            tapTick += 1
             onSkip()
           }
           .font(DS.TextStyle.footnote)
@@ -105,6 +110,8 @@ public struct RestCard: View {
           .accessibilityAddTraits(.isButton)
         }
       }
+      .dsHaptic(.button, trigger: tapTick)
+      .dsHaptic(.toggle, trigger: paused)
     }
   }
 
@@ -125,6 +132,7 @@ public struct RestCard: View {
 
   private func adjustButton(delta: Int) -> some View {
     Button {
+      tapTick += 1
       onAdjust(delta)
     } label: {
       Text(delta > 0 ? "+\(delta)s" : "\(delta)s")
