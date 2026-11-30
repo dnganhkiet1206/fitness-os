@@ -57,6 +57,9 @@ enum Telemetry {
     case rhythmViewed = "rhythm_viewed"
     case pauseStarted = "pause_started"
     case pauseEndedEarly = "pause_ended_early"
+    // Dời lịch thông minh (29/11): buổi bù được nhận / từ chối. Không thuộc tính.
+    case reflowAccepted = "reflow_accepted"
+    case reflowDeclined = "reflow_declined"
   }
 
   private static var analytics = false

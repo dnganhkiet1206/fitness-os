@@ -20,6 +20,15 @@ final class DailyPlanSource {
     self.userId = userId
   }
 
+  /// "Giữ lịch như cũ": không hỏi lại buổi bù trong ngày ấy (máy này).
+  static func declineReflow(userId: String, on date: LocalDate) {
+    UserDefaults.standard.set(date.description, forKey: "ascnd_reflow_declined.\(userId)")
+  }
+
+  static func declinedReflow(userId: String) -> LocalDate? {
+    UserDefaults.standard.string(forKey: "ascnd_reflow_declined.\(userId)").flatMap(LocalDate.init)
+  }
+
   /// Đọc lại phục hồi + đạm (mở Today, kéo làm mới, ghi bữa / ngủ xong).
   func reloadData(services: AppServices, profile: Profile?, flow: WorkoutFlow) async {
     let date = flow.today.today
@@ -57,10 +66,15 @@ final class DailyPlanSource {
       let todayCounted = done.isEmpty && !(library.map { KoaGains.Week($0).isRest(date) } ?? false)
       return max(0, g.state.missedDays - (todayCounted ? 1 : 0))
     }
+    let pause = services.koaPause(userId: flow.today.userId, today: date)
+    // Dời lịch thông minh (29/11): buổi lỡ hôm qua → hôm nay, nếu hôm nay trống và chưa "Giữ lịch như cũ".
+    let reflow = Reflow.proposal(
+      today: date, snapshot: library, trained: today.trained, pause: pause,
+      declinedToday: Self.declinedReflow(userId: userId) == date)
     let input = DailyPlan.input(
       date: date, library: library, active: active, doneToday: done, daysOff: daysOff,
       recovery: dataDate == date ? recovery : nil, proteinLeftG: dataDate == date ? proteinLeftG : nil,
-      pause: services.koaPause(userId: flow.today.userId, today: date), lastSession: gains?.state.lastSession)
+      pause: pause, lastSession: gains?.state.lastSession, reflow: reflow)
     self.input = input
     var result = DailyPlan.decide(input)
     #if DEBUG
@@ -92,6 +106,8 @@ final class DailyPlanSource {
       case "rest": return .init(action: .recovery, reason: .restDay, alternatives: [.logFree])
       case "missed":
         return .init(action: .start(chest), reason: .missedOnce, alternatives: [.postpone(to: tomorrow), .makeRest])
+      case "makeup":
+        return .init(action: .start(chest), reason: .makeUp(from: date.adding(days: -1)), alternatives: [.keepPlan])
       case "fresh":
         return .init(action: .comeback(back), reason: .freshStart(.weekStart, daysOff: 10), alternatives: [.fullSession, .viewPlan])
       case "comeback":
