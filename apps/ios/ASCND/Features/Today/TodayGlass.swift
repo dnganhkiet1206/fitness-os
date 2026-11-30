@@ -77,33 +77,35 @@ private struct StatusBarScrim: ViewModifier {
         }
       }
       .overlay(alignment: .top) {
-        // NHOÈ thuần, không phủ màu và không phải kính (chủ dự án, 13/10):
-        // kính / material đều mang một lớp trắng. Tắt dần xuống dưới.
+        // Kiểu mép cuộn của Apple Music (Kiệt 29/11): nhoè TĂNG DẦN về phía trên + nội dung chìm
+        // dần vào nền. Nhoè tăng dần dựng bằng ba lớp nhoè chồng nhau, mỗi lớp dừng ở một độ sâu
+        // khác — chỗ cao nhất qua cả ba lớp (nhoè mạnh), xuống dưới còn một lớp rồi hết. Không
+        // dùng `CAFilter` riêng của Apple. (Hiệu ứng `scrollEdgeEffectStyle(.soft)` của iOS 26 không
+        // vẽ khi trang ẩn thanh điều hướng — đã thử cả `safeAreaBar` rỗng trên simulator 29/11.)
         Group {
           if reduceTransparency {
             Rectangle().fill(DS.Color.background.swiftUI)
           } else {
-            PureBlur(scheme: scheme)
-              // Tối: nội dung chìm dần vào nền như Apple Music (Kiệt 29/11) — nhoè thuần trên nền
-              // tối chỉ thành một dải xám. Sáng giữ nhoè không tô (13/10).
-              .overlay {
-                if scheme == .dark {
-                  LinearGradient(
-                    stops: [
-                      .init(color: DS.Color.background.swiftUI.opacity(0.92), location: 0),
-                      .init(color: DS.Color.background.swiftUI.opacity(0.6), location: 0.6),
-                      .init(color: .clear, location: 1),
-                    ], startPoint: .top, endPoint: .bottom)
-                }
+            ZStack {
+              ForEach(0..<3, id: \.self) { i in
+                PureBlur(scheme: scheme)
+                  .mask(Self.fade(solidUntil: [0.15, 0.35, 0.55][i], clearAt: [0.45, 0.7, 1][i]))
               }
+              // Tối: nội dung chìm dần vào nền gần đen ở mép, như Apple Music. Sáng: nhoè thuần, không
+              // tô (chủ dự án 13/10: kính / material mang một lớp trắng).
+              if scheme == .dark {
+                LinearGradient(
+                  stops: [
+                    .init(color: DS.Color.background.swiftUI.opacity(0.85), location: 0),
+                    .init(color: DS.Color.background.swiftUI.opacity(0.45), location: 0.5),
+                    .init(color: .clear, location: 1),
+                  ], startPoint: .top, endPoint: .bottom)
+              }
+            }
           }
         }
-        .frame(height: top + 20)
+        .frame(height: top + 44)
         .opacity(scrolled ? 1 : 0)
-        .mask(
-          LinearGradient(
-            stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.55), .init(color: .clear, location: 1)],
-            startPoint: .top, endPoint: .bottom))
         .ignoresSafeArea(edges: .top)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
@@ -118,6 +120,15 @@ private struct StatusBarScrim: ViewModifier {
 /// (Cài đặt → Giao diện), nên trait của view UIKit có thể vẫn là sáng khi màn đang tối — và
 /// bộ lọc của vật liệu sáng làm sáng nền, thành một dải trắng đục trên màn tối (Kiệt 29/11:
 /// "màn tối đang lấy phần blur của màn trắng").
+extension StatusBarScrim {
+  /// Mặt nạ: đặc tới `solidUntil`, tắt dần tới `clearAt` (tỉ lệ chiều cao).
+  static func fade(solidUntil: CGFloat, clearAt: CGFloat) -> LinearGradient {
+    LinearGradient(
+      stops: [.init(color: .black, location: 0), .init(color: .black, location: solidUntil), .init(color: .clear, location: clearAt)],
+      startPoint: .top, endPoint: .bottom)
+  }
+}
+
 private struct PureBlur: UIViewRepresentable {
   let scheme: ColorScheme
   func makeUIView(context: Context) -> UntintedBlurView { UntintedBlurView(dark: scheme == .dark) }
