@@ -348,7 +348,7 @@ struct ProgressGroupView: View {
       if let h = services.koaGainsHistory {
         let paused = services.koaPausedDay(userId: flow.today.userId, today: flow.today.today)
         let rhythm = KoaRhythm.state(h.days, week: h.week, paused: paused, today: flow.today.today)
-        KoaRhythmCard(state: rhythm)
+        KoaRhythmCard(state: rhythm, projection: GainsProjection.project(h.days, week: h.week, today: flow.today.today))
           // Xem Nhịp: một sự kiện mỗi ngày (#793), cuộn qua lại không đếm thêm.
           .onAppear {
             Telemetry.once(
