@@ -117,6 +117,25 @@ struct WorkoutsHomeView: View {
       strip
     }
     weekLegend
+    // Gợi ý dải tuần bấm được (Kiệt 29/11): dòng nhỏ dưới chú giải, bấm cũng mở Kế hoạch tuần.
+    if flow.plan != nil {
+      NavigationLink {
+        WeekPlanView(flow: flow, onOpenToday: onOpenSession)
+      } label: {
+        HStack(spacing: 3) {
+          Text(String(localized: "workoutshome.plan.hint"))
+          Image(systemName: "chevron.right").font(.caption2.weight(.semibold))
+        }
+        .font(DS.TextStyle.caption)
+        .foregroundStyle(Self.accent)
+        .frame(maxWidth: .infinity)
+        .frame(minHeight: 32)
+        .contentShape(Rectangle())
+      }
+      .buttonStyle(.plain)
+      .padding(.top, -DS.Spacing.xs)
+      .accessibilityIdentifier("workoutshome.plan.hint")
+    }
   }
 
   /// Chú giải bộ dấu của dải tuần (chủ dự án, 14/10: vòng nét đứt chưa có chú thích).
