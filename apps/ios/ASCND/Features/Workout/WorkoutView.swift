@@ -350,7 +350,9 @@ public struct WorkoutView: View {
     } message: { _ in
       Text(String(localized: "workout.untick.message"))
     }
-    .sensoryFeedback(.success, trigger: successTick)
+    // Chốt / nối thêm chỉ rung SAU khi thành công (`successTick` tăng sau
+    // `doAppend`/`doFinish`) — rung `.success` cho trạng thái trung gian là sai.
+    .dsHaptic(.workoutCompleted, trigger: successTick)
   }
 
   // MARK: - Nội dung buổi tập
@@ -515,7 +517,9 @@ public struct WorkoutView: View {
       .animation(DSMotion.animation(.snappy, reduceMotion: reduceMotion), value: restTimer == nil)
     }
     .scrollDismissesKeyboard(.interactively)
-    .sensoryFeedback(.impact(weight: .medium), trigger: doneCount)
+    // Tick / bỏ tick đều đổi `doneCount` nên cùng rung một tiếng firm
+    // (giữ hành vi cũ) — medium 0.7 theo bảng §3, không phải `.success`.
+    .dsHaptic(.setCompleted, trigger: doneCount)
   }
 
   private func focusCard(_ row: PlannedSet, exercises: [WorkoutFocus.Exercise]) -> some View {
@@ -1851,7 +1855,7 @@ struct ExerciseOrderSheet: View {
       }
     }
     .presentationDetents([.medium, .large])
-    .sensoryFeedback(.selection, trigger: exercises.map(\.key))
+    .dsHaptic(.selection, trigger: exercises.map(\.key))
   }
 }
 

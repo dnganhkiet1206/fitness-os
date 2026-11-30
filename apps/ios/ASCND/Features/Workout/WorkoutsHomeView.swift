@@ -394,7 +394,10 @@ struct WorkoutsHomeView: View {
   private func primaryButton(_ title: String, systemImage: String, fill: Color, inkText: Bool = false, action: @escaping () -> Void) -> some View {
     Button(action: action) { buttonLabel(title, systemImage: systemImage, fill: fill, inkText: inkText) }
       .buttonStyle(TodayPressStyle())
-      .sensoryFeedback(.impact(weight: .medium), trigger: flow.session?.phase)
+      // Chỉ rung khi buổi THẬT SỰ bắt đầu (pha → `.active`): pha đổi vì các
+      // lý do khác (tải xong, chốt buổi) không rung — chốt buổi đã có
+      // `.workoutCompleted` ở `WorkoutView`, rung thêm ở đây thành rung đôi.
+      .dsHaptic(.workoutStarted, trigger: flow.session?.phase) { _, new in new == .active }
   }
 
   private func secondaryButton(_ title: String, systemImage: String, action: @escaping () -> Void) -> some View {

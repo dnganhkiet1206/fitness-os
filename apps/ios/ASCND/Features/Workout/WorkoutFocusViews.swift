@@ -134,7 +134,7 @@ struct FocusStepper: View {
     }
     .padding(compact ? 4 : DS.Spacing.sm)
     .background((compact ? DS.Color.card.swiftUI : DS.Color.foreground.swiftUI.opacity(0.04)), in: RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous))
-    .sensoryFeedback(.selection, trigger: text)
+    .dsHaptic(.selection, trigger: text)
   }
 
   private func roundButton(_ symbol: String, _ label: String, action: @escaping () -> Void) -> some View {
