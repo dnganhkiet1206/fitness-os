@@ -82236,6 +82236,29 @@
           }
         }
       }
+    },
+    "workoutshome.plan.hint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap the week to open your weekly plan"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toca la semana para abrir tu plan semanal"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chạm vào tuần để mở kế hoạch tuần"
+          }
+        }
+      }
     }
   }
 }
