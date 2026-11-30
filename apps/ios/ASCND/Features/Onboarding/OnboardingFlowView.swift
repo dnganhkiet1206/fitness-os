@@ -94,9 +94,9 @@ struct OnboardingStepsView: View {
       }
     }
     .environment(\.colorScheme, .dark)
-    .sensoryFeedback(.selection, trigger: step)
-    .sensoryFeedback(.selection, trigger: choiceKey)
-    .sensoryFeedback(.success, trigger: flow.finished) { _, done in done }
+    .dsHaptic(.selection, trigger: step)
+    .dsHaptic(.selection, trigger: choiceKey)
+    .dsHaptic(.goalCompleted, trigger: flow.finished, onChange: { _, done in done })
     .alert(
       Text("ASCND"),
       isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } }),
@@ -939,7 +939,7 @@ struct RulerStrip: View {
       }
     }
     .frame(height: Self.height)
-    .sensoryFeedback(.selection, trigger: haptics ? shown : nil)
+    .dsHaptic(.selection, trigger: haptics ? shown : nil)
     .onAppear {
       position.scrollTo(x: CGFloat(seed) * Self.tickW)
       offset = CGFloat(seed) * Self.tickW

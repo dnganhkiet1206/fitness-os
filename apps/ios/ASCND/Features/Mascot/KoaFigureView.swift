@@ -1,4 +1,5 @@
 import ASCNDCore
+import ASCNDDesignSystem
 import SwiftUI
 
 /// Koa (#527, K3) — `KoaFigure` của RN @ fac9ac2, vẽ bằng `Canvas`.
@@ -103,7 +104,11 @@ struct KoaFigureView: View {
     .modifier(KoaStage(on: lit, glow: KoaStage.colour(build), solid: reduceTransparency, size: size))
     .contentShape(Rectangle())
     .simultaneousGesture(touchGesture(live: live), including: live || onTap != nil ? .all : .subviews)
-    .sensoryFeedback(.impact(weight: .light), trigger: pokes)
+    // Chọc Koa là một lần chạm (nhấn) → `.button` (light 0.5) theo bảng
+    // §3, không phải impact light 1.0 viết tay. Không có nhịp
+    // `KoaHapticPlayer` nào ở đây — rung timeline của Koa chỉ có ở
+    // `KoaReactionView` / `KoaRestScreen`.
+    .dsHaptic(.button, trigger: pokes)
     .task {
       guard greet, !reduceMotion, animated else { return }
       // KOA-T48: rời màn trước 500 ms thì không chọc nữa (`sleep` ném lỗi khi `.task` bị huỷ).

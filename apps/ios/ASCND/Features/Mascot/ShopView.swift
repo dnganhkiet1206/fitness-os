@@ -223,7 +223,7 @@ struct ShopView: View {
         }
       }
       .offset(y: -top * k)
-      .animation(reduceMotion ? nil : .smooth(duration: 0.45), value: spot)
+      .animation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion), value: spot)
     }
     .frame(height: Self.stageHeight)
     .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
@@ -247,7 +247,7 @@ struct ShopView: View {
   /// Vùng chạm vô hình trên một chỗ của phòng.
   private func spotHit(_ s: String, _ r: CGRect, k: CGFloat) -> some View {
     Button {
-      withAnimation(reduceMotion ? nil : .snappy) { spot = s }
+      withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { spot = s }
     } label: {
       Color.clear.contentShape(Rectangle())
     }
@@ -291,7 +291,7 @@ struct ShopView: View {
       }
       Spacer(minLength: 4)
       Button {
-        withAnimation(reduceMotion ? nil : .default) { trying = [:] }
+        withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { trying = [:] }
       } label: {
         Text("wd.try.clear")
       }
@@ -460,7 +460,7 @@ struct ShopView: View {
       ForEach(["theme"] + StudioScene.decorSpots, id: \.self) { s in
         let on = spot == s
         Button {
-          withAnimation(reduceMotion ? nil : .snappy) { spot = s }
+          withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { spot = s }
         } label: {
           VStack(spacing: 4) {
             Image(systemName: Self.spotIcon[s] ?? "circle")
@@ -543,7 +543,7 @@ struct ShopView: View {
   private func tap(_ it: MascotShop.Item) {
     let group = MascotShop.wearGroup(it.key)
     notice = nil
-    withAnimation(reduceMotion ? nil : .snappy) {
+    withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) {
       if let tried = trying[group], tried == it.key {
         // chạm lại món đang thử → bỏ thử, về đồ đang mặc
         trying[group] = nil
@@ -570,7 +570,7 @@ struct ShopView: View {
     }()
     return Button {
       notice = nil
-      withAnimation(reduceMotion ? nil : .snappy) {
+      withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) {
         // về gốc = cởi món đang dùng; đang thử gốc mà chạm lại thì bỏ thử
         if trying[group] != nil { trying[group] = nil }
         if current != nil, !on { trying[group] = .some(nil) }
@@ -793,7 +793,7 @@ struct ShopView: View {
         firstProblem = firstProblem ?? Self.message(f)
       }
     }
-    withAnimation(reduceMotion ? nil : .default) { trying = trying.filter { unfinished.contains($0.key) } }
+    withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { trying = trying.filter { unfinished.contains($0.key) } }
     if !unfinished.isEmpty {
       let reason = firstProblem ?? String(localized: "shop.wear.busy")
       notice = Notice(text: String(localized: "shop.wear.partial \(unfinished.count) \(reason)"), good: false)

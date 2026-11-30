@@ -66,7 +66,9 @@ struct ManualLogView: View {
         RecordCelebrationView(records: celebrating, unit: log.weightUnit) { leave() }
       }
     }
-    .sensoryFeedback(.success, trigger: savedTick)
+    // Lưu tay xong mới rung — `savedTick` chỉ tăng sau `log.save()` thành
+    // công. Ghi một buổi tập = buổi tập hoàn thành.
+    .dsHaptic(.workoutCompleted, trigger: savedTick)
     .task {
       guard log == nil else { return }
       let l = flow.makeManualLog()

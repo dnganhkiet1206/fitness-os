@@ -203,7 +203,7 @@ struct LogMealView: View {
             Button {
               // Chọn thì dừng đếm: tấm chờ người dùng bấm OK để chốt.
               autoClose?.cancel()
-              withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) {
+              withAnimation(DSMotion.animation(DSMotion.fastState, reduceMotion: reduceMotion)) {
                 picked = key
                 countdown = 1
               }
@@ -256,11 +256,11 @@ struct LogMealView: View {
       if reduceMotion {
         panelIn = true
       } else {
-        withAnimation(.spring(duration: 0.5, bounce: 0.35)) { panelIn = true }
+        withAnimation(DSMotion.animation(DSMotion.modal, reduceMotion: reduceMotion)) { panelIn = true }
       }
       withAnimation(.linear(duration: Self.autoCloseAfter)) { countdown = 0 }
     }
-    .sensoryFeedback(.selection, trigger: picked)
+    .dsHaptic(.selection, trigger: picked)
   }
 
   private func finish() {
@@ -551,7 +551,7 @@ struct LogMealView: View {
     .buttonStyle(.plain)
     .accessibilityElement(children: .combine)
     .accessibilityHint(Text(String(localized: "logMeal.a11y.add")))
-    .sensoryFeedback(.selection, trigger: logger?.items.count ?? 0)
+    .dsHaptic(.selection, trigger: logger?.items.count ?? 0)
   }
 
   // MARK: - Tự nhập
@@ -616,7 +616,7 @@ struct LogMealView: View {
             numberRow(String(localized: "logMeal.fat"), "g", $cFat, bounds: MealLog.macroBounds)
           } else {
             Button(String(localized: "logMeal.custom.more")) {
-              withAnimation(reduceMotion ? nil : .smooth(duration: 0.2)) { cMore = true }
+              withAnimation(DSMotion.animation(DSMotion.fastState, reduceMotion: reduceMotion)) { cMore = true }
             }
           }
         } footer: {
@@ -831,7 +831,7 @@ struct LogMealView: View {
     }
     .buttonStyle(.plain)
     .disabled(next == current)
-    .sensoryFeedback(.selection, trigger: current)
+    .dsHaptic(.selection, trigger: current)
     .accessibilityLabel(Text(String(localized: icon.contains("minus") ? "a11y.decrease" : "a11y.increase")))
   }
 
@@ -848,7 +848,7 @@ struct LogMealView: View {
         dismiss()
         return
       }
-      withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.3)) { savedText = text }
+      withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { savedText = text }
       autoClose = Task {
         try? await Task.sleep(for: .seconds(Self.autoCloseAfter))
         guard !Task.isCancelled else { return }

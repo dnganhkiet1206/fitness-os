@@ -138,7 +138,7 @@ struct DiaryView: View {
     .disabled(!enabled)
     .opacity(enabled ? 1 : 0.35)
     .accessibilityLabel(Text(verbatim: label))
-    .sensoryFeedback(.selection, trigger: book.date)
+    .dsHaptic(.selection, trigger: book.date)
   }
 
   // MARK: - Chữ
@@ -548,7 +548,7 @@ private struct MealGroupCard: View {
   private var content: some View {
       VStack(alignment: .leading, spacing: DS.Spacing.sm) {
         Button {
-          withAnimation(reduceMotion ? nil : .easeOut(duration: 0.26)) { open.toggle() }
+          withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { open.toggle() }
         } label: {
           HStack(alignment: plain ? .center : .firstTextBaseline, spacing: plain ? 12 : 8) {
             if plain { MealSlotGlyph(type: group.type, filled: true) }
@@ -575,7 +575,7 @@ private struct MealGroupCard: View {
           .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .sensoryFeedback(.selection, trigger: open)
+        .dsHaptic(.selection, trigger: open)
         .accessibilityValue(Text(verbatim: (plain ? "\(DiaryView.whole(group.kcal)) kcal, " : "")
           + (open ? String(localized: "diary.a11y.expanded") : String(localized: "diary.a11y.collapsed"))))
         .accessibilityAction(named: Text(String(localized: "diary.meal.addAction"))) { onAddTo() }
@@ -739,7 +739,7 @@ private struct ServingsSheet: View {
     .buttonStyle(.plain)
     .disabled(next == servings)
     .accessibilityLabel(Text(verbatim: label))
-    .sensoryFeedback(.selection, trigger: servings)
+    .dsHaptic(.selection, trigger: servings)
   }
 }
 

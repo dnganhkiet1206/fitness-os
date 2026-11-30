@@ -23,6 +23,10 @@ struct ScanBarcodeView: View {
   @Environment(AppServices.self) private var services: AppServices?
   @State private var permission = AVCaptureDevice.authorizationStatus(for: .video)
   @State private var status: Status = .scanning
+  /// Số lần tìm thấy món — trigger rung `.success` (xem `found(_:)`).
+  /// Trước rung theo `status == .lookingUp`, tức là lúc mới BẮT ĐẦU tra,
+  /// dù tra có thể thành `.notFound`.
+  @State private var foundTick = 0
   @State private var manual = ""
   @State private var lookup: Task<Void, Never>?
   @FocusState private var manualFocused: Bool
@@ -66,7 +70,9 @@ struct ScanBarcodeView: View {
       }
     }
     .onDisappear { lookup?.cancel() }
-    .sensoryFeedback(.success, trigger: status == .lookingUp)
+    // `.success` chỉ khi tìm thấy món thật (không có sự kiện đặt tên cho
+    // "quét trúng" trong bảng §3 nên dùng dạng chọn-rung với `.success`).
+    .dsHaptic(trigger: foundTick) { _, _ in .success }
   }
 
   // MARK: - Camera
@@ -191,6 +197,7 @@ struct ScanBarcodeView: View {
       let food = await Self.lookup(code, lang: lang)
       guard !Task.isCancelled else { return }
       if let food {
+        foundTick += 1
         onFound(food)
         services?.exploreDone(.barcode)
         dismiss()

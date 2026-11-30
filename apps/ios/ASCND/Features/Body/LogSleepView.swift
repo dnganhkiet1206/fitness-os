@@ -204,7 +204,7 @@ struct LogSleepView: View {
         .buttonStyle(.plain)
         .accessibilityLabel(Text(String(localized: "sleepLog.quality \(value) \(SleepLog.qualityMax)")))
         .accessibilityAddTraits(active ? .isSelected : [])
-        .sensoryFeedback(.selection, trigger: quality)
+        .dsHaptic(.selection, trigger: quality)
       }
     }
   }

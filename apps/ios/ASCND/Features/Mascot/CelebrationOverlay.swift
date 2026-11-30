@@ -76,7 +76,9 @@ private struct CelebrationCard: View {
         .scaleEffect(shown ? 1 : 0.9)
         .padding(DS.Spacing.xl)
     }
-    .sensoryFeedback(.success, trigger: shown) { _, now in now }
+    // Mở khóa thành tựu: mốc hoàn thành thật → `.achievement` (`.success` +
+    // animation emphasis ở thẻ), không phải `.success` viết tay ngoài bảng.
+    .dsHaptic(.achievement, trigger: shown)
     .task {
       guard !reduceMotion else { return }
       try? await Task.sleep(for: .seconds(2.8))
@@ -87,7 +89,11 @@ private struct CelebrationCard: View {
         shown = true
         popped = true
       } else {
-        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.26)) { shown = true }
+        // Thẻ vào dùng token `standard` (0.25s — cùng thời lượng với
+        // `easeOut` 0.26s cũ). Đĩa huy chương giữ lò xo riêng
+        // (response 0.42 / damping 0.47, trễ 0.14s): độ nảy của nó là
+        // cố ý, token `emphasis` (bounce 0.3) sẽ làm nó bớt nảy.
+        withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { shown = true }
         withAnimation(reduceMotion ? nil : .spring(response: 0.42, dampingFraction: 0.47).delay(0.14)) { popped = true }
         fallStart = Date.now.addingTimeInterval(0.12)
       }

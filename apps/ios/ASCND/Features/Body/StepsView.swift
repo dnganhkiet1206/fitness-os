@@ -39,7 +39,7 @@ struct StepsView: View {
     .ascndPage()
     .task { if case .loading = book.phase { await book.load() } }
     .refreshable { await book.load() }
-    .sensoryFeedback(.selection, trigger: book.goal)
+    .dsHaptic(.selection, trigger: book.goal)
   }
 
   private static func n(_ v: Double) -> String { Int(JS0.round(v)).formatted(.number.locale(.app)) }
