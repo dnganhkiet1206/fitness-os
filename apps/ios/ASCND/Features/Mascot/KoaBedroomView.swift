@@ -76,7 +76,9 @@ struct KoaBedroomView: View {
     // Đèn ngủ: đổi trạng thái dùng token `standard` (0.25s — cùng thời lượng
     // với `easeInOut` cũ, chỉ đổi đường cong sang token chung).
     .animation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion), value: lampOff)
-    .sensoryFeedback(.selection, trigger: lampOff)
+    // Đèn ngủ là bật / tắt (thay đổi trạng thái), không phải chọn trong danh
+    // sách → `.toggle` theo MOTION_SYSTEM.md §5, như sao thích ở bài tập.
+    .dsHaptic(.toggle, trigger: lampOff)
     .onScrollVisibilityChange(threshold: 0.2) { onScreen = $0 }
     .accessibilityHidden(true)
   }

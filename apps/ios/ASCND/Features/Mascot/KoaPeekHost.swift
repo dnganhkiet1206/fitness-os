@@ -18,6 +18,12 @@ struct KoaPeekHost: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
   @State private var showing: AppServices.KoaReward?
+  /// Rung của lần ló lên hiện tại + bộ đếm chỉ tăng lúc ló lên: trigger
+  /// `showing?.id` đổi cả lúc thẻ lặn nên rung thẳng lên nó sẽ rung thêm một
+  /// lần lúc thẻ biến mất — `peekTick` chỉ tăng ở `present()` nên chỉ rung
+  /// lúc xuất hiện. `peekEvent` đặt cùng lúc với `showing`.
+  @State private var peekEvent: DSHapticEvent = .xpCoin
+  @State private var peekTick = 0
 
   static let holdFor: Duration = .milliseconds(3200)
   /// VoiceOver (KOA-T46): 3,2 giây không đủ để tìm tới thẻ và nghe hết — giữ tới khi người dùng tắt
@@ -38,7 +44,11 @@ struct KoaPeekHost: View {
     .padding(.bottom, 132)
     .allowsHitTesting(showing != nil)
     .onChange(of: services.koaReward?.id) { _, _ in present() }
-    .sensoryFeedback(.success, trigger: showing?.id)
+    // Xu về thường chỉ tick nhẹ (`.xpCoin`); xong hết việc của ngày mới là
+    // mốc mục tiêu (`.goalCompleted`, `.success`) — xem `DSHaptics.
+    // peekFeedback`. Trước đây mọi lần ló lên đều rung `.success`, kể cả
+    // nhận xu thường, và rung thêm một lần nữa lúc thẻ lặn.
+    .dsHaptic(peekEvent, trigger: peekTick)
   }
 
   private func card(_ r: AppServices.KoaReward) -> some View {
@@ -99,6 +109,8 @@ struct KoaPeekHost: View {
       UserDefaults.standard.set(data, forKey: key)
     }
     AccessibilityNotification.Announcement("\(Self.line(r)) · \(String(localized: "koa.say.coins \(r.amount)"))").post()
+    peekEvent = r.allDone ? .goalCompleted : .xpCoin
+    peekTick += 1
     withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.5, bounce: 0.3)) { showing = r }
     Task {
       try? await Task.sleep(for: voiceOver ? Self.holdForVoiceOver : Self.holdFor)

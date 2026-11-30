@@ -76,7 +76,9 @@ private struct CelebrationCard: View {
         .scaleEffect(shown ? 1 : 0.9)
         .padding(DS.Spacing.xl)
     }
-    .sensoryFeedback(.success, trigger: shown) { _, now in now }
+    // Mở khóa thành tựu: mốc hoàn thành thật → `.achievement` (`.success` +
+    // animation emphasis ở thẻ), không phải `.success` viết tay ngoài bảng.
+    .dsHaptic(.achievement, trigger: shown)
     .task {
       guard !reduceMotion else { return }
       try? await Task.sleep(for: .seconds(2.8))

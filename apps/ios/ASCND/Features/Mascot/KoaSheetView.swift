@@ -92,7 +92,9 @@ struct KoaSheetView: View {
     .background(DS.Color.background.swiftUI)
     .navigationTitle(Text(String(localized: "koa.sheet.title")))
     .navigationBarTitleDisplayMode(.inline)
-    .sensoryFeedback(.selection, trigger: taps)
+    // Đổi biểu cảm / đồ mặc / mở ngăn tủ đều là chọn trong danh sách →
+    // `.selection` qua bảng §3 (cùng loại rung, chỉ đổi lối vào).
+    .dsHaptic(.selection, trigger: taps)
   }
 
   private func cycle() {

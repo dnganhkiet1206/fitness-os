@@ -419,7 +419,8 @@ struct MascotRoomView: View {
           .background(on ? DS.Color.foreground.swiftUI : DS.Color.secondary.swiftUI, in: Capsule())
       }
       .buttonStyle(.plain)
-      .sensoryFeedback(.selection, trigger: on)
+      // Chip dev là bật / tắt một cờ → `.toggle` theo §5, không phải `.selection`.
+      .dsHaptic(.toggle, trigger: on)
     }
   #endif
 
@@ -457,7 +458,8 @@ struct MascotRoomView: View {
             equipped: shop?.inventory.filter(\.equipped).map(\.itemKey) ?? [], build: room.gains.rank, daytime: daytime,
             done: finishRepair)
         })
-        .sensoryFeedback(.selection, trigger: boardStat)
+        // Đổi số liệu trên bảng là chọn trong danh sách → `.selection` qua bảng §3.
+        .dsHaptic(.selection, trigger: boardStat)
         // kệ cúp (#792): tính lại kỷ lục khi lịch sử tập đổi (buổi mới, buổi bị xoá)
         .task(id: services.koaGainsHistory?.days.count) { await services.ensureKoaShelf() }
   }
