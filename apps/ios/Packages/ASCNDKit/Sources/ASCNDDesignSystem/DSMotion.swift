@@ -69,19 +69,4 @@ public enum DSMotion {
   public static let drag: Animation = .interactiveSpring()
 }
 
-// MARK: - View extension
-
-extension View {
-  /// Animation có tôn trọng Reduce Motion.
-  public func dsAnimation(
-    _ animation: Animation,
-    value: some Equatable,
-    reduceMotion: Bool
-  ) -> some View {
-    self.animation(
-      DSMotion.animation(animation, reduceMotion: reduceMotion),
-      value: value
-    )
-  }
-}
 #endif

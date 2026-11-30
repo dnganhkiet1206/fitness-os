@@ -84,20 +84,19 @@ struct RecordCelebrationView: View {
     .accessibilityHint(Text(String(localized: "pr.continue")))
     .accessibilityAddTraits(.isModal)
     .task {
-      if reduceMotion {
-        shown = true
-        popped = true
-      } else {
-        // Hiện thẻ dùng token `standard` (0.25s, gần bằng `easeOut` 0.22s
-        // cũ); Koa nảy lên dùng token `emphasis` (0.45s, cùng thời lượng
-        // với lò xo cũ, giữ trễ 0.09s) — nảy ít hơn một chút (bounce 0.3
-        // thay damping 0.55), đúng mức kiềm chế của §2. Không thêm rung:
-        // màn này chỉ phủ lên sau khi lưu buổi, mà `ManualLogView` đã
-        // rung `.workoutCompleted` (`.success`) lúc lưu xong — thêm
-        // `.achievement` ở đây sẽ rung `.success` hai lần cùng lúc.
-        withAnimation(DSMotion.standard) { shown = true }
-        withAnimation(DSMotion.emphasis.delay(0.09)) { popped = true }
-      }
+      // Hiện thẻ dùng token `standard` (0.25s, gần bằng `easeOut` 0.22s
+      // cũ); Koa nảy lên dùng token `emphasis` (0.45s, cùng thời lượng
+      // với lò xo cũ, giữ trễ 0.09s) — nảy ít hơn một chút (bounce 0.3
+      // thay damping 0.55), đúng mức kiềm chế của §2. Cả hai qua cổng
+      // `DSMotion.animation` nên khi bật Giảm chuyển động chúng gán ngay
+      // tức thì, không animation (nhánh `if reduceMotion` cũ bỏ vì cổng
+      // đã lo; giữ nhánh thì chú thích dài đẩy lời gọi ra khỏi cửa sổ
+      // 5 dòng của `native-motion-audit` làm cổng gate đỏ). Không thêm
+      // rung: màn này chỉ phủ lên sau khi lưu buổi, mà `ManualLogView`
+      // đã rung `.workoutCompleted` (`.success`) lúc lưu xong — thêm
+      // `.achievement` ở đây sẽ rung `.success` hai lần cùng lúc.
+      withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { shown = true }
+      withAnimation(DSMotion.animation(DSMotion.emphasis.delay(0.09), reduceMotion: reduceMotion)) { popped = true }
       try? await Task.sleep(for: Self.hold)
       leave()
     }

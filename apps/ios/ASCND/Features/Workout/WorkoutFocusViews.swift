@@ -253,7 +253,7 @@ struct FocusRestCard: View {
           .accessibilityElement(children: .combine)
         }
 
-        Button { tapTick += 1; onSkip() } {
+        Button { tapTick += 1; onSkip() } label: {
           Text(String(localized: "ws.rest.skip"))
             .font(DS.TextStyle.headline)
             .foregroundStyle(DS.Color.foreground.swiftUI)

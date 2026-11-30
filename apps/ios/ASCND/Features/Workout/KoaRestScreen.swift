@@ -210,7 +210,7 @@ struct KoaRestScreen: View {
 
   private var topBar: some View {
     HStack {
-      Button { tapTick += 1; onMinimize() } {
+      Button { tapTick += 1; onMinimize() } label: {
         Image(systemName: "chevron.down")
           .font(.system(size: 17, weight: .semibold))
           .foregroundStyle(.white.opacity(0.8))
@@ -222,7 +222,7 @@ struct KoaRestScreen: View {
       Spacer()
       if let onEditJustDone, justDone != nil {
         // Khung 44 nằm TRONG nhãn + `contentShape`: khung đặt ngoài nút thì chỉ nét chữ nhận chạm (KOA-T47, 28×18).
-        Button { tapTick += 1; onEditJustDone() } {
+        Button { tapTick += 1; onEditJustDone() } label: {
           Text(String(localized: "ws.edit"))
             .font(.system(size: editSize, weight: .semibold))
             .foregroundStyle(Self.rose)
@@ -329,7 +329,7 @@ struct KoaRestScreen: View {
         chip(Image(systemName: paused ? "play.fill" : "pause.fill"),
              String(localized: paused ? "workout.rest.resume" : "workout.rest.pause")) { onSetPaused(!paused) }
           .accessibilityIdentifier("workout.rest.pause")
-        Button { tapTick += 1; onSkip() } {
+        Button { tapTick += 1; onSkip() } label: {
           VStack(spacing: 1) {
             Text(String(localized: next == nil ? "ws.rest.skip" : "koa.rest.startNext"))
               .font(.system(size: min(buttonSize, 24), weight: .bold))
