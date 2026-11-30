@@ -164,12 +164,12 @@ struct ASCNDApp: App {
         Telemetry.appOpened()
       } else if phase == .background {
         services.didEnterBackground()
-        CommunityAlerts.schedule()
+        if CommunityGate.isOpen { CommunityAlerts.schedule() }
       }
     }
     // Tin cộng đồng khi app không mở (16/10): iOS gọi lượt làm mới nền.
     .backgroundTask(.appRefresh(CommunityAlerts.taskId)) {
-      await CommunityAlerts.runInBackground()
+      if CommunityGate.isOpen { await CommunityAlerts.runInBackground() }
     }
   }
 }

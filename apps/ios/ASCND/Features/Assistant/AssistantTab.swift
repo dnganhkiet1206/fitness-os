@@ -142,11 +142,20 @@ struct AssistantTab: View {
             .buttonStyle(.plain)
             .accessibilityIdentifier("progress.alltools")
             Divider().padding(.leading, 58).opacity(0.6)
-            NavigationLink(value: AssistantRoute.community) {
+            if CommunityGate.isOpen {
+              NavigationLink(value: AssistantRoute.community) {
+                WorkoutsHomeView.toolRow(
+                  "person.2", String(localized: "tab.community"), sub: nil, tint: DS.Color.metricRose.swiftUI)
+              }
+              .buttonStyle(.plain)
+            } else {
+              // Khoá (30/11): chỉ báo đang phát triển, không bấm được.
               WorkoutsHomeView.toolRow(
-                "person.2", String(localized: "tab.community"), sub: nil, tint: DS.Color.metricRose.swiftUI)
+                "hammer", String(localized: "tab.community"), sub: String(localized: "community.locked.sub"),
+                tint: DS.Color.mutedForeground.swiftUI)
+                .opacity(0.6)
+                .accessibilityIdentifier("progress.community.locked")
             }
-            .buttonStyle(.plain)
           }
           .clipShape(RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous))
           .todayCard()
@@ -298,6 +307,7 @@ struct AssistantTab: View {
     .onChange(of: openCommunity.wrappedValue, initial: true) { _, go in
       guard go else { return }
       openCommunity.wrappedValue = false
+      guard CommunityGate.isOpen else { return }
       if path != [.community] { path = [.community] }
     }
     .onChange(of: scenePhase) { _, phase in
