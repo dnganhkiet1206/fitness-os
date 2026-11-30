@@ -406,6 +406,15 @@ flowchart TD
 3. Gỡ Cộng đồng khỏi điều hướng (giữ code) không?
 4. Đường nào để có 10–20 người thử đầu tiên?
 
+### Kiệt đã quyết (popup, 30/11)
+1. **Định danh:** chấp nhận — ASCND là "Personal Evidence Engine" có Koa làm giao diện, trong hướng A.
+2. **Thí nghiệm cấp 1:** làm cả E1, E2, E3 (E1 làm mock trước theo luật repo).
+3. **Cộng đồng:** khoá lối vào, chỉ hiện biểu tượng "đang phát triển"; chỉ mở cho dev.
+4. **Người thử:** "Bạn tạo test rồi tự thử" — agent dựng **người dùng mô phỏng** (persona tổng hợp, dữ liệu sinh theo
+   luật có seed) để chạy E1–E3 đầu cuối. **Giới hạn phải nói rõ:** mô phỏng kiểm được *cơ chế* (luật, phân tích, độ ổn
+   định, giao diện), **không** kiểm được *hành vi người thật* (có làm theo không, có thấy hữu ích không). Mọi kết luận
+   từ người dùng mô phỏng được ghi nhãn [Mô phỏng], không bao giờ dùng như bằng chứng về người dùng.
+
 ---
 
 ## Nguồn

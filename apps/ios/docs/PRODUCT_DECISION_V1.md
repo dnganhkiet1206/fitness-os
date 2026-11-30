@@ -159,3 +159,17 @@ Mục tiêu bằng số chỉ chốt sau khi có baseline từ nhóm TestFlight 
 3. **Một người đồng hành không trừng phạt:** Koa lớn lên cùng hành trình thật và giúp người dùng quay lại khi cuộc sống thay đổi.
 
 **Thứ tự ưu tiên:** xác minh nền tảng phát hành → đơn giản hoá Today và luồng hành động → hợp nhất tiến bộ / Koa → thử nghiệm với người dùng → mới mở rộng tính năng.
+
+## Bổ sung 30/11/2026 — định danh "Personal Evidence Engine"
+
+Kiệt chấp nhận (popup 30/11) đề xuất của [`research/LAB_REPORT_02.md`](research/LAB_REPORT_02.md): trong hướng A,
+ASCND là **"Personal Evidence Engine" có Koa làm giao diện** — vòng lõi đi từ *lập lịch → nhắc → ghi* sang
+*đề xuất → thử → đo → học → điều chỉnh*. Lời hứa V1 giữ nguyên; câu định vị đề xuất:
+"Koa không đoán bạn là ai. Koa cùng bạn thử, và nhớ cái gì thật sự hiệu quả với bạn."
+
+- Chỉ số bắc cầu: **R7L** — tỷ lệ quay lại tập trong 7 ngày sau lần lỡ đầu tiên.
+- Làm ngay: thí nghiệm E1 (thí nghiệm có chủ đích, mock trước), E2 (chế độ bóng), E3 (lọc nhận định hiển nhiên).
+- Cộng đồng: khoá lối vào cho người dùng (biểu tượng "đang phát triển"), chỉ mở cho dev; giữ code và dữ liệu.
+- Người thử: chưa có người thật; agent dùng người dùng mô phỏng để kiểm cơ chế — kết quả mô phỏng không phải bằng chứng
+  về hành vi người dùng.
+
