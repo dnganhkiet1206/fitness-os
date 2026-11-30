@@ -60,9 +60,7 @@ struct TodayCoachSection: View {
             liveWaterMl: waterMl,
             userId: userId,
             dismiss: {
-              if reduceMotion { dismissed = dismissKey } else {
-                withAnimation(.easeInOut(duration: 0.25)) { dismissed = dismissKey }
-              }
+              withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { dismissed = dismissKey }
             }
           ) { Task { await loadInsight(force: true) } }
           .transition(.opacity)
@@ -293,8 +291,7 @@ struct SmartInsightCard: View {
               .font(.title.bold())
               .tracking(-0.4)
               // Số trong tiêu đề chạy theo việc vừa ghi (Kiệt 22/10).
-              .contentTransition(.numericText())
-              .animation(reduceMotion ? nil : .easeOut(duration: 0.6), value: title(topic))
+              .dsCount(value: title(topic), reduceMotion: reduceMotion)
               .foregroundStyle(DS.Color.foreground.swiftUI)
               .fixedSize(horizontal: false, vertical: true)
               .accessibilityAddTraits(.isHeader)
@@ -401,8 +398,7 @@ struct SmartInsightCard: View {
             Circle().fill(tint).frame(width: 11, height: 11).accessibilityHidden(true)
             Text(verbatim: valueLine(topic))
               .font(.title2.bold().monospacedDigit())
-              .contentTransition(.numericText())
-              .animation(reduceMotion ? nil : .easeOut(duration: 0.6), value: valueLine(topic))
+              .dsCount(value: valueLine(topic), reduceMotion: reduceMotion)
               .foregroundStyle(DS.Color.foreground.swiftUI)
               .lineLimit(1).minimumScaleFactor(0.7)
           }

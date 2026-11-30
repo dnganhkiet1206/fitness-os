@@ -89,11 +89,7 @@ struct ActivityRingsView: View {
     }
     .onAppear {
       guard !drawn else { return }
-      if reduceMotion {
-        drawn = true
-      } else {
-        withAnimation(.timingCurve(0.16, 1, 0.3, 1, duration: 1.4).delay(0.3)) { drawn = true }
-      }
+      withAnimation(DSMotion.animation(DSMotion.ringFill.delay(0.3), reduceMotion: reduceMotion)) { drawn = true }
     }
   }
 

@@ -15,7 +15,7 @@ struct GainsProjectionLine: View {
   var body: some View {
     VStack(alignment: .leading, spacing: DS.Spacing.sm) {
       Button {
-        withAnimation(reduceMotion ? nil : .snappy) { expanded.toggle() }
+        withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { expanded.toggle() }
       } label: {
         HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.xs) {
           Text(verbatim: Self.line(projection, lang: lang))

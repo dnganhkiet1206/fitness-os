@@ -296,6 +296,7 @@ public struct SettingsView: View {
                 Image(systemName: "sparkles")
               }
             }
+            .dsHaptic(.toggle, trigger: services.preferences.mascotCompanion)
             // KOA-T28: tiếng Koa tắt được ở Cài đặt (trước chỉ có nút loa trong phòng — vẫn giữ).
             Toggle(isOn: Binding(get: { !koaSoundOff }, set: { koaSoundOff = !$0 })) {
               Label {
@@ -311,6 +312,7 @@ public struct SettingsView: View {
             }
             .accessibilityIdentifier("settings.koaSound")
             .onChange(of: koaSoundOff) { _, off in if off { KoaSound.stopRoom(); KoaSound.hush() } }
+            .dsHaptic(.toggle, trigger: koaSoundOff)
           }
         }
 
@@ -433,6 +435,7 @@ extension SettingsView {
           }
           .disabled(!available)
           .accessibilityIdentifier("settings.appLock")
+          .dsHaptic(.toggle, trigger: lock.enabled)
           if lock.enabled {
             Picker(selection: Binding(get: { lock.relock }, set: { lock.setRelock($0) })) {
               Text("lock.relock.now").tag(AppLock.Relock.immediately)
@@ -514,6 +517,7 @@ private struct HealthSettingsSection: View {
       .disabled(running || connected == nil)
       .frame(minHeight: 44)
       .accessibilityIdentifier("settings.health")
+      .dsHaptic(.toggle, trigger: connected == true && !paused)
       // Không dùng Health: vẫn có bước chân tự động từ iPhone.
       if connected == false || paused, let phoneSteps {
         Toggle(isOn: Binding(
@@ -532,6 +536,7 @@ private struct HealthSettingsSection: View {
         }
         // Đã bật thì tắt ở Cài đặt của iPhone (quyền Chuyển động) — không tắt được ở đây.
         .disabled(stepsOn)
+        .dsHaptic(.toggle, trigger: stepsOn)
         .frame(minHeight: 44)
       }
       if let failure {

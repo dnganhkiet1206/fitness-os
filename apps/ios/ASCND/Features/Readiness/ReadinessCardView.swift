@@ -78,7 +78,7 @@ struct ReadinessCardView: View {
     .padding(.horizontal, DS.Spacing.card)
     .sheet(isPresented: $helpOpen) { ReadinessExplainerSheet() }
     .onAppear { if startExpanded { expanded = true } }
-    .sensoryFeedback(.selection, trigger: taps)
+    .dsHaptic(.selection, trigger: taps)
     // `useHelpTopic` chạy khi thẻ sẵn sàng DỰNG — RN chỉ dựng nó khi có điểm.
     .task(id: hasScore) {
       guard hasScore, !nudge, Self.nudges.shouldNudge(HelpNudge.readiness, userId: book.userId) else { return }
@@ -109,7 +109,7 @@ struct ReadinessCardView: View {
   }
 
   private func toggle() {
-    withAnimation(DSMotion.animation(.easeInOut(duration: 0.24), reduceMotion: reduceMotion)) { expanded.toggle() }
+    withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { expanded.toggle() }
   }
 
   // MARK: - Chưa có điểm (`EmptyHero`)

@@ -79,7 +79,7 @@ struct TodayStartCard: View {
         Spacer(minLength: 0)
         Button {
           Telemetry.capture(.startCardAction, ["item": "hide"])
-        withAnimation(DSMotion.animation(.easeOut(duration: 0.2), reduceMotion: reduceMotion)) { hidden = true }
+        withAnimation(DSMotion.animation(DSMotion.fastState, reduceMotion: reduceMotion)) { hidden = true }
         } label: {
           Image(systemName: "xmark")
             .font(.system(size: 13, weight: .bold))

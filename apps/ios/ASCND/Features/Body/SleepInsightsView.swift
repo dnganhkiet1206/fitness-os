@@ -55,7 +55,9 @@ struct SleepInsightsView: View {
     .ascndPage()
     .task { if case .loading = book.phase { await book.load() } }
     .refreshable { await book.load() }
-    .sensoryFeedback(trigger: outcome) { _, new in
+    // Xoá xong rung `.success`, xoá hỏng rung `.error` — cả hai đều là kết
+    // quả thật của hành động, không phải trạng thái trung gian.
+    .dsHaptic(trigger: outcome) { _, new in
       switch new {
       case .deleted?: .success
       case .failed?, .nothingWritten?, .rebuildFailed?: .error
