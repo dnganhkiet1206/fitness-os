@@ -96,15 +96,16 @@ private struct StatusBarScrim: ViewModifier {
               if scheme == .dark {
                 LinearGradient(
                   stops: [
-                    .init(color: DS.Color.background.swiftUI.opacity(0.85), location: 0),
-                    .init(color: DS.Color.background.swiftUI.opacity(0.45), location: 0.5),
+                    .init(color: DS.Color.background.swiftUI.opacity(0.7), location: 0),
+                    .init(color: DS.Color.background.swiftUI.opacity(0.3), location: 0.55),
                     .init(color: .clear, location: 1),
                   ], startPoint: .top, endPoint: .bottom)
               }
             }
           }
         }
-        .frame(height: top + 44)
+        // Vừa phải (Kiệt 29/11: "bạn làm sâu quá"): chỉ quá vùng thanh trạng thái 16 pt.
+        .frame(height: top + 16)
         .opacity(scrolled ? 1 : 0)
         .ignoresSafeArea(edges: .top)
         .allowsHitTesting(false)
