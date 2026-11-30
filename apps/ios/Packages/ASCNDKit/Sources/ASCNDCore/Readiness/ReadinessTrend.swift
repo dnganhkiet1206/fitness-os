@@ -1,6 +1,8 @@
 import Foundation
 public import Observation
 
+/// 7-day readiness trend.
+///
 /// Xu hướng sẵn sàng 7 ngày (#527) — `ReadinessTrendCard` của
 /// `components/ascnd/today-widgets.tsx` + `useReadinessHistory(7)` của
 /// `hooks/use-fitness-data.ts` @ fac9ac2.
@@ -63,6 +65,8 @@ public enum ReadinessTrend {
   }
 }
 
+/// Readiness trend of ONE account. Closed when the session changes.
+///
 /// Xu hướng sẵn sàng của MỘT tài khoản. Đóng khi phiên đổi.
 @MainActor @Observable
 public final class ReadinessTrendBook {

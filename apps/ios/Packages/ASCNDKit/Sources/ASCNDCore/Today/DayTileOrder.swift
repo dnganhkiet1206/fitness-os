@@ -1,5 +1,7 @@
 import Foundation
 
+/// Order of the "Your day" tiles by the user's daily habits (unlogged first, then by usual time).
+///
 /// Thứ tự thẻ "Hôm nay của bạn" theo thói quen sinh hoạt (Kiệt 17/11: "mấy thẻ này sẽ ưu tiên
 /// theo thói quen sinh hoạt của người dùng"). Luật thuần:
 ///

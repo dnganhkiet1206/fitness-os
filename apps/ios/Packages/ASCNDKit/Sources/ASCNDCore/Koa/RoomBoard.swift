@@ -1,5 +1,7 @@
 import Foundation
 
+/// The number board on the room wall: the user picks what it shows.
+///
 /// Bảng số trên tường phòng Koa (#527 phần 3, Kiệt 29/10): người dùng chọn số hiện —
 /// hạng Gains (mặc định), số buổi tuần này, hay kỷ lục gần nhất. Chạm bảng để đổi.
 public enum RoomBoard {

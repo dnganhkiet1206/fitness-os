@@ -1,6 +1,8 @@
 import Foundation
 public import Observation
 
+/// My community profile form.
+///
 /// Hồ sơ cộng đồng của tôi (#527, lát 2) — `app/community-profile.tsx`,
 /// `useMyCommunityProfile`, `useSaveCommunityProfile` (`hooks/use-community.ts`),
 /// `lib/mascots.ts` @ fac9ac2.
@@ -64,6 +66,8 @@ public enum CommunityProfileForm {
   }
 }
 
+/// Mascots usable as avatars, and their unlock rules.
+///
 /// Linh vật làm ảnh đại diện — `MASCOTS` / `isUnlocked` của `lib/mascots.ts`.
 public enum CommunityMascots {
   public enum UnlockKind: Sendable, Hashable { case workouts, meals }
@@ -156,6 +160,8 @@ public enum CommunityProfileFailure: Error, Sendable, Hashable {
   case server(code: String?)
 }
 
+/// Community profile on the server. Throws `CommunityProfileFailure` on write.
+///
 /// Hồ sơ cộng đồng trên server. Ném `CommunityProfileFailure` khi ghi.
 public protocol CommunityProfileRemote: Sendable {
   /// Hàng `community_profiles` của mình (hoặc `nil` khi chưa tạo).
@@ -166,6 +172,8 @@ public protocol CommunityProfileRemote: Sendable {
   func saveProfile(_ row: JSONValue) async throws
 }
 
+/// Profile screen of ONE account.
+///
 /// Màn hồ sơ của MỘT tài khoản.
 @MainActor @Observable
 public final class CommunityProfileBook {

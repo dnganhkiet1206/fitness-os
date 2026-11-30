@@ -1,5 +1,7 @@
 import Foundation
 
+/// Readiness score inputs and engine (HRV / resting HR baselines per day, ≥ 7 days).
+///
 /// Điểm sẵn sàng — gốc `lib/readiness-engine.ts` @ fac9ac2; từ 24/10 KHÁC RN ở nền
 /// HRV / nhịp tim nghỉ (theo ngày, ≥ 7 ngày, mức nền = 75, HRV thang ln) và đau cơ
 /// (không còn là chấn thương). Các nhánh còn lại giữ nguyên.

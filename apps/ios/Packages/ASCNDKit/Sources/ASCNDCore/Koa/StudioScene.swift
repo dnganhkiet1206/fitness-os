@@ -1,5 +1,7 @@
 public import Foundation
 
+/// Koa's studio — background of the mascot room.
+///
 /// Studio của Koa (#527, S1) — nền của phòng linh vật.
 ///
 /// Kiệt đồng ý cho native VẼ LẠI dựa trên bản RN. Đồ đạc (tường, kệ, cây, cửa

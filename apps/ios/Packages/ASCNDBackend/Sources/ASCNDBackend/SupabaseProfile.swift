@@ -2,6 +2,8 @@ public import ASCNDCore
 import Foundation
 import Supabase
 
+/// The `profiles.onboarding_completed` flag.
+///
 /// Cờ `profiles.onboarding_completed` — cổng của `_layout.tsx:292`.
 public struct SupabaseOnboardingStatus: OnboardingStatusSource {
   private let client: SupabaseClient
@@ -26,6 +28,8 @@ public struct SupabaseOnboardingStatus: OnboardingStatusSource {
   }
 }
 
+/// Final onboarding write: upsert `profiles` on `user_id`.
+///
 /// Câu ghi cuối của onboarding (`onboarding-flow.tsx:410`): `upsert profiles
 /// … onConflict: 'user_id'`.
 public struct SupabaseOnboardingWriter: OnboardingWriter {
@@ -48,6 +52,8 @@ public struct SupabaseOnboardingWriter: OnboardingWriter {
   }
 }
 
+/// Profile read: exactly the columns the app uses (no `select('*')`).
+///
 /// Hồ sơ (#425): `useProfile` — đúng các cột `Profile.init(row:)` đọc (R2-OPS-08,
 /// không `select('*')` nữa); `eq('user_id')`. Thêm cột đọc ở `Profile` thì thêm
 /// ở đây — cột thiếu về `nil`, không báo lỗi.
@@ -72,6 +78,8 @@ public struct SupabaseProfileSource: ProfileSource {
   }
 }
 
+/// Profile save: update by `user_id` with a confirmed write (touching no row is `nothingWritten`).
+///
 /// Lưu hồ sơ (`edit-profile.tsx:275`): `update … eq('user_id')` qua
 /// `confirmWrite` — không chạm hàng nào là lỗi `nothingWritten`.
 public struct SupabaseProfileWriter: ProfileWriter {

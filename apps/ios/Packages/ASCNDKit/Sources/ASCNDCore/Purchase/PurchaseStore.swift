@@ -1,5 +1,7 @@
 public import Foundation
 
+/// An App Store product as read from StoreKit — names and prices are never hard-coded.
+///
 /// Một sản phẩm App Store đã đọc được. Tên và giá đều do StoreKit trả về —
 /// app không bao giờ hardcode giá, tên gói hay chu kỳ: những thứ ấy Kiệt đặt
 /// trong App Store Connect, và StoreKit dịch theo ngôn ngữ của máy.
@@ -16,6 +18,9 @@ public struct StoreProduct: Sendable, Hashable {
   }
 }
 
+/// Result of one App Store interaction (purchase, restore, background update). Only `verified` is sent
+/// to the server.
+///
 /// Kết quả một lần chạm tới App Store — mua, khôi phục, hay một giao dịch
 /// StoreKit đẩy về trong nền. Chỉ `verified` mới được gửi lên server; các
 /// trạng thái còn lại không bao giờ tạo ra quyền lợi.
@@ -41,6 +46,9 @@ public struct PurchaseAttempt: Sendable, Hashable {
   }
 }
 
+/// Port to the App Store. Real implementation uses StoreKit 2 in the app target (Core must build on
+/// Linux).
+///
 /// Lối vào App Store. Core chỉ biết giao thức; bản thật dùng StoreKit 2 ở
 /// target app (`StoreKitClient`) — ASCNDCore build được trên Linux nên không
 /// thể import StoreKit.
@@ -65,6 +73,8 @@ public protocol PurchaseStoreClient: Sendable {
   func observeTransactions(verify: @escaping @Sendable (PurchaseAttempt) async -> Bool) async
 }
 
+/// Server reply from `verify-purchase`; only `tier` is read — expiry is the server's job.
+///
 /// Server trả lời cho `verify-purchase`: `{ "tier": "plus", "expires_at": … }`.
 /// Chỉ `tier` được đọc — ngày hết hạn là việc của server (`current_tier()`).
 public struct PurchaseVerification: Sendable, Hashable {
@@ -84,12 +94,16 @@ public struct PurchaseVerification: Sendable, Hashable {
   }
 }
 
+/// Sends a transaction id to `verify-purchase`.
+///
 /// Gửi transaction ID lên `verify-purchase` — bản thật ở `AppServices` qua
 /// `EdgeCaller`, cùng đường gọi edge function của AI.
 public protocol PurchaseVerifier: Sendable {
   func verify(transactionID: String) async throws(PurchaseFailure) -> PurchaseVerification
 }
 
+/// Reads the account's current tier via `current_tier()`. Read errors fall back to `.free`.
+///
 /// Đọc gói hiện tại của tài khoản qua RPC `current_tier()` — bản thật ở
 /// `AppServices` qua `SupabaseTier`. Lỗi đọc → `.free`: không đọc được thì
 /// không cho quyền lợi.
@@ -97,6 +111,8 @@ public protocol PurchaseTierSource: Sendable {
   func currentTier() async -> PurchaseTier
 }
 
+/// Why a purchase or restore failed — named precisely so the UI shows the right message.
+///
 /// Vì sao một lần mua/khôi phục không xong — gọi đúng tên để UI báo đúng câu,
 /// không báo tuỳ tiện (cùng luật với lỗi AI: không nói "quá tải" khi không
 /// phải quá tải).
@@ -122,6 +138,8 @@ public enum PurchaseFailure: Sendable, Hashable, Error {
   case nothingToRestore
 }
 
+/// Outcome of a purchase or restore after server verification (except cancel / pending).
+///
 /// Kết quả một lần mua hay khôi phục, sau khi đã qua server (trừ huỷ/chờ).
 public enum PurchaseOutcome: Sendable, Hashable {
   /// Server đã ghi entitlement; gói là gói `current_tier()` vừa đọc lại.

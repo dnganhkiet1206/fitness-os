@@ -1,6 +1,8 @@
 public import Foundation
 public import Observation
 
+/// Supplements checklist (secondary area).
+///
 /// Thực phẩm bổ sung (#527 Phase 3 · 3.9) — `app/supplements.tsx` +
 /// `useSupplementChecklist` / `useAddSupplement` / `useDeleteSupplement`
 /// (`hooks/use-library.ts`). Server là chủ: `supplements` và
@@ -60,6 +62,8 @@ public enum Supplements {
   }
 }
 
+/// One supplement checklist item.
+///
 /// Một mục của danh sách — hình dạng `useSupplementChecklist` trả về.
 public struct Supplement: Sendable, Hashable, Codable, Identifiable {
   public let id: String
@@ -80,6 +84,8 @@ public struct Supplement: Sendable, Hashable, Codable, Identifiable {
   }
 }
 
+/// Reads/writes `supplements`.
+///
 /// Đọc / ghi `supplements` (`ASCNDBackend.SupabaseSupplementSource`).
 public protocol SupplementSource: Sendable {
   /// `select id, name, dose_text, timing, category … order('timing')`. Thứ tự
@@ -115,6 +121,8 @@ public struct SupplementSnapshot: Sendable, Hashable, Codable {
   }
 }
 
+/// Supplement list of ONE user for today (a failed read is an error, never "not taken").
+///
 /// Danh sách thực phẩm bổ sung của MỘT người, ngày hôm nay.
 ///
 /// RN behavior:

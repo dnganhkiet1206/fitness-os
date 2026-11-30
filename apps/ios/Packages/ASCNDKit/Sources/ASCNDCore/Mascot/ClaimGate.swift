@@ -1,5 +1,8 @@
 public import Foundation
 
+/// Shared reward-claim gate of ONE account (KOA-T55): every self-claimed `ref_key` asks one place
+/// whether it is claimed or in flight.
+///
 /// Cổng nhận thưởng dùng chung của MỘT tài khoản (KOA-T55): mọi chỗ tự nhận một khoá `ref_key`
 /// (tuần của Koa, tăng tải, khám phá…) hỏi cùng một nơi "khoá này nhận chưa / đang nhận không".
 ///

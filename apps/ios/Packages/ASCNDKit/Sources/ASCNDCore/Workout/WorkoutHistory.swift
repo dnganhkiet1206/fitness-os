@@ -1,6 +1,8 @@
 public import Foundation
 public import Observation
 
+/// Workout history entry ("Logged sessions" screen).
+///
 /// Lịch sử buổi tập (#400) — màn "Các buổi đã tập" (`app/sessions.tsx`).
 ///
 /// Nguồn baseline (`fac9ac2`):
@@ -76,17 +78,23 @@ public struct HistoryEntry: Sendable, Hashable, Codable, Identifiable {
   }
 }
 
+/// Reads raw history rows from the server.
+///
 /// Đọc từ server (`ASCNDBackend.SupabaseHistorySource`): các hàng thô.
 public protocol HistorySource: Sendable {
   func sessions(userId: String, since: EpochMillis) async throws -> [JSONValue]
 }
 
+/// Per-user history cache (`read_cache`).
+///
 /// Cache theo người dùng (`ASCNDStore`, bảng `read_cache`).
 public protocol HistoryCache: Sendable {
   func load(userId: String) async throws -> [HistoryEntry]?
   func save(userId: String, _ entries: [HistoryEntry]) async throws
 }
 
+/// History read model, local-first (same pattern as `RecordBook` / `PerformanceBook`).
+///
 /// Read model lịch sử, local-first — cùng mẫu với `RecordBook` / `PerformanceBook`.
 ///
 /// RN behavior: đọc 90 ngày mỗi lần mở màn; offline thì lỗi; xoá chỉ online,
@@ -220,6 +228,8 @@ public final class HistoryBook {
   }
 }
 
+/// Weekly volume for the history chart (Monday → Sunday, local days; empty weeks are zero).
+///
 /// Khối lượng theo tuần cho biểu đồ đầu màn Lịch sử (14/10): `count` tuần
 /// gần nhất (Thứ Hai → Chủ nhật, theo ngày địa phương), tuần không tập là 0
 /// — biểu đồ phải cho thấy chỗ trống chứ không co lại.

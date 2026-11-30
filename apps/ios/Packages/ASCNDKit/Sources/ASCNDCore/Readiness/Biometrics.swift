@@ -1,6 +1,8 @@
 public import Foundation
 public import Observation
 
+/// Biometrics screen: 14 days of the account's own readings, one card per metric.
+///
 /// Màn sinh trắc học (#527) — `app/biometrics.tsx` + `hooks/use-biometrics.ts`
 /// @ fac9ac2: 14 ngày lần đo của CHÍNH tài khoản, mỗi chỉ số một thẻ (giá trị
 /// mới nhất, chấm trạng thái, đường xu hướng), danh sách lần đo mới → cũ và
@@ -200,12 +202,16 @@ public enum Biometrics {
   }
 }
 
+/// Deletes one biometric reading — one table, filtered by `id` AND `user_id`.
+///
 /// Lệnh xoá một lần đo — `RowStore` (#552) chưa có động từ xoá, nên đây là một
 /// cổng riêng, hẹp: chỉ một bảng, lọc `id` VÀ `user_id`, trả số hàng đã chạm.
 public protocol BiometricsRemover: Sendable {
   func deleteSample(id: String, userId: String) async throws(RowStoreError) -> Int
 }
 
+/// Biometrics book of one account.
+///
 /// Sổ sinh trắc học của một tài khoản.
 @MainActor
 @Observable

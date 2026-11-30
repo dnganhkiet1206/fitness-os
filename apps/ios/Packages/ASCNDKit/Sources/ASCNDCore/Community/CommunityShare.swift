@@ -1,6 +1,8 @@
 public import Foundation
 public import Observation
 
+/// Images for community posts from the app's curated library.
+///
 /// Ảnh của bài Cộng đồng, lấy từ thư viện do app cấp (#527, lát 11) —
 /// `lib/community-art.ts` + `useArtChoice` / `useCommunityArt` @ fac9ac2.
 ///
@@ -101,6 +103,8 @@ public enum CommunityArtLibrary {
   }
 }
 
+/// Sharing a workout to the community.
+///
 /// Chia sẻ một buổi tập (#527, lát 11) — `app/community-share.tsx` +
 /// `payloadFromSession` / `useMySharedSessions` / `useShareWorkout` @ fac9ac2.
 public enum CommunityShare {
@@ -173,6 +177,8 @@ public enum CommunityShare {
   }
 }
 
+/// Posting errors — one message each.
+///
 /// Lỗi khi đăng — mỗi loại một câu.
 public enum CommunityShareFailure: Error, Sendable, Hashable {
   /// 23505: buổi này đã có bài (một buổi một bài).
@@ -206,6 +212,8 @@ public protocol CommunityShareRemote: Sendable {
   func artURL(path: String) -> URL?
 }
 
+/// Workout share screen of ONE account.
+///
 /// Màn chia sẻ buổi tập của MỘT tài khoản.
 @MainActor @Observable
 public final class CommunityShareWorkoutBook {

@@ -1,6 +1,8 @@
 import Foundation
 public import Observation
 
+/// Like / save / "⋯" menu of a post.
+///
 /// Thích / lưu / menu "⋯" của một bài (#527, lát 6) — `PostActions` +
 /// `usePostMenu` (`components/ascnd/post-parts.tsx`) và `useToggleLike` /
 /// `useToggleSave` / `useHidePost` / `useReport` / `useDeletePost` /
@@ -30,6 +32,8 @@ public protocol CommunityPostActionsRemote: Sendable {
   func block(me: String, userId: String) async throws
 }
 
+/// Screens that hold posts (feed, post, profile): read/edit by id and reload after a post disappears.
+///
 /// Màn đang giữ bài (feed, một bài, hồ sơ một người): đọc / sửa bài theo id và
 /// đọc lại danh sách sau một lệnh làm bài biến mất (`invalidateQueries`).
 @MainActor

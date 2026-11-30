@@ -1,5 +1,7 @@
 public import Foundation
 
+/// An email auth link returning to the app (sign-up confirmation, password recovery).
+///
 /// Link trong email auth quay về app (#527, deep link lát 1).
 ///
 /// App gửi hai đường quay lại, như RN (`use-auth.tsx:141,196`):
@@ -62,6 +64,8 @@ public struct AuthLink: Sendable, Hashable {
   }
 }
 
+/// Why an auth link could not be opened — one user-facing reason each.
+///
 /// Vì sao một link auth không mở được — mỗi lý do một câu cho người dùng.
 public enum AuthLinkFailure: Error, Sendable, Hashable {
   /// Hết hạn hoặc đã dùng (`otp_expired`, `flow_state_expired`).
@@ -83,6 +87,8 @@ public enum AuthLinkFailure: Error, Sendable, Hashable {
   }
 }
 
+/// Where an auth link is in its flow; the root screen follows this.
+///
 /// Link auth đang ở đâu — màn gốc hiện theo đây.
 public enum AuthLinkState: Sendable, Hashable {
   case verifying(AuthLink.Kind)

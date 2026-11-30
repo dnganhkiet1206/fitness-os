@@ -1,5 +1,7 @@
 # ADR-0002: Nhánh tích hợp `native/ios-rewrite` và baseline đóng băng
 
+*English: [en/0002-integration-branch-and-baseline.md](en/0002-integration-branch-and-baseline.md)*
+
 - **Trạng thái:** Accepted (05/10/2026)
 - **Owner:** A
 

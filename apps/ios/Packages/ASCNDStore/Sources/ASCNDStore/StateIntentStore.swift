@@ -2,6 +2,8 @@ public import ASCNDCore
 import Foundation
 import GRDB
 
+/// Pending State-layer intents on disk (AUD-29). `StateWriter` in ASCNDCore owns the logic.
+///
 /// Ý chờ gửi của lớp Trạng thái (#161) trên đĩa (AUD-29).
 ///
 /// Giá trị `StateWriter` của ASCNDCore là nguồn sự thật về LOGIC; nơi này chỉ

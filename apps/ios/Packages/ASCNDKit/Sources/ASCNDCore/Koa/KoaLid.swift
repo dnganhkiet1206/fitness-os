@@ -1,5 +1,7 @@
 import Foundation
 
+/// Redrawn eyelids, shaped by how closed they are while blinking.
+///
 /// Mí mắt vẽ lại (Kiệt 21/11), sinh hình theo ĐỘ KHÉP lúc chớp.
 ///
 /// `tools/koa-wardrobe/build.py` (`lid_kids`) vẽ sẵn mí đứng yên vào cảnh tủ đồ. Trước đây lúc chớp, KoaRender

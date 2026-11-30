@@ -1,5 +1,8 @@
 import Foundation
 
+/// The "Summary" card of the assistant tab: summary first, readiness with a word label, compared with
+/// the user's own normal.
+///
 /// Thẻ "Tóm tắt" của tab Trợ lý (15/10, chủ dự án duyệt mock v2 — theo nguyên tắc
 /// Apple Health mới: tóm tắt trước, điểm sẵn sàng có NHÃN CHỮ, so với mức thường
 /// của chính mình). Chỉ đổi cách hiển thị — điểm vẫn tính 0–100 như cũ.

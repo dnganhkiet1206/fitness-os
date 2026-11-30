@@ -1,5 +1,7 @@
 public import Foundation
 
+/// State of a user's running Koa trial, stored on device (JSON).
+///
 /// Trạng thái thí nghiệm có chủ đích đang chạy của một người (E1, Kiệt duyệt mock `koa-trial.html` 30/11). Lưu trên máy
 /// (JSON), một thí nghiệm một lúc. Hàm thuần: app chỉ đọc / ghi và vẽ.
 public struct KoaTrialState: Sendable, Hashable, Codable {

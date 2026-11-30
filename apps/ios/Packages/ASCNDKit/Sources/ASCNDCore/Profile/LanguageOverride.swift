@@ -1,6 +1,8 @@
 public import Foundation
 public import Observation
 
+/// The language the app currently uses for every string lookup (switchable in app without restart).
+///
 /// Ngôn ngữ app ĐANG dùng cho mọi lần tra chữ (#527 Phase 1 · 1.7).
 ///
 /// RN đổi ngôn ngữ ngay trong app (`setLang` của `use-app-settings.tsx`): mọi

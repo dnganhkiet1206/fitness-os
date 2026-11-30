@@ -1,3 +1,6 @@
+/// Input filter for numeric text fields (sanitised as the user types, so what is shown is what is
+/// saved).
+///
 /// Lọc cho ô nhập số — theo `native/src/lib/number-input.ts` @ fac9ac2.
 ///
 /// RN lọc ngay lúc gõ (`onChangeText={(v) => set(decText(v))}`), nên thứ hiện

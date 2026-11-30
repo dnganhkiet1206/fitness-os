@@ -1,5 +1,8 @@
 public import Foundation
 
+/// Exercise popularity from real usage (`exercise_popularity()` on the server), with a hand-written
+/// fallback.
+///
 /// Độ phổ biến bài tập từ số liệu thật (Kiệt 16/11): hàm `exercise_popularity()` của server
 /// (migration 20261116120000, deploy 16/11) trả số buổi + số người tập mỗi bài trong 90 ngày,
 /// chỉ bài có ≥ 5 người. App trộn nó với danh sách soạn tay (`ExerciseSearch.popularity`).
@@ -75,6 +78,8 @@ public enum ExercisePopularity {
   }
 }
 
+/// Reads `exercise_popularity()`.
+///
 /// Đọc `exercise_popularity()` (app: RPC Supabase).
 public protocol ExercisePopularitySource: Sendable {
   func popularity() async throws -> [JSONValue]

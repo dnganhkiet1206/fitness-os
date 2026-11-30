@@ -25,6 +25,7 @@ Mọi bài 3D đi theo **`docs/exercise-visual-system/EXERCISE_WORKFLOW.md`**: x
 - Dữ liệu trong app là dữ liệu test: được sửa khi kiểm, **không xoá vĩnh viễn**.
 - Thiết kế lớn và art Koa: dựng mock cho Kiệt duyệt trước.
 - Báo cáo trên #527: thấy gì / đổi gì / kiểm thế nào, và **NOT RUN** cho phần chưa kiểm được.
+- **Ngôn ngữ chú thích (Kiệt 29/11, để bàn giao / bán app):** chú thích tài liệu (`///`, `/** */`) MỚI hoặc viết lại cho kiểu lõi (`ASCNDCore`, `ASCNDStore`, `ASCNDBackend`, `supabase/functions`, migration) mở đầu bằng **một đoạn tiếng Anh**, rồi mới tới tiếng Việt nếu cần. Không dịch hàng loạt chú thích cũ trong PR không liên quan — chạm tới thì dịch. Tài liệu lối vào tiếng Anh (`README.md`, `docs/HISTORY.en.md`, `docs/REPO_MAP.md`, `docs/adr/en/`, `apps/ios/README.en.md`, `CONTRIBUTING.md`) phải sửa cùng PR khi nội dung của chúng đổi. Bản tiếng Anh của quy tắc: `CONTRIBUTING.md`.
 
 ## Lệnh nhanh
 

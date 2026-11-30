@@ -1,5 +1,7 @@
 public import Observation
 
+/// "My reports": a user's own reports with status.
+///
 /// "Báo cáo của tôi" (#915, lát 2) — người dùng thường xem báo cáo mình đã
 /// gửi kèm trạng thái (đang mở / đã xử lý / đã bác), theo mẫu Support Inbox
 /// của Facebook (nghiên cứu 17/11, mẫu 11: người báo không bao giờ nghe lại
@@ -51,6 +53,8 @@ public protocol CommunityMyReportsRemote: Sendable {
   func myReports() async throws -> [JSONValue]
 }
 
+/// Reports of ONE account.
+///
 /// Báo cáo của MỘT tài khoản.
 @MainActor @Observable
 public final class MyReportsBook {

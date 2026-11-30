@@ -1,6 +1,8 @@
 public import Foundation
 public import Observation
 
+/// Progress photos: every photo of the account, newest first, with signed URLs.
+///
 /// Ảnh tiến trình (#527) — `app/progress-photos.tsx`, `hooks/use-progress-photos.ts`,
 /// `lib/photo-urls.ts` @ fac9ac2.
 ///
@@ -157,6 +159,8 @@ public enum ProgressPhotos {
   }
 }
 
+/// Photo storage on the server. Throws `ProgressPhotosFailure`.
+///
 /// Kho ảnh trên server. Ném `ProgressPhotosFailure`.
 public protocol ProgressPhotoRemote: Sendable {
   /// Một trang hàng `progress_photos` của tài khoản.
@@ -177,6 +181,8 @@ public enum ProgressPhotosFailure: Error, Sendable, Hashable {
   case server
 }
 
+/// The photo library of ONE account.
+///
 /// Thư viện ảnh của MỘT tài khoản.
 @MainActor @Observable
 public final class ProgressPhotosBook {

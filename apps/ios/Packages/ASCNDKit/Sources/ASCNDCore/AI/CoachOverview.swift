@@ -1,5 +1,8 @@
 import Foundation
 
+/// The overview block above a coach reply, drawn by code from the user's numbers (the model does not
+/// draw).
+///
 /// Khối "tổng quan" ở đầu câu trả lời của Koa Coach (16/10, chủ dự án: "dùng code
 /// để đưa ra câu trả lời tổng quan được biểu thị bằng hình học gọn gàng").
 ///

@@ -1,5 +1,7 @@
 public import Foundation
 
+/// "N new posts": holds feed refreshes while the user is reading.
+///
 /// "N bài mới" (#527, lát 17) — `lib/feed-hold.ts` + `use-feed-hold.ts` @ fac9ac2.
 ///
 /// Feed đọc lại khi người ta đang ở giữa (quay về từ một bài, vừa đăng bài, …)
@@ -66,6 +68,8 @@ public enum CommunityFeedHold {
   }
 }
 
+/// "Training today" row at the top of the feed.
+///
 /// Hàng "Đang tập hôm nay" đầu bảng tin (#527, thiết kế lại 14/10 — chủ dự án
 /// chọn mock v2): người đã đăng bài TRONG NGÀY địa phương, mới nhất trước,
 /// mỗi người một lần (loại của bài mới nhất tô vòng), trừ chính mình. Chỉ từ

@@ -1,6 +1,8 @@
 public import Foundation
 public import Observation
 
+/// "Last time" for an exercise (e.g. "Last 55 kg × 8").
+///
 /// "Lần trước" của một bài (#331) — port phần `performancesFrom`
 /// (`native/src/lib/exercise-performance.ts` @ fac9ac2) mà dòng "Lần trước
 /// 55 kg × 9" trên màn tập dùng (`exercise-progress.tsx:lastSetText`,
@@ -97,6 +99,8 @@ public struct LastPerformance: Sendable, Hashable, Codable {
   }
 }
 
+/// One `workout_sessions` row as the history query returns it.
+///
 /// Một hàng `workout_sessions` như truy vấn lịch sử trả về.
 public struct SessionHistoryRow: Sendable, Hashable, Codable {
   public let id: String
@@ -200,6 +204,8 @@ public enum PerformanceHistory {
   }
 }
 
+/// History source for "last time".
+///
 /// Nguồn lịch sử cho "lần trước" (`ASCNDBackend.SupabasePerformanceSource`).
 public protocol PerformanceSource: Sendable {
   func sessions(userId: String, since: EpochMillis) async throws -> [SessionHistoryRow]
@@ -218,6 +224,8 @@ public protocol PerformanceCache: Sendable {
   func save(userId: String, _ table: [String: LastPerformance]) async throws
 }
 
+/// "Last time" of every exercise, local-first (same pattern as `RecordBook`).
+///
 /// "Lần trước" của mọi bài, local-first — cùng mẫu với `RecordBook`.
 ///
 /// RN behavior: đọc 90 ngày buổi tập mỗi lần mở màn; offline thì không có dòng.

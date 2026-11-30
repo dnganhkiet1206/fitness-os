@@ -70,6 +70,8 @@ extension JS {
   }
 }
 
+/// Today's signals of ONE account for suggestion chips (read failures still show four generic chips).
+///
 /// Tín hiệu hôm nay của MỘT tài khoản cho chip gợi ý. Đọc hỏng → không có
 /// tín hiệu → chip vẫn có (bốn câu chung), như RN khi query chưa có dữ liệu.
 @MainActor @Observable

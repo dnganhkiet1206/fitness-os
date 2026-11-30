@@ -2,6 +2,8 @@ public import ASCNDCore
 import Foundation
 import Supabase
 
+/// Deletes one night of sleep (`id` AND `user_id`) and returns rows deleted.
+///
 /// Xoá một đêm (`useDeleteSleepLog`): `delete().eq('id').eq('user_id')` rồi
 /// `confirmWrite` — trả số hàng đã xoá để bên gọi phân biệt "đã xoá" với
 /// "không có gì để xoá".

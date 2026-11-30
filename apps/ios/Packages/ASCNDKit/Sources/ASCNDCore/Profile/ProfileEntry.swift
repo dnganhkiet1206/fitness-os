@@ -1,5 +1,8 @@
 import Foundation
 
+/// Profile edit entry: display fields in the user's units ↔ metric form columns, and macro drift
+/// warnings.
+///
 /// Phần của màn sửa hồ sơ (`app/edit-profile.tsx` @ fac9ac2) mà `ProfileForm`
 /// chưa có: ô HIỂN THỊ theo đơn vị của người dùng ↔ cột hệ mét của form, và
 /// cảnh báo macro lệch calo (`lib/macro-targets.ts`). Golden:
@@ -67,6 +70,8 @@ public enum ProfileEntry {
   }
 }
 
+/// Whether the user's four macros agree with the calorie target — a warning only, never blocks saving.
+///
 /// Bốn macro người dùng tự gõ có nói cùng một câu với mục tiêu calo không
 /// (`macroDriftFor`, `lib/macro-targets.ts`). Chỉ CẢNH BÁO — không chặn lưu:
 /// một tỉ lệ macro khác là điều người ta được quyền chọn.

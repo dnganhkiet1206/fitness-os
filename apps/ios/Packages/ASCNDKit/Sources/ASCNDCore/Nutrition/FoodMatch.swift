@@ -1,5 +1,7 @@
 import Foundation
 
+/// Matches foods the user mentions ("phở bò", "2 eggs") to real library items — only when certain.
+///
 /// Khớp tên món người dùng KỂ ("phở bò", "2 eggs") với món có thật trong thư
 /// viện / món gần đây (18/10, "Kể cho Koa"). Chỉ nhận khi chắc: thà để người
 /// dùng tự chọn còn hơn ghi nhầm "phở gà" thành "phở bò".

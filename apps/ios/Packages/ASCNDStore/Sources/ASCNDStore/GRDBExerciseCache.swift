@@ -2,6 +2,8 @@ public import ASCNDCore
 import Foundation
 import GRDB
 
+/// `ExerciseCache` on SQLite — the exercise library per user, in `read_cache`.
+///
 /// `ExerciseCache` trên SQLite — thư viện bài tập theo người dùng (#420), cùng
 /// bảng `read_cache` (đăng xuất xoá cùng; đăng nhập dọn của người khác, #397).
 public final class GRDBExerciseCache: ExerciseCache {

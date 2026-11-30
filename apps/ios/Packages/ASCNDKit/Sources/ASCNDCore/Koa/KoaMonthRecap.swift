@@ -1,5 +1,7 @@
 import Foundation
 
+/// "Your month with Koa" recap.
+///
 /// "Tháng của bạn với Koa" (13/11, Kiệt duyệt mock `docs/design/mocks/koa-month-recap.html`, lớp C của
 /// "Ghi chép cũng nuôi Koa"): mỗi tháng để lại một ô trong Hành trình, mở ra là trang nhìn lại cả việc
 /// tập lẫn việc ghi. Mọi số TÍNH LẠI từ dữ liệu đã có (buổi tập, sổ Gains, `daily_logs`), như phần còn

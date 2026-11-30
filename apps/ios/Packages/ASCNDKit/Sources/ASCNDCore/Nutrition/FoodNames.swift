@@ -1,5 +1,7 @@
 import Foundation
 
+/// Localized names for `food_items` / `exercises` (vi / en / es).
+///
 /// Tên theo ngôn ngữ của app cho hàng `food_items` / `exercises` có tên 3 thứ tiếng
 /// (`name_vi` / `name_en` / `name_es`, migration `20261018120000_food_exercise_library`).
 /// Hàng của người dùng và hàng cũ không có các cột ấy → dùng `name` như trước.

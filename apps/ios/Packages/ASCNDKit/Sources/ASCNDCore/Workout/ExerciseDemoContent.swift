@@ -1,5 +1,7 @@
 public import Foundation
 
+/// Independent content blocks of a 3D exercise guide, one file each.
+///
 /// Các khối nội dung độc lập của một bài 3D (Kiệt 20/11: "tách các file trong chế độ hướng dẫn 3d
 /// thành các file độc lập"). Mỗi khối là một tệp `<bài>_<khối>.json` trong
 /// `Resources/ExerciseDemos`, sinh bởi `artifacts/exercise-visual-system/pipeline/export_app_demos.py`
@@ -102,6 +104,8 @@ public enum ExerciseDemoContent {
   }
 }
 
+/// A content block with a schema version.
+///
 /// Khối nội dung có số hợp đồng (`schema`).
 public protocol ExerciseDemoVersioned {
   var schema: Int { get }

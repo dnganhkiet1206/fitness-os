@@ -1,5 +1,7 @@
 import Foundation
 
+/// The "tap `?` if unsure" help nudge: when to show it and when to stop.
+///
 /// Lời nhắc "bấm `?` nếu chưa rõ" (#527, chỉ thị 6103829484) — `lib/help-nudge.ts`
 /// + `useHelpTopic` (`components/ascnd/help-button.tsx`) @ fac9ac2.
 ///

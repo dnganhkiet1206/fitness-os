@@ -1,5 +1,7 @@
 public import Observation
 
+/// Online / offline and the reconnecting state in between.
+///
 /// Có mạng hay không — và cái khoảng ở giữa (#527 Phase 1 · 1.11).
 ///
 /// Port của `native/src/lib/net-status.ts`. Golden (`NetStatusGoldenTests`) là
@@ -25,6 +27,9 @@ public enum NetReachability {
   }
 }
 
+/// Timers of the network state machine, injectable so tests run on a virtual clock with the real
+/// constants.
+///
 /// Bộ hẹn giờ của máy trạng thái — tách ra để test chạy trên đồng hồ ảo với
 /// ĐÚNG hằng số của app (một hằng số chỉ tồn tại ở giá trị khác khi đang bị
 /// kiểm là một hằng số chưa từng được kiểm).
@@ -42,6 +47,8 @@ public struct NetTimerToken: Hashable, Sendable {
   public init(id: Int) { self.id = id }
 }
 
+/// The three-branch network state machine.
+///
 /// Máy trạng thái ba nhánh (`applyNetInfo` / `beginReconnect` của RN).
 @MainActor @Observable
 public final class NetStatusMonitor {
@@ -139,6 +146,8 @@ public final class NetStatusMonitor {
   }
 }
 
+/// Real timers on `Task.sleep`, on the main actor.
+///
 /// Hẹn giờ thật trên `Task.sleep`, chạy ở main actor.
 @MainActor
 public final class TaskNetTimers: NetTimers {

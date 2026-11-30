@@ -1,5 +1,7 @@
 import Foundation
 
+/// Text reveal pacing for coach replies (smooth, ChatGPT-style).
+///
 /// Nhịp hiện chữ của câu trả lời Koa Coach (16/10, chủ dự án: "hiệu ứng chữ bị
 /// nhanh quá, dùng hiệu ứng chữ như ChatGPT").
 ///

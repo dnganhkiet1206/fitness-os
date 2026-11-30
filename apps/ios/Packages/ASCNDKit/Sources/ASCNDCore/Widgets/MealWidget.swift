@@ -1,5 +1,7 @@
 public import Foundation
 
+/// "Usual meal" widget: one tap logs the usual meal for this time of day.
+///
 /// Widget "Bữa quen" (Kiệt 01/11, duyệt "thông báo trước, widget sau"): chạm một lần
 /// là ghi bữa quen của giờ này (`MealLog.usualMeal`), không mở app; vừa ghi thì hiện
 /// "Đã ghi · Hoàn tác" một lúc; nút camera mở chụp món.

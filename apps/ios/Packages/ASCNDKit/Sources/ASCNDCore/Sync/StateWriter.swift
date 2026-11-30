@@ -1,5 +1,8 @@
 public import Observation
 
+/// The State layer of the offline policy: for flags / choices where only the last value matters;
+/// coalesced per key.
+///
 /// Lớp "Trạng thái" của `docs/OFFLINE-POLICY.md` (#161) — port
 /// `lib/state-write-core.ts` @ fac9ac2. Dành cho một cờ / một lựa chọn mà chỉ
 /// giá trị CUỐI có nghĩa: "đã uống hôm nay" của một thực phẩm bổ sung, dấu
@@ -352,6 +355,8 @@ public final class StateWriter {
   }
 }
 
+/// A pending State intent in persistable form: key, desired value, server value at write time.
+///
 /// Một ý đang chờ gửi, ở dạng lưu được xuống đĩa: khoá, giá trị muốn đặt, và
 /// giá trị server lúc ý ấy được ghi. `send` không lưu được (closure) — ý nạp
 /// về phải đợi chủ nó `adopt`.
@@ -367,6 +372,8 @@ public struct StateIntent: Sendable, Hashable, Codable {
   }
 }
 
+/// Where pending State intents are stored on disk (GRDB in `ASCNDStore`), per account.
+///
 /// Nơi giữ các ý đang chờ gửi của `StateWriter` trên đĩa. `ASCNDStore`
 /// hiện thực bằng GRDB.
 ///

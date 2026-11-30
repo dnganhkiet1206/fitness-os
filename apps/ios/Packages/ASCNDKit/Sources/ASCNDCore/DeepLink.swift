@@ -1,5 +1,7 @@
 public import Foundation
 
+/// An `ascnd://` link to a screen (deep links).
+///
 /// Link `ascnd://` tới một màn (#527, deep link lát 2).
 ///
 /// RN behavior: `app.json` `scheme: "ascnd"` + expo-router — đường dẫn của

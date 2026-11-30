@@ -1,4 +1,7 @@
 /**
+ * Where the AI provider lives — the only place that knows (endpoint, key and model from
+ * `ASCND_AI_*` env vars).
+ *
  * Nhà cung cấp AI nằm ở đâu. Chỗ duy nhất biết.
  *
  * ── vì sao file này tồn tại ──

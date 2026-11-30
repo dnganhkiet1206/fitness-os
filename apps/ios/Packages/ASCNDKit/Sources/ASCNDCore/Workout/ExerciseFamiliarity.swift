@@ -10,6 +10,8 @@ public import Observation
 //   và đồng bộ lên bảng `exercise_favorites` (migration 20261116120000, deploy 16/11
 //   khi Kiệt duyệt; mất mạng thì giữ bản trên máy, lần sau gửi bù), `ExerciseFavoritesSync`.
 
+/// How familiar an exercise is to the user.
+///
 /// Mức quen thuộc của một bài với người dùng.
 public struct ExerciseUsage: Sendable, Hashable {
   /// Số buổi khác nhau có bài này.
@@ -57,6 +59,9 @@ public enum ExerciseFamiliarity {
   }
 }
 
+/// Storage for one account's exercise favourites: `.local` is what the user sees, `.synced` what the
+/// server has; the difference is unsent.
+///
 /// Nơi giữ sao yêu thích của một tài khoản (app: trên máy). Hai ô: `.local` là điều người
 /// dùng thấy, `.synced` là điều server đã nhận — chênh lệch giữa hai ô là phần chưa gửi.
 public protocol ExerciseFavoriteStore: Sendable {
@@ -69,6 +74,9 @@ public enum ExerciseFavoriteSlot: String, Sendable {
   case synced
 }
 
+/// Exercise favourite stars — an absolute flag per exercise id (set / unset, never toggle), so a double
+/// tap still ends in the state the user sees.
+///
 /// Sao yêu thích của bài tập — một cờ TUYỆT ĐỐI theo id bài (đặt / bỏ, không "đảo",
 /// như luật #161): bấm hai lần vì lag vẫn ra đúng trạng thái người dùng thấy.
 @MainActor @Observable
@@ -154,6 +162,9 @@ extension ExerciseSearch {
   }
 }
 
+/// The `exercise_favorites` table: one absolute flag per (user, exercise), upsert only — unstarring
+/// writes `is_favorite = false`.
+///
 /// Bảng `exercise_favorites` (migration 20261116120000, deploy 16/11): một cờ tuyệt đối mỗi
 /// (người, bài), chỉ upsert, không xoá — bỏ sao là `is_favorite = false`.
 public enum ExerciseFavoritesSync {

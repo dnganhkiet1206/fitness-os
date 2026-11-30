@@ -1,6 +1,8 @@
 import Foundation
 public import Observation
 
+/// "Today's insight" from `ai-smart-nudges`.
+///
 /// "Insight hôm nay" của tab Trợ lý (#527) — `hooks/use-smart-nudges.ts` +
 /// phần insight của `(tabs)/assistant.tsx` @ fac9ac2.
 ///
@@ -74,12 +76,16 @@ public enum SmartNudges {
   }
 }
 
+/// Durable cache of insights.
+///
 /// Bộ nhớ đệm bền của insight (RN: persister của React Query).
 public protocol SmartNudgesCache: Sendable {
   func entry(_ key: String) -> SmartNudges.Entry?
   func store(_ entry: SmartNudges.Entry, for key: String)
 }
 
+/// Today's insight of ONE account.
+///
 /// Insight hôm nay của MỘT tài khoản.
 @MainActor @Observable
 public final class SmartNudgesBook {

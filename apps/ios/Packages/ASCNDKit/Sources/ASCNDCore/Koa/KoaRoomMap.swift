@@ -1,5 +1,7 @@
 import Foundation
 
+/// Spatial map of the studio room, built from the room's own drawing.
+///
 /// Bản đồ không gian của phòng studio (29/10, Koa có ý định): dựng từ CHÍNH hình của
 /// phòng (`StudioScene`, đo bằng khung bao từng phần tử) — không thêm đồ, không đổi phòng.
 ///

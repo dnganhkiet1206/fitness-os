@@ -1,5 +1,8 @@
 import Foundation
 
+/// "Today's insight" as an Apple Health-style highlight: one headline, an explanation and a metric card
+/// for that topic.
+///
 /// "Insight hôm nay" dạng điểm nhấn kiểu Apple Health (Kiệt duyệt mock 21/10):
 /// MỘT câu chính thành tiêu đề lớn + lời giải thích, kèm thẻ số liệu của đúng
 /// chủ đề ấy (giá trị / mục tiêu, vòng, hai ô số với trung bình 7 ngày); các câu

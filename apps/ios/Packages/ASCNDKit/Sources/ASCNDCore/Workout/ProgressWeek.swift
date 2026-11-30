@@ -1,5 +1,8 @@
 public import Foundation
 
+/// "Progress week": accepting the Monday overload advice raises each exercise's target in the next
+/// session.
+///
 /// "Tuần lên tạ" (KOA-T23, Kiệt 19/11: "nối thật vào buổi sau"): nhận lời khuyên tăng tải của thẻ
 /// đầu tuần thì mục tiêu của từng bài (`OverloadPlan`) được áp vào các buổi trong tuần ấy — tạ mới
 /// hay số rep mới thay số của mẫu. Không sửa mẫu, không đổi lịch; chỉ NÂNG, không bao giờ hạ.

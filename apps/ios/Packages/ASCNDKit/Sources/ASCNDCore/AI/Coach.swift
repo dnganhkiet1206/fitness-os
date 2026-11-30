@@ -1,6 +1,9 @@
 public import Foundation
 public import Observation
 
+/// AI coach chat: what is sent (last 20 messages, language, local date, time-zone offset) and how
+/// replies are handled.
+///
 /// AI Coach (#527 Phase 6) — `hooks/use-coach-chat.tsx` @ fac9ac2.
 ///
 /// Như RN:
@@ -129,6 +132,8 @@ public enum Coach {
   }
 }
 
+/// Streamed reply from `ai-coach`: each element is a text chunk; errors are `EdgeFunction.Failure`.
+///
 /// Luồng trả lời của `ai-coach`: mỗi phần tử là một mẩu chữ. Lỗi là
 /// `EdgeFunction.Failure` (cùng bảng chữ với các màn AI khác).
 ///
@@ -144,6 +149,8 @@ public protocol CoachStream: Sendable {
   ) -> AsyncThrowingStream<String, any Error>
 }
 
+/// Conversation store (`ai_conversations`, `ai_messages`), per-user RLS.
+///
 /// Kho cuộc trò chuyện (`ai_conversations`, `ai_messages`) — RLS theo người dùng.
 public protocol CoachStore: Sendable {
   /// Tạo cuộc trò chuyện, trả id.
@@ -158,6 +165,8 @@ public protocol CoachStore: Sendable {
   func deleteConversation(id: String, userId: String) async throws
 }
 
+/// Coach chat of ONE account. Closed when the session changes.
+///
 /// Chat coach của MỘT tài khoản. Đóng khi phiên đổi.
 @MainActor @Observable
 public final class CoachChat {

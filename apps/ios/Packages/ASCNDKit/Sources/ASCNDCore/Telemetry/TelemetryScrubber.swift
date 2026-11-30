@@ -1,5 +1,7 @@
 import Foundation
 
+/// Scrubs telemetry before it leaves the device (allow-list), for Sentry and analytics.
+///
 /// Lọc dữ liệu đo lường trước khi rời máy (AUD-74): `beforeSend` của Sentry
 /// và `Telemetry.capture` đều đi qua đây.
 ///

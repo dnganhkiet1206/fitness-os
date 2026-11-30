@@ -2,6 +2,8 @@ public import ASCNDCore
 import Foundation
 import Supabase
 
+/// Real `PerformanceSource` via the shared session read.
+///
 /// `PerformanceSource` thật: các buổi trong cửa sổ qua lượt đọc chung
 /// `SharedWorkoutSessions` (R2-OPS-08), lọc trong bộ nhớ theo đúng `since` —
 /// chỉ cột "lần trước" cần (`id, date_time, sets`).

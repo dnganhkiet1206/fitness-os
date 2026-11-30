@@ -1,5 +1,7 @@
 import Foundation
 
+/// Koa remembers and has a mood, connecting the behaviour director to the user's real life.
+///
 /// Koa nhớ và có khí sắc (30/10): nối đạo diễn hành vi với đời thật của người dùng.
 ///
 /// `KoaMood` trả lời "hôm nay mặt Koa thế nào", `KoaDirector` trả lời "giờ Koa làm gì". Tệp

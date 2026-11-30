@@ -1,5 +1,7 @@
 public import Foundation
 
+/// Reads data for the widgets and builds their payload.
+///
 /// Đọc dữ liệu cho hai widget và dựng payload — phần dữ liệu của
 /// `usePushWidgetData` (RN) cộng `useDailyLog` / `useDailyStreak`, cùng truy vấn.
 ///

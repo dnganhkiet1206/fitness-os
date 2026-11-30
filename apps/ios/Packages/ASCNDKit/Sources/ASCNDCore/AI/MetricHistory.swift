@@ -1,6 +1,8 @@
 public import Foundation
 public import Observation
 
+/// 7-day data for the assistant metric table.
+///
 /// Dữ liệu 7 ngày cho bảng chỉ số của tab Trợ lý (#527) — các truy vấn
 /// `useReadinessHistory` / `useSleepDurationHistory` / `useKcalHistory`
 /// (`use-fitness-data.ts`) và `useBiometricHistory` (`use-biometrics.ts`) @
@@ -93,6 +95,8 @@ public enum MetricHistory {
   }
 }
 
+/// Metric table of ONE account: selected metric and its analysis.
+///
 /// Bảng chỉ số của MỘT tài khoản: loại đang chọn + phân tích của nó.
 @MainActor @Observable
 public final class MetricHistoryBook {

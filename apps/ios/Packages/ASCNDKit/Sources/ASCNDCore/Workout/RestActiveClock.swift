@@ -1,5 +1,7 @@
 import Foundation
 
+/// Active time of the rest screen: milliseconds since opening minus every pause.
+///
 /// Thời gian HOẠT ĐỘNG của màn nghỉ (KOA-T26, audit Koa 17/11): mili giây từ lúc mở màn, trừ
 /// mọi quãng tạm dừng. Trước đây màn diễn của Koa chạy theo đồng hồ tường — đang dừng thì đồng
 /// hồ đếm ngược đứng yên mà Koa vẫn diễn tiếp, tiếp tục thì nhảy cóc nhịp. Nút ±15 giây đổi

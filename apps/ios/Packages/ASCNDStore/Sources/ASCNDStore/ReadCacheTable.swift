@@ -2,6 +2,8 @@ public import ASCNDCore
 import Foundation
 import GRDB
 
+/// The account `read_cache` currently serves — ONE gate for every per-user read model.
+///
 /// Tài khoản mà bảng `read_cache` đang phục vụ (#431) — MỘT chốt cho mọi
 /// read model theo người dùng.
 ///
@@ -73,6 +75,9 @@ public final class AccountScope: @unchecked Sendable {
   }
 }
 
+/// Namespaces of `read_cache`; every per-user cache declares its `kind` here so a test can list them
+/// all.
+///
 /// Các không gian tên của `read_cache` — mỗi cache theo người dùng khai báo
 /// `kind` của nó ở ĐÂY, để một test liệt kê được tất cả (#431).
 public enum ReadCacheNamespace {
@@ -102,6 +107,8 @@ public enum ReadCacheNamespace {
   }
 }
 
+/// The ONLY door into `read_cache`: keyed by (user, namespace), through the account gate.
+///
 /// Cửa DUY NHẤT vào bảng `read_cache`: khoá (người, không gian tên), qua chốt
 /// tài khoản. Mọi cache theo người dùng dùng nó thay vì tự viết SQL — chín bản
 /// chép cùng một câu lệnh là chín chỗ có thể quên lọc `userId`.
@@ -172,6 +179,8 @@ struct ReadCacheTable: Sendable {
   }
 }
 
+/// Cross-account cleanup of `read_cache`, for the session lifecycle only.
+///
 /// Dọn `read_cache` XUYÊN tài khoản — chỉ cho vòng đời phiên (`AppServices`):
 /// hết phiên thì bỏ hết, phiên mới thì bỏ của mọi người khác. Không đi qua
 /// chốt, nên không nằm trên `ReadCacheTable` — một cache thường không có lý do

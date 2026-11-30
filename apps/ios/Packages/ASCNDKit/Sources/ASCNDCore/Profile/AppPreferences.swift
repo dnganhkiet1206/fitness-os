@@ -1,6 +1,8 @@
 public import Foundation
 public import Observation
 
+/// On-device key-value store (`UserDefaults` in native).
+///
 /// Kho khoá-giá trị trên máy (AsyncStorage của RN; `UserDefaults` ở native).
 public protocol KeyValueStore: Sendable {
   func string(forKey key: String) -> String?
@@ -8,6 +10,8 @@ public protocol KeyValueStore: Sendable {
   func remove(_ key: String)
 }
 
+/// `UserDefaults` as a `KeyValueStore` (thread-safe per Apple's documentation).
+///
 /// `UserDefaults` làm `KeyValueStore`. `UserDefaults` an toàn đa luồng
 /// (tài liệu của Apple), nên bọc `@unchecked Sendable` là đúng nghĩa.
 public final class UserDefaultsStore: KeyValueStore, @unchecked Sendable {
@@ -22,6 +26,8 @@ public final class UserDefaultsStore: KeyValueStore, @unchecked Sendable {
   public func remove(_ key: String) { defaults.removeObject(forKey: key) }
 }
 
+/// App settings: language, theme, water unit per device; mascot settings per account.
+///
 /// Cài đặt của app (#426) — `use-app-settings.tsx`, `use-volume-unit.ts`,
 /// `use-mascot.tsx`, danh sách khoá của `query-client.ts:216` @ fac9ac2.
 ///

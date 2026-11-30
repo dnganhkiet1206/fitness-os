@@ -1,6 +1,8 @@
 public import Foundation
 public import Observation
 
+/// Rule for "this number was measured by Apple Health" (shared by biometrics and sleep logging).
+///
 /// Luật "số này do Apple Health đo" — `lib/health-owned.ts` @ fac9ac2, dùng
 /// chung cho màn nhập sinh trắc và màn ghi giấc ngủ.
 public enum HealthOwned {
@@ -34,6 +36,8 @@ public enum HealthOwned {
   }
 }
 
+/// Logging biometrics (resting HR, HRV, …): form rules, same-day replace and offline write.
+///
 /// Nhập chỉ số sinh trắc (#527) — `app/log-biometrics.tsx` + `useLogBiometrics`
 /// (`hooks/use-biometrics.ts:76`) + `useTodayBiometrics` + `biometricRowToReplace`
 /// + `case 'biometrics'` của `offline-write.ts`. Golden THẬT: `BiometricLogGoldenTests`.
@@ -167,6 +171,8 @@ public enum BiometricLog {
   }
 }
 
+/// The biometrics logging screen of ONE user, on `RowStore` + outbox.
+///
 /// Màn nhập sinh trắc của MỘT người, trên `RowStore` + outbox.
 @MainActor @Observable
 public final class BiometricLogger {

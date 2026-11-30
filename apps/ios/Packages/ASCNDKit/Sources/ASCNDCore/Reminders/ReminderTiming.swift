@@ -1,5 +1,7 @@
 import Foundation
 
+/// Reminder times derived from what the app knows (e.g. bedtime = profile sleep time − 30 min).
+///
 /// Giờ nhắc suy từ điều app đã biết — `lib/reminder-timing.ts` @ fac9ac2.
 ///
 /// RN behavior (giữ nguyên):

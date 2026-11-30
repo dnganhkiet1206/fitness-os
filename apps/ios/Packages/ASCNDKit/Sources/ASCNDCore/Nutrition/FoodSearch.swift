@@ -1,6 +1,8 @@
 import Foundation
 public import Observation
 
+/// Food search on the Nutrition tab (debounced, trimmed).
+///
 /// Ô tìm thực phẩm trên tab Dinh dưỡng (#527, `(tabs)/nutrition.tsx:411-427`).
 ///
 /// RN behavior (giữ nguyên):

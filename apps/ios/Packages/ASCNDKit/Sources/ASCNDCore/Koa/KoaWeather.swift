@@ -1,5 +1,7 @@
 public import Foundation
 
+/// Weather outside Koa's room window: one fixed kind per day.
+///
 /// Thời tiết ngoài ô cửa vòm phòng Koa (Kiệt duyệt mock 23/11, phương án A): mỗi ngày một kiểu trời cố định cho
 /// mọi lần mở phòng trong ngày, chọn theo mùa (bắc bán cầu) và một hạt giống lấy từ ngày. Không cần quyền vị trí,
 /// không gọi mạng. Tuyết chỉ có ở cảnh núi mùa đông.

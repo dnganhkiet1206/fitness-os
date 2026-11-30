@@ -1,3 +1,5 @@
+/// Analytics event properties for the Koa ecosystem.
+///
 /// Thuộc tính sự kiện đo lường của Koa Ecosystem (#793, `docs/KOA_ECOSYSTEM.md` §5): mốc hành trình,
 /// mở hành trình, xem Nhịp, tạm nghỉ. Như `KoaRoomVisit`: số đếm gửi theo khoảng, không gửi số đo
 /// sức khoẻ, cân nặng, calo — sự kiện chỉ nói "đã làm gì".
@@ -47,6 +49,8 @@ public enum KoaAnalytics {
   }
 }
 
+/// Bounded set of analytics event keys already sent per account, so each occurrence is sent once.
+///
 /// Các khoá sự kiện đã gửi của một tài khoản, có giới hạn (giữ khoá mới nhất). Dùng để mỗi lần
 /// xảy ra chỉ gửi một sự kiện, cả qua nhiều lần mở app.
 public struct TelemetryLedger: Sendable, Hashable, Codable {

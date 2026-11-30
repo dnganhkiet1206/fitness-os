@@ -1,11 +1,15 @@
 import Foundation
 
+/// Reads outbox rows not yet on the server.
+///
 /// Đọc lại những hàng outbox chưa tới server (`ASCNDStore.OutboxStore`).
 public protocol PendingWrites: Sendable {
   /// Các hàng còn chờ gửi của `userId`, theo thứ tự hàng đợi.
   func pending(userId: String) async throws -> [OutboxEntry]
 }
 
+/// A workout change the server may not have seen yet: a session just finished / rewritten, or deleted.
+///
 /// Một thay đổi buổi tập mà server có thể chưa thấy: buổi vừa chốt / ghi lại
 /// (cả hàng) hay vừa xoá (#400, #429).
 public enum SessionChange: Sendable, Hashable {
@@ -35,6 +39,8 @@ public enum SessionChange: Sendable, Hashable {
   }
 }
 
+/// Sessions = server copy ⊕ unsent changes applied in queue order (exactly what the server will do).
+///
 /// Buổi tập = bản server ⊕ thay đổi chưa tới server, áp theo thứ tự hàng đợi
 /// — đúng việc server sẽ làm khi nhận, nên áp lại một thay đổi server đã nhận
 /// không đổi gì (tạo / ghi lại thay hàng cùng `id`; xoá hàng đã mất là không gì).
@@ -72,6 +78,8 @@ public enum PendingSessions {
   }
 }
 
+/// Changes applied locally since a point, so an in-flight refresh cannot wipe them.
+///
 /// Thay đổi đã áp tại chỗ (`absorb` / `forget`) kể từ một mốc — để lần làm
 /// mới đang bay không xoá mất chúng: hàng chờ được đọc TRƯỚC truy vấn, thay
 /// đổi tới SAU mốc ấy được áp lại lên bản server (cùng mẫu `mergeEdits` của

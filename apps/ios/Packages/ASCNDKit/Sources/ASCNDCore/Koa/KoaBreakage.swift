@@ -1,5 +1,7 @@
 import Foundation
 
+/// Items in Koa's room occasionally break, driven by the last 7 days of logging habits.
+///
 /// Đồ trong phòng Koa thỉnh thoảng hỏng, theo thói quen ghi chép 7 ngày gần nhất (Kiệt chốt 05/11, storyboard
 /// cảnh A duyệt 06/11). Koa không than vãn: đi lấy đồ nghề, nhờ người dùng làm đúng việc họ đang thiếu, làm xong
 /// thì Koa sửa (đoạn diễn cảnh A).

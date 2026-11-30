@@ -1,4 +1,7 @@
 /**
+ * Re-authentication before account deletion (SEC-06): the token must carry a strong sign-in
+ * (password / OAuth / SSO) within the last 10 minutes; email links and token refresh do not count.
+ *
  * Đăng nhập lại trước khi xoá tài khoản (Master Audit 28/11, SEC-06).
  *
  * ── lỗ nó bịt ──

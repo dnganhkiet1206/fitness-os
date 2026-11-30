@@ -2,6 +2,8 @@ public import ASCNDCore
 import Foundation
 import Supabase
 
+/// Reads for the mascot room; every call carries the session's user.
+///
 /// Đọc cho phòng linh vật (#527 Phase 7) — cùng truy vấn với RN
 /// (`use-mascot-room.ts`, `use-daily-quests.ts`, `use-extras.ts`), mọi truy vấn
 /// lọc `user_id` của phiên (RLS cũng chỉ cho đọc hàng của mình).
@@ -197,6 +199,9 @@ public struct SupabaseMascotSource: MascotSource {
   }
 }
 
+/// The two economy RPCs — the server prices, checks balance and blocks duplicates; the app never sends
+/// coin amounts.
+///
 /// Hai RPC kinh tế — server định giá, kiểm số dư, chặn trùng. App không gửi số xu.
 public struct SupabaseMascotEconomy: MascotEconomy {
   private let client: SupabaseClient
@@ -259,6 +264,8 @@ public struct SupabaseMascotEconomy: MascotEconomy {
   }
 }
 
+/// Shop wardrobe: buy through RPC (server prices), equip / unequip.
+///
 /// Tủ đồ của cửa hàng (#527) — `useMascotInventory`, `useBuyItem`,
 /// `useToggleEquip` (`use-mascot-room.ts`). Mua qua RPC (server định giá); mặc /
 /// cởi là UPDATE cột `equipped` của hàng của mình (RLS + trigger chặn đổi

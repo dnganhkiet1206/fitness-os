@@ -1,6 +1,8 @@
 public import Foundation
 public import Observation
 
+/// The user profile — only the columns the app reads and edits.
+///
 /// Hồ sơ (#425) — `useProfile` (`hooks/use-today-data.ts:32`) và màn sửa hồ sơ
 /// (`app/edit-profile.tsx`) @ fac9ac2. Chỉ các cột RN thật sự đọc / sửa.
 public struct Profile: Sendable, Hashable, Codable {
@@ -80,6 +82,8 @@ public struct Profile: Sendable, Hashable, Codable {
   }
 }
 
+/// Units: kg | lbs, cm | in; one decimal for display.
+///
 /// Đơn vị (`lib/units.ts`): `kg | lbs`, `cm | in`; hiển thị một chữ số lẻ.
 public enum Units {
   public static let lbPerKg = 2.2046226218
@@ -113,6 +117,8 @@ public enum Units {
   }
 }
 
+/// Allergies and foods the user avoids.
+///
 /// Dị ứng và món không ăn (`lib/food-preferences.ts`).
 public enum FoodPreferences {
   /// `COMMON_ALLERGIES`: giá trị lưu + nhãn vi / en / es.
@@ -138,6 +144,8 @@ public enum FoodPreferences {
   public static func dislikesText(_ list: [String]?) -> String { (list ?? []).joined(separator: ", ") }
 }
 
+/// Profile edit form rules (no display text).
+///
 /// Form sửa hồ sơ — luật của `edit-profile.tsx`, không có chữ nào của màn.
 ///
 /// RN behavior (giữ nguyên):
@@ -334,11 +342,15 @@ public struct ProfileForm: Sendable, Hashable {
   }
 }
 
+/// Reads the profile (`SupabaseProfileSource`): raw row, `nil` when absent.
+///
 /// Đọc hồ sơ (`ASCNDBackend.SupabaseProfileSource`): hàng thô, `nil` khi không có.
 public protocol ProfileSource: Sendable {
   func profile(userId: String) async throws -> JSONValue?
 }
 
+/// Writes the profile (update by `user_id` + confirmed write).
+///
 /// Ghi hồ sơ (`update … eq('user_id')` + `confirmWrite`).
 public protocol ProfileWriter: Sendable {
   /// Ném `ProfileSaveFailure`.
@@ -350,6 +362,8 @@ public protocol ProfileCache: Sendable {
   func save(userId: String, _ profile: Profile) async throws
 }
 
+/// Why saving the profile failed.
+///
 /// Vì sao lưu hồ sơ không xong.
 public enum ProfileSaveFailure: Error, Sendable, Hashable {
   /// Số đo ngoài cận — nút đã khoá.
@@ -361,6 +375,8 @@ public enum ProfileSaveFailure: Error, Sendable, Hashable {
   case server(code: String?)
 }
 
+/// The signed-in user's profile, local-first (cached copy shown at once, reloaded after edits).
+///
 /// Hồ sơ của người đang đăng nhập, local-first.
 ///
 /// RN behavior: `useQuery(['profile', user.id])` — bản nhớ (persisted cache)

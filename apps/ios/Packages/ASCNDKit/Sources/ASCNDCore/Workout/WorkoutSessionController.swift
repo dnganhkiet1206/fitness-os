@@ -15,6 +15,9 @@ extension WorkoutSessionRecord {
   public static let deleteKind = "workout-delete"
 }
 
+/// Application layer of a workout day: the UI calls this, this calls the domain (`WorkoutDay`) and the
+/// store (`WorkoutStore`).
+///
 /// Tầng ứng dụng của màn tập một ngày: UI gọi vào đây, đây gọi domain
 /// (`WorkoutDay`, `WorkoutSessionRecord`) và cổng lưu (`WorkoutStore`). Không
 /// UI, không mạng — build và test trên Linux.

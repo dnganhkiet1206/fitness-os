@@ -1,3 +1,5 @@
+/// Koa talks in the room: each expression comes with a line tied to the user's real activity.
+///
 /// Koa trò chuyện trong phòng (01/11, Kiệt: "mỗi biểu cảm phải đi với một câu thoại, đúng với
 /// hoạt động thật của người dùng"). Một `Topic` là một việc thật, luôn kèm đúng một nét mặt,
 /// nên mặt và câu không lệch nhau. Câu chữ nằm ở bảng dịch, khoá theo `Topic`.
@@ -275,6 +277,8 @@ public enum KoaTalk {
   }
 }
 
+/// Cartoon squash and stretch, roughly preserving volume.
+///
 /// Co giãn kiểu hoạt hình: thân vươn dài khi nhảy lên, bẹp xuống lúc tiếp đất rồi nảy về, giữ thể
 /// tích gần như cũ (rộng ra khi lùn đi). Đây là nguyên tắc số một của Disney, squash and stretch.
 public struct KoaSquash: Sendable, Hashable {

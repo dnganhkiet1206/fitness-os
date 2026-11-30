@@ -1,3 +1,5 @@
+/// Which personal-record message to show and its numbers (text is the view's job).
+///
 /// Câu báo một kỷ lục (#527, `log-workout` → `RecordCelebration`) —
 /// `lib/record-line.ts` @ fac9ac2: nhánh nào và các số của nó; chữ là việc
 /// của bảng dịch.

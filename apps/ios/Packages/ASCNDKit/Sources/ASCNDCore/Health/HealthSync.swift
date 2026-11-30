@@ -1,5 +1,7 @@
 public import Foundation
 
+/// One Apple Health → server sync pass: same tables, columns and conflict keys as the server expects.
+///
 /// Một lượt đồng bộ Apple Health → server — `useSyncMutation` (`use-health-sync.ts`)
 /// và `writeHealthSync` (`health-sync-write.ts`) của RN, cùng bảng, cùng cột,
 /// cùng khoá xung đột, cùng thứ tự.

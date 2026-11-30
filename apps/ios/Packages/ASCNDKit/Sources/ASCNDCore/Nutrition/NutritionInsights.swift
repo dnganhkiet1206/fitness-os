@@ -33,6 +33,8 @@ extension MacroTargets {
   }
 }
 
+/// 7-day nutrition insights.
+///
 /// Dinh dưỡng 7 ngày (#527 Phase 3 · 3.6) — `app/nutrition-insights.tsx` +
 /// `useNutritionHistory` (`hooks/use-today-data.ts`) + `macroTargetsFor`.
 ///
@@ -144,6 +146,8 @@ public enum NutritionInsights {
   }
 }
 
+/// Seven days of nutrition for ONE user.
+///
 /// Bảy ngày dinh dưỡng của MỘT người.
 @MainActor
 @Observable

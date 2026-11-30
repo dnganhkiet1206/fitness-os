@@ -1,5 +1,7 @@
 # ADR-0004: Bỏ React Native làm tham chiếu hành vi
 
+*English: [en/0004-drop-rn-reference.md](en/0004-drop-rn-reference.md)*
+
 - **Trạng thái:** Accepted. Kiệt chốt 17/11/2026, xác nhận lại trong chat ngày 28/11/2026 ("Chỉ thị bỏ RN là thật"). Ghi thành ADR ngày 29/11/2026 (Master Audit 28/11, D-02).
 - **Thay thế một phần:** [ADR-0001](0001-native-ios-platform-strategy.md), các vế liệt kê ở dưới.
 

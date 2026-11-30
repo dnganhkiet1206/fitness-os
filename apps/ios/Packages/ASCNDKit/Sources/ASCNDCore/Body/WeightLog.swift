@@ -1,6 +1,8 @@
 public import Foundation
 public import Observation
 
+/// Logging weight: form rules, units, same-day replace and offline write.
+///
 /// Ghi cân nặng (#527 Phase 4) — `app/log-weight.tsx` + `useWeightWrite`
 /// (`hooks/use-weight-write.ts`) + `useLogWeight` / `useTodayWeight`
 /// (`hooks/use-fitness-data.ts`) + `syncProfileWeight` (`lib/weight-sync.ts`) +
@@ -68,6 +70,8 @@ public enum WeightLog {
   }
 }
 
+/// Reads/writes `weight_logs` when online (`SupabaseWeightLog`).
+///
 /// Đọc / ghi `weight_logs` khi có mạng (`ASCNDBackend.SupabaseWeightLog`).
 public protocol WeightLogSource: Sendable {
   /// `useTodayWeight`: `weight_kg` của (người, ngày); `nil` khi chưa cân.
@@ -85,6 +89,8 @@ extension WeightLogSource {
   public func latestDate(userId: String) async throws -> LocalDate? { nil }
 }
 
+/// The weight logging screen of ONE user.
+///
 /// Màn ghi cân của MỘT người.
 @MainActor @Observable
 public final class WeightLogger {

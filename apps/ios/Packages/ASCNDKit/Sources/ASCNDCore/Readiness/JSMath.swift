@@ -1,3 +1,6 @@
+/// JavaScript-style arithmetic for logic ported verbatim from the old app (handles empty cells,
+/// strings, odd numbers).
+///
 /// Số học kiểu JavaScript cho các phép port nguyên văn từ RN (#266).
 ///
 /// Readiness / `daily_logs` là phép tính trên dữ liệu thật — có ô trống, chuỗi,

@@ -10,6 +10,8 @@ import Foundation
 /// - `expand()` (`day-plan.tsx:547`): bài → các hàng set.
 /// - `dayStateOf` (`week-strip.tsx:137`): trạng thái của một ngày.
 
+/// One exercise in a template, sanitised.
+///
 /// Một bài trong template, đã làm sạch.
 public struct TemplateExercise: Sendable, Hashable, Codable {
   public let exerciseId: String?
@@ -144,6 +146,8 @@ public struct WorkoutTemplate: Sendable, Hashable, Codable, Identifiable {
   }
 }
 
+/// One `routine_days` row.
+///
 /// Một hàng `routine_days`.
 public struct RoutineDay: Sendable, Hashable, Codable {
   /// 0 = Thứ Hai … 6 = Chủ Nhật.
@@ -160,6 +164,8 @@ public struct RoutineDay: Sendable, Hashable, Codable {
   }
 }
 
+/// The state of a day.
+///
 /// Trạng thái của một ngày (`dayStateOf`).
 public enum DayStatus: String, Sendable, Hashable, Codable {
   /// Có buổi, chưa tập, chưa qua.
@@ -173,6 +179,8 @@ public enum DayStatus: String, Sendable, Hashable, Codable {
   case unplanned
 }
 
+/// The plan of one day — what Today shows and the workout screen opens.
+///
 /// Kế hoạch của một ngày — thứ màn Today (C-4) hiển thị và màn tập mở ra.
 public struct TodayPlan: Sendable, Hashable {
   public let date: LocalDate
@@ -191,6 +199,8 @@ public struct TodayPlan: Sendable, Hashable {
   }
 }
 
+/// Data read from the server, cached as-is so the plan is available offline.
+///
 /// Bộ dữ liệu đọc từ server, lưu nguyên vào cache để mở app offline vẫn có kế
 /// hoạch (read model local-first).
 public struct TemplateSnapshot: Sendable, Hashable, Codable {
@@ -328,11 +338,15 @@ public enum WorkoutPlanning {
   }
 }
 
+/// Reads the plan from the server.
+///
 /// Đọc kế hoạch từ server (`ASCNDBackend.SupabaseTemplateSource`).
 public protocol TemplateSource: Sendable {
   func fetch(userId: String) async throws -> TemplateSnapshot
 }
 
+/// Per-user on-device cache (`ASCNDStore`). Switching accounts never shows the previous user's plan.
+///
 /// Cache trên máy, theo người dùng (`ASCNDStore`). Đổi tài khoản không bao giờ
 /// thấy kế hoạch của người trước.
 public protocol TemplateCache: Sendable {
@@ -340,6 +354,9 @@ public protocol TemplateCache: Sendable {
   func save(userId: String, _ snapshot: TemplateSnapshot) async throws
 }
 
+/// Local-first read model: `cached` returns what the device has (even offline); `refresh` asks the
+/// server and overwrites the cache.
+///
 /// Read model local-first: `cached` trả ngay thứ đang có trên máy (kể cả lúc
 /// offline); `refresh` hỏi server rồi ghi đè cache. Server hỏng thì cache cũ
 /// vẫn nguyên — màn vẫn mở được buổi tập.

@@ -1,6 +1,8 @@
 public import Foundation
 public import Observation
 
+/// The weight card: full history, trend and target weight.
+///
 /// Thẻ Cân nặng của phân đoạn Cơ thể (#527, tab Tập luyện thiết kế lại 14/10)
 /// — phần cân nặng của `components/ascnd/body-panel.tsx` + `useWeightHistory`
 /// (`use-fitness-data.ts:884`) + `use-weight-goal.ts` @ fac9ac2.
@@ -168,6 +170,8 @@ public enum WeightTrend {
   }
 }
 
+/// The weight card of ONE account: full history plus target stored on device.
+///
 /// Thẻ Cân nặng của MỘT tài khoản: lịch sử (toàn bộ) + cân mục tiêu trên máy.
 @MainActor @Observable
 public final class WeightTrendBook {

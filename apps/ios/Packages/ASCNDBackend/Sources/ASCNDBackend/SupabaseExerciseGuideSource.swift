@@ -2,6 +2,8 @@ public import ASCNDCore
 import Foundation
 import Supabase
 
+/// Real `ExerciseGuideSource`: the three guide queries.
+///
 /// `ExerciseGuideSource` thật: đúng ba truy vấn của `useExerciseGuide`
 /// (`use-exercise-guide.ts`) — hàng bài (bài mẫu + của mình), nội dung chữ,
 /// media kèm chú thích. Phần chọn dòng / ngôn ngữ / media là của Core.

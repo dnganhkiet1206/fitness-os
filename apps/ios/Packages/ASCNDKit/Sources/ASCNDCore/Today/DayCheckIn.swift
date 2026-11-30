@@ -1,5 +1,8 @@
 import Foundation
 
+/// "Your day": log sleep, meals, water and training for the whole day in one card and one prefilled
+/// form.
+///
 /// "Hôm nay của bạn" — ghi cả ngày một lần (18/10, chủ dự án duyệt mock A
 /// `today-one-log.html`): Ngủ · Bữa · Nước · Tập trong MỘT thẻ; một nút mở MỘT
 /// form điền sẵn theo thói quen, bấm Lưu là xong. Thay danh sách "Ngày của bạn".

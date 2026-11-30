@@ -1,6 +1,8 @@
 import Foundation
 public import Observation
 
+/// Community privacy settings.
+///
 /// Quyền riêng tư Cộng đồng (#527, lát 10) — `app/community-privacy.tsx` +
 /// `readCommunitySettings` / `readDiscoverKinds` / `useSetDefaultVisibility` /
 /// `useSetShowBadges` / `useSetNotify` / `useSetDiscoverKinds` /

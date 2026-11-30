@@ -1,3 +1,5 @@
+/// Offline write class — the layers of the offline policy; the default is `now`.
+///
 /// Lớp ghi khi mất mạng — đúng bốn lớp của `native/docs/OFFLINE-POLICY.md`
 /// (Kiệt quyết, #65/#161/#165). "Mặc định" không có case riêng: nó LÀ `now`.
 public enum OfflineClass: String, Sendable, Hashable, Codable {
@@ -11,6 +13,9 @@ public enum OfflineClass: String, Sendable, Hashable, Codable {
   case now
 }
 
+/// Why one send failed — just enough to decide whether to retry. The network layer maps real errors to
+/// this.
+///
 /// Vì sao một lần gửi thất bại — đủ để quyết có gửi lại hay không, không hơn.
 /// Tầng mạng (#224) dịch lỗi thật (URLError, PostgrestError) sang đây.
 public enum WriteFailure: Sendable, Hashable {
@@ -25,6 +30,8 @@ public enum WriteFailure: Sendable, Hashable {
   case unusable
 }
 
+/// Retry or give up (ADR-0003; offline time does not count toward the retry budget).
+///
 /// Gửi lại hay thôi — theo baseline `offline-write.ts` @ fac9ac2, với một chỗ
 /// lệch có chủ đích ghi trong ADR-0003 (ngân sách thử lại không tính lần mất
 /// mạng).
@@ -71,6 +78,8 @@ public enum RetryPolicy {
   }
 }
 
+/// Failure history of one queued record.
+///
 /// Lịch sử thất bại của một bản ghi trong hàng đợi.
 public struct FailureHistory: Sendable, Hashable, Codable {
   /// Mọi lần lỗi — nuôi khoảng chờ (như baseline).

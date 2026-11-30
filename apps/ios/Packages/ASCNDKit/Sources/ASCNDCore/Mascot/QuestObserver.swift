@@ -1,5 +1,7 @@
 public import Foundation
 
+/// App-level daily-quest observer: notices finished quests anywhere in the app and claims them.
+///
 /// Bộ quan sát nhiệm vụ ngày ở cấp APP (#527, chỉ thị 6102459377) — chỗ của
 /// `<QuestAutoClaim />` gắn ở gốc app RN (`app/_layout.tsx:375`,
 /// `hooks/use-quest-autoclaim.ts:139-147, 230-234` @ fac9ac2), phần học giờ.

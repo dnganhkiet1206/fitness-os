@@ -1,5 +1,7 @@
 public import Foundation
 
+/// A point in time as integer milliseconds since 1970 (the unit of the golden vectors).
+///
 /// Một thời điểm, tính bằng mili giây số nguyên kể từ 1970 — đơn vị của
 /// `Date.now()` bên RN và của golden vectors.
 ///

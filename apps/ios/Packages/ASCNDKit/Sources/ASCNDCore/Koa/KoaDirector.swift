@@ -1,5 +1,7 @@
 import Foundation
 
+/// Koa's behaviour director in the room: each behaviour states why, when and for how long.
+///
 /// Đạo diễn hành vi của Koa trong phòng (29/10, phần 2) — thay cho đi dạo ngẫu nhiên.
 ///
 /// Mỗi hành vi (`Behavior`) nói rõ: VÌ SAO (`why`), đi ĐÂU (`target`), NHÌN gì (`gaze`),

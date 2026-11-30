@@ -2,6 +2,8 @@ public import ASCNDCore
 import Foundation
 import Supabase
 
+/// Real `MealPlansSource`.
+///
 /// `MealPlansSource` thật — đúng các truy vấn của `use-library.ts` trên
 /// `meal_plans` / `meal_plan_items` (RLS: kế hoạch của chính người; món đi theo
 /// kế hoạch), tìm `food_items` của thực đơn và nhật ký hôm nay.

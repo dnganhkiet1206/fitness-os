@@ -1,3 +1,5 @@
+/// One planned set — one row on the workout screen (weight, reps, rest).
+///
 /// Một set trong kế hoạch của ngày — một hàng trên màn tập (WS-1).
 ///
 /// Theo `SetRow` của baseline (`day-plan.tsx:454`): kế hoạch nói tạ, reps,
@@ -44,6 +46,9 @@ public struct PlannedSet: Sendable, Hashable, Codable, Identifiable {
   }
 }
 
+/// Progress of a workout day — the resume point if the app is closed mid-session, including extra
+/// exercises.
+///
 /// Tiến độ của một ngày tập — điểm quay lại khi app bị đóng giữa buổi.
 ///
 /// Cùng các trường baseline lưu ở `routine-day:<ngày>:<template>`
@@ -120,6 +125,8 @@ public struct DayProgress: Sendable, Hashable, Codable {
   }
 }
 
+/// A set's weight on the server and the text filled for it.
+///
 /// Tạ của một set trên server và chữ đã điền cho nó (`DayProgress.remoteWeight`).
 public struct RemoteWeight: Sendable, Hashable, Codable {
   public var text: String
@@ -131,6 +138,8 @@ public struct RemoteWeight: Sendable, Hashable, Codable {
   }
 }
 
+/// A set as performed — what is written to the session.
+///
 /// Một set như đã làm — thứ được ghi vào buổi tập.
 public struct PerformedSet: Sendable, Hashable {
   public let weightKg: Double
@@ -144,6 +153,8 @@ public struct PerformedSet: Sendable, Hashable {
   }
 }
 
+/// The workout screen of one day: pure calculations, no UI.
+///
 /// Màn tập của một ngày: các phép tính thuần, không UI.
 public enum WorkoutDay {
   /// Một set như đã làm: ô người dùng gõ nếu có, không thì theo kế hoạch.
@@ -282,6 +293,8 @@ public enum WorkoutDay {
   }
 }
 
+/// Stores day progress: keys and cleanup rules.
+///
 /// Lưu tiến độ theo ngày: khoá và luật dọn của baseline (`local-date.ts`).
 public enum DayProgressStore {
   public static let prefix = "routine-day:"

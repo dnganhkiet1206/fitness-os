@@ -1,6 +1,8 @@
 public import Foundation
 public import Observation
 
+/// Community moderation roles.
+///
 /// Bảng kiểm duyệt Cộng đồng (#915, giai đoạn 1 — moderator) — port của
 /// `native/src/app/admin/*` + `use-admin.ts` (RN web, A 03/10) lên SwiftUI,
 /// trên đúng RPC `mod_*` của migration `20261007130000_community_admin.sql`
@@ -23,6 +25,8 @@ public enum AppRole: String, Sendable, Hashable, CaseIterable {
   }
 }
 
+/// Reported target: post or comment.
+///
 /// Bài hay bình luận bị báo cáo.
 public enum ModTargetType: String, Sendable, Hashable {
   case post, comment
@@ -36,6 +40,8 @@ public enum ModAppealStatus: String, Sendable, Hashable, CaseIterable {
   case open, restored, upheld
 }
 
+/// Moderation decision; RPC name is `mod_<rawValue>`.
+///
 /// Quyết định kiểm duyệt — tên RPC là `mod_<rawValue>`.
 public enum ModAction: String, Sendable, Hashable, CaseIterable {
   case hide, restore, remove, dismiss
@@ -44,6 +50,8 @@ public enum ModAction: String, Sendable, Hashable, CaseIterable {
   public var requiresReason: Bool { self == .remove }
 }
 
+/// Moderation errors — one message each.
+///
 /// Lỗi của bảng kiểm duyệt — mỗi loại một câu.
 public enum ModerationFailure: Error, Sendable, Hashable {
   case offline
@@ -56,6 +64,8 @@ public enum ModerationFailure: Error, Sendable, Hashable {
   case server(code: String?)
 }
 
+/// A person in the moderation panel (author, reporter, decider).
+///
 /// Một người trong bảng kiểm duyệt (tác giả, người báo cáo, người quyết định).
 public struct ModPerson: Sendable, Hashable {
   public let userId: String
@@ -83,6 +93,8 @@ public struct ModPerson: Sendable, Hashable {
   }
 }
 
+/// One `moderation_audit_log` row — append only.
+///
 /// Một dòng của `moderation_audit_log` — chỉ thêm, không sửa, không xoá.
 /// Hàng trong lịch sử của `mod_target` không có `target_type` / `target_id`
 /// (đích đã biết là chính màn đang xem).
@@ -108,6 +120,8 @@ public struct ModAuditRow: Sendable, Hashable, Identifiable {
   }
 }
 
+/// `mod_dashboard()`: six counters and the 10 most recent actions.
+///
 /// `mod_dashboard()`: sáu số đếm + 10 việc gần nhất.
 public struct ModDashboard: Sendable, Hashable {
   public let pendingReports: Int
@@ -129,6 +143,8 @@ public struct ModDashboard: Sendable, Hashable {
   }
 }
 
+/// One report-queue item: reports grouped by target.
+///
 /// Một mục của hàng đợi báo cáo (`mod_reports`): các báo cáo gom theo đích —
 /// một bài ba người báo là MỘT việc.
 public struct ModQueueItem: Sendable, Hashable, Identifiable {
@@ -217,6 +233,8 @@ public struct ModQueueItem: Sendable, Hashable, Identifiable {
   }
 }
 
+/// One appeal-queue item.
+///
 /// Một mục của hàng đợi kháng nghị (`mod_appeals`).
 public struct ModAppealItem: Sendable, Hashable, Identifiable {
   public let id: String
@@ -249,6 +267,8 @@ public struct ModAppealItem: Sendable, Hashable, Identifiable {
   }
 }
 
+/// Everything about one target: content, author, reports, appeals, audit history.
+///
 /// Toàn bộ một đích (`mod_target`): nội dung, tác giả, từng báo cáo, kháng
 /// nghị và lịch sử kiểm toán.
 public struct ModTargetDetail: Sendable, Hashable {
@@ -363,6 +383,8 @@ public struct ModTargetDetail: Sendable, Hashable {
   }
 }
 
+/// A user's posting restriction, `nil` when not restricted.
+///
 /// Trạng thái tạm khoá đăng của một người (`mod_user_restriction`) — `nil` khi
 /// không bị khoá.
 public struct ModUserRestriction: Sendable, Hashable {
@@ -378,6 +400,8 @@ public struct ModUserRestriction: Sendable, Hashable {
   }
 }
 
+/// Author history on a target (posts, hidden, removed, open reports).
+///
 /// Lịch sử của tác giả trên một đích (`author_stats` của `mod_target`) —
 /// số bài, bài ẩn, bài gỡ, báo cáo đang mở về họ, báo cáo họ đã gửi. Cùng
 /// truy vấn với `admin_users`.
@@ -398,6 +422,8 @@ public struct ModAuthorStats: Sendable, Hashable {
   }
 }
 
+/// "Waiting long" label: an item undecided after 48 hours.
+///
 /// Nhãn "chờ lâu" của hàng đợi: một việc chưa quyết sau 48 giờ thì hiện nhãn
 /// (Discourse nhắc mọi mod khi một cờ quá 48 giờ chưa xử lý — ở đây chỉ là
 /// nhãn trên hàng đợi, chưa phải push).
@@ -419,6 +445,8 @@ public enum ModStale {
   }
 }
 
+/// Preset reasons for moderation decisions.
+///
 /// Lý do mẫu cho sheet lý do (nghiên cứu 17/11, mẫu 3: lý do mẫu + tự gửi
 /// cho tác giả là công cụ nhất quán rẻ nhất). Năm lý do đầu dùng lại nhãn của
 /// `CommunityReportReason`; ba lý do sau có khoá riêng
@@ -451,6 +479,8 @@ public enum ModReasonPreset: String, Sendable, Hashable, CaseIterable {
   }
 }
 
+/// Queue triage so moderators handle the most serious items first.
+///
 /// Sắp xếp hàng đợi để ca trực xử lý cái nặng trước.
 ///
 /// Khác RN (ghi `NATIVE_IMPROVEMENTS`): RN hiện theo thứ tự server (báo cáo
@@ -470,6 +500,8 @@ public enum ModTriage {
   }
 }
 
+/// Moderation reads/writes on the server. Throws `ModerationFailure`.
+///
 /// Đọc / ghi kiểm duyệt trên server. Ném `ModerationFailure` (backend đã map);
 /// lỗi lạ thì sổ coi là `.server(code: nil)`.
 public protocol ModerationRemote: Sendable {
@@ -487,6 +519,8 @@ public protocol ModerationRemote: Sendable {
   func unrestrict(user: String, reason: String) async throws
 }
 
+/// Moderation panel of ONE account: role checked first, regular users send no admin queries.
+///
 /// Bảng kiểm duyệt của MỘT tài khoản.
 ///
 /// Như RN (`use-admin.ts`): hỏi vai trò trước, người thường thì không một lời
