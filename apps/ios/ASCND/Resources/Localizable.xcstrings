@@ -81546,6 +81546,236 @@
           }
         }
       }
+    },
+    "koa.lab.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koa noticed"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koa notó"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koa để ý"
+          }
+        }
+      }
+    },
+    "koa.lab.why": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See why ›"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver por qué ›"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xem vì sao ›"
+          }
+        }
+      }
+    },
+    "koa.lab.hide": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide this"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ocultar esto"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ẩn phát hiện này"
+          }
+        }
+      }
+    },
+    "koa.lab.detail %lld %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comparing %1$lld days with and %2$lld days without, over the last 4 weeks. These go together, which doesn't mean one causes the other."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comparando %1$lld días con y %2$lld días sin, en las últimas 4 semanas. Van juntos, lo que no significa que uno cause el otro."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "So %1$lld ngày có với %2$lld ngày không, trong 4 tuần qua. Đây là đi kèm, không chắc là vì: nhiều thứ khác cũng đổi theo ngày."
+          }
+        }
+      }
+    },
+    "koa.lab.sleep.more %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After nights you're asleep before 11 pm, the next day's workout is about %lld%% bigger."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tras las noches que duermes antes de las 23 h, el entrenamiento del día siguiente es un %lld%% mayor."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sau những đêm bạn ngủ trước 23 giờ, buổi tập hôm sau nhiều hơn khoảng %lld%%."
+          }
+        }
+      }
+    },
+    "koa.lab.sleep.less %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After nights you're asleep before 11 pm, the next day's workout is about %lld%% smaller."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tras las noches que duermes antes de las 23 h, el entrenamiento del día siguiente es un %lld%% menor."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sau những đêm bạn ngủ trước 23 giờ, buổi tập hôm sau ít hơn khoảng %lld%%."
+          }
+        }
+      }
+    },
+    "koa.lab.protein.more %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On days you hit your protein, the next day's readiness is about %lld%% higher."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los días que llegas a tu proteína, la preparación del día siguiente es un %lld%% más alta."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Những ngày bạn ăn đủ đạm, điểm sẵn sàng hôm sau cao hơn khoảng %lld%%."
+          }
+        }
+      }
+    },
+    "koa.lab.protein.less %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On days you hit your protein, the next day's readiness is about %lld%% lower."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los días que llegas a tu proteína, la preparación del día siguiente es un %lld%% más baja."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Những ngày bạn ăn đủ đạm, điểm sẵn sàng hôm sau thấp hơn khoảng %lld%%."
+          }
+        }
+      }
+    },
+    "koa.lab.walk.more %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On rest days with a walk, the next day's HRV is about %lld%% higher."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los días de descanso con caminata, la VFC del día siguiente es un %lld%% más alta."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Những ngày nghỉ có đi bộ, HRV hôm sau cao hơn khoảng %lld%%."
+          }
+        }
+      }
+    },
+    "koa.lab.walk.less %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On rest days with a walk, the next day's HRV is about %lld%% lower."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los días de descanso con caminata, la VFC del día siguiente es un %lld%% más baja."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Những ngày nghỉ có đi bộ, HRV hôm sau thấp hơn khoảng %lld%%."
+          }
+        }
+      }
     }
   }
 }
