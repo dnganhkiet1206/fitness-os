@@ -9,12 +9,13 @@ import SwiftUI
 struct GainsProjectionLine: View {
   let projection: GainsProjection.Projection
   @State private var expanded = false
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.locale) private var locale
 
   var body: some View {
     VStack(alignment: .leading, spacing: DS.Spacing.sm) {
       Button {
-        withAnimation(.snappy) { expanded.toggle() }
+        withAnimation(reduceMotion ? nil : .snappy) { expanded.toggle() }
       } label: {
         HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.xs) {
           Text(verbatim: Self.line(projection, lang: lang))
