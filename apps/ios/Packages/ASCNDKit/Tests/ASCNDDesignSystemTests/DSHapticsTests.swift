@@ -41,6 +41,19 @@ struct DSHapticsTests {
     #expect(DSHaptics.feedback(for: .restCompleted) == .impact(weight: .medium, intensity: 0.8))
   }
 
+  @Test func peekFeedbackSplitsMilestoneFromRoutineCoin() {
+    #expect(
+      DSHaptics.peekFeedback(allDone: true) == .success,
+      "xong hết việc của ngày là mốc mục tiêu")
+    #expect(
+      DSHaptics.peekFeedback(allDone: true) == DSHaptics.feedback(for: .goalCompleted))
+    #expect(
+      DSHaptics.peekFeedback(allDone: false) == .impact(weight: .light, intensity: 0.4),
+      "xu về thường chỉ tick nhẹ, không rung .success")
+    #expect(
+      DSHaptics.peekFeedback(allDone: false) == DSHaptics.feedback(for: .xpCoin))
+  }
+
   @Test func simultaneousCompletionsFireSuccessOnce() {
     #expect(
       DSHaptics.coalescedFeedbacks(for: [.goalCompleted, .workoutCompleted]) == [.success],
