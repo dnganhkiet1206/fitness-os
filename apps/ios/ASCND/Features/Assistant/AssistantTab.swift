@@ -35,6 +35,7 @@ struct AssistantTab: View {
   @Environment(WorkoutFlow.self) private var flow
   @Environment(AppServices.self) private var services
   @Environment(\.scenePhase) private var scenePhase
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(ProfileBook.self) private var profileBook: ProfileBook?
   /// Phòng thí nghiệm của Koa (29/11): phát hiện đủ chắc, hay `nil` (không hiện gì).
   @State private var koaLab: KoaLab.Finding?
@@ -100,7 +101,7 @@ struct AssistantTab: View {
               KoaLabCard(finding: koaLab) {
                 let userId = flow.today.userId
                 KoaLabCard.hide(koaLab.pair, userId: userId, on: Self.today())
-                withAnimation { self.koaLab = nil }
+                withAnimation(reduceMotion ? nil : .default) { self.koaLab = nil }
               }
             }
             let shown = ProgressStatus.ordered(results).filter { $0.level != .insufficient }

@@ -9,6 +9,7 @@ struct KoaLabCard: View {
   let finding: KoaLab.Finding
   let onHide: () -> Void
   @State private var expanded = false
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
     VStack(alignment: .leading, spacing: DS.Spacing.sm) {
@@ -18,7 +19,7 @@ struct KoaLabCard: View {
         .tracking(0.8)
         .foregroundStyle(DS.Color.mutedForeground.swiftUI)
       Button {
-        withAnimation(.snappy) { expanded.toggle() }
+        withAnimation(reduceMotion ? nil : .snappy) { expanded.toggle() }
       } label: {
         HStack(alignment: .top, spacing: DS.Spacing.sm) {
           MascotFigureView(emotion: .happy, size: 34, animated: false)
