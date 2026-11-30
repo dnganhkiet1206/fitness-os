@@ -81340,6 +81340,52 @@
         }
       }
     },
+    "dp.why.makeUp %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Making up %@'s session. Train today and your week stays on track."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recuperas la sesión del %@. Entrena hoy y tu semana sigue completa."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bù buổi %@. Tập hôm nay là tuần vẫn đủ buổi."
+          }
+        }
+      }
+    },
+    "dp.alt.keepPlan": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep my plan"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantener mi plan"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giữ lịch như cũ"
+          }
+        }
+      }
+    },
     "koa.lab.title": {
       "extractionState": "manual",
       "localizations": {

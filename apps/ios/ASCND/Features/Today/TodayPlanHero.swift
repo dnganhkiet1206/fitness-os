@@ -231,6 +231,7 @@ struct TodayPlanHero: View {
     case .paused(let back): return String(localized: "dp.why.paused \(weekday(back)) \(day(back))")
     case .noSchedule: return String(localized: "dp.why.noSchedule")
     case .nextOn(let date): return String(localized: "dp.why.next \(weekday(date)) \(day(date))")
+    case .makeUp(let from): return String(localized: "dp.why.makeUp \(weekday(from))")
     }
   }
 
@@ -253,6 +254,7 @@ struct TodayPlanHero: View {
     case .viewSession: String(localized: "dp.alt.viewSession")
     case .viewPlan: String(localized: "dp.alt.viewPlan")
     case .fullSession: String(localized: "dp.alt.fullSession")
+    case .keepPlan: String(localized: "dp.alt.keepPlan")
     }
   }
 
