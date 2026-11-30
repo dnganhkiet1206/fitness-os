@@ -132,6 +132,43 @@ struct DailyPlanInputTests {
     let paused = DailyPlan.input(
       date: Self.wed, library: Self.library(Self.tueWedChest), active: nil, doneToday: [], daysOff: 0, recovery: nil,
       proteinLeftG: nil, pause: pause, lastSession: Self.wed.adding(days: -6))
-    #expect(!paused.missedYesterday && DailyPlan.decide(paused).reason == .planned)
+    #expect(!paused.missedYesterday && paused.pauseEndedToday)
+    // …và hôm nay là ngày tập lại: "khởi đầu mới" thay cho "theo lịch" (29/11).
+    #expect(DailyPlan.decide(paused).reason == .freshStart(.pauseEnded, daysOff: 0))
+    #expect(DailyPlan.decide(paused).action == .start(DailyPlan.session(Self.chest)))
+  }
+
+  // MARK: - Khởi đầu mới (29/11)
+
+  static let everyDay = (0...6).map { RoutineDay(dayOfWeek: $0, isRest: false, templateId: "t-chest") }
+
+  static func back(on date: LocalDate, daysOff: Int) -> DailyPlan.Result {
+    DailyPlan.decide(
+      DailyPlan.input(
+        date: date, library: library(everyDay), active: nil, doneToday: [], daysOff: daysOff, recovery: nil,
+        proteinLeftG: nil, lastSession: date.adding(days: -daysOff - 1)))
+  }
+
+  @Test func landmarksAreMondayTheFirstAndTheEndOfAPause() {
+    let monday = LocalDate("2026-11-02")!, first = LocalDate("2026-12-01")!, thursday = LocalDate("2026-11-05")!
+    #expect(monday.mondayIndex == 0 && first.mondayIndex != 0)
+    #expect(DailyPlan.landmark(monday, pauseEnded: false) == .weekStart)
+    #expect(DailyPlan.landmark(first, pauseEnded: false) == .monthStart)
+    #expect(DailyPlan.landmark(LocalDate("2027-02-01")!, pauseEnded: false) == .monthStart, "mùng 1 là thứ Hai: tháng thắng")
+    #expect(DailyPlan.landmark(monday, pauseEnded: true) == .pauseEnded)
+    #expect(DailyPlan.landmark(thursday, pauseEnded: false) == nil)
+  }
+
+  @Test func comingBackOnALandmarkAfterAWeekIsAFreshStart() {
+    let monday = LocalDate("2026-11-02")!, first = LocalDate("2026-12-01")!, thursday = LocalDate("2026-11-05")!
+    #expect(Self.back(on: monday, daysOff: 9).reason == .freshStart(.weekStart, daysOff: 9))
+    #expect(Self.back(on: first, daysOff: 30).reason == .freshStart(.monthStart, daysOff: 30))
+    // ngày thường, hay chưa nghỉ đủ một tuần → vẫn là "quay lại"
+    #expect(Self.back(on: thursday, daysOff: 9).reason == .returning(daysOff: 9))
+    #expect(Self.back(on: monday, daysOff: 4).reason == .returning(daysOff: 4))
+    // bước quay lại vẫn theo số ngày nghỉ
+    let fresh = Self.back(on: monday, daysOff: 30)
+    #expect(fresh.reason.returningDays == 30 && fresh.alternatives == [.fullSession, .viewPlan])
+    if case .comeback = fresh.action {} else { Issue.record("khởi đầu mới vẫn là hành động quay lại") }
   }
 }
