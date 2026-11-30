@@ -657,7 +657,7 @@ struct TellKoaSheet: View {
     }
     .buttonStyle(.plain)
     .disabled(!enabled)
-    .sensoryFeedback(.selection, trigger: enabled)
+    .dsHaptic(.selection, trigger: enabled)
     .accessibilityLabel(Text(verbatim: a11y))
   }
 
