@@ -259,7 +259,7 @@ struct WeightTrendCard: View {
         BodyTrendChart(
           points: pts, goal: book.goalKg.map { unit.convert($0) }, height: 150,
           selection: $scrubDate, selected: picked)
-          .sensoryFeedback(.selection, trigger: scrubbed(points)?.date)
+          .dsHaptic(.selection, trigger: scrubbed(points)?.date)
           .accessibilityElement(children: .ignore)
           .accessibilityLabel(Text(String(localized: "wh.body.weight")))
       }
@@ -289,7 +289,7 @@ struct WeightTrendCard: View {
         .accessibilityAddTraits(on ? .isSelected : [])
       }
     }
-    .sensoryFeedback(.selection, trigger: range)
+    .dsHaptic(.selection, trigger: range)
   }
 
   // MARK: - BMI
@@ -496,7 +496,7 @@ struct WeightGoalSheet: View {
     .onAppear { tick = seed }
     // Mỗi vạch rung nhẹ; qua một đơn vị nguyên rung chắc hơn (RN: selection /
     // light) — cú kéo có "khấc" để cảm.
-    .sensoryFeedback(trigger: tick) { old, new in
+    .dsHaptic(trigger: tick) { old, new in
       guard let old, let new else { return nil }
       return Int((Double(old) / 10).rounded(.down)) != Int((Double(new) / 10).rounded(.down))
         ? .impact(weight: .medium, intensity: 0.8) : .selection

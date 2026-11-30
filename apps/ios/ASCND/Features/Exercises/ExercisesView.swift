@@ -448,7 +448,7 @@ struct AddExerciseSheet: View {
         guard !Task.isCancelled else { return }
         let found = ExerciseDuplicates.candidates(
           name: form.name, muscleGroup: form.group.stored, equipment: form.equipment, in: library.exercises)
-        withAnimation(reduceMotion ? nil : .smooth) { duplicates = found }
+        withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { duplicates = found }
       }
       .onChange(of: failure) { _, message in
         if let message { AccessibilityNotification.Announcement(message).post() }
@@ -539,7 +539,7 @@ struct AddExerciseSheet: View {
         }
       }
     }
-    .sensoryFeedback(.selection, trigger: form)
+    .dsHaptic(.selection, trigger: form)
   }
 
   private func save() async {

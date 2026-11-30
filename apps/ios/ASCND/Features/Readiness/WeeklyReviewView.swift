@@ -58,8 +58,8 @@ struct WeeklyReviewView: View {
     // nhiệm vụ khám phá "xem Tổng kết tuần" (#527 phần 4)
     .onAppear { services?.exploreDone(.review) }
     .refreshable { await book.load() }
-    .sensoryFeedback(.selection, trigger: book.weekOffset)
-    .sensoryFeedback(.selection, trigger: chart)
+    .dsHaptic(.selection, trigger: book.weekOffset)
+    .dsHaptic(.selection, trigger: chart)
     // Kết quả AI vừa về (`Haptics.success()` khi `analyze.data` có).
     .sensoryFeedback(.success, trigger: book.analysis(lang: lang.rawValue)) { _, new in
       guard case .ready = new else { return false }
@@ -69,9 +69,9 @@ struct WeeklyReviewView: View {
 
   private var big: Bool { typeSize.isAccessibilitySize }
   /// Chuyển động chung của màn; `nil` khi bật Giảm chuyển động.
-  private var motion: Animation? { DSMotion.animation(.snappy(duration: 0.35), reduceMotion: reduceMotion) }
+  private var motion: Animation? { DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion) }
   /// Đổi tab biểu đồ: lò xo hơi chậm, gần như không nảy, cho chiều cao thẻ.
-  private var tabMotion: Animation? { DSMotion.animation(.spring(duration: 0.5, bounce: 0.12), reduceMotion: reduceMotion) }
+  private var tabMotion: Animation? { DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion) }
   private var muted: Color { DS.Color.mutedForeground.swiftUI }
   /// Tuần đang chạy (không tiến được nữa): trung bình chưa tính hôm nay.
   private var running: Bool { !book.canGoForward }

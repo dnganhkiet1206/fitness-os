@@ -79,7 +79,7 @@ struct GroceryView: View {
       .disabled(Grocery.cleanName(draft) == nil || book.busy)
       .opacity(Grocery.cleanName(draft) == nil ? 0.4 : 1)
       .accessibilityLabel(Text(String(localized: "grocery.add.a11y")))
-      .sensoryFeedback(.impact(weight: .light), trigger: book.items.count)
+      .dsHaptic(.button, trigger: book.items.count)
     }
   }
 
@@ -181,7 +181,7 @@ struct GroceryView: View {
         .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
-      .sensoryFeedback(.selection, trigger: checked)
+      .dsHaptic(.selection, trigger: checked)
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(Text(verbatim: label))
       .accessibilityAddTraits(checked ? [.isButton, .isSelected] : .isButton)

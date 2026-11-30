@@ -59,5 +59,32 @@ extension View {
   ) -> some View {
     sensoryFeedback(SensoryFeedback.ds(DSHaptics.feedback(for: event)), trigger: value)
   }
+
+  /// Rung ngữ nghĩa khi `value` đổi, chỉ khi `onChange` cho phép: cùng bảng
+  /// như `dsHaptic(_:trigger:)`, thêm cổng Bool (vd chỉ rung khi pha mới là
+  /// `.active`, không rung mọi lần pha đổi). Tương ứng với dạng closure
+  /// `sensoryFeedback(_:trigger:onChange:)` của SwiftUI.
+  public func dsHaptic<Value: Equatable>(
+    _ event: DSHapticEvent,
+    trigger value: Value,
+    onChange: @escaping (Value, Value) -> Bool
+  ) -> some View {
+    sensoryFeedback(SensoryFeedback.ds(DSHaptics.feedback(for: event)), trigger: value, onChange: onChange)
+  }
+
+  /// Rung ngữ nghĩa khi `value` đổi, loại rung do `onChange` chọn theo
+  /// chuyển đổi (vd xoá xong → `.success`, xoá hỏng → `.error`). Dùng khi
+  /// một trigger có thể cho hai loại rung khác nhau — không nối hai
+  /// `.dsHaptic` lên cùng một trigger. Tương ứng với dạng closure
+  /// `sensoryFeedback(trigger:onChange:)` của SwiftUI, nhưng trả về loại
+  /// rung ngữ nghĩa (`DSHapticFeedback`) thay vì `SensoryFeedback` thô.
+  public func dsHaptic<Value: Equatable>(
+    trigger value: Value,
+    onChange: @escaping (Value, Value) -> DSHapticFeedback?
+  ) -> some View {
+    sensoryFeedback(trigger: value) { old, new in
+      onChange(old, new).map { SensoryFeedback.ds($0) }
+    }
+  }
 }
 #endif

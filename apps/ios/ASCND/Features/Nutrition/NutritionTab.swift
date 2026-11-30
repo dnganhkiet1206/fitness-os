@@ -375,7 +375,7 @@ struct MealLogBar: View {
     .background(Capsule().fill(.regularMaterial))
     .overlay(Capsule().strokeBorder(meal.opacity(0.55), lineWidth: 1.5))
     .shadow(color: meal.opacity(0.12), radius: 10, y: 4)
-    .sensoryFeedback(.selection, trigger: open)
+    .dsHaptic(.selection, trigger: open)
     .sheet(item: $open, onDismiss: onClose) { start in
       LogMealView(userId: userId, start: start)
     }
@@ -443,7 +443,7 @@ struct DayExtrasList: View {
       }
       WaterFeedbackLine(feedback: feedback)
     }
-    .sensoryFeedback(.impact(weight: .light), trigger: taps)
+    .dsHaptic(.button, trigger: taps)
   }
 
   private func tileHead(_ symbol: String, tint: Color, filled: Bool, title: String, value: String) -> some View {

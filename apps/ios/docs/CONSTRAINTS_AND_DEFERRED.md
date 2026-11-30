@@ -182,7 +182,7 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
 - Icon dùng SF Symbols như Apple Health (Kiệt 22/10); mock icon riêng `progress-icons.html` bị thay.
 - Chưa kiểm: giao diện sáng, màn hẹp, chi tiết từng nhóm (mới kiểm Vận động).
 - ~~VoiceOver của chữ A: cả chữ là một khối, không mở được nhóm nào.~~ 22/10 (nhánh `claude/progress-a-motion`): mỗi mảng là một nút "Nhóm: trạng thái" theo đường leo. **Chưa chạy VoiceOver thật** để nghe.
-- Chuyển động chữ A (Kiệt duyệt mock 22/10): hiện theo đường leo mỗi lần mở tab Tiến bộ, mảng "Cần chú ý" thở 3 nhịp, chạm đúng hình mảng (trước là ô chữ nhật), zoom sang chi tiết. Chưa kiểm khi bật Giảm chuyển động trên máy.
+- Chuyển động chữ A (Kiệt duyệt mock 22/10): hiện theo đường leo mỗi lần mở tab Tiến bộ, mảng "Cần chú ý" thở 3 nhịp, chạm đúng hình mảng (trước là ô chữ nhật), zoom sang chi tiết. **30/11 (Phase 3, nhánh `agent/c/motion-core`):** vào màn dùng token `entrance` (smooth 0,55 s, trước là lò xo 0,42 s / bounce 0,2), Reduce Motion đổi ngay tức thì (trước mờ dần 0,25 s); nhấn mảng chạy trên `DSPressEffect` (scale 0,95, lò xo 0,22 s, không đổi opacity — y hệt cũ); đổi trạng thái dùng token `standard`. Chưa kiểm khi bật Giảm chuyển động trên máy (NOT RUN — vẫn cần simulator).
 
 **Onboarding thiết kế lại (Kiệt duyệt mock 22/10, nhánh `claude/onboarding-v2`) — hạn chế đã biết:**
 - 13 màn → 6 (Koa chào → mục tiêu + kinh nghiệm → lịch → Về bạn → Apple Health → kế hoạch + buổi đầu); style màn đăng nhập.

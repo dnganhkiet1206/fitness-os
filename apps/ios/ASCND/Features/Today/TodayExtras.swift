@@ -187,7 +187,7 @@ struct TodayExtras<Plan: View>: View {
           .todayEntrance(1)
           .preference(key: TodayAccentPreference.self, value: nextSignal(mascot))
           // Rung NGAY lúc chạm nước (RN `Haptics.light()` trong `onPress`).
-          .sensoryFeedback(.impact(weight: .light), trigger: waterTaps)
+          .dsHaptic(.button, trigger: waterTaps)
         if let waterNote {
           Text(verbatim: waterNote)
             .font(DS.TextStyle.footnote)

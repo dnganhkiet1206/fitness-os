@@ -174,7 +174,7 @@ struct TodayDayBlock: View {
               .fixedSize(horizontal: false, vertical: true)
               .id(text)
               .transition(reduceMotion ? AnyTransition.opacity : AnyTransition(.blurReplace))
-              .animation(reduceMotion ? .easeInOut(duration: 0.2) : .smooth(duration: 0.45), value: text)
+              .animation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion), value: text)
           }
           if let next, next != .steps { nextButton(next, dark: dark) }
         }
@@ -203,7 +203,7 @@ struct TodayDayBlock: View {
     .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
     .shadow(color: .black.opacity(dark ? 0.25 : 0.08), radius: 14, y: 8)
     // Việc kế tiếp đổi → nhãn và viền trượt sang ống mới; ống dâng như chất lỏng.
-    .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.6, bounce: 0.22), value: next)
+    .animation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion), value: next)
     .task(id: line) { updatePraise(line) }
     // KOA-T40: dùng lại `state` đã dựng ở trên (trước dựng lại hai lần nữa mỗi lượt vẽ).
     .task(id: state) {
@@ -341,7 +341,7 @@ struct TodayDayBlock: View {
         // Reduce Motion: đổi ngay.
         .id(Self.look(emotion))
         .transition(.opacity)
-        .animation(reduceMotion ? nil : .easeInOut(duration: 0.35), value: Self.look(emotion))
+        .animation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion), value: Self.look(emotion))
         .background(alignment: .bottom) {
           Ellipse().fill(.black.opacity(0.08)).frame(width: 56, height: 8).blur(radius: 3)
         }
@@ -357,7 +357,8 @@ struct TodayDayBlock: View {
     .buttonStyle(TodayPressStyle(scale: 0.94))
     .modifier(ZoomSource(id: "koa", space: zoom))
     .accessibilityLabel(Text(String(localized: "today.koa.a11y")))
-    .sensoryFeedback(.success, trigger: burst?.id)
+    // Xu vừa về: rung nhẹ `.xpCoin`, không phải `.success` (chưa hoàn thành gì).
+    .dsHaptic(.xpCoin, trigger: burst?.id)
   }
 
   /// "+N" vàng bay lên trên đầu Koa khi xu vừa về.
@@ -379,14 +380,14 @@ struct TodayDayBlock: View {
   private func celebrate() {
     guard let reward, reward.seen, reward.userId == room.userId else { return }
     AccessibilityNotification.Announcement(String(localized: "koa.say.coins \(reward.amount)")).post()
-    withAnimation(reduceMotion ? nil : .spring(duration: 0.45, bounce: 0.3)) {
+    withAnimation(DSMotion.animation(DSMotion.emphasis, reduceMotion: reduceMotion)) {
       oneShot = .celebrate
       burst = reward
     }
     Task {
       try? await Task.sleep(for: Self.celebrateFor)
       guard burst == reward else { return }
-      withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.4)) {
+      withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) {
         oneShot = nil
         burst = nil
       }
@@ -614,7 +615,7 @@ struct KoaBar: View {
           Capsule().fill(KoaCardInk.track(dark))
           Capsule().fill(color)
             .frame(width: tube.fill > 0 ? max(7, g.size.width * min(1, tube.fill)) : 0)
-            .animation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.7, bounce: 0.15), value: tube.fill)
+            .dsFillDelta(value: tube.fill, reduceMotion: reduceMotion)
         }
       }
       .frame(height: 7)

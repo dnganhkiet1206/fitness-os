@@ -134,7 +134,7 @@ struct FocusStepper: View {
     }
     .padding(compact ? 4 : DS.Spacing.sm)
     .background((compact ? DS.Color.card.swiftUI : DS.Color.foreground.swiftUI.opacity(0.04)), in: RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous))
-    .sensoryFeedback(.selection, trigger: text)
+    .dsHaptic(.selection, trigger: text)
   }
 
   private func roundButton(_ symbol: String, _ label: String, action: @escaping () -> Void) -> some View {
@@ -171,6 +171,10 @@ struct FocusRestCard: View {
 
   @Environment(AppServices.self) private var services: AppServices?
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+  /// Số lần chạm ±15 / Bỏ qua — trigger rung `.button`. Tạm dừng rung riêng
+  /// qua `.toggle` theo `paused`, không đếm vào đây (kẻo rung đôi một chạm).
+  @State private var tapTick = 0
 
   /// Màu Tập, cùng màu với thanh tiến độ và nút "Xong set" của màn này.
   private var tint: Color { DS.Color.metricRose.swiftUI }
@@ -231,10 +235,10 @@ struct FocusRestCard: View {
         .accessibilityLabel(Text(String(format: String(localized: "workout.rest.left"), left)))
 
         HStack(spacing: DS.Spacing.sm) {
-          chip(Text(verbatim: "−15s"), String(format: String(localized: "workout.rest.adjust"), "-15")) { onAdjust(-15) }
+          chip(Text(verbatim: "−15s"), String(format: String(localized: "workout.rest.adjust"), "-15")) { tapTick += 1; onAdjust(-15) }
           chip(Image(systemName: paused ? "play.fill" : "pause.fill"),
                String(localized: paused ? "workout.rest.resume" : "workout.rest.pause")) { onSetPaused(!paused) }
-          chip(Text(verbatim: "+15s"), String(format: String(localized: "workout.rest.adjust"), "+15")) { onAdjust(15) }
+          chip(Text(verbatim: "+15s"), String(format: String(localized: "workout.rest.adjust"), "+15")) { tapTick += 1; onAdjust(15) }
         }
 
         if let next {
@@ -249,7 +253,7 @@ struct FocusRestCard: View {
           .accessibilityElement(children: .combine)
         }
 
-        Button(action: onSkip) {
+        Button { tapTick += 1; onSkip() } {
           Text(String(localized: "ws.rest.skip"))
             .font(DS.TextStyle.headline)
             .foregroundStyle(DS.Color.foreground.swiftUI)
@@ -263,6 +267,8 @@ struct FocusRestCard: View {
       .padding(DS.Spacing.card)
       .frame(maxWidth: .infinity)
       .todayCard()
+      .dsHaptic(.button, trigger: tapTick)
+      .dsHaptic(.toggle, trigger: paused)
     }
   }
 
@@ -447,6 +453,10 @@ struct RestStrip: View {
   var onSkip: () -> Void
   var onSetPaused: (Bool) -> Void
 
+  /// Số lần chạm ±15 / Bỏ qua — trigger rung `.button`. Tạm dừng rung riêng
+  /// qua `.toggle` theo `paused`, không đếm vào đây (kẻo rung đôi một chạm).
+  @State private var tapTick = 0
+
   private var tint: Color { DS.Color.metricBlue.swiftUI }
 
   var body: some View {
@@ -476,11 +486,11 @@ struct RestStrip: View {
         .accessibilityElement(children: .combine)
         .accessibilityLabel(Text(String(format: String(localized: "workout.rest.left"), left)))
         Spacer(minLength: 0)
-        button(Text(verbatim: "−15"), String(format: String(localized: "workout.rest.adjust"), "-15")) { onAdjust(-15) }
+        button(Text(verbatim: "−15"), String(format: String(localized: "workout.rest.adjust"), "-15")) { tapTick += 1; onAdjust(-15) }
         button(Image(systemName: paused ? "play.fill" : "pause.fill"),
                String(localized: paused ? "workout.rest.resume" : "workout.rest.pause")) { onSetPaused(!paused) }
-        button(Text(verbatim: "+15"), String(format: String(localized: "workout.rest.adjust"), "+15")) { onAdjust(15) }
-        Button(String(localized: "workout.rest.skip"), action: onSkip)
+        button(Text(verbatim: "+15"), String(format: String(localized: "workout.rest.adjust"), "+15")) { tapTick += 1; onAdjust(15) }
+        Button(String(localized: "workout.rest.skip")) { tapTick += 1; onSkip() }
           .accessibilityIdentifier("workout.rest.skip")
           .font(DS.TextStyle.footnote.weight(.semibold))
           .foregroundStyle(tint)
@@ -489,6 +499,8 @@ struct RestStrip: View {
       .padding(.horizontal, DS.Spacing.md)
       .padding(.vertical, DS.Spacing.xs)
       .background(tint.opacity(0.10), in: RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous))
+      .dsHaptic(.button, trigger: tapTick)
+      .dsHaptic(.toggle, trigger: paused)
     }
   }
 

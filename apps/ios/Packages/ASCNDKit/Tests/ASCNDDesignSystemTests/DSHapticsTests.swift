@@ -57,4 +57,23 @@ struct DSHapticsTests {
         [.impact(weight: .medium, intensity: 0.7), .impact(weight: .medium, intensity: 0.8)],
       "hai impact khác cường độ là hai rung khác nhau")
   }
+
+  /// Quét Phase 3 (Task 6): `.success` chỉ ở mốc hoàn thành thật — mọi sự
+  /// kiện còn lại đều không map tới `.success`, kể cả các sự kiện hay bị
+  /// nhầm (xong set, hết giờ nghỉ, nhận XP/xu, nhấn nút, chọn, kéo tới
+  /// điểm dừng). Ai thêm sự kiện mới vào bảng mà map nhầm sang `.success`
+  /// thì test này đỏ.
+  @Test func onlyRealCompletionsMapToSuccess() {
+    let successEvents = DSHapticEvent.allCases.filter { DSHaptics.feedback(for: $0) == .success }
+    #expect(
+      Set(successEvents) == [.workoutCompleted, .goalCompleted, .achievement],
+      "chỉ ba mốc hoàn thành thật được rung .success, còn: \(successEvents)")
+    #expect(
+      DSHaptics.feedback(for: .setCompleted) != .success
+        && DSHaptics.feedback(for: .restCompleted) != .success
+        && DSHaptics.feedback(for: .xpCoin) != .success
+        && DSHaptics.feedback(for: .button) != .success
+        && DSHaptics.feedback(for: .selection) != .success
+        && DSHaptics.feedback(for: .snap) != .success)
+  }
 }

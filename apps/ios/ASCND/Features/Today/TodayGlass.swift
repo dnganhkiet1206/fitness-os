@@ -36,7 +36,7 @@ extension View {
   }
 
   /// Vào trang lần đầu: mờ + nhoè + nhích lên, so le theo `order` (tổng ≤ 200 ms).
-  /// Reduce Motion: chỉ mờ dần.
+  /// Reduce Motion: đổi ngay tức thì (cổng token `DSMotion.animation`).
   func todayEntrance(_ order: Int) -> some View {
     modifier(TodayEntrance(order: order))
   }
@@ -66,7 +66,7 @@ private struct StatusBarScrim: ViewModifier {
       .onScrollGeometryChange(for: Bool.self) { g in
         g.contentOffset.y + g.contentInsets.top > 6
       } action: { _, now in
-        withAnimation(DSMotion.animation(.easeOut(duration: 0.18), reduceMotion: reduceMotion)) { scrolled = now }
+        withAnimation(DSMotion.animation(DSMotion.scrim, reduceMotion: reduceMotion)) { scrolled = now }
       }
       .background {
         GeometryReader { g in
@@ -150,8 +150,9 @@ private struct TodayEntrance: ViewModifier {
           shown = true
           return
         }
-        // reduce-motion: chỉ còn mờ dần — offset và blur ở trên đã tắt
-        withAnimation(.smooth(duration: 0.55).delay(Double(min(order, 4)) * 0.05)) { shown = true }
+        // reduce-motion: đổi ngay tức thì — offset và blur ở trên đã tắt,
+        // cổng token trả `nil` nên opacity cũng không mờ dần.
+        withAnimation(DSMotion.animation(DSMotion.entrance.delay(Double(min(order, 4)) * 0.05), reduceMotion: reduceMotion)) { shown = true }
       }
   }
 }

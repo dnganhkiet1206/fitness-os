@@ -103,7 +103,7 @@ struct AssistantTab: View {
             if let trial = koaTrial, let verdict = koaTrialVerdict {
               KoaTrialResultCard(pair: trial.pair, verdict: verdict) {
                 KoaTrialStore.save(nil, userId: flow.today.userId)
-                withAnimation(reduceMotion ? nil : .default) {
+                withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) {
                   koaTrial = nil
                   koaTrialVerdict = nil
                 }
@@ -114,7 +114,7 @@ struct AssistantTab: View {
                 onHide: {
                   let userId = flow.today.userId
                   KoaLabCard.hide(koaLab.pair, userId: userId, on: Self.today())
-                  withAnimation(reduceMotion ? nil : .default) { self.koaLab = nil }
+                  withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { self.koaLab = nil }
                 },
                 onTry: koaTrial != nil ? nil : {
                   let s = KoaTrialState.begin(koaLab.pair, today: Self.today(), seed: UInt64.random(in: 1...UInt64.max))

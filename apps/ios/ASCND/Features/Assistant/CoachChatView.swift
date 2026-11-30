@@ -236,7 +236,7 @@ struct CoachChatView: View {
     .sheet(isPresented: $showsHistory) {
       CoachHistorySheet(chat: chat)
     }
-    .sensoryFeedback(.selection, trigger: showsHistory)
+    .dsHaptic(.selection, trigger: showsHistory)
   }
 
   private static let bottom = "coach.bottom"
@@ -864,7 +864,8 @@ private struct CoachMessageRow: View {
           }
           .buttonStyle(.plain)
           .accessibilityLabel(Text("coach.copy.a11y"))
-          .sensoryFeedback(.success, trigger: copied) { _, now in now }
+          // Chép xong mới rung nhẹ — không phải `.success` (chỉ là chép văn bản).
+          .dsHaptic(.button, trigger: copied) { _, now in now }
           .task(id: copied) {
             guard copied else { return }
             try? await Task.sleep(for: .seconds(1.5))

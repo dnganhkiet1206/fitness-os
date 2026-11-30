@@ -91,6 +91,11 @@ struct KoaRestScreen: View {
 
   @State private var start = Date.now
   @State private var heard = Heard()
+  /// Số lần chạm ±15 / Bỏ qua / Thu nhỏ / Sửa set — trigger rung `.button`.
+  /// Tạm dừng rung riêng qua `.toggle` theo `timer.isPaused`, không đếm vào
+  /// đây (kẻo rung đôi một chạm). Đường hết giờ nghỉ KHÔNG rung ở đây:
+  /// `onRestFinished` đã nối tới `KoaHapticPlayer.restFinished()` (ASCNDApp).
+  @State private var tapTick = 0
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   // KOA-T43: chữ theo Dynamic Type, cỡ mặc định giữ đúng cỡ cũ (hình ở cỡ thường không đổi). Cả lớp chữ
   // có trần `accessibility2` (`maxType`): to hơn nữa thì chữ đè lên Koa giữa sân khấu.
@@ -197,13 +202,15 @@ struct KoaRestScreen: View {
     // giữ lại sau khi cảnh đóng, nên màn tập và cả app thành tối (12/11, Kiệt báo).
     .environment(\.colorScheme, .dark)
     .statusBarHidden()
+    .dsHaptic(.button, trigger: tapTick)
+    .dsHaptic(.toggle, trigger: timer.isPaused)
   }
 
   // MARK: trên
 
   private var topBar: some View {
     HStack {
-      Button(action: onMinimize) {
+      Button { tapTick += 1; onMinimize() } {
         Image(systemName: "chevron.down")
           .font(.system(size: 17, weight: .semibold))
           .foregroundStyle(.white.opacity(0.8))
@@ -215,7 +222,7 @@ struct KoaRestScreen: View {
       Spacer()
       if let onEditJustDone, justDone != nil {
         // Khung 44 nằm TRONG nhãn + `contentShape`: khung đặt ngoài nút thì chỉ nét chữ nhận chạm (KOA-T47, 28×18).
-        Button(action: onEditJustDone) {
+        Button { tapTick += 1; onEditJustDone() } {
           Text(String(localized: "ws.edit"))
             .font(.system(size: editSize, weight: .semibold))
             .foregroundStyle(Self.rose)
@@ -296,7 +303,7 @@ struct KoaRestScreen: View {
     let warning = RestTimer.warns(left: left, paused: paused)
     return VStack(spacing: 10) {
       HStack(spacing: DS.Spacing.sm) {
-        chip(Text(verbatim: "−15s"), String(format: String(localized: "workout.rest.adjust"), "-15")) { onAdjust(-15) }
+        chip(Text(verbatim: "−15s"), String(format: String(localized: "workout.rest.adjust"), "-15")) { tapTick += 1; onAdjust(-15) }
         VStack(spacing: 4) {
           Text(verbatim: RestTimer.label(seconds: left))
             // Trần 48: to hơn thì đồng hồ lấn xuống chân Koa (soát AX3 20/11).
@@ -316,13 +323,13 @@ struct KoaRestScreen: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(String(format: String(localized: "workout.rest.left"), left)))
         .accessibilityIdentifier("workout.rest.clock")
-        chip(Text(verbatim: "+15s"), String(format: String(localized: "workout.rest.adjust"), "+15")) { onAdjust(15) }
+        chip(Text(verbatim: "+15s"), String(format: String(localized: "workout.rest.adjust"), "+15")) { tapTick += 1; onAdjust(15) }
       }
       HStack(spacing: DS.Spacing.sm) {
         chip(Image(systemName: paused ? "play.fill" : "pause.fill"),
              String(localized: paused ? "workout.rest.resume" : "workout.rest.pause")) { onSetPaused(!paused) }
           .accessibilityIdentifier("workout.rest.pause")
-        Button(action: onSkip) {
+        Button { tapTick += 1; onSkip() } {
           VStack(spacing: 1) {
             Text(String(localized: next == nil ? "ws.rest.skip" : "koa.rest.startNext"))
               .font(.system(size: min(buttonSize, 24), weight: .bold))

@@ -21,7 +21,7 @@ struct KoaLabCard: View {
         .tracking(0.8)
         .foregroundStyle(DS.Color.mutedForeground.swiftUI)
       Button {
-        withAnimation(reduceMotion ? nil : .snappy) { expanded.toggle() }
+        withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { expanded.toggle() }
       } label: {
         HStack(alignment: .top, spacing: DS.Spacing.sm) {
           MascotFigureView(emotion: .happy, size: 34, animated: false)

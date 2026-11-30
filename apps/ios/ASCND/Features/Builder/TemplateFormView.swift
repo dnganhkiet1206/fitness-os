@@ -196,7 +196,7 @@ struct TemplateFormView: View {
       .padding(.bottom, DS.Spacing.xs)
       .background(.regularMaterial)
     }
-    .sensoryFeedback(.selection, trigger: draft.items.count)
+    .dsHaptic(.selection, trigger: draft.items.count)
   }
 
   private var searchField: some View {
@@ -402,7 +402,7 @@ struct TemplateFormView: View {
     }
     .listStyle(.plain)
     .scrollContentBackground(.hidden)
-    .sensoryFeedback(.selection, trigger: draft.items.map(\.exerciseId))
+    .dsHaptic(.selection, trigger: draft.items.map(\.exerciseId))
     .scrollDismissesKeyboard(.interactively)
     .safeAreaInset(edge: .bottom, spacing: 0) {
       VStack(spacing: DS.Spacing.xs) {

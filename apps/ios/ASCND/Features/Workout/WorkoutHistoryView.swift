@@ -183,7 +183,7 @@ public struct WorkoutHistoryView: View {
       }
       .padding(.horizontal, DS.Spacing.md)
     }
-    .sensoryFeedback(.selection, trigger: filter)
+    .dsHaptic(.selection, trigger: filter)
   }
 
   private func chip(_ title: String, on: Bool, action: @escaping () -> Void) -> some View {
