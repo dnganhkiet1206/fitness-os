@@ -148,7 +148,7 @@ struct WeightTrendCard: View {
         if entries.count > Self.collapsed {
           Divider().opacity(0.6)
           Button {
-            withAnimation(DSMotion.animation(.snappy, reduceMotion: reduceMotion)) { showsAll.toggle() }
+            withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { showsAll.toggle() }
           } label: {
             Text(showsAll ? String(localized: "wt.log.less") : String(localized: "wt.log.all \(entries.count)"))
               .font(DS.TextStyle.footnote.weight(.semibold))
@@ -277,7 +277,7 @@ struct WeightTrendCard: View {
       ForEach(WeightTrend.Range.allCases, id: \.self) { r in
         let on = range == r
         Button {
-          withAnimation(DSMotion.animation(.snappy, reduceMotion: reduceMotion)) { range = r }
+          withAnimation(DSMotion.animation(DSMotion.selection, reduceMotion: reduceMotion)) { range = r }
         } label: {
           Text(Self.rangeLabel(r))
             .font(DS.TextStyle.footnote.weight(.semibold))
@@ -430,11 +430,11 @@ struct WeightGoalSheet: View {
         .padding(.vertical, 6)
         .background(WeightTrendCard.tint.opacity(0.12), in: Capsule())
         .opacity(currentKg == nil ? 0 : 1)
-        .animation(DSMotion.animation(.snappy, reduceMotion: reduceMotion), value: intentLine)
+        .animation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion), value: intentLine)
 
       BathroomScale(value: value, unit: unit.label)
         .frame(width: 250, height: 250)
-        .animation(reduceMotion ? nil : .spring(duration: 0.45, bounce: 0.25), value: value)
+        .animation(DSMotion.animation(DSMotion.emphasis, reduceMotion: reduceMotion), value: value)
         .padding(.vertical, DS.Spacing.md)
         .accessibilityHidden(true)
 
@@ -443,7 +443,7 @@ struct WeightGoalSheet: View {
           .font(DS.TextStyle.number(48, .largeTitle).weight(.bold))
           .monospacedDigit()
           .contentTransition(.numericText(value: value))
-          .animation(DSMotion.animation(.snappy(duration: 0.2), reduceMotion: reduceMotion), value: value)
+          .animation(DSMotion.animation(DSMotion.count, reduceMotion: reduceMotion), value: value)
         Text(verbatim: unit.label)
           .font(DS.TextStyle.number(18, .title3))
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
@@ -514,7 +514,7 @@ struct WeightGoalSheet: View {
 
   private func step(_ by: Int) {
     let next = min(maxTick, max(minTick, current + by))
-    withAnimation(DSMotion.animation(.snappy, reduceMotion: reduceMotion)) { tick = next }
+    withAnimation(DSMotion.animation(DSMotion.fastState, reduceMotion: reduceMotion)) { tick = next }
   }
 
   private func stepButton(_ symbol: String, _ by: Int) -> some View {

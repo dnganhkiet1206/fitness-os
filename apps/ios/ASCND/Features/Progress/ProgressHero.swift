@@ -41,7 +41,11 @@ struct ProgressHero: View {
           } label: {
             ProgressSegment(group: g, level: level, scale: k, breathe: breathe, reduceMotion: reduceMotion)
           }
-          .buttonStyle(SegmentPressStyle(anchor: Self.anchor(g), reduceMotion: reduceMotion))
+          .buttonStyle(DSPressStyle(
+            scale: 0.95, pressedOpacity: 1.0,
+            animation: reduceMotion ? nil : .spring(duration: 0.22, bounce: 0.3),
+            gateScaleOnReduceMotion: true, anchor: Self.anchor(g)
+          ))
           .modifier(ZoomSource(id: "ps.\(g.rawValue)", space: zoom))
           .opacity(shown ? 1 : 0)
           .scaleEffect(shown || reduceMotion ? 1 : 0.9, anchor: Self.anchor(g))
@@ -69,7 +73,7 @@ struct ProgressHero: View {
     .onDisappear { shown = false }
   }
 
-  /// Rung nhẹ mỗi lần chạm một mảng (đếm trong `SegmentPressStyle` không được — đếm ở đây).
+  /// Rung nhẹ mỗi lần chạm một mảng (đếm trong `DSPressStyle` không được — đếm ở đây).
   @State private var tapCount = 0
 
   /// Thứ tự đường leo: chân trái dưới → trên → đỉnh → chân phải trên → dưới.
@@ -266,25 +270,6 @@ private struct SegmentShape: Shape {
     let k = rect.width / ProgressHero.frame.width
     return path.applying(
       CGAffineTransform(scaleX: k, y: k).translatedBy(x: -ProgressHero.frame.minX, y: -ProgressHero.frame.minY))
-  }
-}
-
-/// Chạm: mảng lún nhẹ quanh tâm của nó.
-/// Chạy trên `DSPressEffect` với đúng tham số cũ (scale 0.95 có anchor,
-/// lò xo 0.22 / bounce 0.3, Reduce Motion tắt scale; KHÔNG đổi opacity
-/// khi nhấn — khác kiểu nhấn chuẩn — nên `pressedOpacity: 1.0`).
-private struct SegmentPressStyle: ButtonStyle {
-  let anchor: UnitPoint
-  let reduceMotion: Bool
-  func makeBody(configuration: Configuration) -> some View {
-    configuration.label.modifier(DSPressEffect(
-      isPressed: configuration.isPressed,
-      scale: 0.95,
-      pressedOpacity: 1.0,
-      animation: reduceMotion ? nil : .spring(duration: 0.22, bounce: 0.3),
-      gateScaleOnReduceMotion: true,
-      anchor: anchor
-    ))
   }
 }
 

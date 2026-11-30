@@ -12,7 +12,8 @@
 // hành vi nhìn thấy trên màn cũ KHÔNG đổi (đã đối chiếu từng tham số, xem
 // ghi chú ở mỗi chỗ dùng). Kiểu nhấn thứ tư, `SegmentPressStyle`
 // (ProgressHero, scale 0.95 có anchor, không đổi opacity), đã chuyển sang
-// `DSPressEffect` ở Phase 3 — xem ghi chú ở đó.
+// `DSPressEffect` ở Phase 3; Phase 5 gộp luôn vào `DSPressStyle` (cùng tham
+// số, chỉ một chỗ dùng — struct riêng đã xoá, xem `ProgressHero`).
 //
 // Cách dùng mới: `.buttonStyle(.dsPress)` (mặc định = TodayPressStyle) hoặc
 // `.dsPress()` trên view chứa nút. Không tự ý đổi tham số ở màn cũ — tham số

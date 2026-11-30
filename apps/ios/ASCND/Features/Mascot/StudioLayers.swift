@@ -227,7 +227,7 @@ struct StudioTallRoom: View {
           // tắt đèn tối cả phần gác mái: chỉ tranh tối thì lộ vệt ngang ở hai mép tranh
           .overlay {
             Color.black.opacity(lampOff ? KoaBedroom.lampOffDim(light: scheme == .light) : 0)
-              .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: lampOff)
+              .animation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion), value: lampOff)
           }
           .offset(x: asleep ? 0 : width)
         // mảng tường tiền cảnh của cảnh đi ngủ: sân khấu tự vẽ phần của nó, đây là phần trên và dưới

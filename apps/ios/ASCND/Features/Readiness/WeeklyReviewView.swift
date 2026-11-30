@@ -761,7 +761,7 @@ private struct ProgressLine: View {
       }
     }
     .frame(height: 4)
-    .animation(DSMotion.animation(.spring(duration: 0.5, bounce: 0.1), reduceMotion: reduceMotion), value: fraction)
+    .animation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion), value: fraction)
     .onAppear {
       guard !shown else { return }
       withAnimation(
@@ -799,7 +799,7 @@ private struct DayRing: View {
                 .scaleEffect(on ? 1 : 0.3)
                 .opacity(on ? 1 : 0)
                 .animation(
-                  DSMotion.animation(.spring(duration: 0.45, bounce: 0.45).delay(0.1 + 0.06 * Double(i)), reduceMotion: reduceMotion),
+                  DSMotion.animation(DSMotion.emphasis.delay(0.1 + 0.06 * Double(i)), reduceMotion: reduceMotion),
                   value: on)
             }
           }
@@ -833,7 +833,7 @@ private struct Reveal: ViewModifier {
       .onAppear {
         guard !shown else { return }
         withAnimation(
-          DSMotion.animation(.spring(duration: 0.5, bounce: 0.05).delay(0.06 * Double(order)), reduceMotion: reduceMotion)
+          DSMotion.animation(DSMotion.entrance.delay(0.06 * Double(order)), reduceMotion: reduceMotion)
         ) { shown = true }
       }
   }
@@ -878,7 +878,7 @@ private struct WeekBars: View {
               .frame(maxWidth: .infinity)
               // Cột mọc từ đáy, trái sang phải.
               .animation(
-                DSMotion.animation(.spring(duration: 0.6, bounce: 0.15).delay(0.04 * Double(i)), reduceMotion: reduceMotion),
+                DSMotion.animation(DSMotion.entrance.delay(0.04 * Double(i)), reduceMotion: reduceMotion),
                 value: on)
             }
           }
