@@ -53,6 +53,7 @@ extension View {
 private struct StatusBarScrim: ViewModifier {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+  @Environment(\.colorScheme) private var scheme
   /// Chiều cao vùng thanh trạng thái, đọc từ nội dung (một `GeometryReader` đã
   /// bỏ qua vùng an toàn thì đọc ra 0).
   @State private var top: CGFloat = 0
@@ -76,21 +77,36 @@ private struct StatusBarScrim: ViewModifier {
         }
       }
       .overlay(alignment: .top) {
-        // NHOÈ thuần, không phủ màu và không phải kính (chủ dự án, 13/10):
-        // kính / material đều mang một lớp trắng. Tắt dần xuống dưới.
+        // Kiểu mép cuộn của Apple Music (Kiệt 29/11): nhoè TĂNG DẦN về phía trên + nội dung chìm
+        // dần vào nền. Nhoè tăng dần dựng bằng ba lớp nhoè chồng nhau, mỗi lớp dừng ở một độ sâu
+        // khác — chỗ cao nhất qua cả ba lớp (nhoè mạnh), xuống dưới còn một lớp rồi hết. Không
+        // dùng `CAFilter` riêng của Apple. (Hiệu ứng `scrollEdgeEffectStyle(.soft)` của iOS 26 không
+        // vẽ khi trang ẩn thanh điều hướng — đã thử cả `safeAreaBar` rỗng trên simulator 29/11.)
         Group {
           if reduceTransparency {
             Rectangle().fill(DS.Color.background.swiftUI)
           } else {
-            PureBlur()
+            ZStack {
+              ForEach(0..<3, id: \.self) { i in
+                PureBlur(scheme: scheme)
+                  .mask(Self.fade(solidUntil: [0.15, 0.35, 0.55][i], clearAt: [0.45, 0.7, 1][i]))
+              }
+              // Tối: nội dung chìm dần vào nền gần đen ở mép, như Apple Music. Sáng: nhoè thuần, không
+              // tô (chủ dự án 13/10: kính / material mang một lớp trắng).
+              if scheme == .dark {
+                LinearGradient(
+                  stops: [
+                    .init(color: DS.Color.background.swiftUI.opacity(0.7), location: 0),
+                    .init(color: DS.Color.background.swiftUI.opacity(0.3), location: 0.55),
+                    .init(color: .clear, location: 1),
+                  ], startPoint: .top, endPoint: .bottom)
+              }
+            }
           }
         }
-        .frame(height: top + 20)
+        // Vừa phải (Kiệt 29/11: "bạn làm sâu quá"): chỉ phủ đúng vùng thanh trạng thái.
+        .frame(height: top)
         .opacity(scrolled ? 1 : 0)
-        .mask(
-          LinearGradient(
-            stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.55), .init(color: .clear, location: 1)],
-            startPoint: .top, endPoint: .bottom))
         .ignoresSafeArea(edges: .top)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
@@ -101,14 +117,29 @@ private struct StatusBarScrim: ViewModifier {
 /// Nhoè của hệ thống KHÔNG có lớp tô: `UIVisualEffectView` giữ lớp nhoè nền
 /// (backdrop) và ẩn các lớp tô màu / độ sáng mà mọi kiểu material mang theo.
 /// Không gọi API riêng — chỉ ẩn các view con công khai trong cây của nó.
+/// Nhoè theo ĐÚNG chế độ màu của app, không theo của UIKit: app chọn sáng / tối riêng
+/// (Cài đặt → Giao diện), nên trait của view UIKit có thể vẫn là sáng khi màn đang tối — và
+/// bộ lọc của vật liệu sáng làm sáng nền, thành một dải trắng đục trên màn tối (Kiệt 29/11:
+/// "màn tối đang lấy phần blur của màn trắng").
+extension StatusBarScrim {
+  /// Mặt nạ: đặc tới `solidUntil`, tắt dần tới `clearAt` (tỉ lệ chiều cao).
+  static func fade(solidUntil: CGFloat, clearAt: CGFloat) -> LinearGradient {
+    LinearGradient(
+      stops: [.init(color: .black, location: 0), .init(color: .black, location: solidUntil), .init(color: .clear, location: clearAt)],
+      startPoint: .top, endPoint: .bottom)
+  }
+}
+
 private struct PureBlur: UIViewRepresentable {
-  func makeUIView(context: Context) -> UntintedBlurView { UntintedBlurView() }
-  func updateUIView(_ view: UntintedBlurView, context: Context) {}
+  let scheme: ColorScheme
+  func makeUIView(context: Context) -> UntintedBlurView { UntintedBlurView(dark: scheme == .dark) }
+  func updateUIView(_ view: UntintedBlurView, context: Context) { view.setDark(scheme == .dark) }
 }
 
 private final class UntintedBlurView: UIVisualEffectView {
-  init() {
-    super.init(effect: UIBlurEffect(style: .systemUltraThinMaterial))
+  init(dark: Bool) {
+    super.init(effect: UIBlurEffect(style: dark ? .systemUltraThinMaterialDark : .systemUltraThinMaterialLight))
+    overrideUserInterfaceStyle = dark ? .dark : .light
     isUserInteractionEnabled = false
     // Đổi sáng / tối / tương phản: UIKit dựng lại lớp tô, ẩn lại (thay `traitCollectionDidChange`,
     // khai tử từ iOS 17).
@@ -118,6 +149,15 @@ private final class UntintedBlurView: UIVisualEffectView {
   }
 
   required init?(coder: NSCoder) { nil }
+
+  /// Đổi sáng / tối: đổi hẳn vật liệu (bản sáng làm sáng nền, bản tối làm tối nền).
+  func setDark(_ dark: Bool) {
+    let style: UIUserInterfaceStyle = dark ? .dark : .light
+    guard overrideUserInterfaceStyle != style else { return }
+    overrideUserInterfaceStyle = style
+    effect = UIBlurEffect(style: dark ? .systemUltraThinMaterialDark : .systemUltraThinMaterialLight)
+    stripTint()
+  }
 
   override func layoutSubviews() {
     super.layoutSubviews()

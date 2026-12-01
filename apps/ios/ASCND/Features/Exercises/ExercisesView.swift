@@ -50,6 +50,8 @@ struct ExercisesView: View {
   /// Bài đang mở trong trình xem 3D (Kiệt 15/11: chạm thẻ có 3D là xem 3D ngay;
   /// thẻ chưa có 3D chạm không làm gì — hướng dẫn chữ làm sau).
   @State private var demo: DemoTarget?
+  /// Ô tìm đang được chạm (bàn phím lên): ô trống thì hiện gợi ý thay cho danh sách.
+  @FocusState private var searchFocused: Bool
 
   /// - Parameter create: chữ builder đã tìm mà không thấy — mở sẵn form với tên ấy.
   init(
@@ -82,9 +84,19 @@ struct ExercisesView: View {
   /// (`ExerciseSearch.rank`, 15/11) — gộp theo nhóm sẽ đẩy bài khớp nhất xuống
   /// dưới một nhóm khác.
   private var results: [LibraryExercise] {
-    ExerciseSearch.rank(scoped, query: debounced, usage: usageCounts, favorites: favorites.ids)
+    rank(debounced)
+  }
+  private func rank(_ q: String) -> [LibraryExercise] {
+    ExerciseSearch.rank(scoped, query: q, usage: usageCounts, favorites: favorites.ids, picks: memory.picks(for: q))
+  }
+  /// Không ra bài nào: chữ đã sửa chính tả ("Có phải bạn muốn…", 29/11) — màn tự tìm theo nó.
+  private var correction: String? {
+    guard !debounced.isEmpty, results.isEmpty else { return nil }
+    return ExerciseSearch.correction(debounced, in: scoped)
   }
   private var favorites: ExerciseFavorites { ExerciseFavoritesShared.book(for: library.userId) }
+  /// Lịch sử tìm + bài đã chọn sau tìm (29/11) — trên máy, theo tài khoản.
+  private var memory: ExerciseSearchMemory { ExerciseSearchMemoryShared.book(for: library.userId) }
   private var usage: [String: ExerciseUsage] { ExerciseFamiliarity.usage(insights?.performances ?? []) }
   private var usageCounts: [String: Int] { ExerciseFamiliarity.counts(usage) }
   /// Bài trong nhóm đang chọn, qua bộ lọc Yêu thích / Quen thuộc.
@@ -97,17 +109,28 @@ struct ExercisesView: View {
   }
 
   var body: some View {
-    content
-      .navigationTitle(Text("ex.title"))
-      .ascndPage()
-      // Ô tìm ghim trên đầu danh sách: `.searchable` của iOS 26 nằm ở đáy màn và
-      // bị thanh tab của app che (18/10, chủ dự án: "thêm mục tìm kiếm").
-      .safeAreaInset(edge: .top, spacing: 0) {
-        VStack(spacing: 0) {
-          searchField
-          groupChips
+    // Ô tìm + chip ĐỨNG TRÊN danh sách, không phủ lên nó: bản trước để chúng trong
+    // `safeAreaInset` trong suốt, danh sách cuộn lọt xuống dưới và chữ / ảnh 3D đè lên ô tìm
+    // (Kiệt 29/11). `.searchable` của iOS 26 nằm ở đáy màn và bị thanh tab của app che
+    // (18/10), nên vẫn là ô tự vẽ.
+    VStack(spacing: 0) {
+      searchField
+      groupChips
+      content
+        .frame(maxHeight: .infinity)
+        // Mép trên mờ dần 12 pt: hàng cuộn lên tan vào giấy thay vì bị cắt ngang dưới chip.
+        .mask {
+          VStack(spacing: 0) {
+            LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: 12)
+            Color.black
+          }
+          .ignoresSafeArea(edges: .bottom)
         }
-      }
+    }
+      .navigationTitle(Text("ex.title"))
+      // Gọn (Kiệt 29/11 "làm mục tìm kiếm cho gọn lại"): tiêu đề nhỏ trên thanh, nhường chỗ cho danh sách.
+      .navigationBarTitleDisplayMode(.inline)
+      .ascndPage()
       .toolbar {
         ToolbarItem(placement: .primaryAction) {
           Button {
@@ -175,7 +198,7 @@ struct ExercisesView: View {
   private var searchField: some View {
     HStack(spacing: 10) {
       Image(systemName: "magnifyingglass")
-        .font(.system(size: 16, weight: .semibold))
+        .font(.system(size: 15, weight: .semibold))
         .foregroundStyle(MascotRoomView.signalColor(.workout))
         .accessibilityHidden(true)
       TextField(text: $search, prompt: Text(String(localized: "ex.search"))) {
@@ -184,6 +207,9 @@ struct ExercisesView: View {
       .autocorrectionDisabled()
       .textInputAutocapitalization(.never)
       .submitLabel(.search)
+      .focused($searchFocused)
+      .onSubmit { memory.recordSearch(search) }
+      .accessibilityIdentifier("ex.search")
       if !search.isEmpty {
         Button { search = "" } label: {
           Image(systemName: "xmark.circle.fill")
@@ -197,11 +223,12 @@ struct ExercisesView: View {
     }
     .padding(.leading, 18)
     .padding(.trailing, search.isEmpty ? 18 : 4)
-    .frame(minHeight: 52)
+    .frame(minHeight: 44)
     .background(Capsule().fill(.regularMaterial))
     .overlay(Capsule().strokeBorder(MascotRoomView.signalColor(.workout).opacity(0.55), lineWidth: 1.5))
     .padding(.horizontal, DS.Spacing.md)
-    .padding(.vertical, DS.Spacing.sm)
+    .padding(.top, DS.Spacing.xs)
+    .padding(.bottom, 6)
   }
 
   /// Lọc theo nhóm cơ — danh sách ~900 bài, cuộn tìm theo mục là quá dài.
@@ -243,8 +270,8 @@ struct ExercisesView: View {
         .labelStyle(ChipLabelStyle())
         .font(DS.TextStyle.footnote.weight(on ? .bold : .medium))
         .foregroundStyle(on ? Color.white : DS.Color.foreground.swiftUI)
-        .padding(.horizontal, DS.Spacing.md)
-        .frame(minHeight: 40)
+        .padding(.horizontal, 14)
+        .frame(minHeight: 34)
         .background(Capsule().fill(on ? AnyShapeStyle(rose) : AnyShapeStyle(.regularMaterial)))
         .overlay(Capsule().strokeBorder(on ? Color.clear : DS.Color.border.swiftUI, lineWidth: 1))
         .frame(minHeight: 44)
@@ -262,19 +289,36 @@ struct ExercisesView: View {
       DSErrorView(message: String(localized: "history.loadFailed")) {
         Task { await library.refresh() }
       }
+    } else if searchFocused, search.isEmpty, scope == .all {
+      // Vừa chạm vào ô tìm (như YouTube / Instagram, 29/11): tìm gần đây, bài hay tập, nổi bật.
+      suggestions
     } else if scope != .all || !debounced.isEmpty {
       // Yêu thích / Quen thuộc / đang tìm: một danh sách phẳng.
+      let fixed = correction
       let found = debounced.isEmpty
         ? (scope == .familiar ? scoped : ExerciseSearch.personalFirst(scoped, usage: usageCounts))
-        : results
+        : fixed.map(rank) ?? results
       if found.isEmpty {
         DSEmptyState(
           systemImage: scope == .favorites ? "star" : "dumbbell", title: String(localized: "ex.empty"),
           message: debounced.isEmpty ? scopeHint : nil)
       } else {
         List {
-          ForEach(found) { e in row(e) }
+          if let fixed {
+            Section {
+              Label {
+                Text(String(localized: "ex.search.showingFor \(fixed)"))
+              } icon: {
+                Image(systemName: "wand.and.stars")
+              }
+              .font(DS.TextStyle.footnote)
+              .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+              .accessibilityIdentifier("ex.search.corrected")
+            }
+          }
+          ForEach(found) { e in row(e, query: fixed ?? debounced) }
         }
+        .scrollDismissesKeyboard(.interactively)
       }
     } else if sections.isEmpty {
       DSEmptyState(
@@ -297,8 +341,86 @@ struct ExercisesView: View {
     }
   }
 
+  /// Gợi ý khi ô tìm trống và đang được chạm: tìm gần đây (xoá được), bài mình hay tập,
+  /// bài nổi bật. Chạm một lần tìm cũ là tìm lại ngay.
+  private var suggestions: some View {
+    let mine = Array(ExerciseFamiliarity.familiar(inGroup, usage: usage).prefix(5))
+    let mineKeys = Set(mine.map { PersonalRecords.exerciseKey($0.name) })
+    let popular = ExerciseSearch.popular(inGroup, limit: 8, usage: usageCounts)
+      .filter { !mineKeys.contains(PersonalRecords.exerciseKey($0.name)) }
+      .prefix(6)
+    return List {
+      if !memory.recent.isEmpty {
+        Section {
+          ForEach(memory.recent, id: \.self) { q in
+            suggestionLine(q, icon: "clock.arrow.circlepath")
+            .swipeActions {
+              Button(role: .destructive) {
+                memory.removeRecent(q)
+              } label: {
+                Label(String(localized: "ex.delete"), systemImage: "trash")
+              }
+            }
+          }
+        } header: {
+          HStack {
+            Text(String(localized: "ex.search.recent"))
+            Spacer()
+            Button(String(localized: "ex.search.clearHistory")) { memory.clear() }
+              .font(DS.TextStyle.footnote)
+              .textCase(nil)
+          }
+        }
+      }
+      if !mine.isEmpty {
+        Section {
+          ForEach(mine) { e in suggestionLine(e.displayName, icon: "figure.strengthtraining.traditional") }
+        } header: {
+          Text(String(localized: "ex.search.yours"))
+        }
+      }
+      if !popular.isEmpty {
+        Section {
+          ForEach(Array(popular)) { e in suggestionLine(e.displayName, icon: "chart.line.uptrend.xyaxis") }
+        } header: {
+          Text(String(localized: "ex.search.trending"))
+        }
+      }
+    }
+    .environment(\.defaultMinListRowHeight, 40)
+    .scrollDismissesKeyboard(.interactively)
+  }
+
+  /// Một dòng gợi ý gọn (như gợi ý tìm của YouTube): biểu tượng nhỏ + chữ; chạm là tìm chữ ấy.
+  private func suggestionLine(_ text: String, icon: String) -> some View {
+    Button {
+      search = text
+      debounced = text
+      memory.recordSearch(text)
+    } label: {
+      HStack(spacing: 12) {
+        Image(systemName: icon)
+          .font(.footnote.weight(.semibold))
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+          .frame(width: 20)
+        Text(verbatim: text)
+          .font(DS.TextStyle.body)
+          .foregroundStyle(DS.Color.foreground.swiftUI)
+          .lineLimit(1)
+        Spacer(minLength: 0)
+        Image(systemName: "arrow.up.left")
+          .font(.caption.weight(.semibold))
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI.opacity(0.7))
+      }
+      .frame(minHeight: 40)
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+  }
+
   /// Thẻ A (Kiệt duyệt 15/11): poster 3D khi có, nhóm cơ chính + dụng cụ.
-  private func row(_ e: LibraryExercise) -> some View {
+  /// `query`: chữ đang tìm — chạm thẻ thì ghi "tìm chữ này, chọn bài này" để lần sau bài lên đầu.
+  private func row(_ e: LibraryExercise, query: String? = nil) -> some View {
     let own = e.userId?.lowercased() == library.userId.lowercased()
     let has3D = ExercisePoster.image(for: e.name) != nil
     return ExerciseCard(exercise: e, lang: lang) {
@@ -319,6 +441,7 @@ struct ExercisesView: View {
     .padding(.vertical, 2)
     .contentShape(Rectangle())
     .onTapGesture {
+      if let query, !query.isEmpty { memory.recordPick(query: query, exerciseName: e.name) }
       if has3D { demo = DemoTarget(name: e.name) }
     }
     .accessibilityAddTraits(has3D ? .isButton : [])
