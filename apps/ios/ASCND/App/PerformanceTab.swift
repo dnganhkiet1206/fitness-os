@@ -39,9 +39,7 @@ enum PerformancePage: String, Hashable, CaseIterable {
 /// và Tổng kết tuần của nút tròn.
 @MainActor @Observable final class PerformanceNav {
   /// Trang đang hiện.
-  var page: PerformancePage = .workouts {
-    didSet { if oldValue != page { hold(oldValue) } }
-  }
+  private(set) var page: PerformancePage = .workouts
   /// Trang vừa rời: vẫn vẽ đặc NẰM DƯỚI trong lúc trang mới hiện dần đè lên, rồi mới tắt (không
   /// hoạt ảnh). Hai trang cùng mờ chéo thì đầu trang chung nhạt đi giữa chừng (soát 03/12).
   private(set) var leaving: PerformancePage?
@@ -62,6 +60,14 @@ enum PerformancePage: String, Hashable, CaseIterable {
     page = first
   }
 
+  /// Mở một trang. Trang vừa rời được giữ lại một lúc (`leaving`) để nội dung của nó trượt ra.
+  /// (Không dùng `didSet`: thuộc tính của lớp `@Observable` không gọi `didSet` — soát 03/12.)
+  func select(_ p: PerformancePage) {
+    guard p != page else { return }
+    hold(page)
+    page = p
+  }
+
   /// Nút ⇄: đổi chỗ hai nút, lần sau vào app mở trang mới đứng đầu. Không đổi trang đang xem.
   func swap() {
     first = first.other
@@ -72,7 +78,7 @@ enum PerformancePage: String, Hashable, CaseIterable {
     leaving = old
     leaveTask?.cancel()
     leaveTask = Task { [weak self] in
-      try? await Task.sleep(for: .milliseconds(360))
+      try? await Task.sleep(for: .milliseconds(650))
       guard !Task.isCancelled else { return }
       var t = Transaction()
       t.disablesAnimations = true
@@ -92,13 +98,16 @@ struct PerformanceTab<Workouts: View, Nutrition: View>: View {
   @ViewBuilder var nutrition: Nutrition
   @Environment(WorkoutFlow.self) private var flow
   @Environment(AppServices.self) private var services
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
     ZStack {
       page(.workouts) { workouts }
       page(.nutrition) { nutrition }
     }
+    // Một nền giấy chung cho cả hai trang (nền riêng của trang tắt khi nằm trong Performance): hai
+    // trang là một khối, nội dung trượt ngang trên cùng một mặt giấy (Kiệt 03/12: "liền mạch như
+    // một khối thống nhất").
+    .background { TodayAmbient(accent: nil) }
     .environment(nav)
     // Chạm nhẹ khi đổi trang (một lần, ở đây — hàng nút vẽ ở cả hai trang).
     .sensoryFeedback(.selection, trigger: nav.page)
@@ -118,13 +127,12 @@ struct PerformanceTab<Workouts: View, Nutrition: View>: View {
     let shown = nav.page == p
     return content()
       .environment(\.performanceShown, shown)
-      // Trang mới hiện dần đè lên trang vừa rời (vẫn đặc bên dưới, nền giấy của mỗi trang là nền
-      // đặc) — đầu trang chung không nhạt đi lúc đổi.
-      // Gộp trang thành một lớp trước khi mờ: không có nó SwiftUI mờ từng lớp (giấy rồi chữ), chữ
-      // của trang mới bị nền giấy của chính nó phủ nhạt giữa chừng.
-      .compositingGroup()
-      .opacity(shown || nav.leaving == p ? 1 : 0)
-      .animation(reduceMotion ? nil : .easeOut(duration: 0.28), value: shown)
+      .environment(\.performanceSide, nav.order.first == p ? -1 : 1)
+      // Đổi trang = một khối trượt: trang vừa rời vẫn vẽ trong lúc nội dung của nó trượt ra
+      // (`performanceSlide`), trang mới trượt vào từ phía nút vừa chọn; xong thì trang cũ tắt.
+      // Bật / tắt tức thì — chỉ riêng độ mờ của trang, không theo lò xo của hàng nút (mờ cả trang
+      // làm đầu trang nhạt); nền chọn của hàng nút vẫn bay.
+      .animation(nil) { $0.opacity(shown || nav.leaving == p ? 1 : 0) }
       .allowsHitTesting(shown)
       .accessibilityHidden(!shown)
       .zIndex(shown ? 2 : nav.leaving == p ? 1 : 0)
@@ -136,6 +144,59 @@ struct PerformanceTab<Workouts: View, Nutrition: View>: View {
 extension EnvironmentValues {
   /// Trang này đang hiện trong tab Performance (trang kia vẫn sống nhưng ẩn). Ngoài Performance: `true`.
   @Entry var performanceShown = true
+  /// Phía của trang trong hàng nút: −1 trang bên trái, +1 bên phải; 0 ngoài Performance.
+  @Entry var performanceSide: CGFloat = 0
+}
+
+extension View {
+  /// Nội dung dưới đầu trang của một trang Performance: trượt ngang cả bề rộng khi đổi trang — trang
+  /// bên phải vào từ phải, bên trái vào từ trái, như hai nửa của một dải liền. Ngoài Performance và
+  /// khi Reduce Motion: không làm gì.
+  func performanceSlide() -> some View { modifier(PerformanceSlide()) }
+
+  /// Đầu trang (tiêu đề, hàng nút, nút tròn) của một trang Performance: hiện ngay khi trang được
+  /// chọn, mờ dần khi trang rời — đầu trang mới vẽ đè đúng chỗ nên không nhạt, không chồng.
+  func performanceHeader() -> some View { modifier(PerformanceHeaderFade()) }
+
+  /// Gốc `NavigationStack` của một trang Performance: nền trong suốt để trang vừa rời còn thấy bên
+  /// dưới khi nội dung của nó trượt ra (nền giấy chung ở `PerformanceTab`). Ngoài Performance: giữ nền.
+  func performanceStackBackground() -> some View { modifier(PerformanceStackBackground()) }
+}
+
+private struct PerformanceStackBackground: ViewModifier {
+  @Environment(PerformanceNav.self) private var nav: PerformanceNav?
+
+  func body(content: Content) -> some View {
+    if nav != nil {
+      content.containerBackground(.clear, for: .navigation)
+    } else {
+      content
+    }
+  }
+}
+
+private struct PerformanceSlide: ViewModifier {
+  @Environment(\.performanceShown) private var shown
+  @Environment(\.performanceSide) private var side
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+  func body(content: Content) -> some View {
+    let dx: CGFloat = shown || reduceMotion ? 0 : side
+    content
+      .visualEffect { view, proxy in view.offset(x: dx * (proxy.size.width + DS.Spacing.md * 2)) }
+      .animation(reduceMotion ? nil : .spring(duration: 0.5, bounce: 0.1), value: shown)
+  }
+}
+
+private struct PerformanceHeaderFade: ViewModifier {
+  @Environment(\.performanceShown) private var shown
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+  func body(content: Content) -> some View {
+    content
+      .opacity(shown ? 1 : 0)
+      .animation(shown || reduceMotion ? nil : .easeOut(duration: 0.25), value: shown)
+  }
 }
 
 /// Đầu trang chung của Tập luyện và Dinh dưỡng khi nằm trong Performance: tiêu đề "Performance" và
@@ -266,7 +327,7 @@ struct PerformanceSwitcher: View {
     let on = nav.page == p
     return Button {
       guard nav.page != p else { return }
-      withAnimation(reduceMotion ? nil : Self.island) { nav.page = p }
+      withAnimation(reduceMotion ? nil : Self.island) { nav.select(p) }
     } label: {
       HStack(spacing: 6) {
         Image(systemName: p.symbol)

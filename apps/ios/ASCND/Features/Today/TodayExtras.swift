@@ -117,6 +117,10 @@ struct TodayExtras<Plan: View>: View {
   private var water: WaterBook? { nutrition?.water ?? ownWater }
   /// Thẻ tăng tải → Tiến bộ từng bài (Kiệt 01/11).
   @State private var showsOverload = false
+  /// Màn ghi mở từ ô "Hôm nay của bạn" (id nguồn zoom); `nil` = mở từ chỗ khác, trượt lên như cũ.
+  @State private var tileSource: String?
+  /// "Ghi hôm nay" mở từ thanh "Kể cho Koa" (zoom từ thanh), không phải từ "Ghi cả ngày".
+  @State private var tellFromBar = false
   @State private var waterNote: String?
   @State private var waterTaps = 0
   /// Tăng sau mỗi lần đọc lại ngày / ghi nhanh — Insight đọc lại theo.
@@ -217,7 +221,8 @@ struct TodayExtras<Plan: View>: View {
           TodayOverloadStack(
             backs: backs, mainPeek: hero.title ?? "", mainAction: hero.primary ?? "",
             onMainAction: { primary(dailyPlan.result.action) },
-            onOpenLoad: flow.insights == nil ? nil : { showsOverload = true }
+            onOpenLoad: flow.insights == nil ? nil : { showsOverload = true },
+            zoom: zoom
           ) { withHint in
             planHero(dailyPlan, flow, hint: withHint ? stackHint(backs) : nil)
           }
@@ -272,9 +277,9 @@ struct TodayExtras<Plan: View>: View {
             default: logging = q
             }
           },
-          onTell: { voice in tellVoice = voice; showsDayLog = true },
-          weighIn: weighInRow, onLogAll: { showsDayLog = true },
-          onTap: tapItem, onWeight: { showsWeight = true })
+          onTell: { voice in tellVoice = voice; tellFromBar = true; showsDayLog = true },
+          weighIn: weighInRow, onLogAll: { tellFromBar = false; showsDayLog = true },
+          onTap: tapItem, onWeight: { showsWeight = true }, zoom: zoom)
           .todayEntrance(3)
       }
       // Apple Health chỉ ở Cài đặt (18/10, chủ dự án): Hôm nay không có thẻ Health —
@@ -320,28 +325,34 @@ struct TodayExtras<Plan: View>: View {
     }
     .sheet(isPresented: $showsDayLog, onDismiss: { Task { await reloadDay() } }) {
       TellKoaSheet(userId: userId, startListening: tellVoice)
+        .todayZoom(ifFrom: tellFromBar ? "tell" : nil, in: zoom)
     }
     .sheet(item: $logging, onDismiss: {
       scannedFoods = []
+      tileSource = nil
       Task { await reloadDay() }
     }) { item in
       switch item {
-      case .meal: LogMealView(userId: userId, prefill: scannedFoods)
+      case .meal: LogMealView(userId: userId, prefill: scannedFoods).todayZoom(ifFrom: tileSource, in: zoom)
       case .mealPhoto: LogMealView(userId: userId, start: .photo)
       case .mealScan: LogMealView(userId: userId, start: .scan)
       case .mealManual: LogMealView(userId: userId, start: .manual)
-      case .sleep: LogSleepView(makeLogger: { services.makeSleepLogger(userId: userId) })
+      case .sleep:
+        LogSleepView(makeLogger: { services.makeSleepLogger(userId: userId) }).todayZoom(ifFrom: tileSource, in: zoom)
       case .bio: LogBiometricsView(makeLogger: { services.makeBiometricLogger(userId: userId) })
       case .water:
         if let water {
           NavigationStack { WaterView(book: water) }
             .presentationDragIndicator(.visible)
+            .todayZoom(ifFrom: tileSource, in: zoom)
         }
       case .workout, .weight: EmptyView()
       }
     }
     .navigationDestination(isPresented: $showsOverload) {
-      if let flow, let insights = flow.insights { ExerciseInsightView(insights: insights, today: flow.today) }
+      if let flow, let insights = flow.insights {
+        ExerciseInsightView(insights: insights, today: flow.today).todayZoom("overload", in: zoom)
+      }
     }
     .navigationDestination(isPresented: $showsSteps) {
       if let steps = services.makeStepsBook(userId: userId, today: Self.today()) { StepsView(book: steps) }
@@ -1138,6 +1149,8 @@ struct TodayExtras<Plan: View>: View {
   }
 
   private func tapItem(_ item: DayCheckIn.Item) {
+    // Bữa / Ngủ / Nước mở từ ô: màn ghi phóng ra từ ô ấy. Buổi tập đi đường riêng (mở buổi tập).
+    tileSource = item == .workout ? nil : "tile.\(item)"
     switch item {
     case .sleep: act(.sleep)
     case .meal: act(.meal)

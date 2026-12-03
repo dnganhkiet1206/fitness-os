@@ -37,14 +37,21 @@ struct NutritionTab: View {
   @Environment(\.scenePhase) private var scenePhase
   /// Trang này đang hiện trong Performance: chuyển từ Tập luyện sang thì đọc lại như lúc đổi tab.
   @Environment(\.performanceShown) private var shown
+  @Environment(PerformanceNav.self) private var performanceNav: PerformanceNav?
+  /// Chuyển cảnh zoom của trang (Kiệt 03/12: chỗ nào liên kết thì liền mạch như một khối).
+  @Namespace private var zoom
 
   var body: some View {
     NavigationStack {
       ScrollView {
         VStack(spacing: DS.Spacing.md) {
-          header
-          todaySegment
-          moreSection
+          header.performanceHeader()
+          // Trong Performance: phần dưới đầu trang trượt ngang như một khối khi đổi trang.
+          VStack(spacing: DS.Spacing.md) {
+            todaySegment
+            moreSection
+          }
+          .performanceSlide()
         }
         .padding(DS.Spacing.md)
         .padding(.bottom, DS.Spacing.lg)
@@ -63,21 +70,25 @@ struct NutritionTab: View {
       .toolbar(.hidden, for: .navigationBar)
       .statusBarScrim()
       .scrollContentBackground(.hidden)
-      .background { TodayAmbient(accent: .meal) }
-      .navigationDestination(for: WaterRoute.self) { _ in
-        if let water = books?.water { WaterView(book: water) }
+      // Trong Performance nền giấy chung nằm ở `PerformanceTab` (hai trang một khối).
+      .background { if performanceNav == nil { TodayAmbient(accent: .meal) } }
+      .performanceStackBackground()
+      // iOS 26: sau một lần zoom, vuốt-về ở trang gốc làm cả trang co lại (#636) — khoá ở gốc.
+      .background { RootSwipeGuard() }
+      .navigationDestination(for: WaterRoute.self) { route in
+        if let water = books?.water { WaterView(book: water).todayZoom(ifFrom: route.zoom, in: zoom) }
       }
       .navigationDestination(for: SupplementsRoute.self) { _ in
         if let supplements = books?.supplements { SupplementsView(book: supplements) }
       }
       .navigationDestination(for: DiaryRoute.self) { route in
-        DiaryScreen(userId: route.userId, date: route.date)
+        DiaryScreen(userId: route.userId, date: route.date).todayZoom(ifFrom: route.zoom, in: zoom)
       }
       .navigationDestination(for: FoodsRoute.self) { route in
         FoodsScreen(userId: route.userId, recent: route.recent)
       }
       .navigationDestination(for: InsightsRoute.self) { route in
-        InsightsScreen(userId: route.userId)
+        InsightsScreen(userId: route.userId).todayZoom(ifFrom: route.zoom, in: zoom)
       }
       .navigationDestination(for: MealPlansRoute.self) { route in
         MealPlansScreen(userId: route.userId)
@@ -162,7 +173,7 @@ struct NutritionTab: View {
     if books?.water != nil {
       sectionTitle(String(localized: "nc.inDay"))
       // GĐ3: thực phẩm bổ sung xuống "Thêm"; ở đây chỉ còn Nước.
-      DayExtrasList(water: books?.water, supplements: nil)
+      DayExtrasList(water: books?.water, supplements: nil, zoom: zoom)
     }
   }
 
@@ -189,11 +200,13 @@ struct NutritionTab: View {
         if let userId {
           // Nhật ký bữa ăn: hình cuốn sổ, không phải lịch (19/10, chủ dự án: "icon
           // nhật ký bữa ăn đang để thành lịch dễ bị nhầm lẫn").
-          NavigationLink(value: DiaryRoute(userId: userId)) { roundIcon("book.pages") }
+          NavigationLink(value: DiaryRoute(userId: userId, zoom: "round.diary")) { roundIcon("book.pages") }
             .buttonStyle(TodayPressStyle())
+            .matchedTransitionSource(id: "round.diary", in: zoom)
             .accessibilityLabel(Text(String(localized: "diary.title")))
-          NavigationLink(value: InsightsRoute(userId: userId)) { roundIcon("chart.bar.xaxis") }
+          NavigationLink(value: InsightsRoute(userId: userId, zoom: "round.insights")) { roundIcon("chart.bar.xaxis") }
             .buttonStyle(TodayPressStyle())
+            .matchedTransitionSource(id: "round.insights", in: zoom)
             .accessibilityLabel(Text(String(localized: "nc.week")))
         }
       }
@@ -272,7 +285,10 @@ struct NutritionTab: View {
 }
 
 /// Đích điều hướng của thẻ → màn Nước.
-struct WaterRoute: Hashable {}
+struct WaterRoute: Hashable {
+  /// Zoom source id when opened from the water card (the card grows into the page); `nil` = push.
+  var zoom: String? = nil
+}
 
 /// Đích điều hướng của hàng → màn Thực phẩm bổ sung.
 struct SupplementsRoute: Hashable {}
@@ -282,6 +298,8 @@ struct DiaryRoute: Hashable {
   let userId: String
   /// Ngày mở (dải ngày đầu tab, 14/10). `nil` = hôm nay.
   var date: LocalDate? = nil
+  /// Id nguồn zoom khi mở từ nút tròn (nút phóng thành trang, 03/12); `nil` = đẩy thường.
+  var zoom: String? = nil
 }
 
 /// Đích điều hướng của hàng → màn Thực phẩm (của đúng người đang đăng nhập).
@@ -436,6 +454,8 @@ struct DiaryScreen: View {
 struct DayExtrasList: View {
   let water: WaterBook?
   let supplements: SupplementBook?
+  /// Không gian zoom của trang chứa: thẻ Nước phóng thành trang Nước (03/12).
+  var zoom: Namespace.ID?
   @Environment(AppServices.self) private var services
   @Environment(ProfileBook.self) private var profile: ProfileBook?
   @State private var feedback = WaterFeedback()
@@ -486,7 +506,7 @@ struct DayExtrasList: View {
     let step = Water.quickAmounts(unit).first ?? 250
     let value = book.loaded ? Water.progressLabel(ml: Double(book.totalMl), targetMl: target, unit, locale: .app) : "—"
     return VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-      NavigationLink(value: WaterRoute()) {
+      NavigationLink(value: WaterRoute(zoom: zoom == nil ? nil : "water")) {
         tileHead("drop.fill", tint: tint, filled: book.loaded && book.totalMl > 0,
                  title: String(localized: "water.card.title"), value: value)
       }
@@ -517,6 +537,7 @@ struct DayExtrasList: View {
     .padding(DS.Spacing.md)
     .frame(maxWidth: .infinity, alignment: .topLeading)
     .todayCard()
+    .modifier(ZoomSource(id: "water", space: zoom))
   }
 
   private func supplementsTile(_ book: SupplementBook) -> some View {

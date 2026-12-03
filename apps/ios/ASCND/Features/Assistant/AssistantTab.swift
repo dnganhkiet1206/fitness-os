@@ -46,6 +46,8 @@ struct AssistantTab: View {
   /// thẻ kết quả thì chuyển cảnh thường.
   @Namespace private var heroZoom
   @State private var zoomGroup: ProgressStatus.Group?
+  /// Hàng "Thêm" vừa chạm: trang của nó phóng ra từ hàng ấy (03/12); mở từ chỗ khác thì đẩy thường.
+  @State private var moreSource: AssistantRoute?
   /// "Hỏi Koa" (Hôm nay, thông báo): mở thẳng màn chat (về `false` khi đã nhận).
   var openCoach: Binding<Bool> = .constant(false)
   /// Link `ascnd://community` (và bài / người trong Cộng đồng): mở thẳng Cộng đồng.
@@ -149,27 +151,30 @@ struct AssistantTab: View {
           sectionTitle("progress.more")
           VStack(spacing: 0) {
             if awards != nil {
-              NavigationLink(value: AssistantRoute.awards) {
+              Button { openMore(.awards) } label: {
                 WorkoutsHomeView.toolRow(
                   "trophy", String(localized: "aw.title"), sub: awardsLine, tint: DS.Color.readinessYellow.swiftUI)
               }
               .buttonStyle(.plain)
+              .matchedTransitionSource(id: "more.awards", in: heroZoom)
               Divider().padding(.leading, 58).opacity(0.6)
             }
             // Tổng kết tuần chuyển sang nút tròn của tab Performance (Kiệt 03/12).
-            NavigationLink(value: AssistantRoute.tools) {
+            Button { openMore(.tools) } label: {
               WorkoutsHomeView.toolRow(
                 "square.grid.2x2", String(localized: "assistant.alltools"), sub: nil, tint: DS.Color.metricBlue.swiftUI)
             }
             .buttonStyle(.plain)
+            .matchedTransitionSource(id: "more.tools", in: heroZoom)
             .accessibilityIdentifier("progress.alltools")
             Divider().padding(.leading, 58).opacity(0.6)
             if CommunityGate.isOpen {
-              NavigationLink(value: AssistantRoute.community) {
+              Button { openMore(.community) } label: {
                 WorkoutsHomeView.toolRow(
                   "person.2", String(localized: "tab.community"), sub: nil, tint: DS.Color.metricRose.swiftUI)
               }
               .buttonStyle(.plain)
+              .matchedTransitionSource(id: "more.community", in: heroZoom)
             } else {
               // Khoá (30/11): chỉ báo đang phát triển, không bấm được.
               WorkoutsHomeView.toolRow(
@@ -258,7 +263,9 @@ struct AssistantTab: View {
             .ascndPage()
           }
         case .awards:
-          if let awards { AwardsView(book: awards, lang: lang) }
+          if let awards {
+            AwardsView(book: awards, lang: lang).todayZoom(ifFrom: moreSource == .awards ? "more.awards" : nil, in: heroZoom)
+          }
         case .group(let g):
           if let r = progressResults?.first(where: { $0.group == g }) {
             let detail = ProgressGroupView(
@@ -275,6 +282,7 @@ struct AssistantTab: View {
           }
         case .community:
           CommunityScreen(pushed: true)
+            .todayZoom(ifFrom: moreSource == .community ? "more.community" : nil, in: heroZoom)
         case .tools:
           ScrollView {
             VStack(alignment: .leading, spacing: DS.Spacing.md) {
@@ -284,6 +292,7 @@ struct AssistantTab: View {
             .padding(DS.Spacing.md)
           }
           .ascndPage()
+          .todayZoom(ifFrom: moreSource == .tools ? "more.tools" : nil, in: heroZoom)
         }
       }
     }
@@ -496,6 +505,12 @@ struct AssistantTab: View {
       return latest.date
     }
     return Self.today()
+  }
+
+  /// Mở trang của một hàng "Thêm" — trang phóng ra từ hàng vừa chạm (03/12).
+  private func openMore(_ route: AssistantRoute) {
+    moreSource = route
+    path.append(route)
   }
 
   private func sectionTitle(_ key: LocalizedStringKey) -> some View {

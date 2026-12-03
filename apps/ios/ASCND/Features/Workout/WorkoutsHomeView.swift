@@ -27,9 +27,16 @@ import SwiftUI
 struct WorkoutsHomeView: View {
   let flow: WorkoutFlow
   var onOpenSession: () -> Void = {}
+  /// Zoom space of the live-workout cover: the plan card grows into the session and shrinks back.
+  ///
+  /// Không gian zoom của lớp buổi tập (thẻ buổi phóng thành màn tập, thu nhỏ thì về thẻ — 03/12).
+  var sessionZoom: Namespace.ID?
+  /// Chuyển cảnh zoom của trang (Kiệt 03/12: chỗ nào liên kết thì liền mạch như một khối).
+  @Namespace private var zoom
 
   @Environment(AppServices.self) private var services
   @Environment(\.dynamicTypeSize) private var typeSize
+  @Environment(PerformanceNav.self) private var performanceNav: PerformanceNav?
   @State private var showsManualLog = false
   @State private var showsPicker = false
 
@@ -41,11 +48,15 @@ struct WorkoutsHomeView: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: DS.Spacing.md) {
-        header
-        weekStrip
-        hero
-        librarySection
-        tools
+        header.performanceHeader()
+        // Trong Performance: phần dưới đầu trang trượt ngang như một khối khi đổi trang.
+        VStack(alignment: .leading, spacing: DS.Spacing.md) {
+          weekStrip
+          hero.modifier(ZoomSource(id: "session", space: sessionZoom))
+          librarySection
+          tools
+        }
+        .performanceSlide()
       }
       .padding(DS.Spacing.md)
       .padding(.bottom, DS.Spacing.lg)
@@ -60,7 +71,11 @@ struct WorkoutsHomeView: View {
     .navigationTitle(Text("tab.workouts"))
     .toolbar(.hidden, for: .navigationBar)
     .statusBarScrim()
-    .background { TodayAmbient(accent: .workout) }
+    // Trong Performance nền giấy chung nằm ở `PerformanceTab` (hai trang một khối).
+    .background { if performanceNav == nil { TodayAmbient(accent: .workout) } }
+    .performanceStackBackground()
+    // iOS 26: sau một lần zoom, vuốt-về ở trang gốc làm cả trang co lại (#636) — khoá ở gốc.
+    .background { RootSwipeGuard() }
     .sheet(isPresented: $showsManualLog) { ManualLogView(flow: flow) }
     .sheet(isPresented: $showsPicker) { WorkoutPickerSheet(flow: flow) }
   }
@@ -81,7 +96,7 @@ struct WorkoutsHomeView: View {
       Spacer(minLength: 0)
       if let history = flow.history {
         NavigationLink {
-          WorkoutHistoryView(book: history)
+          WorkoutHistoryView(book: history).todayZoom("round.history", in: zoom)
         } label: {
           Image(systemName: "clock.arrow.circlepath")
             .font(.body.weight(.semibold))
@@ -95,6 +110,7 @@ struct WorkoutsHomeView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(TodayPressStyle())
+        .matchedTransitionSource(id: "round.history", in: zoom)
         .accessibilityLabel(Text("history.title"))
       }
     }
@@ -114,11 +130,13 @@ struct WorkoutsHomeView: View {
     .environment(\.weekDayPlanMarks, true)
     if flow.plan != nil {
       NavigationLink {
-        WeekPlanView(flow: flow, onOpenToday: onOpenSession)
+        WeekPlanView(flow: flow, onOpenToday: onOpenSession).todayZoom("week", in: zoom)
       } label: {
         strip.contentShape(Rectangle())
       }
       .buttonStyle(.plain)
+      // Dải tuần phóng thành bảng Kế hoạch tuần (dòng gợi ý bên dưới cũng phóng từ dải).
+      .matchedTransitionSource(id: "week", in: zoom)
       .accessibilityHint(Text("workoutshome.plan"))
     } else {
       strip
@@ -127,7 +145,7 @@ struct WorkoutsHomeView: View {
     // Gợi ý dải tuần bấm được (Kiệt 29/11): dòng nhỏ dưới chú giải, bấm cũng mở Kế hoạch tuần.
     if flow.plan != nil {
       NavigationLink {
-        WeekPlanView(flow: flow, onOpenToday: onOpenSession)
+        WeekPlanView(flow: flow, onOpenToday: onOpenSession).todayZoom("week", in: zoom)
       } label: {
         HStack(spacing: 3) {
           Text(String(localized: "workoutshome.plan.hint"))
@@ -452,13 +470,14 @@ struct WorkoutsHomeView: View {
             .accessibilityAddTraits(.isHeader)
           Spacer()
           NavigationLink {
-            ExercisesView(library: library, insights: flow.insights)
+            ExercisesView(library: library, insights: flow.insights).todayZoom("lib.all", in: zoom)
           } label: {
             Text("workoutshome.seeall")
               .font(DS.TextStyle.footnote.weight(.semibold))
               .foregroundStyle(Self.accent)
               .frame(minHeight: 44)
           }
+          .matchedTransitionSource(id: "lib.all", in: zoom)
         }
         .padding(.horizontal, 4)
         .padding(.top, DS.Spacing.sm)
@@ -477,20 +496,22 @@ struct WorkoutsHomeView: View {
     VStack(spacing: 0) {
       if flow.history != nil || flow.today.library != nil {
         NavigationLink {
-          TemplatesHistoryView(flow: flow)
+          TemplatesHistoryView(flow: flow).todayZoom("tool.templates", in: zoom)
         } label: {
           Self.toolRow("dumbbell.fill", String(localized: "wh.templatesHistory"), sub: templatesLine)
         }
         .buttonStyle(.plain)
+        .matchedTransitionSource(id: "tool.templates", in: zoom)
       }
       if let insights = flow.insights {
         Divider().padding(.leading, 58).opacity(0.6)
         NavigationLink {
-          ExerciseInsightView(insights: insights, today: flow.today)
+          ExerciseInsightView(insights: insights, today: flow.today).todayZoom("tool.insight", in: zoom)
         } label: {
           Self.toolRow("chart.line.uptrend.xyaxis", String(localized: "workoutshome.insight"), sub: nil)
         }
         .buttonStyle(.plain)
+        .matchedTransitionSource(id: "tool.insight", in: zoom)
       }
     }
     .clipShape(RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous))
@@ -569,6 +590,8 @@ struct MuscleGrid: View {
   var insights: InsightBook?
   @Environment(\.locale) private var locale
   @State private var expanded = false
+  /// Ô nhóm cơ phóng thành thư viện lọc theo nhóm ấy (03/12).
+  @Namespace private var zoom
 
   private var lang: MuscleGroup.Language { MuscleGroup.Language(locale: locale) }
 
@@ -583,11 +606,12 @@ struct MuscleGrid: View {
       LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: DS.Spacing.sm), count: 3), spacing: DS.Spacing.sm) {
         ForEach(tiles, id: \.self) { g in
           NavigationLink {
-            ExercisesView(library: library, only: g, insights: insights)
+            ExercisesView(library: library, only: g, insights: insights).todayZoom("mg.\(g)", in: zoom)
           } label: {
             tile(g, count: counts[g] ?? 0)
           }
           .buttonStyle(TodayPressStyle())
+          .matchedTransitionSource(id: "mg.\(g)", in: zoom)
         }
       }
       Button {

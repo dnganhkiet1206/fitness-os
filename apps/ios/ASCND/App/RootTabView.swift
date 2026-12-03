@@ -96,7 +96,7 @@ struct RootTabView: View {
     .onChange(of: links?.pending, initial: true) { _, _ in
       guard let target = links?.take() else { return }
       selection = AppTab(target.tab)
-      if let page = PerformancePage(target.tab) { performance.page = page }
+      if let page = PerformancePage(target.tab) { performance.select(page) }
       if case .screen(let screen) = target { linked = screen }
       if target.tab == .community { openCommunity = true }
     }
@@ -111,7 +111,7 @@ struct RootTabView: View {
   /// chỉ mở tab) — cùng đường với "Bắt đầu" ở Hôm nay.
   private func openTodaysSession() {
     selection = .performance
-    performance.page = .workouts
+    performance.select(.workouts)
     launchWorkout = true
   }
 
@@ -125,7 +125,7 @@ struct RootTabView: View {
 
   private func logWorkoutInTraining() {
     selection = .performance
-    performance.page = .workouts
+    performance.select(.workouts)
     linked = .logWorkout
   }
 }

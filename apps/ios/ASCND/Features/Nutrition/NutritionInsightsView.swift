@@ -211,6 +211,8 @@ struct NutritionInsightsView: View {
 /// Lối "Xem xu hướng 7 ngày" + sổ thuộc MÀN.
 struct InsightsRoute: Hashable {
   let userId: String
+  /// Id nguồn zoom khi mở từ nút tròn "7 ngày" (03/12); `nil` = đẩy thường.
+  var zoom: String? = nil
 }
 
 struct InsightsScreen: View {

@@ -33,6 +33,8 @@ struct TodayOverloadStack<Hero: View>: View {
   let onMainAction: () -> Void
   /// Chạm thẻ tăng tải → trang Tiến bộ từng bài (Kiệt 01/11). `nil` = thẻ chỉ để xem.
   var onOpenLoad: (() -> Void)? = nil
+  /// Không gian zoom của Hôm nay: thẻ tăng tải phóng thành trang Tiến bộ từng bài (03/12).
+  var zoom: Namespace.ID? = nil
   /// Thẻ việc chính; `true` = kèm dòng "vuốt để xem" (chỉ để đo khung cũ).
   @ViewBuilder var hero: (_ withHint: Bool) -> Hero
 
@@ -165,7 +167,9 @@ struct TodayOverloadStack<Hero: View>: View {
         if shown > 0 {
           switch backs[shown - 1] {
           case .coach(let card): card
-          case .load(let items): TodayOverloadCard(items: items, onOpen: onOpenLoad)
+          case .load(let items):
+            TodayOverloadCard(items: items, onOpen: onOpenLoad)
+              .modifier(ZoomSource(id: "overload", space: zoom))
           }
         }
       }
