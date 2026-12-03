@@ -84,7 +84,7 @@ final class KoaAccessibilityAuditTests: XCTestCase {
     // Tắt bằng nút "App" ở góc rồi về Hôm nay. Simulator của CI luôn mới nên không gặp.
     // Tập luyện nằm trong tab Performance (Kiệt 03/12); trang mở đầu là Tập luyện trừ khi đã đổi thứ tự.
     app.tabBars.buttons["Performance"].tap()
-    let workouts = app.buttons["performance.page.workouts"]
+    let workouts = app.buttons["performance.page.workouts"].firstMatch
     if workouts.waitForExistence(timeout: 5) { workouts.tap() }
     if app.buttons["App"].waitForExistence(timeout: 3) { app.buttons["App"].tap() }
     app.tabBars.buttons["Today"].tap()

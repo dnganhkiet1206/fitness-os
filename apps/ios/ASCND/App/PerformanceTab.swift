@@ -132,9 +132,12 @@ struct PerformanceSwitcher: View {
   @Environment(AppServices.self) private var services: AppServices?
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.dynamicTypeSize) private var typeSize
+  /// Trang ẩn không vẽ hàng nút: hai bản cùng định danh làm VoiceOver / UI test thấy nút trùng
+  /// (CI a11y #1064: "Multiple matching elements found").
+  @Environment(\.performanceShown) private var shown
 
   var body: some View {
-    if let nav {
+    if let nav, shown {
       let order = nav.order
       Group {
         if typeSize.isAccessibilitySize {

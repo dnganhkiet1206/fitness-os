@@ -729,7 +729,7 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
 
 **Tab Performance (03/12/2026, nhánh `claude/performance-tab`, Kiệt chọn kiểu nút Trung tâm điều khiển, ⇄ ở giữa, tên "Performance" ở mọi ngôn ngữ; mock `docs/design/mocks/performance-tab.html`):** Tập luyện và Dinh dưỡng gộp một tab (`PerformanceTab`), thanh tab còn Hôm nay · Performance · Tiến bộ. Hai trang cùng sống trong một `ZStack` (giữ cuộn / màn con), trang ẩn không nhận chạm và VoiceOver; Dinh dưỡng đọc lại khi được chọn. Thứ tự nhớ theo tài khoản trên máy (`UserDefaults` `performance.first.<userId>`), không lên máy chủ. Tổng kết tuần chuyển từ Tiến bộ (hàng ở "Thêm") sang nút tròn, vẫn chỉ hiện khi function AI có. Link `ascnd://workouts` / `nutrition` không đổi, mở đúng trang.
 - **Lệch mock:** hai nút chưa có dòng phụ (buổi hôm nay / kcal còn lại) và nút tròn chưa có chấm "tuần mới chưa xem" — cần nguồn số liệu riêng, để sau nếu Kiệt muốn.
-- **Rủi ro chưa kiểm:** hai `ScrollView` cùng sống: `tabBarMinimizeBehavior(.onScrollDown)` có thể bám nhầm cuộn của trang ẩn; thanh nhoè trạng thái (`statusBarScrim`) của trang ẩn.
+- **Rủi ro chưa kiểm:** hai `ScrollView` cùng sống: `tabBarMinimizeBehavior(.onScrollDown)` có thể bám nhầm cuộn của trang ẩn; thanh nhoè trạng thái (`statusBarScrim`) của trang ẩn. CI a11y lần đầu thấy hàng nút của CẢ HAI trang dù trang ẩn có `accessibilityHidden` (qua `NavigationStack` có thể không ăn): nay trang ẩn không vẽ hàng nút; VoiceOver có còn đọc nội dung trang ẩn hay không thì chưa biết, cần kiểm trên máy.
 - **NOT RUN:** build và chạy trên simulator / iPhone thật (máy này không có Xcode, dựa vào CI `app-macos`); VoiceOver trên hàng nút; chữ cỡ trợ năng (hàng nút xếp dọc); Giảm chuyển động khi đổi chỗ.
 
 ## 5. Lịch sử thay đổi sổ
