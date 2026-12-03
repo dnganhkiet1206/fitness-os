@@ -85,9 +85,24 @@ final class DayTileOrderTests: XCTestCase {
   }
 
   func testLateNightAfterBedtimeIsDayOrder() {
-    // 2:00 sáng, dậy 7:00: không phải "vừa dậy", không phải khung tập.
-    XCTAssertEqual(order(2), [.meal, .water, .sleep, .workout])
+    // 2:00 sáng, dậy 7:00: không phải "vừa dậy", không phải khung tập; đã là giờ ngủ nên thẻ ngủ cuối.
+    XCTAssertEqual(order(2), [.meal, .water, .workout, .sleep])
     XCTAssertEqual(DayTileOrder.waterPaceMl(.init(now: 2, states: allTodo, waterTargetMl: 2000)), 2000)
+  }
+
+  // Kiệt 03/12: giấc ngủ ưu tiên sau khi dậy, không ưu tiên ghi vào giờ đi ngủ.
+  func testBedtimeNeverPutsSleepFirst() {
+    let s: [DayCheckIn.Item: DayCheckIn.State] = [.sleep: .todo, .meal: .done, .water: .done, .workout: .done]
+    // 22:00, mọi thứ khác đã xong: thẻ ngủ là việc duy nhất còn mở nhưng vẫn đứng cuối.
+    XCTAssertEqual(order(22, states: s, waterMl: 2000, kcal: 2000), [.meal, .water, .workout, .sleep])
+    XCTAssertEqual(order(23.5, states: s, waterMl: 2000, kcal: 2000).last, .sleep)
+    // 20:00 chưa tới giờ ngủ (dậy 7:00, ngủ 23:00, trước 2 giờ): vẫn là việc chưa xong, lên đầu.
+    XCTAssertEqual(order(20, states: s, waterMl: 2000, kcal: 2000).first, .sleep)
+    // Sáng hôm sau vừa dậy: lên đầu lại.
+    XCTAssertEqual(order(7.1, states: s, waterMl: 0, kcal: 0).first, .sleep)
+    XCTAssertTrue(DayTileOrder.bedtime(.init(now: 21, states: allTodo)))
+    XCTAssertFalse(DayTileOrder.bedtime(.init(now: 20.9, states: allTodo)))
+    XCTAssertTrue(DayTileOrder.bedtime(.init(now: 6.9, states: allTodo)))
   }
 
   func testHourParsing() {

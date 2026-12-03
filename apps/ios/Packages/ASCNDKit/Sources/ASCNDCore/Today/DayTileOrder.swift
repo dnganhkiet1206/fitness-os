@@ -9,7 +9,9 @@ public import Foundation
 /// 2. After that: meal, water, sleep, workout.
 /// 3. Around the planned workout (1 h before → 3 h after): meal, water, workout, sleep —
 ///    an unfed user still eats and drinks before training.
-/// 4. "Settled" tiles go after open ones, keeping the phase order among themselves, but each
+/// 4. Bedtime (from `bedtimeLead` hours before bed until the next wake): an unlogged sleep tile
+///    goes last — sleep is logged after waking, never pushed at bedtime (Kiệt 03/12/2026).
+/// 5. "Settled" tiles go after open ones, keeping the phase order among themselves, but each
 ///    sort re-checks whether a logged tile is really settled: water behind the pace of its
 ///    target, or meals behind the pace of the calorie target, stay open. Rest day goes last.
 ///
@@ -33,6 +35,10 @@ public enum DayTileOrder {
   public static let awakeHours = 16.0
   /// Water should be fully drunk this many hours after waking (2 h before bed).
   public static let waterDoneByHours = 14.0
+  /// Bedtime starts this many hours before bed (`awakeHours` after waking: 21:00 for wake 7:00).
+  /// Từ đây tới giờ dậy hôm sau, thẻ Giấc ngủ chưa ghi xuống cuối (Kiệt 03/12: không ưu tiên ghi ngủ
+  /// vào giờ đi ngủ).
+  public static let bedtimeLead = 2.0
   /// A logged tile counts as settled when at least this share of its paced amount is reached.
   public static let paceSlack = 0.7
 
@@ -124,8 +130,14 @@ public enum DayTileOrder {
     let base = phaseOrder(phase(c))
     let rest = base.filter { c.states[$0] == .rest }
     let live = base.filter { c.states[$0] != .rest }
-    return live.filter { !settled($0, c) } + live.filter { settled($0, c) } + rest
+    let open = live.filter { !settled($0, c) }
+    // Giờ đi ngủ: thẻ ngủ chưa ghi đứng sau cả việc đã xong — kể cả khi nó là việc duy nhất còn mở.
+    let lateSleep = bedtime(c) ? open.filter { $0 == .sleep } : []
+    return open.filter { !lateSleep.contains($0) } + live.filter { settled($0, c) } + lateSleep + rest
   }
+
+  /// From `bedtimeLead` hours before bed until the next wake. Giờ đi ngủ → sáng hôm sau.
+  public static func bedtime(_ c: Context) -> Bool { awake(c) >= awakeHours - bedtimeLead }
 
   // MARK: - Workout hour of a weekday (learned from logged sessions)
 
