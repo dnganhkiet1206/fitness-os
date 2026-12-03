@@ -94,4 +94,39 @@ final class DayTileOrderTests: XCTestCase {
     XCTAssertEqual(DayTileOrder.hour("06:30:00"), 6.5)
     XCTAssertNil(DayTileOrder.hour(nil))
   }
+
+  // MARK: - Giờ tập theo thứ trong tuần (học từ buổi đã ghi)
+
+  private let utc = TimeZone(identifier: "UTC")!
+  private func row(_ iso: String) -> JSONValue { .object(["date_time": .string(iso)]) }
+  private func day(_ s: String) -> LocalDate { LocalDate(s)! }
+
+  func testWorkoutHourPerWeekday() {
+    // 2026-11-17 và 24 là thứ Ba (tập 6:30); 19 và 26 là thứ Năm (tập 18:00).
+    let rows = [
+      row("2026-11-17T06:30:00Z"), row("2026-11-24T06:30:00Z"),
+      row("2026-11-19T18:00:00Z"), row("2026-11-26T18:00:00Z"),
+    ]
+    XCTAssertEqual(DayTileOrder.workoutHour(sessions: rows, on: day("2026-12-01"), in: utc)!, 6.5, accuracy: 0.01)
+    XCTAssertEqual(DayTileOrder.workoutHour(sessions: rows, on: day("2026-12-03"), in: utc)!, 18, accuracy: 0.01)
+    XCTAssertNil(DayTileOrder.workoutHour(sessions: rows, on: day("2026-12-02"), in: utc), "thứ Tư chưa có buổi")
+  }
+
+  func testWorkoutHourNeedsTwoSessionsAndConsistency() {
+    XCTAssertNil(DayTileOrder.workoutHour(sessions: [row("2026-11-24T06:30:00Z")], on: day("2026-12-01"), in: utc))
+    // 6:00 và 18:00 cùng thứ Ba: tản mát, không đoán.
+    let scattered = [row("2026-11-17T06:00:00Z"), row("2026-11-24T18:00:00Z")]
+    XCTAssertNil(DayTileOrder.workoutHour(sessions: scattered, on: day("2026-12-01"), in: utc))
+    // Quanh nửa đêm: 23:30 và 0:30 → 0:00, không phải 12:00.
+    let midnight = [row("2026-11-17T23:30:00Z"), row("2026-11-24T00:30:00Z")]
+    let h = DayTileOrder.workoutHour(sessions: midnight, on: day("2026-12-01"), in: utc)!
+    XCTAssertEqual(min(h, 24 - h), 0, accuracy: 0.01)
+  }
+
+  func testWorkoutHourUsesLocalTime() {
+    let hcm = TimeZone(identifier: "Asia/Ho_Chi_Minh")!
+    // 09:00Z = 16:00 giờ VN, thứ Ba.
+    let rows = [row("2026-11-17T09:00:00Z"), row("2026-11-24T09:00:00Z")]
+    XCTAssertEqual(DayTileOrder.workoutHour(sessions: rows, on: day("2026-12-01"), in: hcm)!, 16, accuracy: 0.01)
+  }
 }
