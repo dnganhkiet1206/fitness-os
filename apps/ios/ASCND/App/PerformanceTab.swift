@@ -362,25 +362,24 @@ struct PerformanceSwitcher: View {
 
   // MARK: - Liquid Glass (iOS 26)
 
-  /// Khoảng tách của trang đang chọn khỏi khớp ⇄. Lớn hơn `blend` nên giọt đang chọn đứng riêng;
-  /// trên đường tách / dính khoảng cách đi qua dưới `blend` nên kính chảy vào nhau như giọt nước.
-  private let gap: CGFloat = 12
-  /// Hai mảnh kính gần hơn khoảng này thì hoà làm một (`GlassEffectContainer(spacing:)`).
-  private let blend: CGFloat = 6
-  /// Khớp ⇄ tròn nối giữa hai trang.
-  private let hinge: CGFloat = 34
+  /// Khoảng cách đều giữa mỗi viên trang và khớp ⇄ (Kiệt 03/12: khớp dính lệch vào một bên "kỳ").
+  private let gap: CGFloat = 8
+  /// Hai mảnh kính gần hơn khoảng này thì hoà làm một — nhỏ hơn `gap` nên ba mảnh luôn đứng riêng.
+  private let blend: CGFloat = 4
+  /// Khớp ⇄ tròn giữa hai trang.
+  private let hinge: CGFloat = 36
   @Namespace private var liquid
   /// Nhịp phồng của cả hàng khi đổi trang: 0 → 1 → 0 (như đảo nhịp trong trình xem 3D).
   @State private var pulse: CGFloat = 0
   /// Số lần bấm ⇄: khớp xoay nửa vòng mỗi lần.
   @State private var turns = 0
 
-  /// Hàng nút bằng Liquid Glass, cùng quy ước với đảo nhịp của trình xem 3D (Kiệt 03/12: "giống
-  /// Dynamic Island như trong 3D", "dùng liquid glass", nền chọn "không nên trượt sang", "thiết kế lại
-  /// nút swap"): hai trang là hai viên kính, giữa là khớp ⇄ tròn nhỏ. Trang KHÔNG chọn dính vào khớp
-  /// (hoà làm một khối kính, eo ở khớp); trang đang chọn TÁCH ra thành giọt kính màu của trang. Đổi
-  /// trang chỉ dịch khoảng cách — kính tự chảy tách / dính, không dựng lại (đổi nhóm `glassEffectUnion`
-  /// làm kính nhoè, mất chữ — soát 03/12). Bấm ⇄: khớp xoay nửa vòng, hai viên đổi chỗ cho nhau.
+  /// Hàng nút bằng Liquid Glass (Kiệt 03/12: "giống Dynamic Island như trong 3D", "dùng liquid glass",
+  /// nền chọn "không nên trượt sang", "thiết kế lại nút swap", khớp dính lệch "kỳ"): hai viên kính
+  /// trang và khớp ⇄ tròn đứng riêng, cách đều. Trang đang chọn: kính nhuộm màu trang, nảy một nhịp
+  /// như đảo nhịp 3D; đổi trang thì màu chảy sang viên kia — không có nền nào trượt ngang. Bấm ⇄:
+  /// khớp xoay nửa vòng, chữ hai trang trượt chéo qua nhau, kính đứng yên. KHÔNG đổi nhóm
+  /// `glassEffectUnion` / không đổi chỗ viên kính trong cây view: kính tan rồi dựng lại, nhoè, mất chữ.
   @available(iOS 26.0, *)
   private func liquidRow(_ order: [PerformancePage], _ nav: PerformanceNav) -> some View {
     GlassEffectContainer(spacing: blend) {
@@ -388,7 +387,7 @@ struct PerformanceSwitcher: View {
         // Hai CHỖ cố định (trái / phải): đổi thứ tự thì kính đứng yên, chỉ chữ trượt chéo qua khớp —
         // để hai viên đổi chỗ thật thì kính tan rồi dựng lại (soát 03/12).
         liquidSegment(order[0], nav, slot: 0)
-        liquidHinge(nav)
+        liquidHinge(nav).padding(.horizontal, gap)
         liquidSegment(order[1], nav, slot: 1)
         weeklyButton(nav, liquid: true)
           .padding(.leading, DS.Spacing.md)
@@ -422,7 +421,7 @@ struct PerformanceSwitcher: View {
     .glassEffect(.regular.interactive(), in: .circle)
     .glassEffectID("swap", in: liquid)
     .frame(minWidth: 44, minHeight: 44)
-    .padding(.horizontal, -5)
+    .padding(.horizontal, -4)
     .accessibilityLabel(Text("performance.swap"))
     .accessibilityHint(Text("performance.swap.hint"))
     .accessibilityIdentifier(shown ? "performance.swap" : "")
@@ -450,7 +449,14 @@ struct PerformanceSwitcher: View {
     .buttonStyle(.plain)
     .glassEffect(on ? .regular.tint(p.tint.opacity(0.22)).interactive() : .regular.interactive(), in: .capsule)
     .glassEffectID("slot\(slot)", in: liquid)
-    .padding(leading ? .trailing : .leading, on ? gap : 0)
+    // Viên vừa được chọn nảy một nhịp (co lại rồi bung quá một chút) — như đảo nhịp 3D đổi pha.
+    .keyframeAnimator(initialValue: CGFloat(1), trigger: reduceMotion ? false : on) { view, k in
+      view.scaleEffect(on ? k : 1)
+    } keyframes: { _ in
+      SpringKeyframe(0.94, duration: 0.12, spring: .snappy)
+      SpringKeyframe(1.05, duration: 0.18, spring: .snappy)
+      SpringKeyframe(1, duration: 0.3, spring: .bouncy)
+    }
     .accessibilityAddTraits(on ? .isSelected : [])
     .accessibilityIdentifier(shown ? "performance.page.\(p.rawValue)" : "")
   }
