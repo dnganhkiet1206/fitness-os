@@ -570,12 +570,12 @@ struct PerformanceSwitcher: View {
       let link = NavigationLink {
         WeeklyReviewView(book: weekly, lang: services.preferences.lang)
       } label: {
-        // Vẽ lại 03/12: lịch có dấu tích (tổng kết tuần), hai lớp màu.
+        // Vẽ lại 03/12: lịch có dấu tích (tổng kết tuần); màu đen như các nút tròn khác (Kiệt 03/12).
         Image(systemName: "calendar.badge.checkmark")
           .font(.system(size: 18, weight: .semibold))
-          .symbolRenderingMode(.hierarchical)
+          .symbolRenderingMode(.monochrome)
           .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-          .foregroundStyle(DS.Color.metricBlue.swiftUI)
+          .foregroundStyle(DS.Color.foreground.swiftUI)
           .frame(width: height, height: height)
           .background { if !isLiquid { glass(Circle()) } }
           .contentShape(Circle())
