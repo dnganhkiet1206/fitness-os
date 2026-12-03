@@ -355,6 +355,9 @@ public final class SleepLogger {
   public private(set) var healthNight: JSONValue?
   /// Hôm nay đã có giấc chính (ghi tay hay Health) — "Ghi hôm nay" không hỏi lại.
   public private(set) var hasNight = false
+  /// Wake time of today's main sleep (manual or Apple Health); `nil` when none is logged yet.
+  /// Giờ dậy thật của giấc chính hôm nay — cho thứ tự thẻ "Hôm nay của bạn" (`DayTileOrder`).
+  public private(set) var wakeToday: SleepLog.Clock?
   public private(set) var loaded = false
   public private(set) var submitting = false
   public private(set) var done = false
@@ -398,6 +401,7 @@ public final class SleepLogger {
     let main = rows.flatMap(DailyLog.mainSleep)
     healthNight = SleepLog.fromHealth(main) ? main : nil
     hasNight = main != nil
+    wakeToday = SleepLog.millis(main?["waketime"]).map { SleepLog.clock(EpochMillis($0), in: timeZone) }
     loaded = true
   }
 

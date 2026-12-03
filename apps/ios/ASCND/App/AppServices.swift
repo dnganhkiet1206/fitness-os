@@ -1297,6 +1297,13 @@ final class AppServices {
 
   /// Ghi giấc ngủ (#527 `log-sleep`): đọc / ghi `sleep_logs` và dựng lại
   /// `daily_logs` qua `RowStore`; mất mạng xếp outbox kind `sleep`.
+  /// Giờ các buổi tập 8 tuần gần đây (`DayTileOrder.workoutHistoryQuery`) — học giờ tập theo
+  /// thứ trong tuần cho thứ tự thẻ "Hôm nay của bạn". Đọc hỏng / không có máy chủ → `nil`.
+  func loadWorkoutTimes(userId: String, today: LocalDate) async -> [JSONValue]? {
+    guard let rows else { return nil }
+    return try? await rows.select(DayTileOrder.workoutHistoryQuery(userId: userId, today: today, in: .current))
+  }
+
   func makeSleepLogger(userId: String) -> SleepLogger? {
     guard let rows else { return nil }
     let sync = self.sync

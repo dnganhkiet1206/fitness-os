@@ -125,6 +125,12 @@ struct TodayExtras<Plan: View>: View {
   /// tới khi camera đóng hẳn, rồi mở màn ghi bữa điền sẵn.
   /// Giờ ngủ quen cho nút "Ghi 23:00–7:00" trên thẻ Giấc ngủ.
   @State private var sleepHabit: (bed: SleepLog.Clock, wake: SleepLog.Clock)?
+  /// Giờ dậy thật đêm qua (giấc chính hôm nay) và giờ dậy quen (`nil` khi chưa đủ đêm — khác
+  /// `sleepHabit`, vốn rơi về 7:00), cho thứ tự thẻ (`DayTileOrder`).
+  @State private var wakeToday: SleepLog.Clock?
+  @State private var usualWake: SleepLog.Clock?
+  /// Giờ tập quen của đúng thứ hôm nay, học từ các buổi đã ghi (`DayTileOrder.workoutHour`).
+  @State private var weekdayWorkoutHour: Double?
   @State private var sleepNote: String?
   @State private var scanningFood = false
   @State private var scanningBarcode = false
@@ -710,7 +716,13 @@ struct TodayExtras<Plan: View>: View {
       await sleep.loadUsual()
       sleepFromHealth = sleep.healthNight != nil
       sleepHabit = sleep.habit
+      wakeToday = sleep.wakeToday
+      usualWake = sleep.usual?.wake
       sleep.close()
+    }
+    let today = Self.today()
+    if let rows = await services.loadWorkoutTimes(userId: userId, today: today) {
+      weekdayWorkoutHour = DayTileOrder.workoutHour(sessions: rows, on: today, in: .current)
     }
   }
 
@@ -1126,10 +1138,10 @@ struct TodayExtras<Plan: View>: View {
     return order.compactMap { item in tiles.first { $0.item == item } }
   }
 
-  /// Thứ tự thẻ nên có lúc này (`DayTileOrder`). Giờ dậy: giờ dậy quen của các đêm đã ghi
-  /// (`sleepHabit`) → giờ dậy tự lưu trong hồ sơ → 7:00. Giờ tập: giờ người dùng tự đặt
-  /// ("Mình tập sau khi…", `TrainingCue`) → giờ quen hoàn thành buổi tập (`HabitHours`) → 18:00
-  /// khi hôm nay có buổi (mặc định ghi trong `DayTileOrder`).
+  /// Thứ tự thẻ nên có lúc này (`DayTileOrder`). Giờ dậy: giờ dậy thật đêm qua (giấc chính hôm
+  /// nay) → giờ dậy quen của các đêm đã ghi → giờ dậy tự lưu trong hồ sơ → 7:00. Giờ tập: giờ người
+  /// dùng tự đặt ("Mình tập sau khi…", `TrainingCue`) → giờ tập quen của đúng thứ hôm nay (học từ
+  /// buổi đã ghi) → giờ quen hoàn thành buổi tập (`HabitHours`) → 18:00 khi hôm nay có buổi.
   private func desiredDayOrder(_ room: MascotRoomController) -> [DayCheckIn.Item] {
     let s = TodayDay.merging(
       room.signals, localWaterMl: water?.loaded == true ? water?.totalMl : nil,
@@ -1140,12 +1152,14 @@ struct TodayExtras<Plan: View>: View {
       if let h = UITestMode.dayHour { now = h }
     #endif
     let p = profile?.profile
-    let wake = sleepHabit.map { Double($0.wake.hour) + Double($0.wake.minute) / 60 }
+    let hour = { (c: SleepLog.Clock) in Double(c.hour) + Double(c.minute) / 60 }
+    let wake = wakeToday.map(hour) ?? usualWake.map(hour)
       ?? (p?.sleepTargetWaketimeSet == true ? DayTileOrder.hour(p?.sleepTargetWaketime) : nil)
       ?? DayTileOrder.defaultWakeHour
     return DayTileOrder.order(.init(
       now: now, wake: wake,
       workout: services.trainingCue(userId: room.userId).map { Double($0.clock.hour) + Double($0.clock.minute) / 60 }
+        ?? weekdayWorkoutHour
         ?? services.habitHours.habit(.workout, userId: room.userId)?.hour,
       states: dayStates(room), waterMl: s?.waterMl ?? 0, waterTargetMl: TodayDay.waterTarget(s),
       kcal: s?.kcal ?? 0, kcalTarget: NutritionToday.calorieTarget(p)))
