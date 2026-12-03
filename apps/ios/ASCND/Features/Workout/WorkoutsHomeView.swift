@@ -68,11 +68,16 @@ struct WorkoutsHomeView: View {
   // MARK: - Đầu trang
 
   private var header: some View {
+    VStack(alignment: .leading, spacing: DS.Spacing.sm) {
+      titleRow
+      // Hàng nút của tab Performance (Kiệt 03/12); ngoài Performance không hiện gì.
+      PerformanceSwitcher()
+    }
+  }
+
+  private var titleRow: some View {
     HStack(spacing: DS.Spacing.sm) {
-      Text(String(localized: "tab.workouts"))
-        .font(.largeTitle.bold())
-        .foregroundStyle(DS.Color.foreground.swiftUI)
-        .accessibilityAddTraits(.isHeader)
+      PerformanceTitle(fallback: "tab.workouts")
       Spacer(minLength: 0)
       if let history = flow.history {
         NavigationLink {

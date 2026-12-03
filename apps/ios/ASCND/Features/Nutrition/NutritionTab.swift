@@ -35,6 +35,8 @@ struct NutritionTab: View {
   @State private var week: NutritionInsightsBook?
   @Environment(\.dynamicTypeSize) private var typeSize
   @Environment(\.scenePhase) private var scenePhase
+  /// Trang này đang hiện trong Performance: chuyển từ Tập luyện sang thì đọc lại như lúc đổi tab.
+  @Environment(\.performanceShown) private var shown
 
   var body: some View {
     NavigationStack {
@@ -125,6 +127,9 @@ struct NutritionTab: View {
       if phase == .active { rollDay() }
     }
     .onNewDay { rollDay() }
+    .onChange(of: shown) { _, now in
+      if now { Task { await reload() } }
+    }
   }
 
   private func rollDay() {
@@ -174,10 +179,8 @@ struct NutritionTab: View {
   private var header: some View {
     VStack(alignment: .leading, spacing: DS.Spacing.sm) {
       HStack(alignment: .center, spacing: DS.Spacing.sm) {
-        Text(String(localized: "tab.nutrition"))
-          .font(.largeTitle.bold())
-          .foregroundStyle(DS.Color.foreground.swiftUI)
-          .accessibilityAddTraits(.isHeader)
+        // Trong tab Performance (Kiệt 03/12) tiêu đề là "Performance", hàng nút nằm ngay dưới.
+        PerformanceTitle(fallback: "tab.nutrition")
         Spacer(minLength: 0)
         if let userId {
           // Nhật ký bữa ăn: hình cuốn sổ, không phải lịch (19/10, chủ dự án: "icon
@@ -190,6 +193,7 @@ struct NutritionTab: View {
             .accessibilityLabel(Text(String(localized: "nc.week")))
         }
       }
+      PerformanceSwitcher()
     }
     .frame(maxWidth: .infinity, alignment: .leading)
   }

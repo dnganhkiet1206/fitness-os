@@ -4,7 +4,7 @@ import SwiftUI
 
 /// Đích của tab Tiến bộ (trước là Trợ lý).
 enum AssistantRoute: Hashable {
-  case chat, weekly, steps, training, biometrics, sleep, goals, measure, photos, memory, trends, tools
+  case chat, steps, training, biometrics, sleep, goals, measure, photos, memory, trends, tools
   /// GĐ3: huy chương, Cộng đồng (bỏ khỏi thanh tab).
   case awards, community
   /// Tiến bộ theo trạng thái (mock bản 10): chi tiết một nhóm. Cân nặng & số đo mở từ hàng
@@ -56,7 +56,6 @@ struct AssistantTab: View {
   @State private var chat: CoachChat?
   @State private var signal: AssistantSignalBook?
   @State private var memory: CoachMemoryBook?
-  @State private var weekly: WeeklyReviewBook?
   @State private var biometrics: BiometricsBook?
   @State private var metrics: MetricHistoryBook?
   @State private var steps: StepsBook?
@@ -157,14 +156,7 @@ struct AssistantTab: View {
               .buttonStyle(.plain)
               Divider().padding(.leading, 58).opacity(0.6)
             }
-            if weekly != nil, weeklyAI {
-              NavigationLink(value: AssistantRoute.weekly) {
-                WorkoutsHomeView.toolRow(
-                  "calendar", String(localized: "assistant.tool.week"), sub: weekLine, tint: DS.Color.metricBlue.swiftUI)
-              }
-              .buttonStyle(.plain)
-              Divider().padding(.leading, 58).opacity(0.6)
-            }
+            // Tổng kết tuần chuyển sang nút tròn của tab Performance (Kiệt 03/12).
             NavigationLink(value: AssistantRoute.tools) {
               WorkoutsHomeView.toolRow(
                 "square.grid.2x2", String(localized: "assistant.alltools"), sub: nil, tint: DS.Color.metricBlue.swiftUI)
@@ -232,8 +224,6 @@ struct AssistantTab: View {
               logged: signal?.logged, onLogged: { await signal?.load() })
               .hidesQuickLog()
           }
-        case .weekly:
-          if let weekly { WeeklyReviewView(book: weekly, lang: lang) }
         case .steps:
           if let steps { StepsView(book: steps) }
         case .training:
@@ -305,7 +295,6 @@ struct AssistantTab: View {
       chat = services.makeCoachChat(userId: userId)
       signal = services.makeAssistantSignal(userId: userId, today: today)
       memory = services.makeCoachMemory(userId: userId)
-      weekly = services.makeWeeklyReview(userId: userId, today: today)
       biometrics = services.makeBiometricsBook(userId: userId)
       metrics = services.makeMetricHistory(userId: userId, today: today)
       steps = services.makeStepsBook(userId: userId, today: today)
@@ -367,7 +356,6 @@ struct AssistantTab: View {
       chat?.close()
       signal?.close()
       memory?.close()
-      weekly?.close()
       biometrics?.close()
       metrics?.close()
       steps?.close()
@@ -404,7 +392,6 @@ struct AssistantTab: View {
     let today = Self.today()
     Task {
       await signal?.move(to: today)
-      await weekly?.move(to: today)
       await progress?.move(to: today)
       await metrics?.move(to: today, kcalTarget: kcalTarget)
       await steps?.move(to: today)
@@ -502,18 +489,6 @@ struct AssistantTab: View {
     }
   }
 
-  // MARK: - Tuần này (GĐ3)
-
-  /// "2/6 buổi · +24 Gains" của tuần này — cùng `KoaWeek.summary` với màn Tổng kết tuần.
-  private var weekLine: String? {
-    guard let library = flow.today.library, let history = services.koaGainsHistory else { return nil }
-    let today = flow.today.today
-    let s = KoaWeek.summary(
-      weekStart: today.weekStart, today: today, library: library, history: history.days,
-      paused: services.koaPausedDay(userId: flow.today.userId, today: today), pauses: history.week.pauses)
-    return String(localized: "dp.week.count \(s.done) \(s.target)") + " · " + String(localized: "wr.plan.gains \(s.gains)")
-  }
-
   /// Ngày của bảng yếu tố: hôm nay nếu có điểm, không thì ngày gần nhất có điểm.
   private var readinessDate: LocalDate {
     if signal?.signal.readiness == nil, case .ready(let a) = metrics?.phase, metrics?.kind == .readiness,
@@ -545,9 +520,9 @@ struct AssistantTab: View {
     var id: AssistantRoute { route }
   }
 
-  /// Đã có trên trang Tiến bộ: Tổng kết tuần ở mục Thêm; Vận động và Giấc ngủ là
-  /// hàng Kết quả (màn đầy đủ mở từ chi tiết nhóm). Lưới phụ chỉ còn chỗ chưa hiện.
-  private static let shownOnFeed: Set<AssistantRoute> = [.weekly, .steps, .sleep]
+  /// Đã có trên trang Tiến bộ: Vận động và Giấc ngủ là hàng Kết quả (màn đầy đủ mở từ
+  /// chi tiết nhóm). Lưới phụ chỉ còn chỗ chưa hiện. Tổng kết tuần ở tab Performance (Kiệt 03/12).
+  private static let shownOnFeed: Set<AssistantRoute> = [.steps, .sleep]
 
   /// Công cụ của Trợ lý. Số đo / Ảnh tiến trình / Hiệu chỉnh mục tiêu đã có ở
   /// Tập luyện → Cơ thể — bỏ khỏi đây (15/10, audit toàn app: phần cơ thể bị chia
@@ -555,12 +530,6 @@ struct AssistantTab: View {
   private var availableTools: [Tool] {
     var out: [Tool] = []
     // Tổng kết tuần và trí nhớ coach cần edge function AI — ẩn khi chưa deploy.
-    if weekly != nil, weeklyAI {
-      out.append(
-        Tool(
-          route: .weekly, idName: "weekly", symbol: "calendar", tint: DS.Color.metricBlue.swiftUI,
-          label: String(localized: "assistant.tool.week"), hint: String(localized: "assistant.tool.week.hint")))
-    }
     if steps != nil {
       out.append(
         Tool(
@@ -594,8 +563,7 @@ struct AssistantTab: View {
     return out.filter { !Self.shownOnFeed.contains($0.route) }
   }
 
-  /// Tổng kết tuần / trí nhớ coach: mỗi lối chỉ nhìn function của nó (`AppServices.probeAI`).
-  private var weeklyAI: Bool { services.isAIDeployed(.weeklyReview) }
+  /// Trí nhớ coach chỉ nhìn function của nó (`AppServices.probeAI`).
   private var memoryAI: Bool { services.isAIDeployed(.coachMemory) }
 
   @ViewBuilder private var tools: some View {

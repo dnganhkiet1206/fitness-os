@@ -8,8 +8,12 @@ import SwiftUI
 /// (vai `.search`) gộp vào Tiến bộ.
 ///
 /// `progress` giữ giá trị `"assistant"` (link / dữ liệu cũ).
+///
+/// Kiệt 03/12: Tập luyện và Dinh dưỡng gộp thành một tab **Performance** (hai trang giữ nguyên,
+/// chọn bằng hàng nút ở đầu trang — `PerformanceTab`); Tổng kết tuần chuyển từ Tiến bộ sang đó.
+/// Thanh tab còn ba mục.
 enum AppTab: String, Hashable {
-  case today, workouts, nutrition
+  case today, performance
   case progress = "assistant"
 }
 
@@ -31,31 +35,30 @@ struct RootTabView: View {
   /// Tab đã mở Koa Coach (Hôm nay, Dinh dưỡng…): đóng chat thì về lại đó, không
   /// đứng ở Tiến bộ (Kiệt 21/10). `nil` khi chat mở từ chính Tiến bộ.
   @State private var coachReturn: AppTab?
+  /// Trang đang xem / thứ tự hai trang của Performance.
+  @State private var performance = PerformanceNav()
 
   var body: some View {
     TabView(selection: $selection) {
       Tab("tab.today", systemImage: "house", value: AppTab.today) {
         TodayTab(
-          onStartWorkout: {
-            selection = .workouts
-            launchWorkout = true
-          },
+          onStartWorkout: { openTodaysSession() },
           onLogWorkout: { logWorkoutInTraining() })
       }
       .accessibilityHint(Text(String(localized: "tab.today.hint")))
-      Tab("tab.workouts", systemImage: "dumbbell", value: AppTab.workouts) {
-        #if DEBUG
-          // Bản Debug: màn thật + các màn thử (Lab) cho Kiệt kiểm trên máy.
-          DebugWorkoutsTab(launch: $launchWorkout) { selection = .today }
-        #else
-          WorkoutsTab(launch: $launchWorkout) { selection = .today }
-        #endif
+      Tab("tab.performance", systemImage: "bolt.heart", value: AppTab.performance) {
+        PerformanceTab(nav: performance) {
+          #if DEBUG
+            // Bản Debug: màn thật + các màn thử (Lab) cho Kiệt kiểm trên máy.
+            DebugWorkoutsTab(launch: $launchWorkout) { selection = .today }
+          #else
+            WorkoutsTab(launch: $launchWorkout) { selection = .today }
+          #endif
+        } nutrition: {
+          NutritionTab()
+        }
       }
-      .accessibilityHint(Text(String(localized: "tab.workouts.hint")))
-      Tab("tab.nutrition", systemImage: "fork.knife", value: AppTab.nutrition) {
-        NutritionTab()
-      }
-      .accessibilityHint(Text(String(localized: "tab.nutrition.hint")))
+      .accessibilityHint(Text(String(localized: "tab.performance.hint")))
       Tab("tab.progress", systemImage: "chart.line.uptrend.xyaxis", value: AppTab.progress) {
         // Tiến bộ = Trợ lý cũ + Koa / Gains + Cơ thể + huy chương (GĐ3).
         AssistantTab(openCoach: $openCoach, openCommunity: $openCommunity) {
@@ -104,6 +107,7 @@ struct RootTabView: View {
     .onChange(of: links?.pending, initial: true) { _, _ in
       guard let target = links?.take() else { return }
       selection = AppTab(target.tab)
+      if let page = PerformancePage(target.tab) { performance.page = page }
       if case .screen(let screen) = target { linked = screen }
       if target.tab == .community { openCommunity = true }
     }
@@ -117,7 +121,8 @@ struct RootTabView: View {
   /// Buổi theo lịch hôm nay: sang Tập luyện, mở buổi nếu hôm nay có (không có thì
   /// chỉ mở tab) — cùng đường với "Bắt đầu" ở Hôm nay.
   private func openTodaysSession() {
-    selection = .workouts
+    selection = .performance
+    performance.page = .workouts
     launchWorkout = true
   }
 
@@ -130,7 +135,8 @@ struct RootTabView: View {
   }
 
   private func logWorkoutInTraining() {
-    selection = .workouts
+    selection = .performance
+    performance.page = .workouts
     linked = .logWorkout
   }
 }

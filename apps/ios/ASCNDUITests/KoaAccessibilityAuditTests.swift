@@ -80,9 +80,12 @@ final class KoaAccessibilityAuditTests: XCTestCase {
   /// KOA-T47: màn nghỉ giữa set của buổi tập (sau set đầu tiên).
   @MainActor func testRest() throws {
     let app = try launch()
-    // Máy dev có thể còn bật "Lab" ở tab Tập luyện (bản Debug, nhớ qua các lần mở): nó thay màn buổi tập.
+    // Máy dev có thể còn bật "Lab" ở trang Tập luyện (bản Debug, nhớ qua các lần mở): nó thay màn buổi tập.
     // Tắt bằng nút "App" ở góc rồi về Hôm nay. Simulator của CI luôn mới nên không gặp.
-    app.tabBars.buttons["Workouts"].tap()
+    // Tập luyện nằm trong tab Performance (Kiệt 03/12); trang mở đầu là Tập luyện trừ khi đã đổi thứ tự.
+    app.tabBars.buttons["Performance"].tap()
+    let workouts = app.buttons["performance.page.workouts"]
+    if workouts.waitForExistence(timeout: 5) { workouts.tap() }
     if app.buttons["App"].waitForExistence(timeout: 3) { app.buttons["App"].tap() }
     app.tabBars.buttons["Today"].tap()
     element(app, "today.plan.primary").tap()
