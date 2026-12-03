@@ -70,8 +70,9 @@ struct RootTabView: View {
     // Dải "Ghi nhanh" trên thanh tab (15/10) đã gỡ — Kiệt 03/12: "giờ không còn cần thiết".
     // Mọi việc của nó đã có chỗ khác: thẻ "Hôm nay của bạn" (bữa, nước, ngủ, tập), "Hỏi Koa"
     // và "Kể cho Koa" ở Hôm nay, trang Dinh dưỡng ("Ăn như hôm qua", ô tìm món), Tiến bộ ›
-    // Cơ thể (cân nặng). Thanh tab vẫn thu nhỏ khi cuộn.
-    .modifier(TabBarMinimizesOnScroll())
+    // Cơ thể (cân nặng). Thanh tab KHÔNG thu nhỏ khi cuộn nữa: thiếu dải phụ, `tabBarMinimizeBehavior`
+    // làm Hôm nay tự cuộn lên xuống liên tục (thu nhỏ → đổi vùng an toàn → trang tự cuộn → bung ra…)
+    // và dải thẻ "Hôm nay của bạn" đè lên ô "Kể cho Koa" (Kiệt báo 03/12, simulator xác nhận).
     .onChange(of: services.sessionRequest) { _, _ in openTodaysSession() }
     // "Ghi món khác" trên thông báo nhắc bữa (Kiệt 01/11): mở màn ghi bữa như Ghi nhanh.
     .onChange(of: services.mealLogRequest) { _, _ in linked = .logMeal(date: nil, meal: nil) }
@@ -185,16 +186,3 @@ struct RootTabView: View {
     }
   }
 #endif
-
-/// Shrinks the tab bar while the user scrolls down (iOS 26+); no-op on older systems.
-///
-/// Thanh tab thu nhỏ khi cuộn xuống (iOS 26). Trước 03/12 nằm trong dải Ghi nhanh đã gỡ.
-private struct TabBarMinimizesOnScroll: ViewModifier {
-  func body(content: Content) -> some View {
-    if #available(iOS 26, *) {
-      content.tabBarMinimizeBehavior(.onScrollDown)
-    } else {
-      content
-    }
-  }
-}
