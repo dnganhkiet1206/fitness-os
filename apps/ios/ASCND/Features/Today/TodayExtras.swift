@@ -141,6 +141,8 @@ struct TodayExtras<Plan: View>: View {
   /// Thí nghiệm có chủ đích đang chạy (E1, 30/11): một dòng dưới việc chính.
   @State private var koaTrial: KoaTrialState?
   @State private var planFailed = false
+  /// Thứ tự thẻ "Hôm nay của bạn" đang hiện; chỉ đổi khi người dùng không nhìn (`settleDayOrder`).
+  @State private var dayOrder: [DayCheckIn.Item] = []
 
   var body: some View {
     VStack(spacing: DS.Spacing.md) {
@@ -276,6 +278,8 @@ struct TodayExtras<Plan: View>: View {
           weighIn: weighInRow, onLogAll: { showsDayLog = true },
           onTap: tapItem, onWeight: { showsWeight = true })
           .todayEntrance(3)
+          .onAppear { settleDayOrder() }
+          .onDisappear { settleDayOrder() }
       }
       // Apple Health chỉ ở Cài đặt (18/10, chủ dự án): Hôm nay không có thẻ Health —
       // đồng bộ tự chạy (mở app + nền), người dùng không phải nghĩ tới nó.
@@ -493,6 +497,7 @@ struct TodayExtras<Plan: View>: View {
     }
     .onChange(of: scenePhase) { _, phase in
       if phase == .active { foreground() }
+      if phase == .background { settleDayOrder() }
     }
     // Để app mở qua nửa đêm: Hôm nay phải sang ngày mới ngay (24/10).
     .onNewDay { foreground() }
@@ -1115,16 +1120,42 @@ struct TodayExtras<Plan: View>: View {
       .init(item: .water, state: states[.water] ?? .todo, detail: waterText),
       .init(item: .workout, state: states[.workout] ?? .todo, detail: workout),
     ]
-    // Kiệt 17/11: thẻ ưu tiên theo thói quen sinh hoạt — việc vừa tới giờ quen lên đầu, đã xong
-    // xuống cuối (`DayTileOrder`). Giờ quen học trên máy (`HabitHours`), chưa có thì giờ mặc định.
-    let parts = Calendar.current.dateComponents([.hour, .minute], from: Date())
-    let now = Double(parts.hour ?? 12) + Double(parts.minute ?? 0) / 60
-    let quest: [DayCheckIn.Item: MascotRules.Quest] = [.sleep: .sleep, .meal: .meal, .water: .water, .workout: .workout]
-    let order = DayTileOrder.order(
-      tiles.map(\.item), states: states,
-      habitHour: { item in quest[item].flatMap { services.habitHours.habit($0, userId: room.userId)?.hour } },
-      now: now)
+    // Kiệt 30/11: thứ tự theo lịch riêng + giờ thực (`DayTileOrder`), nhưng chỉ ĐỔI khi người
+    // dùng không nhìn (`settleDayOrder`): log xong thẻ ở yên chỗ để còn bấm tiếp.
+    let order = dayOrder.count == tiles.count ? dayOrder : desiredDayOrder(room)
     return order.compactMap { item in tiles.first { $0.item == item } }
+  }
+
+  /// Thứ tự thẻ nên có lúc này (`DayTileOrder`). Giờ dậy: giờ dậy quen của các đêm đã ghi
+  /// (`sleepHabit`) → giờ dậy tự lưu trong hồ sơ → 7:00. Giờ tập: giờ người dùng tự đặt
+  /// ("Mình tập sau khi…", `TrainingCue`) → giờ quen hoàn thành buổi tập (`HabitHours`) → 18:00
+  /// khi hôm nay có buổi (mặc định ghi trong `DayTileOrder`).
+  private func desiredDayOrder(_ room: MascotRoomController) -> [DayCheckIn.Item] {
+    let s = TodayDay.merging(
+      room.signals, localWaterMl: water?.loaded == true ? water?.totalMl : nil,
+      pending: services.todayPending(userId: room.userId, today: room.today))
+    let parts = Calendar.current.dateComponents([.hour, .minute], from: Date())
+    var now = Double(parts.hour ?? 12) + Double(parts.minute ?? 0) / 60
+    #if DEBUG
+      if let h = UITestMode.dayHour { now = h }
+    #endif
+    let p = profile?.profile
+    let wake = sleepHabit.map { Double($0.wake.hour) + Double($0.wake.minute) / 60 }
+      ?? (p?.sleepTargetWaketimeSet == true ? DayTileOrder.hour(p?.sleepTargetWaketime) : nil)
+      ?? DayTileOrder.defaultWakeHour
+    return DayTileOrder.order(.init(
+      now: now, wake: wake,
+      workout: services.trainingCue(userId: room.userId).map { Double($0.clock.hour) + Double($0.clock.minute) / 60 }
+        ?? services.habitHours.habit(.workout, userId: room.userId)?.hour,
+      states: dayStates(room), waterMl: s?.waterMl ?? 0, waterTargetMl: TodayDay.waterTarget(s),
+      kcal: s?.kcal ?? 0, kcalTarget: NutritionToday.calorieTarget(p)))
+  }
+
+  /// Áp thứ tự mới lúc người dùng không nhìn thẻ: thẻ hiện ra (mở trang / quay lại tab /
+  /// lần mở sau), thẻ khuất (rời trang / đổi tab) và app vào nền.
+  private func settleDayOrder() {
+    guard let mascot, case .ready = mascot.phase else { return }
+    dayOrder = desiredDayOrder(mascot)
   }
 
   /// Dòng cân trong thẻ: chỉ khi đã lâu chưa cân (hoặc hôm nay vừa cân).
