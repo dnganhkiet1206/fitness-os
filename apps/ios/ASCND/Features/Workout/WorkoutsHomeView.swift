@@ -85,6 +85,8 @@ struct WorkoutsHomeView: View {
         } label: {
           Image(systemName: "clock.arrow.circlepath")
             .font(.body.weight(.semibold))
+            // Vòng 40 pt cố định: chặn cỡ biểu tượng ở cỡ chữ trợ năng (soát AX3 03/12).
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             .foregroundStyle(DS.Color.foreground.swiftUI)
             .frame(width: 40, height: 40)
             .background(Circle().fill(.thinMaterial))

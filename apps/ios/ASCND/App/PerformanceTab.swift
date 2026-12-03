@@ -39,7 +39,13 @@ enum PerformancePage: String, Hashable, CaseIterable {
 /// và Tổng kết tuần của nút tròn.
 @MainActor @Observable final class PerformanceNav {
   /// Trang đang hiện.
-  var page: PerformancePage = .workouts
+  var page: PerformancePage = .workouts {
+    didSet { if oldValue != page { hold(oldValue) } }
+  }
+  /// Trang vừa rời: vẫn vẽ đặc NẰM DƯỚI trong lúc trang mới hiện dần đè lên, rồi mới tắt (không
+  /// hoạt ảnh). Hai trang cùng mờ chéo thì đầu trang chung nhạt đi giữa chừng (soát 03/12).
+  private(set) var leaving: PerformancePage?
+  private var leaveTask: Task<Void, Never>?
   /// Trang đứng đầu hàng nút, cũng là trang mở đầu khi vào app.
   private(set) var first: PerformancePage = .workouts
   /// Tổng kết tuần của nút tròn; `nil` khi màn không dựng được (bảng chữ hỏng, chưa có kho).
@@ -62,6 +68,18 @@ enum PerformancePage: String, Hashable, CaseIterable {
     if let userId { UserDefaults.standard.set(first.rawValue, forKey: Self.key(userId)) }
   }
 
+  private func hold(_ old: PerformancePage) {
+    leaving = old
+    leaveTask?.cancel()
+    leaveTask = Task { [weak self] in
+      try? await Task.sleep(for: .milliseconds(360))
+      guard !Task.isCancelled else { return }
+      var t = Transaction()
+      t.disablesAnimations = true
+      withTransaction(t) { self?.leaving = nil }
+    }
+  }
+
   private static func key(_ userId: String) -> String { "performance.first.\(userId)" }
 }
 
@@ -74,6 +92,7 @@ struct PerformanceTab<Workouts: View, Nutrition: View>: View {
   @ViewBuilder var nutrition: Nutrition
   @Environment(WorkoutFlow.self) private var flow
   @Environment(AppServices.self) private var services
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
     ZStack {
@@ -81,6 +100,8 @@ struct PerformanceTab<Workouts: View, Nutrition: View>: View {
       page(.nutrition) { nutrition }
     }
     .environment(nav)
+    // Chạm nhẹ khi đổi trang (một lần, ở đây — hàng nút vẽ ở cả hai trang).
+    .sensoryFeedback(.selection, trigger: nav.page)
     .task(id: flow.today.userId) {
       let userId = flow.today.userId
       nav.load(userId: userId)
@@ -97,10 +118,16 @@ struct PerformanceTab<Workouts: View, Nutrition: View>: View {
     let shown = nav.page == p
     return content()
       .environment(\.performanceShown, shown)
-      .opacity(shown ? 1 : 0)
+      // Trang mới hiện dần đè lên trang vừa rời (vẫn đặc bên dưới, nền giấy của mỗi trang là nền
+      // đặc) — đầu trang chung không nhạt đi lúc đổi.
+      // Gộp trang thành một lớp trước khi mờ: không có nó SwiftUI mờ từng lớp (giấy rồi chữ), chữ
+      // của trang mới bị nền giấy của chính nó phủ nhạt giữa chừng.
+      .compositingGroup()
+      .opacity(shown || nav.leaving == p ? 1 : 0)
+      .animation(reduceMotion ? nil : .easeOut(duration: 0.28), value: shown)
       .allowsHitTesting(shown)
       .accessibilityHidden(!shown)
-      .zIndex(shown ? 1 : 0)
+      .zIndex(shown ? 2 : nav.leaving == p ? 1 : 0)
   }
 
   private static func today() -> LocalDate { LocalDate(SystemWallClock().nowMillis(), in: .current) }
@@ -121,102 +148,168 @@ struct PerformanceTitle: View {
     Text(nav == nil ? fallback : "tab.performance")
       .font(.largeTitle.bold())
       .foregroundStyle(DS.Color.foreground.swiftUI)
+      // Một dòng, co chữ thay vì ngắt giữa từ ("Performan / ce" ở cỡ AX3 — soát 03/12).
+      .lineLimit(1)
+      .minimumScaleFactor(0.5)
       .accessibilityAddTraits(.isHeader)
   }
 }
 
-/// Hàng nút kiểu Trung tâm điều khiển của iOS (Kiệt 03/12, ảnh mẫu): hai nút viên thuốc lớn, nút
-/// ⇄ ở giữa đổi chỗ một chạm, nút tròn Tổng kết tuần bên phải. Nút đang chọn sáng lên như công tắc bật.
+/// Page switcher of the Performance tab: one glass capsule holding both pages (the selected
+/// page sits on a raised highlight that slides between them), a small one-tap swap control in
+/// the middle, and the round Weekly Review button on the right.
+///
+/// Hàng nút (Kiệt 03/12: nút ⇄ ở giữa, chạm một lần là đổi). Soát lại 03/12 theo yêu cầu "gọn,
+/// premium": hai nút viên thuốc 56 pt + vòng màu quanh biểu tượng → một viên thuốc kính 48 pt kiểu
+/// segmented control của iOS. Sửa cùng lúc: "Dinh dưỡng" bị cắt "Dinh dư…" ở cỡ chữ mặc định, và
+/// biểu tượng tràn khỏi vòng 32 pt ở cỡ chữ trợ năng.
 struct PerformanceSwitcher: View {
   @Environment(PerformanceNav.self) private var nav: PerformanceNav?
   @Environment(AppServices.self) private var services: AppServices?
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.dynamicTypeSize) private var typeSize
-  /// Trang ẩn không vẽ hàng nút: hai bản cùng định danh làm VoiceOver / UI test thấy nút trùng
-  /// (CI a11y #1064: "Multiple matching elements found").
+  /// Hàng nút vẽ ở CẢ HAI trang (Kiệt 03/12: đổi trang không được nhảy) — hai bản trùng vị trí,
+  /// mờ chéo như một. Bản ở trang ẩn: không VoiceOver, không định danh (CI a11y #1064: "Multiple matching elements found").
   @Environment(\.performanceShown) private var shown
+  @Namespace private var selection
+
+  /// Chiều cao hàng; viên thuốc chừa 4 pt mỗi bên cho nền nút đang chọn.
+  private let height: CGFloat = 48
+  private let inset: CGFloat = 4
 
   var body: some View {
-    if let nav, shown {
+    if let nav {
       let order = nav.order
       Group {
         if typeSize.isAccessibilitySize {
-          // Chữ trợ năng: hai nút xếp dọc, ⇄ và Tổng kết tuần nằm dưới.
+          // Chữ trợ năng: hai trang xếp dọc trong một khối, ⇄ và Tổng kết tuần nằm dưới.
           VStack(spacing: DS.Spacing.sm) {
-            pill(order[0], nav)
-            pill(order[1], nav)
+            VStack(spacing: 0) {
+              segment(order[0], nav)
+              segment(order[1], nav)
+            }
+            .background { highlight(nav) }
+            .padding(inset)
+            .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+            .background(glass(RoundedRectangle(cornerRadius: 26, style: .continuous)))
             HStack(spacing: DS.Spacing.sm) {
-              swapButton(nav)
+              swapButton(nav, standalone: true)
               Spacer(minLength: 0)
               weeklyButton(nav)
             }
           }
         } else {
-          HStack(spacing: 6) {
-            pill(order[0], nav)
-            swapButton(nav)
-            pill(order[1], nav)
+          HStack(spacing: DS.Spacing.sm) {
+            HStack(spacing: 0) {
+              segment(order[0], nav)
+              swapButton(nav, standalone: false)
+              segment(order[1], nav)
+            }
+            .background { highlight(nav) }
+            .padding(inset)
+            .frame(height: height)
+            // Nền chọn giãn dài trên đường bay không được tràn sang nút Tổng kết tuần.
+            .clipShape(Capsule())
+            .background(glass(Capsule()))
             weeklyButton(nav)
           }
         }
       }
       .padding(.top, DS.Spacing.xs)
+      // Gắn thẳng lên hàng nút: `accessibilityHidden` của cả trang có thể không ăn qua
+      // `NavigationStack` (CI a11y lần đầu của #1064).
+      .accessibilityHidden(!shown)
     }
   }
 
-  private func pill(_ p: PerformancePage, _ nav: PerformanceNav) -> some View {
+  /// Lò xo kiểu Dynamic Island: nhanh, nảy rõ một nhịp. Ngoại lệ có chủ đích với token
+  /// `DSMotion` (Kiệt 03/12: "chuyển như Dynamic Island", "hiệu ứng vẫn chưa đã").
+  static let island: Animation = .spring(duration: 0.55, bounce: 0.38)
+
+  /// Nền nút đang chọn: MỘT viên thuốc duy nhất bay tới khung của nút mới (lò xo `island`), trên
+  /// đường bay kéo dài ra rồi co lại, nảy nhẹ — như Dynamic Island đổi hình. Reduce Motion: đổi
+  /// chỗ ngay, không giãn.
+  private func highlight(_ nav: PerformanceNav) -> some View {
+    let tint = nav.page.tint
+    return Capsule()
+      .fill(.regularMaterial)
+      .overlay(Capsule().fill(tint.opacity(0.12)))
+      .overlay(Capsule().strokeBorder(tint.opacity(0.35), lineWidth: 0.75))
+      .shadow(color: .black.opacity(0.08), radius: 4, y: 1)
+      .keyframeAnimator(initialValue: Morph(), trigger: reduceMotion ? nil : nav.page) { view, m in
+        view.scaleEffect(x: m.x, y: m.y)
+      } keyframes: { _ in
+        KeyframeTrack(\.x) {
+          SpringKeyframe(1.4, duration: 0.17, spring: .snappy)
+          SpringKeyframe(0.9, duration: 0.17, spring: .snappy)
+          SpringKeyframe(1, duration: 0.3, spring: .bouncy)
+        }
+        KeyframeTrack(\.y) {
+          SpringKeyframe(0.74, duration: 0.17, spring: .snappy)
+          SpringKeyframe(1.1, duration: 0.17, spring: .snappy)
+          SpringKeyframe(1, duration: 0.3, spring: .bouncy)
+        }
+      }
+      .matchedGeometryEffect(id: nav.page, in: selection, isSource: false)
+      .accessibilityHidden(true)
+  }
+
+  private struct Morph { var x: CGFloat = 1; var y: CGFloat = 1 }
+
+  /// Nền kính chung của khối nút: vật liệu mỏng + viền tóc.
+  private func glass<S: InsettableShape>(_ shape: S) -> some View {
+    shape.fill(.ultraThinMaterial)
+      .overlay(shape.strokeBorder(DS.Color.foreground.swiftUI.opacity(0.08), lineWidth: 0.75))
+  }
+
+  private func segment(_ p: PerformancePage, _ nav: PerformanceNav) -> some View {
     let on = nav.page == p
     return Button {
       guard nav.page != p else { return }
-      withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { nav.page = p }
+      withAnimation(reduceMotion ? nil : Self.island) { nav.page = p }
     } label: {
-      HStack(spacing: 8) {
+      HStack(spacing: 6) {
         Image(systemName: p.symbol)
-          .font(.body.weight(.semibold))
-          .foregroundStyle(on ? .white : p.tint)
-          .frame(width: 32, height: 32)
-          .background(Circle().fill(on ? p.tint : p.tint.opacity(0.16)))
-        Text(p.title)
           .font(.subheadline.weight(.semibold))
-          .foregroundStyle(DS.Color.foreground.swiftUI)
+          .foregroundStyle(on ? p.tint : DS.Color.foreground.swiftUI.opacity(0.5))
+          .symbolEffect(.bounce.up.byLayer, options: .speed(1.4), value: reduceMotion ? false : on)
+        Text(p.title)
+          .font(.subheadline.weight(on ? .semibold : .medium))
+          .foregroundStyle(DS.Color.foreground.swiftUI.opacity(on ? 1 : 0.62))
           .lineLimit(1)
-          .minimumScaleFactor(0.8)
-        Spacer(minLength: 0)
+          .minimumScaleFactor(0.85)
       }
-      .padding(.leading, 10)
-      .padding(.trailing, 8)
-      .frame(maxWidth: .infinity, minHeight: 56)
-      .background {
-        Capsule().fill(on ? AnyShapeStyle(Material.regularMaterial) : AnyShapeStyle(Material.ultraThinMaterial))
-        if on { Capsule().fill(p.tint.opacity(0.14)) }
-      }
-      .overlay(
-        Capsule().strokeBorder(on ? p.tint.opacity(0.55) : DS.Color.foreground.swiftUI.opacity(0.1), lineWidth: on ? 1.5 : 0.75)
-      )
+      .padding(.horizontal, 10)
+      .frame(maxWidth: .infinity, minHeight: height - inset * 2)
+      // Khung nguồn cho nền chọn (một nền duy nhất bay giữa hai nút — `highlight`).
+      .background { Color.clear.matchedGeometryEffect(id: p, in: selection) }
       .contentShape(Capsule())
     }
     .buttonStyle(TodayPressStyle())
     .accessibilityAddTraits(on ? .isSelected : [])
-    .accessibilityIdentifier("performance.page.\(p.rawValue)")
+    .accessibilityIdentifier(shown ? "performance.page.\(p.rawValue)" : "")
   }
 
-  private func swapButton(_ nav: PerformanceNav) -> some View {
+  /// Nút ⇄: trong viên thuốc là một ký hiệu nhỏ không nền riêng; ở cỡ chữ trợ năng là nút tròn
+  /// riêng dưới khối.
+  private func swapButton(_ nav: PerformanceNav, standalone: Bool) -> some View {
     Button {
-      withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { nav.swap() }
+      withAnimation(reduceMotion ? nil : Self.island) { nav.swap() }
     } label: {
       Image(systemName: "arrow.left.arrow.right")
-        .font(.footnote.weight(.bold))
-        .foregroundStyle(DS.Color.foreground.swiftUI.opacity(0.75))
-        .frame(width: 30, height: 30)
-        .background(Circle().fill(.thinMaterial))
-        .overlay(Circle().strokeBorder(DS.Color.foreground.swiftUI.opacity(0.1), lineWidth: 0.75))
-        .frame(minWidth: 44, minHeight: 44)
+        .font(.caption.weight(.bold))
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .foregroundStyle(DS.Color.foreground.swiftUI.opacity(0.5))
+        .frame(width: standalone ? 44 : 30, height: standalone ? 44 : height - inset * 2)
+        .background {
+          if standalone { glass(Circle()) }
+        }
         .contentShape(Rectangle())
     }
     .buttonStyle(TodayPressStyle())
     .accessibilityLabel(Text("performance.swap"))
     .accessibilityHint(Text("performance.swap.hint"))
-    .accessibilityIdentifier("performance.swap")
+    .accessibilityIdentifier(shown ? "performance.swap" : "")
   }
 
   /// Tổng kết tuần cần function AI (như lối cũ ở Tiến bộ): chưa có thì không hiện nút.
@@ -227,15 +320,15 @@ struct PerformanceSwitcher: View {
       } label: {
         Image(systemName: "calendar")
           .font(.body.weight(.semibold))
+          .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
           .foregroundStyle(DS.Color.metricBlue.swiftUI)
-          .frame(width: 56, height: 56)
-          .background(Circle().fill(.ultraThinMaterial))
-          .overlay(Circle().strokeBorder(DS.Color.foreground.swiftUI.opacity(0.1), lineWidth: 0.75))
+          .frame(width: height, height: height)
+          .background(glass(Circle()))
           .contentShape(Circle())
       }
       .buttonStyle(TodayPressStyle())
       .accessibilityLabel(Text("assistant.tool.week"))
-      .accessibilityIdentifier("performance.weekly")
+      .accessibilityIdentifier(shown ? "performance.weekly" : "")
     }
   }
 }

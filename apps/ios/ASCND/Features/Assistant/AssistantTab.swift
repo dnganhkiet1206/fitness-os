@@ -15,7 +15,7 @@ enum AssistantRoute: Hashable {
 /// Tab Tiến bộ — GĐ3 (Kiệt duyệt 21/10, mock `gd3-four-areas.html`): tab Trợ lý
 /// (#527 Phase 6, `(tabs)/assistant.tsx` @ fac9ac2) gộp thêm Koa / Gains, Tuần của
 /// Koa, Cơ thể (từ Tập luyện), huy chương; Cộng đồng còn một dòng ở cuối. Phần
-/// "Tóm tắt" cũ thành mục Hồi phục. Coach vẫn mở từ nút Koa ở Ghi nhanh.
+/// "Tóm tắt" cũ thành mục Hồi phục. Coach mở từ thẻ "Hỏi Koa" ở Hôm nay (dải Ghi nhanh đã gỡ 03/12).
 ///
 /// Thiết kế v2 (15/10): xem `AssistantSummaryViews.swift`. Tóm tắt dùng các dòng
 /// của `AssistantBrief`; chip hỏi nhanh ở màn chat trống; bốn ô chỉ số + bảng 7
@@ -46,7 +46,7 @@ struct AssistantTab: View {
   /// thẻ kết quả thì chuyển cảnh thường.
   @Namespace private var heroZoom
   @State private var zoomGroup: ProgressStatus.Group?
-  /// "Hỏi Koa Coach" từ Ghi nhanh: mở thẳng màn chat (về `false` khi đã nhận).
+  /// "Hỏi Koa" (Hôm nay, thông báo): mở thẳng màn chat (về `false` khi đã nhận).
   var openCoach: Binding<Bool> = .constant(false)
   /// Link `ascnd://community` (và bài / người trong Cộng đồng): mở thẳng Cộng đồng.
   var openCommunity: Binding<Bool> = .constant(false)
@@ -218,11 +218,10 @@ struct AssistantTab: View {
         switch route {
         case .chat:
           if let chat {
-            // Ô hỏi ở đáy — dải Ghi nhanh ẩn khi chat mở (15/10, chủ dự án).
+            // Ô hỏi ở đáy — không có thanh nào chồng lên (dải Ghi nhanh đã gỡ 03/12).
             CoachChatView(
               chat: chat, lang: lang, suggestions: signal?.suggestions ?? [], signal: signal?.signal,
               logged: signal?.logged, onLogged: { await signal?.load() })
-              .hidesQuickLog()
           }
         case .steps:
           if let steps { StepsView(book: steps) }

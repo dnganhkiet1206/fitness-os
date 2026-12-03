@@ -143,13 +143,17 @@ struct NutritionTab: View {
   @ViewBuilder private var todaySegment: some View {
     // Dải ngày DƯỚI thanh phân đoạn (15/10, chủ dự án): trên thanh thì đổi
     // sang Kế hoạch ăn làm thanh nhảy lên / xuống — như dải tuần của Tập luyện.
-    if let userId { dayStrip(userId) }
+    // Cùng khoảng trên như dải tuần của Tập luyện: hai trang của Performance khớp nhau khi đổi
+    // trang, không bên cao bên thấp (Kiệt 03/12).
+    if let userId { dayStrip(userId).padding(.top, DS.Spacing.sm) }
     if let today { NutritionTodayCard(book: today) }
     // Gợi ý chỉnh calo ở ngay chỗ mục tiêu hiện (09/11, mock ①): chỉ khi ăn sát
     // mục tiêu mà cân vẫn lệch, và chưa "Để sau".
     if let calorieGoals { CalorieHintRow(book: calorieGoals) }
     if let userId {
       MealLogBar(userId: userId) { Task { await reload() } }
+      // "Ăn lại" chuyển từ bảng Ghi nhanh về đây khi dải ấy gỡ (Kiệt 03/12).
+      EatAgainSection(userId: userId) { Task { await reload() } }
     }
     if let meals {
       sectionTitle(String(localized: "nc.meals"))
@@ -201,6 +205,8 @@ struct NutritionTab: View {
   private func roundIcon(_ symbol: String) -> some View {
     Image(systemName: symbol)
       .font(.body.weight(.semibold))
+      // Vòng 40 pt cố định: chặn cỡ biểu tượng, kẻo tràn vòng ở cỡ chữ trợ năng (soát AX3 03/12).
+      .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
       .foregroundStyle(DS.Color.foreground.swiftUI)
       .frame(width: 40, height: 40)
       .background(Circle().fill(.thinMaterial))

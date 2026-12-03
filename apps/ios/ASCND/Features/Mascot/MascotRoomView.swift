@@ -78,7 +78,6 @@ struct MascotRoomView: View {
       .navigationTitle(Text(verbatim: ""))
       .navigationBarTitleDisplayMode(.inline)
       .toolbar(.hidden, for: .tabBar)
-      .hidesQuickLog()
       .toolbar {
         ToolbarItem(placement: .topBarTrailing) {
           Button {
