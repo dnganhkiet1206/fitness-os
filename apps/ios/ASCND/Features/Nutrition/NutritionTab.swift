@@ -40,18 +40,26 @@ struct NutritionTab: View {
   @Environment(PerformanceNav.self) private var performanceNav: PerformanceNav?
   /// Chuyển cảnh zoom của trang (Kiệt 03/12: chỗ nào liên kết thì liền mạch như một khối).
   @Namespace private var zoom
+  /// Chiều cao hàng tiêu đề, cho chỗ ghim của hàng nút (`performanceScrollSync`).
+  @State private var titleHeight: CGFloat = 0
 
   var body: some View {
     NavigationStack {
       ScrollView {
-        VStack(spacing: DS.Spacing.md) {
+        // Hàng nút Performance ghim ở đầu khi cuộn (Kiệt 03/12: đổi trang không phải cuộn ngược lên).
+        LazyVStack(spacing: DS.Spacing.md, pinnedViews: [.sectionHeaders]) {
           header.performanceHeader()
-          // Trong Performance: phần dưới đầu trang trượt ngang như một khối khi đổi trang.
-          VStack(spacing: DS.Spacing.md) {
-            todaySegment
-            moreSection
+          .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { titleHeight = $0 }
+          Section {
+            // Trong Performance: phần dưới đầu trang trượt ngang như một khối khi đổi trang.
+            VStack(spacing: DS.Spacing.md) {
+              todaySegment
+              moreSection
+            }
+            .performanceSlide()
+          } header: {
+            PerformanceSwitcher().performanceSwitcherVisibility()
           }
-          .performanceSlide()
         }
         .padding(DS.Spacing.md)
         .padding(.bottom, DS.Spacing.lg)
@@ -59,6 +67,8 @@ struct NutritionTab: View {
       // Kéo để làm mới (Kiệt 26/10: mọi trang có dữ liệu đổi được thì được kéo;
       // trước đây 13/10 chỉ Hôm nay có). Tab vẫn tự đọc lại mỗi lần hiện và sau
       // mỗi lần ghi.
+      // Độ cuộn mà hàng nút bắt đầu ghim: lề trên + tiêu đề + khoảng cách.
+      .performanceScrollSync(pin: titleHeight > 0 ? DS.Spacing.md * 2 + titleHeight : 0)
       .refreshable { await refreshAll() }
       // Gốc của stack: chạy cả khi quay lại từ Nhật ký / Ghi bữa, không chỉ khi
       // đổi tab — số của hôm nay đổi ở những màn ấy.
@@ -210,7 +220,6 @@ struct NutritionTab: View {
             .accessibilityLabel(Text(String(localized: "nc.week")))
         }
       }
-      PerformanceSwitcher()
     }
     .frame(maxWidth: .infinity, alignment: .leading)
   }

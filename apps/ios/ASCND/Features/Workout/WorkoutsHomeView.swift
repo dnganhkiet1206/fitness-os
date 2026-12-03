@@ -33,6 +33,8 @@ struct WorkoutsHomeView: View {
   var sessionZoom: Namespace.ID?
   /// Chuyển cảnh zoom của trang (Kiệt 03/12: chỗ nào liên kết thì liền mạch như một khối).
   @Namespace private var zoom
+  /// Chiều cao hàng tiêu đề, cho chỗ ghim của hàng nút (`performanceScrollSync`).
+  @State private var titleHeight: CGFloat = 0
 
   @Environment(AppServices.self) private var services
   @Environment(\.dynamicTypeSize) private var typeSize
@@ -47,20 +49,28 @@ struct WorkoutsHomeView: View {
 
   var body: some View {
     ScrollView {
-      VStack(alignment: .leading, spacing: DS.Spacing.md) {
-        header.performanceHeader()
-        // Trong Performance: phần dưới đầu trang trượt ngang như một khối khi đổi trang.
-        VStack(alignment: .leading, spacing: DS.Spacing.md) {
-          weekStrip
-          hero.modifier(ZoomSource(id: "session", space: sessionZoom))
-          librarySection
-          tools
+      // Hàng nút Performance ghim ở đầu khi cuộn (Kiệt 03/12: đổi trang không phải cuộn ngược lên).
+      LazyVStack(alignment: .leading, spacing: DS.Spacing.md, pinnedViews: [.sectionHeaders]) {
+        titleRow.performanceHeader()
+          .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { titleHeight = $0 }
+        Section {
+          // Trong Performance: phần dưới đầu trang trượt ngang như một khối khi đổi trang.
+          VStack(alignment: .leading, spacing: DS.Spacing.md) {
+            weekStrip
+            hero.modifier(ZoomSource(id: "session", space: sessionZoom))
+            librarySection
+            tools
+          }
+          .performanceSlide()
+        } header: {
+          PerformanceSwitcher().performanceSwitcherVisibility()
         }
-        .performanceSlide()
       }
       .padding(DS.Spacing.md)
       .padding(.bottom, DS.Spacing.lg)
     }
+    // Độ cuộn mà hàng nút bắt đầu ghim: lề trên + tiêu đề + khoảng cách.
+    .performanceScrollSync(pin: titleHeight > 0 ? DS.Spacing.md * 2 + titleHeight : 0)
     .refreshable { await flow.refresh() }
     // Sao yêu thích bài tập (đồng bộ) + độ phổ biến từ số liệu thật (16/11).
     .task {
@@ -81,14 +91,6 @@ struct WorkoutsHomeView: View {
   }
 
   // MARK: - Đầu trang
-
-  private var header: some View {
-    VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-      titleRow
-      // Hàng nút của tab Performance (Kiệt 03/12); ngoài Performance không hiện gì.
-      PerformanceSwitcher()
-    }
-  }
 
   private var titleRow: some View {
     HStack(spacing: DS.Spacing.sm) {

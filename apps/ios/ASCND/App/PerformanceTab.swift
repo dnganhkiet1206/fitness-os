@@ -17,7 +17,9 @@ enum PerformancePage: String, Hashable, CaseIterable {
 
   var symbol: String {
     switch self {
-    case .workouts: "dumbbell.fill"
+    // Vẽ lại 03/12 (Kiệt: "vẽ lại icon cho đẹp hơn"): tạ đơn `dumbbell.fill` ở cỡ nhỏ thành "ıI-Iı"
+    // khó đọc — dùng người nâng tạ; cả hai nằm trong huy hiệu tròn màu trang (`PerformanceSwitcher.badge`).
+    case .workouts: "figure.strengthtraining.traditional"
     case .nutrition: "fork.knife"
     }
   }
@@ -48,6 +50,9 @@ enum PerformancePage: String, Hashable, CaseIterable {
   private(set) var first: PerformancePage = .workouts
   /// Tổng kết tuần của nút tròn; `nil` khi màn không dựng được (bảng chữ hỏng, chưa có kho).
   var weekly: WeeklyReviewBook?
+  /// Trang đang hiện đã cuộn qua tiêu đề (hàng nút đang ghim). Đổi trang khi đang ghim thì trang mới
+  /// cũng cuộn tới chỗ ghim, không nhảy về đầu (Kiệt 03/12) — `performanceScrollSync`.
+  var collapsed = false
   private var userId: String?
 
   var order: [PerformancePage] { [first, first.other] }
@@ -156,11 +161,54 @@ extension View {
 
   /// Đầu trang (tiêu đề, hàng nút, nút tròn) của một trang Performance: hiện ngay khi trang được
   /// chọn, mờ dần khi trang rời — đầu trang mới vẽ đè đúng chỗ nên không nhạt, không chồng.
-  func performanceHeader() -> some View { modifier(PerformanceHeaderFade()) }
+  func performanceHeader() -> some View { modifier(PerformanceHeaderFade(fades: true)) }
+
+  /// Hàng nút ghim của một trang Performance: tắt / bật NGAY khi đổi trang — hai bản (một mỗi trang)
+  /// không được mờ chéo, kẻo hai đám kính cùng biến hình chồng lên nhau (soát 03/12: giọt kính mất
+  /// chữ, nhoè). Chỉ bản của trang mới chạy hiệu ứng tách / dính.
+  func performanceSwitcherVisibility() -> some View { modifier(PerformanceHeaderFade(fades: false)) }
 
   /// Gốc `NavigationStack` của một trang Performance: nền trong suốt để trang vừa rời còn thấy bên
   /// dưới khi nội dung của nó trượt ra (nền giấy chung ở `PerformanceTab`). Ngoài Performance: giữ nền.
   func performanceStackBackground() -> some View { modifier(PerformanceStackBackground()) }
+
+  /// `ScrollView` của một trang Performance: báo trang đã cuộn qua tiêu đề chưa (`pin` = độ cuộn mà
+  /// hàng nút bắt đầu ghim); khi trang được chọn mà trang trước đang ghim, cuộn tới `pin` (nếu chưa
+  /// cuộn sâu hơn) để hàng nút đứng yên chỗ cũ. Ngoài Performance: không làm gì.
+  func performanceScrollSync(pin: CGFloat) -> some View { modifier(PerformanceScrollSync(pin: pin)) }
+}
+
+private struct PerformanceScrollSync: ViewModifier {
+  let pin: CGFloat
+  @Environment(PerformanceNav.self) private var nav: PerformanceNav?
+  @Environment(\.performanceShown) private var shown
+  @State private var position = ScrollPosition(edge: .top)
+  @State private var offset: CGFloat = 0
+
+  func body(content: Content) -> some View {
+    if let nav {
+      content
+        .scrollPosition($position)
+        .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, y in
+          offset = y
+          let now = pin > 0 && y >= pin - 1
+          if shown, nav.collapsed != now { nav.collapsed = now }
+        }
+        // Trang ẩn cuộn sẵn ngay khi trang đang hiện ghim — lúc được chọn đã đúng chỗ, không chớp
+        // tiêu đề ở đỉnh trong vài khung đầu (soát 03/12). Lúc được chọn: kiểm lại lần nữa.
+        .onChange(of: nav.collapsed) { _, now in if !shown, now { catchUp() } }
+        .onChange(of: shown) { _, now in if now, nav.collapsed { catchUp() } }
+    } else {
+      content
+    }
+  }
+
+  private func catchUp() {
+    guard pin > 0, offset < pin - 1 else { return }
+    var t = Transaction()
+    t.disablesAnimations = true
+    withTransaction(t) { position.scrollTo(y: pin) }
+  }
 }
 
 private struct PerformanceStackBackground: ViewModifier {
@@ -189,13 +237,18 @@ private struct PerformanceSlide: ViewModifier {
 }
 
 private struct PerformanceHeaderFade: ViewModifier {
+  let fades: Bool
   @Environment(\.performanceShown) private var shown
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   func body(content: Content) -> some View {
-    content
-      .opacity(shown ? 1 : 0)
-      .animation(shown || reduceMotion ? nil : .easeOut(duration: 0.25), value: shown)
+    if fades {
+      content
+        .opacity(shown ? 1 : 0)
+        .animation(shown || reduceMotion ? nil : .easeOut(duration: 0.25), value: shown)
+    } else {
+      content.animation(nil) { $0.opacity(shown ? 1 : 0) }
+    }
   }
 }
 
@@ -233,6 +286,8 @@ struct PerformanceSwitcher: View {
   /// mờ chéo như một. Bản ở trang ẩn: không VoiceOver, không định danh (CI a11y #1064: "Multiple matching elements found").
   @Environment(\.performanceShown) private var shown
   @Namespace private var selection
+  /// Hàng nút đang ghim ở đầu màn (đã cuộn qua tiêu đề).
+  @State private var pinned = false
 
   /// Chiều cao hàng; viên thuốc chừa 4 pt mỗi bên cho nền nút đang chọn.
   private let height: CGFloat = 48
@@ -256,9 +311,11 @@ struct PerformanceSwitcher: View {
             HStack(spacing: DS.Spacing.sm) {
               swapButton(nav, standalone: true)
               Spacer(minLength: 0)
-              weeklyButton(nav)
+              weeklyButton(nav, liquid: false)
             }
           }
+        } else if #available(iOS 26.0, *) {
+          liquidRow(order, nav)
         } else {
           HStack(spacing: DS.Spacing.sm) {
             HStack(spacing: 0) {
@@ -272,15 +329,153 @@ struct PerformanceSwitcher: View {
             // Nền chọn giãn dài trên đường bay không được tràn sang nút Tổng kết tuần.
             .clipShape(Capsule())
             .background(glass(Capsule()))
-            weeklyButton(nav)
+            weeklyButton(nav, liquid: false)
           }
         }
       }
       .padding(.top, DS.Spacing.xs)
+      // Ghim ở đầu khi cuộn (Kiệt 03/12): khi đã ghim, nền giấy mờ dần sau hàng nút và thanh trạng
+      // thái để chữ cuộn bên dưới không lộ qua khe giữa các giọt kính.
+      .onGeometryChange(for: Bool.self) { $0.frame(in: .global).minY < 110 } action: { now in
+        withAnimation(DSMotion.animation(DSMotion.scrim, reduceMotion: reduceMotion)) { pinned = now }
+      }
+      .background {
+        if pinned {
+          Rectangle()
+            .fill(DS.Color.background.swiftUI)
+            .mask(LinearGradient(
+              stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.7), .init(color: .clear, location: 1)],
+              startPoint: .top, endPoint: .bottom))
+            .padding(.horizontal, -DS.Spacing.md)
+            .padding(.top, -120)
+            .padding(.bottom, -18)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+            .transition(.opacity)
+        }
+      }
       // Gắn thẳng lên hàng nút: `accessibilityHidden` của cả trang có thể không ăn qua
       // `NavigationStack` (CI a11y lần đầu của #1064).
       .accessibilityHidden(!shown)
     }
+  }
+
+  // MARK: - Liquid Glass (iOS 26)
+
+  /// Khoảng tách của trang đang chọn khỏi khớp ⇄. Lớn hơn `blend` nên giọt đang chọn đứng riêng;
+  /// trên đường tách / dính khoảng cách đi qua dưới `blend` nên kính chảy vào nhau như giọt nước.
+  private let gap: CGFloat = 12
+  /// Hai mảnh kính gần hơn khoảng này thì hoà làm một (`GlassEffectContainer(spacing:)`).
+  private let blend: CGFloat = 6
+  /// Khớp ⇄ tròn nối giữa hai trang.
+  private let hinge: CGFloat = 34
+  @Namespace private var liquid
+  /// Nhịp phồng của cả hàng khi đổi trang: 0 → 1 → 0 (như đảo nhịp trong trình xem 3D).
+  @State private var pulse: CGFloat = 0
+  /// Số lần bấm ⇄: khớp xoay nửa vòng mỗi lần.
+  @State private var turns = 0
+
+  /// Hàng nút bằng Liquid Glass, cùng quy ước với đảo nhịp của trình xem 3D (Kiệt 03/12: "giống
+  /// Dynamic Island như trong 3D", "dùng liquid glass", nền chọn "không nên trượt sang", "thiết kế lại
+  /// nút swap"): hai trang là hai viên kính, giữa là khớp ⇄ tròn nhỏ. Trang KHÔNG chọn dính vào khớp
+  /// (hoà làm một khối kính, eo ở khớp); trang đang chọn TÁCH ra thành giọt kính màu của trang. Đổi
+  /// trang chỉ dịch khoảng cách — kính tự chảy tách / dính, không dựng lại (đổi nhóm `glassEffectUnion`
+  /// làm kính nhoè, mất chữ — soát 03/12). Bấm ⇄: khớp xoay nửa vòng, hai viên đổi chỗ cho nhau.
+  @available(iOS 26.0, *)
+  private func liquidRow(_ order: [PerformancePage], _ nav: PerformanceNav) -> some View {
+    GlassEffectContainer(spacing: blend) {
+      HStack(spacing: 0) {
+        // Hai CHỖ cố định (trái / phải): đổi thứ tự thì kính đứng yên, chỉ chữ trượt chéo qua khớp —
+        // để hai viên đổi chỗ thật thì kính tan rồi dựng lại (soát 03/12).
+        liquidSegment(order[0], nav, slot: 0)
+        liquidHinge(nav)
+        liquidSegment(order[1], nav, slot: 1)
+        weeklyButton(nav, liquid: true)
+          .padding(.leading, DS.Spacing.md)
+      }
+      .frame(height: height)
+    }
+    .scaleEffect(x: 1 + 0.035 * pulse, y: 1 - 0.05 * pulse, anchor: .center)
+    .onChange(of: nav.page) { _, _ in
+      guard !reduceMotion else { return }
+      withAnimation(.spring(response: 0.18, dampingFraction: 0.6)) { pulse = 1 }  // reduce-motion: guard ở trên
+      withAnimation(.spring(response: 0.45, dampingFraction: 0.55).delay(0.12)) { pulse = 0 }  // reduce-motion: guard ở trên
+    }
+  }
+
+  @available(iOS 26.0, *)
+  private func liquidHinge(_ nav: PerformanceNav) -> some View {
+    Button {
+      withAnimation(reduceMotion ? nil : Self.island) {
+        turns += 1
+        nav.swap()
+      }
+    } label: {
+      Image(systemName: "arrow.left.arrow.right")
+        .font(.system(size: 12, weight: .heavy))
+        .foregroundStyle(DS.Color.foreground.swiftUI.opacity(0.55))
+        .rotationEffect(.degrees(Double(turns) * 180))
+        .frame(width: hinge, height: hinge)
+        .contentShape(Circle())
+    }
+    .buttonStyle(.plain)
+    .glassEffect(.regular.interactive(), in: .circle)
+    .glassEffectID("swap", in: liquid)
+    .frame(minWidth: 44, minHeight: 44)
+    .padding(.horizontal, -5)
+    .accessibilityLabel(Text("performance.swap"))
+    .accessibilityHint(Text("performance.swap.hint"))
+    .accessibilityIdentifier(shown ? "performance.swap" : "")
+  }
+
+  @available(iOS 26.0, *)
+  private func liquidSegment(_ p: PerformancePage, _ nav: PerformanceNav, slot: Int) -> some View {
+    let on = nav.page == p
+    let leading = slot == 0
+    return Button {
+      guard nav.page != p else { return }
+      withAnimation(reduceMotion ? nil : Self.island) { nav.select(p) }
+    } label: {
+      ZStack {
+        // Bấm ⇄: chữ mới vào từ phía khớp, chữ cũ đi ra phía ngoài — hai trang như vượt qua nhau.
+        segmentLabel(p, on: on)
+          .id(p)
+          .transition(reduceMotion ? .opacity : .push(from: leading ? .trailing : .leading))
+      }
+      .padding(.horizontal, 6)
+      .frame(maxWidth: .infinity, minHeight: height)
+      .clipShape(Capsule())
+      .contentShape(Capsule())
+    }
+    .buttonStyle(.plain)
+    .glassEffect(on ? .regular.tint(p.tint.opacity(0.22)).interactive() : .regular.interactive(), in: .capsule)
+    .glassEffectID("slot\(slot)", in: liquid)
+    .padding(leading ? .trailing : .leading, on ? gap : 0)
+    .accessibilityAddTraits(on ? .isSelected : [])
+    .accessibilityIdentifier(shown ? "performance.page.\(p.rawValue)" : "")
+  }
+
+  /// Huy hiệu tròn màu trang + tên trang. Đang chọn: huy hiệu đặc, biểu tượng trắng, chữ đậm.
+  private func segmentLabel(_ p: PerformancePage, on: Bool) -> some View {
+    HStack(spacing: 7) {
+      Self.badge(p, on: on, reduceMotion: reduceMotion)
+      Text(p.title)
+        .font(.subheadline.weight(on ? .semibold : .medium))
+        .foregroundStyle(DS.Color.foreground.swiftUI.opacity(on ? 1 : 0.62))
+        .lineLimit(1)
+        .minimumScaleFactor(0.85)
+    }
+  }
+
+  /// Biểu tượng trang trong vòng 26 pt (vẽ lại 03/12).
+  static func badge(_ p: PerformancePage, on: Bool, reduceMotion: Bool) -> some View {
+    Image(systemName: p.symbol)
+      .font(.system(size: 13, weight: .bold))
+      .foregroundStyle(on ? Color.white : p.tint)
+      .symbolEffect(.bounce.up.byLayer, options: .speed(1.4), value: reduceMotion ? false : on)
+      .frame(width: 26, height: 26)
+      .background(Circle().fill(on ? p.tint : p.tint.opacity(0.14)))
+      .accessibilityHidden(true)
   }
 
   /// Lò xo kiểu Dynamic Island: nhanh, nảy rõ một nhịp. Ngoại lệ có chủ đích với token
@@ -329,17 +524,7 @@ struct PerformanceSwitcher: View {
       guard nav.page != p else { return }
       withAnimation(reduceMotion ? nil : Self.island) { nav.select(p) }
     } label: {
-      HStack(spacing: 6) {
-        Image(systemName: p.symbol)
-          .font(.subheadline.weight(.semibold))
-          .foregroundStyle(on ? p.tint : DS.Color.foreground.swiftUI.opacity(0.5))
-          .symbolEffect(.bounce.up.byLayer, options: .speed(1.4), value: reduceMotion ? false : on)
-        Text(p.title)
-          .font(.subheadline.weight(on ? .semibold : .medium))
-          .foregroundStyle(DS.Color.foreground.swiftUI.opacity(on ? 1 : 0.62))
-          .lineLimit(1)
-          .minimumScaleFactor(0.85)
-      }
+      segmentLabel(p, on: on)
       .padding(.horizontal, 10)
       .frame(maxWidth: .infinity, minHeight: height - inset * 2)
       // Khung nguồn cho nền chọn (một nền duy nhất bay giữa hai nút — `highlight`).
@@ -358,7 +543,7 @@ struct PerformanceSwitcher: View {
       withAnimation(reduceMotion ? nil : Self.island) { nav.swap() }
     } label: {
       Image(systemName: "arrow.left.arrow.right")
-        .font(.caption.weight(.bold))
+        .font(.system(size: 12, weight: .heavy))
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .foregroundStyle(DS.Color.foreground.swiftUI.opacity(0.5))
         .frame(width: standalone ? 44 : 30, height: standalone ? 44 : height - inset * 2)
@@ -374,20 +559,30 @@ struct PerformanceSwitcher: View {
   }
 
   /// Tổng kết tuần cần function AI (như lối cũ ở Tiến bộ): chưa có thì không hiện nút.
-  @ViewBuilder private func weeklyButton(_ nav: PerformanceNav) -> some View {
+  @ViewBuilder private func weeklyButton(_ nav: PerformanceNav, liquid isLiquid: Bool) -> some View {
     if let weekly = nav.weekly, let services, services.isAIDeployed(.weeklyReview) {
-      NavigationLink {
+      let link = NavigationLink {
         WeeklyReviewView(book: weekly, lang: services.preferences.lang)
       } label: {
-        Image(systemName: "calendar")
-          .font(.body.weight(.semibold))
+        // Vẽ lại 03/12: lịch có dấu tích (tổng kết tuần), hai lớp màu.
+        Image(systemName: "calendar.badge.checkmark")
+          .font(.system(size: 18, weight: .semibold))
+          .symbolRenderingMode(.hierarchical)
           .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
           .foregroundStyle(DS.Color.metricBlue.swiftUI)
           .frame(width: height, height: height)
-          .background(glass(Circle()))
+          .background { if !isLiquid { glass(Circle()) } }
           .contentShape(Circle())
       }
-      .buttonStyle(TodayPressStyle())
+      Group {
+        if isLiquid, #available(iOS 26.0, *) {
+          link.buttonStyle(.plain)
+            .glassEffect(.regular.interactive(), in: .circle)
+            .glassEffectID("weekly", in: liquid)
+        } else {
+          link.buttonStyle(TodayPressStyle())
+        }
+      }
       .accessibilityLabel(Text("assistant.tool.week"))
       .accessibilityIdentifier(shown ? "performance.weekly" : "")
     }
