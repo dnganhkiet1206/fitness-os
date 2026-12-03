@@ -84,11 +84,14 @@ appId: com.ascnd.fitnessos.dev
     notVisible:
       id: quicklog.sheet
     timeout: 8000
-# Hàng "Nutrition" trong Kết quả nằm trên dải Ghi nhanh. Tab nằm dưới dải.
+# Dinh dưỡng nằm trong tab Performance (Kiệt 03/12): mở tab (nằm dưới dải Ghi nhanh), rồi chạm
+# nút Dinh dưỡng ở đầu trang (trang mở đầu mặc định là Tập luyện).
 - tapOn:
-    text: "Nutrition"
+    text: "Performance"
     below:
       id: quicklog.bar
+- tapOn:
+    id: performance.page.nutrition
 - extendedWaitUntil:
     visible:
       id: nutrition.search

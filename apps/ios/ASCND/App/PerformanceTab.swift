@@ -22,7 +22,7 @@ enum PerformancePage: String, Hashable, CaseIterable {
     }
   }
 
-  var tint: Color {
+  @MainActor var tint: Color {
     switch self {
     case .workouts: MascotRoomView.signalColor(.workout)
     case .nutrition: MascotRoomView.signalColor(.meal)
