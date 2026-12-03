@@ -2,58 +2,96 @@ import XCTest
 
 @testable import ASCNDCore
 
-/// Thứ tự thẻ "Hôm nay của bạn" theo thói quen (Kiệt 17/11).
+/// Personal order of the "Your day" tiles (Kiệt 30/11/2026): wake time, workout time, real clock.
 final class DayTileOrderTests: XCTestCase {
-  private let base: [DayCheckIn.Item] = [.sleep, .meal, .water, .workout]
   private let allTodo: [DayCheckIn.Item: DayCheckIn.State] = [.sleep: .todo, .meal: .todo, .water: .todo, .workout: .todo]
-  private func order(_ now: Double, states: [DayCheckIn.Item: DayCheckIn.State]? = nil,
-                     habits: [DayCheckIn.Item: Double] = [:]) -> [DayCheckIn.Item] {
-    DayTileOrder.order(base, states: states ?? allTodo, habitHour: { habits[$0] }, now: now)
+
+  private func order(
+    _ now: Double, wake: Double = 7, workout: Double? = 16,
+    states: [DayCheckIn.Item: DayCheckIn.State]? = nil,
+    waterMl: Double = 0, waterTarget: Double = 2000, kcal: Double = 0, kcalTarget: Double = 2000
+  ) -> [DayCheckIn.Item] {
+    DayTileOrder.order(.init(
+      now: now, wake: wake, workout: workout, states: states ?? allTodo,
+      waterMl: waterMl, waterTargetMl: waterTarget, kcal: kcal, kcalTarget: kcalTarget))
   }
 
-  func testMorningDefaultsSleepFirst() {
-    XCTAssertEqual(order(7.5).first, .sleep)
+  // Ví dụ 1 của Kiệt: giờ dậy → +30 phút: ngủ, ăn, nước, tập.
+  func testJustWokeSleepFirst() {
+    XCTAssertEqual(order(7.0), [.sleep, .meal, .water, .workout])
+    XCTAssertEqual(order(7.4), [.sleep, .meal, .water, .workout])
+    XCTAssertEqual(order(6.6, wake: 6.5), [.sleep, .meal, .water, .workout], "giờ dậy riêng của người dùng")
   }
 
-  func testLunchtimeDefaultsMealFirst() {
-    XCTAssertEqual(order(13).first, .meal)
+  // Ví dụ 2: sau 30 phút đó: ăn, nước, ngủ, tập.
+  func testAfterMorningMealFirst() {
+    XCTAssertEqual(order(7.5), [.meal, .water, .sleep, .workout])
+    XCTAssertEqual(order(11), [.meal, .water, .sleep, .workout])
   }
 
-  func testEveningDefaultsWorkoutThenDinner() {
-    // 19:50: bữa tối (19:00) vừa tới giờ 0,8 h; tập (18:00) 1,8 h → bữa trước, tập sau.
-    XCTAssertEqual(Array(order(19.83).prefix(2)), [.meal, .workout])
-    // Giấc ngủ (7:00 mai) xuống cuối trong các việc chưa ghi.
-    XCTAssertEqual(order(19.83).last, .sleep)
+  // Ví dụ 3: tới giờ tập (16h) mà chưa ăn: ăn, nước trước, rồi mới tập.
+  func testWorkoutTimeStillEatAndDrinkFirst() {
+    XCTAssertEqual(order(16), [.meal, .water, .workout, .sleep])
+    XCTAssertEqual(order(15.2), [.meal, .water, .workout, .sleep], "1 giờ trước giờ tập đã vào khung tập")
+    XCTAssertEqual(order(14.5), [.meal, .water, .sleep, .workout], "sớm hơn: chưa vào khung tập")
   }
 
-  func testLearnedHabitBeatsDefault() {
-    // Người hay tập lúc 6:30. 7:00: ngủ (mặc định 7:00) vừa tới 0 h, tập vừa tới 0,5 h.
-    let o = order(7.0, habits: [.workout: 6.5])
-    XCTAssertEqual(Array(o.prefix(2)), [.sleep, .workout])
-    // 8:00: ngủ 1 h, tập 1,5 h, bữa sáng 0 h.
-    XCTAssertEqual(order(8.0, habits: [.workout: 6.5]).prefix(3), [.meal, .sleep, .workout])
+  func testWorkoutTimeAfterEatingAndDrinkingWorkoutFirst() {
+    let s: [DayCheckIn.Item: DayCheckIn.State] = [.sleep: .done, .meal: .done, .water: .done, .workout: .todo]
+    XCTAssertEqual(order(16, states: s, waterMl: 1600, kcal: 1300), [.workout, .meal, .water, .sleep])
   }
 
-  func testDoneAndRestGoLast() {
-    let s: [DayCheckIn.Item: DayCheckIn.State] = [.sleep: .done, .meal: .todo, .water: .todo, .workout: .rest]
-    let o = order(7.5, states: s)
-    XCTAssertEqual(Array(o.suffix(2)), [.sleep, .workout], "đã xong / nghỉ: cuối, giữ thứ tự gốc")
-    XCTAssertEqual(Set(o.prefix(2)), [.meal, .water])
+  func testUnknownWorkoutHourUsesDefault() {
+    XCTAssertEqual(DayTileOrder.phase(.init(now: 17.5, workout: nil, states: allTodo)), .workout)
+    XCTAssertEqual(DayTileOrder.phase(.init(now: 15, workout: nil, states: allTodo)), .day)
   }
 
-  func testWaterSitsBetweenDueAndFar() {
-    // 15:00: bữa trưa đã qua 2,5 h (vừa tới giờ), nước = 5, tập còn 3 h = 6, ngủ còn 16 h.
-    XCTAssertEqual(order(15), [.meal, .water, .workout, .sleep])
+  func testRestDayNoWorkoutWindowAndRestLast() {
+    var s = allTodo
+    s[.workout] = .rest
+    XCTAssertEqual(order(16, states: s), [.meal, .water, .sleep, .workout])
+    s[.meal] = .done
+    XCTAssertEqual(order(16, states: s, kcal: 1500), [.water, .sleep, .meal, .workout], "ngày nghỉ luôn cuối, sau việc đã xong")
   }
 
-  func testMidnightWrap() {
-    // 23:30, thói quen ghi ngủ 0:15 → 0,75 h nữa; bữa sáng 8,5 h → ngủ trước bữa.
-    let o = order(23.5, habits: [.sleep: 0.25])
-    XCTAssertLessThan(o.firstIndex(of: .sleep)!, o.firstIndex(of: .meal)!)
+  // Ví dụ 4: đã xong nhìn chung xuống sau.
+  func testDoneSinks() {
+    var s = allTodo
+    s[.sleep] = .done
+    XCTAssertEqual(order(7.2, states: s), [.meal, .water, .workout, .sleep])
   }
 
-  func testStableForTies() {
-    let s: [DayCheckIn.Item: DayCheckIn.State] = [.sleep: .done, .meal: .done, .water: .done, .workout: .done]
-    XCTAssertEqual(order(10, states: s), base)
+  // …nhưng nước thiếu nhiều so với mục tiêu thì chưa "xong".
+  func testWaterBehindPaceStaysOpen() {
+    var s = allTodo
+    s[.water] = .done
+    s[.meal] = .done
+    // 15h (8 h sau khi dậy): nhịp ≈ 2000 × 8/14 ≈ 1143 ml. 250 ml là thiếu nhiều.
+    XCTAssertEqual(order(15, states: s, waterMl: 250, kcal: 1300).first, .water)
+    // 1000 ml ≥ 70 % nhịp → đã ổn, xuống sau.
+    XCTAssertEqual(order(13, states: s, waterMl: 1000, kcal: 1300), [.sleep, .workout, .meal, .water])
+    // Sáng sớm một ly là đủ nhịp.
+    XCTAssertTrue(DayTileOrder.settled(.water, .init(now: 8, states: s, waterMl: 250, waterTargetMl: 2000)))
+  }
+
+  func testMealBehindPaceComesBack() {
+    var s = allTodo
+    s[.meal] = .done
+    // Ăn sáng 400 kcal: 9h đủ nhịp (≥ 0,7 × 25 % × 2000 = 350), 13h thì tới bữa trưa.
+    XCTAssertFalse(order(9, states: s, kcal: 400).first == .meal)
+    XCTAssertEqual(order(13, states: s, kcal: 400).first, .meal)
+    // Không có mục tiêu kcal: có ghi là xong.
+    XCTAssertTrue(DayTileOrder.settled(.meal, .init(now: 13, states: s, kcal: 400, kcalTarget: 0)))
+  }
+
+  func testLateNightAfterBedtimeIsDayOrder() {
+    // 2:00 sáng, dậy 7:00: không phải "vừa dậy", không phải khung tập.
+    XCTAssertEqual(order(2), [.meal, .water, .sleep, .workout])
+    XCTAssertEqual(DayTileOrder.waterPaceMl(.init(now: 2, states: allTodo, waterTargetMl: 2000)), 2000)
+  }
+
+  func testHourParsing() {
+    XCTAssertEqual(DayTileOrder.hour("06:30:00"), 6.5)
+    XCTAssertNil(DayTileOrder.hour(nil))
   }
 }
