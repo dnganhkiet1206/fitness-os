@@ -11,6 +11,12 @@
 /// - buổi sáng sau một đêm đã ghi: ngủ đủ → tươi tỉnh, mũ len; ngủ ít → mệt;
 /// - đã tập → tự đắc; đã ăn → vui.
 ///
+/// Evidence-Based Planning (04/12/2026, D5): Koa is the FACE of the DailyPlan result, never a second recommendation.
+/// When the plan is a recovery day (rest day, pause, illness) Koa rests with the user (`recovery`); when the plan
+/// welcomes the user back after a break Koa is glad to see them (`welcomeBack`, no guilt). Without a plan (not read
+/// yet) Koa behaves as before. Invariant (tested): Koa never shows "waiting to train" or a training face on a day the
+/// plan says recover.
+///
 /// Evidence-Based Planning (04/12/2026, D9 / E2): Koa no longer reacts to calories ("ate too much" — built on
 /// incomplete food logs and against "Koa does not punish") and no longer looks tired because nothing was LOGGED
 /// by midday (no log is not "didn't eat"). Both reasons are gone; a quiet day is just `calm`.
@@ -91,6 +97,10 @@ public enum KoaMood {
   /// Vì sao Koa có nét mặt này — câu của Koa đọc từ đây.
   public enum Reason: String, Sendable, Hashable, CaseIterable {
     case unread, night, birthday, allDone, rested, shortSleep, trained, fed, calm
+    /// The plan says recover today (rest day, pause, illness). Kế hoạch là ngày hồi phục.
+    case recovery
+    /// The plan welcomes the user back after a break. Kế hoạch chào người quay lại.
+    case welcomeBack
   }
 
   public struct Read: Sendable, Hashable {
@@ -122,12 +132,16 @@ public enum KoaMood {
     public var isBirthday: Bool
     /// Tháng 1…12 của hôm nay; `nil` = không xét mùa (áo ấm, KOA-T29).
     public var month: Int?
+    /// Today's DailyPlan result for the same user and day; `nil` = not read yet (Koa then mirrors the day only).
+    public var plan: DailyPlan.Result?
 
     public init(
       signals: DailySignals?, stepsGoal: Int = DailySignals.defaultStepsGoal, hour: Int, streak: Int = 0,
       loggedToday: Bool = false, riskHour: Double = KoaMood.riskHour, kcalTarget: Double? = nil,
-      isBirthday: Bool = false, minute: Int = 0, sleep: SleepWindow = .standard, month: Int? = nil
+      isBirthday: Bool = false, minute: Int = 0, sleep: SleepWindow = .standard, month: Int? = nil,
+      plan: DailyPlan.Result? = nil
     ) {
+      self.plan = plan
       self.month = month
       self.signals = signals
       self.stepsGoal = stepsGoal
@@ -145,6 +159,12 @@ public enum KoaMood {
   /// Tháng lạnh (miền Bắc): Koa khoác áo ấm buổi sáng (`coat`).
   public static let coldMonths: Set<Int> = [12, 1, 2]
 
+  /// The plan says recover today: nothing may suggest training (schedule "waiting" face, workout nudges).
+  public static func planRests(_ plan: DailyPlan.Result?) -> Bool {
+    if case .recovery = plan?.action { return true }
+    return false
+  }
+
   // "Chuỗi sắp mất" (`streakInDanger` / lý do `worry`) gỡ ở KOA-T13 (Kiệt 21/11): Koa không lo vì chuỗi
   // ngày nữa (02/11, Koa Ecosystem V2) — ngày trống chỉ là ngày trống.
 
@@ -159,6 +179,11 @@ public enum KoaMood {
     // Hồi phục chỉ thay buổi tập vào ngày nghỉ — không là điều kiện của "xong hết".
     let active = MascotRules.dailyQuests.map(\.key).filter { $0 != .recovery && ($0 != .steps || s.stepsEverRecorded) }
     if active.allSatisfy(done) { return Read(emotion: .celebrate, reason: .allDone) }
+    // Koa là gương mặt của kế hoạch (D5): ngày hồi phục thì Koa nghỉ cùng; quay lại thì Koa mừng, không trách.
+    if let plan = i.plan {
+      if case .recovery = plan.action { return Read(emotion: .rested, reason: .recovery) }
+      if case .comeback = plan.action, !done(.workout) { return Read(emotion: .happy, reason: .welcomeBack) }
+    }
     if i.sleep.isMorning(hour: i.hour, minute: i.minute), let min = s.sleepMinutes, min > 0 {
       if min >= restedMinutes { return Read(emotion: .rested, reason: .rested) }
       if min < shortSleepMinutes { return Read(emotion: .tired, reason: .shortSleep) }

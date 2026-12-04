@@ -175,7 +175,9 @@ public enum KoaCompanion {
     switch f.mood {
     case .night: e = 0.25
     case .shortSleep: e = 0.35
+    case .recovery: e = 0.4
     case .unread, .calm: e = 0.6
+    case .welcomeBack: e = 0.7
     case .fed: e = 0.65
     case .trained: e = 0.75
     case .birthday: e = 0.8

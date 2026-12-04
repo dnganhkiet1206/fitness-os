@@ -168,7 +168,11 @@ struct TodayPlanHero: View {
     case .comeback: String(localized: "dp.eyebrow.welcome")
     case .postWorkoutMeal, .progress: String(localized: "dp.eyebrow.done")
     case .recovery:
-      if case .paused = result.reason { String(localized: "dp.eyebrow.paused") } else { String(localized: "dp.eyebrow.rest") }
+      switch result.reason {
+      case .paused: String(localized: "dp.eyebrow.paused")
+      case .ill: String(localized: "dp.eyebrow.ill")
+      default: String(localized: "dp.eyebrow.rest")
+      }
     case .nextSession, .logFree: String(localized: "dp.eyebrow.next")
     }
   }
