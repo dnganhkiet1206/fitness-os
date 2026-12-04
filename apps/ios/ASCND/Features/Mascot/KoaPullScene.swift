@@ -9,10 +9,15 @@ import SwiftUI
 struct KoaPullScene<Content: View>: View {
   let start: Date
   let lens: KoaLens
-  var equipped: [String] = []
+  /// Đồ Koa đang mặc, đúng như Koa của sân khấu (`MascotRoomView.sceneWorn`).
+  var worn: KoaFlags.Worn = [:]
   var build = 0
   /// Koa đang ở phòng ngủ.
   var asleep = false
+  /// Koa đang diễn sửa / dọn trong phòng: thẻ trượt lên như lúc Koa ngủ, không có Koa thứ hai chạy tới.
+  var busy = false
+  /// Phòng tăng số này để đóng thẻ như người dùng kéo xuống (vd. bấm sửa lúc Koa còn bám thẻ).
+  var leaveRequest = 0
   /// Phòng đang ban ngày, theo giờ máy.
   var daytime = false
   let taunt: String
@@ -23,8 +28,8 @@ struct KoaPullScene<Content: View>: View {
   /// Ra nền thì đồng hồ cảnh dừng (KOA-T11).
   @Environment(\.scenePhase) private var scenePhase
   @State private var drag = 0.0
-  /// Koa đang ngủ thì không có cảnh chạy tới: thẻ tự trượt lên, Koa ngủ tiếp.
-  private var quiet: Bool { reduceMotion || asleep }
+  /// Koa đang ngủ (hay đang diễn) thì không có cảnh chạy tới: thẻ tự trượt lên.
+  private var quiet: Bool { reduceMotion || asleep || busy }
   /// Lúc cảnh thật sự chạy. Dựng bảng làm khựng vài khung, tính từ lúc bấm thì mất nhịp lấy đà.
   @State private var began: Date?
   /// Rung theo từng nhịp kéo.
@@ -71,6 +76,7 @@ struct KoaPullScene<Content: View>: View {
     }
     .ignoresSafeArea()
     .sensoryFeedback(.impact(weight: .medium), trigger: tugs)
+    .onChange(of: leaveRequest) { leave() }
     // KOA-T48: mọi bước chờ đều có cấu trúc — đóng cảnh (`.task` bị huỷ) là dừng cả tiếng chạy lẫn cú kéo,
     // không còn tiếng bước / rung vang lên sau khi cảnh đã gỡ.
     .task {
@@ -143,7 +149,7 @@ struct KoaPullScene<Content: View>: View {
       o.paper = light
       o.flat = light
       o.build = build
-      o.worn = KoaEmotion.worn(equipped)
+      o.worn = worn
       KoaCanvas.draw(KoaFigurePlans.plan(o), in: &c)
     }
     .frame(width: width, height: height)

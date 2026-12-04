@@ -10,7 +10,8 @@ struct KoaRepairLayer: View {
   let start: Date
   let shots: [KoaRepairScene.Shot]
   let cues: [KoaRepairScene.Cue]
-  var equipped: [String] = []
+  /// Đồ Koa đang mặc, đúng như Koa của sân khấu (`MascotRoomView.sceneWorn`).
+  var worn: KoaFlags.Worn = [:]
   var build = 0
   var daytime = false
   let done: () -> Void
@@ -69,7 +70,6 @@ struct KoaRepairLayer: View {
               }
               for p in s.puffs { drawPuff(&c, p) }
               for p in s.pops { drawPop(&c, p) }
-              if item == nil { drawIris(&c, s) }
             }
             .frame(width: g.size.width, height: g.size.height + Self.above * k)
             .offset(y: -Self.above * k)
@@ -114,7 +114,7 @@ struct KoaRepairLayer: View {
     o.paper = daytime
     o.flat = daytime
     o.build = build
-    o.worn = KoaEmotion.worn(equipped)
+    o.worn = worn
     o.expression = s.expression
     if let f = s.from { o.faceFrom = .init(expression: f, gesture: nil); o.faceMix = s.mix }
     o.mouth = s.mouth
@@ -573,17 +573,37 @@ struct KoaRepairCamera: ViewModifier {
   let size: CGSize
   let drop: Double
 
+  /// Khung camera trên màn: điểm neo phóng (fx, fy), độ phóng, và độ dời sau khi phóng.
+  private static func frame(_ cam: KoaRepairScene.Camera, size: CGSize, drop: Double)
+    -> (fx: Double, fy: Double, z: Double, dx: Double, dy: Double) {
+    let k = Double(size.width) / StudioScene.width
+    let w = Double(size.width), h = Double(size.height), z = max(1, cam.zoom)
+    // tâm khung trên màn, giữ trong khung để không lộ mép phòng
+    let c = KoaRepairScene.shown(cam.x, cam.y)
+    let fx = min(w - w / 2 / z, max(w / 2 / z, c.x * k))
+    let fy = min(h - h / 2 / z, max(h / 2 / z, drop + c.y * k))
+    return (fx, fy, z, w / 2 - fx + cam.shake * k * KoaRepairScene.zoom, h / 2 - fy + 0.5 * cam.shake * k * KoaRepairScene.zoom)
+  }
+
+  /// Điểm của phòng (đã cộng `drop`) sau camera, toạ độ màn; dùng cho lớp phủ nằm ngoài camera (lỗ tròn đóng màn).
+  static func project(_ p: CGPoint, camera cam: KoaRepairScene.Camera, size: CGSize, drop: Double) -> CGPoint {
+    let f = frame(cam, size: size, drop: drop)
+    var x = f.fx + (Double(p.x) - f.fx) * f.z + f.dx, y = f.fy + (Double(p.y) - f.fy) * f.z + f.dy
+    if cam.roll != 0 {
+      let a = cam.roll * .pi / 180, cx = Double(size.width) / 2, cy = Double(size.height) / 2
+      let (rx, ry) = (x - cx, y - cy)
+      x = cx + rx * cos(a) - ry * sin(a)
+      y = cy + rx * sin(a) + ry * cos(a)
+    }
+    return CGPoint(x: x, y: y)
+  }
+
   func body(content: Content) -> some View {
     if let cam = camera {
-      let k = Double(size.width) / StudioScene.width
-      let w = Double(size.width), h = Double(size.height), z = max(1, cam.zoom)
-      // tâm khung trên màn, giữ trong khung để không lộ mép phòng
-      let c = KoaRepairScene.shown(cam.x, cam.y)
-      let fx = min(w - w / 2 / z, max(w / 2 / z, c.x * k))
-      let fy = min(h - h / 2 / z, max(h / 2 / z, drop + c.y * k))
+      let f = Self.frame(cam, size: size, drop: drop)
       content
-        .scaleEffect(z, anchor: UnitPoint(x: fx / w, y: fy / h))
-        .offset(x: w / 2 - fx + cam.shake * k * KoaRepairScene.zoom, y: h / 2 - fy + 0.5 * cam.shake * k * KoaRepairScene.zoom)
+        .scaleEffect(f.z, anchor: UnitPoint(x: f.fx / Double(size.width), y: f.fy / Double(size.height)))
+        .offset(x: f.dx, y: f.dy)
         .rotationEffect(.degrees(cam.roll))
     } else {
       content
