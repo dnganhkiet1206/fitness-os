@@ -1164,11 +1164,13 @@ struct TodayExtras<Plan: View>: View {
     let wake = wakeToday.map(hour) ?? usualWake.map(hour)
       ?? (p?.sleepTargetWaketimeSet == true ? DayTileOrder.hour(p?.sleepTargetWaketime) : nil)
       ?? DayTileOrder.defaultWakeHour
+    // Giờ đặt cho đúng thứ này trong lịch tuần thắng mọi giờ khác (Kiệt 03/12).
+    let planned: Double? = flow.flatMap { DayTileOrder.plannedWorkoutHour($0.today.library, on: $0.today.today) }
+    let cue: Double? = services.trainingCue(userId: room.userId).map { Double($0.clock.hour) + Double($0.clock.minute) / 60 }
+    let habit: Double? = services.habitHours.habit(.workout, userId: room.userId)?.hour
+    let workout: Double? = planned ?? cue ?? weekdayWorkoutHour ?? habit
     return DayTileOrder.order(.init(
-      now: now, wake: wake,
-      workout: services.trainingCue(userId: room.userId).map { Double($0.clock.hour) + Double($0.clock.minute) / 60 }
-        ?? weekdayWorkoutHour
-        ?? services.habitHours.habit(.workout, userId: room.userId)?.hour,
+      now: now, wake: wake, workout: workout,
       states: dayStates(room), waterMl: s?.waterMl ?? 0, waterTargetMl: TodayDay.waterTarget(s),
       kcal: s?.kcal ?? 0, kcalTarget: NutritionToday.calorieTarget(p)))
   }

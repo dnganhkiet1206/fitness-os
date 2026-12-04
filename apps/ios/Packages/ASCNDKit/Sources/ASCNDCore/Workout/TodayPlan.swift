@@ -155,12 +155,16 @@ public struct RoutineDay: Sendable, Hashable, Codable {
   public let isRest: Bool
   public let isDeload: Bool
   public let templateId: String?
+  /// Planned workout time of this weekday, minutes after local midnight (`routine_days.start_time`);
+  /// `nil` = not set. Giờ tập dự định của thứ này (phút từ 0:00), `nil` = chưa đặt.
+  public let startMinute: Int?
 
-  public init(dayOfWeek: Int, isRest: Bool, isDeload: Bool = false, templateId: String?) {
+  public init(dayOfWeek: Int, isRest: Bool, isDeload: Bool = false, templateId: String?, startMinute: Int? = nil) {
     self.dayOfWeek = dayOfWeek
     self.isRest = isRest
     self.isDeload = isDeload
     self.templateId = templateId
+    self.startMinute = startMinute
   }
 }
 
@@ -212,20 +216,25 @@ public struct TemplateSnapshot: Sendable, Hashable, Codable {
   /// chưa deploy — thì app KHÔNG cho dời / đổi ngày nghỉ: lệnh ghi sẽ bị server từ
   /// chối và kẹt trong hàng đợi.
   public let overridesSupported: Bool
+  /// The server has `routine_days.start_time` (migration 20261203120000). Until it does, the app
+  /// never sends the column (the upsert would be refused and stick in the outbox).
+  /// Server có cột giờ tập của lịch tuần; chưa có thì app không cho đặt giờ.
+  public let startTimeSupported: Bool
   public let fetchedAt: EpochMillis
 
   public init(
     routine: [RoutineDay], templates: [WorkoutTemplate], overrides: [DayOverride] = [], overridesSupported: Bool = false,
-    fetchedAt: EpochMillis
+    startTimeSupported: Bool = false, fetchedAt: EpochMillis
   ) {
     self.routine = routine
     self.templates = templates
     self.overrides = overrides
     self.overridesSupported = overridesSupported
+    self.startTimeSupported = startTimeSupported
     self.fetchedAt = fetchedAt
   }
 
-  enum CodingKeys: String, CodingKey { case routine, templates, overrides, overridesSupported, fetchedAt }
+  enum CodingKeys: String, CodingKey { case routine, templates, overrides, overridesSupported, startTimeSupported, fetchedAt }
 
   /// Cache cũ (trước GĐ1) không có `overrides` — đọc ra rỗng, không hỏng cache.
   public init(from decoder: any Decoder) throws {
@@ -234,6 +243,7 @@ public struct TemplateSnapshot: Sendable, Hashable, Codable {
     templates = try c.decode([WorkoutTemplate].self, forKey: .templates)
     overrides = try c.decodeIfPresent([DayOverride].self, forKey: .overrides) ?? []
     overridesSupported = try c.decodeIfPresent(Bool.self, forKey: .overridesSupported) ?? false
+    startTimeSupported = try c.decodeIfPresent(Bool.self, forKey: .startTimeSupported) ?? false
     fetchedAt = try c.decode(EpochMillis.self, forKey: .fetchedAt)
   }
 

@@ -187,4 +187,19 @@ public enum DayTileOrder {
   public static func hour(_ clock: String?) -> Double? {
     ReminderTiming.parseClock(clock).map { Double($0) / 60 }
   }
+
+  /// Minutes after midnight of a `HH:MM[:SS]` clock string, or `nil`.
+  public static func minutes(_ clock: String?) -> Int? {
+    ReminderTiming.parseClock(clock)
+  }
+
+  /// The workout time the user planned for `day`'s weekday in the weekly template
+  /// (`routine_days.start_time`), as an hour 0…24; `nil` when not set or the day is a rest day.
+  /// Giờ tập người dùng đặt cho thứ của `day` trong lịch tuần.
+  public static func plannedWorkoutHour(_ library: TemplateSnapshot?, on day: LocalDate) -> Double? {
+    guard let row = library?.day(WorkoutPlanning.routineIndex(day)), !row.isRest, let m = row.startMinute else {
+      return nil
+    }
+    return Double(m) / 60
+  }
 }

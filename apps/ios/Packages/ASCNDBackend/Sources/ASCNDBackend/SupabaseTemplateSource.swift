@@ -15,8 +15,10 @@ public struct SupabaseTemplateSource: TemplateSource {
   }
 
   public func fetch(userId: String) async throws -> TemplateSnapshot {
-    async let days: [RoutineRow] = client.from("routine_days")
-      .select("day_of_week, is_rest, is_deload, template_id")
+    // Giờ tập theo thứ (`start_time`, migration 20261203120000). Server chưa có cột thì đọc lại
+    // không có cột ấy — lịch tuần vẫn đọc được, app không cho đặt giờ.
+    async let timedDays: [RoutineRow]? = try? client.from("routine_days")
+      .select("day_of_week, is_rest, is_deload, template_id, start_time")
       .eq("user_id", value: userId)
       .order("day_of_week")
       .execute().value
@@ -42,9 +44,21 @@ public struct SupabaseTemplateSource: TemplateSource {
     } catch {
       supported = false
     }
+    let days: [RoutineRow]
+    let timeSupported: Bool
+    if let timed = await timedDays {
+      (days, timeSupported) = (timed, true)
+    } else {
+      days = try await client.from("routine_days")
+        .select("day_of_week, is_rest, is_deload, template_id")
+        .eq("user_id", value: userId)
+        .order("day_of_week")
+        .execute().value
+      timeSupported = false
+    }
     return try await Self.snapshot(
       days: days, templates: templates, overrides: overrides.compactMap(DayOverride.init(row:)),
-      overridesSupported: supported, at: SystemWallClock().nowMillis())
+      overridesSupported: supported, startTimeSupported: timeSupported, at: SystemWallClock().nowMillis())
   }
 
   /// Trần số hàng đổi lịch — mỗi lần dời là hai hàng; đủ cho nhiều năm.
@@ -55,6 +69,7 @@ public struct SupabaseTemplateSource: TemplateSource {
     let is_rest: Bool?
     let is_deload: Bool?
     let template_id: String?
+    var start_time: String? = nil
   }
 
   struct TemplateRow: Decodable, Sendable {
@@ -69,12 +84,12 @@ public struct SupabaseTemplateSource: TemplateSource {
   /// `!!is_rest`, `?? false`; `exercises` không phải mảng → không có bài.
   static func snapshot(
     days: [RoutineRow], templates: [TemplateRow], overrides: [DayOverride] = [], overridesSupported: Bool = false,
-    at: EpochMillis
+    startTimeSupported: Bool = false, at: EpochMillis
   ) -> TemplateSnapshot {
     TemplateSnapshot(
       routine: days.map {
         RoutineDay(dayOfWeek: $0.day_of_week, isRest: $0.is_rest ?? false, isDeload: $0.is_deload ?? false,
-                   templateId: $0.template_id?.lowercased())
+                   templateId: $0.template_id?.lowercased(), startMinute: DayTileOrder.minutes($0.start_time))
       },
       templates: templates.map {
         WorkoutTemplate(
@@ -83,6 +98,7 @@ public struct SupabaseTemplateSource: TemplateSource {
       },
       overrides: overrides,
       overridesSupported: overridesSupported,
+      startTimeSupported: startTimeSupported,
       fetchedAt: at)
   }
 }

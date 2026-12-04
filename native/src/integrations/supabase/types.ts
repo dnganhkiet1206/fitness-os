@@ -1764,6 +1764,7 @@ export type Database = {
           is_deload: boolean | null
           is_rest: boolean | null
           notes: string | null
+          start_time: string | null
           template_id: string | null
           updated_at: string
           user_id: string
@@ -1775,6 +1776,7 @@ export type Database = {
           is_deload?: boolean | null
           is_rest?: boolean | null
           notes?: string | null
+          start_time?: string | null
           template_id?: string | null
           updated_at?: string
           user_id: string
@@ -1786,6 +1788,7 @@ export type Database = {
           is_deload?: boolean | null
           is_rest?: boolean | null
           notes?: string | null
+          start_time?: string | null
           template_id?: string | null
           updated_at?: string
           user_id?: string
