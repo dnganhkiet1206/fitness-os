@@ -65,9 +65,7 @@ struct TodayExtras<Plan: View>: View {
   /// bữa hôm qua và chép một chạm.
   @State private var meals: MealLogger?
   /// "Ghi cả ngày" (18/10): form một lần cho mọi việc còn thiếu.
-  @State private var showsDayLog = false
   /// Mở "Ghi hôm nay" bằng micro (bắt đầu nghe ngay).
-  @State private var tellVoice = false
   /// Bữa kế tiếp theo kế hoạch ăn cho ô Bữa (19/10).
   @State private var planNext: String?
   /// Giấc đêm qua do Apple Health điền (không phải ghi tay) — ô Ngủ ghi "Apple Health".
@@ -271,7 +269,7 @@ struct TodayExtras<Plan: View>: View {
             default: logging = q
             }
           },
-          weighIn: weighInRow, onLogAll: { showsDayLog = true },
+          weighIn: weighInRow,
           onTap: tapItem, onWeight: { showsWeight = true }, zoom: zoom)
           .todayEntrance(3)
           .onAppear { settleDayOrder() }
@@ -317,9 +315,6 @@ struct TodayExtras<Plan: View>: View {
         showsWaterAmount = false
         Task { await addWater(ml: Water.toMl(amount, services.preferences.volumeUnit)) }
       }
-    }
-    .sheet(isPresented: $showsDayLog, onDismiss: { Task { await reloadDay() } }) {
-      TellKoaSheet(userId: userId, startListening: tellVoice)
     }
     .sheet(item: $logging, onDismiss: {
       scannedFoods = []
@@ -637,7 +632,7 @@ struct TodayExtras<Plan: View>: View {
     guard let h = sleepHabit, SleepLog.wakePassed(h.wake, ref: SystemWallClock().nowMillis(), in: .current) else {
       return nil
     }
-    let range = "\(TellKoaSheet.hhmm(h.bed))–\(TellKoaSheet.hhmm(h.wake))"
+    let range = "\(SpokenLogDisplay.hhmm(h.bed))–\(SpokenLogDisplay.hhmm(h.wake))"
     return (label: String(localized: "day.sleep.quick \(range)"), log: { Task { await quickSleep() } })
   }
 
