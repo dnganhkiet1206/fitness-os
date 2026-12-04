@@ -71,11 +71,14 @@ extension TemplateSnapshot {
         overrides.removeAll { $0.templateId == id }
       case PlanEdit.routineDayKind:
         guard let day = e.payload["day_of_week"]?.intValue, PlanEdit.days.contains(day) else { continue }
+        // Upsert chỉ ghi cột có trong lệnh: lệnh không mang `start_time` giữ giờ đã đặt.
+        let start = e.payload["start_time"].map { DayTileOrder.minutes($0.stringValue) }
+          ?? routine.first { $0.dayOfWeek == day }?.startMinute
         routine.removeAll { $0.dayOfWeek == day }
         routine.append(RoutineDay(
           dayOfWeek: day, isRest: e.payload["is_rest"]?.boolValue ?? false,
           isDeload: e.payload["is_deload"]?.boolValue ?? false,
-          templateId: e.payload["template_id"]?.stringValue?.lowercased()))
+          templateId: e.payload["template_id"]?.stringValue?.lowercased(), startMinute: start))
         routine.sort { $0.dayOfWeek < $1.dayOfWeek }
       case PlanEdit.dayOverrideKind:
         guard let o = DayOverride(row: e.payload) else { continue }
@@ -88,7 +91,7 @@ extension TemplateSnapshot {
     }
     return TemplateSnapshot(
       routine: routine, templates: templates, overrides: overrides, overridesSupported: overridesSupported,
-      fetchedAt: fetchedAt)
+      startTimeSupported: startTimeSupported, fetchedAt: fetchedAt)
   }
 
   /// Hàng của một ngày (0 = Thứ Hai), `nil` khi ngày chưa có hàng.
@@ -146,6 +149,10 @@ public final class PlanEditor {
     case nothingToMove
     /// Ngày đích đã có buổi: dời vào đó là hai buổi chồng nhau (điều kiện 03).
     case conflict
+    /// Giờ ngoài 0:00…23:59.
+    case invalidTime
+    /// Server chưa có cột / bảng cho lệnh này (migration chưa deploy).
+    case notSupported
     case storage(LocalWriteError)
   }
 
@@ -251,6 +258,26 @@ public final class PlanEditor {
     try await commit([routineDay(
       id: "day\(day)@\(makeId())", day: day, templateId: row?.templateId, isRest: row?.isRest ?? true,
       isDeload: on, at: clock.nowMillis())])
+  }
+
+  /// Sets (or clears, `minute: nil`) the planned workout time of a weekday. Only the time changes;
+  /// the session, rest and deload of that day are kept. Refused while the server lacks the column.
+  ///
+  /// Đặt / bỏ giờ tập của một thứ trong tuần; buổi, nghỉ, deload giữ nguyên.
+  public func setStartTime(day: Int, minute: Int?) async throws(Refusal) {
+    guard PlanEdit.days.contains(day) else { throw .invalidDay }
+    if let minute, !(0..<(24 * 60)).contains(minute) { throw .invalidTime }
+    let snapshot = current()
+    guard snapshot?.startTimeSupported == true else { throw .notSupported }
+    let row = snapshot?.day(day)
+    var entry = routineDay(
+      id: "day\(day)@time-\(makeId())", day: day, templateId: row?.templateId, isRest: row?.isRest ?? true,
+      isDeload: row?.isDeload ?? false, at: clock.nowMillis())
+    if case .object(var o) = entry.payload {
+      o["start_time"] = minute.map { .string(String(format: "%02d:%02d:00", $0 / 60, $0 % 60)) } ?? .null
+      entry = OutboxEntry(id: entry.id, userId: entry.userId, kind: entry.kind, payload: .object(o), createdAt: entry.createdAt)
+    }
+    try await commit([entry])
   }
 
   /// Dời buổi của `date` sang `to` (GĐ1, điều kiện 03): `date` thành nghỉ và ghi

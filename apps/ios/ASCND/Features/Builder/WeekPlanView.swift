@@ -393,11 +393,68 @@ struct WeekPlanView: View {
         }
         .tint(Self.accent)
         .frame(minHeight: 44)
+        if snapshot?.startTimeSupported == true { timeRow(editor) }
       }
     }
     .padding(DS.Spacing.card)
     .frame(maxWidth: .infinity, alignment: .leading)
     .todayCard()
+  }
+
+  /// Giờ tập của thứ đang chọn (Kiệt 03/12, `routine_days.start_time`): lặp lại mọi tuần.
+  /// Chưa đặt → nút "Đặt giờ" (mặc định 18:00); đã đặt → bộ chọn giờ và nút bỏ.
+  @ViewBuilder private func timeRow(_ editor: PlanEditor) -> some View {
+    let minute = snapshot?.day(day)?.startMinute
+    HStack(alignment: .center, spacing: 12) {
+      VStack(alignment: .leading, spacing: 2) {
+        Text("wp.time").font(DS.TextStyle.body)
+        Text("wp.time.hint").font(DS.TextStyle.caption).foregroundStyle(DS.Color.mutedForeground.swiftUI)
+      }
+      Spacer(minLength: 8)
+      if let minute {
+        DatePicker(
+          "wp.time",
+          selection: Binding(
+            get: { Self.clockDate(minute) },
+            set: { d in
+              let c = Calendar.current.dateComponents([.hour, .minute], from: d)
+              Task { await setTime(editor, (c.hour ?? 0) * 60 + (c.minute ?? 0)) }
+            }),
+          displayedComponents: .hourAndMinute
+        )
+        .labelsHidden()
+        .tint(Self.accent)
+        Button { Task { await setTime(editor, nil) } } label: {
+          Image(systemName: "xmark.circle.fill").font(.system(size: 20))
+            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+            .frame(minWidth: 44, minHeight: 44)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("wp.time.clear"))
+      } else {
+        Button { Task { await setTime(editor, Int(DayTileOrder.defaultWorkoutHour * 60)) } } label: {
+          Text("wp.time.set").font(DS.TextStyle.body.weight(.semibold))
+            .padding(.horizontal, 14).frame(minHeight: 36)
+            .background(Capsule().strokeBorder(DS.Color.foreground.swiftUI.opacity(0.18), lineWidth: 1))
+        }
+        .buttonStyle(TodayPressStyle())
+        .foregroundStyle(DS.Color.foreground.swiftUI)
+      }
+    }
+    .frame(minHeight: 44)
+    .accessibilityElement(children: .contain)
+  }
+
+  static func clockDate(_ minute: Int) -> Date {
+    Calendar.current.date(bySettingHour: minute / 60, minute: minute % 60, second: 0, of: Date()) ?? Date()
+  }
+
+  private func setTime(_ editor: PlanEditor, _ minute: Int?) async {
+    do throws(PlanEditor.Refusal) {
+      try await editor.setStartTime(day: day, minute: minute)
+    } catch {
+      failed = true
+    }
   }
 
   private func inProgress(_ d: LocalDate, _ p: TodayPlan) -> Bool {
