@@ -83,9 +83,9 @@ struct KoaReactionView: View {
   private static let rose = KoaShowStage.rose
 
   var body: some View {
-    // KOA-T11: tối đa 60 khung/giây (đúng tốc độ màn), dừng khi app không ở tiền cảnh.
+    // KOA-T11: theo tốc độ màn (120 Hz trên ProMotion, Kiệt 03/12), dừng khi app không ở tiền cảnh.
     // reduce-motion: đồng hồ của cảnh; bật Giảm chuyển động thì máy không đẩy, không rung, không pháo giấy, chỉ còn chữ mờ dần
-    TimelineView(.animation(minimumInterval: 1.0 / 60, paused: scenePhase != .active)) { ctx in
+    TimelineView(.animation(paused: scenePhase != .active)) { ctx in
       let total = KoaPerformance.duration(scene)
       let cycle = total + 900
       // `ASCND_DEBUG_KOA_REACTION_T=<ms>`: dừng ở một mốc để chụp so sánh

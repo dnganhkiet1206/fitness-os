@@ -34,7 +34,7 @@ struct IntelligenceMark: View {
 
   var body: some View {
     if glint && !reduceMotion {
-      TimelineView(.animation(minimumInterval: 1 / 30)) { tl in
+      TimelineView(.animation) { tl in
         canvas(phase: min(1, max(0, (tl.date.timeIntervalSince(start) - 0.1) / 1.1)))
       }
       .onAppear { start = Date() }
@@ -124,7 +124,7 @@ struct IntelligenceSheenText: View {
     if reduceMotion {
       text.font(font).foregroundStyle(Intelligence.ink)
     } else {
-      TimelineView(.animation(minimumInterval: 1 / 30)) { ctx in
+      TimelineView(.animation) { ctx in
         let phase = Self.phase(ctx.date)
         text.font(font).foregroundStyle(Self.gradient(phase))
       }
@@ -197,7 +197,7 @@ struct IntelligenceWaveText: View {
     if reduceMotion {
       Text("ai.brand").font(font).foregroundStyle(ink)
     } else {
-      TimelineView(.animation(minimumInterval: 1 / 30)) { tl in
+      TimelineView(.animation) { tl in
         let t = tl.date.timeIntervalSinceReferenceDate
         HStack(spacing: 0) {
           ForEach(Array(letters.enumerated()), id: \.offset) { i, c in
@@ -225,7 +225,7 @@ struct IntelligenceGlow: ViewModifier {
   func body(content: Content) -> some View {
     content.overlay {
       if active {
-        TimelineView(.animation(minimumInterval: 1 / 30, paused: reduceMotion)) { ctx in
+        TimelineView(.animation(paused: reduceMotion)) { ctx in
           let turn = reduceMotion ? 0 : ctx.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 3) / 3
           RoundedRectangle(cornerRadius: radius, style: .continuous)
             .strokeBorder(

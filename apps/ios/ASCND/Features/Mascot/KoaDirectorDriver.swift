@@ -21,9 +21,10 @@ final class KoaDirectorDriver {
   /// Ngữ cảnh của khung tới (app cập nhật).
   @ObservationIgnored var context = KoaDirector.Context()
   /// Có chuyển động thấy được (đi, nhảy, chớp mắt, mắt / đầu đang chuyển, dáng đang đổi, lá
-  /// rung, vừa chạm Koa): đồng hồ 60 khung / giây. Còn lại (thở, nhún nhẹ khi đứng — vài phần
-  /// mười điểm ảnh mỗi khung) 30 là đủ, không thấy khác. Giữ 60 thêm 0,25 giây sau chuyển
-  /// động cuối để không nhấp nháy giữa hai nhịp. Chỉ đổi khi trạng thái đổi.
+  /// rung, vừa chạm Koa): đồng hồ theo tốc độ màn (120 khung / giây trên ProMotion — Kiệt 03/12).
+  /// Còn lại (thở, nhún nhẹ khi đứng — vài phần mười điểm ảnh mỗi khung) 30 là đủ, không thấy
+  /// khác, đỡ pin. Giữ nhịp nhanh thêm 0,25 giây sau chuyển động cuối để không nhấp nháy giữa hai
+  /// nhịp. Chỉ đổi khi trạng thái đổi.
   private(set) var moving = false
   /// Koa đang ở chỗ gốc trên bục, dáng ngồi của cảm xúc được hiện (đọc trong `body`).
   private(set) var settled = true
@@ -50,7 +51,7 @@ final class KoaDirectorDriver {
   @ObservationIgnored private var boostUntil = 0.0
   @ObservationIgnored private var prevGaze: KoaGaze.Output?
 
-  /// Người dùng chạm / kê lên Koa: phản ứng (nhảy, nhìn theo ngón tay) chạy 60 khung / giây,
+  /// Người dùng chạm / kê lên Koa: phản ứng (nhảy, nhìn theo ngón tay) chạy theo tốc độ màn,
   /// và Koa chú ý tới họ thay vì tự đi chỗ khác.
   func boost() {
     boostUntil = Date.now.timeIntervalSinceReferenceDate + 1.5
@@ -58,7 +59,7 @@ final class KoaDirectorDriver {
     director.interacted()
   }
 
-  /// Người xem chạm vào khóm lá: lá rung (đồng hồ 60 khung để lá lắc mượt).
+  /// Người xem chạm vào khóm lá: lá rung (đồng hồ theo tốc độ màn để lá lắc mượt).
   func touchPlant(fromLeft: Bool) {
     director.touchPlant(fromLeft: fromLeft)
     boostUntil = Date.now.timeIntervalSinceReferenceDate + StudioScene.leafSettle

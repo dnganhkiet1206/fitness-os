@@ -6,8 +6,8 @@ import SwiftUI
 ///
 /// Mỗi khung: `KoaRender.figure` (cây phần tử của RN ở thời điểm `t`) →
 /// `KoaPaint.plan` (kế hoạch vẽ đã giải kiểu / dải màu / clip) → đổ vào
-/// `GraphicsContext`. Đồng hồ chạy theo tốc độ màn hình (tối đa 60 khung / giây
-/// như `FIGURE_FPS`), dừng khi Reduce Motion bật hay app ra nền — nhân vật GIỮ
+/// `GraphicsContext`. Đồng hồ chạy theo tốc độ màn hình (120 khung / giây trên
+/// ProMotion — Kiệt 03/12; RN giới hạn 60 bằng `FIGURE_FPS`), dừng khi Reduce Motion bật hay app ra nền — nhân vật GIỮ
 /// khung đang có, không nhảy về t=0, như `reduceMotionSV` của RN. `animated: false` là khung
 /// t=0 đứng yên (lưới, ô chọn).
 struct KoaFigureView: View {
@@ -92,7 +92,7 @@ struct KoaFigureView: View {
       if let date {
         frame(date, paper: isPaper, reacts: reacts, running: running)
       } else {
-        TimelineView(.animation(minimumInterval: 1.0 / 60, paused: !running)) { timeline in
+        TimelineView(.animation(paused: !running)) { timeline in
           frame(timeline.date, paper: isPaper, reacts: reacts, running: running)
         }
       }
