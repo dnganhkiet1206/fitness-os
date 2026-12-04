@@ -191,7 +191,7 @@ public enum CoachLogPrompt {
     // Không số: đọc lời chọn ("số mới", "cái app ghi") — KOA-T34, trước đây là ngõ cụt.
     let wordsStated = statedCues.contains { t.contains(" \($0) ") }
     let wordsLogged = loggedCues.contains { t.contains(" \($0) ") }
-    let numbers = (try? NSRegularExpression(pattern: #"\d+(?:\.\d+)?"#))
+    let numbers = regex(#"\d+(?:\.\d+)?"#)
       .map { r in r.matches(in: t, range: NSRange(t.startIndex..., in: t)).compactMap { Range($0.range, in: t).map { Double(t[$0]) ?? .nan } } } ?? []
     func display(_ v: Double) -> Double {
       if c.kind == .water, unit == .oz { return v / Water.mlPerFloz }
@@ -286,8 +286,20 @@ public enum CoachLogPrompt {
     "bao nhieu", "the nao", "sao", "khong", "gi", "how", "what", "why", "cuanto", "que", "como", "por que",
   ]
 
+  /// Compiled patterns, built once per pattern (patterns are fixed literals in this file).
+  ///
+  /// Mẫu đã dịch, giữ lại theo chuỗi mẫu (03/12, soát hiệu năng): Coach chat phân tích câu hỏi trong
+  /// `body` — trước đây mỗi phím gõ / mỗi đoạn trả lời đổ về đều dịch lại mọi mẫu. `NSRegularExpression`
+  /// bất biến, dùng chung nhiều luồng được.
+  private static let compiled = KoaMemo<String, Compiled>(capacity: 128)
+  private struct Compiled: @unchecked Sendable { let re: NSRegularExpression? }
+
+  static func regex(_ pattern: String) -> NSRegularExpression? {
+    compiled.value(pattern) { Compiled(re: try? NSRegularExpression(pattern: pattern)) }.re
+  }
+
   static func first(_ t: String, _ pattern: String) -> [String]? {
-    guard let r = try? NSRegularExpression(pattern: pattern),
+    guard let r = regex(pattern),
       let m = r.firstMatch(in: t, range: NSRange(t.startIndex..., in: t))
     else { return nil }
     return (0..<m.numberOfRanges).map { i in

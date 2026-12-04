@@ -43,6 +43,8 @@ struct TodayDayCard: View {
   let onLogAll: () -> Void
   let onTap: (DayCheckIn.Item) -> Void
   var onWeight: () -> Void = {}
+  /// Không gian zoom của Hôm nay: ô và ô cân phóng thành màn ghi của chúng (03/12).
+  var zoom: Namespace.ID?
 
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.dynamicTypeSize) private var typeSize
@@ -150,6 +152,8 @@ struct TodayDayCard: View {
         .contentShape(Rectangle())
       }
       .buttonStyle(TodayPressStyle(scale: 0.97))
+      // Ô phóng thành màn ghi của nó, đóng thì thu về đúng ô (Kiệt 03/12: chỗ nào liên kết thì liền mạch).
+      .modifier(ZoomSource(id: "tile.\(t.item)", space: zoom))
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(Text(verbatim: Self.name(t.item)))
       .accessibilityValue(Text(verbatim: [Self.badgeText(t), t.detail].compactMap { $0 }.joined(separator: ", ")))
@@ -303,6 +307,8 @@ struct TodayDayCard: View {
     .glassComposer(radius: 26)
     .accessibilityElement(children: .combine)
     .accessibilityIdentifier("today.weight")
+    // Ô phóng thành màn ghi cân, như các ô của dải thẻ (03/12).
+    .modifier(ZoomSource(id: "weight", space: zoom))
   }
 
   // MARK: - Bảng

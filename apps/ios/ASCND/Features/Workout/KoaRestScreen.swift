@@ -156,10 +156,10 @@ struct KoaRestScreen: View {
   }
 
   var body: some View {
-    // KOA-T11: tối đa 60 khung/giây, dừng khi app không ở tiền cảnh (giờ nghỉ tính theo mốc thời
+    // KOA-T11: theo tốc độ màn (120 Hz trên ProMotion, Kiệt 03/12), dừng khi app không ở tiền cảnh (giờ nghỉ tính theo mốc thời
     // gian nên không lệch khi quay lại).
     // reduce-motion: Koa đứng yên ở khung đầu của mỗi cảnh, không nhún, không pháo giấy; chữ, thẻ và đồng hồ vẫn chạy
-    TimelineView(.animation(minimumInterval: 1.0 / 60, paused: scenePhase != .active)) { ctx in
+    TimelineView(.animation(paused: scenePhase != .active)) { ctx in
       // KOA-T26: màn diễn chạy theo thời gian HOẠT ĐỘNG (trừ quãng dừng) — dừng thì Koa đứng yên
       // cùng đồng hồ đếm ngược, tiếp tục không nhảy cóc nhịp.
       let elapsed = frozen ?? (clock ?? heard.active).clock.elapsed(
@@ -179,7 +179,7 @@ struct KoaRestScreen: View {
           KoaShowStage.Backdrop(size: geo.size)
           KoaShowStage.Effects(
             cues: cues, t: b.t, reduceMotion: reduceMotion, centerY: 0.36, sweatRise: 110, confetti: 60, confettiFloor: 0.6)
-          KoaShowStage.Figure(frame: f, size: geo.size, reduceMotion: reduceMotion)
+          KoaShowStage.Figure(frame: f, size: geo.size, reduceMotion: reduceMotion, date: ctx.date)
             .position(x: geo.size.width / 2, y: geo.size.height * KoaShowStage.koaY)
           VStack(spacing: 8) {
             topBar

@@ -1,0 +1,173 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mock — Tab Performance</title>
+<style>
+:root{--bg:#0d0d0e;--fg:#f2f0ec;--mute:#9b968f;--soft:#c9c3b9;--line:#232325;--card:#161617;--gold:#d6b27a;--green:#3ee6a4;--orange:#ff9f5a}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,system-ui;padding:26px 16px;line-height:1.45}
+main{max-width:1240px;margin:0 auto}h1{font-size:26px;margin:0 0 6px}h2{font-size:18px;margin:34px 0 10px}
+.lead,.note{color:var(--mute);font-size:13.5px;max-width:80ch}
+.flow{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start}.ph{width:286px}
+.scr{position:relative;border-radius:36px;background:#0a0a0b;border:1px solid #2a2a2e;padding:14px 14px 0;height:600px;overflow:hidden;display:flex;flex-direction:column;gap:12px}
+.cap{font-size:12.5px;color:var(--soft);margin:8px 4px;font-weight:600}
+.sb{display:flex;justify-content:space-between;font-size:11px;font-weight:700;padding:0 8px}
+.hd{display:flex;align-items:center;justify-content:space-between;margin-top:4px}
+.hd h3{margin:0;font-size:27px;font-weight:800;letter-spacing:-.01em}
+.ic{width:32px;height:32px;border-radius:50%;background:#1d1d20;border:1px solid #2c2c30;display:grid;place-items:center;font-size:14px;color:var(--soft)}
+.ic.hl{outline:2px solid var(--gold);outline-offset:2px}
+/* hai nút lớn + nút tròn */
+.sw{display:flex;gap:8px;align-items:stretch}
+.big{flex:1;border-radius:22px;padding:11px 12px 12px;background:#18181a;border:1px solid #29292c;display:flex;flex-direction:column;gap:6px;min-height:78px;transition:.2s}
+.big .t{display:flex;align-items:center;gap:7px;font-weight:800;font-size:15px}
+.big .g{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font-size:14px}
+.big .s{font-size:11.5px;color:var(--mute)}
+.big.w .g{background:rgba(255,159,90,.18);color:var(--orange)}
+.big.n .g{background:rgba(62,230,164,.16);color:var(--green)}
+.big.on.w{background:linear-gradient(160deg,#3a2414,#1c1512);border-color:#5a3a22}
+.big.on.n{background:linear-gradient(160deg,#123326,#121a16);border-color:#1f4a37}
+.big.on .s{color:var(--soft)}
+.rd{width:50px;flex:none;align-self:center;height:50px;border-radius:50%;background:#1d1c1a;border:1px solid #3a3226;display:grid;place-items:center;color:var(--gold);font-weight:800;font-size:12px;line-height:1;text-align:center}
+.rd small{display:block;font-size:8.5px;font-weight:600;color:var(--mute);margin-top:2px;letter-spacing:.04em}
+.rd.dot{position:relative}.rd.dot:after{content:"";position:absolute;top:3px;right:3px;width:9px;height:9px;border-radius:50%;background:var(--gold);border:2px solid #0a0a0b}
+/* nội dung */
+.c{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 13px;display:flex;flex-direction:column;gap:6px}
+.k{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.v{font-weight:800;font-size:18px}.l{font-size:12.5px;color:var(--soft)}
+.btn{text-align:center;background:#ede8df;color:#111;border-radius:999px;padding:10px;font-weight:800;font-size:13.5px}
+.bar{height:7px;border-radius:99px;background:#26262a;overflow:hidden}.bar i{display:block;height:100%}
+.ring{display:flex;gap:10px;align-items:center}.ring b{width:56px;height:56px;border-radius:50%;flex:none;background:conic-gradient(var(--green) 0 62%,#26262a 0);display:grid;place-items:center}
+.ring b:after{content:"";width:42px;height:42px;border-radius:50%;background:var(--card)}
+.rows{display:flex;flex-direction:column;gap:2px}.rows div{display:flex;justify-content:space-between;font-size:12.5px;padding:6px 0;border-bottom:1px solid #222225}.rows span{color:var(--mute)}
+/* thanh tab */
+.tb{position:absolute;left:12px;right:12px;bottom:12px;height:56px;border-radius:30px;background:rgba(32,32,35,.92);border:1px solid #303034;display:flex;justify-content:space-around;align-items:center;font-size:10px;color:var(--mute)}
+.tb div{display:flex;flex-direction:column;align-items:center;gap:2px}.tb i{font-style:normal;font-size:17px}
+.tb .on{color:var(--gold);background:#2b2925;border-radius:22px;padding:5px 14px}
+.fade{position:absolute;left:0;right:0;bottom:0;height:120px;background:linear-gradient(transparent,#0a0a0b 70%)}
+/* menu đổi thứ tự */
+.menu{position:absolute;top:84px;right:14px;width:210px;background:rgba(40,40,44,.97);border:1px solid #3a3a3e;border-radius:16px;font-size:13px;box-shadow:0 10px 40px #000a;z-index:3}
+.menu div{padding:10px 14px;border-bottom:1px solid #333337;display:flex;justify-content:space-between}.menu div:last-child{border:0}.menu .h{font-size:11px;color:var(--mute);padding:8px 14px}
+.dim{position:absolute;inset:0;background:#0007;z-index:2}
+/* biến thể B */
+.hub{display:flex;flex-direction:column;gap:10px}
+.hc{border-radius:24px;padding:16px;display:flex;flex-direction:column;gap:8px;min-height:120px}
+.hc.w{background:linear-gradient(160deg,#3a2414,#1c1512);border:1px solid #5a3a22}.hc.n{background:linear-gradient(160deg,#123326,#121a16);border:1px solid #1f4a37}
+.hc .t{display:flex;justify-content:space-between;font-weight:800;font-size:18px}
+table{width:100%;border-collapse:collapse;font-size:13px;max-width:1040px}td,th{padding:8px 6px;border-bottom:1px solid #26262a;text-align:left;vertical-align:top}th{color:var(--mute);font-size:12px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;max-width:1040px}.box{background:#141415;border:1px solid var(--line);border-radius:16px;padding:14px;font-size:13px;color:var(--soft)}.box b{color:var(--fg);display:block;margin-bottom:4px}
+.tag{display:inline-block;font-size:11px;font-weight:700;border-radius:99px;padding:2px 8px;background:#2b2520;color:var(--gold);margin-left:6px;vertical-align:middle}
+@media (max-width:640px){.ph{width:100%}}
+.cc{display:flex;gap:6px;align-items:center}.pill{flex:1;height:56px;border-radius:999px;display:flex;align-items:center;gap:8px;padding:0 10px;background:#1c1c1f;border:1px solid #2c2c30;font-weight:700;font-size:13.5px}
+.pill i{font-style:normal;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:14px}
+.pill.w i{background:rgba(255,95,120,.16);color:#ff6b84}.pill.n i{background:rgba(255,159,90,.16);color:var(--orange)}
+.pill.on{background:#f2f0ec;color:#111;border-color:#f2f0ec}.pill.on.w i{background:#ff6b84;color:#fff}.pill.on.n i{background:var(--orange);color:#fff}
+.swp{width:30px;height:30px;flex:none;border-radius:50%;background:#1d1d20;border:1px solid #2c2c30;display:grid;place-items:center;font-size:12px;color:var(--soft)}
+.wk{width:56px;height:56px;flex:none;border-radius:50%;background:#1c1c1f;border:1px solid #2c2c30;display:grid;place-items:center;color:#5aa8ff;font-size:18px}
+</style>
+<main>
+<h1>Tab Performance <span class="tag">Kiệt duyệt 03/12</span></h1>
+<p class="lead">Kiệt 03/12: gộp <b>Tập luyện</b> và <b>Dinh dưỡng</b> thành một tab tên <b>Performance</b>. Hai trang giữ nguyên tính năng; tab mới là chỗ để thêm tính năng sau này. Đầu trang có hai nút lớn kiểu Apple Health để chuyển qua lại. Mặc định mở Tập luyện, có nút đổi thứ tự. <b>Tổng kết tuần</b> là nút tròn bên phải hai nút. Thanh tab còn 3 mục: Hôm nay · Performance · Tiến bộ.</p>
+<h2>Bản Kiệt chọn (03/12): nút kiểu Trung tâm điều khiển, ⇄ ở giữa <span class="tag">đang làm</span></h2><div class="flow"><div class="ph"><div class="scr"><div class="sb"><span>9:41</span><span>●●● 100%</span></div><div class="hd"><h3>Performance</h3></div><div class="cc"><div class="pill w on"><i>🏋</i>Tập luyện</div><div class="swp">⇄</div><div class="pill n"><i>🍴</i>Dinh dưỡng</div><div class="wk">▦</div></div><div class="c"><div class="k">Buổi hôm nay</div><div class="v">Leg day</div><div class="btn">Bắt đầu</div></div><div class="c"><div class="k">Tuần này</div><div class="l">3 / 4 buổi</div></div><div class="fade"></div><div class="tb"><div><i>⌂</i>Hôm nay</div><div class="on"><i>◆</i>Performance</div><div><i>↗</i>Tiến bộ</div></div></div><div class="cap">① Mở đầu: Tập luyện. Nút đang chọn sáng lên như công tắc bật.</div></div><div class="ph"><div class="scr"><div class="sb"><span>9:41</span><span>●●● 100%</span></div><div class="hd"><h3>Performance</h3></div><div class="cc"><div class="pill w"><i>🏋</i>Tập luyện</div><div class="swp">⇄</div><div class="pill n on"><i>🍴</i>Dinh dưỡng</div><div class="wk">▦</div></div><div class="c"><div class="ring"><b></b><div><div class="v">880 kcal còn lại</div><div class="l">Đạm 92 / 140 g</div></div></div></div><div class="c"><div class="k">Bữa hôm nay</div><div class="rows"><div>Sáng<span>420 kcal</span></div><div>Trưa<span>1.000 kcal</span></div></div></div><div class="fade"></div><div class="tb"><div><i>⌂</i>Hôm nay</div><div class="on"><i>◆</i>Performance</div><div><i>↗</i>Tiến bộ</div></div></div><div class="cap">② Chạm Dinh dưỡng: đổi trang tại chỗ.</div></div><div class="ph"><div class="scr"><div class="sb"><span>9:41</span><span>●●● 100%</span></div><div class="hd"><h3>Performance</h3></div><div class="cc"><div class="pill n on"><i>🍴</i>Dinh dưỡng</div><div class="swp">⇄</div><div class="pill w"><i>🏋</i>Tập luyện</div><div class="wk">▦</div></div><div class="c"><div class="ring"><b></b><div><div class="v">880 kcal còn lại</div><div class="l">Đạm 92 / 140 g</div></div></div></div><div class="c"><div class="k">Bữa hôm nay</div><div class="rows"><div>Sáng<span>420 kcal</span></div><div>Trưa<span>1.000 kcal</span></div></div></div><div class="fade"></div><div class="tb"><div><i>⌂</i>Hôm nay</div><div class="on"><i>◆</i>Performance</div><div><i>↗</i>Tiến bộ</div></div></div><div class="cap">③ Chạm ⇄ một lần: hai nút đổi chỗ, lần sau vào app mở Dinh dưỡng trước. Nút tròn ▦ = Tổng kết tuần.</div></div></div><p class="note">Tên tab giữ "Performance" ở vi / en / es (Kiệt chọn). Phần A / B bên dưới là bản hỏi ý trước, giữ làm lịch sử.</p>
+
+<h2>A · Đề xuất: hai nút lớn chuyển trang ngay tại chỗ</h2>
+<div class="flow">
+
+<div class="ph"><div class="scr">
+<div class="sb"><span>9:41</span><span>●●● 100%</span></div>
+<div class="hd"><h3>Performance</h3><div class="ic" title="Đổi thứ tự">⇅</div></div>
+<div class="sw">
+ <div class="big w on"><div class="t"><span class="g">🏋</span>Tập luyện</div><div class="s">Leg day · 40 phút</div></div>
+ <div class="big n"><div class="t"><span class="g">🍴</span>Dinh dưỡng</div><div class="s">1.420 / 2.300 kcal</div></div>
+ <div class="rd dot">T48<small>TUẦN</small></div>
+</div>
+<div class="c"><div class="k">Buổi hôm nay</div><div class="v">Leg day</div><div class="l">6 bài · ~40 phút · 18 hiệp</div><div class="btn">Bắt đầu</div></div>
+<div class="c"><div class="k">Tuần này</div><div class="l">3 / 4 buổi · khối lượng +6% so tuần trước</div><div class="bar"><i style="width:75%;background:var(--orange)"></i></div></div>
+<div class="c"><div class="k">Chương trình</div><div class="l">Upper / Lower · tuần 5 / 8</div></div>
+<div class="fade"></div>
+<div class="tb"><div><i>⌂</i>Hôm nay</div><div class="on"><i>◆</i>Performance</div><div><i>↗</i>Tiến bộ</div></div>
+</div><div class="cap">① Mở tab: Tập luyện (mặc định). Bên dưới là trang Tập luyện hiện nay, không đổi gì.</div></div>
+
+<div class="ph"><div class="scr">
+<div class="sb"><span>9:41</span><span>●●● 100%</span></div>
+<div class="hd"><h3>Performance</h3><div class="ic">⇅</div></div>
+<div class="sw">
+ <div class="big w"><div class="t"><span class="g">🏋</span>Tập luyện</div><div class="s">Leg day · 40 phút</div></div>
+ <div class="big n on"><div class="t"><span class="g">🍴</span>Dinh dưỡng</div><div class="s">1.420 / 2.300 kcal</div></div>
+ <div class="rd dot">T48<small>TUẦN</small></div>
+</div>
+<div class="c"><div class="ring"><b></b><div><div class="v">880 kcal còn lại</div><div class="l">Đạm 92 / 140 g · Nước 1,2 / 2,5 L</div></div></div></div>
+<div class="c"><div class="k">Bữa hôm nay</div><div class="rows"><div>Sáng<span>420 kcal</span></div><div>Trưa<span>1.000 kcal</span></div><div>Tối<span>+ Ghi bữa</span></div></div></div>
+<div class="c"><div class="k">Bữa quen</div><div class="l">Phở bò · Cơm gà · Sữa chua Hy Lạp</div></div>
+<div class="fade"></div>
+<div class="tb"><div><i>⌂</i>Hôm nay</div><div class="on"><i>◆</i>Performance</div><div><i>↗</i>Tiến bộ</div></div>
+</div><div class="cap">② Chạm Dinh dưỡng: đổi ngay tại chỗ, không đẩy màn mới. Mỗi trang giữ vị trí cuộn và màn con đang mở.</div></div>
+
+<div class="ph"><div class="scr">
+<div class="dim"></div>
+<div class="sb"><span>9:41</span><span>●●● 100%</span></div>
+<div class="hd"><h3>Performance</h3><div class="ic hl">⇅</div></div>
+<div class="menu"><div class="h">Mở đầu bằng</div><div>Tập luyện<span>✓</span></div><div>Dinh dưỡng<span></span></div></div>
+<div class="sw">
+ <div class="big w on"><div class="t"><span class="g">🏋</span>Tập luyện</div><div class="s">Leg day · 40 phút</div></div>
+ <div class="big n"><div class="t"><span class="g">🍴</span>Dinh dưỡng</div><div class="s">1.420 / 2.300 kcal</div></div>
+ <div class="rd">T48<small>TUẦN</small></div>
+</div>
+<div class="c"><div class="k">Buổi hôm nay</div><div class="v">Leg day</div><div class="btn">Bắt đầu</div></div>
+<div class="tb"><div><i>⌂</i>Hôm nay</div><div class="on"><i>◆</i>Performance</div><div><i>↗</i>Tiến bộ</div></div>
+</div><div class="cap">③ Nút ⇅ mở menu nhỏ "Mở đầu bằng". Nhớ lựa chọn theo từng tài khoản trên máy.</div></div>
+
+<div class="ph"><div class="scr">
+<div class="sb"><span>9:41</span><span>●●● 100%</span></div>
+<div class="hd"><h3>Performance</h3><div class="ic">⇅</div></div>
+<div class="sw">
+ <div class="big n on"><div class="t"><span class="g">🍴</span>Dinh dưỡng</div><div class="s">1.420 / 2.300 kcal</div></div>
+ <div class="big w"><div class="t"><span class="g">🏋</span>Tập luyện</div><div class="s">Leg day · 40 phút</div></div>
+ <div class="rd dot">T48<small>TUẦN</small></div>
+</div>
+<div class="c"><div class="ring"><b></b><div><div class="v">880 kcal còn lại</div><div class="l">Đạm 92 / 140 g</div></div></div></div>
+<div class="c"><div class="k">Bữa hôm nay</div><div class="rows"><div>Sáng<span>420 kcal</span></div><div>Trưa<span>1.000 kcal</span></div></div></div>
+<div class="fade"></div>
+<div class="tb"><div><i>⌂</i>Hôm nay</div><div class="on"><i>◆</i>Performance</div><div><i>↗</i>Tiến bộ</div></div>
+</div><div class="cap">④ Sau khi chọn "Dinh dưỡng": hai nút đổi chỗ (có chuyển động, tắt khi Giảm chuyển động). Lần sau mở tab sẽ vào Dinh dưỡng trước.</div></div>
+
+<div class="ph"><div class="scr">
+<div class="sb"><span>9:41</span><span>●●● 100%</span></div>
+<div style="font-size:13px;color:var(--gold)">‹ Performance</div>
+<div class="hd"><h3>Tuần 48</h3></div>
+<div class="c"><div class="k">Koa tổng kết</div><div class="l">Tuần này bạn tập 3 / 4 buổi, ăn đủ đạm 5 / 7 ngày. Ngủ trung bình 6 g 50 ph.</div></div>
+<div class="c"><div class="k">Tuần tới</div><div class="l">Giữ 4 buổi; thêm một bữa phụ giàu đạm vào ngày tập chân.</div></div>
+<div class="c"><div class="k">Số liệu</div><div class="rows"><div>Khối lượng<span>+6%</span></div><div>Cân nặng<span>−0,3 kg</span></div><div>Sẵn sàng TB<span>74</span></div></div></div>
+<div class="tb"><div><i>⌂</i>Hôm nay</div><div class="on"><i>◆</i>Performance</div><div><i>↗</i>Tiến bộ</div></div>
+</div><div class="cap">⑤ Nút tròn Tổng kết tuần: mở trang Tổng kết tuần hiện nay (cùng nội dung). Chấm vàng = có bản tuần mới chưa xem.</div></div>
+
+</div>
+
+<h2>B · Phương án khác: trang chọn, chạm để vào</h2>
+<div class="flow">
+<div class="ph"><div class="scr">
+<div class="sb"><span>9:41</span><span>●●● 100%</span></div>
+<div class="hd"><h3>Performance</h3><div class="ic">⇅</div></div>
+<div class="hub">
+ <div class="hc w"><div class="t">🏋 Tập luyện<span>›</span></div><div class="l">Leg day · 40 phút · tuần 3 / 4 buổi</div></div>
+ <div style="display:flex;gap:10px;align-items:center"><div class="hc n" style="flex:1"><div class="t">🍴 Dinh dưỡng<span>›</span></div><div class="l">880 kcal còn lại</div></div><div class="rd dot">T48<small>TUẦN</small></div></div>
+</div>
+<div class="tb"><div><i>⌂</i>Hôm nay</div><div class="on"><i>◆</i>Performance</div><div><i>↗</i>Tiến bộ</div></div>
+</div><div class="cap">B: Performance là trang có hai thẻ lớn; chạm thì đẩy vào trang đầy đủ.</div></div>
+<div class="ph" style="width:420px"><div class="box" style="margin-top:0"><b>Vì sao đề xuất A, không phải B</b>
+B thêm một lần chạm trước mọi việc ("Bắt đầu" buổi, ghi bữa) và thêm một tầng quay lại. A giữ mọi thứ cách một chạm như bây giờ, và trang đang mở luôn hiện ngay khi vào tab. Apple Health bản mới cũng dùng nút lớn trên đầu và đổi nội dung ngay bên dưới. Ưu điểm của B: còn chỗ cho thẻ thứ ba, thứ tư. A cũng thêm được nút khi có tính năng mới (hàng nút cuộn ngang, như phần dưới).</div></div>
+</div>
+
+<h2>Giữ nguyên hành vi: các lối vào cũ đi đâu</h2>
+<table>
+<tr><th>Lối vào hiện nay</th><th>Sau khi gộp</th></tr>
+<tr><td>"Bắt đầu" buổi ở Hôm nay · Ghi nhanh → Buổi tập · thông báo buổi tập</td><td>Sang Performance, chọn Tập luyện, mở thẳng màn tập (như bây giờ)</td></tr>
+<tr><td>Ghi nhanh → bữa / nước · thông báo nhắc bữa · link <code>ascnd://nutrition</code>, <code>log-meal</code>, <code>diary</code></td><td>Sang Performance, chọn Dinh dưỡng, màn ghi mở như sheet (như bây giờ)</td></tr>
+<tr><td>Link <code>ascnd://workouts</code></td><td>Performance, chọn Tập luyện. Hai giá trị link cũ vẫn hợp lệ, không đổi định dạng link.</td></tr>
+<tr><td>Tổng kết tuần trong Tiến bộ (lưới công cụ) · lời nhắc Tổng kết ở Hôm nay</td><td>Chuyển sang nút tròn ở Performance; lời nhắc ở Hôm nay mở đúng trang đó. Tiến bộ bỏ mục trùng.</td></tr>
+<tr><td>Nút App / Lab của bản Debug (tab Tập luyện)</td><td>Giữ, nằm trong trang Tập luyện</td></tr>
+</table>
+
+<h2>Khi có tính năng mới</h2>
+<div class="cols">
+<div class="box"><b>Thêm nút thứ ba</b>Hàng nút thành cuộn ngang; nút tròn Tổng kết tuần vẫn ghim bên phải. Menu ⇅ có thêm dòng để chọn trang mở đầu.</div>
+<div class="box"><b>Chữ lớn (Dynamic Type)</b>Ở cỡ chữ trợ năng, hai nút xếp dọc, dòng phụ (kcal, buổi) ẩn bớt. Nút tròn có nhãn VoiceOver "Tổng kết tuần 48".</div>
+<div class="box"><b>Tên tab</b>"Performance" giữ tiếng Anh ở cả ba ngôn ngữ (như tên thương hiệu), hay dịch: vi "Hiệu suất", es "Rendimiento"? Mock dùng "Performance".</div>
+</div>
+<p class="note">Biểu tượng trong mock là tạm; app dùng SF Symbols (dumbbell, fork.knife, calendar). Số liệu là dữ liệu test. Không có thay đổi dữ liệu hay máy chủ; lựa chọn thứ tự chỉ lưu trên máy.</p>
+</main>

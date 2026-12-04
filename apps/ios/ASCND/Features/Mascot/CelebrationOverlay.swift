@@ -56,8 +56,8 @@ private struct CelebrationCard: View {
       if !reduceMotion, let fallStart {
         // `withTiming(1, { duration: 2600, easing: Easing.out(Easing.quad) })`,
         // đọc theo đồng hồ khung hình; dừng khi rơi xong.
-        // KOA-T11: tối đa 60 khung/giây, dừng khi app không ở tiền cảnh.
-        TimelineView(.animation(minimumInterval: 1.0 / 60, paused: fallDone || scenePhase != .active)) { tl in
+        // KOA-T11: theo tốc độ màn (120 Hz trên ProMotion, Kiệt 03/12), dừng khi app không ở tiền cảnh.
+        TimelineView(.animation(paused: fallDone || scenePhase != .active)) { tl in
           let x = Swift.min(Swift.max(tl.date.timeIntervalSince(fallStart) / 2.6, 0), 1)
           let progress = 1 - (1 - x) * (1 - x)
           GeometryReader { geo in

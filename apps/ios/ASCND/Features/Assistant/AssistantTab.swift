@@ -4,7 +4,7 @@ import SwiftUI
 
 /// Đích của tab Tiến bộ (trước là Trợ lý).
 enum AssistantRoute: Hashable {
-  case chat, weekly, steps, training, biometrics, sleep, goals, measure, photos, memory, trends, tools
+  case chat, steps, training, biometrics, sleep, goals, measure, photos, memory, trends, tools
   /// GĐ3: huy chương, Cộng đồng (bỏ khỏi thanh tab).
   case awards, community
   /// Tiến bộ theo trạng thái (mock bản 10): chi tiết một nhóm. Cân nặng & số đo mở từ hàng
@@ -15,7 +15,7 @@ enum AssistantRoute: Hashable {
 /// Tab Tiến bộ — GĐ3 (Kiệt duyệt 21/10, mock `gd3-four-areas.html`): tab Trợ lý
 /// (#527 Phase 6, `(tabs)/assistant.tsx` @ fac9ac2) gộp thêm Koa / Gains, Tuần của
 /// Koa, Cơ thể (từ Tập luyện), huy chương; Cộng đồng còn một dòng ở cuối. Phần
-/// "Tóm tắt" cũ thành mục Hồi phục. Coach vẫn mở từ nút Koa ở Ghi nhanh.
+/// "Tóm tắt" cũ thành mục Hồi phục. Coach mở từ thẻ "Hỏi Koa" ở Hôm nay (dải Ghi nhanh đã gỡ 03/12).
 ///
 /// Thiết kế v2 (15/10): xem `AssistantSummaryViews.swift`. Tóm tắt dùng các dòng
 /// của `AssistantBrief`; chip hỏi nhanh ở màn chat trống; bốn ô chỉ số + bảng 7
@@ -46,7 +46,9 @@ struct AssistantTab: View {
   /// thẻ kết quả thì chuyển cảnh thường.
   @Namespace private var heroZoom
   @State private var zoomGroup: ProgressStatus.Group?
-  /// "Hỏi Koa Coach" từ Ghi nhanh: mở thẳng màn chat (về `false` khi đã nhận).
+  /// Hàng "Thêm" vừa chạm: trang của nó phóng ra từ hàng ấy (03/12); mở từ chỗ khác thì đẩy thường.
+  @State private var moreSource: AssistantRoute?
+  /// "Hỏi Koa" (Hôm nay, thông báo): mở thẳng màn chat (về `false` khi đã nhận).
   var openCoach: Binding<Bool> = .constant(false)
   /// Link `ascnd://community` (và bài / người trong Cộng đồng): mở thẳng Cộng đồng.
   var openCommunity: Binding<Bool> = .constant(false)
@@ -56,7 +58,6 @@ struct AssistantTab: View {
   @State private var chat: CoachChat?
   @State private var signal: AssistantSignalBook?
   @State private var memory: CoachMemoryBook?
-  @State private var weekly: WeeklyReviewBook?
   @State private var biometrics: BiometricsBook?
   @State private var metrics: MetricHistoryBook?
   @State private var steps: StepsBook?
@@ -150,28 +151,30 @@ struct AssistantTab: View {
           sectionTitle("progress.more")
           VStack(spacing: 0) {
             if awards != nil {
-              NavigationLink(value: AssistantRoute.awards) {
+              Button { openMore(.awards) } label: {
                 WorkoutsHomeView.toolRow(
                   "trophy", String(localized: "aw.title"), sub: awardsLine, tint: DS.Color.readinessYellow.swiftUI)
               }
               .buttonStyle(.plain)
+              .matchedTransitionSource(id: "more.awards", in: heroZoom)
               Divider().padding(.leading, 58).opacity(0.6)
             }
-            // Bỏ hàng "Tổng kết tuần" (Kiệt 03/12: đã có ở chỗ khác). Màn và route `.weekly`
-            // vẫn giữ; `shownOnFeed` vẫn lọc nó khỏi "Tất cả công cụ".
-            NavigationLink(value: AssistantRoute.tools) {
+            // Tổng kết tuần chuyển sang nút tròn của tab Performance (Kiệt 03/12).
+            Button { openMore(.tools) } label: {
               WorkoutsHomeView.toolRow(
                 "square.grid.2x2", String(localized: "assistant.alltools"), sub: nil, tint: DS.Color.metricBlue.swiftUI)
             }
             .buttonStyle(.plain)
+            .matchedTransitionSource(id: "more.tools", in: heroZoom)
             .accessibilityIdentifier("progress.alltools")
             Divider().padding(.leading, 58).opacity(0.6)
             if CommunityGate.isOpen {
-              NavigationLink(value: AssistantRoute.community) {
+              Button { openMore(.community) } label: {
                 WorkoutsHomeView.toolRow(
                   "person.2", String(localized: "tab.community"), sub: nil, tint: DS.Color.metricRose.swiftUI)
               }
               .buttonStyle(.plain)
+              .matchedTransitionSource(id: "more.community", in: heroZoom)
             } else {
               // Khoá (30/11): chỉ báo đang phát triển, không bấm được.
               WorkoutsHomeView.toolRow(
@@ -220,14 +223,11 @@ struct AssistantTab: View {
         switch route {
         case .chat:
           if let chat {
-            // Ô hỏi ở đáy — dải Ghi nhanh ẩn khi chat mở (15/10, chủ dự án).
+            // Ô hỏi ở đáy — không có thanh nào chồng lên (dải Ghi nhanh đã gỡ 03/12).
             CoachChatView(
               chat: chat, lang: lang, suggestions: signal?.suggestions ?? [], signal: signal?.signal,
               logged: signal?.logged, onLogged: { await signal?.load() })
-              .hidesQuickLog()
           }
-        case .weekly:
-          if let weekly { WeeklyReviewView(book: weekly, lang: lang) }
         case .steps:
           if let steps { StepsView(book: steps) }
         case .training:
@@ -263,7 +263,9 @@ struct AssistantTab: View {
             .ascndPage()
           }
         case .awards:
-          if let awards { AwardsView(book: awards, lang: lang) }
+          if let awards {
+            AwardsView(book: awards, lang: lang).todayZoom(ifFrom: moreSource == .awards ? "more.awards" : nil, in: heroZoom)
+          }
         case .group(let g):
           if let r = progressResults?.first(where: { $0.group == g }) {
             let detail = ProgressGroupView(
@@ -280,6 +282,7 @@ struct AssistantTab: View {
           }
         case .community:
           CommunityScreen(pushed: true)
+            .todayZoom(ifFrom: moreSource == .community ? "more.community" : nil, in: heroZoom)
         case .tools:
           ScrollView {
             VStack(alignment: .leading, spacing: DS.Spacing.md) {
@@ -289,6 +292,7 @@ struct AssistantTab: View {
             .padding(DS.Spacing.md)
           }
           .ascndPage()
+          .todayZoom(ifFrom: moreSource == .tools ? "more.tools" : nil, in: heroZoom)
         }
       }
     }
@@ -299,7 +303,6 @@ struct AssistantTab: View {
       chat = services.makeCoachChat(userId: userId)
       signal = services.makeAssistantSignal(userId: userId, today: today)
       memory = services.makeCoachMemory(userId: userId)
-      weekly = services.makeWeeklyReview(userId: userId, today: today)
       biometrics = services.makeBiometricsBook(userId: userId)
       metrics = services.makeMetricHistory(userId: userId, today: today)
       steps = services.makeStepsBook(userId: userId, today: today)
@@ -361,7 +364,6 @@ struct AssistantTab: View {
       chat?.close()
       signal?.close()
       memory?.close()
-      weekly?.close()
       biometrics?.close()
       metrics?.close()
       steps?.close()
@@ -398,7 +400,6 @@ struct AssistantTab: View {
     let today = Self.today()
     Task {
       await signal?.move(to: today)
-      await weekly?.move(to: today)
       await progress?.move(to: today)
       await metrics?.move(to: today, kcalTarget: kcalTarget)
       await steps?.move(to: today)
@@ -506,6 +507,12 @@ struct AssistantTab: View {
     return Self.today()
   }
 
+  /// Mở trang của một hàng "Thêm" — trang phóng ra từ hàng vừa chạm (03/12).
+  private func openMore(_ route: AssistantRoute) {
+    moreSource = route
+    path.append(route)
+  }
+
   private func sectionTitle(_ key: LocalizedStringKey) -> some View {
     Text(key)
       .font(.system(size: 20, weight: .bold)).tracking(-0.3)
@@ -527,9 +534,9 @@ struct AssistantTab: View {
     var id: AssistantRoute { route }
   }
 
-  /// Không hiện trong lưới phụ: Tổng kết tuần (Kiệt 03/12 bỏ khỏi Tiến bộ); Vận động và Giấc ngủ là
-  /// hàng Kết quả (màn đầy đủ mở từ chi tiết nhóm). Lưới phụ chỉ còn chỗ chưa hiện.
-  private static let shownOnFeed: Set<AssistantRoute> = [.weekly, .steps, .sleep]
+  /// Đã có trên trang Tiến bộ: Vận động và Giấc ngủ là hàng Kết quả (màn đầy đủ mở từ
+  /// chi tiết nhóm). Lưới phụ chỉ còn chỗ chưa hiện. Tổng kết tuần ở tab Performance (Kiệt 03/12).
+  private static let shownOnFeed: Set<AssistantRoute> = [.steps, .sleep]
 
   /// Công cụ của Trợ lý. Số đo / Ảnh tiến trình / Hiệu chỉnh mục tiêu đã có ở
   /// Tập luyện → Cơ thể — bỏ khỏi đây (15/10, audit toàn app: phần cơ thể bị chia
@@ -537,12 +544,6 @@ struct AssistantTab: View {
   private var availableTools: [Tool] {
     var out: [Tool] = []
     // Tổng kết tuần và trí nhớ coach cần edge function AI — ẩn khi chưa deploy.
-    if weekly != nil, weeklyAI {
-      out.append(
-        Tool(
-          route: .weekly, idName: "weekly", symbol: "calendar", tint: DS.Color.metricBlue.swiftUI,
-          label: String(localized: "assistant.tool.week"), hint: String(localized: "assistant.tool.week.hint")))
-    }
     if steps != nil {
       out.append(
         Tool(
@@ -576,8 +577,7 @@ struct AssistantTab: View {
     return out.filter { !Self.shownOnFeed.contains($0.route) }
   }
 
-  /// Tổng kết tuần / trí nhớ coach: mỗi lối chỉ nhìn function của nó (`AppServices.probeAI`).
-  private var weeklyAI: Bool { services.isAIDeployed(.weeklyReview) }
+  /// Trí nhớ coach chỉ nhìn function của nó (`AppServices.probeAI`).
   private var memoryAI: Bool { services.isAIDeployed(.coachMemory) }
 
   @ViewBuilder private var tools: some View {

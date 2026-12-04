@@ -94,6 +94,10 @@ targets:
         CFBundleAllowMixedLocalizations: true
         ITSAppUsesNonExemptEncryption: false
         UILaunchScreen: {}
+        # ProMotion 120 Hz (Kiệt 03/12: "tất cả các màn đạt 120 fps"): thiếu khoá này, iPhone khoá
+        # hoạt ảnh tự vẽ của app (SwiftUI, TimelineView, RealityKit) ở 60 Hz; chỉ cuộn / chuyển màn
+        # của hệ thống được 120.
+        CADisableMinimumFrameDurationOnPhone: true
         # Làm mới nền cho thông báo cộng đồng khi app không mở (16/10).
         UIBackgroundModes:
           - fetch
