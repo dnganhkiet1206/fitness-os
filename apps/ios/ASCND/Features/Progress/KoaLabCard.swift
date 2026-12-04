@@ -24,7 +24,7 @@ struct KoaLabCard: View {
         withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { expanded.toggle() }
       } label: {
         HStack(alignment: .top, spacing: DS.Spacing.sm) {
-          MascotFigureView(emotion: .happy, size: 34, animated: false)
+          MascotFigureView(emotion: .happy, wearsOwn: true, size: 34, animated: false)
             .frame(width: 34, height: 34)
             .accessibilityHidden(true)
           VStack(alignment: .leading, spacing: 4) {

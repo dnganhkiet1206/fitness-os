@@ -161,6 +161,10 @@ struct MascotRoomView: View {
       .onChange(of: room.balance) { old, new in if new > old { KoaSound.play(.coin) } }
       // KOA-T57: Gains về SAU lúc mở phòng (mở phòng ngay sau đăng nhập) — cửa hàng theo ngay, hết khoá nhầm.
       .onChange(of: room.gains) { _, g in if g != .zero { shop?.gains = g } }
+      // thay đồ trong phòng: cảnh ăn mừng / màn nghỉ / cảnh kỷ lục ở nơi khác mặc theo ngay
+      .onChange(of: shop?.inventory) { _, rows in
+        if let rows { services.koaEquipped = rows.filter(\.equipped).map(\.itemKey) }
+      }
       .onChange(of: room.welcomeGranted) { _, amount in
         guard let amount else { return }
         say(amount == 1 ? String(localized: "mr.welcome.one") : String(localized: "mr.welcome.other \(amount)"))
