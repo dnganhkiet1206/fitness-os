@@ -395,13 +395,21 @@ struct CoachChatView: View {
     let codes: [NLLanguage: String] = [.vietnamese: "vi", .english: "en", .spanish: "es"]
     for text in userTexts.reversed() {
       guard text.split(whereSeparator: { !$0.isLetter }).count >= 3 else { continue }
-      let r = NLLanguageRecognizer()
-      r.languageConstraints = Array(codes.keys)
-      r.processString(text)
-      if let (top, p) = r.languageHypotheses(withMaximum: 1).first, p >= 0.9, let code = codes[top] { return code }
+      // Kết quả theo từng câu được giữ lại (03/12, soát hiệu năng): `body` gọi hàm này mỗi phím gõ và
+      // mỗi đoạn trả lời đổ về; câu cũ không đổi nên không cần nhận diện lại. "" = không chắc.
+      let code = detected.value(text) {
+        let r = NLLanguageRecognizer()
+        r.languageConstraints = Array(codes.keys)
+        r.processString(text)
+        if let (top, p) = r.languageHypotheses(withMaximum: 1).first, p >= 0.9, let code = codes[top] { return code }
+        return ""
+      }
+      if !code.isEmpty { return code }
     }
     return fallback
   }
+
+  nonisolated private static let detected = KoaMemo<String, String>(capacity: 256)
 
   /// `coach.disclaimer` theo một ngôn ngữ cụ thể (bản dịch trong `<code>.lproj`).
   static func disclaimerText(_ code: String) -> String {

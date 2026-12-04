@@ -213,11 +213,11 @@ struct KoaFigureView: View {
       var plans: [[KoaPaint.Op]] = []
       if gesture?.armsFront == true {
         o.arms = .all
-        plans.append(KoaFigurePlans.plan(o))
+        plans.append(KoaFigurePlans.plan(o, cache: !running))
         o.arms = .only
-        plans.append(KoaFigurePlans.plan(o))
+        plans.append(KoaFigurePlans.plan(o, cache: !running))
       } else {
-        plans.append(KoaFigurePlans.plan(o))
+        plans.append(KoaFigurePlans.plan(o, cache: !running))
       }
       ctx.drawLayer { layer in
         var c = layer

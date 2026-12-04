@@ -83,16 +83,16 @@ struct ExercisesView: View {
   /// Đang tìm: một danh sách phẳng xếp theo độ khớp + độ phổ biến
   /// (`ExerciseSearch.rank`, 15/11) — gộp theo nhóm sẽ đẩy bài khớp nhất xuống
   /// dưới một nhóm khác.
-  private var results: [LibraryExercise] {
-    rank(debounced)
+  private func rank(_ q: String, usage counts: [String: Int]) -> [LibraryExercise] {
+    ExerciseSearch.rank(scoped, query: q, usage: counts, favorites: favorites.ids, picks: memory.picks(for: q))
   }
-  private func rank(_ q: String) -> [LibraryExercise] {
-    ExerciseSearch.rank(scoped, query: q, usage: usageCounts, favorites: favorites.ids, picks: memory.picks(for: q))
-  }
-  /// Không ra bài nào: chữ đã sửa chính tả ("Có phải bạn muốn…", 29/11) — màn tự tìm theo nó.
-  private var correction: String? {
-    guard !debounced.isEmpty, results.isEmpty else { return nil }
-    return ExerciseSearch.correction(debounced, in: scoped)
+  /// Kết quả tìm của một lần dựng: xếp hạng MỘT lần (03/12, soát hiệu năng — trước đây `results` được
+  /// tính lại 2–3 lần mỗi lần dựng, mỗi lần duyệt ~900 bài). Không ra bài nào thì dùng chữ đã sửa chính
+  /// tả ("Có phải bạn muốn…", 29/11) — màn tự tìm theo nó.
+  private func searchResults(usage counts: [String: Int]) -> (found: [LibraryExercise], fixed: String?) {
+    let direct = rank(debounced, usage: counts)
+    guard direct.isEmpty, let fixed = ExerciseSearch.correction(debounced, in: scoped) else { return (direct, nil) }
+    return (rank(fixed, usage: counts), fixed)
   }
   private var favorites: ExerciseFavorites { ExerciseFavoritesShared.book(for: library.userId) }
   /// Lịch sử tìm + bài đã chọn sau tìm (29/11) — trên máy, theo tài khoản.
@@ -294,10 +294,11 @@ struct ExercisesView: View {
       suggestions
     } else if scope != .all || !debounced.isEmpty {
       // Yêu thích / Quen thuộc / đang tìm: một danh sách phẳng.
-      let fixed = correction
-      let found = debounced.isEmpty
-        ? (scope == .familiar ? scoped : ExerciseSearch.personalFirst(scoped, usage: usageCounts))
-        : fixed.map(rank) ?? results
+      let counts = usageCounts
+      let searched = debounced.isEmpty ? nil : searchResults(usage: counts)
+      let fixed = searched?.fixed
+      let found = searched?.found
+        ?? (scope == .familiar ? scoped : ExerciseSearch.personalFirst(scoped, usage: counts))
       if found.isEmpty {
         DSEmptyState(
           systemImage: scope == .favorites ? "star" : "dumbbell", title: String(localized: "ex.empty"),
@@ -326,11 +327,13 @@ struct ExercisesView: View {
         systemImage: "dumbbell", title: String(localized: "ex.empty"),
         message: debounced.isEmpty && group == nil ? String(localized: "ex.empty.hint") : nil)
     } else {
+      let counts = usageCounts
+      let favs = favorites.ids
       List {
         ForEach(sections) { section in
           Section {
             // Yêu thích → hay tập → phổ biến đứng đầu mỗi nhóm, không nhãn riêng (Kiệt 15/11).
-            ForEach(ExerciseSearch.personalFirst(section.exercises, usage: usageCounts, favorites: favorites.ids)) { e in
+            ForEach(ExerciseSearch.personalFirst(section.exercises, usage: counts, favorites: favs)) { e in
               row(e)
             }
           } header: {

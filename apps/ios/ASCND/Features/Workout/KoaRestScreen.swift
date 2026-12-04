@@ -179,7 +179,7 @@ struct KoaRestScreen: View {
           KoaShowStage.Backdrop(size: geo.size)
           KoaShowStage.Effects(
             cues: cues, t: b.t, reduceMotion: reduceMotion, centerY: 0.36, sweatRise: 110, confetti: 60, confettiFloor: 0.6)
-          KoaShowStage.Figure(frame: f, size: geo.size, reduceMotion: reduceMotion)
+          KoaShowStage.Figure(frame: f, size: geo.size, reduceMotion: reduceMotion, date: ctx.date)
             .position(x: geo.size.width / 2, y: geo.size.height * KoaShowStage.koaY)
           VStack(spacing: 8) {
             topBar

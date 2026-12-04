@@ -30,8 +30,11 @@ struct DMAvatar: View {
 @MainActor
 enum DMText {
   static func ago(_ t: EpochMillis) -> String {
-    PostHeaderView.agoText(ISO8601DateFormatter().string(from: t.date))
+    PostHeaderView.agoText(iso.string(from: t.date))
   }
+
+  /// Một formatter dùng chung (03/12, soát hiệu năng): trước đây mỗi dòng hộp thư tạo một cái.
+  private static let iso = ISO8601DateFormatter()
 
   /// Dòng xem trước trong hộp thư.
   static func preview(_ t: DirectMessages.Thread) -> String {
