@@ -2,7 +2,7 @@ import ASCNDCore
 import ASCNDDesignSystem
 import SwiftUI
 
-/// "Cơ thể" — thẻ Cân nặng (`WeightTrendCard`, phần cân nặng của RN `BodyPanel`)
+/// "Cơ thể" — thẻ Cân nặng (chỉ xem; ghi cân ở Hôm nay từ 03/12) (`WeightTrendCard`, phần cân nặng của RN `BodyPanel`)
 /// + số đo, ảnh tiến trình, mục tiêu.
 ///
 /// GĐ3 (Kiệt duyệt 21/10, mock `gd3-four-areas.html`): chuyển từ phân đoạn
@@ -14,7 +14,6 @@ struct BodySection: View {
   var status: ProgressStatus.Level? = nil
 
   @Environment(AppServices.self) private var services
-  @State private var showsWeight = false
   @State private var measure: MeasurementsBook?
   @State private var photos: ProgressPhotosBook?
   @State private var goals: SmartGoalsBook?
@@ -26,7 +25,7 @@ struct BodySection: View {
   var body: some View {
     VStack(alignment: .leading, spacing: DS.Spacing.md) {
       if let weight {
-        WeightTrendCard(book: weight, status: status) { showsWeight = true }
+        WeightTrendCard(book: weight, status: status)
       }
       VStack(spacing: 0) {
         if let measure {
@@ -53,12 +52,6 @@ struct BodySection: View {
       }
       .clipShape(RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous))
       .todayCard()
-    }
-    .sheet(isPresented: $showsWeight) {
-      LogWeightView(makeLogger: { services.makeWeightLogger(userId: userId) }) { showsWeight = false }
-    }
-    .onChange(of: showsWeight) { _, open in
-      if !open { Task { await weight?.load() } }
     }
     .task { makeBooks() }
   }
