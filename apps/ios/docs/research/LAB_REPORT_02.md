@@ -1,5 +1,10 @@
 # Phòng thí nghiệm ASCND · Báo cáo số 2 — "Sau app thể dục là gì?"
 
+
+> **Trạng thái 04/12/2026:** hướng "Personal Evidence Engine" được thu hẹp bởi
+> [`EVIDENCE_BASED_PLANNING.md`](../EVIDENCE_BASED_PLANNING.md): thí nghiệm có chủ đích (E1) tạm ẩn lời mời cho tới
+> khi sửa thống kê (mẫu số, ngày thiếu, ITT); E2 / E3 hoãn; dữ liệu đúng đi trước mọi trí tuệ. Báo cáo giữ nguyên làm lịch sử.
+
 Ngày: 30/11/2026. Theo chỉ thị "GODMODE — Operational Intelligence Awakening", nhiệm vụ 1 (Kiệt, chat 30/11).
 Phạm vi: **chỉ nghiên cứu**, không sửa code sản phẩm. Đi tiếp từ [`LAB_REPORT_01.md`](LAB_REPORT_01.md) và
 [`ENGAGEMENT_RESEARCH.md`](ENGAGEMENT_RESEARCH.md), không lặp lại.

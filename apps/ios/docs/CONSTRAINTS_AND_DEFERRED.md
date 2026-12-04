@@ -74,6 +74,10 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
 | Mở rộng Cộng đồng (bảng tin, tương tác, trang người dùng) | Chưa có người dùng; QĐ 5 | Có người dùng thật + Kiệt quyết | V1 21/10 |
 | **Đóng băng Cộng đồng** (mọi màn `ASCND/Features/Community` và `ASCNDCore/Community`, ~17 nghìn dòng — khu vực code lớn nhất) | Chiến lược đã hoãn (QĐ 5) mà mỗi đợt audit / chuyển native / dọn i18n vẫn tốn công đánh bóng; báo cáo Phòng thí nghiệm ASCND số 1. **Chỉ sửa lỗi bảo mật** (và lỗi làm hỏng build / CI); không thêm tính năng, không đánh bóng, không tái cấu trúc. Code và dữ liệu giữ nguyên, không xoá | Có người dùng thật + Kiệt quyết mở lại | Kiệt 29/11 |
 | ~~Bảng kiểm duyệt Cộng đồng~~ | **Đã làm** (Kiệt quyết 16/11, #915): lát 1 (nhánh `agent/d/community-moderation-dashboard`) — dashboard, hàng đợi báo cáo, chi tiết đích, kháng nghị, tạm khoá đăng; lát 2 (17/11, nhánh `agent/d/community-moderation-admin`) — người dùng/vai trò, nhật ký kiểm toán, thư viện ảnh, thông báo kết quả kiểm duyệt, "Báo cáo của tôi" + polish theo nghiên cứu. Đủ 8/8 màn admin. Không đợi người dùng thật: kiểm duyệt là điều kiện để mở cộng đồng, không phải mở rộng phía người dùng | — | 16/11 |
+| Thẻ Koa chủ động (KoaBrief, 13 loại "khoảnh khắc", học hành vi bốn lớp, băng chuyền, AI viết câu) | **Không làm** — thay bằng `EVIDENCE_BASED_PLANNING.md` (D1, Kiệt 04/12). Engine thứ hai sẽ nói ngược Daily Plan; dữ liệu nền chưa đúng | Không có kế hoạch làm lại | 04/12 |
+| Mở lại lời mời "Phòng thí nghiệm của Koa" (`KoaTrial`) | Thống kê chưa đúng (mẫu số tuân thủ, ngày thiếu, ITT) — D8 | Sửa thống kê + test + Kiệt duyệt | 04/12 |
+| Migration `started_at` / `duration_sec` cho buổi tập, lịch sử bỏ bài | Cần cho "buổi ngắn" cá nhân hoá (D12) | Kiệt duyệt migration | 04/12 |
+| Xoá `coach_memory` / `ai_conversations` trên server | Không đảo ngược được (D13) | Kiệt quyết riêng | 04/12 |
 | Nhắn tin riêng (DM) | Server chưa có (`MESSAGING-PLAN.md`); Release đang ẩn | Có backend đáng tin + có nhu cầu | 15/10 |
 | Thử thách cộng đồng | Lớp thử thách thứ ba; chưa có người. **Đã ẩn** ở Today và tab Cộng đồng (GĐ2, đã merge #642, Kiệt duyệt 21/10); code và dữ liệu giữ nguyên | Đủ người tham gia + Kiệt quyết | V1 21/10 |
 | Đổi tab Cộng đồng thành "Bạn tập" | Tính năng bạn bè chưa đủ thực chất | Có tính năng bạn tập thật | V1 21/10 |
@@ -836,6 +840,7 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
 - 04/12/2026: M3 + M4 Hôm nay ba vùng (bỏ Insight, Hỏi Koa, gợi ý Tạm nghỉ, hàng phòng, nhắc bụi); Koa theo Daily Plan, VoiceOver đọc trạng thái.
 - 04/12/2026: M2 `TrainingCaution` dùng chung — ốm chặn gợi ý tập ở Daily Plan, Reflow, nhắc tập, KoaWeekCoach.
 - 04/12/2026: M1 dữ liệu đúng — sinh trắc theo mẫu, đau cơ / ốm ghi tay, lần đồng bộ thành công, đạm chưa ghi = chưa biết, Koa bỏ "ăn quá", KoaTrial sửa thống kê và tắt lời mời.
+- 04/12/2026: hướng E "Evidence-Based Planning" (`EVIDENCE_BASED_PLANNING.md`) — thẻ Koa chủ động không làm; hoãn mở lại Koa Lab, migration thời lượng buổi, xoá dữ liệu AI trên server.
 - 03/12/2026: Performance trượt liền một khối; hiệu ứng zoom / trượt liên tục toàn app; bỏ thu nhỏ thanh tab.
 - 03/12/2026: soát tab Performance trên simulator, làm lại hàng nút cho gọn; gỡ dải Ghi nhanh.
 - 03/12/2026: tab Performance (gộp Tập luyện + Dinh dưỡng, Tổng kết tuần thành nút tròn); ghi lệch mock, rủi ro và NOT RUN.

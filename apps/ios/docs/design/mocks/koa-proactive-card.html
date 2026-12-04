@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mock — Thẻ Koa chủ động thay chat (03/12)</title>
+<style>
+  :root{--bg:#f7f4ef;--fg:#1a1917;--mut:#7a746b;--ink:#171a29;--green:#078055;--blue:#0673be;--amber:#b86e12;--line:#e6dfd4}
+  *{box-sizing:border-box}
+  body{margin:0;background:#e9e4db;color:var(--fg);font-family:-apple-system,system-ui,sans-serif;line-height:1.45;padding:28px 18px}
+  main{max-width:1280px;margin:0 auto}
+  h1{font-size:26px;margin:0 0 6px;letter-spacing:-.3px}
+  .lead{color:#5d574e;font-size:14px;max-width:86ch;margin:0 0 6px}
+  .rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin:16px 0 26px}
+  .rule{background:#fffdf9;border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:13px;color:#4a453e}
+  .rule b{display:block;color:var(--fg);font-size:13.5px;margin-bottom:3px}
+  .flow{display:flex;gap:22px;flex-wrap:wrap;align-items:flex-start}
+  .col{width:300px}
+  .cap{font-size:13px;font-weight:700;margin:0 4px 8px}
+  .cap span{display:block;font-weight:400;color:#6b655c;font-size:12px;margin-top:2px}
+  .phone{background:var(--bg);border-radius:40px;border:8px solid #111;padding:14px 12px 18px;display:flex;flex-direction:column;gap:12px;min-height:600px;box-shadow:0 18px 40px rgba(0,0,0,.18)}
+  .status{display:flex;justify-content:space-between;font-size:12px;font-weight:600;padding:0 10px}
+  .title{font-size:24px;font-weight:800;letter-spacing:-.4px;padding:0 6px}
+  /* Thẻ Koa: cùng khung tối của thẻ "Hỏi Koa" hiện tại (ảnh tan vào mực) */
+  .koa{position:relative;border-radius:26px;overflow:hidden;background:var(--ink);color:#fff}
+  .koa .art{height:132px;background:url("../../../ASCND/Resources/Assets.xcassets/AskKoaScene.imageset/ask-koa-scene.png") center 30%/cover}
+  .koa .art.sleep{background-image:url("../../../ASCND/Resources/Assets.xcassets/DaySleepScene.imageset/day-sleep-scene.png")}
+  .koa .art.work{background-image:url("../../../ASCND/Resources/Assets.xcassets/DayWorkoutScene.imageset/day-workout-scene.png")}
+  .koa .art::after{content:"";position:absolute;inset:0 0 auto 0;height:132px;background:linear-gradient(180deg,rgba(23,26,41,0) 35%,rgba(23,26,41,.95) 100%)}
+  .koa .body{padding:2px 16px 16px;display:flex;flex-direction:column;gap:8px;position:relative}
+  .kick{font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,.65);font-weight:700}
+  .say{font-size:19px;font-weight:800;line-height:1.22;letter-spacing:-.2px}
+  .sub{font-size:13px;color:rgba(255,255,255,.75)}
+  .chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:2px}
+  .chip{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:8px 13px;font-size:13.5px;font-weight:600}
+  .chip.on{background:#fff;color:var(--ink)}
+  .act{display:flex;gap:8px;margin-top:4px}
+  .btn{flex:1;text-align:center;background:#fff;color:var(--ink);border-radius:999px;padding:11px;font-weight:800;font-size:14px}
+  .ghost{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.3);flex:0 0 auto;padding:11px 14px;font-weight:700}
+  .num{display:inline-block;background:rgba(255,255,255,.12);border-radius:8px;padding:1px 6px;font-variant-numeric:tabular-nums}
+  .dots{display:flex;gap:5px;justify-content:center;margin-top:2px}
+  .dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.3)}
+  .dots i.on{background:#fff}
+  .done{display:flex;align-items:center;gap:8px;font-size:13px;color:#9ff0c9;font-weight:700}
+  /* phần còn lại của Hôm nay, mờ để làm nền */
+  .sec{font-size:17px;font-weight:800;padding:2px 6px;display:flex;justify-content:space-between;align-items:baseline}
+  .sec small{font-weight:500;color:var(--mut);font-size:12px}
+  .tile{background:#f6e9da;border-radius:22px;padding:12px 14px;opacity:.55}
+  .tile .t1{font-size:12px;color:var(--mut)} .tile .t2{font-size:17px;font-weight:800}
+  .wrow{background:#fffdf9;border-radius:22px;padding:11px 14px;display:flex;align-items:center;gap:10px;font-size:13.5px;opacity:.55}
+  .wrow b{font-weight:700}
+  .plan{background:#fffdf9;border:1px solid var(--line);border-radius:20px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+  .plan .k{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);font-weight:700}
+  .plan .h{font-size:16px;font-weight:800}
+  .plan .why{font-size:12.5px;color:var(--blue);font-weight:700}
+  .tag{display:inline-block;background:#e3f3ec;color:var(--green);border-radius:999px;padding:2px 8px;font-size:11.5px;font-weight:700}
+  /* sheet "Vì sao?" */
+  .sheet{background:#fffdf9;border-radius:24px 24px 0 0;margin:auto -12px -18px;padding:16px 18px 22px;box-shadow:0 -8px 24px rgba(0,0,0,.12);display:flex;flex-direction:column;gap:10px}
+  .grab{width:36px;height:5px;border-radius:3px;background:#d8d0c4;margin:0 auto 4px}
+  .sheet h3{margin:0;font-size:18px}
+  .fact{display:flex;gap:10px;align-items:flex-start;font-size:13.5px}
+  .fact .ic{width:28px;height:28px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:14px;background:#eef3fa}
+  .fact .v{font-weight:700}
+  .note{font-size:12px;color:var(--mut)}
+  .dim{position:relative}
+  .dim::after{content:"";position:absolute;inset:0;background:rgba(0,0,0,.25);border-radius:32px}
+  .callouts{margin-top:26px;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+  .co{background:#fffdf9;border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:13px}
+  .co b{display:block;margin-bottom:4px}
+  .co ul{margin:4px 0 0 18px;padding:0}
+</style>
+<main>
+  <h1>Thẻ Koa chủ động: thay chat bằng Koa tự lên tiếng</h1>
+  <p class="lead">Mock để Kiệt duyệt (03/12, bản 2). Kế hoạch chi tiết: <code>apps/ios/docs/KOA_PROACTIVE_PLAN.md</code>. Thẻ nằm đúng chỗ thẻ "Hỏi Koa" ở đầu Hôm nay, giữ khung tối và cảnh Koa của Kiệt. Người dùng không gõ chữ; Koa nói một điều, có nút làm luôn. Nội dung đổi theo lúc trong ngày. Thẻ Insight hiện tại gộp vào đây.</p>
+  <div class="rules">
+    <div class="rule"><b>Luật quyết định, AI chỉ viết câu</b>Điều cần nói và mọi con số do luật chọn từ dữ liệu thật. AI (nếu bật) chỉ viết lại câu cho tự nhiên; không có AI thì dùng câu mẫu. Không bịa số, gần như không tốn tiền.</div>
+    <div class="rule"><b>Mỗi câu một hành động</b>Mỗi trạng thái có đúng một nút chính. Không có câu nào chỉ để đọc.</div>
+    <div class="rule"><b>Một điều mỗi lúc</b>Nhiều điều cùng lúc thì vuốt ngang (chấm bên dưới), tối đa 3. Đã làm hay bỏ qua thì điều tiếp theo hiện ra.</div>
+  </div>
+
+  <div class="flow">
+    <!-- 1. Buổi sáng: check-in -->
+    <div class="col">
+      <div class="cap">① Sáng: Koa hỏi một câu<span>Hiện từ lúc thức dậy tới khi trả lời. Trả lời bằng nút, 2 giây.</span></div>
+      <div class="phone">
+        <div class="status"><span>7:12</span><span>●●●</span></div>
+        <div class="title">Hôm nay</div>
+        <div class="koa">
+          <div class="art"></div>
+          <div class="body">
+            <div class="kick">Koa hỏi</div>
+            <div class="say">Sáng nay bạn thấy thế nào?</div>
+            <div class="sub">Koa chỉnh buổi tập hôm nay theo câu trả lời.</div>
+            <div class="chips">
+              <span class="chip">💪 Khoẻ</span><span class="chip">😮‍💨 Hơi mệt</span>
+              <span class="chip">🦵 Đau cơ</span><span class="chip">😴 Ngủ kém</span>
+            </div>
+          </div>
+        </div>
+        <div class="plan" style="opacity:.55">
+          <div class="k">Kế hoạch hôm nay</div>
+          <div class="h">Full Body B · 45 phút</div>
+        </div>
+        <div class="sec">Hôm nay của bạn <small>0/4 xong</small></div>
+        <div class="tile"><div class="t1">Giấc ngủ ›</div><div class="t2">7h 20m</div></div>
+        <div class="wrow">⚖️ <b>Cân nặng</b> Chưa cân hôm nay</div>
+      </div>
+    </div>
+
+    <!-- 2. Sau khi trả lời: plan đổi -->
+    <div class="col">
+      <div class="cap">② Vừa trả lời "Đau cơ" → chân<span>Hỏi tiếp một bước (chỗ nào), rồi Koa ĐỀ XUẤT đổi buổi. Người dùng chọn; không tự đổi (PRODUCT_DECISION_V1).</span></div>
+      <div class="phone">
+        <div class="status"><span>7:13</span><span>●●●</span></div>
+        <div class="title">Hôm nay</div>
+        <div class="koa">
+          <div class="art work"></div>
+          <div class="body">
+            <div class="kick">Koa đề xuất</div>
+            <div class="say">Chân đang đau, hôm nay mình tập thân trên nhé.</div>
+            <div class="sub">Đổi Full Body B → Upper A. Squat và Lunge để sang thứ Sáu.</div>
+            <div class="act"><span class="btn">Đổi sang Upper A</span><span class="btn ghost">Giữ buổi cũ</span></div>
+          </div>
+        </div>
+        <div class="plan">
+          <div class="k">Kế hoạch hôm nay <span class="tag">Koa có đề xuất</span></div>
+          <div class="h">Full Body B · 45 phút</div>
+          <div class="why">Vì sao? ›</div>
+        </div>
+        <div class="sec">Hôm nay của bạn <small>0/4 xong</small></div>
+        <div class="tile"><div class="t1">Giấc ngủ ›</div><div class="t2">7h 20m</div></div>
+        <div class="wrow">⚖️ <b>Cân nặng</b> Chưa cân hôm nay</div>
+      </div>
+    </div>
+
+    <!-- 3. Trong ngày: Koa nhận thấy -->
+    <div class="col">
+      <div class="cap">③ Trong ngày: "Koa nhận thấy"<span>Một điều đáng chú ý nhất từ dữ liệu, kèm nút làm luôn. Vuốt để xem điều khác.</span></div>
+      <div class="phone">
+        <div class="status"><span>17:40</span><span>●●●</span></div>
+        <div class="title">Hôm nay</div>
+        <div class="koa">
+          <div class="art"></div>
+          <div class="body">
+            <div class="kick">Koa nhận thấy</div>
+            <div class="say">Còn thiếu <span class="num">62 g</span> đạm để đủ mục tiêu hôm nay.</div>
+            <div class="sub">Bữa tối gợi ý: cá hồi + cơm (≈ 45 g đạm).</div>
+            <div class="act"><span class="btn">Ghi bữa này</span><span class="btn ghost">Vì sao?</span></div>
+            <div class="dots"><i class="on"></i><i></i><i></i></div>
+          </div>
+        </div>
+        <div class="sec">Hôm nay của bạn <small>2/4 xong</small></div>
+        <div class="tile"><div class="t1">Bữa ăn ›</div><div class="t2">1.180 / 2.300 kcal</div></div>
+        <div class="wrow">⚖️ <b>Cân nặng</b> 76,0 kg ✓</div>
+      </div>
+    </div>
+
+    <!-- 4. Vì sao? -->
+    <div class="col">
+      <div class="cap">④ Chạm "Vì sao?"<span>Thay câu hỏi hay gặp nhất của chat bot: "sao app bảo tôi làm thế này?". Chỉ số thật, không văn dài.</span></div>
+      <div class="phone dim" style="padding-bottom:18px">
+        <div class="status"><span>17:41</span><span>●●●</span></div>
+        <div class="title" style="opacity:.4">Hôm nay</div>
+        <div class="koa" style="opacity:.4"><div class="art"></div><div class="body"><div class="say">Còn thiếu 62 g đạm…</div></div></div>
+        <div class="sheet" style="position:relative;z-index:1">
+          <div class="grab"></div>
+          <h3>Vì sao Koa nói vậy</h3>
+          <div class="fact"><span class="ic">🎯</span><div>Mục tiêu đạm của bạn <span class="v">150 g/ngày</span><div class="note">1,9 g × 78 kg (mục tiêu tăng cơ, hồ sơ)</div></div></div>
+          <div class="fact"><span class="ic">🍽️</span><div>Đã ghi hôm nay <span class="v">88 g</span><div class="note">Bữa sáng 32 g · bữa trưa 56 g</div></div></div>
+          <div class="fact"><span class="ic">🏋️</span><div>Hôm nay có buổi tập <span class="v">Upper A</span><div class="note">Ngày tập nên đủ đạm để cơ hồi phục</div></div></div>
+          <div class="note">Koa tính từ dữ liệu bạn đã ghi. ASCND không phải thiết bị y tế.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. Tối: đã xong -->
+    <div class="col">
+      <div class="cap">⑤ Tối / đã xong hết<span>Không còn gì cần làm: Koa khen ngắn và nói mai làm gì. Không có nút ép.</span></div>
+      <div class="phone">
+        <div class="status"><span>21:30</span><span>●●●</span></div>
+        <div class="title">Hôm nay</div>
+        <div class="koa">
+          <div class="art sleep"></div>
+          <div class="body">
+            <div class="kick">Hôm nay xong rồi</div>
+            <div class="say">Đủ 4/4 việc. Ngủ trước 23:00 để mai tập chân cho khoẻ nhé.</div>
+            <div class="done">✓ Gains hôm nay +12</div>
+            <div class="act"><span class="btn ghost" style="flex:1">Nhắc mình đi ngủ lúc 22:45</span></div>
+          </div>
+        </div>
+        <div class="sec">Hôm nay của bạn <small>4/4 xong</small></div>
+        <div class="tile" style="background:#e5f0e9"><div class="t1">Buổi tập ›</div><div class="t2">Upper A ✓</div></div>
+        <div class="wrow">⚖️ <b>Cân nặng</b> 76,0 kg ✓</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="callouts">
+    <div class="co"><b>Thay thế / bỏ</b><ul>
+      <li>Bỏ: màn chat Koa Coach, nút Koa trên thanh Ghi nhanh, "Koa nhớ gì" (dữ liệu: dời vào Cài đặt › Quyền riêng tư nếu còn lưu).</li>
+      <li>Gộp: thẻ Insight hiện tại vào thẻ này (trạng thái ③).</li>
+      <li>Giữ: ảnh và khung tối của thẻ "Hỏi Koa" (thiết kế của Kiệt).</li>
+    </ul></div>
+    <div class="co"><b>Luật chọn điều để nói (thứ tự ưu tiên)</b><ul>
+      <li>Chưa check-in buổi sáng → ①.</li>
+      <li>Có điều ảnh hưởng buổi tập hôm nay (ngủ kém nhiều đêm, đau cơ, tập dồn) → đề xuất đổi buổi.</li>
+      <li>Thiếu dinh dưỡng / nước so với mục tiêu, sau 15:00 → gợi ý bữa / lượng.</li>
+      <li>Xong hết → ⑤.</li>
+    </ul></div>
+    <div class="co"><b>Chưa chốt — cần Kiệt chọn</b><ul>
+      <li>Check-in sáng có bắt buộc trước khi xem kế hoạch không? (Mock: không bắt buộc.)</li>
+      <li>Koa tự đổi kế hoạch hay chỉ đề xuất? (Mock: chỉ đề xuất, đúng PRODUCT_DECISION_V1.)</li>
+      <li>Câu chữ: AI viết lại hay chỉ câu mẫu ở bản đầu? (Đề xuất: câu mẫu trước.)</li>
+    </ul></div>
+  </div>
+</main>
+</html>
