@@ -57,6 +57,20 @@ import Testing
     #expect(!KoaTrial.offerEnabled)
   }
 
+  /// M8 safe suppression: a trial already running when the daily check-in was hidden gets few or no answers. Whatever
+  /// the outcomes look like, it must never conclude "effect" (no claim without enough known days).
+  @Test func suppressedTrialNeverClaimsAnEffect() {
+    let p = KoaTrial.plan(.proteinReadiness, start: Self.start, days: 14, seed: 7)
+    var y: [LocalDate: Double] = [:]
+    for i in 0..<15 { y[Self.start.adding(days: i)] = i % 2 == 0 ? 90 : 50 }
+    for answered in 0..<10 {  // check-in hidden after `answered` days (< 70 % of 14)
+      var did: [LocalDate: Bool] = [:]
+      for i in 0..<answered { did[Self.start.adding(days: i)] = p.schedule[i] }
+      let v = KoaTrial.verdict(p, did: did, outcomes: y, today: p.end.adding(days: 1))
+      if case .effect = v { Issue.record("\(answered) answers → \(v)") }
+    }
+  }
+
   /// Một người mô phỏng làm đúng lịch với xác suất `adherence`, kết quả hôm sau = 65·(1 + nhiễu)·(1 + hiệu ứng nếu A).
   static func simulate(effect: Double, days: Int, seed: UInt64, noise: Double = 0.08, adherence: Double = 0.85) -> KoaTrial.Verdict {
     var r = SplitMix64(seed: seed)
