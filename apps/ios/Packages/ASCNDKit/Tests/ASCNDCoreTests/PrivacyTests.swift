@@ -14,9 +14,10 @@ struct PrivacyTests {
       queries.append(q)
       if q.table == failOn { throw RowStoreError(code: nil, message: "down") }
       var all = tables[q.table] ?? []
-      if case .or(let cond)? = q.filters.first, cond.hasPrefix("meal_entry_id.in.(") {
-        let ids = Set(cond.dropFirst("meal_entry_id.in.(".count).dropLast().split(separator: ",").map(String.init))
-        all = all.filter { ids.contains($0["meal_entry_id"]?.stringValue ?? "") }
+      if case .or(let cond)? = q.filters.first, let dot = cond.range(of: ".in.(") {
+        let key = String(cond[..<dot.lowerBound])
+        let ids = Set(cond[dot.upperBound...].dropLast().split(separator: ",").map(String.init))
+        all = all.filter { ids.contains($0[key]?.stringValue ?? "") }
       }
       let from = min(q.offset ?? 0, all.count)
       return Array(all[from..<min(from + (q.limit ?? all.count), all.count)])
@@ -58,6 +59,20 @@ struct PrivacyTests {
     #expect(b.count(.meals) == 2_347)
   }
 
+  /// M6 (04/12): AI data is part of the export — memory facts, conversations, and their messages by conversation id.
+  @Test func exportsAIData() async throws {
+    let s = Rows()
+    s.tables["coach_memory"] = [Self.row(0)]
+    s.tables["ai_conversations"] = [.object(["id": .string("c1"), "user_id": .string("u")])]
+    s.tables["ai_messages"] = [
+      .object(["id": .string("m1"), "conversation_id": .string("c1")]),
+      .object(["id": .string("m2"), "conversation_id": .string("other")]),
+    ]
+    let b = try await DataExport.load(userId: "u", store: s)
+    #expect(b.rows["ai_messages"]?.count == 1)
+    #expect(b.count(.ai) == 3)
+  }
+
   /// Hỏng một bảng → ném lỗi, không bao giờ trả gói thiếu.
   @Test func failureIsNotAPartialExport() async {
     let s = Rows()
@@ -91,8 +106,8 @@ struct PrivacyTests {
     #expect(paths.contains("ascnd.json"))
     #expect(paths.contains("csv/can-nang.csv"))
     #expect(paths.contains("csv/mon-an.csv"))
-    #expect(paths.filter { $0.hasPrefix("csv/") }.count == DataExport.tables.count + 1)
-    #expect(Set(DataExport.tables.map(\.file)).count == DataExport.tables.count)
+    #expect(paths.filter { $0.hasPrefix("csv/") }.count == DataExport.all.count)
+    #expect(Set(DataExport.all.map(\.file)).count == DataExport.all.count)
     #expect(DataExport.name(LocalDate("2026-11-01")!) == "ascnd-2026-11-01")
   }
 }

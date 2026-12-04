@@ -228,6 +228,7 @@ struct DataExportView: View {
     .init(symbol: "dumbbell.fill", tint: DS.Color.metricRose.swiftUI, label: "export.group.workouts", groups: [.workouts]),
     .init(symbol: "heart.text.square", tint: DS.Color.metricBlue.swiftUI, label: "export.group.body", groups: [.body, .profile]),
     .init(symbol: "pawprint.fill", tint: DS.Color.goldAccent, label: "export.group.koa", groups: [.koa]),
+    .init(symbol: "sparkles", tint: DS.Color.metricPurple.swiftUI, label: "export.group.ai", groups: [.ai]),
   ]
 }
 

@@ -2,6 +2,167 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
+    "aidata.export": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download your data (includes AI chats)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tải dữ liệu (gồm trò chuyện AI)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descargar tus datos (incluye chats de IA)"
+          }
+        }
+      }
+    },
+    "aidata.footer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deleting here removes memories only. Your old chats are in the download and are not deleted from the server."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xoá ở đây chỉ xoá trí nhớ. Các cuộc trò chuyện cũ có trong bản tải về và không bị xoá trên máy chủ."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borrar aquí solo elimina recuerdos. Tus chats anteriores están en la descarga y no se borran del servidor."
+          }
+        }
+      }
+    },
+    "aidata.intro": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chatting with Koa has ended. Your AI data is still yours: see and delete what Koa remembers, or download everything."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trò chuyện với Koa đã ngừng. Dữ liệu AI vẫn là của bạn: xem và xoá những điều Koa nhớ, hoặc tải toàn bộ về máy."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El chat con Koa ha terminado. Tus datos de IA siguen siendo tuyos: mira y borra lo que Koa recuerda, o descárgalo todo."
+          }
+        }
+      }
+    },
+    "aidata.memory": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What Koa remembers"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Những điều Koa nhớ"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo que Koa recuerda"
+          }
+        }
+      }
+    },
+    "aidata.row": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI data"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dữ liệu AI"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datos de IA"
+          }
+        }
+      }
+    },
+    "aidata.row.desc": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What Koa remembers, and your old chats"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Những điều Koa nhớ và các cuộc trò chuyện cũ"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo que Koa recuerda y tus chats anteriores"
+          }
+        }
+      }
+    },
+    "aidata.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI data"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dữ liệu AI"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datos de IA"
+          }
+        }
+      }
+    },
     "dp.why.button": {
       "extractionState": "manual",
       "localizations": {
@@ -688,6 +849,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lo que usó el plan"
+          }
+        }
+      }
+    },
+    "export.group.ai": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI data"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dữ liệu AI"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datos de IA"
           }
         }
       }

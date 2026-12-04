@@ -27,7 +27,6 @@ enum KoaA11yBaseline {
     "rest": ["contrast": 25, "dynamicType": 14, "textClipped": 4],
     // contrast / elementDetection: chỉ trên máy CI, hai lượt liên tiếp cùng số (run 44823334524, 44831052930),
     // ở chip gợi ý dưới dải nền mờ dần — simulator máy dev ra 0.
-    "coach": ["contrast": 4, "dynamicType": 4, "elementDetection": 1, "textClipped": 1],
   ]
 
   /// Loại phụ thuộc môi trường — CHỈ GHI, không làm test đỏ. Tương phản đo trên nền sau kính (cảnh phòng đổi
