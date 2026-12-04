@@ -6,7 +6,8 @@ public import Foundation
 /// và `writeHealthSync` (`health-sync-write.ts`) của RN, cùng bảng, cùng cột,
 /// cùng khoá xung đột, cùng thứ tự.
 ///
-/// - Sinh trắc mới nhất → `biometric_samples` (khoá `user_id,external_id`).
+/// - Sinh trắc mới nhất → `biometric_samples`, MỖI MẪU MỘT HÀNG với giờ thật của mẫu (04/12, E1;
+///   khoá `user_id,external_id`).
 /// - Giấc ngủ đêm qua → `sleep_logs`, TRỪ khi đã có giấc ghi tay trong ±12 giờ
 ///   quanh giờ đi ngủ (ghi tay thắng).
 /// - Buổi tập từ đồng hồ → `workout_sessions` (sets rỗng, tải 0, tên "Chạy bộ ·
@@ -20,7 +21,8 @@ public import Foundation
 public enum HealthSync {
   /// Những gì đã đọc từ HealthKit cho một lượt.
   public struct Snapshot: Sendable {
-    public var bio: HealthData.Biometrics?
+    /// One row per reading (`HealthData.biometricRows`); empty = nothing read.
+    public var bio: [HealthData.Biometrics]
     public var steps: Int?
     public var activeKcal: Int?
     public var exerciseMinutes: Int?
@@ -32,7 +34,7 @@ public enum HealthSync {
     public var water: [HealthData.WaterRow]
 
     public init(
-      bio: HealthData.Biometrics?, steps: Int?, activeKcal: Int?, exerciseMinutes: Int?, sleep: HealthData.Sleep?,
+      bio: [HealthData.Biometrics], steps: Int?, activeKcal: Int?, exerciseMinutes: Int?, sleep: HealthData.Sleep?,
       workouts: [HealthData.Workout], stepDays: [(date: LocalDate, steps: Int)],
       weighIns: [HealthData.WeighIn] = [], water: [HealthData.WaterRow] = []
     ) {
@@ -49,7 +51,7 @@ public enum HealthSync {
 
     /// Không có gì cả: thường là chưa cho quyền đọc, hoặc app Sức khoẻ trống.
     public var isEmpty: Bool {
-      bio == nil && steps == nil && activeKcal == nil && exerciseMinutes == nil && sleep == nil && workouts.isEmpty
+      bio.isEmpty && steps == nil && activeKcal == nil && exerciseMinutes == nil && sleep == nil && workouts.isEmpty
         && stepDays.isEmpty && weighIns.isEmpty && water.isEmpty
     }
   }
@@ -85,15 +87,17 @@ public enum HealthSync {
     // Gom lỗi từng phần như `daily_logs`: một phần hỏng không bỏ dở phần còn
     // lại; cuối lượt báo một lần (`.incomplete`).
     var failures: [String] = []
-    if let bio = s.bio {
+    if !s.bio.isEmpty {
       do {
         try await store.upsert(
           "biometric_samples",
-          [[
-            "user_id": me, "external_id": bio.externalId.map(JSONValue.string) ?? .null, "hr_bpm": int(bio.hrBpm),
-            "hrv_sdnn_ms": int(bio.hrvSdnnMs), "spo2_pct": int(bio.spo2Pct), "resp_rate_rpm": int(bio.respRateRpm),
-            "source": .string(HealthData.appleSource), "date_time": .string(bio.dateTime), "confidence": .number(1),
-          ]], onConflict: "user_id,external_id")
+          s.bio.map { bio in
+            [
+              "user_id": me, "external_id": bio.externalId.map(JSONValue.string) ?? .null, "hr_bpm": int(bio.hrBpm),
+              "hrv_sdnn_ms": int(bio.hrvSdnnMs), "spo2_pct": int(bio.spo2Pct), "resp_rate_rpm": int(bio.respRateRpm),
+              "source": .string(HealthData.appleSource), "date_time": .string(bio.dateTime), "confidence": .number(1),
+            ]
+          }, onConflict: "user_id,external_id")
       } catch {
         failures.append("nCxHealthSyncPartBio")
       }
@@ -203,7 +207,7 @@ public enum HealthSync {
         failures.append("nCxHealthSyncPartWater")
       }
     }
-    var touched = Set(HealthData.touchedDays(bio: s.bio != nil, sleep: s.sleep, workouts: s.workouts, today: today, in: tz))
+    var touched = Set(HealthData.touchedDays(bio: s.bio, sleep: s.sleep, workouts: s.workouts, today: today, in: tz))
     touched.formUnion(s.water.map(\.date))
     for day in touched.sorted() {
       do {

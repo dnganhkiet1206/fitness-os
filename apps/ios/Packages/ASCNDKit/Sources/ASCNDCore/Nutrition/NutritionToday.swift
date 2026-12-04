@@ -47,6 +47,18 @@ public enum NutritionToday {
       fat: num(row?["fat_g"]), fiber: num(row?["fiber_g"]))
   }
 
+  /// Whether today's totals come from at least one logged food. No food log is NOT "ate nothing" (E2, 04/12/2026):
+  /// any calorie / protein gap computed without a log would be invented.
+  /// Có ít nhất một bữa đã ghi (calo hay đạm > 0).
+  public static func hasLoggedFood(_ t: Totals) -> Bool { t.kcal > 0 || t.protein > 0 }
+
+  /// Grams of protein still missing to reach `target`, or `nil` when unknown (no target, or nothing logged yet).
+  /// Đạm còn thiếu; `nil` khi chưa ghi bữa nào — không coi "chưa ghi" là "chưa ăn".
+  public static func proteinLeft(_ t: Totals, target: Double) -> Int? {
+    guard target > 0, hasLoggedFood(t) else { return nil }
+    return max(0, Int((target - t.protein).rounded()))
+  }
+
   /// Cộng các bữa còn trong hàng đợi (chưa lên server, chưa vào `daily_logs`) — cùng số với danh
   /// sách bữa, vốn đã hiện bữa chờ gửi (12/11: ghi bữa lúc ngoại tuyến thì danh sách có mà vòng calo
   /// vẫn như chưa ăn). Bữa gửi xong thì rời hàng đợi SAU khi `daily_logs` dựng lại, nên không đếm hai lần.

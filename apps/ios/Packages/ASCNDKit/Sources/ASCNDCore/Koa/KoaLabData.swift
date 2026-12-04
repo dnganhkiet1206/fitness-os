@@ -51,7 +51,8 @@ public enum KoaLabData {
     for r in rows.dailyLogs {
       guard let d = r["date"]?.stringValue.flatMap({ LocalDate(String($0.prefix(10))) }) else { continue }
       if let v = r["volume_load"]?.doubleValue, v.isFinite, v > 0 { volume[d] = v }
-      if let p = r["protein_g"]?.doubleValue, p.isFinite, p >= 0 { protein[d] = p }
+      // 0 g = chưa ghi bữa, không phải "không ăn đạm" (E3, 04/12): ngày ấy không biết điều kiện.
+      if let p = r["protein_g"]?.doubleValue, p.isFinite, p > 0 { protein[d] = p }
       if let s = r["readiness_score"]?.doubleValue, s.isFinite, s > 0 { readiness[d] = s }
     }
     var out: [KoaLab.Pair: [KoaLab.Sample]] = [:]

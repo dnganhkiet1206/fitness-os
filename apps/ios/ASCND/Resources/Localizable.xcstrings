@@ -63722,75 +63722,6 @@
         }
       }
     },
-    "koa.talk.overate %lld": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld%% of your target. Lighter next."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Đã %lld%% mục tiêu. Bữa sau nhẹ nha."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld%% del objetivo. Algo ligero."
-          }
-        }
-      }
-    },
-    "koa.talk.emptyLate.0": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Haven't eaten yet? I worry."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chưa ăn gì sao? Mình lo đó."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "¿Aún sin comer? Me preocupas."
-          }
-        }
-      }
-    },
-    "koa.talk.emptyLate.1": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Have a little something."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ăn chút gì đi bạn."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Come un poquito."
-          }
-        }
-      }
-    },
     "koa.talk.fed.0": {
       "extractionState": "manual",
       "localizations": {
@@ -66455,29 +66386,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Solo %@ de sueño anoche. Hoy, con calma."
-          }
-        }
-      }
-    },
-    "koa.say.overate %lld": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "You're at %lld%% of your calorie target. Keep the next meal light and you're fine."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hôm nay đã %lld%% mục tiêu kcal. Bữa tới ăn nhẹ là ổn."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vas al %lld %% de tus calorías. Una próxima comida ligera y listo."
           }
         }
       }

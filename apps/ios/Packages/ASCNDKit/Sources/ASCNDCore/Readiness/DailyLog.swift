@@ -171,8 +171,11 @@ public enum DailyLog {
         table: "supplement_intake_logs", columns: "id",
         filters: [me, .eq("taken", .bool(true))] + range("date_time", day)),
       bio: RowQuery(
-        table: "biometric_samples", columns: "hr_bpm, hrv_rmssd_ms, hrv_sdnn_ms, soreness_1_10, illness_flag",
-        filters: [me] + range("date_time", day), order: .init(column: "date_time", ascending: false), limit: 1),
+        // Mọi hàng của ngày (04/12, E1): trước đây `limit: 1` lấy hàng mới nhất, nên một hàng HealthKit
+        // đồng bộ sau che mất đau cơ / ốm người dùng vừa ghi tay. `id` làm khoá phụ để thứ tự tất định.
+        table: "biometric_samples",
+        columns: "hr_bpm, hrv_rmssd_ms, hrv_sdnn_ms, soreness_1_10, illness_flag, source, date_time, id",
+        filters: [me] + range("date_time", day), order: .init(column: "date_time", ascending: false)),
       profile: RowQuery(table: "profiles", columns: "sleep_target_hours", filters: [me], mode: .single),
       bioHistory: RowQuery(
         table: "biometric_samples", columns: "hrv_rmssd_ms, hrv_sdnn_ms, hr_bpm, date_time",
@@ -293,9 +296,14 @@ public enum DailyLog {
     let target = JS.present(s.profile?["sleep_target_hours"]) ? JS.number(s.profile?["sleep_target_hours"]) : 8
     let sleepTargetMin = target * 60
 
-    // Một họ HRV, không bao giờ hai: SDNN hôm nay thì nền cũng chỉ SDNN.
-    let today = s.bio.first
-    let usingSdnn = JS.present(today?["hrv_sdnn_ms"])
+    // Một họ HRV, không bao giờ hai: SDNN hôm nay thì nền cũng chỉ SDNN. Chọn theo MỌI hàng của ngày
+    // (04/12, E1), không theo hàng mới nhất — một hàng ghi tay (chỉ RMSSD / trống) không được đổi họ
+    // và làm mất nền SDNN của đồng hồ.
+    let rows = s.bio
+    let usingSdnn: Bool =
+      if rows.contains(where: { JS.present($0["hrv_sdnn_ms"]) }) { true } else if rows.contains(where: {
+        JS.present($0["hrv_rmssd_ms"])
+      }) { false } else { s.bioHistory.contains { JS.present($0["hrv_sdnn_ms"]) } }
     let hrvColumn = usingSdnn ? "hrv_sdnn_ms" : "hrv_rmssd_ms"
     // Nền và "hôm nay" theo NGÀY (24/10): đồng hồ ghi nhiều mẫu một ngày (mỗi lần
     // đồng bộ một mẫu mới nhất) — đếm theo mẫu thì ngày nhiều mẫu lấn nền, và một
@@ -308,7 +316,7 @@ public enum DailyLog {
     let rhrHistory = rhrDays.filter { $0.day != key }.map(\.mean)
     let todayHrv = hrvDays.first { $0.day == key }?.mean
     let hrvToday: Double? =
-      todayHrv ?? (JS.present(today?[hrvColumn]) ? JS.number(today?[hrvColumn]) : nil)
+      todayHrv ?? rows.first { JS.present($0[hrvColumn]) }.map { JS.number($0[hrvColumn]) }
 
     let load7d = SessionLoad.window(s.load7d)
     let load28d = SessionLoad.window(s.load28d)
@@ -316,8 +324,8 @@ public enum DailyLog {
 
     let hasEnoughData = s.bioHistory.count >= 3 || s.sleeps7d.count >= 3 || load28d > 0
     guard hasEnoughData else { return nil }
-    let hr = rhrDays.first { $0.day == key }?.mean ?? JS.number(today?["hr_bpm"])
-    let soreness: Double? = JS.present(today?["soreness_1_10"]) ? JS.number(today?["soreness_1_10"]) : nil
+    let hr = rhrDays.first { $0.day == key }?.mean ?? rows.first { JS.present($0["hr_bpm"]) }.map { JS.number($0["hr_bpm"]) } ?? 0
+    let self_ = selfReport(rows)
     return ReadinessInput(
       hrvToday: hrvToday,
       rhrToday: JS.truthy(hr) ? hr : nil,
@@ -325,9 +333,28 @@ public enum DailyLog {
       trainingLoad7d: load7d, trainingLoad28d: load28d, trainingDays28d: trainingDays28d,
       // Đau cơ đã trừ vào điểm tải; KHÔNG coi nó là "chấn thương" (trần 45) nữa —
       // một con số bị trừ hai lần (24/10). App chưa có ô ghi chấn thương riêng.
-      sorenessToday: soreness, illness: today?["illness_flag"] == .bool(true), painFlagMax: nil,
+      sorenessToday: self_.soreness, illness: self_.illness, painFlagMax: nil,
       hrvHistory28d: hrvHistory, rhrHistory28d: rhrHistory,
       readableHistoryDays: historyWindow.readableDays(through: date))
+  }
+
+  /// What the user reported about today (soreness 1–10, illness), read ONLY from rows they wrote by hand.
+  ///
+  /// Health rows never carry soreness or illness, so they must not hide a manual entry (E1, 04/12/2026):
+  /// soreness is the newest manual row that has a value; illness is the newest manual row's flag (the user's
+  /// latest statement wins). Rows are newest first. Rows without `source` (older tests / caches) count as manual
+  /// only when they carry a soreness or illness value.
+  /// Đau cơ / ốm chỉ đọc từ hàng ghi tay — hàng HealthKit đồng bộ sau không còn che được.
+  public static func selfReport(_ rows: [JSONValue]) -> (soreness: Double?, illness: Bool) {
+    func manual(_ r: JSONValue) -> Bool {
+      guard let src = r["source"]?.stringValue else {
+        return JS.present(r["soreness_1_10"]) || r["illness_flag"] == .bool(true)
+      }
+      return src == HealthOwned.manualSource
+    }
+    let mine = rows.filter(manual)
+    let soreness = mine.first { JS.present($0["soreness_1_10"]) }.map { JS.number($0["soreness_1_10"]) }
+    return (soreness, mine.first?["illness_flag"] == .bool(true))
   }
 
   /// Trung bình mỗi ngày địa phương của một cột (bỏ ô trống), theo thứ tự ngày.

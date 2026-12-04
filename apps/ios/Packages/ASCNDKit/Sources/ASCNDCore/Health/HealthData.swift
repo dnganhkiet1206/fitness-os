@@ -112,7 +112,30 @@ public enum HealthData {
     return nil
   }
 
-  /// `getLatestBiometrics`: thời điểm và `external_id` lấy từ mẫu MỚI NHẤT
+  /// One `biometric_samples` row per HealthKit reading, each stamped with ITS OWN observation time and sample id.
+  ///
+  /// Replaces `latestBiometrics` in the app (Evidence-Based Planning E1, 04/12/2026): packing the four latest
+  /// readings into one row stamped with the newest time made a 5-day-old HRV look like today's. With one row per
+  /// reading, readiness only treats a value as "today" when it was measured today, and re-syncing the same sample
+  /// upserts the same row (`external_id` = `hk:<uuid>`).
+  /// Mỗi mẫu một hàng, giờ thật của mẫu — HRV cũ không còn mang giờ của nhịp tim mới.
+  public static func biometricRows(hr: Reading?, hrv: Reading?, spo2: Reading?, resp: Reading?) -> [Biometrics] {
+    func row(_ r: Reading, hr: Int? = nil, hrv: Int? = nil, spo2: Int? = nil, resp: Int? = nil) -> Biometrics {
+      Biometrics(
+        hrBpm: hr, hrvSdnnMs: hrv, spo2Pct: spo2, respRateRpm: resp, dateTime: WorkoutSessionRecord.iso8601(r.at),
+        externalId: r.uuid.isEmpty ? nil : "hk:\(r.uuid)")
+    }
+    var out: [Biometrics] = []
+    if let r = hr { out.append(row(r, hr: Int(JS.round(r.value)))) }
+    if let r = hrv { out.append(row(r, hrv: Int(JS.round(r.value)))) }
+    if let r = spo2, let v = asPercent(r.value) { out.append(row(r, spo2: v)) }
+    if let r = resp { out.append(row(r, resp: Int(JS.round(r.value)))) }
+    // Không có uuid thì không upsert an toàn được (khoá `user_id,external_id`): bỏ, không đoán.
+    return out.filter { $0.externalId != nil }
+  }
+
+  /// Legacy RN parity only (golden tests): stamps all four readings with the NEWEST time; the app uses
+  /// `biometricRows`. `getLatestBiometrics`: thời điểm và `external_id` lấy từ mẫu MỚI NHẤT
   /// trong bốn loại (bằng nhau thì mẫu đứng trước).
   public static func latestBiometrics(hr: Reading?, hrv: Reading?, spo2: Reading?, resp: Reading?) -> Biometrics? {
     let readings = [hr, hrv, spo2, resp].compactMap { $0 }
@@ -226,9 +249,10 @@ public enum HealthData {
   }
 
   /// `touchedDays`: ngày `daily_logs` phải dựng lại sau một lượt đồng bộ.
-  public static func touchedDays(bio: Bool, sleep: Sleep?, workouts: [Workout], today: LocalDate, in tz: TimeZone) -> [LocalDate] {
+  public static func touchedDays(bio: [Biometrics], sleep: Sleep?, workouts: [Workout], today: LocalDate, in tz: TimeZone) -> [LocalDate] {
     var days = Set<LocalDate>()
-    if bio { days.insert(today) }
+    // Ngày thật của từng mẫu sinh trắc (không còn gán hết vào hôm nay).
+    for b in bio { if let t = EpochMillis(iso8601: b.dateTime) { days.insert(LocalDate(t, in: tz)) } }
     if let w = sleep.flatMap({ EpochMillis(iso8601: $0.waketime) }) { days.insert(LocalDate(w, in: tz)) }
     for w in workouts {
       if let t = EpochMillis(iso8601: w.dateTime) { days.insert(LocalDate(t, in: tz)) }

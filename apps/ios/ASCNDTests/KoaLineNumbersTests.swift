@@ -17,10 +17,4 @@ import Testing
     #expect(KoaLineNumbers.slept(s) == String(localized: "today.d.sleep \(7) \(30)"))
   }
 
-  @Test func overateNeedsCaloriesAndAProfile() {
-    var s = DailySignals()
-    s.kcal = 2500
-    #expect(KoaLineNumbers.overatePercent(s, nil) == nil)
-    #expect(KoaLineNumbers.overatePercent(DailySignals(), nil) == nil)
-  }
 }

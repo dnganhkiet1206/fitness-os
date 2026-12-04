@@ -42,10 +42,7 @@ enum KoaToday {
       guard let slept = KoaLineNumbers.slept(signals) else { return nil }
       return read.reason == .rested
         ? String(localized: "koa.say.rested \(slept)") : String(localized: "koa.say.shortSleep \(slept)")
-    case .overate:
-      guard let pct = KoaLineNumbers.overatePercent(signals, profile) else { return nil }
-      return String(localized: "koa.say.overate \(pct)")
-    case .unread, .trained, .fed, .emptyLate, .calm:
+    case .unread, .trained, .fed, .calm:
       return nil
     }
   }
@@ -61,9 +58,4 @@ enum KoaLineNumbers {
     return String(localized: "today.d.sleep \(m / 60) \(m % 60)")
   }
 
-  /// Phần trăm calo đã ăn so với mục tiêu; `nil` khi chưa có calo hay hồ sơ.
-  static func overatePercent(_ signals: DailySignals?, _ profile: Profile?) -> Int? {
-    guard let kcal = signals?.kcal, let profile else { return nil }
-    return KoaMood.kcalPercent(kcal: kcal, target: NutritionToday.calorieTarget(profile))
-  }
 }

@@ -43,12 +43,10 @@ struct KoaMoodTests {
     #expect(Self.read(noSteps, hour: 15).reason != .allDone, "có nguồn bước mà chưa đủ bước")
   }
 
-  /// "Ăn quá" dùng CÙNG luật với vòng kcal: quá +10 % mục tiêu.
-  @Test func overeatingMatchesTheKcalRing() {
-    #expect(Self.read(Self.day(kcal: 2300), hour: 14).reason == .overate)
-    #expect(Self.read(Self.day(kcal: 2200), hour: 14).reason != .overate, "đúng +10 % vẫn trong dải")
-    #expect(Self.read(Self.day(kcal: 2300), hour: 14, target: nil).reason != .overate)
-    #expect(KoaMood.kcalPercent(kcal: 2480, target: 2000) == 124)
+  /// D9 / E2 (04/12): Koa never reacts to calories — eating over target is just "fed".
+  @Test func caloriesNeverChangeKoasFace() {
+    #expect(Self.read(Self.day(kcal: 2300), hour: 14) == .init(emotion: .happy, reason: .fed))
+    #expect(Self.read(Self.day(kcal: 5000), hour: 14).emotion != .oops)
   }
 
   @Test func morningReadsLastNight() {
@@ -61,7 +59,7 @@ struct KoaMoodTests {
   @Test func theDayIsMirroredGently() {
     #expect(Self.read(Self.day(workout: true), hour: 17).emotion == .proud)
     #expect(Self.read(Self.day(kcal: 600), hour: 19).emotion == .happy, "đã ăn, tối chưa tập: không mệt")
-    #expect(Self.read(Self.day(), hour: 14).emotion == .tired)
+    #expect(Self.read(Self.day(), hour: 14) == .init(emotion: .idle, reason: .calm), "chưa ghi bữa ≠ chưa ăn (E2)")
     #expect(Self.read(Self.day(), hour: 9).emotion == .idle)
   }
 
@@ -352,12 +350,12 @@ struct KoaWidgetWaterTests {
     #expect(read(short, 10, .standard) == .shortSleep)
     #expect(read(short, 11, .standard) != .shortSleep)
     #expect(read(empty, 11, .standard) == .calm)
-    #expect(read(empty, 12, .standard) == .emptyLate)
+    #expect(read(empty, 12, .standard) == .calm, "chưa ghi gì không làm Koa mệt (E2)")
     // ca đêm dậy 14 giờ: 15 giờ còn là buổi sáng, chưa ăn chưa phải là mệt
     #expect(read(short, 15, night) == .shortSleep)
     #expect(read(short, 19, night) != .shortSleep)
     #expect(read(empty, 15, night) == .calm)
-    #expect(read(empty, 20, night) == .emptyLate)
+    #expect(read(empty, 20, night) == .calm)
   }
 
   @Test func acrossMidnight() {

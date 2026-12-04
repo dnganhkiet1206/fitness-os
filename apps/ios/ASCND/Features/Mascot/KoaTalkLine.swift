@@ -13,7 +13,6 @@ enum KoaTalkLine {
     case .comeback: return v == 0 ? String(localized: "koa.talk.comeback.0") : String(localized: "koa.talk.comeback.1")
     case .restDay: return v == 0 ? String(localized: "koa.talk.restDay.0") : String(localized: "koa.talk.restDay.1")
     case .allDone: return v == 0 ? String(localized: "koa.talk.allDone.0") : String(localized: "koa.talk.allDone.1")
-    case .emptyLate: return v == 0 ? String(localized: "koa.talk.emptyLate.0") : String(localized: "koa.talk.emptyLate.1")
     case .fed: return v == 0 ? String(localized: "koa.talk.fed.0") : String(localized: "koa.talk.fed.1")
     case .calm: return v == 0 ? String(localized: "koa.talk.calm.0") : String(localized: "koa.talk.calm.1")
     case .nudge: return String(localized: "koa.talk.nudge")
@@ -21,9 +20,8 @@ enum KoaTalkLine {
     case .rested, .shortSleep:
       guard let slept = KoaLineNumbers.slept(signals) else { return nil }
       return b.topic == .rested ? String(localized: "koa.talk.rested \(slept)") : String(localized: "koa.talk.shortSleep \(slept)")
-    case .overate:
-      guard let pct = KoaLineNumbers.overatePercent(signals, profile) else { return nil }
-      return String(localized: "koa.talk.overate \(pct)")
+    // Retired 04/12/2026 (D9 / E2): never picked; no copy about calories or "not eaten yet".
+    case .overate, .emptyLate: return nil
     // câu của mốc / của kệ cúp do phòng dựng từ số thật (`MascotRoomView.talkLine`)
     case .milestone, .shelf: return nil
     case .dusty: return v == 0 ? String(localized: "koa.talk.dusty.0") : String(localized: "koa.talk.dusty.1")

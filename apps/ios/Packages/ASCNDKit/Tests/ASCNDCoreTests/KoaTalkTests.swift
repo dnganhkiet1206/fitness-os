@@ -13,7 +13,7 @@ import Testing
     #expect(KoaTalk.pick(facts(trained: true, record: true), log: log, greeting: false) == .record)
     #expect(KoaTalk.pick(facts(trained: true), log: log, greeting: false) == .trained)
     #expect(KoaTalk.pick(facts(.shortSleep), log: log, greeting: false) == .shortSleep)
-    #expect(KoaTalk.pick(facts(.overate), log: log, greeting: true) == .greet)
+    #expect(KoaTalk.pick(facts(.shortSleep), log: log, greeting: true) == .greet)
   }
 
   @Test func neverRepeatsAStoryTheSameDay() {

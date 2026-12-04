@@ -12,6 +12,7 @@ public enum KoaTalk {
   }
 
   public enum Topic: String, Sendable, Hashable, CaseIterable, Codable {
+    /// `overate` and `emptyLate` are retired (04/12/2026, never picked); kept only so stored logs still decode.
     case greet, trained, record, comeback, restDay, allDone, rested, shortSleep, overate
     case emptyLate, fed, nudge, birthday, calm, poke
     /// Chạm vào một chỗ trên người Koa (Kiệt 04/11, `KoaTap`): mỗi chỗ một cảm xúc, một câu.
@@ -165,10 +166,8 @@ public enum KoaTalk {
     if facts.mood == .allDone { order.append(.allDone) }
     if facts.trainedToday { order.append(.trained) }
     switch facts.mood {
-    case .overate: order.append(.overate)
     case .shortSleep: order.append(.shortSleep)
     case .rested: order.append(.rested)
-    case .emptyLate: order.append(.emptyLate)
     case .fed: order.append(.fed)
     default: break
     }

@@ -4,8 +4,11 @@ import Foundation
 /// được trống mỗi lần Gemini quá tải). Dựng từ SỐ THẬT của hôm nay — chỉ nói
 /// điều số liệu nói, không đoán; thẻ ghi rõ đây là bản tóm tắt từ số liệu.
 ///
-/// Tối đa ba nhắc, ưu tiên: điểm sẵn sàng thấp → đạm thiếu → calo thiếu (theo
-/// giờ trong ngày) → giấc ngủ chưa ghi / ngắn → bước chân.
+/// Tối đa ba nhắc, ưu tiên: đạm thiếu → calo thiếu (theo giờ trong ngày) → giấc
+/// ngủ chưa ghi / ngắn → bước chân.
+///
+/// Evidence-Based Planning (04/12/2026): no training advice here — DailyPlan owns the training decision (the old
+/// "readiness < 50 → train light" line contradicted it); and no food gap when nothing was logged (E2).
 extension SmartNudges {
   public static func fallback(
     _ s: AssistantSuggestions.Signal, lang: String, hour: Int
@@ -14,15 +17,10 @@ extension SmartNudges {
     func g(_ v: Double) -> String { CoachQuickReply.grouped(v, l) }
     var out: [Nudge] = []
 
-    if let r = s.scoredReadiness, r < 50 {
-      out.append(Nudge(type: "readiness", message: [
-        .vi: "Điểm sẵn sàng \(r)/100 — hôm nay ưu tiên buổi tập nhẹ.",
-        .en: "Readiness \(r)/100 — keep today's session light.",
-        .es: "Preparación \(r)/100: hoy mejor una sesión suave.",
-      ][l]!, priority: .high))
-    }
+    // Chưa ghi bữa nào thì không nói thiếu đạm / calo (E2).
+    let logged = s.kcal > 0 || s.proteinG > 0
     let proLeft = s.proteinTarget - s.proteinG
-    if s.proteinTarget > 0, proLeft > s.proteinTarget * 0.3 {
+    if logged, s.proteinTarget > 0, proLeft > s.proteinTarget * 0.3 {
       out.append(Nudge(type: "protein", message: [
         .vi: "Mới nạp \(g(s.proteinG))/\(g(s.proteinTarget)) g đạm — còn \(g(proLeft)) g.",
         .en: "Protein \(g(s.proteinG))/\(g(s.proteinTarget)) g — \(g(proLeft)) g to go.",
@@ -31,7 +29,7 @@ extension SmartNudges {
     }
     // Calo: chỉ nhắc khi đã quá nửa ngày mà còn thiếu nhiều.
     let kcalLeft = s.kcalTarget - s.kcal
-    if hour >= 12, s.kcalTarget > 0, kcalLeft > s.kcalTarget * 0.5 {
+    if logged, hour >= 12, s.kcalTarget > 0, kcalLeft > s.kcalTarget * 0.5 {
       out.append(Nudge(type: "calories", message: [
         .vi: "Mới \(g(s.kcal))/\(g(s.kcalTarget)) kcal — còn \(g(kcalLeft)) kcal cho các bữa còn lại.",
         .en: "\(g(s.kcal))/\(g(s.kcalTarget)) kcal so far — \(g(kcalLeft)) kcal left for the day.",

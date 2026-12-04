@@ -1264,8 +1264,9 @@ final class AppServices {
       userId: userId, date: date, store: rows, now: SystemWallClock().nowMillis(), in: .current)
     let protein: Int?
     if let profile, let row = try? await rows.select(NutritionToday.query(userId: userId, today: date)) {
-      let eaten = NutritionToday.totals(row.first).protein
-      protein = max(0, Int((NutritionToday.macroTargets(profile).protein - eaten).rounded()))
+      // Chưa ghi bữa nào → chưa biết (E2, 04/12): không bịa "thiếu 150 g đạm" cho người chỉ chưa ghi.
+      protein = NutritionToday.proteinLeft(
+        NutritionToday.totals(row.first), target: NutritionToday.macroTargets(profile).protein)
     } else {
       protein = nil
     }
