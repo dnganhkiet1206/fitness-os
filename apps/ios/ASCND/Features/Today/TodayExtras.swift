@@ -280,7 +280,6 @@ struct TodayExtras<Plan: View>: View {
             default: logging = q
             }
           },
-          onTell: { voice in tellVoice = voice; showsDayLog = true },
           weighIn: weighInRow, onLogAll: { showsDayLog = true },
           onTap: tapItem, onWeight: { showsWeight = true })
           .todayEntrance(3)
@@ -1172,11 +1171,10 @@ struct TodayExtras<Plan: View>: View {
     dayOrder = desiredDayOrder(mascot)
   }
 
-  /// Dòng cân trong thẻ: chỉ khi đã lâu chưa cân (hoặc hôm nay vừa cân).
+  /// Ô ghi cân trong thẻ: luôn hiện (Kiệt 03/12, thay thanh "Kể cho Koa…").
   private var weighInRow: (detail: String, done: Bool)? {
     let kg = weight?.todayKg
     let weighed = todo?.signals.weighed ?? (kg != nil)
-    guard weighed || TodayDay.showsWeighIn(lastWeighIn: weight?.lastDate, today: Self.today()) else { return nil }
     let line = kg.map { "\(OnboardingRuler.fixed1(unit.display($0), locale: .app)) \(unit.label)" }
       ?? (weighed ? String(localized: "today.tube.done") : String(localized: "today.d.weight.none"))
     return (line, weighed)

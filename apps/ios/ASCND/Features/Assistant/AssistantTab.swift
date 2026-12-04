@@ -157,14 +157,8 @@ struct AssistantTab: View {
               .buttonStyle(.plain)
               Divider().padding(.leading, 58).opacity(0.6)
             }
-            if weekly != nil, weeklyAI {
-              NavigationLink(value: AssistantRoute.weekly) {
-                WorkoutsHomeView.toolRow(
-                  "calendar", String(localized: "assistant.tool.week"), sub: weekLine, tint: DS.Color.metricBlue.swiftUI)
-              }
-              .buttonStyle(.plain)
-              Divider().padding(.leading, 58).opacity(0.6)
-            }
+            // Bỏ hàng "Tổng kết tuần" (Kiệt 03/12: đã có ở chỗ khác). Màn và route `.weekly`
+            // vẫn giữ; `shownOnFeed` vẫn lọc nó khỏi "Tất cả công cụ".
             NavigationLink(value: AssistantRoute.tools) {
               WorkoutsHomeView.toolRow(
                 "square.grid.2x2", String(localized: "assistant.alltools"), sub: nil, tint: DS.Color.metricBlue.swiftUI)
@@ -502,18 +496,6 @@ struct AssistantTab: View {
     }
   }
 
-  // MARK: - Tuần này (GĐ3)
-
-  /// "2/6 buổi · +24 Gains" của tuần này — cùng `KoaWeek.summary` với màn Tổng kết tuần.
-  private var weekLine: String? {
-    guard let library = flow.today.library, let history = services.koaGainsHistory else { return nil }
-    let today = flow.today.today
-    let s = KoaWeek.summary(
-      weekStart: today.weekStart, today: today, library: library, history: history.days,
-      paused: services.koaPausedDay(userId: flow.today.userId, today: today), pauses: history.week.pauses)
-    return String(localized: "dp.week.count \(s.done) \(s.target)") + " · " + String(localized: "wr.plan.gains \(s.gains)")
-  }
-
   /// Ngày của bảng yếu tố: hôm nay nếu có điểm, không thì ngày gần nhất có điểm.
   private var readinessDate: LocalDate {
     if signal?.signal.readiness == nil, case .ready(let a) = metrics?.phase, metrics?.kind == .readiness,
@@ -545,7 +527,7 @@ struct AssistantTab: View {
     var id: AssistantRoute { route }
   }
 
-  /// Đã có trên trang Tiến bộ: Tổng kết tuần ở mục Thêm; Vận động và Giấc ngủ là
+  /// Không hiện trong lưới phụ: Tổng kết tuần (Kiệt 03/12 bỏ khỏi Tiến bộ); Vận động và Giấc ngủ là
   /// hàng Kết quả (màn đầy đủ mở từ chi tiết nhóm). Lưới phụ chỉ còn chỗ chưa hiện.
   private static let shownOnFeed: Set<AssistantRoute> = [.weekly, .steps, .sleep]
 

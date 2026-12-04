@@ -37,9 +37,8 @@ struct TodayDayCard: View {
   /// Lối nhanh trên thẻ Bữa (Kiệt 22/10): chụp món, quét mã vạch, nhập tay — mở
   /// thẳng bước ấy của màn ghi bữa.
   var mealQuick: ((TodayTodo) -> Void)?
-  /// Thanh "Ghi hôm nay" luôn hiện; chạm (hoặc micro) mở màn với chữ / giọng nói.
-  var onTell: (_ voice: Bool) -> Void = { _ in }
-  /// Dòng cân nặng khi đã lâu chưa cân (`TodayDay.showsWeighIn`); `nil` = ẩn.
+  /// Ô ghi cân, luôn hiện dưới dải thẻ (Kiệt 03/12: thay thanh "Kể cho Koa…", ghi cân ở
+  /// đây thay vì ở Tiến bộ); `nil` = ẩn.
   var weighIn: (detail: String, done: Bool)?
   let onLogAll: () -> Void
   let onTap: (DayCheckIn.Item) -> Void
@@ -96,29 +95,7 @@ struct TodayDayCard: View {
       if let weighIn {
         weightRow(weighIn)
       }
-      tellBar
     }
-  }
-
-  /// Thanh "Ghi hôm nay" (19/10): luôn hiện, cùng viên kính với mọi ô chat. Không có
-  /// micro ở ngoài (Kiệt 22/10): chạm thanh mở màn "Ghi hôm nay", micro nằm trong đó.
-  private var tellBar: some View {
-    Button { onTell(false) } label: {
-      HStack(spacing: 8) {
-        IntelligenceMark(size: 15)
-        Text("day.tell.placeholder")
-          .font(.system(size: pt15))
-          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-          .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
-        Spacer(minLength: 0)
-      }
-      .padding(.horizontal, 14)
-      .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
-      .contentShape(Rectangle())
-    }
-    .buttonStyle(.plain)
-    .accessibilityLabel(Text("logday.title"))
-    .glassComposer(radius: 24)
   }
 
   /// Ô kiểu thẻ đánh giá của Apple Health (Kiệt 22/10): cảnh Koa ở trên, dải màu
@@ -282,31 +259,44 @@ struct TodayDayCard: View {
     }
   }
 
+  /// Ô ghi cân (Kiệt 03/12): cùng viên kính, cùng cỡ với thanh "Kể cho Koa…" cũ, nằm đúng
+  /// chỗ ấy. Chạm mở màn ghi cân; đã cân hôm nay thì hiện số và dấu xong.
   private func weightRow(_ w: (detail: String, done: Bool)) -> some View {
     Button(action: onWeight) {
       HStack(spacing: 10) {
         Image(systemName: "scalemass.fill")
-          .font(.system(size: pt12, weight: .semibold))
+          .font(.system(size: pt13, weight: .semibold))
           .foregroundStyle(DS.Color.foreground.swiftUI)
-          .frame(width: 26, height: 26)
+          .frame(width: 28, height: 28)
           .background(DS.Color.foreground.swiftUI.opacity(0.08), in: Circle())
-        Text("today.todo.weight").font(.system(size: pt14, weight: .semibold))
-        Text(verbatim: w.detail).font(.system(size: pt13)).foregroundStyle(DS.Color.mutedForeground.swiftUI)
+          .accessibilityHidden(true)
+        Text("today.todo.weight")
+          .font(.system(size: pt15, weight: .semibold))
+          .foregroundStyle(DS.Color.foreground.swiftUI)
+        Text(verbatim: w.detail)
+          .font(.system(size: pt15).monospacedDigit())
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+          .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
         Spacer(minLength: 0)
         if w.done {
-          Image(systemName: "checkmark.circle.fill").foregroundStyle(.white, DS.Color.readinessGreen.swiftUI)
+          Image(systemName: "checkmark.circle.fill")
+            .foregroundStyle(.white, DS.Color.readinessGreen.swiftUI)
         } else {
-          Image(systemName: "chevron.right").font(.footnote.weight(.semibold))
-            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+          Image(systemName: "plus")
+            .font(.system(size: pt13, weight: .bold))
+            .foregroundStyle(DS.Color.background.swiftUI)
+            .frame(width: 28, height: 28)
+            .background(DS.Color.foreground.swiftUI, in: Circle())
         }
       }
-      .padding(.horizontal, 10)
-      .frame(minHeight: 44)
-      .background(DS.Color.foreground.swiftUI.opacity(0.04), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+      .padding(.horizontal, 12)
+      .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
       .contentShape(Rectangle())
     }
     .buttonStyle(TodayPressStyle(scale: 0.98))
+    .glassComposer(radius: 26)
     .accessibilityElement(children: .combine)
+    .accessibilityIdentifier("today.weight")
   }
 
   // MARK: - Bảng
