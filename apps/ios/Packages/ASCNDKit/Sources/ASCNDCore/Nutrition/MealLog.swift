@@ -28,9 +28,11 @@ public enum MealLog {
   /// `BOUNDS.meal_kcal` / `BOUNDS.macro_g`.
   public static let kcalBounds = 0.0...10_000.0
   public static let macroBounds = 0.0...2_000.0
-  /// Ít nhất 2 ký tự mới tìm (`debounced.length >= 2`); 8 kết quả.
+  /// Ít nhất 2 ký tự mới tìm (`debounced.length >= 2`).
   public static let searchMinLength = 2
-  public static let searchLimit = 8
+  /// Hàng server mỗi lần tìm (03/12: 8 → 20). Server chỉ còn bổ sung món riêng của người dùng và id
+  /// của món thư viện — xếp hạng làm trên máy (`FoodSearch.rank`), nên lấy rộng hơn rồi xếp lại.
+  public static let searchLimit = 20
   /// Món gần đây: đọc 30 dòng, giữ 12 tên khác nhau.
   public static let recentReadLimit = 30
   public static let recentKeep = 12
@@ -523,6 +525,9 @@ public final class MealLogger {
   public private(set) var items: [MealLog.Item] = []
   /// Kết quả tìm cho đúng chữ đang gõ; `nil` khi chưa tìm / đang tìm.
   public private(set) var results: [MealLog.Food]?
+  /// Không ra món nào với chữ gõ nên đang hiện kết quả cho chữ đã sửa chính tả ("Có phải bạn muốn…").
+  public private(set) var correctedQuery: String?
+  /// Chỉ `true` khi server hỏng VÀ database trong app cũng không có món nào khớp.
   public private(set) var searchFailed = false
   public private(set) var recents: [MealLog.Food] = []
   public private(set) var favorites: [MealLog.Food] = []
@@ -551,16 +556,26 @@ public final class MealLogger {
   @ObservationIgnored private let onChanged: @MainActor () -> Void
   @ObservationIgnored private var searchGeneration = 0
   @ObservationIgnored private var closed = false
+  /// Database món trong app + món của người dùng, đã chuẩn hoá sẵn (`FoodSearch.Index`).
+  @ObservationIgnored private var index: FoodSearch.Index
+  /// Số lần đã ăn theo tên (`FoodSearch.eatenCounts`) — món quen nhích lên khi tìm.
+  @ObservationIgnored private var eaten: [String: Int] = [:]
+  /// Lịch sử tìm + món đã chọn sau tìm (trên máy, theo tài khoản); `nil` = không nhớ.
+  public let memory: FoodSearchMemory?
 
   public init(
     userId: String, source: any MealFoodSource, store: (any PlanWriteStore)?, date: LocalDate? = nil,
     mealType: String? = nil, clock: any WallClock = SystemWallClock(), timeZone: TimeZone = .current,
     makeId: @escaping @Sendable () -> String = { UUID().uuidString.lowercased() },
     onEnqueued: @escaping @MainActor (OutboxEntry) -> Void = { _ in },
-    onChanged: @escaping @MainActor () -> Void = {}
+    onChanged: @escaping @MainActor () -> Void = {},
+    database: [FoodSearch.Candidate] = [],
+    memory: FoodSearchMemory? = nil
   ) {
     self.userId = userId
     self.source = source
+    self.index = FoodSearch.Index(database)
+    self.memory = memory
     self.store = store
     self.clock = clock
     self.timeZone = timeZone
@@ -591,6 +606,11 @@ public final class MealLogger {
     guard !closed else { return }
     recents = MealLog.recentFoods(rows ?? [])
     favorites = (favs ?? []).compactMap(MealLog.Food.init(foodRow:))
+    eaten = FoodSearch.eatenCounts(rows ?? [])
+    // Món riêng có sao và món đã ăn (cả món nhập tay) tìm được cả khi mất mạng.
+    index = index.merging(
+      favorites.map { FoodSearch.Candidate(food: $0, kind: .own) }
+        + recents.map { FoodSearch.Candidate(food: $0, kind: .recent) })
     recentMeals = MealLog.recentMeals(meals ?? [])
     let today = LocalDate(clock.nowMillis(), in: timeZone)
     // Bữa hôm nay còn trong hàng đợi (vừa chép / ghi lúc mất mạng) mà server chưa
@@ -687,23 +707,60 @@ public final class MealLogger {
   }
 
   /// Tìm theo chữ đang gõ (bên gọi lo trễ 250 ms). Dưới 2 ký tự thì không tìm.
+  ///
+  /// 03/12: kết quả từ database trong app hiện NGAY (không chờ mạng, chạy cả khi mất mạng); rồi lượt
+  /// hỏi server gộp thêm món riêng của người dùng và id của món thư viện, xếp lại. Server hỏng mà
+  /// database có kết quả thì không báo lỗi. Không ra món nào → tự tìm theo chữ đã sửa chính tả.
   public func search(_ text: String) async {
     guard !closed else { return }
     searchGeneration += 1
     let gen = searchGeneration
     let q = text.trimmingCharacters(in: .whitespacesAndNewlines)
     results = nil
+    correctedQuery = nil
     searchFailed = false
     guard q.count >= MealLog.searchMinLength else { return }
+    if index.count > 0 { show(q, in: index) }
     do {
       let rows = try await source.search(q, limit: MealLog.searchLimit)
       guard !closed, gen == searchGeneration else { return }
-      results = MealLog.dedupeSeedShadows(rows).compactMap(MealLog.Food.init(foodRow:))
+      let more = MealLog.dedupeSeedShadows(rows).compactMap { r -> FoodSearch.Candidate? in
+        guard let food = MealLog.Food(foodRow: r) else { return nil }
+        let names = ["name", "name_vi", "name_en", "name_es"].compactMap { r[$0]?.stringValue }
+        return FoodSearch.Candidate(food: food, names: names, kind: JS.present(r["user_id"]) ? .own : .server)
+      }
+      let merged = index.merging(more)
+      // Món riêng mới thấy (tạo ở máy khác) ở lại cho các lần gõ sau.
+      index = index.merging(more.filter { $0.kind == .own })
+      show(q, in: merged)
     } catch {
       guard !closed, gen == searchGeneration else { return }
-      results = []
-      searchFailed = true
+      if (results ?? []).isEmpty {
+        results = []
+        searchFailed = true
+      }
     }
+  }
+
+  private func show(_ q: String, in index: FoodSearch.Index) {
+    var habits = FoodSearch.Habits(eaten: eaten, favorites: Set(favorites.map { FoodSearch.nameKey($0.name) }))
+    habits.picks = memory?.picks(for: q) ?? [:]
+    let direct = FoodSearch.rank(index, query: q, habits: habits)
+    if direct.isEmpty, let fixed = FoodSearch.correction(q, in: index) {
+      habits.picks = memory?.picks(for: fixed) ?? [:]
+      let found = FoodSearch.rank(index, query: fixed, habits: habits)
+      results = found
+      correctedQuery = found.isEmpty ? nil : fixed
+    } else {
+      results = direct
+      correctedQuery = nil
+    }
+  }
+
+  /// Thêm một món chọn từ kết quả tìm `query`: nhớ lựa chọn để lần sau món này lên đầu.
+  public func add(_ food: MealLog.Food, searched query: String) {
+    add(food)
+    memory?.recordPick(query: correctedQuery ?? query, foodName: food.name)
   }
 
   public func add(_ food: MealLog.Food) {

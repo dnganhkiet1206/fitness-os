@@ -257,7 +257,7 @@ struct MealLoggerTests {
     #expect(f.queries.isEmpty)
     #expect(l.results == nil)
     await l.search("phở")
-    #expect(f.queries == ["phở|8"])
+    #expect(f.queries == ["phở|20"])
     let food = try #require(l.results?.first)
     #expect(food.kcal == 450)
     f.fail = true
