@@ -1207,7 +1207,8 @@ struct TodayExtras<Plan: View>: View {
       shortOn: flow.today.shortToday, builtMinutes: Self.builtMinutes(flow),
       lastSession: services.koaGainsNow?.state.lastSession, busy: planBusy, failed: planFailed,
       overloadHint: hint, onPrimary: { primary(dailyPlan.result.action) }, onAlternative: { alternative($0, flow) },
-      onPause: dailyPlan.result.action.session == nil ? nil : { showsPause = true })
+      onPause: dailyPlan.result.action.session == nil ? nil : { showsPause = true },
+      evidence: dailyPlan.input.flatMap { PlanEvidence.explain(dailyPlan.result, input: $0) })
   }
 
   /// Bài của buổi hôm nay + tăng tải (`OverloadPlan`). `nil` (chỉ còn thẻ việc chính):
