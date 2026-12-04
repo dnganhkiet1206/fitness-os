@@ -5085,6 +5085,29 @@
         }
       }
     },
+    "dp.why.ill": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You logged that you're unwell today. Rest comes first; your session can wait. Nothing is lost."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bạn đã ghi là hôm nay không khoẻ. Nghỉ ngơi trước, buổi tập chờ được. Không mất gì cả."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Registraste que hoy no te encuentras bien. Primero descansa; la sesión puede esperar. No pierdes nada."
+          }
+        }
+      }
+    },
     "dp.why.noSchedule": {
       "extractionState": "manual",
       "localizations": {

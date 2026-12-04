@@ -22,6 +22,8 @@ import Testing
 ///   lý do `freshStart` với đúng mốc của hôm nay; ngoài mốc thì không bao giờ.
 /// - **P13 (29/11, "Dời lịch thông minh"):** buổi bù chỉ khi hôm nay trống, chưa tập, không Tạm nghỉ, có đề xuất;
 ///   khi ấy luôn là buổi bù, nút chính mở ĐÚNG buổi được dời, phương án duy nhất "Giữ lịch như cũ".
+/// - **P14 (04/12, Evidence-Based Planning D3):** ốm hôm nay và chưa tập → hồi phục với lý do `ill`, không bao giờ
+///   bắt đầu / quay lại / buổi bù; ốm mà đã tập → không gợi buổi thứ hai. Không ốm thì lý do `ill` không bao giờ xuất hiện.
 /// - **P10:** `remaining` giữ thứ tự lịch, mỗi buổi đã ghi trả cho đúng một buổi, buổi tự do không trả.
 @Suite struct DailyPlanPropertyTests {
   typealias S = DailyPlan.Session
@@ -68,7 +70,8 @@ import Testing
       postponeTo: chance(&r, 70) ? date.adding(days: 1 + pick(&r, 5)) : nil,
       pausedUntil: paused ? date.adding(days: 1 + pick(&r, 10)) : nil,
       missedYesterday: chance(&r, 30), pauseEndedToday: !paused && chance(&r, 12),
-      makeUp: chance(&r, 30) ? DailyPlan.MakeUp(from: date.adding(days: -1), session: session(&r)) : nil)
+      makeUp: chance(&r, 30) ? DailyPlan.MakeUp(from: date.adding(days: -1), session: session(&r)) : nil,
+      ill: chance(&r, 12))
   }
 
   @Test(arguments: Array(UInt64(1)...60))
@@ -95,6 +98,15 @@ import Testing
       #expect(out.alternatives.count <= DailyPlan.maxAlternatives, "P3: \(at)")
       #expect(Set(out.alternatives).count == out.alternatives.count, "P3 trùng: \(at)")
 
+      // P14 — ốm: không gợi tập ở đâu cả.
+      let trained = !i.doneToday.isEmpty
+      if i.ill, i.hasSchedule {
+        if !trained { #expect(out.action == .recovery && out.reason == .ill, "P14 ốm → hồi phục: \(at)") }
+        #expect(out.action.session == nil && out.reason != .makeUp(from: i.makeUp?.from ?? i.date), "P14 không tập: \(at)")
+        if case .nextSession = out.action { Issue.record("P14: \(at)") }
+        continue
+      }
+      #expect(out.reason != .ill, "P14 lý do ốm không có căn cứ: \(at)")
       // P4
       let left: [S] = if case .planned(let ss) = i.today { DailyPlan.remaining(ss, done: i.doneToday) } else { [] }
       switch out.action {
@@ -108,7 +120,6 @@ import Testing
       if !i.hasSchedule { #expect(out.action == .setUpWeek && out.reason == .noSchedule, "luật 2: \(at)") }
 
       // P5 — lý do chỉ dựng từ số liệu có thật.
-      let trained = !i.doneToday.isEmpty
       switch out.reason {
       case .returning(let d):
         #expect(d == i.daysOff && d >= DailyPlan.comebackDays && !trained, "P5 quay lại: \(at)")
@@ -141,6 +152,8 @@ import Testing
         #expect(out.alternatives == [.keepPlan], "P13 phương án: \(at)")
       case .restDay:
         #expect(i.today == .rest && !trained, "P5 ngày nghỉ: \(at)")
+      case .ill:
+        #expect(i.ill && !trained, "P14: \(at)")
       case .none, .noSchedule:
         break
       }

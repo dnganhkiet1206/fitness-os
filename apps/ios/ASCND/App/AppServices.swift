@@ -94,6 +94,14 @@ final class AppServices {
   /// Việc chính của hôm nay (Daily Plan, GĐ1) — Today dựng, widget và lời nhắc
   /// đọc CÙNG kết quả. Gắn người + ngày để phiên / ngày khác không dùng nhầm.
   var dailyPlan: (userId: String, date: LocalDate, result: DailyPlan.Result)?
+  /// Today's shared training interpretation (`TrainingCaution`, D3) for the same user / day as `dailyPlan`:
+  /// reminders and Koa's week card read it instead of re-reading illness.
+  var trainingCaution: (userId: String, date: LocalDate, caution: TrainingCaution)?
+
+  func trainingCaution(userId: String, today: LocalDate) -> TrainingCaution? {
+    guard let c = trainingCaution, c.userId == userId, c.date == today else { return nil }
+    return c.caution
+  }
   /// Widget Koa (đợt 2C): ảnh + câu của Koa ở Hôm nay ra màn hình chính.
   @ObservationIgnored let koaWidget = KoaWidgetPublisher()
   /// Chuỗi ngày của tài khoản đang mở (phòng Koa của Hôm nay ghi) — cho nhắc chuỗi
@@ -1257,10 +1265,10 @@ final class AppServices {
   /// (cùng đầu vào với điểm sẵn sàng) và đạm còn thiếu tới mục tiêu. Đọc hỏng /
   /// chưa đủ dữ liệu → `nil` — Daily Plan không đoán.
   func loadDailyPlanData(userId: String, date: LocalDate, profile: Profile?) async -> (
-    recovery: DailyPlan.Recovery?, proteinLeftG: Int?
+    recovery: DailyPlan.Recovery?, proteinLeftG: Int?, ill: Bool
   ) {
-    guard let rows else { return (nil, nil) }
-    async let recovery = DailyLog.recovery(
+    guard let rows else { return (nil, nil, false) }
+    async let state = DailyLog.trainingState(
       userId: userId, date: date, store: rows, now: SystemWallClock().nowMillis(), in: .current)
     let protein: Int?
     if let profile, let row = try? await rows.select(NutritionToday.query(userId: userId, today: date)) {
@@ -1270,7 +1278,8 @@ final class AppServices {
     } else {
       protein = nil
     }
-    return (await recovery, protein)
+    let s = await state
+    return (s.recovery, protein, s.ill)
   }
 
   /// Phòng thí nghiệm của Koa (29/11): ba lượt đọc 30 ngày + lịch sử Gains, tính trên máy. Thiếu kho / lịch sử /

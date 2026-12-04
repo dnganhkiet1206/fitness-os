@@ -11,6 +11,7 @@
 /// 0. chưa đọc xong lịch / ngày → không đoán;
 /// 1. có buổi đang dở → tiếp tục;
 /// 2. chưa có lịch nào → lên lịch tuần;
+/// 2b. ốm hôm nay (`TrainingCaution.rest`, 04/12 — D3) → hồi phục; không buổi tập, không buổi bù, không buổi thứ hai;
 /// 3. còn buổi trong lịch hôm nay CHƯA tập (kể cả khi đã tập một buổi khác —
 ///    điều kiện 01): quay lại sau ≥ 3 ngày nghỉ (④, không nhắc mất mát) hoặc
 ///    bắt đầu buổi; "tập nhẹ hơn" chỉ khi phục hồi thấp ĐỦ chắc (điều kiện 02);
@@ -123,16 +124,22 @@ public enum DailyPlan {
     public var missedYesterday: Bool
     /// Hôm nay là ngày tập lại sau Tạm nghỉ (`KoaPause.returnDay`).
     public var pauseEndedToday: Bool
+    /// The user logged illness today (newest manual entry, `DailyLog.selfReport`). Người dùng ghi ốm hôm nay.
+    public var ill: Bool
     /// Buổi bù (`Reflow`); chỉ dùng khi hôm nay trống.
     public var makeUp: MakeUp?
     public var date: LocalDate
+
+    /// Shared interpretation of illness and recovery for today (`TrainingCaution`).
+    public var caution: TrainingCaution { TrainingCaution.assess(recovery: recovery, ill: ill, today: date) }
 
     public init(
       date: LocalDate, loaded: Bool, inProgress: Session? = nil, hasSchedule: Bool, today: Day,
       doneToday: [String?] = [], daysOff: Int = 0, recovery: Recovery? = nil, proteinLeftG: Int? = nil,
       next: Upcoming? = nil, canReschedule: Bool = false, postponeTo: LocalDate? = nil, pausedUntil: LocalDate? = nil,
-      missedYesterday: Bool = false, pauseEndedToday: Bool = false, makeUp: MakeUp? = nil
+      missedYesterday: Bool = false, pauseEndedToday: Bool = false, makeUp: MakeUp? = nil, ill: Bool = false
     ) {
+      self.ill = ill
       self.date = date
       self.loaded = loaded
       self.inProgress = inProgress
@@ -200,6 +207,8 @@ public enum DailyPlan {
     case nextOn(LocalDate)
     /// Buổi bù cho buổi lỡ ngày `from` (29/11): "Bù buổi thứ Tư. Tập hôm nay là tuần vẫn đủ buổi."
     case makeUp(from: LocalDate)
+    /// The user logged illness today: recovery, no training suggestion anywhere (D3, 04/12/2026).
+    case ill
 
     /// Số ngày nghỉ của lý do quay lại (`.returning` hay `.freshStart`); `nil` với lý do khác.
     public var returningDays: Int? {
@@ -287,6 +296,7 @@ public enum DailyPlan {
   public static let proteinNudgeG = 20
 
   public static func decide(_ i: Input) -> Result {
+    // (Đọc diễn giải chung `TrainingCaution` — DailyPlan không tự đọc lại số đo.)
     // 0
     guard i.loaded else { return Result(action: .loading, reason: .none) }
     // 1
@@ -294,10 +304,16 @@ public enum DailyPlan {
     // 2
     guard i.hasSchedule else { return Result(action: .setUpWeek, reason: .noSchedule, alternatives: [.logFree]) }
     let trained = !i.doneToday.isEmpty
-    // 3 — buổi trong lịch còn lại (khớp theo template; buổi tự do không "trả" cho buổi nào)
-    if case .planned(let sessions) = i.today, let s = remaining(sessions, done: i.doneToday).first {
-      let reschedule: [Alternative] =
-        i.canReschedule ? [i.postponeTo.map { .postpone(to: $0) }, .makeRest].compactMap { $0 } : []
+    let caution = i.caution
+    let left: Session? = if case .planned(let sessions) = i.today { remaining(sessions, done: i.doneToday).first } else { nil }
+    let reschedule: [Alternative] =
+      i.canReschedule ? [i.postponeTo.map { .postpone(to: $0) }, .makeRest].compactMap { $0 } : []
+    // 2b — ốm: hồi phục. Còn buổi trong lịch thì cho dời / đổi thành nghỉ (ghi lại quyết định), không gợi tập.
+    if caution.blocksTraining, !trained {
+      return Result(action: .recovery, reason: .ill, alternatives: left != nil && !reschedule.isEmpty ? reschedule : [.logFree])
+    }
+    // 3 — buổi trong lịch còn lại (khớp theo template; buổi tự do không "trả" cho buổi nào). Ốm mà đã tập: không buổi thứ hai.
+    if !caution.blocksTraining, let s = left {
       if !trained, i.daysOff >= comebackDays {
         let alts: [Alternative] = comebackStep(daysOff: i.daysOff) == .asBefore ? [.lighter, .viewPlan] : [.fullSession, .viewPlan]
         let mark = landmark(i.date, pauseEnded: i.pauseEndedToday)
@@ -307,8 +323,8 @@ public enum DailyPlan {
           }
         return Result(action: .comeback(s), reason: reason, alternatives: alts)
       }
-      if let r = i.recovery, r.suggestsLighter(today: i.date) {
-        return Result(action: .start(s), reason: .lowRecovery(r.signals), alternatives: [.lighter] + reschedule)
+      if case .lighter(let signals) = caution {
+        return Result(action: .start(s), reason: .lowRecovery(signals), alternatives: [.lighter] + reschedule)
       }
       if !trained, i.pauseEndedToday {
         return Result(action: .start(s), reason: .freshStart(.pauseEnded, daysOff: i.daysOff), alternatives: reschedule)

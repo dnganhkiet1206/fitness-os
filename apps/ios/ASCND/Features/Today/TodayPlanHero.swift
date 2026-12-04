@@ -228,6 +228,7 @@ struct TodayPlanHero: View {
     case .proteinLeft(let g): return String(localized: "dp.why.protein \(g)")
     case .trainedToday: return String(localized: "dp.why.trained")
     case .restDay: return String(localized: "dp.why.rest")
+    case .ill: return String(localized: "dp.why.ill")
     case .paused(let back): return String(localized: "dp.why.paused \(weekday(back)) \(day(back))")
     case .noSchedule: return String(localized: "dp.why.noSchedule")
     case .nextOn(let date): return String(localized: "dp.why.next \(weekday(date)) \(day(date))")
