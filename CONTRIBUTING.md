@@ -22,8 +22,8 @@ if the two languages disagree, the Vietnamese file is the source and this page s
 - Any PR that touches a limitation or deferred item updates the ledger
   (`CONSTRAINTS_AND_DEFERRED.md`) in the same PR. Lines are never deleted: strike through,
   add the date and the evidence.
-- Small changes are batched into one PR. The `e2e` label (Maestro) is only for large layout
-  or navigation changes.
+- Small changes are batched into one PR. Maestro E2E was dropped on 3 Dec 2026 (Kiệt's
+  call); merge on green `gate`, `app-macos`, `core-linux` (plus `release-gate` when it runs).
 
 ## CI gates
 
