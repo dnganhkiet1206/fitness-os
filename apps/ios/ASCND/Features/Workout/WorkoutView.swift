@@ -77,6 +77,9 @@ public struct WorkoutView: View {
     case name(String)
   }
   @State private var isFinishing = false
+  /// Số hiệp còn chưa làm khi người dùng bấm kết thúc sớm: khác `nil` thì hỏi lại trước khi chốt buổi (Kiệt 01/12,
+  /// tránh bấm nhầm). Đã xong hết thì chốt luôn, không hỏi.
+  @State private var earlyFinishLeft: Int?
   /// Hàng đã nằm trong buổi đã chốt mà người dùng vừa bấm bỏ tích — chờ hỏi
   /// lại (RN `nRdUntickTitle`).
   @State private var untickTarget: PlannedSet?
@@ -350,6 +353,16 @@ public struct WorkoutView: View {
     } message: { _ in
       Text(String(localized: "workout.untick.message"))
     }
+    .alert(
+      String(localized: "workout.finishEarly.title"),
+      isPresented: Binding(get: { earlyFinishLeft != nil }, set: { if !$0 { earlyFinishLeft = nil } }),
+      presenting: earlyFinishLeft
+    ) { _ in
+      Button(String(localized: "workout.finishEarly.keepGoing"), role: .cancel) {}
+      Button(String(localized: "workout.finishEarly.confirm")) { Task { await doFinish() } }
+    } message: { left in
+      Text(String(localized: "workout.finishEarly.message \(left)"))
+    }
     // Chốt / nối thêm chỉ rung SAU khi thành công (`successTick` tăng sau
     // `doAppend`/`doFinish`) — rung `.success` cho trạng thái trung gian là sai.
     .dsHaptic(.workoutCompleted, trigger: successTick)
@@ -506,7 +519,7 @@ public struct WorkoutView: View {
         if next != nil, controller.canFinish {
           outlineButton(
             isFinishing ? String(localized: "workout.finishing") : String(localized: "ws.finishEarly \(doneCount) \(workingTotal)")
-          ) { Task { await doFinish() } }
+          ) { requestFinish() }
           .disabled(isFinishing)
           .accessibilityIdentifier("workout.finishEarly")
         }
@@ -1502,7 +1515,7 @@ public struct WorkoutView: View {
           : controller.isFuture
             ? String(localized: "workout.finishError.future")
             : String(localized: "workout.finish")
-      ) { Task { await doFinish() } }
+      ) { requestFinish() }
       .accessibilityIdentifier("workout.finish")
       .disabled(!controller.canFinish || isFinishing)
       .opacity(controller.canFinish && !isFinishing ? 1 : 0.5)
@@ -1579,6 +1592,17 @@ public struct WorkoutView: View {
       finishMessage = Self.refusalMessage(refusal)
     } catch {
       finishMessage = String(localized: "workout.finishError.generic")
+    }
+  }
+
+  /// Chốt buổi; còn hiệp chưa làm thì hỏi lại trước (alert `workout.finishEarly.*`).
+  private func requestFinish() {
+    let exercises = WorkoutFocus.exercises(controller.rows, controller.progress)
+    let left = exercises.reduce(0) { $0 + $1.total - $1.done }
+    if left > 0 {
+      earlyFinishLeft = left
+    } else {
+      Task { await doFinish() }
     }
   }
 
