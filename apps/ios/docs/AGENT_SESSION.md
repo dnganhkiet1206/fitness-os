@@ -232,6 +232,7 @@ Cách chọn việc:
 
 | Tệp | Dùng để |
 |---|---|
+| `apps/ios/docs/EVIDENCE_BASED_PLANNING.md` | **hướng chính thức cho Hôm nay, Daily Plan, Koa (04/12)**: kiến trúc, sổ quyết định, mốc M0–M8 |
 | `apps/ios/docs/PARITY_MATRIX.md` | trạng thái theo mảng và theo route |
 | `apps/ios/docs/PORTING_INVENTORY.md` | chi tiết hành vi RN theo dòng |
 | `apps/ios/docs/NATIVE_IMPROVEMENTS.md` | khác biệt có chủ ý so với RN |

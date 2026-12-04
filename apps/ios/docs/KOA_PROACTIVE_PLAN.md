@@ -1,6 +1,18 @@
-# Kế hoạch: thẻ Koa chủ động, cá nhân hoá (thay Koa Coach chat)
+# [ĐÃ THAY THẾ] Kế hoạch: thẻ Koa chủ động, cá nhân hoá
 
-Trạng thái: **đề xuất, chờ Kiệt duyệt** (03/12/2026). Chưa có dòng code nào theo kế hoạch này.
+> **Superseded on 04/12/2026 by [`EVIDENCE_BASED_PLANNING.md`](EVIDENCE_BASED_PLANNING.md) (decision D1).**
+> Nothing in this plan was implemented. KoaBrief, the KoaMoment engine, the 13 moment types (§5), the four-layer
+> behavioural learning (§3), the daily carousel and the AI-copy phase (§8 GĐ4) are **not** to be built.
+>
+> Vì sao thay: (1) một engine đề xuất thứ hai cạnh Daily Plan sẽ nói ngược Daily Plan (ví dụ: đang ốm mà thẻ vẫn gợi
+> đạm sau tập); (2) dữ liệu bên dưới sai ở các chỗ đã kiểm (đạm thiếu bữa đọc là 0, HRV cũ mang giờ mới, đau cơ bị
+> hàng HealthKit che); (3) check-in sáng và câu Koa thêm bề mặt thay vì bớt; (4) AI viết câu không tạo giá trị mà
+> thêm rủi ro. Phần còn giá trị được giữ trong hướng mới: bỏ chat (D6), bỏ TellKoa (D7), trang quyền riêng tư cho
+> dữ liệu AI (D6), "Vì sao?" có bằng chứng (§5 của tài liệu mới). Bản gốc giữ dưới đây làm lịch sử.
+
+---
+
+Trạng thái gốc: đề xuất, chờ Kiệt duyệt (03/12/2026) — **đã thay thế 04/12**. Chưa có dòng code nào theo kế hoạch này.
 Mock: [`docs/design/mocks/koa-proactive-card.html`](design/mocks/koa-proactive-card.html).
 Đọc kèm: `PRODUCT_DECISION_V1.md` (Daily Plan theo luật, quy tắc dùng AI), `CONSTRAINTS_AND_DEFERRED.md`.
 
