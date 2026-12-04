@@ -427,7 +427,7 @@ struct WeekPlanView: View {
         Button { Task { await setTime(editor, nil) } } label: {
           Image(systemName: "xmark.circle.fill").font(.system(size: 20))
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-            .frame(width: 44, height: 44)
+            .frame(minWidth: 44, minHeight: 44)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text("wp.time.clear"))
