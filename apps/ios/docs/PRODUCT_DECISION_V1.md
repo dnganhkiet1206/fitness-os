@@ -173,3 +173,18 @@ ASCND là **"Personal Evidence Engine" có Koa làm giao diện** — vòng lõi
 - Người thử: chưa có người thật; agent dùng người dùng mô phỏng để kiểm cơ chế — kết quả mô phỏng không phải bằng chứng
   về hành vi người dùng.
 
+
+## Bổ sung 04/12/2026 — hướng E "Evidence-Based Planning" (Kế hoạch có bằng chứng)
+
+Kiệt duyệt (chỉ thị thực thi 04/12, sau hai vòng rà soát). Chi tiết, sổ quyết định và mốc: [`EVIDENCE_BASED_PLANNING.md`](EVIDENCE_BASED_PLANNING.md).
+Tóm tắt những gì đổi trong tài liệu này (không xoá cam kết cũ, ghi rõ thay bằng gì):
+
+- **Kiến trúc Daily Plan giữ nguyên** và được làm rõ: dữ liệu đúng → `TrainingCaution` (diễn giải chung) → `DailyPlan`
+  (hành động duy nhất) → "Vì sao?" → Koa (chỉ trình bày). Reflow, lời nhắc, Koa đầu tuần đọc cùng diễn giải; ốm thì
+  không nơi nào gợi ý tập.
+- **Quy tắc dùng AI — sửa:** bỏ "diễn giải câu nói thành bản ghi" khỏi danh sách giá trị của AI trên giao diện (TellKoa
+  ngừng, D7). "Trả lời dựa trên lịch sử thật" qua chat chung ngừng sau khi có trang Dữ liệu AI (D6). Không thêm AI mới.
+- **Bổ sung 30/11 (Personal Evidence Engine) — thu hẹp:** câu định vị và R7L giữ làm hướng dài hạn; "làm ngay E1
+  (thí nghiệm có chủ đích)" **tạm dừng ở phần lời mời** cho tới khi thống kê đúng (D8). E2 / E3 hoãn.
+- **Koa không trừng phạt (§3) — làm chặt:** gỡ câu áp lực calo (`koa.say.overate`) và lời nhắc kiểu "bụi" khỏi Hôm nay (D9).
+- **Today:** ba khu vực — dải Koa, kế hoạch hôm nay, Hôm nay của bạn (giữ ghi cân #1070).
