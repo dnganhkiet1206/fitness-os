@@ -100,19 +100,7 @@ final class KoaAccessibilityAuditTests: XCTestCase {
     try audit(app, "rest")
   }
 
-  /// KOA-T47: Koa Coach, mở từ thẻ "Hỏi Koa" ở Hôm nay.
-  @MainActor func testCoach() throws {
-    let app = try launch()
-    try scrollTo(app, "today.askKoa").tap()
-    guard app.navigationBars["Koa Coach"].waitForExistence(timeout: 20) else { throw NotOpened(screen: "coach") }
-    // Chip gợi ý bị làm mờ (`disabled`) khi Coach còn đang tải: kiểm lúc ấy thì bộ kiểm báo tương phản
-    // và "chữ không truy cập được" oan (CI #983 run 44823334524). Chờ chip bật lại.
-    let chip = element(app, "coach.starter")
-    guard chip.waitForExistence(timeout: 20) else { throw NotOpened(screen: "coach") }
-    let enabled = expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: chip)
-    wait(for: [enabled], timeout: 30)
-    try audit(app, "coach")
-  }
+  // KOA-T47 (Koa Coach) gỡ 04/12 (D6): trò chuyện chung đã ngừng, màn không còn lối vào.
 
   // MARK: - Mở app, điều hướng (cùng định danh với các flow Maestro)
 

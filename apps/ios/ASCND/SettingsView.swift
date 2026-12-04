@@ -462,6 +462,22 @@ extension SettingsView {
             }
           }
           .accessibilityIdentifier("settings.export")
+          // Dữ liệu AI (M6, 04/12): chat đã ngừng — xem / xoá trí nhớ Koa, tải dữ liệu AI.
+          NavigationLink {
+            AIDataView(userId: userId, makeMemory: { services?.makeCoachMemory(userId: userId) })
+          } label: {
+            Label {
+              VStack(alignment: .leading, spacing: 2) {
+                Text("aidata.row")
+                Text("aidata.row.desc")
+                  .font(DS.TextStyle.caption)
+                  .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+              }
+            } icon: {
+              Image(systemName: "sparkles")
+            }
+          }
+          .accessibilityIdentifier("settings.aiData")
         }
       } header: {
         Text("privacy.header")

@@ -253,11 +253,8 @@ struct AssistantTab: View {
                 // Vì sao điểm như vậy (15/10, audit — Apple Health: chạm điểm xem yếu tố).
                 ReadinessFactors(
                   makeBook: { services.makeReadinessBook(userId: flow.today.userId, date: readinessDate) }, lang: lang)
-                MetricPanelView(book: metrics, signal: signal, lang: lang, onAsk: services.isAIDeployed(.coach) ? { question in
-                  guard let chat else { return }
-                  path.append(.chat)
-                  CoachChatView.ask(chat, question, lang: lang, signal: signal?.signal, logged: signal?.logged)
-                } : nil)
+                // D6 (04/12): trò chuyện chung đã ngừng — không còn nút "Hỏi Koa" từ biểu đồ.
+                MetricPanelView(book: metrics, signal: signal, lang: lang, onAsk: nil)
               }
               .padding(DS.Spacing.md)
             }
@@ -569,17 +566,10 @@ struct AssistantTab: View {
           route: .sleep, idName: "sleep", symbol: "moon.fill", tint: DS.Color.metricPurple.swiftUI,
           label: String(localized: "assistant.tool.sleep"), hint: String(localized: "assistant.tool.sleep.hint")))
     }
-    if memory != nil, memoryAI {
-      out.append(
-        Tool(
-          route: .memory, idName: "memory", symbol: "brain.head.profile", tint: DS.Color.metricPurple.swiftUI,
-          label: String(localized: "assistant.tool.memory"), hint: String(localized: "assistant.tool.memory.hint")))
-    }
+    // D6 (04/12): "Koa nhớ gì" chuyển sang Cài đặt › Dữ liệu AI (xem / xoá / tải) — không còn ô ở đây.
     return out.filter { !Self.shownOnFeed.contains($0.route) }
   }
 
-  /// Trí nhớ coach chỉ nhìn function của nó (`AppServices.probeAI`).
-  private var memoryAI: Bool { services.isAIDeployed(.coachMemory) }
 
   @ViewBuilder private var tools: some View {
     let list = availableTools

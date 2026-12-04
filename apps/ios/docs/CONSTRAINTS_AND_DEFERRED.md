@@ -802,8 +802,21 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
     thường không có nút.
   - **NOT RUN:** VoiceOver thật trên sheet; Dynamic Type cỡ lớn nhất.
 
+- **Evidence-Based Planning M6 — ngừng trò chuyện chung với Koa (04/12/2026, nhánh `claude/evidence-retire-chat`):**
+  Kiểm kê lối vào chat: thẻ "Hỏi Koa" ở Hôm nay (đã rời ở M3), `services.coachRequest` → `RootTabView` mở chat, nút
+  "Hỏi Koa" trong biểu đồ Xu hướng (`MetricPanelView.onAsk`), ô "Koa nhớ gì" ở Tiến bộ › Công cụ, UI test
+  `testCoach`. Đã tắt cả bốn lối (code `CoachChatView` / route `.chat` giữ, không gọi); gỡ `testCoach` và dòng nền
+  `coach` của bộ kiểm a11y. **Cài đặt › Quyền riêng tư › Dữ liệu AI** (`AIDataView`): xem / xoá những điều Koa nhớ
+  (`CoachMemoryView`, xoá theo RLS của chính chủ — như trước), tải dữ liệu. **Tải dữ liệu** thêm nhóm "Dữ liệu AI":
+  `coach_memory`, `ai_conversations`, `ai_messages` (đọc theo id hội thoại). Không xoá gì trên máy chủ; không đổi
+  schema; edge function `ai-coach` / `ai-coach-memory` giữ nguyên (D13 chờ Kiệt).
+  - Kiểm: `swift test` (thêm `exportsAIData`); ảnh simulator: Cài đặt → Dữ liệu AI → Koa nhớ gì.
+  - **NOT RUN:** tải dữ liệu thật có hội thoại AI (tài khoản test giả không có hội thoại); chữ giới thiệu của "Koa nhớ
+    gì" vẫn nói "khi bạn kể" — cần viết lại khi gỡ hẳn chat (M7/M8).
+
 ## 5. Lịch sử thay đổi sổ
 
+- 04/12/2026: M6 ngừng chat chung: tắt mọi lối vào, Cài đặt › Dữ liệu AI (xem / xoá trí nhớ, tải), xuất thêm dữ liệu AI.
 - 04/12/2026: M5 "Vì sao?" chỉ từ bằng chứng luật đã dùng (`PlanEvidence`); không bằng chứng thì không nút.
 - 04/12/2026: M3 + M4 Hôm nay ba vùng (bỏ Insight, Hỏi Koa, gợi ý Tạm nghỉ, hàng phòng, nhắc bụi); Koa theo Daily Plan, VoiceOver đọc trạng thái.
 - 04/12/2026: M2 `TrainingCaution` dùng chung — ốm chặn gợi ý tập ở Daily Plan, Reflow, nhắc tập, KoaWeekCoach.

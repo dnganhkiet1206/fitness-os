@@ -76,12 +76,8 @@ struct RootTabView: View {
     .onChange(of: services.sessionRequest) { _, _ in openTodaysSession() }
     // "Ghi món khác" trên thông báo nhắc bữa (Kiệt 01/11): mở màn ghi bữa như Ghi nhanh.
     .onChange(of: services.mealLogRequest) { _, _ in linked = .logMeal(date: nil, meal: nil) }
-    .onChange(of: services.coachRequest) { _, _ in
-      // Mở chat: kết luận "coach có" đã cũ thì dò lại ngầm (KOA-T08).
-      Task { await services.probeAI() }
-      guard services.isAIDeployed(.coach) else { return }
-      openCoachFromHere()
-    }
+    // D6 (04/12): trò chuyện chung với Koa đã ngừng — `coachRequest` không còn ai tăng, không mở chat nữa.
+    // `openCoachFromHere` / route `.chat` giữ code (không gọi) tới khi gỡ hẳn ở bước sau.
     // Tự đổi tab khi chat đang mở → không còn "về lại" nữa.
     .onChange(of: selection) { _, tab in
       if tab != .progress { coachReturn = nil }
