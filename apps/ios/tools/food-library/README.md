@@ -25,6 +25,19 @@ python3 build_foods.py                               # tính món Việt, in b�
 python3 gen_migration.py ../../../../supabase/migrations/20261018120000_food_exercise_library.sql
 ```
 
+## Database món trong app (03/12/2026)
+
+App iOS mang sẵn cùng bộ 413 món (`ASCNDCore/Nutrition/FoodDatabaseData.swift`) để tìm món tức thì và khi mất mạng
+(`FoodDatabase`, xếp hạng ở `FoodSearchRank.swift`). Tệp Swift sinh từ CHÍNH migration ở trên — sửa món thì sửa
+migration (qua các bước trên) rồi:
+
+```bash
+python3 gen_swift.py            # ghi lại FoodDatabaseData.swift
+python3 gen_swift.py --check    # chỉ so; khác thì thoát 1
+```
+
+Test `FoodDatabaseTests` giữ số món (413 = 233 USDA + 180 món Việt) và kiểm kcal ≈ 4P + 4C + 9F để bắt cột lệch.
+
 `dl/`, `usda_picked.json`, `foods_final.json` là tệp sinh ra, không commit.
 
 ## Thêm món / sửa công thức

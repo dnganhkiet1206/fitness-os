@@ -1411,7 +1411,9 @@ final class AppServices {
         }
         self?.didLog()
       },
-      onChanged: { sync.kick() })
+      onChanged: { sync.kick() },
+      // Database món trong app (03/12): tìm ngay, cả khi mất mạng; nhớ lần tìm theo tài khoản.
+      database: FoodSearchShared.candidates(), memory: FoodSearchShared.memory(for: userId))
   }
 
   /// Vừa ghi một việc (bữa, buổi tập): lần đầu thì bật nhắc bữa tối và xin quyền
