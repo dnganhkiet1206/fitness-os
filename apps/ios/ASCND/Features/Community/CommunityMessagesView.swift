@@ -234,7 +234,6 @@ struct ConversationScreen: View {
   // iMessage và Koa Coach (16/10).
   var body: some View {
     ConversationView(book: book)
-      .hidesQuickLog()
       .toolbar(.hidden, for: .tabBar)
   }
 }

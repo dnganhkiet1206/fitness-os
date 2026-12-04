@@ -44,6 +44,8 @@ struct TodayDayCard: View {
   let onLogAll: () -> Void
   let onTap: (DayCheckIn.Item) -> Void
   var onWeight: () -> Void = {}
+  /// Không gian zoom của Hôm nay: ô và thanh "Kể cho Koa" phóng thành màn ghi của chúng (03/12).
+  var zoom: Namespace.ID?
 
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.dynamicTypeSize) private var typeSize
@@ -119,6 +121,8 @@ struct TodayDayCard: View {
     .buttonStyle(.plain)
     .accessibilityLabel(Text("logday.title"))
     .glassComposer(radius: 24)
+    // Thanh phóng thành màn "Ghi hôm nay" (03/12).
+    .modifier(ZoomSource(id: "tell", space: zoom))
   }
 
   /// Ô kiểu thẻ đánh giá của Apple Health (Kiệt 22/10): cảnh Koa ở trên, dải màu
@@ -173,6 +177,8 @@ struct TodayDayCard: View {
         .contentShape(Rectangle())
       }
       .buttonStyle(TodayPressStyle(scale: 0.97))
+      // Ô phóng thành màn ghi của nó, đóng thì thu về đúng ô (Kiệt 03/12: chỗ nào liên kết thì liền mạch).
+      .modifier(ZoomSource(id: "tile.\(t.item)", space: zoom))
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(Text(verbatim: Self.name(t.item)))
       .accessibilityValue(Text(verbatim: [Self.badgeText(t), t.detail].compactMap { $0 }.joined(separator: ", ")))
