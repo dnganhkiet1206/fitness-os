@@ -832,8 +832,21 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
     iPhone Pro của CI) — chờ CI; cổng nhanh 7/7.
   - **NOT RUN:** snapshot trên CI (chạy theo PR); kiểm App Store Connect phần khai báo quyền (chưa phát hành).
 
+- **Evidence-Based Planning M8 — KoaTrial ẩn an toàn + hồi quy cuối (04/12/2026, nhánh `claude/evidence-final-regression`):**
+  Lời mời thí nghiệm đã tắt ở M1 (`KoaTrial.offerEnabled = false`). M8 ẩn thêm thẻ hỏi hằng ngày của thí nghiệm đang
+  chạy ở Hôm nay (D4 ba vùng, D8 Koa Lab chờ duyệt). Không xoá trạng thái đã lưu; ngày không trả lời là "chưa biết", nên
+  kết luận ở Tiến bộ chỉ có thể là "chưa đủ dữ liệu" (test `suppressedTrialNeverClaimsAnEffect`, 0–9 câu trả lời /
+  14 ngày, kết quả cố tình lệch mạnh). Thẻ kết luận và nút "bỏ thí nghiệm" ở Tiến bộ giữ nguyên.
+  - **Hồi quy cuối (chồng M1→M8):** `swift test` ASCNDKit 2711, ASCNDBackend 72, ASCNDStore 100 — xanh; app
+    build-for-testing (ASCND + UI test) xanh; `ASCNDTests` trừ snapshot 40 xanh; cổng nhanh 7/7; ảnh Hôm nay ở 6 trạng
+    thái (thường, tập nhẹ, ốm, ngày nghỉ, quay lại, xong buổi) — "Vì sao?" chỉ ở trạng thái có bằng chứng.
+  - **NOT RUN:** snapshot `KoaSnapshotTests` trên máy cục bộ (khác thiết bị với ảnh chuẩn CI — xem CI); bộ kiểm a11y
+    đầy đủ (`KoaAccessibilityAuditTests`, job `a11y` chỉ chạy tay); HealthKit / VoiceOver trên iPhone thật; gộp PR,
+    migration, deploy (cần Kiệt duyệt).
+
 ## 5. Lịch sử thay đổi sổ
 
+- 04/12/2026: M8 ẩn thẻ hỏi thí nghiệm ở Hôm nay (giữ dữ liệu, không bao giờ kết luận khi thiếu ngày); hồi quy cuối chồng M1→M8.
 - 04/12/2026: M7 gỡ "Kể cho Koa" (đã không còn lối vào), tách `SpokenLogDisplay`, bỏ quyền micro / giọng nói; giữ `ai-log-parse`.
 - 04/12/2026: M6 ngừng chat chung: tắt mọi lối vào, Cài đặt › Dữ liệu AI (xem / xoá trí nhớ, tải), xuất thêm dữ liệu AI.
 - 04/12/2026: M5 "Vì sao?" chỉ từ bằng chứng luật đã dùng (`PlanEvidence`); không bằng chứng thì không nút.

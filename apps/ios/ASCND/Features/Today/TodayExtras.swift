@@ -234,7 +234,10 @@ struct TodayExtras<Plan: View>: View {
           .todayEntrance(2)
         }
         // E1 (30/11, Kiệt duyệt mock `koa-trial.html`): thí nghiệm đang chạy — một dòng + câu hỏi về hôm qua.
-        if let trial = koaTrial {
+        // M8 (04/12, D4 / D8): Hôm nay chỉ ba vùng và Koa Lab chờ duyệt lại — thẻ hỏi hằng ngày ẩn khi lời mời tắt.
+        // Trạng thái đã lưu giữ nguyên (không xoá); ngày không trả lời là "chưa biết", nên kết luận ở Tiến bộ sẽ là
+        // "chưa đủ dữ liệu", không bao giờ "có hiệu ứng" (`KoaTrialTests.suppressedTrialNeverClaimsAnEffect`).
+        if KoaTrial.offerEnabled, let trial = koaTrial {
           KoaTrialTodayCard(state: trial, today: flow.today.today) { day, did in
             var s = trial
             s.answers[day] = did
