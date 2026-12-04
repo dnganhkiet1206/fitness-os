@@ -3,7 +3,7 @@
   import ASCNDCore
   import Foundation
 
-  /// Chế độ UI test (Maestro, `apps/ios/.maestro/`) — CHỈ bản Debug; bản Release
+  /// Chế độ UI test (UI test a11y, kiểm trên simulator; E2E Maestro đã bỏ 03/12) — CHỈ bản Debug; bản Release
   /// không biên dịch file này (cổng `tools/native-uitest-mode.mjs`).
   ///
   /// Bật bằng launch argument `-uiTestFakeBackend` (hoặc biến môi trường

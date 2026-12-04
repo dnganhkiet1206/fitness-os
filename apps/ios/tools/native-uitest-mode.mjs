@@ -8,7 +8,7 @@
  * `ASCND/App/UITest/` dựng một máy chủ Supabase giả và một phiên đăng nhập giả
  * để Maestro chạy không cần tài khoản. Lọt vào bản Release thì một launch
  * argument đủ để app chạy trên dữ liệu giả — nên nó phải bị biên dịch bỏ, và
- * điều ấy giữ bằng máy, không bằng lời dặn. Workflow `ios-e2e.yml` còn kiểm lần
+ * điều ấy giữ bằng máy, không bằng lời dặn. Workflow `ios-release-gate.yml` còn kiểm lần
  * hai trên chính tệp nhị phân Release (`strings` không được thấy cờ / tên miền giả).
  *
  * ── luật ──

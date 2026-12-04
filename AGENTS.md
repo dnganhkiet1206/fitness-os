@@ -9,7 +9,7 @@ Repo `fitness-os` của ASCND. Sản phẩm đang phát triển là **app iOS na
 1. `apps/ios/CLAUDE.md` — ba điều không được quên.
 2. `apps/ios/docs/CONSTRAINTS_AND_DEFERRED.md` — hạn chế, việc hoãn, đầu tư, người dùng thật. **Mỗi PR chạm hạn chế / việc hoãn phải cập nhật sổ này.**
 3. `apps/ios/docs/PRODUCT_DECISION_V1.md` — hướng sản phẩm (Kiệt chốt 21/10/2026).
-4. `apps/ios/docs/AGENT_SESSION.md` — quy trình: nhánh, PR, CI, gộp, báo cáo; **§6b: đi nhanh (gộp PR nhỏ, E2E chỉ khi cần) và công cụ tìm lỗi.**
+4. `apps/ios/docs/AGENT_SESSION.md` — quy trình: nhánh, PR, CI, gộp, báo cáo; **§6b: đi nhanh (gộp PR nhỏ, E2E đã bỏ 03/12) và công cụ tìm lỗi.**
 5. 20–30 comment cuối của issue **#527** (bảng điều phối, nơi báo cáo).
 
 ## Làm bài tập 3D (Motion Kit)
@@ -20,7 +20,7 @@ Mọi bài 3D đi theo **`docs/exercise-visual-system/EXERCISE_WORKFLOW.md`**: x
 
 - Kiệt (`dnganhkiet1206`) quyết định sản phẩm. Trả lời bằng **tiếng Việt**.
 - Mọi thay đổi: nhánh `claude/<slug>` (hay tiền tố của agent) từ `origin/native/ios-rewrite` → PR vào `native/ios-rewrite` → CI xanh trên đúng head → **merge commit, không squash**. Không bao giờ force-push / gộp vào `main`.
-- Việc nhỏ gộp thành một PR. E2E (nhãn `e2e`) chỉ khi đổi lớn bố cục / điều hướng.
+- Việc nhỏ gộp thành một PR. E2E Maestro đã bỏ (Kiệt 03/12/2026): gộp khi `gate`, `app-macos`, `core-linux` xanh (cùng `release-gate` nếu nó chạy).
 - Không deploy production, không chạy migration, không tạo tài khoản khi Kiệt chưa duyệt từng việc trong chat.
 - Dữ liệu trong app là dữ liệu test: được sửa khi kiểm, **không xoá vĩnh viễn**.
 - Thiết kế lớn và art Koa: dựng mock cho Kiệt duyệt trước.

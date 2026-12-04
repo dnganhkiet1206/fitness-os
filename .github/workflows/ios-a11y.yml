@@ -2,19 +2,19 @@
 # (Xcode) trên app ở chế độ UI test — máy chủ Supabase giả trong app, đã đăng nhập sẵn, dữ liệu
 # mẫu. Không tài khoản, không secret, không chạm Supabase.
 #
-# Tách khỏi `ios-e2e.yml`: job E2E đã chạm trần thời gian với các flow Maestro, thêm UI test vào
-# đó làm flow bị huỷ giữa chừng.
+# Tách khỏi `ios-e2e.yml` (job E2E đã chạm trần thời gian). E2E Maestro đã bỏ hẳn 03/12/2026;
+# job này vẫn giữ.
 #
 # Mỗi vấn đề một dòng `A11Y|màn|loại|mô tả|phần tử`, tóm tắt thành bảng ở trang lượt chạy.
 # KOA-T47 (20/11): job ĐỎ khi một màn vượt mốc ở loại ổn định (vùng chạm, nhãn, trait, phát hiện phần tử) (`ASCNDUITests/KoaA11yBaseline.swift`),
-# hoặc không build được / không mở được màn. Không phải required check. Chạy: hằng đêm, bấm tay (workflow_dispatch), PR có nhãn `e2e` hoặc `a11y`.
+# hoặc không build được / không mở được màn. Không phải required check. Chạy: hằng đêm, bấm tay (workflow_dispatch), PR có nhãn `a11y`.
 #
 # Lưu ý của GitHub: `schedule` và `workflow_dispatch` chỉ đọc workflow ở nhánh MẶC ĐỊNH (main).
 name: iOS A11y audit
 
 on:
   schedule:
-    # 04:15 UTC hằng đêm, sau E2E (03:30).
+    # 04:15 UTC hằng đêm, sau cổng Release (03:30).
     - cron: '15 4 * * *'
   workflow_dispatch:
     inputs:
@@ -36,7 +36,6 @@ jobs:
   a11y:
     if: >-
       github.event_name != 'pull_request'
-      || contains(github.event.pull_request.labels.*.name, 'e2e')
       || contains(github.event.pull_request.labels.*.name, 'a11y')
     runs-on: macos-15
     timeout-minutes: 45

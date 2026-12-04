@@ -11,7 +11,7 @@ thư mục nào chỉ còn là lịch sử. Đổi vai trò một thư mục th�
 | `supabase/functions/` | **Live** | 12 Deno Edge Functions (AI, food scan, body check, purchases, account deletion) | Edge Function |
 | `supabase/tests/` | **Live (CI)** | SQL test suites + mutation runners | Bộ test SQL + bộ phá thử |
 | `apps/site/` | **Live** | Static support / legal / landing site required by the App Store (en/vi/es) | Trang hỗ trợ, pháp lý, landing tĩnh |
-| `.github/workflows/` | **Live (CI)** | `ios.yml`, `quality-gate.yml`, `sql-community.yml`, `motion-kit.yml`, `ios-e2e.yml`, `ios-a11y.yml`, `ios-analysis.yml`, `system-check.yml` | CI |
+| `.github/workflows/` | **Live (CI)** | `ios.yml`, `quality-gate.yml`, `sql-community.yml`, `motion-kit.yml`, `ios-release-gate.yml`, `ios-a11y.yml`, `ios-analysis.yml`, `system-check.yml` | CI |
 | `artifacts/exercise-visual-system/` | **Live (content)** | Motion Kit sources for 3D exercise guides; app copies are slimmed USDZ | Nguồn 3D bài tập (Motion Kit) |
 | `docs/exercise-visual-system/` | **Live (docs)** | 3D pipeline architecture and per-exercise workflow | Tài liệu quy trình 3D |
 | `docs/adr/`, `docs/adr/en/` | **Live (docs)** | Architecture decisions (Vietnamese originals, English translations) | Quyết định kiến trúc |

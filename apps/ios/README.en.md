@@ -21,7 +21,7 @@ Pick the **ASCND** scheme and a device, then Run.
 - Re-run `xcodegen` after any pull that changes `project.yml` or adds/removes files. The
   `.xcodeproj` is generated and never committed.
 - Debug-only switches: launch argument `-uiTestFakeBackend` runs the app against an
-  in-process fake Supabase with seeded data (used by Maestro E2E and simulator checks).
+  in-process fake Supabase with seeded data (used by the accessibility UI tests and simulator checks).
 - Building without the Watch target (no watchOS SDK): see `docs/AGENT_SESSION.md` §6.
 
 ## Architecture
@@ -67,8 +67,9 @@ Rules that keep this structure healthy:
 cd apps/ios/Packages/ASCNDKit && swift test     # macOS or Linux (Swift 6.1+)
 ```
 
-- App-level tests: `ASCNDTests` (unit/snapshot), `ASCNDUITests` + Maestro flows in
-  `.maestro/` (E2E, run on PRs labelled `e2e`).
+- App-level tests: `ASCNDTests` (unit/snapshot) and `ASCNDUITests` (accessibility audit).
+  Maestro E2E was dropped on 3 Dec 2026; `ios-release-gate.yml` still checks that the UI test
+  mode is absent from the Release binary.
 - Backend: `supabase/tests/{all-migrations,core,community}/run.sh` (PostgreSQL 16) and the
   mutation runners `core/reverse.py`, `community/b_reverse.py`; `deno test supabase/functions/`.
 

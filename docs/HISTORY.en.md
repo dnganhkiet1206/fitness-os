@@ -85,7 +85,9 @@ From the ledger and the Master Audit (`docs/audits/`):
   set; until then revocation is logged, not performed.
 - After a password-reset link sign-in, a password change is not forced (the deletion path
   is protected since 29 Nov).
-- Four E2E flows have been red since 18 Nov (Maestro not installed on the current machine).
+- ~~Four E2E flows have been red since 18 Nov (Maestro not installed on the current machine).~~
+  3 Dec 2026: Maestro E2E dropped entirely (Kiệt's call). `ios-e2e.yml` and `apps/ios/.maestro/`
+  removed; the Release binary check moved to `ios-release-gate.yml`.
 - AI features depend on a Gemini key; failed AI calls still count against quota (SEC-20,
   owner decision pending).
 - History is bilingual; this page and `docs/BRANCH_ARCHIVE.md` are the English entry points.

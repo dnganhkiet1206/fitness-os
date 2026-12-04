@@ -1019,7 +1019,7 @@ const STEPS = [
     #527 (Maestro E2E): chế độ UI test (máy chủ Supabase giả + phiên giả,
     `-uiTestFakeBackend`) chỉ ở bản Debug — mọi tệp `ASCND/App/UITest/` là một
     khối `#if DEBUG`, mọi chỗ dùng ở ngoài nằm trong `#if DEBUG`. Workflow
-    `ios-e2e.yml` kiểm lần hai trên tệp nhị phân Release.
+    `ios-release-gate.yml` kiểm lần hai trên tệp nhị phân Release (E2E Maestro đã bỏ 03/12).
   */
   ['chế độ UI test chỉ ở bản Debug', 'node', ['../apps/ios/tools/native-uitest-mode.mjs']],
   ['chế độ UI test — fixture từng dạng phải đỏ', 'node', ['../apps/ios/tools/native-uitest-mode.mjs', '--self-test']],
