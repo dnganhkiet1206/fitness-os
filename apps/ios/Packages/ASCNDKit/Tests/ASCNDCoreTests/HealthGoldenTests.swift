@@ -102,8 +102,20 @@ struct HealthGoldenTests {
       #expect(Self.int(HealthData.total(f["totals"]?["HKQuantityTypeIdentifierActiveEnergyBurned"]?.doubleValue)) == e["kcal"])
       #expect(Self.int(HealthData.total(f["totals"]?["HKQuantityTypeIdentifierAppleExerciseTime"]?.doubleValue)) == e["minutes"])
 
-      let touched = HealthData.touchedDays(bio: bio != nil, sleep: sleep, workouts: workouts, today: today, in: tz)
-      #expect(JSONValue.array(touched.map { .string($0.description) }) == e["touched"], "\(label): ngày bị chạm")
+      // Khác RN có chủ ý (E1, 04/12): RN dựng lại HÔM NAY khi có sinh trắc dù mẫu là của ngày khác; native dựng lại
+      // ngày THẬT của từng mẫu (`biometricRows`). Ngoài phần sinh trắc, các ngày bị chạm phải khớp RN.
+      let rows = HealthData.biometricRows(
+        hr: reading("HKQuantityTypeIdentifierRestingHeartRate"),
+        hrv: reading("HKQuantityTypeIdentifierHeartRateVariabilitySDNN"),
+        spo2: reading("HKQuantityTypeIdentifierOxygenSaturation"),
+        resp: reading("HKQuantityTypeIdentifierRespiratoryRate"))
+      let touched = HealthData.touchedDays(bio: rows, sleep: sleep, workouts: workouts, today: today, in: tz)
+      let rnNoBio = HealthData.touchedDays(bio: [], sleep: sleep, workouts: workouts, today: today, in: tz)
+      let bioDays = Set(rows.compactMap { EpochMillis(iso8601: $0.dateTime).map { LocalDate($0, in: tz) } })
+      #expect(Set(touched) == Set(rnNoBio).union(bioDays), "\(label): ngày bị chạm = ngày thật của từng mẫu")
+      if bio == nil {
+        #expect(JSONValue.array(touched.map { .string($0.description) }) == e["touched"], "\(label): ngày bị chạm")
+      }
 
       // Cửa sổ truy vấn HealthKit.
       let w = HealthData.windows(now: now, in: tz)

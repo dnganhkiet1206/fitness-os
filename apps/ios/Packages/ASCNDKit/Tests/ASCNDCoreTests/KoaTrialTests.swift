@@ -35,6 +35,28 @@ import Testing
     #expect(KoaTrial.verdict(p, did: did, outcomes: y, today: p.end.adding(days: 1)) == .notEnough(adherence: 0.5))
   }
 
+  /// E3 (04/12): missing days are missing, not "did not follow" — and too few days with data gives no verdict.
+  @Test func missingDaysAreNotNonAdherence() {
+    let p = KoaTrial.plan(.proteinReadiness, start: Self.start, days: 14, seed: 1)
+    var did: [LocalDate: Bool] = [:], y: [LocalDate: Double] = [:]
+    for i in 0..<14 where i != 3 && i != 9 {  // two days with no data at all
+      let d = Self.start.adding(days: i)
+      did[d] = p.schedule[i]
+      y[d.adding(days: 1)] = did[d]! ? 80 + Double(i % 3) : 60 + Double(i % 3)
+    }
+    let v = KoaTrial.verdict(p, did: did, outcomes: y, today: p.end.adding(days: 1))
+    if case .effect = v {} else { Issue.record("12/14 days with data, all followed: expected an effect, got \(v)") }
+    // only 6 of 14 days with data → coverage too low → no conclusion even though every known day followed
+    var few: [LocalDate: Bool] = [:]
+    for i in 0..<6 { few[Self.start.adding(days: i)] = p.schedule[i] }
+    #expect(KoaTrial.verdict(p, did: few, outcomes: y, today: p.end.adding(days: 1)) == .notEnough(adherence: 1))
+  }
+
+  /// D8: the app may not invite new trials until the owner re-approves Koa Lab.
+  @Test func invitationIsOff() {
+    #expect(!KoaTrial.offerEnabled)
+  }
+
   /// Một người mô phỏng làm đúng lịch với xác suất `adherence`, kết quả hôm sau = 65·(1 + nhiễu)·(1 + hiệu ứng nếu A).
   static func simulate(effect: Double, days: Int, seed: UInt64, noise: Double = 0.08, adherence: Double = 0.85) -> KoaTrial.Verdict {
     var r = SplitMix64(seed: seed)

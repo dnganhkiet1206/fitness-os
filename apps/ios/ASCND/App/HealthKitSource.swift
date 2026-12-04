@@ -187,7 +187,7 @@ final class HealthKitSource: @unchecked Sendable {
     async let weights = weightSamples(since: weightSince, to: now)
     async let water = waterSamples(since: waterSince, to: now)
     return HealthSync.Snapshot(
-      bio: HealthData.latestBiometrics(hr: await hr, hrv: await hrv, spo2: await spo2, resp: await resp),
+      bio: HealthData.biometricRows(hr: await hr, hrv: await hrv, spo2: await spo2, resp: await resp),
       steps: HealthData.total(await steps), activeKcal: HealthData.total(await kcal),
       exerciseMinutes: HealthData.total(await minutes), sleep: HealthData.lastNight(await sleep),
       workouts: HealthData.workouts(await workouts),
@@ -298,7 +298,11 @@ final class HealthSyncCoordinator {
   private let source = HealthKitSource()
   private let store: (any RowStore)?
   private var running = false
+  /// Last ATTEMPT (throttles auto / background sync to one per 15 minutes). Not a success marker.
   private static let lastSyncKey = "health:lastAutoSync"
+  /// Last pass that finished with every part written, per account (E1, 04/12/2026). A failed or partial pass
+  /// never moves it, so the app cannot show "updated" for data that was not written.
+  static func lastSuccessKey(_ userId: String) -> String { "health:lastSuccess:\(userId)" }
   /// Người dùng tắt Apple Health trong Cài đặt (Kiệt 01/11): ngừng đồng bộ, giữ quyền
   /// (app không thu hồi được quyền HealthKit — chỉ Cài đặt của iPhone làm được).
   static let pausedKey = "health:paused"
@@ -352,17 +356,23 @@ final class HealthSyncCoordinator {
   /// Đã hỏi quyền Apple Health trên máy này chưa (thẻ "Bắt đầu" của Hôm nay).
   func isConnected() async -> Bool { await source.alreadyAsked() }
 
-  /// Lần đồng bộ gần nhất (tự hay bấm) — thẻ Apple Health của Hôm nay.
-  var lastSync: Date? {
-    (UserDefaults.standard.object(forKey: Self.lastSyncKey) as? Double).map { Date(timeIntervalSince1970: $0 / 1000) }
+  /// Lần đồng bộ THÀNH CÔNG gần nhất của tài khoản này (không phải lần thử).
+  func lastSuccess(userId: String) -> Date? {
+    (UserDefaults.standard.object(forKey: Self.lastSuccessKey(userId)) as? Double).map {
+      Date(timeIntervalSince1970: $0 / 1000)
+    }
+  }
+
+  private func markSuccess(userId: String) {
+    UserDefaults.standard.set(Double(SystemWallClock().nowMillis().millis), forKey: Self.lastSuccessKey(userId))
   }
 
   /// Nút "Đồng bộ" (`useHealthSync`): xin quyền nếu cần, rồi chạy.
   func syncNow(userId: String, lang: String) async throws(HealthSync.Failure) {
     guard await source.requestPermission() else { throw .write("Health access was not granted") }
     setPaused(false)
-    try await run(userId: userId, lang: lang)
     UserDefaults.standard.set(Double(SystemWallClock().nowMillis().millis), forKey: Self.lastSyncKey)
+    if try await run(userId: userId, lang: lang) { markSuccess(userId: userId) }
     Telemetry.capture(.healthConnected)
   }
 
@@ -383,7 +393,7 @@ final class HealthSyncCoordinator {
     // Đã kết nối từ trước nhưng chưa được hỏi cân / nước: hỏi một lần (hộp
     // quyền của hệ thống chỉ hiện các loại chưa hỏi).
     if !(await source.askedAllTypes()) { _ = await source.requestPermission() }
-    try? await run(userId: userId, lang: lang)
+    if (try? await run(userId: userId, lang: lang)) == true { markSuccess(userId: userId) }
   }
 
   // MARK: - Bước chân từ iPhone (18/10)
@@ -434,11 +444,16 @@ final class HealthSyncCoordinator {
     let last = (UserDefaults.standard.object(forKey: Self.lastSyncKey) as? Double).map { EpochMillis(Int64($0)) }
     guard HealthSync.shouldAutoSync(asked: true, lastSync: last, now: now) else { return }
     UserDefaults.standard.set(Double(now.millis), forKey: Self.lastSyncKey)
-    if (try? await run(userId: userId, lang: lang)) != nil { await onSynced() }
+    if (try? await run(userId: userId, lang: lang)) == true {
+      markSuccess(userId: userId)
+      await onSynced()
+    }
   }
 
-  private func run(userId: String, lang: String) async throws(HealthSync.Failure) {
-    guard let store, !running else { return }
+  /// `true` when a pass actually ran and wrote everything; `false` when skipped (no store / already running).
+  @discardableResult
+  private func run(userId: String, lang: String) async throws(HealthSync.Failure) -> Bool {
+    guard let store, !running else { return false }
     running = true
     defer { running = false }
     let now = SystemWallClock().nowMillis()
@@ -452,6 +467,7 @@ final class HealthSyncCoordinator {
     defer { Task { @MainActor in NotificationCenter.default.post(name: .healthSynced, object: nil) } }
     try await HealthSync.run(
       snapshot, userId: userId, lang: lang, store: store, now: now, in: .current, historyWindow: window)
+    return true
   }
 }
 

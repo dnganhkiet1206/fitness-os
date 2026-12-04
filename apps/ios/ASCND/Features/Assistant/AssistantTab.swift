@@ -117,7 +117,8 @@ struct AssistantTab: View {
                   KoaLabCard.hide(koaLab.pair, userId: userId, on: Self.today())
                   withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { self.koaLab = nil }
                 },
-                onTry: koaTrial != nil ? nil : {
+                // D8 (04/12): không mời thí nghiệm mới cho tới khi Kiệt duyệt lại Koa Lab.
+                onTry: koaTrial != nil || !KoaTrial.offerEnabled ? nil : {
                   let s = KoaTrialState.begin(koaLab.pair, today: Self.today(), seed: UInt64.random(in: 1...UInt64.max))
                   KoaTrialStore.save(s, userId: flow.today.userId)
                   Telemetry.capture(.koaTrialStarted)

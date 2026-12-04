@@ -10,7 +10,7 @@ struct HealthIntakeTests {
   static func at(_ iso: String) -> EpochMillis { EpochMillis(iso8601: iso)! }
   static func empty(weighIns: [HealthData.WeighIn] = [], water: [HealthData.WaterRow] = []) -> HealthSync.Snapshot {
     HealthSync.Snapshot(
-      bio: nil, steps: nil, activeKcal: nil, exerciseMinutes: nil, sleep: nil, workouts: [], stepDays: [],
+      bio: [], steps: nil, activeKcal: nil, exerciseMinutes: nil, sleep: nil, workouts: [], stepDays: [],
       weighIns: weighIns, water: water)
   }
 

@@ -44,7 +44,7 @@ struct HealthSyncTests {
 
   static func snapshot() -> HealthSync.Snapshot {
     HealthSync.Snapshot(
-      bio: bio, steps: 8200, activeKcal: nil, exerciseMinutes: 25, sleep: sleep, workouts: [run, walk],
+      bio: [bio], steps: 8200, activeKcal: nil, exerciseMinutes: 25, sleep: sleep, workouts: [run, walk],
       stepDays: [(LocalDate("2026-10-25")!, 9000), (LocalDate("2026-10-26")!, 4000)])
   }
 
@@ -78,7 +78,7 @@ struct HealthSyncTests {
   }
 
   @Test func emptySnapshotIsNoData() async {
-    let s = HealthSync.Snapshot(bio: nil, steps: nil, activeKcal: nil, exerciseMinutes: nil, sleep: nil, workouts: [], stepDays: [])
+    let s = HealthSync.Snapshot(bio: [], steps: nil, activeKcal: nil, exerciseMinutes: nil, sleep: nil, workouts: [], stepDays: [])
     await #expect(throws: HealthSync.Failure.noData) {
       try await HealthSync.run(s, userId: "u1", lang: "vi", store: Store(), now: Self.now, in: Self.utc)
     }

@@ -8,10 +8,12 @@
 /// ngày. Native thêm những gì RN chưa có hình để nói (không theo RN, xem
 /// `rn-parity-not-required`):
 /// - xong hết nhiệm vụ đang tính → mừng rỡ;
-/// - ăn quá dải mục tiêu (CÙNG luật `NutritionToday.ring` → `.over` của vòng kcal,
-///   để Koa và vòng không bao giờ nói ngược nhau) → "ôi" (ngạc nhiên, không trách);
 /// - buổi sáng sau một đêm đã ghi: ngủ đủ → tươi tỉnh, mũ len; ngủ ít → mệt;
 /// - đã tập → tự đắc; đã ăn → vui.
+///
+/// Evidence-Based Planning (04/12/2026, D9 / E2): Koa no longer reacts to calories ("ate too much" — built on
+/// incomplete food logs and against "Koa does not punish") and no longer looks tired because nothing was LOGGED
+/// by midday (no log is not "didn't eat"). Both reasons are gone; a quiet day is just `calm`.
 ///
 /// Như RN: ngày chưa đọc được là `idle`, không bao giờ là mặt buồn — một truy vấn
 /// chưa về không phải là lời nhận xét về người dùng. Không có cảm xúc nào dựa
@@ -24,8 +26,6 @@ public enum KoaMood {
   public static let morningFrom = 6
   /// Buổi sáng (5 giờ đầu sau giờ dậy, chưa đặt giờ thì trước 11 giờ) mới nói về giấc ngủ đêm qua.
   public static let morningUntil = 11
-  /// Dậy đủ lâu (6 giờ, chưa đặt giờ thì từ 12 giờ trưa) mà chưa ăn, chưa tập thì Koa mới mệt.
-  public static let emptyAfterMinutes = 6 * 60
   /// Ngủ đủ / ngủ ít (phút).
   public static let restedMinutes = 7 * 60.0
   public static let shortSleepMinutes = 6 * 60.0
@@ -90,7 +90,7 @@ public enum KoaMood {
 
   /// Vì sao Koa có nét mặt này — câu của Koa đọc từ đây.
   public enum Reason: String, Sendable, Hashable, CaseIterable {
-    case unread, night, birthday, allDone, overate, rested, shortSleep, trained, fed, emptyLate, calm
+    case unread, night, birthday, allDone, rested, shortSleep, trained, fed, calm
   }
 
   public struct Read: Sendable, Hashable {
@@ -117,7 +117,7 @@ public enum KoaMood {
     public var loggedToday: Bool
     /// Giờ muộn của người này (`UserRhythm.lateHour(habit(.meal), floor: 18)`).
     public var riskHour: Double
-    /// Mục tiêu kcal (`NutritionToday.calorieTarget`); `nil` = không xét ăn quá.
+    /// Unused since 04/12/2026 (Koa no longer reacts to calories); kept so callers compile unchanged.
     public var kcalTarget: Double?
     public var isBirthday: Bool
     /// Tháng 1…12 của hôm nay; `nil` = không xét mùa (áo ấm, KOA-T29).
@@ -159,22 +159,12 @@ public enum KoaMood {
     // Hồi phục chỉ thay buổi tập vào ngày nghỉ — không là điều kiện của "xong hết".
     let active = MascotRules.dailyQuests.map(\.key).filter { $0 != .recovery && ($0 != .steps || s.stepsEverRecorded) }
     if active.allSatisfy(done) { return Read(emotion: .celebrate, reason: .allDone) }
-    if let target = i.kcalTarget, target > 0, let kcal = s.kcal, kcal > 0,
-      NutritionToday.ring(kcal: kcal, target: target).band == .over
-    {
-      return Read(emotion: .oops, reason: .overate)
-    }
     if i.sleep.isMorning(hour: i.hour, minute: i.minute), let min = s.sleepMinutes, min > 0 {
       if min >= restedMinutes { return Read(emotion: .rested, reason: .rested) }
       if min < shortSleepMinutes { return Read(emotion: .tired, reason: .shortSleep) }
     }
     if done(.workout) { return Read(emotion: .proud, reason: .trained) }
     if done(.meal) { return Read(emotion: .happy, reason: .fed) }
-    // `moodFrom` → 'tired': quá trưa mà chưa ăn, chưa tập. Khác RN: đã ăn mà tối
-    // chưa tập vẫn là vui (`fed`) — ngày nghỉ hay tập muộn không phải lỗi.
-    if i.sleep.minutesAwake(hour: i.hour, minute: i.minute) >= emptyAfterMinutes {
-      return Read(emotion: .tired, reason: .emptyLate)
-    }
     // sáng sớm tháng 12 → 2: ngày yên thì Koa khoác áo ấm (KOA-T29, Kiệt 21/11)
     if let m = i.month, coldMonths.contains(m), i.sleep.isMorning(hour: i.hour, minute: i.minute) {
       return Read(emotion: .coat, reason: .calm)
@@ -182,8 +172,4 @@ public enum KoaMood {
     return Read(emotion: .idle, reason: .calm)
   }
 
-  /// Phần trăm kcal của mục tiêu cho câu "ăn quá" (cùng số với vòng kcal).
-  public static func kcalPercent(kcal: Double, target: Double) -> Int {
-    Int(NutritionToday.ring(kcal: kcal, target: target).percentOfTarget)
-  }
 }
