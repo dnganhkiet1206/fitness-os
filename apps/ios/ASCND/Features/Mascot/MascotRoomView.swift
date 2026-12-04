@@ -298,8 +298,8 @@ struct MascotRoomView: View {
   /// Mở / đóng thẻ. Bật Giảm chuyển động thì những gì đổi theo `pullStart` chỉ còn mờ dần: thanh dưới và
   /// thẻ (`.opacity`), Koa của sân khấu (`.animation(nil, value: away)`); cảnh kéo thẻ đứng yên ở khung cuối.
   private func openPanel() {
-    // reduce-motion: chỉ còn mờ dần (xem trên)
     pullBusy = repair != nil
+    // reduce-motion: chỉ còn mờ dần (xem trên)
     withAnimation(.easeOut(duration: 0.15)) { pullStart = .now }
   }
 
