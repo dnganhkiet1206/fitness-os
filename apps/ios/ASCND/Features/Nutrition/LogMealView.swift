@@ -280,6 +280,9 @@ struct LogMealView: View {
         // "+" một món → Lưu.
         VStack(alignment: .leading, spacing: DS.Spacing.md) {
           searchField
+          if query.isEmpty, searchFocused, let memory = logger.memory, !memory.recent.isEmpty {
+            recentSearches(memory)
+          }
           // Mở bằng "Nhập" (thẻ Bữa ở Hôm nay): phần tự nhập món lên ngay dưới ô tìm,
           // không nằm khuất cuối trang (Kiệt 22/10).
           searchResults(logger)
@@ -357,6 +360,7 @@ struct LogMealView: View {
       .textInputAutocapitalization(.never)
       .autocorrectionDisabled()
       .submitLabel(.search)
+      .onSubmit { logger?.memory?.recordSearch(query) }
       // Chụp ảnh / quét là cách tìm (RN đặt nút mã vạch cạnh ô tìm). Chụp ảnh cần AI.
       if services.isAIDeployed(.scanFood) {
         Button { photographing = true } label: {
@@ -397,13 +401,63 @@ struct LogMealView: View {
           .font(DS.TextStyle.footnote)
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
       } else {
-        listCard {
-          ForEach(Array(results.enumerated()), id: \.element.id) { i, food in
-            if i > 0 { Divider().padding(.leading, DS.Spacing.md).opacity(0.6) }
-            foodRow(food) {
-              logger.add(food)
-              query = ""
+        VStack(alignment: .leading, spacing: DS.Spacing.xs) {
+          // Không ra món nào với chữ gõ: đang hiện kết quả cho chữ đã sửa chính tả (như thư viện bài tập).
+          if let fixed = logger.correctedQuery {
+            Text(String(localized: "logMeal.search.showingFor \(fixed)"))
+              .font(DS.TextStyle.footnote)
+              .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+              .padding(.horizontal, DS.Spacing.xs)
+          }
+          listCard {
+            ForEach(Array(results.enumerated()), id: \.element.id) { i, food in
+              if i > 0 { Divider().padding(.leading, DS.Spacing.md).opacity(0.6) }
+              foodRow(food) {
+                logger.add(food, searched: query)
+                query = ""
+              }
             }
+          }
+          // Nguồn số liệu của database món (USDA đề nghị ghi nguồn; "≈" là món Việt ASCND tự tính).
+          Text(String(localized: "logMeal.search.source"))
+            .font(DS.TextStyle.caption)
+            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+            .padding(.horizontal, DS.Spacing.xs)
+        }
+      }
+    }
+  }
+
+  /// Ô tìm trống và đang chạm: các lần tìm gần đây (chạm là tìm lại) + xoá lịch sử — như thư viện bài tập.
+  private func recentSearches(_ memory: FoodSearchMemory) -> some View {
+    VStack(alignment: .leading, spacing: DS.Spacing.xs) {
+      HStack {
+        sectionTitle(String(localized: "logMeal.search.recent"))
+        Spacer()
+        Button(String(localized: "logMeal.search.clearHistory")) { memory.clear() }
+          .font(DS.TextStyle.footnote)
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+      }
+      ScrollView(.horizontal, showsIndicators: false) {
+        HStack(spacing: DS.Spacing.xs) {
+          ForEach(memory.recent, id: \.self) { q in
+            Button { query = q } label: {
+              HStack(spacing: 6) {
+                Image(systemName: "clock.arrow.circlepath")
+                  .font(.caption.weight(.semibold))
+                  .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+                  .accessibilityHidden(true)
+                Text(verbatim: q).font(DS.TextStyle.footnote.weight(.medium))
+              }
+              .padding(.horizontal, 12)
+              .frame(minHeight: 36)
+              .background(Capsule().fill(.regularMaterial))
+              .overlay(Capsule().strokeBorder(DS.Color.border.swiftUI, lineWidth: 1))
+              .contentShape(Capsule())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text(String(localized: "logMeal.search.a11y.recent \(q)")))
+            .accessibilityIdentifier("logMeal.recentSearch")
           }
         }
       }
