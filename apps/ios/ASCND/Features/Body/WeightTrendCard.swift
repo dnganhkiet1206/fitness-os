@@ -9,7 +9,7 @@ import SwiftUI
 /// Như RN: số hiện tại + chênh lệch 90 ngày (xanh khi đúng hướng mục tiêu hồ
 /// sơ); biểu đồ Tuần / Tháng / Năm / Tất cả (mặc định Tất cả) lọc từ toàn bộ
 /// lịch sử; đường cân mục tiêu (lưu trên máy); BMI theo chiều cao hồ sơ với
-/// thước bốn vùng WHO; "Ghi cân nặng".
+/// thước bốn vùng WHO. Ghi cân ở Hôm nay (Kiệt 03/12), thẻ này chỉ xem.
 ///
 /// Khác RN: chưa có danh sách lần cân / kéo đọc số trên biểu đồ; cân mục tiêu
 /// đặt bằng một hộp nhập (RN: `WeightGoalDialog`).
@@ -19,7 +19,6 @@ struct WeightTrendCard: View {
   /// Trạng thái Cơ thể ở Tiến bộ. "Cần chú ý" thì số thay đổi không tô xanh
   /// (Kiệt 28/10: "+4.5 kg" xanh lá ngay dưới "Cần chú ý" là mâu thuẫn).
   var status: ProgressStatus.Level? = nil
-  var onLog: () -> Void
 
   @Environment(\.weightUnit) private var unit
   @Environment(\.locale) private var locale
@@ -53,14 +52,7 @@ struct WeightTrendCard: View {
         goalRow
         bmi
       }
-      Button(action: onLog) {
-        Label(String(localized: "wh.body.logWeight"), systemImage: "plus")
-          .font(DS.TextStyle.headline)
-          .foregroundStyle(DS.Color.background.swiftUI)
-          .frame(maxWidth: .infinity, minHeight: 50)
-          .background(Capsule().fill(DS.Color.foreground.swiftUI))
-      }
-      .buttonStyle(TodayPressStyle())
+      // Nút "Ghi cân nặng" bỏ (Kiệt 03/12): ghi cân ở thẻ "Hôm nay của bạn".
     }
     .padding(DS.Spacing.card)
     .frame(maxWidth: .infinity, alignment: .leading)
