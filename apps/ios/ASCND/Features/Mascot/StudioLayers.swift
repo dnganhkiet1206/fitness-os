@@ -252,7 +252,7 @@ struct StudioTallRoom: View {
   private func studio(_ size: CGSize, paused: Bool) -> some View {
     let k = Double(size.width) / StudioScene.width
     let options = lens.options
-    return TimelineView(.animation(minimumInterval: 1.0 / 30, paused: paused)) { timeline in
+    return TimelineView(.animation(paused: paused)) { timeline in
       let shot = lens.shot
       // truyền giờ vào: view con đọc đồng hồ tự nó thì SwiftUI thấy tham số không đổi, không vẽ lại
       let t = timeline.date.timeIntervalSinceReferenceDate

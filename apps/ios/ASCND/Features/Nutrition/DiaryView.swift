@@ -32,14 +32,32 @@ struct DiaryView: View {
   /// với màn xu hướng). `nil` / hỏng: dải vẫn chuyển ngày, chỉ không tô đậm nhạt.
   var week: NutritionInsightsBook?
   @Environment(ProfileBook.self) private var profile: ProfileBook?
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  /// Phía của ngày vừa chọn: nội dung của ngày mới trượt vào từ phía ấy (03/12, liền mạch).
+  @State private var slideFrom: Edge = .trailing
+  /// Ngày mà khối nội dung đang mang: chỉ đổi khi ngày mới đã tải xong (hay lỗi), để cú trượt chở
+  /// dữ liệu thật chứ không chở vòng tải (`book.go` đặt `.loading` ngay).
+  @State private var shownDate: LocalDate?
 
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: DS.Spacing.md) {
         dayBar
         weekStrip
-        dayTotal
-        DayMealsSection(book: book, slots: true)
+        // Đổi ngày (‹ ›, dải ngày, "Hôm nay"): tổng và các bữa của ngày mới trượt vào từ phía ngày ấy.
+        VStack(alignment: .leading, spacing: DS.Spacing.md) {
+          dayTotal
+          DayMealsSection(book: book, slots: true)
+        }
+        .id(shownDate ?? book.date)
+        // Khối cũ đi ngay: nó đọc chung `book` nên đã mang số của ngày mới, trượt / mờ ra sẽ thấy hai bản.
+        .transition(reduceMotion ? .opacity : .asymmetric(
+          insertion: .move(edge: slideFrom).combined(with: .opacity), removal: .identity))
+      }
+      .onChange(of: book.phase) { _, phase in
+        if case .loading = phase { return }
+        guard shownDate != book.date else { return }
+        withAnimation(reduceMotion ? nil : .spring(duration: 0.42, bounce: 0.12)) { shownDate = book.date }
       }
       .padding(DS.Spacing.md)
     }
@@ -57,7 +75,7 @@ struct DiaryView: View {
   /// "Hôm nay" chỉ khi đang ở ngày khác.
   private var dayBar: some View {
     HStack(spacing: DS.Spacing.sm) {
-      arrow("chevron.left", label: String(localized: "diary.prevDay"), enabled: true) { _ = book.go(-1) }
+      arrow("chevron.left", label: String(localized: "diary.prevDay"), enabled: true) { move(-1) }
       VStack(spacing: 1) {
         Text(verbatim: Self.dayLabel(book.date, today: book.today))
           .font(DS.TextStyle.headline)
@@ -69,7 +87,7 @@ struct DiaryView: View {
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
             .lineLimit(1)
         } else {
-          Button { book.goToday() } label: {
+          Button { move(Self.distance(from: book.date, to: book.today)) } label: {
             Text(String(localized: "diary.today"))
               .font(DS.TextStyle.caption.weight(.semibold))
               .foregroundStyle(MascotRoomView.signalColor(.meal))
@@ -80,7 +98,7 @@ struct DiaryView: View {
       }
       .frame(maxWidth: .infinity)
       // Không gộp: nút "Hôm nay" bên trong phải bấm được bằng VoiceOver.
-      arrow("chevron.right", label: String(localized: "diary.nextDay"), enabled: !book.isToday) { _ = book.go(1) }
+      arrow("chevron.right", label: String(localized: "diary.nextDay"), enabled: !book.isToday) { move(1) }
     }
   }
 
@@ -95,12 +113,20 @@ struct DiaryView: View {
       days: WeekDay.week(of: book.date).map { WeekDay(date: $0, mark: logged.contains($0) ? .done : .none) },
       today: today, selected: book.date, accent: MascotRoomView.signalColor(.meal)
     ) { d, cell in
-      Button { _ = book.go(Self.distance(from: book.date, to: d.date)) } label: { cell }
+      Button { move(Self.distance(from: book.date, to: d.date)) } label: { cell }
         .buttonStyle(TodayPressStyle(scale: 0.94))
     }
   }
 
   static func distance(from a: LocalDate, to b: LocalDate) -> Int { b.daysSinceEpoch - a.daysSinceEpoch }
+
+  /// Sang ngày cách `delta` ngày, nội dung trượt theo hướng ấy (lùi: từ trái, tới: từ phải).
+  private func move(_ delta: Int) {
+    guard delta != 0 else { return }
+    slideFrom = delta > 0 ? .trailing : .leading
+    if shownDate == nil { shownDate = book.date }
+    withAnimation(reduceMotion ? nil : .spring(duration: 0.3)) { _ = book.go(delta) }
+  }
 
   /// "1.840 / 2.508 kcal" của ngày đang xem (cộng từ chính danh sách bữa).
   @ViewBuilder private var dayTotal: some View {

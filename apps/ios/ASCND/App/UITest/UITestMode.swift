@@ -52,6 +52,16 @@
       }
     }
 
+    /// `-uiTestDayHour 16.5`: giờ giả (0…24) cho thứ tự thẻ "Hôm nay của bạn" (`DayTileOrder`),
+    /// để chụp các mốc giờ trên simulator mà không đổi đồng hồ máy.
+    static var dayHour: Double? {
+      let args = ProcessInfo.processInfo.arguments
+      guard let i = args.firstIndex(where: { $0.trimmingCharacters(in: CharacterSet(charactersIn: "-")) == "uiTestDayHour" }),
+        i + 1 < args.count, let h = Double(args[i + 1]), (0..<24).contains(h)
+      else { return nil }
+      return h
+    }
+
     /// Cờ kịch bản (24/11, kiểm NOT RUN của audit Koa trên simulator): đúng tên, bỏ dấu `-` đầu.
     static func flag(_ name: String) -> Bool {
       ProcessInfo.processInfo.arguments.contains { $0.trimmingCharacters(in: CharacterSet(charactersIn: "-")) == name }

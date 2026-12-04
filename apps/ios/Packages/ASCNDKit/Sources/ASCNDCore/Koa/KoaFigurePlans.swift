@@ -17,7 +17,12 @@ public enum KoaFigurePlans {
   nonisolated(unsafe) public private(set) static var hits = 0
   nonisolated(unsafe) public private(set) static var misses = 0
 
-  public static func plan(_ o: KoaRender.Options) -> [KoaPaint.Op] {
+  /// Plan for `o`. Pass `cache: false` for frames whose clock is advancing: their key never repeats, so
+  /// storing them only costs hashing and evicting (03/12, perf audit — Koa breathing at 120 Hz).
+  ///
+  /// Khung đang chạy (`t` đổi mỗi khung) không bao giờ trúng đệm: `cache: false` dựng thẳng, không chèn.
+  public static func plan(_ o: KoaRender.Options, cache: Bool = true) -> [KoaPaint.Op] {
+    guard cache else { return KoaPaint.plan(KoaRender.figure(o)) }
     lock.lock()
     if let p = table[o] {
       hits += 1

@@ -56,6 +56,9 @@ enum KoaShowStage {
     var gestureAmount = 0.0
     /// Hệ số thu nhỏ thêm (cảnh kỷ lục thu Koa vào vòng đồng hồ).
     var shrink = 1.0
+    /// Khung của `TimelineView` bên ngoài (cảnh / màn nghỉ đã vẽ lại mỗi khung): hình dùng
+    /// đồng hồ ấy, không chạy đồng hồ thứ hai (trước: hai đồng hồ, vẽ Koa gấp đôi ở 120 Hz).
+    var date: Date? = nil
 
     var body: some View {
       let f = frame
@@ -71,7 +74,7 @@ enum KoaShowStage {
           expression: f.expression, pose: .idle, gesture: gesture, worn: worn, size: fig, animated: true,
           stage: false, walk: reduceMotion ? KoaWalk.Pose() : f.walk, bleeds: true,
           headLook: KoaMath.Gaze(x: f.look.x, y: f.look.y, k: 1), eyes: KoaMath.Gaze(x: f.eyes.x, y: f.eyes.y, k: 1),
-          groundShadow: false, gestureAmount: gestureAmount
+          groundShadow: false, gestureAmount: gestureAmount, date: date
         )
         .scaleEffect(x: reduceMotion ? 1 : f.sx, y: reduceMotion ? 1 : f.sy, anchor: .bottom)
         .offset(y: -air)
