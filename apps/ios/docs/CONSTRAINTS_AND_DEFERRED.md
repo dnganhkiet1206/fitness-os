@@ -793,8 +793,18 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
     hành trình (đi trước) — chỉ kiểm bằng test; VoiceOver thật chưa nghe; snapshot test của Today có thể cần cập nhật
     theo CI. Ngoại lệ 7 ngày đầu (onboarding) giữ nguyên thẻ "Bắt đầu với ASCND", chưa thêm luật mới.
 
+- **Evidence-Based Planning M5 — "Vì sao?" từ bằng chứng (04/12/2026, nhánh `claude/evidence-why-sheet`):**
+  `PlanEvidence.explain(result, input)` (lõi, thuần) trả các dòng bằng chứng luật ĐÃ dùng — mỗi dòng có nguồn (đo hôm
+  nay / bạn tự ghi / lịch sử tập / từ bữa đã ghi) — và luật; `nil` khi quyết định không dùng số liệu (buổi theo lịch,
+  ngày nghỉ đặt sẵn, tạm nghỉ, buổi kế tiếp…). Thẻ việc chính có nút "Vì sao?" CHỈ khi có bằng chứng; sheet không bao
+  giờ rỗng. Property test: mọi dòng bằng đúng một giá trị của đầu vào (không bịa), số đo chỉ của hôm nay.
+  - Kiểm: `swift test` (thêm `PlanEvidenceTests`); ảnh simulator: sheet ở trạng thái tập nhẹ / ốm / quay lại, ngày
+    thường không có nút.
+  - **NOT RUN:** VoiceOver thật trên sheet; Dynamic Type cỡ lớn nhất.
+
 ## 5. Lịch sử thay đổi sổ
 
+- 04/12/2026: M5 "Vì sao?" chỉ từ bằng chứng luật đã dùng (`PlanEvidence`); không bằng chứng thì không nút.
 - 04/12/2026: M3 + M4 Hôm nay ba vùng (bỏ Insight, Hỏi Koa, gợi ý Tạm nghỉ, hàng phòng, nhắc bụi); Koa theo Daily Plan, VoiceOver đọc trạng thái.
 - 04/12/2026: M2 `TrainingCaution` dùng chung — ốm chặn gợi ý tập ở Daily Plan, Reflow, nhắc tập, KoaWeekCoach.
 - 04/12/2026: M1 dữ liệu đúng — sinh trắc theo mẫu, đau cơ / ốm ghi tay, lần đồng bộ thành công, đạm chưa ghi = chưa biết, Koa bỏ "ăn quá", KoaTrial sửa thống kê và tắt lời mời.

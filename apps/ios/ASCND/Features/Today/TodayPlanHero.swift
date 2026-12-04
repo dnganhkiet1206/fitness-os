@@ -27,6 +27,9 @@ struct TodayPlanHero: View {
   let onAlternative: (DailyPlan.Alternative) -> Void
   /// Mở sheet tạm nghỉ; `nil` = không có lối (đang tạm nghỉ, hay chưa có lịch).
   var onPause: (() -> Void)?
+  /// Bằng chứng của quyết định (M5, `PlanEvidence.explain`); `nil` = luật không dùng số liệu → không có "Vì sao?".
+  var evidence: PlanEvidence.Explanation?
+  @State private var showsWhy = false
   /// Dòng đầu thẻ lớn theo Dynamic Type (#795 đợt 2b); cỡ mặc định như cũ.
   @ScaledMetric(relativeTo: .caption2) private var eyebrowSize: CGFloat = 11
   /// Vùng chạm tối thiểu của Apple (44 điểm). Bộ kiểm accessibility 03/11 báo "Hit area is too
@@ -56,6 +59,18 @@ struct TodayPlanHero: View {
           .font(DS.TextStyle.body)
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
           .fixedSize(horizontal: false, vertical: true)
+      }
+      if let evidence {
+        Button { showsWhy = true } label: {
+          Label(String(localized: "dp.why.button"), systemImage: "info.circle")
+            .font(DS.TextStyle.footnote.weight(.semibold))
+            .frame(minHeight: Self.minTap, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(DS.Color.primary.swiftUI)
+        .accessibilityIdentifier("today.plan.why")
+        .sheet(isPresented: $showsWhy) { PlanEvidenceSheet(evidence: evidence) }
       }
       if case .comeback = result.action, let lastSession {
         Text(verbatim: String(localized: "dp.comeback.last \(Self.weekday(lastSession)) \(Self.day(lastSession))"))
