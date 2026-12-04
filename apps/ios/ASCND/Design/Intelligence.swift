@@ -30,14 +30,24 @@ struct IntelligenceMark: View {
   /// ngay trước vệt sáng lướt qua chữ. Giảm chuyển động: đứng yên.
   var glint = false
   @State private var start = Date()
+  /// Vệt sáng chạy xong (1,2 s) thì dừng đồng hồ: trước đây `TimelineView` vẽ lại logo đứng yên
+  /// 120 lần/giây mãi mãi (03/12, soát hiệu năng). Khung cuối giữ nguyên (phase = 1).
+  @State private var glintDone = false
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
     if glint && !reduceMotion {
-      TimelineView(.animation(minimumInterval: 1 / 30)) { tl in
-        canvas(phase: min(1, max(0, (tl.date.timeIntervalSince(start) - 0.1) / 1.1)))
+      TimelineView(.animation(paused: glintDone)) { tl in
+        canvas(phase: glintDone ? 1 : min(1, max(0, (tl.date.timeIntervalSince(start) - 0.1) / 1.1)))
       }
-      .onAppear { start = Date() }
+      .onAppear {
+        start = Date()
+        glintDone = false
+      }
+      .task {
+        guard (try? await Task.sleep(for: .milliseconds(1300))) != nil else { return }
+        glintDone = true
+      }
     } else {
       canvas(phase: nil)
     }
@@ -124,7 +134,7 @@ struct IntelligenceSheenText: View {
     if reduceMotion {
       text.font(font).foregroundStyle(Intelligence.ink)
     } else {
-      TimelineView(.animation(minimumInterval: 1 / 30)) { ctx in
+      TimelineView(.animation) { ctx in
         let phase = Self.phase(ctx.date)
         text.font(font).foregroundStyle(Self.gradient(phase))
       }
@@ -197,7 +207,7 @@ struct IntelligenceWaveText: View {
     if reduceMotion {
       Text("ai.brand").font(font).foregroundStyle(ink)
     } else {
-      TimelineView(.animation(minimumInterval: 1 / 30)) { tl in
+      TimelineView(.animation) { tl in
         let t = tl.date.timeIntervalSinceReferenceDate
         HStack(spacing: 0) {
           ForEach(Array(letters.enumerated()), id: \.offset) { i, c in
@@ -225,7 +235,7 @@ struct IntelligenceGlow: ViewModifier {
   func body(content: Content) -> some View {
     content.overlay {
       if active {
-        TimelineView(.animation(minimumInterval: 1 / 30, paused: reduceMotion)) { ctx in
+        TimelineView(.animation(paused: reduceMotion)) { ctx in
           let turn = reduceMotion ? 0 : ctx.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 3) / 3
           RoundedRectangle(cornerRadius: radius, style: .continuous)
             .strokeBorder(

@@ -83,9 +83,9 @@ struct KoaReactionView: View {
   private static let rose = KoaShowStage.rose
 
   var body: some View {
-    // KOA-T11: tối đa 60 khung/giây (đúng tốc độ màn), dừng khi app không ở tiền cảnh.
+    // KOA-T11: theo tốc độ màn (120 Hz trên ProMotion, Kiệt 03/12), dừng khi app không ở tiền cảnh.
     // reduce-motion: đồng hồ của cảnh; bật Giảm chuyển động thì máy không đẩy, không rung, không pháo giấy, chỉ còn chữ mờ dần
-    TimelineView(.animation(minimumInterval: 1.0 / 60, paused: scenePhase != .active)) { ctx in
+    TimelineView(.animation(paused: scenePhase != .active)) { ctx in
       let total = KoaPerformance.duration(scene)
       let cycle = total + 900
       // `ASCND_DEBUG_KOA_REACTION_T=<ms>`: dừng ở một mốc để chụp so sánh
@@ -98,7 +98,7 @@ struct KoaReactionView: View {
         ZStack {
           KoaShowStage.Backdrop(size: geo.size)
           KoaShowStage.Effects(cues: cues, t: t, reduceMotion: reduceMotion)
-          koa(f, t: t, size: geo.size)
+          koa(f, t: t, size: geo.size, date: ctx.date)
           ring(f.ring).accessibilityHidden(true)
           ForEach(Array(cues.enumerated()), id: \.offset) { _, c in overlay(c, since: t - c.from, size: geo.size) }
           // Chớp trắng: tắt khi bật Giảm chuyển động như mọi hiệu ứng khác của cảnh (KOA-T42).
@@ -170,7 +170,7 @@ struct KoaReactionView: View {
 
   // MARK: Koa — một hình duy nhất, không đổi dáng
 
-  private func koa(_ f: KoaPerformance.Frame, t: Double, size: CGSize) -> some View {
+  private func koa(_ f: KoaPerformance.Frame, t: Double, size: CGSize, date: Date) -> some View {
     var dx = 0.0, dy = 0.0
     if !reduceMotion, cueList.contains(where: { $0.effects.contains(.shake) && t >= $0.from && t < $0.from + 300 }) {
       let a = 6.0
@@ -179,7 +179,7 @@ struct KoaReactionView: View {
     let hand = KoaPerformance.hand(scene)
     return KoaShowStage.Figure(
       frame: f, size: size, reduceMotion: reduceMotion, gesture: f.cheer > 0.001 ? .cheer : nil,
-      worn: hand.map { [.hand: $0] } ?? [:], gestureAmount: min(1.1, f.cheer), shrink: 1 - 0.58 * f.ring)
+      worn: hand.map { [.hand: $0] } ?? [:], gestureAmount: min(1.1, f.cheer), shrink: 1 - 0.58 * f.ring, date: date)
     .offset(x: dx, y: dy - f.ring * size.height * 0.2)
     .position(x: size.width / 2, y: size.height * KoaShowStage.koaY)
   }

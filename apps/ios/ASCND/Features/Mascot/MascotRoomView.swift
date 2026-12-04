@@ -1683,7 +1683,7 @@ struct MascotStage: View {
     let running = !reduceMotion && onScreen && scenePhase == .active && !inBedroom && !bedShown && wakeScene == nil
     let height = width / StudioScene.width * (StudioScene.sceneBottom + KoaBedroom.tail)
     let anchor = UnitPoint(x: 0.5, y: KoaParallax.anchorY / (StudioScene.sceneBottom + KoaBedroom.tail))
-    return TimelineView(.animation(minimumInterval: director.moving ? 1.0 / 60 : 1.0 / 30, paused: !running)) { tl in
+    return TimelineView(.animation(minimumInterval: director.moving ? nil : 1.0 / 30, paused: !running)) { tl in
       let f = running ? step(tl.date) : director.frame
       // đồng hồ dừng và Koa vừa được đặt chỗ mới (Giảm chuyển động): đứng ở đó
       let still = running ? nil : director.placed
