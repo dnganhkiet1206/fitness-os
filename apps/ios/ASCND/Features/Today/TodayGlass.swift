@@ -225,6 +225,14 @@ extension View {
   func todayZoom(_ id: String, in space: Namespace.ID) -> some View {
     navigationTransition(.zoom(sourceID: id, in: space))
   }
+
+  /// Zoom only when the screen was opened from its source element; other entry points keep the
+  /// default transition (a zoom with no visible source would grow from the screen centre).
+  ///
+  /// Chỉ zoom khi màn được mở từ đúng nguồn; lối vào khác giữ chuyển cảnh thường.
+  @ViewBuilder func todayZoom(ifFrom id: String?, in space: Namespace.ID) -> some View {
+    if let id { navigationTransition(.zoom(sourceID: id, in: space)) } else { self }
+  }
 }
 
 /// Khoá cử chỉ "vuốt về" khi Hôm nay đang là trang gốc (#527, 20/10).

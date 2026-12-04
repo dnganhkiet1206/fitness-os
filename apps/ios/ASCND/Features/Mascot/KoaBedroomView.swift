@@ -35,7 +35,7 @@ struct KoaBedroomView: View {
     let shade = KoaBedroomLayer(plan: Self.plan(KoaBedroom.shade(light: light)))
     return GeometryReader { g in
       let k = g.size.width / StudioScene.width
-      TimelineView(.animation(minimumInterval: 1.0 / 24, paused: reduceMotion || !onScreen || scenePhase != .active)) { tl in
+      TimelineView(.animation(paused: reduceMotion || !onScreen || scenePhase != .active)) { tl in
         let now = tl.date.timeIntervalSinceReferenceDate
         let t = scene.map { tl.date.timeIntervalSince($0) } ?? .infinity
         let up = wake.map { tl.date.timeIntervalSince($0) }
@@ -141,14 +141,14 @@ struct KoaBedtimeActor: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   /// Ra nền thì đồng hồ cảnh dừng (KOA-T11) — như mọi cảnh Koa khác; trước
   /// đây chỉ dừng khi Giảm chuyển động nên app ra nền giữa cảnh thì
-  /// `TimelineView` vẫn chạy 60 khung/giây cho tới khi cảnh hết giờ.
+  /// `TimelineView` vẫn chạy theo tốc độ màn cho tới khi cảnh hết giờ.
   @Environment(\.scenePhase) private var scenePhase
 
   var body: some View {
     let light = scheme == .light
     // Phòng không dựng cảnh này khi bật Giảm chuyển động (`MascotStage`, `inBedroom`); bật giữa cảnh thì
     // Koa đứng yên tới khi cảnh hết giờ, không đi tiếp.
-    TimelineView(.animation(minimumInterval: 1.0 / 60, paused: reduceMotion || scenePhase != .active)) { tl in
+    TimelineView(.animation(paused: reduceMotion || scenePhase != .active)) { tl in
       let current = clock.shot(at: tl.date.timeIntervalSince(start))
       Canvas { ctx, canvas in
         guard let shot = current else { return }

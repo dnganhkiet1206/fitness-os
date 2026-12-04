@@ -33,8 +33,8 @@ struct KoaRepairLayer: View {
   var body: some View {
     GeometryReader { g in
       let width = Double(g.size.width), k = width / StudioScene.width
-      // KOA-T11: tối đa 60 khung/giây, dừng khi app không ở tiền cảnh.
-      TimelineView(.animation(minimumInterval: 1.0 / 60, paused: reduceMotion || scenePhase != .active)) { tl in   // cảnh không chạy khi Giảm chuyển động (MascotRoomView.startRepair)
+      // KOA-T11: theo tốc độ màn (120 Hz trên ProMotion, Kiệt 03/12), dừng khi app không ở tiền cảnh.
+      TimelineView(.animation(paused: reduceMotion || scenePhase != .active)) { tl in   // cảnh không chạy khi Giảm chuyển động (MascotRoomView.startRepair)
         let t = tl.date.timeIntervalSince(start)
         if let s = Self.shot(shots, at: tl.date, start: start) {
           ZStack(alignment: .topLeading) {

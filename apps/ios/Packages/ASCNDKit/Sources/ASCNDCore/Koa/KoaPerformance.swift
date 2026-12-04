@@ -279,7 +279,9 @@ public enum KoaPerformance {
     }
   }
   public static func hand(_ scene: Scene) -> String? { script(scene).hand }
-  public static func sounds(_ scene: Scene) -> [Sound] { script(scene).sounds.sorted { $0.t < $1.t } }
+  public static func sounds(_ scene: Scene) -> [Sound] {
+    sortedSounds.value(scene.rawValue) { script(scene).sounds.sorted { $0.t < $1.t } }
+  }
 
   // MARK: lịch màn nghỉ
 
@@ -347,10 +349,19 @@ public enum KoaPerformance {
   static func T(_ k: Key...) -> Track { Track(k) }
   static let zero = T(Key(0, 0))
 
+  /// Scripts are pure static data, so each scene's script is built once and memoised.
+  ///
+  /// Kịch bản là số liệu tĩnh: dựng một lần mỗi cảnh rồi giữ lại. Trước đây `duration` / `cues` / `hand` /
+  /// `sounds` dựng lại cả kịch bản ở MỖI khung (cảnh xong buổi, màn nghỉ — vài lần mỗi khung ở 120 Hz).
+  static let scripts = KoaMemo<String, Script>(capacity: 16)
+  static let sortedSounds = KoaMemo<String, [Sound]>(capacity: 16)
+
   public static func script(_ scene: Scene) -> Script {
-    var s = rawScript(scene)
-    s.sounds = soundsOf[scene] ?? []
-    return s
+    scripts.value(scene.rawValue) {
+      var s = rawScript(scene)
+      s.sounds = soundsOf[scene] ?? []
+      return s
+    }
   }
 
   static func rawScript(_ scene: Scene) -> Script {
