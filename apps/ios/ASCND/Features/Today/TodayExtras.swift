@@ -856,10 +856,13 @@ struct TodayExtras<Plan: View>: View {
     let lastMonday = monday.adding(days: -7)
     let compared = targets.compactMap { ExerciseCompare.item(insights.history(for: $0.name)) }
       .filter { $0.last.date >= lastMonday && $0.last.date < monday }
-    let daysOff = services.koaGainsNow.flatMap { $0.userId == userId ? $0.state.lastSession : nil }
-      .map { max(0, today.daysSinceEpoch - $0.daysSinceEpoch - 1) } ?? 0
+    // Ngày lịch kể từ buổi gần nhất (mất tập) — định nghĩa chung `calendarDaysOff` (D3).
+    let daysOff = services.koaGainsNow.flatMap { $0.userId == userId ? $0.state : nil }?.calendarDaysOff(today: today) ?? 0
     return WeekCoach(
-      monday: monday, kind: KoaWeekCoach.decide(lastWeek: lastWeek, daysOff: daysOff, targets: targets),
+      monday: monday,
+      kind: KoaWeekCoach.decide(
+        lastWeek: lastWeek, daysOff: daysOff, targets: targets,
+        caution: services.trainingCaution(userId: userId, today: today)),
       lastWeek: lastWeek, highlight: ExerciseCompare.headline(compared),
       targets: KoaWeekCoach.shownTargets(targets))
   }

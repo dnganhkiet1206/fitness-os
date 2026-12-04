@@ -63,9 +63,12 @@ public enum KoaWeekCoach {
   ///
   /// `lastWeek` phải là tuần trước ĐÃ TRỪ ngày Tạm nghỉ (`KoaWeek.state(paused:)`): tuần nghỉ có
   /// chủ đích không phải tuần "lỡ buổi".
-  public static func decide(lastWeek: LastWeek, daysOff: Int, targets: [OverloadPlan.Item], pausedNow: Bool = false) -> Kind {
+  ///   - caution: today's shared training interpretation; illness never gets a "progress" (add weight) week (D3).
+  public static func decide(
+    lastWeek: LastWeek, daysOff: Int, targets: [OverloadPlan.Item], pausedNow: Bool = false, caution: TrainingCaution? = nil
+  ) -> Kind {
     if pausedNow { return .paused }
-    if daysOff >= lightAfterDaysOff || lastWeek.missedHalf {
+    if caution?.blocksTraining == true || daysOff >= lightAfterDaysOff || lastWeek.missedHalf {
       return .light(loadFactor: loadFactor(daysOff: daysOff))
     }
     let addsWeight = targets.contains { if case .addWeight = $0.advice { true } else { false } }

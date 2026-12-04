@@ -14,6 +14,7 @@ final class DailyPlanSource {
 
   @ObservationIgnored private var recovery: DailyPlan.Recovery?
   @ObservationIgnored private var proteinLeftG: Int?
+  @ObservationIgnored private var ill = false
   @ObservationIgnored private var dataDate: LocalDate?
 
   init(userId: String) {
@@ -35,6 +36,7 @@ final class DailyPlanSource {
     let data = await services.loadDailyPlanData(userId: userId, date: date, profile: profile)
     recovery = data.recovery
     proteinLeftG = data.proteinLeftG
+    ill = data.ill
     dataDate = date
     recompute(services: services, flow: flow)
   }
@@ -60,22 +62,24 @@ final class DailyPlanSource {
       done = today.sessionIdsToday.isEmpty ? [local] : done + [local]
     }
     let gains = services.koaGainsNow.flatMap { $0.userId == userId ? $0 : nil }
-    let daysOff = gains.map { g -> Int in
-      // `missedDays` đếm cả hôm nay khi hôm nay chưa tập và không phải ngày nghỉ;
-      // "quay lại" chỉ tính các ngày TRƯỚC hôm nay.
-      let todayCounted = done.isEmpty && !(library.map { KoaGains.Week($0).isRest(date) } ?? false)
-      return max(0, g.state.missedDays - (todayCounted ? 1 : 0))
+    // "Quay lại" chỉ tính các ngày TRƯỚC hôm nay — một định nghĩa chung (`daysOffBeforeToday`, D3).
+    let daysOff = gains.map {
+      $0.state.daysOffBeforeToday(
+        trainedToday: !done.isEmpty, restToday: library.map { KoaGains.Week($0).isRest(date) } ?? false)
     }
+    let illToday = dataDate == date && ill
     let pause = services.koaPause(userId: flow.today.userId, today: date)
     // Dời lịch thông minh (29/11): buổi lỡ hôm qua → hôm nay, nếu hôm nay trống và chưa "Giữ lịch như cũ".
     let reflow = Reflow.proposal(
       today: date, snapshot: library, trained: today.trained, pause: pause,
-      declinedToday: Self.declinedReflow(userId: userId) == date)
+      declinedToday: Self.declinedReflow(userId: userId) == date,
+      caution: illToday ? .rest(.ill) : nil)
     let input = DailyPlan.input(
       date: date, library: library, active: active, doneToday: done, daysOff: daysOff,
       recovery: dataDate == date ? recovery : nil, proteinLeftG: dataDate == date ? proteinLeftG : nil,
-      pause: pause, lastSession: gains?.state.lastSession, reflow: reflow)
+      pause: pause, lastSession: gains?.state.lastSession, reflow: reflow, ill: illToday)
     self.input = input
+    services.trainingCaution = (userId, date, input.caution)
     var result = DailyPlan.decide(input)
     #if DEBUG
       // Kiểm giao diện của từng trạng thái trên simulator: mở app với
@@ -104,6 +108,7 @@ final class DailyPlanSource {
         let signals: [DailyPlan.Signal] = [.shortSleep(minutes: 310, target: 480), .lowHRV(percentBelow: 18)]
         return .init(action: .start(chest), reason: .lowRecovery(signals), alternatives: [.lighter, .postpone(to: tomorrow)])
       case "rest": return .init(action: .recovery, reason: .restDay, alternatives: [.logFree])
+      case "ill": return .init(action: .recovery, reason: .ill, alternatives: [.postpone(to: tomorrow), .makeRest])
       case "missed":
         return .init(action: .start(chest), reason: .missedOnce, alternatives: [.postpone(to: tomorrow), .makeRest])
       case "makeup":

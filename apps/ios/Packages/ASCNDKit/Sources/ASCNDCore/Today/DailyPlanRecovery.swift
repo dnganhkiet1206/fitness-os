@@ -51,11 +51,20 @@ extension DailyLog {
   public static func recovery(
     userId: String, date: LocalDate, store: any RowStore, now: EpochMillis, in tz: TimeZone
   ) async -> DailyPlan.Recovery? {
+    await trainingState(userId: userId, date: date, store: store, now: now, in: tz).recovery
+  }
+
+  /// Recovery AND self-reported illness for `date` from ONE read of the sources (E1/D3, 04/12/2026). Illness is read
+  /// even when there is not enough data to score recovery — a new user who logs "ill" must still get a rest day.
+  /// Phục hồi và ốm từ một lượt đọc; ốm vẫn đọc được khi chưa đủ dữ liệu chấm điểm.
+  public static func trainingState(
+    userId: String, date: LocalDate, store: any RowStore, now: EpochMillis, in tz: TimeZone
+  ) async -> (recovery: DailyPlan.Recovery?, ill: Bool) {
     let reads = queries(userId: userId, date: date, in: tz)
-    guard let s = try? await readSources(reads, store),
-      let input = readinessInput(sources: s, date: date, now: now, in: tz),
-      let result = ReadinessEngine.compute(input)
-    else { return nil }
-    return .from(input: input, result: result, date: date)
+    guard let s = try? await readSources(reads, store) else { return (nil, false) }
+    let ill = selfReport(s.bio).illness
+    guard let input = readinessInput(sources: s, date: date, now: now, in: tz), let result = ReadinessEngine.compute(input)
+    else { return (nil, ill) }
+    return (.from(input: input, result: result, date: date), ill)
   }
 }

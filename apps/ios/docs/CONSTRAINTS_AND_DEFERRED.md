@@ -767,8 +767,19 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
   - **NOT RUN:** đồng bộ HealthKit thật trên iPhone (simulator không có HRV); hàng sinh trắc đã gộp sai giờ trên server
     không được sửa (cần quyết định sửa dữ liệu).
 
+- **Evidence-Based Planning M2 — một cách hiểu "có nên tập" (04/12/2026, nhánh `claude/evidence-training-caution`):**
+  `TrainingCaution` (none / lighter / rest(ill) / unknown) là hàm thuần, tất định, dùng chung cho Daily Plan, Reflow,
+  ReminderPlan và KoaWeekCoach. **Ốm chặn mọi gợi ý tập:** Daily Plan ra ngày hồi phục (`Reason.ill`, luật 2b; đã tập
+  rồi thì không gợi ý buổi hai), Reflow không đề xuất bù buổi, nhắc tập hôm nay và mai bị tắt, KoaWeekCoach chuyển "nhẹ".
+  Ốm đọc được cả khi chưa đủ dữ liệu sẵn sàng (`DailyLog.trainingState`). Hai định nghĩa "nghỉ bao lâu" để chung một chỗ
+  có chủ ý (`KoaGains.State.daysOffBeforeToday` — ngày lỡ theo lịch, cho thói quen; `calendarDaysOff` — ngày lịch,
+  cho mất sức). Property test thêm P14 (ốm ⇒ không bao giờ ra hành động tập).
+  - Kiểm: `swift test` ASCNDKit 2702 test xanh (mới: `TrainingCautionTests`); app build (simulator, không watch).
+  - **NOT RUN:** ghi "ốm" trên iPhone thật rồi xem nhắc tập ngày mai bị tắt (chỉ kiểm bằng test lõi).
+
 ## 5. Lịch sử thay đổi sổ
 
+- 04/12/2026: M2 `TrainingCaution` dùng chung — ốm chặn gợi ý tập ở Daily Plan, Reflow, nhắc tập, KoaWeekCoach.
 - 04/12/2026: M1 dữ liệu đúng — sinh trắc theo mẫu, đau cơ / ốm ghi tay, lần đồng bộ thành công, đạm chưa ghi = chưa biết, Koa bỏ "ăn quá", KoaTrial sửa thống kê và tắt lời mời.
 - 03/12/2026: Performance trượt liền một khối; hiệu ứng zoom / trượt liên tục toàn app; bỏ thu nhỏ thanh tab.
 - 03/12/2026: soát tab Performance trên simulator, làm lại hàng nút cho gọn; gỡ dải Ghi nhanh.

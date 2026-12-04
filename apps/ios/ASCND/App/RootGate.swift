@@ -280,6 +280,7 @@ private struct SignedInScope<Content: View>: View {
       .gains(services.koaGainsNow, userId: userId, lang: services.preferences.lang)
       .paused(services.koaPause(userId: userId, today: today.today), today: today.today)
       .cue(services.trainingCue(userId: userId), lang: services.preferences.lang)
+      .caution(services.trainingCaution(userId: userId, today: today.today))
   }
 
   private var isCurrentSession: Bool {
