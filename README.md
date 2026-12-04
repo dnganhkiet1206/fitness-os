@@ -53,7 +53,7 @@ App web Lovable cũ (React + Vite + Capacitor) đã gỡ khỏi nhánh này ngà
 ## Bắt đầu ở đâu
 
 Đọc `AGENTS.md` (mọi agent) hoặc `apps/ios/CLAUDE.md`, rồi theo thứ tự:
-`apps/ios/docs/CONSTRAINTS_AND_DEFERRED.md` → `apps/ios/docs/PRODUCT_DECISION_V1.md` → `apps/ios/docs/AGENT_SESSION.md`.
+`apps/ios/docs/CONSTRAINTS_AND_DEFERRED.md` → `apps/ios/docs/PRODUCT_DECISION_V1.md` → `apps/ios/docs/EVIDENCE_BASED_PLANNING.md` (Today / DailyPlan / Koa direction, 04/12/2026) → `apps/ios/docs/AGENT_SESSION.md`.
 
 ## Kiểm nhanh
 
