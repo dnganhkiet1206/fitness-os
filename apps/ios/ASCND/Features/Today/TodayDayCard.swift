@@ -270,13 +270,19 @@ struct TodayDayCard: View {
           .frame(width: 28, height: 28)
           .background(DS.Color.foreground.swiftUI.opacity(0.08), in: Circle())
           .accessibilityHidden(true)
-        Text("today.todo.weight")
-          .font(.system(size: pt15, weight: .semibold))
-          .foregroundStyle(DS.Color.foreground.swiftUI)
-        Text(verbatim: w.detail)
-          .font(.system(size: pt15).monospacedDigit())
-          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-          .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
+        // Chữ lớn (AX): tên và chi tiết xếp hai dòng — cùng hàng thì chi tiết bị cắt "…".
+        let stack = typeSize.isAccessibilitySize
+          ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout(spacing: 10))
+        stack {
+          Text("today.todo.weight")
+            .font(.system(size: pt15, weight: .semibold))
+            .foregroundStyle(DS.Color.foreground.swiftUI)
+          Text(verbatim: w.detail)
+            .font(.system(size: pt15).monospacedDigit())
+            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+            .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
+            .fixedSize(horizontal: false, vertical: typeSize.isAccessibilitySize)
+        }
         Spacer(minLength: 0)
         if w.done {
           Image(systemName: "checkmark.circle.fill")
