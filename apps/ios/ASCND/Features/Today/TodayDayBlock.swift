@@ -127,15 +127,18 @@ struct TodayDayBlock: View {
     let pending = services?.todayPending(userId: room.userId, today: room.today)
     let signals = TodayDay.merging(room.signals, localWaterMl: localWaterMl, pending: pending)
     let tubes = TodayDay.tubes(signals, stepsGoal: room.stepsGoal)
+    // D5 (04/12): Koa là gương mặt của Daily Plan cùng người, cùng ngày — không bao giờ một lời khuyên thứ hai.
+    let plan = services?.dailyPlan.flatMap { $0.userId == room.userId && $0.date == room.today ? $0.result : nil }
     let dayMood = KoaToday.read(
       room: room, localWaterMl: localWaterMl, pending: pending, profile: profile, riskHour: riskHour, hour: hour,
-      minute: minute)
+      minute: minute, plan: plan)
     // KOA-T14: câu dự phòng (`MascotLine`) phải hợp với nét mặt của ngày — không khen khi Koa mệt / lo.
     let line = MascotLine.coherent(MascotLine.line(TodayDay.mascotDay(signals, hour: hour)), with: dayMood.emotion)
     let dayNext = line.gap.map(TodayDay.quest)
     let daySaid = KoaToday.line(dayMood, signals: signals, profile: profile, streak: room.streak.count)
     // Koa sống theo lịch tập (đợt 2): pump / đợi / mất pump / tụt hạng đè lên Koa của ngày.
-    let sched = schedulePhase(hour: hour, minute: minute)
+    // Kế hoạch bảo hồi phục → không "đợi tập" / không mặt tập (bất biến D5, `KoaMood.planRests`).
+    let sched = KoaMood.planRests(plan) ? nil : schedulePhase(hour: hour, minute: minute)
     // mốc mới của hành trình (lên hạng, tuần đủ buổi, kỷ lục…) đi trước mọi câu khác, mỗi mốc một lần (`moment`,
     // tính một lần ở `body`)
     // Mặt đi cùng câu (KOA-T14): câu mốc hành trình → mặt tự hào; câu theo lịch tập → mặt theo lịch.
@@ -149,14 +152,17 @@ struct TodayDayBlock: View {
     let dark = scheme == .dark
     let doneCount = tubes.filter(\.done).count
     let state = KoaState(emotion: mood.emotion, line: said ?? bubbleText(line, tubes: tubes) ?? "", next: next)
+    let a11yState = Self.stateA11y(mood, record: moment != nil, sched: sched)
     if compact {
-      compactRow(emotion: Self.compactEmotion(oneShot ?? mood.emotion))
+      compactRow(
+        emotion: Self.compactEmotion(oneShot ?? mood.emotion), a11yState: a11yState,
+        stateLine: Self.showsStateLine(mood, record: moment != nil) ? said : nil)
         .task(id: state) { onKoa?(state) }
         .onChange(of: reward?.id) { _, _ in celebrate() }
     } else {
     VStack(alignment: .leading, spacing: 16) {
       HStack(alignment: .center, spacing: 12) {
-        koa(oneShot ?? mood.emotion)
+        koa(oneShot ?? mood.emotion, a11yState: a11yState)
           .frame(width: 104, height: 104)
           .background(
             RadialGradient(
@@ -226,15 +232,33 @@ struct TodayDayBlock: View {
     }
   }
 
+  /// Koa's state for VoiceOver (D5): what Koa is doing, never only "Koa". Trạng thái Koa cho VoiceOver.
+  static func stateA11y(_ mood: KoaMood.Read, record: Bool, sched: KoaSchedule.Phase?) -> String {
+    if record { return String(localized: "koa.a11y.state.record") }
+    switch mood.reason {
+    case .recovery: return String(localized: "koa.a11y.state.recovery")
+    case .welcomeBack: return String(localized: "koa.a11y.state.welcomeBack")
+    case .allDone: return String(localized: "koa.a11y.state.done")
+    case .night: return String(localized: "koa.a11y.state.night")
+    default: return sched == .waiting ? String(localized: "koa.a11y.state.ready") : String(localized: "koa.a11y.state.neutral")
+    }
+  }
+
+  /// The compact strip says one short line only for the plan-face states (rest, welcome back, done, night, milestone);
+  /// other days it stays quiet — the plan card below speaks.
+  static func showsStateLine(_ mood: KoaMood.Read, record: Bool) -> Bool {
+    record || [.recovery, .welcomeBack, .allDone, .night].contains(mood.reason)
+  }
+
   /// Today gọn: Koa nhỏ (chạm → phòng) + tên + "hạng · Gains · còn N tới hạng sau".
-  private func compactRow(emotion: KoaEmotion.Emotion) -> some View {
+  private func compactRow(emotion: KoaEmotion.Emotion, a11yState: String, stateLine: String?) -> some View {
     let g = room.gains
     let lang = services?.preferences.lang ?? .vi
     // Bậc trong hạng (10/11): mốc kế luôn gần và đổi ra số buổi tập.
     let tier = KoaGains.tier(g.points)
     let title = String(localized: "dp.gains \(KoaTierText.name(tier, lang: lang)) \(g.points)")
     return HStack(spacing: 12) {
-      koa(emotion)
+      koa(emotion, a11yState: a11yState)
         .frame(width: 64, height: 64)
         .background(DS.Color.secondary.swiftUI.opacity(0.6), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
       VStack(alignment: .leading, spacing: 4) {
@@ -260,12 +284,13 @@ struct TodayDayBlock: View {
         }
         // KOA-T57 (24/11): Gains của tài khoản này chưa về → khung chờ, không hiện "Newbie · 0 Gains" như số thật.
         .redacted(reason: gainsPending ? .placeholder : [])
-        // phòng bám bụi (phần 5): nhắc nhẹ, không phạt
-        if let dust = services?.koaDust, dust.userId == room.userId, dust.state.level > 0 {
-          Label(String(localized: "koa.dust.nudge"), systemImage: "sparkles")
-            .font(DS.TextStyle.footnote)
-            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        if let stateLine {
+          Text(verbatim: stateLine)
+            .font(DS.TextStyle.footnote.weight(.semibold))
+            .foregroundStyle(DS.Color.foreground.swiftUI)
+            .fixedSize(horizontal: false, vertical: true)
         }
+        // D9 (04/12): không nhắc "phòng bám bụi" ở Hôm nay — bụi vẫn ở phòng Koa, không làm áp lực ở đây.
       }
       Spacer(minLength: 0)
     }
@@ -331,9 +356,10 @@ struct TodayDayBlock: View {
     return Look(pose: s.pose, outfit: s.outfit)
   }
 
-  private func koa(_ emotion: KoaEmotion.Emotion) -> some View {
+  private func koa(_ emotion: KoaEmotion.Emotion, a11yState: String) -> some View {
     Button(action: onOpenRoom) {
-      MascotFigureView(emotion: emotion, equipped: equipped, size: compact ? 50 : 76, animated: !reduceMotion)
+      // D5: Koa ở dải gọn đứng yên mặc định (không thở / nhìn quanh) — chỉ đổi nét theo trạng thái.
+      MascotFigureView(emotion: emotion, equipped: equipped, size: compact ? 50 : 76, animated: !reduceMotion && !compact)
         .frame(width: compact ? 56 : 84, height: compact ? 64 : 96)
         // KOA-T48: đổi DÁNG / đồ (ngồi, cầm tạ, mũ) thì hình cũ mờ sang hình mới — dáng chưa có tween.
         // Chỉ đổi nét mặt thì giữ nguyên hình: mặt chuyển dần bằng tween của chính hình (`KoaFaceTween`),
@@ -357,6 +383,7 @@ struct TodayDayBlock: View {
     .buttonStyle(TodayPressStyle(scale: 0.94))
     .modifier(ZoomSource(id: "koa", space: zoom))
     .accessibilityLabel(Text(String(localized: "today.koa.a11y")))
+    .accessibilityValue(Text(verbatim: a11yState))
     // Xu vừa về: rung nhẹ `.xpCoin`, không phải `.success` (chưa hoàn thành gì).
     // Chỉ rung lúc xu xuất hiện — `burst` về `nil` lúc bay xong cũng đổi
     // trigger, nên cổng `new == nil` để không rung thêm một tick lúc nó biến mất.

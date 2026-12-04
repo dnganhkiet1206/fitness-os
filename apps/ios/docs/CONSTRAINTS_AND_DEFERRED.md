@@ -781,8 +781,25 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
   - Kiểm: `swift test` ASCNDKit 2702 test xanh (mới: `TrainingCautionTests`); app build (simulator, không watch).
   - **NOT RUN:** ghi "ốm" trên iPhone thật rồi xem nhắc tập ngày mai bị tắt (chỉ kiểm bằng test lõi).
 
+- **Evidence-Based Planning M3 + M4 — Hôm nay ba vùng, Koa là gương mặt của kế hoạch (04/12/2026, nhánh
+  `claude/evidence-today-koa-face`):** Hôm nay = dải Koa + thẻ việc chính (Daily Plan) + "Hôm nay của bạn". **Rời Hôm
+  nay (code giữ, không gọi):** thẻ Insight (`TodayCoachSection` — engine nhắc thứ hai), thẻ "Hỏi Koa" (`TodayAskKoaCard`,
+  chat sắp ngừng — M6), thẻ gợi ý Tạm nghỉ khi đổi buổi lần hai (`KoaSwapNudge`; Tạm nghỉ vẫn ở thẻ việc chính), hàng
+  "Phòng linh vật" ở "Thêm về hôm nay" (chạm Koa ở dải đầu mở phòng), nhắc "phòng bám bụi". Giữ: ghi cân nặng (#1070),
+  lối ghi bữa / nước / buổi tập, thẻ "Bắt đầu với ASCND" của người mới. **Koa (D5):** `KoaMood.Input.plan`; kế hoạch hồi
+  phục → Koa nghỉ (`recovery`, mặt `rested`), quay lại → Koa mừng (`welcomeBack`, không trách); kế hoạch nghỉ thì không
+  còn mặt "đợi tập" (`KoaMood.planRests`); dải gọn có một câu ngắn chỉ ở các trạng thái hồi phục / quay lại / xong / đêm
+  / mốc; Koa ở dải gọn đứng yên mặc định; VoiceOver đọc trạng thái (`koa.a11y.state.*`). Phòng Koa dùng cùng kế hoạch.
+  Thẻ việc chính ngày ốm có nhãn "Ngày hồi phục" (trước nhầm "Ngày nghỉ đã lên lịch").
+  - Kiểm: `swift test` 2705 xanh (thêm 3 test Koa ↔ kế hoạch, gồm bất biến "không mặt tập khi kế hoạch nghỉ"); ảnh
+    trước / sau trên simulator (backend giả, 3 trạng thái: thường / ốm / quay lại) — trang ngắn đi khoảng 2 màn hình.
+  - **NOT RUN:** câu Koa "nghỉ cùng bạn" / "mừng quay lại" trên dải gọn chưa thấy trong ảnh vì dữ liệu giả có mốc
+    hành trình (đi trước) — chỉ kiểm bằng test; VoiceOver thật chưa nghe; snapshot test của Today có thể cần cập nhật
+    theo CI. Ngoại lệ 7 ngày đầu (onboarding) giữ nguyên thẻ "Bắt đầu với ASCND", chưa thêm luật mới.
+
 ## 5. Lịch sử thay đổi sổ
 
+- 04/12/2026: M3 + M4 Hôm nay ba vùng (bỏ Insight, Hỏi Koa, gợi ý Tạm nghỉ, hàng phòng, nhắc bụi); Koa theo Daily Plan, VoiceOver đọc trạng thái.
 - 04/12/2026: M2 `TrainingCaution` dùng chung — ốm chặn gợi ý tập ở Daily Plan, Reflow, nhắc tập, KoaWeekCoach.
 - 04/12/2026: M1 dữ liệu đúng — sinh trắc theo mẫu, đau cơ / ốm ghi tay, lần đồng bộ thành công, đạm chưa ghi = chưa biết, Koa bỏ "ăn quá", KoaTrial sửa thống kê và tắt lời mời.
 - 04/12/2026: hướng E "Evidence-Based Planning" (`EVIDENCE_BASED_PLANNING.md`) — thẻ Koa chủ động không làm; hoãn mở lại Koa Lab, migration thời lượng buổi, xoá dữ liệu AI trên server.

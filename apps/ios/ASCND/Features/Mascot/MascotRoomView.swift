@@ -669,7 +669,8 @@ struct MascotRoomView: View {
     let (hour, minute, month) = moodClock
     let day = KoaToday.read(
       room: room, localWaterMl: nil, profile: profile?.profile,
-      riskHour: KoaToday.riskHour(services.habitHours, userId: room.userId), hour: hour, minute: minute, month: month)
+      riskHour: KoaToday.riskHour(services.habitHours, userId: room.userId), hour: hour, minute: minute, month: month,
+      plan: services.dailyPlan.flatMap { $0.userId == room.userId && $0.date == room.today ? $0.result : nil })
     // KOA-T30: cùng pha theo lịch với Hôm nay (vừa tập xong → tự hào, tới giờ tập → khởi động).
     let phase = TodayDayBlock.schedulePhase(
       services: services, room: room, plannedToday: room.questDay == .training, profile: profile?.profile,

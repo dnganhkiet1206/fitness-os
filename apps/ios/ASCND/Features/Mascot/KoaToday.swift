@@ -20,7 +20,7 @@ enum KoaToday {
   @MainActor
   static func read(
     room: MascotRoomController, localWaterMl: Int?, pending: TodayDay.Pending? = nil, profile: Profile?, riskHour: Double,
-    hour: Int, minute: Int = 0, month: Int? = nil
+    hour: Int, minute: Int = 0, month: Int? = nil, plan: DailyPlan.Result? = nil
   ) -> KoaMood.Read {
     KoaMood.read(
       .init(
@@ -28,7 +28,7 @@ enum KoaToday {
         streak: room.streak.count, loggedToday: room.streak.loggedToday, riskHour: riskHour,
         kcalTarget: profile.map { NutritionToday.calorieTarget($0) },
         isBirthday: isBirthday(profile?.dob, today: room.today), minute: minute,
-        sleep: KoaMood.SleepWindow(profile: profile), month: month ?? room.today.month))
+        sleep: KoaMood.SleepWindow(profile: profile), month: month ?? room.today.month, plan: plan))
   }
 
   /// Câu riêng của Koa cho nét mặt này, có số thật; `nil` → câu "việc kế tiếp"
@@ -42,6 +42,8 @@ enum KoaToday {
       guard let slept = KoaLineNumbers.slept(signals) else { return nil }
       return read.reason == .rested
         ? String(localized: "koa.say.rested \(slept)") : String(localized: "koa.say.shortSleep \(slept)")
+    case .recovery: return String(localized: "koa.say.recovery")
+    case .welcomeBack: return String(localized: "koa.say.welcomeBack")
     case .unread, .trained, .fed, .calm:
       return nil
     }

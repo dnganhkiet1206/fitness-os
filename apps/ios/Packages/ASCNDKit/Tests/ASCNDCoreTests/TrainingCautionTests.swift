@@ -90,4 +90,38 @@ import Testing
     #expect(s.calendarDaysOff(today: Self.today) == 8)
     #expect(KoaGains.State.zero.calendarDaysOff(today: Self.today) == 0)
   }
+
+  // MARK: - M4: Koa is the face of the plan (D5)
+
+  static func koa(_ plan: DailyPlan.Result?, workout: Bool = false, hour: Int = 15) -> KoaMood.Read {
+    var s = DailySignals()
+    s.workoutCount = workout ? 1 : 0
+    s.kcal = 900
+    return KoaMood.read(.init(signals: s, hour: hour, plan: plan))
+  }
+
+  @Test func koaRestsWhenThePlanRests() {
+    for reason in [DailyPlan.Reason.ill, .restDay, .paused(until: Self.today.adding(days: 2))] {
+      let r = Self.koa(.init(action: .recovery, reason: reason))
+      #expect(r.reason == .recovery && r.emotion == .rested, "\(reason)")
+      #expect(KoaMood.planRests(.init(action: .recovery, reason: reason)))
+    }
+  }
+
+  @Test func koaWelcomesBackWithoutGuilt() {
+    let r = Self.koa(.init(action: .comeback(Self.chest), reason: .returning(daysOff: 9)))
+    #expect(r == .init(emotion: .happy, reason: .welcomeBack))
+    #expect(![.sad, .tired, .worry, .oops].contains(r.emotion))
+    #expect(Self.koa(.init(action: .comeback(Self.chest), reason: .returning(daysOff: 9)), workout: true).reason == .trained)
+  }
+
+  /// Property: whatever the day, Koa never shows a training face (`curl`, `pumped`, `ready`) when the plan says recover.
+  @Test func koaNeverContradictsARecoveryPlan() {
+    for hour in 0..<24 {
+      for workout in [false, true] {
+        let r = Self.koa(.init(action: .recovery, reason: .ill), workout: workout, hour: hour)
+        #expect(![.curl, .pumped, .ready, .victory].contains(r.emotion), "\(hour) \(workout)")
+      }
+    }
+  }
 }

@@ -167,6 +167,7 @@ public enum KoaTalk {
     if facts.trainedToday { order.append(.trained) }
     switch facts.mood {
     case .shortSleep: order.append(.shortSleep)
+    case .recovery: order.append(.restDay)
     case .rested: order.append(.rested)
     case .fed: order.append(.fed)
     default: break

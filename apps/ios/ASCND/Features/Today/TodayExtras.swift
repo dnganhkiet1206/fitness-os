@@ -213,7 +213,8 @@ struct TodayExtras<Plan: View>: View {
         }
         .todayEntrance(2)
       }
-      if let flow { swapNudge(flow) }
+      // Evidence-Based Planning D4 (04/12): không còn thẻ gợi ý Tạm nghỉ riêng khi đổi buổi lần hai — lối Tạm nghỉ
+      // nằm trong thẻ việc chính ("Tạm nghỉ vài ngày…"). `KoaSwapNudge` giữ code, không gọi.
       if let dailyPlan, let flow {
         // GĐ1: MỘT việc chính + lý do + phương án; rồi Tuần của Koa (lịch thật).
         // Các thẻ khác nằm sau việc chính, vuốt sang (Kiệt duyệt mock 28/10): thẻ đầu tuần
@@ -243,27 +244,14 @@ struct TodayExtras<Plan: View>: View {
             koaTrial = s
           }
         }
-        // Insight hôm nay (Kiệt 21/10, GĐ3) ngay dưới việc chính, kiểu Apple Health.
-        TodayCoachSection(
-          userId: userId, today: flow.today.today, refresh: dayVersion,
-          waterMl: water?.loaded == true ? water.map { Double($0.totalMl) } : nil)
+        // D4 (04/12): thẻ Insight (`TodayCoachSection`) rời Hôm nay — một engine nhắc thứ hai cạnh Daily Plan
+        // (nói "tập nhẹ" theo điểm, nói thiếu đạm khi chưa ghi bữa). Code giữ nguyên, không gọi.
       } else {
         // Thẻ buổi tập ngay dưới khối ngày, mang dòng sẵn sàng.
         VStack(alignment: .leading, spacing: DS.Spacing.md) { plan(readinessRow) }
           .todayEntrance(2)
       }
-      // "Hỏi Koa" (Kiệt 21/10): lối vào Koa Coach.
-      if askKoa {
-        TodayAskKoaCard { services.coachRequest += 1 }
-          .todayEntrance(3)
-      } else if let reason = askKoaPlaceholder {
-        // KOA-T08: chưa dò được / coach trục trặc → thẻ giữ chỗ có lý do, chạm để dò lại;
-        // không biến mất im lặng.
-        TodayAskKoaCard(unavailable: reason, checking: services.aiProbing) {
-          Task { await services.probeAI(force: true) }
-        }
-        .todayEntrance(3)
-      }
+      // D4 / D6 (04/12): thẻ "Hỏi Koa" rời Hôm nay (chat chung sắp ngừng). `TodayAskKoaCard` giữ code, không gọi.
       if let mascot, case .ready = mascot.phase {
         // "Hôm nay của bạn" (18/10, mock A): thay danh sách "Ngày của bạn".
         TodayDayCard(
@@ -561,12 +549,7 @@ struct TodayExtras<Plan: View>: View {
         id: "activity", title: String(localized: "ar.title"), value: "\(m.closed)/\(m.rings.count)",
         action: { showsActivity = true }))
     }
-    if let mascot, case .ready = mascot.phase {
-      rows.append(.init(
-        id: "room", title: String(localized: "mr.title"),
-        value: String(localized: "mr.gains.points \(mascot.gains.points)"),
-        action: { roomSource = "room"; showsRoom = true }))
-    }
+    // Phòng Koa: mở bằng chạm Koa ở dải đầu trang (D4, 04/12) — không lặp một hàng ở đây.
     return rows
   }
 
