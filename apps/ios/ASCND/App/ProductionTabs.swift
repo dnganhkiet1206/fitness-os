@@ -115,7 +115,15 @@ struct WorkoutsTab: View {
         }
         .sheet(isPresented: $showsHistory) {
           if let history = flow.history {
-            NavigationStack { WorkoutHistoryView(book: history) }
+            NavigationStack {
+              WorkoutHistoryView(book: history)
+                // Nút Đóng (04/12): mở từ trong buổi tập thì trước chỉ có kéo xuống để đóng.
+                .toolbar {
+                  ToolbarItem(placement: .cancellationAction) {
+                    Button(String(localized: "common.close")) { showsHistory = false }
+                  }
+                }
+            }
           }
         }
         .sheet(item: $finished, onDismiss: { sharing = false }) { f in

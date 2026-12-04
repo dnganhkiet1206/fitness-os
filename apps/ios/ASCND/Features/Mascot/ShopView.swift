@@ -734,6 +734,9 @@ struct ShopView: View {
         Task { await apply() }
       }
       .disabled(book.balance < total || applying)
+      // Lối ra không mua (04/12): trước chỉ có nút mua, thiếu Gains thì không còn nút nào bấm được.
+      DSButton(String(localized: "common.cancel"), style: .secondary) { confirming = false }
+        .accessibilityIdentifier("shop.confirm.cancel")
     }
     .padding(DS.Spacing.lg)
     .mediumSheet()

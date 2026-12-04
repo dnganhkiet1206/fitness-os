@@ -64,6 +64,16 @@ struct KoaPauseSheet: View {
         dismiss()
       }
       .accessibilityIdentifier("pause.start")
+      // Lối ra không nghỉ (04/12): trước chỉ có nút "Bắt đầu nghỉ".
+      Button { dismiss() } label: {
+        Text("common.cancel")
+          .frame(maxWidth: .infinity, minHeight: 44)
+          .contentShape(Rectangle())
+      }
+      .buttonStyle(.plain)
+      .font(DS.TextStyle.footnote.weight(.semibold))
+      .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+      .accessibilityIdentifier("pause.cancel")
     }
     .padding(DS.Spacing.lg)
     .mediumSheet()

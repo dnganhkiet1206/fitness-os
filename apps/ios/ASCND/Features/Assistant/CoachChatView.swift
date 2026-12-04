@@ -677,7 +677,17 @@ struct CoachChatView: View {
     case .meal(let meal):
       LogMealView(userId: userId, date: nil, mealType: meal) { logSheet = nil }
     case .water:
-      if let water = nutrition?.water { NavigationStack { WaterView(book: water) } }
+      if let water = nutrition?.water {
+        NavigationStack {
+          WaterView(book: water)
+            // Nút Đóng (04/12): trước chỉ có kéo xuống để đóng.
+            .toolbar {
+              ToolbarItem(placement: .cancellationAction) {
+                Button(String(localized: "common.close")) { logSheet = nil }
+              }
+            }
+        }
+      }
     }
   }
 
