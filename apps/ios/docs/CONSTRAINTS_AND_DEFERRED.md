@@ -818,8 +818,23 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
   - **NOT RUN:** tải dữ liệu thật có hội thoại AI (tài khoản test giả không có hội thoại); chữ giới thiệu của "Koa nhớ
     gì" vẫn nói "khi bạn kể" — cần viết lại khi gỡ hẳn chat (M7/M8).
 
+- **Evidence-Based Planning M7 — gỡ "Kể cho Koa" (TellKoa) (04/12/2026, nhánh `claude/evidence-retire-tellkoa`):**
+  Kiểm kê: màn "Ghi hôm nay" (`TellKoaSheet`, 2 032 dòng) + `VoiceDictation` chỉ còn hai lối — `TodayDayCard.onLogAll`
+  (tham số còn nhưng thẻ KHÔNG gọi từ khi bỏ thanh 03/12 — dòng 03/12 ở trên nói "vẫn mở được qua Ghi hết" là đã cũ) và
+  nút "ghi tất cả" trong chat đã ngừng (M6). Nghĩa là màn đã không còn lối vào cho người dùng → không có màn nào phải
+  chụp trước khi bỏ. **Tách trước khi gỡ:** `SpokenLogDisplay` (chữ nước / bữa / ngủ / tập ở Hôm nay) và `hhmm` sang
+  `ASCND/Features/Today/SpokenLogDisplay.swift`; `CoachQuickReply.fold` / `Lang`, `FoodSearchRank`, `SpokenLog` đã ở
+  `ASCNDCore`, giữ nguyên. **Giữ:** edge function `ai-log-parse` (không xoá hàm backend dùng chung). **Quyền:** không
+  còn mã nào dùng micro / nhận giọng nói (`KoaSound` chỉ phát) → bỏ `NSMicrophoneUsageDescription`,
+  `NSSpeechRecognitionUsageDescription` khỏi `project.yml` và `InfoPlist.xcstrings`. Khoá chuỗi `tell.*` để lại (không
+  còn nơi dùng, dọn sau).
+  - Kiểm: build-for-testing xanh; `ASCNDTests` (trừ snapshot) xanh; snapshot lệch hàng loạt trên máy cục bộ (Pro Max ≠
+    iPhone Pro của CI) — chờ CI; cổng nhanh 7/7.
+  - **NOT RUN:** snapshot trên CI (chạy theo PR); kiểm App Store Connect phần khai báo quyền (chưa phát hành).
+
 ## 5. Lịch sử thay đổi sổ
 
+- 04/12/2026: M7 gỡ "Kể cho Koa" (đã không còn lối vào), tách `SpokenLogDisplay`, bỏ quyền micro / giọng nói; giữ `ai-log-parse`.
 - 04/12/2026: M6 ngừng chat chung: tắt mọi lối vào, Cài đặt › Dữ liệu AI (xem / xoá trí nhớ, tải), xuất thêm dữ liệu AI.
 - 04/12/2026: M5 "Vì sao?" chỉ từ bằng chứng luật đã dùng (`PlanEvidence`); không bằng chứng thì không nút.
 - 04/12/2026: M3 + M4 Hôm nay ba vùng (bỏ Insight, Hỏi Koa, gợi ý Tạm nghỉ, hàng phòng, nhắc bụi); Koa theo Daily Plan, VoiceOver đọc trạng thái.

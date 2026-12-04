@@ -181,7 +181,7 @@ import UIKit
     check(
       TodayDayCard(
         tiles: Self.dayTiles([.meal, .water, .sleep, .workout]), planNext: "Next: Dinner · Rice, salmon",
-        quickWater: (label: "+ 8 oz", add: {}, custom: {}), mealQuick: { _ in }, onLogAll: {}, onTap: { _ in }))
+        quickWater: (label: "+ 8 oz", add: {}, custom: {}), mealQuick: { _ in }, onTap: { _ in }))
   }
 
   /// Thẻ Nước đứng đầu (hai nút nhanh) và dòng cân nặng.
@@ -189,7 +189,7 @@ import UIKit
     check(
       TodayDayCard(
         tiles: Self.dayTiles([.water, .meal, .sleep, .workout]), quickWater: (label: "+ 8 oz", add: {}, custom: {}),
-        weighIn: (detail: "Last weigh-in 3 weeks ago", done: false), onLogAll: {}, onTap: { _ in }))
+        weighIn: (detail: "Last weigh-in 3 weeks ago", done: false), onTap: { _ in }))
   }
 
   /// Bốn ô mẫu của "Hôm nay của bạn", theo thứ tự cho trước.

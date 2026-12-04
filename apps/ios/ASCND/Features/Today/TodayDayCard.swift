@@ -40,7 +40,6 @@ struct TodayDayCard: View {
   /// Ô ghi cân, luôn hiện dưới dải thẻ (Kiệt 03/12: thay thanh "Kể cho Koa…", ghi cân ở
   /// đây thay vì ở Tiến bộ); `nil` = ẩn.
   var weighIn: (detail: String, done: Bool)?
-  let onLogAll: () -> Void
   let onTap: (DayCheckIn.Item) -> Void
   var onWeight: () -> Void = {}
   /// Không gian zoom của Hôm nay: ô và ô cân phóng thành màn ghi của chúng (03/12).
