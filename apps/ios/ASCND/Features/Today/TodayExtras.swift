@@ -117,6 +117,10 @@ struct TodayExtras<Plan: View>: View {
   private var water: WaterBook? { nutrition?.water ?? ownWater }
   /// Thẻ tăng tải → Tiến bộ từng bài (Kiệt 01/11).
   @State private var showsOverload = false
+  /// Màn ghi mở từ ô "Hôm nay của bạn" (id nguồn zoom); `nil` = mở từ chỗ khác, trượt lên như cũ.
+  @State private var tileSource: String?
+  /// "Ghi hôm nay" mở từ thanh "Kể cho Koa" (zoom từ thanh), không phải từ "Ghi cả ngày".
+  @State private var tellFromBar = false
   @State private var waterNote: String?
   @State private var waterTaps = 0
   /// Tăng sau mỗi lần đọc lại ngày / ghi nhanh — Insight đọc lại theo.
@@ -125,6 +129,12 @@ struct TodayExtras<Plan: View>: View {
   /// tới khi camera đóng hẳn, rồi mở màn ghi bữa điền sẵn.
   /// Giờ ngủ quen cho nút "Ghi 23:00–7:00" trên thẻ Giấc ngủ.
   @State private var sleepHabit: (bed: SleepLog.Clock, wake: SleepLog.Clock)?
+  /// Giờ dậy thật đêm qua (giấc chính hôm nay) và giờ dậy quen (`nil` khi chưa đủ đêm — khác
+  /// `sleepHabit`, vốn rơi về 7:00), cho thứ tự thẻ (`DayTileOrder`).
+  @State private var wakeToday: SleepLog.Clock?
+  @State private var usualWake: SleepLog.Clock?
+  /// Giờ tập quen của đúng thứ hôm nay, học từ các buổi đã ghi (`DayTileOrder.workoutHour`).
+  @State private var weekdayWorkoutHour: Double?
   @State private var sleepNote: String?
   @State private var scanningFood = false
   @State private var scanningBarcode = false
@@ -141,6 +151,8 @@ struct TodayExtras<Plan: View>: View {
   /// Thí nghiệm có chủ đích đang chạy (E1, 30/11): một dòng dưới việc chính.
   @State private var koaTrial: KoaTrialState?
   @State private var planFailed = false
+  /// Thứ tự thẻ "Hôm nay của bạn" đang hiện; chỉ đổi khi người dùng không nhìn (`settleDayOrder`).
+  @State private var dayOrder: [DayCheckIn.Item] = []
 
   var body: some View {
     VStack(spacing: DS.Spacing.md) {
@@ -217,7 +229,8 @@ struct TodayExtras<Plan: View>: View {
           TodayOverloadStack(
             backs: backs, mainPeek: hero.title ?? "", mainAction: hero.primary ?? "",
             onMainAction: { primary(dailyPlan.result.action) },
-            onOpenLoad: flow.insights == nil ? nil : { showsOverload = true }
+            onOpenLoad: flow.insights == nil ? nil : { showsOverload = true },
+            zoom: zoom
           ) { withHint in
             planHero(dailyPlan, flow, hint: withHint ? stackHint(backs) : nil)
           }
@@ -272,10 +285,12 @@ struct TodayExtras<Plan: View>: View {
             default: logging = q
             }
           },
-          onTell: { voice in tellVoice = voice; showsDayLog = true },
-          weighIn: weighInRow, onLogAll: { showsDayLog = true },
-          onTap: tapItem, onWeight: { showsWeight = true })
+          onTell: { voice in tellVoice = voice; tellFromBar = true; showsDayLog = true },
+          weighIn: weighInRow, onLogAll: { tellFromBar = false; showsDayLog = true },
+          onTap: tapItem, onWeight: { showsWeight = true }, zoom: zoom)
           .todayEntrance(3)
+          .onAppear { settleDayOrder() }
+          .onDisappear { settleDayOrder() }
       }
       // Apple Health chỉ ở Cài đặt (18/10, chủ dự án): Hôm nay không có thẻ Health —
       // đồng bộ tự chạy (mở app + nền), người dùng không phải nghĩ tới nó.
@@ -320,28 +335,34 @@ struct TodayExtras<Plan: View>: View {
     }
     .sheet(isPresented: $showsDayLog, onDismiss: { Task { await reloadDay() } }) {
       TellKoaSheet(userId: userId, startListening: tellVoice)
+        .todayZoom(ifFrom: tellFromBar ? "tell" : nil, in: zoom)
     }
     .sheet(item: $logging, onDismiss: {
       scannedFoods = []
+      tileSource = nil
       Task { await reloadDay() }
     }) { item in
       switch item {
-      case .meal: LogMealView(userId: userId, prefill: scannedFoods)
+      case .meal: LogMealView(userId: userId, prefill: scannedFoods).todayZoom(ifFrom: tileSource, in: zoom)
       case .mealPhoto: LogMealView(userId: userId, start: .photo)
       case .mealScan: LogMealView(userId: userId, start: .scan)
       case .mealManual: LogMealView(userId: userId, start: .manual)
-      case .sleep: LogSleepView(makeLogger: { services.makeSleepLogger(userId: userId) })
+      case .sleep:
+        LogSleepView(makeLogger: { services.makeSleepLogger(userId: userId) }).todayZoom(ifFrom: tileSource, in: zoom)
       case .bio: LogBiometricsView(makeLogger: { services.makeBiometricLogger(userId: userId) })
       case .water:
         if let water {
           NavigationStack { WaterView(book: water) }
             .presentationDragIndicator(.visible)
+            .todayZoom(ifFrom: tileSource, in: zoom)
         }
       case .workout, .weight: EmptyView()
       }
     }
     .navigationDestination(isPresented: $showsOverload) {
-      if let flow, let insights = flow.insights { ExerciseInsightView(insights: insights, today: flow.today) }
+      if let flow, let insights = flow.insights {
+        ExerciseInsightView(insights: insights, today: flow.today).todayZoom("overload", in: zoom)
+      }
     }
     .navigationDestination(isPresented: $showsSteps) {
       if let steps = services.makeStepsBook(userId: userId, today: Self.today()) { StepsView(book: steps) }
@@ -493,6 +514,7 @@ struct TodayExtras<Plan: View>: View {
     }
     .onChange(of: scenePhase) { _, phase in
       if phase == .active { foreground() }
+      if phase == .background { settleDayOrder() }
     }
     // Để app mở qua nửa đêm: Hôm nay phải sang ngày mới ngay (24/10).
     .onNewDay { foreground() }
@@ -705,7 +727,13 @@ struct TodayExtras<Plan: View>: View {
       await sleep.loadUsual()
       sleepFromHealth = sleep.healthNight != nil
       sleepHabit = sleep.habit
+      wakeToday = sleep.wakeToday
+      usualWake = sleep.usual?.wake
       sleep.close()
+    }
+    let today = Self.today()
+    if let rows = await services.loadWorkoutTimes(userId: userId, today: today) {
+      weekdayWorkoutHour = DayTileOrder.workoutHour(sessions: rows, on: today, in: .current)
     }
   }
 
@@ -1115,16 +1143,44 @@ struct TodayExtras<Plan: View>: View {
       .init(item: .water, state: states[.water] ?? .todo, detail: waterText),
       .init(item: .workout, state: states[.workout] ?? .todo, detail: workout),
     ]
-    // Kiệt 17/11: thẻ ưu tiên theo thói quen sinh hoạt — việc vừa tới giờ quen lên đầu, đã xong
-    // xuống cuối (`DayTileOrder`). Giờ quen học trên máy (`HabitHours`), chưa có thì giờ mặc định.
-    let parts = Calendar.current.dateComponents([.hour, .minute], from: Date())
-    let now = Double(parts.hour ?? 12) + Double(parts.minute ?? 0) / 60
-    let quest: [DayCheckIn.Item: MascotRules.Quest] = [.sleep: .sleep, .meal: .meal, .water: .water, .workout: .workout]
-    let order = DayTileOrder.order(
-      tiles.map(\.item), states: states,
-      habitHour: { item in quest[item].flatMap { services.habitHours.habit($0, userId: room.userId)?.hour } },
-      now: now)
+    // Kiệt 30/11: thứ tự theo lịch riêng + giờ thực (`DayTileOrder`), nhưng chỉ ĐỔI khi người
+    // dùng không nhìn (`settleDayOrder`): log xong thẻ ở yên chỗ để còn bấm tiếp.
+    let order = dayOrder.count == tiles.count ? dayOrder : desiredDayOrder(room)
     return order.compactMap { item in tiles.first { $0.item == item } }
+  }
+
+  /// Thứ tự thẻ nên có lúc này (`DayTileOrder`). Giờ dậy: giờ dậy thật đêm qua (giấc chính hôm
+  /// nay) → giờ dậy quen của các đêm đã ghi → giờ dậy tự lưu trong hồ sơ → 7:00. Giờ tập: giờ người
+  /// dùng tự đặt ("Mình tập sau khi…", `TrainingCue`) → giờ tập quen của đúng thứ hôm nay (học từ
+  /// buổi đã ghi) → giờ quen hoàn thành buổi tập (`HabitHours`) → 18:00 khi hôm nay có buổi.
+  private func desiredDayOrder(_ room: MascotRoomController) -> [DayCheckIn.Item] {
+    let s = TodayDay.merging(
+      room.signals, localWaterMl: water?.loaded == true ? water?.totalMl : nil,
+      pending: services.todayPending(userId: room.userId, today: room.today))
+    let parts = Calendar.current.dateComponents([.hour, .minute], from: Date())
+    var now = Double(parts.hour ?? 12) + Double(parts.minute ?? 0) / 60
+    #if DEBUG
+      if let h = UITestMode.dayHour { now = h }
+    #endif
+    let p = profile?.profile
+    let hour = { (c: SleepLog.Clock) in Double(c.hour) + Double(c.minute) / 60 }
+    let wake = wakeToday.map(hour) ?? usualWake.map(hour)
+      ?? (p?.sleepTargetWaketimeSet == true ? DayTileOrder.hour(p?.sleepTargetWaketime) : nil)
+      ?? DayTileOrder.defaultWakeHour
+    return DayTileOrder.order(.init(
+      now: now, wake: wake,
+      workout: services.trainingCue(userId: room.userId).map { Double($0.clock.hour) + Double($0.clock.minute) / 60 }
+        ?? weekdayWorkoutHour
+        ?? services.habitHours.habit(.workout, userId: room.userId)?.hour,
+      states: dayStates(room), waterMl: s?.waterMl ?? 0, waterTargetMl: TodayDay.waterTarget(s),
+      kcal: s?.kcal ?? 0, kcalTarget: NutritionToday.calorieTarget(p)))
+  }
+
+  /// Áp thứ tự mới lúc người dùng không nhìn thẻ: thẻ hiện ra (mở trang / quay lại tab /
+  /// lần mở sau), thẻ khuất (rời trang / đổi tab) và app vào nền.
+  private func settleDayOrder() {
+    guard let mascot, case .ready = mascot.phase else { return }
+    dayOrder = desiredDayOrder(mascot)
   }
 
   /// Dòng cân trong thẻ: chỉ khi đã lâu chưa cân (hoặc hôm nay vừa cân).
@@ -1138,6 +1194,8 @@ struct TodayExtras<Plan: View>: View {
   }
 
   private func tapItem(_ item: DayCheckIn.Item) {
+    // Bữa / Ngủ / Nước mở từ ô: màn ghi phóng ra từ ô ấy. Buổi tập đi đường riêng (mở buổi tập).
+    tileSource = item == .workout ? nil : "tile.\(item)"
     switch item {
     case .sleep: act(.sleep)
     case .meal: act(.meal)

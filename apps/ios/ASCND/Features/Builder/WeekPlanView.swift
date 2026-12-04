@@ -40,6 +40,11 @@ struct WeekPlanView: View {
   @Environment(AppServices.self) private var services: AppServices?
   @State private var offset = 0
   @State private var selected: Int?
+  /// Phía ngày vừa chọn so với ngày cũ: bảng ngày trượt vào từ phía ấy (03/12, liền mạch như một khối).
+  @State private var slideFrom: Edge = .trailing
+  /// Nền ngày đang chọn: một khối bay giữa các ô (như hàng nút Performance).
+  @Namespace private var selection
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var picking: DayTarget?
   @State private var failed = false
   /// Bảng tập đang mở (theo ngày) và ngày đang mở dở — kết quả về muộn của
@@ -66,7 +71,10 @@ struct WeekPlanView: View {
     ScrollView {
       VStack(alignment: .leading, spacing: DS.Spacing.md) {
         weekCard
+        // Đổi ngày: bảng của ngày mới trượt vào từ phía ngày ấy, bảng cũ trượt ra phía kia.
         dayPanel
+          .id(day)
+          .transition(reduceMotion ? .opacity : .push(from: slideFrom))
         suggestionsSection
       }
       .padding(DS.Spacing.md)
@@ -157,7 +165,9 @@ struct WeekPlanView: View {
     let isToday = d == today
     let status = plan(d).status
     return Button {
-      selected = i
+      guard i != day else { return }
+      slideFrom = i > day ? .trailing : .leading
+      withAnimation(reduceMotion ? nil : .spring(duration: 0.45, bounce: 0.18)) { selected = i }
     } label: {
       VStack(spacing: 6) {
         Text(verbatim: Self.date(d).formatted(.dateTime.weekday(.abbreviated).locale(.app)))
@@ -172,8 +182,16 @@ struct WeekPlanView: View {
       }
       .frame(maxWidth: .infinity, minHeight: 78)
       .background {
-        RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous)
-          .fill(on ? Self.accent : (isToday ? Self.accent.opacity(0.08) : Color.clear))
+        ZStack {
+          if isToday {
+            RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous).fill(Self.accent.opacity(0.08))
+          }
+          if on {
+            RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous)
+              .fill(Self.accent)
+              .matchedGeometryEffect(id: "wp.selection", in: selection)
+          }
+        }
       }
       .contentShape(Rectangle())
     }

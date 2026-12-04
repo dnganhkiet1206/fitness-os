@@ -292,6 +292,21 @@ struct SleepLoggerTests {
     #expect(m.healthNight == nil)
   }
 
+  /// Giờ dậy thật của giấc chính hôm nay (ghi tay hay Health), cho thứ tự thẻ "Hôm nay của bạn".
+  @Test func loadReadsTodaysWakeTime() async {
+    let manual = Rows(sleeps: [
+      .object(["id": .string("m"), "source": .string("manual"), "bedtime": .string("2026-10-09T16:00:00.000Z"),
+        "waketime": .string("2026-10-10T00:00:00.000Z")])
+    ])
+    let m = Self.make(manual)
+    #expect(m.wakeToday == nil)
+    await m.load()
+    #expect(m.wakeToday == SleepLog.Clock(hour: 7, minute: 0), "00:00Z = 7:00 giờ Hà Nội")
+    let none = Self.make(Rows())
+    await none.load()
+    #expect(none.wakeToday == nil)
+  }
+
   /// Hàng outbox hỏng không bao giờ được gửi.
   @Test func badQueueRowsAreRefused() {
     func e(_ p: [String: JSONValue], user: String = "u1") -> OutboxEntry {

@@ -68,7 +68,7 @@ TDEE và mục tiêu calo thích ứng: nối vào dinh dưỡng, nhưng không 
 - **Bảng tin trống:** không để nó là trải nghiệm mặc định.
 - **Tên tab:** chưa đổi thành "Bạn tập" khi tính năng bạn bè chưa đủ thực chất.
 
-**Hướng đích điều hướng:** bốn khu vực Today · Train · Fuel · Progress. Coach của Koa xuất hiện theo ngữ cảnh; cộng đồng và chia sẻ nằm ở khu vực phụ. Đây là đích, không phải việc làm ngay trong lúc các việc parity native còn mở.
+**Hướng đích điều hướng:** ~~bốn khu vực Today · Train · Fuel · Progress~~ → **ba tab Today · Performance · Progress** (Kiệt 03/12/2026: Train và Fuel gộp thành Performance, hai trang giữ nguyên, chọn bằng hai nút lớn kiểu Trung tâm điều khiển, nút ⇄ đổi thứ tự; Tổng kết tuần là nút tròn trong Performance). Coach của Koa xuất hiện theo ngữ cảnh; cộng đồng và chia sẻ nằm ở khu vực phụ. Đây là đích, không phải việc làm ngay trong lúc các việc parity native còn mở.
 
 ## Kiến trúc: Daily Plan Engine theo quy tắc
 

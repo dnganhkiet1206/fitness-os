@@ -66,6 +66,10 @@ struct WorkoutsTab: View {
   @State private var visible = false
   /// "Bắt đầu" ở Hôm nay đã bấm, chờ tab lên màn / buổi dựng xong.
   @State private var pendingLaunch = false
+  /// Màn tập mở từ thẻ buổi ở trang Tập luyện → phóng ra từ thẻ ấy (03/12); mở từ Hôm nay thì
+  /// trượt lên như cũ (thẻ nguồn không nằm trên màn).
+  @State private var sessionFromCard = false
+  @Namespace private var sessionZoom
 
   /// "Về Hôm nay" ở màn tổng kết: đổi sang tab Hôm nay. Trước đây nút chỉ
   /// đóng màn tập và đứng lại ở Tập luyện (audit vòng 4, 26/10).
@@ -78,7 +82,8 @@ struct WorkoutsTab: View {
 
   var body: some View {
     NavigationStack {
-      WorkoutsHomeView(flow: flow, onOpenSession: { showsSession = true })
+      WorkoutsHomeView(
+        flow: flow, onOpenSession: { sessionFromCard = true; showsSession = true }, sessionZoom: sessionZoom)
     }
     // "Bắt đầu" ở Hôm nay: chỉ mở lớp toàn màn hình khi tab ĐÃ lên màn và
     // buổi đã dựng xong. Mở cùng nhịp đổi tab thì SwiftUI bỏ qua (14/10: chỉ
@@ -97,6 +102,9 @@ struct WorkoutsTab: View {
     .onChange(of: flow.session != nil) { _, _ in tryLaunch() }
     .fullScreenCover(isPresented: $showsSession) {
       sessionScreen
+        .todayZoom(ifFrom: sessionFromCard ? "session" : nil, in: sessionZoom)
+        // Zoom thêm cử chỉ kéo xuống để đóng — dễ thu nhỏ nhầm khi cuộn danh sách set; thu nhỏ chỉ bằng nút.
+        .interactiveDismissDisabled()
         .overlay {
           if let c = celebrating {
             WorkoutDoneReaction(summary: c.summary) {
@@ -134,6 +142,7 @@ struct WorkoutsTab: View {
   private func tryLaunch() {
     guard pendingLaunch, visible, flow.session != nil else { return }
     pendingLaunch = false
+    sessionFromCard = false
     // Sang nhịp sau: lần trình bày này không chung giao dịch với lần tab hiện.
     Task { @MainActor in
       await Task.yield()

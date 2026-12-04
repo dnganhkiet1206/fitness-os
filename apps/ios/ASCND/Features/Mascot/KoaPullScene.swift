@@ -38,8 +38,8 @@ struct KoaPullScene<Content: View>: View {
     GeometryReader { g in
       let w = Double(g.size.width), h = Double(g.size.height + g.safeAreaInsets.top + g.safeAreaInsets.bottom)
       let panelHeight = h * 0.66
-      // KOA-T11: tối đa 60 khung/giây, dừng khi app không ở tiền cảnh.
-      TimelineView(.animation(minimumInterval: 1.0 / 60, paused: (quiet && leaving == nil) || scenePhase != .active)) { tl in
+      // KOA-T11: theo tốc độ màn (120 Hz trên ProMotion, Kiệt 03/12), dừng khi app không ở tiền cảnh.
+      TimelineView(.animation(paused: (quiet && leaving == nil) || scenePhase != .active)) { tl in
         let t = quiet ? KoaPull.end : began.map { tl.date.timeIntervalSince($0) } ?? 0
         let gone = leaving.map { tl.date.timeIntervalSince($0) }
         let shot = gone.map { g in

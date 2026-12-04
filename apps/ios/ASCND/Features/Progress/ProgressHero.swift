@@ -181,10 +181,15 @@ struct ProgressHero: View {
     })
 
   /// Lõi đen của mảng "Cần chú ý": viền đều `rim × 1.6`.
-  static func inner(_ g: ProgressStatus.Group) -> Path {
-    let p = shape(g)
-    return p.subtracting(p.strokedPath(StrokeStyle(lineWidth: 2.0, lineJoin: .round)))
-  }
+  /// Lõi của mảng: phép trừ đường viền tốn kém nên tính MỘT lần cho mỗi nhóm (03/12, soát hiệu năng —
+  /// trước đây mỗi lần dựng mảng đều trừ lại). Cùng hình.
+  static func inner(_ g: ProgressStatus.Group) -> Path { inners[g] ?? Path() }
+
+  private static let inners: [ProgressStatus.Group: Path] = Dictionary(
+    uniqueKeysWithValues: ProgressStatus.Group.allCases.map { g in
+      let p = shape(g)
+      return (g, p.subtracting(p.strokedPath(StrokeStyle(lineWidth: 2.0, lineJoin: .round))))
+    })
 
   /// Mở hình (bo góc lồi bán kính `r`): thu `r + inset` góc nhọn rồi nở `r` khớp tròn.
   private static func opened(_ p: Path, r: CGFloat, inset: CGFloat) -> Path {

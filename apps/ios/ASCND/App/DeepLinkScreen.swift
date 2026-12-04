@@ -22,12 +22,23 @@ final class DeepLinkInbox {
   }
 }
 
+extension PerformancePage {
+  /// Trang Performance mà link mở; `nil` cho link của tab khác.
+  init?(_ tab: DeepLink.Tab) {
+    switch tab {
+    case .workouts: self = .workouts
+    case .nutrition: self = .nutrition
+    case .today, .community, .assistant: return nil
+    }
+  }
+}
+
 extension AppTab {
   init(_ tab: DeepLink.Tab) {
     switch tab {
     case .today: self = .today
-    case .nutrition: self = .nutrition
-    case .workouts: self = .workouts
+    // Kiệt 03/12: hai trang chung tab Performance (`PerformancePage` chọn trang).
+    case .nutrition, .workouts: self = .performance
     // GĐ3: Cộng đồng mở từ Tiến bộ (link đẩy thẳng màn Cộng đồng, `openCommunity`);
     // Trợ lý đã gộp vào Tiến bộ.
     case .community, .assistant: self = .progress
