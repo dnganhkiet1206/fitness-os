@@ -83985,48 +83985,48 @@
         }
       }
     },
-    "year.card.title %lld": {
+    "year.card.title %@": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your %lld with Koa"
+            "value": "Your %@ with Koa"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Năm %lld của bạn với Koa"
+            "value": "Năm %@ của bạn với Koa"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tu %lld con Koa"
+            "value": "Tu %@ con Koa"
           }
         }
       }
     },
-    "year.title %lld": {
+    "year.title %@": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your %lld"
+            "value": "Your %@"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Năm %lld của bạn"
+            "value": "Năm %@ của bạn"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tu %lld"
+            "value": "Tu %@"
           }
         }
       }

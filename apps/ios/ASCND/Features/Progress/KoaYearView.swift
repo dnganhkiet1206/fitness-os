@@ -55,17 +55,19 @@ struct KoaYearSection: View {
   private func card(_ recap: KoaYearRecap.Recap) -> some View {
     HStack(alignment: .center, spacing: DS.Spacing.sm) {
       VStack(alignment: .leading, spacing: 4) {
-        Text(String(localized: "year.card.title \(recap.year)"))
+        Text(String(localized: "year.card.title \(String(recap.year))"))
           .font(DS.TextStyle.caption.weight(.semibold))
           .textCase(.uppercase)
           .tracking(0.8)
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-        Text(String(localized: "year.trainingDays \(recap.sessions)"))
+        Text(String(localized: recap.sessions > 0 ? "year.trainingDays \(recap.sessions)" : "logrhythm.days \(recap.logged)"))
           .font(.system(size: sessionsSize, weight: .bold).monospacedDigit())
           .foregroundStyle(DS.Color.foreground.swiftUI)
-        Text(verbatim: KoaYearText.summary(recap))
-          .font(DS.TextStyle.footnote)
-          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        if recap.sessions > 0 {
+          Text(verbatim: KoaYearText.summary(recap))
+            .font(DS.TextStyle.footnote)
+            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        }
         if recap.isPreview {
           Text(String(localized: "year.preview \(KoaYearText.date(recap.dataAsOf))"))
             .font(DS.TextStyle.caption)
@@ -116,7 +118,7 @@ struct KoaYearView: View {
       }
       .padding(DS.Spacing.md)
     }
-    .navigationTitle(Text(String(localized: "year.title \(2026)")))
+    .navigationTitle(Text(String(localized: "year.title \(String(2026))")))
     .ascndPage()
     .task {
       guard book == nil, let services, let userId = services.session.session?.userId,
