@@ -368,6 +368,26 @@ struct WorkoutToServerTests {
     await offline.settle()
     #expect(await writer.drainCompletions == 1)
   }
+
+  /// D-04: hàng mới tới + `kick()` trong lúc việc cuối lượt (`drainCompleted`)
+  /// đang chạy không bị nuốt — lượt hiện tại phải nạp và gửi nó, rồi báo
+  /// xong lượt thêm một lần cho phần việc mới.
+  @Test func kickDuringDrainCompletedIsNotLost() async {
+    let store = InMemoryOutboxStore([entry("a")])
+    let writer = GatedDrainWriter()
+    let clock = ManualClock()
+    let w = SyncWorker(store: store, remote: writer, clock: clock, online: true, signedInUser: "u1", sleep: clock.sleeper)
+    w.kick()
+    while await writer.drainStarts == 0 { await Task.yield() }
+    await store.append(entry("late"))
+    w.kick()
+    await writer.releaseFirstDrain()
+    await w.settle()
+    #expect(await writer.sent == ["a", "late"])
+    #expect(await writer.drainCompletions == 2)
+    #expect(await store.pending.isEmpty)
+    #expect(w.pendingCount == 0)
+  }
 }
 
 /// Writer đếm lần gửi và lần báo xong lượt.
@@ -377,6 +397,30 @@ private actor CountingWriter: RemoteWriter {
 
   func send(_ entry: OutboxEntry) async throws(WriteFailure) { sent.append(entry.id) }
   func drainCompleted() async { drainCompletions += 1 }
+}
+
+/// Writer giữ lần `drainCompleted` đầu tiên ở một cổng để test chèn hàng mới
+/// đúng cửa sổ lost-wakeup.
+private actor GatedDrainWriter: RemoteWriter {
+  private(set) var sent: [String] = []
+  private(set) var drainStarts = 0
+  private(set) var drainCompletions = 0
+  private var gate: CheckedContinuation<Void, Never>?
+
+  func send(_ entry: OutboxEntry) async throws(WriteFailure) { sent.append(entry.id) }
+
+  func drainCompleted() async {
+    drainStarts += 1
+    if drainStarts == 1 {
+      await withCheckedContinuation { gate = $0 }
+    }
+    drainCompletions += 1
+  }
+
+  func releaseFirstDrain() {
+    gate?.resume()
+    gate = nil
+  }
 }
 
 /// `WorkoutStore` mà `commitFinish` đẩy hàng vào cùng `InMemoryOutboxStore` mà

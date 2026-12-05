@@ -76,11 +76,17 @@ struct WatchMirrorTests {
     let now = EpochMillis(0)
     let bumped = try #require(WatchWrist.changeWeight(state.displayed(at: now), steps: 1, now: now, id: "w"))
     state = state.performing(bumped)
-    guard case .logging(let card) = state.displayed(at: now).mode else { return }
+    guard case .logging(let card) = state.displayed(at: now).mode else {
+      Issue.record("expected logging after weight edit")
+      return
+    }
     #expect(card.weightText == "17.5")
     let done = try #require(WatchWrist.complete(state.displayed(at: now), now: now, id: "done"))
     state = state.performing(done)
-    guard case .resting(let rest) = state.displayed(at: now).mode else { return }
+    guard case .resting(let rest) = state.displayed(at: now).mode else {
+      Issue.record("expected rest after complete")
+      return
+    }
     #expect(rest.next?.weightText == "17.5")
     #expect(rest.next?.repsText == "8", "reps theo kế hoạch không bị san")
   }
@@ -96,7 +102,10 @@ struct WatchMirrorTests {
     var state = WatchMirrorState(base: snap)
     let done = try #require(WatchWrist.complete(state.displayed(at: EpochMillis(0)), now: EpochMillis(0), id: "d"))
     state = state.performing(done)
-    guard case .resting(let rest) = state.displayed(at: EpochMillis(0)).mode else { return }
+    guard case .resting(let rest) = state.displayed(at: EpochMillis(0)).mode else {
+      Issue.record("expected next working set")
+      return
+    }
     #expect(rest.next?.key == "s")
     #expect(rest.next?.weightText == "15")
   }
@@ -107,14 +116,23 @@ struct WatchMirrorTests {
     state = state.performing(try #require(WatchWrist.complete(state.displayed(at: start), now: start, id: "d")))
     let nudged = try #require(WatchWrist.nudgeRest(state.displayed(at: start), delta: 15, now: start, id: "n"))
     state = state.performing(nudged)
-    guard case .resting(let rest) = state.displayed(at: start).mode else { return }
+    guard case .resting(let rest) = state.displayed(at: start).mode else {
+      Issue.record("expected rest after complete")
+      return
+    }
     #expect(rest.timer.remaining(at: start) == 105)
     let paused = try #require(WatchWrist.setRestPaused(state.displayed(at: start), paused: true, now: start, id: "p"))
     state = state.performing(paused)
-    guard case .resting(let held) = state.displayed(at: start + 10_000).mode else { return }
+    guard case .resting(let held) = state.displayed(at: start + 10_000).mode else {
+      Issue.record("expected held rest after pause")
+      return
+    }
     #expect(held.timer.remaining(at: start + 10_000) == 105)
     state = state.performing(try #require(WatchWrist.skipRest(state.displayed(at: start), now: start, id: "s")))
-    guard case .logging(let next) = state.displayed(at: start).mode else { return }
+    guard case .logging(let next) = state.displayed(at: start).mode else {
+      Issue.record("expected next set after skip")
+      return
+    }
     #expect(next.key == "c2")
   }
 
@@ -147,7 +165,10 @@ struct WatchMirrorTests {
     let snap = live(acked: ["a"])
     state = state.receiving(snap)
     #expect(state.queue.pending.map(\.id) == ["b"])
-    guard case .logging(let card) = state.displayed(at: EpochMillis(0)).mode else { return }
+    guard case .logging(let card) = state.displayed(at: EpochMillis(0)).mode else {
+      Issue.record("expected logging after ack")
+      return
+    }
     #expect(card.key == "c1", "lệnh tick đã được iPhone xác nhận thì vẽ theo ảnh mới")
     #expect(state.queue.pending.count == 1)
   }
@@ -268,7 +289,10 @@ struct WatchMirrorTests {
       revision: 1, at: EpochMillis(0))!
     let state = WatchMirrorState(base: snap)
     let command = try #require(WatchWrist.changeWeight(state.displayed(at: EpochMillis(0)), steps: 1, now: EpochMillis(0), id: "w"))
-    guard case .draft(_, let weight, _, _) = command.action else { return }
+    guard case .draft(_, let weight, _, _) = command.action else {
+      Issue.record("expected draft command")
+      return
+    }
     #expect(weight == WorkoutFocus.stepWeight(WeightUnit.lbs.seed(20), by: 1, unit: .lbs))
   }
 }

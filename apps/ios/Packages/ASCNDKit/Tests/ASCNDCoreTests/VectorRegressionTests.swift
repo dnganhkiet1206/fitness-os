@@ -60,6 +60,30 @@ struct VectorRegressionTests {
     }
   }
 
+  /// Chuỗi registry phải trỏ tới test type thật (và method thật nếu có ghi),
+  /// không chỉ là một nhãn tự do còn sót sau khi runner bị xoá/đổi tên.
+  @Test func registeredRunnerTypesExist() throws {
+    let packages = RepoPaths.root.appendingPathComponent("apps/ios/Packages", isDirectory: true)
+    let enumerator = try #require(
+      FileManager.default.enumerator(at: packages, includingPropertiesForKeys: nil),
+      "không quét được apps/ios/Packages")
+    let testFiles = enumerator.compactMap { $0 as? URL }
+      .filter { $0.pathExtension == "swift" && $0.path.contains("/Tests/") }
+    #expect(testFiles.count > 50, "quét test source ra quá ít tệp: \(testFiles.count)")
+    let sources = try testFiles.map { try String(contentsOf: $0, encoding: .utf8) }.joined(separator: "\n")
+    #expect(!sources.isEmpty)
+    for runner in Self.runners {
+      let type = runner.runner.split(whereSeparator: { $0 == "." || $0 == " " }).first.map(String.init) ?? ""
+      #expect(!type.isEmpty, "runner rỗng cho \(runner.file)")
+      #expect(sources.contains("struct \(type)"), "không thấy test struct \(type) cho \(runner.file)")
+      let parts = runner.runner.split(separator: ".")
+      if parts.count > 1 {
+        let method = parts[1].split(separator: " ").first.map(String.init) ?? ""
+        #expect(sources.contains("func \(method)"), "không thấy method \(method) của \(type)")
+      }
+    }
+  }
+
   /// Danh sách chỉ-RN phải còn đúng: tệp tồn tại, không đồng thời có runner
   /// Swift, và với `append.json` thì mọi ca vẫn ghi `nativeDiffers` (lý do của
   /// mục ấy).

@@ -24,9 +24,9 @@ public import Observation
 ///   mới / cũ, lưu số CHÍNH XÁC (làm tròn chỉ lúc đọc);
 /// - mọi lệnh sửa chỉ khi có mạng (`useOnlineMutation`, `now(3)`).
 ///
-/// Khác RN: không vá danh sách lạc quan rồi hoàn lại — sửa xong thì đọc lại từ
-/// server (nút khoá trong lúc chạy). Kết quả trên màn như nhau, ít một lớp
-/// trạng thái có thể lệch.
+/// Khác RN: sửa khẩu phần áp giá trị tuyệt đối lên danh sách ngay và rollback
+/// nguyên trạng nếu ghi chưa được server xác nhận; thành công vẫn đọc lại từ
+/// server để server là sự thật cuối. Xoá/hoàn tác vẫn chờ server như cũ.
 public enum MealDiary {
   /// `ORDER` của `today-meals.tsx`.
   public static let order = ["breakfast", "lunch", "dinner", "snack", "preworkout", "postworkout"]
@@ -206,6 +206,29 @@ public enum MealDiary {
     return Item(
       id: it.id, entryId: it.entryId, foodName: it.foodName, servings: servings, kcal: it.kcal * k,
       protein: it.protein * k, carbs: it.carbs * k, fat: it.fat * k)
+  }
+
+  /// Applies an absolute servings value to the displayed meals and adjusts
+  /// the containing meal totals by the same item delta.
+  ///
+  /// Áp khẩu phần tuyệt đối lên danh sách đang hiện; tổng bữa đổi theo đúng
+  /// phần chênh của món, các bữa/món khác giữ nguyên.
+  public static func applyingServings(_ meals: [Meal], item: Item, to servings: Double) -> [Meal] {
+    meals.map { meal in
+      guard meal.id == item.entryId,
+        let current = meal.items.first(where: { $0.id == item.id })
+      else { return meal }
+      let scaled = scaled(current, to: servings)
+      var updated = Meal(
+        id: meal.id, type: meal.type,
+        kcal: meal.kcal + scaled.kcal - current.kcal,
+        protein: meal.protein + scaled.protein - current.protein,
+        carbs: meal.carbs + scaled.carbs - current.carbs,
+        fat: meal.fat + scaled.fat - current.fat,
+        items: meal.items.map { $0.id == item.id ? scaled : $0 })
+      updated.pending = meal.pending
+      return updated
+    }
   }
 
   /// Cột ghi của `useUpdateMealItemServings` từ hàng đọc ngay trước: nhân theo
@@ -476,17 +499,34 @@ public final class MealDiaryBook {
     guard online else { return .onlineOnly }
     busy = true
     defer { if !closed { busy = false } }
+    let snapshot = phase
+    let startDate = date
+    let startGeneration = generation
+    var appliedOptimistic = false
+    if case .ready(let meals) = phase {
+      phase = .ready(MealDiary.applyingServings(meals, item: it, to: servings))
+      appliedOptimistic = true
+    }
     var outcome: EditOutcome?
+    var confirmedWrite = false
     do {
       guard let row = try await source.item(id: it.id) else { throw MealDiaryNothingWritten() }
       guard try await source.updateItem(id: it.id, MealDiary.servingsUpdate(row: row, servings: servings)) > 0 else {
         throw MealDiaryNothingWritten()
       }
+      confirmedWrite = true
       try await resync(entryId: it.entryId)
     } catch {
       outcome = Self.failure(error)
     }
-    return await finish(outcome, undo: [], wrote: outcome == nil)
+    if outcome != nil, !confirmedWrite, appliedOptimistic, !closed,
+      date == startDate, generation == startGeneration
+    {
+      phase = snapshot
+    }
+    return await finish(
+      outcome, undo: [], wrote: outcome == nil,
+      reload: confirmedWrite || !appliedOptimistic)
   }
 
   /// Chụp hàng + bữa; hỏng thì `nil` (vẫn xoá, chỉ không mời hoàn tác).
@@ -511,8 +551,11 @@ public final class MealDiaryBook {
     guard touched > 0 else { throw MealDiaryNothingWritten() }
   }
 
-  /// Dựng lại ngày khi đã có gì được ghi, rồi đọc lại.
-  private func finish(_ failure: EditOutcome?, undo: [DeletedMealItem], wrote: Bool) async -> EditOutcome {
+  /// Dựng lại ngày khi đã có gì được ghi, rồi đọc lại trừ khi caller đã
+  /// rollback một optimistic update chưa được server xác nhận.
+  private func finish(
+    _ failure: EditOutcome?, undo: [DeletedMealItem], wrote: Bool, reload: Bool = true
+  ) async -> EditOutcome {
     guard !closed else { return failure ?? .done(undo: undo) }
     var rebuilt = true
     if wrote {
@@ -525,7 +568,7 @@ public final class MealDiaryBook {
         rebuilt = false
       }
     }
-    await load()
+    if reload { await load() }
     if let failure { return failure }
     return rebuilt ? .done(undo: undo) : .rebuildFailed
   }

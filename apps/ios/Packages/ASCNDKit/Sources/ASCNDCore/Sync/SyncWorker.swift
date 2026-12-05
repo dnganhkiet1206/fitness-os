@@ -161,7 +161,12 @@ public final class SyncWorker {
     kicked = true
     guard drain == nil else { return }
     drain = Task { [weak self] in
-      await self?.run()
+      // `kick()` có thể tới sau khi `run()` đã quyết định dừng nhưng trước
+      // khi task này kịp xoá `drain`; vòng lặp xét lại cờ thay vì nuốt nó.
+      while !Task.isCancelled, let self {
+        await run()
+        if !kicked { break }
+      }
       self?.drain = nil
     }
   }
@@ -257,7 +262,13 @@ public final class SyncWorker {
         // Lượt kết thúc tự nhiên: việc cuối lượt chạy MỘT lần, sau khi đĩa đã
         // ghi xong các bước của lượt. Lượt bị huỷ (đăng xuất) thoát khỏi vòng
         // `while` ở trên mà không qua đây — cố tình (xem `RemoteWriter`).
-        if sentAny { await remote.drainCompleted() }
+        if sentAny {
+          // Reset TRƯỚC await: `kick()` trong lúc việc cuối lượt chạy phải
+          // được xét lại sau await, không bị nuốt bởi `return` (D-04).
+          sentAny = false
+          await remote.drainCompleted()
+          if kicked { continue }
+        }
         return
       }
     }

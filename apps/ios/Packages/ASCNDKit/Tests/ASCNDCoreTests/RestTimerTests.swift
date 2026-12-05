@@ -243,19 +243,26 @@ struct WorkoutVectorTests {
   @Test(arguments: ["rest-timer.json", "workout-state.json"])
   func goldenVectors(file: String) throws {
     let url = RepoPaths.specVectors.appendingPathComponent(file)
-    guard FileManager.default.fileExists(atPath: url.path) else { return }
-    for c in try GoldenVectors.load(url, as: GoldenVector<JSONValue, JSONValue>.self) {
+    let cases = try GoldenVectors.load(url, as: GoldenVector<JSONValue, JSONValue>.self)
+    #expect(!cases.isEmpty, "\(file) rỗng — golden runner không kiểm ca nào")
+    var checkedCases = 0
+    var checkedExpectations = 0
+    for c in cases {
       guard let actual = run(c) else {
         Issue.record("\(file) \(c.rule): không có runner Swift cho luật này")
         continue
       }
-      guard case .object(let expected) = c.expected else {
-        Issue.record("\(c.rule): expected không phải object")
+      guard case .object(let expected) = c.expected, !expected.isEmpty else {
+        Issue.record("\(c.rule): expected không phải object có trường")
         continue
       }
+      checkedCases += 1
       for (k, v) in expected {
+        checkedExpectations += 1
         #expect(actual[k] == v, "\(c.rule).\(k): kỳ vọng \(v), ra \(String(describing: actual[k]))")
       }
     }
+    #expect(checkedCases == cases.count, "\(file): chỉ kiểm \(checkedCases)/\(cases.count) ca")
+    #expect(checkedExpectations > 0, "\(file): không assertion expected nào chạy")
   }
 }
