@@ -194,7 +194,10 @@ struct TodayDayCard: View {
     .background(color.opacity(0.14))
     .background(DS.Color.card.swiftUI)
     .clipShape(RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous))
-    .shadow(color: .black.opacity(0.05), radius: 6, y: 2)
+    // Bóng từ hình, không từ nội dung (05/12, "tụt fps") — xem `DSOuterShadow`.
+    .background {
+      DSOuterShadow(shape: RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous), color: .black.opacity(0.05), radius: 6, y: 2)
+    }
   }
 
   private func hasChip(_ t: Tile) -> Bool {
