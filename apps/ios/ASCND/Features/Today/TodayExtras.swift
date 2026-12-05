@@ -338,7 +338,16 @@ struct TodayExtras<Plan: View>: View {
       case .bio: LogBiometricsView(makeLogger: { services.makeBiometricLogger(userId: userId) })
       case .water:
         if let water {
-          NavigationStack { WaterView(book: water) }
+          // Có nút Đóng (Kiệt 05/12: "thẻ này k có nút đóng") — kéo xuống vẫn đóng được.
+          NavigationStack {
+            WaterView(book: water)
+              .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                  Button(String(localized: "common.close")) { logging = nil }
+                    .accessibilityIdentifier("water.close")
+                }
+              }
+          }
             .presentationDragIndicator(.visible)
             .todayZoom(ifFrom: tileSource, in: zoom)
         }

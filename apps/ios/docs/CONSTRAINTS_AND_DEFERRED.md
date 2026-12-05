@@ -901,6 +901,7 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
 
 ## 5. Lịch sử thay đổi sổ
 
+- 05/12/2026: thẻ Nước uống mở từ Hôm nay có nút "Đóng" ở góc trên (Kiệt: "thẻ này k có nút đóng"); kéo xuống vẫn đóng được.
 - 05/12/2026: ghi giấc ngủ — thẻ chú thích viết lại cho người dùng ("Đêm qua của bạn": một câu nhận xét, thanh Kém/Tạm/Khá/Tốt có chấm điểm, "Điều làm giảm điểm", một mẹo vệ sinh giấc ngủ phổ thông cho điều nặng nhất; bỏ "Bắt đầu 10 / luật cố định / không dùng AI"); nút chọn thành ô riêng đều nhau, ô chọn tô tím đặc; thẻ ảnh trên cùng co theo độ cuộn (236 → 138) rồi ghim, nút đóng + "Đêm qua" + điểm luôn thấy.
 - 05/12/2026: mượt khi cuộn — nền giấy bỏ blur 100 (gradient Gauss), bóng thẻ chỉ từ hình (`DSOuterShadow`); số hitch iPhone NOT RUN (iOS 27.2 > Xcode 26.6).
 - 05/12/2026: bảng so sánh gói, bản "sang" (Kiệt: "vẽ lại icon, bố cục đẹp hơn sang hơn") — một tông champagne: icon cùng kiểu (ô kem viền vàng, ký hiệu đồng) thay năm ô năm màu, cột gói chọn là khối kem viền vàng, dấu ✓ đồng / xám nhạt, đường kẻ chỉ dưới phần chữ, dòng cao hơn. Sau đó: icon bỏ khung (chỉ ký hiệu đồng); thêm chuyển động — dòng hiện lần lượt khi mở, cột gói chọn trượt + vệt sáng chạy dọc cột, dấu ✓ nảy từng dòng; Giảm chuyển động thì tắt hết. Không đổi quyền lợi hay giá.
