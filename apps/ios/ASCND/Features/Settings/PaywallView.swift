@@ -22,6 +22,10 @@ struct PaywallView: View {
   @State private var access = PlanAccess.shared
   /// Đã cuộn qua ảnh Koa: thanh trên hiện nền để chữ không chạy dưới nút quay lại.
   @State private var pastHero = false
+  /// Vệt sáng chạy dọc cột gói đang chọn (0 → 1) mỗi khi đổi gói.
+  @State private var shine: CGFloat = 1
+  /// Các dòng so sánh hiện lần lượt khi mở màn.
+  @State private var rowsShown = false
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   /// Tên thương hiệu, không dịch.
   private static let brand = "ASCND"
@@ -326,7 +330,7 @@ struct PaywallView: View {
           Rectangle()
             .fill(DS.Color.border.swiftUI.opacity(0.55))
             .frame(height: 0.5)
-            .padding(.leading, 44)
+            .padding(.leading, 38)
             .padding(.trailing, Self.compareColumn * 2 + 8)
         }
         HStack(spacing: 0) {
@@ -340,10 +344,13 @@ struct PaywallView: View {
           .frame(maxWidth: .infinity, alignment: .leading)
           .padding(.vertical, 11)
           .padding(.trailing, 6)
-          cell(r.plus, tier: .plus)
-          cell(r.max, tier: .max)
+          cell(r.plus, tier: .plus, index: i)
+          cell(r.max, tier: .max, index: i)
         }
         .accessibilityElement(children: .combine)
+        .opacity(rowsShown ? 1 : 0)
+        .offset(y: rowsShown ? 0 : 10)
+        .animation(reduceMotion ? nil : .smooth(duration: 0.45).delay(0.15 + 0.07 * Double(i)), value: rowsShown)
       }
     }
     .padding(.leading, 14)
@@ -353,6 +360,18 @@ struct PaywallView: View {
     .background(alignment: .trailing) {
       RoundedRectangle(cornerRadius: 16, style: .continuous)
         .fill(Self.cream)
+        .overlay {
+          // Vệt sáng chạy từ tiêu đề xuống dòng cuối khi đổi gói.
+          GeometryReader { g in
+            LinearGradient(
+              colors: [.white.opacity(0), .white.opacity(0.85), .white.opacity(0)], startPoint: .top, endPoint: .bottom
+            )
+            .frame(height: 110)
+            .offset(y: -110 + shine * (g.size.height + 110))
+          }
+          .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+          .allowsHitTesting(false)
+        }
         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Self.gold, lineWidth: 1))
         .frame(width: Self.compareColumn - 4)
         .padding(.vertical, 6)
@@ -363,6 +382,20 @@ struct PaywallView: View {
       RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(DS.Color.border.swiftUI.opacity(0.6), lineWidth: 0.5)
     )
     .shadow(color: Color(red: 0.42, green: 0.33, blue: 0.15).opacity(0.08), radius: 12, y: 6)
+    .onAppear {
+      rowsShown = true
+      sweep(delay: 0.5)
+    }
+    .onChange(of: selected) { sweep(delay: 0.12) }
+  }
+
+  /// Cho vệt sáng chạy lại từ đầu cột. Giảm chuyển động: không chạy.
+  private func sweep(delay: Double) {
+    guard !reduceMotion else { return }
+    var reset = Transaction()
+    reset.disablesAnimations = true
+    withTransaction(reset) { shine = 0 }
+    withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.85).delay(delay)) { shine = 1 }
   }
 
   /// Bề rộng một cột gói trong bảng so sánh (vừa "40/ngày" / "40/day" không bị cắt).
@@ -379,7 +412,7 @@ struct PaywallView: View {
       .frame(maxHeight: .infinity)
   }
 
-  private func cell(_ value: String?, tier: PurchaseTier) -> some View {
+  private func cell(_ value: String?, tier: PurchaseTier, index: Int) -> some View {
     let on = selected == tier
     return Group {
       switch value {
@@ -401,6 +434,10 @@ struct PaywallView: View {
           .minimumScaleFactor(0.8)
       }
     }
+    // Cột vừa chọn: dấu / số nảy lên lần lượt từng dòng; cột kia lùi nhỏ lại một chút.
+    .scaleEffect(on ? 1 : 0.86)
+    .animation(
+      reduceMotion ? nil : .spring(response: 0.36, dampingFraction: 0.48).delay(0.05 * Double(index)), value: selected)
     .frame(width: Self.compareColumn)
     .frame(maxHeight: .infinity)
   }
@@ -668,28 +705,20 @@ struct MemberCard: View {
   }
 }
 
-/// Ô biểu tượng của một dòng trong bảng so sánh gói: cùng một kiểu cho mọi dòng — ô kem chuyển
-/// sắc, viền vàng mảnh, ký hiệu nét màu đồng (Kiệt 05/12: "vẽ lại icon… sang hơn"; ô năm màu
-/// trước đó trông vui mắt hơn là sang).
+/// Biểu tượng của một dòng trong bảng so sánh gói: ký hiệu nét màu đồng chuyển sắc, không khung
+/// (Kiệt 05/12: "vẽ lại icon… sang hơn", rồi "icon bỏ khung đi").
 private struct FeatureTile: View {
   let icon: String
 
   var body: some View {
-    let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
     Image(systemName: icon)
-      .font(.system(size: 14, weight: .medium))
+      .font(.system(size: 18, weight: .regular))
       .foregroundStyle(
         LinearGradient(
-          colors: [Color(red: 0.72, green: 0.56, blue: 0.24), Color(red: 0.48, green: 0.35, blue: 0.10)],
+          colors: [Color(red: 0.74, green: 0.58, blue: 0.26), Color(red: 0.48, green: 0.35, blue: 0.10)],
           startPoint: .top, endPoint: .bottom)
       )
-      .frame(width: 32, height: 32)
-      .background(
-        LinearGradient(
-          colors: [Color(red: 1, green: 0.98, blue: 0.94), Color(red: 0.97, green: 0.92, blue: 0.81)],
-          startPoint: .topLeading, endPoint: .bottomTrailing),
-        in: shape)
-      .overlay(shape.strokeBorder(Color(red: 0.85, green: 0.72, blue: 0.42).opacity(0.55), lineWidth: 0.75))
+      .frame(width: 26, height: 26)
       .accessibilityHidden(true)
   }
 }
