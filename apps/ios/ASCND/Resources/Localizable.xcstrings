@@ -3665,19 +3665,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "See my plan"
+            "value": "Continue"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Xem kế hoạch"
+            "value": "Tiếp"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ver mi plan"
+            "value": "Continuar"
           }
         }
       }
