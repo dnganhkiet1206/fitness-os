@@ -19,6 +19,8 @@ struct BrandLockup: View {
   var paid = false
   @State private var showsIntelligence = false
   @State private var visible = true
+  /// Tắt từ 05/12 (Kiệt bỏ tên "ASCND Intelligence"); giữ code đổi logo phòng khi có tên mới.
+  static let revealsIntelligence = false
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
@@ -39,7 +41,8 @@ struct BrandLockup: View {
   /// Lịch hiện: một lần mỗi lần mở trang (sau 2,5 s), tối đa một lần mỗi 3 giờ;
   /// giữ 4 s rồi về logo cũ. Giảm chuyển động: không đổi.
   private func reveal() async {
-    guard paid, !reduceMotion else { return }
+    // Kiệt 05/12: bỏ tên "ASCND Intelligence" — logo không đổi sang chữ ấy nữa.
+    guard Self.revealsIntelligence, paid, !reduceMotion else { return }
     let key = "ascnd-intelligence-reveal-at"
     let last = UserDefaults.standard.double(forKey: key)
     let now = Date().timeIntervalSince1970

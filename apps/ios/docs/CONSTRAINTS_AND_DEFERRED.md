@@ -844,6 +844,18 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
     đầy đủ (`KoaAccessibilityAuditTests`, job `a11y` chỉ chạy tay); HealthKit / VoiceOver trên iPhone thật; gộp PR,
     migration, deploy (cần Kiệt duyệt).
 
+- **Bỏ tên "ASCND Intelligence" + làm lại 3 màn AI (05/12/2026, nhánh `claude/ai-screens-polish`, Kiệt duyệt ảnh trong chat):**
+  Chữ "ASCND Intelligence" không còn hiện ở đâu: nhãn AI chỉ còn "AI" (`ai.tag`), `IntelligenceOrb` chỉ còn ký hiệu
+  thở nhẹ, logo Hôm nay / đăng nhập thôi đổi sang chữ ấy (`BrandLockup.revealsIntelligence = false`, code giữ). Chuỗi
+  lỗi AI, "Phân tích tuần", gợi ý… viết lại không có tên. **Ảnh tiến trình:** ô 4:5 có tư thế + ngày trên ảnh, nhãn
+  "~19%" chỉ khi đã ước tính, bỏ thùng rác dưới ô (xoá ở màn chi tiết, nhấn giữ, VoiceOver); chạm mở màn chi tiết thay
+  hộp thoại chữ — khoảng % to, độ tin bằng 3 vạch + chữ, ghi chú, nút "Ghi vào Số đo", lỗi hiện tại chỗ. **Chụp món:**
+  ảnh lớn có vệt quét, dòng trạng thái + ký hiệu nhỏ ngay dưới; sửa ảnh ngang bị `scaledToFill` đẩy tràn bề rộng màn.
+  - Kiểm: build simulator; chụp 3 màn (lưới, chi tiết, đang nhận diện với `ASCND_FAKE_AI=1`); cổng motion / i18n /
+    plural xanh trên bản sạch.
+  - **NOT RUN:** ảnh thật từ kho (bộ giả không có kho ảnh — ô xám); ước tính % mỡ thật (edge function); VoiceOver trên
+    iPhone thật; snapshot CI.
+
 ## 5. Lịch sử thay đổi sổ
 
 - 04/12/2026: M8 ẩn thẻ hỏi thí nghiệm ở Hôm nay (giữ dữ liệu, không bao giờ kết luận khi thiếu ngày); hồi quy cuối chồng M1→M8.
