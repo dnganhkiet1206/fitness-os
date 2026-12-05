@@ -25,6 +25,18 @@ struct EatAgainSection: View {
   @State private var loaded = false
   /// Hàng vừa ghi đang hiện ✓ xanh (định danh hàng); ✓ mờ dần rồi vòng sáng lên.
   @State private var flashing: Set<String> = []
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+  /// Đổi trạng thái hàng; Giảm chuyển động thì đổi tức thì.
+  private var motion: Animation? { DSMotion.animation(.snappy, reduceMotion: reduceMotion) }
+  /// ✓ mờ dần; Giảm chuyển động thì chỉ đổi, không mờ dần.
+  private var fade: Animation? { DSMotion.animation(.easeOut(duration: 0.6), reduceMotion: reduceMotion) }
+  /// Khung giữ chỗ nhường cho hàng thật.
+  private var reveal: Animation? { DSMotion.animation(.easeOut(duration: 0.2), reduceMotion: reduceMotion) }
+  /// Chữ mẫu của khung giữ chỗ — luôn bị `redacted` che, không ai đọc được, chỉ để hàng mờ cao đúng
+  /// bằng hàng thật (không phải chữ hiện cho người dùng nên không cần dịch).
+  private static let sampleTitle = "Bữa tối"
+  private static let sampleLine = "Salmon Bowl · 720 kcal"
 
   var body: some View {
     // Khung luôn có mặt (kể cả khi chưa có gì để ăn lại): `.task` gắn lên `Group` rỗng không bao
@@ -49,7 +61,7 @@ struct EatAgainSection: View {
       copiedMeals = nil
       logged = [:]
       await l?.loadRecents()
-      withAnimation(.easeOut(duration: 0.2)) { loaded = true }
+      withAnimation(reveal) { loaded = true }
     }
   }
 
@@ -80,8 +92,8 @@ struct EatAgainSection: View {
             Circle().fill(DS.Color.mutedForeground.swiftUI.opacity(0.12)).frame(width: 34, height: 34)
             // Chữ thật cùng cỡ với hàng thật, che bằng `redacted`: cao đúng bằng hàng thật.
             VStack(alignment: .leading, spacing: 2) {
-              Text(verbatim: "Bữa tối").font(.system(size: 17, weight: .semibold))
-              Text(verbatim: "Salmon Bowl · 720 kcal").font(DS.TextStyle.caption)
+              Text(verbatim: Self.sampleTitle).font(.system(size: 17, weight: .semibold))
+              Text(verbatim: Self.sampleLine).font(DS.TextStyle.caption)
             }
             .redacted(reason: .placeholder)
             .foregroundStyle(DS.Color.mutedForeground.swiftUI.opacity(0.5))
@@ -198,7 +210,7 @@ struct EatAgainSection: View {
     guard let logger else { return }
     let meals = logger.yesterdayMeals
     if case .queued = await logger.copyYesterday(online: services.sync.online) {
-      withAnimation(.snappy) { copiedMeals = meals }
+      withAnimation(motion) { copiedMeals = meals }
       logger.startNext()
       flash("nutrition.again.yesterday")
       Telemetry.capture(.eatLikeYesterday)
@@ -212,7 +224,7 @@ struct EatAgainSection: View {
     logger.startNext()
     logger.repeatMeal(m, keepingType: true)
     if case .queued = await logger.save(online: services.sync.online), let id = logger.savedId {
-      withAnimation(.snappy) { logged[m.id] = id }
+      withAnimation(motion) { logged[m.id] = id }
       logger.startNext()
       flash("nutrition.again.\(m.id)")
       Telemetry.capture(.eatAgainUsed)
@@ -225,7 +237,7 @@ struct EatAgainSection: View {
   private func undo(_ m: MealLog.RecentMeal) async {
     guard let logger, let id = logged[m.id] else { return }
     if case .queued = await logger.undo([id], online: services.sync.online) {
-      withAnimation(.snappy) { logged[m.id] = nil }
+      withAnimation(motion) { logged[m.id] = nil }
       undone()
     }
   }
@@ -234,7 +246,7 @@ struct EatAgainSection: View {
   private func undoYesterday() async {
     guard let logger, !logger.copiedIds.isEmpty else { return }
     if case .queued = await logger.undo(logger.copiedIds, online: services.sync.online) {
-      withAnimation(.snappy) { copiedMeals = nil }
+      withAnimation(motion) { copiedMeals = nil }
       undone()
     }
   }
@@ -242,10 +254,10 @@ struct EatAgainSection: View {
   /// ✓ xanh hiện ngay, giữ một nhịp rồi mờ dần, để lại vòng sáng (đã ghi). Giảm chuyển động: chỉ
   /// đổi, không mờ dần.
   private func flash(_ id: String) {
-    withAnimation(.snappy) { _ = flashing.insert(id) }
+    withAnimation(motion) { _ = flashing.insert(id) }
     Task {
       try? await Task.sleep(for: .milliseconds(900))
-      withAnimation(UIAccessibility.isReduceMotionEnabled ? nil : .easeOut(duration: 0.6)) {
+      withAnimation(fade) {
         _ = flashing.remove(id)
       }
     }
