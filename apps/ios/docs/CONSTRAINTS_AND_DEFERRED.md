@@ -38,7 +38,7 @@ Hệ quả cho người làm:
 | **iPhone thật để kiểm** | Camera (mã vạch, ảnh món), Apple Health thật, push, Live Activity khi khoá màn hình | Chưa kiểm. Danh sách ở `GD0-DEVICE-CHECKLIST.md` | Kiệt (máy), agent (kịch bản) |
 | **Token Sentry** (dSYM) | Đọc được stack của các lỗi treo APPLE-IOS-4/5/6/7 | Chỉ bản Release mới tải dSYM | Kiệt |
 | **Sao lưu / PITR của Supabase** (round 3, AUD-01) | Khôi phục khi xoá nhầm, migration hỏng, sự cố hạ tầng | `supabase backups list` 12/11: `pitr_enabled: false`, `backups: []`, không có bản sao lưu nào khôi phục được. **28/11 kiểm lại (CLI): vẫn `pitr_enabled: false`, `backups: []`** (`docs/audits/2026-11-28-live-checks.md`). Câu "sao lưu tới 30 ngày" trong `legal-content.json` chưa có bằng chứng | Kiệt (nâng gói / bật PITR, hay sửa câu chữ) |
-| **Doanh thu / gói trả phí** | Mua trong app | ~~Server có `verify-purchase` / `store-webhook`; app không có màn nào; chưa có quyết định sản phẩm~~ **17/11 (nhánh `agent/c/storekit-purchase`, must-do #2):** app đã có StoreKit 2 + màn paywall (Cài đặt → Gói) + mock `docs/design/mocks/paywall.html`, nhưng **chưa bán được**: (1) probe 17/11: `verify-purchase` và `store-webhook` CHƯA deploy (404); (2) chưa có product nào trong App Store Connect, chưa có product ID trong config; (3) chưa có quyết định sản phẩm (quyền lợi từng gói, giá, chu kỳ). Khi chưa đủ 3 điều, màn paywall hiện "chưa mở bán" và không có nút mua nào chạy | Kiệt (quyết định + tạo product + deploy hàm + cấu hình env Apple) |
+| **Doanh thu / gói trả phí** | Mua trong app | ~~Server có `verify-purchase` / `store-webhook`; app không có màn nào; chưa có quyết định sản phẩm~~ **17/11 (nhánh `agent/c/storekit-purchase`, must-do #2):** app đã có StoreKit 2 + màn paywall (Cài đặt → Gói) + mock `docs/design/mocks/paywall.html`, nhưng **chưa bán được**: (1) probe 17/11: `verify-purchase` và `store-webhook` CHƯA deploy (404); (2) chưa có product nào trong App Store Connect, chưa có product ID trong config; (3) chưa có quyết định sản phẩm (quyền lợi từng gói, giá, chu kỳ). Khi chưa đủ 3 điều, màn paywall hiện "chưa mở bán" và không có nút mua nào chạy. **05/12 (nhánh `claude/sleep-survey-plans`):** điều (3) có bản GIẢ ĐỊNH `TierPlan` (quyền lợi + giá mẫu, Kiệt duyệt mock) và màn Gói mới hiện giá giả định khi chưa có product; khoá theo gói chỉ ở UI và tắt ở Release cho tới khi `claim_ai_call` giới hạn theo gói trên server (migration + deploy, chờ Kiệt duyệt). Giá / quyền lợi thật vẫn do Kiệt chốt | Kiệt (quyết định + tạo product + deploy hàm + cấu hình env Apple) |
 
 **Quy tắc:**
 - Agent **không** tự đăng ký, mua, tạo tài khoản hay nhập thông tin thanh toán.
@@ -865,6 +865,36 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
 ## 5. Lịch sử thay đổi sổ
 
 - 05/12/2026: mượt khi cuộn — nền giấy bỏ blur 100 (gradient Gauss), bóng thẻ chỉ từ hình (`DSOuterShadow`); số hitch iPhone NOT RUN (iOS 27.2 > Xcode 26.6).
+- **Ghi giấc ngủ bằng 3 câu hỏi + gói giả định có khoá theo gói (05/12/2026, nhánh `claude/sleep-survey-plans`, mock
+  `docs/design/mocks/sleep-log-and-plans.html` Kiệt duyệt):**
+  - **Giấc ngủ:** bỏ "Bạn ngủ thế nào" (năm biểu tượng không chữ, mặc định 8 — không chạm vẫn lưu 8, nên con số không mang nghĩa). Thay bằng 3 câu
+    (bao lâu mới ngủ / thức giấc giữa đêm / sáng dậy thấy) → điểm theo luật cố định `SleepSurvey` (10 trừ điểm, đêm
+    < 6 giờ trừ 1, kẹp 1…10), có thẻ "Cách tính điểm" (thang Kém / Tạm / Khá / Tốt và từng dòng trừ) theo yêu cầu của
+    Kiệt. **Không dùng AI đoán giai đoạn ngủ** (phản biện: số bịa trình bày như đo thật, tốn phí gọi AI mỗi đêm,
+    khó bảo trì); giai đoạn chỉ hiện khi Apple Health có, không có đồng hồ thì không có giai đoạn.
+  - **Hạn chế:** đêm không trả lời đủ 3 câu thì lưu `quality = null` (cột đã cho phép null), không bịa điểm mặc định; nhưng
+    `DailyLog` vẫn đọc `quality ?? 5` (golden RN giữ nguyên) nên chỉ số sẵn sàng coi đêm đó như 5. Ba câu trả lời
+    chưa lưu riêng (cần cột mới = đổi schema, chưa làm — cần Kiệt duyệt); chỉ điểm được lưu. Đêm có Health vẫn hỏi
+    đủ 3 câu (Health không có thời gian vào giấc / số lần thức đáng tin). `SleepInsights.avgRated` mới (bỏ đêm
+    không điểm); `avgQuality` cũ giữ cho golden.
+  - **Gói:** mô hình gói giả định `TierPlan` (Free 3 lượt AI/tuần cho chụp món + đo mỡ; Plus 20/ngày, Max 40/ngày +
+    bài 3D đầy đủ; giá giả định 99k/749k và 189k/1.490k) + `PlanAccess` (đếm lượt trên máy). Màn Gói mới (ảnh Koa
+    của Kiệt, hai gói cạnh nhau, bảng so sánh), thẻ hội viên đầu Cài đặt, màn khoá có lối miễn phí (ghi tay).
+    **Khoá chỉ ở UI và KHÔNG bật ở Release** (`TierPlan.enforcedInRelease = false`): bản Debug thử bằng "gói giả"
+    trên màn Gói. Bật thật cần server giới hạn theo gói trong `claim_ai_call` (migration + deploy — chờ Kiệt duyệt).
+    Ghi tập / ăn / ngủ / cân không bao giờ khoá.
+  - Kiểm: `swift test` ASCNDKit 2745 xanh (thêm `SleepSurveyTests`, `TierPlanTests`); build app xanh; cổng nhanh
+    (motion, i18n-forensic, xcstrings-plural / contract, i18n-plural) xanh; simulator: chưa trả lời / trả lời đủ (6/10
+    + giải thích), thẻ hội viên, màn Gói (năm/tháng, chọn gói, bảng), khoá chụp món khi Free hết 3 lượt → Xem gói Plus.
+    Xoá 12 khoá chuỗi cũ không còn dùng (`sleepLog.how`, `paywall.subtitle`…).
+  - **NOT RUN:** `check.mjs` đầy đủ trên máy (bản sao sạch thiếu `node_modules` / git — chờ CI); snapshot trên CI;
+    đêm có giai đoạn từ Apple Health thật; mua thật (cửa hàng chưa mở); khoá đo mỡ trên màn Ảnh tiến trình chưa chụp
+    (cùng đường code với chụp món); migration / deploy `claim_ai_call` theo gói (cần Kiệt duyệt).
+
+## 5. Lịch sử thay đổi sổ
+
+- 05/12/2026: ghi giấc ngủ bằng 3 câu + thẻ giải thích điểm (không AI, không điểm mặc định); gói giả định + khoá theo gói chỉ ở UI, Release chưa khoá.
+
 - 04/12/2026: M8 ẩn thẻ hỏi thí nghiệm ở Hôm nay (giữ dữ liệu, không bao giờ kết luận khi thiếu ngày); hồi quy cuối chồng M1→M8.
 - 04/12/2026: M7 gỡ "Kể cho Koa" (đã không còn lối vào), tách `SpokenLogDisplay`, bỏ quyền micro / giọng nói; giữ `ai-log-parse`.
 - 04/12/2026: M6 ngừng chat chung: tắt mọi lối vào, Cài đặt › Dữ liệu AI (xem / xoá trí nhớ, tải), xuất thêm dữ liệu AI.

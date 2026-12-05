@@ -188,6 +188,16 @@ public struct SettingsView: View {
   public var body: some View {
     NavigationStack {
       List {
+        // Gói trả phí: thẻ thành viên ở đầu Cài đặt (05/12, Kiệt: hàng "Gói" chìm giữa danh
+        // sách dễ bị bỏ quên). Chỉ khi đã đăng nhập và dựng được controller.
+        if account != nil, let makePurchase, let controller = makePurchase() {
+          Section {
+            PlanSettingsRow(controller: controller, legalLang: legalLang)
+              .listRowInsets(EdgeInsets())
+              .listRowBackground(Color.clear)
+          }
+        }
+
         // Account — tên, mục tiêu, trình độ ở trang Hồ sơ (15/10, một trang Hồ sơ);
         // ở đây chỉ còn email đăng nhập.
         Section {
@@ -203,14 +213,6 @@ public struct SettingsView: View {
           }
         } header: {
           Text(String(localized: "settings.account"))
-        }
-
-        // Gói trả phí (must-do #2, 17/11): gói hiện tại + màn paywall.
-        // Chỉ khi đã đăng nhập và dựng được controller (preview thì không hiện).
-        if account != nil, let makePurchase, let controller = makePurchase() {
-          Section {
-            PlanSettingsRow(controller: controller, legalLang: legalLang)
-          }
         }
 
         // Giao diện — NGAY TRÊN ngôn ngữ như RN: hai tuỳ chọn của MÁY đứng cạnh nhau.

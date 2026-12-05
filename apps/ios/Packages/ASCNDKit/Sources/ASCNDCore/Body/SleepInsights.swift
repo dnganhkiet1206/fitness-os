@@ -37,6 +37,11 @@ public enum SleepInsights {
   public struct Stats: Sendable, Hashable {
     public let avgTotal: Double
     public let avgQuality: Double
+    /// Average of the nights that have a real 1–10 score (`quality > 0`); `nil` when none do.
+    ///
+    /// Trung bình chỉ của đêm có điểm thật (05/12): đêm chưa trả lời (`null`) hay đêm Health
+    /// ghi `0` không kéo điểm xuống. `avgQuality` giữ cách tính RN cho golden.
+    public let avgRated: Double?
     public let avgDeep: Double?
     public let avgRem: Double?
     public let debt: Double
@@ -98,8 +103,10 @@ public enum SleepInsights {
     let staged = nights.filter(\.stagesKnown)
     let avgDeep = staged.isEmpty ? nil : staged.reduce(0) { $0 + $1.deepH } / Double(staged.count)
     let avgRem = staged.isEmpty ? nil : staged.reduce(0) { $0 + $1.remH } / Double(staged.count)
+    let rated = nights.map(\.quality).filter { $0.isFinite && $0 > 0 }
     return Stats(
-      avgTotal: sumTotal / n, avgQuality: nights.reduce(0) { $0 + $1.quality } / n, avgDeep: avgDeep, avgRem: avgRem,
+      avgTotal: sumTotal / n, avgQuality: nights.reduce(0) { $0 + $1.quality } / n,
+      avgRated: rated.isEmpty ? nil : rated.reduce(0, +) / Double(rated.count), avgDeep: avgDeep, avgRem: avgRem,
       debt: max(0, targetHours * n - sumTotal))
   }
 

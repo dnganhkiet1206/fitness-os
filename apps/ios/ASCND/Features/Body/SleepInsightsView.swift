@@ -85,7 +85,8 @@ struct SleepInsightsView: View {
   private func hero(_ s: SleepInsights.Stats, nights: [SleepInsights.Night], target: Double) -> some View {
     // Số theo ngôn ngữ của app ("8,0h"), như mọi màn khác; chất lượng là thang 10.
     let m = (
-      quality: Self.n(s.avgQuality, 1), deep: s.avgDeep.map { "\(Self.n($0, 1))h" } ?? "—", debt: "\(Self.n(s.debt, 1))h")
+      // Chỉ đêm có điểm thật (05/12): đêm chưa trả lời ba câu không kéo trung bình xuống 0.
+      quality: s.avgRated.map { Self.n($0, 1) } ?? "—", deep: s.avgDeep.map { "\(Self.n($0, 1))h" } ?? "—", debt: "\(Self.n(s.debt, 1))h")
     return DSCard {
       VStack(alignment: .leading, spacing: DS.Spacing.md) {
         Label("sleep.last7", systemImage: "moon.fill")
