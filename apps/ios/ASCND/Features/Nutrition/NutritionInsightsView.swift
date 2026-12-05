@@ -17,6 +17,8 @@ import SwiftUI
 /// ăn, đường mục tiêu nét đứt, chú giải; nhận xét không còn gạch đầu dòng.
 struct NutritionInsightsView: View {
   let book: NutritionInsightsBook
+  /// Khối trên cùng khi mở từ hàng Kết quả của Tiến bộ (trạng thái + lời khuyên); `nil` ở lối khác.
+  var top: AnyView? = nil
   @Environment(ProfileBook.self) private var profile: ProfileBook?
   @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -30,6 +32,7 @@ struct NutritionInsightsView: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: DS.Spacing.lg) {
+        if let top { top }
         content
       }
       .padding(DS.Spacing.md)
@@ -217,13 +220,15 @@ struct InsightsRoute: Hashable {
 
 struct InsightsScreen: View {
   let userId: String
+  /// Khối trên cùng khi mở từ hàng Kết quả của Tiến bộ; `nil` ở lối khác.
+  var top: AnyView? = nil
   @Environment(AppServices.self) private var services
   @State private var book: NutritionInsightsBook?
 
   var body: some View {
     Group {
       if let book {
-        NutritionInsightsView(book: book)
+        NutritionInsightsView(book: book, top: top)
       } else {
         DSLoadingView()
       }

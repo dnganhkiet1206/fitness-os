@@ -14,10 +14,13 @@ import SwiftUI
 /// nhớ theo tài khoản.
 struct StepsView: View {
   let book: StepsBook
+  /// Khối trên cùng khi mở từ hàng Kết quả của Tiến bộ (trạng thái + lời khuyên); `nil` ở lối khác.
+  var top: AnyView? = nil
 
   var body: some View {
     ScrollView {
       VStack(spacing: DS.Spacing.md) {
+        if let top { top }
         switch book.phase {
         case .loading:
           DSLoadingView()

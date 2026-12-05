@@ -282,7 +282,93 @@ struct ProgressMissingCard: View {
   }
 }
 
-/// Chi tiết một nhóm: chữ trạng thái, một câu, biểu đồ 7 ngày với đường mục tiêu, chỉ số con.
+/// Trạng thái một nhóm: chữ "Tốt / Cần chú ý", dòng đếm, dòng số, lời khuyên. Đầu trang nhóm, và đầu
+/// màn đầy đủ khi hàng Kết quả mở thẳng màn ấy (Kiệt 04/12: "Vào thẳng màn đầy đủ").
+struct ProgressStatusHeader: View {
+  let result: ProgressStatus.Result
+  /// Dòng "trung bình … mục tiêu …". Tắt trên màn đầy đủ: ô số của màn ấy đã nói đúng số này.
+  var numbers = true
+  @Environment(\.weightUnit) private var unit
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 6) {
+      ProgressStatusWord(level: result.level, font: .system(size: 26, weight: .bold))
+        .tracking(-0.4)
+      Text(verbatim: ProgressStyle.count(result))
+        .font(DS.TextStyle.footnote)
+        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        .fixedSize(horizontal: false, vertical: true)
+      if numbers, let line = ProgressStyle.numbers(result, unit: unit) {
+        Text(verbatim: line)
+          .font(DS.TextStyle.footnote.monospacedDigit())
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+          .fixedSize(horizontal: false, vertical: true)
+      }
+      Text(verbatim: ProgressStyle.advice(result, unit: unit) ?? ProgressStyle.missing(result))
+        .font(DS.TextStyle.body)
+        .foregroundStyle(DS.Color.foreground.swiftUI.opacity(0.85))
+        .fixedSize(horizontal: false, vertical: true)
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+  }
+}
+
+/// Hàng con của Dinh dưỡng (calo, nước) kèm chữ trạng thái. Đạm và số ngày có ghi bữa đã ở
+/// `ProgressStatusHeader` — trước 04/12 hiện lại ở đây thành hai hàng trùng (Kiệt: "có bị lặp lại k,
+/// nếu có thì bỏ bớt"). `kcal: false` trên màn "Dinh dưỡng 7 ngày", vốn đã có ô "Kcal TB".
+struct ProgressNutritionRows: View {
+  let s: ProgressStatusBook.Snapshot
+  var kcal = true
+  @Environment(AppServices.self) private var services
+
+  var body: some View {
+    let kcalRow = Self.ratio(s.kcal, s.kcalTarget, low: 0.85, high: 1.15)
+    let water = Self.ratio(s.waterMl, s.waterTargetMl, low: 0.8, high: .infinity)
+    let waterDays = Water.loggedAverage(s.waterMl.map { $0 ?? 0 })?.days ?? 0
+    let unit = services.preferences.volumeUnit
+    var rows: [(String, ProgressStatus.Level, String)] = [
+      (String(localized: "ps.m.water"), water.0,
+       String(localized: "ps.m.avg \(water.1.map { Water.shortNumber(ml: $0, unit, locale: .app) } ?? "–") \(Water.shortNumber(ml: s.waterTargetMl, unit, locale: .app)) \(Water.shortUnit(unit))")
+         + " · " + String(localized: "insight.sub.days \("\(waterDays)/\(s.days.count)")")),
+    ]
+    if kcal {
+      rows.insert(
+        (String(localized: "ps.m.kcal"), kcalRow.0,
+         String(localized: "ps.m.avg \(kcalRow.1.map { ProgressStyle.n($0) } ?? "–") \(ProgressStyle.n(s.kcalTarget)) \("kcal")")),
+        at: 0)
+    }
+    return VStack(spacing: 0) {
+      ForEach(rows.indices, id: \.self) { i in
+        if i > 0 { Divider().opacity(0.6) }
+        HStack {
+          VStack(alignment: .leading, spacing: 2) {
+            Text(verbatim: rows[i].0).font(DS.TextStyle.body)
+            Text(verbatim: rows[i].2).font(DS.TextStyle.caption.monospacedDigit())
+              .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+          }
+          Spacer()
+          ProgressStatusWord(level: rows[i].1, font: DS.TextStyle.footnote.weight(.semibold))
+        }
+        .padding(.vertical, 10)
+      }
+    }
+    .padding(.horizontal, DS.Spacing.md)
+    .todayCard()
+  }
+
+  /// Chỉ số con: ≥ 3 ngày có số; trong [low, high] × mục tiêu là Tốt. Trung bình
+  /// chia cho ngày có số (như `Water.loggedAverage`); chưa đủ ngày vẫn trả trung bình
+  /// thật (trước 26/10 trả 0 → "Trung bình 0" cạnh "Chưa đủ dữ liệu"), không có ngày nào → nil.
+  static func ratio(_ v: [Double?], _ target: Double, low: Double, high: Double) -> (ProgressStatus.Level, Double?) {
+    let have = v.compactMap { $0 }
+    let avg = have.isEmpty ? nil : have.reduce(0, +) / Double(have.count)
+    guard let avg, have.count >= ProgressStatus.minDays, target > 0 else { return (.insufficient, avg) }
+    return (avg >= target * low && avg <= target * high ? .good : .attention, avg)
+  }
+}
+
+/// Chi tiết một nhóm: chữ trạng thái, một câu, biểu đồ 7 ngày với đường mục tiêu, chỉ số con. Từ 04/12
+/// chỉ còn cho Tập luyện, Cơ thể, và nhóm mà màn đầy đủ chưa dựng được (xem `AssistantTab.groupScreen`).
 struct ProgressGroupView: View {
   let result: ProgressStatus.Result
   let snapshot: ProgressStatusBook.Snapshot?
@@ -302,24 +388,7 @@ struct ProgressGroupView: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: DS.Spacing.md) {
-        VStack(alignment: .leading, spacing: 6) {
-          ProgressStatusWord(level: result.level, font: .system(size: 26, weight: .bold))
-            .tracking(-0.4)
-          Text(verbatim: ProgressStyle.count(result))
-            .font(DS.TextStyle.footnote)
-            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-            .fixedSize(horizontal: false, vertical: true)
-          if let line = ProgressStyle.numbers(result, unit: unit) {
-            Text(verbatim: line)
-              .font(DS.TextStyle.footnote.monospacedDigit())
-              .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-              .fixedSize(horizontal: false, vertical: true)
-          }
-          Text(verbatim: ProgressStyle.advice(result, unit: unit) ?? ProgressStyle.missing(result))
-            .font(DS.TextStyle.body)
-            .foregroundStyle(DS.Color.foreground.swiftUI.opacity(0.85))
-            .fixedSize(horizontal: false, vertical: true)
-        }
+        ProgressStatusHeader(result: result)
         content
         Text("ps.about.short")
           .font(DS.TextStyle.caption)
@@ -405,7 +474,7 @@ struct ProgressGroupView: View {
       if openNutrition == nil {
         chart(values: snapshot?.protein, target: result.target, label: String(localized: "ps.chart.protein"), unit: "g")
       }
-      if let s = snapshot { nutritionRows(s) }
+      if let s = snapshot { ProgressNutritionRows(s: s) }
       if let openNutrition {
         deeper("chart.bar.xaxis", String(localized: "insights.title"), String(localized: "ps.nutrition.more"), openNutrition)
       }
@@ -463,49 +532,6 @@ struct ProgressGroupView: View {
     }
     .padding(DS.Spacing.md)
     .todayCard()
-  }
-
-  /// Calo và nước. Đạm và số ngày có ghi bữa đã ở đầu trang (dòng số + dòng đếm) — trước 04/12
-  /// hiện lại ở đây thành hai hàng trùng (Kiệt: "có bị lặp lại k, nếu có thì bỏ bớt").
-  private func nutritionRows(_ s: ProgressStatusBook.Snapshot) -> some View {
-    let kcal = ratio(s.kcal, s.kcalTarget, low: 0.85, high: 1.15)
-    let water = ratio(s.waterMl, s.waterTargetMl, low: 0.8, high: .infinity)
-    let waterDays = Water.loggedAverage(s.waterMl.map { $0 ?? 0 })?.days ?? 0
-    let unit = services.preferences.volumeUnit
-    let rows: [(String, ProgressStatus.Level, String)] = [
-      (String(localized: "ps.m.kcal"), kcal.0,
-       String(localized: "ps.m.avg \(kcal.1.map { ProgressStyle.n($0) } ?? "–") \(ProgressStyle.n(s.kcalTarget)) \("kcal")")),
-      (String(localized: "ps.m.water"), water.0,
-       String(localized: "ps.m.avg \(water.1.map { Water.shortNumber(ml: $0, unit, locale: .app) } ?? "–") \(Water.shortNumber(ml: s.waterTargetMl, unit, locale: .app)) \(Water.shortUnit(unit))")
-         + " · " + String(localized: "insight.sub.days \("\(waterDays)/\(s.days.count)")")),
-    ]
-    return VStack(spacing: 0) {
-      ForEach(rows.indices, id: \.self) { i in
-        if i > 0 { Divider().opacity(0.6) }
-        HStack {
-          VStack(alignment: .leading, spacing: 2) {
-            Text(verbatim: rows[i].0).font(DS.TextStyle.body)
-            Text(verbatim: rows[i].2).font(DS.TextStyle.caption.monospacedDigit())
-              .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-          }
-          Spacer()
-          ProgressStatusWord(level: rows[i].1, font: DS.TextStyle.footnote.weight(.semibold))
-        }
-        .padding(.vertical, 10)
-      }
-    }
-    .padding(.horizontal, DS.Spacing.md)
-    .todayCard()
-  }
-
-  /// Chỉ số con: ≥ 3 ngày có số; trong [low, high] × mục tiêu là Tốt. Trung bình
-  /// chia cho ngày có số (như `Water.loggedAverage`); chưa đủ ngày vẫn trả trung bình
-  /// thật (trước 26/10 trả 0 → "Trung bình 0" cạnh "Chưa đủ dữ liệu"), không có ngày nào → nil.
-  private func ratio(_ v: [Double?], _ target: Double, low: Double, high: Double) -> (ProgressStatus.Level, Double?) {
-    let have = v.compactMap { $0 }
-    let avg = have.isEmpty ? nil : have.reduce(0, +) / Double(have.count)
-    guard let avg, have.count >= ProgressStatus.minDays, target > 0 else { return (.insufficient, avg) }
-    return (avg >= target * low && avg <= target * high ? .good : .attention, avg)
   }
 
   /// "Thứ Năm 4.323, Thứ Sáu chưa có, …; mục tiêu 10.000".

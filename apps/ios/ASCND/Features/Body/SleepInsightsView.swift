@@ -18,6 +18,8 @@ import SwiftUI
 struct SleepInsightsView: View {
   let book: SleepInsightsBook
   let lang: AppPreferences.Lang
+  /// Khối trên cùng khi mở từ hàng Kết quả của Tiến bộ (trạng thái + lời khuyên); `nil` ở lối khác.
+  var top: AnyView? = nil
 
   @State private var confirm: SleepInsights.Night?
   @State private var outcome: SleepInsightsBook.DeleteOutcome?
@@ -25,6 +27,7 @@ struct SleepInsightsView: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: DS.Spacing.md) {
+        if let top { top }
         switch book.phase {
         case .loading:
           DSLoadingView()
