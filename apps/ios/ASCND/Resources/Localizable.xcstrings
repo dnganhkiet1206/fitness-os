@@ -84382,19 +84382,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "3 questions · tap one each"
+            "value": "Tap to choose"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "3 preguntas · toca una"
+            "value": "Toca para elegir"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "3 câu · chạm một ô"
+            "value": "Chạm để chọn"
           }
         }
       }
@@ -84905,75 +84905,6 @@
         }
       }
     },
-    "sleepv2.explain.title": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "How this score works"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cómo se calcula"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cách tính điểm"
-          }
-        }
-      }
-    },
-    "sleepv2.explain.start": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Start"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Inicio"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bắt đầu"
-          }
-        }
-      }
-    },
-    "sleepv2.explain.total": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Score"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Puntuación"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Điểm"
-          }
-        }
-      }
-    },
     "sleepv2.explain.short": {
       "extractionState": "manual",
       "localizations": {
@@ -85062,52 +84993,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sáng dậy %@"
-          }
-        }
-      }
-    },
-    "sleepv2.explain.pending": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Answer all 3 questions to get a score. Skip them and only your sleep times are saved — the app never guesses a score."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Responde las 3 preguntas para obtener una puntuación. Si las omites, solo se guardan tus horas de sueño: la app nunca inventa una puntuación."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trả lời đủ 3 câu để có điểm. Bỏ qua thì app chỉ lưu giờ ngủ, không tự đoán điểm."
-          }
-        }
-      }
-    },
-    "sleepv2.explain.method": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fixed rules from a standard sleep diary, not AI. Without a watch, the app doesn't estimate sleep stages."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reglas fijas de un diario de sueño estándar, sin IA. Sin reloj, la app no estima las fases del sueño."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Luật cố định rút từ nhật ký giấc ngủ chuẩn, không dùng AI. Không có đồng hồ thì app không đoán giai đoạn ngủ."
           }
         }
       }
@@ -86074,6 +85959,328 @@
           "stringUnit": {
             "state": "translated",
             "value": "Không có"
+          }
+        }
+      }
+    },
+    "sleepv2.read.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your night"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu noche"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đêm qua của bạn"
+          }
+        }
+      }
+    },
+    "sleepv2.read.titlePending": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sleep score"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puntuación de sueño"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Điểm giấc ngủ"
+          }
+        }
+      }
+    },
+    "sleepv2.read.pending": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Answer the 3 questions above to see how you slept and what affected it."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Responde las 3 preguntas de arriba para ver cómo dormiste y qué influyó."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trả lời 3 câu ở trên để biết đêm qua bạn ngủ thế nào và điều gì ảnh hưởng."
+          }
+        }
+      }
+    },
+    "sleepv2.read.poor": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A rough night. Your body didn't get much rest."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una noche difícil. Tu cuerpo descansó poco."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đêm khó ngủ, cơ thể chưa được nghỉ đủ."
+          }
+        }
+      }
+    },
+    "sleepv2.read.fair": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An okay night, with room to improve."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una noche regular, se puede mejorar."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ngủ tạm ổn, vẫn còn chỗ cải thiện."
+          }
+        }
+      }
+    },
+    "sleepv2.read.good": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A good night's sleep."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una buena noche de sueño."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đêm qua ngủ khá ngon."
+          }
+        }
+      }
+    },
+    "sleepv2.read.great": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A great night's sleep. You're ready for today."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una noche excelente. Listo para hoy."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ngủ rất ngon, sẵn sàng cho hôm nay."
+          }
+        }
+      }
+    },
+    "sleepv2.read.none": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing pulled your score down."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nada bajó tu puntuación."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không có gì kéo điểm xuống."
+          }
+        }
+      }
+    },
+    "sleepv2.read.hurt": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What lowered your score"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qué bajó tu puntuación"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Điều làm giảm điểm"
+          }
+        }
+      }
+    },
+    "sleepv2.read.points %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "−%lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "−%lld"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "−%lld"
+          }
+        }
+      }
+    },
+    "sleepv2.tip.latency": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Going to bed and waking at the same time every day, and putting screens away 30 minutes before bed, helps you fall asleep faster."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acostarte y levantarte a la misma hora cada día, y dejar las pantallas 30 minutos antes de dormir, ayuda a conciliar el sueño antes."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đi ngủ và thức dậy cùng giờ mỗi ngày, cất điện thoại 30 phút trước khi ngủ sẽ giúp vào giấc nhanh hơn."
+          }
+        }
+      }
+    },
+    "sleepv2.tip.wakings": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A dark, cool, quiet room helps you wake less. Go easy on drinks and caffeine in the evening."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una habitación oscura, fresca y silenciosa ayuda a despertarte menos. Modera las bebidas y la cafeína por la tarde."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phòng tối, mát và yên tĩnh giúp ít thức giấc hơn. Hạn chế uống nhiều nước và cà phê buổi tối."
+          }
+        }
+      }
+    },
+    "sleepv2.tip.rested": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waking up tired often means too little or irregular sleep. Try going to bed 30 minutes earlier."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Despertar cansado suele indicar poco sueño o un horario irregular. Prueba acostarte 30 minutos antes."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sáng dậy còn mệt thường do ngủ chưa đủ hoặc giờ ngủ thất thường. Thử đi ngủ sớm hơn 30 phút."
+          }
+        }
+      }
+    },
+    "sleepv2.tip.short": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You slept under 6 hours. Most adults need about 7–9 hours."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dormiste menos de 6 horas. La mayoría de adultos necesita unas 7–9 horas."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đêm qua bạn ngủ chưa tới 6 tiếng. Người trưởng thành thường cần khoảng 7–9 tiếng."
           }
         }
       }
