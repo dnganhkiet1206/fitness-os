@@ -130,6 +130,10 @@ struct MealDiaryBookTests {
     var deleteTouched = 1
     var remaining: [JSONValue] = [.object(["kcal": .number(50)])]
     var writeError: (any Error)?
+    var updateTouched = 1
+    var gateUpdate = false
+    var updateStarted = false
+    private var updateGate: CheckedContinuation<Void, Never>?
     var calls: [String] = []
     var ranges: [(String, String)] = []
 
@@ -145,6 +149,7 @@ struct MealDiaryBookTests {
     }
     func item(id: String) async throws -> JSONValue? {
       if snapshotFails { throw URLError(.badServerResponse) }
+      if let row = itemRows.first(where: { $0["id"]?.stringValue == id }) { return row }
       return .object(["id": .string(id), "meal_entry_id": .string("e1"), "servings": .number(1), "kcal": .number(100)])
     }
     func entry(id: String, userId: String) async throws -> JSONValue? {
@@ -158,8 +163,32 @@ struct MealDiaryBookTests {
     }
     func updateItem(id: String, _ row: [String: JSONValue]) async throws -> Int {
       log("updateItem \(id) \(row["servings"]?.doubleValue ?? -1) \(row["kcal"]?.doubleValue ?? -1)")
+      if gateUpdate {
+        updateStarted = true
+        await withCheckedContinuation { updateGate = $0 }
+      }
       if let writeError { throw writeError }
-      return 1
+      if updateTouched > 0 {
+        itemRows = itemRows.map { old in
+          guard old["id"]?.stringValue == id, case .object(var object) = old else { return old }
+          for (key, value) in row { object[key] = value }
+          return .object(object)
+        }
+        entryRows = entryRows.map { old in
+          guard case .object(var object) = old else { return old }
+          object["total_kcal"] = row["kcal"]
+          object["total_protein_g"] = row["protein_g"]
+          object["total_carbs_g"] = row["carbs_g"]
+          object["total_fat_g"] = row["fat_g"]
+          return .object(object)
+        }
+      }
+      return updateTouched
+    }
+
+    func releaseUpdate() {
+      updateGate?.resume()
+      updateGate = nil
     }
     func remainingItems(entryId: String) async throws -> [JSONValue] { remaining }
     func deleteEntry(id: String) async throws -> Int {
@@ -326,6 +355,66 @@ struct MealDiaryBookTests {
     #expect(await b.setServings(Self.item(), to: 2.5, online: true) == .done(undo: []))
     #expect(s.calls == ["updateItem i1 2.5 250.0", "updateEntry e1 50.0"])
     #expect(await b.setServings(Self.item(), to: 25, online: true) == .failed)
+  }
+
+  private func loadedBook(_ s: FakeSource, _ store: FakeStore) async -> MealDiaryBook {
+    s.entryRows = [MealDiaryRuleTests.entry("e1", type: "lunch", kcal: 100)]
+    s.itemRows = [MealDiaryRuleTests.item("i1", entry: "e1", kcal: 100)]
+    let b = Self.book(s, store)
+    await b.load()
+    return b
+  }
+
+  /// Optimistic: phase mang servings/kcal mới trong lúc server chưa trả;
+  /// gọi lần hai khi đang bay không ghi thêm.
+  @Test func setServingsShowsNewValueBeforeServerAnswers() async throws {
+    let s = FakeSource(), store = FakeStore()
+    let b = await loadedBook(s, store)
+    s.gateUpdate = true
+    let first = Task { await b.setServings(Self.item(), to: 2, online: true) }
+    while !s.updateStarted { await Task.yield() }
+    let optimistic = try #require(b.meals.first)
+    #expect(optimistic.kcal == 200)
+    #expect(optimistic.items.first?.servings == 2)
+    #expect(optimistic.items.first?.kcal == 200)
+    #expect(await b.setServings(Self.item(), to: 3, online: true) == .failed)
+    #expect(s.calls.filter { $0.hasPrefix("updateItem") }.count == 1)
+    s.releaseUpdate()
+    #expect(await first.value == .done(undo: []))
+    #expect(b.meals.first?.items.first?.servings == 2)
+    #expect(b.meals.first?.kcal == 200)
+  }
+
+  /// Lỗi trước khi server xác nhận ghi: rollback nguyên phase; retry ghi lại
+  /// đúng cùng giá trị tuyệt đối, không nhân đôi.
+  @Test func setServingsRollsBackOnFailureAndRetryWritesSameAbsoluteValue() async {
+    let s = FakeSource(), store = FakeStore()
+    let b = await loadedBook(s, store)
+    let before = b.phase
+    s.gateUpdate = true
+    s.writeError = URLError(.badServerResponse)
+    let first = Task { await b.setServings(Self.item(), to: 2, online: true) }
+    while !s.updateStarted { await Task.yield() }
+    #expect(b.meals.first?.items.first?.servings == 2)
+    s.releaseUpdate()
+    #expect(await first.value == .failed)
+    #expect(b.phase == before)
+
+    s.gateUpdate = false
+    s.writeError = nil
+    #expect(await b.setServings(Self.item(), to: 2, online: true) == .done(undo: []))
+    #expect(s.calls.filter { $0.hasPrefix("updateItem") } == ["updateItem i1 2.0 200.0", "updateItem i1 2.0 200.0"])
+    #expect(b.meals.first?.items.first?.servings == 2)
+  }
+
+  /// `nothingWritten` cũng rollback nguyên trạng.
+  @Test func setServingsRollsBackOnNothingWritten() async {
+    let s = FakeSource(), store = FakeStore()
+    let b = await loadedBook(s, store)
+    let before = b.phase
+    s.updateTouched = 0
+    #expect(await b.setServings(Self.item(), to: 2, online: true) == .nothingWritten)
+    #expect(b.phase == before)
   }
 
   /// Đóng sổ: lượt đọc về muộn không đổi màn.
