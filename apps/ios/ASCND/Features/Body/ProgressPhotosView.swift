@@ -34,6 +34,8 @@ struct ProgressPhotosView: View {
   @State private var checks: BodyChecksBook?
   /// "Ghi vào Số đo" từ một kết quả đo (09/11): mở màn ghi số đo, điền sẵn % mỡ.
   @State private var logging: LogBodyFat?
+  /// Thẻ khoá khi gói không có "Đo AI" (05/12; chỉ có hiệu lực khi khoá bật).
+  @State private var lockedBodyCheck = false
 
   struct LogBodyFat: Identifiable {
     let result: BodyCheck.Result
@@ -122,6 +124,7 @@ struct ProgressPhotosView: View {
       }
     }
     .sheet(item: $pair) { CompareSheet(book: book, pair: $0, unit: unit) }
+    .sheet(isPresented: $lockedBodyCheck) { LockedFeatureView(feature: .bodyCheck) }
     .sheet(item: $logging) { item in
       let userId = book.userId
       LogMeasurementView(
@@ -209,7 +212,13 @@ struct ProgressPhotosView: View {
     let busy = checks?.measuring.contains(p.id.lowercased()) == true
     if checks != nil {
       Button {
-        if let r { showResult(r) } else { Task { await measure(p) } }
+        if let r {
+          showResult(r)
+        } else if case .locked = PlanAccess.shared.access(.bodyCheck) {
+          lockedBodyCheck = true
+        } else {
+          Task { await measure(p) }
+        }
       } label: {
         HStack(spacing: 4) {
           if busy {
@@ -296,8 +305,12 @@ struct ProgressPhotosView: View {
     switch await checks.measure(
       photoId: p.id, jpeg: data, lang: lang, sex: profile?.sex, heightCm: profile?.heightCm, weightKg: profile?.weightKg)
     {
-    case .measured(let r): ConfirmAlert.ok(Self.detail(r))
-    case .notBody: ConfirmAlert.ok(String(localized: "photos.ai.notBody"))
+    case .measured(let r):
+      PlanAccess.shared.recordUse(.bodyCheck)
+      ConfirmAlert.ok(Self.detail(r))
+    case .notBody:
+      PlanAccess.shared.recordUse(.bodyCheck)
+      ConfirmAlert.ok(String(localized: "photos.ai.notBody"))
     case .failed(let f): ConfirmAlert.ok(WeeklyReviewView.failureText(f))
     }
   }

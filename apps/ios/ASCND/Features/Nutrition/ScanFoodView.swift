@@ -29,6 +29,8 @@ struct ScanFoodView: View {
   @State private var permission = AVCaptureDevice.authorizationStatus(for: .video)
   @State private var mode: AIFood.ScanMode = .food
   @State private var phase: Phase = .capture
+  /// Khoá theo gói, chốt lúc mở màn (05/12): lượt vừa dùng không khoá giữa chừng.
+  @State private var lockedAtOpen: Bool?
   @State private var picked: PhotosPickerItem?
   @State private var shutter = CameraShutter()
   @State private var rows: [Row] = []
@@ -67,7 +69,22 @@ struct ScanFoodView: View {
 
   private var cameraUsable: Bool { Self.hasCamera && permission == .authorized }
 
+  private var locked: Bool {
+    if let lockedAtOpen { return lockedAtOpen }
+    if case .locked = PlanAccess.shared.access(.scanFood) { return true }
+    return false
+  }
+
   var body: some View {
+    if locked {
+      LockedFeatureView(feature: .scanFood, freeTitle: String(localized: "locked.free.scanFood")) { dismiss() }
+        .onAppear { lockedAtOpen = true }
+    } else {
+      scanner.onAppear { if lockedAtOpen == nil { lockedAtOpen = false } }
+    }
+  }
+
+  private var scanner: some View {
     NavigationStack {
       Group {
         switch phase {
@@ -530,6 +547,7 @@ struct ScanFoodView: View {
         rows = AIFood.scannedItems(body).map { Row(item: $0) }
         editing = nil
         phase = .review(img)
+        PlanAccess.shared.recordUse(.scanFood)
       } catch {
         guard !Task.isCancelled else { return }
         phase = .failed(img, WeeklyReviewView.failureText(error))
