@@ -475,7 +475,8 @@ struct MealLogBar: View {
     }
     .background(Capsule().fill(.regularMaterial))
     .overlay(Capsule().strokeBorder(meal.opacity(0.55), lineWidth: 1.5))
-    .shadow(color: meal.opacity(0.12), radius: 10, y: 4)
+    // Bóng từ hình, không từ nội dung (05/12, "tụt fps") — xem `DSOuterShadow`.
+    .background { DSOuterShadow(shape: Capsule(), color: meal.opacity(0.12), radius: 10, y: 4) }
     .dsHaptic(.selection, trigger: open)
     .sheet(item: $open, onDismiss: onClose) { start in
       LogMealView(userId: userId, start: start)

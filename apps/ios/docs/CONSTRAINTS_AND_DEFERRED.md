@@ -844,8 +844,25 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
     đầy đủ (`KoaAccessibilityAuditTests`, job `a11y` chỉ chạy tay); HealthKit / VoiceOver trên iPhone thật; gộp PR,
     migration, deploy (cần Kiệt duyệt).
 
+- **Mượt khi cuộn: bỏ lớp vẽ ngoài màn hình ở nền giấy và bóng thẻ (05/12/2026, nhánh `claude/fps-smooth`, Kiệt: "tụt fps ở 1 số màn"):**
+  Chi phí cuộn nằm ở GPU / render server, không ở luồng chính. Hai nguồn lớn dùng chung trên nhiều màn:
+  (1) nền giấy `.ascndPage()` (64 màn) vẽ một elip cam rồi `.blur(radius: 100)` toàn màn → thay bằng `EllipticalGradient`
+  với điểm dừng theo đường Gauss (`WarmPaper.glow`), so trên macOS lệch trung bình 0,57/255, tối đa 3/255;
+  (2) `.shadow` đặt trên cả thẻ (kính `glassEffect` + chữ + ảnh) bắt GPU dựng lại cả thẻ ngoài màn hình mỗi khung →
+  thay bằng `DSOuterShadow` (bóng của riêng hình thẻ, khoét phần trong, đặt ở `.background`) trong `dsCard`,
+  `TodayDayBlock`, `TodayDayCard`, `YesterdayMealsCard`, viên bữa ăn ở `NutritionTab`.
+  - Kiểm: ảnh simulator trước / sau (Hôm nay sáng + tối, Performance, Tiến bộ, sheet Hồ sơ sáng + tối) lệch trung bình
+    < 1/255, tối đa ~30/255 (sheet: trừ hàng huy chương vốn xoay ngẫu nhiên); motion-audit, i18n-forensic,
+    xcstrings-plural xanh trên bản sao sạch.
+  - **NOT RUN — số hitch trên iPhone:** iPhone 16 Pro Max của Kiệt chạy iOS 27.2, máy chỉ có Xcode 26.6 →
+    `XCTOSSignpostMetric` lỗi `_data`, `XCTHitchMetric` trả 0 giả, `xctrace` (Animation Hitches) ra bản ghi rỗng /
+    "timed out waiting for device". Simulator không trả số hitch. Cần Xcode 27 để đo trước / sau.
+  - Chưa làm: `IntelligenceSheenText` (`TimelineView(.animation)` chạy mãi) — để sau khi PR #1087 (đổi tên / sửa
+    Intelligence) gộp, tránh đụng nhau; `.blur` vào màn ở `TodayEntrance` chưa có bằng chứng tốn → giữ nguyên.
+
 ## 5. Lịch sử thay đổi sổ
 
+- 05/12/2026: mượt khi cuộn — nền giấy bỏ blur 100 (gradient Gauss), bóng thẻ chỉ từ hình (`DSOuterShadow`); số hitch iPhone NOT RUN (iOS 27.2 > Xcode 26.6).
 - 04/12/2026: M8 ẩn thẻ hỏi thí nghiệm ở Hôm nay (giữ dữ liệu, không bao giờ kết luận khi thiếu ngày); hồi quy cuối chồng M1→M8.
 - 04/12/2026: M7 gỡ "Kể cho Koa" (đã không còn lối vào), tách `SpokenLogDisplay`, bỏ quyền micro / giọng nói; giữ `ai-log-parse`.
 - 04/12/2026: M6 ngừng chat chung: tắt mọi lối vào, Cài đặt › Dữ liệu AI (xem / xoá trí nhớ, tải), xuất thêm dữ liệu AI.

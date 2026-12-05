@@ -207,7 +207,11 @@ struct TodayDayBlock: View {
     .padding(18)
     .background { KoaCardBackground(dark: dark) }
     .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
-    .shadow(color: .black.opacity(dark ? 0.25 : 0.08), radius: 14, y: 8)
+    // Bóng từ hình, không từ nội dung (05/12, "tụt fps") — xem `DSOuterShadow`.
+    .background {
+      DSOuterShadow(
+        shape: RoundedRectangle(cornerRadius: 30, style: .continuous), color: .black.opacity(dark ? 0.25 : 0.08), radius: 14, y: 8)
+    }
     // Việc kế tiếp đổi → nhãn và viền trượt sang ống mới; ống dâng như chất lỏng.
     .animation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion), value: next)
     .task(id: line) { updatePraise(line) }

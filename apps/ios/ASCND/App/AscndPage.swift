@@ -28,15 +28,27 @@ struct WarmPaper: View {
       DS.Color.background.swiftUI
       if !reduceTransparency {
         GeometryReader { geo in
-          Ellipse()
-            .fill(DS.Color.metricOrangeGraphic.swiftUI.opacity(scheme == .dark ? 0.14 : 0.13))
-            .frame(width: geo.size.width * 1.4, height: geo.size.height * 0.6)
+          // 05/12 (Kiệt: "tụt fps"): trước đây là Ellipse + `.blur(radius: 100)` — bộ lọc nhoè cỡ
+          // cả màn, GPU chạy lại mỗi khung khi cuộn, ở 64 màn. Nay là gradient elip vẽ thẳng, cùng
+          // dáng quầng: khung 1,6× elip cũ, độ đậm giảm theo đường cong nhoè Gauss (so điểm ảnh
+          // với bản nhoè: lệch trung bình 0,6/255, tối đa 3/255).
+          EllipticalGradient(stops: Self.glow(alpha: scheme == .dark ? 0.14 : 0.13), center: .center)
+            .frame(width: geo.size.width * 1.4 * 1.6, height: geo.size.height * 0.6 * 1.6)
             .position(x: geo.size.width * 0.5, y: geo.size.height * 0.05)
-            .blur(radius: 100)
         }
       }
     }
     .ignoresSafeArea()
     .accessibilityHidden(true)
+  }
+
+  /// Độ đậm theo bán kính chuẩn hoá (0 tâm → 1 mép khung): ½·(1 + erf(z/√2)), mép elip cũ ở
+  /// 1/1,6, bề rộng chuyển 0,35 lần bán kính ấy — dáng của elip sau nhoè bán kính 100.
+  static func glow(alpha: Double) -> [Gradient.Stop] {
+    let color = DS.Color.metricOrangeGraphic.swiftUI
+    let levels: [Double] = [0.998, 0.993, 0.982, 0.957, 0.909, 0.830, 0.716, 0.576, 0.424, 0.284, 0.170, 0.091, 0]
+    return levels.enumerated().map { i, v in
+      Gradient.Stop(color: color.opacity(alpha * v), location: Double(i) / Double(levels.count - 1))
+    }
   }
 }

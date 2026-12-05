@@ -38,7 +38,10 @@ struct YesterdayMealsCard: View {
         RoundedRectangle(cornerRadius: 18, style: .continuous)
           .strokeBorder(DS.Color.foreground.swiftUI.opacity(0.08), lineWidth: 0.75)
       }
-      .shadow(color: .black.opacity(0.05), radius: 6, y: 2)
+      // Bóng từ hình, không từ nội dung (05/12, "tụt fps") — xem `DSOuterShadow`.
+      .background {
+        DSOuterShadow(shape: RoundedRectangle(cornerRadius: 18, style: .continuous), color: .black.opacity(0.05), radius: 6, y: 2)
+      }
       .contentShape(Rectangle())
     }
     .buttonStyle(TodayPressStyle())
