@@ -34,6 +34,8 @@ struct ProgressPhotosView: View {
   @State private var checks: BodyChecksBook?
   /// "Ghi vào Số đo" từ một kết quả đo (09/11): mở màn ghi số đo, điền sẵn % mỡ.
   @State private var logging: LogBodyFat?
+  /// Ảnh đang mở ở màn chi tiết (05/12).
+  @State private var detail: ProgressPhotos.Photo?
 
   struct LogBodyFat: Identifiable {
     let result: BodyCheck.Result
@@ -122,6 +124,16 @@ struct ProgressPhotosView: View {
       }
     }
     .sheet(item: $pair) { CompareSheet(book: book, pair: $0, unit: unit) }
+    .sheet(item: $detail) { p in
+      PhotoDetailSheet(
+        photo: p, url: book.url(p), pose: poseName(p.pose), checks: checks,
+        measure: { await measure(p) },
+        log: { r in
+          detail = nil
+          logging = LogBodyFat(result: r)
+        },
+        delete: { await delete(p) })
+    }
     .sheet(item: $logging) { item in
       let userId = book.userId
       LogMeasurementView(
@@ -143,98 +155,81 @@ struct ProgressPhotosView: View {
 
   // MARK: - Ô ảnh
 
+  /// Ô ảnh (làm lại 05/12, Kiệt: "sửa lại UI UX"): tư thế + ngày nằm trên ảnh (dải tối ở đáy), chỉ hiện
+  /// nhãn "~14%" khi đã ước tính. Chạm mở màn chi tiết — nơi ước tính, ghi vào Số đo và xoá. Hàng
+  /// tư thế · ngày · thùng rác dưới ảnh đã bỏ: nút xoá nằm sát lưới dễ chạm nhầm; xoá vẫn có ở
+  /// màn chi tiết, nhấn giữ (menu) và VoiceOver.
   private func cell(_ p: ProgressPhotos.Photo) -> some View {
     let isOn = selected.contains(p.id)
-    let when = p.date.map { $0.calendarDate.formatted(.dateTime.day().month(.abbreviated).locale(.app)) } ?? ""
-    return VStack(alignment: .leading, spacing: 0) {
-      ZStack(alignment: .topTrailing) {
-        // khung 4:5 cố định, ảnh lấp đầy và cắt theo khung (05/11: ảnh ngang tràn ra ngoài ô)
-        Color.clear
-          .aspectRatio(0.8, contentMode: .fit)
-          .overlay {
-            AsyncImage(url: book.url(p)) { phase in
-              if let image = phase.image {
-                image.resizable().scaledToFill()
-              } else {
-                DS.Color.secondary.swiftUI
-                  .overlay { Image(systemName: "photo").foregroundStyle(DS.Color.mutedForeground.swiftUI) }
-              }
-            }
+    let when = Self.when(p)
+    let result = checks?.result(for: p.id)
+    return Color.clear
+      .aspectRatio(0.8, contentMode: .fit)
+      .overlay { PhotoImage(url: book.url(p)) }
+      .overlay(alignment: .bottom) {
+        LinearGradient(colors: [.black.opacity(0), .black.opacity(0.6)], startPoint: .top, endPoint: .bottom)
+          .frame(height: 64)
+          .allowsHitTesting(false)
+      }
+      .overlay(alignment: .bottomLeading) {
+        VStack(alignment: .leading, spacing: 0) {
+          Text(verbatim: poseName(p.pose)).font(DS.TextStyle.footnote.weight(.semibold))
+          Text(verbatim: when).font(DS.TextStyle.caption).opacity(0.8)
+        }
+        .foregroundStyle(.white)
+        .padding(DS.Spacing.sm)
+      }
+      .overlay(alignment: .topLeading) {
+        if let result, !comparing {
+          Label {
+            Text(verbatim: BodyCheck.label(result)).monospacedDigit()
+          } icon: {
+            Image(systemName: "drop.halffull")
           }
-          .clipShape(RoundedRectangle(cornerRadius: DS.Radius.md))
-        if !comparing { bodyBadge(p) }
+          .font(DS.TextStyle.caption.weight(.semibold))
+          .foregroundStyle(.white)
+          .padding(.horizontal, 8)
+          .frame(minHeight: 26)
+          .background(.black.opacity(0.5), in: Capsule())
+          .padding(DS.Spacing.xs)
+        }
+      }
+      .overlay(alignment: .topTrailing) {
         if comparing {
           Image(systemName: isOn ? "checkmark.circle.fill" : "circle")
             .font(.title3)
             .foregroundStyle(isOn ? DS.Color.primary.swiftUI : .white)
+            .shadow(color: .black.opacity(0.4), radius: 3)
             .padding(DS.Spacing.xs)
-            .accessibilityHidden(true)
         }
       }
-      .contentShape(Rectangle())
-      .onTapGesture { if comparing { toggle(p) } }
-      .onLongPressGesture { if !comparing { confirm = p } }
+      .clipShape(RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous))
+      .overlay {
+        if isOn {
+          RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous)
+            .strokeBorder(DS.Color.primary.swiftUI, lineWidth: 3)
+        }
+      }
+      .contentShape(RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous))
+      .onTapGesture { if comparing { toggle(p) } else { detail = p } }
+      .contextMenu {
+        if !comparing {
+          Button(role: .destructive) { confirm = p } label: { Label("photos.delete.action", systemImage: "trash") }
+        }
+      }
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(Text(verbatim: "\(poseName(p.pose)) \(when)"))
-      .accessibilityAddTraits(comparing ? (isOn ? [.isButton, .isSelected] : .isButton) : .isImage)
-      .accessibilityAction { if comparing { toggle(p) } }
-      HStack {
-        Text(verbatim: poseName(p.pose)).font(DS.TextStyle.caption.weight(.semibold))
-        Spacer()
-        Text(verbatim: when).font(DS.TextStyle.caption).foregroundStyle(DS.Color.mutedForeground.swiftUI)
-        if !comparing {
-          Button {
-            confirm = p
-          } label: {
-            Image(systemName: "trash")
-              .font(.caption)
-              .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-              .frame(width: 44, height: 44)
-              .contentShape(Rectangle())
-          }
-          .buttonStyle(.plain)
-          .disabled(book.deleting != nil)
-          .accessibilityLabel(Text("photos.delete.a11y \(poseName(p.pose)) \(when)"))
-        }
-      }
-      .frame(minHeight: 44)
-    }
+      .accessibilityValue(Text(verbatim: result.map { String(localized: "photos.ai.result \(BodyCheck.range($0))") } ?? ""))
+      .accessibilityAddTraits(comparing ? (isOn ? [.isButton, .isSelected] : .isButton) : [.isButton, .isImage])
+      .accessibilityAction { if comparing { toggle(p) } else { detail = p } }
+      .accessibilityAction(named: Text("photos.delete.action")) { if !comparing { confirm = p } }
+  }
+
+  static func when(_ p: ProgressPhotos.Photo) -> String {
+    p.date.map { $0.calendarDate.formatted(.dateTime.day().month(.abbreviated).year().locale(.app)) } ?? ""
   }
 
   // MARK: - Đo cơ thể bằng AI (04/11)
-
-  /// Góc trên ảnh: "~18 %" khi đã đo (chạm xem khoảng + ghi chú), không thì nút "Đo AI".
-  @ViewBuilder private func bodyBadge(_ p: ProgressPhotos.Photo) -> some View {
-    let r = checks?.result(for: p.id)
-    let busy = checks?.measuring.contains(p.id.lowercased()) == true
-    if checks != nil {
-      Button {
-        if let r { showResult(r) } else { Task { await measure(p) } }
-      } label: {
-        HStack(spacing: 4) {
-          if busy {
-            ProgressView().controlSize(.mini).tint(.white)
-          } else {
-            Image(systemName: r == nil ? "sparkles" : "drop.halffull").font(.caption2.weight(.bold))
-          }
-          Text(verbatim: r.map(BodyCheck.label) ?? String(localized: "photos.ai.measure"))
-            .font(DS.TextStyle.caption.weight(.semibold))
-            .monospacedDigit()
-        }
-        .foregroundStyle(.white)
-        .padding(.horizontal, 8)
-        .frame(minHeight: 28)
-        .background(.black.opacity(0.55), in: Capsule())
-        .padding(DS.Spacing.xs)
-        .frame(minWidth: 44, minHeight: 44)
-        .contentShape(Rectangle())
-      }
-      .buttonStyle(.plain)
-      .disabled(busy)
-      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
-      .accessibilityLabel(Text(r.map { String(localized: "photos.ai.result.a11y \(BodyCheck.range($0))") } ?? String(localized: "photos.ai.measure")))
-    }
-  }
 
   /// Thẻ xu hướng: mỡ cơ thể ước tính theo các lần đo, đường nhỏ + thay đổi từ lần đầu.
   private func trendCard(_ t: BodyCheck.Trend) -> some View {
@@ -258,33 +253,11 @@ struct ProgressPhotosView: View {
     .accessibilityElement(children: .combine)
   }
 
-  /// Chạm nhãn "~18 %": xem khoảng / độ tin / ghi chú, và chọn ghi số ấy vào Số đo
-  /// (không tự ghi — ước tính từ ảnh, người dùng quyết).
-  private func showResult(_ r: BodyCheck.Result) {
-    ConfirmAlert.choose(
-      title: Self.detail(r),
-      choices: [
-        AlertChoice(title: String(localized: "photos.ai.log")) { logging = LogBodyFat(result: r) },
-        AlertChoice(title: String(localized: "common.ok"), role: .cancel),
-      ])
-  }
-
-  static func detail(_ r: BodyCheck.Result) -> String {
-    let conf: String =
-      switch r.confidence {
-      case .high: String(localized: "photos.ai.conf.high")
-      case .medium: String(localized: "photos.ai.conf.medium")
-      case .low: String(localized: "photos.ai.conf.low")
-      }
-    return [String(localized: "photos.ai.result \(BodyCheck.range(r))"), conf, r.note, String(localized: "photos.ai.disclaimer")]
-      .filter { !$0.isEmpty }.joined(separator: "\n\n")
-  }
-
   /// Tải đúng ảnh ấy (URL ký sẵn của ảnh) rồi gửi đi đo, kèm giới tính / cao / cân của hồ sơ làm gợi ý.
-  private func measure(_ p: ProgressPhotos.Photo) async {
+  /// `nil` = đo xong (kết quả vào `checks`); chuỗi = lý do chưa đo được, màn chi tiết hiện tại chỗ.
+  private func measure(_ p: ProgressPhotos.Photo) async -> String? {
     guard let checks, let url = book.url(p), let (data, _) = try? await URLSession.shared.data(from: url) else {
-      ConfirmAlert.ok(String(localized: "photos.ai.failed"))
-      return
+      return String(localized: "photos.ai.failed")
     }
     var profile: Profile?
     if let services {
@@ -296,9 +269,9 @@ struct ProgressPhotosView: View {
     switch await checks.measure(
       photoId: p.id, jpeg: data, lang: lang, sex: profile?.sex, heightCm: profile?.heightCm, weightKg: profile?.weightKg)
     {
-    case .measured(let r): ConfirmAlert.ok(Self.detail(r))
-    case .notBody: ConfirmAlert.ok(String(localized: "photos.ai.notBody"))
-    case .failed(let f): ConfirmAlert.ok(WeeklyReviewView.failureText(f))
+    case .measured: return nil
+    case .notBody: return String(localized: "photos.ai.notBody")
+    case .failed(let f): return WeeklyReviewView.failureText(f)
     }
   }
 
@@ -551,5 +524,181 @@ private struct CompareSheet: View {
         .foregroundStyle(DS.Color.foreground.swiftUI)
     }
     .accessibilityElement(children: .combine)
+  }
+}
+
+// MARK: - Ảnh (ô lưới + chi tiết)
+
+/// Ảnh ký sẵn, lấp khung; đang tải / hỏng thì nền xám + biểu tượng.
+private struct PhotoImage: View {
+  let url: URL?
+  var fit = false
+
+  var body: some View {
+    AsyncImage(url: url) { phase in
+      if let image = phase.image {
+        if fit { image.resizable().scaledToFit() } else { image.resizable().scaledToFill() }
+      } else {
+        DS.Color.secondary.swiftUI
+          .overlay { Image(systemName: "photo").foregroundStyle(DS.Color.mutedForeground.swiftUI) }
+      }
+    }
+  }
+}
+
+/// Màn chi tiết một ảnh (05/12, thay hộp thoại chữ "Estimated body fat… Confidence… OK"): ảnh lớn,
+/// thẻ ước tính % mỡ (khoảng to, độ tin bằng vạch + chữ, ghi chú của lần đo, lời nhắc "ước tính, không
+/// phải số đo"), nút chính "Ghi vào Số đo"; chưa ước tính thì một nút "Ước tính % mỡ" và lỗi hiện tại chỗ.
+/// Xoá ở cuối, hỏi lại trước khi xoá.
+private struct PhotoDetailSheet: View {
+  let photo: ProgressPhotos.Photo
+  let url: URL?
+  let pose: String
+  let checks: BodyChecksBook?
+  let measure: () async -> String?
+  let log: (BodyCheck.Result) -> Void
+  let delete: () async -> Void
+
+  @Environment(\.dismiss) private var dismiss
+  @State private var problem: String?
+  @State private var confirmDelete = false
+
+  private var result: BodyCheck.Result? { checks?.result(for: photo.id) }
+  private var busy: Bool { checks?.measuring.contains(photo.id.lowercased()) == true }
+
+  var body: some View {
+    NavigationStack {
+      ScrollView {
+        VStack(alignment: .leading, spacing: DS.Spacing.md) {
+          // Khung 4:5 cố định: ảnh đang tải / hỏng vẫn giữ chỗ, không làm màn nhảy.
+          Color.clear
+            .aspectRatio(0.8, contentMode: .fit)
+            .frame(maxWidth: .infinity, maxHeight: 440)
+            .overlay { PhotoImage(url: url, fit: true) }
+            .background(DS.Color.secondary.swiftUI)
+            .clipShape(RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous))
+            .accessibilityHidden(true)
+          if checks != nil { estimate }
+          Button(role: .destructive) {
+            confirmDelete = true
+          } label: {
+            Label("photos.delete.action", systemImage: "trash")
+              .font(DS.TextStyle.body)
+              .frame(maxWidth: .infinity, minHeight: 44)
+          }
+          .buttonStyle(.plain)
+          .foregroundStyle(DS.Color.destructive.swiftUI)
+        }
+        .padding(DS.Spacing.md)
+      }
+      .ascndPage()
+      .navigationTitle(Text(verbatim: "\(pose) · \(ProgressPhotosView.when(photo))"))
+      .navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarItem(placement: .cancellationAction) {
+          Button("common.close") { dismiss() }
+        }
+      }
+      .alert(Text("photos.delete.title"), isPresented: $confirmDelete) {
+        Button("common.cancel", role: .cancel) {}
+        Button("photos.delete.confirm", role: .destructive) {
+          Task {
+            await delete()
+            dismiss()
+          }
+        }
+      }
+    }
+    .presentationDragIndicator(.visible)
+  }
+
+  @ViewBuilder private var estimate: some View {
+    VStack(alignment: .leading, spacing: DS.Spacing.sm) {
+      HStack {
+        Text("photos.ai.trend")
+          .font(DS.TextStyle.footnote.weight(.semibold))
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        Spacer()
+        IntelligenceBadge(size: 12)
+      }
+      if let r = result {
+        Text(verbatim: BodyCheck.range(r))
+          .font(DS.TextStyle.number(40, .largeTitle).weight(.bold))
+          .accessibilityLabel(Text("photos.ai.result \(BodyCheck.range(r))"))
+        confidence(r.confidence)
+        if !r.note.isEmpty {
+          Label {
+            Text(verbatim: r.note).fixedSize(horizontal: false, vertical: true)
+          } icon: {
+            Image(systemName: "lightbulb").foregroundStyle(DS.Color.mutedForeground.swiftUI)
+          }
+          .font(DS.TextStyle.body)
+        }
+        Text("photos.ai.disclaimer")
+          .font(DS.TextStyle.caption)
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+          .fixedSize(horizontal: false, vertical: true)
+        Button {
+          log(r)
+        } label: {
+          Text("photos.ai.log")
+            .font(DS.TextStyle.headline)
+            .frame(maxWidth: .infinity, minHeight: 48)
+        }
+        .buttonStyle(.borderedProminent)
+        .buttonBorderShape(.capsule)
+        .tint(DS.Color.primary.swiftUI)
+      } else {
+        Text("photos.ai.intro")
+          .font(DS.TextStyle.body)
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+          .fixedSize(horizontal: false, vertical: true)
+        if let problem {
+          Label(problem, systemImage: "exclamationmark.circle")
+            .font(DS.TextStyle.footnote)
+            .foregroundStyle(DS.Color.destructive.swiftUI)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        Button {
+          problem = nil
+          Task { problem = await measure() }
+        } label: {
+          HStack(spacing: 8) {
+            if busy { ProgressView().tint(DS.Color.primaryForeground.swiftUI) }
+            Text(busy ? "photos.ai.measuring" : "photos.ai.measure")
+          }
+          .font(DS.TextStyle.headline)
+          .frame(maxWidth: .infinity, minHeight: 48)
+        }
+        .buttonStyle(.borderedProminent)
+        .buttonBorderShape(.capsule)
+        .tint(DS.Color.primary.swiftUI)
+        .disabled(busy)
+      }
+    }
+    .padding(DS.Spacing.card)
+    .dsCard()
+  }
+
+  /// Ba vạch như cột sóng + chữ "Độ tin: vừa" — độ tin không chỉ nói bằng chữ.
+  private func confidence(_ c: BodyCheck.Confidence) -> some View {
+    let level = c == .high ? 3 : c == .medium ? 2 : 1
+    let text: String =
+      switch c {
+      case .high: String(localized: "photos.ai.conf.high")
+      case .medium: String(localized: "photos.ai.conf.medium")
+      case .low: String(localized: "photos.ai.conf.low")
+      }
+    return HStack(spacing: 8) {
+      HStack(alignment: .bottom, spacing: 3) {
+        ForEach(1...3, id: \.self) { i in
+          RoundedRectangle(cornerRadius: 1.5)
+            .fill(i <= level ? DS.Color.foreground.swiftUI : DS.Color.ringTrack.swiftUI)
+            .frame(width: 5, height: CGFloat(5 + i * 4))
+        }
+      }
+      .accessibilityHidden(true)
+      Text(verbatim: text).font(DS.TextStyle.footnote)
+    }
   }
 }

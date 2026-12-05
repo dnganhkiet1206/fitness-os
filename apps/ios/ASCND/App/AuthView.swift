@@ -591,7 +591,8 @@ struct AuthLockup: View {
   /// Thưa (Kiệt 23/10: "logo chuyển đổi lâu hơn để nhìn hiếm hơn"): ASCND đứng 12 s, rồi
   /// Intelligence hiện 4 s, rồi về ASCND — lặp lại chừng nào màn còn mở.
   private func cycle() async {
-    guard alternates, !reduceMotion else { return }
+    // Kiệt 05/12: bỏ tên "ASCND Intelligence" — màn đăng nhập chỉ còn logo ASCND.
+    guard BrandLockup.revealsIntelligence, alternates, !reduceMotion else { return }
     while !Task.isCancelled {
       try? await Task.sleep(for: .seconds(12))
       guard !Task.isCancelled else { return }
