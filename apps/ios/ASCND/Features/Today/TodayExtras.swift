@@ -280,8 +280,11 @@ struct TodayExtras<Plan: View>: View {
       }
       // Apple Health chỉ ở Cài đặt (18/10, chủ dự án): Hôm nay không có thẻ Health —
       // đồng bộ tự chạy (mở app + nền), người dùng không phải nghĩ tới nó.
-      TodayMore(rows: moreRows, zoom: zoom)
-        .todayEntrance(4)
+      // Không còn hàng nào thì không để tiêu đề "Thêm về hôm nay" đứng một mình (05/12).
+      if !moreRows.isEmpty {
+        TodayMore(rows: moreRows, zoom: zoom)
+          .todayEntrance(4)
+      }
       // Huy chương gần đây ở tab Tiến bộ (GĐ3, Kiệt 21/10: không lặp giữa hai tab).
     }
     // Bữa / nước / ngủ đi qua outbox: hàng đợi vơi đi (server đã nhận) thì đọc
@@ -548,7 +551,14 @@ struct TodayExtras<Plan: View>: View {
         id: "activity", title: String(localized: "ar.title"), value: "\(m.closed)/\(m.rings.count)",
         action: { showsActivity = true }))
     }
-    // Phòng Koa: mở bằng chạm Koa ở dải đầu trang (D4, 04/12) — không lặp một hàng ở đây.
+    // Phòng Koa (buddy room): D4 (04/12) gỡ hàng này vì chạm Koa ở dải đầu trang cũng mở phòng — nhưng lối
+    // chạm-vào-Koa không ai thấy, phòng coi như mất (Kiệt 05/12: "fix lỗi bị mất thẻ buddy room"). Trả lại hàng.
+    if let mascot, case .ready = mascot.phase {
+      rows.append(.init(
+        id: "room", title: String(localized: "mr.title"),
+        value: String(localized: "mr.gains.points \(mascot.gains.points)"),
+        action: { roomSource = "room"; showsRoom = true }))
+    }
     return rows
   }
 
