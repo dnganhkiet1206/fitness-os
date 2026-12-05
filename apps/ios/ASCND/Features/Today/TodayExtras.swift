@@ -296,7 +296,8 @@ struct TodayExtras<Plan: View>: View {
         comeback = nil
         onStartWorkout?()
       }
-      .presentationDetents([.medium, .large])
+      // Cao vừa nội dung (04/12): detent nửa màn cố định để thừa khoảng trống trên / dưới.
+      .mediumSheet()
     }
     .sheet(isPresented: $showsPause) {
       if let flow {

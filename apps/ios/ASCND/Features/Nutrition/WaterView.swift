@@ -646,7 +646,8 @@ struct WaterManualSheet: View {
       }
     }
     .padding(DS.Spacing.lg)
-    .presentationDetents([.height(300)])
+    // Cao vừa nội dung (04/12), thay `.height(300)` đặt tay.
+    .mediumSheet()
     // Nền đặc màu trang (16/10, chủ dự án: thẻ trên bảng kính khó nhìn — như Ghi nhanh).
     .presentationBackground(DS.Color.background.swiftUI)
     .onAppear { focused = true }
