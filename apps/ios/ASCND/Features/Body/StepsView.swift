@@ -14,10 +14,13 @@ import SwiftUI
 /// nhớ theo tài khoản.
 struct StepsView: View {
   let book: StepsBook
+  /// Khối trên cùng khi mở từ hàng Kết quả của Tiến bộ (trạng thái + lời khuyên); `nil` ở lối khác.
+  var top: AnyView? = nil
 
   var body: some View {
     ScrollView {
       VStack(spacing: DS.Spacing.md) {
+        if let top { top }
         switch book.phase {
         case .loading:
           DSLoadingView()
@@ -166,7 +169,7 @@ struct StepsView: View {
               // Cột thấp nhất vẫn thấy được (`Math.max(3, h)`).
               y: .value("steps", max(top * 0.03, d.steps))
             )
-            .foregroundStyle(d.steps >= Double(goal) ? tint : tint.opacity(0.45))
+            .foregroundStyle(GoalStyle.tint(tint, reached: d.steps >= Double(goal)))
             .cornerRadius(4)
             .annotation(position: .top, spacing: 2) {
               Text(verbatim: Self.short(d.steps))

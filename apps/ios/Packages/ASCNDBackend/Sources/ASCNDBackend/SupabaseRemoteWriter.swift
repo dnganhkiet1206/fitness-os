@@ -41,6 +41,9 @@ public struct SupabaseRemoteWriter: RemoteWriter {
     // Đổi loại bữa sau khi lưu (Kiệt 22/10): `update meal_type` theo `id` + `user_id`
     // — gửi lại là cùng một giá trị, vô hại.
     MealLog.retypeKind: "meal_entries",
+    // Huỷ bữa vừa ghi (Kiệt 04/12): xoá bữa theo `id` + `user_id`; món đi theo
+    // (`ON DELETE CASCADE`). Bữa đã mất thì xoá không chạm hàng nào — vô hại.
+    MealLog.undoKind: "meal_entries",
     // Một lần đo (#527 `log-measurement`): upsert theo `(user_id, date)`, GHI
     // ĐÈ — như `applyOfflineWrite` `case 'measurement'`.
     MeasurementLog.kind: "body_measurements",
@@ -65,6 +68,7 @@ public struct SupabaseRemoteWriter: RemoteWriter {
   /// Xoá theo `id` + `user_id` (`use-library.ts:335`, `use-fitness-data.ts:746`).
   static func deletes(_ kind: String) -> Bool {
     kind == WorkoutSessionRecord.deleteKind || kind == PlanEdit.templateDeleteKind || kind == ExerciseEdit.deleteKind
+      || kind == MealLog.undoKind
   }
 
   /// Hàng mang `user_id` phải là của chủ bản ghi — không thì một bản ghi hỏng

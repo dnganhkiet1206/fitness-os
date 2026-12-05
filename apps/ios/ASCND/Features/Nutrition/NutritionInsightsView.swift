@@ -17,6 +17,8 @@ import SwiftUI
 /// ăn, đường mục tiêu nét đứt, chú giải; nhận xét không còn gạch đầu dòng.
 struct NutritionInsightsView: View {
   let book: NutritionInsightsBook
+  /// Khối trên cùng khi mở từ hàng Kết quả của Tiến bộ (trạng thái + lời khuyên); `nil` ở lối khác.
+  var top: AnyView? = nil
   @Environment(ProfileBook.self) private var profile: ProfileBook?
   @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -30,6 +32,7 @@ struct NutritionInsightsView: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: DS.Spacing.lg) {
+        if let top { top }
         content
       }
       .padding(DS.Spacing.md)
@@ -81,8 +84,8 @@ struct NutritionInsightsView: View {
           ? AnyLayout(VStackLayout(alignment: .leading, spacing: DS.Spacing.xs)) : AnyLayout(HStackLayout(spacing: DS.Spacing.md))
         keys {
           legend(MascotRoomView.signalColor(.meal), String(localized: "insights.legend.hit"))
-          legend(MascotRoomView.signalColor(.meal).opacity(0.35), String(localized: "insights.legend.miss"))
-          legend(DS.Color.mutedForeground.swiftUI.opacity(0.35), String(localized: "chart.notLogged"))
+          legend(GoalStyle.tint(MascotRoomView.signalColor(.meal), reached: false), String(localized: "insights.legend.miss"))
+          legend(GoalStyle.missing, String(localized: "chart.notLogged"))
         }
         .font(DS.TextStyle.caption)
         .foregroundStyle(DS.Color.mutedForeground.swiftUI)
@@ -152,8 +155,7 @@ struct NutritionInsightsView: View {
           y: .value("protein", g ?? top * 0.02)
         )
         .foregroundStyle(
-          g == nil ? DS.Color.mutedForeground.swiftUI.opacity(0.35)
-            : (g ?? 0) >= target ? accent : accent.opacity(0.35))
+          g == nil ? GoalStyle.missing : GoalStyle.tint(accent, reached: (g ?? 0) >= target))
         .cornerRadius(5)
         .annotation(position: .top, spacing: 2) {
           Text(verbatim: g.map { DiaryView.whole($0) + "g" } ?? "—")
@@ -217,13 +219,15 @@ struct InsightsRoute: Hashable {
 
 struct InsightsScreen: View {
   let userId: String
+  /// Khối trên cùng khi mở từ hàng Kết quả của Tiến bộ; `nil` ở lối khác.
+  var top: AnyView? = nil
   @Environment(AppServices.self) private var services
   @State private var book: NutritionInsightsBook?
 
   var body: some View {
     Group {
       if let book {
-        NutritionInsightsView(book: book)
+        NutritionInsightsView(book: book, top: top)
       } else {
         DSLoadingView()
       }

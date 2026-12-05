@@ -18,6 +18,8 @@ import SwiftUI
 struct SleepInsightsView: View {
   let book: SleepInsightsBook
   let lang: AppPreferences.Lang
+  /// Khối trên cùng khi mở từ hàng Kết quả của Tiến bộ (trạng thái + lời khuyên); `nil` ở lối khác.
+  var top: AnyView? = nil
 
   @State private var confirm: SleepInsights.Night?
   @State private var outcome: SleepInsightsBook.DeleteOutcome?
@@ -25,6 +27,7 @@ struct SleepInsightsView: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: DS.Spacing.md) {
+        if let top { top }
         switch book.phase {
         case .loading:
           DSLoadingView()
@@ -170,6 +173,8 @@ struct SleepInsightsView: View {
     let night: String
     let stage: Int
     let hours: Double
+    /// Đêm đủ mục tiêu: cả cột đậm; chưa đủ: nhạt.
+    let reached: Bool
   }
 
   private func chart(_ nights: [SleepInsights.Night], target: Double) -> some View {
@@ -178,9 +183,10 @@ struct SleepInsightsView: View {
     var segments: [Segment] = []
     for n in nights where n.stagesKnown {
       // Sâu ở đáy, REM giữa, nông trên (quy ước hypnogram).
-      segments.append(Segment(id: n.id + "d", night: label(n), stage: 0, hours: n.deepH))
-      segments.append(Segment(id: n.id + "r", night: label(n), stage: 1, hours: n.remH))
-      segments.append(Segment(id: n.id + "l", night: label(n), stage: 2, hours: n.lightH))
+      let hit = n.totalH >= target
+      segments.append(Segment(id: n.id + "d", night: label(n), stage: 0, hours: n.deepH, reached: hit))
+      segments.append(Segment(id: n.id + "r", night: label(n), stage: 1, hours: n.remH, reached: hit))
+      segments.append(Segment(id: n.id + "l", night: label(n), stage: 2, hours: n.lightH, reached: hit))
     }
     let unstaged = nights.filter { !$0.stagesKnown }
     let weekday = Dictionary(uniqueKeysWithValues: nights.map { n in
@@ -190,12 +196,14 @@ struct SleepInsightsView: View {
       ForEach(segments) { seg in
         BarMark(x: .value("night", seg.night), y: .value("h", seg.hours))
           .foregroundStyle(seg.stage == 0 ? Self.deep : seg.stage == 1 ? Self.rem : Self.light)
+          // Đêm chưa đủ mục tiêu nhạt cả cột (`GoalStyle`, Kiệt 04/12).
+          .opacity(seg.reached ? 1 : GoalStyle.below)
       }
       // Đêm không ai đo tầng: một cột một màu (tím của Giấc ngủ). Trước 29/10 là khung rỗng
       // — trông như cột chưa tải xong (Kiệt: "biểu đồ khó hiểu").
       ForEach(unstaged) { n in
         BarMark(x: .value("night", n.id), y: .value("h", n.totalH), width: .ratio(0.6))
-          .foregroundStyle(Self.whole)
+          .foregroundStyle(GoalStyle.tint(Self.whole, reached: n.totalH >= target))
           .cornerRadius(4)
       }
       // Số giờ trên đầu mỗi cột.

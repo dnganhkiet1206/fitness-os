@@ -5,6 +5,8 @@ import SwiftUI
 /// Đích của tab Tiến bộ (trước là Trợ lý).
 enum AssistantRoute: Hashable {
   case chat, steps, training, biometrics, sleep, goals, measure, photos, memory, trends, tools
+  /// "Dinh dưỡng 7 ngày" từ trang nhóm Dinh dưỡng (04/12: biểu đồ đạm chỉ còn ở màn này).
+  case nutrition
   /// GĐ3: huy chương, Cộng đồng (bỏ khỏi thanh tab).
   case awards, community
   /// Tiến bộ theo trạng thái (mock bản 10): chi tiết một nhóm. Cân nặng & số đo mở từ hàng
@@ -237,6 +239,8 @@ struct AssistantTab: View {
           if let biometrics { BiometricsView(book: biometrics) }
         case .sleep:
           if let sleep { SleepInsightsView(book: sleep, lang: lang) }
+        case .nutrition:
+          InsightsScreen(userId: flow.today.userId)
         case .goals:
           if let goals { SmartGoalsView(book: goals) }
         case .measure:
@@ -246,36 +250,17 @@ struct AssistantTab: View {
         case .memory:
           if let memory { CoachMemoryView(book: memory) }
         case .trends:
-          if let metrics {
-            ScrollView {
-              VStack(alignment: .leading, spacing: DS.Spacing.md) {
-                Text("assistant.trends").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
-                // Vì sao điểm như vậy (15/10, audit — Apple Health: chạm điểm xem yếu tố).
-                ReadinessFactors(
-                  makeBook: { services.makeReadinessBook(userId: flow.today.userId, date: readinessDate) }, lang: lang)
-                // D6 (04/12): trò chuyện chung đã ngừng — không còn nút "Hỏi Koa" từ biểu đồ.
-                MetricPanelView(book: metrics, signal: signal, lang: lang, onAsk: nil)
-              }
-              .padding(DS.Spacing.md)
-            }
-            .ascndPage()
-          }
+          if let metrics { trendsScreen(metrics, top: nil) }
         case .awards:
           if let awards {
             AwardsView(book: awards, lang: lang).todayZoom(ifFrom: moreSource == .awards ? "more.awards" : nil, in: heroZoom)
           }
         case .group(let g):
           if let r = progressResults?.first(where: { $0.group == g }) {
-            let detail = ProgressGroupView(
-              result: r, snapshot: progressSnapshot, week: koaWeek,
-              openTrends: metrics == nil ? nil : { path.append(.trends) },
-              openSteps: steps == nil ? nil : { path.append(.steps) },
-              openSleep: sleep == nil ? nil : { path.append(.sleep) },
-              refresh: refreshAll)
             if zoomGroup == g {
-              detail.todayZoom("ps.\(g.rawValue)", in: heroZoom)
+              groupScreen(r).todayZoom("ps.\(g.rawValue)", in: heroZoom)
             } else {
-              detail
+              groupScreen(r)
             }
           }
         case .community:
@@ -383,6 +368,55 @@ struct AssistantTab: View {
   /// Sau một lượt đồng bộ Apple Health (giờ chỉ ở Cài đặt, hoặc tự chạy khi ra
   /// tiền cảnh): tín hiệu, ô chỉ số và insight hôm nay đọc lại.
   /// Kéo để làm mới — tab và trang chi tiết nhóm cùng một lượt.
+  /// Màn "Xu hướng": yếu tố điểm hồi phục, bốn ô chỉ số và bảng 7 ngày. `top`: khối trạng thái khi mở
+  /// từ hàng Hồi phục của Kết quả.
+  private func trendsScreen(_ metrics: MetricHistoryBook, top: AnyView?) -> some View {
+    ScrollView {
+      VStack(alignment: .leading, spacing: DS.Spacing.md) {
+        Text("assistant.trends").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
+        if let top { top }
+        // Vì sao điểm như vậy (15/10, audit — Apple Health: chạm điểm xem yếu tố).
+        ReadinessFactors(
+          makeBook: { services.makeReadinessBook(userId: flow.today.userId, date: readinessDate) }, lang: lang)
+        // D6 (04/12): trò chuyện chung đã ngừng — không còn nút "Hỏi Koa" từ biểu đồ.
+        MetricPanelView(book: metrics, signal: signal, lang: lang, onAsk: nil)
+      }
+      .padding(DS.Spacing.md)
+    }
+    .ascndPage()
+  }
+
+  /// Hàng Kết quả / chữ A: Vận động, Giấc ngủ, Dinh dưỡng, Hồi phục mở THẲNG màn đầy đủ, trạng thái và
+  /// lời khuyên ở đầu (Kiệt 04/12: "Vào thẳng màn đầy đủ" — bỏ biểu đồ lặp xong, trang nhóm chỉ còn
+  /// vài dòng chữ). Tập luyện, Cơ thể (có nội dung riêng) và nhóm mà màn đầy đủ chưa dựng được: trang nhóm.
+  @ViewBuilder private func groupScreen(_ r: ProgressStatus.Result) -> some View {
+    // Không có dòng số: màn đầy đủ đã có ô số ấy (đạm TB, giờ ngủ TB, bước TB).
+    let head = ProgressStatusHeader(result: r, numbers: false)
+    switch r.group {
+    case .steps where steps != nil:
+      StepsView(book: steps!, top: AnyView(head))
+    case .sleep where sleep != nil:
+      SleepInsightsView(book: sleep!, lang: lang, top: AnyView(head))
+    case .recovery where metrics != nil:
+      trendsScreen(metrics!, top: AnyView(head))
+    case .nutrition:
+      InsightsScreen(
+        userId: flow.today.userId,
+        top: AnyView(VStack(alignment: .leading, spacing: DS.Spacing.md) {
+          head
+          if let s = progressSnapshot { ProgressNutritionRows(s: s, kcal: false) }
+        }))
+    default:
+      ProgressGroupView(
+        result: r, snapshot: progressSnapshot, week: koaWeek,
+        openTrends: metrics == nil ? nil : { path.append(.trends) },
+        openSteps: steps == nil ? nil : { path.append(.steps) },
+        openSleep: sleep == nil ? nil : { path.append(.sleep) },
+        openNutrition: { path.append(.nutrition) },
+        refresh: refreshAll)
+    }
+  }
+
   private func refreshAll() async {
     await progress?.load()
     await signal?.load()

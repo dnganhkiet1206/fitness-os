@@ -129,7 +129,11 @@ struct NutritionTab: View {
         calorieGoals = services?.makeSmartGoals(userId: userId, today: LocalDate(SystemWallClock().nowMillis(), in: .current))
         await calorieGoals?.load()
       }
-      if plans == nil { plans = services?.makeMealPlans(userId: userId) }
+      if plans == nil {
+        plans = services?.makeMealPlans(userId: userId)
+        // Dấu "có kế hoạch" của dải tuần và đích của lối kế hoạch ăn (04/12): đọc ngay, không đợi lần hiện sau.
+        await plans?.load()
+      }
       if grocery == nil { grocery = services?.makeGrocery(userId: userId) }
     }
     .onChange(of: today?.userId) { Task { await reload() } }
@@ -166,7 +170,7 @@ struct NutritionTab: View {
     // sang Kế hoạch ăn làm thanh nhảy lên / xuống — như dải tuần của Tập luyện.
     // Cùng khoảng trên như dải tuần của Tập luyện: hai trang của Performance khớp nhau khi đổi
     // trang, không bên cao bên thấp (Kiệt 03/12).
-    if let userId { dayStrip(userId).padding(.top, DS.Spacing.sm) }
+    if let userId { dayStrip(userId) }
     if let today { NutritionTodayCard(book: today) }
     // Gợi ý chỉnh calo ở ngay chỗ mục tiêu hiện (09/11, mock ①): chỉ khi ăn sát
     // mục tiêu mà cân vẫn lệch, và chưa "Để sau".
@@ -192,7 +196,7 @@ struct NutritionTab: View {
   /// đầy đủ — ô tìm, Của tôi / Gần đây — ở màn Thực phẩm, một chạm.
   @ViewBuilder private var moreSection: some View {
     sectionTitle(String(localized: "progress.more"))
-    if let plans { MealPlansPreview(book: plans) }
+    // Khối kế hoạch ăn đã lên dải tuần (Kiệt 04/12: bỏ khối, lối ở dải tuần như Tập luyện).
     if let userId {
       PlanShortcuts(userId: userId, grocery: grocery, supplements: books?.supplements)
     }
@@ -237,24 +241,83 @@ struct NutritionTab: View {
       .contentShape(Rectangle())
   }
 
-  /// Dải ngày chung (13/11): tuần T2→CN, hôm nay tô màu Bữa ăn (đang xem ở trang này), chấm = ngày đã
-  /// ghi bữa; chạm một ngày đã qua mở Nhật ký ngày ấy.
-  private func dayStrip(_ userId: String) -> some View {
+  /// Dải ngày chung (13/11): tuần T2→CN, hôm nay tô màu Bữa ăn. Từ 04/12 (Kiệt: "phần kế hoạch ăn
+  /// cũng làm tương tự như bên tập luyện để 2 bên trùng nhau") dải tuần làm như Tập luyện: cùng bộ dấu
+  /// (`weekDayPlanMarks`) có chú giải, chạm dải hay dòng gợi ý bên dưới mở kế hoạch ăn đang dùng (chưa có
+  /// thì danh sách kế hoạch, nơi tạo mới). Nhật ký ngày cũ mở bằng nút sổ tròn ở đầu trang.
+  @ViewBuilder private func dayStrip(_ userId: String) -> some View {
     let today = LocalDate(SystemWallClock().nowMillis(), in: .current)
+    let dates = WeekDay.week(of: today)
+    let marks = Self.marks(dates: dates, today: today, logged: loggedDays(today), planned: plannedDays)
+    let accent = MascotRoomView.signalColor(.meal)
+    planLink(userId) {
+      WeekDayStrip(
+        days: zip(dates, marks).map { WeekDay(date: $0, mark: $1) }, today: today, selected: today, accent: accent
+      )
+      .environment(\.weekDayPlanMarks, true)
+      .contentShape(Rectangle())
+      // Lề trên chỉ của dải (không phải của cả nhóm: chú giải và dòng gợi ý lệch xuống so với Tập luyện).
+      .padding(.top, DS.Spacing.sm)
+    }
+    .buttonStyle(.plain)
+    .accessibilityHint(Text("nutrition.plan.open"))
+    .accessibilityIdentifier("nutrition.week")
+    WeekMarkLegend(
+      items: [
+        (.done, String(localized: "nutrition.legend.logged")), (.planned, String(localized: "nutrition.legend.planned")),
+        (.missed, String(localized: "nutrition.legend.missed")),
+      ], tint: accent)
+    // Gợi ý dải tuần bấm được, như dòng "Chạm vào tuần để mở kế hoạch tuần" của Tập luyện.
+    planLink(userId) {
+      HStack(spacing: 3) {
+        Text("nutrition.plan.hint")
+        Image(systemName: "chevron.right").font(.caption2.weight(.semibold))
+      }
+      .font(DS.TextStyle.caption)
+      .foregroundStyle(accent)
+      .frame(maxWidth: .infinity)
+      .frame(minHeight: 32)
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .padding(.top, -DS.Spacing.xs)
+    .accessibilityIdentifier("nutrition.plan.hint")
+  }
+
+  /// Ngày đã ghi bữa trong tuần.
+  private func loggedDays(_ today: LocalDate) -> Set<LocalDate> {
     var logged: Set<LocalDate> = []
     if case .ready(let rows)? = week?.phase { for r in rows where r.kcal > 0 { logged.insert(r.date) } }
     // hôm nay: theo bữa đã có ở danh sách của tab (kể cả bữa đang chờ gửi), không đợi `daily_logs`
     if case .ready(let list)? = meals?.phase, !list.isEmpty { logged.insert(today) }
-    return WeekDayStrip(
-      days: WeekDay.week(of: today).map { WeekDay(date: $0, mark: logged.contains($0) ? .done : .none) },
-      today: today, selected: today, accent: MascotRoomView.signalColor(.meal)
-    ) { d, cell in
-      if d.date == today {
-        cell
-      } else {
-        NavigationLink(value: DiaryRoute(userId: userId, date: d.date)) { cell }
-          .buttonStyle(TodayPressStyle())
-      }
+    return logged
+  }
+
+  /// Ngày trong tuần (0 = thứ Hai, như `MealPlans.dayIndex`) có món trong một kế hoạch ăn.
+  private var plannedDays: Set<Int> {
+    guard let plans, case .ready(let list) = plans.phase else { return [] }
+    return Set((0..<7).filter { MealPlans.activePlan(list, fill: plans.fill, day: $0) != nil })
+  }
+
+  /// Dấu từng ngày: đã ghi → đặc; ngày đã qua chưa ghi → nét đứt; hôm nay / sắp tới có món theo kế
+  /// hoạch → vòng; còn lại không dấu.
+  static func marks(dates: [LocalDate], today: LocalDate, logged: Set<LocalDate>, planned: Set<Int>) -> [WeekDay.Mark] {
+    dates.enumerated().map { i, d in
+      if logged.contains(d) { return .done }
+      if d.daysSinceEpoch < today.daysSinceEpoch { return .missed }
+      return planned.contains(i) ? .planned : .none
+    }
+  }
+
+  /// Lối mở kế hoạch ăn có món cho hôm nay (như Kế hoạch tuần của Tập luyện); chưa có thì danh sách
+  /// kế hoạch (tạo mới ở đó).
+  @ViewBuilder private func planLink<Label: View>(_ userId: String, @ViewBuilder label: () -> Label) -> some View {
+    if let plans, case .ready(let list) = plans.phase,
+      let p = MealPlans.activePlan(list, fill: plans.fill, day: MealPlans.dayIndex(Date()))
+    {
+      NavigationLink(value: MealPlanRoute(userId: userId, planId: p.id, plan: p), label: label)
+    } else {
+      NavigationLink(value: MealPlansRoute(userId: userId), label: label)
     }
   }
 
@@ -275,9 +338,10 @@ struct NutritionTab: View {
     async let card: Void = loadToday()
     async let goals: Void? = calorieGoals?.load()
     async let days: Void? = week?.load()
+    async let planList: Void? = plans?.load()
     await meals?.load()
     await card
-    _ = await (goals, days)
+    _ = await (goals, days, planList)
   }
 
   private func loadToday() async { await today?.load() }

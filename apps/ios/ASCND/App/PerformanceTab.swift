@@ -53,6 +53,9 @@ enum PerformancePage: String, Hashable, CaseIterable {
   /// Trang đang hiện đã cuộn qua tiêu đề (hàng nút đang ghim). Đổi trang khi đang ghim thì trang mới
   /// cũng cuộn tới chỗ ghim, không nhảy về đầu (Kiệt 03/12) — `performanceScrollSync`.
   var collapsed = false
+  /// Độ cuộn của trang đang hiện. Đổi trang khi chưa ghim thì trang mới cuộn tới đúng độ này, để
+  /// tiêu đề và hàng nút đứng yên (Kiệt 04/12: trang kia giữ chỗ cuộn cũ → mất tiêu đề, hàng nút nhảy).
+  var offset: CGFloat = 0
   private var userId: String?
 
   var order: [PerformancePage] { [first, first.other] }
@@ -174,7 +177,8 @@ extension View {
 
   /// `ScrollView` của một trang Performance: báo trang đã cuộn qua tiêu đề chưa (`pin` = độ cuộn mà
   /// hàng nút bắt đầu ghim); khi trang được chọn mà trang trước đang ghim, cuộn tới `pin` (nếu chưa
-  /// cuộn sâu hơn) để hàng nút đứng yên chỗ cũ. Ngoài Performance: không làm gì.
+  /// cuộn sâu hơn) để hàng nút đứng yên chỗ cũ; trang trước chưa ghim thì cuộn về đúng độ cuộn của
+  /// nó (04/12). Ngoài Performance: không làm gì.
   func performanceScrollSync(pin: CGFloat) -> some View { modifier(PerformanceScrollSync(pin: pin)) }
 }
 
@@ -192,15 +196,29 @@ private struct PerformanceScrollSync: ViewModifier {
         .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, y in
           offset = y
           let now = pin > 0 && y >= pin - 1
-          if shown, nav.collapsed != now { nav.collapsed = now }
+          if shown {
+            if nav.collapsed != now { nav.collapsed = now }
+            nav.offset = y
+          }
         }
         // Trang ẩn cuộn sẵn ngay khi trang đang hiện ghim — lúc được chọn đã đúng chỗ, không chớp
         // tiêu đề ở đỉnh trong vài khung đầu (soát 03/12). Lúc được chọn: kiểm lại lần nữa.
         .onChange(of: nav.collapsed) { _, now in if !shown, now { catchUp() } }
-        .onChange(of: shown) { _, now in if now, nav.collapsed { catchUp() } }
+        .onChange(of: shown) { _, now in if now { align(to: nav) } }
     } else {
       content
     }
+  }
+
+  /// Lúc trang được chọn: đang ghim thì như `catchUp`; chưa ghim thì cuộn về đúng độ cuộn của trang
+  /// vừa rời (thường là đỉnh), kể cả khi trang này đang cuộn sâu hơn từ lần trước.
+  private func align(to nav: PerformanceNav) {
+    if nav.collapsed { catchUp(); return }
+    let target = min(max(nav.offset, 0), max(pin - 1, 0))
+    guard abs(offset - target) > 1 else { return }
+    var t = Transaction()
+    t.disablesAnimations = true
+    withTransaction(t) { position.scrollTo(y: target) }
   }
 
   private func catchUp() {

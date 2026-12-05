@@ -46,3 +46,25 @@ struct ChartHeader<Title: View>: View {
     }
   }
 }
+
+/// One colour rule for every goal mark in the app: a day, bar or ring that has not reached its
+/// goal is drawn in the pale tint, a reached one in the full tint, and a day with no data in grey.
+///
+/// Quy ước chung (Kiệt 04/12: "chưa đạt mục tiêu thì chưa sáng, tất cả phải như vậy"). Trước đó
+/// mỗi nơi một kiểu: Vận động nhạt 0.45, Dinh dưỡng 0.35, Giấc ngủ và Tổng kết tuần luôn đậm,
+/// vòng Kết quả luôn đậm kể cả khi "Cần chú ý". Biểu đồ không có mục tiêu (nhịp tim, sẵn sàng —
+/// đường ngang là trung bình) không theo quy ước này.
+enum GoalStyle {
+  /// Độ đậm của phần chưa đạt.
+  static let below = 0.4
+
+  static func tint(_ color: Color, reached: Bool) -> Color { reached ? color : color.opacity(below) }
+
+  /// Màu ngày chưa ghi.
+  static var missing: Color { DS.Color.mutedForeground.swiftUI.opacity(0.35) }
+
+  /// kcal một ngày "đạt" khi trong ±10% mục tiêu — cùng cách đếm ngày đạt của `MetricAnalysis`.
+  static func kcalReached(_ v: Double, target: Double) -> Bool {
+    target > 0 && v >= target * 0.9 && v <= target * 1.1
+  }
+}

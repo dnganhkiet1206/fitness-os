@@ -344,6 +344,24 @@ struct MealLoggerTests {
     #expect(!l.edit(l.items[0].id, kcal: "-1", protein: "", carbs: "", fat: ""))
   }
 
+  /// Kiệt 04/12: hàng "Ghi nhanh bữa quen" ghi rõ tên bữa, nên chạm là lưu đúng bữa ấy — trước
+  /// đây mọi hàng đều vào bữa theo giờ (tối thì vào bữa tối).
+  @Test func repeatKeepingTypeSavesIntoTheRowsMeal() async throws {
+    let f = FakeFoods()
+    f.mealRows = [.object([
+      "id": .string("e1"), "meal_type": .string("breakfast"), "date_time": .string("2026-10-08T01:00:00.000Z"),
+      "meal_entry_items": .array([.object(["food_name": .string("Phở"), "servings": .number(1), "kcal": .number(450)])]),
+    ])]
+    let o = MealOutbox()
+    let l = Self.logger(f, o, meal: "dinner")
+    await l.loadRecents()
+    let meal = try #require(l.recentMeals.first)
+    l.repeatMeal(meal, keepingType: true)
+    #expect(l.mealType == "breakfast")
+    #expect(await l.save(online: true) == .queued(online: true))
+    #expect(await o.entries.first?.payload["meal_type"] == .string("breakfast"))
+  }
+
   /// "Ăn như hôm qua" (17/10): bữa của HÔM QUA (giờ Hà Nội), cũ → mới, không gộp
   /// bữa trùng; bỏ bữa 0 kcal; hôm nay đã ghi thì không đề nghị.
   @Test func yesterdayMealsOnlyWhenTodayIsEmpty() {
@@ -371,6 +389,71 @@ struct MealLoggerTests {
 
   /// Chép: mỗi bữa hôm qua thành một bữa hôm nay (loại bữa, món, khẩu phần),
   /// vào hàng đợi một lần; chạm lần hai không chép đôi.
+  /// "Ăn lại" nhiều bữa liền (04/12): sau "Ăn như hôm qua" hay một bữa, `startNext` cho ghi tiếp.
+  @Test func startNextAllowsAnotherRepeat() async throws {
+    let f = FakeFoods()
+    f.mealRows = [
+      .object([
+        "id": .string("d"), "meal_type": .string("dinner"), "date_time": .string("2026-10-08T12:00:00.000Z"),
+        "meal_entry_items": .array([.object(["food_name": .string("Cá kho"), "servings": .number(1), "kcal": .number(300)])]),
+      ]),
+      .object([
+        "id": .string("b"), "meal_type": .string("breakfast"), "date_time": .string("2026-10-08T01:00:00.000Z"),
+        "meal_entry_items": .array([.object(["food_name": .string("Phở"), "servings": .number(1), "kcal": .number(450)])]),
+      ]),
+    ]
+    let o = MealOutbox()
+    let l = Self.logger(f, o)
+    await l.loadRecents()
+    let meals = l.recentMeals
+    #expect(meals.count == 2)
+    #expect(await l.copyYesterday(online: true) == .queued(online: true))
+    // Trước 04/12: sổ đã lưu nên hàng "Ăn lại" không ghi được gì.
+    l.repeatMeal(meals[0])
+    #expect(l.items.isEmpty)
+    l.startNext()
+    l.repeatMeal(meals[0])
+    #expect(await l.save(online: true) == .queued(online: true))
+    l.startNext()
+    l.repeatMeal(meals[1])
+    #expect(await l.save(online: true) == .queued(online: true))
+    #expect(await o.entries.count == 4)
+  }
+
+  /// Bấm lại để hoàn tác (Kiệt 04/12): huỷ một bữa "Ăn lại", và huỷ cả lần "Ăn như hôm qua" thì
+  /// hàng ấy quay lại. Id sổ không ghi thì bỏ qua.
+  @Test func undoQueuesOneUndoPerMeal() async throws {
+    let f = FakeFoods()
+    f.mealRows = [
+      .object([
+        "id": .string("d"), "meal_type": .string("dinner"), "date_time": .string("2026-10-08T12:00:00.000Z"),
+        "meal_entry_items": .array([.object(["food_name": .string("Cá kho"), "servings": .number(1), "kcal": .number(300)])]),
+      ])
+    ]
+    let o = MealOutbox()
+    let l = Self.logger(f, o)
+    await l.loadRecents()
+    let yesterday = l.yesterdayMeals
+    #expect(await l.undo(["nope"], online: true) == .unavailable)
+    #expect(await l.copyYesterday(online: true) == .queued(online: true))
+    let copied = l.copiedIds
+    #expect(copied.count == yesterday.count)
+    l.startNext()
+    l.repeatMeal(l.recentMeals[0])
+    #expect(await l.save(online: true) == .queued(online: true))
+    let meal = try #require(l.savedId)
+    l.startNext()
+    #expect(await l.undo([meal], online: true) == .queued(online: true))
+    #expect(await l.undo([meal], online: true) == .unavailable)
+    #expect(l.yesterdayMeals.isEmpty)
+    #expect(await l.undo(copied, online: true) == .queued(online: true))
+    #expect(l.yesterdayMeals == yesterday)
+    #expect(l.copiedIds.isEmpty)
+    let entries = await o.entries
+    #expect(entries.filter { $0.kind == MealLog.undoKind }.compactMap { $0.payload["id"]?.stringValue } == [meal] + copied)
+    #expect(entries.filter { $0.kind == MealLog.undoKind }.allSatisfy(MealLog.isUndoRow))
+  }
+
   @Test func copyYesterdayEnqueuesEachMealOnce() async throws {
     let f = FakeFoods()
     f.mealRows = [

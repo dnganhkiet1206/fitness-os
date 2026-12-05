@@ -405,8 +405,10 @@ public final class MealPlanBook {
     }
     let queued = try? await store?.pending(userId: userId)
     guard server != nil || queued != nil else { return nil }
+    let undone = MealLog.undoneIds(queued ?? [], userId: userId)
     return MealDiary.merge(
-      server: server ?? [], pending: MealLog.pendingMeals(queued ?? [], userId: userId, window: range))
+      server: (server ?? []).filter { !undone.contains($0.id) },
+      pending: MealLog.pendingMeals(queued ?? [], userId: userId, window: range))
   }
 
   public func isLoggedToday(_ meal: String, day: Int) -> Bool {

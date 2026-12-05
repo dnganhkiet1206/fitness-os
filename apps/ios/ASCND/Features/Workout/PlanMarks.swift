@@ -49,3 +49,53 @@ struct PlanIconBadge: View {
       .accessibilityHidden(true)
   }
 }
+
+/// Chú giải bộ dấu của dải tuần, dùng chung cho Tập luyện và Dinh dưỡng (Kiệt 04/12: "thêm chú thích
+/// bên mục dinh dưỡng tương tự như bên tập luyện"). Một hàng khi vừa; chữ to (cỡ trợ năng) thì lưới hai
+/// cột — ép một hàng thì hàng rộng hơn màn hình và kéo cả trang tràn ngang (soát AX3 20/11).
+struct WeekMarkLegend: View {
+  /// Các mục theo thứ tự hiện: dấu + chữ đã bản địa hoá.
+  let items: [(mark: WeekDay.Mark, label: String)]
+  let tint: Color
+
+  var body: some View {
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: 10) {
+        ForEach(items.indices, id: \.self) { item(items[$0]) }
+      }
+      .lineLimit(1)
+      .minimumScaleFactor(0.8)
+      Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 4) {
+        ForEach(Array(stride(from: 0, to: items.count, by: 2)), id: \.self) { i in
+          GridRow {
+            item(items[i])
+            if i + 1 < items.count { item(items[i + 1]) }
+          }
+        }
+      }
+    }
+    .font(DS.TextStyle.caption)
+    .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+    .frame(maxWidth: .infinity)
+    .padding(.bottom, DS.Spacing.xs)
+    .accessibilityHidden(true)
+  }
+
+  /// Một mục — đúng dấu và cỡ của chú giải ở Kế hoạch tuần (Kiệt 28/11: "giống nhau").
+  private func item(_ it: (mark: WeekDay.Mark, label: String)) -> some View {
+    HStack(spacing: 4) {
+      PlanDayMark(status: Self.status(it.mark), tint: tint, muted: DS.Color.mutedForeground.swiftUI, size: 9)
+      Text(verbatim: it.label)
+    }
+  }
+
+  static func status(_ m: WeekDay.Mark) -> DayStatus {
+    switch m {
+    case .done: .done
+    case .planned: .todo
+    case .missed: .missed
+    case .rest: .rest
+    case .none: .unplanned
+    }
+  }
+}

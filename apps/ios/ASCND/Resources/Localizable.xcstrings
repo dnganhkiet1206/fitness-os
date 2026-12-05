@@ -4579,29 +4579,6 @@
         }
       }
     },
-    "ps.m.protein": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Protein"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Đạm"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Proteína"
-          }
-        }
-      }
-    },
     "ps.m.kcal": {
       "extractionState": "manual",
       "localizations": {
@@ -4625,6 +4602,29 @@
         }
       }
     },
+    "ps.nutrition.more": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daily protein against your target"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đạm mỗi ngày so với mục tiêu"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proteína diaria frente a tu objetivo"
+          }
+        }
+      }
+    },
     "ps.m.water": {
       "extractionState": "manual",
       "localizations": {
@@ -4644,29 +4644,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Agua"
-          }
-        }
-      }
-    },
-    "ps.m.days": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Days with meals logged"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ngày có ghi bữa"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Días con comidas registradas"
           }
         }
       }
@@ -60968,19 +60945,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eat again"
+            "value": "Quick log your usual meals"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Comer de nuevo"
+            "value": "Registra rápido tus comidas habituales"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ăn lại"
+            "value": "Ghi nhanh bữa quen"
           }
         }
       }
@@ -61073,6 +61050,75 @@
           "stringUnit": {
             "state": "translated",
             "value": "Đã ghi bữa"
+          }
+        }
+      }
+    },
+    "quicklog.again.hint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap to log, tap again to undo"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toca para registrar, otra vez para deshacer"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chạm để ghi, chạm lại để hoàn tác"
+          }
+        }
+      }
+    },
+    "quicklog.again.undo.hint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap again to undo"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toca de nuevo para deshacer"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chạm lần nữa để hoàn tác"
+          }
+        }
+      }
+    },
+    "quicklog.again.undone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undone"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deshecho"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã hoàn tác"
           }
         }
       }
@@ -83291,6 +83337,121 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chạm vào tuần để mở kế hoạch tuần"
+          }
+        }
+      }
+    },
+    "nutrition.legend.logged": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logged"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Registrado"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã ghi"
+          }
+        }
+      }
+    },
+    "nutrition.legend.missed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not logged"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin registrar"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa ghi"
+          }
+        }
+      }
+    },
+    "nutrition.legend.planned": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planned"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planificado"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Có kế hoạch"
+          }
+        }
+      }
+    },
+    "nutrition.plan.hint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap the week to open your meal plan"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toca la semana para abrir tu plan de comidas"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chạm vào tuần để mở kế hoạch ăn"
+          }
+        }
+      }
+    },
+    "nutrition.plan.open": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens your meal plan"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre tu plan de comidas"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở kế hoạch ăn"
           }
         }
       }

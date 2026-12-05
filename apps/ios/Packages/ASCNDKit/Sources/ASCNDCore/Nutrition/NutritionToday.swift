@@ -217,7 +217,7 @@ public final class NutritionTodayBook {
       // Đọc hàng đợi SAU server, như nhật ký bữa: hàng gửi xong giữa hai lượt đã nằm trong `daily_logs`.
       let queued = (try? await pendingWrites?.pending(userId: userId)) ?? []
       guard !closed else { return }
-      let pending = MealLog.pendingMeals(queued, userId: userId, window: DailyLog.dayRange(today, in: timeZone))
+      let pending = MealLog.pendingTotals(queued, userId: userId, window: DailyLog.dayRange(today, in: timeZone))
       phase = .ready(NutritionToday.adding(NutritionToday.totals(rows.first), pending: pending))
     } catch {
       guard !closed else { return }
