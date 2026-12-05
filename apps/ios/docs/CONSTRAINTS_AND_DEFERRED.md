@@ -854,6 +854,8 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
   - Kiểm: ảnh simulator trước / sau (Hôm nay sáng + tối, Performance, Tiến bộ, sheet Hồ sơ sáng + tối) lệch trung bình
     < 1/255, tối đa ~30/255 (sheet: trừ hàng huy chương vốn xoay ngẫu nhiên); motion-audit, i18n-forensic,
     xcstrings-plural xanh trên bản sao sạch.
+  - Ảnh chuẩn `todayDayCardMeal.light`, `todayDayCardWater.light` ghi lại từ CI (run 47493121213): lệch chỉ ở viền
+    khử răng cưa 1 điểm ảnh của mép thẻ và quầng bóng (tối đa 24/255) vì bóng mới khoét phần trong hình.
   - **NOT RUN — số hitch trên iPhone:** iPhone 16 Pro Max của Kiệt chạy iOS 27.2, máy chỉ có Xcode 26.6 →
     `XCTOSSignpostMetric` lỗi `_data`, `XCTHitchMetric` trả 0 giả, `xctrace` (Animation Hitches) ra bản ghi rỗng /
     "timed out waiting for device". Simulator không trả số hitch. Cần Xcode 27 để đo trước / sau.
