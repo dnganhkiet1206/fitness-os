@@ -873,6 +873,7 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
 ## 5. Lịch sử thay đổi sổ
 
 - 05/12/2026: ghi giấc ngủ — thẻ chú thích viết lại cho người dùng ("Đêm qua của bạn": một câu nhận xét, thanh Kém/Tạm/Khá/Tốt có chấm điểm, "Điều làm giảm điểm", một mẹo vệ sinh giấc ngủ phổ thông cho điều nặng nhất; bỏ "Bắt đầu 10 / luật cố định / không dùng AI"); nút chọn thành ô riêng đều nhau, ô chọn tô tím đặc; thẻ ảnh trên cùng co theo độ cuộn (236 → 138) rồi ghim, nút đóng + "Đêm qua" + điểm luôn thấy.
+- 05/12/2026: bảng so sánh gói — cột gói đang chọn tô một khối bo tròn liền (trước: ô giữa vuông, ô đầu / cuối tròn), cột rộng hơn để "20/ngày" không bị cắt, icon tính năng vẽ lại (ô chuyển sắc, ký hiệu đúng nghĩa), dấu ✓ thành biểu tượng tròn xanh.
 - 05/12/2026: ghi giấc ngủ bằng 3 câu + thẻ giải thích điểm (không AI, không điểm mặc định); gói giả định + khoá theo gói chỉ ở UI, Release chưa khoá.
 
 - 04/12/2026: M8 ẩn thẻ hỏi thí nghiệm ở Hôm nay (giữ dữ liệu, không bao giờ kết luận khi thiếu ngày); hồi quy cuối chồng M1→M8.
