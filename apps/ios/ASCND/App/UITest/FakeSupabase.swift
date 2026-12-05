@@ -134,6 +134,9 @@
         for var row in incoming {
           if row["id"] == nil { row["id"] = .string(UUID().uuidString.lowercased()) }
           if row["created_at"] == nil { row["created_at"] = .string(Self.iso(Date())) }
+          // Như trigger `updated_at` của Postgres: ghi điều kiện theo `updated_at` (dựng lại
+          // `daily_logs`) cần mốc này; thiếu thì mỗi lần dựng lại chèn thêm một hàng (04/12).
+          row["updated_at"] = .string(Self.iso(Date()))
           if upsert, let i = rows.firstIndex(where: { r in conflict.allSatisfy { r[$0] != nil && r[$0] == row[$0] } }) {
             if ignore { continue }
             var merged = rows[i]
@@ -156,6 +159,7 @@
         var written: [[String: JSONValue]] = []
         for i in rows.indices where filters.allSatisfy({ Self.matches(rows[i], $0) }) {
           for (k, v) in patch { rows[i][k] = v }
+          rows[i]["updated_at"] = .string(Self.iso(Date()))
           written.append(rows[i])
         }
         tables[table] = rows

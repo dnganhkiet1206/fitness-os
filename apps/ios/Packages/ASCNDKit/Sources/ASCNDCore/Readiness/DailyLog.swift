@@ -601,6 +601,8 @@ extension DailyLog {
     // localDateStr(dateTime))` của `case 'meal'`. Bữa không vào cửa sổ tải
     // 7 / 28 ngày nên không cần hôm nay.
     if entry.kind == MealLog.kind { return MealLog.day(entry, in: tz).map { [$0] } ?? [] }
+    // Huỷ bữa (04/12): ngày của bữa bị huỷ.
+    if entry.kind == MealLog.undoKind { return MealLog.day(entry, in: tz).map { [$0] } ?? [] }
     // Giấc ngủ (#527 `log-sleep`): ngày THỨC DẬY — `case 'sleep'`.
     if entry.kind == SleepLog.kind { return SleepLog.replayDay(entry, in: tz).map { [$0] } ?? [] }
     // Sinh trắc (#527 `log-biometrics`): ngày của bộ số — `case 'biometrics'`.

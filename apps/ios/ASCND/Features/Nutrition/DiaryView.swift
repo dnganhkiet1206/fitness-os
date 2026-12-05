@@ -818,7 +818,7 @@ struct MealSlotGlyph: View {
   }
 }
 
-/// Khung bữa chưa có món: tên, "Chưa ghi", nút "Ghi" mở màn ghi đúng khung này.
+/// Khung bữa chưa có món: tên, "Chưa ghi"; chạm cả hàng mở màn ghi đúng khung này.
 private struct EmptySlotRow: View {
   let type: String
   let onLog: () -> Void
@@ -835,12 +835,8 @@ private struct EmptySlotRow: View {
             .font(DS.TextStyle.caption)
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
         }
+        // Không nút + riêng (Kiệt 04/12: "nhiều nút quá nhìn sợ"): chạm cả hàng để ghi.
         Spacer(minLength: 0)
-        Image(systemName: "plus")
-          .font(.system(size: 15, weight: .bold))
-          .foregroundStyle(.white)
-          .frame(width: 34, height: 34)
-          .background(Circle().fill(MascotRoomView.signalColor(.meal)))
       }
       .padding(.horizontal, DS.Spacing.md)
       .padding(.vertical, 10)

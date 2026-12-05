@@ -16,8 +16,12 @@ struct EatAgainSection: View {
   @State private var logger: MealLogger?
   /// "Ăn như hôm qua" đã chép: các bữa vừa chép (giữ để hàng còn hiện dấu tích).
   @State private var copiedMeals: [MealLog.RecentMeal]?
-  /// Các bữa đã "ăn lại" lần này (hàng hiện dấu tích, không ghi trùng lần nữa).
-  @State private var logged: Set<String> = []
+  /// Các bữa đã "ăn lại" lần này: id bữa gần đây → id bữa vừa ghi (để hoàn tác).
+  @State private var logged: [String: String] = [:]
+  /// Đổi mỗi lần hoàn tác — rung nhẹ.
+  @State private var undoTick = 0
+  /// Hàng vừa ghi đang hiện ✓ xanh (định danh hàng); ✓ mờ dần rồi vòng sáng lên.
+  @State private var flashing: Set<String> = []
 
   var body: some View {
     // Khung luôn có mặt (kể cả khi chưa có gì để ăn lại): `.task` gắn lên `Group` rỗng không bao
@@ -25,23 +29,32 @@ struct EatAgainSection: View {
     VStack(spacing: 0) {
       if showsRepeats {
         VStack(alignment: .leading, spacing: DS.Spacing.xs) {
-          Text("quicklog.again")
-            .font(DS.TextStyle.caption.weight(.semibold))
-            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-            .padding(.horizontal, 4)
-            .accessibilityAddTraits(.isHeader)
+          HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.sm) {
+            Text("quicklog.again")
+              .font(DS.TextStyle.caption.weight(.semibold))
+              .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+              .accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 0)
+            // Kiệt 04/12: "thêm dòng chú thích để người dùng bt" — hàng không còn nút riêng.
+            Text("quicklog.again.hint")
+              .font(DS.TextStyle.caption)
+              .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+              .multilineTextAlignment(.trailing)
+          }
+          .padding(.horizontal, 4)
           rows.todayCard()
         }
         .transition(.opacity)
       }
     }
-    .sensoryFeedback(.success, trigger: logged)
+    .sensoryFeedback(.success, trigger: logged.count)
     .sensoryFeedback(.success, trigger: copiedMeals != nil)
+    .sensoryFeedback(.impact(weight: .light), trigger: undoTick)
     .task(id: userId) {
       let l = services.makeMealLogger(userId: userId, date: nil, mealType: nil)
       logger = l
       copiedMeals = nil
-      logged = []
+      logged = [:]
       await l?.loadRecents()
     }
   }
@@ -50,14 +63,15 @@ struct EatAgainSection: View {
     VStack(spacing: 0) {
       if !yesterday.isEmpty || copiedYesterday {
         row(
-          symbol: copiedYesterday ? "checkmark" : "arrow.uturn.backward",
+          symbol: "arrow.uturn.backward",
           done: copiedYesterday,
+          flash: flashing.contains("nutrition.again.yesterday"),
           title: String(localized: "meal.yesterday.title"),
           subtitle: YesterdayMealsCard.names(yesterday),
           trailing: YesterdayMealsCard.kcal(yesterday),
           id: "nutrition.again.yesterday"
-        ) { Task { await copyYesterday() } }
-        .disabled(copiedYesterday || (logger?.saving ?? false))
+        ) { Task { copiedYesterday ? await undoYesterday() : await copyYesterday() } }
+        .disabled(logger?.saving ?? false)
       }
       ForEach(Array(recentMeals.enumerated()), id: \.element.id) { i, m in
         VStack(spacing: 0) {
@@ -65,17 +79,18 @@ struct EatAgainSection: View {
             Divider().padding(.leading, 60).opacity(0.6)
           }
           row(
-            symbol: logged.contains(m.id) ? "checkmark" : Self.mealSymbol(m.mealType),
-            done: logged.contains(m.id),
+            symbol: MealSlotGlyph.symbol(m.mealType),
+            done: logged[m.id] != nil,
+            flash: flashing.contains("nutrition.again.\(m.id)"),
             title: DiaryView.mealName(m.mealType),
             subtitle: m.foods.map { $0.food.name }.joined(separator: ", "),
             trailing: "\(DiaryView.whole(m.kcal)) kcal",
             id: "nutrition.again.\(m.id)",
             label: Text("quicklog.again.a11y \(DiaryView.mealName(m.mealType)) \(DiaryView.whole(m.kcal))")
-          ) { Task { await relog(m) } }
-          // Mỗi hàng ghi một lần; các hàng khác vẫn bấm được (Kiệt 04/12: "sao mấy nút này k bấm đc" —
-          // trước khoá cả mục sau một lần ghi, kể cả sau "Ăn như hôm qua").
-          .disabled(logged.contains(m.id) || (logger?.saving ?? false))
+          ) { Task { logged[m.id] != nil ? await undo(m) : await relog(m) } }
+          // Mỗi hàng ghi riêng (Kiệt 04/12: "sao mấy nút này k bấm đc"); bấm lại hàng đã ghi để
+          // hoàn tác (Kiệt 04/12: "cho bấm lại 1 lần nữa để hoàn tác"). Chỉ khoá khi đang ghi.
+          .disabled(logger?.saving ?? false)
         }
       }
     }
@@ -90,70 +105,67 @@ struct EatAgainSection: View {
   private var copiedYesterday: Bool { copiedMeals != nil }
   private var showsRepeats: Bool { !yesterday.isEmpty || copiedYesterday || !recentMeals.isEmpty }
 
-  /// Icon theo loại bữa (17/11): nhìn là biết bữa nào.
-  private static func mealSymbol(_ type: String) -> String {
-    switch type {
-    case "breakfast": "sunrise.fill"
-    case "lunch": "sun.max.fill"
-    case "dinner": "moon.stars.fill"
-    case "snack": "carrot.fill"
-    case "preworkout": "bolt.fill"
-    case "postworkout": "dumbbell.fill"
-    default: "fork.knife"
-    }
-  }
 
+  /// Một hàng "Ăn lại": chạm cả hàng để ghi, chạm lại để hoàn tác. Không có nút riêng (Kiệt 04/12:
+  /// "nhiều nút quá nhìn sợ, bấm 1 hàng bên này để log là đc rồi"); trạng thái nằm ở vòng bên trái
+  /// (Kiệt 04/12: "dấu tích xanh hiện lên sau đó mờ dần đi và vòng đó sáng lên"): chưa ghi = vòng mờ
+  /// (nền cam nhạt, biểu tượng cam); vừa chạm = ✓ xanh; ✓ mờ dần còn vòng cam đặc có quầng = đã ghi
+  /// — như khung bữa đã có món của "Bữa ăn hôm nay". Cỡ chữ, vòng 34pt và lề như khung bữa.
   private func row(
-    symbol: String, done: Bool, title: String, subtitle: String, trailing: String, id: String,
+    symbol: String, done: Bool, flash: Bool, title: String, subtitle: String, trailing: String, id: String,
     label: Text? = nil, action: @escaping () -> Void
   ) -> some View {
-    let tint = done ? DS.Color.readinessGreen.swiftUI : DS.Color.metricOrangeGraphic.swiftUI
+    let meal = MascotRoomView.signalColor(.meal)
+    let green = DS.Color.readinessGreen.swiftUI
     return Button(action: action) {
       HStack(spacing: 12) {
-        Image(systemName: symbol)
-          .font(.system(size: 16, weight: .semibold))
-          .foregroundStyle(tint)
-          .frame(width: 36, height: 36)
-          .background(tint.opacity(0.14), in: Circle())
-          .contentTransition(.symbolEffect(.replace))
-          .accessibilityHidden(true)
+        // Hiệu ứng ✓ cũ (symbol replace) giữ nguyên: biểu tượng bữa biến thành ✓ trên nền xanh, rồi
+        // biến ngược về biểu tượng bữa trên vòng cam sáng.
+        ZStack {
+          Circle().fill(flash ? green : done ? meal : meal.opacity(0.14))
+            .shadow(color: done && !flash ? meal.opacity(0.55) : .clear, radius: done && !flash ? 6 : 0)
+          Image(systemName: flash ? "checkmark" : symbol)
+            .font(.system(size: flash ? 15 : 14, weight: flash ? .bold : .semibold))
+            .foregroundStyle(done || flash ? Color.white : meal)
+            .contentTransition(.symbolEffect(.replace))
+        }
+        .frame(width: 34, height: 34)
+        .accessibilityHidden(true)
         VStack(alignment: .leading, spacing: 2) {
           Text(verbatim: title)
-            .font(DS.TextStyle.headline)
+            .font(.system(size: 17, weight: .semibold))
             .foregroundStyle(DS.Color.foreground.swiftUI)
             .lineLimit(1)
             .minimumScaleFactor(0.8)
-          if !subtitle.isEmpty {
-            Text(verbatim: subtitle)
-              .font(DS.TextStyle.caption)
-              .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-              .lineLimit(1)
-          }
+          Text(verbatim: subtitle.isEmpty ? trailing : "\(subtitle) · \(trailing)")
+            .font(DS.TextStyle.caption)
+            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+            .lineLimit(1)
         }
-        Spacer(minLength: DS.Spacing.sm)
-        Text(verbatim: trailing)
-          .font(DS.TextStyle.footnote.monospacedDigit())
-          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-          .lineLimit(1)
+        .frame(maxWidth: .infinity, alignment: .leading)
       }
       .padding(.horizontal, DS.Spacing.md)
+      .padding(.vertical, 10)
       .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
       .contentShape(Rectangle())
     }
-    .buttonStyle(TodayPressStyle())
+    .buttonStyle(TodayPressStyle(scale: 0.98))
     .accessibilityIdentifier(id)
     .accessibilityLabel(label ?? Text(verbatim: title))
+    .accessibilityValue(done ? Text("quicklog.again.done") : Text(verbatim: ""))
+    .accessibilityHint(done ? Text("quicklog.again.undo.hint") : Text(verbatim: ""))
   }
 
   private func copyYesterday() async {
     guard let logger else { return }
     let meals = logger.yesterdayMeals
     if case .queued = await logger.copyYesterday(online: services.sync.online) {
-      copiedMeals = meals
+      withAnimation(.snappy) { copiedMeals = meals }
       logger.startNext()
+      flash("nutrition.again.yesterday")
       Telemetry.capture(.eatLikeYesterday)
       AccessibilityNotification.Announcement(String(localized: "meal.yesterday.done")).post()
-      onLogged()
+      changed()
     }
   }
 
@@ -161,11 +173,60 @@ struct EatAgainSection: View {
     guard let logger else { return }
     logger.startNext()
     logger.repeatMeal(m)
-    if case .queued = await logger.save(online: services.sync.online) {
-      logged.insert(m.id)
+    if case .queued = await logger.save(online: services.sync.online), let id = logger.savedId {
+      withAnimation(.snappy) { logged[m.id] = id }
       logger.startNext()
+      flash("nutrition.again.\(m.id)")
       Telemetry.capture(.eatAgainUsed)
       AccessibilityNotification.Announcement(String(localized: "quicklog.again.done")).post()
+      changed()
+    }
+  }
+
+  /// Bấm lại hàng đã ghi: huỷ đúng bữa vừa ghi (lệnh huỷ qua hàng đợi, số giảm ngay).
+  private func undo(_ m: MealLog.RecentMeal) async {
+    guard let logger, let id = logged[m.id] else { return }
+    if case .queued = await logger.undo([id], online: services.sync.online) {
+      withAnimation(.snappy) { logged[m.id] = nil }
+      undone()
+    }
+  }
+
+  /// Bấm lại "Ăn như hôm qua": huỷ cả lần chép, hàng quay về như trước.
+  private func undoYesterday() async {
+    guard let logger, !logger.copiedIds.isEmpty else { return }
+    if case .queued = await logger.undo(logger.copiedIds, online: services.sync.online) {
+      withAnimation(.snappy) { copiedMeals = nil }
+      undone()
+    }
+  }
+
+  /// ✓ xanh hiện ngay, giữ một nhịp rồi mờ dần, để lại vòng sáng (đã ghi). Giảm chuyển động: chỉ
+  /// đổi, không mờ dần.
+  private func flash(_ id: String) {
+    withAnimation(.snappy) { _ = flashing.insert(id) }
+    Task {
+      try? await Task.sleep(for: .milliseconds(900))
+      withAnimation(UIAccessibility.isReduceMotionEnabled ? nil : .easeOut(duration: 0.6)) {
+        _ = flashing.remove(id)
+      }
+    }
+  }
+
+  private func undone() {
+    undoTick += 1
+    AccessibilityNotification.Announcement(String(localized: "quicklog.again.undone")).post()
+    changed()
+  }
+
+  /// Đọc lại ngay (số chờ hiện liền), rồi đọc lại khi hàng đợi gửi xong: `daily_logs` chỉ được dựng
+  /// lại cuối lượt gửi, nên lượt đọc đầu có thể rơi vào khe "đã gửi, chưa dựng" (soát simulator
+  /// 04/12: hoàn tác xong vòng kcal vẫn trừ bữa đã huỷ).
+  private func changed() {
+    onLogged()
+    let sync = services.sync
+    Task {
+      await sync.settle()
       onLogged()
     }
   }

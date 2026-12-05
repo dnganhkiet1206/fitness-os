@@ -24,6 +24,12 @@ public enum MealLog {
   /// Đổi loại bữa của một bữa ĐÃ lưu (Kiệt 22/10: ghi bữa không hỏi bữa nào trước;
   /// muốn thì chọn sau, không bắt buộc). Xếp SAU bản ghi bữa nên luôn tới sau nó.
   public static let retypeKind = "meal_type"
+  /// Undoes a meal logged moments ago from a one-tap "eat again" row: deletes the meal row (its
+  /// items go with it through `ON DELETE CASCADE`). Queued after the meal, so it always reaches
+  /// the server after it.
+  ///
+  /// Huỷ bữa vừa ghi bằng "Ăn lại" (Kiệt 04/12: "cho bấm lại 1 lần nữa để hoàn tác").
+  public static let undoKind = "meal_undo"
   public static let defaultMeal = "lunch"
   /// `BOUNDS.meal_kcal` / `BOUNDS.macro_g`.
   public static let kcalBounds = 0.0...10_000.0
@@ -416,6 +422,8 @@ public enum MealLog {
     for e in entries where isRetypeRow(e) && e.userId == userId {
       if let id = e.payload["id"]?.stringValue, let type = e.payload["meal_type"]?.stringValue { retyped[id] = type }
     }
+    // Bữa còn chờ mà đã có lệnh huỷ: cả hai triệt nhau, bữa không hiện (Kiệt 04/12).
+    let undone = undoneIds(entries, userId: userId)
     let mine = entries.compactMap { e -> OutboxEntry? in
       guard let type = e.payload["id"]?.stringValue.flatMap({ retyped[$0] }), e.kind == kind,
         case .object(var o) = e.payload
@@ -423,7 +431,7 @@ public enum MealLog {
       o["meal_type"] = .string(type)
       return OutboxEntry(id: e.id, userId: e.userId, kind: e.kind, payload: .object(o), createdAt: e.createdAt)
     }.filter { e in
-      guard e.kind == kind, e.userId == userId, e.payload["user_id"]?.stringValue == userId,
+      guard e.kind == kind, e.userId == userId, e.payload["user_id"]?.stringValue == userId, !undone.contains(e.id),
         let at = e.payload["date_time"]?.stringValue.flatMap({ EpochMillis(iso8601: $0) })
       else { return false }
       return at >= start && at < end
@@ -471,6 +479,54 @@ public enum MealLog {
       let meal = e.payload["meal_type"]?.stringValue, MealDiary.order.contains(meal)
     else { return false }
     return true
+  }
+
+  /// Undo command for a meal this device queued: id `"<meal>@undo-<ms>"`. The payload carries the
+  /// meal's time, type and totals, so today's numbers drop at once, before the delete reaches the
+  /// server, and the day can be rebuilt after it.
+  ///
+  /// Lệnh huỷ bữa: payload mang giờ, loại và tổng của bữa — số hôm nay giảm ngay, chưa cần mạng.
+  public static func undo(_ meal: OutboxEntry, at: EpochMillis) -> OutboxEntry {
+    var o: [String: JSONValue] = ["id": .string(meal.id), "user_id": .string(meal.userId)]
+    for key in ["date_time", "meal_type", "total_kcal", "total_protein_g", "total_carbs_g", "total_fat_g", "total_fiber_g"] {
+      o[key] = meal.payload[key]
+    }
+    return OutboxEntry(
+      id: "\(meal.id)@undo-\(at.millis)", userId: meal.userId, kind: undoKind, payload: .object(o), createdAt: at)
+  }
+
+  public static func isUndoRow(_ e: OutboxEntry) -> Bool {
+    guard e.kind == undoKind, let id = e.payload["id"]?.stringValue, !id.isEmpty, e.id.hasPrefix(id + "@"),
+      e.payload["user_id"]?.stringValue?.lowercased() == e.userId.lowercased()
+    else { return false }
+    return true
+  }
+
+  /// Ids of `userId`'s meals that have an undo still in the queue: lists hide them at once.
+  ///
+  /// Bữa đang chờ huỷ: danh sách ẩn ngay, không đợi gửi.
+  public static func undoneIds(_ entries: [OutboxEntry], userId: String) -> Set<String> {
+    Set(entries.filter { isUndoRow($0) && $0.userId == userId }.compactMap { $0.payload["id"]?.stringValue })
+  }
+
+  /// What the queue adds to a day's totals: meals still queued (`pendingMeals`), plus a negative
+  /// meal for each queued undo of a meal that already reached the server (its row still counts in
+  /// `daily_logs` until the undo is sent and the day rebuilt). For sums only, not for lists.
+  ///
+  /// Phần hàng đợi cộng vào tổng ngày: bữa còn chờ, trừ bữa đã lên server mà đang chờ huỷ.
+  public static func pendingTotals(_ entries: [OutboxEntry], userId: String, window: DailyLog.Window) -> [MealDiary.Meal] {
+    guard let start = EpochMillis(iso8601: window.start), let end = EpochMillis(iso8601: window.end) else { return [] }
+    let queued = Set(entries.filter { $0.kind == kind && $0.userId == userId }.map(\.id))
+    let removed = entries.compactMap { e -> MealDiary.Meal? in
+      guard isUndoRow(e), e.userId == userId, let id = e.payload["id"]?.stringValue, !queued.contains(id),
+        let at = e.payload["date_time"]?.stringValue.flatMap({ EpochMillis(iso8601: $0) }), at >= start, at < end
+      else { return nil }
+      func minus(_ key: String) -> Double { -(e.payload[key]?.doubleValue ?? 0) }
+      return MealDiary.Meal(
+        id: e.id, type: e.payload["meal_type"]?.stringValue ?? "", kcal: minus("total_kcal"),
+        protein: minus("total_protein_g"), carbs: minus("total_carbs_g"), fat: minus("total_fat_g"), items: [])
+    }
+    return pendingMeals(entries, userId: userId, window: window) + removed
   }
 
   public static func isRow(_ e: OutboxEntry) -> Bool {
@@ -543,6 +599,10 @@ public final class MealLogger {
   public private(set) var saved = false
   /// Id của bữa vừa lưu — để đổi loại bữa sau khi lưu (`retype`).
   public private(set) var savedId: String?
+  /// Ids of the meals the last "eat like yesterday" copy queued, for `undo`.
+  ///
+  /// Các bữa lần "Ăn như hôm qua" vừa chép — để huỷ cả lần chép.
+  public private(set) var copiedIds: [String] = []
 
   public var totals: MealLog.Totals { MealLog.totals(items) }
   public var canSave: Bool { !items.isEmpty && !saving && !saved }
@@ -556,6 +616,10 @@ public final class MealLogger {
   @ObservationIgnored private let onChanged: @MainActor () -> Void
   @ObservationIgnored private var searchGeneration = 0
   @ObservationIgnored private var closed = false
+  /// Bữa sổ này đã xếp hàng (theo id) — chỉ những bữa này huỷ được.
+  @ObservationIgnored private var written: [String: OutboxEntry] = [:]
+  /// Bữa hôm qua trước lần chép — huỷ cả lần chép thì hàng "Ăn như hôm qua" quay lại.
+  @ObservationIgnored private var copiedFrom: [MealLog.RecentMeal] = []
   /// Database món trong app + món của người dùng, đã chuẩn hoá sẵn (`FoodSearch.Index`).
   @ObservationIgnored private var index: FoodSearch.Index
   /// Số lần đã ăn theo tên (`FoodSearch.eatenCounts`) — món quen nhích lên khi tìm.
@@ -649,6 +713,9 @@ public final class MealLogger {
       return .failed
     }
     saved = true
+    copiedFrom = yesterdayMeals
+    copiedIds = entries.map(\.id)
+    for e in entries { written[e.id] = e }
     yesterdayMeals = []
     for e in entries { onEnqueued(e) }
     return .queued(online: online)
@@ -695,6 +762,34 @@ public final class MealLogger {
     items = []
     saved = false
     savedId = nil
+  }
+
+  /// Undoes meals this logger queued (one "eat again" row, or a whole "eat like yesterday" copy
+  /// via `copiedIds`): one undo command per meal, in one transaction. Ids it did not write are
+  /// ignored. Undoing the whole copy brings yesterday's meals back for another copy.
+  ///
+  /// Huỷ bữa sổ này vừa ghi (Kiệt 04/12: bấm lại một lần để hoàn tác). Không gọi `onEnqueued`:
+  /// đó là "đã ghi bữa" (đếm, widget); lệnh huỷ chỉ đẩy đồng bộ (`onChanged`).
+  public func undo(_ ids: [String], online: Bool) async -> Outcome {
+    guard !closed, !saving, let store else { return .unavailable }
+    let now = clock.nowMillis()
+    let entries = ids.compactMap { written[$0] }.map { MealLog.undo($0, at: now) }
+    guard !entries.isEmpty else { return .unavailable }
+    saving = true
+    defer { if !closed { saving = false } }
+    do {
+      try await store.enqueue(entries)
+    } catch {
+      return .failed
+    }
+    for id in ids { written[id] = nil }
+    if !copiedIds.isEmpty, copiedIds.allSatisfy({ written[$0] == nil }) {
+      yesterdayMeals = copiedFrom
+      copiedIds = []
+      copiedFrom = []
+    }
+    onChanged()
+    return .queued(online: online)
   }
 
   /// "Ăn lại bữa này": đúng các món và khẩu phần đã ăn. Loại bữa giữ theo giờ
@@ -814,6 +909,7 @@ public final class MealLogger {
     }
     saved = true
     savedId = entry.id
+    written[entry.id] = entry
     onEnqueued(entry)
     return .queued(online: online)
   }

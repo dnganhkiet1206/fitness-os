@@ -99,7 +99,7 @@ public enum TodayDay {
         out.sleepMinutes = max(out.sleepMinutes ?? 0, minutes)
       }
     }
-    out.mealKcal = MealLog.pendingMeals(entries, userId: userId, window: window).reduce(0) { $0 + $1.kcal }
+    out.mealKcal = MealLog.pendingTotals(entries, userId: userId, window: window).reduce(0) { $0 + $1.kcal }
     return out
   }
 

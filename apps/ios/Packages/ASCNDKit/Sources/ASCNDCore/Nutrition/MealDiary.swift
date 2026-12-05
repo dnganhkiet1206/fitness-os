@@ -407,8 +407,9 @@ public final class MealDiaryBook {
       // Đọc outbox SAU server: hàng gửi xong giữa hai lượt thì đã có ở server.
       let queued = (try? await pendingWrites?.pending(userId: userId)) ?? []
       guard !closed, gen == generation else { return }
+      let undone = MealLog.undoneIds(queued, userId: userId)
       phase = .ready(MealDiary.merge(
-        server: MealDiary.meals(entries: entries, items: items),
+        server: MealDiary.meals(entries: entries, items: items).filter { !undone.contains($0.id) },
         pending: MealLog.pendingMeals(queued, userId: userId, window: range)))
     } catch {
       guard !closed, gen == generation else { return }
