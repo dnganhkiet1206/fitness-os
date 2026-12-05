@@ -344,6 +344,24 @@ struct MealLoggerTests {
     #expect(!l.edit(l.items[0].id, kcal: "-1", protein: "", carbs: "", fat: ""))
   }
 
+  /// Kiệt 04/12: hàng "Ghi nhanh bữa quen" ghi rõ tên bữa, nên chạm là lưu đúng bữa ấy — trước
+  /// đây mọi hàng đều vào bữa theo giờ (tối thì vào bữa tối).
+  @Test func repeatKeepingTypeSavesIntoTheRowsMeal() async throws {
+    let f = FakeFoods()
+    f.mealRows = [.object([
+      "id": .string("e1"), "meal_type": .string("breakfast"), "date_time": .string("2026-10-08T01:00:00.000Z"),
+      "meal_entry_items": .array([.object(["food_name": .string("Phở"), "servings": .number(1), "kcal": .number(450)])]),
+    ])]
+    let o = MealOutbox()
+    let l = Self.logger(f, o, meal: "dinner")
+    await l.loadRecents()
+    let meal = try #require(l.recentMeals.first)
+    l.repeatMeal(meal, keepingType: true)
+    #expect(l.mealType == "breakfast")
+    #expect(await l.save(online: true) == .queued(online: true))
+    #expect(await o.entries.first?.payload["meal_type"] == .string("breakfast"))
+  }
+
   /// "Ăn như hôm qua" (17/10): bữa của HÔM QUA (giờ Hà Nội), cũ → mới, không gộp
   /// bữa trùng; bỏ bữa 0 kcal; hôm nay đã ghi thì không đề nghị.
   @Test func yesterdayMealsOnlyWhenTodayIsEmpty() {

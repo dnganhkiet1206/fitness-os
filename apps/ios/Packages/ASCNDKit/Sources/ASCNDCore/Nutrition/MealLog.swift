@@ -792,11 +792,17 @@ public final class MealLogger {
     return .queued(online: online)
   }
 
-  /// "Ăn lại bữa này": đúng các món và khẩu phần đã ăn. Loại bữa giữ theo giờ
-  /// hiện tại, không theo bữa gốc (Kiệt 28/10: ăn lại bữa tối hôm qua lúc trưa
-  /// thì là bữa trưa); người dùng vẫn đổi được sau khi ghi.
-  public func repeatMeal(_ meal: MealLog.RecentMeal) {
+  /// Repeats a past meal with the same foods and servings. By default the meal slot follows the
+  /// current time, not the original meal; `keepingType` keeps the original slot instead, for
+  /// surfaces whose row is labelled with that slot.
+  ///
+  /// "Ăn lại bữa này": đúng các món và khẩu phần đã ăn. Mặc định loại bữa theo giờ hiện tại
+  /// (Kiệt 28/10: ăn lại bữa tối hôm qua lúc trưa thì là bữa trưa — sheet ghi bữa). `keepingType`:
+  /// giữ loại bữa gốc — hàng "Ghi nhanh bữa quen" ghi rõ "Bữa trưa"… nên chạm là ghi vào đúng bữa
+  /// ấy (Kiệt 04/12: "lưu sẽ bị tính vào bữa tối dù có ghi ở mục nào").
+  public func repeatMeal(_ meal: MealLog.RecentMeal, keepingType: Bool = false) {
     guard showsRepeat else { return }
+    if keepingType, MealDiary.order.contains(meal.mealType) { mealType = meal.mealType }
     items = meal.foods.map { f in
       var it = f.food.item(id: makeId())
       it.servings = f.servings

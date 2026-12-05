@@ -20,6 +20,9 @@ struct EatAgainSection: View {
   @State private var logged: [String: String] = [:]
   /// Đổi mỗi lần hoàn tác — rung nhẹ.
   @State private var undoTick = 0
+  /// Đã đọc xong bữa gần đây: trước đó mục giữ sẵn chỗ (khung mờ), để trang không bị đẩy xuống lúc
+  /// người dùng đang định chạm (Kiệt 04/12: "thiết kế ... để người dùng đỡ log nhầm").
+  @State private var loaded = false
   /// Hàng vừa ghi đang hiện ✓ xanh (định danh hàng); ✓ mờ dần rồi vòng sáng lên.
   @State private var flashing: Set<String> = []
 
@@ -27,21 +30,11 @@ struct EatAgainSection: View {
     // Khung luôn có mặt (kể cả khi chưa có gì để ăn lại): `.task` gắn lên `Group` rỗng không bao
     // giờ chạy, nên mục không bao giờ tải (soát simulator 03/12).
     VStack(spacing: 0) {
-      if showsRepeats {
+      if !loaded {
+        placeholder
+      } else if showsRepeats {
         VStack(alignment: .leading, spacing: DS.Spacing.xs) {
-          HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.sm) {
-            Text("quicklog.again")
-              .font(DS.TextStyle.caption.weight(.semibold))
-              .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-              .accessibilityAddTraits(.isHeader)
-            Spacer(minLength: 0)
-            // Kiệt 04/12: "thêm dòng chú thích để người dùng bt" — hàng không còn nút riêng.
-            Text("quicklog.again.hint")
-              .font(DS.TextStyle.caption)
-              .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-              .multilineTextAlignment(.trailing)
-          }
-          .padding(.horizontal, 4)
+          header
           rows.todayCard()
         }
         .transition(.opacity)
@@ -56,7 +49,52 @@ struct EatAgainSection: View {
       copiedMeals = nil
       logged = [:]
       await l?.loadRecents()
+      withAnimation(.easeOut(duration: 0.2)) { loaded = true }
     }
+  }
+
+  private var header: some View {
+    HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.sm) {
+      Text("quicklog.again")
+        .font(DS.TextStyle.caption.weight(.semibold))
+        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        .accessibilityAddTraits(.isHeader)
+      Spacer(minLength: 0)
+      // Kiệt 04/12: "thêm dòng chú thích để người dùng bt" — hàng không còn nút riêng.
+      Text("quicklog.again.hint")
+        .font(DS.TextStyle.caption)
+        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        .multilineTextAlignment(.trailing)
+    }
+    .padding(.horizontal, 4)
+  }
+
+  /// Khung giữ chỗ khi đang đọc: cùng tiêu đề và bốn hàng mờ cao như hàng thật (bữa hôm qua + ba bữa
+  /// gần đây — trường hợp thường gặp), nên khi dữ liệu tới trang gần như không xê dịch.
+  private var placeholder: some View {
+    VStack(alignment: .leading, spacing: DS.Spacing.xs) {
+      header
+      VStack(spacing: 0) {
+        ForEach(0..<4, id: \.self) { _ in
+          HStack(spacing: 12) {
+            Circle().fill(DS.Color.mutedForeground.swiftUI.opacity(0.12)).frame(width: 34, height: 34)
+            // Chữ thật cùng cỡ với hàng thật, che bằng `redacted`: cao đúng bằng hàng thật.
+            VStack(alignment: .leading, spacing: 2) {
+              Text(verbatim: "Bữa tối").font(.system(size: 17, weight: .semibold))
+              Text(verbatim: "Salmon Bowl · 720 kcal").font(DS.TextStyle.caption)
+            }
+            .redacted(reason: .placeholder)
+            .foregroundStyle(DS.Color.mutedForeground.swiftUI.opacity(0.5))
+            Spacer(minLength: 0)
+          }
+          .padding(.horizontal, DS.Spacing.md)
+          .padding(.vertical, 10)
+          .frame(minHeight: 56)
+        }
+      }
+      .todayCard()
+    }
+    .accessibilityHidden(true)
   }
 
   private var rows: some View {
@@ -172,7 +210,7 @@ struct EatAgainSection: View {
   private func relog(_ m: MealLog.RecentMeal) async {
     guard let logger else { return }
     logger.startNext()
-    logger.repeatMeal(m)
+    logger.repeatMeal(m, keepingType: true)
     if case .queued = await logger.save(online: services.sync.online), let id = logger.savedId {
       withAnimation(.snappy) { logged[m.id] = id }
       logger.startNext()
