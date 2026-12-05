@@ -282,7 +282,6 @@ struct PaywallView: View {
   private struct Row: Identifiable {
     let id: String
     let icon: String
-    let tint: Color
     let label: String
     let plus: String?
     let max: String?
@@ -291,100 +290,113 @@ struct PaywallView: View {
   private var rows: [Row] {
     let ai = { (t: PurchaseTier) in TierPlan.dailyAI(t).map { String(localized: "paywall.v2.perDay \($0)") } }
     return [
-      Row(
-        id: "scanFood", icon: "camera.viewfinder", tint: DS.Color.metricOrangeGraphic.swiftUI,
-        label: String(localized: "paywall.v2.f.scanFood"), plus: ai(.plus), max: ai(.max)),
-      Row(
-        id: "bodyCheck", icon: "figure.arms.open", tint: DS.Color.metricBlue.swiftUI,
-        label: String(localized: "paywall.v2.f.bodyCheck"), plus: "✓", max: "✓"),
-      Row(
-        id: "weekly", icon: "sparkles", tint: DS.Color.metricPurple.swiftUI,
-        label: String(localized: "paywall.v2.f.weekly"), plus: "✓", max: "✓"),
-      Row(
-        id: "trends", icon: "chart.xyaxis.line", tint: DS.Color.metricCyan.swiftUI,
-        label: String(localized: "paywall.v2.f.trends"), plus: "✓", max: "✓"),
-      Row(
-        id: "3d", icon: "cube.fill", tint: DS.Color.metricRose.swiftUI,
-        label: String(localized: "paywall.v2.f.3d"), plus: nil, max: "✓"),
+      Row(id: "scanFood", icon: "camera.aperture", label: String(localized: "paywall.v2.f.scanFood"), plus: ai(.plus), max: ai(.max)),
+      Row(id: "bodyCheck", icon: "figure.stand", label: String(localized: "paywall.v2.f.bodyCheck"), plus: "✓", max: "✓"),
+      Row(id: "weekly", icon: "wand.and.sparkles", label: String(localized: "paywall.v2.f.weekly"), plus: "✓", max: "✓"),
+      Row(id: "trends", icon: "chart.line.uptrend.xyaxis", label: String(localized: "paywall.v2.f.trends"), plus: "✓", max: "✓"),
+      Row(id: "3d", icon: "cube.transparent", label: String(localized: "paywall.v2.f.3d"), plus: nil, max: "✓"),
     ]
   }
 
+  /// Màu đồng đậm cho ký hiệu / dấu ✓ của gói đang chọn — đọc rõ trên nền kem.
+  private static let bronze = Color(red: 0.56, green: 0.42, blue: 0.14)
+  private static let cream = LinearGradient(
+    colors: [Color(red: 1, green: 0.98, blue: 0.93), Color(red: 0.98, green: 0.93, blue: 0.82)],
+    startPoint: .top, endPoint: .bottom)
+
+  /// Bảng so sánh (Kiệt 05/12: "vẽ lại icon, bố cục đẹp hơn sang hơn"): một tông champagne —
+  /// icon cùng kiểu (ô kem, ký hiệu đồng), cột gói đang chọn là MỘT khối kem viền vàng liền từ
+  /// tiêu đề tới dòng cuối, đường kẻ chỉ chạy dưới phần chữ để không cắt ngang cột.
   private var comparison: some View {
     VStack(spacing: 0) {
       HStack(spacing: 0) {
         Text("paywall.v2.compare")
+          .font(.system(size: 11, weight: .heavy))
+          .tracking(1.2)
+          .textCase(.uppercase)
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
           .frame(maxWidth: .infinity, alignment: .leading)
         column(header: PurchaseTier.plus.localizedName, tier: .plus)
         column(header: PurchaseTier.max.localizedName, tier: .max)
       }
-      .font(.system(size: 11, weight: .heavy))
-      .tracking(0.6)
-      .textCase(.uppercase)
-      .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-      .frame(minHeight: 32)
-      ForEach(rows) { r in
-        Divider().opacity(0.5)
+      .frame(height: 40)
+      .padding(.top, 8)
+      ForEach(Array(rows.enumerated()), id: \.element.id) { i, r in
+        if i > 0 {
+          Rectangle()
+            .fill(DS.Color.border.swiftUI.opacity(0.55))
+            .frame(height: 0.5)
+            .padding(.leading, 44)
+            .padding(.trailing, Self.compareColumn * 2 + 8)
+        }
         HStack(spacing: 0) {
-          HStack(spacing: 9) {
-            FeatureTile(icon: r.icon, tint: r.tint)
+          HStack(spacing: 12) {
+            FeatureTile(icon: r.icon)
             Text(verbatim: r.label)
-              .font(.system(size: 13))
-              .foregroundStyle(DS.Color.secondaryForeground.swiftUI)
+              .font(.system(size: 13.5, weight: .medium))
+              .foregroundStyle(DS.Color.foreground.swiftUI)
               .fixedSize(horizontal: false, vertical: true)
           }
           .frame(maxWidth: .infinity, alignment: .leading)
-          .padding(.vertical, 8)
+          .padding(.vertical, 11)
+          .padding(.trailing, 6)
           cell(r.plus, tier: .plus)
           cell(r.max, tier: .max)
         }
         .accessibilityElement(children: .combine)
       }
     }
-    .padding(.leading, 13)
-    // Cột của gói đang chọn: MỘT khối bo tròn liền từ tiêu đề tới dòng cuối (tô từng ô thì
-    // ô giữa vuông, ô đầu / cuối tròn — Kiệt thấy kì, 05/12).
+    .padding(.leading, 14)
+    .padding(.trailing, 4)
+    .padding(.bottom, 8)
+    // Cột của gói đang chọn: MỘT khối liền (tô từng ô thì góc vuông / tròn lẫn lộn — Kiệt 05/12).
     .background(alignment: .trailing) {
-      RoundedRectangle(cornerRadius: 14, style: .continuous)
-        .fill(Color(red: 0.98, green: 0.95, blue: 0.87))
-        .frame(width: Self.compareColumn - 6)
-        .padding(.vertical, 5)
-        .padding(.trailing, (selected == .plus ? Self.compareColumn : 0) + 3)
+      RoundedRectangle(cornerRadius: 16, style: .continuous)
+        .fill(Self.cream)
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Self.gold, lineWidth: 1))
+        .frame(width: Self.compareColumn - 4)
+        .padding(.vertical, 6)
+        .padding(.trailing, (selected == .plus ? Self.compareColumn : 0) + 6)
     }
-    .background(DS.Color.card.swiftUI, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+    .background(DS.Color.card.swiftUI, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
     .overlay(
-      RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(DS.Color.border.swiftUI.opacity(0.6), lineWidth: 0.5)
+      RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(DS.Color.border.swiftUI.opacity(0.6), lineWidth: 0.5)
     )
-    .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+    .shadow(color: Color(red: 0.42, green: 0.33, blue: 0.15).opacity(0.08), radius: 12, y: 6)
   }
 
   /// Bề rộng một cột gói trong bảng so sánh (vừa "40/ngày" / "40/day" không bị cắt).
   private static let compareColumn: CGFloat = 76
 
   private func column(header: String, tier: PurchaseTier) -> some View {
-    Text(verbatim: header)
-      .foregroundStyle(selected == tier ? DS.Color.goldLight.swiftUI : DS.Color.mutedForeground.swiftUI)
+    let on = selected == tier
+    return Text(verbatim: header)
+      .font(.system(size: 11.5, weight: .heavy))
+      .tracking(1.2)
+      .textCase(.uppercase)
+      .foregroundStyle(on ? AnyShapeStyle(Self.bronze) : AnyShapeStyle(DS.Color.mutedForeground.swiftUI))
       .frame(width: Self.compareColumn)
       .frame(maxHeight: .infinity)
   }
 
   private func cell(_ value: String?, tier: PurchaseTier) -> some View {
-    Group {
+    let on = selected == tier
+    return Group {
       switch value {
       case nil:
         Image(systemName: "minus")
-          .font(.system(size: 13, weight: .bold))
-          .foregroundStyle(DS.Color.mutedForeground.swiftUI.opacity(0.45))
+          .font(.system(size: 12, weight: .semibold))
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI.opacity(0.4))
           .accessibilityLabel(Text(String(localized: "paywall.v2.notIncluded")))
       case "✓":
-        Image(systemName: "checkmark.circle.fill")
-          .font(.system(size: 18))
-          .symbolRenderingMode(.palette)
-          .foregroundStyle(.white, DS.Color.readinessGreen.swiftUI)
+        Image(systemName: "checkmark")
+          .font(.system(size: 13.5, weight: .heavy))
+          .foregroundStyle(on ? Self.bronze : DS.Color.mutedForeground.swiftUI.opacity(0.55))
           .accessibilityLabel(Text("paywall.v2.included"))
       case let text?:
         Text(verbatim: text)
-          .font(.system(size: 12.5, weight: .bold).monospacedDigit())
-          .foregroundStyle(DS.Color.foreground.swiftUI)
+          .font(.system(size: 12.5, weight: on ? .bold : .semibold).monospacedDigit())
+          .foregroundStyle(on ? DS.Color.foreground.swiftUI : DS.Color.secondaryForeground.swiftUI)
           .lineLimit(1)
           .minimumScaleFactor(0.8)
       }
@@ -397,7 +409,7 @@ struct PaywallView: View {
     Label {
       Text("paywall.v2.freeNote")
     } icon: {
-      Image(systemName: "checkmark.seal.fill").foregroundStyle(DS.Color.readinessGreen.swiftUI)
+      Image(systemName: "checkmark.seal.fill").foregroundStyle(Self.bronze)
     }
     .font(.system(size: 12.5))
     .foregroundStyle(DS.Color.secondaryForeground.swiftUI)
@@ -656,26 +668,28 @@ struct MemberCard: View {
   }
 }
 
-/// Ô biểu tượng của một dòng trong bảng so sánh gói: nền chuyển sắc theo màu tính năng, viền
-/// sáng phía trên, ký hiệu trắng đậm (Kiệt 05/12: "icon vẽ lại cho đẹp").
+/// Ô biểu tượng của một dòng trong bảng so sánh gói: cùng một kiểu cho mọi dòng — ô kem chuyển
+/// sắc, viền vàng mảnh, ký hiệu nét màu đồng (Kiệt 05/12: "vẽ lại icon… sang hơn"; ô năm màu
+/// trước đó trông vui mắt hơn là sang).
 private struct FeatureTile: View {
   let icon: String
-  let tint: Color
 
   var body: some View {
-    let shape = RoundedRectangle(cornerRadius: 9, style: .continuous)
+    let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
     Image(systemName: icon)
-      .font(.system(size: 13.5, weight: .bold))
-      .foregroundStyle(.white)
-      .frame(width: 30, height: 30)
+      .font(.system(size: 14, weight: .medium))
+      .foregroundStyle(
+        LinearGradient(
+          colors: [Color(red: 0.72, green: 0.56, blue: 0.24), Color(red: 0.48, green: 0.35, blue: 0.10)],
+          startPoint: .top, endPoint: .bottom)
+      )
+      .frame(width: 32, height: 32)
       .background(
-        LinearGradient(colors: [tint.opacity(0.78), tint], startPoint: .topLeading, endPoint: .bottomTrailing),
+        LinearGradient(
+          colors: [Color(red: 1, green: 0.98, blue: 0.94), Color(red: 0.97, green: 0.92, blue: 0.81)],
+          startPoint: .topLeading, endPoint: .bottomTrailing),
         in: shape)
-      .overlay(
-        shape.strokeBorder(
-          LinearGradient(colors: [.white.opacity(0.45), .white.opacity(0)], startPoint: .top, endPoint: .bottom),
-          lineWidth: 0.75))
-      .shadow(color: tint.opacity(0.28), radius: 3, y: 1.5)
+      .overlay(shape.strokeBorder(Color(red: 0.85, green: 0.72, blue: 0.42).opacity(0.55), lineWidth: 0.75))
       .accessibilityHidden(true)
   }
 }
