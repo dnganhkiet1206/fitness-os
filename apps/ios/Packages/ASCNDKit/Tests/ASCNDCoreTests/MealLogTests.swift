@@ -371,6 +371,37 @@ struct MealLoggerTests {
 
   /// Chép: mỗi bữa hôm qua thành một bữa hôm nay (loại bữa, món, khẩu phần),
   /// vào hàng đợi một lần; chạm lần hai không chép đôi.
+  /// "Ăn lại" nhiều bữa liền (04/12): sau "Ăn như hôm qua" hay một bữa, `startNext` cho ghi tiếp.
+  @Test func startNextAllowsAnotherRepeat() async throws {
+    let f = FakeFoods()
+    f.mealRows = [
+      .object([
+        "id": .string("d"), "meal_type": .string("dinner"), "date_time": .string("2026-10-08T12:00:00.000Z"),
+        "meal_entry_items": .array([.object(["food_name": .string("Cá kho"), "servings": .number(1), "kcal": .number(300)])]),
+      ]),
+      .object([
+        "id": .string("b"), "meal_type": .string("breakfast"), "date_time": .string("2026-10-08T01:00:00.000Z"),
+        "meal_entry_items": .array([.object(["food_name": .string("Phở"), "servings": .number(1), "kcal": .number(450)])]),
+      ]),
+    ]
+    let o = MealOutbox()
+    let l = Self.logger(f, o)
+    await l.loadRecents()
+    let meals = l.recentMeals
+    #expect(meals.count == 2)
+    #expect(await l.copyYesterday(online: true) == .queued(online: true))
+    // Trước 04/12: sổ đã lưu nên hàng "Ăn lại" không ghi được gì.
+    l.repeatMeal(meals[0])
+    #expect(l.items.isEmpty)
+    l.startNext()
+    l.repeatMeal(meals[0])
+    #expect(await l.save(online: true) == .queued(online: true))
+    l.startNext()
+    l.repeatMeal(meals[1])
+    #expect(await l.save(online: true) == .queued(online: true))
+    #expect(await o.entries.count == 4)
+  }
+
   @Test func copyYesterdayEnqueuesEachMealOnce() async throws {
     let f = FakeFoods()
     f.mealRows = [

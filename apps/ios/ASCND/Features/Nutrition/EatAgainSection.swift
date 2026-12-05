@@ -16,7 +16,8 @@ struct EatAgainSection: View {
   @State private var logger: MealLogger?
   /// "Ăn như hôm qua" đã chép: các bữa vừa chép (giữ để hàng còn hiện dấu tích).
   @State private var copiedMeals: [MealLog.RecentMeal]?
-  @State private var logged: String?
+  /// Các bữa đã "ăn lại" lần này (hàng hiện dấu tích, không ghi trùng lần nữa).
+  @State private var logged: Set<String> = []
 
   var body: some View {
     // Khung luôn có mặt (kể cả khi chưa có gì để ăn lại): `.task` gắn lên `Group` rỗng không bao
@@ -40,7 +41,7 @@ struct EatAgainSection: View {
       let l = services.makeMealLogger(userId: userId, date: nil, mealType: nil)
       logger = l
       copiedMeals = nil
-      logged = nil
+      logged = []
       await l?.loadRecents()
     }
   }
@@ -64,16 +65,17 @@ struct EatAgainSection: View {
             Divider().padding(.leading, 60).opacity(0.6)
           }
           row(
-            symbol: logged == m.id ? "checkmark" : Self.mealSymbol(m.mealType),
-            done: logged == m.id,
+            symbol: logged.contains(m.id) ? "checkmark" : Self.mealSymbol(m.mealType),
+            done: logged.contains(m.id),
             title: DiaryView.mealName(m.mealType),
             subtitle: m.foods.map { $0.food.name }.joined(separator: ", "),
             trailing: "\(DiaryView.whole(m.kcal)) kcal",
             id: "nutrition.again.\(m.id)",
             label: Text("quicklog.again.a11y \(DiaryView.mealName(m.mealType)) \(DiaryView.whole(m.kcal))")
           ) { Task { await relog(m) } }
-          // Một bữa mỗi lần như bảng cũ (bảng đóng sau khi ghi); lần mở trang sau ghi tiếp được.
-          .disabled(logged != nil || (logger?.saving ?? false))
+          // Mỗi hàng ghi một lần; các hàng khác vẫn bấm được (Kiệt 04/12: "sao mấy nút này k bấm đc" —
+          // trước khoá cả mục sau một lần ghi, kể cả sau "Ăn như hôm qua").
+          .disabled(logged.contains(m.id) || (logger?.saving ?? false))
         }
       }
     }
@@ -148,6 +150,7 @@ struct EatAgainSection: View {
     let meals = logger.yesterdayMeals
     if case .queued = await logger.copyYesterday(online: services.sync.online) {
       copiedMeals = meals
+      logger.startNext()
       Telemetry.capture(.eatLikeYesterday)
       AccessibilityNotification.Announcement(String(localized: "meal.yesterday.done")).post()
       onLogged()
@@ -156,9 +159,11 @@ struct EatAgainSection: View {
 
   private func relog(_ m: MealLog.RecentMeal) async {
     guard let logger else { return }
+    logger.startNext()
     logger.repeatMeal(m)
     if case .queued = await logger.save(online: services.sync.online) {
-      logged = m.id
+      logged.insert(m.id)
+      logger.startNext()
       Telemetry.capture(.eatAgainUsed)
       AccessibilityNotification.Announcement(String(localized: "quicklog.again.done")).post()
       onLogged()

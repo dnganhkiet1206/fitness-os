@@ -684,6 +684,19 @@ public final class MealLogger {
     return meal
   }
 
+  /// Reopens the logger for another meal after a save or a copy, so one-tap "eat again" rows can
+  /// log several meals in a row. Clears the draft and the saved marker; recent meals stay loaded.
+  /// Does nothing while a save is running.
+  ///
+  /// Mở sổ cho bữa tiếp (Kiệt 04/12: "sao mấy nút này k bấm đc" — sau "Ăn như hôm qua" các hàng
+  /// "Ăn lại" bấm không ghi gì, vì sổ chỉ ghi một lần). Chỉ "Ăn lại" gọi; màn Ghi bữa vẫn một lần.
+  public func startNext() {
+    guard !closed, !saving else { return }
+    items = []
+    saved = false
+    savedId = nil
+  }
+
   /// "Ăn lại bữa này": đúng các món và khẩu phần đã ăn. Loại bữa giữ theo giờ
   /// hiện tại, không theo bữa gốc (Kiệt 28/10: ăn lại bữa tối hôm qua lúc trưa
   /// thì là bữa trưa); người dùng vẫn đổi được sau khi ghi.

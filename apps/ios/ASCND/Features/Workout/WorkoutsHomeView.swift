@@ -165,35 +165,14 @@ struct WorkoutsHomeView: View {
     }
   }
 
-  /// Chú giải bộ dấu của dải tuần (chủ dự án, 14/10: vòng nét đứt chưa có chú thích).
-  /// Một hàng khi vừa; chữ to (cỡ trợ năng) thì lưới 2×2 — ép một hàng thì hàng rộng hơn màn hình và
-  /// kéo cả trang tràn ngang, mép trái bị cắt (soát AX3 20/11).
+  /// Chú giải bộ dấu của dải tuần (chủ dự án, 14/10: vòng nét đứt chưa có chú thích) — dùng chung với
+  /// Dinh dưỡng (`WeekMarkLegend`, 04/12).
   private var weekLegend: some View {
-    ViewThatFits(in: .horizontal) {
-      HStack(spacing: 10) {
-        legend(.done, "wp.status.done")
-        legend(.planned, "wp.legend.planned")
-        legend(.missed, "wp.status.missed")
-        legend(.rest, "wp.status.rest")
-      }
-      .lineLimit(1)
-      .minimumScaleFactor(0.8)
-      Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 4) {
-        GridRow {
-          legend(.done, "wp.status.done")
-          legend(.planned, "wp.legend.planned")
-        }
-        GridRow {
-          legend(.missed, "wp.status.missed")
-          legend(.rest, "wp.status.rest")
-        }
-      }
-    }
-    .font(DS.TextStyle.caption)
-    .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-    .frame(maxWidth: .infinity)
-    .padding(.bottom, DS.Spacing.xs)
-    .accessibilityHidden(true)
+    WeekMarkLegend(
+      items: [
+        (.done, String(localized: "wp.status.done")), (.planned, String(localized: "wp.legend.planned")),
+        (.missed, String(localized: "wp.status.missed")), (.rest, String(localized: "wp.status.rest")),
+      ], tint: Self.accent)
   }
 
   /// Trạng thái ngày của kế hoạch → chấm của dải ngày chung.
@@ -204,24 +183,6 @@ struct WorkoutsHomeView: View {
     case .missed: .missed
     case .rest: .rest
     case .unplanned: .none
-    }
-  }
-
-  /// Một mục chú giải — đúng dấu và cỡ của chú giải ở Kế hoạch tuần (Kiệt 28/11: "giống nhau").
-  private func legend(_ m: WeekDay.Mark, _ key: String.LocalizationValue) -> some View {
-    HStack(spacing: 4) {
-      PlanDayMark(status: Self.planStatus(m), tint: Self.accent, muted: DS.Color.mutedForeground.swiftUI, size: 9)
-      Text(String(localized: key))
-    }
-  }
-
-  private static func planStatus(_ m: WeekDay.Mark) -> DayStatus {
-    switch m {
-    case .done: .done
-    case .planned: .todo
-    case .missed: .missed
-    case .rest: .rest
-    case .none: .unplanned
     }
   }
 
