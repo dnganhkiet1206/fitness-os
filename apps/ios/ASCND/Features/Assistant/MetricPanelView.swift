@@ -188,6 +188,21 @@ struct MetricPanelView: View {
     }
   }
 
+  /// Giấc ngủ và kcal có mục tiêu thật (đường ngang = 7 giờ / mục tiêu kcal): chưa đạt thì nhạt,
+  /// đạt thì đậm (`GoalStyle`, Kiệt 04/12). Nhịp tim và sẵn sàng không có mục tiêu — đường ngang
+  /// là trung bình — nên vẫn chỉ làm đậm cột hôm nay.
+  private func barColor(_ b: MetricAnalysis.Bar, _ a: MetricAnalysis.Analysis) -> Color {
+    let brand = DS.Color.brand.swiftUI
+    switch (book.kind, a.baseline?.value) {
+    case (.sleep, let t?):
+      return GoalStyle.tint(brand, reached: b.value >= t)
+    case (.kcal, let t?):
+      return GoalStyle.tint(brand, reached: GoalStyle.kcalReached(b.value, target: t))
+    default:
+      return b.today ? brand : brand.opacity(GoalStyle.below)
+    }
+  }
+
   private func chart(_ a: MetricAnalysis.Analysis) -> some View {
     Chart {
       ForEach(a.bars) { b in
@@ -195,9 +210,7 @@ struct MetricPanelView: View {
           x: .value("day", b.date.description),
           y: .value("value", b.missing ? 0 : b.value)
         )
-        .foregroundStyle(
-          b.today ? DS.Color.brand.swiftUI : DS.Color.brand.swiftUI.opacity(0.45)
-        )
+        .foregroundStyle(barColor(b, a))
         .cornerRadius(3)
       }
       if let base = a.baseline {

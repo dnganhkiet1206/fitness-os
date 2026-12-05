@@ -169,7 +169,9 @@ struct ProgressResultCard: View {
     let glance = ProgressStyle.glance(result, unit: unit)
     Button(action: open) {
       HStack(spacing: 12) {
-        ProgressStatusRing(fraction: ProgressStyle.ringFraction(result), tint: ProgressStyle.color(result.group))
+        ProgressStatusRing(
+          fraction: ProgressStyle.ringFraction(result),
+          tint: GoalStyle.tint(ProgressStyle.color(result.group), reached: result.level == .good))
           .accessibilityHidden(true)
         ViewThatFits(in: .horizontal) {
           HStack(spacing: DS.Spacing.sm) {
@@ -223,7 +225,8 @@ struct ProgressResultCard: View {
   }
 }
 
-/// Vòng nhỏ: phần đã đạt so với mục tiêu của nhóm. Không chuyển động — Giảm
+/// Vòng nhỏ: phần đã đạt so với mục tiêu của nhóm; "Cần chú ý" vẽ màu nhạt, "Tốt" màu đậm
+/// như huy hiệu A (`GoalStyle`, Kiệt 04/12). Không chuyển động — Giảm
 /// chuyển động không có gì để tắt, màu không phải cách duy nhất đọc trạng thái.
 private struct ProgressStatusRing: View {
   let fraction: Double

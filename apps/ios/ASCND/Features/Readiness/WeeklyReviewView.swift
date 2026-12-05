@@ -400,12 +400,14 @@ struct WeeklyReviewView: View {
           case .kcal:
             WeekBars(
               days: s.days, values: s.days.map(\.kcal), tint: DS.Color.metricOrange.swiftUI,
-              target: s.kcalTarget, targetLabel: Self.n(s.kcalTarget, 0), unit: "", partial: partial)
+              target: s.kcalTarget, targetLabel: Self.n(s.kcalTarget, 0), unit: "", partial: partial,
+              reached: { GoalStyle.kcalReached($0, target: s.kcalTarget) })
               .accessibilityLabel(Text(String(localized: "wr.chart.nutrition")))
           case .sleep:
             WeekBars(
               days: s.days, values: s.days.map(\.sleepHours), tint: DS.Color.metricPurple.swiftUI,
-              target: s.sleepTargetHours, targetLabel: "\(Self.n(s.sleepTargetHours, 0))h", unit: "h", partial: partial)
+              target: s.sleepTargetHours, targetLabel: "\(Self.n(s.sleepTargetHours, 0))h", unit: "h", partial: partial,
+              reached: { $0 >= s.sleepTargetHours })
               .accessibilityLabel(Text(String(localized: "wr.chart.sleep")))
           case .training:
             WeekBars(
@@ -851,6 +853,8 @@ private struct WeekBars: View {
   let unit: String
   let partial: Int?
   var barHeight: CGFloat = WeeklyReviewView.barHeight
+  /// Ngày nào đạt mục tiêu (`GoalStyle`: chưa đạt thì nhạt, Kiệt 04/12); `nil` = không có mục tiêu, cột đậm.
+  var reached: ((Double) -> Bool)? = nil
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var grown = false
 
@@ -871,7 +875,7 @@ private struct WeekBars: View {
                 if i == partial {
                   shape.strokeBorder(tint.opacity(0.7), style: StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
                 } else {
-                  shape.fill(v > 0 ? tint : DS.Color.ringTrack.swiftUI)
+                  shape.fill(v > 0 ? GoalStyle.tint(tint, reached: reached?(v) ?? true) : DS.Color.ringTrack.swiftUI)
                 }
               }
               .frame(height: height)
