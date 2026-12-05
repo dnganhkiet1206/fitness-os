@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Koa Cast — Vẽ bằng code</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #F5F5F7; color: #1D1D1F; padding: 24px 16px 48px; }
+  .wrap { max-width: 960px; margin: 0 auto; }
+  h1 { font-size: 28px; letter-spacing: -0.5px; }
+  .sub { color: #6E6E73; margin: 8px 0 20px; line-height: 1.55; font-size: 15px; }
+  .sub b { color: #1D1D1F; }
+  .card { background: #fff; border-radius: 18px; padding: 20px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+  .card h2 { font-size: 18px; margin-bottom: 4px; }
+  .card p { color: #6E6E73; font-size: 14px; line-height: 1.55; margin-bottom: 12px; }
+  .stage { display: flex; gap: 16px; align-items: flex-end; justify-content: center; flex-wrap: wrap; }
+  .fig { text-align: center; }
+  .fig svg { width: 100%; height: auto; display: block; }
+  .fig.main { flex: 0 1 300px; }
+  .fig.side { flex: 0 1 200px; opacity: .97; }
+  .fig figcaption { font-size: 13px; color: #6E6E73; margin-top: 6px; }
+  .fig figcaption b { color: #1D1D1F; }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0 4px; }
+  .controls button { border: 1px solid #D2D2D7; background: #fff; color: #1D1D1F; font-size: 14px; padding: 9px 16px; border-radius: 999px; cursor: pointer; }
+  .controls button.active { background: #0071E3; border-color: #0071E3; color: #fff; }
+  .controls button.toggle.on { background: #E8552B; border-color: #E8552B; color: #fff; }
+  .note { font-size: 13px; color: #6E6E73; line-height: 1.55; }
+  .note b { color: #1D1D1F; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 8px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #E8E8ED; vertical-align: top; }
+  th { color: #6E6E73; font-weight: 600; font-size: 13px; }
+  code { font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; background: #F5F5F7; padding: 1px 5px; border-radius: 5px; }
+  details { margin-top: 10px; }
+  details summary { cursor: pointer; font-weight: 600; font-size: 14px; padding: 6px 0; }
+  details pre { background: #1D1D1F; color: #F5F5F7; padding: 14px; border-radius: 12px; overflow-x: auto; font-size: 12px; line-height: 1.5; margin-top: 8px; }
+  .pill { display: inline-block; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: #E8F4FD; color: #0071E3; margin-bottom: 8px; }
+  .pill.orange { background: #FDEEE7; color: #E8552B; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Koa Cast — Vẽ bằng code</h1>
+  <p class="sub">Ba nhân vật được vẽ hoàn toàn bằng code (SVG) từ số đo thật trong báo cáo audit — không phải ảnh AI, không lấy lại pose cũ của app. <b>Koa giữ vai chính</b>, cá mập và đại bàng làm nhân vật phụ, mỗi người một vai. Bấm các nút pose để xem hệ thống khớp hoạt động: tay chân xoay quanh khớp chứ không xoay toàn thân như pose cũ.</p>
+
+  <!-- ============ STAGE ============ -->
+  <div class="card">
+    <span class="pill">Nhân vật chính + phụ — cùng một ngôn ngữ hình khối</span>
+    <div class="stage">
+      <!-- SHARK -->
+      <figure class="fig side">
+        <svg viewBox="0 0 240 300" role="img" aria-label="Ca map">
+          <!-- tail -->
+          <path d="M52 252 L18 238 Q30 262 26 282 L54 268 Z" fill="#B9C4CE" stroke="#A9B2BC" stroke-width="3" stroke-linejoin="round"/>
+          <!-- body: one block, Duo principle -->
+          <ellipse cx="122" cy="168" rx="74" ry="94" fill="#B9C4CE" stroke="#A9B2BC" stroke-width="3"/>
+          <ellipse cx="122" cy="198" rx="48" ry="58" fill="#F4F6F8"/>
+          <!-- dorsal fin -->
+          <path d="M122 78 Q138 44 168 66 Q150 66 142 88 Z" fill="#B9C4CE" stroke="#A9B2BC" stroke-width="3" stroke-linejoin="round"/>
+          <!-- headband -->
+          <path d="M58 108 Q122 88 186 108 L182 122 Q122 104 62 122 Z" fill="#F4F6F8" stroke="#A9B2BC" stroke-width="3"/>
+          <path d="M178 100 Q196 92 192 110 Q184 108 178 112 Z" fill="#F4F6F8" stroke="#A9B2BC" stroke-width="3"/>
+          <!-- gills -->
+          <path d="M72 150 q-6 12 0 24 M82 148 q-6 12 0 24" fill="none" stroke="#A9B2BC" stroke-width="3" stroke-linecap="round"/>
+          <path d="M172 150 q6 12 0 24 M162 148 q6 12 0 24" fill="none" stroke="#A9B2BC" stroke-width="3" stroke-linecap="round"/>
+          <!-- eyes -->
+          <ellipse cx="96" cy="132" rx="11" ry="14" fill="#20242A"/><circle cx="99" cy="127" r="3.5" fill="#fff"/>
+          <ellipse cx="148" cy="132" rx="11" ry="14" fill="#20242A"/><circle cx="151" cy="127" r="3.5" fill="#fff"/>
+          <!-- smile -->
+          <path d="M102 158 Q122 174 142 158" fill="none" stroke="#20242A" stroke-width="3.5" stroke-linecap="round"/>
+          <!-- flexing arm (left): upper + forearm, bent -->
+          <g transform="rotate(-38 66 190)">
+            <rect x="56" y="188" width="20" height="36" rx="10" fill="#B9C4CE" stroke="#A9B2BC" stroke-width="3"/>
+            <g transform="rotate(-95 66 224)">
+              <rect x="56" y="222" width="20" height="30" rx="10" fill="#B9C4CE" stroke="#A9B2BC" stroke-width="3"/>
+              <circle cx="66" cy="256" r="12" fill="#B9C4CE" stroke="#A9B2BC" stroke-width="3"/>
+            </g>
+          </g>
+          <!-- right arm relaxed -->
+          <rect x="168" y="188" width="20" height="44" rx="10" fill="#B9C4CE" stroke="#A9B2BC" stroke-width="3"/>
+          <!-- feet -->
+          <ellipse cx="98" cy="288" rx="16" ry="8" fill="#B9C4CE" stroke="#A9B2BC" stroke-width="3"/>
+          <ellipse cx="146" cy="288" rx="16" ry="8" fill="#B9C4CE" stroke="#A9B2BC" stroke-width="3"/>
+        </svg>
+        <figcaption><b>Cá mập</b> — phụ · “quái vật phòng gym” · tập nặng, PR</figcaption>
+      </figure>
+
+      <!-- KOA (main, jointed) -->
+      <figure class="fig main">
+        <svg id="koaSvg" viewBox="0 0 240 300" role="img" aria-label="Koa">
+          <defs>
+            <linearGradient id="koaFur" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#D3D9DF"/><stop offset="1" stop-color="#BFC7CF"/>
+            </linearGradient>
+          </defs>
+          <g id="koaBody">
+            <!-- legs (jointed): hip -> thigh -> knee -> shin + foot -->
+            <g id="koaLegL" transform="rotate(0 98 258)">
+              <rect x="88" y="252" width="20" height="26" rx="10" fill="url(#koaFur)" stroke="#A9B2BC" stroke-width="3"/>
+              <g id="koaKneeL" transform="rotate(0 98 278)">
+                <rect x="88" y="276" width="20" height="16" rx="9" fill="url(#koaFur)" stroke="#A9B2BC" stroke-width="3"/>
+                <ellipse cx="98" cy="293" rx="14" ry="6" fill="url(#koaFur)" stroke="#A9B2BC" stroke-width="3"/>
+              </g>
+            </g>
+            <g id="koaLegR" transform="rotate(0 142 258)">
+              <rect x="132" y="252" width="20" height="26" rx="10" fill="url(#koaFur)" stroke="#A9B2BC" stroke-width="3"/>
+              <g id="koaKneeR" transform="rotate(0 142 278)">
+                <rect x="132" y="276" width="20" height="16" rx="9" fill="url(#koaFur)" stroke="#A9B2BC" stroke-width="3"/>
+                <ellipse cx="142" cy="293" rx="14" ry="6" fill="url(#koaFur)" stroke="#A9B2BC" stroke-width="3"/>
+              </g>
+            </g>
+            <!-- torso -->
+            <path d="M64 185 C64 168 90 160 120 160 C150 160 176 168 176 185 L176 248 C176 272 150 282 120 282 C90 282 64 272 64 248 Z" fill="url(#koaFur)" stroke="#A9B2BC" stroke-width="3"/>
+            <ellipse cx="120" cy="228" rx="38" ry="40" fill="#F4F6F8"/>
+            <!-- arms (jointed): shoulder -> upper arm -> elbow -> forearm + paw -->
+            <g id="koaArmL" transform="rotate(0 80 178)">
+              <rect x="70" y="178" width="20" height="34" rx="10" fill="url(#koaFur)" stroke="#A9B2BC" stroke-width="3"/>
+              <g id="koaElbL" transform="rotate(0 80 212)">
+                <rect x="70" y="210" width="20" height="30" rx="10" fill="url(#koaFur)" stroke="#A9B2BC" stroke-width="3"/>
+                <circle cx="80" cy="244" r="12" fill="url(#koaFur)" stroke="#A9B2BC" stroke-width="3"/>
+              </g>
+            </g>
+            <g id="koaArmR" transform="rotate(0 160 178)">
+              <rect x="150" y="178" width="20" height="34" rx="10" fill="url(#koaFur)" stroke="#A9B2BC" stroke-width="3"/>
+              <g id="koaElbR" transform="rotate(0 160 212)">
+                <rect x="150" y="210" width="20" height="30" rx="10" fill="url(#koaFur)" stroke="#A9B2BC" stroke-width="3"/>
+                <circle cx="160" cy="244" r="12" fill="url(#koaFur)" stroke="#A9B2BC" stroke-width="3"/>
+                <!-- dumbbell rides on the right paw -->
+                <g id="koaDumbbell" opacity="0">
+                  <rect x="138" y="240" width="44" height="7" rx="3.5" fill="#20242A"/>
+                  <rect x="134" y="231" width="9" height="25" rx="3" fill="#39424E"/>
+                  <rect x="177" y="231" width="9" height="25" rx="3" fill="#39424E"/>
+                </g>
+              </g>
+            </g>
+            <!-- head: KOALA — fluffy ears, WHITE eyes + black pupils, big dark nose -->
+            <g id="koaHead">
+              <!-- fluffy ears -->
+              <path d="M52 8 C66 8 76 18 79 30 C91 33 95 45 89 55 C99 63 95 77 83 81 C85 93 71 101 59 95 C51 105 37 101 33 89 C21 89 15 77 21 67 C11 59 15 45 27 41 C23 29 33 17 45 17 C47 11 49 8 52 8 Z" fill="url(#koaFur)" stroke="#A9B2BC" stroke-width="3" stroke-linejoin="round"/>
+              <ellipse cx="54" cy="56" rx="24" ry="28" fill="#F4F6F8" transform="rotate(-12 54 56)"/>
+              <path d="M188 8 C174 8 164 18 161 30 C149 33 145 45 151 55 C141 63 145 77 157 81 C155 93 169 101 181 95 C189 105 203 101 207 89 C219 89 225 77 219 67 C229 59 225 45 213 41 C217 29 207 17 195 17 C193 11 191 8 188 8 Z" fill="url(#koaFur)" stroke="#A9B2BC" stroke-width="3" stroke-linejoin="round"/>
+              <ellipse cx="186" cy="56" rx="24" ry="28" fill="#F4F6F8" transform="rotate(12 186 56)"/>
+              <!-- head + top tuft -->
+              <ellipse cx="120" cy="95" rx="80" ry="67" fill="url(#koaFur)" stroke="#A9B2BC" stroke-width="3"/>
+              <path d="M112 32 Q116 18 121 28 Q126 18 130 30 Q124 26 121 30 Q117 26 112 32 Z" fill="url(#koaFur)" stroke="#A9B2BC" stroke-width="2.5" stroke-linejoin="round"/>
+              <!-- brows -->
+              <path d="M66 68 Q78 60 90 67" fill="none" stroke="#20242A" stroke-width="3.5" stroke-linecap="round"/>
+              <path d="M150 67 Q162 60 174 68" fill="none" stroke="#20242A" stroke-width="3.5" stroke-linecap="round"/>
+              <!-- eyes: WHITE oval + black pupil + highlight -->
+              <ellipse cx="82" cy="96" rx="18" ry="23.5" fill="#fff"/>
+              <ellipse cx="82" cy="98" rx="12" ry="16" fill="#20242A"/>
+              <circle cx="86" cy="90" r="5" fill="#fff"/>
+              <ellipse cx="158" cy="96" rx="18" ry="23.5" fill="#fff"/>
+              <ellipse cx="158" cy="98" rx="12" ry="16" fill="#20242A"/>
+              <circle cx="162" cy="90" r="5" fill="#fff"/>
+              <!-- nose: BIG dark vertical oval -->
+              <ellipse cx="120" cy="105" rx="14" ry="21" fill="#39424E"/>
+              <!-- open smile + tongue -->
+              <path d="M104 128 Q120 130 136 128 Q136 144 120 146 Q104 144 104 128 Z" fill="#20242A"/>
+              <ellipse cx="120" cy="139" rx="9" ry="5" fill="#E8657B"/>
+              <!-- blush -->
+              <ellipse cx="60" cy="128" rx="14" ry="8" fill="#F3B5B5" opacity=".85"/>
+              <ellipse cx="180" cy="128" rx="14" ry="8" fill="#F3B5B5" opacity=".85"/>
+            </g>
+            <!-- joint pivots (toggle) -->
+            <g id="koaJoints" opacity="0">
+              <g fill="#E8552B" stroke="#fff" stroke-width="1.5">
+                <circle cx="80" cy="178" r="4.5"/><circle cx="160" cy="178" r="4.5"/>
+                <circle cx="80" cy="212" r="4.5"/><circle cx="160" cy="212" r="4.5"/>
+                <circle cx="98" cy="258" r="4.5"/><circle cx="142" cy="258" r="4.5"/>
+                <circle cx="98" cy="278" r="4.5"/><circle cx="142" cy="278" r="4.5"/>
+              </g>
+            </g>
+          </g>
+        </svg>
+        <figcaption><b>Koa</b> — chính · đầu ~52% hình · tay chân có khớp</figcaption>
+      </figure>
+
+      <!-- EAGLE -->
+      <figure class="fig side">
+        <svg viewBox="0 0 240 300" role="img" aria-label="Dai bang">
+          <!-- tail feathers -->
+          <path d="M100 262 L92 292 L108 292 L116 266 Z" fill="#B9C4CE" stroke="#A9B2BC" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M118 266 L116 294 L132 294 L132 264 Z" fill="#C7CFD6" stroke="#A9B2BC" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M134 262 L142 292 L158 292 L150 260 Z" fill="#B9C4CE" stroke="#A9B2BC" stroke-width="3" stroke-linejoin="round"/>
+          <!-- body -->
+          <ellipse cx="120" cy="182" rx="68" ry="86" fill="#C7CFD6" stroke="#A9B2BC" stroke-width="3"/>
+          <ellipse cx="120" cy="204" rx="44" ry="56" fill="#F4F6F8"/>
+          <!-- wings: layered scallops -->
+          <path d="M58 168 Q40 200 52 238 Q66 214 74 190 Z" fill="#B9C4CE" stroke="#A9B2BC" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M66 190 Q54 214 62 240 Q74 220 80 198 Z" fill="#C7CFD6" stroke="#A9B2BC" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M182 168 Q200 200 188 238 Q174 214 166 190 Z" fill="#B9C4CE" stroke="#A9B2BC" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M174 190 Q186 214 178 240 Q166 220 160 198 Z" fill="#C7CFD6" stroke="#A9B2BC" stroke-width="3" stroke-linejoin="round"/>
+          <!-- head -->
+          <circle cx="120" cy="92" r="54" fill="#F4F6F8" stroke="#A9B2BC" stroke-width="3"/>
+          <!-- head tuft -->
+          <path d="M96 52 Q104 30 114 48 Q120 26 128 46 Q138 30 142 54 Q130 44 120 48 Q108 44 96 52 Z" fill="#C7CFD6" stroke="#A9B2BC" stroke-width="3" stroke-linejoin="round"/>
+          <!-- beak -->
+          <path d="M104 100 Q120 92 138 102 Q132 122 120 126 Q106 120 104 100 Z" fill="#FFC24D" stroke="#A9B2BC" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M104 100 Q120 92 138 102" fill="none" stroke="#A9B2BC" stroke-width="2.5"/>
+          <!-- eyes + confident brows -->
+          <ellipse cx="98" cy="88" rx="10" ry="13" fill="#20242A"/><circle cx="101" cy="84" r="3" fill="#fff"/>
+          <ellipse cx="142" cy="88" rx="10" ry="13" fill="#20242A"/><circle cx="145" cy="84" r="3" fill="#fff"/>
+          <path d="M84 70 L110 76 M156 70 L130 76" stroke="#20242A" stroke-width="3.5" stroke-linecap="round"/>
+          <!-- feet -->
+          <path d="M104 272 l-8 10 M104 272 l0 11 M104 272 l8 10" stroke="#FFC24D" stroke-width="3" stroke-linecap="round"/>
+          <path d="M136 272 l-8 10 M136 272 l0 11 M136 272 l8 10" stroke="#FFC24D" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+        <figcaption><b>Đại bàng</b> — phụ · “tầm nhìn” · mục tiêu dài hạn, streak</figcaption>
+      </figure>
+    </div>
+
+    <div class="controls" id="poseControls">
+      <button data-pose="stand" class="active">Đứng</button>
+      <button data-pose="celebrate">Ăn mừng</button>
+      <button data-pose="curl">Dumbbell curl</button>
+      <button data-pose="run">Chạy</button>
+      <button id="jointToggle" class="toggle">Hiện khớp</button>
+    </div>
+    <p class="note" id="poseNote"><b>Đứng:</b> pose gốc từ DNA đo được. Bấm các pose khác để xem cùng một Koa đổi dáng bằng khớp — không vẽ lại, không lấy pose cũ.</p>
+  </div>
+
+  <!-- ============ DNA ============ -->
+  <div class="card">
+    <span class="pill orange">Số đo thật — từ audit file Koa (tip 44862412)</span>
+    <h2>Character DNA — cái nào không được đổi, cái nào được xoay</h2>
+    <table>
+      <tr><th>Đặc điểm</th><th>Số đo / quy tắc</th><th>Loại</th></tr>
+      <tr><td>Đầu</td><td>160.2 × 134, chiếm ~52% hình; rộng gấp 1.43× thân</td><td><b>IMMUTABLE</b></td></tr>
+      <tr><td>Tai</td><td>To, viền xù (fluffy), trong tai trắng; chỏm lông trên đỉnh đầu; 83.4 × 93.6 mỗi bên</td><td><b>IMMUTABLE</b></td></tr>
+      <tr><td>Mắt</td><td>Mắt TRẮNG oval 36 × 47 + con ngươi đen 24 × 32 + highlight trắng; tâm (82,96) / (158,96)</td><td><b>IMMUTABLE</b></td></tr>
+      <tr><td>Mũi / miệng</td><td>Mũi oval đậm 28 × 42, to và sẫm; miệng cười hở + lưỡi <code>#E8657B</code>; lông mày cong nhỏ theo biểu cảm</td><td><b>IMMUTABLE</b> (mày: FLEXIBLE)</td></tr>
+      <tr><td>Bảng màu</td><td>Lông <code>#BFC7CF</code>, bụng <code>#F4F6F8</code>, mực <code>#20242A</code>, mũi <code>#39424E</code>, má <code>#F3B5B5</code>, viền <code>#A9B2BC</code> (xám mềm, không đen)</td><td><b>IMMUTABLE</b></td></tr>
+      <tr><td>Tay / chân</td><td>1 đoạn capsule → <b>thêm khớp</b>: vai–khuỷu–bàn tay, hông–gối–bàn chân; chỉ xoay quanh khớp, không vẽ lại shape</td><td><b>FLEXIBLE</b></td></tr>
+      <tr><td>Biểu cảm</td><td>Tổ hợp layer (mắt/mí/mày/miệng), không vẽ lại mặt</td><td><b>FLEXIBLE</b></td></tr>
+    </table>
+    <p class="note" style="margin-top:10px;">Nguyên lý Duolingo áp vào đây: <b>một khối thân duy nhất</b> (không đầu tách thân), <b>hình học tối giản</b> (capsule, oval, ellipse), <b>dàn nhân vật mỗi người một vai</b> thay vì một mascot gánh hết. Quy tắc tay trong audit: xoay quá 25° mà bàn tay quay ngược là lỗi — xem nút “Hiện khớp”.</p>
+    <details>
+      <summary>Code mẫu — cách pose hoạt động (cho Claude đọc)</summary>
+      <pre>// Pose = góc xoay quanh khớp, KHÔNG vẽ lại shape.
+// Vai (80,178)/(160,178) · Khuỷu (80,212)/(160,212)
+// Hông (98,258)/(142,258) · Gối (98,278)/(142,278)
+const POSES = {
+  stand:     { armL: 0,    elbL: 0,   armR: 0,   elbR: 0,   legL: 0,   kneeL: 0,  legR: 0,  kneeR: 0,  dumbbell: 0 },
+  celebrate: { armL: -145, elbL: -15, armR: 145, elbR: 15, legL: -6,  kneeL: 10, legR: 6,  kneeR: 10, dumbbell: 0 },
+  curl:      { armL: 10,   elbL: -10, armR: -75, elbR: -95, legL: 0,   kneeL: 0,  legR: 0,  kneeR: 0,  dumbbell: 1 },
+  run:       { armL: -55,  elbL: -40, armR: 50,  elbR: -30, legL: -28, kneeL: 35, legR: 22, kneeR: 45, dumbbell: 0 },
+};
+// Áp dụng: el.setAttribute('transform', `rotate(${deg} ${cx} ${cy})`)
+// Bản SwiftUI production: map mỗi nhóm &lt;g&gt; thành một Shape/Path
+// riêng + .rotationEffect(angle, anchor:) quanh đúng pivot trên.</pre>
+    </details>
+  </div>
+
+  <!-- ============ NOTE ============ -->
+  <div class="card">
+    <h2>Ghi chú cho Claude (khi vẽ theo)</h2>
+    <p>1. <b>Đừng lấy pose cũ trong app làm mẫu.</b> Các pose cũ trong <code>KoaSceneData</code> chỉ xoay/nghiêng toàn thân — đó chính là lỗi đã audit. Mẫu đúng là file này: shape gốc + khớp xoay.<br>
+    2. <b>Đừng đổi DNA.</b> Đầu, tai, mắt, mũi, bảng màu giữ nguyên số đo bảng trên ở mọi pose.<br>
+    3. <b>Pose mới = thêm khớp, không thêm shape lạ.</b> Muốn dáng mới thì xoay khớp đã có; chỉ vẽ thêm part khi đã có reference Blender (v8: 17 pose × 7 camera).<br>
+    4. Production vẫn là SwiftUI — file này là reference thị giác + spec cấu trúc, không phải asset thay thế.</p>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const POSES = {
+  stand:     { armL: 0,    elbL: 0,   armR: 0,   elbR: 0,   legL: 0,   kneeL: 0,  legR: 0,  kneeR: 0,  dumbbell: 0,
+               note: "<b>Đứng:</b> pose gốc từ DNA đo được. Bấm các pose khác để xem cùng một Koa đổi dáng bằng khớp — không vẽ lại, không lấy pose cũ." },
+  celebrate: { armL: -145, elbL: -15, armR: 145, elbR: 15, legL: -6,  kneeL: 10, legR: 6,  kneeR: 10, dumbbell: 0,
+               note: "<b>Ăn mừng:</b> hai tay giơ cao qua khớp vai, khuỷu hơi cong. Đầu, tai, mắt, mũi không đổi — vẫn nhận ra Koa ngay." },
+  curl:      { armL: 10,   elbL: -10, armR: -75, elbR: -95, legL: 0,   kneeL: 0,  legR: 0,  kneeR: 0,  dumbbell: 1,
+               note: "<b>Dumbbell curl:</b> tay phải gập qua khuỷu 95° để nâng tạ; tạ gắn vào bàn tay nên đi theo khớp. Tay trái thả lỏng." },
+  run:       { armL: -55,  elbL: -40, armR: 50,  elbR: -30, legL: -28, kneeL: 35, legR: 22, kneeR: 45, dumbbell: 0,
+               note: "<b>Chạy:</b> tay chân đánh ngược chiều qua khớp vai/hông/gối. Đây là pose mà cách xoay toàn thân cũ làm fail — giờ dáng đọc được ngay." },
+};
+const PIVOTS = { armL: [80,178], elbL: [80,212], armR: [160,178], elbR: [160,212], legL: [98,258], kneeL: [98,278], legR: [142,258], kneeR: [142,278] };
+const ELS = { armL: 'koaArmL', elbL: 'koaElbL', armR: 'koaArmR', elbR: 'koaElbR', legL: 'koaLegL', kneeL: 'koaKneeL', legR: 'koaLegR', kneeR: 'koaKneeR' };
+function applyPose(name) {
+  const p = POSES[name];
+  for (const k of Object.keys(ELS)) {
+    const [cx, cy] = PIVOTS[k];
+    $(ELS[k]).setAttribute('transform', `rotate(${p[k]} ${cx} ${cy})`);
+  }
+  $('koaDumbbell').setAttribute('opacity', p.dumbbell ? '1' : '0');
+  $('poseNote').innerHTML = p.note;
+  document.querySelectorAll('#poseControls button[data-pose]').forEach(b =>
+    b.classList.toggle('active', b.dataset.pose === name));
+}
+document.querySelectorAll('#poseControls button[data-pose]').forEach(b =>
+  b.addEventListener('click', () => applyPose(b.dataset.pose)));
+let jointsOn = false;
+$('jointToggle').addEventListener('click', () => {
+  jointsOn = !jointsOn;
+  $('koaJoints').setAttribute('opacity', jointsOn ? '1' : '0');
+  $('jointToggle').classList.toggle('on', jointsOn);
+  $('jointToggle').textContent = jointsOn ? 'Ẩn khớp' : 'Hiện khớp';
+});
+</script>
+</body>
+</html>
