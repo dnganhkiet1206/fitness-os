@@ -216,7 +216,7 @@ struct KoaMonthView: View {
 
   private func hero(_ r: KoaMonthRecap.Recap, rank: Int) -> some View {
     VStack(spacing: 6) {
-      MascotFigureView(emotion: r.quiet ? .idle : .proud, size: 96, animated: false, build: rank)
+      MascotFigureView(emotion: r.quiet ? .idle : .proud, wearsOwn: true, size: 96, animated: false, build: rank)
         .accessibilityHidden(true)
       Text(String(localized: "journey.month.sessions \(r.sessions)"))
         .font(DS.TextStyle.largeTitle.monospacedDigit())
@@ -358,7 +358,7 @@ struct KoaMonthView: View {
 
   private func koa(_ r: KoaMonthRecap.Recap, rank: Int) -> some View {
     HStack(alignment: .top, spacing: DS.Spacing.sm) {
-      MascotFigureView(emotion: r.quiet ? .idle : .happy, size: 52, animated: false, build: rank)
+      MascotFigureView(emotion: r.quiet ? .idle : .happy, wearsOwn: true, size: 52, animated: false, build: rank)
         .accessibilityHidden(true)
       Text(verbatim: KoaMonthText.koaLine(r))
         .font(DS.TextStyle.body)
@@ -387,7 +387,7 @@ struct KoaMonthShareCard: View {
   var body: some View {
     VStack(spacing: 14) {
       Spacer(minLength: 0)
-      MascotFigureView(emotion: .proud, size: 150, animated: false, build: rank)
+      MascotFigureView(emotion: .proud, wearsOwn: true, size: 150, animated: false, build: rank)
       Text(verbatim: KoaMonthText.monthYear(recap.key))
         .font(DS.TextStyle.caption.weight(.semibold))
         .textCase(.uppercase)

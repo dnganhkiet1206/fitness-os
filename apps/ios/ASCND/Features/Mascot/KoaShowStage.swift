@@ -52,6 +52,7 @@ enum KoaShowStage {
     let size: CGSize
     let reduceMotion: Bool
     var gesture: KoaGesture? = nil
+    /// Đồ riêng của cảnh (vd. cúp trên tay), mặc chồng lên đồ người dùng đang mặc (`AppServices.koaEquipped`).
     var worn: KoaFlags.Worn = [:]
     var gestureAmount = 0.0
     /// Hệ số thu nhỏ thêm (cảnh kỷ lục thu Koa vào vòng đồng hồ).
@@ -59,6 +60,7 @@ enum KoaShowStage {
     /// Khung của `TimelineView` bên ngoài (cảnh / màn nghỉ đã vẽ lại mỗi khung): hình dùng
     /// đồng hồ ấy, không chạy đồng hồ thứ hai (trước: hai đồng hồ, vẽ Koa gấp đôi ở 120 Hz).
     var date: Date? = nil
+    @Environment(AppServices.self) private var services: AppServices?
 
     var body: some View {
       let f = frame
@@ -71,7 +73,8 @@ enum KoaShowStage {
           .frame(width: 128 * unit * (1 - 0.35 * lift), height: 18 * unit * (1 - 0.35 * lift))
           .offset(y: (294 - 150) * unit)
         KoaFigureView(
-          expression: f.expression, pose: .idle, gesture: gesture, worn: worn, size: fig, animated: true,
+          expression: f.expression, pose: .idle, gesture: gesture,
+          worn: KoaEmotion.worn(services?.koaEquipped ?? []).merging(worn) { _, scene in scene }, size: fig, animated: true,
           stage: false, walk: reduceMotion ? KoaWalk.Pose() : f.walk, bleeds: true,
           headLook: KoaMath.Gaze(x: f.look.x, y: f.look.y, k: 1), eyes: KoaMath.Gaze(x: f.eyes.x, y: f.eyes.y, k: 1),
           groundShadow: false, gestureAmount: gestureAmount, date: date

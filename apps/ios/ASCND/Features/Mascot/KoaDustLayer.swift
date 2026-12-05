@@ -206,16 +206,31 @@ extension KoaRepairLayer {
   }
 
   /// Kết kiểu phim hoạt hình: vòng tròn khép dần quanh mặt Koa đang nháy mắt, dừng quanh mặt rồi đóng hẳn.
-  func drawIris(_ c: inout GraphicsContext, _ s: KoaRepairScene.Shot) {
-    guard let u = s.dust.iris else { return }
+  /// Tâm (mặt Koa, toạ độ phòng) và bán kính của vòng tròn; `nil` khi chưa tới lúc khép.
+  static func iris(_ s: KoaRepairScene.Shot) -> (center: CGPoint, radius: Double)? {
+    guard let u = s.dust.iris else { return nil }
     let ease = KoaRepairScene.ease, seg = KoaRepairScene.seg
     let px = u < 0.72 ? KoaRepairScene.lerp(1700, 240, ease(seg(u, 0, 0.55))) : 240 * (1 - ease(seg(u, 0.72, 1)))
     let rad = px / KoaRepairScene.pxPerUnit / max(1, s.camera.zoom)
-    let face = CGPoint(x: s.x, y: s.feet - KoaRoomMap.heroWidth * s.scale * KoaMath.aspect * 0.6)
-    var p = Path(CGRect(x: -1000, y: -1000, width: 2400, height: 3000))
-    p.addEllipse(in: CGRect(x: face.x - rad, y: face.y - rad, width: 2 * rad, height: 2 * rad))
-    c.fill(p, with: .color(Self.col(0x111111)), style: FillStyle(eoFill: true))
+    return (CGPoint(x: s.x, y: s.feet - KoaRoomMap.heroWidth * s.scale * KoaMath.aspect * 0.6), rad)
   }
+}
+
+/// Màn đen của vòng tròn khép, có lỗ tròn quanh mặt Koa. Vẽ ở cấp phòng (`MascotRoomView`), ngoài camera và mặt nạ
+/// mờ hai đầu của sân khấu: vẽ trong sân khấu thì phòng mới (tường cao, sàn dài) lộ ra trên và dưới màn đen
+/// (04/12, Kiệt thấy cảnh còn theo tỷ lệ phòng cũ). Tâm đi qua `KoaRepairCamera.project`.
+struct KoaIrisShape: Shape {
+  var center: CGPoint
+  var radius: Double
+
+  func path(in rect: CGRect) -> Path {
+    var p = Path(rect.insetBy(dx: -4000, dy: -4000))
+    p.addEllipse(in: CGRect(x: center.x - radius, y: center.y - radius, width: 2 * radius, height: 2 * radius))
+    return p
+  }
+}
+
+extension KoaRepairLayer {
 
   /// Một bong bóng xà phòng (toạ độ phòng).
   static func bubble(_ c: inout GraphicsContext, _ p: CGPoint, _ r: Double, sheen: Bool) {
@@ -352,7 +367,8 @@ extension KoaRepairLayer {
 struct KoaDustHighAngle: View {
   let shots: [KoaRepairScene.Shot]
   let index: Int
-  var equipped: [String] = []
+  /// Đồ Koa đang mặc, đúng như Koa của sân khấu (`MascotRoomView.sceneWorn`).
+  var worn: KoaFlags.Worn = [:]
   var build = 0
 
   var body: some View {
@@ -426,7 +442,7 @@ struct KoaDustHighAngle: View {
         c.fill(pad, with: .color(col(0xFFCF4A, 1))); c.stroke(pad, with: .color(col(0xE9AE1F, 1)), lineWidth: 3)
       }
       var o = KoaRender.Options()
-      o.size = 240; o.live = true; o.t = d.t * 1000; o.build = build; o.worn = KoaEmotion.worn(equipped)
+      o.size = 240; o.live = true; o.t = d.t * 1000; o.build = build; o.worn = worn
       o.expression = s.expression; o.mouth = s.mouth; o.gaze = s.gaze; o.walk = s.pose
       var f = c
       f.translateBy(x: me.x, y: me.y)

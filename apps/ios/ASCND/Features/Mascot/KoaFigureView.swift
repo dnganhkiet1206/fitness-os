@@ -253,6 +253,9 @@ struct MascotFigureView: View {
   var emotion: KoaEmotion.Emotion = .idle
   /// Khoá `mascot_inventory` đang mặc, theo thứ tự hàng.
   var equipped: [String] = []
+  /// Koa của chính người dùng: mặc đồ họ đang mặc (`AppServices.koaEquipped`) thay cho `equipped`. Để `false` ở chỗ
+  /// vẽ linh vật của người khác (Cộng đồng) hay thử một món (tiệm).
+  var wearsOwn = false
   /// Dáng biểu cảm mới (25/10) — thắng tư thế / nét mặt của cảm xúc (không khi thử đồ).
   var gesture: KoaGesture?
   var size: CGFloat = 160
@@ -280,6 +283,8 @@ struct MascotFigureView: View {
   var idleClock: Double?
   @Environment(AppServices.self) private var services: AppServices?
 
+  private var outfits: [String] { wearsOwn ? services?.koaEquipped ?? [] : equipped }
+
   var body: some View {
     if mascotId == "koa" {
       let state = KoaEmotion.state(emotion)
@@ -292,14 +297,14 @@ struct MascotFigureView: View {
       KoaFigureView(
         expression: dress ? .happy : face, pose: dress ? .idle : state.pose,
         gesture: dress || amount < 0.02 ? nil : pose, dress: dress,
-        worn: KoaEmotion.worn(equipped).merging(state.outfit) { _, new in new }, size: size, animated: animated,
+        worn: KoaEmotion.worn(outfits).merging(state.outfit) { _, new in new }, size: size, animated: animated,
         paper: paper, build: build ?? services?.koaBuild ?? 0, interactive: interactive, stage: stage,
         greet: greet, onTap: onTap, onTapZone: onTapZone, mouth: dress ? nil : direct?.mouth,
         walk: dress ? nil : walk ?? direct?.walk, bleeds: walks,
         headLook: direct?.gaze.head, eyes: direct?.gaze.eyes, blink: direct?.gaze.blink,
         blinkRight: direct?.gaze.blinkRight, gestureAmount: dress ? 1 : amount, date: date, onTouch: onTouch, idleClock: idleClock)
     } else {
-      VectorMascotView(id: mascotId, size: size, mood: VectorMascot.Mood(emotion), equipped: Set(equipped))
+      VectorMascotView(id: mascotId, size: size, mood: VectorMascot.Mood(emotion), equipped: Set(outfits))
     }
   }
 }

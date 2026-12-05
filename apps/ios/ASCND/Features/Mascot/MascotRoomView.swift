@@ -57,7 +57,17 @@ struct MascotRoomView: View {
     let start: Date
     let shots: [KoaRepairScene.Shot]
     let cues: [KoaRepairScene.Cue]
+
+    /// Cùng đoạn diễn, tính lại từ lúc này (đoạn chờ thẻ đóng mới chạy).
+    func restarted() -> RepairRun { RepairRun(item: item, start: .now, shots: shots, cues: cues) }
   }
+  /// Đoạn diễn chờ Koa rời thẻ nhiệm vụ: bấm sửa / dọn lúc Koa còn bám mép thẻ thì thẻ đóng, Koa nhảy về bục rồi mới
+  /// diễn — không có hai Koa cùng lúc (04/12, Kiệt thấy).
+  @State private var queuedRepair: RepairRun?
+  /// Tăng lên để bảo cảnh kéo thẻ đóng lại (Koa buông tay, nhảy về bục).
+  @State private var pullLeave = 0
+  /// Thẻ mở lúc đang diễn: giữ suốt lần mở này (diễn xong giữa chừng thì Koa không bỗng chạy tới thẻ).
+  @State private var pullBusy = false
   #if DEBUG
     /// Thanh DEV: ép một món hỏng (cảnh A) để soát hình, chỉ bản Debug; mở app với `KOA_BROKEN=neon` cũng được.
     @State private var devBroken = ProcessInfo.processInfo.environment["KOA_BROKEN"].flatMap(KoaBreakage.Item.init)
@@ -151,6 +161,10 @@ struct MascotRoomView: View {
       .onChange(of: room.balance) { old, new in if new > old { KoaSound.play(.coin) } }
       // KOA-T57: Gains về SAU lúc mở phòng (mở phòng ngay sau đăng nhập) — cửa hàng theo ngay, hết khoá nhầm.
       .onChange(of: room.gains) { _, g in if g != .zero { shop?.gains = g } }
+      // thay đồ trong phòng: cảnh ăn mừng / màn nghỉ / cảnh kỷ lục ở nơi khác mặc theo ngay
+      .onChange(of: shop?.inventory) { _, rows in
+        if let rows { services.koaEquipped = rows.filter(\.equipped).map(\.itemKey) }
+      }
       .onChange(of: room.welcomeGranted) { _, amount in
         guard let amount else { return }
         say(amount == 1 ? String(localized: "mr.welcome.one") : String(localized: "mr.welcome.other \(amount)"))
@@ -203,7 +217,17 @@ struct MascotRoomView: View {
           // dọn bụi: góc 3/4 từ trên cao phủ cả màn lúc Koa trượt khăn trên bục
           if let run = repair, run.item == nil, let s = KoaRepairLayer.shot(run.shots, at: tl.date, start: run.start), s.dust.high != nil {
             KoaDustHighAngle(shots: run.shots, index: max(0, min(run.shots.count - 1, Int(tl.date.timeIntervalSince(run.start) * KoaRepairLayer.fps))),
-                             equipped: shop?.inventory.filter(\.equipped).map(\.itemKey) ?? [], build: room.gains.rank)
+                             worn: sceneWorn, build: room.gains.rank)
+          }
+          // lỗ tròn đóng màn cuối cảnh dọn bụi: phủ cả màn, nằm ngoài mặt nạ mờ của sân khấu (04/12)
+          if let run = repair, run.item == nil, let s = KoaRepairLayer.shot(run.shots, at: tl.date, start: run.start),
+             let iris = KoaRepairLayer.iris(s) {
+            let size = CGSize(width: g.size.width, height: height)
+            KoaIrisShape(
+              center: KoaRepairCamera.project(CGPoint(x: iris.center.x * k, y: iris.center.y * k + drop), camera: s.camera, size: size, drop: drop),
+              radius: iris.radius * k * max(1, s.camera.zoom))
+              .fill(KoaRepairLayer.col(0x111111), style: FillStyle(eoFill: true))
+              .allowsHitTesting(false)
           }
         }
         }
@@ -218,8 +242,10 @@ struct MascotRoomView: View {
       .overlay {
         if let pullStart {
           KoaPullScene(
-            start: pullStart, lens: lens, equipped: shop?.inventory.filter(\.equipped).map(\.itemKey) ?? [],
-            build: room.gains.rank, asleep: lens.bedroom, daytime: daytime, taunt: pullTaunt, close: closePanel
+            start: pullStart, lens: lens, worn: sceneWorn,
+            // đang diễn sửa / dọn: Koa ở trong cảnh diễn, thẻ chỉ trượt lên — không có Koa thứ hai chạy tới
+            build: room.gains.rank, asleep: lens.bedroom, busy: pullBusy, leaveRequest: pullLeave,
+            daytime: daytime, taunt: pullTaunt, close: closePanel
           ) {
             ScrollView { sheet }
               .refreshable {
@@ -272,6 +298,7 @@ struct MascotRoomView: View {
   /// Mở / đóng thẻ. Bật Giảm chuyển động thì những gì đổi theo `pullStart` chỉ còn mờ dần: thanh dưới và
   /// thẻ (`.opacity`), Koa của sân khấu (`.animation(nil, value: away)`); cảnh kéo thẻ đứng yên ở khung cuối.
   private func openPanel() {
+    pullBusy = repair != nil
     // reduce-motion: chỉ còn mờ dần (xem trên)
     withAnimation(.easeOut(duration: 0.15)) { pullStart = .now }
   }
@@ -279,6 +306,10 @@ struct MascotRoomView: View {
   private func closePanel() {
     // reduce-motion: chỉ còn mờ dần (xem trên)
     withAnimation(.easeOut(duration: 0.25)) { pullStart = nil }
+    if let queued = queuedRepair {
+      queuedRepair = nil
+      repair = queued.restarted()
+    }
   }
 
   /// Nút mở bảng: nhiệm vụ còn lại nằm ngay trên nút, khỏi phải mở mới biết.
@@ -454,7 +485,7 @@ struct MascotRoomView: View {
         overlay: repair.map { run in
           KoaRepairLayer(
             item: run.item, start: run.start, shots: run.shots, cues: run.cues,
-            equipped: shop?.inventory.filter(\.equipped).map(\.itemKey) ?? [], build: room.gains.rank, daytime: daytime,
+            worn: sceneWorn, build: room.gains.rank, daytime: daytime,
             done: finishRepair)
         })
         // Đổi số liệu trên bảng là chọn trong danh sách → `.selection` qua bảng §3.
@@ -521,14 +552,26 @@ struct MascotRoomView: View {
   /// Bắt đầu đoạn diễn sửa món này (nếu đã có cảnh). Giảm chuyển động hay Koa đang ngủ: không diễn.
   @discardableResult
   private func startRepair(_ item: KoaBreakage.Item) -> Bool {
-    guard !reduceMotion, !lens.bedroom, repair == nil else { return false }
+    guard !reduceMotion, !lens.bedroom, repair == nil, queuedRepair == nil else { return false }
+    let run: RepairRun
     switch item {
-    case .board: repair = RepairRun(item: item, start: .now, shots: KoaRepairScene.Board.shots(), cues: KoaRepairScene.Board.cues)
-    case .stage: repair = RepairRun(item: item, start: .now, shots: KoaRepairScene.Stage.shots(), cues: KoaRepairScene.Stage.cues)
-    case .floor: repair = RepairRun(item: item, start: .now, shots: KoaRepairScene.Floor.shots(), cues: KoaRepairScene.Floor.cues)
-    case .neon: repair = RepairRun(item: item, start: .now, shots: KoaRepairScene.Neon.shots(), cues: KoaRepairScene.Neon.cues)
+    case .board: run = RepairRun(item: item, start: .now, shots: KoaRepairScene.Board.shots(), cues: KoaRepairScene.Board.cues)
+    case .stage: run = RepairRun(item: item, start: .now, shots: KoaRepairScene.Stage.shots(), cues: KoaRepairScene.Stage.cues)
+    case .floor: run = RepairRun(item: item, start: .now, shots: KoaRepairScene.Floor.shots(), cues: KoaRepairScene.Floor.cues)
+    case .neon: run = RepairRun(item: item, start: .now, shots: KoaRepairScene.Neon.shots(), cues: KoaRepairScene.Neon.cues)
     }
+    play(run)
     return true
+  }
+
+  /// Diễn ngay; Koa đang ở cảnh kéo thẻ thì đóng thẻ trước, diễn khi Koa đã về bục (`closePanel`).
+  private func play(_ run: RepairRun) {
+    if pullStart != nil {
+      queuedRepair = run
+      pullLeave += 1
+    } else {
+      repair = run
+    }
   }
 
   /// Tải bụi; bụi vừa giảm so với lần trước Koa thấy (người dùng ghi chép, tập, hay trả xu dọn) thì Koa diễn dọn bụi.
@@ -544,8 +587,8 @@ struct MascotRoomView: View {
   /// Đoạn diễn dọn bụi (cảnh B). Giảm chuyển động hay Koa đang ngủ: không diễn.
   @discardableResult
   private func startDustScene() -> Bool {
-    guard !reduceMotion, !lens.bedroom, repair == nil else { return false }
-    repair = RepairRun(item: nil, start: .now, shots: KoaRepairScene.Dust.shots(), cues: KoaRepairScene.Dust.cues)
+    guard !reduceMotion, !lens.bedroom, repair == nil, queuedRepair == nil else { return false }
+    play(RepairRun(item: nil, start: .now, shots: KoaRepairScene.Dust.shots(), cues: KoaRepairScene.Dust.cues))
     return true
   }
 
@@ -648,6 +691,14 @@ struct MascotRoomView: View {
 
   /// Nét mặt của ngày (Koa đợt 1) — CÙNG bộ máy với Koa ở Hôm nay.
   private var mood: KoaEmotion.Emotion { moodRead.emotion }
+
+  /// Đồ Koa đang mặc trên sân khấu: đồ trong tủ, chồng đồ của cảm xúc (áo ấm khi lạnh…) — đúng như
+  /// `MascotFigureView`. Koa của cảnh kéo thẻ và các đoạn diễn mặc đúng bộ này, không thì chạy khỏi bục là mất đồ
+  /// (04/12, Kiệt thấy).
+  private var sceneWorn: KoaFlags.Worn {
+    let emotion = devEmotion ?? benchEmotion ?? mood
+    return KoaEmotion.worn(shop?.inventory.filter(\.equipped).map(\.itemKey) ?? []).merging(KoaEmotion.state(emotion).outfit) { _, new in new }
+  }
 
   /// Giờ, phút, tháng cho nét mặt. DEBUG: `-koaMoodHour N` / `-koaMonth N` thử nét mặt theo giờ / mùa
   /// (vd. áo ấm sáng tháng 12–2, KOA-T29); `-koaHour` chỉ đổi trời ngày / đêm như cũ.

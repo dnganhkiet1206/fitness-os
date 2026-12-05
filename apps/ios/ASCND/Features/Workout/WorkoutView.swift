@@ -1891,7 +1891,7 @@ private struct FirstSessionTip: View {
 
   var body: some View {
     HStack(alignment: .center, spacing: 10) {
-      MascotFigureView(emotion: .happy, size: 40, animated: false)
+      MascotFigureView(emotion: .happy, wearsOwn: true, size: 40, animated: false)
         .frame(width: 44, height: 50)
         .accessibilityHidden(true)
       Text(verbatim: text)

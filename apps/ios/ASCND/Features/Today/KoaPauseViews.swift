@@ -17,7 +17,7 @@ struct KoaPauseCard: View {
         .tracking(0.8)
         .foregroundStyle(DS.Color.mutedForeground.swiftUI)
       HStack(alignment: .center, spacing: DS.Spacing.sm) {
-        MascotFigureView(emotion: .sleep, size: 64, animated: false, build: build)
+        MascotFigureView(emotion: .sleep, wearsOwn: true, size: 64, animated: false, build: build)
           .accessibilityHidden(true)
         Text("pause.card.line")
           .font(DS.TextStyle.body.weight(.semibold))
@@ -107,7 +107,7 @@ struct KoaSwapNudge: View {
   var body: some View {
     VStack(alignment: .leading, spacing: DS.Spacing.sm) {
       HStack(alignment: .top, spacing: DS.Spacing.sm) {
-        MascotFigureView(emotion: .idle, size: 48, animated: false, build: build)
+        MascotFigureView(emotion: .idle, wearsOwn: true, size: 48, animated: false, build: build)
           .accessibilityHidden(true)
         Text("swap.nudge.line")
           .font(DS.TextStyle.body.weight(.semibold))
