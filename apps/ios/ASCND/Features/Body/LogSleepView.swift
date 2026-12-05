@@ -35,6 +35,12 @@ struct LogSleepView: View {
   @State private var message: String?
   @State private var confirming = 0
   @State private var prefilled = false
+  /// Độ cuộn của nội dung — thẻ ảnh trên cùng co lại theo nó rồi ghim (Kiệt 05/12: nút đóng,
+  /// "Đêm qua" và điểm phải luôn thấy khi cuộn).
+  @State private var scrollY: CGFloat = 0
+
+  private static let heroMax: CGFloat = 236
+  private static let heroMin: CGFloat = 138
 
   private var span: SleepLog.Span {
     logger?.span(bed: bed, wake: wake) ?? SleepLog.lastNight(bed: bed, wake: wake, ref: EpochMillis(Date()), in: .current)
@@ -62,7 +68,7 @@ struct LogSleepView: View {
   var body: some View {
     ScrollView {
       VStack(spacing: 14) {
-        hero
+        Color.clear.frame(height: Self.heroMax)
         VStack(spacing: 12) {
           if logger?.healthNight != nil {
             Text(String(localized: "sleepLog.healthNote"))
@@ -85,9 +91,13 @@ struct LogSleepView: View {
       }
       .padding(.bottom, DS.Spacing.lg)
     }
+    .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, y in
+      scrollY = y
+    }
     .ignoresSafeArea(edges: .top)
     .scrollIndicators(.hidden)
     .background(DS.Color.background.swiftUI)
+    .overlay(alignment: .top) { hero.ignoresSafeArea(edges: .top) }
     .safeAreaInset(edge: .bottom) { saveBar }
     .accessibilityIdentifier("sleepLog.screen")
     .alert(
@@ -111,9 +121,13 @@ struct LogSleepView: View {
 
   // MARK: - Phần màn
 
+  /// Thẻ ảnh ghim trên cùng: cao 236 khi chưa cuộn, co theo độ cuộn tới 138 rồi đứng yên;
+  /// kéo xuống quá đầu thì giãn ra. Nút đóng, "Đêm qua" và điểm luôn nằm trong thẻ.
   private var hero: some View {
-    Color.clear
-      .frame(height: 236)
+    let height = max(Self.heroMin, Self.heroMax - scrollY)
+    let pinned = scrollY > Self.heroMax - Self.heroMin
+    return Color.clear
+      .frame(height: height)
       .overlay {
         Image("DaySleepScene")
           .resizable()
@@ -145,9 +159,9 @@ struct LogSleepView: View {
         .padding(.horizontal, 18)
         .padding(.bottom, 16)
       }
-      .clipped()
+      .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: pinned ? 22 : 0, bottomTrailingRadius: pinned ? 22 : 0, style: .continuous))
+      .shadow(color: .black.opacity(pinned ? 0.18 : 0), radius: 8, y: 3)
       .accessibilityElement(children: .combine)
-      // Nút đóng cuộn cùng ảnh, để không đè lên chữ "Đêm qua" khi cuộn.
       .overlay(alignment: .topLeading) { closeButton }
   }
 
