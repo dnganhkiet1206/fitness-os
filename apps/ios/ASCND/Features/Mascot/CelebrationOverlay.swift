@@ -8,8 +8,9 @@ import SwiftUI
 /// Như RN: MỘT cái mỗi lần, cái kế lên khi cái này đóng; nền tối, pháo giấy
 /// rơi, thẻ có CÙNG tấm đĩa của màn huy chương (dáng theo miền, mốc trên mặt;
 /// thử thách không có trong danh mục → đĩa tròn mang icon), dòng "Huy chương
-/// mới!", tên, mô tả, nhãn hạng; tự đóng sau 4 giây; chạm bất kỳ đâu hay nút
-/// X (có nhãn) để đóng; rung "thành công" khi hiện.
+/// mới!", tên, mô tả, nhãn hạng; tự đóng sau 4 giây (30 giây khi VoiceOver);
+/// chạm nền sau arm-delay 350ms hay nút X (có nhãn) để đóng; rung "thành
+/// công" khi hiện.
 ///
 /// Khác RN: Reduce Motion → không pháo giấy, đĩa không xoay-nảy, chỉ hiện
 /// lên; VoiceOver đọc tên khi hiện (RN im); dòng "Huy chương mới!" và nhãn
@@ -32,6 +33,7 @@ private struct CelebrationCard: View {
   let onClose: () -> Void
 
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
   /// Ra nền thì đồng hồ cảnh dừng (KOA-T11).
   @Environment(\.scenePhase) private var scenePhase
   @Environment(\.colorScheme) private var scheme
@@ -41,6 +43,7 @@ private struct CelebrationCard: View {
   @State private var fallStart: Date?
   @State private var fallDone = false
   @State private var closing = false
+  @State private var appearedAt = Date.now
   @State private var pieces = ConfettiPiece.make()
 
   var body: some View {
@@ -49,7 +52,7 @@ private struct CelebrationCard: View {
       Color(red: 4 / 255, green: 4 / 255, blue: 6 / 255).opacity(0.75)
         .ignoresSafeArea()
         .contentShape(Rectangle())
-        .onTapGesture(perform: dismiss)
+        .onTapGesture(perform: dismissFromTap)
         // Nút đóng có nhãn đã làm việc này; một vùng chạm không tên phủ cả màn
         // chỉ là chỗ VoiceOver vấp vào (#120).
         .accessibilityHidden(true)
@@ -79,12 +82,14 @@ private struct CelebrationCard: View {
     // Mở khóa thành tựu: mốc hoàn thành thật → `.achievement` (`.success` +
     // animation emphasis ở thẻ), không phải `.success` viết tay ngoài bảng.
     .dsHaptic(.achievement, trigger: shown)
+    .accessibilityAction(.escape) { dismiss() }
     .task {
       guard !reduceMotion else { return }
       try? await Task.sleep(for: .seconds(2.8))
       fallDone = true
     }
     .task {
+      appearedAt = .now
       if reduceMotion {
         shown = true
         popped = true
@@ -99,8 +104,9 @@ private struct CelebrationCard: View {
       }
       let spoken: String = "\(String(localized: "ce.kicker")) \(item.title)"
       AccessibilityNotification.Announcement(spoken).post()
-      // RN tự đóng sau 4 giây (web cũng vậy).
-      try? await Task.sleep(for: .seconds(4))
+      // RN tự đóng sau 4 giây (web cũng vậy); VoiceOver nới tới 30 giây.
+      let hold = CelebrationTiming.autoDismissMilliseconds(standard: 4_000, voiceOver: voiceOver)
+      try? await Task.sleep(for: .milliseconds(hold))
       if !Task.isCancelled { dismiss() }
     }
   }
@@ -158,6 +164,12 @@ private struct CelebrationCard: View {
     }
     .accessibilityElement(children: .contain)
     .accessibilityAddTraits(.isModal)
+  }
+
+  private func dismissFromTap() {
+    let elapsed = Int(Date.now.timeIntervalSince(appearedAt) * 1_000)
+    guard CelebrationTiming.shouldDismiss(elapsedMilliseconds: elapsed, viaCloseButton: false) else { return }
+    dismiss()
   }
 
   private func dismiss() {

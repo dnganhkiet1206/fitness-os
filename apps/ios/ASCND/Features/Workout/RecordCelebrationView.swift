@@ -11,9 +11,11 @@ import SwiftUI
 /// - Koa "tự hào" 150 điểm hiện mờ dần + nảy; dưới là thẻ: tiêu đề ("Kỷ lục
 ///   mới" / "N kỷ lục mới"), tối đa ba dòng (`recordLine`, mức tăng lớn nhất
 ///   trước), rồi "Chạm để tiếp tục";
-/// - tự đi sau 2,6 giây, chạm bất kỳ đâu để đi sớm — chỉ đi MỘT lần;
+/// - tự đi sau 2,6 giây (30 giây khi VoiceOver), chạm bất kỳ đâu sau
+///   arm-delay 350ms để đi sớm — chỉ đi MỘT lần;
 /// - Reduce Motion: hiện ngay, Koa đứng yên;
-/// - VoiceOver: một vùng modal, đọc tiêu đề và các dòng thành một câu.
+/// - VoiceOver: một vùng modal, đọc tiêu đề và các dòng thành một câu;
+///   kích hoạt/escape bằng VoiceOver đóng ngay, không qua arm-delay.
 ///
 /// Khác RN: không phát sự kiện `personal_record` cho sân khấu Koa (`emitKoa`)
 /// — sân khấu phản ứng của Koa chưa có ở native.
@@ -23,14 +25,16 @@ struct RecordCelebrationView: View {
   let onDone: () -> Void
 
   /// `RECORD_HOLD_MS`.
-  static let hold: Duration = .milliseconds(2600)
+  static let holdMilliseconds = 2_600
   /// `MAX_LINES`.
   static let maxLines = 3
 
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
   @State private var shown = false
   @State private var popped = false
   @State private var left = false
+  @State private var appearedAt = Date.now
 
   private var title: String {
     records.count > 1
@@ -41,7 +45,7 @@ struct RecordCelebrationView: View {
   private var lines: [String] { records.prefix(Self.maxLines).map(Self.line(unit: unit)) }
 
   var body: some View {
-    Button(action: leave) {
+    Button(action: leaveFromTap) {
       VStack(spacing: DS.Spacing.sm) {
         MascotFigureView(emotion: .proud, wearsOwn: true, size: 150, animated: !reduceMotion, stage: true, greet: true)
           .opacity(shown ? 1 : 0)
@@ -83,7 +87,9 @@ struct RecordCelebrationView: View {
     .accessibilityLabel(Text(verbatim: ([title] + lines).joined(separator: ". ")))
     .accessibilityHint(Text(String(localized: "pr.continue")))
     .accessibilityAddTraits(.isModal)
+    .accessibilityAction(.escape) { leave() }
     .task {
+      appearedAt = .now
       // Hiện thẻ dùng token `standard` (0.25s, gần bằng `easeOut` 0.22s
       // cũ); Koa nảy lên dùng token `emphasis` (0.45s, cùng thời lượng
       // với lò xo cũ, giữ trễ 0.09s) — nảy ít hơn một chút (bounce 0.3
@@ -97,9 +103,16 @@ struct RecordCelebrationView: View {
       // `.achievement` ở đây sẽ rung `.success` hai lần cùng lúc.
       withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { shown = true }
       withAnimation(DSMotion.animation(DSMotion.emphasis.delay(0.09), reduceMotion: reduceMotion)) { popped = true }
-      try? await Task.sleep(for: Self.hold)
-      leave()
+      let hold = CelebrationTiming.autoDismissMilliseconds(standard: Self.holdMilliseconds, voiceOver: voiceOver)
+      try? await Task.sleep(for: .milliseconds(hold))
+      if !Task.isCancelled { leave() }
     }
+  }
+
+  private func leaveFromTap() {
+    let elapsed = Int(Date.now.timeIntervalSince(appearedAt) * 1_000)
+    guard CelebrationTiming.shouldDismiss(elapsedMilliseconds: elapsed, viaCloseButton: voiceOver) else { return }
+    leave()
   }
 
   /// Chạm và hẹn giờ cùng về đây; chỉ lần đầu được đi.
