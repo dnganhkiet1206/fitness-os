@@ -38,7 +38,7 @@ Hệ quả cho người làm:
 | **iPhone thật để kiểm** | Camera (mã vạch, ảnh món), Apple Health thật, push, Live Activity khi khoá màn hình | Chưa kiểm. Danh sách ở `GD0-DEVICE-CHECKLIST.md` | Kiệt (máy), agent (kịch bản) |
 | **Token Sentry** (dSYM) | Đọc được stack của các lỗi treo APPLE-IOS-4/5/6/7 | Chỉ bản Release mới tải dSYM | Kiệt |
 | **Sao lưu / PITR của Supabase** (round 3, AUD-01) | Khôi phục khi xoá nhầm, migration hỏng, sự cố hạ tầng | `supabase backups list` 12/11: `pitr_enabled: false`, `backups: []`, không có bản sao lưu nào khôi phục được. **28/11 kiểm lại (CLI): vẫn `pitr_enabled: false`, `backups: []`** (`docs/audits/2026-11-28-live-checks.md`). Câu "sao lưu tới 30 ngày" trong `legal-content.json` chưa có bằng chứng | Kiệt (nâng gói / bật PITR, hay sửa câu chữ) |
-| **Doanh thu / gói trả phí** | Mua trong app | ~~Server có `verify-purchase` / `store-webhook`; app không có màn nào; chưa có quyết định sản phẩm~~ **17/11 (nhánh `agent/c/storekit-purchase`, must-do #2):** app đã có StoreKit 2 + màn paywall (Cài đặt → Gói) + mock `docs/design/mocks/paywall.html`, nhưng **chưa bán được**: (1) probe 17/11: `verify-purchase` và `store-webhook` CHƯA deploy (404); (2) chưa có product nào trong App Store Connect, chưa có product ID trong config; (3) chưa có quyết định sản phẩm (quyền lợi từng gói, giá, chu kỳ). Khi chưa đủ 3 điều, màn paywall hiện "chưa mở bán" và không có nút mua nào chạy | Kiệt (quyết định + tạo product + deploy hàm + cấu hình env Apple) |
+| **Doanh thu / gói trả phí** | Mua trong app | ~~Server có `verify-purchase` / `store-webhook`; app không có màn nào; chưa có quyết định sản phẩm~~ **17/11 (nhánh `agent/c/storekit-purchase`, must-do #2):** app đã có StoreKit 2 + màn paywall (Cài đặt → Gói) + mock `docs/design/mocks/paywall.html`, nhưng **chưa bán được**: (1) probe 17/11: `verify-purchase` và `store-webhook` CHƯA deploy (404); (2) chưa có product nào trong App Store Connect, chưa có product ID trong config; (3) chưa có quyết định sản phẩm (quyền lợi từng gói, giá, chu kỳ). Khi chưa đủ 3 điều, màn paywall hiện "chưa mở bán" và không có nút mua nào chạy. **05/12 (nhánh `claude/sleep-survey-plans`):** điều (3) có bản GIẢ ĐỊNH `TierPlan` (quyền lợi + giá mẫu, Kiệt duyệt mock) và màn Gói mới hiện giá giả định khi chưa có product; khoá theo gói chỉ ở UI và tắt ở Release cho tới khi `claim_ai_call` giới hạn theo gói trên server (migration + deploy, chờ Kiệt duyệt). Giá / quyền lợi thật vẫn do Kiệt chốt | Kiệt (quyết định + tạo product + deploy hàm + cấu hình env Apple) |
 
 **Quy tắc:**
 - Agent **không** tự đăng ký, mua, tạo tài khoản hay nhập thông tin thanh toán.
@@ -832,6 +832,17 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
     iPhone Pro của CI) — chờ CI; cổng nhanh 7/7.
   - **NOT RUN:** snapshot trên CI (chạy theo PR); kiểm App Store Connect phần khai báo quyền (chưa phát hành).
 
+- **Phòng linh vật về lại Hôm nay + công cụ ra thẳng danh sách Tiến bộ (05/12/2026, nhánh
+  `claude/today-room-progress-tools`, Kiệt báo 05/12):** M3/M4 (D4 ba vùng) đã bỏ hàng "Phòng linh vật" khỏi "Thêm về hôm
+  nay", để lại một tiêu đề trống và không còn lối nào vào phòng từ Hôm nay. Hàng phòng trở lại (chỉ khi linh vật đã tải,
+  giá trị = Gains), và cả mục "Thêm về hôm nay" ẩn khi không còn hàng nào. Đây là lệch nhỏ so với chi tiết D4 (một hàng
+  trong danh sách cuối trang, không phải thẻ). Ở Tiến bộ, hàng "Tất cả công cụ" (một trang riêng ít ai mở) đổi thành các
+  hàng công cụ nằm thẳng trong danh sách "Thêm" (Tải tập luyện, Sinh trắc học; bước chân / giấc ngủ chỉ hiện khi chưa có
+  trên bảng). Trang công cụ cũ vẫn giữ trong code nhưng không còn lối vào.
+  - Kiểm: build simulator; trên iPhone 17 Pro Max (dữ liệu test): Hôm nay hiện "Phòng linh vật · 70 Gains", chạm mở
+    phòng Koa; Tiến bộ → Thêm có Tải tập luyện + Sinh trắc học, chạm mở đúng màn.
+  - **NOT RUN:** iPhone thật; VoiceOver đọc các hàng mới.
+
 - **Evidence-Based Planning M8 — KoaTrial ẩn an toàn + hồi quy cuối (04/12/2026, nhánh `claude/evidence-final-regression`):**
   Lời mời thí nghiệm đã tắt ở M1 (`KoaTrial.offerEnabled = false`). M8 ẩn thêm thẻ hỏi hằng ngày của thí nghiệm đang
   chạy ở Hôm nay (D4 ba vùng, D8 Koa Lab chờ duyệt). Không xoá trạng thái đã lưu; ngày không trả lời là "chưa biết", nên
@@ -855,8 +866,57 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
     plural xanh trên bản sạch.
   - **NOT RUN:** ảnh thật từ kho (bộ giả không có kho ảnh — ô xám); ước tính % mỡ thật (edge function); VoiceOver trên
     iPhone thật; snapshot CI.
+- **Mượt khi cuộn: bỏ lớp vẽ ngoài màn hình ở nền giấy và bóng thẻ (05/12/2026, nhánh `claude/fps-smooth`, Kiệt: "tụt fps ở 1 số màn"):**
+  Chi phí cuộn nằm ở GPU / render server, không ở luồng chính. Hai nguồn lớn dùng chung trên nhiều màn:
+  (1) nền giấy `.ascndPage()` (64 màn) vẽ một elip cam rồi `.blur(radius: 100)` toàn màn → thay bằng `EllipticalGradient`
+  với điểm dừng theo đường Gauss (`WarmPaper.glow`), so trên macOS lệch trung bình 0,57/255, tối đa 3/255;
+  (2) `.shadow` đặt trên cả thẻ (kính `glassEffect` + chữ + ảnh) bắt GPU dựng lại cả thẻ ngoài màn hình mỗi khung →
+  thay bằng `DSOuterShadow` (bóng của riêng hình thẻ, khoét phần trong, đặt ở `.background`) trong `dsCard`,
+  `TodayDayBlock`, `TodayDayCard`, `YesterdayMealsCard`, viên bữa ăn ở `NutritionTab`.
+  - Kiểm: ảnh simulator trước / sau (Hôm nay sáng + tối, Performance, Tiến bộ, sheet Hồ sơ sáng + tối) lệch trung bình
+    < 1/255, tối đa ~30/255 (sheet: trừ hàng huy chương vốn xoay ngẫu nhiên); motion-audit, i18n-forensic,
+    xcstrings-plural xanh trên bản sao sạch.
+  - Ảnh chuẩn `todayDayCardMeal.light`, `todayDayCardWater.light` ghi lại từ CI (run 47493121213): lệch chỉ ở viền
+    khử răng cưa 1 điểm ảnh của mép thẻ và quầng bóng (tối đa 24/255) vì bóng mới khoét phần trong hình.
+  - **NOT RUN — số hitch trên iPhone:** iPhone 16 Pro Max của Kiệt chạy iOS 27.2, máy chỉ có Xcode 26.6 →
+    `XCTOSSignpostMetric` lỗi `_data`, `XCTHitchMetric` trả 0 giả, `xctrace` (Animation Hitches) ra bản ghi rỗng /
+    "timed out waiting for device". Simulator không trả số hitch. Cần Xcode 27 để đo trước / sau.
+  - Chưa làm: `IntelligenceSheenText` (`TimelineView(.animation)` chạy mãi) — để sau khi PR #1087 (đổi tên / sửa
+    Intelligence) gộp, tránh đụng nhau; `.blur` vào màn ở `TodayEntrance` chưa có bằng chứng tốn → giữ nguyên.
+
+- **Ghi giấc ngủ bằng 3 câu hỏi + gói giả định có khoá theo gói (05/12/2026, nhánh `claude/sleep-survey-plans`, mock
+  `docs/design/mocks/sleep-log-and-plans.html` Kiệt duyệt):**
+  - **Giấc ngủ:** bỏ "Bạn ngủ thế nào" (năm biểu tượng không chữ, mặc định 8 — không chạm vẫn lưu 8, nên con số không mang nghĩa). Thay bằng 3 câu
+    (bao lâu mới ngủ / thức giấc giữa đêm / sáng dậy thấy) → điểm theo luật cố định `SleepSurvey` (10 trừ điểm, đêm
+    < 6 giờ trừ 1, kẹp 1…10), có thẻ "Cách tính điểm" (thang Kém / Tạm / Khá / Tốt và từng dòng trừ) theo yêu cầu của
+    Kiệt. **Không dùng AI đoán giai đoạn ngủ** (phản biện: số bịa trình bày như đo thật, tốn phí gọi AI mỗi đêm,
+    khó bảo trì); giai đoạn chỉ hiện khi Apple Health có, không có đồng hồ thì không có giai đoạn.
+  - **Hạn chế:** đêm không trả lời đủ 3 câu thì lưu `quality = null` (cột đã cho phép null), không bịa điểm mặc định; nhưng
+    `DailyLog` vẫn đọc `quality ?? 5` (golden RN giữ nguyên) nên chỉ số sẵn sàng coi đêm đó như 5. Ba câu trả lời
+    chưa lưu riêng (cần cột mới = đổi schema, chưa làm — cần Kiệt duyệt); chỉ điểm được lưu. Đêm có Health vẫn hỏi
+    đủ 3 câu (Health không có thời gian vào giấc / số lần thức đáng tin). `SleepInsights.avgRated` mới (bỏ đêm
+    không điểm); `avgQuality` cũ giữ cho golden.
+  - **Gói:** mô hình gói giả định `TierPlan` (Free 3 lượt AI/tuần cho chụp món + đo mỡ; Plus 20/ngày, Max 40/ngày +
+    bài 3D đầy đủ; giá giả định 99k/749k và 189k/1.490k) + `PlanAccess` (đếm lượt trên máy). Màn Gói mới (ảnh Koa
+    của Kiệt, hai gói cạnh nhau, bảng so sánh), thẻ hội viên đầu Cài đặt, màn khoá có lối miễn phí (ghi tay).
+    **Khoá chỉ ở UI và KHÔNG bật ở Release** (`TierPlan.enforcedInRelease = false`): bản Debug thử bằng "gói giả"
+    trên màn Gói. Bật thật cần server giới hạn theo gói trong `claim_ai_call` (migration + deploy — chờ Kiệt duyệt).
+    Ghi tập / ăn / ngủ / cân không bao giờ khoá.
+  - Kiểm: `swift test` ASCNDKit 2745 xanh (thêm `SleepSurveyTests`, `TierPlanTests`); build app xanh; cổng nhanh
+    (motion, i18n-forensic, xcstrings-plural / contract, i18n-plural) xanh; simulator: chưa trả lời / trả lời đủ (6/10
+    + giải thích), thẻ hội viên, màn Gói (năm/tháng, chọn gói, bảng), khoá chụp món khi Free hết 3 lượt → Xem gói Plus.
+    Xoá 12 khoá chuỗi cũ không còn dùng (`sleepLog.how`, `paywall.subtitle`…).
+  - **NOT RUN:** `check.mjs` đầy đủ trên máy (bản sao sạch thiếu `node_modules` / git — chờ CI); snapshot trên CI;
+    đêm có giai đoạn từ Apple Health thật; mua thật (cửa hàng chưa mở); khoá đo mỡ trên màn Ảnh tiến trình chưa chụp
+    (cùng đường code với chụp món); migration / deploy `claim_ai_call` theo gói (cần Kiệt duyệt).
 
 ## 5. Lịch sử thay đổi sổ
+
+- 05/12/2026: ghi giấc ngủ — thẻ chú thích viết lại cho người dùng ("Đêm qua của bạn": một câu nhận xét, thanh Kém/Tạm/Khá/Tốt có chấm điểm, "Điều làm giảm điểm", một mẹo vệ sinh giấc ngủ phổ thông cho điều nặng nhất; bỏ "Bắt đầu 10 / luật cố định / không dùng AI"); nút chọn thành ô riêng đều nhau, ô chọn tô tím đặc; thẻ ảnh trên cùng co theo độ cuộn (236 → 138) rồi ghim, nút đóng + "Đêm qua" + điểm luôn thấy.
+- 05/12/2026: mượt khi cuộn — nền giấy bỏ blur 100 (gradient Gauss), bóng thẻ chỉ từ hình (`DSOuterShadow`); số hitch iPhone NOT RUN (iOS 27.2 > Xcode 26.6).
+- 05/12/2026: bảng so sánh gói, bản "sang" (Kiệt: "vẽ lại icon, bố cục đẹp hơn sang hơn") — một tông champagne: icon cùng kiểu (ô kem viền vàng, ký hiệu đồng) thay năm ô năm màu, cột gói chọn là khối kem viền vàng, dấu ✓ đồng / xám nhạt, đường kẻ chỉ dưới phần chữ, dòng cao hơn. Sau đó: icon bỏ khung (chỉ ký hiệu đồng); thêm chuyển động — dòng hiện lần lượt khi mở, cột gói chọn trượt + vệt sáng chạy dọc cột, dấu ✓ nảy từng dòng; Giảm chuyển động thì tắt hết. Không đổi quyền lợi hay giá.
+- 05/12/2026: bảng so sánh gói — cột gói đang chọn tô một khối bo tròn liền (trước: ô giữa vuông, ô đầu / cuối tròn), cột rộng hơn để "20/ngày" không bị cắt, icon tính năng vẽ lại (ô chuyển sắc, ký hiệu đúng nghĩa), dấu ✓ thành biểu tượng tròn xanh.
+- 05/12/2026: ghi giấc ngủ bằng 3 câu + thẻ giải thích điểm (không AI, không điểm mặc định); gói giả định + khoá theo gói chỉ ở UI, Release chưa khoá.
 
 - 04/12/2026: M8 ẩn thẻ hỏi thí nghiệm ở Hôm nay (giữ dữ liệu, không bao giờ kết luận khi thiếu ngày); hồi quy cuối chồng M1→M8.
 - 04/12/2026: M7 gỡ "Kể cho Koa" (đã không còn lối vào), tách `SpokenLogDisplay`, bỏ quyền micro / giọng nói; giữ `ai-log-parse`.
@@ -1175,3 +1235,4 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
 - 04/12/2026 (tiếp): **Tiến bộ: hàng Kết quả mở thẳng màn đầy đủ** (Kiệt hỏi "vậy mấy thẻ này bị trống à" — bỏ biểu đồ lặp xong, trang nhóm chỉ còn vài dòng chữ; Kiệt chọn "Vào thẳng màn đầy đủ"). Vận động → Bước chân, Giấc ngủ → Giấc ngủ — 7 ngày, Dinh dưỡng → Dinh dưỡng 7 ngày (kèm hàng Nước), Hồi phục → Xu hướng; khối trạng thái chung `ProgressStatusHeader` (chữ trạng thái, dòng đếm, lời khuyên) ở đầu màn, không có dòng "trung bình … mục tiêu …" vì ô số của màn đã nói số ấy. Tập luyện, Cơ thể và nhóm mà màn đầy đủ chưa dựng được vẫn mở trang nhóm. Bớt một lần chạm. Kiểm simulator: Giấc ngủ, Dinh dưỡng, Vận động mở thẳng, trạng thái ở trên. **NOT RUN:** Hồi phục (máy chủ giả không có điểm hồi phục); chữ A mở cùng đường nhưng chưa chạm thử; VoiceOver; cỡ chữ trợ năng; máy thật.
 - 04/12/2026 (tiếp): **Một quy ước màu mục tiêu: chưa đạt thì nhạt, đạt thì sáng, chưa ghi thì xám** (Kiệt: "chưa đạt mục tiêu thì chưa sáng thì tất cả phải như vậy"). Trước: Vận động nhạt 0.45, Dinh dưỡng 0.35, cột Giấc ngủ — 7 ngày và Tổng kết tuần (kcal, giấc ngủ) luôn đậm, vòng ở danh sách Kết quả luôn đậm kể cả "Cần chú ý", biểu đồ Xu hướng chỉ làm đậm hôm nay. Nay `GoalStyle` (Design/ChartGoalKey.swift) dùng chung: vòng Kết quả nhạt khi "Cần chú ý", đậm khi "Tốt" (khớp chữ A); cột Bước chân, Đạm, Giấc ngủ (cả cột theo tầng), Tổng kết tuần kcal/giấc ngủ, Xu hướng giấc ngủ/kcal so với mục tiêu; kcal một ngày "đạt" khi trong ±10% (cùng cách đếm của `MetricAnalysis`). **Giữ nguyên, không có mục tiêu:** Xu hướng nhịp tim / sẵn sàng (đường ngang là trung bình — vẫn làm đậm hôm nay), cột khối lượng tập, xu hướng 12 tuần (đậm tuần này), vòng/thanh tiến độ trong ngày ở Hôm nay (đang đi tới mục tiêu, không phải chấm đạt/chưa đạt). Kiểm simulator: Kết quả (4 vòng nhạt, Cơ thể đậm), Giấc ngủ — 7 ngày, Bước chân, Dinh dưỡng 7 ngày — mọi cột dưới mục tiêu đều nhạt. **NOT RUN:** cột đạt mục tiêu ở dạng đậm (dữ liệu giả không có ngày nào đạt); Tổng kết tuần và Xu hướng trên simulator; VoiceOver; máy thật.
 - 04/12/2026 (tiếp): **Advanced UX & Engineering Principles — assessment 76 finding (0 P0 / 19 P1 / 36 P2 / 21 P3), slice đầu** (`docs/research/ADVANCED_UX_ENGINEERING_ASSESSMENT.md`). Đã làm: SyncWorker không nuốt `kick()` trong lúc `drainCompleted()`; `MealDiaryBook.setServings` optimistic + rollback khi ghi chưa được xác nhận; celebration/record arm-delay 350ms cho chạm nền/toàn màn, nút đóng/VoiceOver đóng ngay, tự đóng 30s khi VoiceOver; CTA onboarding About đổi thành Continue/Tiếp/Continuar; F-03/F-04/F-06 hết vacuous. Không đổi economy/rank/readiness trust, không migration/deploy, không đụng Community. **Còn mở/owner decision:** B-01/B-02, D-01–D-03, E-01–E-05, F-01/F-02 và roadmap trong assessment. **NOT RUN:** simulator/máy thật cho cảm giác arm-delay, VoiceOver, haptics, Dynamic Type và onboarding; HealthKit/Watch/Supabase thật.
+- 04/12/2026 (tiếp): **Recap cuối năm 2026 với Koa** (Kiệt duyệt hướng + D-1..D-7): thẻ năm trên thẻ tháng ở Hành trình, trang năm tính lại từ lịch sử Gains/`logKinds` + đọc phân trang `daily_logs`/`sleep_logs`, không bảng/snapshot/migration/share card/AI nhận xét/so 2025/calo/cân nặng. Chỉ số chính là ngày tập (không tổng số buổi); có volume/readiness/giấc ngủ kèm mẫu số và ngưỡng 14 ngày đo/14 đêm; preview tháng 12 ghi data-as-of, từ 01/01/2027 bỏ nhãn preview nhưng số vẫn tính lại khi backfill/xoá/sửa. **NOT RUN:** simulator/máy thật, VoiceOver, Dynamic Type, dark mode và dữ liệu Supabase thật.

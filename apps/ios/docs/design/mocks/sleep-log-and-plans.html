@@ -1,0 +1,446 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mock — Ghi giấc ngủ + Gói ASCND</title>
+<style>
+/* Token lấy từ DSColor.swift (chế độ sáng): background #f7f4ef, secondary #efeae1, border #dcd5c8,
+   foreground #1a1917, muted #6b6559, goldLight #7d6733 / #d9b86a, champagne #7a7266, metricPurple #8c35d0 */
+:root{--bg:#f7f4ef;--sec:#efeae1;--bd:#dcd5c8;--fg:#1a1917;--mut:#6b6559;--gold:#7d6733;--goldL:#d9b86a;--cham:#7a7266;--pur:#8c35d0;--green:#078055}
+*{box-sizing:border-box}
+body{margin:0;background:#e9e4da;color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;-webkit-font-smoothing:antialiased;padding:36px 22px 60px}
+main{max-width:1280px;margin:0 auto}
+.doc h1{font-size:30px;letter-spacing:-.6px;margin:0 0 6px}
+.doc .lead{color:var(--mut);font-size:14.5px;max-width:88ch;line-height:1.5;margin:0}
+.part{margin-top:46px}.part>h2{font-size:22px;letter-spacing:-.4px;margin:0 0 4px}.part>p{color:var(--mut);font-size:14px;margin:0 0 20px;max-width:90ch;line-height:1.5}
+.row{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start}
+.shot{width:340px}.shot .lbl{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--cham);margin:0 4px 10px}
+.shot .cap{font-size:13px;color:var(--mut);margin:12px 6px 0;line-height:1.45}.shot .cap b{color:var(--fg)}
+
+/* ——— điện thoại ——— */
+.phone{width:340px;height:739px;border-radius:52px;position:relative;overflow:hidden;background:var(--bg);
+ border:9px solid #141414;outline:1px solid #3a3a3a;box-shadow:0 30px 60px -20px rgba(40,30,10,.45)}
+.sb{position:absolute;top:0;left:0;right:0;height:50px;display:flex;align-items:center;justify-content:space-between;padding:6px 30px 0 36px;font:600 15px -apple-system;z-index:5}
+.sb .isl{position:absolute;left:50%;top:11px;transform:translateX(-50%);width:98px;height:29px;border-radius:20px;background:#000}
+.sb .r{display:flex;gap:5px;align-items:center}.sb .r i{display:block;width:24px;height:11px;border-radius:3.5px;border:1.3px solid currentColor;position:relative}.sb .r i:after{content:"";position:absolute;inset:1.5px;right:4px;background:currentColor;border-radius:1.5px}
+.sb.light{color:#fff}
+.ambient{position:absolute;inset:0;background:radial-gradient(120% 50% at 50% 0%,#f3e3cf 0%,rgba(247,244,239,0) 70%),var(--bg)}
+.scroll{position:absolute;inset:0;padding:58px 16px 120px;display:flex;flex-direction:column;gap:14px;overflow:hidden}
+
+/* sheet (Ghi giấc ngủ) */
+.dim{position:absolute;inset:0;background:#2a2622}
+.sheet{position:absolute;inset:56px 0 0;background:var(--bg);border-radius:34px 34px 0 0;overflow:hidden;display:flex;flex-direction:column}
+.grab{width:38px;height:5px;border-radius:3px;background:rgba(255,255,255,.7);position:absolute;top:7px;left:50%;transform:translateX(-50%);z-index:3}
+.navb{position:absolute;top:18px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:center;z-index:3}
+.cbtn{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.22);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:.5px solid rgba(255,255,255,.35);display:flex;align-items:center;justify-content:center;color:#fff}
+.cbtn.dark{background:rgba(255,255,255,.85);color:var(--fg);border-color:rgba(0,0,0,.06);box-shadow:0 4px 14px rgba(60,40,10,.12)}
+.cbtn svg{width:15px;height:15px}
+.hero{position:relative;height:208px;flex:none;background:#2c2a8a center/cover no-repeat}
+.hero:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(20,16,60,.15) 0%,rgba(20,16,60,0) 35%,rgba(30,22,80,.55) 78%,rgba(30,22,80,.85) 100%)}
+.hero .ht{position:absolute;left:18px;right:18px;bottom:14px;z-index:2;color:#fff}
+.hero .ht small{display:block;font-size:12px;font-weight:600;letter-spacing:.04em;opacity:.8;text-transform:uppercase}
+.hero .ht b{font-size:34px;letter-spacing:-.8px;font-weight:700;font-variant-numeric:tabular-nums}
+.hero .ht b span{font-size:20px;font-weight:600;opacity:.85;margin:0 2px}
+.hs{position:absolute;right:16px;bottom:16px;z-index:2;display:flex;align-items:center;gap:9px;padding:7px 12px 7px 7px;border-radius:22px;background:rgba(255,255,255,.16);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:.5px solid rgba(255,255,255,.3);color:#fff}
+.hs .mr{width:34px;height:34px;position:relative}.hs .mr svg{width:100%;height:100%;transform:rotate(-90deg)}.hs .mr b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700}
+.hs span{display:flex;flex-direction:column;font-size:13px;font-weight:700;line-height:1.15}.hs span small{font-size:10.5px;font-weight:500;opacity:.8}
+.hs.wait{padding:8px 12px;font-size:12px;font-weight:600}
+.exp{margin:-2px 6px 0;font-size:12px;color:var(--mut);line-height:1.45}
+.sbody{padding:14px 14px 0;display:flex;flex-direction:column;gap:12px;flex:1;overflow:hidden}
+.card{background:#fff;border-radius:22px;padding:14px 15px;box-shadow:0 1px 0 rgba(0,0,0,.02),0 8px 24px -12px rgba(70,50,20,.18);border:.5px solid rgba(220,213,200,.7)}
+.times{display:flex;align-items:center;gap:10px}
+.tm{flex:1;background:var(--sec);border-radius:16px;padding:8px 12px;display:flex;flex-direction:column}
+.tm small{font-size:11px;color:var(--mut);font-weight:600;display:flex;align-items:center;gap:5px}.tm small svg{width:12px;height:12px}
+.tm b{font-size:22px;font-weight:700;letter-spacing:-.4px;font-variant-numeric:tabular-nums}
+.arrow{color:#b9b1a3;font-size:16px}
+.src{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--mut);margin-top:9px}.src i{width:16px;height:16px;border-radius:5px;background:linear-gradient(135deg,#ff5f6d,#ff2d55);display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:9px;font-style:normal}
+.ctitle{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}.ctitle b{font-size:16px;letter-spacing:-.2px}.ctitle span{font-size:11.5px;color:var(--mut)}
+.qq{font-size:13px;font-weight:600;margin:10px 0 7px;color:#3b3833}.qq:first-of-type{margin-top:0}
+.seg{display:flex;background:var(--sec);border-radius:14px;padding:3px;gap:2px}
+.seg span{flex:1;text-align:center;font-size:12.5px;font-weight:500;padding:7px 0;border-radius:11px;color:#4a463f;white-space:nowrap}
+.seg span.on{background:#fff;color:var(--pur);font-weight:700;box-shadow:0 1px 3px rgba(60,40,10,.14),0 0 0 1px rgba(140,53,208,.25)}
+.score{display:flex;align-items:center;gap:14px}
+.ring{width:62px;height:62px;flex:none;position:relative}.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:21px;font-weight:700;letter-spacing:-.5px}
+.ring b small{font-size:11px;color:var(--mut);font-weight:600;margin-left:1px;margin-top:5px}
+.score .t b{font-size:15px;display:block}.score .t span{font-size:12px;color:var(--mut);line-height:1.4;display:block;margin-top:2px}
+.why{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;color:var(--pur);margin-top:6px}
+.cta{position:absolute;left:14px;right:14px;bottom:28px;height:54px;border-radius:27px;background:var(--fg);color:#fff;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:600;letter-spacing:-.2px;box-shadow:0 10px 24px -8px rgba(26,25,23,.5);z-index:4}
+.cta.off{background:#cfc8bb;color:#fff;box-shadow:none}
+.fade{position:absolute;left:0;right:0;bottom:0;height:110px;background:linear-gradient(180deg,rgba(247,244,239,0),var(--bg) 45%);z-index:3}
+.home{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:124px;height:5px;border-radius:3px;background:#1a1917;z-index:6}
+/* giai đoạn */
+.hyp{height:62px;position:relative;margin:2px 0 8px}
+.hyp .lane{position:absolute;left:52px;right:0;height:1px;background:var(--sec)}
+.hyp .lab{position:absolute;left:0;font-size:10px;color:var(--mut);transform:translateY(-50%)}
+.hyp .seg2{position:absolute;height:10px;border-radius:4px;transform:translateY(-50%)}
+.leg{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:4px}
+.leg div{display:flex;flex-direction:column;font-size:11px;color:var(--mut)}.leg b{font-size:14px;color:var(--fg);font-variant-numeric:tabular-nums}
+.leg i{display:inline-block;width:8px;height:8px;border-radius:2.5px;margin-right:5px}
+.ro{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;color:var(--mut);background:var(--sec);border-radius:99px;padding:3px 8px}
+.empty{border:1.5px dashed #d8cfbf;background:transparent;box-shadow:none}
+.empty .t span{color:var(--mut)}
+.qdone{display:flex;gap:5px;margin-top:4px}.qdone i{width:22px;height:5px;border-radius:3px;background:#ddd5c8}.qdone i.on{background:var(--pur)}
+
+/* ——— Gói ——— */
+.pnav{position:absolute;top:56px;left:16px;right:16px;display:flex;justify-content:space-between;z-index:5}
+.pwrap{position:absolute;inset:0;padding:102px 16px 150px;display:flex;flex-direction:column;gap:10px;overflow:hidden}
+.phero{position:relative;height:150px;border-radius:26px;overflow:hidden;background:#1d1b2e 0 30%/auto 125% no-repeat;background-position:right -36px top 28%;flex:none;box-shadow:0 18px 30px -18px rgba(30,20,60,.6)}
+.phero:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(14,12,26,.96) 0%,rgba(14,12,26,.82) 42%,rgba(14,12,26,0) 72%)}
+.phero .in{position:absolute;left:16px;right:120px;top:18px;bottom:16px;display:flex;flex-direction:column;justify-content:space-between;z-index:2;color:#fff}
+.mark{display:flex;align-items:center;gap:7px;font-weight:800;letter-spacing:.14em;font-size:12px}
+.mark img{width:20px;height:20px;filter:invert(1)}
+.plusw{color:#d9b86a}
+.phero h3{margin:0;font-size:21px;line-height:1.15;letter-spacing:-.5px;font-weight:700}
+.bill{display:flex;background:var(--sec);border-radius:16px;padding:3px}
+.bill span{flex:1;text-align:center;padding:8px 0;font-size:13px;font-weight:600;border-radius:13px;color:#57524a;display:flex;align-items:center;justify-content:center;gap:6px}
+.bill span.on{background:#fff;color:var(--fg);box-shadow:0 1px 4px rgba(60,40,10,.14)}
+.bill em{font-style:normal;font-size:10px;font-weight:700;color:var(--green);background:#e1f1e9;padding:2px 6px;border-radius:99px}
+.tier{position:relative;background:#fff;border-radius:22px;padding:14px 15px;border:.5px solid rgba(220,213,200,.8);box-shadow:0 8px 24px -14px rgba(70,50,20,.2)}
+.tier.sel{border:0;padding:15.5px 16.5px;background:linear-gradient(#fffdf8,#fffdf8) padding-box,linear-gradient(135deg,#e8cf8e,#b8933f 40%,#f1dea8 70%,#c9a557) border-box;border:1.5px solid transparent;box-shadow:0 18px 34px -16px rgba(125,103,51,.45)}
+.th{display:flex;justify-content:space-between;align-items:flex-start}
+.th .nm{display:flex;align-items:center;gap:8px}.th .nm b{font-size:19px;letter-spacing:-.3px}
+.radio{width:22px;height:22px;border-radius:50%;border:1.5px solid #cfc7b8;flex:none}
+.tier.sel .radio{border:0;background:var(--fg);display:flex;align-items:center;justify-content:center}.tier.sel .radio:after{content:"";width:8px;height:8px;border-radius:50%;background:#fff}
+.price{text-align:right}.price b{font-size:19px;letter-spacing:-.4px;font-variant-numeric:tabular-nums}.price small{display:block;font-size:10.5px;color:var(--mut);white-space:nowrap}
+.pop{position:absolute;top:-10px;right:16px;font-size:10px;font-weight:800;letter-spacing:.08em;color:#3a2d0c;background:linear-gradient(100deg,#f4dfa6,#d9b86a);padding:4px 10px;border-radius:99px;box-shadow:0 4px 10px -4px rgba(125,103,51,.6)}
+.ben{display:flex;flex-direction:column;gap:7px;margin-top:10px}
+.ben div{display:flex;gap:10px;align-items:center;font-size:13px;color:#3b3833}
+.ben i{width:26px;height:26px;border-radius:9px;display:flex;align-items:center;justify-content:center;flex:none}
+.ben i svg{width:14px;height:14px}
+.mini{display:flex;justify-content:space-between;align-items:center}.mini span{font-size:12.5px;color:var(--mut)}
+.chip{font-size:10.5px;font-weight:700;color:var(--green);background:#e1f1e9;padding:3px 8px;border-radius:99px}
+.pfoot{position:absolute;left:0;right:0;bottom:0;padding:30px 16px 22px;background:linear-gradient(180deg,rgba(247,244,239,0),var(--bg) 30%);z-index:4;display:flex;flex-direction:column;gap:9px;align-items:center}
+.pfoot .cta{position:static;width:100%}
+.pfoot small{font-size:11px;color:var(--mut);text-align:center}.pfoot small u{text-decoration:none;color:#3b3833;font-weight:600}
+.gpill{background:linear-gradient(100deg,#2a2418,#1a1917);}
+.pwrap2{position:absolute;inset:0;overflow:hidden}
+.phero2{height:268px;background:#f3d9bf center 22%/cover no-repeat;position:relative}
+.phero2:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(247,244,239,0) 45%,rgba(247,244,239,.75) 78%,var(--bg) 100%)}
+.phero2 .in{position:absolute;left:18px;right:18px;bottom:6px;z-index:2}
+.mark.dk{color:var(--fg)}.mark.dk img{filter:none}
+.phero2 h3{margin:6px 0 0;font-size:25px;line-height:1.12;letter-spacing:-.6px;font-weight:700}
+.pbody{padding:12px 16px 0;display:flex;flex-direction:column;gap:11px}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pick{position:relative;background:#fff;border-radius:20px;padding:13px 13px 12px;border:1.5px solid #e6dfd2;display:flex;flex-direction:column}
+.pick.sel{background:linear-gradient(#fffdf8,#fffdf8) padding-box,linear-gradient(135deg,#e8cf8e,#b8933f 40%,#f1dea8 70%,#c9a557) border-box;border:1.5px solid transparent;box-shadow:0 14px 26px -14px rgba(125,103,51,.5)}
+.pick .pop{right:auto;left:12px;top:-10px}
+.pick .pn{display:flex;align-items:center;gap:7px;font-size:16px;font-weight:700;margin-bottom:8px}
+.pick .radio{width:19px;height:19px}.pick.sel .radio{border:0;background:var(--fg);display:flex;align-items:center;justify-content:center}.pick.sel .radio:after{content:"";width:7px;height:7px;border-radius:50%;background:#fff}
+.pick b{font-size:19px;letter-spacing:-.5px;font-variant-numeric:tabular-nums;line-height:1.1}
+.pick small{font-size:11px;color:var(--mut)}
+.pick i{font-style:normal;font-size:11.5px;color:#3b3833;margin-top:7px;padding-top:7px;border-top:.5px solid #ece6db}
+.cmp{background:#fff;border-radius:20px;border:.5px solid rgba(220,213,200,.8);padding:4px 0;overflow:hidden}
+.ch,.cr{display:grid;grid-template-columns:1fr 62px 62px;align-items:center}
+.ch{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);padding:7px 0 5px 14px}
+.cr{font-size:12.5px;border-top:.5px solid #f0ebe2;padding-left:14px;min-height:36px}
+.cr span{color:#3b3833;padding-right:4px}
+.ch b,.cr b{text-align:center;height:100%;display:flex;align-items:center;justify-content:center;font-weight:700}
+.ch b{font-weight:800}
+.cr b{color:var(--green)}.cr b:last-child{color:#3b3833}.cr b.no{color:#c2baac}
+.ch b.on,.cr b.on{background:#fbf3df}.ch b.on{color:#7d6733}
+/* màn khoá */
+.lockbg{position:absolute;inset:0;background:var(--bg);overflow:hidden}.lockbg .ghost{position:absolute;inset:0;padding:64px 16px;display:flex;flex-direction:column;gap:12px;filter:blur(1.5px)}.lockbg .ghost b{font-size:30px;letter-spacing:-.6px}.lockbg .ghost div{border-radius:26px;background:#fff center top/100% auto no-repeat;height:250px;box-shadow:0 8px 24px -12px rgba(70,50,20,.2)}.lockbg:after{content:"";position:absolute;inset:0;background:rgba(26,22,16,.42)}
+.lsheet{position:absolute;left:0;right:0;bottom:0;background:var(--bg);border-radius:34px 34px 0 0;padding:0 0 30px;overflow:hidden}
+.lhero{height:190px;background:#1d1b2e center 35%/cover no-repeat;position:relative}
+.lhero:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(247,244,239,0) 55%,var(--bg) 100%)}
+.lbody{padding:2px 20px 0;display:flex;flex-direction:column;gap:12px;align-items:center;text-align:center}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:800;letter-spacing:.1em;color:#5a4818;background:linear-gradient(100deg,#f6e6b8,#e3c87e);padding:5px 11px;border-radius:99px}
+.lbody h4{margin:0;font-size:22px;letter-spacing:-.5px;line-height:1.2}
+.lbody p{margin:0;font-size:13.5px;color:var(--mut);line-height:1.45}
+.meter{width:100%;background:#fff;border-radius:18px;padding:12px 14px;text-align:left;border:.5px solid rgba(220,213,200,.8)}
+.meter .mt{display:flex;justify-content:space-between;font-size:12.5px;font-weight:600}.meter .mt span{color:var(--mut);font-weight:500}
+.dots{display:flex;gap:6px;margin-top:8px}.dots i{flex:1;height:7px;border-radius:4px;background:var(--fg)}
+.lbtns{width:100%;display:flex;flex-direction:column;gap:9px;margin-top:2px}
+.btn2{height:50px;border-radius:25px;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:600}
+.btn2.dk{background:var(--fg);color:#fff}.btn2.lt{background:var(--sec);color:var(--fg)}
+/* Cài đặt / chỗ vào gói */
+.ptitle{font-size:34px;font-weight:700;letter-spacing:-.8px;margin:2px 2px 4px}
+.member{border-radius:24px;padding:16px;color:#fff;position:relative;overflow:hidden;background:radial-gradient(120% 140% at 100% 0%,#3a3157 0%,#1c1a26 55%,#121117 100%);box-shadow:0 20px 34px -18px rgba(20,14,40,.7)}
+.member:before{content:"";position:absolute;right:-30px;top:-40px;width:170px;height:170px;border-radius:50%;background:radial-gradient(circle,rgba(217,184,106,.35),rgba(217,184,106,0) 65%)}
+.member .mk{display:flex;align-items:center;gap:7px;font-size:11px;font-weight:800;letter-spacing:.14em;opacity:.95}
+.member .mk img{width:18px;height:18px;filter:invert(1)}
+.member h5{margin:12px 0 2px;font-size:20px;letter-spacing:-.4px}
+.member p{margin:0;font-size:12.5px;opacity:.72;line-height:1.4}
+.member .go{margin-top:13px;display:inline-flex;align-items:center;gap:6px;background:linear-gradient(100deg,#f4dfa6,#d9b86a);color:#2b220a;font-size:13px;font-weight:700;padding:9px 14px;border-radius:99px}
+.member .use{display:flex;gap:16px;margin-top:12px;font-size:11px;opacity:.85}.member .use b{display:block;font-size:15px}
+.list{background:#fff;border-radius:22px;border:.5px solid rgba(220,213,200,.8);overflow:hidden}
+.li{display:flex;align-items:center;gap:12px;padding:12px 14px;font-size:15px;border-top:.5px solid #ece6db}.li:first-child{border-top:0}
+.li i{width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;flex:none}.li i svg{width:15px;height:15px}
+.li span{flex:1}.li em{font-style:normal;color:var(--mut);font-size:14px}.li u{text-decoration:none;color:#c2baac}
+.tabbar{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);width:232px;height:62px;border-radius:31px;background:rgba(255,253,248,.92);box-shadow:0 8px 24px -8px rgba(60,40,10,.25);display:flex;align-items:center;justify-content:space-around;padding:0 6px;font-size:10px;font-weight:600;z-index:6}
+.tabbar div{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 10px;border-radius:24px}.tabbar div.on{background:#ece7de}.tabbar svg{width:20px;height:20px}
+
+/* ——— ghi chú / bảng ——— */
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:16px;margin-top:26px}
+.note{background:#fbf9f5;border-radius:22px;padding:18px 20px;border:.5px solid #dcd5c8;font-size:13.5px;line-height:1.5;color:#3b3833}
+.note h3{margin:0 0 8px;font-size:15px;letter-spacing:-.2px;display:flex;align-items:center;gap:8px}
+.note h3 i{width:22px;height:22px;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-size:12px;color:#fff}
+.note ul{margin:0;padding-left:18px}.note li{margin:5px 0}
+.note code{font:12px ui-monospace,Menlo,monospace;background:var(--sec);padding:1px 5px;border-radius:5px}
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:13.5px;background:#fff;border-radius:22px;overflow:hidden;border:.5px solid #dcd5c8;margin-top:22px}
+th,td{padding:11px 14px;text-align:left;border-top:.5px solid #ece6db;vertical-align:top}
+thead th{border-top:0;background:#fbf9f5;font-size:12px;color:var(--mut);font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+thead th.pl{color:var(--gold)}
+td.c,th.c{text-align:center;white-space:nowrap}td small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
+.ok{color:var(--green);font-weight:700}.no{color:#c2baac}
+td.hl,th.hl{background:#fffaf0}
+</style>
+<main>
+<div class="doc">
+<h1>Ghi giấc ngủ &amp; Gói ASCND</h1>
+<p class="lead">Mock để Kiệt duyệt, 05/12/2026. Màu, chữ, thẻ và nút lấy từ bộ thiết kế của app (<code>DSColor</code>: nền kem #f7f4ef, nút đen dạng viên, vàng champagne #d9b86a). Tranh Koa là tranh có sẵn trong app (<code>DaySleepScene</code>, <code>AskKoaScene</code>), không vẽ thêm. Giá và quyền lợi của các gói là <b>giả định</b>.</p>
+</div>
+
+<!-- ================= GIẤC NGỦ ================= -->
+<section class="part">
+<h2>1 · Ghi giấc ngủ</h2>
+<p>Bỏ ba ô nhập phút (Sâu / REM / Nhẹ) và hàng 5 biểu tượng không có chữ. Người dùng trả lời 3 câu chạm, app tính điểm chất lượng bằng luật cố định. Giai đoạn giấc ngủ chỉ hiện khi đồng hồ đã đo được, và không cho sửa tay.</p>
+<div class="row">
+
+ <div class="shot"><div class="lbl">A · Không có đồng hồ</div>
+  <div class="phone">
+   <div class="dim"></div>
+   <div class="sb light"><span>22:48</span><span class="isl"></span><span class="r">●●● <i></i></span></div>
+   <div class="sheet">
+    <div class="grab"></div>
+    <div class="navb"><span class="cbtn"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l10 10M13 3L3 13"/></svg></span></div>
+    <div class="hero" style="background-image:url(../../../ASCND/Resources/Assets.xcassets/DaySleepScene.imageset/day-sleep-scene.png)">
+     <div class="ht"><small>Đêm qua</small><b>7<span>g</span>40<span>p</span></b></div><div class="hs"><div class="mr"><svg viewBox="0 0 34 34"><circle cx="17" cy="17" r="14" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="4"/><circle cx="17" cy="17" r="14" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-dasharray="61.6 88"/></svg><b>7</b></div><span>Ngủ khá<small>điểm /10</small></span></div>
+    </div>
+    <div class="sbody">
+     <div class="card">
+      <div class="times">
+       <div class="tm"><small><svg viewBox="0 0 16 16" fill="currentColor"><path d="M10.5 1.5a6.5 6.5 0 1 0 4 11.6A6 6 0 0 1 10.5 1.5z"/></svg>Đi ngủ</small><b>23:10</b></div>
+       <span class="arrow">→</span>
+       <div class="tm"><small><svg viewBox="0 0 16 16" fill="currentColor"><circle cx="8" cy="8" r="3.3"/><path d="M8 .8v2M8 13.2v2M.8 8h2M13.2 8h2M2.9 2.9l1.4 1.4M11.7 11.7l1.4 1.4M2.9 13.1l1.4-1.4M11.7 4.3l1.4-1.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>Thức dậy</small><b>06:50</b></div>
+      </div>
+     </div>
+     <div class="card">
+      <div class="ctitle"><b>Đêm qua thế nào?</b><span>3 câu · chạm một ô</span></div>
+      <div class="qq">Bao lâu mới ngủ được?</div>
+      <div class="seg"><span>&lt; 15p</span><span class="on">15–30p</span><span>30–60p</span><span>&gt; 1g</span></div>
+      <div class="qq">Thức giấc giữa đêm?</div>
+      <div class="seg"><span>Không</span><span class="on">1–2 lần</span><span>3+ lần</span></div>
+      <div class="qq">Sáng dậy thấy?</div>
+      <div class="seg"><span>Rất mệt</span><span>Hơi mệt</span><span class="on">Ổn</span><span>Khoẻ</span></div>
+     </div>
+     <p class="exp">Điểm tính từ 3 câu trả lời theo luật cố định. Không có đồng hồ thì app không đoán giai đoạn.</p>
+    </div>
+   </div>
+   <div class="fade"></div><div class="cta">Lưu giấc ngủ</div><div class="home"></div>
+  </div>
+  <p class="cap"><b>Không chọn sẵn câu nào.</b> Tranh Koa ngủ là tranh của thẻ Giấc ngủ ở Hôm nay, nên mở ra thấy liền mạch. Điểm hiện ngay khi trả lời đủ 3 câu.</p>
+ </div>
+
+ <div class="shot"><div class="lbl">B · Có Apple Watch</div>
+  <div class="phone">
+   <div class="dim"></div>
+   <div class="sb light"><span>07:12</span><span class="isl"></span><span class="r">●●● <i></i></span></div>
+   <div class="sheet">
+    <div class="grab"></div>
+    <div class="navb"><span class="cbtn"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l10 10M13 3L3 13"/></svg></span></div>
+    <div class="hero" style="background-image:url(../../../ASCND/Resources/Assets.xcassets/DaySleepScene.imageset/day-sleep-scene.png)">
+     <div class="ht"><small>Đêm qua · 23:10 → 06:50</small><b>7<span>g</span>40<span>p</span></b></div><div class="hs"><div class="mr"><svg viewBox="0 0 34 34"><circle cx="17" cy="17" r="14" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="4"/><circle cx="17" cy="17" r="14" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-dasharray="70.4 88"/></svg><b>8</b></div><span>Ngủ tốt<small>điểm /10</small></span></div>
+    </div>
+    <div class="sbody">
+     <div class="card">
+      <div class="ctitle"><b>Giai đoạn</b><span class="ro">⌚︎ Apple Watch đo</span></div>
+      <div class="hyp">
+       <span class="lab" style="top:8%">Thức</span><span class="lab" style="top:36%">REM</span><span class="lab" style="top:64%">Nhẹ</span><span class="lab" style="top:92%">Sâu</span>
+       <span class="lane" style="top:8%"></span><span class="lane" style="top:36%"></span><span class="lane" style="top:64%"></span><span class="lane" style="top:92%"></span>
+       <span class="seg2" style="top:64%;left:52px;width:18px;background:#6aa0d8"></span>
+       <span class="seg2" style="top:92%;left:70px;width:29px;background:#4b3fb8"></span>
+       <span class="seg2" style="top:64%;left:99px;width:22px;background:#6aa0d8"></span>
+       <span class="seg2" style="top:36%;left:121px;width:17px;background:#b07be6"></span>
+       <span class="seg2" style="top:8%;left:138px;width:5px;background:#f0a34a"></span>
+       <span class="seg2" style="top:64%;left:143px;width:25px;background:#6aa0d8"></span>
+       <span class="seg2" style="top:92%;left:168px;width:15px;background:#4b3fb8"></span>
+       <span class="seg2" style="top:36%;left:183px;width:24px;background:#b07be6"></span>
+       <span class="seg2" style="top:64%;left:207px;width:18px;background:#6aa0d8"></span>
+       <span class="seg2" style="top:36%;left:225px;width:17px;background:#b07be6"></span>
+       <span class="seg2" style="top:8%;left:242px;width:5px;background:#f0a34a"></span>
+      </div>
+      <div class="leg">
+       <div><span><i style="background:#4b3fb8"></i>Sâu</span><b>1g20</b></div>
+       <div><span><i style="background:#b07be6"></i>REM</span><b>1g45</b></div>
+       <div><span><i style="background:#6aa0d8"></i>Nhẹ</span><b>4g10</b></div>
+       <div><span><i style="background:#f0a34a"></i>Thức</span><b>25p</b></div>
+      </div>
+     </div>
+     <div class="card">
+      <div class="ctitle"><b>Sáng dậy thấy?</b><span>1 câu</span></div>
+      <div class="seg"><span>Rất mệt</span><span>Hơi mệt</span><span>Ổn</span><span class="on">Khoẻ</span></div>
+     </div>
+     <p class="exp">Điểm tính từ số đo của đồng hồ và cảm nhận của bạn.</p>
+    </div>
+   </div>
+   <div class="fade"></div><div class="cta">Lưu giấc ngủ</div><div class="home"></div>
+  </div>
+  <p class="cap"><b>Giai đoạn chỉ để xem.</b> Hai câu "bao lâu mới ngủ" và "thức giữa đêm" app tự trả lời từ số đo, người dùng chỉ còn một câu.</p>
+ </div>
+
+ <div class="shot"><div class="lbl">C · Chưa trả lời</div>
+  <div class="phone">
+   <div class="dim"></div>
+   <div class="sb light"><span>22:48</span><span class="isl"></span><span class="r">●●● <i></i></span></div>
+   <div class="sheet">
+    <div class="grab"></div>
+    <div class="navb"><span class="cbtn"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l10 10M13 3L3 13"/></svg></span></div>
+    <div class="hero" style="background-image:url(../../../ASCND/Resources/Assets.xcassets/DaySleepScene.imageset/day-sleep-scene.png)">
+     <div class="ht"><small>Đêm qua</small><b>7<span>g</span>40<span>p</span></b></div><div class="hs wait">Chưa có điểm · 1/3</div>
+    </div>
+    <div class="sbody">
+     <div class="card">
+      <div class="times">
+       <div class="tm"><small>Đi ngủ</small><b>23:10</b></div><span class="arrow">→</span><div class="tm"><small>Thức dậy</small><b>06:50</b></div>
+      </div>
+     </div>
+     <div class="card">
+      <div class="ctitle"><b>Đêm qua thế nào?</b><span>1/3</span></div>
+      <div class="qq">Bao lâu mới ngủ được?</div>
+      <div class="seg"><span>&lt; 15p</span><span class="on">15–30p</span><span>30–60p</span><span>&gt; 1g</span></div>
+      <div class="qq">Thức giấc giữa đêm?</div>
+      <div class="seg"><span>Không</span><span>1–2 lần</span><span>3+ lần</span></div>
+      <div class="qq">Sáng dậy thấy?</div>
+      <div class="seg"><span>Rất mệt</span><span>Hơi mệt</span><span>Ổn</span><span>Khoẻ</span></div>
+     </div>
+     <p class="exp">Trả lời thêm 2 câu để có điểm. Bỏ qua cũng được: app vẫn lưu giờ ngủ, điểm để trống.</p>
+    </div>
+   </div>
+   <div class="fade"></div><div class="cta">Lưu giờ ngủ</div><div class="home"></div>
+  </div>
+  <p class="cap"><b>Không có điểm giả.</b> Bỏ qua thì chỉ lưu giờ ngủ, điểm để trống. Như vậy điểm trung bình ở Giấc ngủ không còn bị kéo lên 8 như bây giờ.</p>
+ </div>
+</div>
+
+<div class="notes">
+ <div class="note"><h3><i style="background:#de0b44">!</i>Phản biện: không dùng AI để ước tính giai đoạn</h3>
+  <ul>
+   <li><b>Dữ liệu sai đến người dùng.</b> Giai đoạn Sâu / REM chỉ đo được bằng máy đo sóng não, hay ước lượng bằng nhịp tim + chuyển động của đồng hồ. Từ một bảng câu hỏi, AI chỉ bịa ra con số trông như thật, và người dùng sẽ tin đó là số đo.</li>
+   <li><b>Rủi ro cho người vận hành.</b> Số đo sức khoẻ không có cơ sở dễ vướng duyệt App Store (mục 1.4.1) và luật bảo vệ người tiêu dùng.</li>
+   <li><b>Chi phí và bảo trì.</b> Mỗi đêm của mỗi người là một lần gọi AI, phụ thuộc hạn mức Gemini miễn phí (hay báo 503), và đi ngược D1 (không có engine thứ hai).</li>
+  </ul></div>
+ <div class="note"><h3><i style="background:#8c35d0">✓</i>Luật tính điểm</h3>
+  <ul>
+   <li>Bắt đầu từ 10. <b>Bao lâu mới ngủ:</b> &lt;15p 0 · 15–30p −1 · 30–60p −2 · &gt;1g −3.</li>
+   <li><b>Thức giữa đêm:</b> không 0 · 1–2 lần −1 · 3+ lần −3. <b>Sáng dậy:</b> khoẻ 0 · ổn −1 · hơi mệt −3 · rất mệt −4. Ngủ dưới 6 giờ: −1. Giữ trong khoảng 1–10.</li>
+   <li>Ba câu rút từ nhật ký giấc ngủ chuẩn (Consensus Sleep Diary). Điểm vẫn lưu vào <code>sleep_quality</code>, nên Giấc ngủ, nhật ký ngày và tổng kết tuần không phải đổi.</li>
+  </ul></div>
+ <div class="note"><h3><i style="background:#7d6733">?</i>Cần Kiệt duyệt</h3>
+  <ul>
+   <li>Lưu cả 3 câu trả lời thì phải thêm cột vào bảng ngủ (đổi schema, migration production). Nếu chưa duyệt, bản đầu chỉ lưu điểm.</li>
+   <li>AI chỉ dùng cho <b>tóm tắt tuần</b>: đọc xu hướng 7 ngày rồi viết thành câu. Phần này hợp làm quyền lợi của gói Plus.</li>
+  </ul></div>
+</div>
+</section>
+
+<!-- ================= GÓI ================= -->
+<section class="part">
+<h2>2 · Gói ASCND</h2>
+<p>Bây giờ màn Gói nằm sâu trong Cài đặt và chỉ có một câu "cửa hàng chưa mở". Đề xuất: một thẻ thành viên đặt ở đầu Cài đặt, một màn gói có quyền lợi rõ ràng, và khoá tính năng chỉ ở chỗ tốn tiền AI. Chỗ bị khoá luôn chỉ ra cách làm miễn phí.</p>
+<div class="row">
+
+ <div class="shot"><div class="lbl">D · Màn Gói</div>
+  <div class="phone">
+   <div class="ambient"></div>
+   <div class="sb"><span>9:41</span><span class="isl"></span><span class="r">●●● <i></i></span></div>
+   <div class="pnav"><span class="cbtn dark"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2.5L4.5 8l5.5 5.5"/></svg></span><span class="cbtn dark" style="width:auto;padding:0 13px;font-size:13px;font-weight:600;border-radius:18px">Khôi phục</span></div>
+   <div class="pwrap2">
+    <div class="phero2" style="background-image:url(assets/plus-koa.jpg)">
+     <div class="in"><div class="mark dk"><img src="../../../ASCND/Resources/Assets.xcassets/BrandMark.imageset/brand-mark-light.png" alt="">ASCND <span style="color:#a8822e">PLUS</span></div><h3>Bớt nhập tay,<br>tiến bộ rõ hơn.</h3></div>
+    </div>
+    <div class="pbody">
+     <div class="bill"><span>Tháng</span><span class="on">Năm <em>−33%</em></span></div>
+     <div class="duo">
+      <div class="pick sel"><span class="pop">PHỔ BIẾN</span><div class="pn"><span class="radio"></span>Plus</div><b>749.000đ</b><small>/năm</small><i>62.400đ / tháng</i></div>
+      <div class="pick"><div class="pn"><span class="radio"></span>Max</div><b>1.490.000đ</b><small>/năm</small><i>124.000đ / tháng</i></div>
+     </div>
+     <div class="cmp">
+      <div class="ch"><span></span><b class="on">Plus</b><b>Max</b></div>
+      <div class="cr"><span>Chụp món, AI tính kcal</span><b class="on">20/ngày</b><b>40/ngày</b></div>
+      <div class="cr"><span>% mỡ từ ảnh tiến trình</span><b class="on">✓</b><b>✓</b></div>
+      <div class="cr"><span>Tóm tắt tuần bằng AI</span><b class="on">✓</b><b>✓</b></div>
+      <div class="cr"><span>Xu hướng &gt; 90 ngày, CSV</span><b class="on">✓</b><b>✓</b></div>
+      <div class="cr"><span>Bài tập 3D đầy đủ</span><b class="on no">—</b><b>✓</b></div>
+     </div>
+    </div>
+   </div>
+   <div class="pfoot"><div class="cta">Dùng thử Plus 7 ngày</div><small><b style="color:#7d6733">Giá giả định · cửa hàng chưa mở</b><br>Bạn đang dùng Free · huỷ bất cứ lúc nào · <u>Điều khoản</u></small></div>
+   <div class="home"></div>
+  </div>
+  <p class="cap"><b>Hai gói đặt cạnh nhau, so sánh trong một bảng.</b> Chạm một gói thì cột của gói đó sáng lên và nút mua đổi theo ("Dùng thử Plus" / "Chọn Max"). Ảnh Koa là ảnh Kiệt gửi (05/12).</p>
+ </div>
+
+ <div class="shot"><div class="lbl">E · Chạm vào tính năng bị khoá</div>
+  <div class="phone">
+   <div class="lockbg"><div class="ghost"><b>Hôm nay của bạn</b><div style="background-image:url(../../../ASCND/Resources/Assets.xcassets/DayMealScene.imageset/day-meal-scene.png)"></div></div></div>
+   <div class="sb light"><span>12:30</span><span class="isl"></span><span class="r">●●● <i></i></span></div>
+   <div class="lsheet" style="height:560px">
+    <div class="grab" style="background:rgba(255,255,255,.7)"></div>
+    <div class="lhero" style="background-image:url(../../../ASCND/Resources/Assets.xcassets/DayMealScene.imageset/day-meal-scene.png)"></div>
+    <div class="lbody">
+     <span class="badge">✦ PLUS</span>
+     <h4>Hết lượt chụp món<br>tuần này</h4>
+     <p>Gói Free có 3 lượt AI mỗi tuần. Lượt mới có vào thứ Hai, hoặc mở Plus để chụp mỗi ngày.</p>
+     <div class="meter"><div class="mt">Lượt AI tuần này<span>3/3 đã dùng</span></div><div class="dots"><i></i><i></i><i></i></div></div>
+     <div class="lbtns"><div class="btn2 dk">Xem gói Plus</div><div class="btn2 lt">Ghi món bằng tay · miễn phí</div></div>
+    </div>
+   </div>
+   <div class="home"></div>
+  </div>
+  <p class="cap"><b>Không có ngõ cụt.</b> Hết lượt thì người dùng vẫn ghi được món, dữ liệu không bị đứt. Chỉ hiện khi người dùng tự chạm vào tính năng, không bật quảng cáo ở Hôm nay.</p>
+ </div>
+
+ <div class="shot"><div class="lbl">F · Chỗ vào Gói, không còn bị giấu</div>
+  <div class="phone">
+   <div class="ambient"></div>
+   <div class="sb"><span>9:41</span><span class="isl"></span><span class="r">●●● <i></i></span></div>
+   <div class="scroll" style="padding-top:60px">
+    <div style="display:flex;justify-content:space-between;align-items:center"><span class="cbtn dark"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2.5L4.5 8l5.5 5.5"/></svg></span></div>
+    <div class="ptitle">Cài đặt</div>
+    <div class="member">
+     <div class="mk"><img src="../../../ASCND/Resources/Assets.xcassets/BrandMark.imageset/brand-mark-light.png" alt="">ASCND · FREE</div>
+     <h5>Mở <span class="plusw">Plus</span> để bớt nhập tay</h5>
+     <p>Chụp món, đo mỡ từ ảnh, tóm tắt tuần.</p>
+     <div class="use"><div><b>2/3</b>lượt AI tuần này</div><div><b>Thứ Hai</b>có lượt mới</div></div>
+     <span class="go">Xem các gói ›</span>
+    </div>
+    <div class="list">
+     <div class="li"><i style="background:#f3ebfb;color:#8c35d0"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="5" r="2.6"/><path d="M3 14.5c.4-3.5 2.4-5 5-5s4.6 1.5 5 5"/></svg></i><span>Hồ sơ</span><u>›</u></div>
+     <div class="li"><i style="background:#ffe9ec;color:#de0b44"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 14.2S1.8 10.4 1.8 6a3.4 3.4 0 0 1 6.2-1.9A3.4 3.4 0 0 1 14.2 6c0 4.4-6.2 8.2-6.2 8.2z"/></svg></i><span>Sức khoẻ</span><em>Đã nối</em><u>›</u></div>
+     <div class="li"><i style="background:#eaf1fb;color:#0673be"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 1.8l5 2v4c0 3.2-2.2 5.4-5 6.4-2.8-1-5-3.2-5-6.4v-4z"/></svg></i><span>Dữ liệu &amp; AI</span><u>›</u></div>
+     <div class="li"><i style="background:#efeae1;color:#57524a"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 2v1.5M8 12.5V14M2 8h1.5M12.5 8H14"/><circle cx="8" cy="8" r="3.6"/></svg></i><span>Giao diện</span><em>Tự động</em><u>›</u></div>
+    </div>
+   </div>
+   <div class="home"></div>
+  </div>
+  <p class="cap"><b>Thẻ thành viên ở đầu Cài đặt</b> thay cho một hàng chìm giữa danh sách. Thẻ cho thấy còn bao nhiêu lượt AI, nên người dùng biết vì sao nên nâng cấp. Khi đã có Plus, thẻ đổi thành "ASCND · PLUS" kèm ngày gia hạn.</p>
+ </div>
+</div>
+
+<table>
+<thead><tr><th>Tính năng</th><th class="c">Free</th><th class="c pl hl">Plus</th><th class="c">Max</th><th>Vì sao</th></tr></thead>
+<tbody>
+<tr><td>Ghi tập, ăn (tay / mã vạch), ngủ, cân nặng, số đo</td><td class="c ok">✓</td><td class="c ok hl">✓</td><td class="c ok">✓</td><td><small>Dữ liệu là lõi. Khoá việc ghi thì người dùng bỏ app, dữ liệu nghèo đi.</small></td></tr>
+<tr><td>Daily Plan, Koa, Gains, phòng tập bạn bè, Apple Health</td><td class="c ok">✓</td><td class="c ok hl">✓</td><td class="c ok">✓</td><td><small>Giữ chân và lan truyền (bạn rủ bạn).</small></td></tr>
+<tr><td>Chụp món ăn bằng AI</td><td class="c">3 lượt AI / tuần</td><td class="c hl">20 / ngày</td><td class="c">40 / ngày</td><td><small>Mỗi lượt tốn tiền AI: doanh thu đi theo chi phí.</small></td></tr>
+<tr><td>Ước tính % mỡ từ ảnh</td><td class="c">dùng chung 3 lượt</td><td class="c ok hl">✓</td><td class="c ok">✓</td><td><small>Tốn AI, giá trị cao với người tập nghiêm túc.</small></td></tr>
+<tr><td>Tóm tắt tuần bằng AI (tập + ăn + ngủ)</td><td class="c no">—</td><td class="c ok hl">✓</td><td class="c ok">✓</td><td><small>Bản tổng kết tuần không AI vẫn miễn phí.</small></td></tr>
+<tr><td>Xu hướng hơn 90 ngày, xuất CSV</td><td class="c no">—</td><td class="c ok hl">✓</td><td class="c ok">✓</td><td><small>"Tải dữ liệu" (quyền riêng tư) vẫn miễn phí, theo luật.</small></td></tr>
+<tr><td>Thư viện bài tập 3D</td><td class="c">bài cơ bản</td><td class="c hl">bài cơ bản</td><td class="c ok">đầy đủ</td><td><small>Chỉ khi 3D lên bản Release (còn chờ người có chuyên môn duyệt).</small></td></tr>
+</tbody>
+</table>
+
+<div class="notes">
+ <div class="note"><h3><i style="background:#de0b44">!</i>Phản biện về khoá tính năng</h3>
+  <ul>
+   <li><b>Khoá trong app không phải khoá thật.</b> App chỉ ẩn được nút; ai gọi thẳng hàm AI vẫn dùng được. Khoá thật phải nằm ở server: <code>claim_ai_call</code> đọc gói từ bảng <code>entitlements</code> để đặt hạn mức. Việc đó là sửa hàm và chạy migration trên production, cần Kiệt duyệt riêng.</li>
+   <li><b>Không khoá việc ghi dữ liệu.</b> Chỉ khoá chỗ tốn tiền vận hành (AI) hoặc phần thêm.</li>
+   <li><b>Chưa có thì không bán.</b> "Bài tập 3D đầy đủ" chỉ ghi vào gói Max khi 3D đã lên bản Release.</li>
+  </ul></div>
+ <div class="note"><h3><i style="background:#7d6733">✦</i>Nếu Kiệt duyệt, code sẽ làm</h3>
+  <ul>
+   <li><code>ASCNDCore</code>: thêm <code>PremiumFeature</code> và <code>TierPlan</code> (gói nào mở tính năng gì, hạn mức bao nhiêu), có test.</li>
+   <li>Modifier <code>.requires(.scanFood)</code> mở thẻ E; thẻ thành viên F ở Cài đặt; màn Gói D.</li>
+   <li>Bản Debug có công tắc đổi gói giả (Free / Plus / Max) trong Lab để thử khoá. <b>Bản Release chưa bật khoá</b> cho tới khi server có hạn mức theo gói. Bật sớm thì ngay cả Kiệt cũng bị khoá chụp món mà không có cách mua.</li>
+  </ul></div>
+</div>
+</section>
+</main>

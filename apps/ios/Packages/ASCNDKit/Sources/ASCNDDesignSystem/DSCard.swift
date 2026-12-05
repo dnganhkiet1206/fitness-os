@@ -51,6 +51,9 @@ public struct DSCardSurface: ViewModifier {
       .background {
         if scheme == .dark { shape.fill(DS.Color.secondary.swiftUI) }
       }
+      // Bóng chỉ từ HÌNH thẻ, không từ nội dung (05/12, "tụt fps"): `.shadow` đặt trên cả thẻ kính
+      // bắt GPU dựng lại cả thẻ ngoài màn hình mỗi khung khi cuộn. Xem `DSOuterShadow`.
+      .background { DSOuterShadow(shape: shape, color: .black.opacity(scheme == .dark ? 0.3 : 0.07), radius: 18, y: 8) }
       .overlay {
         shape.strokeBorder(
           reduceTransparency
@@ -61,7 +64,39 @@ public struct DSCardSurface: ViewModifier {
                 startPoint: .top, endPoint: .bottom)),
           lineWidth: 0.75)
       }
-      .shadow(color: .black.opacity(scheme == .dark ? 0.3 : 0.07), radius: 18, y: 8)
+  }
+}
+
+/// Soft drop shadow cast by a shape alone, cut away inside the shape so it can sit behind glass
+/// or any surface without tinting it. Use it in `.background` instead of `.shadow` on a whole
+/// card: a shadow on arbitrary content (text, images, glass) makes the GPU re-render that content
+/// off-screen on every frame while it scrolls; the shadow of a plain shape is drawn once.
+///
+/// Bóng của riêng một hình, khoét bỏ phần trong hình — đặt sau kính hay nền đặc đều không đổi
+/// màu mặt thẻ. Thay `.shadow` trên cả thẻ (05/12, Kiệt: "tụt fps").
+public struct DSOuterShadow<S: Shape>: View {
+  let shape: S
+  let color: Color
+  let radius: CGFloat
+  let x: CGFloat
+  let y: CGFloat
+
+  public init(shape: S, color: Color, radius: CGFloat, x: CGFloat = 0, y: CGFloat = 0) {
+    self.shape = shape
+    self.color = color
+    self.radius = radius
+    self.x = x
+    self.y = y
+  }
+
+  public var body: some View {
+    ZStack {
+      shape.fill(Color.black).shadow(color: color, radius: radius, x: x, y: y)
+      shape.fill(Color.black).blendMode(.destinationOut)
+    }
+    .compositingGroup()
+    .allowsHitTesting(false)
+    .accessibilityHidden(true)
   }
 }
 

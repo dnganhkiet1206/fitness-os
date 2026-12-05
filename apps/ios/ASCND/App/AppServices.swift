@@ -1506,6 +1506,13 @@ final class AppServices {
       in: .current)
   }
 
+  /// Recap năm 2026: chỉ đọc `daily_logs`/`sleep_logs` theo năm; lịch sử Koa dùng bản đã nạp.
+  func makeYearRecap(userId: String, today: LocalDate) -> KoaYearRecapBook? {
+    guard let rows, let copy = ReadinessCopyStore.copy else { return nil }
+    return KoaYearRecapBook(
+      userId: userId, year: 2026, today: today, store: rows, copy: copy, in: .current)
+  }
+
   /// Tín hiệu hôm nay cho chip gợi ý của Trợ lý / AI Coach (#527): ba lượt
   /// đọc qua kho hàng chung.
   func makeAssistantSignal(userId: String, today: LocalDate) -> AssistantSignalBook? {

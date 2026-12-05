@@ -36,6 +36,8 @@ struct ProgressPhotosView: View {
   @State private var logging: LogBodyFat?
   /// Ảnh đang mở ở màn chi tiết (05/12).
   @State private var detail: ProgressPhotos.Photo?
+  /// Thẻ khoá khi gói không có "Đo AI" (05/12; chỉ có hiệu lực khi khoá bật).
+  @State private var lockedBodyCheck = false
 
   struct LogBodyFat: Identifiable {
     let result: BodyCheck.Result
@@ -134,6 +136,7 @@ struct ProgressPhotosView: View {
         },
         delete: { await delete(p) })
     }
+    .sheet(isPresented: $lockedBodyCheck) { LockedFeatureView(feature: .bodyCheck) }
     .sheet(item: $logging) { item in
       let userId = book.userId
       LogMeasurementView(
@@ -256,6 +259,14 @@ struct ProgressPhotosView: View {
   /// Tải đúng ảnh ấy (URL ký sẵn của ảnh) rồi gửi đi đo, kèm giới tính / cao / cân của hồ sơ làm gợi ý.
   /// `nil` = đo xong (kết quả vào `checks`); chuỗi = lý do chưa đo được, màn chi tiết hiện tại chỗ.
   private func measure(_ p: ProgressPhotos.Photo) async -> String? {
+    // Gói không có "Đo AI" (chỉ khi khoá bật): đóng màn chi tiết rồi mở thẻ khoá — hai sheet
+    // không mở chồng cùng lúc được nên chờ sheet chi tiết đóng xong.
+    if case .locked = PlanAccess.shared.access(.bodyCheck) {
+      detail = nil
+      try? await Task.sleep(for: .milliseconds(450))
+      lockedBodyCheck = true
+      return nil
+    }
     guard let checks, let url = book.url(p), let (data, _) = try? await URLSession.shared.data(from: url) else {
       return String(localized: "photos.ai.failed")
     }
@@ -269,8 +280,12 @@ struct ProgressPhotosView: View {
     switch await checks.measure(
       photoId: p.id, jpeg: data, lang: lang, sex: profile?.sex, heightCm: profile?.heightCm, weightKg: profile?.weightKg)
     {
-    case .measured: return nil
-    case .notBody: return String(localized: "photos.ai.notBody")
+    case .measured:
+      PlanAccess.shared.recordUse(.bodyCheck)
+      return nil
+    case .notBody:
+      PlanAccess.shared.recordUse(.bodyCheck)
+      return String(localized: "photos.ai.notBody")
     case .failed(let f): return WeeklyReviewView.failureText(f)
     }
   }
