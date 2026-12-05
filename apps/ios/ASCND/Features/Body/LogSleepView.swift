@@ -314,46 +314,39 @@ struct LogSleepView: View {
   private func question<T: Hashable>(
     _ title: LocalizedStringKey, options: [T], selection: Binding<T?>, id: String, label: @escaping (T) -> String
   ) -> some View {
-    VStack(alignment: .leading, spacing: 7) {
+    VStack(alignment: .leading, spacing: 8) {
       Text(title)
-        .font(.system(size: 13, weight: .semibold))
-        .foregroundStyle(DS.Color.secondaryForeground.swiftUI)
-      HStack(spacing: 2) {
+        .font(.system(size: 14, weight: .semibold))
+        .foregroundStyle(DS.Color.foreground.swiftUI)
+      HStack(spacing: 7) {
         ForEach(Array(options.enumerated()), id: \.offset) { i, option in
           let on = selection.wrappedValue == option
+          let shape = RoundedRectangle(cornerRadius: 13, style: .continuous)
           Button {
             selection.wrappedValue = on ? nil : option
           } label: {
             Text(verbatim: label(option))
-              .font(.system(size: 12.5, weight: on ? .bold : .medium))
+              .font(.system(size: 13.5, weight: on ? .semibold : .medium))
               .lineLimit(1)
-              .minimumScaleFactor(0.8)
-              .foregroundStyle(on ? DS.Color.metricPurple.swiftUI : DS.Color.secondaryForeground.swiftUI)
-              .frame(maxWidth: .infinity, minHeight: 34)
-              .background {
-                if on {
-                  RoundedRectangle(cornerRadius: 11, style: .continuous)
-                    .fill(DS.Color.card.swiftUI)
-                    .shadow(color: .black.opacity(0.12), radius: 2, y: 1)
-                    .overlay(
-                      RoundedRectangle(cornerRadius: 11, style: .continuous)
-                        .stroke(DS.Color.metricPurple.swiftUI.opacity(0.3), lineWidth: 1))
-                }
-              }
-              .contentShape(Rectangle())
+              .minimumScaleFactor(0.75)
+              .foregroundStyle(on ? Color.white : DS.Color.foreground.swiftUI)
+              .padding(.horizontal, 4)
+              .frame(maxWidth: .infinity, minHeight: 44)
+              .background(on ? DS.Color.metricPurple.swiftUI : DS.Color.secondary.swiftUI.opacity(0.55), in: shape)
+              .overlay(shape.strokeBorder(on ? Color.clear : DS.Color.border.swiftUI.opacity(0.8), lineWidth: 0.75))
+              .shadow(color: on ? DS.Color.metricPurple.swiftUI.opacity(0.3) : .clear, radius: 5, y: 2)
+              .contentShape(shape)
           }
           .buttonStyle(.plain)
           .accessibilityAddTraits(on ? .isSelected : [])
           .accessibilityIdentifier("sleepLog.\(id).\(i)")
         }
       }
-      .padding(3)
-      .background(DS.Color.secondary.swiftUI, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
       .dsHaptic(.selection, trigger: selection.wrappedValue)
       .accessibilityElement(children: .contain)
       .accessibilityLabel(Text(title))
     }
-    .padding(.top, 8)
+    .padding(.top, 12)
   }
 
   private var saveBar: some View {
@@ -435,72 +428,109 @@ struct LogSleepView: View {
   }
 }
 
-/// Thẻ "Cách tính điểm": thang điểm bốn mức và từng dòng trừ điểm của câu trả lời hiện tại
-/// (Kiệt 05/12: điểm giấc ngủ phải có chú thích để người dùng hiểu).
+/// Thẻ "Đêm qua của bạn": nói bằng lời thường đêm qua ngủ thế nào, điểm nằm đâu trên thang,
+/// điều gì kéo điểm xuống và một mẹo cho điều nặng nhất. Kiệt 05/12: bản "Bắt đầu 10 / −2 /
+/// luật cố định" hợp với dev, không hợp với người dùng.
 struct ScoreExplainer: View {
   let survey: SleepSurvey
   let minutes: Int
 
   var body: some View {
     let score = survey.score(minutes: minutes)
-    VStack(alignment: .leading, spacing: 10) {
-      HStack(spacing: 6) {
-        Image(systemName: "info.circle.fill").foregroundStyle(DS.Color.metricPurple.swiftUI)
-        Text("sleepv2.explain.title").font(.system(size: 15, weight: .bold))
-      }
-      bands(current: score.map { SleepSurvey.Band(score: $0) })
-      if let score {
-        VStack(spacing: 6) {
-          line(String(localized: "sleepv2.explain.start"), "10", strong: false)
-          ForEach(survey.deductions(minutes: minutes), id: \.self) { d in
-            line(Self.deductionLabel(d), "−\(d.points)", strong: false)
-          }
-          Divider()
-          line(String(localized: "sleepv2.explain.total"), "\(score)/10", strong: true)
-        }
-        .font(.system(size: 13))
-      } else {
-        Text("sleepv2.explain.pending")
-          .font(.system(size: 12.5))
+    let hurts = survey.deductions(minutes: minutes)
+    VStack(alignment: .leading, spacing: 14) {
+      VStack(alignment: .leading, spacing: 4) {
+        Text(score == nil ? "sleepv2.read.titlePending" : "sleepv2.read.title")
+          .font(.system(size: 12, weight: .semibold))
+          .textCase(.uppercase)
+          .tracking(0.6)
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        Text(verbatim: score.map { Self.verdict(SleepSurvey.Band(score: $0)) } ?? String(localized: "sleepv2.read.pending"))
+          .font(.system(size: score == nil ? 15 : 18, weight: score == nil ? .medium : .bold))
+          .foregroundStyle(DS.Color.foreground.swiftUI)
           .fixedSize(horizontal: false, vertical: true)
       }
-      Text("sleepv2.explain.method")
-        .font(.system(size: 11.5))
-        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-        .fixedSize(horizontal: false, vertical: true)
+      ScoreScale(score: score)
+      if score != nil {
+        if hurts.isEmpty {
+          Label {
+            Text("sleepv2.read.none")
+          } icon: {
+            Image(systemName: "checkmark.circle.fill").foregroundStyle(DS.Color.readinessGreen.swiftUI)
+          }
+          .font(.system(size: 14))
+        } else {
+          VStack(alignment: .leading, spacing: 8) {
+            Text("sleepv2.read.hurt")
+              .font(.system(size: 13, weight: .semibold))
+              .foregroundStyle(DS.Color.secondaryForeground.swiftUI)
+            ForEach(hurts, id: \.self) { d in
+              HStack(spacing: 10) {
+                Image(systemName: Self.icon(d))
+                  .font(.system(size: 13, weight: .semibold))
+                  .foregroundStyle(DS.Color.metricPurple.swiftUI)
+                  .frame(width: 28, height: 28)
+                  .background(DS.Color.metricPurple.swiftUI.opacity(0.1), in: Circle())
+                Text(verbatim: Self.deductionLabel(d))
+                  .font(.system(size: 14))
+                  .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 6)
+                Text(verbatim: String(localized: "sleepv2.read.points \(d.points)"))
+                  .font(.system(size: 12, weight: .semibold).monospacedDigit())
+                  .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+              }
+            }
+          }
+          if let top = hurts.max(by: { $0.points < $1.points }) {
+            HStack(alignment: .top, spacing: 10) {
+              Image(systemName: "lightbulb.fill")
+                .font(.system(size: 13))
+                .foregroundStyle(DS.Color.goldLight.swiftUI)
+                .padding(.top, 1)
+              Text(verbatim: Self.tip(top))
+                .font(.system(size: 13.5))
+                .foregroundStyle(DS.Color.secondaryForeground.swiftUI)
+                .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color(red: 0.96, green: 0.76, blue: 0.28).opacity(0.16), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+          }
+        }
+      }
     }
     .sleepCard()
     .accessibilityElement(children: .combine)
     .accessibilityIdentifier("sleepLog.explain")
   }
 
-  private func bands(current: SleepSurvey.Band?) -> some View {
-    HStack(spacing: 4) {
-      ForEach(SleepSurvey.Band.allCases, id: \.self) { band in
-        let on = band == current
-        VStack(spacing: 1) {
-          Text(verbatim: "\(band.range.lowerBound)–\(band.range.upperBound)")
-            .font(.system(size: 12, weight: .bold).monospacedDigit())
-          Text(Self.bandShort(band)).font(.system(size: 10.5, weight: .medium))
-        }
-        .foregroundStyle(on ? Color.white : DS.Color.secondaryForeground.swiftUI)
-        .frame(maxWidth: .infinity, minHeight: 40)
-        .background(
-          on ? DS.Color.metricPurple.swiftUI : DS.Color.secondary.swiftUI,
-          in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-      }
+  /// Một câu nói đêm qua thế nào, theo mức điểm.
+  static func verdict(_ b: SleepSurvey.Band) -> String {
+    switch b {
+    case .poor: String(localized: "sleepv2.read.poor")
+    case .fair: String(localized: "sleepv2.read.fair")
+    case .good: String(localized: "sleepv2.read.good")
+    case .great: String(localized: "sleepv2.read.great")
     }
   }
 
-  private func line(_ label: String, _ value: String, strong: Bool) -> some View {
-    HStack {
-      Text(verbatim: label)
-        .foregroundStyle(strong ? DS.Color.foreground.swiftUI : DS.Color.secondaryForeground.swiftUI)
-      Spacer()
-      Text(verbatim: value).monospacedDigit()
+  static func icon(_ d: SleepSurvey.Deduction) -> String {
+    switch d {
+    case .latency: "hourglass"
+    case .wakings: "moon.zzz"
+    case .rested: "battery.25percent"
+    case .shortNight: "clock"
     }
-    .fontWeight(strong ? .bold : .regular)
+  }
+
+  /// Mẹo cho điều kéo điểm xuống nhiều nhất (lời khuyên vệ sinh giấc ngủ phổ thông).
+  static func tip(_ d: SleepSurvey.Deduction) -> String {
+    switch d {
+    case .latency: String(localized: "sleepv2.tip.latency")
+    case .wakings: String(localized: "sleepv2.tip.wakings")
+    case .rested: String(localized: "sleepv2.tip.rested")
+    case .shortNight: String(localized: "sleepv2.tip.short")
+    }
   }
 
   static func bandTitle(_ b: SleepSurvey.Band) -> String {
@@ -554,6 +584,58 @@ struct ScoreExplainer: View {
     case .rested(let r): String(localized: "sleepv2.d.rested \(restedLabel(r).lowercased())")
     case .shortNight: String(localized: "sleepv2.explain.short")
     }
+  }
+}
+
+/// Thanh bốn mức (Kém / Tạm / Khá / Tốt) với chấm đánh dấu điểm hiện tại; chưa có điểm thì
+/// chỉ có thanh.
+private struct ScoreScale: View {
+  let score: Int?
+
+  private static let colors: [Color] = [
+    DS.Color.metricRose.swiftUI, DS.Color.metricOrangeGraphic.swiftUI,
+    DS.Color.metricCyan.swiftUI, DS.Color.readinessGreen.swiftUI,
+  ]
+
+  var body: some View {
+    GeometryReader { geo in
+      let bands = SleepSurvey.Band.allCases
+      let gap: CGFloat = 3
+      let unit = (geo.size.width - gap * CGFloat(bands.count - 1)) / 10
+      let current = score.map { SleepSurvey.Band(score: $0) }
+      VStack(alignment: .leading, spacing: 6) {
+        ZStack(alignment: .leading) {
+          HStack(spacing: gap) {
+            ForEach(Array(bands.enumerated()), id: \.offset) { i, band in
+              Capsule()
+                .fill(Self.colors[i].opacity(current == nil || current == band ? 0.9 : 0.28))
+                .frame(width: unit * CGFloat(band.range.count), height: 8)
+            }
+          }
+          if let score {
+            let x = geo.size.width * (CGFloat(score) - 0.5) / 10
+            Circle()
+              .fill(Color.white)
+              .frame(width: 18, height: 18)
+              .overlay(Circle().strokeBorder(DS.Color.foreground.swiftUI, lineWidth: 3))
+              .shadow(color: .black.opacity(0.18), radius: 2, y: 1)
+              .offset(x: x - 9)
+          }
+        }
+        .frame(height: 18)
+        HStack(spacing: gap) {
+          ForEach(bands, id: \.self) { band in
+            Text(ScoreExplainer.bandShort(band))
+              .font(.system(size: 11.5, weight: current == band ? .bold : .medium))
+              .foregroundStyle(current == band ? DS.Color.foreground.swiftUI : DS.Color.mutedForeground.swiftUI)
+              .lineLimit(1)
+              .frame(width: unit * CGFloat(band.range.count))
+          }
+        }
+      }
+    }
+    .frame(height: 40)
+    .accessibilityHidden(true)
   }
 }
 
