@@ -14,6 +14,11 @@ struct PrivacyTests {
       queries.append(q)
       if q.table == failOn { throw RowStoreError(code: nil, message: "down") }
       var all = tables[q.table] ?? []
+      for filter in q.filters {
+        if case .eq(let key, let value) = filter {
+          all = all.filter { $0[key] == value }
+        }
+      }
       if case .or(let cond)? = q.filters.first, let dot = cond.range(of: ".in.(") {
         let key = String(cond[..<dot.lowerBound])
         let ids = Set(cond[dot.upperBound...].dropLast().split(separator: ",").map(String.init))
@@ -51,11 +56,19 @@ struct PrivacyTests {
       .object(["id": .string("i2"), "meal_entry_id": .string("r2344")]),
       .object(["id": .string("i3"), "meal_entry_id": .string("someone-else")]),
     ]
+    s.tables["workout_sessions"] = [
+      Self.row(9_000),
+      .object(["id": .string("other-workout"), "user_id": .string("someone-else")]),
+    ]
     let b = try await DataExport.load(userId: "u", store: s)
     #expect(b.rows["meal_entries"]?.count == 2_345)
     #expect(b.rows["meal_entry_items"]?.count == 2)
     #expect(s.queries.filter { $0.table == "meal_entries" }.map(\.offset) == [0, 1_000, 2_000])
-    #expect(s.queries.filter { $0.table == "workout_sessions" }.allSatisfy { $0.filters == [.eq("user_id", .string("u"))] })
+    let workoutQueries = s.queries.filter { $0.table == "workout_sessions" }
+    #expect(workoutQueries.count == 1)
+    #expect(workoutQueries.allSatisfy { $0.filters == [.eq("user_id", .string("u"))] })
+    #expect(b.rows["workout_sessions"]?.count == 1)
+    #expect(b.rows["workout_sessions"]?.first?["id"] == .string("r9000"))
     #expect(b.count(.meals) == 2_347)
   }
 
