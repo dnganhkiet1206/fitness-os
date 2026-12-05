@@ -249,6 +249,7 @@ struct KoaJourneyContent: View {
           let moments = KoaJourney.moments(h.days, week: h.week, logged: h.logged, today: today)
             .filter { $0.kind != .monthDone }
           header(rank: KoaGains.compute(h.days, week: h.week, today: today).rank)
+          KoaYearSection(history: h, today: today)
           KoaMonthSection(history: h, today: today)
           // Nhịp ghi (12/11): chỉ khi có ít nhất một ngày ghi trong 60 ngày (30 này + 30 trước), để
           // người chưa từng ghi không thấy một thẻ toàn chấm trống.
