@@ -163,14 +163,17 @@ struct AssistantTab: View {
               Divider().padding(.leading, 58).opacity(0.6)
             }
             // Tổng kết tuần chuyển sang nút tròn của tab Performance (Kiệt 03/12).
-            Button { openMore(.tools) } label: {
-              WorkoutsHomeView.toolRow(
-                "square.grid.2x2", String(localized: "assistant.alltools"), sub: nil, tint: DS.Color.metricBlue.swiftUI)
+            // Kiệt 05/12: trang "Tất cả công cụ" chỉ còn hai ô, nằm riêng nên ít ai ghé — đưa thẳng
+            // từng công cụ ra danh sách này (trang cũ giữ code, không còn lối vào).
+            ForEach(availableTools) { t in
+              Button { openMore(t.route) } label: {
+                WorkoutsHomeView.toolRow(t.symbol, t.label, sub: t.hint, tint: t.tint)
+              }
+              .buttonStyle(.plain)
+              .matchedTransitionSource(id: "more.\(t.idName)", in: heroZoom)
+              .accessibilityIdentifier("progress.tool.\(t.idName)")
+              Divider().padding(.leading, 58).opacity(0.6)
             }
-            .buttonStyle(.plain)
-            .matchedTransitionSource(id: "more.tools", in: heroZoom)
-            .accessibilityIdentifier("progress.alltools")
-            Divider().padding(.leading, 58).opacity(0.6)
             if CommunityGate.isOpen {
               Button { openMore(.community) } label: {
                 WorkoutsHomeView.toolRow(
@@ -234,9 +237,15 @@ struct AssistantTab: View {
         case .steps:
           if let steps { StepsView(book: steps) }
         case .training:
-          if let training { TrainingCardView(book: training, acwr: signal?.signal.acwr) }
+          if let training {
+            TrainingCardView(book: training, acwr: signal?.signal.acwr)
+              .todayZoom(ifFrom: moreSource == .training ? "more.training" : nil, in: heroZoom)
+          }
         case .biometrics:
-          if let biometrics { BiometricsView(book: biometrics) }
+          if let biometrics {
+            BiometricsView(book: biometrics)
+              .todayZoom(ifFrom: moreSource == .biometrics ? "more.biometrics" : nil, in: heroZoom)
+          }
         case .sleep:
           if let sleep { SleepInsightsView(book: sleep, lang: lang) }
         case .nutrition:

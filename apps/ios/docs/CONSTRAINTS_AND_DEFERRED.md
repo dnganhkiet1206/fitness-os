@@ -832,6 +832,17 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
     iPhone Pro của CI) — chờ CI; cổng nhanh 7/7.
   - **NOT RUN:** snapshot trên CI (chạy theo PR); kiểm App Store Connect phần khai báo quyền (chưa phát hành).
 
+- **Phòng linh vật về lại Hôm nay + công cụ ra thẳng danh sách Tiến bộ (05/12/2026, nhánh
+  `claude/today-room-progress-tools`, Kiệt báo 05/12):** M3/M4 (D4 ba vùng) đã bỏ hàng "Phòng linh vật" khỏi "Thêm về hôm
+  nay", để lại một tiêu đề trống và không còn lối nào vào phòng từ Hôm nay. Hàng phòng trở lại (chỉ khi linh vật đã tải,
+  giá trị = Gains), và cả mục "Thêm về hôm nay" ẩn khi không còn hàng nào. Đây là lệch nhỏ so với chi tiết D4 (một hàng
+  trong danh sách cuối trang, không phải thẻ). Ở Tiến bộ, hàng "Tất cả công cụ" (một trang riêng ít ai mở) đổi thành các
+  hàng công cụ nằm thẳng trong danh sách "Thêm" (Tải tập luyện, Sinh trắc học; bước chân / giấc ngủ chỉ hiện khi chưa có
+  trên bảng). Trang công cụ cũ vẫn giữ trong code nhưng không còn lối vào.
+  - Kiểm: build simulator; trên iPhone 17 Pro Max (dữ liệu test): Hôm nay hiện "Phòng linh vật · 70 Gains", chạm mở
+    phòng Koa; Tiến bộ → Thêm có Tải tập luyện + Sinh trắc học, chạm mở đúng màn.
+  - **NOT RUN:** iPhone thật; VoiceOver đọc các hàng mới.
+
 - **Evidence-Based Planning M8 — KoaTrial ẩn an toàn + hồi quy cuối (04/12/2026, nhánh `claude/evidence-final-regression`):**
   Lời mời thí nghiệm đã tắt ở M1 (`KoaTrial.offerEnabled = false`). M8 ẩn thêm thẻ hỏi hằng ngày của thí nghiệm đang
   chạy ở Hôm nay (D4 ba vùng, D8 Koa Lab chờ duyệt). Không xoá trạng thái đã lưu; ngày không trả lời là "chưa biết", nên
