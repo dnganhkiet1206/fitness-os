@@ -13,7 +13,8 @@ public import Observation
 ///   nay nếu trước giờ thức, không thì hôm qua; thời lượng 10–960 phút;
 /// - ba giai đoạn (sâu / REM / nông, phút): mỗi ô trống hoặc là số 0–1440, và
 ///   tổng không vượt thời lượng; ô trống ghi 0;
-/// - chất lượng 2 / 4 / 6 / 8 / 10 (mặc định 8);
+/// - ~~chất lượng 2 / 4 / 6 / 8 / 10 (mặc định 8)~~ 05/12: chất lượng là điểm 1…10 của
+///   `SleepSurvey` (ba câu chạm), hoặc `null` khi chưa trả lời — không còn mặc định;
 /// - đêm hôm nay do Apple Health ghi: điền sẵn giờ và giai đoạn; lưu mà có sửa
 ///   thì hỏi lại "N thứ sẽ thay số của Health";
 /// - ghi lại cùng một giấc là SỬA: hàng của ngày thức dậy CHỒNG LẤN khoảng
@@ -35,6 +36,8 @@ public enum SleepLog {
   /// `QUALITY` của màn; `SLEEP_QUALITY_MAX`.
   public static let qualities = [2, 4, 6, 8, 10]
   public static let qualityMax = 10
+  /// Mặc định cũ của màn RN. Từ 05/12 màn ghi và ghi nhanh không dùng nữa (gây lệch điểm
+  /// trung bình); giữ cho golden RN.
   public static let defaultQuality = 8
   /// `BOUNDS.sleep_duration_min` (`plausible.ts:217`), `BOUNDS.sleep_stage_min` (`:200`).
   public static let durationBounds = 10.0...960.0
@@ -152,13 +155,13 @@ public enum SleepLog {
   }
 
   /// Hàng `sleep_logs` (`:248-256`). `id` chỉ có ở hàng outbox.
-  public static func row(userId: String, span: Span, quality: Int, stages: [String]) -> [String: JSONValue] {
+  public static func row(userId: String, span: Span, quality: Int?, stages: [String]) -> [String: JSONValue] {
     let s = stages + Array(repeating: "", count: max(0, 3 - stages.count))
     return [
       "user_id": .string(userId),
       "bedtime": .string(WorkoutSessionRecord.iso8601(span.bed)),
       "waketime": .string(WorkoutSessionRecord.iso8601(span.wake)),
-      "quality": .number(Double(quality)),
+      "quality": quality.map { .number(Double($0)) } ?? .null,
       "deep_min": .number(stageValue(s[0])),
       "rem_min": .number(stageValue(s[1])),
       "light_min": .number(stageValue(s[2])),
@@ -320,7 +323,11 @@ public enum SleepLog {
       let id = o["id"]?.stringValue, !id.isEmpty,
       millis(o["bedtime"]) != nil, millis(o["waketime"]) != nil
     else { return false }
-    for k in ["quality"] + stageColumns {
+    // `quality` may be null: the night was saved before the check-in was answered (05/12).
+    if let q = o["quality"], q != .null {
+      guard let n = q.doubleValue, n.isFinite else { return false }
+    }
+    for k in stageColumns {
       guard let n = o[k]?.doubleValue, n.isFinite else { return false }
     }
     return true
@@ -421,7 +428,7 @@ public final class SleepLogger {
   /// Ghi nhanh giấc đêm qua theo giờ quen — cùng đường với nút Lưu.
   public func quickLog(online: Bool) async -> Outcome {
     let h = habit
-    return await submit(span: span(bed: h.bed, wake: h.wake), quality: SleepLog.defaultQuality, stages: [], online: online)
+    return await submit(span: span(bed: h.bed, wake: h.wake), quality: nil, stages: [], online: online)
   }
 
   /// Khoảng ngủ của hai ô giờ, tính lúc này.
@@ -435,7 +442,7 @@ public final class SleepLogger {
   }
 
   /// Nút Lưu. `online` đọc lúc chạm (`offlineNow()`).
-  public func submit(span: SleepLog.Span, quality: Int, stages: [String], online: Bool) async -> Outcome {
+  public func submit(span: SleepLog.Span, quality: Int?, stages: [String], online: Bool) async -> Outcome {
     guard !closed, !submitting, !done else { return .unavailable }
     guard !SleepLog.durationBad(span.minutes), SleepLog.stageProblem(stages, minutes: span.minutes) == nil else {
       return .invalid
