@@ -252,20 +252,28 @@ struct ScanFoodView: View {
 
   // MARK: - Đang nhận diện
 
+  /// Làm lại 05/12 (Kiệt: "sửa lại UI UX", bỏ tên "ASCND Intelligence"): trước đây ký hiệu + chữ
+  /// "ASCND Intelligence" to nằm đè giữa ảnh và nửa dưới màn trống. Nay ảnh lớn có vệt quét chạy
+  /// từ trên xuống (đang đọc ảnh), dòng trạng thái kèm ký hiệu nhỏ ngay dưới, cả khối nằm giữa màn.
   private func analyzing(_ img: UIImage) -> some View {
     VStack(spacing: DS.Spacing.lg) {
-      photo(img, height: 280)
-        .overlay {
-          RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous).fill(.black.opacity(0.25))
-          IntelligenceOrb(size: 64, ink: .white)
+      Spacer(minLength: 0)
+      photo(img, height: 380)
+        .overlay { ScanSweep(reduceMotion: reduceMotion) }
+        .clipShape(RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous))
+      VStack(spacing: 6) {
+        HStack(spacing: 8) {
+          IntelligenceOrb(size: 20)
+          Text(mode == .food ? String(localized: "sf.analyzing") : String(localized: "sf.analyzing.label"))
+            .font(DS.TextStyle.headline)
         }
-      Text(mode == .food ? String(localized: "sf.analyzing") : String(localized: "sf.analyzing.label"))
-        .font(DS.TextStyle.headline)
-      Text(String(localized: "sf.analyzing.hint"))
-        .font(DS.TextStyle.footnote)
-        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-        .multilineTextAlignment(.center)
-      Spacer()
+        Text(String(localized: "sf.analyzing.hint"))
+          .font(DS.TextStyle.footnote)
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+          .multilineTextAlignment(.center)
+      }
+      Spacer(minLength: 0)
+      Spacer(minLength: 0)
     }
     .padding(DS.Spacing.md)
     .ascndPage()
@@ -273,11 +281,11 @@ struct ScanFoodView: View {
   }
 
   private func photo(_ img: UIImage, height: CGFloat) -> some View {
-    Image(uiImage: img)
-      .resizable()
-      .scaledToFill()
+    // Ảnh lấp khung qua overlay: ảnh ngang + scaledToFill không còn đẩy bề rộng ra quá màn (05/12).
+    Color.clear
       .frame(maxWidth: .infinity)
       .frame(height: height)
+      .overlay { Image(uiImage: img).resizable().scaledToFill() }
       .clipShape(RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous))
       .accessibilityHidden(true)
   }
@@ -657,5 +665,35 @@ final class CameraController: UIViewController, AVCapturePhotoCaptureDelegate {
       pending?.resume(returning: image)
       pending = nil
     }
+  }
+}
+
+/// Vệt sáng quét từ trên xuống ảnh món đang được đọc (05/12): một dải trắng mờ + vạch sáng mảnh,
+/// 1,8 s một lượt, lặp lại. Giảm chuyển động: chỉ một lớp tối nhẹ, không chạy.
+private struct ScanSweep: View {
+  let reduceMotion: Bool
+
+  var body: some View {
+    GeometryReader { geo in
+      let h = geo.size.height
+      ZStack(alignment: .top) {
+        Color.black.opacity(0.18)
+        if !reduceMotion {
+          TimelineView(.animation(paused: reduceMotion)) { tl in
+            let t = tl.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1.8) / 1.8
+            let y = -60 + (h + 60) * t
+            VStack(spacing: 0) {
+              LinearGradient(colors: [.white.opacity(0), .white.opacity(0.28)], startPoint: .top, endPoint: .bottom)
+                .frame(height: 60)
+              Rectangle().fill(.white.opacity(0.9)).frame(height: 2)
+            }
+            .offset(y: y)
+            .blendMode(.plusLighter)
+          }
+        }
+      }
+    }
+    .allowsHitTesting(false)
+    .accessibilityHidden(true)
   }
 }

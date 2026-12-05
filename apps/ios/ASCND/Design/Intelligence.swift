@@ -108,7 +108,8 @@ struct IntelligenceBadge: View {
   var body: some View {
     HStack(spacing: size * 0.55) {
       if mark { IntelligenceMark(size: size) }
-      IntelligenceSheenText(text: Text("ai.brand"), font: .system(size: size * 0.86, weight: .semibold))
+      // Kiệt 05/12: bỏ tên "ASCND Intelligence" — nhãn chỉ còn "AI".
+      IntelligenceSheenText(text: Text("ai.tag"), font: .system(size: size * 0.86, weight: .semibold))
     }
     .accessibilityElement(children: .combine)
   }
@@ -170,17 +171,17 @@ struct IntelligenceOrb: View {
   var ink: Color = Intelligence.ink
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+  /// Kiệt 05/12: bỏ tên "ASCND Intelligence" — chỉ còn ký hiệu, thở nhẹ (mờ ↔ rõ, 1,6 s) khi
+  /// AI đang làm việc. Giảm chuyển động: đứng yên.
   var body: some View {
-    HStack(spacing: size * 0.3) {
+    TimelineView(.animation(paused: reduceMotion)) { tl in
+      let t = tl.date.timeIntervalSinceReferenceDate
+      let breath = reduceMotion ? 1 : 0.55 + 0.45 * (0.5 + 0.5 * cos(t * 2 * .pi / 1.6))
       IntelligenceMark(size: size, ink: ink)
-      wave
+        .opacity(breath)
     }
     .accessibilityHidden(true)
   }
-
-  private var font: Font { .system(size: max(13, size * 0.38), weight: .semibold) }
-
-  private var wave: some View { IntelligenceWaveText(font: font, ink: ink) }
 
   /// 0…1 cho chữ thứ `i`: lên nhanh tới 30 % vòng rồi lắng dần (như CSS của mock).
   static func lift(_ t: TimeInterval, _ i: Int) -> Double {

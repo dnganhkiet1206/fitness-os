@@ -1089,19 +1089,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "AI check"
+            "value": "Estimate body fat"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Medir con IA"
+            "value": "Estimar % de grasa"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đo AI"
+            "value": "Ước tính % mỡ"
           }
         }
       }
@@ -1503,19 +1503,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "ASCND Intelligence is overloaded right now. Try again in a few minutes."
+            "value": "AI is overloaded right now. Try again in a few minutes."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "ASCND Intelligence đang quá tải. Thử lại sau ít phút nhé."
+            "value": "AI đang quá tải. Thử lại sau ít phút nhé."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "ASCND Intelligence está saturado ahora mismo. Inténtalo en unos minutos."
+            "value": "La IA está saturada ahora mismo. Inténtalo en unos minutos."
           }
         }
       }
@@ -1986,19 +1986,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "You’ve used all of today’s ASCND Intelligence turns. They reset tomorrow."
+            "value": "You’ve used all of today’s AI turns. They reset tomorrow."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bạn đã dùng hết lượt ASCND Intelligence hôm nay. Ngày mai sẽ có lượt mới."
+            "value": "Bạn đã dùng hết lượt AI hôm nay. Ngày mai sẽ có lượt mới."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ya usaste todos los turnos de ASCND Intelligence de hoy. Mañana tendrás más."
+            "value": "Ya usaste todos los turnos de IA de hoy. Mañana tendrás más."
           }
         }
       }
@@ -21173,19 +21173,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This ASCND Intelligence feature is not set up on the server yet."
+            "value": "This AI feature is not set up on the server yet."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tính năng ASCND Intelligence này chưa được cài trên máy chủ."
+            "value": "Tính năng AI này chưa được cài trên máy chủ."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esta función de ASCND Intelligence aún no está configurada en el servidor."
+            "value": "Esta función de IA aún no está configurada en el servidor."
           }
         }
       }
@@ -21196,19 +21196,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "ASCND Intelligence couldn't answer. Try again in a moment."
+            "value": "AI couldn't answer. Try again in a moment."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "ASCND Intelligence chưa trả lời được. Thử lại sau một lát nhé."
+            "value": "AI chưa trả lời được. Thử lại sau một lát nhé."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "ASCND Intelligence no pudo responder. Inténtalo de nuevo en un momento."
+            "value": "La IA no pudo responder. Inténtalo de nuevo en un momento."
           }
         }
       }
@@ -21219,19 +21219,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Please sign in again to use ASCND Intelligence."
+            "value": "Please sign in again to use AI features."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bạn cần đăng nhập lại để dùng ASCND Intelligence."
+            "value": "Bạn cần đăng nhập lại để dùng tính năng AI."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Inicia sesión de nuevo para usar ASCND Intelligence."
+            "value": "Inicia sesión de nuevo para usar las funciones de IA."
           }
         }
       }
@@ -21242,19 +21242,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No connection — ASCND Intelligence needs the internet."
+            "value": "No connection — AI features need the internet."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Không có kết nối — ASCND Intelligence cần internet."
+            "value": "Không có kết nối — tính năng AI cần internet."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sin conexión — ASCND Intelligence necesita internet."
+            "value": "Sin conexión — las funciones de IA necesitan internet."
           }
         }
       }
@@ -21311,19 +21311,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "ASCND Intelligence is overloaded right now. Try again in a few minutes."
+            "value": "AI is overloaded right now. Try again in a few minutes."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "ASCND Intelligence đang quá tải. Thử lại sau ít phút nhé."
+            "value": "AI đang quá tải. Thử lại sau ít phút nhé."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "ASCND Intelligence está saturado ahora mismo. Inténtalo en unos minutos."
+            "value": "La IA está saturada ahora mismo. Inténtalo en unos minutos."
           }
         }
       }
@@ -21334,19 +21334,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Something went wrong with ASCND Intelligence."
+            "value": "Something went wrong with the AI."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Có lỗi khi gọi ASCND Intelligence."
+            "value": "Có lỗi khi gọi AI."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Algo salió mal con ASCND Intelligence."
+            "value": "Algo salió mal con la IA."
           }
         }
       }
@@ -21357,19 +21357,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "ASCND Intelligence"
+            "value": "Weekly analysis"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "ASCND Intelligence"
+            "value": "Phân tích tuần"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "ASCND Intelligence"
+            "value": "Análisis semanal"
           }
         }
       }
@@ -21380,19 +21380,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Let ASCND Intelligence analyze your week and give recommendations for the next one"
+            "value": "Get an analysis of your week and suggestions for the next one"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Để ASCND Intelligence phân tích tuần của bạn và đưa gợi ý cho tuần tới"
+            "value": "Phân tích tuần của bạn và gợi ý cho tuần tới"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deja que ASCND Intelligence analice tu semana y te dé recomendaciones para la siguiente"
+            "value": "Analiza tu semana y recibe sugerencias para la siguiente"
           }
         }
       }
@@ -21403,19 +21403,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Analyze with ASCND Intelligence"
+            "value": "Analyze my week"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Phân tích với ASCND Intelligence"
+            "value": "Phân tích tuần này"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Analizar con ASCND Intelligence"
+            "value": "Analizar mi semana"
           }
         }
       }
@@ -22559,7 +22559,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "ASCND Intelligence đọc cả tuần và gợi ý tuần tới"
+            "value": "Đọc cả tuần và gợi ý tuần tới"
           }
         },
         "es": {
@@ -54390,19 +54390,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "ASCND Intelligence estimates, one serving each. Tap an item to fix it; untick what's wrong."
+            "value": "AI estimates, one serving each. Tap an item to fix it; untick what's wrong"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Số do ASCND Intelligence ước lượng, mỗi món một phần. Chạm một món để sửa, bỏ chọn món sai."
+            "value": "Số do AI ước lượng, mỗi món một phần. Chạm một món để sửa, bỏ chọn món sai"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Estimaciones de ASCND Intelligence, una ración cada una. Toca un alimento para corregirlo; desmarca lo que no sea."
+            "value": "Estimaciones de IA, una ración cada una. Toca un alimento para corregirlo; desmarca lo que no sea."
           }
         }
       }
@@ -54666,19 +54666,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "ASCND Intelligence ideas that fit what's left of today"
+            "value": "AI ideas that fit what's left of today"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "ASCND Intelligence gợi ý món hợp phần còn lại hôm nay"
+            "value": "AI gợi ý món hợp phần còn lại hôm nay"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ideas de ASCND Intelligence según lo que te queda hoy"
+            "value": "Ideas de IA según lo que te queda hoy"
           }
         }
       }
@@ -86281,6 +86281,98 @@
           "stringUnit": {
             "state": "translated",
             "value": "Đêm qua bạn ngủ chưa tới 6 tiếng. Người trưởng thành thường cần khoảng 7–9 tiếng."
+          }
+        }
+      }
+    },
+    "ai.tag": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "IA"
+          }
+        }
+      }
+    },
+    "photos.delete.action": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete photo"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xoá ảnh"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eliminar foto"
+          }
+        }
+      }
+    },
+    "photos.ai.measuring": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estimating…"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang ước tính…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estimando…"
+          }
+        }
+      }
+    },
+    "photos.ai.intro": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estimate body fat from this photo. Works best front-on, in fitted clothes and good light."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ước tính % mỡ từ ảnh này. Chính xác hơn khi đứng thẳng, mặc đồ ôm, đủ sáng."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estima tu % de grasa con esta foto. Funciona mejor de frente, con ropa ajustada y buena luz."
           }
         }
       }
