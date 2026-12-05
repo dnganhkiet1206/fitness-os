@@ -110,6 +110,31 @@ main{max-width:1280px;margin:0 auto}
 .pfoot .cta{position:static;width:100%}
 .pfoot small{font-size:11px;color:var(--mut);text-align:center}.pfoot small u{text-decoration:none;color:#3b3833;font-weight:600}
 .gpill{background:linear-gradient(100deg,#2a2418,#1a1917);}
+.pwrap2{position:absolute;inset:0;overflow:hidden}
+.phero2{height:268px;background:#f3d9bf center 22%/cover no-repeat;position:relative}
+.phero2:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(247,244,239,0) 45%,rgba(247,244,239,.75) 78%,var(--bg) 100%)}
+.phero2 .in{position:absolute;left:18px;right:18px;bottom:6px;z-index:2}
+.mark.dk{color:var(--fg)}.mark.dk img{filter:none}
+.phero2 h3{margin:6px 0 0;font-size:25px;line-height:1.12;letter-spacing:-.6px;font-weight:700}
+.pbody{padding:12px 16px 0;display:flex;flex-direction:column;gap:11px}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pick{position:relative;background:#fff;border-radius:20px;padding:13px 13px 12px;border:1.5px solid #e6dfd2;display:flex;flex-direction:column}
+.pick.sel{background:linear-gradient(#fffdf8,#fffdf8) padding-box,linear-gradient(135deg,#e8cf8e,#b8933f 40%,#f1dea8 70%,#c9a557) border-box;border:1.5px solid transparent;box-shadow:0 14px 26px -14px rgba(125,103,51,.5)}
+.pick .pop{right:auto;left:12px;top:-10px}
+.pick .pn{display:flex;align-items:center;gap:7px;font-size:16px;font-weight:700;margin-bottom:8px}
+.pick .radio{width:19px;height:19px}.pick.sel .radio{border:0;background:var(--fg);display:flex;align-items:center;justify-content:center}.pick.sel .radio:after{content:"";width:7px;height:7px;border-radius:50%;background:#fff}
+.pick b{font-size:19px;letter-spacing:-.5px;font-variant-numeric:tabular-nums;line-height:1.1}
+.pick small{font-size:11px;color:var(--mut)}
+.pick i{font-style:normal;font-size:11.5px;color:#3b3833;margin-top:7px;padding-top:7px;border-top:.5px solid #ece6db}
+.cmp{background:#fff;border-radius:20px;border:.5px solid rgba(220,213,200,.8);padding:4px 0;overflow:hidden}
+.ch,.cr{display:grid;grid-template-columns:1fr 62px 62px;align-items:center}
+.ch{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);padding:7px 0 5px 14px}
+.cr{font-size:12.5px;border-top:.5px solid #f0ebe2;padding-left:14px;min-height:36px}
+.cr span{color:#3b3833;padding-right:4px}
+.ch b,.cr b{text-align:center;height:100%;display:flex;align-items:center;justify-content:center;font-weight:700}
+.ch b{font-weight:800}
+.cr b{color:var(--green)}.cr b:last-child{color:#3b3833}.cr b.no{color:#c2baac}
+.ch b.on,.cr b.on{background:#fbf3df}.ch b.on{color:#7d6733}
 /* màn khoá */
 .lockbg{position:absolute;inset:0;background:var(--bg);overflow:hidden}.lockbg .ghost{position:absolute;inset:0;padding:64px 16px;display:flex;flex-direction:column;gap:12px;filter:blur(1.5px)}.lockbg .ghost b{font-size:30px;letter-spacing:-.6px}.lockbg .ghost div{border-radius:26px;background:#fff center top/100% auto no-repeat;height:250px;box-shadow:0 8px 24px -12px rgba(70,50,20,.2)}.lockbg:after{content:"";position:absolute;inset:0;background:rgba(26,22,16,.42)}
 .lsheet{position:absolute;left:0;right:0;bottom:0;background:var(--bg);border-radius:34px 34px 0 0;padding:0 0 30px;overflow:hidden}
@@ -317,29 +342,30 @@ td.hl,th.hl{background:#fffaf0}
    <div class="ambient"></div>
    <div class="sb"><span>9:41</span><span class="isl"></span><span class="r">●●● <i></i></span></div>
    <div class="pnav"><span class="cbtn dark"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2.5L4.5 8l5.5 5.5"/></svg></span><span class="cbtn dark" style="width:auto;padding:0 13px;font-size:13px;font-weight:600;border-radius:18px">Khôi phục</span></div>
-   <div class="pwrap">
-    <div class="phero" style="background-image:url(../../../ASCND/Resources/Assets.xcassets/AskKoaScene.imageset/ask-koa-scene.png)">
-     <div class="in"><div class="mark"><img src="../../../ASCND/Resources/Assets.xcassets/BrandMark.imageset/brand-mark-light.png" alt="">ASCND <span class="plusw">PLUS</span></div><h3>Bớt nhập tay,<br>tiến bộ rõ hơn.</h3></div>
+   <div class="pwrap2">
+    <div class="phero2" style="background-image:url(assets/plus-koa.jpg)">
+     <div class="in"><div class="mark dk"><img src="../../../ASCND/Resources/Assets.xcassets/BrandMark.imageset/brand-mark-light.png" alt="">ASCND <span style="color:#a8822e">PLUS</span></div><h3>Bớt nhập tay,<br>tiến bộ rõ hơn.</h3></div>
     </div>
-    <div class="mini" style="padding:0 4px"><span>Bạn đang dùng <b style="color:var(--fg)">Free</b></span><span>Dùng thử 7 ngày</span></div>
-    <div class="bill"><span>Tháng</span><span class="on">Năm <em>−33%</em></span></div>
-    <div class="tier sel"><span class="pop">PHỔ BIẾN</span>
-     <div class="th"><div class="nm"><span class="radio"></span><b>Plus</b></div><div class="price"><b>749.000đ</b><small>/năm · 62.400đ/tháng</small></div></div>
-     <div class="ben">
-      <div><i style="background:#fdf0e2;color:#d87300"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="1.5" y="4" width="13" height="9.5" rx="2.5"/><circle cx="8" cy="8.7" r="2.6"/><path d="M5.5 4l1-1.8h3l1 1.8"/></svg></i>Chụp món ăn, AI tính kcal mỗi ngày</div>
-      <div><i style="background:#eaf1fb;color:#0673be"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="4" r="2.3"/><path d="M3.5 14.5c.3-3.7 2-5.6 4.5-5.6s4.2 1.9 4.5 5.6"/></svg></i>Ước tính % mỡ từ ảnh tiến trình</div>
-      <div><i style="background:#f3ebfb;color:#8c35d0"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12.5l3.5-4 3 2.5L14 4"/><path d="M10.5 4H14v3.5"/></svg></i>Tóm tắt tuần: tập, ăn, ngủ</div>
+    <div class="pbody">
+     <div class="bill"><span>Tháng</span><span class="on">Năm <em>−33%</em></span></div>
+     <div class="duo">
+      <div class="pick sel"><span class="pop">PHỔ BIẾN</span><div class="pn"><span class="radio"></span>Plus</div><b>749.000đ</b><small>/năm</small><i>62.400đ / tháng</i></div>
+      <div class="pick"><div class="pn"><span class="radio"></span>Max</div><b>1.490.000đ</b><small>/năm</small><i>124.000đ / tháng</i></div>
+     </div>
+     <div class="cmp">
+      <div class="ch"><span></span><b class="on">Plus</b><b>Max</b></div>
+      <div class="cr"><span>Chụp món, AI tính kcal</span><b class="on">20/ngày</b><b>40/ngày</b></div>
+      <div class="cr"><span>% mỡ từ ảnh tiến trình</span><b class="on">✓</b><b>✓</b></div>
+      <div class="cr"><span>Tóm tắt tuần bằng AI</span><b class="on">✓</b><b>✓</b></div>
+      <div class="cr"><span>Xu hướng &gt; 90 ngày, CSV</span><b class="on">✓</b><b>✓</b></div>
+      <div class="cr"><span>Bài tập 3D đầy đủ</span><b class="on no">—</b><b>✓</b></div>
      </div>
     </div>
-    <div class="tier">
-     <div class="th"><div class="nm"><span class="radio"></span><b>Max</b></div><div class="price"><b>1.490.000đ</b><small>/năm</small></div></div>
-     <div class="mini" style="margin-top:4px"><span>Mọi thứ của Plus, thêm bài 3D đầy đủ và gấp đôi lượt AI</span></div>
-    </div>
    </div>
-   <div class="pfoot"><div class="cta">Dùng thử Plus 7 ngày</div><small><b style="color:#7d6733">Giá giả định · cửa hàng chưa mở</b><br>Huỷ bất cứ lúc nào · <u>Điều khoản</u></small></div>
+   <div class="pfoot"><div class="cta">Dùng thử Plus 7 ngày</div><small><b style="color:#7d6733">Giá giả định · cửa hàng chưa mở</b><br>Bạn đang dùng Free · huỷ bất cứ lúc nào · <u>Điều khoản</u></small></div>
    <div class="home"></div>
   </div>
-  <p class="cap"><b>Bán đúng thứ đã có.</b> Ba quyền lợi của Plus đều là tính năng app đang có. Khi chưa có sản phẩm trên App Store, nút dùng thử báo "chưa mở bán" như bây giờ.</p>
+  <p class="cap"><b>Hai gói đặt cạnh nhau, so sánh trong một bảng.</b> Chạm một gói thì cột của gói đó sáng lên và nút mua đổi theo ("Dùng thử Plus" / "Chọn Max"). Ảnh Koa là ảnh Kiệt gửi (05/12).</p>
  </div>
 
  <div class="shot"><div class="lbl">E · Chạm vào tính năng bị khoá</div>
