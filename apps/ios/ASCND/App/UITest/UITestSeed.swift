@@ -253,13 +253,13 @@
         ]
       }
 
-      // Koa: ví có xu, một món đồ đang mặc.
+      // Koa: ví có xu, một món đồ thật của tiệm đang mặc (nón: khoá phải có trong `MascotShop`, trước "headband" không khớp món nào).
       t["mascot_transactions"] = [
         ["id": id(12, 1), "user_id": user, "amount": 250, "reason": "seed", "ref_key": "e2e:seed",
          "created_at": created],
       ]
       t["mascot_inventory"] = [
-        ["id": id(13, 1), "user_id": user, "item_key": "headband", "equipped": true, "purchased_at": created],
+        ["id": id(13, 1), "user_id": user, "item_key": "head_cap", "equipped": true, "purchased_at": created],
       ]
       // Mọi huy chương đã có sẵn: không có màn "Huy chương mới!" chen giữa một flow.
       t["awards"] = Awards.catalogue.enumerated().map { i, def -> Row in

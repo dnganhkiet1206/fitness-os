@@ -275,7 +275,7 @@ struct KoaJourneyContent: View {
 
   private func header(rank: Int) -> some View {
     HStack(spacing: DS.Spacing.md) {
-      MascotFigureView(emotion: .proud, size: 84, animated: false, build: rank)
+      MascotFigureView(emotion: .proud, wearsOwn: true, size: 84, animated: false, build: rank)
         .accessibilityHidden(true)
       Text("journey.lede")
         .font(DS.TextStyle.body)
