@@ -10,6 +10,32 @@ struct AIFoodTests {
     #expect(b["image_base64"] == .string("abc"))
     #expect(b["lang"] == .string("vi"))
     #expect(b["mode"] == .string("label"))
+    #expect(b["note"] == nil)
+  }
+
+  @Test func scanBodySendsATrimmedNoteOnlyWhenThereIsOne() {
+    #expect(AIFood.scanBody(imageBase64: "a", lang: "vi", mode: .food, note: "   \n")["note"] == nil)
+    let b = AIFood.scanBody(imageBase64: "a", lang: "vi", mode: .food, note: "  cơm gạo lứt, nửa bát ")
+    #expect(b["note"] == .string("cơm gạo lứt, nửa bát"))
+    let long = AIFood.scanBody(imageBase64: "a", lang: "vi", mode: .food, note: String(repeating: "x", count: 500))
+    #expect(long["note"]?.stringValue?.count == AIFood.maxNoteChars)
+  }
+
+  @Test func scannedItemsReadPortionAndConfidenceWhenPresent() {
+    let body: JSONValue = .object([
+      "items": .array([
+        .object([
+          "food_name": .string("Cơm"), "kcal": .number(260), "serving_g": .number(200),
+          "portion_desc": .string("  1 bát  "), "confidence": .string("low"),
+        ]),
+        .object(["food_name": .string("Gà"), "kcal": .number(300), "confidence": .string("sure")]),
+      ])
+    ])
+    let items = AIFood.scannedItems(body)
+    #expect(items[0].portion == "1 bát")
+    #expect(items[0].confidence == .low)
+    #expect(items[1].portion == nil)
+    #expect(items[1].confidence == nil)
   }
 
   @Test func scannedItemsRoundAndDropEmptyOrZero() {

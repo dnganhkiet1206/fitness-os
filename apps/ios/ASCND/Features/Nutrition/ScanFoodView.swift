@@ -18,6 +18,12 @@ import SwiftUI
 ///   chỉnh phần ăn ½–2 — RN thêm thẳng mọi món AI thấy;
 /// - ảnh được thu nhỏ (cạnh dài 1600 px) trước khi gửi: nhanh hơn, không chạm
 ///   trần 4 triệu ký tự của hàm.
+///
+/// 05/12 (Kiệt: "cải thiện tính năng chụp ảnh nhận diện món ăn bằng AI"):
+/// - thẻ tổng kcal + đạm / tinh bột / béo của các món đang chọn;
+/// - mỗi món ghi phần AI thấy ("1 bát · 200 g"), nút phần ăn ghi số gam;
+/// - món AI không chắc (`confidence == .low`) có nhãn "Kiểm lại";
+/// - "Chưa đúng? Nói thêm cho AI": gửi lại CÙNG ảnh kèm lời người dùng sửa.
 struct ScanFoodView: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   /// Các món người dùng giữ — nơi gọi thêm vào bữa rồi đóng màn.
@@ -39,6 +45,11 @@ struct ScanFoodView: View {
   /// Số lần bấm "Thêm" thành công — trigger rung `.success` (xem `bottomBar`).
   /// Trước rung theo `kept.count`, tức là cả lúc mới chọn món để xem.
   @State private var addedTick = 0
+  /// Lời người dùng sửa cho AI ("cơm gạo lứt, nửa bát"), gửi kèm khi phân tích lại.
+  @State private var note = ""
+  @FocusState private var noteFocused: Bool
+  /// Ô "Nói thêm cho AI" đang mở (gọn: mặc định chỉ một dòng mời).
+  @State private var noteOpen = false
 
   enum Phase: Equatable {
     case capture
@@ -54,6 +65,8 @@ struct ScanFoodView: View {
     var portion = 1.0
     var id: String { item.id }
     var kcal: Double { (item.kcal * portion).rounded() }
+    /// Số gam theo phần ăn đang chọn; nil khi AI không ước lượng.
+    var grams: Double? { item.servingG > 0 ? (item.servingG * portion).rounded() : nil }
 
     func food() -> MealLog.Food {
       func p(_ x: Double) -> Double { (x * portion).rounded() }
@@ -297,20 +310,25 @@ struct ScanFoodView: View {
     let total = kept.reduce(0) { $0 + $1.kcal }
     return VStack(spacing: 0) {
       ScrollView {
-        VStack(alignment: .leading, spacing: DS.Spacing.md) {
-          photo(img, height: 160)
+        VStack(alignment: .leading, spacing: DS.Spacing.lg) {
+          header(img, kept)
           if rows.isEmpty {
             emptyResult
           } else {
-            VStack(alignment: .leading, spacing: 4) {
-              Text(String(localized: "sf.review.title"))
-                .font(DS.TextStyle.headline)
-                .accessibilityAddTraits(.isHeader)
+            VStack(alignment: .leading, spacing: 2) {
+              HStack(alignment: .firstTextBaseline) {
+                Text(String(localized: "sf.review.title"))
+                  .font(DS.TextStyle.headline)
+                  .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: DS.Spacing.sm)
+                IntelligenceBadge(size: 12)
+              }
               Text(String(localized: "sf.review.hint"))
                 .font(DS.TextStyle.footnote)
                 .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-              IntelligenceBadge(size: 12)
             }
+            .padding(.horizontal, 4)
+            .padding(.bottom, -DS.Spacing.sm)
             VStack(spacing: 0) {
               ForEach($rows) { $row in
                 if row.id != rows.first?.id { Divider().padding(.leading, 58).opacity(0.6) }
@@ -320,6 +338,7 @@ struct ScanFoodView: View {
             .clipShape(RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous))
             .todayCard()
           }
+          correction(img)
         }
         .padding(DS.Spacing.md)
       }
@@ -343,6 +362,106 @@ struct ScanFoodView: View {
     .todayCard()
   }
 
+  /// Ảnh món + tổng của các món đang chọn đè ở chân ảnh (05/12, Kiệt: "đẹp sạch gọn hơn"):
+  /// thay thẻ tổng riêng, để màn bớt một khối.
+  private func header(_ img: UIImage, _ kept: [Row]) -> some View {
+    let foods = kept.map { $0.food() }
+    let kcal = foods.reduce(0) { $0 + $1.kcal }
+    let p = foods.reduce(0) { $0 + $1.protein }
+    let c = foods.reduce(0) { $0 + $1.carbs }
+    let f = foods.reduce(0) { $0 + $1.fat }
+    return photo(img, height: rows.isEmpty ? 160 : 210)
+      .overlay(alignment: .bottomLeading) {
+        if !rows.isEmpty {
+          VStack(alignment: .leading, spacing: 2) {
+            Text(String(localized: "sf.summary.title"))
+              .font(DS.TextStyle.caption)
+              .opacity(0.85)
+            (Text(verbatim: DiaryView.whole(kcal)).font(DS.TextStyle.number(30, .title).weight(.bold))
+              + Text(verbatim: " ") + Text(String(localized: "nc.kcal")).font(DS.TextStyle.footnote))
+              .contentTransition(.numericText())
+            Text(verbatim: DiaryView.macros(p, c, f))
+              .font(DS.TextStyle.footnote.monospacedDigit())
+              .opacity(0.9)
+          }
+          .foregroundStyle(.white)
+          .padding(DS.Spacing.md)
+          .padding(.top, DS.Spacing.xl)
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .background(
+            LinearGradient(colors: [.black.opacity(0), .black.opacity(0.62)], startPoint: .top, endPoint: .bottom)
+          )
+          .animation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion), value: kcal)
+          .accessibilityElement(children: .combine)
+        }
+      }
+      .clipShape(RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous))
+  }
+
+  /// "Chưa đúng? Nói thêm cho AI": gửi lại cùng ảnh kèm lời sửa của người dùng.
+  /// Gọn: mặc định một dòng mời; chạm mới mở ô nhập có nút gửi ở trong.
+  @ViewBuilder private func correction(_ img: UIImage) -> some View {
+    let text = note.trimmingCharacters(in: .whitespacesAndNewlines)
+    if !noteOpen, note.isEmpty {
+      Button {
+        withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { noteOpen = true }
+        noteFocused = true
+      } label: {
+        HStack(spacing: DS.Spacing.sm) {
+          Image(systemName: "text.bubble").accessibilityHidden(true)
+          Text(String(localized: "sf.note.title"))
+          Spacer(minLength: 0)
+          Image(systemName: "chevron.right")
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+            .accessibilityHidden(true)
+        }
+        .font(DS.TextStyle.body.weight(.semibold))
+        .foregroundStyle(MascotRoomView.signalColor(.meal))
+        .padding(.horizontal, DS.Spacing.md)
+        .frame(minHeight: 48)
+        .contentShape(Rectangle())
+      }
+      .buttonStyle(.plain)
+      .accessibilityIdentifier("sf.note.open")
+    } else {
+      VStack(alignment: .leading, spacing: DS.Spacing.sm) {
+        Text(String(localized: "sf.note.title"))
+          .font(DS.TextStyle.footnote.weight(.semibold))
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        HStack(alignment: .bottom, spacing: DS.Spacing.xs) {
+          TextField(text: $note, axis: .vertical) { Text(String(localized: "sf.note.placeholder")) }
+            .lineLimit(1...3)
+            .focused($noteFocused)
+            .submitLabel(.send)
+            .onSubmit { if !text.isEmpty { analyze(img, note: text) } }
+            .padding(.vertical, 10)
+            .padding(.leading, DS.Spacing.sm)
+            .onChange(of: note) { _, v in
+              if v.count > AIFood.maxNoteChars { note = String(v.prefix(AIFood.maxNoteChars)) }
+            }
+            .accessibilityIdentifier("sf.note")
+          Button {
+            noteFocused = false
+            analyze(img, note: text)
+          } label: {
+            Image(systemName: "arrow.up.circle.fill")
+              .font(.system(size: 30))
+              .foregroundStyle(text.isEmpty ? DS.Color.mutedForeground.swiftUI.opacity(0.5) : MascotRoomView.signalColor(.meal))
+              .frame(width: 44, height: 44)
+          }
+          .buttonStyle(.plain)
+          .disabled(text.isEmpty)
+          .accessibilityLabel(Text(String(localized: "sf.reanalyze")))
+          .accessibilityIdentifier("sf.reanalyze")
+        }
+        .background(DS.Color.input.swiftUI, in: RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous))
+      }
+      .padding(DS.Spacing.md)
+      .todayCard()
+    }
+  }
+
   private func rowView(_ row: Binding<Row>) -> some View {
     let r = row.wrappedValue
     let open = editing == r.id
@@ -363,14 +482,20 @@ struct ScanFoodView: View {
         } label: {
           HStack {
             VStack(alignment: .leading, spacing: 2) {
-              Text(verbatim: r.item.name)
-                .font(DS.TextStyle.body)
-                .lineLimit(2)
-                .strikethrough(!r.keep)
+              HStack(spacing: 6) {
+                Text(verbatim: r.item.name)
+                  .font(DS.TextStyle.body)
+                  .lineLimit(2)
+                  .strikethrough(!r.keep)
+                if r.item.confidence == .low { checkBadge }
+              }
+              // Hai dòng (05/12 gọn lại): tên, rồi phần ăn; đạm / bột / béo xem trong bảng sửa
+              // và tổng trên ảnh. AI không ghi phần ăn thì dòng hai là đạm / bột / béo.
               let f = r.food()
-              Text(verbatim: DiaryView.macros(f.protein, f.carbs, f.fat) + portionSuffix(r))
+              Text(verbatim: amountText(r) ?? DiaryView.macros(f.protein, f.carbs, f.fat))
                 .font(DS.TextStyle.caption.monospacedDigit())
                 .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+                .lineLimit(1)
             }
             Spacer(minLength: DS.Spacing.sm)
             Text(verbatim: "\(DiaryView.whole(r.kcal))")
@@ -382,6 +507,7 @@ struct ScanFoodView: View {
               .foregroundStyle(DS.Color.mutedForeground.swiftUI)
               .accessibilityHidden(true)
           }
+          .padding(.vertical, DS.Spacing.sm)
           .contentShape(Rectangle())
           .frame(minHeight: 56)
         }
@@ -395,8 +521,27 @@ struct ScanFoodView: View {
     }
   }
 
-  private func portionSuffix(_ r: Row) -> String {
-    r.portion == 1 ? "" : " · ×" + Self.portionLabel(r.portion)
+  /// "1 bát · 200 g" (phần AI thấy + số gam theo phần ăn); "×1½" khi đã đổi phần ăn.
+  private func amountText(_ r: Row) -> String? {
+    var parts: [String] = []
+    if r.portion != 1 {
+      parts.append("×" + Self.portionLabel(r.portion))
+    } else if let desc = r.item.portion {
+      parts.append(desc)
+    }
+    if let g = r.grams { parts.append(DiaryView.whole(g) + " g") }
+    return parts.isEmpty ? nil : parts.joined(separator: " · ")
+  }
+
+  /// Nhãn nhỏ cho món AI không chắc: người dùng nên xem lại số.
+  private var checkBadge: some View {
+    Text(String(localized: "sf.check"))
+      .font(DS.TextStyle.caption.weight(.semibold))
+      .foregroundStyle(DS.Color.metricOrange.swiftUI)
+      .padding(.horizontal, 6)
+      .padding(.vertical, 2)
+      .background(DS.Color.metricOrange.swiftUI.opacity(0.14), in: Capsule())
+      .accessibilityLabel(Text(String(localized: "sf.a11y.lowConfidence")))
   }
 
   static let portions: [Double] = [0.5, 1, 1.5, 2]
@@ -412,6 +557,12 @@ struct ScanFoodView: View {
   /// Sửa món AI nhận: tên, số của MỘT khẩu phần, phần ăn.
   private func editPanel(_ row: Binding<Row>) -> some View {
     VStack(alignment: .leading, spacing: DS.Spacing.sm) {
+      if amountText(row.wrappedValue) != nil {
+        let f = row.wrappedValue.food()
+        Text(verbatim: DiaryView.macros(f.protein, f.carbs, f.fat))
+          .font(DS.TextStyle.caption.monospacedDigit())
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+      }
       TextField(text: row.item.name) { Text(String(localized: "logMeal.custom.name")) }
         .padding(DS.Spacing.sm)
         .frame(minHeight: 44)
@@ -430,12 +581,20 @@ struct ScanFoodView: View {
       HStack(spacing: DS.Spacing.xs) {
         ForEach(Self.portions, id: \.self) { p in
           let on = row.wrappedValue.portion == p
+          let g = row.wrappedValue.item.servingG
           Button { row.portion.wrappedValue = p } label: {
-            Text(verbatim: "×" + Self.portionLabel(p))
-              .font(DS.TextStyle.footnote.weight(.semibold).monospacedDigit())
-              .foregroundStyle(on ? .white : DS.Color.foreground.swiftUI)
-              .frame(maxWidth: .infinity, minHeight: 40)
-              .background(on ? MascotRoomView.signalColor(.meal) : DS.Color.muted.swiftUI, in: Capsule())
+            VStack(spacing: 0) {
+              Text(verbatim: "×" + Self.portionLabel(p))
+                .font(DS.TextStyle.footnote.weight(.semibold).monospacedDigit())
+              if g > 0 {
+                Text(verbatim: DiaryView.whole((g * p).rounded()) + " g")
+                  .font(DS.TextStyle.caption.monospacedDigit())
+                  .opacity(0.8)
+              }
+            }
+            .foregroundStyle(on ? .white : DS.Color.foreground.swiftUI)
+            .frame(maxWidth: .infinity, minHeight: g > 0 ? 44 : 40)
+            .background(on ? MascotRoomView.signalColor(.meal) : DS.Color.muted.swiftUI, in: Capsule())
           }
           .buttonStyle(.plain)
           .accessibilityAddTraits(on ? .isSelected : [])
@@ -531,10 +690,13 @@ struct ScanFoodView: View {
     work?.cancel()
     rows = []
     editing = nil
+    note = ""
+    noteOpen = false
     phase = .capture
   }
 
-  private func analyze(_ img: UIImage) {
+  /// Gửi ảnh cho `scan-food`; `note` là lời sửa khi phân tích lại cùng ảnh.
+  private func analyze(_ img: UIImage, note: String? = nil) {
     work?.cancel()
     phase = .analyzing(img)
     let mode = mode
@@ -550,7 +712,7 @@ struct ScanFoodView: View {
         return
       }
       do throws(EdgeFunction.Failure) {
-        let body = try await edge.call(.scanFood, body: AIFood.scanBody(imageBase64: b64, lang: lang, mode: mode))
+        let body = try await edge.call(.scanFood, body: AIFood.scanBody(imageBase64: b64, lang: lang, mode: mode, note: note))
         guard !Task.isCancelled else { return }
         rows = AIFood.scannedItems(body).map { Row(item: $0) }
         editing = nil

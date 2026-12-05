@@ -10,11 +10,15 @@
       try? await Task.sleep(for: .seconds(1.2))
       switch fn {
       case .scanFood:
+        // Có lời sửa ("note") thì trả bản đã sửa, để thử vòng "Nói thêm cho AI".
+        let corrected = body["note"] != nil
         return .object([
           "items": .array([
-            item("Cơm trắng", 260, serving: 200, p: 5, c: 57, f: 0.6),
-            item("Gà nướng mật ong", 320, serving: 150, p: 34, c: 9, f: 16),
-            item("Rau muống xào tỏi", 90, serving: 120, p: 3, c: 6, f: 6),
+            corrected
+              ? item("Cơm gạo lứt", 170, serving: 120, p: 4, c: 36, f: 1.4, portion: "½ bát", sure: "high")
+              : item("Cơm trắng", 260, serving: 200, p: 5, c: 57, f: 0.6, portion: "1 bát", sure: "high"),
+            item("Gà nướng mật ong", 320, serving: 150, p: 34, c: 9, f: 16, portion: "1 đùi", sure: "medium"),
+            item("Rau muống xào tỏi", 90, serving: 120, p: 3, c: 6, f: 6, portion: "1 đĩa nhỏ", sure: "low"),
           ])
         ])
       case .mealSuggest:
@@ -30,10 +34,13 @@
       }
     }
 
-    private func item(_ name: String, _ kcal: Double, serving: Double, p: Double, c: Double, f: Double) -> JSONValue {
+    private func item(
+      _ name: String, _ kcal: Double, serving: Double, p: Double, c: Double, f: Double, portion: String, sure: String
+    ) -> JSONValue {
       .object([
         "food_name": .string(name), "kcal": .number(kcal), "serving_g": .number(serving), "protein_g": .number(p),
-        "carbs_g": .number(c), "fat_g": .number(f), "fiber_g": .number(2),
+        "carbs_g": .number(c), "fat_g": .number(f), "fiber_g": .number(2), "portion_desc": .string(portion),
+        "confidence": .string(sure),
       ])
     }
 

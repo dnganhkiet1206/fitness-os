@@ -14,10 +14,31 @@ public enum AIFood {
   /// `MAX_IMAGE_CHARS` của `scan-food`: base64 dài hơn thì hàm từ chối (413).
   public static let maxImageChars = 4_000_000
 
-  /// Thân yêu cầu `scan-food`: `{ image_base64, lang, mode }`.
-  public static func scanBody(imageBase64: String, lang: String, mode: ScanMode) -> [String: JSONValue] {
-    ["image_base64": .string(imageBase64), "lang": .string(lang), "mode": .string(mode.rawValue)]
+  /// Longest correction note the app sends (the function cuts at 200 too).
+  public static let maxNoteChars = 200
+
+  /// Request body for `scan-food`: `{ image_base64, lang, mode, note? }`.
+  ///
+  /// `note` is the person's own correction ("this is brown rice, half a bowl"),
+  /// sent when they re-analyse the same photo. Blank notes are dropped; an older
+  /// function ignores the field.
+  ///
+  /// Thân yêu cầu; `note` là lời người dùng sửa cho AI khi phân tích lại.
+  public static func scanBody(imageBase64: String, lang: String, mode: ScanMode, note: String? = nil)
+    -> [String: JSONValue]
+  {
+    var body: [String: JSONValue] = [
+      "image_base64": .string(imageBase64), "lang": .string(lang), "mode": .string(mode.rawValue),
+    ]
+    let trimmed = (note ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+    if !trimmed.isEmpty { body["note"] = .string(String(trimmed.prefix(maxNoteChars))) }
+    return body
   }
+
+  /// How sure the model is about one item (`confidence` from `scan-food`).
+  ///
+  /// Mức chắc chắn của AI cho một món; `low` thì app nhắc người dùng kiểm lại.
+  public enum Confidence: String, Sendable, Hashable, CaseIterable { case high, medium, low }
 
   /// Một món AI thấy — số của MỘT khẩu phần như `ScannedFood`.
   public struct ScannedItem: Sendable, Hashable, Identifiable {
@@ -29,10 +50,14 @@ public enum AIFood {
     public var fat: Double
     public var fiber: Double
     public var servingG: Double
+    /// Human-readable portion the model saw ("1 bát", "2 slices"); nil from older functions.
+    public var portion: String?
+    /// Model confidence; nil from older functions.
+    public var confidence: Confidence?
 
     public init(
       id: String, name: String, kcal: Double, protein: Double, carbs: Double, fat: Double, fiber: Double = 0,
-      servingG: Double = 0
+      servingG: Double = 0, portion: String? = nil, confidence: Confidence? = nil
     ) {
       self.id = id
       self.name = name
@@ -42,6 +67,8 @@ public enum AIFood {
       self.fat = fat
       self.fiber = fiber
       self.servingG = servingG
+      self.portion = portion
+      self.confidence = confidence
     }
 
     /// Thành món tìm được của màn Ghi bữa (không gắn `food_items`).
@@ -61,9 +88,12 @@ public enum AIFood {
       let name = (r["food_name"]?.stringValue ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
       let kcal = rounded(r["kcal"])
       guard !name.isEmpty, kcal > 0 else { return nil }
+      let portion = (r["portion_desc"]?.stringValue ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
       return ScannedItem(
         id: makeId(), name: name, kcal: kcal, protein: rounded(r["protein_g"]), carbs: rounded(r["carbs_g"]),
-        fat: rounded(r["fat_g"]), fiber: rounded(r["fiber_g"]), servingG: rounded(r["serving_g"]))
+        fat: rounded(r["fat_g"]), fiber: rounded(r["fiber_g"]), servingG: rounded(r["serving_g"]),
+        portion: portion.isEmpty ? nil : String(portion.prefix(60)),
+        confidence: r["confidence"]?.stringValue.flatMap(Confidence.init(rawValue:)))
     }
   }
 
