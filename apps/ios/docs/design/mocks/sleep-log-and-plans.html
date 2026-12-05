@@ -1,0 +1,194 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mock — Ghi giấc ngủ + Gói</title>
+<style>
+body{margin:0;background:#0d0d0e;color:#f2f0ec;font-family:system-ui,-apple-system,sans-serif;padding:26px 16px;line-height:1.45}
+main{max-width:1240px;margin:0 auto}h1{font-size:26px;margin:0 0 6px}h2{font-size:19px;margin:38px 0 10px}
+.lead{color:#9b968f;font-size:13.5px;max-width:90ch}
+.flow{display:flex;gap:22px;flex-wrap:wrap;align-items:flex-start}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;margin-bottom:8px}.old{background:#3a2020;color:#ff8d92}.new{background:#163225;color:#3ee6a4}.alt{background:#2d2a16;color:#f3d36b}
+.cap{font-size:12.5px;color:#c9c3b9;margin:10px 4px 0;font-weight:600;max-width:300px}.cap small{display:block;color:#9b968f;font-weight:500;margin-top:2px}
+.phone{width:300px;height:652px;border-radius:42px;overflow:hidden;position:relative;border:5px solid #222224;box-sizing:border-box;background:#111113}
+.sheet{position:absolute;inset:40px 0 0;background:#1c1c1e;border-radius:22px 22px 0 0;padding:10px 12px;display:flex;flex-direction:column;gap:9px;overflow:hidden}
+.grab{width:36px;height:4px;border-radius:3px;background:#48484a;margin:0 auto 2px}
+.nav{display:flex;justify-content:space-between;align-items:center;font-size:13px}.nav b{font-size:15px}.nav span{color:#8e8e93}.nav u{text-decoration:none;color:#3ee6a4;font-weight:600}
+.card{background:#2a2a2c;border-radius:14px;padding:10px 11px;font-size:12px;display:flex;flex-direction:column;gap:6px}
+.t{display:flex;justify-content:space-between;align-items:center}.t b{font-size:12.5px}.m{color:#8e8e93;font-size:10.5px}
+.span{display:flex;justify-content:space-between;align-items:flex-end}.span div{display:flex;flex-direction:column}.span b{font:700 22px ui-monospace,Menlo,monospace}.span em{font-style:normal;color:#8e8e93;font-size:10px}
+.dur{font:700 13px ui-monospace,Menlo,monospace;color:#8fb3ff}
+.q{font-size:11.5px;font-weight:600;margin-top:2px}
+.chips{display:flex;gap:4px;flex-wrap:wrap}.chips span{flex:1;text-align:center;font-size:10.5px;padding:6px 2px;border-radius:9px;background:#3a3a3c;color:#e5e5ea;white-space:nowrap}.chips span.on{background:#8fb3ff;color:#0b1730;font-weight:700}
+.bar{display:flex;height:9px;border-radius:5px;overflow:hidden}.bar i{display:block}
+.lg{display:flex;gap:10px;font-size:10px;color:#c7c7cc}.lg i{display:inline-block;width:7px;height:7px;border-radius:2px;margin-right:4px}
+.score{display:flex;align-items:center;gap:10px}.score b{font:700 26px ui-monospace,Menlo,monospace}.score small{color:#8e8e93;font-size:10.5px}
+.btn{background:#ece6dc;color:#111;border-radius:999px;text-align:center;padding:9px;font-size:13px;font-weight:600;margin-top:auto}
+.oldq{display:flex;justify-content:space-between}.oldq i{width:38px;height:38px;border-radius:50%;background:#3a3a3c;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:16px}.oldq i.on{background:#3ee6a4}
+.fld{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.fld div{background:#3a3a3c;border-radius:9px;padding:6px;font-size:10px;color:#8e8e93;display:flex;flex-direction:column}.fld b{color:#636366;font-size:13px}
+.ring{outline:2px solid #ff4d6a;outline-offset:3px;border-radius:12px}
+.note{background:#17171a;border:1px solid #2e2e31;border-radius:14px;padding:14px 16px;font-size:13px;max-width:440px;color:#d8d3cc}
+.note h3{margin:0 0 6px;font-size:14px}.note ul{margin:4px 0;padding-left:18px}.note li{margin:3px 0}.note b{color:#fff}
+.warn{color:#f3d36b}.ok{color:#3ee6a4}.bad{color:#ff8d92}
+/* gói */
+.page{position:absolute;inset:0;padding:48px 12px 12px;display:flex;flex-direction:column;gap:9px;overflow:hidden;background:#0b0b0c}
+.pt{font-size:24px;font-weight:700;margin:4px 2px 0}.ps{font-size:11px;color:#9b968f;margin:0 2px}
+.seg{display:flex;background:#2a2a2c;border-radius:999px;padding:3px;font-size:11.5px}.seg span{flex:1;text-align:center;padding:5px 0;border-radius:999px;color:#c7c7cc}.seg span.on{background:#ece6dc;color:#111;font-weight:600}
+.tier{border-radius:16px;padding:11px 12px;background:#1c1c1e;border:1px solid #2e2e31;display:flex;flex-direction:column;gap:5px}
+.tier.hl{border:1.5px solid #f3a64b;background:linear-gradient(160deg,#2b1d10,#1c1c1e 60%)}
+.th{display:flex;justify-content:space-between;align-items:baseline}.th b{font-size:16px}.th span{font:700 14px ui-monospace,Menlo,monospace}.th span small{font-size:10px;color:#8e8e93;font-weight:500}
+.badge{font-size:9px;font-weight:800;letter-spacing:.06em;color:#1a1306;background:#f3a64b;padding:2px 7px;border-radius:99px;align-self:flex-start}
+.cur{font-size:9px;font-weight:800;color:#3ee6a4;background:#163225;padding:2px 7px;border-radius:99px;align-self:flex-start}
+.fl{font-size:11px;color:#d1d1d6;display:flex;flex-direction:column;gap:2px}.fl span:before{content:"✓ ";color:#3ee6a4;font-weight:700}
+.pbtn{background:#f3a64b;color:#1a1306;border-radius:999px;text-align:center;padding:7px;font-size:12px;font-weight:700}
+.pbtn.dim{background:#3a3a3c;color:#8e8e93}
+.small{font-size:9.5px;color:#8e8e93;text-align:center}
+.lockc{background:#1c1c1e;border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:8px;align-items:center;text-align:center;border:1px solid #2e2e31}
+.lockc .ic{width:44px;height:44px;border-radius:50%;background:#2b1d10;color:#f3a64b;display:flex;align-items:center;justify-content:center;font-size:20px}
+table{border-collapse:collapse;font-size:12.5px;width:100%;max-width:900px}th,td{border-bottom:1px solid #2a2a2d;padding:7px 8px;text-align:left;vertical-align:top}th{color:#9b968f;font-weight:600;font-size:11.5px}
+td.c{text-align:center}td small{color:#8e8e93;display:block}
+</style>
+<main>
+<h1>Ghi giấc ngủ + Gói ASCND — mock để Kiệt duyệt</h1>
+<p class="lead">Ngày 05/12/2026. Hai phần, mỗi phần có bản hiện tại (đỏ), bản đề xuất (xanh) và phần phản biện. Chưa sửa code cho hai phần này; buddy room ở Today và hàng công cụ ở Tiến bộ thì đã sửa (ảnh simulator gửi kèm).</p>
+
+<h2>1. Ghi giấc ngủ</h2>
+<div class="flow">
+ <div>
+  <span class="tag old">Hiện tại</span>
+  <div class="phone"><div class="sheet">
+   <div class="grab"></div>
+   <div class="nav"><span>Huỷ</span><b>Ghi giấc ngủ</b><u>Lưu</u></div>
+   <div class="card"><div class="span"><div><em>Đi ngủ</em><b>23:10</b></div><div class="dur">7g 40p</div><div style="text-align:right"><em>Thức dậy</em><b>06:50</b></div></div></div>
+   <div class="card ring"><b>Giai đoạn (phút)</b><div class="fld"><div>Sâu<b>—</b></div><div>REM<b>—</b></div><div>Nhẹ<b>—</b></div></div></div>
+   <div class="card ring"><b>Bạn ngủ thế nào?</b><div class="oldq"><i>◌</i><i>☁</i><i>⊖</i><i class="on">☺</i><i>☀</i></div></div>
+   <div class="btn">Lưu</div>
+  </div></div>
+  <p class="cap">Hai chỗ Kiệt khoanh<small>• Ba ô phút Sâu / REM / Nhẹ: không ai tự biết mình ngủ sâu bao nhiêu phút nếu không có đồng hồ đo.<br>• 5 biểu tượng không có chữ, và ô "☺ = 8/10" được chọn sẵn: ai không chạm cũng lưu 8, nên điểm trung bình trong Giấc ngủ bị đẩy lên.</small></p>
+ </div>
+
+ <div>
+  <span class="tag new">Đề xuất A: không có đồng hồ</span>
+  <div class="phone"><div class="sheet">
+   <div class="grab"></div>
+   <div class="nav"><span>Huỷ</span><b>Ghi giấc ngủ</b><u>Lưu</u></div>
+   <div class="card"><div class="span"><div><em>Đi ngủ</em><b>23:10</b></div><div class="dur">7g 40p</div><div style="text-align:right"><em>Thức dậy</em><b>06:50</b></div></div></div>
+   <div class="card"><b>Đêm qua thế nào?</b><span class="m">3 câu, chạm một ô mỗi câu</span>
+    <div class="q">Bao lâu mới ngủ được?</div><div class="chips"><span>&lt;15p</span><span class="on">15–30p</span><span>30–60p</span><span>&gt;1g</span></div>
+    <div class="q">Thức giấc giữa đêm?</div><div class="chips"><span>Không</span><span class="on">1–2 lần</span><span>3+ lần</span></div>
+    <div class="q">Sáng dậy thấy?</div><div class="chips"><span>Rất mệt</span><span>Hơi mệt</span><span class="on">Ổn</span><span>Khoẻ</span></div>
+   </div>
+   <div class="card"><div class="score"><b>7<small>/10</small></b><div><b style="font-size:12px">Chất lượng ước tính</b><div class="m">Tính từ 3 câu trên theo luật cố định. Không ước tính giai đoạn.</div></div></div></div>
+   <div class="btn">Lưu</div>
+  </div></div>
+  <p class="cap">Không có Apple Health / đồng hồ<small>Bỏ hẳn ba ô phút. Thay bằng 3 câu chạm (rút từ nhật ký giấc ngủ chuẩn Consensus Sleep Diary). Không chọn sẵn câu nào; chưa trả lời đủ thì không có điểm, chỉ lưu giờ ngủ.</small></p>
+ </div>
+
+ <div>
+  <span class="tag new">Đề xuất B: có Apple Health</span>
+  <div class="phone"><div class="sheet">
+   <div class="grab"></div>
+   <div class="nav"><span>Huỷ</span><b>Ghi giấc ngủ</b><u>Lưu</u></div>
+   <div class="card"><div class="span"><div><em>Đi ngủ</em><b>23:10</b></div><div class="dur">7g 40p</div><div style="text-align:right"><em>Thức dậy</em><b>06:50</b></div></div><span class="m"> Lấy từ Apple Health</span></div>
+   <div class="card"><div class="t"><b>Giai đoạn</b><span class="m">Apple Watch đo</span></div>
+    <div class="bar"><i style="width:17%;background:#5e5ce6"></i><i style="width:23%;background:#8fb3ff"></i><i style="width:54%;background:#3a6ea5"></i><i style="width:6%;background:#ff9f0a"></i></div>
+    <div class="lg"><span><i style="background:#5e5ce6"></i>Sâu 1g20</span><span><i style="background:#8fb3ff"></i>REM 1g45</span><span><i style="background:#3a6ea5"></i>Nhẹ 4g10</span><span><i style="background:#ff9f0a"></i>Thức 25p</span></div>
+   </div>
+   <div class="card"><b>Sáng dậy thấy?</b><div class="chips"><span>Rất mệt</span><span>Hơi mệt</span><span class="on">Ổn</span><span>Khoẻ</span></div></div>
+   <div class="card"><div class="score"><b>8<small>/10</small></b><div><b style="font-size:12px">Chất lượng ước tính</b><div class="m">Từ số đo của đồng hồ + cảm nhận của bạn.</div></div></div></div>
+   <div class="btn">Lưu</div>
+  </div></div>
+  <p class="cap">Có dữ liệu giai đoạn<small>Giai đoạn chỉ để xem (không cho sửa tay). Hai câu đầu tự trả lời từ số đo (thời gian chìm vào giấc, số lần thức), người dùng chỉ còn câu "Sáng dậy thấy?".</small></p>
+ </div>
+
+ <div class="note">
+  <h3>Phản biện: tôi không đồng ý dùng AI để ước tính giai đoạn giấc ngủ</h3>
+  <ul>
+   <li class="bad"><b>Dữ liệu sai đến người dùng.</b> Giai đoạn Sâu / REM chỉ đo được bằng sóng não (PSG) hay ước lượng bằng nhịp tim + chuyển động từ đồng hồ. Từ một bảng câu hỏi, AI chỉ <i>bịa</i> ra con số trông như thật. Người dùng sẽ tin "REM 1g45" là đo được.</li>
+   <li class="bad"><b>Rủi ro cho người vận hành.</b> Con số giai đoạn giả gần với lời khuyên sức khoẻ; App Store (mục 1.4.1) và luật bảo vệ người tiêu dùng đều soi kiểu "đo sức khoẻ không có cơ sở".</li>
+   <li class="warn"><b>Chi phí + bảo trì.</b> Mỗi lần ghi gọi AI = tốn tiền mỗi đêm với mỗi người, phụ thuộc hạn mức Gemini miễn phí (hay 503), và đi ngược D1 (không có engine thứ hai).</li>
+   <li class="ok"><b>Thay bằng:</b> 3 câu chạm + luật cố định → điểm 1–10 (có thể kiểm, có thể giải thích, chạy offline, 0 đồng). Giai đoạn chỉ hiện khi đồng hồ đã đo.</li>
+   <li><b>AI khi cần:</b> giữ cho phần <i>tóm tắt tuần</i> (đọc xu hướng 7 ngày, viết thành câu), không cho từng lần ghi. Phần này hợp làm tính năng của gói trả phí (mục 2).</li>
+  </ul>
+  <h3 style="margin-top:12px">Luật tính điểm (đề xuất)</h3>
+  <ul>
+   <li>Bắt đầu 10. Chìm vào giấc: &lt;15p 0, 15–30p −1, 30–60p −2, &gt;1g −3.</li>
+   <li>Thức giữa đêm: không 0, 1–2 lần −1, 3+ lần −3. Sáng dậy: khoẻ 0, ổn −1, hơi mệt −3, rất mệt −4.</li>
+   <li>Ngủ &lt;6g −1. Kẹp trong 1–10. Vẫn lưu vào <code>sleep_quality</code> như cũ, nên Giấc ngủ, nhật ký ngày, tổng kết tuần không phải đổi.</li>
+   <li>Lưu thêm 3 câu trả lời: cần thêm cột trong bảng ngủ (thay đổi schema). <b>Chờ Kiệt duyệt.</b> Nếu chưa duyệt, bản đầu chỉ lưu điểm, câu trả lời không lưu.</li>
+  </ul>
+ </div>
+</div>
+
+<h2>2. Gói ASCND</h2>
+<p class="lead">Hiện tại màn Gói chỉ có một câu "cửa hàng chưa mở" và nút Khôi phục, nằm sâu trong Cài đặt. Đề xuất: màn gói có 3 gói giả định với quyền lợi rõ, cùng một hệ khoá tính năng theo gói trong app. Giá và quyền lợi là <b>giả định</b>, chỉ để định hướng: chưa có sản phẩm trên App Store Connect, nên nút mua vẫn báo "chưa mở bán".</p>
+<div class="flow">
+ <div>
+  <span class="tag old">Hiện tại</span>
+  <div class="phone"><div class="page">
+   <div class="pt">Gói ASCND</div>
+   <div class="ps">Nâng cấp gói. Thanh toán an toàn qua App Store.</div>
+   <div class="card"><b style="font-size:15px">Cửa hàng chưa mở</b><span class="m">Nếu bạn đã mua gói trước đây, dùng nút khôi phục bên dưới.</span></div>
+   <div class="btn" style="margin-top:0;background:#2a2a2c;color:#f2f0ec">Khôi phục giao dịch</div>
+   <span class="m">Gói tự gia hạn…</span>
+  </div></div>
+ </div>
+ <div>
+  <span class="tag new">Đề xuất: màn Gói</span>
+  <div class="phone"><div class="page">
+   <div class="pt">Gói ASCND</div>
+   <div class="seg"><span>Tháng</span><span class="on">Năm · tiết kiệm 33%</span></div>
+   <div class="tier"><div class="th"><b>Free</b><span>0đ</span></div><span class="cur">GÓI HIỆN TẠI</span>
+    <div class="fl"><span>Ghi tập, ăn, ngủ, cân nặng không giới hạn</span><span>Daily Plan, Koa, phòng tập bạn bè</span><span>3 lượt AI / tuần</span></div></div>
+   <div class="tier hl"><span class="badge">PHỔ BIẾN</span><div class="th"><b>Plus</b><span>749.000đ<small>/năm</small></span></div>
+    <div class="fl"><span>Chụp món ăn bằng AI hằng ngày</span><span>Đo mỡ từ ảnh tiến trình</span><span>Tóm tắt tuần: tập, ăn, ngủ</span><span>Xu hướng dài hạn + xuất CSV</span></div>
+    <div class="pbtn">Thử 7 ngày miễn phí</div></div>
+   <div class="tier"><div class="th"><b>Max</b><span>1.490.000đ<small>/năm</small></span></div>
+    <div class="fl"><span>Mọi thứ của Plus</span><span>Thư viện bài tập 3D đầy đủ</span><span>Giáo án tự điều chỉnh theo tuần</span></div>
+    <div class="pbtn dim">Chọn Max</div></div>
+   <div class="small">Giá giả định · Khôi phục giao dịch · Điều khoản</div>
+  </div></div>
+ </div>
+ <div>
+  <span class="tag new">Đề xuất: chạm vào tính năng bị khoá</span>
+  <div class="phone"><div class="page" style="justify-content:center">
+   <div class="lockc"><div class="ic">✦</div><b style="font-size:16px">Chụp món ăn là tính năng Plus</b>
+    <span class="m" style="font-size:11.5px">Bạn đã dùng 3/3 lượt AI tuần này. Lượt mới vào thứ Hai, hoặc mở Plus để chụp mỗi ngày.</span>
+    <div class="pbtn" style="width:100%">Xem gói Plus</div>
+    <span class="m">Ghi món bằng tay vẫn miễn phí</span></div>
+  </div></div>
+  <p class="cap">Không chặn ngõ cụt<small>Mỗi chỗ khoá luôn chỉ ra lối miễn phí (ghi tay) để người dùng không bỏ ngang việc ghi.</small></p>
+ </div>
+</div>
+
+<h3 style="margin-top:22px">Bảng khoá tính năng (giả định)</h3>
+<table>
+<tr><th>Tính năng</th><th class="c">Free</th><th class="c">Plus</th><th class="c">Max</th><th>Vì sao</th></tr>
+<tr><td>Ghi tập, ăn (tay / mã vạch), ngủ, cân nặng, số đo</td><td class="c">✓</td><td class="c">✓</td><td class="c">✓</td><td><small>Dữ liệu là lõi. Khoá ghi = người dùng rời app và dữ liệu nghèo đi.</small></td></tr>
+<tr><td>Daily Plan, Koa, Gains, phòng tập bạn bè, đồng bộ Apple Health</td><td class="c">✓</td><td class="c">✓</td><td class="c">✓</td><td><small>Giữ chân + lan truyền (bạn bè rủ nhau). Khoá thì mất người mới.</small></td></tr>
+<tr><td>Chụp món ăn bằng AI</td><td class="c">3/tuần chung</td><td class="c">20/ngày</td><td class="c">40/ngày</td><td><small>Mỗi lượt tốn tiền AI: doanh thu đi theo chi phí.</small></td></tr>
+<tr><td>Đo mỡ từ ảnh (body-check)</td><td class="c">—</td><td class="c">✓</td><td class="c">✓</td><td><small>Tốn AI, giá trị cao với người nghiêm túc.</small></td></tr>
+<tr><td>Tóm tắt tuần AI (tập + ăn + ngủ)</td><td class="c">—</td><td class="c">✓</td><td class="c">✓</td><td><small>Bản tóm tắt tuần không AI vẫn miễn phí.</small></td></tr>
+<tr><td>Xu hướng &gt; 90 ngày, xuất CSV</td><td class="c">—</td><td class="c">✓</td><td class="c">✓</td><td><small>"Tải dữ liệu" (quyền riêng tư) vẫn miễn phí theo luật.</small></td></tr>
+<tr><td>Thư viện bài tập 3D</td><td class="c">bài cơ bản</td><td class="c">bài cơ bản</td><td class="c">đầy đủ</td><td><small>Chỉ khi 3D lên bản Release (còn chờ duyệt chuyên môn).</small></td></tr>
+<tr><td>Giáo án tự điều chỉnh theo tuần</td><td class="c">—</td><td class="c">—</td><td class="c">✓</td><td><small>Tính năng tương lai; khoá sẵn để không phải đổi cấu trúc gói sau.</small></td></tr>
+</table>
+
+<div class="flow" style="margin-top:18px">
+<div class="note">
+ <h3>Phản biện về khoá tính năng</h3>
+ <ul>
+  <li class="bad"><b>Khoá trong app không phải khoá thật.</b> App chỉ ẩn nút; ai gọi thẳng hàm AI vẫn dùng được. Khoá thật phải ở server: <code>claim_ai_call</code> đọc gói từ bảng <code>entitlements</code> để đặt hạn mức. Đó là <b>thay đổi hàm + migration production</b>, cần Kiệt duyệt riêng, nên tôi <b>chưa làm</b>.</li>
+  <li class="warn"><b>Đừng khoá ghi dữ liệu.</b> Bảng trên giữ mọi thứ ghi chép miễn phí; khoá chỉ đặt vào chỗ tốn tiền vận hành (AI) hay phần thêm.</li>
+  <li class="warn"><b>Quyền lợi chưa thật thì không bán.</b> Màn Gói chỉ ghi những gì app đã có. Dòng "Giáo án tự điều chỉnh" và "3D đầy đủ" sẽ chỉ hiện khi đã có thật.</li>
+  <li>Giá giả định lấy theo mức thường gặp của app thể hình ở VN (~60–125k/tháng). Kiệt chốt giá thật khi mở App Store Connect.</li>
+ </ul>
+</div>
+<div class="note">
+ <h3>Sẽ làm trong code nếu Kiệt duyệt</h3>
+ <ul>
+  <li><code>ASCNDCore</code>: kiểu <code>PremiumFeature</code> + <code>TierPlan</code> (gói nào mở gì, hạn mức). Có test.</li>
+  <li>Modifier <code>.requires(.scanFood)</code>: khoá thì hiện thẻ "là tính năng Plus" như mock, kèm lối miễn phí.</li>
+  <li>Màn Gói mới như mock. Nút mua vẫn báo "chưa mở bán" khi chưa có product.</li>
+  <li>Bản Debug: Lab có chỗ đổi gói giả (Free / Plus / Max) để thử khoá. Bản Release luôn đọc gói từ server.</li>
+  <li><b>Chưa bật khoá ở bản Release</b> cho tới khi server có hạn mức theo gói; bật bây giờ sẽ khoá Kiệt khỏi chụp món ăn mà không có cách mua.</li>
+ </ul>
+</div>
+</div>
+</main>
