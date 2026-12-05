@@ -862,9 +862,6 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
   - Chưa làm: `IntelligenceSheenText` (`TimelineView(.animation)` chạy mãi) — để sau khi PR #1087 (đổi tên / sửa
     Intelligence) gộp, tránh đụng nhau; `.blur` vào màn ở `TodayEntrance` chưa có bằng chứng tốn → giữ nguyên.
 
-## 5. Lịch sử thay đổi sổ
-
-- 05/12/2026: mượt khi cuộn — nền giấy bỏ blur 100 (gradient Gauss), bóng thẻ chỉ từ hình (`DSOuterShadow`); số hitch iPhone NOT RUN (iOS 27.2 > Xcode 26.6).
 - **Ghi giấc ngủ bằng 3 câu hỏi + gói giả định có khoá theo gói (05/12/2026, nhánh `claude/sleep-survey-plans`, mock
   `docs/design/mocks/sleep-log-and-plans.html` Kiệt duyệt):**
   - **Giấc ngủ:** bỏ "Bạn ngủ thế nào" (năm biểu tượng không chữ, mặc định 8 — không chạm vẫn lưu 8, nên con số không mang nghĩa). Thay bằng 3 câu
@@ -893,6 +890,7 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
 
 ## 5. Lịch sử thay đổi sổ
 
+- 05/12/2026: mượt khi cuộn — nền giấy bỏ blur 100 (gradient Gauss), bóng thẻ chỉ từ hình (`DSOuterShadow`); số hitch iPhone NOT RUN (iOS 27.2 > Xcode 26.6).
 - 05/12/2026: ghi giấc ngủ bằng 3 câu + thẻ giải thích điểm (không AI, không điểm mặc định); gói giả định + khoá theo gói chỉ ở UI, Release chưa khoá.
 
 - 04/12/2026: M8 ẩn thẻ hỏi thí nghiệm ở Hôm nay (giữ dữ liệu, không bao giờ kết luận khi thiếu ngày); hồi quy cuối chồng M1→M8.
