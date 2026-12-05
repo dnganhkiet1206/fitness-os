@@ -5,6 +5,8 @@ import SwiftUI
 /// Đích của tab Tiến bộ (trước là Trợ lý).
 enum AssistantRoute: Hashable {
   case chat, steps, training, biometrics, sleep, goals, measure, photos, memory, trends, tools
+  /// "Dinh dưỡng 7 ngày" từ trang nhóm Dinh dưỡng (04/12: biểu đồ đạm chỉ còn ở màn này).
+  case nutrition
   /// GĐ3: huy chương, Cộng đồng (bỏ khỏi thanh tab).
   case awards, community
   /// Tiến bộ theo trạng thái (mock bản 10): chi tiết một nhóm. Cân nặng & số đo mở từ hàng
@@ -237,6 +239,8 @@ struct AssistantTab: View {
           if let biometrics { BiometricsView(book: biometrics) }
         case .sleep:
           if let sleep { SleepInsightsView(book: sleep, lang: lang) }
+        case .nutrition:
+          InsightsScreen(userId: flow.today.userId)
         case .goals:
           if let goals { SmartGoalsView(book: goals) }
         case .measure:
@@ -271,6 +275,7 @@ struct AssistantTab: View {
               openTrends: metrics == nil ? nil : { path.append(.trends) },
               openSteps: steps == nil ? nil : { path.append(.steps) },
               openSleep: sleep == nil ? nil : { path.append(.sleep) },
+              openNutrition: { path.append(.nutrition) },
               refresh: refreshAll)
             if zoomGroup == g {
               detail.todayZoom("ps.\(g.rawValue)", in: heroZoom)

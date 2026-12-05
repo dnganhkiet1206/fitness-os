@@ -291,6 +291,8 @@ struct ProgressGroupView: View {
   /// Màn Vận động / Giấc ngủ đầy đủ — lưới "Tất cả công cụ" không lặp hai tên này.
   var openSteps: (() -> Void)?
   var openSleep: (() -> Void)?
+  /// Màn "Dinh dưỡng 7 ngày" (cùng màn mở từ nút tròn "7 ngày" ở Performance).
+  var openNutrition: (() -> Void)?
   /// Kéo để làm mới (Kiệt 26/10) — cùng lượt đọc lại như tab Tiến bộ.
   var refresh: () async -> Void = {}
   @Environment(\.weightUnit) private var unit
@@ -367,17 +369,29 @@ struct ProgressGroupView: View {
       .todayCard()
     case .body:
       BodySection(userId: flow.today.userId, today: flow.today.today, status: result.level)
+    // Biểu đồ 7 ngày chỉ vẽ ở MỘT nơi (Kiệt 04/12: "xem các biểu đồ ... có bị lặp lại k, nếu có thì
+    // bỏ bớt"): màn đầy đủ một chạm phía dưới (Bước chân, Giấc ngủ — 7 ngày, Xu hướng, Dinh dưỡng
+    // 7 ngày) đã có đúng biểu đồ ấy, chi tiết hơn. Trang nhóm giữ trạng thái + số + lời khuyên + lối
+    // sang; chỉ khi không mở được màn đầy đủ thì trang nhóm tự vẽ biểu đồ.
     case .steps:
-      chart(values: snapshot?.steps, target: result.target, label: String(localized: "ps.chart.steps"))
-      if let openSteps { deeper("figure.walk", String(localized: "assistant.tool.steps"),
-                                String(localized: "assistant.tool.steps.hint"), openSteps) }
+      if let openSteps {
+        deeper("figure.walk", String(localized: "assistant.tool.steps"),
+               String(localized: "assistant.tool.steps.hint"), openSteps)
+      } else {
+        chart(values: snapshot?.steps, target: result.target, label: String(localized: "ps.chart.steps"))
+      }
     case .sleep:
-      chart(values: snapshot?.sleepMinutes.map { $0.map { $0 / 60 } }, target: result.target.map { $0 / 60 },
-            label: String(localized: "ps.chart.sleep"), unit: "h")
-      if let openSleep { deeper("moon.fill", String(localized: "assistant.tool.sleep"),
-                                String(localized: "assistant.tool.sleep.hint"), openSleep) }
+      if let openSleep {
+        deeper("moon.fill", String(localized: "assistant.tool.sleep"),
+               String(localized: "assistant.tool.sleep.hint"), openSleep)
+      } else {
+        chart(values: snapshot?.sleepMinutes.map { $0.map { $0 / 60 } }, target: result.target.map { $0 / 60 },
+              label: String(localized: "ps.chart.sleep"), unit: "h")
+      }
     case .recovery:
-      chart(values: snapshot?.readiness, target: result.target, label: String(localized: "ps.chart.recovery"))
+      if openTrends == nil {
+        chart(values: snapshot?.readiness, target: result.target, label: String(localized: "ps.chart.recovery"))
+      }
       if let openTrends {
         Button(action: openTrends) {
           WorkoutsHomeView.toolRow("chart.line.uptrend.xyaxis", String(localized: "assistant.trends"), sub: nil,
@@ -388,8 +402,13 @@ struct ProgressGroupView: View {
         .todayCard()
       }
     case .nutrition:
-      chart(values: snapshot?.protein, target: result.target, label: String(localized: "ps.chart.protein"), unit: "g")
+      if openNutrition == nil {
+        chart(values: snapshot?.protein, target: result.target, label: String(localized: "ps.chart.protein"), unit: "g")
+      }
       if let s = snapshot { nutritionRows(s) }
+      if let openNutrition {
+        deeper("chart.bar.xaxis", String(localized: "insights.title"), String(localized: "ps.nutrition.more"), openNutrition)
+      }
     }
   }
 
@@ -446,23 +465,19 @@ struct ProgressGroupView: View {
     .todayCard()
   }
 
+  /// Calo và nước. Đạm và số ngày có ghi bữa đã ở đầu trang (dòng số + dòng đếm) — trước 04/12
+  /// hiện lại ở đây thành hai hàng trùng (Kiệt: "có bị lặp lại k, nếu có thì bỏ bớt").
   private func nutritionRows(_ s: ProgressStatusBook.Snapshot) -> some View {
-    let protein = ProgressStatus.nutrition(s.protein, target: s.proteinTarget)
     let kcal = ratio(s.kcal, s.kcalTarget, low: 0.85, high: 1.15)
     let water = ratio(s.waterMl, s.waterTargetMl, low: 0.8, high: .infinity)
     let waterDays = Water.loggedAverage(s.waterMl.map { $0 ?? 0 })?.days ?? 0
     let unit = services.preferences.volumeUnit
-    let logged = s.protein.compactMap { $0 }.count
     let rows: [(String, ProgressStatus.Level, String)] = [
-      (String(localized: "ps.m.protein"), protein.level,
-       String(localized: "ps.m.avg \(protein.average.map { ProgressStyle.n($0) } ?? "–") \(ProgressStyle.n(s.proteinTarget)) \("g")")),
       (String(localized: "ps.m.kcal"), kcal.0,
        String(localized: "ps.m.avg \(kcal.1.map { ProgressStyle.n($0) } ?? "–") \(ProgressStyle.n(s.kcalTarget)) \("kcal")")),
       (String(localized: "ps.m.water"), water.0,
        String(localized: "ps.m.avg \(water.1.map { Water.shortNumber(ml: $0, unit, locale: .app) } ?? "–") \(Water.shortNumber(ml: s.waterTargetMl, unit, locale: .app)) \(Water.shortUnit(unit))")
          + " · " + String(localized: "insight.sub.days \("\(waterDays)/\(s.days.count)")")),
-      (String(localized: "ps.m.days"), logged >= 5 ? .good : logged >= ProgressStatus.minDays ? .attention : .insufficient,
-       "\(logged) / \(s.days.count)"),
     ]
     return VStack(spacing: 0) {
       ForEach(rows.indices, id: \.self) { i in

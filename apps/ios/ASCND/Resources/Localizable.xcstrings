@@ -4579,29 +4579,6 @@
         }
       }
     },
-    "ps.m.protein": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Protein"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Đạm"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Proteína"
-          }
-        }
-      }
-    },
     "ps.m.kcal": {
       "extractionState": "manual",
       "localizations": {
@@ -4625,6 +4602,29 @@
         }
       }
     },
+    "ps.nutrition.more": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daily protein against your target"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đạm mỗi ngày so với mục tiêu"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proteína diaria frente a tu objetivo"
+          }
+        }
+      }
+    },
     "ps.m.water": {
       "extractionState": "manual",
       "localizations": {
@@ -4644,29 +4644,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Agua"
-          }
-        }
-      }
-    },
-    "ps.m.days": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Days with meals logged"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ngày có ghi bữa"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Días con comidas registradas"
           }
         }
       }
