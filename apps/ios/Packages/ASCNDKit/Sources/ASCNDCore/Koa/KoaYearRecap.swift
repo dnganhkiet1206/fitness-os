@@ -229,7 +229,7 @@ public enum KoaYearRecap {
 
     var seenSleep = Set<String>()
     let sleep = sleepLogs.compactMap { row -> (date: LocalDate, minutes: Double)? in
-      guard let day = DailyLog.localDay(row["waketime"], tz).flatMap(LocalDate.init), inYear(day),
+      guard let day = DailyLog.localDay(row["waketime"], tz).flatMap({ LocalDate($0) }), inYear(day),
         today >= next || day < today
       else { return nil }
       if let id = row["id"]?.stringValue, !seenSleep.insert(id).inserted { return nil }
