@@ -54390,19 +54390,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "AI estimates, one serving each. Tap an item to fix it; untick what's wrong"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Số do AI ước lượng, mỗi món một phần. Chạm một món để sửa, bỏ chọn món sai"
+            "value": "AI estimates. Tap an item to fix it; untick what's wrong"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Estimaciones de IA, una ración cada una. Toca un alimento para corregirlo; desmarca lo que no sea."
+            "value": "Estimaciones de IA. Toca un alimento para corregirlo; desmarca lo que no sea."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Số do AI ước lượng. Chạm món để sửa, bỏ chọn món sai"
           }
         }
       }
@@ -86373,6 +86373,144 @@
           "stringUnit": {
             "state": "translated",
             "value": "Estima tu % de grasa con esta foto. Funciona mejor de frente, con ropa ajustada y buena luz."
+          }
+        }
+      }
+    },
+    "sf.summary.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Selected items"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Platos elegidos"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tổng các món đang chọn"
+          }
+        }
+      }
+    },
+    "sf.check": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revisa"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kiểm lại"
+          }
+        }
+      }
+    },
+    "sf.a11y.lowConfidence": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The AI isn't sure about this item, check it"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La IA no está segura de este plato, revísalo"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI chưa chắc món này, nên kiểm lại"
+          }
+        }
+      }
+    },
+    "sf.note.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not right? Tell the AI more"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿No es correcto? Dile más a la IA"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa đúng? Nói thêm cho AI"
+          }
+        }
+      }
+    },
+    "sf.note.placeholder": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "e.g. brown rice, half a bowl; skinless chicken"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "p. ej.: arroz integral, medio tazón; pollo sin piel"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ví dụ: cơm gạo lứt, nửa bát; gà bỏ da"
+          }
+        }
+      }
+    },
+    "sf.reanalyze": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Analyze again"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Analizar de nuevo"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phân tích lại"
           }
         }
       }

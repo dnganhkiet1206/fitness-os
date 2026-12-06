@@ -909,6 +909,23 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
   - **NOT RUN:** `check.mjs` đầy đủ trên máy (bản sao sạch thiếu `node_modules` / git — chờ CI); snapshot trên CI;
     đêm có giai đoạn từ Apple Health thật; mua thật (cửa hàng chưa mở); khoá đo mỡ trên màn Ảnh tiến trình chưa chụp
     (cùng đường code với chụp món); migration / deploy `claim_ai_call` theo gói (cần Kiệt duyệt).
+- **Chụp món bằng AI: phần ăn, độ chắc, nói thêm cho AI (05/12/2026, nhánh `claude/photo-meal-ai`, Kiệt: "cải thiện
+  tính năng chụp ảnh nhận diện món ăn bằng AI" + "làm ui màn này đẹp sạch gọn hơn"):** màn xem lại có tổng kcal +
+  đạm / tinh bột / béo của món đang chọn đè ở chân ảnh (bỏ khối tổng riêng); mỗi món hai dòng — tên, rồi phần AI thấy
+  và số gam ("1 bát · 200 g"; đạm / bột / béo từng món nằm trong bảng sửa); nút phần ăn ghi gam; món AI không chắc có
+  nhãn "Kiểm lại"; tiêu đề và nhãn AI chung một dòng, lời nhắc ngắn lại; "Chưa đúng? Nói thêm cho AI" là một dòng mời,
+  chạm mới mở ô nhập có nút gửi bên trong — gửi lại CÙNG ảnh kèm lời sửa (≤ 200 ký tự). Hàm `scan-food` (mã trong PR): nhận
+  `note` (lọc ký tự điều khiển, coi là thông tin chứ không là lệnh), trả thêm `portion_desc` (≤ 60) và `confidence`
+  (high / medium / low, ngoài enum thì bỏ); lời nhắc thêm calo ẩn (dầu, nước sốt, đường). App cũ / hàm cũ bỏ qua trường
+  mới, nên hai bên lệch phiên bản vẫn chạy.
+  - **Hạn chế:** (1) **hàm `scan-food` mới CHƯA deploy** (chờ Kiệt duyệt) — tới lúc đó app thật không có phần ăn, nhãn
+    "Kiểm lại", và lời sửa bị hàm cũ bỏ qua (phân tích lại cho kết quả như lần đầu); (2) mỗi lần phân tích lại tính một
+    lượt AI (như server: `aiGate` đếm mỗi lời gọi).
+  - Kiểm: `swift test --filter AIFoodTests` (6 ca, thêm note / portion / confidence); build simulator; cổng nhanh
+    (motion, i18n-forensic, xcstrings-plural / contract, i18n-plural) xanh; simulator với `ASCND_FAKE_AI=1` (bộ giả trả
+    phần ăn, độ chắc, và bản đã sửa khi có `note`).
+  - **NOT RUN:** model thật (hàm chưa deploy); `scan-food-boundary.mjs` / `ai-coach.mjs` trên máy (bước `tsc` tạm của
+    công cụ không ra tệp trên máy này — chờ CI); camera thật trên iPhone.
 
 ## 5. Lịch sử thay đổi sổ
 
@@ -1237,3 +1254,4 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
 - 04/12/2026 (tiếp): **Một quy ước màu mục tiêu: chưa đạt thì nhạt, đạt thì sáng, chưa ghi thì xám** (Kiệt: "chưa đạt mục tiêu thì chưa sáng thì tất cả phải như vậy"). Trước: Vận động nhạt 0.45, Dinh dưỡng 0.35, cột Giấc ngủ — 7 ngày và Tổng kết tuần (kcal, giấc ngủ) luôn đậm, vòng ở danh sách Kết quả luôn đậm kể cả "Cần chú ý", biểu đồ Xu hướng chỉ làm đậm hôm nay. Nay `GoalStyle` (Design/ChartGoalKey.swift) dùng chung: vòng Kết quả nhạt khi "Cần chú ý", đậm khi "Tốt" (khớp chữ A); cột Bước chân, Đạm, Giấc ngủ (cả cột theo tầng), Tổng kết tuần kcal/giấc ngủ, Xu hướng giấc ngủ/kcal so với mục tiêu; kcal một ngày "đạt" khi trong ±10% (cùng cách đếm của `MetricAnalysis`). **Giữ nguyên, không có mục tiêu:** Xu hướng nhịp tim / sẵn sàng (đường ngang là trung bình — vẫn làm đậm hôm nay), cột khối lượng tập, xu hướng 12 tuần (đậm tuần này), vòng/thanh tiến độ trong ngày ở Hôm nay (đang đi tới mục tiêu, không phải chấm đạt/chưa đạt). Kiểm simulator: Kết quả (4 vòng nhạt, Cơ thể đậm), Giấc ngủ — 7 ngày, Bước chân, Dinh dưỡng 7 ngày — mọi cột dưới mục tiêu đều nhạt. **NOT RUN:** cột đạt mục tiêu ở dạng đậm (dữ liệu giả không có ngày nào đạt); Tổng kết tuần và Xu hướng trên simulator; VoiceOver; máy thật.
 - 04/12/2026 (tiếp): **Advanced UX & Engineering Principles — assessment 76 finding (0 P0 / 19 P1 / 36 P2 / 21 P3), slice đầu** (`docs/research/ADVANCED_UX_ENGINEERING_ASSESSMENT.md`). Đã làm: SyncWorker không nuốt `kick()` trong lúc `drainCompleted()`; `MealDiaryBook.setServings` optimistic + rollback khi ghi chưa được xác nhận; celebration/record arm-delay 350ms cho chạm nền/toàn màn, nút đóng/VoiceOver đóng ngay, tự đóng 30s khi VoiceOver; CTA onboarding About đổi thành Continue/Tiếp/Continuar; F-03/F-04/F-06 hết vacuous. Không đổi economy/rank/readiness trust, không migration/deploy, không đụng Community. **Còn mở/owner decision:** B-01/B-02, D-01–D-03, E-01–E-05, F-01/F-02 và roadmap trong assessment. **NOT RUN:** simulator/máy thật cho cảm giác arm-delay, VoiceOver, haptics, Dynamic Type và onboarding; HealthKit/Watch/Supabase thật.
 - 04/12/2026 (tiếp): **Recap cuối năm 2026 với Koa** (Kiệt duyệt hướng + D-1..D-7): thẻ năm trên thẻ tháng ở Hành trình, trang năm tính lại từ lịch sử Gains/`logKinds` + đọc phân trang `daily_logs`/`sleep_logs`, không bảng/snapshot/migration/share card/AI nhận xét/so 2025/calo/cân nặng. Chỉ số chính là ngày tập (không tổng số buổi); có volume/readiness/giấc ngủ kèm mẫu số và ngưỡng 14 ngày đo/14 đêm; preview tháng 12 ghi data-as-of, từ 01/01/2027 bỏ nhãn preview nhưng số vẫn tính lại khi backfill/xoá/sửa. **NOT RUN:** simulator/máy thật, VoiceOver, Dynamic Type, dark mode và dữ liệu Supabase thật.
+- 05/12/2026 (tiếp): **Chụp món bằng AI — phần ăn, độ chắc, nói thêm cho AI** (nhánh `claude/photo-meal-ai`): mục mới ở §4; hàm `scan-food` đổi mã, chưa deploy.
