@@ -125,7 +125,7 @@ serve(async (req) => {
       console.warn("webhook transaction not found at Apple", transactionId);
       return json({ ok: true, ignored: "not found" });
     }
-    const { current, status } = resolved;
+    const { current, status, renewalInfo } = resolved;
 
     /*
       The row belongs to whoever owns the state being written into it, and that
@@ -156,7 +156,11 @@ serve(async (req) => {
       return json({ ok: true, ignored: "token is not a user id" });
     }
 
-    const ent = entitlementFrom(current);
+    const ent = entitlementFrom(current, status, renewalInfo);
+    if (ent === "indeterminate") {
+      console.warn("webhook Apple subscription state incomplete; preserving prior entitlement", transactionId);
+      return json({ error: "Subscription state unavailable; retry notification" }, 503);
+    }
     if (ent === "unconfigured" || ent === "unknown_product") {
       /* Writing `free` here would cancel a paying subscriber because this
          server cannot map Apple's product, so nothing is written — and 500
