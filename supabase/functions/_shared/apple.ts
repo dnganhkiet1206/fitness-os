@@ -357,26 +357,37 @@ export async function resolveEntitlementTransaction(
 /**
  * Which product ids map to which tier. The only place that mapping exists.
  *
- * ── "not our product" and "we do not know our products" are not the same ──
+ * Incomplete or ambiguous configuration and an unmapped product are explicit
+ * errors, never evidence that a subscriber should be downgraded. Both Plus
+ * and Max ids must be present, non-blank, and distinct before either product
+ * can be trusted; otherwise a partial deployment could silently turn a paid
+ * entitlement into `free` when Apple sends the next event.
  *
- * This returned `null` for both, and `entitlementFrom` turns `null` into *no
- * entitlement*, which the handlers write down as `free`. So a missing or
- * renamed `PRODUCT_ID_MAX` on the server did not fail loudly — it quietly
- * cancelled every paying subscriber the moment Apple sent their next renewal
- * notification, with a 200 and a cheerful log line. Measured:
- *
- *     PRODUCT_ID_MAX chưa cấu hình  →  200  ghi được: free
- *
- * `unconfigured` says which of the two happened, so a handler can refuse to
- * write anything rather than write a downgrade it has no basis for.
+ * Cấu hình thiếu/trùng và product chưa ánh xạ đều là lỗi rõ ràng, không phải
+ * bằng chứng để hạ gói. Cả hai product id phải có mặt, không trống và khác
+ * nhau trước khi bất kỳ product nào được tin cậy.
  */
-export function tierFor(productId: string): "plus" | "max" | "unconfigured" | null {
-  const plus = Deno.env.get("PRODUCT_ID_PLUS");
-  const max = Deno.env.get("PRODUCT_ID_MAX");
-  if (!plus && !max) return "unconfigured";
-  if (max && productId === max) return "max";
-  if (plus && productId === plus) return "plus";
-  return null;
+export type ProductTier = "plus" | "max" | "unconfigured" | "unknown_product";
+
+export function tierForProductConfig(
+  productId: string,
+  plusProductId: string | undefined,
+  maxProductId: string | undefined,
+): ProductTier {
+  const plus = plusProductId?.trim();
+  const max = maxProductId?.trim();
+  if (!plus || !max || plus === max) return "unconfigured";
+  if (productId === max) return "max";
+  if (productId === plus) return "plus";
+  return "unknown_product";
+}
+
+export function tierFor(productId: string): ProductTier {
+  return tierForProductConfig(
+    productId,
+    Deno.env.get("PRODUCT_ID_PLUS"),
+    Deno.env.get("PRODUCT_ID_MAX"),
+  );
 }
 
 /**
@@ -387,14 +398,23 @@ export function tierFor(productId: string): "plus" | "max" | "unconfigured" | nu
  * back without rewriting when the period would have ended. Reading expiry first
  * keeps a refunded user subscribed until the date they no longer paid for.
  */
-export function entitlementFrom(tx: AppleTransaction): {
-  tier: "plus" | "max";
-  expiresAt: string | null;
-} | null | "unconfigured" {
+export type EntitlementDecision =
+  | { tier: "plus" | "max"; expiresAt: string | null }
+  | null
+  | "unconfigured"
+  | "unknown_product";
+
+export function entitlementFromProductConfig(
+  tx: AppleTransaction,
+  plusProductId: string | undefined,
+  maxProductId: string | undefined,
+): EntitlementDecision {
+  /* Product identity is checked before revocation/expiry: an unmapped or
+     incompletely configured product must not modify an existing entitlement,
+     even if this particular transaction is revoked or expired. */
+  const tier = tierForProductConfig(tx.productId, plusProductId, maxProductId);
+  if (tier === "unconfigured" || tier === "unknown_product") return tier;
   if (tx.revocationDate) return null;
-  const tier = tierFor(tx.productId);
-  if (tier === "unconfigured") return "unconfigured";
-  if (!tier) return null;
   if (tx.expiresDate && tx.expiresDate <= Date.now()) return null;
   /*
     ── a subscription with no expiry is not a lifetime membership ──
@@ -418,4 +438,12 @@ export function entitlementFrom(tx: AppleTransaction): {
     tier,
     expiresAt: tx.expiresDate ? new Date(tx.expiresDate).toISOString() : null,
   };
+}
+
+export function entitlementFrom(tx: AppleTransaction): EntitlementDecision {
+  return entitlementFromProductConfig(
+    tx,
+    Deno.env.get("PRODUCT_ID_PLUS"),
+    Deno.env.get("PRODUCT_ID_MAX"),
+  );
 }
