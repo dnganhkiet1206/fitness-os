@@ -158,6 +158,13 @@ Deno.test("auto-renewable transaction without expiry is indeterminate, not a fre
   );
 });
 
+Deno.test("transaction without expiry and missing type is not assumed to be lifetime", () => {
+  assertEquals(
+    entitlementFromProductConfig(tx({ expiresDate: undefined, type: undefined }), PLUS, MAX),
+    "indeterminate",
+  );
+});
+
 Deno.test("non-consumable lifetime purchase can still have no expiry or subscription status", () => {
   assertEquals(
     entitlementFromSubscriptionState(
