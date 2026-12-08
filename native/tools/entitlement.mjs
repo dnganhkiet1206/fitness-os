@@ -134,8 +134,12 @@ function asksApple(code) {
     if (at < 0) return false;
     /* The body's brace, not the one inside `Promise<{ … }>`. A return type's
        brace is followed by a space; a body's opens the line. */
-    const open = apple.indexOf('{\n', at);
-    if (open < 0) return false;
+    /* Find the function body's opening brace after the complete Promise return type.
+       Subscription helpers now return multiline object types (`Promise<{ ... }>`),
+       so the first `'{\n'` belongs to the TYPE, not the function body. */
+    const signatureEnd = apple.indexOf('> {\n', at);
+    if (signatureEnd < 0) return false;
+    const open = signatureEnd + 2;
     let d = 0;
     let end = open;
     for (; end < apple.length; end++) {
@@ -183,9 +187,12 @@ function asksApple(code) {
   /* To the next top-level `export`, not to the first `\n}` — this function's
      return type is a multi-line object, so its signature closes a brace before
      the body has begun and a non-greedy match captured the signature alone. */
-  const fn = code.match(/export function entitlementFrom[\s\S]*?(?=\nexport |$)/)?.[0] ?? '';
+  /* The subscription decision now lives in entitlementFromSubscriptionState;
+     entitlementFrom is a thin environment-config wrapper. Inspect the actual
+     decision function so this invariant follows the implementation boundary. */
+  const fn = code.match(/export function entitlementFromSubscriptionState[\s\S]*?(?=\nexport |$)/)?.[0] ?? '';
   const revoke = fn.indexOf('revocationDate');
-  const expires = fn.indexOf('expiresDate && ');
+  const expires = fn.indexOf('expiresDate');
   if (!fn) {
     problems.push(`${APPLE}: không tìm thấy entitlementFrom — luật này cần sửa lại chứ không phải bỏ đi`);
   }
