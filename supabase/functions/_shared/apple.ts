@@ -458,8 +458,11 @@ export function entitlementFromProductConfig(
     refused rather than resolved in the customer's favour: the next
     notification, or a restore, writes the real answer.
   */
-  if (!tx.expiresDate && tx.type === "Auto-Renewable Subscription") {
-    console.error("subscription without expiresDate — refusing to grant forever", tx.transactionId);
+  if (!tx.expiresDate && tx.type !== "Non-Consumable") {
+    console.error(
+      "transaction without expiresDate and explicit lifetime type — refusing to grant forever",
+      tx.transactionId,
+    );
     return "indeterminate";
   }
   return {
