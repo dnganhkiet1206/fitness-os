@@ -55,7 +55,7 @@ serve(async (req) => {
     */
     const resolved = await resolveEntitlementTransaction(transactionId);
     if (!resolved) return json({ error: "Transaction not found" }, 404);
-    const { identity: tx, current } = resolved;
+    const { identity: tx, current, status, renewalInfo } = resolved;
 
     /*
       The check the whole function exists for.
@@ -84,7 +84,11 @@ serve(async (req) => {
       return json({ error: "This purchase belongs to another account" }, 403);
     }
 
-    const ent = entitlementFrom(current);
+    const ent = entitlementFrom(current, status, renewalInfo);
+    if (ent === "indeterminate") {
+      console.warn("Apple subscription state incomplete; preserving prior entitlement", transactionId);
+      return json({ error: "Subscription state unavailable; retry verification" }, 503);
+    }
     if (ent === "unconfigured" || ent === "unknown_product") {
       /* Writing `free` because this server cannot map Apple's product would
          cancel a subscription somebody is paying for. */
