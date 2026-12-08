@@ -123,7 +123,9 @@ const sql = readdirSync(path.join(REPO, 'supabase', 'migrations'))
  * that merely *looked* like it asked would fail.
  */
 function asksApple(code) {
-  const apple = read('supabase/functions/_shared/apple.ts');
+  /* Ignore comments/imports while following the helper call graph; braces in
+     explanatory prose must not affect the function-body boundary. */
+  const apple = body(read('supabase/functions/_shared/apple.ts'));
   const called = [...code.matchAll(/\b(fetchTransaction|fetchSubscriptionState|resolveEntitlementTransaction)\s*\(/g)]
     .map((m) => m[1]);
   if (called.length === 0) return false;
