@@ -85,10 +85,14 @@ serve(async (req) => {
     }
 
     const ent = entitlementFrom(current);
-    if (ent === "unconfigured") {
-      /* Writing `free` because this server does not know its own product ids
-         would cancel a subscription somebody is paying for. */
-      console.error("PRODUCT_ID_PLUS/PRODUCT_ID_MAX not configured — refusing to write");
+    if (ent === "unconfigured" || ent === "unknown_product") {
+      /* Writing `free` because this server cannot map Apple's product would
+         cancel a subscription somebody is paying for. */
+      console.error(
+        ent === "unconfigured"
+          ? "PRODUCT_ID_PLUS/PRODUCT_ID_MAX incomplete or invalid — refusing to write"
+          : "Apple product is not mapped to a tier — refusing to write",
+      );
       return json({ error: "Store not configured" }, 500);
     }
 

@@ -232,7 +232,23 @@ try {
        ENV = { ...ENV, PRODUCT_ID_PLUS: undefined, PRODUCT_ID_MAX: undefined };
        o.unconfiguredStatus = (await post(webhook, notify('DID_RENEW', p2))).status;
        o.tierAfterUnconfigured = tierOf(A);
+
+       /* partial or ambiguous product config must not downgrade either */
+       ENV = { ...ENV, PRODUCT_ID_PLUS: 'com.test.plus', PRODUCT_ID_MAX: undefined };
+       o.partialConfigWebhookStatus = (await post(webhook, notify('DID_RENEW', p2))).status;
+       o.partialConfigVerifyStatus = (await post(verify, { transactionId: 'tx-2' }, { authorization: 'Bearer t' })).status;
+       o.tierAfterPartialConfig = tierOf(A);
+       ENV = { ...ENV, PRODUCT_ID_PLUS: 'com.test.max', PRODUCT_ID_MAX: 'com.test.max' };
+       o.duplicateConfigStatus = (await post(webhook, notify('DID_RENEW', p2))).status;
+       o.tierAfterDuplicateConfig = tierOf(A);
        ENV = { ...ENV, PRODUCT_ID_PLUS: 'com.test.plus', PRODUCT_ID_MAX: 'com.test.max' };
+
+       /* an unmapped Apple product is not evidence for free */
+       const unknown = { ...p2, transactionId: 'tx-u', originalTransactionId: 'orig-u', productId: 'com.test.unknown' };
+       TX.set('tx-u', unknown); LATEST.set('orig-u', unknown);
+       o.unknownProductWebhookStatus = (await post(webhook, notify('DID_RENEW', unknown))).status;
+       o.unknownProductVerifyStatus = (await post(verify, { transactionId: 'tx-u' }, { authorization: 'Bearer t' })).status;
+       o.tierAfterUnknownProduct = tierOf(A);
 
        /* a subscription with no expiry, and a genuine lifetime purchase */
        const noExp = { transactionId: 'tx-e', originalTransactionId: 'orig-e', productId: 'com.test.max',
@@ -294,6 +310,23 @@ try {
     `server thiếu PRODUCT_ID_*: trả ${r.unconfiguredStatus} và ghi '${r.tierAfterUnconfigured}' — ` +
       '"không phải sản phẩm của mình" và "không biết sản phẩm của mình là gì" bị lẫn làm một, ' +
       'nên một biến môi trường bị đổi tên sẽ huỷ gói của MỌI người đang trả tiền ở lần thông báo gia hạn kế tiếp',
+  );
+  want(
+    r.partialConfigWebhookStatus === 500 && r.partialConfigVerifyStatus === 500 &&
+      r.tierAfterPartialConfig === 'max',
+    `cấu hình PRODUCT_ID_* thiếu một nửa: webhook ${r.partialConfigWebhookStatus}, verify ${r.partialConfigVerifyStatus}, ` +
+      `ghi '${r.tierAfterPartialConfig}' — cấu hình dở dang không được hạ người đang trả tiền`,
+  );
+  want(
+    r.duplicateConfigStatus === 500 && r.tierAfterDuplicateConfig === 'max',
+    `PRODUCT_ID_PLUS trùng PRODUCT_ID_MAX: trả ${r.duplicateConfigStatus} và ghi '${r.tierAfterDuplicateConfig}' — ` +
+      'ánh xạ mơ hồ phải lỗi rõ ràng và không ghi entitlement',
+  );
+  want(
+    r.unknownProductWebhookStatus === 500 && r.unknownProductVerifyStatus === 500 &&
+      r.tierAfterUnknownProduct === 'max',
+    `product Apple chưa ánh xạ: webhook ${r.unknownProductWebhookStatus}, verify ${r.unknownProductVerifyStatus}, ` +
+      `ghi '${r.tierAfterUnknownProduct}' — product lạ không phải bằng chứng để ghi free`,
   );
   want(
     r.subWithoutExpiry === 'free',

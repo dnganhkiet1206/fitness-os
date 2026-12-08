@@ -157,12 +157,15 @@ serve(async (req) => {
     }
 
     const ent = entitlementFrom(current);
-    if (ent === "unconfigured") {
-      /* No product ids on this server. Writing `free` here would cancel a
-         paying subscriber because of a missing environment variable, so
-         nothing is written — and 500 is right, because a retry after the
-         config is fixed will work. */
-      console.error("PRODUCT_ID_PLUS/PRODUCT_ID_MAX not configured — refusing to write");
+    if (ent === "unconfigured" || ent === "unknown_product") {
+      /* Writing `free` here would cancel a paying subscriber because this
+         server cannot map Apple's product, so nothing is written — and 500
+         is right, because a retry after the config is fixed will work. */
+      console.error(
+        ent === "unconfigured"
+          ? "PRODUCT_ID_PLUS/PRODUCT_ID_MAX incomplete or invalid — refusing to write"
+          : "Apple product is not mapped to a tier — refusing to write",
+      );
       return json({ error: "product mapping not configured" }, 500);
     }
 
