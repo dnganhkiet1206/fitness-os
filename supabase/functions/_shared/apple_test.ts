@@ -75,7 +75,10 @@ Deno.test("known revoked or expired product still resolves to no entitlement", (
 Deno.test("active and cancelled-but-active subscriptions retain access until expiry", () => {
   const active = entitlementFromSubscriptionState(tx(), 1, { autoRenewStatus: 1 }, PLUS, MAX);
   const cancelled = entitlementFromSubscriptionState(tx(), 1, { autoRenewStatus: 0 }, PLUS, MAX);
-  const expected = { tier: "max", expiresAt: new Date(FUTURE).toISOString() };
+  const expected: { tier: "plus" | "max"; expiresAt: string | null } = {
+    tier: "max",
+    expiresAt: new Date(FUTURE).toISOString(),
+  };
   assertEquals(active, expected);
   assertEquals(cancelled, expected);
 });
