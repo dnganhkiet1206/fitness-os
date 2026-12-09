@@ -123,6 +123,9 @@ export interface AppleTransaction {
   /** ms since epoch; absent for non-renewing products */
   expiresDate?: number;
   revocationDate?: number;
+  /** ms since epoch; when Apple signed this JWS data (observation time) */
+  signedDate?: number;
+  purchaseDate?: number;
   environment?: string;
   /**
    * Apple's own word for what kind of product this is — `"Auto-Renewable
@@ -150,6 +153,8 @@ interface SubscriptionStatus {
 export interface AppleRenewalInfo {
   /** Unix epoch milliseconds; access may continue through this date in status 4. */
   gracePeriodExpiresDate?: number;
+  /** ms since epoch; when Apple signed this renewal-info JWS */
+  signedDate?: number;
   /** 0 means the customer turned off renewal; it does not end current paid access. */
   autoRenewStatus?: number;
   isInBillingRetryPeriod?: boolean;
@@ -566,4 +571,34 @@ export function entitlementFrom(
     Deno.env.get("PRODUCT_ID_PLUS"),
     Deno.env.get("PRODUCT_ID_MAX"),
   );
+}
+
+/**
+ * Authoritative chronology for one Apple state observation (Phase B4).
+ *
+ * Both handlers re-ask Apple for the subscription's *current* state, which
+ * makes notification arrival order irrelevant — but two handlers can still
+ * fetch at different times and race to write, so a stale observation must
+ * not overwrite a newer one. `signedDate` is when Apple signed the JWS data
+ * returned over TLS: an observation timestamp from Apple itself, not local
+ * arrival time. Missing or implausible chronology returns null and callers
+ * fail closed (preserve prior entitlement, retry) rather than grant or
+ * downgrade on unorderable data.
+ *
+ * Mốc thời gian quan sát do Apple ký (signedDate), không phải giờ webhook
+ * tới. Thiếu hoặc vô lý thì trả null để handler giữ nguyên entitlement cũ
+ * và retry, không cấp/hạ gói trên dữ liệu không xếp thứ tự được.
+ */
+export function appleStateChronology(
+  current: AppleTransaction,
+  renewalInfo?: AppleRenewalInfo,
+  now = Date.now(),
+): string | null {
+  const candidates = [current.signedDate, renewalInfo?.signedDate]
+    .filter((v): v is number => typeof v === "number" && Number.isFinite(v) && v > 0);
+  if (candidates.length === 0) return null;
+  const latest = Math.max(...candidates);
+  // A far-future watermark would poison the chain's ordering permanently.
+  if (latest > now + 86_400_000) return null;
+  return new Date(latest).toISOString();
 }

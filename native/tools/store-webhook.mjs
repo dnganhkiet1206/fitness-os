@@ -157,7 +157,7 @@ try {
     `const PROD = 'https://api.storekit.itunes.apple.com';
      const SBOX = 'https://api.storekit-sandbox.itunes.apple.com';
      const b64u = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
-     const jws = (o) => b64u({ alg: 'ES256', x5c: ['forged'] }) + '.' + b64u(o) + '.' + b64u({ s: 1 });
+     const jws = (o) => b64u({ alg: 'ES256', x5c: ['forged'] }) + '.' + b64u({ signedDate: Date.now(), ...o }) + '.' + b64u({ s: 1 });
      const A = {
        tx: { production: new Map(), sandbox: new Map() },
        latest: { production: new Map(), sandbox: new Map() },

@@ -157,7 +157,7 @@ try {
      globalThis.Deno = { env: { get: (k) => ENV[k] } };
 
      const b64u = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
-     const jws = (o) => b64u({ alg: 'ES256' }) + '.' + b64u(o) + '.sig';
+     const jws = (o) => b64u({ alg: 'ES256' }) + '.' + b64u({ signedDate: Date.now(), ...o }) + '.sig';
 
      /** what Apple returns for one transaction id */
      const TX = new Map();

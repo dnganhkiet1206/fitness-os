@@ -11,17 +11,17 @@ DECLARE result text;
 BEGIN
   result := public.apply_apple_entitlement(
     'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa','com.example.app','production','orig-b3',
-    'max',now()+interval '30 days',true);
+    'max',TIMESTAMPTZ '2030-01-01+00',true,'tx-b3',now());
   IF result <> 'applied' THEN RAISE EXCEPTION 'first claim: %',result; END IF;
 
   result := public.apply_apple_entitlement(
     'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa','com.example.app','production','orig-b3',
-    'max',now()+interval '30 days',true);
-  IF result <> 'applied' THEN RAISE EXCEPTION 'same owner: %',result; END IF;
+    'max',TIMESTAMPTZ '2030-01-01+00',true,'tx-b3',now());
+  IF result <> 'duplicate' THEN RAISE EXCEPTION 'same owner duplicate: %',result; END IF;
 
   result := public.apply_apple_entitlement(
     'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb','com.example.app','production','orig-b3',
-    'max',now()+interval '30 days',true);
+    'max',TIMESTAMPTZ '2030-01-01+00',true,'tx-b3',now());
   IF result <> 'ownership_conflict' THEN RAISE EXCEPTION 'different owner: %',result; END IF;
   IF EXISTS (SELECT 1 FROM public.entitlements WHERE user_id='bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb') THEN
     RAISE EXCEPTION 'conflict wrote loser entitlement';
@@ -33,12 +33,12 @@ BEGIN
 
   result := public.apply_apple_entitlement(
     'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb','com.example.app','production','orig-unknown',
-    'max',now()+interval '30 days',false);
+    'max',TIMESTAMPTZ '2030-01-01+00',false,'tx-b3',now());
   IF result <> 'unknown_ownership' THEN RAISE EXCEPTION 'webhook unknown: %',result; END IF;
 
   result := public.apply_apple_entitlement(
     'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa','com.example.app','sandbox','orig-b3',
-    'plus',now()+interval '30 days',true);
+    'plus',TIMESTAMPTZ '2030-01-01+00',true,'tx-b3-sbx',now());
   IF result <> 'sandbox_over_production_blocked' THEN
     RAISE EXCEPTION 'sandbox over production: %',result;
   END IF;
@@ -46,7 +46,7 @@ BEGIN
   -- Same original id is a distinct Sandbox namespace for another account.
   result := public.apply_apple_entitlement(
     'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb','com.example.app','sandbox','orig-b3',
-    'plus',now()+interval '30 days',true);
+    'plus',TIMESTAMPTZ '2030-01-01+00',true,'tx-b3-sbx',now());
   IF result <> 'applied' THEN RAISE EXCEPTION 'sandbox namespace: %',result; END IF;
 END $$;
 
@@ -62,16 +62,65 @@ END $$;
 
 -- Privileges: clients cannot execute RPC or read ledger; service_role can execute.
 DO $$ BEGIN
-  IF has_function_privilege('anon','public.apply_apple_entitlement(uuid,text,text,text,text,timestamptz,boolean)','EXECUTE')
-     OR has_function_privilege('authenticated','public.apply_apple_entitlement(uuid,text,text,text,text,timestamptz,boolean)','EXECUTE') THEN
+  IF has_function_privilege('anon','public.apply_apple_entitlement(uuid,text,text,text,text,timestamptz,boolean,text,timestamptz)','EXECUTE')
+     OR has_function_privilege('authenticated','public.apply_apple_entitlement(uuid,text,text,text,text,timestamptz,boolean,text,timestamptz)','EXECUTE') THEN
     RAISE EXCEPTION 'client can execute ownership RPC';
   END IF;
-  IF NOT has_function_privilege('service_role','public.apply_apple_entitlement(uuid,text,text,text,text,timestamptz,boolean)','EXECUTE') THEN
+  IF NOT has_function_privilege('service_role','public.apply_apple_entitlement(uuid,text,text,text,text,timestamptz,boolean,text,timestamptz)','EXECUTE') THEN
     RAISE EXCEPTION 'service_role cannot execute ownership RPC';
   END IF;
   IF has_table_privilege('anon','public.apple_transaction_ownership','SELECT')
      OR has_table_privilege('authenticated','public.apple_transaction_ownership','SELECT') THEN
     RAISE EXCEPTION 'client can read ownership ledger';
+  END IF;
+END $$;
+
+
+-- B4 ordering: stale observations cannot overwrite newer state, duplicate
+-- delivery is a no-op, and revocation wins over a stale active replay.
+DO $$
+DECLARE result text; t0 timestamptz := now() + interval '1 hour';
+BEGIN
+  -- Renewal observed at t0+2h applies.
+  result := public.apply_apple_entitlement(
+    'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa','com.example.app','production','orig-b3',
+    'max',TIMESTAMPTZ '2030-02-01+00',false,'tx-renew',t0 + interval '2 hours');
+  IF result <> 'applied' THEN RAISE EXCEPTION 'renewal: %',result; END IF;
+  -- Older expiration observation (t0+1h) arriving later is stale.
+  result := public.apply_apple_entitlement(
+    'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa','com.example.app','production','orig-b3',
+    'free',NULL,false,'tx-old',t0 + interval '1 hour');
+  IF result <> 'stale_event' THEN RAISE EXCEPTION 'stale expiry: %',result; END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.entitlements
+                 WHERE user_id='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa' AND tier='max') THEN
+    RAISE EXCEPTION 'stale expiry downgraded renewal';
+  END IF;
+  -- Duplicate renewal at a newer observation time: duplicate, no rewrite.
+  result := public.apply_apple_entitlement(
+    'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa','com.example.app','production','orig-b3',
+    'max',TIMESTAMPTZ '2030-02-01+00',false,'tx-renew',t0 + interval '3 hours');
+  IF result <> 'duplicate' THEN RAISE EXCEPTION 'duplicate renewal: %',result; END IF;
+  -- Revocation observed at t0+4h applies; stale active replay cannot revive.
+  result := public.apply_apple_entitlement(
+    'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa','com.example.app','production','orig-b3',
+    'free',NULL,false,'tx-renew',t0 + interval '4 hours');
+  IF result <> 'applied' THEN RAISE EXCEPTION 'revocation: %',result; END IF;
+  result := public.apply_apple_entitlement(
+    'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa','com.example.app','production','orig-b3',
+    'max',TIMESTAMPTZ '2030-02-01+00',true,'tx-renew',t0 + interval '3 hours');
+  IF result <> 'stale_event' THEN RAISE EXCEPTION 'stale active after revoke: %',result; END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.entitlements
+                 WHERE user_id='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa' AND tier='free') THEN
+    RAISE EXCEPTION 'stale active revived revoked entitlement';
+  END IF;
+  -- Exactly one ownership row and one entitlement row after all duplicates.
+  IF (SELECT count(*) FROM public.apple_transaction_ownership
+      WHERE original_transaction_id='orig-b3' AND environment='production') <> 1 THEN
+    RAISE EXCEPTION 'duplicate ownership rows';
+  END IF;
+  IF (SELECT count(*) FROM public.entitlements
+      WHERE user_id='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa') <> 1 THEN
+    RAISE EXCEPTION 'duplicate entitlement rows';
   END IF;
 END $$;
 
@@ -87,7 +136,7 @@ BEGIN
   END IF;
   result := public.apply_apple_entitlement(
     'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb','com.example.app','production','orig-b3',
-    'max',now()+interval '30 days',true);
+    'max',TIMESTAMPTZ '2030-01-01+00',true,'tx-b3',now());
   IF result <> 'ownership_conflict' THEN RAISE EXCEPTION 'NULL owner reclaim: %',result; END IF;
 END $$;
 
