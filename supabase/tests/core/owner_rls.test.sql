@@ -390,7 +390,11 @@ BEGIN
   END LOOP;
   FOR t IN SELECT tbl FROM kids UNION ALL SELECT tbl FROM catalog WHERE NOT anon_reads LOOP
     PERFORM pg_temp.become_anon();
-    EXECUTE format('SELECT count(*) FROM public.%I', t) INTO n;
+    -- Bảng REVOKE hẳn khỏi anon (apple_notification_events) báo 42501: chặt hơn RLS 0 dòng.
+    BEGIN
+      EXECUTE format('SELECT count(*) FROM public.%I', t) INTO n;
+    EXCEPTION WHEN insufficient_privilege THEN n := 0;
+    END;
     EXECUTE 'RESET ROLE';
     ASSERT n = 0, format('N3 %s: anon đọc được', t);
   END LOOP;
