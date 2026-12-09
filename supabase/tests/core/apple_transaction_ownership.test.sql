@@ -63,11 +63,11 @@ END $$;
 
 -- Privileges: clients cannot execute RPC or read ledger; service_role can execute.
 DO $$ BEGIN
-  IF has_function_privilege('anon','public.apply_apple_entitlement(uuid,text,text,text,text,timestamptz,boolean,text,timestamptz)','EXECUTE')
-     OR has_function_privilege('authenticated','public.apply_apple_entitlement(uuid,text,text,text,text,timestamptz,boolean,text,timestamptz)','EXECUTE') THEN
+  IF has_function_privilege('anon','public.apply_apple_entitlement(uuid,text,text,text,text,timestamptz,boolean,text,timestamptz,uuid,text)','EXECUTE')
+     OR has_function_privilege('authenticated','public.apply_apple_entitlement(uuid,text,text,text,text,timestamptz,boolean,text,timestamptz,uuid,text)','EXECUTE') THEN
     RAISE EXCEPTION 'client can execute ownership RPC';
   END IF;
-  IF NOT has_function_privilege('service_role','public.apply_apple_entitlement(uuid,text,text,text,text,timestamptz,boolean,text,timestamptz)','EXECUTE') THEN
+  IF NOT has_function_privilege('service_role','public.apply_apple_entitlement(uuid,text,text,text,text,timestamptz,boolean,text,timestamptz,uuid,text)','EXECUTE') THEN
     RAISE EXCEPTION 'service_role cannot execute ownership RPC';
   END IF;
   IF has_table_privilege('anon','public.apple_transaction_ownership','SELECT')
@@ -221,6 +221,35 @@ DO $$ BEGIN
   EXCEPTION WHEN raise_exception THEN
     IF SQLERRM NOT LIKE 'apple ownership backfill%' THEN RAISE; END IF;
   END;
+END $$;
+
+-- B4-02 verified-notification dedupe: same UUID+hash is idempotent and
+-- still repairs; same UUID with different hash conflicts without mutation;
+-- ledger is not client-readable.
+DO $$
+DECLARE result text; h1 text := repeat('a',64); h2 text := repeat('b',64);
+  u uuid := '9ad56bd2-0bc6-42e0-af24-fd996d87a1e6';
+BEGIN
+  result := public.apply_apple_entitlement(
+    'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb','com.example.app','production','orig-b402',
+    'max',TIMESTAMPTZ '2030-01-01+00',true,'tx-b402',now(),u,h1);
+  IF result <> 'applied' THEN RAISE EXCEPTION 'B4-02 first: %',result; END IF;
+  result := public.apply_apple_entitlement(
+    'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb','com.example.app','production','orig-b402',
+    'max',TIMESTAMPTZ '2030-01-01+00',false,'tx-b402',now()+interval '1 minute',u,h1);
+  IF result <> 'duplicate' THEN RAISE EXCEPTION 'B4-02 duplicate: %',result; END IF;
+  result := public.apply_apple_entitlement(
+    'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb','com.example.app','production','orig-b402',
+    'free',NULL,false,'tx-b402',now()+interval '2 minutes',u,h2);
+  IF result <> 'notification_conflict' THEN RAISE EXCEPTION 'B4-02 hash conflict: %',result; END IF;
+  IF (SELECT tier FROM public.entitlements
+      WHERE user_id='bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb') <> 'max' THEN
+    RAISE EXCEPTION 'B4-02 conflict mutated entitlement';
+  END IF;
+  IF (SELECT count(*) FROM public.apple_notification_events
+      WHERE notification_uuid=u) <> 1 THEN
+    RAISE EXCEPTION 'B4-02 ledger rows';
+  END IF;
 END $$;
 
 ROLLBACK;

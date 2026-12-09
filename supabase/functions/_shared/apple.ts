@@ -3,21 +3,15 @@
  *
  * ── the design decision this file is built around ──
  *
- * Nothing the client sends and nothing the webhook sends is trusted. Both are
- * treated as *signals* — "something happened, go and look" — and the answer
- * always comes from a fresh HTTPS call to Apple's App Store Server API.
- *
- * The conventional build verifies the JWS signature on the notification body
- * and believes what it says. That requires validating the `x5c` certificate
- * chain — leaf, intermediate, Apple Root CA G3 — which means parsing X.509 in
- * Deno, and it is the kind of code that fails **open**: a chain check that
- * quietly returns true looks exactly like one that works, and the symptom is
- * free subscriptions for anyone who can POST to a public URL.
- *
- * I could not test that path here, so the architecture removes the need for it.
- * A forged webhook, at worst, makes this server ask Apple a question it already
- * knew the answer to. The trust boundary is TLS to `api.storekit.itunes.apple.com`
- * plus the `appAccountToken` check below, and both of those are verifiable.
+ * Nothing the client sends and nothing the webhook sends is trusted before
+ * cryptographic verification (Phase B4-02). The webhook's outer and nested
+ * JWS are verified in `_shared/apple_jws.ts` with Apple's official library
+ * against Apple Root CA G3, and the signed transaction/renewal data this
+ * file fetches from the App Store Server API is verified the same way
+ * before any claim is read. The answer still comes from a fresh HTTPS call
+ * to Apple — a verified notification is a signal, not the state — so the
+ * trust boundary is JWS verification plus TLS to
+ * `api.storekit.itunes.apple.com` plus the `appAccountToken` check below.
  *
  * ── appAccountToken is what ties a purchase to a person ──
  *
@@ -36,13 +30,20 @@
  * encrypted blob to parse.
  */
 
+import {
+  AppleConfigurationError,
+  type AppleEnv,
+  appleJwsVerifier,
+} from "./apple_jws.ts";
+
+export { AppleConfigurationError, type AppleEnv };
+
 /** Apple's production and sandbox hosts. A build is one or the other, never both at once. */
 const HOSTS = {
   production: "https://api.storekit.itunes.apple.com",
   sandbox: "https://api.storekit-sandbox.itunes.apple.com",
 } as const;
 
-export type AppleEnv = keyof typeof HOSTS;
 
 /**
  * Apple could not answer — as opposed to Apple answering "no such transaction".
@@ -89,13 +90,6 @@ export class AppleUnavailableError extends Error {
  * Sandbox và Production là hai miền tin cậy riêng. Backend phải khai đúng
  * một môi trường; thiếu, lạ, hoặc trộn cả hai đều bị từ chối.
  */
-export class AppleConfigurationError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = "AppleConfigurationError";
-  }
-}
-
 export function appleEnvironmentFrom(raw: string | undefined): AppleEnv | null {
   const value = raw?.trim().toLowerCase();
   return value === "production" || value === "sandbox" ? value : null;
@@ -181,24 +175,6 @@ function bytesToB64url(b: Uint8Array): string {
 }
 
 /**
- * The payload of a JWS, **without** checking its signature.
- *
- * Named to say so. Every caller of this either got the JWS over TLS directly
- * from Apple — in which case the transport is the authentication — or is using
- * it as a hint before going to ask Apple properly. Nothing that grants an
- * entitlement may rest on this alone, which is why the name is awkward.
- */
-export function decodeJwsPayloadUnverified<T>(jws: string): T | null {
-  const parts = jws.split(".");
-  if (parts.length !== 3) return null;
-  try {
-    return JSON.parse(new TextDecoder().decode(b64urlToBytes(parts[1]))) as T;
-  } catch {
-    return null;
-  }
-}
-
-/**
  * The bearer token Apple's API wants: ES256, signed with the App Store Connect
  * key, valid for a few minutes.
  *
@@ -266,8 +242,12 @@ export async function fetchTransaction(transactionId: string): Promise<AppleTran
     throw new AppleUnavailableError(`transactions/${env}`, res.status);
   }
   const body = await res.json();
-  const tx = decodeJwsPayloadUnverified<AppleTransaction>(body?.signedTransactionInfo ?? "");
-  return tx ? { ...tx, environment: env } : null;
+  const signed = typeof body?.signedTransactionInfo === "string" ? body.signedTransactionInfo : "";
+  if (!signed) return null;
+  // B4-02: verified (chain, bundle, environment) before any claim is read.
+  const tx = await appleJwsVerifier(env, configuredBundleId())
+    .verifyTransaction<AppleTransaction>(signed);
+  return { ...tx, environment: env };
 }
 
 /**
@@ -333,15 +313,13 @@ export async function fetchSubscriptionState(
   for (const group of groups) {
     for (const entry of group.lastTransactions ?? []) {
       if (entry.originalTransactionId !== originalTransactionId) continue;
-      const tx = decodeJwsPayloadUnverified<AppleTransaction>(entry.signedTransactionInfo ?? "");
-      if (tx) {
-        const renewalInfo = decodeJwsPayloadUnverified<AppleRenewalInfo>(entry.signedRenewalInfo ?? "");
-        return {
-          tx: { ...tx, environment: env },
-          status: entry.status,
-          renewalInfo: renewalInfo ?? undefined,
-        };
-      }
+      if (!entry.signedTransactionInfo) continue;
+      const verifier = appleJwsVerifier(env, configuredBundleId());
+      const tx = await verifier.verifyTransaction<AppleTransaction>(entry.signedTransactionInfo);
+      const renewalInfo = entry.signedRenewalInfo
+        ? await verifier.verifyRenewalInfo<AppleRenewalInfo>(entry.signedRenewalInfo)
+        : undefined;
+      return { tx: { ...tx, environment: env }, status: entry.status, renewalInfo };
     }
   }
   return null;

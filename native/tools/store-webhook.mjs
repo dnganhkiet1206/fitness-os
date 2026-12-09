@@ -79,6 +79,7 @@ const out = mkdtempSync(path.join(tmpdir(), 'stwh-'));
 try {
   const fns = [
     '../supabase/functions/_shared/apple.ts',
+    '../supabase/functions/_shared/apple_jws.ts',
     '../supabase/functions/_shared/guard.ts',
     '../supabase/functions/store-webhook/index.ts',
     '../supabase/functions/verify-purchase/index.ts',
@@ -96,13 +97,14 @@ try {
        `Deno` is supplied by the driver. */
   }
 
-  for (const rel of ['_shared/apple.js', '_shared/guard.js', 'store-webhook/index.js', 'verify-purchase/index.js']) {
+  for (const rel of ['_shared/apple.js', '_shared/apple_jws.js', '_shared/guard.js', 'store-webhook/index.js', 'verify-purchase/index.js']) {
     const p = path.join(out, rel);
     writeFileSync(
       p,
       readFileSync(p, 'utf8')
         .replace(/require\("https:\/\/deno\.land\/[^"]+"\)/g, 'require("../shim-serve.cjs")')
         .replace(/require\("https:\/\/esm\.sh\/[^"]+"\)/g, 'require("../shim-supabase.cjs")')
+        .replace(/require\("npm:@apple\/app-store-server-library@[^"]+"\)/g, 'require("../shim-apple-lib.cjs")')
         .replace(/require\("(\.[^"]*?)\.ts"\)/g, 'require("$1.js")'),
     );
   }
@@ -111,6 +113,39 @@ try {
     path.join(out, 'shim-serve.cjs'),
     `let h = null; module.exports = { serve: (fn) => { h = fn; }, _take: () => h };`,
   );
+  /* B4-02: cryptographic JWS verification is proven in Deno tests against a
+     locally generated chain (apple_jws_test.ts); this harness doubles the
+     official library to test handler logic, checking bundle/environment
+     claims the way SignedDataVerifier does. */
+  writeFileSync(
+    path.join(out, 'shim-apple-lib.cjs'),
+    `class VerificationException extends Error { constructor(status) { super('verify'); this.status = status; } }
+     const VerificationStatus = { OK:0, VERIFICATION_FAILURE:1, RETRYABLE_VERIFICATION_FAILURE:2,
+       INVALID_APP_IDENTIFIER:3, INVALID_ENVIRONMENT:4, INVALID_CHAIN_LENGTH:5, INVALID_CERTIFICATE:6, FAILURE:7 };
+     const Environment = { SANDBOX:'Sandbox', PRODUCTION:'Production', XCODE:'Xcode', LOCAL_TESTING:'LocalTesting' };
+     class SignedDataVerifier {
+       constructor(roots, online, env, bundleId, appAppleId) { this.env=env; this.bundleId=bundleId; this.appAppleId=appAppleId; }
+       decode(jws) {
+         const parts = String(jws).split('.');
+         if (parts.length !== 3) throw new VerificationException(1);
+         const header = JSON.parse(Buffer.from(parts[0],'base64url').toString());
+         if (!Array.isArray(header.x5c) || header.x5c.length !== 3) throw new VerificationException(5);
+         return JSON.parse(Buffer.from(parts[1],'base64url').toString());
+       }
+       checkIdentity(bundleId, environment) {
+         if (bundleId !== undefined && bundleId !== this.bundleId) throw new VerificationException(3);
+         if (environment !== undefined && environment !== this.env) throw new VerificationException(4);
+       }
+       async verifyAndDecodeNotification(jws) { const p=this.decode(jws);
+         this.checkIdentity(p.data?.bundleId, p.data?.environment); return p; }
+       async verifyAndDecodeTransaction(jws) { const p=this.decode(jws);
+         this.checkIdentity(p.bundleId, p.environment); return p; }
+       async verifyAndDecodeRenewalInfo(jws) { const p=this.decode(jws);
+         this.checkIdentity(undefined, p.environment); return p; }
+     }
+     module.exports = { SignedDataVerifier, Environment, VerificationException, VerificationStatus };`,
+  );
+
 
   /* An `entitlements` table that refuses what Postgres refuses, and that logs
      every write attempt with how many Apple calls had completed before it —
@@ -157,7 +192,7 @@ try {
     `const PROD = 'https://api.storekit.itunes.apple.com';
      const SBOX = 'https://api.storekit-sandbox.itunes.apple.com';
      const b64u = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
-     const jws = (o) => b64u({ alg: 'ES256', x5c: ['forged'] }) + '.' + b64u({ signedDate: Date.now(), ...o }) + '.' + b64u({ s: 1 });
+     const jws = (o) => b64u({ alg: 'ES256', x5c: ['a','b','c'] }) + '.' + b64u({ signedDate: Date.now(), ...o }) + '.' + b64u({ s: 1 });
      const A = {
        tx: { production: new Map(), sandbox: new Map() },
        latest: { production: new Map(), sandbox: new Map() },
@@ -169,7 +204,7 @@ try {
        },
        notify(type, tx, extra = {}) {
          return { signedPayload: jws({
-           notificationType: type, subtype: extra.subtype, notificationUUID: 'uuid-' + type,
+           notificationType: type, subtype: extra.subtype, notificationUUID: '9ad56bd2-0bc6-42e0-af24-fd996d87a1e6',
            data: { bundleId: extra.bundleId ?? 'com.test', environment: extra.environment ?? 'Production',
                    signedTransactionInfo: tx === null ? undefined : jws(tx) } }) };
        },
@@ -206,7 +241,7 @@ try {
        .privateKey.export({ type: 'pkcs8', format: 'pem' });
      const BASE = { SUPABASE_URL: 'https://x.test', SUPABASE_SERVICE_ROLE_KEY: 'svc', SUPABASE_ANON_KEY: 'anon',
        APPLE_KEY_ID: 'K', APPLE_ISSUER_ID: 'I', APPLE_BUNDLE_ID: 'com.test', APPLE_PRIVATE_KEY: P8,
-       PRODUCT_ID_PLUS: 'com.test.plus', PRODUCT_ID_MAX: 'com.test.max', APPLE_ENV: 'production' };
+       PRODUCT_ID_PLUS: 'com.test.plus', PRODUCT_ID_MAX: 'com.test.max', APPLE_ENV: 'production', APPLE_APP_ID: '1234' };
      let ENV = { ...BASE };
      globalThis.Deno = { env: { get: (k) => ENV[k] } };
 

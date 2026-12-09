@@ -11,6 +11,7 @@ import {
   resolveEntitlementTransaction,
   validateAppleTransactionChain,
 } from "../_shared/apple.ts";
+import { AppleJwsVerificationError } from "../_shared/apple_jws.ts";
 import { corsHeaders, json, requireUser } from "../_shared/guard.ts";
 
 /**
@@ -169,6 +170,12 @@ serve(async (req) => {
   } catch (e) {
     /* Apple could not answer. Nothing was written, and 404 "Transaction not
        found" would be a lie that sends a paying customer to support. */
+    if (e instanceof AppleJwsVerificationError) {
+      console.warn("billing_event category=invalid_event reason=jws_verification");
+      return e.retryable
+        ? json({ error: "Could not verify purchase. Please try again." }, 503)
+        : json({ error: "Transaction could not be verified for this account" }, 400);
+    }
     if (e instanceof AppleConfigurationError) {
       console.error("verify-purchase configuration error");
       return json({ error: "Store not configured" }, 500);
