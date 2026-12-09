@@ -2,6 +2,7 @@ import { assertEquals } from "https://deno.land/std@0.168.0/testing/asserts.ts";
 import {
   type AppleTransaction,
   appleEnvironmentFrom,
+  appleStateChronology,
   entitlementFromProductConfig,
   entitlementFromSubscriptionState,
   tierForProductConfig,
@@ -208,5 +209,27 @@ Deno.test("transaction chain validation requires bundle, environment, and origin
   assertEquals(
     validateAppleTransactionChain(tx(), tx({ originalTransactionId: "orig-2" }), "com.example.app", "production"),
     "invalid_transaction",
+  );
+});
+
+Deno.test("state chronology uses Apple signedDate, latest of tx and renewal info", () => {
+  const now = Date.now();
+  assertEquals(
+    appleStateChronology(tx({ signedDate: now - 1000 }), { signedDate: now }, now),
+    new Date(now).toISOString(),
+  );
+  assertEquals(
+    appleStateChronology(tx({ signedDate: now }), undefined, now),
+    new Date(now).toISOString(),
+  );
+});
+
+Deno.test("missing or far-future chronology fails closed", () => {
+  const now = Date.now();
+  assertEquals(appleStateChronology(tx(), undefined, now), null);
+  assertEquals(appleStateChronology(tx({ signedDate: 0 }), undefined, now), null);
+  assertEquals(
+    appleStateChronology(tx({ signedDate: now + 2 * 86_400_000 }), undefined, now),
+    null,
   );
 });

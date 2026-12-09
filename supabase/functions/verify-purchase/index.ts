@@ -5,6 +5,7 @@ import {
   AppleConfigurationError,
   AppleUnavailableError,
   appleEnvironment,
+  appleStateChronology,
   configuredBundleId,
   entitlementFrom,
   resolveEntitlementTransaction,
@@ -116,6 +117,12 @@ serve(async (req) => {
       return json({ error: "Store not configured" }, 500);
     }
 
+    const eventAt = appleStateChronology(current, renewalInfo);
+    if (!eventAt) {
+      console.warn("billing_event category=invalid_event reason=missing_chronology");
+      return json({ error: "Subscription state unavailable; retry verification" }, 503);
+    }
+
     const admin = createClient(
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
@@ -130,13 +137,26 @@ serve(async (req) => {
       p_tier: tier,
       p_expires_at: expiresAt,
       p_allow_claim: true,
+      p_transaction_id: current.transactionId.trim(),
+      p_event_at: eventAt,
     });
     if (error) {
       console.error("apple entitlement apply failed", error.code ?? "unknown");
       return json({ error: "Could not save entitlement" }, 500);
     }
     if (applied === "ownership_conflict") {
+      console.warn("billing_event category=ownership_conflict");
       return json({ error: "This purchase belongs to another account" }, 409);
+    }
+    if (applied === "stale_event") {
+      // A newer Apple observation already landed; retrying re-fetches
+      // current state instead of reporting this stale one as the answer.
+      console.warn("billing_event category=stale_event_ignored");
+      return json({ error: "Subscription state unavailable; retry verification" }, 503);
+    }
+    if (applied === "duplicate") {
+      console.log("billing_event category=idempotent_retry");
+      return json(ent ? { tier: ent.tier, expires_at: ent.expiresAt } : { tier: "free" });
     }
     if (applied === "sandbox_over_production_blocked") {
       return json({ error: "Sandbox purchase cannot change a production entitlement" }, 409);
@@ -157,7 +177,7 @@ serve(async (req) => {
       console.error("verify-purchase:", e.message);
       return json({ error: "Could not reach the App Store. Please try again." }, 503);
     }
-    console.error("verify-purchase error:", e);
+    console.error("billing_event category=transient_failure", e instanceof Error ? e.name : "unknown");
     return json({ error: "Internal error" }, 500);
   }
 });

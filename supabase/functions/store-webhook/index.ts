@@ -6,6 +6,7 @@ import {
   AppleConfigurationError,
   AppleUnavailableError,
   appleEnvironment,
+  appleStateChronology,
   configuredBundleId,
   decodeJwsPayloadUnverified,
   entitlementFrom,
@@ -73,6 +74,8 @@ const MAX_TXN_ID = 64;
 
 interface NotificationPayload {
   notificationType?: string;
+  /** Unverified hint only; never a dedupe key or logged raw (Phase B4). */
+  notificationUUID?: string;
   subtype?: string;
   data?: {
     signedTransactionInfo?: string;
@@ -185,6 +188,12 @@ serve(async (req) => {
       return json({ error: "product mapping not configured" }, 500);
     }
 
+    const eventAt = appleStateChronology(current, renewalInfo);
+    if (!eventAt) {
+      console.warn("billing_event category=invalid_event reason=missing_chronology");
+      return json({ error: "Subscription state unavailable; retry notification" }, 503);
+    }
+
     const admin = createClient(
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
@@ -201,6 +210,8 @@ serve(async (req) => {
       p_tier: ent?.tier ?? "free",
       p_expires_at: ent?.expiresAt ?? null,
       p_allow_claim: false,
+      p_transaction_id: current.transactionId.trim(),
+      p_event_at: eventAt,
     });
     if (error) {
       if (error.code === "23503" || error.code === "22P02") {
@@ -211,10 +222,20 @@ serve(async (req) => {
       return json({ error: "entitlement apply failed" }, 500);
     }
     if (applied === "unknown_ownership") {
+      console.warn("billing_event category=unknown_ownership");
       return json({ ok: true, ignored: "ownership not established" });
     }
     if (applied === "ownership_conflict") {
+      console.warn("billing_event category=ownership_conflict");
       return json({ ok: true, ignored: "ownership conflict" });
+    }
+    if (applied === "duplicate") {
+      console.log("billing_event category=duplicate_event");
+      return json({ ok: true, tier: ent?.tier ?? "free" });
+    }
+    if (applied === "stale_event") {
+      console.log("billing_event category=stale_event_ignored");
+      return json({ ok: true, ignored: "stale event" });
     }
     if (applied === "sandbox_over_production_blocked") {
       return json({ ok: true, ignored: "sandbox cannot change production entitlement" });
@@ -225,7 +246,7 @@ serve(async (req) => {
     }
 
     console.log(
-      "entitlement updated",
+      "billing_event category=applied",
       payload?.notificationType,
       payload?.subtype,
       ent?.tier ?? "free",
@@ -249,7 +270,7 @@ serve(async (req) => {
        reach this handler, and `Apple credentials not configured` — which is
        what it answered with the private key missing — tells a stranger the
        state of this project's App Store setup for the price of one POST. */
-    console.error("store-webhook error:", e);
+    console.error("billing_event category=transient_failure", e instanceof Error ? e.name : "unknown");
     return json({ error: "Internal error" }, 500);
   }
 });
