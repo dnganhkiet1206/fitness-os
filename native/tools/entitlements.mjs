@@ -251,15 +251,19 @@ try {
        o.tierAfterUnknownProduct = tierOf(A);
 
        /* a subscription with no expiry, and a genuine lifetime purchase */
+       /* A subscription with missing expiry must not create a paid entitlement.
+          Use B, a clean account, so an existing paid row cannot mask a grant. */
        const noExp = { transactionId: 'tx-e', originalTransactionId: 'orig-e', productId: 'com.test.max',
-                       appAccountToken: A, type: 'Auto-Renewable Subscription' };
+                       appAccountToken: B, type: 'Auto-Renewable Subscription' };
        TX.set('tx-e', noExp); LATEST.set('orig-e', noExp);
-       await post(webhook, notify('DID_RENEW', noExp));
-       o.subWithoutExpiry = tierOf(A);
+       const noExpResponse = await post(webhook, notify('DID_RENEW', noExp));
+       o.subWithoutExpiryStatus = noExpResponse.status;
+       o.subWithoutExpiry = tierOf(B);
+       o.existingOwnerPreserved = tierOf(A) === 'max';
        const lifetime = { ...noExp, transactionId: 'tx-f', originalTransactionId: 'orig-f', type: 'Non-Consumable' };
        TX.set('tx-f', lifetime); LATEST.set('orig-f', lifetime);
        await post(webhook, notify('DID_RENEW', lifetime));
-       o.lifetimeForever = foreverOf(A) && tierOf(A) === 'max';
+       o.lifetimeForever = foreverOf(B) && tierOf(B) === 'max';
 
        console.log(JSON.stringify(o));
      })();`,
@@ -329,9 +333,10 @@ try {
       `ghi '${r.tierAfterUnknownProduct}' — product lạ không phải bằng chứng để ghi free`,
   );
   want(
-    r.subWithoutExpiry === 'free',
-    `gói thuê bao không có expiresDate được cấp '${r.subWithoutExpiry}' — ` +
-      'expires_at NULL nghĩa là VĨNH VIỄN với current_tier(), nên một hồi đáp thiếu trường là một tài khoản max trọn đời',
+    r.subWithoutExpiryStatus === 503 && r.subWithoutExpiry === null && r.existingOwnerPreserved,
+    `gói thuê bao không có expiresDate trả HTTP ${r.subWithoutExpiryStatus}, tạo entitlement '${r.subWithoutExpiry}', ` +
+      `existing owner preserved=${r.existingOwnerPreserved} — trạng thái Apple thiếu dữ liệu phải là indeterminate: ` +
+      'không cấp quyền mới, không hạ quyền người đang trả tiền, và yêu cầu retry thay vì ghi free/max vĩnh viễn',
   );
   want(
     r.lifetimeForever,
@@ -449,7 +454,7 @@ console.log(
     'appAccountToken sai dạng hoặc trỏ vào tài khoản đã xoá trả 200 thay vì bắt Apple thử lại nhiều ngày ' +
     'một câu hỏi không bao giờ đổi câu trả lời; server thiếu PRODUCT_ID_* thì TỪ CHỐI GHI và trả 500 ' +
     '(bản đã ship ghi free — một biến môi trường đổi tên là huỷ gói của mọi người đang trả tiền); ' +
-    'gói thuê bao thiếu expiresDate không còn thành max trọn đời, còn mua đứt trọn đời thì vẫn trọn đời. ' +
+    'gói thuê bao thiếu expiresDate nay trả indeterminate/503 và không tạo entitlement, còn mua đứt trọn đời vẫn trọn đời. ' +
     'Cộng với schema: entitlements bật RLS, chỉ có policy SELECT theo auth.uid(), không policy ghi nào; ' +
     'current_tier() đọc auth.uid() và kiểm expires_at; và client chỉ ĐỌC bậc, tự kiểm hạn, rơi về free',
 );

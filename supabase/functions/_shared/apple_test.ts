@@ -2,6 +2,7 @@ import { assertEquals } from "https://deno.land/std@0.168.0/testing/asserts.ts";
 import {
   type AppleTransaction,
   entitlementFromProductConfig,
+  entitlementFromSubscriptionState,
   tierForProductConfig,
 } from "./apple.ts";
 
@@ -67,5 +68,112 @@ Deno.test("known revoked or expired product still resolves to no entitlement", (
   assertEquals(
     entitlementFromProductConfig(tx({ expiresDate: Date.now() - 1 }), PLUS, MAX),
     null,
+  );
+});
+
+
+Deno.test("active and cancelled-but-active subscriptions retain access until expiry", () => {
+  const active = entitlementFromSubscriptionState(tx(), 1, { autoRenewStatus: 1 }, PLUS, MAX);
+  const cancelled = entitlementFromSubscriptionState(tx(), 1, { autoRenewStatus: 0 }, PLUS, MAX);
+  const expected: { tier: "plus" | "max"; expiresAt: string | null } = {
+    tier: "max",
+    expiresAt: new Date(FUTURE).toISOString(),
+  };
+  assertEquals(active, expected);
+  assertEquals(cancelled, expected);
+});
+
+Deno.test("billing retry does not extend access beyond the paid-through expiry", () => {
+  assertEquals(
+    entitlementFromSubscriptionState(tx(), 3, { isInBillingRetryPeriod: true }, PLUS, MAX),
+    { tier: "max", expiresAt: new Date(FUTURE).toISOString() },
+  );
+  assertEquals(
+    entitlementFromSubscriptionState(
+      tx({ expiresDate: Date.now() - 1 }),
+      3,
+      { isInBillingRetryPeriod: true },
+      PLUS,
+      MAX,
+    ),
+    null,
+  );
+});
+
+Deno.test("grace period retains access through Apple's gracePeriodExpiresDate", () => {
+  const graceExpiry = Date.now() + 2 * 86_400_000;
+  assertEquals(
+    entitlementFromSubscriptionState(
+      tx({ expiresDate: Date.now() - 1 }),
+      4,
+      { gracePeriodExpiresDate: graceExpiry },
+      PLUS,
+      MAX,
+    ),
+    { tier: "max", expiresAt: new Date(graceExpiry).toISOString() },
+  );
+});
+
+Deno.test("expired grace period does not retain access", () => {
+  assertEquals(
+    entitlementFromSubscriptionState(
+      tx({ expiresDate: Date.now() - 2 * 86_400_000 }),
+      4,
+      { gracePeriodExpiresDate: Date.now() - 86_400_000 },
+      PLUS,
+      MAX,
+    ),
+    null,
+  );
+});
+
+Deno.test("missing grace metadata or unknown Apple status is indeterminate, not free", () => {
+  assertEquals(
+    entitlementFromSubscriptionState(tx({ expiresDate: Date.now() - 1 }), 4, undefined, PLUS, MAX),
+    "indeterminate",
+  );
+  assertEquals(
+    entitlementFromSubscriptionState(tx(), 99, undefined, PLUS, MAX),
+    "indeterminate",
+  );
+  assertEquals(
+    entitlementFromSubscriptionState(tx(), undefined, undefined, PLUS, MAX),
+    "indeterminate",
+  );
+});
+
+Deno.test("expired and revoked Apple states remove access", () => {
+  assertEquals(entitlementFromSubscriptionState(tx(), 2, undefined, PLUS, MAX), null);
+  assertEquals(entitlementFromSubscriptionState(tx(), 5, undefined, PLUS, MAX), null);
+  assertEquals(
+    entitlementFromSubscriptionState(tx({ revocationDate: Date.now() }), 1, undefined, PLUS, MAX),
+    null,
+  );
+});
+
+Deno.test("auto-renewable transaction without expiry is indeterminate, not a free downgrade", () => {
+  assertEquals(
+    entitlementFromProductConfig(tx({ expiresDate: undefined }), PLUS, MAX),
+    "indeterminate",
+  );
+});
+
+Deno.test("transaction without expiry and missing type is not assumed to be lifetime", () => {
+  assertEquals(
+    entitlementFromProductConfig(tx({ expiresDate: undefined, type: undefined }), PLUS, MAX),
+    "indeterminate",
+  );
+});
+
+Deno.test("non-consumable lifetime purchase can still have no expiry or subscription status", () => {
+  assertEquals(
+    entitlementFromSubscriptionState(
+      tx({ type: "Non-Consumable", expiresDate: undefined }),
+      undefined,
+      undefined,
+      PLUS,
+      MAX,
+    ),
+    { tier: "max", expiresAt: null },
   );
 });

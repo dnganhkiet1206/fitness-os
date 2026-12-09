@@ -136,6 +136,16 @@ interface SubscriptionStatus {
   /** 1 active · 2 expired · 3 billing retry · 4 grace period · 5 revoked */
   status?: number;
   signedTransactionInfo?: string;
+  signedRenewalInfo?: string;
+}
+
+/** Renewal metadata returned alongside Apple's latest subscription transaction. */
+export interface AppleRenewalInfo {
+  /** Unix epoch milliseconds; access may continue through this date in status 4. */
+  gracePeriodExpiresDate?: number;
+  /** 0 means the customer turned off renewal; it does not end current paid access. */
+  autoRenewStatus?: number;
+  isInBillingRetryPeriod?: boolean;
 }
 
 /* `Uint8Array<ArrayBuffer>`, not bare `Uint8Array`: Web Crypto's
@@ -288,11 +298,11 @@ export async function fetchTransaction(transactionId: string): Promise<AppleTran
  * it makes the ordering of notifications stop mattering: every event, early,
  * late or duplicated, resolves to the same current answer.
  *
- * `status` is read only for the log. Whether a billing-retry or grace-period
- * subscription keeps paid access is a product decision nothing in this
- * repository has made, so the entitlement is still decided by the transaction's
- * own `revocationDate` and `expiresDate`, exactly as before — only the
- * transaction it decides on has changed.
+ * The status is part of the entitlement decision, not merely a log field:
+ * active and cancelled-but-active subscriptions retain access through the
+ * transaction expiry; billing retry does not extend paid access by itself;
+ * grace period retains access through Apple's gracePeriodExpiresDate; expired
+ * and revoked states do not grant access.
  *
  * Returns `null` when the product is not a subscription at all (a lifetime
  * purchase has no subscription status), and the caller falls back to the
@@ -301,7 +311,7 @@ export async function fetchTransaction(transactionId: string): Promise<AppleTran
 export async function fetchSubscriptionState(
   originalTransactionId: string,
   env: AppleEnv,
-): Promise<{ tx: AppleTransaction; status?: number } | null> {
+): Promise<{ tx: AppleTransaction; status?: number; renewalInfo?: AppleRenewalInfo } | null> {
   const jwt = await appleJwt();
   const res = await fetch(
     `${HOSTS[env]}/inApps/v1/subscriptions/${encodeURIComponent(originalTransactionId)}`,
@@ -322,7 +332,14 @@ export async function fetchSubscriptionState(
     for (const entry of group.lastTransactions ?? []) {
       if (entry.originalTransactionId !== originalTransactionId) continue;
       const tx = decodeJwsPayloadUnverified<AppleTransaction>(entry.signedTransactionInfo ?? "");
-      if (tx) return { tx: { ...tx, environment: env }, status: entry.status };
+      if (tx) {
+        const renewalInfo = decodeJwsPayloadUnverified<AppleRenewalInfo>(entry.signedRenewalInfo ?? "");
+        return {
+          tx: { ...tx, environment: env },
+          status: entry.status,
+          renewalInfo: renewalInfo ?? undefined,
+        };
+      }
     }
   }
   return null;
@@ -344,14 +361,24 @@ export async function fetchSubscriptionState(
  */
 export async function resolveEntitlementTransaction(
   transactionId: string,
-): Promise<{ identity: AppleTransaction; current: AppleTransaction; status?: number } | null> {
+): Promise<{
+  identity: AppleTransaction;
+  current: AppleTransaction;
+  status?: number;
+  renewalInfo?: AppleRenewalInfo;
+} | null> {
   const identity = await fetchTransaction(transactionId);
   if (!identity) return null;
   const env = (identity.environment as AppleEnv) ?? "production";
   const latest = identity.originalTransactionId
     ? await fetchSubscriptionState(identity.originalTransactionId, env)
     : null;
-  return { identity, current: latest?.tx ?? identity, status: latest?.status };
+  return {
+    identity,
+    current: latest?.tx ?? identity,
+    status: latest?.status,
+    renewalInfo: latest?.renewalInfo,
+  };
 }
 
 /**
@@ -402,7 +429,8 @@ export type EntitlementDecision =
   | { tier: "plus" | "max"; expiresAt: string | null }
   | null
   | "unconfigured"
-  | "unknown_product";
+  | "unknown_product"
+  | "indeterminate";
 
 export function entitlementFromProductConfig(
   tx: AppleTransaction,
@@ -430,9 +458,12 @@ export function entitlementFromProductConfig(
     refused rather than resolved in the customer's favour: the next
     notification, or a restore, writes the real answer.
   */
-  if (!tx.expiresDate && tx.type === "Auto-Renewable Subscription") {
-    console.error("subscription without expiresDate — refusing to grant forever", tx.transactionId);
-    return null;
+  if (!tx.expiresDate && tx.type !== "Non-Consumable") {
+    console.error(
+      "transaction without expiresDate and explicit lifetime type — refusing to grant forever",
+      tx.transactionId,
+    );
+    return "indeterminate";
   }
   return {
     tier,
@@ -440,9 +471,74 @@ export function entitlementFromProductConfig(
   };
 }
 
-export function entitlementFrom(tx: AppleTransaction): EntitlementDecision {
-  return entitlementFromProductConfig(
+/**
+ * Apply Apple's subscription status to the paid-through transaction.
+ *
+ * Status 3 (billing retry) does not create extra paid time: access continues
+ * only until the already-paid transaction expiry unless Apple moves the
+ * subscription into status 4 (grace period). Status 4 uses Apple's explicit
+ * gracePeriodExpiresDate. Status 1 remains entitled until expiry even when
+ * autoRenewStatus is 0 (cancelled but still active).
+ *
+ * An incomplete or unknown status is indeterminate, not evidence of expiry.
+ * Callers must leave the last verified entitlement untouched and retry rather
+ * than writing "free" from incomplete Apple data.
+ */
+export function entitlementFromSubscriptionState(
+  tx: AppleTransaction,
+  status: number | undefined,
+  renewalInfo: AppleRenewalInfo | undefined,
+  plusProductId: string | undefined,
+  maxProductId: string | undefined,
+  now = Date.now(),
+): EntitlementDecision {
+  const tier = tierForProductConfig(tx.productId, plusProductId, maxProductId);
+  if (tier === "unconfigured" || tier === "unknown_product") return tier;
+
+  if (tx.revocationDate || status === 5) return null;
+  if (status !== undefined && ![1, 2, 3, 4, 5].includes(status)) return "indeterminate";
+  if (status === 2) return null;
+
+  if (status === 4) {
+    const graceExpiry = renewalInfo?.gracePeriodExpiresDate;
+    if (
+      typeof tx.expiresDate !== "number" ||
+      !Number.isFinite(tx.expiresDate) ||
+      typeof graceExpiry !== "number" ||
+      !Number.isFinite(graceExpiry)
+    ) {
+      return "indeterminate";
+    }
+    const effectiveExpiry = Math.max(tx.expiresDate, graceExpiry);
+    if (effectiveExpiry <= now) return null;
+    return entitlementFromProductConfig(
+      { ...tx, expiresDate: effectiveExpiry },
+      plusProductId,
+      maxProductId,
+    );
+  }
+
+  // Auto-renewable products must have a recognized Apple status. Falling back
+  // to the event's older transaction could otherwise erase a current renewal.
+  if (status === undefined && tx.type === "Auto-Renewable Subscription") {
+    return "indeterminate";
+  }
+
+  // For status 1 this also preserves cancelled-but-active subscriptions.
+  // For status 3, the existing transaction expiry is the paid-through limit;
+  // billing retry alone is not an entitlement extension.
+  return entitlementFromProductConfig(tx, plusProductId, maxProductId);
+}
+
+export function entitlementFrom(
+  tx: AppleTransaction,
+  status?: number,
+  renewalInfo?: AppleRenewalInfo,
+): EntitlementDecision {
+  return entitlementFromSubscriptionState(
     tx,
+    status,
+    renewalInfo,
     Deno.env.get("PRODUCT_ID_PLUS"),
     Deno.env.get("PRODUCT_ID_MAX"),
   );
