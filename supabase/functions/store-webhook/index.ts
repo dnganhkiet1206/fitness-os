@@ -8,11 +8,15 @@ import {
   appleEnvironment,
   appleStateChronology,
   configuredBundleId,
-  decodeJwsPayloadUnverified,
   entitlementFrom,
   resolveEntitlementTransaction,
   validateAppleTransactionChain,
 } from "../_shared/apple.ts";
+import {
+  AppleJwsVerificationError,
+  appleJwsVerifier,
+  signedPayloadHash,
+} from "../_shared/apple_jws.ts";
 import { corsHeaders, json, readJsonCapped } from "../_shared/guard.ts";
 
 /**
@@ -21,18 +25,14 @@ import { corsHeaders, json, readJsonCapped } from "../_shared/guard.ts";
  * ── this endpoint is unauthenticated, and that is fine ──
  *
  * It has to be: Apple's servers call it and they do not hold a user token. What
- * makes that safe is that **nothing in the request body is believed**. The
- * payload is opened only far enough to find a transaction id, and then the
- * actual state is fetched from Apple over TLS. A forged POST therefore achieves
- * one of two things: an error, or this server re-confirming an entitlement that
- * was already true.
- *
- * The alternative — verifying the JWS signature and trusting the decoded
- * payload — is the usual design and it needs `x5c` chain validation against
- * Apple Root CA G3. That is X.509 parsing in Deno, it is untestable from here,
- * and its failure mode is silent: a chain check that always returns true is
- * indistinguishable from one that works until somebody notices free
- * subscriptions. Re-asking Apple removes the need to get it right.
+ * makes that safe is that **nothing in the request body is believed before
+ * cryptographic verification** (Phase B4-02): the outer notification JWS and
+ * its nested signed transaction are verified against Apple Root CA G3 with
+ * Apple's official library, and only then are the notification UUID (for
+ * deduplication) and transaction id read. The entitlement state itself is
+ * still re-fetched from Apple over TLS and its signed payloads verified too,
+ * so a forged POST is rejected before any state, chronology, or dedupe
+ * record can be influenced.
  *
  * ── what a notification can and cannot do ──
  *
@@ -72,18 +72,6 @@ const MAX_PAYLOAD = 64 * 1024;
 const MAX_BODY = MAX_PAYLOAD + 4 * 1024;
 const MAX_TXN_ID = 64;
 
-interface NotificationPayload {
-  notificationType?: string;
-  /** Unverified hint only; never a dedupe key or logged raw (Phase B4). */
-  notificationUUID?: string;
-  subtype?: string;
-  data?: {
-    signedTransactionInfo?: string;
-    signedRenewalInfo?: string;
-    environment?: string;
-  };
-}
-
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
@@ -103,18 +91,34 @@ serve(async (req) => {
       return json({ error: "Payload too large" }, 413);
     }
 
-    /* Unverified on purpose — see the note above. This is used to find *which*
-       transaction to go and ask about, and for nothing else. */
-    const payload = decodeJwsPayloadUnverified<NotificationPayload>(signed);
-    const txHint = payload?.data?.signedTransactionInfo
-      ? decodeJwsPayloadUnverified<AppleTransaction>(payload.data.signedTransactionInfo)
-      : null;
-
-    const transactionId = txHint?.transactionId;
-    if (typeof transactionId !== "string" || !transactionId || transactionId.length > MAX_TXN_ID) {
-      console.warn("webhook without a usable transaction id", payload?.notificationType);
+    /* B4-02: verify first, read second. Only a verified notification may
+       name a transaction or a dedupe UUID; a forged payload cannot reserve
+       a legitimate notification's UUID or influence any state. */
+    const environment = appleEnvironment();
+    const bundleId = configuredBundleId();
+    const verifier = appleJwsVerifier(environment, bundleId);
+    const payload = await verifier.verifyNotification(signed);
+    const notificationUuid = payload.notificationUUID?.toLowerCase();
+    if (!notificationUuid || !UUID.test(notificationUuid)) {
+      console.warn("billing_event category=invalid_event reason=missing_notification_uuid");
+      return json({ error: "Invalid notification" }, 400);
+    }
+    if (!payload.data?.signedTransactionInfo) {
+      console.log("billing_event category=verified_no_transaction");
       return json({ ok: true, ignored: "no transaction" });
     }
+    const nestedTx = await verifier.verifyTransaction<AppleTransaction>(
+      payload.data.signedTransactionInfo,
+    );
+    if (payload.data.signedRenewalInfo) {
+      await verifier.verifyRenewalInfo(payload.data.signedRenewalInfo);
+    }
+    const transactionId = nestedTx.transactionId;
+    if (typeof transactionId !== "string" || !transactionId || transactionId.length > MAX_TXN_ID) {
+      console.warn("billing_event category=invalid_event reason=no_transaction_id");
+      return json({ ok: true, ignored: "no transaction" });
+    }
+    const notificationHash = await signedPayloadHash(signed);
 
     /*
       The only statement in this function whose answer is trusted — and it asks
@@ -163,8 +167,6 @@ serve(async (req) => {
       return json({ ok: true, ignored: "token is not a user id" });
     }
 
-    const environment = appleEnvironment();
-    const bundleId = configuredBundleId();
     const chain = validateAppleTransactionChain(identity, current, bundleId, environment);
     if (chain !== "valid") {
       console.warn("webhook Apple transaction chain rejected", chain);
@@ -212,6 +214,8 @@ serve(async (req) => {
       p_allow_claim: false,
       p_transaction_id: current.transactionId.trim(),
       p_event_at: eventAt,
+      p_notification_uuid: notificationUuid,
+      p_notification_hash: notificationHash,
     });
     if (error) {
       if (error.code === "23503" || error.code === "22P02") {
@@ -220,6 +224,10 @@ serve(async (req) => {
       }
       console.error("webhook entitlement apply failed", error.code ?? "unknown");
       return json({ error: "entitlement apply failed" }, 500);
+    }
+    if (applied === "notification_conflict") {
+      console.warn("billing_event category=invalid_event reason=notification_uuid_conflict");
+      return json({ error: "Invalid notification" }, 400);
     }
     if (applied === "unknown_ownership") {
       console.warn("billing_event category=unknown_ownership");
@@ -245,10 +253,12 @@ serve(async (req) => {
       return json({ error: "entitlement apply failed" }, 500);
     }
 
+    const safeLabel = (v: string | undefined) =>
+      v && /^[A-Z][A-Z_]{0,63}$/.test(v) ? v : "-";
     console.log(
       "billing_event category=applied",
-      payload?.notificationType,
-      payload?.subtype,
+      safeLabel(payload.notificationType),
+      safeLabel(payload.subtype),
       ent?.tier ?? "free",
       "status",
       status ?? "-",
@@ -258,6 +268,15 @@ serve(async (req) => {
     /* Apple could not be reached or could not answer. Nothing has been written,
        and 503 is the one honest reply: it is not this notification's fault, and
        a resend is exactly what should happen. */
+    if (e instanceof AppleJwsVerificationError) {
+      // Forged/wrong-identity payloads mutate nothing. Retryable revocation
+      // failures ask Apple to resend (503); permanent rejections answer 400
+      // (Apple retries 40x, so a fixed config can still recover).
+      console.warn("billing_event category=invalid_event reason=jws_verification");
+      return e.retryable
+        ? json({ error: "Verification unavailable; retry notification" }, 503)
+        : json({ error: "Invalid notification" }, 400);
+    }
     if (e instanceof AppleConfigurationError) {
       console.error("store-webhook configuration error");
       return json({ error: "Store not configured" }, 500);

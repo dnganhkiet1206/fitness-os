@@ -168,14 +168,23 @@ function asksApple(code) {
   if (!/appAccountToken/.test(code)) {
     problems.push(`${HOOK}: không lấy chủ sở hữu từ appAccountToken của Apple`);
   }
-  /* The decode helper is named "unverified" so a reader cannot mistake it for a
-     signature check. If that name disappears, the reason it is safe disappears
-     with it. */
+  /* B4-02: every Apple JWS is cryptographically verified with Apple's
+     official library before any claim is read. An unverified decode helper
+     returning to the billing path would silently reopen forged-webhook
+     state mutation, so its absence is the invariant now. */
   const apple = read(APPLE);
-  if (!/export function decodeJwsPayloadUnverified/.test(apple) || !/decodeJwsPayloadUnverified\s*[<(]/.test(code)) {
+  const jws = read(APPLE.replace('apple.ts', 'apple_jws.ts'));
+  if (/decodeJwsPayloadUnverified/.test(apple) || /decodeJwsPayloadUnverified/.test(code)) {
     problems.push(
-      `${APPLE}: hàm giải mã JWS phải mang tên "Unverified" — ` +
-        'nếu không, người đọc sau sẽ tưởng chữ ký đã được kiểm và bắt đầu tin vào nó',
+      `${APPLE}: giải mã JWS chưa verify quay lại đường billing — ` +
+        'payload giả mạo sẽ lại ảnh hưởng được entitlement/ownership/chronology',
+    );
+  }
+  if (!/@apple\/app-store-server-library@\d+\.\d+\.\d+/.test(jws) ||
+      !/verifyAndDecodeNotification/.test(jws) ||
+      !/verifyNotification\(/.test(code)) {
+    problems.push(
+      'B4-02: webhook phải verify outer JWS bằng thư viện chính thức của Apple (ghim phiên bản) trước khi đọc payload',
     );
   }
 }
