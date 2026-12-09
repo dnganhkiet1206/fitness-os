@@ -30,7 +30,14 @@ public enum TrainingCaution: Sendable, Hashable {
   ///   - today: the plan's date; recovery for another day is stale and ignored.
   public static func assess(recovery: DailyPlan.Recovery?, ill: Bool, today: LocalDate) -> TrainingCaution {
     if ill { return .rest(.ill) }
-    guard let r = recovery, r.date == today, r.confident else { return .unknown }
+    guard let r = recovery, r.date == today else { return .unknown }
+    // A high soreness report directly lowers today's intensity even when the
+    // broader readiness score lacks enough data for confidence.
+    if r.signals.contains(where: {
+      if case .highSoreness = $0 { return true }
+      return false
+    }) { return .lighter(r.signals) }
+    guard r.confident else { return .unknown }
     if r.suggestsLighter(today: today) { return .lighter(r.signals) }
     return .none
   }

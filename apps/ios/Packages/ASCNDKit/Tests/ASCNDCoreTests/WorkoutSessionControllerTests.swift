@@ -47,6 +47,138 @@ struct WorkoutSessionControllerTests {
     #expect(!c.canFinish)
   }
 
+  @Test func adoptedRemotePlannedRpeStaysPlannedAcrossAppendAndReload() async throws {
+    let remote = JSONValue.object([
+      "id": .string("remote-planned"),
+      "date_time": .string("2026-10-05T07:00:00.000Z"),
+      "session_rpe": .number(8),
+      "session_rpe_source": .string("planned"),
+      "sets": .array([.object([
+        "exerciseName": .string("Bench Press"), "weight": .number(60), "reps": .number(8),
+        "rpe": .number(8), "rpe_actual": .bool(false)
+      ])])
+    ])
+    let store = InMemoryWorkoutStore()
+    let first = WorkoutSessionController(
+      plan: .init(date: today, templateId: "tpl-push", templateName: "Push A", rows: [bench1, bench2]),
+      userId: "u1", store: store, clock: clock, timeZone: saigon,
+      loggedElsewhere: true, remoteSessions: [remote])
+    await first.load()
+    #expect(first.progress.rpe["b1"] == nil, "planned RPE must not enter the user override map")
+    #expect(first.progress.remotePlannedRpe["b1"] == 8)
+    let adopted = WorkoutDay.sessionSets([bench1], first.progress)
+    #expect(adopted.first?.rpe == 8, "keep the exact RPE stored on the remote session")
+    #expect(adopted.first?.rpeIsActual == false)
+
+    let reopened = await controller(store, rows: [bench1, bench2])
+    #expect(reopened.progress.rpe["b1"] == nil)
+    #expect(reopened.progress.remotePlannedRpe["b1"] == 8)
+    await reopened.setRepsText("8", for: "b2")
+    #expect(await reopened.toggle("b2"))
+    _ = try await reopened.append()
+    let revised = try #require(await store.outbox.last)
+    #expect(revised.payload["session_rpe_source"] == .string("planned"))
+    guard case .array(let sets)? = revised.payload["sets"] else {
+      Issue.record("revised sets missing")
+      return
+    }
+    #expect(sets.first?["rpe"] == .number(8))
+    #expect(sets.first?["rpe_actual"] == .bool(false))
+  }
+
+  @Test func adoptedRemoteActualSetRpeRemainsActualAcrossRevision() async throws {
+    let remote = JSONValue.object([
+      "id": .string("remote-actual"),
+      "date_time": .string("2026-10-05T07:00:00.000Z"),
+      "session_rpe": .number(9),
+      "session_rpe_source": .string("actual"),
+      "sets": .array([.object([
+        "exerciseName": .string("Bench Press"), "weight": .number(60), "reps": .number(8),
+        "rpe": .number(9), "rpe_actual": .bool(true)
+      ])])
+    ])
+    let store = InMemoryWorkoutStore()
+    let first = WorkoutSessionController(
+      plan: .init(date: today, templateId: "tpl-push", templateName: "Push A", rows: [bench1, bench2]),
+      userId: "u1", store: store, clock: clock, timeZone: saigon,
+      loggedElsewhere: true, remoteSessions: [remote])
+    await first.load()
+    #expect(first.progress.rpe["b1"] == 9)
+    #expect(first.progress.remotePlannedRpe["b1"] == nil)
+    #expect(first.progress.remoteUnknownRpe["b1"] == nil)
+    let reopened = await controller(store, rows: [bench1, bench2])
+    await reopened.setRepsText("8", for: "b2")
+    #expect(await reopened.toggle("b2"))
+    _ = try await reopened.append()
+    let revised = try #require(await store.outbox.last)
+    #expect(revised.payload["session_rpe_source"] == .string("actual"))
+    guard case .array(let sets)? = revised.payload["sets"] else {
+      Issue.record("revised sets missing")
+      return
+    }
+    #expect(sets.first?["rpe_actual"] == .bool(true))
+  }
+
+  @Test func adoptedLegacySetRpeRemainsUnknownAcrossRevision() async throws {
+    let remote = JSONValue.object([
+      "id": .string("remote-legacy"),
+      "date_time": .string("2026-10-05T07:00:00.000Z"),
+      "session_rpe": .number(8),
+      "sets": .array([.object([
+        "exerciseName": .string("Bench Press"), "weight": .number(60), "reps": .number(8),
+        "rpe": .number(8)
+      ])])
+    ])
+    let store = InMemoryWorkoutStore()
+    let first = WorkoutSessionController(
+      plan: .init(date: today, templateId: "tpl-push", templateName: "Push A", rows: [bench1, bench2]),
+      userId: "u1", store: store, clock: clock, timeZone: saigon,
+      loggedElsewhere: true, remoteSessions: [remote])
+    await first.load()
+    #expect(first.progress.rpe["b1"] == nil)
+    #expect(first.progress.remotePlannedRpe["b1"] == nil)
+    #expect(first.progress.remoteUnknownRpe["b1"] == 8)
+    let reopened = await controller(store, rows: [bench1, bench2])
+    await reopened.setRepsText("8", for: "b2")
+    #expect(await reopened.toggle("b2"))
+    _ = try await reopened.append()
+    let revised = try #require(await store.outbox.last)
+    #expect(revised.payload["session_rpe_source"] == .null)
+    guard case .array(let sets)? = revised.payload["sets"] else {
+      Issue.record("revised sets missing")
+      return
+    }
+    #expect(sets.first?["rpe"] == .number(8))
+    #expect(sets.first?["rpe_actual"] == nil)
+  }
+
+  @Test func adoptedSelfReportedSessionRpeSurvivesRevisionAndReload() async throws {
+    let remote = JSONValue.object([
+      "id": .string("remote-self-reported"),
+      "date_time": .string("2026-10-05T07:00:00.000Z"),
+      "session_rpe": .number(9),
+      "session_rpe_source": .string("self_reported"),
+      "sets": .array([.object([
+        "exerciseName": .string("Bench Press"), "weight": .number(60), "reps": .number(8),
+        "rpe": .number(7), "rpe_actual": .bool(false)
+      ])])
+    ])
+    let store = InMemoryWorkoutStore()
+    let first = WorkoutSessionController(
+      plan: .init(date: today, templateId: "tpl-push", templateName: "Push A", rows: [bench1, bench2]),
+      userId: "u1", store: store, clock: clock, timeZone: saigon,
+      loggedElsewhere: true, remoteSessions: [remote])
+    await first.load()
+    #expect(first.progress.rpe["b1"] == nil)
+    let reopened = await controller(store, rows: [bench1, bench2])
+    await reopened.setRepsText("8", for: "b2")
+    #expect(await reopened.toggle("b2"))
+    _ = try await reopened.append()
+    let revised = try #require(await store.outbox.last)
+    #expect(revised.payload["session_rpe"] == .number(9))
+    #expect(revised.payload["session_rpe_source"] == .string("self_reported"))
+  }
+
   /// Kill app giữa buổi: controller mới trên cùng store mở lại đúng chỗ.
   @Test func restoresAfterKill() async {
     let store = InMemoryWorkoutStore()
@@ -153,6 +285,39 @@ struct WorkoutSessionControllerTests {
     await c.toggle("p1")
     #expect(events.map(\.0) == [.start(seconds: 90), .cancel, .cancel])
     #expect(events.map(\.1) == ["b2", "b2", nil])
+  }
+
+  @Test func perSetRpeRequiresACompletedSet() async {
+    let c = await controller(InMemoryWorkoutStore())
+    #expect(await c.setRpe(8, for: "b1") == false)
+    #expect(c.progress.rpe["b1"] == nil)
+    #expect(await c.toggle("b1"))
+    #expect(await c.setRpe(8, for: "b1"))
+    #expect(c.progress.rpe["b1"] == 8)
+  }
+
+  @Test func legacyDraftRpeOnAnIncompleteSetIsNotRestoredAsActual() async {
+    var progress = DayProgress()
+    progress.rpe["b1"] = 9
+    let key = DayProgressStore.key(date: today, templateId: "tpl-push")
+    let store = InMemoryWorkoutStore(days: [key: DayState(progress: progress)])
+    let c = await controller(store, rows: [bench1])
+    #expect(c.progress.rpe["b1"] == nil)
+  }
+
+  @Test func legacyCompletedDraftRpeIsRetainedAsUnknownNotActual() async {
+    var progress = DayProgress()
+    progress.done["b1"] = true
+    progress.rpe["b1"] = 9
+    let key = DayProgressStore.key(date: today, templateId: "tpl-push")
+    let store = InMemoryWorkoutStore(days: [key: DayState(progress: progress)])
+    let c = await controller(store, rows: [bench1])
+    #expect(c.progress.rpe["b1"] == nil)
+    #expect(c.progress.remoteUnknownRpe["b1"] == 9)
+    let set = WorkoutDay.sessionSets([bench1], c.progress).first
+    #expect(set?.rpe == 9)
+    #expect(set?.rpeIsActual == false)
+    #expect(set?.rpeIsKnown == false)
   }
 
   @Test func restIsClampedAndRpeValidated() async {
@@ -622,6 +787,8 @@ struct RemoveLoggedSetTests {
     #expect(outbox.map(\.id) == [first.sessionId, "\(first.sessionId)@r1"])
     #expect(outbox[1].kind == WorkoutSessionRecord.revisionKind)
     #expect(sets(outbox[1]) == 1)
+    #expect(outbox[0].payload["session_rpe_source"] == .string("actual"))
+    #expect(outbox[1].payload["session_rpe_source"] == .string("actual"))
     #expect(outbox[1].payload["session_rpe"] == .number(9), "gỡ set không đổi cảm nhận của buổi")
     #expect(outbox[1].payload["volume_load"] == .number(480))
     #expect(outbox[1].payload["date_time"] == outbox[0].payload["date_time"])

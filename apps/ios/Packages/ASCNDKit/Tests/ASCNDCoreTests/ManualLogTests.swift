@@ -106,6 +106,7 @@ struct ManualLogTests {
     #expect(e.payload["template_id"] == .null)
     #expect(e.payload["template_name"]?.stringValue == "Evening pump")
     #expect(e.payload["session_rpe"]?.doubleValue == 9)
+    #expect(e.payload["session_rpe_source"] == .string("self_reported"))
     #expect(e.payload["volume_load"]?.doubleValue == 150)
     guard case .array(let sets)? = e.payload["sets"], sets.count == 1 else {
       Issue.record("sets")
@@ -117,6 +118,18 @@ struct ManualLogTests {
     await h.flow.settled()
     #expect(h.flow.today.trained.contains(monday))
     #expect(h.enqueued.map(\.id) == [e.id])
+  }
+
+  @Test func untouchedDefaultRpeIsNotCountedAsReportedEffort() async throws {
+    let h = Harness()
+    await h.flow.start()
+    let log = await h.open()
+    await log.setName("Quick workout")
+    await fill(log, 0, "Curl", "10", "10")
+    let _ = try await log.save()
+    let entry = try #require(await h.store.outbox.last)
+    #expect(entry.payload["session_rpe"] == .number(7))
+    #expect(entry.payload["session_rpe_source"] == .string("planned"))
   }
 
   /// Hồ sơ lbs (#527 1.9-C, `log-workout.tsx:103` / `:481` / `:618`): flow đưa

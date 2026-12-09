@@ -51,6 +51,8 @@ public enum DailyPlan {
     case lowHRV(percentBelow: Int)
     /// Nhịp tim nghỉ cao hơn trung bình 28 ngày, theo nhịp/phút.
     case highRestingHR(bpmAbove: Int)
+    /// User-reported muscle soreness at/above the caution threshold (1–10).
+    case highSoreness(score: Int)
   }
 
   /// Buổi kế tiếp trong lịch sau hôm nay.

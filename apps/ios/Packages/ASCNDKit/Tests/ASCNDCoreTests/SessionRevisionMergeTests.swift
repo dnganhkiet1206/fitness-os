@@ -121,6 +121,32 @@ struct SessionRevisionMergeTests {
     #expect(f["id"] == nil, "chỉ cập nhật cột của buổi, không ghi cả hàng")
   }
 
+  @Test func keyIgnoresRpeProvenanceMetadata() {
+    let legacy = set(a, 60, 8, index: 1)
+    guard case .object(var current) = legacy else { Issue.record("set"); return }
+    current["rpe_actual"] = .bool(true)
+    #expect(SessionRevisionMerge.key(legacy) == SessionRevisionMerge.key(.object(current)))
+  }
+
+  @Test func revisionCarriesWinningRpeProvenance() {
+    let base = JSONValue.array([set(a, 60, 8, index: 1)])
+    var server = row([set(a, 60, 8, index: 1), set(c, 50, 10, index: 2)], rpe: 8)
+    var local = row([set(a, 60, 8, index: 1)], rpe: 8)
+    if case .object(var value) = server {
+      value["session_rpe_source"] = .string("planned")
+      server = .object(value)
+    }
+    if case .object(var value) = local {
+      value["session_rpe_source"] = .string("self_reported")
+      local = .object(value)
+    }
+    guard case .update(let fields) = SessionRevisionMerge.merge(server: server, base: base, local: local) else {
+      Issue.record("không phải update")
+      return
+    }
+    #expect(fields["session_rpe_source"] == .string("self_reported"))
+  }
+
   /// So set theo nội dung, không theo `setIndex` (đánh số lại sau mỗi lần sửa).
   @Test func keyIgnoresSetIndex() {
     #expect(SessionRevisionMerge.key(set(a, 60, 8, index: 1)) == SessionRevisionMerge.key(set(a, 60, 8, index: 5)))

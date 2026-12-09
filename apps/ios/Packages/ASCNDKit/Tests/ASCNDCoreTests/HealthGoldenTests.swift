@@ -66,7 +66,22 @@ struct HealthGoldenTests {
             start: try #require(Self.ms($0["startDate"])), end: try #require(Self.ms($0["endDate"])),
             value: $0["value"]?.intValue ?? -1, externalUUID: Self.external($0))
         })
-      #expect(Self.sleepJSON(sleep) == e["sleep"], "\(label): giấc ngủ")
+      // Intentional divergence from RN: bed/wake are the asleep span, not the
+      // outer awake/in-bed boundaries. Everything else still matches golden,
+      // and the asleep span must lie inside RN's outer span.
+      if let sleep, let expected = e["sleep"], expected != .null {
+        var got = Self.sleepJSON(sleep)
+        if case .object(var fields) = got {
+          fields["bedtime"] = expected["bedtime"]
+          fields["waketime"] = expected["waketime"]
+          got = .object(fields)
+        }
+        #expect(got == expected, "\(label): giấc ngủ")
+        #expect(sleep.bedtime >= (expected["bedtime"]?.stringValue ?? ""), "\(label): bedtime trong span RN")
+        #expect(sleep.waketime <= (expected["waketime"]?.stringValue ?? "~"), "\(label): waketime trong span RN")
+      } else {
+        #expect(Self.sleepJSON(sleep) == e["sleep"], "\(label): giấc ngủ")
+      }
 
       func reading(_ id: String) -> HealthData.Reading? {
         guard let s = f["latest"]?[id], s != .null, let q = s["quantity"]?.doubleValue, let at = Self.ms(s["startDate"]) else {
@@ -113,7 +128,12 @@ struct HealthGoldenTests {
       let rnNoBio = HealthData.touchedDays(bio: [], sleep: sleep, workouts: workouts, today: today, in: tz)
       let bioDays = Set(rows.compactMap { EpochMillis(iso8601: $0.dateTime).map { LocalDate($0, in: tz) } })
       #expect(Set(touched) == Set(rnNoBio).union(bioDays), "\(label): ngày bị chạm = ngày thật của từng mẫu")
-      if bio == nil {
+      // Golden touched-days use RN's outer waketime; when the asleep span
+      // ends on an earlier local day, that day legitimately moves too (the
+      // set equality above still pins touched to its real sources).
+      let nativeWakeDay = sleep.flatMap { EpochMillis(iso8601: $0.waketime) }.map { LocalDate($0, in: tz) }
+      let goldenWakeDay = Self.ms(e["sleep"]?["waketime"]).map { LocalDate($0, in: tz) }
+      if bio == nil, nativeWakeDay == goldenWakeDay {
         #expect(JSONValue.array(touched.map { .string($0.description) }) == e["touched"], "\(label): ngày bị chạm")
       }
 
@@ -137,5 +157,55 @@ struct HealthGoldenTests {
       checked += 1
     }
     #expect(checked >= 200)
+  }
+}
+
+
+struct HealthSleepOverlapTests {
+  @Test func overlappingSourcesDoNotDoubleSleepDuration() throws {
+    let start = try #require(EpochMillis(iso8601: "2026-12-08T22:00:00Z"))
+    let sleep = HealthData.lastNight([
+      .init(start: start, end: try #require(EpochMillis(iso8601: "2026-12-09T06:00:00Z")), value: 1, externalUUID: nil),
+      .init(start: try #require(EpochMillis(iso8601: "2026-12-08T23:00:00Z")),
+            end: try #require(EpochMillis(iso8601: "2026-12-09T05:00:00Z")), value: 1, externalUUID: nil),
+    ])
+    #expect(sleep?.asleepMin == 480)
+    #expect(sleep?.bedtime.contains("T22:00:00") == true)
+    #expect(sleep?.waketime.contains("T06:00:00") == true)
+  }
+
+  @Test func conflictingStageIntervalsNeverExceedTotalSleep() throws {
+    let samples = [
+      HealthData.SleepSample(
+        start: try #require(EpochMillis(iso8601: "2026-12-08T22:00:00Z")),
+        end: try #require(EpochMillis(iso8601: "2026-12-09T02:00:00Z")), value: 3, externalUUID: nil),
+      HealthData.SleepSample(
+        start: try #require(EpochMillis(iso8601: "2026-12-08T23:00:00Z")),
+        end: try #require(EpochMillis(iso8601: "2026-12-09T03:00:00Z")), value: 4, externalUUID: nil),
+      HealthData.SleepSample(
+        start: try #require(EpochMillis(iso8601: "2026-12-09T03:00:00Z")),
+        end: try #require(EpochMillis(iso8601: "2026-12-09T06:00:00Z")), value: 5, externalUUID: nil),
+    ]
+    let sleep = try #require(HealthData.lastNight(samples))
+    let stages = (sleep.deepMin ?? 0) + (sleep.lightMin ?? 0) + (sleep.remMin ?? 0)
+    #expect(stages <= sleep.asleepMin)
+    #expect(sleep.asleepMin == 480)
+  }
+
+  @Test func awakeAndInBedEdgesDoNotStretchSleepSpan() throws {
+    func sample(_ start: String, _ end: String, _ value: Int) throws -> HealthData.SleepSample {
+      .init(
+        start: try #require(EpochMillis(iso8601: start)), end: try #require(EpochMillis(iso8601: end)),
+        value: value, externalUUID: nil)
+    }
+    let sleep = try #require(HealthData.lastNight([
+      try sample("2026-12-08T21:30:00Z", "2026-12-08T22:00:00Z", 0),
+      try sample("2026-12-08T22:00:00Z", "2026-12-09T06:00:00Z", 1),
+      try sample("2026-12-09T06:00:00Z", "2026-12-09T06:30:00Z", 2),
+    ]))
+    #expect(sleep.bedtime.contains("T22:00:00"))
+    #expect(sleep.waketime.contains("T06:00:00"))
+    // Legacy identity basis is retained for already-stored rows.
+    #expect(sleep.externalId.contains("T21:30:00"))
   }
 }

@@ -9,6 +9,12 @@ import HealthKit
 final class HealthKitSource: @unchecked Sendable {
   private let store = HKHealthStore()
 
+  /// A successful empty result and a failed query are not interchangeable.
+  private struct QueryResult<Value: Sendable>: Sendable {
+    let value: Value
+    let failed: Bool
+  }
+
   var isAvailable: Bool { HKHealthStore.isHealthDataAvailable() }
 
   /// Bộ loại đọc từ trước 17/10 — "đã kết nối" vẫn tính theo bộ này, để người
@@ -123,8 +129,10 @@ final class HealthKitSource: @unchecked Sendable {
     }
     async let height = latest(.height, .meterUnit(with: .centi), since: EpochMillis(Date(timeIntervalSince1970: 0)))
     async let weight = latest(.bodyMass, .gramUnit(with: .kilo), since: EpochMillis(Date(timeIntervalSince1970: 0)))
-    out.heightCm = await height?.value
-    out.weightKg = await weight?.value
+    let heightResult = await height
+    let weightResult = await weight
+    out.heightCm = heightResult.value?.value
+    out.weightKg = weightResult.value?.value
     return out
   }
 
@@ -174,25 +182,39 @@ final class HealthKitSource: @unchecked Sendable {
     let stepStart = start(w.stepHistoryStart)
     let weightSince = start(now - Int64(HealthData.weightDays) * 86_400_000)
     let waterSince = start(now - Int64(HealthData.waterDays) * 86_400_000)
-    async let hr = latest(.restingHeartRate, .count().unitDivided(by: .minute()), since: weekAgo)
-    async let hrv = latest(.heartRateVariabilitySDNN, .secondUnit(with: .milli), since: weekAgo)
-    async let spo2 = latest(.oxygenSaturation, .percent(), since: weekAgo)
-    async let resp = latest(.respiratoryRate, .count().unitDivided(by: .minute()), since: weekAgo)
-    async let steps = total(.stepCount, .count(), from: w.todayStart, to: now)
-    async let kcal = total(.activeEnergyBurned, .kilocalorie(), from: w.todayStart, to: now)
-    async let minutes = total(.appleExerciseTime, .minute(), from: w.todayStart, to: now)
-    async let sleep = sleepSamples(since: sleepSince, to: now)
-    async let workouts = workoutSamples(since: weekAgo, to: now)
-    async let buckets = stepBuckets(anchor: w.todayStart, from: stepStart, to: now)
-    async let weights = weightSamples(since: weightSince, to: now)
-    async let water = waterSamples(since: waterSince, to: now)
+    async let hrTask = latest(.restingHeartRate, .count().unitDivided(by: .minute()), since: weekAgo)
+    async let hrvTask = latest(.heartRateVariabilitySDNN, .secondUnit(with: .milli), since: weekAgo)
+    async let spo2Task = latest(.oxygenSaturation, .percent(), since: weekAgo)
+    async let respTask = latest(.respiratoryRate, .count().unitDivided(by: .minute()), since: weekAgo)
+    async let stepsTask = total(.stepCount, .count(), from: w.todayStart, to: now)
+    async let kcalTask = total(.activeEnergyBurned, .kilocalorie(), from: w.todayStart, to: now)
+    async let minutesTask = total(.appleExerciseTime, .minute(), from: w.todayStart, to: now)
+    async let sleepTask = sleepSamples(since: sleepSince, to: now)
+    async let workoutsTask = workoutSamples(since: weekAgo, to: now)
+    async let bucketsTask = stepBuckets(anchor: w.todayStart, from: stepStart, to: now)
+    async let weightsTask = weightSamples(since: weightSince, to: now)
+    async let waterTask = waterSamples(since: waterSince, to: now)
+
+    let hr = await hrTask, hrv = await hrvTask, spo2 = await spo2Task, resp = await respTask
+    let steps = await stepsTask, kcal = await kcalTask, minutes = await minutesTask
+    let sleep = await sleepTask, workouts = await workoutsTask, buckets = await bucketsTask
+    let weights = await weightsTask, water = await waterTask
+    var failures: [String] = []
+    if [hr.failed, hrv.failed, spo2.failed, resp.failed].contains(true) { failures.append("nCxHealthSyncPartBio") }
+    if sleep.failed { failures.append("nCxHealthSyncPartSleep") }
+    if workouts.failed { failures.append("nCxHealthSyncPartWorkouts") }
+    if steps.failed || kcal.failed || minutes.failed { failures.append("nCxHealthSyncPartToday") }
+    if buckets.failed { failures.append("nCxHealthSyncPartSteps") }
+    if weights.failed { failures.append("nCxHealthSyncPartWeight") }
+    if water.failed { failures.append("nCxHealthSyncPartWater") }
     return HealthSync.Snapshot(
-      bio: HealthData.biometricRows(hr: await hr, hrv: await hrv, spo2: await spo2, resp: await resp),
-      steps: HealthData.total(await steps), activeKcal: HealthData.total(await kcal),
-      exerciseMinutes: HealthData.total(await minutes), sleep: HealthData.lastNight(await sleep),
-      workouts: HealthData.workouts(await workouts),
-      stepDays: HealthData.dailySteps(await buckets, today: LocalDate(now, in: tz), in: tz),
-      weighIns: HealthData.weighIns(await weights, in: tz), water: HealthData.waterRows(await water, in: tz))
+      bio: HealthData.biometricRows(hr: hr.value, hrv: hrv.value, spo2: spo2.value, resp: resp.value),
+      steps: HealthData.total(steps.value), activeKcal: HealthData.total(kcal.value),
+      exerciseMinutes: HealthData.total(minutes.value), sleep: HealthData.lastNight(sleep.value),
+      workouts: HealthData.workouts(workouts.value),
+      stepDays: HealthData.dailySteps(buckets.value, today: LocalDate(now, in: tz), in: tz),
+      weighIns: HealthData.weighIns(weights.value, in: tz), water: HealthData.waterRows(water.value, in: tz),
+      readFailures: failures)
   }
 
   // MARK: - Truy vấn
@@ -204,52 +226,57 @@ final class HealthKitSource: @unchecked Sendable {
   private func samples<T: Sendable>(
     _ type: HKSampleType, predicate: NSPredicate, limit: Int, ascending: Bool,
     map: @escaping (HKSample) -> T?
-  ) async -> [T] {
+  ) async -> QueryResult<[T]> {
     // `map` chỉ chạy một lần trong callback của truy vấn, chỉ đọc mẫu được trao.
     nonisolated(unsafe) let map = map
     return await withCheckedContinuation { cont in
       let q = HKSampleQuery(
         sampleType: type, predicate: predicate, limit: limit,
         sortDescriptors: [NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: ascending)]
-      ) { _, results, _ in cont.resume(returning: (results ?? []).compactMap(map)) }
-      store.execute(q)
-    }
-  }
-
-  private func latest(_ id: HKQuantityTypeIdentifier, _ unit: HKUnit, since: EpochMillis) async -> HealthData.Reading? {
-    let p = HKQuery.predicateForSamples(withStart: since.date, end: nil)
-    return await samples(HKQuantityType(id), predicate: p, limit: 1, ascending: false) { (sample: HKSample) -> HealthData.Reading? in
-      guard let s = sample as? HKQuantitySample, s.quantity.is(compatibleWith: unit) else { return nil }
-      return HealthData.Reading(value: s.quantity.doubleValue(for: unit), at: EpochMillis(s.startDate), uuid: s.uuid.uuidString)
-    }.first
-  }
-
-  private func total(_ id: HKQuantityTypeIdentifier, _ unit: HKUnit, from: EpochMillis, to: EpochMillis) async -> Double? {
-    await withCheckedContinuation { cont in
-      let q = HKStatisticsQuery(
-        quantityType: HKQuantityType(id), quantitySamplePredicate: HKQuery.predicateForSamples(withStart: from.date, end: to.date),
-        options: .cumulativeSum
-      ) { _, stats, _ in cont.resume(returning: stats?.sumQuantity()?.doubleValue(for: unit)) }
-      store.execute(q)
-    }
-  }
-
-  private func stepBuckets(anchor: EpochMillis, from: EpochMillis, to: EpochMillis) async -> [HealthData.StepBucket] {
-    await withCheckedContinuation { cont in
-      let q = HKStatisticsCollectionQuery(
-        quantityType: HKQuantityType(.stepCount), quantitySamplePredicate: HKQuery.predicateForSamples(withStart: from.date, end: to.date),
-        options: .cumulativeSum, anchorDate: anchor.date, intervalComponents: DateComponents(day: 1))
-      q.initialResultsHandler = { _, collection, _ in
-        let out = (collection?.statistics() ?? []).map {
-          HealthData.StepBucket(start: EpochMillis($0.startDate), sum: $0.sumQuantity()?.doubleValue(for: .count()))
-        }
-        cont.resume(returning: out)
+      ) { _, results, error in
+        cont.resume(returning: QueryResult(value: (results ?? []).compactMap(map), failed: error != nil))
       }
       store.execute(q)
     }
   }
 
-  private func sleepSamples(since: EpochMillis, to: EpochMillis) async -> [HealthData.SleepSample] {
+  private func latest(_ id: HKQuantityTypeIdentifier, _ unit: HKUnit, since: EpochMillis) async -> QueryResult<HealthData.Reading?> {
+    let p = HKQuery.predicateForSamples(withStart: since.date, end: nil)
+    let result = await samples(HKQuantityType(id), predicate: p, limit: 1, ascending: false) { (sample: HKSample) -> HealthData.Reading? in
+      guard let s = sample as? HKQuantitySample, s.quantity.is(compatibleWith: unit) else { return nil }
+      return HealthData.Reading(value: s.quantity.doubleValue(for: unit), at: EpochMillis(s.startDate), uuid: s.uuid.uuidString)
+    }
+    return QueryResult(value: result.value.first, failed: result.failed)
+  }
+
+  private func total(_ id: HKQuantityTypeIdentifier, _ unit: HKUnit, from: EpochMillis, to: EpochMillis) async -> QueryResult<Double?> {
+    await withCheckedContinuation { cont in
+      let q = HKStatisticsQuery(
+        quantityType: HKQuantityType(id), quantitySamplePredicate: HKQuery.predicateForSamples(withStart: from.date, end: to.date),
+        options: .cumulativeSum
+      ) { _, stats, error in
+        cont.resume(returning: QueryResult(value: stats?.sumQuantity()?.doubleValue(for: unit), failed: error != nil))
+      }
+      store.execute(q)
+    }
+  }
+
+  private func stepBuckets(anchor: EpochMillis, from: EpochMillis, to: EpochMillis) async -> QueryResult<[HealthData.StepBucket]> {
+    await withCheckedContinuation { cont in
+      let q = HKStatisticsCollectionQuery(
+        quantityType: HKQuantityType(.stepCount), quantitySamplePredicate: HKQuery.predicateForSamples(withStart: from.date, end: to.date),
+        options: .cumulativeSum, anchorDate: anchor.date, intervalComponents: DateComponents(day: 1))
+      q.initialResultsHandler = { _, collection, error in
+        let out = (collection?.statistics() ?? []).map {
+          HealthData.StepBucket(start: EpochMillis($0.startDate), sum: $0.sumQuantity()?.doubleValue(for: .count()))
+        }
+        cont.resume(returning: QueryResult(value: out, failed: error != nil))
+      }
+      store.execute(q)
+    }
+  }
+
+  private func sleepSamples(since: EpochMillis, to: EpochMillis) async -> QueryResult<[HealthData.SleepSample]> {
     let p = HKQuery.predicateForSamples(withStart: since.date, end: to.date)
     return await samples(HKCategoryType(.sleepAnalysis), predicate: p, limit: HKObjectQueryNoLimit, ascending: true) { (sample: HKSample) -> HealthData.SleepSample? in
       guard let s = sample as? HKCategorySample else { return nil }
@@ -263,7 +290,7 @@ final class HealthKitSource: @unchecked Sendable {
     s.sourceRevision.source.bundleIdentifier == Bundle.main.bundleIdentifier
   }
 
-  private func weightSamples(since: EpochMillis, to: EpochMillis) async -> [HealthData.WeightSample] {
+  private func weightSamples(since: EpochMillis, to: EpochMillis) async -> QueryResult<[HealthData.WeightSample]> {
     let p = HKQuery.predicateForSamples(withStart: since.date, end: to.date)
     return await samples(HKQuantityType(.bodyMass), predicate: p, limit: HKObjectQueryNoLimit, ascending: true) { (sample: HKSample) -> HealthData.WeightSample? in
       guard let s = sample as? HKQuantitySample, !Self.isOwn(s) else { return nil }
@@ -271,7 +298,7 @@ final class HealthKitSource: @unchecked Sendable {
     }
   }
 
-  private func waterSamples(since: EpochMillis, to: EpochMillis) async -> [HealthData.WaterSample] {
+  private func waterSamples(since: EpochMillis, to: EpochMillis) async -> QueryResult<[HealthData.WaterSample]> {
     let p = HKQuery.predicateForSamples(withStart: since.date, end: to.date)
     return await samples(HKQuantityType(.dietaryWater), predicate: p, limit: HKObjectQueryNoLimit, ascending: true) { (sample: HKSample) -> HealthData.WaterSample? in
       guard let s = sample as? HKQuantitySample, !Self.isOwn(s) else { return nil }
@@ -280,7 +307,7 @@ final class HealthKitSource: @unchecked Sendable {
     }
   }
 
-  private func workoutSamples(since: EpochMillis, to: EpochMillis) async -> [HealthData.WorkoutSample] {
+  private func workoutSamples(since: EpochMillis, to: EpochMillis) async -> QueryResult<[HealthData.WorkoutSample]> {
     let p = HKQuery.predicateForSamples(withStart: since.date, end: to.date)
     return await samples(.workoutType(), predicate: p, limit: HKObjectQueryNoLimit, ascending: false) { (sample: HKSample) -> HealthData.WorkoutSample? in
       guard let w = sample as? HKWorkout else { return nil }

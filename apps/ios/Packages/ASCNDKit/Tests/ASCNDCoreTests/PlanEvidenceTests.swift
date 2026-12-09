@@ -28,6 +28,17 @@ import Testing
     #expect(e.lines.allSatisfy { $0.kind == .measured && $0.day == Self.today })
   }
 
+  @Test func highSorenessIsSelfReportedAndUsesItsOwnCautionRule() throws {
+    let recovery = DailyPlan.Recovery(
+      date: Self.today, level: .normal, confident: false, signals: [.highSoreness(score: 8)])
+    let i = Self.input(recovery: recovery)
+    let e = try #require(PlanEvidence.explain(DailyPlan.decide(i), input: i))
+    #expect(e.rule == .sorenessCaution)
+    #expect(e.lines.map(\.fact) == [.soreness(score: 8)])
+    #expect(e.lines.map(\.kind) == [.selfReported])
+    #expect(e.lines.first?.day == Self.today)
+  }
+
   @Test func illnessIsSelfReported() throws {
     let i = Self.input(ill: true)
     let e = try #require(PlanEvidence.explain(DailyPlan.decide(i), input: i))
@@ -68,6 +79,9 @@ import Testing
                     case .proteinLeft(let g): #expect(g == protein)
                     case .sleep, .hrvBelow, .restingHRAbove:
                       #expect(rec?.date == Self.today && rec?.confident == true && l.day == Self.today)
+                    case .soreness(let score):
+                      #expect(rec?.date == Self.today && rec?.signals.contains(.highSoreness(score: score)) == true)
+                      #expect(l.kind == .selfReported && l.day == Self.today)
                     case .missedYesterday: #expect(missed)
                     case .missedSession, .pauseEnded, .landmark: break
                     }

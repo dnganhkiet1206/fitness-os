@@ -9,6 +9,7 @@ import Testing
     let sets: JSONValue = .array([
       .object(["reps": .number(8)]), .object(["reps": .string("10")]), .object(["reps": .string("45s")]),
       .object(["reps": .number(0)]), .object(["reps": .number(-3)]), .object(["reps": .null]), .object([:]),
+      .object(["reps": .number(12), "warmup": .bool(true)]),
     ])
     #expect(SessionLoad.totalReps(sets) == 18)
     #expect(SessionLoad.totalReps(nil) == 0)
@@ -26,7 +27,10 @@ import Testing
   }
 
   @Test func loadIsRpeTimesRepsOnlyWhenMeasurable() {
-    let sets: JSONValue = .array([.object(["reps": .number(10)]), .object(["reps": .number(8)])])
+    let sets: JSONValue = .array([
+      .object(["reps": .number(10)]), .object(["reps": .number(8)]),
+      .object(["reps": .number(20), "warmup": .bool(true)]),
+    ])
     #expect(SessionLoad.load(rpe: .number(7), sets: sets) == 126)
     #expect(SessionLoad.load(rpe: .string("7"), sets: sets) == 126)
     #expect(SessionLoad.load(rpe: .number(1), sets: sets) == 18)
@@ -38,12 +42,34 @@ import Testing
     #expect(SessionLoad.load(rpe: .number(7), sets: .array([])) == nil)
   }
 
+  @Test func legacyRowsWithoutProvenanceAreNotMeasured() {
+    let legacy: JSONValue = .object([
+      "session_rpe": .number(8),
+      "sets": .array([.object(["reps": .number(10)])]),
+    ])
+    #expect(SessionLoad.load(legacy) == nil)
+    #expect(SessionLoad.window([legacy]) == 0)
+  }
+
+  @Test func unknownSessionSourceIsNeverPromotedToMeasured() {
+    let unknown: JSONValue = .object([
+      "session_rpe": .number(8),
+      "session_rpe_source": .string("unknown"),
+      "sets": .array([.object(["reps": .number(10)])]),
+    ])
+    #expect(SessionLoad.load(unknown) == nil)
+    #expect(SessionLoad.window([unknown]) == 0)
+  }
+
   @Test func windowSkipsUnmeasuredSessions() {
-    let lifted: JSONValue = .object(["session_rpe": .number(6), "sets": .array([.object(["reps": .number(10)])])])
-    let watch: JSONValue = .object(["session_rpe": .number(8), "sets": .array([])])
-    let noRpe: JSONValue = .object(["sets": .array([.object(["reps": .number(12)])])])
+    let lifted: JSONValue = .object([
+      "session_rpe": .number(6), "session_rpe_source": .string("actual"),
+      "sets": .array([.object(["reps": .number(10)])]),
+    ])
+    let watch: JSONValue = .object(["session_rpe": .number(8), "session_rpe_source": .string("actual"), "sets": .array([])])
+    let noRpe: JSONValue = .object(["session_rpe": .number(8), "session_rpe_source": .string("planned"), "sets": .array([.object(["reps": .number(12)])])])
     #expect(SessionLoad.load(watch) == nil)
-    #expect(SessionLoad.load(noRpe) == nil)
+    #expect(SessionLoad.load(noRpe) == nil, "planned RPE is not perceived effort")
     #expect(SessionLoad.window([lifted, watch, noRpe]) == 60)
     #expect(SessionLoad.window([]) == 0)
   }

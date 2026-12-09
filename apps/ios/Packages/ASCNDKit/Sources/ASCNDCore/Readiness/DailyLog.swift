@@ -180,9 +180,9 @@ public enum DailyLog {
       bioHistory: RowQuery(
         table: "biometric_samples", columns: "hrv_rmssd_ms, hrv_sdnn_ms, hr_bpm, date_time",
         filters: [me] + range("date_time", chronic), order: .init(column: "date_time", ascending: true)),
-      load7d: RowQuery(table: "workout_sessions", columns: "session_rpe, sets", filters: [me] + range("date_time", acute)),
+      load7d: RowQuery(table: "workout_sessions", columns: "session_rpe, session_rpe_source, sets", filters: [me] + range("date_time", acute)),
       load28d: RowQuery(
-        table: "workout_sessions", columns: "session_rpe, sets, date_time", filters: [me] + range("date_time", chronic)),
+        table: "workout_sessions", columns: "session_rpe, session_rpe_source, sets, date_time", filters: [me] + range("date_time", chronic)),
       sleeps7d: RowQuery(table: "sleep_logs", columns: "bedtime, waketime, asleep_min", filters: [me] + range("waketime", acute)),
       water: RowQuery(table: "water_logs", columns: "amount_ml", filters: [me, .eq("date", .string(date.description))]))
   }
@@ -425,6 +425,17 @@ public struct RowQuery: Sendable, Hashable {
     self.offset = offset
     self.mode = mode
   }
+
+  /// Same query without the named plain columns. Used only to survive the
+  /// window where a newer app build reaches a database whose migration has
+  /// not landed yet; callers must treat the omitted values as unknown.
+  public func removingColumns(_ names: Set<String>) -> RowQuery {
+    let kept = columns.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
+      .filter { !names.contains($0) }
+    return RowQuery(
+      table: table, columns: kept.joined(separator: ", "), filters: filters, order: order,
+      limit: limit, offset: offset, mode: mode)
+  }
 }
 
 /// Error from a server read/write, carrying the PostgREST code when present.
@@ -458,6 +469,20 @@ public protocol RowStore: Sendable {
 }
 
 extension RowStore {
+  /// Read with a one-shot fallback for columns added by a migration that may
+  /// not be deployed yet. Only a missing-column error retries; every other
+  /// failure keeps its original meaning.
+  public func select(_ q: RowQuery, fallbackRemoving columns: Set<String>) async throws(RowStoreError) -> [JSONValue] {
+    do {
+      return try await select(q)
+    } catch {
+      let missingColumn = error.code == "42703" || error.code == "PGRST204"
+        || columns.contains { error.message.contains($0) }
+      guard missingColumn else { throw error }
+      return try await select(q.removingColumns(columns))
+    }
+  }
+
   /// Mặc định cho kho chỉ đọc / chỉ dựng `daily_logs` (test): không hỗ trợ.
   public func upsert(_ table: String, _ rows: [[String: JSONValue]], onConflict: String) async throws(RowStoreError) {
     throw RowStoreError(code: nil, message: "upsert không hỗ trợ ở kho này")
@@ -538,7 +563,13 @@ extension DailyLog {
       for (index, query) in r.sources.enumerated() {
         group.addTask {
           do {
-            return (index, .success(try await store.select(query)))
+            let rows: [JSONValue]
+            if query == r.load7d || query == r.load28d {
+              rows = try await store.select(query, fallbackRemoving: ["session_rpe_source"])
+            } else {
+              rows = try await store.select(query)
+            }
+            return (index, .success(rows))
           } catch let rowError as RowStoreError {
             // `catch` trần trong closure của TaskGroup suy `error` thành
             // `any Error` (Swift 6.1) — ràng kiểu tường minh để giữ nguyên

@@ -44,10 +44,11 @@ struct NutritionInsightsTests {
     let r = NutritionInsights.rows([
       .object(["date": .string("2026-10-08"), "protein_g": .string("120.5"), "fiber_g": .null]),
       .object(["protein_g": .number(10)]),
+      .object(["date": .string("2026-10-07"), "kcal": .number(0), "protein_g": .number(0), "carbs_g": .number(0), "fat_g": .number(0), "fiber_g": .number(0)]),
     ])
-    #expect(r.count == 1)
+    #expect(r.count == 1, "daily log rows with no meal data are not nutrition days")
     #expect(r[0].protein == 120.5)
-    #expect(r[0].fiber == 0)
+    #expect(r[0].fiber == nil)
   }
 
   /// Hàng daily_logs không có bữa ăn (kcal/đạm 0 hoặc null) là ngày chưa ghi
@@ -61,6 +62,21 @@ struct NutritionInsightsTests {
     #expect(r.map(\.date.description) == ["2026-10-09"])
     #expect(NutritionInsights.avgKcal(r) == 1800)
     #expect(NutritionInsights.stats(r, proteinTarget: 150)?.n == 1)
+  }
+
+  @Test func eachMetricUsesOnlyDaysWhereItWasMeasured() {
+    let r = NutritionInsights.rows([
+      .object(["date": .string("2026-10-07"), "fiber_g": .number(20)]),
+      .object(["date": .string("2026-10-08"), "kcal": .number(1800)]),
+      .object(["date": .string("2026-10-09"), "protein_g": .number(120)]),
+    ])
+    #expect(r.count == 3)
+    #expect(NutritionInsights.avgKcal(r) == 1800)
+    let s = NutritionInsights.stats(r, proteinTarget: 150)
+    #expect(s?.avgProtein == 120)
+    #expect(s?.avgFiber == 20)
+    #expect(s?.proteinN == 1)
+    #expect(s?.fiberN == 1)
   }
 
   /// Thiếu > 10 g → "thiếu"; không thì ≥ 5 ngày đạt → "giữ vững"; chất xơ < 60 % → "thấp".

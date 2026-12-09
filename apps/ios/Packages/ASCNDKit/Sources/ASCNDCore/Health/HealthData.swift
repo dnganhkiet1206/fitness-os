@@ -60,26 +60,77 @@ public enum HealthData {
       start -= 1
     }
     let night = sorted[start...]
-    var asleep = 0.0, deep = 0.0, light = 0.0, rem = 0.0
-    for s in night {
-      let m = Double(s.end.millis - s.start.millis) / 60_000
-      if s.value == 2 || s.value == 0 { continue }
-      asleep += m
-      if s.value == 4 {
-        deep += m
-      } else if s.value == 3 {
-        light += m
-      } else if s.value == 5 {
-        rem += m
+    // HealthKit can return overlapping intervals from multiple source apps.
+    // Count the union of asleep intervals, not the sum of every source's samples.
+    let nightSamples = Array(night)
+    let asleep = unionMinutes(nightSamples, values: [1, 3, 4, 5])
+    if asleep < 1 { return nil }
+    var deep = unionMinutes(nightSamples, values: [4])
+    var light = unionMinutes(nightSamples, values: [3])
+    var rem = unionMinutes(nightSamples, values: [5])
+    // Conflicting sources can overlap different stage labels too. Preserve the
+    // relative stage mix while ensuring stage minutes never exceed total sleep.
+    let stageTotal = deep + light + rem
+    if stageTotal > asleep, stageTotal > 0 {
+      let scale = asleep / stageTotal
+      deep *= scale
+      light *= scale
+      rem *= scale
+    }
+    let asleepRounded = Int(JS.round(asleep))
+    var deepRounded = Int(JS.round(deep))
+    var lightRounded = Int(JS.round(light))
+    var remRounded = Int(JS.round(rem))
+    while deepRounded + lightRounded + remRounded > asleepRounded {
+      if deepRounded >= lightRounded && deepRounded >= remRounded && deepRounded > 0 {
+        deepRounded -= 1
+      } else if lightRounded >= remRounded && lightRounded > 0 {
+        lightRounded -= 1
+      } else if remRounded > 0 {
+        remRounded -= 1
+      } else {
+        break
       }
     }
-    if asleep < 1 { return nil }
-    let bedtime = WorkoutSessionRecord.iso8601(night.first!.start)
-    let staged = deep + light + rem > 0
+    // Bed/wake describe sleep itself, so awake/in-bed samples at either end
+    // must not stretch the reported span. The external id deliberately keeps
+    // the legacy outer-boundary basis so re-syncing a night already stored by
+    // an older build updates that row instead of creating a duplicate;
+    // HealthSync additionally reuses an existing row's id when boundaries move.
+    let asleepSamples = nightSamples.filter { [1, 3, 4, 5].contains($0.value) && $0.end.millis > $0.start.millis }
+    let bed = asleepSamples.min { $0.start.millis < $1.start.millis }!.start
+    let wake = asleepSamples.max { $0.end.millis < $1.end.millis }!.end
+    let legacyBed = night.min { $0.start.millis < $1.start.millis }!.start
+    let bedtime = WorkoutSessionRecord.iso8601(bed)
+    let staged = stageTotal > 0
     return Sleep(
-      externalId: "sleep:\(bedtime)", bedtime: bedtime, waketime: WorkoutSessionRecord.iso8601(night.last!.end),
-      asleepMin: Int(JS.round(asleep)), deepMin: staged ? Int(JS.round(deep)) : nil,
-      lightMin: staged ? Int(JS.round(light)) : nil, remMin: staged ? Int(JS.round(rem)) : nil)
+      externalId: "sleep:\(WorkoutSessionRecord.iso8601(legacyBed))", bedtime: bedtime,
+      waketime: WorkoutSessionRecord.iso8601(wake),
+      asleepMin: asleepRounded, deepMin: staged ? deepRounded : nil,
+      lightMin: staged ? lightRounded : nil, remMin: staged ? remRounded : nil)
+  }
+
+  /// Union duration for the selected sleep-stage values. Intervals are half-open;
+  /// overlapping or touching samples contribute only once.
+  private static func unionMinutes(_ samples: [SleepSample], values: Set<Int>) -> Double {
+    let intervals = samples
+      .filter { values.contains($0.value) && $0.end.millis > $0.start.millis }
+      .sorted { $0.start.millis < $1.start.millis }
+    guard let first = intervals.first else { return 0 }
+    var start = first.start.millis
+    var end = first.end.millis
+    var total: Int64 = 0
+    for interval in intervals.dropFirst() {
+      if interval.start.millis <= end {
+        end = max(end, interval.end.millis)
+      } else {
+        total += end - start
+        start = interval.start.millis
+        end = interval.end.millis
+      }
+    }
+    total += end - start
+    return Double(total) / 60_000
   }
 
   // MARK: - Sinh trắc

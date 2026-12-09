@@ -16,14 +16,45 @@ struct WorkoutSessionTests {
     var p = DayProgress()
     p.done = ["b2": true, "p1": true, "b1": false]
     p.rpe["b2"] = 9
+    p.rpeActual["b2"] = true
     p.repsText["p1"] = "45s"
     let sets = WorkoutDay.sessionSets([bench1, bench2, plank], p)
     #expect(sets.map(\.exerciseName) == ["Bench Press", "Plank"])
     #expect(sets[0].rpe == 9)
+    #expect(sets[0].rpeIsActual)
     #expect(sets[1].rpe == 6)
+    #expect(!sets[1].rpeIsActual)
     #expect(sets[1].durationSec == 45)
     #expect(sets[0].exerciseId == "ex-bench")
     #expect(sets[1].exerciseId == "", "không biết bài là chuỗi rỗng, như baseline")
+  }
+
+  @Test func unknownLegacySetRpeDoesNotInventAnActualFlag() throws {
+    let r = try #require(record([
+      SessionSet(
+        exerciseId: "x", exerciseName: "Bench", weightKg: 60, reps: 8, rpe: 8,
+        rpeIsActual: false, rpeIsKnown: false)
+    ]))
+    guard case .array(let sets)? = r.row["sets"] else {
+      Issue.record("sets missing")
+      return
+    }
+    #expect(sets.first?["rpe"] == .number(8))
+    #expect(sets.first?["rpe_actual"] == nil)
+    #expect(r.sessionRpeSource == nil, "legacy per-set provenance must remain NULL, not planned")
+  }
+
+  @Test func dayProgressCodablePreservesRpeProvenanceMaps() throws {
+    var progress = DayProgress()
+    progress.rpe["actual"] = 9
+    progress.rpeActual["actual"] = true
+    progress.remotePlannedRpe["planned"] = 7
+    progress.remoteUnknownRpe["unknown"] = 8
+    let decoded = try JSONDecoder().decode(DayProgress.self, from: JSONEncoder().encode(progress))
+    #expect(decoded.rpe["actual"] == 9)
+    #expect(decoded.rpeActual["actual"] == true)
+    #expect(decoded.remotePlannedRpe["planned"] == 7)
+    #expect(decoded.remoteUnknownRpe["unknown"] == 8)
   }
 
   @Test func noSetsNoSession() {
@@ -39,6 +70,15 @@ struct WorkoutSessionTests {
     #expect(r.sessionRpe == 9)
   }
 
+  @Test func warmupRpeDoesNotDominateSessionEffort() throws {
+    let r = try #require(record([
+      SessionSet(exerciseId: "a", exerciseName: "A", weightKg: 30, reps: 10, rpe: 10, warmup: true),
+      SessionSet(exerciseId: "a", exerciseName: "A", weightKg: 60, reps: 8, rpe: 7)
+    ]))
+    #expect(r.sessionRpe == 7)
+    #expect(r.sessionRpeSource == "planned")
+  }
+
   /// Hình dạng hàng `workout_sessions` — đúng các luật làm sạch của baseline.
   @Test func rowShapeMatchesBaseline() throws {
     let r = try #require(record([
@@ -51,7 +91,8 @@ struct WorkoutSessionTests {
     #expect(row["template_id"] == .string("t1"))
     #expect(row["id"] == .string("sess-1"))
     #expect(row["pr_detected"] == .bool(false))
-    #expect(row["session_rpe"] == .number(11))
+    #expect(row["session_rpe"] == .number(8), "out-of-range RPE must not win the session maximum")
+    #expect(row["session_rpe_source"] == .string("planned"))
     guard case .array(let sets)? = row["sets"] else {
       Issue.record("sets không phải mảng")
       return

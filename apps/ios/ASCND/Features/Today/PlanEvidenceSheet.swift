@@ -81,6 +81,7 @@ struct PlanEvidenceSheet: View {
     case .missedSession(let from):
       String(localized: "ev.fact.missedSession \(TodayPlanHero.weekday(from)) \(TodayPlanHero.day(from))")
     case .proteinLeft(let g): String(localized: "ev.fact.protein \(g)")
+    case .soreness(let score): String(localized: "ev.fact.soreness \(score)")
     case .pauseEnded, .landmark(.pauseEnded): String(localized: "ev.fact.pauseEnded")
     case .landmark(.weekStart): String(localized: "ev.fact.weekStart")
     case .landmark(.monthStart): String(localized: "ev.fact.monthStart")
@@ -90,6 +91,7 @@ struct PlanEvidenceSheet: View {
   static func rule(_ r: PlanEvidence.Rule) -> String {
     switch r {
     case .lighterNeedsTwoSignals: String(localized: "ev.rule.lighter")
+    case .sorenessCaution: String(localized: "ev.rule.soreness")
     case .illMeansRest: String(localized: "ev.rule.ill")
     case .comeback(.asBefore): String(localized: "ev.rule.comeback.asBefore")
     case .comeback(.lighter): String(localized: "ev.rule.comeback.lighter")

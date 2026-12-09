@@ -926,8 +926,11 @@ public struct WorkoutView: View {
               .foregroundStyle(DS.Color.readinessYellow.swiftUI)
           }
           Spacer(minLength: DS.Spacing.sm)
-          Text(verbatim: "RPE \(controller.progress.rpe[row.key] ?? row.plannedRpe)")
+          Text(verbatim: "RPE \(rpeValue(row))")
             .font(DS.TextStyle.caption.monospacedDigit())
+            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+          Text(rpeSourceText(row))
+            .font(DS.TextStyle.caption)
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
           if restingRowKey == row.key {
             Image(systemName: "hourglass").font(.caption).foregroundStyle(DS.Color.metricBlue.swiftUI)
@@ -938,7 +941,7 @@ public struct WorkoutView: View {
       }
       .buttonStyle(.plain)
       .accessibilityLabel(Text(verbatim: setTitle(row, done: true)))
-      .accessibilityValue(Text(verbatim: setText(row)))
+      .accessibilityValue(Text(verbatim: "\(setText(row)); RPE \(rpeValue(row)), \(rpeSourceText(row))"))
     }
   }
 
@@ -1223,6 +1226,20 @@ public struct WorkoutView: View {
     .accessibilityLabel(Text(String(localized: "workout.rest")))
   }
 
+  private func rpeValue(_ row: PlannedSet) -> Int {
+    controller.progress.rpe[row.key] ?? controller.progress.remotePlannedRpe[row.key]
+      ?? controller.progress.remoteUnknownRpe[row.key] ?? row.plannedRpe
+  }
+
+  private func rpeSourceText(_ row: PlannedSet) -> String {
+    if controller.progress.rpeActual[row.key] == true { return String(localized: "rpe.source.actual.short") }
+    if controller.progress.remoteUnknownRpe[row.key] != nil
+      || (controller.progress.rpe[row.key] != nil && controller.progress.rpeActual[row.key] != true) {
+      return String(localized: "rpe.source.unknown.short")
+    }
+    return String(localized: "rpe.source.planned.short")
+  }
+
   /// Chip RPE của một hàng.
   private func rpeMenu(_ row: PlannedSet) -> some View {
     Menu {
@@ -1232,16 +1249,22 @@ public struct WorkoutView: View {
         }
       }
     } label: {
-      Text("RPE \(controller.progress.rpe[row.key] ?? row.plannedRpe)")
-        .font(DS.TextStyle.footnote)
-        .fixedSize()
-        .padding(.horizontal, DS.Spacing.sm)
-        .frame(minHeight: 44)
-        .background(DS.Color.secondary.swiftUI)
-        .foregroundStyle(DS.Color.foreground.swiftUI)
-        .clipShape(Capsule())
+      HStack(spacing: 4) {
+        Text("RPE \(rpeValue(row))")
+          .font(DS.TextStyle.footnote.monospacedDigit())
+        Text(rpeSourceText(row))
+          .font(DS.TextStyle.caption)
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+      }
+      .fixedSize()
+      .padding(.horizontal, DS.Spacing.sm)
+      .frame(minHeight: 44)
+      .background(DS.Color.secondary.swiftUI)
+      .foregroundStyle(DS.Color.foreground.swiftUI)
+      .clipShape(Capsule())
     }
-    .accessibilityLabel(Text("RPE"))
+    .accessibilityLabel(Text(verbatim: "RPE \(rpeValue(row)), \(rpeSourceText(row))"))
+    .disabled(controller.progress.done[row.key] != true || !controller.canEdit(row.key))
   }
 
   /// Label nút tick: thông tin hàng + hành động (#276, #278).

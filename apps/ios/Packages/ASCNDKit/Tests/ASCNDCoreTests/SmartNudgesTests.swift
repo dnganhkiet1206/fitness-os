@@ -36,11 +36,22 @@ struct SmartNudgesTests {
     func store(_ entry: SmartNudges.Entry, for key: String) { lock.withLock { slots[key] = entry } }
   }
 
-  @Test func stampIsThreeFlags() {
-    #expect(SmartNudges.stamp(nil) == "---")
-    #expect(
-      SmartNudges.stamp(.object(["sleep_duration_min": .number(420), "kcal": .number(0), "workout_count": .number(1)]))
-        == "s-w")
+  @Test func stampTracksChangedNutritionAndHydrationAmounts() {
+    let before: JSONValue = .object([
+      "sleep_duration_min": .number(420), "kcal": .number(0), "protein_g": .number(0),
+      "workout_count": .number(1), "water_ml": .number(1200),
+    ])
+    let afterMeal: JSONValue = .object([
+      "sleep_duration_min": .number(420), "kcal": .number(1850), "protein_g": .number(112),
+      "workout_count": .number(1), "water_ml": .number(1200),
+    ])
+    let afterWater: JSONValue = .object([
+      "sleep_duration_min": .number(420), "kcal": .number(1850), "protein_g": .number(112),
+      "workout_count": .number(1), "water_ml": .number(1600),
+    ])
+    #expect(SmartNudges.stamp(nil) != SmartNudges.stamp(before))
+    #expect(SmartNudges.stamp(before) != SmartNudges.stamp(afterMeal), "a later meal must invalidate the cached nudge")
+    #expect(SmartNudges.stamp(afterMeal) != SmartNudges.stamp(afterWater), "a water log must invalidate the cached nudge")
   }
 
   @Test func parseKeepsMessagesAndIgnoresIcons() {

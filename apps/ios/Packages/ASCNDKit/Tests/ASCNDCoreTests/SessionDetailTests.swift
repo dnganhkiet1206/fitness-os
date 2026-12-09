@@ -5,7 +5,14 @@ import Testing
 
 /// Chi tiết buổi đã tập (#428).
 
-private func json(_ s: String) -> JSONValue { try! JSONDecoder().decode(JSONValue.self, from: Data(s.utf8)) }
+private func json(_ s: String) -> JSONValue {
+  do {
+    return try JSONDecoder().decode(JSONValue.self, from: Data(s.utf8))
+  } catch {
+    Issue.record("Invalid JSON fixture: \(error)")
+    return .null
+  }
+}
 
 private func row(
   _ id: String, _ iso: String, sets: String, rpe: String = "8", volume: String = "480", pr: Bool = false,
@@ -56,6 +63,21 @@ struct SessionDetailTests {
     // trainingMinutes: 6 set có rep (khởi động vẫn là set có rep, như RN),
     // reps 10+8+12+9+12+5 = 56 → 168 s + 6 × 90 s = 708 s → 12 phút.
     #expect(d.estimatedMinutes == 12)
+  }
+
+  @Test func sessionAndSetRpeSourcesArePreservedForHistory() {
+    let r = json("""
+      {"id":"source-test","date_time":"2026-10-05T07:00:00Z","template_name":"Push",
+       "session_rpe":9,"session_rpe_source":"self_reported","volume_load":480,"pr_detected":false,
+       "sets":[
+         {"exerciseName":"Bench","weight":60,"reps":8,"rpe":8,"rpe_actual":true},
+         {"exerciseName":"Bench","weight":60,"reps":8,"rpe":7,"rpe_actual":false},
+         {"exerciseName":"Bench","weight":60,"reps":8,"rpe":6}
+       ]}
+      """)
+    let d = SessionDetail(entry(r), history: [])
+    #expect(d.sessionRpeSource == "self_reported")
+    #expect(d.exercises[0].sets.map(\.rpeSource) == ["actual", "planned", "unknown"])
   }
 
   /// Dữ liệu thiếu không thành số bịa.

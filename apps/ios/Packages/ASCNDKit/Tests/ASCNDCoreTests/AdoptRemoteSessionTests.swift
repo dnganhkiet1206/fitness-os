@@ -22,7 +22,9 @@ struct AdoptRemoteSessionTests {
   private static func set(_ name: String, _ id: String, _ kg: Double, _ reps: Int, rpe: Int?, index: Int) -> JSONValue {
     .object([
       "exerciseId": .string(id), "exerciseName": .string(name), "setIndex": .number(Double(index)),
-      "weight": .number(kg), "reps": .number(Double(reps)), "rpe": rpe.map { JSONValue.number(Double($0)) } ?? .null,
+      "weight": .number(kg), "reps": .number(Double(reps)),
+      "rpe": rpe.map { JSONValue.number(Double($0)) } ?? .null,
+      "rpe_actual": rpe.map { _ in JSONValue.bool(true) } ?? .null,
     ])
   }
 
@@ -65,6 +67,7 @@ struct AdoptRemoteSessionTests {
     #expect(c.progress.done["b1"] == true && c.progress.done["b2"] == true && c.progress.done["s1"] == nil)
     #expect(c.progress.weightText["b1"] == "62.5" && c.progress.repsText["b2"] == "7")
     #expect(c.progress.rpe["b1"] == 9)
+    #expect(c.progress.rpeActual["b1"] == true)
     #expect(c.pendingRows.isEmpty)
     #expect(!c.canFinish)
     #expect(c.canRemove("b1"), "bỏ tích hàng đã chứng minh = gỡ set khỏi buổi ấy (RN)")

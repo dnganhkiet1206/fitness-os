@@ -107,7 +107,7 @@ struct DiaryView: View {
   private var weekStrip: some View {
     let today = book.today
     var logged: Set<LocalDate> = []
-    if case .ready(let rows)? = week?.phase { for r in rows where r.kcal > 0 { logged.insert(r.date) } }
+    if case .ready(let rows)? = week?.phase { for r in rows { logged.insert(r.date) } }
     if case .ready(let meals) = book.phase, !meals.isEmpty { logged.insert(book.date) }
     return WeekDayStrip(
       days: WeekDay.week(of: book.date).map { WeekDay(date: $0, mark: logged.contains($0) ? .done : .none) },

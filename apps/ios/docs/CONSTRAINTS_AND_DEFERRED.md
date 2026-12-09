@@ -29,6 +29,8 @@ Hệ quả cho người làm:
 
 ---
 
+> **09/12/2026 — PR #1103 deploy coupling (source-only, chưa deploy/migration production):** hai migration `20261209120000_workout_rpe_provenance.sql` (`workout_sessions.session_rpe_source`) và `20261209160000_profile_dob_confirmation.sql` (`profiles.dob_confirmed`) phải áp **trước hoặc cùng lúc** với bản app/Edge Function của #1103. App có fallback đọc khi cột chưa tồn tại (RPE provenance = unknown, DOB chưa xác nhận = fail-closed), nhưng đường ghi vẫn ghi hai cột này nên không phát hành app trước migration nếu chưa có write fallback và chưa kiểm chứng trên môi trường thật.
+
 ## 1. Vấn đề đầu tư (chặn bởi chi phí / tài khoản)
 
 | Hạng mục | Chặn gì | Hiện trạng | Ai gỡ |

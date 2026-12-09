@@ -252,7 +252,16 @@ struct TrainingCardView: View {
   private func latest(_ l: TrainingCard.Latest) -> some View {
     let sets = l.sets == 1 ? String(localized: "tc.sets.one") : String(localized: "tc.sets \(l.sets)")
     var meta = "\(sets) · \(kg(l.volume))"
-    if let rpe = l.rpe { meta += " · " + String(localized: "tc.effort \(Self.plain(rpe))") }
+    if let rpe = l.rpe {
+      meta += " · " + String(localized: "tc.effort \(Self.plain(rpe))")
+      let sourceLabel = switch l.rpeSource {
+      case "actual": String(localized: "rpe.source.actual")
+      case "self_reported": String(localized: "rpe.source.self_reported")
+      case "planned": String(localized: "rpe.source.planned")
+      default: String(localized: "rpe.source.unknown")
+      }
+      meta += " · " + sourceLabel
+    }
     return Button {
       showsHistory = flow?.history != nil
     } label: {

@@ -65,7 +65,7 @@ struct NutritionInsightsView: View {
         let pair = typeSize.isAccessibilitySize
           ? AnyLayout(VStackLayout(spacing: DS.Spacing.sm)) : AnyLayout(HStackLayout(spacing: DS.Spacing.sm))
         pair {
-          tile(String(localized: "insights.avgProtein"), DiaryView.whole(stats.avgProtein),
+          tile(String(localized: "insights.avgProtein"), stats.avgProtein.map(DiaryView.whole) ?? "—",
                unit: " / " + DiaryView.whole(t.protein) + " g")
           // Có mục tiêu đi kèm như ô đạm bên cạnh (trước 29/10 chỉ "782" trơ trọi).
           tile(String(localized: "insights.avgKcal"),
@@ -149,7 +149,7 @@ struct NutritionInsightsView: View {
       ForEach(week, id: \.date) { slot in
         // 0 g là "chưa ghi", như trung bình (`nutritionMean` lọc > 0): hàng ngày ấy có thể chỉ do
         // đồng bộ bước chân tạo ra, không phải một ngày ăn 0 g đạm.
-        let g = slot.day.map(\.protein).flatMap { $0 > 0 ? $0 : nil }
+        let g = slot.day?.protein
         BarMark(
           x: .value("day", Self.weekday(slot.date)),
           y: .value("protein", g ?? top * 0.02)
@@ -187,10 +187,10 @@ struct NutritionInsightsView: View {
   }
 
   static func a11y(_ d: NutritionInsights.Day?, target: Double) -> String {
-    guard let d else { return String(localized: "insights.a11y.none") }
-    return d.protein >= target
-      ? String(localized: "insights.a11y.hit \(DiaryView.whole(d.protein))")
-      : String(localized: "insights.a11y.miss \(DiaryView.whole(d.protein))")
+    guard let protein = d?.protein else { return String(localized: "insights.a11y.none") }
+    return protein >= target
+      ? String(localized: "insights.a11y.hit \(DiaryView.whole(protein))")
+      : String(localized: "insights.a11y.miss \(DiaryView.whole(protein))")
   }
 
   /// "T2"…"CN": "Thứ 5" thành "T…" ở cỡ chữ trợ năng.

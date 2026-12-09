@@ -100,8 +100,23 @@ public enum SessionRevisionMerge {
         (server["pr_detected"]?.boolValue ?? false) || (local?["pr_detected"]?.boolValue ?? false)),
     ]
     // RPE buổi không giảm (baseline nối thêm: `max(row.session_rpe, …)`).
-    let rpe = max(server["session_rpe"]?.doubleValue ?? 0, local?["session_rpe"]?.doubleValue ?? 0)
+    let serverRpe = server["session_rpe"]?.doubleValue ?? 0
+    let localRpe = local?["session_rpe"]?.doubleValue ?? 0
+    let rpe = max(serverRpe, localRpe)
     if rpe > 0 { row["session_rpe"] = .number(rpe) }
+    let serverSource = server["session_rpe_source"]?.stringValue
+    let localSource = local?["session_rpe_source"]?.stringValue
+    let selectedSource: String?
+    if localRpe > serverRpe {
+      selectedSource = localSource
+    } else if serverRpe > localRpe {
+      selectedSource = serverSource
+    } else if sourceRank(localSource) > sourceRank(serverSource) {
+      selectedSource = localSource
+    } else {
+      selectedSource = serverSource
+    }
+    if let selectedSource { row["session_rpe_source"] = .string(selectedSource) }
     return .update(.object(row))
   }
 
@@ -126,10 +141,20 @@ public enum SessionRevisionMerge {
     return c
   }
 
-  /// Nội dung một set, bỏ `setIndex`, khoá theo thứ tự trường cố định.
+  /// Provenance is metadata, not set identity. Older server rows predate
+  /// `rpe_actual`; including it in the key makes a legacy set impossible to match.
+  private static func sourceRank(_ source: String?) -> Int {
+    switch source {
+    case "actual", "self_reported": 2
+    case "planned": 1
+    default: 0
+    }
+  }
+
+  /// Nội dung một set, bỏ `setIndex` và provenance, khoá theo thứ tự trường cố định.
   public static func key(_ set: JSONValue) -> String {
     guard case .object(let o) = set else { return "\(set)" }
-    return o.filter { $0.key != "setIndex" }.sorted { $0.key < $1.key }
+    return o.filter { $0.key != "setIndex" && $0.key != "rpe_actual" }.sorted { $0.key < $1.key }
       .map { "\($0.key)=\(canonical($0.value))" }.joined(separator: "|")
   }
 

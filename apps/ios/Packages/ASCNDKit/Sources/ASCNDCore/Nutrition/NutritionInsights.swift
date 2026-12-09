@@ -54,17 +54,36 @@ public enum NutritionInsights {
 
   public struct Day: Sendable, Hashable, Identifiable {
     public let date: LocalDate
-    public let protein: Double
-    public let fiber: Double
-    public let kcal: Double
+    /// Each metric is independently optional: a logged day may measure only
+    /// some of them, and a missing metric must never enter an average as 0.
+    public let protein: Double?
+    public let fiber: Double?
+    public let kcal: Double?
     public var id: LocalDate { date }
+
+    public init(date: LocalDate, protein: Double?, fiber: Double?, kcal: Double?) {
+      self.date = date
+      self.protein = Self.measured(protein)
+      self.fiber = Self.measured(fiber)
+      self.kcal = Self.measured(kcal)
+    }
+
+    private static func measured(_ value: Double?) -> Double? {
+      guard let value, value.isFinite, value > 0 else { return nil }
+      return value
+    }
   }
 
   public struct Stats: Sendable, Hashable {
-    public let avgProtein: Double
-    public let avgFiber: Double
+    public let avgProtein: Double?
+    public let avgFiber: Double?
     public let proteinDays: Int
+    /// Days with any nutrition measured.
     public let n: Int
+    /// Days protein itself was measured (the protein average's denominator).
+    public let proteinN: Int
+    /// Days fiber itself was measured (the fiber average's denominator).
+    public let fiberN: Int
   }
 
   public enum Insight: Sendable, Hashable {
@@ -93,30 +112,38 @@ public enum NutritionInsights {
     rows.compactMap { r in
       guard let d = r["date"]?.stringValue.flatMap(LocalDate.init) else { return nil }
       let kcal = MealDiary.num(r["kcal"]), protein = MealDiary.num(r["protein_g"])
-      guard kcal > 0 || protein > 0 else { return nil }
-      return Day(date: d, protein: protein, fiber: MealDiary.num(r["fiber_g"]), kcal: kcal)
+      let carbs = MealDiary.num(r["carbs_g"]), fat = MealDiary.num(r["fat_g"]), fiber = MealDiary.num(r["fiber_g"])
+      guard [kcal, protein, carbs, fat, fiber].contains(where: { $0.isFinite && $0 > 0 }) else { return nil }
+      return Day(date: d, protein: protein, fiber: fiber, kcal: kcal)
     }
   }
 
   public static func stats(_ days: [Day], proteinTarget: Double) -> Stats? {
     guard !days.isEmpty else { return nil }
-    let n = Double(days.count)
+    let protein = days.compactMap(\.protein)
+    let fiber = days.compactMap(\.fiber)
+    func mean(_ values: [Double]) -> Double? {
+      values.isEmpty ? nil : values.reduce(0, +) / Double(values.count)
+    }
     return Stats(
-      avgProtein: days.reduce(0) { $0 + $1.protein } / n, avgFiber: days.reduce(0) { $0 + $1.fiber } / n,
-      proteinDays: days.filter { $0.protein >= proteinTarget }.count, n: days.count)
+      avgProtein: mean(protein), avgFiber: mean(fiber),
+      proteinDays: protein.filter { $0 >= proteinTarget }.count, n: days.count,
+      proteinN: protein.count, fiberN: fiber.count)
   }
 
   public static func insights(_ s: Stats?, targets: MacroTargets.Grams) -> [Insight] {
     guard let s else { return [] }
     var out: [Insight] = []
-    let gap = targets.protein - s.avgProtein
-    if gap > 10 {
-      out.append(.proteinGap(avg: Int(JS.round(s.avgProtein)), gap: Int(JS.round(gap)), target: Int(JS.round(targets.protein))))
-    } else if s.proteinDays >= 5 {
-      out.append(.proteinHit(days: s.proteinDays, of: s.n))
+    if let avgProtein = s.avgProtein {
+      let gap = targets.protein - avgProtein
+      if gap > 10 {
+        out.append(.proteinGap(avg: Int(JS.round(avgProtein)), gap: Int(JS.round(gap)), target: Int(JS.round(targets.protein))))
+      } else if s.proteinDays >= 5 {
+        out.append(.proteinHit(days: s.proteinDays, of: s.proteinN))
+      }
     }
-    if targets.fiber > 0 && s.avgFiber < targets.fiber * 0.6 {
-      out.append(.fiberLow(avg: Int(JS.round(s.avgFiber)), target: Int(JS.round(targets.fiber))))
+    if let avgFiber = s.avgFiber, targets.fiber > 0, avgFiber < targets.fiber * 0.6 {
+      out.append(.fiberLow(avg: Int(JS.round(avgFiber)), target: Int(JS.round(targets.fiber))))
     }
     return out
   }
@@ -129,7 +156,8 @@ public enum NutritionInsights {
 
   /// kcal trung bình trên các ngày CÓ dữ liệu (cùng mẫu số với đạm); rỗng → nil.
   public static func avgKcal(_ days: [Day]) -> Double? {
-    days.isEmpty ? nil : days.reduce(0) { $0 + $1.kcal } / Double(days.count)
+    let kcal = days.compactMap(\.kcal)
+    return kcal.isEmpty ? nil : kcal.reduce(0, +) / Double(kcal.count)
   }
 
   /// Bảy ô liền nhau kết thúc ở `today` (thiết kế lại 13/10): ngày không ghi
@@ -145,7 +173,7 @@ public enum NutritionInsights {
 
   /// Trục cao nhất của biểu đồ.
   public static func maxProtein(_ days: [Day], target: Double) -> Double {
-    days.reduce(target * 1.15) { Swift.max($0, $1.protein) }
+    days.compactMap(\.protein).reduce(target * 1.15) { Swift.max($0, $1) }
   }
 }
 
