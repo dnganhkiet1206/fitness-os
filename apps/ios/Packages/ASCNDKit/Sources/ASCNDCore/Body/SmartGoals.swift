@@ -117,7 +117,8 @@ public enum AdaptiveTDEE {
 /// Như RN: 35 ngày cân (`weight_logs`), 14 ngày `daily_logs` (calo, đạm), hồ sơ
 /// (mục tiêu, giới, mục tiêu calo, đạm). Bốn tuần Thứ Hai → Chủ Nhật
 /// (`weekStartOf`: Chủ Nhật thuộc tuần ĐANG chạy), trung bình cân mỗi tuần, cần
-/// ≥ 2 tuần có số và ≥ 3 lần cân. Thay đổi tuần = hai tuần có số cuối; dải đích
+/// ≥ 2 tuần có số và ≥ 3 lần cân. Thay đổi tuần = chênh lệch hai tuần có số cuối,
+/// quy đổi theo số tuần thực tế giữa chúng; dải đích
 /// theo mục tiêu (tăng 0.25…0.5, giảm −0.75…−0.25, còn lại ±0.1 kg/tuần). Gợi
 /// ý calo: có đo được TDEE (`AdaptiveTDEE`) thì nhân hệ số mục tiêu (qua sàn
 /// calo) và chỉ nói khi lệch ≥ 200 kcal; không đo được thì luật cũ — hai tuần
@@ -172,15 +173,27 @@ public enum SmartGoals {
 
   public static func dailyQuery(userId: String, today: LocalDate) -> RowQuery {
     RowQuery(
-      table: "daily_logs", columns: "date, kcal, protein_g",
+      table: "daily_logs", columns: "date, kcal, protein_g, carbs_g, fat_g",
       filters: [.eq("user_id", .string(userId)), .gte("date", .string(today.adding(days: -dailyDays).description))],
       order: RowQuery.Order(column: "date", ascending: true))
   }
 
   public static func profileQuery(userId: String) -> RowQuery {
     RowQuery(
-      table: "profiles", columns: "goal, sex, tdee_target_kcal, macro_protein_g, units_weight",
+      table: "profiles", columns: "dob, dob_confirmed, goal, sex, tdee_target_kcal, macro_protein_g, units_weight",
       filters: [.eq("user_id", .string(userId))], mode: .maybeSingle)
+  }
+
+  /// Adult-only calorie guidance requires a valid, verified date of birth.
+  public static func isAdult(dob: String?, dobConfirmed: Bool, today: LocalDate) -> Bool {
+    guard dobConfirmed else { return false }
+    guard let dob, let birth = LocalDate(dob), birth.daysSinceEpoch <= today.daysSinceEpoch else { return false }
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+    let birthDate = Date(timeIntervalSince1970: TimeInterval(birth.daysSinceEpoch) * 86_400)
+    let todayDate = Date(timeIntervalSince1970: TimeInterval(today.daysSinceEpoch) * 86_400)
+    let age = calendar.dateComponents([.year], from: birthDate, to: todayDate).year ?? 0
+    return age >= 18 && age <= 130
   }
 
   /// `weekStartOf`: Thứ Hai của tuần chứa `d`; Chủ Nhật là ngày cuối tuần.
@@ -203,7 +216,7 @@ public enum SmartGoals {
     -> Analysis?
   {
     let logs = weighIns(rows)
-    guard logs.count >= 3, let profile, profile != .null else { return nil }
+    guard logs.count >= 3, let profile, profile != .null, isAdult(dob: profile["dob"]?.stringValue, dobConfirmed: profile["dob_confirmed"]?.boolValue ?? false, today: today) else { return nil }
     let goal = Self.goal(profile)
     let sex = FitnessCalc.Sex(rawValue: profile["sex"]?.stringValue ?? "") ?? .other
     let currentCal = Int(MacroTargets.calorieTarget(text(profile["tdee_target_kcal"])))
@@ -218,7 +231,15 @@ public enum SmartGoals {
     }
     guard weeks.count >= 2 else { return nil }
 
-    let weeklyChange = weeks[weeks.count - 1].kg - weeks[weeks.count - 2].kg
+    // Weeks may be sparse. Convert the latest observed difference to a
+    // per-week rate across the actual elapsed weeks; never call a multi-week
+    // gap a one-week change.
+    func weekNumber(_ week: Week) -> Int { Int(week.label.dropFirst()) ?? 0 }
+    let last = weeks[weeks.count - 1]
+    let previous = weeks[weeks.count - 2]
+    let elapsedWeeks = weekNumber(last) - weekNumber(previous)
+    guard elapsedWeeks > 0 else { return nil }
+    let weeklyChange = (last.kg - previous.kg) / Double(elapsedWeeks)
     let (targetMin, targetMax): (Double, Double) =
       switch goal {
       case "bulk": (0.25, 0.5)
@@ -249,10 +270,15 @@ public enum SmartGoals {
       }
     case .failure:
       if weeks.count >= 3 {
-        let prevChange = weeks[weeks.count - 2].kg - weeks[weeks.count - 3].kg
-        let bothOff =
-          (goal == "bulk" && weeklyChange < targetMin && prevChange < targetMin)
-          || (goal == "cut" && weeklyChange > targetMax && prevChange > targetMax)
+        let first = weeks[weeks.count - 3]
+        let middle = weeks[weeks.count - 2]
+        let latestWeek = weeks[weeks.count - 1]
+        let contiguous = weekNumber(middle) - weekNumber(first) == 1 && weekNumber(latestWeek) - weekNumber(middle) == 1
+        let prevChange = middle.kg - first.kg
+        let latestWeeklyChange = latestWeek.kg - middle.kg
+        let bothOff = contiguous && (
+          (goal == "bulk" && latestWeeklyChange < targetMin && prevChange < targetMin)
+          || (goal == "cut" && latestWeeklyChange > targetMax && prevChange > targetMax))
         if bothOff {
           twoWeekDeviation = true
           if goal == "bulk" { adjustment = weeklyChange < 0 ? 250 : 150 }
@@ -266,14 +292,25 @@ public enum SmartGoals {
       fromMeasurement: fromMeasurement, measuredDays: measuredDays, estimate: estimate)
   }
 
-  public static func protein(daily: [JSONValue], profile: JSONValue?) -> Protein? {
+  public static func protein(daily: [JSONValue], profile: JSONValue?, today: LocalDate) -> Protein? {
     let pos = { (x: Double) in x.isFinite && x > 0 }
-    let withNutrition = daily.filter { pos(JS.number($0["kcal"])) || pos(JS.number($0["protein_g"])) }.count
-    guard withNutrition > 0, let profile, profile != .null else { return nil }
+    let logged = daily.filter {
+      pos(JS.number($0["kcal"])) || pos(JS.number($0["protein_g"]))
+        || pos(JS.number($0["carbs_g"])) || pos(JS.number($0["fat_g"]))
+    }
+    guard !logged.isEmpty, let profile, profile != .null, isAdult(dob: profile["dob"]?.stringValue, dobConfirmed: profile["dob_confirmed"]?.boolValue ?? false, today: today) else { return nil }
     let set = JS.number(profile["macro_protein_g"])
     let target = JS.truthy(set) ? set : 150
-    let low = daily.filter { JS.number($0["protein_g"]) < target * 0.7 }.count
-    return Protein(target: target, perMeal: Int(JS.round(target / 4)), lowDays: low, totalDays: daily.count)
+    // A nutrition day does not imply that protein was measured. In particular,
+    // JS.number(null) is 0, which would turn missing protein into a false
+    // low-protein signal. Keep an explicit, recorded zero as a valid value.
+    let proteinDays = logged.compactMap { row -> Double? in
+      guard let raw = row["protein_g"], raw != .null else { return nil }
+      let grams = JS.number(raw)
+      return grams.isFinite ? grams : nil
+    }
+    let low = proteinDays.filter { $0 < target * 0.7 }.count
+    return Protein(target: target, perMeal: Int(JS.round(target / 4)), lowDays: low, totalDays: proteinDays.count)
   }
 
   /// Số có dấu của ô chú thích: `+0.25`, `-0.10`, `0.00` — đơn vị hiển thị,
@@ -312,6 +349,8 @@ public final class SmartGoalsBook {
     public let unit: WeightUnit
     /// Có nên đổi mục tiêu calo không, sau cổng "ăn sát mục tiêu" (`CalorieAdvice`).
     public let advice: CalorieAdvice
+    /// Adult-only calculations are hidden unless the stored DOB establishes age 18+.
+    public let adultEligible: Bool
   }
 
   public enum Phase: Sendable, Hashable {
@@ -354,7 +393,7 @@ public final class SmartGoalsBook {
     let day = today
     async let weights = store.select(SmartGoals.weightQuery(userId: uid, today: day))
     async let daily = store.select(SmartGoals.dailyQuery(userId: uid, today: day))
-    async let profile = store.select(SmartGoals.profileQuery(userId: uid))
+    async let profile = store.select(SmartGoals.profileQuery(userId: uid), fallbackRemoving: ["dob_confirmed"])
     let w: [JSONValue]
     let d: [JSONValue]
     let p: [JSONValue]
@@ -371,12 +410,14 @@ public final class SmartGoalsBook {
     }
     guard !closed, day == today else { return }
     let row = p.first
+    let adultEligible = SmartGoals.isAdult(dob: row?["dob"]?.stringValue, dobConfirmed: row?["dob_confirmed"]?.boolValue ?? false, today: day)
     let analysis = SmartGoals.analyse(weights: w, daily: d, profile: row, today: day)
     phase = .ready(
       Snapshot(
         analysis: analysis,
-        protein: SmartGoals.protein(daily: d, profile: row), goal: SmartGoals.goal(row),
+        protein: SmartGoals.protein(daily: d, profile: row, today: day), goal: SmartGoals.goal(row),
         unit: WeightUnit(stored: row?["units_weight"]?.stringValue),
-        advice: analysis.map { CalorieAdvice.advise($0, daily: d, today: day, applied: memory?.applied) } ?? .none))
+        advice: analysis.map { CalorieAdvice.advise($0, daily: d, today: day, applied: memory?.applied) } ?? .none,
+        adultEligible: adultEligible))
   }
 }

@@ -404,9 +404,15 @@ struct ManualLogView: View {
           .accessibilityElement(children: .combine)
         }
       }
-      Text(String(localized: "manualLog.rpe"))
-        .font(DS.TextStyle.footnote)
-        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+      HStack {
+        Text(String(localized: "manualLog.rpe"))
+          .font(DS.TextStyle.footnote)
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        Spacer()
+        Text(String(localized: log.rpeTouched ? "rpe.source.self_reported" : "rpe.source.planned"))
+          .font(DS.TextStyle.caption)
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+      }
       EffortPicker(values: ManualLogController.rpeValues, value: log.rpe) { v in Task { await log.setRpe(v) } }
       // Mấy buổi cùng tên gần đây cảm thấy thế nào so với mức buổi tập đặt
       // (`:914-931`): một câu dưới RPE, không đổi gì trong template.

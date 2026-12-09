@@ -28,6 +28,11 @@ import Testing
     #expect(!TrainingCaution.unknown.blocksTraining)
   }
 
+  @Test func highSorenessLowersIntensityEvenWithLowScoreConfidence() {
+    let r = Self.recovery(.normal, confident: false, signals: [.highSoreness(score: 9)])
+    #expect(TrainingCaution.assess(recovery: r, ill: false, today: Self.today) == .lighter([.highSoreness(score: 9)]))
+  }
+
   @Test func lighterNeedsTwoSignalsAndConfidence() {
     #expect(TrainingCaution.assess(recovery: Self.recovery(.low, signals: Self.lowTwo), ill: false, today: Self.today) == .lighter(Self.lowTwo))
     let one = Self.recovery(.low, signals: [.lowHRV(percentBelow: 30)])

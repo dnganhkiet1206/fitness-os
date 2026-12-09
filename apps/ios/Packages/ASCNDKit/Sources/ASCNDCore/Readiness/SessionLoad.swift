@@ -39,7 +39,12 @@ public enum SessionLoad {
   }
 
   public static func load(_ session: JSONValue) -> Double? {
-    load(rpe: session["session_rpe"], sets: session["sets"])
+    // Older rows and planned RPE are not perceived effort. Exclude them rather
+    // than pretending a target value was reported by the athlete.
+    guard let source = session["session_rpe_source"]?.stringValue,
+      source == "actual" || source == "self_reported"
+    else { return nil }
+    return load(rpe: session["session_rpe"], sets: session["sets"])
   }
 
   /// `loadWindow`: tổng tải của các buổi đo được.

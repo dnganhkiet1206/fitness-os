@@ -19,6 +19,14 @@ struct DailyPlanRecoveryTests {
     #expect(s == [.shortSleep(minutes: 310, target: 480), .lowHRV(percentBelow: 18), .highRestingHR(bpmAbove: 7)])
   }
 
+  @Test func highSorenessProducesItsOwnCautionSignal() {
+    let i = ReadinessInput(
+      hrvToday: nil, rhrToday: nil, sleepMinLastNight: 0, sleepTargetMin: 480, sleepDebt7dMin: 0,
+      trainingLoad7d: 0, trainingLoad28d: 0, trainingDays28d: nil, sorenessToday: 8, illness: false,
+      painFlagMax: nil, hrvHistory28d: [], rhrHistory28d: [])
+    #expect(DailyPlan.Recovery.signals(i) == [.highSoreness(score: 8)])
+  }
+
   @Test func withinNormalRangeGivesNoSignal() {
     #expect(DailyPlan.Recovery.signals(Self.input(sleep: 400, hrv: 52, rhr: 59)).isEmpty, "83% giấc, HRV −13%, +4 nhịp")
   }

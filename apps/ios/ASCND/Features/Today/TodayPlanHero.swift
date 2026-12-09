@@ -260,6 +260,7 @@ struct TodayPlanHero: View {
     case .shortSleep(let m, let t): String(localized: "dp.signal.sleep \(duration(m)) \(duration(t))")
     case .lowHRV(let p): String(localized: "dp.signal.hrv \(p)")
     case .highRestingHR(let b): String(localized: "dp.signal.rhr \(b)")
+    case .highSoreness(let score): String(localized: "dp.signal.soreness \(score)")
     }
   }
 

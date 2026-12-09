@@ -32,14 +32,17 @@ public enum HealthSync {
     /// Cân (lần mới nhất mỗi ngày) và nước đọc từ Apple Health (`HealthIntake`).
     public var weighIns: [HealthData.WeighIn]
     public var water: [HealthData.WaterRow]
+    /// HealthKit read failures are distinct from a successful query returning no samples.
+    public var readFailures: [String]
 
     public init(
       bio: [HealthData.Biometrics], steps: Int?, activeKcal: Int?, exerciseMinutes: Int?, sleep: HealthData.Sleep?,
       workouts: [HealthData.Workout], stepDays: [(date: LocalDate, steps: Int)],
-      weighIns: [HealthData.WeighIn] = [], water: [HealthData.WaterRow] = []
+      weighIns: [HealthData.WeighIn] = [], water: [HealthData.WaterRow] = [], readFailures: [String] = []
     ) {
       self.weighIns = weighIns
       self.water = water
+      self.readFailures = readFailures
       self.bio = bio
       self.steps = steps
       self.activeKcal = activeKcal
@@ -52,7 +55,7 @@ public enum HealthSync {
     /// Không có gì cả: thường là chưa cho quyền đọc, hoặc app Sức khoẻ trống.
     public var isEmpty: Bool {
       bio.isEmpty && steps == nil && activeKcal == nil && exerciseMinutes == nil && sleep == nil && workouts.isEmpty
-        && stepDays.isEmpty && weighIns.isEmpty && water.isEmpty
+        && stepDays.isEmpty && weighIns.isEmpty && water.isEmpty && readFailures.isEmpty
     }
   }
 
@@ -86,7 +89,7 @@ public enum HealthSync {
 
     // Gom lỗi từng phần như `daily_logs`: một phần hỏng không bỏ dở phần còn
     // lại; cuối lượt báo một lần (`.incomplete`).
-    var failures: [String] = []
+    var failures: [String] = s.readFailures
     if !s.bio.isEmpty {
       do {
         try await store.upsert(
@@ -105,20 +108,27 @@ public enum HealthSync {
 
     if let sleep = s.sleep, let bed = EpochMillis(iso8601: sleep.bedtime) {
       do {
-        let manual = try await store.select(
+        let nearby = try await store.select(
           RowQuery(
-            table: "sleep_logs", columns: "id",
+            table: "sleep_logs", columns: "id, source, external_id",
             filters: [
-              .eq("user_id", me), .eq("source", .string("manual")), .gte("bedtime", iso(bed - 12 * hour)),
+              .eq("user_id", me), .gte("bedtime", iso(bed - 12 * hour)),
               .lte("bedtime", iso(bed + 12 * hour)),
-            ], limit: 1))
-        if manual.isEmpty {
+            ]))
+        if !nearby.contains(where: { $0["source"]?.stringValue == "manual" }) {
+          // Boundary rules changed across builds (awake/in-bed samples used to
+          // stretch bedtime). Reuse the stored Apple Health row's identity for
+          // the same night so a re-sync updates it instead of duplicating it.
+          let existingId = nearby.first {
+            $0["source"]?.stringValue == HealthData.appleSource
+          }?["external_id"]?.stringValue
           try await store.upsert(
             "sleep_logs",
             [[
               "user_id": me, "bedtime": .string(sleep.bedtime), "waketime": .string(sleep.waketime),
               "asleep_min": int(sleep.asleepMin), "deep_min": int(sleep.deepMin), "light_min": int(sleep.lightMin),
-              "rem_min": int(sleep.remMin), "source": .string(HealthData.appleSource), "external_id": .string(sleep.externalId),
+              "rem_min": int(sleep.remMin), "source": .string(HealthData.appleSource),
+              "external_id": .string(existingId ?? sleep.externalId),
             ]], onConflict: "user_id,external_id")
         }
       } catch {
@@ -217,7 +227,11 @@ public enum HealthSync {
         failures.append("nCxHealthSyncPartRebuild:\(day)")
       }
     }
-    if !failures.isEmpty { throw .incomplete(failures) }
+    if !failures.isEmpty {
+      var unique: [String] = []
+      for failure in failures where !unique.contains(failure) { unique.append(failure) }
+      throw .incomplete(unique)
+    }
   }
 
   /// Chèn lần cân của những ngày CHƯA có hàng `weight_logs` (ghi tay thắng),

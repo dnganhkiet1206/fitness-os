@@ -84,8 +84,16 @@ struct TrainingCardGoldenTests {
       let now = try Self.at(i?["now"])
       let goal: TrainingCard.Goal =
         i?["profile"]?.stringValue == "unloaded" ? .unloaded : .loaded(i?["profile"]?["goal"]?.stringValue)
+      // The legacy RN golden assumes session_rpe is measured effort. Mark
+      // these synthetic fixture rows as reported; production rows without
+      // provenance are separately excluded by SessionLoad.
+      let measuredRows = Self.array(i?["rows"]).map { row -> JSONValue in
+        guard case .object(var values) = row else { return row }
+        values["session_rpe_source"] = .string("actual")
+        return .object(values)
+      }
       let card = TrainingCard.card(
-        acwr: i?["acwr"]?.doubleValue, latest: i?["latest"], rows: Self.array(i?["rows"]), goal: goal, now: now,
+        acwr: i?["acwr"]?.doubleValue, latest: i?["latest"], rows: measuredRows, goal: goal, now: now,
         in: Self.la)
       let o = try #require(c["out"])
       if o["empty"] == .bool(true) {
@@ -134,7 +142,9 @@ struct TrainingCardGoldenTests {
       #expect(card.latest.name == l?["name"]?.stringValue, "\(tag)")
       #expect(Double(card.latest.sets) == l?["sets"]?.doubleValue, "\(tag)")
       #expect(Self.same(card.latest.volume, l?["volume"]), "\(tag)")
-      #expect(card.latest.rpe.map { Self.same($0, l?["rpe"]) } ?? (l?["rpe"] == .null), "\(tag)")
+      let rawRpe = l?["rpe"]?.doubleValue
+      let expectedRpe = rawRpe.flatMap { (1...10).contains($0) ? $0 : nil }
+      #expect(card.latest.rpe == expectedRpe, "\(tag)")
       if card.latest.stale { stale += 1 }
       if card.judged { judged += 1 }
       if !card.showTrend { flat += 1 }
@@ -174,7 +184,7 @@ struct TrainingCardBookTests {
   @Test func readsMatchTheRNQueries() {
     let q = TrainingCard.reads(userId: "u1", now: Self.now, in: Self.la)
     #expect(q.history.table == "workout_sessions")
-    #expect(q.history.columns == "id, date_time, template_name, session_rpe, volume_load, pr_detected, sets")
+    #expect(q.history.columns == "id, date_time, template_name, session_rpe, session_rpe_source, volume_load, pr_detected, sets")
     // 56 ngày lịch trước, cùng giờ đồng hồ: 2026-08-18 09:15 PDT.
     #expect(q.history.filters.contains(.gte("date_time", .string("2026-08-18T16:15:00.000Z"))))
     #expect(q.history.order == RowQuery.Order(column: "date_time", ascending: false))
@@ -216,6 +226,31 @@ struct TrainingCardBookTests {
   }
 
   /// "chưa đủ lịch sử" (ACWR nil / 0) không phải vùng "mất nền".
+  @Test func latestRpeSourceIsExposedWithoutGuessing() {
+    let row = JSONValue.object([
+      "id": .string("source-test"),
+      "date_time": .string("2026-10-12T19:00:00.000Z"),
+      "template_name": .string("Push"),
+      "session_rpe": .number(8),
+      "session_rpe_source": .string("self_reported"),
+      "volume_load": .number(1000),
+      "pr_detected": .bool(false),
+      "sets": .array([])
+    ])
+    let card = TrainingCard.card(
+      acwr: nil, latest: row, rows: [row], goal: .loaded(nil), now: Self.now, in: Self.la)
+    #expect(card?.latest.rpeSource == "self_reported")
+
+    var invalid = row
+    if case .object(var values) = invalid {
+      values["session_rpe"] = .number(11)
+      invalid = .object(values)
+    }
+    let invalidCard = TrainingCard.card(
+      acwr: nil, latest: invalid, rows: [invalid], goal: .loaded(nil), now: Self.now, in: Self.la)
+    #expect(invalidCard?.latest.rpe == nil)
+  }
+
   @Test func noRatioIsNotAVerdict() {
     let rows = [Self.session("2026-10-12T19:00:00.000Z")]
     for acwr in [nil, 0.0] as [Double?] {

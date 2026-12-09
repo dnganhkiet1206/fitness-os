@@ -29,15 +29,31 @@ public struct ManualDraft: Sendable, Hashable, Codable {
   /// template trùng tên; buổi ghi tay vẫn lưu `template_id = null`).
   /// Nháp cũ không có khoá → nil.
   public var templateId: String?
+  /// True only after the user explicitly changes the session RPE control.
+  public var rpeTouched: Bool
 
   public init(
-    name: String = "", rpe: Int = 7, rows: [ManualSetRow], planUsed: Bool = false, templateId: String? = nil
+    name: String = "", rpe: Int = 7, rows: [ManualSetRow], planUsed: Bool = false,
+    templateId: String? = nil, rpeTouched: Bool = false
   ) {
     self.name = name
     self.rpe = rpe
     self.rows = rows
     self.planUsed = planUsed
     self.templateId = templateId
+    self.rpeTouched = rpeTouched
+  }
+
+  private enum CodingKeys: String, CodingKey { case name, rpe, rows, planUsed, templateId, rpeTouched }
+
+  public init(from decoder: any Decoder) throws {
+    let c = try decoder.container(keyedBy: CodingKeys.self)
+    name = try c.decodeIfPresent(String.self, forKey: .name) ?? ""
+    rpe = try c.decodeIfPresent(Int.self, forKey: .rpe) ?? ManualLogController.defaultRpe
+    rows = try c.decodeIfPresent([ManualSetRow].self, forKey: .rows) ?? []
+    planUsed = try c.decodeIfPresent(Bool.self, forKey: .planUsed) ?? false
+    templateId = try c.decodeIfPresent(String.self, forKey: .templateId)
+    rpeTouched = try c.decodeIfPresent(Bool.self, forKey: .rpeTouched) ?? false
   }
 }
 
@@ -118,6 +134,7 @@ public final class ManualLogController {
   public let date: LocalDate
   public private(set) var name = ""
   public private(set) var rpe = ManualLogController.defaultRpe
+  public private(set) var rpeTouched = false
   public private(set) var rows: [ManualSetRow]
   public private(set) var planUsed = false
   /// Id template kế hoạch đã dùng cho gợi ý tải; đổi tên buổi thì bỏ.
@@ -210,6 +227,7 @@ public final class ManualLogController {
     summary = nil
     name = ""
     rpe = Self.defaultRpe
+    rpeTouched = false
     rows = [ManualSetRow(id: makeId(), group: makeId())]
     planUsed = false
     templateId = nil
@@ -219,6 +237,7 @@ public final class ManualLogController {
   private func restore(_ d: ManualDraft) {
     name = d.name
     rpe = Self.rpeValues.contains(d.rpe) ? d.rpe : Self.defaultRpe
+    rpeTouched = d.rpeTouched
     rows = d.rows.isEmpty ? [ManualSetRow(id: makeId())] : d.rows
     planUsed = d.planUsed
     templateId = d.templateId
@@ -241,6 +260,7 @@ public final class ManualLogController {
     name = tpl.name
     templateId = tpl.id
     rows = Self.rows(from: tpl.exercises, display: display ?? weightUnit.convert, makeId: makeId)
+    rpeTouched = false
     if let top = tpl.exercises.map(\.rpe).max() {
       rpe = min(Self.rpeValues.upperBound, max(Self.rpeValues.lowerBound, top))
     }
@@ -292,6 +312,7 @@ public final class ManualLogController {
   public func setRpe(_ value: Int) async -> Bool {
     guard editable, Self.rpeValues.contains(value) else { return false }
     rpe = value
+    rpeTouched = true
     return await persist()
   }
 
@@ -578,12 +599,12 @@ public final class ManualLogController {
     // `session_rpe` = RPE đã chọn: các set không mang RPE nào (0), nên sàn là nó.
     guard let draft = WorkoutSessionRecord(
       id: id, userId: userId, dateTime: now, templateId: nil, templateName: name, sets: sets,
-      sessionRpeFloor: rpe)
+      sessionRpeFloor: rpe, sessionRpeFloorIsActual: rpeTouched)
     else { throw .nothingDone }
     let records = bests().map { PersonalRecords.findRecords(draft.recordSets, bests: $0) } ?? []
     let record = WorkoutSessionRecord(
       id: id, userId: userId, dateTime: now, templateId: nil, templateName: name, sets: sets,
-      prDetected: !records.isEmpty, sessionRpeFloor: rpe)!
+      prDetected: !records.isEmpty, sessionRpeFloor: rpe, sessionRpeFloorIsActual: rpeTouched)!
 
     pendingId = id
     saving = true
@@ -614,7 +635,8 @@ public final class ManualLogController {
   // MARK: - Bền
 
   private var snapshot: ManualDraft {
-    ManualDraft(name: name, rpe: rpe, rows: rows, planUsed: planUsed, templateId: templateId)
+    ManualDraft(
+      name: name, rpe: rpe, rows: rows, planUsed: planUsed, templateId: templateId, rpeTouched: rpeTouched)
   }
 
   private func persist() async -> Bool {

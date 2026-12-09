@@ -121,11 +121,15 @@ struct SessionDetailView: View {
       }
       HStack(spacing: DS.Spacing.sm) {
         if let rpe = d.sessionRpe {
-          Text(String(localized: "sd.effort \(rpe)"))
-            .font(DS.TextStyle.caption.weight(.semibold))
-            .padding(.horizontal, DS.Spacing.sm)
-            .padding(.vertical, 2)
-            .background(DS.Color.secondary.swiftUI, in: Capsule())
+          HStack(spacing: 4) {
+            Text(String(localized: "sd.effort \(rpe)"))
+              .font(DS.TextStyle.caption.weight(.semibold))
+            Text(rpeSourceLabel(d.sessionRpeSource))
+              .font(DS.TextStyle.caption)
+          }
+          .padding(.horizontal, DS.Spacing.sm)
+          .padding(.vertical, 2)
+          .background(DS.Color.secondary.swiftUI, in: Capsule())
         }
         if d.prDetected {
           Label(String(localized: "history.pr"), systemImage: "trophy.fill")
@@ -140,6 +144,15 @@ struct SessionDetailView: View {
       }
     }
     .padding(.vertical, DS.Spacing.xs)
+  }
+
+  private func rpeSourceLabel(_ source: String) -> String {
+    switch source {
+    case "actual": String(localized: "rpe.source.actual")
+    case "self_reported": String(localized: "rpe.source.self_reported")
+    case "planned": String(localized: "rpe.source.planned")
+    default: String(localized: "rpe.source.unknown")
+    }
   }
 
   private func stat(_ label: String, _ value: String) -> some View {
@@ -189,9 +202,13 @@ struct SessionDetailView: View {
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
       }
       if let rpe = s.rpe {
-        Text(verbatim: "RPE \(rpe)")
-          .font(DS.TextStyle.caption.monospacedDigit())
-          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        VStack(alignment: .trailing, spacing: 1) {
+          Text(verbatim: "RPE \(rpe)")
+            .font(DS.TextStyle.caption.monospacedDigit())
+          Text(rpeSourceLabel(s.rpeSource))
+            .font(DS.TextStyle.caption)
+        }
+        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
       }
     }
     .accessibilityElement(children: .combine)

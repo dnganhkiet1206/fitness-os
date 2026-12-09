@@ -393,6 +393,29 @@
         }
       }
     },
+    "ev.fact.soreness %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You reported muscle soreness at %1$lld/10."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bạn tự ghi mức đau nhức cơ %1$lld/10."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Registraste molestias musculares de %1$lld/10."
+          }
+        }
+      }
+    },
     "ev.fact.rhr %lld": {
       "extractionState": "manual",
       "localizations": {
@@ -757,6 +780,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Solo se sugiere más suave cuando al menos dos señales de hoy coinciden y la puntuación es fiable."
+          }
+        }
+      }
+    },
+    "ev.rule.soreness": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "High self-reported soreness lowers today's training intensity; it is not a diagnosis or an automatic rest order."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đau nhức cơ tự báo cáo ở mức cao sẽ giảm cường độ tập hôm nay; đây không phải chẩn đoán hay lệnh nghỉ tự động."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las molestias musculares intensas que registraste reducen la intensidad del entrenamiento de hoy; no son un diagnóstico ni una orden automática de descanso."
           }
         }
       }
@@ -17723,19 +17769,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "no workout logged"
+            "value": "needs reported-RPE sessions"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "chưa ghi buổi tập"
+            "value": "cần buổi có RPE đã báo cáo"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "sin entrenamiento registrado"
+            "value": "faltan sesiones con RPE reportado"
           }
         }
       }
@@ -19540,19 +19586,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your average daily volume over the last 7 days, divided by your average daily volume over the last 28. Put plainly: is this week heavier or lighter than your own habit?"
+            "value": "Your average daily training load over the last 7 days, divided by your average over the last 28. Only sessions with reported RPE count; planned or legacy RPE is excluded, so ACWR may be missing while reported-RPE history builds up even if you trained."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Khối lượng trung bình mỗi ngày trong 7 ngày qua, chia cho trung bình mỗi ngày trong 28 ngày qua. Nói cách khác: tuần này bạn tập nặng hơn hay nhẹ hơn thói quen của chính mình."
+            "value": "Tải tập trung bình mỗi ngày trong 7 ngày qua, chia cho trung bình 28 ngày qua. Chỉ buổi có RPE đã báo cáo mới được tính; RPE kế hoạch hoặc dữ liệu cũ bị loại, nên ACWR có thể tạm thiếu trong lúc lịch sử RPE đã báo cáo tích lũy dù bạn vẫn tập."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tu volumen diario medio de los últimos 7 días, dividido entre el de los últimos 28. Dicho llanamente: ¿esta semana es más dura o más ligera que tu propia costumbre?"
+            "value": "Tu carga media diaria de los últimos 7 días, dividida entre la media de los últimos 28. Solo cuentan las sesiones con RPE reportado; el RPE planificado o antiguo se excluye, así que el ACWR puede faltar mientras se acumula historial con RPE reportado aunque hayas entrenado."
           }
         }
       }
@@ -86511,6 +86557,236 @@
           "stringUnit": {
             "state": "translated",
             "value": "Phân tích lại"
+          }
+        }
+      }
+    },
+    "dp.signal.soreness %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "muscle soreness %lld/10"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "đau mỏi cơ %lld/10"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "dolor muscular %lld/10"
+          }
+        }
+      }
+    },
+    "smartgoals.adultonly.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adult-only guidance"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chỉ dành cho người từ 18 tuổi"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo para mayores de 18"
+          }
+        }
+      }
+    },
+    "smartgoals.adultonly.message": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "These calorie and protein targets use adult assumptions. ASCND does not apply them to people under 18 or accounts without a valid date of birth."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Các mục tiêu calo và protein này dùng công thức dành cho người trưởng thành. ASCND không áp dụng chúng cho người dưới 18 tuổi hoặc tài khoản chưa có ngày sinh hợp lệ."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estos objetivos de calorías y proteínas usan criterios para adultos. ASCND no los aplica a menores de 18 años ni a cuentas sin una fecha de nacimiento válida."
+          }
+        }
+      }
+    },
+    "rpe.source.actual": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set-reported"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tự chấm theo set"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Indicado por serie"
+          }
+        }
+      }
+    },
+    "rpe.source.planned": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planned"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Theo kế hoạch"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planificado"
+          }
+        }
+      }
+    },
+    "rpe.source.self_reported": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Session-reported"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tự chấm cả buổi"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Indicado para la sesión"
+          }
+        }
+      }
+    },
+    "rpe.source.unknown": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unverified"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa xác minh"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin verificar"
+          }
+        }
+      }
+    },
+    "rpe.source.actual.short": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actual"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thực tế"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Real"
+          }
+        }
+      }
+    },
+    "rpe.source.planned.short": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planned"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mục tiêu"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planificado"
+          }
+        }
+      }
+    },
+    "rpe.source.unknown.short": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unverified"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa rõ"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin verificar"
           }
         }
       }

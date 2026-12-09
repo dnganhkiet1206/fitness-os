@@ -77,6 +77,28 @@ struct HealthSyncTests {
     #expect(sessions.first?["template_name"] == .string("Walking · 40′"))
   }
 
+  @Test func existingAppleSleepIdentityIsReusedWhenBoundariesMove() async throws {
+    let store = Store()
+    store.tables["sleep_logs"] = [.object([
+      "user_id": .string("u1"), "id": .string("old"), "source": .string("apple_health"),
+      "bedtime": .string("2026-10-26T22:00:00.000Z"), "external_id": .string("sleep:legacy"),
+    ])]
+    try await HealthSync.run(Self.snapshot(), userId: "u1", lang: "en", store: store, now: Self.now, in: Self.utc)
+    let row = store.upserts.first { $0.table == "sleep_logs" }?.rows.first
+    #expect(row?["external_id"] == .string("sleep:legacy"))
+  }
+
+  @Test func readFailureIsNotMisreportedAsNoDataOrSuccess() async {
+    let store = Store()
+    let snapshot = HealthSync.Snapshot(
+      bio: [], steps: nil, activeKcal: nil, exerciseMinutes: nil, sleep: nil, workouts: [], stepDays: [],
+      readFailures: ["nCxHealthSyncPartBio"])
+    await #expect(throws: HealthSync.Failure.incomplete(["nCxHealthSyncPartBio"])) {
+      try await HealthSync.run(snapshot, userId: "u1", lang: "vi", store: store, now: Self.now, in: Self.utc)
+    }
+    #expect(store.upserts.isEmpty)
+  }
+
   @Test func emptySnapshotIsNoData() async {
     let s = HealthSync.Snapshot(bio: [], steps: nil, activeKcal: nil, exerciseMinutes: nil, sleep: nil, workouts: [], stepDays: [])
     await #expect(throws: HealthSync.Failure.noData) {

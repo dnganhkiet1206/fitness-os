@@ -369,3 +369,28 @@ private actor MarkedStore: RowStore {
   func insert(_ table: String, _ row: [String: JSONValue]) async throws(RowStoreError) {}
   func update(_ table: String, _ row: [String: JSONValue], where filters: [RowQuery.Filter]) async throws(RowStoreError) -> Int { 0 }
 }
+
+struct RowStoreMissingColumnFallbackTests {
+  private final class Store: RowStore, @unchecked Sendable {
+    var queries: [RowQuery] = []
+    func select(_ q: RowQuery) async throws(RowStoreError) -> [JSONValue] {
+      queries.append(q)
+      if q.columns.contains("session_rpe_source") {
+        throw RowStoreError(code: "42703", message: "column session_rpe_source does not exist")
+      }
+      return [.object(["session_rpe": .number(8)])]
+    }
+    func insert(_ table: String, _ row: [String: JSONValue]) async throws(RowStoreError) {}
+    func update(_ table: String, _ row: [String: JSONValue], where filters: [RowQuery.Filter]) async throws(RowStoreError) -> Int { 0 }
+  }
+
+  @Test func missingMigrationColumnRetriesWithoutIt() async throws {
+    let store = Store()
+    let q = RowQuery(
+      table: "workout_sessions", columns: "session_rpe, session_rpe_source, sets", filters: [])
+    let rows = try await store.select(q, fallbackRemoving: ["session_rpe_source"])
+    #expect(rows.count == 1)
+    #expect(store.queries.count == 2)
+    #expect(store.queries[1].columns == "session_rpe, sets")
+  }
+}

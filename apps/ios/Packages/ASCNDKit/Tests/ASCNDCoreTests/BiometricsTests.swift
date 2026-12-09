@@ -95,6 +95,25 @@ struct BiometricsTests {
     #expect(since == EpochMillis(iso8601: "2026-10-27T13:00:00Z"))
   }
 
+  @Test func sorenessUsesInverseSeverityScaleAndOtherMetricsAvoidUniversalLabels() {
+    #expect(Biometrics.status(1, .soreness) == .good)
+    #expect(Biometrics.status(3, .soreness) == .good)
+    #expect(Biometrics.status(4, .soreness) == .warn)
+    #expect(Biometrics.status(6, .soreness) == .warn)
+    #expect(Biometrics.status(7, .soreness) == .bad)
+    #expect(Biometrics.status(10, .soreness) == .bad)
+    #expect(Biometrics.status(.nan, .soreness) == nil)
+    #expect(Biometrics.status(0, .soreness) == nil)
+    #expect(Biometrics.status(-1, .soreness) == nil)
+    #expect(Biometrics.status(11, .soreness) == nil)
+    #expect(Biometrics.status(58, .hr) == nil)
+    #expect(Biometrics.status(52, .hrvSdnn) == nil)
+    #expect(Biometrics.status(45, .hrv) == nil)
+    #expect(Biometrics.status(98, .spo2) == nil)
+    #expect(Biometrics.status(42, .vo2max) == nil)
+    #expect(Biometrics.status(16, .resp) == nil)
+  }
+
   @Test func queryIsThisAccountOldestFirst() throws {
     let since = try #require(EpochMillis(iso8601: "2026-09-24T10:00:00Z"))
     let q = Biometrics.query(userId: "acct-A", since: since)

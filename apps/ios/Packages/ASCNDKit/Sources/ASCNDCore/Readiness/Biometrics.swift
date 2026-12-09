@@ -150,11 +150,26 @@ public enum Biometrics {
 
   public enum Status: String, Sendable, Hashable { case good, warn, bad }
 
-  /// `statusOf`: trong khoảng → tốt; lệch không quá 15% bề rộng → cảnh báo; còn lại → xấu.
+  /// Generic range status for metrics where a larger value is not inherently worse.
   public static func status(_ v: Double, _ r: ClosedRange<Double>) -> Status {
+    guard v.isFinite else { return .bad }
     if v >= r.lowerBound && v <= r.upperBound { return .good }
     let margin = (r.upperBound - r.lowerBound) * 0.15
     if v >= r.lowerBound - margin && v <= r.upperBound + margin { return .warn }
+    return .bad
+  }
+
+  /// Only soreness has a safe, directly interpretable direction without
+  /// age-, sex-, device- and method-specific reference context. Other metrics
+  /// remain values/trends; do not label population-wide ranges as personal
+  /// "good" or "bad" health states.
+  public static func status(_ v: Double, _ metric: Metric) -> Status? {
+    guard metric == .soreness else { return nil }
+    // Outside the 1–10 contract the value is unknown, not automatically bad:
+    // another source may legitimately encode "no soreness" as 0.
+    guard v.isFinite, (1...10).contains(v) else { return nil }
+    if (1...3).contains(v) { return .good }
+    if (3..<7).contains(v) { return .warn }
     return .bad
   }
 

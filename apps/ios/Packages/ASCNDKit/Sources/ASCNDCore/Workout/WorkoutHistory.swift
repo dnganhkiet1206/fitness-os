@@ -20,6 +20,8 @@ public struct HistoryEntry: Sendable, Hashable, Codable, Identifiable {
   public let at: EpochMillis
   public let templateName: String
   public let sessionRpe: Int
+  /// Provenance is optional for backward-compatible cached history rows.
+  public let sessionRpeSource: String?
   public let volumeKg: Int
   public let prDetected: Bool
   /// Set đã làm, không tính khởi động (như `WorkoutSummary.completedSets`).
@@ -35,12 +37,14 @@ public struct HistoryEntry: Sendable, Hashable, Codable, Identifiable {
 
   public init(
     id: String, at: EpochMillis, templateName: String, sessionRpe: Int, volumeKg: Int, prDetected: Bool,
-    completedSets: Int, exerciseCount: Int, sets: JSONValue? = nil, volumeLoad: Int? = nil
+    completedSets: Int, exerciseCount: Int, sets: JSONValue? = nil, volumeLoad: Int? = nil,
+    sessionRpeSource: String? = nil
   ) {
     self.id = id
     self.at = at
     self.templateName = templateName
     self.sessionRpe = sessionRpe
+    self.sessionRpeSource = sessionRpeSource
     self.volumeKg = volumeKg
     self.prDetected = prDetected
     self.completedSets = completedSets
@@ -68,7 +72,8 @@ public struct HistoryEntry: Sendable, Hashable, Codable, Identifiable {
       exerciseCount: Set(counted.map { PersonalRecords.exerciseKey($0.exerciseName) }).count,
       sets: row["sets"],
       volumeLoad: row["volume_load"] == nil || row["volume_load"] == .null
-        ? nil : PersonalRecords.jsNumber(row["volume_load"]).map { Int($0) })
+        ? nil : PersonalRecords.jsNumber(row["volume_load"]).map { Int($0) },
+      sessionRpeSource: row["session_rpe_source"]?.stringValue)
   }
 
   /// Mới trước (`.order('date_time', { ascending: false })`); cùng thời điểm

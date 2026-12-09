@@ -1635,6 +1635,7 @@ export type Database = {
           dietary_preference: string | null
           disliked_foods: string[] | null
           dob: string | null
+          dob_confirmed: boolean
           goal: string | null
           height_cm: number | null
           id: string
@@ -1667,6 +1668,7 @@ export type Database = {
           dietary_preference?: string | null
           disliked_foods?: string[] | null
           dob?: string | null
+          dob_confirmed?: boolean
           goal?: string | null
           height_cm?: number | null
           id?: string
@@ -1699,6 +1701,7 @@ export type Database = {
           dietary_preference?: string | null
           disliked_foods?: string[] | null
           dob?: string | null
+          dob_confirmed?: boolean
           goal?: string | null
           height_cm?: number | null
           id?: string
@@ -2166,6 +2169,7 @@ export type Database = {
           pain_flags: Json | null
           pr_detected: boolean | null
           session_rpe: number | null
+          session_rpe_source: string | null
           sets: Json
           template_id: string | null
           template_name: string | null
@@ -2182,6 +2186,7 @@ export type Database = {
           pain_flags?: Json | null
           pr_detected?: boolean | null
           session_rpe?: number | null
+          session_rpe_source?: string | null
           sets?: Json
           template_id?: string | null
           template_name?: string | null
@@ -2198,6 +2203,7 @@ export type Database = {
           pain_flags?: Json | null
           pr_detected?: boolean | null
           session_rpe?: number | null
+          session_rpe_source?: string | null
           sets?: Json
           template_id?: string | null
           template_name?: string | null

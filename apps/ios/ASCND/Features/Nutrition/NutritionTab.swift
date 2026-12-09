@@ -287,7 +287,7 @@ struct NutritionTab: View {
   /// Ngày đã ghi bữa trong tuần.
   private func loggedDays(_ today: LocalDate) -> Set<LocalDate> {
     var logged: Set<LocalDate> = []
-    if case .ready(let rows)? = week?.phase { for r in rows where r.kcal > 0 { logged.insert(r.date) } }
+    if case .ready(let rows)? = week?.phase { for r in rows { logged.insert(r.date) } }
     // hôm nay: theo bữa đã có ở danh sách của tab (kể cả bữa đang chờ gửi), không đợi `daily_logs`
     if case .ready(let list)? = meals?.phase, !list.isEmpty { logged.insert(today) }
     return logged

@@ -40,11 +40,21 @@ public enum SmartNudges {
     }
   }
 
-  /// `stamp` từ hàng `daily_logs` hôm nay.
+  /// Content-sensitive cache stamp from today's measured daily log.
+  /// Re-logging a meal or water invalidates an earlier AI answer even when the
+  /// day was already marked as having nutrition or hydration data.
   public static func stamp(_ log: JSONValue?) -> String {
-    (JS.number(log?["sleep_duration_min"]) > 0 ? "s" : "-")
-      + (JS.number(log?["kcal"]) > 0 ? "m" : "-")
-      + (JS.number(log?["workout_count"]) > 0 ? "w" : "-")
+    func amount(_ key: String) -> String {
+      let value = JS.number(log?[key])
+      guard value.isFinite, value > 0 else { return "-" }
+      return ReadinessEngine.jsString(value)
+    }
+    return [
+      "s\(amount("sleep_duration_min"))",
+      "m\(amount("kcal")):\(amount("protein_g")):\(amount("carbs_g")):\(amount("fat_g"))",
+      "w\(amount("workout_count"))",
+      "h\(amount("water_ml"))",
+    ].joined(separator: "|")
   }
 
   /// Đổi đơn vị nước thì câu cũ (viết bằng đơn vị cũ) không còn dùng được — khoá mới.

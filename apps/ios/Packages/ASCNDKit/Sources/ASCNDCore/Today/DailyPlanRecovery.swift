@@ -13,6 +13,8 @@ extension DailyPlan.Recovery {
   public static let highRestingHRBpm = 5
   /// Số mẫu nền tối thiểu cho HRV / nhịp tim nghỉ.
   public static let minBaseline = 7
+  /// High soreness lowers today's intensity; it is not a diagnosis or an automatic rest order.
+  public static let highSorenessThreshold = 7.0
 
   public static func from(input: ReadinessInput, result: ReadinessResult, date: LocalDate) -> DailyPlan.Recovery {
     let level: Level =
@@ -41,6 +43,9 @@ extension DailyPlan.Recovery {
       let above = Int((rhr - mean).rounded())
       if above >= highRestingHRBpm { out.append(.highRestingHR(bpmAbove: above)) }
     }
+    if let soreness = i.sorenessToday, soreness >= DailyPlan.Recovery.highSorenessThreshold {
+      out.append(.highSoreness(score: Int(soreness.rounded())))
+    }
     return out
   }
 }
@@ -62,9 +67,20 @@ extension DailyLog {
   ) async -> (recovery: DailyPlan.Recovery?, ill: Bool) {
     let reads = queries(userId: userId, date: date, in: tz)
     guard let s = try? await readSources(reads, store) else { return (nil, false) }
-    let ill = selfReport(s.bio).illness
-    guard let input = readinessInput(sources: s, date: date, now: now, in: tz), let result = ReadinessEngine.compute(input)
-    else { return (nil, ill) }
+    let report = selfReport(s.bio)
+    let ill = report.illness
+    guard let input = readinessInput(sources: s, date: date, now: now, in: tz) else {
+      guard let soreness = report.soreness, soreness >= DailyPlan.Recovery.highSorenessThreshold else { return (nil, ill) }
+      return (
+        .init(date: date, level: .normal, confident: false, signals: [.highSoreness(score: Int(soreness.rounded()))]),
+        ill)
+    }
+    guard let result = ReadinessEngine.compute(input) else {
+      guard let soreness = report.soreness, soreness >= DailyPlan.Recovery.highSorenessThreshold else { return (nil, ill) }
+      return (
+        .init(date: date, level: .normal, confident: false, signals: [.highSoreness(score: Int(soreness.rounded()))]),
+        ill)
+    }
     return (.from(input: input, result: result, date: date), ill)
   }
 }

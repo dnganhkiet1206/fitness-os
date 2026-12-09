@@ -9,15 +9,24 @@ public struct SessionSet: Sendable, Hashable {
   public let weightKg: Double
   public let reps: Int
   public let rpe: Int
+  /// True only when the user explicitly reported this set's RPE; planned RPE is not actual effort.
+  public let rpeIsActual: Bool
+  /// False only for legacy values whose provenance flag is absent.
+  public let rpeIsKnown: Bool
   public let warmup: Bool
   public let durationSec: Int?
 
-  public init(exerciseId: String, exerciseName: String, weightKg: Double, reps: Int, rpe: Int, warmup: Bool = false, durationSec: Int? = nil) {
+  public init(
+    exerciseId: String, exerciseName: String, weightKg: Double, reps: Int, rpe: Int,
+    rpeIsActual: Bool = false, rpeIsKnown: Bool = true, warmup: Bool = false, durationSec: Int? = nil
+  ) {
     self.exerciseId = exerciseId
     self.exerciseName = exerciseName
     self.weightKg = weightKg
     self.reps = reps
     self.rpe = rpe
+    self.rpeIsActual = rpeIsActual
+    self.rpeIsKnown = rpeIsKnown
     self.warmup = warmup
     self.durationSec = durationSec
   }
@@ -39,6 +48,10 @@ public struct WorkoutSessionRecord: Sendable, Hashable {
   public let templateId: String?
   public let templateName: String
   public let sessionRpe: Int
+  /// "actual" / "self_reported" are eligible for internal training-load calculations;
+  /// "planned" is retained for display but must not be treated as perceived effort.
+  /// nil means legacy / unknown; only the three database-allowed values are written.
+  public let sessionRpeSource: String?
   public let sets: [SessionSet]
   /// Kỷ lục là phép so với lịch sử. Không có lịch sử trong tay (mất mạng) thì
   /// KHÔNG nhận kỷ lục — app không ăn mừng điều nó không biết (WS-10).
@@ -50,17 +63,45 @@ public struct WorkoutSessionRecord: Sendable, Hashable {
   ///   (`use-fitness-data.ts:756`).
   public init?(
     id: String, userId: String, dateTime: EpochMillis, templateId: String?, templateName: String,
-    sets: [SessionSet], prDetected: Bool = false, sessionRpeFloor: Int? = nil
+    sets: [SessionSet], prDetected: Bool = false, sessionRpeFloor: Int? = nil,
+    sessionRpeFloorIsActual: Bool = false, sessionRpeFloorSource: String = "self_reported"
   ) {
-    guard let computed = sets.map(\.rpe).max() else { return nil }
-    let rpe = max(computed, sessionRpeFloor ?? computed)
+    guard !sets.isEmpty else { return nil }
+    let computed = sets.filter { !$0.warmup }.map(\.rpe).filter { (1...10).contains($0) }.max() ?? 0
+    let validFloor = sessionRpeFloor.flatMap { (1...10).contains($0) ? $0 : nil }
+    let actualSetRpe = sets.filter { !$0.warmup && $0.rpeIsActual }.map(\.rpe).filter { (1...10).contains($0) }.max()
+    let rpe: Int
+    let rpeSource: String?
+    if sessionRpeFloorIsActual, let floor = validFloor {
+      rpe = max(actualSetRpe ?? floor, floor)
+      rpeSource = sessionRpeFloorSource
+    } else if let actualSetRpe {
+      rpe = actualSetRpe
+      rpeSource = "actual"
+    } else if sessionRpeFloorSource == "unknown" {
+      // Legacy server rows without provenance stay unknown; never upgrade them to measured effort.
+      rpe = max(computed, validFloor ?? computed)
+      rpeSource = nil
+    } else if validFloor == nil && sets.contains(where: { !$0.warmup && !$0.rpeIsKnown }) {
+      // A missing per-set flag is not evidence that the value came from a plan.
+      rpe = computed
+      rpeSource = nil
+    } else if computed == 0 && validFloor == nil {
+      // No valid RPE exists; store the sentinel but do not claim a provenance.
+      rpe = 0
+      rpeSource = nil
+    } else {
+      rpe = max(computed, validFloor ?? computed)
+      rpeSource = "planned"
+    }
     self.id = id
     self.userId = userId
     self.dateTime = dateTime
     self.templateId = templateId
     self.templateName = templateName
-    // "A session is remembered by its hardest part" — RPE buổi = RPE set cao nhất.
+    // Reported RPE wins when present; otherwise keep the planned value for display only.
     self.sessionRpe = rpe
+    self.sessionRpeSource = rpeSource
     self.sets = sets
     self.prDetected = prDetected
   }
@@ -80,6 +121,7 @@ public struct WorkoutSessionRecord: Sendable, Hashable {
       "date_time": .string(Self.iso8601(dateTime)),
       "template_name": .string(trimmedTemplate.isEmpty ? "Workout" : trimmedTemplate),
       "session_rpe": .number(Double(sessionRpe)),
+      "session_rpe_source": sessionRpeSource.map(JSONValue.string) ?? .null,
       "volume_load": .number(Double(volumeLoad)),
       "pr_detected": .bool(prDetected),
       "sets": .array(sets.enumerated().map { i, s in Self.setRow(s, index: i + 1) }),
@@ -99,6 +141,7 @@ public struct WorkoutSessionRecord: Sendable, Hashable {
       "reps": .number(Double(s.reps)),
       "rpe": (1...10).contains(s.rpe) ? .number(Double(s.rpe)) : .null,
     ]
+    if s.rpeIsKnown { o["rpe_actual"] = .bool(s.rpeIsActual) }
     if s.warmup { o["warmup"] = .bool(true) }
     if let d = s.durationSec, d > 0 { o["durationSec"] = .number(Double(d)) }
     return .object(o)
@@ -156,7 +199,12 @@ extension WorkoutDay {
       let p = performed(r, progress, toKg: toKg)
       return SessionSet(
         exerciseId: r.exerciseId ?? "", exerciseName: r.exerciseName, weightKg: p.weightKg,
-        reps: p.reps, rpe: progress.rpe[r.key] ?? r.plannedRpe, warmup: isWarmup(r, progress),
+        reps: p.reps,
+        rpe: progress.rpe[r.key] ?? progress.remotePlannedRpe[r.key] ?? progress.remoteUnknownRpe[r.key] ?? r.plannedRpe,
+        rpeIsActual: progress.rpeActual[r.key] == true,
+        rpeIsKnown: progress.remoteUnknownRpe[r.key] == nil
+          && (progress.rpe[r.key] == nil || progress.rpeActual[r.key] == true),
+        warmup: isWarmup(r, progress),
         durationSec: p.durationSec)
     }
   }

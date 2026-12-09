@@ -82,6 +82,12 @@ public struct AdHocExercise: Sendable, Hashable, Codable {
 public struct DayProgress: Sendable, Hashable, Codable {
   public var done: [String: Bool] = [:]
   public var rpe: [String: Int] = [:]
+  /// Explicit per-set reports entered after completion; absent on legacy drafts.
+  public var rpeActual: [String: Bool] = [:]
+  /// Planned RPE copied from an adopted remote session; never treated as user effort.
+  public var remotePlannedRpe: [String: Int] = [:]
+  /// RPE from legacy remote sets with no rpe_actual provenance flag.
+  public var remoteUnknownRpe: [String: Int] = [:]
   public var rest: [String: Int] = [:]
   public var weightText: [String: String] = [:]
   public var repsText: [String: String] = [:]
@@ -112,6 +118,9 @@ public struct DayProgress: Sendable, Hashable, Codable {
     let c = try decoder.container(keyedBy: CodingKeys.self)
     done = try c.decodeIfPresent([String: Bool].self, forKey: .done) ?? [:]
     rpe = try c.decodeIfPresent([String: Int].self, forKey: .rpe) ?? [:]
+    rpeActual = try c.decodeIfPresent([String: Bool].self, forKey: .rpeActual) ?? [:]
+    remotePlannedRpe = try c.decodeIfPresent([String: Int].self, forKey: .remotePlannedRpe) ?? [:]
+    remoteUnknownRpe = try c.decodeIfPresent([String: Int].self, forKey: .remoteUnknownRpe) ?? [:]
     rest = try c.decodeIfPresent([String: Int].self, forKey: .rest) ?? [:]
     weightText = try c.decodeIfPresent([String: String].self, forKey: .weightText) ?? [:]
     repsText = try c.decodeIfPresent([String: String].self, forKey: .repsText) ?? [:]

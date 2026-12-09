@@ -134,6 +134,7 @@ public final class WorkoutSessionController {
   private var loggedPR = false
   private var loggedRevision = 0
   private var loggedRpe: Int?
+  private var loggedRpeSource = "unknown"
   public private(set) var loaded = false
   /// Lần đọc gần nhất từ máy hỏng (lỗi SQLite, không phải "chưa có gì"). Màn
   /// hình nói "Không đọc được buổi đã lưu" và cho thử lại; mọi thao tác ghi bị
@@ -313,6 +314,21 @@ public final class WorkoutSessionController {
     do {
       if let s = try await store.loadDay(key) {
         progress = s.progress
+        // Older drafts could store an RPE before a set was completed. Such a value
+        // is not evidence of perceived effort and must not become an actual RPE later.
+        for key in Array(progress.rpe.keys) {
+          guard progress.done[key] == true, (1...10).contains(progress.rpe[key] ?? 0) else {
+            progress.rpe[key] = nil
+            progress.rpeActual[key] = nil
+            continue
+          }
+          // Old drafts did not record when an RPE was entered. Preserve the value,
+          // but never guess that it was reported after the set was completed.
+          if progress.rpeActual[key] != true {
+            progress.remoteUnknownRpe[key] = progress.rpe[key]
+            progress.rpe[key] = nil
+          }
+        }
         loggedSessionId = s.loggedSessionId
         // Blob trước #296 không có `loggedKeys`: mọi hàng đã tick lúc ấy.
         loggedKeys = Set(s.loggedKeys ?? s.progress.done.filter(\.value).map(\.key))
@@ -320,6 +336,7 @@ public final class WorkoutSessionController {
         loggedPR = s.loggedPR ?? false
         loggedRevision = s.loggedRevision ?? 0
         loggedRpe = s.loggedRpe
+        loggedRpeSource = s.loggedRpeSource ?? "unknown"
         olderProven = Set(s.provenElsewhere ?? [])
         emptied = s.loggedSessionId != nil && s.loggedKeys?.isEmpty == true
         // Buổi đã bị xoá từ lịch sử (#400): không còn gì để tổng kết.
@@ -384,7 +401,24 @@ public final class WorkoutSessionController {
       } else {
         progress.repsText[key] = String(s["reps"]?.intValue ?? 0)
       }
-      if let r = s["rpe"]?.intValue, (1...10).contains(r) { progress.rpe[key] = r }
+      // Only an explicitly reported per-set RPE may become a local override.
+      if let r = s["rpe"]?.intValue, (1...10).contains(r) {
+        switch s["rpe_actual"]?.boolValue {
+        case .some(true):
+          progress.rpe[key] = r
+          progress.rpeActual[key] = true
+          progress.remotePlannedRpe[key] = nil
+          progress.remoteUnknownRpe[key] = nil
+        case .some(false):
+          progress.rpeActual[key] = nil
+          progress.remotePlannedRpe[key] = r
+          progress.remoteUnknownRpe[key] = nil
+        case .none:
+          progress.rpeActual[key] = nil
+          progress.remotePlannedRpe[key] = nil
+          progress.remoteUnknownRpe[key] = r
+        }
+      }
     }
     // Hàng do các buổi cũ hơn chứng minh: tích (bằng chứng chỉ lấp chỗ trống,
     // RN `mergeProgress`), không thuộc buổi được nhận nên không gỡ được.
@@ -398,7 +432,8 @@ public final class WorkoutSessionController {
     loggedKeys = Set(assigned.keys)
     loggedAt = at
     loggedPR = newest["pr_detected"]?.boolValue ?? false
-    loggedRpe = newest["session_rpe"]?.intValue
+    loggedRpe = newest["session_rpe"]?.intValue.flatMap { (1...10).contains($0) ? $0 : nil }
+    loggedRpeSource = newest["session_rpe_source"]?.stringValue ?? "unknown"
     loggedRevision = 0
     adoptedRemote = true
     _ = await persist()
@@ -500,8 +535,11 @@ public final class WorkoutSessionController {
   /// RPE 1…10; ngoài khoảng là dữ liệu hỏng, không ghi.
   @discardableResult
   public func setRpe(_ value: Int, for key: String) async -> Bool {
-    guard editable(key), row(key) != nil, (1...10).contains(value) else { return false }
+    guard editable(key), row(key) != nil, progress.done[key] == true, (1...10).contains(value) else { return false }
     progress.rpe[key] = value
+    progress.rpeActual[key] = true
+    progress.remotePlannedRpe[key] = nil
+    progress.remoteUnknownRpe[key] = nil
     return await persist()
   }
 
@@ -547,6 +585,7 @@ public final class WorkoutSessionController {
     let state = DayState(
       progress: anchored, loggedSessionId: id, loggedKeys: keys, loggedAt: record.dateTime,
       loggedPR: record.prDetected, loggedRevision: 0, loggedRpe: record.sessionRpe,
+      loggedRpeSource: record.sessionRpeSource,
       provenElsewhere: olderProven.isEmpty ? nil : olderProven.sorted())
     let store = self.store, key = self.key
     if let failure = await write({ _ = try await store.commitFinish(key, state, entry) }) {
@@ -564,6 +603,7 @@ public final class WorkoutSessionController {
     loggedPR = record.prDetected
     loggedRevision = 0
     loggedRpe = record.sessionRpe
+    loggedRpeSource = record.sessionRpeSource ?? "unknown"
     var result = WorkoutSummary(record, records: records)
     result.durationSec = elapsedSeconds(at: now)
     summary = result
@@ -688,6 +728,9 @@ public final class WorkoutSessionController {
     for k in keys {
       progress.done[k] = nil
       progress.rpe[k] = nil
+      progress.rpeActual[k] = nil
+      progress.remotePlannedRpe[k] = nil
+      progress.remoteUnknownRpe[k] = nil
       progress.rest[k] = nil
       progress.weightText[k] = nil
       progress.repsText[k] = nil
@@ -811,7 +854,9 @@ public final class WorkoutSessionController {
     let record = WorkoutSessionRecord(
       id: sessionId, userId: userId, dateTime: stamp, templateId: recordTemplateId,
       templateName: plan.templateName, sets: WorkoutDay.sessionSets(kept, progress, toKg: toKg),
-      prDetected: pr, sessionRpeFloor: loggedRpe)
+      prDetected: pr, sessionRpeFloor: loggedRpe,
+      sessionRpeFloorIsActual: loggedRpeSource == "actual" || loggedRpeSource == "self_reported",
+      sessionRpeFloorSource: loggedRpeSource)
     let revision = loggedRevision + 1
     // Các set ĐÃ ghi trước lần sửa này: hàng đã ghi không sửa được, nên tính
     // lại từ `loggedKeys` ra đúng mảng đã gửi (gỡ set đã bỏ tick hàng ấy trước
@@ -834,6 +879,7 @@ public final class WorkoutSessionController {
     let state = DayState(
       progress: anchored, loggedSessionId: sessionId, loggedKeys: keys.sorted(), loggedAt: stamp,
       loggedPR: pr, loggedRevision: revision, loggedRpe: rpe,
+      loggedRpeSource: record?.sessionRpeSource ?? loggedRpeSource,
       provenElsewhere: olderProven.isEmpty ? nil : olderProven.sorted())
     finishing = true
     defer { finishing = false }
@@ -847,6 +893,7 @@ public final class WorkoutSessionController {
     loggedPR = pr
     loggedRevision = revision
     loggedRpe = rpe
+    loggedRpeSource = record?.sessionRpeSource ?? loggedRpeSource
     emptied = record == nil
     onEnqueued(entry)
     return Revised(record: record)
@@ -896,6 +943,7 @@ public final class WorkoutSessionController {
       loggedKeys: loggedSessionId == nil ? nil : loggedKeys.sorted(), loggedAt: loggedAt,
       loggedPR: loggedSessionId == nil ? nil : loggedPR,
       loggedRevision: loggedSessionId == nil ? nil : loggedRevision, loggedRpe: loggedRpe,
+      loggedRpeSource: loggedSessionId == nil ? nil : loggedRpeSource,
       provenElsewhere: olderProven.isEmpty ? nil : olderProven.sorted())
   }
 

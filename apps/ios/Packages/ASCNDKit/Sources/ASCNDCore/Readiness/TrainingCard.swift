@@ -154,6 +154,8 @@ public enum TrainingCard {
     public let volume: Double
     /// RPE của buổi; `nil` = không ghi.
     public let rpe: Double?
+    /// actual / self_reported / planned / unknown.
+    public let rpeSource: String
     /// Số ngày lịch trước.
     public let age: Int
     /// `age >= STALE_AFTER_DAYS`.
@@ -258,7 +260,8 @@ public enum TrainingCard {
     if case .array(let list)? = latest["sets"] { sets = list.count } else { sets = 0 }
     let age = daysSince(latest["date_time"], now: now, in: tz)
     let name = latest["template_name"]?.stringValue.flatMap { $0.isEmpty ? nil : $0 }
-    let rpe: Double? = JS.present(latest["session_rpe"]) ? JS.number(latest["session_rpe"]) : nil
+    let rawRpe: Double? = JS.present(latest["session_rpe"]) ? JS.number(latest["session_rpe"]) : nil
+    let rpe = rawRpe.flatMap { (1...10).contains($0) ? $0 : nil }
 
     return Card(
       judged: judged, zone: ReadinessCard.zone(a), heavier: cmp.heavier, percent: cmp.percent,
@@ -268,13 +271,14 @@ public enum TrainingCard {
       strengthTarget: target, strengthDone: strengthDaysIn(week, today: LocalDate(now, in: tz), in: tz),
       trend: trend, trendMax: trendMax,
       latest: Latest(
-        name: name, sets: sets, volume: numberOrZero(latest["volume_load"]), rpe: rpe, age: age,
+        name: name, sets: sets, volume: numberOrZero(latest["volume_load"]), rpe: rpe,
+        rpeSource: latest["session_rpe_source"]?.stringValue ?? "unknown", age: age,
         stale: age >= staleAfterDays))
   }
 
   // MARK: - Đọc
 
-  static let historyColumns = "id, date_time, template_name, session_rpe, volume_load, pr_detected, sets"
+  static let historyColumns = "id, date_time, template_name, session_rpe, session_rpe_source, volume_load, pr_detected, sets"
 
   /// Hai lệnh đọc của thẻ: các buổi 56 ngày (`useWorkoutSessions`, một truy
   /// vấn cho cả ba cửa sổ 7 / 28 / 56) và buổi gần nhất bất kể ngày
@@ -329,8 +333,8 @@ public final class TrainingCardBook {
     let q = TrainingCard.reads(userId: userId, now: now, in: tz)
     let store = self.store
     do {
-      async let history = store.select(q.history)
-      async let latest = store.select(q.latest)
+      async let history = store.select(q.history, fallbackRemoving: ["session_rpe_source"])
+      async let latest = store.select(q.latest, fallbackRemoving: ["session_rpe_source"])
       let (rows, newest) = try await (history, latest)
       guard !closed, mine == generation else { return }
       loadedAt = now

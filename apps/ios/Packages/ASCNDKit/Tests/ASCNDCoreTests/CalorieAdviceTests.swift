@@ -29,6 +29,7 @@ struct CalorieAdviceTests {
   }
 
   static let profile: JSONValue = .object([
+    "dob": .string("2000-01-01"), "dob_confirmed": .bool(true),
     "goal": .string("bulk"), "sex": .string("male"), "tdee_target_kcal": .number(2200),
     "macro_protein_g": .number(150), "units_weight": .string("kg"),
   ])

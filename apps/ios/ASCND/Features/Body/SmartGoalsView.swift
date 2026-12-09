@@ -54,7 +54,7 @@ struct SmartGoalsView: View {
           }
         case .ready(let s):
           trend(s)
-          protein(s.protein)
+          protein(s.protein, adultEligible: s.adultEligible)
         }
       }
       .padding(DS.Spacing.md)
@@ -232,7 +232,12 @@ struct SmartGoalsView: View {
               .background(DS.Color.secondary.swiftUI, in: Capsule())
           }
         }
-        if let a = s.analysis {
+        if !s.adultEligible {
+          DSEmptyState(
+            systemImage: "person.crop.circle.badge.exclamationmark",
+            title: String(localized: "smartgoals.adultonly.title"),
+            message: String(localized: "smartgoals.adultonly.message"))
+        } else if let a = s.analysis {
           chart(a, unit: s.unit)
           callout(a, unit: s.unit)
           advice(s, a)
@@ -364,14 +369,20 @@ struct SmartGoalsView: View {
 
   // MARK: - Đạm
 
-  private func protein(_ p: SmartGoals.Protein?) -> some View {
+  private func protein(_ p: SmartGoals.Protein?, adultEligible: Bool) -> some View {
     DSCard {
       VStack(alignment: .leading, spacing: DS.Spacing.md) {
         Text("smartgoals.proteincoach")
           .font(DS.TextStyle.headline)
           .foregroundStyle(DS.Color.foreground.swiftUI)
           .accessibilityAddTraits(.isHeader)
-        if let p {
+        if !adultEligible {
+          Text("smartgoals.adultonly.message")
+            .font(DS.TextStyle.footnote)
+            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
+        } else if let p {
           let perMeal = SmartGoals.grams(Double(p.perMeal))
           HStack(spacing: DS.Spacing.sm) {
             stat(SmartGoals.grams(p.target), "smartgoals.perday", tint: DS.Color.primary.swiftUI)

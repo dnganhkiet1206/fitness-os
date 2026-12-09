@@ -107,7 +107,7 @@ struct BiometricsView: View {
   private func card(_ m: Biometrics.Metric, _ samples: [Biometrics.Sample]) -> some View {
     let points = Biometrics.series(m, samples)
     let latest = points.last?.value
-    let status = latest.map { Biometrics.status($0, m.range) }
+    let status = latest.flatMap { Biometrics.status($0, m) }
     let label = Self.label(m, qualified: Biometrics.rmssdQualified(samples))
     let color = Self.color(m)
     return DSCard {

@@ -27,6 +27,8 @@ public struct DayState: Sendable, Hashable, Codable {
   public var loggedRevision: Int?
   /// `session_rpe` đã ghi: gỡ set không làm nó giảm (`use-fitness-data.ts:756`).
   public var loggedRpe: Int?
+  /// Provenance of the persisted session RPE; nil in legacy day-state blobs.
+  public var loggedRpeSource: String?
   /// Bản nháp của màn ghi buổi thủ công (#418) — `nil` với ngày theo kế hoạch.
   public var manual: ManualDraft?
   /// Hàng do một buổi KHÁC (cũ hơn, cùng ngày, ghi ở máy khác) chứng minh: đã
@@ -36,7 +38,7 @@ public struct DayState: Sendable, Hashable, Codable {
   public init(
     progress: DayProgress = DayProgress(), loggedSessionId: String? = nil,
     loggedKeys: [String]? = nil, loggedAt: EpochMillis? = nil, loggedPR: Bool? = nil,
-    loggedRevision: Int? = nil, loggedRpe: Int? = nil, manual: ManualDraft? = nil,
+    loggedRevision: Int? = nil, loggedRpe: Int? = nil, loggedRpeSource: String? = nil, manual: ManualDraft? = nil,
     provenElsewhere: [String]? = nil
   ) {
     self.progress = progress
@@ -46,6 +48,7 @@ public struct DayState: Sendable, Hashable, Codable {
     self.loggedPR = loggedPR
     self.loggedRevision = loggedRevision
     self.loggedRpe = loggedRpe
+    self.loggedRpeSource = loggedRpeSource
     self.manual = manual
     self.provenElsewhere = provenElsewhere
   }

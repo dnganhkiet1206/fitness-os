@@ -107,7 +107,7 @@ try {
   /* And the three ctx mappings themselves, so what is asserted is what is built. */
   const coachMap = lift(coachSrc, /recent_nutrition: dailyLogs\.map\(d => \(\{[\s\S]*?\}\)\),/, 'recent_nutrition của ai-coach')
     .replace(/^recent_nutrition: /, '').replace(/,$/, '');
-  const nudgeMap = lift(nudgeSrc, /recent_days: dailyLogs\.map\(\(d: any\) => \(\{[\s\S]*?\}\)\),/, 'recent_days của ai-smart-nudges')
+  const nudgeMap = lift(nudgeSrc, /recent_days: nutritionReadFailed \? \[\] : dailyLogs\.map\(\(d: any\) => \{[\s\S]*?\n      \}\),/, 'recent_days của ai-smart-nudges')
     .replace(/^recent_days: /, '').replace(/,$/, '');
   const weekMap = lift(weekSrc, /logs: weekLogs\.map\(l => \(\{[\s\S]*?\}\)\),/, 'logs của ai-weekly-review')
     .replace(/^logs: /, '').replace(/,$/, '');
@@ -117,7 +117,7 @@ try {
     /* Parameter names match the identifiers the lifted expressions close over,
        so the source is compiled verbatim rather than edited into place. */
     + `export const coachCtx = (dailyLogs: any[]) => (${coachMap});\n`
-    + `export const nudgeCtx = (dailyLogs: any[]) => (${nudgeMap});\n`
+    + `export const nudgeCtx = (dailyLogs: any[], nutritionReadFailed = false) => (${nudgeMap});\n`
     + `export const weekCtx = (weekLogs: any[]) => (${weekMap});\n`
     + 'export { recoveryMeasured };\n');
 
@@ -1172,6 +1172,32 @@ try {
     if (logged.nutrition_logged !== true || logged.kcal !== REST.kcal) {
       problems.push('payload ai-smart-nudges làm mất kcal của ngày có ghi ăn');
     }
+
+    want(/water_logged:\s*waterReadFailed\s*\?\s*null\s*:\s*waterLogged/.test(nudgeSrc)
+      && /water_read_failed=true/.test(strip(nudgeSrc))
+      && /nutrition_read_failed=true/.test(strip(nudgeSrc)),
+      'ai-smart-nudges không phân biệt query failure với chưa ghi nutrition/water');
+    const failedNutritionRead = nudgeCtx([{
+      date: '2026-01-02', kcal: 2200, protein_g: 120, carbs_g: 200, fat_g: 70,
+      readiness_explain: 'sleep:80', readiness_score: 80, readiness_status: 'green',
+      sleep_duration_min: 430, steps: 5000, volume_load: 0,
+    }], true);
+    want(failedNutritionRead.length === 0,
+      'ai-smart-nudges phải bỏ toàn bộ nutrition days khi query daily_logs lỗi');
+    const noMeal = nudgeCtx([{
+      date: '2026-01-03', kcal: 0, protein_g: 0, carbs_g: 0, fat_g: 0,
+      readiness_explain: 'sleep:80', readiness_score: 80, readiness_status: 'green',
+      sleep_duration_min: 430, steps: 5000, volume_load: 0,
+    }])[0];
+    want(noMeal.nutrition_logged === false && noMeal.kcal === null && noMeal.protein_g === null,
+      'ai-smart-nudges biến ngày không ghi ăn thành 0 kcal/0 g đạm thay vì thiếu dữ liệu');
+    const meal = nudgeCtx([{
+      date: '2026-01-04', kcal: 2100, protein_g: 0, carbs_g: 200, fat_g: 70,
+      readiness_explain: 'sleep:80', readiness_score: 80, readiness_status: 'green',
+      sleep_duration_min: 430, steps: 5000, volume_load: 0,
+    }])[0];
+    want(meal.nutrition_logged === true && meal.kcal === 2100 && meal.protein_g === null,
+      'ai-smart-nudges không giữ số 0 có ý nghĩa trong một ngày đã ghi ăn');
   }
 
   /* ── 18. the prompt contract, in all three functions ──

@@ -29,6 +29,8 @@ public struct SessionDetail: Sendable, Hashable {
     public let weightKg: Double?
     public let reps: Int?
     public let rpe: Int?
+    /// actual / planned / unknown; legacy rows without rpe_actual remain unknown.
+    public let rpeSource: String
     public let warmup: Bool
     public let durationSec: Int?
   }
@@ -56,6 +58,7 @@ public struct SessionDetail: Sendable, Hashable {
   /// Tên đã lưu, cắt khoảng trắng; `nil` khi trống — màn tự gọi "Buổi tập".
   public let title: String?
   public let sessionRpe: Int?
+  public let sessionRpeSource: String
   /// `volume_load` đã lưu; `nil` khi cột trống.
   public let volumeKg: Int?
   public let prDetected: Bool
@@ -93,7 +96,9 @@ extension SessionDetail {
       let name = r.name.isEmpty ? "?" : r.name
       let key = r.exerciseId.map { $0 } ?? "name:\(name)"
       let line = SetLine(
-        position: i + 1, weightKg: r.weight, reps: r.reps, rpe: r.rpe, warmup: r.warmup, durationSec: r.durationSec)
+        position: i + 1, weightKg: r.weight, reps: r.reps, rpe: r.rpe,
+        rpeSource: r.rpeActual.map { $0 ? "actual" : "planned" } ?? "unknown",
+        warmup: r.warmup, durationSec: r.durationSec)
       if groups[key] == nil {
         order.append(key)
         groups[key] = (r.exerciseId, name, [])
@@ -138,6 +143,7 @@ extension SessionDetail {
     let trimmed = RepEntry.trimJS(entry.templateName)
     title = trimmed.isEmpty ? nil : trimmed
     sessionRpe = (1...10).contains(entry.sessionRpe) ? entry.sessionRpe : nil
+    sessionRpeSource = entry.sessionRpeSource ?? "unknown"
     volumeKg = entry.volumeLoad
     prDetected = entry.prDetected
     completedSets = counted.count
@@ -154,6 +160,7 @@ extension SessionDetail {
     let weight: Double?
     let reps: Int?
     let rpe: Int?
+    let rpeActual: Bool?
     let warmup: Bool
     let durationSec: Int?
     /// `Number(s.reps)` / `Number(s.restSeconds)` CHƯA làm tròn — phút tập
@@ -177,6 +184,7 @@ extension SessionDetail {
         weight: r["weight"].flatMap { $0 == .null ? nil : PersonalRecords.jsNumber($0) },
         reps: r["reps"] == nil || r["reps"] == .null ? nil : reps,
         rpe: PersonalRecords.jsNumber(r["rpe"]).flatMap { (1...10).contains($0) ? Int($0) : nil },
+        rpeActual: r["rpe_actual"]?.boolValue,
         warmup: r["warmup"]?.boolValue == true,
         durationSec: PersonalRecords.jsNumber(r["durationSec"]).flatMap { $0 > 0 ? Int($0) : nil },
         repsValue: PersonalRecords.jsNumber(r["reps"]),

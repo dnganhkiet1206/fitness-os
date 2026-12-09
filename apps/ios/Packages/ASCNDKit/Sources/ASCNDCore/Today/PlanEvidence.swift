@@ -27,6 +27,7 @@ public enum PlanEvidence {
     case missedYesterday
     case missedSession(from: LocalDate)
     case proteinLeft(grams: Int)
+    case soreness(score: Int)
     case pauseEnded
     case landmark(DailyPlan.Landmark)
   }
@@ -35,6 +36,8 @@ public enum PlanEvidence {
   public enum Rule: Sendable, Hashable {
     /// Low recovery needs a confident score for today AND at least `DailyPlan.Recovery.minSignals` signals.
     case lighterNeedsTwoSignals
+    /// High self-reported soreness directly triggers lighter intensity, not the two-signal recovery rule.
+    case sorenessCaution
     case illMeansRest
     /// `DailyPlan.comebackStep(daysOff:)` — 3–6 days as before, 7–27 lighter, ≥ 28 short.
     case comeback(DailyPlan.ComebackStep)
@@ -61,16 +64,21 @@ public enum PlanEvidence {
     switch result.reason {
     case .lowRecovery(let signals):
       guard !signals.isEmpty else { return nil }
+      let hasSoreness = signals.contains { signal in
+        if case .highSoreness = signal { return true }
+        return false
+      }
       return Explanation(
         lines: signals.map { s in
-          let f: Fact =
+          let (fact, kind): (Fact, Kind) =
             switch s {
-            case .shortSleep(let m, let t): .sleep(minutes: m, target: t)
-            case .lowHRV(let p): .hrvBelow(percent: p)
-            case .highRestingHR(let b): .restingHRAbove(bpm: b)
-            }
-          return Line(fact: f, kind: .measured, day: i.date)
-        }, rule: .lighterNeedsTwoSignals)
+            case .shortSleep(let m, let t): (.sleep(minutes: m, target: t), .measured)
+            case .lowHRV(let p): (.hrvBelow(percent: p), .measured)
+            case .highRestingHR(let b): (.restingHRAbove(bpm: b), .measured)
+            case .highSoreness(let score): (.soreness(score: score), .selfReported)
+          }
+          return Line(fact: fact, kind: kind, day: i.date)
+        }, rule: hasSoreness ? .sorenessCaution : .lighterNeedsTwoSignals)
     case .ill:
       return Explanation(lines: [Line(fact: .ill, kind: .selfReported, day: i.date)], rule: .illMeansRest)
     case .returning(let d):
