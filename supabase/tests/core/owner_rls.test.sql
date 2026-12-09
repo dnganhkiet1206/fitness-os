@@ -109,6 +109,7 @@ BEGIN
         WHEN 'body_checks.body_fat_high' THEN '22'
         WHEN 'body_checks.confidence' THEN quote_literal('medium')
         WHEN 'apple_transaction_ownership.environment' THEN quote_literal('production')
+        WHEN 'apple_transaction_ownership.original_transaction_id' THEN quote_literal(row_id::text)
         ELSE NULL END;
       IF v IS NULL AND c.udt_name = 'uuid' THEN
         -- Khoá ngoại NOT NULL: dòng cha CÙNG chủ (id tất định của nó).
