@@ -37,7 +37,12 @@ struct PaywallView: View {
   }
 
   private var products: [StoreProduct] {
-    if case .ready(let p) = controller.state { return p }
+    if case .ready(let p, _) = controller.state { return p }
+    return []
+  }
+
+  private var missingTiers: [PurchaseTier] {
+    if case .ready(_, let missing) = controller.state { return missing }
     return []
   }
 
@@ -45,8 +50,9 @@ struct PaywallView: View {
     products.first { controller.tier(for: $0) == tier }
   }
 
-  /// Chưa có product thật → giá giả định.
-  private var hypothetical: Bool { products.isEmpty }
+  /// Sample prices only while the store is not configured at all. A partial
+  /// or failed catalogue must never price a tier from sample data.
+  private var hypothetical: Bool { controller.state == .unconfigured }
 
   var body: some View {
     ScrollView {
@@ -66,6 +72,12 @@ struct PaywallView: View {
             pick(.max)
           }
           comparison
+          if !missingTiers.isEmpty {
+            Text("paywall.v2.partial")
+              .font(.system(size: 12.5))
+              .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+              .fixedSize(horizontal: false, vertical: true)
+          }
           freeNote
           noticeView
           if case .failed(let failure) = controller.state {
@@ -262,12 +274,33 @@ struct PaywallView: View {
 
   private func priceText(_ tier: PurchaseTier) -> String {
     if let p = product(tier) { return p.displayPrice }
+    guard hypothetical else { return "—" }
     return TierPlan.hypotheticalPrice(tier, period).map(Self.vnd) ?? "—"
   }
 
   private func priceSub(_ tier: PurchaseTier) -> String {
-    if product(tier) != nil { return product(tier)?.displayName ?? "" }
-    return period == .year ? String(localized: "paywall.v2.perYear") : String(localized: "paywall.v2.perMonth")
+    if let p = product(tier) {
+      if let period = p.period { return Self.periodText(period) }
+      return p.displayName
+    }
+    if hypothetical {
+      return period == .year ? String(localized: "paywall.v2.perYear") : String(localized: "paywall.v2.perMonth")
+    }
+    return String(localized: "paywall.v2.unavailable")
+  }
+
+  /// Duration exactly as StoreKit reported it — no period, no claim.
+  static func periodText(_ period: StoreProduct.Period) -> String {
+    if period.value == 1 {
+      switch period.unit {
+      case .day: return String(localized: "paywall.v2.perDayUnit")
+      case .week: return String(localized: "paywall.v2.perWeek")
+      case .month: return String(localized: "paywall.v2.perMonth")
+      case .year: return String(localized: "paywall.v2.perYear")
+      }
+    }
+    let unit = String(localized: "paywall.v2.unit.\(period.unit.rawValue)")
+    return String(localized: "paywall.v2.every \(period.value) \(unit)")
   }
 
   private func pickNote(_ tier: PurchaseTier) -> String {
@@ -476,7 +509,7 @@ struct PaywallView: View {
       .buttonStyle(.plain)
       .disabled(p == nil || owned || controller.purchasingID != nil || controller.restoring)
       .accessibilityIdentifier("paywall.buy.\(selected.rawValue)")
-      Text(verbatim: hypothetical ? String(localized: "paywall.v2.hypothetical") : String(localized: "paywall.v2.cancelAnytime"))
+      Text(verbatim: buyDisclosure(p))
         .font(.system(size: 11.5, weight: hypothetical ? .semibold : .regular))
         .foregroundStyle(hypothetical ? DS.Color.goldLight.swiftUI : DS.Color.mutedForeground.swiftUI)
         .multilineTextAlignment(.center)
@@ -489,8 +522,22 @@ struct PaywallView: View {
 
   private func buyTitle(_ p: StoreProduct?, owned: Bool) -> String {
     if owned { return String(localized: "paywall.v2.current") }
-    guard p != nil else { return String(localized: "paywall.v2.closed") }
+    guard p != nil else {
+      return hypothetical
+        ? String(localized: "paywall.v2.closed") : String(localized: "paywall.v2.unavailable")
+    }
     return String(localized: "paywall.v2.buy \(selected.localizedName)")
+  }
+
+  /// Auto-renew disclosure next to the buy button, naming the real price and
+  /// period StoreKit returned. Sample-price state keeps its sample label.
+  private func buyDisclosure(_ p: StoreProduct?) -> String {
+    if hypothetical { return String(localized: "paywall.v2.hypothetical") }
+    guard let p else { return String(localized: "paywall.v2.cancelAnytime") }
+    if let period = p.period {
+      return String(localized: "paywall.v2.autoRenew \(p.displayPrice) \(Self.periodText(period))")
+    }
+    return String(localized: "paywall.v2.autoRenewNoPeriod \(p.displayPrice)")
   }
 
   private var restoreTitle: String {
@@ -505,6 +552,9 @@ struct PaywallView: View {
       Text("paywall.restored").font(DS.TextStyle.footnote).foregroundStyle(DS.Color.readinessGreen.swiftUI)
     case .pending:
       Text("paywall.pending").font(DS.TextStyle.footnote).foregroundStyle(DS.Color.mutedForeground.swiftUI)
+    case .inactive(let lifecycle):
+      Text(verbatim: lifecycleMessage(lifecycle))
+        .font(DS.TextStyle.footnote).foregroundStyle(DS.Color.mutedForeground.swiftUI)
     case .failed(let failure):
       Text(message(for: failure)).font(DS.TextStyle.footnote).foregroundStyle(DS.Color.destructive.swiftUI)
     case nil:
@@ -514,6 +564,9 @@ struct PaywallView: View {
 
   private var footerView: some View {
     VStack(alignment: .leading, spacing: 10) {
+      Text("paywall.v2.disclosure")
+        .font(DS.TextStyle.caption)
+        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
       Text("paywall.footer")
         .font(DS.TextStyle.caption)
         .foregroundStyle(DS.Color.mutedForeground.swiftUI)
@@ -583,6 +636,17 @@ struct PaywallView: View {
       default: String(localized: "paywall.error.verificationFailed")
       }
     case .nothingToRestore: String(localized: "paywall.error.nothingToRestore")
+    case .rejected: String(localized: "paywall.error.rejected")
+    }
+  }
+
+  private func lifecycleMessage(_ lifecycle: SubscriptionLifecycle) -> String {
+    switch lifecycle {
+    case .gracePeriod: String(localized: "paywall.lifecycle.grace")
+    case .billingRetry: String(localized: "paywall.lifecycle.billingRetry")
+    case .expired: String(localized: "paywall.lifecycle.expired")
+    case .revoked: String(localized: "paywall.lifecycle.revoked")
+    case .active, .inactive: String(localized: "paywall.lifecycle.inactive")
     }
   }
 }

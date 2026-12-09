@@ -50,6 +50,11 @@ public enum EdgeFunction {
     /// Luồng trả lời kết thúc mà không có `[DONE]`, hoặc không có chữ nào (KOA-T06): câu
     /// trả lời bị cắt giữa chừng — khác lỗi máy chủ, thử lại thường được.
     case incomplete
+    /// Server permanently refused this request for this account (machine
+    /// `code` in the body, e.g. a purchase owned by another account).
+    /// Retrying unchanged can never succeed — distinct from `unauthorised`,
+    /// where signing in again may help.
+    case rejected
     case unknown
 
     /// AI quá tải / hết lượt ở máy chủ (24/10, Kiệt: "AI quá tải mà app không hề báo
@@ -59,6 +64,17 @@ public enum EdgeFunction {
 
   /// `classify`: theo mã HTTP nếu có, không thì theo câu lỗi mạng.
   public static func classify(status: Int?, message: String) -> Failure {
+    // Machine-readable permanent refusal wins over the HTTP status table:
+    // ownership conflicts arrive as 403/409 but are not a session problem.
+    if message.contains("\"code\":\"ownership_conflict\"")
+      || message.contains("\"code\": \"ownership_conflict\"")
+      || message.contains("\"code\":\"invalid_transaction\"")
+      || message.contains("\"code\": \"invalid_transaction\"")
+      || message.contains("\"code\":\"sandbox_over_production\"")
+      || message.contains("\"code\": \"sandbox_over_production\"")
+    {
+      return .rejected
+    }
     if status == 404 { return .notDeployed }
     if status == 401 || status == 403 { return .unauthorised }
     if status == 429 {

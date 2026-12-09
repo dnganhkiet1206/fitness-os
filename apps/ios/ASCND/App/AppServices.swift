@@ -1863,8 +1863,10 @@ final class AppServices {
     }
   }
 
-  private func verifyStoreUpdate(_ attempt: PurchaseAttempt) async -> Bool {
-    guard let userId = session.session?.userId, let coordinator = makePurchaseCoordinator() else { return false }
+  private func verifyStoreUpdate(_ attempt: PurchaseAttempt) async -> UpdateDisposition {
+    guard let userId = session.session?.userId, let coordinator = makePurchaseCoordinator() else {
+      return .keepForRetry
+    }
     return await coordinator.verifyUpdate(attempt, userId: userId)
   }
 

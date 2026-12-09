@@ -641,7 +641,7 @@ struct WeeklyReviewView: View {
     case .offline: String(localized: "ai.failure.offline")
     case .timedOut: String(localized: "ai.failure.timedOut")
     case .incomplete: String(localized: "ai.failure.incomplete")
-    case .unknown: String(localized: "ai.failure.unknown")
+    case .rejected, .unknown: String(localized: "ai.failure.unknown")
     }
   }
 

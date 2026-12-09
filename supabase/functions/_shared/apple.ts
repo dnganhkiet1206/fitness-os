@@ -537,6 +537,23 @@ export function entitlementFromSubscriptionState(
   return entitlementFromProductConfig(tx, plusProductId, maxProductId);
 }
 
+/** Client-facing lifecycle name for an Apple subscription status (Phase C).
+ * The client must never report expired/revoked/billing-retry as a completed
+ * purchase; grace period keeps paid access only through Apple's grace expiry. */
+export function subscriptionLifecycle(
+  status: number | undefined,
+  tx: AppleTransaction,
+): "active" | "grace_period" | "billing_retry" | "expired" | "revoked" | "inactive" {
+  if (tx.revocationDate || status === 5) return "revoked";
+  switch (status) {
+    case 1: return "active";
+    case 2: return "expired";
+    case 3: return "billing_retry";
+    case 4: return "grace_period";
+    default: return "inactive";
+  }
+}
+
 export function entitlementFrom(
   tx: AppleTransaction,
   status?: number,

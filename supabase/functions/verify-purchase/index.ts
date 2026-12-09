@@ -9,6 +9,7 @@ import {
   configuredBundleId,
   entitlementFrom,
   resolveEntitlementTransaction,
+  subscriptionLifecycle,
   validateAppleTransactionChain,
 } from "../_shared/apple.ts";
 import { AppleJwsVerificationError } from "../_shared/apple_jws.ts";
@@ -79,7 +80,7 @@ serve(async (req) => {
     const token = tx.appAccountToken?.toLowerCase();
     if (!token || token !== userId.toLowerCase()) {
       console.warn("appAccountToken mismatch");
-      return json({ error: "This purchase belongs to another account" }, 403);
+      return json({ error: "This purchase belongs to another account", code: "ownership_conflict" }, 403);
     }
     /*
       And the *current* period has to be the caller's too, not only the one they
@@ -91,7 +92,7 @@ serve(async (req) => {
     const currentToken = current.appAccountToken?.toLowerCase();
     if (!currentToken || currentToken !== userId.toLowerCase()) {
       console.warn("appAccountToken mismatch on current period");
-      return json({ error: "This purchase belongs to another account" }, 403);
+      return json({ error: "This purchase belongs to another account", code: "ownership_conflict" }, 403);
     }
 
     const environment = appleEnvironment();
@@ -99,7 +100,7 @@ serve(async (req) => {
     const chain = validateAppleTransactionChain(tx, current, bundleId, environment);
     if (chain !== "valid") {
       console.warn("Apple transaction chain rejected", chain);
-      return json({ error: "Transaction could not be verified for this account" }, 400);
+      return json({ error: "Transaction could not be verified for this account", code: "invalid_transaction" }, 400);
     }
 
     const ent = entitlementFrom(current, status, renewalInfo);
@@ -147,7 +148,7 @@ serve(async (req) => {
     }
     if (applied === "ownership_conflict") {
       console.warn("billing_event category=ownership_conflict");
-      return json({ error: "This purchase belongs to another account" }, 409);
+      return json({ error: "This purchase belongs to another account", code: "ownership_conflict" }, 409);
     }
     if (applied === "stale_event") {
       // A newer Apple observation already landed; retrying re-fetches
@@ -155,18 +156,19 @@ serve(async (req) => {
       console.warn("billing_event category=stale_event_ignored");
       return json({ error: "Subscription state unavailable; retry verification" }, 503);
     }
+    const state = subscriptionLifecycle(status, current);
     if (applied === "duplicate") {
       console.log("billing_event category=idempotent_retry");
-      return json(ent ? { tier: ent.tier, expires_at: ent.expiresAt } : { tier: "free" });
+      return json(ent ? { tier: ent.tier, expires_at: ent.expiresAt, state } : { tier: "free", state });
     }
     if (applied === "sandbox_over_production_blocked") {
-      return json({ error: "Sandbox purchase cannot change a production entitlement" }, 409);
+      return json({ error: "Sandbox purchase cannot change a production entitlement", code: "sandbox_over_production" }, 409);
     }
     if (applied !== "applied") {
       console.error("apple entitlement apply returned unexpected state");
       return json({ error: "Could not save entitlement" }, 500);
     }
-    return json(ent ? { tier: ent.tier, expires_at: ent.expiresAt } : { tier: "free" });
+    return json(ent ? { tier: ent.tier, expires_at: ent.expiresAt, state } : { tier: "free", state });
   } catch (e) {
     /* Apple could not answer. Nothing was written, and 404 "Transaction not
        found" would be a lie that sends a paying customer to support. */
@@ -174,7 +176,7 @@ serve(async (req) => {
       console.warn("billing_event category=invalid_event reason=jws_verification");
       return e.retryable
         ? json({ error: "Could not verify purchase. Please try again." }, 503)
-        : json({ error: "Transaction could not be verified for this account" }, 400);
+        : json({ error: "Transaction could not be verified for this account", code: "invalid_transaction" }, 400);
     }
     if (e instanceof AppleConfigurationError) {
       console.error("verify-purchase configuration error");

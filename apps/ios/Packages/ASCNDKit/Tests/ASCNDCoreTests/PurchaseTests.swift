@@ -37,7 +37,7 @@ struct PurchaseTests {
 
     func finish(transactionID: String) async { finished.add(transactionID) }
 
-    func observeTransactions(verify: @escaping @Sendable (PurchaseAttempt) async -> Bool) async {}
+    func observeTransactions(verify: @escaping @Sendable (PurchaseAttempt) async -> UpdateDisposition) async {}
   }
 
   private struct FakeVerifier: PurchaseVerifier {
@@ -188,7 +188,7 @@ struct PurchaseTests {
     let outcome = await coordinator(
       client: client, verifier: verifier, tierSource: FakeTierSource(tier: .plus)
     ).purchase(product: Self.plus, userId: Self.userId)
-    #expect(outcome == .verified(tier: .plus))
+    #expect(outcome == .verified(tier: .plus, lifecycle: .active))
     #expect(verifier.verified.values == ["tx-1"])
     #expect(client.finished.values == ["tx-1"])
   }
@@ -223,7 +223,7 @@ struct PurchaseTests {
     client.entitlements = [PurchaseAttempt(productID: Self.max.id, state: .verified(transactionID: "tx-9"))]
     let outcome = await coordinator(client: client, tierSource: FakeTierSource(tier: .max))
       .restore(userId: Self.userId)
-    #expect(outcome == .verified(tier: .max))
+    #expect(outcome == .verified(tier: .max, lifecycle: .active))
     #expect(client.finished.values == ["tx-9"])
   }
 
@@ -245,7 +245,7 @@ struct PurchaseTests {
     let verifier = RefuseFirst()
     let outcome = await coordinator(client: client, verifier: verifier, tierSource: FakeTierSource(tier: .max))
       .restore(userId: Self.userId)
-    #expect(outcome == .verified(tier: .max))
+    #expect(outcome == .verified(tier: .max, lifecycle: .active))
     #expect(verifier.log.values == ["tx-old", "tx-new"])
     #expect(client.finished.values == ["tx-new"])
   }
@@ -254,12 +254,66 @@ struct PurchaseTests {
 
   @Test func verifyUpdateOnlyFinishesVerifiedServerAccepted() async {
     let attempt = PurchaseAttempt(productID: Self.plus.id, state: .verified(transactionID: "tx-2"))
-    #expect(await coordinator().verifyUpdate(attempt, userId: Self.userId))
-    #expect(await coordinator().verifyUpdate(attempt, userId: nil) == false)
-    #expect(await coordinator().verifyUpdate(attempt, userId: "nope") == false)
+    #expect(await coordinator().verifyUpdate(attempt, userId: Self.userId) == .finishVerified)
+    #expect(await coordinator().verifyUpdate(attempt, userId: nil) == .keepForRetry)
+    #expect(await coordinator().verifyUpdate(attempt, userId: "nope") == .keepForRetry)
     let pending = PurchaseAttempt(productID: Self.plus.id, state: .pending)
-    #expect(await coordinator().verifyUpdate(pending, userId: Self.userId) == false)
+    #expect(await coordinator().verifyUpdate(pending, userId: Self.userId) == .keepForRetry)
     let failing = FakeVerifier(result: .failure(.verificationFailed(.providerError)))
-    #expect(await coordinator(verifier: failing).verifyUpdate(attempt, userId: Self.userId) == false)
+    #expect(await coordinator(verifier: failing).verifyUpdate(attempt, userId: Self.userId) == .keepForRetry)
+    // Permanently rejected: finish to stop endless re-verification, no grant.
+    let rejected = FakeVerifier(result: .failure(.verificationFailed(.rejected)))
+    #expect(await coordinator(verifier: rejected).verifyUpdate(attempt, userId: Self.userId) == .finishRejected)
+  }
+
+  @Test func duplicateProductIDsAreNotConfigured() async {
+    let config = StoreProductConfig(plus: "ascnd.same", max: "ascnd.same")
+    #expect(!config.isConfigured)
+    #expect(config.tier(for: "ascnd.same") == nil)
+    #expect(await coordinator(config: config).loadCatalogue() == .failure(.notConfigured))
+  }
+
+  @Test func partialCatalogueNamesMissingTier() async {
+    var client = FakeStoreClient()
+    client.products = [Self.plus]
+    let result = await coordinator(client: client).loadCatalogue()
+    #expect(result == .success(StoreCatalogue(products: [Self.plus], missingTiers: [.max])))
+  }
+
+  @Test func verifiedButFreeIsInactiveNotPurchased() async {
+    var client = FakeStoreClient()
+    client.purchaseAttempt = PurchaseAttempt(productID: Self.plus.id, state: .verified(transactionID: "tx-3"))
+    let verifier = FakeVerifier(
+      result: .success(PurchaseVerification(tier: .free, lifecycle: .expired)))
+    let outcome = await coordinator(client: client, verifier: verifier, tierSource: FakeTierSource(tier: .free))
+      .purchase(product: Self.plus, userId: Self.userId)
+    #expect(outcome == .inactive(.expired))
+    #expect(client.finished.values == ["tx-3"])
+  }
+
+  @Test func restoreInactiveIsNotRestored() async {
+    var client = FakeStoreClient()
+    client.entitlements = [PurchaseAttempt(productID: Self.plus.id, state: .verified(transactionID: "tx-4"))]
+    let verifier = FakeVerifier(
+      result: .success(PurchaseVerification(tier: .free, lifecycle: .revoked)))
+    let outcome = await coordinator(client: client, verifier: verifier, tierSource: FakeTierSource(tier: .free))
+      .restore(userId: Self.userId)
+    #expect(outcome == .inactive(.revoked))
+  }
+
+  @Test func rejectedPurchaseIsNamedRejected() async {
+    var client = FakeStoreClient()
+    client.purchaseAttempt = PurchaseAttempt(productID: Self.plus.id, state: .verified(transactionID: "tx-5"))
+    let verifier = FakeVerifier(result: .failure(.verificationFailed(.rejected)))
+    let outcome = await coordinator(client: client, verifier: verifier)
+      .purchase(product: Self.plus, userId: Self.userId)
+    #expect(outcome == .failed(.rejected))
+    #expect(client.finished.values.isEmpty)
+  }
+
+  @Test func verificationParsesLifecycleState() {
+    let body: JSONValue = .object(["tier": .string("free"), "state": .string("billing_retry")])
+    #expect(PurchaseVerification.parse(body)?.lifecycle == .billingRetry)
+    #expect(PurchaseVerification.parse(.object(["tier": .string("plus")]))?.lifecycle == .active)
   }
 }

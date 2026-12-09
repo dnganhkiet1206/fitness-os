@@ -28,8 +28,19 @@ public struct StoreProductConfig: Sendable, Hashable {
       max: infoDictionary[Self.maxInfoKey] as? String)
   }
 
-  /// Ít nhất một ID đã cấu hình. Chưa có ID nào → chưa mở bán.
-  public var isConfigured: Bool { plusProductID != nil || maxProductID != nil }
+  /// Ít nhất một ID đã cấu hình và hai gói không dùng chung một ID (server
+  /// B1 cũng từ chối config trùng). Trùng ID → chưa mở bán, không đoán gói.
+  public var isConfigured: Bool {
+    (plusProductID != nil || maxProductID != nil) && plusProductID != maxProductID
+  }
+
+  /// Các gói đã cấu hình ID — catalogue thiếu một trong số này là partial.
+  public var configuredTiers: [PurchaseTier] {
+    var tiers: [PurchaseTier] = []
+    if plusProductID != nil { tiers.append(.plus) }
+    if maxProductID != nil { tiers.append(.max) }
+    return tiers
+  }
 
   /// Mọi ID đã cấu hình — danh sách duy nhất gửi cho StoreKit.
   public var productIDs: [String] { [plusProductID, maxProductID].compactMap { $0 } }
@@ -39,6 +50,7 @@ public struct StoreProductConfig: Sendable, Hashable {
   /// `PRODUCT_ID_MAX`). ID lạ → `nil`: StoreKit có thể trả về product không
   /// nằm trong config khi hai phía lệch nhau, và product ấy không được bán.
   public func tier(for productID: String) -> PurchaseTier? {
+    if plusProductID != nil, plusProductID == maxProductID { return nil }
     if let maxProductID, productID == maxProductID { return .max }
     if let plusProductID, productID == plusProductID { return .plus }
     return nil

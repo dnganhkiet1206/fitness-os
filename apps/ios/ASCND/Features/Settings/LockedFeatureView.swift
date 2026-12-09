@@ -78,7 +78,7 @@ struct LockedFeatureView: View {
       }
       .toolbarBackground(.hidden, for: .navigationBar)
       .navigationDestination(isPresented: Binding(get: { paywall != nil }, set: { if !$0 { paywall = nil } })) {
-        if let paywall { PaywallView(controller: paywall, initial: feature.requiredTier) }
+        if let paywall { PaywallView(controller: paywall, legalLang: services?.preferences.lang, initial: feature.requiredTier) }
       }
     }
     .accessibilityIdentifier("locked.\(feature.rawValue)")

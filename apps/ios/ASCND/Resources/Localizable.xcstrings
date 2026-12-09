@@ -86790,6 +86790,420 @@
           }
         }
       }
+    },
+    "paywall.v2.unavailable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not available yet"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa mở bán gói này"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no disponible"
+          }
+        }
+      }
+    },
+    "paywall.v2.partial": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One plan isn't available from the App Store yet. Its price will appear here once Apple approves it."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Một gói chưa có trên App Store. Giá sẽ hiện tại đây khi Apple duyệt xong."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un plan aún no está disponible en el App Store. Su precio aparecerá aquí cuando Apple lo apruebe."
+          }
+        }
+      }
+    },
+    "paywall.v2.perDayUnit": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "/day"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "/ngày"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "/día"
+          }
+        }
+      }
+    },
+    "paywall.v2.perWeek": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "/week"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "/tuần"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "/semana"
+          }
+        }
+      }
+    },
+    "paywall.v2.unit.day": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "days"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ngày"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "días"
+          }
+        }
+      }
+    },
+    "paywall.v2.unit.week": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "weeks"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tuần"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "semanas"
+          }
+        }
+      }
+    },
+    "paywall.v2.unit.month": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "months"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tháng"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "meses"
+          }
+        }
+      }
+    },
+    "paywall.v2.unit.year": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "years"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "năm"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "años"
+          }
+        }
+      }
+    },
+    "paywall.v2.every %lld %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "every %1$lld %2$@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "mỗi %1$lld %2$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "cada %1$lld %2$@"
+          }
+        }
+      }
+    },
+    "paywall.v2.autoRenew %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ %@, renews automatically until cancelled. Manage or cancel in App Store settings."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ %@, tự động gia hạn đến khi huỷ. Quản lý hoặc huỷ trong cài đặt App Store."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ %@, se renueva automáticamente hasta que lo canceles. Gestiónalo o cancélalo en los ajustes del App Store."
+          }
+        }
+      }
+    },
+    "paywall.v2.autoRenewNoPeriod %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, renews automatically until cancelled. Manage or cancel in App Store settings."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, tự động gia hạn đến khi huỷ. Quản lý hoặc huỷ trong cài đặt App Store."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, se renueva automáticamente hasta que lo canceles. Gestiónalo o cancélalo en los ajustes del App Store."
+          }
+        }
+      }
+    },
+    "paywall.v2.disclosure": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subscriptions renew automatically for the same price and period unless cancelled at least 24 hours before the period ends. Payment is charged to your Apple Account. Manage or cancel anytime in App Store settings; cancelling stops the next renewal and keeps access until the period ends."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gói tự động gia hạn cùng giá và chu kỳ nếu không huỷ trước khi hết kỳ ít nhất 24 giờ. Phí trừ vào tài khoản Apple của bạn. Quản lý hoặc huỷ bất cứ lúc nào trong cài đặt App Store; huỷ sẽ dừng kỳ gia hạn tiếp theo và giữ quyền lợi đến hết kỳ hiện tại."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las suscripciones se renuevan automáticamente al mismo precio y periodo si no se cancelan al menos 24 horas antes de que termine el periodo. El pago se carga a tu cuenta de Apple. Gestiónala o cancélala cuando quieras en los ajustes del App Store; al cancelar se detiene la siguiente renovación y conservas el acceso hasta el fin del periodo."
+          }
+        }
+      }
+    },
+    "paywall.error.rejected": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This purchase belongs to another account or can't be verified for this account. Sign in with the account that bought it, then restore."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giao dịch này thuộc tài khoản khác hoặc không xác minh được cho tài khoản này. Hãy đăng nhập tài khoản đã mua rồi khôi phục."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta compra pertenece a otra cuenta o no puede verificarse para esta cuenta. Inicia sesión con la cuenta que la compró y restaura."
+          }
+        }
+      }
+    },
+    "paywall.lifecycle.grace": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple couldn't charge your payment method, but your plan stays active during the grace period. Update your payment method in App Store settings."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple chưa trừ được phí, nhưng gói vẫn hoạt động trong thời gian ân hạn. Hãy cập nhật phương thức thanh toán trong cài đặt App Store."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple no pudo cobrar tu método de pago, pero tu plan sigue activo durante el periodo de gracia. Actualiza tu método de pago en los ajustes del App Store."
+          }
+        }
+      }
+    },
+    "paywall.lifecycle.billingRetry": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple is retrying your payment and this plan is no longer active. Update your payment method in App Store settings to resume."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple đang thử trừ phí lại và gói này không còn hoạt động. Hãy cập nhật phương thức thanh toán trong cài đặt App Store để tiếp tục."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple está reintentando el cobro y este plan ya no está activo. Actualiza tu método de pago en los ajustes del App Store para continuar."
+          }
+        }
+      }
+    },
+    "paywall.lifecycle.expired": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This subscription has expired, so no paid plan was restored."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gói này đã hết hạn nên không có gói trả phí nào được khôi phục."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta suscripción ha caducado, así que no se restauró ningún plan de pago."
+          }
+        }
+      }
+    },
+    "paywall.lifecycle.revoked": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This purchase was refunded or revoked, so no paid plan is active."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giao dịch này đã được hoàn tiền hoặc thu hồi nên không có gói trả phí nào đang hoạt động."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta compra fue reembolsada o revocada, así que no hay ningún plan de pago activo."
+          }
+        }
+      }
+    },
+    "paywall.lifecycle.inactive": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No active paid plan was found for this purchase."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không tìm thấy gói trả phí đang hoạt động cho giao dịch này."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se encontró ningún plan de pago activo para esta compra."
+          }
+        }
+      }
     }
   }
 }

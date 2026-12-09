@@ -52,13 +52,22 @@ public struct PurchaseCoordinator: Sendable {
   /// ID lạ (config lệch với App Store Connect) thì loại — không bán thứ
   /// server không biết ánh xạ tới gói nào.
   public func loadProducts() async -> Result<[StoreProduct], PurchaseFailure> {
+    await loadCatalogue().map(\.products)
+  }
+
+  /// Catalogue with the tiers StoreKit did not return named explicitly, so
+  /// the paywall can mark a missing tier unavailable instead of pricing it
+  /// from sample data. Duplicate product ids from StoreKit keep the first.
+  public func loadCatalogue() async -> Result<StoreCatalogue, PurchaseFailure> {
     guard config.isConfigured else { return .failure(.notConfigured) }
     do {
       let products = try await client.products(for: config.productIDs)
-      let known = products.filter { config.tier(for: $0.id) != nil }
-      return known.isEmpty ? .failure(.noProducts) : .success(known)
-    } catch is CancellationError {
-      return .failure(.storeUnavailable)
+      var seen = Set<String>()
+      let known = products.filter { config.tier(for: $0.id) != nil && seen.insert($0.id).inserted }
+      guard !known.isEmpty else { return .failure(.noProducts) }
+      let present = Set(known.compactMap { config.tier(for: $0.id) })
+      let missing = config.configuredTiers.filter { !present.contains($0) }
+      return .success(StoreCatalogue(products: known, missingTiers: missing))
     } catch {
       return .failure(.storeUnavailable)
     }
@@ -100,30 +109,36 @@ public struct PurchaseCoordinator: Sendable {
     }
     guard !ids.isEmpty else { return .failed(.nothingToRestore) }
     var lastFailure: PurchaseFailure?
+    var lastInactive: SubscriptionLifecycle?
     for id in ids {
       let outcome = await verifyAndRefresh(transactionID: id)
-      if case .failed(let failure) = outcome {
-        lastFailure = failure
-      } else {
-        return outcome
+      switch outcome {
+      case .failed(let failure): lastFailure = failure
+      case .inactive(let lifecycle): lastInactive = lifecycle
+      default: return outcome
       }
     }
+    if let lastInactive, lastFailure == nil { return .inactive(lastInactive) }
     return .failed(lastFailure ?? .nothingToRestore)
   }
 
-  /// Giao dịch StoreKit đẩy về trong nền: xác minh với server, trả `true` thì
-  /// client mới được finish. `false` — chưa đăng nhập, token lạ, server hỏng —
-  /// thì giao dịch ở lại hàng đợi để StoreKit gửi lại lần sau.
-  public func verifyUpdate(_ attempt: PurchaseAttempt, userId: String?) async -> Bool {
+  /// Giao dịch StoreKit đẩy về trong nền: xác minh với server rồi quyết định
+  /// finish hay giữ lại thử sau (xem `UpdateDisposition`).
+  public func verifyUpdate(_ attempt: PurchaseAttempt, userId: String?) async -> UpdateDisposition {
     guard Self.token(for: userId) != nil,
       case .verified(let id) = attempt.state,
       Self.isValidTransactionID(id)
-    else { return false }
+    else { return .keepForRetry }
     do {
       _ = try await verifier.verify(transactionID: id)
-      return true
+      return .finishVerified
+    } catch .verificationFailed(.rejected) {
+      // Permanently refused for this account: finishing only clears the
+      // unfinished queue (no entitlement was written); leaving it would
+      // re-verify forever on every foreground/reconnect.
+      return .finishRejected
     } catch {
-      return false
+      return .keepForRetry
     }
   }
 
@@ -137,9 +152,15 @@ public struct PurchaseCoordinator: Sendable {
   private func verifyAndRefresh(transactionID: String) async -> PurchaseOutcome {
     guard Self.isValidTransactionID(transactionID) else { return .failed(.unverified) }
     do {
-      _ = try await verifier.verify(transactionID: transactionID)
+      let verification = try await verifier.verify(transactionID: transactionID)
       await client.finish(transactionID: transactionID)
-      return .verified(tier: await tierSource.currentTier())
+      let tier = await tierSource.currentTier()
+      // Success means paid access now, proven by the server — a verified
+      // but expired/revoked/billing-retry transaction is not a purchase.
+      guard tier.isPaid else { return .inactive(verification.lifecycle) }
+      return .verified(tier: tier, lifecycle: verification.lifecycle)
+    } catch .verificationFailed(.rejected) {
+      return .failed(.rejected)
     } catch let failure {
       return .failed(failure)
     }
