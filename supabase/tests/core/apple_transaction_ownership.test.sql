@@ -3,7 +3,8 @@
 BEGIN;
 INSERT INTO auth.users(id) VALUES
   ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'),
-  ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb')
+  ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'),
+  ('cccccccc-cccc-cccc-cccc-cccccccccccc')
 ON CONFLICT DO NOTHING;
 
 DO $$
@@ -121,6 +122,78 @@ BEGIN
   IF (SELECT count(*) FROM public.entitlements
       WHERE user_id='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa') <> 1 THEN
     RAISE EXCEPTION 'duplicate entitlement rows';
+  END IF;
+END $$;
+
+-- B4-01: a duplicate against the ledger must repair the single per-user
+-- entitlement row if another chain overwrote it, while a truly identical
+-- duplicate must not rewrite the row or its updated_at.
+DO $$
+DECLARE
+  result text;
+  t0 timestamptz := now() + interval '1 hour';
+  before_updated_at timestamptz;
+  after_updated_at timestamptz;
+BEGIN
+  PERFORM set_config('request.jwt.claim.sub',
+    'cccccccc-cccc-cccc-cccc-cccccccccccc', true);
+
+  result := public.apply_apple_entitlement(
+    'cccccccc-cccc-cccc-cccc-cccccccccccc','com.example.app','production','orig-b4-01',
+    'max',TIMESTAMPTZ '2030-03-01+00',true,'tx-b4-01',t0);
+  IF result <> 'applied' THEN RAISE EXCEPTION 'B4-01 first claim: %',result; END IF;
+  IF public.current_tier() <> 'max' THEN
+    RAISE EXCEPTION 'B4-01 first claim current_tier';
+  END IF;
+
+  SELECT updated_at INTO before_updated_at FROM public.entitlements
+  WHERE user_id='cccccccc-cccc-cccc-cccc-cccccccccccc';
+  result := public.apply_apple_entitlement(
+    'cccccccc-cccc-cccc-cccc-cccccccccccc','com.example.app','production','orig-b4-01',
+    'max',TIMESTAMPTZ '2030-03-01+00',true,'tx-b4-01',t0 + interval '1 hour');
+  IF result <> 'duplicate' THEN RAISE EXCEPTION 'B4-01 identical duplicate: %',result; END IF;
+  SELECT updated_at INTO after_updated_at FROM public.entitlements
+  WHERE user_id='cccccccc-cccc-cccc-cccc-cccccccccccc';
+  IF after_updated_at IS DISTINCT FROM before_updated_at THEN
+    RAISE EXCEPTION 'B4-01 identical duplicate rewrote entitlement';
+  END IF;
+
+  -- Another chain for the same user overwrites the one entitlement row.
+  result := public.apply_apple_entitlement(
+    'cccccccc-cccc-cccc-cccc-cccccccccccc','com.example.app','production','orig-b4-01-other',
+    'plus',TIMESTAMPTZ '2030-04-01+00',true,'tx-b4-01-other',t0 + interval '2 hours');
+  IF result <> 'applied' THEN RAISE EXCEPTION 'B4-01 other chain: %',result; END IF;
+  IF public.current_tier() <> 'plus' THEN
+    RAISE EXCEPTION 'B4-01 other chain current_tier';
+  END IF;
+
+  -- Restoring the first chain is a ledger duplicate, but must repair the row.
+  result := public.apply_apple_entitlement(
+    'cccccccc-cccc-cccc-cccc-cccccccccccc','com.example.app','production','orig-b4-01',
+    'max',TIMESTAMPTZ '2030-03-01+00',true,'tx-b4-01',t0 + interval '3 hours');
+  IF result <> 'duplicate' THEN RAISE EXCEPTION 'B4-01 repair duplicate: %',result; END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.entitlements
+                 WHERE user_id='cccccccc-cccc-cccc-cccc-cccccccccccc'
+                   AND tier='max' AND store='apple'
+                   AND store_txn_id='orig-b4-01'
+                   AND expires_at=TIMESTAMPTZ '2030-03-01+00') THEN
+    RAISE EXCEPTION 'B4-01 duplicate did not repair entitlement row';
+  END IF;
+  IF public.current_tier() <> 'max' THEN
+    RAISE EXCEPTION 'B4-01 duplicate did not repair current_tier';
+  END IF;
+
+  -- After repair, an identical duplicate is again a no-rewrite no-op.
+  SELECT updated_at INTO before_updated_at FROM public.entitlements
+  WHERE user_id='cccccccc-cccc-cccc-cccc-cccccccccccc';
+  result := public.apply_apple_entitlement(
+    'cccccccc-cccc-cccc-cccc-cccccccccccc','com.example.app','production','orig-b4-01',
+    'max',TIMESTAMPTZ '2030-03-01+00',true,'tx-b4-01',t0 + interval '4 hours');
+  IF result <> 'duplicate' THEN RAISE EXCEPTION 'B4-01 post-repair duplicate: %',result; END IF;
+  SELECT updated_at INTO after_updated_at FROM public.entitlements
+  WHERE user_id='cccccccc-cccc-cccc-cccc-cccccccccccc';
+  IF after_updated_at IS DISTINCT FROM before_updated_at THEN
+    RAISE EXCEPTION 'B4-01 post-repair duplicate rewrote entitlement';
   END IF;
 END $$;
 
