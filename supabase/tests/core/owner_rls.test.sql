@@ -198,7 +198,10 @@ BEGIN
   FOR t IN SELECT tbl FROM owned ORDER BY ord LOOP
     ins := pg_temp.row_sql(t, A, gen_random_uuid());
     EXECUTE 'SET ROLE authenticated';
-    EXECUTE format('SELECT count(*) FROM public.%I WHERE user_id IS NOT NULL', t) INTO n;
+    BEGIN
+      EXECUTE format('SELECT count(*) FROM public.%I WHERE user_id IS NOT NULL', t) INTO n;
+    EXCEPTION WHEN insufficient_privilege THEN n := 0;
+    END;
     EXECUTE 'RESET ROLE';
     ASSERT n = 0, format('O1 %s: B đọc được dòng của A', t);
 
@@ -206,13 +209,13 @@ BEGIN
     e := pg_temp.errcode(format('UPDATE public.%I SET user_id = %L', t, B));
     EXECUTE 'RESET ROLE';
     EXECUTE format('SELECT count(*) FROM public.%I WHERE user_id = %L', t, A) INTO n;  -- không phải bảng nào cũng có `id`
-    ASSERT e = 'ok' AND n = 1, format('O2 %s: lệnh sửa của B với tới dòng của A (%s)', t, e);
+    ASSERT (e = 'ok' OR (t = 'apple_transaction_ownership' AND e = '42501')) AND n = 1, format('O2 %s: lệnh sửa của B với tới dòng của A (%s)', t, e);
 
     EXECUTE 'SET ROLE authenticated';
     e := pg_temp.errcode(format('DELETE FROM public.%I', t));
     EXECUTE 'RESET ROLE';
     EXECUTE format('SELECT count(*) FROM public.%I WHERE user_id = %L', t, A) INTO n;
-    ASSERT e = 'ok' AND n = 1, format('O3 %s: lệnh xoá của B với tới dòng của A (%s)', t, e);
+    ASSERT (e = 'ok' OR (t = 'apple_transaction_ownership' AND e = '42501')) AND n = 1, format('O3 %s: lệnh xoá của B với tới dòng của A (%s)', t, e);
 
     EXECUTE 'SET ROLE authenticated';
     e := pg_temp.errcode(ins);
@@ -304,12 +307,21 @@ BEGIN
       EXECUTE 'SET ROLE service_role'; EXECUTE ins; EXECUTE 'RESET ROLE';
     END IF;
     EXECUTE 'SET ROLE authenticated';
-    EXECUTE format('SELECT count(*) FROM public.%I WHERE user_id IS NOT NULL', r.tbl) INTO n;
+    BEGIN
+      EXECUTE format('SELECT count(*) FROM public.%I WHERE user_id IS NOT NULL', r.tbl) INTO n;
+    EXCEPTION WHEN insufficient_privilege THEN n := 0;
+    END;
     EXECUTE 'RESET ROLE';
-    ASSERT n = 1, format('C2 %s: B thấy %s dòng mang user_id, cần đúng 1 (của mình)', r.tbl, n);
+    ASSERT n = CASE WHEN strpos(r.may, 'S') > 0 THEN 1 ELSE 0 END,
+      format('C2 %s: B thấy %s dòng mang user_id, cần đúng theo may=%s', r.tbl, n, r.may);
     EXECUTE 'SET ROLE authenticated';
-    EXECUTE format('UPDATE public.%I SET user_id = %L', r.tbl, B);
-    GET DIAGNOSTICS n = ROW_COUNT;
+    IF r.may = '' THEN
+      e := pg_temp.errcode(format('UPDATE public.%I SET user_id = %L', r.tbl, B));
+      n := CASE WHEN e = '42501' THEN 0 ELSE 1 END;
+    ELSE
+      EXECUTE format('UPDATE public.%I SET user_id = %L', r.tbl, B);
+      GET DIAGNOSTICS n = ROW_COUNT;
+    END IF;
     EXECUTE 'RESET ROLE';
     ASSERT (n > 0) = (strpos(r.may, 'U') > 0), format('C3 %s: B %s sửa được dòng của mình, cần %s', r.tbl,
       CASE WHEN n > 0 THEN '' ELSE 'KHÔNG' END, CASE WHEN strpos(r.may, 'U') > 0 THEN 'được' ELSE 'không (' || r.why || ')' END);
@@ -332,8 +344,13 @@ BEGIN
   END LOOP;
   FOR r IN SELECT * FROM owned ORDER BY ord DESC LOOP
     EXECUTE 'SET ROLE authenticated';
-    EXECUTE format('DELETE FROM public.%I WHERE user_id IS NOT NULL', r.tbl);
-    GET DIAGNOSTICS n = ROW_COUNT;
+    IF r.may = '' THEN
+      e := pg_temp.errcode(format('DELETE FROM public.%I WHERE user_id IS NOT NULL', r.tbl));
+      n := CASE WHEN e = '42501' THEN 0 ELSE 1 END;
+    ELSE
+      EXECUTE format('DELETE FROM public.%I WHERE user_id IS NOT NULL', r.tbl);
+      GET DIAGNOSTICS n = ROW_COUNT;
+    END IF;
     EXECUTE 'RESET ROLE';
     ASSERT (n > 0) = (strpos(r.may, 'D') > 0), format('C4 %s: B %s xoá được dòng của mình, cần %s', r.tbl,
       CASE WHEN n > 0 THEN '' ELSE 'KHÔNG' END, CASE WHEN strpos(r.may, 'D') > 0 THEN 'được' ELSE 'không (' || r.why || ')' END);
