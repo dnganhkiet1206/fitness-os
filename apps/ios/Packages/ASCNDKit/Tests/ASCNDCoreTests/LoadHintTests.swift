@@ -240,11 +240,54 @@ struct LoadHintBookTests {
       name: "Push", templateId: "t-push", templates: [], sessions: sessions, goal: nil, state: state,
       readiness: nil, recoverySignal: false)
     #expect(h == LoadHint.Hint(up: true, name: "Push", aim: 7.5, percent: 10))
-    // Không id: khớp tên như trước (cả buổi id khác cùng tên).
+    // Không id: khớp tên như trước (cả buổi id khác cùng tên) — 3 buổi nhẹ
+    // + 3 buổi nặng cùng tên triệt tiêu nhau, không gợi ý.
     #expect(
       LoadHint.hint(
         name: "Push", templates: [], sessions: sessions, goal: nil, state: state, readiness: nil,
         recoverySignal: false) == nil)
+    // Id rỗng = không id; buổi mang id rỗng fallback theo tên khi có id thật.
+    let blankId = [s(.string(""), "Push", 5), s(.string("  "), "Push", 5), s(.null, "Push", 5)]
+    #expect(
+      LoadHint.hint(
+        name: "Push", templateId: "", templates: [], sessions: blankId, goal: nil, state: state,
+        readiness: nil, recoverySignal: false) == LoadHint.Hint(up: true, name: "Push", aim: 7.5, percent: 10))
+    #expect(
+      LoadHint.hint(
+        name: "Push", templateId: "t-push", templates: [], sessions: blankId, goal: nil, state: state,
+        readiness: nil, recoverySignal: false) == LoadHint.Hint(up: true, name: "Push", aim: 7.5, percent: 10))
+  }
+
+  /// Caller thật không truyền id (ManualLog gõ tay): buổi mang template_id
+  /// vẫn khớp theo tên như trước PR — không bị loại khỏi lịch sử.
+  @Test func bookWithoutTemplateIdStillMatchesIdCarryingSessions() async {
+    let sessions = Self.lightPush.map { row -> JSONValue in
+      guard case .object(var d) = row else { return row }
+      d["template_id"] = .string("tpl-push")
+      return .object(d)
+    }
+    let b = Self.book(HintRows(streak: Self.steadyDays, log: [], sessions: sessions))
+    await b.load()
+    #expect(
+      b.hint(name: "Push", templates: [], goal: nil) == LoadHint.Hint(up: true, name: "Push", aim: 7.5, percent: 10))
+    #expect(
+      b.hint(name: "Push", templateId: "tpl-push", templates: [], goal: nil)
+        == LoadHint.Hint(up: true, name: "Push", aim: 7.5, percent: 10))
+  }
+
+  /// Id tường minh không khớp template nào: nil, không lấy template trùng
+  /// tên (có thể là template khác). Id rỗng mới fallback theo tên.
+  @Test func askedRpeExplicitUnmatchedIdDoesNotFallBackToName() {
+    func tpl(_ id: String, _ rpe: Int) -> WorkoutTemplate {
+      WorkoutTemplate(
+        id: id, name: "Push",
+        exercises: [TemplateExercise(exerciseName: "a", sets: 3, reps: 5, weightKg: 60, rpe: rpe)])
+    }
+    let tpls = [tpl("t-a", 6), tpl("t-b", 9)]
+    #expect(LoadHint.askedRpe(name: "Push", templateId: "t-b", templates: tpls) == 9)
+    #expect(LoadHint.askedRpe(name: "Push", templateId: "t-gone", templates: tpls) == nil)
+    #expect(LoadHint.askedRpe(name: "Push", templateId: "", templates: tpls) == 6)
+    #expect(LoadHint.askedRpe(name: "Push", templates: tpls) == 6)
   }
 
   /// Template cùng tên đặt mức: giữa dải RPE của nó.

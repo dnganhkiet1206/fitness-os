@@ -239,31 +239,47 @@ public enum LoadHint {
     return (lo, hi)
   }
 
+  /// Normalizes a template identifier: empty/blank means missing.
+  ///
+  /// Id rỗng / toàn khoảng trắng coi như không có id.
+  static func templateKey(_ id: String?) -> String? {
+    let t = RepEntry.trimJS(id ?? "")
+    return t.isEmpty ? nil : t
+  }
+
   /// `askedRpe` (`:279-286`): giữa dải RPE của template. Có `templateId` thì
-  /// khớp id trước (template trùng tên không lẫn nhau); không có id mới
+  /// khớp đúng id ấy — không khớp template nào thì nil, KHÔNG fallback sang
+  /// template trùng tên (có thể là template khác). Không có id (nil/rỗng) mới
   /// fallback template đầu tiên cùng tên. Tên trống / không template → nil.
   public static func askedRpe(name: String, templateId: String? = nil, templates: [WorkoutTemplate]) -> Double? {
     let k = key(name)
     guard !k.isEmpty else { return nil }
-    let tpl = templateId.flatMap { id in templates.first { $0.id == id } }
-      ?? templates.first { key($0.name) == k }
+    let tpl: WorkoutTemplate?
+    if let id = templateKey(templateId) {
+      tpl = templates.first { templateKey($0.id) == id }
+    } else {
+      tpl = templates.first { key($0.name) == k }
+    }
     guard let band = effortRange(tpl?.exercises ?? []) else { return nil }
     return (band.0 + band.1) / 2
   }
 
   /// `loadHint` (`:288-357`). `sessions`: hàng `workout_sessions` 14 ngày
   /// (`template_id`, `template_name`, `session_rpe`). Có `templateId`: buổi
-  /// mang đúng id, cộng buổi cũ không có id nhưng cùng tên (fallback); buổi
-  /// mang id khác bị loại dù trùng tên. Không id: khớp tên như trước.
+  /// mang đúng id, cộng buổi cũ không có id (nil/rỗng) nhưng cùng tên
+  /// (fallback); buổi mang id khác bị loại dù trùng tên. Không id
+  /// (nil/rỗng): khớp tên trên MỌI buổi như trước, kể cả buổi mang id.
   public static func hint(
     name: String, templateId: String? = nil, templates: [WorkoutTemplate], sessions: [JSONValue], goal: String?,
     state: UserState, readiness: String?, recoverySignal: Bool
   ) -> Hint? {
     let k = key(name)
     guard !k.isEmpty else { return nil }
+    let wanted = templateKey(templateId)
     let mine = sessions.filter { s in
-      let sid = s["template_id"]?.stringValue
-      if let templateId, sid == templateId { return true }
+      let sid = templateKey(s["template_id"]?.stringValue)
+      guard let wanted else { return key(s["template_name"]?.stringValue) == k }
+      if sid == wanted { return true }
       // Buổi mang id khác không bao giờ vào, dù trùng tên; buổi không id
       // (cũ / ghi tay) fallback theo tên.
       return sid == nil && key(s["template_name"]?.stringValue) == k

@@ -106,6 +106,23 @@ import Testing
     #expect(KoaWeekCoach.loadFactor(daysOff: s.calendarDaysOff(today: Self.today)) == 0.9)
   }
 
+  /// Chưa từng tập tạ (chỉ đi bộ/cardio, state tính từ lịch sử): không có
+  /// detraining — không fallback sang buổi đi bộ gần nhất. State legacy
+  /// dựng tay không biết lịch sử tạ thì vẫn fallback `lastSession`.
+  @Test func neverStrengthIsNotDetrainingButLegacyFallsBack() {
+    let walkOnly = [
+      KoaGains.Day(date: Self.today.adding(days: -40), personalRecord: false, kind: .walk),
+      KoaGains.Day(date: Self.today.adding(days: -20), personalRecord: false, kind: .cardio),
+    ]
+    let computed = KoaGains.compute(walkOnly, week: .none, today: Self.today)
+    #expect(computed.lastStrengthSession == nil)
+    #expect(computed.strengthHistoryKnown)
+    #expect(computed.calendarDaysOff(today: Self.today) == 0)
+    let legacy = KoaGains.State(points: 0, peak: 0, missedDays: 4, lastSession: Self.today.adding(days: -9))
+    #expect(!legacy.strengthHistoryKnown)
+    #expect(legacy.calendarDaysOff(today: Self.today) == 8)
+  }
+
   // MARK: - M4: Koa is the face of the plan (D5)
 
   static func koa(_ plan: DailyPlan.Result?, workout: Bool = false, hour: Int = 15) -> KoaMood.Read {

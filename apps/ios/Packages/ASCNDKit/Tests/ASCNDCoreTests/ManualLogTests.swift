@@ -130,6 +130,7 @@ struct ManualLogTests {
     let log = await h.open()
     #expect(log.weightUnit == .lbs)
     #expect(await log.usePlan())
+    #expect(log.templateId == "tpl", "dùng kế hoạch thì giữ id cho gợi ý tải")
     #expect(log.rows.first?.weight == "181.9")
     await fill(log, 0, "Bench", "1000", "5")
     #expect(log.canSave())
@@ -145,6 +146,24 @@ struct ManualLogTests {
     #expect(kgLog.weightUnit == .kg)
     await fill(kgLog, 0, "Bench", "1000", "5")
     #expect(!kgLog.canSave(), "1000 kg ngoài cận")
+  }
+
+  /// Id template kế hoạch bền trong nháp (mở lại còn), đổi tên buổi thì bỏ
+  /// id để gợi ý tải không khớp nhầm template trùng tên.
+  @Test func planTemplateIdPersistsInDraftAndClearsOnRename() async {
+    let h = Harness()
+    await h.flow.start()
+    let log = await h.open()
+    #expect(log.templateId == nil)
+    #expect(await log.usePlan())
+    #expect(log.templateId == "tpl")
+    h.reopen()
+    let reopened = await h.open()
+    #expect(reopened.templateId == "tpl")
+    await reopened.setName("Push")
+    #expect(reopened.templateId == "tpl", "gõ lại đúng tên kế hoạch thì giữ id")
+    await reopened.setName("Pull")
+    #expect(reopened.templateId == nil)
   }
 
   /// Khối lượng xem trước (`volumeLoad`, `:489`): tạ × reps của hàng sẽ ghi,

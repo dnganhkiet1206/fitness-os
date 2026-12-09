@@ -25,12 +25,19 @@ public struct ManualDraft: Sendable, Hashable, Codable {
   public var rows: [ManualSetRow]
   /// Đã dùng gợi ý kế hoạch — không gợi ý lại.
   public var planUsed: Bool
+  /// Template của kế hoạch đã dùng (chỉ để gợi ý tải khớp đúng lịch sử khi
+  /// template trùng tên; buổi ghi tay vẫn lưu `template_id = null`).
+  /// Nháp cũ không có khoá → nil.
+  public var templateId: String?
 
-  public init(name: String = "", rpe: Int = 7, rows: [ManualSetRow], planUsed: Bool = false) {
+  public init(
+    name: String = "", rpe: Int = 7, rows: [ManualSetRow], planUsed: Bool = false, templateId: String? = nil
+  ) {
     self.name = name
     self.rpe = rpe
     self.rows = rows
     self.planUsed = planUsed
+    self.templateId = templateId
   }
 }
 
@@ -113,6 +120,8 @@ public final class ManualLogController {
   public private(set) var rpe = ManualLogController.defaultRpe
   public private(set) var rows: [ManualSetRow]
   public private(set) var planUsed = false
+  /// Id template kế hoạch đã dùng cho gợi ý tải; đổi tên buổi thì bỏ.
+  public private(set) var templateId: String?
   public private(set) var loaded = false
   /// Buổi đã ghi từ bản nháp này; form khoá.
   public private(set) var loggedSessionId: String?
@@ -203,6 +212,7 @@ public final class ManualLogController {
     rpe = Self.defaultRpe
     rows = [ManualSetRow(id: makeId(), group: makeId())]
     planUsed = false
+    templateId = nil
     slot += 1
   }
 
@@ -211,6 +221,7 @@ public final class ManualLogController {
     rpe = Self.rpeValues.contains(d.rpe) ? d.rpe : Self.defaultRpe
     rows = d.rows.isEmpty ? [ManualSetRow(id: makeId())] : d.rows
     planUsed = d.planUsed
+    templateId = d.templateId
   }
 
   // MARK: - Kế hoạch hôm nay
@@ -228,6 +239,7 @@ public final class ManualLogController {
   public func usePlan(display: ((Double) -> Double)? = nil) async -> Bool {
     guard let tpl = planOffer else { return false }
     name = tpl.name
+    templateId = tpl.id
     rows = Self.rows(from: tpl.exercises, display: display ?? weightUnit.convert, makeId: makeId)
     if let top = tpl.exercises.map(\.rpe).max() {
       rpe = min(Self.rpeValues.upperBound, max(Self.rpeValues.lowerBound, top))
@@ -266,6 +278,12 @@ public final class ManualLogController {
   @discardableResult
   public func setName(_ text: String) async -> Bool {
     guard editable else { return false }
+    // Đổi tên khỏi tên kế hoạch: không còn là buổi của template ấy nữa.
+    if text.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+      != name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+    {
+      templateId = nil
+    }
     name = text
     return await persist()
   }
@@ -596,7 +614,7 @@ public final class ManualLogController {
   // MARK: - Bền
 
   private var snapshot: ManualDraft {
-    ManualDraft(name: name, rpe: rpe, rows: rows, planUsed: planUsed)
+    ManualDraft(name: name, rpe: rpe, rows: rows, planUsed: planUsed, templateId: templateId)
   }
 
   private func persist() async -> Bool {
