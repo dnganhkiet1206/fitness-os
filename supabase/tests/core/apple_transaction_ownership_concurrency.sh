@@ -28,6 +28,15 @@ wait "$pa"; wait "$pb"
 cat "$OUT/a" "$OUT/b" | grep -E '^(applied|ownership_conflict)$' | sort >"$OUT/ab-results"
 printf 'applied\nownership_conflict\n' >"$OUT/ab-want"
 diff -u "$OUT/ab-want" "$OUT/ab-results"
+"${PSQL[@]}" <<SQL
+DO \$\$
+BEGIN
+  IF (SELECT count(*) FROM public.entitlements
+      WHERE user_id IN ('$A','$B') AND store_txn_id='orig-concurrent-ab' AND tier='max') <> 1 THEN
+    RAISE EXCEPTION 'concurrent A/B did not grant exactly one account';
+  END IF;
+END \$\$;
+SQL
 
 # Same-owner duplicate verification simultaneously: both idempotently applied.
 call "$A" orig-concurrent-same true "$OUT/s1" & p1=$!
@@ -47,10 +56,6 @@ BEGIN
   IF (SELECT count(*) FROM public.apple_transaction_ownership
       WHERE original_transaction_id='orig-concurrent-ab') <> 1 THEN
     RAISE EXCEPTION 'concurrent A/B created multiple owners';
-  END IF;
-  IF (SELECT count(*) FROM public.entitlements
-      WHERE user_id IN ('$A','$B') AND store_txn_id='orig-concurrent-ab' AND tier='max') <> 1 THEN
-    RAISE EXCEPTION 'concurrent A/B granted both accounts';
   END IF;
   IF (SELECT count(*) FROM public.apple_transaction_ownership
       WHERE original_transaction_id='orig-concurrent-same') <> 1 THEN
