@@ -506,6 +506,14 @@ try {
       }
     }
   }
+  /* B3 ownership ledger is the one deliberate exception: deleting the account
+     must erase the user link (ON DELETE SET NULL) while retaining the Apple
+     chain lock, otherwise deletion would let another account reclaim a paid
+     chain. It stores no profile/health data; the retained identifiers are the
+     bundle/environment/original transaction needed to prevent transfer. */
+  if (/user_id[^,]*REFERENCES\s+auth\.users\s*\(\s*id\s*\)[\s\S]{0,80}?ON DELETE SET NULL/i.test(bodies.get('apple_transaction_ownership') ?? '')) {
+    covered.add('apple_transaction_ownership');
+  }
   const uncovered = [...owned].filter((t) => !covered.has(t)).sort();
   if (owned.size < 31) {
     problems.push(`chỉ thấy ${owned.size} bảng mang user_id — luật này không còn đọc đúng chỗ (đo trên DB thật: 31)`);
@@ -602,7 +610,7 @@ console.log(
     'dang hội tụ về 200; gọi xoá hai lần ra 200/200 và hai lời gọi đồng thời cũng vậy (bản đã ship trả 500 ' +
     'partial:false cho lần thứ hai — phản hồi này là thứ dễ mất nhất trong app, và token vẫn hợp lệ sau khi ' +
     'tài khoản đã mất). Việc thu hồi Apple có hỏng — kể cả không liệt kê được identities — cũng không chặn ' +
-    'việc xoá. Và mọi bảng mang user_id đều có khoá ngoại ON DELETE CASCADE tới auth.users — khai ' +
+    'việc xoá. Và mọi bảng mang user_id đều có khoá ngoại ON DELETE CASCADE tới auth.users, trừ sổ ownership Apple cố ý SET NULL để xoá liên kết người dùng mà không giải phóng chuỗi giao dịch — khai ' +
     'ngay trong CREATE TABLE, thêm bằng ALTER TABLE về sau, hoặc đi qua một bảng cha mà chính nó đã được ' +
     'chứng minh cascade (các bảng community_* qua community_profiles)',
 );
