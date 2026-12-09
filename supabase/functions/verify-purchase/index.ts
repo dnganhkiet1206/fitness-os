@@ -1,7 +1,15 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.119.0";
 
-import { AppleUnavailableError, entitlementFrom, resolveEntitlementTransaction } from "../_shared/apple.ts";
+import {
+  AppleConfigurationError,
+  AppleUnavailableError,
+  appleEnvironment,
+  configuredBundleId,
+  entitlementFrom,
+  resolveEntitlementTransaction,
+  validateAppleTransactionChain,
+} from "../_shared/apple.ts";
 import { corsHeaders, json, requireUser } from "../_shared/guard.ts";
 
 /**
@@ -68,7 +76,7 @@ serve(async (req) => {
     */
     const token = tx.appAccountToken?.toLowerCase();
     if (!token || token !== userId.toLowerCase()) {
-      console.warn("appAccountToken mismatch", { userId, token: token ?? null });
+      console.warn("appAccountToken mismatch");
       return json({ error: "This purchase belongs to another account" }, 403);
     }
     /*
@@ -80,13 +88,21 @@ serve(async (req) => {
     */
     const currentToken = current.appAccountToken?.toLowerCase();
     if (!currentToken || currentToken !== userId.toLowerCase()) {
-      console.warn("appAccountToken mismatch on current period", { userId, token: currentToken ?? null });
+      console.warn("appAccountToken mismatch on current period");
       return json({ error: "This purchase belongs to another account" }, 403);
+    }
+
+    const environment = appleEnvironment();
+    const bundleId = configuredBundleId();
+    const chain = validateAppleTransactionChain(tx, current, bundleId, environment);
+    if (chain !== "valid") {
+      console.warn("Apple transaction chain rejected", chain);
+      return json({ error: "Transaction could not be verified for this account" }, 400);
     }
 
     const ent = entitlementFrom(current, status, renewalInfo);
     if (ent === "indeterminate") {
-      console.warn("Apple subscription state incomplete; preserving prior entitlement", transactionId);
+      console.warn("Apple subscription state incomplete; preserving prior entitlement");
       return json({ error: "Subscription state unavailable; retry verification" }, 503);
     }
     if (ent === "unconfigured" || ent === "unknown_product") {
@@ -100,58 +116,43 @@ serve(async (req) => {
       return json({ error: "Store not configured" }, 500);
     }
 
-    /* `entitlements` has no write policy for any user role — a client that
-       could write it could grant itself the product. The service role is the
-       only writer, and it lives here. */
     const admin = createClient(
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
-
-    if (!ent) {
-      /* Expired or refunded. Written down rather than ignored, so the row
-         reflects Apple's answer instead of keeping yesterday's. */
-      /* AUD-47 (round 3): the write is checked like the paid branch below. If it
-         fails, the old row (maybe `plus`) is still there and `current_tier()`
-         keeps granting it — so the caller must hear a failure, not "free". */
-      const { error: downgradeError } = await admin.from("entitlements").upsert(
-        {
-          user_id: userId,
-          tier: "free",
-          store: current.environment === "sandbox" ? "apple-sandbox" : "apple",
-          store_txn_id: current.originalTransactionId,
-          expires_at: null,
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: "user_id" },
-      );
-      if (downgradeError) {
-        console.error("entitlement downgrade failed", downgradeError.message);
-        return json({ error: "Could not save entitlement" }, 500);
-      }
-      return json({ tier: "free" });
-    }
-
-    const { error } = await admin.from("entitlements").upsert(
-      {
-        user_id: userId,
-        tier: ent.tier,
-        store: current.environment === "sandbox" ? "apple-sandbox" : "apple",
-        store_txn_id: current.originalTransactionId,
-        expires_at: ent.expiresAt,
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: "user_id" },
-    );
+    const tier = ent?.tier ?? "free";
+    const expiresAt = ent?.expiresAt ?? null;
+    const { data: applied, error } = await admin.rpc("apply_apple_entitlement", {
+      p_user_id: userId,
+      p_bundle_id: bundleId,
+      p_environment: environment,
+      p_original_transaction_id: current.originalTransactionId.trim(),
+      p_tier: tier,
+      p_expires_at: expiresAt,
+      p_allow_claim: true,
+    });
     if (error) {
-      console.error("entitlement upsert failed", error.message);
+      console.error("apple entitlement apply failed", error.code ?? "unknown");
       return json({ error: "Could not save entitlement" }, 500);
     }
-
-    return json({ tier: ent.tier, expires_at: ent.expiresAt });
+    if (applied === "ownership_conflict") {
+      return json({ error: "This purchase belongs to another account" }, 409);
+    }
+    if (applied === "sandbox_over_production_blocked") {
+      return json({ error: "Sandbox purchase cannot change a production entitlement" }, 409);
+    }
+    if (applied !== "applied") {
+      console.error("apple entitlement apply returned unexpected state");
+      return json({ error: "Could not save entitlement" }, 500);
+    }
+    return json(ent ? { tier: ent.tier, expires_at: ent.expiresAt } : { tier: "free" });
   } catch (e) {
     /* Apple could not answer. Nothing was written, and 404 "Transaction not
        found" would be a lie that sends a paying customer to support. */
+    if (e instanceof AppleConfigurationError) {
+      console.error("verify-purchase configuration error");
+      return json({ error: "Store not configured" }, 500);
+    }
     if (e instanceof AppleUnavailableError) {
       console.error("verify-purchase:", e.message);
       return json({ error: "Could not reach the App Store. Please try again." }, 503);

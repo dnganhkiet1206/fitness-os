@@ -80,37 +80,44 @@ export class AppleUnavailableError extends Error {
 }
 
 /**
- * Which of Apple's two worlds this deployment will accept an entitlement from.
+ * The one Apple environment this backend is allowed to accept.
  *
- * ── sandbox purchases are free, and they were granting real subscriptions ──
+ * Sandbox and Production are separate trust domains. A backend must declare
+ * exactly one in APPLE_ENV; missing, unknown, or mixed configuration fails
+ * closed instead of silently choosing a world or accepting both.
  *
- * `fetchTransaction` asked production and then, on a 404, sandbox — with no
- * condition attached. A sandbox transaction is minted by any sandbox tester or
- * TestFlight build at no cost, and the buyer chooses `appAccountToken`, so it
- * names whichever account it likes. Measured against both real handlers:
- *
- *     webhook, sandbox-only transaction         200  {"tier":"max"}
- *     verify-purchase, sandbox-only transaction 200  {"tier":"max"}
- *     → row: max, expires in 365 days, nothing paid
- *
- * The environment is not something this server can infer — a review build
- * really does buy in sandbox against the production backend — so it is a
- * deployment decision, and it is now made explicitly rather than silently as
- * "always yes". `APPLE_ENV` is `production` (the default), `sandbox`, or both
- * comma-separated. An unrecognised value is ignored rather than obeyed.
+ * Sandbox và Production là hai miền tin cậy riêng. Backend phải khai đúng
+ * một môi trường; thiếu, lạ, hoặc trộn cả hai đều bị từ chối.
  */
-export function appleEnvironments(): AppleEnv[] {
-  const raw = Deno.env.get("APPLE_ENV");
-  if (!raw) return ["production"];
-  const wanted = raw.split(",").map((s) => s.trim().toLowerCase());
-  const envs = (["production", "sandbox"] as const).filter((e) => wanted.includes(e));
-  return envs.length ? [...envs] : ["production"];
+export class AppleConfigurationError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "AppleConfigurationError";
+  }
+}
+
+export function appleEnvironmentFrom(raw: string | undefined): AppleEnv | null {
+  const value = raw?.trim().toLowerCase();
+  return value === "production" || value === "sandbox" ? value : null;
+}
+
+export function appleEnvironment(): AppleEnv {
+  const env = appleEnvironmentFrom(Deno.env.get("APPLE_ENV"));
+  if (!env) throw new AppleConfigurationError("APPLE_ENV must be exactly production or sandbox");
+  return env;
+}
+
+export function configuredBundleId(): string {
+  const bundleId = Deno.env.get("APPLE_BUNDLE_ID")?.trim();
+  if (!bundleId) throw new AppleConfigurationError("APPLE_BUNDLE_ID not configured");
+  return bundleId;
 }
 
 export interface AppleTransaction {
   transactionId: string;
   originalTransactionId: string;
   productId: string;
+  bundleId?: string;
   /** the user id the app attached at purchase time */
   appAccountToken?: string;
   /** ms since epoch; absent for non-renewing products */
@@ -198,9 +205,9 @@ export function decodeJwsPayloadUnverified<T>(jws: string): T | null {
 async function appleJwt(): Promise<string> {
   const keyId = Deno.env.get("APPLE_KEY_ID");
   const issuerId = Deno.env.get("APPLE_ISSUER_ID");
-  const bundleId = Deno.env.get("APPLE_BUNDLE_ID");
+  const bundleId = configuredBundleId();
   const p8 = Deno.env.get("APPLE_PRIVATE_KEY");
-  if (!keyId || !issuerId || !bundleId || !p8) {
+  if (!keyId || !issuerId || !p8) {
     throw new Error("Apple credentials not configured");
   }
 
@@ -239,33 +246,23 @@ async function appleJwt(): Promise<string> {
 /**
  * Everything Apple knows about one transaction, fetched over TLS.
  *
- * The environments consulted are the ones this deployment has opted into — see
- * `appleEnvironments`. `null` means every one of them said 404; a host that
- * could not answer throws instead, so "Apple is down" is never mistaken for
- * "this purchase does not exist".
+ * Only the one environment this backend declared is consulted. `null` means
+ * that host said 404; a host that could not answer throws instead.
  */
 export async function fetchTransaction(transactionId: string): Promise<AppleTransaction | null> {
+  const env = appleEnvironment();
   const jwt = await appleJwt();
-
-  for (const env of appleEnvironments()) {
-    const res = await fetch(`${HOSTS[env]}/inApps/v1/transactions/${encodeURIComponent(transactionId)}`, {
-      headers: { Authorization: `Bearer ${jwt}` },
-    });
-    if (res.status === 404) continue;
-    if (!res.ok) {
-      console.error("App Store Server API", env, res.status, await res.text());
-      throw new AppleUnavailableError(`transactions/${env}`, res.status);
-    }
-    const body = await res.json();
-    /* The response is a JWS that arrived over TLS from Apple's own host. The
-       transport is the authentication; see the note at the top of this file
-       about why this project does not rest anything on an x5c chain check it
-       cannot test. */
-    const tx = decodeJwsPayloadUnverified<AppleTransaction>(body?.signedTransactionInfo ?? "");
-    if (tx) return { ...tx, environment: env };
-    return null;
+  const res = await fetch(`${HOSTS[env]}/inApps/v1/transactions/${encodeURIComponent(transactionId)}`, {
+    headers: { Authorization: `Bearer ${jwt}` },
+  });
+  if (res.status === 404) return null;
+  if (!res.ok) {
+    console.error("App Store Server API", env, res.status);
+    throw new AppleUnavailableError(`transactions/${env}`, res.status);
   }
-  return null;
+  const body = await res.json();
+  const tx = decodeJwsPayloadUnverified<AppleTransaction>(body?.signedTransactionInfo ?? "");
+  return tx ? { ...tx, environment: env } : null;
 }
 
 /**
@@ -323,7 +320,7 @@ export async function fetchSubscriptionState(
      Apple never said was current. */
   if (res.status === 404) return null;
   if (!res.ok) {
-    console.error("App Store subscription status", env, res.status, await res.text());
+    console.error("App Store subscription status", env, res.status);
     throw new AppleUnavailableError(`subscriptions/${env}`, res.status);
   }
   const body = await res.json();
@@ -369,7 +366,7 @@ export async function resolveEntitlementTransaction(
 } | null> {
   const identity = await fetchTransaction(transactionId);
   if (!identity) return null;
-  const env = (identity.environment as AppleEnv) ?? "production";
+  const env = appleEnvironment();
   const latest = identity.originalTransactionId
     ? await fetchSubscriptionState(identity.originalTransactionId, env)
     : null;
@@ -379,6 +376,36 @@ export async function resolveEntitlementTransaction(
     status: latest?.status,
     renewalInfo: latest?.renewalInfo,
   };
+}
+
+export type AppleChainValidation =
+  | "valid"
+  | "invalid_transaction"
+  | "bundle_mismatch"
+  | "environment_mismatch";
+
+/** Validate the Apple-returned chain identity before any ownership mutation. */
+export function validateAppleTransactionChain(
+  identity: AppleTransaction,
+  current: AppleTransaction,
+  expectedBundleId: string,
+  expectedEnvironment: AppleEnv,
+): AppleChainValidation {
+  const nonBlank = (value: unknown): value is string =>
+    typeof value === "string" && value.trim().length > 0 && value.trim().length <= 128;
+  if (
+    !nonBlank(identity.transactionId) || !nonBlank(current.transactionId) ||
+    !nonBlank(identity.originalTransactionId) || !nonBlank(current.originalTransactionId) ||
+    identity.originalTransactionId.trim() !== current.originalTransactionId.trim() ||
+    !nonBlank(identity.productId) || !nonBlank(current.productId)
+  ) return "invalid_transaction";
+  if (identity.bundleId?.trim() !== expectedBundleId || current.bundleId?.trim() !== expectedBundleId) {
+    return "bundle_mismatch";
+  }
+  if (identity.environment !== expectedEnvironment || current.environment !== expectedEnvironment) {
+    return "environment_mismatch";
+  }
+  return "valid";
 }
 
 /**
@@ -459,10 +486,7 @@ export function entitlementFromProductConfig(
     notification, or a restore, writes the real answer.
   */
   if (!tx.expiresDate && tx.type !== "Non-Consumable") {
-    console.error(
-      "transaction without expiresDate and explicit lifetime type — refusing to grant forever",
-      tx.transactionId,
-    );
+    console.error("transaction without expiresDate and explicit lifetime type — refusing to grant forever");
     return "indeterminate";
   }
   return {

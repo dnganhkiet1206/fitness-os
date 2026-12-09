@@ -424,7 +424,7 @@ const TODAY = new Date().toISOString().slice(0, 10);
     insert: await refused(A, "INSERT INTO public.entitlements (user_id,tier,expires_at) VALUES ('" + A + "','max',now()+interval '1 year')"),
     update: 0, activeTier: '', expiredTier: '', afterDelete: 0,
   };
-  await admin.query("INSERT INTO public.entitlements (user_id,tier,expires_at) VALUES ($1,'max',now()+interval '1 year') ON CONFLICT (user_id) DO UPDATE SET tier='max', expires_at=now()+interval '1 year'", [A]);
+  await admin.query("INSERT INTO public.entitlements (user_id,tier,store,expires_at) VALUES ($1,'max','apple',now()+interval '1 year') ON CONFLICT (user_id) DO UPDATE SET tier='max', store='apple', expires_at=now()+interval '1 year'", [A]);
   o.ent.update = await rows(A, "UPDATE public.entitlements SET tier='max', expires_at=now()+interval '10 years' WHERE user_id='" + A + "'");
   o.ent.activeTier = String((await as(A, 'SELECT public.current_tier()')).v);
   await admin.query("UPDATE public.entitlements SET expires_at = now() - interval '1 day' WHERE user_id=$1", [A]);
