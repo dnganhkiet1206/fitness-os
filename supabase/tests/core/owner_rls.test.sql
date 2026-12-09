@@ -73,7 +73,8 @@ INSERT INTO catalog VALUES
   ('exercise_guide_content', true, 'hướng dẫn của bài tập thấy được — bài chung thì cả anon'),
   ('exercise_media', true, 'như trên'), ('exercise_media_content', true, 'như trên'),
   ('reward_prices', false, 'bảng giá thưởng: đã đăng nhập mới đọc'),
-  ('shop_prices', false, 'bảng giá cửa hàng: vai authenticated mới đọc');
+  ('shop_prices', false, 'bảng giá cửa hàng: vai authenticated mới đọc'),
+  ('apple_notification_events', false, 'sổ dedupe notification Apple đã verify: chỉ service role/RPC — B4-02');
 GRANT SELECT ON owned, kids, catalog TO authenticated, anon, service_role;
 
 CREATE OR REPLACE FUNCTION pg_temp.who(u text) RETURNS void LANGUAGE sql AS $$ SELECT set_config('request.jwt.claim.sub', u, false), set_config('request.jwt.claim.role', 'authenticated', false) $$;
@@ -264,6 +265,8 @@ BEGIN
       EXECUTE 'RESET ROLE';
       ASSERT n = 0, format('X6 %s: B thấy danh mục của bài tập RIÊNG của A', t);
       ins := pg_temp.row_sql(t, NULL, gen_random_uuid());
+    ELSIF t = 'apple_notification_events' THEN
+      ins := 'INSERT INTO public.apple_notification_events (bundle_id, environment, notification_uuid, payload_hash) VALUES (''com.example.app'', ''production'', gen_random_uuid(), repeat(''a'', 64))';
     ELSIF t = 'reward_prices' THEN ins := 'INSERT INTO public.reward_prices (reward_key, coins) VALUES (''B'', 999)';
     ELSE ins := 'INSERT INTO public.shop_prices (item_key, price) VALUES (''B'', 1)';
     END IF;
