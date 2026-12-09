@@ -208,6 +208,14 @@ public enum KoaGains {
     /// Đang lên lại sau một đợt tụt cũ (Gains ×2).
     public var rebuilding: Bool { points < peak }
     public var lastSession: LocalDate?
+    /// Ngày buổi TẠ (heavy) gần nhất — khác `lastSession` (mọi hoạt động, kể
+    /// cả đi bộ/cardio Health). Mất tập sức mạnh đo từ đây; Gains và
+    /// `missedDays` vẫn tính mọi hoạt động như cũ.
+    public var lastStrengthSession: LocalDate?
+    /// `compute` đã xét lịch sử buổi tạ: `lastStrengthSession == nil` nghĩa
+    /// CHƯA TỪNG tập tạ (không phải "chưa biết"). State dựng tay/legacy không
+    /// có cờ này thì `calendarDaysOff` fallback `lastSession` như trước.
+    public var strengthHistoryKnown = false
     /// Ngày của `lastSession` có kỷ lục cá nhân.
     public var lastRecord = false
     /// Hôm nay là ngày nghỉ đã đặt.
@@ -218,7 +226,7 @@ public enum KoaGains {
       max(0, missedDays - (lastSession != today && !restToday ? 1 : 0))
     }
 
-    public static let zero = State(points: 0, peak: 0, missedDays: 0, lastSession: nil)
+    public static let zero = State(points: 0, peak: 0, missedDays: 0, lastSession: nil, strengthHistoryKnown: true)
   }
 
   public static func rank(_ points: Int) -> Int { thresholds.lastIndex { points >= $0 } ?? 0 }
@@ -352,12 +360,15 @@ public enum KoaGains {
       if d.overload { overloaded.insert(d.date) }
     }
     guard let first = kinds.keys.min() else {
-      return State(points: 0, peak: 0, missedDays: 0, lastSession: nil, restToday: week.isRest(today))
+      return State(
+        points: 0, peak: 0, missedDays: 0, lastSession: nil, strengthHistoryKnown: true,
+        restToday: week.isRest(today))
     }
     // Tuần (theo ngày T2) có buổi nặng / cardio — ngày nghỉ của tuần ấy mới được Gains.
     let trainedWeeks = Set(kinds.filter { $0.value.active }.keys.map(monday))
     func isActive(_ d: LocalDate) -> Bool { kinds[d]?.active ?? false }
     var s = State.zero
+    s.strengthHistoryKnown = true
     var weekSessions = 0
     var weekPaid = false
     var weekRests = 0
@@ -427,6 +438,7 @@ public enum KoaGains {
       if kind != nil {
         s.missedDays = 0
         s.lastSession = day
+        if kind == .heavy { s.lastStrengthSession = day }
         s.lastRecord = pr[day] == true
       } else if !week.isRest(day) {
         // Chỉ đếm — nghỉ không trừ Gains (21/10).

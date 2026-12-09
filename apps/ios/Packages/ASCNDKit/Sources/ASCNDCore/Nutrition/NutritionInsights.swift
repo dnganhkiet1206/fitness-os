@@ -85,13 +85,16 @@ public enum NutritionInsights {
       order: RowQuery.Order(column: "date", ascending: true))
   }
 
-  /// Hàng → ngày; hàng không có ngày đọc được bị bỏ.
+  /// Hàng → ngày; hàng không có ngày đọc được bị bỏ. Hàng `daily_logs` tồn
+  /// tại vì lý do khác (giấc ngủ, bước chân…) mà kcal/đạm đều 0 là ngày
+  /// CHƯA ghi ăn — bỏ khỏi mẫu số, không đọc thành ngày ăn 0 kcal (cùng
+  /// định nghĩa `hasNutrition`: kcal > 0 hoặc đạm > 0).
   public static func rows(_ rows: [JSONValue]) -> [Day] {
     rows.compactMap { r in
       guard let d = r["date"]?.stringValue.flatMap(LocalDate.init) else { return nil }
-      return Day(
-        date: d, protein: MealDiary.num(r["protein_g"]), fiber: MealDiary.num(r["fiber_g"]),
-        kcal: MealDiary.num(r["kcal"]))
+      let kcal = MealDiary.num(r["kcal"]), protein = MealDiary.num(r["protein_g"])
+      guard kcal > 0 || protein > 0 else { return nil }
+      return Day(date: d, protein: protein, fiber: MealDiary.num(r["fiber_g"]), kcal: kcal)
     }
   }
 

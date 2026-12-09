@@ -411,7 +411,8 @@ struct ManualLogView: View {
       // Mấy buổi cùng tên gần đây cảm thấy thế nào so với mức buổi tập đặt
       // (`:914-931`): một câu dưới RPE, không đổi gì trong template.
       if let hint = loadHint?.hint(
-        name: log.name, templates: flow.today.library?.templates ?? [], goal: profileBook?.profile?.goal)
+        name: log.name, templateId: log.templateId, templates: flow.today.library?.templates ?? [],
+        goal: profileBook?.profile?.goal)
       {
         Text(verbatim: loadHintText(hint))
           .font(DS.TextStyle.caption)
