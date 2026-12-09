@@ -91,10 +91,11 @@ struct AverageWindowTests {
     // Vận động.
     #expect(Steps.stats(Steps.history(Self.rows), today: today).avg == JS.round(Self.steps))
 
-    // Dinh dưỡng 7 ngày (chia cho ngày có hàng, như RN — ngày 22/10 có hàng 0).
+    // Dinh dưỡng 7 ngày: ngày 22/10 có hàng nhưng kcal/đạm 0 = chưa ghi ăn,
+    // nên mẫu số là 6 ngày có ghi, không phải 7 ngày có hàng.
     let nutrition = NutritionInsights.averaged(NutritionInsights.rows(Self.rows), today: today)
-    #expect(nutrition.map(\.date) == AverageWindow.days(before: today))
-    #expect(NutritionInsights.avgKcal(nutrition) == 12_500.0 / 7)
+    #expect(nutrition.map(\.date) == AverageWindow.days(before: today).filter { $0 != LocalDate("2026-10-22")! })
+    #expect(NutritionInsights.avgKcal(nutrition) == 12_500.0 / 6)
 
     // Tổng kết tuần (tuần đang chạy, Thứ Hai 26/10): trung bình chỉ có Thứ Hai, không có hôm nay.
     let week = WeeklyReview.summarize(
