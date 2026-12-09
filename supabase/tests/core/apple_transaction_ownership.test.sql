@@ -63,11 +63,11 @@ END $$;
 
 -- Privileges: clients cannot execute RPC or read ledger; service_role can execute.
 DO $$ BEGIN
-  IF has_function_privilege('anon','public.apply_apple_entitlement(uuid,text,text,text,text,timestamptz,boolean,text,timestamptz)','EXECUTE')
-     OR has_function_privilege('authenticated','public.apply_apple_entitlement(uuid,text,text,text,text,timestamptz,boolean,text,timestamptz)','EXECUTE') THEN
+  IF has_function_privilege('anon','public.apply_apple_entitlement(uuid,text,text,text,text,timestamptz,boolean,text,timestamptz,uuid,text)','EXECUTE')
+     OR has_function_privilege('authenticated','public.apply_apple_entitlement(uuid,text,text,text,text,timestamptz,boolean,text,timestamptz,uuid,text)','EXECUTE') THEN
     RAISE EXCEPTION 'client can execute ownership RPC';
   END IF;
-  IF NOT has_function_privilege('service_role','public.apply_apple_entitlement(uuid,text,text,text,text,timestamptz,boolean,text,timestamptz)','EXECUTE') THEN
+  IF NOT has_function_privilege('service_role','public.apply_apple_entitlement(uuid,text,text,text,text,timestamptz,boolean,text,timestamptz,uuid,text)','EXECUTE') THEN
     RAISE EXCEPTION 'service_role cannot execute ownership RPC';
   END IF;
   IF has_table_privilege('anon','public.apple_transaction_ownership','SELECT')
