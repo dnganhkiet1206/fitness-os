@@ -68,7 +68,7 @@ grep -qx applied "$OUT/c-verify"
 grep -Eqx 'applied|duplicate|unknown_ownership' "$OUT/c-webhook"
 
 # Scenario D: stale expiration (older event_at) races newer renewal.
-"${PSQL[@]}" -c "SELECT public.apply_apple_entitlement('$A','com.example.app','production','orig-concurrent-d','max',now()+interval '30 days',true,'tx-d',now());" >/dev/null
+"${PSQL[@]}" -c "SELECT public.apply_apple_entitlement('$A','com.example.app','production','orig-concurrent-d','max',now()+interval '30 days',true,'tx-d',TIMESTAMPTZ '2026-12-09 00:00:00+00');" >/dev/null
 call "$A" orig-concurrent-d false "$OUT/d-renew" max 7200 & p1=$!
 call "$A" orig-concurrent-d false "$OUT/d-stale" free 3600 & p2=$!
 wait "$p1"; wait "$p2"
@@ -105,7 +105,7 @@ END \$\$;
 SQL
 
 # Scenario F: account deletion races transaction processing for B's chain.
-"${PSQL[@]}" -c "SELECT public.apply_apple_entitlement('$B','com.example.app','production','orig-concurrent-f','max',now()+interval '30 days',true,'tx-f',now());" >/dev/null
+"${PSQL[@]}" -c "SELECT public.apply_apple_entitlement('$B','com.example.app','production','orig-concurrent-f','max',now()+interval '30 days',true,'tx-f',TIMESTAMPTZ '2026-12-09 00:00:00+00');" >/dev/null
 "${PSQL[@]}" -c "SELECT pg_sleep(0.2); DELETE FROM auth.users WHERE id='$B';" >"$OUT/f-del" 2>"$OUT/f-del.err" & p1=$!
 call "$B" orig-concurrent-f false "$OUT/f-apply" max 60 & p2=$!
 wait "$p1" || true
@@ -121,7 +121,7 @@ BEGIN
   END IF;
   result := public.apply_apple_entitlement(
     '$A','com.example.app','production','orig-concurrent-f','max',
-    now()+interval '30 days',true,'tx-f',now()+interval '2 hours');
+    now()+interval '30 days',true,'tx-f',TIMESTAMPTZ '2026-12-09 00:00:00+00'+interval '2 hours');
   IF result <> 'ownership_conflict' THEN
     RAISE EXCEPTION 'deleted owner chain reclaimable: %', result;
   END IF;
