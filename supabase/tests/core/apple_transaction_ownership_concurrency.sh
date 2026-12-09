@@ -24,7 +24,7 @@ call() {
   local tier="${5:-max}" offset="${6:-0}" env="${7:-production}"
   local expires="TIMESTAMPTZ '2030-01-01+00'"
   if [ "$tier" = free ]; then expires="NULL"; fi
-  "${PSQL[@]}" -c "SELECT pg_sleep(0.2); SELECT public.apply_apple_entitlement('$user','com.example.app','$env','$original','$tier',$expires,$allow,'tx-$original',now()+make_interval(secs=>$offset));" >"$file" 2>"$file.err"
+  "${PSQL[@]}" -c "SELECT pg_sleep(0.2); SELECT public.apply_apple_entitlement('$user','com.example.app','$env','$original','$tier',$expires,$allow,'tx-$original',TIMESTAMPTZ '2026-12-09 00:00:00+00'+make_interval(secs=>$offset));" >"$file" 2>"$file.err"
 }
 
 # Scenario B: A and B claim the same chain simultaneously: exactly one applied.
