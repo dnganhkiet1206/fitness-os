@@ -77,8 +77,11 @@ extension KoaGains.State {
     return max(0, missedDays - (todayCounted ? 1 : 0))
   }
 
-  /// Calendar days between the last session and today, not counting either; 0 when never trained.
+  /// Calendar days between the last STRENGTH session and today, not counting
+  /// either; 0 when never trained. Walking/cardio do not reset detraining
+  /// time — resistance consistency is not app-activity consistency. States
+  /// built without `lastStrengthSession` fall back to `lastSession`.
   public func calendarDaysOff(today: LocalDate) -> Int {
-    lastSession.map { max(0, today.daysSinceEpoch - $0.daysSinceEpoch - 1) } ?? 0
+    (lastStrengthSession ?? lastSession).map { max(0, today.daysSinceEpoch - $0.daysSinceEpoch - 1) } ?? 0
   }
 }

@@ -4,18 +4,25 @@
 /// Tải nội sinh của một buổi theo phương pháp session-RPE — `lib/session-load.ts`
 /// @ fac9ac2, nguyên văn.
 ///
-/// `RPE × tổng rep`. Buổi không đo được (RPE ngoài 1…10, không có rep — bài
-/// nhập từ đồng hồ có `sets` rỗng) là `nil`, và bị bỏ khỏi CẢ HAI vế của ACWR
-/// chứ không tính là buổi tốn 0.
+/// `RPE × tổng rep` của set làm việc (bỏ khởi động, như `volumeLoad`).
+/// Buổi không đo được (RPE ngoài 1…10, không có rep làm việc — bài nhập từ
+/// đồng hồ có `sets` rỗng) là `nil`, và bị bỏ khỏi CẢ HAI vế của ACWR chứ
+/// không tính là buổi tốn 0. Cardio không được quy đổi thời lượng/calo thành
+/// tải này.
+/// Nguồn `session_rpe` không đồng nhất: ManualLog là RPE cả buổi người dùng
+/// chọn; buổi theo kế hoạch là RPE set cao nhất, và set chưa chỉnh dùng
+/// `plannedRpe`. Vì vậy đây là proxy tải nội sinh, không phải luôn là cảm
+/// nhận thực tế sau buổi.
 public enum SessionLoad {
   public static let rpeMin: Double = 1
   public static let rpeMax: Double = 10
 
-  /// `totalReps`: cộng mọi `reps` là số hữu hạn > 0 (`"8"` tính, `"45s"` không).
+  /// `totalReps`: cộng `reps` hữu hạn > 0 của set làm việc (`"8"` tính,
+  /// `"45s"` không; `warmup: true` bị bỏ).
   public static func totalReps(_ sets: JSONValue?) -> Double {
     guard case .array(let list)? = sets else { return 0 }
     var n = 0.0
-    for s in list {
+    for s in list where s["warmup"] != .bool(true) {
       let r = JS.number(s["reps"])
       if r.isFinite, r > 0 { n += r }
     }

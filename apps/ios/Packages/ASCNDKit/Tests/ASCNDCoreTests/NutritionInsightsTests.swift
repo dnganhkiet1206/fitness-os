@@ -50,6 +50,19 @@ struct NutritionInsightsTests {
     #expect(r[0].fiber == 0)
   }
 
+  /// Hàng daily_logs không có bữa ăn (kcal/đạm 0 hoặc null) là ngày chưa ghi
+  /// ăn: không vào trung bình, không thành cột 0 kcal.
+  @Test func unloggedNutritionRowsAreMissingNotZero() {
+    let r = NutritionInsights.rows([
+      .object(["date": .string("2026-10-07"), "kcal": .number(0), "protein_g": .number(0)]),
+      .object(["date": .string("2026-10-08"), "kcal": .null, "protein_g": .null]),
+      .object(["date": .string("2026-10-09"), "kcal": .number(1800), "protein_g": .number(120)]),
+    ])
+    #expect(r.map(\.date.description) == ["2026-10-09"])
+    #expect(NutritionInsights.avgKcal(r) == 1800)
+    #expect(NutritionInsights.stats(r, proteinTarget: 150)?.n == 1)
+  }
+
   /// Thiếu > 10 g → "thiếu"; không thì ≥ 5 ngày đạt → "giữ vững"; chất xơ < 60 % → "thấp".
   @Test func insightsLikeRN() {
     let t = MacroTargets.Grams(protein: 150, carbs: 0, fat: 0, fiber: 30)

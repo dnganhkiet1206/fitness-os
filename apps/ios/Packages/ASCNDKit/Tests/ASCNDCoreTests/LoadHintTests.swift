@@ -225,6 +225,28 @@ struct LoadHintBookTests {
     #expect(h.hint(name: "Push", templates: [], goal: nil) == LoadHint.Hint(up: false, name: "Push", aim: 7.5, percent: 10))
   }
 
+  /// Template trùng tên: lịch sử theo template_id, buổi không id fallback tên,
+  /// buổi id khác (dù trùng tên, RPE nặng) không lẫn vào.
+  @Test func historyMatchesTemplateIdWithNameFallback() {
+    func s(_ id: JSONValue, _ name: String, _ rpe: Double) -> JSONValue {
+      .object(["template_id": id, "template_name": .string(name), "session_rpe": .number(rpe)])
+    }
+    let sessions = [
+      s(.string("t-push"), "Push", 5), s(.string("t-push"), "Push cũ", 5), s(.null, "Push", 5),
+      s(.string("t-other"), "Push", 10), s(.string("t-other"), "Push", 10), s(.string("t-other"), "Push", 10),
+    ]
+    let state = UserState(situation: .steady, confidence: .high)
+    let h = LoadHint.hint(
+      name: "Push", templateId: "t-push", templates: [], sessions: sessions, goal: nil, state: state,
+      readiness: nil, recoverySignal: false)
+    #expect(h == LoadHint.Hint(up: true, name: "Push", aim: 7.5, percent: 10))
+    // Không id: khớp tên như trước (cả buổi id khác cùng tên).
+    #expect(
+      LoadHint.hint(
+        name: "Push", templates: [], sessions: sessions, goal: nil, state: state, readiness: nil,
+        recoverySignal: false) == nil)
+  }
+
   /// Template cùng tên đặt mức: giữa dải RPE của nó.
   @Test func templateSetsTheAim() async {
     let b = Self.book(HintRows(streak: Self.steadyDays, log: [], sessions: Self.lightPush))

@@ -1115,7 +1115,7 @@ try {
     };
     const BUILDERS = [
       ['ai-coach', coachCtx, ['date', 'kcal', 'protein_g', 'carbs_g', 'fat_g', 'readiness', 'readiness_status', 'recovery_measured']],
-      ['ai-smart-nudges', nudgeCtx, ['date', 'kcal', 'protein_g', 'carbs_g', 'fat_g', 'readiness_score', 'readiness_status', 'recovery_measured', 'sleep_duration_min', 'steps', 'volume_load']],
+      ['ai-smart-nudges', nudgeCtx, ['date', 'nutrition_logged', 'kcal', 'protein_g', 'carbs_g', 'fat_g', 'readiness_score', 'readiness_status', 'recovery_measured', 'sleep_duration_min', 'steps', 'volume_load']],
       ['ai-weekly-review', weekCtx, ['date', 'kcal', 'protein_g', 'carbs_g', 'fat_g', 'volume_load', 'readiness', 'readiness_status', 'recovery_measured', 'steps', 'sleep_min']],
     ];
     for (const [name, build, expectedKeys] of BUILDERS) {
@@ -1162,6 +1162,15 @@ try {
           }
         }
       }
+    }
+    /* a daily_logs row with no meals is unlogged nutrition, not a 0-kcal day */
+    const unlogged = nudgeCtx([{ ...REST, kcal: 0, protein_g: 0, carbs_g: 0, fat_g: 0, readiness_explain: '' }])[0];
+    if (unlogged.nutrition_logged !== false || unlogged.kcal !== null || unlogged.protein_g !== null) {
+      problems.push('payload ai-smart-nudges đọc ngày chưa ghi ăn thành ngày 0 kcal');
+    }
+    const logged = nudgeCtx([{ ...REST, readiness_explain: '' }])[0];
+    if (logged.nutrition_logged !== true || logged.kcal !== REST.kcal) {
+      problems.push('payload ai-smart-nudges làm mất kcal của ngày có ghi ăn');
     }
   }
 

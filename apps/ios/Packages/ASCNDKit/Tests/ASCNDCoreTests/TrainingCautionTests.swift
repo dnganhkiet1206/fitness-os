@@ -91,6 +91,21 @@ import Testing
     #expect(KoaGains.State.zero.calendarDaysOff(today: Self.today) == 0)
   }
 
+  /// Đi bộ/cardio sau buổi tạ không reset thời gian mất tập sức mạnh:
+  /// `lastSession` theo hoạt động, `calendarDaysOff` theo buổi tạ gần nhất.
+  @Test func walkingDoesNotResetStrengthDetraining() {
+    let days = [
+      KoaGains.Day(date: Self.today.adding(days: -30), personalRecord: false, kind: .heavy),
+      KoaGains.Day(date: Self.today.adding(days: -1), personalRecord: false, kind: .walk),
+      KoaGains.Day(date: Self.today, personalRecord: false, kind: .cardio),
+    ]
+    let s = KoaGains.compute(days, week: .none, today: Self.today)
+    #expect(s.lastSession == Self.today)
+    #expect(s.lastStrengthSession == Self.today.adding(days: -30))
+    #expect(s.calendarDaysOff(today: Self.today) == 29)
+    #expect(KoaWeekCoach.loadFactor(daysOff: s.calendarDaysOff(today: Self.today)) == 0.9)
+  }
+
   // MARK: - M4: Koa is the face of the plan (D5)
 
   static func koa(_ plan: DailyPlan.Result?, workout: Bool = false, hour: Int = 15) -> KoaMood.Read {

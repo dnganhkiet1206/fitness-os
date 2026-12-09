@@ -87,10 +87,15 @@ serve(async (req) => {
       */
       recent_days: dailyLogs.map((d: any) => ({
         date: d.date,
-        kcal: d.kcal,
-        protein_g: d.protein_g,
-        carbs_g: d.carbs_g,
-        fat_g: d.fat_g,
+        /* A daily_logs row can exist for sleep/steps with no meals: kcal and
+           protein both 0/null means nutrition was NOT logged that day, not a
+           0-kcal day. Null the macros and say so explicitly (same definition
+           as the app's hasNutrition). */
+        nutrition_logged: Number(d.kcal) > 0 || Number(d.protein_g) > 0,
+        kcal: Number(d.kcal) > 0 || Number(d.protein_g) > 0 ? d.kcal : null,
+        protein_g: Number(d.kcal) > 0 || Number(d.protein_g) > 0 ? d.protein_g : null,
+        carbs_g: Number(d.kcal) > 0 || Number(d.protein_g) > 0 ? d.carbs_g : null,
+        fat_g: Number(d.kcal) > 0 || Number(d.protein_g) > 0 ? d.fat_g : null,
         /* 19/10: không có chiều phục hồi → app hiện "chưa đủ dữ liệu", nên mô
            hình cũng không được thấy điểm (từng sinh "Sẵn sàng 80" cạnh dòng ấy). */
         readiness_score: recoveryMeasured(d.readiness_explain) ? d.readiness_score : null,
@@ -135,6 +140,7 @@ serve(async (req) => {
 DATA: ${DATA_SLOT}
 
 IMPORTANT PRINCIPLES:
+- nutrition_logged false means no food was logged that day: kcal/protein/carbs/fat are null, never say the user ate 0 kcal or no protein that day
 - A null or missing field was NOT MEASURED. Never say the user slept nothing, drank nothing or trained none because a field is null — skip that topic instead
 - readiness is 0-100 and measures TRAINING CAPACITY — HRV, resting heart rate, sleep and training load combined over whichever were actually measured. readiness_status describes that capacity state. Neither is a direct measurement of recovery
 - recovery_measured says only whether a recovery component (HRV, resting heart rate or sleep) was measured that day. It does NOT say recovery was good or bad. When it is false, never say or imply from readiness alone that the user is recovered, unrecovered, fatigued or needs recovery — the app has no reading for it. When it is true, recovery wording is allowed only as far as the readings themselves support
@@ -154,6 +160,7 @@ ${waterRule(water_unit, "en")}`
 DỮ LIỆU: ${DATA_SLOT}
 
 NGUYÊN TẮC QUAN TRỌNG:
+- nutrition_logged false nghĩa là hôm đó chưa ghi bữa ăn: kcal/đạm/tinh bột/béo là null, tuyệt đối không nói người dùng ăn 0 kcal hay không có đạm hôm đó
 - Trường nào null hoặc không có nghĩa là CHƯA ĐO ĐƯỢC. Đừng bao giờ nói người dùng không ngủ, không uống nước hay không tập chỉ vì trường đó null — hãy bỏ qua chủ đề đó
 - readiness thang 0-100, đo KHẢ NĂNG TẬP LUYỆN — ghép HRV, nhịp tim nghỉ, giấc ngủ và tải tập trên những chiều thật sự đo được. readiness_status mô tả trạng thái khả năng đó. Cả hai đều KHÔNG phải phép đo trực tiếp về phục hồi
 - recovery_measured chỉ cho biết hôm đó CÓ đo được một chiều phục hồi (HRV, nhịp tim nghỉ hoặc giấc ngủ) hay không. Nó KHÔNG nói phục hồi tốt hay kém. Khi nó là false, tuyệt đối không dựa vào mỗi readiness để nói hay ám chỉ người dùng đã hồi, chưa hồi, đang mệt hay cần phục hồi — app không có số liệu đó. Khi nó là true, chỉ được dùng ngôn ngữ phục hồi trong phạm vi các chỉ số thật sự cho thấy

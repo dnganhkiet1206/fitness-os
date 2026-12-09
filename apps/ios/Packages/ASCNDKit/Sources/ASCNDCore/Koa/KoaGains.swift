@@ -208,6 +208,10 @@ public enum KoaGains {
     /// Đang lên lại sau một đợt tụt cũ (Gains ×2).
     public var rebuilding: Bool { points < peak }
     public var lastSession: LocalDate?
+    /// Ngày buổi TẠ (heavy) gần nhất — khác `lastSession` (mọi hoạt động, kể
+    /// cả đi bộ/cardio Health). Mất tập sức mạnh đo từ đây; Gains và
+    /// `missedDays` vẫn tính mọi hoạt động như cũ.
+    public var lastStrengthSession: LocalDate?
     /// Ngày của `lastSession` có kỷ lục cá nhân.
     public var lastRecord = false
     /// Hôm nay là ngày nghỉ đã đặt.
@@ -427,6 +431,7 @@ public enum KoaGains {
       if kind != nil {
         s.missedDays = 0
         s.lastSession = day
+        if kind == .heavy { s.lastStrengthSession = day }
         s.lastRecord = pr[day] == true
       } else if !week.isRest(day) {
         // Chỉ đếm — nghỉ không trừ Gains (21/10).

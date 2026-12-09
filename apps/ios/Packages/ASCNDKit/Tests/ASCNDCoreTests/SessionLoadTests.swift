@@ -15,6 +15,16 @@ import Testing
     #expect(SessionLoad.totalReps(.string("x")) == 0)
   }
 
+  @Test func warmupRepsDoNotCountTowardLoad() {
+    let sets: JSONValue = .array([
+      .object(["reps": .number(15), "warmup": .bool(true)]),
+      .object(["reps": .number(8)]), .object(["reps": .number(8), "warmup": .bool(false)]),
+    ])
+    #expect(SessionLoad.totalReps(sets) == 16)
+    #expect(SessionLoad.load(rpe: .number(7), sets: sets) == 112)
+    #expect(SessionLoad.load(rpe: .number(7), sets: .array([.object(["reps": .number(15), "warmup": .bool(true)])])) == nil)
+  }
+
   @Test func loadIsRpeTimesRepsOnlyWhenMeasurable() {
     let sets: JSONValue = .array([.object(["reps": .number(10)]), .object(["reps": .number(8)])])
     #expect(SessionLoad.load(rpe: .number(7), sets: sets) == 126)
