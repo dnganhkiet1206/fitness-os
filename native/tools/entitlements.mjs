@@ -107,16 +107,38 @@ try {
   writeFileSync(
     path.join(out, 'shim-supabase.cjs'),
     `const rows = new Map();
+     const ownership = new Map();
      const users = new Set(['aaaaaaaa-1111-1111-1111-111111111111', 'bbbbbbbb-2222-2222-2222-222222222222']);
      const isUuid = (s) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(s));
-     const table = () => ({ upsert: async (v) => {
-       if (!isUuid(v.user_id)) return { error: { code: '22P02', message: 'invalid input syntax for type uuid' } };
-       if (!users.has(String(v.user_id).toLowerCase())) return { error: { code: '23503', message: 'foreign key' } };
-       rows.set(v.user_id, { ...v }); return { error: null };
-     } });
+     const rpc = async (name, a) => {
+       if (name !== 'apply_apple_entitlement') return { data: null, error: { code: '42883', message: 'unknown rpc' } };
+       const user = String(a.p_user_id).toLowerCase();
+       if (!isUuid(user)) return { data: null, error: { code: '22P02', message: 'invalid input syntax for type uuid' } };
+       if (!users.has(user)) return { data: null, error: { code: '23503', message: 'foreign key' } };
+       const existing = rows.get(user);
+       if (a.p_environment === 'sandbox' && existing?.store === 'apple' &&
+           (!existing.expires_at || Date.parse(existing.expires_at) > Date.now())) {
+         return { data: 'sandbox_over_production_blocked', error: null };
+       }
+       const key = [a.p_bundle_id, a.p_environment, a.p_original_transaction_id].join('|');
+       if (!ownership.has(key)) {
+         if (!a.p_allow_claim) return { data: 'unknown_ownership', error: null };
+         ownership.set(key, user);
+       } else if (ownership.get(key) !== user) {
+         return { data: 'ownership_conflict', error: null };
+       }
+       rows.set(user, {
+         user_id: user, tier: a.p_tier,
+         store: a.p_environment === 'sandbox' ? 'apple-sandbox' : 'apple',
+         store_txn_id: a.p_original_transaction_id,
+         expires_at: a.p_tier === 'free' ? null : a.p_expires_at,
+       });
+       return { data: 'applied', error: null };
+     };
      const M = {
-       createClient: () => ({ from: table, auth: { getClaims: async () => ({ data: { claims: M._claims } }) } }),
+       createClient: () => ({ rpc, auth: { getClaims: async () => ({ data: { claims: M._claims } }) } }),
        _rows: rows,
+       _ownership: ownership,
        _claims: { sub: 'aaaaaaaa-1111-1111-1111-111111111111', role: 'authenticated', aud: 'authenticated' },
        _setClaims: (c) => { M._claims = c; },
      };
@@ -131,7 +153,7 @@ try {
        .privateKey.export({ type: 'pkcs8', format: 'pem' });
      let ENV = { SUPABASE_URL: 'https://x.test', SUPABASE_SERVICE_ROLE_KEY: 'svc', SUPABASE_ANON_KEY: 'anon',
        APPLE_KEY_ID: 'K', APPLE_ISSUER_ID: 'I', APPLE_BUNDLE_ID: 'com.test', APPLE_PRIVATE_KEY: P8,
-       PRODUCT_ID_PLUS: 'com.test.plus', PRODUCT_ID_MAX: 'com.test.max' };
+       PRODUCT_ID_PLUS: 'com.test.plus', PRODUCT_ID_MAX: 'com.test.max', APPLE_ENV: 'production' };
      globalThis.Deno = { env: { get: (k) => ENV[k] } };
 
      const b64u = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
@@ -148,11 +170,15 @@ try {
        if (u.includes('/inApps/v1/subscriptions/')) {
          const cur = LATEST.get(id);
          if (!cur) return nf;
+         const hostEnv = u.includes('api.storekit-sandbox') ? 'sandbox' : 'production';
+         if ((cur._env || 'production') !== hostEnv) return nf;
          return { status: 200, ok: true, json: async () => ({ data: [{ lastTransactions: [
            { originalTransactionId: id, status: 1, signedTransactionInfo: jws(cur) }] }] }) };
        }
        const tx = TX.get(id);
        if (!tx) return nf;
+       const hostEnv = u.includes('api.storekit-sandbox') ? 'sandbox' : 'production';
+       if ((tx._env || 'production') !== hostEnv) return nf;
        return { status: 200, ok: true, json: async () => ({ signedTransactionInfo: jws(tx) }) };
      };
 
@@ -165,9 +191,9 @@ try {
      const foreverOf = (id) => { const r = sb._rows.get(id); return !!r && r.expires_at == null; };
 
      const DAY = 86400000, now = Date.now();
-     const p1 = { transactionId: 'tx-1', originalTransactionId: 'orig-1', productId: 'com.test.max',
+     const p1 = { transactionId: 'tx-1', originalTransactionId: 'orig-1', productId: 'com.test.max', bundleId: 'com.test',
                   appAccountToken: A, expiresDate: now - 2 * DAY, type: 'Auto-Renewable Subscription' };
-     const p2 = { transactionId: 'tx-2', originalTransactionId: 'orig-1', productId: 'com.test.max',
+     const p2 = { transactionId: 'tx-2', originalTransactionId: 'orig-1', productId: 'com.test.max', bundleId: 'com.test',
                   appAccountToken: A, expiresDate: now + 28 * DAY, type: 'Auto-Renewable Subscription' };
 
      (async () => {
@@ -176,6 +202,11 @@ try {
        let webhook = load('./store-webhook/index.js');
        let verify = load('./verify-purchase/index.js');
 
+       const unknownOwnership = await post(webhook, notify('DID_RENEW', p2));
+       o.webhookBeforeClaimStatus = unknownOwnership.status;
+       o.webhookBeforeClaimTier = tierOf(A);
+       sb._setClaims({ sub: A, role: 'authenticated', aud: 'authenticated' });
+       o.initialClaimStatus = (await post(verify, { transactionId: 'tx-2' }, { authorization: 'Bearer t' })).status;
        await post(webhook, notify('DID_RENEW', p2));
        o.afterRenewal = tierOf(A);
        await post(webhook, notify('DID_RENEW', p2));
@@ -241,7 +272,7 @@ try {
        ENV = { ...ENV, PRODUCT_ID_PLUS: 'com.test.max', PRODUCT_ID_MAX: 'com.test.max' };
        o.duplicateConfigStatus = (await post(webhook, notify('DID_RENEW', p2))).status;
        o.tierAfterDuplicateConfig = tierOf(A);
-       ENV = { ...ENV, PRODUCT_ID_PLUS: 'com.test.plus', PRODUCT_ID_MAX: 'com.test.max' };
+       ENV = { ...ENV, PRODUCT_ID_PLUS: 'com.test.plus', PRODUCT_ID_MAX: 'com.test.max', APPLE_ENV: 'production' };
 
        /* an unmapped Apple product is not evidence for free */
        const unknown = { ...p2, transactionId: 'tx-u', originalTransactionId: 'orig-u', productId: 'com.test.unknown' };
@@ -253,7 +284,7 @@ try {
        /* a subscription with no expiry, and a genuine lifetime purchase */
        /* A subscription with missing expiry must not create a paid entitlement.
           Use B, a clean account, so an existing paid row cannot mask a grant. */
-       const noExp = { transactionId: 'tx-e', originalTransactionId: 'orig-e', productId: 'com.test.max',
+       const noExp = { transactionId: 'tx-e', originalTransactionId: 'orig-e', productId: 'com.test.max', bundleId: 'com.test',
                        appAccountToken: B, type: 'Auto-Renewable Subscription' };
        TX.set('tx-e', noExp); LATEST.set('orig-e', noExp);
        const noExpResponse = await post(webhook, notify('DID_RENEW', noExp));
@@ -262,8 +293,40 @@ try {
        o.existingOwnerPreserved = tierOf(A) === 'max';
        const lifetime = { ...noExp, transactionId: 'tx-f', originalTransactionId: 'orig-f', type: 'Non-Consumable' };
        TX.set('tx-f', lifetime); LATEST.set('orig-f', lifetime);
-       await post(webhook, notify('DID_RENEW', lifetime));
+       sb._setClaims({ sub: B, role: 'authenticated', aud: 'authenticated' });
+       await post(verify, { transactionId: 'tx-f' }, { authorization: 'Bearer t' });
        o.lifetimeForever = foreverOf(B) && tierOf(B) === 'max';
+       sb._setClaims({ sub: A, role: 'authenticated', aud: 'authenticated' });
+
+       /* resumed chain under B: token now names B, ledger still names A */
+       const resumed = { ...p2, transactionId: 'tx-resumed', appAccountToken: B };
+       TX.set('tx-resumed', resumed); LATEST.set('orig-1', resumed);
+       sb._setClaims({ sub: B, role: 'authenticated', aud: 'authenticated' });
+       o.resumedCrossAccountStatus = (await post(verify, { transactionId: 'tx-resumed' }, { authorization: 'Bearer t' })).status;
+       o.resumedCrossAccountTier = tierOf(B);
+       o.ownerAfterConflict = tierOf(A);
+       o.webhookConflictStatus = (await post(webhook, notify('DID_RENEW', resumed))).status;
+       o.ownerAfterWebhookConflict = tierOf(A);
+       TX.set('tx-2', p2); LATEST.set('orig-1', p2);
+       sb._setClaims({ sub: A, role: 'authenticated', aud: 'authenticated' });
+
+       /* bundle mismatch and missing original identity never claim */
+       const wrongBundle = { ...p2, transactionId: 'tx-bundle', originalTransactionId: 'orig-bundle', bundleId: 'com.other' };
+       TX.set('tx-bundle', wrongBundle); LATEST.set('orig-bundle', wrongBundle);
+       o.bundleMismatchStatus = (await post(verify, { transactionId: 'tx-bundle' }, { authorization: 'Bearer t' })).status;
+       const missingOriginal = { ...p2, transactionId: 'tx-missing-original', originalTransactionId: '' };
+       TX.set('tx-missing-original', missingOriginal);
+       o.missingOriginalStatus = (await post(verify, { transactionId: 'tx-missing-original' }, { authorization: 'Bearer t' })).status;
+
+       /* sandbox is a separate namespace and cannot overwrite A's production row */
+       const sandboxTx = { ...p2, transactionId: 'tx-sandbox', originalTransactionId: 'orig-1', _env: 'sandbox' };
+       TX.set('tx-sandbox', sandboxTx); LATEST.set('orig-1', sandboxTx);
+       ENV = { ...ENV, APPLE_ENV: 'sandbox' };
+       o.sandboxOverProductionStatus = (await post(verify, { transactionId: 'tx-sandbox' }, { authorization: 'Bearer t' })).status;
+       o.ownerAfterSandbox = tierOf(A);
+       o.ownerStoreAfterSandbox = sb._rows.get(A)?.store;
+       ENV = { ...ENV, APPLE_ENV: 'production' };
+       LATEST.set('orig-1', p2);
 
        console.log(JSON.stringify(o));
      })();`,
@@ -339,6 +402,23 @@ try {
       'không cấp quyền mới, không hạ quyền người đang trả tiền, và yêu cầu retry thay vì ghi free/max vĩnh viễn',
   );
   want(
+    r.webhookBeforeClaimStatus === 200 && r.webhookBeforeClaimTier === null && r.initialClaimStatus === 200,
+    `webhook trước verify tự tạo ownership/entitlement (${r.webhookBeforeClaimStatus}/${r.webhookBeforeClaimTier}), initial claim ${r.initialClaimStatus}`,
+  );
+  want(
+    r.resumedCrossAccountStatus === 409 && r.ownerAfterConflict === 'max' &&
+      r.webhookConflictStatus === 200 && r.ownerAfterWebhookConflict === 'max',
+    `chain resume dưới B: verify ${r.resumedCrossAccountStatus}, A sau conflict '${r.ownerAfterConflict}', webhook ${r.webhookConflictStatus}, A sau webhook '${r.ownerAfterWebhookConflict}'`,
+  );
+  want(
+    r.bundleMismatchStatus === 400 && r.missingOriginalStatus === 400,
+    `bundle mismatch ${r.bundleMismatchStatus}, missing original ${r.missingOriginalStatus} — chain identity sai phải bị từ chối trước claim`,
+  );
+  want(
+    r.sandboxOverProductionStatus === 409 && r.ownerAfterSandbox === 'max' && r.ownerStoreAfterSandbox === 'apple',
+    `sandbox ghi đè production: HTTP ${r.sandboxOverProductionStatus}, A '${r.ownerAfterSandbox}'/${r.ownerStoreAfterSandbox}`,
+  );
+  want(
     r.lifetimeForever,
     'mua đứt trọn đời (Non-Consumable, không expiresDate) không còn được cấp vĩnh viễn — ' +
       'phép phân biệt đã đi quá tay và giờ chặn cả thứ đáng lẽ không hết hạn',
@@ -383,7 +463,7 @@ try {
     }
   }
 
-  const ct = sql.slice(sql.indexOf('FUNCTION public.current_tier'));
+  const ct = sql.slice(sql.lastIndexOf('CREATE OR REPLACE FUNCTION public.current_tier'));
   const body = ct.slice(0, ct.indexOf('$$;') + 3);
   if (!body) {
     problems.push('không tìm thấy current_tier() — luật này đã lạc mục tiêu');
@@ -393,6 +473,9 @@ try {
         'current_tier() không kiểm expires_at — một gói đã hết hạn vẫn trả về bậc trả phí ' +
           'cho tới khi có webhook nào đó ghi đè, mà webhook thì có thể không bao giờ tới',
       );
+    }
+    if (!/store = 'apple'/.test(body)) {
+      problems.push('current_tier() không giới hạn store=apple — Sandbox có thể cấp quyền Production');
     }
     if (!/auth\.uid\(\)/.test(body)) {
       problems.push('current_tier() không đọc auth.uid() — bậc phải thuộc về người gọi, không phải tham số');

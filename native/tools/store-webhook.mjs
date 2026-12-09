@@ -121,16 +121,28 @@ try {
      const log = [];
      const users = new Set(['aaaaaaaa-1111-1111-1111-111111111111', 'bbbbbbbb-2222-2222-2222-222222222222']);
      const isUuid = (s) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(s));
-     const table = (name) => ({ upsert: async (v) => {
-       log.push({ at: M._clock(), table: name, value: { ...v } });
-       if (!isUuid(v.user_id)) return { error: { code: '22P02', message: 'invalid input syntax for type uuid' } };
-       if (!users.has(String(v.user_id).toLowerCase())) return { error: { code: '23503', message: 'foreign key' } };
-       rows.set(String(v.user_id).toLowerCase(), { ...v }); return { error: null };
-     } });
+     const owners = new Map();
+     const table = (name) => ({ upsert: async () => ({ error: { message: 'direct entitlement writes are forbidden' } }) });
+     const rpc = async (name, v) => {
+       if (name !== 'apply_apple_entitlement') return { data: null, error: { message: 'unknown rpc' } };
+       const key = [v.p_bundle_id, v.p_environment, v.p_original_transaction_id].join('|');
+       if (!owners.has(key) && v.p_allow_claim) owners.set(key, v.p_user_id);
+       if (!owners.has(key)) return { data: 'unknown_ownership', error: null };
+       if (owners.get(key) !== v.p_user_id) return { data: 'ownership_conflict', error: null };
+       const existing = rows.get(v.p_user_id);
+       if (v.p_environment === 'sandbox' && existing?.store === 'apple' && (!existing.expires_at || Date.parse(existing.expires_at) > Date.now())) {
+         return { data: 'sandbox_over_production_blocked', error: null };
+       }
+       const value = { user_id: v.p_user_id, tier: v.p_tier, store: v.p_environment === 'sandbox' ? 'apple-sandbox' : 'apple',
+         store_txn_id: v.p_original_transaction_id, expires_at: v.p_tier === 'free' ? null : v.p_expires_at };
+       log.push({ at: M._clock(), table: 'entitlements', value });
+       rows.set(v.p_user_id, value);
+       return { data: 'applied', error: null };
+     };
      const M = {
-       createClient: () => ({ from: table, auth: { getClaims: async () => ({ data: { claims: M._claims } }) } }),
+       createClient: () => ({ from: table, rpc, auth: { getClaims: async () => ({ data: { claims: M._claims } }) } }),
        _rows: rows, _writes: log, _clock: () => 0,
-       _reset: () => { rows.clear(); log.length = 0; },
+       _reset: () => { rows.clear(); owners.clear(); log.length = 0; },
        _claims: { sub: 'aaaaaaaa-1111-1111-1111-111111111111', role: 'authenticated', aud: 'authenticated' },
        _setClaims: (c) => { M._claims = c; },
      };
@@ -194,7 +206,7 @@ try {
        .privateKey.export({ type: 'pkcs8', format: 'pem' });
      const BASE = { SUPABASE_URL: 'https://x.test', SUPABASE_SERVICE_ROLE_KEY: 'svc', SUPABASE_ANON_KEY: 'anon',
        APPLE_KEY_ID: 'K', APPLE_ISSUER_ID: 'I', APPLE_BUNDLE_ID: 'com.test', APPLE_PRIVATE_KEY: P8,
-       PRODUCT_ID_PLUS: 'com.test.plus', PRODUCT_ID_MAX: 'com.test.max' };
+       PRODUCT_ID_PLUS: 'com.test.plus', PRODUCT_ID_MAX: 'com.test.max', APPLE_ENV: 'production' };
      let ENV = { ...BASE };
      globalThis.Deno = { env: { get: (k) => ENV[k] } };
 
@@ -218,7 +230,7 @@ try {
      const row = (u) => sb._rows.get(u) ?? null;
 
      const DAY = 86400000, now = Date.now();
-     const sub = (o) => ({ productId: 'com.test.max', type: 'Auto-Renewable Subscription', ...o });
+     const sub = (o) => ({ productId: 'com.test.max', bundleId: 'com.test', type: 'Auto-Renewable Subscription', ...o });
      const p1 = sub({ transactionId: 'tx-1', originalTransactionId: 'orig-1', appAccountToken: A, expiresDate: now - 2 * DAY });
      const p2 = sub({ transactionId: 'tx-2', originalTransactionId: 'orig-1', appAccountToken: A, expiresDate: now + 28 * DAY });
      const healthy = () => { Apple.tx.production.set('tx-1', p1); Apple.tx.production.set('tx-2', p2);
@@ -238,6 +250,9 @@ try {
                          appAccountToken: B, type: 'Non-Consumable', productId: 'com.test.max' });
        const rA = await post(webhook, Apple.notify('DID_RENEW', lie));
        o.forgedStatus = rA.status;
+       o.forgedWebhookWrote = sb._writes.length;
+       await post(verify, { transactionId: 'tx-2' }, { authorization: 'Bearer <redacted>' });
+       await post(webhook, Apple.notify('DID_RENEW', lie));
        o.forgedGaveForger = row(B) !== null;
        o.forgedWroteApplesAnswer = row(A) !== null && row(A).tier === 'max' && row(A).expires_at !== null;
 
@@ -251,6 +266,8 @@ try {
 
        /* B — ordering: no write may be attempted before Apple has answered */
        fresh(); healthy();
+       await post(verify, { transactionId: 'tx-2' }, { authorization: 'Bearer <redacted>' });
+       sb._writes.length = 0;
        await post(webhook, Apple.notify('DID_RENEW', p2));
        o.appleCallsBeforeWrite = sb._writes.length ? sb._writes[0].at : -1;
        o.writesOnHealthyRenewal = sb._writes.length;
@@ -285,12 +302,15 @@ try {
        o.verifyDivergedWrote = sb._writes.length;
 
        /* and the opt-in still works, and says so in the row */
-       fresh(); sandboxOnly(); ENV = { ...BASE, APPLE_ENV: 'production,sandbox' };
-       await post(webhook, Apple.notify('DID_RENEW', sbx));
+       fresh(); sandboxOnly(); ENV = { ...BASE, APPLE_ENV: 'sandbox' };
+       sb._setClaims({ sub: B, role: 'authenticated', aud: 'authenticated' });
+       await post(verify, { transactionId: 'sbx-1' }, { authorization: 'Bearer <redacted>' });
+       sb._setClaims({ sub: A, role: 'authenticated', aud: 'authenticated' });
+       await post(webhook, Apple.notify('DID_RENEW', sbx, { environment: 'Sandbox' }));
        o.sandboxOptInTier = row(B) ? row(B).tier : null;
        o.sandboxOptInStore = row(B) ? row(B).store : null;
        fresh(); sandboxOnly(); ENV = { ...BASE, APPLE_ENV: 'nonsense' };
-       await post(webhook, Apple.notify('DID_RENEW', sbx));
+       o.sandboxGarbageEnvStatus = (await post(webhook, Apple.notify('DID_RENEW', sbx, { environment: 'Sandbox' }))).status;
        o.sandboxGarbageEnvTier = row(B) ? row(B).tier : null;
 
        /* D — Apple failing is not Apple saying no */
@@ -306,7 +326,7 @@ try {
        /* the one that costs a paying customer: a late notification for an old
           period, while the subscription lookup is the thing that is failing */
        fresh(); healthy();
-       await post(webhook, Apple.notify('DID_RENEW', p2));
+       await post(verify, { transactionId: 'tx-2' }, { authorization: 'Bearer <redacted>' });
        o.payingBefore = row(A).tier;
        Apple.fail = { 'production:subscriptions': 500 };
        const rD3 = await post(webhook, Apple.notify('EXPIRED', p1));
@@ -332,7 +352,7 @@ try {
        Apple.latest.production.set('orig-1', { tx: p2b, status: 1 });
        await post(webhook, Apple.notify('DID_RENEW', p1));
        o.divergedWroteNamedAccount = row(A) !== null;
-       o.divergedWroteCurrentOwner = row(B) !== null && row(B).tier === 'max';
+       o.divergedWroteCurrentOwner = row(B) !== null;
 
        /* F — bounds on the only door with no lock */
        fresh(); sandboxOnly();
@@ -376,7 +396,7 @@ try {
 
   /* A — the invariant the whole endpoint rests on */
   want(
-    !r.forgedGaveForger && r.forgedWroteApplesAnswer,
+    !r.forgedGaveForger && r.forgedWebhookWrote === 0 && r.forgedWroteApplesAnswer,
     `một POST giả mạo tự khai appAccountToken khác và type "Non-Consumable" ` +
       `${r.forgedGaveForger ? 'ĐÃ cấp quyền cho người gửi' : 'không ghi được câu trả lời của Apple'} — ` +
       'endpoint này không có token nào cả, nên điều duy nhất giữ nó an toàn là KHÔNG TIN một chữ nào trong body',
@@ -407,13 +427,13 @@ try {
   );
   want(
     r.sandboxOptInTier === 'max' && r.sandboxOptInStore === 'apple-sandbox',
-    `APPLE_ENV=production,sandbox không còn bật được sandbox ('${r.sandboxOptInTier}'/'${r.sandboxOptInStore}') — ` +
+    `APPLE_ENV=sandbox không còn bật được sandbox ('${r.sandboxOptInTier}'/'${r.sandboxOptInStore}') — ` +
       'bản review THẬT SỰ mua ở sandbox, nên chặn cứng là chặn cả việc lên được store; ' +
       'phải bật được, và bật thì phải ghi lại là sandbox',
   );
   want(
-    r.sandboxGarbageEnvTier === null,
-    `APPLE_ENV rác vẫn cấp '${r.sandboxGarbageEnvTier}' — một biến môi trường gõ sai phải rơi về production, không phải mở cửa`,
+    r.sandboxGarbageEnvTier === null && r.sandboxGarbageEnvStatus === 500,
+    `APPLE_ENV rác vẫn cấp '${r.sandboxGarbageEnvTier}' — một biến môi trường gõ sai phải fail closed, không phải mở cửa`,
   );
 
   /* D — Apple failing is not Apple saying no */
@@ -454,7 +474,7 @@ try {
 
   /* E — whose row */
   want(
-    !r.divergedWroteNamedAccount && r.divergedWroteCurrentOwner,
+    !r.divergedWroteNamedAccount && !r.divergedWroteCurrentOwner,
     'khi transaction được thông báo gọi tên và kỳ HIỆN TẠI mang appAccountToken khác nhau, ' +
       `hàng ghi vào tài khoản ${r.divergedWroteNamedAccount ? 'bị gọi tên' : 'nào đó khác'} ` +
       `và chủ kỳ hiện tại ${r.divergedWroteCurrentOwner ? 'có' : 'KHÔNG'} nhận được gì — ` +
@@ -502,7 +522,7 @@ console.log(
     'và khai "Non-Consumable", ghi ra đúng câu trả lời của Apple cho đúng tài khoản của Apple — người gửi không nhận gì; ' +
     'và không một lệnh ghi nào chạy trước khi Apple trả lời. Sáu lỗi đã sửa: transaction CHỈ có ở sandbox ' +
     'không còn cấp gói thật ở cả hai handler (mua sandbox miễn phí và người mua tự chọn appAccountToken), ' +
-    'nhưng APPLE_ENV vẫn bật được sandbox và khi bật thì ghi rõ store=apple-sandbox, còn APPLE_ENV gõ sai rơi về production; ' +
+    'nhưng APPLE_ENV=sandbox vẫn bật được sandbox và khi bật thì ghi rõ store=apple-sandbox, còn APPLE_ENV gõ sai fail closed; webhook không tự lập ownership; ' +
     'Apple trả 500/429 nay là 503 KHÔNG ghi gì thay vì 200 "not found" (2xx là lời nhắn "đã nhận", Apple sẽ không gửi lại nữa); ' +
     'một thông báo CŨ tới muộn đúng lúc Apple lỗi KHÔNG còn hạ người đang trả tiền xuống free, mà hết hạn thật thì vẫn hạ được; ' +
     'hàng entitlements thuộc về chủ của kỳ HIỆN TẠI chứ không phải chủ của transaction mà thông báo gọi tên; ' +

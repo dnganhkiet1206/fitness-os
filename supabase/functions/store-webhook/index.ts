@@ -3,10 +3,14 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.119.0";
 
 import {
   type AppleTransaction,
+  AppleConfigurationError,
   AppleUnavailableError,
+  appleEnvironment,
+  configuredBundleId,
   decodeJwsPayloadUnverified,
   entitlementFrom,
   resolveEntitlementTransaction,
+  validateAppleTransactionChain,
 } from "../_shared/apple.ts";
 import { corsHeaders, json, readJsonCapped } from "../_shared/guard.ts";
 
@@ -122,10 +126,10 @@ serve(async (req) => {
     */
     const resolved = await resolveEntitlementTransaction(transactionId);
     if (!resolved) {
-      console.warn("webhook transaction not found at Apple", transactionId);
+      console.warn("webhook transaction not found at Apple");
       return json({ ok: true, ignored: "not found" });
     }
-    const { current, status, renewalInfo } = resolved;
+    const { identity, current, status, renewalInfo } = resolved;
 
     /*
       The row belongs to whoever owns the state being written into it, and that
@@ -146,19 +150,27 @@ serve(async (req) => {
     */
     const userId = current.appAccountToken?.toLowerCase();
     if (!userId) {
-      console.warn("webhook transaction has no appAccountToken", transactionId);
+      console.warn("webhook transaction has no appAccountToken");
       return json({ ok: true, ignored: "unlinked purchase" });
     }
     /* A token that is not a uuid cannot name a row in `entitlements`, and no
        number of Apple retries will turn it into one. Acknowledged, not 500. */
     if (!UUID.test(userId)) {
-      console.warn("webhook appAccountToken is not a user id", transactionId);
+      console.warn("webhook appAccountToken is not a user id");
       return json({ ok: true, ignored: "token is not a user id" });
+    }
+
+    const environment = appleEnvironment();
+    const bundleId = configuredBundleId();
+    const chain = validateAppleTransactionChain(identity, current, bundleId, environment);
+    if (chain !== "valid") {
+      console.warn("webhook Apple transaction chain rejected", chain);
+      return json({ ok: true, ignored: "invalid transaction chain" });
     }
 
     const ent = entitlementFrom(current, status, renewalInfo);
     if (ent === "indeterminate") {
-      console.warn("webhook Apple subscription state incomplete; preserving prior entitlement", transactionId);
+      console.warn("webhook Apple subscription state incomplete; preserving prior entitlement");
       return json({ error: "Subscription state unavailable; retry notification" }, 503);
     }
     if (ent === "unconfigured" || ent === "unknown_product") {
@@ -178,32 +190,38 @@ serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
 
-    const { error } = await admin.from("entitlements").upsert(
-      {
-        user_id: userId,
-        tier: ent?.tier ?? "free",
-        /* Which of Apple's worlds paid for this. A deployment that has opted
-           into sandbox (`APPLE_ENV`) can still tell the two apart afterwards —
-           `store` is the column kept so a support question can be answered, and
-           "was this a real purchase" is the first such question. */
-        store: current.environment === "sandbox" ? "apple-sandbox" : "apple",
-        store_txn_id: current.originalTransactionId,
-        expires_at: ent?.expiresAt ?? null,
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: "user_id" },
-    );
+    // A webhook never establishes or transfers ownership. Authenticated
+    // verify-purchase is the only initial-claim path; unknown chains are
+    // acknowledged here and reconciled when the owner verifies/restores.
+    const { data: applied, error } = await admin.rpc("apply_apple_entitlement", {
+      p_user_id: userId,
+      p_bundle_id: bundleId,
+      p_environment: environment,
+      p_original_transaction_id: current.originalTransactionId.trim(),
+      p_tier: ent?.tier ?? "free",
+      p_expires_at: ent?.expiresAt ?? null,
+      p_allow_claim: false,
+    });
     if (error) {
-      /* A foreign key violation means the account this purchase points at is
-         gone — deleted, most likely. Apple will resend for days and the answer
-         will not change, so it is acknowledged rather than retried. Everything
-         else is a genuine fault a retry might get past. */
       if (error.code === "23503" || error.code === "22P02") {
-        console.warn("webhook names an account that does not exist", userId, error.code);
+        console.warn("webhook names an account that does not exist");
         return json({ ok: true, ignored: "unknown account" });
       }
-      console.error("webhook upsert failed", error.message);
-      return json({ error: "upsert failed" }, 500);
+      console.error("webhook entitlement apply failed", error.code ?? "unknown");
+      return json({ error: "entitlement apply failed" }, 500);
+    }
+    if (applied === "unknown_ownership") {
+      return json({ ok: true, ignored: "ownership not established" });
+    }
+    if (applied === "ownership_conflict") {
+      return json({ ok: true, ignored: "ownership conflict" });
+    }
+    if (applied === "sandbox_over_production_blocked") {
+      return json({ ok: true, ignored: "sandbox cannot change production entitlement" });
+    }
+    if (applied !== "applied") {
+      console.error("webhook entitlement apply returned unexpected state");
+      return json({ error: "entitlement apply failed" }, 500);
     }
 
     console.log(
@@ -219,6 +237,10 @@ serve(async (req) => {
     /* Apple could not be reached or could not answer. Nothing has been written,
        and 503 is the one honest reply: it is not this notification's fault, and
        a resend is exactly what should happen. */
+    if (e instanceof AppleConfigurationError) {
+      console.error("store-webhook configuration error");
+      return json({ error: "Store not configured" }, 500);
+    }
     if (e instanceof AppleUnavailableError) {
       console.error("store-webhook:", e.message);
       return json({ error: "Store unavailable" }, 503);

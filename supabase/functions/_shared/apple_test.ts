@@ -1,9 +1,11 @@
 import { assertEquals } from "https://deno.land/std@0.168.0/testing/asserts.ts";
 import {
   type AppleTransaction,
+  appleEnvironmentFrom,
   entitlementFromProductConfig,
   entitlementFromSubscriptionState,
   tierForProductConfig,
+  validateAppleTransactionChain,
 } from "./apple.ts";
 
 const PLUS = "com.example.plus";
@@ -15,6 +17,8 @@ function tx(over: Partial<AppleTransaction> = {}): AppleTransaction {
     transactionId: "tx-1",
     originalTransactionId: "orig-1",
     productId: MAX,
+    bundleId: "com.example.app",
+    environment: "production",
     expiresDate: FUTURE,
     type: "Auto-Renewable Subscription",
     ...over,
@@ -175,5 +179,34 @@ Deno.test("non-consumable lifetime purchase can still have no expiry or subscrip
       MAX,
     ),
     { tier: "max", expiresAt: null },
+  );
+});
+
+Deno.test("Apple environment configuration fails closed unless exactly one world is declared", () => {
+  assertEquals(appleEnvironmentFrom("production"), "production");
+  assertEquals(appleEnvironmentFrom(" sandbox "), "sandbox");
+  assertEquals(appleEnvironmentFrom(undefined), null);
+  assertEquals(appleEnvironmentFrom(""), null);
+  assertEquals(appleEnvironmentFrom("production,sandbox"), null);
+  assertEquals(appleEnvironmentFrom("staging"), null);
+});
+
+Deno.test("transaction chain validation requires bundle, environment, and original identity", () => {
+  assertEquals(validateAppleTransactionChain(tx(), tx(), "com.example.app", "production"), "valid");
+  assertEquals(
+    validateAppleTransactionChain(tx({ bundleId: "com.example.other" }), tx(), "com.example.app", "production"),
+    "bundle_mismatch",
+  );
+  assertEquals(
+    validateAppleTransactionChain(tx({ environment: "sandbox" }), tx(), "com.example.app", "production"),
+    "environment_mismatch",
+  );
+  assertEquals(
+    validateAppleTransactionChain(tx({ originalTransactionId: " " }), tx(), "com.example.app", "production"),
+    "invalid_transaction",
+  );
+  assertEquals(
+    validateAppleTransactionChain(tx(), tx({ originalTransactionId: "orig-2" }), "com.example.app", "production"),
+    "invalid_transaction",
   );
 });
