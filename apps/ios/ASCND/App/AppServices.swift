@@ -1843,7 +1843,7 @@ final class AppServices {
     Task { [weak self] in
       guard let self else { return }
       await storeKit.observeTransactions { [weak self] attempt in
-        guard let self else { return false }
+        guard let self else { return .keepForRetry }
         return await self.verifyStoreUpdate(attempt)
       }
     }
@@ -1857,7 +1857,7 @@ final class AppServices {
     Task { [weak self] in
       guard let self else { return }
       await storeKit.reconcileUnfinished { [weak self] attempt in
-        guard let self else { return false }
+        guard let self else { return .keepForRetry }
         return await self.verifyStoreUpdate(attempt)
       }
     }
