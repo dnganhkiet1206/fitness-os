@@ -86,6 +86,9 @@ CREATE TABLE IF NOT EXISTS public.apple_transaction_ownership (
   PRIMARY KEY (bundle_id, environment, original_transaction_id)
 );
 
+CREATE INDEX apple_transaction_ownership_user_id_idx
+  ON public.apple_transaction_ownership (user_id);
+
 ALTER TABLE public.apple_transaction_ownership ENABLE ROW LEVEL SECURITY;
 -- Deliberately no client policies: ownership is backend-only state.
 REVOKE ALL ON TABLE public.apple_transaction_ownership
