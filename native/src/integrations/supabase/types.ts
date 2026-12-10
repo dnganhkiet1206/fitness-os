@@ -1062,6 +1062,9 @@ export type Database = {
           store_txn_id: string | null
           expires_at: string | null
           updated_at: string
+          historical_tier: string | null
+          historical_store_txn_id: string | null
+          historical_expires_at: string | null
         }
         Insert: {
           user_id: string
@@ -1070,6 +1073,9 @@ export type Database = {
           store_txn_id?: string | null
           expires_at?: string | null
           updated_at?: string
+          historical_tier?: string | null
+          historical_store_txn_id?: string | null
+          historical_expires_at?: string | null
         }
         Update: {
           user_id?: string
@@ -1078,6 +1084,9 @@ export type Database = {
           store_txn_id?: string | null
           expires_at?: string | null
           updated_at?: string
+          historical_tier?: string | null
+          historical_store_txn_id?: string | null
+          historical_expires_at?: string | null
         }
         Relationships: []
       }

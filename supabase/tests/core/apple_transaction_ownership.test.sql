@@ -158,16 +158,16 @@ BEGIN
     RAISE EXCEPTION 'B4-01 identical duplicate rewrote entitlement';
   END IF;
 
-  -- Another chain for the same user overwrites the one entitlement row.
+  -- D.2-B: another (Plus) chain must not downgrade the active Max chain.
   result := public.apply_apple_entitlement(
     'cccccccc-cccc-cccc-cccc-cccccccccccc','com.example.app','production','orig-b4-01-other',
     'plus',TIMESTAMPTZ '2030-04-01+00',true,'tx-b4-01-other',t0 + interval '2 hours');
   IF result <> 'applied' THEN RAISE EXCEPTION 'B4-01 other chain: %',result; END IF;
-  IF public.current_tier() <> 'plus' THEN
-    RAISE EXCEPTION 'B4-01 other chain current_tier';
+  IF public.current_tier() <> 'max' THEN
+    RAISE EXCEPTION 'D.2-B other chain downgraded current_tier';
   END IF;
 
-  -- Restoring the first chain is a ledger duplicate, but must repair the row.
+  -- Restoring the first chain is a ledger duplicate; projection already Max.
   result := public.apply_apple_entitlement(
     'cccccccc-cccc-cccc-cccc-cccccccccccc','com.example.app','production','orig-b4-01',
     'max',TIMESTAMPTZ '2030-03-01+00',true,'tx-b4-01',t0 + interval '3 hours');
@@ -177,10 +177,10 @@ BEGIN
                    AND tier='max' AND store='apple'
                    AND store_txn_id='orig-b4-01'
                    AND expires_at=TIMESTAMPTZ '2030-03-01+00') THEN
-    RAISE EXCEPTION 'B4-01 duplicate did not repair entitlement row';
+    RAISE EXCEPTION 'D.2-B duplicate lost Max entitlement row';
   END IF;
   IF public.current_tier() <> 'max' THEN
-    RAISE EXCEPTION 'B4-01 duplicate did not repair current_tier';
+    RAISE EXCEPTION 'D.2-B duplicate lost Max current_tier';
   END IF;
 
   -- After repair, an identical duplicate is again a no-rewrite no-op.
@@ -194,6 +194,142 @@ BEGIN
   WHERE user_id='cccccccc-cccc-cccc-cccc-cccccccccccc';
   IF after_updated_at IS DISTINCT FROM before_updated_at THEN
     RAISE EXCEPTION 'B4-01 post-repair duplicate rewrote entitlement';
+  END IF;
+END $$;
+
+-- D.2-B cross-chain resolution: expiring/revoking one chain never removes
+-- access from another eligible chain; all-expired resolves Free.
+DO $$
+DECLARE result text; t0 timestamptz := now() + interval '12 hours';
+BEGIN
+  PERFORM set_config('request.jwt.claim.sub',
+    'cccccccc-cccc-cccc-cccc-cccccccccccc', true);
+  -- Max chain expires; Plus chain (2030-04) still active.
+  result := public.apply_apple_entitlement(
+    'cccccccc-cccc-cccc-cccc-cccccccccccc','com.example.app','production','orig-b4-01',
+    'free',NULL,false,'tx-b4-01',t0);
+  IF result <> 'applied' THEN RAISE EXCEPTION 'D.2-B max expire: %',result; END IF;
+  IF public.current_tier() <> 'plus' THEN
+    RAISE EXCEPTION 'D.2-B expired Max removed Plus access';
+  END IF;
+  -- Plus chain revoked too; nothing eligible remains.
+  result := public.apply_apple_entitlement(
+    'cccccccc-cccc-cccc-cccc-cccccccccccc','com.example.app','production','orig-b4-01-other',
+    'free',NULL,false,'tx-b4-01-other',t0 + interval '1 hour');
+  IF result <> 'applied' THEN RAISE EXCEPTION 'D.2-B plus revoke: %',result; END IF;
+  IF public.current_tier() <> 'free' THEN
+    RAISE EXCEPTION 'D.2-B all chains ended but tier paid';
+  END IF;
+  -- Resolver RPC is service-role only.
+  IF has_function_privilege('authenticated',
+       'public.resolve_apple_entitlement(uuid)','EXECUTE')
+     OR has_function_privilege('anon',
+       'public.resolve_apple_entitlement(uuid)','EXECUTE') THEN
+    RAISE EXCEPTION 'D.2-B client can execute resolver';
+  END IF;
+END $$;
+
+-- D.2-B historical preservation: paid row with no applied ledger state is
+-- not erased by an unrelated chain, and stops being preserved once its own
+-- chain is observed expired.
+INSERT INTO auth.users(id) VALUES ('dddddddd-dddd-dddd-dddd-dddddddddddd')
+ON CONFLICT DO NOTHING;
+INSERT INTO public.entitlements(user_id,tier,store,store_txn_id,expires_at)
+VALUES ('dddddddd-dddd-dddd-dddd-dddddddddddd','max','apple','orig-historical',
+        TIMESTAMPTZ '2030-01-01+00')
+ON CONFLICT (user_id) DO UPDATE SET tier='max',store='apple',
+  store_txn_id='orig-historical',expires_at=TIMESTAMPTZ '2030-01-01+00';
+DO $$
+DECLARE result text;
+BEGIN
+  PERFORM set_config('request.jwt.claim.sub',
+    'dddddddd-dddd-dddd-dddd-dddddddddddd', true);
+  result := public.apply_apple_entitlement(
+    'dddddddd-dddd-dddd-dddd-dddddddddddd','com.example.app','production','orig-unrelated',
+    'free',NULL,true,'tx-unrelated',now());
+  IF result <> 'applied' THEN RAISE EXCEPTION 'D.2-B historical unrelated: %',result; END IF;
+  IF public.current_tier() <> 'max' THEN
+    RAISE EXCEPTION 'D.2-B unrelated chain erased historical Max';
+  END IF;
+  result := public.apply_apple_entitlement(
+    'dddddddd-dddd-dddd-dddd-dddddddddddd','com.example.app','production','orig-historical',
+    'free',NULL,true,'tx-historical',now() + interval '1 minute');
+  IF result <> 'applied' THEN RAISE EXCEPTION 'D.2-B historical observed: %',result; END IF;
+  IF public.current_tier() <> 'free' THEN
+    RAISE EXCEPTION 'D.2-B observed-expired historical chain still grants';
+  END IF;
+END $$;
+
+-- D.2-B historical candidate independent storage: a longer historical
+-- Plus must survive a shorter Max chain overwriting the projection, and
+-- fall back to Plus when Max ends; same-tier lifetime (null expiry) must
+-- survive a shorter same-tier chain.
+INSERT INTO auth.users(id) VALUES
+  ('eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee'),
+  ('ffffffff-ffff-ffff-ffff-ffffffffffff')
+ON CONFLICT DO NOTHING;
+INSERT INTO public.entitlements(user_id,tier,store,store_txn_id,expires_at)
+VALUES ('eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee','plus','apple','orig-hist-plus-long',
+        TIMESTAMPTZ '2031-01-01+00'),
+       ('ffffffff-ffff-ffff-ffff-ffffffffffff','plus','apple','orig-hist-plus-life',
+        NULL)
+ON CONFLICT (user_id) DO UPDATE SET tier=EXCLUDED.tier,store='apple',
+  store_txn_id=EXCLUDED.store_txn_id,expires_at=EXCLUDED.expires_at,
+  historical_tier=NULL,historical_store_txn_id=NULL,historical_expires_at=NULL;
+DO $$
+DECLARE result text;
+BEGIN
+  PERFORM set_config('request.jwt.claim.sub',
+    'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee', true);
+  result := public.apply_apple_entitlement(
+    'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee','com.example.app','production','orig-max-short',
+    'max',TIMESTAMPTZ '2030-06-01+00',true,'tx-max-short',now());
+  IF result <> 'applied' THEN RAISE EXCEPTION 'D.2-B hist-plus max-short: %',result; END IF;
+  IF public.current_tier() <> 'max' THEN
+    RAISE EXCEPTION 'D.2-B shorter Max did not outrank historical Plus';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.entitlements
+                 WHERE user_id='eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee'
+                   AND tier='max' AND store_txn_id='orig-max-short'
+                   AND historical_tier='plus'
+                   AND historical_store_txn_id='orig-hist-plus-long'
+                   AND historical_expires_at=TIMESTAMPTZ '2031-01-01+00') THEN
+    RAISE EXCEPTION 'D.2-B historical Plus not stored independently';
+  END IF;
+  result := public.apply_apple_entitlement(
+    'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee','com.example.app','production','orig-max-short',
+    'free',NULL,false,'tx-max-short',now() + interval '1 minute');
+  IF result <> 'applied' THEN RAISE EXCEPTION 'D.2-B max-short expire: %',result; END IF;
+  IF public.current_tier() <> 'plus' THEN
+    RAISE EXCEPTION 'D.2-B no fallback to historical Plus after Max expiry';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.entitlements
+                 WHERE user_id='eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee'
+                   AND tier='plus' AND store_txn_id='orig-hist-plus-long'
+                   AND expires_at=TIMESTAMPTZ '2031-01-01+00') THEN
+    RAISE EXCEPTION 'D.2-B fallback projection is not historical Plus';
+  END IF;
+
+  PERFORM set_config('request.jwt.claim.sub',
+    'ffffffff-ffff-ffff-ffff-ffffffffffff', true);
+  result := public.apply_apple_entitlement(
+    'ffffffff-ffff-ffff-ffff-ffffffffffff','com.example.app','production','orig-plus-short',
+    'plus',TIMESTAMPTZ '2030-06-01+00',true,'tx-plus-short',now());
+  IF result <> 'applied' THEN RAISE EXCEPTION 'D.2-B hist-life plus-short: %',result; END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.entitlements
+                 WHERE user_id='ffffffff-ffff-ffff-ffff-ffffffffffff'
+                   AND tier='plus' AND expires_at IS NULL
+                   AND historical_tier='plus'
+                   AND historical_store_txn_id='orig-hist-plus-life'
+                   AND historical_expires_at IS NULL) THEN
+    RAISE EXCEPTION 'D.2-B same-tier lifetime historical Plus not preserved';
+  END IF;
+  result := public.apply_apple_entitlement(
+    'ffffffff-ffff-ffff-ffff-ffffffffffff','com.example.app','production','orig-plus-short',
+    'free',NULL,false,'tx-plus-short',now() + interval '1 minute');
+  IF result <> 'applied' THEN RAISE EXCEPTION 'D.2-B plus-short expire: %',result; END IF;
+  IF public.current_tier() <> 'plus' THEN
+    RAISE EXCEPTION 'D.2-B lifetime historical Plus lost after same-tier expiry';
   END IF;
 END $$;
 

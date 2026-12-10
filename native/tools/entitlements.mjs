@@ -503,13 +503,26 @@ try {
   if (!body) {
     problems.push('không tìm thấy current_tier() — luật này đã lạc mục tiêu');
   } else {
-    if (!/expires_at IS NULL OR expires_at > now\(\)/i.test(body)) {
+    /* D.2-B: current_tier() may delegate to resolve_apple_entitlement();
+       then the resolver body must carry the expiry + Production checks. */
+    const delegates = /resolve_apple_entitlement\(auth\.uid\(\)\)/.test(body);
+    const resolverAt = sql.lastIndexOf(
+      'CREATE OR REPLACE FUNCTION public.resolve_apple_entitlement');
+    const resolver = resolverAt < 0 ? '' :
+      sql.slice(resolverAt, sql.indexOf('$$;', resolverAt) + 3);
+    const expiryOk = /expires_at IS NULL OR expires_at > now\(\)/i.test(body) ||
+      (delegates &&
+        /last_applied_expires_at IS NULL OR o\.last_applied_expires_at > now\(\)/i.test(resolver));
+    if (!expiryOk) {
       problems.push(
         'current_tier() không kiểm expires_at — một gói đã hết hạn vẫn trả về bậc trả phí ' +
           'cho tới khi có webhook nào đó ghi đè, mà webhook thì có thể không bao giờ tới',
       );
     }
-    if (!/store = 'apple'/.test(body)) {
+    const storeOk = /store = 'apple'/.test(body) ||
+      (delegates && /environment = 'production'/.test(resolver) &&
+        /existing\.s = 'apple'/.test(resolver));
+    if (!storeOk) {
       problems.push('current_tier() không giới hạn store=apple — Sandbox có thể cấp quyền Production');
     }
     if (!/auth\.uid\(\)/.test(body)) {

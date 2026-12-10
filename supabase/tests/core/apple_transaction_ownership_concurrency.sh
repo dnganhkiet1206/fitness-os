@@ -80,7 +80,7 @@ grep -Eqx 'stale_event|applied' "$OUT/d-stale"
 DO \$\$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM public.entitlements
-                 WHERE user_id='$A' AND store_txn_id='orig-concurrent-d' AND tier='max') THEN
+                 WHERE user_id='$A' AND tier='max') THEN
     RAISE EXCEPTION 'stale expiration overwrote renewal';
   END IF;
 END \$\$;
@@ -139,4 +139,29 @@ DELETE FROM public.entitlements WHERE user_id IN ('$A','$B');
 DELETE FROM auth.users WHERE id IN ('$A','$B');
 SQL
 
-echo 'apple ownership concurrency OK (scenarios A-F)'
+# Scenario G (D.2-B): cross-chain concurrent expire(Max) + renew(Plus) for
+# one user in separate sessions; final tier must be Plus either order.
+"${PSQL[@]}" <<SQL
+INSERT INTO auth.users(id) VALUES ('$A') ON CONFLICT DO NOTHING;
+DELETE FROM public.apple_transaction_ownership WHERE original_transaction_id LIKE 'orig-concurrent-g%';
+DELETE FROM public.entitlements WHERE user_id='$A';
+SELECT public.apply_apple_entitlement('$A','com.example.app','production','orig-concurrent-gmax','max',TIMESTAMPTZ '2030-01-01+00',true,'tx-gmax',TIMESTAMPTZ '2026-12-09 00:00:00+00');
+SELECT public.apply_apple_entitlement('$A','com.example.app','production','orig-concurrent-gplus','plus',TIMESTAMPTZ '2030-02-01+00',true,'tx-gplus',TIMESTAMPTZ '2026-12-09 00:00:00+00');
+SQL
+call "$A" orig-concurrent-gmax false "$OUT/g-expire" free 3600 & p1=$!
+call "$A" orig-concurrent-gplus false "$OUT/g-renew" plus 3600 & p2=$!
+wait "$p1"; wait "$p2"
+"${PSQL[@]}" <<SQL
+DO \$\$
+BEGIN
+  PERFORM set_config('request.jwt.claim.sub','$A',true);
+  IF public.current_tier() <> 'plus' THEN
+    RAISE EXCEPTION 'D.2-B cross-chain concurrency final tier %', public.current_tier();
+  END IF;
+END \$\$;
+DELETE FROM public.apple_transaction_ownership WHERE original_transaction_id LIKE 'orig-concurrent-g%';
+DELETE FROM public.entitlements WHERE user_id='$A';
+DELETE FROM auth.users WHERE id='$A';
+SQL
+
+echo 'apple ownership concurrency OK (scenarios A-G)'
