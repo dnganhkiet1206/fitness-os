@@ -146,6 +146,12 @@ const twoProviders = () => {
   ENV.ASCND_AI_URL_2 = B; ENV.ASCND_AI_KEY_2 = 'kb'; ENV.ASCND_AI_MODEL_2 = 'mb'; ENV.ASCND_AI_VISION_MODEL_2 = 'vb';
 };
 const clearEnv = () => { for (const k of Object.keys(ENV)) delete ENV[k]; };
+let attemptSeq = 0;
+const attemptRecorder = {
+  begin: async () => `attempt-${++attemptSeq}`,
+  dispatching: async () => true,
+  finish: async () => {},
+};
 
 /* ═══ 1. không có nhà cung cấp nào → null, không phải một request ═══ */
 {
@@ -153,7 +159,7 @@ const clearEnv = () => { for (const k of Object.keys(ENV)) delete ENV[k]; };
   const hits = [];
   globalThis.fetch = fakeFetch({}, hits);
   const ai = load('ai');
-  const res = await ai.callAI({ messages: [] });
+  const res = await ai.callAI({ messages: [] }, { attemptRecorder });
   want(res?.kind === 'no_provider', `không cấu hình bên nào: callAI trả ${JSON.stringify(res?.kind)} — phải là no_provider (chưa gửi request nào)`);
   want(hits.length === 0, `không cấu hình bên nào mà vẫn gọi ${hits.length} request`);
 }
@@ -165,7 +171,7 @@ const clearEnv = () => { for (const k of Object.keys(ENV)) delete ENV[k]; };
   globalThis.fetch = fakeFetch({ [A]: never, [B]: jsonRes(200, { ok: true }) }, hits);
   const ai = load('ai');
   const t0 = Date.now();
-  const res = await within(ai.callAI({ messages: [] }), 'callAI');
+  const res = await within(ai.callAI({ messages: [] }, { attemptRecorder }), 'callAI');
   const ms = Date.now() - t0;
   want(!res?.__stalled, `bên A treo: callAI không trả về sau ${CAP_MS}ms — hạn giờ không cắt được, nên dự phòng không bao giờ chạy`);
   want(!res?.__stalled && res?.kind === 'response' && res.response.status === 200 && res.uncertainAttempt === true, 'bên A treo: không nhận được câu trả lời của bên B, hoặc attempt treo không bị đánh dấu uncertain');
@@ -189,7 +195,7 @@ const clearEnv = () => { for (const k of Object.keys(ENV)) delete ENV[k]; };
     }), { status: 200 }),
   }, hits);
   const ai = load('ai');
-  const res = await within(ai.callAI({ messages: [], stream: true }), 'callAI-stream');
+  const res = await within(ai.callAI({ messages: [], stream: true }, { attemptRecorder }), 'callAI-stream');
   want(!res?.__stalled, `stream: callAI không trả về sau ${CAP_MS}ms`);
   if (res?.__stalled) { console.error('đường tới nhà cung cấp AI:'); for (const p of problems) console.error(`  ✗ ${p}`); process.exit(1); }
   let body = '';
@@ -203,7 +209,7 @@ for (const [status, shouldFallback] of [[500, true], [402, true], [429, true], [
   const hits = [];
   globalThis.fetch = fakeFetch({ [A]: jsonRes(status, { e: 1 }), [B]: jsonRes(200, { ok: true }) }, hits);
   const ai = load('ai');
-  const res = await ai.callAI({ messages: [] });
+  const res = await ai.callAI({ messages: [] }, { attemptRecorder });
   const went = hits.includes(B);
   want(went === shouldFallback,
     `bên A trả ${status}: ${went ? 'CÓ' : 'KHÔNG'} chuyển sang bên B, phải là ${shouldFallback ? 'CÓ' : 'KHÔNG'} — ` +
@@ -220,11 +226,11 @@ for (const [status, shouldFallback] of [[500, true], [402, true], [429, true], [
     return url === A ? jsonRes(500, {}) : jsonRes(200, { ok: true });
   };
   const ai = load('ai');
-  await ai.callAI({ messages: [] });
+  await ai.callAI({ messages: [] }, { attemptRecorder });
   want(seen[A] === 'ma' && seen[B] === 'mb', `model gửi đi: A=${seen[A]} B=${seen[B]} — mỗi bên phải nhận tên model của chính nó`);
   const seen2 = {};
   globalThis.fetch = async (url, init) => { seen2[url] = JSON.parse(init.body).model; return jsonRes(200, {}); };
-  await load('ai').callAI({ messages: [] }, { vision: true });
+  await load('ai').callAI({ messages: [] }, { vision: true, attemptRecorder });
   want(seen2[A] === 'va', `model ảnh gửi đi: ${seen2[A]} — phải là model thị giác của bên đó`);
 }
 
@@ -396,7 +402,7 @@ for (const bad of ['', '20s', '0', '-5', 'null']) {
   ENV.ASCND_AI_URL = A; ENV.ASCND_AI_KEY = 'ka'; ENV.ASCND_AI_TIMEOUT_MS = bad;
   const hits = [];
   globalThis.fetch = fakeFetch({ [A]: slow(60, () => jsonRes(200, { ok: true })) }, hits);
-  const r = await spokenBy(() => within(load('ai').callAI({ messages: [] }), 'timeout-bad'));
+  const r = await spokenBy(() => within(load('ai').callAI({ messages: [] }, { attemptRecorder }), 'timeout-bad'));
   const res = r.value;
   want(!res?.__stalled && res?.kind === 'response' && res.response.status === 200,
     `ASCND_AI_TIMEOUT_MS=${JSON.stringify(bad)}: callAI trả ${res?.__stalled ? 'TREO' : String(res?.response?.status)} ` +
@@ -411,7 +417,7 @@ for (const bad of ['', '20s', '0', '-5', 'null']) {
   ENV.ASCND_AI_URL = A; ENV.ASCND_AI_KEY = 'ka'; ENV.ASCND_AI_TIMEOUT_MS = '80';
   const hits = [];
   globalThis.fetch = fakeFetch({ [A]: slow(600, () => jsonRes(200, { ok: true })) }, hits);
-  const res = await within(load('ai').callAI({ messages: [] }), 'timeout-good');
+  const res = await within(load('ai').callAI({ messages: [] }, { attemptRecorder }), 'timeout-good');
   want(!res?.__stalled && res?.kind === 'unreachable',
     `ASCND_AI_TIMEOUT_MS=80 với một bên trả lời sau 600ms: kết quả ${res?.__stalled ? 'TREO' : JSON.stringify(res?.kind)} — phải là unreachable (hết giờ sau khi đã gửi, có thể đã bị tính tiền)`);
 }

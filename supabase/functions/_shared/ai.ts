@@ -278,7 +278,7 @@ export type AiCallOutcome =
 
 const providerRequestId = (res: Response): string | null => {
   for (const name of ["x-request-id", "request-id", "x-amzn-requestid", "cf-ray"]) {
-    const value = res.headers.get(name)?.trim();
+    const value = res.headers?.get(name)?.trim();
     if (value) return value.slice(0, 200);
   }
   return null;
