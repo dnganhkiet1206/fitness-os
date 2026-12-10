@@ -8,7 +8,7 @@ import Foundation
 ///
 /// Tính năng trả phí (Kiệt duyệt 05/12, mock `docs/design/mocks/sleep-log-and-plans.html`).
 /// Đây là bảng GIẢ ĐỊNH để định hướng: chưa có product trên App Store Connect, và khoá thật
-/// phải nằm ở server (`claim_ai_call` đọc `entitlements`) — xem `TierPlan.enforcedInRelease`.
+/// phải nằm ở server (`ai_gate` đọc `current_tier()`) — xem `TierPlan.enforcedWhenStoreConfigured`.
 public enum PremiumFeature: String, Sendable, Hashable, CaseIterable {
   /// Chụp món, AI tính kcal (`scan-food`).
   case scanFood
@@ -82,16 +82,18 @@ public enum TierPlan {
     return .locked(upgrade: feature.requiredTier)
   }
 
-  /// Lock is only enforced where the server enforces it too.
+  /// The client lock mirrors the server gate once the store is configured.
   ///
-  /// Release builds never lock until `claim_ai_call` limits AI by tier on the server (a backend
-  /// change Kiệt must approve); until then hiding a button would be fake security and would lock
-  /// the owner out of scan-food with no way to buy. Debug builds lock only when a tier is forced
-  /// from Lab.
+  /// Phase 0-D put the tier limits in `ai_gate` (server-authoritative). The
+  /// client still must not lock before there is a way to buy: with no valid
+  /// product IDs configured the paywall is closed, so locking would strand
+  /// free accounts. Once products are configured, the mirror turns on — and
+  /// that configuration must ship together with the `ai_gate` migration
+  /// deploy, never before it. Debug builds also lock when a tier is forced.
   ///
-  /// Chỉ khoá khi server cũng khoá. Bản Release: chưa khoá (`false`). Bản Debug: khoá khi
-  /// Lab ép một gói giả.
-  public static let enforcedInRelease = false
+  /// Chỉ khoá khi cửa hàng đã cấu hình product (có đường mua) và migration
+  /// `ai_gate` đã deploy cùng lúc. Bản Debug: khoá thêm khi Lab ép gói giả.
+  public static let enforcedWhenStoreConfigured = true
 
   /// Giá giả định (VND), theo chu kỳ.
   public enum Period: String, Sendable, Hashable, CaseIterable { case month, year }

@@ -38,6 +38,7 @@ struct WeeklyReviewView: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.weightUnit) private var weightUnit
   @State private var chart: ChartKind = .kcal
+  @State private var lockedWeeklyAI = false
 
   enum ChartKind: Hashable, CaseIterable {
     case kcal, sleep, training, readiness
@@ -53,6 +54,7 @@ struct WeeklyReviewView: View {
       .padding(DS.Spacing.md)
     }
     .navigationTitle(String(localized: "wr.title"))
+    .sheet(isPresented: $lockedWeeklyAI) { LockedFeatureView(feature: .weeklyAISummary) }
     .ascndPage()
     .task { if case .loading = book.phase { await book.load() } }
     // nhiệm vụ khám phá "xem Tổng kết tuần" (#527 phần 4)
@@ -520,7 +522,13 @@ struct WeeklyReviewView: View {
               .accessibilityLabel(Text(String(localized: "wr.ai.analyzing")))
           }
           DSButton(String(localized: "wr.ai.analyze")) {
-            Task { await book.analyze(lang: lang.rawValue) }
+            // Phân tích AI là quyền lợi gói trả phí (Phase 0-D): server
+            // `ai_gate` là nơi chặn thật, đây chỉ là gương giao diện.
+            if case .locked = PlanAccess.shared.access(.weeklyAISummary) {
+              lockedWeeklyAI = true
+            } else {
+              Task { await book.analyze(lang: lang.rawValue) }
+            }
           }
           .disabled(state == .loading)
         }

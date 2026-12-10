@@ -2,16 +2,21 @@ import ASCNDCore
 import Foundation
 import Observation
 
-/// Who may use a paid feature right now — `TierPlan` plus the local weekly AI tally.
+/// Who may use a paid feature right now — the server tier plus the local weekly AI tally.
 ///
-/// Khoá tính năng theo gói (Kiệt duyệt 05/12). Chỉ là khoá GIAO DIỆN: khoá thật phải nằm
-/// ở server (`claim_ai_call` đọc `entitlements`), nên:
-/// - bản Release chưa khoá gì (`TierPlan.enforcedInRelease == false`) — mọi lần chạm là
-///   `.included`;
-/// - bản Debug khoá khi chọn "Gói giả" ở màn Gói (Free / Plus / Max) để thử luồng khoá.
+/// The server is the authority (Phase 0-D): `ai_gate` reads `current_tier()`
+/// and denies past the plan limit no matter what this mirror says. This type
+/// only decides what the UI shows before the call:
+/// - the tier is the one `AppServices` read from `current_tier()` — never
+///   inferred from a StoreKit transaction, and unknown/unreadable is free;
+/// - the lock is on only once the store is configured (a way to buy exists)
+///   or a Debug tier is forced; see `TierPlan.enforcedWhenStoreConfigured`;
+/// - sign-out / account switch clears the tally and the tier, so the next
+///   account never inherits the previous account's allowance or plan.
 ///
-/// Lượt AI của gói Free đếm trên máy (ngày dùng, giữ 14 ngày) — chỉ để hiện "2/3 lượt tuần
-/// này", không phải hạn mức thật.
+/// Khoá tính năng theo gói (Kiệt duyệt 05/12, Phase 0-D nối server): lượt AI
+/// của gói Free đếm trên máy (ngày dùng, giữ 14 ngày) chỉ để hiện "2/3 lượt
+/// tuần này" — hạn mức thật do `ai_gate` đếm ở server.
 @MainActor
 @Observable
 final class PlanAccess {
@@ -23,8 +28,12 @@ final class PlanAccess {
 
   /// Ngày đã dùng một lượt AI có khoá (chụp món / đo mỡ).
   private(set) var uses: [LocalDate]
-  /// Gói giả của bản Debug; `nil` = không ép, không khoá.
+  /// Gói giả của bản Debug; `nil` = không ép.
   private(set) var forcedTier: PurchaseTier?
+  /// Gói server trả về qua `current_tier()`; chưa đọc được thì Free.
+  private(set) var serverTier: PurchaseTier = .free
+  /// Cửa hàng đã cấu hình product hợp lệ (có đường mua) hay chưa.
+  private(set) var storeConfigured = false
 
   init(defaults: UserDefaults = .standard) {
     self.defaults = defaults
@@ -36,15 +45,33 @@ final class PlanAccess {
     #endif
   }
 
-  /// Khoá đang có hiệu lực (Release: chỉ khi server cũng khoá).
-  var enforced: Bool { TierPlan.enforcedInRelease || forcedTier != nil }
+  /// Khoá đang có hiệu lực: cửa hàng đã mở, hoặc Debug ép gói giả.
+  var enforced: Bool {
+    forcedTier != nil || (TierPlan.enforcedWhenStoreConfigured && storeConfigured)
+  }
 
-  /// Gói dùng để quyết định khoá: gói giả của Debug, không thì Free.
-  var tier: PurchaseTier { forcedTier ?? .free }
+  /// Gói dùng để quyết định khoá: gói giả của Debug, không thì gói server.
+  var tier: PurchaseTier { forcedTier ?? serverTier }
 
   var today: LocalDate { LocalDate(EpochMillis(Date()), in: .current) }
 
   var usedThisWeek: Int { TierPlan.usedThisWeek(uses, today: today) }
+
+  /// `AppServices` nối kết quả đọc `current_tier()` và cấu hình cửa hàng vào.
+  func apply(serverTier: PurchaseTier, storeConfigured: Bool) {
+    self.serverTier = serverTier
+    self.storeConfigured = storeConfigured
+  }
+
+  /// Đăng xuất / đổi tài khoản: lượt đã dùng, gói server và gói giả của người
+  /// vừa rời đi không sang người sau.
+  func clearUserScoped() {
+    uses = []
+    serverTier = .free
+    forcedTier = nil
+    defaults.removeObject(forKey: Self.usesKey)
+    defaults.removeObject(forKey: Self.forcedKey)
+  }
 
   func access(_ feature: PremiumFeature) -> TierPlan.Access {
     guard enforced else { return .included }

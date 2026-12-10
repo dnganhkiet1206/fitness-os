@@ -346,6 +346,8 @@ final class AppServices {
       self?.forgetKoaSession()
       // Pháo hoa của người vừa rời đi không hiện cho người sau (`onUserScopedReset`).
       celebrations.clear()
+      // Lượt AI + gói của người vừa rời đi không sang người sau (Phase 0-D).
+      PlanAccess.shared.clearUserScoped()
       // Ý "đã uống" chưa gửi thuộc về người vừa rời đi (`onUserScopedReset`) —
       // bỏ cả trong bộ nhớ lẫn trên đĩa, trước khi chốt đóng.
       stateWriter.clear()
@@ -411,6 +413,7 @@ final class AppServices {
   /// liệu của người của phiên vừa khôi phục (`pruneParkedStaleDays`).
   func start() async {
     await session.start()
+    await refreshPlanAccess()
     startTransactionObserving()
     reconcilePurchases()
     // Ngoại lệ #469 (xem `AccountLifecycle.pruneParkedStaleDays`): chỉ ngày
@@ -1824,13 +1827,39 @@ final class AppServices {
   /// Gói hiện tại qua `current_tier()` — cùng nguồn với `isPaid()`, nhưng trả
   /// đủ ba gói để màn paywall và hàng Cài đặt hiện đúng tên gói.
   func currentTier() async -> PurchaseTier {
+    let tier: PurchaseTier
     #if DEBUG
       if let fake = ProcessInfo.processInfo.environment["ASCND_FAKE_TIER"] {
-        return PurchaseTier(serverValue: fake) ?? .free
+        tier = PurchaseTier(serverValue: fake) ?? .free
+        PlanAccess.shared.apply(
+          serverTier: tier,
+          storeConfigured: StoreProductConfig(infoDictionary: Bundle.main.infoDictionary ?? [:]).isConfigured)
+        return tier
       }
     #endif
-    guard let backend, let raw = try? await SupabaseTier(backend: backend).current() else { return .free }
-    return PurchaseTier(serverValue: raw) ?? .free
+    if let backend, let raw = try? await SupabaseTier(backend: backend).current() {
+      tier = PurchaseTier(serverValue: raw) ?? .free
+    } else {
+      tier = .free
+    }
+    // Gương khoá tính năng đi theo gói server vừa đọc (Phase 0-D): mua /
+    // khôi phục xong, coordinator đọc lại tier qua đây nên khoá mở ngay.
+    PlanAccess.shared.apply(
+      serverTier: tier,
+      storeConfigured: StoreProductConfig(infoDictionary: Bundle.main.infoDictionary ?? [:]).isConfigured)
+    return tier
+  }
+
+  /// Đọc gói server vào `PlanAccess` khi mở app / đổi phiên. Chưa đăng nhập
+  /// thì gói là Free và khoá chỉ bật khi cửa hàng đã cấu hình.
+  func refreshPlanAccess() async {
+    guard session.session?.userId != nil else {
+      PlanAccess.shared.apply(
+        serverTier: .free,
+        storeConfigured: StoreProductConfig(infoDictionary: Bundle.main.infoDictionary ?? [:]).isConfigured)
+      return
+    }
+    _ = await currentTier()
   }
 
   /// Nghe giao dịch StoreKit đẩy về trong nền (gia hạn, chờ duyệt xong, hoàn

@@ -84,7 +84,7 @@ struct TierPlanTests {
   }
 
   @Test func releaseDoesNotEnforceYet() {
-    #expect(TierPlan.enforcedInRelease == false)
+    #expect(TierPlan.enforcedWhenStoreConfigured == true)
   }
 
   @Test func weekStartsMonday() throws {
