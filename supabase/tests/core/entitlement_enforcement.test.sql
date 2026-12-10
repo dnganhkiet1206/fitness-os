@@ -92,7 +92,7 @@ DO $$ BEGIN
   BEGIN
     INSERT INTO public.entitlements (user_id, tier, store)
     VALUES ('d0000000-0000-4000-8000-000000000001', 'max', 'apple');
-    RAISE EXCEPTION 'D client inserted own entitlement';
+    RAISE EXCEPTION 'C1 entitlements client inserted own entitlement';
   EXCEPTION WHEN insufficient_privilege OR check_violation THEN NULL;
   END;
 END $$;
