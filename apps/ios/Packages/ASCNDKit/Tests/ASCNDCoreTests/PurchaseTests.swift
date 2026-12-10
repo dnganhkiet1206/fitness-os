@@ -270,7 +270,10 @@ struct PurchaseTests {
     let config = StoreProductConfig(plus: "ascnd.same", max: "ascnd.same")
     #expect(!config.isConfigured)
     #expect(config.tier(for: "ascnd.same") == nil)
-    #expect(await coordinator(config: config).loadCatalogue() == .failure(.notConfigured))
+    // Duplicate ids are a configuration error (unavailable), not an
+    // unopened store — the paywall must not fall back to sample prices.
+    #expect(config.hasDuplicateProductIDs)
+    #expect(await coordinator(config: config).loadCatalogue() == .failure(.invalidConfiguration))
   }
 
   @Test func partialCatalogueNamesMissingTier() async {
@@ -308,6 +311,30 @@ struct PurchaseTests {
     let outcome = await coordinator(client: client, verifier: verifier)
       .purchase(product: Self.plus, userId: Self.userId)
     #expect(outcome == .failed(.rejected))
+    #expect(client.finished.values.isEmpty)
+  }
+
+  @Test func paidVerificationWithFreeCurrentTierIsRetryableNotInactive() async {
+    var client = FakeStoreClient()
+    client.purchaseAttempt = PurchaseAttempt(productID: Self.plus.id, state: .verified(transactionID: "tx-6"))
+    // Server verified paid, but the current-tier re-read fell back to free
+    // (transient read error): unconfirmed and unfinished for retry.
+    let outcome = await coordinator(client: client, tierSource: FakeTierSource(tier: .free))
+      .purchase(product: Self.plus, userId: Self.userId)
+    #expect(outcome == .failed(.entitlementUnconfirmed))
+    #expect(client.finished.values.isEmpty)
+  }
+
+  @Test func freeVerificationWithPaidCurrentTierIsRetryableNotVerified() async {
+    var client = FakeStoreClient()
+    client.entitlements = [PurchaseAttempt(productID: Self.plus.id, state: .verified(transactionID: "tx-7"))]
+    let verifier = FakeVerifier(
+      result: .success(PurchaseVerification(tier: .free, lifecycle: .expired)))
+    // This transaction verified free while current tier is paid (another
+    // chain): not a successful restore of this transaction.
+    let outcome = await coordinator(client: client, verifier: verifier, tierSource: FakeTierSource(tier: .max))
+      .restore(userId: Self.userId)
+    #expect(outcome == .failed(.entitlementUnconfirmed))
     #expect(client.finished.values.isEmpty)
   }
 

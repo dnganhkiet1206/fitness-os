@@ -59,6 +59,7 @@ public struct PurchaseCoordinator: Sendable {
   /// the paywall can mark a missing tier unavailable instead of pricing it
   /// from sample data. Duplicate product ids from StoreKit keep the first.
   public func loadCatalogue() async -> Result<StoreCatalogue, PurchaseFailure> {
+    if config.hasDuplicateProductIDs { return .failure(.invalidConfiguration) }
     guard config.isConfigured else { return .failure(.notConfigured) }
     do {
       let products = try await client.products(for: config.productIDs)
@@ -153,8 +154,17 @@ public struct PurchaseCoordinator: Sendable {
     guard Self.isValidTransactionID(transactionID) else { return .failed(.unverified) }
     do {
       let verification = try await verifier.verify(transactionID: transactionID)
-      await client.finish(transactionID: transactionID)
       let tier = await tierSource.currentTier()
+      // The two server reads must agree on paid vs free before anything is
+      // reported or finished. `currentTier()` falls back to free on a
+      // transient read error, so paid verification + free current tier is
+      // unconfirmed, not inactive; symmetrically, free verification + paid
+      // current tier (another chain) is not this transaction succeeding.
+      // Leave the transaction unfinished so reconcile/restore retries.
+      guard verification.tier.isPaid == tier.isPaid else {
+        return .failed(.entitlementUnconfirmed)
+      }
+      await client.finish(transactionID: transactionID)
       // Success means paid access now, proven by the server — a verified
       // but expired/revoked/billing-retry transaction is not a purchase.
       guard tier.isPaid else { return .inactive(verification.lifecycle) }

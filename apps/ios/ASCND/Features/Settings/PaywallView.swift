@@ -637,6 +637,8 @@ struct PaywallView: View {
       }
     case .nothingToRestore: String(localized: "paywall.error.nothingToRestore")
     case .rejected: String(localized: "paywall.error.rejected")
+    case .invalidConfiguration: String(localized: "paywall.error.invalidConfiguration")
+    case .entitlementUnconfirmed: String(localized: "paywall.error.verificationFailed")
     }
   }
 

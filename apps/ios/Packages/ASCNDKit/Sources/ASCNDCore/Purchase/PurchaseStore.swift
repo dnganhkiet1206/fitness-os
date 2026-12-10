@@ -180,6 +180,16 @@ public enum PurchaseFailure: Sendable, Hashable, Error {
   /// khoản khác, chuỗi giao dịch không hợp lệ, Sandbox trên Production).
   /// Thử lại nguyên trạng không bao giờ đổi kết quả.
   case rejected
+  /// Product ids are configured but invalid (Plus and Max share one id).
+  /// Distinct from `notConfigured`: the store was meant to open, so the
+  /// paywall shows unavailable — never sample prices.
+  case invalidConfiguration
+  /// Server verification and the re-read current tier disagree on paid vs
+  /// free (e.g. verification paid but a transient `current_tier()` read fell
+  /// back to free, or verification free while current tier is paid). Neither
+  /// success nor inactive may be reported; the transaction is left
+  /// unfinished so reconcile/restore can retry.
+  case entitlementUnconfirmed
 }
 
 /// What to do with a background StoreKit transaction after verification.

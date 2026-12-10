@@ -31,7 +31,14 @@ public struct StoreProductConfig: Sendable, Hashable {
   /// Ít nhất một ID đã cấu hình và hai gói không dùng chung một ID (server
   /// B1 cũng từ chối config trùng). Trùng ID → chưa mở bán, không đoán gói.
   public var isConfigured: Bool {
-    (plusProductID != nil || maxProductID != nil) && plusProductID != maxProductID
+    (plusProductID != nil || maxProductID != nil) && !hasDuplicateProductIDs
+  }
+
+  /// Both tiers configured with the same product id — a configuration error,
+  /// not an unopened store: the paywall must show unavailable, never sample
+  /// prices (sample prices are only for no product id configured at all).
+  public var hasDuplicateProductIDs: Bool {
+    plusProductID != nil && plusProductID == maxProductID
   }
 
   /// Các gói đã cấu hình ID — catalogue thiếu một trong số này là partial.

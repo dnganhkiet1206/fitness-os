@@ -31,16 +31,17 @@ actor StoreKitClient: PurchaseStoreClient {
     return products.map { product in
       StoreProduct(
         id: product.id, displayName: product.displayName, displayPrice: product.displayPrice,
-        period: product.subscription.map { sub in
-          let unit: StoreProduct.Period.Unit =
+        period: product.subscription.flatMap { sub in
+          // Unknown future unit: no period claim at all, never guess a month.
+          let unit: StoreProduct.Period.Unit? =
             switch sub.subscriptionPeriod.unit {
             case .day: .day
             case .week: .week
             case .month: .month
             case .year: .year
-            @unknown default: .month
+            @unknown default: nil
             }
-          return StoreProduct.Period(unit: unit, value: sub.subscriptionPeriod.value)
+          return unit.map { StoreProduct.Period(unit: $0, value: sub.subscriptionPeriod.value) }
         })
     }
   }

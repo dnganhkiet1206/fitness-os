@@ -81639,6 +81639,29 @@
         }
       }
     },
+    "paywall.error.invalidConfiguration": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plans are unavailable right now. Please try again later."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gói hiện chưa khả dụng. Hãy thử lại sau."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los planes no están disponibles ahora. Inténtalo más tarde."
+          }
+        }
+      }
+    },
     "paywall.error.notConfigured": {
       "extractionState": "manual",
       "localizations": {
