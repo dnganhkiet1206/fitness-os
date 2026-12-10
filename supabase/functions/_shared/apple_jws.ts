@@ -93,7 +93,7 @@ export function configuredAppAppleId(env: AppleEnv): number | undefined {
     }
     return undefined;
   }
-  const value = Number(raw);
+  const value = /^[0-9]+$/.test(raw) ? Number(raw) : Number.NaN;
   if (!Number.isSafeInteger(value) || value <= 0) {
     throw new AppleConfigurationError(
       "APPLE_APP_ID must be a positive integer",

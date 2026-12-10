@@ -5,9 +5,11 @@ import {
 } from "https://deno.land/std@0.168.0/testing/asserts.ts";
 import {
   type AppleTransaction,
+  AppleConfigurationError,
   AppleIndeterminateError,
   AppleUnavailableError,
   appleEnvironmentFrom,
+  appleFetchJson,
   appleResponseJson,
   appleStateChronology,
   entitlementFromProductConfig,
@@ -16,6 +18,7 @@ import {
   subscriptionEntryFromAppleBody,
   subscriptionLifecycle,
   tierForProductConfig,
+  trimmedAppleConfig,
   validateAppleTransactionChain,
 } from "./apple.ts";
 
@@ -429,5 +432,101 @@ Deno.test("present-but-malformed signedDate poisons chronology", () => {
   assertEquals(
     appleStateChronology(tx({ signedDate: now - 1000 }), { signedDate: undefined }, now),
     new Date(now - 1000).toISOString(),
+  );
+});
+
+
+Deno.test("Apple config values are trimmed; blank or spaced values are configuration errors", () => {
+  assertEquals(trimmedAppleConfig("APPLE_KEY_ID", "  ABC123 \n"), "ABC123");
+  for (const bad of [undefined, "", "   ", "AB C", "a\tb"]) {
+    assertThrows(
+      () => trimmedAppleConfig("APPLE_KEY_ID", bad),
+      AppleConfigurationError,
+    );
+  }
+  // Product config: trimmed ends map, embedded whitespace is unconfigured.
+  assertEquals(tierForProductConfig(PLUS, ` ${PLUS} `, MAX), "plus");
+  assertEquals(tierForProductConfig(PLUS, "com.example. plus", MAX), "unconfigured");
+});
+
+Deno.test("Apple redirect and oversized responses are classified, never followed or buffered", async () => {
+  await assertRejects(
+    () =>
+      appleResponseJson(
+        new Response(null, {
+          status: 302,
+          headers: { location: "https://example.invalid/" },
+        }),
+        "transactions/production",
+      ),
+    AppleUnavailableError,
+  );
+  await assertRejects(
+    () =>
+      appleResponseJson(
+        new Response(JSON.stringify({ signedTransactionInfo: "x".repeat(2048) }), {
+          status: 200,
+        }),
+        "transactions/production",
+        { maxBytes: 1024 },
+      ),
+    AppleIndeterminateError,
+  );
+  await assertRejects(
+    () =>
+      appleResponseJson(
+        new Response("{}", {
+          status: 200,
+          headers: { "content-length": "99999999" },
+        }),
+        "transactions/production",
+        { maxBytes: 1024 },
+      ),
+    AppleIndeterminateError,
+  );
+});
+
+Deno.test("appleFetchJson refuses redirects, sends bearer once, classifies timeout/unreachable", async () => {
+  let seenInit: RequestInit | undefined;
+  const okFetch = ((_url: string, init?: RequestInit) => {
+    seenInit = init;
+    return Promise.resolve(
+      new Response(JSON.stringify({ signedTransactionInfo: "jws" }), { status: 200 }),
+    );
+  }) as typeof fetch;
+  assertEquals(
+    await appleFetchJson("https://api.storekit.itunes.apple.com/x", "jwt", "transactions/production", {
+      fetchFn: okFetch,
+    }),
+    { signedTransactionInfo: "jws" },
+  );
+  assertEquals(seenInit?.redirect, "manual");
+  assertEquals(
+    (seenInit?.headers as Record<string, string>).Authorization,
+    "Bearer jwt",
+  );
+
+  const hangFetch = ((_url: string, init?: RequestInit) =>
+    new Promise<Response>((_resolve, reject) => {
+      init?.signal?.addEventListener("abort", () =>
+        reject(new DOMException("aborted", "AbortError")));
+    })) as typeof fetch;
+  await assertRejects(
+    () =>
+      appleFetchJson("https://api.storekit.itunes.apple.com/x", "jwt", "transactions/production", {
+        fetchFn: hangFetch,
+        timeoutMs: 10,
+      }),
+    AppleUnavailableError,
+  );
+
+  const downFetch = (() =>
+    Promise.reject(new TypeError("network down"))) as typeof fetch;
+  await assertRejects(
+    () =>
+      appleFetchJson("https://api.storekit.itunes.apple.com/x", "jwt", "transactions/production", {
+        fetchFn: downFetch,
+      }),
+    AppleUnavailableError,
   );
 });

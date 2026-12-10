@@ -4,13 +4,13 @@ import { DATA_SLOT, fillData, forSpanish, slot } from "../_shared/prompt-slots.t
 import { appLang, markRule, stripBeforeMark } from "../_shared/answer.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
-import { aiGate, corsHeaders, json, localDate, meterStream, opaque, postOnly, quotaExceeded, readJsonBody, readResponseTextCapped, recordTokens, markProviderOutcome, releaseHandlerFailure, releaseProviderFailure, requireUser } from "../_shared/guard.ts";
+import { aiGate, corsHeaders, json, localDate, meterStream, opaque, postOnly, quotaExceeded, readJsonBody, readResponseTextCapped, recordTokens, markProviderOutcome, releaseHandlerFailure, releaseProviderFailure, requireUser, waitUntilBackground } from "../_shared/guard.ts";
 import { recoveryMeasured } from "../_shared/readiness.ts";
 import { exerciseProgress } from "../_shared/progress.ts";
 import { asleepMinutes } from "../_shared/sleep.ts";
 import { readWaterUnit, showWater, type WaterUnit, waterRule } from "../_shared/water.ts";
 import { allergyRule, buildProfileContext, streakDays, todayPlan, waterByDay } from "./context.ts";
-import { capByteStream, capPromptValue, capText, fitWholeItems, truncateUtf8, utf8Bytes } from "../_shared/caps.ts";
+import { capByteStream, capPromptValue, capText, disconnectAwareStream, fitWholeItems, truncateUtf8, utf8Bytes } from "../_shared/caps.ts";
 
 /** Output ceiling. Unbounded generation is an unbounded bill.
     21/10: 1024 cut answers mid-sentence — the default model (gemini-3-flash)
@@ -531,6 +531,15 @@ ${allergyRule("vi")}`;
     }
 
     providerDispatched = true;
+    /* Client disconnect aborts the provider request (headers and streaming
+       body) and cancels metering; the reservation is then held uncertain,
+       never settled from a partial stream. `req.signal` covers disconnects
+       the runtime reports on the request; the response-stream wrapper
+       below covers downstream cancellation after headers. */
+    const disconnect = new AbortController();
+    const onReqAbort = () => disconnect.abort();
+    if (req.signal?.aborted) disconnect.abort();
+    else req.signal?.addEventListener("abort", onReqAbort, { once: true });
     const outcome = await callAI({
         messages: [
           { role: "system", content: systemContent },
@@ -542,7 +551,7 @@ ${allergyRule("vi")}`;
            `usage` khi có cờ này; không có nó thì một cuộc trò chuyện dài không
            bao giờ được tính, và đó đúng là những cuộc tốn nhất. */
         stream_options: { include_usage: true },
-    }, { maxBytes: MAX_PROMPT_BYTES });
+    }, { maxBytes: MAX_PROMPT_BYTES, signal: disconnect.signal });
     markProviderOutcome(reservation, outcome);
     if (outcome.kind === "too_large" || outcome.kind === "no_provider") providerDispatched = false;
 
@@ -604,12 +613,20 @@ ${allergyRule("vi")}`;
       return opaque(new Error(`stream response has no body (${response.status})`), "ai_incomplete", 502);
     }
     const [toClient, toMeter] = response.body.tee();
-    meterStream(supabase, "ai-coach", toMeter, gate);
+    /* Metering runs past the response: register it with EdgeRuntime so the
+       isolate is not recycled before the settle/uncertain RPC lands. */
+    waitUntilBackground(
+      meterStream(supabase, "ai-coach", toMeter, gate, { signal: disconnect.signal }),
+    );
 
     // Bỏ phần nháp suy nghĩ đứng trước dấu mốc (18/10) — `toMeter` vẫn đếm đủ.
-    return new Response(capByteStream(toClient.pipeThrough(stripBeforeMark()), 1024 * 1024), {
-      headers: { ...corsHeaders, "Content-Type": "text/event-stream" },
-    });
+    return new Response(
+      disconnectAwareStream(
+        capByteStream(toClient.pipeThrough(stripBeforeMark()), 1024 * 1024),
+        () => disconnect.abort(),
+      ),
+      { headers: { ...corsHeaders, "Content-Type": "text/event-stream" } },
+    );
   } catch (e) {
     await releaseHandlerFailure(reservation, providerDispatched);
     console.error("ai-coach error:", e);

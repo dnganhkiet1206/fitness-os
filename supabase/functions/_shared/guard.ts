@@ -384,6 +384,29 @@ export async function aiGate(
   return denied;
 }
 
+/**
+ * Claim one fixed-window rate-limit attempt (limits hardcoded in SQL by
+ * bucket shape). Fails closed: an RPC error is "unavailable", never a
+ * silent pass — callers answer 429 when limited, 503 when unavailable
+ * (webhook: Apple retries) instead of spending Apple API quota uncounted.
+ */
+export type RateLimitClaim = "allowed" | "limited" | "unavailable";
+export async function claimRateLimit(bucket: string): Promise<RateLimitClaim> {
+  try {
+    const { data, error } = await serviceClient().rpc("claim_edge_rate_limit", {
+      p_bucket: bucket,
+    });
+    if (error) {
+      console.error(`claim_edge_rate_limit failed (${error.message}) — refusing`);
+      return "unavailable";
+    }
+    return data === true ? "allowed" : "limited";
+  } catch (e) {
+    console.error("claim_edge_rate_limit failed", e instanceof Error ? e.message : String(e));
+    return "unavailable";
+  }
+}
+
 async function accountingRpc(name: string, args: Record<string, unknown>): Promise<string | null> {
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
@@ -444,6 +467,7 @@ export function providerFailureOutcome(
   if (outcome.kind === "no_provider") return { outcome: "known_failed", errorCode: "provider_unavailable" };
   if (outcome.kind === "too_large") return { outcome: "known_failed", errorCode: "prompt_too_large" };
   if (outcome.kind === "unreachable") return { outcome: "uncertain", errorCode: "provider_unreachable" };
+  if (outcome.kind === "aborted") return { outcome: "uncertain", errorCode: "client_disconnected" };
   const status = outcome.response.status;
   if (outcome.uncertainAttempt || status === 408 || status >= 500) {
     return { outcome: "uncertain", errorCode: "provider_uncertain" };
@@ -647,28 +671,79 @@ export async function aiPayload(
  * nhưng một bên khác có thể gửi tổng luỹ tiến qua từng chunk, và trong cả hai
  * cách thì con số cuối là con số đúng.
  */
+export interface MeterStreamOptions {
+  /** Client disconnect: cancels metering and marks the hold uncertain. */
+  signal?: AbortSignal;
+  /** Test seams; production settles/releases through the accounting RPCs. */
+  onSettle?: (tokens: number) => Promise<void>;
+  onUncertain?: (errorCode: string) => Promise<void>;
+}
+
+/**
+ * Keep background accounting alive past the response on Supabase Edge
+ * Runtime. Without `waitUntil` the isolate may be frozen/recycled once the
+ * client stream ends, losing the settle/release RPC and stranding the
+ * reservation until expiry reconciliation. Outside Edge Runtime (local
+ * Deno/Node harnesses) there is no such registry, so this is a no-op and the
+ * promise simply runs to completion in-process.
+ */
+export function waitUntilBackground(
+  promise: Promise<unknown>,
+  runtime?: { waitUntil?: (p: Promise<unknown>) => void },
+): void {
+  const rt = runtime ??
+    (globalThis as { EdgeRuntime?: { waitUntil?: (p: Promise<unknown>) => void } })
+      .EdgeRuntime;
+  try {
+    rt?.waitUntil?.(promise);
+  } catch (e) {
+    console.error("EdgeRuntime.waitUntil failed", e);
+  }
+}
+
 export function meterStream(
   supabase: SupabaseClient,
   kind: string,
   stream: ReadableStream<Uint8Array>,
   reservation: AiReservation,
-): void {
-  (async () => {
+  opts: MeterStreamOptions = {},
+): Promise<void> {
+  return (async () => {
+    const settle = opts.onSettle ??
+      ((tokens: number) => recordTokens(supabase, kind, tokens, reservation));
+    const uncertain = opts.onUncertain ??
+      ((errorCode: string) => releaseReservation(reservation, "uncertain", errorCode));
     const reader = stream.getReader();
     const decoder = new TextDecoder();
     let buffer = "";
     let total = 0;
     let seenBytes = 0;
+    let completed = false;
+    let failure: string | null = null;
+    const onAbort = () => {
+      if (!completed) void reader.cancel().catch(() => {});
+    };
+    if (opts.signal?.aborted) failure = "client_disconnected";
+    else opts.signal?.addEventListener("abort", onAbort, { once: true });
     try {
       for (;;) {
+        if (failure) break;
         const { done, value } = await reader.read();
-        if (done) break;
+        if (done) {
+          // A cancel (disconnect/abort) also resolves read() as done; only
+          // an un-aborted done is a completed provider stream.
+          if (opts.signal?.aborted) failure = "client_disconnected";
+          else completed = true;
+          break;
+        }
         seenBytes += value.byteLength;
         // Output is bounded by max_tokens; the wire is bounded here. A stream
         // past the ceiling (or one endless SSE line) is abandoned for
-        // metering instead of buffered without limit.
+        // metering instead of buffered without limit — and its partial
+        // usage is never settled as if it were the whole bill.
         if (seenBytes > 1024 * 1024 || buffer.length > 64 * 1024) {
           console.error(`meterStream ${kind} exceeded stream cap`);
+          failure = "stream_cap_exceeded";
           await reader.cancel().catch(() => {});
           break;
         }
@@ -677,6 +752,13 @@ export function meterStream(
         buffer = lines.pop() ?? "";
         if (buffer.length > 64 * 1024) {
           console.error(`meterStream ${kind} exceeded line cap`);
+          failure = "stream_cap_exceeded";
+          await reader.cancel().catch(() => {});
+          break;
+        }
+        if (lines.some((line) => line.length > 64 * 1024)) {
+          console.error(`meterStream ${kind} exceeded line cap`);
+          failure = "stream_cap_exceeded";
           await reader.cancel().catch(() => {});
           break;
         }
@@ -694,11 +776,33 @@ export function meterStream(
       }
     } catch (e) {
       console.error(`meterStream ${kind}`, e);
+      failure = opts.signal?.aborted ? "client_disconnected" : "stream_error";
+    } finally {
+      opts.signal?.removeEventListener("abort", onAbort);
+      try {
+        reader.releaseLock();
+      } catch { /* already released by cancel */ }
+    }
+    if (completed && buffer.startsWith("data: ")) {
+      // Final usage line without a trailing newline.
+      try {
+        const n = tokensOf(JSON.parse(buffer.slice(6).trim()));
+        if (n > 0) total = n;
+      } catch { /* not a usage chunk */ }
+    }
+    if (!completed) {
+      /* Disconnect, cap, or a broken stream: the provider may have billed
+         an amount this reader never saw (usage arrives in the final
+         chunk). Keep the full hold as uncertain/anomaly — settling the
+         partial total, or releasing as known_failed, would refund money
+         that may already have been spent. */
+      await uncertain(failure ?? "stream_error");
+      return;
     }
     /* `total === 0` nghĩa là dòng đã chảy hết mà chưa từng có chunk `usage`.
        Đó KHÔNG phải "cuộc trò chuyện này không tốn gì" — xem `recordTokens`.
        Gọi nó với 0 để đúng một chỗ nói ra câu ấy, thay vì hai chỗ. */
-    await recordTokens(supabase, kind, total, reservation);
+    await settle(total);
   })();
 }
 
