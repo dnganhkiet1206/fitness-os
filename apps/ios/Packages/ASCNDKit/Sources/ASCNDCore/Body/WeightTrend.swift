@@ -33,6 +33,11 @@ public enum WeightTrend {
       case .all: nil
       }
     }
+
+    /// Whether this presentation range goes beyond the free 90-day window.
+    public var requiresLongTrends: Bool {
+      days.map { $0 > WeightTrend.summaryDays } ?? true
+    }
   }
 
   /// Ngày chuẩn của "toàn bộ lịch sử" (`useWeightHistory(3650)`).

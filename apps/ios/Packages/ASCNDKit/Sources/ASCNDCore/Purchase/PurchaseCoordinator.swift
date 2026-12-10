@@ -59,7 +59,9 @@ public struct PurchaseCoordinator: Sendable {
   /// the paywall can mark a missing tier unavailable instead of pricing it
   /// from sample data. Duplicate product ids from StoreKit keep the first.
   public func loadCatalogue() async -> Result<StoreCatalogue, PurchaseFailure> {
-    if config.hasDuplicateProductIDs { return .failure(.invalidConfiguration) }
+    if config.hasDuplicateProductIDs || config.hasPartialProductIDs {
+      return .failure(.invalidConfiguration)
+    }
     guard config.isConfigured else { return .failure(.notConfigured) }
     do {
       let products = try await client.products(for: config.productIDs)

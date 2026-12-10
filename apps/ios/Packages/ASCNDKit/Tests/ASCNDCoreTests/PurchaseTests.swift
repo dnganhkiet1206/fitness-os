@@ -75,8 +75,10 @@ struct PurchaseTests {
   @Test func emptyConfigIsNotConfigured() {
     #expect(!StoreProductConfig(plus: nil, max: nil).isConfigured)
     #expect(!StoreProductConfig(plus: "", max: "   ").isConfigured)
-    #expect(StoreProductConfig(plus: "ascnd.plus", max: nil).isConfigured)
-    #expect(StoreProductConfig(plus: nil, max: "ascnd.max").productIDs == ["ascnd.max"])
+    #expect(!StoreProductConfig(plus: "ascnd.plus", max: nil).isConfigured)
+    #expect(StoreProductConfig(plus: "ascnd.plus", max: nil).hasPartialProductIDs)
+    #expect(StoreProductConfig(plus: nil, max: "ascnd.max").productIDs == [])
+    #expect(StoreProductConfig(plus: "ascnd.plus", max: "ascnd.max").isConfigured)
   }
 
   @Test func configTrimsIDs() {
@@ -274,6 +276,20 @@ struct PurchaseTests {
     // unopened store — the paywall must not fall back to sample prices.
     #expect(config.hasDuplicateProductIDs)
     #expect(await coordinator(config: config).loadCatalogue() == .failure(.invalidConfiguration))
+  }
+
+  @Test func partialProductConfigIsInvalidLikeServer() async {
+    for config in [
+      StoreProductConfig(plus: "ascnd.plus", max: nil),
+      StoreProductConfig(plus: nil, max: "ascnd.max"),
+    ] {
+      #expect(!config.isConfigured)
+      #expect(config.hasPartialProductIDs)
+      #expect(config.productIDs == [])
+      #expect(config.tier(for: "ascnd.plus") == nil)
+      #expect(config.tier(for: "ascnd.max") == nil)
+      #expect(await coordinator(config: config).loadCatalogue() == .failure(.invalidConfiguration))
+    }
   }
 
   @Test func partialCatalogueNamesMissingTier() async {

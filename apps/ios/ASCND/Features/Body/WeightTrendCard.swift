@@ -24,6 +24,8 @@ struct WeightTrendCard: View {
   @Environment(\.locale) private var locale
   @Environment(ProfileBook.self) private var profile: ProfileBook?
   @State private var range: WeightTrend.Range = .all
+  @State private var access = PlanAccess.shared
+  @State private var lockedLongTrends = false
   @State private var editingGoal = false
   @State private var showsAll = false
   /// Số lần cân hiện khi thu gọn.
@@ -33,6 +35,17 @@ struct WeightTrendCard: View {
 
   /// Xám thép = màu cân nặng ở Hôm nay (14/10).
   static let tint = DS.Color.metricSteel.swiftUI
+
+  /// Long-range presentation is the Plus benefit; raw entries below and
+  /// privacy export remain available regardless of tier.
+  private var longTrendsLocked: Bool {
+    if case .locked = access.access(.longTrends) { return true }
+    return false
+  }
+
+  private var effectiveRange: WeightTrend.Range {
+    range.requiresLongTrends && longTrendsLocked ? .month : range
+  }
 
   var body: some View {
     VStack(alignment: .leading, spacing: DS.Spacing.md) {
@@ -47,7 +60,7 @@ struct WeightTrendCard: View {
           .font(DS.TextStyle.footnote)
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
       case .ready(let all):
-        chart(WeightTrend.filter(all, range: range, today: book.today))
+        chart(WeightTrend.filter(all, range: effectiveRange, today: book.today))
         rangePicker
         goalRow
         bmi
@@ -62,6 +75,7 @@ struct WeightTrendCard: View {
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
     }
+    .sheet(isPresented: $lockedLongTrends) { LockedFeatureView(feature: .longTrends) }
 
     if case .ready(let all) = book.phase, !all.isEmpty { logList(WeightTrend.entries(all)) }
   }
@@ -197,7 +211,7 @@ struct WeightTrendCard: View {
         // Đang kéo trên biểu đồ: số lớn là của ngày đang chỉ, dòng dưới là
         // ngày + chênh lệch với lần cân trước (như Sức khoẻ / Chứng khoán) —
         // không có nhãn nổi đè lên đường.
-        let all = WeightTrend.filter(book.all, range: range, today: book.today)
+        let all = WeightTrend.filter(book.all, range: effectiveRange, today: book.today)
         if let p = scrubbed(all) {
           (Text(verbatim: Self.number(unit.convert(p.kg)))
             .font(DS.TextStyle.number(32, .largeTitle).weight(.bold))
@@ -267,21 +281,38 @@ struct WeightTrendCard: View {
   private var rangePicker: some View {
     HStack(spacing: 4) {
       ForEach(WeightTrend.Range.allCases, id: \.self) { r in
-        let on = range == r
+        let locked = r.requiresLongTrends && longTrendsLocked
+        let on = effectiveRange == r
         Button {
-          withAnimation(DSMotion.animation(DSMotion.selection, reduceMotion: reduceMotion)) { range = r }
+          if locked {
+            lockedLongTrends = true
+          } else {
+            withAnimation(DSMotion.animation(DSMotion.selection, reduceMotion: reduceMotion)) { range = r }
+          }
         } label: {
-          Text(Self.rangeLabel(r))
-            .font(DS.TextStyle.footnote.weight(.semibold))
-            .foregroundStyle(on ? Self.tint : DS.Color.mutedForeground.swiftUI)
-            .frame(maxWidth: .infinity, minHeight: 36)
-            .background(on ? Self.tint.opacity(0.14) : .clear, in: Capsule())
+          HStack(spacing: 3) {
+            Text(Self.rangeLabel(r))
+            if locked {
+              Image(systemName: "lock.fill")
+                .font(.system(size: 9, weight: .bold))
+                .accessibilityHidden(true)
+            }
+          }
+          .font(DS.TextStyle.footnote.weight(.semibold))
+          .foregroundStyle(on ? Self.tint : DS.Color.mutedForeground.swiftUI)
+          .frame(maxWidth: .infinity, minHeight: 36)
+          .background(on ? Self.tint.opacity(0.14) : .clear, in: Capsule())
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(
+          Text(
+            verbatim: locked
+              ? "\(Self.rangeLabel(r)), \(String(localized: "locked.title \(PremiumFeature.longTrends.requiredTier.localizedName)"))"
+              : Self.rangeLabel(r)))
         .accessibilityAddTraits(on ? .isSelected : [])
       }
     }
-    .dsHaptic(.selection, trigger: range)
+    .dsHaptic(.selection, trigger: effectiveRange)
   }
 
   // MARK: - BMI

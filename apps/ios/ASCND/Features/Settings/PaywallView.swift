@@ -7,8 +7,8 @@ import SwiftUI
 ///
 /// - Hai gói Plus / Max đặt cạnh nhau; một bảng so sánh bên dưới. Chạm một gói thì cột của
 ///   gói đó sáng lên và nút mua đổi theo.
-/// - Quyền lợi lấy từ `TierPlan` / `PremiumFeature` — chỉ những gì app có hoặc đã ghi rõ
-///   điều kiện (3D chỉ khi lên bản Release).
+/// - Quyền lợi lấy từ `TierPlan.advertisedFeatures` — chỉ những gì bản
+///   Release giao được hôm nay; 3D Debug không được quảng cáo là quyền lợi Max.
 /// - Cửa hàng chưa mở (chưa có product ID): hiện giá GIẢ ĐỊNH, có nút Tháng / Năm và nhãn
 ///   "Giá giả định · cửa hàng chưa mở"; nút mua tắt. Có product thật: tên và giá do StoreKit
 ///   trả về, không hardcode, không có nút Tháng / Năm (mỗi gói một product).
@@ -331,7 +331,6 @@ struct PaywallView: View {
       Row(id: "bodyCheck", icon: "figure.stand", label: String(localized: "paywall.v2.f.bodyCheck"), plus: "✓", max: "✓"),
       Row(id: "weekly", icon: "wand.and.sparkles", label: String(localized: "paywall.v2.f.weekly"), plus: "✓", max: "✓"),
       Row(id: "trends", icon: "chart.line.uptrend.xyaxis", label: String(localized: "paywall.v2.f.trends"), plus: "✓", max: "✓"),
-      Row(id: "3d", icon: "cube.transparent", label: String(localized: "paywall.v2.f.3d"), plus: nil, max: "✓"),
     ]
   }
 
