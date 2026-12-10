@@ -26,9 +26,13 @@ Source-only. Not deployed; no production migration run.
 - `current_tier()` resolves dynamically, so a Max chain expiring sooner
   than a Plus chain yields Max → Plus → Free by time alone.
 - Historical paid projection with no applied ledger state (bundle never
-  stored, B3) is preserved as a resolver candidate and can outrank a
-  lower chain; it stops being preserved once its own chain is observed.
-  No bundle is guessed and no ownership is reassigned.
+  stored, B3) is preserved as a resolver candidate in dedicated
+  `historical_*` columns on `entitlements`, independent of the projection
+  row, so a shorter-lived higher/same tier chain overwriting the
+  projection cannot erase it: Max (short) over historical Plus (long)
+  falls back to Plus when Max ends, and same-tier lifetime (null expiry)
+  outlasts a shorter same-tier chain. It stops being preserved once its
+  own chain is observed. No bundle is guessed, no ownership reassigned.
 
 ## Resolution matrix
 
@@ -43,20 +47,25 @@ Source-only. Not deployed; no production migration run.
 | Sandbox Max | Production Plus | Plus (sandbox blocked) |
 | Historical Max (unresolved) | Active Plus | Max (preserved) |
 | Historical Max, own chain observed expired | Active Plus | Plus |
+| Historical Plus (long) | Max (short, then expires) | Max → Plus |
+| Historical Plus (lifetime) | Plus (short, then expires) | Plus |
 
 ## Migration
 
 `20261210010000_phase_d2b_cross_chain_entitlement.sql`: adds
-`resolve_apple_entitlement(uuid)` (revoked from PUBLIC/anon/authenticated,
-service-role only), replaces `current_tier()` and
-`apply_apple_entitlement(...)` (same signature/grants). No new tables,
-no data backfill, no credits changes. Deploy coupling: apply with the
+`historical_tier`/`historical_store_txn_id`/`historical_expires_at` to
+`entitlements` (backfilled only from a paid Apple projection whose chain
+has no applied ledger state), adds `resolve_apple_entitlement(uuid)`
+(revoked from PUBLIC/anon/authenticated, service-role only), replaces
+`current_tier()` and `apply_apple_entitlement(...)` (same
+signature/grants). No new tables, no credits changes. Deploy coupling: apply with the
 existing B4-02 billing functions; handlers are unchanged.
 
 ## Tests
 
 - `bash supabase/tests/core/run.sh` — PASS locally, including
-  cross-chain expire/revoke, historical preservation, resolver privileges,
+  cross-chain expire/revoke, historical preservation incl. independent
+  storage fallback (long Plus vs short Max, same-tier lifetime), resolver privileges,
   and true multi-session concurrency scenarios A–G (G: concurrent
   Max-expire + Plus-renew in separate psql sessions ends Plus).
 - CI on exact PR head: see PR.

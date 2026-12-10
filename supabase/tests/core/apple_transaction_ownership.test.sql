@@ -260,6 +260,79 @@ BEGIN
   END IF;
 END $$;
 
+-- D.2-B historical candidate independent storage: a longer historical
+-- Plus must survive a shorter Max chain overwriting the projection, and
+-- fall back to Plus when Max ends; same-tier lifetime (null expiry) must
+-- survive a shorter same-tier chain.
+INSERT INTO auth.users(id) VALUES
+  ('eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee'),
+  ('ffffffff-ffff-ffff-ffff-ffffffffffff')
+ON CONFLICT DO NOTHING;
+INSERT INTO public.entitlements(user_id,tier,store,store_txn_id,expires_at)
+VALUES ('eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee','plus','apple','orig-hist-plus-long',
+        TIMESTAMPTZ '2031-01-01+00'),
+       ('ffffffff-ffff-ffff-ffff-ffffffffffff','plus','apple','orig-hist-plus-life',
+        NULL)
+ON CONFLICT (user_id) DO UPDATE SET tier=EXCLUDED.tier,store='apple',
+  store_txn_id=EXCLUDED.store_txn_id,expires_at=EXCLUDED.expires_at,
+  historical_tier=NULL,historical_store_txn_id=NULL,historical_expires_at=NULL;
+DO $$
+DECLARE result text;
+BEGIN
+  PERFORM set_config('request.jwt.claim.sub',
+    'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee', true);
+  result := public.apply_apple_entitlement(
+    'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee','com.example.app','production','orig-max-short',
+    'max',TIMESTAMPTZ '2030-06-01+00',true,'tx-max-short',now());
+  IF result <> 'applied' THEN RAISE EXCEPTION 'D.2-B hist-plus max-short: %',result; END IF;
+  IF public.current_tier() <> 'max' THEN
+    RAISE EXCEPTION 'D.2-B shorter Max did not outrank historical Plus';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.entitlements
+                 WHERE user_id='eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee'
+                   AND tier='max' AND store_txn_id='orig-max-short'
+                   AND historical_tier='plus'
+                   AND historical_store_txn_id='orig-hist-plus-long'
+                   AND historical_expires_at=TIMESTAMPTZ '2031-01-01+00') THEN
+    RAISE EXCEPTION 'D.2-B historical Plus not stored independently';
+  END IF;
+  result := public.apply_apple_entitlement(
+    'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee','com.example.app','production','orig-max-short',
+    'free',NULL,false,'tx-max-short',now() + interval '1 minute');
+  IF result <> 'applied' THEN RAISE EXCEPTION 'D.2-B max-short expire: %',result; END IF;
+  IF public.current_tier() <> 'plus' THEN
+    RAISE EXCEPTION 'D.2-B no fallback to historical Plus after Max expiry';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.entitlements
+                 WHERE user_id='eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee'
+                   AND tier='plus' AND store_txn_id='orig-hist-plus-long'
+                   AND expires_at=TIMESTAMPTZ '2031-01-01+00') THEN
+    RAISE EXCEPTION 'D.2-B fallback projection is not historical Plus';
+  END IF;
+
+  PERFORM set_config('request.jwt.claim.sub',
+    'ffffffff-ffff-ffff-ffff-ffffffffffff', true);
+  result := public.apply_apple_entitlement(
+    'ffffffff-ffff-ffff-ffff-ffffffffffff','com.example.app','production','orig-plus-short',
+    'plus',TIMESTAMPTZ '2030-06-01+00',true,'tx-plus-short',now());
+  IF result <> 'applied' THEN RAISE EXCEPTION 'D.2-B hist-life plus-short: %',result; END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.entitlements
+                 WHERE user_id='ffffffff-ffff-ffff-ffff-ffffffffffff'
+                   AND tier='plus' AND expires_at IS NULL
+                   AND historical_tier='plus'
+                   AND historical_store_txn_id='orig-hist-plus-life'
+                   AND historical_expires_at IS NULL) THEN
+    RAISE EXCEPTION 'D.2-B same-tier lifetime historical Plus not preserved';
+  END IF;
+  result := public.apply_apple_entitlement(
+    'ffffffff-ffff-ffff-ffff-ffffffffffff','com.example.app','production','orig-plus-short',
+    'free',NULL,false,'tx-plus-short',now() + interval '1 minute');
+  IF result <> 'applied' THEN RAISE EXCEPTION 'D.2-B plus-short expire: %',result; END IF;
+  IF public.current_tier() <> 'plus' THEN
+    RAISE EXCEPTION 'D.2-B lifetime historical Plus lost after same-tier expiry';
+  END IF;
+END $$;
+
 -- Account deletion preserves the lock as NULL and NULL never reclaims.
 DELETE FROM auth.users WHERE id='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
 DO $$
