@@ -7,7 +7,7 @@ thư mục nào chỉ còn là lịch sử. Đổi vai trò một thư mục th�
 | Folder | Status | What it is (EN) | Là gì (VI) |
 |---|---|---|---|
 | `apps/ios/` | **Live — the product** | Native iOS app, watch app, widgets, local Swift packages. Start: `apps/ios/README.en.md` | App iOS native, app đồng hồ, widget, gói Swift. Bắt đầu: `apps/ios/README.md` |
-| `supabase/migrations/` | **Live** | Database schema and RLS (104 migrations, applied in order; never edit an applied one) | Schema và RLS; không sửa migration đã áp |
+| `supabase/migrations/` | **Live** | Database schema and RLS (114 migrations, applied in order; never edit an applied one) | Schema và RLS; không sửa migration đã áp |
 | `supabase/functions/` | **Live** | 12 Deno Edge Functions (AI, food scan, body check, purchases, account deletion) | Edge Function |
 | `supabase/tests/` | **Live (CI)** | SQL test suites + mutation runners | Bộ test SQL + bộ phá thử |
 | `apps/site/` | **Live** | Static support / legal / landing site required by the App Store (en/vi/es) | Trang hỗ trợ, pháp lý, landing tĩnh |

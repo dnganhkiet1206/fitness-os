@@ -4,6 +4,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.119.0";
 import {
   type AppleTransaction,
   AppleConfigurationError,
+  AppleIndeterminateError,
   AppleUnavailableError,
   appleEnvironment,
   appleStateChronology,
@@ -285,6 +286,14 @@ serve(async (req) => {
     if (e instanceof AppleUnavailableError) {
       console.error("store-webhook:", e.message);
       return json({ error: "Store unavailable" }, 503);
+    }
+    /* Apple answered 200 with an unusable body (malformed JSON, missing
+       signed payload, no matching subscription entry): indeterminate, so
+       nothing was written and Apple must resend rather than the event
+       being acknowledged as "not found" or decided from a stale period. */
+    if (e instanceof AppleIndeterminateError) {
+      console.warn("billing_event category=indeterminate_apple_response");
+      return json({ error: "Subscription state unavailable; retry notification" }, 503);
     }
     /* The detail goes to the log, not to the caller. Anyone on the internet can
        reach this handler, and `Apple credentials not configured` — which is

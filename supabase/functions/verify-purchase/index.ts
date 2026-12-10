@@ -3,6 +3,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.119.0";
 
 import {
   AppleConfigurationError,
+  AppleIndeterminateError,
   AppleUnavailableError,
   appleEnvironment,
   appleStateChronology,
@@ -190,6 +191,14 @@ serve(async (req) => {
     if (e instanceof AppleUnavailableError) {
       console.error("verify-purchase:", e.message);
       return json({ error: "Could not reach the App Store. Please try again." }, 503);
+    }
+    /* Apple answered 200 with an unusable body (malformed JSON, missing
+       signed payload, no matching subscription entry): indeterminate, so
+       nothing was written and the client retries instead of being told the
+       purchase does not exist. */
+    if (e instanceof AppleIndeterminateError) {
+      console.warn("billing_event category=indeterminate_apple_response");
+      return json({ error: "Subscription state unavailable; retry verification" }, 503);
     }
     console.error("billing_event category=transient_failure", e instanceof Error ? e.name : "unknown");
     return json({ error: "Internal error" }, 500);

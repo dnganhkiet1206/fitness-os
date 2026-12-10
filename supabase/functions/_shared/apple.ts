@@ -81,6 +81,24 @@ export class AppleUnavailableError extends Error {
 }
 
 /**
+ * Apple answered 200 but the body cannot be trusted as an entitlement fact:
+ * malformed JSON, a missing signed payload, or a subscription response with
+ * no entry for the chain that was asked about. That is indeterminate, not
+ * "not found" and not a licence to fall back to an older transaction —
+ * handlers answer 503 and write nothing, so the observation is retried.
+ *
+ * Apple trả 200 nhưng thân phản hồi không dùng làm bằng chứng entitlement
+ * được (JSON hỏng, thiếu signed payload, không có entry khớp chain): handler
+ * trả 503, không ghi gì, để quan sát được thử lại.
+ */
+export class AppleIndeterminateError extends Error {
+  constructor(where: string, reason: string) {
+    super(`App Store Server API ${where} indeterminate: ${reason}`);
+    this.name = "AppleIndeterminateError";
+  }
+}
+
+/**
  * The one Apple environment this backend is allowed to accept.
  *
  * Sandbox and Production are separate trust domains. A backend must declare
@@ -225,10 +243,94 @@ async function appleJwt(): Promise<string> {
 }
 
 /**
+ * The JSON body of an App Store Server API response, or `null` for 404 only.
+ *
+ * 404 is the one answer that means "no such thing". A non-2xx host could not
+ * answer (unavailable), and a 200 whose body is not JSON answered something
+ * unusable (indeterminate); neither may be read as `null`, because callers
+ * treat `null` as a fact about the purchase.
+ */
+export async function appleResponseJson(
+  res: Response,
+  where: string,
+): Promise<unknown | null> {
+  if (res.status === 404) return null;
+  if (!res.ok) {
+    console.error("App Store Server API", where, res.status);
+    throw new AppleUnavailableError(where, res.status);
+  }
+  try {
+    return await res.json();
+  } catch {
+    throw new AppleIndeterminateError(where, "malformed JSON body");
+  }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/**
+ * The signed transaction payload inside a 200 body. Missing, blank, or
+ * non-string is indeterminate: the transaction was asked about and Apple
+ * claimed to answer, so this is not the 404 "no such transaction" fact.
+ */
+export function signedTransactionFromAppleBody(body: unknown, where: string): string {
+  const signed = isRecord(body) ? body.signedTransactionInfo : undefined;
+  if (typeof signed !== "string" || signed.trim() === "") {
+    throw new AppleIndeterminateError(where, "missing signedTransactionInfo");
+  }
+  return signed;
+}
+
+/**
+ * The subscription-status entry for exactly the chain that was asked about.
+ *
+ * A 200 with no matching entry, a structurally malformed body, or a matching
+ * entry without its signed transaction is indeterminate. Returning `null`
+ * here would make the caller fall back to the (possibly stale) transaction
+ * the event named; only the endpoint's 404 may mean "not a subscription".
+ */
+export function subscriptionEntryFromAppleBody(
+  body: unknown,
+  originalTransactionId: string,
+  where: string,
+): SubscriptionStatus {
+  if (!isRecord(body) || !Array.isArray(body.data)) {
+    throw new AppleIndeterminateError(where, "malformed subscription status body");
+  }
+  for (const group of body.data) {
+    if (
+      !isRecord(group) ||
+      (group.lastTransactions !== undefined && !Array.isArray(group.lastTransactions))
+    ) {
+      throw new AppleIndeterminateError(where, "malformed subscription group");
+    }
+    for (const entry of group.lastTransactions ?? []) {
+      if (!isRecord(entry)) {
+        throw new AppleIndeterminateError(where, "malformed subscription entry");
+      }
+      if (entry.originalTransactionId !== originalTransactionId) continue;
+      const signed = entry.signedTransactionInfo;
+      if (typeof signed !== "string" || signed.trim() === "") {
+        throw new AppleIndeterminateError(where, "matching entry missing signedTransactionInfo");
+      }
+      const renewal = entry.signedRenewalInfo;
+      if (renewal !== undefined && (typeof renewal !== "string" || renewal.trim() === "")) {
+        throw new AppleIndeterminateError(where, "matching entry malformed signedRenewalInfo");
+      }
+      return entry as SubscriptionStatus;
+    }
+  }
+  throw new AppleIndeterminateError(where, "no subscription entry for original transaction");
+}
+
+/**
  * Everything Apple knows about one transaction, fetched over TLS.
  *
  * Only the one environment this backend declared is consulted. `null` means
- * that host said 404; a host that could not answer throws instead.
+ * that host said 404; a host that could not answer, or answered a malformed
+ * 200, throws instead.
  */
 export async function fetchTransaction(transactionId: string): Promise<AppleTransaction | null> {
   const env = appleEnvironment();
@@ -236,14 +338,9 @@ export async function fetchTransaction(transactionId: string): Promise<AppleTran
   const res = await fetch(`${HOSTS[env]}/inApps/v1/transactions/${encodeURIComponent(transactionId)}`, {
     headers: { Authorization: `Bearer ${jwt}` },
   });
-  if (res.status === 404) return null;
-  if (!res.ok) {
-    console.error("App Store Server API", env, res.status);
-    throw new AppleUnavailableError(`transactions/${env}`, res.status);
-  }
-  const body = await res.json();
-  const signed = typeof body?.signedTransactionInfo === "string" ? body.signedTransactionInfo : "";
-  if (!signed) return null;
+  const body = await appleResponseJson(res, `transactions/${env}`);
+  if (body === null) return null;
+  const signed = signedTransactionFromAppleBody(body, `transactions/${env}`);
   // B4-02: verified (chain, bundle, environment) before any claim is read.
   const tx = await appleJwsVerifier(env, configuredBundleId())
     .verifyTransaction<AppleTransaction>(signed);
@@ -302,27 +399,18 @@ export async function fetchSubscriptionState(
   /* 404 is an answer: this product has no subscription status, so it is not a
      subscription, and the caller falls back to the transaction it already has.
      Anything else is not an answer — falling back on it writes down a period
-     Apple never said was current. */
-  if (res.status === 404) return null;
-  if (!res.ok) {
-    console.error("App Store subscription status", env, res.status);
-    throw new AppleUnavailableError(`subscriptions/${env}`, res.status);
-  }
-  const body = await res.json();
-  const groups: { lastTransactions?: SubscriptionStatus[] }[] = body?.data ?? [];
-  for (const group of groups) {
-    for (const entry of group.lastTransactions ?? []) {
-      if (entry.originalTransactionId !== originalTransactionId) continue;
-      if (!entry.signedTransactionInfo) continue;
-      const verifier = appleJwsVerifier(env, configuredBundleId());
-      const tx = await verifier.verifyTransaction<AppleTransaction>(entry.signedTransactionInfo);
-      const renewalInfo = entry.signedRenewalInfo
-        ? await verifier.verifyRenewalInfo<AppleRenewalInfo>(entry.signedRenewalInfo)
-        : undefined;
-      return { tx: { ...tx, environment: env }, status: entry.status, renewalInfo };
-    }
-  }
-  return null;
+     Apple never said was current. A malformed 200 (bad JSON, no entry for
+     this chain, missing signed payload) is indeterminate, never that
+     fallback. */
+  const body = await appleResponseJson(res, `subscriptions/${env}`);
+  if (body === null) return null;
+  const entry = subscriptionEntryFromAppleBody(body, originalTransactionId, `subscriptions/${env}`);
+  const verifier = appleJwsVerifier(env, configuredBundleId());
+  const tx = await verifier.verifyTransaction<AppleTransaction>(entry.signedTransactionInfo!);
+  const renewalInfo = entry.signedRenewalInfo
+    ? await verifier.verifyRenewalInfo<AppleRenewalInfo>(entry.signedRenewalInfo)
+    : undefined;
+  return { tx: { ...tx, environment: env }, status: entry.status, renewalInfo };
 }
 
 /**
@@ -442,18 +530,60 @@ export type EntitlementDecision =
   | "unknown_product"
   | "indeterminate";
 
+/**
+ * Whether an Apple millisecond date can be acted on at all.
+ *
+ * Signed payloads are verified, but a verified payload can still carry a
+ * date this backend must not write down: NaN/Infinity (which the old
+ * truthiness checks read as "absent" or crashed `toISOString()`), a
+ * pre-2020 value (the RPC's own chronology floor; this app sold nothing
+ * then), or an expiry absurdly far ahead, which is a lifetime grant by
+ * another name. Any of those is indeterminate — preserve the prior
+ * entitlement and retry — never a grant and never a downgrade to free.
+ * Expiry may legitimately sit years ahead (annual plan plus grace), so its
+ * ceiling is generous; event dates (revocation, purchase, signed) may only
+ * sit within clock skew ahead of now.
+ */
+const APPLE_DATE_MIN_MS = Date.UTC(2020, 0, 1);
+const APPLE_EXPIRY_MAX_AHEAD_MS = 5 * 366 * 86_400_000;
+const APPLE_EVENT_MAX_AHEAD_MS = 86_400_000;
+
+function isReasonableAppleDate(
+  value: unknown,
+  now: number,
+  maxAheadMs: number,
+): value is number {
+  return typeof value === "number" && Number.isFinite(value) &&
+    value >= APPLE_DATE_MIN_MS && value <= now + maxAheadMs;
+}
+
 export function entitlementFromProductConfig(
   tx: AppleTransaction,
   plusProductId: string | undefined,
   maxProductId: string | undefined,
+  now = Date.now(),
 ): EntitlementDecision {
   /* Product identity is checked before revocation/expiry: an unmapped or
      incompletely configured product must not modify an existing entitlement,
      even if this particular transaction is revoked or expired. */
   const tier = tierForProductConfig(tx.productId, plusProductId, maxProductId);
   if (tier === "unconfigured" || tier === "unknown_product") return tier;
-  if (tx.revocationDate) return null;
-  if (tx.expiresDate && tx.expiresDate <= Date.now()) return null;
+  if (
+    tx.purchaseDate !== undefined &&
+    !isReasonableAppleDate(tx.purchaseDate, now, APPLE_EVENT_MAX_AHEAD_MS)
+  ) return "indeterminate";
+  if (tx.revocationDate !== undefined) {
+    if (!isReasonableAppleDate(tx.revocationDate, now, APPLE_EVENT_MAX_AHEAD_MS)) {
+      return "indeterminate";
+    }
+    return null;
+  }
+  if (tx.expiresDate !== undefined) {
+    if (!isReasonableAppleDate(tx.expiresDate, now, APPLE_EXPIRY_MAX_AHEAD_MS)) {
+      return "indeterminate";
+    }
+    if (tx.expiresDate <= now) return null;
+  }
   /*
     ── a subscription with no expiry is not a lifetime membership ──
 
@@ -502,17 +632,29 @@ export function entitlementFromSubscriptionState(
   const tier = tierForProductConfig(tx.productId, plusProductId, maxProductId);
   if (tier === "unconfigured" || tier === "unknown_product") return tier;
 
-  if (tx.revocationDate || status === 5) return null;
-  if (status !== undefined && ![1, 2, 3, 4, 5].includes(status)) return "indeterminate";
+  /* Malformed dates are indeterminate before any status shortcut: a NaN
+     revocationDate must not read as "revoked" (free) or as "absent"
+     (grant), and an unreasonable expiry must not be written down. */
+  if (
+    (tx.purchaseDate !== undefined &&
+      !isReasonableAppleDate(tx.purchaseDate, now, APPLE_EVENT_MAX_AHEAD_MS)) ||
+    (tx.revocationDate !== undefined &&
+      !isReasonableAppleDate(tx.revocationDate, now, APPLE_EVENT_MAX_AHEAD_MS)) ||
+    (tx.expiresDate !== undefined &&
+      !isReasonableAppleDate(tx.expiresDate, now, APPLE_EXPIRY_MAX_AHEAD_MS))
+  ) return "indeterminate";
+
+  if (tx.revocationDate !== undefined || status === 5) return null;
+  if (status !== undefined && (!Number.isInteger(status) || ![1, 2, 3, 4, 5].includes(status))) {
+    return "indeterminate";
+  }
   if (status === 2) return null;
 
   if (status === 4) {
     const graceExpiry = renewalInfo?.gracePeriodExpiresDate;
     if (
-      typeof tx.expiresDate !== "number" ||
-      !Number.isFinite(tx.expiresDate) ||
-      typeof graceExpiry !== "number" ||
-      !Number.isFinite(graceExpiry)
+      tx.expiresDate === undefined ||
+      !isReasonableAppleDate(graceExpiry, now, APPLE_EXPIRY_MAX_AHEAD_MS)
     ) {
       return "indeterminate";
     }
@@ -522,6 +664,7 @@ export function entitlementFromSubscriptionState(
       { ...tx, expiresDate: effectiveExpiry },
       plusProductId,
       maxProductId,
+      now,
     );
   }
 
@@ -534,7 +677,7 @@ export function entitlementFromSubscriptionState(
   // For status 1 this also preserves cancelled-but-active subscriptions.
   // For status 3, the existing transaction expiry is the paid-through limit;
   // billing retry alone is not an entitlement extension.
-  return entitlementFromProductConfig(tx, plusProductId, maxProductId);
+  return entitlementFromProductConfig(tx, plusProductId, maxProductId, now);
 }
 
 /** Client-facing lifecycle name for an Apple subscription status (Phase C).
@@ -544,7 +687,10 @@ export function subscriptionLifecycle(
   status: number | undefined,
   tx: AppleTransaction,
 ): "active" | "grace_period" | "billing_retry" | "expired" | "revoked" | "inactive" {
-  if (tx.revocationDate || status === 5) return "revoked";
+  if (
+    (typeof tx.revocationDate === "number" && Number.isFinite(tx.revocationDate) &&
+      tx.revocationDate > 0) || status === 5
+  ) return "revoked";
   switch (status) {
     case 1: return "active";
     case 2: return "expired";
@@ -589,11 +735,17 @@ export function appleStateChronology(
   renewalInfo?: AppleRenewalInfo,
   now = Date.now(),
 ): string | null {
-  const candidates = [current.signedDate, renewalInfo?.signedDate]
-    .filter((v): v is number => typeof v === "number" && Number.isFinite(v) && v > 0);
-  if (candidates.length === 0) return null;
-  const latest = Math.max(...candidates);
-  // A far-future watermark would poison the chain's ordering permanently.
-  if (latest > now + 86_400_000) return null;
+  /* A present-but-malformed signedDate (non-finite, pre-2020, far future)
+     poisons the whole observation rather than being silently dropped in
+     favour of the other payload: partially trusted chronology could order
+     this state against the watermark wrongly. A far-future watermark would
+     poison the chain's ordering permanently. */
+  const present = [current.signedDate, renewalInfo?.signedDate]
+    .filter((v) => v !== undefined);
+  if (present.length === 0) return null;
+  if (!present.every((v) => isReasonableAppleDate(v, now, APPLE_EVENT_MAX_AHEAD_MS))) {
+    return null;
+  }
+  const latest = Math.max(...(present as number[]));
   return new Date(latest).toISOString();
 }
