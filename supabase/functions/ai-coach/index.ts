@@ -4,7 +4,7 @@ import { DATA_SLOT, fillData, forSpanish, slot } from "../_shared/prompt-slots.t
 import { appLang, markRule, stripBeforeMark } from "../_shared/answer.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
-import { aiGate, corsHeaders, json, localDate, meterStream, opaque, postOnly, quotaExceeded, readJsonBody, readResponseTextCapped, recordTokens, markProviderOutcome, releaseHandlerFailure, releaseProviderFailure, requireUser, waitUntilBackground } from "../_shared/guard.ts";
+import { aiGate, corsHeaders, json, localDate, meterStream, opaque, postOnly, quotaExceeded, readJsonBody, readResponseTextCapped, recordTokens, markProviderOutcome, providerAttemptRecorder, releaseHandlerFailure, releaseProviderFailure, requireUser, waitUntilBackground } from "../_shared/guard.ts";
 import { recoveryMeasured } from "../_shared/readiness.ts";
 import { exerciseProgress } from "../_shared/progress.ts";
 import { asleepMinutes } from "../_shared/sleep.ts";
@@ -551,9 +551,10 @@ ${allergyRule("vi")}`;
            `usage` khi có cờ này; không có nó thì một cuộc trò chuyện dài không
            bao giờ được tính, và đó đúng là những cuộc tốn nhất. */
         stream_options: { include_usage: true },
-    }, { maxBytes: MAX_PROMPT_BYTES, signal: disconnect.signal });
+    }, { maxBytes: MAX_PROMPT_BYTES, signal: disconnect.signal, attemptRecorder: providerAttemptRecorder(gate) });
     markProviderOutcome(reservation, outcome);
-    if (outcome.kind === "too_large" || outcome.kind === "no_provider") providerDispatched = false;
+    if (outcome.kind === "too_large" || outcome.kind === "no_provider" ||
+        (outcome.kind === "evidence_unavailable" && !outcome.uncertainAttempt)) providerDispatched = false;
 
     /* `outcome` không có response: chưa cấu hình (chưa gửi) hoặc không liên lạc được (có thể đã gửi) — releaseProviderFailure phân loại hai ca; khác hẳn với
        "bên nào đó trả lỗi". Cổng cũ hỏi `if (!AI_KEY)`, và câu đó nay sai: thiếu

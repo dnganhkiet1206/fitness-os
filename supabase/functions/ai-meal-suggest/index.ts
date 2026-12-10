@@ -3,7 +3,7 @@ import { capPromptValue } from "../_shared/caps.ts";
 import { DATA_SLOT, fillData, forSpanish } from "../_shared/prompt-slots.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
-import { aiGate, aiPayload, corsHeaders, json, localDate, oneOf, opaque, quotaExceeded, postOnly, readJsonBody, readResponseTextCapped, markProviderOutcome, releaseHandlerFailure, releaseProviderFailure, requireUser, toolArgs } from "../_shared/guard.ts";
+import { aiGate, aiPayload, corsHeaders, json, localDate, oneOf, opaque, quotaExceeded, postOnly, readJsonBody, readResponseTextCapped, markProviderOutcome, providerAttemptRecorder, releaseHandlerFailure, releaseProviderFailure, requireUser, toolArgs } from "../_shared/guard.ts";
 import { localHour } from "../_shared/sleep.ts";
 
 /** Output ceiling — the reply is a short list of meals. */
@@ -187,9 +187,10 @@ NGUYÊN TẮC:
           },
         ],
         tool_choice: { type: "function", function: { name: "suggest_meals" } },
-    }, { maxBytes: MAX_PROMPT_BYTES });
+    }, { maxBytes: MAX_PROMPT_BYTES, attemptRecorder: providerAttemptRecorder(gate) });
     markProviderOutcome(reservation, outcome);
-    if (outcome.kind === "too_large" || outcome.kind === "no_provider") providerDispatched = false;
+    if (outcome.kind === "too_large" || outcome.kind === "no_provider" ||
+        (outcome.kind === "evidence_unavailable" && !outcome.uncertainAttempt)) providerDispatched = false;
 
     /* `outcome` không có response: chưa cấu hình (chưa gửi) hoặc không liên lạc được (có thể đã gửi) — releaseProviderFailure phân loại hai ca; khác hẳn với
        "bên nào đó trả lỗi". Cổng cũ hỏi `if (!AI_KEY)`, và câu đó nay sai: thiếu

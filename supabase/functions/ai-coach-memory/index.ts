@@ -3,7 +3,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.119.0";
 import { capText, fitWholeItems, truncateUtf8, utf8Bytes } from "../_shared/caps.ts";
 
-import { aiGate, aiPayload, corsHeaders, dbServiceKey, dbUrl, json, opaque, postOnly, quotaExceeded, readJsonBody, readResponseTextCapped, markProviderOutcome, releaseHandlerFailure, releaseProviderFailure, requireUser } from "../_shared/guard.ts";
+import { aiGate, aiPayload, corsHeaders, dbServiceKey, dbUrl, json, opaque, postOnly, quotaExceeded, readJsonBody, readResponseTextCapped, markProviderOutcome, providerAttemptRecorder, releaseHandlerFailure, releaseProviderFailure, requireUser } from "../_shared/guard.ts";
 
 /**
  * What the coach should still know next week.
@@ -337,9 +337,10 @@ serve(async (req) => {
            reply truncated, the JSON failed to parse, and memory quietly stopped
            updating somewhere around the tenth fact. */
         max_tokens: 1200,
-    }, { maxBytes: MAX_PROMPT_BYTES });
+    }, { maxBytes: MAX_PROMPT_BYTES, attemptRecorder: providerAttemptRecorder(gate) });
     markProviderOutcome(reservation, outcome);
-    if (outcome.kind === "too_large" || outcome.kind === "no_provider") providerDispatched = false;
+    if (outcome.kind === "too_large" || outcome.kind === "no_provider" ||
+        (outcome.kind === "evidence_unavailable" && !outcome.uncertainAttempt)) providerDispatched = false;
 
     /*
       `outcome` không có response: chưa cấu hình (chưa gửi) hoặc không liên lạc được (có thể đã gửi) — releaseProviderFailure phân loại hai ca; khác hẳn với

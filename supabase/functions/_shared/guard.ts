@@ -22,7 +22,7 @@
  */
 
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.119.0";
-import type { AiCallOutcome } from "./ai.ts";
+import type { AiCallOutcome, ProviderAttemptRecorder, ProviderAttemptUpdate } from "./ai.ts";
 import { readResponseJsonCapped, readStreamCapped, utf8Bytes } from "./caps.ts";
 export { readResponseTextCapped } from "./caps.ts";
 
@@ -393,6 +393,8 @@ export interface AiReservation {
   reservedTokens: number;
   /** An earlier provider attempt may have been billed without answering. */
   uncertainAttempt: boolean;
+  /** Final provider attempt behind the returned response, for usage evidence. */
+  attemptId?: string | null;
 }
 
 function serviceClient(): SupabaseClient {
@@ -506,14 +508,112 @@ async function accountingRpc(name: string, args: Record<string, unknown>): Promi
   return null;
 }
 
+async function attemptRpc(
+  name: string,
+  args: Record<string, unknown>,
+): Promise<unknown | null> {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const { data, error } = await serviceClient().rpc(name, args);
+      if (!error) return data;
+      console.error(`${name} failed (${error.message}) attempt ${attempt + 1}`);
+    } catch (e) {
+      console.error(`${name} failed (${e instanceof Error ? e.message : String(e)}) attempt ${attempt + 1}`);
+    }
+  }
+  return null;
+}
+
+/**
+ * Service-role provider-attempt recorder for one reservation.
+ *
+ * The attempt UUID is generated once per dispatch and reused across RPC
+ * retries, so a lost RPC response cannot create a second evidence row.
+ * Evidence writes never change credits; begin/dispatching failure is
+ * fail-closed in callAI because an unrecorded dispatch cannot reconcile.
+ */
+export function providerAttemptRecorder(reservation: AiReservation): ProviderAttemptRecorder {
+  return {
+    async begin(evidence) {
+      if (!reservation.reservationId) return null;
+      const attemptId = crypto.randomUUID();
+      const data = await attemptRpc("begin_ai_provider_attempt", {
+        p_attempt_id: attemptId,
+        p_reservation_id: reservation.reservationId,
+        p_user_id: reservation.userId,
+        p_provider_slot: evidence.providerSlot,
+        p_provider_label: evidence.providerLabel,
+        p_model: evidence.model,
+      });
+      const row = Array.isArray(data) ? data[0] : data;
+      return row && (row.status === "created" || row.status === "duplicate")
+        ? String(row.attempt_id ?? attemptId)
+        : null;
+    },
+    async dispatching(attemptId) {
+      const result = await attemptRpc("mark_ai_provider_attempt_dispatching", {
+        p_attempt_id: attemptId,
+        p_user_id: reservation.userId,
+      });
+      return result === "dispatching" || result === "duplicate";
+    },
+    async finish(attemptId, update) {
+      await recordAttemptEvidence(reservation, attemptId, update);
+    },
+  };
+}
+
+async function recordAttemptEvidence(
+  reservation: AiReservation,
+  attemptId: string | null | undefined,
+  update: ProviderAttemptUpdate,
+): Promise<void> {
+  if (!attemptId) return;
+  const result = await attemptRpc("record_ai_provider_attempt_evidence", {
+    p_attempt_id: attemptId,
+    p_user_id: reservation.userId,
+    p_dispatch_state: update.dispatchState,
+    p_provider_request_id: update.providerRequestId ?? null,
+    p_http_status: update.httpStatus ?? null,
+    p_error_category: update.errorCategory ?? null,
+    p_prompt_tokens: update.promptTokens ?? null,
+    p_completion_tokens: update.completionTokens ?? null,
+    p_total_tokens: update.totalTokens ?? null,
+    p_usage_state: update.usageState ?? "unknown",
+    p_cost_state: update.costState ?? "unknown",
+    p_provider_cost_minor: update.providerCostMinor ?? null,
+    p_provider_cost_currency: update.providerCostCurrency ?? null,
+    p_evidence_ref: update.evidenceRef ?? null,
+  });
+  if (result !== "recorded") {
+    console.error(`provider attempt evidence unresolved ${reservation.kind}: ${String(result ?? "rpc_failed")}`);
+  }
+}
+
 /** Settle with trusted provider usage; missing usage becomes uncertain. */
+export interface ProviderUsageEvidence {
+  promptTokens?: number | null;
+  completionTokens?: number | null;
+  totalTokens?: number | null;
+}
+
 export async function recordTokens(
   _supabase: SupabaseClient,
   kind: string,
   tokens: number,
   reservation: AiReservation,
+  usage?: ProviderUsageEvidence,
 ): Promise<void> {
   if (!reservation.reservationId) return;
+  const totalTokens = Number.isFinite(tokens) && tokens > 0 ? Math.round(tokens) : null;
+  await recordAttemptEvidence(reservation, reservation.attemptId, {
+    dispatchState: "completed",
+    promptTokens: usage?.promptTokens ?? null,
+    completionTokens: usage?.completionTokens ?? null,
+    totalTokens: usage?.totalTokens ?? totalTokens,
+    usageState: totalTokens === null ? "unavailable" : "reported",
+    errorCategory: totalTokens === null ? "missing_usage" : null,
+  });
   if (reservation.uncertainAttempt) {
     // A fallback answered, but an earlier attempt may also have been billed
     // for an unknown amount. Settling only the fallback's usage would
@@ -552,6 +652,11 @@ export function providerFailureOutcome(
 ): { outcome: "known_failed" | "uncertain"; errorCode: string } {
   if (outcome.kind === "no_provider") return { outcome: "known_failed", errorCode: "provider_unavailable" };
   if (outcome.kind === "too_large") return { outcome: "known_failed", errorCode: "prompt_too_large" };
+  if (outcome.kind === "evidence_unavailable") {
+    return outcome.uncertainAttempt
+      ? { outcome: "uncertain", errorCode: "provider_uncertain" }
+      : { outcome: "known_failed", errorCode: "evidence_unavailable" };
+  }
   if (outcome.kind === "unreachable") return { outcome: "uncertain", errorCode: "provider_unreachable" };
   if (outcome.kind === "aborted") return { outcome: "uncertain", errorCode: "client_disconnected" };
   const status = outcome.response.status;
@@ -569,8 +674,9 @@ export function markProviderOutcome(
   reservation: AiReservation | null,
   outcome: AiCallOutcome,
 ): void {
-  if (reservation && outcome.kind === "response" && outcome.uncertainAttempt) {
-    reservation.uncertainAttempt = true;
+  if (reservation && outcome.kind === "response") {
+    reservation.attemptId = outcome.attemptId;
+    if (outcome.uncertainAttempt) reservation.uncertainAttempt = true;
   }
 }
 
@@ -687,6 +793,21 @@ export function tokensOf(payload: unknown): number {
   return Number.isFinite(n) && n > 0 ? n : 0;
 }
 
+export function usageOf(payload: unknown): ProviderUsageEvidence {
+  const u = (payload as {
+    usage?: { prompt_tokens?: unknown; completion_tokens?: unknown; total_tokens?: unknown };
+  })?.usage;
+  const value = (raw: unknown) => {
+    const n = Number(raw);
+    return Number.isFinite(n) && n >= 0 ? Math.round(n) : null;
+  };
+  return {
+    promptTokens: value(u?.prompt_tokens),
+    completionTokens: value(u?.completion_tokens),
+    totalTokens: value(u?.total_tokens),
+  };
+}
+
 /**
  * Thân của một câu trả lời AI, ĐÃ GHI SỔ — hoặc `null` nếu nó không phải JSON.
  *
@@ -734,7 +855,7 @@ export async function aiPayload(
     console.error(`ai body not json ${kind}`, res.status, res.headers.get("content-type"), e);
     return null;
   }
-  await recordTokens(supabase, kind, tokensOf(data), reservation);
+  await recordTokens(supabase, kind, tokensOf(data), reservation, usageOf(data));
   return data;
 }
 
@@ -798,7 +919,13 @@ export function meterStream(
     const settle = opts.onSettle ??
       ((tokens: number) => recordTokens(supabase, kind, tokens, reservation));
     const uncertain = opts.onUncertain ??
-      ((errorCode: string) => releaseReservation(reservation, "uncertain", errorCode));
+      (async (errorCode: string) => {
+        await recordAttemptEvidence(reservation, reservation.attemptId, {
+          dispatchState: "unknown",
+          errorCategory: errorCode,
+        });
+        await releaseReservation(reservation, "uncertain", errorCode);
+      });
     const reader = stream.getReader();
     const decoder = new TextDecoder();
     let buffer = "";
