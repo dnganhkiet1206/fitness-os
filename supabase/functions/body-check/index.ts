@@ -2,7 +2,7 @@ import { callAI } from "../_shared/ai.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
 import { clampBody, num } from "./clamp.ts";
-import { aiGate, aiPayload, corsHeaders, json, opaque, quotaExceeded, markProviderOutcome, releaseHandlerFailure, releaseProviderFailure, requireUser, toolArgs } from "../_shared/guard.ts";
+import { aiGate, aiPayload, corsHeaders, json, opaque, postOnly, quotaExceeded, readJsonBody, readResponseTextCapped, markProviderOutcome, releaseHandlerFailure, releaseProviderFailure, requireUser, toolArgs } from "../_shared/guard.ts";
 
 /**
  * AI body-fat ESTIMATE from one of the caller's own progress photos, written to `body_checks` (one
@@ -22,10 +22,14 @@ import { aiGate, aiPayload, corsHeaders, json, opaque, quotaExceeded, markProvid
 const MAX_TOKENS = 600;
 /** Như `scan-food`: ~3 MB JPEG. */
 const MAX_IMAGE_CHARS = 4_000_000;
+const MAX_BODY_BYTES = MAX_IMAGE_CHARS + 16 * 1024;
+const MAX_PROMPT_BYTES = 4_100_000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+  const method = postOnly(req);
+  if (method) return method;
 
   let reservation: Awaited<ReturnType<typeof aiGate>> | null = null;
   let providerDispatched = false;
@@ -35,7 +39,8 @@ serve(async (req) => {
     const { supabase, userId } = caller;
 
     // đọc và kiểm trước khi tính lượt (như scan-food: request hỏng không tốn lượt)
-    const body = await req.json();
+    const body = await readJsonBody(req, MAX_BODY_BYTES);
+    if (body instanceof Response) return body;
     const image_base64 = typeof body?.image_base64 === "string" ? body.image_base64 : "";
     const photo_id = typeof body?.photo_id === "string" && UUID.test(body.photo_id) ? body.photo_id : "";
     const lang = body?.lang === "en" ? "en" : body?.lang === "es" ? "es" : "vi";
@@ -109,15 +114,16 @@ Respond only by calling "estimate_body".`;
         tool_choice: { type: "function", function: { name: "estimate_body" } },
         max_tokens: MAX_TOKENS,
       },
-      { vision: true },
+      { vision: true, maxBytes: MAX_PROMPT_BYTES },
     );
     markProviderOutcome(reservation, outcome);
+    if (outcome.kind === "too_large" || outcome.kind === "no_provider") providerDispatched = false;
     const response = outcome.kind === "response" ? outcome.response : null;
     if (!response) { await releaseProviderFailure(reservation, outcome); return opaque(new Error("no ai provider configured"), "ai_unavailable"); }
     if (!response.ok) {
       await releaseProviderFailure(reservation, outcome);
       if (response.status === 429) return json({ error: "Rate limit exceeded, please try again later." }, 429);
-      console.error("AI gateway error:", response.status, await response.text());
+      console.error("AI gateway error:", response.status, await readResponseTextCapped(response));
       throw new Error(`AI gateway error: ${response.status}`);
     }
 

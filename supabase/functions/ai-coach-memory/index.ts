@@ -1,8 +1,9 @@
 import { callAI } from "../_shared/ai.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.119.0";
+import { capText, fitWholeItems, truncateUtf8, utf8Bytes } from "../_shared/caps.ts";
 
-import { aiGate, aiPayload, corsHeaders, dbServiceKey, dbUrl, json, opaque, quotaExceeded, markProviderOutcome, releaseHandlerFailure, releaseProviderFailure, requireUser } from "../_shared/guard.ts";
+import { aiGate, aiPayload, corsHeaders, dbServiceKey, dbUrl, json, opaque, postOnly, quotaExceeded, readJsonBody, readResponseTextCapped, markProviderOutcome, releaseHandlerFailure, releaseProviderFailure, requireUser } from "../_shared/guard.ts";
 
 /**
  * What the coach should still know next week.
@@ -62,6 +63,11 @@ const MAX_TURNS = 24;
 const MAX_CHARS = 1200;
 /** The table's own ceiling is 40; asking for more than this wastes tokens. */
 const MAX_FACTS = 40;
+const MAX_BODY_BYTES = 128 * 1024;
+/* Reservation is 16,384 tokens and output is capped at 1,200 below; a 14 KiB
+   serialized prompt keeps input+output inside that reservation with margin. */
+const MAX_PROMPT_BYTES = 14 * 1024;
+const MAX_FACTS_PROMPT_BYTES = 6 * 1024;
 
 /**
  * How much one conversation may delete.
@@ -246,6 +252,8 @@ Reply with JSON only:
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+  const method = postOnly(req);
+  if (method) return method;
 
   let reservation: Awaited<ReturnType<typeof aiGate>> | null = null;
   let providerDispatched = false;
@@ -254,7 +262,8 @@ serve(async (req) => {
     if (caller instanceof Response) return caller;
     const { userId, supabase } = caller;
 
-    const body = await req.json();
+    const body = await readJsonBody(req, MAX_BODY_BYTES);
+    if (body instanceof Response) return body;
     const turns = userTurns(body?.messages);
     /* One line is not a relationship. Below this there is nothing durable to
        learn and the call is pure cost. */
@@ -284,6 +293,30 @@ serve(async (req) => {
       .limit(MAX_FACTS);
     const onFile = (existing ?? []) as { id: string; kind: string; fact: string }[];
 
+    /*
+      Prompt budget: facts are included whole (confirm/drop must copy them
+      verbatim, so a truncated fact is omitted and therefore kept), then the
+      most recent turns fill what remains. DB kind/fact strings and client
+      turns can no longer push the serialized call past the reservation.
+    */
+    const factItems = onFile
+      .filter(({ fact }) => typeof fact === "string" && fact.length <= 300)
+      .map(({ kind, fact }) => JSON.stringify({ kind: capText(kind, 32) ?? "", fact }));
+    const factsPrompt = `[${fitWholeItems(factItems, MAX_FACTS_PROMPT_BYTES, ",").join(",")}]`;
+    const turnsBudget = Math.max(
+      0,
+      MAX_PROMPT_BYTES - utf8Bytes(PROMPT) - utf8Bytes(factsPrompt) - 512,
+    );
+    const recentTurns: string[] = [];
+    let turnsUsed = 0;
+    for (const turn of [...turns].reverse()) {
+      const item = `- ${truncateUtf8(turn, 1200)}`;
+      const extra = utf8Bytes(item) + (recentTurns.length ? 1 : 0);
+      if (turnsUsed + extra > turnsBudget) continue;
+      recentTurns.unshift(item);
+      turnsUsed += extra;
+    }
+
     providerDispatched = true;
     const outcome = await callAI({
         messages: [
@@ -294,8 +327,8 @@ serve(async (req) => {
               /* Only `kind` and `fact` — the id stays on this side. It is not
                  needed to reason about the text, and a row identifier that
                  never enters the prompt is one the model cannot get wrong. */
-              `FACTS ON FILE:\n${JSON.stringify(onFile.map(({ kind, fact }) => ({ kind, fact })))}\n\n` +
-              `THEIR MESSAGES:\n${turns.map((t) => `- ${t}`).join("\n")}`,
+              `FACTS ON FILE:\n${factsPrompt}\n\n` +
+              `THEIR MESSAGES:\n${recentTurns.join("\n")}`,
           },
         ],
         /* Enough for what one conversation changes, which is what is being
@@ -304,8 +337,9 @@ serve(async (req) => {
            reply truncated, the JSON failed to parse, and memory quietly stopped
            updating somewhere around the tenth fact. */
         max_tokens: 1200,
-    });
+    }, { maxBytes: MAX_PROMPT_BYTES });
     markProviderOutcome(reservation, outcome);
+    if (outcome.kind === "too_large" || outcome.kind === "no_provider") providerDispatched = false;
 
     /*
       `outcome` không có response: chưa cấu hình (chưa gửi) hoặc không liên lạc được (có thể đã gửi) — releaseProviderFailure phân loại hai ca; khác hẳn với
@@ -327,7 +361,7 @@ serve(async (req) => {
 
     if (!res.ok) {
       await releaseProviderFailure(reservation, outcome);
-      console.error("memory gateway error", res.status, await res.text());
+      console.error("memory gateway error", res.status, await readResponseTextCapped(res));
       return json({ error: "ai_unavailable" }, 502);
     }
 

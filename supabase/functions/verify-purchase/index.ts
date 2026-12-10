@@ -13,7 +13,7 @@ import {
   validateAppleTransactionChain,
 } from "../_shared/apple.ts";
 import { AppleJwsVerificationError } from "../_shared/apple_jws.ts";
-import { corsHeaders, json, requireUser } from "../_shared/guard.ts";
+import { corsHeaders, json, postOnly, readJsonBody, requireUser } from "../_shared/guard.ts";
 
 /**
  * The client says it bought something; this decides whether it did.
@@ -39,15 +39,20 @@ import { corsHeaders, json, requireUser } from "../_shared/guard.ts";
  * purchase too many times today", which is the worst possible thing to say to a
  * paying customer with a new phone.
  */
+const MAX_BODY_BYTES = 4096;
+
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+  const method = postOnly(req);
+  if (method) return method;
 
   try {
     const caller = await requireUser(req);
     if (caller instanceof Response) return caller;
     const { userId } = caller;
 
-    const body = await req.json();
+    const body = await readJsonBody(req, MAX_BODY_BYTES);
+    if (body instanceof Response) return body;
     const transactionId = typeof body?.transactionId === "string" ? body.transactionId.trim() : "";
     if (!transactionId || transactionId.length > 64) {
       return json({ error: "transactionId required" }, 400);

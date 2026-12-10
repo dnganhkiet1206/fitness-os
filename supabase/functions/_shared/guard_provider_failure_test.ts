@@ -22,6 +22,13 @@ Deno.test("no provider configured: known_failed (nothing was dispatched)", () =>
   });
 });
 
+Deno.test("prompt too large: known_failed (nothing was dispatched)", () => {
+  assertEquals(providerFailureOutcome({ kind: "too_large" }), {
+    outcome: "known_failed",
+    errorCode: "prompt_too_large",
+  });
+});
+
 Deno.test("unreachable/timeout: uncertain (provider may still bill)", () => {
   assertEquals(providerFailureOutcome({ kind: "unreachable" }), {
     outcome: "uncertain",

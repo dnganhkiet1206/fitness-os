@@ -17,7 +17,7 @@ import {
   appleJwsVerifier,
   signedPayloadHash,
 } from "../_shared/apple_jws.ts";
-import { corsHeaders, json, readJsonCapped } from "../_shared/guard.ts";
+import { corsHeaders, json, postOnly, readJsonCapped } from "../_shared/guard.ts";
 
 /**
  * Apple telling us something changed — a renewal, a cancellation, a refund.
@@ -74,7 +74,8 @@ const MAX_TXN_ID = 64;
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
-  if (req.method !== "POST") return json({ error: "POST only" }, 405);
+  const method = postOnly(req);
+  if (method) return method;
 
   try {
     /* A body that is not JSON did not come from Apple, and no number of retries

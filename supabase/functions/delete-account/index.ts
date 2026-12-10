@@ -2,7 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.119.0";
 
 import { revokeAppleGrantIfLinked } from "../_shared/apple-signin.ts";
-import { corsHeaders, json, requireUser } from "../_shared/guard.ts";
+import { corsHeaders, json, postOnly, readRequestBytes, requireUser } from "../_shared/guard.ts";
 import { recentStrongSignIn } from "../_shared/reauth.ts";
 
 /**
@@ -84,6 +84,8 @@ const MAX_BODY_BYTES = 4096;
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+  const method = postOnly(req);
+  if (method) return method;
 
   /* Flipped the moment anything is actually destroyed, so a later failure can
      say so rather than claim nothing happened. Declared out here because the
@@ -116,8 +118,8 @@ serve(async (req) => {
       anything is destroyed, and fenced off so it can never fail the
       deletion. The body is read best-effort for exactly one field, the
       token material revocation needs (`apple_authorization_code`); a body
-      that is absent, not JSON, or larger than `MAX_BODY_BYTES` simply means
-      no token was supplied. The identity still comes from the
+      that is absent or not JSON simply means no token was supplied; a body
+      larger than `MAX_BODY_BYTES` is refused 413 before anything is touched. The identity still comes from the
       Authorization header, never from the body — the field names a code to
       revoke, not a user — and the delete-account gate allows no other field
       to be read off it. (Master Audit 28/11, SEC-13: the raw
@@ -132,13 +134,17 @@ serve(async (req) => {
       the missing-secret / missing-token warnings fire.
     */
     let body: Record<string, unknown> = {};
-    /* Parsed only when the declared size is known and small: a code is a few
-       hundred bytes, and an unbounded `req.json()` would buffer whatever a
-       caller chose to send before anything looked at it. */
-    const declared = Number(req.headers.get("content-length"));
-    if (Number.isFinite(declared) && declared > 0 && declared <= MAX_BODY_BYTES) {
+    /* Stream-capped before Apple or any destructive RPC/storage call: a code
+       is a few hundred bytes, and a chunked body with no declared length gets
+       the same ceiling as a declared one. Oversized is a 413 with nothing
+       destroyed; absent/malformed JSON still simply means no token supplied. */
+    const rawBody = await readRequestBytes(req, MAX_BODY_BYTES);
+    if (rawBody instanceof Response) {
+      return json({ error: "payload_too_large", partial: false }, rawBody.status === 413 ? 413 : 400);
+    }
+    if (rawBody.byteLength > 0) {
       try {
-        const parsed: unknown = await req.json();
+        const parsed: unknown = JSON.parse(new TextDecoder().decode(rawBody));
         if (parsed && typeof parsed === "object") body = parsed as Record<string, unknown>;
       } catch {
         /* Not JSON: no Apple token supplied. */

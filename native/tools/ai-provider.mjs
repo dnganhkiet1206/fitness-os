@@ -44,9 +44,12 @@ try {
     { cwd: NATIVE, stdio: ['ignore', 'pipe', 'pipe'] });
 } catch { /* Tệp Deno: `Deno` chưa khai và import là URL. tsc kêu rồi vẫn emit. */ }
 
-const guardJs = path.join(out, 'guard.js');
-writeFileSync(guardJs, readFileSync(guardJs, 'utf8')
-  .replace(/require\("https:\/\/esm\.sh\/[^"]+"\)/g, 'require("./sb.cjs")'));
+for (const name of ['guard.js', 'ai.js']) {
+  const p = path.join(out, name);
+  writeFileSync(p, readFileSync(p, 'utf8')
+    .replace(/require\("https:\/\/esm\.sh\/[^"]+"\)/g, 'require("./sb.cjs")')
+    .replace(/require\("(\.[^"]*?)\.ts"\)/g, 'require("$1.js")'));
+}
 writeFileSync(path.join(out, 'sb.cjs'), 'module.exports = { createClient: () => ({ rpc: async (n,a) => globalThis.__accountingRpc ? globalThis.__accountingRpc(n,a) : ({ data: null, error: { message: "no accounting fake" } }) }) };');
 
 const req = createRequire(path.join(out, 'x.cjs'));

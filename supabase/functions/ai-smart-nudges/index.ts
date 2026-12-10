@@ -1,17 +1,22 @@
 import { callAI, promptLang } from "../_shared/ai.ts";
+import { capPromptValue } from "../_shared/caps.ts";
 import { DATA_SLOT, fillData, forSpanish } from "../_shared/prompt-slots.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
-import { aiGate, aiPayload, corsHeaders, json, localDate, opaque, quotaExceeded, readJsonBody, markProviderOutcome, releaseHandlerFailure, releaseProviderFailure, requireUser, toolArgs } from "../_shared/guard.ts";
+import { aiGate, aiPayload, corsHeaders, json, localDate, opaque, quotaExceeded, postOnly, readJsonBody, readResponseTextCapped, markProviderOutcome, releaseHandlerFailure, releaseProviderFailure, requireUser, toolArgs } from "../_shared/guard.ts";
 import { recoveryMeasured } from "../_shared/readiness.ts";
 import { asleepMinutes, localHour, SLEEP_COLUMNS } from "../_shared/sleep.ts";
 import { readWaterUnit, waterAmount, waterRule } from "../_shared/water.ts";
 
 /** Output ceiling — the reply is a handful of one-line nudges. */
 const MAX_TOKENS = 700;
+const MAX_BODY_BYTES = 16 * 1024;
+const MAX_PROMPT_BYTES = 14 * 1024;
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+  const method = postOnly(req);
+  if (method) return method;
 
   let reservation: Awaited<ReturnType<typeof aiGate>> | null = null;
   let providerDispatched = false;
@@ -27,7 +32,7 @@ serve(async (req) => {
       nothing — see the same note in `ai-coach`.
     */
     /* An unparseable body is a 400 here, not `{}` past the gate (SEC-19, `readJsonBody`). */
-    const body = await readJsonBody(req);
+    const body = await readJsonBody(req, MAX_BODY_BYTES);
     if (body instanceof Response) return body;
     const { lang: asked_lang = "vi", date, tzOffset, waterUnit } = body;
     /* Đơn vị nước của người dùng (27/10): "oz" → số nước gửi model bằng oz; app cũ
@@ -199,7 +204,7 @@ NGUYÊN TẮC QUAN TRỌNG:
 - Thời điểm theo current_hour: 5-10 giờ sáng → uống nước + protein; 11-17 giờ → bữa ăn, bước chân, tập; 18-21 giờ tối → đạm bữa tối, thả lỏng, ngủ sớm; 22-4 giờ đêm khuya → CHỈ nhắc ngủ và nghỉ (không bao giờ nhắc uống nước, ăn, đi bộ hay tập lúc đêm)
 - Không đưa lời khuyên y tế dưới bất kỳ hình thức nào
 - Mọi gợi ý viết bằng tiếng Việt
-${waterRule(water_unit, "vi")}`, asked_lang), JSON.stringify(ctx)),
+${waterRule(water_unit, "vi")}`, asked_lang), JSON.stringify(capPromptValue(ctx, { maxStringChars: 160, maxArrayItems: 12 }))),
           },
         ],
         tools: [
@@ -233,8 +238,9 @@ ${waterRule(water_unit, "vi")}`, asked_lang), JSON.stringify(ctx)),
           },
         ],
         tool_choice: { type: "function", function: { name: "generate_nudges" } },
-    });
+    }, { maxBytes: MAX_PROMPT_BYTES });
     markProviderOutcome(reservation, outcome);
+    if (outcome.kind === "too_large" || outcome.kind === "no_provider") providerDispatched = false;
 
     /* `outcome` không có response: chưa cấu hình (chưa gửi) hoặc không liên lạc được (có thể đã gửi) — releaseProviderFailure phân loại hai ca; khác hẳn với
        "bên nào đó trả lỗi". Cổng cũ hỏi `if (!AI_KEY)`, và câu đó nay sai: thiếu
@@ -254,7 +260,7 @@ ${waterRule(water_unit, "vi")}`, asked_lang), JSON.stringify(ctx)),
           status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
-      const t = await response.text();
+      const t = await readResponseTextCapped(response);
       console.error("AI error:", response.status, t);
       return new Response(JSON.stringify({ error: "ai_unavailable" }), {
         status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },

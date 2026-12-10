@@ -1,18 +1,23 @@
 import { callAI, promptLang } from "../_shared/ai.ts";
+import { capPromptValue } from "../_shared/caps.ts";
 import { DATA_SLOT, fillData, forSpanish } from "../_shared/prompt-slots.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
-import { aiGate, aiPayload, corsHeaders, json, localDate, oneOf, opaque, quotaExceeded, readJsonBody, markProviderOutcome, releaseHandlerFailure, releaseProviderFailure, requireUser, toolArgs } from "../_shared/guard.ts";
+import { aiGate, aiPayload, corsHeaders, json, localDate, oneOf, opaque, quotaExceeded, postOnly, readJsonBody, readResponseTextCapped, markProviderOutcome, releaseHandlerFailure, releaseProviderFailure, requireUser, toolArgs } from "../_shared/guard.ts";
 import { localHour } from "../_shared/sleep.ts";
 
 /** Output ceiling — the reply is a short list of meals. */
 const MAX_TOKENS = 900;
+const MAX_BODY_BYTES = 16 * 1024;
+const MAX_PROMPT_BYTES = 14 * 1024;
 
 /** The six `meal_type` values `log-meal.tsx` writes, plus the client's "any". */
 const MEAL_TYPES = ["breakfast", "lunch", "dinner", "snack", "preworkout", "postworkout", "any"] as const;
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+  const method = postOnly(req);
+  if (method) return method;
 
   let reservation: Awaited<ReturnType<typeof aiGate>> | null = null;
   let providerDispatched = false;
@@ -28,7 +33,7 @@ serve(async (req) => {
       nothing — see the same note in `ai-coach`.
     */
     /* An unparseable body is a 400 here, not `{}` past the gate (SEC-19, `readJsonBody`). */
-    const body = await readJsonBody(req);
+    const body = await readJsonBody(req, MAX_BODY_BYTES);
     if (body instanceof Response) return body;
     const { meal_type, lang: asked_lang = "vi", date, tzOffset } = body;
     // es → nhánh tiếng Anh, đổi sang tiếng Tây Ban Nha khi gửi (`forSpanish`).
@@ -144,7 +149,7 @@ NGUYÊN TẮC:
 - Phù hợp với thời điểm trong ngày; nếu current_hour là null thì không nhắc và không suy đoán thời điểm trong ngày
 - Nếu remaining_macros là null nghĩa là app không đọc được mục tiêu của người này: gợi ý bữa cân đối và TUYỆT ĐỐI không nói hay ám chỉ còn bao nhiêu calo/macro
 - Nếu một giá trị remaining âm nghĩa là hôm nay họ đã vượt mục tiêu đó: gợi ý bữa nhẹ, và không trình bày con số âm như một hạn mức còn được ăn
-- Gợi ý thực tế, dễ nấu`, asked_lang), JSON.stringify(ctx)),
+- Gợi ý thực tế, dễ nấu`, asked_lang), JSON.stringify(capPromptValue(ctx, { maxStringChars: 96, maxArrayItems: 16 }))),
           },
         ],
         tools: [
@@ -182,8 +187,9 @@ NGUYÊN TẮC:
           },
         ],
         tool_choice: { type: "function", function: { name: "suggest_meals" } },
-    });
+    }, { maxBytes: MAX_PROMPT_BYTES });
     markProviderOutcome(reservation, outcome);
+    if (outcome.kind === "too_large" || outcome.kind === "no_provider") providerDispatched = false;
 
     /* `outcome` không có response: chưa cấu hình (chưa gửi) hoặc không liên lạc được (có thể đã gửi) — releaseProviderFailure phân loại hai ca; khác hẳn với
        "bên nào đó trả lỗi". Cổng cũ hỏi `if (!AI_KEY)`, và câu đó nay sai: thiếu
@@ -199,7 +205,7 @@ NGUYÊN TẮC:
       if (response.status === 402) {
         return new Response(JSON.stringify({ error: "Credits exhausted" }), { status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
-      const t = await response.text();
+      const t = await readResponseTextCapped(response);
       console.error("AI error:", response.status, t);
       return new Response(JSON.stringify({ error: "ai_unavailable" }), { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }

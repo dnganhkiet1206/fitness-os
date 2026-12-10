@@ -92,3 +92,49 @@ Deno.test("readJsonCapped: a request with no stream (Node harness) falls back to
   const out = await readJsonCapped(req, 1024);
   assertEquals(out instanceof Response ? out.status : out.value, { a: 1 });
 });
+
+import { postOnly } from "./guard.ts";
+
+Deno.test("readJsonBody: per-handler cap gives 413 before parsing", async () => {
+  const out = await readJsonBody(post(JSON.stringify({ x: "y".repeat(5000) })), 1024);
+  if (!(out instanceof Response)) throw new Error("expected 413");
+  assertEquals(out.status, 413);
+});
+
+Deno.test("postOnly: POST passes, other methods are 405", async () => {
+  assertEquals(postOnly(post("{}")), null);
+  for (const method of ["GET", "PUT", "DELETE"]) {
+    const out = postOnly(new Request("http://x/fn", { method }));
+    if (!out) throw new Error(`expected 405 for ${method}`);
+    assertEquals(out.status, 405);
+    assertEquals(out.headers.get("allow"), "POST, OPTIONS");
+  }
+});
+
+import { readRequestBytes } from "./guard.ts";
+
+Deno.test("readRequestBytes: chunked multipart over cap is 413; capped bytes still parse as form", async () => {
+  const form = new FormData();
+  form.set("kind", "workout");
+  form.set("file", new File([new Uint8Array(2048)], "a.png", { type: "image/png" }));
+  const req = new Request("http://x/admin-art", { method: "POST", body: form });
+  const contentType = req.headers.get("content-type") ?? "";
+  const bytes = await readRequestBytes(req, 4096, { tooLarge: "file_too_large" });
+  if (bytes instanceof Response) throw new Error(`expected bytes, got ${bytes.status}`);
+  const parsed = await new Request("http://x/admin-art", {
+    method: "POST",
+    headers: { "Content-Type": contentType },
+    body: bytes,
+  }).formData();
+  assertEquals(parsed.get("kind"), "workout");
+
+  const big = new FormData();
+  big.set("file", new File([new Uint8Array(8192)], "a.png", { type: "image/png" }));
+  const over = await readRequestBytes(
+    new Request("http://x/admin-art", { method: "POST", body: big }),
+    4096,
+    { tooLarge: "file_too_large" },
+  );
+  if (!(over instanceof Response)) throw new Error("expected 413");
+  assertEquals(over.status, 413);
+});

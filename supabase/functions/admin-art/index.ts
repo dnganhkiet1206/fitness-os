@@ -1,7 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.119.0";
 
-import { corsHeaders, dbServiceKey, dbUrl, json, opaque, requireUser } from "../_shared/guard.ts";
+import { corsHeaders, dbServiceKey, dbUrl, json, opaque, postOnly, readRequestBytes, requireUser } from "../_shared/guard.ts";
 import { MAX_FORM_BYTES, validateArtForm } from "./validate.ts";
 
 /**
@@ -42,24 +42,31 @@ const BUCKET = "community-art";
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
-  if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
+  const method = postOnly(req);
+  if (method) return method;
 
   try {
     const caller = await requireUser(req);
     if (caller instanceof Response) return caller;
 
+    /* Stream-capped before the role RPC and before formData() can buffer an
+       unbounded multipart body: a chunked upload with no declared length
+       gets the same ceiling as a declared one. The capped bytes are then
+       handed to the platform form parser. */
+    const rawBody = await readRequestBytes(req, MAX_FORM_BYTES, { tooLarge: "file_too_large" });
+    if (rawBody instanceof Response) return rawBody;
+
     const { data: role, error: roleErr } = await caller.supabase.rpc("my_app_role");
     if (roleErr) return opaque(roleErr, "role_lookup_failed");
     if (role !== "admin") return json({ error: "forbidden" }, 403);
 
-    /* Refused before formData() buffers it: a declared body past the file
-       ceiling plus room for the text fields cannot be a valid upload. */
-    const declared = Number(req.headers.get("content-length"));
-    if (Number.isFinite(declared) && declared > MAX_FORM_BYTES) return json({ error: "file_too_large" }, 413);
-
     let form: FormData;
     try {
-      form = await req.formData();
+      form = await new Request("http://localhost/admin-art", {
+        method: "POST",
+        headers: { "Content-Type": req.headers.get("content-type") ?? "" },
+        body: rawBody,
+      }).formData();
     } catch {
       return json({ error: "invalid_form" }, 400);
     }

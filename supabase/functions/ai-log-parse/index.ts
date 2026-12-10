@@ -1,7 +1,8 @@
 import { callAI } from "../_shared/ai.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { aiGate, aiPayload, corsHeaders, json, opaque, quotaExceeded, markProviderOutcome, releaseHandlerFailure, releaseProviderFailure, requireUser } from "../_shared/guard.ts";
+import { aiGate, aiPayload, corsHeaders, json, opaque, postOnly, quotaExceeded, readJsonBody, readResponseTextCapped, markProviderOutcome, releaseHandlerFailure, releaseProviderFailure, requireUser } from "../_shared/guard.ts";
 import { cleanParse, readContext } from "./parse.ts";
+import { capPromptValue } from "../_shared/caps.ts";
 
 /**
  * "Log today": turns a spoken/typed sentence into a fixed JSON list of entries. Writes nothing —
@@ -15,6 +16,8 @@ import { cleanParse, readContext } from "./parse.ts";
  * Luật trên máy (`SpokenLog`) vẫn chạy ngay khi gõ và khi mất mạng.
  */
 const MAX_CHARS = 600;
+const MAX_BODY_BYTES = 32 * 1024;
+const MAX_PROMPT_BYTES = 8 * 1024;
 
 const PROMPT = `You turn what a person says about their day into log items for a fitness app. Output ONLY a JSON object, no prose:
 {"items":[...],"otherDay":[...],"unclear":[...]}
@@ -39,6 +42,8 @@ Rules:
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+  const method = postOnly(req);
+  if (method) return method;
   let reservation: Awaited<ReturnType<typeof aiGate>> | null = null;
   let providerDispatched = false;
   try {
@@ -46,7 +51,9 @@ serve(async (req) => {
     if (caller instanceof Response) return caller;
     const { supabase, userId } = caller;
 
-    const body = await req.json().catch(() => null);
+    const parsedBody = await readJsonBody(req, MAX_BODY_BYTES);
+    if (parsedBody instanceof Response && parsedBody.status === 413) return parsedBody;
+    const body = parsedBody instanceof Response ? {} : parsedBody;
     const text = typeof body?.text === "string" ? body.text.trim().slice(0, MAX_CHARS) : "";
     if (!text) return json({ items: [], otherDay: [], unclear: [] });
     const hour = Number.isInteger(body?.hour) && body.hour >= 0 && body.hour < 24 ? body.hour : 12;
@@ -64,18 +71,19 @@ serve(async (req) => {
         {
           role: "user",
           content: `Local time now: ${hour}:00.\n` +
-            (context ? `CONTEXT: ${JSON.stringify(context)}\n` : "") +
+            (context ? `CONTEXT: ${JSON.stringify(capPromptValue(context, { maxStringChars: 60, maxArrayItems: 20 }))}\n` : "") +
             `What they said: ${JSON.stringify(text)}`,
         },
       ],
       max_tokens: 600,
-    });
+    }, { maxBytes: MAX_PROMPT_BYTES });
     markProviderOutcome(reservation, outcome);
+    if (outcome.kind === "too_large" || outcome.kind === "no_provider") providerDispatched = false;
     const res = outcome.kind === "response" ? outcome.response : null;
     if (!res) { await releaseProviderFailure(reservation, outcome); return opaque(new Error("no ai provider configured"), "ai_unavailable"); }
     if (!res.ok) {
       await releaseProviderFailure(reservation, outcome);
-      console.error("log-parse gateway error", res.status, await res.text());
+      console.error("log-parse gateway error", res.status, await readResponseTextCapped(res));
       return json({ error: "ai_unavailable" }, 502);
     }
     const data = await aiPayload(supabase, "ai-log-parse", res, gate);

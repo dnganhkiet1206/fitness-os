@@ -70,6 +70,8 @@
  * never the client secret.
  */
 
+import { readResponseJsonCapped } from "./caps.ts";
+
 const TOKEN_URL = "https://appleid.apple.com/auth/token";
 const REVOKE_URL = "https://appleid.apple.com/auth/revoke";
 
@@ -198,8 +200,8 @@ async function signInClientSecret(cfg: AppleSignInConfig): Promise<string> {
 /** Apple's error code from a failed token/revoke call, or the HTTP status. */
 async function appleError(res: Response): Promise<string> {
   try {
-    const body = await res.json();
-    if (typeof body?.error === "string") return body.error;
+    const body = await readResponseJsonCapped(res, 16 * 1024, 15_000) as { error?: unknown };
+    if (typeof body?.error === "string") return body.error.slice(0, 80);
   } catch {
     /* Not JSON — fall through to the status. */
   }
@@ -226,13 +228,18 @@ async function exchangeAuthorizationCode(
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: form,
+    redirect: "error",
+    signal: AbortSignal.timeout(15_000),
   });
   if (!res.ok) {
     console.error("apple-signin-revoke: code exchange failed", await appleError(res));
     return null;
   }
-  const body = await res.json();
-  if (typeof body?.refresh_token !== "string") return null;
+  const body = await readResponseJsonCapped(res, 64 * 1024, 15_000) as {
+    refresh_token?: unknown;
+    id_token?: unknown;
+  };
+  if (typeof body?.refresh_token !== "string" || body.refresh_token.length > 8192) return null;
   return { refreshToken: body.refresh_token, subject: appleSubject(body?.id_token, cfg.clientId) };
 }
 
@@ -305,12 +312,15 @@ export async function revokeAppleTokens(
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: form,
+      redirect: "error",
+      signal: AbortSignal.timeout(15_000),
     });
     if (!res.ok) {
       const detail = await appleError(res);
       console.error("apple-signin-revoke: Apple refused the revocation", detail);
       return { status: "failed", detail };
     }
+    await res.body?.cancel().catch(() => {});
     console.log("apple-signin-revoke: revoked");
     return { status: "revoked" };
   } catch (e) {
