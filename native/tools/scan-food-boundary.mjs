@@ -178,6 +178,7 @@ try {
        sent = []; hosts = []; sb.__reset();
        const h = new Map();
        if (token) h.set('authorization', 'Bearer ' + token);
+       h.set('idempotency-key', 'scanfood-harness-' + Math.random().toString(36).slice(2) + Date.now().toString(36));
        const res = await ss.__handler()({ method: 'POST', headers: { get: (k) => h.get(k.toLowerCase()) ?? null }, json: async () => body });
        return { status: res.status, body: await res.text(), sent, hosts, quota: sb.__db.calls.filter((c) => c.rpc === 'reserve_ai_operation').length };
      }
