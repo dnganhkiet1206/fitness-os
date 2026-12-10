@@ -10,8 +10,8 @@
  * LOVABLE_API_KEY.
  *
  * Đường còn lại: để chúng ở project cũ, trỏ vào database mới. Ba biến
- * `ASCND_DB_*` làm việc đó, mỗi cái có fallback về biến nền tảng, nên không đặt
- * gì thì mọi thứ chạy y như cũ.
+ * `ASCND_DB_*` làm việc đó: không đặt gì thì dùng biến nền tảng và mọi thứ chạy
+ * y như cũ; đặt thì phải đủ cả ba (all-or-none, HTTPS, khớp project ref).
  *
  * ── thứ luật này thật sự canh ──
  *
@@ -61,21 +61,21 @@ const problems = [];
   }
 }
 
-/* ── 2. ba phép phân giải phải có fallback ── */
+/* ── 2. override ASCND_DB_* phải all-or-none, qua một resolver ── */
 {
   const guard = strip(read('_shared/guard.ts'));
-  for (const [fn, own, platform] of [
-    ['dbUrl', 'ASCND_DB_URL', 'SUPABASE_URL'],
-    ['dbAnonKey', 'ASCND_DB_ANON_KEY', 'SUPABASE_ANON_KEY'],
-    ['dbServiceKey', 'ASCND_DB_SERVICE_KEY', 'SUPABASE_SERVICE_ROLE_KEY'],
-  ]) {
-    const m = guard.match(new RegExp(`export const ${fn} = \\(\\) => env\\("([^"]+)",\\s*"([^"]+)"\\)`));
-    if (!m) problems.push(`_shared/guard.ts: thiếu ${fn}()`);
-    else if (m[1] !== own || m[2] !== platform) {
-      problems.push(
-        `_shared/guard.ts: ${fn}() phân giải ${m[1]} → ${m[2]}, đáng lẽ ${own} → ${platform} — ` +
-          'không có fallback thì một bản deploy bình thường (không đặt secret nào) sẽ hỏng',
-      );
+  for (const name of ['ASCND_DB_URL', 'ASCND_DB_ANON_KEY', 'ASCND_DB_SERVICE_KEY',
+                      'SUPABASE_URL', 'SUPABASE_ANON_KEY', 'SUPABASE_SERVICE_ROLE_KEY']) {
+    if (!guard.includes(`"${name}"`)) {
+      problems.push(`_shared/guard.ts: resolver không nhắc ${name} — override phải đủ cả ba biến, không đặt gì thì về biến nền tảng`);
+    }
+  }
+  if (!/export function resolveDbConfig/.test(guard)) {
+    problems.push('_shared/guard.ts: thiếu resolveDbConfig() — override một phần / HTTP / lệch project ref phải fail-closed trước khi tạo client');
+  }
+  for (const fn of ['dbUrl', 'dbAnonKey', 'dbServiceKey']) {
+    if (!new RegExp(`export const ${fn} = \\(\\) => dbConfig\\(\\)\\.`).test(guard)) {
+      problems.push(`_shared/guard.ts: ${fn}() không đi qua dbConfig() — lấy một mảnh chưa qua kiểm tra cả ba là đường gửi khoá sang project khác`);
     }
   }
 }
@@ -180,8 +180,9 @@ console.log(
     'nào đọc thẳng biến nền tảng. Điều đó quan trọng vì biến nền tảng luôn trỏ về project CHỨA ' +
     'function: sáu cái này phải ở lại project Lovable cũ (khoá gateway nằm đó và Lovable không cho ' +
     'xem lại), nên đọc thẳng nghĩa là trả lời về cơ thể người dùng bằng database cũ — thiếu 12 ' +
-    'migration, không nhận thêm dòng nào, và không một lỗi nào báo ra. Cả ba biến ASCND_DB_* đều có ' +
-    'fallback về biến nền tảng, nên không đặt secret nào thì mọi thứ chạy y như cũ; và chúng đi cùng ' +
+    'migration, không nhận thêm dòng nào, và không một lỗi nào báo ra. Override ASCND_DB_* là ' +
+    'all-or-none: không đặt secret nào thì dùng biến nền tảng như cũ, đặt một phần / HTTP / lệch ' +
+    'project ref thì fail-closed trước khi tạo client; và chúng đi cùng ' +
     'nhau vì requireUser xác thực token bằng chính client đó — dời URL mà giữ khoá cũ là 401 hết. ' +
     'Ba function không gọi AI được miễn có tên: chúng không có lý do rời khỏi project chứa database',
 );

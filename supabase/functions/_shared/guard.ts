@@ -42,9 +42,10 @@ export { readResponseTextCapped } from "./caps.ts";
  * tự tiêm và luôn trỏ về project chứa function — không đặt đè được, và cũng
  * không nên: chúng là danh tính của chính runtime đó.
  *
- * Nên ba tên riêng, mỗi cái có FALLBACK về biến nền tảng. Không đặt gì thì mọi
- * thứ chạy y như cũ; đặt vào thì function đọc database khác. Ngày các function
- * này về được project mới, xoá secret là xong, không phải sửa một dòng code.
+ * Nên ba tên riêng. Không đặt gì thì dùng biến nền tảng và mọi thứ chạy y như
+ * cũ; đặt vào thì phải đặt ĐỦ CẢ BA (all-or-none, xem `resolveDbConfig`) và
+ * function đọc database khác. Ngày các function này về được project mới, xoá
+ * cả ba secret là xong, không phải sửa một dòng code.
  *
  * ── và vì sao cả BA, không phải chỉ URL ──
  *
@@ -53,10 +54,95 @@ export { readResponseTextCapped } from "./caps.ts";
  * mà giữ khoá cũ thì mọi request đều 401 — xác thực và truy vấn phải dời cùng
  * nhau hoặc không dời gì cả.
  */
-const env = (own: string, platform: string) => Deno.env.get(own) ?? Deno.env.get(platform)!;
-export const dbUrl = () => env("ASCND_DB_URL", "SUPABASE_URL");
-export const dbAnonKey = () => env("ASCND_DB_ANON_KEY", "SUPABASE_ANON_KEY");
-export const dbServiceKey = () => env("ASCND_DB_SERVICE_KEY", "SUPABASE_SERVICE_ROLE_KEY");
+/**
+ * The resolved database identity: URL plus the two keys that belong to it.
+ *
+ * The `ASCND_DB_*` override is all-or-none and fail-closed. Setting any one
+ * of the three requires all three, an `https://<project-ref>.supabase.co`
+ * URL, and keys whose JWT `ref` claim (and `role`) match that project.
+ * Anything else throws before a client is built, so a partial or mistyped
+ * override can never send the platform service key to another project (or
+ * over plaintext). With no override set, the platform-injected values are
+ * used unchanged — they are the runtime's own identity.
+ *
+ * Override `ASCND_DB_*` là all-or-none, fail-closed: đặt một biến thì phải
+ * đặt đủ ba, URL HTTPS đúng project ref, và `ref`/`role` trong JWT của hai
+ * khoá phải khớp project ấy. Sai bất cứ điều nào thì ném lỗi trước khi tạo
+ * client — khoá service không bao giờ bị gửi sang project khác hay qua HTTP.
+ * Không đặt biến nào thì dùng nguyên biến nền tảng.
+ */
+export interface DbConfig {
+  url: string;
+  anonKey: string;
+  serviceKey: string;
+}
+
+const OVERRIDE_NAMES = ["ASCND_DB_URL", "ASCND_DB_ANON_KEY", "ASCND_DB_SERVICE_KEY"] as const;
+
+function jwtClaims(key: string): Record<string, unknown> | null {
+  const parts = key.split(".");
+  if (parts.length !== 3 || parts.some((p) => !p)) return null;
+  try {
+    const payload = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+    const padded = payload.padEnd(Math.ceil(payload.length / 4) * 4, "=");
+    const parsed: unknown = JSON.parse(atob(padded));
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+      ? parsed as Record<string, unknown>
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+export function resolveDbConfig(getEnv: (name: string) => string | undefined): DbConfig {
+  const override = OVERRIDE_NAMES.map((name) => getEnv(name));
+  if (override.every((value) => value === undefined)) {
+    return {
+      url: getEnv("SUPABASE_URL")!,
+      anonKey: getEnv("SUPABASE_ANON_KEY")!,
+      serviceKey: getEnv("SUPABASE_SERVICE_ROLE_KEY")!,
+    };
+  }
+  // Names only in the message — never a value.
+  const fail = (reason: string): never => {
+    throw new Error(`ASCND_DB_URL/ASCND_DB_ANON_KEY/ASCND_DB_SERVICE_KEY override invalid: ${reason}`);
+  };
+  const [rawUrl, anonKey, serviceKey] = override.map((value) => value?.trim());
+  if (!rawUrl || !anonKey || !serviceKey) {
+    fail("all three must be set together (partial override)");
+  }
+  let url: URL;
+  try {
+    url = new URL(rawUrl!);
+  } catch {
+    fail("ASCND_DB_URL is not a URL");
+  }
+  const host = /^([a-z0-9-]+)\.supabase\.co$/.exec(url!.hostname);
+  if (
+    url!.protocol !== "https:" || !host || url!.username || url!.password ||
+    (url!.port && url!.port !== "443") || url!.search || url!.hash ||
+    (url!.pathname !== "/" && url!.pathname !== "")
+  ) {
+    fail("ASCND_DB_URL must be https://<project-ref>.supabase.co");
+  }
+  const projectRef = host![1];
+  const anon = jwtClaims(anonKey!);
+  const service = jwtClaims(serviceKey!);
+  if (anon?.ref !== projectRef || anon?.role !== "anon") {
+    fail("ASCND_DB_ANON_KEY does not belong to the ASCND_DB_URL project");
+  }
+  if (service?.ref !== projectRef || service?.role !== "service_role") {
+    fail("ASCND_DB_SERVICE_KEY does not belong to the ASCND_DB_URL project");
+  }
+  return { url: rawUrl!, anonKey: anonKey!, serviceKey: serviceKey! };
+}
+
+export const dbConfig = (): DbConfig => resolveDbConfig((name) => Deno.env.get(name));
+// Each accessor validates the whole triple before returning any piece, so no
+// caller can obtain (and send) a key from an unvalidated override.
+export const dbUrl = () => dbConfig().url;
+export const dbAnonKey = () => dbConfig().anonKey;
+export const dbServiceKey = () => dbConfig().serviceKey;
 
 export const corsHeaders = {
   "Access-Control-Allow-Origin": "*",

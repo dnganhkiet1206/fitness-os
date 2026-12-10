@@ -22,6 +22,7 @@ struct PurchaseTests {
     var purchaseThrow = false
     var entitlements: [PurchaseAttempt] = []
     var finished = CallLog()
+    var purchased = CallLog()
 
     func products(for ids: [String]) async throws -> [StoreProduct] {
       if productsThrow { throw FakeError.store }
@@ -29,6 +30,7 @@ struct PurchaseTests {
     }
 
     func purchase(productID: String, appAccountToken: UUID) async throws -> PurchaseAttempt {
+      purchased.add(productID)
       if purchaseThrow { throw FakeError.store }
       return purchaseAttempt
     }
@@ -185,7 +187,7 @@ struct PurchaseTests {
 
   @Test func purchaseVerifiesThenFinishesThenReadsTier() async {
     var client = FakeStoreClient()
-    client.purchaseAttempt = PurchaseAttempt(productID: Self.plus.id, state: .verified(transactionID: "tx-1"))
+    client.purchaseAttempt = PurchaseAttempt(productID: Self.plus.id, appAccountToken: UUID(uuidString: Self.userId), state: .verified(transactionID: "tx-1"))
     let verifier = FakeVerifier()
     let outcome = await coordinator(
       client: client, verifier: verifier, tierSource: FakeTierSource(tier: .plus)
@@ -197,7 +199,7 @@ struct PurchaseTests {
 
   @Test func purchaseDoesNotFinishWhenServerVerificationFails() async {
     var client = FakeStoreClient()
-    client.purchaseAttempt = PurchaseAttempt(productID: Self.plus.id, state: .verified(transactionID: "tx-1"))
+    client.purchaseAttempt = PurchaseAttempt(productID: Self.plus.id, appAccountToken: UUID(uuidString: Self.userId), state: .verified(transactionID: "tx-1"))
     let verifier = FakeVerifier(result: .failure(.verificationFailed(.offline)))
     let outcome = await coordinator(client: client, verifier: verifier)
       .purchase(product: Self.plus, userId: Self.userId)
@@ -222,7 +224,7 @@ struct PurchaseTests {
 
   @Test func restoreVerifiesAndFinishes() async {
     var client = FakeStoreClient()
-    client.entitlements = [PurchaseAttempt(productID: Self.max.id, state: .verified(transactionID: "tx-9"))]
+    client.entitlements = [PurchaseAttempt(productID: Self.max.id, appAccountToken: UUID(uuidString: Self.userId), state: .verified(transactionID: "tx-9"))]
     let outcome = await coordinator(client: client, tierSource: FakeTierSource(tier: .max))
       .restore(userId: Self.userId)
     #expect(outcome == .verified(tier: .max, lifecycle: .active))
@@ -232,8 +234,8 @@ struct PurchaseTests {
   @Test func restoreTriesNextTransactionWhenOneIsRefused() async {
     var client = FakeStoreClient()
     client.entitlements = [
-      PurchaseAttempt(productID: Self.plus.id, state: .verified(transactionID: "tx-old")),
-      PurchaseAttempt(productID: Self.max.id, state: .verified(transactionID: "tx-new")),
+      PurchaseAttempt(productID: Self.plus.id, appAccountToken: UUID(uuidString: Self.userId), state: .verified(transactionID: "tx-old")),
+      PurchaseAttempt(productID: Self.max.id, appAccountToken: UUID(uuidString: Self.userId), state: .verified(transactionID: "tx-new")),
     ]
     // Giao dịch đầu server từ chối (của tài khoản khác), giao dịch sau đạt.
     struct RefuseFirst: PurchaseVerifier {
@@ -255,7 +257,7 @@ struct PurchaseTests {
   // MARK: - Background updates
 
   @Test func verifyUpdateOnlyFinishesVerifiedServerAccepted() async {
-    let attempt = PurchaseAttempt(productID: Self.plus.id, state: .verified(transactionID: "tx-2"))
+    let attempt = PurchaseAttempt(productID: Self.plus.id, appAccountToken: UUID(uuidString: Self.userId), state: .verified(transactionID: "tx-2"))
     #expect(await coordinator().verifyUpdate(attempt, userId: Self.userId) == .finishVerified)
     #expect(await coordinator().verifyUpdate(attempt, userId: nil) == .keepForRetry)
     #expect(await coordinator().verifyUpdate(attempt, userId: "nope") == .keepForRetry)
@@ -266,6 +268,76 @@ struct PurchaseTests {
     // Permanently rejected: finish to stop endless re-verification, no grant.
     let rejected = FakeVerifier(result: .failure(.verificationFailed(.rejected)))
     #expect(await coordinator(verifier: rejected).verifyUpdate(attempt, userId: Self.userId) == .finishRejected)
+  }
+
+  @Test func verifyUpdateKeepsUnknownProductAndOtherTokenForRetry() async {
+    let other = UUID(uuidString: "123e4567-e89b-12d3-a456-426614174001")
+    let mine = UUID(uuidString: Self.userId)
+    for attempt in [
+      // Unknown product, even with this user's token.
+      PurchaseAttempt(productID: "ascnd.other", appAccountToken: mine, state: .verified(transactionID: "tx-u")),
+      // Configured product bought under another account.
+      PurchaseAttempt(productID: Self.plus.id, appAccountToken: other, state: .verified(transactionID: "tx-o")),
+      // No token at all: ownership cannot be shown for this session.
+      PurchaseAttempt(productID: Self.plus.id, state: .verified(transactionID: "tx-n")),
+    ] {
+      let verifier = FakeVerifier()
+      #expect(await coordinator(verifier: verifier).verifyUpdate(attempt, userId: Self.userId) == .keepForRetry)
+      // Never sent to the server under this session, so it cannot draw a
+      // permanent rejection and be finished away from its owner.
+      #expect(verifier.verified.values.isEmpty)
+    }
+    // Matching configured product + token still verifies and finishes.
+    let match = PurchaseAttempt(
+      productID: Self.max.id, appAccountToken: mine, state: .verified(transactionID: "tx-m"))
+    let verifier = FakeVerifier()
+    #expect(await coordinator(verifier: verifier).verifyUpdate(match, userId: Self.userId.uppercased()) == .finishVerified)
+    #expect(verifier.verified.values == ["tx-m"])
+  }
+
+  @Test func purchaseRefusesUnknownProductBeforeStoreKit() async {
+    let stranger = StoreProduct(id: "ascnd.other", displayName: "Other", displayPrice: "1đ")
+    let client = FakeStoreClient()
+    let outcome = await coordinator(client: client).purchase(product: stranger, userId: Self.userId)
+    #expect(outcome == .failed(.invalidConfiguration))
+    #expect(client.purchased.values.isEmpty)
+    #expect(client.finished.values.isEmpty)
+  }
+
+  @Test func purchaseMismatchIsNotVerifiedOrFinished() async {
+    let other = UUID(uuidString: "123e4567-e89b-12d3-a456-426614174001")
+    for attempt in [
+      PurchaseAttempt(
+        productID: "ascnd.other", appAccountToken: UUID(uuidString: Self.userId),
+        state: .verified(transactionID: "tx-u")),
+      PurchaseAttempt(
+        productID: Self.plus.id, appAccountToken: other, state: .verified(transactionID: "tx-o")),
+      PurchaseAttempt(productID: Self.plus.id, state: .verified(transactionID: "tx-n")),
+    ] {
+      var client = FakeStoreClient()
+      client.purchaseAttempt = attempt
+      let verifier = FakeVerifier()
+      let outcome = await coordinator(client: client, verifier: verifier, tierSource: FakeTierSource(tier: .plus))
+        .purchase(product: Self.plus, userId: Self.userId)
+      #expect(outcome == .failed(.entitlementUnconfirmed))
+      #expect(verifier.verified.values.isEmpty)
+      #expect(client.finished.values.isEmpty)
+    }
+  }
+
+  @Test func restoreSkipsOtherAccountsTransactions() async {
+    var client = FakeStoreClient()
+    client.entitlements = [
+      PurchaseAttempt(
+        productID: Self.plus.id,
+        appAccountToken: UUID(uuidString: "123e4567-e89b-12d3-a456-426614174001"),
+        state: .verified(transactionID: "tx-other")),
+    ]
+    let verifier = FakeVerifier()
+    let outcome = await coordinator(client: client, verifier: verifier).restore(userId: Self.userId)
+    #expect(outcome == .failed(.entitlementUnconfirmed))
+    #expect(verifier.verified.values.isEmpty)
+    #expect(client.finished.values.isEmpty)
   }
 
   @Test func duplicateProductIDsAreNotConfigured() async {
@@ -301,7 +373,7 @@ struct PurchaseTests {
 
   @Test func verifiedButFreeIsInactiveNotPurchased() async {
     var client = FakeStoreClient()
-    client.purchaseAttempt = PurchaseAttempt(productID: Self.plus.id, state: .verified(transactionID: "tx-3"))
+    client.purchaseAttempt = PurchaseAttempt(productID: Self.plus.id, appAccountToken: UUID(uuidString: Self.userId), state: .verified(transactionID: "tx-3"))
     let verifier = FakeVerifier(
       result: .success(PurchaseVerification(tier: .free, lifecycle: .expired)))
     let outcome = await coordinator(client: client, verifier: verifier, tierSource: FakeTierSource(tier: .free))
@@ -312,7 +384,7 @@ struct PurchaseTests {
 
   @Test func restoreInactiveIsNotRestored() async {
     var client = FakeStoreClient()
-    client.entitlements = [PurchaseAttempt(productID: Self.plus.id, state: .verified(transactionID: "tx-4"))]
+    client.entitlements = [PurchaseAttempt(productID: Self.plus.id, appAccountToken: UUID(uuidString: Self.userId), state: .verified(transactionID: "tx-4"))]
     let verifier = FakeVerifier(
       result: .success(PurchaseVerification(tier: .free, lifecycle: .revoked)))
     let outcome = await coordinator(client: client, verifier: verifier, tierSource: FakeTierSource(tier: .free))
@@ -322,7 +394,7 @@ struct PurchaseTests {
 
   @Test func rejectedPurchaseIsNamedRejected() async {
     var client = FakeStoreClient()
-    client.purchaseAttempt = PurchaseAttempt(productID: Self.plus.id, state: .verified(transactionID: "tx-5"))
+    client.purchaseAttempt = PurchaseAttempt(productID: Self.plus.id, appAccountToken: UUID(uuidString: Self.userId), state: .verified(transactionID: "tx-5"))
     let verifier = FakeVerifier(result: .failure(.verificationFailed(.rejected)))
     let outcome = await coordinator(client: client, verifier: verifier)
       .purchase(product: Self.plus, userId: Self.userId)
@@ -332,7 +404,7 @@ struct PurchaseTests {
 
   @Test func paidVerificationWithFreeCurrentTierIsRetryableNotInactive() async {
     var client = FakeStoreClient()
-    client.purchaseAttempt = PurchaseAttempt(productID: Self.plus.id, state: .verified(transactionID: "tx-6"))
+    client.purchaseAttempt = PurchaseAttempt(productID: Self.plus.id, appAccountToken: UUID(uuidString: Self.userId), state: .verified(transactionID: "tx-6"))
     // Server verified paid, but the current-tier re-read fell back to free
     // (transient read error): unconfirmed and unfinished for retry.
     let outcome = await coordinator(client: client, tierSource: FakeTierSource(tier: .free))
@@ -343,7 +415,7 @@ struct PurchaseTests {
 
   @Test func freeVerificationWithPaidCurrentTierIsRetryableNotVerified() async {
     var client = FakeStoreClient()
-    client.entitlements = [PurchaseAttempt(productID: Self.plus.id, state: .verified(transactionID: "tx-7"))]
+    client.entitlements = [PurchaseAttempt(productID: Self.plus.id, appAccountToken: UUID(uuidString: Self.userId), state: .verified(transactionID: "tx-7"))]
     let verifier = FakeVerifier(
       result: .success(PurchaseVerification(tier: .free, lifecycle: .expired)))
     // This transaction verified free while current tier is paid (another

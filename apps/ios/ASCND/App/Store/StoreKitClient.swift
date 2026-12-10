@@ -53,7 +53,9 @@ actor StoreKitClient: PurchaseStoreClient {
     if case .success(let verification) = result {
       if case .verified(let transaction) = verification {
         pending[String(transaction.id)] = transaction
-        return PurchaseAttempt(productID: productID, state: .verified(transactionID: String(transaction.id)))
+        return PurchaseAttempt(
+          productID: transaction.productID, appAccountToken: transaction.appAccountToken,
+          state: .verified(transactionID: String(transaction.id)))
       }
       return PurchaseAttempt(productID: productID, state: .unverified)
     }
@@ -74,7 +76,9 @@ actor StoreKitClient: PurchaseStoreClient {
       guard case .verified(let transaction) = result else { continue }
       pending[String(transaction.id)] = transaction
       attempts.append(
-        PurchaseAttempt(productID: transaction.productID, state: .verified(transactionID: String(transaction.id))))
+        PurchaseAttempt(
+          productID: transaction.productID, appAccountToken: transaction.appAccountToken,
+          state: .verified(transactionID: String(transaction.id))))
     }
     return attempts
   }
@@ -111,7 +115,9 @@ actor StoreKitClient: PurchaseStoreClient {
     guard inFlight.insert(id).inserted else { return }
     defer { inFlight.remove(id) }
     pending[id] = transaction
-    let attempt = PurchaseAttempt(productID: transaction.productID, state: .verified(transactionID: id))
+    let attempt = PurchaseAttempt(
+      productID: transaction.productID, appAccountToken: transaction.appAccountToken,
+      state: .verified(transactionID: id))
     // Verified and permanently-rejected both finish (rejected grants
     // nothing; it only stops endless re-verification). Transient failure
     // or no session keeps the transaction for the next reconcile.

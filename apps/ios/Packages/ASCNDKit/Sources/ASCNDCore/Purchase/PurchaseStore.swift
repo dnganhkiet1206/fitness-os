@@ -74,10 +74,17 @@ public struct PurchaseAttempt: Sendable, Hashable {
   }
 
   public let productID: String
+  /// The `appAccountToken` StoreKit recorded on the transaction, when it has
+  /// one. The coordinator compares it with the signed-in user before any
+  /// server verification: a transaction bought under another account (or
+  /// with no token) is left unfinished for its owner, never verified — and
+  /// therefore never finished as rejected — under the current account.
+  public let appAccountToken: UUID?
   public let state: State
 
-  public init(productID: String, state: State) {
+  public init(productID: String, appAccountToken: UUID? = nil, state: State) {
     self.productID = productID
+    self.appAccountToken = appAccountToken
     self.state = state
   }
 }

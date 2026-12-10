@@ -37,9 +37,43 @@ const POSTHOG_API = process.env.POSTHOG_API || 'https://us.posthog.com';
 
 /** Hàm có trong repo nhưng CHỦ Ý chưa deploy (mua trong app chờ tài khoản Apple; ảnh cộng đồng hoãn). */
 const NOT_DEPLOYED_BY_DESIGN = new Set(['verify-purchase', 'store-webhook', 'admin-art']);
-/** Secret server phải có; cái cấm có. */
-const REQUIRED_SECRETS = ['ASCND_AI_KEY', 'ASCND_AI_URL', 'ASCND_AI_MODEL'];
+/**
+ * Secret server phải có; cái cấm có. Chỉ TÊN — giá trị không bao giờ được đọc/in.
+ * AI: KEY+URL là cặp bắt buộc (thiếu một là provider bị tắt, không có mặc định
+ * Lovable); MODEL/VISION_MODEL có mặc định trong mã nên không bắt buộc.
+ */
+const REQUIRED_SECRETS = ['ASCND_AI_KEY', 'ASCND_AI_URL'];
 const FORBIDDEN_SECRETS = ['LOVABLE_API_KEY'];
+/**
+ * Billing: chỉ bắt buộc khi verify-purchase/store-webhook đã deploy (trước đó
+ * chúng nằm trong NOT_DEPLOYED_BY_DESIGN và thiếu secret là trạng thái đúng).
+ * APPLE_APP_ID chỉ bắt buộc ở Production trong mã — project này là production
+ * nên bot đòi tên ấy khi billing đã lên. Danh sách đầy đủ + thứ tự deploy:
+ * apps/ios/docs/ENV_DEPLOY_RUNBOOK.md.
+ */
+const BILLING_FUNCTIONS = ['verify-purchase', 'store-webhook'];
+const BILLING_SECRETS = [
+  'PRODUCT_ID_PLUS', 'PRODUCT_ID_MAX',
+  'APPLE_ENV', 'APPLE_BUNDLE_ID', 'APPLE_APP_ID',
+  'APPLE_KEY_ID', 'APPLE_ISSUER_ID', 'APPLE_PRIVATE_KEY',
+];
+/** Nhóm secret phải đủ cả bộ hoặc không có cái nào (chỉ kiểm TÊN). */
+const ALL_OR_NONE_SECRETS = [
+  ['ASCND_DB_URL', 'ASCND_DB_ANON_KEY', 'ASCND_DB_SERVICE_KEY'],
+  ['ASCND_AI_KEY_2', 'ASCND_AI_URL_2'],
+  ['ASCND_AI_KEY_3', 'ASCND_AI_URL_3'],
+  ['APPLE_SIGNIN_TEAM_ID', 'APPLE_SIGNIN_KEY_ID', 'APPLE_SIGNIN_PRIVATE_KEY', 'APPLE_SIGNIN_CLIENT_ID'],
+];
+/**
+ * Kỳ vọng probe POST {} không token, theo đúng handler:
+ * - mọi hàm sau requireUser (gồm verify-purchase): 401.
+ * - store-webhook: 200 — endpoint Apple gọi không token; {} không có
+ *   signedPayload được ack "ignored", không phải lỗi. (Probe này KHÔNG chứng
+ *   minh billing config đúng: thiếu secret billing vẫn 200 ở bước này, nên
+ *   phần secret ở trên mới là cổng cho BILLING_SECRETS.)
+ */
+const PROBE_EXPECTED_STATUS = { 'store-webhook': 200 };
+const probeExpected = (slug) => PROBE_EXPECTED_STATUS[slug] ?? 401;
 /** Check không chặn merge — không tính là "CI đỏ" của nhánh. */
 const NON_BLOCKING_CHECKS = new Set(['e2e', 'periphery', 'analyze-swift', 'swiftlint', 'Supabase Preview', 'Devin Review']);
 
@@ -166,23 +200,42 @@ async function checkServer() {
     const names = new Set((j.secrets ?? j).map((s) => s.name));
     const missing = REQUIRED_SECRETS.filter((n) => !names.has(n));
     const forbidden = FORBIDDEN_SECRETS.filter((n) => names.has(n));
-    if (missing.length) line('red', `THIẾU secret: ${missing.join(', ')} — AI sẽ tắt`);
+    if (missing.length) line('red', `THIẾU secret AI: ${missing.join(', ')} — AI sẽ tắt (không có mặc định dự phòng)`);
     if (forbidden.length) line('yellow', `secret cũ còn đặt: ${forbidden.join(', ')}`);
+    const billingDeployed = BILLING_FUNCTIONS.filter((slug) => deployed.some((f) => f.slug === slug));
+    if (billingDeployed.length) {
+      const missingBilling = BILLING_SECRETS.filter((n) => !names.has(n));
+      if (missingBilling.length) {
+        line('red', `billing đã deploy (${billingDeployed.join(', ')}) mà THIẾU secret: ${missingBilling.join(', ')} — verify/webhook sẽ fail-closed`);
+      } else {
+        line('green', `secret billing đủ tên (${BILLING_SECRETS.join(', ')})`);
+      }
+    } else {
+      line('skip', `billing chưa deploy — chưa đòi secret billing (${BILLING_SECRETS.join(', ')})`);
+    }
+    for (const group of ALL_OR_NONE_SECRETS) {
+      const present = group.filter((n) => names.has(n));
+      if (present.length && present.length < group.length) {
+        line('red', `secret đặt dở: có ${present.join(', ')} mà thiếu ${group.filter((n) => !names.has(n)).join(', ')} — nhóm này phải đủ cả bộ hoặc không có cái nào`);
+      }
+    }
     if (!missing.length && !forbidden.length) line('green', `secret AI đủ (${REQUIRED_SECRETS.join(', ')}); không còn LOVABLE_API_KEY`);
   });
 
   await guard('Hàm còn trả lời', async () => {
-    const dead = [];
+    const wrong = [];
     for (const f of deployed) {
       const r = await fetch(`https://${PROJECT_REF}.supabase.co/functions/v1/${f.slug}`, {
         method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}',
         signal: AbortSignal.timeout(20_000),
       }).catch((e) => ({ status: `lỗi mạng ${e.name}` }));
-      // Không có token: hàm sống phải từ chối (401/403/400), không phải 5xx / không trả lời.
-      if (typeof r.status !== 'number' || r.status >= 500) dead.push(`${f.slug} → ${r.status}`);
+      // Đúng trạng thái handler hứa cho POST {} không token (xem
+      // PROBE_EXPECTED_STATUS): requireUser → 401, store-webhook → 200 ack.
+      // 5xx / không trả lời / sai trạng thái đều là việc, không phải "sống".
+      if (r.status !== probeExpected(f.slug)) wrong.push(`${f.slug} → ${r.status} (mong ${probeExpected(f.slug)})`);
     }
-    if (dead.length) line('red', `hàm KHÔNG trả lời đúng (gọi không token): ${dead.join(', ')}`);
-    else line('green', `${deployed.length} hàm trả lời (từ chối request không token như mong đợi)`);
+    if (wrong.length) line('red', `hàm trả lời SAI kỳ vọng probe (POST {} không token): ${wrong.join(', ')}`);
+    else line('green', `${deployed.length} hàm trả lời đúng kỳ vọng probe (401 sau requireUser; store-webhook 200 ack)`);
   });
 
   await guard('Advisors (bảo mật / hiệu năng)', async () => {
