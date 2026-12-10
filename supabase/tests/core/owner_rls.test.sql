@@ -76,7 +76,8 @@ INSERT INTO catalog VALUES
   ('exercise_media', true, 'như trên'), ('exercise_media_content', true, 'như trên'),
   ('reward_prices', false, 'bảng giá thưởng: đã đăng nhập mới đọc'),
   ('shop_prices', false, 'bảng giá cửa hàng: vai authenticated mới đọc'),
-  ('apple_notification_events', false, 'sổ dedupe notification Apple đã verify: chỉ service role/RPC — B4-02');
+  ('apple_notification_events', false, 'sổ dedupe notification Apple đã verify: chỉ service role/RPC — B4-02'),
+  ('edge_rate_limit_buckets', false, 'bucket rate-limit Edge: chỉ service role/RPC — residual server lifecycle');
 GRANT SELECT ON owned, kids, catalog TO authenticated, anon, service_role;
 
 CREATE OR REPLACE FUNCTION pg_temp.who(u text) RETURNS void LANGUAGE sql AS $$ SELECT set_config('request.jwt.claim.sub', u, false), set_config('request.jwt.claim.role', 'authenticated', false) $$;
@@ -276,6 +277,8 @@ BEGIN
       ins := pg_temp.row_sql(t, NULL, gen_random_uuid());
     ELSIF t = 'apple_notification_events' THEN
       ins := 'INSERT INTO public.apple_notification_events (bundle_id, environment, notification_uuid, payload_hash) VALUES (''com.example.app'', ''production'', gen_random_uuid(), repeat(''a'', 64))';
+    ELSIF t = 'edge_rate_limit_buckets' THEN
+      ins := 'INSERT INTO public.edge_rate_limit_buckets (bucket, window_start, attempts) VALUES (''webhook:global'', now(), 1)';
     ELSIF t = 'reward_prices' THEN ins := 'INSERT INTO public.reward_prices (reward_key, coins) VALUES (''B'', 999)';
     ELSE ins := 'INSERT INTO public.shop_prices (item_key, price) VALUES (''B'', 1)';
     END IF;

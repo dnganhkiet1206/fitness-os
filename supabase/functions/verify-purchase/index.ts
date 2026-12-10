@@ -14,7 +14,7 @@ import {
   validateAppleTransactionChain,
 } from "../_shared/apple.ts";
 import { AppleJwsVerificationError } from "../_shared/apple_jws.ts";
-import { corsHeaders, json, postOnly, readJsonBody, requireUser } from "../_shared/guard.ts";
+import { claimRateLimit, corsHeaders, json, postOnly, readJsonBody, requireUser } from "../_shared/guard.ts";
 
 /**
  * The client says it bought something; this decides whether it did.
@@ -32,13 +32,14 @@ import { corsHeaders, json, postOnly, readJsonBody, requireUser } from "../_shar
  * whoever pasted one in. The token is what makes the answer about a person
  * rather than about a purchase.
  *
- * ── no quota, deliberately ──
+ * ── a generous per-user rate limit, not a quota ──
  *
  * Every other function here is behind `claimCall` because it spends money on a
- * model. This one costs an HTTPS call to Apple and is how somebody who has paid
- * gets what they paid for; a quota on it would mean "you have restored your
- * purchase too many times today", which is the worst possible thing to say to a
- * paying customer with a new phone.
+ * model. This one costs HTTPS calls to Apple and is how somebody who has paid
+ * gets what they paid for, so the ceiling (30/hour/user, hardcoded in
+ * `claim_edge_rate_limit`) sits far above any restore flow: it exists to stop
+ * a script burning this app's Apple API quota, not to ration a paying
+ * customer with a new phone. A caller can only exhaust their own bucket.
  */
 const MAX_BODY_BYTES = 4096;
 
@@ -57,6 +58,29 @@ serve(async (req) => {
     const transactionId = typeof body?.transactionId === "string" ? body.transactionId.trim() : "";
     if (!transactionId || transactionId.length > 64) {
       return json({ error: "transactionId required" }, 400);
+    }
+
+    const rateClaim = await claimRateLimit(`verify:${userId.toLowerCase()}`);
+    if (rateClaim === "unavailable") {
+      return json({ error: "Could not verify purchase. Please try again." }, 503);
+    }
+    if (rateClaim === "limited") {
+      console.warn("billing_event category=rate_limited");
+      const retryAfter = Math.max(
+        1,
+        3600 - (Math.floor(Date.now() / 1000) % 3600),
+      );
+      return new Response(
+        JSON.stringify({ error: "Too many verification attempts. Please try again later." }),
+        {
+          status: 429,
+          headers: {
+            ...corsHeaders,
+            "Content-Type": "application/json",
+            "Retry-After": String(retryAfter),
+          },
+        },
+      );
     }
 
     /*

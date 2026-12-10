@@ -35,6 +35,7 @@ import {
   type AppleEnv,
   appleJwsVerifier,
 } from "./apple_jws.ts";
+import { readStreamCapped } from "./caps.ts";
 
 export { AppleConfigurationError, type AppleEnv };
 
@@ -74,7 +75,7 @@ const HOSTS = {
  * such thing", and anything else stops the request instead of answering it.
  */
 export class AppleUnavailableError extends Error {
-  constructor(where: string, status: number) {
+  constructor(where: string, status: number | string) {
     super(`App Store Server API ${where} answered ${status}`);
     this.name = "AppleUnavailableError";
   }
@@ -122,7 +123,31 @@ export function appleEnvironment(): AppleEnv {
 export function configuredBundleId(): string {
   const bundleId = Deno.env.get("APPLE_BUNDLE_ID")?.trim();
   if (!bundleId) throw new AppleConfigurationError("APPLE_BUNDLE_ID not configured");
+  // Trimmed ends are a paste artefact; whitespace inside (or an absurd
+  // length) is a mis-typed secret, classified as configuration — handlers
+  // answer "Store not configured", never an entitlement decision.
+  if (/\s/.test(bundleId) || bundleId.length > 255) {
+    throw new AppleConfigurationError("APPLE_BUNDLE_ID is malformed");
+  }
   return bundleId;
+}
+
+/**
+ * One trimmed Apple credential/config value, or a configuration error.
+ * Blank-after-trim and embedded whitespace are mis-typed secrets; they must
+ * classify as AppleConfigurationError, not surface as a generic 500 or be
+ * sent to Apple as a malformed JWT claim.
+ */
+export function trimmedAppleConfig(
+  name: string,
+  raw: string | undefined,
+): string {
+  const value = raw?.trim();
+  if (!value) throw new AppleConfigurationError(`${name} not configured`);
+  if (/\s/.test(value)) {
+    throw new AppleConfigurationError(`${name} is malformed`);
+  }
+  return value;
 }
 
 export interface AppleTransaction {
@@ -202,22 +227,28 @@ function bytesToB64url(b: Uint8Array): string {
  * so it never travels to a client.
  */
 async function appleJwt(): Promise<string> {
-  const keyId = Deno.env.get("APPLE_KEY_ID");
-  const issuerId = Deno.env.get("APPLE_ISSUER_ID");
+  const keyId = trimmedAppleConfig("APPLE_KEY_ID", Deno.env.get("APPLE_KEY_ID"));
+  const issuerId = trimmedAppleConfig(
+    "APPLE_ISSUER_ID",
+    Deno.env.get("APPLE_ISSUER_ID"),
+  );
   const bundleId = configuredBundleId();
-  const p8 = Deno.env.get("APPLE_PRIVATE_KEY");
-  if (!keyId || !issuerId || !p8) {
-    throw new Error("Apple credentials not configured");
-  }
+  const p8 = Deno.env.get("APPLE_PRIVATE_KEY")?.trim();
+  if (!p8) throw new AppleConfigurationError("APPLE_PRIVATE_KEY not configured");
 
   const pem = p8.replace(/-----[^-]+-----/g, "").replace(/\s+/g, "");
-  const key = await crypto.subtle.importKey(
-    "pkcs8",
-    b64urlToBytes(pem.replace(/\+/g, "-").replace(/\//g, "_")),
-    { name: "ECDSA", namedCurve: "P-256" },
-    false,
-    ["sign"],
-  );
+  let key: CryptoKey;
+  try {
+    key = await crypto.subtle.importKey(
+      "pkcs8",
+      b64urlToBytes(pem.replace(/\+/g, "-").replace(/\//g, "_")),
+      { name: "ECDSA", namedCurve: "P-256" },
+      false,
+      ["sign"],
+    );
+  } catch {
+    throw new AppleConfigurationError("APPLE_PRIVATE_KEY is malformed");
+  }
 
   const now = Math.floor(Date.now() / 1000);
   const header = { alg: "ES256", kid: keyId, typ: "JWT" };
@@ -250,19 +281,109 @@ async function appleJwt(): Promise<string> {
  * unusable (indeterminate); neither may be read as `null`, because callers
  * treat `null` as a fact about the purchase.
  */
+/** Whole-call ceiling for one App Store Server API request (headers+body). */
+export const APPLE_FETCH_TIMEOUT_MS = 15_000;
+/** Signed payloads are a few KiB; 1 MiB bounds a hostile/broken response. */
+export const APPLE_RESPONSE_MAX_BYTES = 1024 * 1024;
+
 export async function appleResponseJson(
   res: Response,
   where: string,
+  opts: { maxBytes?: number; timeoutMs?: number } = {},
 ): Promise<unknown | null> {
-  if (res.status === 404) return null;
+  if (res.status === 404) {
+    await res.body?.cancel().catch(() => {});
+    return null;
+  }
   if (!res.ok) {
+    // Includes 3xx: redirects are never followed with the bearer JWT
+    // (fetch is called with redirect: "manual"), and a redirect is not an
+    // entitlement answer — unavailable, so handlers retry and write nothing.
     console.error("App Store Server API", where, res.status);
+    await res.body?.cancel().catch(() => {});
     throw new AppleUnavailableError(where, res.status);
   }
+  const maxBytes = opts.maxBytes ?? APPLE_RESPONSE_MAX_BYTES;
+  const declared = Number(res.headers?.get?.("content-length"));
+  if (Number.isFinite(declared) && declared > maxBytes) {
+    await res.body?.cancel().catch(() => {});
+    throw new AppleIndeterminateError(where, "response too large");
+  }
+  const stream = (res as { body?: ReadableStream<Uint8Array> | null }).body;
+  if (!stream || typeof stream.getReader !== "function") {
+    // Plain-object harness response: already in memory, still capped.
+    try {
+      const value: unknown = await res.json();
+      if (JSON.stringify(value)?.length > maxBytes) {
+        throw new AppleIndeterminateError(where, "response too large");
+      }
+      return value;
+    } catch (e) {
+      if (e instanceof AppleIndeterminateError) throw e;
+      throw new AppleIndeterminateError(where, "malformed JSON body");
+    }
+  }
+  const read = await readStreamCapped(
+    stream,
+    maxBytes,
+    opts.timeoutMs ?? APPLE_FETCH_TIMEOUT_MS,
+  );
+  if (!read.ok) {
+    if (read.reason === "too_large") {
+      throw new AppleIndeterminateError(where, "response too large");
+    }
+    // Timeout / broken stream mid-body: Apple did not finish answering.
+    throw new AppleUnavailableError(where, read.reason);
+  }
   try {
-    return await res.json();
+    return JSON.parse(new TextDecoder().decode(read.bytes));
   } catch {
     throw new AppleIndeterminateError(where, "malformed JSON body");
+  }
+}
+
+/**
+ * One bounded App Store Server API GET: timeout over headers and body,
+ * redirects refused (never re-send the bearer JWT to a redirect target),
+ * response size capped, and every transport failure classified as
+ * AppleUnavailableError so handlers answer 503 and write nothing.
+ */
+export async function appleFetchJson(
+  url: string,
+  jwt: string,
+  where: string,
+  opts: {
+    fetchFn?: typeof fetch;
+    timeoutMs?: number;
+    maxBytes?: number;
+  } = {},
+): Promise<unknown | null> {
+  const timeoutMs = opts.timeoutMs ?? APPLE_FETCH_TIMEOUT_MS;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const res = await (opts.fetchFn ?? fetch)(url, {
+      headers: { Authorization: `Bearer ${jwt}` },
+      redirect: "manual",
+      signal: ctrl.signal,
+    });
+    return await appleResponseJson(res, where, {
+      maxBytes: opts.maxBytes,
+      timeoutMs,
+    });
+  } catch (e) {
+    if (
+      e instanceof AppleUnavailableError ||
+      e instanceof AppleIndeterminateError ||
+      e instanceof AppleConfigurationError
+    ) throw e;
+    // Network failure, DNS/TLS, or our own timeout abort.
+    throw new AppleUnavailableError(
+      where,
+      ctrl.signal.aborted ? "timeout" : "unreachable",
+    );
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -335,10 +456,11 @@ export function subscriptionEntryFromAppleBody(
 export async function fetchTransaction(transactionId: string): Promise<AppleTransaction | null> {
   const env = appleEnvironment();
   const jwt = await appleJwt();
-  const res = await fetch(`${HOSTS[env]}/inApps/v1/transactions/${encodeURIComponent(transactionId)}`, {
-    headers: { Authorization: `Bearer ${jwt}` },
-  });
-  const body = await appleResponseJson(res, `transactions/${env}`);
+  const body = await appleFetchJson(
+    `${HOSTS[env]}/inApps/v1/transactions/${encodeURIComponent(transactionId)}`,
+    jwt,
+    `transactions/${env}`,
+  );
   if (body === null) return null;
   const signed = signedTransactionFromAppleBody(body, `transactions/${env}`);
   // B4-02: verified (chain, bundle, environment) before any claim is read.
@@ -392,17 +514,17 @@ export async function fetchSubscriptionState(
   env: AppleEnv,
 ): Promise<{ tx: AppleTransaction; status?: number; renewalInfo?: AppleRenewalInfo } | null> {
   const jwt = await appleJwt();
-  const res = await fetch(
-    `${HOSTS[env]}/inApps/v1/subscriptions/${encodeURIComponent(originalTransactionId)}`,
-    { headers: { Authorization: `Bearer ${jwt}` } },
-  );
   /* 404 is an answer: this product has no subscription status, so it is not a
      subscription, and the caller falls back to the transaction it already has.
      Anything else is not an answer — falling back on it writes down a period
      Apple never said was current. A malformed 200 (bad JSON, no entry for
      this chain, missing signed payload) is indeterminate, never that
      fallback. */
-  const body = await appleResponseJson(res, `subscriptions/${env}`);
+  const body = await appleFetchJson(
+    `${HOSTS[env]}/inApps/v1/subscriptions/${encodeURIComponent(originalTransactionId)}`,
+    jwt,
+    `subscriptions/${env}`,
+  );
   if (body === null) return null;
   const entry = subscriptionEntryFromAppleBody(body, originalTransactionId, `subscriptions/${env}`);
   const verifier = appleJwsVerifier(env, configuredBundleId());
@@ -501,7 +623,9 @@ export function tierForProductConfig(
 ): ProductTier {
   const plus = plusProductId?.trim();
   const max = maxProductId?.trim();
-  if (!plus || !max || plus === max) return "unconfigured";
+  if (!plus || !max || plus === max || /\s/.test(plus) || /\s/.test(max)) {
+    return "unconfigured";
+  }
   if (productId === max) return "max";
   if (productId === plus) return "plus";
   return "unknown_product";

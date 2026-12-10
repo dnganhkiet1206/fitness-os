@@ -146,6 +146,7 @@ try {
      const users = new Set(['aaaaaaaa-1111-1111-1111-111111111111', 'bbbbbbbb-2222-2222-2222-222222222222']);
      const isUuid = (s) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(s));
      const rpc = async (name, a) => {
+       if (name === 'claim_edge_rate_limit') return { data: true, error: null };
        if (name !== 'apply_apple_entitlement') return { data: null, error: { code: '42883', message: 'unknown rpc' } };
        const user = String(a.p_user_id).toLowerCase();
        if (!isUuid(user)) return { data: null, error: { code: '22P02', message: 'invalid input syntax for type uuid' } };
