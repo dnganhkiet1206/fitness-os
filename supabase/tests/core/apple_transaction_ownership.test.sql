@@ -388,4 +388,229 @@ BEGIN
   END IF;
 END $$;
 
+-- Residual: a verified Production free observation of the historical
+-- candidate's own chain retires it even when ownership is unknown (webhook,
+-- no claim) or locked to another account (conflict), without creating or
+-- transferring ownership. Paid and Sandbox observations do not retire it.
+INSERT INTO auth.users(id) VALUES
+  ('11111111-1111-1111-1111-111111111111'),
+  ('22222222-2222-2222-2222-222222222222'),
+  ('33333333-3333-3333-3333-333333333333'),
+  ('44444444-4444-4444-4444-444444444444'),
+  ('55555555-5555-5555-5555-555555555555'),
+  ('66666666-6666-6666-6666-666666666666'),
+  ('77777777-7777-7777-7777-777777777777'),
+  ('88888888-8888-8888-8888-888888888888'),
+  ('99999999-9999-9999-9999-999999999999')
+ON CONFLICT DO NOTHING;
+DO $$
+DECLARE result text; t0 timestamptz := now() + interval '1 hour';
+BEGIN
+  -- Unknown free retires; the remaining eligible Plus chain takes over and
+  -- no ownership row is created for the historical chain.
+  PERFORM set_config('request.jwt.claim.sub',
+    '11111111-1111-1111-1111-111111111111', true);
+  result := public.apply_apple_entitlement(
+    '11111111-1111-1111-1111-111111111111','com.example.app','production','orig-active-plus',
+    'plus',TIMESTAMPTZ '2030-01-01+00',true,'tx-active-plus',now());
+  IF result <> 'applied' THEN RAISE EXCEPTION 'residual active plus: %',result; END IF;
+  UPDATE public.entitlements SET
+    historical_tier='max',historical_store_txn_id='orig-hist-unknown',
+    historical_expires_at=TIMESTAMPTZ '2031-01-01+00'
+  WHERE user_id='11111111-1111-1111-1111-111111111111';
+  IF public.current_tier() <> 'max' THEN
+    RAISE EXCEPTION 'residual historical Max not preserved before observation';
+  END IF;
+  result := public.apply_apple_entitlement(
+    '11111111-1111-1111-1111-111111111111','com.example.app','production','orig-hist-unknown',
+    'free',NULL,false,'tx-hist-unknown',now() + interval '1 minute');
+  IF result <> 'unknown_ownership' THEN
+    RAISE EXCEPTION 'residual unknown free outcome: %',result;
+  END IF;
+  IF public.current_tier() <> 'plus' THEN
+    RAISE EXCEPTION 'residual unknown free did not retire historical Max';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.entitlements
+                 WHERE user_id='11111111-1111-1111-1111-111111111111'
+                   AND tier='plus' AND store_txn_id='orig-active-plus'
+                   AND historical_tier IS NULL
+                   AND historical_store_txn_id IS NULL
+                   AND historical_expires_at IS NULL) THEN
+    RAISE EXCEPTION 'residual unknown free projection/candidate not retired';
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.apple_transaction_ownership
+             WHERE original_transaction_id='orig-hist-unknown') THEN
+    RAISE EXCEPTION 'residual unknown free claimed ownership';
+  END IF;
+
+  -- Unknown paid does not retire: the paid state cannot be applied without
+  -- ownership, so preservation stands.
+  PERFORM set_config('request.jwt.claim.sub',
+    '22222222-2222-2222-2222-222222222222', true);
+  INSERT INTO public.entitlements(user_id,tier,store,store_txn_id,expires_at,
+    historical_tier,historical_store_txn_id,historical_expires_at)
+  VALUES ('22222222-2222-2222-2222-222222222222','max','apple','orig-hist-paid',
+    TIMESTAMPTZ '2031-01-01+00','max','orig-hist-paid',TIMESTAMPTZ '2031-01-01+00');
+  result := public.apply_apple_entitlement(
+    '22222222-2222-2222-2222-222222222222','com.example.app','production','orig-hist-paid',
+    'max',TIMESTAMPTZ '2031-01-01+00',false,'tx-hist-paid',now());
+  IF result <> 'unknown_ownership' THEN
+    RAISE EXCEPTION 'residual unknown paid outcome: %',result;
+  END IF;
+  IF public.current_tier() <> 'max' THEN
+    RAISE EXCEPTION 'residual unknown paid retired historical Max';
+  END IF;
+
+  -- Conflict: chain locked to another account. Paid does not retire, a
+  -- stale free observation does not retire, a fresh free observation does,
+  -- and the owner's ledger row is untouched throughout.
+  result := public.apply_apple_entitlement(
+    '33333333-3333-3333-3333-333333333333','com.example.app','production','orig-hist-conflict',
+    'max',TIMESTAMPTZ '2030-01-01+00',true,'tx-hist-conflict',t0);
+  IF result <> 'applied' THEN RAISE EXCEPTION 'residual conflict owner claim: %',result; END IF;
+  INSERT INTO public.entitlements(user_id,tier,store,store_txn_id,expires_at,
+    historical_tier,historical_store_txn_id,historical_expires_at)
+  VALUES ('44444444-4444-4444-4444-444444444444','max','apple','orig-hist-conflict',
+    TIMESTAMPTZ '2031-01-01+00','max','orig-hist-conflict',TIMESTAMPTZ '2031-01-01+00'),
+         ('55555555-5555-5555-5555-555555555555','max','apple','orig-hist-conflict',
+    TIMESTAMPTZ '2031-01-01+00','max','orig-hist-conflict',TIMESTAMPTZ '2031-01-01+00');
+  PERFORM set_config('request.jwt.claim.sub',
+    '55555555-5555-5555-5555-555555555555', true);
+  result := public.apply_apple_entitlement(
+    '55555555-5555-5555-5555-555555555555','com.example.app','production','orig-hist-conflict',
+    'max',TIMESTAMPTZ '2031-01-01+00',false,'tx-hist-conflict',t0 + interval '1 minute');
+  IF result <> 'ownership_conflict' THEN
+    RAISE EXCEPTION 'residual conflict paid outcome: %',result;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.entitlements
+                 WHERE user_id='55555555-5555-5555-5555-555555555555'
+                   AND historical_tier='max'
+                   AND historical_store_txn_id='orig-hist-conflict') THEN
+    RAISE EXCEPTION 'residual conflict paid retired historical Max';
+  END IF;
+  PERFORM set_config('request.jwt.claim.sub',
+    '44444444-4444-4444-4444-444444444444', true);
+  result := public.apply_apple_entitlement(
+    '44444444-4444-4444-4444-444444444444','com.example.app','production','orig-hist-conflict',
+    'free',NULL,false,'tx-hist-conflict',t0 - interval '1 minute');
+  IF result <> 'ownership_conflict' THEN
+    RAISE EXCEPTION 'residual conflict stale free outcome: %',result;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.entitlements
+                 WHERE user_id='44444444-4444-4444-4444-444444444444'
+                   AND historical_tier='max'
+                   AND historical_store_txn_id='orig-hist-conflict') THEN
+    RAISE EXCEPTION 'residual conflict stale free retired historical Max';
+  END IF;
+  result := public.apply_apple_entitlement(
+    '44444444-4444-4444-4444-444444444444','com.example.app','production','orig-hist-conflict',
+    'free',NULL,false,'tx-hist-conflict',t0 + interval '1 minute');
+  IF result <> 'ownership_conflict' THEN
+    RAISE EXCEPTION 'residual conflict free outcome: %',result;
+  END IF;
+  IF public.current_tier() <> 'free' THEN
+    RAISE EXCEPTION 'residual conflict free did not retire historical Max';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.apple_transaction_ownership
+                 WHERE bundle_id='com.example.app' AND environment='production'
+                   AND original_transaction_id='orig-hist-conflict'
+                   AND user_id='33333333-3333-3333-3333-333333333333'
+                   AND last_applied_tier='max') THEN
+    RAISE EXCEPTION 'residual conflict retirement touched owner ledger';
+  END IF;
+
+  -- Conflict where the locking ledger row has no applied state yet (e.g.
+  -- backfilled ownership): the candidate still grants, and a fresh free
+  -- observation retires it to free.
+  INSERT INTO public.apple_transaction_ownership(
+    bundle_id,environment,original_transaction_id,user_id)
+  VALUES ('com.example.app','production','orig-hist-conflict-null',
+    '33333333-3333-3333-3333-333333333333');
+  INSERT INTO public.entitlements(user_id,tier,store,store_txn_id,expires_at,
+    historical_tier,historical_store_txn_id,historical_expires_at)
+  VALUES ('99999999-9999-9999-9999-999999999999','max','apple',
+    'orig-hist-conflict-null',TIMESTAMPTZ '2031-01-01+00','max',
+    'orig-hist-conflict-null',TIMESTAMPTZ '2031-01-01+00');
+  PERFORM set_config('request.jwt.claim.sub',
+    '99999999-9999-9999-9999-999999999999', true);
+  IF public.current_tier() <> 'max' THEN
+    RAISE EXCEPTION 'residual null-applied conflict candidate not preserved';
+  END IF;
+  result := public.apply_apple_entitlement(
+    '99999999-9999-9999-9999-999999999999','com.example.app','production',
+    'orig-hist-conflict-null','free',NULL,false,'tx-hist-conflict-null',now());
+  IF result <> 'ownership_conflict' THEN
+    RAISE EXCEPTION 'residual null-applied conflict free outcome: %',result;
+  END IF;
+  IF public.current_tier() <> 'free' THEN
+    RAISE EXCEPTION 'residual null-applied conflict free did not retire';
+  END IF;
+
+  -- Sandbox never retires a Production candidate, paid or free.
+  PERFORM set_config('request.jwt.claim.sub',
+    '66666666-6666-6666-6666-666666666666', true);
+  INSERT INTO public.entitlements(user_id,tier,store,store_txn_id,expires_at,
+    historical_tier,historical_store_txn_id,historical_expires_at)
+  VALUES ('66666666-6666-6666-6666-666666666666','max','apple','orig-hist-sandbox',
+    TIMESTAMPTZ '2031-01-01+00','max','orig-hist-sandbox',TIMESTAMPTZ '2031-01-01+00');
+  result := public.apply_apple_entitlement(
+    '66666666-6666-6666-6666-666666666666','com.example.app','sandbox','orig-hist-sandbox',
+    'free',NULL,false,'tx-hist-sandbox',now());
+  IF result <> 'sandbox_over_production_blocked' THEN
+    RAISE EXCEPTION 'residual sandbox free outcome: %',result;
+  END IF;
+  IF public.current_tier() <> 'max' THEN
+    RAISE EXCEPTION 'residual sandbox free retired historical Max';
+  END IF;
+  -- Even when the candidate has expired (nothing blocks the Sandbox path),
+  -- a Sandbox free observation leaves the stored candidate alone.
+  INSERT INTO public.entitlements(user_id,tier,store,store_txn_id,expires_at,
+    historical_tier,historical_store_txn_id,historical_expires_at)
+  VALUES ('77777777-7777-7777-7777-777777777777','max','apple','orig-hist-sandbox-expired',
+    TIMESTAMPTZ '2021-01-01+00','max','orig-hist-sandbox-expired',
+    TIMESTAMPTZ '2021-01-01+00');
+  result := public.apply_apple_entitlement(
+    '77777777-7777-7777-7777-777777777777','com.example.app','sandbox',
+    'orig-hist-sandbox-expired','free',NULL,false,'tx-hist-sandbox-expired',now());
+  IF result <> 'unknown_ownership' THEN
+    RAISE EXCEPTION 'residual sandbox expired outcome: %',result;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.entitlements
+                 WHERE user_id='77777777-7777-7777-7777-777777777777'
+                   AND historical_tier='max'
+                   AND historical_store_txn_id='orig-hist-sandbox-expired') THEN
+    RAISE EXCEPTION 'residual sandbox free retired stored candidate';
+  END IF;
+
+  -- Projection-only candidate (historical columns not yet captured) also
+  -- retires on an unknown Production free observation.
+  PERFORM set_config('request.jwt.claim.sub',
+    '88888888-8888-8888-8888-888888888888', true);
+  INSERT INTO public.entitlements(user_id,tier,store,store_txn_id,expires_at)
+  VALUES ('88888888-8888-8888-8888-888888888888','max','apple','orig-hist-projection',
+    TIMESTAMPTZ '2031-01-01+00');
+  IF public.current_tier() <> 'max' THEN
+    RAISE EXCEPTION 'residual projection candidate not preserved';
+  END IF;
+  result := public.apply_apple_entitlement(
+    '88888888-8888-8888-8888-888888888888','com.example.app','production',
+    'orig-hist-projection','free',NULL,false,'tx-hist-projection',now());
+  IF result <> 'unknown_ownership' THEN
+    RAISE EXCEPTION 'residual projection unknown free outcome: %',result;
+  END IF;
+  IF public.current_tier() <> 'free' THEN
+    RAISE EXCEPTION 'residual projection candidate still grants after free observation';
+  END IF;
+
+  -- Retirement helper is service-role only.
+  IF has_function_privilege('anon',
+       'public.retire_historical_apple_candidate(uuid,text)','EXECUTE')
+     OR has_function_privilege('authenticated',
+       'public.retire_historical_apple_candidate(uuid,text)','EXECUTE')
+     OR NOT has_function_privilege('service_role',
+       'public.retire_historical_apple_candidate(uuid,text)','EXECUTE') THEN
+    RAISE EXCEPTION 'residual retirement helper privileges';
+  END IF;
+END $$;
+
 ROLLBACK;

@@ -70,6 +70,38 @@ existing B4-02 billing functions; handlers are unchanged.
   Max-expire + Plus-renew in separate psql sessions ends Plus).
 - CI on exact PR head: see PR.
 
+## Residual follow-up (2026-12-10, source-only)
+
+Migration `20261210020000_residual_billing_integrity.sql` (114 migrations
+total) plus `_shared/apple.ts` and both billing handlers:
+
+- A verified Production **free** observation of the historical candidate's
+  own chain now retires that candidate even when ownership is unknown
+  (webhook, no claim) or locked to another/deleted account (conflict),
+  re-resolving the projection from the remaining eligible chains. No
+  ownership is created, claimed, or transferred, the other owner's ledger
+  row is untouched, outcome strings are unchanged, and a stale free
+  observation older than the locking chain's watermark retires nothing.
+  A **paid** observation does not retire it (the paid state cannot be
+  applied to this user without ownership), and a **Sandbox** observation
+  never retires a Production candidate.
+- Apple responses: only **404** is `null` ("no such thing" / "not a
+  subscription"). A malformed 200 — bad JSON, missing signed payload, or a
+  subscription body with no entry for the asked chain — is indeterminate
+  (`AppleIndeterminateError`): both handlers answer **503 and write
+  nothing**, instead of acknowledging "not found" or falling back to the
+  stale event transaction. Non-finite or unreasonable dates (expiry,
+  revocation, purchase, grace expiry, signedDate) are likewise
+  indeterminate, never a grant and never a downgrade to free.
+- Tests: SQL residual scenarios in
+  `supabase/tests/core/apple_transaction_ownership.test.sql` (unknown /
+  conflict free retirement incl. fallback to a remaining Plus chain and
+  projection-only candidate; paid, stale-conflict, and Sandbox
+  non-retirement; helper privileges) and Deno cases in
+  `supabase/functions/_shared/apple_test.ts` (404-only null, malformed
+  200, missing signed, no match, date bounds). Deploy coupling: apply the
+  migration with the updated billing functions; nothing deployed.
+
 ## Remaining blockers
 
 Historical bundle backfill decision, App Store products/config, backup/PITR,

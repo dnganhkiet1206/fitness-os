@@ -1,10 +1,19 @@
-import { assertEquals } from "https://deno.land/std@0.168.0/testing/asserts.ts";
+import {
+  assertEquals,
+  assertRejects,
+  assertThrows,
+} from "https://deno.land/std@0.168.0/testing/asserts.ts";
 import {
   type AppleTransaction,
+  AppleIndeterminateError,
+  AppleUnavailableError,
   appleEnvironmentFrom,
+  appleResponseJson,
   appleStateChronology,
   entitlementFromProductConfig,
   entitlementFromSubscriptionState,
+  signedTransactionFromAppleBody,
+  subscriptionEntryFromAppleBody,
   subscriptionLifecycle,
   tierForProductConfig,
   validateAppleTransactionChain,
@@ -243,4 +252,182 @@ Deno.test("subscription lifecycle names every Apple status for the client", () =
   assertEquals(subscriptionLifecycle(5, tx()), "revoked");
   assertEquals(subscriptionLifecycle(1, tx({ revocationDate: Date.now() })), "revoked");
   assertEquals(subscriptionLifecycle(undefined, tx()), "inactive");
+});
+
+Deno.test("only a 404 Apple response is null; malformed 200 is indeterminate", async () => {
+  assertEquals(
+    await appleResponseJson(new Response("{}", { status: 404 }), "transactions/production"),
+    null,
+  );
+  assertEquals(
+    await appleResponseJson(
+      new Response(JSON.stringify({ signedTransactionInfo: "jws" }), { status: 200 }),
+      "transactions/production",
+    ),
+    { signedTransactionInfo: "jws" },
+  );
+  await assertRejects(
+    () => appleResponseJson(new Response("not json", { status: 200 }), "transactions/production"),
+    AppleIndeterminateError,
+  );
+  await assertRejects(
+    () => appleResponseJson(new Response("", { status: 200 }), "subscriptions/production"),
+    AppleIndeterminateError,
+  );
+  await assertRejects(
+    () => appleResponseJson(new Response("{}", { status: 500 }), "transactions/production"),
+    AppleUnavailableError,
+  );
+});
+
+Deno.test("missing signed payload in a 200 body is indeterminate, not not-found", () => {
+  assertEquals(
+    signedTransactionFromAppleBody({ signedTransactionInfo: "jws" }, "transactions/production"),
+    "jws",
+  );
+  for (const body of [{}, { signedTransactionInfo: "" }, { signedTransactionInfo: 42 }, null, []]) {
+    assertThrows(
+      () => signedTransactionFromAppleBody(body, "transactions/production"),
+      AppleIndeterminateError,
+    );
+  }
+});
+
+Deno.test("subscription 200 with no matching entry is indeterminate, not a fallback", () => {
+  const entry = {
+    originalTransactionId: "orig-1",
+    status: 1,
+    signedTransactionInfo: "jws",
+  };
+  assertEquals(
+    subscriptionEntryFromAppleBody(
+      { data: [{ lastTransactions: [{ originalTransactionId: "orig-2" }, entry] }] },
+      "orig-1",
+      "subscriptions/production",
+    ),
+    entry,
+  );
+  for (
+    const body of [
+      {},
+      { data: [] },
+      { data: [{ lastTransactions: [] }] },
+      { data: [{ lastTransactions: [{ originalTransactionId: "orig-2", signedTransactionInfo: "jws" }] }] },
+      // Matching entry without its signed transaction.
+      { data: [{ lastTransactions: [{ originalTransactionId: "orig-1", status: 1 }] }] },
+      { data: [{ lastTransactions: [{ originalTransactionId: "orig-1", signedTransactionInfo: " " }] }] },
+      { data: [{ lastTransactions: [{ ...entry, signedRenewalInfo: 42 }] }] },
+      { data: "nope" },
+      { data: [{}] },
+      null,
+    ]
+  ) {
+    assertThrows(
+      () => subscriptionEntryFromAppleBody(body, "orig-1", "subscriptions/production"),
+      AppleIndeterminateError,
+    );
+  }
+});
+
+Deno.test("non-finite or unreasonable entitlement dates are indeterminate", () => {
+  const now = Date.now();
+  const badDates = [
+    Number.NaN,
+    Number.POSITIVE_INFINITY,
+    Number.NEGATIVE_INFINITY,
+    0,
+    -1,
+    Date.UTC(2019, 0, 1),
+  ];
+  for (const bad of badDates) {
+    assertEquals(
+      entitlementFromProductConfig(tx({ expiresDate: bad }), PLUS, MAX, now),
+      "indeterminate",
+    );
+    assertEquals(
+      entitlementFromProductConfig(tx({ revocationDate: bad }), PLUS, MAX, now),
+      "indeterminate",
+    );
+    assertEquals(
+      entitlementFromProductConfig(tx({ purchaseDate: bad }), PLUS, MAX, now),
+      "indeterminate",
+    );
+    // A lifetime type does not launder a malformed expiry into forever.
+    assertEquals(
+      entitlementFromProductConfig(
+        tx({ type: "Non-Consumable", expiresDate: bad }),
+        PLUS,
+        MAX,
+        now,
+      ),
+      "indeterminate",
+    );
+  }
+  // Absurdly far-future expiry is a lifetime grant by another name.
+  assertEquals(
+    entitlementFromProductConfig(tx({ expiresDate: now + 100 * 366 * 86_400_000 }), PLUS, MAX, now),
+    "indeterminate",
+  );
+  // Revocation/purchase far in the future is not an event that happened.
+  assertEquals(
+    entitlementFromProductConfig(tx({ revocationDate: now + 30 * 86_400_000 }), PLUS, MAX, now),
+    "indeterminate",
+  );
+  // Reasonable dates still decide normally.
+  assertEquals(
+    entitlementFromProductConfig(tx({ revocationDate: now }), PLUS, MAX, now),
+    null,
+  );
+  assertEquals(
+    entitlementFromProductConfig(tx({ expiresDate: now - 1, purchaseDate: now - 86_400_000 }), PLUS, MAX, now),
+    null,
+  );
+});
+
+Deno.test("malformed subscription-state dates and status are indeterminate", () => {
+  const now = Date.now();
+  // NaN revocation must not read as revoked/free under an active status.
+  assertEquals(
+    entitlementFromSubscriptionState(tx({ revocationDate: Number.NaN }), 1, undefined, PLUS, MAX, now),
+    "indeterminate",
+  );
+  assertEquals(
+    entitlementFromSubscriptionState(tx({ expiresDate: Number.POSITIVE_INFINITY }), 2, undefined, PLUS, MAX, now),
+    "indeterminate",
+  );
+  assertEquals(
+    entitlementFromSubscriptionState(tx(), 1.5, undefined, PLUS, MAX, now),
+    "indeterminate",
+  );
+  // Grace expiry non-finite or absurdly far ahead.
+  for (const grace of [Number.NaN, Number.POSITIVE_INFINITY, now + 100 * 366 * 86_400_000]) {
+    assertEquals(
+      entitlementFromSubscriptionState(
+        tx({ expiresDate: now - 1 }),
+        4,
+        { gracePeriodExpiresDate: grace },
+        PLUS,
+        MAX,
+        now,
+      ),
+      "indeterminate",
+    );
+  }
+});
+
+Deno.test("present-but-malformed signedDate poisons chronology", () => {
+  const now = Date.now();
+  assertEquals(appleStateChronology(tx({ signedDate: Number.NaN }), undefined, now), null);
+  assertEquals(
+    appleStateChronology(tx({ signedDate: now }), { signedDate: Number.POSITIVE_INFINITY }, now),
+    null,
+  );
+  assertEquals(
+    appleStateChronology(tx({ signedDate: Date.UTC(2019, 0, 1) }), undefined, now),
+    null,
+  );
+  assertEquals(
+    appleStateChronology(tx({ signedDate: now - 1000 }), { signedDate: undefined }, now),
+    new Date(now - 1000).toISOString(),
+  );
 });
