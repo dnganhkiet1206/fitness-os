@@ -106,7 +106,8 @@ BEGIN
   INSERT INTO public.ai_usage (user_id, day, kind, calls)
   VALUES (v_uid, v_today, p_kind, 1)
   ON CONFLICT (user_id, day, kind)
-  DO UPDATE SET calls = public.ai_usage.calls + 1;
+  DO UPDATE SET calls = public.ai_usage.calls + 1
+  RETURNING calls INTO v_calls;
 
   RETURN CASE WHEN v_overage THEN 'overage' ELSE 'ok' END;
 END;
