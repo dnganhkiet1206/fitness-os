@@ -81,10 +81,10 @@ Local evidence before PR CI:
   RLS, entitlement enforcement, RPC authority, audit bounds, and real
   multi-session concurrency (50 sessions contending for one coach overage
   reservation, same-key concurrency, duplicate settlement concurrency).
-- `deno test supabase/functions/` — 106 passed, 0 failed.
+- `deno test supabase/functions/` — 111 passed, 0 failed (including 5 provider-failure classification tests: undispatched/definitive rejection releases, unreachable/timeout/408/5xx stays uncertain).
 - Native gates PASS: `ai-boundary`, `edge-auth`, `ai-coach`,
   `coach-memory`, `ai-provider`, `scan-food-boundary`, `backend-doc`,
-  `rpc-signatures`, `type-columns`, `dead-schema`.
+  `rpc-signatures`, `type-columns`, `dead-schema`, `edge-db`.
 - `deno check` PASS for six handlers. `ai-coach-memory` and
   `ai-meal-suggest` retain pre-existing type errors on untouched lines
   (`plan(onFile, { add, ... })` and unknown `v` in `haveTargets`), also present
