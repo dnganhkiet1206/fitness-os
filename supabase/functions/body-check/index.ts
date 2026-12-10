@@ -2,7 +2,7 @@ import { callAI } from "../_shared/ai.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
 import { clampBody, num } from "./clamp.ts";
-import { aiGate, aiPayload, corsHeaders, json, opaque, postOnly, quotaExceeded, readJsonBody, readResponseTextCapped, markProviderOutcome, releaseHandlerFailure, releaseProviderFailure, requireUser, toolArgs } from "../_shared/guard.ts";
+import { aiGate, aiPayload, corsHeaders, json, opaque, postOnly, quotaExceeded, readJsonBody, readResponseTextCapped, markProviderOutcome, providerAttemptRecorder, releaseHandlerFailure, releaseProviderFailure, requireUser, toolArgs } from "../_shared/guard.ts";
 
 /**
  * AI body-fat ESTIMATE from one of the caller's own progress photos, written to `body_checks` (one
@@ -114,10 +114,11 @@ Respond only by calling "estimate_body".`;
         tool_choice: { type: "function", function: { name: "estimate_body" } },
         max_tokens: MAX_TOKENS,
       },
-      { vision: true, maxBytes: MAX_PROMPT_BYTES },
+      { vision: true, maxBytes: MAX_PROMPT_BYTES, attemptRecorder: providerAttemptRecorder(gate) },
     );
     markProviderOutcome(reservation, outcome);
-    if (outcome.kind === "too_large" || outcome.kind === "no_provider") providerDispatched = false;
+    if (outcome.kind === "too_large" || outcome.kind === "no_provider" ||
+        (outcome.kind === "evidence_unavailable" && !outcome.uncertainAttempt)) providerDispatched = false;
     const response = outcome.kind === "response" ? outcome.response : null;
     if (!response) { await releaseProviderFailure(reservation, outcome); return opaque(new Error("no ai provider configured"), "ai_unavailable"); }
     if (!response.ok) {

@@ -13,6 +13,7 @@ const response = (status: number, uncertainAttempt = false): AiCallOutcome => ({
   kind: "response",
   response: new Response(null, { status }),
   uncertainAttempt,
+  attemptId: "attempt-test",
 });
 
 Deno.test("no provider configured: known_failed (nothing was dispatched)", () => {
@@ -26,6 +27,17 @@ Deno.test("prompt too large: known_failed (nothing was dispatched)", () => {
   assertEquals(providerFailureOutcome({ kind: "too_large" }), {
     outcome: "known_failed",
     errorCode: "prompt_too_large",
+  });
+});
+
+Deno.test("evidence unavailable: known_failed only before any uncertain dispatch", () => {
+  assertEquals(providerFailureOutcome({ kind: "evidence_unavailable", uncertainAttempt: false }), {
+    outcome: "known_failed",
+    errorCode: "evidence_unavailable",
+  });
+  assertEquals(providerFailureOutcome({ kind: "evidence_unavailable", uncertainAttempt: true }), {
+    outcome: "uncertain",
+    errorCode: "provider_uncertain",
   });
 });
 

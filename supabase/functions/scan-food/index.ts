@@ -1,7 +1,7 @@
 import { callAI } from "../_shared/ai.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
-import { aiGate, aiPayload, corsHeaders, json, opaque, postOnly, quotaExceeded, readJsonBody, readResponseTextCapped, markProviderOutcome, releaseHandlerFailure, releaseProviderFailure, requireUser, toolArgs } from "../_shared/guard.ts";
+import { aiGate, aiPayload, corsHeaders, json, opaque, postOnly, quotaExceeded, readJsonBody, readResponseTextCapped, markProviderOutcome, providerAttemptRecorder, releaseHandlerFailure, releaseProviderFailure, requireUser, toolArgs } from "../_shared/guard.ts";
 
 /** Output ceiling — the reply is a small JSON object, never prose. */
 const MAX_TOKENS = 1500;
@@ -354,10 +354,11 @@ ${
           },
           max_tokens: MAX_TOKENS,
       },
-      { vision: true, maxBytes: MAX_PROMPT_BYTES },
+      { vision: true, maxBytes: MAX_PROMPT_BYTES, attemptRecorder: providerAttemptRecorder(gate) },
     );
     markProviderOutcome(reservation, outcome);
-    if (outcome.kind === "too_large" || outcome.kind === "no_provider") providerDispatched = false;
+    if (outcome.kind === "too_large" || outcome.kind === "no_provider" ||
+        (outcome.kind === "evidence_unavailable" && !outcome.uncertainAttempt)) providerDispatched = false;
 
     /* `outcome` không có response: chưa cấu hình (chưa gửi) hoặc không liên lạc được (có thể đã gửi) — releaseProviderFailure phân loại hai ca; khác hẳn với
        "bên nào đó trả lỗi". Cổng cũ hỏi `if (!AI_KEY)`, và câu đó nay sai: thiếu

@@ -112,6 +112,9 @@ try {
          rpc: async (n, a) => {
            db.calls.push({ rpc: n, args: a });
            if (n === 'reserve_ai_operation') return { data: [{ status: 'reserved', gate: 'ok', reservation_id: 'scan-reservation', reserved_tokens: 0 }], error: null };
+           if (n === 'begin_ai_provider_attempt') return { data: [{ status: 'created', attempt_id: a.p_attempt_id, attempt_number: 1 }], error: null };
+           if (n === 'mark_ai_provider_attempt_dispatching') return { data: 'dispatching', error: null };
+           if (n === 'record_ai_provider_attempt_evidence') return { data: 'recorded', error: null };
            if (n === 'settle_ai_operation') return { data: 'settled', error: null };
            if (n === 'release_ai_operation') return { data: a?.p_outcome ?? 'released', error: null };
            return { data: true, error: null };

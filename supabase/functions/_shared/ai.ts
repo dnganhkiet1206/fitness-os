@@ -233,19 +233,65 @@ const withUserTurn = (messages: unknown): unknown => {
  * (network failure or header timeout), so the provider may still process and
  * bill it — the two must never be collapsed into one null.
  */
+export interface ProviderAttemptEvidence {
+  providerSlot: number;
+  providerLabel: string;
+  model: string;
+}
+
+export interface ProviderAttemptUpdate {
+  dispatchState: "accepted" | "completed" | "rejected" | "unknown" | "reconciled";
+  providerRequestId?: string | null;
+  httpStatus?: number | null;
+  errorCategory?: string | null;
+  promptTokens?: number | null;
+  completionTokens?: number | null;
+  totalTokens?: number | null;
+  usageState?: "unknown" | "reported" | "unavailable" | "conflicting";
+  costState?: "unknown" | "estimated" | "reported" | "billed" | "non_billable_proven";
+  providerCostMinor?: number | null;
+  providerCostCurrency?: string | null;
+  evidenceRef?: string | null;
+}
+
+/**
+ * Evidence persistence is part of dispatch, not best-effort logging.
+ * `begin` + `dispatching` must succeed before fetch; otherwise the provider
+ * is not called, because an unrecorded dispatch cannot be reconciled.
+ */
+export interface ProviderAttemptRecorder {
+  begin(evidence: ProviderAttemptEvidence): Promise<string | null>;
+  dispatching(attemptId: string): Promise<boolean>;
+  finish(attemptId: string, update: ProviderAttemptUpdate): Promise<void>;
+}
+
 export type AiCallOutcome =
-  | { kind: "response"; response: Response; uncertainAttempt: boolean }
+  | { kind: "response"; response: Response; uncertainAttempt: boolean; attemptId: string | null }
   | { kind: "no_provider" }
   | { kind: "too_large" }
+  | { kind: "evidence_unavailable"; uncertainAttempt: boolean }
   | { kind: "unreachable" }
   /** The caller aborted (client disconnected): never fall back to another
    * provider, and accounting stays uncertain — a dispatched attempt may
    * already have been billed. */
   | { kind: "aborted" };
 
+const providerRequestId = (res: Response): string | null => {
+  for (const name of ["x-request-id", "request-id", "x-amzn-requestid", "cf-ray"]) {
+    const value = res.headers?.get(name)?.trim();
+    if (value) return value.slice(0, 200);
+  }
+  return null;
+};
+
 export async function callAI(
   body: Record<string, unknown>,
-  opts: { vision?: boolean; maxBytes?: number; signal?: AbortSignal } = {},
+  opts: {
+    vision?: boolean;
+    maxBytes?: number;
+    signal?: AbortSignal;
+    attemptRecorder: ProviderAttemptRecorder;
+  },
 ): Promise<AiCallOutcome> {
   if (opts.signal?.aborted) return { kind: "aborted" };
   const list = providers();
@@ -259,8 +305,10 @@ export async function callAI(
     image plus prompt/tool overhead.
   */
   const maxBytes = opts.maxBytes ?? (opts.vision ? 4_100_000 : 32 * 1024);
-  const prepared = list.map((p) => ({
+  const prepared = list.map((p, index) => ({
     provider: p,
+    providerSlot: index + 1,
+    model: opts.vision ? p.visionModel : p.model,
     payload: JSON.stringify({
       ...body,
       messages: withUserTurn(body.messages),
@@ -271,9 +319,10 @@ export async function callAI(
   if (prepared.length === 0) return { kind: "too_large" };
 
   let last: Response | null = null;
+  let lastAttemptId: string | null = null;
   let uncertainAttempt = false;
   for (let providerIndex = 0; providerIndex < prepared.length; providerIndex++) {
-    const { provider: p, payload } = prepared[providerIndex];
+    const { provider: p, payload, providerSlot, model } = prepared[providerIndex];
     /* 503 "high demand" của gói Gemini miễn phí thường qua trong vài trăm ms
        (16/10: tin "Hi" hỏng vì một lần 503). Thử lại cùng bên hai lần, cách
        0,6 s rồi 1,2 s, trước khi coi là bên đó hỏng và chuyển bên dự phòng.
@@ -290,8 +339,26 @@ export async function callAI(
          removed when the header timer below is cleared. */
       const onCallerAbort = () => ctrl.abort();
       opts.signal?.addEventListener("abort", onCallerAbort, { once: true });
+      let attemptId: string;
+      try {
+        const begun = await opts.attemptRecorder.begin({
+          providerSlot,
+          providerLabel: `provider_${providerSlot}`,
+          model,
+        });
+        if (!begun || !(await opts.attemptRecorder.dispatching(begun))) {
+          opts.signal?.removeEventListener("abort", onCallerAbort);
+          return { kind: "evidence_unavailable", uncertainAttempt };
+        }
+        attemptId = begun;
+      } catch (e) {
+        opts.signal?.removeEventListener("abort", onCallerAbort);
+        console.error("provider attempt evidence unavailable — not dispatching", e);
+        return { kind: "evidence_unavailable", uncertainAttempt };
+      }
       /* Ảnh chậm hơn chữ nhiều (16/10: scan-food bị huỷ ở 20 s, log ghi nhầm
-         "no ai provider configured") — lời gọi đọc ảnh được tối thiểu 45 s. */
+         "no ai provider configured") — lời gọi đọc ảnh được tối thiểu 45 s.
+         Timer starts at dispatch, after evidence persistence. */
       const timer = setTimeout(() => ctrl.abort(), providerTimeoutMs(String(TIMEOUT_MS), opts.vision));
       try {
         res = await fetch(p.url, {
@@ -306,6 +373,10 @@ export async function callAI(
         /* Caller abort is not a provider fault: dispatching the same prompt
            to the next provider for a client who already left would spend
            money nobody receives. */
+        await opts.attemptRecorder.finish(attemptId, {
+          dispatchState: "unknown",
+          errorCategory: opts.signal?.aborted ? "client_disconnected" : "provider_unreachable",
+        });
         if (opts.signal?.aborted) return { kind: "aborted" };
         /* Mạng hỏng, DNS không phân giải được, hoặc hết giờ: cả ba đều là "bên đó
            không trả lời", và câu trả lời đúng cho cả ba là thử bên tiếp theo.
@@ -317,11 +388,29 @@ export async function callAI(
         /* Tắt NGAY khi có header. Để nó chạy tiếp là để nó huỷ thân đang stream. */
         clearTimeout(timer);
       }
-      if (res.ok) return { kind: "response", response: res, uncertainAttempt };
+      if (res.ok) {
+        await opts.attemptRecorder.finish(attemptId, {
+          dispatchState: "accepted",
+          providerRequestId: providerRequestId(res),
+          httpStatus: res.status,
+        });
+        return { kind: "response", response: res, uncertainAttempt, attemptId };
+      }
       opts.signal?.removeEventListener("abort", onCallerAbort);
       last = res;
+      lastAttemptId = attemptId;
       if (res.status === 408 || res.status >= 500) uncertainAttempt = true;
-      if (!providerFault(res.status)) return { kind: "response", response: res, uncertainAttempt };
+      await opts.attemptRecorder.finish(attemptId, {
+        dispatchState: res.status === 408 || res.status >= 500 ? "unknown" : "rejected",
+        providerRequestId: providerRequestId(res),
+        httpStatus: res.status,
+        errorCategory: res.status === 408 || res.status >= 500
+          ? "provider_uncertain"
+          : "provider_rejected",
+      });
+      if (!providerFault(res.status)) {
+        return { kind: "response", response: res, uncertainAttempt, attemptId };
+      }
       console.error("ai provider fault", res.status, "attempt", attempt + 1);
       const willRetry = res.status === 503 && attempt < 2;
       const willFallback = !willRetry && providerIndex < prepared.length - 1;
@@ -329,7 +418,9 @@ export async function callAI(
       if (res.status !== 503) break;
     }
   }
-  return last ? { kind: "response", response: last, uncertainAttempt } : { kind: "unreachable" };
+  return last
+    ? { kind: "response", response: last, uncertainAttempt, attemptId: lastAttemptId }
+    : { kind: "unreachable" };
 }
 
 /**

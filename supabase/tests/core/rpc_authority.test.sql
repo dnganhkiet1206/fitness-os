@@ -35,7 +35,10 @@ DO $$ DECLARE f text; BEGIN
     'public.release_ai_operation(uuid,uuid,text,text)',
     'public.reconcile_expired_ai_reservations(integer)',
     'public.ai_gate(text)', 'public.claim_ai_call(text)',
-    'public.spend_ai_tokens(text,bigint,boolean)'] LOOP
+    'public.spend_ai_tokens(text,bigint,boolean)',
+    'public.begin_ai_provider_attempt(uuid,uuid,uuid,integer,text,text)',
+    'public.mark_ai_provider_attempt_dispatching(uuid,uuid)',
+    'public.record_ai_provider_attempt_evidence(uuid,uuid,text,text,integer,text,bigint,bigint,bigint,text,text,bigint,text,text)'] LOOP
     ASSERT NOT has_function_privilege('anon', f, 'EXECUTE'), format('E1d anon gọi được %s', f);
     ASSERT NOT has_function_privilege('authenticated', f, 'EXECUTE'), format('E1d authenticated gọi được %s', f);
     ASSERT has_function_privilege('service_role', f, 'EXECUTE'), format('E1d service_role không gọi được %s', f);
