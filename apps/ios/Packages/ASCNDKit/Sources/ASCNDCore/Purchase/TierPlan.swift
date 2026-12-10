@@ -16,9 +16,11 @@ public enum PremiumFeature: String, Sendable, Hashable, CaseIterable {
   case bodyCheck
   /// Tóm tắt tuần bằng AI (tập + ăn + ngủ). Bản tổng kết không AI vẫn miễn phí.
   case weeklyAISummary
-  /// Xu hướng hơn 90 ngày và xuất CSV. "Tải dữ liệu" (quyền riêng tư) vẫn miễn phí.
+  /// Trend presentation beyond 90 days. Raw history and the privacy data
+  /// export (including its CSV files) stay free on every tier.
   case longTrends
-  /// Thư viện bài tập 3D đầy đủ (chỉ khi 3D lên bản Release).
+  /// Full 3D exercise library. Reserved for Max, but not advertised until
+  /// a Release build can actually deliver it; Debug 3D stays ungated.
   case full3DLibrary
 
   /// The lowest tier that includes this feature with no weekly cap.
@@ -41,6 +43,12 @@ public enum PremiumFeature: String, Sendable, Hashable, CaseIterable {
 /// Bảng quyền lợi theo gói. Giá giả định chỉ để hiện trên màn Gói khi cửa hàng chưa mở
 /// (luôn kèm nhãn "giá giả định"); khi có product thật thì giá lấy từ StoreKit.
 public enum TierPlan {
+  /// Features the paywall may advertise in a Release build today.
+  /// `full3DLibrary` is excluded until Release 3D delivery exists.
+  public static let advertisedFeatures: [PremiumFeature] = [
+    .scanFood, .bodyCheck, .weeklyAISummary, .longTrends,
+  ]
+
   /// Free: 3 lượt AI mỗi tuần (thứ Hai → Chủ nhật), dùng chung cho chụp món và đo mỡ.
   public static let freeWeeklyAI = 3
 

@@ -73,6 +73,11 @@ struct TierPlanTests {
     #expect(!TierPlan.includes(.scanFood, tier: .free))
     #expect(!TierPlan.includes(.full3DLibrary, tier: .plus))
     #expect(TierPlan.includes(.full3DLibrary, tier: .max))
+    #expect(TierPlan.access(.longTrends, tier: .free, usedThisWeek: 0) == .locked(upgrade: .plus))
+    #expect(TierPlan.access(.longTrends, tier: .plus, usedThisWeek: 0) == .included)
+    // Release cannot deliver the 3D library yet, so it must not be sold.
+    #expect(!TierPlan.advertisedFeatures.contains(.full3DLibrary))
+    #expect(TierPlan.advertisedFeatures.contains(.longTrends))
   }
 
   @Test func freeGetsThreeSharedAICallsAWeek() {

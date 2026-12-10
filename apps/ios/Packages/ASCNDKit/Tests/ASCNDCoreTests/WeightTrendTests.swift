@@ -51,6 +51,10 @@ struct WeightTrendTests {
     #expect(WeightTrend.filter(p, range: .month, today: today).count == 1)
     #expect(WeightTrend.filter(p, range: .year, today: today).count == 2)
     #expect(WeightTrend.filter(p, range: .all, today: today).count == 3)
+    #expect(!WeightTrend.Range.week.requiresLongTrends)
+    #expect(!WeightTrend.Range.month.requiresLongTrends)
+    #expect(WeightTrend.Range.year.requiresLongTrends)
+    #expect(WeightTrend.Range.all.requiresLongTrends)
   }
 
   @Test func deltaGoodFollowsTheGoal() {

@@ -85440,42 +85440,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Trends beyond 90 days, CSV"
+            "value": "Trends beyond 90 days"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tendencias de más de 90 días, CSV"
+            "value": "Tendencias de más de 90 días"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Xu hướng > 90 ngày, CSV"
-          }
-        }
-      }
-    },
-    "paywall.v2.f.3d": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Full 3D exercise library"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Biblioteca 3D completa"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bài tập 3D đầy đủ"
+            "value": "Xu hướng > 90 ngày"
           }
         }
       }

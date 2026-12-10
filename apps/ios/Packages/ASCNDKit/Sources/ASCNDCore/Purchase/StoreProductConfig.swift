@@ -28,10 +28,19 @@ public struct StoreProductConfig: Sendable, Hashable {
       max: infoDictionary[Self.maxInfoKey] as? String)
   }
 
-  /// Ít nhất một ID đã cấu hình và hai gói không dùng chung một ID (server
-  /// B1 cũng từ chối config trùng). Trùng ID → chưa mở bán, không đoán gói.
+  /// Both product ids are present and distinct, matching the server rule.
+  ///
+  /// Cả Plus và Max phải có ID khác nhau, đúng luật server B1: thiếu một ID
+  /// thì server từ chối xác minh mọi giao dịch, nên client cũng không được
+  /// bán hay bật khoá gói chỉ với một ID.
   public var isConfigured: Bool {
-    (plusProductID != nil || maxProductID != nil) && !hasDuplicateProductIDs
+    plusProductID != nil && maxProductID != nil && !hasDuplicateProductIDs
+  }
+
+  /// Exactly one tier has a product id: an invalid partial configuration,
+  /// not an unopened store, so sample prices must not be shown for it.
+  public var hasPartialProductIDs: Bool {
+    (plusProductID == nil) != (maxProductID == nil)
   }
 
   /// Both tiers configured with the same product id — a configuration error,
@@ -49,15 +58,18 @@ public struct StoreProductConfig: Sendable, Hashable {
     return tiers
   }
 
-  /// Mọi ID đã cấu hình — danh sách duy nhất gửi cho StoreKit.
-  public var productIDs: [String] { [plusProductID, maxProductID].compactMap { $0 } }
+  /// Product ids safe to request from StoreKit; empty unless fully configured.
+  public var productIDs: [String] {
+    guard isConfigured, let plusProductID, let maxProductID else { return [] }
+    return [plusProductID, maxProductID]
+  }
 
   /// Gói mà một product ID thuộc về — cùng ánh xạ với `tierFor` của server
   /// (`supabase/functions/_shared/apple.ts`, env `PRODUCT_ID_PLUS` /
   /// `PRODUCT_ID_MAX`). ID lạ → `nil`: StoreKit có thể trả về product không
   /// nằm trong config khi hai phía lệch nhau, và product ấy không được bán.
   public func tier(for productID: String) -> PurchaseTier? {
-    if plusProductID != nil, plusProductID == maxProductID { return nil }
+    guard isConfigured else { return nil }
     if let maxProductID, productID == maxProductID { return .max }
     if let plusProductID, productID == plusProductID { return .plus }
     return nil
