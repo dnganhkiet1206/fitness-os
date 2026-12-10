@@ -5,6 +5,7 @@
 Kiệt yêu cầu 28/10: một bot kiểm **nhánh `native/ios-rewrite`, server Supabase, Sentry, PostHog** và báo khi có việc. Bot **chỉ đọc**: không deploy, không ghi database, không sửa issue Sentry, không in giá trị secret.
 
 - Logic: `.github/scripts/system-check.mjs` (Node 22, không phụ thuộc gói nào).
+- Danh mục tên biến môi trường (không giá trị) + thứ tự deploy/rollback: `ENV_DEPLOY_RUNBOOK.md`.
 - Tự động: `.github/workflows/system-check.yml`.
 
 ## Kiểm gì
@@ -12,7 +13,7 @@ Kiệt yêu cầu 28/10: một bot kiểm **nhánh `native/ios-rewrite`, server 
 | Phần | Kiểm | Mức báo |
 |---|---|---|
 | Nhánh | CI trên commit đầu nhánh (bỏ qua `e2e`, `periphery`, `analyze-swift`, `swiftlint`); PR mở: xung đột, CI đỏ, đứng yên quá 3 ngày | 🔴 CI đỏ · 🟡 PR có vấn đề |
-| Server | hàm `ACTIVE`; hàm có trong repo mà chưa deploy (trừ `verify-purchase`, `store-webhook`, `admin-art`); **mã đang chạy so với nhánh** (tải về rồi so từng tệp); migration chưa áp; secret `ASCND_AI_*` đủ và không còn `LOVABLE_API_KEY`; mỗi hàm trả lời request không token (401/400, không phải 5xx); `supabase db advisors` (bảo mật / hiệu năng) | 🔴 hàm chết, thiếu secret, advisor ERROR · 🟡 mã lệch, migration chưa áp, cảnh báo advisor |
+| Server | hàm `ACTIVE`; hàm có trong repo mà chưa deploy (trừ `verify-purchase`, `store-webhook`, `admin-art`); **mã đang chạy so với nhánh** (tải về rồi so từng tệp); migration chưa áp; secret AI bắt buộc (`ASCND_AI_KEY`+`ASCND_AI_URL`) đủ và không còn `LOVABLE_API_KEY`; khi `verify-purchase`/`store-webhook` đã deploy thì đòi đủ tên secret billing (`PRODUCT_ID_PLUS/MAX`, `APPLE_ENV`, `APPLE_BUNDLE_ID`, `APPLE_APP_ID`, `APPLE_KEY_ID`, `APPLE_ISSUER_ID`, `APPLE_PRIVATE_KEY` — chưa deploy thì ghi bỏ qua); nhóm all-or-none (`ASCND_DB_*`, cặp AI dự phòng `_2`/`_3`, `APPLE_SIGNIN_*`) đặt dở là 🔴; probe `POST {}` không token đúng kỳ vọng từng hàm (401 sau `requireUser` gồm `verify-purchase`; `store-webhook` 200 ack vì không có `signedPayload` — probe 200 này không chứng minh secret billing đã đủ); `supabase db advisors` (bảo mật / hiệu năng) | 🔴 hàm chết, thiếu secret, advisor ERROR · 🟡 mã lệch, migration chưa áp, cảnh báo advisor |
 | Sentry `ascnd-fitness/apple-ios` | lỗi **mới** trong 24 giờ (crash `EXC_*` / `fatal` thì 🔴); lỗi chưa xử lý nhiều nhất 7 ngày | 🔴 / 🟡 |
 | PostHog | người dùng và sự kiện 24 giờ, so với cùng ngày tuần trước; sự kiện nhiều nhất; `$exception` | 🟡 khi có `$exception` |
 

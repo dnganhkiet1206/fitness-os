@@ -82,6 +82,12 @@ public struct PurchaseCoordinator: Sendable {
     guard let token = Self.token(for: userId) else {
       return .failed(userId == nil ? .notSignedIn : .invalidAccount)
     }
+    // Only a configured product may be sold: an unknown id is a client/server
+    // configuration mismatch, and the server could not map it to a tier.
+    guard config.tier(for: product.id) != nil else {
+      let unopened = !config.isConfigured && !config.hasPartialProductIDs && !config.hasDuplicateProductIDs
+      return .failed(unopened ? .notConfigured : .invalidConfiguration)
+    }
     let attempt: PurchaseAttempt
     do {
       attempt = try await client.purchase(productID: product.id, appAccountToken: token)
@@ -94,7 +100,14 @@ public struct PurchaseCoordinator: Sendable {
     case .cancelled: return .cancelled
     case .pending: return .pending
     case .unverified: return .failed(.unverified)
-    case .verified(let transactionID): return await verifyAndRefresh(transactionID: transactionID)
+    case .verified(let transactionID):
+      // The transaction StoreKit returned must be the configured product
+      // bought for this account. Anything else stays unfinished (no server
+      // call, no finish) so its owner / a fixed configuration can retry it.
+      guard attempt.productID == product.id, isVerifiable(attempt, token: token) else {
+        return .failed(.entitlementUnconfirmed)
+      }
+      return await verifyAndRefresh(transactionID: transactionID)
     }
   }
 
@@ -103,14 +116,21 @@ public struct PurchaseCoordinator: Sendable {
   /// giao dịch cũ cũng cho đáp án đúng), rồi đọc lại gói. Giao dịch nào
   /// server từ chối thì thử giao dịch sau — chỉ hỏng hết mới báo lỗi.
   public func restore(userId: String?) async -> PurchaseOutcome {
-    guard Self.token(for: userId) != nil else {
+    guard let token = Self.token(for: userId) else {
       return .failed(userId == nil ? .notSignedIn : .invalidAccount)
     }
-    let ids = await client.currentEntitlements().compactMap { attempt -> String? in
-      if case .verified(let id) = attempt.state { return id }
-      return nil
+    let entitlements = await client.currentEntitlements()
+    let ids = entitlements.compactMap { attempt -> String? in
+      // Same gate as purchase/updates: configured product, this account's
+      // token. Other accounts' transactions are not sent to the server
+      // under this session and are never finished here.
+      guard isVerifiable(attempt, token: token), case .verified(let id) = attempt.state else { return nil }
+      return id
     }
-    guard !ids.isEmpty else { return .failed(.nothingToRestore) }
+    guard !ids.isEmpty else {
+      let hasVerified = entitlements.contains { if case .verified = $0.state { return true }; return false }
+      return .failed(hasVerified ? .entitlementUnconfirmed : .nothingToRestore)
+    }
     var lastFailure: PurchaseFailure?
     var lastInactive: SubscriptionLifecycle?
     for id in ids {
@@ -128,7 +148,11 @@ public struct PurchaseCoordinator: Sendable {
   /// Giao dịch StoreKit đẩy về trong nền: xác minh với server rồi quyết định
   /// finish hay giữ lại thử sau (xem `UpdateDisposition`).
   public func verifyUpdate(_ attempt: PurchaseAttempt, userId: String?) async -> UpdateDisposition {
-    guard Self.token(for: userId) != nil,
+    // Unknown product or another account's token: keep for retry. Verifying
+    // it under this session would draw a permanent server rejection and
+    // finish a transaction that may belong to whoever signs in next.
+    guard let token = Self.token(for: userId),
+      isVerifiable(attempt, token: token),
       case .verified(let id) = attempt.state,
       Self.isValidTransactionID(id)
     else { return .keepForRetry }
@@ -143,6 +167,13 @@ public struct PurchaseCoordinator: Sendable {
     } catch {
       return .keepForRetry
     }
+  }
+
+  /// A transaction may be sent to `verify-purchase` only when its product is
+  /// one this build is configured to sell and its `appAccountToken` is the
+  /// current user's. Everything else is left unfinished for retry.
+  private func isVerifiable(_ attempt: PurchaseAttempt, token: UUID) -> Bool {
+    config.tier(for: attempt.productID) != nil && attempt.appAccountToken == token
   }
 
   private static func token(for userId: String?) -> UUID? {

@@ -7,8 +7,11 @@ nutrition, sleep, water and progress, with an AI layer (Insight, Koa Coach).
 
 - **The product being built is the native iOS app** in `apps/ios` (SwiftUI, iOS 18+).
 - Integration branch: `native/ios-rewrite`. Coordination and reports: GitHub issue #527.
-- Backend: Supabase (`supabase/` — migrations, SQL tests, Edge Functions). AI calls Gemini
-  with ASCND's own key (`ASCND_AI_KEY`, `ASCND_AI_MODEL`, see `supabase/functions/_shared/ai.ts`).
+- Backend: Supabase (`supabase/` — migrations, SQL tests, Edge Functions). AI uses
+  ASCND's own provider config (`ASCND_AI_KEY` + `ASCND_AI_URL`, both required — there is
+  no built-in fallback provider; optional `ASCND_AI_KEY_2`/`ASCND_AI_URL_2` and `_3`
+  pairs are tried only on provider faults. See `supabase/functions/_shared/ai.ts` and
+  the names-only manifest in `apps/ios/docs/ENV_DEPLOY_RUNBOOK.md`).
 
 | Start here | |
 |---|---|
@@ -48,7 +51,7 @@ ASCND là app fitness của Kiệt, có Koa làm linh vật. App theo dõi buổ
 
 Bảng đầy đủ thư mục nào còn dùng: [`docs/REPO_MAP.md`](docs/REPO_MAP.md).
 
-App web Lovable cũ (React + Vite + Capacitor) đã gỡ khỏi nhánh này ngày 28/10/2026 — còn trong lịch sử git. AI gọi thẳng Gemini bằng khoá của ASCND (`ASCND_AI_KEY`, `ASCND_AI_MODEL` — `supabase/functions/_shared/ai.ts`); gateway Lovable trong mã chỉ là mặc định dự phòng khi biến môi trường không được đặt.
+App web Lovable cũ (React + Vite + Capacitor) đã gỡ khỏi nhánh này ngày 28/10/2026 — còn trong lịch sử git. AI dùng cấu hình nhà cung cấp của ASCND (`ASCND_AI_KEY` + `ASCND_AI_URL`, phải đặt cả hai — `supabase/functions/_shared/ai.ts`); không còn gateway/mặc định dự phòng nào trong mã: thiếu một biến thì bên AI ấy tắt. Bên dự phòng chỉ có khi tự cấu hình cặp `ASCND_AI_KEY_2`/`ASCND_AI_URL_2` (và `_3`), và chỉ được thử khi lỗi thuộc về nhà cung cấp. Danh mục tên biến (không giá trị) + thứ tự deploy/rollback: `apps/ios/docs/ENV_DEPLOY_RUNBOOK.md`.
 
 ## Bắt đầu ở đâu
 
