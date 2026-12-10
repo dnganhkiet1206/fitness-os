@@ -22,6 +22,7 @@
  */
 
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.119.0";
+import type { AiCallOutcome } from "./ai.ts";
 
 /**
  * Database nằm ở đâu — cho một function có thể KHÔNG được deploy cạnh nó.
@@ -373,6 +374,33 @@ export async function recordTokens(
     console.error(`settle_ai_operation unresolved ${kind}: ${result ?? "rpc_failed"}`);
     if (result === null) await releaseReservation(reservation, "uncertain", "settlement_failed");
   }
+}
+
+/**
+ * Classify a provider failure for accounting. Only a provably undispatched
+ * call (no provider configured) or a definitive rejection releases the hold
+ * as known_failed. An unreachable/timed-out attempt, a 408/5xx, or any
+ * earlier uncertain attempt keeps the hold as uncertain — the provider may
+ * still have processed and billed the request.
+ */
+export function providerFailureOutcome(
+  outcome: AiCallOutcome,
+): { outcome: "known_failed" | "uncertain"; errorCode: string } {
+  if (outcome.kind === "no_provider") return { outcome: "known_failed", errorCode: "provider_unavailable" };
+  if (outcome.kind === "unreachable") return { outcome: "uncertain", errorCode: "provider_unreachable" };
+  const status = outcome.response.status;
+  if (outcome.uncertainAttempt || status === 408 || status >= 500) {
+    return { outcome: "uncertain", errorCode: "provider_uncertain" };
+  }
+  return { outcome: "known_failed", errorCode: "provider_rejected" };
+}
+
+export async function releaseProviderFailure(
+  reservation: AiReservation | null,
+  outcome: AiCallOutcome,
+): Promise<void> {
+  const failure = providerFailureOutcome(outcome);
+  await releaseReservation(reservation, failure.outcome, failure.errorCode);
 }
 
 export async function releaseReservation(

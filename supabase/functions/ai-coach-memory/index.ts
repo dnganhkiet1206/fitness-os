@@ -2,7 +2,7 @@ import { callAI } from "../_shared/ai.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.119.0";
 
-import { aiGate, aiPayload, corsHeaders, dbServiceKey, dbUrl, json, opaque, quotaExceeded, releaseReservation, requireUser } from "../_shared/guard.ts";
+import { aiGate, aiPayload, corsHeaders, dbServiceKey, dbUrl, json, opaque, quotaExceeded, releaseProviderFailure, releaseReservation, requireUser } from "../_shared/guard.ts";
 
 /**
  * What the coach should still know next week.
@@ -283,7 +283,7 @@ serve(async (req) => {
       .limit(MAX_FACTS);
     const onFile = (existing ?? []) as { id: string; kind: string; fact: string }[];
 
-    const res = await callAI({
+    const outcome = await callAI({
         messages: [
           { role: "system", content: PROMPT },
           {
@@ -305,7 +305,7 @@ serve(async (req) => {
     });
 
     /*
-      `null` nghĩa là KHÔNG CÓ nhà cung cấp nào được cấu hình — khác hẳn với
+      `outcome` không có response: chưa cấu hình (chưa gửi) hoặc không liên lạc được (có thể đã gửi) — releaseProviderFailure phân loại hai ca; khác hẳn với
       "bên nào đó trả lỗi". Cổng cũ hỏi `if (!AI_KEY)`, và câu đó nay sai: thiếu
       khoá CHÍNH không còn nghĩa là thiếu AI, vì bên dự phòng có thể đã có.
 
@@ -319,10 +319,11 @@ serve(async (req) => {
       Và trạng thái ấy không hiếm: "chưa có nhà cung cấp nào" chính là khoảnh
       khắc đang xoay khoá — tức đúng lúc chuyển nhà cung cấp.
     */
-    if (!res) { await releaseReservation(reservation, "known_failed", "provider_unavailable"); return opaque(new Error("no ai provider configured"), "ai_unavailable"); }
+    const res = outcome.kind === "response" ? outcome.response : null;
+    if (!res) { await releaseProviderFailure(reservation, outcome); return opaque(new Error("no ai provider configured"), "ai_unavailable"); }
 
     if (!res.ok) {
-      await releaseReservation(reservation, "known_failed", "provider_rejected");
+      await releaseProviderFailure(reservation, outcome);
       console.error("memory gateway error", res.status, await res.text());
       return json({ error: "ai_unavailable" }, 502);
     }

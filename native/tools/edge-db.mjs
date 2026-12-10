@@ -162,8 +162,9 @@ const problems = [];
     if (/await fetch\(\s*aiUrl\(\)/.test(code) || /Bearer \$\{AI_KEY\}/.test(code)) {
       problems.push(`${d}/index.ts: tự gọi fetch tới nhà cung cấp — bỏ qua lớp dự phòng`);
     }
-    if (!/if \(!\w+\) (?:return opaque\(|\{ await releaseReservation\(reservation, \"known_failed\", \"provider_unavailable\"\); return opaque\()/.test(code)) {
-      problems.push(`${d}/index.ts: không xử lý callAI trả null — "không có bên nào" khác với "một bên trả lỗi"`);
+    if (!/outcome\.kind === "response"/.test(code) || !/releaseProviderFailure\(reservation, outcome\)/.test(code) ||
+        /releaseReservation\(reservation, "known_failed", "provider_(unavailable|rejected)"\)/.test(code)) {
+      problems.push(`${d}/index.ts: không phân loại outcome của callAI — "không có bên nào" (chưa gửi) khác với "không liên lạc được/hết giờ" (có thể đã bị tính tiền, phải giữ uncertain)`);
     }
   }
 }

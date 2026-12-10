@@ -4,7 +4,7 @@ import { DATA_SLOT, fillData, forSpanish, slot } from "../_shared/prompt-slots.t
 import { appLang, markRule, stripBeforeMark } from "../_shared/answer.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
-import { aiGate, corsHeaders, json, meterStream, opaque, quotaExceeded, recordTokens, releaseReservation, requireUser } from "../_shared/guard.ts";
+import { aiGate, corsHeaders, json, meterStream, opaque, quotaExceeded, recordTokens, releaseProviderFailure, releaseReservation, requireUser } from "../_shared/guard.ts";
 import { recoveryMeasured } from "../_shared/readiness.ts";
 import { exerciseProgress } from "../_shared/progress.ts";
 import { asleepMinutes } from "../_shared/sleep.ts";
@@ -492,7 +492,7 @@ NGUYÊN TẮC QUAN TRỌNG:
 - Không bao giờ viết tên trường dữ liệu (readiness, recovery_measured, total_min, kcal…) — nói ý nghĩa của nó bằng lời thường
 ${allergyRule("vi")}`;
 
-    const response = await callAI({
+    const outcome = await callAI({
         messages: [
           {
             role: "system",
@@ -513,13 +513,14 @@ ${allergyRule("vi")}`;
         stream_options: { include_usage: true },
     });
 
-    /* `null` nghĩa là KHÔNG CÓ nhà cung cấp nào được cấu hình — khác hẳn với
+    /* `outcome` không có response: chưa cấu hình (chưa gửi) hoặc không liên lạc được (có thể đã gửi) — releaseProviderFailure phân loại hai ca; khác hẳn với
        "bên nào đó trả lỗi". Cổng cũ hỏi `if (!AI_KEY)`, và câu đó nay sai: thiếu
        khoá CHÍNH không còn nghĩa là thiếu AI, vì bên dự phòng có thể đã có. */
-    if (!response) { await releaseReservation(reservation, "known_failed", "provider_unavailable"); return opaque(new Error("no ai provider configured"), "ai_unavailable"); }
+    const response = outcome.kind === "response" ? outcome.response : null;
+    if (!response) { await releaseProviderFailure(reservation, outcome); return opaque(new Error("no ai provider configured"), "ai_unavailable"); }
 
     if (!response.ok) {
-      await releaseReservation(reservation, "known_failed", "provider_rejected");
+      await releaseProviderFailure(reservation, outcome);
       const status = response.status;
       if (status === 429) {
         return new Response(JSON.stringify({ error: "Rate limit exceeded. Vui lòng thử lại sau." }), {

@@ -1,7 +1,7 @@
 import { callAI } from "../_shared/ai.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
-import { aiGate, aiPayload, corsHeaders, json, opaque, quotaExceeded, releaseReservation, requireUser, toolArgs } from "../_shared/guard.ts";
+import { aiGate, aiPayload, corsHeaders, json, opaque, quotaExceeded, releaseProviderFailure, releaseReservation, requireUser, toolArgs } from "../_shared/guard.ts";
 
 /** Output ceiling — the reply is a small JSON object, never prose. */
 const MAX_TOKENS = 1500;
@@ -250,7 +250,7 @@ ${
       label: "Read the nutrition facts label in this image. Extract the exact nutritional values shown.",
     };
 
-    const response = await callAI(
+    const outcome = await callAI(
       {
           messages: [
             { role: "system", content: systemPrompt },
@@ -350,13 +350,14 @@ ${
       { vision: true },
     );
 
-    /* `null` nghĩa là KHÔNG CÓ nhà cung cấp nào được cấu hình — khác hẳn với
+    /* `outcome` không có response: chưa cấu hình (chưa gửi) hoặc không liên lạc được (có thể đã gửi) — releaseProviderFailure phân loại hai ca; khác hẳn với
        "bên nào đó trả lỗi". Cổng cũ hỏi `if (!AI_KEY)`, và câu đó nay sai: thiếu
        khoá CHÍNH không còn nghĩa là thiếu AI, vì bên dự phòng có thể đã có. */
-    if (!response) { await releaseReservation(reservation, "known_failed", "provider_unavailable"); return opaque(new Error("no ai provider configured"), "ai_unavailable"); }
+    const response = outcome.kind === "response" ? outcome.response : null;
+    if (!response) { await releaseProviderFailure(reservation, outcome); return opaque(new Error("no ai provider configured"), "ai_unavailable"); }
 
     if (!response.ok) {
-      await releaseReservation(reservation, "known_failed", "provider_rejected");
+      await releaseProviderFailure(reservation, outcome);
       if (response.status === 429) {
         return new Response(
           JSON.stringify({ error: "Rate limit exceeded, please try again later." }),

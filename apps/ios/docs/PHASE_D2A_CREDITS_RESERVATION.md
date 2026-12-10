@@ -44,14 +44,14 @@ Migration `20261210000000_phase_d2a_credits_reservation.sql`:
 
 | Operation | Reservation | Settlement / release |
 | --- | --- | --- |
-| `ai-coach` | Atomic quota + overage hold before provider | Stream usage settles; missing usage uncertain; provider rejection known-failed |
-| `ai-coach-memory` | Same | Payload usage settles; rejection known-failed; handler failure uncertain |
-| `ai-log-parse` | Same, 4,096 cap | Payload usage settles; rejection known-failed; handler failure uncertain |
-| `ai-meal-suggest` | Same | Payload usage settles; rejection known-failed; handler failure uncertain |
-| `ai-smart-nudges` | Same | Payload usage settles; rejection known-failed; handler failure uncertain |
-| `ai-weekly-review` | Paid-only gate preserved | Payload usage settles; rejection known-failed; handler failure uncertain |
-| `body-check` | Tier/weekly/daily gate preserved | Payload usage settles; rejection known-failed; handler failure uncertain |
-| `scan-food` | Tier/weekly/daily gate preserved | Payload usage settles; rejection known-failed; handler failure uncertain |
+| `ai-coach` | Atomic quota + overage hold before provider | Stream usage settles; missing usage uncertain; definitive rejection known-failed; unreachable/timeout/408/5xx uncertain |
+| `ai-coach-memory` | Same | Payload usage settles; definitive rejection known-failed; unreachable/timeout/408/5xx uncertain; handler failure uncertain |
+| `ai-log-parse` | Same, 4,096 cap | Payload usage settles; definitive rejection known-failed; unreachable/timeout/408/5xx uncertain; handler failure uncertain |
+| `ai-meal-suggest` | Same | Payload usage settles; definitive rejection known-failed; unreachable/timeout/408/5xx uncertain; handler failure uncertain |
+| `ai-smart-nudges` | Same | Payload usage settles; definitive rejection known-failed; unreachable/timeout/408/5xx uncertain; handler failure uncertain |
+| `ai-weekly-review` | Paid-only gate preserved | Payload usage settles; definitive rejection known-failed; unreachable/timeout/408/5xx uncertain; handler failure uncertain |
+| `body-check` | Tier/weekly/daily gate preserved | Payload usage settles; definitive rejection known-failed; unreachable/timeout/408/5xx uncertain; handler failure uncertain |
+| `scan-food` | Tier/weekly/daily gate preserved | Payload usage settles; definitive rejection known-failed; unreachable/timeout/408/5xx uncertain; handler failure uncertain |
 
 The iOS Edge caller and coach stream send a fresh `Idempotency-Key` UUID per
 logical invocation. Duplicate/conflict keys return HTTP 409

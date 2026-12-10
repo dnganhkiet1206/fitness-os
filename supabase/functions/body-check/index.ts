@@ -2,7 +2,7 @@ import { callAI } from "../_shared/ai.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
 import { clampBody, num } from "./clamp.ts";
-import { aiGate, aiPayload, corsHeaders, json, opaque, quotaExceeded, releaseReservation, requireUser, toolArgs } from "../_shared/guard.ts";
+import { aiGate, aiPayload, corsHeaders, json, opaque, quotaExceeded, releaseProviderFailure, releaseReservation, requireUser, toolArgs } from "../_shared/guard.ts";
 
 /**
  * AI body-fat ESTIMATE from one of the caller's own progress photos, written to `body_checks` (one
@@ -70,7 +70,7 @@ Rules:
 ${hints ? `Context from the user's profile (may help calibrate): ${hints}.` : ""}
 Respond only by calling "estimate_body".`;
 
-    const response = await callAI(
+    const outcome = await callAI(
       {
         messages: [
           { role: "system", content: system },
@@ -109,9 +109,10 @@ Respond only by calling "estimate_body".`;
       },
       { vision: true },
     );
-    if (!response) { await releaseReservation(reservation, "known_failed", "provider_unavailable"); return opaque(new Error("no ai provider configured"), "ai_unavailable"); }
+    const response = outcome.kind === "response" ? outcome.response : null;
+    if (!response) { await releaseProviderFailure(reservation, outcome); return opaque(new Error("no ai provider configured"), "ai_unavailable"); }
     if (!response.ok) {
-      await releaseReservation(reservation, "known_failed", "provider_rejected");
+      await releaseProviderFailure(reservation, outcome);
       if (response.status === 429) return json({ error: "Rate limit exceeded, please try again later." }, 429);
       console.error("AI gateway error:", response.status, await response.text());
       throw new Error(`AI gateway error: ${response.status}`);

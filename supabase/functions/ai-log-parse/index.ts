@@ -1,6 +1,6 @@
 import { callAI } from "../_shared/ai.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { aiGate, aiPayload, corsHeaders, json, opaque, quotaExceeded, releaseReservation, requireUser } from "../_shared/guard.ts";
+import { aiGate, aiPayload, corsHeaders, json, opaque, quotaExceeded, releaseProviderFailure, releaseReservation, requireUser } from "../_shared/guard.ts";
 import { cleanParse, readContext } from "./parse.ts";
 
 /**
@@ -56,7 +56,7 @@ serve(async (req) => {
     if (gate.status === "denied") return quotaExceeded();
     if (gate.status === "duplicate" || gate.status === "conflict") return json({ error: "duplicate_operation" }, 409);
 
-    const res = await callAI({
+    const outcome = await callAI({
       messages: [
         { role: "system", content: PROMPT },
         {
@@ -68,9 +68,10 @@ serve(async (req) => {
       ],
       max_tokens: 600,
     });
-    if (!res) { await releaseReservation(reservation, "known_failed", "provider_unavailable"); return opaque(new Error("no ai provider configured"), "ai_unavailable"); }
+    const res = outcome.kind === "response" ? outcome.response : null;
+    if (!res) { await releaseProviderFailure(reservation, outcome); return opaque(new Error("no ai provider configured"), "ai_unavailable"); }
     if (!res.ok) {
-      await releaseReservation(reservation, "known_failed", "provider_rejected");
+      await releaseProviderFailure(reservation, outcome);
       console.error("log-parse gateway error", res.status, await res.text());
       return json({ error: "ai_unavailable" }, 502);
     }

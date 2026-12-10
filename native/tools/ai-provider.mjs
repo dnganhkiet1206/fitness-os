@@ -151,7 +151,7 @@ const clearEnv = () => { for (const k of Object.keys(ENV)) delete ENV[k]; };
   globalThis.fetch = fakeFetch({}, hits);
   const ai = load('ai');
   const res = await ai.callAI({ messages: [] });
-  want(res === null, `không cấu hình bên nào: callAI trả ${res === null ? 'null' : 'một Response'} — phải là null`);
+  want(res?.kind === 'no_provider', `không cấu hình bên nào: callAI trả ${JSON.stringify(res?.kind)} — phải là no_provider (chưa gửi request nào)`);
   want(hits.length === 0, `không cấu hình bên nào mà vẫn gọi ${hits.length} request`);
 }
 
@@ -165,7 +165,7 @@ const clearEnv = () => { for (const k of Object.keys(ENV)) delete ENV[k]; };
   const res = await within(ai.callAI({ messages: [] }), 'callAI');
   const ms = Date.now() - t0;
   want(!res?.__stalled, `bên A treo: callAI không trả về sau ${CAP_MS}ms — hạn giờ không cắt được, nên dự phòng không bao giờ chạy`);
-  want(!res?.__stalled && res !== null && res.status === 200, 'bên A treo: không nhận được câu trả lời của bên B');
+  want(!res?.__stalled && res?.kind === 'response' && res.response.status === 200 && res.uncertainAttempt === true, 'bên A treo: không nhận được câu trả lời của bên B, hoặc attempt treo không bị đánh dấu uncertain');
   want(hits[0] === A && hits[1] === B, `bên A treo: thứ tự gọi là ${JSON.stringify(hits)} — phải là A rồi B`);
   want(ms < 2000, `bên A treo: mất ${ms}ms để tới bên B với hạn giờ 150ms — hạn giờ không có tác dụng`);
 }
@@ -190,7 +190,7 @@ const clearEnv = () => { for (const k of Object.keys(ENV)) delete ENV[k]; };
   want(!res?.__stalled, `stream: callAI không trả về sau ${CAP_MS}ms`);
   if (res?.__stalled) { console.error('đường tới nhà cung cấp AI:'); for (const p of problems) console.error(`  ✗ ${p}`); process.exit(1); }
   let body = '';
-  try { body = await res.text(); } catch (e) { body = `NÉM: ${e}`; }
+  try { body = await res.response.text(); } catch (e) { body = `NÉM: ${e}`; }
   want(body.includes('xong'), `thân stream bị cắt sau khi có header: ${body.slice(0, 80)} — hạn giờ phải tắt khi header về, nếu không nó tự ngắt một cuộc trò chuyện dài`);
 }
 
@@ -205,7 +205,7 @@ for (const [status, shouldFallback] of [[500, true], [402, true], [429, true], [
   want(went === shouldFallback,
     `bên A trả ${status}: ${went ? 'CÓ' : 'KHÔNG'} chuyển sang bên B, phải là ${shouldFallback ? 'CÓ' : 'KHÔNG'} — ` +
     (shouldFallback ? 'đây là lỗi của bên đó' : 'gửi lại đúng cái yêu cầu sai sang bên thứ hai là tiêu hai lượt cho cùng một câu trả lời'));
-  want(res !== null && res.status === (shouldFallback ? 200 : status), `bên A trả ${status}: kết quả cuối là ${res && res.status}`);
+  want(res?.kind === 'response' && res.response.status === (shouldFallback ? 200 : status), `bên A trả ${status}: kết quả cuối là ${res?.response?.status}`);
 }
 
 /* ═══ 5. mỗi bên nhận TÊN MODEL của chính nó ═══ */
@@ -395,8 +395,8 @@ for (const bad of ['', '20s', '0', '-5', 'null']) {
   globalThis.fetch = fakeFetch({ [A]: slow(60, () => jsonRes(200, { ok: true })) }, hits);
   const r = await spokenBy(() => within(load('ai').callAI({ messages: [] }), 'timeout-bad'));
   const res = r.value;
-  want(!res?.__stalled && res !== null && res.status === 200,
-    `ASCND_AI_TIMEOUT_MS=${JSON.stringify(bad)}: callAI trả ${res?.__stalled ? 'TREO' : String(res && res.status)} ` +
+  want(!res?.__stalled && res?.kind === 'response' && res.response.status === 200,
+    `ASCND_AI_TIMEOUT_MS=${JSON.stringify(bad)}: callAI trả ${res?.__stalled ? 'TREO' : String(res?.response?.status)} ` +
     '— một giá trị không đọc được phải rơi về 20000, chứ không phải về 0 (huỷ mọi request trước khi gửi)');
   want(r.spoke.some((x) => /ASCND_AI_TIMEOUT_MS/.test(x)),
     `ASCND_AI_TIMEOUT_MS=${JSON.stringify(bad)}: bị bỏ qua trong im lặng — một secret gõ sai phải hỏng ở chỗ nó được gõ`);
@@ -409,8 +409,8 @@ for (const bad of ['', '20s', '0', '-5', 'null']) {
   const hits = [];
   globalThis.fetch = fakeFetch({ [A]: slow(600, () => jsonRes(200, { ok: true })) }, hits);
   const res = await within(load('ai').callAI({ messages: [] }), 'timeout-good');
-  want(!res?.__stalled && res === null,
-    `ASCND_AI_TIMEOUT_MS=80 với một bên trả lời sau 600ms: kết quả ${res?.__stalled ? 'TREO' : String(res)} — phải là null (hết giờ)`);
+  want(!res?.__stalled && res?.kind === 'unreachable',
+    `ASCND_AI_TIMEOUT_MS=80 với một bên trả lời sau 600ms: kết quả ${res?.__stalled ? 'TREO' : JSON.stringify(res?.kind)} — phải là unreachable (hết giờ sau khi đã gửi, có thể đã bị tính tiền)`);
 }
 
 /* ═══ 12. chỉ `_shared/ai.ts` được biết endpoint, khoá và tên model ═══
