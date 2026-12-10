@@ -32,6 +32,7 @@ DECLARE
   v_today DATE := (now() AT TIME ZONE 'utc')::date;
   v_week_start DATE := date_trunc('week', (now() AT TIME ZONE 'utc'))::date;
   v_used INTEGER;
+  v_overage BOOLEAN := false;
 BEGIN
   IF v_uid IS NULL THEN RETURN 'denied'; END IF;
   IF p_kind IS NULL OR p_kind !~ '^[a-z0-9-]{1,40}$' THEN RETURN 'denied'; END IF;
@@ -72,27 +73,42 @@ BEGIN
     END;
   END IF;
 
+  -- Decide before counting, on every tier: a denied call must not burn
+  -- quota. Counting first would let repeated denials at the Plus ceiling
+  -- eat the Max allowance after a same-day upgrade. The advisory lock
+  -- above serializes this account, so read-then-increment cannot race
+  -- another gate call for the same user.
+  SELECT COALESCE(
+    (SELECT calls FROM public.ai_usage
+      WHERE user_id = v_uid AND day = v_today AND kind = p_kind), 0)
+    INTO v_calls;
+
+  IF v_limit IS NOT NULL AND v_calls >= v_limit THEN
+    -- Tier-gated kinds stop here: prepaid credits do not buy past the plan.
+    IF p_kind IN ('scan-food', 'body-check', 'ai-weekly-review') THEN
+      RETURN 'denied';
+    END IF;
+    -- Known limitation, pre-existing since the token wallet shipped
+    -- (20260825120000): the gate only checks a positive balance, it does
+    -- not reserve tokens, because the call's token cost is unknown until
+    -- the provider responds. Concurrent overage calls can therefore all
+    -- pass on a small balance; spend_ai_tokens deducts at most the
+    -- balance and the shortfall is forgiven. A real fix needs a
+    -- reservation with expiry/release, which is out of Phase 0-D scope
+    -- and recorded in CONSTRAINTS_AND_DEFERRED.md.
+    SELECT tokens_remaining INTO v_credit FROM public.ai_credits WHERE user_id = v_uid;
+    IF COALESCE(v_credit, 0) <= 0 THEN
+      RETURN 'denied';
+    END IF;
+    v_overage := true;
+  END IF;
+
   INSERT INTO public.ai_usage (user_id, day, kind, calls)
   VALUES (v_uid, v_today, p_kind, 1)
   ON CONFLICT (user_id, day, kind)
-  DO UPDATE SET calls = public.ai_usage.calls + 1
-  RETURNING calls INTO v_calls;
+  DO UPDATE SET calls = public.ai_usage.calls + 1;
 
-  IF v_limit IS NULL OR v_calls <= v_limit THEN
-    RETURN 'ok';
-  END IF;
-
-  -- Tier-gated kinds stop here: prepaid credits do not buy past the plan.
-  IF p_kind IN ('scan-food', 'body-check', 'ai-weekly-review') THEN
-    RETURN 'denied';
-  END IF;
-
-  SELECT tokens_remaining INTO v_credit FROM public.ai_credits WHERE user_id = v_uid;
-  IF COALESCE(v_credit, 0) > 0 THEN
-    RETURN 'overage';
-  END IF;
-
-  RETURN 'denied';
+  RETURN CASE WHEN v_overage THEN 'overage' ELSE 'ok' END;
 END;
 $$;
 

@@ -32,6 +32,9 @@ final class PlanAccess {
   private(set) var forcedTier: PurchaseTier?
   /// Gói server trả về qua `current_tier()`; chưa đọc được thì Free.
   private(set) var serverTier: PurchaseTier = .free
+  /// Tài khoản mà `serverTier` thuộc về; `nil` = chưa đọc cho ai / đã đăng
+  /// xuất. Gói không có chủ thì không dùng để mở khoá cho người đang xem.
+  private(set) var serverTierUserId: String?
   /// Cửa hàng đã cấu hình product hợp lệ (có đường mua) hay chưa.
   private(set) var storeConfigured = false
 
@@ -57,9 +60,11 @@ final class PlanAccess {
 
   var usedThisWeek: Int { TierPlan.usedThisWeek(uses, today: today) }
 
-  /// `AppServices` nối kết quả đọc `current_tier()` và cấu hình cửa hàng vào.
-  func apply(serverTier: PurchaseTier, storeConfigured: Bool) {
+  /// `AppServices` nối kết quả đọc `current_tier()` và cấu hình cửa hàng vào,
+  /// kèm chủ của lượt đọc đó: gói luôn đi cùng tài khoản đã đọc ra nó.
+  func apply(serverTier: PurchaseTier, storeConfigured: Bool, userId: String?) {
     self.serverTier = serverTier
+    self.serverTierUserId = userId
     self.storeConfigured = storeConfigured
   }
 
@@ -68,6 +73,7 @@ final class PlanAccess {
   func clearUserScoped() {
     uses = []
     serverTier = .free
+    serverTierUserId = nil
     forcedTier = nil
     defaults.removeObject(forKey: Self.usesKey)
     defaults.removeObject(forKey: Self.forcedKey)

@@ -57,17 +57,69 @@ DO $$ BEGIN
     'D denied weekly review was counted';
 END $$;
 
--- Plus: scan passes to 20/day, 21st denied despite credits; weekly review ok.
+-- Non-gated kinds: at the ceiling with credits the call is overage and
+-- counted once; with an empty wallet it is denied and not counted.
+SET ROLE service_role;
+UPDATE public.ai_usage SET calls = 60
+ WHERE user_id = 'd0000000-0000-4000-8000-000000000001'
+   AND day = (now() AT TIME ZONE 'utc')::date AND kind = 'ai-coach';
+RESET ROLE;
+SELECT pg_temp.who('d0000000-0000-4000-8000-000000000001'); SET ROLE authenticated;
+DO $$ BEGIN
+  ASSERT public.ai_gate('ai-coach') = 'overage', 'D coach overage with credits';
+END $$;
+RESET ROLE;
+SET ROLE service_role;
+UPDATE public.ai_credits SET tokens_remaining = 0
+ WHERE user_id = 'd0000000-0000-4000-8000-000000000001';
+RESET ROLE;
+SELECT pg_temp.who('d0000000-0000-4000-8000-000000000001'); SET ROLE authenticated;
+DO $$ BEGIN
+  ASSERT public.ai_gate('ai-coach') = 'denied', 'D coach denied without credits';
+END $$;
+RESET ROLE;
+DO $$ BEGIN
+  ASSERT (SELECT calls FROM public.ai_usage
+           WHERE user_id = 'd0000000-0000-4000-8000-000000000001'
+             AND day = (now() AT TIME ZONE 'utc')::date AND kind = 'ai-coach') = 61,
+    'D denied overage call burned quota';
+END $$;
+
+-- Plus: scan passes to 20/day, further calls denied despite credits, and
+-- denials do not burn quota: after a same-day upgrade to Max the very next
+-- scan is the 21st counted call, not one eaten by the denied attempts.
 SELECT pg_temp.who('d0000000-0000-4000-8000-000000000002'); SET ROLE authenticated;
 DO $$ DECLARE i int; BEGIN
   FOR i IN 1..20 LOOP
     ASSERT public.ai_gate('scan-food') = 'ok', 'D plus scan ' || i;
   END LOOP;
   ASSERT public.ai_gate('scan-food') = 'denied', 'D plus scan 21 denied despite credits';
+  ASSERT public.ai_gate('scan-food') = 'denied', 'D plus scan denied again';
   ASSERT public.ai_gate('ai-weekly-review') = 'ok', 'D plus weekly review';
   ASSERT public.ai_gate('body-check') = 'ok', 'D plus body check';
 END $$;
 RESET ROLE;
+DO $$ BEGIN
+  ASSERT (SELECT calls FROM public.ai_usage
+           WHERE user_id = 'd0000000-0000-4000-8000-000000000002'
+             AND day = (now() AT TIME ZONE 'utc')::date AND kind = 'scan-food') = 20,
+    'D plus denied scans burned quota';
+END $$;
+SET ROLE service_role;
+UPDATE public.entitlements SET tier = 'max'
+ WHERE user_id = 'd0000000-0000-4000-8000-000000000002';
+RESET ROLE;
+SELECT pg_temp.who('d0000000-0000-4000-8000-000000000002'); SET ROLE authenticated;
+DO $$ BEGIN
+  ASSERT public.ai_gate('scan-food') = 'ok', 'D upgraded to max scan passes';
+END $$;
+RESET ROLE;
+DO $$ BEGIN
+  ASSERT (SELECT calls FROM public.ai_usage
+           WHERE user_id = 'd0000000-0000-4000-8000-000000000002'
+             AND day = (now() AT TIME ZONE 'utc')::date AND kind = 'scan-food') = 21,
+    'D upgraded scan counted once';
+END $$;
 
 -- Max: scan passes past the Plus ceiling.
 SELECT pg_temp.who('d0000000-0000-4000-8000-000000000003'); SET ROLE authenticated;

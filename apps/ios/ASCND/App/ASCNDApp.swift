@@ -134,6 +134,10 @@ struct ASCNDApp: App {
             services.widgets.setUser(user)
             // Giao dịch mua trước khi chính chủ đăng nhập (Devin #920): xác minh khi có phiên.
             services.reconcilePurchases()
+            // Gói của người mới (Phase 0-D): đăng nhập / đổi thẳng tài khoản
+            // thì đọc lại `current_tier()` cho chính họ, không chờ mở lại
+            // app — gương vừa bị xoá lúc phiên cũ kết thúc.
+            Task { await services.refreshPlanAccess() }
           }
           Telemetry.setUser(user)
         }

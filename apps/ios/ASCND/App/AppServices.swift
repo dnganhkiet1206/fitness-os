@@ -1827,13 +1827,17 @@ final class AppServices {
   /// Gói hiện tại qua `current_tier()` — cùng nguồn với `isPaid()`, nhưng trả
   /// đủ ba gói để màn paywall và hàng Cài đặt hiện đúng tên gói.
   func currentTier() async -> PurchaseTier {
+    // Chủ của lượt đọc, chốt TRƯỚC `await`: đổi tài khoản giữa chừng thì
+    // gói của người cũ không được ghi vào gương của người mới.
+    let userId = session.session?.userId
     let tier: PurchaseTier
     #if DEBUG
       if let fake = ProcessInfo.processInfo.environment["ASCND_FAKE_TIER"] {
         tier = PurchaseTier(serverValue: fake) ?? .free
         PlanAccess.shared.apply(
           serverTier: tier,
-          storeConfigured: StoreProductConfig(infoDictionary: Bundle.main.infoDictionary ?? [:]).isConfigured)
+          storeConfigured: StoreProductConfig(infoDictionary: Bundle.main.infoDictionary ?? [:]).isConfigured,
+          userId: userId)
         return tier
       }
     #endif
@@ -1844,9 +1848,14 @@ final class AppServices {
     }
     // Gương khoá tính năng đi theo gói server vừa đọc (Phase 0-D): mua /
     // khôi phục xong, coordinator đọc lại tier qua đây nên khoá mở ngay.
-    PlanAccess.shared.apply(
-      serverTier: tier,
-      storeConfigured: StoreProductConfig(infoDictionary: Bundle.main.infoDictionary ?? [:]).isConfigured)
+    // Phiên đã sang người khác trong lúc đọc thì bỏ lượt ghi này; lượt làm
+    // mới của người mới (đổi phiên, `ASCNDApp`) sẽ đọc gói của chính họ.
+    if session.session?.userId == userId {
+      PlanAccess.shared.apply(
+        serverTier: tier,
+        storeConfigured: StoreProductConfig(infoDictionary: Bundle.main.infoDictionary ?? [:]).isConfigured,
+        userId: userId)
+    }
     return tier
   }
 
@@ -1856,7 +1865,8 @@ final class AppServices {
     guard session.session?.userId != nil else {
       PlanAccess.shared.apply(
         serverTier: .free,
-        storeConfigured: StoreProductConfig(infoDictionary: Bundle.main.infoDictionary ?? [:]).isConfigured)
+        storeConfigured: StoreProductConfig(infoDictionary: Bundle.main.infoDictionary ?? [:]).isConfigured,
+        userId: nil)
       return
     }
     _ = await currentTier()
