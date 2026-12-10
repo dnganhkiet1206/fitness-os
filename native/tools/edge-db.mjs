@@ -162,7 +162,7 @@ const problems = [];
     if (/await fetch\(\s*aiUrl\(\)/.test(code) || /Bearer \$\{AI_KEY\}/.test(code)) {
       problems.push(`${d}/index.ts: tự gọi fetch tới nhà cung cấp — bỏ qua lớp dự phòng`);
     }
-    if (!/if \(!\w+\) return opaque\(/.test(code)) {
+    if (!/if \(!\w+\) (?:return opaque\(|\{ await releaseReservation\(reservation, \"known_failed\", \"provider_unavailable\"\); return opaque\()/.test(code)) {
       problems.push(`${d}/index.ts: không xử lý callAI trả null — "không có bên nào" khác với "một bên trả lỗi"`);
     }
   }
