@@ -2,7 +2,7 @@ import { callAI, promptLang } from "../_shared/ai.ts";
 import { DATA_SLOT, fillData, forSpanish } from "../_shared/prompt-slots.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
-import { aiGate, aiPayload, corsHeaders, json, localDate, oneOf, opaque, quotaExceeded, readJsonBody, releaseProviderFailure, releaseReservation, requireUser, toolArgs } from "../_shared/guard.ts";
+import { aiGate, aiPayload, corsHeaders, json, localDate, oneOf, opaque, quotaExceeded, readJsonBody, markProviderOutcome, releaseHandlerFailure, releaseProviderFailure, requireUser, toolArgs } from "../_shared/guard.ts";
 import { localHour } from "../_shared/sleep.ts";
 
 /** Output ceiling — the reply is a short list of meals. */
@@ -15,6 +15,7 @@ serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   let reservation: Awaited<ReturnType<typeof aiGate>> | null = null;
+  let providerDispatched = false;
   try {
 
     const caller = await requireUser(req);
@@ -111,6 +112,7 @@ serve(async (req) => {
       current_hour: localHour(tzOffset),
     };
 
+    providerDispatched = true;
     const outcome = await callAI({
         max_tokens: MAX_TOKENS,
         messages: [
@@ -181,6 +183,7 @@ NGUYÊN TẮC:
         ],
         tool_choice: { type: "function", function: { name: "suggest_meals" } },
     });
+    markProviderOutcome(reservation, outcome);
 
     /* `outcome` không có response: chưa cấu hình (chưa gửi) hoặc không liên lạc được (có thể đã gửi) — releaseProviderFailure phân loại hai ca; khác hẳn với
        "bên nào đó trả lỗi". Cổng cũ hỏi `if (!AI_KEY)`, và câu đó nay sai: thiếu
@@ -217,7 +220,7 @@ NGUYÊN TẮC:
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (e) {
-    await releaseReservation(reservation, "uncertain", "handler_failed");
+    await releaseHandlerFailure(reservation, providerDispatched);
     console.error("ai-meal-suggest error:", e);
     return opaque(e, "ai_failed");
   }

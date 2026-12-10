@@ -2,7 +2,7 @@ import { callAI } from "../_shared/ai.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
 import { clampBody, num } from "./clamp.ts";
-import { aiGate, aiPayload, corsHeaders, json, opaque, quotaExceeded, releaseProviderFailure, releaseReservation, requireUser, toolArgs } from "../_shared/guard.ts";
+import { aiGate, aiPayload, corsHeaders, json, opaque, quotaExceeded, markProviderOutcome, releaseHandlerFailure, releaseProviderFailure, requireUser, toolArgs } from "../_shared/guard.ts";
 
 /**
  * AI body-fat ESTIMATE from one of the caller's own progress photos, written to `body_checks` (one
@@ -28,6 +28,7 @@ serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   let reservation: Awaited<ReturnType<typeof aiGate>> | null = null;
+  let providerDispatched = false;
   try {
     const caller = await requireUser(req);
     if (caller instanceof Response) return caller;
@@ -70,6 +71,7 @@ Rules:
 ${hints ? `Context from the user's profile (may help calibrate): ${hints}.` : ""}
 Respond only by calling "estimate_body".`;
 
+    providerDispatched = true;
     const outcome = await callAI(
       {
         messages: [
@@ -109,6 +111,7 @@ Respond only by calling "estimate_body".`;
       },
       { vision: true },
     );
+    markProviderOutcome(reservation, outcome);
     const response = outcome.kind === "response" ? outcome.response : null;
     if (!response) { await releaseProviderFailure(reservation, outcome); return opaque(new Error("no ai provider configured"), "ai_unavailable"); }
     if (!response.ok) {
@@ -134,7 +137,7 @@ Respond only by calling "estimate_body".`;
     if (error) return opaque(error, "write_failed");
     return json({ ok: true, check: row });
   } catch (e) {
-    await releaseReservation(reservation, "uncertain", "handler_failed");
+    await releaseHandlerFailure(reservation, providerDispatched);
     console.error("body-check error:", e);
     return opaque(e, "ai_failed");
   }

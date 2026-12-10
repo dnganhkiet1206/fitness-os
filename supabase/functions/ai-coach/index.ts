@@ -4,7 +4,7 @@ import { DATA_SLOT, fillData, forSpanish, slot } from "../_shared/prompt-slots.t
 import { appLang, markRule, stripBeforeMark } from "../_shared/answer.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
-import { aiGate, corsHeaders, json, meterStream, opaque, quotaExceeded, recordTokens, releaseProviderFailure, releaseReservation, requireUser } from "../_shared/guard.ts";
+import { aiGate, corsHeaders, json, meterStream, opaque, quotaExceeded, recordTokens, markProviderOutcome, releaseHandlerFailure, releaseProviderFailure, requireUser } from "../_shared/guard.ts";
 import { recoveryMeasured } from "../_shared/readiness.ts";
 import { exerciseProgress } from "../_shared/progress.ts";
 import { asleepMinutes } from "../_shared/sleep.ts";
@@ -148,6 +148,7 @@ serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   let reservation: Awaited<ReturnType<typeof aiGate>> | null = null;
+  let providerDispatched = false;
   try {
 
     const caller = await requireUser(req);
@@ -492,6 +493,7 @@ NGUYÊN TẮC QUAN TRỌNG:
 - Không bao giờ viết tên trường dữ liệu (readiness, recovery_measured, total_min, kcal…) — nói ý nghĩa của nó bằng lời thường
 ${allergyRule("vi")}`;
 
+    providerDispatched = true;
     const outcome = await callAI({
         messages: [
           {
@@ -512,6 +514,7 @@ ${allergyRule("vi")}`;
            bao giờ được tính, và đó đúng là những cuộc tốn nhất. */
         stream_options: { include_usage: true },
     });
+    markProviderOutcome(reservation, outcome);
 
     /* `outcome` không có response: chưa cấu hình (chưa gửi) hoặc không liên lạc được (có thể đã gửi) — releaseProviderFailure phân loại hai ca; khác hẳn với
        "bên nào đó trả lỗi". Cổng cũ hỏi `if (!AI_KEY)`, và câu đó nay sai: thiếu
@@ -578,7 +581,7 @@ ${allergyRule("vi")}`;
       headers: { ...corsHeaders, "Content-Type": "text/event-stream" },
     });
   } catch (e) {
-    await releaseReservation(reservation, "uncertain", "handler_failed");
+    await releaseHandlerFailure(reservation, providerDispatched);
     console.error("ai-coach error:", e);
     return opaque(e, "ai_failed");
   }

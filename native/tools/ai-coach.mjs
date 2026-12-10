@@ -104,7 +104,7 @@ try {
   writeFileSync(path.join(out, 'serve.cjs'), 'module.exports = { serve: () => {} };');
   writeFileSync(
     path.join(out, 'guard.cjs'),
-    'module.exports = { corsHeaders: {}, json: () => {}, opaque: () => {}, requireUser: async () => ({}), claimCall: async () => true, aiGate: async () => ({ status: "ok", reservationId: "test-reservation", userId: "test-user", kind: "ai-coach", overage: false, reservedTokens: 0 }), releaseReservation: async () => {}, recordTokens: async () => {}, tokensOf: () => 0, meterStream: () => {}, quotaExceeded: () => {} };',
+    'module.exports = { corsHeaders: {}, json: () => {}, opaque: () => {}, requireUser: async () => ({}), claimCall: async () => true, aiGate: async () => ({ status: "ok", reservationId: "test-reservation", userId: "test-user", kind: "ai-coach", overage: false, reservedTokens: 0, uncertainAttempt: false }), markProviderOutcome: () => {}, releaseHandlerFailure: async () => {}, releaseProviderFailure: async () => {}, recordTokens: async () => {}, tokensOf: () => 0, meterStream: () => {}, quotaExceeded: () => {} };',
   );
   /* `_shared/ai.ts` — nhà cung cấp AI nay nằm một chỗ, nên bản dựng thử
      cũng phải biết tới nó. */

@@ -44,3 +44,40 @@ Deno.test("408 and 5xx: uncertain", () => {
 Deno.test("earlier uncertain attempt taints a later definitive rejection", () => {
   assertEquals(providerFailureOutcome(response(429, true)).outcome, "uncertain");
 });
+
+import {
+  handlerFailureOutcome,
+  markProviderOutcome,
+  validIdempotencyKey,
+  type AiReservation,
+} from "./guard.ts";
+
+Deno.test("fallback success after uncertain attempt taints the reservation", () => {
+  const reservation: AiReservation = {
+    status: "overage", reservationId: "r1", userId: "u1", kind: "ai-coach",
+    overage: true, reservedTokens: 32768, uncertainAttempt: false,
+  };
+  markProviderOutcome(reservation, response(200, true));
+  assertEquals(reservation.uncertainAttempt, true);
+  const clean: AiReservation = { ...reservation, uncertainAttempt: false };
+  markProviderOutcome(clean, response(200));
+  assertEquals(clean.uncertainAttempt, false);
+});
+
+Deno.test("handler failure: pre-dispatch known_failed, dispatched uncertain", () => {
+  assertEquals(handlerFailureOutcome(false).outcome, "known_failed");
+  assertEquals(handlerFailureOutcome(true).outcome, "uncertain");
+});
+
+Deno.test("missing or malformed idempotency key is not invented", () => {
+  assertEquals(validIdempotencyKey(new Request("https://x.test")), null);
+  assertEquals(
+    validIdempotencyKey(new Request("https://x.test", { headers: { "Idempotency-Key": "short" } })),
+    null,
+  );
+  const key = "123e4567-e89b-12d3-a456-426614174000";
+  assertEquals(
+    validIdempotencyKey(new Request("https://x.test", { headers: { "Idempotency-Key": key } })),
+    key,
+  );
+});

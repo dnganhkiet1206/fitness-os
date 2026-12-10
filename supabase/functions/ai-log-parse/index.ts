@@ -1,6 +1,6 @@
 import { callAI } from "../_shared/ai.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { aiGate, aiPayload, corsHeaders, json, opaque, quotaExceeded, releaseProviderFailure, releaseReservation, requireUser } from "../_shared/guard.ts";
+import { aiGate, aiPayload, corsHeaders, json, opaque, quotaExceeded, markProviderOutcome, releaseHandlerFailure, releaseProviderFailure, requireUser } from "../_shared/guard.ts";
 import { cleanParse, readContext } from "./parse.ts";
 
 /**
@@ -40,6 +40,7 @@ Rules:
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   let reservation: Awaited<ReturnType<typeof aiGate>> | null = null;
+  let providerDispatched = false;
   try {
     const caller = await requireUser(req);
     if (caller instanceof Response) return caller;
@@ -56,6 +57,7 @@ serve(async (req) => {
     if (gate.status === "denied") return quotaExceeded();
     if (gate.status === "duplicate" || gate.status === "conflict") return json({ error: "duplicate_operation" }, 409);
 
+    providerDispatched = true;
     const outcome = await callAI({
       messages: [
         { role: "system", content: PROMPT },
@@ -68,6 +70,7 @@ serve(async (req) => {
       ],
       max_tokens: 600,
     });
+    markProviderOutcome(reservation, outcome);
     const res = outcome.kind === "response" ? outcome.response : null;
     if (!res) { await releaseProviderFailure(reservation, outcome); return opaque(new Error("no ai provider configured"), "ai_unavailable"); }
     if (!res.ok) {
@@ -80,7 +83,7 @@ serve(async (req) => {
     const content = (data as { choices?: { message?: { content?: unknown } }[] })?.choices?.[0]?.message?.content;
     return json(cleanParse(typeof content === "string" ? content : ""));
   } catch (e) {
-    await releaseReservation(reservation, "uncertain", "handler_failed");
+    await releaseHandlerFailure(reservation, providerDispatched);
     console.error("ai-log-parse error:", e);
     return opaque(e, "ai_failed");
   }

@@ -1,7 +1,7 @@
 import { callAI } from "../_shared/ai.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
-import { aiGate, aiPayload, corsHeaders, json, opaque, quotaExceeded, releaseProviderFailure, releaseReservation, requireUser, toolArgs } from "../_shared/guard.ts";
+import { aiGate, aiPayload, corsHeaders, json, opaque, quotaExceeded, markProviderOutcome, releaseHandlerFailure, releaseProviderFailure, requireUser, toolArgs } from "../_shared/guard.ts";
 
 /** Output ceiling — the reply is a small JSON object, never prose. */
 const MAX_TOKENS = 1500;
@@ -126,6 +126,7 @@ serve(async (req) => {
   }
 
   let reservation: Awaited<ReturnType<typeof aiGate>> | null = null;
+  let providerDispatched = false;
   try {
     const caller = await requireUser(req);
     if (caller instanceof Response) return caller;
@@ -250,6 +251,7 @@ ${
       label: "Read the nutrition facts label in this image. Extract the exact nutritional values shown.",
     };
 
+    providerDispatched = true;
     const outcome = await callAI(
       {
           messages: [
@@ -349,6 +351,7 @@ ${
       },
       { vision: true },
     );
+    markProviderOutcome(reservation, outcome);
 
     /* `outcome` không có response: chưa cấu hình (chưa gửi) hoặc không liên lạc được (có thể đã gửi) — releaseProviderFailure phân loại hai ca; khác hẳn với
        "bên nào đó trả lỗi". Cổng cũ hỏi `if (!AI_KEY)`, và câu đó nay sai: thiếu
@@ -441,7 +444,7 @@ ${
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (e) {
-    await releaseReservation(reservation, "uncertain", "handler_failed");
+    await releaseHandlerFailure(reservation, providerDispatched);
     console.error("scan-food error:", e);
     return opaque(e, "ai_failed");
   }

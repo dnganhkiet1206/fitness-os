@@ -88,6 +88,8 @@ BEGIN
   ASSERT (SELECT tokens_reserved = 32768 FROM public.ai_credits
            WHERE user_id = 'd2000000-0000-4000-8000-000000000002'),
     'D2A uncertain keeps hold';
+  ASSERT (SELECT anomaly FROM public.ai_credit_reservations WHERE id = r.reservation_id),
+    'D2A uncertain flagged anomaly';
   ASSERT public.settle_ai_operation(r.reservation_id,
     'd2000000-0000-4000-8000-000000000002', 40000, NULL) = 'settled',
     'D2A uncertain settle capped';

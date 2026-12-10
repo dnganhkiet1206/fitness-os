@@ -2,7 +2,7 @@ import { callAI } from "../_shared/ai.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.119.0";
 
-import { aiGate, aiPayload, corsHeaders, dbServiceKey, dbUrl, json, opaque, quotaExceeded, releaseProviderFailure, releaseReservation, requireUser } from "../_shared/guard.ts";
+import { aiGate, aiPayload, corsHeaders, dbServiceKey, dbUrl, json, opaque, quotaExceeded, markProviderOutcome, releaseHandlerFailure, releaseProviderFailure, requireUser } from "../_shared/guard.ts";
 
 /**
  * What the coach should still know next week.
@@ -248,6 +248,7 @@ serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   let reservation: Awaited<ReturnType<typeof aiGate>> | null = null;
+  let providerDispatched = false;
   try {
     const caller = await requireUser(req);
     if (caller instanceof Response) return caller;
@@ -283,6 +284,7 @@ serve(async (req) => {
       .limit(MAX_FACTS);
     const onFile = (existing ?? []) as { id: string; kind: string; fact: string }[];
 
+    providerDispatched = true;
     const outcome = await callAI({
         messages: [
           { role: "system", content: PROMPT },
@@ -303,6 +305,7 @@ serve(async (req) => {
            updating somewhere around the tenth fact. */
         max_tokens: 1200,
     });
+    markProviderOutcome(reservation, outcome);
 
     /*
       `outcome` không có response: chưa cấu hình (chưa gửi) hoặc không liên lạc được (có thể đã gửi) — releaseProviderFailure phân loại hai ca; khác hẳn với
@@ -416,7 +419,7 @@ serve(async (req) => {
 
     return json({ added: add.length, confirmed: confirmIds.length, dropped: dropIds.length });
   } catch (e) {
-    await releaseReservation(reservation, "uncertain", "handler_failed");
+    await releaseHandlerFailure(reservation, providerDispatched);
     console.error("ai-coach-memory error:", e);
     return opaque(e, "ai_failed");
   }

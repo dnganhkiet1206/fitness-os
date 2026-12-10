@@ -268,7 +268,7 @@ BEGIN
 
   IF p_actual_tokens IS NULL OR p_actual_tokens < 0 OR p_actual_tokens > 10000000 THEN
     UPDATE public.ai_credit_reservations
-       SET status = 'uncertain', error_code = 'invalid_usage', updated_at = now()
+       SET status = 'uncertain', error_code = 'invalid_usage', anomaly = true, updated_at = now()
      WHERE id = v_r.id;
     INSERT INTO public.ai_credit_ledger (reservation_id, user_id, event_type, amount_tokens, error_code)
     VALUES (v_r.id, v_r.user_id, 'uncertain', v_r.reserved_tokens, 'invalid_usage')
@@ -335,7 +335,8 @@ BEGIN
 
   IF p_outcome = 'uncertain' THEN
     UPDATE public.ai_credit_reservations
-       SET status = 'uncertain', error_code = left(p_error_code, 100), updated_at = now()
+       SET status = 'uncertain', error_code = left(p_error_code, 100),
+           anomaly = true, updated_at = now()
      WHERE id = v_r.id;
     INSERT INTO public.ai_credit_ledger (reservation_id, user_id, event_type, amount_tokens, error_code)
     VALUES (v_r.id, v_r.user_id, 'uncertain', v_r.reserved_tokens, left(p_error_code, 100))
@@ -390,7 +391,7 @@ BEGIN
      FOR UPDATE SKIP LOCKED
   ), updated AS (
     UPDATE public.ai_credit_reservations r
-       SET status = 'uncertain', error_code = 'reservation_expired', updated_at = now()
+       SET status = 'uncertain', error_code = 'reservation_expired', anomaly = true, updated_at = now()
       FROM expired e WHERE r.id = e.id
     RETURNING r.id, r.user_id, r.reserved_tokens
   )

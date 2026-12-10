@@ -273,15 +273,24 @@ export interface AiReservation {
   kind: string;
   overage: boolean;
   reservedTokens: number;
+  /** An earlier provider attempt may have been billed without answering. */
+  uncertainAttempt: boolean;
 }
 
 function serviceClient(): SupabaseClient {
   return createClient(dbUrl(), dbServiceKey(), { auth: { persistSession: false } });
 }
 
-function idempotencyKey(req?: Request): string {
+/**
+ * The client-supplied idempotency key, or null. Never invent one here: a
+ * server-generated key makes every retry a new operation, so a missing or
+ * malformed key fails closed instead of silently losing idempotency.
+ * (Payload fingerprinting is not bound to the key; kind mismatch conflicts
+ * in the RPC, and a same-kind replay returns duplicate without dispatch.)
+ */
+export function validIdempotencyKey(req?: Request): string | null {
   const supplied = req?.headers.get("Idempotency-Key")?.trim() ?? "";
-  return /^[A-Za-z0-9._:-]{16,128}$/.test(supplied) ? supplied : crypto.randomUUID();
+  return /^[A-Za-z0-9._:-]{16,128}$/.test(supplied) ? supplied : null;
 }
 
 /**
@@ -300,16 +309,20 @@ export async function aiGate(
 ): Promise<AiReservation> {
   const denied: AiReservation = {
     status: "denied", reservationId: null, userId: userId ?? "", kind,
-    overage: false, reservedTokens: 0,
+    overage: false, reservedTokens: 0, uncertainAttempt: false,
   };
-  if (!userId) return denied;
+  const key = validIdempotencyKey(req);
+  if (!userId || !key) {
+    if (userId) console.error(`aiGate ${kind}: missing/invalid Idempotency-Key — refusing`);
+    return denied;
+  }
   let data: unknown;
   let error: { message?: string } | null = null;
   try {
     ({ data, error } = await serviceClient().rpc("reserve_ai_operation", {
       p_user_id: userId,
       p_kind: kind,
-      p_idempotency_key: idempotencyKey(req),
+      p_idempotency_key: key,
     }));
   } catch (e) {
     error = { message: e instanceof Error ? e.message : String(e) };
@@ -327,6 +340,7 @@ export async function aiGate(
       kind,
       overage: row.gate === "overage",
       reservedTokens: Number(row.reserved_tokens ?? 0),
+      uncertainAttempt: false,
     };
   }
   if (String(row.status).startsWith("duplicate_")) {
@@ -359,6 +373,15 @@ export async function recordTokens(
   reservation: AiReservation,
 ): Promise<void> {
   if (!reservation.reservationId) return;
+  if (reservation.uncertainAttempt) {
+    // A fallback answered, but an earlier attempt may also have been billed
+    // for an unknown amount. Settling only the fallback's usage would
+    // release the rest of the hold on a guess: keep the full hold as an
+    // uncertain anomaly until provider evidence reconciles it.
+    console.error(`UNCERTAIN_ATTEMPT ${kind} — fallback usage ${tokens}; reservation held uncertain`);
+    await releaseReservation(reservation, "uncertain", "provider_uncertain_fallback");
+    return;
+  }
   if (!Number.isFinite(tokens) || tokens <= 0) {
     console.error(`UNMETERED ${kind} — provider usage missing; reservation held uncertain`);
     await releaseReservation(reservation, "uncertain", "missing_usage");
@@ -393,6 +416,40 @@ export function providerFailureOutcome(
     return { outcome: "uncertain", errorCode: "provider_uncertain" };
   }
   return { outcome: "known_failed", errorCode: "provider_rejected" };
+}
+
+/**
+ * Record whether any attempt behind this outcome may have been billed
+ * without answering, so settlement can stay conservative (see recordTokens).
+ */
+export function markProviderOutcome(
+  reservation: AiReservation | null,
+  outcome: AiCallOutcome,
+): void {
+  if (reservation && outcome.kind === "response" && outcome.uncertainAttempt) {
+    reservation.uncertainAttempt = true;
+  }
+}
+
+/**
+ * A handler failure before provider dispatch provably consumed nothing, so
+ * it releases as known_failed; once dispatch may have happened, the outcome
+ * is uncertain and the hold is kept.
+ */
+export function handlerFailureOutcome(
+  providerDispatched: boolean,
+): { outcome: "known_failed" | "uncertain"; errorCode: string } {
+  return providerDispatched
+    ? { outcome: "uncertain", errorCode: "handler_failed" }
+    : { outcome: "known_failed", errorCode: "handler_failed_pre_dispatch" };
+}
+
+export async function releaseHandlerFailure(
+  reservation: AiReservation | null,
+  providerDispatched: boolean,
+): Promise<void> {
+  const failure = handlerFailureOutcome(providerDispatched);
+  await releaseReservation(reservation, failure.outcome, failure.errorCode);
 }
 
 export async function releaseProviderFailure(
