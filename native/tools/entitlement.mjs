@@ -150,6 +150,11 @@ function asksApple(code) {
     }
     const fn = apple.slice(open, end + 1);
     if (/await fetch\(`\$\{HOSTS\[/.test(fn)) return true;
+    /* appleFetchJson is the bounded transport: it must itself call fetch. */
+    if (/await appleFetchJson\(\s*`\$\{HOSTS\[/.test(fn)) {
+      const at2 = apple.indexOf('export async function appleFetchJson');
+      return at2 >= 0 && /\(opts\.fetchFn \?\? fetch\)\(/.test(apple.slice(at2, at2 + 2000));
+    }
     return [...fn.matchAll(/\b(fetchTransaction|fetchSubscriptionState)\s*\(/g)]
       .some((m) => reaches(m[1], depth + 1));
   };

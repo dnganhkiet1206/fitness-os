@@ -237,12 +237,17 @@ export type AiCallOutcome =
   | { kind: "response"; response: Response; uncertainAttempt: boolean }
   | { kind: "no_provider" }
   | { kind: "too_large" }
-  | { kind: "unreachable" };
+  | { kind: "unreachable" }
+  /** The caller aborted (client disconnected): never fall back to another
+   * provider, and accounting stays uncertain — a dispatched attempt may
+   * already have been billed. */
+  | { kind: "aborted" };
 
 export async function callAI(
   body: Record<string, unknown>,
-  opts: { vision?: boolean; maxBytes?: number } = {},
+  opts: { vision?: boolean; maxBytes?: number; signal?: AbortSignal } = {},
 ): Promise<AiCallOutcome> {
+  if (opts.signal?.aborted) return { kind: "aborted" };
   const list = providers();
   if (list.length === 0) return { kind: "no_provider" };
 
@@ -274,10 +279,17 @@ export async function callAI(
        0,6 s rồi 1,2 s, trước khi coi là bên đó hỏng và chuyển bên dự phòng.
        Mạng hỏng / hết giờ thì không thử lại — sang bên dự phòng như trước. */
     for (let attempt = 0; attempt < 3; attempt++) {
+      if (opts.signal?.aborted) return { kind: "aborted" };
       if (attempt > 0) await new Promise((r) => setTimeout(r, 600 * attempt));
+      if (opts.signal?.aborted) return { kind: "aborted" };
       let res: Response;
       /* Một controller cho mỗi bên: huỷ bên A không được đụng tới bên B. */
       const ctrl = new AbortController();
+      /* Client disconnect aborts the in-flight provider request — including
+         its streaming body after headers, which is why this link is not
+         removed when the header timer below is cleared. */
+      const onCallerAbort = () => ctrl.abort();
+      opts.signal?.addEventListener("abort", onCallerAbort, { once: true });
       /* Ảnh chậm hơn chữ nhiều (16/10: scan-food bị huỷ ở 20 s, log ghi nhầm
          "no ai provider configured") — lời gọi đọc ảnh được tối thiểu 45 s. */
       const timer = setTimeout(() => ctrl.abort(), providerTimeoutMs(String(TIMEOUT_MS), opts.vision));
@@ -290,6 +302,11 @@ export async function callAI(
           signal: ctrl.signal,
         });
       } catch (e) {
+        opts.signal?.removeEventListener("abort", onCallerAbort);
+        /* Caller abort is not a provider fault: dispatching the same prompt
+           to the next provider for a client who already left would spend
+           money nobody receives. */
+        if (opts.signal?.aborted) return { kind: "aborted" };
         /* Mạng hỏng, DNS không phân giải được, hoặc hết giờ: cả ba đều là "bên đó
            không trả lời", và câu trả lời đúng cho cả ba là thử bên tiếp theo.
            Log ở server — thông báo này mang theo hostname. */
@@ -301,6 +318,7 @@ export async function callAI(
         clearTimeout(timer);
       }
       if (res.ok) return { kind: "response", response: res, uncertainAttempt };
+      opts.signal?.removeEventListener("abort", onCallerAbort);
       last = res;
       if (res.status === 408 || res.status >= 500) uncertainAttempt = true;
       if (!providerFault(res.status)) return { kind: "response", response: res, uncertainAttempt };

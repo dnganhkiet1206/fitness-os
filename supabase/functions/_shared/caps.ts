@@ -294,6 +294,48 @@ export function capByteStream(
   );
 }
 
+/**
+ * Pass a stream through, reporting downstream cancellation exactly once.
+ *
+ * Cancelling one branch of a `tee()` does not cancel the source while the
+ * other branch is still being read — for ai-coach that other branch is the
+ * metering reader, so a client disconnect would otherwise leave the provider
+ * generating (and billing) to completion. The outermost wrapper is where the
+ * runtime reports that the client went away; `onDisconnect` aborts the
+ * provider request and the metering branch. Normal completion and upstream
+ * errors are not disconnects and never fire it.
+ */
+export function disconnectAwareStream(
+  stream: ReadableStream<Uint8Array>,
+  onDisconnect: () => void,
+): ReadableStream<Uint8Array> {
+  const reader = stream.getReader();
+  let finished = false;
+  return new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      try {
+        const { done, value } = await reader.read();
+        if (done) {
+          finished = true;
+          controller.close();
+          return;
+        }
+        if (value) controller.enqueue(value);
+      } catch (e) {
+        finished = true;
+        controller.error(e);
+      }
+    },
+    async cancel(reason) {
+      if (!finished) {
+        finished = true;
+        onDisconnect();
+      }
+      await reader.cancel(reason).catch(() => {});
+    },
+  });
+}
+
 /** Provider endpoints must be HTTPS with no embedded credentials. */
 export function isHttpsProviderUrl(raw: string): boolean {
   if (!raw || raw.length > 2048) return false;

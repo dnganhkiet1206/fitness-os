@@ -18,7 +18,7 @@ import {
   appleJwsVerifier,
   signedPayloadHash,
 } from "../_shared/apple_jws.ts";
-import { corsHeaders, json, postOnly, readJsonCapped } from "../_shared/guard.ts";
+import { claimRateLimit, corsHeaders, json, postOnly, readJsonCapped } from "../_shared/guard.ts";
 
 /**
  * Apple telling us something changed — a renewal, a cancellation, a refund.
@@ -121,6 +121,16 @@ serve(async (req) => {
       return json({ ok: true, ignored: "no transaction" });
     }
     const notificationHash = await signedPayloadHash(signed);
+
+    /* Coarse global bucket, claimed only now — after outer+nested JWS
+       verification — so forged payloads cannot consume it and starve
+       legitimate Apple notifications. It bounds Apple API spend from a
+       genuine/replayed notification burst; 503 asks Apple to resend, so a
+       throttled notification is delayed, never acknowledged-and-lost. */
+    if ((await claimRateLimit("webhook:global")) !== "allowed") {
+      console.warn("billing_event category=rate_limited");
+      return json({ error: "Store unavailable; retry notification" }, 503);
+    }
 
     /*
       The only statement in this function whose answer is trusted — and it asks
