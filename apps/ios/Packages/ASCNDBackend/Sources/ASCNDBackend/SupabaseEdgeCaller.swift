@@ -23,7 +23,7 @@ public struct SupabaseEdgeCaller: EdgeCaller {
       let value: JSONValue? = try await client.functions.invoke(
         fn.rawValue,
         options: FunctionInvokeOptions(
-          headers: ["Authorization": "Bearer \(session.accessToken)"], body: JSONValue.object(body))
+          headers: ["Authorization": "Bearer \(session.accessToken)", "Idempotency-Key": UUID().uuidString], body: JSONValue.object(body))
       ) { data, _ in
         if data.isEmpty { return nil }
         let v = try JSONDecoder().decode(JSONValue.self, from: data)

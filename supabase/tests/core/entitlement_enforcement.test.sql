@@ -14,6 +14,14 @@ ON CONFLICT DO NOTHING;
 CREATE OR REPLACE FUNCTION pg_temp.who(u text) RETURNS void LANGUAGE sql AS
   $$ SELECT set_config('request.jwt.claim.sub', u, false),
             set_config('request.jwt.claim.role', 'authenticated', false) $$;
+CREATE OR REPLACE FUNCTION pg_temp.reserve_gate(p_kind text) RETURNS text
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE r record;
+BEGIN
+  SELECT * INTO r FROM public.reserve_ai_operation(
+    auth.uid(), p_kind, 'entitlement-' || gen_random_uuid()::text);
+  RETURN CASE WHEN r.status = 'reserved' THEN r.gate ELSE 'denied' END;
+END $$;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA pg_temp TO authenticated;
 
 -- Plus / Max / expired-Plus entitlements, written as service_role only.
@@ -35,15 +43,15 @@ RESET ROLE;
 -- weekly review is denied, and denials do not burn quota.
 SELECT pg_temp.who('d0000000-0000-4000-8000-000000000001'); SET ROLE authenticated;
 DO $$ BEGIN
-  ASSERT public.ai_gate('scan-food') = 'ok', 'D free scan 1';
-  ASSERT public.ai_gate('scan-food') = 'ok', 'D free scan 2';
-  ASSERT public.ai_gate('body-check') = 'ok', 'D free body shares allowance';
-  ASSERT public.ai_gate('scan-food') = 'denied', 'D free 4th gated call denied despite credits';
-  ASSERT public.ai_gate('body-check') = 'denied', 'D free body denied after allowance';
-  ASSERT public.ai_gate('ai-weekly-review') = 'denied', 'D free weekly review is paid';
+  ASSERT pg_temp.reserve_gate('scan-food') = 'ok', 'D free scan 1';
+  ASSERT pg_temp.reserve_gate('scan-food') = 'ok', 'D free scan 2';
+  ASSERT pg_temp.reserve_gate('body-check') = 'ok', 'D free body shares allowance';
+  ASSERT pg_temp.reserve_gate('scan-food') = 'denied', 'D free 4th gated call denied despite credits';
+  ASSERT pg_temp.reserve_gate('body-check') = 'denied', 'D free body denied after allowance';
+  ASSERT pg_temp.reserve_gate('ai-weekly-review') = 'denied', 'D free weekly review is paid';
   ASSERT public.current_tier() = 'free', 'D free tier';
   -- Non-gated kinds keep their existing ceiling/overage behaviour.
-  ASSERT public.ai_gate('ai-coach') = 'ok', 'D free coach unaffected';
+  ASSERT pg_temp.reserve_gate('ai-coach') = 'ok', 'D free coach unaffected';
 END $$;
 RESET ROLE;
 DO $$ BEGIN
@@ -66,7 +74,7 @@ UPDATE public.ai_usage SET calls = 60
 RESET ROLE;
 SELECT pg_temp.who('d0000000-0000-4000-8000-000000000001'); SET ROLE authenticated;
 DO $$ BEGIN
-  ASSERT public.ai_gate('ai-coach') = 'overage', 'D coach overage with credits';
+  ASSERT pg_temp.reserve_gate('ai-coach') = 'overage', 'D coach overage with credits';
 END $$;
 RESET ROLE;
 SET ROLE service_role;
@@ -75,7 +83,7 @@ UPDATE public.ai_credits SET tokens_remaining = 0
 RESET ROLE;
 SELECT pg_temp.who('d0000000-0000-4000-8000-000000000001'); SET ROLE authenticated;
 DO $$ BEGIN
-  ASSERT public.ai_gate('ai-coach') = 'denied', 'D coach denied without credits';
+  ASSERT pg_temp.reserve_gate('ai-coach') = 'denied', 'D coach denied without credits';
 END $$;
 RESET ROLE;
 DO $$ BEGIN
@@ -91,12 +99,12 @@ END $$;
 SELECT pg_temp.who('d0000000-0000-4000-8000-000000000002'); SET ROLE authenticated;
 DO $$ DECLARE i int; BEGIN
   FOR i IN 1..20 LOOP
-    ASSERT public.ai_gate('scan-food') = 'ok', 'D plus scan ' || i;
+    ASSERT pg_temp.reserve_gate('scan-food') = 'ok', 'D plus scan ' || i;
   END LOOP;
-  ASSERT public.ai_gate('scan-food') = 'denied', 'D plus scan 21 denied despite credits';
-  ASSERT public.ai_gate('scan-food') = 'denied', 'D plus scan denied again';
-  ASSERT public.ai_gate('ai-weekly-review') = 'ok', 'D plus weekly review';
-  ASSERT public.ai_gate('body-check') = 'ok', 'D plus body check';
+  ASSERT pg_temp.reserve_gate('scan-food') = 'denied', 'D plus scan 21 denied despite credits';
+  ASSERT pg_temp.reserve_gate('scan-food') = 'denied', 'D plus scan denied again';
+  ASSERT pg_temp.reserve_gate('ai-weekly-review') = 'ok', 'D plus weekly review';
+  ASSERT pg_temp.reserve_gate('body-check') = 'ok', 'D plus body check';
 END $$;
 RESET ROLE;
 DO $$ BEGIN
@@ -111,7 +119,7 @@ UPDATE public.entitlements SET tier = 'max'
 RESET ROLE;
 SELECT pg_temp.who('d0000000-0000-4000-8000-000000000002'); SET ROLE authenticated;
 DO $$ BEGIN
-  ASSERT public.ai_gate('scan-food') = 'ok', 'D upgraded to max scan passes';
+  ASSERT pg_temp.reserve_gate('scan-food') = 'ok', 'D upgraded to max scan passes';
 END $$;
 RESET ROLE;
 DO $$ BEGIN
@@ -125,7 +133,7 @@ END $$;
 SELECT pg_temp.who('d0000000-0000-4000-8000-000000000003'); SET ROLE authenticated;
 DO $$ DECLARE i int; BEGIN
   FOR i IN 1..21 LOOP
-    ASSERT public.ai_gate('scan-food') = 'ok', 'D max scan ' || i;
+    ASSERT pg_temp.reserve_gate('scan-food') = 'ok', 'D max scan ' || i;
   END LOOP;
 END $$;
 RESET ROLE;
@@ -134,7 +142,7 @@ RESET ROLE;
 SELECT pg_temp.who('d0000000-0000-4000-8000-000000000004'); SET ROLE authenticated;
 DO $$ BEGIN
   ASSERT public.current_tier() = 'free', 'D expired tier reads free';
-  ASSERT public.ai_gate('ai-weekly-review') = 'denied', 'D expired weekly review denied';
+  ASSERT pg_temp.reserve_gate('ai-weekly-review') = 'denied', 'D expired weekly review denied';
 END $$;
 RESET ROLE;
 

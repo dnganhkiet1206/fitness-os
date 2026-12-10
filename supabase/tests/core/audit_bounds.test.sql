@@ -25,13 +25,14 @@ RESET ROLE;
 
 -- ── AB3: spend_ai_tokens tạo hàng ngày mới khi chưa có (SEC-22) ──
 SELECT pg_temp.who('ab080000-0000-4000-8000-00000000000a'); SET ROLE authenticated;
-SELECT public.spend_ai_tokens('coach', 1234, false);
-SELECT public.spend_ai_tokens('coach', 6, false);
+DO $$ BEGIN
+  ASSERT pg_temp.errcode($q$SELECT public.spend_ai_tokens('coach', 1234, true)$q$) <> 'ok',
+    'AB3 client vẫn gọi được spend_ai_tokens sau Phase D.2-A';
+END $$;
 RESET ROLE;
 DO $$ BEGIN
-  ASSERT (SELECT tokens FROM ai_usage WHERE user_id = 'ab080000-0000-4000-8000-00000000000a' AND kind = 'coach' AND day = (now() AT TIME ZONE 'utc')::date) = 1240,
-    'AB3 token ghi sau nửa đêm UTC (chưa có hàng ngày) bị mất';
-  ASSERT (SELECT calls FROM ai_usage WHERE user_id = 'ab080000-0000-4000-8000-00000000000a' AND kind = 'coach') = 0, 'AB3b ghi token lại đếm thêm lượt gọi';
+  ASSERT NOT EXISTS (SELECT 1 FROM ai_usage WHERE user_id = 'ab080000-0000-4000-8000-00000000000a' AND kind = 'coach'),
+    'AB3b spend_ai_tokens bị từ chối vẫn ghi usage';
 END $$;
 
 -- ── AB4: claim_quest_reward cắt p_reason 500 ký tự (SEC-23) ──

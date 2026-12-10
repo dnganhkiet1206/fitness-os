@@ -1,6 +1,6 @@
 import { callAI } from "../_shared/ai.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { aiGate, aiPayload, corsHeaders, json, opaque, quotaExceeded, requireUser } from "../_shared/guard.ts";
+import { aiGate, aiPayload, corsHeaders, json, opaque, quotaExceeded, releaseReservation, requireUser } from "../_shared/guard.ts";
 import { cleanParse, readContext } from "./parse.ts";
 
 /**
@@ -39,10 +39,11 @@ Rules:
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+  let reservation: Awaited<ReturnType<typeof aiGate>> | null = null;
   try {
     const caller = await requireUser(req);
     if (caller instanceof Response) return caller;
-    const { supabase } = caller;
+    const { supabase, userId } = caller;
 
     const body = await req.json().catch(() => null);
     const text = typeof body?.text === "string" ? body.text.trim().slice(0, MAX_CHARS) : "";
@@ -50,8 +51,10 @@ serve(async (req) => {
     const hour = Number.isInteger(body?.hour) && body.hour >= 0 && body.hour < 24 ? body.hour : 12;
     const context = readContext(body?.context);
 
-    const gate = await aiGate(supabase, "ai-log-parse");
-    if (gate === "denied") return quotaExceeded();
+    const gate = await aiGate(supabase, "ai-log-parse", userId, req);
+    reservation = gate;
+    if (gate.status === "denied") return quotaExceeded();
+    if (gate.status === "duplicate" || gate.status === "conflict") return json({ error: "duplicate_operation" }, 409);
 
     const res = await callAI({
       messages: [
@@ -65,16 +68,18 @@ serve(async (req) => {
       ],
       max_tokens: 600,
     });
-    if (!res) return opaque(new Error("no ai provider configured"), "ai_unavailable");
+    if (!res) { await releaseReservation(reservation, "known_failed", "provider_unavailable"); return opaque(new Error("no ai provider configured"), "ai_unavailable"); }
     if (!res.ok) {
+      await releaseReservation(reservation, "known_failed", "provider_rejected");
       console.error("log-parse gateway error", res.status, await res.text());
       return json({ error: "ai_unavailable" }, 502);
     }
-    const data = await aiPayload(supabase, "ai-log-parse", res, gate === "overage");
+    const data = await aiPayload(supabase, "ai-log-parse", res, gate);
     if (!data) return opaque(new Error("provider returned a non-JSON body"), "ai_incomplete", 502);
     const content = (data as { choices?: { message?: { content?: unknown } }[] })?.choices?.[0]?.message?.content;
     return json(cleanParse(typeof content === "string" ? content : ""));
   } catch (e) {
+    await releaseReservation(reservation, "uncertain", "handler_failed");
     console.error("ai-log-parse error:", e);
     return opaque(e, "ai_failed");
   }

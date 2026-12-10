@@ -4,7 +4,7 @@ import { DATA_SLOT, fillData, forSpanish, slot } from "../_shared/prompt-slots.t
 import { appLang, markRule, stripBeforeMark } from "../_shared/answer.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
-import { aiGate, corsHeaders, json, meterStream, opaque, quotaExceeded, recordTokens, requireUser } from "../_shared/guard.ts";
+import { aiGate, corsHeaders, json, meterStream, opaque, quotaExceeded, recordTokens, releaseReservation, requireUser } from "../_shared/guard.ts";
 import { recoveryMeasured } from "../_shared/readiness.ts";
 import { exerciseProgress } from "../_shared/progress.ts";
 import { asleepMinutes } from "../_shared/sleep.ts";
@@ -147,6 +147,7 @@ const checkBlock = (checks: Check[], lang: "vi" | "en", spanish = false, unit: W
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
+  let reservation: Awaited<ReturnType<typeof aiGate>> | null = null;
   try {
 
     const caller = await requireUser(req);
@@ -194,8 +195,10 @@ serve(async (req) => {
       return refusalStream(l, corsHeaders, HOSTILE_REFUSAL[l]);
     }
 
-    const gate = await aiGate(supabase, "ai-coach");
-    if (gate === "denied") return quotaExceeded();
+    const gate = await aiGate(supabase, "ai-coach", userId, req);
+    reservation = gate;
+    if (gate.status === "denied") return quotaExceeded();
+    if (gate.status === "duplicate" || gate.status === "conflict") return json({ error: "duplicate_operation" }, 409);
     /*
       ── the server does not know what day it is for this person ──
 
@@ -513,9 +516,10 @@ ${allergyRule("vi")}`;
     /* `null` nghĩa là KHÔNG CÓ nhà cung cấp nào được cấu hình — khác hẳn với
        "bên nào đó trả lỗi". Cổng cũ hỏi `if (!AI_KEY)`, và câu đó nay sai: thiếu
        khoá CHÍNH không còn nghĩa là thiếu AI, vì bên dự phòng có thể đã có. */
-    if (!response) return opaque(new Error("no ai provider configured"), "ai_unavailable");
+    if (!response) { await releaseReservation(reservation, "known_failed", "provider_unavailable"); return opaque(new Error("no ai provider configured"), "ai_unavailable"); }
 
     if (!response.ok) {
+      await releaseReservation(reservation, "known_failed", "provider_rejected");
       const status = response.status;
       if (status === 429) {
         return new Response(JSON.stringify({ error: "Rate limit exceeded. Vui lòng thử lại sau." }), {
@@ -562,17 +566,18 @@ ${allergyRule("vi")}`;
       là đúng thứ một bên mới cấu hình sai sẽ làm.
     */
     if (!response.body) {
-      await recordTokens(supabase, "ai-coach", 0, gate === "overage");
+      await recordTokens(supabase, "ai-coach", 0, gate);
       return opaque(new Error(`stream response has no body (${response.status})`), "ai_incomplete", 502);
     }
     const [toClient, toMeter] = response.body.tee();
-    meterStream(supabase, "ai-coach", toMeter, gate === "overage");
+    meterStream(supabase, "ai-coach", toMeter, gate);
 
     // Bỏ phần nháp suy nghĩ đứng trước dấu mốc (18/10) — `toMeter` vẫn đếm đủ.
     return new Response(toClient.pipeThrough(stripBeforeMark()), {
       headers: { ...corsHeaders, "Content-Type": "text/event-stream" },
     });
   } catch (e) {
+    await releaseReservation(reservation, "uncertain", "handler_failed");
     console.error("ai-coach error:", e);
     return opaque(e, "ai_failed");
   }

@@ -60,7 +60,9 @@ INSERT INTO owned VALUES
   ('koa_pause_log', 'SIU', 35, 'sổ các đợt tạm nghỉ: không xoá, huỷ là ghi ngày cuối trước ngày đầu — 20261104120000'),
   ('body_checks', 'SIUD', 36, 'đo cơ thể bằng AI, con của progress_photos — 20261105090000'),
   ('exercise_favorites', 'SIU', 37, 'sao yêu thích bài tập: cờ is_favorite, không xoá (bỏ sao = false) — 20261116120000'),
-  ('apple_transaction_ownership', '', 38, 'sổ ownership Apple: chỉ service role/RPC, client không đọc/ghi — B3');
+  ('apple_transaction_ownership', '', 38, 'sổ ownership Apple: chỉ service role/RPC, client không đọc/ghi — B3'),
+  ('ai_credit_reservations', 'S', 39, 'reservation credits: server ghi — D.2-A'),
+  ('ai_credit_ledger', 'S', 40, 'sổ credits: server ghi — D.2-A');
 -- Bảng không có user_id: quyền đi qua dòng cha.
 CREATE TEMP TABLE kids (tbl text PRIMARY KEY, fk text NOT NULL, parent text NOT NULL);
 INSERT INTO kids VALUES
@@ -111,6 +113,13 @@ BEGIN
         WHEN 'body_checks.confidence' THEN quote_literal('medium')
         WHEN 'apple_transaction_ownership.environment' THEN quote_literal('production')
         WHEN 'apple_transaction_ownership.original_transaction_id' THEN quote_literal(row_id::text)
+        WHEN 'ai_credit_reservations.idempotency_key' THEN quote_literal('owner-rls-key-0001')
+        WHEN 'ai_credit_reservations.kind' THEN quote_literal('ai-coach')
+        WHEN 'ai_credit_reservations.gate' THEN quote_literal('ok')
+        WHEN 'ai_credit_reservations.reserved_tokens' THEN '0'
+        WHEN 'ai_credit_reservations.status' THEN quote_literal('reserved')
+        WHEN 'ai_credit_ledger.event_type' THEN quote_literal('reserved')
+        WHEN 'ai_credit_ledger.amount_tokens' THEN '0'
         ELSE NULL END;
       IF v IS NULL AND c.udt_name = 'uuid' THEN
         -- Khoá ngoại NOT NULL: dòng cha CÙNG chủ (id tất định của nó).
@@ -211,13 +220,13 @@ BEGIN
     e := pg_temp.errcode(format('UPDATE public.%I SET user_id = %L', t, B));
     EXECUTE 'RESET ROLE';
     EXECUTE format('SELECT count(*) FROM public.%I WHERE user_id = %L', t, A) INTO n;  -- không phải bảng nào cũng có `id`
-    ASSERT (e = 'ok' OR (t = 'apple_transaction_ownership' AND e = '42501')) AND n = 1, format('O2 %s: lệnh sửa của B với tới dòng của A (%s)', t, e);
+    ASSERT (e = 'ok' OR (t IN ('apple_transaction_ownership','ai_credit_reservations','ai_credit_ledger') AND e = '42501')) AND n = 1, format('O2 %s: lệnh sửa của B với tới dòng của A (%s)', t, e);
 
     EXECUTE 'SET ROLE authenticated';
     e := pg_temp.errcode(format('DELETE FROM public.%I', t));
     EXECUTE 'RESET ROLE';
     EXECUTE format('SELECT count(*) FROM public.%I WHERE user_id = %L', t, A) INTO n;
-    ASSERT (e = 'ok' OR (t = 'apple_transaction_ownership' AND e = '42501')) AND n = 1, format('O3 %s: lệnh xoá của B với tới dòng của A (%s)', t, e);
+    ASSERT (e = 'ok' OR (t IN ('apple_transaction_ownership','ai_credit_reservations','ai_credit_ledger') AND e = '42501')) AND n = 1, format('O3 %s: lệnh xoá của B với tới dòng của A (%s)', t, e);
 
     EXECUTE 'SET ROLE authenticated';
     e := pg_temp.errcode(ins);
@@ -319,7 +328,7 @@ BEGIN
     ASSERT n = CASE WHEN strpos(r.may, 'S') > 0 THEN 1 ELSE 0 END,
       format('C2 %s: B thấy %s dòng mang user_id, cần đúng theo may=%s', r.tbl, n, r.may);
     EXECUTE 'SET ROLE authenticated';
-    IF r.may = '' THEN
+    IF r.may = '' OR r.tbl IN ('ai_credit_reservations','ai_credit_ledger') THEN
       e := pg_temp.errcode(format('UPDATE public.%I SET user_id = %L', r.tbl, B));
       n := CASE WHEN e = '42501' THEN 0 ELSE 1 END;
     ELSE
@@ -348,7 +357,7 @@ BEGIN
   END LOOP;
   FOR r IN SELECT * FROM owned ORDER BY ord DESC LOOP
     EXECUTE 'SET ROLE authenticated';
-    IF r.may = '' THEN
+    IF r.may = '' OR r.tbl IN ('ai_credit_reservations','ai_credit_ledger') THEN
       e := pg_temp.errcode(format('DELETE FROM public.%I WHERE user_id IS NOT NULL', r.tbl));
       n := CASE WHEN e = '42501' THEN 0 ELSE 1 END;
     ELSE

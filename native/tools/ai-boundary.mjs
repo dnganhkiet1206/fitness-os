@@ -176,7 +176,7 @@ const problems = [];
     }
     /* Và phần vượt phải được ĐÁNH DẤU. Ghi token mà không nói lượt nào là
        overage thì có số liệu mà không có hoá đơn. */
-    if (meters && !/gate === "overage"/.test(code)) {
+    if (meters && !/reservation/.test(code)) {
       problems.push(`${f}/index.ts: ghi token nhưng không đánh dấu phần vượt hạn mức`);
     }
   }
@@ -202,8 +202,8 @@ const problems = [];
      đổi `return "denied"` thành `return "ok"` mà vẫn giữ dòng log thì luật vẫn
      xanh. Một nhánh `||` nới ra để "chắc chắn không báo nhầm" là một nhánh làm
      luật thôi canh. */
-  const errBranch = guard.match(/if \(error\) \{[\s\S]{0,200}?\n  \}/)?.[0] ?? '';
-  if (!/ai_gate failed/.test(errBranch) || !/return "denied"/.test(errBranch)) {
+  const errBranch = guard.match(/if \(error \|\| !row\) \{[\s\S]{0,300}?\n  \}/)?.[0] ?? '';
+  if (!/reserve_ai_operation failed/.test(errBranch) || !/return denied/.test(errBranch)) {
     problems.push('_shared/guard.ts: aiGate không TỪ CHỐI khi RPC hỏng — một bộ đếm hỏng mà vẫn cho đi qua là chọn "cứ tiêu tiền"');
   }
 }

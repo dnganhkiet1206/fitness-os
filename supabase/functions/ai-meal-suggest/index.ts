@@ -2,7 +2,7 @@ import { callAI, promptLang } from "../_shared/ai.ts";
 import { DATA_SLOT, fillData, forSpanish } from "../_shared/prompt-slots.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
-import { aiGate, aiPayload, corsHeaders, localDate, oneOf, opaque, quotaExceeded, readJsonBody, requireUser, toolArgs } from "../_shared/guard.ts";
+import { aiGate, aiPayload, corsHeaders, json, localDate, oneOf, opaque, quotaExceeded, readJsonBody, releaseReservation, requireUser, toolArgs } from "../_shared/guard.ts";
 import { localHour } from "../_shared/sleep.ts";
 
 /** Output ceiling — the reply is a short list of meals. */
@@ -14,6 +14,7 @@ const MEAL_TYPES = ["breakfast", "lunch", "dinner", "snack", "preworkout", "post
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
+  let reservation: Awaited<ReturnType<typeof aiGate>> | null = null;
   try {
 
     const caller = await requireUser(req);
@@ -42,8 +43,10 @@ serve(async (req) => {
     */
     const mealType = oneOf(meal_type, MEAL_TYPES);
 
-    const gate = await aiGate(supabase, "ai-meal-suggest");
-    if (gate === "denied") return quotaExceeded();
+    const gate = await aiGate(supabase, "ai-meal-suggest", userId, req);
+    reservation = gate;
+    if (gate.status === "denied") return quotaExceeded();
+    if (gate.status === "duplicate" || gate.status === "conflict") return json({ error: "duplicate_operation" }, 409);
     /* Validated for the same reason `ai-smart-nudges` is — see `localDate`. */
     const today = localDate(date) ?? new Date().toISOString().split("T")[0];
 
@@ -182,9 +185,10 @@ NGUYÊN TẮC:
     /* `null` nghĩa là KHÔNG CÓ nhà cung cấp nào được cấu hình — khác hẳn với
        "bên nào đó trả lỗi". Cổng cũ hỏi `if (!AI_KEY)`, và câu đó nay sai: thiếu
        khoá CHÍNH không còn nghĩa là thiếu AI, vì bên dự phòng có thể đã có. */
-    if (!response) return opaque(new Error("no ai provider configured"), "ai_unavailable");
+    if (!response) { await releaseReservation(reservation, "known_failed", "provider_unavailable"); return opaque(new Error("no ai provider configured"), "ai_unavailable"); }
 
     if (!response.ok) {
+      await releaseReservation(reservation, "known_failed", "provider_rejected");
       if (response.status === 429) {
         return new Response(JSON.stringify({ error: "Rate limited" }), { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
@@ -200,7 +204,7 @@ NGUYÊN TẮC:
        lượt gọi chặn được lạm dụng còn token mới tính được tiền. Đọc thân và ghi
        sổ là MỘT bước — tách ra thì một thân không đọc được sẽ ném qua dòng ghi
        sổ và thành một 500 không ai đếm. Xem `aiPayload`. */
-    const result = await aiPayload(supabase, "ai-meal-suggest", response, gate === "overage");
+    const result = await aiPayload(supabase, "ai-meal-suggest", response, gate);
     if (!result) return opaque(new Error("provider returned a non-JSON body"), "ai_incomplete", 502);
     /* Thiếu tool call là HỎNG, không phải "không có gợi ý nào" — xem `toolArgs`.
        Danh sách rỗng bên trong một tool call hợp lệ thì vẫn là câu trả lời thật. */
@@ -212,6 +216,7 @@ NGUYÊN TẮC:
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (e) {
+    await releaseReservation(reservation, "uncertain", "handler_failed");
     console.error("ai-meal-suggest error:", e);
     return opaque(e, "ai_failed");
   }

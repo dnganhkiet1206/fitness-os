@@ -133,6 +133,7 @@ public struct SupabaseCoachStream: CoachStream {
     request.setValue("application/json", forHTTPHeaderField: "Content-Type")
     request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
     request.setValue(anonKey, forHTTPHeaderField: "apikey")
+    request.setValue(UUID().uuidString, forHTTPHeaderField: "Idempotency-Key")
     request.httpBody = try JSONEncoder().encode(body)
     return request
   }

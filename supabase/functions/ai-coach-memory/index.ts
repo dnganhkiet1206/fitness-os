@@ -2,7 +2,7 @@ import { callAI } from "../_shared/ai.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.119.0";
 
-import { aiGate, aiPayload, corsHeaders, dbServiceKey, dbUrl, json, opaque, quotaExceeded, requireUser } from "../_shared/guard.ts";
+import { aiGate, aiPayload, corsHeaders, dbServiceKey, dbUrl, json, opaque, quotaExceeded, releaseReservation, requireUser } from "../_shared/guard.ts";
 
 /**
  * What the coach should still know next week.
@@ -247,6 +247,7 @@ Reply with JSON only:
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
+  let reservation: Awaited<ReturnType<typeof aiGate>> | null = null;
   try {
     const caller = await requireUser(req);
     if (caller instanceof Response) return caller;
@@ -266,8 +267,10 @@ serve(async (req) => {
       so with the claim first, closing a one-line chat twenty times spent
       twenty of the day's calls on twenty requests that never left the server.
     */
-    const gate = await aiGate(supabase, "ai-coach-memory");
-    if (gate === "denied") return quotaExceeded();
+    const gate = await aiGate(supabase, "ai-coach-memory", userId, req);
+    reservation = gate;
+    if (gate.status === "denied") return quotaExceeded();
+    if (gate.status === "duplicate" || gate.status === "conflict") return json({ error: "duplicate_operation" }, 409);
 
     /* Read with the caller's token — the SELECT policy is theirs. `id` travels
        with it because deletion below is by primary key, not by matching the
@@ -316,9 +319,10 @@ serve(async (req) => {
       Và trạng thái ấy không hiếm: "chưa có nhà cung cấp nào" chính là khoảnh
       khắc đang xoay khoá — tức đúng lúc chuyển nhà cung cấp.
     */
-    if (!res) return opaque(new Error("no ai provider configured"), "ai_unavailable");
+    if (!res) { await releaseReservation(reservation, "known_failed", "provider_unavailable"); return opaque(new Error("no ai provider configured"), "ai_unavailable"); }
 
     if (!res.ok) {
+      await releaseReservation(reservation, "known_failed", "provider_rejected");
       console.error("memory gateway error", res.status, await res.text());
       return json({ error: "ai_unavailable" }, 502);
     }
@@ -327,7 +331,7 @@ serve(async (req) => {
        lượt gọi chặn được lạm dụng còn token mới tính được tiền. Đọc thân và ghi
        sổ là MỘT bước — tách ra thì một thân không đọc được sẽ ném qua dòng ghi
        sổ và thành một 500 không ai đếm. Xem `aiPayload`. */
-    const data = await aiPayload(supabase, "ai-coach-memory", res, gate === "overage");
+    const data = await aiPayload(supabase, "ai-coach-memory", res, gate);
     if (!data) return opaque(new Error("provider returned a non-JSON body"), "ai_incomplete", 502);
     /* `aiPayload` trả `unknown`, và chuỗi `?.` cũ chạy được chỉ vì `res.json()`
        trả `any` — tức nó chưa bao giờ kiểm rằng `content` là một chuỗi. Một
@@ -411,6 +415,7 @@ serve(async (req) => {
 
     return json({ added: add.length, confirmed: confirmIds.length, dropped: dropIds.length });
   } catch (e) {
+    await releaseReservation(reservation, "uncertain", "handler_failed");
     console.error("ai-coach-memory error:", e);
     return opaque(e, "ai_failed");
   }

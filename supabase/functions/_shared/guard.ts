@@ -58,7 +58,7 @@ export const dbServiceKey = () => env("ASCND_DB_SERVICE_KEY", "SUPABASE_SERVICE_
 export const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
+    "authorization, x-client-info, apikey, content-type, idempotency-key, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
 /**
@@ -263,70 +263,133 @@ export async function requireUser(req: Request): Promise<Caller | Response> {
  * So: no quota counter, no AI. If this ever starts returning 503 in production,
  * the fix is to apply `20260729120000_ai_usage_quota.sql`, not to soften this.
  */
-/** Ba trạng thái của một lượt gọi: trong hạn mức, vượt-nhưng-có-ví, hoặc hết. */
-export type Gate = "ok" | "overage" | "denied";
+/** Reservation state returned by the atomic server-side gate. */
+export type Gate = "ok" | "overage" | "denied" | "duplicate" | "conflict";
+export interface AiReservation {
+  status: Gate;
+  reservationId: string | null;
+  userId: string;
+  kind: string;
+  overage: boolean;
+  reservedTokens: number;
+}
 
-/**
- * Cổng gọi AI, và nó ĐẾM — gọi đúng một lần cho mỗi lượt.
- *
- * `claimCall` cũ trả boolean, và boolean không diễn tả được ba trạng thái. Nó
- * vẫn còn và vẫn đúng, nhưng nó gọi cùng một hàm SQL, nên gọi cả hai trong một
- * lượt là đếm lượt đó hai lần.
- *
- * Lỗi RPC thì TỪ CHỐI, không thả. Một bộ đếm hỏng nghĩa là không ai biết ai đã
- * tiêu gì; cho đi qua lúc đó là chọn "cứ tiêu tiền" thay vì "dừng lại".
- */
-export async function aiGate(supabase: SupabaseClient, kind: string): Promise<Gate> {
-  const { data, error } = await supabase.rpc("ai_gate", { p_kind: kind });
-  if (error) {
-    console.error(`ai_gate failed (${error.message}) — refusing ${kind}`);
-    return "denied";
-  }
-  return data === "ok" || data === "overage" ? data : "denied";
+function serviceClient(): SupabaseClient {
+  return createClient(dbUrl(), dbServiceKey(), { auth: { persistSession: false } });
+}
+
+function idempotencyKey(req?: Request): string {
+  const supplied = req?.headers.get("Idempotency-Key")?.trim() ?? "";
+  return /^[A-Za-z0-9._:-]{16,128}$/.test(supplied) ? supplied : crypto.randomUUID();
 }
 
 /**
- * Ghi lại token đã tiêu.
+ * Atomically claim quota and reserve the maximum overage charge.
  *
- * ── vì sao lỗi ở đây KHÔNG chặn câu trả lời ──
- *
- * Nó chạy SAU khi nhà cung cấp đã trả lời và người dùng đã có thứ họ hỏi. Tiền
- * đã tiêu rồi; ném lỗi ở đây chỉ biến một lượt đã thành công thành một màn báo
- * hỏng, mà con số vẫn không được ghi.
- *
- * Nên nó nuốt lỗi và ghi log. Đó là một đánh đổi có ý thức về phía bất lợi cho
- * mình: ghi sót thì mình chịu, còn báo hỏng thì người dùng chịu.
+ * The user id comes from requireUser's verified JWT. Accounting RPCs are
+ * service-role only, so a client cannot reserve/settle/release directly or
+ * choose another account. A duplicate idempotency key never reaches the
+ * provider a second time; callers return a conflict response for it.
  */
+export async function aiGate(
+  _supabase: SupabaseClient,
+  kind: string,
+  userId?: string,
+  req?: Request,
+): Promise<AiReservation> {
+  const denied: AiReservation = {
+    status: "denied", reservationId: null, userId: userId ?? "", kind,
+    overage: false, reservedTokens: 0,
+  };
+  if (!userId) return denied;
+  let data: unknown;
+  let error: { message?: string } | null = null;
+  try {
+    ({ data, error } = await serviceClient().rpc("reserve_ai_operation", {
+      p_user_id: userId,
+      p_kind: kind,
+      p_idempotency_key: idempotencyKey(req),
+    }));
+  } catch (e) {
+    error = { message: e instanceof Error ? e.message : String(e) };
+  }
+  const row = Array.isArray(data) ? data[0] : data;
+  if (error || !row) {
+    console.error(`reserve_ai_operation failed (${error?.message ?? "no row"}) — refusing ${kind}`);
+    return denied;
+  }
+  if (row.status === "reserved" && row.reservation_id) {
+    return {
+      status: row.gate === "overage" ? "overage" : "ok",
+      reservationId: row.reservation_id,
+      userId,
+      kind,
+      overage: row.gate === "overage",
+      reservedTokens: Number(row.reserved_tokens ?? 0),
+    };
+  }
+  if (String(row.status).startsWith("duplicate_")) {
+    return { ...denied, status: "duplicate", reservationId: row.reservation_id ?? null };
+  }
+  if (row.status === "conflict") {
+    return { ...denied, status: "conflict", reservationId: row.reservation_id ?? null };
+  }
+  return denied;
+}
+
+async function accountingRpc(name: string, args: Record<string, unknown>): Promise<string | null> {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const { data, error } = await serviceClient().rpc(name, args);
+      if (!error) return typeof data === "string" ? data : null;
+      console.error(`${name} failed (${error.message}) attempt ${attempt + 1}`);
+    } catch (e) {
+      console.error(`${name} failed (${e instanceof Error ? e.message : String(e)}) attempt ${attempt + 1}`);
+    }
+  }
+  return null;
+}
+
+/** Settle with trusted provider usage; missing usage becomes uncertain. */
 export async function recordTokens(
-  supabase: SupabaseClient,
+  _supabase: SupabaseClient,
   kind: string,
   tokens: number,
-  overage: boolean,
+  reservation: AiReservation,
 ): Promise<void> {
-  /*
-    Không có token để ghi thì NÓI RA, đừng lặng lẽ trả về.
-
-    Đường này từng `return` im lặng, và im lặng ở đây không phải "không có gì
-    xảy ra" — nó là "một lượt gọi AI vừa được phục vụ và không ai tính tiền".
-    Hai chuyện đó trông giống hệt nhau trong log, và cái thứ hai là chế độ hỏng
-    dễ gặp nhất khi đổi nhà cung cấp: một bên không trả `usage` thì mọi thứ vẫn
-    chạy đúng, chỉ có sổ sách về 0.
-
-    KHÔNG bịa ra một con số thay thế. Ghi một ước lượng vào `ai_usage` là biến
-    một chỗ trống thành một dữ kiện sai, và đó đúng là tội mà `ai-weekly-review`
-    vừa bị gỡ (`score: 0` cho một tuần mà model chưa từng chấm). Chỗ trống phải
-    ở lại là chỗ trống — nhưng phải đếm được.
-  */
+  if (!reservation.reservationId) return;
   if (!Number.isFinite(tokens) || tokens <= 0) {
-    console.error(`UNMETERED ${kind} — nhà cung cấp không trả usage.total_tokens; lượt gọi này không được tính tiền`);
+    console.error(`UNMETERED ${kind} — provider usage missing; reservation held uncertain`);
+    await releaseReservation(reservation, "uncertain", "missing_usage");
     return;
   }
-  const { error } = await supabase.rpc("spend_ai_tokens", {
-    p_kind: kind,
-    p_tokens: Math.round(tokens),
-    p_overage: overage,
+  const result = await accountingRpc("settle_ai_operation", {
+    p_reservation_id: reservation.reservationId,
+    p_user_id: reservation.userId,
+    p_actual_tokens: Math.round(tokens),
+    p_provider_ref: null,
   });
-  if (error) console.error(`spend_ai_tokens failed (${error.message}) — ${kind} ${tokens}`);
+  if (result !== "settled") {
+    console.error(`settle_ai_operation unresolved ${kind}: ${result ?? "rpc_failed"}`);
+    if (result === null) await releaseReservation(reservation, "uncertain", "settlement_failed");
+  }
+}
+
+export async function releaseReservation(
+  reservation: AiReservation | null,
+  outcome: "known_failed" | "uncertain",
+  errorCode: string,
+): Promise<void> {
+  if (!reservation?.reservationId) return;
+  const result = await accountingRpc("release_ai_operation", {
+    p_reservation_id: reservation.reservationId,
+    p_user_id: reservation.userId,
+    p_outcome: outcome,
+    p_error_code: errorCode,
+  });
+  if (result === null) {
+    console.error(`release_ai_operation unresolved ${reservation.kind}: ${outcome}/${errorCode}`);
+  }
 }
 
 /**
@@ -404,7 +467,7 @@ export function tokensOf(payload: unknown): number {
  * Năm function không-stream đều viết đúng cặp này:
  *
  *     const data = await response.json();
- *     await recordTokens(supabase, kind, tokensOf(data), overage);
+ *     await recordTokens(supabase, kind, tokensOf(data), reservation);
  *
  * Đọc trước, ghi sổ sau. Thứ tự ấy đúng — không đọc thì không biết số — nhưng
  * nó để hở đúng một trường hợp: `res.json()` NÉM. Một bên trả 200 kèm một
@@ -431,7 +494,7 @@ export async function aiPayload(
   supabase: SupabaseClient,
   kind: string,
   res: Response,
-  overage: boolean,
+  reservation: AiReservation,
 ): Promise<unknown | null> {
   let data: unknown;
   try {
@@ -439,11 +502,11 @@ export async function aiPayload(
   } catch (e) {
     /* Ghi 0 để `recordTokens` nói câu UNMETERED của nó — lượt này đã tiêu tiền
        và không đếm được, và đó là thứ phải đọc thấy trong log. */
-    await recordTokens(supabase, kind, 0, overage);
+    await recordTokens(supabase, kind, 0, reservation);
     console.error(`ai body not json ${kind}`, res.status, res.headers.get("content-type"), e);
     return null;
   }
-  await recordTokens(supabase, kind, tokensOf(data), overage);
+  await recordTokens(supabase, kind, tokensOf(data), reservation);
   return data;
 }
 
@@ -470,7 +533,7 @@ export function meterStream(
   supabase: SupabaseClient,
   kind: string,
   stream: ReadableStream<Uint8Array>,
-  overage: boolean,
+  reservation: AiReservation,
 ): void {
   (async () => {
     const reader = stream.getReader();
@@ -502,17 +565,13 @@ export function meterStream(
     /* `total === 0` nghĩa là dòng đã chảy hết mà chưa từng có chunk `usage`.
        Đó KHÔNG phải "cuộc trò chuyện này không tốn gì" — xem `recordTokens`.
        Gọi nó với 0 để đúng một chỗ nói ra câu ấy, thay vì hai chỗ. */
-    await recordTokens(supabase, kind, total, overage);
+    await recordTokens(supabase, kind, total, reservation);
   })();
 }
 
-export async function claimCall(supabase: SupabaseClient, kind: string): Promise<boolean> {
-  const { data, error } = await supabase.rpc("claim_ai_call", { p_kind: kind });
-  if (error) {
-    console.error(`claim_ai_call failed (${error.message}) — refusing ${kind}`);
-    return false;
-  }
-  return data !== false;
+/** Legacy quota-only path retired by Phase D.2-A; use aiGate reservations. */
+export async function claimCall(_supabase: SupabaseClient, _kind: string): Promise<boolean> {
+  return false;
 }
 
 /**

@@ -108,9 +108,11 @@ try {
      module.exports = {
        createClient: (u, k, o) => ({
          from: () => ({ select: () => ({ eq: () => ({ single: async () => ({ data: null, error: null }) }) }) }),
-         rpc: async (n) => {
-           db.calls.push({ rpc: n });
-           if (n === 'ai_gate') return { data: 'ok', error: null };
+         rpc: async (n, a) => {
+           db.calls.push({ rpc: n, args: a });
+           if (n === 'reserve_ai_operation') return { data: [{ status: 'reserved', gate: 'ok', reservation_id: 'scan-reservation', reserved_tokens: 0 }], error: null };
+           if (n === 'settle_ai_operation') return { data: 'settled', error: null };
+           if (n === 'release_ai_operation') return { data: a?.p_outcome ?? 'released', error: null };
            return { data: true, error: null };
          },
          auth: { async getClaims(t) { const c = T[t]; return c ? { data: { claims: c }, error: null } : { data: null, error: { message: 'bad' } }; } },
@@ -165,7 +167,7 @@ try {
        if (httpFail) return { ok: false, status: httpFail, json: async () => ({}), text: async () => '{}' };
        return { ok: true, status: 200, json: async () => reply, text: async () => 'ok' };
      };
-     global.Deno = { env: { get: (k) => ({ SUPABASE_URL: 'http://x', SUPABASE_ANON_KEY: 'ANON', ASCND_AI_KEY: 'GATEWAY_KEY', ASCND_AI_URL: 'https://ai.provider.test/v1/chat/completions' }[k]) } };
+     global.Deno = { env: { get: (k) => ({ SUPABASE_URL: 'http://x', SUPABASE_ANON_KEY: 'ANON', SUPABASE_SERVICE_ROLE_KEY: 'SERVICE', ASCND_AI_KEY: 'GATEWAY_KEY', ASCND_AI_URL: 'https://ai.provider.test/v1/chat/completions' }[k]) } };
      const tool = (args) => ({ choices: [{ message: { tool_calls: [{ function: { arguments: args } }] } }] });
      const okItem = { food_name: 'x', kcal: 100, protein_g: 1, carbs_g: 1, fat_g: 1, fiber_g: 1, serving_g: 100 };
 
@@ -177,7 +179,7 @@ try {
        const h = new Map();
        if (token) h.set('authorization', 'Bearer ' + token);
        const res = await ss.__handler()({ method: 'POST', headers: { get: (k) => h.get(k.toLowerCase()) ?? null }, json: async () => body });
-       return { status: res.status, body: await res.text(), sent, hosts, quota: sb.__db.calls.filter((c) => c.rpc).length };
+       return { status: res.status, body: await res.text(), sent, hosts, quota: sb.__db.calls.filter((c) => c.rpc === 'reserve_ai_operation').length };
      }
 
      (async () => {
