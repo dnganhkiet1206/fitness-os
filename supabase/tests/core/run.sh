@@ -29,3 +29,4 @@ if [ -n "$bad" ]; then echo "SET ROLE anon thiếu pg_temp.anon() đứng trư�
 for m in "$MIGDIR"/*.sql; do case "$m" in *_community_*) continue;; esac; "${P[@]}" -f "$m" >/dev/null; done
 for t in "$HERE"/*.test.sql; do (cd /var/tmp && "${P[@]}" -f "$t"); done
 ASCND_PG_SOCKET="$DIR" ASCND_PG_PORT="$PORT" bash "$HERE/apple_transaction_ownership_concurrency.sh"
+ASCND_PG_SOCKET="$DIR" ASCND_PG_PORT="$PORT" bash "$HERE/ai_credits_concurrency.sh"

@@ -2,7 +2,7 @@ import { callAI } from "../_shared/ai.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.119.0";
 
-import { aiGate, aiPayload, corsHeaders, dbServiceKey, dbUrl, json, opaque, quotaExceeded, requireUser } from "../_shared/guard.ts";
+import { aiGate, aiPayload, corsHeaders, dbServiceKey, dbUrl, json, opaque, quotaExceeded, markProviderOutcome, releaseHandlerFailure, releaseProviderFailure, requireUser } from "../_shared/guard.ts";
 
 /**
  * What the coach should still know next week.
@@ -247,6 +247,8 @@ Reply with JSON only:
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
+  let reservation: Awaited<ReturnType<typeof aiGate>> | null = null;
+  let providerDispatched = false;
   try {
     const caller = await requireUser(req);
     if (caller instanceof Response) return caller;
@@ -266,8 +268,10 @@ serve(async (req) => {
       so with the claim first, closing a one-line chat twenty times spent
       twenty of the day's calls on twenty requests that never left the server.
     */
-    const gate = await aiGate(supabase, "ai-coach-memory");
-    if (gate === "denied") return quotaExceeded();
+    const gate = await aiGate(supabase, "ai-coach-memory", userId, req);
+    reservation = gate;
+    if (gate.status === "denied") return quotaExceeded();
+    if (gate.status === "duplicate" || gate.status === "conflict") return json({ error: "duplicate_operation" }, 409);
 
     /* Read with the caller's token — the SELECT policy is theirs. `id` travels
        with it because deletion below is by primary key, not by matching the
@@ -280,7 +284,8 @@ serve(async (req) => {
       .limit(MAX_FACTS);
     const onFile = (existing ?? []) as { id: string; kind: string; fact: string }[];
 
-    const res = await callAI({
+    providerDispatched = true;
+    const outcome = await callAI({
         messages: [
           { role: "system", content: PROMPT },
           {
@@ -300,9 +305,10 @@ serve(async (req) => {
            updating somewhere around the tenth fact. */
         max_tokens: 1200,
     });
+    markProviderOutcome(reservation, outcome);
 
     /*
-      `null` nghĩa là KHÔNG CÓ nhà cung cấp nào được cấu hình — khác hẳn với
+      `outcome` không có response: chưa cấu hình (chưa gửi) hoặc không liên lạc được (có thể đã gửi) — releaseProviderFailure phân loại hai ca; khác hẳn với
       "bên nào đó trả lỗi". Cổng cũ hỏi `if (!AI_KEY)`, và câu đó nay sai: thiếu
       khoá CHÍNH không còn nghĩa là thiếu AI, vì bên dự phòng có thể đã có.
 
@@ -316,9 +322,11 @@ serve(async (req) => {
       Và trạng thái ấy không hiếm: "chưa có nhà cung cấp nào" chính là khoảnh
       khắc đang xoay khoá — tức đúng lúc chuyển nhà cung cấp.
     */
-    if (!res) return opaque(new Error("no ai provider configured"), "ai_unavailable");
+    const res = outcome.kind === "response" ? outcome.response : null;
+    if (!res) { await releaseProviderFailure(reservation, outcome); return opaque(new Error("no ai provider configured"), "ai_unavailable"); }
 
     if (!res.ok) {
+      await releaseProviderFailure(reservation, outcome);
       console.error("memory gateway error", res.status, await res.text());
       return json({ error: "ai_unavailable" }, 502);
     }
@@ -327,7 +335,7 @@ serve(async (req) => {
        lượt gọi chặn được lạm dụng còn token mới tính được tiền. Đọc thân và ghi
        sổ là MỘT bước — tách ra thì một thân không đọc được sẽ ném qua dòng ghi
        sổ và thành một 500 không ai đếm. Xem `aiPayload`. */
-    const data = await aiPayload(supabase, "ai-coach-memory", res, gate === "overage");
+    const data = await aiPayload(supabase, "ai-coach-memory", res, gate);
     if (!data) return opaque(new Error("provider returned a non-JSON body"), "ai_incomplete", 502);
     /* `aiPayload` trả `unknown`, và chuỗi `?.` cũ chạy được chỉ vì `res.json()`
        trả `any` — tức nó chưa bao giờ kiểm rằng `content` là một chuỗi. Một
@@ -411,6 +419,7 @@ serve(async (req) => {
 
     return json({ added: add.length, confirmed: confirmIds.length, dropped: dropIds.length });
   } catch (e) {
+    await releaseHandlerFailure(reservation, providerDispatched);
     console.error("ai-coach-memory error:", e);
     return opaque(e, "ai_failed");
   }

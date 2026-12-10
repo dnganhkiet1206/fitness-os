@@ -1,7 +1,7 @@
 import { callAI } from "../_shared/ai.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
-import { aiGate, aiPayload, corsHeaders, json, opaque, quotaExceeded, requireUser, toolArgs } from "../_shared/guard.ts";
+import { aiGate, aiPayload, corsHeaders, json, opaque, quotaExceeded, markProviderOutcome, releaseHandlerFailure, releaseProviderFailure, requireUser, toolArgs } from "../_shared/guard.ts";
 
 /** Output ceiling — the reply is a small JSON object, never prose. */
 const MAX_TOKENS = 1500;
@@ -125,10 +125,12 @@ serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
   }
 
+  let reservation: Awaited<ReturnType<typeof aiGate>> | null = null;
+  let providerDispatched = false;
   try {
     const caller = await requireUser(req);
     if (caller instanceof Response) return caller;
-    const { supabase } = caller;
+    const { supabase, userId } = caller;
 
     /*
       Read and checked before the quota is spent.
@@ -155,8 +157,10 @@ serve(async (req) => {
       return json({ error: "Ảnh quá lớn. Vui lòng chụp lại." }, 413);
     }
 
-    const gate = await aiGate(supabase, "scan-food");
-    if (gate === "denied") return quotaExceeded();
+    const gate = await aiGate(supabase, "scan-food", userId, req);
+    reservation = gate;
+    if (gate.status === "denied") return quotaExceeded();
+    if (gate.status === "duplicate" || gate.status === "conflict") return json({ error: "duplicate_operation" }, 409);
 
     const modeInstructions: Record<string, string> = {
       food: `You are a professional nutrition analyst with expertise in food & beverage identification.
@@ -247,7 +251,8 @@ ${
       label: "Read the nutrition facts label in this image. Extract the exact nutritional values shown.",
     };
 
-    const response = await callAI(
+    providerDispatched = true;
+    const outcome = await callAI(
       {
           messages: [
             { role: "system", content: systemPrompt },
@@ -346,13 +351,16 @@ ${
       },
       { vision: true },
     );
+    markProviderOutcome(reservation, outcome);
 
-    /* `null` nghĩa là KHÔNG CÓ nhà cung cấp nào được cấu hình — khác hẳn với
+    /* `outcome` không có response: chưa cấu hình (chưa gửi) hoặc không liên lạc được (có thể đã gửi) — releaseProviderFailure phân loại hai ca; khác hẳn với
        "bên nào đó trả lỗi". Cổng cũ hỏi `if (!AI_KEY)`, và câu đó nay sai: thiếu
        khoá CHÍNH không còn nghĩa là thiếu AI, vì bên dự phòng có thể đã có. */
-    if (!response) return opaque(new Error("no ai provider configured"), "ai_unavailable");
+    const response = outcome.kind === "response" ? outcome.response : null;
+    if (!response) { await releaseProviderFailure(reservation, outcome); return opaque(new Error("no ai provider configured"), "ai_unavailable"); }
 
     if (!response.ok) {
+      await releaseProviderFailure(reservation, outcome);
       if (response.status === 429) {
         return new Response(
           JSON.stringify({ error: "Rate limit exceeded, please try again later." }),
@@ -374,7 +382,7 @@ ${
        lượt gọi chặn được lạm dụng còn token mới tính được tiền. Đọc thân và ghi
        sổ là MỘT bước — tách ra thì một thân không đọc được sẽ ném qua dòng ghi
        sổ và thành một 500 không ai đếm. Xem `aiPayload`. */
-    const data = await aiPayload(supabase, "scan-food", response, gate === "overage");
+    const data = await aiPayload(supabase, "scan-food", response, gate);
     if (!data) return opaque(new Error("provider returned a non-JSON body"), "ai_incomplete", 502);
     /* `{ items: [] }` kèm HTTP 200 từng là câu trả lời ở đây, và nó đọc ra là
        "ảnh này không có món nào" — trong khi sự thật là model chưa bao giờ trả
@@ -436,6 +444,7 @@ ${
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (e) {
+    await releaseHandlerFailure(reservation, providerDispatched);
     console.error("scan-food error:", e);
     return opaque(e, "ai_failed");
   }

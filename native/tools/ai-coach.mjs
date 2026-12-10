@@ -104,7 +104,7 @@ try {
   writeFileSync(path.join(out, 'serve.cjs'), 'module.exports = { serve: () => {} };');
   writeFileSync(
     path.join(out, 'guard.cjs'),
-    'module.exports = { corsHeaders: {}, json: () => {}, opaque: () => {}, requireUser: async () => ({}), claimCall: async () => true, aiGate: async () => "ok", recordTokens: async () => {}, tokensOf: () => 0, meterStream: () => {}, quotaExceeded: () => {} };',
+    'module.exports = { corsHeaders: {}, json: () => {}, opaque: () => {}, requireUser: async () => ({}), claimCall: async () => true, aiGate: async () => ({ status: "ok", reservationId: "test-reservation", userId: "test-user", kind: "ai-coach", overage: false, reservedTokens: 0, uncertainAttempt: false }), markProviderOutcome: () => {}, releaseHandlerFailure: async () => {}, releaseProviderFailure: async () => {}, recordTokens: async () => {}, tokensOf: () => 0, meterStream: () => {}, quotaExceeded: () => {} };',
   );
   /* `_shared/ai.ts` — nhà cung cấp AI nay nằm một chỗ, nên bản dựng thử
      cũng phải biết tới nó. */
@@ -235,7 +235,7 @@ for (const [name, kind] of AI) {
      Luật này khớp `claimCall` nguyên văn. Cổng đổi sang `aiGate` để diễn tả ba
      trạng thái (trong hạn mức / vượt-nhưng-có-ví / hết) thay vì hai, và luật đỏ
      dù việc đếm không đổi một chút nào. Lần thứ mười trong repo này. */
-  if (!new RegExp(`(claimCall|aiGate)\\(supabase, "${kind}"\\)`).test(src)) {
+  if (!new RegExp(`(claimCall|aiGate)\\(supabase, "${kind}", userId, req\\)`).test(src)) {
     problems.push(`${name}: không trừ hạn mức dưới đúng tên '${kind}' — một lời gọi không đếm là một hoá đơn không trần`);
   }
   /* The caller comes from the token. A user id in the body is a user id

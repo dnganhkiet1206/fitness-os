@@ -215,14 +215,26 @@ const withUserTurn = (messages: unknown): unknown => {
   return hasTurn ? messages : [...messages, { role: "user", content: "Go." }];
 };
 
+/**
+ * The accounting-relevant outcome of a provider call. `no_provider` means no
+ * request was dispatched; `unreachable` means every dispatched attempt threw
+ * (network failure or header timeout), so the provider may still process and
+ * bill it — the two must never be collapsed into one null.
+ */
+export type AiCallOutcome =
+  | { kind: "response"; response: Response; uncertainAttempt: boolean }
+  | { kind: "no_provider" }
+  | { kind: "unreachable" };
+
 export async function callAI(
   body: Record<string, unknown>,
   opts: { vision?: boolean } = {},
-): Promise<Response | null> {
+): Promise<AiCallOutcome> {
   const list = providers();
-  if (list.length === 0) return null;
+  if (list.length === 0) return { kind: "no_provider" };
 
   let last: Response | null = null;
+  let uncertainAttempt = false;
   for (const p of list) {
     /* 503 "high demand" của gói Gemini miễn phí thường qua trong vài trăm ms
        (16/10: tin "Hi" hỏng vì một lần 503). Thử lại cùng bên hai lần, cách
@@ -253,19 +265,21 @@ export async function callAI(
            không trả lời", và câu trả lời đúng cho cả ba là thử bên tiếp theo.
            Log ở server — thông báo này mang theo hostname. */
         console.error("ai provider unreachable", e);
+        uncertainAttempt = true;
         break;
       } finally {
         /* Tắt NGAY khi có header. Để nó chạy tiếp là để nó huỷ thân đang stream. */
         clearTimeout(timer);
       }
-      if (res.ok) return res;
+      if (res.ok) return { kind: "response", response: res, uncertainAttempt };
       last = res;
-      if (!providerFault(res.status)) return res;
+      if (res.status === 408 || res.status >= 500) uncertainAttempt = true;
+      if (!providerFault(res.status)) return { kind: "response", response: res, uncertainAttempt };
       console.error("ai provider fault", res.status, "attempt", attempt + 1);
       if (res.status !== 503) break;
     }
   }
-  return last;
+  return last ? { kind: "response", response: last, uncertainAttempt } : { kind: "unreachable" };
 }
 
 /**

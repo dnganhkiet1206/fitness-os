@@ -47,7 +47,7 @@ try {
 const guardJs = path.join(out, 'guard.js');
 writeFileSync(guardJs, readFileSync(guardJs, 'utf8')
   .replace(/require\("https:\/\/esm\.sh\/[^"]+"\)/g, 'require("./sb.cjs")'));
-writeFileSync(path.join(out, 'sb.cjs'), 'module.exports = { createClient: () => ({}) };');
+writeFileSync(path.join(out, 'sb.cjs'), 'module.exports = { createClient: () => ({ rpc: async (n,a) => globalThis.__accountingRpc ? globalThis.__accountingRpc(n,a) : ({ data: null, error: { message: "no accounting fake" } }) }) };');
 
 const req = createRequire(path.join(out, 'x.cjs'));
 const ENV = {};
@@ -151,7 +151,7 @@ const clearEnv = () => { for (const k of Object.keys(ENV)) delete ENV[k]; };
   globalThis.fetch = fakeFetch({}, hits);
   const ai = load('ai');
   const res = await ai.callAI({ messages: [] });
-  want(res === null, `không cấu hình bên nào: callAI trả ${res === null ? 'null' : 'một Response'} — phải là null`);
+  want(res?.kind === 'no_provider', `không cấu hình bên nào: callAI trả ${JSON.stringify(res?.kind)} — phải là no_provider (chưa gửi request nào)`);
   want(hits.length === 0, `không cấu hình bên nào mà vẫn gọi ${hits.length} request`);
 }
 
@@ -165,7 +165,7 @@ const clearEnv = () => { for (const k of Object.keys(ENV)) delete ENV[k]; };
   const res = await within(ai.callAI({ messages: [] }), 'callAI');
   const ms = Date.now() - t0;
   want(!res?.__stalled, `bên A treo: callAI không trả về sau ${CAP_MS}ms — hạn giờ không cắt được, nên dự phòng không bao giờ chạy`);
-  want(!res?.__stalled && res !== null && res.status === 200, 'bên A treo: không nhận được câu trả lời của bên B');
+  want(!res?.__stalled && res?.kind === 'response' && res.response.status === 200 && res.uncertainAttempt === true, 'bên A treo: không nhận được câu trả lời của bên B, hoặc attempt treo không bị đánh dấu uncertain');
   want(hits[0] === A && hits[1] === B, `bên A treo: thứ tự gọi là ${JSON.stringify(hits)} — phải là A rồi B`);
   want(ms < 2000, `bên A treo: mất ${ms}ms để tới bên B với hạn giờ 150ms — hạn giờ không có tác dụng`);
 }
@@ -190,7 +190,7 @@ const clearEnv = () => { for (const k of Object.keys(ENV)) delete ENV[k]; };
   want(!res?.__stalled, `stream: callAI không trả về sau ${CAP_MS}ms`);
   if (res?.__stalled) { console.error('đường tới nhà cung cấp AI:'); for (const p of problems) console.error(`  ✗ ${p}`); process.exit(1); }
   let body = '';
-  try { body = await res.text(); } catch (e) { body = `NÉM: ${e}`; }
+  try { body = await res.response.text(); } catch (e) { body = `NÉM: ${e}`; }
   want(body.includes('xong'), `thân stream bị cắt sau khi có header: ${body.slice(0, 80)} — hạn giờ phải tắt khi header về, nếu không nó tự ngắt một cuộc trò chuyện dài`);
 }
 
@@ -205,7 +205,7 @@ for (const [status, shouldFallback] of [[500, true], [402, true], [429, true], [
   want(went === shouldFallback,
     `bên A trả ${status}: ${went ? 'CÓ' : 'KHÔNG'} chuyển sang bên B, phải là ${shouldFallback ? 'CÓ' : 'KHÔNG'} — ` +
     (shouldFallback ? 'đây là lỗi của bên đó' : 'gửi lại đúng cái yêu cầu sai sang bên thứ hai là tiêu hai lượt cho cùng một câu trả lời'));
-  want(res !== null && res.status === (shouldFallback ? 200 : status), `bên A trả ${status}: kết quả cuối là ${res && res.status}`);
+  want(res?.kind === 'response' && res.response.status === (shouldFallback ? 200 : status), `bên A trả ${status}: kết quả cuối là ${res?.response?.status}`);
 }
 
 /* ═══ 5. mỗi bên nhận TÊN MODEL của chính nó ═══ */
@@ -244,10 +244,11 @@ for (const [status, shouldFallback] of [[500, true], [402, true], [429, true], [
   const realErr = console.error;
   console.error = (...a) => spoke.push(a.join(' '));
   const rpc = [];
-  const fakeDb = { rpc: async (name, args) => { rpc.push([name, args]); return { error: null }; } };
-  await g.recordTokens(fakeDb, 'ai-coach', 0, false);
+  const fakeDb = { rpc: async (name, args) => { rpc.push([name, args]); return { data: 'uncertain', error: null }; } };
+  globalThis.__accountingRpc = fakeDb.rpc;
+  await g.recordTokens(fakeDb, 'ai-coach', 0, { status: 'ok', reservationId: 'r0', userId: 'u0', kind: 'ai-coach', overage: false, reservedTokens: 0 });
   console.error = realErr;
-  want(rpc.length === 0, 'recordTokens(0) vẫn ghi vào sổ — không được bịa ra một con số');
+  want(rpc.length === 1 && rpc[0][0] === 'release_ai_operation' && rpc[0][1].p_outcome === 'uncertain', 'recordTokens(0) phải giữ reservation ở uncertain, không settle bịa số');
   want(spoke.some((s) => /UNMETERED/.test(s)),
     'recordTokens(0) im lặng trả về — "một lượt gọi AI vừa được phục vụ và không ai tính tiền" phải đếm được, ' +
     `log thấy: ${JSON.stringify(spoke).slice(0, 120)}`);
@@ -261,9 +262,10 @@ for (const [status, shouldFallback] of [[500, true], [402, true], [429, true], [
     const spoke = [];
     const realErr = console.error;
     console.error = (...a) => spoke.push(a.join(' '));
-    const db = { rpc: async (n, a) => { rpc.push([n, a]); return { error: null }; } };
+    const db = { rpc: async (n, a) => { rpc.push([n, a]); return { data: n === 'settle_ai_operation' ? 'settled' : 'uncertain', error: null }; } };
+    globalThis.__accountingRpc = db.rpc;
     const body = sseRes(chunks).body;
-    g.meterStream(db, 'ai-coach', body, false);
+    g.meterStream(db, 'ai-coach', body, { status: 'ok', reservationId: 'r-stream', userId: 'u0', kind: 'ai-coach', overage: false, reservedTokens: 0 });
     await new Promise((r) => setTimeout(r, 60));
     console.error = realErr;
     return { rpc, spoke };
@@ -272,11 +274,11 @@ for (const [status, shouldFallback] of [[500, true], [402, true], [429, true], [
   const textChunk = 'data: {"choices":[{"delta":{"content":"hi"}}]}\n\n';
 
   const ok = await drain([textChunk, usageChunk, 'data: [DONE]\n\n']);
-  want(ok.rpc.length === 1 && ok.rpc[0][1].p_tokens === 77,
+  want(ok.rpc.length === 1 && ok.rpc[0][1].p_actual_tokens === 77,
     `dòng có usage: ghi ${JSON.stringify(ok.rpc)} — phải ghi 77 token`);
 
   const noUsage = await drain([textChunk, 'data: [DONE]\n\n']);
-  want(noUsage.rpc.length === 0, 'dòng KHÔNG có usage: vẫn ghi vào sổ — không được bịa số');
+  want(noUsage.rpc.length === 1 && noUsage.rpc[0][0] === 'release_ai_operation', 'dòng KHÔNG có usage: phải uncertain, không settle bịa số');
   want(noUsage.spoke.some((s) => /UNMETERED/.test(s)),
     'dòng KHÔNG có usage kết thúc trong IM LẶNG — đó là một cuộc trò chuyện được phục vụ mà không ai tính tiền, ' +
     'và nó phải đếm được');
@@ -288,7 +290,7 @@ for (const [status, shouldFallback] of [[500, true], [402, true], [429, true], [
   want(cutOff.spoke.some((s) => /UNMETERED/.test(s)), 'dòng đứt giữa chừng (không [DONE], không usage) phải nói ra');
 
   const junk = await drain(['data: {oops\n\n', usageChunk]);
-  want(junk.rpc.length === 1 && junk.rpc[0][1].p_tokens === 77,
+  want(junk.rpc.length === 1 && junk.rpc[0][1].p_actual_tokens === 77,
     'một chunk không parse được phải là một chunk, không phải một lỗi — usage sau đó vẫn phải đọc được');
 }
 
@@ -353,12 +355,14 @@ for (const [status, shouldFallback] of [[500, true], [402, true], [429, true], [
 {
   const g = load('guard');
   const rpc = [];
-  const db = { rpc: async (n, a) => { rpc.push([n, a]); return { error: null }; } };
+  const db = { rpc: async (n, a) => { rpc.push([n, a]); return { data: n === 'settle_ai_operation' ? 'settled' : 'uncertain', error: null }; } };
+  globalThis.__accountingRpc = db.rpc;
+  const reservation = { status: 'ok', reservationId: 'r-payload', userId: 'u0', kind: 'scan-food', overage: false, reservedTokens: 0 };
 
   const good = await spokenBy(() => settle(g.aiPayload(db, 'scan-food',
-    jsonRes(200, { usage: { total_tokens: 42 }, choices: [] }), false)));
+    jsonRes(200, { usage: { total_tokens: 42 }, choices: [] }), reservation)));
   want(good.value && !good.value.__threw && good.value.usage.total_tokens === 42, 'aiPayload: thân JSON hợp lệ phải đi qua nguyên vẹn');
-  want(rpc.length === 1 && rpc[0][1].p_tokens === 42, `aiPayload: ghi ${JSON.stringify(rpc)} — phải ghi 42 token`);
+  want(rpc.length === 1 && rpc[0][1].p_actual_tokens === 42, `aiPayload: ghi ${JSON.stringify(rpc)} — phải ghi 42 token`);
 
   for (const [label, res] of [
     ['trang HTML của proxy', new Response('<html>502</html>', { status: 200, headers: { 'Content-Type': 'text/html' } })],
@@ -366,13 +370,13 @@ for (const [status, shouldFallback] of [[500, true], [402, true], [429, true], [
     ['JSON cụt', new Response('{"choices":', { status: 200, headers: { 'Content-Type': 'application/json' } })],
   ]) {
     const before = rpc.length;
-    const r = await spokenBy(() => settle(g.aiPayload(db, 'scan-food', res, false)));
+    const r = await spokenBy(() => settle(g.aiPayload(db, 'scan-food', res, reservation)));
     want(r.value === null,
       r.value?.__threw
         ? `aiPayload(${label}): NÉM \`${r.value.__threw}\` — cú ném ấy nhảy qua dòng ghi sổ ở chỗ gọi, `
           + 'nên lượt gọi đã tiêu tiền không để lại dòng nào và hiện ra là một 500 giống hệt lỗi mạng'
         : `aiPayload(${label}): trả ${JSON.stringify(r.value)} — phải là null`);
-    want(rpc.length === before, `aiPayload(${label}): ghi một con số vào sổ — không được bịa số cho một thân không đọc được`);
+    want(rpc.length === before + 1 && rpc[rpc.length - 1][0] === 'release_ai_operation', `aiPayload(${label}): phải uncertain, không settle bịa số cho một thân không đọc được`);
     want(r.spoke.some((x) => /UNMETERED/.test(x)),
       `aiPayload(${label}): kết thúc trong IM LẶNG. Lượt này đã được nhà cung cấp phục vụ và tính tiền; ` +
       `không có dòng nào thì nó lẫn vào lỗi mạng. Log thấy: ${JSON.stringify(r.spoke).slice(0, 140)}`);
@@ -391,8 +395,8 @@ for (const bad of ['', '20s', '0', '-5', 'null']) {
   globalThis.fetch = fakeFetch({ [A]: slow(60, () => jsonRes(200, { ok: true })) }, hits);
   const r = await spokenBy(() => within(load('ai').callAI({ messages: [] }), 'timeout-bad'));
   const res = r.value;
-  want(!res?.__stalled && res !== null && res.status === 200,
-    `ASCND_AI_TIMEOUT_MS=${JSON.stringify(bad)}: callAI trả ${res?.__stalled ? 'TREO' : String(res && res.status)} ` +
+  want(!res?.__stalled && res?.kind === 'response' && res.response.status === 200,
+    `ASCND_AI_TIMEOUT_MS=${JSON.stringify(bad)}: callAI trả ${res?.__stalled ? 'TREO' : String(res?.response?.status)} ` +
     '— một giá trị không đọc được phải rơi về 20000, chứ không phải về 0 (huỷ mọi request trước khi gửi)');
   want(r.spoke.some((x) => /ASCND_AI_TIMEOUT_MS/.test(x)),
     `ASCND_AI_TIMEOUT_MS=${JSON.stringify(bad)}: bị bỏ qua trong im lặng — một secret gõ sai phải hỏng ở chỗ nó được gõ`);
@@ -405,8 +409,8 @@ for (const bad of ['', '20s', '0', '-5', 'null']) {
   const hits = [];
   globalThis.fetch = fakeFetch({ [A]: slow(600, () => jsonRes(200, { ok: true })) }, hits);
   const res = await within(load('ai').callAI({ messages: [] }), 'timeout-good');
-  want(!res?.__stalled && res === null,
-    `ASCND_AI_TIMEOUT_MS=80 với một bên trả lời sau 600ms: kết quả ${res?.__stalled ? 'TREO' : String(res)} — phải là null (hết giờ)`);
+  want(!res?.__stalled && res?.kind === 'unreachable',
+    `ASCND_AI_TIMEOUT_MS=80 với một bên trả lời sau 600ms: kết quả ${res?.__stalled ? 'TREO' : JSON.stringify(res?.kind)} — phải là unreachable (hết giờ sau khi đã gửi, có thể đã bị tính tiền)`);
 }
 
 /* ═══ 12. chỉ `_shared/ai.ts` được biết endpoint, khoá và tên model ═══

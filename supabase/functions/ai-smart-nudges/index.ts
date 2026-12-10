@@ -2,7 +2,7 @@ import { callAI, promptLang } from "../_shared/ai.ts";
 import { DATA_SLOT, fillData, forSpanish } from "../_shared/prompt-slots.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
-import { aiGate, aiPayload, corsHeaders, localDate, opaque, quotaExceeded, readJsonBody, requireUser, toolArgs } from "../_shared/guard.ts";
+import { aiGate, aiPayload, corsHeaders, json, localDate, opaque, quotaExceeded, readJsonBody, markProviderOutcome, releaseHandlerFailure, releaseProviderFailure, requireUser, toolArgs } from "../_shared/guard.ts";
 import { recoveryMeasured } from "../_shared/readiness.ts";
 import { asleepMinutes, localHour, SLEEP_COLUMNS } from "../_shared/sleep.ts";
 import { readWaterUnit, waterAmount, waterRule } from "../_shared/water.ts";
@@ -13,6 +13,8 @@ const MAX_TOKENS = 700;
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
+  let reservation: Awaited<ReturnType<typeof aiGate>> | null = null;
+  let providerDispatched = false;
   try {
 
     const caller = await requireUser(req);
@@ -34,8 +36,10 @@ serve(async (req) => {
     // es → nhánh tiếng Anh, đổi sang tiếng Tây Ban Nha khi gửi (`forSpanish`).
     const lang = promptLang(asked_lang);
 
-    const gate = await aiGate(supabase, "ai-smart-nudges");
-    if (gate === "denied") return quotaExceeded();
+    const gate = await aiGate(supabase, "ai-smart-nudges", userId, req);
+    reservation = gate;
+    if (gate.status === "denied") return quotaExceeded();
+    if (gate.status === "duplicate" || gate.status === "conflict") return json({ error: "duplicate_operation" }, 409);
     /* Prefer the client's local calendar date; fall back to server UTC.
        Validated, because the arithmetic two lines down is `new Date(...)` and
        an unusable string makes an Invalid Date whose `toISOString()` throws —
@@ -145,7 +149,8 @@ serve(async (req) => {
       current_hour: localHour(tzOffset),
     };
 
-    const response = await callAI({
+    providerDispatched = true;
+    const outcome = await callAI({
         max_tokens: MAX_TOKENS,
         messages: [
           {
@@ -229,13 +234,16 @@ ${waterRule(water_unit, "vi")}`, asked_lang), JSON.stringify(ctx)),
         ],
         tool_choice: { type: "function", function: { name: "generate_nudges" } },
     });
+    markProviderOutcome(reservation, outcome);
 
-    /* `null` nghĩa là KHÔNG CÓ nhà cung cấp nào được cấu hình — khác hẳn với
+    /* `outcome` không có response: chưa cấu hình (chưa gửi) hoặc không liên lạc được (có thể đã gửi) — releaseProviderFailure phân loại hai ca; khác hẳn với
        "bên nào đó trả lỗi". Cổng cũ hỏi `if (!AI_KEY)`, và câu đó nay sai: thiếu
        khoá CHÍNH không còn nghĩa là thiếu AI, vì bên dự phòng có thể đã có. */
-    if (!response) return opaque(new Error("no ai provider configured"), "ai_unavailable");
+    const response = outcome.kind === "response" ? outcome.response : null;
+    if (!response) { await releaseProviderFailure(reservation, outcome); return opaque(new Error("no ai provider configured"), "ai_unavailable"); }
 
     if (!response.ok) {
+      await releaseProviderFailure(reservation, outcome);
       if (response.status === 429) {
         return new Response(JSON.stringify({ error: "Rate limited" }), {
           status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -257,7 +265,7 @@ ${waterRule(water_unit, "vi")}`, asked_lang), JSON.stringify(ctx)),
        lượt gọi chặn được lạm dụng còn token mới tính được tiền. Đọc thân và ghi
        sổ là MỘT bước — tách ra thì một thân không đọc được sẽ ném qua dòng ghi
        sổ và thành một 500 không ai đếm. Xem `aiPayload`. */
-    const result = await aiPayload(supabase, "ai-smart-nudges", response, gate === "overage");
+    const result = await aiPayload(supabase, "ai-smart-nudges", response, gate);
     if (!result) return opaque(new Error("provider returned a non-JSON body"), "ai_incomplete", 502);
     /* Xem `toolArgs`: thiếu tool call là hỏng, mảng rỗng thì không. */
     const args = toolArgs(result, "generate_nudges");
@@ -268,6 +276,7 @@ ${waterRule(water_unit, "vi")}`, asked_lang), JSON.stringify(ctx)),
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (e) {
+    await releaseHandlerFailure(reservation, providerDispatched);
     console.error("ai-smart-nudges error:", e);
     return opaque(e, "ai_failed");
   }
