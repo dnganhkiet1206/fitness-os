@@ -23,6 +23,8 @@
 
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.119.0";
 import type { AiCallOutcome } from "./ai.ts";
+import { readResponseJsonCapped, readStreamCapped, utf8Bytes } from "./caps.ts";
+export { readResponseTextCapped } from "./caps.ts";
 
 /**
  * Database nằm ở đâu — cho một function có thể KHÔNG được deploy cạnh nó.
@@ -98,7 +100,74 @@ export function json(body: unknown, status = 200): Response {
 }
 
 /**
- * The request body as a JSON object, or the 400 to send back.
+ * POST-only gate shared by every Edge handler. OPTIONS is answered by the
+ * handler's CORS branch before this; anything else that is not POST is a 405
+ * before auth, body reads, RPCs, Apple, or a provider can be reached.
+ */
+export function postOnly(req: Request): Response | null {
+  if (req.method === "POST") return null;
+  return new Response(JSON.stringify({ error: "method_not_allowed" }), {
+    status: 405,
+    headers: { ...corsHeaders, "Content-Type": "application/json", Allow: "POST, OPTIONS" },
+  });
+}
+
+/**
+ * The raw request body under a byte ceiling, or the 413/400 to send back.
+ *
+ * The declared `content-length` is refused first, then the stream is read
+ * chunk by chunk and abandoned the moment it passes `maxBytes`, so a chunked
+ * body with no length header cannot get round it either (AUD-82). Checking a
+ * field's length after `req.json()`/`formData()` checks nothing, because by
+ * then the whole body has been buffered.
+ *
+ * A request without a readable stream (the Node harnesses in `native/tools`
+ * build plain objects with only `json()`) falls back to that method and the
+ * serialized value is measured; the real runtime always has `req.body` for a
+ * POST that carries one.
+ */
+export async function readRequestBytes(
+  req: Request,
+  maxBytes: number,
+  errors: { tooLarge?: string; badRequest?: string } = {},
+): Promise<Uint8Array<ArrayBuffer> | Response> {
+  const tooLarge = () => json({ error: errors.tooLarge ?? "payload_too_large" }, 413);
+  const declared = Number(req.headers.get("content-length"));
+  if (Number.isFinite(declared) && declared > maxBytes) return tooLarge();
+  const stream = (req as { body?: ReadableStream<Uint8Array> | null }).body;
+  if (stream && typeof stream.getReader === "function") {
+    const read = await readStreamCapped(stream, maxBytes);
+    if (!read.ok) return read.reason === "too_large" ? tooLarge() : json({ error: errors.badRequest ?? "invalid_body" }, 400);
+    return read.bytes;
+  }
+  // A real POST with no body has body === null but still carries json()/text()
+  // methods that throw on an empty body; that is {}, not a harness fallback.
+  if (typeof Request !== "undefined" && req instanceof Request) return new Uint8Array();
+  const plain = req as unknown as {
+    json?: () => Promise<unknown>;
+    text?: () => Promise<string>;
+  };
+  try {
+    if (typeof plain.json === "function") {
+      const value = await plain.json();
+      const text = JSON.stringify(value) ?? "";
+      if (utf8Bytes(text) > maxBytes) return tooLarge();
+      return new TextEncoder().encode(text);
+    }
+    if (typeof plain.text === "function") {
+      const text = await plain.text();
+      if (utf8Bytes(text) > maxBytes) return tooLarge();
+      return new TextEncoder().encode(text);
+    }
+  } catch {
+    return json({ error: errors.badRequest ?? "invalid_body" }, 400);
+  }
+  return new Uint8Array();
+}
+
+/**
+ * The request body as a JSON object under a per-handler byte ceiling, or the
+ * 413/400 to send back.
  *
  * For handlers that spend AI quota: the body must be judged BEFORE `aiGate`,
  * which counts a call whether or not the gateway is reached. The first
@@ -106,19 +175,22 @@ export function json(body: unknown, status = 200): Response {
  * became `{}`, went through the gate and cost a call (and a paid provider
  * request with empty input) for nothing (Master Audit 28/11, SEC-19).
  *
- * An EMPTY body still means `{}`: every field these handlers read has a
- * default, and an empty body is a request for the defaults, not a malformed
- * one. Anything non-empty that is not a JSON object is a 400.
+ * An EMPTY body still means `{}` where the handler's fields all have
+ * defaults. Anything non-empty that is not a JSON object is a 400, and
+ * anything past `maxBytes` is a 413 before a provider, Apple, or an RPC.
  */
 // deno-lint-ignore no-explicit-any -- the same type `req.json()` gives, so the handlers keep their field checks unchanged
-export async function readJsonBody(req: Request): Promise<Record<string, any> | Response> {
-  let text: string;
-  try {
-    text = await req.text();
-  } catch {
-    return json({ error: "invalid_json" }, 400);
+export async function readJsonBody(req: Request, maxBytes = 64 * 1024, opts: { allowEmpty?: boolean } = {}): Promise<Record<string, any> | Response> {
+  const bytes = await readRequestBytes(req, maxBytes, { badRequest: "invalid_json" });
+  if (bytes instanceof Response) {
+    // Preserve this reader's established error code for a malformed body.
+    if (bytes.status === 400) return json({ error: "invalid_json" }, 400);
+    return bytes;
   }
-  if (text.trim() === "") return {};
+  const text = new TextDecoder().decode(bytes);
+  if (text.trim() === "") {
+    return opts.allowEmpty === false ? json({ error: "invalid_json" }, 400) : {};
+  }
   try {
     const parsed: unknown = JSON.parse(text);
     if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
@@ -132,56 +204,16 @@ export async function readJsonBody(req: Request): Promise<Record<string, any> | 
 }
 
 /**
- * The request body parsed as JSON, read with a byte ceiling — or the 413 / 400
- * to send back.
- *
- * For handlers anyone can reach without a token (`store-webhook`): checking a
- * field's length AFTER `req.json()` checks nothing, because by then the whole
- * body has been buffered (Master Audit 28/11, AUD-82). Here the declared
- * `content-length` is refused first, and the stream is read chunk by chunk and
- * abandoned the moment it passes `maxBytes`, so a chunked body with no length
- * header cannot get round it either.
- *
- * A request without a readable stream (the Node harnesses in `native/tools`
- * build plain objects with only `json()`) falls back to `req.json()`; the real
- * runtime always has `req.body` for a POST that carries one.
+ * The request body parsed as JSON under a byte ceiling — or the 413 / 400 to
+ * send back. Kept for `store-webhook`, whose error vocabulary predates the
+ * shared object reader above; both now read through `readRequestBytes`.
  */
 export async function readJsonCapped(req: Request, maxBytes: number): Promise<{ value: unknown } | Response> {
-  const declared = Number(req.headers.get("content-length"));
-  if (Number.isFinite(declared) && declared > maxBytes) {
-    return json({ error: "Payload too large" }, 413);
-  }
-  const stream = (req as { body?: ReadableStream<Uint8Array> | null }).body;
-  if (!stream || typeof stream.getReader !== "function") {
-    try {
-      return { value: await req.json() };
-    } catch {
-      return json({ error: "Bad request" }, 400);
-    }
-  }
-  const reader = stream.getReader();
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-  try {
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      total += value.byteLength;
-      if (total > maxBytes) {
-        await reader.cancel().catch(() => {});
-        return json({ error: "Payload too large" }, 413);
-      }
-      chunks.push(value);
-    }
-  } catch {
-    return json({ error: "Bad request" }, 400);
-  }
-  const bytes = new Uint8Array(total);
-  let at = 0;
-  for (const c of chunks) {
-    bytes.set(c, at);
-    at += c.byteLength;
-  }
+  const bytes = await readRequestBytes(req, maxBytes, {
+    tooLarge: "Payload too large",
+    badRequest: "Bad request",
+  });
+  if (bytes instanceof Response) return bytes;
   try {
     return { value: JSON.parse(new TextDecoder().decode(bytes)) };
   } catch {
@@ -410,6 +442,7 @@ export function providerFailureOutcome(
   outcome: AiCallOutcome,
 ): { outcome: "known_failed" | "uncertain"; errorCode: string } {
   if (outcome.kind === "no_provider") return { outcome: "known_failed", errorCode: "provider_unavailable" };
+  if (outcome.kind === "too_large") return { outcome: "known_failed", errorCode: "prompt_too_large" };
   if (outcome.kind === "unreachable") return { outcome: "uncertain", errorCode: "provider_unreachable" };
   const status = outcome.response.status;
   if (outcome.uncertainAttempt || status === 408 || status >= 500) {
@@ -583,7 +616,7 @@ export async function aiPayload(
 ): Promise<unknown | null> {
   let data: unknown;
   try {
-    data = await res.json();
+    data = await readResponseJsonCapped(res);
   } catch (e) {
     /* Ghi 0 để `recordTokens` nói câu UNMETERED của nó — lượt này đã tiêu tiền
        và không đếm được, và đó là thứ phải đọc thấy trong log. */
@@ -625,13 +658,28 @@ export function meterStream(
     const decoder = new TextDecoder();
     let buffer = "";
     let total = 0;
+    let seenBytes = 0;
     try {
       for (;;) {
         const { done, value } = await reader.read();
         if (done) break;
+        seenBytes += value.byteLength;
+        // Output is bounded by max_tokens; the wire is bounded here. A stream
+        // past the ceiling (or one endless SSE line) is abandoned for
+        // metering instead of buffered without limit.
+        if (seenBytes > 1024 * 1024 || buffer.length > 64 * 1024) {
+          console.error(`meterStream ${kind} exceeded stream cap`);
+          await reader.cancel().catch(() => {});
+          break;
+        }
         buffer += decoder.decode(value, { stream: true });
         const lines = buffer.split("\n");
         buffer = lines.pop() ?? "";
+        if (buffer.length > 64 * 1024) {
+          console.error(`meterStream ${kind} exceeded line cap`);
+          await reader.cancel().catch(() => {});
+          break;
+        }
         for (const line of lines) {
           if (!line.startsWith("data: ")) continue;
           const body = line.slice(6).trim();

@@ -4,12 +4,13 @@ import { DATA_SLOT, fillData, forSpanish, slot } from "../_shared/prompt-slots.t
 import { appLang, markRule, stripBeforeMark } from "../_shared/answer.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
-import { aiGate, corsHeaders, json, meterStream, opaque, quotaExceeded, recordTokens, markProviderOutcome, releaseHandlerFailure, releaseProviderFailure, requireUser } from "../_shared/guard.ts";
+import { aiGate, corsHeaders, json, localDate, meterStream, opaque, postOnly, quotaExceeded, readJsonBody, readResponseTextCapped, recordTokens, markProviderOutcome, releaseHandlerFailure, releaseProviderFailure, requireUser } from "../_shared/guard.ts";
 import { recoveryMeasured } from "../_shared/readiness.ts";
 import { exerciseProgress } from "../_shared/progress.ts";
 import { asleepMinutes } from "../_shared/sleep.ts";
 import { readWaterUnit, showWater, type WaterUnit, waterRule } from "../_shared/water.ts";
 import { allergyRule, buildProfileContext, streakDays, todayPlan, waterByDay } from "./context.ts";
+import { capByteStream, capPromptValue, capText, fitWholeItems, truncateUtf8, utf8Bytes } from "../_shared/caps.ts";
 
 /** Output ceiling. Unbounded generation is an unbounded bill.
     21/10: 1024 cut answers mid-sentence — the default model (gemini-3-flash)
@@ -21,6 +22,11 @@ const MAX_TOKENS = 2048;
 const MAX_MESSAGES = 20;
 /** Characters per message, before truncation. A chat turn is not an essay. */
 const MAX_CHARS = 4000;
+const MAX_BODY_BYTES = 256 * 1024;
+/* Reservation is 32,768 tokens and output is capped at 2,048 above; a 28 KiB
+   serialized prompt keeps input+output inside that reservation with margin. */
+const MAX_PROMPT_BYTES = 28 * 1024;
+const MAX_MEMORY_PROMPT_BYTES = 3 * 1024;
 
 interface ChatMessage {
   role: "user" | "assistant";
@@ -146,6 +152,8 @@ const checkBlock = (checks: Check[], lang: "vi" | "en", spanish = false, unit: W
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+  const method = postOnly(req);
+  if (method) return method;
 
   let reservation: Awaited<ReturnType<typeof aiGate>> | null = null;
   let providerDispatched = false;
@@ -169,7 +177,8 @@ serve(async (req) => {
       and is left exactly as it was. This is the other case: nothing was spent,
       so nothing should be counted.
     */
-    const body = await req.json();
+    const body = await readJsonBody(req, MAX_BODY_BYTES);
+    if (body instanceof Response) return body;
     // es dùng nhánh tiếng Anh, đổi sang tiếng Tây Ban Nha lúc gửi (`forSpanish`).
     const lang = body?.lang === "en" || body?.lang === "es" ? "en" : "vi";
     const spanish = body?.lang === "es";
@@ -218,10 +227,10 @@ serve(async (req) => {
       so UTC+7 sends -420. It is what lets a stored instant be bucketed into the
       calendar day the person experienced it in, further down.
     */
-    const today = typeof body?.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(body.date)
-      ? body.date
-      : new Date().toISOString().split("T")[0];
-    const tzOffset = Number.isFinite(body?.tzOffset) ? Number(body.tzOffset) : 0;
+    const today = localDate(body?.date) ?? new Date().toISOString().split("T")[0];
+    const tzOffset = Number.isFinite(body?.tzOffset)
+      ? Math.max(-840, Math.min(840, Number(body.tzOffset)))
+      : 0;
     /** A stored instant, as the calendar date the caller lived it in. */
     const localDay = (iso: string) =>
       new Date(new Date(iso).getTime() - tzOffset * 60_000).toISOString().split("T")[0];
@@ -333,11 +342,11 @@ serve(async (req) => {
       and delete from it, which is the version of forgetting that belongs to
       them rather than to a heuristic.
     */
-    const memoryBlock = memory.length
-      ? memory
-          .map((m) => `- [${m.kind}] ${m.fact} (nhắc lần cuối: ${String(m.last_confirmed).split("T")[0]})`)
-          .join("\n")
-      : null;
+    const memoryItems = memory
+      .filter((m) => typeof m.fact === "string" && m.fact.length <= 300)
+      .map((m) => `- [${capText(m.kind, 32) ?? ""}] ${m.fact} (nhắc lần cuối: ${String(m.last_confirmed).slice(0, 10)})`);
+    const fittedMemory = fitWholeItems(memoryItems, MAX_MEMORY_PROMPT_BYTES);
+    const memoryBlock = fittedMemory.length ? fittedMemory.join("\n") : null;
 
     /* Tuần lịch T2 → hôm nay — CÙNG tuần app hiện (Tuần của Koa, Tổng kết tuần).
        21/10: Coach nói "4 buổi" (đếm 7 ngày gần nhất) khi Tổng kết tuần nói 2.
@@ -493,19 +502,39 @@ NGUYÊN TẮC QUAN TRỌNG:
 - Không bao giờ viết tên trường dữ liệu (readiness, recovery_measured, total_min, kcal…) — nói ý nghĩa của nó bằng lời thường
 ${allergyRule("vi")}`;
 
+    const systemContent = fillData(forSpanish(
+      systemPrompt + scopeRule(lang) + answerFormat(lang) + "\n" + waterRule(water_unit, lang) +
+        checkBlock(readChecks(body?.checks), lang, spanish, water_unit),
+      body?.lang,
+    ), {
+      DATA: JSON.stringify(capPromptValue(ctx, { maxStringChars: 96, maxArrayItems: 16 })),
+      MEMORY: memoryBlock ?? "",
+    }) + markRule(appLang(body?.lang));
+
+    /*
+      Prompt budget: the newest turn always survives (truncated by bytes if it
+      alone would bust the reservation); older turns fill what remains, in
+      order. DB context/memory above are capped before this final accounting.
+    */
+    const messagesBudget = Math.max(0, MAX_PROMPT_BYTES - utf8Bytes(systemContent) - 512);
+    const fittedMessages: ChatMessage[] = [];
+    let messagesUsed = 0;
+    for (let i = messages.length - 1; i >= 0; i--) {
+      const isLast = i === messages.length - 1;
+      const content = isLast
+        ? truncateUtf8(messages[i].content, Math.max(0, messagesBudget - 64))
+        : truncateUtf8(messages[i].content, MAX_CHARS);
+      const extra = utf8Bytes(content) + 64;
+      if (!isLast && messagesUsed + extra > messagesBudget) continue;
+      fittedMessages.unshift({ role: messages[i].role, content });
+      messagesUsed += extra;
+    }
+
     providerDispatched = true;
     const outcome = await callAI({
         messages: [
-          {
-            role: "system",
-            // Quy tắc đầu ra + ngôn ngữ (vi / en / es) nối SAU `forSpanish` và ở cuối.
-            content: fillData(forSpanish(
-              systemPrompt + scopeRule(lang) + answerFormat(lang) + "\n" + waterRule(water_unit, lang) +
-                checkBlock(readChecks(body?.checks), lang, spanish, water_unit),
-              body?.lang,
-            ), { DATA: JSON.stringify(ctx, null, 2), MEMORY: memoryBlock ?? "" }) + markRule(appLang(body?.lang)),
-          },
-          ...messages,
+          { role: "system", content: systemContent },
+          ...fittedMessages,
         ],
         max_tokens: MAX_TOKENS,
         stream: true,
@@ -513,8 +542,9 @@ ${allergyRule("vi")}`;
            `usage` khi có cờ này; không có nó thì một cuộc trò chuyện dài không
            bao giờ được tính, và đó đúng là những cuộc tốn nhất. */
         stream_options: { include_usage: true },
-    });
+    }, { maxBytes: MAX_PROMPT_BYTES });
     markProviderOutcome(reservation, outcome);
+    if (outcome.kind === "too_large" || outcome.kind === "no_provider") providerDispatched = false;
 
     /* `outcome` không có response: chưa cấu hình (chưa gửi) hoặc không liên lạc được (có thể đã gửi) — releaseProviderFailure phân loại hai ca; khác hẳn với
        "bên nào đó trả lỗi". Cổng cũ hỏi `if (!AI_KEY)`, và câu đó nay sai: thiếu
@@ -535,7 +565,7 @@ ${allergyRule("vi")}`;
           status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
-      const t = await response.text();
+      const t = await readResponseTextCapped(response);
       console.error("AI gateway error:", status, t);
       return new Response(JSON.stringify({ error: "ai_unavailable" }), {
         status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -577,7 +607,7 @@ ${allergyRule("vi")}`;
     meterStream(supabase, "ai-coach", toMeter, gate);
 
     // Bỏ phần nháp suy nghĩ đứng trước dấu mốc (18/10) — `toMeter` vẫn đếm đủ.
-    return new Response(toClient.pipeThrough(stripBeforeMark()), {
+    return new Response(capByteStream(toClient.pipeThrough(stripBeforeMark()), 1024 * 1024), {
       headers: { ...corsHeaders, "Content-Type": "text/event-stream" },
     });
   } catch (e) {

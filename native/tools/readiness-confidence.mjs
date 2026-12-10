@@ -109,7 +109,7 @@ try {
     .replace(/^recent_nutrition: /, '').replace(/,$/, '');
   const nudgeMap = lift(nudgeSrc, /recent_days: nutritionReadFailed \? \[\] : dailyLogs\.map\(\(d: any\) => \{[\s\S]*?\n      \}\),/, 'recent_days của ai-smart-nudges')
     .replace(/^recent_days: /, '').replace(/,$/, '');
-  const weekMap = lift(weekSrc, /logs: weekLogs\.map\(l => \(\{[\s\S]*?\}\)\),/, 'logs của ai-weekly-review')
+  const weekMap = lift(weekSrc, /logs: weekLogs\.slice\(-14\)\.map\(l => \(\{[\s\S]*?\}\)\),/, 'logs của ai-weekly-review')
     .replace(/^logs: /, '').replace(/,$/, '');
   mkdirSync(path.join(out, 'src'), { recursive: true });
   writeFileSync(path.join(out, 'src', 'edge-recovery.ts'),

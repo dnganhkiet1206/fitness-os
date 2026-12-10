@@ -88,7 +88,8 @@ try {
   copyFileSync(path.join(REPO, 'supabase/functions/_shared/guard.ts'), path.join(fnDir, 'guard.ts'));
   copyFileSync(path.join(REPO, 'supabase/functions/_shared/apple-signin.ts'), path.join(fnDir, 'apple-signin.ts'));
   copyFileSync(path.join(REPO, 'supabase/functions/_shared/reauth.ts'), path.join(fnDir, 'reauth.ts'));
-  for (const f of ['delete-account.ts', 'guard.ts', 'apple-signin.ts', 'reauth.ts']) {
+  copyFileSync(path.join(REPO, 'supabase/functions/_shared/caps.ts'), path.join(fnDir, 'caps.ts'));
+  for (const f of ['delete-account.ts', 'guard.ts', 'apple-signin.ts', 'reauth.ts', 'caps.ts']) {
     const p = path.join(fnDir, f);
     writeFileSync(
       p,
@@ -97,7 +98,8 @@ try {
         .replace(/https:\/\/esm\.sh\/@supabase\/supabase-js@[0-9.]+/, './shim-sb.js')
         .replaceAll('"../_shared/guard.ts"', '"./guard.ts"')
         .replaceAll('"../_shared/apple-signin.ts"', '"./apple-signin.ts"')
-        .replaceAll('"../_shared/reauth.ts"', '"./reauth.ts"'),
+        .replaceAll('"../_shared/reauth.ts"', '"./reauth.ts"')
+        .replaceAll('"./caps.ts"', '"./caps.ts"'),
     );
   }
   writeFileSync(
@@ -182,13 +184,13 @@ try {
     execFileSync(
       'npx',
       ['tsc', path.join(fnDir, 'delete-account.ts'), path.join(fnDir, 'guard.ts'), path.join(fnDir, 'apple-signin.ts'),
-        path.join(fnDir, 'reauth.ts'), '--outDir', fnDir, '--module', 'commonjs', '--target', 'es2020', '--skipLibCheck', '--ignoreConfig'],
+        path.join(fnDir, 'reauth.ts'), path.join(fnDir, 'caps.ts'), '--outDir', fnDir, '--module', 'commonjs', '--target', 'es2020', '--skipLibCheck', '--ignoreConfig'],
       { cwd: NATIVE, stdio: ['ignore', 'pipe', 'pipe'] },
     );
   } catch { /* Deno globals have no types here — emitted anyway. */ }
   for (const f of readdirSync(fnDir).filter((f) => f.endsWith('.js') && !f.startsWith('shim-'))) {
     const p = path.join(fnDir, f);
-    writeFileSync(p, readFileSync(p, 'utf8').replace('require("./guard.ts")', 'require("./guard.js")').replace('require("./apple-signin.ts")', 'require("./apple-signin.js")').replace('require("./reauth.ts")', 'require("./reauth.js")'));
+    writeFileSync(p, readFileSync(p, 'utf8').replace('require("./guard.ts")', 'require("./guard.js")').replace('require("./apple-signin.ts")', 'require("./apple-signin.js")').replace('require("./reauth.ts")', 'require("./reauth.js")').replace(/require\("(\.[^"]*?)\.ts"\)/g, 'require("$1.js")'));
   }
 
   writeFileSync(
@@ -425,9 +427,9 @@ try {
       'thu hồi Apple là việc làm thêm, hỏng ở đó không được chặn việc xoá tài khoản',
   );
   want(
-    r.apple.oversized.status === 200 && !r.apple.oversized.aAlive && r.apple.oversized.bodyReads === 0,
-    `thân khai báo 5 MB ra ${JSON.stringify(r.apple.oversized)} — thân quá 4 KB không được parse ` +
-      '(SEC-13: req.json() không giới hạn đọc hết thứ người gọi gửi), và việc xoá vẫn phải xong',
+    r.apple.oversized.status === 413 && r.apple.oversized.aAlive && r.apple.oversized.bodyReads === 0,
+    `thân khai báo 5 MB ra ${JSON.stringify(r.apple.oversized)} — thân quá 4 KB phải 413 trước Apple/RPC, ` +
+      'không parse và không xoá gì (partial:false)',
   );
 
   /* ── G ── */

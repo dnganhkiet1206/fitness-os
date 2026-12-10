@@ -1,15 +1,20 @@
 import { callAI, promptLang } from "../_shared/ai.ts";
+import { capPromptValue } from "../_shared/caps.ts";
 import { DATA_SLOT, fillData, forSpanish } from "../_shared/prompt-slots.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
-import { aiGate, aiPayload, corsHeaders, json, localDate, opaque, quotaExceeded, readJsonBody, markProviderOutcome, releaseHandlerFailure, releaseProviderFailure, requireUser, toolArgs } from "../_shared/guard.ts";
+import { aiGate, aiPayload, corsHeaders, json, localDate, opaque, quotaExceeded, postOnly, readJsonBody, readResponseTextCapped, markProviderOutcome, releaseHandlerFailure, releaseProviderFailure, requireUser, toolArgs } from "../_shared/guard.ts";
 import { recoveryMeasured } from "../_shared/readiness.ts";
 
 /** Output ceiling — the reply is a structured review, not an essay. */
 const MAX_TOKENS = 1200;
+const MAX_BODY_BYTES = 16 * 1024;
+const MAX_PROMPT_BYTES = 14 * 1024;
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+  const method = postOnly(req);
+  if (method) return method;
 
   let reservation: Awaited<ReturnType<typeof aiGate>> | null = null;
   let providerDispatched = false;
@@ -27,7 +32,7 @@ serve(async (req) => {
       `ai-coach` already applies to its own `date`.
     */
     /* An unparseable body is a 400 here, not `{}` (SEC-19, `readJsonBody`). */
-    const body = await readJsonBody(req);
+    const body = await readJsonBody(req, MAX_BODY_BYTES);
     if (body instanceof Response) return body;
     const { week_start, lang: asked_lang = "vi", today: asked_today } = body;
     // es → nhánh tiếng Anh, đổi sang tiếng Tây Ban Nha khi gửi (`forSpanish`).
@@ -59,12 +64,12 @@ serve(async (req) => {
 
     const [profileRes, dailyRes, sleepRes, workoutRes, prevWeekRes] = await Promise.all([
       supabase.from("profiles").select("*").eq("user_id", userId).single(),
-      supabase.from("daily_logs").select("*").eq("user_id", userId).gte("date", monthStart.toISOString().split("T")[0]).lte("date", endStr).order("date"),
-      supabase.from("sleep_logs").select("*").eq("user_id", userId).gte("waketime", `${week_start}T00:00:00`).lte("waketime", `${endStr}T23:59:59`).order("waketime"),
+      supabase.from("daily_logs").select("*").eq("user_id", userId).gte("date", monthStart.toISOString().split("T")[0]).lte("date", endStr).order("date").limit(64),
+      supabase.from("sleep_logs").select("*").eq("user_id", userId).gte("waketime", `${week_start}T00:00:00`).lte("waketime", `${endStr}T23:59:59`).order("waketime").limit(64),
       /* `pain_flags` đã bỏ — cột ấy chưa bao giờ được ghi bằng gì khác một mảng
          rỗng gõ cứng. Xem chú thích cùng nội dung trong `ai-coach/index.ts`. */
-      supabase.from("workout_sessions").select("template_name, volume_load, session_rpe, date_time").eq("user_id", userId).gte("date_time", `${week_start}T00:00:00`).lte("date_time", `${endStr}T23:59:59`).order("date_time"),
-      supabase.from("daily_logs").select("date, kcal, protein_g, volume_load, readiness_score").eq("user_id", userId).gte("date", monthStart.toISOString().split("T")[0]).lt("date", week_start).order("date"),
+      supabase.from("workout_sessions").select("template_name, volume_load, session_rpe, date_time").eq("user_id", userId).gte("date_time", `${week_start}T00:00:00`).lte("date_time", `${endStr}T23:59:59`).order("date_time").limit(200),
+      supabase.from("daily_logs").select("date, kcal, protein_g, volume_load, readiness_score").eq("user_id", userId).gte("date", monthStart.toISOString().split("T")[0]).lt("date", week_start).order("date").limit(64),
     ]);
 
     const profile = profileRes.data;
@@ -153,9 +158,9 @@ serve(async (req) => {
           prompt does not present any day's readiness as temporally settled, so
           nothing here over-claims either way.
         */
-        logs: weekLogs.map(l => ({ date: l.date, kcal: l.kcal, protein_g: l.protein_g, carbs_g: l.carbs_g, fat_g: l.fat_g, volume_load: l.volume_load, readiness: recoveryMeasured(l.readiness_explain) ? l.readiness_score : null, readiness_status: recoveryMeasured(l.readiness_explain) ? l.readiness_status : null, recovery_measured: recoveryMeasured(l.readiness_explain), steps: l.steps, sleep_min: l.sleep_duration_min })),
-        sleep: sleepLogs.map(s => ({ date: new Date(s.waketime).toISOString().split("T")[0], quality: s.quality, deep_min: s.deep_min, rem_min: s.rem_min, light_min: s.light_min })),
-        workouts: workouts.map(w => ({ date: new Date(w.date_time).toISOString().split("T")[0], name: w.template_name, volume: w.volume_load, rpe: w.session_rpe })),
+        logs: weekLogs.slice(-14).map(l => ({ date: l.date, kcal: l.kcal, protein_g: l.protein_g, carbs_g: l.carbs_g, fat_g: l.fat_g, volume_load: l.volume_load, readiness: recoveryMeasured(l.readiness_explain) ? l.readiness_score : null, readiness_status: recoveryMeasured(l.readiness_explain) ? l.readiness_status : null, recovery_measured: recoveryMeasured(l.readiness_explain), steps: l.steps, sleep_min: l.sleep_duration_min })),
+        sleep: sleepLogs.slice(-14).map(s => ({ date: new Date(s.waketime).toISOString().split("T")[0], quality: s.quality, deep_min: s.deep_min, rem_min: s.rem_min, light_min: s.light_min })),
+        workouts: workouts.slice(-30).map(w => ({ date: new Date(w.date_time).toISOString().split("T")[0], name: w.template_name, volume: w.volume_load, rpe: w.session_rpe })),
       },
       month_context: { total_logs: allLogs.length, avg_volume_28d: allLogs.reduce((s: number, l: any) => s + (Number(l.volume_load) || 0), 0) / Math.max(allLogs.length, 1) },
     };
@@ -200,7 +205,7 @@ NGUYÊN TẮC QUAN TRỌNG:
 - Gợi ý phải là những điều người bình thường đều biết nhưng hay bỏ qua
 - Không đưa lời khuyên y tế dưới bất kỳ hình thức nào
 
-Trả về insights (quan sát từ dữ liệu) và recommendations (hành động cụ thể cho tuần tới).`, asked_lang), JSON.stringify(ctx)),
+Trả về insights (quan sát từ dữ liệu) và recommendations (hành động cụ thể cho tuần tới).`, asked_lang), JSON.stringify(capPromptValue(ctx, { maxStringChars: 120, maxArrayItems: 30 }))),
           },
         ],
         tools: [
@@ -250,8 +255,9 @@ Trả về insights (quan sát từ dữ liệu) và recommendations (hành đ�
           },
         ],
         tool_choice: { type: "function", function: { name: "weekly_analysis" } },
-    });
+    }, { maxBytes: MAX_PROMPT_BYTES });
     markProviderOutcome(reservation, outcome);
+    if (outcome.kind === "too_large" || outcome.kind === "no_provider") providerDispatched = false;
 
     /* `outcome` không có response: chưa cấu hình (chưa gửi) hoặc không liên lạc được (có thể đã gửi) — releaseProviderFailure phân loại hai ca; khác hẳn với
        "bên nào đó trả lỗi". Cổng cũ hỏi `if (!AI_KEY)`, và câu đó nay sai: thiếu
@@ -267,7 +273,7 @@ Trả về insights (quan sát từ dữ liệu) và recommendations (hành đ�
       if (response.status === 402) {
         return new Response(JSON.stringify({ error: "Credits exhausted" }), { status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
-      const t = await response.text();
+      const t = await readResponseTextCapped(response);
       console.error("AI error:", response.status, t);
       return new Response(JSON.stringify({ error: "ai_unavailable" }), { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }

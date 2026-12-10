@@ -35,11 +35,18 @@ export interface CoachProfileRow {
  * Trường an toàn vắng mặt thì ra `null` rõ ràng (prompt đã dạy: null là chưa
  * đo), không bao giờ bịa một danh sách rỗng hay một chế độ ăn mặc định.
  */
+const cap = (value: string | null | undefined, max = 160) =>
+  typeof value === "string" ? value.slice(0, max) : value ?? null;
+const capList = (value: string[] | null | undefined) =>
+  Array.isArray(value)
+    ? value.filter((v) => typeof v === "string").slice(0, 24).map((v) => v.slice(0, 120))
+    : null;
+
 export function buildProfileContext(profile: CoachProfileRow | null) {
   if (!profile) return null;
   return {
-    name: profile.name,
-    goal: profile.goal,
+    name: cap(profile.name, 120),
+    goal: cap(profile.goal),
     weight_kg: profile.weight_kg,
     /* Đơn vị cân người dùng chọn — mức tạ trong câu trả lời viết theo nó (28/10).
        App ghi `"lbs"` (ASCNDCore/Profile/WeightUnit.swift); bản đầu chỉ so `"lb"`
@@ -47,8 +54,8 @@ export function buildProfileContext(profile: CoachProfileRow | null) {
        Nhận cả hai; prompt vẫn nhận nhãn `"lb"`. */
     weight_unit: profile.units_weight === "lbs" || profile.units_weight === "lb" ? "lb" : "kg",
     height_cm: profile.height_cm,
-    activity_level: profile.activity_level,
-    training_level: profile.training_level,
+    activity_level: cap(profile.activity_level, 80),
+    training_level: cap(profile.training_level, 80),
     tdee_target: profile.tdee_target_kcal,
     macro_targets: {
       protein: profile.macro_protein_g,
@@ -59,9 +66,9 @@ export function buildProfileContext(profile: CoachProfileRow | null) {
     sleep_target_hours: profile.sleep_target_hours,
     /* KOA-T02: 5 trường an toàn — dị ứng, món không thích, chế độ ăn, nước.
        Chất xơ nằm trong macro_targets (fiber), cùng chỗ với P/C/F. */
-    allergies: profile.allergies ?? null,
-    disliked_foods: profile.disliked_foods ?? null,
-    dietary_preference: profile.dietary_preference ?? null,
+    allergies: capList(profile.allergies),
+    disliked_foods: capList(profile.disliked_foods),
+    dietary_preference: cap(profile.dietary_preference),
     water_target_ml: profile.water_target_ml ?? null,
   };
 }
@@ -185,8 +192,9 @@ export function todayPlan(
   const exercises = template && Array.isArray(template.exercises)
     ? (template.exercises as Record<string, unknown>[])
       .filter((e) => typeof e.exerciseName === "string")
+      .slice(0, 30)
       .map((e) => ({
-        name: String(e.exerciseName),
+        name: String(e.exerciseName).slice(0, 120),
         sets: Number(e.sets) || 0,
         reps: Number(e.reps) || 0,
         // builder ghi mức tạ dưới khoá `weight` (`TemplateExercise.json`), không phải `weightKg`
@@ -194,6 +202,6 @@ export function todayPlan(
       }))
     : [];
   const status: TodayPlanCtx["status"] = !template ? (isRest ? "rest" : "unplanned") : trainedToday ? "done" : "todo";
-  return { status, name: template?.name ?? null, is_deload: day?.is_deload === true, exercises };
+  return { status, name: template?.name?.slice(0, 120) ?? null, is_deload: day?.is_deload === true, exercises };
 }
 

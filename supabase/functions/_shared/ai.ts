@@ -31,6 +31,8 @@
  * thì AI TẮT và nói ra ở log lúc khởi động — không lặng lẽ gọi một bên thứ ba
  * mà không ai cấu hình.
  */
+import { isHttpsProviderUrl, providerTimeoutMs, providerTimeoutRawValid, utf8Bytes } from "./caps.ts";
+
 const env = (name: string, fallback: string) => Deno.env.get(name) ?? fallback;
 
 /** Endpoint `/v1/chat/completions` của bên AI. Không đặt → không có bên nào. */
@@ -95,19 +97,30 @@ export interface Provider {
 
 export function providers(): Provider[] {
   const out: Provider[] = [];
+  const add = (url: string, key: string, model: string, visionModel: string, label: string) => {
+    // The bearer key must never travel to a plaintext or credential-bearing
+    // endpoint because a secret was mis-typed. An invalid provider is
+    // skipped (known_failed if none remain), never dispatched to.
+    if (!isHttpsProviderUrl(url)) {
+      console.error(`${label} is not a valid HTTPS provider URL — provider skipped`);
+      return;
+    }
+    out.push({ url, key, model, visionModel });
+  };
   const key0 = aiKey();
   const url0 = aiUrl();
-  if (key0 && url0) out.push({ url: url0, key: key0, model: aiModel(), visionModel: aiVisionModel() });
+  if (key0 && url0) add(url0, key0, aiModel(), aiVisionModel(), "ASCND_AI_URL");
   for (const n of [2, 3]) {
     const key = Deno.env.get(`ASCND_AI_KEY_${n}`);
     const url = Deno.env.get(`ASCND_AI_URL_${n}`);
     if (!key || !url) continue;
-    out.push({
+    add(
       url,
       key,
-      model: Deno.env.get(`ASCND_AI_MODEL_${n}`) ?? aiModel(),
-      visionModel: Deno.env.get(`ASCND_AI_VISION_MODEL_${n}`) ?? aiVisionModel(),
-    });
+      Deno.env.get(`ASCND_AI_MODEL_${n}`) ?? aiModel(),
+      Deno.env.get(`ASCND_AI_VISION_MODEL_${n}`) ?? aiVisionModel(),
+      `ASCND_AI_URL_${n}`,
+    );
   }
   return out;
 }
@@ -174,16 +187,15 @@ const providerFault = (status: number) =>
 */
 const TIMEOUT_MS = (() => {
   const raw = Deno.env.get("ASCND_AI_TIMEOUT_MS");
-  if (raw === undefined) return 20_000;
-  const n = Number(raw);
-  if (!Number.isFinite(n) || n <= 0) {
+  if (!providerTimeoutRawValid(raw)) {
     console.error(
       `ASCND_AI_TIMEOUT_MS=${JSON.stringify(raw)} không phải số mili-giây dương — dùng 20000. ` +
       "Để nguyên giá trị này thì mọi lời gọi AI bị huỷ trước khi gửi đi.",
     );
-    return 20_000;
+  } else if (raw !== undefined && Number(raw) > 60_000) {
+    console.error("ASCND_AI_TIMEOUT_MS vượt trần 60000 — dùng 60000.");
   }
-  return n;
+  return providerTimeoutMs(raw);
 })();
 
 /**
@@ -224,18 +236,39 @@ const withUserTurn = (messages: unknown): unknown => {
 export type AiCallOutcome =
   | { kind: "response"; response: Response; uncertainAttempt: boolean }
   | { kind: "no_provider" }
+  | { kind: "too_large" }
   | { kind: "unreachable" };
 
 export async function callAI(
   body: Record<string, unknown>,
-  opts: { vision?: boolean } = {},
+  opts: { vision?: boolean; maxBytes?: number } = {},
 ): Promise<AiCallOutcome> {
   const list = providers();
   if (list.length === 0) return { kind: "no_provider" };
 
+  /*
+    Final serialized byte ceiling, checked before any dispatch. Handlers cap
+    DB strings/arrays/context into a prompt budget; this is the backstop that
+    makes an over-budget prompt a known_failed reservation release instead of
+    a paid provider request. Vision defaults preserve a 4,000,000-char base64
+    image plus prompt/tool overhead.
+  */
+  const maxBytes = opts.maxBytes ?? (opts.vision ? 4_100_000 : 32 * 1024);
+  const prepared = list.map((p) => ({
+    provider: p,
+    payload: JSON.stringify({
+      ...body,
+      messages: withUserTurn(body.messages),
+      model: opts.vision ? p.visionModel : p.model,
+      ...(aiReasoningEffort() ? { reasoning_effort: aiReasoningEffort() } : {}),
+    }),
+  })).filter(({ payload }) => utf8Bytes(payload) <= maxBytes);
+  if (prepared.length === 0) return { kind: "too_large" };
+
   let last: Response | null = null;
   let uncertainAttempt = false;
-  for (const p of list) {
+  for (let providerIndex = 0; providerIndex < prepared.length; providerIndex++) {
+    const { provider: p, payload } = prepared[providerIndex];
     /* 503 "high demand" của gói Gemini miễn phí thường qua trong vài trăm ms
        (16/10: tin "Hi" hỏng vì một lần 503). Thử lại cùng bên hai lần, cách
        0,6 s rồi 1,2 s, trước khi coi là bên đó hỏng và chuyển bên dự phòng.
@@ -247,17 +280,13 @@ export async function callAI(
       const ctrl = new AbortController();
       /* Ảnh chậm hơn chữ nhiều (16/10: scan-food bị huỷ ở 20 s, log ghi nhầm
          "no ai provider configured") — lời gọi đọc ảnh được tối thiểu 45 s. */
-      const timer = setTimeout(() => ctrl.abort(), opts.vision ? Math.max(TIMEOUT_MS, 45_000) : TIMEOUT_MS);
+      const timer = setTimeout(() => ctrl.abort(), providerTimeoutMs(String(TIMEOUT_MS), opts.vision));
       try {
         res = await fetch(p.url, {
           method: "POST",
           headers: { Authorization: `Bearer ${p.key}`, "Content-Type": "application/json" },
-          body: JSON.stringify({
-            ...body,
-            messages: withUserTurn(body.messages),
-            model: opts.vision ? p.visionModel : p.model,
-            ...(aiReasoningEffort() ? { reasoning_effort: aiReasoningEffort() } : {}),
-          }),
+          body: payload,
+          redirect: "error",
           signal: ctrl.signal,
         });
       } catch (e) {
@@ -276,6 +305,9 @@ export async function callAI(
       if (res.status === 408 || res.status >= 500) uncertainAttempt = true;
       if (!providerFault(res.status)) return { kind: "response", response: res, uncertainAttempt };
       console.error("ai provider fault", res.status, "attempt", attempt + 1);
+      const willRetry = res.status === 503 && attempt < 2;
+      const willFallback = !willRetry && providerIndex < prepared.length - 1;
+      if (willRetry || willFallback) await res.body?.cancel().catch(() => {});
       if (res.status !== 503) break;
     }
   }

@@ -80,9 +80,9 @@ export function exerciseProgress(
     if (!Array.isArray(row.sets)) continue;
     const date = localDay(row.date_time);
     const groups = new Map<string, { name: string; sets: SetRow[] }>();
-    for (const raw of row.sets as SetRow[]) {
+    for (const raw of (row.sets as SetRow[]).slice(0, 200)) {
       if (!raw || typeof raw !== "object") continue;
-      const name = typeof raw.exerciseName === "string" ? raw.exerciseName.trim() : "";
+      const name = typeof raw.exerciseName === "string" ? raw.exerciseName.trim().slice(0, 120) : "";
       if (!name) continue;
       const key = name.toLocaleLowerCase();
       const g = groups.get(key) ?? { name, sets: [] };

@@ -87,7 +87,8 @@ try {
   /* `_shared/ai.ts` — nhà cung cấp AI nay nằm một chỗ, nên bản dựng thử cũng
      phải mang nó theo. */
   copyFileSync(path.join(REPO, 'supabase/functions/_shared/ai.ts'), path.join(fnDir, 'ai.ts'));
-  for (const f of ['scan-food.ts', 'guard.ts']) {
+  copyFileSync(path.join(REPO, 'supabase/functions/_shared/caps.ts'), path.join(fnDir, 'caps.ts'));
+  for (const f of ['scan-food.ts', 'guard.ts', 'ai.ts', 'caps.ts']) {
     const p = path.join(fnDir, f);
     writeFileSync(
       p,
@@ -139,14 +140,14 @@ try {
   try {
     execFileSync(
       'npx',
-      ['tsc', path.join(fnDir, 'scan-food.ts'), path.join(fnDir, 'guard.ts'),
+      ['tsc', path.join(fnDir, 'scan-food.ts'), path.join(fnDir, 'guard.ts'), path.join(fnDir, 'ai.ts'), path.join(fnDir, 'caps.ts'),
         '--outDir', fnDir, '--module', 'commonjs', '--target', 'es2020', '--skipLibCheck', '--ignoreConfig'],
       { cwd: NATIVE, stdio: ['ignore', 'pipe', 'pipe'] },
     );
   } catch { /* Deno globals have no types here — emitted anyway. */ }
   for (const f of readdirSync(fnDir).filter((f) => f.endsWith('.js') && !f.startsWith('shim-'))) {
     const p = path.join(fnDir, f);
-    writeFileSync(p, readFileSync(p, 'utf8').replace('require("./guard.ts")', 'require("./guard.js")'));
+    writeFileSync(p, readFileSync(p, 'utf8').replace(/require\("(\.[^"]*?)\.ts"\)/g, 'require("$1.js")'));
   }
 
   writeFileSync(
