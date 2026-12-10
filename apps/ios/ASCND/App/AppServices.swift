@@ -1843,7 +1843,7 @@ final class AppServices {
     Task { [weak self] in
       guard let self else { return }
       await storeKit.observeTransactions { [weak self] attempt in
-        guard let self else { return false }
+        guard let self else { return .keepForRetry }
         return await self.verifyStoreUpdate(attempt)
       }
     }
@@ -1857,14 +1857,16 @@ final class AppServices {
     Task { [weak self] in
       guard let self else { return }
       await storeKit.reconcileUnfinished { [weak self] attempt in
-        guard let self else { return false }
+        guard let self else { return .keepForRetry }
         return await self.verifyStoreUpdate(attempt)
       }
     }
   }
 
-  private func verifyStoreUpdate(_ attempt: PurchaseAttempt) async -> Bool {
-    guard let userId = session.session?.userId, let coordinator = makePurchaseCoordinator() else { return false }
+  private func verifyStoreUpdate(_ attempt: PurchaseAttempt) async -> UpdateDisposition {
+    guard let userId = session.session?.userId, let coordinator = makePurchaseCoordinator() else {
+      return .keepForRetry
+    }
     return await coordinator.verifyUpdate(attempt, userId: userId)
   }
 

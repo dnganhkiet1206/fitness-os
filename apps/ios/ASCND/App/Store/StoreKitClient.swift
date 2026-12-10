@@ -28,8 +28,21 @@ actor StoreKitClient: PurchaseStoreClient {
 
   func products(for ids: [String]) async throws -> [StoreProduct] {
     let products = try await Product.products(for: ids)
-    return products.map {
-      StoreProduct(id: $0.id, displayName: $0.displayName, displayPrice: $0.displayPrice)
+    return products.map { product in
+      StoreProduct(
+        id: product.id, displayName: product.displayName, displayPrice: product.displayPrice,
+        period: product.subscription.flatMap { sub in
+          // Unknown future unit: no period claim at all, never guess a month.
+          let unit: StoreProduct.Period.Unit? =
+            switch sub.subscriptionPeriod.unit {
+            case .day: .day
+            case .week: .week
+            case .month: .month
+            case .year: .year
+            @unknown default: nil
+            }
+          return unit.map { StoreProduct.Period(unit: $0, value: sub.subscriptionPeriod.value) }
+        })
     }
   }
 
@@ -71,7 +84,7 @@ actor StoreKitClient: PurchaseStoreClient {
     await transaction.finish()
   }
 
-  func observeTransactions(verify: @escaping @Sendable (PurchaseAttempt) async -> Bool) async {
+  func observeTransactions(verify: @escaping @Sendable (PurchaseAttempt) async -> UpdateDisposition) async {
     for await result in Transaction.updates {
       // Không kiểm được chữ ký thì bỏ qua, KHÔNG finish: giao dịch không
       // tin được không bao giờ được dọn khỏi hàng đợi như thể đã xử lý.
@@ -86,20 +99,23 @@ actor StoreKitClient: PurchaseStoreClient {
   /// giao dịch xác minh hỏng (mất mạng, chưa có phiên) nằm chờ mãi. Lượt này duyệt mọi giao dịch chưa finish
   /// và gửi xác minh lại — gọi khi mở app, đổi phiên, có mạng lại, về tiền cảnh. Chỉ finish khi server xác
   /// minh xong; giao dịch đang xác minh ở luồng khác thì bỏ qua (không gửi trùng).
-  func reconcileUnfinished(verify: @escaping @Sendable (PurchaseAttempt) async -> Bool) async {
+  func reconcileUnfinished(verify: @escaping @Sendable (PurchaseAttempt) async -> UpdateDisposition) async {
     for await result in Transaction.unfinished {
       guard case .verified(let transaction) = result else { continue }
       await handle(transaction, verify: verify)
     }
   }
 
-  private func handle(_ transaction: Transaction, verify: @escaping @Sendable (PurchaseAttempt) async -> Bool) async {
+  private func handle(_ transaction: Transaction, verify: @escaping @Sendable (PurchaseAttempt) async -> UpdateDisposition) async {
     let id = String(transaction.id)
     guard inFlight.insert(id).inserted else { return }
     defer { inFlight.remove(id) }
     pending[id] = transaction
     let attempt = PurchaseAttempt(productID: transaction.productID, state: .verified(transactionID: id))
-    if await verify(attempt) {
+    // Verified and permanently-rejected both finish (rejected grants
+    // nothing; it only stops endless re-verification). Transient failure
+    // or no session keeps the transaction for the next reconcile.
+    if await verify(attempt) != .keepForRetry {
       await transaction.finish()
       pending.removeValue(forKey: id)
     }

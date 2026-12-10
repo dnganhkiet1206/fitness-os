@@ -18,6 +18,10 @@ struct EdgeClassifyTests {
     #expect(EdgeFunction.classify(status: nil, message: "Network request failed") == .offline)
     #expect(EdgeFunction.classify(status: nil, message: "fetch failed") == .offline)
     #expect(EdgeFunction.classify(status: nil, message: "boom") == .unknown)
+    // Permanent purchase refusal is not a session problem, whatever status.
+    #expect(EdgeFunction.classify(status: 403, message: "{\"code\":\"ownership_conflict\"}") == .rejected)
+    #expect(EdgeFunction.classify(status: 409, message: "{\"code\": \"sandbox_over_production\"}") == .rejected)
+    #expect(EdgeFunction.classify(status: 400, message: "{\"code\":\"invalid_transaction\"}") == .rejected)
   }
 
   @Test func functionNamesAreTheDeploymentList() {

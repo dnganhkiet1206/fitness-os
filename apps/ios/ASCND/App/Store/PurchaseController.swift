@@ -13,7 +13,7 @@ public final class PurchaseController {
   enum State: Equatable {
     case loading
     case unconfigured
-    case ready(products: [StoreProduct])
+    case ready(products: [StoreProduct], missingTiers: [PurchaseTier])
     case failed(PurchaseFailure)
   }
 
@@ -22,6 +22,7 @@ public final class PurchaseController {
     case purchased
     case restored
     case pending
+    case inactive(SubscriptionLifecycle)
     case failed(PurchaseFailure)
   }
 
@@ -49,8 +50,9 @@ public final class PurchaseController {
     state = .loading
     notice = nil
     tier = await coordinator.currentTier()
-    switch await coordinator.loadProducts() {
-    case .success(let products): state = .ready(products: products)
+    switch await coordinator.loadCatalogue() {
+    case .success(let catalogue):
+      state = .ready(products: catalogue.products, missingTiers: catalogue.missingTiers)
     case .failure(.notConfigured): state = .unconfigured
     case .failure(let failure): state = .failed(failure)
     }
@@ -62,13 +64,16 @@ public final class PurchaseController {
     notice = nil
     defer { purchasingID = nil }
     switch await coordinator.purchase(product: product, userId: userId) {
-    case .verified(let newTier):
+    case .verified(let newTier, let lifecycle):
       tier = newTier
-      notice = .purchased
+      notice = lifecycle == .active ? .purchased : .inactive(lifecycle)
     case .cancelled:
       break
     case .pending:
       notice = .pending
+    case .inactive(let lifecycle):
+      tier = await coordinator.currentTier()
+      notice = .inactive(lifecycle)
     case .failed(let failure):
       notice = .failed(failure)
     }
@@ -80,9 +85,12 @@ public final class PurchaseController {
     notice = nil
     defer { restoring = false }
     switch await coordinator.restore(userId: userId) {
-    case .verified(let newTier):
+    case .verified(let newTier, let lifecycle):
       tier = newTier
-      notice = .restored
+      notice = lifecycle == .active ? .restored : .inactive(lifecycle)
+    case .inactive(let lifecycle):
+      tier = await coordinator.currentTier()
+      notice = .inactive(lifecycle)
     case .cancelled, .pending:
       break
     case .failed(let failure):

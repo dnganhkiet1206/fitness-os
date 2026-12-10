@@ -6,16 +6,52 @@ public import Foundation
 /// app không bao giờ hardcode giá, tên gói hay chu kỳ: những thứ ấy Kiệt đặt
 /// trong App Store Connect, và StoreKit dịch theo ngôn ngữ của máy.
 public struct StoreProduct: Sendable, Hashable {
+  /// Subscription period exactly as StoreKit reports it; never inferred from
+  /// the product id or name. `nil` means Apple did not report a period, so
+  /// the paywall must not claim a duration.
+  public struct Period: Sendable, Hashable {
+    public enum Unit: String, Sendable, Hashable { case day, week, month, year }
+    public let unit: Unit
+    public let value: Int
+    public init(unit: Unit, value: Int) { self.unit = unit; self.value = value }
+  }
+
   public let id: String
   public let displayName: String
   /// Giá đã định dạng theo ngôn ngữ/tiền tệ của máy (`Product.displayPrice`).
   public let displayPrice: String
+  public let period: Period?
 
-  public init(id: String, displayName: String, displayPrice: String) {
+  public init(id: String, displayName: String, displayPrice: String, period: Period? = nil) {
     self.id = id
     self.displayName = displayName
     self.displayPrice = displayPrice
+    self.period = period
   }
+}
+
+/// The catalogue StoreKit actually returned. A partial catalogue is a real
+/// state (one tier created/approved, the other not): the missing tier must be
+/// shown as unavailable, never priced from sample data.
+public struct StoreCatalogue: Sendable, Hashable {
+  public let products: [StoreProduct]
+  public let missingTiers: [PurchaseTier]
+  public init(products: [StoreProduct], missingTiers: [PurchaseTier]) {
+    self.products = products
+    self.missingTiers = missingTiers
+  }
+}
+
+/// Subscription lifecycle as the server resolved it from Apple (Phase B2
+/// statuses). Only `active` and `gracePeriod` can carry paid access, and only
+/// when the server-verified tier is paid.
+public enum SubscriptionLifecycle: String, Sendable, Hashable {
+  case active
+  case gracePeriod = "grace_period"
+  case billingRetry = "billing_retry"
+  case expired
+  case revoked
+  case inactive
 }
 
 /// Result of one App Store interaction (purchase, restore, background update). Only `verified` is sent
@@ -70,7 +106,7 @@ public protocol PurchaseStoreClient: Sendable {
   /// Nghe giao dịch StoreKit đẩy về trong nền (gia hạn, chờ duyệt xong, hoàn
   /// tiền). Chạy tới khi task bị huỷ. `verify` trả `true` thì client mới
   /// finish — xác minh hỏng thì giao dịch ở lại hàng đợi để StoreKit gửi lại.
-  func observeTransactions(verify: @escaping @Sendable (PurchaseAttempt) async -> Bool) async
+  func observeTransactions(verify: @escaping @Sendable (PurchaseAttempt) async -> UpdateDisposition) async
 }
 
 /// Server reply from `verify-purchase`; only `tier` is read — expiry is the server's job.
@@ -79,9 +115,12 @@ public protocol PurchaseStoreClient: Sendable {
 /// Chỉ `tier` được đọc — ngày hết hạn là việc của server (`current_tier()`).
 public struct PurchaseVerification: Sendable, Hashable {
   public let tier: PurchaseTier
+  public let lifecycle: SubscriptionLifecycle
 
-  public init(tier: PurchaseTier) {
+  public init(tier: PurchaseTier, lifecycle: SubscriptionLifecycle? = nil) {
     self.tier = tier
+    // Older server replies carry no state: derive only what the tier proves.
+    self.lifecycle = lifecycle ?? (tier.isPaid ? .active : .inactive)
   }
 
   /// Thân trả về không có `tier` đọc được → `nil`: không được coi như đã
@@ -90,7 +129,8 @@ public struct PurchaseVerification: Sendable, Hashable {
     guard let tierString = value?["tier"]?.stringValue, let tier = PurchaseTier(serverValue: tierString) else {
       return nil
     }
-    return PurchaseVerification(tier: tier)
+    let lifecycle = value?["state"]?.stringValue.flatMap(SubscriptionLifecycle.init(rawValue:))
+    return PurchaseVerification(tier: tier, lifecycle: lifecycle)
   }
 }
 
@@ -136,6 +176,30 @@ public enum PurchaseFailure: Sendable, Hashable, Error {
   case verificationFailed(EdgeFunction.Failure)
   /// Khôi phục mà máy không có quyền lợi nào.
   case nothingToRestore
+  /// Server từ chối vĩnh viễn giao dịch này cho tài khoản này (thuộc tài
+  /// khoản khác, chuỗi giao dịch không hợp lệ, Sandbox trên Production).
+  /// Thử lại nguyên trạng không bao giờ đổi kết quả.
+  case rejected
+  /// Product ids are configured but invalid (Plus and Max share one id).
+  /// Distinct from `notConfigured`: the store was meant to open, so the
+  /// paywall shows unavailable — never sample prices.
+  case invalidConfiguration
+  /// Server verification and the re-read current tier disagree on paid vs
+  /// free (e.g. verification paid but a transient `current_tier()` read fell
+  /// back to free, or verification free while current tier is paid). Neither
+  /// success nor inactive may be reported; the transaction is left
+  /// unfinished so reconcile/restore can retry.
+  case entitlementUnconfirmed
+}
+
+/// What to do with a background StoreKit transaction after verification.
+/// `finishRejected` removes a permanently refused transaction from the
+/// unfinished queue without granting anything — restore can still re-verify
+/// it later through current entitlements if the owner signs in.
+public enum UpdateDisposition: Sendable, Hashable {
+  case finishVerified
+  case finishRejected
+  case keepForRetry
 }
 
 /// Outcome of a purchase or restore after server verification (except cancel / pending).
@@ -143,10 +207,14 @@ public enum PurchaseFailure: Sendable, Hashable, Error {
 /// Kết quả một lần mua hay khôi phục, sau khi đã qua server (trừ huỷ/chờ).
 public enum PurchaseOutcome: Sendable, Hashable {
   /// Server đã ghi entitlement; gói là gói `current_tier()` vừa đọc lại.
-  case verified(tier: PurchaseTier)
+  case verified(tier: PurchaseTier, lifecycle: SubscriptionLifecycle)
   case cancelled
   /// Đang chờ Apple duyệt — chưa có gì được ghi; khi duyệt xong, giao dịch
   /// tới qua `Transaction.updates` và được xác minh như thường.
   case pending
+  /// Server verified the transaction but it grants no paid access now
+  /// (expired, revoked, billing retry past paid-through, or otherwise
+  /// inactive). Never report this as a completed purchase or restore.
+  case inactive(SubscriptionLifecycle)
   case failed(PurchaseFailure)
 }

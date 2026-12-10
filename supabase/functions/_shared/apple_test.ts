@@ -5,6 +5,7 @@ import {
   appleStateChronology,
   entitlementFromProductConfig,
   entitlementFromSubscriptionState,
+  subscriptionLifecycle,
   tierForProductConfig,
   validateAppleTransactionChain,
 } from "./apple.ts";
@@ -232,4 +233,14 @@ Deno.test("missing or far-future chronology fails closed", () => {
     appleStateChronology(tx({ signedDate: now + 2 * 86_400_000 }), undefined, now),
     null,
   );
+});
+
+Deno.test("subscription lifecycle names every Apple status for the client", () => {
+  assertEquals(subscriptionLifecycle(1, tx()), "active");
+  assertEquals(subscriptionLifecycle(2, tx()), "expired");
+  assertEquals(subscriptionLifecycle(3, tx()), "billing_retry");
+  assertEquals(subscriptionLifecycle(4, tx()), "grace_period");
+  assertEquals(subscriptionLifecycle(5, tx()), "revoked");
+  assertEquals(subscriptionLifecycle(1, tx({ revocationDate: Date.now() })), "revoked");
+  assertEquals(subscriptionLifecycle(undefined, tx()), "inactive");
 });
