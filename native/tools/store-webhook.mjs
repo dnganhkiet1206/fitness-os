@@ -159,6 +159,7 @@ try {
      const owners = new Map();
      const table = (name) => ({ upsert: async () => ({ error: { message: 'direct entitlement writes are forbidden' } }) });
      const rpc = async (name, v) => {
+       if (name === 'claim_edge_rate_limit') return { data: true, error: null };
        if (name !== 'apply_apple_entitlement') return { data: null, error: { message: 'unknown rpc' } };
        const key = [v.p_bundle_id, v.p_environment, v.p_original_transaction_id].join('|');
        if (!owners.has(key) && v.p_allow_claim) owners.set(key, v.p_user_id);
