@@ -1,4 +1,4 @@
-import Foundation
+public import Foundation
 
 /// Calling Supabase Edge Functions: no call without a session; failures mapped to one shared table of
 /// messages.
