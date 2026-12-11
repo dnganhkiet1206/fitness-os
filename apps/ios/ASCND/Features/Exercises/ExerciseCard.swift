@@ -154,11 +154,13 @@ enum ExerciseScope: Hashable {
 
 /// Hàng bấm được trong danh sách: lún nhẹ + mờ đi khi đang nhấn (phản hồi tức thì).
 struct PressableRowStyle: ButtonStyle {
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
   func makeBody(configuration: Configuration) -> some View {
     configuration.label
-      .scaleEffect(configuration.isPressed ? 0.98 : 1)
+      .scaleEffect(configuration.isPressed && !reduceMotion ? 0.98 : 1)
       .opacity(configuration.isPressed ? 0.7 : 1)
-      .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+      .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: configuration.isPressed)
   }
 }
 

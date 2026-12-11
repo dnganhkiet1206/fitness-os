@@ -242,6 +242,7 @@ struct FoodEditorView: View {
   let food: FoodLibrary.Food?
   @Environment(AppServices.self) private var services
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var form: FoodLibrary.Form
   @State private var confirmDelete = false
   @State private var message: String?
@@ -341,7 +342,7 @@ struct FoodEditorView: View {
         guard !Task.isCancelled else { return }
         let found = FoodMatch.duplicate(
           name: form.name, brand: form.brand, in: book.mine, name: \.name, brand: \.brand)
-        withAnimation(.snappy) { duplicate = found.map { ($0.item, $0.identical) } }
+        withAnimation(reduceMotion ? nil : .snappy) { duplicate = found.map { ($0.item, $0.identical) } }
       }
     }
   }

@@ -588,7 +588,7 @@ struct AddExerciseSheet: View {
             VStack(alignment: .leading, spacing: DS.Spacing.sm) {
               chips(gearChoices, selected: { gearChoice == $0 }, title: gearTitle) { pickGear($0) }
               if customGear {
-                TextField(text: $form.equipment) { Text("ex.gear.otherPlaceholder") }
+                TextField(text: $form.equipment) { Text(String(localized: "ex.gear.otherPlaceholder")) }
                   .focused($gearFocused)
                   .submitLabel(.done)
                   .onSubmit { Task { await save() } }
