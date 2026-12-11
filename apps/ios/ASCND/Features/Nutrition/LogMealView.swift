@@ -34,6 +34,9 @@ struct LogMealView: View {
   var start: Start = .plain
   /// Món có sẵn khi mở (14/10: "Thêm vào bữa" từ bài công thức Cộng đồng).
   var prefill: [MealLog.Food] = []
+  /// Lưu `prefill` ngay khi mở (Kiệt 11/12: chụp món xong bấm "Thêm vào bữa" là lưu luôn) — màn chỉ
+  /// hiện "Đã lưu" (đổi bữa được) rồi tự đóng.
+  var saveAtOnce = false
   /// Chữ có sẵn trong ô tìm (18/10, "Kể cho Koa": món người dùng kể mà app chưa
   /// khớp chắc — tìm sẵn để người dùng chỉ việc chọn).
   var initialQuery = ""
@@ -127,6 +130,7 @@ struct LogMealView: View {
       let l = services.makeMealLogger(userId: userId, date: date, mealType: mealType)
       logger = l
       for f in prefill { l?.add(f) }
+      if saveAtOnce, !prefill.isEmpty, let l { await save(l) }
       if !initialQuery.isEmpty { query = initialQuery }
       // Con trỏ chỉ vào được ô tìm khi ô đã có trên màn — tức là sau khi có
       // sổ (trước đó màn là vòng chờ, đặt tiêu điểm lúc ấy không làm gì).
@@ -157,6 +161,8 @@ struct LogMealView: View {
     .fullScreenCover(isPresented: $photographing) {
       ScanFoodView { foods in
         for f in foods { logger?.add(f) }
+        // Chụp xong "Thêm vào bữa" là lưu luôn (Kiệt 11/12), cùng các món đã có trong khay.
+        if let logger, !foods.isEmpty { Task { await save(logger) } }
       }
     }
     .alert(error ?? "", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {

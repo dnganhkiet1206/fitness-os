@@ -1082,6 +1082,14 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
     lần/giây để chọn vật và nắn bộ bám), vẽ theo nhịp màn hình (CADisplayLink, giảm dần theo thời gian thật, 60 / 120 Hz như
     nhau), hiện ra bằng cách co từ lớn hơn 15%, mất vật thì mờ tại chỗ; Giảm chuyển động: nhảy thẳng. **NOT RUN:** cảm giác
     mượt và pin khi bám liên tục — chờ Kiệt thử trên iPhone.
+- **Chụp món — "Thêm vào bữa" lưu luôn (11/12/2026, nhánh `claude/scan-overlay-strong`):** Kiệt báo bấm lưu thì ra màn Ghi
+  bữa trống, không cộng kcal. Lỗi (tái hiện trên simulator, log): từ thẻ Bữa ở Hôm nay, nội dung sheet ghi bữa được dựng từ
+  bản chụp cũ của view → `prefill` 0 món, khay trống (bản dựng đúng tới sau, khi sổ đã tạo). Sửa: món chờ giữ trong một lớp
+  tham chiếu (`ScannedMeal`). Theo ý Kiệt ("chụp rồi nhấn lưu là lưu luôn"): camera món ăn → "Thêm vào bữa" lưu thẳng, chỉ
+  hiện "Đã lưu bữa ăn!" (đổi bữa được) rồi tự đóng — cả từ Hôm nay lẫn màn Ghi bữa (lưu cùng món đã có trong khay). Mã vạch
+  vẫn mở màn ghi bữa để xem phần ăn.
+  - Kiểm: simulator (`ASCND_FAKE_AI=1`, ảnh thư viện) cả hai đường: lưu ngay, thẻ Bữa lên 670 kcal "Đã xong".
+  - **NOT RUN:** iPhone với camera + AI thật.
 
 ## 5. Lịch sử thay đổi sổ
 
@@ -1419,3 +1427,4 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
 - 11/12/2026 (tiếp): **Chụp món — năm nâng cấp camera** (nhánh `claude/scan-overlay-strong`): mục mới ở §4; hàm `scan-food` thêm `box` / `hints` (chưa deploy).
 - 11/12/2026 (tiếp): **Chụp món — gọn lại**: gỡ nhãn tên khi ngắm, `hints`, cắt ảnh; mục mới ở §4.
 - 11/12/2026 (tiếp): **Chụp món — sửa nhận diện trên iPhone thật** (đồ uống, ngưỡng, một khung bám mượt); mục mới ở §4.
+- 11/12/2026 (tiếp): **Chụp món — "Thêm vào bữa" lưu luôn** + sửa khay trống từ Hôm nay; mục mới ở §4.

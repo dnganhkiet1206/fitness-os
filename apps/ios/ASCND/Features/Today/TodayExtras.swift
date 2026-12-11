@@ -124,7 +124,7 @@ struct TodayExtras<Plan: View>: View {
   @State private var waterTaps = 0
   /// Tăng sau mỗi lần đọc lại ngày / ghi nhanh — Insight đọc lại theo.
   @State private var dayVersion = 0
-  /// Camera món ăn / mã vạch mở thẳng từ thẻ Bữa; món tìm được chờ ở `scannedFoods`
+  /// Camera món ăn / mã vạch mở thẳng từ thẻ Bữa; món tìm được chờ ở `scanned`
   /// tới khi camera đóng hẳn, rồi mở màn ghi bữa điền sẵn.
   /// Giờ ngủ quen cho nút "Ghi 23:00–7:00" trên thẻ Giấc ngủ.
   @State private var sleepHabit: (bed: SleepLog.Clock, wake: SleepLog.Clock)?
@@ -137,7 +137,9 @@ struct TodayExtras<Plan: View>: View {
   @State private var sleepNote: String?
   @State private var scanningFood = false
   @State private var scanningBarcode = false
-  @State private var scannedFoods: [MealLog.Food] = []
+  /// Giữ bằng tham chiếu (11/12): nội dung sheet được dựng từ một bản chụp cũ của view, đọc mảng
+  /// `@State` ở đó ra 0 món — màn ghi bữa mở với khay trống. Lớp giữ chung luôn cho số món mới nhất.
+  @State private var scanned = ScannedMeal()
   /// Tấm nhập lượng nước tuỳ chỉnh từ thẻ Nước.
   @State private var showsWaterAmount = false
   @Environment(ProfileBook.self) private var profile: ProfileBook?
@@ -315,10 +317,16 @@ struct TodayExtras<Plan: View>: View {
       }
     }
     .fullScreenCover(isPresented: $scanningFood, onDismiss: openScanned) {
-      ScanFoodView { foods in scannedFoods = foods }
+      ScanFoodView { foods in
+        scanned.foods = foods
+        scanned.saveAtOnce = true
+      }
     }
     .fullScreenCover(isPresented: $scanningBarcode, onDismiss: openScanned) {
-      ScanBarcodeView { food in scannedFoods = [food.mealFood(id: UUID().uuidString.lowercased())] }
+      ScanBarcodeView { food in
+        scanned.foods = [food.mealFood(id: UUID().uuidString.lowercased())]
+        scanned.saveAtOnce = false
+      }
     }
     .sheet(isPresented: $showsWaterAmount) {
       WaterManualSheet(unit: services.preferences.volumeUnit) { amount in
@@ -327,12 +335,13 @@ struct TodayExtras<Plan: View>: View {
       }
     }
     .sheet(item: $logging, onDismiss: {
-      scannedFoods = []
+      scanned.foods = []
+      scanned.saveAtOnce = false
       tileSource = nil
       Task { await reloadDay() }
     }) { item in
       switch item {
-      case .meal: LogMealView(userId: userId, prefill: scannedFoods).todayZoom(ifFrom: tileSource, in: zoom)
+      case .meal: LogMealView(userId: userId, prefill: scanned.foods, saveAtOnce: scanned.saveAtOnce).todayZoom(ifFrom: tileSource, in: zoom)
       case .mealPhoto: LogMealView(userId: userId, start: .photo)
       case .mealScan: LogMealView(userId: userId, start: .scan)
       case .mealManual: LogMealView(userId: userId, start: .manual)
@@ -715,7 +724,7 @@ struct TodayExtras<Plan: View>: View {
 
   /// Camera đã đóng: có món thì mở màn ghi bữa với món ấy (xem rồi Lưu).
   private func openScanned() {
-    guard !scannedFoods.isEmpty else { return }
+    guard !scanned.foods.isEmpty else { return }
     logging = .meal
   }
 
@@ -1511,4 +1520,11 @@ struct RecentAwardsCard: View {
 @MainActor
 private enum WeekCoachUITest {
   static var answers: Set<String> = []
+}
+
+/// Món camera / mã vạch chờ mở màn ghi bữa (xem `TodayExtras.scanned`).
+private final class ScannedMeal {
+  var foods: [MealLog.Food] = []
+  /// Camera món ăn: lưu luôn (Kiệt 11/12). Mã vạch: mở để xem phần ăn.
+  var saveAtOnce = false
 }
