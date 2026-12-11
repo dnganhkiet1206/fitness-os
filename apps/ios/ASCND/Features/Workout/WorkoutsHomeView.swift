@@ -562,7 +562,11 @@ struct MuscleGrid: View {
 
   var body: some View {
     let counts = MuscleGroup.counts(library.exercises)
-    let tiles = expanded ? MuscleGroup.tileOrder : Array(MuscleGroup.tileOrder.prefix(MuscleGroup.tilesCollapsed))
+    // Thu gọn (Kiệt 11/12): chỉ nhóm đã có bài, tối đa `tilesCollapsed`; thư viện chưa có bài nào thì
+    // như cũ (6 ô đầu). "Tất cả nhóm" mở đủ 10 ô.
+    let filled = MuscleGroup.tileOrder.filter { (counts[$0] ?? 0) > 0 }
+    let collapsed = Array((filled.isEmpty ? MuscleGroup.tileOrder : filled).prefix(MuscleGroup.tilesCollapsed))
+    let tiles = expanded ? MuscleGroup.tileOrder : collapsed
     VStack(alignment: .leading, spacing: DS.Spacing.sm) {
       Text(String(localized: "lib.byMuscle"))
         .font(DS.TextStyle.headline)
@@ -579,6 +583,7 @@ struct MuscleGrid: View {
           .matchedTransitionSource(id: "mg.\(g)", in: zoom)
         }
       }
+      if expanded || collapsed.count < MuscleGroup.tileOrder.count {
       Button {
         withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { expanded.toggle() }
       } label: {
@@ -591,17 +596,17 @@ struct MuscleGrid: View {
           .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
+      }
     }
     .task { if !library.loaded { await library.load() } }
   }
 
   private func tile(_ g: MuscleGroup, count: Int) -> some View {
     VStack(spacing: 6) {
-      Image(systemName: Self.symbol(g))
-        .font(.system(size: 24, weight: .semibold))
-        .foregroundStyle(WorkoutsHomeView.accent)
-        .frame(width: 48, height: 48)
-        .background(WorkoutsHomeView.accent.opacity(0.10), in: Circle())
+      MuscleMapIcon(group: g, accent: WorkoutsHomeView.accent)
+        .padding(4)
+        .frame(width: 64, height: 56)
+        .background(WorkoutsHomeView.accent.opacity(0.10), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
       Text(verbatim: g.label(lang))
         .font(DS.TextStyle.footnote.weight(.semibold))
         .foregroundStyle(DS.Color.foreground.swiftUI)
@@ -614,20 +619,5 @@ struct MuscleGrid: View {
     .frame(maxWidth: .infinity, minHeight: 116)
     .todayCard()
     .accessibilityElement(children: .combine)
-  }
-
-  static func symbol(_ g: MuscleGroup) -> String {
-    switch g {
-    case .chest: "figure.strengthtraining.traditional"
-    case .back: "figure.rower"
-    case .legs: "figure.step.training"
-    case .shoulders: "figure.arms.open"
-    case .biceps: "dumbbell.fill"
-    case .triceps: "figure.strengthtraining.functional"
-    case .abs: "figure.core.training"
-    case .glutes: "figure.cross.training"
-    case .calves: "figure.walk"
-    case .cardio: "heart.fill"
-    }
   }
 }

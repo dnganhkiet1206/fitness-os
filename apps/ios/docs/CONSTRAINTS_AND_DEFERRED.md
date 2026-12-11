@@ -1091,6 +1091,8 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
   - Kiểm: simulator (`ASCND_FAKE_AI=1`, ảnh thư viện) cả hai đường: lưu ngay, thẻ Bữa lên 670 kcal "Đã xong".
   - **NOT RUN:** iPhone với camera + AI thật.
 
+- **Thư viện bài tập — icon nhóm cơ giải phẫu + thu gọn (11/12/2026, nhánh `claude/scan-overlay-strong`):** Kiệt báo icon "không thể hiện đúng nhóm cơ" và lưới thừa. Icon SF Symbols (người chèo thuyền, đi bộ…) thay bằng `MuscleMapIcon`: bản đồ cơ trước/sau, cắt quanh vùng cơ, cơ của nhóm tô màu nhấn; Mông thêm bóng hông (Kiệt chọn "cách 2" sau mock); Tim mạch giữ trái tim. Dữ liệu đường viền cơ lấy nguyên từ `react-body-highlighter` 2.0.5 (MIT, © 2020 GV79), chép thành văn bản Swift kèm nguyên văn giấy phép ở đầu `MuscleMapIcon.swift`; không thêm thư viện vào app. Thu gọn: chỉ hiện nhóm đã có bài (tối đa 6), "Xem tất cả nhóm" mở đủ 10; thư viện trống thì như cũ. Kiểm simulator (iPhone 17 Pro Max, tiếng Việt, dữ liệu test): thu gọn 4 ô Ngực/Lưng/Chân/Vai, mở rộng đủ 10 ô đúng hình. **NOT RUN:** chế độ sáng, Dynamic Type lớn, máy thật; trang giấy phép bên thứ ba trong app chưa có (ghi công hiện chỉ trong mã nguồn — cần trước khi phát hành).
+
 ## 5. Lịch sử thay đổi sổ
 
 - 05/12/2026: thẻ Nước uống mở từ Hôm nay có nút "Đóng" ở góc trên (Kiệt: "thẻ này k có nút đóng"); kéo xuống vẫn đóng được.
@@ -1428,3 +1430,4 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
 - 11/12/2026 (tiếp): **Chụp món — gọn lại**: gỡ nhãn tên khi ngắm, `hints`, cắt ảnh; mục mới ở §4.
 - 11/12/2026 (tiếp): **Chụp món — sửa nhận diện trên iPhone thật** (đồ uống, ngưỡng, một khung bám mượt); mục mới ở §4.
 - 11/12/2026 (tiếp): **Chụp món — "Thêm vào bữa" lưu luôn** + sửa khay trống từ Hôm nay; mục mới ở §4.
+- 11/12/2026 (tiếp): **Icon nhóm cơ giải phẫu** (dữ liệu MIT react-body-highlighter) + lưới nhóm cơ chỉ hiện nhóm có bài; mục mới ở §4.
