@@ -87618,6 +87618,29 @@
           }
         }
       }
+    },
+    "nutrition.legend.upcoming": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To log"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sẽ ghi"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Por registrar"
+          }
+        }
+      }
     }
   }
 }

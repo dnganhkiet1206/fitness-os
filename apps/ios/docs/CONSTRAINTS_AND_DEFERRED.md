@@ -1006,6 +1006,11 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
     Bài của người dùng chưa có tên vi / es nên chỉ so tên gốc. Không chặn trùng ở server (hai máy cùng lúc vẫn có thể tạo hai bản).
   - **NOT RUN:** lưu với backend thật; "Lưu khay thành bữa" khi trùng (chỉ kiểm bằng test lõi); VoiceOver; cỡ chữ lớn; chế độ tối;
     thời gian tra trên iPhone thật / bản release.
+- **Dải tuần Dinh dưỡng đủ dấu (10/12/2026, Kiệt: "UI đoạn này hơi kì kì"):** trước chỉ ngày có kế hoạch ăn mới có vòng, nên
+  chưa có kế hoạch thì hôm nay + các ngày tới trống trơn, chú giải lại nói "Có kế hoạch". Giờ ngày nào cũng là ngày ghi bữa:
+  ✓ Đã ghi · ○ Sẽ ghi (hôm nay / ngày tới chưa ghi) · ◌ Chưa ghi (ngày đã qua) — đủ 7 dấu như Tập luyện.
+  - **Hạn chế:** dải không còn phân biệt ngày có / không có kế hoạch ăn (xem trong kế hoạch ăn qua dòng "Chạm vào tuần…").
+  - **NOT RUN:** VoiceOver, chế độ tối.
 
 ## 5. Lịch sử thay đổi sổ
 
