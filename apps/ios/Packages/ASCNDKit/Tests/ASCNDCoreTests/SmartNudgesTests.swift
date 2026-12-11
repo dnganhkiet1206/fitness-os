@@ -17,11 +17,11 @@ struct SmartNudgesTests {
         .object(["type": .string("sleep"), "message": .string("Ngủ sớm"), "priority": .string("weird")]),
       ])
     ])
-    private var log: [(EdgeFunction.Name, [String: JSONValue])] = []
-    var calls: [(EdgeFunction.Name, [String: JSONValue])] { lock.withLock { log } }
-    func call(_ fn: EdgeFunction.Name, body: [String: JSONValue]) async throws(EdgeFunction.Failure) -> JSONValue? {
+    private var log: [(EdgeFunction.Name, [String: JSONValue], UUID)] = []
+    var calls: [(EdgeFunction.Name, [String: JSONValue], UUID)] { lock.withLock { log } }
+    func call(_ fn: EdgeFunction.Name, body: [String: JSONValue], operationID: UUID) async throws(EdgeFunction.Failure) -> JSONValue? {
       let next: EdgeFunction.Failure? = lock.withLock {
-        log.append((fn, body))
+        log.append((fn, body, operationID))
         return failures.isEmpty ? nil : failures.removeFirst()
       }
       if let next { throw next }
@@ -107,6 +107,7 @@ struct SmartNudgesTests {
     let book = SmartNudgesBook(userId: "u", edge: edge, cache: Memory())
     await book.load(date: Self.today, lang: "en", stamp: "---", tzOffset: 0)
     #expect(edge.calls.count == 2)
+    #expect(edge.calls[0].2 == edge.calls[1].2, "retry tự động giữ logical operation ID")
     guard case .ready = book.phase else {
       Issue.record("thử lại không thành")
       return

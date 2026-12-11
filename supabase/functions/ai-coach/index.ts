@@ -205,7 +205,7 @@ serve(async (req) => {
       return refusalStream(l, corsHeaders, HOSTILE_REFUSAL[l]);
     }
 
-    const gate = await aiGate(supabase, "ai-coach", userId, req);
+    const gate = await aiGate(supabase, "ai-coach", userId, req, body);
     reservation = gate;
     if (gate.status === "denied") return quotaExceeded();
     if (gate.status === "duplicate" || gate.status === "conflict") return json({ error: "duplicate_operation" }, 409);

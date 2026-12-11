@@ -162,7 +162,7 @@ serve(async (req) => {
       return json({ error: "Ảnh quá lớn. Vui lòng chụp lại." }, 413);
     }
 
-    const gate = await aiGate(supabase, "scan-food", userId, req);
+    const gate = await aiGate(supabase, "scan-food", userId, req, body);
     reservation = gate;
     if (gate.status === "denied") return quotaExceeded();
     if (gate.status === "duplicate" || gate.status === "conflict") return json({ error: "duplicate_operation" }, 409);

@@ -6,7 +6,7 @@
   /// mở app với `ASCND_FAKE_AI=1` (xem `AppServices.makeEdgeCaller`). Để chụp
   /// và thử giao diện khi project Supabase chưa deploy edge function.
   struct FakeAIEdgeCaller: EdgeCaller {
-    func call(_ fn: EdgeFunction.Name, body: [String: JSONValue]) async throws(EdgeFunction.Failure) -> JSONValue? {
+    func call(_ fn: EdgeFunction.Name, body: [String: JSONValue], operationID: UUID) async throws(EdgeFunction.Failure) -> JSONValue? {
       try? await Task.sleep(for: .seconds(1.2))
       switch fn {
       case .scanFood:

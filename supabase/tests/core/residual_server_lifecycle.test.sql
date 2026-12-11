@@ -23,14 +23,14 @@ BEGIN
   -- Expired reservation reconciles opportunistically on the next reserve:
   -- uncertain + anomaly + ledger, hold kept (never auto-refund).
   SELECT * INTO r FROM public.reserve_ai_operation(
-    'd3000000-0000-4000-8000-000000000001', 'ai-coach', 'd3-key-0000000000001');
+    'd3000000-0000-4000-8000-000000000001', 'ai-coach', 'd3-key-0000000000001', repeat('a',64));
   ASSERT r.status = 'reserved' AND r.gate = 'overage', 'D3 reserve setup';
   v_old := r.reservation_id;
   UPDATE public.ai_credit_reservations SET expires_at = now() - interval '1 minute'
    WHERE id = v_old;
   -- Replay of the expired key reports duplicate_uncertain, not reserved.
   SELECT * INTO r FROM public.reserve_ai_operation(
-    'd3000000-0000-4000-8000-000000000001', 'ai-coach', 'd3-key-0000000000001');
+    'd3000000-0000-4000-8000-000000000001', 'ai-coach', 'd3-key-0000000000001', repeat('a',64));
   ASSERT r.status = 'duplicate_uncertain' AND r.reservation_id = v_old,
     'D3 expired replay reconciled before duplicate check, got ' || r.status;
   ASSERT (SELECT status = 'uncertain' AND anomaly AND error_code = 'reservation_expired'
@@ -45,7 +45,7 @@ BEGIN
     'D3 reconcile ledger entry once';
   -- A second reserve does not double-ledger the same reservation.
   SELECT * INTO r FROM public.reserve_ai_operation(
-    'd3000000-0000-4000-8000-000000000001', 'ai-coach', 'd3-key-0000000000001');
+    'd3000000-0000-4000-8000-000000000001', 'ai-coach', 'd3-key-0000000000001', repeat('a',64));
   ASSERT (SELECT count(*) = 1 FROM public.ai_credit_ledger
            WHERE reservation_id = v_old AND event_type = 'uncertain'),
     'D3 reconcile idempotent';
@@ -58,7 +58,7 @@ BEGIN
          'reserved', now() - interval '1 hour' + (g || ' seconds')::interval
     FROM generate_series(1, 25) g;
   SELECT * INTO r FROM public.reserve_ai_operation(
-    'd3000000-0000-4000-8000-000000000002', 'ai-log-parse', 'd3-key-0000000000002');
+    'd3000000-0000-4000-8000-000000000002', 'ai-log-parse', 'd3-key-0000000000002', repeat('a',64));
   ASSERT r.status = 'reserved', 'D3 bounded reconcile reserve succeeds';
   ASSERT (SELECT count(*) = 20 FROM public.ai_credit_reservations
            WHERE user_id = 'd3000000-0000-4000-8000-000000000002'

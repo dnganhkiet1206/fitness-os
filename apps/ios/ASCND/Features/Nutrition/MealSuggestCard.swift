@@ -199,7 +199,7 @@ struct MealSuggestCard: View {
       tzOffsetMinutes: -TimeZone.current.secondsFromGMT() / 60)
     work = Task {
       do throws(EdgeFunction.Failure) {
-        let reply = try await edge.call(.mealSuggest, body: body)
+        let reply = try await edge.call(.mealSuggest, body: body, operationID: UUID())
         guard !Task.isCancelled else { return }
         state = .loaded(AIFood.suggestions(reply))
       } catch {

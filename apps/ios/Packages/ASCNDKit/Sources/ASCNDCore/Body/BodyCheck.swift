@@ -136,7 +136,7 @@ public final class BodyChecksBook {
     if let heightCm { body["height_cm"] = .number(heightCm) }
     if let weightKg { body["weight_kg"] = .number(weightKg) }
     do throws(EdgeFunction.Failure) {
-      let reply = try await edge.call(.bodyCheck, body: body)
+      let reply = try await edge.call(.bodyCheck, body: body, operationID: UUID())
       guard reply?["ok"]?.boolValue == true else { return .notBody }
       guard let row = reply?["check"], let r = BodyCheck.result(row) else { return .failed(.unknown) }
       results[r.photoId] = r

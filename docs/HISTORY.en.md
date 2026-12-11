@@ -36,7 +36,7 @@ product readiness — see `apps/ios/docs/CONSTRAINTS_AND_DEFERRED.md` §0.
 | Local storage | `apps/ios/Packages/ASCNDStore` | SQLite (GRDB), offline-first outbox |
 | Backend client | `apps/ios/Packages/ASCNDBackend` | Supabase (auth, PostgREST, Edge Functions) |
 | Watch app, widgets, Live Activities | `apps/ios/ASCNDWatch`, `apps/ios/ASCNDWidgets` | Set logging and rest timer on the watch |
-| Database | `supabase/migrations` (115 files) | Row-level security on every user table |
+| Database | `supabase/migrations` (117 files) | Row-level security on every user table |
 | SQL tests | `supabase/tests` (43 suites) + mutation runners | Every migration rule has a "break it and the test goes red" case |
 | Edge Functions (Deno) | `supabase/functions` (12) | AI coach and reviews (Gemini via `ASCND_AI_*`), food scan, body check, purchases, account deletion |
 | 3D exercise guides | `docs/exercise-visual-system`, Motion Kit pipeline | Owned motion data (no CMU/Mixamo), rendered to USDZ |

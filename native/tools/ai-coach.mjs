@@ -235,7 +235,7 @@ for (const [name, kind] of AI) {
      Luật này khớp `claimCall` nguyên văn. Cổng đổi sang `aiGate` để diễn tả ba
      trạng thái (trong hạn mức / vượt-nhưng-có-ví / hết) thay vì hai, và luật đỏ
      dù việc đếm không đổi một chút nào. Lần thứ mười trong repo này. */
-  if (!new RegExp(`(claimCall|aiGate)\\(supabase, "${kind}", userId, req\\)`).test(src)) {
+  if (!new RegExp(`(claimCall|aiGate)\\(supabase, "${kind}", userId, req, body\\)`).test(src)) {
     problems.push(`${name}: không trừ hạn mức dưới đúng tên '${kind}' — một lời gọi không đếm là một hoá đơn không trần`);
   }
   /* The caller comes from the token. A user id in the body is a user id

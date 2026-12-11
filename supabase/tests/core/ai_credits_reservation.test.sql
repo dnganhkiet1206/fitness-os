@@ -27,7 +27,7 @@ DO $$
 DECLARE r record; r2 record; v_id uuid;
 BEGIN
   SELECT * INTO r FROM public.reserve_ai_operation(
-    'd2000000-0000-4000-8000-000000000001', 'ai-coach', 'd2a-key-000000000001');
+    'd2000000-0000-4000-8000-000000000001', 'ai-coach', 'd2a-key-000000000001', repeat('a',64));
   ASSERT r.status = 'reserved' AND r.gate = 'overage' AND r.reserved_tokens = 32768,
     'D2A overage reserve cap';
   v_id := r.reservation_id;
@@ -36,13 +36,22 @@ BEGIN
     'D2A reserve moves available to reserved';
 
   SELECT * INTO r2 FROM public.reserve_ai_operation(
-    'd2000000-0000-4000-8000-000000000001', 'ai-coach', 'd2a-key-000000000001');
+    'd2000000-0000-4000-8000-000000000001', 'ai-coach', 'd2a-key-000000000001', repeat('a',64));
   ASSERT r2.status = 'duplicate_reserved' AND r2.reservation_id = v_id, 'D2A duplicate key';
   SELECT * INTO r2 FROM public.reserve_ai_operation(
-    'd2000000-0000-4000-8000-000000000001', 'ai-log-parse', 'd2a-key-000000000001');
+    'd2000000-0000-4000-8000-000000000001', 'ai-log-parse', 'd2a-key-000000000001', repeat('a',64));
   ASSERT r2.status = 'conflict', 'D2A key reused for another kind';
   SELECT * INTO r2 FROM public.reserve_ai_operation(
-    'd2000000-0000-4000-8000-000000000001', 'ai-coach', 'd2a-key-000000000002');
+    'd2000000-0000-4000-8000-000000000001', 'ai-coach', 'd2a-key-000000000001', repeat('b',64));
+  ASSERT r2.status = 'conflict' AND r2.reservation_id = v_id,
+    'PR B key reused for another payload';
+  ASSERT (SELECT anomaly FROM public.ai_credit_reservations WHERE id = v_id),
+    'PR B payload conflict flagged anomaly';
+  SELECT * INTO r2 FROM public.reserve_ai_operation(
+    'd2000000-0000-4000-8000-000000000001', 'ai-coach', 'd2a-key-000000000099', 'not-a-fingerprint');
+  ASSERT r2.status = 'denied', 'PR B malformed fingerprint denied';
+  SELECT * INTO r2 FROM public.reserve_ai_operation(
+    'd2000000-0000-4000-8000-000000000001', 'ai-coach', 'd2a-key-000000000002', repeat('a',64));
   ASSERT r2.status = 'denied', 'D2A second overage exceeds available balance';
   ASSERT (SELECT calls = 61 FROM public.ai_usage
            WHERE user_id = 'd2000000-0000-4000-8000-000000000001' AND kind = 'ai-coach'
@@ -63,7 +72,7 @@ BEGIN
 
   -- Known failure releases hold and quota.
   SELECT * INTO r FROM public.reserve_ai_operation(
-    'd2000000-0000-4000-8000-000000000002', 'ai-coach', 'd2a-key-000000000003');
+    'd2000000-0000-4000-8000-000000000002', 'ai-coach', 'd2a-key-000000000003', repeat('a',64));
   ASSERT r.status = 'reserved', 'D2A release setup';
   ASSERT public.release_ai_operation(r.reservation_id,
     'd2000000-0000-4000-8000-000000000002', 'known_failed', 'provider_rejected') = 'released',
@@ -81,7 +90,7 @@ BEGIN
 
   -- Uncertain keeps hold; later trusted usage can settle it.
   SELECT * INTO r FROM public.reserve_ai_operation(
-    'd2000000-0000-4000-8000-000000000002', 'ai-coach', 'd2a-key-000000000004');
+    'd2000000-0000-4000-8000-000000000002', 'ai-coach', 'd2a-key-000000000004', repeat('a',64));
   ASSERT public.release_ai_operation(r.reservation_id,
     'd2000000-0000-4000-8000-000000000002', 'uncertain', 'timeout') = 'uncertain',
     'D2A uncertain transition';
@@ -100,7 +109,7 @@ BEGIN
   UPDATE public.ai_credits SET tokens_remaining = 40000, tokens_reserved = 0
    WHERE user_id = 'd2000000-0000-4000-8000-000000000002';
   SELECT * INTO r FROM public.reserve_ai_operation(
-    'd2000000-0000-4000-8000-000000000002', 'ai-coach', 'd2a-key-000000000005');
+    'd2000000-0000-4000-8000-000000000002', 'ai-coach', 'd2a-key-000000000005', repeat('a',64));
   UPDATE public.ai_credit_reservations SET expires_at = now() - interval '1 minute'
    WHERE id = r.reservation_id;
   ASSERT public.reconcile_expired_ai_reservations(10) >= 1, 'D2A reconcile expired';
@@ -109,12 +118,22 @@ BEGIN
   ASSERT (SELECT tokens_reserved = 32768 FROM public.ai_credits
            WHERE user_id = 'd2000000-0000-4000-8000-000000000002'),
     'D2A reconcile does not refund';
+
+  -- Legacy NULL fingerprint cannot be guessed identical on replay.
+  INSERT INTO public.ai_credit_reservations
+    (user_id, idempotency_key, kind, gate, reserved_tokens, settled_tokens,
+     charged_tokens, status, settled_at)
+  VALUES ('d2000000-0000-4000-8000-000000000002', 'legacy-key-000000001',
+          'ai-coach', 'ok', 0, 0, 0, 'settled', now());
+  SELECT * INTO r2 FROM public.reserve_ai_operation(
+    'd2000000-0000-4000-8000-000000000002', 'ai-coach', 'legacy-key-000000001', repeat('a',64));
+  ASSERT r2.status = 'conflict', 'PR B legacy NULL fingerprint conflicts';
 END $$;
 
 -- Clients cannot call accounting or legacy debit RPCs.
 DO $$ DECLARE f text; BEGIN
   FOREACH f IN ARRAY ARRAY[
-    'public.reserve_ai_operation(uuid,text,text)',
+    'public.reserve_ai_operation(uuid,text,text,text)',
     'public.settle_ai_operation(uuid,uuid,bigint,text)',
     'public.release_ai_operation(uuid,uuid,text,text)',
     'public.reconcile_expired_ai_reservations(integer)',

@@ -30,7 +30,7 @@ END $$;
 -- Phase D.2-A accounting/legacy debit RPCs are service-role only.
 DO $$ DECLARE f text; BEGIN
   FOREACH f IN ARRAY ARRAY[
-    'public.reserve_ai_operation(uuid,text,text)',
+    'public.reserve_ai_operation(uuid,text,text,text)',
     'public.settle_ai_operation(uuid,uuid,bigint,text)',
     'public.release_ai_operation(uuid,uuid,text,text)',
     'public.reconcile_expired_ai_reservations(integer)',
