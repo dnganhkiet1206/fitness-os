@@ -313,7 +313,7 @@ struct ScanFoodView: View {
         VStack(alignment: .leading, spacing: DS.Spacing.lg) {
           header(img, kept)
           if rows.isEmpty {
-            emptyResult
+            emptyResult(img)
           } else {
             VStack(alignment: .leading, spacing: 2) {
               HStack(alignment: .firstTextBaseline) {
@@ -349,16 +349,54 @@ struct ScanFoodView: View {
     .ascndPage()
   }
 
-  private var emptyResult: some View {
-    VStack(spacing: DS.Spacing.sm) {
-      Text(String(localized: "sf.empty.title")).font(DS.TextStyle.headline)
-      Text(mode == .food ? String(localized: "sf.empty.hint") : String(localized: "sf.empty.hint.label"))
-        .font(DS.TextStyle.footnote)
-        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-        .multilineTextAlignment(.center)
+  /// Không nhận ra món (Kiệt 11/12: "sửa UI phần này"): icon trong vòng màu bữa, tiêu đề, gợi ý,
+  /// rồi lối thoát ngay trong thẻ — chụp món thì "Đọc nhãn dinh dưỡng" chạy lại CÙNG ảnh ở chế độ
+  /// nhãn (đồ đóng gói), không bắt chụp lại. Chụp lại là nút chính ở đáy.
+  private func emptyResult(_ img: UIImage) -> some View {
+    let meal = MascotRoomView.signalColor(.meal)
+    return VStack(spacing: DS.Spacing.md) {
+      ZStack {
+        Circle().fill(meal.opacity(0.14))
+        Image(systemName: mode == .food ? "fork.knife" : "doc.text.magnifyingglass")
+          .font(.system(size: 24, weight: .semibold))
+          .foregroundStyle(meal)
+        Image(systemName: "questionmark.circle.fill")
+          .font(.system(size: 20, weight: .bold))
+          .symbolRenderingMode(.palette)
+          .foregroundStyle(.white, meal)
+          .background(Circle().fill(DS.Color.background.swiftUI).padding(-2))
+          .offset(x: 22, y: 22)
+      }
+      .frame(width: 64, height: 64)
+      .accessibilityHidden(true)
+      VStack(spacing: 6) {
+        Text(String(localized: "sf.empty.title"))
+          .font(DS.TextStyle.title2)
+          .accessibilityAddTraits(.isHeader)
+        Text(mode == .food ? String(localized: "sf.empty.hint") : String(localized: "sf.empty.hint.label"))
+          .font(DS.TextStyle.body)
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+          .multilineTextAlignment(.center)
+          .fixedSize(horizontal: false, vertical: true)
+      }
+      if mode == .food {
+        Button {
+          mode = .label
+          analyze(img)
+        } label: {
+          Label(String(localized: "sf.empty.tryLabel"), systemImage: "barcode.viewfinder")
+            .font(DS.TextStyle.headline)
+            .foregroundStyle(meal)
+            .frame(maxWidth: .infinity, minHeight: 48)
+            .background(meal.opacity(0.14), in: Capsule())
+        }
+        .buttonStyle(TodayPressStyle())
+        .accessibilityIdentifier("sf.empty.tryLabel")
+      }
     }
     .frame(maxWidth: .infinity)
-    .padding(DS.Spacing.lg)
+    .padding(.horizontal, DS.Spacing.lg)
+    .padding(.vertical, DS.Spacing.xl)
     .todayCard()
   }
 
@@ -370,7 +408,8 @@ struct ScanFoodView: View {
     let p = foods.reduce(0) { $0 + $1.protein }
     let c = foods.reduce(0) { $0 + $1.carbs }
     let f = foods.reduce(0) { $0 + $1.fat }
-    return photo(img, height: rows.isEmpty ? 160 : 210)
+    // Ảnh đủ lớn để nhìn ra món đã chụp (Kiệt 11/12), gần bằng lúc đang phân tích (380): không co lại còn 160–210.
+    return photo(img, height: 340)
       .overlay(alignment: .bottomLeading) {
         if !rows.isEmpty {
           VStack(alignment: .leading, spacing: 2) {
@@ -652,10 +691,22 @@ struct ScanFoodView: View {
         // đặt tên cho "thêm món đã quét" trong bảng §3 nên dùng dạng chọn-rung.
         .dsHaptic(trigger: addedTick) { _, _ in .success }
       }
-      Button(String(localized: "sf.retake")) { retake() }
-        .font(DS.TextStyle.headline)
-        .foregroundStyle(DS.Color.foreground.swiftUI)
-        .frame(maxWidth: .infinity, minHeight: 44)
+      if rows.isEmpty {
+        // Không có món nào để thêm: Chụp lại là việc chính, nên là nút đặc (trước: chữ trơn trên thanh trống).
+        Button { retake() } label: {
+          Label(String(localized: "sf.retake"), systemImage: "camera.fill")
+            .font(DS.TextStyle.headline)
+            .foregroundStyle(.white)
+            .frame(maxWidth: .infinity, minHeight: 52)
+            .background(MascotRoomView.signalColor(.meal), in: Capsule())
+        }
+        .buttonStyle(TodayPressStyle())
+      } else {
+        Button(String(localized: "sf.retake")) { retake() }
+          .font(DS.TextStyle.headline)
+          .foregroundStyle(DS.Color.foreground.swiftUI)
+          .frame(maxWidth: .infinity, minHeight: 44)
+      }
     }
     .padding(.horizontal, DS.Spacing.md)
     .padding(.vertical, DS.Spacing.sm)
@@ -666,7 +717,7 @@ struct ScanFoodView: View {
 
   private func failed(_ img: UIImage, _ message: String) -> some View {
     VStack(spacing: DS.Spacing.md) {
-      photo(img, height: 200)
+      photo(img, height: 340)
       Image(systemName: "exclamationmark.triangle")
         .font(.title)
         .foregroundStyle(DS.Color.destructive.swiftUI)

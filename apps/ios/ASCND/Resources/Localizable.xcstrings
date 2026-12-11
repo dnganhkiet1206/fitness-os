@@ -54476,6 +54476,29 @@
         }
       }
     },
+    "sf.empty.tryLabel": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read the nutrition label instead"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leer la etiqueta nutricional"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đọc nhãn dinh dưỡng thay vào"
+          }
+        }
+      }
+    },
     "sf.empty.title": {
       "extractionState": "manual",
       "localizations": {
@@ -54505,19 +54528,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Try closer and brighter — or switch to Nutrition label for packaged food."
+            "value": "Try again closer, with more light. Packaged food? Read its label."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Thử chụp gần hơn, đủ sáng — hoặc chuyển sang Nhãn dinh dưỡng với đồ đóng gói."
+            "value": "Thử chụp gần hơn, đủ sáng. Đồ đóng gói thì đọc nhãn."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Prueba más cerca y con más luz, o cambia a Etiqueta nutricional para envasados."
+            "value": "Prueba más cerca y con más luz. ¿Envasado? Lee su etiqueta."
           }
         }
       }

@@ -1034,6 +1034,11 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
   `DetailSheet` (tổng kcal + macro, danh sách món, hàng nút Thêm món / Chia sẻ / Xoá bữa ghim ở đáy). Kcal thành số riêng bên
   phải. **Hạn chế:** hoàn tác từ icon khung bữa chưa làm hàng Ghi nhanh tắt dấu "đã ghi" ngay (cập nhật khi trang đọc lại).
   **NOT RUN:** VoiceOver, cỡ chữ lớn, chế độ tối, backend thật khi mất mạng.
+- **Chụp món — "Không nhận ra món" làm lại, ảnh lớn hơn (11/12/2026, nhánh `claude/scan-overlay-strong`, Kiệt: "sửa UI phần này",
+  "thẻ đã chụp đồ ăn phải rộng ra"):** thẻ rỗng có icon trong vòng màu bữa, tiêu đề lớn, gợi ý ngắn; chụp món thì có nút "Đọc nhãn
+  dinh dưỡng thay vào" chạy lại CÙNG ảnh ở chế độ nhãn; "Chụp lại" thành nút cam đặc khi không có món. Ảnh ở màn kết quả và màn lỗi
+  cao 340 pt (trước 160–210). Kiểm: simulator sáng + tối (móc DEBUG tạm, đã gỡ); cài iPhone. **NOT RUN:** gọi AI thật với ảnh không
+  nhận ra món trên iPhone; nút đọc nhãn với backend thật; VoiceOver; cỡ chữ lớn.
 
 ## 5. Lịch sử thay đổi sổ
 
