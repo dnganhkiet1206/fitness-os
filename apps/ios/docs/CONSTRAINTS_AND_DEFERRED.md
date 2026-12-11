@@ -1067,6 +1067,11 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
     simulator: màn kết quả với dữ liệu giả có `box` — chấm, khung sáng, hàng sáng; cổng i18n / motion / plural xanh.
   - **NOT RUN:** camera thật (nhãn trên món, đèn, tối, sẵn sàng) — cần Kiệt thử trên iPhone; model thật trả `box`;
     `scan-food-boundary.mjs` trên máy; VoiceOver.
+- **Chụp món — gọn lại (11/12/2026, nhánh `claude/scan-overlay-strong`, Kiệt: "bỏ mấy cái thừa đi"):** ~~① nhãn tên món
+  khi ngắm~~ (Vision chung, dễ sai với món Việt, có thể khác tên AI trả), ~~gửi nhãn Vision (`hints`) cho AI~~ (chưa có số
+  đo chứng minh giúp được, có thể kéo AI sai — gỡ cả ở app lẫn hàm), ~~cắt ảnh quanh món trước khi gửi~~ (có thể cắt mất món
+  phụ; chưa đo trước / sau), ~~"thấy N món"~~ (chip chỉ còn "Sẵn sàng chụp"). Giữ: khung góc bám món, tự lấy nét vào món,
+  chạm để lấy nét, đèn pin, báo tối / đang lấy nét, viền nút chụp xanh, ⑤ số món trên ảnh kết quả (`box`, chờ deploy).
 
 ## 5. Lịch sử thay đổi sổ
 
@@ -1402,3 +1407,4 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
 - 11/12/2026: **Thẻ cả app bỏ Liquid Glass (đo giật trên iPhone), Training load + Biometrics sang Hôm nay, Bữa ăn hôm nay hoàn tác / sheet chi tiết / số lần ghi** (nhánh `claude/scan-overlay-strong`): ba mục mới ở §4.
 - 11/12/2026 (tiếp): **Chụp món — hướng A cho "Không nhận ra món"; nhận diện món trên máy, chạm để lấy nét, cắt ảnh quanh món** (nhánh `claude/scan-overlay-strong`): hai mục ở §4.
 - 11/12/2026 (tiếp): **Chụp món — năm nâng cấp camera** (nhánh `claude/scan-overlay-strong`): mục mới ở §4; hàm `scan-food` thêm `box` / `hints` (chưa deploy).
+- 11/12/2026 (tiếp): **Chụp món — gọn lại**: gỡ nhãn tên khi ngắm, `hints`, cắt ảnh; mục mới ở §4.

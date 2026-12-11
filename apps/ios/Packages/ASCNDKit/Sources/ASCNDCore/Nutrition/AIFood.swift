@@ -24,9 +24,7 @@ public enum AIFood {
   /// function ignores the field.
   ///
   /// Thân yêu cầu; `note` là lời người dùng sửa cho AI khi phân tích lại.
-  public static func scanBody(
-    imageBase64: String, lang: String, mode: ScanMode, note: String? = nil, hints: [String] = []
-  )
+  public static func scanBody(imageBase64: String, lang: String, mode: ScanMode, note: String? = nil)
     -> [String: JSONValue]
   {
     var body: [String: JSONValue] = [
@@ -34,10 +32,6 @@ public enum AIFood {
     ]
     let trimmed = (note ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
     if !trimmed.isEmpty { body["note"] = .string(String(trimmed.prefix(maxNoteChars))) }
-    // On-device Vision labels, food mode only (the function ignores them elsewhere and drops
-    // anything that is not a plain taxonomy word). Nhãn Vision trên máy, gợi ý yếu cho AI.
-    let words = Array(hints.prefix(8))
-    if mode == .food, !words.isEmpty { body["hints"] = .array(words.map(JSONValue.string)) }
     return body
   }
 

@@ -2,7 +2,7 @@ import { callAI } from "../_shared/ai.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
 import { aiGate, aiPayload, corsHeaders, json, opaque, postOnly, quotaExceeded, readJsonBody, readResponseTextCapped, markProviderOutcome, providerAttemptRecorder, releaseHandlerFailure, releaseProviderFailure, requireUser, toolArgs } from "../_shared/guard.ts";
-import { cleanBox, cleanHints } from "./box.ts";
+import { cleanBox } from "./box.ts";
 
 /** Output ceiling — the reply is a small JSON object, never prose. */
 const MAX_TOKENS = 1500;
@@ -159,7 +159,6 @@ serve(async (req) => {
     const lang = body?.lang === "en" ? "en" : "vi";
     const mode = MODES.has(body?.mode) ? (body.mode as string) : "food";
     const note = cleanNote(body?.note);
-    const hints = mode === "food" ? cleanHints(body?.hints) : [];
 
     if (!image_base64) return json({ error: "No image provided" }, 400);
     if (image_base64.length > MAX_IMAGE_CHARS) {
@@ -276,10 +275,7 @@ ${
                 {
                   type: "text",
                   text: (userPromptByMode[mode || 'food'] || userPromptByMode.food) +
-                    (note ? `\n\nNote from the person about this meal: «${note}»` : "") +
-                    (hints.length
-                      ? `\n\nAn on-device image classifier (generic, often wrong about specific dishes) tagged this photo: ${hints.join(", ")}. Use it only as a weak hint; trust what you see.`
-                      : ""),
+                    (note ? `\n\nNote from the person about this meal: «${note}»` : ""),
                 },
               ],
             },

@@ -18,18 +18,3 @@ export function cleanBox(raw: unknown): { x: number; y: number; w: number; h: nu
   const r = (v: number) => Math.round(v * 1000) / 1000;
   return { x: r(x), y: r(y), w: r(w), h: r(h) };
 }
-
-/** On-device detector labels the app may send (Apple Vision taxonomy words), at most eight. */
-const MAX_HINTS = 8;
-export function cleanHints(raw: unknown): string[] {
-  if (!Array.isArray(raw)) return [];
-  const out: string[] = [];
-  for (const h of raw) {
-    if (typeof h !== "string") continue;
-    const w = h.trim().toLowerCase();
-    if (!/^[a-z][a-z_]{1,23}$/.test(w) || out.includes(w)) continue;
-    out.push(w);
-    if (out.length >= MAX_HINTS) break;
-  }
-  return out;
-}

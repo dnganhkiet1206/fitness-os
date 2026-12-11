@@ -63,13 +63,6 @@ struct AIFoodTests {
     #expect(AIFood.scannedItems(.object(["items": .string("x")])).isEmpty)
   }
 
-  @Test func scanBodySendsHintsOnlyInFoodMode() {
-    let food = AIFood.scanBody(imageBase64: "a", lang: "vi", mode: .food, hints: ["rice", "meat"])
-    #expect(food["hints"] == .array([.string("rice"), .string("meat")]))
-    #expect(AIFood.scanBody(imageBase64: "a", lang: "vi", mode: .label, hints: ["rice"])["hints"] == nil)
-    #expect(AIFood.scanBody(imageBase64: "a", lang: "vi", mode: .food)["hints"] == nil)
-  }
-
   @Test func scannedItemsReadABoxClippedIntoThePhoto() throws {
     let body: JSONValue = .object([
       "items": .array([

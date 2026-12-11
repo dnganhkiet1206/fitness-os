@@ -39,8 +39,6 @@ struct ScanFoodView: View {
   @State private var lockedAtOpen: Bool?
   @State private var picked: PhotosPickerItem?
   @State private var shutter = CameraShutter()
-  /// Nhãn Vision của ảnh đang xem (gợi ý yếu gửi kèm AI).
-  @State private var hints: [String] = []
   /// Món đang được làm sáng (chạm chấm số trên ảnh, hoặc số trong hàng).
   @State private var spotlight: String?
   @State private var rows: [Row] = []
@@ -134,9 +132,7 @@ struct ScanFoodView: View {
       picked = nil
       Task {
         if let data = try? await item.loadTransferable(type: Data.self), let img = UIImage(data: data) {
-          let food = mode == .food
-          let ready = await Task.detached(priority: .userInitiated) { FoodSpotter.prepare(img, crop: food) }.value
-          analyze(ready.image, hints: ready.hints)
+          analyze(img)
         }
       }
     }
@@ -171,11 +167,11 @@ struct ScanFoodView: View {
     .onChange(of: mode, initial: true) { _, m in shutter.foodMode = m == .food }
   }
 
-  /// Ngắm đã sẵn sàng chụp: thấy đồ ăn và không tối quá (viền nút chụp xanh, mock ④).
+  /// Ngắm đã sẵn sàng chụp: thấy đồ ăn và không tối quá (viền nút chụp xanh).
   private var ready: Bool { mode == .food && shutter.spot?.food == true && shutter.spot?.dark == false }
 
-  /// Một dòng trạng thái khi ngắm (Kiệt 11/12, mock ③④): tối quá → mời bật đèn (chạm để bật); thấy món →
-  /// "Sẵn sàng — thấy N món"; đang lấy nét; chưa thấy món; trước khung đầu tiên thì nhắc chạm để lấy nét.
+  /// Một dòng trạng thái khi ngắm (Kiệt 11/12): tối quá → mời bật đèn (chạm để bật); thấy món → "Sẵn sàng
+  /// chụp"; đang lấy nét; chưa thấy món; trước khung đầu tiên thì nhắc chạm để lấy nét.
   private var spotChip: some View {
     let spot = shutter.spot
     let green = DS.Color.readinessGreen.swiftUI
@@ -184,7 +180,7 @@ struct ScanFoodView: View {
       if spot?.dark == true {
         ("sun.min.fill", String(localized: shutter.hasTorch ? "sf.spot.dark.torch" : "sf.spot.dark"), yellow)
       } else if let spot, spot.food {
-        ("checkmark.circle.fill", String(localized: "sf.spot.ready \(max(spot.dishes.count, 1))"), green)
+        ("checkmark.circle.fill", String(localized: "sf.spot.ready"), green)
       } else if shutter.focusing {
         ("scope", String(localized: "sf.spot.focusing"), .white)
       } else if spot != nil {
@@ -274,7 +270,7 @@ struct ScanFoodView: View {
       }
       .frame(maxWidth: .infinity)
       Button {
-        Task { if let shot = await shutter.take() { analyze(shot.image, hints: shot.hints) } }
+        Task { if let img = await shutter.take() { analyze(img) } }
       } label: {
         ZStack {
           Circle().fill(.white).frame(width: 66, height: 66)
@@ -968,10 +964,7 @@ struct ScanFoodView: View {
   }
 
   /// Gửi ảnh cho `scan-food`; `note` là lời sửa khi phân tích lại cùng ảnh.
-  /// `hints`: nhãn Vision trên máy của ảnh (chỉ chế độ chụp món), giữ lại cho lần phân tích lại cùng ảnh.
-  private func analyze(_ img: UIImage, note: String? = nil, hints: [String]? = nil) {
-    if let hints { self.hints = hints }
-    let hints = mode == .food ? self.hints : []
+  private func analyze(_ img: UIImage, note: String? = nil) {
     work?.cancel()
     phase = .analyzing(img)
     let mode = mode
@@ -987,7 +980,7 @@ struct ScanFoodView: View {
         return
       }
       do throws(EdgeFunction.Failure) {
-        let body = try await edge.call(.scanFood, body: AIFood.scanBody(imageBase64: b64, lang: lang, mode: mode, note: note, hints: hints), operationID: UUID())
+        let body = try await edge.call(.scanFood, body: AIFood.scanBody(imageBase64: b64, lang: lang, mode: mode, note: note), operationID: UUID())
         guard !Task.isCancelled else { return }
         rows = AIFood.scannedItems(body).map { Row(item: $0) }
         editing = nil
@@ -1044,7 +1037,7 @@ struct ScanFoodView: View {
   var torchOn = false
   /// Camera đang lấy nét (sau một lần chạm / tự lấy nét vào món).
   var focusing = false
-  /// Chế độ chụp món: bật nhận diện, tự lấy nét vào món, cắt ảnh quanh món khi chụp. Nhãn dinh dưỡng: tắt.
+  /// Chế độ chụp món: bật nhận diện và tự lấy nét vào món. Nhãn dinh dưỡng: tắt.
   @ObservationIgnored var foodMode = true {
     didSet {
       camera?.spotting = foodMode
@@ -1052,7 +1045,7 @@ struct ScanFoodView: View {
     }
   }
 
-  func take() async -> (image: UIImage, hints: [String])? { await camera?.capture(food: foodMode) }
+  func take() async -> UIImage? { await camera?.capture() }
 
   func toggleTorch() {
     torchOn.toggle()
@@ -1080,9 +1073,8 @@ private struct CameraPreview: UIViewControllerRepresentable {
 }
 
 /// Camera sau, chụp ảnh tĩnh (`AVCapturePhotoOutput`). Chế độ chụp món (11/12, Kiệt): khung hình
-/// xem trước qua `FoodSpotter` (Vision, trên máy) — khung góc cam và nhãn tên bám theo từng món, tự
-/// lấy nét vào món lớn nhất; chạm vào đâu thì lấy nét / đo sáng ở đó (ô vàng như app Camera); ảnh
-/// chụp được cắt quanh món và kèm nhãn làm gợi ý cho AI.
+/// xem trước qua `FoodSpotter` (Vision, trên máy) — khung góc cam bám theo món, tự lấy nét vào món
+/// lớn nhất; chạm vào đâu thì lấy nét / đo sáng ở đó (ô vàng như app Camera). Ảnh gửi AI giữ nguyên.
 final class CameraController: UIViewController, AVCapturePhotoCaptureDelegate {
   private let session = AVCaptureSession()
   private let output = AVCapturePhotoOutput()
@@ -1094,8 +1086,6 @@ final class CameraController: UIViewController, AVCapturePhotoCaptureDelegate {
   private var focusWatch: NSKeyValueObservation?
   /// Khung góc quanh các món đang thấy.
   private let brackets = CAShapeLayer()
-  /// Nhãn tên món (tối đa 3), đặt trên mép trên khung của món.
-  private var tags: [UILabel] = []
   /// Ô lấy nét khi chạm.
   private let focusSquare = UIView(frame: CGRect(x: 0, y: 0, width: 76, height: 76))
   /// Lần chạm lấy nét gần nhất: trong 5 s sau đó không tự lấy nét theo món (người dùng đã chọn).
@@ -1138,18 +1128,6 @@ final class CameraController: UIViewController, AVCapturePhotoCaptureDelegate {
     brackets.lineCap = .round
     brackets.opacity = 0
     view.layer.addSublayer(brackets)
-    tags = (0..<3).map { _ in
-      let l = PaddedLabel()
-      l.font = .systemFont(ofSize: 14, weight: .semibold)
-      l.textColor = UIColor(red: 0.1, green: 0.06, blue: 0.02, alpha: 1)
-      l.backgroundColor = Self.meal
-      l.layer.cornerRadius = 13
-      l.layer.masksToBounds = true
-      l.alpha = 0
-      l.isAccessibilityElement = false
-      view.addSubview(l)
-      return l
-    }
 
     focusSquare.layer.borderColor = UIColor.systemYellow.cgColor
     focusSquare.layer.borderWidth = 1.5
@@ -1177,37 +1155,21 @@ final class CameraController: UIViewController, AVCapturePhotoCaptureDelegate {
   private func handle(_ spot: FoodSpot) {
     guard spotting else { return }
     onSpot?(spot)
-    guard spot.food, let preview, !spot.dishes.isEmpty else { return hideOverlay() }
+    guard spot.food, let preview, !spot.boxes.isEmpty else { return hideOverlay() }
     let bounds = view.bounds.insetBy(dx: 12, dy: 12)
-    let rects = spot.dishes.map {
-      preview.layerRectConverted(fromMetadataOutputRect: $0.box).insetBy(dx: -8, dy: -8).intersection(bounds)
-    }
-    let shown = zip(spot.dishes, rects).filter { $0.1.width > 40 && $0.1.height > 40 }
+    let shown = spot.boxes
+      .map { preview.layerRectConverted(fromMetadataOutputRect: $0).insetBy(dx: -8, dy: -8).intersection(bounds) }
+      .filter { $0.width > 40 && $0.height > 40 }
     guard !shown.isEmpty else { return hideOverlay() }
     let reduce = UIAccessibility.isReduceMotionEnabled
     let path = CGMutablePath()
-    for (_, r) in shown { path.addPath(Self.cornerPath(r)) }
+    for r in shown { path.addPath(Self.cornerPath(r)) }
     CATransaction.begin()
     CATransaction.setAnimationDuration(reduce ? 0 : 0.25)
     CATransaction.setAnimationTimingFunction(CAMediaTimingFunction(name: .easeOut))
     brackets.path = path
     brackets.opacity = 1
     CATransaction.commit()
-
-    // Nhãn tên trên mép trên khung mỗi món.
-    UIView.animate(withDuration: reduce ? 0 : 0.25, delay: 0, options: [.beginFromCurrentState, .curveEaseOut]) {
-      for (i, tag) in self.tags.enumerated() {
-        guard i < shown.count, let label = shown[i].0.label else {
-          tag.alpha = 0
-          continue
-        }
-        tag.text = Bundle.main.localizedString(forKey: "sf.tag." + label, value: label, table: nil)
-        tag.sizeToFit()
-        let r = shown[i].1
-        tag.center = CGPoint(x: r.minX + tag.bounds.width / 2 + 6, y: max(r.minY, bounds.minY + tag.bounds.height / 2))
-        tag.alpha = 1
-      }
-    }
 
     // Tự lấy nét vào giữa món lớn nhất: không trong 5 s sau một lần chạm, tối đa mỗi 1,5 s, chỉ khi món dời chỗ.
     guard let box = spot.main else { return }
@@ -1226,7 +1188,6 @@ final class CameraController: UIViewController, AVCapturePhotoCaptureDelegate {
     CATransaction.setAnimationDuration(UIAccessibility.isReduceMotionEnabled ? 0 : 0.2)
     brackets.opacity = 0
     CATransaction.commit()
-    UIView.animate(withDuration: UIAccessibility.isReduceMotionEnabled ? 0 : 0.2) { self.tags.forEach { $0.alpha = 0 } }
   }
 
   @objc private func tapped(_ g: UITapGestureRecognizer) {
@@ -1306,17 +1267,12 @@ final class CameraController: UIViewController, AVCapturePhotoCaptureDelegate {
     DispatchQueue.global(qos: .userInitiated).async { session.stopRunning() }
   }
 
-  /// `food`: chế độ chụp món — cắt ảnh quanh món và lấy nhãn Vision làm gợi ý (trên máy) trước khi trả về.
-  func capture(food: Bool) async -> (image: UIImage, hints: [String])? {
+  func capture() async -> UIImage? {
     guard pending == nil, session.isRunning else { return nil }
-    let image: UIImage? = await withCheckedContinuation { c in
+    return await withCheckedContinuation { c in
       pending = c
       output.capturePhoto(with: AVCapturePhotoSettings(), delegate: self)
     }
-    guard let image else { return nil }
-    guard food else { return (image, []) }
-    let ready = await Task.detached(priority: .userInitiated) { FoodSpotter.prepare(image, crop: true) }.value
-    return (ready.image, ready.hints)
   }
 
   nonisolated func photoOutput(_ output: AVCapturePhotoOutput, didFinishProcessingPhoto photo: AVCapturePhoto, error: (any Error)?) {
@@ -1325,15 +1281,6 @@ final class CameraController: UIViewController, AVCapturePhotoCaptureDelegate {
       pending?.resume(returning: image)
       pending = nil
     }
-  }
-}
-
-/// Nhãn có lề trong (viên tên món trên khung camera).
-private final class PaddedLabel: UILabel {
-  override func drawText(in rect: CGRect) { super.drawText(in: rect.insetBy(dx: 10, dy: 4)) }
-  override func sizeThatFits(_ size: CGSize) -> CGSize {
-    let s = super.sizeThatFits(size)
-    return CGSize(width: s.width + 20, height: s.height + 8)
   }
 }
 
