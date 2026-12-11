@@ -99,6 +99,8 @@ public final class BodyChecksBook {
   public private(set) var measuring: Set<String> = []
   private let store: any RowStore
   private let edge: any EdgeCaller
+  /// Logical operation retained across manual retry of the same payload.
+  private var pendingOperations: [String: (body: [String: JSONValue], id: UUID)] = [:]
 
   public init(userId: String, store: any RowStore, edge: any EdgeCaller) {
     self.userId = userId
@@ -135,10 +137,21 @@ public final class BodyChecksBook {
     if let sex { body["sex"] = .string(sex) }
     if let heightCm { body["height_cm"] = .number(heightCm) }
     if let weightKg { body["weight_kg"] = .number(weightKg) }
+    let operationID: UUID
+    if let pending = pendingOperations[id], pending.body == body {
+      operationID = pending.id
+    } else {
+      operationID = UUID()
+      pendingOperations[id] = (body, operationID)
+    }
     do throws(EdgeFunction.Failure) {
-      let reply = try await edge.call(.bodyCheck, body: body, operationID: UUID())
-      guard reply?["ok"]?.boolValue == true else { return .notBody }
+      let reply = try await edge.call(.bodyCheck, body: body, operationID: operationID)
+      guard reply?["ok"]?.boolValue == true else {
+        pendingOperations[id] = nil
+        return .notBody
+      }
       guard let row = reply?["check"], let r = BodyCheck.result(row) else { return .failed(.unknown) }
+      pendingOperations[id] = nil
       results[r.photoId] = r
       return .measured(r)
     } catch {

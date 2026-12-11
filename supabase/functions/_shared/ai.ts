@@ -93,11 +93,13 @@ export interface Provider {
   key: string;
   model: string;
   visionModel: string;
+  /** Stable, non-secret identity for evidence (configured ID or endpoint host). */
+  id: string;
 }
 
 export function providers(): Provider[] {
   const out: Provider[] = [];
-  const add = (url: string, key: string, model: string, visionModel: string, label: string) => {
+  const add = (url: string, key: string, model: string, visionModel: string, label: string, configuredId?: string) => {
     // The bearer key must never travel to a plaintext or credential-bearing
     // endpoint because a secret was mis-typed. An invalid provider is
     // skipped (known_failed if none remain), never dispatched to.
@@ -105,11 +107,17 @@ export function providers(): Provider[] {
       console.error(`${label} is not a valid HTTPS provider URL — provider skipped`);
       return;
     }
-    out.push({ url, key, model, visionModel });
+    const host = new URL(url).hostname.toLowerCase();
+    const id = configuredId && /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(configuredId)
+      ? configuredId
+      : host;
+    out.push({ url, key, model, visionModel, id });
   };
   const key0 = aiKey();
   const url0 = aiUrl();
-  if (key0 && url0) add(url0, key0, aiModel(), aiVisionModel(), "ASCND_AI_URL");
+  if (key0 && url0) {
+    add(url0, key0, aiModel(), aiVisionModel(), "ASCND_AI_URL", Deno.env.get("ASCND_AI_PROVIDER_ID"));
+  }
   for (const n of [2, 3]) {
     const key = Deno.env.get(`ASCND_AI_KEY_${n}`);
     const url = Deno.env.get(`ASCND_AI_URL_${n}`);
@@ -120,6 +128,7 @@ export function providers(): Provider[] {
       Deno.env.get(`ASCND_AI_MODEL_${n}`) ?? aiModel(),
       Deno.env.get(`ASCND_AI_VISION_MODEL_${n}`) ?? aiVisionModel(),
       `ASCND_AI_URL_${n}`,
+      Deno.env.get(`ASCND_AI_PROVIDER_ID_${n}`),
     );
   }
   return out;
@@ -262,7 +271,7 @@ export interface ProviderAttemptUpdate {
 export interface ProviderAttemptRecorder {
   begin(evidence: ProviderAttemptEvidence): Promise<string | null>;
   dispatching(attemptId: string): Promise<boolean>;
-  finish(attemptId: string, update: ProviderAttemptUpdate): Promise<void>;
+  finish(attemptId: string, update: ProviderAttemptUpdate): Promise<boolean>;
 }
 
 export type AiCallOutcome =
@@ -343,7 +352,7 @@ export async function callAI(
       try {
         const begun = await opts.attemptRecorder.begin({
           providerSlot,
-          providerLabel: `provider_${providerSlot}`,
+          providerLabel: p.id,
           model,
         });
         if (!begun || !(await opts.attemptRecorder.dispatching(begun))) {
@@ -373,7 +382,7 @@ export async function callAI(
         /* Caller abort is not a provider fault: dispatching the same prompt
            to the next provider for a client who already left would spend
            money nobody receives. */
-        await opts.attemptRecorder.finish(attemptId, {
+        const recorded = await opts.attemptRecorder.finish(attemptId, {
           dispatchState: "unknown",
           errorCategory: opts.signal?.aborted ? "client_disconnected" : "provider_unreachable",
         });
@@ -389,18 +398,23 @@ export async function callAI(
         clearTimeout(timer);
       }
       if (res.ok) {
-        await opts.attemptRecorder.finish(attemptId, {
+        const recorded = await opts.attemptRecorder.finish(attemptId, {
           dispatchState: "accepted",
           providerRequestId: providerRequestId(res),
           httpStatus: res.status,
         });
-        return { kind: "response", response: res, uncertainAttempt, attemptId };
+        return {
+          kind: "response",
+          response: res,
+          uncertainAttempt: uncertainAttempt || !recorded,
+          attemptId,
+        };
       }
       opts.signal?.removeEventListener("abort", onCallerAbort);
       last = res;
       lastAttemptId = attemptId;
       if (res.status === 408 || res.status >= 500) uncertainAttempt = true;
-      await opts.attemptRecorder.finish(attemptId, {
+      const recorded = await opts.attemptRecorder.finish(attemptId, {
         dispatchState: res.status === 408 || res.status >= 500 ? "unknown" : "rejected",
         providerRequestId: providerRequestId(res),
         httpStatus: res.status,
@@ -408,6 +422,7 @@ export async function callAI(
           ? "provider_uncertain"
           : "provider_rejected",
       });
+      if (!recorded) uncertainAttempt = true;
       if (!providerFault(res.status)) {
         return { kind: "response", response: res, uncertainAttempt, attemptId };
       }

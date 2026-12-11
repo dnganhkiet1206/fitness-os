@@ -118,5 +118,13 @@ struct SmartNudgesTests {
     await other.load(date: Self.today, lang: "en", stamp: "---", tzOffset: 0)
     #expect(other.phase == .failed(.rateLimited))
     #expect(failing.calls.count == 2)
+    // Manual retry of the same logical operation reuses its ID; after a
+    // success, a forced refresh is a new intentional operation.
+    await other.load(date: Self.today, lang: "en", stamp: "---", tzOffset: 0, force: true)
+    #expect(failing.calls.count == 3)
+    #expect(failing.calls[2].2 == failing.calls[0].2)
+    await other.load(date: Self.today, lang: "en", stamp: "---", tzOffset: 0, force: true)
+    #expect(failing.calls.count == 4)
+    #expect(failing.calls[3].2 != failing.calls[2].2)
   }
 }

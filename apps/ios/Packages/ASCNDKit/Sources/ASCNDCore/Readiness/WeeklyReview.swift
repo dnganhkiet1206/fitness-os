@@ -472,6 +472,7 @@ public final class WeeklyReviewBook {
   private var analyses: [AnalysisKey: WeeklyAnalysis] = [:]
   private var analysing: AnalysisKey?
   private var analysisFailure: (key: AnalysisKey, failure: EdgeFunction.Failure)?
+  private var pendingAnalysis: (key: AnalysisKey, today: LocalDate, id: UUID)?
 
   @ObservationIgnored private let store: any RowStore
   @ObservationIgnored private let edge: (any EdgeCaller)?
@@ -523,6 +524,13 @@ public final class WeeklyReviewBook {
     guard let edge, let key = analysisKey(lang: lang), analyses[key] == nil, analysing != key else { return }
     analysing = key
     analysisFailure = nil
+    let operationID: UUID
+    if let pending = pendingAnalysis, pending.key == key, pending.today == today {
+      operationID = pending.id
+    } else {
+      operationID = UUID()
+      pendingAnalysis = (key, today, operationID)
+    }
     do throws(EdgeFunction.Failure) {
       let json = try await edge.call(
         .weeklyReview,
@@ -530,10 +538,13 @@ public final class WeeklyReviewBook {
           "week_start": .string(key.weekStart.description), "lang": .string(lang),
           // Server bỏ hôm nay khỏi trung bình như thẻ (`summarize(today:)`).
           "today": .string(today.description),
-        ], operationID: UUID())
+        ], operationID: operationID)
       guard !closed else { return }
       if analysing == key { analysing = nil }
-      if let result = WeeklyAnalysis(json) { analyses[key] = result }
+      if let result = WeeklyAnalysis(json) {
+        analyses[key] = result
+        pendingAnalysis = nil
+      }
     } catch {
       guard !closed else { return }
       if analysing == key { analysing = nil }

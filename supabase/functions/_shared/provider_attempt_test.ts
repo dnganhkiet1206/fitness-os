@@ -1,6 +1,6 @@
 import { assert, assertEquals } from "https://deno.land/std@0.168.0/testing/asserts.ts";
 import { callAI, type ProviderAttemptRecorder, type ProviderAttemptUpdate } from "./ai.ts";
-import { providerFailureOutcome, usageOf } from "./guard.ts";
+import { providerFailureOutcome, recordTokens, usageOf, type AiReservation } from "./guard.ts";
 
 const setProviders = (count = 1) => {
   Deno.env.set("ASCND_AI_URL", "https://provider.example/chat/completions");
@@ -30,7 +30,7 @@ Deno.test("evidence unavailable fails closed before provider dispatch", async ()
     const recorder: ProviderAttemptRecorder = {
       begin: () => Promise.resolve(null),
       dispatching: () => Promise.resolve(true),
-      finish: () => Promise.resolve(),
+      finish: () => Promise.resolve(true),
     };
     const outcome = await callAI({ messages: [] }, { attemptRecorder: recorder });
     assertEquals(outcome, { kind: "evidence_unavailable", uncertainAttempt: false });
@@ -67,7 +67,7 @@ Deno.test("attempt is persisted and dispatching before fetch, request id capture
       },
       finish: (_id, update) => {
         updates.push(update);
-        return Promise.resolve();
+        return Promise.resolve(true);
       },
     };
     const outcome = await callAI({ messages: [] }, { attemptRecorder: recorder });
@@ -104,7 +104,7 @@ Deno.test("uncertain fallback records both attempts and keeps accounting taint",
       dispatching: () => Promise.resolve(true),
       finish: (id, update) => {
         updates.push([id, update]);
-        return Promise.resolve();
+        return Promise.resolve(true);
       },
     };
     const outcome = await callAI({ messages: [] }, { attemptRecorder: recorder });
@@ -126,4 +126,57 @@ Deno.test("usage evidence preserves prompt completion and total tokens", () => {
     { promptTokens: 10, completionTokens: 5, totalTokens: 15 },
   );
   assertEquals(usageOf({}), { promptTokens: null, completionTokens: null, totalTokens: null });
+});
+
+Deno.test("provider identity is stable host/configured id, not slot order", async () => {
+  setProviders(2);
+  Deno.env.set("ASCND_AI_PROVIDER_ID", "primary-gemini");
+  const labels: string[] = [];
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = (() => Promise.resolve(new Response("busy", { status: 500 }))) as typeof fetch;
+  try {
+    const recorder: ProviderAttemptRecorder = {
+      begin: (e) => { labels.push(e.providerLabel); return Promise.resolve(`a-${labels.length}`); },
+      dispatching: () => Promise.resolve(true),
+      finish: () => Promise.resolve(true),
+    };
+    await callAI({ messages: [] }, { attemptRecorder: recorder });
+    assertEquals(labels, ["primary-gemini", "fallback.example"]);
+    assert(!labels.join(" ").includes("test-key"));
+  } finally {
+    globalThis.fetch = originalFetch;
+    Deno.env.delete("ASCND_AI_PROVIDER_ID");
+  }
+});
+
+Deno.test("unrecorded completed evidence blocks settlement and holds uncertain", async () => {
+  for (const recorded of [false]) {
+    const reservation = {
+      reservationId: "r1", userId: "u1", kind: "ai-coach", attemptId: "a1",
+      uncertainAttempt: false,
+    } as AiReservation;
+    let settles = 0;
+    const releases: string[] = [];
+    await recordTokens({} as never, "ai-coach", 15, reservation, undefined, {
+      recordEvidence: () => Promise.resolve(recorded),
+      settle: () => { settles++; return Promise.resolve("settled"); },
+      release: (_r, outcome, code) => { releases.push(`${outcome}:${code}`); return Promise.resolve(); },
+    });
+    assertEquals(settles, 0);
+    assertEquals(releases, ["uncertain:evidence_unresolved"]);
+  }
+});
+
+Deno.test("recorded completed evidence allows settlement exactly once", async () => {
+  const reservation = {
+    reservationId: "r1", userId: "u1", kind: "ai-coach", attemptId: "a1",
+    uncertainAttempt: false,
+  } as AiReservation;
+  let settles = 0;
+  await recordTokens({} as never, "ai-coach", 15, reservation, undefined, {
+    recordEvidence: () => Promise.resolve(true),
+    settle: () => { settles++; return Promise.resolve("settled"); },
+    release: () => Promise.resolve(),
+  });
+  assertEquals(settles, 1);
 });
