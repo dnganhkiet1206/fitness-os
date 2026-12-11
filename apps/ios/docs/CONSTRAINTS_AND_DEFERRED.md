@@ -982,6 +982,14 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
     nạp mô hình nên trông như bấm không ăn. Sao vẫn bấm riêng, không mở 3D. Các nhóm sát nhau hơn (`.listSectionSpacing(.compact)`).
   - **Hạn chế:** màn 3D vẫn cần ~1–2 s để nạp mô hình (chưa tối ưu nạp trước). 3D chỉ có ở bản Debug như cũ.
   - **NOT RUN:** VoiceOver, cỡ chữ lớn, chế độ tối; builder / hộp trùng tên chưa chụp lại.
+- **Form "Thêm bài tập" làm lại (10/12/2026, nhánh `claude/scan-overlay-strong`, Kiệt: "phần này UI chưa đạt"):** bỏ `Form`
+  xám, thay bằng các khối trên giấy: nhãn nhỏ, ô tên lớn. Nhóm cơ / loại động tác thành chip **xuống dòng** (`FlowRows`, thấy
+  hết, không còn cuộn ngang cắt "Chân trước"); chip chọn tô màu Tập luyện. Dụng cụ thành chip chọn nhanh năm khoá `Equipment`
+  (lưu khoá chuẩn `barbell`…, nhãn theo ngôn ngữ) + "Khác…" mở ô tự gõ. Nút "Thêm bài tập" chưa có tên: mực mờ, chạm thì về ô
+  Tên (thay cho nút xám chữ gần như vô hình). Không đổi schema.
+  - **Hạn chế:** bài tạo bằng chip dụng cụ lưu khoá tiếng Anh (`dumbbell`) thay vì chữ người dùng gõ — đúng khoá so trùng /
+    nhãn đa ngôn ngữ, nhưng khác bài cũ lưu chữ tự do.
+  - **NOT RUN:** VoiceOver, cỡ chữ lớn, chế độ tối, hộp "Có phải bạn muốn…?" trong bố cục mới, lưu với backend thật.
 
 ## 5. Lịch sử thay đổi sổ
 

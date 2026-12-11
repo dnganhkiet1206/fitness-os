@@ -519,73 +519,78 @@ struct AddExerciseSheet: View {
   @State private var failure: String?
   @State private var duplicates: [ExerciseDuplicates.Match] = []
   @FocusState private var nameFocused: Bool
+  @FocusState private var gearFocused: Bool
+  /// Đang tự gõ dụng cụ ("Khác…").
+  @State private var customGear = false
   @Environment(\.locale) private var locale
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   private var canSave: Bool { !form.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !saving }
 
+  /// 10/12 (Kiệt: "phần này UI chưa đạt"): bỏ `Form` xám (chip xám trong thẻ trắng, hàng chip cuộn ngang bị
+  /// cắt "Chân trước", bốn dòng chú thích) → các khối gọn trên giấy: nhãn nhỏ, chip XUỐNG DÒNG thấy hết,
+  /// chip đang chọn tô màu Tập luyện; dụng cụ là chip chọn nhanh (năm khoá `Equipment`) + "Khác…" tự gõ.
   var body: some View {
     NavigationStack {
-      Form {
-        Section {
-          TextField(text: $form.name) { Text("ex.name.placeholder") }
-            .focused($nameFocused)
-            // Tên bài thường là tiếng Anh: bàn phím tiếng Việt tự sửa "Squat" thành
-            // "Sửa" khi rời ô (thấy trên simulator 15/11).
-            .autocorrectionDisabled()
-            .submitLabel(.done)
-            .onSubmit { Task { await save() } }
-        } header: {
-          Text("ex.name")
-        } footer: {
-          Text("ex.name.hint")
-        }
+      ScrollView {
+        VStack(alignment: .leading, spacing: DS.Spacing.lg) {
+          block("ex.name") {
+            TextField(text: $form.name) { Text("ex.name.placeholder") }
+              .focused($nameFocused)
+              // Tên bài thường là tiếng Anh: bàn phím tiếng Việt tự sửa "Squat" thành
+              // "Sửa" khi rời ô (thấy trên simulator 15/11).
+              .autocorrectionDisabled()
+              .submitLabel(.done)
+              .onSubmit { Task { await save() } }
+              .font(DS.TextStyle.body.weight(.semibold))
+              .padding(.horizontal, DS.Spacing.md)
+              .frame(minHeight: 52)
+              .background(field)
+          }
 
-        if !duplicates.isEmpty {
-          Section {
+          if !duplicates.isEmpty {
             duplicateBox
           }
-          .listRowBackground(Color.clear)
-          .listRowInsets(EdgeInsets())
-        }
 
-        Section {
-          chips(ExerciseCatalog.PickGroup.allCases, selected: { form.group == $0 }, title: Self.groupName) {
-            form.group = $0
+          block("ex.group", hint: "ex.group.hint") {
+            chips(ExerciseCatalog.PickGroup.allCases, selected: { form.group == $0 }, title: Self.groupName) {
+              form.group = $0
+            }
           }
-        } header: {
-          Text("ex.group")
-        } footer: {
-          Text("ex.group.hint")
-        }
 
-        Section {
-          // Chạm lại loại đang chọn là bỏ chọn: "chưa ai nói" vẫn quay về được.
-          chips(ExerciseKind.allCases, selected: { form.kind == $0 }, title: Self.kindName) { k in
-            form.kind = form.kind == k ? nil : k
+          block("ex.kind", hint: "ex.kind.hint") {
+            // Chạm lại loại đang chọn là bỏ chọn: "chưa ai nói" vẫn quay về được.
+            chips(ExerciseKind.allCases, selected: { form.kind == $0 }, title: Self.kindName) { k in
+              form.kind = form.kind == k ? nil : k
+            }
           }
-        } header: {
-          Text("ex.kind")
-        } footer: {
-          Text("ex.kind.hint")
-        }
 
-        Section {
-          TextField(text: $form.equipment) { Text("ex.gear.placeholder") }
-            .submitLabel(.done)
-            .onSubmit { Task { await save() } }
-        } header: {
-          Text("ex.gear")
-        } footer: {
-          Text("ex.gear.hint")
-        }
+          block("ex.gear") {
+            VStack(alignment: .leading, spacing: DS.Spacing.sm) {
+              chips(gearChoices, selected: { gearChoice == $0 }, title: gearTitle) { pickGear($0) }
+              if customGear {
+                TextField(text: $form.equipment) { Text("ex.gear.otherPlaceholder") }
+                  .focused($gearFocused)
+                  .submitLabel(.done)
+                  .onSubmit { Task { await save() } }
+                  .padding(.horizontal, DS.Spacing.md)
+                  .frame(minHeight: 48)
+                  .background(field)
+              }
+            }
+          }
 
-        if let failure {
-          Text(verbatim: failure)
-            .font(DS.TextStyle.footnote)
-            .foregroundStyle(DS.Color.destructive.swiftUI)
+          if let failure {
+            Text(verbatim: failure)
+              .font(DS.TextStyle.footnote)
+              .foregroundStyle(DS.Color.destructive.swiftUI)
+          }
         }
+        .padding(.horizontal, DS.Spacing.md)
+        .padding(.top, DS.Spacing.sm)
+        .padding(.bottom, DS.Spacing.xl)
       }
+      .scrollDismissesKeyboard(.interactively)
       .navigationTitle(Text("ex.add.title"))
       .ascndPage()
       .navigationBarTitleDisplayMode(.inline)
@@ -596,15 +601,20 @@ struct AddExerciseSheet: View {
       }
       .safeAreaInset(edge: .bottom) {
         DSButton(saving ? String(localized: "wb.saving") : String(localized: "ex.add.button"), style: .primary) {
-          Task { await save() }
+          // Chưa có tên: chạm là đưa con trỏ về ô Tên (thay cho nút bị khoá không phản hồi).
+          if canSave { Task { await save() } } else if !saving { nameFocused = true }
         }
-        .disabled(!canSave)
-        .opacity(canSave ? 1 : 0.4)
+        // Chưa có tên: nút mực mờ (vẫn đọc được chữ) thay cho nút xám chữ trắng gần như vô hình.
+        .opacity(canSave ? 1 : 0.35)
         .accessibilityLabel(Text(String(localized: "ex.add.button")))
-        .padding(DS.Spacing.md)
-        .background(.bar)
+        .padding(.horizontal, DS.Spacing.md)
+        .padding(.top, DS.Spacing.sm)
+        .padding(.bottom, DS.Spacing.xs)
       }
-      .onAppear { nameFocused = true }
+      .onAppear {
+        nameFocused = true
+        customGear = !form.equipment.isEmpty && Equipment.canonical(form.equipment) == nil
+      }
       // Dừng gõ 0,3 giây rồi so với thư viện (mock 3, Kiệt duyệt 15/11).
       .task(id: DupKey(name: form.name, group: form.group, gear: form.equipment)) {
         try? await Task.sleep(for: .milliseconds(300))
@@ -681,28 +691,81 @@ struct AddExerciseSheet: View {
       RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(rose.opacity(0.45), lineWidth: 1.5))
   }
 
+  /// Một khối của form: nhãn nhỏ, nội dung, một dòng gợi ý (nếu có).
+  private func block<Content: View>(
+    _ title: LocalizedStringKey, hint: LocalizedStringKey? = nil, @ViewBuilder content: () -> Content
+  ) -> some View {
+    VStack(alignment: .leading, spacing: DS.Spacing.xs) {
+      Text(title)
+        .font(DS.TextStyle.footnote.weight(.semibold))
+        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        .accessibilityAddTraits(.isHeader)
+      content()
+      if let hint {
+        Text(hint)
+          .font(DS.TextStyle.caption)
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI.opacity(0.85))
+      }
+    }
+  }
+
+  /// Nền ô nhập: thẻ trắng ngà, viền mảnh.
+  private var field: some View {
+    RoundedRectangle(cornerRadius: 16, style: .continuous)
+      .fill(DS.Color.card.swiftUI)
+      .overlay(
+        RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(DS.Color.border.swiftUI, lineWidth: 1))
+  }
+
+  /// Chip xuống dòng (`FlowRows`): thấy hết lựa chọn, không cuộn ngang. Chọn: nền màu Tập luyện, chữ trắng.
   private func chips<T: Hashable>(
     _ all: [T], selected: @escaping (T) -> Bool, title: @escaping (T) -> String, pick: @escaping (T) -> Void
   ) -> some View {
-    ScrollView(.horizontal, showsIndicators: false) {
-      HStack(spacing: DS.Spacing.xs) {
-        ForEach(all, id: \.self) { item in
-          let on = selected(item)
-          Button {
-            pick(item)
-          } label: {
-            Text(verbatim: title(item))
-              .font(DS.TextStyle.footnote.weight(on ? .bold : .regular))
-              .padding(.horizontal, DS.Spacing.sm)
-              .frame(minHeight: 44)
-              .background(on ? DS.Color.primary.swiftUI.opacity(0.15) : DS.Color.secondary.swiftUI, in: Capsule())
-          }
-          .buttonStyle(.plain)
-          .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
+    let rose = MascotRoomView.signalColor(.workout)
+    return FlowRows(spacing: 8, centered: false) {
+      ForEach(all, id: \.self) { item in
+        let on = selected(item)
+        Button {
+          pick(item)
+        } label: {
+          Text(verbatim: title(item))
+            .font(.subheadline.weight(on ? .semibold : .regular))
+            .foregroundStyle(on ? Color.white : DS.Color.foreground.swiftUI)
+            .padding(.horizontal, 14)
+            .frame(minHeight: 40)
+            .background(Capsule().fill(on ? AnyShapeStyle(rose) : AnyShapeStyle(DS.Color.card.swiftUI)))
+            .overlay(Capsule().strokeBorder(on ? Color.clear : DS.Color.border.swiftUI, lineWidth: 1))
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
       }
     }
     .dsHaptic(.selection, trigger: form)
+  }
+
+  // MARK: Dụng cụ — chip chọn nhanh
+
+  /// `nil` = "Khác…" (tự gõ).
+  private var gearChoices: [Equipment?] { Equipment.allCases.map { $0 } + [nil] }
+  private var gearChoice: Equipment?? {
+    if customGear { return .some(nil) }
+    return Equipment.canonical(form.equipment).map { .some($0) }
+  }
+  private func gearTitle(_ e: Equipment?) -> String {
+    e?.label(MuscleGroup.Language(locale: locale)) ?? String(localized: "ex.gear.other")
+  }
+  /// Chạm lại chip đang chọn là bỏ chọn (dụng cụ không bắt buộc).
+  private func pickGear(_ e: Equipment?) {
+    if let e {
+      customGear = false
+      form.equipment = Equipment.canonical(form.equipment) == e ? "" : e.rawValue
+    } else {
+      customGear.toggle()
+      form.equipment = ""
+      gearFocused = customGear
+    }
   }
 
   private func save() async {
