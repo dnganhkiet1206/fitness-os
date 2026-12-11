@@ -64,6 +64,54 @@ struct MuscleMapIcon: View {
   }
 }
 
+/// Whole-body front or back map for the library: each muscle is filled with the accent colour at the
+/// opacity its group's weekly load gives (`shade`), untrained muscles stay dim, and a tap on a
+/// muscle reports its group.
+///
+/// Bản đồ cả người cho Thư viện: tô theo tải tuần của nhóm, chạm vào cơ → nhóm ấy.
+struct MuscleBodyMap: View {
+  let front: Bool
+  let accent: Color
+  let shade: (MuscleGroup) -> Double
+  let onTap: (MuscleGroup) -> Void
+
+  /// Khung dữ liệu: mặt trước 100 × 200, mặt sau 100 × 220 (thêm cơ dép).
+  private var box: CGSize { CGSize(width: 100, height: front ? 200 : 220) }
+
+  private func transform(_ size: CGSize) -> CGAffineTransform {
+    let scale = min(size.width / box.width, size.height / box.height)
+    let dx = (size.width - box.width * scale) / 2
+    let dy = (size.height - box.height * scale) / 2
+    return CGAffineTransform(a: scale, b: 0, c: 0, d: scale, tx: dx, ty: dy)
+  }
+
+  var body: some View {
+    GeometryReader { geo in
+      let t = transform(geo.size)
+      Canvas { ctx, _ in
+        // Lớp mờ eo → hông nối thân với mông / đùi (Kiệt 11/12), nằm dưới các cơ.
+        ctx.fill((front ? MuscleMapData.waistFront : MuscleMapData.waistBack).applying(t), with: .color(.primary.opacity(0.09)))
+        for (muscle, path) in front ? MuscleMapData.frontPaths : MuscleMapData.backPaths {
+          let g = MuscleMapData.group(muscle)
+          let v = g.map(shade) ?? 0
+          let base = GraphicsContext.Shading.color(.primary.opacity(g == nil ? 0.09 : 0.16))
+          ctx.fill(path.applying(t), with: base)
+          if v > 0 { ctx.fill(path.applying(t), with: .color(accent.opacity(v))) }
+        }
+      }
+      .contentShape(Rectangle())
+      .onTapGesture { p in
+        let q = p.applying(t.inverted())
+        for (muscle, path) in front ? MuscleMapData.frontPaths : MuscleMapData.backPaths
+        where path.contains(q) {
+          if let g = MuscleMapData.group(muscle) { onTap(g); return }
+        }
+      }
+    }
+    .aspectRatio(box, contentMode: .fit)
+  }
+}
+
 enum MuscleMapData {
   struct Spec {
     let front: Bool
@@ -104,6 +152,51 @@ enum MuscleMapData {
     p.addLine(to: CGPoint(x: 69, y: 166))
     p.addCurve(to: CGPoint(x: 73, y: 118), control1: CGPoint(x: 70, y: 150), control2: CGPoint(x: 72, y: 130))
     p.addCurve(to: CGPoint(x: 66, y: 72), control1: CGPoint(x: 74, y: 104), control2: CGPoint(x: 70, y: 90))
+    p.closeSubpath()
+    return p
+  }()
+
+  /// Cơ trong dữ liệu → nhóm của app; đầu, cổ, đầu gối, cẳng tay → `nil` (không tô, không chạm).
+  static func group(_ muscle: String) -> MuscleGroup? {
+    switch muscle {
+    case "CHEST": .chest
+    case "ABS", "OBLIQUES": .abs
+    case "BICEPS": .biceps
+    case "TRICEPS": .triceps
+    case "FRONT_DELTOIDS", "BACK_DELTOIDS": .shoulders
+    case "TRAPEZIUS", "UPPER_BACK", "LOWER_BACK": .back
+    case "QUADRICEPS", "ABDUCTORS", "ABDUCTOR", "HAMSTRING": .legs
+    case "GLUTEAL": .glutes
+    case "CALVES", "LEFT_SOLEUS", "RIGHT_SOLEUS": .calves
+    default: nil
+    }
+  }
+
+  /// Nền eo + hông mặt sau: từ dưới cơ lưng rộng (y ≈ 72) qua eo thắt nhẹ xuống hết mông (y ≈ 126).
+  static let waistBack: Path = {
+    var p = Path()
+    p.move(to: CGPoint(x: 34, y: 72))
+    p.addLine(to: CGPoint(x: 66, y: 72))
+    p.addCurve(to: CGPoint(x: 70, y: 108), control1: CGPoint(x: 66, y: 86), control2: CGPoint(x: 68, y: 96))
+    p.addCurve(to: CGPoint(x: 68, y: 126), control1: CGPoint(x: 71, y: 116), control2: CGPoint(x: 70, y: 122))
+    p.addLine(to: CGPoint(x: 32, y: 126))
+    p.addCurve(to: CGPoint(x: 30, y: 108), control1: CGPoint(x: 30, y: 122), control2: CGPoint(x: 29, y: 116))
+    p.addCurve(to: CGPoint(x: 34, y: 72), control1: CGPoint(x: 32, y: 96), control2: CGPoint(x: 34, y: 86))
+    p.closeSubpath()
+    return p
+  }()
+
+  /// Nền eo + hông mặt trước: từ dưới ngực (y ≈ 57) qua eo xuống bẹn / đầu đùi (y ≈ 112).
+  static let waistFront: Path = {
+    var p = Path()
+    p.move(to: CGPoint(x: 32, y: 57))
+    p.addLine(to: CGPoint(x: 68, y: 57))
+    p.addCurve(to: CGPoint(x: 67, y: 84), control1: CGPoint(x: 68, y: 68), control2: CGPoint(x: 66, y: 76))
+    p.addCurve(to: CGPoint(x: 70, y: 102), control1: CGPoint(x: 68, y: 90), control2: CGPoint(x: 70, y: 96))
+    p.addLine(to: CGPoint(x: 50, y: 114))
+    p.addLine(to: CGPoint(x: 30, y: 102))
+    p.addCurve(to: CGPoint(x: 33, y: 84), control1: CGPoint(x: 30, y: 96), control2: CGPoint(x: 32, y: 90))
+    p.addCurve(to: CGPoint(x: 32, y: 57), control1: CGPoint(x: 34, y: 76), control2: CGPoint(x: 32, y: 68))
     p.closeSubpath()
     return p
   }()
