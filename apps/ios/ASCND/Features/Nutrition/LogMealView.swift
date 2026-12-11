@@ -82,6 +82,11 @@ struct LogMealView: View {
   @State private var scanning = false
   /// Chụp ảnh món (AI): nút camera cạnh ô tìm, hoặc mở bằng `.photo`.
   @State private var photographing = false
+  /// "Lưu thành bữa" (10/12): hộp đặt tên đang mở, tên đang gõ, tên đã lưu, đang ghi.
+  @State private var comboNaming = false
+  @State private var comboName = ""
+  @State private var comboSaved: String?
+  @State private var comboBusy = false
 
   /// Bốn ô của khung sửa một món (`draft` của RN).
   struct Draft: Equatable {
@@ -271,6 +276,11 @@ struct LogMealView: View {
 
   private func form(_ logger: MealLogger) -> some View {
     VStack(spacing: 0) {
+      // 10/12 (Kiệt: "thẻ tìm món ăn phải đc ghim lại"): ô tìm nằm ngoài vùng cuộn — luôn ở trên cùng.
+      searchField
+        .padding(.horizontal, DS.Spacing.md)
+        .padding(.top, DS.Spacing.xs)
+        .padding(.bottom, DS.Spacing.sm)
       ScrollView {
         // Vẽ lại 19/10 (chủ dự án): chọn bữa trước — việc đầu tiên; ô tìm; món
         // đã thêm hiện NGAY dưới ô tìm (trước nằm cuối trang, khuất sau nút
@@ -279,7 +289,6 @@ struct LogMealView: View {
         // bấm); muốn thì đổi SAU khi lưu (`savedPanel`). Ghi bữa ≤ 3 chạm: thẻ Bữa →
         // "+" một món → Lưu.
         VStack(alignment: .leading, spacing: DS.Spacing.md) {
-          searchField
           if query.isEmpty, searchFocused, let memory = logger.memory, !memory.recent.isEmpty {
             recentSearches(memory)
           }
@@ -291,12 +300,16 @@ struct LogMealView: View {
           if browsing, logger.showsRepeat { repeatBlock(logger) }
           if browsing, !logger.quickAdds.isEmpty { recents(logger) }
           // Gợi ý bữa cần edge function AI — ẩn khi chưa deploy.
+          // 10/12 (Kiệt: "2 thẻ này nên gộp lại cho gọn"): gợi ý AI và "Tự nhập món ăn" chung một thẻ.
           if browsing, services.isAIDeployed(.mealSuggest) {
-            MealSuggestCard(logger: logger)
+            MealSuggestCard(logger: logger) { customOpen = true }
+          } else {
+            customRow
           }
-          customRow
         }
-        .padding(DS.Spacing.md)
+        .padding(.horizontal, DS.Spacing.md)
+        .padding(.top, DS.Spacing.xs)
+        .padding(.bottom, DS.Spacing.md)
       }
       .scrollDismissesKeyboard(.interactively)
       saveBar(logger)
@@ -349,10 +362,29 @@ struct LogMealView: View {
 
   private var searchField: some View {
     HStack(spacing: 10) {
-      Image(systemName: "magnifyingglass")
-        .font(.system(size: 16, weight: .semibold))
-        .foregroundStyle(MascotRoomView.signalColor(.meal))
-        .accessibilityHidden(true)
+      // 10/12 (Kiệt: "khi hiện lịch sử phải có nút back"): đang ở ô tìm thì kính lúp thành nút
+      // quay lại — xoá chữ, cất bàn phím, về màn ghi bữa.
+      if searchFocused {
+        Button {
+          query = ""
+          searchFocused = false
+        } label: {
+          Image(systemName: "chevron.left")
+            .font(.system(size: 17, weight: .semibold))
+            .foregroundStyle(DS.Color.foreground.swiftUI)
+            .frame(width: 32, height: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .padding(.leading, -8)
+        .accessibilityLabel(Text(String(localized: "common.back")))
+        .accessibilityIdentifier("logMeal.search.back")
+      } else {
+        Image(systemName: "magnifyingglass")
+          .font(.system(size: 16, weight: .semibold))
+          .foregroundStyle(MascotRoomView.signalColor(.meal))
+          .accessibilityHidden(true)
+      }
       TextField(text: $query, prompt: Text(String(localized: "logMeal.search"))) {
         Text(String(localized: "logMeal.search"))
       }
@@ -754,9 +786,118 @@ struct LogMealView: View {
             if i > 0 { Divider().padding(.leading, DS.Spacing.md).opacity(0.6) }
             itemRow(logger, it)
           }
+          comboFooter(logger)
         }
       }
       .transition(.opacity.combined(with: .move(edge: .top)))
+      .alert(String(localized: "logMeal.combo.nameTitle"), isPresented: $comboNaming) {
+        TextField(String(localized: "logMeal.combo.namePlaceholder"), text: $comboName)
+        Button(String(localized: "common.cancel"), role: .cancel) {}
+        Button(String(localized: "logMeal.combo.save")) { Task { await saveCombo(logger) } }
+      } message: {
+        Text(String(localized: "logMeal.combo.nameMessage"))
+      }
+    }
+  }
+
+  // MARK: - Lưu thành bữa
+
+  /// Chân khay (Kiệt 10/12: "nếu như nhiều món thì đề xuất tạo thành meal"): từ
+  /// `MealLog.comboMinItems` món, gợi ý lưu cả khay thành MỘT món có sao trong thư
+  /// viện — lần sau thêm một chạm ở "Thêm nhanh". Lưu xong chân khay nói đã lưu.
+  @ViewBuilder private func comboFooter(_ logger: MealLogger) -> some View {
+    let accent = MascotRoomView.signalColor(.meal)
+    if let saved = comboSaved {
+      Divider().padding(.leading, DS.Spacing.md).opacity(0.6)
+      Label {
+        Text(verbatim: String(localized: "logMeal.combo.saved \(saved)"))
+          .font(DS.TextStyle.footnote.weight(.medium))
+          .foregroundStyle(DS.Color.foreground.swiftUI)
+      } icon: {
+        Image(systemName: "checkmark.circle.fill").foregroundStyle(accent)
+      }
+      .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+      .padding(.horizontal, DS.Spacing.md)
+      .padding(.vertical, DS.Spacing.xs)
+      .background(accent.opacity(0.06))
+      .transition(.opacity)
+    } else if logger.items.count >= MealLog.comboMinItems {
+      Divider().padding(.leading, DS.Spacing.md).opacity(0.6)
+      Button {
+        comboName = MealLog.comboName(logger.items)
+        comboNaming = true
+      } label: {
+        HStack(spacing: DS.Spacing.sm) {
+          Image(systemName: "square.stack.3d.up.fill")
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(accent)
+            .frame(width: 34, height: 34)
+            .background(accent.opacity(0.12), in: Circle())
+          VStack(alignment: .leading, spacing: 2) {
+            Text(String(localized: "logMeal.combo.title"))
+              .font(DS.TextStyle.footnote.weight(.semibold))
+              .foregroundStyle(DS.Color.foreground.swiftUI)
+            Text(String(localized: "logMeal.combo.hint"))
+              .font(DS.TextStyle.caption)
+              .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+              .fixedSize(horizontal: false, vertical: true)
+          }
+          Spacer(minLength: DS.Spacing.xs)
+          Group {
+            if comboBusy {
+              ProgressView().controlSize(.small)
+            } else {
+              Text(String(localized: "logMeal.combo.save"))
+            }
+          }
+          .font(DS.TextStyle.footnote.weight(.semibold))
+          .foregroundStyle(accent)
+          .padding(.horizontal, DS.Spacing.md)
+          .frame(minHeight: 36)
+          .background(accent.opacity(0.12), in: Capsule())
+        }
+        .padding(.horizontal, DS.Spacing.md)
+        .padding(.vertical, DS.Spacing.sm)
+        .background(accent.opacity(0.05))
+        .contentShape(Rectangle())
+      }
+      .buttonStyle(.plain)
+      .disabled(comboBusy)
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel(Text(String(localized: "logMeal.combo.title")))
+      .accessibilityHint(Text(String(localized: "logMeal.combo.hint")))
+      .accessibilityAddTraits(.isButton)
+      .transition(.opacity)
+    }
+  }
+
+  /// Ghi khay thành một món có sao (`food_items`, chỉ khi có mạng — như thư viện món),
+  /// rồi đọc lại "Thêm nhanh" để bữa vừa lưu hiện ngay.
+  private func saveCombo(_ logger: MealLogger) async {
+    let name = comboName.trimmingCharacters(in: .whitespacesAndNewlines)
+    let form = MealLog.comboForm(name: name, items: logger.items)
+    guard form.canSave else {
+      error = String(localized: "logMeal.combo.invalid")
+      return
+    }
+    guard let book = services.makeFoodLibrary(userId: userId) else {
+      error = String(localized: "async.error.generic")
+      return
+    }
+    comboBusy = true
+    defer { comboBusy = false }
+    let outcome = await book.create(form, favorite: true, online: services.sync.online)
+    book.close()
+    switch outcome {
+    case .done:
+      withAnimation(reduceMotion ? nil : .snappy) { comboSaved = name }
+      await logger.loadRecents()
+    case .onlineOnly:
+      error = String(localized: "logMeal.combo.offline")
+    case .invalid:
+      error = String(localized: "logMeal.combo.invalid")
+    case .nothingWritten, .failed:
+      error = String(localized: "async.error.generic")
     }
   }
 

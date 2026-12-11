@@ -941,6 +941,32 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
     nút × cũ khi khẩu phần > 0,5.
   - **NOT RUN:** VoiceOver (số khẩu phần là ô chỉnh được, thùng rác là nút riêng — chưa nghe thử); cỡ chữ lớn; chế độ
     tối.
+- **Ghi bữa ăn — gợi ý "Lưu thành bữa" khi khay nhiều món (10/12/2026, nhánh `claude/scan-overlay-strong`, Kiệt: "nếu
+  như nhiều món thì đề xuất tạo thành meal"):** khay có từ 3 món (`MealLog.comboMinItems`) thì chân khay hiện "Hay ăn bộ
+  này? — Lưu thành bữa"; chạm → đặt tên (gợi ý sẵn tên các món nối "+") → lưu cả khay thành **MỘT món có sao** trong
+  `food_items` (tổng kcal / macro đã nhân khẩu phần, làm tròn; `FoodLibraryBook.create(favorite:)`), rồi đọc lại "Thêm
+  nhanh" để bữa vừa lưu hiện ngay. Bữa đang soạn không đổi.
+  - **Không đổi schema / không migration:** dùng bảng `food_items` sẵn có và cột `is_favorite`.
+  - **Hạn chế:** bữa lưu là một món gộp — thêm lại thì vào khay thành MỘT dòng, không tách được từng món / chỉnh khẩu phần
+    từng món (muốn tách thì vẫn có "Ăn lại bữa này"). Khẩu phần mặc định 100 g như món thư viện (không có ý nghĩa với bữa
+    gộp). Chỉ lưu khi có mạng (như thư viện món). Không chặn trùng tên — lưu hai lần ra hai món.
+  - **NOT RUN:** VoiceOver của chân khay; cỡ chữ lớn; chế độ tối; lưu với backend thật (chỉ backend giả UI test).
+- **Ghi bữa ăn — gọn lại, "Thêm nhanh" thông minh hơn, nút quay lại khi tìm (10/12/2026, nhánh `claude/scan-overlay-strong`):**
+  - Ô "Tìm món ăn" **ghim** trên đầu (không cuộn theo danh sách).
+  - Thẻ "Chưa biết ăn gì?" và "Tự nhập món ăn" **gộp làm một thẻ**; bỏ logo ASCND AI. Khi AI gợi ý chưa bật thì chỉ còn dòng
+    "Tự nhập món ăn" như cũ.
+  - "Thêm nhanh" (không đổi schema, chỉ đọc thêm cột `meal_type` có sẵn của `meal_entries`): món từng ăn ở **đúng bữa đang
+    ghi** lên trước; món đã có sao không lặp lại ở phần món gần đây; món **đã trong khay** không hiện lại; bấm "+" một món
+    đã trong khay thì **tăng khẩu phần +1** thay vì thêm dòng trùng (tối đa 20).
+  - Ô tìm kiếm có trang lịch sử / gợi ý (Ghi bữa ăn, Thư viện bài tập): khi đang tìm, kính lúp thành **nút quay lại** — xoá chữ,
+    đóng bàn phím, về trang trước. Tìm kiếm Cộng đồng đã có nút quay lại riêng; danh sách món / tin nhắn chỉ lọc tại chỗ nên
+    không thêm trang lịch sử (không tốn backend).
+  - **Hạn chế:** khớp "cùng món" theo id món + kcal, hoặc tên chuẩn hoá + kcal — hai món cùng tên khác kcal vẫn là hai dòng.
+  - **NOT RUN:** VoiceOver nút quay lại; cỡ chữ lớn; chế độ tối; backend thật.
+- **Thanh tab — làm mờ tab không chọn: KHÔNG làm được với thanh tab hệ thống (10/12/2026, Kiệt hỏi):** iOS 26 Liquid Glass bỏ
+  qua `unselectedItemTintColor` và màu "normal" của `UITabBarAppearance` (đã thử trên simulator, không đổi; Apple DTS xác nhận
+  không hỗ trợ: developer.apple.com/forums/thread/793700, /818449, /803940). Đã hoàn lại, không đổi code. Cách duy nhất là
+  **thanh tab tự vẽ** — thay đổi lớn (mất hiệu ứng kính, phải tự lo VoiceOver / bàn phím / cỡ chữ) → cần mock và Kiệt duyệt.
 
 ## 5. Lịch sử thay đổi sổ
 
@@ -1272,3 +1298,4 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
 - 05/12/2026 (tiếp): **Chụp món bằng AI — phần ăn, độ chắc, nói thêm cho AI** (nhánh `claude/photo-meal-ai`): mục mới ở §4; hàm `scan-food` đổi mã, chưa deploy.
 - 10/12/2026: **Chụp món — lớp phủ tổng trên ảnh đậm hơn** (nhánh `claude/scan-overlay-strong`): thêm dòng vào mục chụp món ở §4.
 - 10/12/2026 (tiếp): **Ghi bữa ăn — khay "Trong bữa này" gọn, dễ bấm** (nhánh `claude/scan-overlay-strong`): mục mới ở §4.
+- 10/12/2026 (tiếp): **Ghi bữa ăn — gợi ý "Lưu thành bữa" khi khay từ 3 món** (nhánh `claude/scan-overlay-strong`): mục mới ở §4; không đổi schema. Cùng ngày: ô tìm ghim, gộp thẻ gợi ý / tự nhập, "Thêm nhanh" theo bữa + không trùng, nút quay lại khi tìm; ghi nhận thanh tab hệ thống iOS 26 không làm mờ được tab không chọn.

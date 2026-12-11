@@ -394,10 +394,14 @@ public final class FoodLibraryBook {
     return nil
   }
 
-  /// Thêm món từ form.
-  public func create(_ form: FoodLibrary.Form, online: Bool) async -> WriteOutcome {
+  /// Adds a food from the form; `favorite` stars it at once (a saved meal shows in "Quick add").
+  ///
+  /// Thêm món từ form; `favorite` gắn sao ngay (bữa lưu từ màn ghi bữa hiện ở "Thêm nhanh").
+  public func create(_ form: FoodLibrary.Form, favorite: Bool = false, online: Bool) async -> WriteOutcome {
     guard form.canSave else { return .invalid }
-    return await write(online: online) { s, u in try await s.insert(userId: u, form.row); return 1 }
+    var row = form.row
+    if favorite { row["is_favorite"] = .bool(true) }
+    return await write(online: online) { [row] s, u in try await s.insert(userId: u, row); return 1 }
   }
 
   /// Sửa món.

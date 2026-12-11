@@ -197,10 +197,29 @@ struct ExercisesView: View {
   /// Viên tìm như ô lọc món (`FoodListView`): tên vi / en / es, gõ không dấu cũng ra.
   private var searchField: some View {
     HStack(spacing: 10) {
-      Image(systemName: "magnifyingglass")
-        .font(.system(size: 15, weight: .semibold))
-        .foregroundStyle(MascotRoomView.signalColor(.workout))
-        .accessibilityHidden(true)
+      // 10/12 (Kiệt: "khi hiện lịch sử phải có nút back"): đang ở ô tìm (trang gợi ý / lịch sử
+      // hay kết quả) thì kính lúp thành nút quay lại — xoá chữ, cất bàn phím, về thư viện.
+      if searchFocused {
+        Button {
+          search = ""
+          searchFocused = false
+        } label: {
+          Image(systemName: "chevron.left")
+            .font(.system(size: 16, weight: .semibold))
+            .foregroundStyle(DS.Color.foreground.swiftUI)
+            .frame(width: 32, height: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .padding(.leading, -8)
+        .accessibilityLabel(Text(String(localized: "common.back")))
+        .accessibilityIdentifier("ex.search.back")
+      } else {
+        Image(systemName: "magnifyingglass")
+          .font(.system(size: 15, weight: .semibold))
+          .foregroundStyle(MascotRoomView.signalColor(.workout))
+          .accessibilityHidden(true)
+      }
       TextField(text: $search, prompt: Text(String(localized: "ex.search"))) {
         Text(String(localized: "ex.search"))
       }
