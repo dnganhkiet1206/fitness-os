@@ -928,6 +928,10 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
     phần ăn, độ chắc, và bản đã sửa khi có `note`).
   - **NOT RUN:** model thật (hàm chưa deploy); `scan-food-boundary.mjs` / `ai-coach.mjs` trên máy (bước `tsc` tạm của
     công cụ không ra tệp trên máy này — chờ CI); camera thật trên iPhone.
+  - 10/12 (nhánh `claude/scan-overlay-strong`, Kiệt: "lớp phủ mạnh hơn xíu nữa để thông tin dễ hiển thị hơn"): dải tối
+    dưới tổng trên ảnh cao gấp đôi, đậm 0 → 0,5 → 0,82, chữ có bóng nhẹ. Commit này lỡ đẩy lên nhánh #1095 sau khi
+    #1095 đã gộp, nên mở PR riêng. Kiểm: simulator với `ASCND_FAKE_AI=1` trên ảnh sáng (Koa) — chữ trắng đọc rõ.
+    **NOT RUN:** ảnh thật rất sáng (đĩa trắng, nền trắng); chế độ tối.
 
 ## 5. Lịch sử thay đổi sổ
 
@@ -1257,3 +1261,4 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
 - 04/12/2026 (tiếp): **Advanced UX & Engineering Principles — assessment 76 finding (0 P0 / 19 P1 / 36 P2 / 21 P3), slice đầu** (`docs/research/ADVANCED_UX_ENGINEERING_ASSESSMENT.md`). Đã làm: SyncWorker không nuốt `kick()` trong lúc `drainCompleted()`; `MealDiaryBook.setServings` optimistic + rollback khi ghi chưa được xác nhận; celebration/record arm-delay 350ms cho chạm nền/toàn màn, nút đóng/VoiceOver đóng ngay, tự đóng 30s khi VoiceOver; CTA onboarding About đổi thành Continue/Tiếp/Continuar; F-03/F-04/F-06 hết vacuous. Không đổi economy/rank/readiness trust, không migration/deploy, không đụng Community. **Còn mở/owner decision:** B-01/B-02, D-01–D-03, E-01–E-05, F-01/F-02 và roadmap trong assessment. **NOT RUN:** simulator/máy thật cho cảm giác arm-delay, VoiceOver, haptics, Dynamic Type và onboarding; HealthKit/Watch/Supabase thật.
 - 04/12/2026 (tiếp): **Recap cuối năm 2026 với Koa** (Kiệt duyệt hướng + D-1..D-7): thẻ năm trên thẻ tháng ở Hành trình, trang năm tính lại từ lịch sử Gains/`logKinds` + đọc phân trang `daily_logs`/`sleep_logs`, không bảng/snapshot/migration/share card/AI nhận xét/so 2025/calo/cân nặng. Chỉ số chính là ngày tập (không tổng số buổi); có volume/readiness/giấc ngủ kèm mẫu số và ngưỡng 14 ngày đo/14 đêm; preview tháng 12 ghi data-as-of, từ 01/01/2027 bỏ nhãn preview nhưng số vẫn tính lại khi backfill/xoá/sửa. **NOT RUN:** simulator/máy thật, VoiceOver, Dynamic Type, dark mode và dữ liệu Supabase thật.
 - 05/12/2026 (tiếp): **Chụp món bằng AI — phần ăn, độ chắc, nói thêm cho AI** (nhánh `claude/photo-meal-ai`): mục mới ở §4; hàm `scan-food` đổi mã, chưa deploy.
+- 10/12/2026: **Chụp món — lớp phủ tổng trên ảnh đậm hơn** (nhánh `claude/scan-overlay-strong`): thêm dòng vào mục chụp món ở §4.
