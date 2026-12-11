@@ -248,7 +248,7 @@ struct NutritionTab: View {
   @ViewBuilder private func dayStrip(_ userId: String) -> some View {
     let today = LocalDate(SystemWallClock().nowMillis(), in: .current)
     let dates = WeekDay.week(of: today)
-    let marks = Self.marks(dates: dates, today: today, logged: loggedDays(today))
+    let marks = Self.marks(dates: dates, today: today, logged: loggedDays(today), planned: plannedDays)
     let accent = MascotRoomView.signalColor(.meal)
     planLink(userId) {
       WeekDayStrip(
@@ -264,7 +264,7 @@ struct NutritionTab: View {
     .accessibilityIdentifier("nutrition.week")
     WeekMarkLegend(
       items: [
-        (.done, String(localized: "nutrition.legend.logged")), (.planned, String(localized: "nutrition.legend.upcoming")),
+        (.done, String(localized: "nutrition.legend.logged")), (.planned, String(localized: "nutrition.legend.planned")),
         (.missed, String(localized: "nutrition.legend.missed")),
       ], tint: accent)
     // Gợi ý dải tuần bấm được, như dòng "Chạm vào tuần để mở kế hoạch tuần" của Tập luyện.
@@ -293,16 +293,19 @@ struct NutritionTab: View {
     return logged
   }
 
+  /// Ngày trong tuần (0 = thứ Hai, như `MealPlans.dayIndex`) có món trong một kế hoạch ăn.
+  private var plannedDays: Set<Int> {
+    guard let plans, case .ready(let list) = plans.phase else { return [] }
+    return Set((0..<7).filter { MealPlans.activePlan(list, fill: plans.fill, day: $0) != nil })
+  }
 
   /// Dấu từng ngày: đã ghi → đặc; ngày đã qua chưa ghi → nét đứt; hôm nay / sắp tới có món theo kế
   /// hoạch → vòng; còn lại không dấu.
-  /// 10/12 (Kiệt: "UI đoạn này hơi kì kì"): ngày nào cũng là ngày ghi bữa, nên hôm nay và các ngày tới
-  /// chưa ghi đều có vòng "Sẽ ghi" — trước đây chỉ ngày có kế hoạch ăn mới có vòng, chưa có kế hoạch thì
-  /// nửa dải trống trơn, còn chú giải nói về những dấu không hề hiện.
-  static func marks(dates: [LocalDate], today: LocalDate, logged: Set<LocalDate>) -> [WeekDay.Mark] {
-    dates.map { d in
+  static func marks(dates: [LocalDate], today: LocalDate, logged: Set<LocalDate>, planned: Set<Int>) -> [WeekDay.Mark] {
+    dates.enumerated().map { i, d in
       if logged.contains(d) { return .done }
-      return d.daysSinceEpoch < today.daysSinceEpoch ? .missed : .planned
+      if d.daysSinceEpoch < today.daysSinceEpoch { return .missed }
+      return planned.contains(i) ? .planned : .none
     }
   }
 
