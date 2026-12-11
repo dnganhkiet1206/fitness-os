@@ -1039,6 +1039,19 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
   dinh dưỡng thay vào" chạy lại CÙNG ảnh ở chế độ nhãn; "Chụp lại" thành nút cam đặc khi không có món. Ảnh ở màn kết quả và màn lỗi
   cao 340 pt (trước 160–210). Kiểm: simulator sáng + tối (móc DEBUG tạm, đã gỡ); cài iPhone. **NOT RUN:** gọi AI thật với ảnh không
   nhận ra món trên iPhone; nút đọc nhãn với backend thật; VoiceOver; cỡ chữ lớn.
+  - **11/12 (tiếp, Kiệt chọn hướng A):** lời nhắn "Chưa thấy món ăn / Không nhận ra món nào" đè lên chân ảnh (ảnh 380 pt, khung
+    nét đứt); dưới ảnh một danh sách "Bạn muốn làm gì?": Đọc nhãn dinh dưỡng (cùng ảnh) và Nói cho AI đây là gì (mở ô nhập).
+- **Chụp món — nhận diện món trên máy, chạm để lấy nét, cắt ảnh quanh món (11/12/2026, nhánh `claude/scan-overlay-strong`,
+  Kiệt: "chạm để focus vào món ăn", "nhận diện món ăn trong chế độ chụp đồ ăn để hỗ trợ AI nhận dạng chính xác hơn"):**
+  `FoodSpotter` dùng Vision của Apple ngay trên máy (không mạng, không tốn lượt AI): `VNClassifyImageRequest` (nhãn `food`
+  và ~40 nhóm món) + `VNGenerateObjectnessBasedSaliencyImageRequest`, ~3 khung / giây. Khi ngắm: chip "Đã thấy món ăn" /
+  "Chưa thấy món — đưa gần hơn", khung góc cam bám theo món, tự lấy nét + đo sáng vào giữa món (tối đa mỗi 1,5 s, nghỉ 5 s
+  sau khi người dùng chạm); chạm vào đâu lấy nét ở đó (ô vàng như app Camera, rung nhẹ). Khi chụp: ảnh cắt quanh mọi vật
+  nổi bật (lề 12%) nếu Vision thấy đồ ăn và vùng ấy chiếm 12–70% ảnh — AI thấy món lớn hơn, ít nền. Chế độ Nhãn dinh dưỡng:
+  tắt cả ba. **Hoãn:** gửi nhãn Vision kèm yêu cầu `scan-food` làm gợi ý cho AI — cần sửa + deploy edge function, chờ Kiệt
+  duyệt. **Hạn chế:** nhãn Vision theo phân loại chung của Apple, món Việt có thể chỉ ra "food" hoặc không ra gì (chip
+  "chưa thấy" không chặn chụp); cắt ảnh có thể bỏ sót món phụ ở rìa. **NOT RUN:** camera thật (simulator không có camera —
+  cần Kiệt thử trên iPhone); độ chính xác của AI trước / sau khi cắt; tốn pin khi ngắm lâu; VoiceOver.
 
 ## 5. Lịch sử thay đổi sổ
 
@@ -1372,3 +1385,4 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
 - 10/12/2026 (tiếp): **Ghi bữa ăn — khay "Trong bữa này" gọn, dễ bấm** (nhánh `claude/scan-overlay-strong`): mục mới ở §4.
 - 10/12/2026 (tiếp): **Ghi bữa ăn — gợi ý "Lưu thành bữa" khi khay từ 3 món** (nhánh `claude/scan-overlay-strong`): mục mới ở §4; không đổi schema. Cùng ngày: ô tìm ghim, gộp thẻ gợi ý / tự nhập, "Thêm nhanh" theo bữa + không trùng, nút quay lại khi tìm; thanh tab chỉ icon, tab không chọn mờ (icon gốc tô sẵn, vẫn thanh hệ thống).
 - 11/12/2026: **Thẻ cả app bỏ Liquid Glass (đo giật trên iPhone), Training load + Biometrics sang Hôm nay, Bữa ăn hôm nay hoàn tác / sheet chi tiết / số lần ghi** (nhánh `claude/scan-overlay-strong`): ba mục mới ở §4.
+- 11/12/2026 (tiếp): **Chụp món — hướng A cho "Không nhận ra món"; nhận diện món trên máy, chạm để lấy nét, cắt ảnh quanh món** (nhánh `claude/scan-overlay-strong`): hai mục ở §4.

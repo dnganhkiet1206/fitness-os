@@ -155,7 +155,38 @@ struct ScanFoodView: View {
       }
     }
     .safeAreaInset(edge: .top) { modePicker }
-    .safeAreaInset(edge: .bottom) { captureBar }
+    .safeAreaInset(edge: .bottom) {
+      VStack(spacing: DS.Spacing.sm) {
+        if cameraUsable, mode == .food { spotChip }
+        captureBar
+      }
+    }
+    .onChange(of: mode, initial: true) { _, m in shutter.foodMode = m == .food }
+  }
+
+  /// Nhận diện trên máy khi ngắm (Kiệt 11/12): đã thấy món / chưa thấy; trước khung đầu tiên thì nhắc
+  /// chạm để lấy nét. Chỉ ở chế độ chụp món.
+  private var spotChip: some View {
+    let spot = shutter.spot
+    let (icon, text, tint): (String, String, Color) =
+      switch spot?.food {
+      case true?: ("checkmark.circle.fill", String(localized: "sf.spot.food"), DS.Color.readinessGreen.swiftUI)
+      case false?: ("viewfinder", String(localized: "sf.spot.none"), .white)
+      case nil: ("hand.tap", String(localized: "sf.spot.tap"), .white)
+      }
+    return HStack(spacing: 6) {
+      Image(systemName: icon).foregroundStyle(tint).accessibilityHidden(true)
+      Text(text)
+    }
+      .font(DS.TextStyle.footnote.weight(.semibold))
+      .foregroundStyle(.white)
+      .padding(.horizontal, 12)
+      .padding(.vertical, 7)
+      .background(.black.opacity(0.55), in: Capsule())
+      .overlay(Capsule().strokeBorder(spot?.food == true ? tint.opacity(0.9) : .clear, lineWidth: 1.5))
+      .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: spot?.food)
+      .accessibilityElement(children: .combine)
+      .accessibilityAddTraits(.updatesFrequently)
   }
 
   private var modePicker: some View {
@@ -338,7 +369,8 @@ struct ScanFoodView: View {
             .clipShape(RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous))
             .todayCard()
           }
-          correction(img)
+          // Không có món: "Nói cho AI" đã là một hàng trong danh sách lối thoát, chỉ hiện ô nhập khi mở.
+          if !rows.isEmpty || noteOpen || !note.isEmpty { correction(img) }
         }
         .padding(DS.Spacing.md)
       }
@@ -349,55 +381,108 @@ struct ScanFoodView: View {
     .ascndPage()
   }
 
-  /// Không nhận ra món (Kiệt 11/12: "sửa UI phần này"): icon trong vòng màu bữa, tiêu đề, gợi ý,
-  /// rồi lối thoát ngay trong thẻ — chụp món thì "Đọc nhãn dinh dưỡng" chạy lại CÙNG ảnh ở chế độ
-  /// nhãn (đồ đóng gói), không bắt chụp lại. Chụp lại là nút chính ở đáy.
+  /// Không nhận ra món — hướng A (Kiệt 11/12): lời nhắn nằm trên ảnh (xem `header`), dưới ảnh chỉ còn
+  /// một danh sách lối thoát: đọc nhãn dinh dưỡng với CÙNG ảnh (chỉ khi đang chụp món) và nói cho AI
+  /// đây là gì (mở ô nhập). Chụp lại là nút chính ở đáy.
   private func emptyResult(_ img: UIImage) -> some View {
-    let meal = MascotRoomView.signalColor(.meal)
-    return VStack(spacing: DS.Spacing.md) {
-      ZStack {
-        Circle().fill(meal.opacity(0.14))
-        Image(systemName: mode == .food ? "fork.knife" : "doc.text.magnifyingglass")
-          .font(.system(size: 24, weight: .semibold))
-          .foregroundStyle(meal)
-        Image(systemName: "questionmark.circle.fill")
-          .font(.system(size: 20, weight: .bold))
-          .symbolRenderingMode(.palette)
-          .foregroundStyle(.white, meal)
-          .background(Circle().fill(DS.Color.background.swiftUI).padding(-2))
-          .offset(x: 22, y: 22)
+    VStack(alignment: .leading, spacing: DS.Spacing.sm) {
+      Text(String(localized: "sf.empty.next"))
+        .font(DS.TextStyle.footnote.weight(.semibold))
+        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        .padding(.horizontal, 4)
+        .accessibilityAddTraits(.isHeader)
+      VStack(spacing: 0) {
+        if mode == .food {
+          emptyAction(
+            icon: "barcode.viewfinder", title: String(localized: "sf.empty.tryLabel"),
+            subtitle: String(localized: "sf.empty.tryLabel.sub"), id: "sf.empty.tryLabel"
+          ) {
+            mode = .label
+            analyze(img)
+          }
+          Divider().padding(.leading, 60).opacity(0.6)
+        }
+        emptyAction(
+          icon: "text.bubble", title: String(localized: "sf.empty.tell"),
+          subtitle: String(localized: "sf.empty.tell.sub"), id: "sf.note.open"
+        ) {
+          withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { noteOpen = true }
+          noteFocused = true
+        }
       }
-      .frame(width: 64, height: 64)
-      .accessibilityHidden(true)
-      VStack(spacing: 6) {
+      .todayCard()
+    }
+  }
+
+  private func emptyAction(
+    icon: String, title: String, subtitle: String, id: String, action: @escaping () -> Void
+  ) -> some View {
+    let meal = MascotRoomView.signalColor(.meal)
+    return Button(action: action) {
+      HStack(spacing: DS.Spacing.md) {
+        Image(systemName: icon)
+          .font(.system(size: 18, weight: .semibold))
+          .foregroundStyle(meal)
+          .frame(width: 36, height: 36)
+          .background(meal.opacity(0.14), in: Circle())
+          .accessibilityHidden(true)
+        VStack(alignment: .leading, spacing: 2) {
+          Text(title).font(DS.TextStyle.headline).foregroundStyle(DS.Color.foreground.swiftUI)
+          Text(subtitle).font(DS.TextStyle.footnote).foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        }
+        Spacer(minLength: 0)
+        Image(systemName: "chevron.right")
+          .font(.footnote.weight(.semibold))
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+          .accessibilityHidden(true)
+      }
+      .padding(.horizontal, DS.Spacing.md)
+      .frame(minHeight: 64)
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(TodayPressStyle(scale: 0.98))
+    .accessibilityIdentifier(id)
+  }
+
+  /// Lớp trên ảnh khi không nhận ra món: khung nét đứt (AI đã tìm trong khung mà không thấy), chân
+  /// ảnh tối dần với nhãn "Chưa thấy món ăn", tiêu đề và gợi ý — đọc được trên mọi ảnh.
+  private var emptyOverlay: some View {
+    ZStack(alignment: .bottomLeading) {
+      RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous)
+        .strokeBorder(.white.opacity(0.6), style: StrokeStyle(lineWidth: 2, dash: [8, 6]))
+        .padding(.horizontal, 44)
+        .padding(.top, 40)
+        .padding(.bottom, 150)
+        .accessibilityHidden(true)
+      VStack(alignment: .leading, spacing: 6) {
+        Label(String(localized: "sf.empty.badge"), systemImage: "eye.slash")
+          .font(DS.TextStyle.footnote.weight(.semibold))
+          .padding(.horizontal, 10)
+          .padding(.vertical, 5)
+          .background(.white.opacity(0.18), in: Capsule())
         Text(String(localized: "sf.empty.title"))
           .font(DS.TextStyle.title2)
           .accessibilityAddTraits(.isHeader)
         Text(mode == .food ? String(localized: "sf.empty.hint") : String(localized: "sf.empty.hint.label"))
-          .font(DS.TextStyle.body)
-          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-          .multilineTextAlignment(.center)
+          .font(DS.TextStyle.footnote)
+          .opacity(0.85)
           .fixedSize(horizontal: false, vertical: true)
       }
-      if mode == .food {
-        Button {
-          mode = .label
-          analyze(img)
-        } label: {
-          Label(String(localized: "sf.empty.tryLabel"), systemImage: "barcode.viewfinder")
-            .font(DS.TextStyle.headline)
-            .foregroundStyle(meal)
-            .frame(maxWidth: .infinity, minHeight: 48)
-            .background(meal.opacity(0.14), in: Capsule())
-        }
-        .buttonStyle(TodayPressStyle())
-        .accessibilityIdentifier("sf.empty.tryLabel")
-      }
+      .foregroundStyle(.white)
+      .padding(DS.Spacing.md)
+      .padding(.top, DS.Spacing.xl * 2)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .background(
+        LinearGradient(
+          stops: [
+            .init(color: .black.opacity(0), location: 0),
+            .init(color: .black.opacity(0.55), location: 0.4),
+            .init(color: .black.opacity(0.85), location: 1),
+          ],
+          startPoint: .top, endPoint: .bottom)
+      )
+      .accessibilityElement(children: .combine)
     }
-    .frame(maxWidth: .infinity)
-    .padding(.horizontal, DS.Spacing.lg)
-    .padding(.vertical, DS.Spacing.xl)
-    .todayCard()
   }
 
   /// Ảnh món + tổng của các món đang chọn đè ở chân ảnh (05/12, Kiệt: "đẹp sạch gọn hơn"):
@@ -408,8 +493,9 @@ struct ScanFoodView: View {
     let p = foods.reduce(0) { $0 + $1.protein }
     let c = foods.reduce(0) { $0 + $1.carbs }
     let f = foods.reduce(0) { $0 + $1.fat }
-    // Ảnh đủ lớn để nhìn ra món đã chụp (Kiệt 11/12), gần bằng lúc đang phân tích (380): không co lại còn 160–210.
-    return photo(img, height: 340)
+    // Ảnh đủ lớn để nhìn ra món đã chụp (Kiệt 11/12): không có món thì bằng lúc đang phân tích (380).
+    return photo(img, height: rows.isEmpty ? 380 : 340)
+      .overlay { if rows.isEmpty { emptyOverlay } }
       .overlay(alignment: .bottomLeading) {
         if !rows.isEmpty {
           VStack(alignment: .leading, spacing: 2) {
@@ -815,10 +901,21 @@ struct ScanFoodView: View {
 
 // MARK: - Camera
 
-/// Nút chụp nối với phiên camera đang chạy.
-@MainActor final class CameraShutter {
-  fileprivate weak var camera: CameraController?
-  func take() async -> UIImage? { await camera?.capture() }
+/// Nút chụp nối với phiên camera đang chạy, kèm kết quả nhận diện món trên máy (`FoodSpotter`).
+@MainActor @Observable final class CameraShutter {
+  @ObservationIgnored fileprivate weak var camera: CameraController? {
+    didSet { camera?.spotting = foodMode }
+  }
+  /// Khung hình gần nhất có giống đồ ăn không (nil: chưa có khung nào / không ở chế độ chụp món).
+  var spot: FoodSpot?
+  /// Chế độ chụp món: bật nhận diện, tự lấy nét vào món, cắt ảnh quanh món khi chụp. Nhãn dinh dưỡng: tắt.
+  @ObservationIgnored var foodMode = true {
+    didSet {
+      camera?.spotting = foodMode
+      if !foodMode { spot = nil }
+    }
+  }
+  func take() async -> UIImage? { await camera?.capture(crop: foodMode) }
 }
 
 private struct CameraPreview: UIViewControllerRepresentable {
@@ -826,6 +923,8 @@ private struct CameraPreview: UIViewControllerRepresentable {
 
   func makeUIViewController(context: Context) -> CameraController {
     let vc = CameraController()
+    let shutter = shutter
+    vc.onSpot = { spot in shutter.spot = shutter.foodMode ? spot : nil }
     shutter.camera = vc
     return vc
   }
@@ -833,12 +932,29 @@ private struct CameraPreview: UIViewControllerRepresentable {
   func updateUIViewController(_ vc: CameraController, context: Context) { shutter.camera = vc }
 }
 
-/// Camera sau, chụp ảnh tĩnh (`AVCapturePhotoOutput`).
+/// Camera sau, chụp ảnh tĩnh (`AVCapturePhotoOutput`). Chế độ chụp món (11/12, Kiệt): khung hình
+/// xem trước qua `FoodSpotter` (Vision, trên máy) — khung góc cam bám theo món, tự lấy nét vào món;
+/// chạm vào đâu thì lấy nét / đo sáng ở đó (ô vàng như app Camera); ảnh chụp được cắt quanh món.
 final class CameraController: UIViewController, AVCapturePhotoCaptureDelegate {
   private let session = AVCaptureSession()
   private let output = AVCapturePhotoOutput()
+  private let frames = AVCaptureVideoDataOutput()
   private var preview: AVCaptureVideoPreviewLayer?
+  private var device: AVCaptureDevice?
   private var pending: CheckedContinuation<UIImage?, Never>?
+  private var spotter: FoodSpotter?
+  /// Khung góc quanh món đang thấy.
+  private let brackets = CAShapeLayer()
+  /// Ô lấy nét khi chạm.
+  private let focusSquare = UIView(frame: CGRect(x: 0, y: 0, width: 76, height: 76))
+  /// Lần chạm lấy nét gần nhất: trong 5 s sau đó không tự lấy nét theo món (người dùng đã chọn).
+  private var tappedAt = Date.distantPast
+  private var autoFocusedAt = Date.distantPast
+  private var lastAutoPoint: CGPoint?
+  var onSpot: ((FoodSpot) -> Void)?
+  var spotting = true {
+    didSet { if !spotting { brackets.opacity = 0 } }
+  }
 
   override func viewDidLoad() {
     super.viewDidLoad()
@@ -847,17 +963,132 @@ final class CameraController: UIViewController, AVCapturePhotoCaptureDelegate {
     guard let device = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back),
       let input = try? AVCaptureDeviceInput(device: device), session.canAddInput(input), session.canAddOutput(output)
     else { return }
+    self.device = device
     session.addInput(input)
     session.addOutput(output)
+    let spotter = FoodSpotter { [weak self] spot in self?.handle(spot) }
+    frames.alwaysDiscardsLateVideoFrames = true
+    frames.videoSettings = [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA]
+    frames.setSampleBufferDelegate(spotter, queue: spotter.queue)
+    if session.canAddOutput(frames) { session.addOutput(frames) }
+    self.spotter = spotter
     let layer = AVCaptureVideoPreviewLayer(session: session)
     layer.videoGravity = .resizeAspectFill
     view.layer.addSublayer(layer)
     preview = layer
+
+    brackets.strokeColor = UIColor(red: 1, green: 0.58, blue: 0.16, alpha: 1).cgColor
+    brackets.fillColor = UIColor.clear.cgColor
+    brackets.lineWidth = 4
+    brackets.lineCap = .round
+    brackets.opacity = 0
+    view.layer.addSublayer(brackets)
+
+    focusSquare.layer.borderColor = UIColor.systemYellow.cgColor
+    focusSquare.layer.borderWidth = 1.5
+    focusSquare.alpha = 0
+    focusSquare.isUserInteractionEnabled = false
+    view.addSubview(focusSquare)
+    view.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapped(_:))))
+    view.isAccessibilityElement = false
   }
 
   override func viewDidLayoutSubviews() {
     super.viewDidLayoutSubviews()
     preview?.frame = view.bounds
+    brackets.frame = view.bounds
+  }
+
+  // MARK: Nhận diện + lấy nét
+
+  private func handle(_ spot: FoodSpot) {
+    guard spotting else { return }
+    onSpot?(spot)
+    guard spot.food, let box = spot.box, let preview else {
+      fade(brackets, to: 0)
+      return
+    }
+    let rect = preview.layerRectConverted(fromMetadataOutputRect: box).insetBy(dx: -10, dy: -10)
+      .intersection(view.bounds.insetBy(dx: 12, dy: 12))
+    guard rect.width > 40, rect.height > 40 else { return fade(brackets, to: 0) }
+    let path = Self.cornerPath(rect)
+    CATransaction.begin()
+    CATransaction.setAnimationDuration(UIAccessibility.isReduceMotionEnabled ? 0 : 0.25)
+    CATransaction.setAnimationTimingFunction(CAMediaTimingFunction(name: .easeOut))
+    brackets.path = path
+    brackets.opacity = 1
+    CATransaction.commit()
+
+    // Tự lấy nét vào giữa món: không trong 5 s sau một lần chạm, tối đa mỗi 1,5 s, chỉ khi món dời chỗ.
+    let center = CGPoint(x: box.midX, y: box.midY)
+    let now = Date()
+    let moved = lastAutoPoint.map { hypot($0.x - center.x, $0.y - center.y) > 0.08 } ?? true
+    if now.timeIntervalSince(tappedAt) > 5, now.timeIntervalSince(autoFocusedAt) > 1.5, moved {
+      autoFocusedAt = now
+      lastAutoPoint = center
+      focus(at: center)
+    }
+  }
+
+  @objc private func tapped(_ g: UITapGestureRecognizer) {
+    guard let preview else { return }
+    let p = g.location(in: view)
+    tappedAt = Date()
+    focus(at: preview.captureDevicePointConverted(fromLayerPoint: p))
+    showFocusSquare(at: p)
+    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+  }
+
+  /// Lấy nét + đo sáng một lần ở điểm (toạ độ thiết bị 0…1); cảnh đổi nhiều thì về lấy nét liên tục.
+  private func focus(at point: CGPoint) {
+    guard let device else { return }
+    DispatchQueue.global(qos: .userInitiated).async {
+      guard (try? device.lockForConfiguration()) != nil else { return }
+      if device.isFocusPointOfInterestSupported, device.isFocusModeSupported(.autoFocus) {
+        device.focusPointOfInterest = point
+        device.focusMode = .autoFocus
+      }
+      if device.isExposurePointOfInterestSupported, device.isExposureModeSupported(.autoExpose) {
+        device.exposurePointOfInterest = point
+        device.exposureMode = .autoExpose
+      }
+      device.isSubjectAreaChangeMonitoringEnabled = true
+      device.unlockForConfiguration()
+    }
+  }
+
+  private func showFocusSquare(at p: CGPoint) {
+    focusSquare.layer.removeAllAnimations()
+    focusSquare.center = p
+    focusSquare.alpha = 1
+    let reduce = UIAccessibility.isReduceMotionEnabled
+    focusSquare.transform = reduce ? .identity : CGAffineTransform(scaleX: 1.4, y: 1.4)
+    UIView.animate(withDuration: reduce ? 0 : 0.25, delay: 0, options: .curveEaseOut) {
+      self.focusSquare.transform = .identity
+    }
+    UIView.animate(withDuration: 0.3, delay: 1.2, options: []) { self.focusSquare.alpha = 0 }
+  }
+
+  private func fade(_ layer: CALayer, to opacity: Float) {
+    CATransaction.begin()
+    CATransaction.setAnimationDuration(UIAccessibility.isReduceMotionEnabled ? 0 : 0.2)
+    layer.opacity = opacity
+    CATransaction.commit()
+  }
+
+  /// Bốn góc chữ L của một khung (như khung ngắm), cạnh góc 22 pt.
+  private static func cornerPath(_ r: CGRect) -> CGPath {
+    let l = min(22, r.width / 3, r.height / 3)
+    let path = UIBezierPath()
+    for (corner, dx, dy) in [
+      (CGPoint(x: r.minX, y: r.minY), l, l), (CGPoint(x: r.maxX, y: r.minY), -l, l),
+      (CGPoint(x: r.minX, y: r.maxY), l, -l), (CGPoint(x: r.maxX, y: r.maxY), -l, -l),
+    ] {
+      path.move(to: CGPoint(x: corner.x + dx, y: corner.y))
+      path.addLine(to: corner)
+      path.addLine(to: CGPoint(x: corner.x, y: corner.y + dy))
+    }
+    return path.cgPath
   }
 
   override func viewWillAppear(_ animated: Bool) {
@@ -872,12 +1103,15 @@ final class CameraController: UIViewController, AVCapturePhotoCaptureDelegate {
     DispatchQueue.global(qos: .userInitiated).async { session.stopRunning() }
   }
 
-  func capture() async -> UIImage? {
+  /// `crop`: chế độ chụp món — cắt ảnh quanh món (Vision, trên máy) trước khi trả về.
+  func capture(crop: Bool) async -> UIImage? {
     guard pending == nil, session.isRunning else { return nil }
-    return await withCheckedContinuation { c in
+    let image: UIImage? = await withCheckedContinuation { c in
       pending = c
       output.capturePhoto(with: AVCapturePhotoSettings(), delegate: self)
     }
+    guard crop, let image else { return image }
+    return await Task.detached(priority: .userInitiated) { FoodSpotter.cropToFood(image) }.value
   }
 
   nonisolated func photoOutput(_ output: AVCapturePhotoOutput, didFinishProcessingPhoto photo: AVCapturePhoto, error: (any Error)?) {

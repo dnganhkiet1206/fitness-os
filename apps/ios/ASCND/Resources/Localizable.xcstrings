@@ -54292,6 +54292,75 @@
         }
       }
     },
+    "sf.spot.food": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Food spotted"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comida detectada"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã thấy món ăn"
+          }
+        }
+      }
+    },
+    "sf.spot.none": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No food yet — move closer"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no hay comida: acércate"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa thấy món — đưa gần hơn"
+          }
+        }
+      }
+    },
+    "sf.spot.tap": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap the dish to focus"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toca el plato para enfocar"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chạm vào món để lấy nét"
+          }
+        }
+      }
+    },
     "sf.shutter": {
       "extractionState": "manual",
       "localizations": {
@@ -54482,7 +54551,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Read the nutrition label instead"
+            "value": "Read the nutrition label"
           }
         },
         "es": {
@@ -54494,7 +54563,122 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đọc nhãn dinh dưỡng thay vào"
+            "value": "Đọc nhãn dinh dưỡng"
+          }
+        }
+      }
+    },
+    "sf.empty.badge": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No food spotted"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se ve comida"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa thấy món ăn"
+          }
+        }
+      }
+    },
+    "sf.empty.next": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What next?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Qué quieres hacer?"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bạn muốn làm gì?"
+          }
+        }
+      }
+    },
+    "sf.empty.tell": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tell the AI what it is"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dile a la IA qué es"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nói cho AI đây là gì"
+          }
+        }
+      }
+    },
+    "sf.empty.tell.sub": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"Beef pho, one bowl\""
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"Pho de res, un tazón\""
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"Phở bò, một tô\""
+          }
+        }
+      }
+    },
+    "sf.empty.tryLabel.sub": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Packaged food — uses this photo"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Envasados: usa esta foto"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đồ đóng gói — dùng lại ảnh này"
           }
         }
       }
@@ -54528,19 +54712,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Try again closer, with more light. Packaged food? Read its label."
+            "value": "Get closer, add light, and fit the whole plate in."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Thử chụp gần hơn, đủ sáng. Đồ đóng gói thì đọc nhãn."
+            "value": "Chụp gần hơn, đủ sáng, cả đĩa trong khung."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Prueba más cerca y con más luz. ¿Envasado? Lee su etiqueta."
+            "value": "Acércate, con más luz y todo el plato en la foto."
           }
         }
       }
