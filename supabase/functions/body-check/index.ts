@@ -61,7 +61,7 @@ serve(async (req) => {
       weight && weight >= 25 && weight <= 350 ? `weight: ${Math.round(weight)} kg` : "",
     ].filter(Boolean).join(", ");
 
-    const gate = await aiGate(supabase, "body-check", userId, req);
+    const gate = await aiGate(supabase, "body-check", userId, req, body);
     reservation = gate;
     if (gate.status === "denied") return quotaExceeded();
     if (gate.status === "duplicate" || gate.status === "conflict") return json({ error: "duplicate_operation" }, 409);

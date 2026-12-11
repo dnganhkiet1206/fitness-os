@@ -59,7 +59,7 @@ serve(async (req) => {
     const hour = Number.isInteger(body?.hour) && body.hour >= 0 && body.hour < 24 ? body.hour : 12;
     const context = readContext(body?.context);
 
-    const gate = await aiGate(supabase, "ai-log-parse", userId, req);
+    const gate = await aiGate(supabase, "ai-log-parse", userId, req, body);
     reservation = gate;
     if (gate.status === "denied") return quotaExceeded();
     if (gate.status === "duplicate" || gate.status === "conflict") return json({ error: "duplicate_operation" }, 409);

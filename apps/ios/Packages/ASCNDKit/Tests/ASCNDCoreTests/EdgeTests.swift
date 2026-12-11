@@ -73,11 +73,11 @@ struct WeeklyAnalysisTests {
 struct WeeklyAnalysisBookTests {
   final class Edgy: EdgeCaller, @unchecked Sendable {
     let lock = NSLock()
-    private var log: [(EdgeFunction.Name, [String: JSONValue])] = []
+    private var log: [(EdgeFunction.Name, [String: JSONValue], UUID)] = []
     var result: Result<JSONValue?, EdgeFunction.Failure> = .success(.object(["summary": .string("ok"), "score": .number(70)]))
-    var calls: [(EdgeFunction.Name, [String: JSONValue])] { lock.withLock { log } }
-    func call(_ fn: EdgeFunction.Name, body: [String: JSONValue]) async throws(EdgeFunction.Failure) -> JSONValue? {
-      lock.withLock { log.append((fn, body)) }
+    var calls: [(EdgeFunction.Name, [String: JSONValue], UUID)] { lock.withLock { log } }
+    func call(_ fn: EdgeFunction.Name, body: [String: JSONValue], operationID: UUID) async throws(EdgeFunction.Failure) -> JSONValue? {
+      lock.withLock { log.append((fn, body, operationID)) }
       return try lock.withLock { result }.get()
     }
   }

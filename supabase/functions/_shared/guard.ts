@@ -402,15 +402,35 @@ function serviceClient(): SupabaseClient {
 }
 
 /**
- * The client-supplied idempotency key, or null. Never invent one here: a
- * server-generated key makes every retry a new operation, so a missing or
+ * The client-supplied logical-operation key, or null. Never invent one here:
+ * a server-generated key makes every retry a new operation, so a missing or
  * malformed key fails closed instead of silently losing idempotency.
- * (Payload fingerprinting is not bound to the key; kind mismatch conflicts
- * in the RPC, and a same-kind replay returns duplicate without dispatch.)
  */
 export function validIdempotencyKey(req?: Request): string | null {
   const supplied = req?.headers.get("Idempotency-Key")?.trim() ?? "";
   return /^[A-Za-z0-9._:-]{16,128}$/.test(supplied) ? supplied : null;
+}
+
+/** Canonical JSON for fingerprinting: object keys sorted, array order kept. */
+export function canonicalJson(value: unknown): string {
+  if (value === null || typeof value !== "object") return JSON.stringify(value) ?? "null";
+  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(",")}]`;
+  const entries = Object.entries(value as Record<string, unknown>)
+    .filter(([, v]) => v !== undefined)
+    .sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
+  return `{${entries.map(([k, v]) => `${JSON.stringify(k)}:${canonicalJson(v)}`).join(",")}}`;
+}
+
+/**
+ * SHA-256 of kind + canonical request body. The reservation stores only this
+ * fingerprint, never the payload. Reusing a logical key with another kind or
+ * payload conflicts in the RPC; an identical replay is duplicate and never
+ * dispatches, burns quota, or moves credits a second time.
+ */
+export async function payloadFingerprint(kind: string, payload: unknown): Promise<string> {
+  const bytes = new TextEncoder().encode(`${kind}\n${canonicalJson(payload)}`);
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 /**
@@ -424,8 +444,9 @@ export function validIdempotencyKey(req?: Request): string | null {
 export async function aiGate(
   _supabase: SupabaseClient,
   kind: string,
-  userId?: string,
-  req?: Request,
+  userId: string | undefined,
+  req: Request | undefined,
+  payload: unknown,
 ): Promise<AiReservation> {
   const denied: AiReservation = {
     status: "denied", reservationId: null, userId: userId ?? "", kind,
@@ -443,6 +464,7 @@ export async function aiGate(
       p_user_id: userId,
       p_kind: kind,
       p_idempotency_key: key,
+      p_payload_fingerprint: await payloadFingerprint(kind, payload),
     }));
   } catch (e) {
     error = { message: e instanceof Error ? e.message : String(e) };

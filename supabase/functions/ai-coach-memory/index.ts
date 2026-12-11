@@ -277,7 +277,7 @@ serve(async (req) => {
       so with the claim first, closing a one-line chat twenty times spent
       twenty of the day's calls on twenty requests that never left the server.
     */
-    const gate = await aiGate(supabase, "ai-coach-memory", userId, req);
+    const gate = await aiGate(supabase, "ai-coach-memory", userId, req, body);
     reservation = gate;
     if (gate.status === "denied") return quotaExceeded();
     if (gate.status === "duplicate" || gate.status === "conflict") return json({ error: "duplicate_operation" }, 409);

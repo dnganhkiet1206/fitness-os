@@ -41,7 +41,7 @@ serve(async (req) => {
     // es → nhánh tiếng Anh, đổi sang tiếng Tây Ban Nha khi gửi (`forSpanish`).
     const lang = promptLang(asked_lang);
 
-    const gate = await aiGate(supabase, "ai-smart-nudges", userId, req);
+    const gate = await aiGate(supabase, "ai-smart-nudges", userId, req, body);
     reservation = gate;
     if (gate.status === "denied") return quotaExceeded();
     if (gate.status === "duplicate" || gate.status === "conflict") return json({ error: "duplicate_operation" }, 409);

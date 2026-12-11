@@ -49,7 +49,7 @@ serve(async (req) => {
       return json({ error: "week_start must be YYYY-MM-DD" }, 400);
     }
 
-    const gate = await aiGate(supabase, "ai-weekly-review", userId, req);
+    const gate = await aiGate(supabase, "ai-weekly-review", userId, req, body);
     reservation = gate;
     if (gate.status === "denied") return quotaExceeded();
     if (gate.status === "duplicate" || gate.status === "conflict") return json({ error: "duplicate_operation" }, 409);

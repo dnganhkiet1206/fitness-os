@@ -146,10 +146,11 @@ public final class SmartNudgesBook {
     phase = .loading
     let body = SmartNudges.requestBody(date: date, lang: lang, tzOffset: tzOffset, waterUnit: waterUnit)
     var last: EdgeFunction.Failure = .unknown
+    let operationID = UUID()
     // Một lần + một lần thử lại (`retry: 1`).
     for _ in 0..<2 {
       do {
-        let data = try await edge.call(.smartNudges, body: body)
+        let data = try await edge.call(.smartNudges, body: body, operationID: operationID)
         guard !closed, mine == generation else { return }
         let entry = SmartNudges.Entry(nudges: SmartNudges.parse(data), at: clock())
         cache.store(entry, for: key)

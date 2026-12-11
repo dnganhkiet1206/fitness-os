@@ -712,7 +712,7 @@ struct ScanFoodView: View {
         return
       }
       do throws(EdgeFunction.Failure) {
-        let body = try await edge.call(.scanFood, body: AIFood.scanBody(imageBase64: b64, lang: lang, mode: mode, note: note))
+        let body = try await edge.call(.scanFood, body: AIFood.scanBody(imageBase64: b64, lang: lang, mode: mode, note: note), operationID: UUID())
         guard !Task.isCancelled else { return }
         rows = AIFood.scannedItems(body).map { Row(item: $0) }
         editing = nil

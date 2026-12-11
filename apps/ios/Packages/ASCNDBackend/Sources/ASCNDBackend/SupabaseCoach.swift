@@ -26,7 +26,7 @@ public struct SupabaseCoachStream: CoachStream {
 
   public func stream(
     messages: [Coach.Message], lang: String, date: LocalDate, tzOffset: Int, checks: [CoachLogPrompt.Conflict],
-    waterUnit: Water.Unit
+    waterUnit: Water.Unit, operationID: UUID
   ) -> AsyncThrowingStream<String, any Error> {
     let client = self.client
     let url = self.url
@@ -38,7 +38,7 @@ public struct SupabaseCoachStream: CoachStream {
       let task = Task {
         do {
           guard let auth = try? await client.auth.session else { throw EdgeFunction.Failure.unauthorised }
-          let request = try Self.request(url: url, anonKey: anonKey, token: auth.accessToken, body: body)
+          let request = try Self.request(url: url, anonKey: anonKey, token: auth.accessToken, body: body, operationID: operationID)
           let (bytes, response) = try await session.bytes(for: request)
           let status = (response as? HTTPURLResponse)?.statusCode ?? 0
           if !(200..<300).contains(status) {
@@ -126,14 +126,14 @@ public struct SupabaseCoachStream: CoachStream {
   static var idleTimeout: TimeInterval { firstByteTimeout }
 
   /// POST của `expoFetch`: token của phiên + `apikey`, thân JSON.
-  static func request(url: URL, anonKey: String, token: String, body: JSONValue) throws -> URLRequest {
+  static func request(url: URL, anonKey: String, token: String, body: JSONValue, operationID: UUID) throws -> URLRequest {
     var request = URLRequest(url: url)
     request.httpMethod = "POST"
     request.timeoutInterval = Self.firstByteTimeout
     request.setValue("application/json", forHTTPHeaderField: "Content-Type")
     request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
     request.setValue(anonKey, forHTTPHeaderField: "apikey")
-    request.setValue(UUID().uuidString, forHTTPHeaderField: "Idempotency-Key")
+    request.setValue(operationID.uuidString, forHTTPHeaderField: "Idempotency-Key")
     request.httpBody = try JSONEncoder().encode(body)
     return request
   }

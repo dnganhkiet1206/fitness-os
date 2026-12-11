@@ -19,7 +19,7 @@ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE r record;
 BEGIN
   SELECT * INTO r FROM public.reserve_ai_operation(
-    auth.uid(), p_kind, 'entitlement-' || gen_random_uuid()::text);
+    auth.uid(), p_kind, 'entitlement-' || gen_random_uuid()::text, repeat('a',64));
   RETURN CASE WHEN r.status = 'reserved' THEN r.gate ELSE 'denied' END;
 END $$;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA pg_temp TO authenticated;

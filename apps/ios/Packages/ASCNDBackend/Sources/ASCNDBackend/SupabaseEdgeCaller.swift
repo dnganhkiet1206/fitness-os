@@ -17,13 +17,13 @@ public struct SupabaseEdgeCaller: EdgeCaller {
     self.client = backend.client
   }
 
-  public func call(_ fn: EdgeFunction.Name, body: [String: JSONValue]) async throws(EdgeFunction.Failure) -> JSONValue? {
+  public func call(_ fn: EdgeFunction.Name, body: [String: JSONValue], operationID: UUID) async throws(EdgeFunction.Failure) -> JSONValue? {
     guard let session = try? await client.auth.session else { throw .unauthorised }
     do {
       let value: JSONValue? = try await client.functions.invoke(
         fn.rawValue,
         options: FunctionInvokeOptions(
-          headers: ["Authorization": "Bearer \(session.accessToken)", "Idempotency-Key": UUID().uuidString], body: JSONValue.object(body))
+          headers: ["Authorization": "Bearer \(session.accessToken)", "Idempotency-Key": operationID.uuidString], body: JSONValue.object(body))
       ) { data, _ in
         if data.isEmpty { return nil }
         let v = try JSONDecoder().decode(JSONValue.self, from: data)

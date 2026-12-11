@@ -145,7 +145,7 @@ public protocol CoachStream: Sendable {
   /// viết nước bằng oz / ml theo nó; số trong `checks` vẫn là ml).
   func stream(
     messages: [Coach.Message], lang: String, date: LocalDate, tzOffset: Int, checks: [CoachLogPrompt.Conflict],
-    waterUnit: Water.Unit
+    waterUnit: Water.Unit, operationID: UUID
   ) -> AsyncThrowingStream<String, any Error>
 }
 
@@ -225,7 +225,7 @@ public final class CoachChat {
   }
 
   /// Câu hỏi của lượt hỏng gần nhất — để "Thử lại" gửi lại đúng câu ấy (KOA-T06).
-  @ObservationIgnored private var lastAsk: (text: String, checks: [CoachLogPrompt.Conflict])?
+  @ObservationIgnored private var lastAsk: (text: String, checks: [CoachLogPrompt.Conflict], operationID: UUID)?
   /// Tin trả lời dở của lượt hỏng (đã đánh dấu "…") — "Thử lại" thay nó bằng câu mới.
   @ObservationIgnored private var truncatedId: String?
   /// Câu hỏi của `lastAsk` đã vào lịch sử chưa (Devin #961: gửi lúc mất mạng thì chưa —
@@ -251,7 +251,7 @@ public final class CoachChat {
   ) async {
     let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !text.isEmpty, !isLoading, !closed else { return }
-    await run(text, lang: lang, today: today, tzOffset: tzOffset, checks: checks, isRetry: false)
+    await run(text, lang: lang, today: today, tzOffset: tzOffset, checks: checks, operationID: UUID(), isRetry: false)
   }
 
   /// Gửi lại câu của lượt vừa hỏng (KOA-T06): không thêm bong bóng câu hỏi lần hai,
@@ -260,7 +260,7 @@ public final class CoachChat {
     guard let ask = lastAsk, failure != nil, !isLoading, !closed else { return }
     if let id = truncatedId, let i = messages.lastIndex(where: { $0.id == id }) { messages.remove(at: i) }
     truncatedId = nil
-    await run(ask.text, lang: lang, today: today, tzOffset: tzOffset, checks: ask.checks, isRetry: true)
+    await run(ask.text, lang: lang, today: today, tzOffset: tzOffset, checks: ask.checks, operationID: ask.operationID, isRetry: true)
   }
 
   /// Có thể thử lại lượt vừa hỏng không. Hết lượt trong ngày, phiên hết hạn, hàm chưa
@@ -271,12 +271,13 @@ public final class CoachChat {
   }
 
   private func run(
-    _ text: String, lang: String, today: LocalDate, tzOffset: Int, checks: [CoachLogPrompt.Conflict], isRetry: Bool
+    _ text: String, lang: String, today: LocalDate, tzOffset: Int, checks: [CoachLogPrompt.Conflict],
+    operationID: UUID, isRetry: Bool
   ) async {
     isLoading = true
     failure = nil
     stopRequested = false
-    lastAsk = (text, checks)
+    lastAsk = (text, checks, operationID)
     if !isRetry {
       askSaved = false
       let askedId = nextId()
@@ -304,7 +305,7 @@ public final class CoachChat {
     live = ("", nil)
     let source = stream.stream(
       messages: Array(outgoing.suffix(Coach.sendWindow)), lang: lang, date: today, tzOffset: tzOffset,
-      checks: checks, waterUnit: waterUnit)
+      checks: checks, waterUnit: waterUnit, operationID: operationID)
     // Đọc luồng trong một việc riêng để `stop()` huỷ được từ bất kỳ đâu.
     let reader = Task<(any Error)?, Never> { [weak self] in
       do {
@@ -465,7 +466,7 @@ public final class CoachChat {
       defer { self?.flushingLearns = false }
       while let self, !self.closed, let item = self.pendingLearns.first {
         do {
-          _ = try await edge.call(.coachMemory, body: item.body)
+          _ = try await edge.call(.coachMemory, body: item.body, operationID: item.id)
           // Trong lúc chờ mạng hàng có thể đổi (lượt mới đẩy lượt cũ ra, đóng phiên): chỉ chạm ĐÚNG lượt vừa gửi.
           self.pendingLearns.removeAll { $0.id == item.id }
         } catch {

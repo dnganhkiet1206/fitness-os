@@ -108,7 +108,7 @@ struct EdgePurchaseVerifier: PurchaseVerifier {
   func verify(transactionID: String) async throws(PurchaseFailure) -> PurchaseVerification {
     let value: JSONValue?
     do {
-      value = try await edge.call(.verifyPurchase, body: ["transactionId": .string(transactionID)])
+      value = try await edge.call(.verifyPurchase, body: ["transactionId": .string(transactionID)], operationID: UUID())
     } catch {
       throw .verificationFailed(error)
     }

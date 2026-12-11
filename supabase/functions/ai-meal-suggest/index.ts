@@ -49,7 +49,7 @@ serve(async (req) => {
     */
     const mealType = oneOf(meal_type, MEAL_TYPES);
 
-    const gate = await aiGate(supabase, "ai-meal-suggest", userId, req);
+    const gate = await aiGate(supabase, "ai-meal-suggest", userId, req, body);
     reservation = gate;
     if (gate.status === "denied") return quotaExceeded();
     if (gate.status === "duplicate" || gate.status === "conflict") return json({ error: "duplicate_operation" }, 409);

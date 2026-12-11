@@ -56,14 +56,14 @@ struct CoachChatTests {
     let lock = NSLock()
     var chunks: [String] = ["Xin ", "chào"]
     var failure: EdgeFunction.Failure?
-    private var log: [(Int, String, String, Int)] = []
-    var calls: [(Int, String, String, Int)] { lock.withLock { log } }
+    private var log: [(Int, String, String, Int, UUID)] = []
+    var calls: [(Int, String, String, Int, UUID)] { lock.withLock { log } }
     func stream(
       messages: [Coach.Message], lang: String, date: LocalDate, tzOffset: Int, checks: [CoachLogPrompt.Conflict],
-      waterUnit: Water.Unit
+      waterUnit: Water.Unit, operationID: UUID
     ) -> AsyncThrowingStream<String, any Error>
     {
-      lock.withLock { log.append((messages.count, lang, date.description, tzOffset)) }
+      lock.withLock { log.append((messages.count, lang, date.description, tzOffset, operationID)) }
       let (chunks, failure) = lock.withLock { (self.chunks, self.failure) }
       return AsyncThrowingStream { c in
         for ch in chunks { c.yield(ch) }
@@ -112,10 +112,10 @@ struct CoachChatTests {
 
   final class Edgy: EdgeCaller, @unchecked Sendable {
     let lock = NSLock()
-    private var log: [(EdgeFunction.Name, [String: JSONValue])] = []
-    var calls: [(EdgeFunction.Name, [String: JSONValue])] { lock.withLock { log } }
-    func call(_ fn: EdgeFunction.Name, body: [String: JSONValue]) async throws(EdgeFunction.Failure) -> JSONValue? {
-      lock.withLock { log.append((fn, body)) }
+    private var log: [(EdgeFunction.Name, [String: JSONValue], UUID)] = []
+    var calls: [(EdgeFunction.Name, [String: JSONValue], UUID)] { lock.withLock { log } }
+    func call(_ fn: EdgeFunction.Name, body: [String: JSONValue], operationID: UUID) async throws(EdgeFunction.Failure) -> JSONValue? {
+      lock.withLock { log.append((fn, body, operationID)) }
       return nil
     }
   }
@@ -129,7 +129,7 @@ struct CoachChatTests {
     var seen: [Water.Unit] { lock.withLock { units } }
     func stream(
       messages: [Coach.Message], lang: String, date: LocalDate, tzOffset: Int, checks: [CoachLogPrompt.Conflict],
-      waterUnit: Water.Unit
+      waterUnit: Water.Unit, operationID: UUID
     ) -> AsyncThrowingStream<String, any Error> {
       lock.withLock { units.append(waterUnit) }
       return AsyncThrowingStream { c in
@@ -259,7 +259,7 @@ struct CoachChatTests {
   final class HangingStream: CoachStream, @unchecked Sendable {
     func stream(
       messages: [Coach.Message], lang: String, date: LocalDate, tzOffset: Int, checks: [CoachLogPrompt.Conflict],
-      waterUnit: Water.Unit
+      waterUnit: Water.Unit, operationID: UUID
     ) -> AsyncThrowingStream<String, any Error>
     {
       AsyncThrowingStream { c in c.yield("Đang nói dở") }
@@ -281,6 +281,7 @@ struct CoachChatTests {
     await chat.retry(lang: "vi", today: Self.today, tzOffset: 0)
     #expect(store.saved.map(\.1) == [.user, .assistant])
     #expect(store.saved.first?.2 == "Hôm nay tập gì?")
+    #expect(stream.calls.count == 2 && stream.calls[0].4 == stream.calls[1].4, "retry coach giữ logical operation ID")
   }
 
   /// Devin #961: phần dở lưu qua bước đối chiếu số liệu như câu hoàn chỉnh.
@@ -355,10 +356,13 @@ struct CoachChatTests {
     let lock = NSLock()
     var failures: [EdgeFunction.Failure] = []
     private var n = 0
+    private var ids: [UUID] = []
     var calls: Int { lock.withLock { n } }
-    func call(_ fn: EdgeFunction.Name, body: [String: JSONValue]) async throws(EdgeFunction.Failure) -> JSONValue? {
+    var operationIDs: [UUID] { lock.withLock { ids } }
+    func call(_ fn: EdgeFunction.Name, body: [String: JSONValue], operationID: UUID) async throws(EdgeFunction.Failure) -> JSONValue? {
       let f: EdgeFunction.Failure? = lock.withLock {
         n += 1
+        ids.append(operationID)
         return failures.isEmpty ? nil : failures.removeFirst()
       }
       if let f { throw f }
@@ -380,6 +384,7 @@ struct CoachChatTests {
     await chat.send("Còn gì nữa", lang: "vi", today: Self.today, tzOffset: 0)
     try? await Task.sleep(nanoseconds: 50_000_000)
     #expect(edge.calls == 2)
+    #expect(edge.operationIDs.count == 2 && edge.operationIDs[0] == edge.operationIDs[1], "retry học giữ logical operation ID")
     #expect(chat.pendingLearnCount == 0, "gửi lại thành công")
   }
 

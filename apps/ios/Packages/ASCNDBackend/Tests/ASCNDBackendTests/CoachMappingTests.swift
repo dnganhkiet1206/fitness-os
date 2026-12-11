@@ -11,12 +11,14 @@ struct CoachMappingTests {
       "messages": Coach.wire([Coach.Message(id: "1", role: .user, content: "Chào")]), "lang": .string("vi"),
       "date": .string("2026-10-09"), "tzOffset": .number(-420),
     ])
-    let req = try SupabaseCoachStream.request(url: url, anonKey: "anon", token: "tok", body: body)
+    let operationID = UUID()
+    let req = try SupabaseCoachStream.request(url: url, anonKey: "anon", token: "tok", body: body, operationID: operationID)
     #expect(req.httpMethod == "POST")
     #expect(req.url == url)
     #expect(req.value(forHTTPHeaderField: "Authorization") == "Bearer tok")
     #expect(req.value(forHTTPHeaderField: "apikey") == "anon")
     #expect(req.value(forHTTPHeaderField: "Content-Type") == "application/json")
+    #expect(req.value(forHTTPHeaderField: "Idempotency-Key") == operationID.uuidString)
     let data = try #require(req.httpBody)
     let sent = try JSONDecoder().decode(JSONValue.self, from: data)
     #expect(sent == body)
@@ -26,7 +28,7 @@ struct CoachMappingTests {
   /// 3 lần × 20 giây ≈ 180 giây); sau byte đầu, im quá 60 giây mới là treo.
   @Test func requestCarriesFirstByteBudget() throws {
     let url = URL(string: "https://x.supabase.co/functions/v1/ai-coach")!
-    let req = try SupabaseCoachStream.request(url: url, anonKey: "anon", token: "tok", body: .object([:]))
+    let req = try SupabaseCoachStream.request(url: url, anonKey: "anon", token: "tok", body: .object([:]), operationID: UUID())
     #expect(req.timeoutInterval == SupabaseCoachStream.firstByteTimeout)
     #expect(SupabaseCoachStream.firstByteTimeout == 180)
     #expect(SupabaseCoachStream.idleAfterFirstByte == 60)

@@ -96,8 +96,11 @@ public enum EdgeFunction {
 }
 
 /// One Edge Function call: JSON in, JSON out; `nil` when the function returns nothing.
+/// `operationID` identifies the caller's logical operation, not one transport
+/// attempt: retries of that operation reuse it so the server can refuse a
+/// second dispatch; a new user action mints a new ID.
 ///
 /// Một lần gọi edge function: thân JSON vào, JSON ra. `nil` khi hàm trả rỗng.
 public protocol EdgeCaller: Sendable {
-  func call(_ fn: EdgeFunction.Name, body: [String: JSONValue]) async throws(EdgeFunction.Failure) -> JSONValue?
+  func call(_ fn: EdgeFunction.Name, body: [String: JSONValue], operationID: UUID) async throws(EdgeFunction.Failure) -> JSONValue?
 }

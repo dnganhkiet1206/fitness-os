@@ -65,8 +65,10 @@ Deno.test("earlier uncertain attempt taints a later definitive rejection", () =>
 });
 
 import {
+  canonicalJson,
   handlerFailureOutcome,
   markProviderOutcome,
+  payloadFingerprint,
   validIdempotencyKey,
   type AiReservation,
 } from "./guard.ts";
@@ -99,4 +101,16 @@ Deno.test("missing or malformed idempotency key is not invented", () => {
     validIdempotencyKey(new Request("https://x.test", { headers: { "Idempotency-Key": key } })),
     key,
   );
+});
+
+Deno.test("payload fingerprint is canonical and bound to kind + payload", async () => {
+  assertEquals(canonicalJson({ b: [2, { d: 4, c: 3 }], a: 1 }), '{"a":1,"b":[2,{"c":3,"d":4}]}');
+  const a = await payloadFingerprint("ai-coach", { b: 2, a: { y: 2, x: 1 } });
+  const reordered = await payloadFingerprint("ai-coach", { a: { x: 1, y: 2 }, b: 2 });
+  const changed = await payloadFingerprint("ai-coach", { a: { x: 1, y: 2 }, b: 3 });
+  const otherKind = await payloadFingerprint("scan-food", { a: { x: 1, y: 2 }, b: 2 });
+  assertEquals(a, reordered);
+  assertEquals(/^[0-9a-f]{64}$/.test(a), true);
+  assertEquals(a === changed, false);
+  assertEquals(a === otherKind, false);
 });

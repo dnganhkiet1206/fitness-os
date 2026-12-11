@@ -530,7 +530,7 @@ public final class WeeklyReviewBook {
           "week_start": .string(key.weekStart.description), "lang": .string(lang),
           // Server bỏ hôm nay khỏi trung bình như thẻ (`summarize(today:)`).
           "today": .string(today.description),
-        ])
+        ], operationID: UUID())
       guard !closed else { return }
       if analysing == key { analysing = nil }
       if let result = WeeklyAnalysis(json) { analyses[key] = result }
