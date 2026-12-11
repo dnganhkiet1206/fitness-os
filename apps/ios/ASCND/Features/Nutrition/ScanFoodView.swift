@@ -386,11 +386,19 @@ struct ScanFoodView: View {
           }
           .foregroundStyle(.white)
           .padding(DS.Spacing.md)
-          .padding(.top, DS.Spacing.xl)
+          .padding(.top, DS.Spacing.xl * 2)
           .frame(maxWidth: .infinity, alignment: .leading)
+          // Kiệt 05/12: "lớp phủ mạnh hơn xíu nữa" — dải tối cao hơn, đậm hơn để chữ trắng đọc rõ trên mọi ảnh.
           .background(
-            LinearGradient(colors: [.black.opacity(0), .black.opacity(0.62)], startPoint: .top, endPoint: .bottom)
+            LinearGradient(
+              stops: [
+                .init(color: .black.opacity(0), location: 0),
+                .init(color: .black.opacity(0.5), location: 0.4),
+                .init(color: .black.opacity(0.82), location: 1),
+              ],
+              startPoint: .top, endPoint: .bottom)
           )
+          .shadow(color: .black.opacity(0.35), radius: 3, y: 1)
           .animation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion), value: kcal)
           .accessibilityElement(children: .combine)
         }
