@@ -1072,6 +1072,12 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
   đo chứng minh giúp được, có thể kéo AI sai — gỡ cả ở app lẫn hàm), ~~cắt ảnh quanh món trước khi gửi~~ (có thể cắt mất món
   phụ; chưa đo trước / sau), ~~"thấy N món"~~ (chip chỉ còn "Sẵn sàng chụp"). Giữ: khung góc bám món, tự lấy nét vào món,
   chạm để lấy nét, đèn pin, báo tối / đang lấy nét, viền nút chụp xanh, ⑤ số món trên ảnh kết quả (`box`, chờ deploy).
+- **Chụp món — sửa nhận diện trên iPhone thật (11/12/2026, nhánh `claude/scan-overlay-strong`):** Kiệt báo "focus không
+  nhận dạng thực phẩm được" rồi "khung focus nhảy khắp nơi". Đo log trên iPhone: lon Coca chỉ được `drink` 0,10–0,21 trên
+  cả khung (dưới ngưỡng 0,3, và danh sách thiếu đồ uống). Sửa: thêm 11 nhãn đồ uống; chấm điểm trên ảnh dựng dọc, cả khung
+  và vùng khung ngắm; ngưỡng 0,15 có độ trễ (ra ở 0,08). Khung: chỉ MỘT khung, bám vật gần giữa khung ngắm, trượt mượt;
+  vật khác ở xa phải đứng yên ~1 s mới đổi.
+  - **NOT RUN:** đo lại trên iPhone sau bản bám một khung (chờ Kiệt thử); món Việt thật (cơm, phở) — mới đo lon nước.
 
 ## 5. Lịch sử thay đổi sổ
 
@@ -1408,3 +1414,4 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
 - 11/12/2026 (tiếp): **Chụp món — hướng A cho "Không nhận ra món"; nhận diện món trên máy, chạm để lấy nét, cắt ảnh quanh món** (nhánh `claude/scan-overlay-strong`): hai mục ở §4.
 - 11/12/2026 (tiếp): **Chụp món — năm nâng cấp camera** (nhánh `claude/scan-overlay-strong`): mục mới ở §4; hàm `scan-food` thêm `box` / `hints` (chưa deploy).
 - 11/12/2026 (tiếp): **Chụp món — gọn lại**: gỡ nhãn tên khi ngắm, `hints`, cắt ảnh; mục mới ở §4.
+- 11/12/2026 (tiếp): **Chụp món — sửa nhận diện trên iPhone thật** (đồ uống, ngưỡng, một khung bám mượt); mục mới ở §4.

@@ -14,9 +14,6 @@ struct FoodSpot: Equatable, Sendable {
   var food: Bool
   var boxes: [CGRect]
   var dark: Bool
-
-  /// Khung lớn nhất (để lấy nét).
-  var main: CGRect? { boxes.max { $0.width * $0.height < $1.width * $1.height } }
 }
 
 /// On-device food spotting with Apple Vision (no network, no AI credits): image classification for
@@ -32,14 +29,21 @@ final class FoodSpotter: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate,
     "sandwich", "egg", "cake", "pasta", "ramen", "dumpling", "curry", "seafood", "fish", "steak", "burrito",
     "taco", "hamburger", "fries", "sausage", "bacon", "pancake", "baked_goods", "pastry", "cookie", "pie",
     "oatmeal", "cereal", "yogurt", "cheese", "ice_cream", "nut", "banana", "apple",
+    // Đồ uống cũng được AI tính (11/12: lon Coca không được nhận vì thiếu các nhãn này).
+    "drink", "soda", "juice", "coffee", "tea_drink", "smoothie", "milkshake", "beer", "wine", "cocktail", "liquor",
   ]
-  /// Classification confidence above which a frame counts as food.
-  static let threshold: Float = 0.3
+  /// Classification confidence above which the framed area counts as food. Measured on iPhone (11/12):
+  /// a can of soda on a busy desk scored 0.10–0.21 for `drink` over the whole frame, so the score is
+  /// taken over the viewfinder area (portrait-oriented) and the bar is 0.15.
+  static let threshold: Float = 0.15
+  /// Vùng giữa khung ngắm (gốc dưới trái, ảnh đã dựng dọc) — nơi người dùng đặt món.
+  private static let viewfinder = CGRect(x: 0.08, y: 0.22, width: 0.84, height: 0.56)
 
   let queue = DispatchQueue(label: "ascnd.food-spotter", qos: .userInitiated)
   /// Chỉ đọc / ghi trên `queue`.
   private var lastRun = Date.distantPast
   private var smoothed: Float = 0
+  private var food = false
   private let onSpot: @MainActor @Sendable (FoodSpot) -> Void
 
   init(onSpot: @escaping @MainActor @Sendable (FoodSpot) -> Void) {
@@ -50,13 +54,21 @@ final class FoodSpotter: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate,
     let now = Date()
     guard now.timeIntervalSince(lastRun) > 0.33, let pixels = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
     lastRun = now
-    let classify = VNClassifyImageRequest()
+    // Phân loại trên ảnh dựng dọc (camera sau cầm dọc = `.right`), cả khung lẫn riêng vùng khung ngắm;
+    // vị trí vật (độ nổi bật) giữ hướng cảm biến `.up` để khớp toạ độ lấy nét / lớp xem trước.
+    let whole = VNClassifyImageRequest()
+    let framed = VNClassifyImageRequest()
+    framed.regionOfInterest = Self.viewfinder
+    try? VNImageRequestHandler(cvPixelBuffer: pixels, orientation: .right).perform([whole, framed])
     let salient = VNGenerateObjectnessBasedSaliencyImageRequest()
-    try? VNImageRequestHandler(cvPixelBuffer: pixels, orientation: .up).perform([classify, salient])
-    let score = (classify.results ?? []).filter { Self.foodLabels.contains($0.identifier) }.map(\.confidence).max() ?? 0
+    try? VNImageRequestHandler(cvPixelBuffer: pixels, orientation: .up).perform([salient])
+    let score = ((whole.results ?? []) + (framed.results ?? []))
+      .filter { Self.foodLabels.contains($0.identifier) }.map(\.confidence).max() ?? 0
     // Làm mượt để trạng thái không nhấp nháy giữa "thấy" / "chưa thấy" theo từng khung.
     smoothed = smoothed * 0.5 + score * 0.5
-    let food = smoothed >= Self.threshold
+    // Ngưỡng có độ trễ: vào "thấy món" ở 0,15, chỉ ra khi xuống dưới 0,08 — không nhấp nháy ở sát ngưỡng.
+    food = food ? smoothed >= Self.threshold * 0.55 : smoothed >= Self.threshold
+    let food = self.food
     let objects: [VNRectangleObservation] = salient.results?.first?.salientObjects ?? []
     let boxes: [CGRect] = objects.map(\.boundingBox)
       .filter { (b: CGRect) -> Bool in b.width * b.height > 0.01 }

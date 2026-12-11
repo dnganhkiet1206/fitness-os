@@ -1092,6 +1092,10 @@ final class CameraController: UIViewController, AVCapturePhotoCaptureDelegate {
   private var tappedAt = Date.distantPast
   private var autoFocusedAt = Date.distantPast
   private var lastAutoPoint: CGPoint?
+  /// Khung đang bám (toạ độ thiết bị), làm mượt giữa các khung hình; ứng viên mới ở xa phải giữ 3 khung mới đổi.
+  private var tracked: CGRect?
+  private var candidate: CGRect?
+  private var candidateHits = 0
   var onSpot: ((FoodSpot) -> Void)?
   var onFocusing: ((Bool) -> Void)?
   var onTorch: ((Bool, Bool) -> Void)?
@@ -1155,32 +1159,65 @@ final class CameraController: UIViewController, AVCapturePhotoCaptureDelegate {
   private func handle(_ spot: FoodSpot) {
     guard spotting else { return }
     onSpot?(spot)
-    guard spot.food, let preview, !spot.boxes.isEmpty else { return hideOverlay() }
+    guard spot.food, let preview, let pick = Self.centered(spot.boxes) else {
+      tracked = nil
+      candidate = nil
+      return hideOverlay()
+    }
+    // Một khung duy nhất, bám vật gần giữa khung ngắm (Kiệt 11/12: "khung focus nhảy khắp nơi").
+    let box: CGRect
+    if let current = tracked {
+      let far = hypot(pick.midX - current.midX, pick.midY - current.midY) > 0.2
+      if far {
+        // Vật khác ở xa: chỉ đổi khi nó đứng yên đủ 3 khung (~1 s).
+        if let c = candidate, hypot(c.midX - pick.midX, c.midY - pick.midY) < 0.1 {
+          candidateHits += 1
+        } else {
+          candidate = pick
+          candidateHits = 1
+        }
+        guard candidateHits >= 3 else { return }
+        box = pick
+        candidate = nil
+      } else {
+        // Cùng vật: trượt dần tới chỗ mới (35% mỗi khung) thay vì nhảy.
+        box = Self.lerp(current, pick, 0.35)
+      }
+    } else {
+      box = pick
+    }
+    tracked = box
     let bounds = view.bounds.insetBy(dx: 12, dy: 12)
-    let shown = spot.boxes
-      .map { preview.layerRectConverted(fromMetadataOutputRect: $0).insetBy(dx: -8, dy: -8).intersection(bounds) }
-      .filter { $0.width > 40 && $0.height > 40 }
-    guard !shown.isEmpty else { return hideOverlay() }
-    let reduce = UIAccessibility.isReduceMotionEnabled
-    let path = CGMutablePath()
-    for r in shown { path.addPath(Self.cornerPath(r)) }
+    let rect = preview.layerRectConverted(fromMetadataOutputRect: box).insetBy(dx: -8, dy: -8).intersection(bounds)
+    guard rect.width > 40, rect.height > 40 else { return hideOverlay() }
     CATransaction.begin()
-    CATransaction.setAnimationDuration(reduce ? 0 : 0.25)
+    CATransaction.setAnimationDuration(UIAccessibility.isReduceMotionEnabled ? 0 : 0.3)
     CATransaction.setAnimationTimingFunction(CAMediaTimingFunction(name: .easeOut))
-    brackets.path = path
+    brackets.path = Self.cornerPath(rect)
     brackets.opacity = 1
     CATransaction.commit()
 
-    // Tự lấy nét vào giữa món lớn nhất: không trong 5 s sau một lần chạm, tối đa mỗi 1,5 s, chỉ khi món dời chỗ.
-    guard let box = spot.main else { return }
+    // Tự lấy nét vào giữa vật đang bám: không trong 5 s sau một lần chạm, tối đa mỗi 1,5 s, chỉ khi vật dời chỗ.
     let center = CGPoint(x: box.midX, y: box.midY)
     let now = Date()
-    let moved = lastAutoPoint.map { hypot($0.x - center.x, $0.y - center.y) > 0.08 } ?? true
+    let moved = lastAutoPoint.map { hypot($0.x - center.x, $0.y - center.y) > 0.1 } ?? true
     if now.timeIntervalSince(tappedAt) > 5, now.timeIntervalSince(autoFocusedAt) > 1.5, moved {
       autoFocusedAt = now
       lastAutoPoint = center
       focus(at: center)
     }
+  }
+
+  /// Vật nổi bật gần giữa khung nhất (bỏ vật quá nhỏ); toạ độ thiết bị, giữa khung là (0,5; 0,5).
+  private static func centered(_ boxes: [CGRect]) -> CGRect? {
+    boxes.filter { $0.width * $0.height > 0.02 }
+      .min { hypot($0.midX - 0.5, $0.midY - 0.5) < hypot($1.midX - 0.5, $1.midY - 0.5) }
+  }
+
+  private static func lerp(_ a: CGRect, _ b: CGRect, _ t: CGFloat) -> CGRect {
+    CGRect(
+      x: a.minX + (b.minX - a.minX) * t, y: a.minY + (b.minY - a.minY) * t,
+      width: a.width + (b.width - a.width) * t, height: a.height + (b.height - a.height) * t)
   }
 
   private func hideOverlay() {
