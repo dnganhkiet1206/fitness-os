@@ -118,3 +118,21 @@ jobs:
 
       - name: Deno test (supabase/functions)
         run: deno test --allow-env=ASCND_AI_URL,ASCND_AI_KEY,ASCND_AI_MODEL,ASCND_AI_VISION_MODEL,ASCND_AI_REASONING_EFFORT,ASCND_AI_TIMEOUT_MS,ASCND_AI_URL_2,ASCND_AI_KEY_2,ASCND_AI_MODEL_2,ASCND_AI_VISION_MODEL_2,ASCND_AI_URL_3,ASCND_AI_KEY_3,ASCND_AI_MODEL_3,ASCND_AI_VISION_MODEL_3 supabase/functions/
+
+  # Phase 0A-1: synthetic backup/restore rehearsal (no production data or
+  # credentials). Proves dump/manifest/encrypt/checksum/isolated-restore
+  # mechanics only; not Supabase Auth/Storage proof.
+  backup-rehearsal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: PostgreSQL 16
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-16
+
+      - name: Synthetic backup/restore rehearsal
+        run: bash supabase/backup/synthetic_rehearsal.sh
