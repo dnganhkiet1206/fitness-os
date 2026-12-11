@@ -174,6 +174,8 @@ struct ExercisesView: View {
       .alert(String(localized: "workout.finishError.generic"), isPresented: $deleteFailed) {
         Button(String(localized: "workout.ok")) {}
       }
+      // Rung nhẹ ngay khi chạm thẻ 3D (chỉ lúc mở, không lúc đóng).
+      .dsHaptic(.button, trigger: demo?.name) { _, new in new != nil }
       #if DEBUG
         .fullScreenCover(item: $demo) { t in
           ExerciseDemo3DView(name: t.name)
@@ -338,6 +340,7 @@ struct ExercisesView: View {
           }
           ForEach(found) { e in row(e, query: fixed ?? debounced) }
         }
+        .listSectionSpacing(.compact)
         .scrollDismissesKeyboard(.interactively)
       }
     } else if sections.isEmpty {
@@ -360,6 +363,8 @@ struct ExercisesView: View {
           }
         }
       }
+      // 10/12: các nhóm (thường một hai bài) sát nhau hơn — bớt khoảng trống giữa thẻ.
+      .listSectionSpacing(.compact)
     }
   }
 
@@ -445,7 +450,7 @@ struct ExercisesView: View {
   private func row(_ e: LibraryExercise, query: String? = nil) -> some View {
     let own = e.userId?.lowercased() == library.userId.lowercased()
     let has3D = ExercisePoster.image(for: e.name) != nil
-    return ExerciseCard(exercise: e, lang: lang) {
+    let card = ExerciseCard(exercise: e, lang: lang) {
       FavoriteStarButton(exercise: e, favorites: favorites)
       // Chỉ bài của mình mới xoá được (bài mẫu là của chung).
       if own {
@@ -460,13 +465,26 @@ struct ExercisesView: View {
         .accessibilityLabel(Text(String(localized: "ex.delete.a11y \(e.name)")))
       }
     }
-    .padding(.vertical, 2)
     .contentShape(Rectangle())
-    .onTapGesture {
+    let record = {
       if let query, !query.isEmpty { memory.recordPick(query: query, exerciseName: e.name) }
-      if has3D { demo = DemoTarget(name: e.name) }
     }
-    .accessibilityAddTraits(has3D ? .isButton : [])
+    // 10/12 (Kiệt: "các bài 3D có thể bấm vào xem được"): thẻ 3D là NÚT — chạm là thẻ lún nhẹ + rung
+    // ngay, trước khi màn 3D (nạp mô hình ~1–2 s) kịp hiện; bản cũ `onTapGesture` không phản hồi gì
+    // nên trông như bấm không ăn. Sao / xoá bên trong vẫn là nút riêng (`.borderless`).
+    return Group {
+      if has3D {
+        Button {
+          record()
+          demo = DemoTarget(name: e.name)
+        } label: {
+          card
+        }
+        .buttonStyle(PressableRowStyle())
+      } else {
+        card.onTapGesture { record() }
+      }
+    }
   }
 
   private func delete(_ e: LibraryExercise) async {

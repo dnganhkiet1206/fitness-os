@@ -973,6 +973,15 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
   lại ảnh gốc. Simulator: tab chọn đậm, hai tab còn lại mờ, đổi tab đúng.
   - **NOT RUN:** chế độ tối (màu mờ là `UIColor` động theo sáng / tối, chưa chụp); VoiceOver đọc tên tab; UI test
     `KoaAccessibilityAuditTests` (bấm tab theo tên) chưa chạy lại tại máy.
+- **Thư viện bài tập — hàng gọn hơn, bài 3D bấm xem được (10/12/2026, nhánh `claude/scan-overlay-strong`, Kiệt: "gọn dễ nhìn
+  dễ chọn dễ dùng premium và các bài 3D có thể bấm vào xem được từ thư viện"):**
+  - `ExerciseCard` (dùng chung thư viện, builder, hộp "Có phải bạn muốn…?"): ô 3D 64 → 56 pt có nhãn "▶ 3D"; bỏ dòng tên
+    phụ + hai viên tag, thay bằng **một dòng** "tên tiếng Việt · nhóm cơ · dụng cụ"; sao nhỏ / nhạt hơn khi chưa chọn.
+    Bài chưa có 3D vẫn không có ảnh (Kiệt chọn 15/11).
+  - Bài 3D: cả thẻ là **nút** (lún nhẹ + rung khi chạm). Trước đây chạm vẫn mở 3D nhưng không có phản hồi gì trong 1–2 s
+    nạp mô hình nên trông như bấm không ăn. Sao vẫn bấm riêng, không mở 3D. Các nhóm sát nhau hơn (`.listSectionSpacing(.compact)`).
+  - **Hạn chế:** màn 3D vẫn cần ~1–2 s để nạp mô hình (chưa tối ưu nạp trước). 3D chỉ có ở bản Debug như cũ.
+  - **NOT RUN:** VoiceOver, cỡ chữ lớn, chế độ tối; builder / hộp trùng tên chưa chụp lại.
 
 ## 5. Lịch sử thay đổi sổ
 

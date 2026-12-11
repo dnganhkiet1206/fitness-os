@@ -17,46 +17,48 @@ struct ExerciseCard<Accessory: View>: View {
   @ViewBuilder var accessory: () -> Accessory
 
   static var rose: Color { DS.Color.metricRose.swiftUI }
-  static var thumbSide: CGFloat { 64 }
+  /// 10/12 (Kiệt: "gọn, dễ nhìn, dễ chọn, premium"): ô 3D 56 pt thay cho 64 pt.
+  static var thumbSide: CGFloat { 56 }
+
+  /// 10/12: một dòng phụ "tên tiếng Việt · nhóm cơ · dụng cụ" thay cho dòng tên phụ + hai viên tag —
+  /// hàng thấp hơn, mắt chỉ phải đọc hai dòng.
+  private var detail: String? {
+    let muscle = Self.muscle(exercise, lang)
+    var gear = Self.gear(exercise, lang)
+    if gear == muscle { gear = nil }
+    let parts = [exercise.localSubtitle, muscle, gear].compactMap { $0 }
+    return parts.isEmpty ? nil : parts.joined(separator: " · ")
+  }
 
   var body: some View {
     let poster = ExercisePoster.image(for: exercise.name)
     HStack(spacing: DS.Spacing.sm) {
       // Ảnh + chữ là MỘT phần tử VoiceOver; nút ở `accessory` (sao, xoá) đứng riêng.
-      HStack(spacing: DS.Spacing.sm) {
-      if let poster {
-        Self.thumbnail(poster)
-      }
-      VStack(alignment: .leading, spacing: 3) {
-        // Tên tiếng Anh là tên chính; tên theo ngôn ngữ app nhỏ bên dưới (Kiệt 15/11).
-        Text(verbatim: exercise.primaryName)
-          .font(DS.TextStyle.body.weight(.semibold))
-          .foregroundStyle(DS.Color.foreground.swiftUI)
-          .lineLimit(2)
-          .multilineTextAlignment(.leading)
-        if let local = exercise.localSubtitle {
-          Text(verbatim: local)
-            .font(DS.TextStyle.caption)
-            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-            .lineLimit(1)
+      HStack(spacing: 12) {
+        if let poster {
+          Self.thumbnail(poster)
         }
-        let muscle = Self.muscle(exercise, lang)
-        let gear = Self.gear(exercise, lang)
-        if muscle != nil || gear != nil {
-          HStack(spacing: 6) {
-            if let muscle { Self.tag(muscle, tinted: false) }
-            if let gear, gear != muscle { Self.tag(gear, tinted: true) }
+        VStack(alignment: .leading, spacing: 2) {
+          // Tên tiếng Anh là tên chính; tên theo ngôn ngữ app ở dòng phụ (Kiệt 15/11).
+          Text(verbatim: exercise.primaryName)
+            .font(DS.TextStyle.body.weight(.semibold))
+            .foregroundStyle(DS.Color.foreground.swiftUI)
+            .lineLimit(2)
+            .multilineTextAlignment(.leading)
+          if let detail {
+            Text(verbatim: detail)
+              .font(DS.TextStyle.footnote)
+              .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+              .lineLimit(1)
           }
-          .padding(.top, 2)
         }
-      }
-      .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
       }
       .accessibilityElement(children: .combine)
       .accessibilityHint(poster != nil ? Text(String(localized: "ex.card.has3d")) : Text(verbatim: ""))
       accessory()
     }
-    .frame(minHeight: poster == nil ? 48 : Self.thumbSide)
+    .frame(minHeight: poster == nil ? 44 : Self.thumbSide)
   }
 
   /// Nhóm cơ chính (khoá đầu tiên); không nhận ra thì chữ gốc.
@@ -81,17 +83,23 @@ struct ExerciseCard<Accessory: View>: View {
         .scaleEffect(1.3)
         .frame(width: thumbSide, height: thumbSide)
         .clipped()
-      Text(verbatim: "3D")
-        .font(.system(size: 9.5, weight: .heavy))
-        .foregroundStyle(.white)
-        .padding(.horizontal, 5)
-        .padding(.vertical, 2)
-        .background(Color.black.opacity(0.72), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-        .padding(4)
+      // "▶ 3D": báo chạm là xem được (10/12, Kiệt: "các bài 3D có thể bấm vào xem được").
+      HStack(spacing: 2) {
+        Image(systemName: "play.fill").font(.system(size: 7, weight: .black))
+        Text(verbatim: "3D").font(.system(size: 9.5, weight: .heavy))
+      }
+      .foregroundStyle(.white)
+      .padding(.horizontal, 5)
+      .padding(.vertical, 2)
+      .background(Color.black.opacity(0.72), in: Capsule())
+      .padding(4)
     }
     .frame(width: thumbSide, height: thumbSide)
     .background(Color(white: 0.92))
-    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+    .overlay(
+      RoundedRectangle(cornerRadius: 12, style: .continuous)
+        .strokeBorder(Color.black.opacity(0.06), lineWidth: 0.5))
     .accessibilityHidden(true)
   }
 
@@ -144,6 +152,16 @@ enum ExerciseScope: Hashable {
   case familiar
 }
 
+/// Hàng bấm được trong danh sách: lún nhẹ + mờ đi khi đang nhấn (phản hồi tức thì).
+struct PressableRowStyle: ButtonStyle {
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label
+      .scaleEffect(configuration.isPressed ? 0.98 : 1)
+      .opacity(configuration.isPressed ? 0.7 : 1)
+      .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+  }
+}
+
 /// Biểu tượng nhỏ trước chữ của chip, không có thì chỉ chữ.
 struct ChipLabelStyle: LabelStyle {
   func makeBody(configuration: Configuration) -> some View {
@@ -168,9 +186,11 @@ struct FavoriteStarButton: View {
       let userId = favorites.userId
       Task { await services?.syncExerciseFavorites(userId: userId) }
     } label: {
+      // 10/12: sao nhỏ và nhạt hơn khi chưa chọn — không giành mắt với tên bài.
       Image(systemName: on ? "star.fill" : "star")
-        .font(.system(size: 18, weight: .semibold))
-        .foregroundStyle(on ? Color(red: 0.98, green: 0.74, blue: 0.18) : DS.Color.mutedForeground.swiftUI)
+        .font(.system(size: 16, weight: .medium))
+        .foregroundStyle(
+          on ? Color(red: 0.98, green: 0.74, blue: 0.18) : DS.Color.mutedForeground.swiftUI.opacity(0.6))
         .frame(minWidth: 44, minHeight: 44)
         .contentShape(Rectangle())
     }
