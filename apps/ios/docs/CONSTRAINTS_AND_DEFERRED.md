@@ -1078,6 +1078,10 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
   và vùng khung ngắm; ngưỡng 0,15 có độ trễ (ra ở 0,08). Khung: chỉ MỘT khung, bám vật gần giữa khung ngắm, trượt mượt;
   vật khác ở xa phải đứng yên ~1 s mới đổi.
   - **NOT RUN:** đo lại trên iPhone sau bản bám một khung (chờ Kiệt thử); món Việt thật (cơm, phở) — mới đo lon nước.
+  - Tiếp (Kiệt: "mượt như camera của iOS"): khung bám vật theo TỪNG khung hình bằng `VNTrackObjectRequest` (dò lại ~3
+    lần/giây để chọn vật và nắn bộ bám), vẽ theo nhịp màn hình (CADisplayLink, giảm dần theo thời gian thật, 60 / 120 Hz như
+    nhau), hiện ra bằng cách co từ lớn hơn 15%, mất vật thì mờ tại chỗ; Giảm chuyển động: nhảy thẳng. **NOT RUN:** cảm giác
+    mượt và pin khi bám liên tục — chờ Kiệt thử trên iPhone.
 
 ## 5. Lịch sử thay đổi sổ
 
