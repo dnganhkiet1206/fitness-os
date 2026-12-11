@@ -42,6 +42,9 @@ struct TodayExtras<Plan: View>: View {
   @Environment(\.weightUnit) private var unit
   @State private var readiness: ReadinessBook?
   @State private var biometrics: BiometricsBook?
+  /// Tải tập luyện (Kiệt 11/12: chuyển từ Tiến bộ sang Hôm nay, một dòng ở "Thêm về hôm nay").
+  @State private var training: TrainingCardBook?
+  @State private var showsTraining = false
   @State private var awards: AwardsBook?
   @State private var mascot: MascotRoomController?
   /// Tủ đồ Koa (Koa đợt 1): Koa ở Hôm nay mặc đúng đồ đang mặc trong phòng —
@@ -415,6 +418,9 @@ struct TodayExtras<Plan: View>: View {
     .navigationDestination(isPresented: $showsBiometrics) {
       if let biometrics { BiometricsView(book: biometrics).todayZoom(biometricsSource, in: zoom) }
     }
+    .navigationDestination(isPresented: $showsTraining) {
+      if let training { TrainingCardView(book: training, acwr: todayAcwr).todayZoom("training", in: zoom) }
+    }
     .task {
       koaTrial = KoaTrialStore.load(userId: userId)
       guard !built else { return }
@@ -422,6 +428,7 @@ struct TodayExtras<Plan: View>: View {
       let today = Self.today()
       readiness = services.makeReadinessBook(userId: userId, date: today)
       biometrics = services.makeBiometricsBook(userId: userId)
+      training = services.makeTrainingCard(userId: userId)
       awards = services.makeAwardsBook(userId: userId)
       mascot = services.makeMascotRoom(userId: userId, today: today)
       shop = services.makeMascotShop(userId: userId)
@@ -459,6 +466,7 @@ struct TodayExtras<Plan: View>: View {
       await trend?.load()
       await activity?.load()
       await biometrics?.load()
+      await training?.load()
       await focusChecks()
       await loadNotifications()
     }
@@ -568,7 +576,38 @@ struct TodayExtras<Plan: View>: View {
         value: String(localized: "mr.gains.points \(mascot.gains.points)"),
         action: { roomSource = "room"; showsRoom = true }))
     }
+    // Tải tập luyện và Sinh trắc học: chuyển từ lưới công cụ của Tiến bộ sang đây (Kiệt 11/12).
+    if training != nil {
+      rows.append(.init(
+        id: "training", title: String(localized: "assistant.tool.training"), value: trainingValue,
+        action: { showsTraining = true }))
+    }
+    if biometrics != nil {
+      rows.append(.init(
+        id: "bio", title: String(localized: "assistant.tool.bio"), value: biometricsValue,
+        action: { biometricsSource = "bio"; showsBiometrics = true }))
+    }
     return rows
+  }
+
+  /// ACWR engine đã ghi cho hôm nay (`daily_logs.acwr`), từ thẻ sẵn sàng.
+  private var todayAcwr: Double? {
+    if case .ready(let day) = readiness?.phase { day.acwr } else { nil }
+  }
+
+  /// Số buổi 7 ngày qua; chưa đọc xong / chưa có buổi nào thì "—".
+  private var trainingValue: String {
+    let goal: TrainingCard.Goal = profile?.loaded == true ? .loaded(profile?.profile?.goal) : .unloaded
+    guard let card = training?.card(acwr: todayAcwr, goal: goal), card.weekSessions > 0 else { return "—" }
+    return String(localized: "tc.sessions \(card.weekSessions)")
+  }
+
+  /// Lần đo mới nhất: nhịp tim (bpm), không có thì HRV (ms); chưa đo thì "—".
+  private var biometricsValue: String {
+    guard case .ready(let samples) = biometrics?.phase else { return "—" }
+    if let hr = samples.last(where: { $0.hr != nil })?.hr { return "\(Int(hr.rounded())) bpm" }
+    if let hrv = samples.last(where: { $0.hrvRmssd != nil })?.hrvRmssd { return "\(Int(hrv.rounded())) ms" }
+    return "—"
   }
 
   /// Việc kế tiếp của Koa (cùng `MascotLine` với khối ngày) — màu vầng sáng.
@@ -744,6 +783,7 @@ struct TodayExtras<Plan: View>: View {
     if let nutrition { await nutrition.refresh() } else { await ownWater?.refresh() }
     await readiness?.load()
     await biometrics?.load()
+    await training?.load()
     // Buổi vừa ghi đổi phút của vòng Tập luyện.
     await activity?.load(today: Self.today())
     await reloadDailyPlan()

@@ -243,6 +243,13 @@ struct DayMealsSection: View {
   @State private var plan: TodayMealPlan?
   @State private var eatingPlan: String?
   @State private var planTick = 0
+  /// Số món mỗi khung ở lần đọc trước — khung có thêm món thì ✓ xanh (như Ghi nhanh).
+  @State private var slotCounts: [String: Int]?
+  @State private var flashing: Set<String> = []
+  @State private var flashTurn = 0
+  /// Khung đang huỷ lần ghi gần nhất (chạm vòng biểu tượng).
+  @State private var undoingSlot: String?
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
     VStack(spacing: DS.Spacing.md) {
@@ -254,7 +261,13 @@ struct DayMealsSection: View {
     }
     // Bữa hôm nay đổi (ghi ở đâu cũng vậy) → đọc lại kế hoạch: bữa vừa ghi theo
     // kế hoạch có nhãn, bữa dự kiến đã ăn thôi hiện.
-    .onChange(of: book.phase) { _, _ in planTick += 1 }
+    .onChange(of: book.phase) { _, phase in
+      planTick += 1
+      flashNewMeals(phase)
+    }
+    .sensoryFeedback(.success, trigger: flashTurn)
+    // Trang mở khi ngày đã đọc xong: ghi số món làm mốc, để lần ghi đầu tiên cũng nháy ✓.
+    .onAppear { if slotCounts == nil, case .ready = book.phase { flashNewMeals(book.phase) } }
     .task(id: book.userId) { shared = await services.sharedPostSourceIds(userId: book.userId) }
     .sheet(item: $sharing) { req in
       NavigationStack {
@@ -401,7 +414,7 @@ struct DayMealsSection: View {
     let types = Self.standardSlots + extra
     return VStack(spacing: 0) {
       ForEach(Array(types.enumerated()), id: \.element) { i, type in
-        if i > 0 { Divider().padding(.leading, 58).opacity(0.6) }
+        if i > 0 { Divider().padding(.leading, 60).opacity(0.6) }
         if let g = byType[type] {
           MealGroupCard(
             group: g, busy: book.busy, plain: true,
@@ -410,7 +423,10 @@ struct DayMealsSection: View {
             onDeleteGroup: { pendingGroup = g },
             onAddTo: { logging = LogMealRequest(mealType: g.type) },
             onShare: shareAction(g),
-            fromPlan: plan.map { !$0.planned(type).isEmpty && $0.book.isLoggedToday(type, day: $0.day) } ?? false)
+            fromPlan: plan.map { !$0.planned(type).isEmpty && $0.book.isLoggedToday(type, day: $0.day) } ?? false,
+            flash: flashing.contains(type),
+            onUndo: { Task { await undoLast(g) } },
+            undoing: undoingSlot == type)
         } else if let plan, !plan.planned(type).isEmpty {
           PlannedSlotRow(
             type: type, items: plan.planned(type), busy: eatingPlan == type,
@@ -423,6 +439,48 @@ struct DayMealsSection: View {
     }
     .clipShape(RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous))
     .todayCard()
+  }
+
+  /// Khung vừa có thêm món (ghi ở Ghi nhanh, kế hoạch hay màn Ghi bữa): ✓ xanh một nhịp rồi mờ về
+  /// vòng sáng — cùng nhịp với "Ghi nhanh bữa quen". Lần đọc đầu và đổi ngày không nháy.
+  private func flashNewMeals(_ phase: MealDiaryBook.Phase) {
+    guard slots, book.isToday, case .ready(let meals) = phase else {
+      if case .loading = phase { slotCounts = nil }
+      return
+    }
+    let counts = Dictionary(MealDiary.groups(meals).map { ($0.type, $0.items.count) }, uniquingKeysWith: +)
+    defer { slotCounts = counts }
+    guard let before = slotCounts else { return }
+    let grew = Set(counts.filter { $0.value > (before[$0.key] ?? 0) }.map(\.key))
+    guard !grew.isEmpty else { return }
+    flashTurn += 1
+    let turn = flashTurn
+    withAnimation(DSMotion.animation(.snappy, reduceMotion: reduceMotion)) { flashing.formUnion(grew) }
+    Task {
+      try? await Task.sleep(for: .milliseconds(900))
+      guard turn == flashTurn else { return }
+      withAnimation(DSMotion.animation(.easeOut(duration: 0.6), reduceMotion: reduceMotion)) { flashing = [] }
+    }
+  }
+
+  /// Chạm vòng biểu tượng của khung bữa (Kiệt 11/12): huỷ lần ghi gần nhất của khung (mọi món của
+  /// bản ghi ấy), có thanh "Hoàn tác" như khi xoá. Bữa vừa ghi còn trong hàng đợi thì đợi gửi xong rồi
+  /// mới huỷ (xoá chỉ chạm hàng đã lên server).
+  private func undoLast(_ g: MealDiary.Group) async {
+    guard undoingSlot == nil, !book.busy, let entryId = g.items.last?.entryId else { return }
+    undoingSlot = g.type
+    defer { undoingSlot = nil }
+    var items = g.items.filter { $0.entryId == entryId }
+    if items.contains(where: \.pending) {
+      await services.sync.settle()
+      await book.load()
+      guard case .ready(let meals) = book.phase,
+        let fresh = MealDiary.groups(meals).first(where: { $0.type == g.type })
+      else { return }
+      items = fresh.items.filter { $0.entryId == entryId }
+    }
+    guard !items.isEmpty else { return }
+    await delete(items)
   }
 
   /// "Ăn đúng kế hoạch": bữa dự kiến thành bữa hôm nay, một chạm.
@@ -546,6 +604,12 @@ private struct MealGroupCard: View {
   var onShare: (() -> Void)?
   /// Bữa này đúng như kế hoạch ăn hôm nay (19/10) — nhãn nhỏ cạnh tên bữa.
   var fromPlan = false
+  /// Bữa vừa vào khung: ✓ xanh như "Ghi nhanh bữa quen".
+  var flash = false
+  /// Khung bữa (tab Dinh dưỡng): chạm vòng biểu tượng = huỷ lần ghi gần nhất của khung; chạm phần
+  /// còn lại của thẻ mới mở thẻ (Kiệt 11/12).
+  var onUndo: (() -> Void)?
+  var undoing = false
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var open = false
 
@@ -563,138 +627,147 @@ private struct MealGroupCard: View {
     group.items.map(\.foodName).formatted(.list(type: .and).locale(.app))
   }
 
+  /// Việc chọn trong bảng nổi (sửa / xoá món, thêm, xoá bữa, chia sẻ): chạy SAU khi bảng đóng, vì
+  /// mỗi việc lại mở một sheet / hộp thoại của màn cha.
+  @State private var pending: (() -> Void)?
+
   var body: some View {
-    if plain {
-      content.padding(.horizontal, DS.Spacing.md).padding(.vertical, 10)
-    } else {
-      DSCard { content }
+    Group {
+      if plain {
+        content.padding(.horizontal, DS.Spacing.md).padding(.vertical, 10)
+      } else {
+        DSCard { content }
+      }
     }
+    // Thẻ mở ra thành bảng nổi, không bung trong thẻ chính (Kiệt 11/12).
+    .sheet(isPresented: $open, onDismiss: {
+      let run = pending
+      pending = nil
+      run?()
+    }) {
+      detail
+    }
+  }
+
+  /// Đóng bảng rồi mới làm việc đã chọn.
+  private func after(_ action: @escaping () -> Void) {
+    pending = action
+    open = false
+  }
+
+  /// Bảng nổi của bữa (kiểu `DetailSheet` dùng chung): tên, tổng kcal lớn + đạm / tinh bột / béo,
+  /// từng món (chạm để sửa khẩu phần, nút xoá riêng), hàng ba việc ghim ở đáy.
+  private var detail: some View {
+    DetailSheet(
+      title: name,
+      subtitle: group.entries > 1 ? String(localized: "diary.entries \(group.entries)") : nil,
+      total: (DiaryView.whole(group.kcal), "kcal"),
+      stats: [
+        .init(label: String(localized: "logMeal.protein"), value: "\(DiaryView.whole(group.protein)) g", tint: DS.Color.metricRose.swiftUI),
+        .init(label: String(localized: "logMeal.carbs"), value: "\(DiaryView.whole(group.carbs)) g", tint: DS.Color.metricOrangeGraphic.swiftUI),
+        .init(label: String(localized: "logMeal.fat"), value: "\(DiaryView.whole(group.fat)) g", tint: DS.Color.readinessYellow.swiftUI),
+      ],
+      sectionTitle: group.items.count == 1 ? String(localized: "diary.items.one") : String(localized: "diary.items \(group.items.count)"),
+      actions: sheetActions,
+      close: { open = false },
+      icon: { MealSlotGlyph(type: group.type, filled: true, count: group.entries) },
+      tag: { if fromPlan { PlanTag() } }
+    ) {
+      ForEach(Array(group.items.enumerated()), id: \.element.id) { i, it in
+        if i > 0 { Divider().padding(.leading, DS.Spacing.md).opacity(0.6) }
+        DetailSheetRow(
+          title: it.foodName,
+          badge: MealDiary.servingsBadge(it.servings).map { "×\($0)" },
+          subtitle: DiaryView.macros(it.protein, it.carbs, it.fat),
+          value: DiaryView.whole(it.kcal),
+          tap: { after { onEdit(it) } },
+          tapA11y: String(localized: "diary.item.edit \(it.foodName)"),
+          trailing: ("trash", String(localized: "diary.item.deleteNamed \(it.foodName)"), { after { onDelete(it) } }),
+          pendingA11y: it.pending ? String(localized: "diary.item.pending") : nil,
+          disabled: busy)
+      }
+    }
+  }
+
+  /// Ba việc của bữa trên MỘT hàng ghim ở đáy (Kiệt 11/12): nhãn ngắn, tên đầy đủ cho VoiceOver.
+  private var sheetActions: [DetailSheetAction] {
+    var out = [
+      DetailSheetAction(
+        title: String(localized: "plans.addFood"), symbol: "plus", a11y: String(localized: "diary.meal.addAction"),
+        run: { after(onAddTo) })
+    ]
+    if let onShare {
+      out.append(DetailSheetAction(
+        title: String(localized: "community.share.action"), symbol: "square.and.arrow.up",
+        a11y: String(localized: "diary.meal.share"), run: { after(onShare) }))
+    }
+    out.append(DetailSheetAction(
+      title: String(localized: "diary.meal.deleteAction"), symbol: "trash", destructive: true, disabled: busy,
+      run: { after(onDeleteGroup) }))
+    return out
   }
 
   private var content: some View {
       VStack(alignment: .leading, spacing: DS.Spacing.sm) {
+       HStack(spacing: 12) {
+        if plain {
+          if let onUndo {
+            Button(action: onUndo) {
+              MealSlotGlyph(type: group.type, filled: true, flash: flash, count: group.entries)
+                // Vùng chạm 44pt mà vòng vẫn 34pt, hàng không xê dịch.
+                .padding(5).contentShape(Circle()).padding(-5)
+            }
+            .buttonStyle(TodayPressStyle(scale: 0.9))
+            .disabled(busy || undoing)
+            .accessibilityLabel(Text(String(localized: "nc.slot.undo.a11y \(name)")))
+          } else {
+            MealSlotGlyph(type: group.type, filled: true, flash: flash, count: group.entries)
+          }
+        }
         Button {
-          withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { open.toggle() }
+          open = true
         } label: {
           HStack(alignment: plain ? .center : .firstTextBaseline, spacing: plain ? 12 : 8) {
-            if plain { MealSlotGlyph(type: group.type, filled: true) }
             VStack(alignment: .leading, spacing: 2) {
               HStack(spacing: 6) {
                 Text(verbatim: name).font(plain ? .system(size: 17, weight: .semibold) : DS.TextStyle.headline)
                 if fromPlan { PlanTag() }
               }
+              // Khung bữa: tên món ở dòng phụ, kcal là số riêng bên phải như hàng Ghi nhanh (Kiệt 11/12:
+              // "số bị khó đọc quá" — số trong dòng phụ cỡ nhỏ nhất khó đọc).
               Text(verbatim: plain ? itemNames : sub)
-                .font(DS.TextStyle.caption.monospacedDigit())
+                .font((plain ? DS.TextStyle.footnote : DS.TextStyle.caption).monospacedDigit())
                 .foregroundStyle(DS.Color.mutedForeground.swiftUI)
                 .lineLimit(plain ? 1 : nil)
             }
-            Spacer()
-            Text(verbatim: plain ? DiaryView.whole(group.kcal) : "\(DiaryView.whole(group.kcal)) kcal")
-              .font(plain ? DS.TextStyle.number(15, .body) : DS.TextStyle.headline.monospacedDigit())
-            Image(systemName: "chevron.down")
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Text(verbatim: "\(DiaryView.whole(group.kcal)) kcal")
+              .font(plain ? .system(size: 15, weight: .semibold).monospacedDigit() : DS.TextStyle.headline.monospacedDigit())
+              .foregroundStyle(DS.Color.foreground.swiftUI)
+              .lineLimit(1)
+              .fixedSize()
+            Image(systemName: "chevron.right")
               .font(plain ? .caption.weight(.semibold) : .body)
-              .rotationEffect(.degrees(open ? 180 : 0))
               .foregroundStyle(DS.Color.mutedForeground.swiftUI)
               .accessibilityHidden(true)
           }
-          .frame(minHeight: 44)
+          .frame(minHeight: plain ? 36 : 44)
           .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TodayPressStyle(scale: plain ? 0.98 : 1))
         .dsHaptic(.selection, trigger: open)
         .accessibilityValue(Text(verbatim: (plain ? "\(DiaryView.whole(group.kcal)) kcal, " : "")
-          + (open ? String(localized: "diary.a11y.expanded") : String(localized: "diary.a11y.collapsed"))))
+          + sub))
         .accessibilityAction(named: Text(String(localized: "diary.meal.addAction"))) { onAddTo() }
         .accessibilityAction(named: Text(String(localized: "diary.meal.deleteAction"))) { onDeleteGroup() }
         .accessibilityActions {
           if let onShare { Button(String(localized: "diary.meal.share"), action: onShare) }
         }
+       }
 
-        if open {
-          ForEach(group.items) { it in row(it).padding(.leading, plain ? 46 : 0) }
-          Button(action: onAddTo) {
-            Label(String(localized: "diary.meal.addAction"), systemImage: "plus")
-              .font(DS.TextStyle.footnote.weight(.semibold))
-              .frame(maxWidth: .infinity, minHeight: 44)
-              .contentShape(Rectangle())
-          }
-          .buttonStyle(.plain)
-          .foregroundStyle(DS.Color.primary.swiftUI)
-          Button(role: .destructive, action: onDeleteGroup) {
-            Label(String(localized: "diary.meal.deleteAction"), systemImage: "trash")
-              .font(DS.TextStyle.footnote.weight(.semibold))
-              .frame(maxWidth: .infinity, minHeight: 44)
-              .contentShape(Rectangle())
-          }
-          .buttonStyle(.plain)
-          .foregroundStyle(DS.Color.destructive.swiftUI)
-          .disabled(busy)
-          // Mục cuối của thẻ đã mở, như một dòng menu (RN).
-          if let onShare {
-            Button(action: onShare) {
-              Label(String(localized: "diary.meal.share"), systemImage: "square.and.arrow.up")
-                .font(DS.TextStyle.footnote.weight(.semibold))
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .foregroundStyle(DS.Color.primary.swiftUI)
-          }
-        }
       }
   }
 
-  private func row(_ it: MealDiary.Item) -> some View {
-    HStack(spacing: DS.Spacing.sm) {
-      VStack(alignment: .leading, spacing: 2) {
-        HStack(spacing: 4) {
-          Text(verbatim: it.foodName).font(DS.TextStyle.body).lineLimit(1)
-          if let badge = MealDiary.servingsBadge(it.servings) {
-            Text(verbatim: "×\(badge)")
-              .font(DS.TextStyle.caption.monospacedDigit())
-              .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-          }
-        }
-        Text(verbatim: DiaryView.macros(it.protein, it.carbs, it.fat))
-          .font(DS.TextStyle.caption.monospacedDigit())
-          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-      }
-      .accessibilityElement(children: .combine)
-      Spacer(minLength: 0)
-      Text(verbatim: DiaryView.whole(it.kcal))
-        .font(DS.TextStyle.body.monospacedDigit())
-      if it.pending {
-        // Còn trong outbox: server chưa có hàng này, sửa / xoá sẽ không chạm gì.
-        Image(systemName: "arrow.triangle.2.circlepath")
-          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-          .frame(width: 88, height: 44)
-          .accessibilityLabel(Text(String(localized: "diary.item.pending")))
-      } else {
-        itemActions(it)
-      }
-    }
-  }
-
-  @ViewBuilder private func itemActions(_ it: MealDiary.Item) -> some View {
-      Button { onEdit(it) } label: {
-        Image(systemName: "pencil")
-          .foregroundStyle(DS.Color.foreground.swiftUI)
-          .frame(width: 44, height: 44)
-          .contentShape(Rectangle())
-      }
-      .buttonStyle(.plain)
-      .disabled(busy)
-      .accessibilityLabel(Text(String(localized: "diary.item.edit \(it.foodName)")))
-      Button { onDelete(it) } label: {
-        Image(systemName: "trash")
-          .foregroundStyle(DS.Color.foreground.swiftUI)
-          .frame(width: 44, height: 44)
-          .contentShape(Rectangle())
-      }
-      .buttonStyle(.plain)
-      .disabled(busy)
-      .accessibilityLabel(Text(String(localized: "diary.item.deleteNamed \(it.foodName)")))
-  }
 }
 
 /// Sheet sửa khẩu phần: 0,5…20 bước 0,5, xem trước kcal / macro theo tỉ lệ.
@@ -799,22 +872,15 @@ struct MealSlotGlyph: View {
     }
   }
 
-  /// Đã ăn: tròn đặc màu Bữa ăn, biểu tượng trắng; chưa: viền nét đứt
-  /// (thiết kế lại 14/10) — liếc là biết bữa nào còn trống.
+  /// ✓ xanh khi một bữa vừa vào khung.
+  var flash = false
+  /// Số lần khung đã ghi (số nhỏ ở góc khi ≥ 2).
+  var count = 0
+
+  /// Cùng vòng với "Ghi nhanh bữa quen" (Kiệt 11/12): đã ăn = vòng cam đặc có quầng, biểu tượng
+  /// trắng; chưa = nền cam nhạt (thay viền nét đứt xám của 14/10).
   var body: some View {
-    let meal = MascotRoomView.signalColor(.meal)
-    Image(systemName: Self.symbol(type))
-      .font(.system(size: 14, weight: .semibold))
-      .foregroundStyle(filled ? Color.white : DS.Color.mutedForeground.swiftUI)
-      .frame(width: 34, height: 34)
-      .background {
-        if filled {
-          Circle().fill(meal)
-        } else {
-          Circle().strokeBorder(DS.Color.mutedForeground.swiftUI.opacity(0.5), style: StrokeStyle(lineWidth: 1.2, dash: [3, 3]))
-        }
-      }
-      .accessibilityHidden(true)
+    QuickLogGlyph(symbol: Self.symbol(type), done: filled, flash: flash, count: count)
   }
 }
 
@@ -832,7 +898,7 @@ private struct EmptySlotRow: View {
             .font(.system(size: 17, weight: .semibold))
             .foregroundStyle(DS.Color.foreground.swiftUI)
           Text(String(localized: "nc.slot.empty"))
-            .font(DS.TextStyle.caption)
+            .font(DS.TextStyle.footnote)
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
         }
         // Không nút + riêng (Kiệt 04/12: "nhiều nút quá nhìn sợ"): chạm cả hàng để ghi.
@@ -864,42 +930,44 @@ private struct PlannedSlotRow: View {
   private var names: String { items.map(\.name).formatted(.list(type: .and).locale(.app)) }
   private var kcal: Double { items.reduce(0) { $0 + $1.kcal } }
 
+  /// Như hàng "Ghi nhanh bữa quen" (Kiệt 11/12): chạm cả hàng để ghi đúng kế hoạch, không nút ✓
+  /// riêng; đang ghi thì vòng hiện ✓ xanh. Ghi bữa khác: nhấn giữ (menu) hay thao tác trợ năng.
   var body: some View {
-    HStack(spacing: 12) {
-      MealSlotGlyph(type: type, filled: false)
-      Button(action: onLog) {
+    Button(action: onEat) {
+      HStack(spacing: 12) {
+        MealSlotGlyph(type: type, filled: false, flash: busy)
         VStack(alignment: .leading, spacing: 2) {
           HStack(spacing: 6) {
             Text(verbatim: DiaryView.mealName(type)).font(.system(size: 17, weight: .semibold))
               .foregroundStyle(DS.Color.foreground.swiftUI)
+              .lineLimit(1)
             PlanTag()
           }
-          Text(verbatim: "\(names) · \(DiaryView.whole(kcal)) kcal")
-            .font(DS.TextStyle.caption)
+          Text(verbatim: names)
+            .font(DS.TextStyle.footnote)
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-            .lineLimit(2)
+            .lineLimit(1)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .contentShape(Rectangle())
+        Text(verbatim: "\(DiaryView.whole(kcal)) kcal")
+          .font(.system(size: 15, weight: .semibold).monospacedDigit())
+          .foregroundStyle(DS.Color.foreground.swiftUI)
+          .lineLimit(1)
+          .fixedSize()
       }
-      .buttonStyle(.plain)
-      .accessibilityHint(Text(String(localized: "nc.slot.hint")))
-      Button(action: onEat) {
-        Group {
-          if busy { ProgressView().tint(.white) } else { Image(systemName: "checkmark").font(.system(size: 15, weight: .bold)) }
-        }
-        .foregroundStyle(.white)
-        .frame(width: 34, height: 34)
-        .background(Circle().fill(MascotRoomView.signalColor(.meal)))
-        .frame(width: 44, height: 44)
-      }
-      .buttonStyle(TodayPressStyle())
-      .disabled(busy)
-      .accessibilityLabel(Text(String(localized: "plan.eat.a11y \(DiaryView.mealName(type))")))
+      .padding(.horizontal, DS.Spacing.md)
+      .padding(.vertical, 10)
+      .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+      .contentShape(Rectangle())
     }
-    .padding(.horizontal, DS.Spacing.md)
-    .padding(.vertical, 10)
-    .frame(minHeight: 56)
+    .buttonStyle(TodayPressStyle(scale: 0.98))
+    .disabled(busy)
+    .contextMenu {
+      Button(action: onLog) { Label(String(localized: "diary.addMeal"), systemImage: "plus") }
+    }
+    .accessibilityLabel(Text(String(localized: "plan.eat.a11y \(DiaryView.mealName(type))")))
+    .accessibilityValue(Text(verbatim: "\(names) · \(DiaryView.whole(kcal)) kcal"))
+    .accessibilityAction(named: Text(String(localized: "diary.addMeal"))) { onLog() }
   }
 }
 

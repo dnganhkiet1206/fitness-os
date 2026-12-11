@@ -1011,6 +1011,29 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
   cả Tập luyện lẫn Dinh dưỡng (giữ hai trang khớp nhau). Không đổi dấu ngày: bản thử "Sẽ ghi" cho ngày chưa có kế hoạch ăn đã
   hoàn tác vì Kiệt không yêu cầu.
   - **NOT RUN:** cỡ chữ lớn, chế độ tối, iPhone màn nhỏ (SE).
+- **Thẻ cả app bỏ Liquid Glass, dùng material hệ thống (11/12/2026, nhánh `claude/scan-overlay-strong`, Kiệt: "mục performance
+  giữa nutrion và workout bị drop fps", rồi chọn "Cả app"):** đo bằng bài UI test `XCTHitchMetric` + `scrollDecelerationMetric`
+  trên iPhone 16 Pro Max (iOS 27.3, bản Debug; vuốt nhanh ×2, chậm lên / xuống, nhanh xuống ×2; 3 lượt). Trang Dinh dưỡng với
+  thẻ kính giật 2–5 lần mỗi lượt cuộn trôi (8–16 ms/s); Hôm nay, Tập luyện, đổi trang Dinh dưỡng ⇄ Tập: 0. Ẩn từng khối:
+  ẩn thẻ calo hay Bữa ăn hôm nay là hết giật — do tổng diện tích kính, không do một khối hay do gộp hai trang. Bọc trang
+  trong một `GlassEffectContainer`: vẫn giật (4). Thẻ nền đặc hoặc `.regularMaterial`: 0. Đã đổi `DSGlassSurface` (mọi
+  `dsCard` / `todayCard`) và `todayGlass` sang `.regularMaterial`; sau đổi: Dinh dưỡng, Tập luyện, Hôm nay đều 0. Nút nhỏ
+  tương tác (hàng nút Performance, ô soạn, dải nhịp 3D) vẫn là kính. Mặt thẻ mất khúc xạ / ánh kính của iOS 26 — đổi giao
+  diện có chủ ý. Nhánh này cũng gỡ một khoá đọc bị rơi ở `NutritionTodayBook.load` (lần đọc thứ hai khi lần đầu chưa xong
+  giờ chạy lại thay vì bị bỏ — số sai khi bấm Ghi nhanh liên tục) và hoãn đọc lại Dinh dưỡng khi đổi trang (600 ms, tối đa
+  một lần / 20 s).
+  - **NOT RUN:** soát bằng mắt mọi màn ở sáng / tối sau khi đổi mặt thẻ; ảnh chuẩn snapshot có thể lệch (CI sẽ báo);
+    bản Release; iOS 18–25 (vốn đã là material); cỡ chữ lớn.
+- **Thẻ Training load và Biometrics chuyển từ Tiến bộ sang Hôm nay (11/12/2026, nhánh `claude/scan-overlay-strong`, Kiệt):**
+  hai hàng mới trong "Thêm về hôm nay" (số buổi / nhịp tim gần nhất), mở đúng màn cũ; Tiến bộ ẩn hai công cụ khỏi danh sách
+  (đường dẫn giữ). Lệch D4 (Hôm nay ba vùng): thêm hai hàng vào mục "Thêm", không thêm vùng. **NOT RUN:** VoiceOver, tài khoản
+  chưa có dữ liệu sinh trắc trên máy thật.
+- **Bữa ăn hôm nay: icon hoàn tác, thẻ mở sheet chi tiết dùng chung, số "2" khi ghi trùng (11/12/2026, nhánh
+  `claude/scan-overlay-strong`, Kiệt):** nút Ghi nhanh và icon khung bữa dùng chung `QuickLogGlyph` (chưa ghi / ✓ xanh vừa ghi /
+  cam đặc đã ghi, huy hiệu số khi một khung có từ 2 lần ghi); chạm icon khung bữa = hoàn tác lần ghi cuối, chạm thẻ = mở sheet
+  `DetailSheet` (tổng kcal + macro, danh sách món, hàng nút Thêm món / Chia sẻ / Xoá bữa ghim ở đáy). Kcal thành số riêng bên
+  phải. **Hạn chế:** hoàn tác từ icon khung bữa chưa làm hàng Ghi nhanh tắt dấu "đã ghi" ngay (cập nhật khi trang đọc lại).
+  **NOT RUN:** VoiceOver, cỡ chữ lớn, chế độ tối, backend thật khi mất mạng.
 
 ## 5. Lịch sử thay đổi sổ
 
@@ -1343,3 +1366,4 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
 - 10/12/2026: **Chụp món — lớp phủ tổng trên ảnh đậm hơn** (nhánh `claude/scan-overlay-strong`): thêm dòng vào mục chụp món ở §4.
 - 10/12/2026 (tiếp): **Ghi bữa ăn — khay "Trong bữa này" gọn, dễ bấm** (nhánh `claude/scan-overlay-strong`): mục mới ở §4.
 - 10/12/2026 (tiếp): **Ghi bữa ăn — gợi ý "Lưu thành bữa" khi khay từ 3 món** (nhánh `claude/scan-overlay-strong`): mục mới ở §4; không đổi schema. Cùng ngày: ô tìm ghim, gộp thẻ gợi ý / tự nhập, "Thêm nhanh" theo bữa + không trùng, nút quay lại khi tìm; thanh tab chỉ icon, tab không chọn mờ (icon gốc tô sẵn, vẫn thanh hệ thống).
+- 11/12/2026: **Thẻ cả app bỏ Liquid Glass (đo giật trên iPhone), Training load + Biometrics sang Hôm nay, Bữa ăn hôm nay hoàn tác / sheet chi tiết / số lần ghi** (nhánh `claude/scan-overlay-strong`): ba mục mới ở §4.

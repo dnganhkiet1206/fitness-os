@@ -53280,6 +53280,29 @@
         }
       }
     },
+    "nc.slot.undo.a11y %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo last %@ log"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoàn tác lần ghi %@ gần nhất"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deshacer el último registro de %@"
+          }
+        }
+      }
+    },
     "nc.slot.hint": {
       "extractionState": "manual",
       "localizations": {

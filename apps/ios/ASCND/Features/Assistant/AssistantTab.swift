@@ -577,7 +577,8 @@ struct AssistantTab: View {
 
   /// Đã có trên trang Tiến bộ: Vận động và Giấc ngủ là hàng Kết quả (màn đầy đủ mở từ
   /// chi tiết nhóm). Lưới phụ chỉ còn chỗ chưa hiện. Tổng kết tuần ở tab Performance (Kiệt 03/12).
-  private static let shownOnFeed: Set<AssistantRoute> = [.steps, .sleep]
+  /// Tải tập luyện và Sinh trắc học đã sang "Thêm về hôm nay" ở Hôm nay (Kiệt 11/12) — route và màn giữ nguyên.
+  private static let shownOnFeed: Set<AssistantRoute> = [.steps, .sleep, .training, .biometrics]
 
   /// Công cụ của Trợ lý. Số đo / Ảnh tiến trình / Hiệu chỉnh mục tiêu đã có ở
   /// Tập luyện → Cơ thể — bỏ khỏi đây (15/10, audit toàn app: phần cơ thể bị chia

@@ -205,10 +205,30 @@ public final class NutritionTodayBook {
 
   public func close() { closed = true }
 
+  /// A load asked for while another is running: run once more right after it, so the totals
+  /// include a meal queued mid-read.
+  ///
+  /// Bấm nhanh hai bữa liền: lượt đọc thứ hai từng bị bỏ khi lượt đầu chưa xong, thẻ tổng thiếu bữa
+  /// sau (Kiệt 11/12: "bấm nhanh liên tục dữ liệu có thể hiện sai"). Giờ gộp lại thành một lượt chạy sau.
+  @ObservationIgnored private var again = false
+
+  /// Reads today's totals (server ⊕ queued meals). Calls made while a read is running are
+  /// coalesced into one more read after it, never dropped.
   public func load() async {
-    guard !closed, !reloading else { return }
+    guard !closed else { return }
+    if reloading {
+      again = true
+      return
+    }
     reloading = true
     defer { reloading = false }
+    repeat {
+      again = false
+      await loadOnce()
+    } while again && !closed
+  }
+
+  private func loadOnce() async {
     let today = LocalDate(clock.nowMillis(), in: timeZone)
     let q = NutritionToday.query(userId: userId, today: today)
     let store = self.store, userId = self.userId, pendingWrites = self.pendingWrites

@@ -152,8 +152,15 @@ struct NutritionTab: View {
       if phase == .active { rollDay() }
     }
     .onNewDay { rollDay() }
-    .onChange(of: shown) { _, now in
-      if now { Task { await reload() } }
+    // Chuyển từ Tập luyện sang: đọc lại SAU khi trượt trang xong (≈ 0,5 s), và chỉ khi lần đọc trước
+    // đã cũ. Đọc 5 nguồn ngay lúc trượt làm cả trang dựng lại giữa hoạt ảnh — rớt khung hình khi đổi
+    // Dinh dưỡng ↔ Tập luyện (Kiệt 11/12: "drop fps hoặc kiểu k mượt"). Ghi ở chỗ khác vẫn đọc lại
+    // ngay qua `pendingCount` / `mealDiaryRebuilt` ở trên. Rời trang trước khi hết chờ thì huỷ.
+    .task(id: shown) {
+      guard shown else { return }
+      try? await Task.sleep(for: .milliseconds(600))
+      guard !Task.isCancelled, shown, Date().timeIntervalSince(lastReload) > Self.reloadAfter else { return }
+      await reload()
     }
   }
 
@@ -335,7 +342,12 @@ struct NutritionTab: View {
   private var userId: String? { books?.water?.userId ?? books?.supplements?.userId }
 
   /// Thẻ calo và các bữa của hôm nay cùng đọc lại (song song).
+  /// Lần đọc lại gần nhất — đổi trang trong khoảng này không đọc lại.
+  @State private var lastReload = Date.distantPast
+  private static let reloadAfter: TimeInterval = 20
+
   private func reload() async {
+    lastReload = Date()
     async let card: Void = loadToday()
     async let goals: Void? = calorieGoals?.load()
     async let days: Void? = week?.load()

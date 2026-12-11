@@ -25,6 +25,12 @@ struct EatAgainSection: View {
   @State private var loaded = false
   /// Hàng vừa ghi đang hiện ✓ xanh (định danh hàng); ✓ mờ dần rồi vòng sáng lên.
   @State private var flashing: Set<String> = []
+  /// Một lần chạm đang ghi / hoàn tác. Đặt ngay lúc chạm (trước khi `Task` chạy), nên chạm liên tục
+  /// không chạy chồng lên sổ dùng chung — chạm thứ hai từng ghi đè món của lần đầu hay ghi trùng
+  /// (Kiệt 11/12: "bấm nhanh liên tục dữ liệu có thể hiện sai").
+  @State private var busy = false
+  /// Lượt ✓ mới nhất của mỗi hàng: ✓ cũ hết giờ không xoá ✓ của lần chạm sau.
+  @State private var flashTurn: [String: Int] = [:]
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   /// Đổi trạng thái hàng; Giảm chuyển động thì đổi tức thì.
@@ -120,8 +126,8 @@ struct EatAgainSection: View {
           subtitle: YesterdayMealsCard.names(yesterday),
           trailing: YesterdayMealsCard.kcal(yesterday),
           id: "nutrition.again.yesterday"
-        ) { Task { copiedYesterday ? await undoYesterday() : await copyYesterday() } }
-        .disabled(logger?.saving ?? false)
+        ) { tap { copiedYesterday ? await undoYesterday() : await copyYesterday() } }
+        .disabled(busy || (logger?.saving ?? false))
       }
       ForEach(Array(recentMeals.enumerated()), id: \.element.id) { i, m in
         VStack(spacing: 0) {
@@ -137,10 +143,10 @@ struct EatAgainSection: View {
             trailing: "\(DiaryView.whole(m.kcal)) kcal",
             id: "nutrition.again.\(m.id)",
             label: Text("quicklog.again.a11y \(DiaryView.mealName(m.mealType)) \(DiaryView.whole(m.kcal))")
-          ) { Task { logged[m.id] != nil ? await undo(m) : await relog(m) } }
+          ) { tap { logged[m.id] != nil ? await undo(m) : await relog(m) } }
           // Mỗi hàng ghi riêng (Kiệt 04/12: "sao mấy nút này k bấm đc"); bấm lại hàng đã ghi để
           // hoàn tác (Kiệt 04/12: "cho bấm lại 1 lần nữa để hoàn tác"). Chỉ khoá khi đang ghi.
-          .disabled(logger?.saving ?? false)
+          .disabled(busy || (logger?.saving ?? false))
         }
       }
     }
@@ -165,34 +171,31 @@ struct EatAgainSection: View {
     symbol: String, done: Bool, flash: Bool, title: String, subtitle: String, trailing: String, id: String,
     label: Text? = nil, action: @escaping () -> Void
   ) -> some View {
-    let meal = MascotRoomView.signalColor(.meal)
-    let green = DS.Color.readinessGreen.swiftUI
     return Button(action: action) {
       HStack(spacing: 12) {
         // Hiệu ứng ✓ cũ (symbol replace) giữ nguyên: biểu tượng bữa biến thành ✓ trên nền xanh, rồi
         // biến ngược về biểu tượng bữa trên vòng cam sáng.
-        ZStack {
-          Circle().fill(flash ? green : done ? meal : meal.opacity(0.14))
-            .shadow(color: done && !flash ? meal.opacity(0.55) : .clear, radius: done && !flash ? 6 : 0)
-          Image(systemName: flash ? "checkmark" : symbol)
-            .font(.system(size: flash ? 15 : 14, weight: flash ? .bold : .semibold))
-            .foregroundStyle(done || flash ? Color.white : meal)
-            .contentTransition(.symbolEffect(.replace))
-        }
-        .frame(width: 34, height: 34)
-        .accessibilityHidden(true)
+        QuickLogGlyph(symbol: symbol, done: done, flash: flash)
         VStack(alignment: .leading, spacing: 2) {
           Text(verbatim: title)
             .font(.system(size: 17, weight: .semibold))
             .foregroundStyle(DS.Color.foreground.swiftUI)
             .lineLimit(1)
             .minimumScaleFactor(0.8)
-          Text(verbatim: subtitle.isEmpty ? trailing : "\(subtitle) · \(trailing)")
-            .font(DS.TextStyle.caption)
-            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-            .lineLimit(1)
+          if !subtitle.isEmpty {
+            Text(verbatim: subtitle)
+              .font(DS.TextStyle.footnote)
+              .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+              .lineLimit(1)
+          }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        // kcal là số riêng bên phải, cỡ đọc được (Kiệt 11/12: "số bị khó đọc quá").
+        Text(verbatim: trailing)
+          .font(.system(size: 15, weight: .semibold).monospacedDigit())
+          .foregroundStyle(DS.Color.foreground.swiftUI)
+          .lineLimit(1)
+          .fixedSize()
       }
       .padding(.horizontal, DS.Spacing.md)
       .padding(.vertical, 10)
@@ -204,6 +207,16 @@ struct EatAgainSection: View {
     .accessibilityLabel(label ?? Text(verbatim: title))
     .accessibilityValue(done ? Text("quicklog.again.done") : Text(verbatim: ""))
     .accessibilityHint(done ? Text("quicklog.again.undo.hint") : Text(verbatim: ""))
+  }
+
+  /// Chạy một lần chạm; chạm khi lần trước chưa xong thì bỏ qua (hàng đang khoá).
+  private func tap(_ work: @escaping @MainActor () async -> Void) {
+    guard !busy else { return }
+    busy = true
+    Task {
+      await work()
+      busy = false
+    }
   }
 
   private func copyYesterday() async {
@@ -254,9 +267,12 @@ struct EatAgainSection: View {
   /// ✓ xanh hiện ngay, giữ một nhịp rồi mờ dần, để lại vòng sáng (đã ghi). Giảm chuyển động: chỉ
   /// đổi, không mờ dần.
   private func flash(_ id: String) {
+    let turn = (flashTurn[id] ?? 0) + 1
+    flashTurn[id] = turn
     withAnimation(motion) { _ = flashing.insert(id) }
     Task {
       try? await Task.sleep(for: .milliseconds(900))
+      guard flashTurn[id] == turn else { return }
       withAnimation(fade) {
         _ = flashing.remove(id)
       }
@@ -279,5 +295,55 @@ struct EatAgainSection: View {
       await sync.settle()
       onLogged()
     }
+  }
+}
+
+/// The meal ring shared by "Quick log your usual meals" and "Today's meals": faint ring = not
+/// logged, green check = just logged, solid glowing ring = logged.
+///
+/// Vòng bữa dùng chung cho "Ghi nhanh bữa quen" và "Bữa ăn hôm nay" (Kiệt 11/12: lấy Ghi nhanh làm
+/// mẫu cho Bữa ăn hôm nay). Chưa ghi = nền cam nhạt, biểu tượng cam; vừa ghi = ✓ xanh; đã ghi = vòng
+/// cam đặc có quầng. 34pt.
+struct QuickLogGlyph: View {
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  let symbol: String
+  let done: Bool
+  var flash = false
+  /// Số lần khung bữa đã ghi hôm nay; từ 2 trở lên hiện số nhỏ ở góc vòng (Kiệt 11/12: ghi nhanh một
+  /// bữa đã có trong "Bữa ăn hôm nay" thì bữa ấy ghi 2 lần — phải thấy số 2).
+  var count = 0
+
+  var body: some View {
+    let meal = MascotRoomView.signalColor(.meal)
+    let green = DS.Color.readinessGreen.swiftUI
+    // Hiệu ứng ✓ (symbol replace): biểu tượng bữa biến thành ✓ trên nền xanh, rồi biến ngược về
+    // biểu tượng bữa trên vòng cam sáng.
+    ZStack {
+      Circle().fill(flash ? green : done ? meal : meal.opacity(0.14))
+        .shadow(color: done && !flash ? meal.opacity(0.55) : .clear, radius: done && !flash ? 6 : 0)
+      Image(systemName: flash ? "checkmark" : symbol)
+        .font(.system(size: flash ? 15 : 14, weight: flash ? .bold : .semibold))
+        .foregroundStyle(done || flash ? Color.white : meal)
+        .contentTransition(.symbolEffect(.replace))
+    }
+    .frame(width: 34, height: 34)
+    .overlay(alignment: .topTrailing) {
+      if count >= 2 {
+        // Nền màu chữ, số màu nền: luôn tương phản ở cả sáng lẫn tối (trước đây chữ trắng trên nền
+        // màu chữ — chế độ tối thành trắng trên trắng; Kiệt 11/12: "số bị khó đọc quá").
+        Text(verbatim: "\(count)")
+          .font(.system(size: 12, weight: .heavy, design: .rounded).monospacedDigit())
+          .foregroundStyle(DS.Color.background.swiftUI)
+          .padding(.horizontal, 5)
+          .frame(minWidth: 19, minHeight: 19)
+          .background(DS.Color.foreground.swiftUI, in: Capsule())
+          .overlay(Capsule().stroke(DS.Color.card.swiftUI, lineWidth: 2))
+          .offset(x: 7, y: -7)
+          .contentTransition(.numericText())
+          .transition(.scale.combined(with: .opacity))
+      }
+    }
+    .animation(reduceMotion ? nil : .snappy, value: count)
+    .accessibilityHidden(true)
   }
 }

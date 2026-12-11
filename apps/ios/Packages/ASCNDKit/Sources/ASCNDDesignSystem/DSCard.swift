@@ -113,9 +113,14 @@ public struct DSGlassSurface<S: Shape>: ViewModifier {
   public func body(content: Content) -> some View {
     if solid {
       content.background(DS.Color.card.swiftUI, in: shape)
-    } else if #available(iOS 26.0, macOS 26.0, *) {
-      content.glassEffect(.regular, in: shape)
     } else {
+      // Cards use the system material, not Liquid Glass (`glassEffect`), on every iOS version.
+      // Measured on iPhone 16 Pro Max (11/12, scroll-deceleration hitches, 3 flings): Nutrition page
+      // with glass cards 2–5 hitches / 8–16 ms/s; with material 0; one GlassEffectContainer around
+      // the page did not help. Small interactive controls (Performance switcher, composer) keep glass.
+      //
+      // Thẻ dùng material hệ thống thay Liquid Glass (Kiệt 11/12: "cả app"): đo trên iPhone, trang
+      // Dinh dưỡng với thẻ kính giật 2–5 lần mỗi lượt cuộn trôi, material thì 0.
       content.background(.regularMaterial, in: shape)
     }
   }
