@@ -932,6 +932,15 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
     dưới tổng trên ảnh cao gấp đôi, đậm 0 → 0,5 → 0,82, chữ có bóng nhẹ. Commit này lỡ đẩy lên nhánh #1095 sau khi
     #1095 đã gộp, nên mở PR riêng. Kiểm: simulator với `ASCND_FAKE_AI=1` trên ảnh sáng (Koa) — chữ trắng đọc rõ.
     **NOT RUN:** ảnh thật rất sáng (đĩa trắng, nền trắng); chế độ tối.
+- **Ghi bữa ăn — khay "Trong bữa này" gọn, dễ bấm (10/12/2026, nhánh `claude/scan-overlay-strong`, Kiệt: "làm lại phần
+  này cho gọn dễ đọc dễ bấm và premium"):** khay dùng cùng thẻ trắng với "Thêm nhanh" (bỏ nền cam + viền cam); mỗi món:
+  tên đậm vừa, dòng dưới "260 kcal" đậm + đạm / bột / béo nhạt; khẩu phần là viên nhộng xám với hai nút 44 pt (trước
+  36 pt); bỏ nút × riêng — ở khẩu phần thấp nhất nút "−" thành thùng rác đỏ, nhấn giữ hàng cũng có "Xoá". Không đổi
+  logic `MealLogger`, không thêm chuỗi.
+  - **Hạn chế:** xoá giờ cần chỉnh khẩu phần về thấp nhất (0,5) rồi bấm thùng rác, hoặc nhấn giữ — thêm một bước so với
+    nút × cũ khi khẩu phần > 0,5.
+  - **NOT RUN:** VoiceOver (số khẩu phần là ô chỉnh được, thùng rác là nút riêng — chưa nghe thử); cỡ chữ lớn; chế độ
+    tối.
 
 ## 5. Lịch sử thay đổi sổ
 
@@ -1262,3 +1271,4 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
 - 04/12/2026 (tiếp): **Recap cuối năm 2026 với Koa** (Kiệt duyệt hướng + D-1..D-7): thẻ năm trên thẻ tháng ở Hành trình, trang năm tính lại từ lịch sử Gains/`logKinds` + đọc phân trang `daily_logs`/`sleep_logs`, không bảng/snapshot/migration/share card/AI nhận xét/so 2025/calo/cân nặng. Chỉ số chính là ngày tập (không tổng số buổi); có volume/readiness/giấc ngủ kèm mẫu số và ngưỡng 14 ngày đo/14 đêm; preview tháng 12 ghi data-as-of, từ 01/01/2027 bỏ nhãn preview nhưng số vẫn tính lại khi backfill/xoá/sửa. **NOT RUN:** simulator/máy thật, VoiceOver, Dynamic Type, dark mode và dữ liệu Supabase thật.
 - 05/12/2026 (tiếp): **Chụp món bằng AI — phần ăn, độ chắc, nói thêm cho AI** (nhánh `claude/photo-meal-ai`): mục mới ở §4; hàm `scan-food` đổi mã, chưa deploy.
 - 10/12/2026: **Chụp món — lớp phủ tổng trên ảnh đậm hơn** (nhánh `claude/scan-overlay-strong`): thêm dòng vào mục chụp món ở §4.
+- 10/12/2026 (tiếp): **Ghi bữa ăn — khay "Trong bữa này" gọn, dễ bấm** (nhánh `claude/scan-overlay-strong`): mục mới ở §4.

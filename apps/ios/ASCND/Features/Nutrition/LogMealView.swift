@@ -747,18 +747,14 @@ struct LogMealView: View {
             .font(DS.TextStyle.footnote.weight(.semibold).monospacedDigit())
             .foregroundStyle(MascotRoomView.signalColor(.meal))
         }
-        VStack(spacing: 0) {
+        // 10/12 (Kiệt: "gọn dễ đọc dễ bấm và premium"): cùng thẻ trắng với "Thêm nhanh" —
+        // trước là nền cam nhạt + viền cam, nặng mắt và lạc tông với phần còn lại của màn.
+        listCard {
           ForEach(Array(logger.items.enumerated()), id: \.element.id) { i, it in
             if i > 0 { Divider().padding(.leading, DS.Spacing.md).opacity(0.6) }
             itemRow(logger, it)
           }
         }
-        .background(
-          MascotRoomView.signalColor(.meal).opacity(0.08),
-          in: RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous))
-        .overlay(
-          RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous)
-            .strokeBorder(MascotRoomView.signalColor(.meal).opacity(0.35), lineWidth: 1.5))
       }
       .transition(.opacity.combined(with: .move(edge: .top)))
     }
@@ -770,8 +766,20 @@ struct LogMealView: View {
       if editingId == it.id { editPanel(logger, it) }
     }
     .padding(.leading, DS.Spacing.md)
-    .padding(.trailing, DS.Spacing.xs)
-    .padding(.vertical, 6)
+    .padding(.trailing, DS.Spacing.sm)
+    .padding(.vertical, DS.Spacing.sm)
+    .contentShape(Rectangle())
+    // Xoá còn ở đây (nhấn giữ) và ở nút "−" khi khẩu phần đã thấp nhất — bỏ nút × riêng.
+    .contextMenu {
+      Button(role: .destructive) { remove(logger, it) } label: {
+        Label(String(localized: "logMeal.a11y.remove \(it.name)"), systemImage: "trash")
+      }
+    }
+  }
+
+  private func remove(_ logger: MealLogger, _ it: MealLog.Item) {
+    if editingId == it.id { editingId = nil }
+    logger.remove(it.id)
   }
 
   /// Chạm phần chữ để mở / đóng khung sửa macro của món (`openEdit`).
@@ -822,56 +830,69 @@ struct LogMealView: View {
   private func itemLine(_ logger: MealLogger, _ it: MealLog.Item) -> some View {
     HStack(spacing: DS.Spacing.sm) {
       Button { toggleEdit(it) } label: {
-        VStack(alignment: .leading, spacing: 2) {
-          Text(verbatim: it.name).font(DS.TextStyle.body).lineLimit(1)
-          Text(verbatim: "\(DiaryView.whole(it.kcal * it.servings)) kcal · "
-            + DiaryView.macros(it.protein * it.servings, it.carbs * it.servings, it.fat * it.servings))
+        VStack(alignment: .leading, spacing: 3) {
+          Text(verbatim: it.name)
+            .font(DS.TextStyle.body.weight(.medium))
+            .foregroundStyle(DS.Color.foreground.swiftUI)
             .lineLimit(1)
-            .minimumScaleFactor(0.8)
-            .font(DS.TextStyle.caption.monospacedDigit())
-            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+          HStack(spacing: 6) {
+            Text(verbatim: "\(DiaryView.whole(it.kcal * it.servings)) kcal")
+              .font(DS.TextStyle.caption.weight(.semibold).monospacedDigit())
+              .foregroundStyle(DS.Color.foreground.swiftUI)
+            Text(verbatim: DiaryView.macros(it.protein * it.servings, it.carbs * it.servings, it.fat * it.servings))
+              .font(DS.TextStyle.caption.monospacedDigit())
+              .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+              .lineLimit(1)
+              .minimumScaleFactor(0.8)
+          }
         }
-        .frame(minHeight: 44)
+        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
         .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
       .accessibilityElement(children: .combine)
       .accessibilityHint(Text(String(localized: "logMeal.a11y.edit")))
       .accessibilityValue(Text(editingId == it.id ? String(localized: "diary.a11y.expanded") : String(localized: "diary.a11y.collapsed")))
-      Spacer(minLength: 0)
       stepper(logger, it)
-      Button {
-        logger.remove(it.id)
-        if editingId == it.id { editingId = nil }
-      } label: {
-        Image(systemName: "xmark")
-          .foregroundStyle(DS.Color.foreground.swiftUI)
-          .frame(width: 44, height: 44)
-          .contentShape(Rectangle())
-      }
-      .buttonStyle(.plain)
-      .accessibilityLabel(Text(String(localized: "logMeal.a11y.remove \(it.name)")))
     }
   }
 
+  /// Viên nhộng khẩu phần (10/12, Kiệt: "gọn dễ đọc dễ bấm và premium"): nền xám nhạt, hai
+  /// nút 44 pt; ở khẩu phần thấp nhất nút "−" thành thùng rác (xoá món) — như giỏ hàng quen
+  /// thuộc, bớt nút × riêng. VoiceOver: số khẩu phần là ô chỉnh được; thùng rác là nút riêng.
   private func stepper(_ logger: MealLogger, _ it: MealLog.Item) -> some View {
-    HStack(spacing: 2) {
-      stepButton("minus", next: MealDiary.step(it.servings, by: -1), current: it.servings) {
-        logger.setServings(it.id, $0)
+    let lowest = MealDiary.step(it.servings, by: -1) == it.servings
+    return HStack(spacing: 0) {
+      if lowest {
+        Button { remove(logger, it) } label: {
+          Image(systemName: "trash")
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(DS.Color.destructive.swiftUI)
+            .frame(width: 44, height: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(String(localized: "logMeal.a11y.remove \(it.name)")))
+      } else {
+        stepButton("minus", next: MealDiary.step(it.servings, by: -1), current: it.servings) {
+          logger.setServings(it.id, $0)
+        }
+        .accessibilityHidden(true)
       }
       Text(verbatim: MealDiary.servingsText(it.servings))
-        .font(DS.TextStyle.footnote.monospacedDigit())
-        .frame(minWidth: 28)
+        .font(DS.TextStyle.body.weight(.semibold).monospacedDigit())
+        .frame(minWidth: 24)
+        .accessibilityLabel(Text(String(localized: "diary.servings")))
+        .accessibilityValue(Text(verbatim: MealDiary.servingsText(it.servings)))
+        .accessibilityAdjustableAction { dir in
+          logger.setServings(it.id, MealDiary.step(it.servings, by: dir == .increment ? 1 : -1))
+        }
       stepButton("plus", next: MealDiary.step(it.servings, by: 1), current: it.servings) {
         logger.setServings(it.id, $0)
       }
+      .accessibilityHidden(true)
     }
-    .accessibilityElement(children: .ignore)
-    .accessibilityLabel(Text(String(localized: "diary.servings")))
-    .accessibilityValue(Text(verbatim: MealDiary.servingsText(it.servings)))
-    .accessibilityAdjustableAction { dir in
-      logger.setServings(it.id, MealDiary.step(it.servings, by: dir == .increment ? 1 : -1))
-    }
+    .background(DS.Color.muted.swiftUI, in: Capsule())
   }
 
   private func stepButton(
@@ -879,8 +900,9 @@ struct LogMealView: View {
   ) -> some View {
     Button { set(next) } label: {
       Image(systemName: icon)
-        .font(.footnote.weight(.semibold))
-        .frame(width: 36, height: 44)
+        .font(.footnote.weight(.bold))
+        .foregroundStyle(DS.Color.foreground.swiftUI)
+        .frame(width: 44, height: 44)
         .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
