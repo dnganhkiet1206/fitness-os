@@ -966,7 +966,13 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
 - **Thanh tab — làm mờ tab không chọn: KHÔNG làm được với thanh tab hệ thống (10/12/2026, Kiệt hỏi):** iOS 26 Liquid Glass bỏ
   qua `unselectedItemTintColor` và màu "normal" của `UITabBarAppearance` (đã thử trên simulator, không đổi; Apple DTS xác nhận
   không hỗ trợ: developer.apple.com/forums/thread/793700, /818449, /803940). Đã hoàn lại, không đổi code. Cách duy nhất là
-  **thanh tab tự vẽ** — thay đổi lớn (mất hiệu ứng kính, phải tự lo VoiceOver / bàn phím / cỡ chữ) → cần mock và Kiệt duyệt.
+  ~~**thanh tab tự vẽ** — thay đổi lớn (mất hiệu ứng kính, phải tự lo VoiceOver / bàn phím / cỡ chữ) → cần mock và Kiệt duyệt.~~
+  **Cập nhật cùng ngày — đã làm được mà không tự vẽ:** Kiệt xem mock, chốt "chỉ cần icon, không cần chữ". `RootTabView` giữ
+  thanh hệ thống (vẫn kính Liquid Glass); nhãn mỗi tab là `Label` + `.labelStyle(.iconOnly)` (tên tab vẫn đọc cho VoiceOver /
+  UI test). Tab đang chọn: icon mẫu, hệ thống tô mực. Tab khác: icon tô sẵn mực 35% và vẽ `.alwaysOriginal` — iOS 26 không tô
+  lại ảnh gốc. Simulator: tab chọn đậm, hai tab còn lại mờ, đổi tab đúng.
+  - **NOT RUN:** chế độ tối (màu mờ là `UIColor` động theo sáng / tối, chưa chụp); VoiceOver đọc tên tab; UI test
+    `KoaAccessibilityAuditTests` (bấm tab theo tên) chưa chạy lại tại máy.
 
 ## 5. Lịch sử thay đổi sổ
 
@@ -1298,4 +1304,4 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
 - 05/12/2026 (tiếp): **Chụp món bằng AI — phần ăn, độ chắc, nói thêm cho AI** (nhánh `claude/photo-meal-ai`): mục mới ở §4; hàm `scan-food` đổi mã, chưa deploy.
 - 10/12/2026: **Chụp món — lớp phủ tổng trên ảnh đậm hơn** (nhánh `claude/scan-overlay-strong`): thêm dòng vào mục chụp món ở §4.
 - 10/12/2026 (tiếp): **Ghi bữa ăn — khay "Trong bữa này" gọn, dễ bấm** (nhánh `claude/scan-overlay-strong`): mục mới ở §4.
-- 10/12/2026 (tiếp): **Ghi bữa ăn — gợi ý "Lưu thành bữa" khi khay từ 3 món** (nhánh `claude/scan-overlay-strong`): mục mới ở §4; không đổi schema. Cùng ngày: ô tìm ghim, gộp thẻ gợi ý / tự nhập, "Thêm nhanh" theo bữa + không trùng, nút quay lại khi tìm; ghi nhận thanh tab hệ thống iOS 26 không làm mờ được tab không chọn.
+- 10/12/2026 (tiếp): **Ghi bữa ăn — gợi ý "Lưu thành bữa" khi khay từ 3 món** (nhánh `claude/scan-overlay-strong`): mục mới ở §4; không đổi schema. Cùng ngày: ô tìm ghim, gộp thẻ gợi ý / tự nhập, "Thêm nhanh" theo bữa + không trùng, nút quay lại khi tìm; thanh tab chỉ icon, tab không chọn mờ (icon gốc tô sẵn, vẫn thanh hệ thống).
