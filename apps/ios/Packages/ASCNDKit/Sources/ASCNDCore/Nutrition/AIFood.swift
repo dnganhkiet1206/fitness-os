@@ -24,7 +24,9 @@ public enum AIFood {
   /// function ignores the field.
   ///
   /// Thân yêu cầu; `note` là lời người dùng sửa cho AI khi phân tích lại.
-  public static func scanBody(imageBase64: String, lang: String, mode: ScanMode, note: String? = nil)
+  public static func scanBody(
+    imageBase64: String, lang: String, mode: ScanMode, note: String? = nil, hints: [String] = []
+  )
     -> [String: JSONValue]
   {
     var body: [String: JSONValue] = [
@@ -32,6 +34,10 @@ public enum AIFood {
     ]
     let trimmed = (note ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
     if !trimmed.isEmpty { body["note"] = .string(String(trimmed.prefix(maxNoteChars))) }
+    // On-device Vision labels, food mode only (the function ignores them elsewhere and drops
+    // anything that is not a plain taxonomy word). Nhãn Vision trên máy, gợi ý yếu cho AI.
+    let words = Array(hints.prefix(8))
+    if mode == .food, !words.isEmpty { body["hints"] = .array(words.map(JSONValue.string)) }
     return body
   }
 
@@ -54,10 +60,42 @@ public enum AIFood {
     public var portion: String?
     /// Model confidence; nil from older functions.
     public var confidence: Confidence?
+    /// Where the item is in the photo; nil from older functions or when the model gave none.
+    public var box: Box?
+
+    /// A rectangle as fractions of the photo (0…1), top-left origin.
+    ///
+    /// Vị trí món trên ảnh, theo phần của chiều rộng / cao, gốc trên trái.
+    public struct Box: Sendable, Hashable {
+      public var x: Double
+      public var y: Double
+      public var w: Double
+      public var h: Double
+      public init(x: Double, y: Double, w: Double, h: Double) {
+        self.x = x
+        self.y = y
+        self.w = w
+        self.h = h
+      }
+
+      /// Rebuilt like the function does: four finite numbers, clipped into the image, nil if tiny.
+      public init?(_ json: JSONValue?) {
+        guard let x0 = json?["x"]?.doubleValue, let y0 = json?["y"]?.doubleValue,
+          let w0 = json?["w"]?.doubleValue, let h0 = json?["h"]?.doubleValue,
+          [x0, y0, w0, h0].allSatisfy(\.isFinite)
+        else { return nil }
+        let x = min(max(x0, 0), 1)
+        let y = min(max(y0, 0), 1)
+        let w = min(max(w0, 0), 1 - x)
+        let h = min(max(h0, 0), 1 - y)
+        guard w >= 0.02, h >= 0.02 else { return nil }
+        self.init(x: x, y: y, w: w, h: h)
+      }
+    }
 
     public init(
       id: String, name: String, kcal: Double, protein: Double, carbs: Double, fat: Double, fiber: Double = 0,
-      servingG: Double = 0, portion: String? = nil, confidence: Confidence? = nil
+      servingG: Double = 0, portion: String? = nil, confidence: Confidence? = nil, box: Box? = nil
     ) {
       self.id = id
       self.name = name
@@ -69,6 +107,7 @@ public enum AIFood {
       self.servingG = servingG
       self.portion = portion
       self.confidence = confidence
+      self.box = box
     }
 
     /// Thành món tìm được của màn Ghi bữa (không gắn `food_items`).
@@ -93,7 +132,8 @@ public enum AIFood {
         id: makeId(), name: name, kcal: kcal, protein: rounded(r["protein_g"]), carbs: rounded(r["carbs_g"]),
         fat: rounded(r["fat_g"]), fiber: rounded(r["fiber_g"]), servingG: rounded(r["serving_g"]),
         portion: portion.isEmpty ? nil : String(portion.prefix(60)),
-        confidence: r["confidence"]?.stringValue.flatMap(Confidence.init(rawValue:)))
+        confidence: r["confidence"]?.stringValue.flatMap(Confidence.init(rawValue:)),
+        box: ScannedItem.Box(r["box"]))
     }
   }
 

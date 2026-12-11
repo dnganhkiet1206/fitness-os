@@ -2,6 +2,7 @@ import { callAI } from "../_shared/ai.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
 import { aiGate, aiPayload, corsHeaders, json, opaque, postOnly, quotaExceeded, readJsonBody, readResponseTextCapped, markProviderOutcome, providerAttemptRecorder, releaseHandlerFailure, releaseProviderFailure, requireUser, toolArgs } from "../_shared/guard.ts";
+import { cleanBox, cleanHints } from "./box.ts";
 
 /** Output ceiling — the reply is a small JSON object, never prose. */
 const MAX_TOKENS = 1500;
@@ -104,6 +105,7 @@ export function clampItems(raw: unknown): { items: unknown[] } {
       ? f.portion_desc.replace(/\s+/g, " ").trim().slice(0, MAX_PORTION_CHARS)
       : "";
     const confidence = typeof f.confidence === "string" && CONFIDENCE.has(f.confidence) ? f.confidence : null;
+    const box = cleanBox(f.box);
     out.push({
       food_name,
       serving_g: serving_g ?? 0,
@@ -114,6 +116,7 @@ export function clampItems(raw: unknown): { items: unknown[] } {
       fiber_g,
       ...(portion_desc ? { portion_desc } : {}),
       ...(confidence ? { confidence } : {}),
+      ...(box ? { box } : {}),
     });
     if (out.length >= MAX_ITEMS) break;
   }
@@ -156,6 +159,7 @@ serve(async (req) => {
     const lang = body?.lang === "en" ? "en" : "vi";
     const mode = MODES.has(body?.mode) ? (body.mode as string) : "food";
     const note = cleanNote(body?.note);
+    const hints = mode === "food" ? cleanHints(body?.hints) : [];
 
     if (!image_base64) return json({ error: "No image provided" }, 400);
     if (image_base64.length > MAX_IMAGE_CHARS) {
@@ -219,6 +223,7 @@ Additional guidelines:
 - Use standard nutritional databases (USDA, local databases) for accuracy
 - If multiple items are visible, list each separately
 - If no food/drink is detected, return an empty items array
+- In food mode, give each item a "box": where it sits in the photo (x, y, w, h as fractions of the image from the top-left). Omit it if unsure.
 - Language for food names: ${body?.lang === "es" ? "Spanish" : lang === "vi" ? "Vietnamese" : "English"}
 - ALWAYS include beverages/drinks - they count for nutrition tracking
 - portion_desc is in the same language as the food names
@@ -271,7 +276,10 @@ ${
                 {
                   type: "text",
                   text: (userPromptByMode[mode || 'food'] || userPromptByMode.food) +
-                    (note ? `\n\nNote from the person about this meal: «${note}»` : ""),
+                    (note ? `\n\nNote from the person about this meal: «${note}»` : "") +
+                    (hints.length
+                      ? `\n\nAn on-device image classifier (generic, often wrong about specific dishes) tagged this photo: ${hints.join(", ")}. Use it only as a weak hint; trust what you see.`
+                      : ""),
                 },
               ],
             },
@@ -327,6 +335,19 @@ ${
                             type: "string",
                             enum: ["high", "medium", "low"],
                             description: "How sure the identification and portion size are",
+                          },
+                          box: {
+                            type: "object",
+                            description:
+                              "Where this item is in the image, as fractions of width/height from the top-left corner (0 to 1)",
+                            properties: {
+                              x: { type: "number" },
+                              y: { type: "number" },
+                              w: { type: "number" },
+                              h: { type: "number" },
+                            },
+                            required: ["x", "y", "w", "h"],
+                            additionalProperties: false,
                           },
                         },
                         required: [

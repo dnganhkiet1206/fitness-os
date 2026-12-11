@@ -63,6 +63,34 @@ struct AIFoodTests {
     #expect(AIFood.scannedItems(.object(["items": .string("x")])).isEmpty)
   }
 
+  @Test func scanBodySendsHintsOnlyInFoodMode() {
+    let food = AIFood.scanBody(imageBase64: "a", lang: "vi", mode: .food, hints: ["rice", "meat"])
+    #expect(food["hints"] == .array([.string("rice"), .string("meat")]))
+    #expect(AIFood.scanBody(imageBase64: "a", lang: "vi", mode: .label, hints: ["rice"])["hints"] == nil)
+    #expect(AIFood.scanBody(imageBase64: "a", lang: "vi", mode: .food)["hints"] == nil)
+  }
+
+  @Test func scannedItemsReadABoxClippedIntoThePhoto() throws {
+    let body: JSONValue = .object([
+      "items": .array([
+        .object([
+          "food_name": .string("Cơm"), "kcal": .number(260),
+          "box": .object(["x": .number(0.8), "y": .number(0.1), "w": .number(0.5), "h": .number(0.3)]),
+        ]),
+        .object(["food_name": .string("Thịt"), "kcal": .number(300), "box": .object(["x": .number(0.1)])]),
+        .object([
+          "food_name": .string("Rau"), "kcal": .number(40),
+          "box": .object(["x": .number(0.1), "y": .number(0.1), "w": .number(0.01), "h": .number(0.3)]),
+        ]),
+      ])
+    ])
+    let items = AIFood.scannedItems(body)
+    let box = try #require(items[0].box)
+    #expect(box.x == 0.8 && box.y == 0.1 && box.h == 0.3 && abs(box.w - 0.2) < 1e-9)
+    #expect(items[1].box == nil)
+    #expect(items[2].box == nil)
+  }
+
   @Test func suggestBodyClampsTheMealType() {
     let d = LocalDate("2026-10-13")!
     let b = AIFood.suggestBody(mealType: "dinner", lang: "en", date: d, tzOffsetMinutes: 300)
