@@ -121,9 +121,10 @@ BEGIN
 
   -- Legacy NULL fingerprint cannot be guessed identical on replay.
   INSERT INTO public.ai_credit_reservations
-    (user_id, idempotency_key, kind, gate, reserved_tokens, status)
+    (user_id, idempotency_key, kind, gate, reserved_tokens, settled_tokens,
+     charged_tokens, status, settled_at)
   VALUES ('d2000000-0000-4000-8000-000000000002', 'legacy-key-000000001',
-          'ai-coach', 'ok', 0, 'settled');
+          'ai-coach', 'ok', 0, 0, 0, 'settled', now());
   SELECT * INTO r2 FROM public.reserve_ai_operation(
     'd2000000-0000-4000-8000-000000000002', 'ai-coach', 'legacy-key-000000001', repeat('a',64));
   ASSERT r2.status = 'conflict', 'PR B legacy NULL fingerprint conflicts';
