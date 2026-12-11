@@ -170,7 +170,8 @@ struct NutritionTab: View {
     // sang Kế hoạch ăn làm thanh nhảy lên / xuống — như dải tuần của Tập luyện.
     // Cùng khoảng trên như dải tuần của Tập luyện: hai trang của Performance khớp nhau khi đổi
     // trang, không bên cao bên thấp (Kiệt 03/12).
-    if let userId { dayStrip(userId) }
+    // Dải + chú giải + dòng gợi ý gộp một nhóm sát nhau (Kiệt 10/12: "khoảng trống khá rộng").
+    if let userId { VStack(spacing: 6) { dayStrip(userId) } }
     if let today { NutritionTodayCard(book: today) }
     // Gợi ý chỉnh calo ở ngay chỗ mục tiêu hiện (09/11, mock ①): chỉ khi ăn sát
     // mục tiêu mà cân vẫn lệch, và chưa "Để sau".

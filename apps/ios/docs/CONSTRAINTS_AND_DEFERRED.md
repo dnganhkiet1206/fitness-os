@@ -1006,6 +1006,11 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
     Bài của người dùng chưa có tên vi / es nên chỉ so tên gốc. Không chặn trùng ở server (hai máy cùng lúc vẫn có thể tạo hai bản).
   - **NOT RUN:** lưu với backend thật; "Lưu khay thành bữa" khi trùng (chỉ kiểm bằng test lõi); VoiceOver; cỡ chữ lớn; chế độ tối;
     thời gian tra trên iPhone thật / bản release.
+- **Dải tuần Performance gọn hơn (10/12/2026, nhánh `claude/scan-overlay-strong`, Kiệt: "phần này có một khoảng trống khá
+  rộng"):** dải ngày, chú giải và dòng "Chạm vào tuần…" trước là ba khối, mỗi khối cách 16 pt. Giờ gộp thành một nhóm cách 6 pt,
+  cả Tập luyện lẫn Dinh dưỡng (giữ hai trang khớp nhau). Không đổi dấu ngày: bản thử "Sẽ ghi" cho ngày chưa có kế hoạch ăn đã
+  hoàn tác vì Kiệt không yêu cầu.
+  - **NOT RUN:** cỡ chữ lớn, chế độ tối, iPhone màn nhỏ (SE).
 
 ## 5. Lịch sử thay đổi sổ
 
