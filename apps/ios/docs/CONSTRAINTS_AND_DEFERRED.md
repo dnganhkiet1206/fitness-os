@@ -990,6 +990,22 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
   - **Hạn chế:** bài tạo bằng chip dụng cụ lưu khoá tiếng Anh (`dumbbell`) thay vì chữ người dùng gõ — đúng khoá so trùng /
     nhãn đa ngôn ngữ, nhưng khác bài cũ lưu chữ tự do.
   - **NOT RUN:** VoiceOver, cỡ chữ lớn, chế độ tối, hộp "Có phải bạn muốn…?" trong bố cục mới, lưu với backend thật.
+- **Nhận diện bài tập + chống trùng bài / món (10/12/2026, nhánh `claude/scan-overlay-strong`, Kiệt: "thêm tính năng nhận
+  diện bài tập", "nếu bài tập đc nhận diện thì sẽ k lưu thành bài thứ 2 nữa… áp dụng luôn cho các phần tương tự"):**
+  - Ô Tên (và ô "Khác…") bo tròn hẳn thành viên thuốc.
+  - `ExerciseGuess` (ASCNDCore, luật trên máy, **không AI, không backend**): gõ tên → đoán nhóm cơ / loại / dụng cụ, chỉ điền ô
+    người dùng chưa tự chọn, hiện dòng "✨ Đã nhận diện: …". Tiếng Anh theo từ trọn vẹn, tiếng Việt theo cụm có dấu.
+  - `ExerciseDuplicates` có thêm `identical`: chỉ khác hoa / thường, dấu, dấu cách, số nhiều, viết tắt, hay trùng tên vi / en / es
+    (`localNames`) → form không lưu bài thứ hai, nút chính thành "Dùng <bài>". Gõ sai chữ → vẫn chỉ gợi ý "Có phải bạn muốn…?"
+    + "Vẫn tạo bài mới". Tra chạy nền, có bộ nhớ đệm và bỏ sớm bài không chung từ nào (0,66 s → 0,25 s / lần, bản debug, 882 bài).
+  - Món ăn dùng lại `FoodMatch` (thêm `duplicate`): form "Thêm thực phẩm" trùng chắc chắn → "Mở món này" mở món có sẵn; lỗi gõ →
+    "Có phải bạn muốn …?". "Lưu khay thành bữa" trùng tên món / bữa có sẵn → báo đặt tên khác, không lưu.
+  - Builder dùng chung form thêm bài nên cũng được chặn trùng. Không đổi schema, không migration.
+  - **Hạn chế:** luật đoán chỉ phủ tên phổ biến (en / vi), tiếng Tây Ban Nha chưa có luật đoán (chống trùng thì có, qua tên es của
+    thư viện). Món ăn: hai tên cùng chữ khi bỏ dấu mà hai bên có dấu khác nhau ("Bò kho" / "Bò khô") chỉ gợi ý, không chặn.
+    Bài của người dùng chưa có tên vi / es nên chỉ so tên gốc. Không chặn trùng ở server (hai máy cùng lúc vẫn có thể tạo hai bản).
+  - **NOT RUN:** lưu với backend thật; "Lưu khay thành bữa" khi trùng (chỉ kiểm bằng test lõi); VoiceOver; cỡ chữ lớn; chế độ tối;
+    thời gian tra trên iPhone thật / bản release.
 
 ## 5. Lịch sử thay đổi sổ
 

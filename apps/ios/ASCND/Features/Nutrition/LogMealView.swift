@@ -886,6 +886,14 @@ struct LogMealView: View {
     }
     comboBusy = true
     defer { comboBusy = false }
+    // Chống trùng (Kiệt 10/12): đã có món / bữa cùng tên (bỏ dấu, hoa thường, dấu cách) thì không
+    // lưu bản thứ hai — hai bữa khác món mà cùng tên sẽ lẫn nhau trong "Thêm nhanh".
+    await book.load()
+    if let same = FoodMatch.duplicate(name: name, in: book.mine, name: \.name), same.identical {
+      book.close()
+      error = String(localized: "logMeal.combo.exists \(same.item.name)")
+      return
+    }
     let outcome = await book.create(form, favorite: true, online: services.sync.online)
     book.close()
     switch outcome {

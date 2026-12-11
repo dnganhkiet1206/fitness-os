@@ -522,10 +522,23 @@ struct AddExerciseSheet: View {
   @FocusState private var gearFocused: Bool
   /// Đang tự gõ dụng cụ ("Khác…").
   @State private var customGear = false
+  /// Nhận diện bài từ tên (Kiệt 10/12): chỉ tự điền ô người dùng CHƯA tự chọn.
+  @State private var detected: ExerciseGuess.Result?
+  @State private var groupTouched = false
+  @State private var kindTouched = false
+  @State private var gearTouched = false
   @Environment(\.locale) private var locale
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   private var canSave: Bool { !form.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !saving }
+
+  /// Bài có sẵn CHẮC CHẮN cùng tên (chỉ khác hoa / thường, dấu, dấu cách, tiếng vi / en / es).
+  private var existing: LibraryExercise? { duplicates.first(where: \.identical)?.exercise }
+
+  private var primaryTitle: String {
+    if let existing { return String(localized: "ex.dup.use \(existing.primaryName)") }
+    return saving ? String(localized: "wb.saving") : String(localized: "ex.add.button")
+  }
 
   /// 10/12 (Kiệt: "phần này UI chưa đạt"): bỏ `Form` xám (chip xám trong thẻ trắng, hàng chip cuộn ngang bị
   /// cắt "Chân trước", bốn dòng chú thích) → các khối gọn trên giấy: nhãn nhỏ, chip XUỐNG DÒNG thấy hết,
@@ -543,9 +556,13 @@ struct AddExerciseSheet: View {
               .submitLabel(.done)
               .onSubmit { Task { await save() } }
               .font(DS.TextStyle.body.weight(.semibold))
-              .padding(.horizontal, DS.Spacing.md)
+              .padding(.horizontal, 20)
               .frame(minHeight: 52)
               .background(field)
+            if let detected, !detected.isEmpty {
+              detectedLine(detected)
+                .transition(.opacity)
+            }
           }
 
           if !duplicates.isEmpty {
@@ -555,6 +572,7 @@ struct AddExerciseSheet: View {
           block("ex.group", hint: "ex.group.hint") {
             chips(ExerciseCatalog.PickGroup.allCases, selected: { form.group == $0 }, title: Self.groupName) {
               form.group = $0
+              groupTouched = true
             }
           }
 
@@ -562,6 +580,7 @@ struct AddExerciseSheet: View {
             // Chạm lại loại đang chọn là bỏ chọn: "chưa ai nói" vẫn quay về được.
             chips(ExerciseKind.allCases, selected: { form.kind == $0 }, title: Self.kindName) { k in
               form.kind = form.kind == k ? nil : k
+              kindTouched = true
             }
           }
 
@@ -573,7 +592,7 @@ struct AddExerciseSheet: View {
                   .focused($gearFocused)
                   .submitLabel(.done)
                   .onSubmit { Task { await save() } }
-                  .padding(.horizontal, DS.Spacing.md)
+                  .padding(.horizontal, 20)
                   .frame(minHeight: 48)
                   .background(field)
               }
@@ -600,13 +619,15 @@ struct AddExerciseSheet: View {
         }
       }
       .safeAreaInset(edge: .bottom) {
-        DSButton(saving ? String(localized: "wb.saving") : String(localized: "ex.add.button"), style: .primary) {
+        DSButton(primaryTitle, style: .primary) {
+          // Đã có bài này (Kiệt 10/12): dùng bài có sẵn, không lưu bài thứ hai.
+          if let existing { useExisting(existing); return }
           // Chưa có tên: chạm là đưa con trỏ về ô Tên (thay cho nút bị khoá không phản hồi).
           if canSave { Task { await save() } } else if !saving { nameFocused = true }
         }
         // Chưa có tên: nút mực mờ (vẫn đọc được chữ) thay cho nút xám chữ trắng gần như vô hình.
         .opacity(canSave ? 1 : 0.35)
-        .accessibilityLabel(Text(String(localized: "ex.add.button")))
+        .accessibilityLabel(Text(primaryTitle))
         .padding(.horizontal, DS.Spacing.md)
         .padding(.top, DS.Spacing.sm)
         .padding(.bottom, DS.Spacing.xs)
@@ -619,9 +640,19 @@ struct AddExerciseSheet: View {
       .task(id: DupKey(name: form.name, group: form.group, gear: form.equipment)) {
         try? await Task.sleep(for: .milliseconds(300))
         guard !Task.isCancelled else { return }
-        let found = ExerciseDuplicates.candidates(
-          name: form.name, muscleGroup: form.group.stored, equipment: form.equipment, in: library.exercises)
+        // Chạy nền: ~900 bài × tên vi / en / es.
+        let (name, group, gear, list) = (form.name, form.group.stored, form.equipment, library.exercises)
+        let found = await Task.detached(priority: .userInitiated) {
+          ExerciseDuplicates.candidates(name: name, muscleGroup: group, equipment: gear, in: list)
+        }.value
+        guard !Task.isCancelled else { return }
         withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { duplicates = found }
+      }
+      // Dừng gõ 0,25 giây rồi đoán nhóm cơ / loại / dụng cụ từ tên (luật trên máy, không AI).
+      .task(id: form.name) {
+        try? await Task.sleep(for: .milliseconds(250))
+        guard !Task.isCancelled else { return }
+        applyGuess(ExerciseGuess.guess(form.name))
       }
       .onChange(of: failure) { _, message in
         if let message { AccessibilityNotification.Announcement(message).post() }
@@ -641,11 +672,14 @@ struct AddExerciseSheet: View {
   private var duplicateBox: some View {
     let rose = MascotRoomView.signalColor(.workout)
     let lang = MuscleGroup.Language(locale: locale)
+    let same = existing
+    // Trùng chắc chắn: chỉ hiện bài đó, nút chính ở đáy đã là "Dùng …", không có "Vẫn tạo bài mới".
+    let shown = same.map { s in duplicates.filter { $0.exercise.id == s.id } } ?? duplicates
     return VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-      Text("ex.dup.title")
+      Text(same == nil ? "ex.dup.title" : "ex.dup.same")
         .font(DS.TextStyle.headline)
         .accessibilityAddTraits(.isHeader)
-      ForEach(duplicates, id: \.exercise.id) { m in
+      ForEach(shown, id: \.exercise.id) { m in
         Button {
           useExisting(m.exercise)
         } label: {
@@ -654,7 +688,7 @@ struct AddExerciseSheet: View {
         }
         .buttonStyle(.plain)
       }
-      if let first = duplicates.first {
+      if same == nil, let first = duplicates.first {
         Button {
           useExisting(first.exercise)
         } label: {
@@ -667,20 +701,20 @@ struct AddExerciseSheet: View {
             .background(Capsule().fill(rose))
         }
         .buttonStyle(.plain)
+        Button {
+          Task { await save() }
+        } label: {
+          Text("ex.dup.createAnyway")
+            .font(DS.TextStyle.footnote.weight(.bold))
+            .foregroundStyle(DS.Color.foreground.swiftUI)
+            .padding(.horizontal, DS.Spacing.md)
+            .frame(minHeight: 44)
+            .background(Capsule().strokeBorder(DS.Color.border.swiftUI, lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+        .disabled(!canSave)
       }
-      Button {
-        Task { await save() }
-      } label: {
-        Text("ex.dup.createAnyway")
-          .font(DS.TextStyle.footnote.weight(.bold))
-          .foregroundStyle(DS.Color.foreground.swiftUI)
-          .padding(.horizontal, DS.Spacing.md)
-          .frame(minHeight: 44)
-          .background(Capsule().strokeBorder(DS.Color.border.swiftUI, lineWidth: 1))
-      }
-      .buttonStyle(.plain)
-      .disabled(!canSave)
-      Text("ex.dup.why")
+      Text(same == nil ? "ex.dup.why" : "ex.dup.sameWhy")
         .font(DS.TextStyle.caption)
         .foregroundStyle(DS.Color.mutedForeground.swiftUI)
     }
@@ -709,12 +743,43 @@ struct AddExerciseSheet: View {
     }
   }
 
-  /// Nền ô nhập: thẻ trắng ngà, viền mảnh.
+  /// Nền ô nhập: viên thuốc trắng ngà, viền mảnh (Kiệt 10/12: "bo tròn lại cho đẹp"), cùng dáng chip.
   private var field: some View {
-    RoundedRectangle(cornerRadius: 16, style: .continuous)
+    Capsule()
       .fill(DS.Color.card.swiftUI)
-      .overlay(
-        RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(DS.Color.border.swiftUI, lineWidth: 1))
+      .overlay(Capsule().strokeBorder(DS.Color.border.swiftUI, lineWidth: 1))
+  }
+
+  // MARK: Nhận diện bài tập
+
+  /// Điền những ô người dùng chưa tự chọn. Không nhận ra gì thì giữ nguyên form.
+  private func applyGuess(_ g: ExerciseGuess.Result) {
+    withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) {
+      detected = g.isEmpty ? nil : g
+      guard !g.isEmpty else { return }
+      if !groupTouched, let group = g.group { form.group = group }
+      if !kindTouched { form.kind = g.kind }
+      if !gearTouched, !customGear { form.equipment = g.equipment?.rawValue ?? "" }
+    }
+  }
+
+  /// "✨ Đã nhận diện: Ngực · Nhiều khớp · Tạ đơn".
+  private func detectedLine(_ g: ExerciseGuess.Result) -> some View {
+    let lang = MuscleGroup.Language(locale: locale)
+    // "Không tạ" vừa là loại vừa là dụng cụ: chỉ ghi một lần.
+    var parts: [String] = []
+    for p in [g.group.map(Self.groupName), g.kind.map(Self.kindName), g.equipment?.label(lang)] {
+      if let p, !parts.contains(p) { parts.append(p) }
+    }
+    return Label {
+      Text(String(localized: "ex.guess.detected \(parts.joined(separator: " · "))"))
+    } icon: {
+      Image(systemName: "sparkles")
+    }
+    .font(DS.TextStyle.caption.weight(.semibold))
+    .foregroundStyle(MascotRoomView.signalColor(.workout))
+    .padding(.leading, 6)
+    .accessibilityElement(children: .combine)
   }
 
   /// Chip xuống dòng (`FlowRows`): thấy hết lựa chọn, không cuộn ngang. Chọn: nền màu Tập luyện, chữ trắng.
@@ -758,6 +823,7 @@ struct AddExerciseSheet: View {
   }
   /// Chạm lại chip đang chọn là bỏ chọn (dụng cụ không bắt buộc).
   private func pickGear(_ e: Equipment?) {
+    gearTouched = true
     if let e {
       customGear = false
       form.equipment = Equipment.canonical(form.equipment) == e ? "" : e.rawValue
@@ -770,6 +836,15 @@ struct AddExerciseSheet: View {
 
   private func save() async {
     guard canSave else { return }
+    // Bấm Lưu (hay Return) trước khi lượt tra 0,3 giây xong: tra lại ngay, trùng chắc chắn thì dùng bài có sẵn.
+    let (name, group, gear, list) = (form.name, form.group.stored, form.equipment, library.exercises)
+    let same = await Task.detached(priority: .userInitiated) {
+      ExerciseDuplicates.candidates(name: name, muscleGroup: group, equipment: gear, in: list, limit: 1)
+    }.value.first(where: \.identical)
+    if let same {
+      useExisting(same.exercise)
+      return
+    }
     let id = form.id ?? library.newExerciseId()
     form.id = id
     saving = true
