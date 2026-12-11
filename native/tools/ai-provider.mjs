@@ -253,11 +253,11 @@ for (const [status, shouldFallback] of [[500, true], [402, true], [429, true], [
   const realErr = console.error;
   console.error = (...a) => spoke.push(a.join(' '));
   const rpc = [];
-  const fakeDb = { rpc: async (name, args) => { rpc.push([name, args]); return { data: 'uncertain', error: null }; } };
+  const fakeDb = { rpc: async (name, args) => { rpc.push([name, args]); return { data: name === 'record_ai_provider_attempt_evidence' ? 'recorded' : 'uncertain', error: null }; } };
   globalThis.__accountingRpc = fakeDb.rpc;
-  await g.recordTokens(fakeDb, 'ai-coach', 0, { status: 'ok', reservationId: 'r0', userId: 'u0', kind: 'ai-coach', overage: false, reservedTokens: 0 });
+  await g.recordTokens(fakeDb, 'ai-coach', 0, { status: 'ok', reservationId: 'r0', userId: 'u0', kind: 'ai-coach', overage: false, reservedTokens: 0, attemptId: 'a-test' });
   console.error = realErr;
-  want(rpc.length === 1 && rpc[0][0] === 'release_ai_operation' && rpc[0][1].p_outcome === 'uncertain', 'recordTokens(0) phải giữ reservation ở uncertain, không settle bịa số');
+  want(rpc.length === 2 && rpc[1][0] === 'release_ai_operation' && rpc[1][1].p_outcome === 'uncertain', 'recordTokens(0) phải giữ reservation ở uncertain, không settle bịa số');
   want(spoke.some((s) => /UNMETERED/.test(s)),
     'recordTokens(0) im lặng trả về — "một lượt gọi AI vừa được phục vụ và không ai tính tiền" phải đếm được, ' +
     `log thấy: ${JSON.stringify(spoke).slice(0, 120)}`);
@@ -271,10 +271,10 @@ for (const [status, shouldFallback] of [[500, true], [402, true], [429, true], [
     const spoke = [];
     const realErr = console.error;
     console.error = (...a) => spoke.push(a.join(' '));
-    const db = { rpc: async (n, a) => { rpc.push([n, a]); return { data: n === 'settle_ai_operation' ? 'settled' : 'uncertain', error: null }; } };
+    const db = { rpc: async (n, a) => { rpc.push([n, a]); return { data: n === 'record_ai_provider_attempt_evidence' ? 'recorded' : n === 'settle_ai_operation' ? 'settled' : 'uncertain', error: null }; } };
     globalThis.__accountingRpc = db.rpc;
     const body = sseRes(chunks).body;
-    g.meterStream(db, 'ai-coach', body, { status: 'ok', reservationId: 'r-stream', userId: 'u0', kind: 'ai-coach', overage: false, reservedTokens: 0 });
+    g.meterStream(db, 'ai-coach', body, { status: 'ok', reservationId: 'r-stream', userId: 'u0', kind: 'ai-coach', overage: false, reservedTokens: 0, attemptId: 'a-test' });
     await new Promise((r) => setTimeout(r, 60));
     console.error = realErr;
     return { rpc, spoke };
@@ -283,11 +283,11 @@ for (const [status, shouldFallback] of [[500, true], [402, true], [429, true], [
   const textChunk = 'data: {"choices":[{"delta":{"content":"hi"}}]}\n\n';
 
   const ok = await drain([textChunk, usageChunk, 'data: [DONE]\n\n']);
-  want(ok.rpc.length === 1 && ok.rpc[0][1].p_actual_tokens === 77,
+  want(ok.rpc.length === 2 && ok.rpc[1][1].p_actual_tokens === 77,
     `dòng có usage: ghi ${JSON.stringify(ok.rpc)} — phải ghi 77 token`);
 
   const noUsage = await drain([textChunk, 'data: [DONE]\n\n']);
-  want(noUsage.rpc.length === 1 && noUsage.rpc[0][0] === 'release_ai_operation', 'dòng KHÔNG có usage: phải uncertain, không settle bịa số');
+  want(noUsage.rpc.length === 2 && noUsage.rpc[1][0] === 'release_ai_operation', 'dòng KHÔNG có usage: phải uncertain, không settle bịa số');
   want(noUsage.spoke.some((s) => /UNMETERED/.test(s)),
     'dòng KHÔNG có usage kết thúc trong IM LẶNG — đó là một cuộc trò chuyện được phục vụ mà không ai tính tiền, ' +
     'và nó phải đếm được');
@@ -299,7 +299,7 @@ for (const [status, shouldFallback] of [[500, true], [402, true], [429, true], [
   want(cutOff.spoke.some((s) => /UNMETERED/.test(s)), 'dòng đứt giữa chừng (không [DONE], không usage) phải nói ra');
 
   const junk = await drain(['data: {oops\n\n', usageChunk]);
-  want(junk.rpc.length === 1 && junk.rpc[0][1].p_actual_tokens === 77,
+  want(junk.rpc.length === 2 && junk.rpc[1][1].p_actual_tokens === 77,
     'một chunk không parse được phải là một chunk, không phải một lỗi — usage sau đó vẫn phải đọc được');
 }
 
@@ -364,14 +364,14 @@ for (const [status, shouldFallback] of [[500, true], [402, true], [429, true], [
 {
   const g = load('guard');
   const rpc = [];
-  const db = { rpc: async (n, a) => { rpc.push([n, a]); return { data: n === 'settle_ai_operation' ? 'settled' : 'uncertain', error: null }; } };
+  const db = { rpc: async (n, a) => { rpc.push([n, a]); return { data: n === 'record_ai_provider_attempt_evidence' ? 'recorded' : n === 'settle_ai_operation' ? 'settled' : 'uncertain', error: null }; } };
   globalThis.__accountingRpc = db.rpc;
-  const reservation = { status: 'ok', reservationId: 'r-payload', userId: 'u0', kind: 'scan-food', overage: false, reservedTokens: 0 };
+  const reservation = { status: 'ok', reservationId: 'r-payload', userId: 'u0', kind: 'scan-food', overage: false, reservedTokens: 0, attemptId: 'a-test' };
 
   const good = await spokenBy(() => settle(g.aiPayload(db, 'scan-food',
     jsonRes(200, { usage: { total_tokens: 42 }, choices: [] }), reservation)));
   want(good.value && !good.value.__threw && good.value.usage.total_tokens === 42, 'aiPayload: thân JSON hợp lệ phải đi qua nguyên vẹn');
-  want(rpc.length === 1 && rpc[0][1].p_actual_tokens === 42, `aiPayload: ghi ${JSON.stringify(rpc)} — phải ghi 42 token`);
+  want(rpc.length === 2 && rpc[1][1].p_actual_tokens === 42, `aiPayload: ghi ${JSON.stringify(rpc)} — phải ghi 42 token`);
 
   for (const [label, res] of [
     ['trang HTML của proxy', new Response('<html>502</html>', { status: 200, headers: { 'Content-Type': 'text/html' } })],
@@ -385,7 +385,7 @@ for (const [status, shouldFallback] of [[500, true], [402, true], [429, true], [
         ? `aiPayload(${label}): NÉM \`${r.value.__threw}\` — cú ném ấy nhảy qua dòng ghi sổ ở chỗ gọi, `
           + 'nên lượt gọi đã tiêu tiền không để lại dòng nào và hiện ra là một 500 giống hệt lỗi mạng'
         : `aiPayload(${label}): trả ${JSON.stringify(r.value)} — phải là null`);
-    want(rpc.length === before + 1 && rpc[rpc.length - 1][0] === 'release_ai_operation', `aiPayload(${label}): phải uncertain, không settle bịa số cho một thân không đọc được`);
+    want(rpc.length === before + 2 && rpc[rpc.length - 1][0] === 'release_ai_operation', `aiPayload(${label}): phải uncertain, không settle bịa số cho một thân không đọc được`);
     want(r.spoke.some((x) => /UNMETERED/.test(x)),
       `aiPayload(${label}): kết thúc trong IM LẶNG. Lượt này đã được nhà cung cấp phục vụ và tính tiền; ` +
       `không có dòng nào thì nó lẫn vào lỗi mạng. Log thấy: ${JSON.stringify(r.spoke).slice(0, 140)}`);

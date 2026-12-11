@@ -579,8 +579,8 @@ export function providerAttemptRecorder(reservation: AiReservation): ProviderAtt
       });
       return result === "dispatching" || result === "duplicate";
     },
-    async finish(attemptId, update) {
-      await recordAttemptEvidence(reservation, attemptId, update);
+    finish(attemptId, update) {
+      return recordAttemptEvidence(reservation, attemptId, update);
     },
   };
 }
@@ -589,8 +589,8 @@ async function recordAttemptEvidence(
   reservation: AiReservation,
   attemptId: string | null | undefined,
   update: ProviderAttemptUpdate,
-): Promise<void> {
-  if (!attemptId) return;
+): Promise<boolean> {
+  if (!attemptId) return false;
   const result = await attemptRpc("record_ai_provider_attempt_evidence", {
     p_attempt_id: attemptId,
     p_user_id: reservation.userId,
@@ -609,7 +609,9 @@ async function recordAttemptEvidence(
   });
   if (result !== "recorded") {
     console.error(`provider attempt evidence unresolved ${reservation.kind}: ${String(result ?? "rpc_failed")}`);
+    return false;
   }
+  return true;
 }
 
 /** Settle with trusted provider usage; missing usage becomes uncertain. */
@@ -619,46 +621,81 @@ export interface ProviderUsageEvidence {
   totalTokens?: number | null;
 }
 
+export interface RecordTokensDeps {
+  recordEvidence?: (
+    reservation: AiReservation,
+    attemptId: string | null | undefined,
+    update: ProviderAttemptUpdate,
+  ) => Promise<boolean>;
+  settle?: (reservation: AiReservation, tokens: number) => Promise<string | null>;
+  release?: (
+    reservation: AiReservation,
+    outcome: "known_failed" | "uncertain",
+    errorCode: string,
+  ) => Promise<void>;
+}
+
 export async function recordTokens(
   _supabase: SupabaseClient,
   kind: string,
   tokens: number,
   reservation: AiReservation,
   usage?: ProviderUsageEvidence,
+  deps: RecordTokensDeps = {},
 ): Promise<void> {
   if (!reservation.reservationId) return;
+  const release = deps.release ?? releaseReservation;
   const totalTokens = Number.isFinite(tokens) && tokens > 0 ? Math.round(tokens) : null;
-  await recordAttemptEvidence(reservation, reservation.attemptId, {
-    dispatchState: "completed",
-    promptTokens: usage?.promptTokens ?? null,
-    completionTokens: usage?.completionTokens ?? null,
-    totalTokens: usage?.totalTokens ?? totalTokens,
-    usageState: totalTokens === null ? "unavailable" : "reported",
-    errorCategory: totalTokens === null ? "missing_usage" : null,
-  });
+  const evidenceRecorded = await (deps.recordEvidence ?? recordAttemptEvidence)(
+    reservation,
+    reservation.attemptId,
+    {
+      dispatchState: "completed",
+      promptTokens: usage?.promptTokens ?? null,
+      completionTokens: usage?.completionTokens ?? null,
+      totalTokens: usage?.totalTokens ?? totalTokens,
+      usageState: totalTokens === null ? "unavailable" : "reported",
+      errorCategory: totalTokens === null ? "missing_usage" : null,
+    },
+  );
+  const usageMismatch =
+    (usage?.totalTokens != null && totalTokens != null && usage.totalTokens !== totalTokens) ||
+    (usage?.promptTokens != null && usage?.completionTokens != null &&
+      usage?.totalTokens != null &&
+      usage.promptTokens + usage.completionTokens !== usage.totalTokens);
+  if (!evidenceRecorded || usageMismatch) {
+    // Provider execution happened (or may have), but its evidence is not
+    // verified. Terminal settlement would destroy the reconciliation path:
+    // keep the full hold uncertain, never known-failed/release it.
+    console.error(`EVIDENCE_UNRESOLVED ${kind} — settlement blocked, reservation held uncertain`);
+    await release(reservation, "uncertain", "evidence_unresolved");
+    return;
+  }
   if (reservation.uncertainAttempt) {
     // A fallback answered, but an earlier attempt may also have been billed
     // for an unknown amount. Settling only the fallback's usage would
     // release the rest of the hold on a guess: keep the full hold as an
     // uncertain anomaly until provider evidence reconciles it.
     console.error(`UNCERTAIN_ATTEMPT ${kind} — fallback usage ${tokens}; reservation held uncertain`);
-    await releaseReservation(reservation, "uncertain", "provider_uncertain_fallback");
+    await release(reservation, "uncertain", "provider_uncertain_fallback");
     return;
   }
   if (!Number.isFinite(tokens) || tokens <= 0) {
     console.error(`UNMETERED ${kind} — provider usage missing; reservation held uncertain`);
-    await releaseReservation(reservation, "uncertain", "missing_usage");
+    await release(reservation, "uncertain", "missing_usage");
     return;
   }
-  const result = await accountingRpc("settle_ai_operation", {
-    p_reservation_id: reservation.reservationId,
-    p_user_id: reservation.userId,
-    p_actual_tokens: Math.round(tokens),
-    p_provider_ref: null,
-  });
+  const result = deps.settle
+    ? await deps.settle(reservation, Math.round(tokens))
+    : await accountingRpc("settle_ai_operation", {
+      p_reservation_id: reservation.reservationId,
+      p_user_id: reservation.userId,
+      p_actual_tokens: Math.round(tokens),
+      p_provider_ref: null,
+    });
   if (result !== "settled") {
     console.error(`settle_ai_operation unresolved ${kind}: ${result ?? "rpc_failed"}`);
-    if (result === null) await releaseReservation(reservation, "uncertain", "settlement_failed");
+    if (result === null) await release(reservation, "uncertain", "settlement_failed");
   }
 }
 

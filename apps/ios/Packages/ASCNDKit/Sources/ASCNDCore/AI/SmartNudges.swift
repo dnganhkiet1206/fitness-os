@@ -115,6 +115,7 @@ public final class SmartNudgesBook {
   @ObservationIgnored private var closed = false
   @ObservationIgnored private var currentKey: String?
   @ObservationIgnored private var generation = 0
+  @ObservationIgnored private var pendingOperation: (key: String, body: [String: JSONValue], id: UUID)?
 
   public init(
     userId: String, edge: any EdgeCaller, cache: any SmartNudgesCache,
@@ -146,7 +147,13 @@ public final class SmartNudgesBook {
     phase = .loading
     let body = SmartNudges.requestBody(date: date, lang: lang, tzOffset: tzOffset, waterUnit: waterUnit)
     var last: EdgeFunction.Failure = .unknown
-    let operationID = UUID()
+    let operationID: UUID
+    if let pending = pendingOperation, pending.key == key, pending.body == body {
+      operationID = pending.id
+    } else {
+      operationID = UUID()
+      pendingOperation = (key, body, operationID)
+    }
     // Một lần + một lần thử lại (`retry: 1`).
     for _ in 0..<2 {
       do {
@@ -154,6 +161,7 @@ public final class SmartNudgesBook {
         guard !closed, mine == generation else { return }
         let entry = SmartNudges.Entry(nudges: SmartNudges.parse(data), at: clock())
         cache.store(entry, for: key)
+        pendingOperation = nil
         phase = .ready(entry)
         return
       } catch {
