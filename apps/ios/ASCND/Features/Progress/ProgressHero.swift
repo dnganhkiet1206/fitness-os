@@ -340,6 +340,8 @@ enum ProgressStyle {
   static func tint(_ l: ProgressStatus.Level) -> Color {
     switch l {
     case .good: DS.Color.statusGood.swiftUI
+    // Gần đạt (Kiệt 11/12): cùng họ bạc hà với Tốt, nhạt hơn — khích lệ, không nhắc nặng.
+    case .near: DS.Color.statusGood.swiftUI.opacity(0.8)
     case .attention: DS.Color.statusAttention.swiftUI
     case .insufficient: DS.Color.mutedForeground.swiftUI
     }
@@ -350,6 +352,7 @@ enum ProgressStyle {
   static func statusSymbol(_ l: ProgressStatus.Level) -> String {
     switch l {
     case .good: "checkmark.circle.fill"
+    case .near: "circle.lefthalf.filled"
     case .attention: "arrow.up.right.circle"
     case .insufficient: "circle.dashed"
     }
@@ -358,6 +361,7 @@ enum ProgressStyle {
   static func word(_ l: ProgressStatus.Level) -> String {
     switch l {
     case .good: String(localized: "ps.l.good")
+    case .near: String(localized: "ps.l.near")
     case .attention: String(localized: "ps.l.attention")
     case .insufficient: String(localized: "ps.l.insufficient")
     }

@@ -67,7 +67,7 @@ extension ProgressStyle {
     switch r.level {
     case .good: return String(localized: "ps.a.good")
     case .insufficient: return nil
-    case .attention:
+    case .attention, .near:
       switch r.group {
       case .training:
         // "Thêm một buổi là kịp" chỉ đúng khi thiếu đúng một buổi.
@@ -114,6 +114,7 @@ extension ProgressStyle {
   /// Dòng lý do ngắn trên hàng kết quả: nói THIẾU GÌ thay vì chỉ "Cần chú ý" (Kiệt 11/12).
   /// Không tính được khoảng thiếu thì về chữ trạng thái.
   static func reason(_ r: ProgressStatus.Result, unit: WeightUnit) -> String {
+    if r.level == .near { return nearReason(r) }
     guard r.level == .attention else { return word(r.level) }
     switch r.group {
     case .training:
@@ -138,6 +139,27 @@ extension ProgressStyle {
     return word(r.level)
   }
 
+  /// "Gần đạt" (Kiệt 11/12): cùng khoảng thiếu nhưng nói theo hướng "thêm chút là đạt".
+  static func nearReason(_ r: ProgressStatus.Result) -> String {
+    switch r.group {
+    case .training:
+      let behind = max(1, Int(r.today ?? 0) - r.have)
+      return String(localized: "ps.near.training \(behind)")
+    case .steps:
+      if let avg = r.average, let t = r.target, t > avg { return String(localized: "ps.near.steps \(n(roundTo(t - avg, 100)))") }
+    case .nutrition:
+      if let avg = r.average, let t = r.target, t > avg { return String(localized: "ps.near.protein \(n(t - avg))") }
+    case .sleep:
+      if let avg = r.average, let t = r.target, t > avg {
+        let m = Int((t - avg).rounded())
+        return String(localized: "ps.near.sleep \(m < 60 ? String(localized: "ps.minutes \(m)") : hours(Double(m)))")
+      }
+    case .recovery: return String(localized: "ps.near.recovery")
+    case .body: break
+    }
+    return word(.near)
+  }
+
   private static func roundTo(_ x: Double, _ step: Double) -> Double { max(step, (x / step).rounded() * step) }
 
   /// 0…1 cho vòng nhỏ: buổi / trung bình so với mục tiêu. Cơ thể không có tỉ lệ —
@@ -159,6 +181,7 @@ extension ProgressStyle {
     case .body:
       switch r.level {
       case .good: return 1
+      case .near: return 0.75
       case .attention: return 0.45
       case .insufficient: return 0
       }
@@ -172,14 +195,17 @@ struct ProgressResultsList: View {
   let results: [ProgressStatus.Result]
   let open: (ProgressStatus.Result) -> Void
 
-  /// Thiếu nhiều nhất trước (Kiệt 11/12): "Cần chú ý" theo tỉ lệ đạt tăng dần, rồi "Tốt".
+  /// Thiếu nhiều nhất trước (Kiệt 11/12): "Cần chú ý", rồi "Gần đạt" — mỗi mức theo tỉ lệ đạt
+  /// tăng dần — rồi "Tốt", "Chưa đủ dữ liệu".
   static func sorted(_ rs: [ProgressStatus.Result]) -> [ProgressStatus.Result] {
-    let attention = rs.filter { $0.level == .attention }.enumerated()
-      .sorted { a, b in
-        let fa = ProgressStyle.ringFraction(a.element), fb = ProgressStyle.ringFraction(b.element)
-        return fa != fb ? fa < fb : a.offset < b.offset
-      }.map(\.element)
-    return attention + rs.filter { $0.level != .attention }
+    func byFraction(_ level: ProgressStatus.Level) -> [ProgressStatus.Result] {
+      rs.filter { $0.level == level }.enumerated()
+        .sorted { a, b in
+          let fa = ProgressStyle.ringFraction(a.element), fb = ProgressStyle.ringFraction(b.element)
+          return fa != fb ? fa < fb : a.offset < b.offset
+        }.map(\.element)
+    }
+    return byFraction(.attention) + byFraction(.near) + rs.filter { $0.level != .attention && $0.level != .near }
   }
 
   var body: some View {

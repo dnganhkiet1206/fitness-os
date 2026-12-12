@@ -494,7 +494,11 @@ struct AssistantTab: View {
     // Hụt nhất trước (cùng thứ tự với hàng Kết quả, Kiệt 11/12); có nhóm "Tốt" thì nói cả phần ổn.
     let focus = ProgressResultsList.sorted(results).filter { $0.level == .attention }.map(\.group)
     let good = results.filter { $0.level == .good }.map { ProgressStyle.name($0.group).lowercased() }
-    let text: String = if let first = focus.first, !good.isEmpty {
+    let near = ProgressResultsList.sorted(results).filter { $0.level == .near }.map { ProgressStyle.name($0.group).lowercased() }
+    let text: String = if focus.isEmpty, !near.isEmpty {
+      // Chỉ còn nhóm hụt ít (Kiệt 11/12): khích lệ, không "đáng chú ý".
+      String(localized: "ps.focus.near \(near.formatted(.list(type: .and).locale(.app)))")
+    } else if let first = focus.first, !good.isEmpty {
       String(localized: "ps.focus.mixed \(good.formatted(.list(type: .and).locale(.app))) \(ProgressStyle.name(first).lowercased())")
     } else if let first = focus.first {
       focus.count > 1
