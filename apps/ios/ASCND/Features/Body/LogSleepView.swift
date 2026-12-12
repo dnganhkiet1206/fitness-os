@@ -322,7 +322,8 @@ struct LogSleepView: View {
       }
     }
     .sleepCard()
-    .animation(reduceMotion ? nil : .snappy(duration: 0.25), value: survey)
+    // Token `standard` (12/12, cùng 0,25 s, thay `.snappy` viết tay).
+    .animation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion), value: survey)
   }
 
   private func question<T: Hashable>(

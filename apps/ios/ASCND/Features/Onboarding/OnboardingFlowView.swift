@@ -281,7 +281,9 @@ struct OnboardingStepsView: View {
 
   private func go(forward f: Bool) {
     forward = f
-    withAnimation(reduceMotion ? nil : .easeInOut(duration: DSMotion.transitionDuration)) {
+    // Lò xo token `standard` (12/12): cùng 0,25 s như `easeInOut` cũ nhưng bước mới lắng xuống
+    // theo đà thay vì tăng / giảm tốc đều — khớp nhịp chuyển cảnh của phần còn lại của app.
+    withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) {
       _ = f ? flow.next() : flow.back()
     }
   }
