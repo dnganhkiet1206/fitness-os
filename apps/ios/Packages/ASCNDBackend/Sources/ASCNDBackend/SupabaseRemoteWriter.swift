@@ -292,7 +292,7 @@ public struct SupabaseRemoteWriter: RemoteWriter {
   /// chối vì `20261209120000_workout_rpe_provenance` chưa áp). Server báo thiếu cột thì gửi lại một
   /// lần không có các cột ấy — buổi vẫn lên, chỉ mất nhãn nguồn RPE (đọc coi là `unknown`).
   static let undeployedColumns: [String: Set<String>] = [
-    "workout_sessions": ["session_rpe_source"],
+    "workout_sessions": ["session_rpe_source", "duration_sec"],
   ]
 
   /// Lỗi "không có cột" nhắc tới một trong `columns`.

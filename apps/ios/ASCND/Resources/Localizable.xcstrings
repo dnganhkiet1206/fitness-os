@@ -52872,19 +52872,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "~ Tilde numbers are estimated from the workouts you logged, not measured by a device."
+            "value": "~ Numbers with a tilde are estimated from workouts you logged — from the workout’s timed length (rests included) when the app tracked it, otherwise from your sets. Not measured by a device."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "~ Số có dấu ngã là ước tính từ buổi tập bạn đã ghi, không phải số đo từ thiết bị."
+            "value": "~ Số có dấu ngã là ước tính từ buổi tập bạn đã ghi — theo thời gian buổi tập (gồm cả lúc nghỉ) khi app đo được, không thì theo số set. Không phải số đo từ thiết bị."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "~ Los números con tilde son estimaciones de los entrenamientos que registraste, no mediciones de un dispositivo."
+            "value": "~ Los números con tilde se estiman a partir de los entrenamientos que registraste: con la duración medida del entreno (descansos incluidos) cuando la app la registró; si no, con tus series. No los mide un dispositivo."
           }
         }
       }

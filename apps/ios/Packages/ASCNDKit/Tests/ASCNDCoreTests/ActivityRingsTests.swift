@@ -106,7 +106,7 @@ struct ActivityRingsBookTests {
     #expect(q.daily.columns == "active_kcal, active_minutes, steps")
     #expect(q.daily.filters.contains(.eq("date", .string("2026-10-13"))))
     #expect(q.daily.mode == .maybeSingle)
-    #expect(q.sessions.columns == "sets, session_rpe")
+    #expect(q.sessions.columns == "sets, session_rpe, duration_sec")
     // Ngày địa phương Hà Nội: 2026-10-12T17:00Z … 2026-10-13T17:00Z.
     #expect(q.sessions.filters.contains(.gte("date_time", .string("2026-10-12T17:00:00.000Z"))))
     #expect(q.sessions.filters.contains(.lt("date_time", .string("2026-10-13T17:00:00.000Z"))))
@@ -120,6 +120,30 @@ struct ActivityRingsBookTests {
     #expect(ActivityRings.estimatedKcal(rows, body: Self.body) == Double(each.reduce(0, +)))
     #expect(ActivityRings.estimatedKcal(rows, body: nil) == nil)
     #expect(ActivityRings.estimatedKcal([], body: Self.body) == nil)
+  }
+
+  /// Kiệt 11/12: buổi có thời gian thật dùng số ấy cho phút và kcal, trong giới hạn so với ước lượng
+  /// theo set (4 set × 10 rep = 8 phút): dưới nửa → giữ ước lượng; trên max(2×, +30 phút) → chặn.
+  @Test func measuredDurationDrivesMinutesWithinBounds() {
+    func timed(_ seconds: Double) -> JSONValue {
+      guard case .object(var o) = Self.session(reps: 10, rpe: 8) else { return .null }
+      o["duration_sec"] = .number(seconds)
+      return .object(o)
+    }
+    let plain = Self.session(reps: 10, rpe: 8)
+    #expect(ActivityRings.loggedMinutes([plain]) == 8)
+    #expect(ActivityRings.measuredMinutes(plain) == nil)
+    #expect(ActivityRings.measuredMinutes(timed(20 * 60)) == 20)
+    #expect(ActivityRings.measuredMinutes(timed(3 * 60)) == nil, "ngắn hơn nửa ước lượng: tick dồn")
+    #expect(ActivityRings.measuredMinutes(timed(120 * 60)) == 38, "chặn ở 8 + 30")
+    #expect(ActivityRings.loggedMinutes([timed(20 * 60), plain]) == 28)
+
+    let kcal20 = SessionEnergy.activeKcal(
+      sets: SessionEnergy.setList(plain["sets"]), rpe: plain["session_rpe"], minutes: 20, body: Self.body)
+    #expect(kcal20 != nil)
+    #expect(ActivityRings.estimatedKcal([timed(20 * 60)], body: Self.body) == kcal20.map(Double.init))
+    #expect((ActivityRings.estimatedKcal([timed(20 * 60)], body: Self.body) ?? 0)
+      > (ActivityRings.estimatedKcal([plain], body: Self.body) ?? 0))
   }
 
   /// Health có số thì Health thắng; ô `null` là "chưa ghi", không phải 0 đo được.
