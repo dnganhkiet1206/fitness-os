@@ -99,9 +99,12 @@ try {
     readFileSync(js, 'utf8')
       .replace(/require\("https:\/\/deno\.land\/[^"]+"\)/g, 'require("../serve.cjs")')
       .replace(/require\("\.\.\/_shared\/guard\.ts"\)/g, 'require("../guard.cjs")')
-      .replace(/require\("\.\.\/_shared\/ai\.ts"\)/g, 'require("../ai.cjs")'),
+      .replace(/require\("\.\.\/_shared\/ai\.ts"\)/g, 'require("../ai.cjs")')
+      .replace(/require\("\.\.\/_shared\/result_store\.ts"\)/g, 'require("../result_store.cjs")'),
   );
   writeFileSync(path.join(out, 'serve.cjs'), 'module.exports = { serve: () => {} };');
+  /* `_shared/result_store.ts` (12/12) — phép thử này chỉ gọi clampItems. */
+  writeFileSync(path.join(out, 'result_store.cjs'), 'module.exports = { duplicateResponse: async () => {}, keepResult: async (_g, r) => r };');
   writeFileSync(
     path.join(out, 'guard.cjs'),
     'module.exports = { corsHeaders: {}, json: () => {}, opaque: () => {}, requireUser: async () => ({}), claimCall: async () => true, aiGate: async () => ({ status: "ok", reservationId: "test-reservation", userId: "test-user", kind: "ai-coach", overage: false, reservedTokens: 0, uncertainAttempt: false }), markProviderOutcome: () => {}, releaseHandlerFailure: async () => {}, releaseProviderFailure: async () => {}, recordTokens: async () => {}, tokensOf: () => 0, meterStream: () => {}, quotaExceeded: () => {} };',
