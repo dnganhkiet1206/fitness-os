@@ -1,6 +1,6 @@
 -- ASCND — schema `public` tham chiếu (CHỈ ĐỂ ĐỌC, KHÔNG PHẢI MIGRATION, KHÔNG ÁP).
 -- Reference dump of the public schema. READ ONLY: not a migration, never apply it.
--- Dựng từ 111 migration đã áp trên production, mới nhất: 20261211120000.
+-- Dựng từ 112 migration đã áp trên production, mới nhất: 20261212200000.
 -- Sinh lại: bash supabase/schema/regenerate.sh
 
 --
@@ -1244,6 +1244,7 @@ $$;
 
 CREATE FUNCTION public.community_fold(p text) RETURNS text
     LANGUAGE sql IMMUTABLE PARALLEL SAFE
+    SET search_path TO 'public', 'pg_temp'
     AS $$
   SELECT lower(translate(coalesce(p, ''),
     'àÀáÁạẠảẢãÃâÂầẦấẤậẬẩẨẫẪăĂằẰắẮặẶẳẲẵẴAèÈéÉẹẸẻẺẽẼêÊềỀếẾệỆểỂễỄEìÌíÍịỊỉỈĩĨIòÒóÓọỌỏỎõÕôÔồỒốỐộỘổỔỗỖơƠờỜớỚợỢởỞỡỠOùÙúÚụỤủỦũŨưƯừỪứỨựỰửỬữỮUỳỲýÝỵỴỷỶỹỸYđĐD',
