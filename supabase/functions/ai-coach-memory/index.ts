@@ -4,6 +4,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.119.0";
 import { capText, fitWholeItems, truncateUtf8, utf8Bytes } from "../_shared/caps.ts";
 
 import { aiGate, aiPayload, corsHeaders, dbServiceKey, dbUrl, json, opaque, postOnly, quotaExceeded, readJsonBody, readResponseTextCapped, markProviderOutcome, providerAttemptRecorder, releaseHandlerFailure, releaseProviderFailure, requireUser } from "../_shared/guard.ts";
+import { duplicateResponse, keepResult } from "../_shared/result_store.ts";
 
 /**
  * What the coach should still know next week.
@@ -280,7 +281,8 @@ serve(async (req) => {
     const gate = await aiGate(supabase, "ai-coach-memory", userId, req, body);
     reservation = gate;
     if (gate.status === "denied") return quotaExceeded();
-    if (gate.status === "duplicate" || gate.status === "conflict") return json({ error: "duplicate_operation" }, 409);
+    // Identical retry: replay the kept result, or 409 (in progress / unrecoverable).
+    if (gate.status === "duplicate" || gate.status === "conflict") return await duplicateResponse(gate);
 
     /* Read with the caller's token — the SELECT policy is theirs. `id` travels
        with it because deletion below is by primary key, not by matching the
@@ -390,7 +392,7 @@ serve(async (req) => {
       silence — but returning early still saves two round trips.
     */
     if (add.length === 0 && confirm.length === 0 && drop.length === 0) {
-      return json({ added: 0, confirmed: 0, dropped: 0, reason: "nothing changed" });
+      return await keepResult(gate, json({ added: 0, confirmed: 0, dropped: 0, reason: "nothing changed" }));
     }
 
     const { dropIds, confirmIds } = plan(onFile, { add, confirm, drop });
@@ -452,7 +454,7 @@ serve(async (req) => {
       if (error) console.error("memory confirm failed", error.message);
     }
 
-    return json({ added: add.length, confirmed: confirmIds.length, dropped: dropIds.length });
+    return await keepResult(gate, json({ added: add.length, confirmed: confirmIds.length, dropped: dropIds.length }));
   } catch (e) {
     await releaseHandlerFailure(reservation, providerDispatched);
     console.error("ai-coach-memory error:", e);

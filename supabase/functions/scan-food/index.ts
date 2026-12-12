@@ -2,6 +2,7 @@ import { callAI } from "../_shared/ai.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
 import { aiGate, aiPayload, corsHeaders, json, opaque, postOnly, quotaExceeded, readJsonBody, readResponseTextCapped, markProviderOutcome, providerAttemptRecorder, releaseHandlerFailure, releaseProviderFailure, requireUser, toolArgs } from "../_shared/guard.ts";
+import { duplicateResponse, keepResult } from "../_shared/result_store.ts";
 
 /** Output ceiling — the reply is a small JSON object, never prose. */
 const MAX_TOKENS = 1500;
@@ -165,7 +166,8 @@ serve(async (req) => {
     const gate = await aiGate(supabase, "scan-food", userId, req, body);
     reservation = gate;
     if (gate.status === "denied") return quotaExceeded();
-    if (gate.status === "duplicate" || gate.status === "conflict") return json({ error: "duplicate_operation" }, 409);
+    // Identical retry: replay the kept result, or 409 (in progress / unrecoverable).
+    if (gate.status === "duplicate" || gate.status === "conflict") return await duplicateResponse(gate);
 
     const modeInstructions: Record<string, string> = {
       food: `You are a professional nutrition analyst with expertise in food & beverage identification.
@@ -447,9 +449,9 @@ ${
     */
     const result = clampItems(parsed);
 
-    return new Response(JSON.stringify(result), {
+    return await keepResult(gate, new Response(JSON.stringify(result), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    }));
   } catch (e) {
     await releaseHandlerFailure(reservation, providerDispatched);
     console.error("scan-food error:", e);

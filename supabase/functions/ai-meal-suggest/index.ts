@@ -4,6 +4,7 @@ import { DATA_SLOT, fillData, forSpanish } from "../_shared/prompt-slots.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
 import { aiGate, aiPayload, corsHeaders, json, localDate, oneOf, opaque, quotaExceeded, postOnly, readJsonBody, readResponseTextCapped, markProviderOutcome, providerAttemptRecorder, releaseHandlerFailure, releaseProviderFailure, requireUser, toolArgs } from "../_shared/guard.ts";
+import { duplicateResponse, keepResult } from "../_shared/result_store.ts";
 import { localHour } from "../_shared/sleep.ts";
 
 /** Output ceiling — the reply is a short list of meals. */
@@ -52,7 +53,8 @@ serve(async (req) => {
     const gate = await aiGate(supabase, "ai-meal-suggest", userId, req, body);
     reservation = gate;
     if (gate.status === "denied") return quotaExceeded();
-    if (gate.status === "duplicate" || gate.status === "conflict") return json({ error: "duplicate_operation" }, 409);
+    // Identical retry: replay the kept result, or 409 (in progress / unrecoverable).
+    if (gate.status === "duplicate" || gate.status === "conflict") return await duplicateResponse(gate);
     /* Validated for the same reason `ai-smart-nudges` is — see `localDate`. */
     const today = localDate(date) ?? new Date().toISOString().split("T")[0];
 
@@ -223,9 +225,9 @@ NGUYÊN TẮC:
     if (!args) return opaque(new Error("model returned no usable tool call"), "ai_incomplete", 502);
     const suggestions: any[] = Array.isArray(args.suggestions) ? args.suggestions : [];
 
-    return new Response(JSON.stringify({ suggestions }), {
+    return await keepResult(gate, new Response(JSON.stringify({ suggestions }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    }));
   } catch (e) {
     await releaseHandlerFailure(reservation, providerDispatched);
     console.error("ai-meal-suggest error:", e);

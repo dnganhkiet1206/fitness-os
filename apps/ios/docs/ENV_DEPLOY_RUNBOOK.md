@@ -50,6 +50,15 @@ rejected as an override.
 | `ASCND_AI_MODEL_3` / `ASCND_AI_VISION_MODEL_3` | No | Default to the primary models. |
 | `LOVABLE_API_KEY` | **Forbidden** | Removed default; system-check flags it if present. |
 
+### AI result recovery (`_shared/result_store.ts`, optional)
+
+| Name | Required | Notes |
+|------|----------|-------|
+| `ASCND_RESULT_KEY` | Optional | Base64 of 32 random bytes (AES-256-GCM). Unset or malformed → no results stored; duplicates answer the old `409 duplicate_operation`. Generate with `openssl rand -base64 32`. |
+| `ASCND_RESULT_KEY_ID` | Optional | 1–32 of `[A-Za-z0-9._-]`, default `k1`. Changing it makes stored results unreadable (they expire within 24 h anyway). |
+
+Needs migration `20261212130000_ai_operation_results` applied first. Design: `apps/ios/docs/AI_RESULT_RECOVERY_DESIGN.md`.
+
 ### Billing / Apple (`verify-purchase`, `store-webhook`, `_shared/apple*.ts`)
 
 Required before either billing function is deployed (system-check enforces

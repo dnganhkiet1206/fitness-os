@@ -1,8 +1,13 @@
-# AI result recovery on duplicate operations — design proposal (NOT implemented)
+# AI result recovery on duplicate operations — design and implementation
 
-**Status:** proposal for Kiệt's decision, 2026-12-12. No schema, Edge Function or
-app code in this change. Follows CRITICAL_CREDITS_BUGFIX_AUDIT_2026-12-10
-("Duplicate result recovery … needs a designed result store").
+**Status:** implemented source-only on 2026-12-12, after Kiệt chose the recommended D1–D5
+("Ok chọn D1–D5 theo đề xuất của bạn rồi làm luôn"). The migration is not applied and
+the functions are not deployed anywhere; that still needs Kiệt's approval per step. The
+proposal below is kept as written. Read **Implementation (2026-12-12)** at the end for
+where the shipped code differs from it.
+
+Follows CRITICAL_CREDITS_BUGFIX_AUDIT_2026-12-10 ("Duplicate result recovery … needs a
+designed result store").
 
 ## Problem
 
@@ -76,3 +81,58 @@ completed vs released replies, purge bound. Deno: handler replay path per kind,
 header, size cap. Swift: `EdgeCaller` replay and in-progress retry keep the
 operation ID. Concurrency: duplicate racing the settle sees either in-progress
 or the full result, never a partial body.
+
+## Implementation (2026-12-12)
+
+Decisions applied: **D1** 24 h · **D2** encrypted body · **D3** the seven one-shot kinds ·
+**D4** ai-coach excluded · **D5** cascade with the account.
+
+| Piece | Where |
+|-------|-------|
+| Table + 3 service-role RPCs | `supabase/migrations/20261212130000_ai_operation_results.sql` |
+| Encrypt / store / replay | `supabase/functions/_shared/result_store.ts` |
+| Handlers | the seven one-shot functions: `duplicate`/`conflict` → `duplicateResponse(gate)`; final 200 → `keepResult(gate, …)` |
+| App | `EdgeFunction.classify`: `409 operation_in_progress` → `.timedOut` |
+| Tests | `supabase/tests/core/ai_operation_results.test.sql` (R1–R8), 5 mutation cases in `reverse.py`, `_shared/result_store_test.ts`, `EdgeFunctionBusyTests` |
+
+### Where it differs from the proposal
+
+1. **No `settle_ai_operation_with_result`.** Settlement already happens inside
+   `recordTokens`/`aiPayload`, before the handler has built its response (body-check
+   even writes its row after that). So the result is stored in a **separate step**
+   right before the handler returns: `store_ai_operation_result` accepts it only when
+   the reservation is `settled` or `uncertain` (the provider answered). Storing is
+   best-effort: if it fails, the first caller still gets the answer and a retry gets
+   today's `409 duplicate_operation`. Consequence: a duplicate that lands between
+   settle and store sees `gone` (409), not the result — the same as before this
+   change, never a partial body.
+2. **Encryption in the Edge Function, not `pgsodium`.** AES-256-GCM with WebCrypto.
+   The key is the function secret `ASCND_RESULT_KEY` (base64 of 32 random bytes),
+   with an optional `ASCND_RESULT_KEY_ID` (default `k1`). The database stores only
+   `iv || ciphertext+tag`, the SHA-256 of the plaintext (checked after decryption)
+   and the key id. The additional authenticated data binds each ciphertext to
+   `(user_id, reservation_id, kind)`, so a row copied onto another reservation does
+   not decrypt. No key set → nothing is stored and duplicates keep the old 409.
+   Rotating the key id makes older rows unreadable (→ 409), which is acceptable for
+   a 24 h store.
+3. **`uncertain` is not "in progress".** Only a reservation still `reserved` answers
+   `409 operation_in_progress` + `Retry-After: 5`. An `uncertain` one may have a
+   stored result (the provider answered but usage was missing); without one it is
+   `gone`.
+4. **App wording.** `operation_in_progress` maps to `.timedOut` ("Koa trả lời quá
+   lâu. Thử lại sau chút nhé") and not to `.rateLimited`, whose text says "AI đang
+   quá tải" — Kiệt's 24/10 rule forbids saying "overloaded" when it is not. A
+   replayed 200 needs no app change. Retrying under the **same** operation ID from
+   MealSuggest / ScanFood is still open (blocked on PR #1116).
+5. **Size cap** 96 KiB of ciphertext (plaintext ≤ 98 276 bytes); a bigger answer is
+   simply not kept.
+6. **Purge.** `purge_expired_ai_operation_results(limit)` exists but no schedule
+   calls it yet — expired rows are already invisible to `fetch`. Wire it to the
+   reconcile job when that job is scheduled.
+
+### Deploy coupling
+
+Apply the migration **before** deploying the seven functions + `_shared/{guard,result_store}.ts`
+(the new code calls RPCs that must exist; if they don't, it degrades to the old 409, so
+the reverse order is safe but useless). Set `ASCND_RESULT_KEY` to turn storing on. None of
+this has been applied or deployed.

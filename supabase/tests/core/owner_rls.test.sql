@@ -64,7 +64,8 @@ INSERT INTO owned VALUES
   ('ai_credit_reservations', 'S', 39, 'reservation credits: server ghi — D.2-A'),
   ('ai_credit_ledger', 'S', 40, 'sổ credits: server ghi — D.2-A'),
   ('ai_credit_provider_attempts', '', 41, 'provider attempt evidence: chỉ service role/RPC — PR A'),
-  ('ai_credit_movements', '', 42, 'sổ biến động credits: chỉ service role/RPC — PR C');
+  ('ai_credit_movements', '', 42, 'sổ biến động credits: chỉ service role/RPC — PR C'),
+  ('ai_operation_results', '', 43, 'kết quả AI đã mã hoá cho lượt gửi trùng: chỉ service role/RPC — 20261212130000');
 -- Bảng không có user_id: quyền đi qua dòng cha.
 CREATE TEMP TABLE kids (tbl text PRIMARY KEY, fk text NOT NULL, parent text NOT NULL);
 INSERT INTO kids VALUES
@@ -128,6 +129,10 @@ BEGIN
         WHEN 'ai_credit_movements.source' THEN quote_literal('system')
         WHEN 'ai_credit_movements.idempotency_key' THEN quote_literal('owner-rls-move-0001')
         WHEN 'ai_credit_movements.balance_after' THEN '1'
+        WHEN 'ai_operation_results.kind' THEN quote_literal('ai-meal-suggest')
+        WHEN 'ai_operation_results.body_ciphertext' THEN quote_literal('\x' || repeat('00', 29)) || '::bytea'
+        WHEN 'ai_operation_results.body_sha256' THEN quote_literal(repeat('0', 64))
+        WHEN 'ai_operation_results.key_id' THEN quote_literal('k1')
         ELSE NULL END;
       IF v IS NULL AND c.udt_name = 'uuid' THEN
         -- Khoá ngoại NOT NULL: dòng cha CÙNG chủ (id tất định của nó).
@@ -228,13 +233,13 @@ BEGIN
     e := pg_temp.errcode(format('UPDATE public.%I SET user_id = %L', t, B));
     EXECUTE 'RESET ROLE';
     EXECUTE format('SELECT count(*) FROM public.%I WHERE user_id = %L', t, A) INTO n;  -- không phải bảng nào cũng có `id`
-    ASSERT (e = 'ok' OR (t IN ('apple_transaction_ownership','ai_credit_reservations','ai_credit_ledger','ai_credit_provider_attempts','ai_credit_movements') AND e = '42501')) AND n = 1, format('O2 %s: lệnh sửa của B với tới dòng của A (%s)', t, e);
+    ASSERT (e = 'ok' OR (t IN ('apple_transaction_ownership','ai_credit_reservations','ai_credit_ledger','ai_credit_provider_attempts','ai_credit_movements','ai_operation_results') AND e = '42501')) AND n = 1, format('O2 %s: lệnh sửa của B với tới dòng của A (%s)', t, e);
 
     EXECUTE 'SET ROLE authenticated';
     e := pg_temp.errcode(format('DELETE FROM public.%I', t));
     EXECUTE 'RESET ROLE';
     EXECUTE format('SELECT count(*) FROM public.%I WHERE user_id = %L', t, A) INTO n;
-    ASSERT (e = 'ok' OR (t IN ('apple_transaction_ownership','ai_credit_reservations','ai_credit_ledger','ai_credit_provider_attempts','ai_credit_movements') AND e = '42501')) AND n = 1, format('O3 %s: lệnh xoá của B với tới dòng của A (%s)', t, e);
+    ASSERT (e = 'ok' OR (t IN ('apple_transaction_ownership','ai_credit_reservations','ai_credit_ledger','ai_credit_provider_attempts','ai_credit_movements','ai_operation_results') AND e = '42501')) AND n = 1, format('O3 %s: lệnh xoá của B với tới dòng của A (%s)', t, e);
 
     EXECUTE 'SET ROLE authenticated';
     e := pg_temp.errcode(ins);
