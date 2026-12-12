@@ -93,7 +93,7 @@ Decisions applied: **D1** 24 h · **D2** encrypted body · **D3** the seven one-
 | Encrypt / store / replay | `supabase/functions/_shared/result_store.ts` |
 | Handlers | the seven one-shot functions: `duplicate`/`conflict` → `duplicateResponse(gate)`; final 200 → `keepResult(gate, …)` |
 | App | `EdgeFunction.classify`: `409 operation_in_progress` → `.timedOut` |
-| Tests | `supabase/tests/core/ai_operation_results.test.sql` (R1–R8), 5 mutation cases in `reverse.py`, `_shared/result_store_test.ts`, `EdgeFunctionBusyTests` |
+| Tests | `supabase/tests/core/ai_operation_results.test.sql` (R1–R8), 4 mutation cases in `reverse.py` (R4 has none: the table CHECK on `kind` blocks ai-coach even with the RPC branch removed), `_shared/result_store_test.ts`, `EdgeFunctionBusyTests` |
 
 ### Where it differs from the proposal
 

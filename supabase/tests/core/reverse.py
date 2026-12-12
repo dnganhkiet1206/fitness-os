@@ -238,7 +238,7 @@ CASES += [
     # Lưu kết quả AI cho lượt gửi trùng (20261212130000)
     ('R1 lưu khi chưa có câu trả lời', '20261212130000_ai_operation_results', "  IF v_r.status NOT IN ('settled', 'uncertain') THEN RETURN 'not_answered'; END IF;\n", "", None, 'R1'),
     ('R3 đọc kết quả của người khác', '20261212130000_ai_operation_results', "WHERE o.reservation_id = p_reservation_id AND o.user_id = p_user_id", "WHERE o.reservation_id = p_reservation_id", None, 'R3'),
-    ('R4 lưu cả ai-coach', '20261212130000_ai_operation_results', "    RETURN 'excluded_kind';\n", "    NULL;\n", None, 'R4'),
+    # R4 (lưu cả ai-coach) không có ca: bỏ nhánh excluded_kind thì CHECK kind của bảng vẫn chặn — hai lớp.
     ('R6 dọn cả dòng chưa hết hạn', '20261212130000_ai_operation_results', "      WHERE expires_at <= now()\n", "      WHERE true\n", None, 'R6'),
     ('R7 client gọi thẳng fetch', '20261212130000_ai_operation_results', "GRANT EXECUTE ON FUNCTION public.fetch_ai_operation_result(UUID, UUID) TO service_role;",
      "GRANT EXECUTE ON FUNCTION public.fetch_ai_operation_result(UUID, UUID) TO service_role, authenticated;", None, 'R7'),
