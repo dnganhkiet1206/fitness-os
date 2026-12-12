@@ -37722,7 +37722,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld entries couldn't be sent"
+            "value": "Not sent: %lld"
           }
         },
         "vi": {
@@ -37734,7 +37734,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld registros no se pudieron enviar"
+            "value": "Sin enviar: %lld"
           }
         }
       }
@@ -37770,7 +37770,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld entries waiting to send · saved on device"
+            "value": "Waiting to send: %lld · saved on device"
           }
         },
         "vi": {
@@ -37782,7 +37782,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld registros esperando envío · guardados en el dispositivo"
+            "value": "Esperando envío: %lld · guardado en el dispositivo"
           }
         }
       }
@@ -37842,7 +37842,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sending %lld saved entries…"
+            "value": "Sending saved entries: %lld…"
           }
         },
         "vi": {
@@ -37854,7 +37854,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enviando %lld registros guardados…"
+            "value": "Enviando registros guardados: %lld…"
           }
         }
       }
