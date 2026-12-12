@@ -42,6 +42,8 @@ billing; áp credits trước rồi billing sau cho cùng kết quả như áp t
 | Tổng kết tuần AI | 10 / ngày | **khoá** |
 | Coach / gợi ý bữa / nhắc thông minh | 60 / 30 / 30 mỗi ngày | không đổi (quá mức thì trừ credit, không có credit thì từ chối) |
 
+**Kiệt chọn 11/12: "Chấp nhận giới hạn"** (lựa chọn 1). Vẫn cần duyệt riêng lệnh áp migration và deploy function.
+
 Đây là mô hình gói "giả định" ghi trong sổ hạn chế, chưa phải quyết định giá. Ba lựa chọn:
 
 1. **Chấp nhận** — app chưa phát hành, mọi tài khoản là test; Kiệt tự thấy giới hạn Free thật.
