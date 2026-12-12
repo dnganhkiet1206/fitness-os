@@ -180,9 +180,10 @@ public struct SupabaseRemoteWriter: RemoteWriter {
           .upsert(entry.payload, onConflict: "user_id,day_of_week")
           .execute()
       } else {
-        try await client.from(table)
-          .upsert(entry.payload, onConflict: "id", ignoreDuplicates: !Self.overwrites(entry.kind))
-          .execute()
+        let ignore = !Self.overwrites(entry.kind)
+        try await Self.withColumnFallback(table: table, entry.payload) { row in
+          try await client.from(table).upsert(row, onConflict: "id", ignoreDuplicates: ignore).execute()
+        }
       }
     } catch {
       throw Self.classify(error)
@@ -268,13 +269,59 @@ public struct SupabaseRemoteWriter: RemoteWriter {
         .eq("user_id", value: entry.userId)
         .execute()
     case .update(let fields):
-      try await client.from(table)
-        .update(fields)
-        .eq("id", value: rowId)
-        .eq("user_id", value: entry.userId)
-        .execute()
+      try await Self.withColumnFallback(table: table, fields) { row in
+        try await client.from(table)
+          .update(row)
+          .eq("id", value: rowId)
+          .eq("user_id", value: entry.userId)
+          .execute()
+      }
     case .upsert(let row):
-      try await client.from(table).upsert(row, onConflict: "id").execute()
+      try await Self.withColumnFallback(table: table, row) { row in
+        try await client.from(table).upsert(row, onConflict: "id").execute()
+      }
+    }
+  }
+
+  /// Columns added by a migration that production may not have yet. The app writes them, but a
+  /// server without the column answers "column not found" (`PGRST204` / `42703`); the write is then
+  /// sent once more without them instead of being rejected for good. Remove an entry once its
+  /// migration is on production.
+  ///
+  /// Cột của migration có thể CHƯA lên production (Kiệt 11/12: buổi tập trên iPhone bị server từ
+  /// chối vì `20261209120000_workout_rpe_provenance` chưa áp). Server báo thiếu cột thì gửi lại một
+  /// lần không có các cột ấy — buổi vẫn lên, chỉ mất nhãn nguồn RPE (đọc coi là `unknown`).
+  static let undeployedColumns: [String: Set<String>] = [
+    "workout_sessions": ["session_rpe_source"],
+  ]
+
+  /// Lỗi "không có cột" nhắc tới một trong `columns`.
+  static func isMissingColumn(_ error: any Error, _ columns: Set<String>) -> Bool {
+    guard let e = error as? PostgrestError, e.code == "PGRST204" || e.code == "42703" else { return false }
+    return columns.contains { e.message.contains($0) }
+  }
+
+  /// Bỏ `columns` khỏi một hàng (hay mảng hàng).
+  static func removing(_ columns: Set<String>, from row: JSONValue) -> JSONValue {
+    switch row {
+    case .object(var o):
+      for c in columns { o.removeValue(forKey: c) }
+      return .object(o)
+    case .array(let rows):
+      return .array(rows.map { removing(columns, from: $0) })
+    default:
+      return row
+    }
+  }
+
+  static func withColumnFallback(
+    table: String, _ row: JSONValue, _ write: (JSONValue) async throws -> Void
+  ) async throws {
+    do {
+      try await write(row)
+    } catch {
+      guard let columns = undeployedColumns[table], isMissingColumn(error, columns) else { throw error }
+      try await write(removing(columns, from: row))
     }
   }
 

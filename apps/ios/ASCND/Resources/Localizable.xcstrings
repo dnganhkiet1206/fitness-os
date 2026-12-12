@@ -37467,19 +37467,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%d rejected by server (placeholder)"
+            "value": "Not sent to the server: %d"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "%d bị server từ chối (chữ tạm)"
+            "value": "%d lần ghi chưa gửi được lên máy chủ"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%d rechazado por el servidor (provisional)"
+            "value": "Sin enviar al servidor: %d"
           }
         }
       }

@@ -421,10 +421,22 @@ final class AppServices {
     // dọn của mọi người — ngày trong cửa sổ 14 ngày không bao giờ bị chạm.
     await lifecycle.pruneParkedStaleDays(
       except: session.session?.userId, today: LocalDate(SystemWallClock().nowMillis(), in: .current))
+    await reviveMissingColumnWrites()
     sync.kick()
     autoSyncHealth()
     await reminders.refreshPermission()
     await probeAI()
+  }
+
+  /// Buổi tập bị server từ chối chỉ vì thiếu cột của migration chưa áp (Kiệt 11/12: tạm nghỉ rồi
+  /// vẫn ghi buổi, banner "không gửi được"): bản này gửi lại được không có cột ấy
+  /// (`SupabaseRemoteWriter.undeployedColumns`), nên đưa chúng về hàng chờ một lần mỗi lần mở app.
+  private func reviveMissingColumnWrites() async {
+    let kinds: Set<String> = [WorkoutSessionRecord.outboxKind, WorkoutSessionRecord.revisionKind]
+    for d in sync.outbox.dead where kinds.contains(d.entry.kind) {
+      guard case .server(let code)? = d.failure, code == "PGRST204" || code == "42703" else { continue }
+      _ = await sync.retryDead(id: d.entry.id)
+    }
   }
 
   /// Edge function AI đã deploy chưa, theo từng function (17/11: trước đây một
