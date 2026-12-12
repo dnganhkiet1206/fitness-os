@@ -108,6 +108,64 @@ private final class TodayRows: RowStore, @unchecked Sendable {
   func upsert(_ table: String, _ rows: [[String: JSONValue]], onConflict: String) async throws(RowStoreError) {}
 }
 
+/// Kho giả có cửa: lượt `select` đầu chờ tới khi `open()`; các lượt sau trả ngay.
+private final class GatedRows: RowStore, @unchecked Sendable {
+  private let lock = NSLock()
+  private var _rows: [JSONValue]
+  private var _selects = 0
+  private var gate: CheckedContinuation<Void, Never>?
+  private var opened = false
+  private var started: CheckedContinuation<Void, Never>?
+  private var didStart = false
+  init(_ rows: [JSONValue]) { _rows = rows }
+  var selects: Int { lock.withLock { _selects } }
+  func set(_ rows: [JSONValue]) { lock.withLock { _rows = rows } }
+  func waitForFirstSelect() async {
+    await withCheckedContinuation { c in
+      let now = lock.withLock { () -> Bool in
+        if didStart { return true }
+        started = c
+        return false
+      }
+      if now { c.resume() }
+    }
+  }
+  func open() {
+    let g = lock.withLock { () -> CheckedContinuation<Void, Never>? in
+      opened = true
+      defer { gate = nil }
+      return gate
+    }
+    g?.resume()
+  }
+  func select(_ q: RowQuery) async throws(RowStoreError) -> [JSONValue] {
+    let n = lock.withLock { () -> Int in
+      _selects += 1
+      return _selects
+    }
+    if n == 1 {
+      await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in
+        let (s, isOpen) = lock.withLock { () -> (CheckedContinuation<Void, Never>?, Bool) in
+          didStart = true
+          if !opened { gate = c }
+          defer { started = nil }
+          return (started, opened)
+        }
+        s?.resume()
+        if isOpen { c.resume() }
+      }
+      // Lượt đầu đọc số cũ (lúc nó bắt đầu), như máy chủ trả trước khi bữa thứ hai vào.
+      return [.object(["kcal": .number(500)])]
+    }
+    return lock.withLock { _rows }
+  }
+  func insert(_ table: String, _ row: [String: JSONValue]) async throws(RowStoreError) {}
+  func update(_ table: String, _ row: [String: JSONValue], where filters: [RowQuery.Filter]) async throws(RowStoreError)
+    -> Int
+  { 0 }
+  func upsert(_ table: String, _ rows: [[String: JSONValue]], onConflict: String) async throws(RowStoreError) {}
+}
+
 /// 2026-10-11 12:00 giờ Hà Nội.
 private struct TodayClock: WallClock {
   func now() -> Date { Date(timeIntervalSince1970: 1_791_694_800) }
@@ -174,6 +232,23 @@ struct NutritionTodayBookTests {
     rows.set(fail: true)
     await b.load()
     #expect(b.phase == .ready(NutritionToday.Totals(kcal: 500, protein: 0, carbs: 0, fat: 0, fiber: 0)))
+  }
+
+  /// Bấm nhanh hai bữa (Kiệt 11/12): lượt đọc thứ hai gọi khi lượt đầu chưa xong không bị bỏ —
+  /// chạy lại ngay sau, thẻ tổng có cả bữa thứ hai.
+  @Test func loadDuringLoadRunsAgain() async {
+    let rows = GatedRows([.object(["kcal": .number(500)])])
+    let b = NutritionTodayBook(
+      userId: "u1", store: rows, clock: TodayClock(), timeZone: TimeZone(identifier: "Asia/Ho_Chi_Minh")!)
+    let first = Task { await b.load() }
+    await rows.waitForFirstSelect()
+    // Bữa thứ hai vào giữa lượt đọc đầu; lượt đọc thứ hai được gọi rồi về ngay.
+    rows.set([.object(["kcal": .number(1200)])])
+    await b.load()
+    rows.open()
+    await first.value
+    #expect(b.phase == .ready(NutritionToday.Totals(kcal: 1200, protein: 0, carbs: 0, fat: 0, fiber: 0)))
+    #expect(rows.selects == 2)
   }
 
   /// Đóng rồi thì lượt đọc về muộn không đổi gì.

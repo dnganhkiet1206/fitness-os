@@ -10,7 +10,8 @@ struct ProgressStatusTests {
   @Test func trainingCountsOnlyDaysBeforeToday() {
     // 2 buổi, lịch có 2 buổi trước hôm nay → Tốt (buổi hôm nay chưa tính là chậm).
     #expect(P.training(done: 2, dueBeforeToday: 2, planned: 6).level == .good)
-    #expect(P.training(done: 1, dueBeforeToday: 2, planned: 6).level == .attention)
+    #expect(P.training(done: 1, dueBeforeToday: 2, planned: 6).level == .near)
+    #expect(P.training(done: 1, dueBeforeToday: 3, planned: 6).level == .attention)
     #expect(P.training(done: 0, dueBeforeToday: 0, planned: nil).level == .insufficient)
     #expect(P.training(done: 3, dueBeforeToday: 0, planned: 0).level == .insufficient)
   }
@@ -18,7 +19,9 @@ struct ProgressStatusTests {
   @Test func stepsAt80PercentOfGoal() {
     let ok: [Double?] = [nil, 8000, 8000, 8000, nil, nil, 8000]
     #expect(P.steps(ok, goal: 10_000).level == .good)
-    let low: [Double?] = [7000, 7000, 7000, nil, nil, nil, nil]
+    let near: [Double?] = [7000, 7000, 7000, nil, nil, nil, nil]
+    #expect(P.steps(near, goal: 10_000).level == .near)
+    let low: [Double?] = [6000, 6000, 6000, nil, nil, nil, nil]
     #expect(P.steps(low, goal: 10_000).level == .attention)
     let two: [Double?] = [nil, nil, nil, nil, nil, 9000, 9000]
     let r = P.steps(two, goal: 10_000)
@@ -27,7 +30,9 @@ struct ProgressStatusTests {
 
   @Test func sleepWithin30MinutesOfTarget() {
     #expect(P.sleep([450, 450, 450, nil, nil, nil, nil], targetHours: 8).level == .good)  // 7h30
-    #expect(P.sleep([449, 449, 449, nil, nil, nil, nil], targetHours: 8).level == .attention)
+    #expect(P.sleep([449, 449, 449, nil, nil, nil, nil], targetHours: 8).level == .near)  // thiếu 31 phút
+    #expect(P.sleep([420, 420, 420, nil, nil, nil, nil], targetHours: 8).level == .near)  // đúng 1 giờ
+    #expect(P.sleep([419, 419, 419, nil, nil, nil, nil], targetHours: 8).level == .attention)
     #expect(P.sleep([nil, nil, nil, nil, nil, nil, nil], targetHours: 8).level == .insufficient)
   }
 
@@ -41,7 +46,8 @@ struct ProgressStatusTests {
   @Test func recoveryNeedsThreeMeasuredDays() {
     #expect(P.recovery([92, nil, nil, nil, nil, nil, nil]).level == .insufficient)
     #expect(P.recovery([60, 60, 60, nil, nil, nil, nil]).level == .good)
-    #expect(P.recovery([59, 59, 59, nil, nil, nil, nil]).level == .attention)
+    #expect(P.recovery([59, 59, 59, nil, nil, nil, nil]).level == .near)
+    #expect(P.recovery([49, 49, 49, nil, nil, nil, nil]).level == .attention)
   }
 
   /// Lần cân cách nhau `every` ngày, bắt đầu 30/09/2026.
@@ -98,13 +104,25 @@ struct ProgressStatusTests {
 
   @Test func orderPutsAttentionFirstAndFocusFollowsPriority() {
     let rs = [
-      P.training(done: 2, dueBeforeToday: 3, planned: 6),
+      P.training(done: 1, dueBeforeToday: 3, planned: 6),
       P.steps([10_000, 10_000, 10_000, nil, nil, nil, nil], goal: 10_000),
       P.nutrition([25, 25, 25, nil, nil, nil, nil], target: 121),
       P.sleep([nil, nil, nil, nil, nil, nil, nil], targetHours: 8),
     ]
     #expect(P.ordered(rs).map(\.group) == [.training, .nutrition, .steps, .sleep])
     #expect(P.focus(rs) == [.training, .nutrition])
+  }
+
+  /// Kiệt 11/12: hụt ít là "Gần đạt" — xếp sau Cần chú ý, không vào câu "đáng chú ý nhất".
+  @Test func nearSitsBetweenAttentionAndGood() {
+    let rs = [
+      P.steps([10_000, 10_000, 10_000, nil, nil, nil, nil], goal: 10_000),
+      P.sleep([440, 440, 440, nil, nil, nil, nil], targetHours: 8),
+      P.nutrition([25, 25, 25, nil, nil, nil, nil], target: 121),
+    ]
+    #expect(rs.map(\.level) == [.good, .near, .attention])
+    #expect(P.ordered(rs).map(\.group) == [.nutrition, .sleep, .steps])
+    #expect(P.focus(rs) == [.nutrition])
   }
 
   /// Kiệt 27/10: khung là 7 ngày TRƯỚC hôm nay (`AverageWindow`); hôm nay đi riêng.
@@ -152,7 +170,7 @@ struct ProgressStatusTests {
     let r = P.training(week, today: wed)
     #expect(r.level == .good && r.have == 2 && r.of == 4, "T2, T3 đã tập; T4 (hôm nay) chưa tính là chậm")
     let late = KoaWeek.state(today: wed, library: lib, trained: [mon])
-    #expect(P.training(late, today: wed).level == .attention)
+    #expect(P.training(late, today: wed).level == .near, "thiếu đúng một buổi")
     #expect(P.training(nil, today: wed).level == .insufficient)
   }
 }

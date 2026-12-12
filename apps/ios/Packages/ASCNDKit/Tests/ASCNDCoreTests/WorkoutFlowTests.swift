@@ -244,6 +244,8 @@ struct WorkoutFlowTests {
     h.clock.advance(25 * 60_000)
     let summary = try await h.flow.finish()
     #expect(summary.durationSec == 25 * 60)
+    // Kiệt 11/12: thời lượng cũng lên server — thẻ Hoạt động dùng nó cho phút / kcal.
+    #expect(h.enqueued.last?.payload["duration_sec"] == .number(Double(25 * 60)))
   }
 
   @Test func finishedSessionYieldsToTomorrow() async throws {

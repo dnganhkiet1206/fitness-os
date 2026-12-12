@@ -1,4 +1,5 @@
 public import Foundation
+import Synchronization
 
 // Tìm bài tập và chống trùng (Kiệt 15/11, #527).
 //
@@ -434,6 +435,21 @@ public enum ExerciseDuplicates {
     /// Cùng tên sau chuẩn hoá (bỏ dấu, số nhiều, viết tắt, lỗi gõ nhẹ) và
     /// không khác dụng cụ: gần như chắc là trùng.
     public let exact: Bool
+    /// The same exercise for certain: the names (English or any local name) differ only in case,
+    /// accents, spacing, plurals or abbreviations, with no typo, and the equipment agrees. The
+    /// add form then reuses the existing exercise instead of saving a second copy; typos only
+    /// suggest.
+    ///
+    /// Chắc chắn là bài đó (Kiệt 10/12): chỉ khác hoa / thường, dấu, dấu cách, số nhiều, viết tắt —
+    /// không lỗi gõ — và dụng cụ không vênh. Form dùng bài có sẵn, không lưu bài thứ hai.
+    public let identical: Bool
+
+    public init(exercise: LibraryExercise, score: Double, exact: Bool, identical: Bool = false) {
+      self.exercise = exercise
+      self.score = score
+      self.exact = exact
+      self.identical = identical
+    }
   }
 
   /// Ngưỡng gợi ý. Chọn bằng bộ cặp trong `ExerciseDuplicatesTests`:
@@ -465,15 +481,37 @@ public enum ExerciseDuplicates {
     "squat", "deadlift", "lunge", "pulldown", "pullup", "chinup", "pushup", "dip", "shrug", "crunch", "plank",
   ]
 
-  struct Shape {
+  /// Hình dạng tên của bài trong thư viện, tính một lần (tách từ cho ~900 bài × 4 tên mất ~0,6 s
+  /// bản debug mỗi lần gõ). Đầy thì xoá cả.
+  private static let shapeCache = Mutex<[String: Shape]>([:])
+
+  static func cachedShape(name: String, equipment: String?) -> Shape {
+    let key = name + "\u{1}" + (equipment ?? "")
+    if let s = shapeCache.withLock({ $0[key] }) { return s }
+    let s = Shape(name: name, equipment: equipment)
+    shapeCache.withLock { cache in
+      if cache.count > 10_000 { cache.removeAll() }
+      cache[key] = s
+    }
+    return s
+  }
+
+  struct Shape: Sendable {
     let core: [String]
     let gear: Set<String>
+    /// Dụng cụ nói trong TÊN (không tính lựa chọn trong form).
+    let nameGear: Set<String>
     let compact: String
+    /// Tên gốc bỏ dấu, viết liền, CHƯA qua bí danh ("Hít xà" → "hitxa", "Dumbbell Bench Press" →
+    /// "dumbbellbenchpress"): bắt người gõ thiếu dấu cách mà bí danh làm lệch.
+    let raw: String
 
     init(name: String, equipment: String?) {
+      raw = String(ExerciseText.fold(name).filter { $0.isLetter || $0.isNumber })
       let t = ExerciseText.tokens(name)
       core = t.filter { !ExerciseDuplicates.gearWords.contains($0) }
-      var g = Set(t.filter { ExerciseDuplicates.gearWords.contains($0) })
+      nameGear = Set(t.filter { ExerciseDuplicates.gearWords.contains($0) })
+      var g = nameGear
       if let e = Equipment.canonical(equipment) { g.insert(e.rawValue) }
       for w in ExerciseText.tokens(equipment ?? "") where ExerciseDuplicates.gearWords.contains(w) { g.insert(w) }
       gear = g
@@ -506,17 +544,42 @@ public enum ExerciseDuplicates {
   /// − 0,25 khi khác từ biến thể (hay hai tư thế khác nhau), − 0,05 khi một bên
   /// nói thêm tư thế; − 0,35 khi hai bên nói hai dụng cụ khác nhau;
   /// + 0,05 cùng dụng cụ; + 0,05 cùng nhóm cơ, − 0,1 khác hẳn nhóm cơ.
+  /// So với mọi tên của bài (tên gốc + tên vi / en / es), lấy tên giống nhất.
   static func compare(
     _ new: Shape, muscles newMuscles: [MuscleGroup], with e: LibraryExercise
-  ) -> (score: Double, exact: Bool) {
-    let old = Shape(name: e.name, equipment: e.equipment)
-    guard !new.core.isEmpty, !old.core.isEmpty else { return (0, false) }
+  ) -> (score: Double, exact: Bool, identical: Bool) {
+    var names = [e.name]
+    for n in (e.localNames ?? [:]).sorted(by: { $0.key < $1.key }).map(\.value) where !names.contains(n) {
+      names.append(n)
+    }
+    var best = (score: 0.0, exact: false, identical: false)
+    for n in names {
+      let r = compare(new, muscles: newMuscles, with: e, name: n)
+      if r.identical { return r }
+      if r.score > best.score || (r.exact && !best.exact) { best = r }
+    }
+    return best
+  }
+
+  static func compare(
+    _ new: Shape, muscles newMuscles: [MuscleGroup], with e: LibraryExercise, name: String
+  ) -> (score: Double, exact: Bool, identical: Bool) {
+    let old = cachedShape(name: name, equipment: e.equipment)
+    guard !new.core.isEmpty, !old.core.isEmpty else { return (0, false, false) }
     let gearConflict = !new.gear.isEmpty && !old.gear.isEmpty && new.gear.isDisjoint(with: old.gear)
+    if !new.raw.isEmpty, new.raw == old.raw, !gearConflict { return (1, true, true) }
     let shared = overlap(new.core, old.core)
     let sameCore = shared == new.core.count && shared == old.core.count
+    let nc = new.compact.count, oc = old.compact.count
     let glued = new.compact == old.compact
-      || (min(new.compact.count, old.compact.count) >= 8 && ExerciseText.editDistance(new.compact, old.compact) <= 1)
-    if (sameCore || glued) && !gearConflict { return (1, true) }
+      || (min(nc, oc) >= 5 && abs(nc - oc) <= 1 && ExerciseText.editDistance(new.compact, old.compact) <= 1)
+    // Không chung token nào: điểm tối đa 0,3 × Jaro–Winkler + 0,05 + 0,05 < ngưỡng — bỏ qua phần đắt.
+    if shared == 0 && !glued { return (0, false, false) }
+    if (sameCore || glued) && !gearConflict {
+      // Không lỗi gõ: cùng bộ token (không xét thứ tự) hay dính liền y hệt; dụng cụ trong tên y hệt.
+      let noTypo = Set(new.core) == Set(old.core) || new.compact == old.compact
+      return (1, true, noTypo && new.nameGear == old.nameGear)
+    }
 
     let union = new.core.count + old.core.count - shared
     let jaccard = Double(shared) / Double(max(union, 1))
@@ -542,7 +605,7 @@ public enum ExerciseDuplicates {
     if !newMuscles.isEmpty && !oldMuscles.isEmpty {
       s += Set(newMuscles).isDisjoint(with: oldMuscles) ? -0.1 : 0.05
     }
-    return (min(1, max(0, s)), false)
+    return (min(1, max(0, s)), false, false)
   }
 
   /// Bài có sẵn gần giống tên mới, tốt nhất trước, tối đa `limit`.
@@ -561,9 +624,10 @@ public enum ExerciseDuplicates {
       .compactMap { i, e -> (m: Match, i: Int)? in
         let r = compare(shape, muscles: muscles, with: e)
         guard r.score >= threshold else { return nil }
-        return (Match(exercise: e, score: r.score, exact: r.exact), i)
+        return (Match(exercise: e, score: r.score, exact: r.exact, identical: r.identical), i)
       }
       .sorted {
+        if $0.m.identical != $1.m.identical { return $0.m.identical }
         if $0.m.exact != $1.m.exact { return $0.m.exact }
         if $0.m.score != $1.m.score { return $0.m.score > $1.m.score }
         let p0 = ExerciseSearch.popularity(of: $0.m.exercise), p1 = ExerciseSearch.popularity(of: $1.m.exercise)

@@ -35,6 +35,31 @@ struct RemoteWriterClassifyTests {
     #expect(RetryPolicy.isPermanent(SupabaseRemoteWriter.classify(drift)))
   }
 
+  /// Kiệt 11/12: production chưa có `session_rpe_source` → buổi tập gửi lại không có cột ấy,
+  /// không vào `dead`. Chỉ lỗi "thiếu cột" nhắc đúng cột trong danh sách mới được gửi lại.
+  @Test func missingUndeployedColumnIsDroppedAndRetried() async throws {
+    let cols = SupabaseRemoteWriter.undeployedColumns["workout_sessions"] ?? []
+    #expect(cols.contains("session_rpe_source"))
+    let missing = PostgrestError(code: "PGRST204", message: "Could not find the 'session_rpe_source' column of 'workout_sessions' in the schema cache")
+    #expect(SupabaseRemoteWriter.isMissingColumn(missing, cols))
+    #expect(!SupabaseRemoteWriter.isMissingColumn(PostgrestError(code: "PGRST204", message: "Could not find the 'sets' column"), cols))
+    #expect(!SupabaseRemoteWriter.isMissingColumn(PostgrestError(code: "23514", message: "session_rpe_source check"), cols))
+
+    let row: JSONValue = .object(["id": .string("a"), "session_rpe_source": .string("actual"), "session_rpe": .number(7)])
+    var sent: [JSONValue] = []
+    try await SupabaseRemoteWriter.withColumnFallback(table: "workout_sessions", row) { r in
+      sent.append(r)
+      if sent.count == 1 { throw missing }
+    }
+    #expect(sent.count == 2)
+    #expect(sent[1]["session_rpe_source"] == nil && sent[1]["session_rpe"] == .number(7))
+
+    // Bảng không có trong danh sách: lỗi giữ nguyên.
+    await #expect(throws: PostgrestError.self) {
+      try await SupabaseRemoteWriter.withColumnFallback(table: "meal_entries", row) { _ in throw missing }
+    }
+  }
+
   @Test func postgrestWithoutCodeIsTransient() {
     #expect(SupabaseRemoteWriter.classify(PostgrestError(message: "?")) == .server(code: nil))
   }

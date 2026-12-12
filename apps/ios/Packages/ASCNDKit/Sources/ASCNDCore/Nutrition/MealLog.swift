@@ -156,12 +156,26 @@ public enum MealLog {
   }
 
   /// `useRecentFoods`: mới → cũ, bỏ tên trùng, chia về MỘT khẩu phần, tối đa 12.
-  public static func recentFoods(_ rows: [JSONValue]) -> [Food] {
-    var seen = Set<String>()
-    var out: [Food] = []
+  ///
+  /// With `mealType`, foods ever logged at that meal (rows carrying `meal_type`) come first, newest first
+  /// within each group, so breakfast foods lead at breakfast. Without it the order is plain newest-first.
+  /// (10/12, Kiệt: "Thêm nhanh đã thông minh chưa") Có `mealType` thì món từng ăn ở bữa ấy lên trước.
+  public static func recentFoods(_ rows: [JSONValue], mealType: String? = nil) -> [Food] {
+    var order: [String] = []
+    var first: [String: JSONValue] = [:]
+    var atMeal = Set<String>()
     for r in rows {
-      guard let name = r["food_name"]?.stringValue, !seen.contains(name) else { continue }
-      seen.insert(name)
+      guard let name = r["food_name"]?.stringValue else { continue }
+      if first[name] == nil {
+        first[name] = r
+        order.append(name)
+      }
+      if let mealType, r["meal_type"]?.stringValue == mealType { atMeal.insert(name) }
+    }
+    let ranked = order.filter { atMeal.contains($0) } + order.filter { !atMeal.contains($0) }
+    var out: [Food] = []
+    for name in ranked.prefix(recentKeep) {
+      guard let r = first[name] else { continue }
       let s = JS.number(r["servings"])
       let per = JS.truthy(s) ? s : 1
       func one(_ k: String) -> Double { JS.round(JS.number(r[k]) / per) }
@@ -192,11 +206,29 @@ public enum MealLog {
     public let favorite: Bool
   }
 
-  /// `quickAdds` của màn: yêu thích (`fav-<id>`) rồi gần đây (`rec-<i>`), cắt 14.
-  public static func quickAdds(favorites: [Food], recents: [Food]) -> [QuickAdd] {
+  /// Quick-add rows: favourites (`fav-<id>`) then recents (`rec-<i>`), capped at 14. A recent that is
+  /// also a favourite shows once (as the favourite); foods already in the tray are left out — the tray's
+  /// stepper adjusts them.
+  ///
+  /// `quickAdds` của màn. (10/12, Kiệt: "đang trùng với phần nào") món gần đây trùng món
+  /// yêu thích chỉ hiện một lần; món đã có trong khay không lặp lại ở đây.
+  public static func quickAdds(favorites: [Food], recents: [Food], inTray: [Item] = []) -> [QuickAdd] {
+    let favKeys = Set(favorites.map { FoodSearch.nameKey($0.name) })
     let favs = favorites.map { QuickAdd(id: "fav-\($0.id)", food: $0, favorite: true) }
-    let recs = recents.enumerated().map { QuickAdd(id: "rec-\($0.offset)", food: $0.element, favorite: false) }
-    return Array((favs + recs).prefix(quickAddLimit))
+    let recs = recents.enumerated()
+      .filter { !favKeys.contains(FoodSearch.nameKey($0.element.name)) }
+      .map { QuickAdd(id: "rec-\($0.offset)", food: $0.element, favorite: false) }
+    let shown = (favs + recs).filter { q in !inTray.contains { same($0, q.food) } }
+    return Array(shown.prefix(quickAddLimit))
+  }
+
+  /// The tray item stands for this food: same library id, or same name and per-serving kcal
+  /// (an item whose numbers were edited counts as a different food).
+  ///
+  /// Món trong khay là món này: cùng id thư viện, hoặc cùng tên + kcal một khẩu phần.
+  public static func same(_ it: Item, _ food: Food) -> Bool {
+    if let a = it.foodItemId, let b = food.foodItemId { return a == b && it.kcal == food.kcal }
+    return FoodSearch.nameKey(it.name) == FoodSearch.nameKey(food.name) && it.kcal == food.kcal
   }
 
   /// Một bữa đã ghi để "Ăn lại bữa này": số mỗi món về MỘT khẩu phần, giữ
@@ -369,6 +401,47 @@ public enum MealLog {
         carbs: a.carbs + it.carbs * it.servings, fat: a.fat + it.fat * it.servings,
         fiber: a.fiber + it.fiber * it.servings)
     }
+  }
+
+  // MARK: - Lưu thành bữa
+
+  /// Item count from which the meal screen suggests saving the tray as one reusable meal.
+  ///
+  /// Khay có từ chừng này món thì gợi ý "Lưu thành bữa" (Kiệt 10/12: "nếu như nhiều
+  /// món thì đề xuất tạo thành meal") — một, hai món thì thêm lại cũng nhanh.
+  public static let comboMinItems = 3
+  /// Tên gợi ý dài hơn chừng này ký tự thì chỉ giữ hai món đầu.
+  static let comboNameMax = 40
+
+  /// Default name for a saved meal: item names joined with " + ", or the first two and "…" when long.
+  ///
+  /// Tên gợi ý của bữa lưu — người dùng sửa được trước khi lưu.
+  public static func comboName(_ items: [Item]) -> String {
+    let names = items.map { $0.name.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+    let all = names.joined(separator: " + ")
+    guard all.count > comboNameMax, names.count > 2 else { return all }
+    return names.prefix(2).joined(separator: " + ") + " + …"
+  }
+
+  /// The tray as ONE library food: totals with servings applied, rounded; one serving = the whole meal.
+  ///
+  /// Khay thành MỘT món thư viện (`food_items`, không đổi schema): số = tổng đã nhân
+  /// khẩu phần, làm tròn; một khẩu phần của món này là cả bữa. Ngoài dải của form
+  /// (kcal > 10000…) thì `canSave` là `false` như món tự nhập.
+  public static func comboForm(name: String, items: [Item]) -> FoodLibrary.Form {
+    let t = totals(items)
+    func s(_ v: Double) -> String {
+      let n = JS.round(v)
+      return n == 0 || n.isNaN ? "" : MealDiary.jsNumber(n)
+    }
+    var f = FoodLibrary.Form()
+    f.name = name
+    f.kcal = s(t.kcal)
+    f.protein = s(t.protein)
+    f.carbs = s(t.carbs)
+    f.fat = s(t.fat)
+    f.fiber = s(t.fiber)
+    return f
   }
 
   /// Bản ghi outbox `meal` — cùng hình `OfflineWrite` của RN, phẳng thành một
@@ -592,7 +665,7 @@ public final class MealLogger {
   public private(set) var yesterdayMeals: [MealLog.RecentMeal] = []
 
   /// "Thêm nhanh" (yêu thích + gần đây).
-  public var quickAdds: [MealLog.QuickAdd] { MealLog.quickAdds(favorites: favorites, recents: recents) }
+  public var quickAdds: [MealLog.QuickAdd] { MealLog.quickAdds(favorites: favorites, recents: recents, inTray: items) }
   /// "Ăn lại bữa này" chỉ khi chưa có món nào — không bao giờ thay một bữa đang soạn.
   public var showsRepeat: Bool { items.isEmpty && !recentMeals.isEmpty && !saved }
   public private(set) var saving = false
@@ -668,7 +741,7 @@ public final class MealLogger {
     async let m = try? source.recentMeals(userId: userId, limit: MealLog.recentMealsRead)
     let (rows, favs, meals) = await (r, f, m)
     guard !closed else { return }
-    recents = MealLog.recentFoods(rows ?? [])
+    recents = MealLog.recentFoods(rows ?? [], mealType: mealType)
     favorites = (favs ?? []).compactMap(MealLog.Food.init(foodRow:))
     eaten = FoodSearch.eatenCounts(rows ?? [])
     // Món riêng có sao và món đã ăn (cả món nhập tay) tìm được cả khi mất mạng.
@@ -877,8 +950,16 @@ public final class MealLogger {
     memory?.recordPick(query: correctedQuery ?? query, foodName: food.name)
   }
 
+  /// Adds one serving of `food`; if the tray already holds it, that row gets one more serving instead
+  /// of a duplicate row (Kiệt 10/12: two "Greek Yogurt" rows).
+  ///
+  /// Thêm một khẩu phần; món đã có trong khay thì tăng khẩu phần dòng ấy, không thêm dòng trùng.
   public func add(_ food: MealLog.Food) {
     guard !saved else { return }
+    if let i = items.firstIndex(where: { MealLog.same($0, food) }) {
+      items[i].servings = min(items[i].servings + 1, MealDiary.servingsRange.upperBound)
+      return
+    }
     items.append(food.item(id: makeId()))
   }
 

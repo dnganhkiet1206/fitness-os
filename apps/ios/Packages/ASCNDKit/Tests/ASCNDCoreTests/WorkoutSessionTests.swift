@@ -93,6 +93,10 @@ struct WorkoutSessionTests {
     #expect(row["pr_detected"] == .bool(false))
     #expect(row["session_rpe"] == .number(8), "out-of-range RPE must not win the session maximum")
     #expect(row["session_rpe_source"] == .string("planned"))
+    #expect(row["duration_sec"] == nil, "chỉ có mặt khi biết thời gian buổi")
+    var timed = r
+    timed.durationSec = 1830
+    #expect(timed.row["duration_sec"] == .number(1830))
     guard case .array(let sets)? = row["sets"] else {
       Issue.record("sets không phải mảng")
       return

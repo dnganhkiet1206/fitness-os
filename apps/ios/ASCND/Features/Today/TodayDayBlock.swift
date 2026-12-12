@@ -564,13 +564,11 @@ enum TodayTube {
 }
 
 extension View {
-  /// Kính của tab Hôm nay: iOS 26 `glassEffect`; máy cũ hơn → material hệ
-  /// thống; Reduce Transparency → nền thẻ đặc.
+  /// Mặt thẻ của tab Hôm nay: material hệ thống (Kiệt 11/12: thẻ cả app bỏ Liquid Glass — kính làm
+  /// giật khi cuộn, đo trên iPhone; xem `DSGlassSurface`); Reduce Transparency → nền thẻ đặc.
   @ViewBuilder func todayGlass(cornerRadius: CGFloat, solid: Bool) -> some View {
     if solid {
       self.background(DS.Color.card.swiftUI, in: RoundedRectangle(cornerRadius: cornerRadius))
-    } else if #available(iOS 26.0, *) {
-      self.glassEffect(.regular, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
     } else {
       self.background(.regularMaterial, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
     }

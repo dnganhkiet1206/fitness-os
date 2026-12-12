@@ -56,6 +56,12 @@ public struct WorkoutSessionRecord: Sendable, Hashable {
   /// Kỷ lục là phép so với lịch sử. Không có lịch sử trong tay (mất mạng) thì
   /// KHÔNG nhận kỷ lục — app không ăn mừng điều nó không biết (WS-10).
   public let prDetected: Bool
+  /// Wall-clock length of the live session in seconds — from the first ticked set to finishing,
+  /// rests included. `nil` for manual logs and revisions (the server keeps the first value).
+  ///
+  /// Thời gian buổi tập thật (Kiệt 11/12): từ set đầu tiên được tick tới lúc chốt, gồm cả nghỉ.
+  /// Thẻ Hoạt động dùng nó cho phút tập / kcal ước lượng. `nil`: ghi tay, bản ghi lại.
+  public var durationSec: Int? = nil
 
   /// `nil` khi không có set nào — baseline từ chối ("No sets").
   /// - Parameter sessionRpeFloor: `session_rpe` đã ghi của buổi. Bản ghi lại
@@ -127,6 +133,7 @@ public struct WorkoutSessionRecord: Sendable, Hashable {
       "sets": .array(sets.enumerated().map { i, s in Self.setRow(s, index: i + 1) }),
     ]
     o["template_id"] = templateId.map(JSONValue.string) ?? .null
+    if let durationSec, durationSec > 0 { o["duration_sec"] = .number(Double(durationSec)) }
     return .object(o)
   }
 

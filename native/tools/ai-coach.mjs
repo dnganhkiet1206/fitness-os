@@ -100,6 +100,8 @@ try {
       .replace(/require\("https:\/\/deno\.land\/[^"]+"\)/g, 'require("../serve.cjs")')
       .replace(/require\("\.\.\/_shared\/guard\.ts"\)/g, 'require("../guard.cjs")')
       .replace(/require\("\.\.\/_shared\/ai\.ts"\)/g, 'require("../ai.cjs")')
+      /* `./box.ts` (11/12): tsc dịch nó cạnh index.js, nhưng giữ đuôi .ts trong require. */
+      .replace(/require\("\.\/box\.ts"\)/g, 'require("./box.js")')
       .replace(/require\("\.\.\/_shared\/result_store\.ts"\)/g, 'require("../result_store.cjs")'),
   );
   writeFileSync(path.join(out, 'serve.cjs'), 'module.exports = { serve: () => {} };');
