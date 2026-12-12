@@ -71,6 +71,22 @@ billing; áp credits trước rồi billing sau cho cùng kết quả như áp t
 (RPC cũ đã thu hồi). Cách duy nhất là **sửa tiến** (migration / function mới). Đó là lý do bước 2 và
 bước kiểm trên Postgres tạm phải xanh trước.
 
+### Kết quả đợt 1 — ĐÃ DEPLOY 12/12/2026 (Kiệt duyệt trong chat: "Deploy đợt 1")
+
+- Nguồn: merge commit `6f015382` (PR #1116 + #1117), CI xanh trên đúng commit ấy.
+- 18:51:17–18:51:21 UTC: áp `20261210000000`, `20261210030000`, `20261210110000`,
+  `20261210210000` (`supabase db push --linked --include-all` từ thư mục tạm chỉ gồm migration đã áp
+  + 4 tệp này; dry-run trước: đúng 4 tệp).
+- 18:51:30 UTC: deploy 9 function (`--use-api`): ai-coach v31, ai-coach-memory v12, ai-log-parse v6,
+  ai-meal-suggest v12, ai-smart-nudges v15, ai-weekly-review v14, body-check v2, scan-food v11,
+  delete-account v3. Khoảng hở giữa migration và function ≈ 9 giây.
+- Kiểm (chỉ đọc): `migration list` khớp 4 dòng; `POST {}` không token → 401 ở cả 9 function; log
+  function sau deploy: khởi động bình thường, 0 lỗi; `reserve_ai_operation` / `claim_edge_rate_limit`
+  chỉ service_role gọi được; `ai_gate` / `claim_ai_call` / `spend_ai_tokens` đã thu hồi khỏi
+  `authenticated`. `supabase/schema/reference.sql` sinh lại: 111 migration, 72 bảng, 115 hàm, 131 policy.
+- **NOT RUN:** gọi AI thật bằng tài khoản đăng nhập (Coach, chụp món, đo mỡ, gợi ý bữa, tổng kết tuần
+  bị khoá với Free) — cần Kiệt thử trên iPhone; `admin-art` chưa deploy (không ai gọi).
+
 ## Đợt 2 — Billing Apple + giới hạn gói (CHỜ — chưa đủ điều kiện)
 
 **Migration (7):** `20261208184500`, `20261208221500`, `20261208230000`, `20261209010500`
