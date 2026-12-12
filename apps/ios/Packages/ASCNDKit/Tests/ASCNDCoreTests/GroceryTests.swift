@@ -76,6 +76,9 @@ struct GroceryTests {
     // Chữ LƯU không đổi (không theo ngôn ngữ).
     let s = Grocery.Suggestion(name: "Cơm", grams: 21000, times: 7)
     #expect(s.amount == "21000g")
+    // Gram không hữu hạn (NUMERIC lưu NaN / Infinity) → "×n", không sập.
+    #expect(Grocery.Suggestion(name: "Cơm", grams: .infinity, times: 3).amount == "×3")
+    #expect(Grocery.Suggestion(name: "Cơm", grams: .nan, times: 2).amount == "×2")
   }
 
   @Test func addIsOnlineOnlyAndTrims() async {
