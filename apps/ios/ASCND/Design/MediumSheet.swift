@@ -1,3 +1,4 @@
+import ASCNDDesignSystem
 import SwiftUI
 
 /// Sheet nửa màn, cao vừa đúng nội dung, chịu được chữ cỡ trợ năng.
@@ -16,11 +17,24 @@ struct MediumSheet: ViewModifier {
   /// Detent đang chọn. Đổi tập detent mà bỏ mất detent đang dùng thì sheet tự đóng, nên mỗi lần đo
   /// xong chọn luôn detent mới (`fitted`) trong cùng lần cập nhật.
   @State private var selected: PresentationDetent = .medium
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   func body(content: Content) -> some View {
     ScrollView {
       content
-        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0; selected = current }
+        // Làm tròn lên cả điểm (12/12, mượt như app Claude): chữ xuống dòng, ô nhập có con
+        // trỏ… làm chiều cao đo lệch vài phần điểm mỗi lần dựng — trước đây mỗi lần như thế
+        // lại đặt detent mới, sheet rung nhẹ khi gõ. Lần đo đầu đặt ngay (sheet đang mở lên
+        // bằng chuyển động của hệ thống); các lần sau (mở rộng mục, thêm dòng) cao dần bằng
+        // lò xo `modal` thay vì bật một cái.
+        .onGeometryChange(for: CGFloat.self) { $0.size.height.rounded(.up) } action: { height in
+          guard height != contentHeight else { return }
+          let first = contentHeight == 0
+          withAnimation(first ? nil : DSMotion.animation(DSMotion.modal, reduceMotion: reduceMotion)) {
+            contentHeight = height
+            selected = current
+          }
+        }
     }
     .scrollBounceBehavior(.basedOnSize)
     .presentationDetents([current], selection: $selected)
