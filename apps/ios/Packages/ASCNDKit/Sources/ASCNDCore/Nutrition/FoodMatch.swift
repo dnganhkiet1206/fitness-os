@@ -40,6 +40,57 @@ public enum FoodMatch {
     return nil
   }
 
+  /// Duplicate check when the user creates a food or saves a meal: finds an existing item with the
+  /// same name. `identical` means the names differ only in case, accents, spacing or plurals
+  /// ("Phở bò", "pho bo", "PHOBO"), so the caller must reuse it instead of saving a second copy; a
+  /// near miss (a light typo, or one extra descriptive word) is only a suggestion. A different
+  /// non-empty brand is a different product.
+  ///
+  /// Chống trùng khi tạo món / lưu bữa (Kiệt 10/12, cùng cơ chế với bài tập): `identical` = chỉ
+  /// khác hoa / thường, dấu, dấu cách, số nhiều → dùng món có sẵn; lỗi gõ nhẹ → chỉ gợi ý.
+  public static func duplicate<T>(
+    name: String, brand: String? = nil, in items: [T], name nameOf: (T) -> String,
+    brand brandOf: (T) -> String? = { _ in nil }
+  ) -> (item: T, identical: Bool)? {
+    let want = singular(words(name))
+    let wantCompact = want.joined()
+    guard !wantCompact.isEmpty else { return nil }
+    let wantBrand = words(brand ?? "").joined()
+    var near: (item: T, distance: Int)?
+    for item in items {
+      let haveBrand = words(brandOf(item) ?? "").joined()
+      if !wantBrand.isEmpty, !haveBrand.isEmpty, wantBrand != haveBrand { continue }
+      let have = singular(words(nameOf(item)))
+      let haveCompact = have.joined()
+      if want == have || wantCompact == haveCompact {
+        // "Bò kho" ≠ "Bò khô": hai bên cùng có dấu mà dấu khác → chỉ gợi ý. Gõ không dấu thì nhận ngay.
+        let a = marked(name), b = marked(nameOf(item))
+        if a == b || a == unmarked(name) || b == unmarked(nameOf(item)) { return (item, true) }
+        if near == nil || near!.distance > 0 { near = (item, 0) }
+        continue
+      }
+      let budget = ExerciseText.typoBudget(min(wantCompact.count, haveCompact.count))
+      var d = Int.max
+      if budget > 0, abs(wantCompact.count - haveCompact.count) <= budget {
+        let e = ExerciseText.editDistance(wantCompact, haveCompact)
+        if e <= budget { d = e }
+      }
+      if d == .max, confidence(want, have) == .strong { d = budget + 1 }
+      if d != .max, d < (near?.distance ?? .max) { near = (item, d) }
+    }
+    return near.map { ($0.item, false) }
+  }
+
+  /// Viết thường, liền, GIỮ dấu ("Bò khô" → "bòkhô").
+  static func marked(_ s: String) -> String {
+    String(s.lowercased().filter { $0.isLetter || $0.isNumber })
+  }
+
+  /// Viết thường, liền, BỎ dấu — bằng `marked` khi tên không có dấu nào.
+  static func unmarked(_ s: String) -> String {
+    marked(s).folding(options: .diacriticInsensitive, locale: nil).replacingOccurrences(of: "đ", with: "d")
+  }
+
   static func isSubsequence(_ a: [String], of b: [String]) -> Bool {
     var i = 0
     for x in b where i < a.count && x == a[i] { i += 1 }

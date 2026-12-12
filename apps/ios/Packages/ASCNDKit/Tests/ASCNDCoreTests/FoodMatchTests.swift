@@ -7,6 +7,35 @@ import Testing
     MealLog.Food(id: name, foodItemId: name, name: name, kcal: 100, protein: 1, carbs: 1, fat: 1, fiber: 0)
   }
 
+  /// Kiệt 10/12: tạo món / lưu bữa — trùng chắc chắn thì dùng món có sẵn, lỗi gõ thì gợi ý.
+  @Test func duplicateOnCreate() {
+    let names = ["Phở bò", "Bò kho", "Cơm trắng", "Greek Yogurt", "Ức gà luộc"]
+    func dup(_ n: String, brand: String? = nil) -> (item: String, identical: Bool)? {
+      FoodMatch.duplicate(name: n, brand: brand, in: names, name: { $0 })
+    }
+    for n in ["pho bo", "PHỞ BÒ", "phobo", "Phở  bò"] {
+      #expect(dup(n)?.item == "Phở bò", "\(n)")
+      #expect(dup(n)?.identical == true, "\(n)")
+    }
+    #expect(dup("greek yogurts")?.identical == true)
+    #expect(dup("GreekYogurt")?.identical == true)
+    #expect(dup("uc ga luoc")?.identical == true)
+    // Lỗi gõ → gợi ý.
+    #expect(dup("Greek Yoghurt")?.item == "Greek Yogurt")
+    #expect(dup("Greek Yoghurt")?.identical == false)
+    #expect(dup("Com trang trang")?.identical != true)
+    // Cùng chữ khi bỏ dấu, nhưng hai bên có dấu khác nhau: món khác, chỉ gợi ý.
+    #expect(dup("Bò khô")?.identical == false)
+    // Món khác hẳn: im lặng.
+    #expect(dup("Phở gà") == nil)
+    #expect(dup("Bún chả") == nil)
+    #expect(dup("") == nil)
+    // Khác thương hiệu là sản phẩm khác.
+    let branded = [("Greek Yogurt", "Vinamilk")]
+    #expect(FoodMatch.duplicate(name: "Greek Yogurt", brand: "TH", in: branded, name: { $0.0 }, brand: { $0.1 }) == nil)
+    #expect(FoodMatch.duplicate(name: "greek yogurt", brand: "vinamilk", in: branded, name: { $0.0 }, brand: { $0.1 })?.identical == true)
+  }
+
   @Test func exactIgnoresAccentsAndCase() {
     #expect(FoodMatch.best("pho bo", in: [food("Phở bò")])?.confidence == .exact)
     #expect(FoodMatch.best("Cơm trắng", in: [food("cơm trắng")])?.confidence == .exact)

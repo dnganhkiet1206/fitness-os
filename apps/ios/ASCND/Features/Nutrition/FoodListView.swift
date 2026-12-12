@@ -88,7 +88,10 @@ struct FoodListView: View {
       book.reattach(writer: services.stateWriter)
     }
     .sheet(item: $editing) { req in
-      FoodEditorView(book: book, food: req.food)
+      FoodEditorView(book: book, food: req.food) { existing in
+        // Đã có món này: mở món có sẵn thay cho tạo bản thứ hai.
+        editing = EditorRequest(food: existing)
+      }
     }
     .onAppear { visible = true }
     .onDisappear { visible = false }
@@ -239,13 +242,19 @@ struct FoodEditorView: View {
   let food: FoodLibrary.Food?
   @Environment(AppServices.self) private var services
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var form: FoodLibrary.Form
   @State private var confirmDelete = false
   @State private var message: String?
+  /// Chống trùng khi THÊM món (Kiệt 10/12, cùng cơ chế với bài tập): món có sẵn cùng tên.
+  @State private var duplicate: (item: FoodLibrary.Food, identical: Bool)?
+  /// Mở món có sẵn (màn danh sách đổi sheet sang sửa món đó).
+  var openExisting: (FoodLibrary.Food) -> Void
 
-  init(book: FoodLibraryBook, food: FoodLibrary.Food?) {
+  init(book: FoodLibraryBook, food: FoodLibrary.Food?, openExisting: @escaping (FoodLibrary.Food) -> Void = { _ in }) {
     self.book = book
     self.food = food
+    self.openExisting = openExisting
     _form = State(initialValue: food.map { FoodLibrary.Form($0) } ?? FoodLibrary.Form())
   }
 
@@ -254,6 +263,7 @@ struct FoodEditorView: View {
       ScrollView {
         VStack(alignment: .leading, spacing: DS.Spacing.md) {
           field(String(localized: "foods.name"), $form.name, prompt: String(localized: "foods.name.placeholder"))
+          if let duplicate { duplicateBox(duplicate) }
           field(String(localized: "foods.brand"), $form.brand, prompt: String(localized: "foods.brand.placeholder"))
           number(String(localized: "foods.serving"), $form.serving, unit: "g", bounds: nil)
           DSCard {
@@ -295,9 +305,14 @@ struct FoodEditorView: View {
               .foregroundStyle(DS.Color.destructive.swiftUI)
               .disabled(book.busy)
             }
-            DSButton(String(localized: "common.save")) { Task { await save() } }
-              .disabled(!form.canSave || book.busy)
-              .opacity(form.canSave && !book.busy ? 1 : 0.5)
+            if let same = duplicate, same.identical {
+              // Đã có món này: nút chính mở món có sẵn, không lưu bản thứ hai.
+              DSButton(String(localized: "foods.dup.open")) { openExisting(same.item) }
+            } else {
+              DSButton(String(localized: "common.save")) { Task { await save() } }
+                .disabled(!form.canSave || book.busy)
+                .opacity(form.canSave && !book.busy ? 1 : 0.5)
+            }
           }
         }
         .padding(DS.Spacing.md)
@@ -320,7 +335,43 @@ struct FoodEditorView: View {
       .alert(message ?? "", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
         Button(String(localized: "common.cancel"), role: .cancel) {}
       }
+      // Chỉ khi thêm mới: dừng gõ 0,3 giây rồi so với "Của tôi".
+      .task(id: food == nil ? "\(form.name)\u{1}\(form.brand)" : "") {
+        guard food == nil else { return }
+        try? await Task.sleep(for: .milliseconds(300))
+        guard !Task.isCancelled else { return }
+        let found = FoodMatch.duplicate(
+          name: form.name, brand: form.brand, in: book.mine, name: \.name, brand: \.brand)
+        withAnimation(reduceMotion ? nil : .snappy) { duplicate = found.map { ($0.item, $0.identical) } }
+      }
     }
+  }
+
+  /// "Đã có …" (trùng chắc chắn) hay "Có phải bạn muốn …?" (gõ gần giống), chạm để mở món có sẵn.
+  private func duplicateBox(_ d: (item: FoodLibrary.Food, identical: Bool)) -> some View {
+    let accent = MascotRoomView.signalColor(.meal)
+    return Button {
+      openExisting(d.item)
+    } label: {
+      HStack(spacing: DS.Spacing.sm) {
+        Image(systemName: d.identical ? "checkmark.circle.fill" : "questionmark.circle.fill")
+          .foregroundStyle(accent)
+        Text(d.identical ? String(localized: "foods.dup.same \(d.item.name)") : String(localized: "foods.dup.maybe \(d.item.name)"))
+          .font(DS.TextStyle.footnote.weight(.semibold))
+          .foregroundStyle(DS.Color.foreground.swiftUI)
+          .fixedSize(horizontal: false, vertical: true)
+        Spacer(minLength: DS.Spacing.xs)
+        Text(String(localized: "foods.dup.open"))
+          .font(DS.TextStyle.footnote.weight(.bold))
+          .foregroundStyle(accent)
+      }
+      .padding(DS.Spacing.sm)
+      .frame(minHeight: 44)
+      .background(accent.opacity(0.08), in: RoundedRectangle(cornerRadius: DS.Radius.sm))
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .transition(.opacity)
   }
 
   private func field(_ label: String, _ text: Binding<String>, prompt: String) -> some View {
@@ -368,6 +419,13 @@ struct FoodEditorView: View {
     if let food {
       outcome = await book.update(id: food.id, form, online: online)
     } else {
+      // Bấm Lưu trước khi lượt tra 0,3 giây xong: trùng chắc chắn thì mở món có sẵn.
+      if let same = FoodMatch.duplicate(name: form.name, brand: form.brand, in: book.mine, name: \.name, brand: \.brand),
+        same.identical
+      {
+        openExisting(same.item)
+        return
+      }
       outcome = await book.create(form, online: online)
     }
     finish(outcome, done: food == nil ? String(localized: "foods.added") : String(localized: "foods.updated"))

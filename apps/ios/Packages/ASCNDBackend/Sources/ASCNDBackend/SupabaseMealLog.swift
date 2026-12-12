@@ -31,22 +31,34 @@ public struct SupabaseMealLog: MealFoodSource {
   /// nhất của người (theo `created_at`); lượt 2 lấy món của các bữa ấy, mới
   /// trước. `limit` món mới nhất nằm trong `limit` bữa mới nhất — mỗi món thuộc
   /// một bữa — trừ món gắn thêm vào bữa cũ sau này. Không còn quét
-  /// `meal_entry_items` rồi trông vào RLS; cột trả về như cũ.
+  /// `meal_entry_items` rồi trông vào RLS.
+  ///
+  /// Each item row also carries its meal's `meal_type` (read in pass 1) so "Quick add" can favour
+  /// foods usually eaten at the meal being logged. Read-only; no schema change.
+  /// (10/12) Mỗi món mang thêm `meal_type` của bữa (đọc ở lượt 1) — "Thêm nhanh" ưu tiên
+  /// món hay ăn ở bữa đang ghi.
   public func recentItems(userId: String, limit: Int) async throws -> [JSONValue] {
     let entries: [JSONValue] = try await client.from("meal_entries")
-      .select("id")
+      .select("id, meal_type")
       .eq("user_id", value: userId)
       .order("created_at", ascending: false)
       .limit(limit)
       .execute().value
+    var typeOf: [String: JSONValue] = [:]
+    for e in entries { if let id = e["id"]?.stringValue, let t = e["meal_type"] { typeOf[id] = t } }
     let entryIds = entries.compactMap { $0["id"]?.stringValue }
     guard !entryIds.isEmpty else { return [] }
-    return try await client.from("meal_entry_items")
-      .select("food_name, food_item_id, kcal, protein_g, carbs_g, fat_g, fiber_g, servings, created_at")
+    let items: [JSONValue] = try await client.from("meal_entry_items")
+      .select("food_name, food_item_id, kcal, protein_g, carbs_g, fat_g, fiber_g, servings, created_at, meal_entry_id")
       .in("meal_entry_id", values: entryIds)
       .order("created_at", ascending: false)
       .limit(limit)
       .execute().value
+    return items.map { row in
+      guard case .object(var o) = row, let id = o["meal_entry_id"]?.stringValue, let t = typeOf[id] else { return row }
+      o["meal_type"] = t
+      return .object(o)
+    }
   }
 
   public func favorites(userId: String, limit: Int) async throws -> [JSONValue] {

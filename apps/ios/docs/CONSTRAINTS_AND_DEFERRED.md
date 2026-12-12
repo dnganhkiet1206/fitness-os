@@ -29,7 +29,7 @@ Hệ quả cho người làm:
 
 ---
 
-> **09/12/2026 — PR #1103 deploy coupling (source-only, chưa deploy/migration production):** hai migration `20261209120000_workout_rpe_provenance.sql` (`workout_sessions.session_rpe_source`) và `20261209160000_profile_dob_confirmation.sql` (`profiles.dob_confirmed`) phải áp **trước hoặc cùng lúc** với bản app/Edge Function của #1103. App có fallback đọc khi cột chưa tồn tại (RPE provenance = unknown, DOB chưa xác nhận = fail-closed), nhưng đường ghi vẫn ghi hai cột này nên không phát hành app trước migration nếu chưa có write fallback và chưa kiểm chứng trên môi trường thật.
+> **09/12/2026 — PR #1103 deploy coupling (source-only, chưa deploy/migration production):** hai migration `20261209120000_workout_rpe_provenance.sql` (`workout_sessions.session_rpe_source`) và `20261209160000_profile_dob_confirmation.sql` (`profiles.dob_confirmed`) phải áp **trước hoặc cùng lúc** với bản app/Edge Function của #1103. App có fallback đọc khi cột chưa tồn tại (RPE provenance = unknown, DOB chưa xác nhận = fail-closed), nhưng đường ghi vẫn ghi hai cột này nên không phát hành app trước migration nếu chưa có write fallback và chưa kiểm chứng trên môi trường thật. **11/12 (nhánh `claude/scan-overlay-strong`):** có write fallback cho `session_rpe_source` — Kiệt gặp trên iPhone thật: production chưa có cột (`supabase migration list --linked` 11/12: 13 migration từ `20261208184500` chưa lên remote), mọi buổi tập bị PostgREST từ chối (`PGRST204`) vào `dead` (banner "không gửi được"; Kiệt tưởng do tạm nghỉ — không phải). Nay `SupabaseRemoteWriter.undeployedColumns` gửi lại một lần không có cột khi server báo thiếu đúng cột ấy (upsert, update, upsert gộp), và mỗi lần mở app đưa buổi đã `dead` vì `PGRST204`/`42703` về hàng chờ. Gỡ dòng trong `undeployedColumns` khi migration đã lên. `profiles.dob_confirmed` không có đường ghi từ app nên chưa cần. Kiểm: test `missingUndeployedColumnIsDroppedAndRetried`. ~~**NOT RUN:** gửi thật lên production từ iPhone (máy mất kết nối lúc kiểm).~~ **Đã kiểm 11/12:** cài bản này lên iPhone của Kiệt, đọc DB trên máy (bản sao, chỉ đọc): `outbox` và `outbox_dead` đều trống — 2 buổi bị từ chối đã lên. **Deploy 11/12 (Kiệt duyệt trong chat: "Chỉ 2 cái an toàn"):** áp đúng `20261209120000_workout_rpe_provenance` và `20261209160000_profile_dob_confirmation` lên production (`supabase db push --linked` từ thư mục tạm chỉ chứa migration đã áp + 2 tệp này, dry-run trước: đúng 2 tệp; `migration list` sau đó khớp 2 dòng). 11 migration còn lại (`20261208184500`, `20261208221500`, `20261208230000`, `20261209010500`, `20261209200000`, `20261210*`) VẪN chưa áp vì phải đi cùng deploy Edge Function billing / AI và bật giới hạn gói Free — khi áp phải dùng `supabase db push --include-all` (có tệp mang ngày sớm hơn 2 tệp đã áp). Dòng `session_rpe_source` trong `undeployedColumns` nay vô hại, gỡ được ở PR sau. **11/12 (tiếp): thời gian buổi tập vào thẻ Hoạt động** (Kiệt: "đã có tính thời gian tập thì nên dựa vào đó một phần để tính activity"). Migration MỚI `20261211120000_workout_session_duration.sql` (`workout_sessions.duration_sec`, CHECK 1…86400) — ~~**CHƯA áp, chờ Kiệt duyệt trong chat**~~ **đã áp 11/12** (Kiệt duyệt trong chat: "Áp migration"; `supabase db push --linked` từ thư mục tạm chỉ gồm migration đã áp + tệp này, dry-run: đúng 1 tệp; `migration list` khớp `20261211120000`); trong lúc chờ: app ghi `duration_sec` khi chốt buổi có đồng hồ (tick set đầu → chốt), server báo thiếu cột thì gửi lại không có nó (`undeployedColumns`), thẻ Hoạt động đọc với `fallbackRemoving` → vẫn dùng ước lượng theo set như cũ. Khi có cột: phút tập và kcal ước lượng (MET × phút, vốn tính trên cả buổi gồm nghỉ) dùng thời gian thật, chặn: dưới ½ ước lượng theo set → giữ ước lượng (tick dồn); trên max(2 × ước lượng, ước lượng + 30 phút) → chặn (quên chốt). Ghi tay / bản ghi lại không có thời lượng. Apple Health có số vẫn thắng như cũ. Chưa đổi: kcal ở Lịch sử / chi tiết buổi vẫn theo set (không đọc `duration_sec`). Kiểm: `swift test` 2820 xanh (test mới `measuredDurationDrivesMinutesWithinBounds`, payload outbox có `duration_sec`). **NOT RUN:** buổi thật đủ dài trên simulator / iPhone để thấy số đổi trên thẻ. Dòng `duration_sec` trong `undeployedColumns` nay vô hại, gỡ được ở PR sau. **11/12 (tiếp): schema tham chiếu** (Kiệt hỏi migration có nhiều quá, tinh gọn được không — chọn "Thêm schema tham chiếu"): `supabase/schema/reference.sql` (đọc, không áp) dựng từ 107 migration đã áp trên production bằng Postgres tạm ở máy (`regenerate.sh`, không kết nối DB production): 68 bảng, 107 hàm, 129 policy. Sau mỗi lần áp migration production: chạy lại và commit. **Hoãn:** gộp lịch sử migration (phải sửa bảng lịch sử trên production — để lúc sắp phát hành, khi 11 migration chờ đã áp); xoá 7 bảng không còn ai dùng (`dm_threads`, `habit_nudges`, `scan_history`, `wearable_sources`, `weekly_reviews`, `community_review_requests`, `app_roles`) — cần Kiệt duyệt riêng. Giới hạn: thay đổi tay trên dashboard Supabase không hiện trong bản này. **11/12 (tiếp): kế hoạch deploy** (Kiệt: "Lập kế hoạch deploy") ở `apps/ios/docs/DEPLOY_PLAN_2026-12.md` — chưa chạy gì. Đo chỉ đọc: 9 Edge Function trên production cũ 19–35 commit; mọi function trong repo gọi `reserve_ai_operation` / `claim_edge_rate_limit` chỉ có trong migration chờ ⇒ không deploy riêng function được. Đợt 1 (4 migration credits + 9 function) áp được độc lập với billing (kiểm trên Postgres tạm: cả thứ tự ngày lẫn credits-trước-billing-sau đều dựng được, hai nhóm không chung đối tượng) nhưng **bật giới hạn Free** (chụp món + đo mỡ 3 lượt/tuần, tổng kết tuần AI khoá) khi chưa mua được gói — ~~chờ Kiệt chọn~~ **Kiệt chọn 11/12: "Chấp nhận giới hạn"** (tài khoản đều là test); lệnh áp + deploy vẫn chờ duyệt riêng. Đợt 2 (7 migration billing + `verify-purchase`/`store-webhook`) chờ điều kiện đầu tư ở §1.
 
 ## 1. Vấn đề đầu tư (chặn bởi chi phí / tài khoản)
 
@@ -928,6 +928,174 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
     phần ăn, độ chắc, và bản đã sửa khi có `note`).
   - **NOT RUN:** model thật (hàm chưa deploy); `scan-food-boundary.mjs` / `ai-coach.mjs` trên máy (bước `tsc` tạm của
     công cụ không ra tệp trên máy này — chờ CI); camera thật trên iPhone.
+  - 10/12 (nhánh `claude/scan-overlay-strong`, Kiệt: "lớp phủ mạnh hơn xíu nữa để thông tin dễ hiển thị hơn"): dải tối
+    dưới tổng trên ảnh cao gấp đôi, đậm 0 → 0,5 → 0,82, chữ có bóng nhẹ. Commit này lỡ đẩy lên nhánh #1095 sau khi
+    #1095 đã gộp, nên mở PR riêng. Kiểm: simulator với `ASCND_FAKE_AI=1` trên ảnh sáng (Koa) — chữ trắng đọc rõ.
+    **NOT RUN:** ảnh thật rất sáng (đĩa trắng, nền trắng); chế độ tối.
+- **Ghi bữa ăn — khay "Trong bữa này" gọn, dễ bấm (10/12/2026, nhánh `claude/scan-overlay-strong`, Kiệt: "làm lại phần
+  này cho gọn dễ đọc dễ bấm và premium"):** khay dùng cùng thẻ trắng với "Thêm nhanh" (bỏ nền cam + viền cam); mỗi món:
+  tên đậm vừa, dòng dưới "260 kcal" đậm + đạm / bột / béo nhạt; khẩu phần là viên nhộng xám với hai nút 44 pt (trước
+  36 pt); bỏ nút × riêng — ở khẩu phần thấp nhất nút "−" thành thùng rác đỏ, nhấn giữ hàng cũng có "Xoá". Không đổi
+  logic `MealLogger`, không thêm chuỗi.
+  - **Hạn chế:** xoá giờ cần chỉnh khẩu phần về thấp nhất (0,5) rồi bấm thùng rác, hoặc nhấn giữ — thêm một bước so với
+    nút × cũ khi khẩu phần > 0,5.
+  - **NOT RUN:** VoiceOver (số khẩu phần là ô chỉnh được, thùng rác là nút riêng — chưa nghe thử); cỡ chữ lớn; chế độ
+    tối.
+- **Ghi bữa ăn — gợi ý "Lưu thành bữa" khi khay nhiều món (10/12/2026, nhánh `claude/scan-overlay-strong`, Kiệt: "nếu
+  như nhiều món thì đề xuất tạo thành meal"):** khay có từ 3 món (`MealLog.comboMinItems`) thì chân khay hiện "Hay ăn bộ
+  này? — Lưu thành bữa"; chạm → đặt tên (gợi ý sẵn tên các món nối "+") → lưu cả khay thành **MỘT món có sao** trong
+  `food_items` (tổng kcal / macro đã nhân khẩu phần, làm tròn; `FoodLibraryBook.create(favorite:)`), rồi đọc lại "Thêm
+  nhanh" để bữa vừa lưu hiện ngay. Bữa đang soạn không đổi.
+  - **Không đổi schema / không migration:** dùng bảng `food_items` sẵn có và cột `is_favorite`.
+  - **Hạn chế:** bữa lưu là một món gộp — thêm lại thì vào khay thành MỘT dòng, không tách được từng món / chỉnh khẩu phần
+    từng món (muốn tách thì vẫn có "Ăn lại bữa này"). Khẩu phần mặc định 100 g như món thư viện (không có ý nghĩa với bữa
+    gộp). Chỉ lưu khi có mạng (như thư viện món). Không chặn trùng tên — lưu hai lần ra hai món.
+  - **NOT RUN:** VoiceOver của chân khay; cỡ chữ lớn; chế độ tối; lưu với backend thật (chỉ backend giả UI test).
+- **Ghi bữa ăn — gọn lại, "Thêm nhanh" thông minh hơn, nút quay lại khi tìm (10/12/2026, nhánh `claude/scan-overlay-strong`):**
+  - Ô "Tìm món ăn" **ghim** trên đầu (không cuộn theo danh sách).
+  - Thẻ "Chưa biết ăn gì?" và "Tự nhập món ăn" **gộp làm một thẻ**; bỏ logo ASCND AI. Khi AI gợi ý chưa bật thì chỉ còn dòng
+    "Tự nhập món ăn" như cũ.
+  - "Thêm nhanh" (không đổi schema, chỉ đọc thêm cột `meal_type` có sẵn của `meal_entries`): món từng ăn ở **đúng bữa đang
+    ghi** lên trước; món đã có sao không lặp lại ở phần món gần đây; món **đã trong khay** không hiện lại; bấm "+" một món
+    đã trong khay thì **tăng khẩu phần +1** thay vì thêm dòng trùng (tối đa 20).
+  - Ô tìm kiếm có trang lịch sử / gợi ý (Ghi bữa ăn, Thư viện bài tập): khi đang tìm, kính lúp thành **nút quay lại** — xoá chữ,
+    đóng bàn phím, về trang trước. Tìm kiếm Cộng đồng đã có nút quay lại riêng; danh sách món / tin nhắn chỉ lọc tại chỗ nên
+    không thêm trang lịch sử (không tốn backend).
+  - **Hạn chế:** khớp "cùng món" theo id món + kcal, hoặc tên chuẩn hoá + kcal — hai món cùng tên khác kcal vẫn là hai dòng.
+  - **NOT RUN:** VoiceOver nút quay lại; cỡ chữ lớn; chế độ tối; backend thật.
+- **Thanh tab — làm mờ tab không chọn: KHÔNG làm được với thanh tab hệ thống (10/12/2026, Kiệt hỏi):** iOS 26 Liquid Glass bỏ
+  qua `unselectedItemTintColor` và màu "normal" của `UITabBarAppearance` (đã thử trên simulator, không đổi; Apple DTS xác nhận
+  không hỗ trợ: developer.apple.com/forums/thread/793700, /818449, /803940). Đã hoàn lại, không đổi code. Cách duy nhất là
+  ~~**thanh tab tự vẽ** — thay đổi lớn (mất hiệu ứng kính, phải tự lo VoiceOver / bàn phím / cỡ chữ) → cần mock và Kiệt duyệt.~~
+  **Cập nhật cùng ngày — đã làm được mà không tự vẽ:** Kiệt xem mock, chốt "chỉ cần icon, không cần chữ". `RootTabView` giữ
+  thanh hệ thống (vẫn kính Liquid Glass); nhãn mỗi tab là `Label` + `.labelStyle(.iconOnly)` (tên tab vẫn đọc cho VoiceOver /
+  UI test). Tab đang chọn: icon mẫu, hệ thống tô mực. Tab khác: icon tô sẵn mực 35% và vẽ `.alwaysOriginal` — iOS 26 không tô
+  lại ảnh gốc. Simulator: tab chọn đậm, hai tab còn lại mờ, đổi tab đúng.
+  - **NOT RUN:** chế độ tối (màu mờ là `UIColor` động theo sáng / tối, chưa chụp); VoiceOver đọc tên tab; UI test
+    `KoaAccessibilityAuditTests` (bấm tab theo tên) chưa chạy lại tại máy.
+- **Thư viện bài tập — hàng gọn hơn, bài 3D bấm xem được (10/12/2026, nhánh `claude/scan-overlay-strong`, Kiệt: "gọn dễ nhìn
+  dễ chọn dễ dùng premium và các bài 3D có thể bấm vào xem được từ thư viện"):**
+  - `ExerciseCard` (dùng chung thư viện, builder, hộp "Có phải bạn muốn…?"): ô 3D 64 → 56 pt có nhãn "▶ 3D"; bỏ dòng tên
+    phụ + hai viên tag, thay bằng **một dòng** "tên tiếng Việt · nhóm cơ · dụng cụ"; sao nhỏ / nhạt hơn khi chưa chọn.
+    Bài chưa có 3D vẫn không có ảnh (Kiệt chọn 15/11).
+  - Bài 3D: cả thẻ là **nút** (lún nhẹ + rung khi chạm). Trước đây chạm vẫn mở 3D nhưng không có phản hồi gì trong 1–2 s
+    nạp mô hình nên trông như bấm không ăn. Sao vẫn bấm riêng, không mở 3D. Các nhóm sát nhau hơn (`.listSectionSpacing(.compact)`).
+  - **Hạn chế:** màn 3D vẫn cần ~1–2 s để nạp mô hình (chưa tối ưu nạp trước). 3D chỉ có ở bản Debug như cũ.
+  - **NOT RUN:** VoiceOver, cỡ chữ lớn, chế độ tối; builder / hộp trùng tên chưa chụp lại.
+- **Form "Thêm bài tập" làm lại (10/12/2026, nhánh `claude/scan-overlay-strong`, Kiệt: "phần này UI chưa đạt"):** bỏ `Form`
+  xám, thay bằng các khối trên giấy: nhãn nhỏ, ô tên lớn. Nhóm cơ / loại động tác thành chip **xuống dòng** (`FlowRows`, thấy
+  hết, không còn cuộn ngang cắt "Chân trước"); chip chọn tô màu Tập luyện. Dụng cụ thành chip chọn nhanh năm khoá `Equipment`
+  (lưu khoá chuẩn `barbell`…, nhãn theo ngôn ngữ) + "Khác…" mở ô tự gõ. Nút "Thêm bài tập" chưa có tên: mực mờ, chạm thì về ô
+  Tên (thay cho nút xám chữ gần như vô hình). Không đổi schema.
+  - **Hạn chế:** bài tạo bằng chip dụng cụ lưu khoá tiếng Anh (`dumbbell`) thay vì chữ người dùng gõ — đúng khoá so trùng /
+    nhãn đa ngôn ngữ, nhưng khác bài cũ lưu chữ tự do.
+  - **NOT RUN:** VoiceOver, cỡ chữ lớn, chế độ tối, hộp "Có phải bạn muốn…?" trong bố cục mới, lưu với backend thật.
+- **Nhận diện bài tập + chống trùng bài / món (10/12/2026, nhánh `claude/scan-overlay-strong`, Kiệt: "thêm tính năng nhận
+  diện bài tập", "nếu bài tập đc nhận diện thì sẽ k lưu thành bài thứ 2 nữa… áp dụng luôn cho các phần tương tự"):**
+  - Ô Tên (và ô "Khác…") bo tròn hẳn thành viên thuốc.
+  - `ExerciseGuess` (ASCNDCore, luật trên máy, **không AI, không backend**): gõ tên → đoán nhóm cơ / loại / dụng cụ, chỉ điền ô
+    người dùng chưa tự chọn, hiện dòng "✨ Đã nhận diện: …". Tiếng Anh theo từ trọn vẹn, tiếng Việt theo cụm có dấu.
+  - `ExerciseDuplicates` có thêm `identical`: chỉ khác hoa / thường, dấu, dấu cách, số nhiều, viết tắt, hay trùng tên vi / en / es
+    (`localNames`) → form không lưu bài thứ hai, nút chính thành "Dùng <bài>". Gõ sai chữ → vẫn chỉ gợi ý "Có phải bạn muốn…?"
+    + "Vẫn tạo bài mới". Tra chạy nền, có bộ nhớ đệm và bỏ sớm bài không chung từ nào (0,66 s → 0,25 s / lần, bản debug, 882 bài).
+  - Món ăn dùng lại `FoodMatch` (thêm `duplicate`): form "Thêm thực phẩm" trùng chắc chắn → "Mở món này" mở món có sẵn; lỗi gõ →
+    "Có phải bạn muốn …?". "Lưu khay thành bữa" trùng tên món / bữa có sẵn → báo đặt tên khác, không lưu.
+  - Builder dùng chung form thêm bài nên cũng được chặn trùng. Không đổi schema, không migration.
+  - **Hạn chế:** luật đoán chỉ phủ tên phổ biến (en / vi), tiếng Tây Ban Nha chưa có luật đoán (chống trùng thì có, qua tên es của
+    thư viện). Món ăn: hai tên cùng chữ khi bỏ dấu mà hai bên có dấu khác nhau ("Bò kho" / "Bò khô") chỉ gợi ý, không chặn.
+    Bài của người dùng chưa có tên vi / es nên chỉ so tên gốc. Không chặn trùng ở server (hai máy cùng lúc vẫn có thể tạo hai bản).
+  - **NOT RUN:** lưu với backend thật; "Lưu khay thành bữa" khi trùng (chỉ kiểm bằng test lõi); VoiceOver; cỡ chữ lớn; chế độ tối;
+    thời gian tra trên iPhone thật / bản release.
+- **Dải tuần Performance gọn hơn (10/12/2026, nhánh `claude/scan-overlay-strong`, Kiệt: "phần này có một khoảng trống khá
+  rộng"):** dải ngày, chú giải và dòng "Chạm vào tuần…" trước là ba khối, mỗi khối cách 16 pt. Giờ gộp thành một nhóm cách 6 pt,
+  cả Tập luyện lẫn Dinh dưỡng (giữ hai trang khớp nhau). Không đổi dấu ngày: bản thử "Sẽ ghi" cho ngày chưa có kế hoạch ăn đã
+  hoàn tác vì Kiệt không yêu cầu.
+  - **NOT RUN:** cỡ chữ lớn, chế độ tối, iPhone màn nhỏ (SE).
+- **Thẻ cả app bỏ Liquid Glass, dùng material hệ thống (11/12/2026, nhánh `claude/scan-overlay-strong`, Kiệt: "mục performance
+  giữa nutrion và workout bị drop fps", rồi chọn "Cả app"):** đo bằng bài UI test `XCTHitchMetric` + `scrollDecelerationMetric`
+  trên iPhone 16 Pro Max (iOS 27.3, bản Debug; vuốt nhanh ×2, chậm lên / xuống, nhanh xuống ×2; 3 lượt). Trang Dinh dưỡng với
+  thẻ kính giật 2–5 lần mỗi lượt cuộn trôi (8–16 ms/s); Hôm nay, Tập luyện, đổi trang Dinh dưỡng ⇄ Tập: 0. Ẩn từng khối:
+  ẩn thẻ calo hay Bữa ăn hôm nay là hết giật — do tổng diện tích kính, không do một khối hay do gộp hai trang. Bọc trang
+  trong một `GlassEffectContainer`: vẫn giật (4). Thẻ nền đặc hoặc `.regularMaterial`: 0. Đã đổi `DSGlassSurface` (mọi
+  `dsCard` / `todayCard`) và `todayGlass` sang `.regularMaterial`; sau đổi: Dinh dưỡng, Tập luyện, Hôm nay đều 0. Nút nhỏ
+  tương tác (hàng nút Performance, ô soạn, dải nhịp 3D) vẫn là kính. Mặt thẻ mất khúc xạ / ánh kính của iOS 26 — đổi giao
+  diện có chủ ý. Nhánh này cũng gỡ một khoá đọc bị rơi ở `NutritionTodayBook.load` (lần đọc thứ hai khi lần đầu chưa xong
+  giờ chạy lại thay vì bị bỏ — số sai khi bấm Ghi nhanh liên tục) và hoãn đọc lại Dinh dưỡng khi đổi trang (600 ms, tối đa
+  một lần / 20 s).
+  - **NOT RUN:** soát bằng mắt mọi màn ở sáng / tối sau khi đổi mặt thẻ; ảnh chuẩn snapshot có thể lệch (CI sẽ báo);
+    bản Release; iOS 18–25 (vốn đã là material); cỡ chữ lớn.
+- **Thẻ Training load và Biometrics chuyển từ Tiến bộ sang Hôm nay (11/12/2026, nhánh `claude/scan-overlay-strong`, Kiệt):**
+  hai hàng mới trong "Thêm về hôm nay" (số buổi / nhịp tim gần nhất), mở đúng màn cũ; Tiến bộ ẩn hai công cụ khỏi danh sách
+  (đường dẫn giữ). Lệch D4 (Hôm nay ba vùng): thêm hai hàng vào mục "Thêm", không thêm vùng. **NOT RUN:** VoiceOver, tài khoản
+  chưa có dữ liệu sinh trắc trên máy thật.
+- **Bữa ăn hôm nay: icon hoàn tác, thẻ mở sheet chi tiết dùng chung, số "2" khi ghi trùng (11/12/2026, nhánh
+  `claude/scan-overlay-strong`, Kiệt):** nút Ghi nhanh và icon khung bữa dùng chung `QuickLogGlyph` (chưa ghi / ✓ xanh vừa ghi /
+  cam đặc đã ghi, huy hiệu số khi một khung có từ 2 lần ghi); chạm icon khung bữa = hoàn tác lần ghi cuối, chạm thẻ = mở sheet
+  `DetailSheet` (tổng kcal + macro, danh sách món, hàng nút Thêm món / Chia sẻ / Xoá bữa ghim ở đáy). Kcal thành số riêng bên
+  phải. **Hạn chế:** hoàn tác từ icon khung bữa chưa làm hàng Ghi nhanh tắt dấu "đã ghi" ngay (cập nhật khi trang đọc lại).
+  **NOT RUN:** VoiceOver, cỡ chữ lớn, chế độ tối, backend thật khi mất mạng.
+- **Chụp món — "Không nhận ra món" làm lại, ảnh lớn hơn (11/12/2026, nhánh `claude/scan-overlay-strong`, Kiệt: "sửa UI phần này",
+  "thẻ đã chụp đồ ăn phải rộng ra"):** thẻ rỗng có icon trong vòng màu bữa, tiêu đề lớn, gợi ý ngắn; chụp món thì có nút "Đọc nhãn
+  dinh dưỡng thay vào" chạy lại CÙNG ảnh ở chế độ nhãn; "Chụp lại" thành nút cam đặc khi không có món. Ảnh ở màn kết quả và màn lỗi
+  cao 340 pt (trước 160–210). Kiểm: simulator sáng + tối (móc DEBUG tạm, đã gỡ); cài iPhone. **NOT RUN:** gọi AI thật với ảnh không
+  nhận ra món trên iPhone; nút đọc nhãn với backend thật; VoiceOver; cỡ chữ lớn.
+  - **11/12 (tiếp, Kiệt chọn hướng A):** lời nhắn "Chưa thấy món ăn / Không nhận ra món nào" đè lên chân ảnh (ảnh 380 pt, khung
+    nét đứt); dưới ảnh một danh sách "Bạn muốn làm gì?": Đọc nhãn dinh dưỡng (cùng ảnh) và Nói cho AI đây là gì (mở ô nhập).
+- **Chụp món — nhận diện món trên máy, chạm để lấy nét, cắt ảnh quanh món (11/12/2026, nhánh `claude/scan-overlay-strong`,
+  Kiệt: "chạm để focus vào món ăn", "nhận diện món ăn trong chế độ chụp đồ ăn để hỗ trợ AI nhận dạng chính xác hơn"):**
+  `FoodSpotter` dùng Vision của Apple ngay trên máy (không mạng, không tốn lượt AI): `VNClassifyImageRequest` (nhãn `food`
+  và ~40 nhóm món) + `VNGenerateObjectnessBasedSaliencyImageRequest`, ~3 khung / giây. Khi ngắm: chip "Đã thấy món ăn" /
+  "Chưa thấy món — đưa gần hơn", khung góc cam bám theo món, tự lấy nét + đo sáng vào giữa món (tối đa mỗi 1,5 s, nghỉ 5 s
+  sau khi người dùng chạm); chạm vào đâu lấy nét ở đó (ô vàng như app Camera, rung nhẹ). Khi chụp: ảnh cắt quanh mọi vật
+  nổi bật (lề 12%) nếu Vision thấy đồ ăn và vùng ấy chiếm 12–70% ảnh — AI thấy món lớn hơn, ít nền. Chế độ Nhãn dinh dưỡng:
+  tắt cả ba. ~~**Hoãn:** gửi nhãn Vision kèm yêu cầu `scan-food` làm gợi ý cho AI~~ — làm 11/12 (xem mục dưới). **Hạn chế:** nhãn Vision theo phân loại chung của Apple, món Việt có thể chỉ ra "food" hoặc không ra gì (chip
+  "chưa thấy" không chặn chụp); cắt ảnh có thể bỏ sót món phụ ở rìa. **NOT RUN:** camera thật (simulator không có camera —
+  cần Kiệt thử trên iPhone); độ chính xác của AI trước / sau khi cắt; tốn pin khi ngắm lâu; VoiceOver.
+- **Chụp món — năm nâng cấp camera (11/12/2026, nhánh `claude/scan-overlay-strong`, Kiệt: "làm cả năm"):**
+  ① nhãn tên món (Vision phân loại từng vùng nổi bật, tối đa 3, 40 nhãn dịch vi / en / es) ghim trên khung góc của mỗi món
+  khi ngắm; ② nút đèn pin (góc trên phải, tắt khi rời màn); ③ dòng trạng thái: hơi tối (độ sáng trung bình khung < 0,16 —
+  chạm để bật đèn), đang lấy nét (theo `isAdjustingFocus`); ④ "Sẵn sàng — thấy N món" + viền nút chụp xanh, khung ngắm
+  tĩnh mờ đi khi đã bám món; ⑤ AI trả `box` (vị trí mỗi món, phần của ảnh) → chấm số trên ảnh kết quả, số trên hàng; chạm
+  chấm = sáng khung món + hàng và cuộn tới, mở hàng để sửa = sáng chấm. Kèm: app gửi `hints` (nhãn Vision, chỉ chế độ món)
+  — hàm chỉ nhận từ đúng dạng nhãn (`^[a-z][a-z_]{1,23}$`, ≤ 8) và coi là gợi ý yếu; ảnh thư viện cũng qua cắt + nhãn.
+  Sửa kèm: phép cắt ảnh cũ lật trục y hai lần (cắt sai chỗ) — giờ dùng toạ độ trên-trái nhất quán.
+  - **Hạn chế:** ⑤ và `hints` cần hàm `scan-food` mới — **CHƯA deploy**: bản trong repo đi cùng migration giữ lượt AI
+    (`20261210000000`) và đủ 8 hàm AI (`docs/ENV_DEPLOY_RUNBOOK.md` §3), không deploy riêng được; tới lúc đó app không có
+    chấm số (hàm cũ không trả `box`, app tự ẩn) và hàm cũ bỏ qua `hints`. Phát hiện "mờ" chỉ dựa vào trạng thái lấy nét,
+    không đo độ nét của ảnh.
+  - Kiểm: `swift test --filter AIFoodTests` 8/8 (thêm `hints`, `box`); `deno test box_test.ts` 3/3 + `deno check`;
+    simulator: màn kết quả với dữ liệu giả có `box` — chấm, khung sáng, hàng sáng; cổng i18n / motion / plural xanh.
+  - **NOT RUN:** camera thật (nhãn trên món, đèn, tối, sẵn sàng) — cần Kiệt thử trên iPhone; model thật trả `box`;
+    `scan-food-boundary.mjs` trên máy; VoiceOver.
+- **Chụp món — gọn lại (11/12/2026, nhánh `claude/scan-overlay-strong`, Kiệt: "bỏ mấy cái thừa đi"):** ~~① nhãn tên món
+  khi ngắm~~ (Vision chung, dễ sai với món Việt, có thể khác tên AI trả), ~~gửi nhãn Vision (`hints`) cho AI~~ (chưa có số
+  đo chứng minh giúp được, có thể kéo AI sai — gỡ cả ở app lẫn hàm), ~~cắt ảnh quanh món trước khi gửi~~ (có thể cắt mất món
+  phụ; chưa đo trước / sau), ~~"thấy N món"~~ (chip chỉ còn "Sẵn sàng chụp"). Giữ: khung góc bám món, tự lấy nét vào món,
+  chạm để lấy nét, đèn pin, báo tối / đang lấy nét, viền nút chụp xanh, ⑤ số món trên ảnh kết quả (`box`, chờ deploy).
+- **Chụp món — sửa nhận diện trên iPhone thật (11/12/2026, nhánh `claude/scan-overlay-strong`):** Kiệt báo "focus không
+  nhận dạng thực phẩm được" rồi "khung focus nhảy khắp nơi". Đo log trên iPhone: lon Coca chỉ được `drink` 0,10–0,21 trên
+  cả khung (dưới ngưỡng 0,3, và danh sách thiếu đồ uống). Sửa: thêm 11 nhãn đồ uống; chấm điểm trên ảnh dựng dọc, cả khung
+  và vùng khung ngắm; ngưỡng 0,15 có độ trễ (ra ở 0,08). Khung: chỉ MỘT khung, bám vật gần giữa khung ngắm, trượt mượt;
+  vật khác ở xa phải đứng yên ~1 s mới đổi.
+  - **NOT RUN:** đo lại trên iPhone sau bản bám một khung (chờ Kiệt thử); món Việt thật (cơm, phở) — mới đo lon nước.
+  - Tiếp (Kiệt: "mượt như camera của iOS"): khung bám vật theo TỪNG khung hình bằng `VNTrackObjectRequest` (dò lại ~3
+    lần/giây để chọn vật và nắn bộ bám), vẽ theo nhịp màn hình (CADisplayLink, giảm dần theo thời gian thật, 60 / 120 Hz như
+    nhau), hiện ra bằng cách co từ lớn hơn 15%, mất vật thì mờ tại chỗ; Giảm chuyển động: nhảy thẳng. **NOT RUN:** cảm giác
+    mượt và pin khi bám liên tục — chờ Kiệt thử trên iPhone.
+- **Chụp món — "Thêm vào bữa" lưu luôn (11/12/2026, nhánh `claude/scan-overlay-strong`):** Kiệt báo bấm lưu thì ra màn Ghi
+  bữa trống, không cộng kcal. Lỗi (tái hiện trên simulator, log): từ thẻ Bữa ở Hôm nay, nội dung sheet ghi bữa được dựng từ
+  bản chụp cũ của view → `prefill` 0 món, khay trống (bản dựng đúng tới sau, khi sổ đã tạo). Sửa: món chờ giữ trong một lớp
+  tham chiếu (`ScannedMeal`). Theo ý Kiệt ("chụp rồi nhấn lưu là lưu luôn"): camera món ăn → "Thêm vào bữa" lưu thẳng, chỉ
+  hiện "Đã lưu bữa ăn!" (đổi bữa được) rồi tự đóng — cả từ Hôm nay lẫn màn Ghi bữa (lưu cùng món đã có trong khay). Mã vạch
+  vẫn mở màn ghi bữa để xem phần ăn.
+  - Kiểm: simulator (`ASCND_FAKE_AI=1`, ảnh thư viện) cả hai đường: lưu ngay, thẻ Bữa lên 670 kcal "Đã xong".
+  - **NOT RUN:** iPhone với camera + AI thật.
+
+- **Thư viện bài tập — icon nhóm cơ giải phẫu + thu gọn (11/12/2026, nhánh `claude/scan-overlay-strong`):** Kiệt báo icon "không thể hiện đúng nhóm cơ" và lưới thừa. Icon SF Symbols (người chèo thuyền, đi bộ…) thay bằng `MuscleMapIcon`: bản đồ cơ trước/sau, cắt quanh vùng cơ, cơ của nhóm tô màu nhấn; Mông thêm bóng hông (Kiệt chọn "cách 2" sau mock); Tim mạch giữ trái tim. Dữ liệu đường viền cơ lấy nguyên từ `react-body-highlighter` 2.0.5 (MIT, © 2020 GV79), chép thành văn bản Swift kèm nguyên văn giấy phép ở đầu `MuscleMapIcon.swift`; không thêm thư viện vào app. Thu gọn: chỉ hiện nhóm đã có bài (tối đa 6), "Xem tất cả nhóm" mở đủ 10; thư viện trống thì như cũ. Kiểm simulator (iPhone 17 Pro Max, tiếng Việt, dữ liệu test): thu gọn 4 ô Ngực/Lưng/Chân/Vai, mở rộng đủ 10 ô đúng hình. **NOT RUN:** chế độ sáng, Dynamic Type lớn, máy thật; trang giấy phép bên thứ ba trong app chưa có (ghi công hiện chỉ trong mã nguồn — cần trước khi phát hành).
+
+- **Thư viện bài tập — bản đồ cơ theo tuần + hàng thẻ nhóm cơ (11/12/2026, nhánh `claude/scan-overlay-strong`):** Kiệt chốt "làm cả 3 ý". (1) Bản đồ cơ trước / sau cả người, mỗi nhóm tô đậm theo số set 7 ngày (`MuscleWeek` trong `ASCNDCore`, từ `InsightBook.performances` + nhóm cơ của bài trong thư viện; bài gõ tay không có trong thư viện thì không tính; tô đậm nhất từ 10 set / tuần), chạm vào cơ mở thư viện nhóm ấy; lớp mờ eo → hông nối thân với mông / đùi (Kiệt yêu cầu). (2) Lưới 3 cột + nút "Xem tất cả nhóm" thay bằng hàng thẻ vuốt ngang (không lẻ ô): icon nhỏ, tên, "N bài · N ngày trước". (3) Nhóm nghỉ lâu nhất / chưa tập lên đầu, từ 5 ngày chữ đổi màu nhấn; nhóm chưa có bài nằm cuối, mờ. Bỏ khoá `lib.allGroups` / `lib.fewerGroups`. Test `MuscleWeekTests` (2) + toàn bộ gói xanh; i18n / motion / plural XANH. Kiểm simulator (iPhone 17 Pro Max, tiếng Việt, dữ liệu test: 16 set / 4 nhóm): tối và sáng, chạm ngực → thư viện Ngực, vuốt hàng thẻ. **NOT RUN:** VoiceOver (bản đồ đọc như một khối tóm tắt; chọn nhóm bằng hàng thẻ), Dynamic Type lớn, máy thật; chạm vào cơ chưa có hiệu ứng zoom như thẻ.
+
+- **Tiến bộ — chữ A liền khối đổ đầy + hàng Kết quả nói rõ thiếu gì (11/12/2026, nhánh `claude/scan-overlay-strong`):** Kiệt chốt "làm cả 3 ý", chữ A "1 khối thống nhất và có viền phân cách", duyệt mock. (A) `ProgressHero`: chữ A logo một khối, chia 6 mảng bằng đường phân cách 2,6 (ngang y 85 / 132, dọc giữa đỉnh); mỗi mảng nền nhạt màu nhóm, "nước" dâng từ dưới theo tỉ lệ đạt mục tiêu 7 ngày (`ringFraction`), chưa đủ dữ liệu = xám; bỏ kiểu cánh hoa tách khe 22/10, viền "Cần chú ý" và nhịp thở; chú thích mới "Mức tô = % mục tiêu 7 ngày". Nước cắt bằng `clipShape` (`Path.intersection` trả nguyên ô chữ nhật — thấy trên simulator). (B) Hàng Kết quả: vạch màu nhóm + thanh mảnh tỉ lệ (thay vòng nhỏ), lý do cụ thể ("Còn thiếu 2 buổi theo lịch", "Thiếu 46 g đạm mỗi ngày", "Ngủ ít hơn mục tiêu 34 phút", tăng / giảm nhanh), số kèm mục tiêu (trung bình 7 ngày, "7.000 / 10.000"), hụt nhiều nhất trước, chỉ 2 nhóm hụt nhất mang màu "Cần chú ý". (C) "Tuần này" nói cả phần ổn ("Ổn ở cơ thể, hụt nhất ở tập luyện."); "Về các kết quả này" vào nút ⓘ (trang nhỏ từ dưới lên — popover không mở trong bố cục này); Huy chương "Mới nhất: … · 29/29". Kiểm simulator (iPhone 17 Pro Max, tiếng Việt, dữ liệu test): tối + sáng, ⓘ, dòng Huy chương. **NOT RUN:** VoiceOver, Dynamic Type lớn, máy thật, Giảm chuyển động (mã: nước hiện ngay ở mức cuối). Đã chạm mảng Dinh dưỡng → "Dinh dưỡng 7 ngày" mở đúng.
 
 ## 5. Lịch sử thay đổi sổ
 
@@ -1257,3 +1425,16 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
 - 04/12/2026 (tiếp): **Advanced UX & Engineering Principles — assessment 76 finding (0 P0 / 19 P1 / 36 P2 / 21 P3), slice đầu** (`docs/research/ADVANCED_UX_ENGINEERING_ASSESSMENT.md`). Đã làm: SyncWorker không nuốt `kick()` trong lúc `drainCompleted()`; `MealDiaryBook.setServings` optimistic + rollback khi ghi chưa được xác nhận; celebration/record arm-delay 350ms cho chạm nền/toàn màn, nút đóng/VoiceOver đóng ngay, tự đóng 30s khi VoiceOver; CTA onboarding About đổi thành Continue/Tiếp/Continuar; F-03/F-04/F-06 hết vacuous. Không đổi economy/rank/readiness trust, không migration/deploy, không đụng Community. **Còn mở/owner decision:** B-01/B-02, D-01–D-03, E-01–E-05, F-01/F-02 và roadmap trong assessment. **NOT RUN:** simulator/máy thật cho cảm giác arm-delay, VoiceOver, haptics, Dynamic Type và onboarding; HealthKit/Watch/Supabase thật.
 - 04/12/2026 (tiếp): **Recap cuối năm 2026 với Koa** (Kiệt duyệt hướng + D-1..D-7): thẻ năm trên thẻ tháng ở Hành trình, trang năm tính lại từ lịch sử Gains/`logKinds` + đọc phân trang `daily_logs`/`sleep_logs`, không bảng/snapshot/migration/share card/AI nhận xét/so 2025/calo/cân nặng. Chỉ số chính là ngày tập (không tổng số buổi); có volume/readiness/giấc ngủ kèm mẫu số và ngưỡng 14 ngày đo/14 đêm; preview tháng 12 ghi data-as-of, từ 01/01/2027 bỏ nhãn preview nhưng số vẫn tính lại khi backfill/xoá/sửa. **NOT RUN:** simulator/máy thật, VoiceOver, Dynamic Type, dark mode và dữ liệu Supabase thật.
 - 05/12/2026 (tiếp): **Chụp món bằng AI — phần ăn, độ chắc, nói thêm cho AI** (nhánh `claude/photo-meal-ai`): mục mới ở §4; hàm `scan-food` đổi mã, chưa deploy.
+- 10/12/2026: **Chụp món — lớp phủ tổng trên ảnh đậm hơn** (nhánh `claude/scan-overlay-strong`): thêm dòng vào mục chụp món ở §4.
+- 10/12/2026 (tiếp): **Ghi bữa ăn — khay "Trong bữa này" gọn, dễ bấm** (nhánh `claude/scan-overlay-strong`): mục mới ở §4.
+- 10/12/2026 (tiếp): **Ghi bữa ăn — gợi ý "Lưu thành bữa" khi khay từ 3 món** (nhánh `claude/scan-overlay-strong`): mục mới ở §4; không đổi schema. Cùng ngày: ô tìm ghim, gộp thẻ gợi ý / tự nhập, "Thêm nhanh" theo bữa + không trùng, nút quay lại khi tìm; thanh tab chỉ icon, tab không chọn mờ (icon gốc tô sẵn, vẫn thanh hệ thống).
+- 11/12/2026: **Thẻ cả app bỏ Liquid Glass (đo giật trên iPhone), Training load + Biometrics sang Hôm nay, Bữa ăn hôm nay hoàn tác / sheet chi tiết / số lần ghi** (nhánh `claude/scan-overlay-strong`): ba mục mới ở §4.
+- 11/12/2026 (tiếp): **Chụp món — hướng A cho "Không nhận ra món"; nhận diện món trên máy, chạm để lấy nét, cắt ảnh quanh món** (nhánh `claude/scan-overlay-strong`): hai mục ở §4.
+- 11/12/2026 (tiếp): **Chụp món — năm nâng cấp camera** (nhánh `claude/scan-overlay-strong`): mục mới ở §4; hàm `scan-food` thêm `box` / `hints` (chưa deploy).
+- 11/12/2026 (tiếp): **Chụp món — gọn lại**: gỡ nhãn tên khi ngắm, `hints`, cắt ảnh; mục mới ở §4.
+- 11/12/2026 (tiếp): **Chụp món — sửa nhận diện trên iPhone thật** (đồ uống, ngưỡng, một khung bám mượt); mục mới ở §4.
+- 11/12/2026 (tiếp): **Chụp món — "Thêm vào bữa" lưu luôn** + sửa khay trống từ Hôm nay; mục mới ở §4.
+- 11/12/2026 (tiếp): **Icon nhóm cơ giải phẫu** (dữ liệu MIT react-body-highlighter) + lưới nhóm cơ chỉ hiện nhóm có bài; mục mới ở §4.
+- 11/12/2026 (tiếp): **Bản đồ cơ theo tuần + hàng thẻ nhóm cơ (nghỉ lâu lên đầu)** ở Thư viện bài tập; mục mới ở §4.
+- 11/12/2026 (tiếp): **Tiến bộ — chữ A liền khối đổ đầy theo mục tiêu, hàng Kết quả ghi rõ thiếu gì, ⓘ, huy chương mới nhất**; mục mới ở §4.
+- 11/12/2026 (tiếp): **Tiến bộ — mức thứ tư "Gần đạt"** (Kiệt: gần đạt mục tiêu thì lời nhắc nhẹ hơn, chữ vàng "Cần chú ý" nghe nặng). `ProgressStatus.Level.near`: thiếu đúng 1 buổi theo lịch; bước / đạm ≥ 65 % mục tiêu (Tốt từ 80 %); ngủ thiếu ≤ 1 giờ (Tốt khi ≤ 30 phút); sẵn sàng ≥ 50 (Tốt từ 60). Cơ thể không có mức này (tăng/giảm nhanh vẫn "Cần chú ý"). Chữ màu bạc hà nhạt, icon nửa vòng, lời "Ngủ thêm 34 phút là đạt" / "Thêm 46 g đạm mỗi ngày là đạt"; xếp sau Cần chú ý, không tô vàng, không vào câu "hụt nhất"; chỉ còn nhóm gần đạt thì "Tuần này" nói "Gần đạt ở … — thêm chút nữa là đủ." Ngưỡng 65 % / 1 giờ / 50 do agent đề xuất, Kiệt chốt giữ (11/12). Kiểm: `swift test` 2819 xanh, cổng i18n/motion xanh, simulator (Dinh dưỡng, Vận động, Giấc ngủ chuyển sang Gần đạt; trang Giấc ngủ hiện "Gần đạt"). **NOT RUN:** VoiceOver; cỡ chữ lớn; máy thật; chế độ sáng cho mức mới.

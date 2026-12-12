@@ -67,7 +67,7 @@ extension ProgressStyle {
     switch r.level {
     case .good: return String(localized: "ps.a.good")
     case .insufficient: return nil
-    case .attention:
+    case .attention, .near:
       switch r.group {
       case .training:
         // "Thêm một buổi là kịp" chỉ đúng khi thiếu đúng một buổi.
@@ -87,21 +87,21 @@ extension ProgressStyle {
     r.group == .training ? String(localized: "ps.c.noPlan") : String(localized: "ps.m.need \(count(r)) \(r.need)")
   }
 
-  /// Số một dòng trên hàng kết quả (không phải câu). Đủ để liếc; câu đầy đủ ở chi tiết.
+  /// Số một dòng trên hàng kết quả, kèm mục tiêu khi có (Kiệt 11/12: "7.000 / 8.000", "104 / 150 g").
+  /// Trung bình 7 ngày — đúng số mà "Tốt / Cần chú ý" xét.
   static func glance(_ r: ProgressStatus.Result, unit: WeightUnit) -> String {
     switch r.group {
     case .training:
-      return r.of > 0 ? "\(r.have)/\(r.of)" : "—"
+      return r.of > 0 ? "\(r.have) / \(r.of)" : "—"
     case .steps:
-      if let today = r.today { return n(today) }
-      if let avg = r.average { return n(avg) }
-      return "\(r.have)/\(r.of)"
+      guard let avg = r.average ?? r.today else { return "\(r.have)/\(r.of)" }
+      return r.target.map { "\(n(avg)) / \(n($0))" } ?? n(avg)
     case .nutrition:
-      if let avg = r.average { return "\(n(avg)) g" }
-      return "\(r.have)/\(r.of)"
+      guard let avg = r.average else { return "\(r.have)/\(r.of)" }
+      return r.target.map { "\(n(avg)) / \(n($0)) g" } ?? "\(n(avg)) g"
     case .sleep:
-      if let avg = r.average { return hours(avg) }
-      return "\(r.have)/\(r.of)"
+      guard let avg = r.average else { return "\(r.have)/\(r.of)" }
+      return r.target.map { "\(hours(avg)) / \(hours($0))" } ?? hours(avg)
     case .recovery:
       if let avg = r.average { return n(avg) }
       return "\(r.have)/\(r.of)"
@@ -110,6 +110,57 @@ extension ProgressStyle {
       return "\(n(unit.display(last), 1)) \(unit.label)"
     }
   }
+
+  /// Dòng lý do ngắn trên hàng kết quả: nói THIẾU GÌ thay vì chỉ "Cần chú ý" (Kiệt 11/12).
+  /// Không tính được khoảng thiếu thì về chữ trạng thái.
+  static func reason(_ r: ProgressStatus.Result, unit: WeightUnit) -> String {
+    if r.level == .near { return nearReason(r) }
+    guard r.level == .attention else { return word(r.level) }
+    switch r.group {
+    case .training:
+      let behind = Int(r.today ?? 0) - r.have
+      if behind > 0 { return String(localized: "ps.gap.training \(behind)") }
+    case .steps:
+      if let avg = r.average, let t = r.target, t > avg { return String(localized: "ps.gap.steps \(n(roundTo(t - avg, 100)))") }
+    case .nutrition:
+      if let avg = r.average, let t = r.target, t > avg { return String(localized: "ps.gap.protein \(n(t - avg))") }
+    case .sleep:
+      if let avg = r.average, let t = r.target, t > avg {
+        let m = Int((t - avg).rounded())
+        return String(localized: "ps.gap.sleep \(m < 60 ? String(localized: "ps.minutes \(m)") : hours(Double(m)))")
+      }
+    case .body:
+      if let note = r.bodyNote, let weekly = r.weeklyKg, note != .offTrack {
+        let pace = "\(n(unit.display(abs(weekly)), 1)) \(unit.label)"
+        return String(localized: note == .gainingFast ? "ps.gap.gainFast \(pace)" : "ps.gap.lossFast \(pace)")
+      }
+    case .recovery: break
+    }
+    return word(r.level)
+  }
+
+  /// "Gần đạt" (Kiệt 11/12): cùng khoảng thiếu nhưng nói theo hướng "thêm chút là đạt".
+  static func nearReason(_ r: ProgressStatus.Result) -> String {
+    switch r.group {
+    case .training:
+      let behind = max(1, Int(r.today ?? 0) - r.have)
+      return String(localized: "ps.near.training \(behind)")
+    case .steps:
+      if let avg = r.average, let t = r.target, t > avg { return String(localized: "ps.near.steps \(n(roundTo(t - avg, 100)))") }
+    case .nutrition:
+      if let avg = r.average, let t = r.target, t > avg { return String(localized: "ps.near.protein \(n(t - avg))") }
+    case .sleep:
+      if let avg = r.average, let t = r.target, t > avg {
+        let m = Int((t - avg).rounded())
+        return String(localized: "ps.near.sleep \(m < 60 ? String(localized: "ps.minutes \(m)") : hours(Double(m)))")
+      }
+    case .recovery: return String(localized: "ps.near.recovery")
+    case .body: break
+    }
+    return word(.near)
+  }
+
+  private static func roundTo(_ x: Double, _ step: Double) -> Double { max(step, (x / step).rounded() * step) }
 
   /// 0…1 cho vòng nhỏ: buổi / trung bình so với mục tiêu. Cơ thể không có tỉ lệ —
   /// vòng đầy khi tốt, nửa khi cần chú ý.
@@ -130,6 +181,7 @@ extension ProgressStyle {
     case .body:
       switch r.level {
       case .good: return 1
+      case .near: return 0.75
       case .attention: return 0.45
       case .insufficient: return 0
       }
@@ -143,11 +195,27 @@ struct ProgressResultsList: View {
   let results: [ProgressStatus.Result]
   let open: (ProgressStatus.Result) -> Void
 
+  /// Thiếu nhiều nhất trước (Kiệt 11/12): "Cần chú ý", rồi "Gần đạt" — mỗi mức theo tỉ lệ đạt
+  /// tăng dần — rồi "Tốt", "Chưa đủ dữ liệu".
+  static func sorted(_ rs: [ProgressStatus.Result]) -> [ProgressStatus.Result] {
+    func byFraction(_ level: ProgressStatus.Level) -> [ProgressStatus.Result] {
+      rs.filter { $0.level == level }.enumerated()
+        .sorted { a, b in
+          let fa = ProgressStyle.ringFraction(a.element), fb = ProgressStyle.ringFraction(b.element)
+          return fa != fb ? fa < fb : a.offset < b.offset
+        }.map(\.element)
+    }
+    return byFraction(.attention) + byFraction(.near) + rs.filter { $0.level != .attention && $0.level != .near }
+  }
+
   var body: some View {
+    let rows = Self.sorted(results)
+    // Chỉ hai nhóm hụt nhất mang màu nhấn — mục nào cũng vàng thì không còn gì nổi.
+    let loud = Set(rows.filter { $0.level == .attention }.prefix(2).map(\.group))
     VStack(spacing: 0) {
-      ForEach(Array(results.enumerated()), id: \.element.group) { i, r in
-        if i > 0 { Divider().padding(.leading, 56).opacity(0.6) }
-        ProgressResultCard(result: r) { open(r) }
+      ForEach(Array(rows.enumerated()), id: \.element.group) { i, r in
+        if i > 0 { Divider().padding(.leading, 30).opacity(0.6) }
+        ProgressResultCard(result: r, loud: loud.contains(r.group)) { open(r) }
       }
     }
     .clipShape(RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous))
@@ -157,62 +225,71 @@ struct ProgressResultsList: View {
   }
 }
 
-/// Một hàng kết quả. Câu "nên làm gì" không nằm ở đây — chạm mở chi tiết.
+/// Một hàng kết quả (Kiệt 11/12): vạch màu nhóm, tên, lý do cụ thể ("Thiếu 46 g đạm mỗi ngày"),
+/// thanh mảnh tỉ lệ đạt mục tiêu, số kèm mục tiêu. Câu "nên làm gì" ở chi tiết.
 struct ProgressResultCard: View {
   let result: ProgressStatus.Result
+  /// Lý do mang màu "Cần chú ý" — chỉ hai nhóm hụt nhất.
+  var loud = true
   let open: () -> Void
   @Environment(\.weightUnit) private var unit
 
   var body: some View {
     let name = ProgressStyle.name(result.group)
-    let word = ProgressStyle.word(result.level)
+    let reason = ProgressStyle.reason(result, unit: unit)
     let glance = ProgressStyle.glance(result, unit: unit)
+    let tint = ProgressStyle.color(result.group)
+    let fraction = ProgressStyle.ringFraction(result)
     Button(action: open) {
       HStack(spacing: 12) {
-        ProgressStatusRing(
-          fraction: ProgressStyle.ringFraction(result),
-          tint: GoalStyle.tint(ProgressStyle.color(result.group), reached: result.level == .good))
+        Capsule().fill(tint).frame(width: 5).padding(.vertical, 12)
           .accessibilityHidden(true)
-        ViewThatFits(in: .horizontal) {
-          HStack(spacing: DS.Spacing.sm) {
-            titles(name: name, word: word)
-            Spacer(minLength: DS.Spacing.sm)
-            number(glance)
+        VStack(alignment: .leading, spacing: 5) {
+          ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.sm) {
+              titles(name: name, reason: reason)
+              Spacer(minLength: DS.Spacing.sm)
+              number(glance)
+            }
+            VStack(alignment: .leading, spacing: 2) {
+              titles(name: name, reason: reason)
+              number(glance)
+            }
           }
-          VStack(alignment: .leading, spacing: 2) {
-            titles(name: name, word: word)
-            number(glance)
-          }
+          ProgressBarThin(fraction: fraction, tint: tint)
+            .accessibilityHidden(true)
         }
+        .padding(.vertical, 10)
         Image(systemName: "chevron.right")
           .font(.caption.weight(.semibold))
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
           .accessibilityHidden(true)
       }
-      .padding(.horizontal, DS.Spacing.md)
-      .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+      .padding(.leading, 12)
+      .padding(.trailing, DS.Spacing.md)
+      .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
       .contentShape(Rectangle())
     }
     .buttonStyle(TodayPressStyle())
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel(Text(verbatim: "\(name), \(word), \(glance)"))
+    .accessibilityLabel(Text(verbatim: "\(name), \(reason), \(glance)"))
     .accessibilityHint(Text("ps.open.hint"))
     .accessibilityAddTraits(.isButton)
     .accessibilityIdentifier("progress.result.\(result.group.rawValue)")
   }
 
-  private func titles(name: String, word: String) -> some View {
+  private func titles(name: String, reason: String) -> some View {
     VStack(alignment: .leading, spacing: 1) {
       Text(verbatim: name)
         .font(DS.TextStyle.headline)
         .foregroundStyle(DS.Color.foreground.swiftUI)
         .lineLimit(1)
         .minimumScaleFactor(0.8)
-      Text(verbatim: word)
+      Text(verbatim: reason)
         .font(DS.TextStyle.caption)
-        .foregroundStyle(ProgressStyle.tint(result.level))
-        .lineLimit(1)
-        .minimumScaleFactor(0.8)
+        .foregroundStyle(result.level == .attention && !loud ? DS.Color.mutedForeground.swiftUI : ProgressStyle.tint(result.level))
+        .lineLimit(2)
+        .fixedSize(horizontal: false, vertical: true)
     }
   }
 
@@ -225,23 +302,19 @@ struct ProgressResultCard: View {
   }
 }
 
-/// Vòng nhỏ: phần đã đạt so với mục tiêu của nhóm; "Cần chú ý" vẽ màu nhạt, "Tốt" màu đậm
-/// như huy hiệu A (`GoalStyle`, Kiệt 04/12). Không chuyển động — Giảm
-/// chuyển động không có gì để tắt, màu không phải cách duy nhất đọc trạng thái.
-private struct ProgressStatusRing: View {
+/// Thanh mảnh tỉ lệ đạt mục tiêu (thay vòng nhỏ, Kiệt 11/12). Không chuyển động.
+private struct ProgressBarThin: View {
   let fraction: Double
   let tint: Color
 
   var body: some View {
-    ZStack {
-      Circle().stroke(DS.Color.ringTrack.swiftUI, lineWidth: 3)
-      Circle()
-        .trim(from: 0, to: max(0, min(1, fraction)))
-        .stroke(tint, style: StrokeStyle(lineWidth: 3, lineCap: .round))
-        .rotationEffect(.degrees(-90))
-      Circle().fill(fraction > 0 ? tint : DS.Color.ringTrack.swiftUI).frame(width: 6, height: 6)
+    GeometryReader { geo in
+      ZStack(alignment: .leading) {
+        Capsule().fill(DS.Color.ringTrack.swiftUI)
+        Capsule().fill(tint).frame(width: geo.size.width * max(0, min(1, fraction)))
+      }
     }
-    .frame(width: 28, height: 28)
+    .frame(height: 4)
   }
 }
 

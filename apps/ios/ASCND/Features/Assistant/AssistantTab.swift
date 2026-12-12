@@ -72,6 +72,7 @@ struct AssistantTab: View {
   @State private var photos: ProgressPhotosBook?
   /// GĐ3: huy chương.
   @State private var awards: AwardsBook?
+  @State private var showAbout = false
   /// Tiến bộ theo trạng thái: 7 ngày daily_logs, 4 tuần cân, mục tiêu hồ sơ.
   @State private var progress: ProgressStatusBook?
   @State private var built = false
@@ -129,7 +130,7 @@ struct AssistantTab: View {
             }
             let shown = ProgressStatus.ordered(results).filter { $0.level != .insufficient }
             if !shown.isEmpty {
-              sectionHeader("ps.results", trailing: attentionLine(results))
+              sectionHeader("ps.results", trailing: attentionLine(results), info: true)
               ProgressResultsList(results: shown) { r in
                 zoomGroup = nil
                 path.append(.group(r.group))
@@ -192,7 +193,6 @@ struct AssistantTab: View {
           }
           .clipShape(RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous))
           .todayCard()
-          about
           // Apple Health chỉ ở Cài đặt (15/10, chủ dự án: "chỉ để apple health trong
           // cài đặt các tab khác gỡ").
         }
@@ -491,8 +491,16 @@ struct AssistantTab: View {
 
   /// "Tuần này": nhóm cần chú ý quan trọng nhất (luật, không AI).
   @ViewBuilder private func focusBlock(_ results: [ProgressStatus.Result]) -> some View {
-    let focus = ProgressStatus.focus(results)
-    let text: String = if let first = focus.first {
+    // Hụt nhất trước (cùng thứ tự với hàng Kết quả, Kiệt 11/12); có nhóm "Tốt" thì nói cả phần ổn.
+    let focus = ProgressResultsList.sorted(results).filter { $0.level == .attention }.map(\.group)
+    let good = results.filter { $0.level == .good }.map { ProgressStyle.name($0.group).lowercased() }
+    let near = ProgressResultsList.sorted(results).filter { $0.level == .near }.map { ProgressStyle.name($0.group).lowercased() }
+    let text: String = if focus.isEmpty, !near.isEmpty {
+      // Chỉ còn nhóm hụt ít (Kiệt 11/12): khích lệ, không "đáng chú ý".
+      String(localized: "ps.focus.near \(near.formatted(.list(type: .and).locale(.app)))")
+    } else if let first = focus.first, !good.isEmpty {
+      String(localized: "ps.focus.mixed \(good.formatted(.list(type: .and).locale(.app))) \(ProgressStyle.name(first).lowercased())")
+    } else if let first = focus.first {
       focus.count > 1
         ? String(localized: "ps.focus.two \(ProgressStyle.name(first)) \(ProgressStyle.name(focus[1]).lowercased())")
         : String(localized: "ps.focus.one \(ProgressStyle.name(first))")
@@ -512,9 +520,14 @@ struct AssistantTab: View {
     .padding(.top, DS.Spacing.xs)
   }
 
+  /// "Mới nhất: Tuần lửa · 29/29" (Kiệt 11/12) — huy chương vừa nhận nói nhiều hơn một con số.
   private var awardsLine: String? {
     guard case .ready = awards?.phase, let awards else { return nil }
-    return "\(awards.earnedCount)/\(Awards.catalogue.count)"
+    let count = "\(awards.earnedCount)/\(Awards.catalogue.count)"
+    guard let latest = awards.earned.values.filter({ $0.earnedAt != nil }).max(by: { $0.earnedAt! < $1.earnedAt! }),
+      let title = AwardText.text(latest.key, lang: lang)?.title ?? latest.title
+    else { return count }
+    return String(localized: "ps.awards.latest \(title) \(count)")
   }
 
   /// "Về các kết quả này" + lời nhắc y tế (như Health).
@@ -525,12 +538,31 @@ struct AssistantTab: View {
       Text("ps.about.medical").font(DS.TextStyle.footnote).foregroundStyle(DS.Color.mutedForeground.swiftUI)
     }
     .fixedSize(horizontal: false, vertical: true)
-    .padding(.top, DS.Spacing.sm)
   }
 
-  private func sectionHeader(_ key: LocalizedStringKey, trailing: String?) -> some View {
+  private func sectionHeader(_ key: LocalizedStringKey, trailing: String?, info: Bool = false) -> some View {
     HStack(alignment: .firstTextBaseline) {
       sectionTitle(key)
+      // "Về các kết quả này" thu vào nút ⓘ (Kiệt 11/12) thay vì đoạn dài cuối trang.
+      if info {
+        Button { showAbout = true } label: {
+          Image(systemName: "info.circle")
+            .font(.body.weight(.medium))
+            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .frame(height: 24)
+        .accessibilityLabel(Text("ps.about.title"))
+        .sheet(isPresented: $showAbout) {
+          about
+            .padding(DS.Spacing.lg)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .presentationDetents([.height(280)])
+            .presentationDragIndicator(.visible)
+        }
+      }
       Spacer(minLength: 0)
       if let trailing {
         Text(verbatim: trailing).font(DS.TextStyle.caption).foregroundStyle(DS.Color.mutedForeground.swiftUI)
@@ -577,7 +609,8 @@ struct AssistantTab: View {
 
   /// Đã có trên trang Tiến bộ: Vận động và Giấc ngủ là hàng Kết quả (màn đầy đủ mở từ
   /// chi tiết nhóm). Lưới phụ chỉ còn chỗ chưa hiện. Tổng kết tuần ở tab Performance (Kiệt 03/12).
-  private static let shownOnFeed: Set<AssistantRoute> = [.steps, .sleep]
+  /// Tải tập luyện và Sinh trắc học đã sang "Thêm về hôm nay" ở Hôm nay (Kiệt 11/12) — route và màn giữ nguyên.
+  private static let shownOnFeed: Set<AssistantRoute> = [.steps, .sleep, .training, .biometrics]
 
   /// Công cụ của Trợ lý. Số đo / Ảnh tiến trình / Hiệu chỉnh mục tiêu đã có ở
   /// Tập luyện → Cơ thể — bỏ khỏi đây (15/10, audit toàn app: phần cơ thể bị chia

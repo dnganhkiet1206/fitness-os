@@ -2172,6 +2172,7 @@ export type Database = {
         Row: {
           created_at: string
           date_time: string
+          duration_sec: number | null
           id: string
           source: string
           external_id: string | null
@@ -2189,6 +2190,7 @@ export type Database = {
         Insert: {
           created_at?: string
           date_time?: string
+          duration_sec?: number | null
           id?: string
           source?: string
           external_id?: string | null
@@ -2206,6 +2208,7 @@ export type Database = {
         Update: {
           created_at?: string
           date_time?: string
+          duration_sec?: number | null
           id?: string
           source?: string
           external_id?: string | null

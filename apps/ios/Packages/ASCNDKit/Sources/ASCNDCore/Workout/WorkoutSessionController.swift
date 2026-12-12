@@ -568,9 +568,10 @@ public final class WorkoutSessionController {
     // Kỷ lục: so với lịch sử TRƯỚC buổi này (`use-fitness-data.ts:350`), một
     // lần, lúc chốt — `pr_detected` nằm trong hàng outbox, phát lại không đổi.
     let records = bests().map { PersonalRecords.findRecords(draft.recordSets, bests: $0) } ?? []
-    let record = WorkoutSessionRecord(
+    var record = WorkoutSessionRecord(
       id: draft.id, userId: draft.userId, dateTime: draft.dateTime, templateId: draft.templateId,
       templateName: draft.templateName, sets: draft.sets, prDetected: !records.isEmpty)!
+    record.durationSec = elapsedSeconds(at: now)
 
     pendingId = id
     finishing = true

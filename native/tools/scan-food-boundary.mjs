@@ -88,7 +88,9 @@ try {
      phải mang nó theo. */
   copyFileSync(path.join(REPO, 'supabase/functions/_shared/ai.ts'), path.join(fnDir, 'ai.ts'));
   copyFileSync(path.join(REPO, 'supabase/functions/_shared/caps.ts'), path.join(fnDir, 'caps.ts'));
-  for (const f of ['scan-food.ts', 'guard.ts', 'ai.ts', 'caps.ts']) {
+  /* `scan-food/box.ts` (11/12): khung món trên ảnh — scan-food nhập nó bằng "./box.ts". */
+  copyFileSync(path.join(REPO, 'supabase/functions/scan-food/box.ts'), path.join(fnDir, 'box.ts'));
+  for (const f of ['scan-food.ts', 'guard.ts', 'ai.ts', 'caps.ts', 'box.ts']) {
     const p = path.join(fnDir, f);
     writeFileSync(
       p,
@@ -143,7 +145,7 @@ try {
   try {
     execFileSync(
       'npx',
-      ['tsc', path.join(fnDir, 'scan-food.ts'), path.join(fnDir, 'guard.ts'), path.join(fnDir, 'ai.ts'), path.join(fnDir, 'caps.ts'),
+      ['tsc', path.join(fnDir, 'scan-food.ts'), path.join(fnDir, 'guard.ts'), path.join(fnDir, 'ai.ts'), path.join(fnDir, 'caps.ts'), path.join(fnDir, 'box.ts'),
         '--outDir', fnDir, '--module', 'commonjs', '--target', 'es2020', '--skipLibCheck', '--ignoreConfig'],
       { cwd: NATIVE, stdio: ['ignore', 'pipe', 'pipe'] },
     );

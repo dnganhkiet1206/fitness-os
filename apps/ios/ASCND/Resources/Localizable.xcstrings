@@ -37467,19 +37467,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%d rejected by server (placeholder)"
+            "value": "Not sent to the server: %d"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "%d bị server từ chối (chữ tạm)"
+            "value": "%d lần ghi chưa gửi được lên máy chủ"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%d rechazado por el servidor (provisional)"
+            "value": "Sin enviar al servidor: %d"
           }
         }
       }
@@ -37722,7 +37722,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld entries couldn't be sent"
+            "value": "Not sent: %lld"
           }
         },
         "vi": {
@@ -37734,7 +37734,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld registros no se pudieron enviar"
+            "value": "Sin enviar: %lld"
           }
         }
       }
@@ -37770,7 +37770,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld entries waiting to send · saved on device"
+            "value": "Waiting to send: %lld · saved on device"
           }
         },
         "vi": {
@@ -37782,7 +37782,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld registros esperando envío · guardados en el dispositivo"
+            "value": "Esperando envío: %lld · guardado en el dispositivo"
           }
         }
       }
@@ -37842,7 +37842,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sending %lld saved entries…"
+            "value": "Sending saved entries: %lld…"
           }
         },
         "vi": {
@@ -37854,7 +37854,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enviando %lld registros guardados…"
+            "value": "Enviando registros guardados: %lld…"
           }
         }
       }
@@ -52872,19 +52872,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "~ Tilde numbers are estimated from the workouts you logged, not measured by a device."
+            "value": "~ Numbers with a tilde are estimated from workouts you logged — from the workout’s timed length (rests included) when the app tracked it, otherwise from your sets. Not measured by a device."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "~ Số có dấu ngã là ước tính từ buổi tập bạn đã ghi, không phải số đo từ thiết bị."
+            "value": "~ Số có dấu ngã là ước tính từ buổi tập bạn đã ghi — theo thời gian buổi tập (gồm cả lúc nghỉ) khi app đo được, không thì theo số set. Không phải số đo từ thiết bị."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "~ Los números con tilde son estimaciones de los entrenamientos que registraste, no mediciones de un dispositivo."
+            "value": "~ Los números con tilde se estiman a partir de los entrenamientos que registraste: con la duración medida del entreno (descansos incluidos) cuando la app la registró; si no, con tus series. No los mide un dispositivo."
           }
         }
       }
@@ -53276,6 +53276,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Registrar"
+          }
+        }
+      }
+    },
+    "nc.slot.undo.a11y %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo last %@ log"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoàn tác lần ghi %@ gần nhất"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deshacer el último registro de %@"
           }
         }
       }
@@ -54269,6 +54292,190 @@
         }
       }
     },
+    "sf.spot.dark": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Too dark — add light"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muy oscuro: más luz"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hơi tối — thêm ánh sáng"
+          }
+        }
+      }
+    },
+    "sf.spot.dark.torch": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Too dark — tap for the torch"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muy oscuro: toca para la linterna"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hơi tối — chạm để bật đèn"
+          }
+        }
+      }
+    },
+    "sf.spot.focusing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Focusing…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enfocando…"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang lấy nét…"
+          }
+        }
+      }
+    },
+    "sf.torch.on": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn on the torch"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encender la linterna"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bật đèn"
+          }
+        }
+      }
+    },
+    "sf.torch.off": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn off the torch"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apagar la linterna"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tắt đèn"
+          }
+        }
+      }
+    },
+    "sf.spot.none": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No food yet — move closer"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no hay comida: acércate"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa thấy món — đưa gần hơn"
+          }
+        }
+      }
+    },
+    "sf.spot.ready": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ready to shoot"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listo para la foto"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sẵn sàng chụp"
+          }
+        }
+      }
+    },
+    "sf.spot.tap": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap the dish to focus"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toca el plato para enfocar"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chạm vào món để lấy nét"
+          }
+        }
+      }
+    },
     "sf.shutter": {
       "extractionState": "manual",
       "localizations": {
@@ -54453,6 +54660,144 @@
         }
       }
     },
+    "sf.empty.tryLabel": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read the nutrition label"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leer la etiqueta nutricional"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đọc nhãn dinh dưỡng"
+          }
+        }
+      }
+    },
+    "sf.empty.badge": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No food spotted"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se ve comida"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa thấy món ăn"
+          }
+        }
+      }
+    },
+    "sf.empty.next": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What next?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Qué quieres hacer?"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bạn muốn làm gì?"
+          }
+        }
+      }
+    },
+    "sf.empty.tell": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tell the AI what it is"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dile a la IA qué es"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nói cho AI đây là gì"
+          }
+        }
+      }
+    },
+    "sf.empty.tell.sub": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"Beef pho, one bowl\""
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"Pho de res, un tazón\""
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"Phở bò, một tô\""
+          }
+        }
+      }
+    },
+    "sf.empty.tryLabel.sub": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Packaged food — uses this photo"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Envasados: usa esta foto"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đồ đóng gói — dùng lại ảnh này"
+          }
+        }
+      }
+    },
     "sf.empty.title": {
       "extractionState": "manual",
       "localizations": {
@@ -54482,19 +54827,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Try closer and brighter — or switch to Nutrition label for packaged food."
+            "value": "Get closer, add light, and fit the whole plate in."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Thử chụp gần hơn, đủ sáng — hoặc chuyển sang Nhãn dinh dưỡng với đồ đóng gói."
+            "value": "Chụp gần hơn, đủ sáng, cả đĩa trong khung."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Prueba más cerca y con más luz, o cambia a Etiqueta nutricional para envasados."
+            "value": "Acércate, con más luz y todo el plato en la foto."
           }
         }
       }
@@ -57650,52 +57995,6 @@
         }
       }
     },
-    "lib.allGroups": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Show all groups"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ver todos los grupos"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Xem tất cả nhóm"
-          }
-        }
-      }
-    },
-    "lib.fewerGroups": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Show fewer"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ver menos"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Thu gọn"
-          }
-        }
-      }
-    },
     "lib.count %lld": {
       "extractionState": "manual",
       "localizations": {
@@ -57715,6 +58014,213 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld bài"
+          }
+        }
+      }
+    },
+    "lib.map.front": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Front"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frente"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trước"
+          }
+        }
+      }
+    },
+    "lib.map.back": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Espalda"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sau"
+          }
+        }
+      }
+    },
+    "lib.map.less": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Less"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menos"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ít"
+          }
+        }
+      }
+    },
+    "lib.map.more": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Más"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhiều"
+          }
+        }
+      }
+    },
+    "lib.week.sets %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sets in 7 days: %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Series en 7 días: %lld"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld set trong 7 ngày"
+          }
+        }
+      }
+    },
+    "lib.week.groups %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "· groups: %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "· grupos: %lld"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "· %lld nhóm"
+          }
+        }
+      }
+    },
+    "lib.rest.never": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not trained yet"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin entrenar"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa tập"
+          }
+        }
+      }
+    },
+    "lib.rest.today": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trained today"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoy"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tập hôm nay"
+          }
+        }
+      }
+    },
+    "lib.rest.days %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld d ago"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hace %lld d"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld ngày trước"
           }
         }
       }
@@ -75843,6 +76349,236 @@
         }
       }
     },
+    "ps.focus.mixed %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On track with %1$@, furthest behind on %2$@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bien en %1$@; lo que más falta: %2$@."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ổn ở %1$@, hụt nhất ở %2$@."
+          }
+        }
+      }
+    },
+    "ps.gap.training %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sessions behind plan: %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sesiones pendientes: %lld"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Còn thiếu %lld buổi theo lịch"
+          }
+        }
+      }
+    },
+    "ps.gap.steps %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ steps a day short"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faltan %@ pasos al día"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thiếu %@ bước mỗi ngày"
+          }
+        }
+      }
+    },
+    "ps.gap.protein %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ g protein a day short"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faltan %@ g de proteína al día"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thiếu %@ g đạm mỗi ngày"
+          }
+        }
+      }
+    },
+    "ps.gap.sleep %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ under your sleep goal"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ por debajo de tu meta de sueño"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ngủ ít hơn mục tiêu %@"
+          }
+        }
+      }
+    },
+    "ps.gap.gainFast %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gaining fast: %@ a week"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subiendo rápido: %@ por semana"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tăng nhanh: %@ mỗi tuần"
+          }
+        }
+      }
+    },
+    "ps.gap.lossFast %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Losing fast: %@ a week"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bajando rápido: %@ por semana"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giảm nhanh: %@ mỗi tuần"
+          }
+        }
+      }
+    },
+    "ps.minutes %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld phút"
+          }
+        }
+      }
+    },
+    "ps.awards.latest %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Latest: %1$@ · %2$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Último: %1$@ · %2$@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mới nhất: %1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "ps.legend.fill": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fill = % of 7-day goal"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relleno = % de la meta de 7 días"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mức tô = % mục tiêu 7 ngày"
+          }
+        }
+      }
+    },
     "eg.demo3d.unverified": {
       "extractionState": "manual",
       "localizations": {
@@ -87201,6 +87937,581 @@
           "stringUnit": {
             "state": "translated",
             "value": "No se encontró ningún plan de pago activo para esta compra."
+          }
+        }
+      }
+    },
+    "logMeal.combo.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eat this combo often?"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hay ăn bộ này?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Comes esto a menudo?"
+          }
+        }
+      }
+    },
+    "logMeal.combo.hint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save it as a meal — one tap next time"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lưu thành bữa — lần sau thêm một chạm"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guárdalo como comida: un toque la próxima vez"
+          }
+        }
+      }
+    },
+    "logMeal.combo.save": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save meal"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lưu bữa"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardar"
+          }
+        }
+      }
+    },
+    "logMeal.combo.nameTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name this meal"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đặt tên bữa"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nombra esta comida"
+          }
+        }
+      }
+    },
+    "logMeal.combo.nameMessage": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It shows starred in Quick add, with the total calories and macros of these items."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bữa sẽ có sao trong Thêm nhanh, mang tổng kcal và macro của các món đang chọn."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aparecerá con estrella en Añadido rápido, con las calorías y macros totales de estos alimentos."
+          }
+        }
+      }
+    },
+    "logMeal.combo.namePlaceholder": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meal name"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tên bữa"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nombre"
+          }
+        }
+      }
+    },
+    "logMeal.combo.saved %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved “%@” to Quick add"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã lưu “%@” vào Thêm nhanh"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” guardada en Añadido rápido"
+          }
+        }
+      }
+    },
+    "logMeal.combo.offline": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You need a connection to save a meal."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cần có mạng để lưu bữa."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Necesitas conexión para guardar la comida."
+          }
+        }
+      }
+    },
+    "logMeal.combo.invalid": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A meal needs a name and under 10,000 kcal in total."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bữa cần có tên và tổng dưới 10.000 kcal."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La comida necesita un nombre y menos de 10.000 kcal en total."
+          }
+        }
+      }
+    },
+    "ex.gear.other": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other…"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khác…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otro…"
+          }
+        }
+      }
+    },
+    "ex.gear.otherPlaceholder": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "e.g. Kettlebell"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VD: Kettlebell"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "p. ej. Pesa rusa"
+          }
+        }
+      }
+    },
+    "ex.guess.detected %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recognized: %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã nhận diện: %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reconocido: %@"
+          }
+        }
+      }
+    },
+    "ex.dup.same": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Already in your library"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bài này đã có trong thư viện"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ya está en tu biblioteca"
+          }
+        }
+      }
+    },
+    "ex.dup.sameWhy": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Same name, just written differently. Using it keeps your history and records together."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cùng tên, chỉ viết khác (hoa thường, dấu, dấu cách hay tiếng khác). Dùng bài có sẵn để lịch sử và kỷ lục không bị tách đôi."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mismo nombre, escrito distinto. Usarlo mantiene tu historial y tus récords juntos."
+          }
+        }
+      }
+    },
+    "foods.dup.same %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” is already in your foods"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã có “%@” trong thực phẩm của bạn"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” ya está en tus alimentos"
+          }
+        }
+      }
+    },
+    "foods.dup.open": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open it"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở món này"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrirlo"
+          }
+        }
+      }
+    },
+    "foods.dup.maybe %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Did you mean “%@”?"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Có phải bạn muốn “%@”?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Querías decir “%@”?"
+          }
+        }
+      }
+    },
+    "logMeal.combo.exists %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” is already saved. Pick another name."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã có “%@”. Hãy đặt tên khác."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” ya está guardado. Elige otro nombre."
+          }
+        }
+      }
+    },
+    "ps.l.near": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Almost there"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gần đạt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Casi lo logras"
+          }
+        }
+      }
+    },
+    "ps.near.training %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sessions to catch up: %lld"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thêm %lld buổi là kịp lịch"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sesiones para ponerte al día: %lld"
+          }
+        }
+      }
+    },
+    "ps.near.steps %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About %@ more steps a day and you’re there"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thêm khoảng %@ bước mỗi ngày là đạt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unos %@ pasos más al día y lo logras"
+          }
+        }
+      }
+    },
+    "ps.near.protein %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ g more protein a day and you’re there"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thêm %@ g đạm mỗi ngày là đạt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ g más de proteína al día y lo logras"
+          }
+        }
+      }
+    },
+    "ps.near.sleep %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ more sleep and you’re there"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ngủ thêm %@ là đạt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ más de sueño y lo logras"
+          }
+        }
+      }
+    },
+    "ps.near.recovery": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close to a good level"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sắp về mức tốt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cerca de un buen nivel"
+          }
+        }
+      }
+    },
+    "ps.focus.near %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Almost there with %@ — just a little more."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gần đạt ở %@ — thêm chút nữa là đủ."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Casi lo logras en %@: solo un poco más."
           }
         }
       }

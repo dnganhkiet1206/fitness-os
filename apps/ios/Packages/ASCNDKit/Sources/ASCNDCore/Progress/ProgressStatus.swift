@@ -22,8 +22,13 @@ public import Observation
 ///   trong 4 tuần khi mục tiêu là tăng là sai.
 /// - Mọi nhóm (trừ Tập luyện): dưới 3 ngày / lần có dữ liệu → chưa đủ dữ liệu.
 public enum ProgressStatus {
+  /// `near` ("almost there") is a shortfall small enough to deserve a gentle nudge rather than
+  /// "Needs attention": one session behind, ≥ 65 % of the steps / protein target, sleep within
+  /// an hour of the target, readiness ≥ 50. Body weight has no near level.
+  ///
+  /// `near` (Gần đạt, Kiệt 11/12): hụt ít — lời nhắc nhẹ thay vì chữ vàng "Cần chú ý".
   public enum Level: String, Sendable, Hashable, CaseIterable {
-    case good, attention, insufficient
+    case good, near, attention, insufficient
   }
 
   /// Thứ tự theo đường leo của chữ A: chân trái dưới → trên → đỉnh → chân phải → dưới.
@@ -37,6 +42,11 @@ public enum ProgressStatus {
   public static let proteinRatio = 0.8
   public static let sleepSlackMinutes = 30.0
   public static let readinessGood = 60.0
+  /// Ngưỡng "Gần đạt" (Kiệt 11/12): dưới mức Tốt nhưng trên các mốc này.
+  public static let nearRatio = 0.65
+  public static let sleepNearMinutes = 60.0
+  public static let readinessNear = 50.0
+  public static let trainingNearBehind = 1
   public static let weightDays = 28
   /// Cân: "giữ" là không đổi quá chừng này trong 4 tuần; "giảm / tăng" chấp nhận lệch nhẹ.
   public static let maintainBandKg = 1.0
@@ -94,7 +104,8 @@ public enum ProgressStatus {
       return Result(group: .training, level: .insufficient, have: done, of: 0, need: 1,
                     today: nil, average: nil, target: nil)
     }
-    let level: Level = done >= dueBeforeToday ? .good : .attention
+    let behind = dueBeforeToday - done
+    let level: Level = behind <= 0 ? .good : behind <= trainingNearBehind ? .near : .attention
     return Result(group: .training, level: level, have: done, of: planned, need: 0,
                   today: Double(dueBeforeToday), average: nil, target: Double(planned))
   }
@@ -114,7 +125,7 @@ public enum ProgressStatus {
                     today: todayValue, average: nil, target: target)
     }
     let avg = mean(have)
-    return Result(group: .sleep, level: avg >= target - sleepSlackMinutes ? .good : .attention,
+    return Result(group: .sleep, level: avg >= target - sleepSlackMinutes ? .good : avg >= target - sleepNearMinutes ? .near : .attention,
                   have: have.count, of: minutes.count, need: minDays, today: todayValue, average: avg, target: target)
   }
 
@@ -131,7 +142,7 @@ public enum ProgressStatus {
                     today: todayValue, average: nil, target: readinessGood)
     }
     let avg = mean(have)
-    return Result(group: .recovery, level: avg >= readinessGood ? .good : .attention, have: have.count,
+    return Result(group: .recovery, level: avg >= readinessGood ? .good : avg >= readinessNear ? .near : .attention, have: have.count,
                   of: scores.count, need: minDays, today: todayValue, average: avg, target: readinessGood)
   }
 
@@ -180,9 +191,9 @@ public enum ProgressStatus {
 
   // MARK: - Thứ tự, câu đầu trang
 
-  /// Cần chú ý lên trước, rồi Tốt, Chưa đủ dữ liệu cuối; cùng mức giữ thứ tự nhóm.
+  /// Cần chú ý lên trước, rồi Gần đạt, Tốt, Chưa đủ dữ liệu cuối; cùng mức giữ thứ tự nhóm.
   public static func ordered(_ results: [Result]) -> [Result] {
-    let rank: [Level: Int] = [.attention: 0, .good: 1, .insufficient: 2]
+    let rank: [Level: Int] = [.attention: 0, .near: 1, .good: 2, .insufficient: 3]
     return results.enumerated().sorted { a, b in
       let ra = rank[a.element.level]!, rb = rank[b.element.level]!
       return ra == rb ? a.offset < b.offset : ra < rb
@@ -247,7 +258,7 @@ public enum ProgressStatus {
                     today: todayValue, average: have.isEmpty ? nil : mean(have), target: target)
     }
     let avg = mean(have)
-    return Result(group: g, level: avg >= target * ratio ? .good : .attention, have: have.count, of: days.count,
+    return Result(group: g, level: avg >= target * ratio ? .good : avg >= target * nearRatio ? .near : .attention, have: have.count, of: days.count,
                   need: minDays, today: todayValue, average: avg, target: target)
   }
 }

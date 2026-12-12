@@ -174,6 +174,8 @@ struct ExercisesView: View {
       .alert(String(localized: "workout.finishError.generic"), isPresented: $deleteFailed) {
         Button(String(localized: "workout.ok")) {}
       }
+      // Rung nhẹ ngay khi chạm thẻ 3D (chỉ lúc mở, không lúc đóng).
+      .dsHaptic(.button, trigger: demo?.name) { _, new in new != nil }
       #if DEBUG
         .fullScreenCover(item: $demo) { t in
           ExerciseDemo3DView(name: t.name)
@@ -197,10 +199,29 @@ struct ExercisesView: View {
   /// Viên tìm như ô lọc món (`FoodListView`): tên vi / en / es, gõ không dấu cũng ra.
   private var searchField: some View {
     HStack(spacing: 10) {
-      Image(systemName: "magnifyingglass")
-        .font(.system(size: 15, weight: .semibold))
-        .foregroundStyle(MascotRoomView.signalColor(.workout))
-        .accessibilityHidden(true)
+      // 10/12 (Kiệt: "khi hiện lịch sử phải có nút back"): đang ở ô tìm (trang gợi ý / lịch sử
+      // hay kết quả) thì kính lúp thành nút quay lại — xoá chữ, cất bàn phím, về thư viện.
+      if searchFocused {
+        Button {
+          search = ""
+          searchFocused = false
+        } label: {
+          Image(systemName: "chevron.left")
+            .font(.system(size: 16, weight: .semibold))
+            .foregroundStyle(DS.Color.foreground.swiftUI)
+            .frame(width: 32, height: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .padding(.leading, -8)
+        .accessibilityLabel(Text(String(localized: "common.back")))
+        .accessibilityIdentifier("ex.search.back")
+      } else {
+        Image(systemName: "magnifyingglass")
+          .font(.system(size: 15, weight: .semibold))
+          .foregroundStyle(MascotRoomView.signalColor(.workout))
+          .accessibilityHidden(true)
+      }
       TextField(text: $search, prompt: Text(String(localized: "ex.search"))) {
         Text(String(localized: "ex.search"))
       }
@@ -319,6 +340,7 @@ struct ExercisesView: View {
           }
           ForEach(found) { e in row(e, query: fixed ?? debounced) }
         }
+        .listSectionSpacing(.compact)
         .scrollDismissesKeyboard(.interactively)
       }
     } else if sections.isEmpty {
@@ -341,6 +363,8 @@ struct ExercisesView: View {
           }
         }
       }
+      // 10/12: các nhóm (thường một hai bài) sát nhau hơn — bớt khoảng trống giữa thẻ.
+      .listSectionSpacing(.compact)
     }
   }
 
@@ -426,7 +450,7 @@ struct ExercisesView: View {
   private func row(_ e: LibraryExercise, query: String? = nil) -> some View {
     let own = e.userId?.lowercased() == library.userId.lowercased()
     let has3D = ExercisePoster.image(for: e.name) != nil
-    return ExerciseCard(exercise: e, lang: lang) {
+    let card = ExerciseCard(exercise: e, lang: lang) {
       FavoriteStarButton(exercise: e, favorites: favorites)
       // Chỉ bài của mình mới xoá được (bài mẫu là của chung).
       if own {
@@ -441,13 +465,26 @@ struct ExercisesView: View {
         .accessibilityLabel(Text(String(localized: "ex.delete.a11y \(e.name)")))
       }
     }
-    .padding(.vertical, 2)
     .contentShape(Rectangle())
-    .onTapGesture {
+    let record = {
       if let query, !query.isEmpty { memory.recordPick(query: query, exerciseName: e.name) }
-      if has3D { demo = DemoTarget(name: e.name) }
     }
-    .accessibilityAddTraits(has3D ? .isButton : [])
+    // 10/12 (Kiệt: "các bài 3D có thể bấm vào xem được"): thẻ 3D là NÚT — chạm là thẻ lún nhẹ + rung
+    // ngay, trước khi màn 3D (nạp mô hình ~1–2 s) kịp hiện; bản cũ `onTapGesture` không phản hồi gì
+    // nên trông như bấm không ăn. Sao / xoá bên trong vẫn là nút riêng (`.borderless`).
+    return Group {
+      if has3D {
+        Button {
+          record()
+          demo = DemoTarget(name: e.name)
+        } label: {
+          card
+        }
+        .buttonStyle(PressableRowStyle())
+      } else {
+        card.onTapGesture { record() }
+      }
+    }
   }
 
   private func delete(_ e: LibraryExercise) async {
@@ -482,73 +519,97 @@ struct AddExerciseSheet: View {
   @State private var failure: String?
   @State private var duplicates: [ExerciseDuplicates.Match] = []
   @FocusState private var nameFocused: Bool
+  @FocusState private var gearFocused: Bool
+  /// Đang tự gõ dụng cụ ("Khác…").
+  @State private var customGear = false
+  /// Nhận diện bài từ tên (Kiệt 10/12): chỉ tự điền ô người dùng CHƯA tự chọn.
+  @State private var detected: ExerciseGuess.Result?
+  @State private var groupTouched = false
+  @State private var kindTouched = false
+  @State private var gearTouched = false
   @Environment(\.locale) private var locale
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   private var canSave: Bool { !form.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !saving }
 
+  /// Bài có sẵn CHẮC CHẮN cùng tên (chỉ khác hoa / thường, dấu, dấu cách, tiếng vi / en / es).
+  private var existing: LibraryExercise? { duplicates.first(where: \.identical)?.exercise }
+
+  private var primaryTitle: String {
+    if let existing { return String(localized: "ex.dup.use \(existing.primaryName)") }
+    return saving ? String(localized: "wb.saving") : String(localized: "ex.add.button")
+  }
+
+  /// 10/12 (Kiệt: "phần này UI chưa đạt"): bỏ `Form` xám (chip xám trong thẻ trắng, hàng chip cuộn ngang bị
+  /// cắt "Chân trước", bốn dòng chú thích) → các khối gọn trên giấy: nhãn nhỏ, chip XUỐNG DÒNG thấy hết,
+  /// chip đang chọn tô màu Tập luyện; dụng cụ là chip chọn nhanh (năm khoá `Equipment`) + "Khác…" tự gõ.
   var body: some View {
     NavigationStack {
-      Form {
-        Section {
-          TextField(text: $form.name) { Text("ex.name.placeholder") }
-            .focused($nameFocused)
-            // Tên bài thường là tiếng Anh: bàn phím tiếng Việt tự sửa "Squat" thành
-            // "Sửa" khi rời ô (thấy trên simulator 15/11).
-            .autocorrectionDisabled()
-            .submitLabel(.done)
-            .onSubmit { Task { await save() } }
-        } header: {
-          Text("ex.name")
-        } footer: {
-          Text("ex.name.hint")
-        }
+      ScrollView {
+        VStack(alignment: .leading, spacing: DS.Spacing.lg) {
+          block("ex.name") {
+            TextField(text: $form.name) { Text("ex.name.placeholder") }
+              .focused($nameFocused)
+              // Tên bài thường là tiếng Anh: bàn phím tiếng Việt tự sửa "Squat" thành
+              // "Sửa" khi rời ô (thấy trên simulator 15/11).
+              .autocorrectionDisabled()
+              .submitLabel(.done)
+              .onSubmit { Task { await save() } }
+              .font(DS.TextStyle.body.weight(.semibold))
+              .padding(.horizontal, 20)
+              .frame(minHeight: 52)
+              .background(field)
+            if let detected, !detected.isEmpty {
+              detectedLine(detected)
+                .transition(.opacity)
+            }
+          }
 
-        if !duplicates.isEmpty {
-          Section {
+          if !duplicates.isEmpty {
             duplicateBox
           }
-          .listRowBackground(Color.clear)
-          .listRowInsets(EdgeInsets())
-        }
 
-        Section {
-          chips(ExerciseCatalog.PickGroup.allCases, selected: { form.group == $0 }, title: Self.groupName) {
-            form.group = $0
+          block("ex.group", hint: "ex.group.hint") {
+            chips(ExerciseCatalog.PickGroup.allCases, selected: { form.group == $0 }, title: Self.groupName) {
+              form.group = $0
+              groupTouched = true
+            }
           }
-        } header: {
-          Text("ex.group")
-        } footer: {
-          Text("ex.group.hint")
-        }
 
-        Section {
-          // Chạm lại loại đang chọn là bỏ chọn: "chưa ai nói" vẫn quay về được.
-          chips(ExerciseKind.allCases, selected: { form.kind == $0 }, title: Self.kindName) { k in
-            form.kind = form.kind == k ? nil : k
+          block("ex.kind", hint: "ex.kind.hint") {
+            // Chạm lại loại đang chọn là bỏ chọn: "chưa ai nói" vẫn quay về được.
+            chips(ExerciseKind.allCases, selected: { form.kind == $0 }, title: Self.kindName) { k in
+              form.kind = form.kind == k ? nil : k
+              kindTouched = true
+            }
           }
-        } header: {
-          Text("ex.kind")
-        } footer: {
-          Text("ex.kind.hint")
-        }
 
-        Section {
-          TextField(text: $form.equipment) { Text("ex.gear.placeholder") }
-            .submitLabel(.done)
-            .onSubmit { Task { await save() } }
-        } header: {
-          Text("ex.gear")
-        } footer: {
-          Text("ex.gear.hint")
-        }
+          block("ex.gear") {
+            VStack(alignment: .leading, spacing: DS.Spacing.sm) {
+              chips(gearChoices, selected: { gearChoice == $0 }, title: gearTitle) { pickGear($0) }
+              if customGear {
+                TextField(text: $form.equipment) { Text(String(localized: "ex.gear.otherPlaceholder")) }
+                  .focused($gearFocused)
+                  .submitLabel(.done)
+                  .onSubmit { Task { await save() } }
+                  .padding(.horizontal, 20)
+                  .frame(minHeight: 48)
+                  .background(field)
+              }
+            }
+          }
 
-        if let failure {
-          Text(verbatim: failure)
-            .font(DS.TextStyle.footnote)
-            .foregroundStyle(DS.Color.destructive.swiftUI)
+          if let failure {
+            Text(verbatim: failure)
+              .font(DS.TextStyle.footnote)
+              .foregroundStyle(DS.Color.destructive.swiftUI)
+          }
         }
+        .padding(.horizontal, DS.Spacing.md)
+        .padding(.top, DS.Spacing.sm)
+        .padding(.bottom, DS.Spacing.xl)
       }
+      .scrollDismissesKeyboard(.interactively)
       .navigationTitle(Text("ex.add.title"))
       .ascndPage()
       .navigationBarTitleDisplayMode(.inline)
@@ -558,23 +619,40 @@ struct AddExerciseSheet: View {
         }
       }
       .safeAreaInset(edge: .bottom) {
-        DSButton(saving ? String(localized: "wb.saving") : String(localized: "ex.add.button"), style: .primary) {
-          Task { await save() }
+        DSButton(primaryTitle, style: .primary) {
+          // Đã có bài này (Kiệt 10/12): dùng bài có sẵn, không lưu bài thứ hai.
+          if let existing { useExisting(existing); return }
+          // Chưa có tên: chạm là đưa con trỏ về ô Tên (thay cho nút bị khoá không phản hồi).
+          if canSave { Task { await save() } } else if !saving { nameFocused = true }
         }
-        .disabled(!canSave)
-        .opacity(canSave ? 1 : 0.4)
-        .accessibilityLabel(Text(String(localized: "ex.add.button")))
-        .padding(DS.Spacing.md)
-        .background(.bar)
+        // Chưa có tên: nút mực mờ (vẫn đọc được chữ) thay cho nút xám chữ trắng gần như vô hình.
+        .opacity(canSave ? 1 : 0.35)
+        .accessibilityLabel(Text(primaryTitle))
+        .padding(.horizontal, DS.Spacing.md)
+        .padding(.top, DS.Spacing.sm)
+        .padding(.bottom, DS.Spacing.xs)
       }
-      .onAppear { nameFocused = true }
+      .onAppear {
+        nameFocused = true
+        customGear = !form.equipment.isEmpty && Equipment.canonical(form.equipment) == nil
+      }
       // Dừng gõ 0,3 giây rồi so với thư viện (mock 3, Kiệt duyệt 15/11).
       .task(id: DupKey(name: form.name, group: form.group, gear: form.equipment)) {
         try? await Task.sleep(for: .milliseconds(300))
         guard !Task.isCancelled else { return }
-        let found = ExerciseDuplicates.candidates(
-          name: form.name, muscleGroup: form.group.stored, equipment: form.equipment, in: library.exercises)
+        // Chạy nền: ~900 bài × tên vi / en / es.
+        let (name, group, gear, list) = (form.name, form.group.stored, form.equipment, library.exercises)
+        let found = await Task.detached(priority: .userInitiated) {
+          ExerciseDuplicates.candidates(name: name, muscleGroup: group, equipment: gear, in: list)
+        }.value
+        guard !Task.isCancelled else { return }
         withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { duplicates = found }
+      }
+      // Dừng gõ 0,25 giây rồi đoán nhóm cơ / loại / dụng cụ từ tên (luật trên máy, không AI).
+      .task(id: form.name) {
+        try? await Task.sleep(for: .milliseconds(250))
+        guard !Task.isCancelled else { return }
+        applyGuess(ExerciseGuess.guess(form.name))
       }
       .onChange(of: failure) { _, message in
         if let message { AccessibilityNotification.Announcement(message).post() }
@@ -594,11 +672,14 @@ struct AddExerciseSheet: View {
   private var duplicateBox: some View {
     let rose = MascotRoomView.signalColor(.workout)
     let lang = MuscleGroup.Language(locale: locale)
+    let same = existing
+    // Trùng chắc chắn: chỉ hiện bài đó, nút chính ở đáy đã là "Dùng …", không có "Vẫn tạo bài mới".
+    let shown = same.map { s in duplicates.filter { $0.exercise.id == s.id } } ?? duplicates
     return VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-      Text("ex.dup.title")
+      Text(same == nil ? "ex.dup.title" : "ex.dup.same")
         .font(DS.TextStyle.headline)
         .accessibilityAddTraits(.isHeader)
-      ForEach(duplicates, id: \.exercise.id) { m in
+      ForEach(shown, id: \.exercise.id) { m in
         Button {
           useExisting(m.exercise)
         } label: {
@@ -607,7 +688,7 @@ struct AddExerciseSheet: View {
         }
         .buttonStyle(.plain)
       }
-      if let first = duplicates.first {
+      if same == nil, let first = duplicates.first {
         Button {
           useExisting(first.exercise)
         } label: {
@@ -620,20 +701,20 @@ struct AddExerciseSheet: View {
             .background(Capsule().fill(rose))
         }
         .buttonStyle(.plain)
+        Button {
+          Task { await save() }
+        } label: {
+          Text("ex.dup.createAnyway")
+            .font(DS.TextStyle.footnote.weight(.bold))
+            .foregroundStyle(DS.Color.foreground.swiftUI)
+            .padding(.horizontal, DS.Spacing.md)
+            .frame(minHeight: 44)
+            .background(Capsule().strokeBorder(DS.Color.border.swiftUI, lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+        .disabled(!canSave)
       }
-      Button {
-        Task { await save() }
-      } label: {
-        Text("ex.dup.createAnyway")
-          .font(DS.TextStyle.footnote.weight(.bold))
-          .foregroundStyle(DS.Color.foreground.swiftUI)
-          .padding(.horizontal, DS.Spacing.md)
-          .frame(minHeight: 44)
-          .background(Capsule().strokeBorder(DS.Color.border.swiftUI, lineWidth: 1))
-      }
-      .buttonStyle(.plain)
-      .disabled(!canSave)
-      Text("ex.dup.why")
+      Text(same == nil ? "ex.dup.why" : "ex.dup.sameWhy")
         .font(DS.TextStyle.caption)
         .foregroundStyle(DS.Color.mutedForeground.swiftUI)
     }
@@ -644,32 +725,126 @@ struct AddExerciseSheet: View {
       RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(rose.opacity(0.45), lineWidth: 1.5))
   }
 
+  /// Một khối của form: nhãn nhỏ, nội dung, một dòng gợi ý (nếu có).
+  private func block<Content: View>(
+    _ title: LocalizedStringKey, hint: LocalizedStringKey? = nil, @ViewBuilder content: () -> Content
+  ) -> some View {
+    VStack(alignment: .leading, spacing: DS.Spacing.xs) {
+      Text(title)
+        .font(DS.TextStyle.footnote.weight(.semibold))
+        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        .accessibilityAddTraits(.isHeader)
+      content()
+      if let hint {
+        Text(hint)
+          .font(DS.TextStyle.caption)
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI.opacity(0.85))
+      }
+    }
+  }
+
+  /// Nền ô nhập: viên thuốc trắng ngà, viền mảnh (Kiệt 10/12: "bo tròn lại cho đẹp"), cùng dáng chip.
+  private var field: some View {
+    Capsule()
+      .fill(DS.Color.card.swiftUI)
+      .overlay(Capsule().strokeBorder(DS.Color.border.swiftUI, lineWidth: 1))
+  }
+
+  // MARK: Nhận diện bài tập
+
+  /// Điền những ô người dùng chưa tự chọn. Không nhận ra gì thì giữ nguyên form.
+  private func applyGuess(_ g: ExerciseGuess.Result) {
+    withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) {
+      detected = g.isEmpty ? nil : g
+      guard !g.isEmpty else { return }
+      if !groupTouched, let group = g.group { form.group = group }
+      if !kindTouched { form.kind = g.kind }
+      if !gearTouched, !customGear { form.equipment = g.equipment?.rawValue ?? "" }
+    }
+  }
+
+  /// "✨ Đã nhận diện: Ngực · Nhiều khớp · Tạ đơn".
+  private func detectedLine(_ g: ExerciseGuess.Result) -> some View {
+    let lang = MuscleGroup.Language(locale: locale)
+    // "Không tạ" vừa là loại vừa là dụng cụ: chỉ ghi một lần.
+    var parts: [String] = []
+    for p in [g.group.map(Self.groupName), g.kind.map(Self.kindName), g.equipment?.label(lang)] {
+      if let p, !parts.contains(p) { parts.append(p) }
+    }
+    return Label {
+      Text(String(localized: "ex.guess.detected \(parts.joined(separator: " · "))"))
+    } icon: {
+      Image(systemName: "sparkles")
+    }
+    .font(DS.TextStyle.caption.weight(.semibold))
+    .foregroundStyle(MascotRoomView.signalColor(.workout))
+    .padding(.leading, 6)
+    .accessibilityElement(children: .combine)
+  }
+
+  /// Chip xuống dòng (`FlowRows`): thấy hết lựa chọn, không cuộn ngang. Chọn: nền màu Tập luyện, chữ trắng.
   private func chips<T: Hashable>(
     _ all: [T], selected: @escaping (T) -> Bool, title: @escaping (T) -> String, pick: @escaping (T) -> Void
   ) -> some View {
-    ScrollView(.horizontal, showsIndicators: false) {
-      HStack(spacing: DS.Spacing.xs) {
-        ForEach(all, id: \.self) { item in
-          let on = selected(item)
-          Button {
-            pick(item)
-          } label: {
-            Text(verbatim: title(item))
-              .font(DS.TextStyle.footnote.weight(on ? .bold : .regular))
-              .padding(.horizontal, DS.Spacing.sm)
-              .frame(minHeight: 44)
-              .background(on ? DS.Color.primary.swiftUI.opacity(0.15) : DS.Color.secondary.swiftUI, in: Capsule())
-          }
-          .buttonStyle(.plain)
-          .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
+    let rose = MascotRoomView.signalColor(.workout)
+    return FlowRows(spacing: 8, centered: false) {
+      ForEach(all, id: \.self) { item in
+        let on = selected(item)
+        Button {
+          pick(item)
+        } label: {
+          Text(verbatim: title(item))
+            .font(.subheadline.weight(on ? .semibold : .regular))
+            .foregroundStyle(on ? Color.white : DS.Color.foreground.swiftUI)
+            .padding(.horizontal, 14)
+            .frame(minHeight: 40)
+            .background(Capsule().fill(on ? AnyShapeStyle(rose) : AnyShapeStyle(DS.Color.card.swiftUI)))
+            .overlay(Capsule().strokeBorder(on ? Color.clear : DS.Color.border.swiftUI, lineWidth: 1))
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
       }
     }
     .dsHaptic(.selection, trigger: form)
   }
 
+  // MARK: Dụng cụ — chip chọn nhanh
+
+  /// `nil` = "Khác…" (tự gõ).
+  private var gearChoices: [Equipment?] { Equipment.allCases.map { $0 } + [nil] }
+  private var gearChoice: Equipment?? {
+    if customGear { return .some(nil) }
+    return Equipment.canonical(form.equipment).map { .some($0) }
+  }
+  private func gearTitle(_ e: Equipment?) -> String {
+    e?.label(MuscleGroup.Language(locale: locale)) ?? String(localized: "ex.gear.other")
+  }
+  /// Chạm lại chip đang chọn là bỏ chọn (dụng cụ không bắt buộc).
+  private func pickGear(_ e: Equipment?) {
+    gearTouched = true
+    if let e {
+      customGear = false
+      form.equipment = Equipment.canonical(form.equipment) == e ? "" : e.rawValue
+    } else {
+      customGear.toggle()
+      form.equipment = ""
+      gearFocused = customGear
+    }
+  }
+
   private func save() async {
     guard canSave else { return }
+    // Bấm Lưu (hay Return) trước khi lượt tra 0,3 giây xong: tra lại ngay, trùng chắc chắn thì dùng bài có sẵn.
+    let (name, group, gear, list) = (form.name, form.group.stored, form.equipment, library.exercises)
+    let same = await Task.detached(priority: .userInitiated) {
+      ExerciseDuplicates.candidates(name: name, muscleGroup: group, equipment: gear, in: list, limit: 1)
+    }.value.first(where: \.identical)
+    if let same {
+      useExisting(same.exercise)
+      return
+    }
     let id = form.id ?? library.newExerciseId()
     form.id = id
     saving = true
