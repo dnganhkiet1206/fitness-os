@@ -54,6 +54,8 @@ struct MealPlansRuleTests {
     #expect(MealPlans.weekKcal(items) == 451)
     #expect(MealPlans.percent(351, target: 2200) == 16)
     #expect(MealPlans.percent(351, target: 0) == 0)
+    #expect(MealPlans.percent(.nan, target: 2200) == 0, "NUMERIC NaN không làm sập")
+    #expect(MealPlans.percent(.infinity, target: 2200) == 0)
   }
 
   /// Các bữa có món, theo `MEAL_ORDER`; bữa lạ không hiện.

@@ -26,7 +26,8 @@ public enum Grocery {
     /// `amountOf`: "400g" khi có gam, không thì "×3". Đây là chữ LƯU vào
     /// `grocery_items.quantity` (không theo ngôn ngữ); hiển thị qua `quantityLabel`.
     public var amount: String {
-      grams > 0 ? "\(Int(JS.round(grams)))g" : "×\(times)"
+      // Non-finite grams (from stored NUMERIC) fall back to "×n": `Int(.infinity)` traps.
+      grams > 0 && grams.isFinite ? "\(Int(JS.round(grams)))g" : "×\(times)"
     }
   }
 

@@ -75,6 +75,12 @@ public enum EdgeFunction {
     {
       return .rejected
     }
+    // An identical retry while the first call of the same operation is still
+    // running (server result recovery, 2026-12-12): nothing failed and nothing
+    // is overloaded — the answer is just not ready yet, so say "taking long,
+    // try again" rather than "AI overloaded" (Kiệt 24/10).
+    // Gửi trùng lúc lượt đầu còn chạy: không phải quá tải, chỉ là chưa xong.
+    if status == 409, message.contains("operation_in_progress") { return .timedOut }
     if status == 404 { return .notDeployed }
     if status == 401 || status == 403 { return .unauthorised }
     if status == 429 {

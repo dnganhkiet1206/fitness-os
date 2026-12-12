@@ -1,6 +1,7 @@
 import { callAI } from "../_shared/ai.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { aiGate, aiPayload, corsHeaders, json, opaque, postOnly, quotaExceeded, readJsonBody, readResponseTextCapped, markProviderOutcome, providerAttemptRecorder, releaseHandlerFailure, releaseProviderFailure, requireUser } from "../_shared/guard.ts";
+import { duplicateResponse, keepResult } from "../_shared/result_store.ts";
 import { cleanParse, readContext } from "./parse.ts";
 import { capPromptValue } from "../_shared/caps.ts";
 
@@ -62,7 +63,8 @@ serve(async (req) => {
     const gate = await aiGate(supabase, "ai-log-parse", userId, req, body);
     reservation = gate;
     if (gate.status === "denied") return quotaExceeded();
-    if (gate.status === "duplicate" || gate.status === "conflict") return json({ error: "duplicate_operation" }, 409);
+    // Identical retry: replay the kept result, or 409 (in progress / unrecoverable).
+    if (gate.status === "duplicate" || gate.status === "conflict") return await duplicateResponse(gate);
 
     providerDispatched = true;
     const outcome = await callAI({
@@ -90,7 +92,7 @@ serve(async (req) => {
     const data = await aiPayload(supabase, "ai-log-parse", res, gate);
     if (!data) return opaque(new Error("provider returned a non-JSON body"), "ai_incomplete", 502);
     const content = (data as { choices?: { message?: { content?: unknown } }[] })?.choices?.[0]?.message?.content;
-    return json(cleanParse(typeof content === "string" ? content : ""));
+    return await keepResult(gate, json(cleanParse(typeof content === "string" ? content : "")));
   } catch (e) {
     await releaseHandlerFailure(reservation, providerDispatched);
     console.error("ai-log-parse error:", e);
