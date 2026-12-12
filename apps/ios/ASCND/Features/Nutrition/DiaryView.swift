@@ -243,12 +243,28 @@ struct DayMealsSection: View {
   @State private var plan: TodayMealPlan?
   @State private var eatingPlan: String?
   @State private var planTick = 0
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+  /// Bữa của ngày đang hiện (rỗng khi chưa tải xong) — giá trị cho animation của danh sách.
+  private var shownMeals: [MealDiary.Meal] {
+    if case .ready(let meals) = book.phase { return meals }
+    return []
+  }
 
   var body: some View {
     VStack(spacing: DS.Spacing.md) {
       content
-      if let notice { undoBar(notice) }
+      if let notice {
+        undoBar(notice)
+          .transition(.move(edge: .bottom).combined(with: .opacity))
+      }
     }
+    // Xoá / hoàn tác / đổi khẩu phần (12/12, mượt như app Claude): trước đây hàng biến mất và
+    // các hàng dưới nhảy lên một cái, thanh "Hoàn tác" bật ra. Nay hàng mờ đi, hàng dưới trượt
+    // lên bằng lò xo `standard`, số tổng cuộn theo. Chỉ theo đúng hai giá trị này — không có
+    // animation ẩn trên cả khối. Giảm chuyển động: đổi tức thì.
+    .animation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion), value: shownMeals)
+    .animation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion), value: notice)
     .task(id: "\(book.userId)|\(book.date)|\(planTick)") {
       plan = slots && book.isToday ? await TodayMealPlan.load(services, userId: book.userId) : nil
     }

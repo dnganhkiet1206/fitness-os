@@ -31,8 +31,9 @@ struct EatAgainSection: View {
   private var motion: Animation? { DSMotion.animation(.snappy, reduceMotion: reduceMotion) }
   /// ✓ mờ dần; Giảm chuyển động thì chỉ đổi, không mờ dần.
   private var fade: Animation? { DSMotion.animation(.easeOut(duration: 0.6), reduceMotion: reduceMotion) }
-  /// Khung giữ chỗ nhường cho hàng thật.
-  private var reveal: Animation? { DSMotion.animation(.easeOut(duration: 0.2), reduceMotion: reduceMotion) }
+  /// Khung giữ chỗ nhường cho hàng thật — token lò xo `fastState` (0,2 s như cũ; 12/12 thay
+  /// `easeOut` viết tay để khối cao lên cùng nhịp với phần còn lại của app).
+  private var reveal: Animation? { DSMotion.animation(DSMotion.fastState, reduceMotion: reduceMotion) }
   /// Chữ mẫu của khung giữ chỗ — luôn bị `redacted` che, không ai đọc được, chỉ để hàng mờ cao đúng
   /// bằng hàng thật (không phải chữ hiện cho người dùng nên không cần dịch).
   private static let sampleTitle = "Bữa tối"

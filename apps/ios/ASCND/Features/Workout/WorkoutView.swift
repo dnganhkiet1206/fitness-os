@@ -390,6 +390,7 @@ public struct WorkoutView: View {
             .padding(.horizontal, 4)
           if let timer = restTimer {
             RestStrip(timer: timer, onAdjust: onAdjustRest, onSkip: onSkipRest, onSetPaused: onSetRestPaused)
+              .transition(.move(edge: .top).combined(with: .opacity))
           }
           ForEach(exerciseGroups, id: \.key) { group in
             exerciseCard(group, next: next)
@@ -402,6 +403,10 @@ public struct WorkoutView: View {
       .padding(DS.Spacing.md)
       .animation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion), value: editingKey)
       .animation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion), value: controller.progress.done)
+      // Thêm / bỏ bài, thêm set, đổi thứ tự bài và dải nghỉ hiện / ẩn (12/12, mượt như app
+      // Claude): trước đây thẻ dưới nhảy một cái; nay trượt bằng lò xo `standard`.
+      .animation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion), value: controller.rows.map(\.key))
+      .animation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion), value: restTimer == nil)
     }
     .scrollDismissesKeyboard(.interactively)
   }
