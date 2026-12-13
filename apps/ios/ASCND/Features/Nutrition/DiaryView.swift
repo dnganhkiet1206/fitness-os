@@ -61,6 +61,8 @@ struct DiaryView: View {
       }
       .padding(DS.Spacing.md)
     }
+    // Popup "Đã xoá · Hoàn tác" có đếm ngược (Kiệt 13/12) nổi ở đáy màn.
+    .undoToastHost()
     .ascndPage()
     .refreshable { await book.load() }
     .task(id: book.date) { await book.load() }
@@ -234,6 +236,8 @@ struct DayMealsSection: View {
   @State private var pendingGroup: MealDiary.Group?
   @State private var undo: [DeletedMealItem] = []
   @State private var notice: String?
+  /// Mỗi lần báo mới một id: popup đếm lại từ đầu.
+  @State private var noticeId = UUID()
   @State private var error: String?
   @State private var logging: LogMealRequest?
   /// Bản ghi bữa đã đăng lên Cộng đồng; `nil` = chưa biết (chưa hiện lối chia sẻ).
@@ -258,8 +262,15 @@ struct DayMealsSection: View {
   var body: some View {
     VStack(spacing: DS.Spacing.md) {
       content
-      if let notice { undoBar(notice) }
     }
+    // "Đã xoá · Hoàn tác" là popup nổi có đếm ngược, không còn là thẻ nằm giữa trang (Kiệt 13/12);
+    // màn chứa vẽ nó (`undoToastHost`).
+    .preference(key: UndoToastKey.self, value: notice.map { text in
+      UndoToast(
+        id: noticeId, text: text,
+        undo: undo.isEmpty ? nil : { Task { await restore() } },
+        expire: { clearNotice() })
+    })
     .task(id: "\(book.userId)|\(book.date)|\(planTick)") {
       plan = slots && book.isToday ? await TodayMealPlan.load(services, userId: book.userId) : nil
     }
@@ -501,7 +512,8 @@ struct DayMealsSection: View {
       items = fresh.items.filter { $0.entryId == entryId }
     }
     guard !items.isEmpty else { return }
-    await delete(items)
+    // Không popup "Hoàn tác" (Kiệt 13/12): ở khung bữa, chạm lại hàng là ghi lại.
+    await delete(items, quiet: true)
   }
 
   /// Bữa quen gần nhất của khung (có năng lượng thật — bữa chỉ có nước 0 kcal không phải "bữa để ăn
@@ -545,29 +557,18 @@ struct DayMealsSection: View {
     }
   }
 
-  private func undoBar(_ text: String) -> some View {
-    HStack {
-      Text(verbatim: text).font(DS.TextStyle.footnote)
-      Spacer()
-      if !undo.isEmpty {
-        Button(String(localized: "diary.undo")) { Task { await restore() } }
-          .font(DS.TextStyle.footnote.weight(.semibold))
-          .frame(minHeight: 44)
-          .disabled(book.busy)
-      }
-    }
-    .padding(.horizontal, DS.Spacing.md)
-    .background(DS.Color.card.swiftUI, in: RoundedRectangle(cornerRadius: DS.Radius.md))
-  }
-
   // MARK: - Lệnh
 
-  private func delete(_ items: [MealDiary.Item]) async {
+  private func delete(_ items: [MealDiary.Item], quiet: Bool = false) async {
     clearNotice()
     let outcome = await book.delete(items, online: services.sync.online)
     if case .done(let snaps) = outcome {
-      undo = snaps
-      say(String(localized: "diary.deleted"))
+      if quiet {
+        AccessibilityNotification.Announcement(String(localized: "diary.deleted")).post()
+      } else {
+        undo = snaps
+        say(String(localized: "diary.deleted"))
+      }
       onChanged()
     } else {
       report(outcome)
@@ -600,6 +601,7 @@ struct DayMealsSection: View {
   }
 
   private func say(_ text: String) {
+    noticeId = UUID()
     notice = text
     AccessibilityNotification.Announcement(text).post()
   }
@@ -1076,5 +1078,100 @@ private struct PlanTag: View {
       .foregroundStyle(DS.Color.metricOrangeGraphic.swiftUI)
       .padding(.horizontal, 6).padding(.vertical, 2)
       .background(DS.Color.metricOrangeGraphic.swiftUI.opacity(0.12), in: Capsule())
+  }
+}
+
+/// A transient "Deleted · Undo" message that a nested view raises and the screen draws as a
+/// floating pop-up with a countdown bar; it closes itself when the countdown ends.
+///
+/// Popup "Đã xoá · Hoàn tác" (Kiệt 13/12: "thẻ undo này phải là thẻ pop up và có cool down"): khung
+/// bữa nằm trong cuộn của màn, nên nó chỉ báo lên (`UndoToastKey`), màn chứa vẽ popup ở đáy.
+struct UndoToast: Equatable {
+  let id: UUID
+  let text: String
+  /// `nil` = chỉ báo, không có nút Hoàn tác.
+  let undo: (@MainActor () -> Void)?
+  /// Hết giờ (hay đã bấm Hoàn tác): bên báo xoá lời báo.
+  let expire: @MainActor () -> Void
+
+  static func == (a: UndoToast, b: UndoToast) -> Bool { a.id == b.id && a.text == b.text && (a.undo == nil) == (b.undo == nil) }
+}
+
+struct UndoToastKey: PreferenceKey {
+  static var defaultValue: UndoToast? { nil }
+  static func reduce(value: inout UndoToast?, nextValue: () -> UndoToast?) { value = value ?? nextValue() }
+}
+
+extension View {
+  /// Vẽ popup "Hoàn tác" mà nội dung bên trong báo lên, nổi ở đáy màn (trên thanh tab).
+  func undoToastHost(bottom: CGFloat = 96) -> some View {
+    overlayPreferenceValue(UndoToastKey.self, alignment: .bottom) { toast in
+      if let toast {
+        UndoToastView(toast: toast)
+          .id(toast.id)
+          .padding(.horizontal, DS.Spacing.md)
+          .padding(.bottom, bottom)
+          .transition(.move(edge: .bottom).combined(with: .opacity))
+      }
+    }
+  }
+}
+
+private struct UndoToastView: View {
+  let toast: UndoToast
+  /// Popup tự đóng sau bấy nhiêu giây.
+  static let lifetime: Double = 5
+  @State private var left: CGFloat = 1
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  /// VoiceOver: cần thêm thời gian để tới nút Hoàn tác.
+  @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+  private var lifetime: Double { voiceOver ? Self.lifetime * 3 : Self.lifetime }
+
+  var body: some View {
+    HStack(spacing: DS.Spacing.sm) {
+      Text(verbatim: toast.text)
+        .font(DS.TextStyle.footnote.weight(.semibold))
+        .foregroundStyle(DS.Color.foreground.swiftUI)
+      Spacer(minLength: 0)
+      if let undo = toast.undo {
+        Button {
+          undo()
+        } label: {
+          Text(String(localized: "diary.undo"))
+            .font(DS.TextStyle.footnote.weight(.bold))
+            .foregroundStyle(MascotRoomView.signalColor(.meal))
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+      }
+    }
+    .padding(.horizontal, DS.Spacing.md)
+    .frame(minHeight: 52)
+    // Thanh đếm ngược ở đáy popup: co dần về trái tới lúc tự đóng.
+    .overlay(alignment: .bottomLeading) {
+      GeometryReader { g in
+        Capsule().fill(MascotRoomView.signalColor(.meal))
+          .frame(width: g.size.width * left, height: 3)
+          .frame(maxHeight: .infinity, alignment: .bottom)
+      }
+      .padding(.horizontal, DS.Spacing.md)
+      .padding(.bottom, 4)
+      .accessibilityHidden(true)
+    }
+    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous))
+    .overlay(RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous)
+      .strokeBorder(DS.Color.foreground.swiftUI.opacity(0.1), lineWidth: 0.75))
+    .shadow(color: .black.opacity(0.25), radius: 12, y: 4)
+    .accessibilityElement(children: .contain)
+    .onAppear {
+      left = 1
+      withAnimation(reduceMotion ? nil : .linear(duration: lifetime)) { left = 0 }
+    }
+    .task(id: toast.id) {
+      try? await Task.sleep(for: .seconds(lifetime))
+      guard !Task.isCancelled else { return }
+      toast.expire()
+    }
   }
 }

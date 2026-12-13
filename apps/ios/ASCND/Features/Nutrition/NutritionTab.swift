@@ -69,6 +69,8 @@ struct NutritionTab: View {
       // mỗi lần ghi.
       // Độ cuộn mà hàng nút bắt đầu ghim: lề trên + tiêu đề + khoảng cách.
       .performanceScrollSync(pin: titleHeight > 0 ? DS.Spacing.md * 2 + titleHeight : 0)
+      // Popup "Đã xoá · Hoàn tác" có đếm ngược (Kiệt 13/12) nổi trên thanh tab, không nằm giữa trang.
+      .undoToastHost()
       .refreshable { await refreshAll() }
       // Gốc của stack: chạy cả khi quay lại từ Nhật ký / Ghi bữa, không chỉ khi
       // đổi tab — số của hôm nay đổi ở những màn ấy.
