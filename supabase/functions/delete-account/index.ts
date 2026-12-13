@@ -77,7 +77,12 @@ import { recentStrongSignIn } from "../_shared/reauth.ts";
  * runs again.
  */
 
-const BUCKET = "progress-photos";
+/**
+ * Buckets with one folder per user, emptied before the auth row goes. Progress photos, and the
+ * screenshots attached to in-app feedback (`20261213090000_app_feedback.sql`, Kiệt 13/12/2026):
+ * a report is deleted with the account by cascade, so its screenshot must not outlive it.
+ */
+const BUCKETS = ["progress-photos", "feedback"];
 /** Largest delete-account body that is parsed at all (SEC-13). The one field
     it may carry, an Apple authorization code, is a few hundred bytes. */
 const MAX_BODY_BYTES = 4096;
@@ -170,27 +175,29 @@ serve(async (req) => {
       hundred, which would look identical from the outside and leave the rest
       behind for ever.
     */
-    for (;;) {
-      const { data: files, error: listErr } = await admin.storage
-        .from(BUCKET)
-        .list(userId, { limit: 100 });
-      if (listErr) {
-        console.error("storage list failed", listErr.message);
-        return json({ error: "Could not read stored files", partial: destroyedSomething }, 500);
-      }
-      if (!files || files.length === 0) break;
+    for (const bucket of BUCKETS) {
+      for (;;) {
+        const { data: files, error: listErr } = await admin.storage
+          .from(bucket)
+          .list(userId, { limit: 100 });
+        if (listErr) {
+          console.error("storage list failed", listErr.message);
+          return json({ error: "Could not read stored files", partial: destroyedSomething }, 500);
+        }
+        if (!files || files.length === 0) break;
 
-      const { error: rmErr } = await admin.storage
-        .from(BUCKET)
-        .remove(files.map((f) => `${userId}/${f.name}`));
-      if (rmErr) {
-        console.error("storage remove failed", rmErr.message);
-        /* A failed batch is not a clean one: `remove` deletes what it can and
-           reports the first problem, so some of these may already be gone. */
-        return json({ error: "Could not delete stored files", partial: true }, 500);
+        const { error: rmErr } = await admin.storage
+          .from(bucket)
+          .remove(files.map((f) => `${userId}/${f.name}`));
+        if (rmErr) {
+          console.error("storage remove failed", rmErr.message);
+          /* A failed batch is not a clean one: `remove` deletes what it can and
+             reports the first problem, so some of these may already be gone. */
+          return json({ error: "Could not delete stored files", partial: true }, 500);
+        }
+        destroyedSomething = true;
+        if (files.length < 100) break;
       }
-      destroyedSomething = true;
-      if (files.length < 100) break;
     }
 
     /* Everything else goes with the auth row, through the cascades. */

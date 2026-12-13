@@ -55,6 +55,7 @@ public struct SettingsView: View {
   /// Khoá Face ID (#527 mục 7) — có trong app thật; preview không có thì ẩn.
   @Environment(AppLockController.self) private var lock: AppLockController?
   @AppStorage(KoaSound.offKey) private var koaSoundOff = false
+  @AppStorage(FeedbackCenter.shakeOffKey) private var feedbackShakeOff = false
   @State private var passwordChanged = false
   @Environment(\.dismiss) private var dismiss
   /// Luồng xoá tài khoản (SEC-06) — state sống ở `AppServices`, không ở đây: trang này bị
@@ -332,6 +333,24 @@ public struct SettingsView: View {
               Label(String(localized: "settings.passwordChanged"), systemImage: "checkmark.circle.fill")
                 .foregroundStyle(DS.Color.readinessGreen.swiftUI)
             }
+          }
+        }
+
+        // Góp ý (Kiệt 13/12, mock ④): một hàng mở form (không ảnh — đang ở Cài đặt) và công tắc lắc máy.
+        if account != nil, let services {
+          Section {
+            Button {
+              services.feedback.open(services: services, screen: "settings", screenshot: false)
+            } label: {
+              Label(String(localized: "feedback.settings.row"), systemImage: "bubble.left.and.exclamationmark.bubble.right")
+                .foregroundStyle(DS.Color.foreground.swiftUI)
+            }
+            .accessibilityIdentifier("settings.feedback")
+            Toggle(isOn: Binding(get: { !feedbackShakeOff }, set: { feedbackShakeOff = !$0 })) {
+              Label(String(localized: "feedback.settings.shake"), systemImage: "iphone.radiowaves.left.and.right")
+            }
+            .accessibilityIdentifier("settings.feedbackShake")
+            .dsHaptic(.toggle, trigger: feedbackShakeOff)
           }
         }
 

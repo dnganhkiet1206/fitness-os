@@ -63,7 +63,8 @@ INSERT INTO owned VALUES
   ('apple_transaction_ownership', '', 38, 'sổ ownership Apple: chỉ service role/RPC, client không đọc/ghi — B3'),
   ('ai_credit_reservations', 'S', 39, 'reservation credits: server ghi — D.2-A'),
   ('ai_credit_ledger', 'S', 40, 'sổ credits: server ghi — D.2-A'),
-  ('ai_credit_provider_attempts', '', 41, 'provider attempt evidence: chỉ service role/RPC — PR A');
+  ('ai_credit_provider_attempts', '', 41, 'provider attempt evidence: chỉ service role/RPC — PR A'),
+  ('app_feedback', 'SI', 42, 'góp ý trong app: chủ gửi và đọc; trạng thái do admin đổi qua RPC — 20261213090000');
 -- Bảng không có user_id: quyền đi qua dòng cha.
 CREATE TEMP TABLE kids (tbl text PRIMARY KEY, fk text NOT NULL, parent text NOT NULL);
 INSERT INTO kids VALUES
@@ -122,6 +123,8 @@ BEGIN
         WHEN 'ai_credit_reservations.status' THEN quote_literal('reserved')
         WHEN 'ai_credit_ledger.event_type' THEN quote_literal('reserved')
         WHEN 'ai_credit_ledger.amount_tokens' THEN '0'
+        WHEN 'app_feedback.kind' THEN quote_literal('problem')
+        WHEN 'app_feedback.message' THEN quote_literal('Số calo hiện sai')
         ELSE NULL END;
       IF v IS NULL AND c.udt_name = 'uuid' THEN
         -- Khoá ngoại NOT NULL: dòng cha CÙNG chủ (id tất định của nó).
