@@ -363,7 +363,10 @@ struct DayMealsSection: View {
   /// biên dịch không kiểm kiểu kịp).
   private var toast: UndoToast? {
     guard let notice else { return nil }
-    let restoreAction: (@MainActor () -> Void)? = undo.isEmpty ? nil : { _ = Task { await restore() } }
+    var restoreAction: (@MainActor () -> Void)?
+    if !undo.isEmpty {
+      restoreAction = { Task { await restore() } }
+    }
     return UndoToast(id: noticeId, text: notice, undo: restoreAction, expire: { clearNotice() })
   }
 
