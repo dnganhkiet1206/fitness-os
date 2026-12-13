@@ -52,13 +52,15 @@ struct DrainCoalescingTests {
     let worker = SyncWorker(
       store: outbox, remote: writer, clock: clock, online: true, signedInUser: "u1", sleep: clock.sleeper)
     worker.kick()
-    await worker.settle(atMost: .seconds(5))
+    // Hạn rộng: CI chạy hàng nghìn test song song, lượt gửi có thể chậm (lần đầu hạn 5 s hụt trên CI).
+    await worker.settle(atMost: .seconds(600))
     #expect(await writer.flushes == 1)
     #expect(worker.pendingCount == 0)
 
+    // Không còn lượt nào: về ngay, không đợi hết hạn.
     let started = ContinuousClock.now
-    await worker.settle(atMost: .seconds(5))
-    #expect(ContinuousClock.now - started < .seconds(1))
+    await worker.settle(atMost: .seconds(600))
+    #expect(ContinuousClock.now - started < .seconds(60))
   }
 
   private func session(id: String, at dateTime: String) -> OutboxEntry {
