@@ -265,12 +265,7 @@ struct DayMealsSection: View {
     }
     // "Đã xoá · Hoàn tác" là popup nổi có đếm ngược, không còn là thẻ nằm giữa trang (Kiệt 13/12);
     // màn chứa vẽ nó (`undoToastHost`).
-    .preference(key: UndoToastKey.self, value: notice.map { text in
-      UndoToast(
-        id: noticeId, text: text,
-        undo: undo.isEmpty ? nil : { Task { await restore() } },
-        expire: { clearNotice() })
-    })
+    .preference(key: UndoToastKey.self, value: toast)
     .task(id: "\(book.userId)|\(book.date)|\(planTick)") {
       plan = slots && book.isToday ? await TodayMealPlan.load(services, userId: book.userId) : nil
     }
@@ -362,6 +357,14 @@ struct DayMealsSection: View {
     ) {
       Button(String(localized: "common.cancel"), role: .cancel) {}
     }
+  }
+
+  /// Lời báo đang hiện, thành popup cho màn chứa vẽ (tách khỏi `body`: chuỗi modifier dài làm trình
+  /// biên dịch không kiểm kiểu kịp).
+  private var toast: UndoToast? {
+    guard let notice else { return nil }
+    let restoreAction: (@MainActor () -> Void)? = undo.isEmpty ? nil : { Task { await restore() } }
+    return UndoToast(id: noticeId, text: notice, undo: restoreAction, expire: { clearNotice() })
   }
 
   // MARK: - Nội dung
