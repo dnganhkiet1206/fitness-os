@@ -176,6 +176,23 @@ public final class SyncWorker {
     while let d = drain { await d.value }
   }
 
+  /// Waits for the running drain to finish, but gives up after `limit`.
+  ///
+  /// A drain removes each entry from the queue as soon as the server accepts it, while the
+  /// end-of-drain work (rebuilding `daily_logs`) runs only when the whole drain is done. Screens
+  /// that re-read `daily_logs` when `pendingCount` drops call this first, so they do not read the
+  /// gap between "sent" and "rebuilt". The limit keeps a drain that is backing off on a failing
+  /// entry from holding the screen's re-read for minutes.
+  ///
+  /// Đợi lượt gửi xong, tối đa `limit`: màn đọc `daily_logs` khi hàng đợi vơi gọi trước khi đọc,
+  /// để không rơi vào khe "đã gửi, chưa dựng lại" (Kiệt 13/12: vòng calo nhảy hai lần).
+  public func settle(atMost limit: Duration) async {
+    let deadline = ContinuousClock.now + limit
+    while drain != nil, ContinuousClock.now < deadline {
+      try? await Task.sleep(for: .milliseconds(50))
+    }
+  }
+
   /// Phiên kết thúc: dừng vòng và ĐỖ hàng đợi (round 3, AUD-06; #241 (b)) —
   /// không xoá gì trên đĩa. Bản ghi được gửi khi chính chủ đăng nhập lại.
   /// Bước đã xong mà chưa kịp ghi xuống đĩa thì ghi nốt, để lần sau không gửi

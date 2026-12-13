@@ -249,6 +249,10 @@ struct DayMealsSection: View {
   @State private var flashTurn = 0
   /// Khung đang huỷ lần ghi gần nhất (chạm vòng biểu tượng).
   @State private var undoingSlot: String?
+  /// Bữa quen gần đây (Kiệt 13/12: gộp "Ghi nhanh bữa quen" vào đây) — chỉ dùng ở tab, hôm nay.
+  @State private var usual: MealLogger?
+  /// Khung đang ghi bữa quen (một chạm một lần).
+  @State private var eatingUsual: String?
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
@@ -258,6 +262,15 @@ struct DayMealsSection: View {
     }
     .task(id: "\(book.userId)|\(book.date)|\(planTick)") {
       plan = slots && book.isToday ? await TodayMealPlan.load(services, userId: book.userId) : nil
+    }
+    .task(id: "\(book.userId)|\(book.date)") {
+      guard slots, book.isToday else {
+        usual = nil
+        return
+      }
+      let l = services.makeMealLogger(userId: book.userId, date: nil, mealType: nil)
+      await l?.loadRecents()
+      usual = l
     }
     // Bữa hôm nay đổi (ghi ở đâu cũng vậy) → đọc lại kế hoạch: bữa vừa ghi theo
     // kế hoạch có nhãn, bữa dự kiến đã ăn thôi hiện.
@@ -286,6 +299,9 @@ struct DayMealsSection: View {
     .onChange(of: services.sync.pendingCount) { old, new in
       if new < old {
         Task {
+          // Đợi hết lượt gửi: bản ghi rời hàng đợi NGAY khi server nhận, còn `daily_logs` chỉ dựng lại
+          // cuối lượt — đọc ngay thì rơi vào khe "đã gửi, chưa dựng", vòng calo tụt rồi nhảy lại (Kiệt 13/12).
+          await services.sync.settle(atMost: .seconds(5))
           await book.load()
           onChanged()
         }
@@ -432,6 +448,11 @@ struct DayMealsSection: View {
             type: type, items: plan.planned(type), busy: eatingPlan == type,
             onEat: { Task { await eatPlanned(type) } },
             onLog: { logging = LogMealRequest(mealType: type) })
+        } else if let meal = usualMeal(type) {
+          UsualSlotRow(
+            type: type, meal: meal, busy: eatingUsual == type,
+            onEat: { Task { await eatUsual(meal) } },
+            onLog: { logging = LogMealRequest(mealType: type) })
         } else {
           EmptySlotRow(type: type) { logging = LogMealRequest(mealType: type) }
         }
@@ -481,6 +502,31 @@ struct DayMealsSection: View {
     }
     guard !items.isEmpty else { return }
     await delete(items)
+  }
+
+  /// Bữa quen gần nhất của khung (có năng lượng thật — bữa chỉ có nước 0 kcal không phải "bữa để ăn
+  /// lại", 16/10).
+  private func usualMeal(_ type: String) -> MealLog.RecentMeal? {
+    usual?.recentMeals.first { $0.mealType == type && $0.kcal > 0 }
+  }
+
+  /// Ghi lại bữa quen của khung, một chạm (như hàng "Ghi nhanh bữa quen" cũ). Ghi xong khung thành
+  /// khung đã có món; chạm vòng biểu tượng để huỷ, như mọi khung đã ghi.
+  private func eatUsual(_ meal: MealLog.RecentMeal) async {
+    guard let usual, eatingUsual == nil, !usual.saving else { return }
+    eatingUsual = meal.mealType
+    defer { eatingUsual = nil }
+    usual.startNext()
+    usual.repeatMeal(meal, keepingType: true)
+    if case .queued = await usual.save(online: services.sync.online) {
+      usual.startNext()
+      Telemetry.capture(.eatAgainUsed)
+      AccessibilityNotification.Announcement(String(localized: "quicklog.again.done")).post()
+      await book.load()
+      onChanged()
+    } else {
+      error = String(localized: "async.error.generic")
+    }
   }
 
   /// "Ăn đúng kế hoạch": bữa dự kiến thành bữa hôm nay, một chạm.
@@ -967,6 +1013,57 @@ private struct PlannedSlotRow: View {
     }
     .accessibilityLabel(Text(String(localized: "plan.eat.a11y \(DiaryView.mealName(type))")))
     .accessibilityValue(Text(verbatim: "\(names) · \(DiaryView.whole(kcal)) kcal"))
+    .accessibilityAction(named: Text(String(localized: "diary.addMeal"))) { onLog() }
+  }
+}
+
+/// Empty meal slot with no plan for today, showing the user's usual meal for that slot (the most
+/// recent one): one tap logs it again; long-press logs something else.
+///
+/// Khung còn trống, không có kế hoạch, nhưng có bữa quen của khung (Kiệt 13/12: gộp "Ghi nhanh bữa
+/// quen" vào "Bữa ăn hôm nay"): hiện bữa ấy, chạm cả hàng để ghi lại. Ghi bữa khác: nhấn giữ.
+private struct UsualSlotRow: View {
+  let type: String
+  let meal: MealLog.RecentMeal
+  let busy: Bool
+  let onEat: () -> Void
+  let onLog: () -> Void
+
+  private var names: String { meal.foods.map { $0.food.name }.formatted(.list(type: .and).locale(.app)) }
+
+  var body: some View {
+    Button(action: onEat) {
+      HStack(spacing: 12) {
+        MealSlotGlyph(type: type, filled: false, flash: busy)
+        VStack(alignment: .leading, spacing: 2) {
+          Text(verbatim: DiaryView.mealName(type)).font(.system(size: 17, weight: .semibold))
+            .foregroundStyle(DS.Color.foreground.swiftUI)
+            .lineLimit(1)
+          Text(verbatim: names)
+            .font(DS.TextStyle.footnote)
+            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+            .lineLimit(1)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        Text(verbatim: "\(DiaryView.whole(meal.kcal)) kcal")
+          .font(.system(size: 15, weight: .semibold).monospacedDigit())
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+          .lineLimit(1)
+          .fixedSize()
+      }
+      .padding(.horizontal, DS.Spacing.md)
+      .padding(.vertical, 10)
+      .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(TodayPressStyle(scale: 0.98))
+    .disabled(busy)
+    .contextMenu {
+      Button(action: onLog) { Label(String(localized: "diary.addMeal"), systemImage: "plus") }
+    }
+    .accessibilityIdentifier("nutrition.usual.\(type)")
+    .accessibilityLabel(Text("quicklog.again.a11y \(DiaryView.mealName(type)) \(DiaryView.whole(meal.kcal))"))
+    .accessibilityValue(Text(verbatim: names))
     .accessibilityAction(named: Text(String(localized: "diary.addMeal"))) { onLog() }
   }
 }

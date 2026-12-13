@@ -41,6 +41,26 @@ struct DrainCoalescingTests {
     #expect(await store.selects.filter { $0.table == "streak_freezes" }.count == 1)
   }
 
+  /// `settle(atMost:)` (13/12): màn đọc `daily_logs` khi hàng đợi vơi đợi tới khi việc cuối lượt
+  /// (dựng lại ngày) xong — không đọc khe "đã gửi, chưa dựng"; hàng đợi trống thì về ngay.
+  @Test func boundedSettleWaitsForEndOfDrainWork() async {
+    let store = DrainCountingStore()
+    let writer = DrainFlushWriter(
+      store: store, clock: FixedWallClock(iso8601: "2026-10-05T10:00:00Z"), now: Self.now, tz: Self.utc)
+    let outbox = InMemoryOutboxStore([session(id: "today-0", at: "2026-10-05T08:00:00.000Z")])
+    let clock = ManualClock()
+    let worker = SyncWorker(
+      store: outbox, remote: writer, clock: clock, online: true, signedInUser: "u1", sleep: clock.sleeper)
+    worker.kick()
+    await worker.settle(atMost: .seconds(5))
+    #expect(await writer.flushes == 1)
+    #expect(worker.pendingCount == 0)
+
+    let started = ContinuousClock.now
+    await worker.settle(atMost: .seconds(5))
+    #expect(ContinuousClock.now - started < .seconds(1))
+  }
+
   private func session(id: String, at dateTime: String) -> OutboxEntry {
     OutboxEntry(
       id: id, userId: "u1", kind: WorkoutSessionRecord.outboxKind,
