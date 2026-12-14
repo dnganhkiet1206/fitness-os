@@ -41527,6 +41527,75 @@
         }
       }
     },
+    "water.custom.after %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After adding: %1$@ / %2$@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sau khi thêm: %1$@ / %2$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Después de añadir: %1$@ / %2$@"
+          }
+        }
+      }
+    },
+    "water.custom.step %lld %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adjust by %1$lld %2$@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chỉnh từng %1$lld %2$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajustar de %1$lld %2$@"
+          }
+        }
+      }
+    },
+    "water.custom.add %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add %1$@ %2$@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thêm %1$@ %2$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir %1$@ %2$@"
+          }
+        }
+      }
+    },
     "water.tooMuch %@": {
       "extractionState": "manual",
       "localizations": {
@@ -42108,19 +42177,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Add your stack in the web app — the checklist syncs here"
+            "value": "Tap + to add what you take every day, then tick it off each day."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Thêm stack của bạn trên bản web — checklist sẽ đồng bộ về đây"
+            "value": "Bấm + để thêm thứ bạn uống hằng ngày, rồi đánh dấu mỗi ngày."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Añade tu stack en la app web — la lista se sincroniza aquí"
+            "value": "Toca + para añadir lo que tomas a diario y márcalo cada día."
           }
         }
       }
@@ -45305,19 +45374,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Auto-calc (%@)"
+            "value": "From macros: %@"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tự tính (%@)"
+            "value": "Theo macro: %@"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Autocalcular (%@)"
+            "value": "Según macros: %@"
           }
         }
       }
@@ -51758,6 +51827,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lista de compras"
+          }
+        }
+      }
+    },
+    "grocery.section.toBuy %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To buy · %lld"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cần mua · %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Por comprar · %lld"
+          }
+        }
+      }
+    },
+    "grocery.section.bought %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bought · %lld"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã mua · %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comprado · %lld"
           }
         }
       }

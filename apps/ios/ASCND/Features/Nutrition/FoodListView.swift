@@ -261,68 +261,61 @@ struct FoodEditorView: View {
   var body: some View {
     NavigationStack {
       ScrollView {
+        // Kiệt duyệt mock 14/12: hàng iOS (nhãn trái, số phải), calo to ở đầu thẻ, ba macro một
+        // hàng có thanh % theo màu macro của app (đạm hồng, tinh bột cam, béo vàng, xơ xanh lá);
+        // Lưu ở thanh trên; Xoá là chữ đỏ ở cuối, xa nút Lưu.
         VStack(alignment: .leading, spacing: DS.Spacing.md) {
-          field(String(localized: "foods.name"), $form.name, prompt: String(localized: "foods.name.placeholder"))
+          FormGroup {
+            FormTextRow(label: String(localized: "foods.name"), text: $form.name, prompt: String(localized: "foods.name.placeholder"))
+            FormDivider()
+            FormTextRow(label: String(localized: "foods.brand"), text: $form.brand, prompt: String(localized: "foods.brand.placeholder"))
+            FormDivider()
+            FormNumberRow(label: String(localized: "foods.serving"), text: digits($form.serving), unit: "g")
+          }
           if let duplicate { duplicateBox(duplicate) }
-          field(String(localized: "foods.brand"), $form.brand, prompt: String(localized: "foods.brand.placeholder"))
-          number(String(localized: "foods.serving"), $form.serving, unit: "g", bounds: nil)
-          DSCard {
-            VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-              HStack(alignment: .bottom, spacing: DS.Spacing.sm) {
-                number(String(localized: "foods.calories"), $form.kcal, unit: "kcal", bounds: MealLog.kcalBounds)
-                Button {
-                  form.kcal = String(Int(form.calcKcal))
-                } label: {
-                  Text(String(localized: "foods.autoCalc \(DiaryView.whole(form.calcKcal))"))
-                    .font(DS.TextStyle.footnote.weight(.semibold))
-                    .padding(.horizontal, DS.Spacing.sm)
-                    .frame(minHeight: 44)
-                    .background(DS.Color.muted.swiftUI, in: RoundedRectangle(cornerRadius: DS.Radius.sm))
-                }
-                .buttonStyle(.plain)
-              }
-              let pct = form.macroPercents
-              number(String(localized: "logMeal.protein") + " · \(DiaryView.whole(pct.protein))%", $form.protein, unit: "g", bounds: MealLog.macroBounds)
-              number(String(localized: "logMeal.carbs") + " · \(DiaryView.whole(pct.carbs))%", $form.carbs, unit: "g", bounds: MealLog.macroBounds)
-              number(String(localized: "logMeal.fat") + " · \(DiaryView.whole(pct.fat))%", $form.fat, unit: "g", bounds: MealLog.macroBounds)
-              number(String(localized: "foods.fiber"), $form.fiber, unit: "g", bounds: MealLog.macroBounds)
-            }
+          energyCard
+          FormGroup {
+            FormNumberRow(
+              label: String(localized: "foods.fiber"), text: digits($form.fiber), unit: "g",
+              tint: NutritionTodayCard.Macro.fiber.tint, bad: out(form.fiber, MealLog.macroBounds))
           }
           if form.hasFieldErrors {
             Text(String(localized: "foods.outOfRange"))
               .font(DS.TextStyle.footnote)
               .foregroundStyle(DS.Color.destructive.swiftUI)
           }
-          HStack(spacing: DS.Spacing.sm) {
-            if food != nil {
-              Button(role: .destructive) { confirmDelete = true } label: {
-                Text(String(localized: "foods.delete"))
-                  .font(DS.TextStyle.footnote.weight(.semibold))
-                  .frame(maxWidth: .infinity, minHeight: 44)
-                  .contentShape(Rectangle())
-              }
-              .buttonStyle(.plain)
-              .foregroundStyle(DS.Color.destructive.swiftUI)
-              .disabled(book.busy)
+          if food != nil {
+            Button(role: .destructive) { confirmDelete = true } label: {
+              Text(String(localized: "foods.delete"))
+                .font(DS.TextStyle.footnote.weight(.semibold))
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .contentShape(Rectangle())
             }
-            if let same = duplicate, same.identical {
-              // Đã có món này: nút chính mở món có sẵn, không lưu bản thứ hai.
-              DSButton(String(localized: "foods.dup.open")) { openExisting(same.item) }
-            } else {
-              DSButton(String(localized: "common.save")) { Task { await save() } }
-                .disabled(!form.canSave || book.busy)
-                .opacity(form.canSave && !book.busy ? 1 : 0.5)
-            }
+            .buttonStyle(.plain)
+            .foregroundStyle(DS.Color.destructive.swiftUI)
+            .disabled(book.busy)
+            .padding(.top, DS.Spacing.sm)
           }
         }
         .padding(DS.Spacing.md)
       }
+      .scrollDismissesKeyboard(.interactively)
       .ascndPage()
       .navigationTitle(food == nil ? String(localized: "foods.addTitle") : String(localized: "foods.editTitle"))
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
           Button(String(localized: "common.cancel")) { dismiss() }
+        }
+        ToolbarItem(placement: .confirmationAction) {
+          if let same = duplicate, same.identical {
+            // Đã có món này: nút chính mở món có sẵn, không lưu bản thứ hai.
+            Button(String(localized: "foods.dup.open")) { openExisting(same.item) }
+          } else {
+            Button(String(localized: "common.save")) { Task { await save() } }
+              .fontWeight(.semibold)
+              .disabled(!form.canSave || book.busy)
+          }
         }
       }
       .alert(
@@ -374,43 +367,98 @@ struct FoodEditorView: View {
     .transition(.opacity)
   }
 
-  private func field(_ label: String, _ text: Binding<String>, prompt: String) -> some View {
-    VStack(alignment: .leading, spacing: 4) {
-      Text(verbatim: label)
-        .font(DS.TextStyle.caption)
-        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-        .accessibilityHidden(true)
-      TextField(text: text, prompt: Text(verbatim: prompt)) { Text(verbatim: label) }
-        .padding(DS.Spacing.sm)
-        .frame(minHeight: 44)
-        .background(DS.Color.input.swiftUI, in: RoundedRectangle(cornerRadius: DS.Radius.sm))
-    }
+  private func digits(_ text: Binding<String>) -> Binding<String> {
+    Binding(get: { text.wrappedValue }, set: { text.wrappedValue = FoodLibrary.digits($0) })
   }
 
-  /// Ô số: chỉ nhận chữ số (`digits`), tô đỏ khi ngoài dải.
-  private func number(_ label: String, _ text: Binding<String>, unit: String, bounds: ClosedRange<Double>?) -> some View {
-    let bad = bounds.map { MealLog.field(text.wrappedValue, $0) == .bad } ?? false
-    let filtered = Binding(get: { text.wrappedValue }, set: { text.wrappedValue = FoodLibrary.digits($0) })
-    return VStack(alignment: .leading, spacing: 4) {
-      Text(verbatim: label)
-        .font(DS.TextStyle.caption)
-        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-        .accessibilityHidden(true)
-      HStack {
-        TextField(text: filtered, prompt: Text(verbatim: "0")) { Text(verbatim: label) }
-          .keyboardType(.numberPad)
-        Text(verbatim: unit)
+  private func out(_ text: String, _ bounds: ClosedRange<Double>) -> Bool {
+    MealLog.field(text, bounds) == .bad
+  }
+
+  /// Thẻ năng lượng: calo số to + "Theo macro: N" (màu bữa — màu của Dinh dưỡng), rồi ba macro.
+  private var energyCard: some View {
+    let calc = form.calcKcal
+    let typed = Double(form.kcal) ?? 0
+    let pct = form.macroPercents
+    let accent = MascotRoomView.signalColor(.meal)
+    return VStack(alignment: .leading, spacing: DS.Spacing.md) {
+      HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.sm) {
+        HStack(alignment: .firstTextBaseline, spacing: 4) {
+          TextField(text: digits($form.kcal), prompt: Text(verbatim: "0")) { Text(String(localized: "foods.calories")) }
+            .keyboardType(.numberPad)
+            .font(DS.TextStyle.number(34, .largeTitle).weight(.bold).monospacedDigit())
+            .foregroundStyle(out(form.kcal, MealLog.kcalBounds) ? DS.Color.destructive.swiftUI : DS.Color.foreground.swiftUI)
+            .fixedSize()
+          Text(verbatim: "kcal")
+            .font(DS.TextStyle.footnote)
+            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+            .accessibilityHidden(true)
+        }
+        Spacer(minLength: DS.Spacing.sm)
+        if calc > 0, calc != typed {
+          Button {
+            form.kcal = String(Int(calc))
+          } label: {
+            Text(String(localized: "foods.autoCalc \(DiaryView.whole(calc))"))
+              .font(DS.TextStyle.footnote.weight(.semibold))
+              .foregroundStyle(accent)
+              .padding(.horizontal, DS.Spacing.sm)
+              .frame(minHeight: 36)
+              .background(accent.opacity(0.14), in: Capsule())
+              .frame(minHeight: 44)
+              .contentShape(Rectangle())
+          }
+          .buttonStyle(.plain)
+          .transition(.opacity)
+        }
+      }
+      HStack(alignment: .top, spacing: DS.Spacing.sm) {
+        macroColumn(.protein, $form.protein, pct.protein)
+        macroColumn(.carbs, $form.carbs, pct.carbs)
+        macroColumn(.fat, $form.fat, pct.fat)
+      }
+    }
+    .padding(DS.Spacing.md)
+    .dsCard(radius: DS.Radius.lg)
+    .animation(reduceMotion ? nil : .snappy, value: calc)
+  }
+
+  /// Một cột macro: chấm màu + tên + %, số gram gõ được, thanh % cùng màu.
+  private func macroColumn(_ m: NutritionTodayCard.Macro, _ text: Binding<String>, _ pct: Double) -> some View {
+    let bad = out(text.wrappedValue, MealLog.macroBounds)
+    return VStack(alignment: .leading, spacing: 6) {
+      HStack(spacing: 5) {
+        Circle().fill(m.tint).frame(width: 7, height: 7)
+        Text(verbatim: "\(m.label) \(DiaryView.whole(pct))%")
           .font(DS.TextStyle.caption)
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+          .lineLimit(1)
+          .minimumScaleFactor(0.8)
+      }
+      .accessibilityHidden(true)
+      HStack(alignment: .firstTextBaseline, spacing: 3) {
+        TextField(text: digits(text), prompt: Text(verbatim: "0")) { Text(verbatim: m.label) }
+          .keyboardType(.numberPad)
+          .font(DS.TextStyle.title2.monospacedDigit())
+          .foregroundStyle(bad ? DS.Color.destructive.swiftUI : DS.Color.foreground.swiftUI)
+        Text(verbatim: "g")
+          .font(DS.TextStyle.footnote)
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
           .accessibilityHidden(true)
       }
-      .padding(DS.Spacing.sm)
-      .frame(minHeight: 44)
-      .background(DS.Color.input.swiftUI, in: RoundedRectangle(cornerRadius: DS.Radius.sm))
-      .overlay(
-        RoundedRectangle(cornerRadius: DS.Radius.sm)
-          .stroke(bad ? DS.Color.destructive.swiftUI : .clear, lineWidth: 1.5))
+      Capsule()
+        .fill(DS.Color.ringTrack.swiftUI.opacity(0.5))
+        .frame(height: 4)
+        .overlay(alignment: .leading) {
+          GeometryReader { g in
+            Capsule().fill(m.tint).frame(width: g.size.width * min(1, max(0, pct / 100)))
+          }
+        }
+        .accessibilityHidden(true)
     }
+    .padding(DS.Spacing.sm)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .background(DS.Color.muted.swiftUI.opacity(0.6), in: RoundedRectangle(cornerRadius: DS.Radius.sm, style: .continuous))
   }
 
   private func save() async {

@@ -83,17 +83,19 @@ struct SupplementsView: View {
       .ascndPage()
       .toolbar {
         ToolbarItem(placement: .primaryAction) {
+          // Mock 14/12: "+" mở một sheet riêng (trước: khung thêm chèn vào đầu danh sách).
           Button {
-            adding.toggle()
+            adding = true
           } label: {
-            Image(systemName: adding ? "xmark" : "plus")
+            Image(systemName: "plus")
               .frame(minWidth: 44, minHeight: 44)
           }
-          .accessibilityLabel(Text(adding ? String(localized: "supplements.a11y.close") : String(localized: "supplements.a11y.add")))
+          .accessibilityLabel(Text(String(localized: "supplements.a11y.add")))
           .dsHaptic(.selection, trigger: adding)
         }
       }
       .refreshable { await book.refresh() }
+      .sheet(isPresented: $adding) { addSheet }
       .onChange(of: services.stateWriter.notice) { _, notice in
         switch notice {
         case .gone: message = String(localized: "state.gone")
@@ -137,9 +139,6 @@ struct SupplementsView: View {
       // `List` để có vuốt-xoá của hệ thống; tô như thẻ danh sách của tab
       // (thiết kế lại 13/10, chủ dự án duyệt mock).
       List {
-        if adding {
-          form.listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
-        }
         if items.isEmpty {
           DSEmptyState(
             systemImage: "pills",
@@ -253,49 +252,60 @@ struct SupplementsView: View {
 
   // MARK: - Thêm
 
-  private var form: some View {
-    DSCard {
-      VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-        Text(String(localized: "supplements.add.title")).font(DS.TextStyle.headline)
-        field(String(localized: "supplements.name")) {
-          TextField(text: $name, prompt: Text(String(localized: "supplements.name.placeholder"))) { Text(String(localized: "supplements.name")) }
-            .textInputAutocapitalization(.words)
-        }
-        field(String(localized: "supplements.dose")) {
-          TextField(text: $dose, prompt: Text(verbatim: "5g")) { Text(String(localized: "supplements.dose")) }
-        }
-        Text(String(localized: "supplements.timing"))
-          .font(DS.TextStyle.caption)
-          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-        Picker(selection: $timing) {
-          ForEach(Supplements.timings, id: \.self) { key in
-            Text(verbatim: Self.timingLabel(key) ?? key).tag(key)
+  /// Sheet thêm (mock 14/12): tên + liều là hàng iOS trong một thẻ; thời điểm là nút chọn
+  /// (màu bữa — màu của Dinh dưỡng, như dấu đã uống); Lưu ở cuối, tắt khi tên rỗng.
+  private var addSheet: some View {
+    let blank = name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    let accent = MascotRoomView.signalColor(.meal)
+    return NavigationStack {
+      ScrollView {
+        VStack(alignment: .leading, spacing: DS.Spacing.md) {
+          FormGroup {
+            FormTextRow(
+              label: String(localized: "supplements.name"), text: $name,
+              prompt: String(localized: "supplements.name.placeholder"))
+            FormDivider()
+            FormTextRow(label: String(localized: "supplements.dose"), text: $dose, prompt: "5 g")
           }
-        } label: {
-          Text(String(localized: "supplements.timing"))
+          FormCaption(text: String(localized: "supplements.timing"))
+          FlowRows(spacing: DS.Spacing.xs, centered: false) {
+            ForEach(Supplements.timings, id: \.self) { key in
+              let on = timing == key
+              Button {
+                timing = key
+              } label: {
+                Text(verbatim: Self.timingLabel(key) ?? key)
+                  .font(DS.TextStyle.footnote.weight(on ? .bold : .medium))
+                  .foregroundStyle(on ? Color.white : DS.Color.foreground.swiftUI)
+                  .padding(.horizontal, DS.Spacing.md)
+                  .frame(minHeight: 40)
+                  .background(on ? AnyShapeStyle(accent) : AnyShapeStyle(DS.Color.muted.swiftUI), in: Capsule())
+                  .frame(minHeight: 44)
+                  .contentShape(Rectangle())
+              }
+              .buttonStyle(.plain)
+              .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
+            }
+          }
+          DSButton(String(localized: "common.save")) {
+            Task { await submit() }
+          }
+          .disabled(blank || book.adding)
+          .opacity(blank || book.adding ? 0.5 : 1)
+          .padding(.top, DS.Spacing.sm)
         }
-        .pickerStyle(.menu)
-        .frame(minHeight: 44)
-        DSButton(String(localized: "common.save")) {
-          Task { await submit() }
+        .padding(DS.Spacing.md)
+      }
+      .ascndPage()
+      .navigationTitle(String(localized: "supplements.add.title"))
+      .navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarItem(placement: .cancellationAction) {
+          Button(String(localized: "common.cancel")) { adding = false }
         }
-        .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || book.adding)
-        .opacity(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || book.adding ? 0.5 : 1)
       }
     }
-  }
-
-  private func field<Input: View>(_ label: String, @ViewBuilder _ input: () -> Input) -> some View {
-    VStack(alignment: .leading, spacing: 4) {
-      Text(verbatim: label)
-        .font(DS.TextStyle.caption)
-        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-        .accessibilityHidden(true)
-      input()
-        .padding(DS.Spacing.sm)
-        .frame(minHeight: 44)
-        .background(DS.Color.input.swiftUI, in: RoundedRectangle(cornerRadius: DS.Radius.sm))
-    }
+    .presentationDetents([.medium, .large])
   }
 
   private func submit() async {

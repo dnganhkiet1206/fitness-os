@@ -81,7 +81,7 @@ struct WaterView: View {
       }
       .onNewDay { Task { await book.clockTick() } }
       .sheet(isPresented: $showsManual) {
-        WaterManualSheet(unit: unit) { amount in
+        WaterManualSheet(unit: unit, progress: (book.totalMl, target)) { amount in
           showsManual = false
           Task { await feedback.add(Water.toMl(amount, unit), to: book, online: services.sync.online) }
         }
@@ -598,34 +598,82 @@ struct WaterWeekCups: View {
 /// thập phân; quá rào thì nói và không lưu.
 struct WaterManualSheet: View {
   let unit: Water.Unit
+  /// Hôm nay đã uống / mục tiêu (ml) — có thì hiện "Sau khi thêm: N / M".
+  var progress: (totalMl: Int, targetMl: Double)?
   let onSave: (Double) -> Void
   @Environment(\.dismiss) private var dismiss
   @State private var text = ""
   @FocusState private var focused: Bool
 
+  /// Kiệt duyệt mock 14/12: lượng gợi ý (lớn hơn các nút +8/+12/+16 của thẻ), −/+ từng bước nhỏ,
+  /// nút chính ghi rõ "Thêm N oz". Màu nước (xanh) cho mọi thứ của nước; đỏ chỉ cho lỗi.
+  private var presets: [Int] {
+    let q = Water.quickAmounts(unit)
+    return q + [q.last.map { $0 * 2 } ?? 0]
+  }
+  private var step: Double { unit == .oz ? 1 : 50 }
+
   var body: some View {
     let check = Water.check(text, unit)
+    let amount = check.amount ?? 0
     VStack(spacing: DS.Spacing.md) {
       Text(String(localized: "water.custom.title"))
         .font(DS.TextStyle.headline)
         .frame(maxWidth: .infinity, alignment: .leading)
-      HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.sm) {
-        TextField(text: $text, prompt: Text(verbatim: "0")) {
-          Text(String(localized: "water.custom.title"))
+      VStack(spacing: 4) {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+          TextField(text: $text, prompt: Text(verbatim: "0")) {
+            Text(String(localized: "water.custom.title"))
+          }
+          .keyboardType(.decimalPad)
+          .font(.system(size: 44, weight: .bold, design: .rounded).monospacedDigit())
+          .multilineTextAlignment(.center)
+          .fixedSize()
+          .focused($focused)
+          .onChange(of: text) { _, new in
+            let clean = Water.sanitize(new)
+            if clean != new { text = clean }
+          }
+          Text(verbatim: Water.unitLabel(unit))
+            .font(DS.TextStyle.headline)
+            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
         }
-        .keyboardType(.decimalPad)
-        .font(.system(size: 34, weight: .bold, design: .rounded).monospacedDigit())
-        .focused($focused)
-        .onChange(of: text) { _, new in
-          let clean = Water.sanitize(new)
-          if clean != new { text = clean }
+        if let progress {
+          let after = Double(progress.totalMl) + Double(Water.toMl(amount, unit))
+          Text(String(localized: "water.custom.after \(Water.shortLabel(ml: after, unit, locale: .app)) \(Water.shortLabel(ml: progress.targetMl, unit, locale: .app))"))
+            .font(DS.TextStyle.footnote.monospacedDigit())
+            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
         }
-        Text(verbatim: Water.unitLabel(unit))
-          .font(DS.TextStyle.headline)
-          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
       }
-      .padding(DS.Spacing.md)
-      .background(DS.Color.input.swiftUI, in: RoundedRectangle(cornerRadius: DS.Radius.md))
+      .frame(maxWidth: .infinity)
+
+      HStack(spacing: DS.Spacing.xs) {
+        ForEach(presets, id: \.self) { p in
+          let on = check.amount == Double(p)
+          Button {
+            text = String(p)
+          } label: {
+            Text(verbatim: "\(p)")
+              .font(DS.TextStyle.headline.monospacedDigit())
+              .foregroundStyle(on ? Color.white : WaterView.ink)
+              .frame(maxWidth: .infinity, minHeight: 44)
+              .background(on ? WaterView.blue : WaterView.blue.opacity(0.14), in: Capsule())
+          }
+          .buttonStyle(.plain)
+          .accessibilityLabel(Text(verbatim: "\(p) \(Water.unitLabel(unit))"))
+          .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
+        }
+      }
+
+      HStack {
+        stepButton("minus", delta: -step)
+        Spacer()
+        Text(String(localized: "water.custom.step \(Int(step)) \(Water.unitLabel(unit))"))
+          .font(DS.TextStyle.footnote)
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        Spacer()
+        stepButton("plus", delta: step)
+      }
 
       // Chỗ của câu cảnh báo giữ sẵn dù có hiện hay không — tấm không nhảy cao
       // lên lúc số vượt rào.
@@ -636,14 +684,19 @@ struct WaterManualSheet: View {
         .opacity(check.tooMuch ? 1 : 0)
         .accessibilityHidden(!check.tooMuch)
 
-      HStack(spacing: DS.Spacing.sm) {
-        DSButton(String(localized: "common.cancel"), style: .secondary) { dismiss() }
-        DSButton(String(localized: "common.save")) {
-          if check.valid, let amount = check.amount { onSave(amount) }
-        }
-        .disabled(!check.valid)
-        .opacity(check.valid ? 1 : 0.5)
+      Button {
+        if check.valid, let amount = check.amount { onSave(amount) }
+      } label: {
+        Text(check.valid
+          ? String(localized: "water.custom.add \(text) \(Water.unitLabel(unit))")
+          : String(localized: "common.save"))
+          .font(DS.TextStyle.headline)
+          .foregroundStyle(check.valid ? Color.white : DS.Color.mutedForeground.swiftUI)
+          .frame(maxWidth: .infinity, minHeight: 52)
+          .background(check.valid ? WaterView.blue : DS.Color.muted.swiftUI, in: Capsule())
       }
+      .buttonStyle(.plain)
+      .disabled(!check.valid)
     }
     .padding(DS.Spacing.lg)
     // Cao vừa nội dung (04/12), thay `.height(300)` đặt tay.
@@ -653,4 +706,19 @@ struct WaterManualSheet: View {
     .onAppear { focused = true }
   }
 
+  private func stepButton(_ icon: String, delta: Double) -> some View {
+    Button {
+      let now = Water.check(text, unit).amount ?? 0
+      let next = max(0, min(Water.maxOneGo(unit), now + delta))
+      text = next == 0 ? "" : (next.rounded() == next ? String(Int(next)) : String(next))
+    } label: {
+      Image(systemName: icon)
+        .font(.body.weight(.semibold))
+        .foregroundStyle(WaterView.ink)
+        .frame(width: 52, height: 44)
+        .background(WaterView.blue.opacity(0.14), in: Capsule())
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel(Text(verbatim: icon == "plus" ? "+\(Int(delta))" : "\(Int(delta))"))
+  }
 }
