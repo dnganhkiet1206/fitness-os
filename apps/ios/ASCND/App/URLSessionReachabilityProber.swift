@@ -53,6 +53,13 @@ final class URLSessionReachabilityProber: ReachabilityProber {
 /// trang của nó → tên miền khác → không tính. Báo `204` khi đạt, `nil` khi không.
 @MainActor
 final class BackendReachabilityProber: ReachabilityProber {
+  /// The project's publishable (anon) key — public, it ships in the app — so the probe gets an
+  /// answer without a 401 warning in the Supabase logs (14/12). `nil` keeps the keyless probe.
+  /// Khoá công khai: dò kèm khoá thì log Supabase không còn cảnh báo 401 mỗi lần dò.
+  private let apiKey: String?
+
+  init(apiKey: String? = nil) { self.apiKey = apiKey }
+
   private let session: URLSession = {
     let config = URLSessionConfiguration.ephemeral
     config.requestCachePolicy = .reloadIgnoringLocalCacheData
@@ -79,6 +86,7 @@ final class BackendReachabilityProber: ReachabilityProber {
 
   func start(_ config: ReachabilityConfig, _ done: @escaping @MainActor (Int?) -> Void) -> any ReachabilityProbe {
     let session = self.session
+    let apiKey = self.apiKey
     let task = Task { @MainActor in
       guard let url = URL(string: config.url) else {
         done(nil)
@@ -86,6 +94,7 @@ final class BackendReachabilityProber: ReachabilityProber {
       }
       var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
       request.httpMethod = config.method
+      if let apiKey { request.setValue(apiKey, forHTTPHeaderField: "apikey") }
       do {
         let (_, response) = try await session.data(for: request)
         guard !Task.isCancelled else { return }

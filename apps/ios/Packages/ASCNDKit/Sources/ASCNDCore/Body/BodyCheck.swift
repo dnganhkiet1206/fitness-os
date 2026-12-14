@@ -155,6 +155,9 @@ public final class BodyChecksBook {
       results[r.photoId] = r
       return .measured(r)
     } catch {
+      // Keep the ID only when the server may have finished (`RetryOperation`); after a clear error
+      // the old ID would only ever get 409.
+      if !error.mayHaveCompleted { pendingOperations[id] = nil }
       return .failed(error)
     }
   }

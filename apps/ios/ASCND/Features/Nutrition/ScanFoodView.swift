@@ -44,6 +44,10 @@ struct ScanFoodView: View {
   @State private var rows: [Row] = []
   @State private var editing: String?
   @State private var work: Task<Void, Never>?
+  /// Retrying the identical scan after a timeout / dropped connection reuses its operation ID, so
+  /// the server can return the answer it already kept (no second charge).
+  /// Thử lại đúng ảnh đó sau khi hết giờ / mất mạng thì giữ mã thao tác — server trả lại kết quả đã lưu.
+  @State private var scanOperation = RetryOperation<[String: JSONValue]>()
   /// Số lần bấm "Thêm" thành công — trigger rung `.success` (xem `bottomBar`).
   /// Trước rung theo `kept.count`, tức là cả lúc mới chọn món để xem.
   @State private var addedTick = 0
@@ -980,13 +984,16 @@ struct ScanFoodView: View {
         return
       }
       do throws(EdgeFunction.Failure) {
-        let body = try await edge.call(.scanFood, body: AIFood.scanBody(imageBase64: b64, lang: lang, mode: mode, note: note), operationID: UUID())
+        let request = AIFood.scanBody(imageBase64: b64, lang: lang, mode: mode, note: note)
+        let body = try await edge.call(.scanFood, body: request, operationID: scanOperation.begin(request))
+        scanOperation.succeeded()
         guard !Task.isCancelled else { return }
         rows = AIFood.scannedItems(body).map { Row(item: $0) }
         editing = nil
         phase = .review(img)
         PlanAccess.shared.recordUse(.scanFood)
       } catch {
+        scanOperation.failed(error)
         guard !Task.isCancelled else { return }
         phase = .failed(img, WeeklyReviewView.failureText(error))
       }

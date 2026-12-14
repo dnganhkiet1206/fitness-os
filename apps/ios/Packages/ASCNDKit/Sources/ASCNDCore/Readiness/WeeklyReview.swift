@@ -548,6 +548,8 @@ public final class WeeklyReviewBook {
     } catch {
       guard !closed else { return }
       if analysing == key { analysing = nil }
+      // Keep the ID only when the server may have finished (`RetryOperation`).
+      if !error.mayHaveCompleted { pendingAnalysis = nil }
       analysisFailure = (key, error)
     }
   }
