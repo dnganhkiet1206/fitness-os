@@ -38,8 +38,10 @@ struct RemoteWriterClassifyTests {
   /// Kiệt 11/12: production chưa có `session_rpe_source` → buổi tập gửi lại không có cột ấy,
   /// không vào `dead`. Chỉ lỗi "thiếu cột" nhắc đúng cột trong danh sách mới được gửi lại.
   @Test func missingUndeployedColumnIsDroppedAndRetried() async throws {
-    let cols = SupabaseRemoteWriter.undeployedColumns["workout_sessions"] ?? []
-    #expect(cols.contains("session_rpe_source"))
+    // 14/12: hai cột đã lên production, danh sách thật rỗng — thử cơ chế bằng danh sách riêng.
+    #expect(SupabaseRemoteWriter.undeployedColumns.isEmpty)
+    let undeployed: [String: Set<String>] = ["workout_sessions": ["session_rpe_source", "duration_sec"]]
+    let cols = undeployed["workout_sessions"] ?? []
     let missing = PostgrestError(code: "PGRST204", message: "Could not find the 'session_rpe_source' column of 'workout_sessions' in the schema cache")
     #expect(SupabaseRemoteWriter.isMissingColumn(missing, cols))
     #expect(!SupabaseRemoteWriter.isMissingColumn(PostgrestError(code: "PGRST204", message: "Could not find the 'sets' column"), cols))
@@ -47,7 +49,7 @@ struct RemoteWriterClassifyTests {
 
     let row: JSONValue = .object(["id": .string("a"), "session_rpe_source": .string("actual"), "session_rpe": .number(7)])
     var sent: [JSONValue] = []
-    try await SupabaseRemoteWriter.withColumnFallback(table: "workout_sessions", row) { r in
+    try await SupabaseRemoteWriter.withColumnFallback(table: "workout_sessions", row, undeployed: undeployed) { r in
       sent.append(r)
       if sent.count == 1 { throw missing }
     }
@@ -56,7 +58,7 @@ struct RemoteWriterClassifyTests {
 
     // Bảng không có trong danh sách: lỗi giữ nguyên.
     await #expect(throws: PostgrestError.self) {
-      try await SupabaseRemoteWriter.withColumnFallback(table: "meal_entries", row) { _ in throw missing }
+      try await SupabaseRemoteWriter.withColumnFallback(table: "meal_entries", row, undeployed: undeployed) { _ in throw missing }
     }
   }
 

@@ -295,9 +295,9 @@ public struct SupabaseRemoteWriter: RemoteWriter {
   /// Cột của migration có thể CHƯA lên production (Kiệt 11/12: buổi tập trên iPhone bị server từ
   /// chối vì `20261209120000_workout_rpe_provenance` chưa áp). Server báo thiếu cột thì gửi lại một
   /// lần không có các cột ấy — buổi vẫn lên, chỉ mất nhãn nguồn RPE (đọc coi là `unknown`).
-  static let undeployedColumns: [String: Set<String>] = [
-    "workout_sessions": ["session_rpe_source", "duration_sec"],
-  ]
+  /// 14/12: `session_rpe_source` và `duration_sec` đã lên production (đọc lại
+  /// information_schema), nên danh sách rỗng; cơ chế giữ cho migration sau.
+  static let undeployedColumns: [String: Set<String>] = [:]
 
   /// Lỗi "không có cột" nhắc tới một trong `columns`.
   static func isMissingColumn(_ error: any Error, _ columns: Set<String>) -> Bool {
@@ -319,12 +319,14 @@ public struct SupabaseRemoteWriter: RemoteWriter {
   }
 
   static func withColumnFallback(
-    table: String, _ row: JSONValue, _ write: (JSONValue) async throws -> Void
+    table: String, _ row: JSONValue,
+    undeployed: [String: Set<String>] = undeployedColumns,
+    _ write: (JSONValue) async throws -> Void
   ) async throws {
     do {
       try await write(row)
     } catch {
-      guard let columns = undeployedColumns[table], isMissingColumn(error, columns) else { throw error }
+      guard let columns = undeployed[table], isMissingColumn(error, columns) else { throw error }
       try await write(removing(columns, from: row))
     }
   }
