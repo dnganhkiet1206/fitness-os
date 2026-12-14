@@ -1112,7 +1112,7 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
   - "Số này sai?" mới có ở 3 thẻ (calo, sẵn sàng, cân nặng); macro, giấc ngủ, bước chân chưa có. Tên chỉ số gửi theo ngôn ngữ của người dùng.
   - Nhật ký kiểm duyệt trong app có nhãn "Đổi trạng thái góp ý" và lọc được theo hành động này, nhưng đích `feedback` không mở được từ nhật ký.
   - Không trả lời người dùng trong app, không thông báo đẩy, không xoá góp ý (muốn bỏ thì "Không sửa").
-  - Kiểm: `swift test` lõi (FeedbackInboxTests 8 ca); SQL thật trên Postgres 16 (`all-migrations` 122 tệp + G1–G5; thử ngược: bỏ cửa admin → G1 đỏ, bỏ điều kiện admin của policy ảnh → G4 đỏ; bộ lõi xanh); `native-xcstrings-contract` xanh; `swiftc -parse` các tệp app. **NOT RUN:** build app trên macOS (chờ CI `app-macos`); test `ASCNDBackend` (không chạy được trên Linux); simulator (Cài đặt admin, danh sách, chi tiết, ảnh, menu nhấn giữ); Supabase thật; VoiceOver; máy thật.
+  - Kiểm: `swift test` lõi (FeedbackInboxTests 8 ca); SQL thật trên Postgres 16 (`all-migrations` 123 tệp + G1–G5; thử ngược: bỏ cửa admin → G1 đỏ, bỏ điều kiện admin của policy ảnh → G4 đỏ; bộ lõi xanh); `native-xcstrings-contract` xanh; `swiftc -parse` các tệp app. **NOT RUN:** build app trên macOS (chờ CI `app-macos`); test `ASCNDBackend` (không chạy được trên Linux); simulator (Cài đặt admin, danh sách, chi tiết, ảnh, menu nhấn giữ); Supabase thật; VoiceOver; máy thật.
 
 ## 5. Lịch sử thay đổi sổ
 
