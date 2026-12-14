@@ -546,7 +546,7 @@ struct DiaryDayScreen: View {
   var body: some View {
     Group {
       if let book {
-        DiaryView(book: book, week: week, slots: false)
+        DiaryView(book: book, week: week, suggest: false)
       } else {
         DSLoadingView()
       }

@@ -31,8 +31,9 @@ struct DiaryView: View {
   /// kcal 7 ngày gần nhất cho dải ngày (`NutritionInsightsBook`, cùng truy vấn
   /// với màn xu hướng). `nil` / hỏng: dải vẫn chuyển ngày, chỉ không tô đậm nhạt.
   var week: NutritionInsightsBook?
-  /// `false` (màn sửa ngày từ sổ lịch sử, 14/12): thẻ từng bữa có món, không phải khung bữa của tab.
-  var slots = true
+  /// `false` (màn sửa ngày từ sổ lịch sử, 14/12): không có hàng gợi ý bữa quen / bữa kế hoạch —
+  /// khung trống chỉ là "Chưa ghi", để không trông như đã ăn.
+  var suggest = true
   @Environment(ProfileBook.self) private var profile: ProfileBook?
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   /// Phía của ngày vừa chọn: nội dung của ngày mới trượt vào từ phía ấy (03/12, liền mạch).
@@ -48,9 +49,8 @@ struct DiaryView: View {
         weekStrip
         // Đổi ngày (‹ ›, dải ngày, "Hôm nay"): tổng và các bữa của ngày mới trượt vào từ phía ngày ấy.
         VStack(alignment: .leading, spacing: DS.Spacing.md) {
-          // Màn sửa ngày: thẻ "Tổng cả ngày" của DayMealsSection đã nói tổng.
-          if slots { dayTotal }
-          DayMealsSection(book: book, slots: slots)
+          dayTotal
+          DayMealsSection(book: book, slots: true, suggest: suggest)
         }
         .id(shownDate ?? book.date)
         // Khối cũ đi ngay: nó đọc chung `book` nên đã mang số của ngày mới, trượt / mờ ra sẽ thấy hai bản.
@@ -236,6 +236,8 @@ struct DayMealsSection: View {
   /// đúng khung ấy), không có thẻ tổng ngày (thẻ ngân sách đã nói). Màn Nhật ký
   /// giữ kiểu thẻ từng bữa.
   var slots = false
+  /// Gợi ý bữa quen / bữa kế hoạch ở khung trống (chỉ hôm nay). Màn sửa ngày của sổ lịch sử: tắt.
+  var suggest = true
   /// Sau mỗi lần ghi / sửa / xoá thành công — để thẻ khác trên cùng màn
   /// (thẻ calo của tab) đọc lại.
   var onChanged: () -> Void = {}
@@ -285,10 +287,10 @@ struct DayMealsSection: View {
     // màn chứa vẽ nó (`undoToastHost`).
     .preference(key: UndoToastKey.self, value: toast)
     .task(id: "\(book.userId)|\(book.date)|\(planTick)") {
-      plan = slots && book.isToday ? await TodayMealPlan.load(services, userId: book.userId) : nil
+      plan = slots && suggest && book.isToday ? await TodayMealPlan.load(services, userId: book.userId) : nil
     }
     .task(id: "\(book.userId)|\(book.date)") {
-      guard slots, book.isToday else {
+      guard slots, suggest, book.isToday else {
         usual = nil
         return
       }

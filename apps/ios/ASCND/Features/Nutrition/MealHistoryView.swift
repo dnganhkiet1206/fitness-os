@@ -5,7 +5,7 @@ import SwiftUI
 /// "Nhật ký bữa ăn" as a real history (Kiệt 14/12): the old screen repeated the Nutrition tab's
 /// meal slots (with suggested usual meals that looked logged). Now: the last 30 days, newest
 /// first; each day lists only what was eaten, with the time, kcal and macros. Days with nothing
-/// logged fold into one quiet line. Tapping a day opens that day's editor.
+/// logged fold into one quiet line. Day cards start collapsed; tap to expand, then "edit this day".
 ///
 /// Sổ lịch sử: chỉ 30 ngày gần nhất (đỡ tốn backend), không có hàng gợi ý, không có khung trống.
 struct MealHistoryScreen: View {
@@ -34,6 +34,9 @@ struct MealHistoryScreen: View {
 
 struct MealHistoryView: View {
   let book: MealHistoryBook
+  /// Các ngày đang bung (mặc định thu gọn hết).
+  @State private var expanded: Set<LocalDate> = []
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   /// Một khối của danh sách: một ngày có ghi, hay một quãng ngày liền nhau không ghi gì.
   enum Block: Identifiable {
@@ -94,12 +97,17 @@ struct MealHistoryView: View {
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
           .padding(.horizontal, 4)
       } else {
-        ForEach(blocks) { block in
-          switch block {
-          case .day(let d): dayCard(d)
-          case .gap(let a, let b): gapRow(a, b)
+        // Một thẻ danh sách (Kiệt 14/12 "làm gọn"): mỗi ngày một hàng, ngăn bằng đường kẻ mảnh.
+        VStack(spacing: 0) {
+          ForEach(Array(blocks.enumerated()), id: \.element.id) { i, block in
+            if i > 0 { Divider().overlay(DS.Color.foreground.swiftUI.opacity(0.08)).padding(.leading, DS.Spacing.md) }
+            switch block {
+            case .day(let d): dayCard(d)
+            case .gap(let a, let b): gapRow(a, b)
+            }
           }
         }
+        .dsCard()
       }
     }
   }
@@ -125,35 +133,67 @@ struct MealHistoryView: View {
     return "\(name) · \(sub)"
   }
 
+  /// Hàng ngày, mặc định thu gọn (Kiệt 14/12): tên ngày + số bữa · macro, kcal bên phải; chạm để
+  /// bung các bữa, rồi "Sửa ngày này" để vào màn sửa.
   private func dayCard(_ day: MealHistory.Day) -> some View {
     let total = day.total
-    return NavigationLink(value: DiaryDayRoute(userId: book.userId, date: day.date)) {
-      VStack(alignment: .leading, spacing: 10) {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-          Text(verbatim: dayTitle(day.date))
-            .font(DS.TextStyle.headline)
-            .lineLimit(1)
+    let open = expanded.contains(day.date)
+    return VStack(alignment: .leading, spacing: 8) {
+      Button {
+        withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) {
+          if open { expanded.remove(day.date) } else { expanded.insert(day.date) }
+        }
+      } label: {
+        HStack(alignment: .center, spacing: 10) {
+          VStack(alignment: .leading, spacing: 2) {
+            Text(verbatim: dayTitle(day.date))
+              .font(.system(size: 16, weight: .semibold))
+              .lineLimit(1)
+            Text(verbatim: String(localized: "diary.history.meals \(day.meals.count)") + " · "
+              + DiaryView.macros(total.protein, total.carbs, total.fat))
+              .font(DS.TextStyle.caption.monospacedDigit())
+              .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+              .lineLimit(1)
+          }
           Spacer(minLength: 0)
           Text(verbatim: "\(DiaryView.whole(total.kcal)) kcal")
-            .font(DS.TextStyle.headline.monospacedDigit())
-          Image(systemName: "chevron.right")
+            .font(.system(size: 15, weight: .semibold).monospacedDigit())
+            .fixedSize()
+          Image(systemName: "chevron.down")
             .font(.caption.weight(.semibold))
+            .rotationEffect(.degrees(open ? 180 : 0))
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
             .accessibilityHidden(true)
         }
-        Text(verbatim: DiaryView.macros(total.protein, total.carbs, total.fat))
-          .font(DS.TextStyle.caption.monospacedDigit())
-          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-        Divider().overlay(DS.Color.foreground.swiftUI.opacity(0.08))
-        ForEach(day.meals) { meal in mealRow(meal) }
+        .foregroundStyle(DS.Color.foreground.swiftUI)
+        .frame(minHeight: 44)
+        .contentShape(Rectangle())
       }
-      .padding(DS.Spacing.md)
-      .frame(maxWidth: .infinity, alignment: .leading)
-      .dsCard()
-      .contentShape(Rectangle())
+      .buttonStyle(TodayPressStyle(scale: 0.98))
+      .dsHaptic(.selection, trigger: open)
+      .accessibilityAddTraits(open ? [.isSelected] : [])
+      if open {
+        VStack(alignment: .leading, spacing: 8) {
+          ForEach(day.meals) { meal in mealRow(meal) }
+          NavigationLink(value: DiaryDayRoute(userId: book.userId, date: day.date)) {
+            HStack(spacing: 6) {
+              Image(systemName: "square.and.pencil").accessibilityHidden(true)
+              Text(String(localized: "diary.history.edit"))
+            }
+            .font(DS.TextStyle.footnote.weight(.semibold))
+            .foregroundStyle(MascotRoomView.signalColor(.meal))
+            .frame(minHeight: 32)
+            .contentShape(Rectangle())
+          }
+          .buttonStyle(TodayPressStyle(scale: 0.97))
+        }
+        .padding(.top, 2)
+        .transition(.opacity)
+      }
     }
-    .buttonStyle(TodayPressStyle(scale: 0.98))
-    .accessibilityHint(Text(String(localized: "diary.history.editHint")))
+    .padding(.horizontal, DS.Spacing.md)
+    .padding(.vertical, 10)
+    .frame(maxWidth: .infinity, alignment: .leading)
   }
 
   /// "07:30  Bữa sáng — Oatmeal, Chuối … 380 kcal".
@@ -163,10 +203,10 @@ struct MealHistoryView: View {
       Text(verbatim: meal.at.map { $0.date.formatted(Date.FormatStyle().hour().minute().locale(.app)) } ?? "—")
         .font(DS.TextStyle.footnote.monospacedDigit())
         .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-        .frame(width: 52, alignment: .leading)
+        .frame(width: 46, alignment: .leading)
       VStack(alignment: .leading, spacing: 2) {
         Text(verbatim: DiaryView.mealName(meal.type))
-          .font(DS.TextStyle.body.weight(.semibold))
+          .font(DS.TextStyle.footnote.weight(.semibold))
         if !names.isEmpty {
           Text(verbatim: names)
             .font(DS.TextStyle.footnote)
@@ -195,7 +235,8 @@ struct MealHistoryView: View {
     }
     .font(DS.TextStyle.footnote)
     .foregroundStyle(DS.Color.mutedForeground.swiftUI.opacity(0.8))
-    .padding(.horizontal, 4)
+    .frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
+    .padding(.horizontal, DS.Spacing.md)
     .accessibilityElement(children: .combine)
   }
 }
