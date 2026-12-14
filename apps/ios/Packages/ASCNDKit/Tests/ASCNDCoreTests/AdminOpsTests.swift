@@ -1,0 +1,128 @@
+import ASCNDCore
+import Foundation
+import Testing
+
+/// Vận hành cho admin (Kiệt 14/12/2026): bảng tình trạng, tra cứu tài khoản, hoàn lượt AI.
+@MainActor
+private struct AdminOpsTests {
+  @Test func nonAdminStopsAfterTheRoleQuestion() async {
+    let remote = OpsRemote(role: "moderator")
+    let book = AdminOpsBook(userId: "m", remote: remote)
+    await book.loadHealth()
+    await book.loadAccount(id: "u")
+    #expect(book.healthPhase == .notStaff)
+    #expect(book.accountPhase == .notStaff)
+    #expect(await remote.calls == [])
+  }
+
+  @Test func parsesHealth() async {
+    let remote = OpsRemote(role: "admin")
+    let book = AdminOpsBook(userId: "a", remote: remote)
+    await book.loadHealth()
+    #expect(book.healthPhase == .ready)
+    let h = try? #require(book.health)
+    #expect(h?.usersTotal == 4)
+    #expect(h?.aiToday.map(\.kind) == ["scan-food"])
+    #expect(h?.aiToday.first?.errors == 1)
+    #expect(h?.needsAttention == true)
+  }
+
+  @Test func parsesAccountWithoutHealthData() async {
+    let remote = OpsRemote(role: "admin")
+    let book = AdminOpsBook(userId: "a", remote: remote)
+    await book.loadAccount(id: "u")
+    #expect(book.accountPhase == .ready)
+    let a = try? #require(book.account)
+    #expect(a?.email == "u@test")
+    #expect(a?.tier == nil)
+    #expect(a?.creditsRemaining == 4000)
+    #expect(a?.operations.count == 2)
+    #expect(a?.operations.first?.failed == true)
+    #expect(a?.operations.first?.refundable == true)
+    #expect(a?.operations.first?.autoReleased == false)
+    #expect(a?.operations.last?.paid == true)
+  }
+
+  @Test func refundNeedsAReasonAndReloadsTheAccount() async {
+    let remote = OpsRemote(role: "admin")
+    let book = AdminOpsBook(userId: "a", remote: remote)
+    await book.loadAccount(id: "u")
+    let short = await book.refund(operation: "op1", reason: "  x ")
+    #expect(short == .failure(.server(code: "22023")))
+    #expect(!(await remote.calls.contains("refund")))
+    let done = await book.refund(operation: "op1", reason: "  AI lỗi, hoàn lượt  ")
+    #expect((try? done.get())?.callsRefunded == 1)
+    #expect(await remote.refundReasons == ["AI lỗi, hoàn lượt"])
+    #expect(book.account?.operations.first?.refunded == true)
+    #expect(book.account?.operations.first?.refundable == false)
+    #expect(!book.isRefunding("op1"))
+  }
+
+  @Test func refundFailureIsReported() async {
+    let remote = OpsRemote(role: "admin", refundError: .forbidden)
+    let book = AdminOpsBook(userId: "a", remote: remote)
+    let r = await book.refund(operation: "op1", reason: "lý do đủ dài")
+    #expect(r == .failure(.forbidden))
+  }
+}
+
+private actor OpsRemote: AdminOpsRemote {
+  let role: String
+  let refundError: ModerationFailure?
+  var calls: [String] = []
+  var refundReasons: [String] = []
+  var refunded: Set<String> = []
+
+  init(role: String, refundError: ModerationFailure? = nil) {
+    self.role = role
+    self.refundError = refundError
+  }
+
+  func myRole() async throws -> String { role }
+
+  func userAI(id: String) async throws -> JSONValue {
+    calls.append("account")
+    return .object([
+      "user_id": .string(id), "email": .string("u@test"), "plan": .null,
+      "credits": .object(["remaining": .number(4000), "reserved": .number(0), "ledger": .bool(true)]),
+      "usage": .array([.object(["day": .string("2026-12-14"), "kind": .string("scan-food"), "calls": .number(3)])]),
+      "operations": .array([
+        .object([
+          "id": .string("op1"), "kind": .string("scan-food"), "gate": .string("ok"), "status": .string("uncertain"),
+          "error_code": .string("provider_error"), "charged_tokens": .null,
+          "created_at": .string("2026-12-14T05:00:00Z"), "refunded": .bool(refunded.contains("op1")),
+        ]),
+        .object([
+          "id": .string("op2"), "kind": .string("ai-coach"), "gate": .string("overage"), "status": .string("settled"),
+          "charged_tokens": .number(1000), "created_at": .string("2026-12-14T04:00:00Z"), "refunded": .bool(false),
+        ]),
+      ]),
+    ])
+  }
+
+  func refundAICall(operation: String, reason: String) async throws -> JSONValue {
+    calls.append("refund")
+    if let refundError { throw refundError }
+    refundReasons.append(reason)
+    refunded.insert(operation)
+    return .object([
+      "status": .string("refunded"), "calls_refunded": .number(1), "tokens_refunded": .number(0),
+      "tokens_skipped": .bool(false),
+    ])
+  }
+
+  func opsHealth() async throws -> JSONValue {
+    calls.append("health")
+    return .object([
+      "users": .object(["total": .number(4), "new_7d": .number(1), "ai_active_7d": .number(2)]),
+      "ai_today": .array([
+        .object([
+          "kind": .string("scan-food"), "calls": .number(2), "settled": .number(1), "released": .number(1),
+          "uncertain": .number(0), "errors": .number(1),
+        ])
+      ]),
+      "uncertain_open": .number(0), "stuck_reserved": .number(0), "ledger_mismatch": .number(1),
+      "feedback_new": .number(2), "refunds_7d": .number(3),
+    ])
+  }
+}

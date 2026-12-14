@@ -385,6 +385,12 @@ public struct SettingsView: View {
               }
               if inbox.role == .admin {
                 NavigationLink {
+                  AdminOpsHealthScreen()
+                } label: {
+                  Label(String(localized: "admin.ops.health.title"), systemImage: "waveform.path.ecg")
+                }
+                .accessibilityIdentifier("settings.adminHealth")
+                NavigationLink {
                   FeedbackInboxScreen(book: inbox)
                 } label: {
                   HStack {

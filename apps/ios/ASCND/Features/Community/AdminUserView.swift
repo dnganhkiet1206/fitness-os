@@ -86,6 +86,7 @@ struct AdminUserScreen: View {
     ScrollView {
       LazyVStack(spacing: DS.Spacing.md) {
         profileCard(d)
+        aiCard(d)
         roleCard(d)
         restrictionCard(d)
         postsCard(d)
@@ -136,6 +137,28 @@ struct AdminUserScreen: View {
       }
       .frame(maxWidth: .infinity, alignment: .leading)
     }
+  }
+
+  /// Lượt AI & gói của người này (Kiệt 14/12/2026) — màn riêng, không có dữ liệu sức khoẻ.
+  private func aiCard(_ d: AdminUserDetail) -> some View {
+    NavigationLink {
+      AdminUserAIScreen(userId: d.userId)
+    } label: {
+      DSCard {
+        HStack(spacing: DS.Spacing.sm) {
+          Label(String(localized: "admin.ops.account.title"), systemImage: "sparkles")
+            .font(DS.TextStyle.headline)
+            .foregroundStyle(DS.Color.foreground.swiftUI)
+          Spacer(minLength: 0)
+          Image(systemName: "chevron.right")
+            .font(DS.TextStyle.footnote.weight(.semibold))
+            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+            .accessibilityHidden(true)
+        }
+      }
+    }
+    .buttonStyle(.plain)
+    .accessibilityIdentifier("admin.user.ai")
   }
 
   /// Đổi vai trò: một nút cho mỗi vai trò KHÁC vai trò hiện tại (mở sheet
