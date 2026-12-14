@@ -307,6 +307,23 @@ struct SleepLoggerTests {
     #expect(none.wakeToday == nil)
   }
 
+  /// Kiệt 14/12: đã ghi rồi mà mở lại thì màn hỏi trước và bắt đầu từ giờ đã lưu.
+  @Test func loadReadsTheLoggedNight() async {
+    let manual = Rows(sleeps: [
+      .object(["id": .string("m"), "source": .string("manual"), "bedtime": .string("2026-10-09T16:02:00.000Z"),
+        "waketime": .string("2026-10-10T00:04:00.000Z")])
+    ])
+    let m = Self.make(manual)
+    #expect(m.logged == nil)
+    await m.load()
+    #expect(m.logged?.bed == SleepLog.Clock(hour: 23, minute: 2))
+    #expect(m.logged?.wake == SleepLog.Clock(hour: 7, minute: 4))
+    #expect(m.logged?.minutes == 482)
+    let none = Self.make(Rows())
+    await none.load()
+    #expect(none.logged == nil)
+  }
+
   /// Hàng outbox hỏng không bao giờ được gửi.
   @Test func badQueueRowsAreRefused() {
     func e(_ p: [String: JSONValue], user: String = "u1") -> OutboxEntry {

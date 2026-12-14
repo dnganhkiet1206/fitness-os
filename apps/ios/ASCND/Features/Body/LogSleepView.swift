@@ -35,6 +35,8 @@ struct LogSleepView: View {
   @State private var message: String?
   @State private var confirming = 0
   @State private var prefilled = false
+  /// Đêm qua đã ghi rồi → hỏi trước khi ghi lại (Kiệt 14/12).
+  @State private var askRelog = false
   /// Độ cuộn của nội dung — thẻ ảnh trên cùng co lại theo nó rồi ghim (Kiệt 05/12: nút đóng,
   /// "Đêm qua" và điểm phải luôn thấy khi cuộn).
   @State private var scrollY: CGFloat = 0
@@ -109,12 +111,25 @@ struct LogSleepView: View {
     } message: {
       Text(String(localized: "sleepLog.override.message \(confirming)"))
     }
+    .alert(
+      String(localized: "sleepLog.relog.title"),
+      isPresented: $askRelog
+    ) {
+      Button(String(localized: "common.cancel"), role: .cancel) { dismiss() }
+      Button(String(localized: "sleepLog.relog.confirm")) {}
+    } message: {
+      if let m = logger?.logged?.minutes {
+        Text(String(localized: "sleepLog.relog.message \(String(localized: "today.d.sleep \(m / 60) \(m % 60)"))"))
+      }
+    }
     .task {
       guard logger == nil else { return }
       let l = makeLogger()
       logger = l
       await l?.load()
       prefill()
+      // Đã có giấc chính hôm nay mà không phải lối "đã nói với Koa bao lâu" → hỏi trước.
+      if l?.logged != nil, presetMinutes == nil { askRelog = true }
     }
     .onDisappear { logger?.close() }
   }
@@ -394,6 +409,12 @@ struct LogSleepView: View {
       if let b = SleepLog.millis(night["bedtime"]) { bed = SleepLog.clock(EpochMillis(b), in: .current) }
       if let w = SleepLog.millis(night["waketime"]) { wake = SleepLog.clock(EpochMillis(w), in: .current) }
       stages = SleepLog.prefill(SleepLog.healthStages(night))
+    }
+    // Đêm đã ghi tay: bắt đầu từ giờ đã lưu, không phải 23:00–7:00.
+    if !prefilled, let saved = logger?.logged {
+      prefilled = true
+      bed = saved.bed
+      wake = saved.wake
     }
     // Độ dài người dùng đã xác nhận với Koa thắng: giữ giờ dậy, lùi giờ ngủ.
     if let m = presetMinutes, m > 0 {

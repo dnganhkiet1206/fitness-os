@@ -100,6 +100,7 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
 ## 4. Hạn chế đã biết (lỗi, chỗ lệch, chỗ chưa kiểm)
 
 **14/12/2026 — "Tự nhập món" có nút "Phân tích bằng AI" (Kiệt: "khi người dùng miêu tả chỉ cần bấm vào là AI phân tích kcal… nếu mô tả chung chung mà AI k nhận diện đc thì app trả về cần miêu tả kỹ hơn"; nhánh `claude/manual-food-ai-macros`):** ô tên nhận mô tả; nút gửi `ai-log-parse` với `mode: "estimate"` → điền kcal / đạm / tinh bột / béo (người dùng sửa được trước khi thêm), hoặc `unclear` → "Cần miêu tả kỹ hơn". Dùng chung hạn mức `ai-log-parse` (Free 20 lượt/ngày rồi trừ credit), **không** ăn vào 3 lượt chụp món/tuần; không cần migration.
+  - Cùng PR (Kiệt 14/12): công tắc "Lưu vào Thực phẩm của tôi" trong tấm Tự nhập món — lưu thư viện **chỉ khi có mạng** (như mọi thao tác thư viện); mất mạng thì báo trong tấm, tắt công tắc là thêm vào bữa được ngay. Icon bút trên thanh tìm của màn Ghi bữa ăn. "Thêm nhanh" gập còn 4 món. Màn giấc ngủ hỏi trước khi ghi lại đêm đã ghi (bắt đầu từ giờ đã lưu); lối "đã nói với Koa bao lâu" (`presetMinutes`) không hỏi.
 - **Cần deploy `ai-log-parse`** (Kiệt duyệt riêng). Chưa deploy thì function cũ bỏ qua `mode` và trả danh sách "Ghi hôm nay" — app nhận ra và báo "Máy chủ chưa có tính năng AI này" (một lượt vẫn bị tính).
 - Server bỏ kết quả khi số thiếu / ngoài dải / macro không cộng ra gần kcal (4/4/9, sai số rộng) → `unclear`, không điền nửa vời.
 - **NOT RUN:** chất lượng ước lượng của model thật (chưa deploy); iPhone thật.

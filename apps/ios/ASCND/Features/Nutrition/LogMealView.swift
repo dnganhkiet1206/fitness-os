@@ -76,6 +76,13 @@ struct LogMealView: View {
   @State private var cFat = ""
   /// Tinh bột / béo là phụ (V1: chỉ theo kcal + đạm) — ẩn tới khi người dùng mở.
   @State private var cMore = false
+  /// "Lưu vào Thực phẩm của tôi" (Kiệt 14/12): món tự nhập vào luôn thư viện riêng.
+  @State private var cSaveToMine = false
+  @State private var cSaving = false
+  @State private var cSaveError: String?
+  /// "Thêm nhanh" gập còn `quickAddCollapsed` món (Kiệt 14/12: "nên thu gọn vài thẻ có thể bung ra đc").
+  @State private var quickExpanded = false
+  private static let quickAddCollapsed = 4
   /// Ước lượng macro bằng AI trong "Tự nhập món" (Kiệt 14/12): đang chạy / lời dưới nút.
   @State private var cEstimating = false
   @State private var cEstimateNote: CustomEstimateNote?
@@ -416,6 +423,17 @@ struct LogMealView: View {
         .buttonStyle(.plain)
         .accessibilityLabel(Text(String(localized: "sf.a11y")))
       }
+      // Kiệt 14/12: "Tự nhập món" ngay trên thanh, cạnh chụp ảnh / quét mã.
+      Button { customOpen = true } label: {
+        Image(systemName: "square.and.pencil")
+          .font(.body.weight(.semibold))
+          .foregroundStyle(DS.Color.foreground.swiftUI)
+          .frame(minWidth: 40, minHeight: 44)
+          .contentShape(Rectangle())
+      }
+      .buttonStyle(.plain)
+      .accessibilityLabel(Text(String(localized: "logMeal.custom")))
+      .accessibilityIdentifier("logMeal.search.custom")
       Button { scanning = true } label: {
         Image(systemName: "barcode.viewfinder")
           .font(.body.weight(.semibold))
@@ -510,10 +528,33 @@ struct LogMealView: View {
   private func recents(_ logger: MealLogger) -> some View {
     VStack(alignment: .leading, spacing: DS.Spacing.xs) {
       sectionTitle(String(localized: "logMeal.quickAdd"))
+      let all = logger.quickAdds
+      let foldable = all.count > Self.quickAddCollapsed
+      let shown = foldable && !quickExpanded ? Array(all.prefix(Self.quickAddCollapsed)) : all
       listCard {
-        ForEach(Array(logger.quickAdds.enumerated()), id: \.element.id) { i, q in
+        ForEach(Array(shown.enumerated()), id: \.element.id) { i, q in
           if i > 0 { Divider().padding(.leading, DS.Spacing.md).opacity(0.6) }
           foodRow(q.food, favorite: q.favorite) { logger.add(q.food) }
+        }
+        if foldable {
+          Divider().padding(.leading, DS.Spacing.md).opacity(0.6)
+          Button {
+            withAnimation(DSMotion.animation(DSMotion.fastState, reduceMotion: reduceMotion)) { quickExpanded.toggle() }
+          } label: {
+            HStack(spacing: DS.Spacing.xs) {
+              Text(String(localized: quickExpanded ? "logMeal.quickAdd.less" : "logMeal.quickAdd.more"))
+                .font(DS.TextStyle.body.weight(.semibold))
+              Image(systemName: "chevron.down")
+                .font(.system(size: 12, weight: .semibold))
+                .rotationEffect(.degrees(quickExpanded ? 180 : 0))
+                .accessibilityHidden(true)
+            }
+            .foregroundStyle(DS.Color.metricOrangeGraphic.swiftUI)
+            .frame(maxWidth: .infinity, minHeight: 48)
+            .contentShape(Rectangle())
+          }
+          .buttonStyle(.plain)
+          .accessibilityIdentifier("logMeal.quickAdd.toggle")
         }
       }
     }
@@ -682,7 +723,30 @@ struct LogMealView: View {
     }
   }
 
+  /// "Thêm vào bữa". Bật "Lưu vào Thực phẩm của tôi" thì lưu thư viện TRƯỚC, ngay trong tấm:
+  /// hỏng thì báo dưới công tắc và giữ tấm mở (tắt công tắc là thêm được ngay).
   private func addCustom(_ logger: MealLogger) {
+    guard cSaveToMine else {
+      finishCustom(logger)
+      return
+    }
+    guard let item = MealLog.customItem(id: "preview", name: cName, kcal: cKcal, protein: cProtein, carbs: cCarbs, fat: cFat)
+    else { return }
+    let form = MealLog.comboForm(name: item.name, items: [item])
+    cSaveError = nil
+    cSaving = true
+    Task {
+      let problem = await saveCustomToMine(form)
+      cSaving = false
+      if let problem {
+        cSaveError = problem
+      } else {
+        finishCustom(logger)
+      }
+    }
+  }
+
+  private func finishCustom(_ logger: MealLogger) {
     guard logger.addCustom(name: cName, kcal: cKcal, protein: cProtein, carbs: cCarbs, fat: cFat) else { return }
     cName = ""
     cKcal = ""
@@ -690,8 +754,32 @@ struct LogMealView: View {
     cCarbs = ""
     cFat = ""
     cMore = false
+    cSaveError = nil
     resetEstimate()
     customOpen = false
+  }
+
+  /// Lưu món tự nhập vào "Thực phẩm của tôi". Trả lời lỗi để hiện trong tấm; `nil` = xong.
+  /// Đã có món cùng tên (bỏ dấu, hoa thường — như "Lưu thành bữa") thì coi như xong, không lưu bản hai.
+  private func saveCustomToMine(_ form: FoodLibrary.Form) async -> String? {
+    guard form.canSave, let book = services.makeFoodLibrary(userId: userId) else {
+      return String(localized: "async.error.generic")
+    }
+    defer { book.close() }
+    await book.load()
+    if let same = FoodMatch.duplicate(name: form.name, in: book.mine, name: \.name), same.identical {
+      AccessibilityNotification.Announcement(String(localized: "logMeal.custom.saveExists \(same.item.name)")).post()
+      return nil
+    }
+    switch await book.create(form, online: services.sync.online) {
+    case .done:
+      AccessibilityNotification.Announcement(String(localized: "logMeal.custom.savedToMine \(form.name)")).post()
+      return nil
+    case .onlineOnly:
+      return String(localized: "logMeal.custom.saveOffline")
+    case .invalid, .nothingWritten, .failed:
+      return String(localized: "async.error.generic")
+    }
   }
 
   private func resetEstimate() {
@@ -816,6 +904,17 @@ struct LogMealView: View {
               .foregroundStyle(DS.Color.destructive.swiftUI)
           }
         }
+        Section {
+          Toggle(String(localized: "logMeal.custom.saveToMine"), isOn: $cSaveToMine)
+            .accessibilityIdentifier("logMeal.custom.saveToMine")
+            .onChange(of: cSaveToMine) { cSaveError = nil }
+        } footer: {
+          if let cSaveError {
+            Text(verbatim: cSaveError).foregroundStyle(DS.Color.destructive.swiftUI)
+          } else {
+            Text(String(localized: "logMeal.custom.saveToMine.hint"))
+          }
+        }
       }
       .navigationTitle(Text(String(localized: "logMeal.custom")))
       .navigationBarTitleDisplayMode(.inline)
@@ -828,7 +927,7 @@ struct LogMealView: View {
         }
         ToolbarItem(placement: .confirmationAction) {
           Button(String(localized: "logMeal.custom.add")) { addCustom(logger) }
-            .disabled(!ready)
+            .disabled(!ready || cSaving)
         }
       }
     }
