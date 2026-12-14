@@ -168,6 +168,28 @@ public struct AdminOpsHealth: Sendable, Hashable {
   public var needsAttention: Bool { uncertainOpen > 0 || stuckReserved > 0 || ledgerMismatch > 0 }
 }
 
+/// One AI feature switch (`admin_ai_switches`).
+///
+/// Công tắc một tính năng AI: `enabled == false` = admin đã tắt tạm (kèm lý do).
+public struct AdminAISwitch: Sendable, Hashable, Identifiable {
+  public let kind: String
+  public let enabled: Bool
+  public let reason: String?
+  public var id: String { kind }
+
+  public init?(row: JSONValue) {
+    guard let kind = row["kind"]?.stringValue else { return nil }
+    self.kind = kind
+    enabled = row["enabled"]?.boolValue ?? true
+    reason = row["reason"]?.stringValue
+  }
+
+  static func list(_ v: JSONValue) -> [AdminAISwitch] {
+    guard case .array(let a) = v else { return [] }
+    return a.compactMap(AdminAISwitch.init(row:))
+  }
+}
+
 /// Server side of the admin operations screens. Throws `ModerationFailure`, already mapped.
 ///
 /// RPC `admin_user_ai` / `admin_refund_ai_call` / `admin_ops_health` (migration
@@ -177,6 +199,10 @@ public protocol AdminOpsRemote: Sendable {
   func userAI(id: String) async throws -> JSONValue
   func refundAICall(operation: String, reason: String) async throws -> JSONValue
   func opsHealth() async throws -> JSONValue
+  /// `admin_ai_switches`: đủ 8 loại.
+  func aiSwitches() async throws -> JSONValue
+  /// `admin_set_ai_switch`: trả lại cả danh sách sau khi đổi.
+  func setAISwitch(kind: String, enabled: Bool, reason: String?) async throws -> JSONValue
 }
 
 /// Admin operations of ONE signed-in admin: health board, account lookup, AI call refunds.
@@ -199,6 +225,10 @@ public final class AdminOpsBook {
   public private(set) var failure: ModerationFailure?
   /// Lần gọi đang được hoàn (chặn bấm đúp).
   public private(set) var refunding: Set<String> = []
+  /// Công tắc tính năng AI (tải cùng bảng tình trạng).
+  public private(set) var switches: [AdminAISwitch] = []
+  /// Công tắc đang đổi (chặn bấm đúp).
+  public private(set) var switching: Set<String> = []
 
   @ObservationIgnored private let remote: any AdminOpsRemote
   @ObservationIgnored private var closed = false
@@ -218,8 +248,10 @@ public final class AdminOpsBook {
         return
       }
       let r = try await remote.opsHealth()
+      let sw = try await remote.aiSwitches()
       guard !closed else { return }
       health = AdminOpsHealth(row: r)
+      switches = AdminAISwitch.list(sw)
       failure = nil
       healthPhase = .ready
     } catch {
@@ -266,6 +298,25 @@ public final class AdminOpsBook {
       let r = AdminRefundResult(row: try await remote.refundAICall(operation: operation, reason: trimmed))
       if let id = account?.userId { await loadAccount(id: id) }
       return .success(r)
+    } catch {
+      return .failure(ModerationBook.map(error))
+    }
+  }
+
+  public func isSwitching(_ kind: String) -> Bool { switching.contains(kind) }
+
+  /// Bật / tắt một tính năng AI. Tắt cần lý do 3–200 ký tự (như server); bật thì không.
+  public func setSwitch(kind: String, enabled: Bool, reason: String?) async -> Result<Void, ModerationFailure> {
+    let trimmed = reason?.trimmingCharacters(in: .whitespacesAndNewlines)
+    if !enabled, !Self.reasonRange.contains(trimmed?.count ?? 0) { return .failure(.server(code: "22023")) }
+    guard !switching.contains(kind), !closed else { return .failure(.server(code: "22023")) }
+    switching.insert(kind)
+    defer { switching.remove(kind) }
+    do {
+      let r = try await remote.setAISwitch(kind: kind, enabled: enabled, reason: enabled ? nil : trimmed)
+      guard !closed else { return .success(()) }
+      switches = AdminAISwitch.list(r)
+      return .success(())
     } catch {
       return .failure(ModerationBook.map(error))
     }

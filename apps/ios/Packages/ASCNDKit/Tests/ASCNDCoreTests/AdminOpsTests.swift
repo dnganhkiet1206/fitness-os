@@ -58,6 +58,31 @@ private struct AdminOpsTests {
     #expect(!book.isRefunding("op1"))
   }
 
+  @Test func switchesLoadWithHealthAndPausingNeedsAReason() async throws {
+    let remote = OpsRemote(role: "admin")
+    let book = AdminOpsBook(userId: "a", remote: remote)
+    await book.loadHealth()
+    #expect(book.switches.map(\.kind) == ["ai-meal-suggest", "scan-food"])
+    let allOn = book.switches.allSatisfy(\.enabled)
+    #expect(allOn)
+    let noReason = await book.setSwitch(kind: "scan-food", enabled: false, reason: " ")
+    guard case .failure = noReason else {
+      Issue.record("tắt không lý do phải bị từ chối")
+      return
+    }
+    #expect(await remote.switchCalls.isEmpty)
+    _ = await book.setSwitch(kind: "scan-food", enabled: false, reason: " nhà cung cấp lỗi ")
+    let off = book.switches.first { $0.kind == "scan-food" }
+    #expect(off?.enabled == false)
+    #expect(off?.reason == "nhà cung cấp lỗi")
+    _ = await book.setSwitch(kind: "scan-food", enabled: true, reason: "bỏ qua")
+    let on = book.switches.first { $0.kind == "scan-food" }
+    #expect(on?.enabled == true)
+    let calls = await remote.switchCalls
+    #expect(calls.count == 2)
+    #expect(calls.last?.reason == nil)
+  }
+
   @Test func refundFailureIsReported() async {
     let remote = OpsRemote(role: "admin", refundError: .forbidden)
     let book = AdminOpsBook(userId: "a", remote: remote)
@@ -72,6 +97,8 @@ private actor OpsRemote: AdminOpsRemote {
   var calls: [String] = []
   var refundReasons: [String] = []
   var refunded: Set<String> = []
+  var switchCalls: [(kind: String, enabled: Bool, reason: String?)] = []
+  var paused: [String: String] = [:]
 
   init(role: String, refundError: ModerationFailure? = nil) {
     self.role = role
@@ -109,6 +136,22 @@ private actor OpsRemote: AdminOpsRemote {
       "status": .string("refunded"), "calls_refunded": .number(1), "tokens_refunded": .number(0),
       "tokens_skipped": .bool(false),
     ])
+  }
+
+  func aiSwitches() async throws -> JSONValue {
+    .array(
+      ["ai-meal-suggest", "scan-food"].map { k in
+        .object([
+          "kind": .string(k), "enabled": .bool(paused[k] == nil),
+          "reason": paused[k].map(JSONValue.string) ?? .null,
+        ])
+      })
+  }
+
+  func setAISwitch(kind: String, enabled: Bool, reason: String?) async throws -> JSONValue {
+    switchCalls.append((kind, enabled, reason))
+    paused[kind] = enabled ? nil : reason
+    return try await aiSwitches()
   }
 
   func opsHealth() async throws -> JSONValue {

@@ -7,6 +7,14 @@ import SwiftUI
 struct AdminOpsHealthScreen: View {
   @Environment(AppServices.self) private var services
   @State private var book: AdminOpsBook?
+  /// Tính năng đang chờ lý do để tắt.
+  @State private var pausing: AdminAISwitch?
+
+  /// Hộp báo UIKit, hiện ngay khi gán (xem `ConfirmAlert`).
+  private var message: String? {
+    get { nil }
+    nonmutating set { if let newValue { ConfirmAlert.ok(newValue) } }
+  }
 
   var body: some View {
     Group {
@@ -23,6 +31,37 @@ struct AdminOpsHealthScreen: View {
       await book?.loadHealth()
     }
     .onDisappear { book?.close() }
+    .sheet(item: $pausing) { sw in
+      ModerationReasonSheet(
+        title: String(localized: "admin.ops.switches.offtitle"),
+        message: String(localized: "admin.ops.switches.offbody"),
+        requiresReason: true,
+        confirmTitle: String(localized: "admin.ops.switches.off"),
+        destructive: true
+      ) { reason, _ in Task { await setSwitch(sw.kind, enabled: false, reason: reason) } }
+    }
+  }
+
+  private func setSwitch(_ kind: String, enabled: Bool, reason: String?) async {
+    guard let book else { return }
+    switch await book.setSwitch(kind: kind, enabled: enabled, reason: reason) {
+    case .success: break
+    case .failure(.server(code: "22023")): message = String(localized: "admin.ops.refund.short")
+    case .failure(let f): message = ModerationFailureText.text(f)
+    }
+  }
+
+  /// Bật thì đổi ngay; tắt thì hỏi lý do trước (sheet).
+  private func toggle(_ sw: AdminAISwitch) -> Binding<Bool> {
+    Binding(
+      get: { sw.enabled },
+      set: { on in
+        if on {
+          Task { await setSwitch(sw.kind, enabled: true, reason: nil) }
+        } else {
+          pausing = sw
+        }
+      })
   }
 
   @ViewBuilder private func content(_ book: AdminOpsBook) -> some View {
@@ -70,6 +109,31 @@ struct AdminOpsHealthScreen: View {
         }
       } header: {
         Text("admin.ops.today")
+      }
+      Section {
+        ForEach(book.switches) { sw in
+          Toggle(isOn: toggle(sw)) {
+            VStack(alignment: .leading, spacing: DS.Spacing.xs) {
+              Text(verbatim: sw.kind)
+              if !sw.enabled {
+                Text("admin.ops.switches.paused")
+                  .font(DS.TextStyle.footnote.weight(.semibold))
+                  .foregroundStyle(DS.Color.readinessYellow.swiftUI)
+                if let reason = sw.reason {
+                  Text(verbatim: reason)
+                    .font(DS.TextStyle.footnote)
+                    .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+                }
+              }
+            }
+          }
+          .disabled(book.isSwitching(sw.kind))
+          .accessibilityIdentifier("admin.switch.\(sw.kind)")
+        }
+      } header: {
+        Text("admin.ops.switches")
+      } footer: {
+        Text("admin.ops.switches.footer")
       }
       Section {
         AdminOpsNumberRow(label: "admin.ops.users.total", value: h.usersTotal)

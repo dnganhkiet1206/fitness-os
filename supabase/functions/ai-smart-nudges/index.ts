@@ -3,7 +3,7 @@ import { capPromptValue } from "../_shared/caps.ts";
 import { DATA_SLOT, fillData, forSpanish } from "../_shared/prompt-slots.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
-import { aiGate, aiPayload, corsHeaders, json, localDate, opaque, quotaExceeded, postOnly, readJsonBody, readResponseTextCapped, markProviderOutcome, providerAttemptRecorder, releaseHandlerFailure, releaseProviderFailure, requireUser, toolArgs } from "../_shared/guard.ts";
+import { aiGate, aiPayload, corsHeaders, json, localDate, opaque, featurePausedResponse, quotaExceeded, postOnly, readJsonBody, readResponseTextCapped, markProviderOutcome, providerAttemptRecorder, releaseHandlerFailure, releaseProviderFailure, requireUser, toolArgs } from "../_shared/guard.ts";
 import { duplicateResponse, keepResult } from "../_shared/result_store.ts";
 import { recoveryMeasured } from "../_shared/readiness.ts";
 import { asleepMinutes, localHour, SLEEP_COLUMNS } from "../_shared/sleep.ts";
@@ -44,6 +44,7 @@ serve(async (req) => {
 
     const gate = await aiGate(supabase, "ai-smart-nudges", userId, req, body);
     reservation = gate;
+    if (gate.status === "paused") return featurePausedResponse();
     if (gate.status === "denied") return quotaExceeded();
     // Identical retry: replay the kept result, or 409 (in progress / unrecoverable).
     if (gate.status === "duplicate" || gate.status === "conflict") return await duplicateResponse(gate);

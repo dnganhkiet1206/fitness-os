@@ -90447,6 +90447,167 @@
           }
         }
       }
+    },
+    "ai.failure.paused": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This AI feature is paused for now. Please try again later."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tính năng AI này đang tạm dừng. Thử lại sau nhé."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta función de IA está en pausa. Inténtalo más tarde."
+          }
+        }
+      }
+    },
+    "admin.ops.switches": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI features"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tính năng AI"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Funciones de IA"
+          }
+        }
+      }
+    },
+    "admin.ops.switches.footer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turning a feature off stops it for everyone at once, without a new release: the app says it is paused, no AI call is made and no quota is spent. A reason is required and every change is logged."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tắt một tính năng là dừng ngay cho mọi người, không cần phát hành bản mới: app báo đang tạm dừng, không gọi AI, không tốn lượt. Bắt buộc có lý do, mỗi lần đổi đều ghi nhật ký."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apagar una función la detiene para todos al instante, sin publicar una versión nueva: la app indica que está en pausa, no se llama a la IA y no se gasta cuota. Se exige un motivo y cada cambio queda registrado."
+          }
+        }
+      }
+    },
+    "admin.ops.switches.off": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn off"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tắt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apagar"
+          }
+        }
+      }
+    },
+    "admin.ops.switches.paused": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paused"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang tắt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En pausa"
+          }
+        }
+      }
+    },
+    "admin.ops.switches.offtitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn off this AI feature?"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tắt tính năng AI này?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Apagar esta función de IA?"
+          }
+        }
+      }
+    },
+    "admin.ops.switches.offbody": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Everyone using it will see that it is paused until you turn it back on."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mọi người dùng sẽ thấy tính năng đang tạm dừng cho tới khi bạn bật lại."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todos los que la usen verán que está en pausa hasta que la vuelvas a encender."
+          }
+        }
+      }
     }
   }
 }

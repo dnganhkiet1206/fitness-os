@@ -116,6 +116,7 @@ try {
          from: () => ({ select: () => ({ eq: () => ({ single: async () => ({ data: null, error: null }) }) }) }),
          rpc: async (n, a) => {
            db.calls.push({ rpc: n, args: a });
+           if (n === 'ai_feature_paused') return { data: false, error: null };
            if (n === 'reserve_ai_operation') return { data: [{ status: 'reserved', gate: 'ok', reservation_id: 'scan-reservation', reserved_tokens: 0 }], error: null };
            if (n === 'begin_ai_provider_attempt') return { data: [{ status: 'created', attempt_id: a.p_attempt_id, attempt_number: 1 }], error: null };
            if (n === 'mark_ai_provider_attempt_dispatching') return { data: 'dispatching', error: null };

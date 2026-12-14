@@ -139,6 +139,14 @@ const problems = [];
           'hạn mức; dùng readJsonBody (hỏng → 400) trước aiGate',
       );
     }
+    /*
+      Công tắc tắt tạm (14/12/2026): aiGate trả `paused` khi admin tắt tính năng. Handler
+      nào không xử lý `paused` sẽ đi tiếp mà KHÔNG có giữ chỗ — gọi nhà cung cấp không đếm
+      lượt. Mỗi handler phải trả `featurePausedResponse()` cho `paused` ngay sau aiGate.
+    */
+    if (!/if \(gate\.status === "paused"\) return featurePausedResponse\(\);/.test(code)) {
+      problems.push(`${f}/index.ts: không xử lý gate.status === "paused" — tính năng đã tắt vẫn gọi nhà cung cấp`);
+    }
     const iBody = code.indexOf('readJsonBody(req)');
     const iGate = code.indexOf('aiGate(');
     if (iBody >= 0 && iGate >= 0 && iBody > iGate) {

@@ -40,6 +40,40 @@ public struct SupabaseAdminOps: AdminOpsRemote {
     }
   }
 
+  public func aiSwitches() async throws -> JSONValue {
+    do {
+      return try await client.rpc("admin_ai_switches").execute().value
+    } catch {
+      throw SupabaseModeration.failure(error)
+    }
+  }
+
+  public func setAISwitch(kind: String, enabled: Bool, reason: String?) async throws -> JSONValue {
+    do {
+      return try await client.rpc(
+        "admin_set_ai_switch", params: SwitchParams(p_kind: kind, p_enabled: enabled, p_reason: reason)
+      ).execute().value
+    } catch {
+      throw SupabaseModeration.failure(error)
+    }
+  }
+
+  /// `nil` được mã hoá thành `null` để PostgREST chọn đúng hàm 3 tham số.
+  struct SwitchParams: Encodable, Sendable {
+    let p_kind: String
+    let p_enabled: Bool
+    let p_reason: String?
+
+    func encode(to encoder: any Encoder) throws {
+      var c = encoder.container(keyedBy: CodingKeys.self)
+      try c.encode(p_kind, forKey: .p_kind)
+      try c.encode(p_enabled, forKey: .p_enabled)
+      try c.encode(p_reason, forKey: .p_reason)
+    }
+
+    enum CodingKeys: String, CodingKey { case p_kind, p_enabled, p_reason }
+  }
+
   public func opsHealth() async throws -> JSONValue {
     do {
       return try await client.rpc("admin_ops_health").execute().value
