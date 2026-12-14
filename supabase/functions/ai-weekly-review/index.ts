@@ -4,6 +4,7 @@ import { DATA_SLOT, fillData, forSpanish } from "../_shared/prompt-slots.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
 import { aiGate, aiPayload, corsHeaders, json, localDate, opaque, quotaExceeded, postOnly, readJsonBody, readResponseTextCapped, markProviderOutcome, providerAttemptRecorder, releaseHandlerFailure, releaseProviderFailure, requireUser, toolArgs } from "../_shared/guard.ts";
+import { duplicateResponse, keepResult } from "../_shared/result_store.ts";
 import { recoveryMeasured } from "../_shared/readiness.ts";
 
 /** Output ceiling — the reply is a structured review, not an essay. */
@@ -52,7 +53,8 @@ serve(async (req) => {
     const gate = await aiGate(supabase, "ai-weekly-review", userId, req, body);
     reservation = gate;
     if (gate.status === "denied") return quotaExceeded();
-    if (gate.status === "duplicate" || gate.status === "conflict") return json({ error: "duplicate_operation" }, 409);
+    // Identical retry: replay the kept result, or 409 (in progress / unrecoverable).
+    if (gate.status === "duplicate" || gate.status === "conflict") return await duplicateResponse(gate);
 
     const weekEnd = new Date(week_start);
     weekEnd.setDate(weekEnd.getDate() + 6);
@@ -297,9 +299,9 @@ Trả về insights (quan sát từ dữ liệu) và recommendations (hành đ�
     if (!args) return opaque(new Error("model returned no usable tool call"), "ai_incomplete", 502);
     const analysis = args as { summary?: string; score?: number; insights?: unknown[]; recommendations?: unknown[] };
 
-    return new Response(JSON.stringify(analysis), {
+    return await keepResult(gate, new Response(JSON.stringify(analysis), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    }));
   } catch (e) {
     await releaseHandlerFailure(reservation, providerDispatched);
     console.error("ai-weekly-review error:", e);

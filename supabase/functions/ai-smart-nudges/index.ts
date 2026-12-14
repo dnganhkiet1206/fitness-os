@@ -4,6 +4,7 @@ import { DATA_SLOT, fillData, forSpanish } from "../_shared/prompt-slots.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
 import { aiGate, aiPayload, corsHeaders, json, localDate, opaque, quotaExceeded, postOnly, readJsonBody, readResponseTextCapped, markProviderOutcome, providerAttemptRecorder, releaseHandlerFailure, releaseProviderFailure, requireUser, toolArgs } from "../_shared/guard.ts";
+import { duplicateResponse, keepResult } from "../_shared/result_store.ts";
 import { recoveryMeasured } from "../_shared/readiness.ts";
 import { asleepMinutes, localHour, SLEEP_COLUMNS } from "../_shared/sleep.ts";
 import { readWaterUnit, waterAmount, waterRule } from "../_shared/water.ts";
@@ -44,7 +45,8 @@ serve(async (req) => {
     const gate = await aiGate(supabase, "ai-smart-nudges", userId, req, body);
     reservation = gate;
     if (gate.status === "denied") return quotaExceeded();
-    if (gate.status === "duplicate" || gate.status === "conflict") return json({ error: "duplicate_operation" }, 409);
+    // Identical retry: replay the kept result, or 409 (in progress / unrecoverable).
+    if (gate.status === "duplicate" || gate.status === "conflict") return await duplicateResponse(gate);
     /* Prefer the client's local calendar date; fall back to server UTC.
        Validated, because the arithmetic two lines down is `new Date(...)` and
        an unusable string makes an Invalid Date whose `toISOString()` throws —
@@ -279,9 +281,9 @@ ${waterRule(water_unit, "vi")}`, asked_lang), JSON.stringify(capPromptValue(ctx,
     if (!args) return opaque(new Error("model returned no usable tool call"), "ai_incomplete", 502);
     const nudges = Array.isArray(args.nudges) ? args.nudges : [];
 
-    return new Response(JSON.stringify({ nudges }), {
+    return await keepResult(gate, new Response(JSON.stringify({ nudges }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    }));
   } catch (e) {
     await releaseHandlerFailure(reservation, providerDispatched);
     console.error("ai-smart-nudges error:", e);

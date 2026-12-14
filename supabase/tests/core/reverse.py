@@ -235,6 +235,13 @@ CASES += [
     ('W5 ví đọc sổ mọi người', '20261120130000_wallet_claimed_keys', "FROM public.mascot_transactions WHERE user_id = auth.uid()", "FROM public.mascot_transactions WHERE true", None, 'W1'),
     # KOA-T54 (1): tập `claimed` lại nhận mọi khoá (clean:/buy:/freeze:…) → W6 phải đỏ
     ('W6 ví trả cả khoá không ai hỏi', '20261120130000_wallet_claimed_keys', "ref_key = 'welcome' OR ref_key LIKE 'x:%' OR ref_key LIKE 'set:%'", "true", None, 'W3'),
+    # Lưu kết quả AI cho lượt gửi trùng (20261212130000)
+    ('R1 lưu khi chưa có câu trả lời', '20261212130000_ai_operation_results', "  IF v_r.status NOT IN ('settled', 'uncertain') THEN RETURN 'not_answered'; END IF;\n", "", None, 'R1'),
+    ('R3 đọc kết quả của người khác', '20261212130000_ai_operation_results', "WHERE o.reservation_id = p_reservation_id AND o.user_id = p_user_id", "WHERE o.reservation_id = p_reservation_id", None, 'R3'),
+    # R4 (lưu cả ai-coach) không có ca: bỏ nhánh excluded_kind thì CHECK kind của bảng vẫn chặn — hai lớp.
+    ('R6 dọn cả dòng chưa hết hạn', '20261212130000_ai_operation_results', "      WHERE expires_at <= now()\n", "      WHERE true\n", None, 'R6'),
+    ('R7 client gọi thẳng fetch', '20261212130000_ai_operation_results', "GRANT EXECUTE ON FUNCTION public.fetch_ai_operation_result(UUID, UUID) TO service_role;",
+     "GRANT EXECUTE ON FUNCTION public.fetch_ai_operation_result(UUID, UUID) TO service_role, authenticated;", None, 'R7'),
 ]
 
 def mutate(src, old, new, nth):

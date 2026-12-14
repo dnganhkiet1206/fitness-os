@@ -3,6 +3,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
 import { clampBody, num } from "./clamp.ts";
 import { aiGate, aiPayload, corsHeaders, json, opaque, postOnly, quotaExceeded, readJsonBody, readResponseTextCapped, markProviderOutcome, providerAttemptRecorder, releaseHandlerFailure, releaseProviderFailure, requireUser, toolArgs } from "../_shared/guard.ts";
+import { duplicateResponse, keepResult } from "../_shared/result_store.ts";
 
 /**
  * AI body-fat ESTIMATE from one of the caller's own progress photos, written to `body_checks` (one
@@ -64,7 +65,8 @@ serve(async (req) => {
     const gate = await aiGate(supabase, "body-check", userId, req, body);
     reservation = gate;
     if (gate.status === "denied") return quotaExceeded();
-    if (gate.status === "duplicate" || gate.status === "conflict") return json({ error: "duplicate_operation" }, 409);
+    // Identical retry: replay the kept result, or 409 (in progress / unrecoverable).
+    if (gate.status === "duplicate" || gate.status === "conflict") return await duplicateResponse(gate);
 
     const language = lang === "en" ? "English" : lang === "es" ? "Spanish" : "Vietnamese";
     const system = `You estimate body fat percentage from a single progress photo for a fitness app.
@@ -134,7 +136,7 @@ Respond only by calling "estimate_body".`;
     if (!parsed) return opaque(new Error("model returned no usable tool call"), "ai_incomplete", 502);
 
     const result = clampBody(parsed);
-    if (!result) return json({ ok: false, reason: "not_body" });
+    if (!result) return await keepResult(gate, json({ ok: false, reason: "not_body" }));
 
     const { data: row, error } = await supabase
       .from("body_checks")
@@ -142,7 +144,7 @@ Respond only by calling "estimate_body".`;
       .select()
       .single();
     if (error) return opaque(error, "write_failed");
-    return json({ ok: true, check: row });
+    return await keepResult(gate, json({ ok: true, check: row }));
   } catch (e) {
     await releaseHandlerFailure(reservation, providerDispatched);
     console.error("body-check error:", e);
