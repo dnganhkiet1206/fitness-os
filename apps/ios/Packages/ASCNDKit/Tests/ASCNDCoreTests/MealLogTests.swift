@@ -29,6 +29,33 @@ struct MealLogRuleTests {
     #expect(MealLog.stamp(today.adding(days: -1), now: now, in: Self.hanoi) == "2026-10-08T05:00:00.000Z")
   }
 
+  /// "Lưu thành bữa" (10/12): tên gợi ý nối tên món; dài quá thì giữ hai món đầu.
+  @Test func comboNameJoinsOrShortens() {
+    func it(_ n: String) -> MealLog.Item { MealLog.Item(id: n, foodItemId: nil, name: n, kcal: 0, protein: 0, carbs: 0, fat: 0) }
+    #expect(MealLog.comboName([it("Phở"), it(" Trứng "), it("Trà đá")]) == "Phở + Trứng + Trà đá")
+    let long = [it("Greek Yogurt"), it("Salmon Bowl"), it("Chicken & Rice"), it("Oatmeal")]
+    #expect(MealLog.comboName(long) == "Greek Yogurt + Salmon Bowl + …")
+    #expect(MealLog.comboName([]) == "")
+  }
+
+  /// Khay thành MỘT món: tổng đã nhân khẩu phần, làm tròn; 0 → ô trống; quá dải → không lưu được.
+  @Test func comboFormSumsServings() {
+    let items = [
+      MealLog.Item(id: "a", foodItemId: nil, name: "Sữa chua", servings: 0.5, kcal: 150, protein: 15, carbs: 8, fat: 4),
+      MealLog.Item(id: "b", foodItemId: nil, name: "Cá hồi", servings: 2, kcal: 720.4, protein: 42, carbs: 60, fat: 18, fiber: 3),
+    ]
+    let f = MealLog.comboForm(name: "Bữa trưa", items: items)
+    #expect(f.name == "Bữa trưa")
+    #expect(f.kcal == "1516")
+    #expect(f.protein == "92")
+    #expect(f.carbs == "124")
+    #expect(f.fat == "38")
+    #expect(f.fiber == "6")
+    #expect(f.canSave)
+    let huge = [MealLog.Item(id: "x", foodItemId: nil, name: "Tiệc", servings: 20, kcal: 900, protein: 0, carbs: 0, fat: 0)]
+    #expect(!MealLog.comboForm(name: "Tiệc", items: huge).canSave)
+  }
+
   /// Món mẫu chung bị ẩn khi người đã có món riêng cùng tên (không phân biệt hoa thường).
   @Test func seedShadowsAreHidden() {
     let rows: [JSONValue] = [
@@ -163,6 +190,38 @@ struct MealLogRuleTests {
     #expect(q[3].id == "rec-0")
   }
 
+  /// (10/12) "Thêm nhanh" không lặp: món gần đây trùng tên món yêu thích hiện một lần; món đã có
+  /// trong khay (cùng id thư viện, hay cùng tên + kcal) không hiện.
+  @Test func quickAddsSkipDuplicatesAndTray() {
+    let fav = MealLog.Food(id: "f1", foodItemId: "f1", name: "Sữa chua", kcal: 100, protein: 0, carbs: 0, fat: 0, fiber: 0)
+    let recents = [
+      MealLog.Food(id: "rec-0", foodItemId: nil, name: "sữa  CHUA", kcal: 100, protein: 0, carbs: 0, fat: 0, fiber: 0),
+      MealLog.Food(id: "rec-1", foodItemId: nil, name: "Phở", kcal: 450, protein: 0, carbs: 0, fat: 0, fiber: 0),
+      MealLog.Food(id: "rec-2", foodItemId: nil, name: "Trứng", kcal: 78, protein: 0, carbs: 0, fat: 0, fiber: 0),
+    ]
+    #expect(MealLog.quickAdds(favorites: [fav], recents: recents).map(\.food.name) == ["Sữa chua", "Phở", "Trứng"])
+    let tray = [
+      MealLog.Item(id: "a", foodItemId: "f1", name: "Sữa chua", kcal: 100, protein: 0, carbs: 0, fat: 0),
+      MealLog.Item(id: "b", foodItemId: nil, name: "phở", kcal: 450, protein: 0, carbs: 0, fat: 0),
+      // Trứng đã sửa kcal: là món khác — vẫn hiện để thêm.
+      MealLog.Item(id: "c", foodItemId: nil, name: "Trứng", kcal: 90, protein: 0, carbs: 0, fat: 0),
+    ]
+    #expect(MealLog.quickAdds(favorites: [fav], recents: recents, inTray: tray).map(\.food.name) == ["Trứng"])
+  }
+
+  /// (10/12) Món gần đây: món từng ăn ở bữa đang ghi lên trước, trong nhóm vẫn mới trước.
+  @Test func recentFoodsFavourTheMealBeingLogged() {
+    let rows: [JSONValue] = [
+      .object(["food_name": .string("Cơm gà"), "kcal": .number(600), "meal_type": .string("lunch")]),
+      .object(["food_name": .string("Bánh mì"), "kcal": .number(400), "meal_type": .string("breakfast")]),
+      .object(["food_name": .string("Phở"), "kcal": .number(450), "meal_type": .string("dinner")]),
+      .object(["food_name": .string("Phở"), "kcal": .number(450), "meal_type": .string("breakfast")]),
+    ]
+    #expect(MealLog.recentFoods(rows).map(\.name) == ["Cơm gà", "Bánh mì", "Phở"])
+    #expect(MealLog.recentFoods(rows, mealType: "breakfast").map(\.name) == ["Bánh mì", "Phở", "Cơm gà"])
+    #expect(MealLog.recentFoods(rows, mealType: "breakfast").map(\.id) == ["rec-0", "rec-1", "rec-2"])
+  }
+
   /// `applyEdit`: ô trống = 0; ngoài dải thì không sửa; giữ khẩu phần + chất xơ.
   @Test func editKeepsServingsAndChecksBounds() throws {
     let it = MealLog.Item(id: "a", foodItemId: "f", name: "Cơm", servings: 2, kcal: 200, protein: 4, carbs: 45, fat: 1, fiber: 3)
@@ -293,6 +352,17 @@ struct MealLoggerTests {
     #expect(e.payload["meal_type"] == .string("dinner"))
     #expect(e.payload["total_kcal"] == .number(900))
     #expect(MealLog.isRow(e))
+  }
+
+  /// (10/12) Thêm lại món đã có trong khay: tăng khẩu phần dòng ấy, không thêm dòng trùng.
+  @Test func addingTheSameFoodBumpsServings() {
+    let l = Self.logger(FakeFoods(), MealOutbox())
+    let yogurt = MealLog.Food(id: "f1", foodItemId: "f1", name: "Sữa chua", kcal: 100, protein: 0, carbs: 0, fat: 0, fiber: 0)
+    l.add(yogurt)
+    l.add(yogurt)
+    l.add(MealLog.Food(id: "x", foodItemId: nil, name: "Phở", kcal: 450, protein: 0, carbs: 0, fat: 0, fiber: 0))
+    #expect(l.items.map(\.name) == ["Sữa chua", "Phở"])
+    #expect(l.items.first?.servings == 2)
   }
 
   /// Chọn bữa SAU khi lưu (Kiệt 22/10): chỉ khi đã lưu; một lệnh riêng xếp sau bữa.

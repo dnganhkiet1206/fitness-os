@@ -56,7 +56,9 @@ struct WorkoutsHomeView: View {
         Section {
           // Trong Performance: phần dưới đầu trang trượt ngang như một khối khi đổi trang.
           VStack(alignment: .leading, spacing: DS.Spacing.md) {
-            weekStrip
+            // Dải ngày + chú giải + dòng gợi ý là MỘT nhóm sát nhau (Kiệt 10/12: "khoảng trống khá rộng" —
+            // trước là ba khối, mỗi khối cách 16 pt).
+            VStack(spacing: 6) { weekStrip }
             hero.modifier(ZoomSource(id: "session", space: sessionZoom))
             librarySection
             tools
@@ -540,19 +542,16 @@ struct WorkoutsHomeView: View {
   }
 }
 
-/// Vào thư viện theo NHÓM CƠ (`muscle-grid.tsx` @ fac9ac2, 14/10): đủ mười ô
-/// theo thứ tự tập một cơ thể (không đổi chỗ khi có thêm bài), số bài dưới
-/// mỗi ô; thu gọn hai hàng, "Xem tất cả nhóm" mở phần còn lại. Chạm → thư
-/// viện chỉ nhóm ấy (`ExercisesView(only:)`).
-///
-/// Khác RN: chưa có hình giải phẫu `MuscleArt` — ô dùng biểu tượng SF hợp
-/// nhóm, màu Tập luyện.
+/// Vào thư viện theo NHÓM CƠ. Kiệt 11/12 ("làm cả 3 ý"):
+/// - bản đồ cơ trước / sau, mỗi nhóm tô đậm theo số set 7 ngày (`MuscleWeek`), chạm vào cơ → thư viện
+///   chỉ nhóm ấy;
+/// - dưới là một hàng thẻ vuốt ngang (không lẻ ô, không cần nút mở rộng): nhóm có bài, nghỉ lâu nhất
+///   trước, kèm "N ngày chưa tập"; nhóm chưa có bài nằm cuối, mờ.
 struct MuscleGrid: View {
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   let library: ExerciseLibrary
   var insights: InsightBook?
   @Environment(\.locale) private var locale
-  @State private var expanded = false
+  @State private var opened: MuscleGroup?
   /// Ô nhóm cơ phóng thành thư viện lọc theo nhóm ấy (03/12).
   @Namespace private var zoom
 
@@ -560,72 +559,127 @@ struct MuscleGrid: View {
 
   var body: some View {
     let counts = MuscleGroup.counts(library.exercises)
-    let tiles = expanded ? MuscleGroup.tileOrder : Array(MuscleGroup.tileOrder.prefix(MuscleGroup.tilesCollapsed))
+    let loads = MuscleWeek.loads(
+      insights?.performances ?? [], library: library.exercises,
+      today: LocalDate(SystemWallClock().nowMillis(), in: .current))
+    let filled = MuscleGroup.tileOrder.filter { (counts[$0] ?? 0) > 0 }
+    let empty = MuscleGroup.tileOrder.filter { (counts[$0] ?? 0) == 0 }
+    let chips = MuscleWeek.restFirst(filled, loads: loads) + empty
     VStack(alignment: .leading, spacing: DS.Spacing.sm) {
       Text(String(localized: "lib.byMuscle"))
         .font(DS.TextStyle.headline)
         .padding(.horizontal, 4)
         .accessibilityAddTraits(.isHeader)
-      LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: DS.Spacing.sm), count: 3), spacing: DS.Spacing.sm) {
-        ForEach(tiles, id: \.self) { g in
-          NavigationLink {
-            ExercisesView(library: library, only: g, insights: insights).todayZoom("mg.\(g)", in: zoom)
-          } label: {
-            tile(g, count: counts[g] ?? 0)
+      map(loads)
+      ScrollView(.horizontal, showsIndicators: false) {
+        HStack(spacing: DS.Spacing.sm) {
+          ForEach(chips, id: \.self) { g in
+            NavigationLink {
+              ExercisesView(library: library, only: g, insights: insights).todayZoom("mg.\(g)", in: zoom)
+            } label: {
+              chip(g, count: counts[g] ?? 0, load: loads[g])
+            }
+            .buttonStyle(TodayPressStyle())
+            .matchedTransitionSource(id: "mg.\(g)", in: zoom)
           }
-          .buttonStyle(TodayPressStyle())
-          .matchedTransitionSource(id: "mg.\(g)", in: zoom)
         }
+        .padding(.vertical, 2)
       }
-      Button {
-        withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { expanded.toggle() }
-      } label: {
-        Label(
-          String(localized: expanded ? "lib.fewerGroups" : "lib.allGroups"),
-          systemImage: expanded ? "chevron.up" : "chevron.down")
-          .font(DS.TextStyle.footnote.weight(.semibold))
-          .foregroundStyle(WorkoutsHomeView.accent)
-          .frame(maxWidth: .infinity, minHeight: 44)
-          .contentShape(Rectangle())
-      }
-      .buttonStyle(.plain)
+      .scrollClipDisabled()
     }
-    .task { if !library.loaded { await library.load() } }
+    .navigationDestination(item: $opened) { g in
+      ExercisesView(library: library, only: g, insights: insights)
+    }
+    .task {
+      if !library.loaded { await library.load() }
+      if let insights, !insights.loaded { await insights.load() }
+    }
   }
 
-  private func tile(_ g: MuscleGroup, count: Int) -> some View {
-    VStack(spacing: 6) {
-      Image(systemName: Self.symbol(g))
-        .font(.system(size: 24, weight: .semibold))
-        .foregroundStyle(WorkoutsHomeView.accent)
-        .frame(width: 48, height: 48)
-        .background(WorkoutsHomeView.accent.opacity(0.10), in: Circle())
-      Text(verbatim: g.label(lang))
-        .font(DS.TextStyle.footnote.weight(.semibold))
-        .foregroundStyle(DS.Color.foreground.swiftUI)
-        .lineLimit(1)
-        .minimumScaleFactor(0.8)
-      Text(String(localized: "lib.count \(count)"))
-        .font(DS.TextStyle.caption.monospacedDigit())
-        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+  /// Hai hình trước / sau; chạm vào cơ nào mở nhóm ấy.
+  private func map(_ loads: [MuscleGroup: MuscleWeek.Load]) -> some View {
+    let total = loads.values.reduce(0) { $0 + $1.sets }
+    let trained = loads.values.filter { $0.sets > 0 }.count
+    return VStack(spacing: DS.Spacing.sm) {
+      HStack(spacing: DS.Spacing.lg) {
+        ForEach([true, false], id: \.self) { front in
+          VStack(spacing: 4) {
+            MuscleBodyMap(front: front, accent: WorkoutsHomeView.accent) { MuscleWeek.intensity(loads[$0]) } onTap: {
+              opened = $0
+            }
+            .frame(height: 190)
+            Text(String(localized: front ? "lib.map.front" : "lib.map.back"))
+              .font(DS.TextStyle.caption)
+              .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+          }
+          .frame(maxWidth: .infinity)
+        }
+      }
+      HStack(spacing: 6) {
+        Text(String(localized: "lib.week.sets \(total)"))
+          .font(DS.TextStyle.footnote.weight(.semibold).monospacedDigit())
+          .foregroundStyle(DS.Color.foreground.swiftUI)
+        Text(String(localized: "lib.week.groups \(trained)"))
+          .font(DS.TextStyle.footnote.monospacedDigit())
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        Spacer(minLength: 0)
+        legend
+      }
     }
-    .frame(maxWidth: .infinity, minHeight: 116)
+    .padding(DS.Spacing.md)
+    .frame(maxWidth: .infinity)
     .todayCard()
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(String(localized: "lib.week.sets \(total)") + ", " + String(localized: "lib.week.groups \(trained)"))
+  }
+
+  private var legend: some View {
+    HStack(spacing: 4) {
+      Text(String(localized: "lib.map.less"))
+      HStack(spacing: 2) {
+        ForEach([0.25, 0.5, 0.75, 1.0], id: \.self) { o in
+          RoundedRectangle(cornerRadius: 2).fill(WorkoutsHomeView.accent.opacity(o)).frame(width: 10, height: 10)
+        }
+      }
+      Text(String(localized: "lib.map.more"))
+    }
+    .font(DS.TextStyle.caption)
+    .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+  }
+
+  private func chip(_ g: MuscleGroup, count: Int, load: MuscleWeek.Load?) -> some View {
+    let resting = count > 0 && (load?.lastTrainedDays.map { $0 >= MuscleWeek.restingDays } ?? true)
+    return HStack(spacing: 10) {
+      MuscleMapIcon(group: g, accent: WorkoutsHomeView.accent)
+        .frame(width: 40, height: 40)
+      VStack(alignment: .leading, spacing: 2) {
+        Text(verbatim: g.label(lang))
+          .font(DS.TextStyle.footnote.weight(.semibold))
+          .foregroundStyle(DS.Color.foreground.swiftUI)
+          .lineLimit(1)
+        Text(sub(count: count, load: load))
+          .font(DS.TextStyle.caption.monospacedDigit())
+          .foregroundStyle(resting ? WorkoutsHomeView.accent : DS.Color.mutedForeground.swiftUI)
+          .lineLimit(1)
+      }
+    }
+    .padding(.leading, 10)
+    .padding(.trailing, 14)
+    .frame(minHeight: 60)
+    .todayCard()
+    .opacity(count == 0 ? 0.55 : 1)
     .accessibilityElement(children: .combine)
   }
 
-  static func symbol(_ g: MuscleGroup) -> String {
-    switch g {
-    case .chest: "figure.strengthtraining.traditional"
-    case .back: "figure.rower"
-    case .legs: "figure.step.training"
-    case .shoulders: "figure.arms.open"
-    case .biceps: "dumbbell.fill"
-    case .triceps: "figure.strengthtraining.functional"
-    case .abs: "figure.core.training"
-    case .glutes: "figure.cross.training"
-    case .calves: "figure.walk"
-    case .cardio: "heart.fill"
+  private func sub(count: Int, load: MuscleWeek.Load?) -> String {
+    let n = String(localized: "lib.count \(count)")
+    guard count > 0 else { return n }
+    let rest: String
+    switch load?.lastTrainedDays {
+    case nil: rest = String(localized: "lib.rest.never")
+    case 0?: rest = String(localized: "lib.rest.today")
+    case let d?: rest = String(localized: "lib.rest.days \(d)")
     }
+    return n + " · " + rest
   }
 }

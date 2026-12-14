@@ -125,24 +125,59 @@ public enum ActivityRings {
 
   // MARK: - Đầu vào của hôm nay
 
+  /// Minutes of one session from its measured wall-clock length (`duration_sec`), checked against
+  /// the set-based estimate: shorter than half the estimate (logged after the fact) keeps the
+  /// estimate; longer is capped at max(2 × estimate, estimate + 30 min) so a session left open does
+  /// not inflate the rings. `nil` when the row has no usable duration — callers fall back to sets.
+  ///
+  /// Phút của MỘT buổi theo thời gian thật (Kiệt 11/12: "đã có tính thời gian tập thì nên dựa vào
+  /// đó một phần"). Thời gian thật gồm cả nghỉ — đúng với MET tập tạ (Compendium tính trên cả buổi).
+  /// Ngắn hơn nửa ước lượng (tick dồn sau khi tập) → giữ ước lượng; dài quá thì chặn ở
+  /// max(2 × ước lượng, ước lượng + 30 phút) — quên chốt buổi không thổi phồng vòng.
+  public static func measuredMinutes(_ session: JSONValue) -> Double? {
+    let seconds = SessionEnergy.num(session["duration_sec"])
+    guard seconds.isFinite, seconds > 0 else { return nil }
+    let estimate = SessionEnergy.trainingMinutes(SessionEnergy.setList(session["sets"]))
+    guard estimate.isFinite, estimate > 0 else { return nil }
+    let minutes = seconds / 60
+    guard minutes >= estimate * minMeasuredShare else { return nil }
+    return JS.round(min(minutes, max(estimate * maxMeasuredFactor, estimate + maxMeasuredExtraMin)))
+  }
+
+  /// Ngưỡng của `measuredMinutes`.
+  public static let minMeasuredShare = 0.5
+  public static let maxMeasuredFactor = 2.0
+  public static let maxMeasuredExtraMin = 30.0
+
   /// `minutesOf`: `trainingMinutes` trên mọi set của các buổi hôm nay
-  /// (`sets` không phải mảng thì bỏ).
+  /// (`sets` không phải mảng thì bỏ). Buổi có thời gian thật dùng được (`measuredMinutes`)
+  /// tính riêng bằng số ấy (Kiệt 11/12); các buổi còn lại gộp set như RN.
   public static func loggedMinutes(_ sessions: [JSONValue]) -> Double {
     var sets: [JSONValue] = []
+    var measured = 0.0
     for s in sessions {
-      if case .array(let list)? = s["sets"] { sets += list }
+      if let m = measuredMinutes(s) {
+        measured += m
+      } else if case .array(let list)? = s["sets"] {
+        sets += list
+      }
     }
-    return SessionEnergy.trainingMinutes(sets)
+    return SessionEnergy.trainingMinutes(sets) + measured
   }
 
   /// `useTodayActiveKcal`: cộng kcal của TỪNG buổi tính được; không buổi nào
-  /// tính được (hoặc không có hồ sơ) → `nil`.
+  /// tính được (hoặc không có hồ sơ) → `nil`. Buổi có thời gian thật dùng phút ấy.
   public static func estimatedKcal(_ sessions: [JSONValue], body: SessionEnergy.Body?) -> Double? {
     guard let body else { return nil }
     var total = 0
     var counted = 0
     for s in sessions {
-      if let k = SessionEnergy.kcal(sets: s["sets"], rpe: s["session_rpe"], body: body) {
+      let k: Int? = if let m = measuredMinutes(s) {
+        SessionEnergy.activeKcal(sets: SessionEnergy.setList(s["sets"]), rpe: s["session_rpe"], minutes: m, body: body)
+      } else {
+        SessionEnergy.kcal(sets: s["sets"], rpe: s["session_rpe"], body: body)
+      }
+      if let k {
         total += k
         counted += 1
       }
@@ -160,7 +195,7 @@ public enum ActivityRings {
         table: "daily_logs", columns: "active_kcal, active_minutes, steps",
         filters: [me, .eq("date", .string(today.description))], mode: .maybeSingle),
       RowQuery(
-        table: "workout_sessions", columns: "sets, session_rpe",
+        table: "workout_sessions", columns: "sets, session_rpe, duration_sec",
         filters: [me, .gte("date_time", .string(day.start)), .lt("date_time", .string(day.end))])
     )
   }
@@ -223,7 +258,8 @@ public final class ActivityRingsBook {
     let store = self.store
     do {
       async let daily = store.select(q.daily)
-      async let sessions = store.select(q.sessions)
+      // `duration_sec` (migration 11/12) có thể chưa lên server: đọc lại không có cột ấy.
+      async let sessions = store.select(q.sessions, fallbackRemoving: ["duration_sec"])
       let (d, s) = try await (daily, sessions)
       guard !closed, mine == generation else { return }
       phase = .ready(daily: d.first, sessions: s)

@@ -152,8 +152,15 @@ struct NutritionTab: View {
       if phase == .active { rollDay() }
     }
     .onNewDay { rollDay() }
-    .onChange(of: shown) { _, now in
-      if now { Task { await reload() } }
+    // Chuyển từ Tập luyện sang: đọc lại SAU khi trượt trang xong (≈ 0,5 s), và chỉ khi lần đọc trước
+    // đã cũ. Đọc 5 nguồn ngay lúc trượt làm cả trang dựng lại giữa hoạt ảnh — rớt khung hình khi đổi
+    // Dinh dưỡng ↔ Tập luyện (Kiệt 11/12: "drop fps hoặc kiểu k mượt"). Ghi ở chỗ khác vẫn đọc lại
+    // ngay qua `pendingCount` / `mealDiaryRebuilt` ở trên. Rời trang trước khi hết chờ thì huỷ.
+    .task(id: shown) {
+      guard shown else { return }
+      try? await Task.sleep(for: .milliseconds(600))
+      guard !Task.isCancelled, shown, Date().timeIntervalSince(lastReload) > Self.reloadAfter else { return }
+      await reload()
     }
   }
 
@@ -170,7 +177,8 @@ struct NutritionTab: View {
     // sang Kế hoạch ăn làm thanh nhảy lên / xuống — như dải tuần của Tập luyện.
     // Cùng khoảng trên như dải tuần của Tập luyện: hai trang của Performance khớp nhau khi đổi
     // trang, không bên cao bên thấp (Kiệt 03/12).
-    if let userId { dayStrip(userId) }
+    // Dải + chú giải + dòng gợi ý gộp một nhóm sát nhau (Kiệt 10/12: "khoảng trống khá rộng").
+    if let userId { VStack(spacing: 6) { dayStrip(userId) } }
     if let today { NutritionTodayCard(book: today) }
     // Gợi ý chỉnh calo ở ngay chỗ mục tiêu hiện (09/11, mock ①): chỉ khi ăn sát
     // mục tiêu mà cân vẫn lệch, và chưa "Để sau".
@@ -334,7 +342,12 @@ struct NutritionTab: View {
   private var userId: String? { books?.water?.userId ?? books?.supplements?.userId }
 
   /// Thẻ calo và các bữa của hôm nay cùng đọc lại (song song).
+  /// Lần đọc lại gần nhất — đổi trang trong khoảng này không đọc lại.
+  @State private var lastReload = Date.distantPast
+  private static let reloadAfter: TimeInterval = 20
+
   private func reload() async {
+    lastReload = Date()
     async let card: Void = loadToday()
     async let goals: Void? = calorieGoals?.load()
     async let days: Void? = week?.load()

@@ -397,7 +397,7 @@ export interface AiReservation {
   attemptId?: string | null;
 }
 
-function serviceClient(): SupabaseClient {
+export function serviceClient(): SupabaseClient {
   return createClient(dbUrl(), dbServiceKey(), { auth: { persistSession: false } });
 }
 

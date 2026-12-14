@@ -24,17 +24,24 @@ struct ConnectionBanner: View {
   /// Số lần ghi bị server từ chối mà người dùng đã thấy và tắt (×). Dòng báo hiện
   /// lại khi số ấy TĂNG — một lần ghi mới vừa hỏng hẳn.
   @AppStorage("ascnd-dead-acked") private var ackedDead = 0
+  /// DEBUG `-uiTestDeadBanner <giây>`: dải "không gửi được" bật lên sau chừng ấy giây — soi bố cục
+  /// khi dải xuất hiện lúc một màn đang mở (Kiệt 11/12: tiêu đề lớn đè thẻ).
+  @State private var debugDead = 0
 
   /// Lần ghi CỦA người đang đăng nhập bị từ chối hẳn (không tính hàng của tài khoản
   /// khác — người này không làm gì được với chúng).
   private var deadCount: Int {
+    #if DEBUG
+      // Soi bố cục khi dải đang hiện (Kiệt 11/12: tiêu đề lớn đè thẻ) mà không cần server từ chối thật.
+      if debugDead > 0 { return max(debugDead, ackedDead + 1) }
+    #endif
     let user = services.sync.signedInUser?.lowercased()
     return services.sync.outbox.dead.filter { $0.reason != .wrongAccount && $0.entry.userId.lowercased() == user }.count
   }
 
   var body: some View {
     let pending = services.sync.pendingCount
-    Group {
+    VStack(spacing: 0) {
       switch services.net.status {
       case .online:
         if showsSent {
@@ -68,6 +75,13 @@ struct ConnectionBanner: View {
       // Hàng chết được dọn (đăng xuất): đặt lại để lần hỏng sau vẫn báo.
       if count < ackedDead { ackedDead = count }
     }
+    #if DEBUG
+      .task {
+        guard ProcessInfo.processInfo.arguments.contains("-uiTestDeadBanner") else { return }
+        try? await Task.sleep(for: .seconds(UserDefaults.standard.double(forKey: "uiTestDeadBanner")))
+        debugDead = 1
+      }
+    #endif
     .onChange(of: services.net.status) { _, status in
       if status != .online, pending > 0 { waitedOffline = true }
     }

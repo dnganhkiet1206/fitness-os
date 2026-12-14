@@ -234,6 +234,28 @@ struct ExerciseDuplicatesTests {
     #expect(ExerciseDuplicates.candidates(name: "   ", in: RealLibrary.all).isEmpty)
   }
 
+  /// Kiệt 10/12: chữ hoa / thường, thiếu dấu cách, thiếu dấu, tên vi / es → nhận ra ngay
+  /// (`identical`, form không lưu bài thứ hai); gõ sai chữ → chỉ gợi ý.
+  @Test func identicalAcrossCaseSpacingAndLanguages() {
+    func top(_ name: String, gear: String? = nil) -> ExerciseDuplicates.Match? {
+      ExerciseDuplicates.candidates(name: name, equipment: gear, in: RealLibrary.all).first
+    }
+    for name in ["PULL-UP", "pull up", "pullup", "Pull-ups", "hít xà", "HIT XA", "hitxa", "Dominadas", "dominadas"] {
+      #expect(top(name)?.exercise.name == "Pull-up", "\(name)")
+      #expect(top(name)?.identical == true, "\(name)")
+    }
+    #expect(top("dumbbellbenchpress")?.identical == true)
+    #expect(top("Press de banca con mancuernas")?.exercise.name == "Dumbbell Bench Press")
+    #expect(top("press de banca con mancuernas")?.identical == true)
+    #expect(top("LAT PULLDOWN", gear: "cable")?.identical == true)
+    // Lỗi gõ: vẫn gợi ý đúng bài, nhưng để người dùng chọn.
+    #expect(top("Pul-up")?.exercise.name == "Pull-up")
+    #expect(top("Pul-up")?.identical == false)
+    #expect(top("bench pres db")?.identical == false)
+    // Khác dụng cụ trong tên: không phải cùng bài.
+    #expect(top("Bench Press", gear: "dumbbell")?.identical != true || top("Bench Press", gear: "dumbbell")?.exercise.name == "Bench Press")
+  }
+
   /// Dụng cụ chọn trong form cũng tính: chọn "dumbbell" thì Bench Press tạ đòn tụt
   /// xuống dưới Dumbbell Bench Press.
   @Test func formEquipmentCounts() {

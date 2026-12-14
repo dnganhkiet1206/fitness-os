@@ -26,24 +26,31 @@ extension DailyPlan.Recovery {
     return .init(date: date, level: level, confident: result.confidence != .low, signals: signals(input))
   }
 
+  /// Every value is checked `isFinite` before `Int(...)`: the columns are unconstrained `NUMERIC`, which accepts
+  /// `NaN` / `Infinity`, and the owner can write their own rows — `Int(.nan)` traps and would crash Today.
+  /// Số nào không hữu hạn (NaN / vô cực) thì không thành tín hiệu — `Int(.nan)` làm app sập.
   public static func signals(_ i: ReadinessInput) -> [DailyPlan.Signal] {
     var out: [DailyPlan.Signal] = []
-    if i.sleepMinLastNight > 0, i.sleepTargetMin > 0, i.sleepMinLastNight < i.sleepTargetMin * shortSleepRatio {
+    if i.sleepMinLastNight.isFinite, i.sleepTargetMin.isFinite,
+      i.sleepMinLastNight > 0, i.sleepTargetMin > 0, i.sleepMinLastNight < i.sleepTargetMin * shortSleepRatio
+    {
       out.append(.shortSleep(minutes: Int(i.sleepMinLastNight.rounded()), target: Int(i.sleepTargetMin.rounded())))
     }
-    if let hrv = i.hrvToday, i.hrvHistory28d.count >= minBaseline {
+    if let hrv = i.hrvToday, hrv.isFinite, i.hrvHistory28d.count >= minBaseline {
       let mean = i.hrvHistory28d.reduce(0, +) / Double(i.hrvHistory28d.count)
-      if mean > 0 {
+      if mean.isFinite, mean > 0 {
         let below = Int(((mean - hrv) / mean * 100).rounded())
         if below >= lowHRVPercent { out.append(.lowHRV(percentBelow: below)) }
       }
     }
-    if let rhr = i.rhrToday, i.rhrHistory28d.count >= minBaseline {
+    if let rhr = i.rhrToday, rhr.isFinite, i.rhrHistory28d.count >= minBaseline {
       let mean = i.rhrHistory28d.reduce(0, +) / Double(i.rhrHistory28d.count)
-      let above = Int((rhr - mean).rounded())
-      if above >= highRestingHRBpm { out.append(.highRestingHR(bpmAbove: above)) }
+      if mean.isFinite {
+        let above = Int((rhr - mean).rounded())
+        if above >= highRestingHRBpm { out.append(.highRestingHR(bpmAbove: above)) }
+      }
     }
-    if let soreness = i.sorenessToday, soreness >= DailyPlan.Recovery.highSorenessThreshold {
+    if let soreness = i.sorenessToday, soreness.isFinite, soreness >= DailyPlan.Recovery.highSorenessThreshold {
       out.append(.highSoreness(score: Int(soreness.rounded())))
     }
     return out
@@ -70,13 +77,15 @@ extension DailyLog {
     let report = selfReport(s.bio)
     let ill = report.illness
     guard let input = readinessInput(sources: s, date: date, now: now, in: tz) else {
-      guard let soreness = report.soreness, soreness >= DailyPlan.Recovery.highSorenessThreshold else { return (nil, ill) }
+      guard let soreness = report.soreness, soreness.isFinite, soreness >= DailyPlan.Recovery.highSorenessThreshold
+      else { return (nil, ill) }
       return (
         .init(date: date, level: .normal, confident: false, signals: [.highSoreness(score: Int(soreness.rounded()))]),
         ill)
     }
     guard let result = ReadinessEngine.compute(input) else {
-      guard let soreness = report.soreness, soreness >= DailyPlan.Recovery.highSorenessThreshold else { return (nil, ill) }
+      guard let soreness = report.soreness, soreness.isFinite, soreness >= DailyPlan.Recovery.highSorenessThreshold
+      else { return (nil, ill) }
       return (
         .init(date: date, level: .normal, confident: false, signals: [.highSoreness(score: Int(soreness.rounded()))]),
         ill)

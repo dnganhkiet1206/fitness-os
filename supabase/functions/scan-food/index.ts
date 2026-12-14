@@ -2,6 +2,8 @@ import { callAI } from "../_shared/ai.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
 import { aiGate, aiPayload, corsHeaders, json, opaque, postOnly, quotaExceeded, readJsonBody, readResponseTextCapped, markProviderOutcome, providerAttemptRecorder, releaseHandlerFailure, releaseProviderFailure, requireUser, toolArgs } from "../_shared/guard.ts";
+import { duplicateResponse, keepResult } from "../_shared/result_store.ts";
+import { cleanBox } from "./box.ts";
 
 /** Output ceiling — the reply is a small JSON object, never prose. */
 const MAX_TOKENS = 1500;
@@ -104,6 +106,7 @@ export function clampItems(raw: unknown): { items: unknown[] } {
       ? f.portion_desc.replace(/\s+/g, " ").trim().slice(0, MAX_PORTION_CHARS)
       : "";
     const confidence = typeof f.confidence === "string" && CONFIDENCE.has(f.confidence) ? f.confidence : null;
+    const box = cleanBox(f.box);
     out.push({
       food_name,
       serving_g: serving_g ?? 0,
@@ -114,6 +117,7 @@ export function clampItems(raw: unknown): { items: unknown[] } {
       fiber_g,
       ...(portion_desc ? { portion_desc } : {}),
       ...(confidence ? { confidence } : {}),
+      ...(box ? { box } : {}),
     });
     if (out.length >= MAX_ITEMS) break;
   }
@@ -165,7 +169,8 @@ serve(async (req) => {
     const gate = await aiGate(supabase, "scan-food", userId, req, body);
     reservation = gate;
     if (gate.status === "denied") return quotaExceeded();
-    if (gate.status === "duplicate" || gate.status === "conflict") return json({ error: "duplicate_operation" }, 409);
+    // Identical retry: replay the kept result, or 409 (in progress / unrecoverable).
+    if (gate.status === "duplicate" || gate.status === "conflict") return await duplicateResponse(gate);
 
     const modeInstructions: Record<string, string> = {
       food: `You are a professional nutrition analyst with expertise in food & beverage identification.
@@ -219,6 +224,7 @@ Additional guidelines:
 - Use standard nutritional databases (USDA, local databases) for accuracy
 - If multiple items are visible, list each separately
 - If no food/drink is detected, return an empty items array
+- In food mode, give each item a "box": where it sits in the photo (x, y, w, h as fractions of the image from the top-left). Omit it if unsure.
 - Language for food names: ${body?.lang === "es" ? "Spanish" : lang === "vi" ? "Vietnamese" : "English"}
 - ALWAYS include beverages/drinks - they count for nutrition tracking
 - portion_desc is in the same language as the food names
@@ -327,6 +333,19 @@ ${
                             type: "string",
                             enum: ["high", "medium", "low"],
                             description: "How sure the identification and portion size are",
+                          },
+                          box: {
+                            type: "object",
+                            description:
+                              "Where this item is in the image, as fractions of width/height from the top-left corner (0 to 1)",
+                            properties: {
+                              x: { type: "number" },
+                              y: { type: "number" },
+                              w: { type: "number" },
+                              h: { type: "number" },
+                            },
+                            required: ["x", "y", "w", "h"],
+                            additionalProperties: false,
                           },
                         },
                         required: [
@@ -447,9 +466,9 @@ ${
     */
     const result = clampItems(parsed);
 
-    return new Response(JSON.stringify(result), {
+    return await keepResult(gate, new Response(JSON.stringify(result), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    }));
   } catch (e) {
     await releaseHandlerFailure(reservation, providerDispatched);
     console.error("scan-food error:", e);

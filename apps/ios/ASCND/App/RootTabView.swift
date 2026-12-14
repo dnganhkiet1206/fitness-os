@@ -38,13 +38,15 @@ struct RootTabView: View {
 
   var body: some View {
     TabView(selection: $selection) {
-      Tab("tab.today", systemImage: "house", value: AppTab.today) {
+      Tab(value: AppTab.today) {
         TodayTab(
           onStartWorkout: { openTodaysSession() },
           onLogWorkout: { logWorkoutInTraining() })
+      } label: {
+        tabLabel("tab.today", symbol: "house", tab: .today)
       }
       .accessibilityHint(Text(String(localized: "tab.today.hint")))
-      Tab("tab.performance", systemImage: "bolt.heart", value: AppTab.performance) {
+      Tab(value: AppTab.performance) {
         PerformanceTab(nav: performance) {
           #if DEBUG
             // Bản Debug: màn thật + các màn thử (Lab) cho Kiệt kiểm trên máy.
@@ -55,15 +57,19 @@ struct RootTabView: View {
         } nutrition: {
           NutritionTab()
         }
+      } label: {
+        tabLabel("tab.performance", symbol: "bolt.heart", tab: .performance)
       }
       .accessibilityHint(Text(String(localized: "tab.performance.hint")))
-      Tab("tab.progress", systemImage: "chart.line.uptrend.xyaxis", value: AppTab.progress) {
+      Tab(value: AppTab.progress) {
         // Tiến bộ = Trợ lý cũ + Koa / Gains + Cơ thể + huy chương (GĐ3).
         AssistantTab(openCoach: $openCoach, openCommunity: $openCommunity) {
           guard let back = coachReturn else { return }
           coachReturn = nil
           selection = back
         }
+      } label: {
+        tabLabel("tab.progress", symbol: "chart.line.uptrend.xyaxis", tab: .progress)
       }
       .accessibilityHint(Text(String(localized: "tab.progress.hint")))
     }
@@ -101,6 +107,33 @@ struct RootTabView: View {
     ) {
       if let linked { DeepLinkScreen(screen: linked) }
     }
+  }
+
+  /// Nhãn một tab — chỉ icon, không chữ (Kiệt 10/12: "chỉ cần icon, về trong trang có sẵn rồi");
+  /// tên tab vẫn đọc cho VoiceOver / UI test. Tab đang chọn: icon mẫu, hệ thống tô màu mực.
+  /// Tab khác: icon đã tô sẵn mực mờ và vẽ "nguyên bản" — thanh Liquid Glass iOS 26 bỏ qua màu
+  /// "không chọn" của `UITabBarAppearance` / `unselectedItemTintColor` nhưng không tô lại ảnh gốc.
+  private func tabLabel(_ key: String.LocalizationValue, symbol: String, tab: AppTab) -> some View {
+    Label {
+      Text(String(localized: key))
+    } icon: {
+      if selection == tab {
+        Image(systemName: symbol)
+      } else {
+        Image(uiImage: Self.dimmedSymbol(symbol))
+      }
+    }
+    .labelStyle(.iconOnly)
+  }
+
+  /// Màu mực mờ cho tab không chọn, đổi theo sáng / tối.
+  private static let dimInk = UIColor { traits in
+    ASCNDApp.ink.resolvedColor(with: traits).withAlphaComponent(0.35)
+  }
+
+  private static func dimmedSymbol(_ name: String) -> UIImage {
+    let image = UIImage(systemName: name) ?? UIImage()
+    return image.withTintColor(dimInk, renderingMode: .alwaysOriginal)
   }
 
   /// Buổi theo lịch hôm nay: sang Tập luyện, mở buổi nếu hôm nay có (không có thì

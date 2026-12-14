@@ -106,8 +106,12 @@ struct FoodLibraryBookTests {
     func recentItems(userId: String, limit: Int) async throws -> [JSONValue] {
       [.object(["food_name": .string("Phở"), "servings": .number(1), "kcal": .number(450)])]
     }
+    var rows: [[String: JSONValue]] = []
     func insert(userId: String, _ row: [String: JSONValue]) async throws {
-      lock.withLock { writes.append("insert \(row["name"]?.stringValue ?? "")") }
+      lock.withLock {
+        writes.append("insert \(row["name"]?.stringValue ?? "")")
+        rows.append(row)
+      }
       if let writeError { throw writeError }
     }
     func update(id: String, _ row: [String: JSONValue]) async throws -> Int {
@@ -160,6 +164,18 @@ struct FoodLibraryBookTests {
     #expect(s.writes == ["insert Ức gà", "update f1", "delete f1 u1", "delete f9 u1"])
     s.writeError = URLError(.notConnectedToInternet)
     #expect(await b.update(id: "f1", form, online: true) == .onlineOnly)
+  }
+
+  /// Bữa lưu từ màn ghi bữa (10/12): có sao ngay để hiện ở "Thêm nhanh"; món thường không gửi cờ.
+  @Test func createCanStarTheFood() async {
+    let s = FakeSource()
+    let b = FoodLibraryBook(userId: "u1", source: s)
+    var form = FoodLibrary.Form()
+    form.name = "Bữa sáng quen"
+    #expect(await b.create(form, favorite: true, online: true) == .done)
+    #expect(await b.create(form, online: true) == .done)
+    #expect(s.rows.first?["is_favorite"] == .bool(true))
+    #expect(s.rows.last?["is_favorite"] == nil)
   }
 
   @Test func closedBookWritesNothing() async {
