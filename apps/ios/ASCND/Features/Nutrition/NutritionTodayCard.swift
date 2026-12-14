@@ -274,15 +274,19 @@ struct NutritionTodayCard: View {
       }
       VStack(spacing: 0) {
         if !showLeft {
-          Text(verbatim: DiaryView.whole(eaten))
-            .font(.system(size: 26, weight: .bold, design: .rounded).monospacedDigit())
-            .foregroundStyle(DS.Color.foreground.swiftUI)
-            .contentTransition(.numericText(value: eaten))
-          Text(String(localized: "nc.ring.eaten")).font(DS.TextStyle.caption)
+          // % mục tiêu là số LỚN giữa vòng (Kiệt 13/12: "phần trăm goal nên đưa ra chỗ dễ nhìn hơn");
+          // số kcal đã ăn xuống dòng nhỏ bên dưới. Chạm vòng vẫn lật sang kcal còn lại.
+          let pct = Int(r.percentOfTarget.rounded())
+          Text(verbatim: "\(pct)%")
+            .font(.system(size: 30, weight: .bold, design: .rounded).monospacedDigit())
+            .foregroundStyle(tone(r.band) == DS.Color.foreground.swiftUI ? DS.Color.foreground.swiftUI : tone(r.band))
+            .contentTransition(.numericText(value: Double(pct)))
+          Text(String(localized: "nc.ring.ofGoal")).font(DS.TextStyle.caption)
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-          Text(String(localized: "nc.ring.percent \(Int(r.percentOfTarget.rounded()))"))
+          Text(String(localized: "nc.ring.kcalEaten \(DiaryView.whole(eaten))"))
             .font(.caption2.weight(.semibold).monospacedDigit())
-            .foregroundStyle(tone(r.band) == DS.Color.foreground.swiftUI ? Self.accent : tone(r.band))
+            .foregroundStyle(Self.accent)
+            .contentTransition(.numericText(value: eaten))
             .padding(.top, 3)
         } else {
         switch r.line {
