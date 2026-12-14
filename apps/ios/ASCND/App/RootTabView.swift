@@ -36,6 +36,11 @@ struct RootTabView: View {
   /// Trang đang xem / thứ tự hai trang của Performance.
   @State private var performance = PerformanceNav()
 
+  /// Tên màn cho góp ý: tab, và trang của Performance.
+  private var feedbackScreen: String {
+    selection == .performance ? "performance.\(performance.page.rawValue)" : selection.rawValue
+  }
+
   var body: some View {
     TabView(selection: $selection) {
       Tab(value: AppTab.today) {
@@ -87,6 +92,12 @@ struct RootTabView: View {
     // Tự đổi tab khi chat đang mở → không còn "về lại" nữa.
     .onChange(of: selection) { _, tab in
       if tab != .progress { coachReturn = nil }
+    }
+    // Góp ý (Kiệt 13/12): tên màn đang mở đi kèm; lắc máy mở form với ảnh của màn này.
+    .onChange(of: feedbackScreen, initial: true) { _, screen in services.feedback.screen = screen }
+    .onReceive(NotificationCenter.default.publisher(for: .ascndDeviceShake)) { _ in
+      guard services.feedback.shakeEnabled else { return }
+      services.feedback.open(services: services, screenshot: true)
     }
     // Ăn mừng huy chương / thử thách (#527, `CelebrationHost` ở layout gốc của
     // RN): trên mọi tab, phủ cả thanh tab.

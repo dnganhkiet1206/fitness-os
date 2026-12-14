@@ -155,6 +155,8 @@ final class AppServices {
   }
   @ObservationIgnored private let reminderPresenter = ReminderPresenter()
   let sync: SyncWorker
+  /// Lắc máy / Cài đặt → form góp ý (Kiệt 13/12).
+  let feedback = FeedbackCenter()
   /// StoreKit (must-do #2, 17/11): lớp duy nhất chạm App Store. Một instance
   /// cho cả app để luồng nghe giao dịch nền sống suốt phiên.
   @ObservationIgnored private let storeKit = StoreKitClient()
@@ -788,6 +790,15 @@ final class AppServices {
   /// Nước uống của người đang đăng nhập (#527 Phase 3): đọc server, thêm qua
   /// outbox (kind `water`), "−" thẳng server khi online. `nil` khi thiếu cấu
   /// hình Supabase — tab không hiện thẻ thay vì một thẻ lỗi mãi.
+  /// Góp ý trong app (Kiệt 13/12): ghi vào hàng đợi offline rồi đẩy vòng sync. Không có backend
+  /// thì vẫn xếp hàng (bản build thiếu cấu hình) — không bao giờ mất chữ người dùng đã gõ.
+  func makeFeedbackSender(userId: String) -> FeedbackSender {
+    let sync = self.sync
+    return FeedbackSender(
+      userId: userId, store: outbox, uploader: backend.map { SupabaseFeedbackUploader(backend: $0) },
+      onEnqueued: { _ in sync.kick() })
+  }
+
   func makeWaterBook(userId: String) -> WaterBook? {
     guard let backend else { return nil }
     let sync = self.sync

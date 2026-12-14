@@ -1,0 +1,182 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Feedback trong app</title>
+<meta name="claude:search" content="Bản mock thiết kế hệ thống góp ý trong app ASCND: lắc máy để báo lỗi, form gửi góp ý có ảnh màn hình, báo chỉ số sức khoẻ bất thường, và màn admin xem góp ý. Các màn điện thoại nền tối xếp thành hàng, kèm chú thích từng bước và mô hình dữ liệu.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* VOICE work — mock cho chủ sản phẩm duyệt
+   IDEA đúng các màn iPhone của app (nền tối, kính, cam bữa ăn / vàng Koa) xếp theo luồng
+   PICTURE dải màn điện thoại: lắc → form → chỉ số → đã gửi → admin
+   COLOUR nền #0d0d0e, chữ #f2f0ec, cam #ff9f5a (chính), xanh #3ee6a4 (đã xong), đỏ #ff6b6b (lỗi)
+   TYPE hệ thống (SF) như app
+   LAYOUT tiêu đề + 1 câu; hàng màn cuộn ngang theo luồng; dưới là dữ liệu + câu hỏi chốt */
+:root{color-scheme:dark;--bg:#0d0d0e;--fg:#f2f0ec;--mute:#9b968f;--soft:#c9c3b9;--line:#232325;--card:#161617;--or:#ff9f5a;--gr:#3ee6a4;--rd:#ff6b6b;--bl:#6aa8ff;--gold:#d6b27a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 -apple-system,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+h1{font-size:34px;line-height:1.1;letter-spacing:-.02em;margin:0 0 8px}
+h2{font-size:20px;margin:36px 0 10px}
+.lead{color:var(--soft);max-width:75ch;margin:0}
+.note{color:var(--mute);font-size:13.5px;max-width:78ch}
+.flow{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;padding:18px 2px 8px}
+.ph{flex:none;width:280px;scroll-snap-align:start}
+.cap{font-size:13px;color:var(--soft);margin:10px 4px 0;font-weight:600}
+.cap span{display:block;font-weight:400;color:var(--mute);margin-top:2px}
+.scr{position:relative;border-radius:38px;background:#0a0a0b;border:1px solid #2a2a2e;padding:12px 14px 0;height:590px;overflow:hidden;display:flex;flex-direction:column;gap:10px}
+.sb{display:flex;justify-content:space-between;font-size:11px;font-weight:700;padding:2px 10px 4px}
+.dim{position:absolute;inset:0;background:rgba(0,0,0,.55)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#1a1a1c;border-radius:26px 26px 0 0;border-top:1px solid #2c2c30;padding:10px 16px 22px;display:flex;flex-direction:column;gap:10px}
+.grab{width:38px;height:5px;border-radius:3px;background:#3a3a3e;margin:0 auto 4px}
+.t1{font-size:19px;font-weight:800;margin:0}
+.t2{font-size:12.5px;color:var(--mute);margin:0}
+.btn{border-radius:16px;padding:12px;text-align:center;font-weight:700;font-size:14px;background:#232326;border:1px solid #303034}
+.btn.pri{background:var(--or);color:#1a1006;border-color:transparent}
+.btn.ghost{background:none;border:none;color:var(--mute);padding:6px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.seg div{border-radius:14px;padding:8px 4px;text-align:center;font-size:11.5px;font-weight:700;background:#1d1d20;border:1px solid #2c2c30;color:var(--soft)}
+.seg div b{display:block;font-size:16px;margin-bottom:2px}
+.seg .on{background:rgba(255,159,90,.16);border-color:rgba(255,159,90,.55);color:var(--fg)}
+.field{border-radius:16px;background:#161618;border:1px solid #2c2c30;padding:10px 12px;font-size:13px;color:var(--soft);min-height:88px}
+.field i{color:var(--mute);font-style:normal}
+.row{display:flex;align-items:center;gap:10px}
+.shot{width:62px;height:112px;border-radius:12px;background:linear-gradient(170deg,#2a1d12,#141416 60%);border:1px solid #3a3a3e;position:relative;flex:none;overflow:hidden}
+.shot::before{content:"";position:absolute;left:8px;right:8px;top:14px;height:30px;border-radius:50%;border:5px solid var(--or);border-right-color:#3a2a1c;width:30px}
+.shot::after{content:"";position:absolute;left:8px;right:8px;top:58px;height:38px;border-radius:6px;background:repeating-linear-gradient(#2a2a2e 0 8px,transparent 8px 13px)}
+.x{position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;background:#3a3a3e;font-size:11px;display:grid;place-items:center;z-index:2}
+.meta{font-size:11.5px;color:var(--mute);line-height:1.55}
+.meta b{color:var(--soft);font-weight:600}
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:5px 10px;font-size:12px;font-weight:700;background:rgba(255,159,90,.14);color:var(--or)}
+.card{border-radius:22px;background:#161617;border:1px solid #262628;padding:12px}
+.ring{width:84px;height:84px;border-radius:50%;background:conic-gradient(var(--or) 0 34%,#3a2a1c 0);display:grid;place-items:center;flex:none}
+.ring div{width:66px;height:66px;border-radius:50%;background:#161617;display:grid;place-items:center;text-align:center;font-weight:800;font-size:19px;line-height:1}
+.ring small{display:block;font-size:9px;color:var(--mute);font-weight:600}
+.menu{position:absolute;right:16px;top:150px;width:200px;background:rgba(40,40,44,.97);border-radius:16px;border:1px solid #3a3a3e;overflow:hidden;font-size:13px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.menu div{padding:11px 14px;border-bottom:1px solid #333337;display:flex;justify-content:space-between}
+.menu .hl{color:var(--or);font-weight:700}
+.ok{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:0 12px}
+.ok .big{width:74px;height:74px;border-radius:50%;background:rgba(62,230,164,.16);color:var(--gr);display:grid;place-items:center;font-size:34px;font-weight:800}
+.set{border-radius:18px;background:#161617;border:1px solid #262628;overflow:hidden}
+.set div{padding:12px 14px;border-bottom:1px solid #232325;display:flex;justify-content:space-between;font-size:13.5px}
+.set div:last-child{border:0}
+.set .hl{background:rgba(255,159,90,.08);font-weight:700}
+.tog{width:38px;height:22px;border-radius:11px;background:var(--gr);position:relative;flex:none}
+.tog::after{content:"";position:absolute;right:2px;top:2px;width:18px;height:18px;border-radius:50%;background:#fff}
+.fb{border-radius:16px;background:#161617;border:1px solid #262628;padding:10px 12px;display:flex;flex-direction:column;gap:4px}
+.fb .h{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--mute)}
+.fb p{margin:0;font-size:12.5px;color:var(--soft)}
+.tag{border-radius:999px;padding:2px 8px;font-size:10.5px;font-weight:800}
+.bug{background:rgba(255,107,107,.15);color:var(--rd)}.idea{background:rgba(106,168,255,.15);color:var(--bl)}.met{background:rgba(255,159,90,.15);color:var(--or)}
+.st{font-size:10.5px;font-weight:700}
+.filters{display:flex;gap:6px;font-size:11.5px;font-weight:700}
+.filters span{border-radius:999px;padding:5px 10px;background:#1d1d20;border:1px solid #2c2c30;color:var(--soft)}
+.filters .on{background:var(--fg);color:#111}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px}
+.box{border:1px solid var(--line);background:var(--card);border-radius:16px;padding:16px}
+.box h3{margin:0 0 8px;font-size:15px}
+.box ul{margin:0;padding-left:18px;color:var(--soft);font-size:14px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;font-size:13.5px;width:100%}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mute);font-weight:600}
+code{font-size:12.5px;color:var(--gold)}
+@media(max-width:600px){h1{font-size:28px}table{font-size:13px}}
+</style>
+<main>
+<h1>Feedback trong app</h1>
+<p class="lead">Bản rút gọn (Kiệt 13/12: "thao tác ít nhất có thể"): một form một ô chữ. Lắc máy là mở form ngay, gõ rồi bấm Send là xong, ảnh màn hình và thông tin máy tự gắn. Góp ý về màn "Feedback" trong bộ admin sẵn có. Đây là mock để anh duyệt, chưa có code.</p>
+
+<div class="flow">
+  <div class="ph">
+    <div class="scr">
+      <div class="sb"><span>9:41</span><span>●●● 82%</span></div>
+      <div class="card row"><div class="ring"><div>34%<small>of goal</small></div></div><div class="meta"><b>Nutrition</b><br>870 kcal eaten</div></div>
+      <div class="card meta">Today's meals…</div>
+      <div class="dim"></div>
+      <div class="sheet" style="top:64px">
+        <div class="grab"></div>
+        <div class="row" style="justify-content:space-between"><b style="font-size:17px">Feedback</b><span class="btn pri" style="padding:7px 16px;border-radius:999px">Send</span></div>
+        <div class="field" style="min-height:120px">The ring jumped twice after I quick-logged lunch<i>|</i></div>
+        <div class="row" style="align-items:flex-start">
+          <div class="shot"><div class="x">✕</div></div>
+          <div class="meta"><b>Nutrition</b> · screenshot attached<br>app 1.4 · iOS 26.1 · iPhone 16 Pro<br><br><span class="chip" style="padding:3px 9px">Problem ▾</span></div>
+        </div>
+      </div>
+    </div>
+    <p class="cap">① Lắc máy → form mở ngay, bàn phím bật sẵn<span>Gõ → Send. Không có tấm hỏi trung gian. Ảnh + tên màn tự gắn; loại mặc định "Problem" (đổi được nhưng không bắt buộc).</span></p>
+  </div>
+
+  <div class="ph">
+    <div class="scr">
+      <div class="sb"><span>9:41</span><span>●●● 82%</span></div>
+      <div class="card row"><div class="ring"><div>34%<small>of goal</small></div></div><div class="meta"><b>Protein</b> 40/130g<br><b>Carbs</b> 120/360g</div></div>
+      <div class="card meta">Readiness 72 · Sleep 6h 40m</div>
+      <div class="menu"><div>Open details<span>›</span></div><div class="hl">Number looks wrong?<span>⚑</span></div></div>
+    </div>
+    <p class="cap">② Nhấn giữ thẻ chỉ số → "Number looks wrong?"<span>Mở đúng form ①, đã gắn sẵn: Calories eaten · 870 kcal · Dec 13, loại "Wrong number".</span></p>
+  </div>
+
+  <div class="ph">
+    <div class="scr">
+      <div class="sb"><span>9:41</span><span>●●● 82%</span></div>
+      <div class="card row"><div class="ring"><div>34%<small>of goal</small></div></div><div class="meta"><b>Nutrition</b><br>870 kcal eaten</div></div>
+      <div class="card meta">Today's meals…</div>
+      <div class="fb" style="position:absolute;left:14px;right:14px;bottom:96px;flex-direction:row;align-items:center;gap:10px;background:rgba(30,30,33,.97)"><span style="color:var(--gr);font-weight:800;font-size:18px">✓</span><p>Thanks — feedback sent</p></div>
+    </div>
+    <p class="cap">③ Gửi xong: popup nhỏ 2 giây, quay lại màn cũ<span>Không có màn "Đã gửi" riêng. Không mạng: vào hàng chờ, tự gửi sau.</span></p>
+  </div>
+
+  <div class="ph">
+    <div class="scr">
+      <div class="sb"><span>9:41</span><span>●●● 82%</span></div>
+      <b style="font-size:22px">Settings</b>
+      <div class="set"><div class="hl">Send feedback<span>›</span></div><div>Shake to send feedback<div class="tog"></div></div></div>
+    </div>
+    <p class="cap">④ Cài đặt: một hàng + một công tắc<span>Hàng mở form ① (không ảnh, vì đang ở Cài đặt). Công tắc tắt lắc máy.</span></p>
+  </div>
+
+  <div class="ph">
+    <div class="scr">
+      <div class="sb"><span>9:41</span><span>●●● 82%</span></div>
+      <b style="font-size:22px">Feedback</b>
+      <div class="filters"><span class="on">New 7</span><span>In progress</span><span>Done</span></div>
+      <div class="fb"><div class="h"><span class="tag bug">Problem</span><span>Nutrition · 2m</span></div><p>The ring jumped twice after I quick-logged lunch</p><span class="st" style="color:var(--mute)">📷 iOS 26.1 · 1.4 (212)</span></div>
+      <div class="fb"><div class="h"><span class="tag met">Wrong number</span><span>Today · 1h</span></div><p>Calories eaten 870 kcal — "should be ~1,650"</p></div>
+      <div class="fb"><div class="h"><span class="tag idea">Idea</span><span>Workouts · 3h</span></div><p>Let me reorder exercises by drag</p></div>
+    </div>
+    <p class="cap">⑤ Màn admin "Feedback"<span>Trong bộ admin có sẵn. Vuốt một hàng để đổi trạng thái; chạm để xem ảnh + máy.</span></p>
+  </div>
+</div>
+<p class="note"><b>Số thao tác của người dùng:</b> lắc → gõ → Send (1 chạm). Từ thẻ chỉ số: nhấn giữ → "Number looks wrong?" → gõ → Send (2 chạm). Bỏ so với bản đầu: tấm hỏi sau khi lắc, màn "Đã gửi", ô "bạn nghĩ đúng là bao nhiêu" (gõ chung một ô), "Góp ý của tôi" (để sau).</p>
+
+<h2>Dữ liệu và an toàn</h2>
+<div class="grid2">
+  <div class="box">
+    <h3>Bảng <code>app_feedback</code> (migration mới, chưa áp)</h3>
+    <div class="scroll"><table>
+      <tr><th>Cột</th><th>Ý nghĩa</th></tr>
+      <tr><td><code>kind</code></td><td>problem · idea · metric</td></tr>
+      <tr><td><code>message</code></td><td>5–2000 ký tự</td></tr>
+      <tr><td><code>screen</code></td><td>tên màn (vd. <code>nutrition</code>)</td></tr>
+      <tr><td><code>metric</code>, <code>shown_value</code>, <code>expected_value</code></td><td>chỉ với "Số sai"</td></tr>
+      <tr><td><code>screenshot_path</code></td><td>kho ảnh riêng tư <code>feedback</code></td></tr>
+      <tr><td><code>app_version</code>, <code>os</code>, <code>device</code>, <code>locale</code></td><td>thông tin máy</td></tr>
+      <tr><td><code>status</code>, <code>admin_note</code></td><td>new · in_progress · done · wontfix</td></tr>
+    </table></div>
+  </div>
+  <div class="box">
+    <h3>Quyền và giới hạn</h3>
+    <ul>
+      <li>Người dùng chỉ thêm và đọc góp ý của mình; không sửa, không xoá.</li>
+      <li>Chỉ vai trò admin đọc tất cả và đổi trạng thái (RPC như <code>admin_*</code> hiện có).</li>
+      <li>Ảnh trong kho riêng tư, mỗi người một thư mục; admin xem qua link ký tạm.</li>
+      <li>Chặn spam: tối đa 10 góp ý / giờ / người (đếm ở server).</li>
+      <li>Không gửi dữ liệu sức khoẻ nào ngoài chỉ số đang báo và ảnh màn hình người dùng đã thấy.</li>
+      <li>Áp migration lên production: chờ anh duyệt riêng trong chat.</li>
+    </ul>
+  </div>
+</div>
+
+<h2>Làm theo lát</h2>
+<div class="grid2">
+  <div class="box"><h3>Lát 1</h3><ul><li>Migration + RLS + kho ảnh (trong repo).</li><li>Form một ô, lắc máy, hàng Cài đặt + công tắc, popup "đã gửi", hàng chờ offline.</li><li>Test lõi: payload, giới hạn độ dài, hàng chờ.</li></ul></div>
+  <div class="box"><h3>Lát 2</h3><ul><li>"Số này sai?" trên các thẻ chỉ số.</li><li>Màn admin Feedback + chi tiết + đổi trạng thái.</li></ul></div>
+</div>
+</main>

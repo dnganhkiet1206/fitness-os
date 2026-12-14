@@ -166,6 +166,19 @@ struct RemoteWriterClassifyTests {
     #expect(!SupabaseRemoteWriter.isRow(e("t1", PlanEdit.templateKind, .object(["id": .string("t1"), "user_id": .string("u2")]))))
   }
 
+  /// Góp ý (13/12): một dòng `app_feedback` theo id, bỏ trùng, chỉ cho chính chủ.
+  @Test func feedbackTargetsAppFeedbackForTheOwnerOnly() {
+    let device = Feedback.Device(appVersion: "1", os: "iOS", model: "m", locale: "en")
+    let mine = Feedback.entry(
+      id: "f1", userId: "u1", kind: .problem, message: "Số calo sai", screen: nil, screenshotPath: nil,
+      device: device, createdAt: EpochMillis(0))
+    #expect(SupabaseRemoteWriter.tables[Feedback.outboxKind] == "app_feedback")
+    #expect(SupabaseRemoteWriter.isRow(mine))
+    #expect(!SupabaseRemoteWriter.overwrites(Feedback.outboxKind) && !SupabaseRemoteWriter.deletes(Feedback.outboxKind))
+    let other = OutboxEntry(id: "f1", userId: "u2", kind: Feedback.outboxKind, payload: mine.payload, createdAt: EpochMillis(0))
+    #expect(!SupabaseRemoteWriter.isRow(other))
+  }
+
   @Test func workoutGoesToWorkoutSessions() {
     #expect(SupabaseRemoteWriter.tables["workout"] == "workout_sessions")
     #expect(SupabaseRemoteWriter.tables["telepathy"] == nil)

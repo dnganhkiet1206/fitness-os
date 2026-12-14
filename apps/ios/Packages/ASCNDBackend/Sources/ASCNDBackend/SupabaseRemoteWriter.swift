@@ -53,6 +53,8 @@ public struct SupabaseRemoteWriter: RemoteWriter {
     // Một bộ số sinh trắc (#527 `log-biometrics`): hàng `manual` mới nhất của
     // ngày ấy được sửa — như `case 'biometrics'`, nhưng GHI ĐÈ.
     BiometricLog.kind: "biometric_samples",
+    // Góp ý trong app (Kiệt 13/12): upsert theo `id`, bỏ trùng — gửi lại không thành dòng thứ hai.
+    Feedback.outboxKind: "app_feedback",
   ]
 
   /// Bản ghi lại (#296) GHI ĐÈ hàng có sẵn; bản ghi mới thì bỏ trùng
@@ -73,7 +75,9 @@ public struct SupabaseRemoteWriter: RemoteWriter {
 
   /// Hàng mang `user_id` phải là của chủ bản ghi — không thì một bản ghi hỏng
   /// chèn bài / template vào tài khoản khác (RLS cũng chặn, đây chặn sớm).
-  static let ownedRows: Set<String> = [PlanEdit.templateKind, ExerciseEdit.createKind, Water.addKind]
+  static let ownedRows: Set<String> = [
+    PlanEdit.templateKind, ExerciseEdit.createKind, Water.addKind, Feedback.outboxKind,
+  ]
 
   /// Entry đã gửi thành trong MỘT lượt, chờ việc cuối lượt (AUD-50,
   /// R2-SYNC-04). Hộp tham chiếu: writer là struct, mọi bản sao của cùng một

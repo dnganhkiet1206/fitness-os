@@ -65,7 +65,8 @@ INSERT INTO owned VALUES
   ('ai_credit_ledger', 'S', 40, 'sổ credits: server ghi — D.2-A'),
   ('ai_credit_provider_attempts', '', 41, 'provider attempt evidence: chỉ service role/RPC — PR A'),
   ('ai_credit_movements', '', 42, 'sổ biến động credits: chỉ service role/RPC — PR C'),
-  ('ai_operation_results', '', 43, 'kết quả AI đã mã hoá cho lượt gửi trùng: chỉ service role/RPC — 20261212130000');
+  ('ai_operation_results', '', 43, 'kết quả AI đã mã hoá cho lượt gửi trùng: chỉ service role/RPC — 20261212130000'),
+  ('app_feedback', 'SI', 44, 'góp ý trong app: chủ gửi và đọc; trạng thái do admin đổi qua RPC — 20261213090000');
 -- Bảng không có user_id: quyền đi qua dòng cha.
 CREATE TEMP TABLE kids (tbl text PRIMARY KEY, fk text NOT NULL, parent text NOT NULL);
 INSERT INTO kids VALUES
@@ -133,6 +134,8 @@ BEGIN
         WHEN 'ai_operation_results.body_ciphertext' THEN quote_literal('\x' || repeat('00', 29)) || '::bytea'
         WHEN 'ai_operation_results.body_sha256' THEN quote_literal(repeat('0', 64))
         WHEN 'ai_operation_results.key_id' THEN quote_literal('k1')
+        WHEN 'app_feedback.kind' THEN quote_literal('problem')
+        WHEN 'app_feedback.message' THEN quote_literal('Số calo hiện sai')
         ELSE NULL END;
       IF v IS NULL AND c.udt_name = 'uuid' THEN
         -- Khoá ngoại NOT NULL: dòng cha CÙNG chủ (id tất định của nó).
