@@ -19,6 +19,8 @@ struct TemplateListView: View {
   @State private var pendingDelete: WorkoutTemplate?
   @State private var showsBuilder = false
   @State private var deleteFailed = false
+  @State private var expanded: Set<String> = []
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   private var templates: [WorkoutTemplate] { flow.today.library?.templates ?? [] }
   private var shown: [WorkoutTemplate] { TemplateDraft.listed(templates, search: search) }
@@ -61,6 +63,7 @@ struct TemplateListView: View {
           row(t)
         }
       }
+      .listRowSpacing(DS.Spacing.xs)
       .modifier(SearchWhenMany(count: templates.count, search: $search))
     } else if flow.today.library == nil, flow.today.failure != nil {
       DSErrorView(message: String(localized: "history.loadFailed")) {
@@ -78,40 +81,96 @@ struct TemplateListView: View {
     }
   }
 
+  /// Kiệt 14/12 ("đẹp, dễ bấm, dễ hiểu"): cả hàng là một nút bung / thu; dòng phụ kể tên bài để
+  /// phân biệt các buổi cùng tên; buổi trùng bài với buổi khác mang nhãn cam; xoá là nút có chữ
+  /// trong phần bung (và vuốt trái / giữ lâu), không còn thùng rác nhỏ sát mũi tên.
   private func row(_ t: WorkoutTemplate) -> some View {
     let sets = t.exercises.reduce(0) { $0 + $1.sets }
-    return DisclosureGroup {
-      ForEach(Array(t.exercises.enumerated()), id: \.offset) { _, e in
-        HStack {
-          Text(verbatim: e.exerciseName)
-            .font(DS.TextStyle.footnote)
-          Spacer()
-          Text(verbatim: prescription(e))
-            .font(DS.TextStyle.footnote.monospacedDigit())
-            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+    let open = expanded.contains(t.id)
+    return VStack(alignment: .leading, spacing: 0) {
+      Button {
+        withAnimation(reduceMotion ? nil : .snappy(duration: 0.25)) {
+          if open { expanded.remove(t.id) } else { expanded.insert(t.id) }
         }
-        .accessibilityElement(children: .combine)
+      } label: {
+        HStack(alignment: .center, spacing: DS.Spacing.sm) {
+          VStack(alignment: .leading, spacing: 3) {
+            Text(verbatim: t.name)
+              .font(DS.TextStyle.headline)
+              .foregroundStyle(DS.Color.foreground.swiftUI)
+              .lineLimit(1)
+            if !open, let preview = preview(t) {
+              Text(verbatim: preview)
+                .font(DS.TextStyle.footnote)
+                .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+                .lineLimit(1)
+            }
+            HStack(spacing: 6) {
+              Text(String(localized: "wb.list.meta \(t.exercises.count) \(sets)"))
+                .font(DS.TextStyle.caption.monospacedDigit())
+                .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+              if let twin = twins[t.id] {
+                Label(String(localized: "wb.dup.badge \(twin)"), systemImage: "square.on.square")
+                  .font(DS.TextStyle.caption.weight(.semibold))
+                  .foregroundStyle(.orange)
+                  .lineLimit(1)
+              }
+            }
+          }
+          .frame(maxWidth: .infinity, alignment: .leading)
+          Image(systemName: "chevron.down")
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+            .rotationEffect(.degrees(open ? 180 : 0))
+            .accessibilityHidden(true)
+        }
+        .padding(.vertical, DS.Spacing.sm)
+        .frame(minHeight: 56)
+        .contentShape(Rectangle())
       }
-    } label: {
-      HStack {
-        VStack(alignment: .leading, spacing: 2) {
-          Text(verbatim: t.name)
-            .font(DS.TextStyle.headline)
-          Text(String(localized: "wb.list.meta \(t.exercises.count) \(sets)"))
-            .font(DS.TextStyle.caption)
-            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+      .buttonStyle(.plain)
+      .accessibilityAddTraits(.isButton)
+      .accessibilityValue(Text(open ? "wb.list.a11y.open" : "wb.list.a11y.closed"))
+
+      if open {
+        VStack(alignment: .leading, spacing: 0) {
+          ForEach(Array(t.exercises.enumerated()), id: \.offset) { i, e in
+            HStack(spacing: DS.Spacing.sm) {
+              Text(verbatim: "\(i + 1)")
+                .font(DS.TextStyle.caption.weight(.bold).monospacedDigit())
+                .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+                .frame(width: 18, alignment: .leading)
+              Text(verbatim: e.exerciseName)
+                .font(DS.TextStyle.body)
+                .lineLimit(1)
+              Spacer(minLength: DS.Spacing.sm)
+              Text(verbatim: prescription(e))
+                .font(DS.TextStyle.footnote.monospacedDigit())
+                .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+            }
+            .padding(.vertical, 7)
+            .accessibilityElement(children: .combine)
+          }
+          Button(role: .destructive) {
+            pendingDelete = t
+          } label: {
+            Label(String(localized: "wb.list.deleteThis"), systemImage: "trash")
+              .font(DS.TextStyle.footnote.weight(.semibold))
+              .frame(maxWidth: .infinity, minHeight: 44)
+              .background(DS.Color.destructive.swiftUI.opacity(0.12), in: RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous))
+              .foregroundStyle(DS.Color.destructive.swiftUI)
+          }
+          .buttonStyle(.plain)
+          .disabled(flow.plan == nil)
+          .padding(.top, DS.Spacing.sm)
+          .padding(.bottom, DS.Spacing.xs)
         }
-        Spacer()
-        Button {
-          pendingDelete = t
-        } label: {
-          Image(systemName: "trash")
-            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-            .frame(minWidth: 44, minHeight: 44)
-        }
-        .buttonStyle(.borderless)
-        .disabled(flow.plan == nil)
-        .accessibilityLabel(Text(String(localized: "wb.delete.a11y \(t.name)")))
+        .transition(.opacity)
+      }
+    }
+    .contextMenu {
+      Button(role: .destructive) { pendingDelete = t } label: {
+        Label(String(localized: "wb.delete.short"), systemImage: "trash")
       }
     }
     .swipeActions {
@@ -119,6 +178,26 @@ struct TemplateListView: View {
         Label(String(localized: "wb.delete.short"), systemImage: "trash")
       }
     }
+  }
+
+  /// "Bench Press · Incline Dumbbell Press · +1"
+  private func preview(_ t: WorkoutTemplate) -> String? {
+    let names = t.exercises.map(\.exerciseName)
+    guard !names.isEmpty else { return nil }
+    let head = names.prefix(2).joined(separator: " · ")
+    return names.count > 2 ? "\(head) · +\(names.count - 2)" : head
+  }
+
+  /// Buổi có đúng các bài của một buổi MỚI hơn → tên buổi kia (để nhãn "Trùng bài với …").
+  private var twins: [String: String] {
+    var seen: [[String]: String] = [:]
+    var out: [String: String] = [:]
+    for t in templates.sorted(by: WorkoutTemplate.newestFirst) {
+      let key = TemplateDraft.exerciseKeys(t.exercises)
+      guard !key.isEmpty else { continue }
+      if let first = seen[key] { out[t.id] = first } else { seen[key] = t.name }
+    }
+    return out
   }
 
   /// "3 × 10 · 60 kg" — tạ 0 không hiện.

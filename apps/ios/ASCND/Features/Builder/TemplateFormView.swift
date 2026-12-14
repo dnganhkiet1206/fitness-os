@@ -40,6 +40,8 @@ struct TemplateFormView: View {
   @State private var failure: String?
   /// Mở thư viện để tạo bài, mang theo chữ đang tìm (`openLibrary`, `:427`).
   @State private var creating: CreateExercise?
+  /// Lưu sẽ trùng một buổi đã có (Kiệt 14/12) — hỏi trước khi lưu.
+  @State private var duplicate: PendingDuplicate?
 
   var body: some View {
     NavigationStack {
@@ -48,6 +50,25 @@ struct TemplateFormView: View {
       }
       .navigationTitle(Text("wb.title"))
       .ascndPage()
+      .alert(
+        duplicate.map(duplicateTitle) ?? "",
+        isPresented: Binding(get: { duplicate != nil }, set: { if !$0 { duplicate = nil } }),
+        presenting: duplicate
+      ) { d in
+        switch d.found {
+        case .sameExercises:
+          Button(String(localized: "wb.dup.saveAnyway")) { Task { await save(name: d.name, kind: d.kind) } }
+        case .sameName(_, let free):
+          Button(String(localized: "wb.dup.saveAs \(free)")) { Task { await save(name: free, kind: d.kind) } }
+          Button(String(localized: "wb.dup.saveAnyway")) { Task { await save(name: d.name, kind: d.kind) } }
+        }
+        Button(String(localized: "common.cancel"), role: .cancel) {}
+      } message: { d in
+        switch d.found {
+        case .sameExercises: Text("wb.dup.same.message")
+        case .sameName: Text("wb.dup.name.message")
+        }
+      }
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
@@ -114,22 +135,33 @@ struct TemplateFormView: View {
   // đáy màn: số bài đã chọn + Tiếp.
 
   static let rose = DS.Color.metricRose.swiftUI
+  @State private var pickMemo = PickMemo()
   private var lang: MuscleGroup.Language { MuscleGroup.Language(locale: .app) }
 
   private var pickStep: some View {
     let library = flow.library
     // Chưa gõ: yêu thích → hay tập → phổ biến đứng đầu, không nhãn riêng (Kiệt 15/11).
-    let usage = ExerciseFamiliarity.usage(flow.insights?.performances ?? [])
     let favorites = library.map { ExerciseFavoritesShared.book(for: $0.userId) }
-    let all = TemplateDraft.visible(
-      library?.exercises ?? [], group: group, search: search, usage: ExerciseFamiliarity.counts(usage),
-      favorites: favorites?.ids ?? [], personal: true)
-    let visible: [LibraryExercise] = switch scope {
-    case .all: all
-    case .favorites: favorites?.filter(all) ?? []
-    case .familiar:
-      search.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        ? ExerciseFamiliarity.familiar(all, usage: usage) : all.filter { usage[PersonalRecords.exerciseKey($0.name)] != nil }
+    // Kiệt 14/12 ("lag kinh khủng"): lọc + xếp ~900 bài chỉ khi chữ tìm / nhóm / bộ lọc / dữ liệu
+    // đổi — không lọc lại mỗi lần chạm chọn bài.
+    let performances = flow.insights?.performances ?? []
+    let exercises = library?.exercises ?? []
+    let key = PickMemo.Key(
+      search: search, group: group, scope: scope, exercises: exercises.count,
+      firstId: exercises.first?.id, lastId: exercises.last?.id,
+      favorites: favorites?.ids ?? [], performances: performances.count)
+    let visible = pickMemo.value(for: key) {
+      let usage = ExerciseFamiliarity.usage(performances)
+      let all = TemplateDraft.visible(
+        exercises, group: group, search: search, usage: ExerciseFamiliarity.counts(usage),
+        favorites: favorites?.ids ?? [], personal: true)
+      return switch scope {
+      case .all: all
+      case .favorites: favorites?.filter(all) ?? []
+      case .familiar:
+        search.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+          ? ExerciseFamiliarity.familiar(all, usage: usage) : all.filter { usage[PersonalRecords.exerciseKey($0.name)] != nil }
+      }
     }
     return ScrollView {
       LazyVStack(alignment: .leading, spacing: 0) {
@@ -412,7 +444,12 @@ struct TemplateFormView: View {
             .foregroundStyle(DS.Color.destructive.swiftUI)
         }
         DSButton(saving ? String(localized: "wb.saving") : String(localized: "wb.save"), style: .primary) {
-          Task { await save(name: draft.finalName(suggested: suggested), kind: kind) }
+          let name = draft.finalName(suggested: suggested)
+          if let dup = TemplateDraft.duplicate(name: name, exercises: draft.items, in: flow.today.library?.templates ?? []) {
+            duplicate = PendingDuplicate(kind: kind, name: name, found: dup)
+          } else {
+            Task { await save(name: name, kind: kind) }
+          }
         }
         .disabled(draft.items.isEmpty || saving || flow.plan == nil)
         .opacity(draft.items.isEmpty || saving ? 0.5 : 1)
@@ -697,6 +734,19 @@ struct TemplateFormView: View {
 
   // MARK: - Lưu
 
+  struct PendingDuplicate {
+    let kind: TemplateDraft.Kind
+    let name: String
+    let found: TemplateDraft.Duplicate
+  }
+
+  private func duplicateTitle(_ d: PendingDuplicate) -> String {
+    switch d.found {
+    case .sameExercises(let t): String(localized: "wb.dup.same.title \(t.name)")
+    case .sameName(let t, _): String(localized: "wb.dup.name.title \(t.name)")
+    }
+  }
+
   private func save(name: String, kind: TemplateDraft.Kind) async {
     guard let plan = flow.plan, let id = templateId, !saving else { return }
     saving = true
@@ -736,4 +786,31 @@ private struct CreateExercise: Hashable {
 private struct EditTarget: Identifiable {
   let index: Int
   var id: Int { index }
+}
+
+/// Remembers the last filtered exercise list of the picker; recomputes only when its inputs change.
+///
+/// Nhớ danh sách bài đã lọc của bước chọn bài; chỉ tính lại khi đầu vào đổi (Kiệt 14/12: lag).
+@MainActor
+final class PickMemo {
+  struct Key: Equatable {
+    let search: String
+    let group: MuscleGroup?
+    let scope: ExerciseScope
+    let exercises: Int
+    let firstId: String?
+    let lastId: String?
+    let favorites: Set<String>
+    let performances: Int
+  }
+
+  private var key: Key?
+  private var cached: [LibraryExercise] = []
+
+  func value(for key: Key, _ make: () -> [LibraryExercise]) -> [LibraryExercise] {
+    if key == self.key { return cached }
+    cached = make()
+    self.key = key
+    return cached
+  }
 }

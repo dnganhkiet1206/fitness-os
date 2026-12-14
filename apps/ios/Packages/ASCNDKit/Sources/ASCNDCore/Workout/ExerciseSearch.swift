@@ -257,8 +257,32 @@ public enum ExerciseSearch {
       ?? e.localNames?["en"].flatMap { table[PersonalRecords.exerciseKey($0)] } ?? 0
   }
 
+  /// Search tokens of each exercise, built once and reused: building them folds accents and
+  /// splits every name in three languages, and the picker ranks ~900 exercises on every keystroke
+  /// (Kiệt 14/12: "lag kinh khủng"). The key holds every field `Entry` reads, so an edited
+  /// exercise gets fresh tokens.
+  ///
+  /// Token của từng bài dựng một lần rồi dùng lại (trước: dựng lại cả 900 bài mỗi chữ gõ).
+  private static let entryCache = Mutex<[String: Entry]>([:])
+  static let entryCacheLimit = 5000
+
+  static func cachedEntry(_ e: LibraryExercise) -> Entry {
+    let locals = (e.localNames ?? [:]).sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: "\u{1}")
+    let key = [
+      e.id, e.name, e.displayName, locals, e.searchText ?? "", e.equipment ?? "",
+      e.muscleGroup ?? "",
+    ].joined(separator: "\u{2}")
+    if let hit = entryCache.withLock({ $0[key] }) { return hit }
+    let made = Entry(e)
+    entryCache.withLock { c in
+      if c.count >= entryCacheLimit { c.removeAll(keepingCapacity: true) }
+      c[key] = made
+    }
+    return made
+  }
+
   /// Token đã chuẩn hoá của một bài, theo ba mức tin cậy.
-  struct Entry {
+  struct Entry: Sendable {
     /// Tên gốc + tên theo ngôn ngữ (cả ba thứ tiếng).
     let primary: [String]
     /// Chữ tìm server dựng (tên bỏ dấu cả ba thứ tiếng) + dụng cụ.
@@ -379,7 +403,7 @@ public enum ExerciseSearch {
         let use = usage[key] ?? 0
         let fav = favorites.contains(e.id.lowercased())
         let picked = picks[key] ?? 0
-        let entry = Entry(e)
+        let entry = cachedEntry(e)
         let best = variants.compactMap {
           score(
             entry, query: $0, phrase: $0.joined(separator: " "), popularity: pop, usage: use, favorite: fav,

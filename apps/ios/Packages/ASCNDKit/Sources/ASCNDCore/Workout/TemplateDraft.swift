@@ -210,6 +210,49 @@ public struct TemplateDraft: Sendable, Hashable {
     }
   }
 
+  // MARK: - Chống trùng (Kiệt 14/12)
+
+  /// What saving would duplicate: a template with the same exercises (in the same order), or one
+  /// with the same name (accents, case and spacing ignored).
+  ///
+  /// Lưu sẽ trùng gì: buổi có đúng các bài này (cùng thứ tự), hay buổi cùng tên (bỏ dấu, hoa
+  /// thường, khoảng trắng).
+  public enum Duplicate: Sendable, Hashable {
+    /// Cùng các bài (tên có thể khác).
+    case sameExercises(WorkoutTemplate)
+    /// Cùng tên, bài khác — `free` là tên còn trống gợi ý ("Tập ngực 2").
+    case sameName(WorkoutTemplate, free: String)
+  }
+
+  public static func nameKey(_ name: String) -> String { FoodSearch.nameKey(name) }
+
+  /// Bài của buổi so theo id thư viện, thiếu id thì theo tên.
+  public static func exerciseKeys(_ list: [TemplateExercise]) -> [String] {
+    list.map { $0.exerciseId?.lowercased() ?? "n:" + PersonalRecords.exerciseKey($0.exerciseName) }
+  }
+
+  public static func duplicate(
+    name: String, exercises: [TemplateExercise], in templates: [WorkoutTemplate]
+  ) -> Duplicate? {
+    let keys = exerciseKeys(exercises)
+    if !keys.isEmpty, let same = templates.first(where: { exerciseKeys($0.exercises) == keys }) {
+      return .sameExercises(same)
+    }
+    let key = nameKey(name)
+    guard !key.isEmpty, let same = templates.first(where: { nameKey($0.name) == key }) else { return nil }
+    return .sameName(same, free: freeName(name, in: templates))
+  }
+
+  /// "Tập ngực" đã có → "Tập ngực 2", rồi "Tập ngực 3"…
+  public static func freeName(_ name: String, in templates: [WorkoutTemplate]) -> String {
+    let base = name.trimmingCharacters(in: .whitespacesAndNewlines)
+    let taken = Set(templates.map { nameKey($0.name) })
+    guard taken.contains(nameKey(base)) else { return base }
+    var n = 2
+    while taken.contains(nameKey("\(base) \(n)")) { n += 1 }
+    return "\(base) \(n)"
+  }
+
   /// Tên sẽ lưu (`shownName.trim() || suggestedName`, `:454`).
   public func finalName(suggested: String) -> String {
     let shown = (nameTouched ? name : suggested).trimmingCharacters(in: .whitespacesAndNewlines)
