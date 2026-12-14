@@ -149,9 +149,12 @@ public enum MealPlans {
     days.reduce(0) { $0 + dayKcal(items, day: $1) }
   }
 
-  /// `Math.round(day / target × 100)`; mục tiêu 0 → 0.
+  /// `Math.round(day / target × 100)`; mục tiêu 0 → 0. A non-finite result (stored `NUMERIC` kcal can be
+  /// `NaN` / `Infinity`) is 0: `Int(.nan)` traps. Kết quả không hữu hạn → 0 (không để app sập).
   public static func percent(_ kcal: Double, target: Double) -> Int {
-    target > 0 ? Int(JS.round(kcal / target * 100)) : 0
+    guard target > 0 else { return 0 }
+    let p = JS.round(kcal / target * 100)
+    return p.isFinite ? Int(p) : 0
   }
 
   /// Các bữa có món trong ngày, theo `MEAL_ORDER` (bữa lạ không hiện — như RN).

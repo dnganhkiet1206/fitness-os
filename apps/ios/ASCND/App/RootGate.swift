@@ -219,11 +219,15 @@ private struct SignedInScope<Content: View>: View {
       if let pulse { observeQuests(after: pulse.day) }
     }
     .onChange(of: services.sync.pendingCount) { old, new in
-      if new < old, let reminderToday { Task { await reminderToday.refresh() } }
       // Nhiệm vụ ngày (#527 A-NEXT-7): buổi tập / bữa / nước đều qua hàng đợi —
-      // gửi xong là lúc server (và `daily_logs`) đã có, như `invalidateQueries`
-      // sau khi ghi của RN.
-      if new < old { observeQuests() }
+      // gửi xong là lúc server có, như `invalidateQueries` sau khi ghi của RN.
+      // `daily_logs` chỉ dựng lại cuối lượt gửi: đợi hết lượt rồi mới đọc (13/12).
+      guard new < old else { return }
+      Task {
+        await services.sync.settle(atMost: .seconds(5))
+        if let reminderToday { await reminderToday.refresh() }
+        observeQuests()
+      }
     }
     .onChange(of: services.sync.online) { _, online in
       // Có mạng lại (`refetchOnReconnect` của baseline).

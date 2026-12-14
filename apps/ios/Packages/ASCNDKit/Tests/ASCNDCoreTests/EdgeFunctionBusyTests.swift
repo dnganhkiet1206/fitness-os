@@ -20,4 +20,14 @@ struct EdgeFunctionBusyTests {
     #expect(EdgeFunction.Failure.rateLimited.isBusy && EdgeFunction.Failure.overloaded.isBusy)
     #expect(!EdgeFunction.Failure.offline.isBusy && !EdgeFunction.Failure.notDeployed.isBusy)
   }
+
+  /// Result recovery (2026-12-12): a duplicate whose first call is still running is "taking long",
+  /// never "overloaded"; any other 409 stays unknown.
+  @Test func operationInProgressIsTimedOutNotBusy() {
+    let inProgress = EdgeFunction.classify(status: 409, message: #"{"error":"operation_in_progress"}"#)
+    #expect(inProgress == .timedOut)
+    #expect(!inProgress.isBusy)
+    #expect(EdgeFunction.classify(status: 409, message: #"{"error":"duplicate_operation"}"#) == .unknown)
+    #expect(EdgeFunction.classify(status: 200, message: "operation_in_progress") == .unknown)
+  }
 }
