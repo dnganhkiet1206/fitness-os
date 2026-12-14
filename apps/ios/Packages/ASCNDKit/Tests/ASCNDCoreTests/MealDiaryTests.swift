@@ -427,3 +427,38 @@ struct MealDiaryBookTests {
     #expect(await b.delete([Self.item()], online: true) == .failed)
   }
 }
+
+/// Sổ lịch sử bữa ăn (Kiệt 14/12): chỉ 30 ngày gần nhất, gom theo ngày, giờ tăng dần.
+@MainActor
+struct MealHistoryTests {
+  static func entry(_ id: String, at iso: String, kcal: Double) -> JSONValue {
+    .object([
+      "id": .string(id), "meal_type": .string("lunch"), "date_time": .string(iso),
+      "total_kcal": .number(kcal), "total_protein_g": .number(0), "total_carbs_g": .number(0), "total_fat_g": .number(0),
+    ])
+  }
+
+  @Test func groupsByDayNewestFirstWithTimes() async {
+    let s = MealDiaryBookTests.FakeSource()
+    s.entryRows = [
+      Self.entry("b", at: "2026-10-09T11:00:00.000Z", kcal: 600),
+      Self.entry("a", at: "2026-10-09T07:00:00.000Z", kcal: 400),
+      Self.entry("c", at: "2026-10-07T19:00:00.000Z", kcal: 700),
+    ]
+    let book = MealHistoryBook(
+      userId: "u1", source: s, clock: MealDiaryBookTests.Clock(at: MealDiaryBookTests.noon),
+      timeZone: MealDiaryBookTests.utc)
+    await book.load()
+    #expect(book.phase == .ready)
+    #expect(book.days.count == MealHistory.windowDays)
+    #expect(book.days.first?.date == LocalDate("2026-10-09"))
+    #expect(book.days[0].meals.map(\.id) == ["a", "b"])
+    #expect(book.days[0].total.kcal == 1000)
+    #expect(book.days[1].isEmpty)
+    #expect(book.days[2].meals.map(\.id) == ["c"])
+    // Một lượt đọc, đúng 30 ngày: 10/09 → hết 09/10.
+    #expect(s.ranges.count == 1)
+    #expect(s.ranges.first?.0.hasPrefix("2026-09-10") == true)
+    #expect(s.ranges.first?.1.hasPrefix("2026-10-10") == true)
+  }
+}

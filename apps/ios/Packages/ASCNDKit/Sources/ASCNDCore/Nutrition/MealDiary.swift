@@ -91,6 +91,10 @@ public enum MealDiary {
     public internal(set) var items: [Item]
     /// Bữa còn nằm trong outbox (`MealLog.pendingMeals`).
     public internal(set) var pending = false
+    /// When the meal was eaten (`date_time`); `nil` if the row had none.
+    ///
+    /// Giờ ăn của bữa (`date_time`) — sổ lịch sử in giờ và xếp theo nó.
+    public internal(set) var at: EpochMillis?
 
     public init(id: String, type: String, kcal: Double, protein: Double, carbs: Double, fat: Double, items: [Item]) {
       self.id = id
@@ -137,10 +141,12 @@ public enum MealDiary {
     }
     return entries.compactMap { e in
       guard let id = e["id"]?.stringValue else { return nil }
-      return Meal(
+      var m = Meal(
         id: id, type: e["meal_type"]?.stringValue ?? "", kcal: JS.round(num(e["total_kcal"])),
         protein: JS.round(num(e["total_protein_g"])), carbs: JS.round(num(e["total_carbs_g"])),
         fat: JS.round(num(e["total_fat_g"])), items: byEntry[id] ?? [])
+      m.at = e["date_time"]?.stringValue.flatMap { EpochMillis(iso8601: $0) }
+      return m
     }
   }
 

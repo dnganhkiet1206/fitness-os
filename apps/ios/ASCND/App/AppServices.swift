@@ -1425,6 +1425,14 @@ final class AppServices {
       })
   }
 
+  /// Meal history (last 30 days, read-only) for the "Nhật ký bữa ăn" screen.
+  ///
+  /// Sổ lịch sử bữa ăn (Kiệt 14/12): 30 ngày gần nhất, bữa còn trong outbox hiện cùng.
+  func makeMealHistory(userId: String) -> MealHistoryBook? {
+    guard let backend else { return nil }
+    return MealHistoryBook(userId: userId, source: SupabaseMealDiary(backend: backend), pending: outbox)
+  }
+
   /// Ghi bữa ăn (#527 Phase 3 · 3.2): tìm món / món gần đây đọc server; LƯU
   /// luôn qua outbox kind `meal` (như RN `RECORD`), gửi ngay khi có mạng.
   /// Gọi edge function (19/10: "Ghi hôm nay" nhờ AI hiểu câu kể).
