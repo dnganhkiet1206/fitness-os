@@ -82,6 +82,10 @@ struct LogMealView: View {
   @State private var cSaveError: String?
   /// "Thêm nhanh" gập còn `quickAddCollapsed` món (Kiệt 14/12: "nên thu gọn vài thẻ có thể bung ra đc").
   @State private var quickExpanded = false
+  /// Chiều cao vùng cuộn của màn và đỉnh khối "Thêm nhanh" trong nội dung — để danh sách đã bung
+  /// cao vừa đủ cho thẻ + nút AI lấp đúng màn, phần còn lại cuộn bên trong thẻ (Kiệt 14/12).
+  @State private var viewportHeight: CGFloat = 0
+  @State private var quickTop: CGFloat = 0
   private static let quickAddCollapsed = 4
   /// Ước lượng macro bằng AI trong "Tự nhập món" (Kiệt 14/12): đang chạy / lời dưới nút.
   @State private var cEstimating = false
@@ -327,10 +331,22 @@ struct LogMealView: View {
         .padding(.horizontal, DS.Spacing.md)
         .padding(.top, DS.Spacing.xs)
         .padding(.bottom, DS.Spacing.md)
+        .coordinateSpace(name: Self.contentSpace)
       }
+      .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { viewportHeight = $0 }
       .scrollDismissesKeyboard(.interactively)
       saveBar(logger)
     }
+  }
+
+  private static let contentSpace = "logMeal.content"
+
+  /// Chiều cao tối đa của danh sách "Thêm nhanh" khi bung: phần màn còn lại sau những gì ở trên
+  /// khối, tiêu đề, nút "Thu gọn" và nút AI gợi ý (nếu có). Tối thiểu khoảng ba hàng.
+  private func quickListMax(aiButton: Bool) -> CGFloat {
+    let title: CGFloat = 28, toggle: CGFloat = 49, ai: CGFloat = aiButton ? 50 + DS.Spacing.md : 0
+    let room = viewportHeight - quickTop - title - toggle - ai - DS.Spacing.md
+    return max(room, 3 * 64)
   }
 
   /// "Lưu bữa" mang luôn tổng kcal, macro ngay trên (thiết kế lại 13/10) —
@@ -534,13 +550,23 @@ struct LogMealView: View {
       let all = logger.quickAdds
       let foldable = all.count > Self.quickAddCollapsed
       let shown = foldable && !quickExpanded ? Array(all.prefix(Self.quickAddCollapsed)) : all
-      listCard {
+      let rows = VStack(spacing: 0) {
         ForEach(Array(shown.enumerated()), id: \.element.id) { i, q in
           if i > 0 { Divider().padding(.leading, DS.Spacing.md).opacity(0.6) }
           // 14/12 (Kiệt, "như Apple Music"): vuốt phải ghim (món gần đây), vuốt trái bỏ.
           SwipeRow(leading: q.favorite ? nil : pinAction(logger, q.food), trailing: removeAction(logger, q)) {
             foodRow(q.food, favorite: q.favorite) { logger.add(q.food) }
           }
+        }
+      }
+      listCard {
+        if foldable && quickExpanded {
+          // Bung ra (Kiệt 14/12): thẻ cao vừa đủ để thẻ + nút AI lấp màn; danh sách cuộn bên trong.
+          ScrollView { rows }
+            .frame(maxHeight: quickListMax(aiButton: services.isAIDeployed(.mealSuggest)))
+            .scrollBounceBehavior(.basedOnSize)
+        } else {
+          rows
         }
         if foldable {
           Divider().padding(.leading, DS.Spacing.md).opacity(0.6)
@@ -564,6 +590,7 @@ struct LogMealView: View {
         }
       }
     }
+    .onGeometryChange(for: CGFloat.self, of: { $0.frame(in: .named(Self.contentSpace)).minY }) { quickTop = $0 }
   }
 
   private func sectionTitle(_ text: String) -> some View {
