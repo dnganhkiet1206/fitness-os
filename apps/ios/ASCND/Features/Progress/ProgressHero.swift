@@ -79,7 +79,7 @@ struct ProgressHero: View {
 
   /// "Tập luyện: cần chú ý. Vận động: tốt. …"
   static func spoken(_ results: [ProgressStatus.Result]) -> String {
-    results.map { "\(ProgressStyle.name($0.group)): \(ProgressStyle.word($0.level))" }.joined(separator: ". ")
+    results.map { "\(ProgressStyle.name($0.group)): \(ProgressStyle.word($0))" }.joined(separator: ". ")
   }
 
   // MARK: - Hình
@@ -240,16 +240,18 @@ private struct SegmentShape: Shape {
 struct ProgressStatusWord: View {
   let level: ProgressStatus.Level
   let font: Font
+  /// Tập luyện đầu tuần (Kiệt 14/12): "Tuần mới", màu trung tính, thay cho "Tốt".
+  var newWeek = false
 
   var body: some View {
     Label {
-      Text(verbatim: ProgressStyle.word(level))
+      Text(verbatim: newWeek ? String(localized: "ps.l.newWeek") : ProgressStyle.word(level))
     } icon: {
-      Image(systemName: ProgressStyle.statusSymbol(level)).accessibilityHidden(true)
+      Image(systemName: newWeek ? "calendar" : ProgressStyle.statusSymbol(level)).accessibilityHidden(true)
     }
     .labelStyle(StatusWordLabelStyle())
     .font(font)
-    .foregroundStyle(ProgressStyle.tint(level))
+    .foregroundStyle(newWeek ? DS.Color.mutedForeground.swiftUI : ProgressStyle.tint(level))
   }
 }
 
@@ -356,6 +358,11 @@ enum ProgressStyle {
     case .attention: "arrow.up.right.circle"
     case .insufficient: "circle.dashed"
     }
+  }
+
+  /// Chữ trạng thái của một kết quả: "Tuần mới" cho Tập luyện đầu tuần, còn lại theo mức.
+  static func word(_ r: ProgressStatus.Result) -> String {
+    r.isNewWeek ? String(localized: "ps.l.newWeek") : word(r.level)
   }
 
   static func word(_ l: ProgressStatus.Level) -> String {

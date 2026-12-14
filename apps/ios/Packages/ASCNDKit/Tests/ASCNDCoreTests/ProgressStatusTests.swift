@@ -7,6 +7,14 @@ import Testing
 struct ProgressStatusTests {
   typealias P = ProgressStatus
 
+  /// Kiệt 14/12: đầu tuần (có lịch, chưa tập, chưa tới buổi nào) là "Tuần mới", không phải "Tốt".
+  @Test func trainingStartOfWeekIsNewWeek() {
+    #expect(ProgressStatus.training(done: 0, dueBeforeToday: 0, planned: 4).isNewWeek)
+    #expect(!ProgressStatus.training(done: 1, dueBeforeToday: 0, planned: 4).isNewWeek)
+    #expect(!ProgressStatus.training(done: 0, dueBeforeToday: 1, planned: 4).isNewWeek)
+    #expect(!ProgressStatus.training(done: 0, dueBeforeToday: 0, planned: nil).isNewWeek)
+  }
+
   @Test func trainingCountsOnlyDaysBeforeToday() {
     // 2 buổi, lịch có 2 buổi trước hôm nay → Tốt (buổi hôm nay chưa tính là chậm).
     #expect(P.training(done: 2, dueBeforeToday: 2, planned: 6).level == .good)

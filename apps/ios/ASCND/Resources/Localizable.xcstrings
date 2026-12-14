@@ -89045,6 +89045,52 @@
         }
       }
     },
+    "ps.l.newWeek": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New week"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tuần mới"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Semana nueva"
+          }
+        }
+      }
+    },
+    "ps.a.training.newWeek": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A new week has started — your first planned session gets you going."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tuần mới bắt đầu — tập buổi đầu theo lịch là vào nhịp."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empieza una semana nueva: tu primera sesión del plan te pone en marcha."
+          }
+        }
+      }
+    },
     "ps.near.training %lld": {
       "extractionState": "manual",
       "localizations": {
