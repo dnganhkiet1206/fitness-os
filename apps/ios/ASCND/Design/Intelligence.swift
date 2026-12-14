@@ -130,15 +130,20 @@ struct IntelligenceSheenText: View {
   let text: Text
   let font: Font
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.scenePhase) private var scenePhase
+  @State private var onScreen = true
 
   var body: some View {
     if reduceMotion {
       text.font(font).foregroundStyle(Intelligence.ink)
     } else {
-      TimelineView(.animation) { ctx in
+      // Dừng đồng hồ khi cuộn khỏi màn hay app ở nền (12/12): nhãn "AI" nằm ở nhiều
+      // thẻ, mỗi nhãn vẽ lại 120 lần/giây mãi mãi — cộng lại làm cuộn khựng.
+      TimelineView(.animation(paused: !onScreen || scenePhase != .active)) { ctx in
         let phase = Self.phase(ctx.date)
         text.font(font).foregroundStyle(Self.gradient(phase))
       }
+      .pausesOffScreen($onScreen)
     }
   }
 
@@ -170,16 +175,19 @@ struct IntelligenceOrb: View {
   var size: CGFloat = 40
   var ink: Color = Intelligence.ink
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.scenePhase) private var scenePhase
+  @State private var onScreen = true
 
   /// Kiệt 05/12: bỏ tên "ASCND Intelligence" — chỉ còn ký hiệu, thở nhẹ (mờ ↔ rõ, 1,6 s) khi
-  /// AI đang làm việc. Giảm chuyển động: đứng yên.
+  /// AI đang làm việc. Giảm chuyển động: đứng yên. Ngoài màn / app ở nền: dừng vẽ (12/12).
   var body: some View {
-    TimelineView(.animation(paused: reduceMotion)) { tl in
+    TimelineView(.animation(paused: reduceMotion || !onScreen || scenePhase != .active)) { tl in
       let t = tl.date.timeIntervalSinceReferenceDate
       let breath = reduceMotion ? 1 : 0.55 + 0.45 * (0.5 + 0.5 * cos(t * 2 * .pi / 1.6))
       IntelligenceMark(size: size, ink: ink)
         .opacity(breath)
     }
+    .pausesOffScreen($onScreen)
     .accessibilityHidden(true)
   }
 
@@ -201,6 +209,8 @@ struct IntelligenceWaveText: View {
   let font: Font
   var ink: Color = Intelligence.ink
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.scenePhase) private var scenePhase
+  @State private var onScreen = true
 
   private var letters: [Character] { Array(String(localized: "ai.brand")) }
 
@@ -208,7 +218,8 @@ struct IntelligenceWaveText: View {
     if reduceMotion {
       Text("ai.brand").font(font).foregroundStyle(ink)
     } else {
-      TimelineView(.animation) { tl in
+      // Ngoài màn / app ở nền: dừng vẽ (12/12, như `IntelligenceSheenText`).
+      TimelineView(.animation(paused: !onScreen || scenePhase != .active)) { tl in
         let t = tl.date.timeIntervalSinceReferenceDate
         HStack(spacing: 0) {
           ForEach(Array(letters.enumerated()), id: \.offset) { i, c in
@@ -221,6 +232,7 @@ struct IntelligenceWaveText: View {
           }
         }
       }
+      .pausesOffScreen($onScreen)
     }
   }
 }
@@ -232,11 +244,14 @@ struct IntelligenceGlow: ViewModifier {
   let active: Bool
   let radius: CGFloat
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.scenePhase) private var scenePhase
+  @State private var onScreen = true
 
   func body(content: Content) -> some View {
     content.overlay {
       if active {
-        TimelineView(.animation(paused: reduceMotion)) { ctx in
+        // Ngoài màn / app ở nền: dừng vẽ (12/12).
+        TimelineView(.animation(paused: reduceMotion || !onScreen || scenePhase != .active)) { ctx in
           let turn = reduceMotion ? 0 : ctx.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 3) / 3
           RoundedRectangle(cornerRadius: radius, style: .continuous)
             .strokeBorder(
@@ -246,6 +261,7 @@ struct IntelligenceGlow: ViewModifier {
                 center: .center, angle: .degrees(turn * 360)),
               lineWidth: 1.8)
         }
+        .pausesOffScreen($onScreen)
         .allowsHitTesting(false)
         .transition(.opacity)
       }
@@ -256,5 +272,15 @@ struct IntelligenceGlow: ViewModifier {
 extension View {
   func intelligenceGlow(_ active: Bool, radius: CGFloat) -> some View {
     modifier(IntelligenceGlow(active: active, radius: radius))
+  }
+}
+
+extension View {
+  /// Ghi vào `onScreen` khi view cuộn vào / ra khỏi khung cuộn chứa nó, để `TimelineView`
+  /// của hiệu ứng lặp dừng vẽ khi không ai thấy (cùng cách `KoaFigureView`, 27/10).
+  /// Ngoài khung cuộn thì không bao giờ báo, `onScreen` giữ `true`.
+  /// Paused-when-hidden helper for looping effects: reports scroll visibility into a binding.
+  fileprivate func pausesOffScreen(_ onScreen: Binding<Bool>) -> some View {
+    onScrollVisibilityChange(threshold: 0.01) { onScreen.wrappedValue = $0 }
   }
 }

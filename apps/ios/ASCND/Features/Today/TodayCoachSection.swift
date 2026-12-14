@@ -603,12 +603,17 @@ private struct InsightLoadingLines: View {
       Capsule().frame(width: 220, height: 14)
     }
     .foregroundStyle(DS.Color.foreground.swiftUI.opacity(dim ? 0.06 : 0.12))
+    // Nhịp lặp gắn đúng vào màu (12/12): trước đây `withAnimation(...repeatForever)` trong
+    // `onAppear` — thẻ hiện ra giữa lúc khối Hôm nay đang chuyển cảnh thì giao dịch lặp vô hạn
+    // lọt sang khung / vị trí, khối nhấp nhô mãi. Giảm chuyển động: đứng yên.
+    .animation(DSMotion.animation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true),
+                                  reduceMotion: reduceMotion), value: dim)
     .frame(maxWidth: .infinity, alignment: .leading)
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(Text("insight.loading"))
     .onAppear {
       guard !reduceMotion else { return }
-      withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { dim = true }
+      dim = true
     }
   }
 }
