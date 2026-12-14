@@ -212,11 +212,16 @@ public enum MealLog {
   ///
   /// `quickAdds` của màn. (10/12, Kiệt: "đang trùng với phần nào") món gần đây trùng món
   /// yêu thích chỉ hiện một lần; món đã có trong khay không lặp lại ở đây.
-  public static func quickAdds(favorites: [Food], recents: [Food], inTray: [Item] = []) -> [QuickAdd] {
+  ///
+  /// `hidden` (14/12, Kiệt: swipe a card away "như Apple Music"): name keys of recents the person
+  /// removed from quick add; favourites leave by losing their star instead.
+  public static func quickAdds(
+    favorites: [Food], recents: [Food], inTray: [Item] = [], hidden: Set<String> = []
+  ) -> [QuickAdd] {
     let favKeys = Set(favorites.map { FoodSearch.nameKey($0.name) })
     let favs = favorites.map { QuickAdd(id: "fav-\($0.id)", food: $0, favorite: true) }
     let recs = recents.enumerated()
-      .filter { !favKeys.contains(FoodSearch.nameKey($0.element.name)) }
+      .filter { !favKeys.contains(FoodSearch.nameKey($0.element.name)) && !hidden.contains(FoodSearch.nameKey($0.element.name)) }
       .map { QuickAdd(id: "rec-\($0.offset)", food: $0.element, favorite: false) }
     let shown = (favs + recs).filter { q in !inTray.contains { same($0, q.food) } }
     return Array(shown.prefix(quickAddLimit))
@@ -665,7 +670,45 @@ public final class MealLogger {
   public private(set) var yesterdayMeals: [MealLog.RecentMeal] = []
 
   /// "Thêm nhanh" (yêu thích + gần đây).
-  public var quickAdds: [MealLog.QuickAdd] { MealLog.quickAdds(favorites: favorites, recents: recents, inTray: items) }
+  public var quickAdds: [MealLog.QuickAdd] {
+    MealLog.quickAdds(favorites: favorites, recents: recents, inTray: items, hidden: hiddenQuick)
+  }
+  /// Name keys of recents swiped out of "Quick add". The screen keeps them on the device per account
+  /// (`restoreHidden`) and saves `hiddenQuick` after each change.
+  ///
+  /// Món gần đây đã vuốt bỏ khỏi "Thêm nhanh" (Kiệt 14/12).
+  public private(set) var hiddenQuick: Set<String> = []
+  /// Upper bound on remembered hidden names, so the device list cannot grow forever.
+  public static let hiddenQuickLimit = 200
+
+  public func restoreHidden(_ keys: Set<String>) { hiddenQuick = keys }
+
+  /// Swipe right: the food shows in "Quick add" as a favourite right away (the screen writes the
+  /// star / saves it to My foods). Un-hides it if it had been swiped away.
+  ///
+  /// Ghim vào "Thêm nhanh": hiện ngay như món có sao.
+  public func pinQuick(_ food: MealLog.Food) {
+    let key = FoodSearch.nameKey(food.name)
+    hiddenQuick.remove(key)
+    guard !favorites.contains(where: { FoodSearch.nameKey($0.name) == key }) else { return }
+    favorites.insert(food, at: 0)
+  }
+
+  /// Swipe left: a favourite drops out (the screen removes its star); either way the name is hidden.
+  ///
+  /// Bỏ khỏi "Thêm nhanh".
+  public func removeQuick(_ q: MealLog.QuickAdd) {
+    let key = FoodSearch.nameKey(q.food.name)
+    // A favourite that was also eaten lately must not come straight back as a recent.
+    if q.favorite { favorites.removeAll { FoodSearch.nameKey($0.name) == key } }
+    if hiddenQuick.count < Self.hiddenQuickLimit { hiddenQuick.insert(key) }
+  }
+
+  /// Undo for a failed write: put a favourite back where it was not.
+  public func unpinQuick(_ food: MealLog.Food) {
+    let key = FoodSearch.nameKey(food.name)
+    favorites.removeAll { FoodSearch.nameKey($0.name) == key }
+  }
   /// "Ăn lại bữa này" chỉ khi chưa có món nào — không bao giờ thay một bữa đang soạn.
   public var showsRepeat: Bool { items.isEmpty && !recentMeals.isEmpty && !saved }
   public private(set) var saving = false

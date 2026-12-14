@@ -14,13 +14,6 @@ import SwiftUI
 struct MealSuggestCard: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   let logger: MealLogger
-  /// 10/12 (Kiệt: gộp hai thẻ cho gọn): có thì thẻ mang luôn hàng "Tự nhập món ăn" ở chân.
-  var onManual: (() -> Void)?
-
-  init(logger: MealLogger, onManual: (() -> Void)? = nil) {
-    self.logger = logger
-    self.onManual = onManual
-  }
 
   @Environment(AppServices.self) private var services
   @State private var state: Load = .idle
@@ -38,7 +31,37 @@ struct MealSuggestCard: View {
     case failed(String)
   }
 
-  var body: some View {
+  /// 14/12 (Kiệt: "thẻ AI gợi ý bữa ăn cũng thu gọn lại thành 1 nút"): chưa hỏi thì chỉ một nút;
+  /// bấm rồi mới thành thẻ có kết quả.
+  @ViewBuilder var body: some View {
+    if state == .idle {
+      compactButton
+    } else {
+      card
+    }
+  }
+
+  private var compactButton: some View {
+    let meal = MascotRoomView.signalColor(.meal)
+    return Button { load() } label: {
+      HStack(spacing: DS.Spacing.xs) {
+        Image(systemName: "sparkles")
+          .font(.system(size: 15, weight: .semibold))
+          .accessibilityHidden(true)
+        Text(String(localized: "ms.compact"))
+          .font(DS.TextStyle.body.weight(.semibold))
+      }
+      .foregroundStyle(meal)
+      .frame(maxWidth: .infinity, minHeight: 50)
+      .background(meal.opacity(0.12), in: Capsule())
+      .contentShape(Capsule())
+    }
+    .buttonStyle(.plain)
+    .accessibilityHint(Text(String(localized: "ms.hint")))
+    .accessibilityIdentifier("logMeal.suggest")
+  }
+
+  private var card: some View {
     VStack(alignment: .leading, spacing: DS.Spacing.sm) {
       header
       switch state {
@@ -58,11 +81,9 @@ struct MealSuggestCard: View {
             .frame(minHeight: 44)
         }
       }
-      if let onManual { manualRow(onManual) }
     }
     .padding(.horizontal, DS.Spacing.md)
-    .padding(.top, DS.Spacing.md)
-    .padding(.bottom, onManual == nil ? DS.Spacing.md : DS.Spacing.xs)
+    .padding(.vertical, DS.Spacing.md)
     .todayCard()
     .onChange(of: logger.mealType) { _, _ in
       work?.cancel()
@@ -71,28 +92,6 @@ struct MealSuggestCard: View {
       open = nil
     }
     .onDisappear { work?.cancel() }
-  }
-
-  /// Chân thẻ: "Tự nhập món ăn" — món chưa có trong danh sách.
-  private func manualRow(_ open: @escaping () -> Void) -> some View {
-    VStack(spacing: 0) {
-      Divider().opacity(0.6)
-      Button(action: open) {
-        HStack(spacing: DS.Spacing.sm) {
-          Text(String(localized: "logMeal.custom"))
-            .font(DS.TextStyle.body.weight(.semibold))
-            .foregroundStyle(DS.Color.foreground.swiftUI)
-          Spacer(minLength: 0)
-          Image(systemName: "chevron.right")
-            .font(.system(size: 13, weight: .semibold))
-            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-            .accessibilityHidden(true)
-        }
-        .frame(minHeight: 48)
-        .contentShape(Rectangle())
-      }
-      .buttonStyle(.plain)
-    }
   }
 
   /// 10/12 (Kiệt: "bỏ logo ASCND AI đi cho gọn"): chỉ chữ + nút, không còn dấu AI tròn.

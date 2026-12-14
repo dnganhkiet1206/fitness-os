@@ -325,6 +325,30 @@ struct MealLoggerTests {
     #expect(l.results == [])
   }
 
+  /// Kiệt 14/12 (vuốt thẻ "như Apple Music"): ghim hiện ngay như món có sao; bỏ món có sao thì
+  /// mất sao VÀ không quay lại thành món gần đây; bỏ món gần đây thì ẩn; ghim lại thì hiện lại.
+  @Test func swipePinsAndRemovesQuickAdds() {
+    let l = Self.logger(FakeFoods(), MealOutbox())
+    let pho = MealLog.Food(id: "p", foodItemId: nil, name: "Phở bò", kcal: 450, protein: 0, carbs: 0, fat: 0, fiber: 0)
+    l.pinQuick(pho)
+    #expect(l.quickAdds.map(\.food.name) == ["Phở bò"])
+    #expect(l.quickAdds.first?.favorite == true)
+    l.pinQuick(pho)
+    #expect(l.favorites.count == 1, "ghim hai lần không nhân đôi")
+    l.removeQuick(l.quickAdds[0])
+    #expect(l.quickAdds.isEmpty)
+    #expect(l.hiddenQuick == [FoodSearch.nameKey("Phở bò")])
+    l.pinQuick(pho)
+    #expect(l.hiddenQuick.isEmpty)
+    #expect(l.quickAdds.count == 1)
+    l.unpinQuick(pho)
+    #expect(l.quickAdds.isEmpty)
+    // Món gần đây bị ẩn theo tên (bỏ dấu, hoa thường).
+    l.restoreHidden([FoodSearch.nameKey("TRỨNG")])
+    let egg = MealLog.Food(id: "rec-0", foodItemId: nil, name: "Trứng", kcal: 78, protein: 0, carbs: 0, fat: 0, fiber: 0)
+    #expect(MealLog.quickAdds(favorites: [], recents: [egg], hidden: l.hiddenQuick).isEmpty)
+  }
+
   /// Tương lai kẹp về hôm nay; bữa lạ → bữa theo giờ (19/10; RN luôn "lunch").
   /// Đồng hồ thử: 10:00 Hà Nội → bữa sáng.
   @Test func dateAndMealAreClamped() {

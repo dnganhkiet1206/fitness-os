@@ -141,6 +141,7 @@ struct LogMealView: View {
       }
       let l = services.makeMealLogger(userId: userId, date: date, mealType: mealType)
       logger = l
+      l?.restoreHidden(Set(UserDefaults.standard.stringArray(forKey: hiddenKey) ?? []))
       for f in prefill { l?.add(f) }
       if saveAtOnce, !prefill.isEmpty, let l { await save(l) }
       if !initialQuery.isEmpty { query = initialQuery }
@@ -315,14 +316,12 @@ struct LogMealView: View {
           searchResults(logger)
           itemsSection(logger)
           let browsing = query.trimmingCharacters(in: .whitespaces).count < MealLog.searchMinLength
-          if browsing, logger.showsRepeat { repeatBlock(logger) }
+          // 14/12 (Kiệt): bỏ "Ăn lại bữa này" — tab Dinh dưỡng đã có "Ăn như hôm qua".
           if browsing, !logger.quickAdds.isEmpty { recents(logger) }
-          // Gợi ý bữa cần edge function AI — ẩn khi chưa deploy.
-          // 10/12 (Kiệt: "2 thẻ này nên gộp lại cho gọn"): gợi ý AI và "Tự nhập món ăn" chung một thẻ.
+          // Gợi ý bữa cần edge function AI — ẩn khi chưa deploy. 14/12 (Kiệt): gọn thành MỘT nút;
+          // bỏ hàng "Tự nhập món ăn" (thừa — icon bút trên thanh tìm mở cùng tấm).
           if browsing, services.isAIDeployed(.mealSuggest) {
-            MealSuggestCard(logger: logger) { customOpen = true }
-          } else {
-            customRow
+            MealSuggestCard(logger: logger)
           }
         }
         .padding(.horizontal, DS.Spacing.md)
@@ -473,9 +472,13 @@ struct LogMealView: View {
           listCard {
             ForEach(Array(results.enumerated()), id: \.element.id) { i, food in
               if i > 0 { Divider().padding(.leading, DS.Spacing.md).opacity(0.6) }
-              foodRow(food) {
-                logger.add(food, searched: query)
-                query = ""
+              // 14/12 (Kiệt, "như Apple Music"): vuốt phải để ghim món vào "Thêm nhanh".
+              let pinned = logger.favorites.contains { FoodSearch.nameKey($0.name) == FoodSearch.nameKey(food.name) }
+              SwipeRow(leading: pinned ? nil : pinAction(logger, food), trailing: nil) {
+                foodRow(food) {
+                  logger.add(food, searched: query)
+                  query = ""
+                }
               }
             }
           }
@@ -534,7 +537,10 @@ struct LogMealView: View {
       listCard {
         ForEach(Array(shown.enumerated()), id: \.element.id) { i, q in
           if i > 0 { Divider().padding(.leading, DS.Spacing.md).opacity(0.6) }
-          foodRow(q.food, favorite: q.favorite) { logger.add(q.food) }
+          // 14/12 (Kiệt, "như Apple Music"): vuốt phải ghim (món gần đây), vuốt trái bỏ.
+          SwipeRow(leading: q.favorite ? nil : pinAction(logger, q.food), trailing: removeAction(logger, q)) {
+            foodRow(q.food, favorite: q.favorite) { logger.add(q.food) }
+          }
         }
         if foldable {
           Divider().padding(.leading, DS.Spacing.md).opacity(0.6)
@@ -579,59 +585,6 @@ struct LogMealView: View {
 
   // MARK: - Ăn lại bữa này
 
-  private func repeatBlock(_ logger: MealLogger) -> some View {
-    let today = LocalDate(SystemWallClock().nowMillis(), in: .current)
-    return VStack(alignment: .leading, spacing: DS.Spacing.xs) {
-      sectionTitle(String(localized: "logMeal.repeat.title"))
-      Text(String(localized: "logMeal.repeat.hint"))
-        .font(DS.TextStyle.caption)
-        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-      ScrollView(.horizontal, showsIndicators: false) {
-        HStack(spacing: DS.Spacing.sm) {
-          ForEach(logger.recentMeals) { m in
-            let when = Self.whenLabel(MealLog.daysAgo(m.at, today: today, in: .current))
-            Button { logger.repeatMeal(m) } label: {
-              VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 6) {
-                  Image(systemName: MealSlotGlyph.symbol(m.mealType))
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(MascotRoomView.signalColor(.meal))
-                    .accessibilityHidden(true)
-                  Text(verbatim: DiaryView.mealName(m.mealType)).font(DS.TextStyle.footnote.weight(.bold))
-                  Spacer(minLength: DS.Spacing.sm)
-                  Text(verbatim: when)
-                    .font(DS.TextStyle.caption)
-                    .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-                }
-                Text(verbatim: m.foods.map { $0.food.name }.joined(separator: ", "))
-                  .font(DS.TextStyle.caption)
-                  .lineLimit(2)
-                  .multilineTextAlignment(.leading)
-                Text(verbatim: "\(DiaryView.whole(m.kcal)) kcal · " + Self.foodsCount(m.foods.count))
-                  .font(DS.TextStyle.caption.monospacedDigit())
-                  .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-              }
-              .padding(DS.Spacing.sm + 2)
-              .frame(width: 210, alignment: .leading)
-              .frame(minHeight: 44)
-              .background(
-                MascotRoomView.signalColor(.meal).opacity(0.10),
-                in: RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous))
-              .overlay(
-                RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous)
-                  .strokeBorder(MascotRoomView.signalColor(.meal).opacity(0.25), lineWidth: 1))
-            }
-            .buttonStyle(.plain)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(verbatim: "\(DiaryView.mealName(m.mealType)), \(when), \(DiaryView.whole(m.kcal)) kcal"))
-            .accessibilityAddTraits(.isButton)
-            .accessibilityIdentifier("logMeal.repeat")
-          }
-        }
-      }
-    }
-  }
-
   /// "hôm nay" / "hôm qua" / "3 ngày trước".
   static func whenLabel(_ days: Int) -> String {
     if days <= 0 { return String(localized: "logMeal.repeat.today") }
@@ -642,6 +595,75 @@ struct LogMealView: View {
   /// "1 món" / "3 món" — catalog không dùng plural, số 1 là khoá riêng.
   static func foodsCount(_ n: Int) -> String {
     n == 1 ? String(localized: "logMeal.repeat.oneFood") : String(localized: "logMeal.repeat.foods \(n)")
+  }
+
+  // MARK: - Vuốt thẻ (Kiệt 14/12)
+
+  private var hiddenKey: String { "logMeal.quickHidden.\(userId)" }
+
+  private func saveHidden(_ logger: MealLogger) {
+    UserDefaults.standard.set(Array(logger.hiddenQuick).sorted(), forKey: hiddenKey)
+  }
+
+  private func pinAction(_ logger: MealLogger, _ food: MealLog.Food) -> SwipeAction {
+    .init(
+      title: String(localized: "logMeal.quick.pin"), short: String(localized: "logMeal.quick.pinShort"),
+      systemImage: "star.fill", tint: DS.Color.metricOrangeGraphic.swiftUI
+    ) {
+      withAnimation(DSMotion.animation(DSMotion.fastState, reduceMotion: reduceMotion)) { logger.pinQuick(food) }
+      saveHidden(logger)
+      Task { await pinInLibrary(logger, food) }
+    }
+  }
+
+  private func removeAction(_ logger: MealLogger, _ q: MealLog.QuickAdd) -> SwipeAction {
+    .init(
+      title: String(localized: "logMeal.quick.remove"), short: String(localized: "logMeal.quick.removeShort"),
+      systemImage: "minus.circle.fill", tint: DS.Color.destructive.swiftUI
+    ) {
+      withAnimation(DSMotion.animation(DSMotion.fastState, reduceMotion: reduceMotion)) { logger.removeQuick(q) }
+      saveHidden(logger)
+      if q.favorite { Task { await unstarInLibrary(q.food) } }
+    }
+  }
+
+  /// The library food behind a row: same id, else the same name (accents / case ignored).
+  private func libraryFood(_ book: FoodLibraryBook, _ food: MealLog.Food) -> FoodLibrary.Food? {
+    if let id = food.foodItemId, let f = book.mine.first(where: { $0.id == id }) { return f }
+    return FoodMatch.duplicate(name: food.name, in: book.mine, name: \.name).flatMap { $0.identical ? $0.item : nil }
+  }
+
+  /// Ghim = món có sao trong "Thực phẩm của tôi". Món của database chưa có trong thư viện thì lưu
+  /// vào thư viện (có sao) — việc này cần mạng; hỏng thì gỡ ghim và báo.
+  private func pinInLibrary(_ logger: MealLogger, _ food: MealLog.Food) async {
+    guard let book = services.makeFoodLibrary(userId: userId) else { return }
+    defer { book.close() }
+    await book.load()
+    if let f = libraryFood(book, food) {
+      if !book.shownFavorite(f, writer: services.stateWriter) {
+        book.setFavorite(f, value: true, writer: services.stateWriter)
+      }
+      return
+    }
+    let form = MealLog.comboForm(name: food.name, items: [food.item(id: "pin")])
+    switch await book.create(form, favorite: true, online: services.sync.online) {
+    case .done: return
+    case .onlineOnly:
+      logger.unpinQuick(food)
+      error = String(localized: "logMeal.custom.saveOffline")
+    case .invalid, .nothingWritten, .failed:
+      logger.unpinQuick(food)
+      error = String(localized: "async.error.generic")
+    }
+  }
+
+  private func unstarInLibrary(_ food: MealLog.Food) async {
+    guard let book = services.makeFoodLibrary(userId: userId) else { return }
+    defer { book.close() }
+    await book.load()
+    if let f = libraryFood(book, food), book.shownFavorite(f, writer: services.stateWriter) {
+      book.setFavorite(f, value: false, writer: services.stateWriter)
+    }
   }
 
   /// Một món để thêm: tên (sao nếu yêu thích), phần ăn + macro theo ngôn ngữ;
@@ -693,35 +715,6 @@ struct LogMealView: View {
   }
 
   // MARK: - Tự nhập
-
-  /// "Tự nhập món" (vẽ lại 22/10, Kiệt: mở khung ngay trong màn làm màn dài ra, nhìn
-  /// không chuyên nghiệp): một hàng như các thẻ danh sách của màn; chạm mở tấm riêng
-  /// kiểu "Thêm dữ liệu" của Health (`customSheet`).
-  private var customRow: some View {
-    listCard {
-      Button { customOpen = true } label: {
-        HStack(spacing: DS.Spacing.sm) {
-          Image(systemName: "square.and.pencil")
-            .font(.system(size: 17, weight: .semibold))
-            .foregroundStyle(DS.Color.metricOrangeGraphic.swiftUI)
-            .frame(width: 24)
-            .accessibilityHidden(true)
-          Text(String(localized: "logMeal.custom"))
-            .font(DS.TextStyle.body.weight(.semibold))
-            .foregroundStyle(DS.Color.foreground.swiftUI)
-          Spacer()
-          Image(systemName: "chevron.right")
-            .font(.system(size: 13, weight: .semibold))
-            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-            .accessibilityHidden(true)
-        }
-        .padding(.horizontal, DS.Spacing.md)
-        .frame(minHeight: 52)
-        .contentShape(Rectangle())
-      }
-      .buttonStyle(.plain)
-    }
-  }
 
   /// "Thêm vào bữa". Bật "Lưu vào Thực phẩm của tôi" thì lưu thư viện TRƯỚC, ngay trong tấm:
   /// hỏng thì báo dưới công tắc và giữ tấm mở (tắt công tắc là thêm được ngay).
@@ -1309,4 +1302,88 @@ enum CustomEstimateNote: Equatable {
   case estimated(portion: String?)
   case unclear
   case failed(String)
+}
+
+/// A row that swipes like Apple Music: drag right for the leading action, left for the trailing
+/// one; past the threshold it fires on release (with a tick when it arms). VoiceOver gets the same
+/// actions as custom actions. Vertical scrolling is left alone (only a mostly-horizontal drag moves).
+///
+/// Hàng vuốt kiểu Apple Music (Kiệt 14/12): vuốt quá ngưỡng rồi thả là làm.
+struct SwipeRow<Content: View>: View {
+  typealias Action = SwipeAction
+
+  let leading: Action?
+  let trailing: Action?
+  let content: Content
+
+  init(leading: Action?, trailing: Action?, @ViewBuilder content: () -> Content) {
+    self.leading = leading
+    self.trailing = trailing
+    self.content = content()
+  }
+
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @State private var dx: CGFloat = 0
+  private static var threshold: CGFloat { 88 }
+
+  private var armed: Bool { abs(dx) >= Self.threshold }
+
+  var body: some View {
+    content
+      .offset(x: dx)
+      .background(alignment: .leading) {
+        if dx > 0, let leading { label(leading, width: dx) }
+      }
+      .background(alignment: .trailing) {
+        if dx < 0, let trailing { label(trailing, width: -dx) }
+      }
+      .clipped()
+      .gesture(swipe)
+      .dsHaptic(.selection, trigger: armed)
+      .accessibilityActions {
+        if let leading { Button(leading.title, action: leading.run) }
+        if let trailing { Button(trailing.title, action: trailing.run) }
+      }
+  }
+
+  private func label(_ a: Action, width: CGFloat) -> some View {
+    VStack(spacing: 2) {
+      Image(systemName: a.systemImage).font(.system(size: 17, weight: .semibold))
+      if width > 64 { Text(verbatim: a.short).font(DS.TextStyle.caption.weight(.semibold)).lineLimit(1) }
+    }
+    .foregroundStyle(.white)
+    .scaleEffect(armed ? 1.12 : 1)
+    .frame(width: max(width, 0))
+    .frame(maxHeight: .infinity)
+    .background(a.tint.opacity(armed ? 1 : 0.75))
+    .accessibilityHidden(true)
+  }
+
+  /// UIKit pan (`HorizontalSwipe`): starts only on a horizontal drag, and the row's button waits
+  /// for it to fail — a swipe never also adds the food (14/12 simulator: SwiftUI drag + button did).
+  private var swipe: HorizontalSwipe {
+    HorizontalSwipe(
+      onChanged: { t in
+        var x = t
+        if (x > 0 && leading == nil) || (x < 0 && trailing == nil) { x = 0 }
+        // Quá ngưỡng thì kéo nặng tay dần (như danh sách của iOS).
+        let limit = Self.threshold * 1.6
+        if abs(x) > limit { x = (x > 0 ? 1 : -1) * (limit + (abs(x) - limit) * 0.25) }
+        dx = x
+      },
+      onEnded: { _, _ in
+        let fire = armed ? (dx > 0 ? leading : trailing) : nil
+        withAnimation(DSMotion.animation(DSMotion.fastState, reduceMotion: reduceMotion)) { dx = 0 }
+        fire?.run()
+      })
+  }
+}
+
+/// One swipe action of `SwipeRow`: full title for VoiceOver, short label under the icon.
+struct SwipeAction {
+  let title: String
+  let short: String
+  let systemImage: String
+  let tint: Color
+  let run: () -> Void
 }

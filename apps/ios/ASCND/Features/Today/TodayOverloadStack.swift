@@ -297,7 +297,7 @@ struct TodayOverloadStack<Hero: View>: View {
 }
 
 /// Vuốt ngang (≥ 50 pt, ngang hơn dọc): chỉ nhận khi bắt đầu theo chiều ngang.
-private struct HorizontalSwipe: UIGestureRecognizerRepresentable {
+struct HorizontalSwipe: UIGestureRecognizerRepresentable {
   /// Độ dời ngang trong lúc kéo.
   let onChanged: (CGFloat) -> Void
   /// Độ dời và vận tốc ngang lúc thả (huỷ / hỏng: 0, 0).
