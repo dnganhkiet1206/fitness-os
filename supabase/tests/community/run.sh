@@ -30,10 +30,13 @@ if [ -n "$bad" ]; then echo "SET ROLE anon thiếu pg_temp.anon() đứng trư�
 # #150: `display_name_folded` là cột SINH từ community_fold. `CREATE OR REPLACE`
 # hàm ấy về sau KHÔNG tính lại các giá trị đã lưu — một migration như thế phải
 # tự tính lại cột (và nhắc tên nó). Đỏ ở đây, trước khi có dữ liệu nào để lệch.
+# Chỉ bắt CREATE [OR REPLACE] FUNCTION: `ALTER FUNCTION … SET search_path` không
+# đổi thân hàm (thân chỉ gọi lower/translate/coalesce của pg_catalog), nên không
+# có giá trị đã lưu nào lệch (12/12, migration 20261212200000).
 seen=0
 for m in "$ROOT"/supabase/migrations/*.sql; do
   case "$m" in *_community_search_unaccent_folded_column.sql) seen=1; continue;; esac
-  if [ $seen = 1 ] && grep -q "FUNCTION public.community_fold" "$m" && ! grep -q "display_name_folded" "$m"; then
+  if [ $seen = 1 ] && grep -qiE "CREATE([[:space:]]+OR[[:space:]]+REPLACE)?[[:space:]]+FUNCTION[[:space:]]+public\.community_fold" "$m" && ! grep -q "display_name_folded" "$m"; then
     echo "$(basename "$m") định nghĩa lại community_fold mà không tính lại community_profiles.display_name_folded (#150)"; exit 1
   fi
 done
