@@ -9,7 +9,8 @@
 # trùng tên, phụ thuộc chéo, thứ tự tên tệp sai). Bộ này áp TẤT CẢ, theo thứ
 # tự tên tệp — đúng thứ production có — lên một cụm duy nhất, rồi khẳng định
 # schema dựng được. Chỉ áp migration, không chạy kịch bản: đỏ ở đây là
-# schema production không dựng được từ đầu.
+# schema production không dựng được từ đầu. Ngoại lệ: migration `*_xsuite_*`
+# (cần cả hai nửa) có kịch bản `*.test.sql` ở đây, chạy sau khi áp.
 #
 # Stub ở `stub.sql` là hợp của hai stub tách đôi, trừ các bảng public đứng
 # chỗ (migration lõi thật tạo chúng trước mọi migration cộng đồng dùng tới).
@@ -35,3 +36,6 @@ tables="$("${P[@]}" -At -c "SELECT count(*) FROM pg_tables WHERE schemaname = 'p
 policies="$("${P[@]}" -At -c "SELECT count(*) FROM pg_policies")"
 "${P[@]}" -c "DO \$\$ BEGIN ASSERT (SELECT count(*) FROM pg_tables WHERE schemaname = 'public') > 0, 'không có bảng public nào sau khi áp migration'; END \$\$;"
 echo "ÁP $n MIGRATION LÊN MỘT CỤM: ĐÚNG ($tables bảng public, $policies policy)"
+# Kịch bản cho migration `*_xsuite_*` — cần cả bảng lõi lẫn hàm Cộng đồng, nên
+# bộ lõi và bộ Cộng đồng đều bỏ qua chúng; chỉ cụm này có đủ hai nửa.
+for t in "$HERE"/*.test.sql; do [ -e "$t" ] || continue; (cd /var/tmp && "${P[@]}" -f "$t"); echo "KỊCH BẢN $(basename "$t"): ĐÚNG"; done

@@ -16,13 +16,14 @@ struct AdminAuditScreen: View {
   @State private var moderation: ModerationBook?
   @State private var openTarget: ModTargetRef?
 
-  /// 15 hành động của `moderation_audit_log` (cùng danh sách với RN).
+  /// 16 hành động của `moderation_audit_log`: 15 của RN + `FEEDBACK_UPDATE` (góp ý, 14/12/2026).
   static let actions = [
     "HIDE_POST", "RESTORE_POST", "REMOVE_POST",
     "HIDE_COMMENT", "RESTORE_COMMENT", "REMOVE_COMMENT",
     "DISMISS_REPORT", "APPROVE_APPEAL", "REJECT_APPEAL",
     "ADD_IMAGE", "REMOVE_IMAGE", "RESTORE_IMAGE",
     "ROLE_CHANGE", "RESTRICT_USER", "UNRESTRICT_USER",
+    "FEEDBACK_UPDATE",
   ]
 
   var body: some View {

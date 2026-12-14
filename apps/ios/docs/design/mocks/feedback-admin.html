@@ -1,0 +1,168 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin góp ý</title>
+<meta name="claude:search" content="Mock Lát 2 của hệ thống góp ý ASCND: màn admin đọc góp ý, xem chi tiết, ảnh màn hình, đổi trạng thái, ghi chú, và nút Số này sai trên thẻ chỉ số.">
+<style>
+/* Mock cho chủ sản phẩm duyệt — Lát 2 góp ý. Cùng ngôn ngữ hình với feedback-system.html. */
+:root{color-scheme:dark;--bg:#0d0d0e;--fg:#f2f0ec;--mute:#9b968f;--soft:#c9c3b9;--line:#232325;--card:#161617;--or:#ff9f5a;--gr:#3ee6a4;--rd:#ff6b6b;--bl:#6aa8ff;--gold:#d6b27a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 -apple-system,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding-block:28px 48px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+h1{font-size:34px;line-height:1.1;letter-spacing:-.02em;margin:0 0 8px}
+h2{font-size:20px;margin:36px 0 10px}
+.lead{color:var(--soft);max-width:75ch;margin:0}
+.note{color:var(--mute);font-size:13.5px;max-width:78ch}
+.flow{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;padding:18px 2px 8px}
+.ph{flex:none;width:280px;scroll-snap-align:start}
+.cap{font-size:13px;color:var(--soft);margin:10px 4px 0;font-weight:600}
+.cap span{display:block;font-weight:400;color:var(--mute);margin-top:2px}
+.scr{position:relative;border-radius:38px;background:#0a0a0b;border:1px solid #2a2a2e;padding:12px 14px 0;height:590px;overflow:hidden;display:flex;flex-direction:column;gap:10px}
+.sb{display:flex;justify-content:space-between;font-size:11px;font-weight:700;padding:2px 10px 4px}
+.dim{position:absolute;inset:0;background:rgba(0,0,0,.55)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#1a1a1c;border-radius:26px 26px 0 0;border-top:1px solid #2c2c30;padding:10px 16px 22px;display:flex;flex-direction:column;gap:10px}
+.grab{width:38px;height:5px;border-radius:3px;background:#3a3a3e;margin:0 auto 4px}
+.t1{font-size:19px;font-weight:800;margin:0}
+.t2{font-size:12.5px;color:var(--mute);margin:0}
+.btn{border-radius:16px;padding:12px;text-align:center;font-weight:700;font-size:14px;background:#232326;border:1px solid #303034}
+.btn.pri{background:var(--or);color:#1a1006;border-color:transparent}
+.btn.ghost{background:none;border:none;color:var(--mute);padding:6px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.seg div{border-radius:14px;padding:8px 4px;text-align:center;font-size:11.5px;font-weight:700;background:#1d1d20;border:1px solid #2c2c30;color:var(--soft)}
+.seg div b{display:block;font-size:16px;margin-bottom:2px}
+.seg .on{background:rgba(255,159,90,.16);border-color:rgba(255,159,90,.55);color:var(--fg)}
+.field{border-radius:16px;background:#161618;border:1px solid #2c2c30;padding:10px 12px;font-size:13px;color:var(--soft);min-height:88px}
+.field i{color:var(--mute);font-style:normal}
+.row{display:flex;align-items:center;gap:10px}
+.shot{width:62px;height:112px;border-radius:12px;background:linear-gradient(170deg,#2a1d12,#141416 60%);border:1px solid #3a3a3e;position:relative;flex:none;overflow:hidden}
+.shot::before{content:"";position:absolute;left:8px;right:8px;top:14px;height:30px;border-radius:50%;border:5px solid var(--or);border-right-color:#3a2a1c;width:30px}
+.shot::after{content:"";position:absolute;left:8px;right:8px;top:58px;height:38px;border-radius:6px;background:repeating-linear-gradient(#2a2a2e 0 8px,transparent 8px 13px)}
+.x{position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;background:#3a3a3e;font-size:11px;display:grid;place-items:center;z-index:2}
+.meta{font-size:11.5px;color:var(--mute);line-height:1.55}
+.meta b{color:var(--soft);font-weight:600}
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:5px 10px;font-size:12px;font-weight:700;background:rgba(255,159,90,.14);color:var(--or)}
+.card{border-radius:22px;background:#161617;border:1px solid #262628;padding:12px}
+.ring{width:84px;height:84px;border-radius:50%;background:conic-gradient(var(--or) 0 34%,#3a2a1c 0);display:grid;place-items:center;flex:none}
+.ring div{width:66px;height:66px;border-radius:50%;background:#161617;display:grid;place-items:center;text-align:center;font-weight:800;font-size:19px;line-height:1}
+.ring small{display:block;font-size:9px;color:var(--mute);font-weight:600}
+.menu{position:absolute;right:16px;top:150px;width:200px;background:rgba(40,40,44,.97);border-radius:16px;border:1px solid #3a3a3e;overflow:hidden;font-size:13px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.menu div{padding:11px 14px;border-bottom:1px solid #333337;display:flex;justify-content:space-between}
+.menu .hl{color:var(--or);font-weight:700}
+.ok{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:0 12px}
+.ok .big{width:74px;height:74px;border-radius:50%;background:rgba(62,230,164,.16);color:var(--gr);display:grid;place-items:center;font-size:34px;font-weight:800}
+.set{border-radius:18px;background:#161617;border:1px solid #262628;overflow:hidden}
+.set div{padding:12px 14px;border-bottom:1px solid #232325;display:flex;justify-content:space-between;font-size:13.5px}
+.set div:last-child{border:0}
+.set .hl{background:rgba(255,159,90,.08);font-weight:700}
+.tog{width:38px;height:22px;border-radius:11px;background:var(--gr);position:relative;flex:none}
+.tog::after{content:"";position:absolute;right:2px;top:2px;width:18px;height:18px;border-radius:50%;background:#fff}
+.fb{border-radius:16px;background:#161617;border:1px solid #262628;padding:10px 12px;display:flex;flex-direction:column;gap:4px}
+.fb .h{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--mute)}
+.fb p{margin:0;font-size:12.5px;color:var(--soft)}
+.tag{border-radius:999px;padding:2px 8px;font-size:10.5px;font-weight:800}
+.bug{background:rgba(255,107,107,.15);color:var(--rd)}.idea{background:rgba(106,168,255,.15);color:var(--bl)}.met{background:rgba(255,159,90,.15);color:var(--or)}
+.st{font-size:10.5px;font-weight:700}
+.filters{display:flex;gap:6px;font-size:11.5px;font-weight:700}
+.filters span{border-radius:999px;padding:5px 10px;background:#1d1d20;border:1px solid #2c2c30;color:var(--soft)}
+.filters .on{background:var(--fg);color:#111}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px}
+.box{border:1px solid var(--line);background:var(--card);border-radius:16px;padding:16px}
+.box h3{margin:0 0 8px;font-size:15px}
+.box ul{margin:0;padding-left:18px;color:var(--soft);font-size:14px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;font-size:13.5px;width:100%}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mute);font-weight:600}
+code{font-size:12.5px;color:var(--gold)}
+@media(max-width:600px){h1{font-size:28px}table{font-size:13px}}
+.nav{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--or);font-weight:600;padding:0 4px}
+.nav b{color:var(--fg);font-size:15px}
+.big-shot{height:150px;width:84px}
+.stbar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.stbar div{border-radius:12px;padding:8px 2px;text-align:center;font-size:10.5px;font-weight:700;background:#1d1d20;border:1px solid #2c2c30;color:var(--soft)}
+.stbar .on{background:rgba(62,230,164,.14);border-color:rgba(62,230,164,.5);color:var(--gr)}
+.lbl{font-size:10.5px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em;font-weight:700;margin:2px 4px -4px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--or);display:inline-block;margin-right:5px}
+.full{position:absolute;inset:0;border-radius:38px;padding:0 16px;text-align:center;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
+.full .shot{width:190px;height:400px;border-radius:22px}
+.full .shot::before{width:80px;height:80px;border-width:12px;left:55px;top:40px}
+.full .shot::after{top:150px;left:20px;right:20px;height:180px}
+.filters{flex-wrap:nowrap;overflow:hidden}.filters span{white-space:nowrap;padding:5px 9px;font-size:11px}
+.q{border-left:3px solid var(--or);padding-left:12px;margin:10px 0;color:var(--soft)}
+</style>
+<main>
+<h1>Admin góp ý · Lát 2</h1>
+<p class="lead">Màn để anh đọc góp ý người dùng gửi, xem ảnh màn hình và đổi trạng thái; cộng thêm nút "Số này sai?" trên thẻ chỉ số (đã duyệt trong mock Lát 1, nhắc lại để thấy trọn luồng). Đây là mock, chưa có code.</p>
+
+<div class="flow">
+
+<div class="ph"><div class="scr">
+<div class="sb"><span>9:41</span><span>●●● 82%</span></div>
+<p class="t1" style="padding:0 4px">Settings</p>
+<div class="set">
+<div><span>Send feedback</span><span>›</span></div>
+<div><span>Shake to send feedback</span><span class="tog"></span></div>
+</div>
+<div class="lbl">Admin</div>
+<div class="set">
+<div class="hl"><span>Feedback inbox</span><span><span class="chip">7 new</span> ›</span></div>
+</div>
+<p class="meta" style="padding:0 6px">Mục "Admin" chỉ hiện khi tài khoản có vai trò admin (hỏi <b>my_app_role</b>). Người thường không thấy gì và app không gọi RPC admin nào.</p>
+</div>
+<p class="cap">① Lối vào: Cài đặt → "Feedback inbox"<span>Bộ admin cũ nằm trong Cộng đồng, mà Cộng đồng đang khoá chỉ dev, nên lối vào đặt ở Cài đặt.</span></p></div>
+
+<div class="ph"><div class="scr">
+<div class="sb"><span>9:41</span><span>●●● 82%</span></div>
+<div class="nav"><span>‹ Settings</span><b>Feedback</b><span></span></div>
+<div class="filters"><span class="on">New · 7</span><span>Doing · 2</span><span>Done</span><span>Won't fix</span></div>
+<div class="filters"><span class="on">All</span><span>Problem</span><span>Idea</span><span>Wrong number</span></div>
+<div class="fb"><div class="h"><span><span class="tag bug">Problem</span> nutrition · 2m</span><span>📷</span></div><p>The ring jumped twice after I quick-logged lunch</p><div class="meta">1.4 (212) · iOS 26.1 · iPhone 16 Pro</div></div>
+<div class="fb"><div class="h"><span><span class="tag met">Wrong number</span> today · 1h</span><span>📷</span></div><p><b>Calories eaten</b> 870 kcal — should be ~1,650</p></div>
+<div class="fb"><div class="h"><span><span class="tag idea">Idea</span> performance.workouts · 3h</span></div><p>Let me reorder exercises by drag</p></div>
+<div class="fb"><div class="h"><span><span class="tag bug">Problem</span> settings · 1d</span></div><p>Language switch keeps resetting to English</p></div>
+</div>
+<p class="cap">② Danh sách<span>Lọc theo trạng thái (mặc định "New"; "Doing" = in_progress) và loại. Mới nhất trên cùng, 50 dòng một lần, kéo xuống tải thêm. Kéo để làm mới.</span></p></div>
+
+<div class="ph"><div class="scr">
+<div class="sb"><span>9:41</span><span>●●● 82%</span></div>
+<div class="nav"><span>‹ Feedback</span><b>Problem</b><span></span></div>
+<div class="card"><p style="margin:0;font-size:13.5px">The ring jumped twice after I quick-logged lunch</p></div>
+<div class="row" style="align-items:flex-start">
+<div class="shot big-shot"></div>
+<div class="meta"><b>Screen</b> nutrition<br><b>Sent</b> 14 Dec, 11:52<br><b>App</b> 1.4 (212)<br><b>Device</b> iPhone 16 Pro · iOS 26.1<br><b>Locale</b> vi-VN<br><b>User</b> 3f2a…c91 <span style="color:var(--or)">copy</span></div>
+</div>
+<div class="lbl">Status</div>
+<div class="stbar"><div>New</div><div class="on">Doing</div><div>Done</div><div>Won't fix</div></div>
+<div class="field" style="min-height:58px"><i>Note (only admins see this)…</i></div>
+</div>
+<p class="cap">③ Chi tiết<span>Chạm ảnh để xem to. Chạm một trạng thái là lưu ngay (có rung nhẹ). Ghi chú lưu khi rời màn. Mỗi lần đổi ghi vào nhật ký kiểm duyệt.</span></p></div>
+
+<div class="ph"><div class="scr" style="padding:0;border-color:#2a2a2e">
+<div class="full"><div class="shot"></div><div class="meta">Link tạm, hết hạn sau 10 phút · ✕ đóng</div></div>
+</div>
+<p class="cap">④ Ảnh màn hình toàn màn<span>Ảnh lấy qua link ký tạm từ kho riêng tư; không lưu xuống máy admin.</span></p></div>
+
+<div class="ph"><div class="scr">
+<div class="sb"><span>9:41</span><span>●●● 82%</span></div>
+<div class="card row"><div class="ring"><div>870<small>kcal</small></div></div><div class="meta"><b>34% of goal</b><br>Protein 40/130g<br>Carbs 120/360g</div></div>
+<div class="dim"></div>
+<div class="menu" style="top:130px"><div>Open details<span>›</span></div><div class="hl">Number looks wrong?<span>⚑</span></div></div>
+</div>
+<p class="cap">⑤ "Số này sai?" (đã duyệt ở Lát 1)<span>Nhấn giữ thẻ chỉ số → mở form một ô, đã gắn sẵn tên chỉ số, số đang hiện, ngày, loại "Wrong number". Lát 2 gắn vào: vòng calo, protein / carb / fat, Readiness, giấc ngủ, cân nặng.</span></p></div>
+
+</div>
+
+<h2>Dữ liệu và an toàn</h2>
+<div class="grid2">
+<div class="box"><h3>Migration mới (2 RPC)</h3><ul>
+<li><code>admin_feedback_list(status, kind, before, limit)</code>: chỉ admin gọi được, kèm số đếm mỗi trạng thái.</li>
+<li><code>admin_feedback_set(id, status, note)</code>: đổi trạng thái / ghi chú, ghi <code>moderation_audit_log</code>.</li>
+<li>Ảnh: admin đọc được bucket <code>feedback</code> (policy theo <code>app_role_of</code>), app tạo link ký tạm 10 phút.</li>
+<li>Người dùng vẫn không sửa / xoá được góp ý của mình (như Lát 1).</li>
+<li>Áp production: chờ anh duyệt riêng trong chat.</li>
+</ul></div>
+<div class="box"><h3>Bỏ bớt cho gọn</h3><ul>
+<li>Không có vuốt hàng để đổi trạng thái (mock Lát 1 có): dễ đổi nhầm, nên chỉ đổi ở chi tiết.</li>
+<li>Không trả lời người dùng trong app, không thông báo đẩy (để sau nếu cần).</li>
+<li>Không xoá góp ý (dữ liệu test không xoá vĩnh viễn); muốn bỏ thì đặt "Won't fix".</li>
+</ul></div>
+</div>
+<p class="q">Cần anh chốt: ① lối vào ở Cài đặt có ổn không, và ② bỏ vuốt hàng (chỉ đổi trạng thái ở chi tiết) có được không.</p>
+</main>

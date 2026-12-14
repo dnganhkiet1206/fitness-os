@@ -56,6 +56,9 @@ public struct SettingsView: View {
   @Environment(AppLockController.self) private var lock: AppLockController?
   @AppStorage(KoaSound.offKey) private var koaSoundOff = false
   @AppStorage(FeedbackCenter.shakeOffKey) private var feedbackShakeOff = false
+  /// Hộp thư góp ý admin (Lát 2, Kiệt chốt 14/12: lối vào ở Cài đặt, chỉ admin thấy). Tạo khi
+  /// mở Cài đặt; người thường chỉ tốn một lời gọi `my_app_role`.
+  @State private var feedbackInbox: FeedbackInboxBook?
   @State private var passwordChanged = false
   @Environment(\.dismiss) private var dismiss
   /// Luồng xoá tài khoản (SEC-06) — state sống ở `AppServices`, không ở đây: trang này bị
@@ -351,6 +354,36 @@ public struct SettingsView: View {
             }
             .accessibilityIdentifier("settings.feedbackShake")
             .dsHaptic(.toggle, trigger: feedbackShakeOff)
+          }
+          .task {
+            if let inbox = feedbackInbox {
+              await inbox.loadBadge()
+            } else if let userId = services.session.session?.userId,
+              let inbox = services.makeFeedbackInbox(userId: userId)
+            {
+              feedbackInbox = inbox
+              await inbox.loadBadge()
+            }
+          }
+          if let inbox = feedbackInbox, inbox.role == .admin {
+            Section {
+              NavigationLink {
+                FeedbackInboxScreen(book: inbox)
+              } label: {
+                HStack {
+                  Label(String(localized: "feedback.admin.inbox"), systemImage: "tray.full")
+                  Spacer(minLength: DS.Spacing.sm)
+                  if inbox.counts[.new] > 0 {
+                    Text(String(localized: "feedback.admin.badge \(inbox.counts[.new])"))
+                      .font(DS.TextStyle.footnote.weight(.semibold))
+                      .foregroundStyle(DS.Color.metricOrange.swiftUI)
+                  }
+                }
+              }
+              .accessibilityIdentifier("settings.feedbackInbox")
+            } header: {
+              Text("feedback.admin.section")
+            }
           }
         }
 
