@@ -26,8 +26,9 @@ final class FeedbackCenter {
 
   var shakeEnabled: Bool { !UserDefaults.standard.bool(forKey: Self.shakeOffKey) }
 
-  /// Mở form. `screenshot`: chụp màn đang hiện (lắc máy); hàng ở Cài đặt thì không.
-  func open(services: AppServices, screen override: String? = nil, screenshot: Bool) {
+  /// Mở form. `screenshot`: chụp màn đang hiện (lắc máy); hàng ở Cài đặt thì không. `metric`: "Số này
+  /// sai?" trên thẻ chỉ số (Lát 2) — form mở với loại "Số sai" và gắn sẵn chỉ số + số đang hiện.
+  func open(services: AppServices, screen override: String? = nil, screenshot: Bool, metric: Feedback.Metric? = nil) {
     guard let userId = services.session.session?.userId else { return }
     // Form đang mở (lắc lần nữa khi đang gõ): không mở form thứ hai.
     if let form, form.presentingViewController != nil { return }
@@ -39,10 +40,11 @@ final class FeedbackCenter {
     let device = Self.device(lang: lang)
     let sync = services.sync
     let sheet = FeedbackSheet(
-      screenshot: shot, device: device,
+      screenshot: shot, device: device, metric: metric,
       send: { kind, text, image in
         await sender.send(
-          kind: kind, message: text, screen: screen, screenshot: image, online: sync.online, device: device)
+          kind: kind, message: text, screen: screen, metric: kind == .metric ? metric : nil, screenshot: image,
+          online: sync.online, device: device)
       },
       close: { [weak self] sent in self?.close(sent: sent, lang: lang) }
     )
@@ -164,14 +166,29 @@ private struct FeedbackSentToast: View {
 struct FeedbackSheet: View {
   @State var screenshot: Data?
   let device: Feedback.Device
+  /// Chỉ số người dùng báo sai ("Số này sai?"); chỉ gửi khi loại vẫn là "Số sai".
+  let metric: Feedback.Metric?
   let send: @MainActor (Feedback.Kind, String, Data?) async -> FeedbackSender.Outcome
   let close: @MainActor (Bool) -> Void
 
   @State private var text = ""
-  @State private var kind: Feedback.Kind = .problem
+  @State private var kind: Feedback.Kind
   @State private var sending = false
   @State private var failed = false
   @FocusState private var focused: Bool
+
+  init(
+    screenshot: Data?, device: Feedback.Device, metric: Feedback.Metric? = nil,
+    send: @escaping @MainActor (Feedback.Kind, String, Data?) async -> FeedbackSender.Outcome,
+    close: @escaping @MainActor (Bool) -> Void
+  ) {
+    _screenshot = State(initialValue: screenshot)
+    self.device = device
+    self.metric = metric
+    self.send = send
+    self.close = close
+    _kind = State(initialValue: metric == nil ? .problem : .metric)
+  }
 
   static func label(_ kind: Feedback.Kind) -> String {
     switch kind {
@@ -184,6 +201,16 @@ struct FeedbackSheet: View {
   var body: some View {
     NavigationStack {
       VStack(alignment: .leading, spacing: 12) {
+        if let metric, kind == .metric {
+          Label {
+            Text(verbatim: "\(metric.name) · \(metric.shown)")
+          } icon: {
+            Image(systemName: "flag")
+          }
+          .font(.footnote.weight(.semibold))
+          .foregroundStyle(DS.Color.metricOrange.swiftUI)
+          .accessibilityIdentifier("feedback.metric")
+        }
         TextEditor(text: $text)
           .focused($focused)
           .frame(minHeight: 120)

@@ -258,6 +258,9 @@ struct ReadinessCardView: View {
         : String(localized: "rd.a11y \(score) \(Self.statusLabel(day.status))")))
       .accessibilityHint(Text(Self.hint(expanded: expanded)))
       .accessibilityAddTraits(.isButton)
+      .wrongNumberMenu {
+        provisional ? nil : Feedback.Metric(name: String(localized: "feedback.metric.readiness"), shown: "\(score)/100")
+      }
 
       if expanded { details(day, color: color, provisional: provisional) }
     }

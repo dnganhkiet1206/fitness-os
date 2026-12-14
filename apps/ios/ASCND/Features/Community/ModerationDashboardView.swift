@@ -41,6 +41,7 @@ enum ModerationFailureText {
     case "REMOVE_IMAGE": String(localized: "community.mod.audit.removeimage")
     case "RESTORE_IMAGE": String(localized: "community.mod.audit.restoreimage")
     case "ROLE_CHANGE": String(localized: "community.mod.audit.rolechange")
+    case "FEEDBACK_UPDATE": String(localized: "community.mod.audit.feedbackupdate")
     default: action
     }
   }
