@@ -42,10 +42,6 @@ enum PerformancePage: String, Hashable, CaseIterable {
 @MainActor @Observable final class PerformanceNav {
   /// Trang đang hiện.
   private(set) var page: PerformancePage = .workouts
-  /// Trang vừa rời: vẫn vẽ đặc NẰM DƯỚI trong lúc trang mới hiện dần đè lên, rồi mới tắt (không
-  /// hoạt ảnh). Hai trang cùng mờ chéo thì đầu trang chung nhạt đi giữa chừng (soát 03/12).
-  private(set) var leaving: PerformancePage?
-  private var leaveTask: Task<Void, Never>?
   /// Trang đứng đầu hàng nút, cũng là trang mở đầu khi vào app.
   private(set) var first: PerformancePage = .workouts
   /// Tổng kết tuần của nút tròn; `nil` khi màn không dựng được (bảng chữ hỏng, chưa có kho).
@@ -68,11 +64,11 @@ enum PerformancePage: String, Hashable, CaseIterable {
     page = first
   }
 
-  /// Mở một trang. Trang vừa rời được giữ lại một lúc (`leaving`) để nội dung của nó trượt ra.
+  /// Mở một trang. Đổi ngay, không trượt (Kiệt 12/12: hiệu ứng trượt cả trang làm tụt còn ~57 khung/s
+  /// trên iPhone suốt ~1 s sau mỗi lần đổi; bỏ thì ~110 — "nếu animation … làm nặng thì gỡ luôn").
   /// (Không dùng `didSet`: thuộc tính của lớp `@Observable` không gọi `didSet` — soát 03/12.)
   func select(_ p: PerformancePage) {
     guard p != page else { return }
-    hold(page)
     page = p
   }
 
@@ -80,18 +76,6 @@ enum PerformancePage: String, Hashable, CaseIterable {
   func swap() {
     first = first.other
     if let userId { UserDefaults.standard.set(first.rawValue, forKey: Self.key(userId)) }
-  }
-
-  private func hold(_ old: PerformancePage) {
-    leaving = old
-    leaveTask?.cancel()
-    leaveTask = Task { [weak self] in
-      try? await Task.sleep(for: .milliseconds(650))
-      guard !Task.isCancelled else { return }
-      var t = Transaction()
-      t.disablesAnimations = true
-      withTransaction(t) { self?.leaving = nil }
-    }
   }
 
   private static func key(_ userId: String) -> String { "performance.first.\(userId)" }
@@ -113,8 +97,7 @@ struct PerformanceTab<Workouts: View, Nutrition: View>: View {
       page(.nutrition) { nutrition }
     }
     // Một nền giấy chung cho cả hai trang (nền riêng của trang tắt khi nằm trong Performance): hai
-    // trang là một khối, nội dung trượt ngang trên cùng một mặt giấy (Kiệt 03/12: "liền mạch như
-    // một khối thống nhất").
+    // trang là một khối trên cùng một mặt giấy (Kiệt 03/12: "liền mạch như một khối thống nhất").
     .background { TodayAmbient(accent: nil) }
     .environment(nav)
     // Chạm nhẹ khi đổi trang (một lần, ở đây — hàng nút vẽ ở cả hai trang).
@@ -135,15 +118,12 @@ struct PerformanceTab<Workouts: View, Nutrition: View>: View {
     let shown = nav.page == p
     return content()
       .environment(\.performanceShown, shown)
-      .environment(\.performanceSide, nav.order.first == p ? -1 : 1)
-      // Đổi trang = một khối trượt: trang vừa rời vẫn vẽ trong lúc nội dung của nó trượt ra
-      // (`performanceSlide`), trang mới trượt vào từ phía nút vừa chọn; xong thì trang cũ tắt.
-      // Bật / tắt tức thì — chỉ riêng độ mờ của trang, không theo lò xo của hàng nút (mờ cả trang
-      // làm đầu trang nhạt); nền chọn của hàng nút vẫn bay.
-      .animation(nil) { $0.opacity(shown || nav.leaving == p ? 1 : 0) }
+      // Bật / tắt tức thì, không trượt (12/12: trượt cả trang tụt còn ~57 khung/s trên iPhone — đo
+      // bằng CADisplayLink trên máy thật; bỏ trượt ~110). Nền chọn của hàng nút vẫn bay.
+      .animation(nil) { $0.opacity(shown ? 1 : 0) }
       .allowsHitTesting(shown)
       .accessibilityHidden(!shown)
-      .zIndex(shown ? 2 : nav.leaving == p ? 1 : 0)
+      .zIndex(shown ? 1 : 0)
   }
 
   private static func today() -> LocalDate { LocalDate(SystemWallClock().nowMillis(), in: .current) }
@@ -152,27 +132,19 @@ struct PerformanceTab<Workouts: View, Nutrition: View>: View {
 extension EnvironmentValues {
   /// Trang này đang hiện trong tab Performance (trang kia vẫn sống nhưng ẩn). Ngoài Performance: `true`.
   @Entry var performanceShown = true
-  /// Phía của trang trong hàng nút: −1 trang bên trái, +1 bên phải; 0 ngoài Performance.
-  @Entry var performanceSide: CGFloat = 0
 }
 
 extension View {
-  /// Nội dung dưới đầu trang của một trang Performance: trượt ngang cả bề rộng khi đổi trang — trang
-  /// bên phải vào từ phải, bên trái vào từ trái, như hai nửa của một dải liền. Ngoài Performance và
-  /// khi Reduce Motion: không làm gì.
-  func performanceSlide() -> some View { modifier(PerformanceSlide()) }
-
-  /// Đầu trang (tiêu đề, hàng nút, nút tròn) của một trang Performance: hiện ngay khi trang được
-  /// chọn, mờ dần khi trang rời — đầu trang mới vẽ đè đúng chỗ nên không nhạt, không chồng.
-  func performanceHeader() -> some View { modifier(PerformanceHeaderFade(fades: true)) }
+  /// Đầu trang (tiêu đề, hàng nút, nút tròn) của một trang Performance: bật / tắt cùng trang.
+  func performanceHeader() -> some View { modifier(PerformanceVisibility()) }
 
   /// Hàng nút ghim của một trang Performance: tắt / bật NGAY khi đổi trang — hai bản (một mỗi trang)
   /// không được mờ chéo, kẻo hai đám kính cùng biến hình chồng lên nhau (soát 03/12: giọt kính mất
   /// chữ, nhoè). Chỉ bản của trang mới chạy hiệu ứng tách / dính.
-  func performanceSwitcherVisibility() -> some View { modifier(PerformanceHeaderFade(fades: false)) }
+  func performanceSwitcherVisibility() -> some View { modifier(PerformanceVisibility()) }
 
-  /// Gốc `NavigationStack` của một trang Performance: nền trong suốt để trang vừa rời còn thấy bên
-  /// dưới khi nội dung của nó trượt ra (nền giấy chung ở `PerformanceTab`). Ngoài Performance: giữ nền.
+  /// Gốc `NavigationStack` của một trang Performance: nền trong suốt để thấy nền giấy chung ở
+  /// `PerformanceTab`. Ngoài Performance: giữ nền.
   func performanceStackBackground() -> some View { modifier(PerformanceStackBackground()) }
 
   /// `ScrollView` của một trang Performance: báo trang đã cuộn qua tiêu đề chưa (`pin` = độ cuộn mà
@@ -241,32 +213,11 @@ private struct PerformanceStackBackground: ViewModifier {
   }
 }
 
-private struct PerformanceSlide: ViewModifier {
+private struct PerformanceVisibility: ViewModifier {
   @Environment(\.performanceShown) private var shown
-  @Environment(\.performanceSide) private var side
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   func body(content: Content) -> some View {
-    let dx: CGFloat = shown || reduceMotion ? 0 : side
-    content
-      .visualEffect { view, proxy in view.offset(x: dx * (proxy.size.width + DS.Spacing.md * 2)) }
-      .animation(reduceMotion ? nil : .spring(duration: 0.5, bounce: 0.1), value: shown)
-  }
-}
-
-private struct PerformanceHeaderFade: ViewModifier {
-  let fades: Bool
-  @Environment(\.performanceShown) private var shown
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-  func body(content: Content) -> some View {
-    if fades {
-      content
-        .opacity(shown ? 1 : 0)
-        .animation(shown || reduceMotion ? nil : .easeOut(duration: 0.25), value: shown)
-    } else {
-      content.animation(nil) { $0.opacity(shown ? 1 : 0) }
-    }
+    content.animation(nil) { $0.opacity(shown ? 1 : 0) }
   }
 }
 

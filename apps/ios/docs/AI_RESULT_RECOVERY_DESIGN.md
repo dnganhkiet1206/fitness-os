@@ -123,7 +123,9 @@ Decisions applied: **D1** 24 h · **D2** encrypted body · **D3** the seven one-
    lâu. Thử lại sau chút nhé") and not to `.rateLimited`, whose text says "AI đang
    quá tải" — Kiệt's 24/10 rule forbids saying "overloaded" when it is not. A
    replayed 200 needs no app change. Retrying under the **same** operation ID from
-   MealSuggest / ScanFood is still open (blocked on PR #1116).
+   MealSuggest / ScanFood: done 2026-12-14 with `RetryOperation` (ASCNDCore) — the ID is kept only
+   after `.timedOut` / `.offline` / `.incomplete`, where the server may have finished; after a clear
+   server error a retry starts a new operation, because the old ID would only ever get 409.
 5. **Size cap** 96 KiB of ciphertext (plaintext ≤ 98 276 bytes); a bigger answer is
    simply not kept.
 6. **Purge.** `purge_expired_ai_operation_results(limit)` exists but no schedule

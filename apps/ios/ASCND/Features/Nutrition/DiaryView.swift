@@ -259,10 +259,19 @@ struct DayMealsSection: View {
   @State private var eatingUsual: String?
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+  /// Bữa của ngày đang hiện (rỗng khi chưa tải xong) — giá trị cho animation của danh sách.
+  private var shownMeals: [MealDiary.Meal] {
+    if case .ready(let meals) = book.phase { return meals }
+    return []
+  }
+
   var body: some View {
     VStack(spacing: DS.Spacing.md) {
       content
     }
+    // Xoá / hoàn tác / đổi khẩu phần (12/12): hàng mờ đi, hàng dưới trượt lên bằng lò xo `standard`.
+    // Giảm chuyển động: đổi tức thì.
+    .animation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion), value: shownMeals)
     // "Đã xoá · Hoàn tác" là popup nổi có đếm ngược, không còn là thẻ nằm giữa trang (Kiệt 13/12);
     // màn chứa vẽ nó (`undoToastHost`).
     .preference(key: UndoToastKey.self, value: toast)

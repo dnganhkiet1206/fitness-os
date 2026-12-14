@@ -1,6 +1,6 @@
 -- ASCND — schema `public` tham chiếu (CHỈ ĐỂ ĐỌC, KHÔNG PHẢI MIGRATION, KHÔNG ÁP).
 -- Reference dump of the public schema. READ ONLY: not a migration, never apply it.
--- Dựng từ 107 migration đã áp trên production, mới nhất: 20261211120000.
+-- Dựng từ 112 migration đã áp trên production, mới nhất: 20261212200000.
 -- Sinh lại: bash supabase/schema/regenerate.sh
 
 --
@@ -308,6 +308,67 @@ CREATE FUNCTION public.app_role_of(p_user uuid) RETURNS text
     SET search_path TO 'public'
     AS $$
   SELECT coalesce((SELECT role FROM public.app_roles WHERE user_id = p_user), 'user')
+$$;
+
+--
+-- Name: begin_ai_provider_attempt(uuid, uuid, uuid, integer, text, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.begin_ai_provider_attempt(p_attempt_id uuid, p_reservation_id uuid, p_user_id uuid, p_provider_slot integer, p_provider_label text, p_model text) RETURNS TABLE(status text, attempt_id uuid, attempt_number integer)
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+DECLARE
+  v_reservation public.ai_credit_reservations%ROWTYPE;
+  v_existing public.ai_credit_provider_attempts%ROWTYPE;
+  v_number INTEGER;
+BEGIN
+  IF p_attempt_id IS NULL OR p_reservation_id IS NULL OR p_user_id IS NULL
+     OR p_provider_slot NOT BETWEEN 1 AND 3
+     OR p_provider_label IS NULL OR char_length(p_provider_label) NOT BETWEEN 1 AND 64
+     OR p_model IS NULL OR char_length(p_model) NOT BETWEEN 1 AND 200 THEN
+    RETURN QUERY SELECT 'denied'::TEXT, NULL::UUID, NULL::INTEGER;
+    RETURN;
+  END IF;
+
+  SELECT * INTO v_reservation
+    FROM public.ai_credit_reservations
+   WHERE id = p_reservation_id AND user_id = p_user_id
+   FOR UPDATE;
+  IF NOT FOUND OR v_reservation.status NOT IN ('reserved', 'uncertain') THEN
+    RETURN QUERY SELECT 'denied'::TEXT, NULL::UUID, NULL::INTEGER;
+    RETURN;
+  END IF;
+
+  SELECT * INTO v_existing
+    FROM public.ai_credit_provider_attempts
+   WHERE id = p_attempt_id
+   FOR UPDATE;
+  IF FOUND THEN
+    IF v_existing.reservation_id = p_reservation_id
+       AND v_existing.user_id = p_user_id
+       AND v_existing.provider_slot = p_provider_slot
+       AND v_existing.provider_label = p_provider_label
+       AND v_existing.model = p_model THEN
+      RETURN QUERY SELECT 'duplicate'::TEXT, v_existing.id, v_existing.attempt_number;
+    ELSE
+      RETURN QUERY SELECT 'conflict'::TEXT, v_existing.id, v_existing.attempt_number;
+    END IF;
+    RETURN;
+  END IF;
+
+  SELECT COALESCE(MAX(a.attempt_number), 0) + 1 INTO v_number
+    FROM public.ai_credit_provider_attempts a
+   WHERE a.reservation_id = p_reservation_id;
+
+  INSERT INTO public.ai_credit_provider_attempts (
+    id, reservation_id, user_id, attempt_number, provider_slot, provider_label, model
+  ) VALUES (
+    p_attempt_id, p_reservation_id, p_user_id, v_number,
+    p_provider_slot, p_provider_label, p_model
+  );
+  RETURN QUERY SELECT 'created'::TEXT, p_attempt_id, v_number;
+END;
 $$;
 
 --
@@ -682,6 +743,45 @@ BEGIN
   RETURN c.reward_coins;
 END;
 $$;
+
+--
+-- Name: claim_edge_rate_limit(text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.claim_edge_rate_limit(p_bucket text) RETURNS boolean
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $_$
+DECLARE
+  v_limit INTEGER;
+  v_window TIMESTAMPTZ;
+  v_attempts INTEGER;
+BEGIN
+  IF p_bucket = 'webhook:global' THEN
+    v_limit := 120;
+    v_window := date_trunc('minute', now());
+  ELSIF p_bucket ~ '^verify:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' THEN
+    v_limit := 30;
+    v_window := date_trunc('hour', now());
+  ELSE
+    RETURN false;
+  END IF;
+
+  -- Opportunistic cleanup of this bucket's old windows only (bounded by the
+  -- primary key prefix); no background job required for correctness.
+  DELETE FROM public.edge_rate_limit_buckets
+   WHERE bucket = p_bucket AND window_start < v_window - interval '2 hours';
+
+  INSERT INTO public.edge_rate_limit_buckets (bucket, window_start, attempts)
+  VALUES (p_bucket, v_window, 1)
+  ON CONFLICT (bucket, window_start)
+  DO UPDATE SET attempts = public.edge_rate_limit_buckets.attempts + 1,
+                updated_at = now()
+  RETURNING attempts INTO v_attempts;
+
+  RETURN v_attempts <= v_limit;
+END;
+$_$;
 
 --
 -- Name: claim_quest_reward(text, text); Type: FUNCTION; Schema: public; Owner: -
@@ -1144,6 +1244,7 @@ $$;
 
 CREATE FUNCTION public.community_fold(p text) RETURNS text
     LANGUAGE sql IMMUTABLE PARALLEL SAFE
+    SET search_path TO 'public', 'pg_temp'
     AS $$
   SELECT lower(translate(coalesce(p, ''),
     'àÀáÁạẠảẢãÃâÂầẦấẤậẬẩẨẫẪăĂằẰắẮặẶẳẲẵẴAèÈéÉẹẸẻẺẽẼêÊềỀếẾệỆểỂễỄEìÌíÍịỊỉỈĩĨIòÒóÓọỌỏỎõÕôÔồỒốỐộỘổỔỗỖơƠờỜớỚợỢởỞỡỠOùÙúÚụỤủỦũŨưƯừỪứỨựỰửỬữỮUỳỲýÝỵỴỷỶỹỸYđĐD',
@@ -2254,6 +2355,31 @@ END;
 $$;
 
 --
+-- Name: mark_ai_provider_attempt_dispatching(uuid, uuid); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.mark_ai_provider_attempt_dispatching(p_attempt_id uuid, p_user_id uuid) RETURNS text
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+DECLARE
+  v_attempt public.ai_credit_provider_attempts%ROWTYPE;
+BEGIN
+  SELECT * INTO v_attempt
+    FROM public.ai_credit_provider_attempts
+   WHERE id = p_attempt_id AND user_id = p_user_id
+   FOR UPDATE;
+  IF NOT FOUND THEN RETURN 'not_found'; END IF;
+  IF v_attempt.dispatch_state = 'dispatching' THEN RETURN 'duplicate'; END IF;
+  IF v_attempt.dispatch_state <> 'created' THEN RETURN 'conflict'; END IF;
+  UPDATE public.ai_credit_provider_attempts
+     SET dispatch_state = 'dispatching', dispatched_at = now(), updated_at = now()
+   WHERE id = p_attempt_id;
+  RETURN 'dispatching';
+END;
+$$;
+
+--
 -- Name: mascot_inventory_item_is_fixed(); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -3002,6 +3128,375 @@ END;
 $$;
 
 --
+-- Name: reconcile_expired_ai_reservations(integer); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.reconcile_expired_ai_reservations(p_limit integer DEFAULT 100) RETURNS integer
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+DECLARE
+  v_count INTEGER;
+BEGIN
+  WITH expired AS (
+    SELECT id, user_id, reserved_tokens
+      FROM public.ai_credit_reservations
+     WHERE status = 'reserved' AND expires_at <= now()
+     ORDER BY expires_at
+     LIMIT LEAST(GREATEST(COALESCE(p_limit, 100), 1), 1000)
+     FOR UPDATE SKIP LOCKED
+  ), updated AS (
+    UPDATE public.ai_credit_reservations r
+       SET status = 'uncertain', error_code = 'reservation_expired', anomaly = true, updated_at = now()
+      FROM expired e WHERE r.id = e.id
+    RETURNING r.id, r.user_id, r.reserved_tokens
+  )
+  INSERT INTO public.ai_credit_ledger (reservation_id, user_id, event_type, amount_tokens, error_code)
+  SELECT id, user_id, 'uncertain', reserved_tokens, 'reservation_expired' FROM updated
+  ON CONFLICT (reservation_id, event_type) DO NOTHING;
+  GET DIAGNOSTICS v_count = ROW_COUNT;
+  RETURN v_count;
+END;
+$$;
+
+--
+-- Name: record_ai_provider_attempt_evidence(uuid, uuid, text, text, integer, text, bigint, bigint, bigint, text, text, bigint, text, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.record_ai_provider_attempt_evidence(p_attempt_id uuid, p_user_id uuid, p_dispatch_state text, p_provider_request_id text DEFAULT NULL::text, p_http_status integer DEFAULT NULL::integer, p_error_category text DEFAULT NULL::text, p_prompt_tokens bigint DEFAULT NULL::bigint, p_completion_tokens bigint DEFAULT NULL::bigint, p_total_tokens bigint DEFAULT NULL::bigint, p_usage_state text DEFAULT 'unknown'::text, p_cost_state text DEFAULT 'unknown'::text, p_provider_cost_minor bigint DEFAULT NULL::bigint, p_provider_cost_currency text DEFAULT NULL::text, p_evidence_ref text DEFAULT NULL::text) RETURNS text
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+DECLARE
+  v_attempt public.ai_credit_provider_attempts%ROWTYPE;
+  v_legal BOOLEAN;
+BEGIN
+  IF p_dispatch_state NOT IN ('accepted', 'completed', 'rejected', 'unknown', 'reconciled')
+     OR p_usage_state NOT IN ('unknown', 'reported', 'unavailable', 'conflicting')
+     OR p_cost_state NOT IN ('unknown', 'estimated', 'reported', 'billed', 'non_billable_proven')
+     OR (p_http_status IS NOT NULL AND p_http_status NOT BETWEEN 100 AND 599)
+     OR COALESCE(p_prompt_tokens, 0) < 0
+     OR COALESCE(p_completion_tokens, 0) < 0
+     OR COALESCE(p_total_tokens, 0) < 0
+     OR COALESCE(p_provider_cost_minor, 0) < 0
+     OR (p_usage_state = 'reported' AND p_total_tokens IS NULL)
+     OR (p_usage_state IN ('unknown', 'unavailable') AND
+         (p_prompt_tokens IS NOT NULL OR p_completion_tokens IS NOT NULL OR p_total_tokens IS NOT NULL))
+     OR (p_cost_state = 'unknown' AND p_provider_cost_minor IS NOT NULL)
+     OR (p_cost_state IN ('estimated', 'reported', 'billed') AND
+         (p_provider_cost_minor IS NULL OR p_provider_cost_currency IS NULL)) THEN
+    RETURN 'invalid';
+  END IF;
+
+  SELECT * INTO v_attempt
+    FROM public.ai_credit_provider_attempts
+   WHERE id = p_attempt_id AND user_id = p_user_id
+   FOR UPDATE;
+  IF NOT FOUND THEN RETURN 'not_found'; END IF;
+
+  v_legal := CASE v_attempt.dispatch_state
+    WHEN 'created' THEN false
+    WHEN 'dispatching' THEN p_dispatch_state IN ('accepted', 'completed', 'rejected', 'unknown')
+    WHEN 'accepted' THEN p_dispatch_state IN ('accepted', 'completed', 'rejected', 'unknown')
+    WHEN 'unknown' THEN p_dispatch_state IN ('unknown', 'completed', 'rejected', 'reconciled')
+    WHEN 'completed' THEN p_dispatch_state IN ('completed', 'reconciled')
+    WHEN 'rejected' THEN p_dispatch_state IN ('rejected', 'reconciled')
+    WHEN 'reconciled' THEN p_dispatch_state = 'reconciled'
+    ELSE false
+  END;
+  IF NOT v_legal THEN RETURN 'conflict'; END IF;
+
+  IF (v_attempt.provider_request_id IS NOT NULL AND p_provider_request_id IS NOT NULL
+        AND v_attempt.provider_request_id <> left(p_provider_request_id, 200))
+     OR (v_attempt.http_status IS NOT NULL AND p_http_status IS NOT NULL
+        AND v_attempt.http_status <> p_http_status)
+     OR (v_attempt.prompt_tokens IS NOT NULL AND p_prompt_tokens IS NOT NULL
+        AND v_attempt.prompt_tokens <> p_prompt_tokens)
+     OR (v_attempt.completion_tokens IS NOT NULL AND p_completion_tokens IS NOT NULL
+        AND v_attempt.completion_tokens <> p_completion_tokens)
+     OR (v_attempt.total_tokens IS NOT NULL AND p_total_tokens IS NOT NULL
+        AND v_attempt.total_tokens <> p_total_tokens)
+     OR (v_attempt.usage_state = 'reported' AND p_usage_state IN ('unavailable', 'conflicting'))
+     OR (v_attempt.cost_state <> 'unknown' AND p_cost_state <> 'unknown'
+        AND (v_attempt.cost_state <> p_cost_state
+             OR v_attempt.provider_cost_minor IS DISTINCT FROM p_provider_cost_minor
+             OR v_attempt.provider_cost_currency IS DISTINCT FROM p_provider_cost_currency)) THEN
+    UPDATE public.ai_credit_provider_attempts
+       SET anomaly = true,
+           usage_state = CASE WHEN p_usage_state = 'conflicting' THEN 'conflicting' ELSE usage_state END,
+           evidence_ref = COALESCE(evidence_ref, left(p_evidence_ref, 500)),
+           updated_at = now()
+     WHERE id = p_attempt_id;
+    RETURN 'conflict';
+  END IF;
+
+  UPDATE public.ai_credit_provider_attempts
+     SET dispatch_state = p_dispatch_state,
+         provider_request_id = COALESCE(provider_request_id, left(p_provider_request_id, 200)),
+         http_status = COALESCE(http_status, p_http_status),
+         error_category = COALESCE(left(p_error_category, 100), error_category),
+         prompt_tokens = COALESCE(prompt_tokens, p_prompt_tokens),
+         completion_tokens = COALESCE(completion_tokens, p_completion_tokens),
+         total_tokens = COALESCE(total_tokens, p_total_tokens),
+         usage_state = CASE
+           WHEN usage_state = 'reported' THEN 'reported'
+           WHEN p_usage_state <> 'unknown' THEN p_usage_state
+           ELSE usage_state END,
+         cost_state = CASE WHEN cost_state <> 'unknown' THEN cost_state ELSE p_cost_state END,
+         provider_cost_minor = COALESCE(provider_cost_minor, p_provider_cost_minor),
+         provider_cost_currency = COALESCE(provider_cost_currency, p_provider_cost_currency),
+         evidence_ref = COALESCE(evidence_ref, left(p_evidence_ref, 500)),
+         headers_at = CASE
+           WHEN p_dispatch_state IN ('accepted', 'completed') THEN COALESCE(headers_at, now())
+           ELSE headers_at END,
+         completed_at = CASE
+           WHEN p_dispatch_state IN ('completed', 'rejected', 'reconciled')
+             THEN COALESCE(completed_at, now())
+           ELSE completed_at END,
+         updated_at = now()
+   WHERE id = p_attempt_id;
+  RETURN 'recorded';
+END;
+$$;
+
+--
+-- Name: release_ai_operation(uuid, uuid, text, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.release_ai_operation(p_reservation_id uuid, p_user_id uuid, p_outcome text, p_error_code text DEFAULT NULL::text) RETURNS text
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+DECLARE
+  v_r public.ai_credit_reservations%ROWTYPE;
+BEGIN
+  IF p_outcome NOT IN ('known_failed', 'uncertain') THEN RETURN 'invalid_outcome'; END IF;
+  SELECT * INTO v_r FROM public.ai_credit_reservations
+   WHERE id = p_reservation_id AND user_id = p_user_id FOR UPDATE;
+  IF NOT FOUND THEN RETURN 'not_found'; END IF;
+  IF v_r.status IN ('settled', 'released') THEN RETURN v_r.status; END IF;
+
+  IF p_outcome = 'uncertain' THEN
+    UPDATE public.ai_credit_reservations
+       SET status = 'uncertain', error_code = left(p_error_code, 100),
+           anomaly = true, updated_at = now()
+     WHERE id = v_r.id;
+    INSERT INTO public.ai_credit_ledger (reservation_id, user_id, event_type, amount_tokens, error_code)
+    VALUES (v_r.id, v_r.user_id, 'uncertain', v_r.reserved_tokens, left(p_error_code, 100))
+    ON CONFLICT (reservation_id, event_type) DO NOTHING;
+    RETURN 'uncertain';
+  END IF;
+
+  IF v_r.reserved_tokens > 0 THEN
+    UPDATE public.ai_credits
+       SET tokens_reserved = tokens_reserved - v_r.reserved_tokens,
+           tokens_remaining = tokens_remaining + v_r.reserved_tokens,
+           updated_at = now()
+     WHERE user_id = v_r.user_id;
+    IF NOT FOUND THEN RAISE EXCEPTION 'ai_credits row missing for reservation %', v_r.id; END IF;
+  END IF;
+
+  -- A known provider failure did not consume the call allowance.
+  UPDATE public.ai_usage
+     SET calls = GREATEST(calls - 1, 0)
+   WHERE user_id = v_r.user_id
+     AND day = (v_r.created_at AT TIME ZONE 'utc')::date
+     AND kind = v_r.kind;
+
+  UPDATE public.ai_credit_reservations
+     SET status = 'released', released_at = now(), updated_at = now(),
+         error_code = left(p_error_code, 100)
+   WHERE id = v_r.id;
+  INSERT INTO public.ai_credit_ledger (reservation_id, user_id, event_type, amount_tokens, error_code)
+  VALUES (v_r.id, v_r.user_id, 'released', v_r.reserved_tokens, left(p_error_code, 100))
+  ON CONFLICT (reservation_id, event_type) DO NOTHING;
+  RETURN 'released';
+END;
+$$;
+
+--
+-- Name: reserve_ai_operation(uuid, text, text, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.reserve_ai_operation(p_user_id uuid, p_kind text, p_idempotency_key text, p_payload_fingerprint text) RETURNS TABLE(status text, reservation_id uuid, gate text, reserved_tokens bigint, expires_at timestamp with time zone)
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $_$
+DECLARE
+  v_tier TEXT;
+  v_limit INTEGER;
+  v_calls INTEGER;
+  v_used INTEGER;
+  v_available BIGINT;
+  v_reserve BIGINT := 0;
+  v_overage BOOLEAN := false;
+  v_existing public.ai_credit_reservations%ROWTYPE;
+  v_id UUID;
+  v_expires TIMESTAMPTZ := now() + interval '15 minutes';
+  v_today DATE := (now() AT TIME ZONE 'utc')::date;
+  v_week_start DATE := date_trunc('week', (now() AT TIME ZONE 'utc'))::date;
+BEGIN
+  IF p_user_id IS NULL
+     OR p_kind NOT IN ('ai-coach','ai-coach-memory','ai-log-parse','ai-meal-suggest',
+                       'ai-smart-nudges','ai-weekly-review','body-check','scan-food')
+     OR p_idempotency_key IS NULL
+     OR p_idempotency_key !~ '^[A-Za-z0-9._:-]{16,128}$'
+     OR p_payload_fingerprint IS NULL
+     OR p_payload_fingerprint !~ '^[0-9a-f]{64}$' THEN
+    RETURN QUERY SELECT 'denied'::TEXT, NULL::UUID, NULL::TEXT, 0::BIGINT, NULL::TIMESTAMPTZ;
+    RETURN;
+  END IF;
+
+  -- One account's quota, idempotency, and balance decisions serialize. Row
+  -- locks below additionally protect the balance/reservation rows themselves.
+  PERFORM pg_advisory_xact_lock(hashtextextended(p_user_id::text, 0));
+
+  -- Opportunistic expiry reconciliation for THIS user, bounded: expired
+  -- in-flight reservations become uncertain/anomaly and keep their hold
+  -- (never auto-refund — the provider may have billed). Doing it on reserve
+  -- means a stranded hold is surfaced by the user's next operation instead
+  -- of waiting for an operator job that may not exist; the bound (20,
+  -- oldest first) keeps reserve latency predictable, and SKIP LOCKED keeps
+  -- it from queueing behind a concurrent settle/release. Runs before the
+  -- idempotency lookup so a replayed expired key reports duplicate_uncertain
+  -- rather than duplicate_reserved.
+  WITH expired AS (
+    SELECT r.id
+      FROM public.ai_credit_reservations r
+     WHERE r.user_id = p_user_id
+       AND r.status = 'reserved'
+       AND r.expires_at <= now()
+     ORDER BY r.expires_at
+     LIMIT 20
+     FOR UPDATE SKIP LOCKED
+  ), updated AS (
+    UPDATE public.ai_credit_reservations r
+       SET status = 'uncertain', error_code = 'reservation_expired',
+           anomaly = true, updated_at = now()
+      FROM expired e WHERE r.id = e.id
+    RETURNING r.id, r.user_id, r.reserved_tokens
+  )
+  INSERT INTO public.ai_credit_ledger (reservation_id, user_id, event_type, amount_tokens, error_code)
+  SELECT u.id, u.user_id, 'uncertain', u.reserved_tokens, 'reservation_expired' FROM updated u
+  ON CONFLICT ON CONSTRAINT ai_credit_ledger_reservation_id_event_type_key DO NOTHING;
+
+  SELECT * INTO v_existing
+    FROM public.ai_credit_reservations
+   WHERE user_id = p_user_id AND idempotency_key = p_idempotency_key
+   FOR UPDATE;
+  IF FOUND THEN
+    IF v_existing.kind <> p_kind
+       OR v_existing.payload_fingerprint IS NULL
+       OR v_existing.payload_fingerprint <> p_payload_fingerprint THEN
+      -- Key reuse for another operation is evidence, not a new movement:
+      -- flag it, but never dispatch, burn quota, or move credits again.
+      UPDATE public.ai_credit_reservations
+         SET anomaly = true, updated_at = now()
+       WHERE id = v_existing.id AND NOT anomaly;
+      RETURN QUERY SELECT 'conflict'::TEXT, v_existing.id, v_existing.gate,
+                          v_existing.reserved_tokens, v_existing.expires_at;
+    ELSE
+      RETURN QUERY SELECT ('duplicate_' || v_existing.status)::TEXT, v_existing.id,
+                          v_existing.gate, v_existing.reserved_tokens, v_existing.expires_at;
+    END IF;
+    RETURN;
+  END IF;
+
+  -- Canonical entitlement: current_tier() is defined for auth.uid(), so bind
+  -- this transaction to the verified user before calling it. The function is
+  -- service-role only; a client cannot choose another user here.
+  PERFORM set_config('request.jwt.claim.sub', p_user_id::text, true);
+  PERFORM set_config('request.jwt.claim.role', 'authenticated', true);
+  v_tier := public.current_tier();
+  IF v_tier NOT IN ('plus', 'max') THEN v_tier := 'free'; END IF;
+
+  IF p_kind IN ('scan-food', 'body-check') AND v_tier = 'free' THEN
+    SELECT COALESCE(SUM(calls), 0) INTO v_used
+      FROM public.ai_usage
+     WHERE user_id = p_user_id
+       AND kind IN ('scan-food', 'body-check')
+       AND day >= v_week_start AND day < v_week_start + 7;
+    IF v_used >= 3 THEN
+      RETURN QUERY SELECT 'denied'::TEXT, NULL::UUID, NULL::TEXT, 0::BIGINT, NULL::TIMESTAMPTZ;
+      RETURN;
+    END IF;
+    v_limit := NULL;
+  ELSIF p_kind = 'ai-weekly-review' AND v_tier = 'free' THEN
+    RETURN QUERY SELECT 'denied'::TEXT, NULL::UUID, NULL::TEXT, 0::BIGINT, NULL::TIMESTAMPTZ;
+    RETURN;
+  ELSE
+    v_limit := CASE
+      WHEN p_kind = 'scan-food' AND v_tier = 'plus' THEN 20
+      WHEN p_kind = 'scan-food' AND v_tier = 'max' THEN 40
+      WHEN p_kind = 'ai-coach' THEN 60
+      WHEN p_kind = 'scan-food' THEN 40
+      WHEN p_kind = 'ai-meal-suggest' THEN 30
+      WHEN p_kind = 'ai-smart-nudges' THEN 30
+      WHEN p_kind = 'ai-weekly-review' THEN 10
+      WHEN p_kind = 'ai-coach-memory' THEN 20
+      ELSE 20
+    END;
+  END IF;
+
+  SELECT COALESCE((SELECT calls FROM public.ai_usage
+                    WHERE user_id = p_user_id AND day = v_today AND kind = p_kind), 0)
+    INTO v_calls;
+
+  IF v_limit IS NOT NULL AND v_calls >= v_limit THEN
+    IF p_kind IN ('scan-food', 'body-check', 'ai-weekly-review') THEN
+      RETURN QUERY SELECT 'denied'::TEXT, NULL::UUID, NULL::TEXT, 0::BIGINT, NULL::TIMESTAMPTZ;
+      RETURN;
+    END IF;
+    v_overage := true;
+    -- Hard maximum authorized charge per operation. Provider output is also
+    -- bounded by each handler's max_tokens; input prompts are server-built.
+    -- Usage above this cap is recorded as an anomaly and never silently
+    -- charged beyond the reservation.
+    v_reserve := CASE p_kind
+      WHEN 'ai-coach' THEN 32768
+      WHEN 'ai-log-parse' THEN 4096
+      ELSE 16384
+    END;
+
+    INSERT INTO public.ai_credits (user_id, tokens_remaining, tokens_reserved)
+    VALUES (p_user_id, 0, 0)
+    ON CONFLICT (user_id) DO NOTHING;
+    SELECT tokens_remaining INTO v_available
+      FROM public.ai_credits WHERE user_id = p_user_id FOR UPDATE;
+    IF COALESCE(v_available, 0) < v_reserve THEN
+      RETURN QUERY SELECT 'denied'::TEXT, NULL::UUID, NULL::TEXT, 0::BIGINT, NULL::TIMESTAMPTZ;
+      RETURN;
+    END IF;
+    UPDATE public.ai_credits
+       SET tokens_remaining = tokens_remaining - v_reserve,
+           tokens_reserved = tokens_reserved + v_reserve,
+           updated_at = now()
+     WHERE user_id = p_user_id;
+  END IF;
+
+  INSERT INTO public.ai_usage (user_id, day, kind, calls)
+  VALUES (p_user_id, v_today, p_kind, 1)
+  ON CONFLICT (user_id, day, kind)
+  DO UPDATE SET calls = public.ai_usage.calls + 1;
+
+  INSERT INTO public.ai_credit_reservations (
+    user_id, idempotency_key, payload_fingerprint, kind, gate, reserved_tokens, expires_at
+  ) VALUES (
+    p_user_id, p_idempotency_key, p_payload_fingerprint, p_kind,
+    CASE WHEN v_overage THEN 'overage' ELSE 'ok' END,
+    v_reserve, v_expires
+  ) RETURNING id INTO v_id;
+
+  INSERT INTO public.ai_credit_ledger (reservation_id, user_id, event_type, amount_tokens)
+  VALUES (v_id, p_user_id, 'reserved', v_reserve);
+
+  RETURN QUERY SELECT 'reserved'::TEXT, v_id,
+                      CASE WHEN v_overage THEN 'overage' ELSE 'ok' END,
+                      v_reserve, v_expires;
+END;
+$_$;
+
+--
 -- Name: reward_amount_for(text); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -3115,6 +3610,71 @@ BEGIN
      AND item_key = ANY(COALESCE(p_off, '{}'))
      AND item_key IS DISTINCT FROM p_on;
   RETURN v_found;
+END;
+$$;
+
+--
+-- Name: settle_ai_operation(uuid, uuid, bigint, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.settle_ai_operation(p_reservation_id uuid, p_user_id uuid, p_actual_tokens bigint, p_provider_ref text DEFAULT NULL::text) RETURNS text
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+DECLARE
+  v_r public.ai_credit_reservations%ROWTYPE;
+  v_charge BIGINT;
+BEGIN
+  SELECT * INTO v_r FROM public.ai_credit_reservations
+   WHERE id = p_reservation_id AND user_id = p_user_id FOR UPDATE;
+  IF NOT FOUND THEN RETURN 'not_found'; END IF;
+  IF v_r.status = 'settled' THEN RETURN 'settled'; END IF;
+  IF v_r.status = 'released' THEN RETURN 'released'; END IF;
+
+  IF p_actual_tokens IS NULL OR p_actual_tokens < 0 OR p_actual_tokens > 10000000 THEN
+    UPDATE public.ai_credit_reservations
+       SET status = 'uncertain', error_code = 'invalid_usage', anomaly = true, updated_at = now()
+     WHERE id = v_r.id;
+    INSERT INTO public.ai_credit_ledger (reservation_id, user_id, event_type, amount_tokens, error_code)
+    VALUES (v_r.id, v_r.user_id, 'uncertain', v_r.reserved_tokens, 'invalid_usage')
+    ON CONFLICT (reservation_id, event_type) DO NOTHING;
+    RETURN 'uncertain';
+  END IF;
+
+  v_charge := CASE WHEN v_r.gate = 'overage'
+                   THEN LEAST(p_actual_tokens, v_r.reserved_tokens) ELSE 0 END;
+
+  IF v_r.reserved_tokens > 0 THEN
+    UPDATE public.ai_credits
+       SET tokens_reserved = tokens_reserved - v_r.reserved_tokens,
+           tokens_remaining = tokens_remaining + (v_r.reserved_tokens - v_charge),
+           updated_at = now()
+     WHERE user_id = v_r.user_id;
+    IF NOT FOUND THEN RAISE EXCEPTION 'ai_credits row missing for reservation %', v_r.id; END IF;
+  END IF;
+
+  INSERT INTO public.ai_usage (user_id, day, kind, calls, tokens, overage_tokens)
+  VALUES (v_r.user_id, (v_r.created_at AT TIME ZONE 'utc')::date, v_r.kind, 0,
+          p_actual_tokens, v_charge)
+  ON CONFLICT (user_id, day, kind)
+  DO UPDATE SET tokens = public.ai_usage.tokens + EXCLUDED.tokens,
+                overage_tokens = public.ai_usage.overage_tokens + EXCLUDED.overage_tokens;
+
+  UPDATE public.ai_credit_reservations
+     SET status = 'settled', settled_tokens = p_actual_tokens,
+         charged_tokens = v_charge, settled_at = now(), updated_at = now(),
+         provider_ref = left(p_provider_ref, 200),
+         anomaly = p_actual_tokens > v_r.reserved_tokens AND v_r.gate = 'overage',
+         error_code = CASE WHEN p_actual_tokens > v_r.reserved_tokens AND v_r.gate = 'overage'
+                           THEN 'usage_exceeds_reservation' ELSE NULL END
+   WHERE id = v_r.id;
+
+  INSERT INTO public.ai_credit_ledger (reservation_id, user_id, event_type, amount_tokens, error_code)
+  VALUES (v_r.id, v_r.user_id, 'settled', v_charge,
+          CASE WHEN p_actual_tokens > v_r.reserved_tokens AND v_r.gate = 'overage'
+               THEN 'usage_exceeds_reservation' ELSE NULL END)
+  ON CONFLICT (reservation_id, event_type) DO NOTHING;
+  RETURN 'settled';
 END;
 $$;
 
@@ -3405,30 +3965,11 @@ $$;
 CREATE FUNCTION public.spend_ai_tokens(p_kind text, p_tokens bigint, p_overage boolean) RETURNS void
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
-    AS $_$
-DECLARE
-  v_uid UUID := auth.uid();
+    AS $$
 BEGIN
-  IF v_uid IS NULL THEN RETURN; END IF;
-  IF p_kind IS NULL OR p_kind !~ '^[a-z0-9-]{1,40}$' THEN RETURN; END IF;
-  -- Một con số vô lý không được phép thành một con số đang chạy: cùng luật mà
-  -- `personal-model` và ngân sách xuất hiện đã ghi.
-  IF p_tokens IS NULL OR p_tokens <= 0 OR p_tokens > 10000000 THEN RETURN; END IF;
-
-  INSERT INTO public.ai_usage (user_id, day, kind, calls, tokens, overage_tokens)
-  VALUES (v_uid, (now() AT TIME ZONE 'utc')::date, p_kind, 0, p_tokens, CASE WHEN p_overage THEN p_tokens ELSE 0 END)
-  ON CONFLICT (user_id, day, kind) DO UPDATE
-     SET tokens = ai_usage.tokens + EXCLUDED.tokens,
-         overage_tokens = ai_usage.overage_tokens + EXCLUDED.overage_tokens;
-
-  IF p_overage THEN
-    UPDATE public.ai_credits
-       SET tokens_remaining = tokens_remaining - LEAST(tokens_remaining, p_tokens),
-           updated_at = now()
-     WHERE user_id = v_uid;
-  END IF;
+  RAISE EXCEPTION 'spend_ai_tokens deprecated: settle an ai_credit_reservation';
 END;
-$_$;
+$$;
 
 --
 -- Name: trim_coach_memory(); Type: FUNCTION; Schema: public; Owner: -
@@ -3529,6 +4070,145 @@ CREATE TABLE public.ai_conversations (
 );
 
 --
+-- Name: ai_credit_reservations; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.ai_credit_reservations (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    user_id uuid NOT NULL,
+    idempotency_key text NOT NULL,
+    kind text NOT NULL,
+    gate text NOT NULL,
+    reserved_tokens bigint NOT NULL,
+    settled_tokens bigint,
+    charged_tokens bigint,
+    status text DEFAULT 'reserved'::text NOT NULL,
+    provider_ref text,
+    error_code text,
+    anomaly boolean DEFAULT false NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    expires_at timestamp with time zone DEFAULT (now() + '00:15:00'::interval) NOT NULL,
+    settled_at timestamp with time zone,
+    released_at timestamp with time zone,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    payload_fingerprint text,
+    CONSTRAINT ai_credit_reservations_charged_tokens_check CHECK (((charged_tokens IS NULL) OR (charged_tokens >= 0))),
+    CONSTRAINT ai_credit_reservations_check CHECK (((gate = 'overage'::text) = (reserved_tokens > 0))),
+    CONSTRAINT ai_credit_reservations_check1 CHECK (((status <> 'settled'::text) OR ((settled_tokens IS NOT NULL) AND (charged_tokens IS NOT NULL) AND (settled_at IS NOT NULL)))),
+    CONSTRAINT ai_credit_reservations_check2 CHECK (((status <> 'released'::text) OR (released_at IS NOT NULL))),
+    CONSTRAINT ai_credit_reservations_error_code_check CHECK (((error_code IS NULL) OR (char_length(error_code) <= 100))),
+    CONSTRAINT ai_credit_reservations_gate_check CHECK ((gate = ANY (ARRAY['ok'::text, 'overage'::text]))),
+    CONSTRAINT ai_credit_reservations_idempotency_key_check CHECK (((char_length(idempotency_key) >= 16) AND (char_length(idempotency_key) <= 128))),
+    CONSTRAINT ai_credit_reservations_kind_check CHECK ((kind = ANY (ARRAY['ai-coach'::text, 'ai-coach-memory'::text, 'ai-log-parse'::text, 'ai-meal-suggest'::text, 'ai-smart-nudges'::text, 'ai-weekly-review'::text, 'body-check'::text, 'scan-food'::text]))),
+    CONSTRAINT ai_credit_reservations_payload_fingerprint_check CHECK (((payload_fingerprint IS NULL) OR (payload_fingerprint ~ '^[0-9a-f]{64}$'::text))),
+    CONSTRAINT ai_credit_reservations_provider_ref_check CHECK (((provider_ref IS NULL) OR (char_length(provider_ref) <= 200))),
+    CONSTRAINT ai_credit_reservations_reserved_tokens_check CHECK ((reserved_tokens >= 0)),
+    CONSTRAINT ai_credit_reservations_settled_tokens_check CHECK (((settled_tokens IS NULL) OR (settled_tokens >= 0))),
+    CONSTRAINT ai_credit_reservations_status_check CHECK ((status = ANY (ARRAY['reserved'::text, 'settled'::text, 'released'::text, 'uncertain'::text])))
+);
+
+ALTER TABLE ONLY public.ai_credit_reservations FORCE ROW LEVEL SECURITY;
+
+--
+-- Name: ai_credit_anomalies; Type: VIEW; Schema: public; Owner: -
+--
+
+CREATE VIEW public.ai_credit_anomalies WITH (security_invoker='true') AS
+ SELECT id,
+    user_id,
+    kind,
+    gate,
+    reserved_tokens,
+    settled_tokens,
+    charged_tokens,
+    status,
+    error_code,
+    anomaly,
+    created_at,
+    expires_at,
+    updated_at
+   FROM public.ai_credit_reservations
+  WHERE (anomaly OR (status = 'uncertain'::text));
+
+--
+-- Name: ai_credit_ledger; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.ai_credit_ledger (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    reservation_id uuid NOT NULL,
+    user_id uuid NOT NULL,
+    event_type text NOT NULL,
+    amount_tokens bigint NOT NULL,
+    error_code text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT ai_credit_ledger_amount_tokens_check CHECK ((amount_tokens >= 0)),
+    CONSTRAINT ai_credit_ledger_error_code_check CHECK (((error_code IS NULL) OR (char_length(error_code) <= 100))),
+    CONSTRAINT ai_credit_ledger_event_type_check CHECK ((event_type = ANY (ARRAY['reserved'::text, 'settled'::text, 'released'::text, 'uncertain'::text])))
+);
+
+ALTER TABLE ONLY public.ai_credit_ledger FORCE ROW LEVEL SECURITY;
+
+--
+-- Name: ai_credit_provider_attempts; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.ai_credit_provider_attempts (
+    id uuid NOT NULL,
+    reservation_id uuid NOT NULL,
+    user_id uuid NOT NULL,
+    attempt_number integer NOT NULL,
+    provider_slot integer NOT NULL,
+    provider_label text NOT NULL,
+    model text NOT NULL,
+    dispatch_state text DEFAULT 'created'::text NOT NULL,
+    provider_request_id text,
+    provider_idempotency_key text,
+    http_status integer,
+    error_category text,
+    prompt_tokens bigint,
+    completion_tokens bigint,
+    total_tokens bigint,
+    usage_state text DEFAULT 'unknown'::text NOT NULL,
+    cost_state text DEFAULT 'unknown'::text NOT NULL,
+    provider_cost_minor bigint,
+    provider_cost_currency text,
+    evidence_ref text,
+    anomaly boolean DEFAULT false NOT NULL,
+    dispatched_at timestamp with time zone,
+    headers_at timestamp with time zone,
+    completed_at timestamp with time zone,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT ai_credit_provider_attempts_attempt_number_check CHECK ((attempt_number > 0)),
+    CONSTRAINT ai_credit_provider_attempts_check CHECK (((usage_state <> 'reported'::text) OR (total_tokens IS NOT NULL))),
+    CONSTRAINT ai_credit_provider_attempts_check1 CHECK (((usage_state <> ALL (ARRAY['unknown'::text, 'unavailable'::text])) OR ((prompt_tokens IS NULL) AND (completion_tokens IS NULL) AND (total_tokens IS NULL)))),
+    CONSTRAINT ai_credit_provider_attempts_check2 CHECK (((cost_state <> 'unknown'::text) OR (provider_cost_minor IS NULL))),
+    CONSTRAINT ai_credit_provider_attempts_check3 CHECK (((cost_state <> ALL (ARRAY['estimated'::text, 'reported'::text, 'billed'::text])) OR ((provider_cost_minor IS NOT NULL) AND (provider_cost_currency IS NOT NULL)))),
+    CONSTRAINT ai_credit_provider_attempts_check4 CHECK (((dispatch_state = 'created'::text) OR (dispatched_at IS NOT NULL))),
+    CONSTRAINT ai_credit_provider_attempts_check5 CHECK (((dispatch_state <> ALL (ARRAY['accepted'::text, 'completed'::text])) OR (headers_at IS NOT NULL))),
+    CONSTRAINT ai_credit_provider_attempts_check6 CHECK (((dispatch_state <> ALL (ARRAY['completed'::text, 'rejected'::text, 'reconciled'::text])) OR (completed_at IS NOT NULL))),
+    CONSTRAINT ai_credit_provider_attempts_completion_tokens_check CHECK (((completion_tokens IS NULL) OR (completion_tokens >= 0))),
+    CONSTRAINT ai_credit_provider_attempts_cost_state_check CHECK ((cost_state = ANY (ARRAY['unknown'::text, 'estimated'::text, 'reported'::text, 'billed'::text, 'non_billable_proven'::text]))),
+    CONSTRAINT ai_credit_provider_attempts_dispatch_state_check CHECK ((dispatch_state = ANY (ARRAY['created'::text, 'dispatching'::text, 'accepted'::text, 'completed'::text, 'rejected'::text, 'unknown'::text, 'reconciled'::text]))),
+    CONSTRAINT ai_credit_provider_attempts_error_category_check CHECK (((error_category IS NULL) OR (char_length(error_category) <= 100))),
+    CONSTRAINT ai_credit_provider_attempts_evidence_ref_check CHECK (((evidence_ref IS NULL) OR (char_length(evidence_ref) <= 500))),
+    CONSTRAINT ai_credit_provider_attempts_http_status_check CHECK (((http_status IS NULL) OR ((http_status >= 100) AND (http_status <= 599)))),
+    CONSTRAINT ai_credit_provider_attempts_model_check CHECK (((char_length(model) >= 1) AND (char_length(model) <= 200))),
+    CONSTRAINT ai_credit_provider_attempts_prompt_tokens_check CHECK (((prompt_tokens IS NULL) OR (prompt_tokens >= 0))),
+    CONSTRAINT ai_credit_provider_attempts_provider_cost_currency_check CHECK (((provider_cost_currency IS NULL) OR (provider_cost_currency ~ '^[A-Z]{3}$'::text))),
+    CONSTRAINT ai_credit_provider_attempts_provider_cost_minor_check CHECK (((provider_cost_minor IS NULL) OR (provider_cost_minor >= 0))),
+    CONSTRAINT ai_credit_provider_attempts_provider_idempotency_key_check CHECK (((provider_idempotency_key IS NULL) OR ((char_length(provider_idempotency_key) >= 16) AND (char_length(provider_idempotency_key) <= 128)))),
+    CONSTRAINT ai_credit_provider_attempts_provider_label_check CHECK (((char_length(provider_label) >= 1) AND (char_length(provider_label) <= 64))),
+    CONSTRAINT ai_credit_provider_attempts_provider_request_id_check CHECK (((provider_request_id IS NULL) OR (char_length(provider_request_id) <= 200))),
+    CONSTRAINT ai_credit_provider_attempts_provider_slot_check CHECK (((provider_slot >= 1) AND (provider_slot <= 3))),
+    CONSTRAINT ai_credit_provider_attempts_total_tokens_check CHECK (((total_tokens IS NULL) OR (total_tokens >= 0))),
+    CONSTRAINT ai_credit_provider_attempts_usage_state_check CHECK ((usage_state = ANY (ARRAY['unknown'::text, 'reported'::text, 'unavailable'::text, 'conflicting'::text])))
+);
+
+ALTER TABLE ONLY public.ai_credit_provider_attempts FORCE ROW LEVEL SECURITY;
+
+--
 -- Name: ai_credits; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -3536,7 +4216,9 @@ CREATE TABLE public.ai_credits (
     user_id uuid NOT NULL,
     tokens_remaining bigint DEFAULT 0 NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT ai_credits_tokens_remaining_check CHECK ((tokens_remaining >= 0))
+    tokens_reserved bigint DEFAULT 0 NOT NULL,
+    CONSTRAINT ai_credits_tokens_remaining_check CHECK ((tokens_remaining >= 0)),
+    CONSTRAINT ai_credits_tokens_reserved_check CHECK ((tokens_reserved >= 0))
 );
 
 --
@@ -4044,6 +4726,21 @@ CREATE TABLE public.dm_threads (
     CONSTRAINT dm_threads_check CHECK ((user_a < user_b)),
     CONSTRAINT dm_threads_check1 CHECK (((started_by = user_a) OR (started_by = user_b)))
 );
+
+--
+-- Name: edge_rate_limit_buckets; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.edge_rate_limit_buckets (
+    bucket text NOT NULL,
+    window_start timestamp with time zone NOT NULL,
+    attempts integer DEFAULT 0 NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT edge_rate_limit_buckets_attempts_check CHECK ((attempts >= 0)),
+    CONSTRAINT edge_rate_limit_buckets_bucket_check CHECK (((char_length(bucket) >= 1) AND (char_length(bucket) <= 128)))
+);
+
+ALTER TABLE ONLY public.edge_rate_limit_buckets FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: entitlements; Type: TABLE; Schema: public; Owner: -
@@ -4686,6 +5383,48 @@ ALTER TABLE ONLY public.ai_conversations
     ADD CONSTRAINT ai_conversations_pkey PRIMARY KEY (id);
 
 --
+-- Name: ai_credit_ledger ai_credit_ledger_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ai_credit_ledger
+    ADD CONSTRAINT ai_credit_ledger_pkey PRIMARY KEY (id);
+
+--
+-- Name: ai_credit_ledger ai_credit_ledger_reservation_id_event_type_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ai_credit_ledger
+    ADD CONSTRAINT ai_credit_ledger_reservation_id_event_type_key UNIQUE (reservation_id, event_type);
+
+--
+-- Name: ai_credit_provider_attempts ai_credit_provider_attempts_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ai_credit_provider_attempts
+    ADD CONSTRAINT ai_credit_provider_attempts_pkey PRIMARY KEY (id);
+
+--
+-- Name: ai_credit_provider_attempts ai_credit_provider_attempts_reservation_id_attempt_number_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ai_credit_provider_attempts
+    ADD CONSTRAINT ai_credit_provider_attempts_reservation_id_attempt_number_key UNIQUE (reservation_id, attempt_number);
+
+--
+-- Name: ai_credit_reservations ai_credit_reservations_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ai_credit_reservations
+    ADD CONSTRAINT ai_credit_reservations_pkey PRIMARY KEY (id);
+
+--
+-- Name: ai_credit_reservations ai_credit_reservations_user_id_idempotency_key_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ai_credit_reservations
+    ADD CONSTRAINT ai_credit_reservations_user_id_idempotency_key_key UNIQUE (user_id, idempotency_key);
+
+--
 -- Name: ai_credits ai_credits_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -4978,6 +5717,13 @@ ALTER TABLE ONLY public.dm_threads
 
 ALTER TABLE ONLY public.dm_threads
     ADD CONSTRAINT dm_threads_user_a_user_b_key UNIQUE (user_a, user_b);
+
+--
+-- Name: edge_rate_limit_buckets edge_rate_limit_buckets_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.edge_rate_limit_buckets
+    ADD CONSTRAINT edge_rate_limit_buckets_pkey PRIMARY KEY (bucket, window_start);
 
 --
 -- Name: entitlements entitlements_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -5314,6 +6060,48 @@ ALTER TABLE ONLY public.workout_sessions
 
 ALTER TABLE ONLY public.workout_templates
     ADD CONSTRAINT workout_templates_pkey PRIMARY KEY (id);
+
+--
+-- Name: ai_credit_ledger_user_created_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ai_credit_ledger_user_created_idx ON public.ai_credit_ledger USING btree (user_id, created_at DESC);
+
+--
+-- Name: ai_credit_provider_attempts_request_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ai_credit_provider_attempts_request_idx ON public.ai_credit_provider_attempts USING btree (provider_request_id) WHERE (provider_request_id IS NOT NULL);
+
+--
+-- Name: ai_credit_provider_attempts_unknown_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ai_credit_provider_attempts_unknown_idx ON public.ai_credit_provider_attempts USING btree (dispatch_state, dispatched_at) WHERE (dispatch_state = ANY (ARRAY['dispatching'::text, 'accepted'::text, 'unknown'::text]));
+
+--
+-- Name: ai_credit_provider_attempts_user_created_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ai_credit_provider_attempts_user_created_idx ON public.ai_credit_provider_attempts USING btree (user_id, created_at DESC);
+
+--
+-- Name: ai_credit_reservations_anomaly_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ai_credit_reservations_anomaly_idx ON public.ai_credit_reservations USING btree (updated_at DESC) WHERE (anomaly OR (status = 'uncertain'::text));
+
+--
+-- Name: ai_credit_reservations_recovery_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ai_credit_reservations_recovery_idx ON public.ai_credit_reservations USING btree (status, expires_at) WHERE (status = ANY (ARRAY['reserved'::text, 'uncertain'::text]));
+
+--
+-- Name: ai_credit_reservations_user_created_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ai_credit_reservations_user_created_idx ON public.ai_credit_reservations USING btree (user_id, created_at DESC);
 
 --
 -- Name: body_checks_photo; Type: INDEX; Schema: public; Owner: -
@@ -6125,6 +6913,41 @@ CREATE TRIGGER workout_sessions_challenge_milestone AFTER INSERT ON public.worko
 
 ALTER TABLE ONLY public.ai_conversations
     ADD CONSTRAINT ai_conversations_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+--
+-- Name: ai_credit_ledger ai_credit_ledger_reservation_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ai_credit_ledger
+    ADD CONSTRAINT ai_credit_ledger_reservation_id_fkey FOREIGN KEY (reservation_id) REFERENCES public.ai_credit_reservations(id) ON DELETE CASCADE;
+
+--
+-- Name: ai_credit_ledger ai_credit_ledger_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ai_credit_ledger
+    ADD CONSTRAINT ai_credit_ledger_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+--
+-- Name: ai_credit_provider_attempts ai_credit_provider_attempts_reservation_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ai_credit_provider_attempts
+    ADD CONSTRAINT ai_credit_provider_attempts_reservation_id_fkey FOREIGN KEY (reservation_id) REFERENCES public.ai_credit_reservations(id) ON DELETE CASCADE;
+
+--
+-- Name: ai_credit_provider_attempts ai_credit_provider_attempts_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ai_credit_provider_attempts
+    ADD CONSTRAINT ai_credit_provider_attempts_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+--
+-- Name: ai_credit_reservations ai_credit_reservations_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ai_credit_reservations
+    ADD CONSTRAINT ai_credit_reservations_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
 
 --
 -- Name: ai_credits ai_credits_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -7293,6 +8116,18 @@ CREATE POLICY "Users can view own + shared exercises" ON public.exercises FOR SE
 CREATE POLICY "Users can view own + shared food items" ON public.food_items FOR SELECT USING (((user_id IS NULL) OR (auth.uid() = user_id)));
 
 --
+-- Name: ai_credit_ledger Users can view own ai credit ledger; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "Users can view own ai credit ledger" ON public.ai_credit_ledger FOR SELECT USING ((auth.uid() = user_id));
+
+--
+-- Name: ai_credit_reservations Users can view own ai credit reservations; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "Users can view own ai credit reservations" ON public.ai_credit_reservations FOR SELECT USING ((auth.uid() = user_id));
+
+--
 -- Name: ai_credits Users can view own ai credits; Type: POLICY; Schema: public; Owner: -
 --
 
@@ -7565,6 +8400,24 @@ CREATE POLICY "Viewers do not see posts they hid or authors they muted" ON publi
 ALTER TABLE public.ai_conversations ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: ai_credit_ledger; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.ai_credit_ledger ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: ai_credit_provider_attempts; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.ai_credit_provider_attempts ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: ai_credit_reservations; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.ai_credit_reservations ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: ai_credits; Type: ROW SECURITY; Schema: public; Owner: -
 --
 
@@ -7749,6 +8602,12 @@ ALTER TABLE public.dm_messages ENABLE ROW LEVEL SECURITY;
 --
 
 ALTER TABLE public.dm_threads ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: edge_rate_limit_buckets; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.edge_rate_limit_buckets ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: entitlements; Type: ROW SECURITY; Schema: public; Owner: -

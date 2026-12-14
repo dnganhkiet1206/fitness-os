@@ -51,12 +51,10 @@ struct NutritionTab: View {
           header.performanceHeader()
           .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { titleHeight = $0 }
           Section {
-            // Trong Performance: phần dưới đầu trang trượt ngang như một khối khi đổi trang.
             VStack(spacing: DS.Spacing.md) {
               todaySegment
               moreSection
             }
-            .performanceSlide()
           } header: {
             PerformanceSwitcher().performanceSwitcherVisibility()
           }

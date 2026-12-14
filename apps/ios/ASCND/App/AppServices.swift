@@ -393,7 +393,7 @@ final class AppServices {
     let prober: any ReachabilityProber =
       Self.uiTestProber ?? backend.map {
         FallbackReachabilityProber(
-          primary: URLSessionReachabilityProber(), backup: BackendReachabilityProber(),
+          primary: URLSessionReachabilityProber(), backup: BackendReachabilityProber(apiKey: $0.config.anonKey),
           backupConfig: BackendReachabilityProber.config(for: $0.config.url))
       } ?? URLSessionReachabilityProber()
     network = NetworkObserver(prober: prober, timers: TaskNetTimers()) {

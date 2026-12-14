@@ -100,7 +100,8 @@ struct PaywallView: View {
     }
     .scrollIndicators(.hidden)
     .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y > 220 } action: { _, past in
-      withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { pastHero = past }
+      // Nền thanh trên hiện / ẩn: token `scrim` (12/12, cùng kiểu mờ dần của dải trạng thái).
+      withAnimation(DSMotion.animation(DSMotion.scrim, reduceMotion: reduceMotion)) { pastHero = past }
     }
     .ignoresSafeArea(edges: .top)
     .background(DS.Color.background.swiftUI)
@@ -116,8 +117,9 @@ struct PaywallView: View {
     .toolbarBackground(pastHero ? .visible : .hidden, for: .navigationBar)
     .navigationBarTitleDisplayMode(.inline)
     .task { await controller.load() }
-    .animation(reduceMotion ? nil : .snappy(duration: 0.25), value: selected)
-    .animation(reduceMotion ? nil : .snappy(duration: 0.25), value: period)
+    // Chọn gói / kỳ hạn: token `selection` (12/12, thay `.snappy` viết tay).
+    .animation(DSMotion.animation(DSMotion.selection, reduceMotion: reduceMotion), value: selected)
+    .animation(DSMotion.animation(DSMotion.selection, reduceMotion: reduceMotion), value: period)
     .accessibilityIdentifier("paywall.screen")
   }
 
