@@ -111,4 +111,49 @@ struct AIFoodTests {
     let f = s[0].mealFood(id: "x")
     #expect(f.foodItemId == nil && f.kcal == 520 && f.protein == 38)
   }
+
+  // MARK: - Ước lượng từ mô tả (14/12)
+
+  @Test func estimateBodyTrimsAndRefusesTooShort() {
+    #expect(AIFood.estimateBody(text: "  a ", lang: "vi") == nil)
+    let b = AIFood.estimateBody(text: "  1 tô phở bò  ", lang: "vi")
+    #expect(b?["mode"] == .string("estimate"))
+    #expect(b?["text"] == .string("1 tô phở bò"))
+    #expect(b?["lang"] == .string("vi"))
+    let long = String(repeating: "x", count: 500)
+    #expect(AIFood.estimateBody(text: long, lang: "en")?["text"]?.stringValue?.count == AIFood.maxDescribeChars)
+  }
+
+  @Test func estimateReadsOk() {
+    let body: JSONValue = .object([
+      "mode": .string("estimate"), "status": .string("ok"), "name": .string(" Phở bò tái "),
+      "portion": .string("1 tô vừa (~500 g)"), "kcal": .number(452.4), "protein_g": .number(28.6),
+      "carbs_g": .number(55), "fat_g": .number(12),
+    ])
+    #expect(
+      AIFood.estimate(body)
+        == .ok(name: "Phở bò tái", portion: "1 tô vừa (~500 g)", kcal: 452, protein: 29, carbs: 55, fat: 12))
+  }
+
+  @Test func estimateUnclearAndOutdated() {
+    #expect(AIFood.estimate(.object(["mode": .string("estimate"), "status": .string("unclear")])) == .unclear)
+    // Bản function cũ bỏ qua `mode` và trả danh sách mục của "Ghi hôm nay".
+    #expect(AIFood.estimate(.object(["items": .array([]), "unclear": .array([])])) == .outdatedServer)
+    #expect(AIFood.estimate(nil) == .outdatedServer)
+    // Thiếu tên / kcal 0 / số vượt dải của form → unclear, không điền nửa vời.
+    let base: [String: JSONValue] = [
+      "mode": .string("estimate"), "status": .string("ok"), "name": .string("x"), "kcal": .number(300),
+      "protein_g": .number(20), "carbs_g": .number(30), "fat_g": .number(10),
+    ]
+    var noName = base
+    noName["name"] = .string(" ")
+    #expect(AIFood.estimate(.object(noName)) == .unclear)
+    var zero = base
+    zero["kcal"] = .number(0)
+    #expect(AIFood.estimate(.object(zero)) == .unclear)
+    var huge = base
+    huge["fat_g"] = .number(5000)
+    #expect(AIFood.estimate(.object(huge)) == .unclear)
+    #expect(AIFood.estimate(.object(base)) != .unclear)
+  }
 }

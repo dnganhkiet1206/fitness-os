@@ -365,6 +365,11 @@ public final class SleepLogger {
   /// Wake time of today's main sleep (manual or Apple Health); `nil` when none is logged yet.
   /// Giờ dậy thật của giấc chính hôm nay — cho thứ tự thẻ "Hôm nay của bạn" (`DayTileOrder`).
   public private(set) var wakeToday: SleepLog.Clock?
+  /// Today's main sleep as already logged (manual or Apple Health): bed, wake and length, so the
+  /// log screen can ask before logging again and start from the saved times.
+  ///
+  /// Giấc chính hôm nay đã ghi (Kiệt 14/12: ghi rồi mà ghi lại thì phải hỏi).
+  public private(set) var logged: (bed: SleepLog.Clock, wake: SleepLog.Clock, minutes: Int)?
   public private(set) var loaded = false
   public private(set) var submitting = false
   public private(set) var done = false
@@ -409,6 +414,14 @@ public final class SleepLogger {
     healthNight = SleepLog.fromHealth(main) ? main : nil
     hasNight = main != nil
     wakeToday = SleepLog.millis(main?["waketime"]).map { SleepLog.clock(EpochMillis($0), in: timeZone) }
+    if let b = SleepLog.millis(main?["bedtime"]), let w = SleepLog.millis(main?["waketime"]), w > b {
+      logged = (
+        SleepLog.clock(EpochMillis(b), in: timeZone), SleepLog.clock(EpochMillis(w), in: timeZone),
+        Int((w - b) / 60_000)
+      )
+    } else {
+      logged = nil
+    }
     loaded = true
   }
 

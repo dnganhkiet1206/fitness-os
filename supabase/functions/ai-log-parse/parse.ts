@@ -99,3 +99,47 @@ export function readContext(raw: unknown): Record<string, unknown> | null {
   if (r.weightUnit === "kg" || r.weightUnit === "lb") out.weightUnit = r.weightUnit;
   return Object.keys(out).length ? out : null;
 }
+
+/**
+ * Nutrition estimate for one typed description ("Tự nhập món", 14/12/2026).
+ *
+ * The model's answer reduced to what the manual-entry form may prefill: a dish name, a portion
+ * phrase and kcal / protein / carbs / fat for the WHOLE description. Anything missing, non-numeric
+ * or out of range turns the whole answer into `unclear`: a half-filled guess is worse than asking
+ * the person to describe the food better. The app re-checks every number against its own bounds.
+ *
+ * Ước lượng dinh dưỡng cho một mô tả gõ tay. Thiếu / hỏng / ngoài dải → `unclear` (app bảo người
+ * dùng mô tả kỹ hơn), không điền nửa vời.
+ */
+export type Estimate =
+  | { mode: "estimate"; status: "ok"; name: string; portion: string | null; kcal: number; protein_g: number; carbs_g: number; fat_g: number }
+  | { mode: "estimate"; status: "unclear" };
+
+const UNCLEAR: Estimate = { mode: "estimate", status: "unclear" };
+
+export function cleanEstimate(raw: string): Estimate {
+  let p: unknown;
+  try {
+    p = JSON.parse(raw.trim().replace(/^```(?:json)?/, "").replace(/```$/, ""));
+  } catch {
+    return UNCLEAR;
+  }
+  if (!p || typeof p !== "object") return UNCLEAR;
+  const o = p as Record<string, unknown>;
+  if (o.status !== "ok") return UNCLEAR;
+  const name = text(o.name, 80);
+  const kcal = num(o.kcal, 1, 5000);
+  const protein = num(o.protein_g, 0, 500);
+  const carbs = num(o.carbs_g, 0, 800);
+  const fat = num(o.fat_g, 0, 400);
+  if (!name || kcal == null || protein == null || carbs == null || fat == null) return UNCLEAR;
+  // Macros that cannot add up to the stated energy (4/4/9 kcal per gram, wide tolerance) mean
+  // the model invented one of the numbers.
+  const fromMacros = protein * 4 + carbs * 4 + fat * 9;
+  if (fromMacros > kcal * 1.6 + 30 || fromMacros < kcal * 0.4 - 30) return UNCLEAR;
+  const r = (x: number) => Math.round(x);
+  return {
+    mode: "estimate", status: "ok", name, portion: text(o.portion, 60),
+    kcal: r(kcal), protein_g: r(protein), carbs_g: r(carbs), fat_g: r(fat),
+  };
+}

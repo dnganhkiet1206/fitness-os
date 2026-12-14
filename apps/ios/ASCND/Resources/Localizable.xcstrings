@@ -43442,19 +43442,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dish name (e.g. Homemade chicken rice)"
+            "value": "Dish or description (e.g. 1 bowl of beef pho)"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tên món (VD: Cơm gà nhà làm)"
+            "value": "Tên hoặc mô tả món (VD: 1 tô phở bò tái)"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nombre del plato (p. ej. arroz con pollo casero)"
+            "value": "Plato o descripción (p. ej. 1 tazón de pho de ternera)"
           }
         }
       }
@@ -43501,6 +43501,397 @@
           "stringUnit": {
             "state": "translated",
             "value": "Las calorías deben estar entre 0 y 10000 y cada macro entre 0 y 2000 g"
+          }
+        }
+      }
+    },
+    "logMeal.custom.saveToMine": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save to My foods"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lưu vào Thực phẩm của tôi"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardar en Mis alimentos"
+          }
+        }
+      }
+    },
+    "logMeal.custom.saveToMine.hint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next time, find it by searching or in My foods."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lần sau tìm lại bằng ô tìm hoặc trong Thực phẩm của tôi."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La próxima vez, búscalo o ábrelo en Mis alimentos."
+          }
+        }
+      }
+    },
+    "logMeal.custom.savedToMine %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved %@ to My foods"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã lưu %@ vào Thực phẩm của tôi"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ guardado en Mis alimentos"
+          }
+        }
+      }
+    },
+    "logMeal.custom.saveExists %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” is already in My foods."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” đã có trong Thực phẩm của tôi."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” ya está en Mis alimentos."
+          }
+        }
+      }
+    },
+    "logMeal.custom.saveOffline": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saving to My foods needs a connection. Turn it off to just add to this meal."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cần có mạng để lưu vào Thực phẩm của tôi. Tắt công tắc để chỉ thêm vào bữa."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardar en Mis alimentos requiere conexión. Desactívalo para solo añadirlo a esta comida."
+          }
+        }
+      }
+    },
+    "sleepLog.relog.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last night is already logged"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đêm qua đã ghi rồi"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La última noche ya está registrada"
+          }
+        }
+      }
+    },
+    "sleepLog.relog.message %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You logged %@ for last night. Logging again replaces it."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bạn đã ghi %@ cho đêm qua. Ghi lại sẽ thay bản cũ."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Registraste %@ la última noche. Registrar de nuevo lo reemplaza."
+          }
+        }
+      }
+    },
+    "sleepLog.relog.confirm": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log again"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ghi lại"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Registrar de nuevo"
+          }
+        }
+      }
+    },
+    "logMeal.quickAdd.more": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show all"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xem tất cả"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver todo"
+          }
+        }
+      }
+    },
+    "logMeal.quickAdd.less": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show less"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thu gọn"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver menos"
+          }
+        }
+      }
+    },
+    "logMeal.custom.ai": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Analyse with AI"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phân tích bằng AI"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Analizar con IA"
+          }
+        }
+      }
+    },
+    "logMeal.custom.ai.working": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Analysing…"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang phân tích…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Analizando…"
+          }
+        }
+      }
+    },
+    "logMeal.custom.ai.hint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Describe the food and amount, then tap Analyse with AI to fill in kcal and macros."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mô tả món và lượng, rồi bấm Phân tích bằng AI để điền kcal và macro."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Describe el plato y la cantidad y toca Analizar con IA para rellenar kcal y macros."
+          }
+        }
+      }
+    },
+    "logMeal.custom.ai.done %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI estimate for %@. Check the numbers before adding."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI ước tính cho %@. Kiểm lại số trước khi thêm."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estimación de la IA para %@. Revisa los números antes de añadir."
+          }
+        }
+      }
+    },
+    "logMeal.custom.ai.doneNoPortion": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI estimate. Check the numbers before adding."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI đã ước tính. Kiểm lại số trước khi thêm."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estimación de la IA. Revisa los números antes de añadir."
+          }
+        }
+      }
+    },
+    "logMeal.custom.ai.unclear": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Please describe it in more detail: the dish and how much, e.g. “1 bowl of beef pho” or “2 boiled eggs”."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cần miêu tả kỹ hơn: tên món và lượng, ví dụ “1 tô phở bò tái” hoặc “2 quả trứng luộc”."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descríbelo con más detalle: el plato y la cantidad, p. ej. “1 tazón de pho de ternera” o “2 huevos cocidos”."
+          }
+        }
+      }
+    },
+    "logMeal.custom.ai.outdated": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This AI feature isn’t on the server yet."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Máy chủ chưa có tính năng AI này."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta función de IA aún no está en el servidor."
           }
         }
       }

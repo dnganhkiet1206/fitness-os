@@ -99,6 +99,12 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
 
 ## 4. Hạn chế đã biết (lỗi, chỗ lệch, chỗ chưa kiểm)
 
+**14/12/2026 — "Tự nhập món" có nút "Phân tích bằng AI" (Kiệt: "khi người dùng miêu tả chỉ cần bấm vào là AI phân tích kcal… nếu mô tả chung chung mà AI k nhận diện đc thì app trả về cần miêu tả kỹ hơn"; nhánh `claude/manual-food-ai-macros`):** ô tên nhận mô tả; nút gửi `ai-log-parse` với `mode: "estimate"` → điền kcal / đạm / tinh bột / béo (người dùng sửa được trước khi thêm), hoặc `unclear` → "Cần miêu tả kỹ hơn". Dùng chung hạn mức `ai-log-parse` (Free 20 lượt/ngày rồi trừ credit), **không** ăn vào 3 lượt chụp món/tuần; không cần migration.
+  - Cùng PR (Kiệt 14/12): công tắc "Lưu vào Thực phẩm của tôi" trong tấm Tự nhập món — lưu thư viện **chỉ khi có mạng** (như mọi thao tác thư viện); mất mạng thì báo trong tấm, tắt công tắc là thêm vào bữa được ngay. Icon bút trên thanh tìm của màn Ghi bữa ăn. "Thêm nhanh" gập còn 4 món. Màn giấc ngủ hỏi trước khi ghi lại đêm đã ghi (bắt đầu từ giờ đã lưu); lối "đã nói với Koa bao lâu" (`presetMinutes`) không hỏi.
+- **Cần deploy `ai-log-parse`** (Kiệt duyệt riêng). Chưa deploy thì function cũ bỏ qua `mode` và trả danh sách "Ghi hôm nay" — app nhận ra và báo "Máy chủ chưa có tính năng AI này" (một lượt vẫn bị tính).
+- Server bỏ kết quả khi số thiếu / ngoài dải / macro không cộng ra gần kcal (4/4/9, sai số rộng) → `unclear`, không điền nửa vời.
+- **NOT RUN:** chất lượng ước lượng của model thật (chưa deploy); iPhone thật.
+
 **Database món trong app + tìm món kiểu bài tập (03/12/2026, nhánh `claude/food-database`):** màn Ghi bữa tìm trong 413 món nằm sẵn trong app (`FoodDatabase`, sinh bằng `tools/food-library/gen_swift.py` từ CHÍNH migration `20261018120000_food_exercise_library.sql` — 233 món USDA FoodData Central SR Legacy, CC0; 180 món Việt ASCND tự soạn, gắn "≈ ước tính"). Xếp hạng thuần ở `FoodSearchRank.swift` (bỏ dấu nhưng tôn trọng dấu khi gõ: "bò" ≠ "bơ"; tên vi / en / es; sai chính tả theo độ dài từ; Telex chưa bật bộ gõ; "Có phải bạn muốn…"; thói quen: món đã ăn, yêu thích, món đã chọn sau tìm — `FoodSearchMemory`, trên máy theo tài khoản, khoá `food.search.<uid>`). Server vẫn được hỏi (20 hàng thay vì 8) để thêm món riêng của người dùng và id của món thư viện. **Không có bảng / migration mới, không deploy gì.** Hạn chế:
 - Món chọn từ database khi lượt hỏi server chưa về / mất mạng ghi bữa với `food_item_id = null` (như món nhập tay); tên, số và khẩu phần vẫn đúng. Có mạng thì kết quả dùng hàng server (có id).
 - Sửa món thư viện phải sửa migration rồi chạy lại `gen_swift.py` — app và server chỉ cùng số khi cả hai cùng sinh từ một bản (test `FoodDatabaseTests` giữ 413 món; `gen_swift.py --check` so tệp). Chưa nối `--check` vào cổng CI (không sửa workflow khi chưa duyệt).
@@ -1116,6 +1122,7 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
 
 ## 5. Lịch sử thay đổi sổ
 
+- 14/12/2026: "Tự nhập món" thêm "Phân tích bằng AI" (`ai-log-parse` chế độ `estimate`, chờ deploy).
 - 05/12/2026: thẻ Nước uống mở từ Hôm nay có nút "Đóng" ở góc trên (Kiệt: "thẻ này k có nút đóng"); kéo xuống vẫn đóng được.
 - 05/12/2026: ghi giấc ngủ — thẻ chú thích viết lại cho người dùng ("Đêm qua của bạn": một câu nhận xét, thanh Kém/Tạm/Khá/Tốt có chấm điểm, "Điều làm giảm điểm", một mẹo vệ sinh giấc ngủ phổ thông cho điều nặng nhất; bỏ "Bắt đầu 10 / luật cố định / không dùng AI"); nút chọn thành ô riêng đều nhau, ô chọn tô tím đặc; thẻ ảnh trên cùng co theo độ cuộn (236 → 138) rồi ghim, nút đóng + "Đêm qua" + điểm luôn thấy.
 - 05/12/2026: mượt khi cuộn — nền giấy bỏ blur 100 (gradient Gauss), bóng thẻ chỉ từ hình (`DSOuterShadow`); số hitch iPhone NOT RUN (iOS 27.2 > Xcode 26.6).
