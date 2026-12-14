@@ -54,7 +54,6 @@ struct WorkoutsHomeView: View {
         titleRow.performanceHeader()
           .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { titleHeight = $0 }
         Section {
-          // Trong Performance: phần dưới đầu trang trượt ngang như một khối khi đổi trang.
           VStack(alignment: .leading, spacing: DS.Spacing.md) {
             // Dải ngày + chú giải + dòng gợi ý là MỘT nhóm sát nhau (Kiệt 10/12: "khoảng trống khá rộng" —
             // trước là ba khối, mỗi khối cách 16 pt).
@@ -63,7 +62,6 @@ struct WorkoutsHomeView: View {
             librarySection
             tools
           }
-          .performanceSlide()
         } header: {
           PerformanceSwitcher().performanceSwitcherVisibility()
         }

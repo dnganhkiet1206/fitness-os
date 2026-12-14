@@ -117,6 +117,10 @@ struct ExercisesView: View {
       searchField
       groupChips
       content
+        // Kéo-để-tải-lại CHỈ gắn vào danh sách (Kiệt 13/12, ảnh chụp): gắn ở cả trang thì môi trường
+        // `refresh` lan xuống hàng chip cuộn ngang, vòng xoay hiện TRONG hàng chip, đẩy chip xuống và
+        // cắt mất nửa dưới.
+        .refreshable { await library.refresh() }
         .frame(maxHeight: .infinity)
         // Mép trên mờ dần 12 pt: hàng cuộn lên tan vào giấy thay vì bị cắt ngang dưới chip.
         .mask {
@@ -149,7 +153,6 @@ struct ExercisesView: View {
       .task {
         if !library.loaded { await library.load() }
       }
-      .refreshable { await library.refresh() }
       .sheet(isPresented: $adding) {
         AddExerciseSheet(library: library, form: $form, close: { adding = false }) { picked in
           adding = false
