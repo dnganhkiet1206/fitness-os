@@ -59,6 +59,9 @@ public struct SettingsView: View {
   /// Hộp thư góp ý admin (Lát 2, Kiệt chốt 14/12: lối vào ở Cài đặt, chỉ admin thấy). Tạo khi
   /// mở Cài đặt; người thường chỉ tốn một lời gọi `my_app_role`.
   @State private var feedbackInbox: FeedbackInboxBook?
+  /// Bảng kiểm duyệt cho nhân viên (Kiệt 14/12: "phải vào tận trang cộng đồng mới có nút admin") —
+  /// chỉ tạo khi `feedbackInbox` đã biết vai trò là admin / moderator; người thường không thêm lời gọi nào.
+  @State private var moderation: ModerationBook?
   @State private var passwordChanged = false
   @Environment(\.dismiss) private var dismiss
   /// Luồng xoá tài khoản (SEC-06) — state sống ở `AppServices`, không ở đây: trang này bị
@@ -364,23 +367,38 @@ public struct SettingsView: View {
               feedbackInbox = inbox
               await inbox.loadBadge()
             }
+            if moderation == nil, feedbackInbox?.role?.isStaff == true,
+              let userId = services.session.session?.userId
+            {
+              moderation = services.makeModeration(userId: userId)
+            }
           }
-          if let inbox = feedbackInbox, inbox.role == .admin {
+          if let inbox = feedbackInbox, inbox.role?.isStaff == true {
             Section {
-              NavigationLink {
-                FeedbackInboxScreen(book: inbox)
-              } label: {
-                HStack {
-                  Label(String(localized: "feedback.admin.inbox"), systemImage: "tray.full")
-                  Spacer(minLength: DS.Spacing.sm)
-                  if inbox.counts[.new] > 0 {
-                    Text(String(localized: "feedback.admin.badge \(inbox.counts[.new])"))
-                      .font(DS.TextStyle.footnote.weight(.semibold))
-                      .foregroundStyle(DS.Color.metricOrange.swiftUI)
+              if let moderation {
+                NavigationLink {
+                  ModerationDashboardScreen(book: moderation)
+                } label: {
+                  Label(String(localized: "community.mod.title"), systemImage: "shield")
+                }
+                .accessibilityIdentifier("settings.moderation")
+              }
+              if inbox.role == .admin {
+                NavigationLink {
+                  FeedbackInboxScreen(book: inbox)
+                } label: {
+                  HStack {
+                    Label(String(localized: "feedback.admin.inbox"), systemImage: "tray.full")
+                    Spacer(minLength: DS.Spacing.sm)
+                    if inbox.counts[.new] > 0 {
+                      Text(String(localized: "feedback.admin.badge \(inbox.counts[.new])"))
+                        .font(DS.TextStyle.footnote.weight(.semibold))
+                        .foregroundStyle(DS.Color.metricOrange.swiftUI)
+                    }
                   }
                 }
+                .accessibilityIdentifier("settings.feedbackInbox")
               }
-              .accessibilityIdentifier("settings.feedbackInbox")
             } header: {
               Text("feedback.admin.section")
             }
