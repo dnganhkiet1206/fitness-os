@@ -37,6 +37,17 @@ struct DailyPlanRecoveryTests {
     #expect(DailyPlan.Recovery.signals(thin).isEmpty, "nền dưới 7 mẫu thì không so")
   }
 
+  /// Cột `NUMERIC` nhận `NaN` / `Infinity`; trước 12/12 `Int(...)` trên số ấy làm sập Hôm nay.
+  @Test func nonFiniteValuesGiveNoSignalAndDoNotTrap() {
+    #expect(DailyPlan.Recovery.signals(Self.input(sleep: .infinity, hrv: .nan, rhr: .infinity)).isEmpty)
+    #expect(DailyPlan.Recovery.signals(Self.input(hrv: -.infinity, rhr: .nan)).isEmpty)
+    let sore = ReadinessInput(
+      hrvToday: nil, rhrToday: nil, sleepMinLastNight: 0, sleepTargetMin: .nan, sleepDebt7dMin: 0,
+      trainingLoad7d: 0, trainingLoad28d: 0, trainingDays28d: nil, sorenessToday: .infinity, illness: false,
+      painFlagMax: nil, hrvHistory28d: [], rhrHistory28d: [])
+    #expect(DailyPlan.Recovery.signals(sore).isEmpty)
+  }
+
   @Test func levelAndConfidenceComeFromTheScore() {
     let r = ReadinessResult(
       score: 30, status: .red, explainToken: "", recommendationKey: "", subscores: [:], acwr: nil, confidence: .low)

@@ -51,12 +51,10 @@ struct NutritionTab: View {
           header.performanceHeader()
           .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { titleHeight = $0 }
           Section {
-            // Trong Performance: phần dưới đầu trang trượt ngang như một khối khi đổi trang.
             VStack(spacing: DS.Spacing.md) {
               todaySegment
               moreSection
             }
-            .performanceSlide()
           } header: {
             PerformanceSwitcher().performanceSwitcherVisibility()
           }
@@ -69,6 +67,8 @@ struct NutritionTab: View {
       // mỗi lần ghi.
       // Độ cuộn mà hàng nút bắt đầu ghim: lề trên + tiêu đề + khoảng cách.
       .performanceScrollSync(pin: titleHeight > 0 ? DS.Spacing.md * 2 + titleHeight : 0)
+      // Popup "Đã xoá · Hoàn tác" có đếm ngược (Kiệt 13/12) nổi trên thanh tab, không nằm giữa trang.
+      .undoToastHost()
       .refreshable { await refreshAll() }
       // Gốc của stack: chạy cả khi quay lại từ Nhật ký / Ghi bữa, không chỉ khi
       // đổi tab — số của hôm nay đổi ở những màn ấy.
@@ -144,7 +144,14 @@ struct NutritionTab: View {
       if pulse != nil { Task { await reload() } }
     }
     .onChange(of: services?.sync.pendingCount) { old, new in
-      if let old, let new, new < old { Task { await reload() } }
+      // Đợi hết lượt gửi: bản ghi rời hàng đợi NGAY khi server nhận, còn `daily_logs` chỉ dựng lại
+      // cuối lượt — đọc ngay thì rơi vào khe "đã gửi, chưa dựng", vòng calo tụt rồi nhảy lại (Kiệt 13/12).
+      if let old, let new, new < old {
+        Task {
+          await services?.sync.settle(atMost: .seconds(5))
+          await reload()
+        }
+      }
     }
     // Ra tiền cảnh, hay để app mở qua nửa đêm: thẻ calo và các bữa sang ngày
     // mới (trước 24/10 thì giữ số của hôm qua tới khi đổi tài khoản).
@@ -185,11 +192,16 @@ struct NutritionTab: View {
     if let calorieGoals { CalorieHintRow(book: calorieGoals) }
     if let userId {
       MealLogBar(userId: userId) { Task { await reload() } }
-      // "Ăn lại" chuyển từ bảng Ghi nhanh về đây khi dải ấy gỡ (Kiệt 03/12).
-      EatAgainSection(userId: userId) { Task { await reload() } }
     }
+    // Hai chỗ ghi, không trùng (Kiệt 13/12: "có tới 3 chỗ log và 2 chỗ log trùng nhau"): ô "Bạn vừa ăn
+    // gì?" ở trên để ghi món mới; "Bữa ăn hôm nay" mỗi khung một chạm — theo kế hoạch, hay bữa quen
+    // của khung ấy khi chưa có kế hoạch. Danh sách "Ghi nhanh bữa quen" riêng đã bỏ; "Ăn như hôm qua"
+    // thành nút nhỏ cạnh tiêu đề.
     if let meals {
-      sectionTitle(String(localized: "nc.meals"))
+      HStack(alignment: .lastTextBaseline, spacing: DS.Spacing.sm) {
+        sectionTitle(String(localized: "nc.meals"))
+        if let userId { EatLikeYesterdayButton(userId: userId) { Task { await reload() } } }
+      }
       DayMealsSection(book: meals, slots: true) { Task { await today?.load() } }
     }
     if books?.water != nil {

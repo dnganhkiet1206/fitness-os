@@ -295,7 +295,13 @@ struct TodayExtras<Plan: View>: View {
     // Bữa / nước / ngủ đi qua outbox: hàng đợi vơi đi (server đã nhận) thì đọc
     // lại ngày — như `invalidateQueries` sau `onSettled` của RN.
     .onChange(of: services.sync.pendingCount) { old, new in
-      if new < old { Task { await reloadDay() } }
+      if new < old {
+        Task {
+          // Đợi hết lượt gửi: `daily_logs` chỉ dựng lại cuối lượt (xem `NutritionTab`).
+          await services.sync.settle(atMost: .seconds(5))
+          await reloadDay()
+        }
+      }
     }
     // "Ghi hôm nay" (19/10): một màn cho cả nói, gõ và chip "như thường lệ".
     .sheet(item: $comeback) { c in

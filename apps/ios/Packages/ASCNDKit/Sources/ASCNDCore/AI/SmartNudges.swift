@@ -147,7 +147,7 @@ public final class SmartNudgesBook {
     phase = .loading
     let body = SmartNudges.requestBody(date: date, lang: lang, tzOffset: tzOffset, waterUnit: waterUnit)
     var last: EdgeFunction.Failure = .unknown
-    let operationID: UUID
+    var operationID: UUID
     if let pending = pendingOperation, pending.key == key, pending.body == body {
       operationID = pending.id
     } else {
@@ -167,6 +167,13 @@ public final class SmartNudgesBook {
       } catch {
         last = error
         guard !closed, mine == generation else { return }
+        // The server answered with a clear error: the old ID would only ever get 409 now
+        // (`RetryOperation`), so the next try is a new operation.
+        // Server đã báo lỗi rõ thì giữ mã cũ chỉ nhận 409 — lần thử sau dùng mã mới.
+        if !error.mayHaveCompleted {
+          operationID = UUID()
+          pendingOperation = (key, body, operationID)
+        }
       }
     }
     phase = .failed(last)

@@ -142,7 +142,8 @@ final class AppServices {
   /// Số lần cân ONLINE đã được server xác nhận trong lần chạy app này — nhịp
   /// để kế hoạch nhắc nhở đọc lại `weight_logs` ngay (`invalidateQueries` của
   /// `useLogWeight`). Xếp hàng / lỗi không tăng; bữa ăn đi qua outbox nên đã
-  /// có nhịp riêng (`sync.pendingCount` giảm SAU khi dựng lại `daily_logs`).
+  /// có nhịp riêng (`sync.pendingCount` giảm ngay khi server nhận từng bản ghi; `daily_logs` dựng
+  /// lại cuối lượt gửi — ai đọc `daily_logs` thì đợi `sync.settle(atMost:)` trước, 13/12).
   private(set) var weightSaved = 0
   /// Nhật ký vừa sửa / xoá / hoàn tác món và server đã nhận + `daily_logs` của
   /// ngày ấy đã dựng lại (#527 A-NEXT-6). `seq` để hai lần cùng ngày vẫn là
@@ -390,7 +391,7 @@ final class AppServices {
     let prober: any ReachabilityProber =
       Self.uiTestProber ?? backend.map {
         FallbackReachabilityProber(
-          primary: URLSessionReachabilityProber(), backup: BackendReachabilityProber(),
+          primary: URLSessionReachabilityProber(), backup: BackendReachabilityProber(apiKey: $0.config.anonKey),
           backupConfig: BackendReachabilityProber.config(for: $0.config.url))
       } ?? URLSessionReachabilityProber()
     network = NetworkObserver(prober: prober, timers: TaskNetTimers()) {

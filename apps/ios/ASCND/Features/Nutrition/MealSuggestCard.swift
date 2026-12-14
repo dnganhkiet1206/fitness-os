@@ -27,6 +27,10 @@ struct MealSuggestCard: View {
   @State private var added: Set<Int> = []
   @State private var open: Int?
   @State private var work: Task<Void, Never>?
+  /// Retrying the identical suggestion request after a timeout / dropped connection reuses its
+  /// operation ID, so the server can return the answer it already kept.
+  /// Thử lại đúng yêu cầu đó sau khi hết giờ / mất mạng thì giữ mã thao tác.
+  @State private var suggestOperation = RetryOperation<[String: JSONValue]>()
 
   enum Load: Equatable {
     case idle, loading
@@ -229,10 +233,12 @@ struct MealSuggestCard: View {
       tzOffsetMinutes: -TimeZone.current.secondsFromGMT() / 60)
     work = Task {
       do throws(EdgeFunction.Failure) {
-        let reply = try await edge.call(.mealSuggest, body: body, operationID: UUID())
+        let reply = try await edge.call(.mealSuggest, body: body, operationID: suggestOperation.begin(body))
+        suggestOperation.succeeded()
         guard !Task.isCancelled else { return }
         state = .loaded(AIFood.suggestions(reply))
       } catch {
+        suggestOperation.failed(error)
         guard !Task.isCancelled else { return }
         state = .failed(WeeklyReviewView.failureText(error))
       }
