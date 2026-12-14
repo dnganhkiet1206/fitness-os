@@ -145,6 +145,11 @@ struct NutritionTodayCard: View {
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(Text(verbatim: summary(t, ring: ring, target: target, tiles: tiles)))
       .accessibilityHint(Text(String(localized: "nc.toggleHint")))
+      .wrongNumberMenu {
+        Feedback.Metric(
+          name: String(localized: "feedback.metric.calories"),
+          shown: "\(DiaryView.whole(t.kcal)) / \(DiaryView.whole(target)) kcal")
+      }
 
       Divider().opacity(0.6)
       footer

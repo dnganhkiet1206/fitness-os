@@ -1760,6 +1760,13 @@ final class AppServices {
     return AdminBook(userId: userId, remote: SupabaseModeration(backend: backend))
   }
 
+  /// Hộp thư góp ý admin (Lát 2, Kiệt duyệt 14/12/2026): RPC `admin_feedback_*`, ảnh qua link
+  /// ký tạm. Lối vào ở Cài đặt chỉ hiện với admin.
+  func makeFeedbackInbox(userId: String) -> FeedbackInboxBook? {
+    guard let backend else { return nil }
+    return FeedbackInboxBook(userId: userId, remote: SupabaseFeedbackAdmin(backend: backend))
+  }
+
   /// "Báo cáo của tôi" (#915, giai đoạn 2): báo cáo của chính mình qua RPC
   /// `community_my_reports()`.
   func makeMyReports(userId: String) -> MyReportsBook? {

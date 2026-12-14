@@ -7,7 +7,8 @@
 # MỌI migration không phải Cộng đồng, theo thứ tự tên tệp — đúng thứ production
 # có. (#148 từng chỉ áp hai tệp; #132 cần mọi bảng lõi, và một danh sách tệp
 # chọn tay là một danh sách sẽ lỗi thời.) Cộng đồng có bộ riêng ở
-# `../community/`; không bảng lõi nào phụ thuộc nó.
+# `../community/`; không bảng lõi nào phụ thuộc nó. `*_xsuite_*` (cần cả hai nửa,
+# vd. 20261214090000_xsuite_feedback_admin) chỉ áp và kiểm ở `../all-migrations/`.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../../.." && pwd)"
@@ -26,7 +27,7 @@ P=(psql -h "$DIR" -p "$PORT" -U postgres -q -v ON_ERROR_STOP=1)
 bad="$(grep -nH 'SET ROLE anon' "$HERE"/*.test.sql | grep -vE '^[^:]+:[0-9]+:[[:space:]]*--' | grep -v 'pg_temp.anon(); SET ROLE anon' || true)"
 if [ -n "$bad" ]; then echo "SET ROLE anon thiếu pg_temp.anon() đứng trước:"; echo "$bad"; exit 1; fi
 "${P[@]}" -f "$HERE/stub.sql"
-for m in "$MIGDIR"/*.sql; do case "$m" in *_community_*) continue;; esac; "${P[@]}" -f "$m" >/dev/null; done
+for m in "$MIGDIR"/*.sql; do case "$m" in *_community_*|*_xsuite_*) continue;; esac; "${P[@]}" -f "$m" >/dev/null; done
 for t in "$HERE"/*.test.sql; do (cd /var/tmp && "${P[@]}" -f "$t"); done
 ASCND_PG_SOCKET="$DIR" ASCND_PG_PORT="$PORT" bash "$HERE/apple_transaction_ownership_concurrency.sh"
 ASCND_PG_SOCKET="$DIR" ASCND_PG_PORT="$PORT" bash "$HERE/ai_credits_concurrency.sh"

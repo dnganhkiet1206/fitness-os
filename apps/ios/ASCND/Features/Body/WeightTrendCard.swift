@@ -61,6 +61,13 @@ struct WeightTrendCard: View {
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
       case .ready(let all):
         chart(WeightTrend.filter(all, range: effectiveRange, today: book.today))
+          .wrongNumberMenu {
+            book.summary.map {
+              Feedback.Metric(
+                name: String(localized: "feedback.metric.weight"),
+                shown: "\(Self.number(unit.convert($0.currentKg))) \(unit.label)")
+            }
+          }
         rangePicker
         goalRow
         bmi
