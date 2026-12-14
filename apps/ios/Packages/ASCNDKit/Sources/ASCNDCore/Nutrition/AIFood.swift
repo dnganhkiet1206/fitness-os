@@ -184,6 +184,51 @@ public enum AIFood {
     return out
   }
 
+  // MARK: - Ước lượng từ mô tả (Tự nhập món)
+
+  /// Longest description sent to `ai-log-parse` in estimate mode (the function cuts at 600).
+  public static let maxDescribeChars = 300
+
+  /// Request body for the macro estimate of a typed description (`ai-log-parse`, `mode: "estimate"`,
+  /// 14/12/2026). `nil` when the description is too short to say anything about.
+  ///
+  /// Thân yêu cầu ước lượng macro từ mô tả gõ tay; mô tả dưới 2 ký tự thì không gửi.
+  public static func estimateBody(text: String, lang: String) -> [String: JSONValue]? {
+    let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard t.count >= 2 else { return nil }
+    return ["mode": .string("estimate"), "text": .string(String(t.prefix(maxDescribeChars))), "lang": .string(lang)]
+  }
+
+  /// What the estimate answered.
+  ///
+  /// `unclear`: the words did not identify a food — the form asks for a better description.
+  /// `outdatedServer`: the deployed function predates estimate mode (it answered with log-parse
+  /// items), so the feature is not on the server yet.
+  public enum Estimate: Sendable, Hashable {
+    case ok(name: String, portion: String?, kcal: Double, protein: Double, carbs: Double, fat: Double)
+    case unclear
+    case outdatedServer
+  }
+
+  /// Reads the estimate answer. Numbers outside the manual-entry bounds, or a zero kcal, count as
+  /// `unclear` — the form never prefills a number it would itself reject.
+  ///
+  /// Đọc trả lời ước lượng; số ngoài dải của form hay kcal 0 coi như `unclear`.
+  public static func estimate(_ body: JSONValue?) -> Estimate {
+    guard body?["mode"]?.stringValue == "estimate" else { return .outdatedServer }
+    guard body?["status"]?.stringValue == "ok" else { return .unclear }
+    let name = (body?["name"]?.stringValue ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+    let kcal = rounded(body?["kcal"])
+    let macros = [body?["protein_g"], body?["carbs_g"], body?["fat_g"]].map(rounded)
+    guard !name.isEmpty, kcal > 0, MealLog.kcalBounds.contains(kcal),
+      macros.allSatisfy({ MealLog.macroBounds.contains($0) })
+    else { return .unclear }
+    let portion = (body?["portion"]?.stringValue ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+    return .ok(
+      name: String(name.prefix(80)), portion: portion.isEmpty ? nil : String(portion.prefix(60)),
+      kcal: kcal, protein: macros[0], carbs: macros[1], fat: macros[2])
+  }
+
   /// `Math.round(x || 0)`; số âm / hỏng thành 0.
   static func rounded(_ v: JSONValue?) -> Double {
     let x = JS.number(v)

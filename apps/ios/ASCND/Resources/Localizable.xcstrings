@@ -43442,19 +43442,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dish name (e.g. Homemade chicken rice)"
+            "value": "Dish or description (e.g. 1 bowl of beef pho)"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tên món (VD: Cơm gà nhà làm)"
+            "value": "Tên hoặc mô tả món (VD: 1 tô phở bò tái)"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nombre del plato (p. ej. arroz con pollo casero)"
+            "value": "Plato o descripción (p. ej. 1 tazón de pho de ternera)"
           }
         }
       }
@@ -43501,6 +43501,167 @@
           "stringUnit": {
             "state": "translated",
             "value": "Las calorías deben estar entre 0 y 10000 y cada macro entre 0 y 2000 g"
+          }
+        }
+      }
+    },
+    "logMeal.custom.ai": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Analyse with AI"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phân tích bằng AI"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Analizar con IA"
+          }
+        }
+      }
+    },
+    "logMeal.custom.ai.working": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Analysing…"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang phân tích…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Analizando…"
+          }
+        }
+      }
+    },
+    "logMeal.custom.ai.hint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Describe the food and amount, then tap Analyse with AI to fill in kcal and macros."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mô tả món và lượng, rồi bấm Phân tích bằng AI để điền kcal và macro."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Describe el plato y la cantidad y toca Analizar con IA para rellenar kcal y macros."
+          }
+        }
+      }
+    },
+    "logMeal.custom.ai.done %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI estimate for %@. Check the numbers before adding."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI ước tính cho %@. Kiểm lại số trước khi thêm."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estimación de la IA para %@. Revisa los números antes de añadir."
+          }
+        }
+      }
+    },
+    "logMeal.custom.ai.doneNoPortion": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI estimate. Check the numbers before adding."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI đã ước tính. Kiểm lại số trước khi thêm."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estimación de la IA. Revisa los números antes de añadir."
+          }
+        }
+      }
+    },
+    "logMeal.custom.ai.unclear": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Please describe it in more detail: the dish and how much, e.g. “1 bowl of beef pho” or “2 boiled eggs”."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cần miêu tả kỹ hơn: tên món và lượng, ví dụ “1 tô phở bò tái” hoặc “2 quả trứng luộc”."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descríbelo con más detalle: el plato y la cantidad, p. ej. “1 tazón de pho de ternera” o “2 huevos cocidos”."
+          }
+        }
+      }
+    },
+    "logMeal.custom.ai.outdated": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This AI feature isn’t on the server yet."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Máy chủ chưa có tính năng AI này."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta función de IA aún no está en el servidor."
           }
         }
       }
