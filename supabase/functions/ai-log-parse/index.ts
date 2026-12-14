@@ -1,6 +1,6 @@
 import { callAI } from "../_shared/ai.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { aiGate, aiPayload, corsHeaders, json, opaque, postOnly, quotaExceeded, readJsonBody, readResponseTextCapped, markProviderOutcome, providerAttemptRecorder, releaseHandlerFailure, releaseProviderFailure, requireUser } from "../_shared/guard.ts";
+import { aiGate, aiPayload, corsHeaders, json, opaque, postOnly, featurePausedResponse, quotaExceeded, readJsonBody, readResponseTextCapped, markProviderOutcome, providerAttemptRecorder, releaseHandlerFailure, releaseProviderFailure, requireUser } from "../_shared/guard.ts";
 import { duplicateResponse, keepResult } from "../_shared/result_store.ts";
 import { cleanEstimate, cleanParse, readContext } from "./parse.ts";
 import { capPromptValue } from "../_shared/caps.ts";
@@ -85,6 +85,7 @@ serve(async (req) => {
 
     const gate = await aiGate(supabase, "ai-log-parse", userId, req, body);
     reservation = gate;
+    if (gate.status === "paused") return featurePausedResponse();
     if (gate.status === "denied") return quotaExceeded();
     // Identical retry: replay the kept result, or 409 (in progress / unrecoverable).
     if (gate.status === "duplicate" || gate.status === "conflict") return await duplicateResponse(gate);

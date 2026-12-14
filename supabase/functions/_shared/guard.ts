@@ -383,7 +383,7 @@ export async function requireUser(req: Request): Promise<Caller | Response> {
  * the fix is to apply `20260729120000_ai_usage_quota.sql`, not to soften this.
  */
 /** Reservation state returned by the atomic server-side gate. */
-export type Gate = "ok" | "overage" | "denied" | "duplicate" | "conflict";
+export type Gate = "ok" | "overage" | "denied" | "duplicate" | "conflict" | "paused";
 export interface AiReservation {
   status: Gate;
   reservationId: string | null;
@@ -457,6 +457,9 @@ export async function aiGate(
     if (userId) console.error(`aiGate ${kind}: missing/invalid Idempotency-Key — refusing`);
     return denied;
   }
+  // An admin paused this feature: refuse before reserving, so no quota is spent
+  // and the provider is never called (`ai_feature_switches`, 2026-12-14).
+  if (await featurePaused(kind)) return { ...denied, status: "paused" };
   let data: unknown;
   let error: { message?: string } | null = null;
   try {
@@ -1127,6 +1130,43 @@ export function oneOf<T extends string>(value: unknown, allowed: readonly T[]): 
     ? (value as T)
     : null;
 }
+
+/**
+ * Whether an admin has paused this AI feature (`ai_feature_paused`, service
+ * role). Fails OPEN: an unreadable switch table (migration not applied yet,
+ * database hiccup) must not take every AI feature offline — this is a safety
+ * valve, while quota and credits stay enforced by `reserve_ai_operation`.
+ * `rpc` is injectable for tests.
+ *
+ * Admin đã tắt tạm tính năng này chưa. Đọc hỏng thì coi như đang bật.
+ */
+export async function featurePaused(
+  kind: string,
+  rpc: (fn: string, args: Record<string, unknown>) => PromiseLike<{ data: unknown; error: unknown }> =
+    (fn, args) => serviceClient().rpc(fn, args),
+): Promise<boolean> {
+  try {
+    const { data, error } = await rpc("ai_feature_paused", { p_kind: kind });
+    if (error) {
+      console.error(`ai_feature_paused ${kind} failed — treating as on`);
+      return false;
+    }
+    return data === true;
+  } catch {
+    console.error(`ai_feature_paused ${kind} threw — treating as on`);
+    return false;
+  }
+}
+
+/**
+ * The reply while an admin has paused this AI feature: 503 with a machine code,
+ * so the app says "paused" rather than "overloaded" (Kiệt 24/10).
+ */
+export const featurePausedResponse = () =>
+  new Response(JSON.stringify({ error: "Tính năng AI này đang tạm dừng.", code: "feature_paused" }), {
+    status: 503,
+    headers: { ...corsHeaders, "Content-Type": "application/json", "Retry-After": "600" },
+  });
 
 /** The reply for a caller who has used the day up. */
 export const quotaExceeded = () =>

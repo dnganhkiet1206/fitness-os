@@ -4,7 +4,7 @@ import { DATA_SLOT, fillData, forSpanish, slot } from "../_shared/prompt-slots.t
 import { appLang, markRule, stripBeforeMark } from "../_shared/answer.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
-import { aiGate, corsHeaders, json, localDate, meterStream, opaque, postOnly, quotaExceeded, readJsonBody, readResponseTextCapped, recordTokens, markProviderOutcome, providerAttemptRecorder, releaseHandlerFailure, releaseProviderFailure, requireUser, waitUntilBackground } from "../_shared/guard.ts";
+import { aiGate, corsHeaders, json, localDate, meterStream, opaque, postOnly, featurePausedResponse, quotaExceeded, readJsonBody, readResponseTextCapped, recordTokens, markProviderOutcome, providerAttemptRecorder, releaseHandlerFailure, releaseProviderFailure, requireUser, waitUntilBackground } from "../_shared/guard.ts";
 import { recoveryMeasured } from "../_shared/readiness.ts";
 import { exerciseProgress } from "../_shared/progress.ts";
 import { asleepMinutes } from "../_shared/sleep.ts";
@@ -207,6 +207,7 @@ serve(async (req) => {
 
     const gate = await aiGate(supabase, "ai-coach", userId, req, body);
     reservation = gate;
+    if (gate.status === "paused") return featurePausedResponse();
     if (gate.status === "denied") return quotaExceeded();
     if (gate.status === "duplicate" || gate.status === "conflict") return json({ error: "duplicate_operation" }, 409);
     /*
