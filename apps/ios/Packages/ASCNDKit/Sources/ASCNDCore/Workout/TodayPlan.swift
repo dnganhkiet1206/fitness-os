@@ -316,8 +316,9 @@ public enum WorkoutPlanning {
       let count = min(maxSets, max(1, e.sets))
       for n in 0..<count {
         rows.append(PlannedSet(
-          key: "x\(e.id)-\(n)", exerciseName: e.name, ordinal: n + 1, of: count, weightKg: 0, reps: 0,
-          plannedRest: defaultRest, plannedRpe: defaultRpe, adHoc: e.id))
+          key: "x\(e.id)-\(n)", exerciseId: e.exerciseId, exerciseName: e.name, ordinal: n + 1, of: count,
+          weightKg: 0, reps: 0, plannedRest: e.rest.map { max(0, $0) } ?? defaultRest,
+          plannedRpe: e.targetRpe.map { min(10, max(1, $0)) } ?? defaultRpe, adHoc: e.id, group: e.joins))
       }
     }
     return rows

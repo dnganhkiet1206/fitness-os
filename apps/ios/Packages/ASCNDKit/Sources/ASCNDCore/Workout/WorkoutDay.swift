@@ -21,6 +21,13 @@ public struct PlannedSet: Sendable, Hashable, Codable, Identifiable {
   /// Hàng của một bài THÊM trong buổi (#399) — id của bài ấy, để màn đổi tên,
   /// thêm hiệp, bỏ bài. `nil` = hàng theo kế hoạch.
   public let adHoc: String?
+  /// Group key of the exercise these rows were added to, when an extra exercise
+  /// joins one already in the workout (same name typed again). `nil` = the row
+  /// groups by its own key (`WorkoutFocus.exerciseKey`).
+  ///
+  /// Bài thêm trùng tên một bài đã có trong buổi: set mới gộp vào bài ấy
+  /// (Kiệt 15/12) thay vì hiện hai bài cùng tên.
+  public let group: String?
 
   /// Hàng đầu của một bài: mở thẻ mới (`heads`, `day-plan.tsx:531`).
   public var heads: Bool { ordinal == 1 }
@@ -30,9 +37,10 @@ public struct PlannedSet: Sendable, Hashable, Codable, Identifiable {
   public init(
     key: String, exerciseId: String? = nil, exerciseName: String, ordinal: Int, of: Int,
     weightKg: Double, reps: Int, plannedRest: Int, plannedRpe: Int = 7, warmup: Bool = false,
-    adHoc: String? = nil
+    adHoc: String? = nil, group: String? = nil
   ) {
     self.adHoc = adHoc
+    self.group = group
     self.key = key
     self.exerciseId = exerciseId
     self.exerciseName = exerciseName
@@ -61,11 +69,27 @@ public struct AdHocExercise: Sendable, Hashable, Codable {
   public let id: String
   public var name: String
   public var sets: Int
+  /// Library exercise this entry was picked from, if any.
+  public var exerciseId: String?
+  /// Target RPE chosen when the exercise was added; `nil` = default.
+  public var targetRpe: Int?
+  /// Rest in seconds chosen when the exercise was added; `nil` = default.
+  public var rest: Int?
+  /// Group key of an exercise already in the workout that these sets join
+  /// (`PlannedSet.group`); `nil` = a separate exercise.
+  public var joins: String?
 
-  public init(id: String, name: String = "", sets: Int = 1) {
+  public init(
+    id: String, name: String = "", sets: Int = 1, exerciseId: String? = nil, targetRpe: Int? = nil,
+    rest: Int? = nil, joins: String? = nil
+  ) {
     self.id = id
     self.name = name
     self.sets = sets
+    self.exerciseId = exerciseId
+    self.targetRpe = targetRpe
+    self.rest = rest
+    self.joins = joins
   }
 
   /// Đọc từ điểm quay lại, khoan dung như baseline (`:900`): phần tử không có
@@ -76,6 +100,10 @@ public struct AdHocExercise: Sendable, Hashable, Codable {
     self.id = id
     name = json["name"]?.stringValue ?? ""
     sets = TemplateExercise.number(json["sets"]).map(TemplateExercise.jsRound) ?? 1
+    exerciseId = json["exerciseId"]?.stringValue.flatMap { $0.isEmpty ? nil : $0 }
+    targetRpe = TemplateExercise.number(json["targetRpe"]).map(TemplateExercise.jsRound)
+    rest = TemplateExercise.number(json["rest"]).map(TemplateExercise.jsRound)
+    joins = json["joins"]?.stringValue.flatMap { $0.isEmpty ? nil : $0 }
   }
 }
 
@@ -200,8 +228,11 @@ public enum WorkoutDay {
   /// Hàng theo thứ tự bài người dùng đã kéo (`order`): các hàng của một bài
   /// đi liền nhau, bài có trong `order` theo đúng thứ tự ấy, bài chưa có (bài
   /// vừa thêm) giữ chỗ tương đối của nó ở sau. Thứ tự set trong bài giữ nguyên.
+  ///
+  /// Rows that joined another exercise (`group`) are always pulled next to it,
+  /// even with no saved order.
   public static func ordered(_ rows: [PlannedSet], by order: [String]) -> [PlannedSet] {
-    guard !order.isEmpty else { return rows }
+    guard !order.isEmpty || rows.contains(where: { $0.group != nil }) else { return rows }
     var keys: [String] = []
     var groups: [String: [PlannedSet]] = [:]
     for r in rows {

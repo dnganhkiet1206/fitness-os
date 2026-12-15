@@ -1025,6 +1025,54 @@ struct AdHocExerciseTests {
     #expect(c.phase == .idle)
   }
 
+  /// Thêm bài có tên từ sheet "Thêm bài" (Kiệt 15/12): số set, RPE, nghỉ đi
+  /// vào hàng; gõ trùng bài đã có thì gộp set vào bài ấy.
+  @Test func namedAddCarriesTargetsAndJoinsExistingExercise() async throws {
+    let store = InMemoryWorkoutStore()
+    let c = await controller(store, rows: [bench1, bench2, plank])
+    let key = try #require(await c.addExercise(name: " Curl ", exerciseId: "ex-curl", sets: 3, targetRpe: 9, rest: 120))
+    let curl = c.rows.filter { WorkoutFocus.exerciseKey($0) == key }
+    #expect(curl.count == 3)
+    #expect(curl.allSatisfy { $0.exerciseName == "Curl" && $0.exerciseId == "ex-curl" })
+    #expect(curl.allSatisfy { $0.plannedRpe == 9 && $0.plannedRest == 120 })
+
+    // Bench Press đã có trong buổi: thêm 2 set vào nó, không thành bài thứ hai.
+    #expect(await c.addExercise(name: "Bench Press", sets: 2, joining: "ex-bench") == "ex-bench")
+    let groups = WorkoutFocus.exercises(c.rows, c.progress)
+    #expect(groups.count == 3)
+    let bench = c.rows.filter { WorkoutFocus.exerciseKey($0) == "ex-bench" }
+    #expect(bench.count == 4)
+    #expect(Array(c.rows.prefix(4)).map(\.exerciseName) == Array(repeating: "Bench Press", count: 4), "set gộp đứng liền bài gốc")
+    #expect(bench.last?.plannedRpe == 8 && bench.last?.plannedRest == 90, "theo set cuối của bài gốc")
+
+    // Gộp vào bài thêm: tăng số set của chính nó.
+    #expect(await c.addExercise(name: "curls", sets: 2, joining: key) == key)
+    #expect(c.rows.filter { WorkoutFocus.exerciseKey($0) == key }.count == 5)
+    #expect(c.progress.extra.count == 2)
+
+    // Trần 20 cho cả nhóm.
+    _ = await c.addExercise(name: "Bench Press", sets: 50, joining: "ex-bench")
+    #expect(c.rows.filter { WorkoutFocus.exerciseKey($0) == "ex-bench" }.count == 20)
+    #expect(await c.addExercise(name: "Bench Press", sets: 1, joining: "ex-bench") == nil)
+    #expect(await c.addExercise(name: "   ", sets: 1) == nil, "không còn bài trống")
+
+    // Chốt: set gộp ghi dưới đúng tên bài gốc.
+    let extra = try #require(c.rows.first { $0.group == "ex-bench" })
+    await c.setRepsText("8", for: extra.key)
+    await c.toggle(extra.key)
+    await c.toggle("b1")
+    _ = try await c.finish()
+    let row = try #require(await store.outbox.first)
+    guard case .array(let sets)? = row.payload["sets"] else { Issue.record("no sets"); return }
+    #expect(sets.count == 2)
+    #expect(sets.allSatisfy { $0["exerciseName"] == .string("Bench Press") })
+
+    // Mở lại: bài thêm giữ đủ trường.
+    let again = await controller(store, rows: [bench1, bench2, plank])
+    #expect(again.progress.extra == c.progress.extra)
+    #expect(again.rows.map(\.key) == c.rows.map(\.key))
+  }
+
   /// Bài thêm chưa tên / chưa rep thì không tick được (`rowReady`, `:1196`).
   @Test func blankAddedRowCannotBeTicked() async throws {
     let c = await controller(InMemoryWorkoutStore(), rows: [bench1])

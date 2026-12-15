@@ -697,6 +697,45 @@ public final class WorkoutSessionController {
     return await persist() ? id : nil
   }
 
+  /// Adds a named exercise chosen in the "Add exercise" sheet, or adds sets to
+  /// one already in the workout when `joining` names its group key
+  /// (`WorkoutFocus.exerciseKey`). Returns the key to pin, or `nil` if refused.
+  ///
+  /// Kiệt 15/12: gõ trùng một bài đã có trong buổi thì gộp, thêm set — không
+  /// hiện hai bài cùng tên. Bài thêm đã có thì tăng số set của nó; bài theo kế
+  /// hoạch thì thêm một bài thêm "nhập" vào nhóm của nó (`AdHocExercise.joins`).
+  /// Số set kẹp [1, 20] cho cả nhóm.
+  @discardableResult
+  public func addExercise(
+    name: String, exerciseId: String? = nil, sets: Int, targetRpe: Int? = nil, rest: Int? = nil,
+    joining: String? = nil
+  ) async -> String? {
+    let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard loaded, !finishing, !trimmed.isEmpty else { return nil }
+    let rpe = targetRpe.map { min(10, max(1, $0)) }
+    if let joining {
+      let existing = rows.filter { WorkoutFocus.exerciseKey($0) == joining }
+      guard !existing.isEmpty else { return nil }
+      let room = WorkoutPlanning.maxSets - existing.count
+      guard room > 0 else { return nil }
+      let count = min(room, max(1, sets))
+      if joining.hasPrefix("x:"), let i = progress.extra.firstIndex(where: { "x:\($0.id)" == joining }) {
+        progress.extra[i].sets += count
+      } else {
+        let first = existing[0]
+        progress.extra.append(AdHocExercise(
+          id: makeId(), name: first.exerciseName, sets: count, exerciseId: first.exerciseId,
+          targetRpe: rpe ?? existing.last?.plannedRpe, rest: rest ?? existing.last?.plannedRest, joins: joining))
+      }
+      return await persist() ? joining : nil
+    }
+    let id = makeId()
+    progress.extra.append(AdHocExercise(
+      id: id, name: trimmed, sets: min(WorkoutPlanning.maxSets, max(1, sets)), exerciseId: exerciseId,
+      targetRpe: rpe, rest: rest))
+    return await persist() ? "x:\(id)" : nil
+  }
+
   /// Đổi tên bài thêm. Bị từ chối khi bài đã có set nằm trong buổi đã chốt —
   /// xem `adHocLocked`.
   @discardableResult
@@ -715,6 +754,10 @@ public final class WorkoutSessionController {
     guard loaded, !finishing, let i = progress.extra.firstIndex(where: { $0.id == id }),
       progress.extra[i].sets < WorkoutPlanning.maxSets
     else { return false }
+    // Bài nhập vào bài khác: trần 20 tính cho cả nhóm.
+    if let group = progress.extra[i].joins,
+      rows.filter({ WorkoutFocus.exerciseKey($0) == group }).count >= WorkoutPlanning.maxSets
+    { return false }
     progress.extra[i].sets += 1
     return await persist()
   }

@@ -256,6 +256,26 @@ public struct WorkoutView: View {
       .onAppear { services?.watch.setWorkoutVisible(true) }
       .onDisappear { services?.watch.setWorkoutVisible(false) }
       .ascndPage()
+      .sheet(isPresented: $addingExercise) {
+        AddWorkoutExerciseSheet(
+          inWorkout: WorkoutFocus.exercises(controller.rows, controller.progress).map { e in
+            AddWorkoutExerciseSheet.Existing(
+              key: e.key, name: e.name, exerciseId: e.rows.first?.exerciseId, sets: e.rows.count,
+              rpe: e.rows.last?.plannedRpe ?? WorkoutPlanning.defaultRpe,
+              rest: e.rows.last.map { WorkoutDay.restSeconds($0, controller.progress) } ?? WorkoutPlanning.defaultRest)
+          },
+          library: flow?.library,
+          lastSets: { flow?.performance.last(for: $0)?.setCount }
+        ) { choice in
+          guard let key = await controller.addExercise(
+            name: choice.name, exerciseId: choice.exerciseId, sets: choice.sets, targetRpe: choice.rpe,
+            rest: choice.rest, joining: choice.joining)
+          else { return false }
+          withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { pinned = key }
+          return true
+        }
+        .presentationDetents([.large])
+      }
       .sheet(isPresented: $reordering) {
         ExerciseOrderSheet(
           exercises: WorkoutFocus.exercises(controller.rows, controller.progress)
@@ -1124,17 +1144,16 @@ public struct WorkoutView: View {
   /// Chữ tên bài thêm đang chờ debounce (như ô tạ / reps).
   @State private var nameTexts: [String: String] = [:]
 
-  /// "+ Bài tập khác": thêm một bài trống một hiệp, nhảy tới nó, đặt con trỏ
-  /// vào ô tên (`addExercise`, `day-plan.tsx:987`).
+  /// "+ Bài tập khác" mở sheet "Thêm bài" (Kiệt 15/12): chọn / gõ tên, rồi
+  /// số set, RPE, nghỉ. Không còn bài trống phải gõ tên trên thẻ.
+  @State private var addingExercise = false
+
   @ViewBuilder private var addExerciseButton: some View {
     if !isPreview, controller.loaded {
       Button {
         Task {
           await flushWrites()
-          guard let id = await controller.addExercise() else { return }
-          withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { pinned = "x:\(id)" }
-          try? await Task.sleep(for: .milliseconds(250))
-          focusedField = .name(id)
+          addingExercise = true
         }
       } label: {
         Label(String(localized: "ws.addExercise"), systemImage: "plus")
