@@ -3,7 +3,9 @@ public import Foundation
 /// Per-muscle-group training load for the library's body map: sets logged in the last 7 days
 /// (today included) and days since the group was last trained, from the analysis window
 /// (`InsightBook.performances`). An exercise counts towards every group its library row maps to;
-/// exercises not in the library (free-typed names) are skipped. Cardio is left out (no muscle).
+/// a free-typed name is matched to the library by normalised name or a one-or-two-letter typo,
+/// and skipped if nothing is close. Cardio is left out (no muscle). The headline total comes
+/// from `totalSets`, not from summing groups.
 ///
 /// Tải tập theo nhóm cơ cho bản đồ cơ ở Thư viện (Kiệt 11/12): số set 7 ngày gần nhất và số ngày
 /// từ lần tập gần nhất.
@@ -28,16 +30,11 @@ public enum MuscleWeek {
   public static func loads(
     _ performances: [ExercisePerformance], library: [LibraryExercise], today: LocalDate
   ) -> [MuscleGroup: Load] {
-    var groupsByKey: [String: [MuscleGroup]] = [:]
-    for e in library {
-      let key = PersonalRecords.exerciseKey(e.name)
-      let gs = e.muscles.filter { $0 != .cardio }
-      if !gs.isEmpty, groupsByKey[key] == nil { groupsByKey[key] = gs }
-    }
+    let groups = groupLookup(library, for: Set(performances.map { Pair(key: $0.exerciseKey, name: $0.exerciseName) }))
     var out: [MuscleGroup: Load] = [:]
     for p in performances {
       let days = today.daysSinceEpoch - p.date.daysSinceEpoch
-      guard days >= 0, let gs = groupsByKey[p.exerciseKey] else { continue }
+      guard days >= 0, let gs = groups[p.exerciseKey] else { continue }
       for g in gs {
         var l = out[g] ?? Load()
         if days < windowDays { l.sets += p.setCount }
@@ -47,6 +44,66 @@ public enum MuscleWeek {
     }
     return out
   }
+
+  /// Working sets logged in the last 7 days (today included), every exercise counted once —
+  /// including ones not in the library. Summing `loads` instead counts an exercise once per
+  /// muscle group it maps to and drops free-typed names.
+  ///
+  /// Tổng set 7 ngày (Kiệt 15/12: "hôm nay tập 18 set mà ghi 11"): cộng theo nhóm cơ thì bài
+  /// nhiều nhóm bị đếm lặp, bài gõ tay bị bỏ.
+  public static func totalSets(_ performances: [ExercisePerformance], today: LocalDate) -> Int {
+    performances.reduce(0) { sum, p in
+      let days = today.daysSinceEpoch - p.date.daysSinceEpoch
+      return days >= 0 && days < windowDays ? sum + p.setCount : sum
+    }
+  }
+
+  private struct Pair: Hashable {
+    let key: String
+    let name: String
+  }
+
+  /// Nhóm cơ theo khoá bài: trùng khoá thư viện, không thì trùng tên chuẩn hoá (số nhiều, viết
+  /// tắt, dấu câu), không thì sai 1–2 chữ ("Machine chess press" → Machine Chest Press). Chỉ để
+  /// tô bản đồ — không đổi tên bài ở đâu cả.
+  private static func groupLookup(_ library: [LibraryExercise], for names: Set<Pair>) -> [String: [MuscleGroup]] {
+    var byKey: [String: [MuscleGroup]] = [:]
+    var byNorm: [String: [MuscleGroup]] = [:]
+    for e in library {
+      let gs = e.muscles.filter { $0 != .cardio }
+      guard !gs.isEmpty else { continue }
+      let key = PersonalRecords.exerciseKey(e.name)
+      if byKey[key] == nil { byKey[key] = gs }
+    }
+    var out: [String: [MuscleGroup]] = [:]
+    var unmatched: [(key: String, norm: String)] = []
+    for p in names where out[p.key] == nil {
+      if let gs = byKey[p.key] { out[p.key] = gs } else { unmatched.append((p.key, normalized(p.name))) }
+    }
+    guard !unmatched.isEmpty else { return out }
+    for e in library {
+      let gs = e.muscles.filter { $0 != .cardio }
+      guard !gs.isEmpty else { continue }
+      let n = normalized(e.name)
+      if !n.isEmpty, byNorm[n] == nil { byNorm[n] = gs }
+    }
+    for u in unmatched where !u.norm.isEmpty && out[u.key] == nil {
+      if let gs = byNorm[u.norm] { out[u.key] = gs; continue }
+      let letters = u.norm.filter { $0 != " " }.count
+      let limit = letters <= 4 ? 0 : letters <= 8 ? 1 : 2
+      guard limit > 0 else { continue }
+      var best: (d: Int, n: String, gs: [MuscleGroup])?
+      for (n, gs) in byNorm where abs(n.count - u.norm.count) <= limit {
+        let d = ExerciseText.editDistance(u.norm, n)
+        // Cùng khoảng cách: chọn theo chữ cái cho ổn định (thứ tự từ điển Swift không cố định).
+        if d <= limit, best.map({ (d, n) < ($0.d, $0.n) }) ?? true { best = (d, n, gs) }
+      }
+      if let best { out[u.key] = best.gs }
+    }
+    return out
+  }
+
+  private static func normalized(_ name: String) -> String { ExerciseText.tokens(name).joined(separator: " ") }
 
   /// 0…1 — độ đậm trên bản đồ.
   public static func intensity(_ load: Load?) -> Double {
