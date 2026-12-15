@@ -90999,6 +90999,29 @@
           }
         }
       }
+    },
+    "feedback.shake.hint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn off to stop opening this on shake"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tắt để không mở form này khi lắc máy"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desactívalo para que no se abra al agitar"
+          }
+        }
+      }
     }
   }
 }
