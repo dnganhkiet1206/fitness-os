@@ -3,7 +3,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.119.0";
 import { capText, fitWholeItems, truncateUtf8, utf8Bytes } from "../_shared/caps.ts";
 
-import { aiGate, aiPayload, corsHeaders, dbServiceKey, dbUrl, json, opaque, postOnly, quotaExceeded, readJsonBody, readResponseTextCapped, markProviderOutcome, providerAttemptRecorder, releaseHandlerFailure, releaseProviderFailure, requireUser } from "../_shared/guard.ts";
+import { aiGate, aiPayload, corsHeaders, dbServiceKey, dbUrl, json, opaque, postOnly, featurePausedResponse, quotaExceeded, readJsonBody, readResponseTextCapped, markProviderOutcome, providerAttemptRecorder, releaseHandlerFailure, releaseProviderFailure, requireUser } from "../_shared/guard.ts";
 import { duplicateResponse, keepResult } from "../_shared/result_store.ts";
 
 /**
@@ -280,6 +280,7 @@ serve(async (req) => {
     */
     const gate = await aiGate(supabase, "ai-coach-memory", userId, req, body);
     reservation = gate;
+    if (gate.status === "paused") return featurePausedResponse();
     if (gate.status === "denied") return quotaExceeded();
     // Identical retry: replay the kept result, or 409 (in progress / unrecoverable).
     if (gate.status === "duplicate" || gate.status === "conflict") return await duplicateResponse(gate);

@@ -55,6 +55,10 @@ public enum EdgeFunction {
     /// Retrying unchanged can never succeed — distinct from `unauthorised`,
     /// where signing in again may help.
     case rejected
+    /// An admin paused this AI feature (`feature_paused`, 503): not overloaded and not the
+    /// user's quota — the feature is off for a while.
+    /// Admin đã tắt tạm tính năng AI này (14/12/2026): không phải quá tải, không phải hết lượt.
+    case paused
     case unknown
 
     /// AI quá tải / hết lượt ở máy chủ (24/10, Kiệt: "AI quá tải mà app không hề báo
@@ -81,6 +85,8 @@ public enum EdgeFunction {
     // try again" rather than "AI overloaded" (Kiệt 24/10).
     // Gửi trùng lúc lượt đầu còn chạy: không phải quá tải, chỉ là chưa xong.
     if status == 409, message.contains("operation_in_progress") { return .timedOut }
+    // Paused by an admin: a 503 that must not read as "AI overloaded" (Kiệt 24/10).
+    if message.contains("feature_paused") { return .paused }
     if status == 404 { return .notDeployed }
     if status == 401 || status == 403 { return .unauthorised }
     if status == 429 {

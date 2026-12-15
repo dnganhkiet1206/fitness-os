@@ -2,7 +2,7 @@
   import ASCNDCore
   import Foundation
 
-  /// Trả lời giả của `scan-food` / `ai-meal-suggest` — CHỈ bản Debug, chỉ khi
+  /// Trả lời giả của `scan-food` / `ai-meal-suggest` / ước lượng của `ai-log-parse` — CHỈ bản Debug, chỉ khi
   /// mở app với `ASCND_FAKE_AI=1` (xem `AppServices.makeEdgeCaller`). Để chụp
   /// và thử giao diện khi project Supabase chưa deploy edge function.
   struct FakeAIEdgeCaller: EdgeCaller {
@@ -28,6 +28,18 @@
             suggestion("Cá hồi áp chảo, khoai lang", 560, p: 38, c: 42, f: 24, prep: 25, ["cá hồi", "khoai lang", "măng tây"]),
             suggestion("Salad đậu phụ mè rang", 390, p: 22, c: 28, f: 20, prep: 10, ["đậu phụ", "xà lách", "mè rang", "dưa leo"]),
           ])
+        ])
+      case .logParse where body["mode"] == .string("estimate"):
+        // "Tự nhập món" (14/12): câu chung chung → unclear, còn lại một ước lượng cố định.
+        let text = (body["text"]?.stringValue ?? "").lowercased()
+        let vague = ["bữa trưa", "bữa tối", "đồ ăn", "món ngon", "ăn vặt", "lunch", "something"]
+        if vague.contains(where: { text.contains($0) }) || text.count < 4 {
+          return .object(["mode": .string("estimate"), "status": .string("unclear")])
+        }
+        return .object([
+          "mode": .string("estimate"), "status": .string("ok"), "name": .string("Phở bò tái"),
+          "portion": .string("1 tô vừa (~500 g)"), "kcal": .number(450), "protein_g": .number(29),
+          "carbs_g": .number(55), "fat_g": .number(12),
         ])
       default:
         throw .notDeployed

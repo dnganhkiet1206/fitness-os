@@ -105,7 +105,14 @@ hạn / hoàn tiền trên Sandbox trước khi nói "bán được".
 
 - **Thu hồi Sign in with Apple khi xoá tài khoản** (App Store 5.1.1(v)): cần 4 khoá
   `APPLE_SIGNIN_*`; thiếu thì `delete-account` bỏ qua và ghi log. Cần trước khi nộp App Store.
-- Gỡ `session_rpe_source`, `duration_sec` khỏi `SupabaseRemoteWriter.undeployedColumns` (hai cột
-  đã lên).
-- `community_fold` chưa ghim `search_path` (cảnh báo nhẹ) — gộp vào migration kế tiếp.
-- Xoá 7 bảng không còn dùng — Kiệt duyệt riêng.
+- ~~Gỡ `session_rpe_source`, `duration_sec` khỏi `SupabaseRemoteWriter.undeployedColumns` (hai cột
+  đã lên).~~ **Xong 14/12:** đọc lại `information_schema` trên production thấy đủ hai cột; danh sách
+  để rỗng, cơ chế gửi lại giữ cho migration sau.
+- ~~`community_fold` chưa ghim `search_path` (cảnh báo nhẹ) — gộp vào migration kế tiếp.~~ **Xong
+  12/12** trong `20261212200000_revoke_trigger_function_execute` (PR #1120).
+- ~~Xoá 7 bảng không còn dùng — Kiệt duyệt riêng.~~ **14/12, không làm:** đếm lại chỉ có 4 bảng
+  (`habit_nudges`, `scan_history`, `wearable_sources`, `weekly_reviews`), cả 4 đều 0 hàng, không
+  view / khoá ngoại / hàm SQL / dòng Swift hay Edge Function nào chạm. Repo đã chốt giữ trong
+  `native/tools/dead-schema.mjs` (xoá bảng không đảo được, bảng rỗng không tốn gì, truy vấn đã gỡ).
+  Dời đi phải sửa `types.ts`, `dead-schema.mjs`, `owner_rls.test.sql`, `reference.sql` và chạy một
+  migration production mà gần như không được gì.

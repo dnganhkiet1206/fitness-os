@@ -30,4 +30,15 @@ struct EdgeFunctionBusyTests {
     #expect(EdgeFunction.classify(status: 409, message: #"{"error":"duplicate_operation"}"#) == .unknown)
     #expect(EdgeFunction.classify(status: 200, message: "operation_in_progress") == .unknown)
   }
+
+  /// AI feature switches (2026-12-14): a paused feature is a 503 that must read as "paused",
+  /// never "overloaded", and a retry must not keep the operation ID.
+  @Test func featurePausedIsPausedNotOverloaded() {
+    let paused = EdgeFunction.classify(
+      status: 503, message: #"{"error":"Tính năng AI này đang tạm dừng.","code":"feature_paused"}"#)
+    #expect(paused == .paused)
+    #expect(!paused.isBusy)
+    #expect(!paused.mayHaveCompleted)
+    #expect(EdgeFunction.classify(status: 503, message: #"{"error":"ai_unavailable"}"#) == .overloaded)
+  }
 }

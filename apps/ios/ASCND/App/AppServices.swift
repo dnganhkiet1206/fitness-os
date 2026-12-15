@@ -1767,6 +1767,13 @@ final class AppServices {
     return FeedbackInboxBook(userId: userId, remote: SupabaseFeedbackAdmin(backend: backend))
   }
 
+  /// Vận hành cho admin (Kiệt 14/12/2026): bảng tình trạng, tra cứu tài khoản, hoàn lượt AI qua RPC
+  /// `admin_user_ai` / `admin_refund_ai_call` / `admin_ops_health`. Lối vào chỉ hiện với admin.
+  func makeAdminOps(userId: String) -> AdminOpsBook? {
+    guard let backend else { return nil }
+    return AdminOpsBook(userId: userId, remote: SupabaseAdminOps(backend: backend))
+  }
+
   /// "Báo cáo của tôi" (#915, giai đoạn 2): báo cáo của chính mình qua RPC
   /// `community_my_reports()`.
   func makeMyReports(userId: String) -> MyReportsBook? {
