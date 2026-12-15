@@ -26,6 +26,15 @@ final class FeedbackCenter {
 
   var shakeEnabled: Bool { !UserDefaults.standard.bool(forKey: Self.shakeOffKey) }
 
+  /// Lắc hai lần mới mở; đang ở màn tập thì bỏ qua (Kiệt 15/12: "lắc nhẹ lúc tập thôi cũng hiện").
+  @ObservationIgnored var shakeGate = ShakeGate()
+
+  /// Máy vừa bị lắc: mở form khi công tắc bật và `shakeGate` cho phép.
+  func deviceShook(services: AppServices) {
+    guard shakeEnabled, shakeGate.shake(at: Date()) else { return }
+    open(services: services, screenshot: true)
+  }
+
   /// Mở form. `screenshot`: chụp màn đang hiện (lắc máy); hàng ở Cài đặt thì không. `metric`: "Số này
   /// sai?" trên thẻ chỉ số (Lát 2) — form mở với loại "Số sai" và gắn sẵn chỉ số + số đang hiện.
   func open(services: AppServices, screen override: String? = nil, screenshot: Bool, metric: Feedback.Metric? = nil) {

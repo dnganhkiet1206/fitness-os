@@ -253,8 +253,14 @@ public struct WorkoutView: View {
         if old == 0, new > 0, firstSessionTip != nil { Telemetry.capture(.firstSessionStarted) }
       }
       .navigationTitle(isPreview ? "" : controller.plan.templateName)
-      .onAppear { services?.watch.setWorkoutVisible(true) }
-      .onDisappear { services?.watch.setWorkoutVisible(false) }
+      .onAppear {
+        services?.watch.setWorkoutVisible(true)
+        services?.feedback.shakeGate.workoutAppeared()
+      }
+      .onDisappear {
+        services?.watch.setWorkoutVisible(false)
+        services?.feedback.shakeGate.workoutDisappeared()
+      }
       .ascndPage()
       .sheet(isPresented: $reordering) {
         ExerciseOrderSheet(
