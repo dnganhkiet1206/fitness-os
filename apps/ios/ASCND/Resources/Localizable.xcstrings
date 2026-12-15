@@ -89189,19 +89189,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Shake to send feedback"
+            "value": "Shake twice to send feedback"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lắc máy để gửi góp ý"
+            "value": "Lắc máy hai lần để gửi góp ý"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Agitar para enviar comentarios"
+            "value": "Agita dos veces para enviar comentarios"
           }
         }
       }
@@ -90996,6 +90996,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Todos los que la usen verán que está en pausa hasta que la vuelvas a encender."
+          }
+        }
+      }
+    },
+    "feedback.shake.hint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off during workouts. Turn off to stop it entirely"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không mở khi đang tập. Tắt để không mở khi lắc nữa"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se abre durante el entrenamiento. Desactívalo para que no se abra nunca"
           }
         }
       }
