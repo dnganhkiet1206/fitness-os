@@ -275,6 +275,34 @@ public struct WorkoutView: View {
         services?.feedback.shakeGate.workoutDisappeared()
       }
       .ascndPage()
+      .sheet(isPresented: $addingExercise) {
+        AddWorkoutExerciseSheet(
+          inWorkout: WorkoutFocus.exercises(controller.rows, controller.progress).map { e in
+            AddWorkoutExerciseSheet.Existing(
+              key: e.key, name: e.name, exerciseId: e.rows.first?.exerciseId, sets: e.rows.count,
+              rpe: e.rows.last?.plannedRpe ?? WorkoutPlanning.defaultRpe,
+              rest: e.rows.last.map { WorkoutDay.restSeconds($0, controller.progress) } ?? WorkoutPlanning.defaultRest)
+          },
+          library: flow?.library,
+          lastSets: { flow?.performance.last(for: $0)?.setCount }
+        ) { choice in
+          guard let key = await controller.addExercise(
+            name: choice.name, exerciseId: choice.exerciseId, sets: choice.sets, targetRpe: choice.rpe,
+            rest: choice.rest, joining: choice.joining)
+          else { return false }
+          withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { pinned = key }
+          return true
+        }
+        .presentationDetents([.large])
+      }
+      .sheet(item: $rpeTarget) { target in
+        RpeSheet(controller: controller, key: target.key)
+          .presentationDetents([.large])
+      }
+      .sheet(item: $editingGroup) { target in
+        EditExerciseSetsSheet(controller: controller, group: target.group)
+          .presentationDetents([.medium, .large])
+      }
       .sheet(isPresented: $reordering) {
         ExerciseOrderSheet(
           exercises: WorkoutFocus.exercises(controller.rows, controller.progress)
@@ -528,9 +556,17 @@ public struct WorkoutView: View {
         }
 
         if exercises.count > 1 {
-          ExerciseQueue(exercises: exercises, current: current) { key in
-            withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { pinned = key }
-          }
+          ExerciseQueue(
+            exercises: exercises, current: current,
+            onPick: { key in
+              withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { pinned = key }
+            },
+            onEdit: { key in
+              Task {
+                await flushWrites()
+                editingGroup = EditTarget(group: key)
+              }
+            })
         }
         addExerciseButton
 
@@ -634,6 +670,8 @@ public struct WorkoutView: View {
           focusedField = nil
           await flushWrites()
           await controller.toggle(row.key)
+          // "Hỏi RPE sau mỗi set" (mặc định tắt): mở màn RPE cho set vừa xong.
+          if askRpeEachSet, controller.progress.done[row.key] == true { rpeTarget = RpeTarget(key: row.key) }
         }
       } label: {
         Label(String(localized: "ws.doneSet"), systemImage: "checkmark")
@@ -1137,17 +1175,31 @@ public struct WorkoutView: View {
   /// Chữ tên bài thêm đang chờ debounce (như ô tạ / reps).
   @State private var nameTexts: [String: String] = [:]
 
-  /// "+ Bài tập khác": thêm một bài trống một hiệp, nhảy tới nó, đặt con trỏ
-  /// vào ô tên (`addExercise`, `day-plan.tsx:987`).
+  /// "+ Bài tập khác" mở sheet "Thêm bài" (Kiệt 15/12): chọn / gõ tên, rồi
+  /// số set, RPE, nghỉ. Không còn bài trống phải gõ tên trên thẻ.
+  @State private var addingExercise = false
+  /// Set đang mở màn RPE.
+  @State private var rpeTarget: RpeTarget?
+  @AppStorage(RpeSheet.askEachSetKey) private var askRpeEachSet = false
+
+  private struct RpeTarget: Identifiable {
+    let key: String
+    var id: String { key }
+  }
+  /// Bài đang mở sheet sửa set đã tập.
+  @State private var editingGroup: EditTarget?
+
+  private struct EditTarget: Identifiable {
+    let group: String
+    var id: String { group }
+  }
+
   @ViewBuilder private var addExerciseButton: some View {
     if !isPreview, controller.loaded {
       Button {
         Task {
           await flushWrites()
-          guard let id = await controller.addExercise() else { return }
-          withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { pinned = "x:\(id)" }
-          try? await Task.sleep(for: .milliseconds(250))
-          focusedField = .name(id)
+          addingExercise = true
         }
       } label: {
         Label(String(localized: "ws.addExercise"), systemImage: "plus")
@@ -1246,7 +1298,7 @@ public struct WorkoutView: View {
 
   private func rpeValue(_ row: PlannedSet) -> Int {
     controller.progress.rpe[row.key] ?? controller.progress.remotePlannedRpe[row.key]
-      ?? controller.progress.remoteUnknownRpe[row.key] ?? row.plannedRpe
+      ?? controller.progress.remoteUnknownRpe[row.key] ?? WorkoutDay.targetRpe(row, controller.progress)
   }
 
   private func rpeSourceText(_ row: PlannedSet) -> String {
@@ -1259,12 +1311,13 @@ public struct WorkoutView: View {
   }
 
   /// Chip RPE của một hàng.
+  /// Chip RPE mở màn RPE (Kiệt 15/12): đặt mục tiêu trước khi tập, chấm thực
+  /// tế sau khi tập, kể cả set đã nằm trong buổi đã lưu.
   private func rpeMenu(_ row: PlannedSet) -> some View {
-    Menu {
-      ForEach(1...10, id: \.self) { v in
-        Button("RPE \(v)") {
-          Task { await controller.setRpe(v, for: row.key) }
-        }
+    Button {
+      Task {
+        await flushWrites()
+        rpeTarget = RpeTarget(key: row.key)
       }
     } label: {
       HStack(spacing: 4) {
@@ -1281,9 +1334,11 @@ public struct WorkoutView: View {
       .foregroundStyle(DS.Color.foreground.swiftUI)
       .clipShape(Capsule())
     }
+    .buttonStyle(.plain)
     .accessibilityLabel(Text(verbatim: "RPE \(rpeValue(row)), \(rpeSourceText(row))"))
-    .disabled(controller.progress.done[row.key] != true || !controller.canEdit(row.key))
+    .disabled(!controller.canEdit(row.key) && !controller.canRemove(row.key))
   }
+
 
   /// Label nút tick: thông tin hàng + hành động (#276, #278).
   /// "Bench Press, hiệp 2 trên 3, 60 kg × 8, đã xong. Bỏ đánh dấu."
