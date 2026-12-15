@@ -406,13 +406,19 @@ struct CommunityFeedView: View {
     }
     .padding(.vertical, DS.Spacing.xs)
     .background {
-      // nền kính chỉ khi đã ghim — ở đầu trang thanh nằm trên nền như cũ
+      // Nền chỉ khi đã ghim — ở đầu trang thanh nằm trên nền như cũ. Kiệt 15/12: bỏ nhoè, nền đặc
+      // liền với lớp tối của thanh trạng thái cho đồng nhất; chỉ mép dưới tắt dần 16 pt.
       Rectangle()
-        .fill(.bar)
-        .overlay { DS.Color.background.swiftUI.opacity(0.75) }
+        .fill(DS.Color.background.swiftUI)
+        .mask(LinearGradient(
+          stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.89), .init(color: .clear, location: 1)],
+          startPoint: .top, endPoint: .bottom))
         .padding(.horizontal, -DS.Spacing.md)
         .padding(.top, -80)
+        .padding(.bottom, -16)
         .opacity(pickerPinned ? 1 : 0)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
     .sensoryFeedback(.selection, trigger: swipes)
   }
