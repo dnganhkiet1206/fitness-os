@@ -1,0 +1,327 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Thêm bài, sửa bài đã log, RPE từng set</title>
+<meta name="claude:search" content="Mock ASCND màn tập: nhận diện tên bài gõ đúng / sai chính tả khi thêm bài, hỏi số set và RPE khi thêm, sửa bài đã log, chọn RPE theo từng set.">
+<style>
+/* Mock cho Kiệt duyệt (15/12/2026). Cùng ngôn ngữ hình với màn tập (ảnh IMG_5136): nền tối, nhấn đỏ hồng. */
+:root{color-scheme:dark;--bg:#0d0d0e;--fg:#f2f0ec;--mute:#9b968f;--soft:#c9c3b9;--line:#232325;--card:#161617;--ac:#e8495d;--gr:#3ee6a4;--or:#ff9f5a;--gold:#d6b27a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 -apple-system,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1280px;margin:0 auto;padding-block:28px 48px;padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+h1{font-size:32px;line-height:1.1;letter-spacing:-.02em;margin:0 0 8px}
+h2{font-size:20px;margin:36px 0 10px}
+.lead{color:var(--soft);max-width:78ch;margin:0}
+.flow{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;padding:18px 2px 8px}
+.ph{flex:none;width:286px;scroll-snap-align:start}
+.cap{font-size:13px;color:var(--soft);margin:10px 4px 0;font-weight:600}
+.cap span{display:block;font-weight:400;color:var(--mute);margin-top:2px}
+.scr{position:relative;border-radius:38px;background:linear-gradient(#2a1d16,#0a0a0b 30%);border:1px solid #2a2a2e;padding:12px 14px 0;height:600px;overflow:hidden;display:flex;flex-direction:column;gap:10px}
+.sb{display:flex;justify-content:space-between;font-size:11px;font-weight:700;padding:2px 10px 4px}
+.nav{display:flex;justify-content:space-between;align-items:center;font-size:15px;font-weight:700;padding:0 2px}
+.nav i{width:34px;height:34px;border-radius:50%;background:#2a2624;display:grid;place-items:center;font-style:normal;font-size:13px;color:var(--soft)}
+.dim{position:absolute;inset:0;background:rgba(0,0,0,.55)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#1a1a1c;border-radius:26px 26px 0 0;border-top:1px solid #2c2c30;padding:12px 16px 22px;display:flex;flex-direction:column;gap:10px}
+.hd{display:flex;align-items:center;justify-content:center;position:relative;font-weight:800;font-size:16px}
+.hd .x{position:absolute;right:0;width:30px;height:30px;border-radius:50%;background:#2a2a2e;display:grid;place-items:center;font-size:12px;color:var(--soft)}
+.hd .back{position:absolute;left:0;font-size:13px;color:var(--ac);font-weight:700}
+.search{border-radius:14px;background:#232326;padding:10px 12px;font-size:14px;display:flex;gap:8px;align-items:center}
+.search .cur{width:2px;height:16px;background:var(--ac)}
+.lbl{font-size:11px;font-weight:700;color:var(--mute);letter-spacing:.04em;text-transform:uppercase;margin-top:2px}
+.list{border-radius:16px;background:#161617;border:1px solid #262628;overflow:hidden}
+.list div{padding:10px 12px;border-bottom:1px solid #232325;display:flex;justify-content:space-between;align-items:center;font-size:13.5px;gap:8px}
+.list div:last-child{border:0}
+.list small{color:var(--mute);font-size:11.5px}
+.list .hl{background:rgba(232,73,93,.10)}
+.banner{border-radius:16px;padding:10px 12px;font-size:12.5px;display:flex;gap:10px;align-items:flex-start}
+.banner.ok{background:rgba(62,230,164,.10);border:1px solid rgba(62,230,164,.35);color:var(--soft)}
+.banner.ask{background:rgba(255,159,90,.10);border:1px solid rgba(255,159,90,.4);color:var(--soft)}
+.banner b{color:var(--fg)}
+.ic{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:800;flex:none}
+.ok .ic{background:rgba(62,230,164,.2);color:var(--gr)}
+.ask .ic{background:rgba(255,159,90,.2);color:var(--or)}
+.btn{border-radius:999px;padding:12px;text-align:center;font-weight:700;font-size:14px;background:#232326;border:1px solid #303034}
+.btn.pri{background:var(--ac);border-color:transparent;color:#fff}
+.btn.sm{padding:8px 10px;font-size:12.5px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stepper{display:flex;align-items:center;justify-content:space-between;border-radius:16px;background:#161617;border:1px solid #262628;padding:8px 10px}
+.stepper .v{font-size:24px;font-weight:800}
+.stepper .b{width:38px;height:38px;border-radius:50%;background:#2a2a2e;display:grid;place-items:center;font-size:20px;font-weight:700}
+.rpe{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+.rpe div{border-radius:12px;padding:8px 0;text-align:center;font-size:14px;font-weight:800;background:#1d1d20;border:1px solid #2c2c30;color:var(--soft)}
+.rpe .on{background:rgba(232,73,93,.18);border-color:rgba(232,73,93,.7);color:var(--fg)}
+.rpe .no{font-size:10.5px;font-weight:700;padding-top:11px}
+.hint{font-size:11.5px;color:var(--mute);text-align:center;margin:-2px 0 0}
+.q{border-radius:20px;background:#1e1e21;border:1px solid #2c2c30;overflow:hidden}
+.q div{display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid #26262a;font-size:13px}
+.q div:last-child{border:0}
+.q .n{width:24px;height:24px;border-radius:50%;background:rgba(232,73,93,.18);color:var(--ac);display:grid;place-items:center;font-size:11px;font-weight:800;flex:none}
+.q .d{background:rgba(232,73,93,.55);color:#fff}
+.q .m{color:var(--mute)}
+.q .r{margin-left:auto;color:var(--mute);font-size:12px}
+.q .tap{background:rgba(255,255,255,.05);outline:2px solid var(--ac);outline-offset:-2px;border-radius:12px}
+.sets{border-radius:16px;background:#161617;border:1px solid #262628;overflow:hidden}
+.sets .h,.sets .s{display:grid;grid-template-columns:28px 1fr 1fr 54px 22px;gap:6px;align-items:center;padding:8px 10px;font-size:13px}
+.sets .h{font-size:10.5px;color:var(--mute);font-weight:700;border-bottom:1px solid #232325}
+.sets .s{border-bottom:1px solid #232325}
+.sets .s:last-child{border:0}
+.cell{border-radius:10px;background:#232326;padding:6px 8px;text-align:center;font-weight:700}
+.cell.edit{outline:2px solid var(--ac)}
+.pill{border-radius:999px;padding:4px 0;text-align:center;font-size:11.5px;font-weight:800;background:rgba(232,73,93,.15);color:var(--ac)}
+.pill.plan{background:#232326;color:var(--mute)}
+.tr{color:var(--mute);font-size:12px;text-align:center}
+.add{font-size:13px;color:var(--ac);font-weight:700;padding:4px 2px}
+.note{font-size:11.5px;color:var(--mute);line-height:1.45}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border-radius:999px;padding:7px 11px;font-size:12.5px;font-weight:700;background:#1e1e21;border:1px solid #2c2c30}
+.chip.rp{background:#1e1e21}
+.chip.rp small{color:var(--mute);font-weight:600;margin-left:4px}
+.seg{display:grid;grid-template-columns:1fr 1fr;border-radius:12px;background:#232326;padding:3px;font-size:12px;font-weight:700;text-align:center}
+.seg div{padding:6px;border-radius:9px;color:var(--mute)}
+.seg .on{background:#3a3a3e;color:var(--fg)}
+.scale{display:flex;flex-direction:column;gap:4px}
+.scale div{display:flex;gap:10px;align-items:center;border-radius:12px;padding:7px 10px;background:#1d1d20;border:1px solid #2a2a2e;font-size:12.5px}
+.scale b{width:22px;font-size:15px}
+.scale span{color:var(--mute)}
+.scale .on{background:rgba(232,73,93,.16);border-color:rgba(232,73,93,.6)}
+.scale .on span{color:var(--soft)}
+.tog{width:36px;height:21px;border-radius:11px;background:#3a3a3e;position:relative;flex:none;margin-left:auto}
+.tog::after{content:"";position:absolute;left:2px;top:2px;width:17px;height:17px;border-radius:50%;background:#fff}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:18px}
+.box{border:1px solid var(--line);background:var(--card);border-radius:16px;padding:16px}
+.box h3{margin:0 0 8px;font-size:15px}
+.box ul,.box ol{margin:0;padding-left:18px;color:var(--soft);font-size:14px}
+.box li{margin-bottom:4px}
+code{font-size:12.5px;color:var(--gold)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;font-size:13.5px;width:100%}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mute);font-weight:600}
+@media(max-width:600px){h1{font-size:26px}}
+</style>
+<main>
+<h1>Thêm bài, sửa bài đã log, RPE từng set</h1>
+<p class="lead">Kiệt 15/12: tên bài gõ đúng thì tự nhận, sai chính tả thì hỏi; sửa được bài đã log (thêm set, sửa số); thêm bài thì hỏi số set và RPE; nút RPE sửa được theo một cơ chế mới vì mỗi set có thể một RPE khác. Ảnh gốc cho thấy cả ba lỗi: "Cable Lateral Raise" và "upright row" mỗi bài hai lần (thêm lại bài vì không thêm set được vào bài đã xong), và một bài #11 không tên.</p>
+
+<h2>① Thêm bài: tên đúng → tự nhận, sai chính tả → hỏi</h2>
+<div class="flow">
+
+<div class="ph"><div class="scr">
+<div class="sb"><span>8:31</span><span>5G 33</span></div>
+<div class="nav"><i>⌄</i>Ngực &amp; Vai<i>•••</i></div>
+<div class="dim"></div>
+<div class="sheet">
+<div class="hd">Thêm bài<span class="x">✕</span></div>
+<div class="search">🔍 cable lateral raise<span class="cur"></span></div>
+<div class="banner ok"><span class="ic">✓</span><div><b>Cable Lateral Raise</b> đã có trong buổi này (1/1 set). Thêm set vào bài đó, không tạo bài thứ hai.</div></div>
+<div class="lbl">Bài khác</div>
+<div class="list">
+<div>Cable Lateral Raise (một tay)<small>Thư viện</small></div>
+<div>Lateral Raise<small>Thư viện</small></div>
+</div>
+<div class="btn pri">Thêm set vào Cable Lateral Raise</div>
+</div></div>
+<p class="cap">Gõ đúng tên<span>Không phân biệt hoa / thường, dấu, khoảng trắng thừa. Trùng bài trong buổi → thêm set vào bài đó. Trùng bài trong thư viện → dùng luôn bài thư viện (có ảnh, có lịch sử).</span></p>
+</div>
+
+<div class="ph"><div class="scr">
+<div class="sb"><span>8:31</span><span>5G 33</span></div>
+<div class="nav"><i>⌄</i>Ngực &amp; Vai<i>•••</i></div>
+<div class="dim"></div>
+<div class="sheet">
+<div class="hd">Thêm bài<span class="x">✕</span></div>
+<div class="search">🔍 uprigth row<span class="cur"></span></div>
+<div class="banner ask"><span class="ic">?</span><div>Có phải ý bạn là <b>Upright Row</b>?</div></div>
+<div class="two"><div class="btn pri sm">Đúng, Upright Row</div><div class="btn sm">Không, giữ “uprigth row”</div></div>
+<div class="lbl">Gần giống</div>
+<div class="list">
+<div class="hl">Upright Row<small>Trong buổi · 1/1</small></div>
+<div>Cable Upright Row<small>Thư viện</small></div>
+<div>Barbell Upright Row<small>Thư viện</small></div>
+</div>
+</div></div>
+<p class="cap">Gõ sai vài ký tự<span>Hỏi một lần, hai nút. "Không" thì tạo bài mới đúng tên đã gõ — không bao giờ tự đổi tên của người dùng.</span></p>
+</div>
+
+<div class="ph"><div class="scr">
+<div class="sb"><span>8:32</span><span>5G 33</span></div>
+<div class="nav"><i>⌄</i>Ngực &amp; Vai<i>•••</i></div>
+<div class="dim"></div>
+<div class="sheet">
+<div class="hd"><span class="back">‹ Đổi bài</span>Barbell Curl<span class="x">✕</span></div>
+<div class="lbl">Số set</div>
+<div class="stepper"><span class="b">−</span><span class="v">3</span><span class="b">+</span></div>
+<div class="lbl">RPE mục tiêu</div>
+<div class="rpe"><div class="no">Bỏ qua</div><div>6</div><div>7</div><div class="on">8</div><div>9</div><div>10</div></div>
+<p class="hint">RPE 8 · còn khoảng 2 rep nữa thì hết sức</p>
+<div class="lbl">Nghỉ</div>
+<div class="chips"><span class="chip">60s</span><span class="chip" style="border-color:var(--ac)">90s</span><span class="chip">120s</span><span class="chip">180s</span></div>
+<div class="btn pri">Thêm 3 set vào buổi</div>
+</div></div>
+<p class="cap">Hỏi số set và RPE<span>Sau khi chọn bài. Mặc định lấy lần trước của bài đó (nếu có), không thì 3 set · RPE 8 · 90s. Một chạm là thêm.</span></p>
+</div>
+
+<div class="ph"><div class="scr">
+<div class="sb"><span>8:32</span><span>5G 33</span></div>
+<div class="nav"><i>⌄</i>Ngực &amp; Vai<i>•••</i></div>
+<div class="dim"></div>
+<div class="sheet">
+<div class="hd">Thêm bài<span class="x">✕</span></div>
+<div class="search" style="color:var(--mute)">🔍 Tên bài<span class="cur"></span></div>
+<div class="lbl">Gần đây</div>
+<div class="list">
+<div>Barbell Curl<small>Hôm thứ Năm</small></div>
+<div>Cable Lateral Raise<small>Trong buổi</small></div>
+<div>Upright Row<small>Trong buổi</small></div>
+</div>
+<div class="btn pri" style="opacity:.35">Tiếp</div>
+<p class="hint">Chưa có tên thì chưa thêm được — không còn bài trống như #11.</p>
+</div></div>
+<p class="cap">Không còn bài không tên<span>Bài chỉ vào buổi khi đã có tên. Bài trống cũ (#11) vẫn hiện để người dùng gỡ hoặc đặt tên.</span></p>
+</div>
+
+</div>
+
+<h2>② Sửa bài đã log</h2>
+<div class="flow">
+
+<div class="ph"><div class="scr">
+<div class="sb"><span>8:29</span><span>5G 33</span></div>
+<div class="nav"><i>⌄</i>Ngực &amp; Vai<i>•••</i></div>
+<div class="lbl" style="padding-left:4px">In this workout</div>
+<div class="q">
+<div><span class="n d">✓</span><span class="m">Incline Dumbbell Press</span><span class="r">2/2</span></div>
+<div><span class="n d">✓</span><span class="m">Flat dumbbells press</span><span class="r">2/2</span></div>
+<div class="tap"><span class="n d">✓</span><span class="m">Dumbbell Shoulder Press</span><span class="r">2/2 ›</span></div>
+<div><span class="n d">✓</span><span class="m">Cable Lateral Raise</span><span class="r">1/1 ›</span></div>
+<div><span class="n">5</span>Barbell Curl<span class="r">1/3</span></div>
+</div>
+<p class="note" style="padding:0 4px">Bài đã xong nay có dấu ›. Chạm để mở và sửa.</p>
+</div>
+<p class="cap">Bài xong vẫn chạm được<span>Trước đây chạm bài đã xong không làm gì (chỉ bài còn set mới chọn được).</span></p>
+</div>
+
+<div class="ph"><div class="scr">
+<div class="sb"><span>8:33</span><span>5G 33</span></div>
+<div class="nav"><i>⌄</i>Ngực &amp; Vai<i>•••</i></div>
+<div class="dim"></div>
+<div class="sheet">
+<div class="hd">Dumbbell Shoulder Press<span class="x">✕</span></div>
+<div class="sets">
+<div class="h"><span>Set</span><span>lb</span><span>Rep</span><span>RPE</span><span></span></div>
+<div class="s"><span class="tr">1</span><span class="cell">40</span><span class="cell">10</span><span class="pill">8</span><span class="tr">🗑</span></div>
+<div class="s"><span class="tr">2</span><span class="cell edit">45</span><span class="cell">8</span><span class="pill">9</span><span class="tr">🗑</span></div>
+<div class="s"><span class="tr">3</span><span class="cell">45</span><span class="cell">8</span><span class="pill plan">—</span><span class="tr">○</span></div>
+</div>
+<div class="add">＋ Thêm set</div>
+<p class="note">Set 3 vừa thêm: chưa tick nên chưa tính. Tick ○ ở đây, hoặc nó thành set kế tiếp trên màn tập.</p>
+<div class="btn pri">Xong</div>
+</div></div>
+<p class="cap">Sửa số, thêm set, bỏ set<span>Sửa tạ / rep / RPE của set đã làm. Thêm set cho bài đã xong. 🗑 bỏ set (hỏi lại trước khi bỏ).</span></p>
+</div>
+
+<div class="ph"><div class="scr">
+<div class="sb"><span>9:10</span><span>5G 30</span></div>
+<div class="nav"><i>‹</i>Ngực &amp; Vai · đã lưu<i>•••</i></div>
+<div class="dim"></div>
+<div class="sheet">
+<div class="hd">Cable Lateral Raise<span class="x">✕</span></div>
+<div class="banner ask"><span class="ic">!</span><div>Buổi này đã lưu. Sửa ở đây sẽ <b>ghi lại buổi</b> (lịch sử, khối lượng, kỷ lục tính lại).</div></div>
+<div class="sets">
+<div class="h"><span>Set</span><span>lb</span><span>Rep</span><span>RPE</span><span></span></div>
+<div class="s"><span class="tr">1</span><span class="cell">15</span><span class="cell">12</span><span class="pill">8</span><span class="tr">🗑</span></div>
+<div class="s"><span class="tr">2</span><span class="cell edit">15</span><span class="cell edit">12</span><span class="pill">9</span><span class="tr">🗑</span></div>
+</div>
+<div class="add">＋ Thêm set (quên log)</div>
+<div class="btn pri">Lưu lại buổi</div>
+</div></div>
+<p class="cap">Cả sau khi đã chốt buổi<span>Dùng đường ghi lại buổi qua outbox đã có (nối thêm / gỡ set, #296 #398): chạy cả offline.</span></p>
+</div>
+
+</div>
+
+<h2>③ RPE theo từng set</h2>
+<div class="flow">
+
+<div class="ph"><div class="scr">
+<div class="sb"><span>8:29</span><span>5G 33</span></div>
+<div class="nav"><i>⌄</i>Ngực &amp; Vai<i>•••</i></div>
+<div class="card" style="border-radius:22px;background:#1e1e21;border:1px solid #2c2c30;padding:12px;display:flex;flex-direction:column;gap:10px">
+<div style="font-size:12px;color:var(--mute);font-weight:700">BARBELL CURL · SET 2/3</div>
+<div class="two"><div class="cell" style="padding:14px;font-size:22px">60 lb</div><div class="cell" style="padding:14px;font-size:22px">10</div></div>
+<div class="chips"><span class="chip">⏱ 90s</span><span class="chip rp" style="outline:2px solid var(--ac)">RPE 8<small>mục tiêu</small></span><span class="chip">Warm-up</span></div>
+<div class="btn pri">✓ Log set</div>
+</div>
+<p class="note" style="padding:0 4px">Chip RPE nay chạm được cả trước khi log (đặt mục tiêu) lẫn sau (ghi thực tế).</p>
+</div>
+<p class="cap">Chip RPE trên thẻ set<span>Ảnh gốc: "RPE 7 Planned" chỉ để xem.</span></p>
+</div>
+
+<div class="ph"><div class="scr">
+<div class="sb"><span>8:34</span><span>5G 33</span></div>
+<div class="nav"><i>⌄</i>Ngực &amp; Vai<i>•••</i></div>
+<div class="dim"></div>
+<div class="sheet">
+<div class="hd">RPE · Barbell Curl<span class="x">✕</span></div>
+<div class="seg"><div class="on">Set 2 (đang làm)</div><div>Mọi set</div></div>
+<div class="scale">
+<div><b>10</b><span>Hết sức, không thêm được rep</span></div>
+<div><b>9</b><span>Còn 1 rep</span></div>
+<div class="on"><b>8</b><span>Còn 2 rep</span></div>
+<div><b>7</b><span>Còn 3 rep, tốc độ vẫn nhanh</span></div>
+<div><b>6</b><span>Còn 4+ rep, nhẹ</span></div>
+</div>
+<div class="row" style="display:flex;align-items:center;font-size:12.5px;color:var(--soft);gap:8px">Hỏi RPE sau mỗi set<span class="tog"></span></div>
+<div class="btn pri">Xong</div>
+</div></div>
+<p class="cap">Một bảng, có lời giải thích<span>"Set này" hay "Mọi set" của bài. Mỗi mức có câu "còn mấy rep" để chọn đúng. Bật "Hỏi sau mỗi set" thì bảng này tự hiện lúc bắt đầu nghỉ.</span></p>
+</div>
+
+<div class="ph"><div class="scr">
+<div class="sb"><span>8:36</span><span>5G 33</span></div>
+<div class="nav"><i>⌄</i>Ngực &amp; Vai<i>•••</i></div>
+<div class="dim"></div>
+<div class="sheet">
+<div class="hd">RPE · Barbell Curl<span class="x">✕</span></div>
+<div class="seg"><div>Set 2 (đang làm)</div><div class="on">Mọi set</div></div>
+<div class="sets">
+<div class="h" style="grid-template-columns:28px 1fr 1fr 1fr"><span>Set</span><span>Mục tiêu</span><span>Thực tế</span><span></span></div>
+<div class="s" style="grid-template-columns:28px 1fr 1fr 1fr"><span class="tr">1</span><span class="pill plan">8</span><span class="pill">8</span><span class="tr">✓</span></div>
+<div class="s" style="grid-template-columns:28px 1fr 1fr 1fr"><span class="tr">2</span><span class="pill plan">8</span><span class="pill">9</span><span class="tr">✓</span></div>
+<div class="s" style="grid-template-columns:28px 1fr 1fr 1fr"><span class="tr">3</span><span class="pill plan">9</span><span class="pill plan">—</span><span class="tr">○</span></div>
+</div>
+<p class="note">Mục tiêu đặt trước khi làm; thực tế ghi sau khi làm. Chạm một ô để đổi. Koa so hai cột để chỉnh tạ buổi sau.</p>
+<div class="btn pri">Xong</div>
+</div></div>
+<p class="cap">Mỗi set một RPE<span>Tách "mục tiêu" và "thực tế" — đúng cái app đã lưu riêng (<code>rpe</code> / <code>rpeActual</code>), nay hiện ra.</span></p>
+</div>
+
+</div>
+
+<h2>Dữ liệu và an toàn</h2>
+<div class="grid2">
+<div class="box"><h3>Nhận diện tên</h3><ul>
+<li>Chuẩn hoá: chữ thường, bỏ dấu, gộp khoảng trắng, bỏ ký tự lạ. "Cable  lateral raise" = "Cable Lateral Raise".</li>
+<li>Sai chính tả: dùng lại <code>ExerciseSearch</code> (đang tìm bài trong thư viện), ngưỡng chặt: tối đa 1 lỗi với tên ≤ 8 chữ, 2 lỗi với tên dài hơn.</li>
+<li>Tìm trong: các bài trong buổi + thư viện bài tập + bài người dùng đã tự đặt tên trước đây.</li>
+<li>Không bao giờ tự đổi tên khi chưa hỏi.</li>
+</ul></div>
+<div class="box"><h3>Sửa bài đã log</h3><ul>
+<li>Trong buổi: sửa thẳng, như ô tạ / rep đang có.</li>
+<li>Sau khi chốt: ghi lại cả buổi qua outbox (đã có cho nối thêm và gỡ set) — chạy offline, không mất dữ liệu.</li>
+<li>Bỏ set: hỏi lại trước; hoàn tác được như gỡ set hiện nay.</li>
+<li>Không xoá vĩnh viễn buổi nào.</li>
+</ul></div>
+<div class="box"><h3>Không đổi</h3><ul>
+<li>Không migration: RPE từng set, mục tiêu / thực tế, số set đã có chỗ lưu.</li>
+<li>Kế hoạch tuần, mẫu buổi tập: không đổi.</li>
+<li>Màn nghỉ Koa: không đổi (trừ khi bật "Hỏi RPE sau mỗi set").</li>
+</ul></div>
+</div>
+
+<h2>Câu hỏi cho Kiệt</h2>
+<div class="scroll"><table>
+<tr><th>#</th><th>Câu hỏi</th><th>Đề xuất</th></tr>
+<tr><td>1</td><td>Gõ đúng tên một bài <b>đã có trong buổi</b>: gộp (thêm set vào bài đó) hay vẫn tạo bài riêng?</td><td>Gộp</td></tr>
+<tr><td>2</td><td>RPE: số nguyên 6–10, hay có nửa bậc (7.5, 8.5)?</td><td>Số nguyên (nhanh, đủ dùng); nửa bậc làm sau nếu cần</td></tr>
+<tr><td>3</td><td>Sửa bài sau khi đã chốt buổi?</td><td>Có, ghi lại buổi</td></tr>
+<tr><td>4</td><td>"Hỏi RPE sau mỗi set" mặc định bật hay tắt?</td><td>Tắt (ít chạm nhất)</td></tr>
+</table></div>
+</main>

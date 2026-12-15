@@ -557,9 +557,11 @@ struct MuscleGrid: View {
 
   var body: some View {
     let counts = MuscleGroup.counts(library.exercises)
-    let loads = MuscleWeek.loads(
-      insights?.performances ?? [], library: library.exercises,
-      today: LocalDate(SystemWallClock().nowMillis(), in: .current))
+    let today = LocalDate(SystemWallClock().nowMillis(), in: .current)
+    let performances = insights?.performances ?? []
+    let loads = MuscleWeek.loads(performances, library: library.exercises, today: today)
+    // Tổng thật (Kiệt 15/12): không cộng theo nhóm — bài nhiều nhóm bị đếm lặp, bài gõ tay bị bỏ.
+    let total = MuscleWeek.totalSets(performances, today: today)
     let filled = MuscleGroup.tileOrder.filter { (counts[$0] ?? 0) > 0 }
     let empty = MuscleGroup.tileOrder.filter { (counts[$0] ?? 0) == 0 }
     let chips = MuscleWeek.restFirst(filled, loads: loads) + empty
@@ -568,7 +570,7 @@ struct MuscleGrid: View {
         .font(DS.TextStyle.headline)
         .padding(.horizontal, 4)
         .accessibilityAddTraits(.isHeader)
-      map(loads)
+      map(loads, total: total)
       ScrollView(.horizontal, showsIndicators: false) {
         HStack(spacing: DS.Spacing.sm) {
           ForEach(chips, id: \.self) { g in
@@ -595,8 +597,7 @@ struct MuscleGrid: View {
   }
 
   /// Hai hình trước / sau; chạm vào cơ nào mở nhóm ấy.
-  private func map(_ loads: [MuscleGroup: MuscleWeek.Load]) -> some View {
-    let total = loads.values.reduce(0) { $0 + $1.sets }
+  private func map(_ loads: [MuscleGroup: MuscleWeek.Load], total: Int) -> some View {
     let trained = loads.values.filter { $0.sets > 0 }.count
     return VStack(spacing: DS.Spacing.sm) {
       HStack(spacing: DS.Spacing.lg) {

@@ -543,6 +543,26 @@ public final class WorkoutSessionController {
     return await persist()
   }
 
+  /// Sets (or clears, with `nil`) the target RPE of sets not done yet. Done or
+  /// locked keys are skipped. Returns how many sets changed.
+  ///
+  /// RPE mục tiêu chỉ cho set chưa tập; set đã tập thì chấm RPE thực tế
+  /// (`setRpe` / `editLoggedSet`). Về đúng kế hoạch thì bỏ khoá.
+  @discardableResult
+  public func setTargetRpe(_ value: Int?, for keys: [String]) async -> Int {
+    if let value, !(1...10).contains(value) { return 0 }
+    var changed = 0
+    for key in keys {
+      guard editable(key), let row = row(key), progress.done[key] != true else { continue }
+      let next = value == row.plannedRpe ? nil : value
+      guard progress.targetRpe[key] != next else { continue }
+      progress.targetRpe[key] = next
+      changed += 1
+    }
+    guard changed > 0 else { return 0 }
+    return await persist() ? changed : 0
+  }
+
   /// Chốt buổi. Trả tổng kết khi hàng outbox ĐÃ bền — không sớm hơn.
   /// Gọi lại sau khi đã chốt trả lại đúng tổng kết cũ, không ghi gì thêm.
   public func finish(toKg: ((Double) -> Double)? = nil) async throws(FinishRefusal) -> WorkoutSummary {
@@ -697,6 +717,68 @@ public final class WorkoutSessionController {
     return await persist() ? id : nil
   }
 
+  /// Adds a named exercise chosen in the "Add exercise" sheet, or adds sets to
+  /// one already in the workout when `joining` names its group key
+  /// (`WorkoutFocus.exerciseKey`). Returns the key to pin, or `nil` if refused.
+  ///
+  /// Kiệt 15/12: gõ trùng một bài đã có trong buổi thì gộp, thêm set — không
+  /// hiện hai bài cùng tên. Bài thêm đã có thì tăng số set của nó; bài theo kế
+  /// hoạch thì thêm một bài thêm "nhập" vào nhóm của nó (`AdHocExercise.joins`).
+  /// Số set kẹp [1, 20] cho cả nhóm.
+  @discardableResult
+  public func addExercise(
+    name: String, exerciseId: String? = nil, sets: Int, targetRpe: Int? = nil, rest: Int? = nil,
+    joining: String? = nil
+  ) async -> String? {
+    let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard loaded, !finishing, !trimmed.isEmpty else { return nil }
+    let rpe = targetRpe.map { min(10, max(1, $0)) }
+    if let joining {
+      let existing = rows.filter { WorkoutFocus.exerciseKey($0) == joining }
+      guard !existing.isEmpty else { return nil }
+      let room = WorkoutPlanning.maxSets - existing.count
+      guard room > 0 else { return nil }
+      let count = min(room, max(1, sets))
+      if joining.hasPrefix("x:"), let i = progress.extra.firstIndex(where: { "x:\($0.id)" == joining }) {
+        progress.extra[i].sets += count
+      } else {
+        let first = existing[0]
+        progress.extra.append(AdHocExercise(
+          id: makeId(), name: first.exerciseName, sets: count, exerciseId: first.exerciseId,
+          targetRpe: rpe ?? existing.last?.plannedRpe, rest: rest ?? existing.last?.plannedRest, joins: joining))
+      }
+      return await persist() ? joining : nil
+    }
+    let id = makeId()
+    progress.extra.append(AdHocExercise(
+      id: id, name: trimmed, sets: min(WorkoutPlanning.maxSets, max(1, sets)), exerciseId: exerciseId,
+      targetRpe: rpe, rest: rest))
+    return await persist() ? "x:\(id)" : nil
+  }
+
+  /// Adds one set to an exercise that was forgotten, copying the last set's
+  /// weight and reps, and ticks it. After the session was saved the new set is
+  /// pending until `append` writes it. Returns the new row key.
+  ///
+  /// Sửa bài đã tập (Kiệt 15/12): quên thêm set thì thêm, không phải tập lại.
+  @discardableResult
+  public func addSetCopying(to group: String) async -> String? {
+    let before = rows.filter { WorkoutFocus.exerciseKey($0) == group }
+    guard let last = before.last,
+      await addExercise(name: last.exerciseName, sets: 1, joining: group) != nil,
+      let added = rows.last(where: { WorkoutFocus.exerciseKey($0) == group && !before.contains($0) })
+    else { return nil }
+    let p = performed(last)
+    // Cùng số kg với set trước, không qua chữ (lb "132.3" không thành 60.01 kg).
+    let text = progress.weightText[last.key] ?? (p.weightKg > 0 ? weightUnit.seed(p.weightKg) : "")
+    progress.weightText[added.key] = text
+    if p.weightKg > 0 { progress.remoteWeight[added.key] = RemoteWeight(text: text, kg: p.weightKg) }
+    progress.repsText[added.key] = progress.repsText[last.key] ?? (p.durationSec.map { "\($0)s" } ?? String(p.reps))
+    progress.rest[added.key] = progress.rest[last.key]
+    guard await persist() else { return nil }
+    return await toggle(added.key) ? added.key : nil
+  }
+
   /// Đổi tên bài thêm. Bị từ chối khi bài đã có set nằm trong buổi đã chốt —
   /// xem `adHocLocked`.
   @discardableResult
@@ -715,6 +797,10 @@ public final class WorkoutSessionController {
     guard loaded, !finishing, let i = progress.extra.firstIndex(where: { $0.id == id }),
       progress.extra[i].sets < WorkoutPlanning.maxSets
     else { return false }
+    // Bài nhập vào bài khác: trần 20 tính cho cả nhóm.
+    if let group = progress.extra[i].joins,
+      rows.filter({ WorkoutFocus.exerciseKey($0) == group }).count >= WorkoutPlanning.maxSets
+    { return false }
     progress.extra[i].sets += 1
     return await persist()
   }
@@ -732,6 +818,7 @@ public final class WorkoutSessionController {
       progress.rpeActual[k] = nil
       progress.remotePlannedRpe[k] = nil
       progress.remoteUnknownRpe[k] = nil
+      progress.targetRpe[k] = nil
       progress.rest[k] = nil
       progress.weightText[k] = nil
       progress.repsText[k] = nil
@@ -801,6 +888,53 @@ public final class WorkoutSessionController {
       deletedSession: outcome.record == nil)
   }
 
+  /// Corrects a set that is already in the saved session: new weight text,
+  /// reps text and/or actual RPE. The whole session row is rewritten through the
+  /// outbox, like `removeLoggedSet`, with the previous values as the merge base
+  /// so other devices' sets are not overwritten. On failure nothing changes.
+  ///
+  /// Kiệt 15/12: "cho phép sửa các bài đã log" — quên hay gõ sai sau khi lưu
+  /// buổi vẫn sửa được. `nil` = giữ nguyên trường ấy.
+  @discardableResult
+  public func editLoggedSet(
+    _ key: String, weightText: String? = nil, repsText: String? = nil, rpe: Int? = nil,
+    toKg: ((Double) -> Double)? = nil
+  ) async throws(RemoveRefusal) -> Bool {
+    let toKg = toKg ?? weightUnit.toKg
+    guard loaded else { throw .loading }
+    guard !finishing else { throw .inProgress }
+    guard let sessionId = loggedSessionId, loggedKeys.contains(key), row(key) != nil else { throw .notLogged }
+    if let rpe, !(1...10).contains(rpe) { return false }
+    let old = progress
+    if let weightText {
+      let clean = NumberInput.decimal(weightText)
+      if progress.weightText[key] != clean || progress.remoteWeight[key]?.text != clean {
+        progress.weightText[key] = clean
+        progress.remoteWeight[key] = nil
+      }
+    }
+    if let repsText { progress.repsText[key] = repsText }
+    if let rpe {
+      progress.rpe[key] = rpe
+      progress.rpeActual[key] = true
+      progress.remotePlannedRpe[key] = nil
+      progress.remoteUnknownRpe[key] = nil
+    }
+    guard progress != old else { return false }
+    let outcome: Revised
+    do throws(RevisionFailure) {
+      outcome = try await revise(sessionId: sessionId, keys: loggedKeys, pr: loggedPR, toKg: toKg, basis: old)
+    } catch {
+      progress = old
+      switch error {
+      case .alreadyLogged: throw .expired
+      case .storage(let e): throw .storage(e)
+      }
+    }
+    summary = outcome.record.map { WorkoutSummary($0, records: []) }
+    return true
+  }
+
   /// Hoàn tác một lần gỡ trong cửa sổ 8 giây: set trở lại buổi, hàng được ghi
   /// lại (dựng lại nếu đã bị xoá).
   public func undo(_ removal: Removal, toKg: ((Double) -> Double)? = nil) async throws(RemoveRefusal) {
@@ -848,7 +982,7 @@ public final class WorkoutSessionController {
   /// thời gian, qua outbox — một giao dịch với trạng thái ngày. Không còn set
   /// nào → hàng outbox xoá buổi.
   private func revise(
-    sessionId: String, keys: Set<String>, pr: Bool, toKg: (Double) -> Double
+    sessionId: String, keys: Set<String>, pr: Bool, toKg: (Double) -> Double, basis: DayProgress? = nil
   ) async throws(RevisionFailure) -> Revised {
     let kept = rows.filter { keys.contains($0.key) && progress.done[$0.key] == true }
     let stamp = loggedAt ?? clock.nowMillis()
@@ -863,7 +997,9 @@ public final class WorkoutSessionController {
     // lại từ `loggedKeys` ra đúng mảng đã gửi (gỡ set đã bỏ tick hàng ấy trước
     // khi gọi vào đây, nên đặt lại "đã làm" cho mọi hàng đã ghi). Writer gộp
     // phần thay đổi lên hàng server lúc gửi, không đè set máy khác (#523 P1).
-    var before = progress
+    // `basis`: tiến độ TRƯỚC khi sửa một set đã ghi (`editLoggedSet`) — mảng
+    // đã gửi tính từ đó, không từ số vừa sửa.
+    var before = basis ?? progress
     for k in loggedKeys { before.done[k] = true }
     let base = WorkoutSessionRecord(
       id: sessionId, userId: userId, dateTime: stamp, templateId: recordTemplateId,

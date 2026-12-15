@@ -207,7 +207,8 @@ extension WorkoutDay {
       return SessionSet(
         exerciseId: r.exerciseId ?? "", exerciseName: r.exerciseName, weightKg: p.weightKg,
         reps: p.reps,
-        rpe: progress.rpe[r.key] ?? progress.remotePlannedRpe[r.key] ?? progress.remoteUnknownRpe[r.key] ?? r.plannedRpe,
+        rpe: progress.rpe[r.key] ?? progress.remotePlannedRpe[r.key] ?? progress.remoteUnknownRpe[r.key]
+          ?? WorkoutDay.targetRpe(r, progress),
         rpeIsActual: progress.rpeActual[r.key] == true,
         rpeIsKnown: progress.remoteUnknownRpe[r.key] == nil
           && (progress.rpe[r.key] == nil || progress.rpeActual[r.key] == true),

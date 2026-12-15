@@ -50,7 +50,7 @@ extension View {
   }
 }
 
-private struct StatusBarScrim: ViewModifier {
+struct StatusBarScrim: ViewModifier {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
   @Environment(\.colorScheme) private var scheme
@@ -111,6 +111,43 @@ private struct StatusBarScrim: ViewModifier {
         .allowsHitTesting(false)
         .accessibilityHidden(true)
       }
+  }
+}
+
+/// Kính mép trên cho hàng nút ghim (Performance, Kiệt 15/12: "lớp che bằng kính như Tổng kết
+/// tuần"): nhoè tăng dần về phía trên như mép cuộn của thanh điều hướng iOS 26, cộng một lớp tô
+/// màu nền mờ dần — nội dung cuộn bên dưới chìm vào kính thay vì lộ rõ qua khe giữa các nút.
+/// `solidUntil`: tỉ lệ chiều cao mà kính còn đặc (đáy hàng nút); dưới đó tắt dần tới đáy.
+/// Reduce Transparency → nền đặc.
+struct EdgeGlass: View {
+  var solidUntil: CGFloat = 0.85
+  @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+  @Environment(\.colorScheme) private var scheme
+
+  var body: some View {
+    Group {
+      if reduceTransparency {
+        Rectangle().fill(DS.Color.background.swiftUI)
+          .mask(StatusBarScrim.fade(solidUntil: solidUntil, clearAt: 1))
+      } else {
+        ZStack {
+          // Ba lớp nhoè dừng ở ba độ sâu: trên cùng nhoè mạnh, xuống dưới nhẹ dần rồi hết.
+          ForEach(0..<3, id: \.self) { i in
+            PureBlur(scheme: scheme)
+              .mask(StatusBarScrim.fade(
+                solidUntil: solidUntil * [0.6, 0.85, 1][i], clearAt: [0.8, 0.92, 1][i]))
+          }
+          LinearGradient(
+            stops: [
+              .init(color: DS.Color.background.swiftUI.opacity(scheme == .dark ? 0.78 : 0.6), location: 0),
+              .init(color: DS.Color.background.swiftUI.opacity(scheme == .dark ? 0.55 : 0.4), location: solidUntil),
+              .init(color: .clear, location: 1),
+            ], startPoint: .top, endPoint: .bottom)
+        }
+      }
+    }
+    .allowsHitTesting(false)
+    .accessibilityHidden(true)
   }
 }
 

@@ -292,6 +292,9 @@ struct ExerciseQueue: View {
   let exercises: [WorkoutFocus.Exercise]
   let current: String?
   let onPick: (String) -> Void
+  /// Sửa set đã tập (Kiệt 15/12): bài xong chạm để sửa; bài đang tập thì
+  /// giữ lâu. `nil` = chỉ đọc như trước.
+  var onEdit: ((String) -> Void)?
 
   var body: some View {
     VStack(alignment: .leading, spacing: DS.Spacing.sm) {
@@ -312,7 +315,10 @@ struct ExerciseQueue: View {
 
   private func row(_ i: Int, _ ex: WorkoutFocus.Exercise) -> some View {
     let isCurrent = ex.key == current
-    return Button { onPick(ex.key) } label: {
+    let edits = ex.isComplete && onEdit != nil
+    return Button {
+      if edits { onEdit?(ex.key) } else { onPick(ex.key) }
+    } label: {
       HStack(spacing: 12) {
         ZStack {
           Circle().fill(ex.isComplete ? accent : accent.opacity(isCurrent ? 0.16 : 0.08))
@@ -339,6 +345,11 @@ struct ExerciseQueue: View {
             .font(.caption2)
             .foregroundStyle(accent)
             .accessibilityHidden(true)
+        } else if edits {
+          Image(systemName: "pencil")
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+            .accessibilityHidden(true)
         }
       }
       .padding(.horizontal, DS.Spacing.md)
@@ -346,7 +357,17 @@ struct ExerciseQueue: View {
       .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
-    .disabled(ex.isComplete)
+    .disabled(ex.isComplete && onEdit == nil)
+    .contextMenu {
+      if let onEdit, ex.done > 0 {
+        Button {
+          onEdit(ex.key)
+        } label: {
+          Label(String(localized: "ws.edit.menu"), systemImage: "pencil")
+        }
+      }
+    }
+    .accessibilityHint(edits ? Text(String(localized: "ws.edit.hint")) : Text(verbatim: ""))
     .accessibilityAddTraits(isCurrent ? .isSelected : [])
     .accessibilityValue(Text(verbatim: "\(ex.done)/\(ex.total)"))
   }

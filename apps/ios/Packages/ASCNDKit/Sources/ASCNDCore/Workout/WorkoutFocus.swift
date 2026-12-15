@@ -28,7 +28,7 @@ public enum WorkoutFocus {
   /// Bài thêm trong buổi theo id của nó (tên còn trống / trùng tên bài kế
   /// hoạch thì vẫn là một bài riêng); bài kế hoạch theo id, thiếu thì tên.
   public static func exerciseKey(_ row: PlannedSet) -> String {
-    row.adHoc.map { "x:\($0)" } ?? row.exerciseId ?? row.exerciseName
+    row.group ?? row.adHoc.map { "x:\($0)" } ?? row.exerciseId ?? row.exerciseName
   }
 
   /// Gom hàng theo bài, giữ thứ tự xuất hiện đầu tiên.

@@ -26,13 +26,15 @@ import Testing
     d.lineOf = { _ in "Koa says hi" }
     d.tapped(.belly)
     try await Self.waitUntil { d.tapTalks >= 1 }
+    // Câu đầu phải ra hẳn rồi mới chạm lần hai; nếu không, cú sau huỷ cú trước và test đếm sai (CI chậm).
+    try #require(d.tapTalks == 1)
     d.tapped(.nose)
     try await Self.waitUntil { d.tapTalks >= 2 }
     #expect(d.tapTalks == 2)
   }
 
-  /// Chờ điều kiện đúng, tối đa `timeout` (CI chậm, KOA-T48 #986).
-  private static func waitUntil(timeout: Duration = .seconds(3), _ done: () -> Bool) async throws {
+  /// Chờ điều kiện đúng, tối đa `timeout` (CI chậm, KOA-T48 #986; 3 s vẫn hụt trên #1134/#1137 nên 10 s).
+  private static func waitUntil(timeout: Duration = .seconds(10), _ done: () -> Bool) async throws {
     let end = ContinuousClock.now + timeout
     while !done(), ContinuousClock.now < end { try await Task.sleep(for: .milliseconds(20)) }
   }
@@ -51,7 +53,8 @@ import Testing
     let start = ContinuousClock.now
     let idle = await KoaReactionGate.waitIdle(lead: .zero, poll: .milliseconds(10), timeout: .milliseconds(100)) { true }
     #expect(!idle)
-    #expect(ContinuousClock.now - start < .seconds(2))
+    // Chỉ cần thấy hộp không bị giữ tới mức 60 s; máy CI chậm từng mất 2,7 s cho hạn 100 ms (#1137).
+    #expect(ContinuousClock.now - start < .seconds(10))
   }
 
   @Test func waitIdleStopsWhenCancelled() async {
