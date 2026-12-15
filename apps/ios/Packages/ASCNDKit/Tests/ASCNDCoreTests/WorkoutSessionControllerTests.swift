@@ -798,6 +798,54 @@ struct RemoveLoggedSetTests {
     #expect(c.summary?.completedSets == 1)
   }
 
+  /// Sửa set đã lưu (Kiệt 15/12): ghi lại cả buổi, mảng gốc là số CŨ để
+  /// writer chỉ áp phần đổi; mở lại vẫn thấy số mới.
+  @Test func editingALoggedSetRewritesTheSessionFromTheOldValues() async throws {
+    let store = InMemoryWorkoutStore()
+    let c = await controller(store)
+    await c.toggle("b1")
+    await c.toggle("b2")
+    let first = try await c.finish()
+    #expect(!c.canEdit("b1"), "ô thường vẫn khoá")
+    #expect(try await c.editLoggedSet("b1", weightText: "62,5", repsText: "6", rpe: 9))
+    let outbox = await store.outbox
+    #expect(outbox.map(\.id) == [first.sessionId, "\(first.sessionId)@r1"])
+    #expect(outbox[1].base == outbox[0].payload["sets"], "gốc là số đã gửi")
+    guard case .array(let after)? = outbox[1].payload["sets"] else { Issue.record("no sets"); return }
+    #expect(after.first?["weight"] == .number(62.5))
+    #expect(after.first?["reps"] == .number(6))
+    #expect(c.progress.rpeActual["b1"] == true && c.progress.rpe["b1"] == 9)
+    #expect(c.loggedKeys == ["b1", "b2"])
+    #expect(try await c.editLoggedSet("b1", weightText: "62.5") == false, "không đổi gì thì không ghi")
+    #expect(await store.outbox.count == 2)
+    await #expect(throws: WorkoutSessionController.RemoveRefusal.notLogged) {
+      try await c.editLoggedSet("p1", repsText: "3")
+    }
+    let again = await controller(store)
+    #expect(again.progress.weightText["b1"] == "62.5")
+    #expect(again.performed(bench1).reps == 6)
+  }
+
+  /// Quên một set: thêm set chép tạ / rep set cuối, đã tick; sau khi lưu buổi
+  /// thì nối thêm vào đúng bài.
+  @Test func forgottenSetCopiesTheLastAndAppends() async throws {
+    let store = InMemoryWorkoutStore()
+    let c = await controller(store)
+    await c.setWeightText("70", for: "b2")
+    await c.toggle("b1")
+    await c.toggle("b2")
+    let first = try await c.finish()
+    let key = try #require(await c.addSetCopying(to: "ex-bench"))
+    #expect(c.progress.done[key] == true)
+    #expect(c.performed(try #require(c.rows.first { $0.key == key })).weightKg == 70)
+    #expect(c.rows.filter { WorkoutFocus.exerciseKey($0) == "ex-bench" }.count == 3)
+    _ = try await c.append()
+    let last = try #require(await store.outbox.last)
+    #expect(last.id.hasPrefix(first.sessionId))
+    #expect(sets(last) == 3)
+    #expect(c.loggedKeys.contains(key))
+  }
+
   /// Gỡ set cuối cùng → xoá cả hàng (RS-3a).
   @Test func removingTheLastSetDeletesTheSession() async throws {
     let store = InMemoryWorkoutStore()

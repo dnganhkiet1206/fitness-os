@@ -276,6 +276,10 @@ public struct WorkoutView: View {
         }
         .presentationDetents([.large])
       }
+      .sheet(item: $editingGroup) { target in
+        EditExerciseSetsSheet(controller: controller, group: target.group)
+          .presentationDetents([.medium, .large])
+      }
       .sheet(isPresented: $reordering) {
         ExerciseOrderSheet(
           exercises: WorkoutFocus.exercises(controller.rows, controller.progress)
@@ -535,9 +539,17 @@ public struct WorkoutView: View {
         }
 
         if exercises.count > 1 {
-          ExerciseQueue(exercises: exercises, current: current) { key in
-            withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { pinned = key }
-          }
+          ExerciseQueue(
+            exercises: exercises, current: current,
+            onPick: { key in
+              withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { pinned = key }
+            },
+            onEdit: { key in
+              Task {
+                await flushWrites()
+                editingGroup = EditTarget(group: key)
+              }
+            })
         }
         addExerciseButton
 
@@ -1147,6 +1159,13 @@ public struct WorkoutView: View {
   /// "+ Bài tập khác" mở sheet "Thêm bài" (Kiệt 15/12): chọn / gõ tên, rồi
   /// số set, RPE, nghỉ. Không còn bài trống phải gõ tên trên thẻ.
   @State private var addingExercise = false
+  /// Bài đang mở sheet sửa set đã tập.
+  @State private var editingGroup: EditTarget?
+
+  private struct EditTarget: Identifiable {
+    let group: String
+    var id: String { group }
+  }
 
   @ViewBuilder private var addExerciseButton: some View {
     if !isPreview, controller.loaded {
