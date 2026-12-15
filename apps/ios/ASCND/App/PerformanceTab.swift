@@ -303,24 +303,23 @@ struct PerformanceSwitcher: View {
         }
       }
       .padding(.top, DS.Spacing.xs)
-      // Ghim ở đầu khi cuộn (Kiệt 03/12): khi đã ghim, nền giấy mờ dần sau hàng nút và thanh trạng
-      // thái để chữ cuộn bên dưới không lộ qua khe giữa các giọt kính.
+      // Ghim ở đầu khi cuộn (Kiệt 03/12): khi đã ghim, một lớp kính sau hàng nút và thanh trạng
+      // thái để chữ cuộn bên dưới không lộ qua khe giữa các giọt kính. Kiệt 15/12: lớp nền đặc cũ
+      // nhạt dần ngay giữa hàng nút ("Done today" lộ giữa các nút) → kính như mép trên của Tổng
+      // kết tuần, đặc tới đáy hàng nút rồi mới tắt dần.
       .onGeometryChange(for: Bool.self) { $0.frame(in: .global).minY < 110 } action: { now in
         withAnimation(DSMotion.animation(DSMotion.scrim, reduceMotion: reduceMotion)) { pinned = now }
       }
       .background {
         if pinned {
-          Rectangle()
-            .fill(DS.Color.background.swiftUI)
-            .mask(LinearGradient(
-              stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.7), .init(color: .clear, location: 1)],
-              startPoint: .top, endPoint: .bottom))
-            .padding(.horizontal, -DS.Spacing.md)
-            .padding(.top, -120)
-            .padding(.bottom, -18)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
-            .transition(.opacity)
+          GeometryReader { g in
+            // 120 pt phía trên phủ thanh trạng thái; 28 pt phía dưới là mép tắt dần.
+            let total = g.size.height + 120 + 28
+            EdgeGlass(solidUntil: (g.size.height + 120) / max(total, 1))
+              .frame(width: g.size.width + DS.Spacing.md * 2, height: total)
+              .offset(x: -DS.Spacing.md, y: -120)
+          }
+          .transition(.opacity)
         }
       }
       // Gắn thẳng lên hàng nút: `accessibilityHidden` của cả trang có thể không ăn qua

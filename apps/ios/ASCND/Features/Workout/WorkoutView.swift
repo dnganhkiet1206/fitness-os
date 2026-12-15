@@ -146,6 +146,19 @@ public struct WorkoutView: View {
       .accessibilityHidden(showsRestScreen)
       .overlay { restScreen }
       .onChange(of: restTimer == nil) { _, none in if none { restMinimized = false } }
+      // Đóng quãng nghỉ đã hết, mỗi giây, ở MỌI kiểu hiện nghỉ (Kiệt 15/12: thu nhỏ màn nghỉ Koa rồi
+      // mở lại app thì dải "Nghỉ" đứng yên, không sang set kế — trước đây chỉ màn Koa phủ kín và thẻ
+      // vòng tính giờ gọi `onSettleRest`, dải thu nhỏ và chế độ bảng thì không). Về tiền cảnh: đóng ngay.
+      .task(id: restTimer) {
+        guard restTimer != nil, !isPreview else { return }
+        while !Task.isCancelled {
+          onSettleRest()
+          try? await Task.sleep(for: .seconds(1))
+        }
+      }
+      .onChange(of: scenePhase) { _, phase in
+        if phase == .active, restTimer != nil { onSettleRest() }
+      }
   }
 
   /// Ba thẻ số dưới Koa ở màn nghỉ: mức tạ (hay giây giữ), reps, so với lần trước (mức tạ tốt nhất buổi trước).
@@ -253,8 +266,14 @@ public struct WorkoutView: View {
         if old == 0, new > 0, firstSessionTip != nil { Telemetry.capture(.firstSessionStarted) }
       }
       .navigationTitle(isPreview ? "" : controller.plan.templateName)
-      .onAppear { services?.watch.setWorkoutVisible(true) }
-      .onDisappear { services?.watch.setWorkoutVisible(false) }
+      .onAppear {
+        services?.watch.setWorkoutVisible(true)
+        services?.feedback.shakeGate.workoutAppeared()
+      }
+      .onDisappear {
+        services?.watch.setWorkoutVisible(false)
+        services?.feedback.shakeGate.workoutDisappeared()
+      }
       .ascndPage()
       .sheet(isPresented: $addingExercise) {
         AddWorkoutExerciseSheet(
@@ -519,16 +538,10 @@ public struct WorkoutView: View {
               .accessibilityAction(named: Text("koa.rest.expand")) { restMinimized = false }
               .transition(.blurReplace)
           } else {
-            // "Koa ló lên" tắt: thẻ vòng tính giờ như trước 07/11; đóng quãng nghỉ đã hết mỗi giây như màn Koa
+            // "Koa ló lên" tắt: thẻ vòng tính giờ như trước 07/11 (quãng nghỉ hết giờ đóng ở `body`).
             FocusRestCard(
               timer: timer, next: next.map { nextLine($0) }, record: restRecordNote,
               onAdjust: onAdjustRest, onSkip: onSkipRest, onSetPaused: onSetRestPaused)
-            .task(id: timer) {
-              while !Task.isCancelled {
-                onSettleRest()
-                try? await Task.sleep(for: .seconds(1))
-              }
-            }
             .transition(.blurReplace)
           }
           if let last = WorkoutFocus.lastDone(rows, controller.progress, before: next) {

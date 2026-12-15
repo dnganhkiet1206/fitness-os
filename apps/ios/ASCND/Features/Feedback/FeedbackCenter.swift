@@ -26,6 +26,15 @@ final class FeedbackCenter {
 
   var shakeEnabled: Bool { !UserDefaults.standard.bool(forKey: Self.shakeOffKey) }
 
+  /// Lắc hai lần mới mở; đang ở màn tập thì bỏ qua (Kiệt 15/12: "lắc nhẹ lúc tập thôi cũng hiện").
+  @ObservationIgnored var shakeGate = ShakeGate()
+
+  /// Máy vừa bị lắc: mở form khi công tắc bật và `shakeGate` cho phép.
+  func deviceShook(services: AppServices) {
+    guard shakeEnabled, shakeGate.shake(at: Date()) else { return }
+    open(services: services, screenshot: true)
+  }
+
   /// Mở form. `screenshot`: chụp màn đang hiện (lắc máy); hàng ở Cài đặt thì không. `metric`: "Số này
   /// sai?" trên thẻ chỉ số (Lát 2) — form mở với loại "Số sai" và gắn sẵn chỉ số + số đang hiện.
   func open(services: AppServices, screen override: String? = nil, screenshot: Bool, metric: Feedback.Metric? = nil) {
@@ -39,6 +48,7 @@ final class FeedbackCenter {
     let lang = services.preferences.lang.rawValue
     let device = Self.device(lang: lang)
     let sync = services.sync
+    let fit = FeedbackSheetFit()
     let sheet = FeedbackSheet(
       screenshot: shot, device: device, metric: metric,
       send: { kind, text, image in
@@ -46,15 +56,23 @@ final class FeedbackCenter {
           kind: kind, message: text, screen: screen, metric: kind == .metric ? metric : nil, screenshot: image,
           online: sync.online, device: device)
       },
-      close: { [weak self] sent in self?.close(sent: sent, lang: lang) }
+      close: { [weak self] sent in self?.close(sent: sent, lang: lang) },
+      onHeight: { fit.update($0) }
     )
     .environment(\.locale, Locale(identifier: lang))
     .tint(DS.Color.foreground.swiftUI)
     let host = UIHostingController(rootView: sheet)
     host.modalPresentationStyle = .pageSheet
     if let sheetController = host.sheetPresentationController {
-      sheetController.detents = [.medium(), .large()]
-      sheetController.prefersGrabberVisible = true
+      // Cao vừa nội dung (Kiệt 15/12: "nhỏ như bên ChatGPT"), không phải nửa màn / cả màn.
+      sheetController.detents = [
+        .custom(identifier: .init("feedback.fit")) { ctx in
+          MainActor.assumeIsolated { min(fit.height > 0 ? fit.height : 420, ctx.maximumDetentValue) }
+        }
+      ]
+      sheetController.prefersGrabberVisible = false
+      sheetController.preferredCornerRadius = 32
+      fit.sheet = sheetController
     }
     form = host
     top.present(host, animated: true)
@@ -142,6 +160,29 @@ extension UIWindow {
   }
 }
 
+/// Chiều cao đo được của form, đưa vào detent của `UISheetPresentationController`.
+///
+/// Holds the measured height of the feedback form and resizes the UIKit sheet to it. The form is
+/// presented through UIKit (see `FeedbackCenter`), so SwiftUI's `.presentationDetents` does not
+/// apply; a custom detent reads `height` and is invalidated whenever the content height changes.
+@MainActor
+final class FeedbackSheetFit {
+  private(set) var height: CGFloat = 0
+  weak var sheet: UISheetPresentationController?
+
+  func update(_ value: CGFloat) {
+    guard value != height else { return }
+    let first = height == 0
+    height = value
+    guard let sheet else { return }
+    if first {
+      sheet.invalidateDetents()
+    } else {
+      sheet.animateChanges { sheet.invalidateDetents() }
+    }
+  }
+}
+
 /// Popup nhỏ sau khi gửi.
 private struct FeedbackSentToast: View {
   let text: String
@@ -162,7 +203,10 @@ private struct FeedbackSentToast: View {
   }
 }
 
-/// Form một ô (mock ①).
+/// Form một ô, gọn như báo lỗi của ChatGPT (Kiệt 15/12/2026).
+///
+/// Tiêu đề giữa + nút ✕; một thẻ chứa ảnh màn hình thu nhỏ (chạm ✕ trên ảnh để bỏ) và ô nhập;
+/// công tắc "Lắc máy để gửi góp ý"; nút Gửi rộng ở dưới. Sheet cao vừa nội dung (`onHeight`).
 struct FeedbackSheet: View {
   @State var screenshot: Data?
   let device: Feedback.Device
@@ -170,23 +214,30 @@ struct FeedbackSheet: View {
   let metric: Feedback.Metric?
   let send: @MainActor (Feedback.Kind, String, Data?) async -> FeedbackSender.Outcome
   let close: @MainActor (Bool) -> Void
+  /// Chiều cao nội dung đã đo, để sheet mở đúng chiều cao đó.
+  let onHeight: @MainActor (CGFloat) -> Void
 
   @State private var text = ""
   @State private var kind: Feedback.Kind
   @State private var sending = false
   @State private var failed = false
+  @State private var thumbnail: UIImage?
   @FocusState private var focused: Bool
+  @AppStorage(FeedbackCenter.shakeOffKey) private var shakeOff = false
 
   init(
     screenshot: Data?, device: Feedback.Device, metric: Feedback.Metric? = nil,
     send: @escaping @MainActor (Feedback.Kind, String, Data?) async -> FeedbackSender.Outcome,
-    close: @escaping @MainActor (Bool) -> Void
+    close: @escaping @MainActor (Bool) -> Void,
+    onHeight: @escaping @MainActor (CGFloat) -> Void = { _ in }
   ) {
     _screenshot = State(initialValue: screenshot)
+    _thumbnail = State(initialValue: screenshot.flatMap { UIImage(data: $0) })
     self.device = device
     self.metric = metric
     self.send = send
     self.close = close
+    self.onHeight = onHeight
     _kind = State(initialValue: metric == nil ? .problem : .metric)
   }
 
@@ -199,72 +250,140 @@ struct FeedbackSheet: View {
   }
 
   var body: some View {
-    NavigationStack {
-      VStack(alignment: .leading, spacing: 12) {
-        if let metric, kind == .metric {
-          Label {
-            Text(verbatim: "\(metric.name) · \(metric.shown)")
-          } icon: {
-            Image(systemName: "flag")
-          }
-          .font(.footnote.weight(.semibold))
-          .foregroundStyle(DS.Color.metricOrange.swiftUI)
-          .accessibilityIdentifier("feedback.metric")
-        }
-        TextEditor(text: $text)
-          .focused($focused)
-          .frame(minHeight: 120)
-          .scrollContentBackground(.hidden)
-          .overlay(alignment: .topLeading) {
-            if text.isEmpty {
-              Text(String(localized: "feedback.placeholder"))
-                .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-                .padding(.top, 8)
-                .padding(.leading, 5)
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
-            }
-          }
-          .accessibilityLabel(Text(String(localized: "feedback.title")))
-        HStack(alignment: .center, spacing: 8) {
-          if screenshot != nil {
-            Button {
-              screenshot = nil
-            } label: {
-              Label(String(localized: "feedback.screenshot"), systemImage: "xmark.circle.fill")
-                .font(.footnote.weight(.semibold))
-            }
-            .buttonStyle(.bordered)
-            .accessibilityHint(Text(String(localized: "feedback.screenshot.remove")))
-          }
-          Spacer()
-          kindMenu
-        }
-        Text(verbatim: "\(device.appVersion) · \(device.os) · \(device.model)")
-          .font(.caption)
-          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+    ScrollView {
+      VStack(spacing: 14) {
+        header
+        card
+        shakeRow
         if failed {
           Text(String(localized: "feedback.failed"))
             .font(.footnote)
             .foregroundStyle(DS.Color.destructive.swiftUI)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        Spacer(minLength: 0)
+        sendButton
+        Text(verbatim: "\(device.appVersion) · \(device.os) · \(device.model)")
+          .font(.caption)
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
       }
-      .padding(16)
-      .navigationTitle(Text(String(localized: "feedback.title")))
-      .navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
-          Button(String(localized: "common.cancel")) { close(false) }
+      .padding(.horizontal, 16)
+      .padding(.top, 18)
+      .padding(.bottom, 12)
+      .onGeometryChange(for: CGFloat.self) { $0.size.height.rounded(.up) } action: { onHeight($0) }
+    }
+    .scrollBounceBehavior(.basedOnSize)
+    .onAppear { focused = true }
+  }
+
+  private var header: some View {
+    ZStack {
+      Text(String(localized: "feedback.title"))
+        .font(.headline)
+        .foregroundStyle(DS.Color.foreground.swiftUI)
+        .accessibilityAddTraits(.isHeader)
+      HStack {
+        Spacer()
+        Button { close(false) } label: {
+          Image(systemName: "xmark")
+            .font(.system(size: 15, weight: .semibold))
+            .foregroundStyle(DS.Color.foreground.swiftUI)
+            .frame(width: 36, height: 36)
+            .background(DS.Color.secondary.swiftUI, in: Circle())
+            .frame(width: 44, height: 44)
+            .contentShape(Rectangle())
         }
-        ToolbarItem(placement: .confirmationAction) {
-          Button(String(localized: "feedback.send")) { submit() }
-            .disabled(!Feedback.canSend(text) || sending)
-            .accessibilityIdentifier("feedback.send")
-        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(String(localized: "common.close")))
+        .accessibilityIdentifier("feedback.close")
       }
     }
-    .onAppear { focused = true }
+  }
+
+  private var card: some View {
+    VStack(alignment: .leading, spacing: 12) {
+      if let thumbnail, screenshot != nil {
+        Image(uiImage: thumbnail)
+          .resizable()
+          .scaledToFit()
+          .frame(height: 120)
+          .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+          .overlay {
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+              .strokeBorder(DS.Color.border.swiftUI, lineWidth: 1)
+          }
+          .overlay(alignment: .topTrailing) {
+            Button { screenshot = nil } label: {
+              Image(systemName: "xmark.circle.fill")
+                .font(.system(size: 20))
+                .symbolRenderingMode(.palette)
+                .foregroundStyle(DS.Color.foreground.swiftUI, DS.Color.secondary.swiftUI)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .offset(x: 12, y: -12)
+            .accessibilityLabel(Text(String(localized: "feedback.screenshot")))
+            .accessibilityHint(Text(String(localized: "feedback.screenshot.remove")))
+            .accessibilityIdentifier("feedback.screenshot.remove")
+          }
+          .accessibilityElement(children: .contain)
+      }
+      if let metric, kind == .metric {
+        Label {
+          Text(verbatim: "\(metric.name) · \(metric.shown)")
+        } icon: {
+          Image(systemName: "flag")
+        }
+        .font(.footnote.weight(.semibold))
+        .foregroundStyle(DS.Color.metricOrange.swiftUI)
+        .accessibilityIdentifier("feedback.metric")
+      }
+      TextField(
+        "", text: $text,
+        prompt: Text(String(localized: "feedback.placeholder"))
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI),
+        axis: .vertical
+      )
+      .lineLimit(2...6)
+      .focused($focused)
+      .accessibilityLabel(Text(String(localized: "feedback.title")))
+      .accessibilityIdentifier("feedback.text")
+      HStack {
+        Spacer()
+        kindMenu
+      }
+    }
+    .padding(16)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .background(DS.Color.secondary.swiftUI, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+  }
+
+  private var shakeRow: some View {
+    Toggle(isOn: Binding(get: { !shakeOff }, set: { shakeOff = !$0 })) {
+      VStack(alignment: .leading, spacing: 2) {
+        Text(String(localized: "feedback.settings.shake"))
+          .font(.subheadline.weight(.semibold))
+          .foregroundStyle(DS.Color.foreground.swiftUI)
+        Text(String(localized: "feedback.shake.hint"))
+          .font(.footnote)
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+      }
+    }
+    .padding(.horizontal, 16)
+    .padding(.vertical, 12)
+    .background(DS.Color.secondary.swiftUI, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+    .dsHaptic(.toggle, trigger: shakeOff)
+    .accessibilityIdentifier("feedback.shakeToggle")
+  }
+
+  private var sendButton: some View {
+    Button { submit() } label: {
+      Text(String(localized: "feedback.send"))
+        .frame(maxWidth: .infinity, minHeight: 50)
+    }
+    .buttonStyle(.dsPill)
+    .disabled(!Feedback.canSend(text) || sending)
+    .accessibilityIdentifier("feedback.send")
   }
 
   private var kindMenu: some View {
@@ -280,6 +399,9 @@ struct FeedbackSheet: View {
         Image(systemName: "chevron.down").accessibilityHidden(true)
       }
       .font(.footnote.weight(.semibold))
+      .foregroundStyle(DS.Color.foreground.swiftUI)
+      .frame(minHeight: 44)
+      .contentShape(Rectangle())
     }
     .accessibilityLabel(Text(String(localized: "feedback.kind")))
     .accessibilityValue(Text(Self.label(kind)))

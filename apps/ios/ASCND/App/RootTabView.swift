@@ -96,8 +96,7 @@ struct RootTabView: View {
     // Góp ý (Kiệt 13/12): tên màn đang mở đi kèm; lắc máy mở form với ảnh của màn này.
     .onChange(of: feedbackScreen, initial: true) { _, screen in services.feedback.screen = screen }
     .onReceive(NotificationCenter.default.publisher(for: .ascndDeviceShake)) { _ in
-      guard services.feedback.shakeEnabled else { return }
-      services.feedback.open(services: services, screenshot: true)
+      services.feedback.deviceShook(services: services)
     }
     // Ăn mừng huy chương / thử thách (#527, `CelebrationHost` ở layout gốc của
     // RN): trên mọi tab, phủ cả thanh tab.
