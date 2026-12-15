@@ -103,47 +103,87 @@ struct SessionDetailView: View {
 
   // MARK: - Đầu màn
 
+  /// Thẻ tóm tắt (Kiệt 15/12: "làm lại cho đỡ loạn, dễ đọc, clean"): một số chính (khối lượng)
+  /// với huy hiệu kỷ lục ở góc, ba số phụ chia cột đều, và MỘT dòng phụ cho gắng sức / nguồn
+  /// RPE / set khởi động — trước đây là bốn số lệch cột cộng một hàng nhãn rời.
   private func summary(_ d: SessionDetail) -> some View {
-    VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-      Text(d.at.date, format: .dateTime.weekday(.wide).day().month(.wide).year().hour().minute())
-        .font(DS.TextStyle.footnote)
-        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-      HStack(spacing: DS.Spacing.md) {
-        if let v = d.volumeKg, v > 0 {
-          stat(String(localized: "summary.volume"), "\(unit.volume(Double(v)).formatted(.number.locale(.app))) \(unit.label)")
-        }
-        stat(String(localized: "summary.sets"), "\(d.completedSets)")
-        stat(String(localized: "summary.exercises"), "\(d.exercises.count)")
-        if let m = d.estimatedMinutes {
-          // Dấu ~: ƯỚC LƯỢNG từ set, không phải số đo.
-          stat(String(localized: "sd.minutes"), "~\(m)")
+    VStack(alignment: .leading, spacing: DS.Spacing.md) {
+      HStack(alignment: .firstTextBaseline) {
+        Text(d.at.date, format: .dateTime.weekday(.abbreviated).day().month(.abbreviated).hour().minute())
+          .font(DS.TextStyle.footnote)
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        Spacer(minLength: DS.Spacing.sm)
+        if d.prDetected {
+          Label(String(localized: "sd.pr.badge"), systemImage: "trophy.fill")
+            .font(DS.TextStyle.caption.weight(.semibold))
+            .foregroundStyle(DS.Color.readinessYellow.swiftUI)
+            .padding(.horizontal, DS.Spacing.sm)
+            .padding(.vertical, 3)
+            .background(DS.Color.readinessYellow.swiftUI.opacity(0.14), in: Capsule())
+            .accessibilityLabel(Text(String(localized: "history.pr")))
         }
       }
-      HStack(spacing: DS.Spacing.sm) {
-        if let rpe = d.sessionRpe {
-          HStack(spacing: 4) {
-            Text(String(localized: "sd.effort \(rpe)"))
-              .font(DS.TextStyle.caption.weight(.semibold))
-            Text(rpeSourceLabel(d.sessionRpeSource))
-              .font(DS.TextStyle.caption)
+
+      if let v = d.volumeKg, v > 0 {
+        VStack(alignment: .leading, spacing: 2) {
+          HStack(alignment: .firstTextBaseline, spacing: 4) {
+            Text(verbatim: unit.volume(Double(v)).formatted(.number.locale(.app)))
+              .font(.system(size: 40, weight: .bold, design: .rounded).monospacedDigit())
+              .lineLimit(1)
+              .minimumScaleFactor(0.6)
+            Text(verbatim: unit.label)
+              .font(DS.TextStyle.headline)
+              .foregroundStyle(DS.Color.mutedForeground.swiftUI)
           }
-          .padding(.horizontal, DS.Spacing.sm)
-          .padding(.vertical, 2)
-          .background(DS.Color.secondary.swiftUI, in: Capsule())
-        }
-        if d.prDetected {
-          Label(String(localized: "history.pr"), systemImage: "trophy.fill")
-            .font(DS.TextStyle.caption)
-            .foregroundStyle(DS.Color.readinessYellow.swiftUI)
-        }
-        if d.warmupSets > 0 {
-          Text(String(localized: "sd.warmupCount \(d.warmupSets)"))
-            .font(DS.TextStyle.caption)
+          Text(String(localized: "sd.volume.total"))
+            .font(DS.TextStyle.footnote)
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
         }
+        .accessibilityElement(children: .combine)
+      }
+
+      HStack(spacing: 0) {
+        stat(String(localized: "summary.sets"), "\(d.completedSets)")
+        statDivider
+        stat(String(localized: "summary.exercises"), "\(d.exercises.count)")
+        if let m = d.estimatedMinutes {
+          statDivider
+          // Dấu ~: ƯỚC LƯỢNG từ set, không phải số đo.
+          stat(String(localized: "sd.minutes.short"), "~\(m)", a11y: String(localized: "sd.minutes"))
+        }
+      }
+      .padding(.vertical, DS.Spacing.sm)
+      .background(DS.Color.secondary.swiftUI.opacity(0.6), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+
+      if let line = footnote(d) {
+        Label {
+          Text(verbatim: line)
+        } icon: {
+          Image(systemName: "gauge.with.dots.needle.50percent")
+        }
+        .font(DS.TextStyle.footnote)
+        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
       }
     }
     .padding(.vertical, DS.Spacing.xs)
+  }
+
+  /// "Gắng sức 7 · Chưa xác minh · + 2 set khởi động" — một dòng phụ, `nil` khi không có gì.
+  private func footnote(_ d: SessionDetail) -> String? {
+    var parts: [String] = []
+    if let rpe = d.sessionRpe {
+      parts.append(String(localized: "sd.effort \(rpe)"))
+      parts.append(rpeSourceLabel(d.sessionRpeSource))
+    }
+    if d.warmupSets > 0 { parts.append(String(localized: "sd.warmupCount \(d.warmupSets)")) }
+    return parts.isEmpty ? nil : parts.joined(separator: " · ")
+  }
+
+  private var statDivider: some View {
+    Rectangle()
+      .fill(DS.Color.mutedForeground.swiftUI.opacity(0.25))
+      .frame(width: 1, height: 28)
+      .accessibilityHidden(true)
   }
 
   private func rpeSourceLabel(_ source: String) -> String {
@@ -155,12 +195,23 @@ struct SessionDetailView: View {
     }
   }
 
-  private func stat(_ label: String, _ value: String) -> some View {
-    VStack(alignment: .leading, spacing: 2) {
-      Text(verbatim: value).font(DS.TextStyle.title2.monospacedDigit())
-      Text(verbatim: label).font(DS.TextStyle.caption).foregroundStyle(DS.Color.mutedForeground.swiftUI)
+  /// Một ô số trong hàng ba cột đều nhau.
+  private func stat(_ label: String, _ value: String, a11y: String? = nil) -> some View {
+    VStack(spacing: 2) {
+      Text(verbatim: value)
+        .font(DS.TextStyle.title2.monospacedDigit())
+        .foregroundStyle(DS.Color.foreground.swiftUI)
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+      Text(verbatim: label)
+        .font(DS.TextStyle.caption)
+        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        .lineLimit(1)
+        .minimumScaleFactor(0.8)
     }
-    .accessibilityElement(children: .combine)
+    .frame(maxWidth: .infinity)
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(Text(verbatim: "\(value) \(a11y ?? label)"))
   }
 
   // MARK: - Bài
