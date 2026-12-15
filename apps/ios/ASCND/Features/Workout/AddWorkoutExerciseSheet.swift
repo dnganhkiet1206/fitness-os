@@ -30,8 +30,8 @@ struct AddWorkoutExerciseSheet: View {
 
   let inWorkout: [Existing]
   let library: ExerciseLibrary?
-  let lastSets: (String) -> Int?
-  let onAdd: (Choice) async -> Bool
+  let lastSets: @MainActor (String) -> Int?
+  let onAdd: @MainActor (Choice) async -> Bool
 
   @Environment(\.dismiss) private var dismiss
   @Environment(\.accessibilityReduceMotion) private var reduceMotion

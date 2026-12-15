@@ -846,6 +846,28 @@ struct RemoveLoggedSetTests {
     #expect(c.loggedKeys.contains(key))
   }
 
+  /// RPE mục tiêu (Kiệt 15/12): chỉ set chưa tập; về kế hoạch thì bỏ khoá;
+  /// buổi ghi đúng mục tiêu khi chưa chấm thực tế.
+  @Test func targetRpeAppliesToOpenSetsOnly() async throws {
+    let store = InMemoryWorkoutStore()
+    let c = await controller(store)
+    await c.toggle("b1")
+    #expect(await c.setTargetRpe(9, for: ["b1", "b2"]) == 1, "set đã tập bỏ qua")
+    #expect(c.progress.targetRpe == ["b2": 9])
+    #expect(WorkoutDay.targetRpe(bench2, c.progress) == 9)
+    #expect(await c.setTargetRpe(8, for: ["b2"]) == 1)
+    #expect(c.progress.targetRpe.isEmpty, "bằng kế hoạch thì bỏ khoá")
+    #expect(await c.setTargetRpe(11, for: ["b2"]) == 0)
+    await c.setTargetRpe(10, for: ["b2"])
+    await c.toggle("b2")
+    _ = try await c.finish()
+    let row = try #require(await store.outbox.first)
+    guard case .array(let sets)? = row.payload["sets"] else { Issue.record("no sets"); return }
+    #expect(sets.last?["rpe"] == .number(10))
+    let again = await controller(store)
+    #expect(again.progress.targetRpe == ["b2": 10])
+  }
+
   /// Gỡ set cuối cùng → xoá cả hàng (RS-3a).
   @Test func removingTheLastSetDeletesTheSession() async throws {
     let store = InMemoryWorkoutStore()

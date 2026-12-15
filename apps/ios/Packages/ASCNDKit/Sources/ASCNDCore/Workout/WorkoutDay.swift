@@ -117,6 +117,11 @@ public struct DayProgress: Sendable, Hashable, Codable {
   /// RPE from legacy remote sets with no rpe_actual provenance flag.
   public var remoteUnknownRpe: [String: Int] = [:]
   public var rest: [String: Int] = [:]
+  /// Target RPE the user set for a set before doing it, overriding the plan's.
+  /// Absent on older drafts (= as planned).
+  ///
+  /// RPE mục tiêu đặt trong buổi (Kiệt 15/12), khác RPE thực tế (`rpe`).
+  public var targetRpe: [String: Int] = [:]
   public var weightText: [String: String] = [:]
   public var repsText: [String: String] = [:]
   /// Bài thêm ngoài kế hoạch (#399), lưu cùng điểm quay lại như baseline.
@@ -150,6 +155,7 @@ public struct DayProgress: Sendable, Hashable, Codable {
     remotePlannedRpe = try c.decodeIfPresent([String: Int].self, forKey: .remotePlannedRpe) ?? [:]
     remoteUnknownRpe = try c.decodeIfPresent([String: Int].self, forKey: .remoteUnknownRpe) ?? [:]
     rest = try c.decodeIfPresent([String: Int].self, forKey: .rest) ?? [:]
+    targetRpe = (try? c.decodeIfPresent([String: Int].self, forKey: .targetRpe)) ?? [:]
     weightText = try c.decodeIfPresent([String: String].self, forKey: .weightText) ?? [:]
     repsText = try c.decodeIfPresent([String: String].self, forKey: .repsText) ?? [:]
     // Blob trước #399 không có `extra` = không có bài thêm (AH-4a).
@@ -245,6 +251,13 @@ public enum WorkoutDay {
       (rank[a.element] ?? order.count + a.offset, a.offset) < (rank[b.element] ?? order.count + b.offset, b.offset)
     }
     return sorted.flatMap { groups[$0.element] ?? [] }
+  }
+
+  /// The target RPE of a set: set in the workout, else the plan's.
+  ///
+  /// RPE mục tiêu của hàng: đặt trong buổi, không thì theo kế hoạch.
+  public static func targetRpe(_ row: PlannedSet, _ progress: DayProgress) -> Int {
+    progress.targetRpe[row.key] ?? row.plannedRpe
   }
 
   /// Hàng có là set khởi động không: ghi đè trong buổi, không thì theo kế hoạch.

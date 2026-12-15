@@ -276,6 +276,10 @@ public struct WorkoutView: View {
         }
         .presentationDetents([.large])
       }
+      .sheet(item: $rpeTarget) { target in
+        RpeSheet(controller: controller, key: target.key)
+          .presentationDetents([.large])
+      }
       .sheet(item: $editingGroup) { target in
         EditExerciseSetsSheet(controller: controller, group: target.group)
           .presentationDetents([.medium, .large])
@@ -653,6 +657,8 @@ public struct WorkoutView: View {
           focusedField = nil
           await flushWrites()
           await controller.toggle(row.key)
+          // "Hỏi RPE sau mỗi set" (mặc định tắt): mở màn RPE cho set vừa xong.
+          if askRpeEachSet, controller.progress.done[row.key] == true { rpeTarget = RpeTarget(key: row.key) }
         }
       } label: {
         Label(String(localized: "ws.doneSet"), systemImage: "checkmark")
@@ -1159,6 +1165,14 @@ public struct WorkoutView: View {
   /// "+ Bài tập khác" mở sheet "Thêm bài" (Kiệt 15/12): chọn / gõ tên, rồi
   /// số set, RPE, nghỉ. Không còn bài trống phải gõ tên trên thẻ.
   @State private var addingExercise = false
+  /// Set đang mở màn RPE.
+  @State private var rpeTarget: RpeTarget?
+  @AppStorage(RpeSheet.askEachSetKey) private var askRpeEachSet = false
+
+  private struct RpeTarget: Identifiable {
+    let key: String
+    var id: String { key }
+  }
   /// Bài đang mở sheet sửa set đã tập.
   @State private var editingGroup: EditTarget?
 
@@ -1271,7 +1285,7 @@ public struct WorkoutView: View {
 
   private func rpeValue(_ row: PlannedSet) -> Int {
     controller.progress.rpe[row.key] ?? controller.progress.remotePlannedRpe[row.key]
-      ?? controller.progress.remoteUnknownRpe[row.key] ?? row.plannedRpe
+      ?? controller.progress.remoteUnknownRpe[row.key] ?? WorkoutDay.targetRpe(row, controller.progress)
   }
 
   private func rpeSourceText(_ row: PlannedSet) -> String {
@@ -1284,12 +1298,13 @@ public struct WorkoutView: View {
   }
 
   /// Chip RPE của một hàng.
+  /// Chip RPE mở màn RPE (Kiệt 15/12): đặt mục tiêu trước khi tập, chấm thực
+  /// tế sau khi tập, kể cả set đã nằm trong buổi đã lưu.
   private func rpeMenu(_ row: PlannedSet) -> some View {
-    Menu {
-      ForEach(1...10, id: \.self) { v in
-        Button("RPE \(v)") {
-          Task { await controller.setRpe(v, for: row.key) }
-        }
+    Button {
+      Task {
+        await flushWrites()
+        rpeTarget = RpeTarget(key: row.key)
       }
     } label: {
       HStack(spacing: 4) {
@@ -1306,9 +1321,11 @@ public struct WorkoutView: View {
       .foregroundStyle(DS.Color.foreground.swiftUI)
       .clipShape(Capsule())
     }
+    .buttonStyle(.plain)
     .accessibilityLabel(Text(verbatim: "RPE \(rpeValue(row)), \(rpeSourceText(row))"))
-    .disabled(controller.progress.done[row.key] != true || !controller.canEdit(row.key))
+    .disabled(!controller.canEdit(row.key) && !controller.canRemove(row.key))
   }
+
 
   /// Label nút tick: thông tin hàng + hành động (#276, #278).
   /// "Bench Press, hiệp 2 trên 3, 60 kg × 8, đã xong. Bỏ đánh dấu."

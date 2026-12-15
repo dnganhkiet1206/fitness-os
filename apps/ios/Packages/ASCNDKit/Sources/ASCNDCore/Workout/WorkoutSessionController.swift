@@ -543,6 +543,26 @@ public final class WorkoutSessionController {
     return await persist()
   }
 
+  /// Sets (or clears, with `nil`) the target RPE of sets not done yet. Done or
+  /// locked keys are skipped. Returns how many sets changed.
+  ///
+  /// RPE mục tiêu chỉ cho set chưa tập; set đã tập thì chấm RPE thực tế
+  /// (`setRpe` / `editLoggedSet`). Về đúng kế hoạch thì bỏ khoá.
+  @discardableResult
+  public func setTargetRpe(_ value: Int?, for keys: [String]) async -> Int {
+    if let value, !(1...10).contains(value) { return 0 }
+    var changed = 0
+    for key in keys {
+      guard editable(key), let row = row(key), progress.done[key] != true else { continue }
+      let next = value == row.plannedRpe ? nil : value
+      guard progress.targetRpe[key] != next else { continue }
+      progress.targetRpe[key] = next
+      changed += 1
+    }
+    guard changed > 0 else { return 0 }
+    return await persist() ? changed : 0
+  }
+
   /// Chốt buổi. Trả tổng kết khi hàng outbox ĐÃ bền — không sớm hơn.
   /// Gọi lại sau khi đã chốt trả lại đúng tổng kết cũ, không ghi gì thêm.
   public func finish(toKg: ((Double) -> Double)? = nil) async throws(FinishRefusal) -> WorkoutSummary {
@@ -798,6 +818,7 @@ public final class WorkoutSessionController {
       progress.rpeActual[k] = nil
       progress.remotePlannedRpe[k] = nil
       progress.remoteUnknownRpe[k] = nil
+      progress.targetRpe[k] = nil
       progress.rest[k] = nil
       progress.weightText[k] = nil
       progress.repsText[k] = nil
