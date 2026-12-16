@@ -265,3 +265,33 @@ extension BarcodeLookup.Food {
       portion: portion ?? (servingG > 0 ? "\(Int(servingG.rounded())) g" : nil))
   }
 }
+
+extension BarcodeLookup {
+  /// How an Open Food Facts HTTP response should be read (R2, 16/12/2026).
+  ///
+  /// Only 404 (and a 200 whose body has no product) means "not found". A rate
+  /// limit or a server outage reported as "product not found" sends the
+  /// person re-scanning a product that exists, so 408/429/5xx and transport
+  /// failures each keep their own message. `Retry-After` (seconds) is carried
+  /// when the server sends it so the UI can say when to try again.
+  ///
+  /// Chỉ 404 mới là "không tìm thấy"; 429/5xx/mạng có lời báo riêng.
+  public enum HTTPOutcome: Sendable, Equatable {
+    case ok
+    case notFound
+    case rateLimited(retryAfterSeconds: Int?)
+    case serverError
+    case networkError
+  }
+
+  public static func classify(status: Int, retryAfter: String?) -> HTTPOutcome {
+    switch status {
+    case 200..<300: .ok
+    case 404: .notFound
+    case 408, 429:
+      .rateLimited(retryAfterSeconds: retryAfter.flatMap { Int($0.trimmingCharacters(in: .whitespaces)) }.flatMap { $0 > 0 ? $0 : nil })
+    case 500...599: .serverError
+    default: .networkError
+    }
+  }
+}

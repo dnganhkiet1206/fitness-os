@@ -170,4 +170,36 @@ struct AIFoodTests {
     #expect(AIFood.estimate(.object(huge)) == .unclear)
     #expect(AIFood.estimate(.object(base)) != .unclear)
   }
+
+  @Test func scannedItemSourceProvenance() {
+    func body(_ extra: [String: JSONValue]) -> JSONValue {
+      var item: [String: JSONValue] = [
+        "food_name": .string("Món lạ xyz"), "serving_g": .number(200), "kcal": .number(300),
+        "protein_g": .number(20), "carbs_g": .number(30), "fat_g": .number(10), "fiber_g": .number(2),
+      ]
+      for (k, v) in extra { item[k] = v }
+      return .object(["items": .array([.object(item)])])
+    }
+    // No server source + no database match: labelled AI estimate, numbers kept.
+    let ai = AIFood.scannedItems(body([:]))
+    #expect(ai.first?.source == .aiEstimate && ai.first?.kcal == 300)
+    // Server USDA match is preserved as-is.
+    let usda = AIFood.scannedItems(body(["source": .string("usda"), "match_confidence": .number(0.92)]))
+    #expect(usda.first?.source == .usda && usda.first?.matchConfidence == 0.92)
+  }
+
+  @Test func scannedItemMatchesBundledDatabase() {
+    // A bundled entry by its exact Vietnamese name takes database numbers.
+    guard let entry = FoodDatabase.all.first(where: { $0.names["vi"] == "Phở bò" }) else {
+      Issue.record("Phở bò missing from FoodDatabase")
+      return
+    }
+    let body: JSONValue = .object(["items": .array([.object([
+      "food_name": .string("Phở bò"), "serving_g": .number(entry.servingG), "kcal": .number(999),
+      "protein_g": .number(1), "carbs_g": .number(1), "fat_g": .number(1), "fiber_g": .number(0),
+    ])])])
+    let items = AIFood.scannedItems(body)
+    #expect(items.first?.source == .ascndDatabase)
+    #expect(items.first?.kcal == JS.round(entry.kcal))
+  }
 }

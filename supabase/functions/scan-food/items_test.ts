@@ -52,3 +52,35 @@ Deno.test("clampItems caps the item count", () => {
   const items = clampItems({ items: Array.from({ length: 500 }, () => ({ ...good })) }).items;
   assertEquals(items.length, 20);
 });
+
+Deno.test("nutritionConsistent realistic foods are not falsely rejected (R2)", () => {
+  // Beer 355ml: ~150 kcal, 13g carbs, ~14g alcohol — alcohol carries the rest.
+  assertEquals(nutritionConsistent(150, 1, 13, 0, 0, 355, 14), true);
+  // Wine 150ml: ~125 kcal, 4g carbs, ~14g alcohol.
+  assertEquals(nutritionConsistent(125, 0, 4, 0, 0, 150, 14), true);
+  // Spirits 45ml: ~100 kcal, no macros, ~14g alcohol.
+  assertEquals(nutritionConsistent(100, 0, 0, 0, 0, 45, 14), true);
+  // High-fiber: lentils 200g cooked.
+  assertEquals(nutritionConsistent(230, 18, 40, 1, 16, 200), true);
+  // High-fat: avocado 150g; olive oil 14g; nuts 30g.
+  assertEquals(nutritionConsistent(240, 3, 13, 22, 10, 150), true);
+  assertEquals(nutritionConsistent(120, 0, 0, 14, 0, 14), true);
+  assertEquals(nutritionConsistent(180, 6, 6, 16, 3, 30), true);
+  // Mixed meal: burger + fries as one item.
+  assertEquals(nutritionConsistent(900, 35, 80, 45, 6, 450), true);
+  // Low-macro energy: cola 330ml sugar only; honey 21g.
+  assertEquals(nutritionConsistent(140, 0, 35, 0, 0, 330), true);
+  assertEquals(nutritionConsistent(64, 0, 17, 0, 0, 21), true);
+  // Still rejected: invented kcal macros cannot explain, even with alcohol.
+  assertEquals(nutritionConsistent(900, 0, 10, 0, 0, 355, 14), false);
+  // Alcohol grams outweighing the serving is impossible.
+  assertEquals(nutritionConsistent(700, 0, 0, 0, 0, 45, 100), false);
+});
+
+Deno.test("clampItems carries alcohol_g and drops malformed alcohol", () => {
+  const beer = one({ food_name: "Beer", serving_g: 355, kcal: 150, protein_g: 1, carbs_g: 13, fat_g: 0, fiber_g: 0, alcohol_g: 14 });
+  assertEquals(beer.length, 1);
+  assertEquals(beer[0].alcohol_g, 14);
+  assertEquals(one({ ...good, alcohol_g: "lots" }).length, 0);
+  assertEquals(one({ ...good, alcohol_g: -3 }).length, 0);
+});

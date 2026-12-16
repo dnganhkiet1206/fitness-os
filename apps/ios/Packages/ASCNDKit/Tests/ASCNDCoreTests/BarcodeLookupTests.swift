@@ -189,4 +189,16 @@ struct BarcodeLookupGoldenTests {
       BarcodeLookup.url("3017620422003")?.absoluteString
         == "https://world.openfoodfacts.org/api/v2/product/3017620422003.json")
   }
+
+  @Test func httpClassificationSeparatesNotFoundFromOutage() {
+    #expect(BarcodeLookup.classify(status: 200, retryAfter: nil) == .ok)
+    #expect(BarcodeLookup.classify(status: 404, retryAfter: nil) == .notFound)
+    #expect(BarcodeLookup.classify(status: 429, retryAfter: "30") == .rateLimited(retryAfterSeconds: 30))
+    #expect(BarcodeLookup.classify(status: 408, retryAfter: nil) == .rateLimited(retryAfterSeconds: nil))
+    #expect(BarcodeLookup.classify(status: 429, retryAfter: "soon") == .rateLimited(retryAfterSeconds: nil))
+    #expect(BarcodeLookup.classify(status: 500, retryAfter: nil) == .serverError)
+    #expect(BarcodeLookup.classify(status: 503, retryAfter: nil) == .serverError)
+    #expect(BarcodeLookup.classify(status: 403, retryAfter: nil) == .networkError)
+    #expect(BarcodeLookup.classify(status: 0, retryAfter: nil) == .networkError)
+  }
 }

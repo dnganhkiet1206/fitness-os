@@ -35,6 +35,15 @@ public enum AIFood {
     return body
   }
 
+  /// Where an item's numbers come from (R2 provenance). `usda` only when the
+  /// server matched a FoodData Central record reliably; `ascndDatabase` when
+  /// the bundled FoodDatabase matched; otherwise an AI estimate, labelled.
+  public enum Source: String, Sendable, Hashable {
+    case usda
+    case ascndDatabase = "ascnd_database"
+    case aiEstimate = "ai_estimate"
+  }
+
   /// How sure the model is about one item (`confidence` from `scan-food`).
   ///
   /// Mức chắc chắn của AI cho một món; `low` thì app nhắc người dùng kiểm lại.
@@ -56,6 +65,8 @@ public enum AIFood {
     public var confidence: Confidence?
     /// Where the item is in the photo; nil from older functions or when the model gave none.
     public var box: Box?
+    public var source: Source = .aiEstimate
+    public var matchConfidence: Double?
 
     /// A rectangle as fractions of the photo (0…1), top-left origin.
     ///
@@ -133,12 +144,34 @@ public enum AIFood {
         let fiber = measured("fiber_g", max: MealLog.macroBounds.upperBound)
       else { return nil }
       let portion = (r["portion_desc"]?.stringValue ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-      return ScannedItem(
+      var item = ScannedItem(
         id: makeId(), name: String(name.prefix(120)), kcal: kcal, protein: protein, carbs: carbs,
         fat: fat, fiber: fiber, servingG: measured("serving_g", max: 5_000) ?? 0,
         portion: portion.isEmpty ? nil : String(portion.prefix(60)),
         confidence: r["confidence"]?.stringValue.flatMap(Confidence.init(rawValue:)),
         box: ScannedItem.Box(r["box"]))
+      item.source = r["source"]?.stringValue.flatMap(Source.init(rawValue:)) ?? .aiEstimate
+      item.matchConfidence = r["match_confidence"]?.doubleValue
+      // Local reference match (R2): only when the server did not already
+      // match USDA, and only an exact/strong FoodDatabase name match. The
+      // database numbers scale to the AI-estimated portion; the review
+      // screen still edits everything. No match keeps the AI estimate.
+      if item.source == .aiEstimate, item.servingG > 0,
+        let hit = FoodMatch.best(item.name, in: FoodDatabase.all.flatMap { e in
+          e.names.values.map { MealLog.Food(id: "db:\(e.id)", foodItemId: nil, name: $0, kcal: e.kcal, protein: e.protein, carbs: e.carbs, fat: e.fat, fiber: e.fiber) }
+        }),
+        let entry = FoodDatabase.all.first(where: { "db:\($0.id)" == hit.food.id })
+      {
+        let f = item.servingG / entry.servingG
+        item.kcal = JS.round(entry.kcal * f)
+        item.protein = JS.round(entry.protein * f)
+        item.carbs = JS.round(entry.carbs * f)
+        item.fat = JS.round(entry.fat * f)
+        item.fiber = JS.round(entry.fiber * f)
+        item.source = .ascndDatabase
+        item.matchConfidence = hit.confidence == .exact ? 1 : 0.85
+      }
+      return item
     }
   }
 

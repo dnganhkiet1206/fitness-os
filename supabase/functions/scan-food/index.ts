@@ -4,6 +4,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { aiGate, aiPayload, corsHeaders, json, opaque, postOnly, featurePausedResponse, quotaExceeded, readJsonBody, readResponseTextCapped, markProviderOutcome, providerAttemptRecorder, releaseHandlerFailure, releaseProviderFailure, requireUser, toolArgs } from "../_shared/guard.ts";
 import { duplicateResponse, keepResult } from "../_shared/result_store.ts";
 import { clampItems } from "./items.ts";
+import { bestMatch, scaleNutrients, supabaseUsdaCache, usdaClient } from "../_shared/usda.ts";
 
 export { clampItems } from "./items.ts";
 
@@ -240,6 +241,10 @@ ${
                             type: "number",
                             description: "Fiber in grams per serving",
                           },
+                          alcohol_g: {
+                            type: "number",
+                            description: "Alcohol in grams per serving, only for alcoholic drinks; omit otherwise",
+                          },
                           portion_desc: {
                             type: "string",
                             description: "The portion assumed, short and concrete, e.g. \"1 bowl, ~450 g\"",
@@ -380,6 +385,35 @@ ${
       "model không trả lời được" bị kể lại thành "ảnh này không có món nào".
     */
     const result = clampItems(parsed);
+
+    /* USDA reference matching (R2): when the backend key is configured, a
+       reliably matched item takes USDA numbers scaled to the AI-estimated
+       portion and is labelled `source:"usda"`; everything else stays an
+       explicitly labelled AI estimate. Any USDA failure keeps the estimate
+       — a scan never depends on USDA being up. */
+    const usda = usdaClient({ cache: supabaseUsdaCache(supabase) });
+    for (const raw of result.items) {
+      const item = raw as Record<string, unknown>;
+      item.source = "ai_estimate";
+      if (!usda || mode === "label") continue;
+      try {
+        const servingG = typeof item.serving_g === "number" ? item.serving_g : 0;
+        if (servingG <= 0) continue;
+        const foods = await usda.search(String(item.food_name ?? ""));
+        const match = bestMatch(String(item.food_name ?? ""), null, foods);
+        if (!match) continue;
+        const n = scaleNutrients(match.food.per100g, servingG);
+        if (n.kcal === null || n.protein_g === null || n.carbs_g === null || n.fat_g === null) continue;
+        item.kcal = n.kcal;
+        item.protein_g = n.protein_g;
+        item.carbs_g = n.carbs_g;
+        item.fat_g = n.fat_g;
+        if (n.fiber_g !== null) item.fiber_g = n.fiber_g;
+        item.source = "usda";
+        item.match_confidence = match.confidence;
+        item.fdc_id = match.food.fdcId;
+      } catch { /* keep the AI estimate */ }
+    }
 
     return await keepResult(gate, new Response(JSON.stringify(result), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
