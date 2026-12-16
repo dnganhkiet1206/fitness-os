@@ -92586,6 +92586,29 @@
           }
         }
       }
+    },
+    "scan.networkError": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't reach the product database — check your connection and try again"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không kết nối được cơ sở dữ liệu sản phẩm — kiểm tra mạng rồi thử lại"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo conectar con la base de datos de productos — revisa tu conexión e inténtalo de nuevo"
+          }
+        }
+      }
     }
   }
 }

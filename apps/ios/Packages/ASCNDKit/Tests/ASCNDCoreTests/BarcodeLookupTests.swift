@@ -76,4 +76,117 @@ struct BarcodeLookupGoldenTests {
     let n2 = try #require(BarcodeLookup.parse(withServing, ok: true, code: "1", lang: "en", packageAsServing: false))
     #expect(n2.servingG == 40 && n2.kcal == 160)
   }
+
+  // MARK: - Native basis discipline (audit 16/12/2026)
+
+  private func native(_ product: [String: JSONValue], lang: String = "en") -> BarcodeLookup.Food? {
+    BarcodeLookup.parse(
+      .object(["status": .number(1), "product": .object(product)]),
+      ok: true, code: "8930000000000", lang: lang, packageAsServing: false)
+  }
+
+  @Test func perServingValuesAreNeverScaled() throws {
+    // Label basis is per serving; only *_serving values exist.
+    let f = try #require(native([
+      "product_name": .string("Bar"), "brands": .string("Acme"), "serving_size": .string("1 bar (40 g)"),
+      "serving_quantity": .number(40), "nutrition_data_per": .string("serving"),
+      "nutriments": .object([
+        "energy-kcal_serving": .number(160), "proteins_serving": .number(4),
+        "carbohydrates_serving": .number(25), "fat_serving": .number(6), "fiber_serving": .number(3),
+      ]),
+    ]))
+    #expect(f.kcal == 160 && f.proteinG == 4 && f.carbsG == 25 && f.fatG == 6 && f.fiberG == 3)
+    #expect(f.servingG == 40 && f.brand == "Acme" && f.portion == "1 bar (40 g)")
+    let meal = f.mealFood(id: "x")
+    #expect(meal.brand == "Acme" && meal.portion == "1 bar (40 g)" && meal.kcal == 160)
+  }
+
+  @Test func unsuffixedEnergyFollowsNutritionDataPer() throws {
+    // `energy-kcal` with nutrition_data_per=serving is per serving: the old
+    // reading scaled it by serving/100 and understated a 40 g bar 2.5×.
+    let f = try #require(native([
+      "product_name": .string("Bar"), "serving_quantity": .number(40),
+      "nutrition_data_per": .string("serving"),
+      "nutriments": .object(["energy-kcal": .number(160), "proteins_100g": .number(10)]),
+    ]))
+    #expect(f.kcal == 160)
+    #expect(f.proteinG == 4)
+  }
+
+  @Test func missingEnergyIsNotAZeroKcalFood() {
+    #expect(native([
+      "product_name": .string("Mystery"),
+      "nutriments": .object(["proteins_100g": .number(3)]),
+    ]) == nil)
+    #expect(native(["product_name": .string("No nutriments")]) == nil)
+  }
+
+  @Test func presentZeroEnergyIsARealZero() throws {
+    let f = try #require(native([
+      "product_name": .string("Water"), "serving_quantity": .number(500),
+      "nutriments": .object(["energy-kcal_100g": .number(0)]),
+    ]))
+    #expect(f.kcal == 0 && f.servingG == 500)
+  }
+
+  @Test func kilojoulesAreConvertedNotReadAsKcal() throws {
+    let f = try #require(native([
+      "product_name": .string("Juice"),
+      "nutriments": .object(["energy-kj_100g": .number(188)]),
+    ]))
+    #expect(f.kcal == 45)
+  }
+
+  @Test func implausibleValuesAreAbsentNotClamped() {
+    #expect(native([
+      "product_name": .string("Bad"),
+      "nutriments": .object(["energy-kcal_100g": .number(-50)]),
+    ]) == nil)
+    #expect(native([
+      "product_name": .string("Bad"),
+      "nutriments": .object(["energy-kcal_100g": .number(5_000)]),
+    ]) == nil)
+  }
+
+  @Test func servingPhraseSuppliesTheWeight() throws {
+    let f = try #require(native([
+      "product_name": .string("Milk"), "serving_size": .string("250 ml"),
+      "nutriments": .object(["energy-kcal_100g": .number(64), "proteins_100g": .number(3.3)]),
+    ]))
+    #expect(f.servingG == 250 && f.kcal == 160 && f.proteinG == 8)
+    #expect(BarcodeLookup.servingGrams("1 bar (40 g)") == 40)
+    #expect(BarcodeLookup.servingGrams("1 slice") == nil)
+    #expect(BarcodeLookup.servingGrams("1,5 l") == 1_500)
+  }
+
+  @Test func perServingOnlyWithoutWeightIsOneLabelServing() throws {
+    let f = try #require(native([
+      "product_name": .string("Bar"), "serving_size": .string("1 bar"),
+      "nutrition_data_per": .string("serving"),
+      "nutriments": .object(["energy-kcal_serving": .number(160), "proteins_serving": .number(4)]),
+    ]))
+    #expect(f.kcal == 160 && f.proteinG == 4 && f.servingG == 0 && f.portion == "1 bar")
+  }
+
+  @Test func spanishNameAndGenericFallback() throws {
+    let es = try #require(native([
+      "product_name_es": .string("Leche"), "generic_name": .string("Milk"),
+      "nutriments": .object(["energy-kcal_100g": .number(64)]),
+    ], lang: "es"))
+    #expect(es.foodName == "Leche")
+    let generic = try #require(native([
+      "generic_name": .string("Milk"),
+      "nutriments": .object(["energy-kcal_100g": .number(64)]),
+    ]))
+    #expect(generic.foodName == "Milk")
+  }
+
+  @Test func upcAIsPaddedToEan13ForLookup() {
+    #expect(
+      BarcodeLookup.url("036000291452")?.absoluteString
+        == "https://world.openfoodfacts.org/api/v2/product/0036000291452.json")
+    #expect(
+      BarcodeLookup.url("3017620422003")?.absoluteString
+        == "https://world.openfoodfacts.org/api/v2/product/3017620422003.json")
+  }
 }
