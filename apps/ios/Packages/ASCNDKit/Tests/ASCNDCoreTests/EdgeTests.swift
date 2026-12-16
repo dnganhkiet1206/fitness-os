@@ -26,7 +26,8 @@ struct EdgeClassifyTests {
 
   @Test func functionNamesAreTheDeploymentList() {
     #expect(EdgeFunction.Name.weeklyReview.rawValue == "ai-weekly-review")
-    #expect(EdgeFunction.Name.allCases.count == 12, "thêm body-check 04/11")
+    #expect(EdgeFunction.Name.allCases.count == 13, "thêm food-lookup 16/12")
+    #expect(EdgeFunction.Name.foodLookup.rawValue == "food-lookup")
     #expect(EdgeFunction.Name.bodyCheck.rawValue == "body-check")
   }
 }

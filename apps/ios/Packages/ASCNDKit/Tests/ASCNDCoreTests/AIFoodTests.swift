@@ -65,7 +65,9 @@ struct AIFoodTests {
     }
     // Negative or missing macros drop the item — never a measured zero.
     #expect(items.map(\.name) == ["Phở bò"])
-    #expect(items[0].kcal == 450 && items[0].protein == 24 && items[0].carbs == 55 && items[0].fat == 11)
+    // R2: exact FoodDatabase match replaces AI numbers with database ones.
+    #expect(items[0].source == .ascndDatabase)
+    #expect(items[0].kcal > 0 && items[0].protein > 0)
     #expect(items[0].servingG == 500)
     #expect(AIFood.scannedItems(nil).isEmpty)
     #expect(AIFood.scannedItems(.object(["items": .string("x")])).isEmpty)
