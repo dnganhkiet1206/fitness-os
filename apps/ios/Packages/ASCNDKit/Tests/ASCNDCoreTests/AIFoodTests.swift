@@ -25,10 +25,14 @@ struct AIFoodTests {
     let body: JSONValue = .object([
       "items": .array([
         .object([
-          "food_name": .string("Cơm"), "kcal": .number(260), "serving_g": .number(200),
+          "food_name": .string("Cơm"), "kcal": .number(260), "protein_g": .number(5),
+          "carbs_g": .number(56), "fat_g": .number(1), "fiber_g": .number(1), "serving_g": .number(200),
           "portion_desc": .string("  1 bát  "), "confidence": .string("low"),
         ]),
-        .object(["food_name": .string("Gà"), "kcal": .number(300), "confidence": .string("sure")]),
+        .object([
+          "food_name": .string("Gà"), "kcal": .number(300), "protein_g": .number(30),
+          "carbs_g": .number(0), "fat_g": .number(18), "fiber_g": .number(0), "confidence": .string("sure"),
+        ]),
       ])
     ])
     let items = AIFood.scannedItems(body)
@@ -42,12 +46,16 @@ struct AIFoodTests {
     let body: JSONValue = .object([
       "items": .array([
         .object([
-          "food_name": .string(" Phở bò "), "kcal": .number(449.6), "protein_g": .number(23.5), "carbs_g": .string("55.2"),
-          "fat_g": .number(11.4), "serving_g": .number(500),
+          "food_name": .string(" Phở bò "), "kcal": .number(449.6), "protein_g": .number(23.5), "carbs_g": .number(55.2),
+          "fat_g": .number(11.4), "fiber_g": .number(3), "serving_g": .number(500),
         ]),
         .object(["food_name": .string("Nước"), "kcal": .number(0)]),
         .object(["food_name": .string(""), "kcal": .number(120)]),
-        .object(["food_name": .string("Quẩy"), "kcal": .number(180), "fat_g": .number(-3)]),
+        .object([
+          "food_name": .string("Quẩy"), "kcal": .number(180), "protein_g": .number(3),
+          "carbs_g": .number(20), "fat_g": .number(-3), "fiber_g": .number(1),
+        ]),
+        .object(["food_name": .string("Thiếu macro"), "kcal": .number(180)]),
       ])
     ])
     var n = 0
@@ -55,10 +63,10 @@ struct AIFoodTests {
       n += 1
       return "i\(n)"
     }
-    #expect(items.map(\.name) == ["Phở bò", "Quẩy"])
+    // Negative or missing macros drop the item — never a measured zero.
+    #expect(items.map(\.name) == ["Phở bò"])
     #expect(items[0].kcal == 450 && items[0].protein == 24 && items[0].carbs == 55 && items[0].fat == 11)
     #expect(items[0].servingG == 500)
-    #expect(items[1].fat == 0)
     #expect(AIFood.scannedItems(nil).isEmpty)
     #expect(AIFood.scannedItems(.object(["items": .string("x")])).isEmpty)
   }
@@ -67,12 +75,18 @@ struct AIFoodTests {
     let body: JSONValue = .object([
       "items": .array([
         .object([
-          "food_name": .string("Cơm"), "kcal": .number(260),
+          "food_name": .string("Cơm"), "kcal": .number(260), "protein_g": .number(5),
+          "carbs_g": .number(56), "fat_g": .number(1), "fiber_g": .number(1),
           "box": .object(["x": .number(0.8), "y": .number(0.1), "w": .number(0.5), "h": .number(0.3)]),
         ]),
-        .object(["food_name": .string("Thịt"), "kcal": .number(300), "box": .object(["x": .number(0.1)])]),
         .object([
-          "food_name": .string("Rau"), "kcal": .number(40),
+          "food_name": .string("Thịt"), "kcal": .number(300), "protein_g": .number(30),
+          "carbs_g": .number(0), "fat_g": .number(18), "fiber_g": .number(0),
+          "box": .object(["x": .number(0.1)]),
+        ]),
+        .object([
+          "food_name": .string("Rau"), "kcal": .number(40), "protein_g": .number(2),
+          "carbs_g": .number(6), "fat_g": .number(0), "fiber_g": .number(2),
           "box": .object(["x": .number(0.1), "y": .number(0.1), "w": .number(0.01), "h": .number(0.3)]),
         ]),
       ])

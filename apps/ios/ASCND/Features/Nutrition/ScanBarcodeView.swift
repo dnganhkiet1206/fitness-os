@@ -31,7 +31,7 @@ struct ScanBarcodeView: View {
   @State private var lookup: Task<Void, Never>?
   @FocusState private var manualFocused: Bool
 
-  enum Status: Equatable { case scanning, lookingUp, notFound }
+  enum Status: Equatable { case scanning, lookingUp, notFound, networkError }
 
   private var cameraUsable: Bool {
     DataScannerViewController.isSupported && permission == .authorized
@@ -101,6 +101,7 @@ struct ScanBarcodeView: View {
     case .scanning: String(localized: "scan.point")
     case .lookingUp: String(localized: "scan.lookingUp")
     case .notFound: String(localized: "scan.notFound")
+    case .networkError: String(localized: "scan.networkError")
     }
   }
 
@@ -194,15 +195,17 @@ struct ScanBarcodeView: View {
     status = .lookingUp
     let lang = AppServices.appLang
     lookup = Task {
-      let food = await Self.lookup(code, lang: lang)
+      let result = await Self.lookup(code, lang: lang)
       guard !Task.isCancelled else { return }
-      if let food {
+      if case .found(let food) = result {
         foundTick += 1
         onFound(food)
         services?.exploreDone(.barcode)
         dismiss()
       } else {
-        status = .notFound
+        // A dead network is not "product not found": saying so sends the
+        // person re-scanning a product that may well exist.
+        status = result == .networkError ? .networkError : .notFound
         try? await Task.sleep(for: .milliseconds(1600))
         guard !Task.isCancelled else { return }
         status = .scanning
@@ -210,17 +213,29 @@ struct ScanBarcodeView: View {
     }
   }
 
-  /// `lookupBarcode`: lỗi mạng / HTTP / JSON hỏng đều là "không tìm thấy" như RN.
-  static func lookup(_ code: String, lang: String) async -> BarcodeLookup.Food? {
-    guard let url = BarcodeLookup.url(code) else { return nil }
+  enum Lookup: Equatable {
+    case found(BarcodeLookup.Food)
+    case notFound
+    case networkError
+  }
+
+  /// Tra Open Food Facts. Lỗi mạng / máy chủ 5xx tách khỏi "không có sản
+  /// phẩm" (audit 16/12/2026); HTTP 404 và JSON không có sản phẩm là
+  /// không tìm thấy.
+  static func lookup(_ code: String, lang: String) async -> Lookup {
+    guard let url = BarcodeLookup.url(code) else { return .notFound }
     do {
       let (data, response) = try await URLSession.shared.data(from: url)
-      let ok = (response as? HTTPURLResponse).map { (200..<300).contains($0.statusCode) } ?? false
+      let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+      if status >= 500 { return .networkError }
       let body = try? JSONDecoder().decode(JSONValue.self, from: data)
       // Thiếu khẩu phần → 100 g, không phải cả gói (khác RN, NATIVE_IMPROVEMENTS).
-      return BarcodeLookup.parse(body, ok: ok, code: code, lang: lang, packageAsServing: false)
+      guard let food = BarcodeLookup.parse(
+        body, ok: (200..<300).contains(status), code: code, lang: lang, packageAsServing: false)
+      else { return .notFound }
+      return .found(food)
     } catch {
-      return nil
+      return .networkError
     }
   }
 }

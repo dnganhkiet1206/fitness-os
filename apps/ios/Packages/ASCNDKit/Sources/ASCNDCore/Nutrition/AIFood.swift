@@ -119,12 +119,23 @@ public enum AIFood {
     guard case .array(let rows)? = body?["items"] else { return [] }
     return rows.compactMap { r -> ScannedItem? in
       let name = (r["food_name"]?.stringValue ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-      let kcal = rounded(r["kcal"])
-      guard !name.isEmpty, kcal > 0 else { return nil }
+      // Defence in depth behind the function's own gate (audit 16/12/2026):
+      // a missing or negative macro is not a measured zero. The item is
+      // dropped visibly rather than logged with invented numbers.
+      func measured(_ key: String, max: Double) -> Double? {
+        guard let v = r[key]?.doubleValue, v.isFinite, v >= 0, v <= max else { return nil }
+        return JS.round(v)
+      }
+      guard !name.isEmpty, let kcal = measured("kcal", max: MealLog.kcalBounds.upperBound), kcal > 0,
+        let protein = measured("protein_g", max: MealLog.macroBounds.upperBound),
+        let carbs = measured("carbs_g", max: MealLog.macroBounds.upperBound),
+        let fat = measured("fat_g", max: MealLog.macroBounds.upperBound),
+        let fiber = measured("fiber_g", max: MealLog.macroBounds.upperBound)
+      else { return nil }
       let portion = (r["portion_desc"]?.stringValue ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
       return ScannedItem(
-        id: makeId(), name: name, kcal: kcal, protein: rounded(r["protein_g"]), carbs: rounded(r["carbs_g"]),
-        fat: rounded(r["fat_g"]), fiber: rounded(r["fiber_g"]), servingG: rounded(r["serving_g"]),
+        id: makeId(), name: String(name.prefix(120)), kcal: kcal, protein: protein, carbs: carbs,
+        fat: fat, fiber: fiber, servingG: measured("serving_g", max: 5_000) ?? 0,
         portion: portion.isEmpty ? nil : String(portion.prefix(60)),
         confidence: r["confidence"]?.stringValue.flatMap(Confidence.init(rawValue:)),
         box: ScannedItem.Box(r["box"]))

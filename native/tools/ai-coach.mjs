@@ -102,8 +102,12 @@ try {
       .replace(/require\("\.\.\/_shared\/ai\.ts"\)/g, 'require("../ai.cjs")')
       /* `./box.ts` (11/12): tsc dịch nó cạnh index.js, nhưng giữ đuôi .ts trong require. */
       .replace(/require\("\.\/box\.ts"\)/g, 'require("./box.js")')
+      /* `./items.ts` (16/12): clampItems tách khỏi index.ts để Deno test lái thẳng. */
+      .replace(/require\("\.\/items\.ts"\)/g, 'require("./items.js")')
       .replace(/require\("\.\.\/_shared\/result_store\.ts"\)/g, 'require("../result_store.cjs")'),
   );
+  const itemsJs = path.join(out, 'scan-food', 'items.js');
+  writeFileSync(itemsJs, readFileSync(itemsJs, 'utf8').replace(/require\("\.\/box\.ts"\)/g, 'require("./box.js")'));
   writeFileSync(path.join(out, 'serve.cjs'), 'module.exports = { serve: () => {} };');
   /* `_shared/result_store.ts` (12/12) — phép thử này chỉ gọi clampItems. */
   writeFileSync(path.join(out, 'result_store.cjs'), 'module.exports = { duplicateResponse: async () => {}, keepResult: async (_g, r) => r };');
@@ -140,8 +144,13 @@ try {
      o.garbage = m.clampItems(null).items.length;
      o.flood = m.clampItems({ items: Array.from({ length: 500 }, () => ({ ...good })) }).items.length;
      o.extraFields = JSON.stringify(one({ ...good, tier: 'max', reward: 100, user_id: 'x' })[0]);
-     o.boundaryKcal = one({ ...good, kcal: 10000 }).length;
-     o.overBoundaryKcal = one({ ...good, kcal: 10001 }).length;
+     o.boundaryKcal = one({ food_name: 'Tiệc', serving_g: 5000, kcal: 10000, protein_g: 500, carbs_g: 1000, fat_g: 200, fiber_g: 0 }).length;
+     o.overBoundaryKcal = one({ food_name: 'Tiệc', serving_g: 5000, kcal: 10001, protein_g: 500, carbs_g: 1000, fat_g: 200, fiber_g: 0 }).length;
+     o.macroExceedsKcal = one({ ...good, kcal: 100, protein_g: 50, carbs_g: 50, fat_g: 50 }).length;
+     o.inventedKcal = one({ ...good, kcal: 2000, protein_g: 5, carbs_g: 10, fat_g: 2 }).length;
+     o.beerAlcohol = one({ food_name: 'Bia', serving_g: 330, kcal: 150, protein_g: 1, carbs_g: 13, fat_g: 0, fiber_g: 0 }).length;
+     o.macrosOutweighServing = one({ ...good, serving_g: 40 }).length;
+     o.noServingLowConfidence = JSON.stringify(one({ ...good, serving_g: null, confidence: 'high' })[0]);
      console.log(JSON.stringify(o));`,
   );
   const r = JSON.parse(execFileSync('node', [drive], { cwd: out, encoding: 'utf8' }).trim().split('\n').pop());
@@ -174,6 +183,13 @@ try {
     `biên 10.000 kcal không đúng chỗ: 10000→${r.boundaryKcal}, 10001→${r.overBoundaryKcal}`,
   );
   want(
+    r.macroExceedsKcal === 0 && r.inventedKcal === 0 && r.macrosOutweighServing === 0,
+    `số không nhất quán vẫn lọt: macro>kcal→${r.macroExceedsKcal}, kcal bịa→${r.inventedKcal}, ` +
+      `macro nặng hơn khẩu phần→${r.macrosOutweighServing}`,
+  );
+  want(r.beerAlcohol === 1, 'bia (kcal từ cồn, macro thấp) bị loại oan — tolerance phải chừa cồn');
+  want(/"confidence":"low"/.test(r.noServingLowConfidence), 'thiếu serving_g mà confidence không bị hạ xuống low');
+  want(
     !/tier|reward|user_id/.test(r.extraFields),
     `trường lạ do model bịa ra được giữ lại: ${r.extraFields} — ` +
       'hồi đáp của model không được mang theo thứ gì app chưa hỏi',
@@ -203,7 +219,7 @@ try {
   const boundOf = (name) =>
     Number(plausible.match(new RegExp(name + ':\\s*\\{[^}]*max:\\s*(\\d+)'))?.[1]);
   bounds = { meal_kcal: boundOf('meal_kcal'), macro_g: boundOf('macro_g') };
-  const src = strip(fn('scan-food'));
+  const src = strip(readFileSync(path.join(FNS, 'scan-food', 'items.ts'), 'utf8'));
   const constOf = (name) =>
     Number(src.match(new RegExp(name + '\\s*=\\s*([\\d_]+)'))?.[1]?.replace(/_/g, ''));
   const kcal = constOf('ITEM_MAX_KCAL');

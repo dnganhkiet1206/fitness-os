@@ -3,7 +3,9 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
 import { aiGate, aiPayload, corsHeaders, json, opaque, postOnly, featurePausedResponse, quotaExceeded, readJsonBody, readResponseTextCapped, markProviderOutcome, providerAttemptRecorder, releaseHandlerFailure, releaseProviderFailure, requireUser, toolArgs } from "../_shared/guard.ts";
 import { duplicateResponse, keepResult } from "../_shared/result_store.ts";
-import { cleanBox } from "./box.ts";
+import { clampItems } from "./items.ts";
+
+export { clampItems } from "./items.ts";
 
 /** Output ceiling — the reply is a small JSON object, never prose. */
 const MAX_TOKENS = 1500;
@@ -21,25 +23,8 @@ const MAX_IMAGE_CHARS = 4_000_000;
 const MAX_BODY_BYTES = MAX_IMAGE_CHARS + 16 * 1024;
 const MAX_PROMPT_BYTES = 4_100_000;
 
-/**
- * What a single food item may plausibly be.
- *
- * These are `lib/plausible.ts`'s `meal_kcal` and `macro_g` bounds, restated
- * because an edge function cannot import from the app. `tools/ai-coach.mjs`
- * asserts the two agree, so a change on either side that forgets the other
- * fails rather than drifts.
- */
-const ITEM_MAX_KCAL = 10_000;
-const ITEM_MAX_MACRO_G = 2_000;
-/** A serving heavier than this is not one item on a plate. */
-const ITEM_MAX_SERVING_G = 5_000;
-/** More than this in one photo is not a meal being logged. */
-const MAX_ITEMS = 20;
-/** A portion description is a short phrase ("1 tô vừa, ~450 g"), not prose. */
-const MAX_PORTION_CHARS = 60;
 /** The person's own correction for a re-analysis ("cơm ít, gà không da"). */
 const MAX_NOTE_CHARS = 200;
-const CONFIDENCE = new Set(["high", "medium", "low"]);
 
 /**
  * The person's note about the photo, reduced to one short line, or `""`.
@@ -51,77 +36,6 @@ const CONFIDENCE = new Set(["high", "medium", "low"]);
 export function cleanNote(v: unknown): string {
   if (typeof v !== "string") return "";
   return v.replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, MAX_NOTE_CHARS);
-}
-
-/**
- * A number the app is willing to treat as a measurement, or `null`.
- *
- * `Number(v)` alone is not the check it looks like: it turns `null`, `""` and
- * `[]` into a perfectly finite `0`, so a missing macro would have arrived in
- * the diary as a measured zero rather than as a reason to drop the item. Only
- * a number, or a string that is entirely a number, counts as one.
- */
-function measured(v: unknown, max: number): number | null {
-  const n =
-    typeof v === "number" ? v
-    : typeof v === "string" && v.trim() !== "" ? Number(v)
-    : NaN;
-  if (!Number.isFinite(n) || n < 0 || n > max) return null;
-  return Math.round(n * 10) / 10;
-}
-
-/**
- * The model's items, reduced to ones worth writing into somebody's diary.
- *
- * Exported so `tools/ai-coach.mjs` can run it directly: this is the boundary
- * between a model's guess and a number the rest of the app treats as fact, and
- * a boundary that is only asserted in a comment is one that stops holding.
- */
-export function clampItems(raw: unknown): { items: unknown[] } {
-  const items = Array.isArray((raw as { items?: unknown })?.items)
-    ? ((raw as { items: unknown[] }).items)
-    : [];
-  const out: unknown[] = [];
-  for (const it of items) {
-    if (!it || typeof it !== "object") continue;
-    const f = it as Record<string, unknown>;
-    const food_name = typeof f.food_name === "string" ? f.food_name.trim().slice(0, 120) : "";
-    if (!food_name) continue;
-    const kcal = measured(f.kcal, ITEM_MAX_KCAL);
-    if (kcal === null) continue;
-    const protein_g = measured(f.protein_g, ITEM_MAX_MACRO_G);
-    const carbs_g = measured(f.carbs_g, ITEM_MAX_MACRO_G);
-    const fat_g = measured(f.fat_g, ITEM_MAX_MACRO_G);
-    const fiber_g = measured(f.fiber_g, ITEM_MAX_MACRO_G);
-    const serving_g = measured(f.serving_g, ITEM_MAX_SERVING_G);
-    /* A macro that cannot be a measurement takes the item with it. Keeping the
-       calories and dropping the protein would put an item in the diary whose
-       macros do not describe it, which is worse than not having it. */
-    if (protein_g === null || carbs_g === null || fat_g === null || fiber_g === null) continue;
-    /* Optional, added 05/12: how big the model thinks the portion is, in words,
-       and how sure it is. Both are rebuilt here like every other field — a
-       portion phrase is cut to one short line, a confidence outside the three
-       words is dropped rather than guessed. An older app ignores both. */
-    const portion_desc = typeof f.portion_desc === "string"
-      ? f.portion_desc.replace(/\s+/g, " ").trim().slice(0, MAX_PORTION_CHARS)
-      : "";
-    const confidence = typeof f.confidence === "string" && CONFIDENCE.has(f.confidence) ? f.confidence : null;
-    const box = cleanBox(f.box);
-    out.push({
-      food_name,
-      serving_g: serving_g ?? 0,
-      kcal,
-      protein_g,
-      carbs_g,
-      fat_g,
-      fiber_g,
-      ...(portion_desc ? { portion_desc } : {}),
-      ...(confidence ? { confidence } : {}),
-      ...(box ? { box } : {}),
-    });
-    if (out.length >= MAX_ITEMS) break;
-  }
-  return { items: out };
 }
 
 const MODES = new Set(["food", "barcode", "label"]);
