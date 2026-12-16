@@ -70,14 +70,15 @@ function measured(v: unknown, max: number): number | null {
  */
 export function nutritionConsistent(
   kcal: number, protein: number, carbs: number, fat: number, fiber: number, servingG: number,
+  alcohol = 0,
 ): boolean {
   // Fibre is part of the carb figure on most labels and yields about half
   // the energy, so it is discounted rather than double-counted.
-  const macroKcal = 4 * protein + 4 * Math.max(carbs - fiber, 0) + 2 * fiber + 9 * fat;
+  const macroKcal = 4 * protein + 4 * Math.max(carbs - fiber, 0) + 2 * fiber + 9 * fat + 7 * alcohol;
   if (macroKcal > kcal * 1.4 + 40) return false;
   if (kcal > 300 && macroKcal < kcal * 0.3) return false;
   if (servingG > 0) {
-    if (protein + carbs + fat > servingG * 1.15 + 5) return false;
+    if (protein + carbs + fat + alcohol > servingG * 1.15 + 5) return false;
     if (kcal > servingG * 9.5 + 20) return false;
   }
   return true;
@@ -100,11 +101,16 @@ export function clampItems(raw: unknown): { items: unknown[] } {
     const fat_g = measured(f.fat_g, ITEM_MAX_MACRO_G);
     const fiber_g = measured(f.fiber_g, ITEM_MAX_MACRO_G);
     const serving_g = measured(f.serving_g, ITEM_MAX_SERVING_G);
+    // Optional alcohol grams (R2): absent means none reported; present but
+    // malformed drops the item like any other macro. Used only to validate
+    // energy (7 kcal/g) — the diary model has no alcohol column yet.
+    const alcohol_g = f.alcohol_g === undefined ? 0 : measured(f.alcohol_g, ITEM_MAX_MACRO_G);
+    if (alcohol_g === null) continue;
     /* A macro that cannot be a measurement takes the item with it. Keeping the
        calories and dropping the protein would put an item in the diary whose
        macros do not describe it, which is worse than not having it. */
     if (protein_g === null || carbs_g === null || fat_g === null || fiber_g === null) continue;
-    if (!nutritionConsistent(kcal, protein_g, carbs_g, fat_g, fiber_g, serving_g ?? 0)) continue;
+    if (!nutritionConsistent(kcal, protein_g, carbs_g, fat_g, fiber_g, serving_g ?? 0, alcohol_g)) continue;
     /* Optional, added 05/12: how big the model thinks the portion is, in words,
        and how sure it is. Both are rebuilt here like every other field — a
        portion phrase is cut to one short line, a confidence outside the three
@@ -126,6 +132,7 @@ export function clampItems(raw: unknown): { items: unknown[] } {
       carbs_g,
       fat_g,
       fiber_g,
+      ...(alcohol_g > 0 ? { alcohol_g } : {}),
       ...(portion_desc ? { portion_desc } : {}),
       ...(confidence ? { confidence } : {}),
       ...(box ? { box } : {}),

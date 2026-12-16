@@ -327,7 +327,7 @@ tồn tại ở project mới. Với một tài khoản test thì cách gọn nh
 
 ## 2. Tạo schema
 
-`supabase/migrations/` đã có **125 file SQL** dựng sẵn toàn bộ schema (16 file
+`supabase/migrations/` đã có **126 file SQL** dựng sẵn toàn bộ schema (16 file
 `<timestamp>_<uuid>.sql` do Lovable sinh ra, phần còn lại viết tay). Sau khi
 link đúng project ở bước 1b:
 
@@ -448,15 +448,15 @@ nên `ON DELETE CASCADE` không đụng tới chúng.** Xem §3.
 
 ---
 
-## 3. Edge function — cả 12 cái đã có sẵn
+## 3. Edge function — cả 13 cái đã có sẵn
 
-Mã nguồn của **cả mười hai** function đã nằm trong repo ở `supabase/functions/`,
+Mã nguồn của **cả mười ba** function đã nằm trong repo ở `supabase/functions/`,
 nên đây chỉ là việc deploy chứ không phải việc viết:
 
 ```bash
 supabase functions deploy ai-coach ai-coach-memory ai-log-parse ai-meal-suggest \
   ai-smart-nudges ai-weekly-review scan-food body-check \
-  verify-purchase store-webhook delete-account admin-art
+  verify-purchase store-webhook delete-account admin-art food-lookup
 ```
 
 Deploy `db push` **trước** khi deploy function, để hạn mức có hiệu lực ngay từ
@@ -486,6 +486,7 @@ checklist, không phải tiện ích:
 | `store-webhook` | Apple gọi vào | gia hạn/huỷ không phản ánh vào app |
 | `delete-account` | nút Xoá tài khoản ở Cài đặt | app báo "máy chủ chưa bật chức năng này" |
 | `admin-art` | Thư viện ảnh của bảng quản trị (web, chỉ admin) | admin không tải được ảnh mới; mọi thứ khác chạy bình thường — xem `docs/ADMIN.md` |
+| `food-lookup` | quét mã vạch (fallback USDA) | mã vạch chỉ tra Open Food Facts như trước |
 
 ### `delete-account` — bắt buộc để lên App Store
 

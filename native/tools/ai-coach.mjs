@@ -104,12 +104,15 @@ try {
       .replace(/require\("\.\/box\.ts"\)/g, 'require("./box.js")')
       /* `./items.ts` (16/12): clampItems tách khỏi index.ts để Deno test lái thẳng. */
       .replace(/require\("\.\/items\.ts"\)/g, 'require("./items.js")')
-      .replace(/require\("\.\.\/_shared\/result_store\.ts"\)/g, 'require("../result_store.cjs")'),
+      .replace(/require\("\.\.\/_shared\/result_store\.ts"\)/g, 'require("../result_store.cjs")')
+      .replace(/require\("\.\.\/_shared\/usda\.ts"\)/g, 'require("../usda.cjs")'),
   );
   const itemsJs = path.join(out, 'scan-food', 'items.js');
   writeFileSync(itemsJs, readFileSync(itemsJs, 'utf8').replace(/require\("\.\/box\.ts"\)/g, 'require("./box.js")'));
   writeFileSync(path.join(out, 'serve.cjs'), 'module.exports = { serve: () => {} };');
   /* `_shared/result_store.ts` (12/12) — phép thử này chỉ gọi clampItems. */
+  /* `_shared/usda.ts` (16/12 R2) — harness không có khoá USDA, stub tắt êm. */
+  writeFileSync(path.join(out, 'usda.cjs'), 'module.exports = { bestMatch: () => null, scaleNutrients: (n) => n, supabaseUsdaCache: () => null, usdaClient: () => null };');
   writeFileSync(path.join(out, 'result_store.cjs'), 'module.exports = { duplicateResponse: async () => {}, keepResult: async (_g, r) => r };');
   writeFileSync(
     path.join(out, 'guard.cjs'),

@@ -748,6 +748,7 @@ struct ScanFoodView: View {
                   .lineLimit(2)
                   .strikethrough(!r.keep)
                 if r.item.confidence == .low { checkBadge }
+                sourceBadge(r.item.source)
               }
               // Hai dòng (05/12 gọn lại): tên, rồi phần ăn; đạm / bột / béo xem trong bảng sửa
               // và tổng trên ảnh. AI không ghi phần ăn thì dòng hai là đạm / bột / béo.
@@ -791,6 +792,21 @@ struct ScanFoodView: View {
     }
     if let g = r.grams { parts.append(DiaryView.whole(g) + " g") }
     return parts.isEmpty ? nil : parts.joined(separator: " · ")
+  }
+
+  /// Nhãn nguồn số liệu (R2): USDA / database ASCND / AI ước tính.
+  private func sourceBadge(_ source: AIFood.Source) -> some View {
+    let key: String.LocalizationValue = switch source {
+    case .usda: "sf.source.usda"
+    case .ascndDatabase: "sf.source.database"
+    case .aiEstimate: "sf.source.aiEstimate"
+    }
+    return Text(String(localized: key))
+      .font(DS.TextStyle.caption.weight(.semibold))
+      .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+      .padding(.horizontal, 6)
+      .padding(.vertical, 2)
+      .background(DS.Color.mutedForeground.swiftUI.opacity(0.12), in: Capsule())
   }
 
   /// Nhãn nhỏ cho món AI không chắc: người dùng nên xem lại số.
