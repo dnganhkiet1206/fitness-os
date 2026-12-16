@@ -796,11 +796,12 @@ struct ScanFoodView: View {
 
   /// Nhãn nguồn số liệu (R2): USDA / database ASCND / AI ước tính.
   private func sourceBadge(_ source: AIFood.Source) -> some View {
-    Text(String(localized: switch source {
-      case .usda: "sf.source.usda"
-      case .ascndDatabase: "sf.source.database"
-      case .aiEstimate: "sf.source.aiEstimate"
-      }))
+    let key: String.LocalizationValue = switch source {
+    case .usda: "sf.source.usda"
+    case .ascndDatabase: "sf.source.database"
+    case .aiEstimate: "sf.source.aiEstimate"
+    }
+    return Text(String(localized: key))
       .font(DS.TextStyle.caption.weight(.semibold))
       .foregroundStyle(DS.Color.mutedForeground.swiftUI)
       .padding(.horizontal, 6)

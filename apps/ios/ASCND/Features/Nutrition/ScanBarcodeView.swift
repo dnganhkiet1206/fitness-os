@@ -204,18 +204,18 @@ struct ScanBarcodeView: View {
       // A valid OFF record is never replaced; any failure keeps notFound.
       if result == .notFound, let edge = services?.makeEdgeCaller(),
         let body = try? await edge.call(.foodLookup, body: ["barcode": .string(code)], operationID: UUID()),
-        body?["found"]?.boolValue == true,
-        let name = body?["food_name"]?.stringValue,
-        let kcal = body?["kcal"]?.doubleValue
+        body["found"]?.boolValue == true,
+        let name = body["food_name"]?.stringValue,
+        let kcal = body["kcal"]?.doubleValue
       {
         result = .found(BarcodeLookup.Food(
           foodName: name, kcal: kcal,
-          proteinG: body?["protein_g"]?.doubleValue ?? 0,
-          carbsG: body?["carbs_g"]?.doubleValue ?? 0,
-          fatG: body?["fat_g"]?.doubleValue ?? 0,
-          fiberG: body?["fiber_g"]?.doubleValue ?? 0,
-          servingG: body?["serving_g"]?.doubleValue ?? 100,
-          brand: body?["brand"]?.stringValue, portion: nil))
+          proteinG: body["protein_g"]?.doubleValue ?? 0,
+          carbsG: body["carbs_g"]?.doubleValue ?? 0,
+          fatG: body["fat_g"]?.doubleValue ?? 0,
+          fiberG: body["fiber_g"]?.doubleValue ?? 0,
+          servingG: body["serving_g"]?.doubleValue ?? 100,
+          brand: body["brand"]?.stringValue, portion: nil))
       }
       guard !Task.isCancelled else { return }
       if case .found(let food) = result {
