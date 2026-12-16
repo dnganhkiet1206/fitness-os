@@ -1,6 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { corsHeaders, json, postOnly, readJsonBody, requireUser } from "../_shared/guard.ts";
-import { bestMatch, scaleNutrients, supabaseUsdaCache, usdaClient } from "../_shared/usda.ts";
+import { claimRateLimit, corsHeaders, json, postOnly, readJsonBody, requireUser, serviceClient } from "../_shared/guard.ts";
+import { bestMatch, enrichedValid, scaleNutrients, supabaseUsdaCache, usdaClient } from "../_shared/usda.ts";
 
 /**
  * USDA FoodData Central lookup for the barcode scanner fallback and generic
@@ -19,15 +19,24 @@ serve(async (req) => {
     if (caller instanceof Response) return caller;
     const body = await readJsonBody(req, 16 * 1024);
     if (body instanceof Response) return body;
-    const client = usdaClient({ cache: supabaseUsdaCache(caller.supabase) });
+    // Cache table is service-role-only (R3 P1): the caller's JWT client
+    // can never read/write it. Service client stays server-side.
+    const client = usdaClient({ cache: supabaseUsdaCache(serviceClient()) });
     if (!client) return json({ found: false, reason: "not_configured" });
+    // USDA quota protection reusing the shared edge rate-limit buckets:
+    // per-user + global server budget. Limited/unavailable fails soft.
+    const perUser = await claimRateLimit(`usda:${caller.userId}`);
+    const global = perUser === "allowed" ? await claimRateLimit("usda:global") : perUser;
+    if (global !== "allowed") return json({ found: false, reason: "rate_limited" }, 429);
 
     const barcode = typeof body?.barcode === "string" ? body.barcode.replace(/\D/g, "") : "";
     if (barcode) {
       const food = await client.byBarcode(barcode);
-      if (!food || food.per100g.kcal === null) return json({ found: false, reason: "not_found" });
+      if (!food || (food.per100 ?? food.per100g).kcal === null) return json({ found: false, reason: "not_found" });
       const servingG = food.servingSize && food.servingSize > 0 ? food.servingSize : 100;
-      const n = scaleNutrients(food.per100g, servingG);
+      const unit = food.basis === "per_100ml" ? "ml" as const : "g" as const;
+      const n = scaleNutrients(food.per100 ?? food.per100g, servingG, food.basis ?? "per_100g", unit);
+      if (!n || !enrichedValid(n, servingG)) return json({ found: false, reason: "not_found" });
       return json({
         found: true,
         source: "usda",
@@ -51,7 +60,8 @@ serve(async (req) => {
     const foods = await client.search(query);
     const match = bestMatch(query, brand, foods);
     if (!match) return json({ found: false, reason: "no_reliable_match" });
-    const n = scaleNutrients(match.food.per100g, servingG);
+    const n = scaleNutrients(match.food.per100 ?? match.food.per100g, servingG, match.food.basis ?? "per_100g", "g");
+    if (!n || !enrichedValid(n, servingG)) return json({ found: false, reason: "no_reliable_match" });
     return json({
       found: true,
       source: "usda",

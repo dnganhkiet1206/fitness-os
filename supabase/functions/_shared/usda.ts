@@ -29,7 +29,11 @@ export interface UsdaFood {
   /** Serving the branded label declares, when present. */
   servingSize: number | null;
   servingUnit: string | null;
-  /** Nutrients normalized to per-100g; missing stays null, never 0. */
+  /** Measurement basis of `per100`: FDC liquids may be per 100 ml. */
+  basis: "per_100g" | "per_100ml";
+  /** Nutrients normalized to per-100 of `basis`; missing stays null. */
+  per100: UsdaNutrients;
+  /** @deprecated alias kept for cached payloads; use per100 + basis. */
   per100g: UsdaNutrients;
 }
 
@@ -44,8 +48,12 @@ const BASE = "https://api.nal.usda.gov/fdc/v1";
 export const USDA_DATA_TYPES = ["Foundation", "SR Legacy", "Survey (FNDDS)", "Branded"];
 
 export function usdaApiKey(env: (k: string) => string | undefined = (k) => Deno.env.get(k)): string | null {
-  const key = env("ASCND_USDA_API_KEY")?.trim();
-  return key ? key : null;
+  try {
+    const key = env("ASCND_USDA_API_KEY")?.trim();
+    return key ? key : null;
+  } catch {
+    return null; // env not permitted (CI) reads as not configured
+  }
 }
 
 /* ── normalization ─────────────────────────────────────────────────────── */
@@ -89,11 +97,14 @@ export function normalizeUsdaFood(raw: unknown): UsdaFood | null {
     const value = num(e.value ?? e.amount);
     if (id !== null && value !== null && !byId.has(id)) byId.set(id, value);
   }
-  const per100g = {} as UsdaNutrients;
+  const per100 = {} as UsdaNutrients;
   for (const key of Object.keys(NUTRIENT_IDS) as (keyof UsdaNutrients)[]) {
-    per100g[key] = NUTRIENT_IDS[key].map((id) => byId.get(id)).find((v) => v !== undefined) ?? null;
+    per100[key] = NUTRIENT_IDS[key].map((id) => byId.get(id)).find((v) => v !== undefined) ?? null;
   }
-  if (per100g.kcal === null && byId.has(268)) per100g.kcal = Math.round((byId.get(268)! / 4.184) * 10) / 10;
+  if (per100.kcal === null && byId.has(268)) per100.kcal = Math.round((byId.get(268)! / 4.184) * 10) / 10;
+  const unitRaw = typeof r.servingSizeUnit === "string" ? r.servingSizeUnit.trim().toLowerCase() : "";
+  const basis = (unitRaw === "ml" || unitRaw === "milliliter" || unitRaw === "milliliters")
+    ? "per_100ml" as const : "per_100g" as const;
   const brand = typeof r.brandOwner === "string" && r.brandOwner.trim()
     ? r.brandOwner.trim()
     : typeof r.brandName === "string" && r.brandName.trim() ? r.brandName.trim() : null;
@@ -105,16 +116,28 @@ export function normalizeUsdaFood(raw: unknown): UsdaFood | null {
     gtinUpc: typeof r.gtinUpc === "string" && r.gtinUpc.trim() ? r.gtinUpc.trim() : null,
     servingSize: num(r.servingSize),
     servingUnit: typeof r.servingSizeUnit === "string" && r.servingSizeUnit.trim() ? r.servingSizeUnit.trim() : null,
-    per100g,
+    basis,
+    per100,
+    per100g: per100,
   };
 }
 
-/** Scale per-100g nutrients to a portion; nulls stay null. */
-export function scaleNutrients(per100g: UsdaNutrients, grams: number): UsdaNutrients {
-  const f = grams / 100;
+/**
+ * Scale per-100 nutrients to a portion in the SAME unit as the basis.
+ * Returns null on a gram/ml mismatch: 1 ml is not 1 g for oil or syrup,
+ * and without a known density the caller keeps the AI estimate instead
+ * of inventing a conversion. Null nutrients stay null.
+ */
+export function scaleNutrients(
+  per100: UsdaNutrients, amount: number,
+  basis: "per_100g" | "per_100ml" = "per_100g", unit: "g" | "ml" = "g",
+): UsdaNutrients | null {
+  if ((basis === "per_100ml") !== (unit === "ml")) return null;
+  if (!Number.isFinite(amount) || amount <= 0) return null;
+  const f = amount / 100;
   const out = {} as UsdaNutrients;
-  for (const key of Object.keys(per100g) as (keyof UsdaNutrients)[]) {
-    const v = per100g[key];
+  for (const key of Object.keys(per100) as (keyof UsdaNutrients)[]) {
+    const v = per100[key];
     out[key] = v === null ? null : Math.round(v * f * 10) / 10;
   }
   return out;
@@ -171,7 +194,7 @@ export function bestMatch(
 ): UsdaMatch | null {
   const scored = foods
     .map((food) => ({ food, confidence: matchScore(query, brand, food) }))
-    .filter((s) => s.food.per100g.kcal !== null)
+    .filter((s) => (s.food.per100 ?? s.food.per100g).kcal !== null)
     .sort((a, b) => b.confidence - a.confidence);
   const top = scored[0];
   if (!top || top.confidence < threshold) return null;
@@ -204,16 +227,28 @@ async function hashKey(s: string): Promise<string> {
 }
 
 export class UsdaClient {
+  private inflight = new Map<string, Promise<unknown>>();
   constructor(private key: string, private deps: UsdaClientDeps = {}) {}
+
+  private dedupe<T>(key: string, run: () => Promise<T>): Promise<T> {
+    const existing = this.inflight.get(key) as Promise<T> | undefined;
+    if (existing) return existing;
+    const p = run().finally(() => this.inflight.delete(key));
+    this.inflight.set(key, p);
+    return p;
+  }
 
   private async request(path: string, init?: RequestInit): Promise<unknown | null> {
     const fetchFn = this.deps.fetchFn ?? fetch;
     const sleep = this.deps.sleep ?? ((ms: number) => new Promise((r) => setTimeout(r, ms)));
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
-        const res = await fetchFn(`${BASE}${path}`, {
+        // Official FDC contract: `api_key` query parameter (api-guide).
+        // Never log this URL — it carries the key.
+        const sep = path.includes("?") ? "&" : "?";
+        const res = await fetchFn(`${BASE}${path}${sep}api_key=${encodeURIComponent(this.key)}`, {
           ...init,
-          headers: { "X-Api-Key": this.key, "Content-Type": "application/json", ...(init?.headers ?? {}) },
+          headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
           signal: AbortSignal.timeout(this.deps.timeoutMs ?? 4000),
         });
         if (res.ok) return await res.json().catch(() => null);
@@ -233,15 +268,21 @@ export class UsdaClient {
 
   async search(query: string, dataTypes: string[] = USDA_DATA_TYPES): Promise<UsdaFood[]> {
     const cacheKey = await hashKey(`search:${query.toLowerCase()}:${dataTypes.join(",")}`);
-    const cached = await this.deps.cache?.get(cacheKey).catch(() => null);
-    if (Array.isArray(cached)) return cached as UsdaFood[];
-    const body = await this.request("/foods/search", {
-      method: "POST",
-      body: JSON.stringify({ query, dataType: dataTypes, pageSize: 10 }),
-    }) as { foods?: unknown[] } | null;
-    const foods = (body?.foods ?? []).map(normalizeUsdaFood).filter((f): f is UsdaFood => f !== null);
-    if (foods.length) await this.deps.cache?.set(cacheKey, foods, 30).catch(() => {});
-    return foods;
+    return this.dedupe(cacheKey, async () => {
+      const cached = await this.deps.cache?.get(cacheKey).catch(() => null);
+      if (Array.isArray(cached)) return cached as UsdaFood[];
+      if (cached && typeof cached === "object" && (cached as { negative?: boolean }).negative) return [];
+      const body = await this.request("/foods/search", {
+        method: "POST",
+        body: JSON.stringify({ query, dataType: dataTypes, pageSize: 10 }),
+      }) as { foods?: unknown[] } | null;
+      const foods = (body?.foods ?? []).map(normalizeUsdaFood).filter((f): f is UsdaFood => f !== null);
+      // Negative results cached 1 day so a missing food does not burn
+      // USDA quota on every scan; positive results keep 30 days.
+      if (foods.length) await this.deps.cache?.set(cacheKey, foods, 30).catch(() => {});
+      else if (body) await this.deps.cache?.set(cacheKey, { negative: true }, 1).catch(() => {});
+      return foods;
+    });
   }
 
   async byBarcode(code: string): Promise<UsdaFood | null> {
@@ -288,4 +329,24 @@ export function supabaseUsdaCache(supabase: {
         .upsert({ cache_key: key, payload: value, expires_at: expires }, { onConflict: "cache_key" });
     },
   };
+}
+
+/**
+ * Post-enrichment validation (R3): USDA numbers replacing an AI estimate
+ * must still describe a plausible portion. Invalid records are rejected
+ * whole — never clamped — and the caller keeps the AI estimate.
+ */
+export function enrichedValid(n: UsdaNutrients, amount: number): boolean {
+  if (n.kcal === null || n.protein_g === null || n.carbs_g === null || n.fat_g === null) return false;
+  const vals = [n.kcal, n.protein_g, n.carbs_g, n.fat_g, n.fiber_g ?? 0];
+  if (!vals.every((v) => Number.isFinite(v) && v >= 0)) return false;
+  if (n.kcal > 10_000 || vals.slice(1).some((v) => v > 2_000)) return false;
+  if (amount > 0) {
+    if (n.protein_g + n.carbs_g + n.fat_g > amount * 1.15 + 5) return false;
+    if (n.kcal > amount * 9.5 + 20) return false;
+  }
+  const macroKcal = 4 * n.protein_g + 4 * Math.max(n.carbs_g - (n.fiber_g ?? 0), 0)
+    + 2 * (n.fiber_g ?? 0) + 9 * n.fat_g;
+  if (macroKcal > n.kcal * 1.4 + 40) return false;
+  return true;
 }

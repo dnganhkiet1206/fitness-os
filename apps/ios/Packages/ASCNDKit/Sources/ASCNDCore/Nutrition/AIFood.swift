@@ -66,6 +66,8 @@ public enum AIFood {
     /// Where the item is in the photo; nil from older functions or when the model gave none.
     public var box: Box?
     public var source: Source = .aiEstimate
+    /// Server USDA match kind ("branded"/"generic"); nil for other sources.
+    public var matchKind: String?
     public var matchConfidence: Double?
 
     /// A rectangle as fractions of the photo (0…1), top-left origin.
@@ -151,12 +153,15 @@ public enum AIFood {
         confidence: r["confidence"]?.stringValue.flatMap(Confidence.init(rawValue:)),
         box: ScannedItem.Box(r["box"]))
       item.source = r["source"]?.stringValue.flatMap(Source.init(rawValue:)) ?? .aiEstimate
+      item.matchKind = r["match_kind"]?.stringValue
       item.matchConfidence = r["match_confidence"]?.doubleValue
-      // Local reference match (R2): only when the server did not already
-      // match USDA, and only an exact/strong FoodDatabase name match. The
-      // database numbers scale to the AI-estimated portion; the review
-      // screen still edits everything. No match keeps the AI estimate.
-      if item.source == .aiEstimate, item.servingG > 0,
+      // Local reference match (R2/R3 priority): USDA branded exact >
+      // FoodDatabase exact/strong > USDA generic > AI estimate. A generic
+      // USDA record never overrides a reliable local (Vietnamese) match;
+      // a branded exact record is never replaced. Only exact/strong local
+      // name matches count, scaled to the AI-estimated portion.
+      if (item.source == .aiEstimate || (item.source == .usda && item.matchKind == "generic")),
+        item.servingG > 0,
         let hit = FoodMatch.best(item.name, in: FoodDatabase.all.flatMap { e in
           e.names.values.map { MealLog.Food(id: "db:\(e.id)", foodItemId: nil, name: $0, kcal: e.kcal, protein: e.protein, carbs: e.carbs, fat: e.fat, fiber: e.fiber) }
         }),
@@ -169,6 +174,7 @@ public enum AIFood {
         item.fat = JS.round(entry.fat * f)
         item.fiber = JS.round(entry.fiber * f)
         item.source = .ascndDatabase
+        item.matchKind = nil
         item.matchConfidence = hit.confidence == .exact ? 1 : 0.85
       }
       return item

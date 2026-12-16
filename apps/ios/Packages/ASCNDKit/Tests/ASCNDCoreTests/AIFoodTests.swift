@@ -73,6 +73,25 @@ struct AIFoodTests {
     #expect(AIFood.scannedItems(.object(["items": .string("x")])).isEmpty)
   }
 
+  @Test func localDatabaseBeatsGenericUsdaButNotBranded() {
+    func body(kind: String) -> JSONValue {
+      .object(["items": .array([.object([
+        "food_name": .string("Phở bò"), "kcal": .number(999), "protein_g": .number(10),
+        "carbs_g": .number(10), "fat_g": .number(10), "fiber_g": .number(1),
+        "serving_g": .number(500), "source": .string("usda"),
+        "match_kind": .string(kind), "match_confidence": .number(0.9),
+      ])])])
+    }
+    // Generic USDA must not override the reliable Vietnamese local match.
+    let generic = AIFood.scannedItems(body(kind: "generic"))
+    #expect(generic.first?.source == .ascndDatabase)
+    #expect(generic.first?.kcal != 999)
+    // Branded exact USDA stays.
+    let branded = AIFood.scannedItems(body(kind: "branded"))
+    #expect(branded.first?.source == .usda)
+    #expect(branded.first?.kcal == 999)
+  }
+
   @Test func scannedItemsReadABoxClippedIntoThePhoto() throws {
     let body: JSONValue = .object([
       "items": .array([
