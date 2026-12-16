@@ -3,6 +3,8 @@
 -- are distinguishable, and the usda rate-limit buckets claim correctly.
 \set ON_ERROR_STOP 1
 BEGIN;
+CREATE OR REPLACE FUNCTION pg_temp.who(u text) RETURNS void LANGUAGE sql AS $$ SELECT set_config('request.jwt.claim.sub', u, false), set_config('request.jwt.claim.role', 'authenticated', false) $$;
+GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA pg_temp TO authenticated, anon;
 INSERT INTO auth.users (id) VALUES ('0c0c0c0c-0000-4000-8000-00000000000c');
 
 -- service_role write + read + expiry shape
