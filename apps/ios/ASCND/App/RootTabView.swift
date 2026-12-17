@@ -35,6 +35,8 @@ struct RootTabView: View {
   @State private var coachReturn: AppTab?
   /// Trang đang xem / thứ tự hai trang của Performance.
   @State private var performance = PerformanceNav()
+  /// Buổi tập hôm nay — cho thanh "đang tập" trên thanh tab.
+  @Environment(WorkoutFlow.self) private var flow
 
   /// Tên màn cho góp ý: tab, và trang của Performance.
   private var feedbackScreen: String {
@@ -78,6 +80,9 @@ struct RootTabView: View {
       }
       .accessibilityHint(Text(String(localized: "tab.progress.hint")))
     }
+    // Thanh "đang tập" (Kiệt 17/12, kiểu thanh phát nhạc thu nhỏ của Apple Music): đang tập dở
+    // mà ở màn khác thì chạm một lần là về lại màn tập — cùng đường với "Bắt đầu" ở Hôm nay.
+    .modifier(LiveWorkoutBarModifier(flow: flow, open: openTodaysSession))
     // Dải "Ghi nhanh" trên thanh tab (15/10) đã gỡ — Kiệt 03/12: "giờ không còn cần thiết".
     // Mọi việc của nó đã có chỗ khác: thẻ "Hôm nay của bạn" (bữa, nước, ngủ, tập), "Hỏi Koa"
     // và "Kể cho Koa" ở Hôm nay, trang Dinh dưỡng ("Ăn như hôm qua", ô tìm món), Tiến bộ ›
