@@ -143,7 +143,7 @@ struct WorkoutsHomeView: View {
     } else {
       strip
     }
-    weekLegend
+    // ~~Chú giải bộ dấu~~ bỏ 17/12 (Kiệt, gọn màn) — chú giải đầy đủ ở Kế hoạch tuần, mở bằng dải hay dòng dưới.
     // Gợi ý dải tuần bấm được (Kiệt 29/11): dòng nhỏ dưới chú giải, bấm cũng mở Kế hoạch tuần.
     if flow.plan != nil {
       NavigationLink {
@@ -163,16 +163,6 @@ struct WorkoutsHomeView: View {
       .padding(.top, -DS.Spacing.xs)
       .accessibilityIdentifier("workoutshome.plan.hint")
     }
-  }
-
-  /// Chú giải bộ dấu của dải tuần (chủ dự án, 14/10: vòng nét đứt chưa có chú thích) — dùng chung với
-  /// Dinh dưỡng (`WeekMarkLegend`, 04/12).
-  private var weekLegend: some View {
-    WeekMarkLegend(
-      items: [
-        (.done, String(localized: "wp.status.done")), (.planned, String(localized: "wp.legend.planned")),
-        (.missed, String(localized: "wp.status.missed")), (.rest, String(localized: "wp.status.rest")),
-      ], tint: Self.accent)
   }
 
   /// Trạng thái ngày của kế hoạch → chấm của dải ngày chung.

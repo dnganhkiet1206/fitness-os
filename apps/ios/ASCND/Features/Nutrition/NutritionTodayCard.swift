@@ -187,7 +187,9 @@ struct NutritionTodayCard: View {
           .font(.system(.title3, design: .rounded).weight(.semibold).monospacedDigit())
           .foregroundStyle(tile.overHard ? DS.Color.readinessRed.swiftUI : DS.Color.foreground.swiftUI)
           .contentTransition(.numericText(countsDown: showLeft))
-        Text(verbatim: showLeft ? "g \(wordText(tile.word))" : "/\(Units.display(tile.target, locale: .app))g")
+        // 17/12 (Kiệt, gọn màn): "còn lại" đã nói một lần ở vòng calo — ô macro chỉ ghi chữ khi đã đủ / vượt.
+        Text(verbatim: showLeft
+          ? (tile.word == .left ? "g" : "g \(wordText(tile.word))") : "/\(Units.display(tile.target, locale: .app))g")
           .font(DS.TextStyle.caption.monospacedDigit())
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
           .transition(.blurReplace)
