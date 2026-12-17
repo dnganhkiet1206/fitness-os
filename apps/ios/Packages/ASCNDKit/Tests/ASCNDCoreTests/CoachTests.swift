@@ -235,6 +235,123 @@ struct CoachChatTests {
     #expect(stream.calls.count == 2)
   }
 
+  /// AI-01: lượt đầu đã qua gate rồi hỏng (server trả 409 `duplicate_operation` cho mã cũ, client
+  /// xếp `.unknown`) — "Thử lại" phải dùng mã MỚI và thành công, không lặp 409 vĩnh viễn. Stream
+  /// giả đóng vai server: mã đã thấy rồi thì 409, mã mới thì trả lời.
+  @Test func retryAfterDuplicate409MintsANewOperationID() async {
+    final class GateStream: CoachStream, @unchecked Sendable {
+      let lock = NSLock()
+      private var seen: Set<UUID> = []
+      private var log: [UUID] = []
+      var calls: [UUID] { lock.withLock { log } }
+      var failFirst = true
+      func stream(
+        messages: [Coach.Message], lang: String, date: LocalDate, tzOffset: Int, checks: [CoachLogPrompt.Conflict],
+        waterUnit: Water.Unit, operationID: UUID
+      ) -> AsyncThrowingStream<String, any Error> {
+        let duplicate = lock.withLock { () -> Bool in
+          log.append(operationID)
+          return !seen.insert(operationID).inserted
+        }
+        let fail = lock.withLock { () -> Bool in
+          defer { failFirst = false }
+          return failFirst
+        }
+        return AsyncThrowingStream { c in
+          if duplicate {
+            // 409 duplicate_operation → classify → .unknown (không có operation_in_progress).
+            c.finish(throwing: EdgeFunction.Failure.unknown)
+          } else if fail {
+            c.yield("Một nửa")
+            c.finish(throwing: EdgeFunction.Failure.incomplete)
+          } else {
+            c.yield("Trọn câu")
+            c.finish()
+          }
+        }
+      }
+    }
+    let stream = GateStream()
+    let chat = CoachChat(userId: "u", stream: stream, store: Store(), edge: nil)
+    await chat.send("Hỏi", lang: "vi", today: Self.today, tzOffset: 0)
+    #expect(chat.failure == .incomplete)
+    #expect(chat.canRetry)
+    await chat.retry(lang: "vi", today: Self.today, tzOffset: 0)
+    #expect(chat.failure == nil, "thử lại sau gián đoạn phải qua được gate")
+    #expect(chat.messages.map(\.content) == ["Hỏi", "Trọn câu"])
+    #expect(stream.calls.count == 2 && stream.calls[0] != stream.calls[1], "mã mới, không phát lại mã cũ")
+  }
+
+  /// AI-01: hỏng liên tiếp — mỗi lần thử lại một mã mới khác hẳn, không mã nào bị dùng hai lần
+  /// (dùng lại là 409), và cuối cùng user vẫn recover được.
+  @Test func repeatedRetriesEachMintADistinctOperationID() async {
+    let stream = Stream()
+    stream.chunks = []
+    stream.failure = .unknown  // như 409 duplicate_operation của lượt trước
+    let chat = CoachChat(userId: "u", stream: stream, store: Store(), edge: nil)
+    await chat.send("Hỏi", lang: "vi", today: Self.today, tzOffset: 0)
+    await chat.retry(lang: "vi", today: Self.today, tzOffset: 0)
+    #expect(chat.failure == .unknown)
+    #expect(chat.canRetry)
+    stream.chunks = ["Được rồi"]
+    stream.failure = nil
+    await chat.retry(lang: "vi", today: Self.today, tzOffset: 0)
+    #expect(chat.failure == nil)
+    #expect(chat.messages.map(\.content) == ["Hỏi", "Được rồi"])
+    let ids = stream.calls.map(\.4)
+    #expect(ids.count == 3 && Set(ids).count == 3, "ba lượt, ba mã khác nhau")
+  }
+
+  /// AI-01: chạm Thử lại hai lần / gửi chồng trong cùng một lượt không nhân đôi lời gọi (không
+  /// duplicate charge trong cùng một lần gửi): lượt đang chạy thì retry/send đều là no-op.
+  @Test func doubleRetryTapDoesNotSendTwice() async {
+    final class GatedStream: CoachStream, @unchecked Sendable {
+      let lock = NSLock()
+      private var log: [UUID] = []
+      var calls: [UUID] { lock.withLock { log } }
+      var gate: AsyncStream<Void>.Continuation?
+      var failFirst = true
+      func stream(
+        messages: [Coach.Message], lang: String, date: LocalDate, tzOffset: Int, checks: [CoachLogPrompt.Conflict],
+        waterUnit: Water.Unit, operationID: UUID
+      ) -> AsyncThrowingStream<String, any Error> {
+        lock.withLock { log.append(operationID) }
+        let fail = lock.withLock { () -> Bool in
+          defer { failFirst = false }
+          return failFirst
+        }
+        if fail {
+          return AsyncThrowingStream { $0.finish(throwing: EdgeFunction.Failure.offline) }
+        }
+        let (signal, continuation) = AsyncStream<Void>.makeStream()
+        lock.withLock { gate = continuation }
+        return AsyncThrowingStream { c in
+          Task {
+            for await _ in signal { break }
+            c.yield("Xong")
+            c.finish()
+          }
+        }
+      }
+      func release() { lock.withLock { gate }?.yield() }
+    }
+    let stream = GatedStream()
+    let chat = CoachChat(userId: "u", stream: stream, store: Store(), edge: nil)
+    await chat.send("Hỏi", lang: "vi", today: Self.today, tzOffset: 0)
+    #expect(chat.canRetry)
+    let first = Task { await chat.retry(lang: "vi", today: Self.today, tzOffset: 0) }
+    for _ in 0..<200 where stream.calls.count < 2 { try? await Task.sleep(for: .milliseconds(5)) }
+    #expect(chat.isLoading)
+    await chat.retry(lang: "vi", today: Self.today, tzOffset: 0)  // chạm lần hai: no-op
+    await chat.send("Câu khác", lang: "vi", today: Self.today, tzOffset: 0)  // gửi chồng: no-op
+    #expect(stream.calls.count == 2, "một lần thử lại = đúng một lời gọi")
+    stream.release()
+    await first.value
+    #expect(chat.failure == nil)
+    #expect(chat.messages.map(\.content) == ["Hỏi", "Xong"])
+    #expect(stream.calls[0] != stream.calls[1])
+  }
+
   /// Hết lượt / phiên hết hạn / chưa triển khai: thử lại không giúp gì → không có nút.
   @Test func noRetryWhereRetryingCannotHelp() async {
     for f in [EdgeFunction.Failure.quotaExceeded, .unauthorised, .notDeployed] {
@@ -281,7 +398,7 @@ struct CoachChatTests {
     await chat.retry(lang: "vi", today: Self.today, tzOffset: 0)
     #expect(store.saved.map(\.1) == [.user, .assistant])
     #expect(store.saved.first?.2 == "Hôm nay tập gì?")
-    #expect(stream.calls.count == 2 && stream.calls[0].4 == stream.calls[1].4, "retry coach giữ logical operation ID")
+    #expect(stream.calls.count == 2 && stream.calls[0].4 != stream.calls[1].4, "retry coach dùng operation ID mới (AI-01)")
   }
 
   /// Devin #961: phần dở lưu qua bước đối chiếu số liệu như câu hoàn chỉnh.
