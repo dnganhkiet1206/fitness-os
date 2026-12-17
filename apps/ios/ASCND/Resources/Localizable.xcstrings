@@ -92311,52 +92311,6 @@
         }
       }
     },
-    "rpe.sheet.col.target": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Target"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mục tiêu"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Objetivo"
-          }
-        }
-      }
-    },
-    "rpe.sheet.col.actual": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Felt"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Thực tế"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Real"
-          }
-        }
-      }
-    },
     "rpe.sheet.askEachSet": {
       "extractionState": "manual",
       "localizations": {
@@ -93781,6 +93735,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "Serie"
+          }
+        }
+      }
+    },
+    "rpe.sheet.col.reps": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reps done"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rep đã làm"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reps hechas"
+          }
+        }
+      }
+    },
+    "rpe.sheet.legend": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bold: the RPE you rated. Faded: the target."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Số đậm: RPE bạn tự chấm. Số mờ: mục tiêu."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En negrita: el RPE que marcaste. Atenuado: el objetivo."
           }
         }
       }
