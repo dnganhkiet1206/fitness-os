@@ -9,14 +9,15 @@
 //   đang chạy / tháng bị cửa sổ cắt);
 // - đọc LỖI không phải lịch sử RỖNG: lỗi khi chưa có gì để hiện → màn lỗi có
 //   thử lại, không bao giờ nói "chưa tập buổi nào";
-// - xoá: vuốt, VÀ một nút luôn thấy (vuốt là "vô hình cho tới khi đoán ra"),
-//   luôn hỏi lại trước (`sessions.tsx:64`).
+// - xoá: luôn hỏi lại trước (`sessions.tsx:64`). ~~Vuốt VÀ một nút luôn thấy~~
+//   17/12 (Kiệt, gọn màn): bỏ nút thùng rác trên từng hàng; xoá bằng vuốt hay
+//   nhấn giữ (menu), VoiceOver đọc được qua hành động của hàng.
 // Khác RN (cải tiến, không mất gì): có cache mà làm mới lỗi thì vẫn hiện danh
 // sách kèm dải báo, thay vì giấu cả danh sách.
-// - kcal mỗi buổi (`sessions.tsx:235`, `session-row.tsx:106`): ƯỚC LƯỢNG tính
-//   lúc hiện từ `sets` + RPE của hàng và hồ sơ (`SessionEnergy`, golden RN),
-//   `~N kcal`; hồ sơ chưa có / chưa đủ thì ẩn, không bao giờ một số bịa. Số
-//   theo ngôn ngữ app như mọi số khác của màn (RN: locale máy — #527 6103811310).
+// - 17/12 (Kiệt: "quá nhiều thông tin cũng không giúp ích"): hàng bỏ kcal ước
+//   lượng và thanh tỉ lệ; đầu tháng bỏ "N buổi · X kg" (khối lượng đã có ở biểu
+//   đồ và từng hàng), giữ % so với tháng trước; tên buổi hiện bản ngắn
+//   (`shortName`). `SessionEnergy` vẫn dùng cho vòng hoạt động.
 import ASCNDCore
 import ASCNDDesignSystem
 import Charts
@@ -35,9 +36,6 @@ public struct WorkoutHistoryView: View {
   @State private var deleteFailed = false
   /// Lọc theo tên buổi (14/10). `nil` = mọi buổi.
   @State private var filter: String?
-  /// Hồ sơ của phiên (RootGate) — đọc MỘT lần cho cả danh sách, như RN
-  /// (`sessions.tsx:59`); `nil` (preview) = không có kcal.
-  @Environment(ProfileBook.self) private var profileBook: ProfileBook?
 
   public init(book: HistoryBook) {
     self.book = book
@@ -88,11 +86,6 @@ public struct WorkoutHistoryView: View {
     }
   }
 
-  /// `energyProfileFrom(profile)` — tuổi theo ngày địa phương hôm nay.
-  private var energyBody: SessionEnergy.Body? {
-    SessionEnergy.body(profile: profileBook?.profile, today: LocalDate(EpochMillis(Date()), in: .current))
-  }
-
   private var shown: [HistoryEntry] {
     guard let filter else { return book.entries }
     return book.entries.filter { $0.templateName == filter }
@@ -100,7 +93,6 @@ public struct WorkoutHistoryView: View {
 
   private var list: some View {
     let months = HistoryMonths.group(shown, timeZone: .current, now: EpochMillis(Date()))
-    let energy = energyBody
     return List {
       if book.failure != nil {
         staleBanner
@@ -118,8 +110,13 @@ public struct WorkoutHistoryView: View {
       ForEach(months) { m in
         Section {
           ForEach(m.entries) { e in
-            row(e, peak: m.peakKg, kcal: SessionEnergy.kcal(of: e, body: energy))
+            row(e)
               .swipeActions(edge: .trailing) {
+                Button(role: .destructive) { pendingDelete = e } label: {
+                  Label(String(localized: "history.delete.confirm"), systemImage: "trash")
+                }
+              }
+              .contextMenu {
                 Button(role: .destructive) { pendingDelete = e } label: {
                   Label(String(localized: "history.delete.confirm"), systemImage: "trash")
                 }
@@ -178,7 +175,7 @@ public struct WorkoutHistoryView: View {
       HStack(spacing: DS.Spacing.xs) {
         chip(String(localized: "history.filter.all"), on: filter == nil) { filter = nil }
         ForEach(names, id: \.self) { n in
-          chip(n, on: filter == n) { filter = filter == n ? nil : n }
+          chip(Self.shortName(n), on: filter == n) { filter = filter == n ? nil : n }
         }
       }
       .padding(.horizontal, DS.Spacing.md)
@@ -212,11 +209,7 @@ public struct WorkoutHistoryView: View {
         .textCase(.uppercase)
         .foregroundStyle(DS.Color.mutedForeground.swiftUI)
         .accessibilityAddTraits(.isHeader)
-      HStack(spacing: DS.Spacing.sm) {
-        Text(verbatim: monthMeta(m))
-          .font(DS.TextStyle.caption.monospacedDigit())
-          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-        if let change = m.changePercent, change != 0 {
+      if let change = m.changePercent, change != 0 {
           // Xanh CHỈ khi tăng; giảm là màu chìm — một tháng nhẹ hơn là deload
           // ngang với bỏ tập, tô đỏ là gọi mọi tháng nghỉ theo kế hoạch là thất
           // bại (RN `monthChange`).
@@ -227,7 +220,6 @@ public struct WorkoutHistoryView: View {
           }
           .font(DS.TextStyle.caption.weight(.semibold).monospacedDigit())
           .foregroundStyle(change > 0 ? DS.Color.readinessGreen.swiftUI : DS.Color.mutedForeground.swiftUI)
-        }
       }
     }
     .padding(.vertical, DS.Spacing.xs)
@@ -241,12 +233,14 @@ public struct WorkoutHistoryView: View {
     return date.formatted(.dateTime.month(.wide).year().locale(.app))
   }
 
-  /// "4 buổi · 48.200 kg" / "4 sessions · 106,263 lb" — không có khối lượng
-  /// thì chỉ số buổi (RN `sessions.tsx:187`: `Math.round(displayWeight(volume))`).
-  private func monthMeta(_ m: HistoryMonth) -> String {
-    let n = m.entries.count
-    let count = String(format: String(localized: n == 1 ? "history.month.sessions.one" : "history.month.sessions.other"), n)
-    return m.volumeKg > 0 ? "\(count)  ·  \(volume(m.volumeKg))" : count
+  /// Short display name: the part before an em dash ("Full Body B — Back & Shoulders"
+  /// → "Full Body B"). Filtering and VoiceOver keep the full name.
+  ///
+  /// Tên ngắn để hiện: phần trước "—"; lọc và VoiceOver vẫn dùng tên đầy đủ.
+  static func shortName(_ name: String) -> String {
+    guard let r = name.range(of: " — ") else { return name }
+    let head = name[..<r.lowerBound].trimmingCharacters(in: .whitespaces)
+    return head.isEmpty ? name : head
   }
 
   /// Khối lượng theo đơn vị của tài khoản (#527 1.9-A, `session-row.tsx:98`).
@@ -256,91 +250,61 @@ public struct WorkoutHistoryView: View {
 
   // MARK: - Hàng
 
-  private func row(_ e: HistoryEntry, peak: Int, kcal: Int?) -> some View {
-    HStack(spacing: DS.Spacing.sm) {
-      // Phần thông tin: MỘT phần tử VoiceOver. Nút xoá đứng riêng để vẫn bấm
-      // được (không `.combine` cả hàng — P2 #523).
-      // Chạm vào phần thông tin: chi tiết của buổi (SessionDetail, #527 Phase 2/8).
-      NavigationLink {
-        SessionDetailView(book: book, id: e.id)
-      } label: {
-        HStack(spacing: DS.Spacing.md) {
-          VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: DS.Spacing.xs) {
-              // Tên dài (audit vòng 5): tối đa 2 dòng — không đẩy ngày xuống dòng.
-              Text(verbatim: e.templateName)
-                .font(DS.TextStyle.headline)
-                .foregroundStyle(DS.Color.foreground.swiftUI)
-                .lineLimit(2)
-              if e.prDetected {
-                Image(systemName: "trophy.fill")
-                  .font(.caption)
-                  .foregroundStyle(DS.Color.readinessYellow.swiftUI)
-              }
+  private func row(_ e: HistoryEntry) -> some View {
+    // Cả hàng: MỘT phần tử VoiceOver; xoá là hành động của hàng (vuốt / menu).
+    // Chạm: chi tiết của buổi (SessionDetail, #527 Phase 2/8).
+    NavigationLink {
+      SessionDetailView(book: book, id: e.id)
+    } label: {
+      HStack(spacing: DS.Spacing.md) {
+        VStack(alignment: .leading, spacing: 4) {
+          HStack(spacing: DS.Spacing.xs) {
+            // Tên dài (audit vòng 5): tối đa 2 dòng — không đẩy ngày xuống dòng.
+            Text(verbatim: Self.shortName(e.templateName))
+              .font(DS.TextStyle.headline)
+              .foregroundStyle(DS.Color.foreground.swiftUI)
+              .lineLimit(2)
+            if e.prDetected {
+              Image(systemName: "trophy.fill")
+                .font(.caption)
+                .foregroundStyle(DS.Color.readinessYellow.swiftUI)
             }
-            HStack(spacing: DS.Spacing.xs) {
-              Text(e.at.date, format: .dateTime.weekday(.abbreviated).day().month(.abbreviated))
-              // Dấu ngã: ƯỚC LƯỢNG, không phải số đo (`session-row.tsx:100`).
-              if let kcal {
-                Text(verbatim: "·")
-                Text(String(format: String(localized: "history.kcal"), kcal.formatted(.number.locale(.app))))
-                  .monospacedDigit()
-              }
-            }
+          }
+          Text(e.at.date, format: .dateTime.weekday(.abbreviated).day().month(.abbreviated))
             .font(DS.TextStyle.caption)
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
             .lineLimit(1)
             .minimumScaleFactor(0.85)
-            // Thanh tỉ lệ với buổi nặng nhất tháng (RN `volumeRatio`). Màu của Tập như biểu đồ
-            // 8 tuần ngay trên (trước 29/10 xanh — trùng màu Nước).
-            if peak > 0 {
-              GeometryReader { g in
-                Capsule()
-                  .fill(DS.Color.metricRose.swiftUI.opacity(0.6))
-                  .frame(width: max(4, g.size.width * Double(e.volumeKg) / Double(peak)))
-              }
-              .frame(height: 3)
-            }
-          }
-          Spacer(minLength: DS.Spacing.sm)
-          VStack(alignment: .trailing, spacing: 4) {
-            Text(verbatim: volume(e.volumeKg))
-              .font(DS.TextStyle.body.monospacedDigit())
-              .foregroundStyle(DS.Color.foreground.swiftUI)
-            Text(String(format: String(localized: "history.sets"), e.completedSets, e.exerciseCount))
-              .font(DS.TextStyle.caption)
-              .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-          }
-          .fixedSize()
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: rowLabel(e, kcal: kcal)))
+        Spacer(minLength: DS.Spacing.sm)
+        VStack(alignment: .trailing, spacing: 4) {
+          Text(verbatim: volume(e.volumeKg))
+            .font(DS.TextStyle.body.monospacedDigit())
+            .foregroundStyle(DS.Color.foreground.swiftUI)
+          Text(String(format: String(localized: "history.sets"), e.completedSets, e.exerciseCount))
+            .font(DS.TextStyle.caption)
+            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        }
+        .fixedSize()
       }
-      .buttonStyle(.plain)
-      .accessibilityHint(Text("sd.open.hint"))
-      // Nút xoá luôn thấy — vuốt chỉ là lối tắt (RN "the button stays").
-      Button { pendingDelete = e } label: {
-        Image(systemName: "trash")
-          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-          .frame(minWidth: 44, minHeight: 44)
-      }
-      .buttonStyle(.borderless)
-      .accessibilityLabel(Text(String(format: String(localized: "history.delete.a11y"), e.templateName)))
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel(Text(verbatim: rowLabel(e)))
+    }
+    .buttonStyle(.plain)
+    .accessibilityHint(Text("sd.open.hint"))
+    .accessibilityAction(named: Text(String(format: String(localized: "history.delete.a11y"), e.templateName))) {
+      pendingDelete = e
     }
   }
 
-  /// "Push A, 4.200 kg, 12 hiệp, thứ Hai 5 thg 10[, khoảng 312 kcal tiêu hao
-  /// (ước lượng)][, Kỷ lục cá nhân]".
-  private func rowLabel(_ e: HistoryEntry, kcal: Int?) -> String {
+  /// "Push A, 4.200 kg, 12 hiệp, thứ Hai 5 thg 10[, Kỷ lục cá nhân]".
+  private func rowLabel(_ e: HistoryEntry) -> String {
     var parts = [
       String(
         format: String(localized: "history.a11y.row"), e.templateName, unit.volume(Double(e.volumeKg)), unit.label,
         e.completedSets),
       e.at.date.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(.app)),
     ]
-    if let kcal {
-      parts.append(String(format: String(localized: "history.a11y.kcal"), kcal.formatted(.number.locale(.app))))
-    }
     if e.prDetected { parts.append(String(localized: "history.pr")) }
     return parts.joined(separator: ", ")
   }

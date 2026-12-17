@@ -36807,52 +36807,6 @@
         }
       }
     },
-    "history.kcal": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "~%@ kcal"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "~%@ kcal"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "~%@ kcal"
-          }
-        }
-      }
-    },
-    "history.a11y.kcal": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "about %@ kcal burned (estimate)"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "khoảng %@ kcal tiêu hao (ước lượng)"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "unas %@ kcal quemadas (estimación)"
-          }
-        }
-      }
-    },
     "history.sets": {
       "extractionState": "manual",
       "localizations": {
@@ -36923,52 +36877,6 @@
         }
       },
       "comment": "Read failed and nothing cached: never claim the history is empty"
-    },
-    "history.month.sessions.one": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld session"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld buổi"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld sesión"
-          }
-        }
-      }
-    },
-    "history.month.sessions.other": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld sessions"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld buổi"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld sesiones"
-          }
-        }
-      }
     },
     "history.month.up": {
       "extractionState": "manual",
@@ -93735,6 +93643,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Drop sets: %lld"
+          }
+        }
+      }
+    },
+    "dp.more": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More options"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lựa chọn khác"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Más opciones"
           }
         }
       }
