@@ -55,10 +55,13 @@ const MAX_INGREDIENT_CHARS = 120;
 /** Longer than a day of cooking is not a prep time. */
 const MAX_PREP_MIN = 1_440;
 /**
- * Entries examined per restriction list. Generous on purpose and never a
- * silent cut of an entry's text: truncating a restriction could cut the
- * allergen itself off the end and wave a dish through. The profile UI
- * cannot produce anywhere near this many entries.
+ * Entries examined per restriction list; entries beyond the cap are not
+ * filtered on. The cap exists only to bound work on a corrupt row: the
+ * profile UI produces at most the eight canonical allergies plus typed
+ * customs, and dislikes are one comma-separated field, so 128 is far above
+ * anything a person can enter. An entry's own text is never truncated —
+ * cutting it could cut the allergen itself off the end and wave a dish
+ * through.
  */
 const MAX_RESTRICTIONS = 128;
 
@@ -161,11 +164,12 @@ const ALLERGEN_SYNONYMS: Record<string, string[]> = {
   dairy: [
     "dairy", "sữa", "phô mai", "sữa chua", "bơ sữa", "kem sữa", "whey",
     "casein", "lactose", "milk", "cheese", "yogurt", "yoghurt", "butter",
-    "cream", "lácteos", "leche", "queso", "yogur", "mantequilla", "crema",
+    "cream", "custard", "lácteos", "leche", "queso", "yogur",
+    "mantequilla", "crema",
   ],
-  // Peanuts / Đậu phộng / Cacahuetes
+  // Peanuts / Đậu phộng / Cacahuetes ("cacahuate" is the Mexican spelling)
   peanut: [
-    "peanut", "đậu phộng", "lạc", "cacahuete", "maní",
+    "peanut", "đậu phộng", "lạc", "cacahuete", "cacahuate", "maní",
   ],
   // Tree nuts / Hạt cây / Frutos secos — bare "hạt" is not included: it
   // would drop chia seeds and every other seed with it.
@@ -177,24 +181,30 @@ const ALLERGEN_SYNONYMS: Record<string, string[]> = {
   ],
   // Eggs / Trứng / Huevos
   egg: [
-    "egg", "trứng", "lòng đỏ", "mayonnaise", "mayo", "albumin", "huevo",
-    "mayonesa",
+    "egg", "trứng", "lòng đỏ", "mayonnaise", "mayo", "albumin", "custard",
+    "huevo", "mayonesa",
   ],
-  // Soy / Đậu nành / Soja
+  // Soy / Đậu nành / Soja — bare "tương" is not included: "tương ớt" is
+  // chilli sauce, not soy; the soy forms are named instead.
   soy: [
     "soy", "đậu nành", "đậu hũ", "đậu phụ", "tàu hũ", "nước tương",
-    "xì dầu", "tofu", "tempeh", "edamame", "miso", "soja",
+    "tương đậu", "xì dầu", "tofu", "tempeh", "edamame", "miso", "soja",
   ],
   // Wheat / Lúa mì / Trigo — bare "mì" is not included (rice noodles are
-  // "mì gạo"); the wheat-bearing forms are named instead.
+  // "mì gạo") and bare "pan" is not either: in English it is the cookware
+  // in "pan-seared" and "sheet pan", which the description scan would drop
+  // wholesale; the Spanish wheat breads are named as phrases instead.
+  // "flour"/"harina" also match rice flour ("harina de arroz") — dropped
+  // too, the accepted err-toward-dropping cost.
   wheat: [
-    "wheat", "bột mì", "lúa mì", "bánh mì", "mì ống", "mì ý", "pasta",
-    "spaghetti", "couscous", "bulgur", "seitan", "gluten", "trigo",
+    "wheat", "bột mì", "lúa mì", "bánh mì", "bánh bao", "mì ống", "mì ý",
+    "pasta", "spaghetti", "couscous", "bulgur", "seitan", "gluten",
+    "bread", "flour", "trigo", "harina", "pan integral", "pan dulce",
   ],
   // Shellfish / Hải sản / Mariscos — bare "sò" is not included: stripped
   // of diacritics it collides with "sô" in "sô cô la" (chocolate).
   shellfish: [
-    "shellfish", "hải sản", "tôm", "cua", "ghẹ", "ốc", "nghêu", "hàu",
+    "shellfish", "hải sản", "tôm", "cua", "ghẹ", "ốc", "nghêu", "ngao", "hàu",
     "sò điệp", "sò huyết", "sò lông", "mực", "bạch tuộc", "ruốc",
     "shrimp", "prawn", "crab", "lobster", "clam", "oyster", "mussel",
     "scallop", "squid", "octopus", "marisco", "camarón", "gamba",
@@ -207,6 +217,7 @@ const ALLERGEN_SYNONYMS: Record<string, string[]> = {
     "fish", "cá", "cá hồi", "cá ngừ", "cá thu", "cá basa", "cá trê",
     "cá rô", "cá chép", "cá trích", "cá mòi", "cá cơm", "nước mắm",
     "salmon", "tuna", "mackerel", "sardine", "anchovy", "cod", "trout",
+    "tilapia", "catfish",
     "pescado", "salmón", "atún", "sardina", "anchoa", "bacalao", "trucha",
   ],
 };
@@ -248,7 +259,9 @@ function restrictionPhrases(allergies: unknown, disliked: unknown): string[][] {
     if (!Array.isArray(list)) continue;
     for (const entry of list.slice(0, MAX_RESTRICTIONS)) {
       if (typeof entry !== "string") continue;
-      const withoutNotes = entry.replace(/\([^)]*\)/g, " ");
+      // Also an unclosed note ("đậu phộng (rang"): everything from "(" on
+      // is note, or the restriction would only match the noted form.
+      const withoutNotes = entry.replace(/\([^)]*(\)|$)/g, " ");
       for (const part of withoutNotes.split(/[,;/|]/)) {
         const tokens = normalizeFoodTokens(part);
         if (tokens.length === 0) continue;

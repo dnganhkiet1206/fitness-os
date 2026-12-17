@@ -246,6 +246,44 @@ Deno.test("a parenthetical note is not a restriction of its own", () => {
   );
 });
 
+Deno.test("staple en/es synonyms and tier-2 foods match their categories", () => {
+  assertEquals(kept(dish("Garlic bread", ["bread", "garlic"]), ["Wheat"]), 0);
+  assertEquals(kept(dish("Pancakes", ["flour", "milk"]), ["Wheat"]), 0);
+  assertEquals(kept(dish("Tortillas de harina", ["harina", "agua"]), ["Wheat"]), 0);
+  assertEquals(kept(dish("Salsa de cacahuate", ["cacahuate"]), ["Peanuts"]), 0);
+  assertEquals(kept(dish("Ngao hấp sả", ["ngao", "sả"]), ["Shellfish"]), 0);
+  assertEquals(kept(dish("Tilapia al horno", ["tilapia"]), ["Fish"]), 0);
+  assertEquals(kept(dish("Catfish sandwich", ["catfish"]), ["Fish"]), 0);
+  // Custard is milk and egg; either allergy drops it.
+  assertEquals(kept(dish("Custard tart", ["custard"]), ["Dairy"]), 0);
+  assertEquals(kept(dish("Custard tart", ["custard"]), ["Eggs"]), 0);
+  assertEquals(kept(dish("Rau muống xào tương đậu", ["rau muống", "tương đậu"]), ["Soy"]), 0);
+  assertEquals(kept(dish("Bánh bao thịt", ["bánh bao", "thịt heo"]), ["Wheat"]), 0);
+  assertEquals(kept(dish("Pan integral con aguacate", ["pan integral"]), ["Wheat"]), 0);
+});
+
+Deno.test("bare pan and tương do not drop unrelated dishes", () => {
+  // "pan" is English cookware; "tương ớt" is chilli sauce, not soy.
+  const seared = dish("Pan-seared chicken", ["chicken breast"], "Sheet pan dinner");
+  assertEquals(kept(seared, ["Wheat"]), 1);
+  assertEquals(kept(dish("Gà chiên tương ớt", ["ức gà", "tương ớt"]), ["Soy"]), 1);
+});
+
+Deno.test("an unclosed parenthetical note is still a note", () => {
+  const peanut = dish("Gà sốt", ["ức gà", "đậu phộng"]);
+  assertEquals(
+    cleanSuggestions([peanut], { allergies: ["đậu phộng (rang"], disliked_foods: [] })
+      .suggestions.length,
+    0,
+  );
+  const roasted = dish("Gà rang muối", ["ức gà", "muối"]);
+  assertEquals(
+    cleanSuggestions([roasted], { allergies: ["đậu phộng (rang"], disliked_foods: [] })
+      .suggestions.length,
+    1,
+  );
+});
+
 Deno.test("profileRestrictionsUnavailable fails closed only on real read errors", () => {
   assertEquals(profileRestrictionsUnavailable(null), false);
   assertEquals(profileRestrictionsUnavailable(undefined), false);
