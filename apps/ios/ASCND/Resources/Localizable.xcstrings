@@ -93670,29 +93670,6 @@
         }
       }
     },
-    "sd.drops %lld": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Drop sets: %lld"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Drop set: %lld"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Drop sets: %lld"
-          }
-        }
-      }
-    },
     "ws.fst7.off": {
       "extractionState": "manual",
       "localizations": {
@@ -93804,6 +93781,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "RPE"
+          }
+        }
+      }
+    },
+    "ws.demo3d.short": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3D"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3D"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3D"
+          }
+        }
+      }
+    },
+    "xi.useLast.a11y %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last time %@. Fill this set with it"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lần trước %@. Điền vào set này"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La última vez %@. Rellenar esta serie"
           }
         }
       }
