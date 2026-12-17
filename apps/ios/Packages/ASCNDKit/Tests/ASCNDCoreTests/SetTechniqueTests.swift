@@ -113,6 +113,19 @@ struct SetTechniqueTests {
     #expect(WorkoutDay.restSeconds(curl2, c.progress) == 90)
   }
 
+  /// "+ Set" trên thẻ đang tập: bài theo kế hoạch cũng thêm được set; FST-7 giữ nghỉ 35 s.
+  @Test func addSetWorksForPlannedExercises() async throws {
+    let c = await controller()
+    #expect(await c.addSet(toGroup: "ex-curl"))
+    #expect(c.rows.filter { WorkoutFocus.exerciseKey($0) == "ex-curl" }.count == 3)
+    #expect(await c.setFST7(true, for: "ex-curl"))
+    #expect(await c.addSet(toGroup: "ex-curl"))
+    let curls = c.rows.filter { WorkoutFocus.exerciseKey($0) == "ex-curl" }
+    #expect(curls.count == SetTechniques.fst7Sets + 1)
+    #expect(WorkoutDay.restSeconds(curls.last!, c.progress) == SetTechniques.fst7RestSeconds)
+    #expect(await c.addSet(toGroup: "nope") == false)
+  }
+
   // MARK: superset
 
   @Test func supersetAlternatesAndRestsOnlyAfterTheRound() async {
