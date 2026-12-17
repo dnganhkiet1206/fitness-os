@@ -133,6 +133,8 @@ public enum Coach {
 }
 
 /// Streamed reply from `ai-coach`: each element is a text chunk; errors are `EdgeFunction.Failure`.
+/// `operationID` is minted fresh for every send AND every retry: the stream has no server
+/// result-store replay, so a reused ID only earns `409 duplicate_operation` (AI-01).
 ///
 /// Luồng trả lời của `ai-coach`: mỗi phần tử là một mẩu chữ. Lỗi là
 /// `EdgeFunction.Failure` (cùng bảng chữ với các màn AI khác).
@@ -224,8 +226,12 @@ public final class CoachChat {
     return "local-\(seq)"
   }
 
-  /// Câu hỏi của lượt hỏng gần nhất — để "Thử lại" gửi lại đúng câu ấy (KOA-T06).
-  @ObservationIgnored private var lastAsk: (text: String, checks: [CoachLogPrompt.Conflict], operationID: UUID)?
+  /// The failed ask, so "Retry" resends the same question (KOA-T06). It deliberately carries no
+  /// operation ID: a coach retry is a NEW operation (see `retry`), never a replay of the old one.
+  ///
+  /// Câu hỏi của lượt hỏng gần nhất — để "Thử lại" gửi lại đúng câu ấy (KOA-T06). Không kèm mã
+  /// thao tác: thử lại coach là thao tác MỚI (xem `retry`), không phát lại lượt cũ.
+  @ObservationIgnored private var lastAsk: (text: String, checks: [CoachLogPrompt.Conflict])?
   /// Tin trả lời dở của lượt hỏng (đã đánh dấu "…") — "Thử lại" thay nó bằng câu mới.
   @ObservationIgnored private var truncatedId: String?
   /// Câu hỏi của `lastAsk` đã vào lịch sử chưa (Devin #961: gửi lúc mất mạng thì chưa —
@@ -254,13 +260,30 @@ public final class CoachChat {
     await run(text, lang: lang, today: today, tzOffset: tzOffset, checks: checks, operationID: UUID(), isRetry: false)
   }
 
+  /// Resend the question of the failed turn (KOA-T06): no second question bubble, no second save of
+  /// the question; the partial answer (if any) is replaced by the new one.
+  ///
+  /// The retry mints a NEW operation ID (AI-01, ADR-2, 16/12/2026). Unlike the one-shot AI calls,
+  /// the streamed coach reply has no server result-store to replay, so reusing the old ID could only
+  /// ever return `409 duplicate_operation` once the first turn had passed the gate — the retry
+  /// button could never succeed. A fresh ID goes through quota/credits gating as a normal turn; the
+  /// old turn's uncertain hold stays in the ledger untouched. One-shot retries (pending learn,
+  /// smart nudges, …) keep their logical ID and result replay — this rule is coach-only.
+  ///
   /// Gửi lại câu của lượt vừa hỏng (KOA-T06): không thêm bong bóng câu hỏi lần hai,
   /// không lưu câu hỏi lần hai; tin trả lời dở (nếu có) được thay bằng câu mới.
+  ///
+  /// Thử lại dùng mã thao tác MỚI (AI-01, ADR-2, 16/12/2026). Khác các lượt AI một-lượt, câu trả lời
+  /// coach dạng stream không có result-store phía server để phát lại, nên giữ mã cũ chỉ nhận
+  /// `409 duplicate_operation` một khi lượt đầu đã qua gate — nút Thử lại không bao giờ thành công.
+  /// Mã mới qua gate quota/credits như một lượt thường; hold uncertain của lượt cũ giữ nguyên trong
+  /// ledger. Các đường thử lại một-lượt (học chờ, smart nudges, …) vẫn giữ mã logic + phát lại kết
+  /// quả — luật này chỉ cho coach.
   public func retry(lang: String, today: LocalDate, tzOffset: Int) async {
     guard let ask = lastAsk, failure != nil, !isLoading, !closed else { return }
     if let id = truncatedId, let i = messages.lastIndex(where: { $0.id == id }) { messages.remove(at: i) }
     truncatedId = nil
-    await run(ask.text, lang: lang, today: today, tzOffset: tzOffset, checks: ask.checks, operationID: ask.operationID, isRetry: true)
+    await run(ask.text, lang: lang, today: today, tzOffset: tzOffset, checks: ask.checks, operationID: UUID(), isRetry: true)
   }
 
   /// Có thể thử lại lượt vừa hỏng không. Hết lượt trong ngày, phiên hết hạn, hàm chưa
@@ -277,7 +300,7 @@ public final class CoachChat {
     isLoading = true
     failure = nil
     stopRequested = false
-    lastAsk = (text, checks, operationID)
+    lastAsk = (text, checks)
     if !isRetry {
       askSaved = false
       let askedId = nextId()

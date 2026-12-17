@@ -28,6 +28,8 @@ public enum EdgeFunction {
     case storeWebhook = "store-webhook"
     case deleteAccount = "delete-account"
     case adminArt = "admin-art"
+    /// USDA FoodData Central lookup (barcode fallback, R2). Backend-only key.
+    case foodLookup = "food-lookup"
   }
 
   /// `EdgeFailure`.

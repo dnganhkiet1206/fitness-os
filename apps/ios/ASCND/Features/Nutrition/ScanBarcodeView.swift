@@ -31,7 +31,7 @@ struct ScanBarcodeView: View {
   @State private var lookup: Task<Void, Never>?
   @FocusState private var manualFocused: Bool
 
-  enum Status: Equatable { case scanning, lookingUp, notFound }
+  enum Status: Equatable { case scanning, lookingUp, notFound, networkError, rateLimited(Int?), serverError }
 
   private var cameraUsable: Bool {
     DataScannerViewController.isSupported && permission == .authorized
@@ -101,6 +101,11 @@ struct ScanBarcodeView: View {
     case .scanning: String(localized: "scan.point")
     case .lookingUp: String(localized: "scan.lookingUp")
     case .notFound: String(localized: "scan.notFound")
+    case .networkError: String(localized: "scan.networkError")
+    case .rateLimited(let seconds):
+      seconds.map { String(format: String(localized: "scan.rateLimited.retry"), $0) }
+        ?? String(localized: "scan.rateLimited")
+    case .serverError: String(localized: "scan.serverError")
     }
   }
 
@@ -194,15 +199,39 @@ struct ScanBarcodeView: View {
     status = .lookingUp
     let lang = AppServices.appLang
     lookup = Task {
-      let food = await Self.lookup(code, lang: lang)
+      var result = await Self.lookup(code, lang: lang)
+      // USDA branded fallback (R2): only when Open Food Facts has no product.
+      // A valid OFF record is never replaced; any failure keeps notFound.
+      if result == .notFound, let edge = services?.makeEdgeCaller(),
+        let body = try? await edge.call(.foodLookup, body: ["barcode": .string(code)], operationID: UUID()),
+        body["found"]?.boolValue == true,
+        let name = body["food_name"]?.stringValue,
+        let kcal = body["kcal"]?.doubleValue
+      {
+        result = .found(BarcodeLookup.Food(
+          foodName: name, kcal: kcal,
+          proteinG: body["protein_g"]?.doubleValue ?? 0,
+          carbsG: body["carbs_g"]?.doubleValue ?? 0,
+          fatG: body["fat_g"]?.doubleValue ?? 0,
+          fiberG: body["fiber_g"]?.doubleValue ?? 0,
+          servingG: body["serving_g"]?.doubleValue ?? 100,
+          brand: body["brand"]?.stringValue, portion: nil))
+      }
       guard !Task.isCancelled else { return }
-      if let food {
+      if case .found(let food) = result {
         foundTick += 1
         onFound(food)
         services?.exploreDone(.barcode)
         dismiss()
       } else {
-        status = .notFound
+        // A dead network is not "product not found": saying so sends the
+        // person re-scanning a product that may well exist.
+        status = switch result {
+        case .networkError: .networkError
+        case .rateLimited(let s): .rateLimited(s)
+        case .serverError: .serverError
+        default: .notFound
+        }
         try? await Task.sleep(for: .milliseconds(1600))
         guard !Task.isCancelled else { return }
         status = .scanning
@@ -210,17 +239,38 @@ struct ScanBarcodeView: View {
     }
   }
 
-  /// `lookupBarcode`: lỗi mạng / HTTP / JSON hỏng đều là "không tìm thấy" như RN.
-  static func lookup(_ code: String, lang: String) async -> BarcodeLookup.Food? {
-    guard let url = BarcodeLookup.url(code) else { return nil }
+  enum Lookup: Equatable {
+    case found(BarcodeLookup.Food)
+    case notFound
+    case networkError
+    case rateLimited(Int?)
+    case serverError
+  }
+
+  /// Tra Open Food Facts. Lỗi mạng / máy chủ 5xx tách khỏi "không có sản
+  /// phẩm" (audit 16/12/2026); HTTP 404 và JSON không có sản phẩm là
+  /// không tìm thấy.
+  static func lookup(_ code: String, lang: String) async -> Lookup {
+    guard let url = BarcodeLookup.url(code) else { return .notFound }
     do {
       let (data, response) = try await URLSession.shared.data(from: url)
-      let ok = (response as? HTTPURLResponse).map { (200..<300).contains($0.statusCode) } ?? false
+      let http = response as? HTTPURLResponse
+      let status = http?.statusCode ?? 0
+      switch BarcodeLookup.classify(status: status, retryAfter: http?.value(forHTTPHeaderField: "Retry-After")) {
+      case .notFound: return .notFound
+      case .rateLimited(let s): return .rateLimited(s)
+      case .serverError: return .serverError
+      case .networkError: return .networkError
+      case .ok: break
+      }
       let body = try? JSONDecoder().decode(JSONValue.self, from: data)
       // Thiếu khẩu phần → 100 g, không phải cả gói (khác RN, NATIVE_IMPROVEMENTS).
-      return BarcodeLookup.parse(body, ok: ok, code: code, lang: lang, packageAsServing: false)
+      guard let food = BarcodeLookup.parse(
+        body, ok: (200..<300).contains(status), code: code, lang: lang, packageAsServing: false)
+      else { return .notFound }
+      return .found(food)
     } catch {
-      return nil
+      return .networkError
     }
   }
 }

@@ -221,7 +221,7 @@ public struct AdminAISwitch: Sendable, Hashable, Identifiable {
 ///
 /// RPC `admin_user_ai` / `admin_refund_ai_call` / `admin_ops_health` (migration
 /// `20261214130000_xsuite_admin_ops.sql`), `admin_reset_ai_usage`
-/// (`20261216090000_xsuite_admin_ai_usage_reset.sql`); quyền kiểm ở database.
+/// (`20261217160000_xsuite_admin_ai_usage_reset.sql`); quyền kiểm ở database.
 public protocol AdminOpsRemote: Sendable {
   func myRole() async throws -> String
   func userAI(id: String) async throws -> JSONValue

@@ -1,4 +1,4 @@
--- Admin reset lượt AI hôm nay (20261216090000_xsuite_admin_ai_usage_reset) — chạy THẬT trên cụm có
+-- Admin reset lượt AI hôm nay (20261217160000_xsuite_admin_ai_usage_reset) — chạy THẬT trên cụm có
 -- MỌI migration. Một giao dịch rồi ROLLBACK.
 --   R1 người thường, moderator, anon gọi → 42501; người thường không đọc được sổ reset.
 --   R2 một tính năng: chỉ tính năng đó về 0; tính năng khác, ngày hôm qua, token không đổi; sổ ghi

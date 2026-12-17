@@ -6,7 +6,7 @@ import Supabase
 /// `admin_reset_ai_usage` (today's free AI calls of one account).
 ///
 /// Vận hành cho admin: ba RPC của migration `20261214130000_xsuite_admin_ops.sql` và reset lượt
-/// hôm nay của `20261216090000_xsuite_admin_ai_usage_reset.sql` (quyền kiểm ở database — người
+/// hôm nay của `20261217160000_xsuite_admin_ai_usage_reset.sql` (quyền kiểm ở database — người
 /// không phải admin nhận 42501 → `.forbidden`).
 public struct SupabaseAdminOps: AdminOpsRemote {
   private let client: SupabaseClient

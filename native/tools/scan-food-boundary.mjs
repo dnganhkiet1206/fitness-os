@@ -90,9 +90,13 @@ try {
   copyFileSync(path.join(REPO, 'supabase/functions/_shared/caps.ts'), path.join(fnDir, 'caps.ts'));
   /* `scan-food/box.ts` (11/12): khung món trên ảnh — scan-food nhập nó bằng "./box.ts". */
   copyFileSync(path.join(REPO, 'supabase/functions/scan-food/box.ts'), path.join(fnDir, 'box.ts'));
+  /* `scan-food/items.ts` (16/12): clampItems + nhất quán dinh dưỡng. */
+  copyFileSync(path.join(REPO, 'supabase/functions/scan-food/items.ts'), path.join(fnDir, 'items.ts'));
   /* `_shared/result_store.ts` (12/12): lưu / phát lại kết quả cho lượt gửi trùng. */
   copyFileSync(path.join(REPO, 'supabase/functions/_shared/result_store.ts'), path.join(fnDir, 'result_store.ts'));
-  for (const f of ['scan-food.ts', 'guard.ts', 'ai.ts', 'caps.ts', 'box.ts', 'result_store.ts']) {
+  /* `_shared/usda.ts` (16/12 R2): matching USDA, tắt êm khi thiếu khoá. */
+  copyFileSync(path.join(REPO, 'supabase/functions/_shared/usda.ts'), path.join(fnDir, 'usda.ts'));
+  for (const f of ['scan-food.ts', 'guard.ts', 'ai.ts', 'caps.ts', 'box.ts', 'items.ts', 'result_store.ts', 'usda.ts']) {
     const p = path.join(fnDir, f);
     writeFileSync(
       p,
@@ -101,7 +105,8 @@ try {
         .replace(/https:\/\/esm\.sh\/@supabase\/supabase-js@[0-9.]+/, './shim-sb.js')
         .replaceAll('"../_shared/guard.ts"', '"./guard.ts"')
         .replaceAll('"../_shared/ai.ts"', '"./ai.ts"')
-        .replaceAll('"../_shared/result_store.ts"', '"./result_store.ts"'),
+        .replaceAll('"../_shared/result_store.ts"', '"./result_store.ts"')
+        .replaceAll('"../_shared/usda.ts"', '"./usda.ts"'),
     );
   }
   writeFileSync(
@@ -149,7 +154,7 @@ try {
   try {
     execFileSync(
       'npx',
-      ['tsc', path.join(fnDir, 'scan-food.ts'), path.join(fnDir, 'guard.ts'), path.join(fnDir, 'ai.ts'), path.join(fnDir, 'caps.ts'), path.join(fnDir, 'box.ts'), path.join(fnDir, 'result_store.ts'),
+      ['tsc', path.join(fnDir, 'scan-food.ts'), path.join(fnDir, 'guard.ts'), path.join(fnDir, 'ai.ts'), path.join(fnDir, 'caps.ts'), path.join(fnDir, 'box.ts'), path.join(fnDir, 'items.ts'), path.join(fnDir, 'result_store.ts'),
         '--outDir', fnDir, '--module', 'commonjs', '--target', 'es2020', '--skipLibCheck', '--ignoreConfig'],
       { cwd: NATIVE, stdio: ['ignore', 'pipe', 'pipe'] },
     );
