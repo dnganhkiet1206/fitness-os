@@ -239,7 +239,6 @@ struct SessionDetailView: View {
     if let w = e.topWeightKg, let r = e.topReps {
       parts.append(String(localized: "sd.top \(load(w)) \(r)"))
     }
-    if e.dropSets > 0 { parts.append(String(localized: "sd.drops \(e.dropSets)")) }
     if e.volumeKg > 0 { parts.append("\(unit.volume(Double(e.volumeKg)).formatted(.number.locale(.app))) \(unit.label)") }
     return parts.joined(separator: "  ·  ")
   }

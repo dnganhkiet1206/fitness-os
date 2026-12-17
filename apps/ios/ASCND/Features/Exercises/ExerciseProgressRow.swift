@@ -18,6 +18,9 @@ struct ExerciseProgressRow: View {
   let insights: InsightBook
   let today: TodayController
   let name: String
+  /// Thẻ đang tập (Kiệt 17/12, gộp "Như lần trước" vào dòng này): chạm dòng = điền tạ / rep
+  /// của lần trước; biểu đồ nhỏ bên phải mở "Tiến bộ từng bài". `nil` = chạm mở tiến bộ như cũ.
+  var onUse: ((_ weightKg: Double?, _ reps: Int?) -> Void)?
 
   @Environment(\.weightUnit) private var unit
   @Environment(\.locale) private var locale
@@ -55,7 +58,51 @@ struct ExerciseProgressRow: View {
   }
 
   var body: some View {
-    if let text {
+    if let text, let onUse, let last {
+      HStack(spacing: DS.Spacing.sm) {
+        Button {
+          onUse(last.bestWeightKg, last.bestReps)
+        } label: {
+          HStack(spacing: 6) {
+            Image(systemName: "arrow.uturn.backward")
+              .font(.caption.weight(.semibold))
+              .foregroundStyle(WorkoutsHomeView.accent)
+              .accessibilityHidden(true)
+            Text(String(localized: "xi.lastTime \(text)"))
+              .font(DS.TextStyle.footnote.weight(.semibold).monospacedDigit())
+              .foregroundStyle(WorkoutsHomeView.accent)
+              .lineLimit(2)
+              .multilineTextAlignment(.leading)
+            Spacer(minLength: 0)
+          }
+          .frame(minHeight: 44)
+          .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(String(localized: "xi.useLast.a11y \(text)")))
+        if insight != nil {
+          Button {
+            opening = true
+          } label: {
+            HStack(spacing: 4) {
+              if let pct = InsightScreen.stripPercent(insight) {
+                Text(verbatim: "\(pct > 0 ? "+" : "")\(pct)%")
+                  .font(DS.TextStyle.footnote.weight(.bold).monospacedDigit())
+              }
+              Image(systemName: icon)
+                .font(.caption.weight(.semibold))
+            }
+            .foregroundStyle(tint)
+            .padding(.horizontal, DS.Spacing.sm)
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(Rectangle())
+          }
+          .buttonStyle(.plain)
+          .accessibilityLabel(Text(String(localized: "xi.open.a11y \(name)")))
+        }
+      }
+      .sheet(isPresented: $opening) { insightSheet }
+    } else if let text {
       Button {
         opening = true
       } label: {
@@ -89,22 +136,24 @@ struct ExerciseProgressRow: View {
       .disabled(insight == nil)
       .accessibilityLabel(Text(String(localized: "xi.open.a11y \(name)")))
       .accessibilityValue(Text(String(localized: "xi.lastTime \(text)")))
-      .sheet(isPresented: $opening) {
-        if let key = insight?.exerciseKey {
-          NavigationStack {
-            ExerciseInsightView(insights: insights, today: today, single: key)
-              .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                  Button {
-                    opening = false
-                  } label: {
-                    Image(systemName: "xmark")
-                  }
-                  .accessibilityLabel(Text("eg.close"))
-                }
+      .sheet(isPresented: $opening) { insightSheet }
+    }
+  }
+
+  @ViewBuilder private var insightSheet: some View {
+    if let key = insight?.exerciseKey {
+      NavigationStack {
+        ExerciseInsightView(insights: insights, today: today, single: key)
+          .toolbar {
+            ToolbarItem(placement: .cancellationAction) {
+              Button {
+                opening = false
+              } label: {
+                Image(systemName: "xmark")
               }
+              .accessibilityLabel(Text("eg.close"))
+            }
           }
-        }
       }
     }
   }
