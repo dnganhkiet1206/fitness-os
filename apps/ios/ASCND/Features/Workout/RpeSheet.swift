@@ -145,7 +145,7 @@ struct RpeSheet: View {
         HStack {
           Text(String(localized: "ws.edit.col.set")).frame(width: 44, alignment: .leading)
           Text(String(localized: "rpe.sheet.col.reps")).frame(maxWidth: .infinity, alignment: .leading)
-          Text(verbatim: "RPE").frame(width: 56, alignment: .trailing)
+          Text(String(localized: "rpe.sheet.col.rpe")).frame(width: 56, alignment: .trailing)
         }
         .font(DS.TextStyle.footnote.weight(.semibold))
         .foregroundStyle(DS.Color.mutedForeground.swiftUI)
