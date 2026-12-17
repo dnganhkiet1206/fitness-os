@@ -118,6 +118,7 @@ struct TemplateListView: View {
       Button(role: .destructive) { pendingDelete = t } label: {
         Label(String(localized: "wb.delete.short"), systemImage: "trash")
       }
+      .tint(DS.Color.destructive.swiftUI)  // iOS 26: không đặt thì nút vuốt theo màu nhấn chung (xám)
     }
   }
 

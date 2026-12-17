@@ -115,6 +115,7 @@ public struct WorkoutHistoryView: View {
                 Button(role: .destructive) { pendingDelete = e } label: {
                   Label(String(localized: "history.delete.confirm"), systemImage: "trash")
                 }
+                .tint(DS.Color.destructive.swiftUI)  // iOS 26: không đặt thì nút vuốt theo màu nhấn chung (xám)
               }
               .contextMenu {
                 Button(role: .destructive) { pendingDelete = e } label: {

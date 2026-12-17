@@ -390,6 +390,7 @@ struct ExercisesView: View {
               } label: {
                 Label(String(localized: "ex.delete"), systemImage: "trash")
               }
+              .tint(DS.Color.destructive.swiftUI)  // iOS 26: không đặt thì nút vuốt theo màu nhấn chung (xám)
             }
           }
         } header: {
