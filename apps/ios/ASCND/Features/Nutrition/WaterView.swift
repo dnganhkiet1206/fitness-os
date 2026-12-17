@@ -134,14 +134,7 @@ struct WaterView: View {
             .font(DS.TextStyle.number(15, .body))
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
         }
-        Text(verbatim: Water.percentLabel(pct))
-          .font(DS.TextStyle.footnote.weight(.semibold).monospacedDigit())
-          .contentTransition(.numericText(value: pct))
-          .animation(DSMotion.animation(DSMotion.count, reduceMotion: reduceMotion), value: pct)
-          .foregroundStyle(Self.ink)
-          .padding(.horizontal, DS.Spacing.sm)
-          .padding(.vertical, 3)
-          .background(Self.blue.opacity(0.16), in: Capsule())
+        // ~~Chip "72%"~~ bỏ 17/12 (Kiệt, gọn màn): cốc và "1,8 / 2,5 L" đã nói đủ; VoiceOver vẫn đọc %.
       }
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(Text(String(localized: "water.title")))
@@ -533,10 +526,13 @@ struct WaterWeekCups: View {
           // Cùng chữ với Tiến bộ / Dinh dưỡng ("64 oz", "1,9 L"), không phải "64,5 oz" của RN.
           Text(verbatim: average.map { Water.shortLabel(ml: $0.value, unit, locale: .app) } ?? "–")
             .font(DS.TextStyle.number(20, .title3).weight(.bold))
-          // Trung bình chia cho ngày CÓ ghi — nói rõ mẫu số.
-          Text(String(localized: "insight.sub.days \("\(average?.days ?? 0)/\(AverageWindow.length)")"))
-            .font(DS.TextStyle.caption.monospacedDigit())
-            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+          // Trung bình chia cho ngày CÓ ghi — nói rõ mẫu số. 17/12 (Kiệt, gọn màn): chỉ khi có ngày chưa ghi;
+          // đủ 7/7 thì bảy cốc bên dưới đã nói.
+          if let average, average.days < AverageWindow.length {
+            Text(String(localized: "insight.sub.days \("\(average.days)/\(AverageWindow.length)")"))
+              .font(DS.TextStyle.caption.monospacedDigit())
+              .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+          }
         }
         Spacer()
         Text(verbatim: pickedLabel)

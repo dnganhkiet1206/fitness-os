@@ -95,30 +95,35 @@ struct TemplateListView: View {
     } label: {
       HStack {
         VStack(alignment: .leading, spacing: 2) {
-          Text(verbatim: t.name)
+          // 17/12 (Kiệt, gọn màn): tên ngắn như Lịch sử buổi; VoiceOver đọc tên đủ.
+          Text(verbatim: WorkoutHistoryView.shortName(t.name))
             .font(DS.TextStyle.headline)
+            .accessibilityLabel(Text(verbatim: t.name))
           Text(String(localized: "wb.list.meta \(t.exercises.count) \(sets)"))
             .font(DS.TextStyle.caption)
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
         }
         Spacer()
-        Button {
-          pendingDelete = t
-        } label: {
-          Image(systemName: "trash")
-            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-            .frame(minWidth: 44, minHeight: 44)
-        }
-        .buttonStyle(.borderless)
-        .disabled(flow.plan == nil)
-        .accessibilityLabel(Text(String(localized: "wb.delete.a11y \(t.name)")))
+      }
+      // ~~Nút thùng rác luôn thấy~~ bỏ 17/12 (Kiệt, gọn màn, như Lịch sử buổi): xoá bằng vuốt / nhấn giữ.
+      .accessibilityAction(named: Text(String(localized: "wb.delete.a11y \(t.name)"))) {
+        if flow.plan != nil { pendingDelete = t }
       }
     }
     .swipeActions {
-      Button(role: .destructive) { pendingDelete = t } label: {
-        Label(String(localized: "wb.delete.short"), systemImage: "trash")
+      if flow.plan != nil {
+        Button(role: .destructive) { pendingDelete = t } label: {
+          Label(String(localized: "wb.delete.short"), systemImage: "trash")
+        }
+        .tint(DS.Color.destructive.swiftUI)  // iOS 26: không đặt thì nút vuốt theo màu nhấn chung (xám)
       }
-      .tint(DS.Color.destructive.swiftUI)  // iOS 26: không đặt thì nút vuốt theo màu nhấn chung (xám)
+    }
+    .contextMenu {
+      if flow.plan != nil {
+        Button(role: .destructive) { pendingDelete = t } label: {
+          Label(String(localized: "wb.delete.short"), systemImage: "trash")
+        }
+      }
     }
   }
 

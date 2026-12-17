@@ -1151,6 +1151,7 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
   - Ô macro (chế độ "còn lại"): ~~"52g còn lại" ở cả 4 ô~~ chỉ "52g" — vòng calo đã ghi "kcal còn lại"; ô đủ / vượt vẫn ghi chữ.
   - Log giấc ngủ: bỏ dòng "Điền theo lịch ngủ của bạn" (giờ vẫn chỉ điền sẵn, chưa lưu), bỏ "Chạm để chọn"; nút "Ngủ như hôm qua" chỉ hiện khi giờ khác hôm qua (trước hiện mờ). Khoá bỏ: `sleepLog.fromSchedule`, `sleepLog.fromUsual`, `sleepv2.survey.hint`.
   - **NOT RUN:** VoiceOver, chữ cỡ trợ năng.
+  - **Vòng 3 (Kiệt: "Làm cả 4 mục luôn"):** (D) Danh sách buổi tập: ~~nút thùng rác trên hàng~~ bỏ, xoá bằng vuốt (đỏ) / nhấn giữ / hành động VoiceOver, chỉ khi kế hoạch đã tải; tên hiện bản ngắn (`WorkoutHistoryView.shortName`), VoiceOver đọc tên đủ. (E) Nước uống: ~~chip "72%"~~ bỏ (VoiceOver vẫn đọc %); "Ngày có ghi: N/7" chỉ hiện khi có ngày chưa ghi. (F) Thẻ hôm nay ở Tập luyện: ~~"4 bài · 8 set · ~15 phút"~~ chỉ "~15 phút" (danh sách bài + "+N bài nữa" ngay dưới). (G) ~~Tiêu đề "Theo nhóm cơ"~~ dưới "Thư viện bài tập" bỏ; khoá `lib.byMuscle` bỏ.
 
 ## 5. Lịch sử thay đổi sổ
 
@@ -1507,3 +1508,4 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
 - 17/12/2026 (tiếp): **Nhãn drop set / FST-7 trong lịch sử buổi** + ghi quyết định giấc ngủ "chỉ điền sẵn" (nhánh `claude/session-technique-labels`); sửa mục 17/12 ở §4.
 - 17/12/2026 (tiếp): **Gọn màn Lịch sử buổi và Hôm nay** (bỏ thùng rác / kcal / thanh tỉ lệ / tổng tháng, tên ngắn; gộp lựa chọn phụ của thẻ việc chính; bỏ vạch bậc Koa; giữ tên "Performance") (nhánh `claude/declutter-history-today`); mục mới ở §4.
 - 17/12/2026 (tiếp): **Gọn màn tổng kết buổi, Dinh dưỡng, giấc ngủ** (một thẻ bài + set mở khi chạm; bỏ chú giải dải tuần hai bên; bớt "còn lại" ở macro; bớt chữ phụ ở giấc ngủ) (nhánh `claude/declutter-summary-nutrition-sleep`); mục mới ở §4.
+- 17/12/2026 (tiếp): **Gọn vòng 3** — Danh sách buổi tập, Nước uống, thẻ hôm nay ở Tập luyện, tiêu đề thư viện (cùng nhánh `claude/declutter-summary-nutrition-sleep`); thêm vào mục §4.

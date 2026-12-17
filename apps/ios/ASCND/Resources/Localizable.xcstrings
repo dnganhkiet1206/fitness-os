@@ -58271,29 +58271,6 @@
         }
       }
     },
-    "lib.byMuscle": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "By muscle"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Por músculo"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Theo nhóm cơ"
-          }
-        }
-      }
-    },
     "lib.count %lld": {
       "extractionState": "manual",
       "localizations": {

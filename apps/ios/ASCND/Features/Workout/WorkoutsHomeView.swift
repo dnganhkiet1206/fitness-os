@@ -257,7 +257,6 @@ struct WorkoutsHomeView: View {
     eyebrow: String, title: String?, highlighted: Bool = false, @ViewBuilder actions: () -> Actions
   ) -> some View {
     let lines = WorkoutHome.lines(planRows)
-    let sets = lines.reduce(0) { $0 + $1.sets }
     return VStack(alignment: .leading, spacing: DS.Spacing.sm) {
       VStack(alignment: .leading, spacing: 4) {
         HStack {
@@ -290,7 +289,9 @@ struct WorkoutsHomeView: View {
             .accessibilityAddTraits(.isHeader)
         }
         if !lines.isEmpty {
-          Text(String(localized: "wh.meta \(lines.count) \(sets) \(WorkoutHome.minutes(lines))"))
+          // 17/12 (Kiệt, gọn màn): ~~"4 bài · 8 set · ~15 phút"~~ chỉ còn số phút — danh sách bài ngay dưới
+          // đã có từng bài, số set và "+N bài nữa".
+          Text(String(localized: "today.minutes \(WorkoutHome.minutes(lines))"))
             .font(DS.TextStyle.number(13, .footnote))
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
         }
@@ -556,10 +557,7 @@ struct MuscleGrid: View {
     let empty = MuscleGroup.tileOrder.filter { (counts[$0] ?? 0) == 0 }
     let chips = MuscleWeek.restFirst(filled, loads: loads) + empty
     VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-      Text(String(localized: "lib.byMuscle"))
-        .font(DS.TextStyle.headline)
-        .padding(.horizontal, 4)
-        .accessibilityAddTraits(.isHeader)
+      // ~~Tiêu đề "Theo nhóm cơ"~~ bỏ 17/12 (Kiệt, gọn màn): ngay dưới "Thư viện bài tập", hình cơ đã tự nói.
       map(loads, total: total)
       ScrollView(.horizontal, showsIndicators: false) {
         HStack(spacing: DS.Spacing.sm) {
