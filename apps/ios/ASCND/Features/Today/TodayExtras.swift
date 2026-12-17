@@ -1196,7 +1196,9 @@ struct TodayExtras<Plan: View>: View {
         item: .sleep, state: states[.sleep] ?? .todo,
         detail: sleepFromHealth && states[.sleep] == .done ? "\(sleep) · \(String(localized: "hs.title"))" : sleep),
       .init(item: .meal, state: states[.meal] ?? .todo, detail: meal),
-      .init(item: .water, state: states[.water] ?? .todo, detail: waterText),
+      .init(
+        item: .water, state: states[.water] ?? .todo, detail: waterText,
+        belowGoal: (s?.waterMl ?? 0) < TodayDay.waterTarget(s)),
       .init(item: .workout, state: states[.workout] ?? .todo, detail: workout),
     ]
     // Kiệt 30/11: thứ tự theo lịch riêng + giờ thực (`DayTileOrder`), nhưng chỉ ĐỔI khi người
