@@ -448,6 +448,8 @@ struct ProgressNutritionRows: View {
 struct ProgressGroupView: View {
   let result: ProgressStatus.Result
   let snapshot: ProgressStatusBook.Snapshot?
+  /// Bảy ngày gần nhất (`ProgressStatus.trainingWindow`), không phải Tuần của Koa: dải ngày khớp số ở
+  /// "Kết quả", nên không hiện tiêu đề "Tuần của Koa".
   let week: KoaWeek.State?
   var openTrends: (() -> Void)?
   /// Màn Vận động / Giấc ngủ đầy đủ — lưới "Tất cả công cụ" không lặp hai tên này.
@@ -484,7 +486,7 @@ struct ProgressGroupView: View {
       if let week {
         TodayWeekStrip(
           days: week.days.map { .init(date: $0.date, trained: $0.trained, planned: $0.planned, rest: $0.rest) },
-          today: flow.today.today, target: week.target)
+          today: flow.today.today, target: week.target, showsHeader: false)
           .padding(DS.Spacing.md)
           .todayCard()
         // Hôm nay còn buổi theo lịch → mở buổi ấy ở Tập luyện (cùng đường với Hôm nay).
