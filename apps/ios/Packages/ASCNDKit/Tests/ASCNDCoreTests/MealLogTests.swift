@@ -565,6 +565,25 @@ struct MealLoggerTests {
     #expect(again.yesterdayMeals.isEmpty)
   }
 
+  /// NUT-02: a barcode add undoes exactly — new row removed, merged row
+  /// back to its previous servings, refused add changes nothing.
+  @Test func barcodeAddUndoesExactly() {
+    let l = Self.logger(FakeFoods(), MealOutbox())
+    let bar = MealLog.Food(
+      id: "scan-1", foodItemId: nil, name: "Protein Bar", brand: "Acme",
+      kcal: 210, protein: 20, carbs: 22, fat: 7, fiber: 3, missing: [.fiber])
+    let first = l.addReversible(bar)
+    #expect(l.items.count == 1 && l.items[0].missing == [.fiber])
+    let second = l.addReversible(bar)
+    #expect(l.items.count == 1 && l.items[0].servings == 2)
+    l.undoAdd(second)
+    #expect(l.items.count == 1 && l.items[0].servings == 1)
+    l.undoAdd(first)
+    #expect(l.items.isEmpty)
+    l.undoAdd(.refused)
+    #expect(l.items.isEmpty)
+  }
+
   @Test func removeAndCustom() {
     let l = Self.logger(FakeFoods(), MealOutbox())
     #expect(!l.addCustom(name: "", kcal: "100", protein: "", carbs: "", fat: ""))
