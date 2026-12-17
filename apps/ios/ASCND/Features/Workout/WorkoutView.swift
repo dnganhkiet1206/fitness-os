@@ -1059,6 +1059,8 @@ public struct WorkoutView: View {
           .accessibilityLabel(Text(open ? "ws.collapse" : "ws.expand"))
         }
       }
+      // Kỹ thuật của bài ở dạng danh sách (17/12: trước chỉ có ở thẻ từng set).
+      techniqueBadges(group.key)
       if open {
         // "Lần trước" — thứ đọc TRƯỚC khi làm một hiệp (`day-plan.tsx:1876`).
         if let flow, let insights = flow.insights {
@@ -1075,8 +1077,9 @@ public struct WorkoutView: View {
             }
           }
         }
-        if let id = group.rows.first?.adHoc {
-          addSetButton(id, count: group.rows.count)
+        // "+ Set" cho mọi bài (17/12: trước chỉ bài thêm tay); ô đang mở đã có chip "+ Set" riêng.
+        if editor == nil, !controller.isLogged {
+          addSetButton(group.key, count: group.rows.count)
         }
       } else {
         Text(verbatim: groupSummary(group.rows))
@@ -1100,6 +1103,29 @@ public struct WorkoutView: View {
 
   /// Một set gọn: vòng tick + "15 kg × 10" + RPE. Chạm chữ để mở ô nhập.
   private func setLine(_ row: PlannedSet) -> some View {
+    VStack(alignment: .leading, spacing: 0) {
+      setLineMain(row)
+      // Lần hạ tạ của set (drop set) — thụt vào, chỉ đọc; sửa trong ô đang mở.
+      if let drops = controller.progress.drops[row.key], !drops.isEmpty {
+        ForEach(Array(drops.enumerated()), id: \.offset) { i, d in
+          Text(verbatim: "↳ " + String(localized: "ws.drop.n \(i + 1)") + " · " + dropText(d))
+            .font(DS.TextStyle.caption.monospacedDigit())
+            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+            .padding(.leading, 56)
+            .padding(.bottom, 4)
+        }
+      }
+    }
+  }
+
+  /// "40 kg × 8" của một lần hạ tạ (chữ người dùng gõ; trống thì "–").
+  private func dropText(_ d: DropEntry) -> String {
+    let w = d.weightText.isEmpty ? "–" : "\(d.weightText) \(unit.label)"
+    let r = d.repsText.isEmpty ? "–" : d.repsText
+    return "\(w) × \(r)"
+  }
+
+  private func setLineMain(_ row: PlannedSet) -> some View {
     let done = controller.progress.done[row.key] == true
     let ready = WorkoutDay.isReady(row, controller.progress)
     let performed = controller.performed(row)
@@ -1155,6 +1181,12 @@ public struct WorkoutView: View {
             Text(String(localized: "ws.warmup"))
               .font(DS.TextStyle.caption.weight(.semibold))
               .foregroundStyle(DS.Color.readinessYellow.swiftUI)
+          }
+          if !(controller.progress.note[row.key] ?? "").isEmpty {
+            Image(systemName: "note.text")
+              .font(DS.TextStyle.caption.weight(.semibold))
+              .foregroundStyle(WorkoutsHomeView.accent)
+              .accessibilityLabel(Text(String(localized: "ws.note.title")))
           }
           Spacer(minLength: DS.Spacing.sm)
           Text(verbatim: "RPE \(rpeValue(row))")
@@ -1229,11 +1261,19 @@ public struct WorkoutView: View {
         }
         .buttonStyle(.plain)
       }
+      if let drops = controller.progress.drops[row.key], !drops.isEmpty {
+        DropSetRows(
+          drops: drops, unitLabel: unit.label, editable: editable,
+          onChange: { i, w, r in Task { await controller.updateDrop(i, of: row.key, weightText: w, repsText: r) } },
+          onRemove: { i in Task { await controller.removeDrop(i, of: row.key) } })
+      }
+      // Như thẻ từng set (17/12): nghỉ · RPE · + Set · ⋯ (khởi động, ghi chú, drop set, FST-7, superset).
       metaRow {
         restMenu(row)
         rpeMenu(row)
-        warmupToggle(row, editable: editable)
-        Spacer(minLength: 0)
+        techniqueRow(
+          row, group: group.key, exercises: WorkoutFocus.exercises(controller.rows, controller.progress),
+          editable: editable, setCount: group.rows.count)
       }
       if !done {
         Button {
@@ -1258,6 +1298,29 @@ public struct WorkoutView: View {
     }
     .padding(DS.Spacing.md)
     .background(WorkoutsHomeView.accent.opacity(0.08), in: RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous))
+    .task(id: row.key) { remindNotes(row, group: group.key) }
+  }
+
+  /// Nhãn FST-7 / Superset + "cùng với …" của một bài (dạng danh sách).
+  @ViewBuilder private func techniqueBadges(_ key: String) -> some View {
+    let members = controller.superset(of: key)
+    if controller.isFST7(key) || members != nil {
+      VStack(alignment: .leading, spacing: 4) {
+        HStack(spacing: DS.Spacing.xs) {
+          if controller.isFST7(key) { TechniqueBadge(text: "FST-7") }
+          if members != nil {
+            TechniqueBadge(text: String(localized: "ws.superset"), tint: DS.Color.metricRose.swiftUI)
+          }
+        }
+        if let members {
+          let exercises = WorkoutFocus.exercises(controller.rows, controller.progress)
+          let others = members.filter { $0 != key }.compactMap { k in exercises.first { $0.key == k }?.name }
+          Text(String(localized: "ws.superset.members \(others.formatted(.list(type: .and)))"))
+            .font(DS.TextStyle.caption)
+            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        }
+      }
+    }
   }
 
   /// Chạm tên bài để biết về bài ấy: tên + glyph ⓘ là MỘT control. Bài thêm
@@ -1433,10 +1496,13 @@ public struct WorkoutView: View {
   }
 
   /// "+ Thêm set" của một bài thêm (trần 20, `addSet`).
-  @ViewBuilder private func addSetButton(_ id: String, count: Int) -> some View {
+  @ViewBuilder private func addSetButton(_ group: String, count: Int) -> some View {
     if count < WorkoutPlanning.maxSets {
       Button {
-        Task { await controller.addSet(to: id) }
+        Task {
+          await flushWrites()
+          await controller.addSet(toGroup: group)
+        }
       } label: {
         Label(String(localized: "ws.addSet"), systemImage: "plus")
           .font(DS.TextStyle.footnote.weight(.semibold))
@@ -1628,28 +1694,6 @@ public struct WorkoutView: View {
   }
 
   /// Bật / tắt set khởi động của set đang mở.
-  private func warmupToggle(_ row: PlannedSet, editable: Bool) -> some View {
-    let on = controller.isWarmup(row.key)
-    let rose = DS.Color.metricRose.swiftUI
-    return Button {
-      Task { await controller.toggleWarmup(row.key) }
-    } label: {
-      Label(String(localized: "ws.warmup"), systemImage: on ? "flame.fill" : "flame")
-        .font(DS.TextStyle.footnote.weight(.semibold))
-        .lineLimit(1)
-        .foregroundStyle(on ? Color.white : rose)
-        .padding(.horizontal, DS.Spacing.sm + 2)
-        .frame(minHeight: 36)
-        .background(on ? rose : rose.opacity(0.12), in: Capsule())
-        .frame(minHeight: 44)
-        .contentShape(Rectangle())
-    }
-    .buttonStyle(.plain)
-    .disabled(!editable)
-    .accessibilityLabel(Text(String(localized: "manualLog.warmup")))
-    .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
-  }
-
   /// "Bench Press, hiệp 2 trên 3, 60 kg × 8, đã xong" (#276).
   private func rowVoiceOver(_ row: PlannedSet, performed: PerformedSet, done: Bool) -> String {
     String(
