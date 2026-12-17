@@ -92702,6 +92702,54 @@
         }
       }
     },
+    "day.tile.logged": {
+      "comment": "Today card badge: something was logged but the daily goal is not reached yet (water). 'Done' is only for a reached goal.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "logged"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "đã ghi"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "registrado"
+          }
+        }
+      }
+    },
+    "workout.minibar.hint": {
+      "comment": "VoiceOver hint of the 'workout in progress' bar above the tab bar.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens your workout in progress"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở lại buổi tập đang dở"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre tu entrenamiento en curso"
+          }
+        }
+      }
+    },
     "ws.editList": {
       "extractionState": "manual",
       "localizations": {
