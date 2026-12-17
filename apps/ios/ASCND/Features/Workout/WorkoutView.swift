@@ -720,12 +720,9 @@ public struct WorkoutView: View {
         // như dạng danh sách (trước đây chỉ `setEditor` có nút này).
         warmupToggle(row, editable: editable)
         Spacer(minLength: 0)
-        if let id = row.adHoc {
-          addSetButton(id, count: group.rows.count)
-        }
       }
 
-      techniqueRow(row, group: key, exercises: exercises, editable: editable)
+      techniqueRow(row, group: key, exercises: exercises, editable: editable, setCount: group.rows.count)
 
       Button {
         Task {
@@ -771,7 +768,7 @@ public struct WorkoutView: View {
 
   /// Ghi chú · Kỹ thuật (drop set, FST-7, superset) của set đang mở.
   private func techniqueRow(
-    _ row: PlannedSet, group: String, exercises: [WorkoutFocus.Exercise], editable: Bool
+    _ row: PlannedSet, group: String, exercises: [WorkoutFocus.Exercise], editable: Bool, setCount: Int
   ) -> some View {
     let hasNote = !(controller.progress.note[row.key] ?? "").isEmpty
     let warm = controller.isWarmup(row.key)
@@ -797,11 +794,14 @@ public struct WorkoutView: View {
           }
           .disabled(warm || drops >= SetTechniques.maxDrops)
         }
-        Toggle(isOn: Binding(
-          get: { controller.isFST7(group) },
-          set: { on in Task { await controller.setFST7(on, for: group) } }
-        )) {
-          Label(String(localized: "ws.fst7.toggle"), systemImage: "7.circle")
+        // Nút, không phải Toggle: Toggle trong Menu của iOS 26 hiện mờ như bị tắt (Kiệt 17/12).
+        let fst7 = controller.isFST7(group)
+        Button {
+          Task { await controller.setFST7(!fst7, for: group) }
+        } label: {
+          Label(
+            String(localized: fst7 ? "ws.fst7.off" : "ws.fst7.toggle"),
+            systemImage: fst7 ? "xmark.circle" : "7.circle")
         }
         if !partners.isEmpty, (members?.count ?? 0) < SetTechniques.maxSupersetSize {
           Menu {
@@ -825,6 +825,20 @@ public struct WorkoutView: View {
           on: drops > 0 || controller.isFST7(group) || members != nil)
       }
       .disabled(!editable)
+      // "+ Set" cho mọi bài, kể cả bài theo kế hoạch (Kiệt 17/12).
+      if setCount < WorkoutPlanning.maxSets {
+        Button {
+          Task {
+            await flushWrites()
+            await controller.addSet(toGroup: group)
+          }
+        } label: {
+          chip(String(localized: "ws.addSet.short"), systemImage: "plus", on: false)
+        }
+        .buttonStyle(.plain)
+        .disabled(!editable)
+        .accessibilityLabel(Text(String(localized: "ws.addSet")))
+      }
       Spacer(minLength: 0)
     }
   }
