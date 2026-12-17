@@ -49,6 +49,7 @@ struct LogMealView: View {
   @Environment(AppServices.self) private var services
   @Environment(\.dismiss) private var dismiss
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
   @State private var logger: MealLogger?
   /// Đã lưu: hiện "Đã lưu vào Bữa phụ" + chọn bữa khác (không bắt buộc), tự đóng.
   @State private var savedText: String?
@@ -185,9 +186,14 @@ struct LogMealView: View {
         withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) {
           barcodeUndo = BarcodeUndo(name: food.foodName, outcome: outcome)
         }
+        // VoiceOver: đọc to món vừa thêm + còn Hoàn tác, và giữ toast
+        // lâu hơn để kịp vuốt tới nút.
+        AccessibilityNotification.Announcement(
+          String(localized: "scan.added \(food.foodName)") + ". " + String(localized: "scan.undo")
+        ).post()
         barcodeUndoTask?.cancel()
         barcodeUndoTask = Task {
-          try? await Task.sleep(for: .seconds(6))
+          try? await Task.sleep(for: .seconds(voiceOver ? 12 : 6))
           guard !Task.isCancelled else { return }
           withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) {
             barcodeUndo = nil

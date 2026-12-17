@@ -398,9 +398,16 @@ public enum MealLog {
   /// `nil` khi có ô ngoài dải (`draftBad`). Giữ tên, khẩu phần, chất xơ, id món.
   public static func edited(_ it: Item, kcal: String, protein: String, carbs: String, fat: String) -> Item? {
     guard !customBad(kcal: kcal, protein: protein, carbs: carbs, fat: fat) else { return nil }
+    // Cờ thiếu sống sót qua sửa tay, trừ chất người dùng vừa nhập số:
+    // ô trống vẫn là "chưa biết" nếu nguồn chưa từng báo, không thành
+    // 0 giả; xơ/khẩu phần không sửa ở đây nên giữ nguyên cờ.
+    var missing = it.missing
+    if field(protein, macroBounds) != .blank { missing.remove(.protein) }
+    if field(carbs, macroBounds) != .blank { missing.remove(.carbs) }
+    if field(fat, macroBounds) != .blank { missing.remove(.fat) }
     return Item(
       id: it.id, foodItemId: it.foodItemId, name: it.name, servings: it.servings, kcal: number(kcal),
-      protein: number(protein), carbs: number(carbs), fat: number(fat), fiber: it.fiber)
+      protein: number(protein), carbs: number(carbs), fat: number(fat), fiber: it.fiber, missing: missing)
   }
 
   /// `String(it.kcal || '')` — ô sửa điền sẵn; 0 thì để trống.
@@ -1011,8 +1018,8 @@ public final class MealLogger {
   /// Kết quả một lần `add` để Hoàn tác đúng: dòng gộp trả khẩu phần cũ,
   /// dòng mới thì bỏ hẳn.
   public enum AddOutcome: Sendable, Equatable {
-    case added(id: String)
-    case merged(id: String, previousServings: Double)
+    case added(id: String, resultingServings: Double)
+    case merged(id: String, previousServings: Double, resultingServings: Double)
     case refused
   }
 
@@ -1035,22 +1042,31 @@ public final class MealLogger {
     if let i = items.firstIndex(where: { MealLog.same($0, food) }) {
       let previous = items[i].servings
       items[i].servings = min(previous + 1, MealDiary.servingsRange.upperBound)
-      return .merged(id: items[i].id, previousServings: previous)
+      return .merged(id: items[i].id, previousServings: previous, resultingServings: items[i].servings)
     }
     let item = food.item(id: makeId())
     items.append(item)
-    return .added(id: item.id)
+    return .added(id: item.id, resultingServings: item.servings)
   }
 
-  /// Reverses one `addReversible`. A row the person has since edited or
-  /// removed is left alone — undo never resurrects or clobbers their edit.
+  /// Reverses one `addReversible`, but only while the row still holds
+  /// exactly the servings the add left behind. If the person has since
+  /// stepped the servings themselves (or removed the row), undo is a
+  /// no-op — it never clobbers their edit or resurrects a removed row.
+  ///
+  /// Hoàn tác chỉ khi khẩu phần còn đúng giá trị sau khi thêm; người
+  /// dùng đã tự sửa thì không đụng vào.
   public func undoAdd(_ outcome: AddOutcome) {
     guard !saved else { return }
     switch outcome {
-    case .added(let id):
-      items.removeAll { $0.id == id }
-    case .merged(let id, let previous):
-      if let i = items.firstIndex(where: { $0.id == id }) { items[i].servings = previous }
+    case .added(let id, let resulting):
+      if let i = items.firstIndex(where: { $0.id == id }), items[i].servings == resulting {
+        items.remove(at: i)
+      }
+    case .merged(let id, let previous, let resulting):
+      if let i = items.firstIndex(where: { $0.id == id }), items[i].servings == resulting {
+        items[i].servings = previous
+      }
     case .refused:
       break
     }
