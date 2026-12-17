@@ -52,15 +52,15 @@ Deno.test("usda: normalization keeps missing null and converts kJ", () => {
   })!;
   assertEquals(f.per100g.kcal, 200);
   assertEquals(f.per100g.fat_g, null);
-  const scaled = scaleNutrients(f.per100g, 50);
+  const scaled = scaleNutrients(f.per100, 50)!;
   assertEquals(scaled.kcal, 100);
   assertEquals(scaled.fat_g, null);
 });
 
 Deno.test("usda: per-100g scaling, not per-serving confusion", () => {
   const f = generic("Oats", 389);
-  assertEquals(scaleNutrients(f.per100g, 40).kcal, 155.6);
-  assertEquals(scaleNutrients(f.per100g, 100).kcal, 389);
+  assertEquals(scaleNutrients(f.per100, 40)?.kcal, 155.6);
+  assertEquals(scaleNutrients(f.per100, 100)?.kcal, 389);
 });
 
 Deno.test("usda: invalid payloads normalize to null", () => {
@@ -136,4 +136,77 @@ Deno.test("usda: barcode lookup requires exact GTIN match", async () => {
   const client = new UsdaClient("k", { fetchFn: fake.fn, sleep: () => Promise.resolve() });
   const hit = await client.byBarcode("049000000443");
   assert(hit && hit.fdcId === 1);
+});
+
+import { enrichedValid } from "./usda.ts";
+
+Deno.test("usda R3: api_key query auth, no X-Api-Key header", async () => {
+  let seenUrl = ""; let seenHeaders: Headers | undefined;
+  const client = new UsdaClient("secret-key-123", {
+    fetchFn: ((url: string, init?: RequestInit) => {
+      seenUrl = url; seenHeaders = new Headers(init?.headers);
+      return Promise.resolve(new Response(JSON.stringify({ foods: [] }), { status: 200 }));
+    }) as typeof fetch,
+    sleep: () => Promise.resolve(),
+  });
+  await client.search("rice");
+  assert(seenUrl.includes("api_key=secret-key-123"));
+  assertEquals(seenHeaders?.get("x-api-key"), null);
+});
+
+Deno.test("usda R3: gram/ml basis fixtures refuse cross-unit scaling", () => {
+  const fixtures: [string, string, number][] = [
+    ["Water", "ml", 0], ["Milk, whole", "ml", 61], ["Oil, olive", "ml", 884],
+    ["Orange juice", "ml", 45], ["Syrup, maple", "ml", 260],
+  ];
+  for (const [name, unit, kcal] of fixtures) {
+    const f = normalizeUsdaFood({ fdcId: 7, description: name, dataType: "Branded",
+      servingSize: 240, servingSizeUnit: unit,
+      foodNutrients: [{ nutrientId: 208, value: kcal }, { nutrientId: 203, value: 1 },
+        { nutrientId: 205, value: 5 }, { nutrientId: 204, value: 1 }] })!;
+    assertEquals(f.basis, "per_100ml");
+    assertEquals(scaleNutrients(f.per100, 240, f.basis, "g"), null); // no density guess
+    assert(scaleNutrients(f.per100, 240, f.basis, "ml") !== null);
+  }
+  const solid = generic("Rice, cooked", 130);
+  assertEquals(solid.basis, "per_100g");
+  assertEquals(scaleNutrients(solid.per100, 200, solid.basis, "ml"), null);
+  assertEquals(scaleNutrients(solid.per100, 200, solid.basis, "g")?.kcal, 260);
+});
+
+Deno.test("usda R3: negative search cached, concurrent identical deduped", async () => {
+  let calls = 0;
+  const store = new Map<string, unknown>();
+  const cache = { get: (k: string) => Promise.resolve(store.get(k) ?? null),
+    set: (k: string, v: unknown) => { store.set(k, v); return Promise.resolve(); } };
+  const client = new UsdaClient("k", { cache, sleep: () => Promise.resolve(),
+    fetchFn: (() => { calls++; return Promise.resolve(
+      new Response(JSON.stringify({ foods: [] }), { status: 200 })); }) as typeof fetch });
+  const [a, b] = await Promise.all([client.search("nonexistent dish xyz"), client.search("nonexistent dish xyz")]);
+  assertEquals(a, []); assertEquals(b, []);
+  assertEquals(calls, 1);
+  await client.search("nonexistent dish xyz"); // negative cache hit
+  assertEquals(calls, 1);
+});
+
+Deno.test("usda R3: enriched validation rejects implausible, keeps missing null", () => {
+  const ok = { kcal: 250, protein_g: 30, carbs_g: 10, fat_g: 10, fiber_g: null, sugar_g: null, sodium_mg: null };
+  assert(enrichedValid(ok, 200));
+  assert(!enrichedValid({ ...ok, kcal: 5000 }, 200)); // density impossible
+  assert(!enrichedValid({ ...ok, protein_g: 500 }, 200)); // macros outweigh serving
+  assert(!enrichedValid({ ...ok, kcal: null }, 200));
+  assert(!enrichedValid({ ...ok, fat_g: null }, 200));
+});
+
+Deno.test("usda R3: cache fail-soft on read/write errors", async () => {
+  const { supabaseUsdaCache } = await import("./usda.ts");
+  const broken = { from: () => { throw new Error("down"); } };
+  const cache = supabaseUsdaCache(broken as never);
+  // get/set surface errors to UsdaClient, which catches them (fail-soft).
+  const client = new UsdaClient("k", { cache, sleep: () => Promise.resolve(),
+    fetchFn: (() => Promise.resolve(new Response(JSON.stringify({ foods: [
+      { fdcId: 3, description: "Egg", dataType: "SR Legacy",
+        foodNutrients: [{ nutrientId: 208, value: 155 }] }] }), { status: 200 }))) as typeof fetch });
+  const foods = await client.search("egg");
+  assertEquals(foods.length, 1);
 });

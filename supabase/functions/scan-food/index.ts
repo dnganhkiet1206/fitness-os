@@ -1,10 +1,10 @@
 import { callAI } from "../_shared/ai.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
-import { aiGate, aiPayload, corsHeaders, json, opaque, postOnly, featurePausedResponse, quotaExceeded, readJsonBody, readResponseTextCapped, markProviderOutcome, providerAttemptRecorder, releaseHandlerFailure, releaseProviderFailure, requireUser, toolArgs } from "../_shared/guard.ts";
+import { aiGate, aiPayload, corsHeaders, json, opaque, postOnly, featurePausedResponse, quotaExceeded, readJsonBody, readResponseTextCapped, markProviderOutcome, providerAttemptRecorder, releaseHandlerFailure, releaseProviderFailure, requireUser, claimRateLimit, serviceClient, toolArgs } from "../_shared/guard.ts";
 import { duplicateResponse, keepResult } from "../_shared/result_store.ts";
 import { clampItems } from "./items.ts";
-import { bestMatch, scaleNutrients, supabaseUsdaCache, usdaClient } from "../_shared/usda.ts";
+import { bestMatch, enrichedValid, scaleNutrients, supabaseUsdaCache, usdaClient } from "../_shared/usda.ts";
 
 export { clampItems } from "./items.ts";
 
@@ -391,25 +391,40 @@ ${
        portion and is labelled `source:"usda"`; everything else stays an
        explicitly labelled AI estimate. Any USDA failure keeps the estimate
        — a scan never depends on USDA being up. */
-    const usda = usdaClient({ cache: supabaseUsdaCache(supabase) });
+    // R3: cache via service-role client (table is service-role-only);
+    // one global USDA budget claim per scan, items searched in parallel
+    // with duplicate names collapsed. Any failure keeps AI estimates.
+    let usda = mode === "label" ? null : usdaClient({ cache: supabaseUsdaCache(serviceClient()) });
+    if (usda && await claimRateLimit("usda:global") !== "allowed") usda = null;
+    const names = [...new Set(result.items.map((r) =>
+      String((r as Record<string, unknown>).food_name ?? "").toLowerCase()))];
+    const byName = new Map<string, Awaited<ReturnType<NonNullable<typeof usda>["search"]>>>();
+    if (usda) {
+      await Promise.all(names.map(async (name) => {
+        try { byName.set(name, await usda!.search(name)); } catch { byName.set(name, []); }
+      }));
+    }
     for (const raw of result.items) {
       const item = raw as Record<string, unknown>;
       item.source = "ai_estimate";
-      if (!usda || mode === "label") continue;
+      if (!usda) continue;
       try {
         const servingG = typeof item.serving_g === "number" ? item.serving_g : 0;
         if (servingG <= 0) continue;
-        const foods = await usda.search(String(item.food_name ?? ""));
+        const foods = byName.get(String(item.food_name ?? "").toLowerCase()) ?? [];
         const match = bestMatch(String(item.food_name ?? ""), null, foods);
         if (!match) continue;
-        const n = scaleNutrients(match.food.per100g, servingG);
-        if (n.kcal === null || n.protein_g === null || n.carbs_g === null || n.fat_g === null) continue;
+        const n = scaleNutrients(
+          match.food.per100 ?? match.food.per100g, servingG, match.food.basis ?? "per_100g", "g");
+        // Validate AFTER enrichment; invalid USDA record keeps AI estimate.
+        if (!n || !enrichedValid(n, servingG)) continue;
         item.kcal = n.kcal;
         item.protein_g = n.protein_g;
         item.carbs_g = n.carbs_g;
         item.fat_g = n.fat_g;
         if (n.fiber_g !== null) item.fiber_g = n.fiber_g;
         item.source = "usda";
+        item.match_kind = match.kind;
         item.match_confidence = match.confidence;
         item.fdc_id = match.food.fdcId;
       } catch { /* keep the AI estimate */ }
