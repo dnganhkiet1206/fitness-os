@@ -436,7 +436,7 @@ private struct BarcodeScanner: UIViewControllerRepresentable {
         if case .barcode(let b) = item, let code = b.payloadStringValue, !code.isEmpty {
           // Symbology quyết định cách đọc mã 8 số (EAN-8 hay UPC-E) và
           // kiểm số kiểm đúng loại (NUT-02).
-          let symbology: BarcodeLookup.Symbology? = switch b.symbology {
+          let symbology: BarcodeLookup.Symbology? = switch b.observation.symbology {
           case .ean13: .ean13
           case .ean8: .ean8
           case .upce: .upcE
