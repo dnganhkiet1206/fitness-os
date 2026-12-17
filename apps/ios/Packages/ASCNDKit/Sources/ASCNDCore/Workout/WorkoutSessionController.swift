@@ -782,6 +782,21 @@ public final class WorkoutSessionController {
     return await persist() ? "x:\(id)" : nil
   }
 
+  /// Adds one open set to any exercise in the session (planned or added). A planned exercise
+  /// gets a joined added set (`AdHocExercise.joins`); an FST-7 exercise keeps its 35 s rest.
+  /// Returns `false` at the 20-set cap.
+  ///
+  /// "+ Set" trên thẻ đang tập (Kiệt 17/12): bài theo kế hoạch cũng thêm được set.
+  @discardableResult
+  public func addSet(toGroup group: String) async -> Bool {
+    if group.hasPrefix("x:") {
+      return await addSet(to: String(group.dropFirst(2)))
+    }
+    guard let last = rows.last(where: { WorkoutFocus.exerciseKey($0) == group }) else { return false }
+    let rest = isFST7(group) ? SetTechniques.fst7RestSeconds : nil
+    return await addExercise(name: last.exerciseName, sets: 1, rest: rest, joining: group) != nil
+  }
+
   /// Adds one set to an exercise that was forgotten, copying the last set's
   /// weight and reps, and ticks it. After the session was saved the new set is
   /// pending until `append` writes it. Returns the new row key.
