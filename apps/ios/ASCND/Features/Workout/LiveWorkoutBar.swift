@@ -49,7 +49,7 @@ struct LiveWorkoutBar: View {
   private static let accent = MascotRoomView.signalColor(.workout)
 
   var body: some View {
-    let progress = flow.session.map { WorkoutHome.setProgress($0.rows, done: $0.progress.done) } ?? (0, 0)
+    let progress = flow.session.map { WorkoutHome.setProgress($0.rows, done: $0.progress.done) } ?? (done: 0, total: 0)
     Button(action: open) {
       HStack(spacing: 10) {
         Image(systemName: "dumbbell.fill")
