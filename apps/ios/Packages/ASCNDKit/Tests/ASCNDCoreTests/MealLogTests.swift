@@ -584,6 +584,46 @@ struct MealLoggerTests {
     #expect(l.items.isEmpty)
   }
 
+  /// Undo never clobbers the person's own servings edit after the add:
+  /// once the row no longer holds the post-add servings, undo is a no-op
+  /// for both a merged row and a freshly added row.
+  @Test func undoAfterManualServingsEditIsNoOp() {
+    let l = Self.logger(FakeFoods(), MealOutbox())
+    let bar = MealLog.Food(
+      id: "scan-1", foodItemId: nil, name: "Protein Bar", brand: "Acme",
+      kcal: 210, protein: 20, carbs: 22, fat: 7, fiber: 3)
+    let first = l.addReversible(bar)
+    let second = l.addReversible(bar)
+    #expect(l.items[0].servings == 2)
+    // Person steps it to 3 themselves; undo of the merge must not reset.
+    l.setServings(l.items[0].id, 3)
+    l.undoAdd(second)
+    #expect(l.items.count == 1 && l.items[0].servings == 3)
+    l.undoAdd(first)
+    #expect(l.items.count == 1 && l.items[0].servings == 3)
+    // Fresh row edited before undo also survives.
+    let l2 = Self.logger(FakeFoods(), MealOutbox())
+    let added = l2.addReversible(bar)
+    l2.setServings(l2.items[0].id, 1.5)
+    l2.undoAdd(added)
+    #expect(l2.items.count == 1 && l2.items[0].servings == 1.5)
+  }
+
+  /// Editing a tray row keeps missing flags except for nutrients the
+  /// person just typed; fiber/serving flags always survive the edit.
+  @Test func editedKeepsMissingExceptTypedNutrients() throws {
+    let it = MealLog.Item(
+      id: "i1", foodItemId: nil, name: "Sauce", kcal: 120, protein: 0, carbs: 20, fat: 0,
+      fiber: 0, missing: [.protein, .fat, .fiber, .serving])
+    // Types protein only; carbs/fat left blank in the form.
+    let edited = try #require(MealLog.edited(it, kcal: "120", protein: "5", carbs: "20", fat: ""))
+    #expect(edited.protein == 5)
+    #expect(edited.missing == [.fat, .fiber, .serving])
+    // Nothing typed: every flag survives, blanks stay unknown not zero.
+    let untouched = try #require(MealLog.edited(it, kcal: "120", protein: "", carbs: "", fat: ""))
+    #expect(untouched.missing == [.protein, .fat, .fiber, .serving])
+  }
+
   @Test func removeAndCustom() {
     let l = Self.logger(FakeFoods(), MealOutbox())
     #expect(!l.addCustom(name: "", kcal: "100", protein: "", carbs: "", fat: ""))

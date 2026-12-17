@@ -222,6 +222,13 @@ struct BarcodeLookupGoldenTests {
     // Manual entry: EAN-8 first, UPC-E only when EAN-8 cannot validate.
     #expect(BarcodeLookup.normalizedCode("96385074") == "96385074")
     #expect(BarcodeLookup.normalizedCode("04252614") == "042100005264")
+    // Dual-valid 8 digits: valid as EAN-8 AND as UPC-E. Manual entry
+    // locks to EAN-8; only the camera's symbology hint expands it.
+    #expect(BarcodeLookup.checkDigitValid("01234565"))
+    #expect(BarcodeLookup.expandUPCE("01234565") == "012345000065")
+    #expect(BarcodeLookup.normalizedCode("01234565") == "01234565")
+    #expect(BarcodeLookup.normalizedCode("01234565", symbology: .upcE) == "012345000065")
+    #expect(BarcodeLookup.normalizedCode("01234565", symbology: .ean8) == "01234565")
   }
 
   @Test func offMissingMacroAndServingAreFlaggedNotZero() throws {

@@ -213,13 +213,18 @@ struct ScanBarcodeView: View {
 
   private func found(_ raw: String, symbology: BarcodeLookup.Symbology? = nil) {
     guard status != .lookingUp, pending == nil else { return }
+    // Huỷ hẹn giờ reset / lượt tra cũ trước khi ghi đè `lookup`: hẹn giờ
+    // 1,6 s của mã sai / không thấy còn sống sẽ đặt `status = .scanning`
+    // giữa lượt tra mới, camera chạy lại và món vào khay hai lần.
+    lookup?.cancel()
+    lookup = nil
     // Sai số kiểm / sai độ dài: dừng tại đây, không tra thành sản phẩm
     // khác rồi vào khay như khớp chắc (NUT-02). UPC-E mở rộng thành UPC-A.
     guard let code = BarcodeLookup.normalizedCode(raw, symbology: symbology) else {
       status = .invalidCode
       lookup = Task {
         try? await Task.sleep(for: .milliseconds(1600))
-        guard !Task.isCancelled else { return }
+        guard !Task.isCancelled, status == .invalidCode else { return }
         status = .scanning
       }
       return
@@ -252,14 +257,17 @@ struct ScanBarcodeView: View {
       } else {
         // A dead network is not "product not found": saying so sends the
         // person re-scanning a product that may well exist.
-        status = switch result {
+        let shown: Status = switch result {
         case .networkError: .networkError
         case .rateLimited(let s): .rateLimited(s)
         case .serverError: .serverError
         default: .notFound
         }
+        status = shown
         try? await Task.sleep(for: .milliseconds(1600))
-        guard !Task.isCancelled else { return }
+        // Chỉ reset khi lời báo này còn đang hiện — một lượt tra mới
+        // (nhập tay trong lúc chờ) không bị hẹn giờ cũ cắt ngang.
+        guard !Task.isCancelled, status == shown else { return }
         status = .scanning
       }
     }
@@ -336,8 +344,14 @@ struct ScanBarcodeView: View {
   /// hoặc nói thẳng là số trên 100 g / một khẩu phần chưa rõ trọng lượng.
   private func servingLine(_ food: BarcodeLookup.Food) -> String {
     if let portion = food.portion, !portion.isEmpty {
-      return food.servingKnown && food.servingG > 0
-        ? portion + " · " + DiaryView.whole(food.servingG) + " g" : portion
+      // Câu khẩu phần đã mang trọng lượng/thể tích ("250 ml", "1 bar
+      // (40 g)") thì hiện nguyên câu — không lặp "· 250 g", không gán
+      // gam cho ml.
+      let lower = portion.lowercased()
+      let hasUnit = [" ml", " g", " kg", " oz", "(ml", "(g"].contains { lower.contains($0) }
+        || lower.hasSuffix("ml") || lower.hasSuffix("g")
+      if hasUnit || !food.servingKnown || food.servingG <= 0 { return portion }
+      return portion + " · " + DiaryView.whole(food.servingG) + " g"
     }
     if food.servingKnown, food.servingG > 0 {
       return DiaryView.whole(food.servingG) + " g"
