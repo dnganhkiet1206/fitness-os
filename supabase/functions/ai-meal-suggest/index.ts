@@ -6,6 +6,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { aiGate, aiPayload, corsHeaders, json, localDate, oneOf, opaque, featurePausedResponse, quotaExceeded, postOnly, readJsonBody, readResponseTextCapped, markProviderOutcome, providerAttemptRecorder, releaseHandlerFailure, releaseProviderFailure, requireUser, toolArgs } from "../_shared/guard.ts";
 import { duplicateResponse, keepResult } from "../_shared/result_store.ts";
 import { localHour } from "../_shared/sleep.ts";
+import { cleanSuggestions } from "./suggestions.ts";
 
 /** Output ceiling — the reply is a short list of meals. */
 const MAX_TOKENS = 900;
@@ -50,13 +51,28 @@ serve(async (req) => {
     */
     const mealType = oneOf(meal_type, MEAL_TYPES);
 
+    /*
+      Present-but-malformed input is a 400 before the gate, not a silent
+      default past it: an unrecognised `meal_type` used to become "any", an
+      unreadable `date` became today (UTC), and a non-numeric `tzOffset`
+      became "no time of day" — each quietly answering a different request
+      than the one sent, and each spending quota to do it. Absent fields
+      keep their defaults; the client always sends all three.
+    */
+    if (meal_type !== undefined && mealType === null) return json({ error: "meal_type is not a known meal" }, 400);
+    if (date !== undefined && localDate(date) === null) return json({ error: "date must be YYYY-MM-DD" }, 400);
+    if (tzOffset !== undefined &&
+        (typeof tzOffset !== "number" || !Number.isFinite(tzOffset) || Math.abs(tzOffset) > 900)) {
+      return json({ error: "tzOffset must be minutes within ±900" }, 400);
+    }
+
     const gate = await aiGate(supabase, "ai-meal-suggest", userId, req, body);
     reservation = gate;
     if (gate.status === "paused") return featurePausedResponse();
     if (gate.status === "denied") return quotaExceeded();
     // Identical retry: replay the kept result, or 409 (in progress / unrecoverable).
     if (gate.status === "duplicate" || gate.status === "conflict") return await duplicateResponse(gate);
-    /* Validated for the same reason `ai-smart-nudges` is — see `localDate`. */
+    /* Validated above — see `localDate`. */
     const today = localDate(date) ?? new Date().toISOString().split("T")[0];
 
     const [profileRes, dailyLogRes, favFoodsRes] = await Promise.all([
@@ -224,9 +240,36 @@ NGUYÊN TẮC:
        Danh sách rỗng bên trong một tool call hợp lệ thì vẫn là câu trả lời thật. */
     const args = toolArgs(result, "suggest_meals");
     if (!args) return opaque(new Error("model returned no usable tool call"), "ai_incomplete", 502);
-    const suggestions: any[] = Array.isArray(args.suggestions) ? args.suggestions : [];
+    /*
+      AI-02: the tool schema is what the model is asked to follow, not what
+      it is made to follow, and "avoid allergies" was only a prompt line.
+      Nothing reaches the client unvalidated now — implausible numbers and
+      dishes matching the user's allergies/disliked foods are dropped (never
+      clamped, never edited), and an all-dropped reply is an empty list with
+      a reason rather than a fabricated replacement. The filter matches the
+      words the model wrote; it cannot see a hidden ingredient, so this
+      response must never be presented as allergen-free. See
+      `suggestions.ts`.
+    */
+    const cleaned = cleanSuggestions(args.suggestions, {
+      allergies: profile?.allergies,
+      disliked_foods: profile?.disliked_foods,
+    });
+    if (cleaned.dropped_invalid > 0 || cleaned.dropped_restricted > 0) {
+      console.error(
+        "ai-meal-suggest dropped suggestions:",
+        JSON.stringify({
+          invalid: cleaned.dropped_invalid,
+          restricted: cleaned.dropped_restricted,
+          kept: cleaned.suggestions.length,
+        }),
+      );
+    }
 
-    return await keepResult(gate, new Response(JSON.stringify({ suggestions }), {
+    return await keepResult(gate, new Response(JSON.stringify({
+      suggestions: cleaned.suggestions,
+      ...(cleaned.empty_reason ? { empty_reason: cleaned.empty_reason } : {}),
+    }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     }));
   } catch (e) {
