@@ -1,5 +1,9 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { cleanSuggestions, normalizeFoodTokens } from "./suggestions.ts";
+import {
+  cleanSuggestions,
+  normalizeFoodTokens,
+  profileRestrictionsUnavailable,
+} from "./suggestions.ts";
 
 const good = {
   name: "Cơm gà nướng",
@@ -110,7 +114,12 @@ Deno.test("cleanSuggestions drops disliked foods and reports an all-filtered emp
 
 Deno.test("cleanSuggestions does not match a restriction inside a longer word", () => {
   // "gà" (chicken) is not inside "gạo" (rice) once tokenised.
-  const rice = { ...good, name: "Cơm gạo lứt", ingredients: ["gạo lứt", "rau cải"] };
+  const rice = {
+    ...good,
+    name: "Cơm gạo lứt",
+    description: "Cơm gạo lứt với rau cải",
+    ingredients: ["gạo lứt", "rau cải"],
+  };
   const r = cleanSuggestions([rice], { allergies: ["gà"], disliked_foods: [] });
   assertEquals(r.suggestions.length, 1);
 });
@@ -153,4 +162,95 @@ Deno.test("cleanSuggestions handles a model that returned nothing usable", () =>
 Deno.test("normalizeFoodTokens strips diacritics and folds plurals", () => {
   assertEquals(normalizeFoodTokens("Đậu phộng rang!"), ["dau", "phong", "rang"]);
   assertEquals(normalizeFoodTokens("Peanuts & berries"), ["peanut", "berry"]);
+  assertEquals(normalizeFoodTokens("tomatoes peaches"), ["tomato", "peach"]);
+});
+
+const dish = (name: string, ingredients: string[], description = "Món gợi ý") => ({
+  ...good,
+  name,
+  description,
+  ingredients,
+});
+const kept = (row: unknown, allergies: string[]) =>
+  cleanSuggestions([row], { allergies, disliked_foods: [] }).suggestions.length;
+
+Deno.test("canonical stored allergies match Vietnamese dishes via synonyms", () => {
+  // The exact values Profile.swift stores, against dishes as the model
+  // writes them in Vietnamese — a literal match would miss every one.
+  assertEquals(kept(dish("Cá hồi áp chảo", ["cá hồi", "bông cải"]), ["Fish"]), 0);
+  assertEquals(kept(dish("Gà kho", ["ức gà", "nước mắm"]), ["Fish"]), 0);
+  assertEquals(kept(dish("Tôm hấp", ["tôm sú"]), ["Shellfish"]), 0);
+  assertEquals(kept(dish("Cua rang me", ["cua", "me"]), ["Shellfish"]), 0);
+  assertEquals(kept(dish("Gà sốt đậu phộng", ["ức gà", "đậu phộng"]), ["Peanuts"]), 0);
+  assertEquals(kept(dish("Trứng chiên", ["trứng gà"]), ["Eggs"]), 0);
+  assertEquals(kept(dish("Đậu hũ sốt cà", ["đậu hũ", "cà chua"]), ["Soy"]), 0);
+  assertEquals(kept(dish("Bánh mì thịt", ["bánh mì", "thịt nguội"]), ["Wheat"]), 0);
+  assertEquals(kept(dish("Sữa chua trái cây", ["sữa chua", "dâu"]), ["Dairy"]), 0);
+  assertEquals(kept(dish("Salad hạnh nhân", ["rau xà lách", "hạnh nhân"]), ["Tree nuts"]), 0);
+  // And in English/Spanish, as the model writes for those users.
+  assertEquals(kept(dish("Grilled salmon", ["salmon", "rice"]), ["Fish"]), 0);
+  assertEquals(kept(dish("Camarones al ajillo", ["camarones", "ajo"]), ["Shellfish"]), 0);
+  assertEquals(kept(dish("Tortilla", ["huevos", "papa"]), ["Eggs"]), 0);
+  assertEquals(kept(dish("Queso fundido", ["queso"]), ["Dairy"]), 0);
+});
+
+Deno.test("legacy vi/es stored labels expand to the same synonym sets", () => {
+  assertEquals(kept(dish("Tôm hấp", ["tôm sú"]), ["Hải sản"]), 0);
+  assertEquals(kept(dish("Cá hồi áp chảo", ["cá hồi"]), ["Cá"]), 0);
+  assertEquals(kept(dish("Sữa chua", ["sữa chua"]), ["Sữa"]), 0);
+  assertEquals(kept(dish("Gà sốt lạc", ["ức gà", "lạc rang"]), ["Đậu phộng"]), 0);
+  assertEquals(kept(dish("Salad óc chó", ["óc chó", "rau"]), ["Hạt cây"]), 0);
+  assertEquals(kept(dish("Trứng luộc", ["trứng"]), ["Trứng"]), 0);
+  assertEquals(kept(dish("Đậu phụ chiên", ["đậu phụ"]), ["Đậu nành"]), 0);
+  assertEquals(kept(dish("Mì ống sốt bò", ["mì ống", "thịt bò"]), ["Lúa mì"]), 0);
+  assertEquals(kept(dish("Grilled shrimp", ["shrimp"]), ["Mariscos"]), 0);
+  assertEquals(kept(dish("Cheese omelette", ["cheese", "egg"]), ["Lácteos"]), 0);
+  assertEquals(kept(dish("Peanut sauce chicken", ["peanut butter"]), ["Cacahuetes"]), 0);
+  assertEquals(kept(dish("Walnut salad", ["walnuts"]), ["Frutos secos"]), 0);
+  assertEquals(kept(dish("Egg fried rice", ["egg", "rice"]), ["Huevos"]), 0);
+  assertEquals(kept(dish("Tofu stir fry", ["tofu"]), ["Soja"]), 0);
+  assertEquals(kept(dish("Pasta pomodoro", ["pasta", "tomato"]), ["Trigo"]), 0);
+  assertEquals(kept(dish("Salmon a la plancha", ["salmón"]), ["Pescado"]), 0);
+});
+
+Deno.test("synonym expansion does not drop unrelated dishes", () => {
+  assertEquals(kept(dish("Sô cô la đen", ["sô cô la", "hạt chia"]), ["Shellfish"]), 1);
+  assertEquals(kept(dish("Chia pudding", ["hạt chia", "nước cốt dừa"]), ["Tree nuts"]), 1);
+  assertEquals(kept(dish("Mì gạo xào rau", ["mì gạo", "rau cải"]), ["Wheat"]), 1);
+  assertEquals(kept(good, ["Fish", "Shellfish", "Dairy", "Eggs"]), 1);
+  // Accepted false positives, documented in suggestions.ts: coconut milk
+  // matches Dairy through "sữa"; tomato matches Fish through cá/cà.
+  assertEquals(kept(dish("Chè dừa", ["sữa dừa", "đậu xanh"]), ["Dairy"]), 0);
+  assertEquals(kept(dish("Salad cà chua", ["cà chua", "dưa leo"]), ["Fish"]), 0);
+});
+
+Deno.test("cleanSuggestions scans the description the client displays", () => {
+  const row = dish("Gà nướng", ["ức gà", "rau cải"], "Phủ sốt tôm cay");
+  assertEquals(kept(row, ["Shellfish"]), 0);
+  assertEquals(kept(row, ["Fish"]), 1);
+});
+
+Deno.test("a parenthetical note is not a restriction of its own", () => {
+  // "đậu phộng (rang)" must not restrict everything roasted.
+  const roasted = dish("Gà rang muối", ["ức gà", "muối"]);
+  assertEquals(
+    cleanSuggestions([roasted], { allergies: ["đậu phộng (rang)"], disliked_foods: [] })
+      .suggestions.length,
+    1,
+  );
+  const peanut = dish("Gà sốt", ["ức gà", "đậu phộng rang"]);
+  assertEquals(
+    cleanSuggestions([peanut], { allergies: ["đậu phộng (rang)"], disliked_foods: [] })
+      .suggestions.length,
+    0,
+  );
+});
+
+Deno.test("profileRestrictionsUnavailable fails closed only on real read errors", () => {
+  assertEquals(profileRestrictionsUnavailable(null), false);
+  assertEquals(profileRestrictionsUnavailable(undefined), false);
+  // No profile row yet: no restrictions on file, proceed as before.
+  assertEquals(profileRestrictionsUnavailable({ code: "PGRST116" }), false);
+  assertEquals(profileRestrictionsUnavailable({ code: "42501" }), true);
+  assertEquals(profileRestrictionsUnavailable(new Error("down")), true);
 });

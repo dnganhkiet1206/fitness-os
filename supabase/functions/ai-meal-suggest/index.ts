@@ -6,7 +6,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { aiGate, aiPayload, corsHeaders, json, localDate, oneOf, opaque, featurePausedResponse, quotaExceeded, postOnly, readJsonBody, readResponseTextCapped, markProviderOutcome, providerAttemptRecorder, releaseHandlerFailure, releaseProviderFailure, requireUser, toolArgs } from "../_shared/guard.ts";
 import { duplicateResponse, keepResult } from "../_shared/result_store.ts";
 import { localHour } from "../_shared/sleep.ts";
-import { cleanSuggestions } from "./suggestions.ts";
+import { cleanSuggestions, profileRestrictionsUnavailable } from "./suggestions.ts";
 
 /** Output ceiling — the reply is a short list of meals. */
 const MAX_TOKENS = 900;
@@ -81,6 +81,20 @@ serve(async (req) => {
       supabase.from("food_items").select("name, kcal, protein_g, carbs_g, fat_g, serving_g").eq("user_id", userId).eq("is_favorite", true).limit(10),
     ]);
 
+    /*
+      A profile that could not be read is not a profile with no allergies.
+      "No row" (PGRST116) proceeds as before — onboarding unfinished, no
+      restrictions on file — but any other read error leaves the allergen
+      list unknown, and answering with unfiltered suggestions would drop
+      the AI-02 safety net silently. Fail closed instead: throwing here
+      releases the reservation (nothing was dispatched to the provider)
+      and returns a retryable 500, so the user is not charged a call for
+      an answer the server could not make safe.
+    */
+    if (profileRestrictionsUnavailable(profileRes.error)) {
+      console.error("ai-meal-suggest profile read failed:", profileRes.error?.code ?? "unknown");
+      throw new Error("profile read failed");
+    }
     const profile = profileRes.data;
     const todayLog = dailyLogRes.data;
     const favFoods = favFoodsRes.data ?? [];
