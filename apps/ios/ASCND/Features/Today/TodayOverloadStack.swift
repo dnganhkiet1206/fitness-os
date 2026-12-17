@@ -348,6 +348,8 @@ struct TodayOverloadCard: View {
 
   @Environment(\.weightUnit) private var unit
   @Environment(\.locale) private var locale
+  /// Ghi chú set của buổi gần nhất (Kiệt 16/12) — đọc từ "lần trước".
+  @Environment(WorkoutFlow.self) private var flow: WorkoutFlow?
 
   var body: some View {
     VStack(alignment: .leading, spacing: DS.Spacing.sm) {
@@ -400,6 +402,16 @@ struct TodayOverloadCard: View {
           .font(DS.TextStyle.footnote.monospacedDigit())
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
           .fixedSize(horizontal: false, vertical: true)
+        if let note = flow?.performance.last(for: item.name)?.notes.first {
+          Label {
+            Text(verbatim: String(localized: "ws.note.setN \(note.setNumber)") + " · " + note.text)
+              .lineLimit(2)
+          } icon: {
+            Image(systemName: "note.text")
+          }
+          .font(DS.TextStyle.caption)
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        }
       }
       Spacer(minLength: DS.Spacing.sm)
       badge(item.advice)
