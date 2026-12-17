@@ -305,7 +305,14 @@ public struct WorkoutView: View {
       }
       .sheet(isPresented: $reordering) {
         ExerciseOrderSheet(
-          exercises: WorkoutFocus.exercises(controller.rows, controller.progress)
+          exercises: WorkoutFocus.exercises(controller.rows, controller.progress),
+          canRemove: { controller.canRemoveExercise(group: $0) },
+          remove: { key in
+            Task {
+              await flushWrites()
+              await removeExercise(key)
+            }
+          }
         ) { keys in
           Task { await controller.reorderExercises(keys) }
         }
@@ -335,12 +342,12 @@ public struct WorkoutView: View {
                     systemImage: tableLayout ? "rectangle.portrait" : "list.bullet")
                 }
               }
-              // Kéo thả thứ tự bài như Apple Music (19/10).
-              if controller.canReorder, WorkoutFocus.exercises(controller.rows, controller.progress).count > 1 {
+              // Kéo thả thứ tự bài như Apple Music (19/10); xoá bài khỏi buổi (16/12).
+              if controller.canReorder, !WorkoutFocus.exercises(controller.rows, controller.progress).isEmpty {
                 Button {
                   reordering = true
                 } label: {
-                  Label(String(localized: "ws.reorder"), systemImage: "arrow.up.arrow.down")
+                  Label(String(localized: "ws.editList"), systemImage: "list.bullet.indent")
                 }
               }
               if let onOpenHistory {
@@ -566,7 +573,9 @@ public struct WorkoutView: View {
                 await flushWrites()
                 editingGroup = EditTarget(group: key)
               }
-            })
+            },
+            canRemove: { controller.canRemoveExercise(group: $0) },
+            onRemove: { confirmRemove($0) })
         }
         addExerciseButton
 
@@ -1211,6 +1220,29 @@ public struct WorkoutView: View {
           .contentShape(Capsule())
       }
       .buttonStyle(TodayPressStyle())
+    }
+  }
+
+  /// Hỏi trước khi xoá cả bài khỏi buổi (Kiệt 16/12). Hộp UIKit: màn tập có
+  /// thể nằm trong sheet, nơi `.alert` của SwiftUI không gọi nút (`ConfirmAlert`).
+  private func confirmRemove(_ ex: WorkoutFocus.Exercise) {
+    ConfirmAlert.present(
+      title: String(localized: "ws.removeFromSession.title \(ex.name)"),
+      message: String(localized: "ws.removeFromSession.message"),
+      confirm: String(localized: "ws.removeFromSession"),
+      cancel: String(localized: "common.cancel")
+    ) {
+      Task {
+        await flushWrites()
+        await removeExercise(ex.key)
+      }
+    }
+  }
+
+  private func removeExercise(_ key: String) async {
+    guard await controller.removeExercise(group: key) else { return }
+    if pinned == key {
+      withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { pinned = nil }
     }
   }
 
@@ -1925,11 +1957,20 @@ private struct GuideTarget: Identifiable {
 /// luôn hiện, kéo là đổi ngay; "Xong" đóng. Set trong một bài giữ thứ tự.
 struct ExerciseOrderSheet: View {
   @State var exercises: [WorkoutFocus.Exercise]
+  /// Xoá bài khỏi buổi ngay trong danh sách (Kiệt 16/12): nút ⊖ đỏ của chế độ
+  /// sửa, rồi "Xoá". Bài có set đã lưu thì không có nút.
+  let canRemove: (String) -> Bool
+  let remove: (String) -> Void
   let commit: ([String]) -> Void
   @Environment(\.dismiss) private var dismiss
 
-  init(exercises: [WorkoutFocus.Exercise], commit: @escaping ([String]) -> Void) {
+  init(
+    exercises: [WorkoutFocus.Exercise], canRemove: @escaping (String) -> Bool = { _ in false },
+    remove: @escaping (String) -> Void = { _ in }, commit: @escaping ([String]) -> Void
+  ) {
     _exercises = State(initialValue: exercises)
+    self.canRemove = canRemove
+    self.remove = remove
     self.commit = commit
   }
 
@@ -1955,18 +1996,24 @@ struct ExerciseOrderSheet: View {
               }
             }
             .frame(minHeight: 52)
+            .deleteDisabled(!canRemove(ex.key))
           }
           .onMove { from, to in
             exercises.move(fromOffsets: from, toOffset: to)
             commit(exercises.map(\.key))
           }
+          .onDelete { offsets in
+            let keys = offsets.map { exercises[$0].key }
+            exercises.remove(atOffsets: offsets)
+            keys.forEach(remove)
+          }
         } footer: {
-          Text(String(localized: "ws.reorder.hint"))
+          Text(String(localized: "ws.editList.hint"))
         }
       }
       // Tay nắm luôn hiện, như hàng đợi của Apple Music.
       .environment(\.editMode, .constant(.active))
-      .navigationTitle(Text("ws.reorder"))
+      .navigationTitle(Text("ws.editList"))
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .confirmationAction) {

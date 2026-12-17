@@ -295,6 +295,10 @@ struct ExerciseQueue: View {
   /// Sửa set đã tập (Kiệt 15/12): bài xong chạm để sửa; bài đang tập thì
   /// giữ lâu. `nil` = chỉ đọc như trước.
   var onEdit: ((String) -> Void)?
+  /// Xoá bài khỏi buổi (Kiệt 16/12): giữ lâu → "Xoá khỏi buổi". `nil` hay
+  /// `canRemove` trả false (bài có set đã lưu) = không có mục ấy.
+  var canRemove: (String) -> Bool = { _ in false }
+  var onRemove: ((WorkoutFocus.Exercise) -> Void)?
 
   var body: some View {
     VStack(alignment: .leading, spacing: DS.Spacing.sm) {
@@ -364,6 +368,13 @@ struct ExerciseQueue: View {
           onEdit(ex.key)
         } label: {
           Label(String(localized: "ws.edit.menu"), systemImage: "pencil")
+        }
+      }
+      if let onRemove, canRemove(ex.key) {
+        Button(role: .destructive) {
+          onRemove(ex)
+        } label: {
+          Label(String(localized: "ws.removeFromSession"), systemImage: "trash")
         }
       }
     }

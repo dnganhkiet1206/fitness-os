@@ -65286,52 +65286,6 @@
         }
       }
     },
-    "ws.reorder": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reorder exercises"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sắp xếp bài"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reordenar ejercicios"
-          }
-        }
-      }
-    },
-    "ws.reorder.hint": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Drag ≡ to change the order. The next set follows the new order."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kéo ≡ để đổi thứ tự. Set kế tiếp sẽ theo thứ tự mới."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Arrastra ≡ para cambiar el orden. La siguiente serie sigue el nuevo orden."
-          }
-        }
-      }
-    },
     "koa.talk.greet.0": {
       "extractionState": "manual",
       "localizations": {
@@ -92744,6 +92698,121 @@
           "stringUnit": {
             "state": "translated",
             "value": "Estimación de IA"
+          }
+        }
+      }
+    },
+    "ws.editList": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit exercises"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sửa danh sách bài"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Editar ejercicios"
+          }
+        }
+      }
+    },
+    "ws.editList.hint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drag ≡ to reorder. Tap ⊖ to remove an exercise from today's workout; your template stays the same. Exercises with saved sets can't be removed."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kéo ≡ để đổi thứ tự. Chạm ⊖ để xoá bài khỏi buổi hôm nay, mẫu tập giữ nguyên. Bài đã có set được lưu thì không xoá được."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrastra ≡ para reordenar. Toca ⊖ para quitar un ejercicio del entrenamiento de hoy; tu plantilla no cambia. Los ejercicios con series guardadas no se pueden quitar."
+          }
+        }
+      }
+    },
+    "ws.removeFromSession": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove from workout"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xoá khỏi buổi"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quitar del entrenamiento"
+          }
+        }
+      }
+    },
+    "ws.removeFromSession.title %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove %@ from this workout?"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xoá %@ khỏi buổi này?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Quitar %@ de este entrenamiento?"
+          }
+        }
+      }
+    },
+    "ws.removeFromSession.message": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only today's workout changes; your template stays the same. Unsaved sets of this exercise will be lost."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chỉ buổi hôm nay thay đổi, mẫu tập giữ nguyên. Các set chưa lưu của bài này sẽ mất."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo cambia el entrenamiento de hoy; tu plantilla no cambia. Se perderán las series no guardadas de este ejercicio."
           }
         }
       }

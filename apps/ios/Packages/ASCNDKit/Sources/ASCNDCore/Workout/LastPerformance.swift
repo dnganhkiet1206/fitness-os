@@ -42,6 +42,12 @@ public struct LastPerformance: Sendable, Hashable, Codable {
   public let kind: ExerciseKind
   /// Cân nặng ngày tập (`bodyweightOn`); `nil` = không biết, không phải 0.
   public let bodyweightKg: Double?
+  /// Ghi chú theo set của buổi ấy (Kiệt 16/12) — nhắc lại ở set đầu lần này.
+  public var notes: [SetNote] = []
+  /// Buổi ấy làm bài theo FST-7 — so lần này với đúng kiểu ấy.
+  public var usedFST7 = false
+  /// Số lần hạ tạ (drop set) của buổi ấy.
+  public var dropCount = 0
 
   public init(
     exerciseKey: String, exerciseName: String, sessionId: String, at: EpochMillis, date: LocalDate, setCount: Int,
@@ -77,6 +83,9 @@ public struct LastPerformance: Sendable, Hashable, Codable {
     bestDurationSec = try c.decodeIfPresent(Int.self, forKey: .bestDurationSec)
     kind = try c.decodeIfPresent(ExerciseKind.self, forKey: .kind) ?? .compound
     bodyweightKg = try c.decodeIfPresent(Double.self, forKey: .bodyweightKg)
+    notes = (try? c.decodeIfPresent([SetNote].self, forKey: .notes)) ?? []
+    usedFST7 = (try? c.decodeIfPresent(Bool.self, forKey: .usedFST7)) ?? false
+    dropCount = (try? c.decodeIfPresent(Int.self, forKey: .dropCount)) ?? 0
   }
 
   /// Thứ màn hiện, không kèm đơn vị/chữ (bản địa hoá là việc của C):
@@ -165,17 +174,23 @@ public enum PerformanceHistory {
       for key in order {
         guard let sets = byExercise[key], let last = sets.last else { continue }
         let date = LocalDate(row.at, in: timeZone)
-        out[key] = summarize(
+        var p = summarize(
           key: key, name: last.exerciseName, row: row, sets: sets, kind: kinds[key] ?? .compound,
           bodyweightKg: WeighIn.bodyweight(on: date, weighIns), timeZone: timeZone)
+        let all = PersonalRecords.sets(fromJSON: row.sets).filter { PersonalRecords.exerciseKey($0.exerciseName) == key }
+        p.notes = SetNote.notes(in: row.sets, exerciseKey: key)
+        p.usedFST7 = all.contains { $0.technique == .fst7 }
+        p.dropCount = all.filter { $0.technique == .drop }.count
+        out[key] = p
       }
     }
     return out
   }
 
   /// `working`: không khởi động, tạ hữu hạn ≥ 0, có rep hoặc có thời gian giữ.
+  /// Lần hạ tạ của drop set không phải set đỉnh / e1RM / số set (16/12).
   static func working(_ s: RecordSet) -> Bool {
-    !s.warmup && s.weightKg.isFinite && s.weightKg >= 0 && (s.reps >= 1 || (s.durationSec ?? 0) > 0)
+    !s.warmup && s.technique != .drop && s.weightKg.isFinite && s.weightKg >= 0 && (s.reps >= 1 || (s.durationSec ?? 0) > 0)
   }
 
   static func summarize(
