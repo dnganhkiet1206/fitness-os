@@ -94,8 +94,16 @@ struct LoadHintGoldenTests {
       let state = UserState(
         situation: UserState.Situation(rawValue: c["situation"]?.stringValue ?? "") ?? .settlingIn,
         confidence: UserState.Confidence(rawValue: c["confidence"]?.stringValue ?? "") ?? UserState.Confidence.none)
+      // Golden RN coi mọi `session_rpe` là RPE người dùng báo (thời chưa có
+      // provenance); gắn `self_reported` để giữ nguyên ngữ nghĩa golden.
+      // Cổng provenance (planned/unknown → im lặng) có test riêng WRK-01.
+      let sessions = Self.array(c["recentSessions"]).map { row -> JSONValue in
+        guard case .object(var d) = row else { return row }
+        d["session_rpe_source"] = .string("self_reported")
+        return .object(d)
+      }
       let h = LoadHint.hint(
-        name: name, templates: tpls, sessions: Self.array(c["recentSessions"]), goal: c["goal"]?.stringValue,
+        name: name, templates: tpls, sessions: sessions, goal: c["goal"]?.stringValue,
         state: state, readiness: c["readiness"]?.stringValue, recoverySignal: c["recovery"] == .bool(true))
       let want = c["hint"]
       if want == .null {
@@ -159,12 +167,12 @@ struct LoadHintBookTests {
   }
 
   /// Ba buổi "Push" báo RPE 5 (nhẹ hơn mức 7,5 của mục tiêu mặc định) trong 14 ngày,
-  /// và một buổi cũ hơn 14 ngày (không tính).
+  /// và một buổi cũ hơn 14 ngày (không tính). Nguồn `self_reported`: RPE thật.
   static let lightPush: [JSONValue] = [
-    .object(["date_time": .string("2026-10-10T01:00:00+00:00"), "template_name": .string("Push"), "session_rpe": .number(5)]),
-    .object(["date_time": .string("2026-10-07T01:00:00+00:00"), "template_name": .string("push"), "session_rpe": .number(5)]),
-    .object(["date_time": .string("2026-10-03T01:00:00+00:00"), "template_name": .string("Push "), "session_rpe": .number(5)]),
-    .object(["date_time": .string("2026-09-20T01:00:00+00:00"), "template_name": .string("Push"), "session_rpe": .number(10)]),
+    .object(["date_time": .string("2026-10-10T01:00:00+00:00"), "template_name": .string("Push"), "session_rpe": .number(5), "session_rpe_source": .string("self_reported")]),
+    .object(["date_time": .string("2026-10-07T01:00:00+00:00"), "template_name": .string("push"), "session_rpe": .number(5), "session_rpe_source": .string("self_reported")]),
+    .object(["date_time": .string("2026-10-03T01:00:00+00:00"), "template_name": .string("Push "), "session_rpe": .number(5), "session_rpe_source": .string("self_reported")]),
+    .object(["date_time": .string("2026-09-20T01:00:00+00:00"), "template_name": .string("Push"), "session_rpe": .number(10), "session_rpe_source": .string("self_reported")]),
   ]
 
   fileprivate static func book(_ rows: HintRows, recovery: Bool = false) -> LoadHintBook {
@@ -185,6 +193,8 @@ struct LoadHintBookTests {
     #expect(rows.queries.allSatisfy { $0.filters.contains(.eq("user_id", .string("u1"))) })
     let s = rows.queries.first { $0.table == "workout_sessions" }
     #expect(s?.filters.contains(.gte("date_time", .string("2026-08-16T05:00:00.000Z"))) == true)
+    // WRK-01: query phải mang provenance để lọc planned khỏi gợi ý.
+    #expect(s?.columns.contains("session_rpe_source") == true)
   }
 
   /// Quá tải (acwr ≥ 1,5): giữ nguyên, không có câu.
@@ -229,7 +239,10 @@ struct LoadHintBookTests {
   /// buổi id khác (dù trùng tên, RPE nặng) không lẫn vào.
   @Test func historyMatchesTemplateIdWithNameFallback() {
     func s(_ id: JSONValue, _ name: String, _ rpe: Double) -> JSONValue {
-      .object(["template_id": id, "template_name": .string(name), "session_rpe": .number(rpe)])
+      .object([
+        "template_id": id, "template_name": .string(name), "session_rpe": .number(rpe),
+        "session_rpe_source": .string("self_reported"),
+      ])
     }
     let sessions = [
       s(.string("t-push"), "Push", 5), s(.string("t-push"), "Push cũ", 5), s(.null, "Push", 5),
@@ -302,5 +315,74 @@ struct LoadHintBookTests {
       ])
     // Mức 6,5; báo 5 → lệch 1,5 → làm tròn 2 → +10 %.
     #expect(b.hint(name: "Push", templates: [tpl], goal: "strength") == LoadHint.Hint(up: true, name: "Push", aim: 6.5, percent: 10))
+  }
+
+  /// WRK-01: RPE planned (mục tiêu tự sinh, chưa ai chấm) không bao giờ là
+  /// bằng chứng — đủ 3 buổi lệch hẳn mục tiêu vẫn im lặng, cả hai chiều.
+  /// Hàng cũ thiếu nguồn / `unknown` / null cũng vậy.
+  @Test func plannedOrUnknownRpeNeverHints() {
+    func rows(_ source: JSONValue?, _ rpe: Double) -> [JSONValue] {
+      (0..<3).map { _ in
+        var d: [String: JSONValue] = ["template_name": .string("Push"), "session_rpe": .number(rpe)]
+        if let source { d["session_rpe_source"] = source }
+        return .object(d)
+      }
+    }
+    let state = UserState(situation: .steady, confidence: .high)
+    func hint(_ sessions: [JSONValue]) -> LoadHint.Hint? {
+      LoadHint.hint(
+        name: "Push", templates: [], sessions: sessions, goal: nil, state: state, readiness: nil,
+        recoverySignal: false)
+    }
+    // Planned nhẹ (5 < 7,5−1) và planned nặng (9,5 > 7,5+1): đều không khuyên.
+    #expect(hint(rows(.string("planned"), 5)) == nil)
+    #expect(hint(rows(.string("planned"), 9.5)) == nil)
+    // Legacy: thiếu cột, null, unknown — không đoán nguồn.
+    #expect(hint(rows(nil, 5)) == nil)
+    #expect(hint(rows(.null, 5)) == nil)
+    #expect(hint(rows(.string("unknown"), 9.5)) == nil)
+  }
+
+  /// WRK-01: nguồn thật (`self_reported` / `actual`) vẫn khuyên đúng; trộn
+  /// nguồn chỉ tính buổi thật — planned nặng không kéo trung bình, và
+  /// 2 buổi thật + planned không đủ ngưỡng 3 buổi.
+  @Test func onlyReportedEffortCountsWhenSourcesMix() {
+    func s(_ rpe: Double, _ source: String) -> JSONValue {
+      .object([
+        "template_name": .string("Push"), "session_rpe": .number(rpe),
+        "session_rpe_source": .string(source),
+      ])
+    }
+    let state = UserState(situation: .steady, confidence: .high)
+    func hint(_ sessions: [JSONValue]) -> LoadHint.Hint? {
+      LoadHint.hint(
+        name: "Push", templates: [], sessions: sessions, goal: nil, state: state, readiness: nil,
+        recoverySignal: false)
+    }
+    #expect(
+      hint([s(5, "self_reported"), s(5, "actual"), s(5, "self_reported")])
+        == LoadHint.Hint(up: true, name: "Push", aim: 7.5, percent: 10))
+    #expect(
+      hint([s(9.5, "actual"), s(9.5, "self_reported"), s(9.5, "actual")])
+        == LoadHint.Hint(up: false, name: "Push", aim: 7.5, percent: 10))
+    // 3 buổi thật nhẹ + 3 planned nặng: chỉ buổi thật tính → vẫn khuyên tăng.
+    #expect(
+      hint([s(5, "self_reported"), s(5, "self_reported"), s(5, "actual"),
+            s(10, "planned"), s(10, "planned"), s(10, "planned")])
+        == LoadHint.Hint(up: true, name: "Push", aim: 7.5, percent: 10))
+    // 2 buổi thật + planned bù cho đủ 3: chưa đủ bằng chứng thật → im lặng.
+    #expect(hint([s(5, "self_reported"), s(5, "actual"), s(5, "planned")]) == nil)
+  }
+
+  /// WRK-01 qua đường đọc thật: book tải hàng planned-only thì không câu gợi ý.
+  @Test func bookWithPlannedOnlySessionsStaysSilent() async {
+    let planned = Self.lightPush.map { row -> JSONValue in
+      guard case .object(var d) = row else { return row }
+      d["session_rpe_source"] = .string("planned")
+      return .object(d)
+    }
+    let b = Self.book(HintRows(streak: Self.steadyDays, log: [], sessions: planned))
+    await b.load()
+    #expect(b.hint(name: "Push", templates: [], goal: nil) == nil)
   }
 }
