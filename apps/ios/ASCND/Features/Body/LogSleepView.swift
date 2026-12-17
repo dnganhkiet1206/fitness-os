@@ -35,6 +35,12 @@ struct LogSleepView: View {
   @State private var message: String?
   @State private var confirming = 0
   @State private var prefilled = false
+  /// Giờ đang hiện lấy từ đâu khi không có Health / đêm đã ghi (Kiệt 16/12): lịch ngủ người
+  /// dùng tự đặt, không thì giờ quen. `nil` = người dùng đã tự chọn / Health / đã ghi.
+  @State private var autoSource: AutoSource?
+  @Environment(ProfileBook.self) private var profileBook: ProfileBook?
+
+  private enum AutoSource { case schedule, usual }
   /// Đêm qua đã ghi rồi → hỏi trước khi ghi lại (Kiệt 14/12).
   @State private var askRelog = false
   /// Độ cuộn của nội dung — thẻ ảnh trên cùng co lại theo nó rồi ghim (Kiệt 05/12: nút đóng,
@@ -127,6 +133,7 @@ struct LogSleepView: View {
       let l = makeLogger()
       logger = l
       await l?.load()
+      await l?.loadUsual()
       prefill()
       // Đã có giấc chính hôm nay mà không phải lối "đã nói với Koa bao lâu" → hỏi trước.
       if l?.logged != nil, presetMinutes == nil { askRelog = true }
@@ -230,15 +237,55 @@ struct LogSleepView: View {
   }
 
   private var times: some View {
-    HStack(spacing: 10) {
-      timeBox("sleepLog.bedtime", "moon.fill", $bed)
-      Image(systemName: "arrow.right")
-        .font(.footnote.weight(.semibold))
-        .foregroundStyle(DS.Color.mutedForeground.swiftUI.opacity(0.6))
-        .accessibilityHidden(true)
-      timeBox("sleepLog.wake", "sun.max.fill", $wake)
+    VStack(alignment: .leading, spacing: 10) {
+      HStack(spacing: 10) {
+        timeBox("sleepLog.bedtime", "moon.fill", userBinding($bed))
+        Image(systemName: "arrow.right")
+          .font(.footnote.weight(.semibold))
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI.opacity(0.6))
+          .accessibilityHidden(true)
+        timeBox("sleepLog.wake", "sun.max.fill", userBinding($wake))
+      }
+      if let autoSource {
+        Label(
+          String(localized: autoSource == .schedule ? "sleepLog.fromSchedule" : "sleepLog.fromUsual"),
+          systemImage: "calendar.badge.clock")
+          .font(DS.TextStyle.caption)
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+      }
+      if let y = logger?.previousNight {
+        let same = y.bed == bed && y.wake == wake
+        Button {
+          withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) {
+            bed = y.bed
+            wake = y.wake
+            autoSource = nil
+          }
+          AccessibilityNotification.Announcement(String(localized: "sleepLog.likeYesterday.done")).post()
+        } label: {
+          Label(
+            String(localized: "sleepLog.likeYesterday \(Self.clockText(y.bed)) \(Self.clockText(y.wake))"),
+            systemImage: same ? "checkmark.circle.fill" : "arrow.counterclockwise")
+            .font(DS.TextStyle.footnote.weight(.semibold).monospacedDigit())
+            .foregroundStyle(same ? DS.Color.mutedForeground.swiftUI : DS.Color.primary.swiftUI)
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .background(DS.Color.secondary.swiftUI, in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .disabled(same)
+        .accessibilityIdentifier("sleepLog.likeYesterday")
+      }
     }
     .sleepCard()
+  }
+
+  /// Ô giờ người dùng tự chỉnh: bỏ dòng "theo lịch" vì giờ không còn từ lịch.
+  private func userBinding(_ value: Binding<SleepLog.Clock>) -> Binding<SleepLog.Clock> {
+    Binding(get: { value.wrappedValue }, set: { value.wrappedValue = $0; autoSource = nil })
+  }
+
+  private static func clockText(_ c: SleepLog.Clock) -> String {
+    String(format: "%02d:%02d", c.hour, c.minute)
   }
 
   private func timeBox(_ key: String.LocalizationValue, _ icon: String, _ value: Binding<SleepLog.Clock>) -> some View {
@@ -415,6 +462,19 @@ struct LogSleepView: View {
       prefilled = true
       bed = saved.bed
       wake = saved.wake
+    }
+    // Chưa có gì: điền theo lịch ngủ người dùng tự đặt, không thì giờ quen (Kiệt 16/12).
+    if !prefilled {
+      if let s = SleepLog.schedule(profileBook?.profile) {
+        bed = s.bed
+        wake = s.wake
+        autoSource = .schedule
+      } else if let u = logger?.usual {
+        bed = u.bed
+        wake = u.wake
+        autoSource = .usual
+      }
+      prefilled = autoSource != nil
     }
     // Độ dài người dùng đã xác nhận với Koa thắng: giữ giờ dậy, lùi giờ ngủ.
     if let m = presetMinutes, m > 0 {

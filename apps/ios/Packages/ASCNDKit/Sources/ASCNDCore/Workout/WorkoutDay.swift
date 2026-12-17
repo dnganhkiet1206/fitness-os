@@ -139,6 +139,21 @@ public struct DayProgress: Sendable, Hashable, Codable {
   /// Thứ tự bài người dùng kéo thả trong buổi (19/10, "như Apple Music"): khoá
   /// bài (`WorkoutFocus.exerciseKey`). Rỗng = theo kế hoạch.
   public var order: [String] = []
+  /// Exercises the user removed from today's session (group keys,
+  /// `WorkoutFocus.exerciseKey`). The plan itself is unchanged.
+  ///
+  /// Bài người dùng bỏ khỏi buổi hôm nay (Kiệt 16/12). Không sửa mẫu tập.
+  public var removed: [String] = []
+  /// Ghi chú theo set (Kiệt 16/12), khoá hàng → chữ. Đi vào `note` của set khi ghi.
+  public var note: [String: String] = [:]
+  /// Các lần hạ tạ sau set chính (drop set), khoá hàng → danh sách theo thứ tự.
+  public var drops: [String: [DropEntry]] = [:]
+  /// Bài đang làm theo FST-7 (khoá bài).
+  public var fst7: [String] = []
+  /// Bài thêm do FST-7 sinh ra để đủ 7 set: khoá bài → id `AdHocExercise`.
+  public var fst7Added: [String: String] = [:]
+  /// Các superset: mỗi phần tử là khoá các bài làm xen kẽ, theo thứ tự.
+  public var supersets: [[String]] = []
   /// Đồng hồ buổi tập (12/11, Kiệt: "đếm giờ như nhiều app"): lúc tích set đầu tiên. Chỉ trên máy,
   /// không gửi server (bảng `workout_sessions` không có cột thời lượng). `nil` = chưa bắt đầu.
   public var startedAt: EpochMillis?
@@ -164,6 +179,12 @@ public struct DayProgress: Sendable, Hashable, Codable {
     remoteWeight = (try? c.decodeIfPresent([String: RemoteWeight].self, forKey: .remoteWeight)) ?? [:]
     warmup = (try? c.decodeIfPresent([String: Bool].self, forKey: .warmup)) ?? [:]
     order = (try? c.decodeIfPresent([String].self, forKey: .order)) ?? []
+    removed = (try? c.decodeIfPresent([String].self, forKey: .removed)) ?? []
+    note = (try? c.decodeIfPresent([String: String].self, forKey: .note)) ?? [:]
+    drops = (try? c.decodeIfPresent([String: [DropEntry]].self, forKey: .drops)) ?? [:]
+    fst7 = (try? c.decodeIfPresent([String].self, forKey: .fst7)) ?? []
+    fst7Added = (try? c.decodeIfPresent([String: String].self, forKey: .fst7Added)) ?? [:]
+    supersets = (try? c.decodeIfPresent([[String]].self, forKey: .supersets)) ?? []
     startedAt = try? c.decodeIfPresent(EpochMillis.self, forKey: .startedAt)
   }
 }

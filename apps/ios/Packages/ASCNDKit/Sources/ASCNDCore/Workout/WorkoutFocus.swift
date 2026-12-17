@@ -59,8 +59,13 @@ public enum WorkoutFocus {
     let open = rows.filter {
       progress.done[$0.key] != true && !(WorkoutDay.isWarmup($0, progress) && started.contains(exerciseKey($0)))
     }
-    if let pinned, let r = open.first(where: { exerciseKey($0) == pinned }) { return r }
-    return open.first
+    let pick: PlannedSet?
+    if let pinned, let r = open.first(where: { exerciseKey($0) == pinned }) { pick = r } else { pick = open.first }
+    // Superset (16/12): trong nhóm, bài ít set xong nhất đi trước — A1, B1, A2, B2…
+    guard let pick, let members = SetTechniques.superset(of: exerciseKey(pick), in: progress),
+      let member = SetTechniques.nextMember(members, rows, progress)
+    else { return pick }
+    return open.first { exerciseKey($0) == member } ?? pick
   }
 
   /// Set đã xong đứng NGAY TRƯỚC set kế tiếp — thứ vừa làm, để sửa nhanh khi
