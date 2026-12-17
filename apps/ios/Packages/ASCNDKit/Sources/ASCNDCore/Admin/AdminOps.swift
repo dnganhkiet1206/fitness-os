@@ -112,6 +112,33 @@ public struct AdminRefundResult: Sendable, Hashable {
   }
 }
 
+/// What resetting today's AI allowance did (`admin_reset_ai_usage`).
+///
+/// Only the free call count of today (server UTC day) is reset; paid tokens are never touched.
+/// `nothingToReset` means the account had no call left to give back for that scope.
+///
+/// Kết quả reset lượt AI hôm nay: số lần gọi đã trả lại và từng tính năng (số cũ).
+public struct AdminUsageResetResult: Sendable, Hashable {
+  public let nothingToReset: Bool
+  public let day: String?
+  public let callsReset: Int
+  public let kinds: [AdminAIUsageDay]
+
+  public init(row: JSONValue) {
+    nothingToReset = row["status"]?.stringValue == "nothing_to_reset"
+    day = row["day"]?.stringValue
+    callsReset = CommunityHiddenReason.count(row["calls_reset"])
+    var kinds: [AdminAIUsageDay] = []
+    if case .array(let a)? = row["kinds"] {
+      for k in a {
+        guard let kind = k["kind"]?.stringValue else { continue }
+        kinds.append(AdminAIUsageDay(day: day ?? "", kind: kind, calls: CommunityHiddenReason.count(k["calls_before"])))
+      }
+    }
+    self.kinds = kinds
+  }
+}
+
 /// Today's AI use of one feature on the health board.
 ///
 /// Một tính năng AI hôm nay (UTC) trên bảng tình trạng.
@@ -193,11 +220,14 @@ public struct AdminAISwitch: Sendable, Hashable, Identifiable {
 /// Server side of the admin operations screens. Throws `ModerationFailure`, already mapped.
 ///
 /// RPC `admin_user_ai` / `admin_refund_ai_call` / `admin_ops_health` (migration
-/// `20261214130000_xsuite_admin_ops.sql`); quyền kiểm ở database.
+/// `20261214130000_xsuite_admin_ops.sql`), `admin_reset_ai_usage`
+/// (`20261217160000_xsuite_admin_ai_usage_reset.sql`); quyền kiểm ở database.
 public protocol AdminOpsRemote: Sendable {
   func myRole() async throws -> String
   func userAI(id: String) async throws -> JSONValue
   func refundAICall(operation: String, reason: String) async throws -> JSONValue
+  /// `admin_reset_ai_usage`: `kind == nil` resets every feature of today.
+  func resetAIUsage(user: String, kind: String?, reason: String) async throws -> JSONValue
   func opsHealth() async throws -> JSONValue
   /// `admin_ai_switches`: đủ 8 loại.
   func aiSwitches() async throws -> JSONValue
@@ -225,6 +255,8 @@ public final class AdminOpsBook {
   public private(set) var failure: ModerationFailure?
   /// Lần gọi đang được hoàn (chặn bấm đúp).
   public private(set) var refunding: Set<String> = []
+  /// Đang reset lượt hôm nay (chặn bấm đúp).
+  public private(set) var resetting = false
   /// Công tắc tính năng AI (tải cùng bảng tình trạng).
   public private(set) var switches: [AdminAISwitch] = []
   /// Công tắc đang đổi (chặn bấm đúp).
@@ -297,6 +329,33 @@ public final class AdminOpsBook {
     do {
       let r = AdminRefundResult(row: try await remote.refundAICall(operation: operation, reason: trimmed))
       if let id = account?.userId { await loadAccount(id: id) }
+      return .success(r)
+    } catch {
+      return .failure(ModerationBook.map(error))
+    }
+  }
+
+  /// Today's AI calls of the loaded account (server UTC day), per feature, busiest first.
+  ///
+  /// Lượt hôm nay của tài khoản đang xem: ngày mới nhất mà server trả về trùng `today`.
+  public func todayUsage(today: String) -> [AdminAIUsageDay] {
+    (account?.usage ?? []).filter { $0.day == today && $0.calls > 0 }
+      .sorted { $0.calls != $1.calls ? $0.calls > $1.calls : $0.kind < $1.kind }
+  }
+
+  /// Reset today's free AI calls of the loaded account (one feature, or every feature when
+  /// `kind` is nil), then reload it so the usage list shows the new count.
+  ///
+  /// Reset lượt hôm nay của tài khoản đang xem. Lý do 3–200 ký tự như server.
+  public func resetUsage(kind: String?, reason: String) async -> Result<AdminUsageResetResult, ModerationFailure> {
+    let trimmed = reason.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard Self.reasonRange.contains(trimmed.count) else { return .failure(.server(code: "22023")) }
+    guard let user = account?.userId, !resetting, !closed else { return .failure(.server(code: "22023")) }
+    resetting = true
+    defer { resetting = false }
+    do {
+      let r = AdminUsageResetResult(row: try await remote.resetAIUsage(user: user, kind: kind, reason: trimmed))
+      await loadAccount(id: user)
       return .success(r)
     } catch {
       return .failure(ModerationBook.map(error))

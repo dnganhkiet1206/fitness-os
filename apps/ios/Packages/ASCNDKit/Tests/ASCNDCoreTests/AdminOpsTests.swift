@@ -83,6 +83,38 @@ private struct AdminOpsTests {
     #expect(calls.last?.reason == nil)
   }
 
+  @Test func resetNeedsAReasonAndShowsTodaysCountAfterwards() async throws {
+    let remote = OpsRemote(role: "admin")
+    let book = AdminOpsBook(userId: "a", remote: remote)
+    await book.loadAccount(id: "u")
+    #expect(book.todayUsage(today: "2026-12-14").map(\.kind) == ["ai-coach", "scan-food"])
+    let short = await book.resetUsage(kind: nil, reason: " x ")
+    #expect(short == .failure(.server(code: "22023")))
+    #expect(await remote.resets.isEmpty)
+    let one = try await book.resetUsage(kind: "scan-food", reason: "  quét món lỗi  ").get()
+    #expect(one.callsReset == 3)
+    #expect(one.kinds.map(\.kind) == ["scan-food"])
+    #expect(book.todayUsage(today: "2026-12-14").map(\.kind) == ["ai-coach"])
+    let all = try await book.resetUsage(kind: nil, reason: "hỗ trợ khách").get()
+    #expect(all.callsReset == 57)
+    #expect(book.todayUsage(today: "2026-12-14").isEmpty)
+    let again = try await book.resetUsage(kind: nil, reason: "bấm lại").get()
+    #expect(again.nothingToReset)
+    let resets = await remote.resets
+    #expect(resets.map(\.kind) == ["scan-food", nil, nil])
+    #expect(resets.first?.user == "u")
+    #expect(resets.first?.reason == "quét món lỗi")
+    #expect(!book.resetting)
+  }
+
+  @Test func resetWithoutAnAccountSendsNothing() async {
+    let remote = OpsRemote(role: "admin")
+    let book = AdminOpsBook(userId: "a", remote: remote)
+    let r = await book.resetUsage(kind: nil, reason: "lý do đủ dài")
+    #expect(r == .failure(.server(code: "22023")))
+    #expect(await remote.resets.isEmpty)
+  }
+
   @Test func refundFailureIsReported() async {
     let remote = OpsRemote(role: "admin", refundError: .forbidden)
     let book = AdminOpsBook(userId: "a", remote: remote)
@@ -99,6 +131,9 @@ private actor OpsRemote: AdminOpsRemote {
   var refunded: Set<String> = []
   var switchCalls: [(kind: String, enabled: Bool, reason: String?)] = []
   var paused: [String: String] = [:]
+  var resets: [(user: String, kind: String?, reason: String)] = []
+  /// Lượt hôm nay (2026-12-14) theo tính năng.
+  var today: [String: Int] = ["scan-food": 3, "ai-coach": 57]
 
   init(role: String, refundError: ModerationFailure? = nil) {
     self.role = role
@@ -112,7 +147,10 @@ private actor OpsRemote: AdminOpsRemote {
     return .object([
       "user_id": .string(id), "email": .string("u@test"), "plan": .null,
       "credits": .object(["remaining": .number(4000), "reserved": .number(0), "ledger": .bool(true)]),
-      "usage": .array([.object(["day": .string("2026-12-14"), "kind": .string("scan-food"), "calls": .number(3)])]),
+      "usage": .array(
+        today.keys.sorted().map { k in
+          .object(["day": .string("2026-12-14"), "kind": .string(k), "calls": .number(Double(today[k] ?? 0))])
+        } + [.object(["day": .string("2026-12-13"), "kind": .string("ai-coach"), "calls": .number(9)])]),
       "operations": .array([
         .object([
           "id": .string("op1"), "kind": .string("scan-food"), "gate": .string("ok"), "status": .string("uncertain"),
@@ -135,6 +173,18 @@ private actor OpsRemote: AdminOpsRemote {
     return .object([
       "status": .string("refunded"), "calls_refunded": .number(1), "tokens_refunded": .number(0),
       "tokens_skipped": .bool(false),
+    ])
+  }
+
+  func resetAIUsage(user: String, kind: String?, reason: String) async throws -> JSONValue {
+    resets.append((user, kind, reason))
+    let hit = today.filter { (kind == nil || $0.key == kind) && $0.value > 0 }.sorted { $0.key < $1.key }
+    for (k, _) in hit { today[k] = 0 }
+    let total = hit.reduce(0) { $0 + $1.value }
+    return .object([
+      "status": .string(total == 0 ? "nothing_to_reset" : "reset"), "day": .string("2026-12-14"),
+      "calls_reset": .number(Double(total)),
+      "kinds": .array(hit.map { .object(["kind": .string($0.key), "calls_before": .number(Double($0.value))]) }),
     ])
   }
 
