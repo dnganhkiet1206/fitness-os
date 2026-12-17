@@ -93715,6 +93715,29 @@
           }
         }
       }
+    },
+    "sd.drops %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drop sets: %lld"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drop set: %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drop sets: %lld"
+          }
+        }
+      }
     }
   }
 }

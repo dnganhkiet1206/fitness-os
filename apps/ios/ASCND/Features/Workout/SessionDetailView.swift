@@ -218,7 +218,11 @@ struct SessionDetailView: View {
 
   private func exerciseHeader(_ e: SessionDetail.Exercise) -> some View {
     VStack(alignment: .leading, spacing: 2) {
-      Text(verbatim: e.name).font(DS.TextStyle.headline).textCase(nil)
+      HStack(spacing: DS.Spacing.sm) {
+        Text(verbatim: e.name).font(DS.TextStyle.headline).textCase(nil)
+        // Kỹ thuật của bài (Kiệt 17/12): FST-7 ở đầu bài, drop set ở từng lần hạ.
+        if e.usedFST7 { TechniqueBadge(text: "FST-7") }
+      }
       Text(verbatim: exerciseMeta(e))
         .font(DS.TextStyle.caption)
         .textCase(nil)
@@ -235,17 +239,30 @@ struct SessionDetailView: View {
     if let w = e.topWeightKg, let r = e.topReps {
       parts.append(String(localized: "sd.top \(load(w)) \(r)"))
     }
+    if e.dropSets > 0 { parts.append(String(localized: "sd.drops \(e.dropSets)")) }
     if e.volumeKg > 0 { parts.append("\(unit.volume(Double(e.volumeKg)).formatted(.number.locale(.app))) \(unit.label)") }
     return parts.joined(separator: "  ·  ")
   }
 
   private func setRow(_ s: SessionDetail.SetLine) -> some View {
     HStack {
-      Text(verbatim: "\(s.position)")
-        .font(DS.TextStyle.caption.monospacedDigit())
-        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-        .frame(minWidth: 24, alignment: .leading)
+      if s.technique == .drop {
+        // Lần hạ tạ: thụt vào dưới set chính, mũi tên + "Drop 1".
+        Image(systemName: "arrow.turn.down.right")
+          .font(DS.TextStyle.caption.weight(.semibold))
+          .foregroundStyle(WorkoutsHomeView.accent)
+          .frame(minWidth: 24, alignment: .leading)
+          .accessibilityHidden(true)
+      } else {
+        Text(verbatim: "\(s.position)")
+          .font(DS.TextStyle.caption.monospacedDigit())
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+          .frame(minWidth: 24, alignment: .leading)
+      }
       Text(verbatim: setText(s)).font(DS.TextStyle.body.monospacedDigit())
+      if s.technique == .drop {
+        TechniqueBadge(text: String(localized: "ws.drop.n \(s.dropStep ?? 1)"))
+      }
       Spacer()
       if s.warmup {
         Text("summary.warmup")
