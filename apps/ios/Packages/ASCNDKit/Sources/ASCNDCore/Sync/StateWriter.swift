@@ -169,13 +169,21 @@ public final class StateWriter {
   }
 
   /// Giá trị đang chờ gửi của `key`, nếu có — thứ mục ấy phải HIỆN.
+  ///
+  /// Reads `version` so SwiftUI views that call this re-render as soon as an intent changes
+  /// (`entries` is `@ObservationIgnored`). Before 18/12 nothing read `version`, so a tick only
+  /// showed once the server round trip refreshed the list (Kiệt: "tích phản hồi chậm").
   public func pending(_ key: String) -> Bool? {
-    entries[key]?.desired
+    _ = version
+    return entries[key]?.desired
   }
 
   /// Mọi khoá đang có ý chờ gửi — chủ một nhóm khoá liệt kê để nhận lại /
   /// dọn ý hết hạn. Sắp xếp để thứ tự gửi ổn định.
-  public var pendingKeys: [String] { entries.keys.sorted() }
+  public var pendingKeys: [String] {
+    _ = version
+    return entries.keys.sorted()
+  }
 
   /// Nhận lại một ý đã khôi phục từ đĩa: gắn `send` của chủ nó và giá trị
   /// server vừa đọc. Chỉ nhận ý CHƯA có `send` — ý đang sống thuộc về `set`,
@@ -225,7 +233,10 @@ public final class StateWriter {
     for key in entries.keys.sorted() { start(key) }
   }
 
-  public var size: Int { entries.count }
+  public var size: Int {
+    _ = version
+    return entries.count
+  }
 
   /// Đăng xuất: ý thuộc về người đã tạo ra nó — bỏ cả trong bộ nhớ lẫn trên
   /// đĩa, để ý của người này không sống sang phiên của người khác.

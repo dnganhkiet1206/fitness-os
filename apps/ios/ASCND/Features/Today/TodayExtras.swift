@@ -790,10 +790,14 @@ struct TodayExtras<Plan: View>: View {
   }
 
   private func reloadDay() async {
+    // Thẻ "Hôm nay của bạn" đọc từ `mascot` (tín hiệu ngày): đọc nó TRƯỚC và vẽ lại ngay. Trước 18/12
+    // nó đứng sau bữa gần đây / giấc ngủ / giờ tập / kế hoạch / việc — ghi giấc xong thẻ chờ cả
+    // chuỗi ấy mới đổi (Kiệt: "thẻ giấc ngủ khi log thì phản hồi chậm").
+    await mascot?.load()
+    dayVersion += 1
     await loadMeals()
     await loadPlanNext()
     await todo?.refresh()
-    await mascot?.load()
     await loadGains()
     if let nutrition { await nutrition.refresh() } else { await ownWater?.refresh() }
     await readiness?.load()
@@ -1195,7 +1199,10 @@ struct TodayExtras<Plan: View>: View {
       .init(
         item: .sleep, state: states[.sleep] ?? .todo,
         detail: sleepFromHealth && states[.sleep] == .done ? "\(sleep) · \(String(localized: "hs.title"))" : sleep),
-      .init(item: .meal, state: states[.meal] ?? .todo, detail: meal),
+      // Một bữa chưa phải "xong" (Kiệt 18/12): dưới mục tiêu calo thì "✓ Đã ghi" như thẻ Nước.
+      .init(
+        item: .meal, state: states[.meal] ?? .todo, detail: meal,
+        belowGoal: (s?.kcal ?? 0) < NutritionToday.calorieTarget(profile?.profile)),
       .init(
         item: .water, state: states[.water] ?? .todo, detail: waterText,
         belowGoal: (s?.waterMl ?? 0) < TodayDay.waterTarget(s)),
