@@ -242,7 +242,7 @@ private struct MyProfileSheet: View {
 
   var body: some View {
     NavigationStack {
-      CommunityUserScreen(targetId: userId)
+      CommunityUserScreen(targetId: userId, statusScrim: false)
         .toolbar {
           ToolbarItem(placement: .topBarLeading) {
             Button(String(localized: "common.close")) { dismiss() }
