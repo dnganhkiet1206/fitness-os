@@ -104,6 +104,10 @@ const FUNCS = {
   trim: (s) => (s === null ? null : String(s).replace(/^ +| +$/g, '')),
   lower: (s) => (s === null ? null : String(s).toLowerCase()),
   num_nonnulls: (...a) => a.filter((x) => x !== null).length,
+  // D12 (18/12): `skipped_exercises` jsonb — mảng JS là 'array', đối tượng là 'object'.
+  jsonb_typeof: (v) => (v === null ? null : Array.isArray(v) ? 'array' : typeof v === 'object' ? 'object'
+    : typeof v === 'string' ? 'string' : typeof v === 'number' ? 'number' : typeof v === 'boolean' ? 'boolean' : null),
+  jsonb_array_length: (v) => (v === null ? null : Array.isArray(v) ? v.length : null),
 };
 export function evalCheck(expr, row) {
   const tk = tokenize(expr);
