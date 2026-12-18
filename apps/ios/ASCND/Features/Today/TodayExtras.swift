@@ -1440,6 +1440,8 @@ struct RecentAwardsCard: View {
   let lang: AppPreferences.Lang
   let openAll: () -> Void
   @Environment(\.dynamicTypeSize) private var typeSize
+  /// Màu hạng đọc trên nền: tối thì dùng màu sáng (trước đây luôn màu nền sáng, "Bạch kim" tím gần chìm trên thẻ tối).
+  @Environment(\.colorScheme) private var colorScheme
 
   private var recent: [EarnedAward] {
     book.earned.values
@@ -1525,7 +1527,7 @@ struct RecentAwardsCard: View {
       Spacer(minLength: 0)
       Text(Self.tierName(tier))
         .font(DS.TextStyle.caption.weight(.bold))
-        .foregroundStyle(MedalDisc.onSurface(tier, dark: false))
+        .foregroundStyle(MedalDisc.onSurface(tier, dark: colorScheme == .dark))
     }
     .accessibilityElement(children: .combine)
   }
