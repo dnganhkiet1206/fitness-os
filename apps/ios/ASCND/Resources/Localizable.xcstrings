@@ -5177,6 +5177,29 @@
         }
       }
     },
+    "nc.supplements.empty": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None added yet"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa thêm món nào"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no hay ninguno"
+          }
+        }
+      }
+    },
     "nc.supplements.today %lld %lld": {
       "extractionState": "manual",
       "localizations": {
