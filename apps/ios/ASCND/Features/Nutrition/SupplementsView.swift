@@ -241,6 +241,7 @@ struct SupplementsView: View {
         Label(String(localized: "supplements.delete"), systemImage: "trash")
       }
       .disabled(book.deleting)
+      .tint(DS.Color.destructive.swiftUI)  // iOS 26: không đặt thì nút vuốt theo màu nhấn chung (xám)
     }
     .contextMenu {
       Button(role: .destructive) {
