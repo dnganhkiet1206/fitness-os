@@ -355,7 +355,7 @@ struct TodayOverloadCard: View {
     VStack(alignment: .leading, spacing: DS.Spacing.sm) {
       HStack(alignment: .firstTextBaseline) {
         Text("ov.eyebrow")
-          .font(.system(size: 11, weight: .semibold))
+          .font(DS.TextStyle.sized(11, .semibold))
           .tracking(1.2)
           .textCase(.uppercase)
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
