@@ -46,9 +46,6 @@ extension View {
 /// Hồ sơ của mình: Sửa hồ sơ · Quyền riêng tư (lát 10), Đã lưu (lát 7).
 struct CommunityUserScreen: View {
   let targetId: String
-  /// Lớp nhoè dưới thanh trạng thái. Tắt khi hiện trong sheet (sheet không nằm dưới thanh trạng thái, lớp nhoè
-  /// chỉ lấy màu nền bị phủ mờ phía sau nên thành dải xám đậm trên thanh "Đóng" / bánh răng; audit UI 18/12).
-  var statusScrim = true
   @Environment(WorkoutFlow.self) private var flow
   @Environment(AppServices.self) private var services
   @State private var book: CommunityUserBook?
@@ -57,7 +54,7 @@ struct CommunityUserScreen: View {
   var body: some View {
     Group {
       if let book {
-        CommunityUserView(book: book, statusScrim: statusScrim)
+        CommunityUserView(book: book)
       } else if built {
         DSEmptyState(
           systemImage: "person.crop.circle", title: String(localized: "community.user.title"),
@@ -76,7 +73,6 @@ struct CommunityUserScreen: View {
 
 struct CommunityUserView: View {
   let book: CommunityUserBook
-  var statusScrim = true
   @Environment(\.weightUnit) private var unit
   @Environment(WorkoutFlow.self) private var flow
   @Environment(AppServices.self) private var services
@@ -144,7 +140,7 @@ struct CommunityUserView: View {
     }
     // Nền như feed; tiêu đề trống (handle đã nằm trong thẻ).
     .background { TodayAmbient(accent: nil) }
-    .modifier(OptionalStatusScrim(on: statusScrim))
+    .statusBarScrim()
     .navigationTitle(Text(verbatim: ""))
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
@@ -1071,13 +1067,5 @@ struct FlowRows: Layout {
     }
     if !row.items.isEmpty { rows.append(row) }
     return rows
-  }
-}
-
-/// `.statusBarScrim()` bật / tắt theo cờ (hồ sơ trong sheet không cần).
-private struct OptionalStatusScrim: ViewModifier {
-  let on: Bool
-  @ViewBuilder func body(content: Content) -> some View {
-    if on { content.statusBarScrim() } else { content }
   }
 }
