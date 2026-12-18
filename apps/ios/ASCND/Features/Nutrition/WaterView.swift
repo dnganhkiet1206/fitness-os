@@ -268,6 +268,7 @@ struct WaterQuickAddRow: View {
           HStack(spacing: 2) {
             Image(systemName: "plus").font(.caption.weight(.bold))
             Text(verbatim: "\(amount)").font(DS.TextStyle.headline.monospacedDigit())
+              .lineLimit(1).minimumScaleFactor(0.6)
           }
           .foregroundStyle(WaterView.ink)
           .frame(maxWidth: .infinity, minHeight: 46)
@@ -552,6 +553,7 @@ struct WaterWeekCups: View {
                 .opacity(picked == nil || picked == d.date ? 1 : 0.45)
               Text(verbatim: WaterWeekCups.weekday(d.date))
                 .font(DS.TextStyle.caption.weight(isToday ? .bold : .regular))
+                .lineLimit(1)
                 .foregroundStyle(isToday ? DS.Color.foreground.swiftUI : DS.Color.mutedForeground.swiftUI)
             }
             .frame(maxWidth: .infinity, minHeight: 56)
@@ -574,8 +576,9 @@ struct WaterWeekCups: View {
     return Water.chartVolume(Double(d.totalMl), unit) + " · " + Self.dayName(d.date, long: false)
   }
 
+  /// "T2"…"CN" (17/12): "Thứ 2" dính nhau ở cỡ chữ lớn; nhãn dài vẫn đọc qua `dayName`.
   static func weekday(_ d: LocalDate) -> String {
-    d.calendarDate.formatted(Date.FormatStyle().weekday(.abbreviated).locale(.app))
+    d.calendarDate.formatted(Date.FormatStyle().weekday(.short).locale(.app))
   }
 
   /// `dayLabel`: dài cho VoiceOver, ngắn cho ô số.

@@ -481,7 +481,12 @@ public final class WorkoutSessionController {
     if on, rows.allSatisfy({ progress.done[$0.key] == true }) { event = .cancel }
     // Superset (16/12): còn bài cùng vòng thì sang ngay, không nghỉ.
     let group = WorkoutFocus.exerciseKey(row)
-    if on, SetTechniques.skipsRest(after: group, rows, progress) { event = .cancel }
+    if on, SetTechniques.skipsRest(after: group, rows, progress) {
+      event = .cancel
+    } else if on, case .start = event, let round = SetTechniques.roundRest(after: group, rows, progress), round > 0 {
+      // Hết vòng superset: nghỉ theo bài cần nghỉ lâu nhất trong vòng (17/12).
+      event = .start(seconds: round)
+    }
     updateClock()
     let upcoming = SetTechniques.superset(of: group, in: progress) != nil
       ? WorkoutFocus.next(rows, progress) : WorkoutDay.next(after: row, in: rows)

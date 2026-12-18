@@ -143,6 +143,21 @@ struct SetTechniqueTests {
     #expect(sets.allSatisfy { $0.superset == "ex-curl" })
   }
 
+  @Test func supersetRoundRestsForTheLongestMember() async {
+    var events: [RestEvent] = []
+    let squat1 = PlannedSet(key: "s1", exerciseId: "ex-squat", exerciseName: "Squat", ordinal: 1, of: 2, weightKg: 100, reps: 5, plannedRest: 150)
+    let squat2 = PlannedSet(key: "s2", exerciseId: "ex-squat", exerciseName: "Squat", ordinal: 2, of: 2, weightKg: 100, reps: 5, plannedRest: 150)
+    let c = await controller(rows: [squat1, squat2, curl1, curl2], onRest: { e, _ in events.append(e) })
+    #expect(await c.makeSuperset("ex-squat", with: "ex-curl"))
+    #expect(await c.toggle("s1"))
+    #expect(events.last == .cancel)
+    #expect(await c.toggle("c1"))
+    #expect(events.last == .start(seconds: 150), "round rest = the longest member's rest, not the curl's 90 s")
+    #expect(SetTechniques.roundRest(after: "ex-squat", c.rows, c.progress) == 150)
+    // Không thuộc superset: nil.
+    #expect(SetTechniques.roundRest(after: "ex-push", [push1], DayProgress()) == nil)
+  }
+
   @Test func supersetPullsMembersTogetherAndCanBeUndone() async {
     let third = PlannedSet(key: "r1", exerciseId: "ex-row", exerciseName: "Row", ordinal: 1, of: 1, weightKg: 40, reps: 10, plannedRest: 90)
     let c = await controller(rows: [curl1, curl2, third, push1, push2])

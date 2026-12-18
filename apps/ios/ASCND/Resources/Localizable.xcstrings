@@ -92749,30 +92749,6 @@
         }
       }
     },
-    "workout.minibar.hint": {
-      "comment": "VoiceOver hint of the 'workout in progress' bar above the tab bar.",
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Opens your workout in progress"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mở lại buổi tập đang dở"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Abre tu entrenamiento en curso"
-          }
-        }
-      }
-    },
     "ws.editList": {
       "extractionState": "manual",
       "localizations": {

@@ -99,6 +99,21 @@ public enum SetTechniques {
     return members[(i + 1)...].contains { hasOpen($0, rows, progress) && doneCount($0, rows, progress) < mine }
   }
 
+  /// Rest after a finished superset round: the longest rest among the round's exercises (each
+  /// exercise's last finished working set), so a heavy lift paired with a light one still gets its
+  /// full rest. `nil` when `group` is not in a superset.
+  ///
+  /// Nghỉ sau một vòng superset (17/12): giờ nghỉ DÀI NHẤT của các bài trong vòng — trước lấy
+  /// giờ nghỉ của bài làm cuối, squat 120 s ghép curl 60 s thì chỉ được nghỉ 60 s.
+  public static func roundRest(after group: String, _ rows: [PlannedSet], _ progress: DayProgress) -> Int? {
+    guard let members = superset(of: group, in: progress) else { return nil }
+    return members.compactMap { m in
+      rows.last {
+        WorkoutFocus.exerciseKey($0) == m && progress.done[$0.key] == true && !WorkoutDay.isWarmup($0, progress)
+      }.map { WorkoutDay.restSeconds($0, progress) }
+    }.max()
+  }
+
   /// Các set lần hạ tạ của một hàng, như đã làm. Lần hạ chưa có reps bị bỏ.
   public static func performedDrops(
     _ row: PlannedSet, _ progress: DayProgress, toKg: (Double) -> Double

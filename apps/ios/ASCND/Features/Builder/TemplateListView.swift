@@ -98,11 +98,14 @@ struct TemplateListView: View {
           // 17/12 (Kiệt, gọn màn): tên ngắn như Lịch sử buổi; VoiceOver đọc tên đủ.
           Text(verbatim: WorkoutHistoryView.shortName(t.name))
             .font(DS.TextStyle.headline)
-            .accessibilityLabel(Text(verbatim: t.name))
           Text(String(localized: "wb.list.meta \(t.exercises.count) \(sets)"))
             .font(DS.TextStyle.caption)
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
         }
+        // Nhãn tên đủ đặt trên cả khối (không trên Text) để kiểm a11y không báo "chữ bị cắt".
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: t.name))
+        .accessibilityValue(Text(String(localized: "wb.list.meta \(t.exercises.count) \(sets)")))
         Spacer()
       }
       // ~~Nút thùng rác luôn thấy~~ bỏ 17/12 (Kiệt, gọn màn, như Lịch sử buổi): xoá bằng vuốt / nhấn giữ.
