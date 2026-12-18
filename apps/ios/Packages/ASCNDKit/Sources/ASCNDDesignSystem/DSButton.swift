@@ -35,8 +35,6 @@ public struct DSButton: View {
     Button(action: action) {
       Text(title)
         .font(DS.TextStyle.headline)
-        // Chữ lớn (AX): chữ + đệm dọc cao hơn 50 thì viên thuốc giãn theo, không còn sát mép (audit UI 18/12).
-        .padding(.vertical, 12)
         .frame(maxWidth: .infinity)
         .frame(minHeight: 50)
         .foregroundStyle(foregroundColor.swiftUI)
