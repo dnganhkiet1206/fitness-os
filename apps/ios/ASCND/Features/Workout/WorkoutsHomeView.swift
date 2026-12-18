@@ -537,6 +537,7 @@ struct WorkoutsHomeView: View {
 /// - dưới là một hàng thẻ vuốt ngang (không lẻ ô, không cần nút mở rộng): nhóm có bài, nghỉ lâu nhất
 ///   trước, kèm "N ngày chưa tập"; nhóm chưa có bài nằm cuối, mờ.
 struct MuscleGrid: View {
+  @Environment(\.dynamicTypeSize) private var typeSize
   let library: ExerciseLibrary
   var insights: InsightBook?
   @Environment(\.locale) private var locale
@@ -602,14 +603,18 @@ struct MuscleGrid: View {
           .frame(maxWidth: .infinity)
         }
       }
-      HStack(spacing: 6) {
+      // Chữ lớn (AX): số set, số nhóm và chú giải Ít → Nhiều xếp dọc — cùng hàng thì "Nhiều" gãy dòng, chữ bị cắt.
+      let footer = typeSize.isAccessibilitySize
+        ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+        : AnyLayout(HStackLayout(spacing: 6))
+      footer {
         Text(String(localized: "lib.week.sets \(total)"))
           .font(DS.TextStyle.footnote.weight(.semibold).monospacedDigit())
           .foregroundStyle(DS.Color.foreground.swiftUI)
         Text(String(localized: "lib.week.groups \(trained)"))
           .font(DS.TextStyle.footnote.monospacedDigit())
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-        Spacer(minLength: 0)
+        if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
         legend
       }
     }

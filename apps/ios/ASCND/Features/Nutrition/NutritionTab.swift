@@ -201,7 +201,11 @@ struct NutritionTab: View {
     // của khung ấy khi chưa có kế hoạch. Danh sách "Ghi nhanh bữa quen" riêng đã bỏ; "Ăn như hôm qua"
     // thành nút nhỏ cạnh tiêu đề.
     if let meals {
-      HStack(alignment: .lastTextBaseline, spacing: DS.Spacing.sm) {
+      // Chữ lớn (AX): tiêu đề + nút "Ăn như hôm qua" xếp hai dòng — cùng hàng thì nút bị cắt "Ăn như hô…".
+      let header = typeSize.isAccessibilitySize
+        ? AnyLayout(VStackLayout(alignment: .leading, spacing: DS.Spacing.xs))
+        : AnyLayout(HStackLayout(alignment: .lastTextBaseline, spacing: DS.Spacing.sm))
+      header {
         sectionTitle(String(localized: "nc.meals"))
         if let userId { EatLikeYesterdayButton(userId: userId) { Task { await reload() } } }
       }
@@ -714,7 +718,10 @@ struct PlanShortcuts: View {
         NavigationLink(value: SupplementsRoute()) {
           shortcut(
             "pills.fill", tint: DS.Color.metricPurple.swiftUI, title: String(localized: "supplements.title"),
-            sub: String(localized: "nc.supplements.today \(supplements.shownTakenCount(writer: services.stateWriter)) \(supplements.items.count)"))
+            // Chưa có món nào: "Đã uống 0/0" khó hiểu (audit UI 18/12) — nói thẳng là chưa thêm.
+            sub: supplements.items.isEmpty
+              ? String(localized: "nc.supplements.empty")
+              : String(localized: "nc.supplements.today \(supplements.shownTakenCount(writer: services.stateWriter)) \(supplements.items.count)"))
         }
         .buttonStyle(TodayPressStyle(scale: 0.98))
       }
