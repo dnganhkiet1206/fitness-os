@@ -2181,6 +2181,8 @@ export type Database = {
           session_rpe: number | null
           session_rpe_source: string | null
           sets: Json
+          skipped_exercises: Json | null
+          started_at: string | null
           template_id: string | null
           template_name: string | null
           updated_at: string
@@ -2199,6 +2201,8 @@ export type Database = {
           session_rpe?: number | null
           session_rpe_source?: string | null
           sets?: Json
+          skipped_exercises?: Json | null
+          started_at?: string | null
           template_id?: string | null
           template_name?: string | null
           updated_at?: string
@@ -2217,6 +2221,8 @@ export type Database = {
           session_rpe?: number | null
           session_rpe_source?: string | null
           sets?: Json
+          skipped_exercises?: Json | null
+          started_at?: string | null
           template_id?: string | null
           template_name?: string | null
           updated_at?: string

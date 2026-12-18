@@ -75,6 +75,16 @@ public struct WorkoutSessionRecord: Sendable, Hashable {
   /// Thời gian buổi tập thật (Kiệt 11/12): từ set đầu tiên được tick tới lúc chốt, gồm cả nghỉ.
   /// Thẻ Hoạt động dùng nó cho phút tập / kcal ước lượng. `nil`: ghi tay, bản ghi lại.
   public var durationSec: Int? = nil
+  /// When the live session started (the first ticked set). `nil` for manual logs and revisions;
+  /// written to `workout_sessions.started_at` (migration 18/12), the server keeps the first value.
+  ///
+  /// Lúc bắt đầu buổi (tick set đầu tiên). `nil`: ghi tay, bản ghi lại.
+  public var startedAt: EpochMillis? = nil
+  /// Planned exercises removed or not done (`workout_sessions.skipped_exercises`, migration 18/12).
+  /// Empty for manual logs and revisions — the key is then left out and the server keeps the first value.
+  ///
+  /// Bài theo kế hoạch bị bỏ / không tập. Rỗng: không gửi khoá (bản ghi lại giữ giá trị lần chốt đầu).
+  public var skippedExercises: [SkippedExercise] = []
 
   /// `nil` khi không có set nào — baseline từ chối ("No sets").
   /// - Parameter sessionRpeFloor: `session_rpe` đã ghi của buổi. Bản ghi lại
@@ -147,6 +157,12 @@ public struct WorkoutSessionRecord: Sendable, Hashable {
     ]
     o["template_id"] = templateId.map(JSONValue.string) ?? .null
     if let durationSec, durationSec > 0 { o["duration_sec"] = .number(Double(durationSec)) }
+    // Same bounds as the server CHECK (not after the logged time, at most a day before): a value
+    // outside them is left out rather than having the whole row refused.
+    if let startedAt, startedAt.millis <= dateTime.millis, dateTime.millis - startedAt.millis <= 86_400_000 {
+      o["started_at"] = .string(Self.iso8601(startedAt))
+    }
+    if !skippedExercises.isEmpty { o["skipped_exercises"] = .array(skippedExercises.map(\.json)) }
     return .object(o)
   }
 
