@@ -77,11 +77,6 @@ struct ProgressHero: View {
     return UnitPoint(x: (c.x - frame.minX) / frame.width, y: (c.y - frame.minY) / frame.height)
   }
 
-  /// "Tập luyện: cần chú ý. Vận động: tốt. …"
-  static func spoken(_ results: [ProgressStatus.Result]) -> String {
-    results.map { "\(ProgressStyle.name($0.group)): \(ProgressStyle.word($0.level))" }.joined(separator: ". ")
-  }
-
   // MARK: - Hình
 
   /// Đường bao chữ A (dò từ ảnh `BrandMark` 222 × 222, bỏ đầu Koa; hai bàn chân cong — Kiệt 22/10).
