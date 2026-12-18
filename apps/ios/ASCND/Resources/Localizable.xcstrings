@@ -4102,19 +4102,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$lld of %2$lld planned sessions done this week"
+            "value": "%1$lld of %2$lld planned sessions done in the last 7 days"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đã tập %1$lld / %2$lld buổi theo lịch tuần này"
+            "value": "Đã tập %1$lld / %2$lld buổi theo lịch trong 7 ngày qua"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$lld de %2$lld sesiones del plan hechas esta semana"
+            "value": "%1$lld de %2$lld sesiones del plan hechas en los últimos 7 días"
           }
         }
       }
@@ -4355,19 +4355,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "One more session gets you back on plan this week."
+            "value": "One more session gets you back on plan."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Thêm một buổi là kịp lịch tuần này."
+            "value": "Thêm một buổi là kịp lịch."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una sesión más y vuelves al plan esta semana."
+            "value": "Una sesión más y vuelves al plan."
           }
         }
       }
@@ -4378,19 +4378,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld sessions behind plan this week. Every session you fit in counts."
+            "value": "%lld sessions behind plan over the last 7 days. Every session you fit in counts."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tuần này thiếu %lld buổi so với lịch. Tập được buổi nào, tính buổi đó."
+            "value": "7 ngày qua thiếu %lld buổi so với lịch. Tập được buổi nào, tính buổi đó."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld sesiones por detrás del plan esta semana. Cada sesión cuenta."
+            "value": "%lld sesiones por detrás del plan en los últimos 7 días. Cada sesión cuenta."
           }
         }
       }
@@ -4769,19 +4769,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Couldn't load this week's data. Pull to try again."
+            "value": "Couldn't load the last 7 days. Pull to try again."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chưa tải được số liệu tuần này. Kéo xuống để thử lại."
+            "value": "Chưa tải được số liệu 7 ngày qua. Kéo xuống để thử lại."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se pudieron cargar los datos de la semana. Desliza para reintentar."
+            "value": "No se pudieron cargar los últimos 7 días. Desliza para reintentar."
           }
         }
       }
@@ -4861,19 +4861,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Log a few more days so Koa can read your week."
+            "value": "Log a few more days so Koa can read your last 7 days."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ghi thêm vài ngày để Koa đọc được tuần của bạn."
+            "value": "Ghi thêm vài ngày để Koa đọc được 7 ngày qua của bạn."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Registra unos días más para que Koa pueda leer tu semana."
+            "value": "Registra unos días más para que Koa pueda leer tus últimos 7 días."
           }
         }
       }
@@ -4907,19 +4907,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This week"
+            "value": "Last 7 days"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tuần này"
+            "value": "7 ngày qua"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esta semana"
+            "value": "Últimos 7 días"
           }
         }
       }
