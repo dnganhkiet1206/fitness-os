@@ -1,6 +1,6 @@
 -- ASCND — schema `public` tham chiếu (CHỈ ĐỂ ĐỌC, KHÔNG PHẢI MIGRATION, KHÔNG ÁP).
 -- Reference dump of the public schema. READ ONLY: not a migration, never apply it.
--- Dựng từ 112 migration đã áp trên production, mới nhất: 20261212200000.
+-- Dựng từ 122 migration đã áp trên production, mới nhất: 20261218120000.
 -- Sinh lại: bash supabase/schema/regenerate.sh
 
 --
@@ -58,6 +58,29 @@ END;
 $_$;
 
 --
+-- Name: admin_ai_switches(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.admin_ai_switches() RETURNS jsonb
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+DECLARE
+  v_actor uuid := public.moderation_require(true);
+BEGIN
+  RETURN (
+    SELECT jsonb_agg(jsonb_build_object(
+             'kind', k.kind,
+             'enabled', coalesce(s.enabled, true),
+             'reason', s.reason,
+             'updated_at', s.updated_at) ORDER BY k.kind)
+      FROM unnest(ARRAY['ai-coach', 'ai-coach-memory', 'ai-log-parse', 'ai-meal-suggest',
+                        'ai-smart-nudges', 'ai-weekly-review', 'body-check', 'scan-food']) AS k(kind)
+      LEFT JOIN ai_feature_switches s ON s.kind = k.kind);
+END;
+$$;
+
+--
 -- Name: admin_art(); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -98,6 +121,331 @@ BEGIN
     FROM (SELECT * FROM moderation_audit_log
            WHERE (p_before IS NULL OR id < p_before) AND (p_action IS NULL OR action = p_action)
            ORDER BY id DESC LIMIT greatest(1, least(coalesce(p_limit, 100), 500))) a), '[]'::jsonb);
+END;
+$$;
+
+--
+-- Name: admin_feedback_list(text, text, timestamp with time zone, uuid, integer); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.admin_feedback_list(p_status text DEFAULT 'new'::text, p_kind text DEFAULT NULL::text, p_before timestamp with time zone DEFAULT NULL::timestamp with time zone, p_before_id uuid DEFAULT NULL::uuid, p_limit integer DEFAULT 50) RETURNS jsonb
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+DECLARE
+  v_actor uuid := public.moderation_require(true);
+  v_limit integer := greatest(0, least(coalesce(p_limit, 50), 100));
+BEGIN
+  IF p_status IS NULL OR p_status NOT IN ('new', 'in_progress', 'done', 'wontfix') THEN
+    RAISE EXCEPTION 'invalid status' USING ERRCODE = '22023';
+  END IF;
+  IF p_kind IS NOT NULL AND p_kind NOT IN ('problem', 'idea', 'metric') THEN
+    RAISE EXCEPTION 'invalid kind' USING ERRCODE = '22023';
+  END IF;
+  IF (p_before IS NULL) <> (p_before_id IS NULL) THEN
+    RAISE EXCEPTION 'cursor needs both p_before and p_before_id' USING ERRCODE = '22023';
+  END IF;
+
+  RETURN jsonb_build_object(
+    'counts', (
+      SELECT jsonb_build_object(
+        'new', count(*) FILTER (WHERE status = 'new'),
+        'in_progress', count(*) FILTER (WHERE status = 'in_progress'),
+        'done', count(*) FILTER (WHERE status = 'done'),
+        'wontfix', count(*) FILTER (WHERE status = 'wontfix'))
+      FROM app_feedback),
+    'items', coalesce((
+      SELECT jsonb_agg(public.feedback_row_json(f) ORDER BY f.created_at DESC, f.id DESC)
+      FROM (
+        SELECT * FROM app_feedback
+         WHERE status = p_status
+           AND (p_kind IS NULL OR kind = p_kind)
+           AND (p_before IS NULL OR (created_at, id) < (p_before, p_before_id))
+         ORDER BY created_at DESC, id DESC
+         LIMIT v_limit) f), '[]'::jsonb));
+END;
+$$;
+
+--
+-- Name: admin_feedback_set(uuid, text, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.admin_feedback_set(p_id uuid, p_status text, p_note text DEFAULT NULL::text) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+DECLARE
+  v_actor uuid := public.moderation_require(true);
+  v_old   public.app_feedback;
+  v_new   public.app_feedback;
+  v_note  text;
+BEGIN
+  IF p_status IS NULL OR p_status NOT IN ('new', 'in_progress', 'done', 'wontfix') THEN
+    RAISE EXCEPTION 'invalid status' USING ERRCODE = '22023';
+  END IF;
+
+  SELECT * INTO v_old FROM app_feedback WHERE id = p_id FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'feedback not found' USING ERRCODE = 'P0002';
+  END IF;
+
+  v_note := CASE WHEN p_note IS NULL THEN v_old.admin_note ELSE nullif(btrim(p_note), '') END;
+
+  IF v_old.status = p_status AND v_old.admin_note IS NOT DISTINCT FROM v_note THEN
+    RETURN public.feedback_row_json(v_old);
+  END IF;
+
+  UPDATE app_feedback
+     SET status = p_status, admin_note = v_note, updated_at = now()
+   WHERE id = p_id
+  RETURNING * INTO v_new;
+
+  PERFORM public.moderation_log(
+    v_actor, 'FEEDBACK_UPDATE', 'feedback', p_id, '',
+    jsonb_build_object(
+      'from', v_old.status, 'to', p_status,
+      'note_changed', v_old.admin_note IS DISTINCT FROM v_note));
+
+  RETURN public.feedback_row_json(v_new);
+END;
+$$;
+
+--
+-- Name: admin_ops_health(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.admin_ops_health() RETURNS jsonb
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+DECLARE
+  v_actor uuid := public.moderation_require(true);
+  v_today date := (now() AT TIME ZONE 'utc')::date;
+BEGIN
+  RETURN jsonb_build_object(
+    'generated_at', now(),
+    'users', jsonb_build_object(
+      'total', (SELECT count(*) FROM auth.users),
+      'new_7d', (SELECT count(*) FROM auth.users u WHERE (to_jsonb(u)->>'created_at')::timestamptz > now() - interval '7 days'),
+      'ai_active_7d', (SELECT count(DISTINCT user_id) FROM ai_usage WHERE day > v_today - 7)),
+    'ai_today', coalesce((
+      SELECT jsonb_agg(t.j ORDER BY t.kind)
+        FROM (SELECT k.kind, jsonb_build_object(
+                       'kind', k.kind,
+                       'calls', coalesce((SELECT sum(u.calls) FROM ai_usage u
+                                           WHERE u.day = v_today AND u.kind = k.kind), 0),
+                       'settled', count(r.id) FILTER (WHERE r.status = 'settled'),
+                       'released', count(r.id) FILTER (WHERE r.status = 'released'),
+                       'uncertain', count(r.id) FILTER (WHERE r.status = 'uncertain'),
+                       'errors', count(r.id) FILTER (WHERE r.error_code IS NOT NULL)) AS j
+                FROM (SELECT DISTINCT kind FROM ai_usage WHERE day = v_today
+                      UNION SELECT DISTINCT kind FROM ai_credit_reservations
+                             WHERE created_at >= v_today::timestamp AT TIME ZONE 'utc') k
+                LEFT JOIN ai_credit_reservations r
+                  ON r.kind = k.kind AND r.created_at >= v_today::timestamp AT TIME ZONE 'utc'
+               GROUP BY k.kind) t), '[]'::jsonb),
+    'uncertain_open', (SELECT count(*) FROM ai_credit_reservations WHERE status = 'uncertain'),
+    'stuck_reserved', (SELECT count(*) FROM ai_credit_reservations WHERE status = 'reserved' AND expires_at < now()),
+    'ledger_mismatch', (SELECT count(*) FROM public.ai_credit_invariant_report(1000)),
+    'feedback_new', (SELECT count(*) FROM app_feedback WHERE status = 'new'),
+    'refunds_7d', (SELECT count(*) FROM ai_admin_refunds WHERE created_at > now() - interval '7 days'));
+END;
+$$;
+
+--
+-- Name: admin_refund_ai_call(uuid, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.admin_refund_ai_call(p_reservation uuid, p_reason text) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+DECLARE
+  v_actor uuid := public.moderation_require(true);
+  v_reason text := btrim(coalesce(p_reason, ''));
+  v_user uuid;
+  r public.ai_credit_reservations%ROWTYPE;
+  v_prev public.ai_admin_refunds%ROWTYPE;
+  v_calls integer := 0;
+  v_tokens bigint := 0;
+  v_movement uuid;
+  v_skipped boolean := false;
+  m record;
+BEGIN
+  IF char_length(v_reason) NOT BETWEEN 3 AND 200 THEN
+    RAISE EXCEPTION 'reason must be 3 to 200 characters' USING ERRCODE = '22023';
+  END IF;
+
+  SELECT user_id INTO v_user FROM ai_credit_reservations WHERE id = p_reservation;
+  IF v_user IS NULL THEN
+    RAISE EXCEPTION 'operation not found' USING ERRCODE = 'P0002';
+  END IF;
+  -- Same per-user lock `reserve_ai_operation` takes, so a refund never races a
+  -- new call of that user over the same `ai_usage` row.
+  PERFORM pg_advisory_xact_lock(hashtextextended(v_user::text, 0));
+  SELECT * INTO r FROM ai_credit_reservations WHERE id = p_reservation FOR UPDATE;
+
+  SELECT * INTO v_prev FROM ai_admin_refunds WHERE reservation_id = p_reservation;
+  IF FOUND THEN
+    RETURN jsonb_build_object('status', 'already_refunded',
+      'calls_refunded', v_prev.calls_refunded, 'tokens_refunded', v_prev.tokens_refunded,
+      'tokens_skipped', false);
+  END IF;
+
+  IF r.status = 'reserved' THEN
+    RAISE EXCEPTION 'operation still running' USING ERRCODE = '55000';
+  END IF;
+  -- A known failure was already given back by `release_ai_operation` (call
+  -- count and held tokens); refunding it again would pay twice.
+  IF r.status = 'released' THEN
+    RAISE EXCEPTION 'operation already given back when it failed' USING ERRCODE = '55000';
+  END IF;
+
+  IF (SELECT count(*) FROM ai_admin_refunds
+       WHERE actor_id = v_actor AND created_at > now() - interval '24 hours') >= 20 THEN
+    RAISE EXCEPTION 'refund limit reached (20 per 24 hours)' USING ERRCODE = '54000';
+  END IF;
+
+  UPDATE ai_usage SET calls = calls - 1
+   WHERE user_id = r.user_id AND kind = r.kind
+     AND day = (r.created_at AT TIME ZONE 'utc')::date
+     AND calls > 0;
+  GET DIAGNOSTICS v_calls = ROW_COUNT;
+
+  -- Paid tokens only come back through the credit ledger. An account with a
+  -- balance the ledger does not explain yet (no movement at all) is left for
+  -- the opening-balance backfill: posting a refund first would make that
+  -- backfill impossible, so the call count is refunded and the tokens are not.
+  IF r.status = 'settled' AND r.charged_tokens > 0 THEN
+    IF EXISTS (SELECT 1 FROM ai_credit_movements WHERE user_id = r.user_id) THEN
+      SELECT * INTO m FROM public.post_ai_credit_movement(
+        r.user_id, 'refund', r.charged_tokens, 'admin', r.id::text, v_reason, v_actor::text,
+        'admin-refund:' || r.id::text);
+      IF m.status IN ('posted', 'duplicate') THEN
+        v_tokens := r.charged_tokens;
+        v_movement := m.movement_id;
+      ELSE
+        RAISE EXCEPTION 'credit refund failed: %', m.status USING ERRCODE = '55000';
+      END IF;
+    ELSE
+      v_skipped := true;
+    END IF;
+  END IF;
+
+  INSERT INTO ai_admin_refunds (reservation_id, user_id, actor_id, reason, calls_refunded, tokens_refunded, movement_id)
+  VALUES (r.id, r.user_id, v_actor, v_reason, v_calls, v_tokens, v_movement);
+
+  PERFORM public.moderation_log(v_actor, 'REFUND_AI_CALL', 'reservation', r.id, v_reason,
+    jsonb_build_object('user_id', r.user_id, 'kind', r.kind, 'status', r.status,
+                       'calls', v_calls, 'tokens', v_tokens, 'tokens_skipped', v_skipped));
+
+  RETURN jsonb_build_object('status', 'refunded', 'calls_refunded', v_calls,
+    'tokens_refunded', v_tokens, 'tokens_skipped', v_skipped);
+END;
+$$;
+
+--
+-- Name: admin_reset_ai_usage(uuid, text, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.admin_reset_ai_usage(p_user uuid, p_kind text, p_reason text) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $_$
+DECLARE
+  v_actor uuid := public.moderation_require(true);
+  v_reason text := btrim(coalesce(p_reason, ''));
+  v_kind text := nullif(btrim(coalesce(p_kind, '')), '');
+  v_today date := (now() AT TIME ZONE 'utc')::date;
+  v_calls bigint := 0;
+  v_kinds jsonb := '[]'::jsonb;
+  v_batch uuid := gen_random_uuid();
+  u record;
+BEGIN
+  IF char_length(v_reason) NOT BETWEEN 3 AND 200 THEN
+    RAISE EXCEPTION 'reason must be 3 to 200 characters' USING ERRCODE = '22023';
+  END IF;
+  IF v_kind IS NOT NULL AND v_kind !~ '^[a-z][a-z-]{1,39}$' THEN
+    RAISE EXCEPTION 'invalid kind' USING ERRCODE = '22023';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM auth.users WHERE id = p_user) THEN
+    RAISE EXCEPTION 'user not found' USING ERRCODE = 'P0002';
+  END IF;
+
+  -- Same per-user lock `reserve_ai_operation` takes, so a reset never races a
+  -- new call of that user over the same `ai_usage` row.
+  PERFORM pg_advisory_xact_lock(hashtextextended(p_user::text, 0));
+
+  IF (SELECT count(DISTINCT batch_id) FROM ai_admin_usage_resets
+       WHERE actor_id = v_actor AND created_at > now() - interval '24 hours') >= 20 THEN
+    RAISE EXCEPTION 'reset limit reached (20 per 24 hours)' USING ERRCODE = '54000';
+  END IF;
+
+  FOR u IN
+    SELECT kind, calls FROM ai_usage
+     WHERE user_id = p_user AND day = v_today AND calls > 0
+       AND (v_kind IS NULL OR kind = v_kind)
+     ORDER BY kind
+     FOR UPDATE
+  LOOP
+    INSERT INTO ai_admin_usage_resets (batch_id, user_id, actor_id, day, kind, calls_before, reason)
+    VALUES (v_batch, p_user, v_actor, v_today, u.kind, u.calls, v_reason);
+    UPDATE ai_usage SET calls = 0 WHERE user_id = p_user AND day = v_today AND kind = u.kind;
+    v_calls := v_calls + u.calls;
+    v_kinds := v_kinds || jsonb_build_object('kind', u.kind, 'calls_before', u.calls);
+  END LOOP;
+
+  IF v_calls = 0 THEN
+    RETURN jsonb_build_object('status', 'nothing_to_reset', 'day', v_today, 'calls_reset', 0, 'kinds', v_kinds);
+  END IF;
+
+  PERFORM public.moderation_log(v_actor, 'RESET_AI_USAGE', 'user', p_user, v_reason,
+    jsonb_build_object('day', v_today, 'kind', v_kind, 'calls_reset', v_calls, 'kinds', v_kinds));
+
+  RETURN jsonb_build_object('status', 'reset', 'day', v_today, 'calls_reset', v_calls, 'kinds', v_kinds);
+END;
+$_$;
+
+--
+-- Name: admin_set_ai_switch(text, boolean, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.admin_set_ai_switch(p_kind text, p_enabled boolean, p_reason text DEFAULT NULL::text) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+DECLARE
+  v_actor uuid := public.moderation_require(true);
+  v_reason text := nullif(btrim(coalesce(p_reason, '')), '');
+  v_was boolean;
+BEGIN
+  IF p_kind IS NULL OR p_kind NOT IN ('ai-coach', 'ai-coach-memory', 'ai-log-parse', 'ai-meal-suggest',
+                                      'ai-smart-nudges', 'ai-weekly-review', 'body-check', 'scan-food') THEN
+    RAISE EXCEPTION 'invalid kind' USING ERRCODE = '22023';
+  END IF;
+  IF p_enabled IS NULL THEN
+    RAISE EXCEPTION 'invalid state' USING ERRCODE = '22023';
+  END IF;
+  IF NOT p_enabled AND (v_reason IS NULL OR char_length(v_reason) NOT BETWEEN 3 AND 200) THEN
+    RAISE EXCEPTION 'reason must be 3 to 200 characters' USING ERRCODE = '22023';
+  END IF;
+  IF v_reason IS NOT NULL AND char_length(v_reason) > 200 THEN
+    RAISE EXCEPTION 'reason must be 3 to 200 characters' USING ERRCODE = '22023';
+  END IF;
+
+  SELECT enabled INTO v_was FROM ai_feature_switches WHERE kind = p_kind FOR UPDATE;
+  IF coalesce(v_was, true) IS DISTINCT FROM p_enabled THEN
+    INSERT INTO ai_feature_switches (kind, enabled, reason, updated_by, updated_at)
+    VALUES (p_kind, p_enabled, CASE WHEN p_enabled THEN NULL ELSE v_reason END, v_actor, now())
+    ON CONFLICT (kind) DO UPDATE
+      SET enabled = EXCLUDED.enabled, reason = EXCLUDED.reason,
+          updated_by = EXCLUDED.updated_by, updated_at = EXCLUDED.updated_at;
+    PERFORM public.moderation_log(v_actor, 'SET_AI_SWITCH', 'feature',
+      md5('ai-feature:' || p_kind)::uuid, coalesce(v_reason, ''),
+      jsonb_build_object('kind', p_kind, 'enabled', p_enabled));
+  END IF;
+
+  RETURN public.admin_ai_switches();
 END;
 $$;
 
@@ -215,6 +563,53 @@ END;
 $$;
 
 --
+-- Name: admin_user_ai(uuid); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.admin_user_ai(p_user uuid) RETURNS jsonb
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+DECLARE
+  v_actor uuid := public.moderation_require(true);
+  v_user jsonb;
+BEGIN
+  SELECT to_jsonb(u) INTO v_user FROM auth.users u WHERE u.id = p_user;
+  IF v_user IS NULL THEN
+    RAISE EXCEPTION 'user not found' USING ERRCODE = 'P0002';
+  END IF;
+
+  RETURN jsonb_build_object(
+    'user_id', p_user,
+    'email', v_user->>'email',
+    'created_at', v_user->>'created_at',
+    'last_sign_in_at', v_user->>'last_sign_in_at',
+    'plan', (SELECT jsonb_build_object('tier', e.tier, 'store', e.store, 'expires_at', e.expires_at)
+               FROM entitlements e WHERE e.user_id = p_user),
+    'credits', jsonb_build_object(
+      'remaining', coalesce((SELECT c.tokens_remaining FROM ai_credits c WHERE c.user_id = p_user), 0),
+      'reserved', coalesce((SELECT c.tokens_reserved FROM ai_credits c WHERE c.user_id = p_user), 0),
+      'ledger', EXISTS (SELECT 1 FROM ai_credit_movements m WHERE m.user_id = p_user)),
+    'usage', coalesce((
+      SELECT jsonb_agg(jsonb_build_object('day', u.day, 'kind', u.kind, 'calls', u.calls)
+                       ORDER BY u.day DESC, u.kind)
+        FROM ai_usage u
+       WHERE u.user_id = p_user AND u.day > (now() AT TIME ZONE 'utc')::date - 7), '[]'::jsonb),
+    'operations', coalesce((
+      SELECT jsonb_agg(jsonb_build_object(
+               'id', r.id, 'kind', r.kind, 'gate', r.gate, 'status', r.status,
+               'error_code', r.error_code, 'charged_tokens', r.charged_tokens,
+               'created_at', r.created_at,
+               'refunded', EXISTS (SELECT 1 FROM ai_admin_refunds f WHERE f.reservation_id = r.id))
+             ORDER BY r.created_at DESC, r.id DESC)
+        FROM (SELECT * FROM ai_credit_reservations
+               WHERE user_id = p_user
+               ORDER BY created_at DESC, id DESC
+               LIMIT 30) r), '[]'::jsonb));
+END;
+$$;
+
+--
 -- Name: admin_users(text, integer); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -251,6 +646,48 @@ BEGIN
       LIMIT greatest(1, least(coalesce(p_limit, 50), 200))
     ) s), '[]'::jsonb);
 END;
+$$;
+
+--
+-- Name: ai_credit_expected_total(uuid); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.ai_credit_expected_total(p_user_id uuid) RETURNS bigint
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+  SELECT COALESCE((SELECT sum(amount_tokens) FROM public.ai_credit_movements WHERE user_id = p_user_id), 0)
+       - COALESCE((SELECT sum(charged_tokens) FROM public.ai_credit_reservations
+                    WHERE user_id = p_user_id AND status = 'settled'), 0);
+$$;
+
+--
+-- Name: ai_credit_invariant_report(integer); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.ai_credit_invariant_report(p_limit integer DEFAULT 100) RETURNS TABLE(user_id uuid, tokens_remaining bigint, tokens_reserved bigint, expected_total bigint, difference bigint, needs_opening boolean)
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+  SELECT c.user_id, c.tokens_remaining, c.tokens_reserved, e.total,
+         c.tokens_remaining + c.tokens_reserved - e.total,
+         NOT EXISTS (SELECT 1 FROM public.ai_credit_movements m WHERE m.user_id = c.user_id)
+    FROM public.ai_credits c
+   CROSS JOIN LATERAL (SELECT public.ai_credit_expected_total(c.user_id) AS total) e
+   WHERE c.tokens_remaining + c.tokens_reserved <> e.total
+   ORDER BY c.user_id
+   LIMIT GREATEST(LEAST(COALESCE(p_limit, 100), 1000), 1);
+$$;
+
+--
+-- Name: ai_feature_paused(text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.ai_feature_paused(p_kind text) RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+  SELECT EXISTS (SELECT 1 FROM public.ai_feature_switches WHERE kind = p_kind AND NOT enabled)
 $$;
 
 --
@@ -298,6 +735,25 @@ BEGIN
   RETURN 'denied';
 END;
 $_$;
+
+--
+-- Name: app_feedback_rate_limit(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.app_feedback_rate_limit() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+BEGIN
+  IF (SELECT count(*) FROM public.app_feedback
+      WHERE user_id = NEW.user_id AND created_at > now() - interval '1 hour') >= 10 THEN
+    RAISE EXCEPTION 'feedback rate limit: 10 per hour' USING ERRCODE = '54000';
+  END IF;
+  NEW.created_at := now();
+  NEW.updated_at := now();
+  RETURN NEW;
+END;
+$$;
 
 --
 -- Name: app_role_of(uuid); Type: FUNCTION; Schema: public; Owner: -
@@ -760,15 +1216,19 @@ BEGIN
   IF p_bucket = 'webhook:global' THEN
     v_limit := 120;
     v_window := date_trunc('minute', now());
+  ELSIF p_bucket = 'usda:global' THEN
+    v_limit := 600;
+    v_window := date_trunc('hour', now());
   ELSIF p_bucket ~ '^verify:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' THEN
     v_limit := 30;
+    v_window := date_trunc('hour', now());
+  ELSIF p_bucket ~ '^usda:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' THEN
+    v_limit := 60;
     v_window := date_trunc('hour', now());
   ELSE
     RETURN false;
   END IF;
 
-  -- Opportunistic cleanup of this bucket's old windows only (bounded by the
-  -- primary key prefix); no background job required for correctness.
   DELETE FROM public.edge_rate_limit_buckets
    WHERE bucket = p_bucket AND window_start < v_window - interval '2 hours';
 
@@ -2340,6 +2800,87 @@ CREATE FUNCTION public.exercise_popularity() RETURNS TABLE(exercise_key text, se
 $$;
 
 --
+-- Name: app_feedback; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.app_feedback (
+    id uuid NOT NULL,
+    user_id uuid NOT NULL,
+    kind text NOT NULL,
+    message text NOT NULL,
+    screen text,
+    metric text,
+    shown_value text,
+    expected_value text,
+    screenshot_path text,
+    app_version text,
+    os text,
+    device text,
+    locale text,
+    status text DEFAULT 'new'::text NOT NULL,
+    admin_note text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT app_feedback_admin_note_check CHECK ((char_length(admin_note) <= 2000)),
+    CONSTRAINT app_feedback_app_version_check CHECK ((char_length(app_version) <= 40)),
+    CONSTRAINT app_feedback_check CHECK (((screenshot_path IS NULL) OR (screenshot_path ~~ ((user_id)::text || '/%'::text)))),
+    CONSTRAINT app_feedback_device_check CHECK ((char_length(device) <= 60)),
+    CONSTRAINT app_feedback_expected_value_check CHECK ((char_length(expected_value) <= 80)),
+    CONSTRAINT app_feedback_kind_check CHECK ((kind = ANY (ARRAY['problem'::text, 'idea'::text, 'metric'::text]))),
+    CONSTRAINT app_feedback_locale_check CHECK ((char_length(locale) <= 20)),
+    CONSTRAINT app_feedback_message_check CHECK (((char_length(btrim(message)) >= 5) AND (char_length(btrim(message)) <= 2000))),
+    CONSTRAINT app_feedback_metric_check CHECK ((char_length(metric) <= 80)),
+    CONSTRAINT app_feedback_os_check CHECK ((char_length(os) <= 40)),
+    CONSTRAINT app_feedback_screen_check CHECK ((char_length(screen) <= 80)),
+    CONSTRAINT app_feedback_screenshot_path_check CHECK ((char_length(screenshot_path) <= 200)),
+    CONSTRAINT app_feedback_shown_value_check CHECK ((char_length(shown_value) <= 80)),
+    CONSTRAINT app_feedback_status_check CHECK ((status = ANY (ARRAY['new'::text, 'in_progress'::text, 'done'::text, 'wontfix'::text])))
+);
+
+--
+-- Name: feedback_row_json(public.app_feedback); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.feedback_row_json(f public.app_feedback) RETURNS jsonb
+    LANGUAGE sql IMMUTABLE
+    SET search_path TO 'public'
+    AS $$
+  SELECT jsonb_build_object(
+    'id', f.id, 'user_id', f.user_id, 'kind', f.kind, 'message', f.message,
+    'screen', f.screen, 'metric', f.metric, 'shown_value', f.shown_value,
+    'expected_value', f.expected_value, 'screenshot_path', f.screenshot_path,
+    'app_version', f.app_version, 'os', f.os, 'device', f.device, 'locale', f.locale,
+    'status', f.status, 'admin_note', f.admin_note,
+    'created_at', f.created_at, 'updated_at', f.updated_at)
+$$;
+
+--
+-- Name: fetch_ai_operation_result(uuid, uuid); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.fetch_ai_operation_result(p_user_id uuid, p_reservation_id uuid) RETURNS TABLE(state text, body_ciphertext bytea, body_sha256 text, key_id text)
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+DECLARE
+  v_res public.ai_operation_results%ROWTYPE;
+  v_status TEXT;
+BEGIN
+  SELECT * INTO v_res FROM public.ai_operation_results o
+   WHERE o.reservation_id = p_reservation_id AND o.user_id = p_user_id
+     AND o.expires_at > now();
+  IF FOUND THEN
+    RETURN QUERY SELECT 'ready'::TEXT, v_res.body_ciphertext, v_res.body_sha256, v_res.key_id;
+    RETURN;
+  END IF;
+  SELECT r.status INTO v_status FROM public.ai_credit_reservations r
+   WHERE r.id = p_reservation_id AND r.user_id = p_user_id;
+  RETURN QUERY SELECT CASE WHEN v_status = 'reserved' THEN 'in_progress' ELSE 'gone' END::TEXT,
+                      NULL::BYTEA, NULL::TEXT, NULL::TEXT;
+END;
+$$;
+
+--
 -- Name: handle_new_user(); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -3124,6 +3665,114 @@ BEGIN
     RAISE EXCEPTION 'not signed in' USING ERRCODE = '42501';
   END IF;
   RETURN public.app_role_of(auth.uid());
+END;
+$$;
+
+--
+-- Name: post_ai_credit_movement(uuid, text, bigint, text, text, text, text, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.post_ai_credit_movement(p_user_id uuid, p_movement_type text, p_amount_tokens bigint, p_source text, p_source_ref text, p_reason text, p_actor text, p_idempotency_key text) RETURNS TABLE(status text, movement_id uuid, tokens_remaining bigint)
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+DECLARE
+  v_prev public.ai_credit_movements%ROWTYPE;
+  v_remaining BIGINT;
+  v_reserved BIGINT;
+  v_after BIGINT;
+  v_id UUID;
+BEGIN
+  IF p_user_id IS NULL OR p_idempotency_key IS NULL
+     OR char_length(p_idempotency_key) NOT BETWEEN 16 AND 128
+     OR p_movement_type IS NULL
+     OR p_movement_type NOT IN ('opening_balance', 'issuance', 'refund', 'revoke', 'expiry', 'adjustment')
+     OR p_source IS NULL OR p_source NOT IN ('apple', 'admin', 'system', 'migration')
+     OR p_amount_tokens IS NULL OR p_amount_tokens = 0 OR abs(p_amount_tokens) > 1000000000
+     OR (p_movement_type IN ('opening_balance', 'issuance', 'refund') AND p_amount_tokens < 0)
+     OR (p_movement_type IN ('revoke', 'expiry') AND p_amount_tokens > 0)
+     OR (p_movement_type IN ('revoke', 'adjustment') AND (p_reason IS NULL OR char_length(p_reason) NOT BETWEEN 1 AND 200))
+     OR (p_reason IS NOT NULL AND char_length(p_reason) NOT BETWEEN 1 AND 200)
+     OR (p_source_ref IS NOT NULL AND char_length(p_source_ref) NOT BETWEEN 1 AND 200)
+     OR (p_actor IS NOT NULL AND char_length(p_actor) NOT BETWEEN 1 AND 100)
+     OR (p_source = 'apple' AND p_source_ref IS NULL)
+     OR (p_movement_type = 'opening_balance' AND p_source <> 'migration')
+  THEN
+    RETURN QUERY SELECT 'invalid'::TEXT, NULL::UUID, NULL::BIGINT;
+    RETURN;
+  END IF;
+
+  -- Serialise every balance change of this user on the credits row (same lock
+  -- reserve / settle / release take), then decide idempotency under it.
+  INSERT INTO public.ai_credits (user_id, tokens_remaining, tokens_reserved)
+  VALUES (p_user_id, 0, 0)
+  ON CONFLICT (user_id) DO NOTHING;
+  SELECT c.tokens_remaining, c.tokens_reserved INTO v_remaining, v_reserved
+    FROM public.ai_credits c WHERE c.user_id = p_user_id FOR UPDATE;
+
+  SELECT * INTO v_prev FROM public.ai_credit_movements m
+   WHERE m.user_id = p_user_id AND m.idempotency_key = p_idempotency_key;
+  IF FOUND THEN
+    IF v_prev.movement_type = p_movement_type
+       AND v_prev.amount_tokens = p_amount_tokens
+       AND v_prev.source = p_source
+       AND v_prev.source_ref IS NOT DISTINCT FROM p_source_ref THEN
+      RETURN QUERY SELECT 'duplicate'::TEXT, v_prev.id, v_remaining;
+    ELSE
+      RETURN QUERY SELECT 'conflict'::TEXT, v_prev.id, v_remaining;
+    END IF;
+    RETURN;
+  END IF;
+
+  IF p_movement_type = 'opening_balance' THEN
+    IF EXISTS (SELECT 1 FROM public.ai_credit_movements m WHERE m.user_id = p_user_id)
+       OR p_amount_tokens <> v_remaining + v_reserved - public.ai_credit_expected_total(p_user_id) THEN
+      RETURN QUERY SELECT 'opening_mismatch'::TEXT, NULL::UUID, v_remaining;
+      RETURN;
+    END IF;
+    v_after := v_remaining;
+  ELSE
+    IF v_remaining + p_amount_tokens < 0 THEN
+      RETURN QUERY SELECT 'insufficient'::TEXT, NULL::UUID, v_remaining;
+      RETURN;
+    END IF;
+    v_after := v_remaining + p_amount_tokens;
+    UPDATE public.ai_credits c
+       SET tokens_remaining = v_after, updated_at = now()
+     WHERE c.user_id = p_user_id;
+  END IF;
+
+  INSERT INTO public.ai_credit_movements (
+    user_id, movement_type, amount_tokens, source, source_ref, reason, actor,
+    idempotency_key, balance_after
+  ) VALUES (
+    p_user_id, p_movement_type, p_amount_tokens, p_source, p_source_ref, p_reason, p_actor,
+    p_idempotency_key, v_after
+  ) RETURNING id INTO v_id;
+
+  RETURN QUERY SELECT 'posted'::TEXT, v_id, v_after;
+END;
+$$;
+
+--
+-- Name: purge_expired_ai_operation_results(integer); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.purge_expired_ai_operation_results(p_limit integer DEFAULT 1000) RETURNS integer
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+DECLARE
+  v_n INTEGER;
+BEGIN
+  DELETE FROM public.ai_operation_results
+   WHERE reservation_id IN (
+     SELECT reservation_id FROM public.ai_operation_results
+      WHERE expires_at <= now()
+      ORDER BY expires_at
+      LIMIT GREATEST(LEAST(COALESCE(p_limit, 1000), 10000), 1));
+  GET DIAGNOSTICS v_n = ROW_COUNT;
+  RETURN v_n;
 END;
 $$;
 
@@ -3972,6 +4621,41 @@ END;
 $$;
 
 --
+-- Name: store_ai_operation_result(uuid, uuid, bytea, text, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.store_ai_operation_result(p_reservation_id uuid, p_user_id uuid, p_body_ciphertext bytea, p_body_sha256 text, p_key_id text) RETURNS text
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $_$
+DECLARE
+  v_r public.ai_credit_reservations%ROWTYPE;
+BEGIN
+  IF p_reservation_id IS NULL OR p_user_id IS NULL
+     OR p_body_ciphertext IS NULL OR octet_length(p_body_ciphertext) NOT BETWEEN 29 AND 98304
+     OR p_body_sha256 IS NULL OR p_body_sha256 !~ '^[0-9a-f]{64}$'
+     OR p_key_id IS NULL OR p_key_id !~ '^[A-Za-z0-9._-]{1,32}$' THEN
+    RETURN 'invalid';
+  END IF;
+  SELECT * INTO v_r FROM public.ai_credit_reservations
+   WHERE id = p_reservation_id AND user_id = p_user_id FOR UPDATE;
+  IF NOT FOUND THEN RETURN 'not_found'; END IF;
+  IF v_r.kind NOT IN ('scan-food', 'ai-meal-suggest', 'ai-weekly-review', 'body-check',
+                      'ai-log-parse', 'ai-smart-nudges', 'ai-coach-memory') THEN
+    RETURN 'excluded_kind';
+  END IF;
+  IF v_r.status NOT IN ('settled', 'uncertain') THEN RETURN 'not_answered'; END IF;
+  INSERT INTO public.ai_operation_results (
+    reservation_id, user_id, kind, body_ciphertext, body_sha256, key_id
+  ) VALUES (
+    v_r.id, v_r.user_id, v_r.kind, p_body_ciphertext, p_body_sha256, p_key_id
+  ) ON CONFLICT (reservation_id) DO NOTHING;
+  IF NOT FOUND THEN RETURN 'exists'; END IF;
+  RETURN 'stored';
+END;
+$_$;
+
+--
 -- Name: trim_coach_memory(); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -4056,6 +4740,46 @@ BEGIN
   RETURN true;
 END;
 $$;
+
+--
+-- Name: ai_admin_refunds; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.ai_admin_refunds (
+    reservation_id uuid NOT NULL,
+    user_id uuid NOT NULL,
+    actor_id uuid,
+    reason text NOT NULL,
+    calls_refunded integer NOT NULL,
+    tokens_refunded bigint DEFAULT 0 NOT NULL,
+    movement_id uuid,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT ai_admin_refunds_calls_refunded_check CHECK ((calls_refunded = ANY (ARRAY[0, 1]))),
+    CONSTRAINT ai_admin_refunds_reason_check CHECK (((char_length(reason) >= 3) AND (char_length(reason) <= 200))),
+    CONSTRAINT ai_admin_refunds_tokens_refunded_check CHECK ((tokens_refunded >= 0))
+);
+
+ALTER TABLE ONLY public.ai_admin_refunds FORCE ROW LEVEL SECURITY;
+
+--
+-- Name: ai_admin_usage_resets; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.ai_admin_usage_resets (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    batch_id uuid NOT NULL,
+    user_id uuid NOT NULL,
+    actor_id uuid,
+    day date NOT NULL,
+    kind text NOT NULL,
+    calls_before integer NOT NULL,
+    reason text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT ai_admin_usage_resets_calls_before_check CHECK ((calls_before > 0)),
+    CONSTRAINT ai_admin_usage_resets_reason_check CHECK (((char_length(reason) >= 3) AND (char_length(reason) <= 200)))
+);
+
+ALTER TABLE ONLY public.ai_admin_usage_resets FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: ai_conversations; Type: TABLE; Schema: public; Owner: -
@@ -4150,6 +4874,39 @@ CREATE TABLE public.ai_credit_ledger (
 ALTER TABLE ONLY public.ai_credit_ledger FORCE ROW LEVEL SECURITY;
 
 --
+-- Name: ai_credit_movements; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.ai_credit_movements (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    user_id uuid NOT NULL,
+    movement_type text NOT NULL,
+    amount_tokens bigint NOT NULL,
+    source text NOT NULL,
+    source_ref text,
+    reason text,
+    actor text,
+    idempotency_key text NOT NULL,
+    balance_after bigint NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT ai_credit_movements_actor_check CHECK (((actor IS NULL) OR ((char_length(actor) >= 1) AND (char_length(actor) <= 100)))),
+    CONSTRAINT ai_credit_movements_amount_tokens_check CHECK (((amount_tokens <> 0) AND (abs(amount_tokens) <= 1000000000))),
+    CONSTRAINT ai_credit_movements_balance_after_check CHECK ((balance_after >= 0)),
+    CONSTRAINT ai_credit_movements_check CHECK (((movement_type <> ALL (ARRAY['opening_balance'::text, 'issuance'::text, 'refund'::text])) OR (amount_tokens > 0))),
+    CONSTRAINT ai_credit_movements_check1 CHECK (((movement_type <> ALL (ARRAY['revoke'::text, 'expiry'::text])) OR (amount_tokens < 0))),
+    CONSTRAINT ai_credit_movements_check2 CHECK (((movement_type <> ALL (ARRAY['revoke'::text, 'adjustment'::text])) OR (reason IS NOT NULL))),
+    CONSTRAINT ai_credit_movements_check3 CHECK (((source <> 'apple'::text) OR (source_ref IS NOT NULL))),
+    CONSTRAINT ai_credit_movements_check4 CHECK (((movement_type <> 'opening_balance'::text) OR (source = 'migration'::text))),
+    CONSTRAINT ai_credit_movements_idempotency_key_check CHECK (((char_length(idempotency_key) >= 16) AND (char_length(idempotency_key) <= 128))),
+    CONSTRAINT ai_credit_movements_movement_type_check CHECK ((movement_type = ANY (ARRAY['opening_balance'::text, 'issuance'::text, 'refund'::text, 'revoke'::text, 'expiry'::text, 'adjustment'::text]))),
+    CONSTRAINT ai_credit_movements_reason_check CHECK (((reason IS NULL) OR ((char_length(reason) >= 1) AND (char_length(reason) <= 200)))),
+    CONSTRAINT ai_credit_movements_source_check CHECK ((source = ANY (ARRAY['apple'::text, 'admin'::text, 'system'::text, 'migration'::text]))),
+    CONSTRAINT ai_credit_movements_source_ref_check CHECK (((source_ref IS NULL) OR ((char_length(source_ref) >= 1) AND (char_length(source_ref) <= 200))))
+);
+
+ALTER TABLE ONLY public.ai_credit_movements FORCE ROW LEVEL SECURITY;
+
+--
 -- Name: ai_credit_provider_attempts; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -4222,6 +4979,23 @@ CREATE TABLE public.ai_credits (
 );
 
 --
+-- Name: ai_feature_switches; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.ai_feature_switches (
+    kind text NOT NULL,
+    enabled boolean DEFAULT true NOT NULL,
+    reason text,
+    updated_by uuid,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT ai_feature_switches_check CHECK ((enabled OR (reason IS NOT NULL))),
+    CONSTRAINT ai_feature_switches_kind_check CHECK ((kind = ANY (ARRAY['ai-coach'::text, 'ai-coach-memory'::text, 'ai-log-parse'::text, 'ai-meal-suggest'::text, 'ai-smart-nudges'::text, 'ai-weekly-review'::text, 'body-check'::text, 'scan-food'::text]))),
+    CONSTRAINT ai_feature_switches_reason_check CHECK (((reason IS NULL) OR ((char_length(reason) >= 3) AND (char_length(reason) <= 200))))
+);
+
+ALTER TABLE ONLY public.ai_feature_switches FORCE ROW LEVEL SECURITY;
+
+--
 -- Name: ai_messages; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -4232,6 +5006,28 @@ CREATE TABLE public.ai_messages (
     content text DEFAULT ''::text NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL
 );
+
+--
+-- Name: ai_operation_results; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.ai_operation_results (
+    reservation_id uuid NOT NULL,
+    user_id uuid NOT NULL,
+    kind text NOT NULL,
+    body_ciphertext bytea NOT NULL,
+    body_sha256 text NOT NULL,
+    key_id text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    expires_at timestamp with time zone DEFAULT (now() + '24:00:00'::interval) NOT NULL,
+    CONSTRAINT ai_operation_results_body_ciphertext_check CHECK (((octet_length(body_ciphertext) >= 29) AND (octet_length(body_ciphertext) <= 98304))),
+    CONSTRAINT ai_operation_results_body_sha256_check CHECK ((body_sha256 ~ '^[0-9a-f]{64}$'::text)),
+    CONSTRAINT ai_operation_results_check CHECK (((expires_at > created_at) AND (expires_at <= (created_at + '24:00:00'::interval)))),
+    CONSTRAINT ai_operation_results_key_id_check CHECK ((key_id ~ '^[A-Za-z0-9._-]{1,32}$'::text)),
+    CONSTRAINT ai_operation_results_kind_check CHECK ((kind = ANY (ARRAY['scan-food'::text, 'ai-meal-suggest'::text, 'ai-weekly-review'::text, 'body-check'::text, 'ai-log-parse'::text, 'ai-smart-nudges'::text, 'ai-coach-memory'::text])))
+);
+
+ALTER TABLE ONLY public.ai_operation_results FORCE ROW LEVEL SECURITY;
 
 --
 -- Name: ai_usage; Type: TABLE; Schema: public; Owner: -
@@ -5048,10 +5844,10 @@ CREATE TABLE public.moderation_audit_log (
     reason text DEFAULT ''::text NOT NULL,
     metadata jsonb DEFAULT '{}'::jsonb NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT moderation_audit_log_action_check CHECK ((action = ANY (ARRAY['HIDE_POST'::text, 'RESTORE_POST'::text, 'REMOVE_POST'::text, 'HIDE_COMMENT'::text, 'RESTORE_COMMENT'::text, 'REMOVE_COMMENT'::text, 'DISMISS_REPORT'::text, 'APPROVE_APPEAL'::text, 'REJECT_APPEAL'::text, 'ADD_IMAGE'::text, 'REMOVE_IMAGE'::text, 'RESTORE_IMAGE'::text, 'ROLE_CHANGE'::text, 'RESTRICT_USER'::text, 'UNRESTRICT_USER'::text]))),
+    CONSTRAINT moderation_audit_log_action_check CHECK ((action = ANY (ARRAY['HIDE_POST'::text, 'RESTORE_POST'::text, 'REMOVE_POST'::text, 'HIDE_COMMENT'::text, 'RESTORE_COMMENT'::text, 'REMOVE_COMMENT'::text, 'DISMISS_REPORT'::text, 'APPROVE_APPEAL'::text, 'REJECT_APPEAL'::text, 'ADD_IMAGE'::text, 'REMOVE_IMAGE'::text, 'RESTORE_IMAGE'::text, 'ROLE_CHANGE'::text, 'RESTRICT_USER'::text, 'UNRESTRICT_USER'::text, 'FEEDBACK_UPDATE'::text, 'REFUND_AI_CALL'::text, 'SET_AI_SWITCH'::text, 'RESET_AI_USAGE'::text]))),
     CONSTRAINT moderation_audit_log_actor_role_check CHECK ((actor_role = ANY (ARRAY['system'::text, 'moderator'::text, 'admin'::text]))),
     CONSTRAINT moderation_audit_log_reason_check CHECK ((char_length(reason) <= 500)),
-    CONSTRAINT moderation_audit_log_target_type_check CHECK ((target_type = ANY (ARRAY['post'::text, 'comment'::text, 'appeal'::text, 'image'::text, 'user'::text])))
+    CONSTRAINT moderation_audit_log_target_type_check CHECK ((target_type = ANY (ARRAY['post'::text, 'comment'::text, 'appeal'::text, 'image'::text, 'user'::text, 'feedback'::text, 'reservation'::text, 'feature'::text])))
 );
 
 --
@@ -5256,6 +6052,21 @@ CREATE TABLE public.supplements (
 );
 
 --
+-- Name: usda_food_cache; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.usda_food_cache (
+    cache_key text NOT NULL,
+    payload jsonb NOT NULL,
+    expires_at timestamp with time zone NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT usda_food_cache_cache_key_check CHECK (((char_length(cache_key) >= 16) AND (char_length(cache_key) <= 128)))
+);
+
+ALTER TABLE ONLY public.usda_food_cache FORCE ROW LEVEL SECURITY;
+
+--
 -- Name: water_logs; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -5357,8 +6168,12 @@ CREATE TABLE public.workout_sessions (
     external_id text,
     session_rpe_source text,
     duration_sec integer,
+    started_at timestamp with time zone,
+    skipped_exercises jsonb,
     CONSTRAINT workout_sessions_duration_sec_check CHECK (((duration_sec IS NULL) OR ((duration_sec > 0) AND (duration_sec <= 86400)))),
-    CONSTRAINT workout_sessions_session_rpe_source_check CHECK (((session_rpe_source IS NULL) OR (session_rpe_source = ANY (ARRAY['actual'::text, 'self_reported'::text, 'planned'::text]))))
+    CONSTRAINT workout_sessions_session_rpe_source_check CHECK (((session_rpe_source IS NULL) OR (session_rpe_source = ANY (ARRAY['actual'::text, 'self_reported'::text, 'planned'::text])))),
+    CONSTRAINT workout_sessions_skipped_exercises_check CHECK (((skipped_exercises IS NULL) OR ((jsonb_typeof(skipped_exercises) = 'array'::text) AND (jsonb_array_length(skipped_exercises) <= 100)))),
+    CONSTRAINT workout_sessions_started_at_check CHECK (((started_at IS NULL) OR (started_at <= date_time)))
 );
 
 --
@@ -5374,6 +6189,20 @@ CREATE TABLE public.workout_templates (
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL
 );
+
+--
+-- Name: ai_admin_refunds ai_admin_refunds_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ai_admin_refunds
+    ADD CONSTRAINT ai_admin_refunds_pkey PRIMARY KEY (reservation_id);
+
+--
+-- Name: ai_admin_usage_resets ai_admin_usage_resets_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ai_admin_usage_resets
+    ADD CONSTRAINT ai_admin_usage_resets_pkey PRIMARY KEY (id);
 
 --
 -- Name: ai_conversations ai_conversations_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -5395,6 +6224,20 @@ ALTER TABLE ONLY public.ai_credit_ledger
 
 ALTER TABLE ONLY public.ai_credit_ledger
     ADD CONSTRAINT ai_credit_ledger_reservation_id_event_type_key UNIQUE (reservation_id, event_type);
+
+--
+-- Name: ai_credit_movements ai_credit_movements_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ai_credit_movements
+    ADD CONSTRAINT ai_credit_movements_pkey PRIMARY KEY (id);
+
+--
+-- Name: ai_credit_movements ai_credit_movements_user_id_idempotency_key_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ai_credit_movements
+    ADD CONSTRAINT ai_credit_movements_user_id_idempotency_key_key UNIQUE (user_id, idempotency_key);
 
 --
 -- Name: ai_credit_provider_attempts ai_credit_provider_attempts_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -5432,6 +6275,13 @@ ALTER TABLE ONLY public.ai_credits
     ADD CONSTRAINT ai_credits_pkey PRIMARY KEY (user_id);
 
 --
+-- Name: ai_feature_switches ai_feature_switches_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ai_feature_switches
+    ADD CONSTRAINT ai_feature_switches_pkey PRIMARY KEY (kind);
+
+--
 -- Name: ai_messages ai_messages_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -5439,11 +6289,25 @@ ALTER TABLE ONLY public.ai_messages
     ADD CONSTRAINT ai_messages_pkey PRIMARY KEY (id);
 
 --
+-- Name: ai_operation_results ai_operation_results_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ai_operation_results
+    ADD CONSTRAINT ai_operation_results_pkey PRIMARY KEY (reservation_id);
+
+--
 -- Name: ai_usage ai_usage_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.ai_usage
     ADD CONSTRAINT ai_usage_pkey PRIMARY KEY (user_id, day, kind);
+
+--
+-- Name: app_feedback app_feedback_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.app_feedback
+    ADD CONSTRAINT app_feedback_pkey PRIMARY KEY (id);
 
 --
 -- Name: app_roles app_roles_pkey; Type: CONSTRAINT; Schema: public; Owner: -
@@ -5978,6 +6842,13 @@ ALTER TABLE ONLY public.supplements
     ADD CONSTRAINT supplements_pkey PRIMARY KEY (id);
 
 --
+-- Name: usda_food_cache usda_food_cache_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.usda_food_cache
+    ADD CONSTRAINT usda_food_cache_pkey PRIMARY KEY (cache_key);
+
+--
 -- Name: water_logs water_logs_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -6062,10 +6933,52 @@ ALTER TABLE ONLY public.workout_templates
     ADD CONSTRAINT workout_templates_pkey PRIMARY KEY (id);
 
 --
+-- Name: ai_admin_refunds_actor_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ai_admin_refunds_actor_idx ON public.ai_admin_refunds USING btree (actor_id, created_at);
+
+--
+-- Name: ai_admin_refunds_movement_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ai_admin_refunds_movement_idx ON public.ai_admin_refunds USING btree (movement_id);
+
+--
+-- Name: ai_admin_refunds_user_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ai_admin_refunds_user_idx ON public.ai_admin_refunds USING btree (user_id);
+
+--
+-- Name: ai_admin_usage_resets_actor_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ai_admin_usage_resets_actor_idx ON public.ai_admin_usage_resets USING btree (actor_id, created_at, batch_id);
+
+--
+-- Name: ai_admin_usage_resets_user_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ai_admin_usage_resets_user_idx ON public.ai_admin_usage_resets USING btree (user_id, day);
+
+--
 -- Name: ai_credit_ledger_user_created_idx; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX ai_credit_ledger_user_created_idx ON public.ai_credit_ledger USING btree (user_id, created_at DESC);
+
+--
+-- Name: ai_credit_movements_one_opening_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX ai_credit_movements_one_opening_idx ON public.ai_credit_movements USING btree (user_id) WHERE (movement_type = 'opening_balance'::text);
+
+--
+-- Name: ai_credit_movements_user_created_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ai_credit_movements_user_created_idx ON public.ai_credit_movements USING btree (user_id, created_at DESC);
 
 --
 -- Name: ai_credit_provider_attempts_request_idx; Type: INDEX; Schema: public; Owner: -
@@ -6102,6 +7015,36 @@ CREATE INDEX ai_credit_reservations_recovery_idx ON public.ai_credit_reservation
 --
 
 CREATE INDEX ai_credit_reservations_user_created_idx ON public.ai_credit_reservations USING btree (user_id, created_at DESC);
+
+--
+-- Name: ai_feature_switches_updated_by_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ai_feature_switches_updated_by_idx ON public.ai_feature_switches USING btree (updated_by);
+
+--
+-- Name: ai_operation_results_expires_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ai_operation_results_expires_idx ON public.ai_operation_results USING btree (expires_at);
+
+--
+-- Name: ai_operation_results_user_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ai_operation_results_user_idx ON public.ai_operation_results USING btree (user_id);
+
+--
+-- Name: app_feedback_status_created; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX app_feedback_status_created ON public.app_feedback USING btree (status, created_at DESC);
+
+--
+-- Name: app_feedback_user_created; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX app_feedback_user_created ON public.app_feedback USING btree (user_id, created_at DESC);
 
 --
 -- Name: body_checks_photo; Type: INDEX; Schema: public; Owner: -
@@ -6584,6 +7527,18 @@ CREATE UNIQUE INDEX streak_freezes_one_per_day ON public.streak_freezes USING bt
 CREATE INDEX streak_freezes_unused ON public.streak_freezes USING btree (user_id) WHERE (used_on IS NULL);
 
 --
+-- Name: usda_food_cache_expires_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX usda_food_cache_expires_idx ON public.usda_food_cache USING btree (expires_at);
+
+--
+-- Name: app_feedback app_feedback_rate_limit; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER app_feedback_rate_limit BEFORE INSERT ON public.app_feedback FOR EACH ROW EXECUTE FUNCTION public.app_feedback_rate_limit();
+
+--
 -- Name: coach_memory coach_memory_trim; Type: TRIGGER; Schema: public; Owner: -
 --
 
@@ -6908,6 +7863,48 @@ CREATE TRIGGER update_workout_templates_updated_at BEFORE UPDATE ON public.worko
 CREATE TRIGGER workout_sessions_challenge_milestone AFTER INSERT ON public.workout_sessions FOR EACH ROW EXECUTE FUNCTION public.community_notify_milestone();
 
 --
+-- Name: ai_admin_refunds ai_admin_refunds_actor_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ai_admin_refunds
+    ADD CONSTRAINT ai_admin_refunds_actor_id_fkey FOREIGN KEY (actor_id) REFERENCES auth.users(id) ON DELETE SET NULL;
+
+--
+-- Name: ai_admin_refunds ai_admin_refunds_movement_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ai_admin_refunds
+    ADD CONSTRAINT ai_admin_refunds_movement_id_fkey FOREIGN KEY (movement_id) REFERENCES public.ai_credit_movements(id) ON DELETE SET NULL;
+
+--
+-- Name: ai_admin_refunds ai_admin_refunds_reservation_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ai_admin_refunds
+    ADD CONSTRAINT ai_admin_refunds_reservation_id_fkey FOREIGN KEY (reservation_id) REFERENCES public.ai_credit_reservations(id) ON DELETE CASCADE;
+
+--
+-- Name: ai_admin_refunds ai_admin_refunds_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ai_admin_refunds
+    ADD CONSTRAINT ai_admin_refunds_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+--
+-- Name: ai_admin_usage_resets ai_admin_usage_resets_actor_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ai_admin_usage_resets
+    ADD CONSTRAINT ai_admin_usage_resets_actor_id_fkey FOREIGN KEY (actor_id) REFERENCES auth.users(id) ON DELETE SET NULL;
+
+--
+-- Name: ai_admin_usage_resets ai_admin_usage_resets_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ai_admin_usage_resets
+    ADD CONSTRAINT ai_admin_usage_resets_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+--
 -- Name: ai_conversations ai_conversations_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -6927,6 +7924,13 @@ ALTER TABLE ONLY public.ai_credit_ledger
 
 ALTER TABLE ONLY public.ai_credit_ledger
     ADD CONSTRAINT ai_credit_ledger_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+--
+-- Name: ai_credit_movements ai_credit_movements_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ai_credit_movements
+    ADD CONSTRAINT ai_credit_movements_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
 
 --
 -- Name: ai_credit_provider_attempts ai_credit_provider_attempts_reservation_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -6957,6 +7961,13 @@ ALTER TABLE ONLY public.ai_credits
     ADD CONSTRAINT ai_credits_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
 
 --
+-- Name: ai_feature_switches ai_feature_switches_updated_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ai_feature_switches
+    ADD CONSTRAINT ai_feature_switches_updated_by_fkey FOREIGN KEY (updated_by) REFERENCES auth.users(id) ON DELETE SET NULL;
+
+--
 -- Name: ai_messages ai_messages_conversation_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -6964,11 +7975,32 @@ ALTER TABLE ONLY public.ai_messages
     ADD CONSTRAINT ai_messages_conversation_id_fkey FOREIGN KEY (conversation_id) REFERENCES public.ai_conversations(id) ON DELETE CASCADE;
 
 --
+-- Name: ai_operation_results ai_operation_results_reservation_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ai_operation_results
+    ADD CONSTRAINT ai_operation_results_reservation_id_fkey FOREIGN KEY (reservation_id) REFERENCES public.ai_credit_reservations(id) ON DELETE CASCADE;
+
+--
+-- Name: ai_operation_results ai_operation_results_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ai_operation_results
+    ADD CONSTRAINT ai_operation_results_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+--
 -- Name: ai_usage ai_usage_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.ai_usage
     ADD CONSTRAINT ai_usage_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+--
+-- Name: app_feedback app_feedback_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.app_feedback
+    ADD CONSTRAINT app_feedback_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
 
 --
 -- Name: app_roles app_roles_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
@@ -8043,10 +9075,22 @@ CREATE POLICY "Users can insert own awards" ON public.awards FOR INSERT WITH CHE
 CREATE POLICY "Users can insert own challenges" ON public.weekly_challenges FOR INSERT WITH CHECK ((auth.uid() = user_id));
 
 --
+-- Name: app_feedback Users can insert own feedback; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "Users can insert own feedback" ON public.app_feedback FOR INSERT TO authenticated WITH CHECK (((auth.uid() = user_id) AND (status = 'new'::text) AND (admin_note IS NULL)));
+
+--
 -- Name: profiles Users can insert own profile; Type: POLICY; Schema: public; Owner: -
 --
 
 CREATE POLICY "Users can insert own profile" ON public.profiles FOR INSERT WITH CHECK ((auth.uid() = user_id));
+
+--
+-- Name: app_feedback Users can read own feedback; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY "Users can read own feedback" ON public.app_feedback FOR SELECT TO authenticated USING ((auth.uid() = user_id));
 
 --
 -- Name: weekly_challenges Users can update own challenges; Type: POLICY; Schema: public; Owner: -
@@ -8394,6 +9438,18 @@ CREATE POLICY "Viewers do not see posts they hid or authors they muted" ON publi
   WHERE ((m.user_id = auth.uid()) AND (m.muted_id = community_posts.author_id) AND (m.until > now()))))))));
 
 --
+-- Name: ai_admin_refunds; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.ai_admin_refunds ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: ai_admin_usage_resets; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.ai_admin_usage_resets ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: ai_conversations; Type: ROW SECURITY; Schema: public; Owner: -
 --
 
@@ -8404,6 +9460,12 @@ ALTER TABLE public.ai_conversations ENABLE ROW LEVEL SECURITY;
 --
 
 ALTER TABLE public.ai_credit_ledger ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: ai_credit_movements; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.ai_credit_movements ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: ai_credit_provider_attempts; Type: ROW SECURITY; Schema: public; Owner: -
@@ -8424,16 +9486,34 @@ ALTER TABLE public.ai_credit_reservations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.ai_credits ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: ai_feature_switches; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.ai_feature_switches ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: ai_messages; Type: ROW SECURITY; Schema: public; Owner: -
 --
 
 ALTER TABLE public.ai_messages ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: ai_operation_results; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.ai_operation_results ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: ai_usage; Type: ROW SECURITY; Schema: public; Owner: -
 --
 
 ALTER TABLE public.ai_usage ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: app_feedback; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.app_feedback ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: app_roles; Type: ROW SECURITY; Schema: public; Owner: -
@@ -8848,6 +9928,12 @@ ALTER TABLE public.supplement_intake_logs ENABLE ROW LEVEL SECURITY;
 --
 
 ALTER TABLE public.supplements ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: usda_food_cache; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.usda_food_cache ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: water_logs; Type: ROW SECURITY; Schema: public; Owner: -
