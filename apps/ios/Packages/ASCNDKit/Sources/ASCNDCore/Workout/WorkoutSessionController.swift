@@ -623,6 +623,8 @@ public final class WorkoutSessionController {
       id: draft.id, userId: draft.userId, dateTime: draft.dateTime, templateId: draft.templateId,
       templateName: draft.templateName, sets: draft.sets, prDetected: !records.isEmpty)!
     record.durationSec = elapsedSeconds(at: now)
+    record.startedAt = progress.startedAt
+    record.skippedExercises = SkippedExercise.of(planned: plan.rows, progress)
 
     pendingId = id
     finishing = true

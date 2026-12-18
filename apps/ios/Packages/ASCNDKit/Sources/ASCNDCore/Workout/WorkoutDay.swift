@@ -154,8 +154,11 @@ public struct DayProgress: Sendable, Hashable, Codable {
   public var fst7Added: [String: String] = [:]
   /// Các superset: mỗi phần tử là khoá các bài làm xen kẽ, theo thứ tự.
   public var supersets: [[String]] = []
-  /// Đồng hồ buổi tập (12/11, Kiệt: "đếm giờ như nhiều app"): lúc tích set đầu tiên. Chỉ trên máy,
-  /// không gửi server (bảng `workout_sessions` không có cột thời lượng). `nil` = chưa bắt đầu.
+  /// Session clock: when the first set was ticked. Sent with the finished session as
+  /// `started_at` (migration 18/12) and drives `duration_sec`. `nil` = not started.
+  ///
+  /// Đồng hồ buổi tập (12/11, Kiệt: "đếm giờ như nhiều app"): lúc tích set đầu tiên. ~~Chỉ trên máy~~
+  /// từ 18/12 gửi kèm buổi đã chốt (`started_at`). `nil` = chưa bắt đầu.
   public var startedAt: EpochMillis?
 
   public init() {}
