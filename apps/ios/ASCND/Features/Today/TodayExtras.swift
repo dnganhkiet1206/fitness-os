@@ -1195,7 +1195,10 @@ struct TodayExtras<Plan: View>: View {
       .init(
         item: .sleep, state: states[.sleep] ?? .todo,
         detail: sleepFromHealth && states[.sleep] == .done ? "\(sleep) · \(String(localized: "hs.title"))" : sleep),
-      .init(item: .meal, state: states[.meal] ?? .todo, detail: meal),
+      // Một bữa chưa phải "xong" (Kiệt 18/12): dưới mục tiêu calo thì "✓ Đã ghi" như thẻ Nước.
+      .init(
+        item: .meal, state: states[.meal] ?? .todo, detail: meal,
+        belowGoal: (s?.kcal ?? 0) < NutritionToday.calorieTarget(profile?.profile)),
       .init(
         item: .water, state: states[.water] ?? .todo, detail: waterText,
         belowGoal: (s?.waterMl ?? 0) < TodayDay.waterTarget(s)),
