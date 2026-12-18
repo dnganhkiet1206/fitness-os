@@ -334,13 +334,15 @@ struct CommunityUserView: View {
       sectionTitle(String(localized: "community.pass.training"))
       HStack(spacing: DS.Spacing.sm) {
         trainingTile(
-          rhythmSessions.map { "\($0)" } ?? "—", label: String(localized: "rhythm.title"),
-          symbol: "circle.grid.3x3.fill", tint: DS.Color.metricOrange.swiftUI)
+          rhythmSessions.map { "\($0)" } ?? "—", label: String(localized: "community.pass.rhythm"),
+          span: String(localized: "community.pass.span.30d"), symbol: "circle.grid.3x3.fill", tint: DS.Color.metricOrange.swiftUI)
         trainingTile(
-          "\(s.sessionsThisMonth)", label: String(localized: "community.pass.month"), symbol: "dumbbell.fill",
+          "\(s.sessionsThisMonth)", label: String(localized: "community.pass.month"),
+          span: String(localized: "community.pass.span.month"), symbol: "dumbbell.fill",
           tint: DS.Color.metricRose.swiftUI)
         trainingTile(
-          "\(s.prSessions)", label: String(localized: "community.pass.prs"), symbol: "trophy.fill",
+          "\(s.prSessions)", label: String(localized: "community.pass.prs"),
+          span: String(localized: "community.pass.span.90d"), symbol: "trophy.fill",
           tint: DS.Color.readinessYellow.swiftUI)
       }
       .fixedSize(horizontal: false, vertical: true)
@@ -351,16 +353,22 @@ struct CommunityUserView: View {
     }
   }
 
-  private func trainingTile(_ value: String, label: String, symbol: String, tint: Color) -> some View {
+  /// Ba thẻ cùng nhịp hai dòng: nhãn ngắn, rồi khoảng thời gian ở dòng phụ (không còn "Buổi có kỷ lục ·"
+  /// gãy dòng để lại dấu "·", audit UI 18/12, Kiệt duyệt mock).
+  private func trainingTile(_ value: String, label: String, span: String, symbol: String, tint: Color) -> some View {
     VStack(alignment: .leading, spacing: 4) {
       Image(systemName: symbol).font(.system(size: 13, weight: .bold)).foregroundStyle(tint)
       Text(verbatim: value)
         .font(.system(size: 26, weight: .heavy).monospacedDigit()).fontWidth(.condensed)
         .foregroundStyle(DS.Color.foreground.swiftUI)
       Text(verbatim: label)
-        .font(.system(size: 11, weight: .semibold))
+        .font(DS.TextStyle.sized(11, .semibold))
         .foregroundStyle(DS.Color.mutedForeground.swiftUI)
         .lineLimit(2).minimumScaleFactor(0.8)
+      Text(verbatim: span)
+        .font(DS.TextStyle.sized(11))
+        .foregroundStyle(DS.Color.mutedForeground.swiftUI.opacity(0.85))
+        .lineLimit(1).minimumScaleFactor(0.8)
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     .padding(12)

@@ -59611,19 +59611,111 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sessions this month"
+            "value": "Sessions"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sesiones este mes"
+            "value": "Sesiones"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Buổi tháng này"
+            "value": "Buổi"
+          }
+        }
+      }
+    },
+    "community.pass.rhythm": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rhythm"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ritmo"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhịp"
+          }
+        }
+      }
+    },
+    "community.pass.span.30d": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30 days"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30 días"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30 ngày"
+          }
+        }
+      }
+    },
+    "community.pass.span.90d": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "90 days"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "90 días"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "90 ngày"
+          }
+        }
+      }
+    },
+    "community.pass.span.month": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this month"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "este mes"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tháng này"
           }
         }
       }
@@ -59634,19 +59726,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "PR sessions · 90 days"
+            "value": "PR sessions"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sesiones con récord · 90 días"
+            "value": "Sesiones con récord"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Buổi có kỷ lục · 90 ngày"
+            "value": "Buổi kỷ lục"
           }
         }
       }
