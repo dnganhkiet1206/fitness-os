@@ -37,7 +37,6 @@ struct CoachChatView: View {
   /// "Kể cho Koa" mở từ một tin nhắn kể việc đã làm (18/10).
   @Environment(NutritionBooks.self) private var nutrition: NutritionBooks?
   @Environment(AppServices.self) private var services
-  @Environment(WorkoutFlow.self) private var flow
   /// Nước theo đơn vị người dùng trên nút / câu hỏi lại (audit vòng 3, 26/10).
   private var waterUnit: Water.Unit { services.preferences.volumeUnit }
   @Environment(\.weightUnit) private var weightUnit
@@ -1169,7 +1168,6 @@ private struct TrendChart: View {
 /// dưới thanh, chú thích có tên cho cả đoạn trống.
 private struct ZoneGauge: View {
   let gauge: CoachOverview.Gauge
-  @Environment(\.locale) private var locale
 
   static func color(_ tone: CoachOverview.Gauge.Tone) -> Color {
     switch tone {

@@ -21,7 +21,6 @@ struct WeightTrendCard: View {
   var status: ProgressStatus.Level? = nil
 
   @Environment(\.weightUnit) private var unit
-  @Environment(\.locale) private var locale
   @Environment(ProfileBook.self) private var profile: ProfileBook?
   @State private var range: WeightTrend.Range = .all
   @State private var access = PlanAccess.shared

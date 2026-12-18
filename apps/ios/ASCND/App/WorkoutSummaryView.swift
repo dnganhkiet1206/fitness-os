@@ -103,6 +103,8 @@ public struct WorkoutSummaryView: View {
     let pr: Bool
     let overload: Bool
     let fullWeek: Bool
+    /// Buổi theo lịch đầu tiên sau đúng một buổi lỡ (+3, Kiệt 18/12).
+    var comeback = false
     /// Ngày tập liền thứ mấy (gồm hôm nay); quá `maxActiveStreak` thì buổi không có Gains.
     let streak: Int
     /// Hôm nay đã có buổi trước: buổi này không có thưởng.
@@ -114,6 +116,7 @@ public struct WorkoutSummaryView: View {
     var raw: Int {
       (planned ? KoaGains.plannedSession : KoaGains.offPlanSession) + (pr ? KoaGains.personalRecord : 0)
         + (overload ? KoaGains.overload : 0) + (fullWeek ? KoaGains.fullWeek : 0)
+        + (comeback ? KoaGains.comebackAfterMiss : 0)
     }
   }
 
@@ -140,6 +143,7 @@ public struct WorkoutSummaryView: View {
     var gain = GainsGain(
       before: before, after: after, planned: b.planned, pr: b.personalRecord, overload: b.overload,
       fullWeek: b.fullWeek, streak: b.streak)
+    gain.comeback = b.comeback
     gain.tierUp = tierUp(past + [todayDay], week: h.week, today: today, before: before, after: after)
     return gain
   }
@@ -574,6 +578,7 @@ struct KoaGainsCard: View {
     if g.pr { parts.append(String(localized: "koa.gains.part.pr \(KoaGains.personalRecord)")) }
     if g.overload { parts.append(String(localized: "koa.gains.part.overload \(KoaGains.overload)")) }
     if g.fullWeek { parts.append(String(localized: "koa.gains.part.week \(KoaGains.fullWeek)")) }
+    if g.comeback { parts.append(String(localized: "koa.gains.part.comeback \(KoaGains.comebackAfterMiss)")) }
     if g.delta > g.raw { parts.append(String(localized: "koa.gains.part.memory")) }
     return parts
   }

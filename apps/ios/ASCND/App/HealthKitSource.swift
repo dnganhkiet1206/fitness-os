@@ -383,13 +383,6 @@ final class HealthSyncCoordinator {
   /// Đã hỏi quyền Apple Health trên máy này chưa (thẻ "Bắt đầu" của Hôm nay).
   func isConnected() async -> Bool { await source.alreadyAsked() }
 
-  /// Lần đồng bộ THÀNH CÔNG gần nhất của tài khoản này (không phải lần thử).
-  func lastSuccess(userId: String) -> Date? {
-    (UserDefaults.standard.object(forKey: Self.lastSuccessKey(userId)) as? Double).map {
-      Date(timeIntervalSince1970: $0 / 1000)
-    }
-  }
-
   private func markSuccess(userId: String) {
     UserDefaults.standard.set(Double(SystemWallClock().nowMillis().millis), forKey: Self.lastSuccessKey(userId))
   }
