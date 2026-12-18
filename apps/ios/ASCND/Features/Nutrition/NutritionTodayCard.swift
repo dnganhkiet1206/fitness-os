@@ -355,16 +355,6 @@ struct NutritionTodayCard: View {
       }
     }
 
-    /// `MACRO_TINT`: màu ở icon và thanh, không ở nền ô.
-    var tint: Color {
-      switch self {
-      case .protein: DS.Color.metricRose.swiftUI
-      case .carbs: DS.Color.metricOrangeGraphic.swiftUI
-      case .fat: DS.Color.readinessYellow.swiftUI
-      case .fiber: DS.Color.readinessGreen.swiftUI
-      }
-    }
-
     /// Món ăn tiêu biểu (19/10: tạ / lửa / giọt nước là ẩn dụ, người đọc phải
     /// đoán — đồ ăn thật thì nhìn là hiểu). Emoji có màu sẵn.
     var food: String {
@@ -373,16 +363,6 @@ struct NutritionTodayCard: View {
       case .carbs: "🍚"
       case .fat: "🥑"
       case .fiber: "🥦"
-      }
-    }
-
-    var icon: String {
-      switch self {
-      // 19/10: giọt nước cho béo / cá cho đạm gây hiểu nhầm.
-      case .protein: "dumbbell.fill"
-      case .carbs: "laurel.leading"
-      case .fat: "flame.fill"
-      case .fiber: "leaf.fill"
       }
     }
   }

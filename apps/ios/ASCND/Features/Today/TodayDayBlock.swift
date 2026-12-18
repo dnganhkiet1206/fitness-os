@@ -70,14 +70,11 @@ struct TodayDayBlock: View {
   @ScaledMetric(relativeTo: .caption) private var pt12: CGFloat = 12
   @ScaledMetric(relativeTo: .footnote) private var pt13: CGFloat = 13
   @ScaledMetric(relativeTo: .subheadline) private var pt14: CGFloat = 14
-  @ScaledMetric(relativeTo: .subheadline) private var pt15: CGFloat = 15
   @ScaledMetric(relativeTo: .body) private var pt17: CGFloat = 17
   @Environment(\.colorScheme) private var scheme
   @Environment(AppServices.self) private var services: AppServices?
   /// Được khen hôm nay chưa (khen một lần mỗi ngày, `allowPraise`).
   @State private var praiseAllowed = false
-  /// Nhãn "Next" và viền của ống kế tiếp là MỘT vật trượt giữa các ống.
-  @Namespace private var nextSpace
 
   /// Hành động một lần (mừng rỡ) đè lên nét mặt của ngày, rồi tự trả về.
   @State private var oneShot: KoaEmotion.Emotion?

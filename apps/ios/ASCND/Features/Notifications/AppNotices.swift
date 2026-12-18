@@ -25,10 +25,6 @@ enum AppNotice: Hashable, Identifiable {
     }
   }
 
-  /// Giờ bắt đầu nhắc chuỗi: trước đó chấm đỏ trên chuông cả ngày chỉ vì sáng
-  /// chưa ghi là nhắc vô ích.
-  static let streakEveningHour = 18
-
   @MainActor
   static func of(_ room: MascotRoomController?, now: Date = Date(), calendar: Calendar = .current) -> [AppNotice] {
     guard let room, case .ready = room.phase else { return [] }

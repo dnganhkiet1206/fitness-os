@@ -37,7 +37,6 @@ struct WorkoutsHomeView: View {
   @State private var titleHeight: CGFloat = 0
 
   @Environment(AppServices.self) private var services
-  @Environment(\.dynamicTypeSize) private var typeSize
   @Environment(PerformanceNav.self) private var performanceNav: PerformanceNav?
   @State private var showsManualLog = false
   @State private var showsPicker = false
@@ -507,10 +506,6 @@ struct WorkoutsHomeView: View {
   }
 
   // MARK: - Chữ
-
-  static func weekday(_ d: LocalDate) -> String {
-    d.calendarDate.formatted(Date.FormatStyle().weekday(.short).locale(.app))
-  }
 
   static func longWeekday(_ d: LocalDate) -> String {
     d.calendarDate.formatted(Date.FormatStyle().weekday(.wide).locale(.app))

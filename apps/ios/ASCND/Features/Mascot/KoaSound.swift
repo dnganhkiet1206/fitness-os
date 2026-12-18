@@ -143,12 +143,6 @@ enum KoaSound {
     }
   }
 
-  /// Một phần khác của app lấy phiên (micro bắt đầu thu): dừng giọng, lần phát sau đặt lại phiên.
-  static func yieldSession() {
-    activated = false
-    hush()
-  }
-
   /// Dừng giọng đang nói.
   static func hush() {
     talking?.cancel()

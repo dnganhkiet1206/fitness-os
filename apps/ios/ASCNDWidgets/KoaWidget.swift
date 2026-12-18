@@ -89,7 +89,6 @@ enum KoaWidgetInk {
     default: dark ? rgb(0, 199, 133) : rgb(7, 128, 85)
     }
   }
-  static let glyphs = ["moon.fill", "fork.knife", "drop.fill", "dumbbell.fill"]
   static func mono(_ size: CGFloat) -> Font { .system(size: size * 1.08, weight: .bold, design: .rounded).monospacedDigit() }
 }
 
@@ -136,7 +135,6 @@ struct KoaWidgetView: View {
   var familyOverride: WidgetFamily?
   @Environment(\.widgetFamily) private var widgetFamily
   @Environment(\.colorScheme) private var scheme
-  @Environment(\.widgetRenderingMode) private var renderingMode
   private var family: WidgetFamily { familyOverride ?? widgetFamily }
   private var dark: Bool { scheme == .dark }
 
