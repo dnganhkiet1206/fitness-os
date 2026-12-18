@@ -617,6 +617,7 @@ struct MuscleGrid: View {
         if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
         legend
       }
+      .frame(maxWidth: .infinity, alignment: .leading)
     }
     .padding(DS.Spacing.md)
     .frame(maxWidth: .infinity)
