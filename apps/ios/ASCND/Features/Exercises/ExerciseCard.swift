@@ -16,7 +16,6 @@ struct ExerciseCard<Accessory: View>: View {
   var lang: MuscleGroup.Language
   @ViewBuilder var accessory: () -> Accessory
 
-  static var rose: Color { DS.Color.metricRose.swiftUI }
   /// 10/12 (Kiệt: "gọn, dễ nhìn, dễ chọn, premium"): ô 3D 56 pt thay cho 64 pt.
   static var thumbSide: CGFloat { 56 }
 
@@ -101,16 +100,6 @@ struct ExerciseCard<Accessory: View>: View {
       RoundedRectangle(cornerRadius: 12, style: .continuous)
         .strokeBorder(Color.black.opacity(0.06), lineWidth: 0.5))
     .accessibilityHidden(true)
-  }
-
-  static func tag(_ text: String, tinted: Bool) -> some View {
-    Text(verbatim: text)
-      .font(DS.TextStyle.caption.weight(.semibold))
-      .foregroundStyle(tinted ? rose : DS.Color.foreground.swiftUI.opacity(0.75))
-      .lineLimit(1)
-      .padding(.horizontal, 8)
-      .padding(.vertical, 3)
-      .background(Capsule().fill(tinted ? rose.opacity(0.12) : DS.Color.secondary.swiftUI))
   }
 }
 

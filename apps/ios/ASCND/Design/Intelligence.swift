@@ -11,8 +11,6 @@ import SwiftUI
 /// chi tiết bên trong là phần khoét trong suốt, đặt lên nền nào cũng đúng.
 enum Intelligence {
   static let ink = DS.Color.foreground.swiftUI
-  /// Nền tròn cho ký hiệu khi đứng một mình (hàng trong bảng, avatar chat).
-  static let wash = DS.Color.secondary.swiftUI
 }
 
 /// Ký hiệu ASCND Intelligence — chỉ hình, không chữ. Trang trí: ẩn khỏi VoiceOver
@@ -118,10 +116,6 @@ struct IntelligenceBadge: View {
 /// Bảng màu dịu của ASCND Intelligence (hồng, xanh đậm, tím, cam nhạt — như sóng
 /// của Siri iOS 27): chỉ dùng cho ánh, không bao giờ làm màu chữ hay nền.
 enum IntelligenceTones {
-  static let rose = Color(red: 0.91, green: 0.59, blue: 0.67)
-  static let navy = Color(red: 0.27, green: 0.35, blue: 0.67)
-  static let violet = Color(red: 0.59, green: 0.43, blue: 0.78)
-  static let apricot = Color(red: 0.88, green: 0.59, blue: 0.43)
   static let sheen = Color(red: 0.44, green: 0.42, blue: 0.56)
 }
 
@@ -234,44 +228,6 @@ struct IntelligenceWaveText: View {
       }
       .pausesOffScreen($onScreen)
     }
-  }
-}
-
-/// Viền ánh ASCND Intelligence (24/10, mock "Ghi hôm nay" — như viền Siri / Apple
-/// Intelligence): khi AI đang đọc hay đang sửa, viền tím-hồng chạy quanh khung.
-/// Giảm chuyển động: viền đứng yên.
-struct IntelligenceGlow: ViewModifier {
-  let active: Bool
-  let radius: CGFloat
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  @Environment(\.scenePhase) private var scenePhase
-  @State private var onScreen = true
-
-  func body(content: Content) -> some View {
-    content.overlay {
-      if active {
-        // Ngoài màn / app ở nền: dừng vẽ (12/12).
-        TimelineView(.animation(paused: reduceMotion || !onScreen || scenePhase != .active)) { ctx in
-          let turn = reduceMotion ? 0 : ctx.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 3) / 3
-          RoundedRectangle(cornerRadius: radius, style: .continuous)
-            .strokeBorder(
-              AngularGradient(
-                colors: [IntelligenceTones.violet, IntelligenceTones.rose, IntelligenceTones.apricot,
-                         IntelligenceTones.navy, IntelligenceTones.violet],
-                center: .center, angle: .degrees(turn * 360)),
-              lineWidth: 1.8)
-        }
-        .pausesOffScreen($onScreen)
-        .allowsHitTesting(false)
-        .transition(.opacity)
-      }
-    }
-  }
-}
-
-extension View {
-  func intelligenceGlow(_ active: Bool, radius: CGFloat) -> some View {
-    modifier(IntelligenceGlow(active: active, radius: radius))
   }
 }
 

@@ -679,8 +679,6 @@ struct OnboardingStepsView: View {
 
   private static let kcal = "kcal"
 
-  private var goalLabel: String { flow.draft.goal.map(Self.goalLabel) ?? "" }
-
   /// Câu báo số đo ngoài cận (`statMessage(..., outOfRange)`): cận và đơn vị là
   /// của `BOUNDS` — luôn cm / kg, như RN.
   private var statError: String? {
