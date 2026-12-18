@@ -459,7 +459,6 @@ struct ProgressGroupView: View {
   var openNutrition: (() -> Void)?
   /// Kéo để làm mới (Kiệt 26/10) — cùng lượt đọc lại như tab Tiến bộ.
   var refresh: () async -> Void = {}
-  @Environment(\.weightUnit) private var unit
   @Environment(WorkoutFlow.self) private var flow
   @Environment(AppServices.self) private var services
 
@@ -620,10 +619,6 @@ struct ProgressGroupView: View {
     }
     if let target { parts.append(String(localized: "ps.a11y.goal \(ProgressStyle.n(target, 1))")) }
     return parts.joined(separator: ", ")
-  }
-
-  static func weekday(_ d: LocalDate) -> String {
-    d.calendarDate.formatted(Date.FormatStyle().weekday(.abbreviated).locale(.app))
   }
 
   /// "T2"…"CN" dưới cột: "Thứ 2" thành "…" ở cỡ chữ trợ năng.

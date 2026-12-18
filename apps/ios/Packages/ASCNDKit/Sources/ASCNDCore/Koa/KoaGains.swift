@@ -61,9 +61,19 @@ public enum KoaGains {
   public static let cardioSession = offPlanSession
   /// Buổi đi bộ — phục hồi chủ động.
   public static let walkSession = 3
-  /// Thí nghiệm `missed_bonus` (29/11, TẮT): buổi trong lịch đầu tiên sau ĐÚNG một buổi lỡ — "đừng lỡ hai
+  /// Thưởng quay lại (29/11 dựng thành thí nghiệm `missed_bonus`; Kiệt 18/12 bật cho mọi người): buổi trong lịch đầu tiên sau ĐÚNG một buổi lỡ — "đừng lỡ hai
   /// lần" (Milkman và cộng sự, Nature 2021). Nhỏ hơn giá trị một buổi để không ai lợi khi cố tình lỡ.
   public static let comebackAfterMiss = 3
+  /// The comeback bonus is on for everyone from this day (Kiệt 18/12); earlier sessions keep their Gains.
+  ///
+  /// Kiệt 18/12 bật cho mọi người (chưa có người dùng thật nên chia nhóm chưa đo được gì). Khi
+  /// `Experiments.missedBonus` được bật lại thành A/B thì nhóm đối chứng không có thưởng.
+  public static let comebackBonusLaunch = LocalDate("2026-12-18")!
+
+  /// Từ ngày nào người này có thưởng quay lại: theo thí nghiệm nếu đang chạy, không thì `comebackBonusLaunch`.
+  public static func comebackBonusFrom(userId: String?, experiment e: Experiments.Experiment = Experiments.missedBonus) -> LocalDate? {
+    e.active ? Experiments.comebackBonusFrom(userId: userId, experiment: e) : comebackBonusLaunch
+  }
   /// Số ngày nhìn lại để tìm hai buổi trong lịch trước đó.
   static let comebackLookback = 14
   /// Ngày nghỉ có kế hoạch mà không tập nặng / cardio.
@@ -593,7 +603,7 @@ public enum KoaGainsSync {
     else { return nil }
     let days = mark(days(sessions.rows, in: tz), overload: overloadDays(overload.rows))
     var week = plans.map(KoaGains.Week.init) ?? .none
-    week.comebackBonusFrom = Experiments.comebackBonusFrom(userId: userId)
+    week.comebackBonusFrom = KoaGains.comebackBonusFrom(userId: userId)
     let server = (try? await store.select(KoaPauseLogSync.queryAll(userId: userId))).map(KoaPauseLogSync.decodeAll)
     week.pauses = KoaPauseLogSync.merged(server ?? KoaPauseLog(), pauses)
     return Loaded(

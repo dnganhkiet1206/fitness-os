@@ -81,7 +81,6 @@ struct RestLiveActivity: Widget {
 /// Bảng màu — chép từ `KoaWidgetInk` (dark): màu Tập là điểm nhấn.
 enum RestInk {
   static let rose = KoaWidgetInk.tube(3, true)
-  static let roseDeep = KoaWidgetInk.rgb(184, 48, 68)
   static let ink = KoaWidgetInk.ink(true)
   static let muted = KoaWidgetInk.muted(true)
   static let paused = KoaWidgetInk.rgb(201, 196, 189)

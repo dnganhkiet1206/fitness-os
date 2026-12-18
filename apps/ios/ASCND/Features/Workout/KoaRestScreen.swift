@@ -123,7 +123,6 @@ struct KoaRestScreen: View {
     let active = RestClockBox()
   }
 
-  private static let bg = KoaShowStage.bg
   private static let orange = KoaShowStage.orange
   private static let gold = KoaShowStage.gold
   private static let rose = KoaShowStage.rose

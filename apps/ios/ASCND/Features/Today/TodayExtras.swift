@@ -134,7 +134,6 @@ struct TodayExtras<Plan: View>: View {
   @State private var usualWake: SleepLog.Clock?
   /// Giờ tập quen của đúng thứ hôm nay, học từ các buổi đã ghi (`DayTileOrder.workoutHour`).
   @State private var weekdayWorkoutHour: Double?
-  @State private var sleepNote: String?
   @State private var scanningFood = false
   @State private var scanningBarcode = false
   /// Giữ bằng tham chiếu (11/12): nội dung sheet được dựng từ một bản chụp cũ của view, đọc mảng
