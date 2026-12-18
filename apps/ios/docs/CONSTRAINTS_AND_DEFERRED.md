@@ -1513,3 +1513,4 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
 - 17/12/2026 (tiếp): **Gọn vòng 3** — Danh sách buổi tập, Nước uống, thẻ hôm nay ở Tập luyện, tiêu đề thư viện (cùng nhánh `claude/declutter-summary-nutrition-sleep`); thêm vào mục §4.
 - 17/12/2026 (tiếp): **Sửa sau khi Kiệt thử trên iPhone: "+ Set" cho bài theo kế hoạch, FST-7 thành nút** (nhánh `claude/fst7-add-set-fix`); sửa mục 17/12 ở §4.
 - 17/12/2026 (tiếp): **Kỹ thuật tập ở dạng danh sách + nghỉ sau vòng superset theo bài nghỉ lâu nhất** (nhánh `claude/list-mode-techniques-superset-rest`); sửa dòng "Hạn chế" của mục 17/12 ở §4.
+- 18/12/2026: **Gỡ thanh "đang tập" trên thanh tab** (thêm 17/12, `LiveWorkoutBar`). Kiệt (ảnh IMG_5173): thanh đè lên nội dung, chọn "bỏ thanh, dùng nút Hôm nay" — thanh tab về 3 icon như cũ; về lại buổi đang tập bằng "Tiếp tục buổi tập" ở thẻ Hôm nay. Cùng nhánh `claude/list-mode-techniques-superset-rest`.
