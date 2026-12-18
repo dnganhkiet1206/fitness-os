@@ -389,7 +389,7 @@ struct FoodEditorView: View {
             .font(DS.TextStyle.number(34, .largeTitle).weight(.bold).monospacedDigit())
             .foregroundStyle(out(form.kcal, MealLog.kcalBounds) ? DS.Color.destructive.swiftUI : DS.Color.foreground.swiftUI)
             .fixedSize()
-          Text(verbatim: "kcal")
+          Text(String(localized: "nc.kcal"))
             .font(DS.TextStyle.footnote)
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
             .accessibilityHidden(true)
