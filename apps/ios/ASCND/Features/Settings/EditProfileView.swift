@@ -259,6 +259,13 @@ struct EditProfileView: View {
             recalcNote == .done ? DS.Color.readinessGreen.swiftUI : DS.Color.destructive.swiftUI)
       }
       integer(String(localized: "ep.kcal"), \.tdeeTargetKcal)
+      // Dưới sàn an toàn: nhắc, vẫn cho lưu (Kiệt 18/12 — có thể đang theo chỉ dẫn của bác sĩ).
+      if let floor = form.calorieBelowFloor {
+        Text(String(localized: "ep.kcal.belowFloor \(floor.formatted(.number.locale(.app)))"))
+          .font(DS.TextStyle.footnote)
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+          .accessibilityIdentifier("ep.kcal.belowFloor")
+      }
       integer(String(localized: "ep.protein"), \.macroProteinG)
       integer(String(localized: "ep.carbs"), \.macroCarbsG)
       integer(String(localized: "ep.fat"), \.macroFatG)

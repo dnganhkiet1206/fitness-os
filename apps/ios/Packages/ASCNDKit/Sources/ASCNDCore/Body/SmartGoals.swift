@@ -351,6 +351,8 @@ public final class SmartGoalsBook {
     public let advice: CalorieAdvice
     /// Adult-only calculations are hidden unless the stored DOB establishes age 18+.
     public let adultEligible: Bool
+    /// Nhiều ngày ăn dưới sàn an toàn (`LowIntake`, Kiệt 18/12); `nil` = không có gì để nhắc.
+    public var lowIntake: LowIntake? = nil
   }
 
   public enum Phase: Sendable, Hashable {
@@ -418,6 +420,8 @@ public final class SmartGoalsBook {
         protein: SmartGoals.protein(daily: d, profile: row, today: day), goal: SmartGoals.goal(row),
         unit: WeightUnit(stored: row?["units_weight"]?.stringValue),
         advice: analysis.map { CalorieAdvice.advise($0, daily: d, today: day, applied: memory?.applied) } ?? .none,
-        adultEligible: adultEligible))
+        adultEligible: adultEligible,
+        lowIntake: LowIntake.check(
+          daily: d, sex: FitnessCalc.Sex(rawValue: row?["sex"]?.stringValue ?? "") ?? .other, today: day)))
   }
 }
