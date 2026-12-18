@@ -93668,6 +93668,75 @@
           }
         }
       }
+    },
+    "ep.kcal.belowFloor %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Below %@ kcal, the safe minimum the app uses. You can still save it if a doctor or dietitian set this target."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thấp hơn %@ kcal, mức tối thiểu an toàn app dùng. Nếu bác sĩ hay chuyên gia dinh dưỡng đặt mục tiêu này thì bạn vẫn lưu được."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Por debajo de %@ kcal, el mínimo seguro que usa la app. Puedes guardarlo igualmente si te lo indicó un médico o nutricionista."
+          }
+        }
+      }
+    },
+    "nutrition.lowIntake %lld %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On %1$lld of the last 7 days you logged less than %2$@ kcal. Eating this little for long can cost muscle and energy. If you just didn’t log every meal, ignore this."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld trong 7 ngày qua bạn ghi dưới %2$@ kcal. Ăn ít như vậy lâu ngày dễ mất cơ và mệt. Nếu chỉ là chưa ghi đủ bữa thì bỏ qua nhé."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En %1$lld de los últimos 7 días registraste menos de %2$@ kcal. Comer tan poco durante mucho tiempo puede costarte músculo y energía. Si solo no registraste todas las comidas, ignóralo."
+          }
+        }
+      }
+    },
+    "nutrition.lowIntake.ok": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Got it"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã hiểu"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entendido"
+          }
+        }
+      }
     }
   }
 }

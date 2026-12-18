@@ -39,8 +39,8 @@ struct RemoteWriterClassifyTests {
   /// không vào `dead`. Chỉ lỗi "thiếu cột" nhắc đúng cột trong danh sách mới được gửi lại.
   @Test func missingUndeployedColumnIsDroppedAndRetried() async throws {
     // 14/12: hai cột đã lên production — thử cơ chế bằng danh sách riêng.
-    // 18/12: danh sách thật có hai cột D12 chờ migration `20261218120000`.
-    #expect(SupabaseRemoteWriter.undeployedColumns == ["workout_sessions": ["started_at", "skipped_exercises"]])
+    // 18/12: hai cột D12 (`20261218120000`) đã áp production cùng ngày — danh sách thật rỗng lại.
+    #expect(SupabaseRemoteWriter.undeployedColumns.isEmpty)
     let undeployed: [String: Set<String>] = ["workout_sessions": ["session_rpe_source", "duration_sec"]]
     let cols = undeployed["workout_sessions"] ?? []
     let missing = PostgrestError(code: "PGRST204", message: "Could not find the 'session_rpe_source' column of 'workout_sessions' in the schema cache")

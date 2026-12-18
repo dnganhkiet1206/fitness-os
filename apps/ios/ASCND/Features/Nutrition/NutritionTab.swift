@@ -188,7 +188,10 @@ struct NutritionTab: View {
     if let today { NutritionTodayCard(book: today) }
     // Gợi ý chỉnh calo ở ngay chỗ mục tiêu hiện (09/11, mock ①): chỉ khi ăn sát
     // mục tiêu mà cân vẫn lệch, và chưa "Để sau".
-    if let calorieGoals { CalorieHintRow(book: calorieGoals) }
+    if let calorieGoals {
+      LowIntakeRow(book: calorieGoals)
+      CalorieHintRow(book: calorieGoals)
+    }
     if let userId {
       MealLogBar(userId: userId) { Task { await reload() } }
     }
