@@ -246,15 +246,9 @@ struct LogSleepView: View {
           .accessibilityHidden(true)
         timeBox("sleepLog.wake", "sun.max.fill", userBinding($wake))
       }
-      if let autoSource {
-        Label(
-          String(localized: autoSource == .schedule ? "sleepLog.fromSchedule" : "sleepLog.fromUsual"),
-          systemImage: "calendar.badge.clock")
-          .font(DS.TextStyle.caption)
-          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-      }
-      if let y = logger?.previousNight {
-        let same = y.bed == bed && y.wake == wake
+      // ~~Dòng "Điền theo lịch ngủ của bạn"~~ bỏ 17/12 (Kiệt, gọn màn); giờ vẫn chỉ điền sẵn, chưa lưu
+      // tới khi bấm Lưu. Nút "Ngủ như hôm qua" chỉ hiện khi giờ đang khác hôm qua (trước: hiện mờ).
+      if let y = logger?.previousNight, y.bed != bed || y.wake != wake {
         Button {
           withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) {
             bed = y.bed
@@ -265,14 +259,13 @@ struct LogSleepView: View {
         } label: {
           Label(
             String(localized: "sleepLog.likeYesterday \(Self.clockText(y.bed)) \(Self.clockText(y.wake))"),
-            systemImage: same ? "checkmark.circle.fill" : "arrow.counterclockwise")
+            systemImage: "arrow.counterclockwise")
             .font(DS.TextStyle.footnote.weight(.semibold).monospacedDigit())
-            .foregroundStyle(same ? DS.Color.mutedForeground.swiftUI : DS.Color.primary.swiftUI)
+            .foregroundStyle(DS.Color.primary.swiftUI)
             .frame(maxWidth: .infinity, minHeight: 44)
             .background(DS.Color.secondary.swiftUI, in: Capsule())
         }
         .buttonStyle(.plain)
-        .disabled(same)
         .accessibilityIdentifier("sleepLog.likeYesterday")
       }
     }
@@ -365,14 +358,9 @@ struct LogSleepView: View {
 
   private var surveyCard: some View {
     VStack(alignment: .leading, spacing: 0) {
-      HStack(alignment: .firstTextBaseline) {
-        Text("sleepv2.survey.title").font(.system(size: 16, weight: .bold))
-        Spacer()
-        Text("sleepv2.survey.hint")
-          .font(.system(size: 11.5))
-          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-      }
-      .padding(.bottom, 10)
+      // ~~"Chạm để chọn"~~ bỏ 17/12 (Kiệt, gọn màn): các ô đã là nút.
+      Text("sleepv2.survey.title").font(.system(size: 16, weight: .bold))
+        .padding(.bottom, 10)
       question("sleepv2.q.latency", options: SleepSurvey.Latency.allCases, selection: $survey.latency, id: "latency") {
         ScoreExplainer.latencyLabel($0)
       }

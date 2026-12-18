@@ -282,11 +282,8 @@ struct NutritionTab: View {
     .buttonStyle(.plain)
     .accessibilityHint(Text("nutrition.plan.open"))
     .accessibilityIdentifier("nutrition.week")
-    WeekMarkLegend(
-      items: [
-        (.done, String(localized: "nutrition.legend.logged")), (.planned, String(localized: "nutrition.legend.planned")),
-        (.missed, String(localized: "nutrition.legend.missed")),
-      ], tint: accent)
+    // ~~Chú giải bộ dấu (04/12)~~ bỏ 17/12 (Kiệt, gọn màn): dòng gợi ý ngay dưới đã mở kế hoạch ăn; chú giải
+    // đầy đủ ở Kế hoạch tuần.
     // Gợi ý dải tuần bấm được, như dòng "Chạm vào tuần để mở kế hoạch tuần" của Tập luyện.
     planLink(userId) {
       HStack(spacing: 3) {
