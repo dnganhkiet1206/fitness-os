@@ -167,11 +167,11 @@ struct LogSleepView: View {
         HStack(alignment: .bottom) {
           VStack(alignment: .leading, spacing: 0) {
             Text("sleepv2.lastNight")
-              .font(.system(size: 12, weight: .semibold))
+              .font(DS.TextStyle.sized(12, .semibold))
               .textCase(.uppercase)
               .opacity(0.8)
             Text(verbatim: durationText)
-              .font(.system(size: 36, weight: .bold).monospacedDigit())
+              .font(DS.TextStyle.sized(36, .bold).monospacedDigit())
               .contentTransition(.numericText())
           }
           Spacer(minLength: 8)
@@ -200,12 +200,12 @@ struct LogSleepView: View {
             .trim(from: 0, to: CGFloat(score) / 10)
             .stroke(.white, style: StrokeStyle(lineWidth: 4, lineCap: .round))
             .rotationEffect(.degrees(-90))
-          Text(verbatim: "\(score)").font(.system(size: 15, weight: .bold).monospacedDigit())
+          Text(verbatim: "\(score)").font(DS.TextStyle.sized(15, .bold).monospacedDigit())
         }
         .frame(width: 36, height: 36)
         VStack(alignment: .leading, spacing: 0) {
-          Text(ScoreExplainer.bandTitle(SleepSurvey.Band(score: score))).font(.system(size: 13, weight: .bold))
-          Text("sleepv2.score.of").font(.system(size: 10.5)).opacity(0.8)
+          Text(ScoreExplainer.bandTitle(SleepSurvey.Band(score: score))).font(DS.TextStyle.sized(13, .bold))
+          Text("sleepv2.score.of").font(DS.TextStyle.sized(10.5)).opacity(0.8)
         }
       }
       .padding(.leading, 7).padding(.trailing, 12).padding(.vertical, 7)
@@ -213,7 +213,7 @@ struct LogSleepView: View {
       .transition(.scale(scale: 0.9).combined(with: .opacity))
     } else {
       Text("sleepv2.noScore \(survey.answered)")
-        .font(.system(size: 12, weight: .semibold))
+        .font(DS.TextStyle.sized(12, .semibold))
         .padding(.horizontal, 12).padding(.vertical, 8)
         .glassBubble()
     }
@@ -224,7 +224,7 @@ struct LogSleepView: View {
       dismiss()
     } label: {
       Image(systemName: "xmark")
-        .font(.system(size: 14, weight: .bold))
+        .font(DS.TextStyle.sized(14, .bold))
         .foregroundStyle(.white)
         .frame(width: 36, height: 36)
         .glassBubble(circle: true)
@@ -284,7 +284,7 @@ struct LogSleepView: View {
   private func timeBox(_ key: String.LocalizationValue, _ icon: String, _ value: Binding<SleepLog.Clock>) -> some View {
     VStack(alignment: .leading, spacing: 2) {
       Label(String(localized: key), systemImage: icon)
-        .font(.system(size: 11.5, weight: .semibold))
+        .font(DS.TextStyle.sized(11.5, .semibold))
         .foregroundStyle(DS.Color.mutedForeground.swiftUI)
       DatePicker(
         String(localized: key),
@@ -318,10 +318,10 @@ struct LogSleepView: View {
     let total = max(values.reduce(0, +), 1)
     return VStack(alignment: .leading, spacing: 10) {
       HStack {
-        Text("sleepv2.stages.title").font(.system(size: 16, weight: .bold))
+        Text("sleepv2.stages.title").font(DS.TextStyle.sized(16, .bold))
         Spacer()
         Label(String(localized: "sleepv2.stages.source"), systemImage: "applewatch")
-          .font(.system(size: 11, weight: .semibold))
+          .font(DS.TextStyle.sized(11, .semibold))
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
           .padding(.horizontal, 8).padding(.vertical, 3)
           .background(DS.Color.secondary.swiftUI, in: Capsule())
@@ -343,10 +343,10 @@ struct LogSleepView: View {
               RoundedRectangle(cornerRadius: 2.5).fill(Self.stageTints[i]).frame(width: 8, height: 8)
               Text(String(localized: Self.stageKeys[i]))
             }
-            .font(.system(size: 11))
+            .font(DS.TextStyle.sized(11))
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
             Text(verbatim: "\(Int(values[i]) / 60)h\(String(format: "%02d", Int(values[i]) % 60))")
-              .font(.system(size: 15, weight: .bold).monospacedDigit())
+              .font(DS.TextStyle.sized(15, .bold).monospacedDigit())
           }
           .frame(maxWidth: .infinity, alignment: .leading)
           .accessibilityElement(children: .combine)
@@ -359,7 +359,7 @@ struct LogSleepView: View {
   private var surveyCard: some View {
     VStack(alignment: .leading, spacing: 0) {
       // ~~"Chạm để chọn"~~ bỏ 17/12 (Kiệt, gọn màn): các ô đã là nút.
-      Text("sleepv2.survey.title").font(.system(size: 16, weight: .bold))
+      Text("sleepv2.survey.title").font(DS.TextStyle.sized(16, .bold))
         .padding(.bottom, 10)
       question("sleepv2.q.latency", options: SleepSurvey.Latency.allCases, selection: $survey.latency, id: "latency") {
         ScoreExplainer.latencyLabel($0)
@@ -381,7 +381,7 @@ struct LogSleepView: View {
   ) -> some View {
     VStack(alignment: .leading, spacing: 8) {
       Text(title)
-        .font(.system(size: 14, weight: .semibold))
+        .font(DS.TextStyle.sized(14, .semibold))
         .foregroundStyle(DS.Color.foreground.swiftUI)
       HStack(spacing: 7) {
         ForEach(Array(options.enumerated()), id: \.offset) { i, option in
@@ -391,7 +391,7 @@ struct LogSleepView: View {
             selection.wrappedValue = on ? nil : option
           } label: {
             Text(verbatim: label(option))
-              .font(.system(size: 13.5, weight: on ? .semibold : .medium))
+              .font(DS.TextStyle.sized(13.5, on ? .semibold : .medium))
               .lineLimit(1)
               .minimumScaleFactor(0.75)
               .foregroundStyle(on ? Color.white : DS.Color.foreground.swiftUI)
@@ -419,7 +419,7 @@ struct LogSleepView: View {
       requestSave()
     } label: {
       Text(score == nil ? "sleepv2.saveTimes" : "sleepLog.save")
-        .font(.system(size: 17, weight: .semibold))
+        .font(DS.TextStyle.sized(17, .semibold))
         .foregroundStyle(DS.Color.primaryForeground.swiftUI)
         .frame(maxWidth: .infinity, minHeight: 54)
         .background(DS.Color.primary.swiftUI, in: Capsule())
@@ -525,12 +525,12 @@ struct ScoreExplainer: View {
     VStack(alignment: .leading, spacing: 14) {
       VStack(alignment: .leading, spacing: 4) {
         Text(score == nil ? "sleepv2.read.titlePending" : "sleepv2.read.title")
-          .font(.system(size: 12, weight: .semibold))
+          .font(DS.TextStyle.sized(12, .semibold))
           .textCase(.uppercase)
           .tracking(0.6)
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
         Text(verbatim: score.map { Self.verdict(SleepSurvey.Band(score: $0)) } ?? String(localized: "sleepv2.read.pending"))
-          .font(.system(size: score == nil ? 15 : 18, weight: score == nil ? .medium : .bold))
+          .font(DS.TextStyle.sized(score == nil ? 15 : 18, score == nil ? .medium : .bold))
           .foregroundStyle(DS.Color.foreground.swiftUI)
           .fixedSize(horizontal: false, vertical: true)
       }
@@ -542,25 +542,25 @@ struct ScoreExplainer: View {
           } icon: {
             Image(systemName: "checkmark.circle.fill").foregroundStyle(DS.Color.readinessGreen.swiftUI)
           }
-          .font(.system(size: 14))
+          .font(DS.TextStyle.sized(14))
         } else {
           VStack(alignment: .leading, spacing: 8) {
             Text("sleepv2.read.hurt")
-              .font(.system(size: 13, weight: .semibold))
+              .font(DS.TextStyle.sized(13, .semibold))
               .foregroundStyle(DS.Color.secondaryForeground.swiftUI)
             ForEach(hurts, id: \.self) { d in
               HStack(spacing: 10) {
                 Image(systemName: Self.icon(d))
-                  .font(.system(size: 13, weight: .semibold))
+                  .font(DS.TextStyle.sized(13, .semibold))
                   .foregroundStyle(DS.Color.metricPurple.swiftUI)
                   .frame(width: 28, height: 28)
                   .background(DS.Color.metricPurple.swiftUI.opacity(0.1), in: Circle())
                 Text(verbatim: Self.deductionLabel(d))
-                  .font(.system(size: 14))
+                  .font(DS.TextStyle.sized(14))
                   .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 6)
                 Text(verbatim: String(localized: "sleepv2.read.points \(d.points)"))
-                  .font(.system(size: 12, weight: .semibold).monospacedDigit())
+                  .font(DS.TextStyle.sized(12, .semibold).monospacedDigit())
                   .foregroundStyle(DS.Color.mutedForeground.swiftUI)
               }
             }
@@ -568,11 +568,11 @@ struct ScoreExplainer: View {
           if let top = hurts.max(by: { $0.points < $1.points }) {
             HStack(alignment: .top, spacing: 10) {
               Image(systemName: "lightbulb.fill")
-                .font(.system(size: 13))
+                .font(DS.TextStyle.sized(13))
                 .foregroundStyle(DS.Color.goldLight.swiftUI)
                 .padding(.top, 1)
               Text(verbatim: Self.tip(top))
-                .font(.system(size: 13.5))
+                .font(DS.TextStyle.sized(13.5))
                 .foregroundStyle(DS.Color.secondaryForeground.swiftUI)
                 .fixedSize(horizontal: false, vertical: true)
             }
@@ -710,7 +710,7 @@ private struct ScoreScale: View {
         HStack(spacing: gap) {
           ForEach(bands, id: \.self) { band in
             Text(ScoreExplainer.bandShort(band))
-              .font(.system(size: 11.5, weight: current == band ? .bold : .medium))
+              .font(DS.TextStyle.sized(11.5, current == band ? .bold : .medium))
               .foregroundStyle(current == band ? DS.Color.foreground.swiftUI : DS.Color.mutedForeground.swiftUI)
               .lineLimit(1)
               .frame(width: unit * CGFloat(band.range.count))
