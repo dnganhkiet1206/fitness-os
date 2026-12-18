@@ -27,6 +27,19 @@ struct ExperimentsTests {
     }
   }
 
+  /// Kiệt 18/12: thưởng quay lại bật cho mọi người khi thí nghiệm không chạy; chạy A/B thì theo nhóm.
+  @Test func comebackBonusIsOnForEveryoneUnlessTheExperimentRuns() {
+    for id in Self.ids(200, seed: 11) {
+      #expect(KoaGains.comebackBonusFrom(userId: id) == KoaGains.comebackBonusLaunch)
+    }
+    #expect(KoaGains.comebackBonusFrom(userId: nil) == KoaGains.comebackBonusLaunch)
+    let start = LocalDate("2027-01-04")!
+    let on = Experiments.Experiment(name: "missed_bonus", variants: ["control", "bonus"], active: true, startedOn: start)
+    for id in Self.ids(200, seed: 12) {
+      #expect(KoaGains.comebackBonusFrom(userId: id, experiment: on) == Experiments.comebackBonusFrom(userId: id, experiment: on))
+    }
+  }
+
   @Test func missedBonusOnlyForTheBonusGroupOnceStarted() {
     let start = LocalDate("2027-01-04")!
     let on = Experiments.Experiment(name: "missed_bonus", variants: ["control", "bonus"], active: true, startedOn: start)
