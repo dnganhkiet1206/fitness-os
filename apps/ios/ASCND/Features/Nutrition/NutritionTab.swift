@@ -33,7 +33,6 @@ struct NutritionTab: View {
   @State private var calorieGoals: SmartGoalsBook?
   /// Calo theo ngày cho chấm "đã ghi" của dải ngày (13/11, dải ngày chung).
   @State private var week: NutritionInsightsBook?
-  @Environment(\.dynamicTypeSize) private var typeSize
   @Environment(\.scenePhase) private var scenePhase
   /// Trang này đang hiện trong Performance: chuyển từ Tập luyện sang thì đọc lại như lúc đổi tab.
   @Environment(\.performanceShown) private var shown

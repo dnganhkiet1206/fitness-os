@@ -329,15 +329,6 @@ struct TodayDayCard: View {
     }
   }
 
-  static func glyph(_ i: DayCheckIn.Item) -> String {
-    switch i {
-    case .sleep: "moon.fill"
-    case .meal: "fork.knife"
-    case .water: "drop.fill"
-    case .workout: "dumbbell.fill"
-    }
-  }
-
   static func color(_ i: DayCheckIn.Item) -> Color {
     switch i {
     case .sleep: DS.Color.metricPurple.swiftUI

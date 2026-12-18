@@ -93692,6 +93692,29 @@
         }
       }
     },
+    "koa.gains.part.comeback %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back after a miss +%lld"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quay lại sau buổi lỡ +%lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De vuelta tras fallar +%lld"
+          }
+        }
+      }
+    },
     "ep.kcal.belowFloor %@": {
       "extractionState": "manual",
       "localizations": {
