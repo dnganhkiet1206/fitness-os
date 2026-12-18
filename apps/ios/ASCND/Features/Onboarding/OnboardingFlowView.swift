@@ -127,9 +127,11 @@ struct OnboardingStepsView: View {
           Image(systemName: "chevron.left")
             .font(.title3.weight(.semibold))
             .foregroundStyle(AuthHero.paper.opacity(0.7))
-            .frame(width: 32, height: 44, alignment: .leading)
+            // Vùng chạm 44 × 44 (audit UI 18/12: trước rộng 32); kéo lùi 12 để chữ phía sau không dịch.
+            .frame(width: 44, height: 44, alignment: .leading)
             .contentShape(Rectangle())
         }
+        .padding(.trailing, -12)
         .accessibilityLabel(Text(String(localized: "onboarding.back")))
       }
       AuthLockup(mark: 24, text: 16)
@@ -678,8 +680,6 @@ struct OnboardingStepsView: View {
   // MARK: - Chữ suy ra
 
   private static let kcal = "kcal"
-
-  private var goalLabel: String { flow.draft.goal.map(Self.goalLabel) ?? "" }
 
   /// Câu báo số đo ngoài cận (`statMessage(..., outOfRange)`): cận và đơn vị là
   /// của `BOUNDS` — luôn cm / kg, như RN.

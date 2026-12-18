@@ -52,6 +52,9 @@ public struct WorkoutSummaryView: View {
   /// Phân tích bài tập — buổi này có tăng tải so với lần trước không (#527 phần 4).
   @Environment(WorkoutFlow.self) private var flow: WorkoutFlow?
   @Environment(\.locale) private var locale
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  /// Bài đang mở danh sách set (17/12: set nằm trong thẻ, chạm bài để xem).
+  @State private var expanded: Set<String> = []
 
   public init(
     summary: WorkoutSummary,
@@ -100,6 +103,8 @@ public struct WorkoutSummaryView: View {
     let pr: Bool
     let overload: Bool
     let fullWeek: Bool
+    /// Buổi theo lịch đầu tiên sau đúng một buổi lỡ (+3, Kiệt 18/12).
+    var comeback = false
     /// Ngày tập liền thứ mấy (gồm hôm nay); quá `maxActiveStreak` thì buổi không có Gains.
     let streak: Int
     /// Hôm nay đã có buổi trước: buổi này không có thưởng.
@@ -111,6 +116,7 @@ public struct WorkoutSummaryView: View {
     var raw: Int {
       (planned ? KoaGains.plannedSession : KoaGains.offPlanSession) + (pr ? KoaGains.personalRecord : 0)
         + (overload ? KoaGains.overload : 0) + (fullWeek ? KoaGains.fullWeek : 0)
+        + (comeback ? KoaGains.comebackAfterMiss : 0)
     }
   }
 
@@ -137,6 +143,7 @@ public struct WorkoutSummaryView: View {
     var gain = GainsGain(
       before: before, after: after, planned: b.planned, pr: b.personalRecord, overload: b.overload,
       fullWeek: b.fullWeek, streak: b.streak)
+    gain.comeback = b.comeback
     gain.tierUp = tierUp(past + [todayDay], week: h.week, today: today, before: before, after: after)
     return gain
   }
@@ -178,84 +185,20 @@ public struct WorkoutSummaryView: View {
     ScrollView {
       VStack(spacing: DS.Spacing.md) {
         if let gains { gainsCard(gains) }
-        // PR section — chỉ hiện khi model báo có (#305).
-        // Không tự detect PR; prDetected=false → ẩn section.
-        if summary.prDetected {
-          DSCard {
-            HStack(spacing: DS.Spacing.sm) {
-              Image(systemName: "trophy.fill")
-                .foregroundStyle(DS.Color.readinessYellow.swiftUI)
-                .accessibilityHidden(true)
-              Text(String(localized: "summary.pr"))
-                .font(DS.TextStyle.headline)
-                .foregroundStyle(DS.Color.foreground.swiftUI)
-            }
-          }
-          .accessibilityElement(children: .combine)
-          .accessibilityLabel(Text(String(localized: "summary.pr")))
-        }
-
-        // Kiệt 03/11: điều người tập muốn thấy là mức tạ của TỪNG bài so với lần trước;
-        // tổng khối lượng cộng lại thành số rất lớn, dễ nhầm, nên chỉ là dòng phụ.
-        if let compare { compareCard(compare) }
-        // Đồng hồ buổi (12/11): thời lượng từ set đầu tới lúc chốt, chỉ khi đo được trên máy này.
-        if let d = summary.durationSec, d > 0 {
-          Label(String(localized: "summary.duration \(WorkoutClock.format(d))"), systemImage: "stopwatch")
-            .font(DS.TextStyle.headline.monospacedDigit())
-            .foregroundStyle(DS.Color.foreground.swiftUI)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityLabel(Text(String(localized: "summary.duration \(WorkoutClock.spoken(d))")))
-        }
-        Text(
-          String(
-            format: String(localized: "summary.stats.line"),
-            unit.volume(Double(summary.volumeKg)).formatted(.number.locale(.app)), unit.label, summary.completedSets,
-            summary.exerciseCount)
-        )
-        .font(DS.TextStyle.footnote)
-        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityLabel(
-          Text(
-            String(
-              format: String(localized: "summary.stats.accessibility"),
-              unit.volume(Double(summary.volumeKg)), unit.label, summary.completedSets, summary.exerciseCount
-            )
-          )
-        )
-
-        // Empty: chưa có set nào (#305).
+        // 17/12 (Kiệt, gọn màn): MỘT thẻ cho mọi bài — so với lần trước, chạm một bài thì mở các set
+        // của bài ấy. ~~Thẻ "Kỷ lục cá nhân" riêng~~ thành dòng 🏆 trong thẻ; ~~dòng đồng hồ + dòng số
+        // của buổi~~ thành một dòng phụ; ~~danh sách mọi set của mọi bài bên dưới~~ bỏ (trùng thẻ).
         if sets.isEmpty {
+          // Empty: chưa có set nào (#305).
           DSEmptyState(
             systemImage: "list.bullet.clipboard",
             title: String(localized: "summary.empty.title"),
             message: String(localized: "summary.empty.message")
           )
         } else {
-          ForEach(exerciseGroups, id: \.name) { group in
-            VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-              DSSectionHeader(group.name)
-              ForEach(group.rows, id: \.self) { s in
-                HStack {
-                  Text(setLabel(s))
-                    .font(DS.TextStyle.body.monospacedDigit())
-                    .foregroundStyle(DS.Color.foreground.swiftUI)
-                  Spacer()
-                  if s.warmup {
-                    Text(String(localized: "summary.warmup"))
-                      .font(DS.TextStyle.caption)
-                      .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-                  }
-                }
-                .opacity(s.warmup ? 0.5 : 1)
-                .accessibilityElement(children: .combine)
-                // Dữ liệu ghép, không phải câu dịch: `verbatim`, không tra
-                // xcstrings bằng khoá "%@, %@".
-                .accessibilityLabel(Text(verbatim: "\(group.name), \(setLabel(s))"))
-              }
-            }
-          }
+          exercisesCard(compare)
         }
+        statsLine
 
         if let onShare {
           DSButton(String(localized: "summary.share"), style: .secondary, action: onShare)
@@ -306,47 +249,138 @@ public struct WorkoutSummaryView: View {
     return items.isEmpty ? nil : items
   }
 
-  private func compareCard(_ items: [ExerciseCompare.Item]) -> some View {
+  /// Mỗi bài một hàng: số lần này, so với lần trước (khi phân tích bài tập đã tải). Chạm một hàng
+  /// thì mở các set của bài ấy (khởi động mờ). Kỷ lục cá nhân là một dòng 🏆 ở đầu thẻ.
+  private func exercisesCard(_ items: [ExerciseCompare.Item]?) -> some View {
     let text = ExerciseCompareText(unit: unit, locale: locale)
+    let byName = Dictionary((items ?? []).map { ($0.name, $0) }, uniquingKeysWith: { a, _ in a })
     return VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-      HStack(alignment: .top, spacing: DS.Spacing.sm) {
-        MascotFigureView(emotion: ExerciseCompare.headline(items) == nil ? .pumped : .victory, wearsOwn: true, size: 44, animated: false,
-                         build: services?.koaBuild ?? 0)
-          .accessibilityHidden(true)
-        Text(verbatim: koaLine(items, text))
-          .font(DS.TextStyle.body.weight(.semibold))
-          .foregroundStyle(DS.Color.foreground.swiftUI)
-          .fixedSize(horizontal: false, vertical: true)
+      if let items {
+        HStack(alignment: .top, spacing: DS.Spacing.sm) {
+          MascotFigureView(emotion: ExerciseCompare.headline(items) == nil ? .pumped : .victory, wearsOwn: true, size: 44,
+                           animated: false, build: services?.koaBuild ?? 0)
+            .accessibilityHidden(true)
+          Text(verbatim: koaLine(items, text))
+            .font(DS.TextStyle.body.weight(.semibold))
+            .foregroundStyle(DS.Color.foreground.swiftUI)
+            .fixedSize(horizontal: false, vertical: true)
+        }
       }
-      Text("summary.compare.title")
+      if summary.prDetected {
+        Label {
+          Text(String(localized: "summary.pr")).font(DS.TextStyle.headline)
+        } icon: {
+          Image(systemName: "trophy.fill").foregroundStyle(DS.Color.readinessYellow.swiftUI)
+        }
+        .foregroundStyle(DS.Color.foreground.swiftUI)
+      }
+      Text(items == nil ? LocalizedStringKey("summary.sets.title") : LocalizedStringKey("summary.compare.title"))
         .font(DS.TextStyle.caption.weight(.semibold))
         .textCase(.uppercase)
         .tracking(0.8)
         .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-      ForEach(items) { item in
-        HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.sm) {
-          VStack(alignment: .leading, spacing: 2) {
-            Text(verbatim: item.name).font(DS.TextStyle.body.weight(.semibold))
-            Text(verbatim: text.previousLine(item))
-              .font(DS.TextStyle.caption)
-              .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-          }
-          Spacer(minLength: DS.Spacing.sm)
-          VStack(alignment: .trailing, spacing: 4) {
-            Text(verbatim: text.value(item.last, item.metric))
-              .font(DS.TextStyle.body.weight(.bold))
-              .monospacedDigit()
-            ExerciseDeltaChip(delta: item.delta, text: text, light: lightSession)
-          }
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("summary.compare.\(item.key)")
+      ForEach(exerciseGroups, id: \.name) { group in
+        exerciseRow(group, item: byName[group.name], text: text)
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
     .padding(DS.Spacing.md)
     .todayCard()
     .accessibilityIdentifier("summary.compare")
+  }
+
+  private func exerciseRow(
+    _ group: (name: String, rows: [SummarySet]), item: ExerciseCompare.Item?, text: ExerciseCompareText
+  ) -> some View {
+    let open = expanded.contains(group.name)
+    return VStack(alignment: .leading, spacing: 6) {
+      Button {
+        withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) {
+          if open { expanded.remove(group.name) } else { expanded.insert(group.name) }
+        }
+      } label: {
+        HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.sm) {
+          VStack(alignment: .leading, spacing: 2) {
+            Text(verbatim: group.name).font(DS.TextStyle.body.weight(.semibold))
+            Text(verbatim: item.map(text.previousLine) ?? setCountLine(group.rows))
+              .font(DS.TextStyle.caption)
+              .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+          }
+          Spacer(minLength: DS.Spacing.sm)
+          if let item {
+            VStack(alignment: .trailing, spacing: 4) {
+              Text(verbatim: text.value(item.last, item.metric))
+                .font(DS.TextStyle.body.weight(.bold))
+                .monospacedDigit()
+              ExerciseDeltaChip(delta: item.delta, text: text, light: lightSession)
+            }
+          }
+          Image(systemName: "chevron.down")
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+            .rotationEffect(.degrees(open ? 180 : 0))
+            .accessibilityHidden(true)
+        }
+        .frame(minHeight: 44)
+        .contentShape(Rectangle())
+      }
+      .buttonStyle(.plain)
+      .foregroundStyle(DS.Color.foreground.swiftUI)
+      .accessibilityElement(children: .combine)
+      .accessibilityHint(Text(open ? LocalizedStringKey("summary.sets.hide") : LocalizedStringKey("summary.sets.show")))
+      .accessibilityIdentifier(item.map { "summary.compare.\($0.key)" } ?? "summary.exercise")
+      if open {
+        ForEach(Array(group.rows.enumerated()), id: \.offset) { _, s in
+          HStack {
+            Text(setLabel(s))
+              .font(DS.TextStyle.body.monospacedDigit())
+              .foregroundStyle(DS.Color.foreground.swiftUI)
+            Spacer()
+            if s.warmup {
+              Text(String(localized: "summary.warmup"))
+                .font(DS.TextStyle.caption)
+                .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+            }
+          }
+          .padding(.leading, DS.Spacing.sm)
+          .opacity(s.warmup ? 0.5 : 1)
+          .accessibilityElement(children: .combine)
+          // Dữ liệu ghép, không phải câu dịch: `verbatim`, không tra xcstrings bằng khoá "%@, %@".
+          .accessibilityLabel(Text(verbatim: "\(group.name), \(setLabel(s))"))
+        }
+      }
+    }
+  }
+
+  /// "3 set" — dòng phụ của bài khi chưa có so sánh (không tính khởi động).
+  private func setCountLine(_ rows: [SummarySet]) -> String {
+    String(localized: "summary.sets.count \(rows.filter { !$0.warmup }.count)")
+  }
+
+  /// "⏱ 44:01 · 14.610 kg · 24 hiệp · 8 bài" — một dòng phụ; đồng hồ chỉ khi đo được trên máy này (12/11).
+  private var statsLine: some View {
+    let stats = String(
+      format: String(localized: "summary.stats.line"),
+      unit.volume(Double(summary.volumeKg)).formatted(.number.locale(.app)), unit.label, summary.completedSets,
+      summary.exerciseCount)
+    let duration = summary.durationSec.flatMap { $0 > 0 ? $0 : nil }
+    var a11y = String(
+      format: String(localized: "summary.stats.accessibility"),
+      unit.volume(Double(summary.volumeKg)), unit.label, summary.completedSets, summary.exerciseCount)
+    if let duration { a11y = String(localized: "summary.duration \(WorkoutClock.spoken(duration))") + ", " + a11y }
+    return HStack(spacing: 6) {
+      if let duration {
+        Image(systemName: "stopwatch").accessibilityHidden(true)
+        Text(verbatim: WorkoutClock.format(duration) + "  ·  " + stats)
+      } else {
+        Text(verbatim: stats)
+      }
+    }
+    .font(DS.TextStyle.footnote.monospacedDigit())
+    .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(Text(verbatim: a11y))
   }
 
   /// Câu của Koa: điều đáng nói nhất của buổi, bằng chính con số của bài ấy.
@@ -544,6 +578,7 @@ struct KoaGainsCard: View {
     if g.pr { parts.append(String(localized: "koa.gains.part.pr \(KoaGains.personalRecord)")) }
     if g.overload { parts.append(String(localized: "koa.gains.part.overload \(KoaGains.overload)")) }
     if g.fullWeek { parts.append(String(localized: "koa.gains.part.week \(KoaGains.fullWeek)")) }
+    if g.comeback { parts.append(String(localized: "koa.gains.part.comeback \(KoaGains.comebackAfterMiss)")) }
     if g.delta > g.raw { parts.append(String(localized: "koa.gains.part.memory")) }
     return parts
   }

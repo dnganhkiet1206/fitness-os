@@ -417,7 +417,7 @@ struct AssistantTab: View {
         }))
     default:
       ProgressGroupView(
-        result: r, snapshot: progressSnapshot, week: koaWeek,
+        result: r, snapshot: progressSnapshot, week: trainingWindow,
         openTrends: metrics == nil ? nil : { path.append(.trends) },
         openSteps: steps == nil ? nil : { path.append(.steps) },
         openSleep: sleep == nil ? nil : { path.append(.sleep) },
@@ -468,8 +468,10 @@ struct AssistantTab: View {
 
   // MARK: - Tiến bộ theo trạng thái (mock bản 10)
 
-  private var koaWeek: KoaWeek.State? {
-    KoaWeek.state(
+  /// Tập luyện ở "Kết quả" theo 7 ngày gần nhất, không theo tuần lịch (Kiệt 17/12). Tuần của Koa
+  /// (thưởng) vẫn theo tuần lịch ở phòng Koa / Hôm nay.
+  private var trainingWindow: KoaWeek.State? {
+    ProgressStatus.trainingWindow(
       today: flow.today.today, library: flow.today.library, trained: flow.today.trained,
       paused: services.koaPausedDay(userId: flow.today.userId, today: flow.today.today), walkOnly: KoaWeek.walkOnly(services.koaGainsHistory?.days))
   }
@@ -481,7 +483,7 @@ struct AssistantTab: View {
 
   private var progressResults: [ProgressStatus.Result]? {
     let goal = Double(StepsGoalStore(store: UserDefaultsStore(), userId: flow.today.userId).goal)
-    return progress?.results(training: ProgressStatus.training(koaWeek, today: flow.today.today), stepsGoal: goal)
+    return progress?.results(training: ProgressStatus.training(trainingWindow, today: flow.today.today), stepsGoal: goal)
   }
 
   private func attentionLine(_ results: [ProgressStatus.Result]) -> String? {
@@ -489,7 +491,7 @@ struct AssistantTab: View {
     return n > 0 ? String(localized: "ps.attentionCount \(n)") : nil
   }
 
-  /// "Tuần này": nhóm cần chú ý quan trọng nhất (luật, không AI).
+  /// "7 ngày qua" (trước 17/12: "Tuần này"): nhóm cần chú ý quan trọng nhất (luật, không AI).
   @ViewBuilder private func focusBlock(_ results: [ProgressStatus.Result]) -> some View {
     // Hụt nhất trước (cùng thứ tự với hàng Kết quả, Kiệt 11/12); có nhóm "Tốt" thì nói cả phần ổn.
     let focus = ProgressResultsList.sorted(results).filter { $0.level == .attention }.map(\.group)
@@ -510,7 +512,7 @@ struct AssistantTab: View {
       String(localized: "ps.focus.good")
     }
     VStack(alignment: .leading, spacing: 4) {
-      Text("ps.week").font(.system(size: 22, weight: .bold)).tracking(-0.3)
+      Text("ps.week").font(DS.TextStyle.sized(22, .bold)).tracking(-0.3)
         .accessibilityAddTraits(.isHeader)
       Text(verbatim: text)
         .font(DS.TextStyle.body)
@@ -588,7 +590,7 @@ struct AssistantTab: View {
 
   private func sectionTitle(_ key: LocalizedStringKey) -> some View {
     Text(key)
-      .font(.system(size: 20, weight: .bold)).tracking(-0.3)
+      .font(DS.TextStyle.sized(20, .bold)).tracking(-0.3)
       .foregroundStyle(DS.Color.foreground.swiftUI)
       .padding(.top, DS.Spacing.sm)
       .accessibilityAddTraits(.isHeader)

@@ -116,7 +116,7 @@ data fixes; it is not an MVP blocker. Workout duration / skip-history migrations
 | D9 | Remove calorie-pressure copy (`koa.say.overate`) and guilt nudges (dust) from Today / Koa | Contradicts "Koa does not punish" (V1 §3) and is built on incomplete food logs | Soften the copy | Koa never comments on overeating | — | Approved 04/12 |
 | D10 | Keep weight entry on Today (#1070) | Owner decision 03/12 | Remove weigh-in prompts (round-2 review) | Weight row stays in Your Day | — | Approved 03/12 |
 | D11 | Mascot economy (Gains, coins, shop) unchanged | Out of scope; V1 §1 still holds | Tie Koa states to coins | Koa states are not rewards | — | Unchanged |
-| D12 | Session duration / skip-history migration | Needed for real "short session" personalisation | — | Not built; needs owner approval (migration) | — | **Needs approval** |
+| D12 | Session duration / skip-history migration | Needed for real "short session" personalisation | — | `duration_sec` since 11/12; migration `20261218120000` adds `started_at` + `skipped_exercises`, written on finish. Applied to production 18/12; no suggestion logic uses the data yet | — | Approved and applied 18/12 |
 | D13 | Server deletion of `coach_memory` / `ai_conversations` | Users may want it; irreversible | Keep data | Not done | D6 | **Needs approval** |
 
 ## 9. Scope status
@@ -127,7 +127,7 @@ data fixes; it is not an MVP blocker. Workout duration / skip-history migrations
 | Prerequisite | E1–E3 data fixes before Today / Koa UI changes that show evidence |
 | Deferred | `TrainingPattern` UI; Koa Lab re-launch; multi-food offline logging; R7L dashboard |
 | Not planned | KoaBrief; ML; AI-generated copy; new AI SDK or backend service; new proactive card or carousel |
-| Needs future owner approval | D12, D13, any migration, deploy, server deletion, merge |
+| Needs future owner approval | D13, any other migration, deploy, server deletion, merge |
 
 ## 10. Milestones and acceptance
 

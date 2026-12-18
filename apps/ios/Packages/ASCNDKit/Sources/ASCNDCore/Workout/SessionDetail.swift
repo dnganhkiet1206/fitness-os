@@ -33,6 +33,11 @@ public struct SessionDetail: Sendable, Hashable {
     public let rpeSource: String
     public let warmup: Bool
     public let durationSec: Int?
+    /// Set technique (`drop`, `fst7`) written by the live session; `nil` for a plain set or an older row.
+    /// Kỹ thuật của set (Kiệt 16/12) — `nil` với set thường / hàng cũ.
+    public let technique: SetTechnique?
+    /// 1… for the drops after a working set; `nil` otherwise. Lần hạ thứ mấy.
+    public let dropStep: Int?
   }
 
   public struct Exercise: Sendable, Hashable {
@@ -42,8 +47,12 @@ public struct SessionDetail: Sendable, Hashable {
     public let name: String
     /// Mọi set của bài, theo thứ tự trong buổi (khởi động đánh dấu, không bỏ).
     public let sets: [SetLine]
-    /// Set đã làm (không khởi động) — số `sets` của thẻ chia sẻ.
+    /// Set đã làm (không khởi động, không tính lần hạ tạ) — số `sets` của thẻ chia sẻ.
     public let workingSets: Int
+    /// Number of drop steps logged after working sets. Số lần hạ tạ (drop set).
+    public let dropSets: Int
+    /// The exercise was trained FST-7 (any set tagged `fst7`). Bài tập theo FST-7.
+    public let usedFST7: Bool
     /// Set nặng nhất (tạ, rồi rep); `nil` khi bài chỉ có khởi động.
     public let topWeightKg: Double?
     public let topReps: Int?
@@ -98,7 +107,7 @@ extension SessionDetail {
       let line = SetLine(
         position: i + 1, weightKg: r.weight, reps: r.reps, rpe: r.rpe,
         rpeSource: r.rpeActual.map { $0 ? "actual" : "planned" } ?? "unknown",
-        warmup: r.warmup, durationSec: r.durationSec)
+        warmup: r.warmup, durationSec: r.durationSec, technique: r.technique, dropStep: r.dropStep)
       if groups[key] == nil {
         order.append(key)
         groups[key] = (r.exerciseId, name, [])
@@ -118,7 +127,10 @@ extension SessionDetail {
 
     exercises = order.map { key in
       let g = groups[key]!
-      let working = g.sets.filter { !$0.warmup }
+      // Lần hạ tạ cộng vào volume nhưng không phải set làm việc / set nặng nhất
+      // (cùng luật với kỷ lục và "lần trước").
+      let performed = g.sets.filter { !$0.warmup }
+      let working = performed.filter { $0.technique != .drop }
       // `payloadFromSession`: tạ lớn hơn, hoặc bằng tạ mà nhiều rep hơn.
       var top: (w: Double, r: Int)?
       for s in working {
@@ -129,9 +141,11 @@ extension SessionDetail {
           top = (w, r)
         }
       }
-      let volume = working.reduce(0.0) { $0 + ($1.weightKg ?? 0) * Double($1.reps ?? 0) }
+      let volume = performed.reduce(0.0) { $0 + ($1.weightKg ?? 0) * Double($1.reps ?? 0) }
       return Exercise(
-        key: key, exerciseId: g.id, name: g.name, sets: g.sets, workingSets: working.count, topWeightKg: top?.w,
+        key: key, exerciseId: g.id, name: g.name, sets: g.sets, workingSets: working.count,
+        dropSets: performed.count - working.count, usedFST7: g.sets.contains { $0.technique == .fst7 },
+        topWeightKg: top?.w,
         topReps: top?.r, volumeKg: FitnessCalc.jsRound(volume),
         record: recordByKey[PersonalRecords.exerciseKey(g.name)])
     }
@@ -163,6 +177,8 @@ extension SessionDetail {
     let rpeActual: Bool?
     let warmup: Bool
     let durationSec: Int?
+    let technique: SetTechnique?
+    let dropStep: Int?
     /// `Number(s.reps)` / `Number(s.restSeconds)` CHƯA làm tròn — phút tập
     /// của RN (`trainingMinutes`) tính trên số thô, không trên số đã làm tròn
     /// để hiện.
@@ -187,6 +203,8 @@ extension SessionDetail {
         rpeActual: r["rpe_actual"]?.boolValue,
         warmup: r["warmup"]?.boolValue == true,
         durationSec: PersonalRecords.jsNumber(r["durationSec"]).flatMap { $0 > 0 ? Int($0) : nil },
+        technique: r["technique"]?.stringValue.flatMap(SetTechnique.init(rawValue:)),
+        dropStep: PersonalRecords.jsNumber(r["dropStep"]).flatMap { $0 >= 1 ? Int($0) : nil },
         repsValue: PersonalRecords.jsNumber(r["reps"]),
         restValue: r["restSeconds"] == nil || r["restSeconds"] == .null
           ? nil : PersonalRecords.jsNumber(r["restSeconds"]))

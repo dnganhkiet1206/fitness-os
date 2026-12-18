@@ -37,7 +37,6 @@ struct WorkoutsHomeView: View {
   @State private var titleHeight: CGFloat = 0
 
   @Environment(AppServices.self) private var services
-  @Environment(\.dynamicTypeSize) private var typeSize
   @Environment(PerformanceNav.self) private var performanceNav: PerformanceNav?
   @State private var showsManualLog = false
   @State private var showsPicker = false
@@ -143,7 +142,7 @@ struct WorkoutsHomeView: View {
     } else {
       strip
     }
-    weekLegend
+    // ~~Chú giải bộ dấu~~ bỏ 17/12 (Kiệt, gọn màn) — chú giải đầy đủ ở Kế hoạch tuần, mở bằng dải hay dòng dưới.
     // Gợi ý dải tuần bấm được (Kiệt 29/11): dòng nhỏ dưới chú giải, bấm cũng mở Kế hoạch tuần.
     if flow.plan != nil {
       NavigationLink {
@@ -163,16 +162,6 @@ struct WorkoutsHomeView: View {
       .padding(.top, -DS.Spacing.xs)
       .accessibilityIdentifier("workoutshome.plan.hint")
     }
-  }
-
-  /// Chú giải bộ dấu của dải tuần (chủ dự án, 14/10: vòng nét đứt chưa có chú thích) — dùng chung với
-  /// Dinh dưỡng (`WeekMarkLegend`, 04/12).
-  private var weekLegend: some View {
-    WeekMarkLegend(
-      items: [
-        (.done, String(localized: "wp.status.done")), (.planned, String(localized: "wp.legend.planned")),
-        (.missed, String(localized: "wp.status.missed")), (.rest, String(localized: "wp.status.rest")),
-      ], tint: Self.accent)
   }
 
   /// Trạng thái ngày của kế hoạch → chấm của dải ngày chung.
@@ -267,7 +256,6 @@ struct WorkoutsHomeView: View {
     eyebrow: String, title: String?, highlighted: Bool = false, @ViewBuilder actions: () -> Actions
   ) -> some View {
     let lines = WorkoutHome.lines(planRows)
-    let sets = lines.reduce(0) { $0 + $1.sets }
     return VStack(alignment: .leading, spacing: DS.Spacing.sm) {
       VStack(alignment: .leading, spacing: 4) {
         HStack {
@@ -300,7 +288,9 @@ struct WorkoutsHomeView: View {
             .accessibilityAddTraits(.isHeader)
         }
         if !lines.isEmpty {
-          Text(String(localized: "wh.meta \(lines.count) \(sets) \(WorkoutHome.minutes(lines))"))
+          // 17/12 (Kiệt, gọn màn): ~~"4 bài · 8 set · ~15 phút"~~ chỉ còn số phút — danh sách bài ngay dưới
+          // đã có từng bài, số set và "+N bài nữa".
+          Text(String(localized: "today.minutes \(WorkoutHome.minutes(lines))"))
             .font(DS.TextStyle.number(13, .footnote))
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
         }
@@ -517,10 +507,6 @@ struct WorkoutsHomeView: View {
 
   // MARK: - Chữ
 
-  static func weekday(_ d: LocalDate) -> String {
-    d.calendarDate.formatted(Date.FormatStyle().weekday(.short).locale(.app))
-  }
-
   static func longWeekday(_ d: LocalDate) -> String {
     d.calendarDate.formatted(Date.FormatStyle().weekday(.wide).locale(.app))
   }
@@ -546,6 +532,7 @@ struct WorkoutsHomeView: View {
 /// - dưới là một hàng thẻ vuốt ngang (không lẻ ô, không cần nút mở rộng): nhóm có bài, nghỉ lâu nhất
 ///   trước, kèm "N ngày chưa tập"; nhóm chưa có bài nằm cuối, mờ.
 struct MuscleGrid: View {
+  @Environment(\.dynamicTypeSize) private var typeSize
   let library: ExerciseLibrary
   var insights: InsightBook?
   @Environment(\.locale) private var locale
@@ -566,10 +553,7 @@ struct MuscleGrid: View {
     let empty = MuscleGroup.tileOrder.filter { (counts[$0] ?? 0) == 0 }
     let chips = MuscleWeek.restFirst(filled, loads: loads) + empty
     VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-      Text(String(localized: "lib.byMuscle"))
-        .font(DS.TextStyle.headline)
-        .padding(.horizontal, 4)
-        .accessibilityAddTraits(.isHeader)
+      // ~~Tiêu đề "Theo nhóm cơ"~~ bỏ 17/12 (Kiệt, gọn màn): ngay dưới "Thư viện bài tập", hình cơ đã tự nói.
       map(loads, total: total)
       ScrollView(.horizontal, showsIndicators: false) {
         HStack(spacing: DS.Spacing.sm) {
@@ -614,16 +598,21 @@ struct MuscleGrid: View {
           .frame(maxWidth: .infinity)
         }
       }
-      HStack(spacing: 6) {
+      // Chữ lớn (AX): số set, số nhóm và chú giải Ít → Nhiều xếp dọc — cùng hàng thì "Nhiều" gãy dòng, chữ bị cắt.
+      let footer = typeSize.isAccessibilitySize
+        ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+        : AnyLayout(HStackLayout(spacing: 6))
+      footer {
         Text(String(localized: "lib.week.sets \(total)"))
           .font(DS.TextStyle.footnote.weight(.semibold).monospacedDigit())
           .foregroundStyle(DS.Color.foreground.swiftUI)
         Text(String(localized: "lib.week.groups \(trained)"))
           .font(DS.TextStyle.footnote.monospacedDigit())
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-        Spacer(minLength: 0)
+        if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
         legend
       }
+      .frame(maxWidth: .infinity, alignment: .leading)
     }
     .padding(DS.Spacing.md)
     .frame(maxWidth: .infinity)

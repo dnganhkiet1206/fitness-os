@@ -43,3 +43,6 @@ verify_jwt = false
 # app role is admin before touching storage — see `admin-art/index.ts`.
 [functions.admin-art]
 verify_jwt = false
+
+[functions.food-lookup]
+verify_jwt = false

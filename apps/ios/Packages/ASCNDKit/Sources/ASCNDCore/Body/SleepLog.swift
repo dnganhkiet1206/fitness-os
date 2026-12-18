@@ -259,6 +259,49 @@ public enum SleepLog {
     return (clockOf(median(beds)), clockOf(median(wakes)))
   }
 
+  // MARK: - "Ngủ như hôm qua" và lịch ngủ (Kiệt 16/12)
+
+  /// The previous night before `today`: the main (longest valid) sleep of the most recent day
+  /// before `today` that has one, as local clocks. `nil` when no earlier night is logged.
+  ///
+  /// Đêm trước của "đêm qua": giấc dài nhất của ngày gần nhất trước `today` có ghi (thường là
+  /// hôm qua; hôm qua không ghi thì lấy đêm gần nhất trước đó) — cho nút "Ngủ như hôm qua".
+  public static func previousNight(
+    _ rows: [JSONValue], before today: LocalDate, in tz: TimeZone
+  ) -> (bed: Clock, wake: Clock)? {
+    var best: (day: LocalDate, minutes: Int, bed: Int64, wake: Int64)?
+    for r in rows {
+      guard let b = millis(r["bedtime"]), let w = millis(r["waketime"]), w > b else { continue }
+      let minutes = Int((w - b) / 60_000)
+      guard !durationBad(minutes) else { continue }
+      let day = LocalDate(EpochMillis(w), in: tz)
+      guard day < today else { continue }
+      if let cur = best, cur.day > day || (cur.day == day && cur.minutes >= minutes) { continue }
+      best = (day, minutes, b, w)
+    }
+    return best.map { (clock(EpochMillis($0.bed), in: tz), clock(EpochMillis($0.wake), in: tz)) }
+  }
+
+  /// The user's own sleep schedule from the profile (`sleep_target_bedtime` /
+  /// `sleep_target_waketime`), only when they saved at least one of them themselves
+  /// (`*_set`); the columns hold 23:00 / 07:00 defaults otherwise.
+  ///
+  /// Lịch ngủ người dùng tự đặt trong hồ sơ — cột mặc định 23:00 / 07:00 không tính.
+  public static func schedule(_ profile: Profile?) -> (bed: Clock, wake: Clock)? {
+    guard let profile, profile.sleepTargetBedtimeSet == true || profile.sleepTargetWaketimeSet == true,
+      let bed = clock(text: profile.sleepTargetBedtime), let wake = clock(text: profile.sleepTargetWaketime)
+    else { return nil }
+    return (bed, wake)
+  }
+
+  /// "HH:mm" hoặc "HH:mm:ss" → giờ; sai dạng → `nil`.
+  public static func clock(text: String?) -> Clock? {
+    guard let parts = text?.split(separator: ":"), parts.count >= 2,
+      let h = Int(parts[0]), let m = Int(parts[1]), (0..<24).contains(h), (0..<60).contains(m)
+    else { return nil }
+    return Clock(hour: h, minute: m)
+  }
+
   /// Ô giai đoạn điền sẵn từ Health (`String(healthStages[f])`), trống khi không có.
   public static func prefill(_ stages: [String: Double]) -> [String] {
     stageColumns.map { f in stages[f].map(Units.text) ?? "" }
@@ -375,6 +418,9 @@ public final class SleepLogger {
   public private(set) var done = false
   /// Giờ ngủ / dậy quen (`loadUsual`); `nil` → chưa đủ đêm, dùng 23:00–7:00.
   public private(set) var usual: (bed: SleepLog.Clock, wake: SleepLog.Clock)?
+  /// The night before last night (`loadUsual`), for "sleep like yesterday"; `nil` when none.
+  /// Đêm trước đó (`loadUsual`) — nút "Ngủ như hôm qua".
+  public private(set) var previousNight: (bed: SleepLog.Clock, wake: SleepLog.Clock)?
 
   @ObservationIgnored private let store: any RowStore
   @ObservationIgnored private let outbox: (any PlanWriteStore)?
@@ -431,6 +477,7 @@ public final class SleepLogger {
     let rows = try? await store.select(SleepLog.recentQuery(userId: userId))
     guard !closed else { return }
     usual = rows.flatMap { SleepLog.usual($0, in: timeZone) }
+    previousNight = rows.flatMap { SleepLog.previousNight($0, before: today, in: timeZone) }
   }
 
   /// Giờ quen để ghi nhanh (mặc định 23:00–7:00 khi chưa đủ đêm).

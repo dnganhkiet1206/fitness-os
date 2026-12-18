@@ -38,7 +38,8 @@ struct RemoteWriterClassifyTests {
   /// Kiệt 11/12: production chưa có `session_rpe_source` → buổi tập gửi lại không có cột ấy,
   /// không vào `dead`. Chỉ lỗi "thiếu cột" nhắc đúng cột trong danh sách mới được gửi lại.
   @Test func missingUndeployedColumnIsDroppedAndRetried() async throws {
-    // 14/12: hai cột đã lên production, danh sách thật rỗng — thử cơ chế bằng danh sách riêng.
+    // 14/12: hai cột đã lên production — thử cơ chế bằng danh sách riêng.
+    // 18/12: hai cột D12 (`20261218120000`) đã áp production cùng ngày — danh sách thật rỗng lại.
     #expect(SupabaseRemoteWriter.undeployedColumns.isEmpty)
     let undeployed: [String: Set<String>] = ["workout_sessions": ["session_rpe_source", "duration_sec"]]
     let cols = undeployed["workout_sessions"] ?? []

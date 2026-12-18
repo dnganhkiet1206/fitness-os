@@ -38,12 +38,24 @@ public enum SessionLoad {
     return r * reps
   }
 
+  /// Whether a session row's `session_rpe` is effort the athlete actually
+  /// reported (`actual` set RPE or a `self_reported` session rating), as
+  /// opposed to a `planned` target or an unknown legacy value. This is the
+  /// single provenance predicate: any consumer that treats `session_rpe` as
+  /// perceived effort must gate on it (WRK-01).
+  ///
+  /// `planned` là RPE mục tiêu tự sinh, hàng cũ thiếu nguồn là chưa xác minh —
+  /// cả hai đều không phải cảm nhận người dùng báo, không bao giờ được nâng
+  /// cấp lặng lẽ thành feedback thật.
+  public static func isReportedEffort(_ session: JSONValue) -> Bool {
+    guard let source = session["session_rpe_source"]?.stringValue else { return false }
+    return source == "actual" || source == "self_reported"
+  }
+
   public static func load(_ session: JSONValue) -> Double? {
     // Older rows and planned RPE are not perceived effort. Exclude them rather
     // than pretending a target value was reported by the athlete.
-    guard let source = session["session_rpe_source"]?.stringValue,
-      source == "actual" || source == "self_reported"
-    else { return nil }
+    guard isReportedEffort(session) else { return nil }
     return load(rpe: session["session_rpe"], sets: session["sets"])
   }
 

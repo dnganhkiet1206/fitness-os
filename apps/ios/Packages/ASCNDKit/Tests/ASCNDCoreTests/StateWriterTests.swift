@@ -1,5 +1,6 @@
 @testable import ASCNDCore
 import Foundation
+import Observation
 import Testing
 
 /// Lớp Trạng thái #161 — đúng các ca vế 3 của `tools/offline-class.mjs` RN:
@@ -281,5 +282,26 @@ struct StateWriterTests {
     #expect(!w.remove(key: "a"))
     #expect(w.pendingKeys == ["b"])
     #expect(store.snapshot.map(\.key) == ["b"])
+  }
+
+  /// Kiệt 18/12 ("tích phản hồi chậm"): view đọc `pending` phải được báo ngay khi một ý đổi, không đợi
+  /// lượt gửi xong rồi danh sách đọc lại.
+  @Test func pendingIsObservedRightAway() async {
+    let env = Env()
+    let server = FakeServer()
+    server.holding = true
+    let w = make(env)
+    final class Flag: @unchecked Sendable { var value = false }
+    let changed = Flag()
+    withObservationTracking {
+      _ = w.pending("supplement:taken:a:2026-12-18")
+    } onChange: {
+      changed.value = true
+    }
+    w.set(key: "supplement:taken:a:2026-12-18", value: true, server: false) { try await server.send($0) }
+    #expect(changed.value, "ô tick đổi ngay lúc chạm")
+    #expect(w.pending("supplement:taken:a:2026-12-18") == true)
+    server.release()
+    await drain()
   }
 }

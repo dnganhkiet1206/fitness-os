@@ -37,6 +37,27 @@ private actor Cache: HistoryCache {
 }
 
 struct SessionDetailTests {
+  /// Drop set / FST-7 (Kiệt 16/12): lần hạ tạ có nhãn và vào volume, nhưng không phải set làm
+  /// việc hay set nặng nhất; bài có set `fst7` được đánh dấu. Hàng cũ không có khoá vẫn đọc như cũ.
+  @Test func labelsDropSetsAndFST7() {
+    let sets = """
+      [{"exerciseId":"e-curl","exerciseName":"Curl","weight":20,"reps":10,"technique":"fst7"},
+       {"exerciseId":"e-curl","exerciseName":"Curl","weight":20,"reps":8,"technique":"fst7"},
+       {"exerciseId":"e-curl","exerciseName":"Curl","weight":15,"reps":12,"technique":"drop","dropStep":1},
+       {"exerciseId":"e-curl","exerciseName":"Curl","weight":10,"reps":15,"technique":"drop","dropStep":2},
+       {"exerciseId":"e-row","exerciseName":"Row","weight":50,"reps":10}]
+      """
+    let d = SessionDetail(entry(row("s9", "2026-12-16T07:00:00Z", sets: sets)), history: [])
+    let curl = d.exercises[0]
+    #expect(curl.usedFST7 && curl.workingSets == 2 && curl.dropSets == 2)
+    #expect(curl.sets.map(\.technique) == [.fst7, .fst7, .drop, .drop])
+    #expect(curl.sets.map(\.dropStep) == [nil, nil, 1, 2])
+    #expect(curl.topWeightKg == 20 && curl.topReps == 10)
+    #expect(curl.volumeKg == 20 * 10 + 20 * 8 + 15 * 12 + 10 * 15)
+    let rowEx = d.exercises[1]
+    #expect(!rowEx.usedFST7 && rowEx.dropSets == 0 && rowEx.sets[0].technique == nil)
+  }
+
   /// Bài theo thứ tự xuất hiện, khoá id hoặc tên; khởi động hiện nhưng không
   /// vào set đã làm / set nặng nhất / volume; set giữ đếm riêng.
   @Test func groupsExercisesLikeTheShareCard() {

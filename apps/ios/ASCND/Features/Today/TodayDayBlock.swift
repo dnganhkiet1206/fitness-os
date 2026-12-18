@@ -70,14 +70,11 @@ struct TodayDayBlock: View {
   @ScaledMetric(relativeTo: .caption) private var pt12: CGFloat = 12
   @ScaledMetric(relativeTo: .footnote) private var pt13: CGFloat = 13
   @ScaledMetric(relativeTo: .subheadline) private var pt14: CGFloat = 14
-  @ScaledMetric(relativeTo: .subheadline) private var pt15: CGFloat = 15
   @ScaledMetric(relativeTo: .body) private var pt17: CGFloat = 17
   @Environment(\.colorScheme) private var scheme
   @Environment(AppServices.self) private var services: AppServices?
   /// Được khen hôm nay chưa (khen một lần mỗi ngày, `allowPraise`).
   @State private var praiseAllowed = false
-  /// Nhãn "Next" và viền của ống kế tiếp là MỘT vật trượt giữa các ống.
-  @Namespace private var nextSpace
 
   /// Hành động một lần (mừng rỡ) đè lên nét mặt của ngày, rồi tự trả về.
   @State private var oneShot: KoaEmotion.Emotion?
@@ -270,16 +267,9 @@ struct TodayDayBlock: View {
           .font(.system(size: nameSize, weight: .semibold))
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
         VStack(alignment: .leading, spacing: 4) {
-          ViewThatFits(in: .horizontal) {
-            HStack(spacing: 8) {
-              tierTitle(title)
-              KoaTierPips(tier: tier)
-            }
-            VStack(alignment: .leading, spacing: 4) {
-              tierTitle(title, oneLine: false)
-              KoaTierPips(tier: tier)
-            }
-          }
+          // 17/12 (Kiệt, gọn màn): bỏ vạch bậc cạnh tên hạng — thanh + "còn N tới …" ngay dưới đã nói
+          // cùng điều (vạch bậc vẫn ở phòng Koa).
+          tierTitle(title)
           KoaTierBar(tier: tier)
           Text(KoaTierText.toNext(tier, lang: lang))
             .font(DS.TextStyle.footnote)
@@ -303,12 +293,12 @@ struct TodayDayBlock: View {
 
   private var gainsPending: Bool { services.map { $0.koaGainsNow?.userId != room.userId } ?? false }
 
-  /// Một dòng thì giữ nguyên bề ngang (để `ViewThatFits` biết có vừa cạnh vạch bậc không); chật thì xuống dòng.
-  private func tierTitle(_ title: String, oneLine: Bool = true) -> some View {
+  /// Tên hạng · Gains; chật thì xuống dòng.
+  private func tierTitle(_ title: String) -> some View {
     Text(title)
       .font(DS.TextStyle.headline)
       .foregroundStyle(DS.Color.foreground.swiftUI)
-      .fixedSize(horizontal: oneLine, vertical: !oneLine)
+      .fixedSize(horizontal: false, vertical: true)
   }
 
   // MARK: - Koa theo lịch (đợt 2)

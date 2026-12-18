@@ -47,7 +47,7 @@ struct ProgressHero: View {
           .modifier(ZoomSource(id: "ps.\(g.rawValue)", space: zoom))
           .opacity(shown || reduceMotion ? 1 : 0)
           .animation(Self.entrance(step, reduceMotion: reduceMotion), value: shown)
-          .accessibilityLabel(Text(verbatim: "\(ProgressStyle.name(g)): \(ProgressStyle.word(level))"))
+          .accessibilityLabel(Text(verbatim: "\(ProgressStyle.name(g)): \(r.map(ProgressStyle.word) ?? ProgressStyle.word(level))"))
           .accessibilityIdentifier("progress.segment.\(g.rawValue)")
           .accessibilitySortPriority(Double(Self.climb.count - step))
         }
@@ -75,11 +75,6 @@ struct ProgressHero: View {
   static func anchor(_ g: ProgressStatus.Group) -> UnitPoint {
     let c = iconCenter(g)
     return UnitPoint(x: (c.x - frame.minX) / frame.width, y: (c.y - frame.minY) / frame.height)
-  }
-
-  /// "Tập luyện: cần chú ý. Vận động: tốt. …"
-  static func spoken(_ results: [ProgressStatus.Result]) -> String {
-    results.map { "\(ProgressStyle.name($0.group)): \(ProgressStyle.word($0))" }.joined(separator: ". ")
   }
 
   // MARK: - Hình

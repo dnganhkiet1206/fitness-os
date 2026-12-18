@@ -159,6 +159,15 @@ struct AdminUserAIScreen: View {
   @Environment(AppServices.self) private var services
   @State private var book: AdminOpsBook?
   @State private var refundTarget: AdminAIOperation?
+  /// Phạm vi đang chờ nhập lý do để reset lượt hôm nay.
+  @State private var resetTarget: ResetScope?
+
+  /// One feature, or every feature (`kind == nil`).
+  struct ResetScope: Identifiable {
+    let kind: String?
+    let calls: Int
+    var id: String { kind ?? "*" }
+  }
 
   /// Hộp báo UIKit, hiện ngay khi gán (xem `ConfirmAlert`).
   private var message: String? {
@@ -189,6 +198,24 @@ struct AdminUserAIScreen: View {
         confirmTitle: String(localized: "admin.ops.refund")
       ) { reason, _ in Task { await runRefund(op, reason: reason) } }
     }
+    .sheet(item: $resetTarget) { scope in
+      ModerationReasonSheet(
+        title: scope.kind == nil
+          ? String(localized: "admin.ops.reset.all")
+          : String(localized: "admin.ops.reset.one \(scope.kind ?? "")"),
+        message: String(localized: "admin.ops.reset.body \(scope.calls)"),
+        requiresReason: true,
+        confirmTitle: String(localized: "admin.ops.reset.confirm")
+      ) { reason, _ in Task { await runReset(scope, reason: reason) } }
+    }
+  }
+
+  /// Ngày UTC hôm nay dạng `yyyy-MM-dd`, đúng dạng `ai_usage.day` (server đếm theo UTC).
+  static func utcToday(_ now: Date = .now) -> String {
+    let f = ISO8601DateFormatter()
+    f.formatOptions = [.withFullDate]
+    f.timeZone = TimeZone(identifier: "UTC")
+    return f.string(from: now)
   }
 
   @ViewBuilder private func content(_ book: AdminOpsBook) -> some View {
@@ -258,6 +285,7 @@ struct AdminUserAIScreen: View {
       } header: {
         Text("admin.ops.account.usage")
       }
+      resetSection(book: book)
       Section {
         if a.operations.isEmpty {
           Text("admin.ops.account.nooperations").foregroundStyle(DS.Color.mutedForeground.swiftUI)
@@ -268,6 +296,66 @@ struct AdminUserAIScreen: View {
       }
     }
     .refreshable { await book.loadAccount(id: userId) }
+  }
+
+  /// Lượt hôm nay theo tính năng, mỗi dòng một nút reset; cuối là reset tất cả (Kiệt 16/12/2026).
+  @ViewBuilder private func resetSection(book: AdminOpsBook) -> some View {
+    let today = book.todayUsage(today: Self.utcToday())
+    Section {
+      if today.isEmpty {
+        Text("admin.ops.reset.none").foregroundStyle(DS.Color.mutedForeground.swiftUI)
+      }
+      ForEach(today, id: \.self) { u in
+        HStack(spacing: DS.Spacing.sm) {
+          VStack(alignment: .leading, spacing: 2) {
+            Text(verbatim: u.kind).font(DS.TextStyle.headline)
+            Text("admin.ops.reset.calls \(u.calls)")
+              .font(DS.TextStyle.footnote)
+              .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+              .monospacedDigit()
+          }
+          Spacer(minLength: 0)
+          Button {
+            resetTarget = ResetScope(kind: u.kind, calls: u.calls)
+          } label: {
+            Text("admin.ops.reset.button").font(DS.TextStyle.footnote.weight(.semibold))
+          }
+          .buttonStyle(.bordered)
+          .controlSize(.small)
+          .disabled(book.resetting)
+        }
+        .padding(.vertical, DS.Spacing.xs)
+      }
+      if today.count > 1 {
+        Button {
+          resetTarget = ResetScope(kind: nil, calls: today.reduce(0) { $0 + $1.calls })
+        } label: {
+          Label(String(localized: "admin.ops.reset.all"), systemImage: "arrow.counterclockwise")
+        }
+        .disabled(book.resetting)
+      }
+    } header: {
+      Text("admin.ops.reset.header")
+    } footer: {
+      Text("admin.ops.reset.footer")
+    }
+  }
+
+  private func runReset(_ scope: ResetScope, reason: String) async {
+    guard let book else { return }
+    switch await book.resetUsage(kind: scope.kind, reason: reason) {
+    case .success(let r):
+      message =
+        r.nothingToReset
+        ? String(localized: "admin.ops.reset.nothing")
+        : String(localized: "admin.ops.reset.done \(r.callsReset)")
+    case .failure(.server(code: "22023")):
+      message = String(localized: "admin.ops.refund.short")
+    case .failure(.server(code: "54000")):
+      message = String(localized: "admin.ops.reset.limit")
+    case .failure(let f):
+      message = ModerationFailureText.text(f)
+    }
   }
 
   private func operationRow(_ op: AdminAIOperation, book: AdminOpsBook) -> some View {

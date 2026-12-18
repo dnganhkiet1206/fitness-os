@@ -18,8 +18,14 @@ public struct RecordSet: Sendable, Hashable {
   public let reps: Int
   public let warmup: Bool
   public let durationSec: Int?
+  /// Drop set / FST-7 (`SetTechniques`); `nil` = set thường.
+  public let technique: SetTechnique?
 
-  public init(exerciseName: String, weightKg: Double, reps: Int, warmup: Bool = false, durationSec: Int? = nil) {
+  public init(
+    exerciseName: String, weightKg: Double, reps: Int, warmup: Bool = false, durationSec: Int? = nil,
+    technique: SetTechnique? = nil
+  ) {
+    self.technique = technique
     self.exerciseName = exerciseName
     self.weightKg = weightKg
     self.reps = reps
@@ -57,9 +63,10 @@ extension PersonalRecords {
     name.lowercased().split(whereSeparator: \.isWhitespace).joined(separator: " ")
   }
 
-  /// `counts`: không khởi động, reps ≥ 1, tạ hữu hạn ≥ 0.
+  /// `counts`: không khởi động, reps ≥ 1, tạ hữu hạn ≥ 0. Lần hạ tạ của drop
+  /// set không phải kỷ lục (16/12): làm khi đã kiệt ở mức tạ thấp hơn.
   static func counts(_ s: RecordSet) -> Bool {
-    !s.warmup && s.reps >= 1 && s.weightKg.isFinite && s.weightKg >= 0
+    !s.warmup && s.technique != .drop && s.reps >= 1 && s.weightKg.isFinite && s.weightKg >= 0
   }
 
   /// `bestsFrom`: gộp mọi set vào bảng tốt-nhất-theo-bài; `into` để gộp thêm
@@ -143,7 +150,8 @@ extension PersonalRecords {
       guard reps != nil || duration != nil else { return nil }
       return RecordSet(
         exerciseName: name, weightKg: weight, reps: reps.map { Int($0) } ?? 0,
-        warmup: r["warmup"]?.boolValue == true, durationSec: duration.map { Int($0) })
+        warmup: r["warmup"]?.boolValue == true, durationSec: duration.map { Int($0) },
+        technique: r["technique"]?.stringValue.flatMap(SetTechnique.init(rawValue:)))
     }
   }
 
@@ -166,7 +174,9 @@ extension WorkoutSessionRecord {
   /// Các set của buổi dưới dạng so kỷ lục — GIỮ cờ khởi động.
   public var recordSets: [RecordSet] {
     sets.map {
-      RecordSet(exerciseName: $0.exerciseName, weightKg: $0.weightKg, reps: $0.reps, warmup: $0.warmup, durationSec: $0.durationSec)
+      RecordSet(
+        exerciseName: $0.exerciseName, weightKg: $0.weightKg, reps: $0.reps, warmup: $0.warmup,
+        durationSec: $0.durationSec, technique: $0.technique)
     }
   }
 }

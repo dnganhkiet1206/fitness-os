@@ -137,37 +137,59 @@ struct RpeSheet: View {
     .accessibilityLabel(Text(String(localized: "rpe.sheet.a11y \(v) \(meaning(v))")))
   }
 
-  /// Bảng mục tiêu ↔ thực tế từng set của bài.
+  /// Một bảng gọn cho từng set của bài (Kiệt 17/12: gộp, bớt chữ): rep đã làm / mục tiêu
+  /// (đỏ khi hụt) và RPE — số đậm là RPE tự chấm, số mờ là mục tiêu. Không đoán RPE từ rep.
   private var comparison: some View {
-    VStack(spacing: 0) {
-      HStack {
-        Text(String(localized: "ws.edit.col.set")).frame(width: 44, alignment: .leading)
-        Text(String(localized: "rpe.sheet.col.target")).frame(maxWidth: .infinity, alignment: .leading)
-        Text(String(localized: "rpe.sheet.col.actual")).frame(maxWidth: .infinity, alignment: .leading)
-      }
-      .font(DS.TextStyle.footnote.weight(.semibold))
-      .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-      .padding(.horizontal, DS.Spacing.md)
-      .padding(.vertical, DS.Spacing.sm)
-      ForEach(Array(groupRows.enumerated()), id: \.element.key) { i, r in
-        Divider().opacity(0.5)
+    VStack(alignment: .leading, spacing: DS.Spacing.xs) {
+      VStack(spacing: 0) {
         HStack {
-          Text(verbatim: "\(i + 1)")
-            .fontWeight(r.key == key ? .bold : .regular)
-            .frame(width: 44, alignment: .leading)
-          Text(verbatim: "\(WorkoutDay.targetRpe(r, controller.progress))")
-            .frame(maxWidth: .infinity, alignment: .leading)
-          Text(verbatim: actual(r).map(String.init) ?? "–")
-            .foregroundStyle(actual(r) == nil ? DS.Color.mutedForeground.swiftUI : DS.Color.foreground.swiftUI)
-            .frame(maxWidth: .infinity, alignment: .leading)
+          Text(String(localized: "ws.edit.col.set")).frame(width: 44, alignment: .leading)
+          Text(String(localized: "rpe.sheet.col.reps")).frame(maxWidth: .infinity, alignment: .leading)
+          Text(String(localized: "rpe.sheet.col.rpe")).frame(width: 56, alignment: .trailing)
         }
-        .font(DS.TextStyle.mono(.body))
+        .font(DS.TextStyle.footnote.weight(.semibold))
+        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
         .padding(.horizontal, DS.Spacing.md)
-        .frame(minHeight: 40)
-        .accessibilityElement(children: .combine)
+        .padding(.vertical, DS.Spacing.sm)
+        ForEach(Array(groupRows.enumerated()), id: \.element.key) { i, r in
+          Divider().opacity(0.5)
+          HStack {
+            Text(verbatim: "\(i + 1)")
+              .fontWeight(r.key == key ? .bold : .regular)
+              .frame(width: 44, alignment: .leading)
+            repsCell(r).frame(maxWidth: .infinity, alignment: .leading)
+            Text(verbatim: "\(actual(r) ?? WorkoutDay.targetRpe(r, controller.progress))")
+              .fontWeight(actual(r) == nil ? .regular : .bold)
+              .foregroundStyle(actual(r) == nil ? DS.Color.mutedForeground.swiftUI : DS.Color.foreground.swiftUI)
+              .frame(width: 56, alignment: .trailing)
+          }
+          .font(DS.TextStyle.mono(.body))
+          .padding(.horizontal, DS.Spacing.md)
+          .frame(minHeight: 40)
+          .accessibilityElement(children: .combine)
+        }
       }
+      .todayCard()
+      Text(String(localized: "rpe.sheet.legend"))
+        .font(DS.TextStyle.caption)
+        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
     }
-    .todayCard()
+  }
+
+  /// "8/10" sau khi tập (đỏ khi hụt mục tiêu), "–/10" khi chưa tập.
+  @ViewBuilder private func repsCell(_ r: PlannedSet) -> some View {
+    let p = controller.performed(r)
+    if let d = p.durationSec {
+      Text(verbatim: isDone(r) ? "\(d)s" : "–")
+        .foregroundStyle(isDone(r) ? DS.Color.foreground.swiftUI : DS.Color.mutedForeground.swiftUI)
+    } else if isDone(r) {
+      let short = r.reps > 0 && p.reps < r.reps
+      Text(verbatim: r.reps > 0 ? "\(p.reps)/\(r.reps)" : "\(p.reps)")
+        .foregroundStyle(short ? DS.Color.destructive.swiftUI : DS.Color.foreground.swiftUI)
+    } else {
+      Text(verbatim: r.reps > 0 ? "–/\(r.reps)" : "–")
+        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+    }
   }
 
   /// Set chưa tập → mục tiêu; set đã tập → thực tế (đã lưu thì ghi lại buổi).

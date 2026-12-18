@@ -187,7 +187,9 @@ struct NutritionTodayCard: View {
           .font(.system(.title3, design: .rounded).weight(.semibold).monospacedDigit())
           .foregroundStyle(tile.overHard ? DS.Color.readinessRed.swiftUI : DS.Color.foreground.swiftUI)
           .contentTransition(.numericText(countsDown: showLeft))
-        Text(verbatim: showLeft ? "g \(wordText(tile.word))" : "/\(Units.display(tile.target, locale: .app))g")
+        // 17/12 (Kiệt, gọn màn): "còn lại" đã nói một lần ở vòng calo — ô macro chỉ ghi chữ khi đã đủ / vượt.
+        Text(verbatim: showLeft
+          ? (tile.word == .left ? "g" : "g \(wordText(tile.word))") : "/\(Units.display(tile.target, locale: .app))g")
           .font(DS.TextStyle.caption.monospacedDigit())
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
           .transition(.blurReplace)
@@ -353,7 +355,8 @@ struct NutritionTodayCard: View {
       }
     }
 
-    /// `MACRO_TINT`: màu ở icon và thanh, không ở nền ô.
+    /// `MACRO_TINT`: màu của từng macro (đạm hồng, tinh bột cam, béo vàng, xơ xanh lá) — dùng ở
+    /// màn sửa thực phẩm (18/12: đem lại sau đợt dọn code chết vì nay có chỗ gọi).
     var tint: Color {
       switch self {
       case .protein: DS.Color.metricRose.swiftUI
@@ -371,16 +374,6 @@ struct NutritionTodayCard: View {
       case .carbs: "🍚"
       case .fat: "🥑"
       case .fiber: "🥦"
-      }
-    }
-
-    var icon: String {
-      switch self {
-      // 19/10: giọt nước cho béo / cá cho đạm gây hiểu nhầm.
-      case .protein: "dumbbell.fill"
-      case .carbs: "laurel.leading"
-      case .fat: "flame.fill"
-      case .fiber: "leaf.fill"
       }
     }
   }

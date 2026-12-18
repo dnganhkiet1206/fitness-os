@@ -20,6 +20,9 @@ struct TodayDayCard: View {
     let detail: String
     /// Apple Health điền (chỉ giấc ngủ).
     var auto = false
+    /// Đã ghi nhưng chưa tới mục tiêu ngày (chỉ Nước): huy hiệu "Đã ghi", không phải "Đã xong"
+    /// (Kiệt 17/12: "đã xong chỉ dành cho việc đã hoàn thành mục tiêu").
+    var belowGoal = false
     var id: DayCheckIn.Item { item }
   }
 
@@ -237,10 +240,12 @@ struct TodayDayCard: View {
     .accessibilityIdentifier(id)
   }
 
-  /// "✓ Đã xong" · "◌ Chưa ghi" · "Nghỉ" · "Apple Health".
+  /// "✓ Đã xong" · "✓ Đã ghi" (chưa tới mục tiêu) · "◌ Chưa ghi" · "Nghỉ" · "Apple Health".
   private func status(_ t: Tile) -> some View {
     HStack(spacing: 5) {
       switch t.state {
+      case .done where t.belowGoal:
+        Image(systemName: "checkmark.circle").foregroundStyle(DS.Color.mutedForeground.swiftUI)
       case .done:
         Image(systemName: "checkmark.circle.fill")
           .foregroundStyle(.white, DS.Color.readinessGreen.swiftUI)
@@ -250,7 +255,7 @@ struct TodayDayCard: View {
         Image(systemName: "moon.zzz.fill").foregroundStyle(DS.Color.mutedForeground.swiftUI)
       }
       Text(verbatim: (Self.badgeText(t) ?? "").prefix(1).uppercased() + (Self.badgeText(t) ?? "").dropFirst())
-        .foregroundStyle(t.state == .done ? DS.Color.readinessGreen.swiftUI : DS.Color.mutedForeground.swiftUI)
+        .foregroundStyle(t.state == .done && !t.belowGoal ? DS.Color.readinessGreen.swiftUI : DS.Color.mutedForeground.swiftUI)
     }
     .font(.system(size: pt14, weight: .semibold))
     .accessibilityHidden(true)
@@ -324,15 +329,6 @@ struct TodayDayCard: View {
     }
   }
 
-  static func glyph(_ i: DayCheckIn.Item) -> String {
-    switch i {
-    case .sleep: "moon.fill"
-    case .meal: "fork.knife"
-    case .water: "drop.fill"
-    case .workout: "dumbbell.fill"
-    }
-  }
-
   static func color(_ i: DayCheckIn.Item) -> Color {
     switch i {
     case .sleep: DS.Color.metricPurple.swiftUI
@@ -344,6 +340,7 @@ struct TodayDayCard: View {
 
   static func badgeText(_ t: Tile) -> String? {
     switch t.state {
+    case .done where t.belowGoal: String(localized: "day.tile.logged")
     case .done: t.auto ? String(localized: "day.tile.auto") : String(localized: "today.tube.done")
     case .todo: String(localized: "day.tile.todo")
     case .rest: String(localized: "day.tile.rest")

@@ -297,6 +297,8 @@ public struct SupabaseRemoteWriter: RemoteWriter {
   /// lần không có các cột ấy — buổi vẫn lên, chỉ mất nhãn nguồn RPE (đọc coi là `unknown`).
   /// 14/12: `session_rpe_source` và `duration_sec` đã lên production (đọc lại
   /// information_schema), nên danh sách rỗng; cơ chế giữ cho migration sau.
+  /// 18/12: `started_at`, `skipped_exercises` (migration `20261218120000`, D12) đã áp production
+  /// cùng ngày (information_schema xác nhận) — danh sách lại rỗng.
   static let undeployedColumns: [String: Set<String>] = [:]
 
   /// Lỗi "không có cột" nhắc tới một trong `columns`.

@@ -33,6 +33,7 @@ struct NutritionTab: View {
   @State private var calorieGoals: SmartGoalsBook?
   /// Calo theo ngày cho chấm "đã ghi" của dải ngày (13/11, dải ngày chung).
   @State private var week: NutritionInsightsBook?
+  /// Chữ lớn (AX): tiêu đề "Bữa ăn hôm nay" và nút "Ăn như hôm qua" xếp hai dòng.
   @Environment(\.dynamicTypeSize) private var typeSize
   @Environment(\.scenePhase) private var scenePhase
   /// Trang này đang hiện trong Performance: chuyển từ Tập luyện sang thì đọc lại như lúc đổi tab.
@@ -189,7 +190,10 @@ struct NutritionTab: View {
     if let today { NutritionTodayCard(book: today) }
     // Gợi ý chỉnh calo ở ngay chỗ mục tiêu hiện (09/11, mock ①): chỉ khi ăn sát
     // mục tiêu mà cân vẫn lệch, và chưa "Để sau".
-    if let calorieGoals { CalorieHintRow(book: calorieGoals) }
+    if let calorieGoals {
+      LowIntakeRow(book: calorieGoals)
+      CalorieHintRow(book: calorieGoals)
+    }
     if let userId {
       MealLogBar(userId: userId) { Task { await reload() } }
     }
@@ -198,7 +202,11 @@ struct NutritionTab: View {
     // của khung ấy khi chưa có kế hoạch. Danh sách "Ghi nhanh bữa quen" riêng đã bỏ; "Ăn như hôm qua"
     // thành nút nhỏ cạnh tiêu đề.
     if let meals {
-      HStack(alignment: .lastTextBaseline, spacing: DS.Spacing.sm) {
+      // Chữ lớn (AX): tiêu đề + nút "Ăn như hôm qua" xếp hai dòng — cùng hàng thì nút bị cắt "Ăn như hô…".
+      let header = typeSize.isAccessibilitySize
+        ? AnyLayout(VStackLayout(alignment: .leading, spacing: DS.Spacing.xs))
+        : AnyLayout(HStackLayout(alignment: .lastTextBaseline, spacing: DS.Spacing.sm))
+      header {
         sectionTitle(String(localized: "nc.meals"))
         if let userId { EatLikeYesterdayButton(userId: userId) { Task { await reload() } } }
       }
@@ -282,11 +290,8 @@ struct NutritionTab: View {
     .buttonStyle(.plain)
     .accessibilityHint(Text("nutrition.plan.open"))
     .accessibilityIdentifier("nutrition.week")
-    WeekMarkLegend(
-      items: [
-        (.done, String(localized: "nutrition.legend.logged")), (.planned, String(localized: "nutrition.legend.planned")),
-        (.missed, String(localized: "nutrition.legend.missed")),
-      ], tint: accent)
+    // ~~Chú giải bộ dấu (04/12)~~ bỏ 17/12 (Kiệt, gọn màn): dòng gợi ý ngay dưới đã mở kế hoạch ăn; chú giải
+    // đầy đủ ở Kế hoạch tuần.
     // Gợi ý dải tuần bấm được, như dòng "Chạm vào tuần để mở kế hoạch tuần" của Tập luyện.
     planLink(userId) {
       HStack(spacing: 3) {
@@ -732,7 +737,10 @@ struct PlanShortcuts: View {
         NavigationLink(value: SupplementsRoute()) {
           shortcut(
             "pills.fill", tint: DS.Color.metricPurple.swiftUI, title: String(localized: "supplements.title"),
-            sub: String(localized: "nc.supplements.today \(supplements.shownTakenCount(writer: services.stateWriter)) \(supplements.items.count)"))
+            // Chưa có món nào: "Đã uống 0/0" khó hiểu (audit UI 18/12) — nói thẳng là chưa thêm.
+            sub: supplements.items.isEmpty
+              ? String(localized: "nc.supplements.empty")
+              : String(localized: "nc.supplements.today \(supplements.shownTakenCount(writer: services.stateWriter)) \(supplements.items.count)"))
         }
         .buttonStyle(TodayPressStyle(scale: 0.98))
       }

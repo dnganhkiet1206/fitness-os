@@ -81,7 +81,8 @@ INSERT INTO catalog VALUES
   ('reward_prices', false, 'bảng giá thưởng: đã đăng nhập mới đọc'),
   ('shop_prices', false, 'bảng giá cửa hàng: vai authenticated mới đọc'),
   ('apple_notification_events', false, 'sổ dedupe notification Apple đã verify: chỉ service role/RPC — B4-02'),
-  ('edge_rate_limit_buckets', false, 'bucket rate-limit Edge: chỉ service role/RPC — residual server lifecycle');
+  ('edge_rate_limit_buckets', false, 'bucket rate-limit Edge: chỉ service role/RPC — residual server lifecycle'),
+  ('usda_food_cache', false, 'cache tra cứu USDA: chỉ service role — Nutrition R2 20261216130000');
 GRANT SELECT ON owned, kids, catalog TO authenticated, anon, service_role;
 
 CREATE OR REPLACE FUNCTION pg_temp.who(u text) RETURNS void LANGUAGE sql AS $$ SELECT set_config('request.jwt.claim.sub', u, false), set_config('request.jwt.claim.role', 'authenticated', false) $$;

@@ -55,3 +55,40 @@ extension SmartGoalsBook.Snapshot {
     return advice
   }
 }
+
+/// Nhắc nhẹ khi nhiều ngày ăn dưới sàn an toàn (`LowIntake`, Kiệt 18/12). Không chê, không đổi mục tiêu;
+/// "Đã hiểu" ẩn 7 ngày. Ngày ghi thiếu bữa cũng rơi vào đây nên câu nói rõ "chưa ghi đủ thì bỏ qua".
+struct LowIntakeRow: View {
+  let book: SmartGoalsBook
+  @State private var hidden = false
+
+  var body: some View {
+    if !hidden, case .ready(let s) = book.phase, let low = s.lowIntake, let memory = book.memory,
+      memory.showsLowIntake(low, today: book.today)
+    {
+      VStack(alignment: .leading, spacing: DS.Spacing.xs) {
+        HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.sm) {
+          Circle().fill(DS.Color.readinessYellow.swiftUI).frame(width: 8, height: 8)
+          Text(String(localized: "nutrition.lowIntake \(low.lowDays) \(low.floor.formatted(.number.locale(.app)))"))
+            .font(DS.TextStyle.footnote)
+            .foregroundStyle(DS.Color.foreground.swiftUI)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        Button(String(localized: "nutrition.lowIntake.ok")) {
+          memory.dismissLowIntake(book.today)
+          hidden = true
+        }
+        .font(DS.TextStyle.footnote.weight(.bold))
+        .foregroundStyle(DS.Color.primary.swiftUI)
+        .frame(minHeight: 44)
+        .accessibilityIdentifier("nutrition.lowIntake.ok")
+      }
+      .padding(.horizontal, DS.Spacing.md)
+      .padding(.top, DS.Spacing.sm)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .background(DS.Color.card.swiftUI, in: RoundedRectangle(cornerRadius: DS.Radius.md))
+      .overlay(RoundedRectangle(cornerRadius: DS.Radius.md).strokeBorder(DS.Color.border.swiftUI, lineWidth: 0.5))
+      .accessibilityElement(children: .contain)
+    }
+  }
+}

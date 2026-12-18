@@ -78,6 +78,8 @@ struct RootTabView: View {
       }
       .accessibilityHint(Text(String(localized: "tab.progress.hint")))
     }
+    // ~~Thanh "đang tập" trên thanh tab (17/12)~~ gỡ 18/12 (Kiệt, ảnh IMG_5173): thanh tab về như cũ;
+    // về lại buổi đang tập bằng "Tiếp tục buổi tập" ở thẻ Hôm nay.
     // Dải "Ghi nhanh" trên thanh tab (15/10) đã gỡ — Kiệt 03/12: "giờ không còn cần thiết".
     // Mọi việc của nó đã có chỗ khác: thẻ "Hôm nay của bạn" (bữa, nước, ngủ, tập), "Hỏi Koa"
     // và "Kể cho Koa" ở Hôm nay, trang Dinh dưỡng ("Ăn như hôm qua", ô tìm món), Tiến bộ ›

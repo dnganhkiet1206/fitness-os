@@ -22,7 +22,15 @@ final class KoaAccessibilityAuditTests: XCTestCase {
 
   @MainActor func testPauseSheet() throws {
     let app = try launch()
-    try scrollTo(app, "today.pause.open").tap()
+    // 17/12: "Tạm nghỉ vài ngày…" nằm trong menu "Lựa chọn khác" khi thẻ có từ hai lựa chọn.
+    let more = element(app, "today.plan.more")
+    if more.waitForExistence(timeout: 5) {
+      more.tap()
+      XCTAssertTrue(element(app, "today.pause.open").waitForExistence(timeout: 10), "menu không có Tạm nghỉ")
+      element(app, "today.pause.open").tap()
+    } else {
+      try scrollTo(app, "today.pause.open").tap()
+    }
     XCTAssertTrue(element(app, "pause.start").waitForExistence(timeout: 20), "sheet Tạm nghỉ không mở")
     try audit(app, "pause-sheet")
   }

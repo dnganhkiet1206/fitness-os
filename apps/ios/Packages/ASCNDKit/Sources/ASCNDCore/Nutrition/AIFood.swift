@@ -35,6 +35,15 @@ public enum AIFood {
     return body
   }
 
+  /// Where an item's numbers come from (R2 provenance). `usda` only when the
+  /// server matched a FoodData Central record reliably; `ascndDatabase` when
+  /// the bundled FoodDatabase matched; otherwise an AI estimate, labelled.
+  public enum Source: String, Sendable, Hashable {
+    case usda
+    case ascndDatabase = "ascnd_database"
+    case aiEstimate = "ai_estimate"
+  }
+
   /// How sure the model is about one item (`confidence` from `scan-food`).
   ///
   /// Mức chắc chắn của AI cho một món; `low` thì app nhắc người dùng kiểm lại.
@@ -56,6 +65,10 @@ public enum AIFood {
     public var confidence: Confidence?
     /// Where the item is in the photo; nil from older functions or when the model gave none.
     public var box: Box?
+    public var source: Source = .aiEstimate
+    /// Server USDA match kind ("branded"/"generic"); nil for other sources.
+    public var matchKind: String?
+    public var matchConfidence: Double?
 
     /// A rectangle as fractions of the photo (0…1), top-left origin.
     ///
@@ -119,15 +132,52 @@ public enum AIFood {
     guard case .array(let rows)? = body?["items"] else { return [] }
     return rows.compactMap { r -> ScannedItem? in
       let name = (r["food_name"]?.stringValue ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-      let kcal = rounded(r["kcal"])
-      guard !name.isEmpty, kcal > 0 else { return nil }
+      // Defence in depth behind the function's own gate (audit 16/12/2026):
+      // a missing or negative macro is not a measured zero. The item is
+      // dropped visibly rather than logged with invented numbers.
+      func measured(_ key: String, max: Double) -> Double? {
+        guard let v = r[key]?.doubleValue, v.isFinite, v >= 0, v <= max else { return nil }
+        return JS.round(v)
+      }
+      guard !name.isEmpty, let kcal = measured("kcal", max: MealLog.kcalBounds.upperBound), kcal > 0,
+        let protein = measured("protein_g", max: MealLog.macroBounds.upperBound),
+        let carbs = measured("carbs_g", max: MealLog.macroBounds.upperBound),
+        let fat = measured("fat_g", max: MealLog.macroBounds.upperBound),
+        let fiber = measured("fiber_g", max: MealLog.macroBounds.upperBound)
+      else { return nil }
       let portion = (r["portion_desc"]?.stringValue ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-      return ScannedItem(
-        id: makeId(), name: name, kcal: kcal, protein: rounded(r["protein_g"]), carbs: rounded(r["carbs_g"]),
-        fat: rounded(r["fat_g"]), fiber: rounded(r["fiber_g"]), servingG: rounded(r["serving_g"]),
+      var item = ScannedItem(
+        id: makeId(), name: String(name.prefix(120)), kcal: kcal, protein: protein, carbs: carbs,
+        fat: fat, fiber: fiber, servingG: measured("serving_g", max: 5_000) ?? 0,
         portion: portion.isEmpty ? nil : String(portion.prefix(60)),
         confidence: r["confidence"]?.stringValue.flatMap(Confidence.init(rawValue:)),
         box: ScannedItem.Box(r["box"]))
+      item.source = r["source"]?.stringValue.flatMap(Source.init(rawValue:)) ?? .aiEstimate
+      item.matchKind = r["match_kind"]?.stringValue
+      item.matchConfidence = r["match_confidence"]?.doubleValue
+      // Local reference match (R2/R3 priority): USDA branded exact >
+      // FoodDatabase exact/strong > USDA generic > AI estimate. A generic
+      // USDA record never overrides a reliable local (Vietnamese) match;
+      // a branded exact record is never replaced. Only exact/strong local
+      // name matches count, scaled to the AI-estimated portion.
+      if (item.source == .aiEstimate || (item.source == .usda && item.matchKind == "generic")),
+        item.servingG > 0,
+        let hit = FoodMatch.best(item.name, in: FoodDatabase.all.flatMap { e in
+          e.names.values.map { MealLog.Food(id: "db:\(e.id)", foodItemId: nil, name: $0, kcal: e.kcal, protein: e.protein, carbs: e.carbs, fat: e.fat, fiber: e.fiber) }
+        }),
+        let entry = FoodDatabase.all.first(where: { "db:\($0.id)" == hit.food.id })
+      {
+        let f = item.servingG / entry.servingG
+        item.kcal = JS.round(entry.kcal * f)
+        item.protein = JS.round(entry.protein * f)
+        item.carbs = JS.round(entry.carbs * f)
+        item.fat = JS.round(entry.fat * f)
+        item.fiber = JS.round(entry.fiber * f)
+        item.source = .ascndDatabase
+        item.matchKind = nil
+        item.matchConfidence = hit.confidence == .exact ? 1 : 0.85
+      }
+      return item
     }
   }
 

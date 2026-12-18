@@ -15,11 +15,24 @@ public struct SessionSet: Sendable, Hashable {
   public let rpeIsKnown: Bool
   public let warmup: Bool
   public let durationSec: Int?
+  /// Ghi chú của set (`SetTechniques`); `nil` = không có.
+  public let note: String?
+  /// Drop set / FST-7; `nil` = set thường.
+  public let technique: SetTechnique?
+  /// Lần hạ tạ thứ mấy sau set chính (chỉ với `.drop`).
+  public let dropStep: Int?
+  /// Khoá superset (bài đầu của nhóm); `nil` = không thuộc superset.
+  public let superset: String?
 
   public init(
     exerciseId: String, exerciseName: String, weightKg: Double, reps: Int, rpe: Int,
-    rpeIsActual: Bool = false, rpeIsKnown: Bool = true, warmup: Bool = false, durationSec: Int? = nil
+    rpeIsActual: Bool = false, rpeIsKnown: Bool = true, warmup: Bool = false, durationSec: Int? = nil,
+    note: String? = nil, technique: SetTechnique? = nil, dropStep: Int? = nil, superset: String? = nil
   ) {
+    self.note = note
+    self.technique = technique
+    self.dropStep = dropStep
+    self.superset = superset
     self.exerciseId = exerciseId
     self.exerciseName = exerciseName
     self.weightKg = weightKg
@@ -62,6 +75,16 @@ public struct WorkoutSessionRecord: Sendable, Hashable {
   /// Thời gian buổi tập thật (Kiệt 11/12): từ set đầu tiên được tick tới lúc chốt, gồm cả nghỉ.
   /// Thẻ Hoạt động dùng nó cho phút tập / kcal ước lượng. `nil`: ghi tay, bản ghi lại.
   public var durationSec: Int? = nil
+  /// When the live session started (the first ticked set). `nil` for manual logs and revisions;
+  /// written to `workout_sessions.started_at` (migration 18/12), the server keeps the first value.
+  ///
+  /// Lúc bắt đầu buổi (tick set đầu tiên). `nil`: ghi tay, bản ghi lại.
+  public var startedAt: EpochMillis? = nil
+  /// Planned exercises removed or not done (`workout_sessions.skipped_exercises`, migration 18/12).
+  /// Empty for manual logs and revisions — the key is then left out and the server keeps the first value.
+  ///
+  /// Bài theo kế hoạch bị bỏ / không tập. Rỗng: không gửi khoá (bản ghi lại giữ giá trị lần chốt đầu).
+  public var skippedExercises: [SkippedExercise] = []
 
   /// `nil` khi không có set nào — baseline từ chối ("No sets").
   /// - Parameter sessionRpeFloor: `session_rpe` đã ghi của buổi. Bản ghi lại
@@ -134,6 +157,12 @@ public struct WorkoutSessionRecord: Sendable, Hashable {
     ]
     o["template_id"] = templateId.map(JSONValue.string) ?? .null
     if let durationSec, durationSec > 0 { o["duration_sec"] = .number(Double(durationSec)) }
+    // Same bounds as the server CHECK (not after the logged time, at most a day before): a value
+    // outside them is left out rather than having the whole row refused.
+    if let startedAt, startedAt.millis <= dateTime.millis, dateTime.millis - startedAt.millis <= 86_400_000 {
+      o["started_at"] = .string(Self.iso8601(startedAt))
+    }
+    if !skippedExercises.isEmpty { o["skipped_exercises"] = .array(skippedExercises.map(\.json)) }
     return .object(o)
   }
 
@@ -151,6 +180,10 @@ public struct WorkoutSessionRecord: Sendable, Hashable {
     if s.rpeIsKnown { o["rpe_actual"] = .bool(s.rpeIsActual) }
     if s.warmup { o["warmup"] = .bool(true) }
     if let d = s.durationSec, d > 0 { o["durationSec"] = .number(Double(d)) }
+    if let n = s.note { o["note"] = .string(n) }
+    if let t = s.technique { o["technique"] = .string(t.rawValue) }
+    if let step = s.dropStep { o["dropStep"] = .number(Double(step)) }
+    if let g = s.superset { o["superset"] = .string(g) }
     return .object(o)
   }
 
@@ -202,9 +235,12 @@ extension WorkoutDay {
   /// (18/10) mang cờ của hàng (kế hoạch hoặc người dùng đổi trong buổi) để
   /// khối lượng / kỷ lục bỏ đúng các set ấy.
   public static func sessionSets(_ rows: [PlannedSet], _ progress: DayProgress, toKg: (Double) -> Double = { $0 }) -> [SessionSet] {
-    rows.filter { progress.done[$0.key] == true }.map { r in
+    rows.filter { progress.done[$0.key] == true }.flatMap { r -> [SessionSet] in
       let p = performed(r, progress, toKg: toKg)
-      return SessionSet(
+      let group = WorkoutFocus.exerciseKey(r)
+      let warm = isWarmup(r, progress)
+      let superset = SetTechniques.supersetId(of: group, in: progress)
+      let main = SessionSet(
         exerciseId: r.exerciseId ?? "", exerciseName: r.exerciseName, weightKg: p.weightKg,
         reps: p.reps,
         rpe: progress.rpe[r.key] ?? progress.remotePlannedRpe[r.key] ?? progress.remoteUnknownRpe[r.key]
@@ -212,8 +248,19 @@ extension WorkoutDay {
         rpeIsActual: progress.rpeActual[r.key] == true,
         rpeIsKnown: progress.remoteUnknownRpe[r.key] == nil
           && (progress.rpe[r.key] == nil || progress.rpeActual[r.key] == true),
-        warmup: isWarmup(r, progress),
-        durationSec: p.durationSec)
+        warmup: warm,
+        durationSec: p.durationSec,
+        note: progress.note[r.key].flatMap(SetTechniques.cleanNote),
+        technique: !warm && progress.fst7.contains(group) ? .fst7 : nil,
+        superset: superset)
+      // Lần hạ tạ đứng ngay sau set chính, cùng RPE (thường là cố hết sức).
+      let drops = warm ? [] : SetTechniques.performedDrops(r, progress, toKg: toKg).enumerated().map { i, d in
+        SessionSet(
+          exerciseId: main.exerciseId, exerciseName: main.exerciseName, weightKg: d.weightKg, reps: d.reps,
+          rpe: main.rpe, rpeIsActual: main.rpeIsActual, rpeIsKnown: main.rpeIsKnown, durationSec: d.durationSec,
+          technique: .drop, dropStep: i + 1, superset: superset)
+      }
+      return [main] + drops
     }
   }
 }

@@ -95,10 +95,12 @@ struct TemplateListView: View {
       } label: {
         HStack(alignment: .center, spacing: DS.Spacing.sm) {
           VStack(alignment: .leading, spacing: 3) {
-            Text(verbatim: t.name)
+            // 17/12 (Kiệt, gọn màn): tên ngắn như Lịch sử buổi; VoiceOver đọc tên đủ.
+            Text(verbatim: WorkoutHistoryView.shortName(t.name))
               .font(DS.TextStyle.headline)
               .foregroundStyle(DS.Color.foreground.swiftUI)
               .lineLimit(1)
+              .accessibilityLabel(Text(verbatim: t.name))
             if !open, let preview = preview(t) {
               Text(verbatim: preview)
                 .font(DS.TextStyle.footnote)
@@ -131,6 +133,9 @@ struct TemplateListView: View {
       .buttonStyle(.plain)
       .accessibilityAddTraits(.isButton)
       .accessibilityValue(Text(open ? "wb.list.a11y.open" : "wb.list.a11y.closed"))
+      .accessibilityAction(named: Text(String(localized: "wb.delete.a11y \(t.name)"))) {
+        if flow.plan != nil { pendingDelete = t }
+      }
 
       if open {
         VStack(alignment: .leading, spacing: 0) {
@@ -168,14 +173,19 @@ struct TemplateListView: View {
         .transition(.opacity)
       }
     }
-    .contextMenu {
-      Button(role: .destructive) { pendingDelete = t } label: {
-        Label(String(localized: "wb.delete.short"), systemImage: "trash")
+    .swipeActions {
+      if flow.plan != nil {
+        Button(role: .destructive) { pendingDelete = t } label: {
+          Label(String(localized: "wb.delete.short"), systemImage: "trash")
+        }
+        .tint(DS.Color.destructive.swiftUI)  // iOS 26: không đặt thì nút vuốt theo màu nhấn chung (xám)
       }
     }
-    .swipeActions {
-      Button(role: .destructive) { pendingDelete = t } label: {
-        Label(String(localized: "wb.delete.short"), systemImage: "trash")
+    .contextMenu {
+      if flow.plan != nil {
+        Button(role: .destructive) { pendingDelete = t } label: {
+          Label(String(localized: "wb.delete.short"), systemImage: "trash")
+        }
       }
     }
   }

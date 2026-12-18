@@ -114,28 +114,54 @@ struct TodayPlanHero: View {
       }
       // Phương án + tạm nghỉ chung một nhóm, không giãn cách (24/11 audit: hai vùng chạm 44 pt cộng khoảng
       // cách của thẻ để lại ~50 pt trống giữa "Đổi thành ngày nghỉ" và "Tạm nghỉ vài ngày…").
-      VStack(spacing: 0) {
-        ForEach(shownAlternatives, id: \.self) { alt in
-          Button { onAlternative(alt) } label: {
-            Text(verbatim: Self.label(alt))
-              .font(DS.TextStyle.footnote.weight(.semibold))
-              .frame(maxWidth: .infinity, minHeight: Self.minTap)
-              .contentShape(Rectangle())
+      // 17/12 (Kiệt, gọn màn): từ hai lựa chọn trở lên thì gộp vào MỘT nút "Lựa chọn khác" (menu) —
+      // thẻ chỉ còn một hành động chính; một lựa chọn thì vẫn hiện thẳng.
+      if shownAlternatives.count + (onPause == nil ? 0 : 1) > 1 {
+        Menu {
+          ForEach(shownAlternatives, id: \.self) { alt in
+            Button(Self.label(alt)) { onAlternative(alt) }
           }
-          .buttonStyle(.plain)
-          .foregroundStyle(DS.Color.primary.swiftUI)
-          .disabled(busy)
+          if let onPause {
+            Button(action: onPause) { Text("pause.entry") }
+              .accessibilityIdentifier("today.pause.open")
+          }
+        } label: {
+          HStack(spacing: 4) {
+            Text("dp.more")
+            Image(systemName: "chevron.down").font(.caption2.weight(.semibold)).accessibilityHidden(true)
+          }
+          .font(DS.TextStyle.footnote.weight(.semibold))
+          .frame(maxWidth: .infinity, minHeight: Self.minTap)
+          .contentShape(Rectangle())
         }
-        if let onPause {
-          Button(action: onPause) {
-            Text("pause.entry")
-              .font(DS.TextStyle.footnote)
-              .frame(maxWidth: .infinity, minHeight: Self.minTap)
-              .contentShape(Rectangle())
+        .buttonStyle(.plain)
+        .foregroundStyle(DS.Color.primary.swiftUI)
+        .disabled(busy)
+        .accessibilityIdentifier("today.plan.more")
+      } else {
+        VStack(spacing: 0) {
+          ForEach(shownAlternatives, id: \.self) { alt in
+            Button { onAlternative(alt) } label: {
+              Text(verbatim: Self.label(alt))
+                .font(DS.TextStyle.footnote.weight(.semibold))
+                .frame(maxWidth: .infinity, minHeight: Self.minTap)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(DS.Color.primary.swiftUI)
+            .disabled(busy)
           }
-          .buttonStyle(.plain)
-          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-          .accessibilityIdentifier("today.pause.open")
+          if let onPause {
+            Button(action: onPause) {
+              Text("pause.entry")
+                .font(DS.TextStyle.footnote)
+                .frame(maxWidth: .infinity, minHeight: Self.minTap)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+            .accessibilityIdentifier("today.pause.open")
+          }
         }
       }
       if failed {
@@ -206,7 +232,12 @@ struct TodayPlanHero: View {
     }
   }
 
-  private var why: String? { Self.reason(result.reason) }
+  /// 17/12 (Kiệt, gọn màn): "Theo lịch tuần." không thêm gì — buổi trên thẻ đã là buổi theo lịch —
+  /// nên thẻ bỏ; widget / lời nhắc vẫn dùng `reason(_:)` như cũ.
+  private var why: String? {
+    if case .planned = result.reason { return nil }
+    return Self.reason(result.reason)
+  }
 
   /// Cũng là nút trên dải ấy.
   var primary: String? {

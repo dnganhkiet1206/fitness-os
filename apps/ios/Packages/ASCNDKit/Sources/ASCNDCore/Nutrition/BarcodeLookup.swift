@@ -26,7 +26,28 @@ public enum BarcodeLookup {
     public let carbsG: Double
     public let fatG: Double
     public let fiberG: Double
+    /// Grams (or ml) in one serving; 0 when the label serving is known only
+    /// as a phrase ("1 bar") and its weight is not.
     public let servingG: Double
+    /// Brand as Open Food Facts lists it (`brands`), when present.
+    public let brand: String?
+    /// The label's serving phrase (`serving_size`), preserved verbatim.
+    public let portion: String?
+
+    public init(
+      foodName: String, kcal: Double, proteinG: Double, carbsG: Double, fatG: Double, fiberG: Double,
+      servingG: Double, brand: String? = nil, portion: String? = nil
+    ) {
+      self.foodName = foodName
+      self.kcal = kcal
+      self.proteinG = proteinG
+      self.carbsG = carbsG
+      self.fatG = fatG
+      self.fiberG = fiberG
+      self.servingG = servingG
+      self.brand = brand
+      self.portion = portion
+    }
   }
 
   /// Loại mã camera nhận (`barcodeScannerSettings.barcodeTypes`).
@@ -35,7 +56,12 @@ public enum BarcodeLookup {
   /// `https://world.openfoodfacts.org/api/v2/product/<mã>.json`. Mã chỉ giữ
   /// ký tự an toàn cho đường dẫn (mã vạch là chữ số; Code 128 có thể có chữ).
   public static func url(_ code: String) -> URL? {
-    let safe = code.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed.subtracting(CharacterSet(charactersIn: "/?#")))
+    // UPC-A is 12 digits; Open Food Facts keys it as EAN-13 with a leading
+    // zero (which is also how VisionKit reports it). A hand-typed UPC-A must
+    // reach the same product instead of a 404-shaped "not found".
+    let normalized =
+      code.count == 12 && code.allSatisfy(\.isNumber) ? "0" + code : code
+    let safe = normalized.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed.subtracting(CharacterSet(charactersIn: "/?#")))
     guard let safe, !safe.isEmpty else { return nil }
     return URL(string: "https://world.openfoodfacts.org/api/v2/product/\(safe).json")
   }
@@ -54,6 +80,7 @@ public enum BarcodeLookup {
     // `json.status !== 1`: so sánh nghiêm ngặt — chuỗi "1" không phải 1.
     guard case .number(let status)? = body["status"], status == 1 else { return nil }
     guard let p = body["product"], JS.truthyValue(p) else { return nil }
+    if !packageAsServing { return parseNative(p, code: code, lang: lang) }
     let n = p["nutriments"].flatMap { JS.truthyValue($0) ? $0 : nil }
 
     let servingG: Double
@@ -87,6 +114,134 @@ public enum BarcodeLookup {
       servingG: servingG)
   }
 
+  // MARK: - Native rules (audit 16/12/2026)
+
+  /// The native reading of an Open Food Facts product.
+  ///
+  /// Basis discipline is the whole point: `<nutrient>_100g` is scaled by
+  /// serving/100, `<nutrient>_serving` is already one label serving and is
+  /// never scaled, and the unsuffixed `<nutrient>` follows
+  /// `nutrition_data_per`. The two bases are only combined when the serving
+  /// weight is actually known; with no known serving the product is read
+  /// per 100 g, or — when only per-serving values exist — as one label
+  /// serving of unknown weight (`servingG == 0`, phrase preserved).
+  ///
+  /// Missing is not zero: a product with no usable energy value is not a
+  /// 0-kcal food, it is a product we cannot log honestly, so it reads as
+  /// not found. A present 0 (water, diet soda) is a real zero and logs.
+  /// Implausible values (negative, >100 g of a macro per 100 g, >1,000
+  /// kcal per 100 g) are treated as absent rather than clamped into
+  /// plausible-looking numbers.
+  private static func parseNative(_ p: JSONValue, code: String, lang: String) -> Food? {
+    let n = p["nutriments"]
+    func num(_ key: String) -> Double? {
+      guard let v = n?[key]?.doubleValue, v.isFinite else { return nil }
+      return v
+    }
+    /// A per-100g value inside physical bounds, or nil.
+    func per100(_ key: String, max: Double) -> Double? {
+      guard let v = num(key), v >= 0, v <= max else { return nil }
+      return v
+    }
+    /// A per-serving value inside the diary's own bounds, or nil.
+    func perServing(_ key: String, max: Double) -> Double? {
+      guard let v = num(key), v >= 0, v <= max else { return nil }
+      return v
+    }
+
+    let servingPhrase = p["serving_size"]?.stringValue?
+      .trimmingCharacters(in: .whitespacesAndNewlines)
+    let knownServing: Double? = {
+      if let sq = p["serving_quantity"]?.doubleValue, sq.isFinite, sq > 0, sq <= 5_000 { return sq }
+      return servingPhrase.flatMap(servingGrams)
+    }()
+    let dataPerServing = p["nutrition_data_per"]?.stringValue == "serving"
+
+    // Energy first: no usable energy, no food. kJ is converted, never
+    // silently read as kcal.
+    let kcal100 = per100("energy-kcal_100g", max: 1_000)
+      ?? per100("energy-kj_100g", max: 4_184).map { $0 / 4.184 }
+      ?? (dataPerServing ? nil : per100("energy-kcal", max: 1_000))
+    let kcalServing = perServing("energy-kcal_serving", max: MealLog.kcalBounds.upperBound)
+      ?? (dataPerServing ? perServing("energy-kcal", max: MealLog.kcalBounds.upperBound) : nil)
+    guard kcal100 != nil || kcalServing != nil else { return nil }
+
+    // One nutrient, resolved to the chosen serving without mixing bases.
+    func nutrient(_ base: String, servingG: Double, servingKnown: Bool) -> Double {
+      if let v = per100("\(base)_100g", max: 100) { return JS.round(v * servingG / 100) }
+      if servingKnown, let v = perServing("\(base)_serving", max: MealLog.macroBounds.upperBound) {
+        return JS.round(v)
+      }
+      if !servingKnown, kcal100 == nil, let v = perServing("\(base)_serving", max: MealLog.macroBounds.upperBound) {
+        return JS.round(v)
+      }
+      return 0
+    }
+
+    let servingG: Double
+    let servingKnown: Bool
+    let kcal: Double
+    if let known = knownServing {
+      servingG = known
+      servingKnown = true
+      kcal = kcal100.map { JS.round($0 * known / 100) } ?? JS.round(kcalServing ?? 0)
+    } else if let kcal100 {
+      servingG = 100
+      servingKnown = false
+      kcal = JS.round(kcal100)
+    } else {
+      // Only per-serving energy and no serving weight: one label serving.
+      servingG = 0
+      servingKnown = false
+      kcal = JS.round(kcalServing ?? 0)
+    }
+    guard kcal <= MealLog.kcalBounds.upperBound else { return nil }
+
+    var names: [JSONValue?] = [p["product_name"], p["generic_name"], p["product_name_en"]]
+    if lang == "vi" { names.insert(p["product_name_vi"], at: 0) }
+    if lang == "es" { names.insert(p["product_name_es"], at: 0) }
+    let name = names.lazy.compactMap { $0?.stringValue }
+      .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+      .first { !$0.isEmpty } ?? code
+    let brand = p["brands"]?.stringValue?
+      .trimmingCharacters(in: .whitespacesAndNewlines)
+
+    return Food(
+      foodName: name, kcal: kcal,
+      proteinG: nutrient("proteins", servingG: servingG, servingKnown: servingKnown),
+      carbsG: nutrient("carbohydrates", servingG: servingG, servingKnown: servingKnown),
+      fatG: nutrient("fat", servingG: servingG, servingKnown: servingKnown),
+      fiberG: nutrient("fiber", servingG: servingG, servingKnown: servingKnown),
+      servingG: servingG,
+      brand: (brand?.isEmpty ?? true) ? nil : brand,
+      portion: (servingPhrase?.isEmpty ?? true) ? nil : servingPhrase)
+  }
+
+  /// Grams from a serving phrase: "40 g", "250 ml", "1 bar (40 g)".
+  /// Anything else ("1 slice") is not a weight and stays unknown.
+  static func servingGrams(_ phrase: String) -> Double? {
+    let s = phrase.lowercased()
+    // Prefer a parenthesised weight: "1 bar (40 g)" is 40, not 1.
+    let candidates = [s.split(separator: "(").last.map(String.init), s].compactMap { $0 }
+    for c in candidates {
+      var number = ""
+      var seenDigit = false
+      for ch in c {
+        if ch.isNumber || (ch == "." && seenDigit) || (ch == "," && seenDigit) {
+          number.append(ch == "," ? "." : ch)
+          seenDigit = true
+        } else if seenDigit {
+          break
+        }
+      }
+      guard seenDigit, let v = Double(number), v > 0, v <= 5_000 else { continue }
+      let tail = c.drop(while: { !$0.isLetter })
+      if tail.hasPrefix("g") || tail.hasPrefix("ml") { return v }
+      if tail.hasPrefix("kg") || tail.hasPrefix("l") { return v * 1_000 <= 5_000 ? v * 1_000 : nil }
+    }
+    return nil
+  }
+
   /// Một ô "truthy" thành chữ như JS ghép chuỗi (tên gần như luôn là chuỗi).
   private static func text(_ v: JSONValue) -> String {
     switch v {
@@ -105,7 +260,38 @@ extension BarcodeLookup.Food {
   public func mealFood(id: String) -> MealLog.Food {
     func n(_ x: Double) -> Double { x.isFinite ? x : 0 }
     return MealLog.Food(
-      id: id, foodItemId: nil, name: foodName, kcal: n(kcal), protein: n(proteinG), carbs: n(carbsG), fat: n(fatG),
-      fiber: n(fiberG))
+      id: id, foodItemId: nil, name: foodName, brand: brand, kcal: n(kcal), protein: n(proteinG),
+      carbs: n(carbsG), fat: n(fatG), fiber: n(fiberG),
+      portion: portion ?? (servingG > 0 ? "\(Int(servingG.rounded())) g" : nil))
+  }
+}
+
+extension BarcodeLookup {
+  /// How an Open Food Facts HTTP response should be read (R2, 16/12/2026).
+  ///
+  /// Only 404 (and a 200 whose body has no product) means "not found". A rate
+  /// limit or a server outage reported as "product not found" sends the
+  /// person re-scanning a product that exists, so 408/429/5xx and transport
+  /// failures each keep their own message. `Retry-After` (seconds) is carried
+  /// when the server sends it so the UI can say when to try again.
+  ///
+  /// Chỉ 404 mới là "không tìm thấy"; 429/5xx/mạng có lời báo riêng.
+  public enum HTTPOutcome: Sendable, Equatable {
+    case ok
+    case notFound
+    case rateLimited(retryAfterSeconds: Int?)
+    case serverError
+    case networkError
+  }
+
+  public static func classify(status: Int, retryAfter: String?) -> HTTPOutcome {
+    switch status {
+    case 200..<300: .ok
+    case 404: .notFound
+    case 408, 429:
+      .rateLimited(retryAfterSeconds: retryAfter.flatMap { Int($0.trimmingCharacters(in: .whitespaces)) }.flatMap { $0 > 0 ? $0 : nil })
+    case 500...599: .serverError
+    default: .networkError
+    }
   }
 }

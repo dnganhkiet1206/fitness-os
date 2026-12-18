@@ -231,7 +231,10 @@ public final class WorkoutSessionController {
   /// Mọi hàng của ngày: theo kế hoạch, rồi các bài thêm (#399).
   /// Theo thứ tự bài người dùng đã kéo (`DayProgress.order`), nếu có.
   public var rows: [PlannedSet] {
-    WorkoutDay.ordered(plan.rows + WorkoutPlanning.adHocRows(progress.extra), by: progress.order)
+    let all = WorkoutDay.ordered(plan.rows + WorkoutPlanning.adHocRows(progress.extra), by: progress.order)
+    guard !progress.removed.isEmpty else { return all }
+    let removed = Set(progress.removed)
+    return all.filter { !removed.contains(WorkoutFocus.exerciseKey($0)) }
   }
 
   /// Kéo thả thứ tự bài trong buổi (19/10). Chỉ trước khi chốt: buổi đã ghi
@@ -383,12 +386,30 @@ public final class WorkoutSessionController {
       let at = EpochMillis(iso8601: newest["date_time"]?.stringValue ?? "")
     else { return }
     let named = rows.map { (key: $0.key, exerciseName: $0.exerciseName) }
-    let newestSets = sets(newest)
+    // Lần hạ tạ (drop set, 16/12) không phải một hàng: gắn vào set chính đứng
+    // ngay trước nó, để ghi lại buổi vẫn mang đủ các lần hạ.
+    let allSets = sets(newest)
+    var newestSets: [JSONValue] = []
+    var dropsOf: [Int: [JSONValue]] = [:]
+    for set in allSets {
+      if set["technique"]?.stringValue == SetTechnique.drop.rawValue, !newestSets.isEmpty {
+        dropsOf[newestSets.count - 1, default: []].append(set)
+      } else {
+        newestSets.append(set)
+      }
+    }
     let assigned = TodayRules.sessionAssignment(rows: named, setNames: newestSets.map { $0["exerciseName"]?.stringValue })
     guard !assigned.isEmpty else { return }
     for (key, index) in assigned {
       let s = newestSets[index]
       progress.done[key] = true
+      if let note = s["note"]?.stringValue.flatMap(SetTechniques.cleanNote) { progress.note[key] = note }
+      if let drops = dropsOf[index] {
+        progress.drops[key] = drops.map { d in
+          let reps = d["durationSec"]?.intValue.flatMap { $0 > 0 ? "\($0)s" : nil } ?? String(d["reps"]?.intValue ?? 0)
+          return DropEntry(weightText: weightUnit.text(d["weight"]?.doubleValue ?? 0), repsText: reps)
+        }
+      }
       // Số server (kg) điền theo đơn vị đang xem, như ô hạt giống của RN
       // (`day-plan.tsx:1011`): 61.23 kg → "135" lb / "61.2" kg — kèm số kg
       // thật, để ghi lại đúng set ấy chứ không phải số đọc lại từ chữ.
@@ -458,8 +479,18 @@ public final class WorkoutSessionController {
     // Audit 24/11: set CUỐI của cả buổi không mở quãng nghỉ — không còn set nào để nghỉ chờ,
     // người tập phải bấm "Bỏ qua nghỉ" mới tới "Hoàn thành buổi tập" (RT-1 của RN bỏ, Kiệt 19/10).
     if on, rows.allSatisfy({ progress.done[$0.key] == true }) { event = .cancel }
+    // Superset (16/12): còn bài cùng vòng thì sang ngay, không nghỉ.
+    let group = WorkoutFocus.exerciseKey(row)
+    if on, SetTechniques.skipsRest(after: group, rows, progress) {
+      event = .cancel
+    } else if on, case .start = event, let round = SetTechniques.roundRest(after: group, rows, progress), round > 0 {
+      // Hết vòng superset: nghỉ theo bài cần nghỉ lâu nhất trong vòng (17/12).
+      event = .start(seconds: round)
+    }
     updateClock()
-    onRest(event, WorkoutDay.next(after: row, in: rows))
+    let upcoming = SetTechniques.superset(of: group, in: progress) != nil
+      ? WorkoutFocus.next(rows, progress) : WorkoutDay.next(after: row, in: rows)
+    onRest(event, upcoming)
     liveRecord = on ? record(of: row) : nil
     return await persist()
   }
@@ -592,6 +623,8 @@ public final class WorkoutSessionController {
       id: draft.id, userId: draft.userId, dateTime: draft.dateTime, templateId: draft.templateId,
       templateName: draft.templateName, sets: draft.sets, prDetected: !records.isEmpty)!
     record.durationSec = elapsedSeconds(at: now)
+    record.startedAt = progress.startedAt
+    record.skippedExercises = SkippedExercise.of(planned: plan.rows, progress)
 
     pendingId = id
     finishing = true
@@ -756,6 +789,21 @@ public final class WorkoutSessionController {
     return await persist() ? "x:\(id)" : nil
   }
 
+  /// Adds one open set to any exercise in the session (planned or added). A planned exercise
+  /// gets a joined added set (`AdHocExercise.joins`); an FST-7 exercise keeps its 35 s rest.
+  /// Returns `false` at the 20-set cap.
+  ///
+  /// "+ Set" trên thẻ đang tập (Kiệt 17/12): bài theo kế hoạch cũng thêm được set.
+  @discardableResult
+  public func addSet(toGroup group: String) async -> Bool {
+    if group.hasPrefix("x:") {
+      return await addSet(to: String(group.dropFirst(2)))
+    }
+    guard let last = rows.last(where: { WorkoutFocus.exerciseKey($0) == group }) else { return false }
+    let rest = isFST7(group) ? SetTechniques.fst7RestSeconds : nil
+    return await addExercise(name: last.exerciseName, sets: 1, rest: rest, joining: group) != nil
+  }
+
   /// Adds one set to an exercise that was forgotten, copying the last set's
   /// weight and reps, and ticks it. After the session was saved the new set is
   /// pending until `append` writes it. Returns the new row key.
@@ -812,17 +860,189 @@ public final class WorkoutSessionController {
     guard loaded, !finishing, !adHocLocked(id), progress.extra.contains(where: { $0.id == id }) else { return false }
     let keys = Set(rows.filter { $0.adHoc == id }.map(\.key))
     progress.extra.removeAll { $0.id == id }
-    for k in keys {
-      progress.done[k] = nil
-      progress.rpe[k] = nil
-      progress.rpeActual[k] = nil
-      progress.remotePlannedRpe[k] = nil
-      progress.remoteUnknownRpe[k] = nil
-      progress.targetRpe[k] = nil
-      progress.rest[k] = nil
-      progress.weightText[k] = nil
-      progress.repsText[k] = nil
+    for k in keys { clearOverrides(k) }
+    return await persist()
+  }
+
+  /// Whether a whole exercise (planned or added) can be removed from today's
+  /// session: none of its sets is in the saved session.
+  ///
+  /// Bỏ được cả bài khi chưa set nào của nó nằm trong buổi đã chốt — set đã ghi
+  /// thì gỡ trước (`removeLoggedSet`), để buổi đã lưu luôn khớp với màn.
+  public func canRemoveExercise(group: String) -> Bool {
+    guard loaded, !finishing else { return false }
+    let keys = rows.filter { WorkoutFocus.exerciseKey($0) == group }.map(\.key)
+    return !keys.isEmpty && !keys.contains { loggedKeys.contains($0) }
+  }
+
+  /// Removes a whole exercise from today's session, planned or added, with the
+  /// sets and overrides of its rows. The template is unchanged.
+  ///
+  /// Xoá bài khỏi buổi (Kiệt 16/12). Bài thêm: bỏ khỏi `extra` như
+  /// `removeExercise`. Bài theo kế hoạch: ghi khoá bài vào `removed` (mẫu tập
+  /// không đổi), bỏ cả các bài thêm đã nhập vào nó. Dấu tích và ô nhập của các
+  /// hàng bị xoá đi theo — không thì `phase` kẹt ở `.active` vì hàng không còn.
+  @discardableResult
+  public func removeExercise(group: String) async -> Bool {
+    guard canRemoveExercise(group: group) else { return false }
+    let keys = Set(rows.filter { WorkoutFocus.exerciseKey($0) == group }.map(\.key))
+    progress.extra.removeAll { "x:\($0.id)" == group || $0.joins == group }
+    if plan.rows.contains(where: { WorkoutFocus.exerciseKey($0) == group }), !progress.removed.contains(group) {
+      progress.removed.append(group)
     }
+    progress.order.removeAll { $0 == group }
+    progress.fst7.removeAll { $0 == group }
+    progress.fst7Added[group] = nil
+    progress.supersets = progress.supersets.map { $0.filter { $0 != group } }.filter { $0.count > 1 }
+    for k in keys { clearOverrides(k) }
+    return await persist()
+  }
+
+  private func clearOverrides(_ k: String) {
+    progress.done[k] = nil
+    progress.rpe[k] = nil
+    progress.rpeActual[k] = nil
+    progress.remotePlannedRpe[k] = nil
+    progress.remoteUnknownRpe[k] = nil
+    progress.targetRpe[k] = nil
+    progress.rest[k] = nil
+    progress.weightText[k] = nil
+    progress.repsText[k] = nil
+    progress.remoteWeight[k] = nil
+    progress.warmup[k] = nil
+    progress.note[k] = nil
+    progress.drops[k] = nil
+  }
+
+  // MARK: - ghi chú, drop set, FST-7, superset (Kiệt 16/12)
+
+  /// Ghi chú của một set. Rỗng = xoá. Được cả khi set đã xong (chưa chốt).
+  @discardableResult
+  public func setNote(_ text: String, for key: String) async -> Bool {
+    guard editable(key), row(key) != nil else { return false }
+    progress.note[key] = SetTechniques.cleanNote(text)
+    return await persist()
+  }
+
+  /// Thêm một lần hạ tạ sau set `key`: tạ ~80 % của lần trước, reps như set chính.
+  @discardableResult
+  public func addDrop(to key: String) async -> Bool {
+    guard editable(key), let r = row(key), !WorkoutDay.isWarmup(r, progress) else { return false }
+    var list = progress.drops[key] ?? []
+    guard list.count < SetTechniques.maxDrops else { return false }
+    // Tạ theo đơn vị đang xem: lần hạ trước, không thì set chính.
+    let p = performed(r)
+    let previous = list.last.map(\.weightText) ?? (p.weightKg > 0 ? weightUnit.seed(p.weightKg) : "")
+    let weight = SetTechniques.nextDropWeight(
+      from: Double(previous.trimmingCharacters(in: .whitespaces)) ?? 0, unit: weightUnit)
+    let reps = list.last?.repsText ?? (p.durationSec.map { "\($0)s" } ?? String(p.reps))
+    list.append(DropEntry(weightText: weight, repsText: reps))
+    progress.drops[key] = list
+    return await persist()
+  }
+
+  @discardableResult
+  public func updateDrop(_ index: Int, of key: String, weightText: String? = nil, repsText: String? = nil) async -> Bool {
+    guard editable(key), var list = progress.drops[key], list.indices.contains(index) else { return false }
+    if let weightText { list[index].weightText = weightText }
+    if let repsText { list[index].repsText = repsText }
+    progress.drops[key] = list
+    return await persist()
+  }
+
+  @discardableResult
+  public func removeDrop(_ index: Int, of key: String) async -> Bool {
+    guard editable(key), var list = progress.drops[key], list.indices.contains(index) else { return false }
+    list.remove(at: index)
+    progress.drops[key] = list.isEmpty ? nil : list
+    return await persist()
+  }
+
+  public func isFST7(_ group: String) -> Bool { progress.fst7.contains(group) }
+
+  /// Bật / tắt FST-7 cho một bài: đủ 7 set làm việc (thêm set chép từ set cuối),
+  /// nghỉ 35 s cho các set chưa xong. Tắt: bỏ các set FST-7 đã thêm mà chưa làm,
+  /// nghỉ về như kế hoạch. Không đổi khi bài có set đã nằm trong buổi đã chốt.
+  @discardableResult
+  public func setFST7(_ on: Bool, for group: String) async -> Bool {
+    guard loaded, !finishing, on != isFST7(group) else { return false }
+    let groupRows = rows.filter { WorkoutFocus.exerciseKey($0) == group }
+    guard !groupRows.isEmpty else { return false }
+    if on {
+      let working = groupRows.filter { !WorkoutDay.isWarmup($0, progress) }
+      let missing = SetTechniques.fst7Sets - working.count
+      if missing > 0, let last = working.last ?? groupRows.last {
+        let before = Set(progress.extra.map(\.id))
+        guard await addExercise(name: last.exerciseName, sets: missing, rest: SetTechniques.fst7RestSeconds, joining: group) != nil
+        else { return false }
+        if let id = progress.extra.first(where: { !before.contains($0.id) })?.id {
+          progress.fst7Added[group] = id
+        } else if group.hasPrefix("x:") {
+          // Bài thêm: số set của chính nó tăng (không có bài mới).
+          progress.fst7Added[group] = nil
+        }
+        // Set mới chép tạ / reps của set cuối.
+        let p = performed(last)
+        for r in rows where WorkoutFocus.exerciseKey(r) == group && !groupRows.contains(r) {
+          if p.weightKg > 0 {
+            let text = progress.weightText[last.key] ?? weightUnit.seed(p.weightKg)
+            progress.weightText[r.key] = text
+            progress.remoteWeight[r.key] = RemoteWeight(text: text, kg: p.weightKg)
+          }
+          progress.repsText[r.key] = progress.repsText[last.key] ?? String(p.reps)
+        }
+      }
+      for r in rows where WorkoutFocus.exerciseKey(r) == group && progress.done[r.key] != true {
+        progress.rest[r.key] = SetTechniques.fst7RestSeconds
+      }
+      progress.fst7.append(group)
+    } else {
+      progress.fst7.removeAll { $0 == group }
+      if let id = progress.fst7Added[group] {
+        let added = rows.filter { $0.adHoc == id }
+        if !added.contains(where: { progress.done[$0.key] == true || loggedKeys.contains($0.key) }) {
+          progress.extra.removeAll { $0.id == id }
+          for r in added { clearOverrides(r.key) }
+        }
+        progress.fst7Added[group] = nil
+      }
+      for r in rows where WorkoutFocus.exerciseKey(r) == group && progress.done[r.key] != true {
+        progress.rest[r.key] = nil
+      }
+    }
+    return await persist()
+  }
+
+  /// Superset chứa bài này (thứ tự trong nhóm), hoặc `nil`.
+  public func superset(of group: String) -> [String]? { SetTechniques.superset(of: group, in: progress) }
+
+  /// Ghép bài `group` với `partner` thành superset (hoặc thêm `partner` vào
+  /// superset sẵn có của `group`, tối đa 3 bài). Hai bài được kéo đứng liền nhau.
+  @discardableResult
+  public func makeSuperset(_ group: String, with partner: String) async -> Bool {
+    guard loaded, !finishing, group != partner else { return false }
+    let keys = WorkoutFocus.exercises(rows, progress).map(\.key)
+    guard keys.contains(group), keys.contains(partner) else { return false }
+    progress.supersets = progress.supersets.map { $0.filter { $0 != partner } }.filter { $0.count > 1 }
+    if let i = progress.supersets.firstIndex(where: { $0.contains(group) }) {
+      guard progress.supersets[i].count < SetTechniques.maxSupersetSize else { return false }
+      progress.supersets[i].append(partner)
+    } else {
+      progress.supersets.append([group, partner])
+    }
+    // Bài trong nhóm đứng liền nhau, theo thứ tự nhóm, ở chỗ bài đầu.
+    let members = superset(of: group) ?? [group, partner]
+    var order = keys.filter { !members.contains($0) || $0 == members[0] }
+    if let at = order.firstIndex(of: members[0]) { order.replaceSubrange(at...at, with: members) }
+    progress.order = order
+    return await persist()
+  }
+
+  /// Tách một bài khỏi superset của nó (nhóm còn một bài thì bỏ hẳn nhóm).
+  @discardableResult
+  public func leaveSuperset(_ group: String) async -> Bool {
+    guard loaded, !finishing, superset(of: group) != nil else { return false }
+    progress.supersets = progress.supersets.map { $0.filter { $0 != group } }.filter { $0.count > 1 }
     return await persist()
   }
 

@@ -181,4 +181,35 @@ struct ProgressStatusTests {
     #expect(P.training(late, today: wed).level == .near, "thiếu đúng một buổi")
     #expect(P.training(nil, today: wed).level == .insufficient)
   }
+
+  /// Kiệt 17/12: Tập luyện ở "Kết quả" theo 7 ngày gần nhất, không về 0 mỗi Thứ Hai.
+  @Test @MainActor func trainingOverLastSevenDays() throws {
+    let mon = try #require(LocalDate("2026-10-19"))
+    let t = WorkoutTemplate(id: "t", name: "A", exercises: [])
+    let lib = TemplateSnapshot(
+      routine: (0..<7).map { RoutineDay(dayOfWeek: $0, isRest: false, templateId: "t") },
+      templates: [t], fetchedAt: EpochMillis(1))
+    let nextMon = mon.adding(days: 7)
+    let trained: Set<LocalDate> = Set((1...5).map { mon.adding(days: $0) })
+    // Tuần lịch: Thứ Hai mới → 0 buổi. Khung 7 ngày: T3 → T2 nay, 5 buổi.
+    #expect(KoaWeek.state(today: nextMon, library: lib, trained: trained)?.done == 0)
+    let w = try #require(P.trainingWindow(today: nextMon, library: lib, trained: trained))
+    #expect(w.weekStart == mon.adding(days: 1) && w.days.count == 7 && w.days.last?.date == nextMon)
+    let r = P.training(w, today: nextMon)
+    #expect(r.have == 5 && r.of == 7 && r.level == .near, "6 buổi đến hạn trước hôm nay, đã tập 5")
+    // Buổi tập hôm nay tính ngay.
+    let now = try #require(P.trainingWindow(today: nextMon, library: lib, trained: trained.union([nextMon])))
+    #expect(now.done == 6)
+    // Ngày chỉ đi bộ không tính là tập.
+    let walk = try #require(P.trainingWindow(today: nextMon, library: lib, trained: trained, walkOnly: [mon.adding(days: 5)]))
+    #expect(P.training(walk, today: nextMon).have == 4 && P.training(walk, today: nextMon).level == .attention)
+    // Ngày tạm nghỉ chưa tập: ra khỏi đích và không đến hạn.
+    let sun = mon.adding(days: 6)
+    let paused = try #require(P.trainingWindow(today: nextMon, library: lib, trained: trained, paused: { $0 == sun }))
+    let pr = P.training(paused, today: nextMon)
+    #expect(pr.of == 6 && pr.level == .good)
+    // Ngày ngoài khung (T2 tuần trước) không tính.
+    #expect(P.trainingWindow(today: nextMon, library: lib, trained: [mon])?.done == 0)
+    #expect(P.trainingWindow(today: nextMon, library: nil, trained: trained) == nil)
+  }
 }

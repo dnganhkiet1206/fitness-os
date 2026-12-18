@@ -264,11 +264,17 @@ public enum LoadHint {
     return (band.0 + band.1) / 2
   }
 
+  /// The load hint sentence, or `nil` when there is not enough reported
+  /// effort to judge. Only sessions whose `session_rpe` the athlete actually
+  /// reported (`actual` / `self_reported`, see `SessionLoad.isReportedEffort`)
+  /// count as evidence; `planned` targets and unknown legacy rows never do,
+  /// so a plan followed without any RPE feedback stays silent (WRK-01).
+  ///
   /// `loadHint` (`:288-357`). `sessions`: hàng `workout_sessions` 14 ngày
-  /// (`template_id`, `template_name`, `session_rpe`). Có `templateId`: buổi
-  /// mang đúng id, cộng buổi cũ không có id (nil/rỗng) nhưng cùng tên
-  /// (fallback); buổi mang id khác bị loại dù trùng tên. Không id
-  /// (nil/rỗng): khớp tên trên MỌI buổi như trước, kể cả buổi mang id.
+  /// (`template_id`, `template_name`, `session_rpe`, `session_rpe_source`).
+  /// Có `templateId`: buổi mang đúng id, cộng buổi cũ không có id (nil/rỗng)
+  /// nhưng cùng tên (fallback); buổi mang id khác bị loại dù trùng tên.
+  /// Không id (nil/rỗng): khớp tên trên MỌI buổi như trước, kể cả buổi mang id.
   public static func hint(
     name: String, templateId: String? = nil, templates: [WorkoutTemplate], sessions: [JSONValue], goal: String?,
     state: UserState, readiness: String?, recoverySignal: Bool
@@ -284,9 +290,13 @@ public enum LoadHint {
       // (cũ / ghi tay) fallback theo tên.
       return sid == nil && key(s["template_name"]?.stringValue) == k
     }
-    guard !mine.isEmpty else { return nil }
+    // WRK-01: chỉ RPE người dùng thật sự báo mới là bằng chứng. Buổi planned
+    // (chưa ai chấm) và hàng cũ không rõ nguồn bị loại; thiếu đủ buổi thật
+    // thì `suggest` trả `unknown` và câu gợi ý im lặng.
+    let reported = mine.filter { SessionLoad.isReportedEffort($0) }
+    guard !reported.isEmpty else { return nil }
     let s = LoadProgression.suggest(
-      reported: mine.map { $0["session_rpe"] },
+      reported: reported.map { $0["session_rpe"] },
       target: askedRpe(name: name, templateId: templateId, templates: templates), goal: goal,
       situation: state.situation, situationConfidence: state.confidence, readiness: readiness,
       recoverySignal: recoverySignal)
@@ -348,14 +358,19 @@ public final class LoadHintBook {
     let logQ = RowQuery(
       table: "daily_logs", columns: "acwr, readiness_status, readiness_explain",
       filters: [me, .eq("date", .string(today.description))], mode: .maybeSingle)
+    // `session_rpe_source` decides whether a session's RPE may feed the hint
+    // at all (WRK-01); the fallback keeps the 56-day read (stalled/volume)
+    // working if the column is ever missing, and source-less rows then simply
+    // never produce a hint.
     let sessionsQ = RowQuery(
-      table: "workout_sessions", columns: "date_time, template_id, template_name, session_rpe, volume_load, pr_detected",
+      table: "workout_sessions",
+      columns: "date_time, template_id, template_name, session_rpe, session_rpe_source, volume_load, pr_detected",
       filters: [me, .gte("date_time", .string(EpochMillis.daysAgoISO(UserState.progressDays, from: now, in: tz)))],
       order: RowQuery.Order(column: "date_time", ascending: false))
     let store = self.store
     async let streak = Self.read(store, streakQ)
     async let log = Self.read(store, logQ)
-    async let sessions = Self.read(store, sessionsQ)
+    async let sessions = Self.read(store, sessionsQ, fallbackRemoving: ["session_rpe_source"])
     let (dates, logRows, rows) = await (streak, log, sessions)
 
     let row = logRows?.first
@@ -377,6 +392,12 @@ public final class LoadHintBook {
 
   private static func read(_ store: any RowStore, _ q: RowQuery) async -> [JSONValue]? {
     try? await store.select(q)
+  }
+
+  private static func read(
+    _ store: any RowStore, _ q: RowQuery, fallbackRemoving columns: Set<String>
+  ) async -> [JSONValue]? {
+    try? await store.select(q, fallbackRemoving: columns)
   }
 
   /// Câu gợi ý cho tên đang gõ. Chưa đủ chốt chặn: chỉ "giảm".

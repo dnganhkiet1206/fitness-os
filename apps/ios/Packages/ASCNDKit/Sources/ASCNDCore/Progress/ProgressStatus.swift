@@ -397,7 +397,34 @@ public final class ProgressStatusBook {
 }
 
 extension ProgressStatus {
-  /// Tập luyện từ Tuần của Koa: ngày có buổi, buổi theo lịch trước hôm nay, cả tuần.
+  /// Training days over the last 7 days (today − 6 … today), not the calendar week.
+  ///
+  /// The Progress "Results" row used to count the calendar week (Monday → Sunday), so every Monday
+  /// it dropped to 0 / n and early in the week it read as "behind". Kiệt 17/12: "nên tính theo 7 ngày
+  /// gần nhất". Same inputs and rules as `KoaWeek.state` (applied schedule, walk-only days don't
+  /// count, paused planned days leave the target and are not due) — only the window moves. Koa's Week itself (rewards,
+  /// +15 Gains) stays on the calendar week. Today is included so a session logged today counts at once;
+  /// today's planned session is not "due" yet (`training(_:today:)` counts planned days before today).
+  ///
+  /// `nil` when the schedule isn't loaded or the window has no planned day and no session.
+  public static func trainingWindow(
+    today: LocalDate, library: TemplateSnapshot?, trained: Set<LocalDate>,
+    paused: (LocalDate) -> Bool = { _ in false }, walkOnly: Set<LocalDate> = []
+  ) -> KoaWeek.State? {
+    guard let library else { return nil }
+    let start = today.adding(days: -(windowDays - 1))
+    // Ngày tạm nghỉ chưa tập: bỏ khỏi lịch của khung, nên không vào đích và không vào "đến hạn".
+    let days = KoaWeek.days(weekStart: start, today: today, library: library, trained: trained.subtracting(walkOnly))
+      .map { d in
+        d.planned && !d.trained && paused(d.date)
+          ? KoaWeek.Day(date: d.date, planned: false, rest: d.rest, trained: false) : d
+      }
+    let target = days.filter(\.planned).count
+    guard target > 0 else { return nil }
+    return KoaWeek.State(weekStart: start, days: days, target: target, done: days.filter(\.trained).count)
+  }
+
+  /// Tập luyện từ 7 ngày (`trainingWindow`) hay Tuần của Koa: ngày có buổi, buổi theo lịch trước hôm nay, cả khung.
   public static func training(_ week: KoaWeek.State?, today: LocalDate) -> Result {
     guard let week else { return training(done: 0, dueBeforeToday: 0, planned: nil) }
     let due = week.days.filter { $0.planned && $0.date < today }.count

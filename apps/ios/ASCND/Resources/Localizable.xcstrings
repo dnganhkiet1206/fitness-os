@@ -4102,19 +4102,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$lld of %2$lld planned sessions done this week"
+            "value": "%1$lld of %2$lld planned sessions done in the last 7 days"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đã tập %1$lld / %2$lld buổi theo lịch tuần này"
+            "value": "Đã tập %1$lld / %2$lld buổi theo lịch trong 7 ngày qua"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$lld de %2$lld sesiones del plan hechas esta semana"
+            "value": "%1$lld de %2$lld sesiones del plan hechas en los últimos 7 días"
           }
         }
       }
@@ -4355,19 +4355,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "One more session gets you back on plan this week."
+            "value": "One more session gets you back on plan."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Thêm một buổi là kịp lịch tuần này."
+            "value": "Thêm một buổi là kịp lịch."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una sesión más y vuelves al plan esta semana."
+            "value": "Una sesión más y vuelves al plan."
           }
         }
       }
@@ -4378,19 +4378,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld sessions behind plan this week. Every session you fit in counts."
+            "value": "%lld sessions behind plan over the last 7 days. Every session you fit in counts."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tuần này thiếu %lld buổi so với lịch. Tập được buổi nào, tính buổi đó."
+            "value": "7 ngày qua thiếu %lld buổi so với lịch. Tập được buổi nào, tính buổi đó."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld sesiones por detrás del plan esta semana. Cada sesión cuenta."
+            "value": "%lld sesiones por detrás del plan en los últimos 7 días. Cada sesión cuenta."
           }
         }
       }
@@ -4769,19 +4769,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Couldn't load this week's data. Pull to try again."
+            "value": "Couldn't load the last 7 days. Pull to try again."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chưa tải được số liệu tuần này. Kéo xuống để thử lại."
+            "value": "Chưa tải được số liệu 7 ngày qua. Kéo xuống để thử lại."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se pudieron cargar los datos de la semana. Desliza para reintentar."
+            "value": "No se pudieron cargar los últimos 7 días. Desliza para reintentar."
           }
         }
       }
@@ -4861,19 +4861,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Log a few more days so Koa can read your week."
+            "value": "Log a few more days so Koa can read your last 7 days."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ghi thêm vài ngày để Koa đọc được tuần của bạn."
+            "value": "Ghi thêm vài ngày để Koa đọc được 7 ngày qua của bạn."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Registra unos días más para que Koa pueda leer tu semana."
+            "value": "Registra unos días más para que Koa pueda leer tus últimos 7 días."
           }
         }
       }
@@ -4907,19 +4907,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This week"
+            "value": "Last 7 days"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tuần này"
+            "value": "7 ngày qua"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esta semana"
+            "value": "Últimos 7 días"
           }
         }
       }
@@ -5173,6 +5173,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Abre la habitación de Koa"
+          }
+        }
+      }
+    },
+    "nc.supplements.empty": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None added yet"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa thêm món nào"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no hay ninguno"
           }
         }
       }
@@ -37037,52 +37060,6 @@
         }
       }
     },
-    "history.kcal": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "~%@ kcal"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "~%@ kcal"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "~%@ kcal"
-          }
-        }
-      }
-    },
-    "history.a11y.kcal": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "about %@ kcal burned (estimate)"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "khoảng %@ kcal tiêu hao (ước lượng)"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "unas %@ kcal quemadas (estimación)"
-          }
-        }
-      }
-    },
     "history.sets": {
       "extractionState": "manual",
       "localizations": {
@@ -37153,52 +37130,6 @@
         }
       },
       "comment": "Read failed and nothing cached: never claim the history is empty"
-    },
-    "history.month.sessions.one": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld session"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld buổi"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld sesión"
-          }
-        }
-      }
-    },
-    "history.month.sessions.other": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld sessions"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld buổi"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld sesiones"
-          }
-        }
-      }
     },
     "history.month.up": {
       "extractionState": "manual",
@@ -59030,29 +58961,6 @@
         }
       }
     },
-    "lib.byMuscle": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "By muscle"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Por músculo"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Theo nhóm cơ"
-          }
-        }
-      }
-    },
     "lib.count %lld": {
       "extractionState": "manual",
       "localizations": {
@@ -60370,19 +60278,111 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sessions this month"
+            "value": "Sessions"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sesiones este mes"
+            "value": "Sesiones"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Buổi tháng này"
+            "value": "Buổi"
+          }
+        }
+      }
+    },
+    "community.pass.rhythm": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rhythm"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ritmo"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhịp"
+          }
+        }
+      }
+    },
+    "community.pass.span.30d": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30 days"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30 días"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30 ngày"
+          }
+        }
+      }
+    },
+    "community.pass.span.90d": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "90 days"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "90 días"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "90 ngày"
+          }
+        }
+      }
+    },
+    "community.pass.span.month": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "this month"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "este mes"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tháng này"
           }
         }
       }
@@ -60393,19 +60393,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "PR sessions · 90 days"
+            "value": "PR sessions"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sesiones con récord · 90 días"
+            "value": "Sesiones con récord"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Buổi có kỷ lục · 90 ngày"
+            "value": "Buổi kỷ lục"
           }
         }
       }
@@ -65949,52 +65949,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mantén y arrastra para reordenar"
-          }
-        }
-      }
-    },
-    "ws.reorder": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reorder exercises"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sắp xếp bài"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reordenar ejercicios"
-          }
-        }
-      }
-    },
-    "ws.reorder.hint": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Drag ≡ to change the order. The next set follows the new order."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kéo ≡ để đổi thứ tự. Set kế tiếp sẽ theo thứ tự mới."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Arrastra ≡ para cambiar el orden. La siguiente serie sigue el nuevo orden."
           }
         }
       }
@@ -84882,75 +84836,6 @@
         }
       }
     },
-    "nutrition.legend.logged": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Logged"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Registrado"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Đã ghi"
-          }
-        }
-      }
-    },
-    "nutrition.legend.missed": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Not logged"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sin registrar"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chưa ghi"
-          }
-        }
-      }
-    },
-    "nutrition.legend.planned": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Planned"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Planificado"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Có kế hoạch"
-          }
-        }
-      }
-    },
     "nutrition.plan.hint": {
       "extractionState": "manual",
       "localizations": {
@@ -86189,29 +86074,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Đêm qua thế nào?"
-          }
-        }
-      }
-    },
-    "sleepv2.survey.hint": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tap to choose"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Toca para elegir"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chạm để chọn"
           }
         }
       }
@@ -93070,52 +92932,6 @@
         }
       }
     },
-    "rpe.sheet.col.target": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Target"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mục tiêu"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Objetivo"
-          }
-        }
-      }
-    },
-    "rpe.sheet.col.actual": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Felt"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Thực tế"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Real"
-          }
-        }
-      }
-    },
     "rpe.sheet.askEachSet": {
       "extractionState": "manual",
       "localizations": {
@@ -93296,6 +93112,1479 @@
           "stringUnit": {
             "state": "translated",
             "value": "Minutos"
+          }
+        }
+      }
+    },
+    "admin.ops.reset.header": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset today's AI calls"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset lượt AI hôm nay"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restablecer usos de IA de hoy"
+          }
+        }
+      }
+    },
+    "admin.ops.reset.footer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gives back today's free calls (server day, UTC). Paid tokens are not touched. The old count is kept in the log."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trả lại lượt miễn phí của hôm nay (ngày máy chủ, UTC). Token đã mua không đổi. Số cũ được ghi vào nhật ký."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Devuelve los usos gratuitos de hoy (día del servidor, UTC). Los tokens pagados no cambian. El recuento anterior queda en el registro."
+          }
+        }
+      }
+    },
+    "admin.ops.reset.none": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No AI use today."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hôm nay chưa dùng AI."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin uso de IA hoy."
+          }
+        }
+      }
+    },
+    "admin.ops.reset.calls %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today: %lld"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hôm nay: %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoy: %lld"
+          }
+        }
+      }
+    },
+    "admin.ops.reset.button": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restablecer"
+          }
+        }
+      }
+    },
+    "admin.ops.reset.all": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset all features"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset mọi tính năng"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restablecer todas las funciones"
+          }
+        }
+      }
+    },
+    "admin.ops.reset.one %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restablecer %@"
+          }
+        }
+      }
+    },
+    "admin.ops.reset.body %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calls to give back today: %lld. Paid tokens are not touched."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Số lượt sẽ trả lại hôm nay: %lld. Token đã mua không đổi."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usos que se devolverán hoy: %lld. Los tokens pagados no cambian."
+          }
+        }
+      }
+    },
+    "admin.ops.reset.confirm": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restablecer"
+          }
+        }
+      }
+    },
+    "admin.ops.reset.done %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calls given back: %lld"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã trả lại lượt: %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usos devueltos: %lld"
+          }
+        }
+      }
+    },
+    "admin.ops.reset.nothing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing to reset: no calls left today."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không còn lượt nào để reset hôm nay."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nada que restablecer: no quedan usos hoy."
+          }
+        }
+      }
+    },
+    "admin.ops.reset.limit": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset limit reached (20 per 24 hours)."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã tới giới hạn 20 lần reset mỗi 24 giờ."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Límite de restablecimientos alcanzado (20 cada 24 horas)."
+          }
+        }
+      }
+    },
+    "scan.networkError": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't reach the product database — check your connection and try again"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không kết nối được cơ sở dữ liệu sản phẩm — kiểm tra mạng rồi thử lại"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo conectar con la base de datos de productos — revisa tu conexión e inténtalo de nuevo"
+          }
+        }
+      }
+    },
+    "scan.rateLimited": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Too many lookups right now — wait a moment and try again"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tra cứu quá nhiều lúc này — chờ một lát rồi thử lại"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demasiadas consultas ahora — espera un momento e inténtalo de nuevo"
+          }
+        }
+      }
+    },
+    "scan.rateLimited.retry": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Too many lookups right now — try again in %d seconds"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tra cứu quá nhiều lúc này — thử lại sau %d giây"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demasiadas consultas ahora — inténtalo de nuevo en %d segundos"
+          }
+        }
+      }
+    },
+    "scan.serverError": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The product database is having trouble — try again in a bit"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cơ sở dữ liệu sản phẩm đang gặp sự cố — thử lại sau ít phút"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La base de datos de productos tiene problemas — inténtalo de nuevo en un rato"
+          }
+        }
+      }
+    },
+    "sf.source.usda": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "USDA data"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Số liệu USDA"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datos USDA"
+          }
+        }
+      }
+    },
+    "sf.source.database": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ASCND database"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cơ sở dữ liệu ASCND"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Base de datos ASCND"
+          }
+        }
+      }
+    },
+    "sf.source.aiEstimate": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI estimate"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI ước tính"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estimación de IA"
+          }
+        }
+      }
+    },
+    "day.tile.logged": {
+      "comment": "Today card badge: something was logged but the daily goal is not reached yet (water). 'Done' is only for a reached goal.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "logged"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "đã ghi"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "registrado"
+          }
+        }
+      }
+    },
+    "ws.editList": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit exercises"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sửa danh sách bài"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Editar ejercicios"
+          }
+        }
+      }
+    },
+    "ws.editList.hint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drag ≡ to reorder. Tap ⊖ to remove an exercise from today's workout; your template stays the same. Exercises with saved sets can't be removed."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kéo ≡ để đổi thứ tự. Chạm ⊖ để xoá bài khỏi buổi hôm nay, mẫu tập giữ nguyên. Bài đã có set được lưu thì không xoá được."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrastra ≡ para reordenar. Toca ⊖ para quitar un ejercicio del entrenamiento de hoy; tu plantilla no cambia. Los ejercicios con series guardadas no se pueden quitar."
+          }
+        }
+      }
+    },
+    "ws.removeFromSession": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove from workout"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xoá khỏi buổi"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quitar del entrenamiento"
+          }
+        }
+      }
+    },
+    "ws.removeFromSession.title %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove %@ from this workout?"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xoá %@ khỏi buổi này?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Quitar %@ de este entrenamiento?"
+          }
+        }
+      }
+    },
+    "ws.removeFromSession.message": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only today's workout changes; your template stays the same. Unsaved sets of this exercise will be lost."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chỉ buổi hôm nay thay đổi, mẫu tập giữ nguyên. Các set chưa lưu của bài này sẽ mất."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo cambia el entrenamiento de hoy; tu plantilla no cambia. Se perderán las series no guardadas de este ejercicio."
+          }
+        }
+      }
+    },
+    "ws.note.setN %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set %lld"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serie %lld"
+          }
+        }
+      }
+    },
+    "ws.note.placeholder": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "e.g. Left 8 reps, right 9"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VD: Tay trái 8 cái, tay phải 9 cái"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "p. ej. Izquierda 8, derecha 9"
+          }
+        }
+      }
+    },
+    "ws.note.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set note"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ghi chú set"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nota de la serie"
+          }
+        }
+      }
+    },
+    "ws.note.lastTime": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last time"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lần trước"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La última vez"
+          }
+        }
+      }
+    },
+    "ws.note.reminder %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your note from last time · %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ghi chú lần trước · %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu nota de la última vez · %@"
+          }
+        }
+      }
+    },
+    "ws.note.open": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open note"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở ghi chú"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir nota"
+          }
+        }
+      }
+    },
+    "ws.note.add": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Note"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ghi chú"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nota"
+          }
+        }
+      }
+    },
+    "ws.note.edit": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit note"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sửa ghi chú"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Editar nota"
+          }
+        }
+      }
+    },
+    "ws.drop.n %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drop %lld"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drop %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drop %lld"
+          }
+        }
+      }
+    },
+    "ws.drop.weight %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drop %lld weight"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tạ lần hạ %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Peso del drop %lld"
+          }
+        }
+      }
+    },
+    "ws.drop.reps %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drop %lld reps"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reps lần hạ %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reps del drop %lld"
+          }
+        }
+      }
+    },
+    "ws.drop.remove %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove drop %lld"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bỏ lần hạ %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quitar drop %lld"
+          }
+        }
+      }
+    },
+    "ws.drop.add": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add drop set"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thêm drop set"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir drop set"
+          }
+        }
+      }
+    },
+    "ws.drop.hint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drops add volume but never count as a record or top set."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lần hạ tạ cộng vào khối lượng nhưng không tính kỷ lục hay set đỉnh."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los drops suman volumen pero nunca cuentan como récord ni serie top."
+          }
+        }
+      }
+    },
+    "ws.technique": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Technique"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kỹ thuật"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Técnica"
+          }
+        }
+      }
+    },
+    "ws.fst7.toggle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FST-7 · 7 sets, 35 s rest"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FST-7 · 7 set, nghỉ 35 giây"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FST-7 · 7 series, 35 s de descanso"
+          }
+        }
+      }
+    },
+    "ws.fst7.cue": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stretch the muscle and sip water"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giãn cơ, uống một ngụm nước"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estira el músculo y bebe agua"
+          }
+        }
+      }
+    },
+    "ws.superset": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Superset"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Superset"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Superset"
+          }
+        }
+      }
+    },
+    "ws.superset.with": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Superset with…"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Superset với…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Superset con…"
+          }
+        }
+      }
+    },
+    "ws.superset.leave": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leave superset"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bỏ superset"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salir del superset"
+          }
+        }
+      }
+    },
+    "ws.superset.members %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With %@ · rest after the round"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cùng %@ · nghỉ sau cả vòng"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con %@ · descanso tras la ronda"
+          }
+        }
+      }
+    },
+    "sleepLog.likeYesterday %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Same as yesterday · %@ → %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ngủ như hôm qua · %@ → %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Igual que ayer · %@ → %@"
+          }
+        }
+      }
+    },
+    "sleepLog.likeYesterday.done": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Times set to yesterday's"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã đặt giờ như hôm qua"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Horas iguales a las de ayer"
+          }
+        }
+      }
+    },
+    "ws.fst7.off": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn off FST-7"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tắt FST-7"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desactivar FST-7"
+          }
+        }
+      }
+    },
+    "ws.addSet.short": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serie"
+          }
+        }
+      }
+    },
+    "rpe.sheet.col.reps": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reps done"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rep đã làm"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reps hechas"
+          }
+        }
+      }
+    },
+    "rpe.sheet.legend": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bold: the RPE you rated. Faded: the target."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Số đậm: RPE bạn tự chấm. Số mờ: mục tiêu."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En negrita: el RPE que marcaste. Atenuado: el objetivo."
+          }
+        }
+      }
+    },
+    "rpe.sheet.col.rpe": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RPE"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RPE"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RPE"
+          }
+        }
+      }
+    },
+    "ws.demo3d.short": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3D"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3D"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3D"
+          }
+        }
+      }
+    },
+    "xi.useLast.a11y %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last time %@. Fill this set with it"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lần trước %@. Điền vào set này"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La última vez %@. Rellenar esta serie"
+          }
+        }
+      }
+    },
+    "dp.more": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More options"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lựa chọn khác"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Más opciones"
+          }
+        }
+      }
+    },
+    "summary.sets.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exercises"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Các bài"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ejercicios"
+          }
+        }
+      }
+    },
+    "summary.sets.show": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shows the sets"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở các set"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muestra las series"
+          }
+        }
+      }
+    },
+    "summary.sets.hide": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hides the sets"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ẩn các set"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oculta las series"
+          }
+        }
+      }
+    },
+    "summary.sets.count %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld sets"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld set"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld series"
+          }
+        }
+      }
+    },
+    "koa.gains.part.comeback %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back after a miss +%lld"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quay lại sau buổi lỡ +%lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De vuelta tras fallar +%lld"
+          }
+        }
+      }
+    },
+    "ep.kcal.belowFloor %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Below %@ kcal, the safe minimum the app uses. You can still save it if a doctor or dietitian set this target."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thấp hơn %@ kcal, mức tối thiểu an toàn app dùng. Nếu bác sĩ hay chuyên gia dinh dưỡng đặt mục tiêu này thì bạn vẫn lưu được."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Por debajo de %@ kcal, el mínimo seguro que usa la app. Puedes guardarlo igualmente si te lo indicó un médico o nutricionista."
+          }
+        }
+      }
+    },
+    "nutrition.lowIntake %lld %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On %1$lld of the last 7 days you logged less than %2$@ kcal. Eating this little for long can cost muscle and energy. If you just didn’t log every meal, ignore this."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld trong 7 ngày qua bạn ghi dưới %2$@ kcal. Ăn ít như vậy lâu ngày dễ mất cơ và mệt. Nếu chỉ là chưa ghi đủ bữa thì bỏ qua nhé."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En %1$lld de los últimos 7 días registraste menos de %2$@ kcal. Comer tan poco durante mucho tiempo puede costarte músculo y energía. Si solo no registraste todas las comidas, ignóralo."
+          }
+        }
+      }
+    },
+    "nutrition.lowIntake.ok": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Got it"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã hiểu"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entendido"
           }
         }
       }

@@ -44,6 +44,26 @@ public extension DS {
       Font.system(size: scaled(size * 1.08, relativeTo), design: .rounded).monospacedDigit()
     }
 
+    /// A design-specified point size that still follows Dynamic Type: `size` is the
+    /// size at the default setting and scales with the nearest system text style.
+    /// Use it instead of `Font.system(size:)` for screens drawn to exact sizes.
+    ///
+    /// Cỡ chữ theo thiết kế nhưng vẫn co giãn theo Dynamic Type (thay `.system(size:)`).
+    public static func sized(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
+      let style: Font.TextStyle = switch size {
+      case ..<11.75: .caption2
+      case ..<12.75: .caption
+      case ..<13.75: .footnote
+      case ..<15.5: .subheadline
+      case ..<17.5: .body
+      case ..<20.5: .title3
+      case ..<24: .title2
+      case ..<30: .title
+      default: .largeTitle
+      }
+      return Font.system(size: scaled(size, style), weight: weight)
+    }
+
     private static func scaled(_ size: CGFloat, _ style: Font.TextStyle) -> CGFloat {
       #if canImport(UIKit)
         let ui: UIFont.TextStyle = switch style {
