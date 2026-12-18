@@ -66,8 +66,9 @@ for (const [f, s] of builderFiles) {
 }
 check(/"wb\.list\.meta \\\(/.test(list),
   'TemplateListView.swift: số bài / số set của hàng phải qua key wb.list.meta');
-check(/accessibilityLabel\(Text\(String\(localized: "wb\.delete\.a11y \\\(/.test(list),
-  'TemplateListView.swift: nút xoá (chỉ có icon) phải có accessibilityLabel qua key wb.delete.a11y');
+// 17/12 (Kiệt, gọn màn): bỏ nút thùng rác, xoá bằng vuốt / nhấn giữ — VoiceOver dùng hành động tên wb.delete.a11y.
+check(/accessibilityAction\(named: Text\(String\(localized: "wb\.delete\.a11y \\\(/.test(list),
+  'TemplateListView.swift: xoá phải có accessibilityAction(named:) qua key wb.delete.a11y cho VoiceOver');
 const xs = JSON.parse(readFileSync(XCSTRINGS, 'utf8'));
 for (const k of ['wb.list.meta %lld %lld', 'wb.delete.a11y %@', 'wb.saving', 'wb.saved']) {
   const e = xs.strings[k];
@@ -94,8 +95,7 @@ for (const [f, s] of builderFiles) {
       `${f}: nút icon ${m[1]} phải frame(minWidth: 44, minHeight: 44)`);
   }
 }
-check(/Image\(systemName: "trash"\)[^}]*\.frame\(minWidth:\s*44,\s*minHeight:\s*44\)/.test(list),
-  'TemplateListView.swift: nút xoá (icon) phải frame(minWidth: 44, minHeight: 44)');
+// ~~Nút xoá (icon) phải frame 44×44~~ — bỏ 17/12: không còn nút icon xoá (vuốt / nhấn giữ là hàng cao đủ 44pt).
 
 // 4. VoiceOver announcements cho saving/error states.
 check(/func announceForVoiceOver/.test(form),
