@@ -1438,6 +1438,9 @@ struct RecentAwardsCard: View {
   let book: AwardsBook
   let lang: AppPreferences.Lang
   let openAll: () -> Void
+  @Environment(\.dynamicTypeSize) private var typeSize
+  /// Màu hạng đọc trên nền: tối thì dùng màu sáng (trước đây luôn màu nền sáng, "Bạch kim" tím gần chìm trên thẻ tối).
+  @Environment(\.colorScheme) private var colorScheme
 
   private var recent: [EarnedAward] {
     book.earned.values
@@ -1449,26 +1452,34 @@ struct RecentAwardsCard: View {
     if case .ready = book.phase {
       VStack(alignment: .leading, spacing: DS.Spacing.sm) {
         Button(action: openAll) {
-          HStack(spacing: 6) {
-            Image(systemName: "trophy.fill").font(.caption).foregroundStyle(MedalDisc.gold)
-              .accessibilityHidden(true)
-            Text(String(localized: "aw.recent"))
-              .font(DS.TextStyle.caption.weight(.semibold))
-              .textCase(.uppercase)
-              .tracking(1.2)
-              .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-            Spacer(minLength: 0)
-            Text(verbatim: "\(book.earnedCount)/\(Awards.catalogue.count)")
-              .font(DS.TextStyle.mono(.caption))
-              .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-            Text(String(localized: "aw.viewAll"))
-              .font(DS.TextStyle.footnote.weight(.semibold))
-              .foregroundStyle(DS.Color.foreground.swiftUI)
-            Image(systemName: "chevron.right").font(.caption.weight(.semibold))
-              .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-              .accessibilityHidden(true)
+          // Chữ lớn (AX): tiêu đề, số huy chương và "Xem tất cả" cùng hàng thì "CHƯƠNG" gãy "CHƯƠN / G".
+          // Xếp tiêu đề một dòng, phần còn lại một dòng dưới (audit UI 18/12).
+          let row = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: 6))
+          row {
+            HStack(spacing: 6) {
+              Image(systemName: "trophy.fill").font(.caption).foregroundStyle(MedalDisc.gold)
+                .accessibilityHidden(true)
+              Text(String(localized: "aw.recent"))
+                .font(DS.TextStyle.caption.weight(.semibold))
+                .textCase(.uppercase)
+                .tracking(1.2)
+                .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+            }
+            if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
+            HStack(spacing: 6) {
+              Text(verbatim: "\(book.earnedCount)/\(Awards.catalogue.count)")
+                .font(DS.TextStyle.mono(.caption))
+                .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+              Text(String(localized: "aw.viewAll"))
+                .font(DS.TextStyle.footnote.weight(.semibold))
+                .foregroundStyle(DS.Color.foreground.swiftUI)
+              Image(systemName: "chevron.right").font(.caption.weight(.semibold))
+                .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+                .accessibilityHidden(true)
+            }
           }
-          .frame(minHeight: 44)
+          .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
           .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -1515,7 +1526,7 @@ struct RecentAwardsCard: View {
       Spacer(minLength: 0)
       Text(Self.tierName(tier))
         .font(DS.TextStyle.caption.weight(.bold))
-        .foregroundStyle(MedalDisc.onSurface(tier, dark: false))
+        .foregroundStyle(MedalDisc.onSurface(tier, dark: colorScheme == .dark))
     }
     .accessibilityElement(children: .combine)
   }

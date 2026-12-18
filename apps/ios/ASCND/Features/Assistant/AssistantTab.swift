@@ -512,7 +512,7 @@ struct AssistantTab: View {
       String(localized: "ps.focus.good")
     }
     VStack(alignment: .leading, spacing: 4) {
-      Text("ps.week").font(.system(size: 22, weight: .bold)).tracking(-0.3)
+      Text("ps.week").font(DS.TextStyle.sized(22, .bold)).tracking(-0.3)
         .accessibilityAddTraits(.isHeader)
       Text(verbatim: text)
         .font(DS.TextStyle.body)
@@ -590,7 +590,7 @@ struct AssistantTab: View {
 
   private func sectionTitle(_ key: LocalizedStringKey) -> some View {
     Text(key)
-      .font(.system(size: 20, weight: .bold)).tracking(-0.3)
+      .font(DS.TextStyle.sized(20, .bold)).tracking(-0.3)
       .foregroundStyle(DS.Color.foreground.swiftUI)
       .padding(.top, DS.Spacing.sm)
       .accessibilityAddTraits(.isHeader)
