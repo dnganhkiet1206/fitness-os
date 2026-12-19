@@ -55,7 +55,7 @@
 
       t["profiles"] = [[
         "id": id(1, 1), "user_id": user, "name": "Alex Tester", "onboarding_completed": true, "goal": "bulk",
-        "sex": "male", "dob": "1995-06-15", "height_cm": 178, "weight_kg": 76, "activity_level": "moderate",
+        "sex": "male", "dob": "1995-06-15", "dob_confirmed": true, "height_cm": 178, "weight_kg": 76, "activity_level": "moderate",
         "training_level": "intermediate", "work_type": "desk", "units_weight": "kg", "units_height": "cm",
         "tdee_target_kcal": 2600, "macro_protein_g": 150, "macro_carbs_g": 300, "macro_fat_g": 80,
         "macro_fiber_g": 30, "water_target_ml": 2500, "sleep_target_hours": 8,

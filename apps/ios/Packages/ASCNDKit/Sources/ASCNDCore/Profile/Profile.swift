@@ -316,6 +316,10 @@ public struct ProfileForm: Sendable, Hashable {
     var o: [String: JSONValue] = [:]
     o["name"] = .string(name)
     o["dob"] = dob.isEmpty ? .null : .string(dob)
+    // Saving the form with a visible date of birth counts as the user confirming it, which
+    // unlocks adult-only guidance (Smart Goals). An empty DOB clears the confirmation.
+    // Lưu form khi ngày sinh hiện rõ = người dùng xác nhận (Kiệt 18/12: tài khoản trên 18 vẫn bị khoá).
+    o["dob_confirmed"] = .bool(!dob.isEmpty)
     o["sex"] = .string(sex)
     o["activity_level"] = .string(activityLevel)
     o["training_level"] = .string(trainingLevel)
