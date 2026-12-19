@@ -60318,29 +60318,6 @@
         }
       }
     },
-    "community.pass.rhythm": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rhythm"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ritmo"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nhịp"
-          }
-        }
-      }
-    },
     "community.pass.span.30d": {
       "extractionState": "manual",
       "localizations": {
