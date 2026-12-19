@@ -1111,8 +1111,17 @@ export async function claimCall(_supabase: SupabaseClient, _kind: string): Promi
  */
 export function localDate(value: unknown): string | null {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
-  /* The shape is not enough: `9999-99-99` matches it and is not a day. */
-  return Number.isNaN(Date.parse(`${value}T00:00:00Z`)) ? null : value;
+  /*
+    The shape is not enough: `9999-99-99` matches it and is not a day, and
+    `Date.parse` alone is not enough either — it rolls `2026-02-30` over
+    into 2 March instead of rejecting it, so the round-trip must land back
+    on the same day.
+  */
+  const parsed = new Date(`${value}T00:00:00Z`);
+  return Number.isNaN(parsed.getTime()) ||
+      parsed.toISOString().slice(0, 10) !== value
+    ? null
+    : value;
 }
 
 /**
