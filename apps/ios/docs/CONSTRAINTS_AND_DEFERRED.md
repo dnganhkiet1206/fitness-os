@@ -105,6 +105,11 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
   - Bỏ câu nhắc lặp ở thẻ "Phân bổ đạm" (Kiệt: "phần nhắc nhở cũng bị lặp 2 lần"): chưa đủ điều kiện thì chỉ thẻ trên nói lý do. Dữ liệu giả simulator có `dob_confirmed: true`.
   - Không cần migration (cột đã lên production 11/12). Tài khoản đã có trên production vẫn `false` tới khi người dùng bấm nút hoặc lưu hồ sơ — không sửa dữ liệu production.
   - **NOT RUN:** nhìn thẻ khoá có nút trên simulator (dữ liệu giả nay đã xác nhận); lưu thật lên production từ iPhone.
+**18/12/2026 — "Cân hôm nay" và "Cân nặng mục tiêu" đồng nhất** (Kiệt: "2 mục này nên đồng nhất k" → "làm theo ý bạn"; nhánh `claude/weight-entry-unify`)
+  - Hai màn dùng chung `WeightDial`: cái cân vẽ tay (kim chạy theo thước), số to, thước có số, nút −/+, rung theo khấc. Khung tấm giống nhau (tiêu đề nhỏ, Huỷ dạng viên, nút "Lưu").
+  - "Cân hôm nay": bỏ câu khẩu hiệu 🌱 và dòng "Kéo để điều chỉnh"; viên chữ so với lần cân gần nhất (cân hôm nay nếu đã ghi, không thì cân trong hồ sơ). Thước cũ (`RulerStrip`, không số) không còn dùng ở đây.
+  - Không qua mock riêng: Kiệt duyệt hướng trong chat, lấy đúng thiết kế màn mục tiêu đã có.
+  - **NOT RUN:** đơn vị lb; VoiceOver kéo số; lưu thật một lần cân (chỉ bấm Huỷ trên simulator); iPhone thật.
 
 **18/12/2026 — Quét lag danh sách** (Kiệt: "Quét lag danh sách"; nhánh `claude/list-lag-sweep`)
   - Đo bản release trên Mac, 900 bài: xếp hạng khi tìm ~33 ms, sửa chính tả khi không thấy ~160 ms, chia nhóm + xếp cá nhân ~7 ms — trước đây chạy lại **mỗi lần dựng màn** ở Thư viện bài tập (cả khi gõ chữ chưa qua debounce, bật bàn phím) và ở tấm Thêm bài trong buổi (hai lần mỗi lần dựng, cả khi chọn set / RPE / nghỉ).
@@ -1183,6 +1188,7 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
 ## 5. Lịch sử thay đổi sổ
 
 - 18/12/2026: Hiệu chỉnh mục tiêu bị khoá vì thiếu đường ghi `dob_confirmed` (mục mới ở §4, gạch câu cũ ở đầu sổ).
+- 18/12/2026: "Cân hôm nay" và "Cân nặng mục tiêu" dùng chung bộ nhập cân (mục mới ở §4).
 - 18/12/2026: quét lag danh sách — Thư viện bài tập và tấm Thêm bài nhớ kết quả lọc / xếp hạng (mục mới ở §4).
 - 18/12/2026: sổ lịch sử bữa ăn 30 ngày, Thêm nhanh vuốt ghim / bỏ, "Tuần mới", chọn bài hết lag, chống trùng buổi tập, 4 màn biểu mẫu mới; lỗi vuốt về nửa chừng chưa sửa (mục mới ở §4).
 - 16/12/2026: audit quét dinh dưỡng (mã vạch + chụp món AI); mục mới ở §4.
