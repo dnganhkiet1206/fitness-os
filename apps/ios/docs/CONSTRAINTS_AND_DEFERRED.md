@@ -99,6 +99,12 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
 
 ## 4. Hạn chế đã biết (lỗi, chỗ lệch, chỗ chưa kiểm)
 
+**18/12/2026 — "Cân hôm nay" và "Cân nặng mục tiêu" đồng nhất** (Kiệt: "2 mục này nên đồng nhất k" → "làm theo ý bạn"; nhánh `claude/weight-entry-unify`)
+  - Hai màn dùng chung `WeightDial`: cái cân vẽ tay (kim chạy theo thước), số to, thước có số, nút −/+, rung theo khấc. Khung tấm giống nhau (tiêu đề nhỏ, Huỷ dạng viên, nút "Lưu").
+  - "Cân hôm nay": bỏ câu khẩu hiệu 🌱 và dòng "Kéo để điều chỉnh"; viên chữ so với lần cân gần nhất (cân hôm nay nếu đã ghi, không thì cân trong hồ sơ). Thước cũ (`RulerStrip`, không số) không còn dùng ở đây.
+  - Không qua mock riêng: Kiệt duyệt hướng trong chat, lấy đúng thiết kế màn mục tiêu đã có.
+  - **NOT RUN:** đơn vị lb; VoiceOver kéo số; lưu thật một lần cân (chỉ bấm Huỷ trên simulator); iPhone thật.
+
 **18/12/2026 — Quét lag danh sách** (Kiệt: "Quét lag danh sách"; nhánh `claude/list-lag-sweep`)
   - Đo bản release trên Mac, 900 bài: xếp hạng khi tìm ~33 ms, sửa chính tả khi không thấy ~160 ms, chia nhóm + xếp cá nhân ~7 ms — trước đây chạy lại **mỗi lần dựng màn** ở Thư viện bài tập (cả khi gõ chữ chưa qua debounce, bật bàn phím) và ở tấm Thêm bài trong buổi (hai lần mỗi lần dựng, cả khi chọn set / RPE / nghỉ).
   - Nay nhớ kết quả theo khoá rẻ (`ListMemo`, `LibrarySignature`). **Cùng giới hạn như màn chọn bài:** khoá so số bài + id đầu / cuối, sửa tên một bài ở giữa thư viện thì danh sách đã lọc chưa đổi tới lần đổi chữ tìm / nhóm / bộ lọc kế tiếp.
@@ -1175,6 +1181,7 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
 
 ## 5. Lịch sử thay đổi sổ
 
+- 18/12/2026: "Cân hôm nay" và "Cân nặng mục tiêu" dùng chung bộ nhập cân (mục mới ở §4).
 - 18/12/2026: quét lag danh sách — Thư viện bài tập và tấm Thêm bài nhớ kết quả lọc / xếp hạng (mục mới ở §4).
 - 18/12/2026: sổ lịch sử bữa ăn 30 ngày, Thêm nhanh vuốt ghim / bỏ, "Tuần mới", chọn bài hết lag, chống trùng buổi tập, 4 màn biểu mẫu mới; lỗi vuốt về nửa chừng chưa sửa (mục mới ở §4).
 - 16/12/2026: audit quét dinh dưỡng (mã vạch + chụp món AI); mục mới ở §4.
