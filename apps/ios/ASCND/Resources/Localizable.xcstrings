@@ -41297,6 +41297,29 @@
         }
       }
     },
+    "water.target.how.oz": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your goal comes from your weight: about 1.2 oz per kg (0.54 oz per lb; above a BMI of 30, your weight at BMI 30 is used), or 85 oz until your profile has a weight. You can change it in Personal Info."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu objetivo sale de tu peso: unas 1,2 oz por kg (0,54 oz por lb; con un IMC superior a 30 se usa tu peso con IMC 30), o 85 oz mientras tu perfil no tenga peso. Puedes cambiarlo en Información personal."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mục tiêu tính từ cân nặng: khoảng 1,2 oz cho mỗi kg (0,54 oz cho mỗi lb; BMI trên 30 thì tính theo cân nặng ở BMI 30), hoặc 85 oz khi hồ sơ chưa có cân nặng. Đổi được trong Thông tin cá nhân."
+          }
+        }
+      }
+    },
     "water.target.how": {
       "extractionState": "manual",
       "localizations": {
