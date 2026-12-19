@@ -108,7 +108,8 @@ struct WaterView: View {
             .todayCard()
           if !book.logs.isEmpty { logSection }
           // 18/12 (Kiệt: "chỗ nào cần chú thích giải thích mà chưa có"): mục tiêu nước từ đâu ra.
-          Text(String(localized: "water.target.how"))
+          // Chú thích theo đơn vị đang chọn (19/12: trước luôn ghi ml / L kể cả khi chọn oz).
+          Text(unit == .oz ? String(localized: "water.target.how.oz") : String(localized: "water.target.how"))
             .font(DS.TextStyle.caption)
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
             .multilineTextAlignment(.leading)
