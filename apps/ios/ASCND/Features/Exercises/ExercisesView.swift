@@ -52,6 +52,29 @@ struct ExercisesView: View {
   @State private var demo: DemoTarget?
   /// Ô tìm đang được chạm (bàn phím lên): ô trống thì hiện gợi ý thay cho danh sách.
   @FocusState private var searchFocused: Bool
+  /// Kết quả tìm / danh sách theo nhóm nhớ theo `listKey` (18/12): không tính lại khi chỉ gõ chữ chưa
+  /// qua debounce, bật bàn phím, mở 3D hay hỏi xoá.
+  @State private var searchMemo = ListMemo<ListKey, (found: [LibraryExercise], fixed: String?)>()
+  @State private var flatMemo = ListMemo<ListKey, [LibraryExercise]>()
+  @State private var groupedMemo = ListMemo<ListKey, [ExerciseCatalog.Section]>()
+
+  private struct ListKey: Equatable {
+    let query: String
+    let group: MuscleGroup?
+    let scope: ExerciseScope
+    let lang: MuscleGroup.Language
+    let library: LibrarySignature
+    let favorites: Set<String>
+    let performances: Int
+    let picks: [String: Int]
+  }
+
+  private var listKey: ListKey {
+    ListKey(
+      query: debounced, group: group, scope: scope, lang: lang, library: LibrarySignature(library.exercises),
+      favorites: favorites.ids, performances: insights?.performances.count ?? 0,
+      picks: debounced.isEmpty ? [:] : memory.picks(for: debounced))
+  }
 
   /// - Parameter create: chữ builder đã tìm mà không thấy — mở sẵn form với tên ấy.
   init(
@@ -76,6 +99,18 @@ struct ExercisesView: View {
       s.exercises.first?.muscles.first.flatMap { MuscleGroup.tileOrder.firstIndex(of: $0) } ?? Int.max
     }
     return raw.enumerated().sorted { (rank($0.element), $0.offset) < (rank($1.element), $1.offset) }.map(\.element)
+  }
+  /// Các nhóm, mỗi nhóm đã xếp Yêu thích → hay tập → phổ biến lên đầu (Kiệt 15/11, không nhãn riêng);
+  /// nhớ theo `listKey`.
+  private var groupedSections: [ExerciseCatalog.Section] {
+    groupedMemo.value(for: listKey) {
+      let counts = usageCounts
+      let favs = favorites.ids
+      return sections.map {
+        ExerciseCatalog.Section(
+          title: $0.title, exercises: ExerciseSearch.personalFirst($0.exercises, usage: counts, favorites: favs))
+      }
+    }
   }
   private var inGroup: [LibraryExercise] {
     library.exercises.filter { e in group.map { e.muscles.contains($0) } ?? true }
@@ -318,11 +353,13 @@ struct ExercisesView: View {
       suggestions
     } else if scope != .all || !debounced.isEmpty {
       // Yêu thích / Quen thuộc / đang tìm: một danh sách phẳng.
-      let counts = usageCounts
-      let searched = debounced.isEmpty ? nil : searchResults(usage: counts)
+      let key = listKey
+      let searched = debounced.isEmpty ? nil : searchMemo.value(for: key) { searchResults(usage: usageCounts) }
       let fixed = searched?.fixed
       let found = searched?.found
-        ?? (scope == .familiar ? scoped : ExerciseSearch.personalFirst(scoped, usage: counts))
+        ?? flatMemo.value(for: key) {
+          scope == .familiar ? scoped : ExerciseSearch.personalFirst(scoped, usage: usageCounts)
+        }
       if found.isEmpty {
         DSEmptyState(
           systemImage: scope == .favorites ? "star" : "dumbbell", title: String(localized: "ex.empty"),
@@ -346,19 +383,16 @@ struct ExercisesView: View {
         .listSectionSpacing(.compact)
         .scrollDismissesKeyboard(.interactively)
       }
-    } else if sections.isEmpty {
+    } else if groupedSections.isEmpty {
       DSEmptyState(
         // Đang tìm: "không tìm thấy" là đủ — câu đồng bộ từ web chỉ đúng khi thư viện trống.
         systemImage: "dumbbell", title: String(localized: "ex.empty"),
         message: debounced.isEmpty && group == nil ? String(localized: "ex.empty.hint") : nil)
     } else {
-      let counts = usageCounts
-      let favs = favorites.ids
       List {
-        ForEach(sections) { section in
+        ForEach(groupedSections) { section in
           Section {
-            // Yêu thích → hay tập → phổ biến đứng đầu mỗi nhóm, không nhãn riêng (Kiệt 15/11).
-            ForEach(ExerciseSearch.personalFirst(section.exercises, usage: counts, favorites: favs)) { e in
+            ForEach(section.exercises) { e in
               row(e)
             }
           } header: {

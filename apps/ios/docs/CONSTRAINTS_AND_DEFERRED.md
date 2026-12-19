@@ -99,6 +99,13 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
 
 ## 4. Hạn chế đã biết (lỗi, chỗ lệch, chỗ chưa kiểm)
 
+**18/12/2026 — Quét lag danh sách** (Kiệt: "Quét lag danh sách"; nhánh `claude/list-lag-sweep`)
+  - Đo bản release trên Mac, 900 bài: xếp hạng khi tìm ~33 ms, sửa chính tả khi không thấy ~160 ms, chia nhóm + xếp cá nhân ~7 ms — trước đây chạy lại **mỗi lần dựng màn** ở Thư viện bài tập (cả khi gõ chữ chưa qua debounce, bật bàn phím) và ở tấm Thêm bài trong buổi (hai lần mỗi lần dựng, cả khi chọn set / RPE / nghỉ).
+  - Nay nhớ kết quả theo khoá rẻ (`ListMemo`, `LibrarySignature`). **Cùng giới hạn như màn chọn bài:** khoá so số bài + id đầu / cuối, sửa tên một bài ở giữa thư viện thì danh sách đã lọc chưa đổi tới lần đổi chữ tìm / nhóm / bộ lọc kế tiếp.
+  - Tấm Thêm bài vẫn xếp hạng một lần mỗi chữ gõ (không debounce) — khoảng 33 ms trên Mac, trên iPhone có thể chậm hơn; chưa đo.
+  - Danh sách món ăn, lịch sử buổi, lịch sử bữa: soát, không thấy phép tính đắt trong lúc dựng (lọc vài chục món của người dùng; tìm món đi qua máy chủ).
+  - **NOT RUN:** số khung hình / hitch trên iPhone thật; dữ liệu giả của simulator chỉ có 6 bài nên không cảm được độ mượt, chỉ kiểm đúng (sao đổi thứ tự ngay, tìm sai chính tả vẫn ra bài).
+
 **14–18/12/2026 — Dinh dưỡng + Tập luyện, nhánh `claude/quick-add-swipe`** (Kiệt duyệt từng việc trong chat)
   - **Sổ lịch sử bữa ăn chỉ 30 ngày** (Kiệt: "chỉ cho coi trong 30 ngày gần nhất đỡ tốn tiền duy trì backend"): một lần đọc `meal_entries` cho 30 ngày, không có "xem thêm". Bữa cũ hơn vẫn nằm trên server nhưng app không hiện. Ngày thu gọn mặc định; "Sửa ngày này" mở khung bữa của ngày đó, không có gợi ý.
   - **Thêm nhanh vuốt ghim / bỏ** (kiểu Apple Music): món gần đây bị bỏ lưu trong `UserDefaults` (`logMeal.quickHidden.<userId>`) — **chỉ trên máy này**, không đồng bộ. Món yêu thích rời Thêm nhanh bằng cách bỏ sao. Bỏ hàng "Tự nhập món", "Ăn lại bữa này"; AI gợi ý thành một nút.
@@ -1168,6 +1175,7 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
 
 ## 5. Lịch sử thay đổi sổ
 
+- 18/12/2026: quét lag danh sách — Thư viện bài tập và tấm Thêm bài nhớ kết quả lọc / xếp hạng (mục mới ở §4).
 - 18/12/2026: sổ lịch sử bữa ăn 30 ngày, Thêm nhanh vuốt ghim / bỏ, "Tuần mới", chọn bài hết lag, chống trùng buổi tập, 4 màn biểu mẫu mới; lỗi vuốt về nửa chừng chưa sửa (mục mới ở §4).
 - 16/12/2026: audit quét dinh dưỡng (mã vạch + chụp món AI); mục mới ở §4.
 - 14/12/2026: "Tự nhập món" thêm "Phân tích bằng AI" (`ai-log-parse` chế độ `estimate`, chờ deploy).
