@@ -33,10 +33,26 @@ public enum BarcodeLookup {
     public let brand: String?
     /// The label's serving phrase (`serving_size`), preserved verbatim.
     public let portion: String?
+    /// Which record these numbers came from (provenance for the tray).
+    public let origin: Origin
+    /// True only when `servingG` is the label's own serving weight. False
+    /// when the numbers are per 100 g by fallback, or one label serving of
+    /// unknown weight (`servingG == 0`) — never present either as exact.
+    public let servingKnown: Bool
+    /// Nutrients the record never reported (placeholder 0, shown "—").
+    public let missing: Set<MissingNutrient>
+
+    /// Where a barcode record came from. `usdaBranded` is the exact-GTIN
+    /// FoodData Central fallback, second only to the label itself (ADR-3).
+    public enum Origin: String, Sendable, Hashable {
+      case openFoodFacts = "open_food_facts"
+      case usdaBranded = "usda_branded"
+    }
 
     public init(
       foodName: String, kcal: Double, proteinG: Double, carbsG: Double, fatG: Double, fiberG: Double,
-      servingG: Double, brand: String? = nil, portion: String? = nil
+      servingG: Double, brand: String? = nil, portion: String? = nil,
+      origin: Origin = .openFoodFacts, servingKnown: Bool = true, missing: Set<MissingNutrient> = []
     ) {
       self.foodName = foodName
       self.kcal = kcal
@@ -47,6 +63,9 @@ public enum BarcodeLookup {
       self.servingG = servingG
       self.brand = brand
       self.portion = portion
+      self.origin = origin
+      self.servingKnown = servingKnown
+      self.missing = missing
     }
   }
 
@@ -167,7 +186,9 @@ public enum BarcodeLookup {
     guard kcal100 != nil || kcalServing != nil else { return nil }
 
     // One nutrient, resolved to the chosen serving without mixing bases.
-    func nutrient(_ base: String, servingG: Double, servingKnown: Bool) -> Double {
+    // Absent or implausible is missing (flagged, shown "—"), never a
+    // measured-looking 0 (NUT-02).
+    func nutrient(_ base: String, servingG: Double, servingKnown: Bool) -> Double? {
       if let v = per100("\(base)_100g", max: 100) { return JS.round(v * servingG / 100) }
       if servingKnown, let v = perServing("\(base)_serving", max: MealLog.macroBounds.upperBound) {
         return JS.round(v)
@@ -175,7 +196,7 @@ public enum BarcodeLookup {
       if !servingKnown, kcal100 == nil, let v = perServing("\(base)_serving", max: MealLog.macroBounds.upperBound) {
         return JS.round(v)
       }
-      return 0
+      return nil
     }
 
     let servingG: Double
@@ -206,15 +227,23 @@ public enum BarcodeLookup {
     let brand = p["brands"]?.stringValue?
       .trimmingCharacters(in: .whitespacesAndNewlines)
 
+    let protein = nutrient("proteins", servingG: servingG, servingKnown: servingKnown)
+    let carbs = nutrient("carbohydrates", servingG: servingG, servingKnown: servingKnown)
+    let fat = nutrient("fat", servingG: servingG, servingKnown: servingKnown)
+    let fiber = nutrient("fiber", servingG: servingG, servingKnown: servingKnown)
+    var missing: Set<MissingNutrient> = []
+    if protein == nil { missing.insert(.protein) }
+    if carbs == nil { missing.insert(.carbs) }
+    if fat == nil { missing.insert(.fat) }
+    if fiber == nil { missing.insert(.fiber) }
+    if !servingKnown { missing.insert(.serving) }
     return Food(
       foodName: name, kcal: kcal,
-      proteinG: nutrient("proteins", servingG: servingG, servingKnown: servingKnown),
-      carbsG: nutrient("carbohydrates", servingG: servingG, servingKnown: servingKnown),
-      fatG: nutrient("fat", servingG: servingG, servingKnown: servingKnown),
-      fiberG: nutrient("fiber", servingG: servingG, servingKnown: servingKnown),
+      proteinG: protein ?? 0, carbsG: carbs ?? 0, fatG: fat ?? 0, fiberG: fiber ?? 0,
       servingG: servingG,
       brand: (brand?.isEmpty ?? true) ? nil : brand,
-      portion: (servingPhrase?.isEmpty ?? true) ? nil : servingPhrase)
+      portion: (servingPhrase?.isEmpty ?? true) ? nil : servingPhrase,
+      servingKnown: servingKnown, missing: missing)
   }
 
   /// Grams from a serving phrase: "40 g", "250 ml", "1 bar (40 g)".
@@ -262,7 +291,9 @@ extension BarcodeLookup.Food {
     return MealLog.Food(
       id: id, foodItemId: nil, name: foodName, brand: brand, kcal: n(kcal), protein: n(proteinG),
       carbs: n(carbsG), fat: n(fatG), fiber: n(fiberG),
-      portion: portion ?? (servingG > 0 ? "\(Int(servingG.rounded())) g" : nil))
+      // A 100 g fallback is not "1 serving = 100 g": no portion claim.
+      portion: portion ?? (servingKnown && servingG > 0 ? "\(Int(servingG.rounded())) g" : nil),
+      missing: missing)
   }
 }
 
@@ -293,5 +324,167 @@ extension BarcodeLookup {
     case 500...599: .serverError
     default: .networkError
     }
+  }
+}
+
+extension BarcodeLookup {
+  // MARK: - Code validation (NUT-02)
+
+  /// Which symbology the camera reported, when it knows. Manual entry has
+  /// no hint: an 8-digit code is read as EAN-8 first, and only as UPC-E
+  /// when the EAN-8 check digit fails but the UPC-E expansion checks out
+  /// (the two can both validate; the camera hint is authoritative).
+  ///
+  /// Loại mã camera báo; nhập tay 8 số ưu tiên EAN-8, UPC-E chỉ khi
+  /// EAN-8 sai số kiểm mà bản mở rộng UPC-E đúng.
+  public enum Symbology: Sendable, Hashable { case ean13, ean8, upcA, upcE, code128 }
+
+  /// The code to look up, or nil when it cannot be a real code of its
+  /// symbology (wrong length, bad check digit). A misread digit must stop
+  /// here with an honest "check the code", never resolve to a different
+  /// product that then lands in the tray as if exact. UPC-E expands to
+  /// its UPC-A form, which is what Open Food Facts and USDA key on.
+  /// Code 128 has no standard check digit and passes through trimmed.
+  ///
+  /// Mã sẽ tra, hoặc nil khi sai độ dài / sai số kiểm; UPC-E mở rộng
+  /// thành UPC-A; Code 128 giữ nguyên.
+  public static func normalizedCode(_ raw: String, symbology: Symbology? = nil) -> String? {
+    let code = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !code.isEmpty else { return nil }
+    if symbology == .code128 { return code }
+    // Letters can only be Code 128 from the camera (handled above);
+    // anything else alphanumeric is not a product code we can check.
+    guard code.allSatisfy(\.isNumber) else { return nil }
+    switch (symbology, code.count) {
+    case (.upcE, 8), (nil, 8) where !checkDigitValid(code):
+      return expandUPCE(code)
+    case (.ean8, 8), (nil, 8):
+      return checkDigitValid(code) ? code : nil
+    case (.upcA, 12), (nil, 12):
+      return checkDigitValid(code) ? code : nil
+    case (.ean13, 13), (nil, 13), (nil, 14):
+      return checkDigitValid(code) ? code : nil
+    default:
+      return nil
+    }
+  }
+
+  /// GS1 check digit: from the digit left of the check, weights 3,1,3,1…
+  /// Covers EAN-8, UPC-A, EAN-13 and GTIN-14 with one rule.
+  public static func checkDigitValid(_ code: String) -> Bool {
+    let digits = code.compactMap(\.wholeNumberValue)
+    guard digits.count == code.count, digits.count >= 2 else { return false }
+    var sum = 0
+    for (i, d) in digits.dropLast().reversed().enumerated() {
+      sum += d * (i % 2 == 0 ? 3 : 1)
+    }
+    return (10 - sum % 10) % 10 == digits.last
+  }
+
+  /// UPC-E (number system 0/1 + 6 digits + check) expanded to UPC-A,
+  /// nil when the shape or the check digit is wrong. The check digit is
+  /// the UPC-A check digit of the expanded form.
+  public static func expandUPCE(_ code: String) -> String? {
+    let d = Array(code)
+    guard d.count == 8, d.allSatisfy(\.isNumber), d[0] == "0" || d[0] == "1" else { return nil }
+    let x = Array(d[1...6])
+    let manufacturer: [Character]
+    let product: [Character]
+    switch x[5] {
+    case "0", "1", "2":
+      manufacturer = [x[0], x[1], x[5], "0", "0"]
+      product = ["0", "0", x[2], x[3], x[4]]
+    case "3":
+      manufacturer = [x[0], x[1], x[2], "0", "0"]
+      product = ["0", "0", "0", x[3], x[4]]
+    case "4":
+      manufacturer = [x[0], x[1], x[2], x[3], "0"]
+      product = ["0", "0", "0", "0", x[4]]
+    default:
+      manufacturer = Array(x[0...4])
+      product = ["0", "0", "0", "0", x[5]]
+    }
+    let expanded = String([d[0]] + manufacturer + product + [d[7]])
+    return checkDigitValid(expanded) ? expanded : nil
+  }
+
+  // MARK: - USDA branded fallback (NUT-02)
+
+  /// Reads a `food-lookup` barcode answer. Missing macros stay missing
+  /// (flagged, shown "—") and a missing serving stays unknown — the old
+  /// `?? 0` / `?? 100` invented a 0 g macro and a 100 g serving the
+  /// record never claimed. Present-but-implausible values are treated as
+  /// absent, never clamped; no usable name/kcal means no food.
+  ///
+  /// Đọc trả lời `food-lookup`: thiếu giữ thiếu, khẩu phần thiếu là
+  /// chưa biết — không bịa 0 / 100 g.
+  public static func usdaFood(_ body: JSONValue?) -> Food? {
+    guard body?["found"]?.boolValue == true else { return nil }
+    let name = (body?["food_name"]?.stringValue ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !name.isEmpty,
+      let kcal = body?["kcal"]?.doubleValue, kcal.isFinite,
+      MealLog.kcalBounds.contains(kcal)
+    else { return nil }
+    func macro(_ key: String) -> Double? {
+      guard let v = body?[key]?.doubleValue, v.isFinite, MealLog.macroBounds.contains(v) else { return nil }
+      return JS.round(v)
+    }
+    let protein = macro("protein_g")
+    let carbs = macro("carbs_g")
+    let fat = macro("fat_g")
+    let fiber = macro("fiber_g")
+    var missing: Set<MissingNutrient> = []
+    if protein == nil { missing.insert(.protein) }
+    if carbs == nil { missing.insert(.carbs) }
+    if fat == nil { missing.insert(.fat) }
+    if fiber == nil { missing.insert(.fiber) }
+    let serving = body?["serving_g"]?.doubleValue.flatMap { $0.isFinite && $0 > 0 && $0 <= 5_000 ? $0 : nil }
+    if serving == nil { missing.insert(.serving) }
+    let brand = body?["brand"]?.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines)
+    // `serving_unit` is the label's own phrase ("1 bar (40 g)", "250 ml");
+    // a bare unit ("g") is not a portion and is not shown as one.
+    let unit = body?["serving_unit"]?.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines)
+    let portion = (unit?.isEmpty ?? true) || unit == "g" || unit == "ml" ? nil : unit
+    return Food(
+      foodName: name, kcal: JS.round(kcal),
+      proteinG: protein ?? 0, carbsG: carbs ?? 0, fatG: fat ?? 0, fiberG: fiber ?? 0,
+      servingG: serving ?? 0,
+      brand: (brand?.isEmpty ?? true) ? nil : brand,
+      portion: portion, origin: .usdaBranded,
+      servingKnown: serving != nil, missing: missing)
+  }
+
+  // MARK: - Conditional confirmation (NUT-02)
+
+  /// Why a found product needs one confirming tap before the tray. A clean
+  /// match (real name + brand + the label's own serving + complete
+  /// numbers) needs none and keeps its one-tap path with Undo; anything
+  /// less is shown exactly as the record claims — flavor/size never
+  /// dressed up as certain — for one tap to accept or rescan.
+  ///
+  /// Lý do cần một chạm xác nhận; khớp sạch thì vào khay ngay + Hoàn tác.
+  public enum ConfirmationReason: String, Sendable, Hashable, CaseIterable {
+    case unnamed
+    case missingBrand
+    case servingUnknown
+    case missingNutrients
+    case usdaFallback
+    case implausibleKcal
+  }
+
+  public static func confirmationReasons(_ food: Food, code: String) -> [ConfirmationReason] {
+    var reasons: [ConfirmationReason] = []
+    if food.foodName == code || food.foodName.trimmingCharacters(in: .whitespaces).isEmpty {
+      reasons.append(.unnamed)
+    }
+    if (food.brand?.isEmpty ?? true) { reasons.append(.missingBrand) }
+    if !food.servingKnown { reasons.append(.servingUnknown) }
+    if !food.missing.subtracting([.serving]).isEmpty { reasons.append(.missingNutrients) }
+    if food.origin == .usdaBranded { reasons.append(.usdaFallback) }
+    // 0 kcal with real macros, or a single "serving" beyond any plausible
+    // packaged portion, is a record to look at before it is logged.
+    let macroKcal = 4 * food.proteinG + 4 * food.carbsG + 9 * food.fatG
+    if (food.kcal == 0 && macroKcal > 0) || food.kcal > 1_500 { reasons.append(.implausibleKcal) }
+    return reasons
   }
 }

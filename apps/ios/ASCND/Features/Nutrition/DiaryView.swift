@@ -215,6 +215,20 @@ struct DiaryView: View {
     // tiếng Việt không đoán được P / C / F.
     String(localized: "macros.short \(whole(p)) \(whole(c)) \(whole(f))")
   }
+
+  /// Macro với chất thiếu hiện "—" thay vì 0 giả (NUT-01/NUT-02): số đã
+  /// biết giữ nguyên, chất nguồn không báo thì nói thẳng là chưa biết.
+  static func macros(_ p: Double, _ c: Double, _ f: Double, missing: Set<MissingNutrient>) -> String {
+    guard !missing.isDisjoint(with: [.protein, .carbs, .fat]) else { return macros(p, c, f) }
+    func cell(_ key: String.LocalizationValue, _ v: Double, _ m: MissingNutrient) -> String {
+      String(localized: key) + " " + (missing.contains(m) ? "—" : whole(v) + "g")
+    }
+    return [
+      cell("logMeal.protein", p, .protein),
+      cell("logMeal.carbs", c, .carbs),
+      cell("logMeal.fat", f, .fat),
+    ].joined(separator: " · ")
+  }
 }
 
 /// Các thẻ bữa của MỘT ngày (`DayMeals` của RN) — dùng ở màn Nhật ký và trên

@@ -35,10 +35,16 @@ public enum AIFood {
     return body
   }
 
-  /// Where an item's numbers come from (R2 provenance). `usda` only when the
-  /// server matched a FoodData Central record reliably; `ascndDatabase` when
-  /// the bundled FoodDatabase matched; otherwise an AI estimate, labelled.
+  /// Where an item's numbers come from (R2 provenance), in precedence order
+  /// (ADR-3): `label` (read off the package in hand) beats a barcode-exact
+  /// branded record, which beats a FoodDatabase exact/strong match
+  /// (`ascndDatabase`), which beats a generic USDA record (`usda`), which
+  /// beats an AI estimate. Enrichment never overwrites a higher source.
+  ///
+  /// Nguồn số theo thứ tự ưu tiên: nhãn > branded exact > database ASCND >
+  /// USDA generic > AI ước tính; enrich không bao giờ ghi đè nguồn cao hơn.
   public enum Source: String, Sendable, Hashable {
+    case label
     case usda
     case ascndDatabase = "ascnd_database"
     case aiEstimate = "ai_estimate"
@@ -69,6 +75,10 @@ public enum AIFood {
     /// Server USDA match kind ("branded"/"generic"); nil for other sources.
     public var matchKind: String?
     public var matchConfidence: Double?
+    /// Nutrients the source never reported (placeholder 0, shown as "—"):
+    /// a label without a fiber line keeps the item, flagged, instead of
+    /// inventing fiber 0 or dropping the whole label read.
+    public var missing: Set<MissingNutrient> = []
 
     /// A rectangle as fractions of the photo (0…1), top-left origin.
     ///
@@ -119,16 +129,28 @@ public enum AIFood {
 
     /// Thành món tìm được của màn Ghi bữa (không gắn `food_items`).
     public func mealFood() -> MealLog.Food {
-      MealLog.Food(id: id, foodItemId: nil, name: name, kcal: kcal, protein: protein, carbs: carbs, fat: fat, fiber: fiber)
+      MealLog.Food(
+        id: id, foodItemId: nil, name: name, kcal: kcal, protein: protein, carbs: carbs, fat: fat,
+        fiber: fiber, missing: missing)
     }
   }
 
   /// `normalize` + `.filter(kcal > 0)` của RN: mọi số `Math.round(x || 0)`;
   /// món không có tên bị bỏ (RN giữ tên rỗng — một hàng không tên trong nhật ký
   /// không giúp được ai).
-  public static func scannedItems(_ body: JSONValue?, makeId: () -> String = { UUID().uuidString.lowercased() })
-    -> [ScannedItem]
-  {
+  /// Reads a `scan-food` answer for the mode the photo was taken in.
+  ///
+  /// Label mode is the top of the precedence order (NUT-01): the numbers
+  /// read off the package are never enriched or overwritten — not by the
+  /// bundled FoodDatabase, not by a server USDA match — and every item is
+  /// labelled `.label`. Food mode keeps the R2/R3 order: USDA branded
+  /// exact > FoodDatabase exact/strong > USDA generic > AI estimate.
+  ///
+  /// Chế độ nhãn: số trên nhãn không bao giờ bị enrich/ghi đè, nguồn
+  /// `.label`; chế độ món giữ thứ tự ưu tiên R2/R3.
+  public static func scannedItems(
+    _ body: JSONValue?, mode: ScanMode = .food, makeId: () -> String = { UUID().uuidString.lowercased() }
+  ) -> [ScannedItem] {
     guard case .array(let rows)? = body?["items"] else { return [] }
     return rows.compactMap { r -> ScannedItem? in
       let name = (r["food_name"]?.stringValue ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
@@ -139,20 +161,36 @@ public enum AIFood {
         guard let v = r[key]?.doubleValue, v.isFinite, v >= 0, v <= max else { return nil }
         return JS.round(v)
       }
+      // kcal/protein/carbs/fat are the log's core: missing or invalid drops
+      // the item rather than logging invented numbers. Fiber is the one
+      // nutrient labels routinely omit, so a missing fiber keeps the item
+      // flagged `.fiber` (shown "—"), never a measured-looking 0.
       guard !name.isEmpty, let kcal = measured("kcal", max: MealLog.kcalBounds.upperBound), kcal > 0,
         let protein = measured("protein_g", max: MealLog.macroBounds.upperBound),
         let carbs = measured("carbs_g", max: MealLog.macroBounds.upperBound),
-        let fat = measured("fat_g", max: MealLog.macroBounds.upperBound),
-        let fiber = measured("fiber_g", max: MealLog.macroBounds.upperBound)
+        let fat = measured("fat_g", max: MealLog.macroBounds.upperBound)
       else { return nil }
+      let fiber = measured("fiber_g", max: MealLog.macroBounds.upperBound)
       let portion = (r["portion_desc"]?.stringValue ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
       var item = ScannedItem(
         id: makeId(), name: String(name.prefix(120)), kcal: kcal, protein: protein, carbs: carbs,
-        fat: fat, fiber: fiber, servingG: measured("serving_g", max: 5_000) ?? 0,
+        fat: fat, fiber: fiber ?? 0, servingG: measured("serving_g", max: 5_000) ?? 0,
         portion: portion.isEmpty ? nil : String(portion.prefix(60)),
         confidence: r["confidence"]?.stringValue.flatMap(Confidence.init(rawValue:)),
         box: ScannedItem.Box(r["box"]))
+      if fiber == nil { item.missing.insert(.fiber) }
+      if item.servingG <= 0 { item.missing.insert(.serving) }
+      if mode == .label {
+        // The package in hand outranks every database (ADR-3): keep the
+        // label's own numbers exactly as read, whatever the server called
+        // them, and never run the local match below.
+        item.source = .label
+        return item
+      }
       item.source = r["source"]?.stringValue.flatMap(Source.init(rawValue:)) ?? .aiEstimate
+      // A server claiming "label" outside label mode is not provenance we
+      // can trust for a food photo; it reads as the estimate it is.
+      if item.source == .label { item.source = .aiEstimate }
       item.matchKind = r["match_kind"]?.stringValue
       item.matchConfidence = r["match_confidence"]?.doubleValue
       // Local reference match (R2/R3 priority): USDA branded exact >
@@ -173,6 +211,7 @@ public enum AIFood {
         item.carbs = JS.round(entry.carbs * f)
         item.fat = JS.round(entry.fat * f)
         item.fiber = JS.round(entry.fiber * f)
+        item.missing.remove(.fiber)
         item.source = .ascndDatabase
         item.matchKind = nil
         item.matchConfidence = hit.confidence == .exact ? 1 : 0.85

@@ -30,8 +30,19 @@ struct ScanBarcodeView: View {
   @State private var manual = ""
   @State private var lookup: Task<Void, Never>?
   @FocusState private var manualFocused: Bool
+  /// Món khớp chưa chắc chờ một chạm xác nhận (NUT-02); khớp sạch không qua đây.
+  @State private var pending: Pending?
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-  enum Status: Equatable { case scanning, lookingUp, notFound, networkError, rateLimited(Int?), serverError }
+  struct Pending: Identifiable {
+    let id = UUID()
+    let food: BarcodeLookup.Food
+    let code: String
+  }
+
+  enum Status: Equatable {
+    case scanning, lookingUp, notFound, invalidCode, networkError, rateLimited(Int?), serverError
+  }
 
   private var cameraUsable: Bool {
     DataScannerViewController.isSupported && permission == .authorized
@@ -42,7 +53,7 @@ struct ScanBarcodeView: View {
       ZStack {
         Color.black.ignoresSafeArea()
         if cameraUsable {
-          BarcodeScanner(active: status == .scanning) { code in found(code) }
+          BarcodeScanner(active: status == .scanning && pending == nil) { code, symbology in found(code, symbology: symbology) }
             .ignoresSafeArea()
           frameOverlay
         } else {
@@ -70,6 +81,11 @@ struct ScanBarcodeView: View {
       }
     }
     .onDisappear { lookup?.cancel() }
+    .sheet(item: $pending) { pending in
+      confirmSheet(pending)
+        .presentationDetents([.medium])
+        .presentationBackground(DS.Color.background.swiftUI)
+    }
     // `.success` chỉ khi tìm thấy món thật (không có sự kiện đặt tên cho
     // "quét trúng" trong bảng §3 nên dùng dạng chọn-rung với `.success`).
     .dsHaptic(trigger: foundTick) { _, _ in .success }
@@ -101,6 +117,7 @@ struct ScanBarcodeView: View {
     case .scanning: String(localized: "scan.point")
     case .lookingUp: String(localized: "scan.lookingUp")
     case .notFound: String(localized: "scan.notFound")
+    case .invalidCode: String(localized: "scan.invalidCode")
     case .networkError: String(localized: "scan.networkError")
     case .rateLimited(let seconds):
       seconds.map { String(format: String(localized: "scan.rateLimited.retry"), $0) }
@@ -194,49 +211,171 @@ struct ScanBarcodeView: View {
 
   // MARK: - Tra
 
-  private func found(_ code: String) {
-    guard status != .lookingUp else { return }
+  private func found(_ raw: String, symbology: BarcodeLookup.Symbology? = nil) {
+    guard status != .lookingUp, pending == nil else { return }
+    // Huỷ hẹn giờ reset / lượt tra cũ trước khi ghi đè `lookup`: hẹn giờ
+    // 1,6 s của mã sai / không thấy còn sống sẽ đặt `status = .scanning`
+    // giữa lượt tra mới, camera chạy lại và món vào khay hai lần.
+    lookup?.cancel()
+    lookup = nil
+    // Sai số kiểm / sai độ dài: dừng tại đây, không tra thành sản phẩm
+    // khác rồi vào khay như khớp chắc (NUT-02). UPC-E mở rộng thành UPC-A.
+    guard let code = BarcodeLookup.normalizedCode(raw, symbology: symbology) else {
+      status = .invalidCode
+      lookup = Task {
+        try? await Task.sleep(for: .milliseconds(1600))
+        guard !Task.isCancelled, status == .invalidCode else { return }
+        status = .scanning
+      }
+      return
+    }
     status = .lookingUp
     let lang = AppServices.appLang
     lookup = Task {
       var result = await Self.lookup(code, lang: lang)
       // USDA branded fallback (R2): only when Open Food Facts has no product.
       // A valid OFF record is never replaced; any failure keeps notFound.
+      // Core đọc trả lời: thiếu giữ thiếu, không `?? 0` / `?? 100` (NUT-02).
       if result == .notFound, let edge = services?.makeEdgeCaller(),
         let body = try? await edge.call(.foodLookup, body: ["barcode": .string(code)], operationID: UUID()),
-        body["found"]?.boolValue == true,
-        let name = body["food_name"]?.stringValue,
-        let kcal = body["kcal"]?.doubleValue
+        let food = BarcodeLookup.usdaFood(body)
       {
-        result = .found(BarcodeLookup.Food(
-          foodName: name, kcal: kcal,
-          proteinG: body["protein_g"]?.doubleValue ?? 0,
-          carbsG: body["carbs_g"]?.doubleValue ?? 0,
-          fatG: body["fat_g"]?.doubleValue ?? 0,
-          fiberG: body["fiber_g"]?.doubleValue ?? 0,
-          servingG: body["serving_g"]?.doubleValue ?? 100,
-          brand: body["brand"]?.stringValue, portion: nil))
+        result = .found(food)
       }
       guard !Task.isCancelled else { return }
       if case .found(let food) = result {
         foundTick += 1
-        onFound(food)
-        services?.exploreDone(.barcode)
-        dismiss()
+        // Khớp sạch (tên + brand + khẩu phần của nhãn + đủ số): vào khay
+        // ngay, Hoàn tác ở màn Ghi bữa. Chưa chắc: một chạm xác nhận,
+        // hiện đúng những gì bản ghi có — flavor/size không giả vờ chắc.
+        if BarcodeLookup.confirmationReasons(food, code: code).isEmpty {
+          accept(food)
+        } else {
+          status = .scanning
+          pending = Pending(food: food, code: code)
+        }
       } else {
         // A dead network is not "product not found": saying so sends the
         // person re-scanning a product that may well exist.
-        status = switch result {
+        let shown: Status = switch result {
         case .networkError: .networkError
         case .rateLimited(let s): .rateLimited(s)
         case .serverError: .serverError
         default: .notFound
         }
+        status = shown
         try? await Task.sleep(for: .milliseconds(1600))
-        guard !Task.isCancelled else { return }
+        // Chỉ reset khi lời báo này còn đang hiện — một lượt tra mới
+        // (nhập tay trong lúc chờ) không bị hẹn giờ cũ cắt ngang.
+        guard !Task.isCancelled, status == shown else { return }
         status = .scanning
       }
     }
+  }
+
+  private func accept(_ food: BarcodeLookup.Food) {
+    pending = nil
+    onFound(food)
+    services?.exploreDone(.barcode)
+    dismiss()
+  }
+
+  /// Tấm xác nhận một chạm cho khớp chưa chắc: tên + brand + khẩu phần
+  /// đúng như bản ghi, số thiếu hiện "—", nguồn ghi rõ. Thêm = vào khay
+  /// (vẫn Hoàn tác được); Quét lại = bỏ, camera chạy tiếp.
+  private func confirmSheet(_ pending: Pending) -> some View {
+    let food = pending.food
+    return VStack(alignment: .leading, spacing: DS.Spacing.md) {
+      VStack(alignment: .leading, spacing: 4) {
+        Text(String(localized: "scan.confirm.title"))
+          .font(DS.TextStyle.caption.weight(.semibold))
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        Text(verbatim: food.foodName)
+          .font(DS.TextStyle.title2)
+          .foregroundStyle(DS.Color.foreground.swiftUI)
+        Text(verbatim: brandLine(food))
+          .font(DS.TextStyle.body)
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        Text(verbatim: servingLine(food))
+          .font(DS.TextStyle.body)
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+      }
+      HStack(spacing: DS.Spacing.sm) {
+        nutrientCell(String(localized: "nc.kcal"), DiaryView.whole(food.kcal))
+        nutrientCell(String(localized: "logMeal.protein"), value(food.proteinG, missing: food.missing.contains(.protein)))
+        nutrientCell(String(localized: "logMeal.carbs"), value(food.carbsG, missing: food.missing.contains(.carbs)))
+        nutrientCell(String(localized: "logMeal.fat"), value(food.fatG, missing: food.missing.contains(.fat)))
+        nutrientCell(String(localized: "scan.confirm.fiber"), value(food.fiberG, missing: food.missing.contains(.fiber)))
+      }
+      Text(String(localized: food.origin == .usdaBranded ? "scan.confirm.source.usda" : "scan.confirm.source.off"))
+        .font(DS.TextStyle.caption)
+        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+      Spacer(minLength: 0)
+      Button {
+        accept(food)
+      } label: {
+        Text(String(localized: "scan.confirm.add"))
+          .font(DS.TextStyle.headline)
+          .foregroundStyle(.white)
+          .frame(maxWidth: .infinity, minHeight: 52)
+          .background(MascotRoomView.signalColor(.meal), in: Capsule())
+      }
+      .buttonStyle(TodayPressStyle())
+      Button(String(localized: "scan.confirm.rescan")) {
+        withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) {
+          self.pending = nil
+        }
+      }
+      .font(DS.TextStyle.headline)
+      .foregroundStyle(DS.Color.foreground.swiftUI)
+      .frame(maxWidth: .infinity, minHeight: 44)
+      .buttonStyle(.plain)
+    }
+    .padding(DS.Spacing.lg)
+    .frame(maxWidth: .infinity, alignment: .leading)
+  }
+
+  private func brandLine(_ food: BarcodeLookup.Food) -> String {
+    if let brand = food.brand, !brand.isEmpty { return brand }
+    return String(localized: "scan.confirm.noBrand")
+  }
+
+  /// Khẩu phần đúng như bản ghi biết: câu của nhãn, hoặc gam của nhãn,
+  /// hoặc nói thẳng là số trên 100 g / một khẩu phần chưa rõ trọng lượng.
+  private func servingLine(_ food: BarcodeLookup.Food) -> String {
+    if let portion = food.portion, !portion.isEmpty {
+      // Câu khẩu phần đã mang trọng lượng/thể tích ("250 ml", "1 bar
+      // (40 g)") thì hiện nguyên câu — không lặp "· 250 g", không gán
+      // gam cho ml.
+      let lower = portion.lowercased()
+      let hasUnit = [" ml", " g", " kg", " oz", "(ml", "(g"].contains { lower.contains($0) }
+        || lower.hasSuffix("ml") || lower.hasSuffix("g")
+      if hasUnit || !food.servingKnown || food.servingG <= 0 { return portion }
+      return portion + " · " + DiaryView.whole(food.servingG) + " g"
+    }
+    if food.servingKnown, food.servingG > 0 {
+      return DiaryView.whole(food.servingG) + " g"
+    }
+    return String(
+      localized: food.servingG > 0 ? "scan.confirm.per100" : "scan.confirm.servingUnknown")
+  }
+
+  private func value(_ v: Double, missing: Bool) -> String {
+    missing ? "—" : DiaryView.whole(v) + " g"
+  }
+
+  private func nutrientCell(_ label: String, _ value: String) -> some View {
+    VStack(spacing: 2) {
+      Text(verbatim: value)
+        .font(DS.TextStyle.headline.monospacedDigit())
+        .foregroundStyle(DS.Color.foreground.swiftUI)
+      Text(verbatim: label)
+        .font(DS.TextStyle.caption)
+        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+    }
+    .frame(maxWidth: .infinity, minHeight: 52)
+    .background(DS.Color.muted.swiftUI, in: RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous))
+    .accessibilityElement(children: .combine)
   }
 
   enum Lookup: Equatable {
@@ -279,7 +418,7 @@ struct ScanBarcodeView: View {
 /// `active` (đang tra / vừa báo không thấy thì bỏ qua — `lockedRef`).
 private struct BarcodeScanner: UIViewControllerRepresentable {
   let active: Bool
-  let onCode: (String) -> Void
+  let onCode: (String, BarcodeLookup.Symbology?) -> Void
 
   func makeUIViewController(context: Context) -> DataScannerViewController {
     let vc = DataScannerViewController(
@@ -309,7 +448,16 @@ private struct BarcodeScanner: UIViewControllerRepresentable {
       guard parent.active else { return }
       for item in items {
         if case .barcode(let b) = item, let code = b.payloadStringValue, !code.isEmpty {
-          parent.onCode(code)
+          // Symbology quyết định cách đọc mã 8 số (EAN-8 hay UPC-E) và
+          // kiểm số kiểm đúng loại (NUT-02).
+          let symbology: BarcodeLookup.Symbology? = switch b.observation.symbology {
+          case .ean13: .ean13
+          case .ean8: .ean8
+          case .upce: .upcE
+          case .code128: .code128
+          default: nil
+          }
+          parent.onCode(code, symbology)
           return
         }
       }
