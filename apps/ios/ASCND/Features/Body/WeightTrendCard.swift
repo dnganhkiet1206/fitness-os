@@ -418,6 +418,9 @@ struct WeightTrendCard: View {
 /// Đẹp hơn RN: một CÁI CÂN vẽ tay phía trên — mặt cân bo tròn, ô kính có mặt số
 /// cong xoay theo thước (lò xo), kim đỏ; số đổi bằng hiệu ứng chữ số; ±0,1 và
 /// điều chỉnh bằng VoiceOver.
+///
+/// 18/12 (Kiệt): phần nhập tách thành `WeightDial`, dùng chung với "Cân hôm nay"; khung theo kiểu
+/// tấm của app (tiêu đề nhỏ, nút Huỷ dạng viên), nút chính "Lưu".
 struct WeightGoalSheet: View {
   let goalKg: Double?
   let currentKg: Double?
@@ -425,182 +428,60 @@ struct WeightGoalSheet: View {
   let onSave: (Double?) -> Void
 
   @Environment(\.dismiss) private var dismiss
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  @State private var tick: Int?
-
-  private var minTick: Int { Int((unit.convert(WeightTrend.goalRange.lowerBound) * 10).rounded(.up)) }
-  private var maxTick: Int { Int((unit.convert(WeightTrend.goalRange.upperBound) * 10).rounded(.down)) }
-  private var current: Int { tick ?? seed }
-  private var value: Double { Double(current) / 10 }
-  private var seed: Int {
-    let kg = goalKg ?? currentKg ?? 70
-    return min(maxTick, max(minTick, Int((unit.convert(kg) * 10).rounded())))
-  }
+  /// Số đang chọn theo đơn vị hiện (do `WeightDial` cập nhật).
+  @State private var value: Double = 0
 
   var body: some View {
-    VStack(spacing: 0) {
-      HStack {
-        Button(String(localized: "common.cancel")) { dismiss() }
-          .foregroundStyle(DS.Color.foreground.swiftUI)
-        Spacer()
-        Text(String(localized: "wt.goal.title")).font(DS.TextStyle.headline)
-        Spacer()
-        Button(String(localized: "common.cancel")) {}.hidden()
-      }
-      .padding(.horizontal, DS.Spacing.md)
-      .frame(minHeight: 52)
-
-      Spacer(minLength: DS.Spacing.sm).frame(maxHeight: 40)
-
-      Text(verbatim: intentLine)
-        .font(DS.TextStyle.footnote.weight(.semibold))
-        .foregroundStyle(WeightTrendCard.tint)
-        .padding(.horizontal, DS.Spacing.md)
-        .padding(.vertical, 6)
-        .background(WeightTrendCard.tint.opacity(0.12), in: Capsule())
-        .opacity(currentKg == nil ? 0 : 1)
-        .animation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion), value: intentLine)
-
-      BathroomScale(value: value, unit: unit.label)
-        .frame(width: 250, height: 250)
-        .animation(DSMotion.animation(DSMotion.emphasis, reduceMotion: reduceMotion), value: value)
-        .padding(.vertical, DS.Spacing.md)
-        .accessibilityHidden(true)
-
-      HStack(alignment: .firstTextBaseline, spacing: 6) {
-        Text(verbatim: value.formatted(.number.precision(.fractionLength(1)).locale(.app)))
-          .font(DS.TextStyle.number(48, .largeTitle).weight(.bold))
-          .monospacedDigit()
-          .contentTransition(.numericText(value: value))
-          .animation(DSMotion.animation(DSMotion.count, reduceMotion: reduceMotion), value: value)
-        Text(verbatim: unit.label)
-          .font(DS.TextStyle.number(18, .title3))
-          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-      }
-      .accessibilityElement(children: .ignore)
-      .accessibilityLabel(Text(String(localized: "wt.goal.title")))
-      .accessibilityValue(Text(verbatim: WeightTrendCard.number(value) + " " + unit.label))
-      .accessibilityAdjustableAction { dir in step(dir == .increment ? 1 : -1) }
-
-      HStack(spacing: DS.Spacing.sm) {
-        stepButton("minus", -1)
-        ruler
-        stepButton("plus", 1)
-      }
-      .padding(.horizontal, DS.Spacing.md)
-      .padding(.top, DS.Spacing.md)
-
-      Spacer(minLength: DS.Spacing.md)
-
-      HStack(spacing: DS.Spacing.sm) {
-        if goalKg != nil {
-          Button {
-            onSave(nil)
-            dismiss()
-          } label: {
-            Text(String(localized: "wt.goal.clear"))
-              .font(DS.TextStyle.headline)
-              .foregroundStyle(DS.Color.foreground.swiftUI)
-              .frame(maxWidth: .infinity, minHeight: 52)
-              .background(Capsule().strokeBorder(DS.Color.foreground.swiftUI.opacity(0.18), lineWidth: 1))
+    NavigationStack {
+      VStack(spacing: 0) {
+        Spacer(minLength: DS.Spacing.sm)
+        WeightContextChip(text: intentLine)
+        WeightDial(
+          unit: unit, rangeKg: WeightTrend.goalRange, seedKg: goalKg ?? currentKg ?? 70,
+          label: String(localized: "wt.goal.title"), value: $value)
+          .padding(.horizontal, DS.Spacing.md)
+        Spacer(minLength: DS.Spacing.md)
+        HStack(spacing: DS.Spacing.sm) {
+          if goalKg != nil {
+            Button {
+              onSave(nil)
+              dismiss()
+            } label: {
+              Text(String(localized: "wt.goal.clear"))
+                .font(DS.TextStyle.headline)
+                .foregroundStyle(DS.Color.foreground.swiftUI)
+                .frame(maxWidth: .infinity, minHeight: 52)
+                .background(Capsule().strokeBorder(DS.Color.foreground.swiftUI.opacity(0.18), lineWidth: 1))
+            }
+            .buttonStyle(TodayPressStyle())
           }
-          .buttonStyle(TodayPressStyle())
+          DSButton(String(localized: "common.save")) {
+            onSave(unit.toKg(value))
+            dismiss()
+          }
         }
-        Button {
-          onSave(unit.toKg(value))
-          dismiss()
-        } label: {
-          Text(String(localized: "wt.goal.done"))
-            .font(DS.TextStyle.headline)
-            .foregroundStyle(DS.Color.background.swiftUI)
-            .frame(maxWidth: .infinity, minHeight: 52)
-            .background(Capsule().fill(DS.Color.foreground.swiftUI))
-        }
-        .buttonStyle(TodayPressStyle())
+        .padding(.horizontal, DS.Spacing.md)
+        .padding(.bottom, DS.Spacing.md)
       }
-      .padding(.horizontal, DS.Spacing.md)
-      .padding(.bottom, DS.Spacing.md)
-    }
-    .ascndPage()
-    .onAppear { tick = seed }
-    // Mỗi vạch rung nhẹ; qua một đơn vị nguyên rung chắc hơn (RN: selection /
-    // light) — cú kéo có "khấc" để cảm.
-    .dsHaptic(trigger: tick) { old, new in
-      guard let old, let new else { return nil }
-      return Int((Double(old) / 10).rounded(.down)) != Int((Double(new) / 10).rounded(.down))
-        ? .impact(weight: .medium, intensity: 0.8) : .selection
+      .ascndPage()
+      // Khung chung với "Cân hôm nay" (18/12): tiêu đề nhỏ trên thanh, nút Huỷ dạng viên.
+      .navigationTitle(Text(String(localized: "wt.goal.title")))
+      .navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarItem(placement: .cancellationAction) {
+          Button(String(localized: "common.cancel")) { dismiss() }
+        }
+      }
     }
   }
 
-  private var intentLine: String {
-    guard let c = currentKg else { return " " }
+  private var intentLine: String? {
+    guard let c = currentKg, value > 0 else { return nil }
     switch WeightTrend.intent(goalKg: unit.toKg(value), currentKg: c) {
     case .maintain: return String(localized: "wt.goal.maintain")
     case .lose(let d): return String(localized: "wt.goal.lose \(WeightTrendCard.number(unit.convert(d))) \(unit.label)")
     case .gain(let d): return String(localized: "wt.goal.gain \(WeightTrendCard.number(unit.convert(d))) \(unit.label)")
     }
-  }
-
-  private func step(_ by: Int) {
-    let next = min(maxTick, max(minTick, current + by))
-    withAnimation(DSMotion.animation(DSMotion.fastState, reduceMotion: reduceMotion)) { tick = next }
-  }
-
-  private func stepButton(_ symbol: String, _ by: Int) -> some View {
-    Button { step(by) } label: {
-      Image(systemName: symbol)
-        .font(.body.weight(.semibold))
-        .foregroundStyle(DS.Color.foreground.swiftUI)
-        .frame(width: 44, height: 44)
-        .background(Circle().fill(DS.Color.foreground.swiftUI.opacity(0.06)))
-    }
-    .buttonStyle(.plain)
-    .accessibilityLabel(Text(symbol == "plus" ? String(localized: "wt.goal.up") : String(localized: "wt.goal.down")))
-  }
-
-  /// Thước kéo: vạch 0,1; dài ở đơn vị nguyên (kèm số), vừa ở nửa đơn vị; kim
-  /// có quầng; hai đầu mờ dần. Dải chỉ từ min tới max — không vạch nào ngoài dải.
-  private var ruler: some View {
-    GeometryReader { geo in
-      ScrollView(.horizontal, showsIndicators: false) {
-        LazyHStack(alignment: .top, spacing: 0) {
-          ForEach(minTick...maxTick, id: \.self) { t in
-            let major = t % 10 == 0
-            let half = t % 5 == 0
-            VStack(spacing: 6) {
-              Capsule()
-                .fill(DS.Color.foreground.swiftUI.opacity(major ? 0.6 : half ? 0.35 : 0.18))
-                .frame(width: major ? 2 : 1.5, height: major ? 34 : half ? 24 : 14)
-              Text(verbatim: major ? "\(t / 10)" : " ")
-                .font(.caption2.weight(.semibold).monospacedDigit())
-                .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-                .fixedSize()
-                .frame(width: 10, height: 14)
-            }
-            .frame(width: 10, height: 60, alignment: .top)
-            .id(t)
-          }
-        }
-        .scrollTargetLayout()
-      }
-      .contentMargins(.horizontal, geo.size.width / 2 - 5, for: .scrollContent)
-      .scrollTargetBehavior(.viewAligned)
-      .scrollPosition(id: $tick, anchor: .center)
-      .mask(LinearGradient(stops: [
-        .init(color: .clear, location: 0), .init(color: .black, location: 0.18),
-        .init(color: .black, location: 0.82), .init(color: .clear, location: 1),
-      ], startPoint: .leading, endPoint: .trailing))
-      .overlay(alignment: .top) {
-        Capsule()
-          .fill(DS.Color.readinessRed.swiftUI)
-          .frame(width: 3, height: 46)
-          .shadow(color: DS.Color.readinessRed.swiftUI.opacity(0.5), radius: 6)
-          .offset(y: -6)
-          .allowsHitTesting(false)
-      }
-    }
-    .frame(height: 60)
-    .accessibilityHidden(true)
   }
 }
 
