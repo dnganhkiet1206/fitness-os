@@ -236,6 +236,13 @@ public enum ExerciseCatalog {
     /// Nhãn nhóm theo ngôn ngữ; "—" khi bài không có nhóm.
     public let title: String
     public let exercises: [LibraryExercise]
+
+    /// Builds a section from a title and its exercises, e.g. to re-order the exercises inside a
+    /// section the catalog produced.
+    public init(title: String, exercises: [LibraryExercise]) {
+      self.title = title
+      self.exercises = exercises
+    }
   }
 
   /// `exercises.tsx:95`: lọc rồi gộp theo NHÃN — "Ngực" cũ và "chest" mới vào

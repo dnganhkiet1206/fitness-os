@@ -115,8 +115,24 @@ struct AddWorkoutExerciseSheet: View {
     }
   }
 
+  /// Nhớ theo chữ tìm + thư viện + bài đã có trong buổi (18/12): thân màn đọc `libraryHits` hai lần mỗi
+  /// lần dựng, và dựng lại cả khi chọn số set / RPE / nghỉ — trước đây mỗi lần là một lượt xếp hạng cả
+  /// thư viện.
+  @State private var hitsMemo = ListMemo<HitsKey, [LibraryExercise]>()
+
+  private struct HitsKey: Equatable {
+    let query: String
+    let library: LibrarySignature
+    let taken: [String]
+  }
+
   private var libraryHits: [LibraryExercise] {
     let list = library?.exercises ?? []
+    let key = HitsKey(query: trimmed, library: LibrarySignature(list), taken: inWorkout.map(\.name))
+    return hitsMemo.value(for: key) { rankHits(list) }
+  }
+
+  private func rankHits(_ list: [LibraryExercise]) -> [LibraryExercise] {
     let ranked = trimmed.isEmpty ? ExerciseSearch.popularFirst(list) : ExerciseSearch.rank(list, query: trimmed)
     let taken = Set(inWorkout.map { ExerciseNameMatch.normalized($0.name) })
     return Array(ranked.filter { !taken.contains(ExerciseNameMatch.normalized($0.name)) }.prefix(25))
