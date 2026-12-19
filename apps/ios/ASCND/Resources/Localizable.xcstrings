@@ -42378,94 +42378,71 @@
         }
       }
     },
+    "weight.delta.same": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Same as your last weigh-in"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Igual que tu último pesaje"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bằng lần cân gần nhất"
+          }
+        }
+      }
+    },
+    "weight.delta.vsLast %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ %2$@ vs your last weigh-in"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ %2$@ frente a tu último pesaje"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ %2$@ so với lần cân gần nhất"
+          }
+        }
+      }
+    },
     "weight.title": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Update body stats"
+            "value": "Today's weight"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cập nhật chỉ số cơ thể"
+            "value": "Cân hôm nay"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Actualiza tus medidas"
-          }
-        }
-      }
-    },
-    "weight.sub": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Small changes make a better you, every day 🌱"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Những thay đổi nhỏ tạo nên phiên bản tốt hơn mỗi ngày 🌱"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Los pequeños cambios te mejoran cada día 🌱"
-          }
-        }
-      }
-    },
-    "weight.hint": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Drag to adjust"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kéo để điều chỉnh"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Arrastra para ajustar"
-          }
-        }
-      }
-    },
-    "weight.save": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Save changes"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lưu thay đổi"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Guardar cambios"
+            "value": "Peso de hoy"
           }
         }
       }
@@ -57439,29 +57416,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Subir %1$@ %2$@"
-          }
-        }
-      }
-    },
-    "wt.goal.done": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Done"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Xong"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Listo"
           }
         }
       }
