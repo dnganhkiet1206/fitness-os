@@ -120,7 +120,12 @@ enum ExercisePoster {
       let key = PersonalRecords.exerciseKey(name)
       if let hit = cache[key] { return hit }
       if missing.contains(key) { return nil }
-      guard let url = ExerciseDemo3D.posterURL(for: name), let img = UIImage(contentsOfFile: url.path) else {
+      // Ô thẻ 56 pt (phóng 1,3): giữ bản thu nhỏ 400×225 thay vì ảnh 960×540 — đỡ giải mã và
+      // thu nhỏ lúc cuộn (Kiệt 14/12: màn chọn bài lag).
+      guard let url = ExerciseDemo3D.posterURL(for: name),
+        let full = UIImage(contentsOfFile: url.path),
+        let img = full.preparingThumbnail(of: CGSize(width: 400, height: 225)) ?? Optional(full)
+      else {
         missing.insert(key)
         return nil
       }

@@ -58,29 +58,35 @@ struct GroceryView: View {
 
   // MARK: - Thêm
 
+  /// Kiệt duyệt mock 14/12: ô gõ và nút + chung một thẻ; nút + màu bữa (màu của Dinh dưỡng)
+  /// khi gõ được, xám khi ô rỗng.
   private var addRow: some View {
-    HStack(spacing: DS.Spacing.sm) {
+    let ready = Grocery.cleanName(draft) != nil && !book.busy
+    let accent = MascotRoomView.signalColor(.meal)
+    return HStack(spacing: DS.Spacing.sm) {
       TextField(String(localized: "grocery.add.placeholder"), text: $draft)
         .focused($focused)
         .submitLabel(.done)
         .onSubmit(submit)
-        .padding(.horizontal, DS.Spacing.md)
-        .frame(height: 48)
-        .background(DS.Color.card.swiftUI, in: RoundedRectangle(cornerRadius: DS.Radius.md))
-        .overlay(RoundedRectangle(cornerRadius: DS.Radius.md).stroke(DS.Color.border.swiftUI, lineWidth: 0.5))
+        .font(DS.TextStyle.body)
       Button(action: submit) {
         Image(systemName: "plus")
-          .font(.system(size: 18, weight: .bold))
-          .foregroundStyle(DS.Color.background.swiftUI)
-          .frame(width: 48, height: 48)
-          .background(DS.Color.foreground.swiftUI, in: Circle())
+          .font(.system(size: 16, weight: .bold))
+          .foregroundStyle(ready ? Color.white : DS.Color.mutedForeground.swiftUI)
+          .frame(width: 36, height: 36)
+          .background(ready ? accent : DS.Color.muted.swiftUI, in: Circle())
+          .frame(width: 44, height: 44)
+          .contentShape(Rectangle())
       }
       .buttonStyle(TodayPressStyle())
-      .disabled(Grocery.cleanName(draft) == nil || book.busy)
-      .opacity(Grocery.cleanName(draft) == nil ? 0.4 : 1)
+      .disabled(!ready)
       .accessibilityLabel(Text(String(localized: "grocery.add.a11y")))
       .dsHaptic(.button, trigger: book.items.count)
     }
+    .padding(.leading, DS.Spacing.md)
+    .padding(.trailing, 4)
+    .frame(minHeight: 52)
+    .dsCard(radius: DS.Radius.lg)
   }
 
   private func submit() {
@@ -137,9 +143,27 @@ struct GroceryView: View {
         systemImage: "cart", title: String(localized: "grocery.empty.title"),
         message: String(localized: "grocery.empty.hint"))
     case .ready(let items):
-      VStack(spacing: DS.Spacing.sm) {
-        ForEach(items) { row($0) }
+      // Hai nhóm (mock 14/12): "Cần mua" trên, "Đã mua" (gạch ngang) dưới — mỗi nhóm một thẻ.
+      let done = items.filter { book.shownChecked($0, writer: services.stateWriter) }
+      let left = items.filter { !book.shownChecked($0, writer: services.stateWriter) }
+      VStack(alignment: .leading, spacing: DS.Spacing.sm) {
+        if !left.isEmpty {
+          FormCaption(text: String(localized: "grocery.section.toBuy \(left.count)"))
+          FormGroup { rows(left) }
+        }
+        if !done.isEmpty {
+          FormCaption(text: String(localized: "grocery.section.bought \(done.count)"))
+            .padding(.top, left.isEmpty ? 0 : DS.Spacing.sm)
+          FormGroup { rows(done) }
+        }
       }
+    }
+  }
+
+  @ViewBuilder private func rows(_ list: [GroceryItem]) -> some View {
+    ForEach(list) { item in
+      row(item)
+      if item.id != list.last?.id { FormDivider() }
     }
   }
 
@@ -210,8 +234,7 @@ struct GroceryView: View {
       }
     }
     .padding(.leading, DS.Spacing.md)
-    .padding(.vertical, 4)
-    .todayCard(radius: DS.Radius.md)
+    .padding(.vertical, 2)
   }
 
   private func report(_ outcome: GroceryBook.WriteOutcome) {

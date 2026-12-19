@@ -355,6 +355,17 @@ struct NutritionTodayCard: View {
       }
     }
 
+    /// `MACRO_TINT`: màu của từng macro (đạm hồng, tinh bột cam, béo vàng, xơ xanh lá) — dùng ở
+    /// màn sửa thực phẩm (18/12: đem lại sau đợt dọn code chết vì nay có chỗ gọi).
+    var tint: Color {
+      switch self {
+      case .protein: DS.Color.metricRose.swiftUI
+      case .carbs: DS.Color.metricOrangeGraphic.swiftUI
+      case .fat: DS.Color.readinessYellow.swiftUI
+      case .fiber: DS.Color.readinessGreen.swiftUI
+      }
+    }
+
     /// Món ăn tiêu biểu (19/10: tạ / lửa / giọt nước là ẩn dụ, người đọc phải
     /// đoán — đồ ăn thật thì nhìn là hiểu). Emoji có màu sẵn.
     var food: String {

@@ -518,11 +518,31 @@ extension LogMealView.Start: Identifiable {
   var id: Self { self }
 }
 
-/// Sổ nhật ký thuộc MÀN: mở là một sổ mới (ngày hôm nay), rời màn / đổi tài
-/// khoản thì đóng — lượt đọc về muộn không đổi gì nữa.
+/// Màn "Nhật ký bữa ăn" (Kiệt 14/12): không có ngày → sổ lịch sử 30 ngày; có ngày (deep link
+/// `diary?date=`) → thẳng màn sửa ngày ấy.
 struct DiaryScreen: View {
   let userId: String
-  /// Ngày đầu (`diary?date=`, deep link) — kẹp về hôm nay như RN.
+  var date: LocalDate?
+
+  var body: some View {
+    if let date {
+      DiaryDayScreen(userId: userId, date: date)
+    } else {
+      MealHistoryScreen(userId: userId)
+    }
+  }
+}
+
+/// Đích "sửa một ngày" từ sổ lịch sử.
+struct DiaryDayRoute: Hashable {
+  let userId: String
+  let date: LocalDate
+}
+
+/// Sửa bữa của MỘT ngày (đổi khẩu phần, xoá, ghi thêm). Sổ thuộc MÀN: mở là một sổ mới, rời màn
+/// thì đóng — lượt đọc về muộn không đổi gì nữa.
+struct DiaryDayScreen: View {
+  let userId: String
   var date: LocalDate?
   @Environment(AppServices.self) private var services
   @State private var book: MealDiaryBook?
@@ -531,15 +551,13 @@ struct DiaryScreen: View {
   var body: some View {
     Group {
       if let book {
-        DiaryView(book: book, week: week)
+        DiaryView(book: book, week: week, suggest: false)
       } else {
         DSLoadingView()
       }
     }
-    // tiêu đề lớn đặt ở lớp bọc (Kiệt 12/11): lúc đang tải chưa có ScrollView, đặt ở màn con
-    // thì tiêu đề lớn bị thu lại và không hiện
-    .navigationTitle(String(localized: "diary.title"))
-    .navigationBarTitleDisplayMode(.large)
+    .navigationTitle(String(localized: "diary.day.title"))
+    .navigationBarTitleDisplayMode(.inline)
     .task {
       if book == nil { book = services.makeMealDiary(userId: userId, date: date) }
       if week == nil { week = services.makeNutritionInsights(userId: userId) }

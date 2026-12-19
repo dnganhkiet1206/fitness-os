@@ -31,6 +31,9 @@ struct DiaryView: View {
   /// kcal 7 ngày gần nhất cho dải ngày (`NutritionInsightsBook`, cùng truy vấn
   /// với màn xu hướng). `nil` / hỏng: dải vẫn chuyển ngày, chỉ không tô đậm nhạt.
   var week: NutritionInsightsBook?
+  /// `false` (màn sửa ngày từ sổ lịch sử, 14/12): không có hàng gợi ý bữa quen / bữa kế hoạch —
+  /// khung trống chỉ là "Chưa ghi", để không trông như đã ăn.
+  var suggest = true
   @Environment(ProfileBook.self) private var profile: ProfileBook?
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   /// Phía của ngày vừa chọn: nội dung của ngày mới trượt vào từ phía ấy (03/12, liền mạch).
@@ -47,7 +50,7 @@ struct DiaryView: View {
         // Đổi ngày (‹ ›, dải ngày, "Hôm nay"): tổng và các bữa của ngày mới trượt vào từ phía ngày ấy.
         VStack(alignment: .leading, spacing: DS.Spacing.md) {
           dayTotal
-          DayMealsSection(book: book, slots: true)
+          DayMealsSection(book: book, slots: true, suggest: suggest)
         }
         .id(shownDate ?? book.date)
         // Khối cũ đi ngay: nó đọc chung `book` nên đã mang số của ngày mới, trượt / mờ ra sẽ thấy hai bản.
@@ -77,7 +80,7 @@ struct DiaryView: View {
   /// "Hôm nay" chỉ khi đang ở ngày khác.
   private var dayBar: some View {
     HStack(spacing: DS.Spacing.sm) {
-      arrow("chevron.left", label: String(localized: "diary.prevDay"), enabled: true) { move(-1) }
+      arrow("chevron.left", label: String(localized: "diary.prevDay"), enabled: canGo(-1)) { move(-1) }
       VStack(spacing: 1) {
         Text(verbatim: Self.dayLabel(book.date, today: book.today))
           .font(DS.TextStyle.headline)
@@ -122,9 +125,15 @@ struct DiaryView: View {
 
   static func distance(from a: LocalDate, to b: LocalDate) -> Int { b.daysSinceEpoch - a.daysSinceEpoch }
 
+  /// Chỉ trong 30 ngày gần nhất (Kiệt 14/12: lịch sử chỉ 30 ngày, đỡ tốn backend).
+  private func canGo(_ delta: Int) -> Bool {
+    let target = book.date.adding(days: delta)
+    return target <= book.today && target > book.today.adding(days: -MealHistory.windowDays)
+  }
+
   /// Sang ngày cách `delta` ngày, nội dung trượt theo hướng ấy (lùi: từ trái, tới: từ phải).
   private func move(_ delta: Int) {
-    guard delta != 0 else { return }
+    guard delta != 0, canGo(delta) else { return }
     slideFrom = delta > 0 ? .trailing : .leading
     if shownDate == nil { shownDate = book.date }
     withAnimation(reduceMotion ? nil : .spring(duration: 0.3)) { _ = book.go(delta) }
@@ -227,6 +236,8 @@ struct DayMealsSection: View {
   /// đúng khung ấy), không có thẻ tổng ngày (thẻ ngân sách đã nói). Màn Nhật ký
   /// giữ kiểu thẻ từng bữa.
   var slots = false
+  /// Gợi ý bữa quen / bữa kế hoạch ở khung trống (chỉ hôm nay). Màn sửa ngày của sổ lịch sử: tắt.
+  var suggest = true
   /// Sau mỗi lần ghi / sửa / xoá thành công — để thẻ khác trên cùng màn
   /// (thẻ calo của tab) đọc lại.
   var onChanged: () -> Void = {}
@@ -276,10 +287,10 @@ struct DayMealsSection: View {
     // màn chứa vẽ nó (`undoToastHost`).
     .preference(key: UndoToastKey.self, value: toast)
     .task(id: "\(book.userId)|\(book.date)|\(planTick)") {
-      plan = slots && book.isToday ? await TodayMealPlan.load(services, userId: book.userId) : nil
+      plan = slots && suggest && book.isToday ? await TodayMealPlan.load(services, userId: book.userId) : nil
     }
     .task(id: "\(book.userId)|\(book.date)") {
-      guard slots, book.isToday else {
+      guard slots, suggest, book.isToday else {
         usual = nil
         return
       }

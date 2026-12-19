@@ -99,6 +99,16 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
 
 ## 4. Hạn chế đã biết (lỗi, chỗ lệch, chỗ chưa kiểm)
 
+**14–18/12/2026 — Dinh dưỡng + Tập luyện, nhánh `claude/quick-add-swipe`** (Kiệt duyệt từng việc trong chat)
+  - **Sổ lịch sử bữa ăn chỉ 30 ngày** (Kiệt: "chỉ cho coi trong 30 ngày gần nhất đỡ tốn tiền duy trì backend"): một lần đọc `meal_entries` cho 30 ngày, không có "xem thêm". Bữa cũ hơn vẫn nằm trên server nhưng app không hiện. Ngày thu gọn mặc định; "Sửa ngày này" mở khung bữa của ngày đó, không có gợi ý.
+  - **Thêm nhanh vuốt ghim / bỏ** (kiểu Apple Music): món gần đây bị bỏ lưu trong `UserDefaults` (`logMeal.quickHidden.<userId>`) — **chỉ trên máy này**, không đồng bộ. Món yêu thích rời Thêm nhanh bằng cách bỏ sao. Bỏ hàng "Tự nhập món", "Ăn lại bữa này"; AI gợi ý thành một nút.
+  - **Tập luyện đầu tuần hiện "Tuần mới"** (có lịch, chưa tập, chưa tới buổi nào) thay cho "Tốt · 0/7".
+  - **Chọn bài khi tạo buổi tập hết lag**: token tìm của bài dựng một lần (`ExerciseSearch.cachedEntry`, xoá cả bộ nhớ khi quá 5000 mục), danh sách lọc chỉ tính lại khi chữ tìm / nhóm / bộ lọc / dữ liệu đổi, poster thu nhỏ 400×225. Khoá ghi nhớ của danh sách so số bài + id đầu / cuối: sửa tên một bài ở giữa thư viện mà không đổi số bài thì danh sách đã lọc chưa tính lại tới lần đổi chữ tìm kế tiếp.
+  - **Chống trùng buổi tập** khi lưu: cùng bài (cùng thứ tự) hoặc cùng tên (bỏ dấu / hoa thường) → hỏi trước (Vẫn lưu / Lưu thành «Tên 2» / Huỷ). Danh sách buổi tập gắn nhãn cam cho buổi trùng bài; các buổi trùng đã có **không tự gộp**.
+  - **Màn biểu mẫu mới** (mock duyệt 14/12, "màu đúng ý nghĩa"): thực phẩm, nhập nước, đi chợ, supplement dùng chung `FormRows.swift`. **Lệch mock:** Đi chợ vẫn xoá bằng nút ✕ (mock: vuốt trái). Các màn khác còn kiểu ô nhập cũ.
+  - **NOT RUN:** vuốt ghim / bỏ ở Thêm nhanh và độ cao khi bung (dữ liệu giả của simulator chỉ có 1 món); 4 màn biểu mẫu mới chưa ai xem trên máy; "Tuần mới" chưa xem trên simulator.
+  - **Chưa sửa:** vuốt về nửa chừng từ cạnh trái rồi thả làm tiêu đề lớn đè nội dung (Kiệt báo trên iPhone, "Dinh dưỡng 7 ngày" và trang tương tự). 18/12 chưa tái hiện được trên simulator iOS 26.5 ("Buổi tập đã ghi", cả khi đã cuộn); chờ Kiệt quay màn hình.
+
 **14/12/2026 — "Tự nhập món" có nút "Phân tích bằng AI" (Kiệt: "khi người dùng miêu tả chỉ cần bấm vào là AI phân tích kcal… nếu mô tả chung chung mà AI k nhận diện đc thì app trả về cần miêu tả kỹ hơn"; nhánh `claude/manual-food-ai-macros`):** ô tên nhận mô tả; nút gửi `ai-log-parse` với `mode: "estimate"` → điền kcal / đạm / tinh bột / béo (người dùng sửa được trước khi thêm), hoặc `unclear` → "Cần miêu tả kỹ hơn". Dùng chung hạn mức `ai-log-parse` (Free 20 lượt/ngày rồi trừ credit), **không** ăn vào 3 lượt chụp món/tuần; không cần migration.
   - Cùng PR (Kiệt 14/12): công tắc "Lưu vào Thực phẩm của tôi" trong tấm Tự nhập món — lưu thư viện **chỉ khi có mạng** (như mọi thao tác thư viện); mất mạng thì báo trong tấm, tắt công tắc là thêm vào bữa được ngay. Icon bút trên thanh tìm của màn Ghi bữa ăn. "Thêm nhanh" gập còn 4 món. Màn giấc ngủ hỏi trước khi ghi lại đêm đã ghi (bắt đầu từ giờ đã lưu); lối "đã nói với Koa bao lâu" (`presetMinutes`) không hỏi.
 - ~~**Cần deploy `ai-log-parse`** (Kiệt duyệt riêng). Chưa deploy thì function cũ bỏ qua `mode` và trả danh sách "Ghi hôm nay" — app nhận ra và báo "Máy chủ chưa có tính năng AI này" (một lượt vẫn bị tính).~~ **Đã deploy 14/12/2026** (Kiệt duyệt trong chat: "Deploy luôn"): `supabase functions deploy ai-log-parse --no-verify-jwt` từ bản xuất commit `6a8957d5` (đúng bản production cũ + chế độ ước lượng, **không** kèm công tắc tắt tạm AI của #1129 — `featurePaused` / `ai_feature_paused` chưa lên function này). Production: version 9, ACTIVE, `verify_jwt=false`; 6 tệp tải về so từng byte với repo — trùng; gọi không token → 401, GET → 405. **NOT RUN:** gọi ước lượng bằng tài khoản đăng nhập (chất lượng model thật).
@@ -1158,6 +1168,7 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
 
 ## 5. Lịch sử thay đổi sổ
 
+- 18/12/2026: sổ lịch sử bữa ăn 30 ngày, Thêm nhanh vuốt ghim / bỏ, "Tuần mới", chọn bài hết lag, chống trùng buổi tập, 4 màn biểu mẫu mới; lỗi vuốt về nửa chừng chưa sửa (mục mới ở §4).
 - 16/12/2026: audit quét dinh dưỡng (mã vạch + chụp món AI); mục mới ở §4.
 - 14/12/2026: "Tự nhập món" thêm "Phân tích bằng AI" (`ai-log-parse` chế độ `estimate`, chờ deploy).
 - 05/12/2026: thẻ Nước uống mở từ Hôm nay có nút "Đóng" ở góc trên (Kiệt: "thẻ này k có nút đóng"); kéo xuống vẫn đóng được.

@@ -93,6 +93,14 @@ public enum ProgressStatus {
     public var weeklyKg: Double? = nil
     public var bodyNote: BodyNote? = nil
     public var id: Group { group }
+
+    /// Training at the very start of a week: a plan exists, nothing done and nothing was due
+    /// yet. Shown as "New week" instead of "Good" (Kiệt 14/12: "Tốt" with 0 sessions read oddly).
+    ///
+    /// Tập luyện đầu tuần: có lịch, chưa tập buổi nào và chưa tới buổi nào — hiện "Tuần mới".
+    public var isNewWeek: Bool {
+      group == .training && of > 0 && have == 0 && (today ?? 0) == 0
+    }
   }
 
   // MARK: - Từng nhóm

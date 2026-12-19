@@ -32,7 +32,8 @@ extension ProgressStyle {
   static func numbers(_ r: ProgressStatus.Result, unit: WeightUnit) -> String? {
     switch r.group {
     case .training:
-      guard r.of > 0, let due = r.today else { return nil }
+      // Đầu tuần: "tới hôm qua lẽ ra đã có 0 buổi" không nói gì (Kiệt 14/12).
+      guard r.of > 0, !r.isNewWeek, let due = r.today else { return nil }
       return String(localized: "ps.n.training \(Int(due))")
     case .steps:
       guard let avg = r.average else { return nil }
@@ -64,6 +65,7 @@ extension ProgressStyle {
       return note == .gainingFast
         ? String(localized: "ps.a.body.gainFast \(pace)") : String(localized: "ps.a.body.lossFast \(pace)")
     }
+    if r.isNewWeek { return String(localized: "ps.a.training.newWeek") }
     switch r.level {
     case .good: return String(localized: "ps.a.good")
     case .insufficient: return nil
@@ -114,6 +116,7 @@ extension ProgressStyle {
   /// Dòng lý do ngắn trên hàng kết quả: nói THIẾU GÌ thay vì chỉ "Cần chú ý" (Kiệt 11/12).
   /// Không tính được khoảng thiếu thì về chữ trạng thái.
   static func reason(_ r: ProgressStatus.Result, unit: WeightUnit) -> String {
+    if r.isNewWeek { return String(localized: "ps.l.newWeek") }
     if r.level == .near { return nearReason(r) }
     guard r.level == .attention else { return word(r.level) }
     switch r.group {
@@ -287,7 +290,8 @@ struct ProgressResultCard: View {
         .minimumScaleFactor(0.8)
       Text(verbatim: reason)
         .font(DS.TextStyle.caption)
-        .foregroundStyle(result.level == .attention && !loud ? DS.Color.mutedForeground.swiftUI : ProgressStyle.tint(result.level))
+        .foregroundStyle((result.level == .attention && !loud) || result.isNewWeek
+          ? DS.Color.mutedForeground.swiftUI : ProgressStyle.tint(result.level))
         .lineLimit(2)
         .fixedSize(horizontal: false, vertical: true)
     }
@@ -368,7 +372,7 @@ struct ProgressStatusHeader: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 6) {
-      ProgressStatusWord(level: result.level, font: .system(size: 26, weight: .bold))
+      ProgressStatusWord(level: result.level, font: .system(size: 26, weight: .bold), newWeek: result.isNewWeek)
         .tracking(-0.4)
       Text(verbatim: ProgressStyle.count(result))
         .font(DS.TextStyle.footnote)

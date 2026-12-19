@@ -154,3 +154,28 @@ struct TemplateDraftTests {
     #expect(TemplateDraft.listed(t, search: "zzz").isEmpty)
   }
 }
+
+/// Chống trùng buổi tập (Kiệt 14/12): cùng bài → trùng; cùng tên (bỏ dấu / hoa thường) → gợi ý tên trống.
+struct TemplateDuplicateTests {
+  static func ex(_ id: String?, _ name: String) -> TemplateExercise {
+    TemplateExercise(exerciseId: id, exerciseName: name, sets: 3, reps: 10, weightKg: 0)
+  }
+  static let chest = WorkoutTemplate(id: "t1", name: "Tập ngực", exercises: [ex("bp", "Bench Press"), ex("idp", "Incline Dumbbell Press")])
+  static let chest2 = WorkoutTemplate(id: "t2", name: "Tập Ngực 2", exercises: [ex("bp", "Bench Press")])
+
+  @Test func sameExercisesWinsEvenWithAnotherName() {
+    let d = TemplateDraft.duplicate(
+      name: "Chest day", exercises: [Self.ex("BP", "Bench Press"), Self.ex("idp", "x")], in: [Self.chest])
+    #expect(d == .sameExercises(Self.chest))
+  }
+
+  @Test func sameNameSuggestsAFreeName() {
+    let d = TemplateDraft.duplicate(name: "  tap nguc ", exercises: [Self.ex(nil, "Push-up")], in: [Self.chest, Self.chest2])
+    #expect(d == .sameName(Self.chest, free: "tap nguc 3"))
+  }
+
+  @Test func differentNameAndExercisesIsFine() {
+    #expect(TemplateDraft.duplicate(name: "Abs day", exercises: [Self.ex(nil, "Crunch")], in: [Self.chest]) == nil)
+    #expect(TemplateDraft.freeName("Abs day", in: [Self.chest]) == "Abs day")
+  }
+}

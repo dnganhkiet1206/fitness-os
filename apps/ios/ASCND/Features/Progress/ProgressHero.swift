@@ -47,7 +47,7 @@ struct ProgressHero: View {
           .modifier(ZoomSource(id: "ps.\(g.rawValue)", space: zoom))
           .opacity(shown || reduceMotion ? 1 : 0)
           .animation(Self.entrance(step, reduceMotion: reduceMotion), value: shown)
-          .accessibilityLabel(Text(verbatim: "\(ProgressStyle.name(g)): \(ProgressStyle.word(level))"))
+          .accessibilityLabel(Text(verbatim: "\(ProgressStyle.name(g)): \(r.map(ProgressStyle.word) ?? ProgressStyle.word(level))"))
           .accessibilityIdentifier("progress.segment.\(g.rawValue)")
           .accessibilitySortPriority(Double(Self.climb.count - step))
         }
@@ -235,16 +235,18 @@ private struct SegmentShape: Shape {
 struct ProgressStatusWord: View {
   let level: ProgressStatus.Level
   let font: Font
+  /// Tập luyện đầu tuần (Kiệt 14/12): "Tuần mới", màu trung tính, thay cho "Tốt".
+  var newWeek = false
 
   var body: some View {
     Label {
-      Text(verbatim: ProgressStyle.word(level))
+      Text(verbatim: newWeek ? String(localized: "ps.l.newWeek") : ProgressStyle.word(level))
     } icon: {
-      Image(systemName: ProgressStyle.statusSymbol(level)).accessibilityHidden(true)
+      Image(systemName: newWeek ? "calendar" : ProgressStyle.statusSymbol(level)).accessibilityHidden(true)
     }
     .labelStyle(StatusWordLabelStyle())
     .font(font)
-    .foregroundStyle(ProgressStyle.tint(level))
+    .foregroundStyle(newWeek ? DS.Color.mutedForeground.swiftUI : ProgressStyle.tint(level))
   }
 }
 
@@ -351,6 +353,11 @@ enum ProgressStyle {
     case .attention: "arrow.up.right.circle"
     case .insufficient: "circle.dashed"
     }
+  }
+
+  /// Chữ trạng thái của một kết quả: "Tuần mới" cho Tập luyện đầu tuần, còn lại theo mức.
+  static func word(_ r: ProgressStatus.Result) -> String {
+    r.isNewWeek ? String(localized: "ps.l.newWeek") : word(r.level)
   }
 
   static func word(_ l: ProgressStatus.Level) -> String {
