@@ -105,6 +105,12 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
   - Bỏ câu nhắc lặp ở thẻ "Phân bổ đạm" (Kiệt: "phần nhắc nhở cũng bị lặp 2 lần"): chưa đủ điều kiện thì chỉ thẻ trên nói lý do. Dữ liệu giả simulator có `dob_confirmed: true`.
   - Không cần migration (cột đã lên production 11/12). Tài khoản đã có trên production vẫn `false` tới khi người dùng bấm nút hoặc lưu hồ sơ — không sửa dữ liệu production.
   - **NOT RUN:** nhìn thẻ khoá có nút trên simulator (dữ liệu giả nay đã xác nhận); lưu thật lên production từ iPhone.
+**18/12/2026 — Soát chỉ số và chú thích** (Kiệt: "kiểm tra xem tất cả các chỉ số trong app đã chính xác chưa…"; nhánh `claude/metrics-audit`)
+  - Công thức đối chiếu với code và chuẩn chung, **khớp**: calo (Mifflin-St Jeor × hệ số vận động 1,2–1,9, giảm −20 %, tăng +10 %, sức mạnh / sức bền +5 %, sàn 1.200 / 1.500 kcal), macro (đạm 1,8–2,4 g/kg theo cân ở BMI ≤ 30, béo 25 %, xơ 14 g/1.000 kcal), nước 35 ml/kg, 1RM Epley ≤ 10 rep, điểm sẵn sàng (trọng số 30/20/30/20, không HRV 25/45/30; ngưỡng ACWR 0,65 / 0,8 / 1,3 / 1,6; ngủ < 4 giờ chặn 40; ốm chặn 35), tải buổi = RPE × tổng rep, Tiến bộ (bước / đạm 80 %, ngủ − 30 phút, sẵn sàng 60, cân 4 tuần ±1 %/tuần), Mục tiêu thông minh (14 ngày, ≥ 10 ngày ghi, lệch 10 %).
+  - **Chú thích sai / lỗi thời đã sửa (vi / en / es):** đạm "2,0–2,4 g/kg" → 1,8–2,4 (duy trì là 1,8) + giới hạn BMI 30; mục tiêu calo thiếu +5 % và sàn calo; nền nhịp tim nghỉ / HRV "5 lần đo" → 7 ngày (đổi 24/10, chữ chưa theo); "điểm chỉ đọc bốn nguồn" thiếu ốm (chặn 35) và đau nhức > 6 (trừ điểm tải); "thói quen = tổng 28 ngày chia 4" thiếu trường hợp mới dùng dưới 4 tuần; Tiến bộ — Tập luyện "7 ngày qua" → tuần này (đếm theo tuần lịch), "Về các kết quả này" thiếu Gần đạt / Tuần mới / cân 4 tuần.
+  - **Thêm chú thích còn thiếu:** trang Nước uống ghi mục tiêu tính thế nào (35 ml/kg, BMI 30, mặc định 2,5 L, đổi trong Thông tin cá nhân). Người dùng chọn oz vẫn đọc công thức theo ml / L.
+  - ~~**Chưa sửa, cần Kiệt chọn:** `community.pass.rhythm` bị **khai hai lần** trong `Localizable.xcstrings` với hai nội dung khác nhau ("Nhịp" và "Nhịp tập · 4 tuần"); app chỉ lấy một bản.~~ **Đã sửa 18/12** (Kiệt chọn "Nhịp tập · 4 tuần"): bỏ bản "Nhịp". Ô số ở trang cá nhân Cộng đồng dùng cùng nhãn dài này — NOT RUN xem có bị cắt chữ không.
+  - **NOT RUN:** chưa soát từng câu trong Koa Lab, Cộng đồng, Gói; chưa xem các màn giải thích đã sửa trên máy (chỉ xem trang Nước uống trên simulator).
 **18/12/2026 — "Cân hôm nay" và "Cân nặng mục tiêu" đồng nhất** (Kiệt: "2 mục này nên đồng nhất k" → "làm theo ý bạn"; nhánh `claude/weight-entry-unify`)
   - Hai màn dùng chung `WeightDial`: cái cân vẽ tay (kim chạy theo thước), số to, thước có số, nút −/+, rung theo khấc. Khung tấm giống nhau (tiêu đề nhỏ, Huỷ dạng viên, nút "Lưu").
   - "Cân hôm nay": bỏ câu khẩu hiệu 🌱 và dòng "Kéo để điều chỉnh"; viên chữ so với lần cân gần nhất (cân hôm nay nếu đã ghi, không thì cân trong hồ sơ). Thước cũ (`RulerStrip`, không số) không còn dùng ở đây.
@@ -1188,6 +1194,7 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
 ## 5. Lịch sử thay đổi sổ
 
 - 18/12/2026: Hiệu chỉnh mục tiêu bị khoá vì thiếu đường ghi `dob_confirmed` (mục mới ở §4, gạch câu cũ ở đầu sổ).
+- 18/12/2026: soát chỉ số — công thức khớp; sửa 10 chú thích lỗi thời, thêm chú thích mục tiêu nước; khoá chữ trùng `community.pass.rhythm` chờ Kiệt (mục mới ở §4).
 - 18/12/2026: "Cân hôm nay" và "Cân nặng mục tiêu" dùng chung bộ nhập cân (mục mới ở §4).
 - 18/12/2026: quét lag danh sách — Thư viện bài tập và tấm Thêm bài nhớ kết quả lọc / xếp hạng (mục mới ở §4).
 - 18/12/2026: sổ lịch sử bữa ăn 30 ngày, Thêm nhanh vuốt ghim / bỏ, "Tuần mới", chọn bài hết lag, chống trùng buổi tập, 4 màn biểu mẫu mới; lỗi vuốt về nửa chừng chưa sửa (mục mới ở §4).

@@ -107,6 +107,13 @@ struct WaterView: View {
             .padding(DS.Spacing.md)
             .todayCard()
           if !book.logs.isEmpty { logSection }
+          // 18/12 (Kiệt: "chỗ nào cần chú thích giải thích mà chưa có"): mục tiêu nước từ đâu ra.
+          Text(String(localized: "water.target.how"))
+            .font(DS.TextStyle.caption)
+            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+            .multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, DS.Spacing.xs)
         }
         .padding(DS.Spacing.md)
       }
