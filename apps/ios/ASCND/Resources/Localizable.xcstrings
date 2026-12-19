@@ -4102,19 +4102,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$lld of %2$lld planned sessions done in the last 7 days"
+            "value": "%1$lld of %2$lld planned sessions done this week"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đã tập %1$lld / %2$lld buổi theo lịch trong 7 ngày qua"
+            "value": "Đã tập %1$lld / %2$lld buổi theo lịch tuần này"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$lld de %2$lld sesiones del plan hechas en los últimos 7 días"
+            "value": "%1$lld de %2$lld sesiones del plan hechas esta semana"
           }
         }
       }
@@ -4378,19 +4378,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld sessions behind plan over the last 7 days. Every session you fit in counts."
+            "value": "%lld sessions behind plan this week. Every session you fit in counts."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "7 ngày qua thiếu %lld buổi so với lịch. Tập được buổi nào, tính buổi đó."
+            "value": "Tuần này đang thiếu %lld buổi so với lịch. Tập được buổi nào, tính buổi đó."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld sesiones por detrás del plan en los últimos 7 días. Cada sesión cuenta."
+            "value": "%lld sesiones por detrás del plan esta semana. Cada sesión cuenta."
           }
         }
       }
@@ -4608,19 +4608,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Compared with your own goals over the last 7 days. Not medical advice."
+            "value": "Compared with your own goals: training this week, weight over 4 weeks, everything else over the last 7 days. Not medical advice."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "So với mục tiêu của chính bạn trong 7 ngày gần nhất. Không phải lời khuyên y tế."
+            "value": "So với mục tiêu của chính bạn: tập luyện theo tuần này, cân nặng theo 4 tuần, còn lại theo 7 ngày gần nhất. Không phải lời khuyên y tế."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Comparado con tus propias metas de los últimos 7 días. No es consejo médico."
+            "value": "Comparado con tus propias metas: entrenamiento de esta semana, peso de 4 semanas, lo demás de los últimos 7 días. No es consejo médico."
           }
         }
       }
@@ -4953,19 +4953,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "“Good” and “Needs attention” compare your last 7 days with your own goals. Missing data is shown as missing — Koa doesn't guess."
+            "value": "Each group is compared with your own goals. Training counts sessions done against this week's plan; Body looks at your 4-week weight trend; the rest average the 7 days before today. \"Almost there\" means a small shortfall, and \"New week\" means no session is due yet. Missing data is shown as missing — Koa doesn't guess."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "“Tốt”, “Cần chú ý” so số 7 ngày gần nhất với mục tiêu của chính bạn. Thiếu dữ liệu thì ghi là thiếu — Koa không đoán."
+            "value": "Mỗi nhóm so với mục tiêu của chính bạn. Tập luyện đếm buổi đã tập so với lịch của tuần này; Cơ thể xem xu hướng cân 4 tuần; các nhóm còn lại lấy trung bình 7 ngày trước hôm nay. \"Gần đạt\" là hụt ít, \"Tuần mới\" là đầu tuần chưa tới buổi nào. Thiếu dữ liệu thì ghi là thiếu — Koa không đoán."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "“Bien” y “Requiere atención” comparan tus últimos 7 días con tus propias metas. Si faltan datos, se indica: Koa no adivina."
+            "value": "Cada grupo se compara con tus propias metas. Entrenamiento cuenta las sesiones hechas frente al plan de esta semana; Cuerpo mira la tendencia de peso de 4 semanas; el resto promedia los 7 días antes de hoy. \"Casi lo logras\" significa que falta poco y \"Semana nueva\" que aún no toca ninguna sesión. Si faltan datos, se indica: Koa no adivina."
           }
         }
       }
@@ -18643,19 +18643,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Resting HR and HRV are scored against your own baseline, so it takes 5 readings within 28 days before they appear on the readiness card. Entering them by hand counts exactly like Apple Health — no watch needed."
+            "value": "Resting HR and HRV are scored against your own baseline, so it takes at least 7 days with a reading within 28 days before they appear on the readiness card. Entering them by hand counts exactly like Apple Health — no watch needed."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nhịp tim nghỉ và HRV được chấm so với nền của chính bạn, nên cần 5 lần đo trong 28 ngày mới hiện lên thẻ điểm sẵn sàng. Nhập tay tính y như Apple Health — không cần đồng hồ."
+            "value": "Nhịp tim nghỉ và HRV được chấm so với nền của chính bạn, nên cần ít nhất 7 ngày có đo trong 28 ngày mới hiện lên thẻ điểm sẵn sàng. Nhập tay tính y như Apple Health — không cần đồng hồ."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La FC en reposo y la HRV se puntúan contra tu propia base, así que se necesitan 5 lecturas en 28 días antes de que aparezcan en la tarjeta de preparación. Ingresarlas a mano cuenta igual que Apple Health — no necesitas reloj."
+            "value": "La FC en reposo y la HRV se puntúan contra tu propia base, así que se necesitan al menos 7 días con lectura en 28 días antes de que aparezcan en la tarjeta de preparación. Ingresarlas a mano cuenta igual que Apple Health — no necesitas reloj."
           }
         }
       }
@@ -19793,19 +19793,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Derived from the ACWR below. Inside the safe band it scores 80; training too *little* (under 0.65) costs points too, not only training too much."
+            "value": "Derived from the ACWR below. Inside the safe band it scores 80; training too *little* (under 0.65) costs points too, not only training too much. Soreness above 6 today takes off another 4 points per level."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tính từ ACWR bên dưới. Trong vùng an toàn được 80 điểm; tập quá ít (dưới 0.65) cũng bị trừ chứ không phải chỉ tập quá nhiều mới bị."
+            "value": "Tính từ ACWR bên dưới. Trong vùng an toàn được 80 điểm; tập quá ít (dưới 0.65) cũng bị trừ chứ không phải chỉ tập quá nhiều mới bị. Đau nhức hôm nay trên 6 thì trừ thêm 4 điểm cho mỗi mức."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se deriva del ACWR de abajo. Dentro de la franja segura puntúa 80; entrenar demasiado *poco* (menos de 0.65) también resta, no solo entrenar demasiado."
+            "value": "Se deriva del ACWR de abajo. Dentro de la franja segura puntúa 80; entrenar demasiado *poco* (menos de 0.65) también resta, no solo entrenar demasiado. Un dolor muscular por encima de 6 hoy resta 4 puntos más por cada nivel."
           }
         }
       }
@@ -20000,19 +20000,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Meals, calories and macros play no part in readiness — logging food does not move this number by a single point. Nor do weight, water or step count. This score reads the four sources above and nothing else.\n\nA workout imported from a watch with no sets in it (a run, say) counts toward your session count but not toward training load: with no sets there is no volume to compute."
+            "value": "Meals, calories and macros play no part in readiness — logging food does not move this number by a single point. Nor do weight, water or step count. This score reads the four sources above, plus two things you log yourself when logging biometrics: marking \"Feeling ill today\" caps the score at 35, and soreness above 6 lowers the training-load score.\n\nA workout imported from a watch with no sets in it (a run, say) counts toward your session count but not toward training load: with no sets there is no volume to compute."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bữa ăn, calo và macro không tham gia tính điểm sẵn sàng — ghi ăn uống không làm điểm tăng hay giảm một đơn vị nào. Cân nặng, nước uống và số bước cũng vậy. Điểm này chỉ đọc bốn nguồn ở trên.\n\nMột buổi tập nhập từ đồng hồ mà không có set nào (ví dụ một lần chạy bộ) được đếm vào số buổi tập, nhưng không vào tải tập — vì không có set thì không tính ra được khối lượng."
+            "value": "Bữa ăn, calo và macro không tham gia tính điểm sẵn sàng — ghi ăn uống không làm điểm tăng hay giảm một đơn vị nào. Cân nặng, nước uống và số bước cũng vậy. Điểm này đọc bốn nguồn ở trên, cộng hai điều bạn tự ghi khi ghi chỉ số sinh trắc: đánh dấu \"Hôm nay bị ốm\" thì điểm bị chặn ở 35, và mức đau nhức trên 6 làm điểm tải tập giảm.\n\nMột buổi tập nhập từ đồng hồ mà không có set nào (ví dụ một lần chạy bộ) được đếm vào số buổi tập, nhưng không vào tải tập — vì không có set thì không tính ra được khối lượng."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Las comidas, las calorías y los macros no intervienen en la preparación — registrar lo que comes no mueve este número ni un punto. Tampoco el peso, el agua ni los pasos. Esta puntuación lee las cuatro fuentes de arriba y nada más.\n\nUn entrenamiento importado de un reloj sin series (una carrera, por ejemplo) cuenta en tu número de sesiones pero no en la carga: sin series no hay volumen que calcular."
+            "value": "Las comidas, las calorías y los macros no intervienen en la preparación — registrar lo que comes no mueve este número ni un punto. Tampoco el peso, el agua ni los pasos. Esta puntuación lee las cuatro fuentes de arriba, más dos cosas que anotas tú al registrar biometría: marcar \"Me siento enfermo hoy\" limita la puntuación a 35, y un dolor muscular por encima de 6 baja la puntuación de carga.\n\nUn entrenamiento importado de un reloj sin series (una carrera, por ejemplo) cuenta en tu número de sesiones pero no en la carga: sin series no hay volumen que calcular."
           }
         }
       }
@@ -41297,6 +41297,29 @@
         }
       }
     },
+    "water.target.how": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your goal comes from your weight: 35 ml per kg (above a BMI of 30, your weight at BMI 30 is used), or 2.5 L until your profile has a weight. You can change it in Personal Info."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu objetivo sale de tu peso: 35 ml por kg (con un IMC superior a 30 se usa tu peso con IMC 30), o 2,5 L mientras tu perfil no tenga peso. Puedes cambiarlo en Información personal."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mục tiêu tính từ cân nặng: 35 ml cho mỗi kg (BMI trên 30 thì tính theo cân nặng ở BMI 30), hoặc 2,5 L khi hồ sơ chưa có cân nặng. Đổi được trong Thông tin cá nhân."
+          }
+        }
+      }
+    },
     "water.title": {
       "extractionState": "manual",
       "localizations": {
@@ -47697,19 +47720,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your basal metabolic rate (Mifflin-St Jeor, from weight, height, age and sex) times the activity level you picked at sign-up, then adjusted for your goal — 20% off to cut, 10% on to gain."
+            "value": "Your basal metabolic rate (Mifflin-St Jeor, from weight, height, age and sex) times the activity level you picked at sign-up, then adjusted for your goal — 20% off to cut, 10% on to gain, 5% on for strength or endurance. The target never drops below 1,200 kcal (female) or 1,500 kcal (male)."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chuyển hoá cơ bản của bạn (theo công thức Mifflin-St Jeor, từ cân nặng, chiều cao, tuổi, giới) nhân với mức vận động bạn chọn lúc đăng ký, rồi điều chỉnh theo mục tiêu — giảm cân trừ 20%, tăng cân cộng 10%."
+            "value": "Chuyển hoá cơ bản của bạn (theo công thức Mifflin-St Jeor, từ cân nặng, chiều cao, tuổi, giới) nhân với mức vận động bạn chọn lúc đăng ký, rồi điều chỉnh theo mục tiêu — giảm cân trừ 20%, tăng cân cộng 10%, sức mạnh hoặc sức bền cộng 5%. Mục tiêu không bao giờ xuống dưới 1.200 kcal (nữ) hoặc 1.500 kcal (nam)."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tu metabolismo basal (Mifflin-St Jeor, a partir de peso, altura, edad y sexo) por el nivel de actividad que elegiste al registrarte, ajustado a tu objetivo: un 20% menos para perder, un 10% más para ganar."
+            "value": "Tu metabolismo basal (Mifflin-St Jeor, a partir de peso, altura, edad y sexo) por el nivel de actividad que elegiste al registrarte, ajustado a tu objetivo: un 20% menos para perder, un 10% más para ganar, un 5% más para fuerza o resistencia. El objetivo nunca baja de 1.200 kcal (mujer) o 1.500 kcal (hombre)."
           }
         }
       }
@@ -47835,19 +47858,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Protein from body weight (2.0–2.4 g/kg depending on goal), fat at 25% of calories, carbohydrate as the remainder, and fibre at 14 g per 1,000 kcal — the IOM adequate intake. The first three always add up to exactly the calorie target, so filling every macro ring cannot put you over the calorie ring."
+            "value": "Protein from body weight (1.8–2.4 g/kg depending on goal; above a BMI of 30 it uses your weight at BMI 30), fat at 25% of calories, carbohydrate as the remainder, and fibre at 14 g per 1,000 kcal — the IOM adequate intake. The first three add up to the calorie target (within a few kcal of rounding), so filling every macro ring cannot put you over the calorie ring."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đạm tính theo cân nặng (2,0–2,4 g/kg tuỳ mục tiêu), béo 25% calo, tinh bột là phần còn lại, và chất xơ 14g cho mỗi 1.000 kcal theo khuyến nghị của IOM. Ba cái đầu luôn cộng lại đúng bằng mục tiêu calo — no đủ ba vòng macro thì không thể vượt vòng calo."
+            "value": "Đạm tính theo cân nặng (1,8–2,4 g/kg tuỳ mục tiêu; nếu BMI trên 30 thì tính theo cân nặng ở BMI 30), béo 25% calo, tinh bột là phần còn lại, và chất xơ 14g cho mỗi 1.000 kcal theo khuyến nghị của IOM. Ba cái đầu cộng lại bằng mục tiêu calo (lệch vài kcal do làm tròn) — no đủ ba vòng macro thì không thể vượt vòng calo."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Proteína según el peso corporal (2,0–2,4 g/kg según el objetivo), grasa al 25% de las calorías, carbohidratos lo que queda y fibra a 14 g por cada 1.000 kcal (ingesta adecuada del IOM). Las tres primeras suman exactamente el objetivo de calorías, así que completar los macros no puede pasarte del anillo de calorías."
+            "value": "Proteína según el peso corporal (1,8–2,4 g/kg según el objetivo; con un IMC superior a 30 se usa tu peso con IMC 30), grasa al 25% de las calorías, carbohidratos lo que queda y fibra a 14 g por cada 1.000 kcal (ingesta adecuada del IOM). Las tres primeras suman el objetivo de calorías (salvo unas kcal por redondeo), así que completar los macros no puede pasarte del anillo de calorías."
           }
         }
       }
@@ -52941,19 +52964,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The 28-day total divided by four. Four weeks rather than one, because a sick week or a holiday should not redefine what your normal is."
+            "value": "The 28-day total scaled to one week (divided by four; if you have used the app for less than four weeks, by the days you have). Four weeks rather than one, because a sick week or a holiday should not redefine what your normal is."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tổng 28 ngày chia cho 4. Dùng 4 tuần chứ không phải 1 vì một tuần ốm hay một tuần đi chơi không nên định nghĩa lại thói quen của bạn."
+            "value": "Tổng 28 ngày quy về một tuần (chia 4; mới dùng app chưa đủ 4 tuần thì chia theo số ngày đã có). Dùng 4 tuần chứ không phải 1 vì một tuần ốm hay một tuần đi chơi không nên định nghĩa lại thói quen của bạn."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El total de 28 días dividido entre cuatro. Cuatro semanas y no una, porque una semana enfermo o de vacaciones no debería redefinir lo que es normal para ti."
+            "value": "El total de 28 días llevado a una semana (dividido entre cuatro; si usas la app desde hace menos de cuatro semanas, según los días que tengas). Cuatro semanas y no una, porque una semana enfermo o de vacaciones no debería redefinir lo que es normal para ti."
           }
         }
       }
@@ -60245,29 +60268,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Buổi"
-          }
-        }
-      }
-    },
-    "community.pass.rhythm": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rhythm"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ritmo"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nhịp"
           }
         }
       }
