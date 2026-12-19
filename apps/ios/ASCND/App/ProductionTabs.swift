@@ -242,7 +242,7 @@ private struct MyProfileSheet: View {
 
   var body: some View {
     NavigationStack {
-      CommunityUserScreen(targetId: userId)
+      CommunityUserScreen(targetId: userId, statusScrim: false)
         // Cuộn lên thì thanh Đóng / bánh răng nhoè như mọi màn khác; trước: nút "Tạo hồ sơ cộng đồng" trượt
         // dưới thanh thành dải xám đậm (audit UI 18/12).
         .ascndBarGlass()
