@@ -243,9 +243,9 @@ private struct MyProfileSheet: View {
   var body: some View {
     NavigationStack {
       CommunityUserScreen(targetId: userId)
-        // Cuộn lên thì thanh Đóng / bánh răng có nền giấy mờ (nền "tự động": chỉ hiện khi nội dung chạy dưới).
-        // Trước: nút "Tạo hồ sơ cộng đồng" trượt dưới thanh thành dải xám đậm (audit UI 18/12).
-        .toolbarBackground(DS.Color.background.swiftUI.opacity(0.92), for: .navigationBar)
+        // Cuộn lên thì thanh Đóng / bánh răng nhoè như mọi màn khác; trước: nút "Tạo hồ sơ cộng đồng" trượt
+        // dưới thanh thành dải xám đậm (audit UI 18/12).
+        .ascndBarGlass()
         .toolbar {
           ToolbarItem(placement: .topBarLeading) {
             Button(String(localized: "common.close")) { dismiss() }

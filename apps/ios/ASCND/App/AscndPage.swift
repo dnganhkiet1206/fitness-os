@@ -12,6 +12,15 @@ extension View {
   func ascndPage() -> some View {
     scrollContentBackground(.hidden)
       .background { WarmPaper() }
+      .ascndBarGlass()
+  }
+
+  /// Thanh điều hướng kiểu nhoè MỘT kiểu cho mọi sheet và màn con (Kiệt 19/12: "áp dụng kiểu blur này
+  /// ở toàn bộ app, cả bản sáng"): khi nội dung cuộn dưới thanh thì thanh hiện lớp vật liệu mờ — nội
+  /// dung chìm dần, tên màn đọc được — sáng và tối đều theo màu hệ thống. Ở đầu trang thanh vẫn trong
+  /// suốt (nền "tự động"). Gọi kèm `.ascndPage()`, màn nào cần kiểu riêng thì đặt sau.
+  func ascndBarGlass() -> some View {
+    toolbarBackground(.regularMaterial, for: .navigationBar)
   }
 }
 
