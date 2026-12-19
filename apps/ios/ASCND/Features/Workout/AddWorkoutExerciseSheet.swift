@@ -69,6 +69,7 @@ struct AddWorkoutExerciseSheet: View {
         }
       }
       .navigationTitle(picked == nil ? String(localized: "ws.add.title") : String(localized: "ws.add.setupTitle"))
+      .ascndPage()
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .topBarLeading) {

@@ -104,6 +104,7 @@ struct ModerationReasonSheet: View {
         }
       }
       .navigationTitle(Text(verbatim: title))
+      .ascndPage()
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {

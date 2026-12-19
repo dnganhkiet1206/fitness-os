@@ -49,6 +49,7 @@ struct DeleteReauthSheet: View {
         }
       }
       .navigationTitle(String(localized: "settings.delete.reauth.title"))
+      .ascndPage()
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {

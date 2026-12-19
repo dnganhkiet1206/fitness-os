@@ -41,6 +41,7 @@ struct PlanEvidenceSheet: View {
         }
       }
       .navigationTitle(Text("ev.title"))
+      .ascndPage()
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .confirmationAction) {
