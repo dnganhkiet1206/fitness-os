@@ -508,6 +508,8 @@ public final class OnboardingController {
     o["user_id"] = .string(userId)
     o["sex"] = .string(d.sex?.rawValue ?? "")
     o["dob"] = .string(d.dob.description)
+    // The user picked (or imported from Health) this date on the DOB step: it is confirmed.
+    o["dob_confirmed"] = .bool(true)
     o["height_cm"] = .number(h)
     o["weight_kg"] = .number(w)
     o["goal"] = .string(d.goal ?? "")

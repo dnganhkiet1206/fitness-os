@@ -88217,25 +88217,48 @@
         }
       }
     },
+    "smartgoals.adultonly.confirm": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirm date of birth"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirmar fecha de nacimiento"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xác nhận ngày sinh"
+          }
+        }
+      }
+    },
     "smartgoals.adultonly.message": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "These calorie and protein targets use adult assumptions. ASCND does not apply them to people under 18 or accounts without a valid date of birth."
+            "value": "These calorie and protein targets use formulas for adults 18 and over, so ASCND needs a date of birth you've confirmed. Open Personal Info, check your date of birth and tap Save."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Các mục tiêu calo và protein này dùng công thức dành cho người trưởng thành. ASCND không áp dụng chúng cho người dưới 18 tuổi hoặc tài khoản chưa có ngày sinh hợp lệ."
+            "value": "Mục tiêu calo và đạm ở đây dùng công thức cho người từ 18 tuổi, nên ASCND cần ngày sinh đã được bạn xác nhận. Mở Thông tin cá nhân, kiểm lại ngày sinh rồi bấm Lưu."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Estos objetivos de calorías y proteínas usan criterios para adultos. ASCND no los aplica a menores de 18 años ni a cuentas sin una fecha de nacimiento válida."
+            "value": "Estos objetivos de calorías y proteína usan fórmulas para mayores de 18 años, así que ASCND necesita una fecha de nacimiento que hayas confirmado. Abre Información personal, revisa tu fecha de nacimiento y toca Guardar."
           }
         }
       }

@@ -171,6 +171,7 @@ struct OnboardingFlowTests {
     #expect(row["goal"]?.stringValue == "bulk" && row["sex"]?.stringValue == "female")
     #expect(row["training_level"]?.stringValue == "beginner" && row["activity_level"]?.stringValue == "light")
     #expect(row["dob"]?.stringValue == "1995-06-15")
+    #expect(row["dob_confirmed"]?.boolValue == true)
     #expect(row["height_cm"]?.doubleValue == 165 && row["weight_kg"]?.doubleValue == 58)
     #expect(row["units_height"]?.stringValue == "cm" && row["units_weight"]?.stringValue == "lbs")
     let plan = try #require(c.attempt.plan)

@@ -62,6 +62,7 @@ struct ProfileModelTests {
     #expect(row["tdee_target_kcal"]?.doubleValue == 2400 && row["macro_fat_g"]?.doubleValue == 70)
     #expect(row["macro_protein_g"] == .null && row["macro_carbs_g"] == .null && row["water_target_ml"] == .null)
     #expect(row["dob"] == .null && row["sleep_target_bedtime_set"]?.boolValue == true)
+    #expect(row["dob_confirmed"]?.boolValue == false)
     #expect(row["user_id"] == nil, "update theo eq('user_id'), không ghi user_id")
   }
 

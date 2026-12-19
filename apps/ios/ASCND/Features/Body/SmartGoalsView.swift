@@ -30,6 +30,8 @@ struct SmartGoalsView: View {
   @State private var applied: Int?
   /// "Để sau" đã bấm: dòng gợi ý ở Dinh dưỡng ẩn 7 ngày; thẻ ở đây vẫn hiện.
   @State private var laterTapped = false
+  /// Mở Thông tin cá nhân để xác nhận ngày sinh (18/12: thiếu đường ghi `dob_confirmed`).
+  @State private var confirmingDob = false
 
   /// Một gợi ý đang chờ xác nhận.
   struct Confirm: Identifiable {
@@ -54,7 +56,8 @@ struct SmartGoalsView: View {
           }
         case .ready(let s):
           trend(s)
-          protein(s.protein, adultEligible: s.adultEligible)
+          // Chưa đủ điều kiện thì thẻ trên đã nói lý do; thẻ đạm không nhắc lại (Kiệt 18/12: "bị lặp 2 lần").
+          if s.adultEligible { protein(s.protein, adultEligible: true) }
         }
       }
       .padding(DS.Spacing.md)
@@ -68,6 +71,9 @@ struct SmartGoalsView: View {
         confirm: c, proteinG: profile?.profile?.macroProteinG ?? 150, applying: applying,
         onApply: { Task { await apply(c) } }, onCancel: { confirming = nil })
       .presentationDetents([.medium, .large])
+    }
+    .sheet(isPresented: $confirmingDob, onDismiss: { Task { await book.load() } }) {
+      if let profile { EditProfileView(book: profile) }
     }
     .alert(
       String(localized: applyFailure == .offline ? "smartgoals.applyFailed.offline" : "smartgoals.applyFailed"),
@@ -236,7 +242,9 @@ struct SmartGoalsView: View {
           DSEmptyState(
             systemImage: "person.crop.circle.badge.exclamationmark",
             title: String(localized: "smartgoals.adultonly.title"),
-            message: String(localized: "smartgoals.adultonly.message"))
+            message: String(localized: "smartgoals.adultonly.message"),
+            actionTitle: profile?.profile == nil ? nil : String(localized: "smartgoals.adultonly.confirm"),
+            action: { confirmingDob = true })
         } else if let a = s.analysis {
           chart(a, unit: s.unit)
           callout(a, unit: s.unit)
