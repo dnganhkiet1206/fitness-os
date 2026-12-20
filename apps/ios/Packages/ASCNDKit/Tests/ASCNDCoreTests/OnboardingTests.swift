@@ -44,9 +44,12 @@ private let clock = ManualClock(EpochMillis(1_791_183_600_000))
 private let saigon = TimeZone(identifier: "Asia/Ho_Chi_Minh")!
 
 @MainActor
-private func flow(_ store: Store, _ writer: Writer = Writer(), user: String = "u1", health: Bool = true) async -> OnboardingController {
+private func flow(
+  _ store: Store, _ writer: Writer = Writer(), user: String = "u1", health: Bool = true,
+  defaultUnits: (height: String, weight: String) = ("cm", "kg")
+) async -> OnboardingController {
   let c = OnboardingController(
-    userId: user, store: store, writer: writer, healthAvailable: health, defaultUnits: ("cm", "kg"), clock: clock,
+    userId: user, store: store, writer: writer, healthAvailable: health, defaultUnits: defaultUnits, clock: clock,
     timeZone: saigon)
   await c.load()
   return c
@@ -155,9 +158,10 @@ struct OnboardingFlowTests {
     let store = Store()
     let writer = Writer()
     var done = 0
+    // Ghim mặc định cm/kg: mặc định thật theo locale máy (runner Mỹ là in/lbs).
     let c = OnboardingController(
-      userId: "u1", store: store, writer: writer, healthAvailable: true, clock: clock, timeZone: saigon,
-      onFinished: { done += 1 })
+      userId: "u1", store: store, writer: writer, healthAvailable: true, defaultUnits: ("cm", "kg"),
+      clock: clock, timeZone: saigon, onFinished: { done += 1 })
     await c.load()
     answerAll(c)
     c.setUnits(weight: "lbs")
@@ -338,6 +342,16 @@ struct OnboardingUnitsTests {
     // Giá trị lạ trong hồ sơ: hệ mét (`useUnits`).
     c.setDefaultUnits(height: "ft", weight: nil)
     #expect(c.weightUnit == "kg")
+  }
+
+  /// Tài khoản mới (hồ sơ chưa ghi đơn vị) giữ mặc định theo locale của máy
+  /// — hồ sơ thiếu đơn vị không ép hệ mét (20/12); hồ sơ đã có vẫn thắng.
+  @Test func missingProfileUnitsKeepTheDeviceDefault() async {
+    let c = await flow(Store(), defaultUnits: ("in", "lbs"))
+    c.setDefaultUnits(height: nil, weight: nil)
+    #expect(c.heightUnit == "in" && c.weightUnit == "lbs")
+    c.setDefaultUnits(height: "cm", weight: nil)
+    #expect(c.heightUnit == "cm" && c.weightUnit == "lbs")
   }
 
   /// Câu ghi cuối mang đơn vị đang HIỆN — kể cả khi nó đến từ hồ sơ.

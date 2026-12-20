@@ -48,6 +48,26 @@ struct MeasurementsGoldenTests {
     #expect(lines > 500)
   }
 
+  /// `units_height = in`: vòng đo hiện inch (eo 81.3 cm = 32 in gõ vào),
+  /// delta cùng hệ, % mỡ giữ nguyên; mặc định cm không đổi (20/12).
+  @Test func inchesSeriesConvertsCircumferencesOnly() {
+    let rows: [JSONValue] = [
+      .object(["date": .string("2026-09-01"), "waist_cm": .number(83.82), "body_fat_pct": .number(20)]),
+      .object(["date": .string("2026-10-01"), "waist_cm": .number(81.28), "body_fat_pct": .number(18.5)]),
+    ]
+    let got = Measurements.series(rows, unit: .inches)
+    let waist = got.first { $0.field.key == "waist_cm" }
+    #expect(waist?.unit == "in")
+    #expect(waist?.points.map(\.value) == [33, 32])
+    #expect(waist?.lastText == "32in")
+    #expect(waist?.deltaText == "-1in")
+    #expect(waist?.direction == .down)
+    let fat = got.first { $0.field.key == "body_fat_pct" }
+    #expect(fat?.unit == "%" && fat?.last == 18.5 && fat?.deltaText == "-1.5%")
+    let metric = Measurements.series(rows)
+    #expect(metric.first { $0.field.key == "waist_cm" }?.lastText == "81.28cm")
+  }
+
   @Test func readsTheNewestTwentyFour() {
     let q = Measurements.query(userId: "u")
     #expect(q.table == "body_measurements")

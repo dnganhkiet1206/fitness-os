@@ -264,7 +264,8 @@ public final class OnboardingController {
 
   public init(
     userId: String, store: any OnboardingStore, writer: any OnboardingWriter, healthAvailable: Bool,
-    defaultUnits: (height: String, weight: String) = ("cm", "kg"), clock: any WallClock = SystemWallClock(),
+    defaultUnits: (height: String, weight: String) = AppPreferences.deviceUnits(Locale.current.identifier),
+    clock: any WallClock = SystemWallClock(),
     timeZone: TimeZone = .current, onFinished: @escaping @MainActor () async -> Void = {}
   ) {
     self.userId = userId
@@ -381,10 +382,13 @@ public final class OnboardingController {
   public func setDob(_ d: LocalDate) { edit { $0.dob = d } }
   public func setHeightCm(_ text: String) { edit { $0.heightCm = text } }
   public func setWeightKg(_ text: String) { edit { $0.weightKg = text } }
-  /// Hồ sơ vừa đọc được: `units_height` / `units_weight` (`useUnits`: lạ /
-  /// thiếu là hệ mét). Không đụng lựa chọn đã có trong nháp.
+  /// Hồ sơ vừa đọc được: `units_height` / `units_weight` đã có thì thắng mặc
+  /// định của máy; thiếu (tài khoản mới, hồ sơ chưa ghi đơn vị) thì giữ mặc
+  /// định theo locale thay vì ép hệ mét. Giá trị lạ vẫn về hệ mét
+  /// (`useUnits`). Không đụng lựa chọn đã có trong nháp.
   public func setDefaultUnits(height: String?, weight: String?) {
-    defaultUnits = (height == "in" ? "in" : "cm", weight == "lbs" ? "lbs" : "kg")
+    if let height { defaultUnits.height = height == "in" ? "in" : "cm" }
+    if let weight { defaultUnits.weight = weight == "lbs" ? "lbs" : "kg" }
   }
 
   /// Thước báo một vạch (`commit`): ghi đúng câu RN ghi cho vạch ấy. Màn gọi

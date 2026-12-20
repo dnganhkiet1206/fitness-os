@@ -110,14 +110,25 @@ public final class AppPreferences {
     return .en
   }
 
-  /// `deviceDefault` của đơn vị nước: vùng của locale (`en-US`, `en_US`).
-  /// Định danh của iOS có thể mang từ khoá sau `@` (`en_US@calendar=…`) mà
-  /// thẻ BCP-47 của `Intl` bên RN không có — bỏ trước khi tách.
-  public static func deviceVolumeUnit(_ locale: String) -> VolumeUnit {
+  /// Vùng của locale (`en-US`, `en_US`). Định danh của iOS có thể mang từ
+  /// khoá sau `@` (`en_US@calendar=…`) mà thẻ BCP-47 của `Intl` bên RN không
+  /// có — bỏ trước khi tách.
+  static func deviceRegion(_ locale: String) -> String {
     let tag = locale.split(separator: "@", maxSplits: 1, omittingEmptySubsequences: false).first ?? ""
     let parts = tag.split(whereSeparator: { $0 == "-" || $0 == "_" })
-    let region = parts.count > 1 ? parts[1].uppercased() : ""
-    return ["US", "LR", "MM"].contains(region) ? .oz : .ml
+    return parts.count > 1 ? parts[1].uppercased() : ""
+  }
+
+  /// `deviceDefault` của đơn vị nước: US/LR/MM là oz, còn lại ml.
+  public static func deviceVolumeUnit(_ locale: String) -> VolumeUnit {
+    ["US", "LR", "MM"].contains(deviceRegion(locale)) ? .oz : .ml
+  }
+
+  /// Đơn vị chiều cao / cân nặng mặc định của máy, cùng vùng với nước:
+  /// US/LR/MM là in/lbs, còn lại cm/kg. Chỉ là mặc định cho tài khoản chưa
+  /// có đơn vị trong hồ sơ — hồ sơ đã có vẫn thắng (onboarding 20/12).
+  public static func deviceUnits(_ locale: String) -> (height: String, weight: String) {
+    ["US", "LR", "MM"].contains(deviceRegion(locale)) ? ("in", "lbs") : ("cm", "kg")
   }
 
   /// Ngôn ngữ app = ngôn ngữ iPhone dành cho app (Cài đặt → ASCND → Ngôn ngữ, hoặc

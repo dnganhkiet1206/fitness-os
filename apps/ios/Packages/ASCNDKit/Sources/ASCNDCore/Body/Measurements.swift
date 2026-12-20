@@ -52,19 +52,22 @@ public enum Measurements {
 
   public struct Series: Sendable, Hashable, Identifiable {
     public let field: Field
-    /// Cũ → mới.
+    /// Đơn vị HIỂN THỊ của `points`/`last`/`delta`: `cm`/`in` theo
+    /// `units_height` của tài khoản, `%` cho mỡ. Cột lưu vẫn là cm.
+    public let unit: String
+    /// Cũ → mới, đã quy về `unit`.
     public let points: [Point]
     public let last: Double
     public let delta: Double
     public let direction: Direction
     public var id: String { field.key }
 
-    /// `{s.last}{s.unit}`: "75.5cm", "18.7%".
-    public var lastText: String { "\(ReadinessEngine.jsString(last))\(field.unit)" }
-    /// `+1.5cm` / `-0.4cm` / `0cm`.
+    /// `{s.last}{s.unit}`: "75.5cm", "29.7in", "18.7%".
+    public var lastText: String { "\(ReadinessEngine.jsString(last))\(unit)" }
+    /// `+1.5cm` / `-0.4in` / `0cm`.
     public var deltaText: String {
       let sign = delta > 0 ? "+" : ""
-      return sign + ReadinessEngine.jsString(delta) + field.unit
+      return sign + ReadinessEngine.jsString(delta) + unit
     }
   }
 
@@ -76,18 +79,26 @@ public enum Measurements {
   }
 
   /// Các đường có ≥ 2 điểm, theo thứ tự `fields`. `rows` cũ → mới.
-  public static func series(_ rows: [JSONValue]) -> [Series] {
+  /// Vòng đo hiện theo `unit` (`units_height`): inch quy từ cm lưu, một chữ
+  /// số lẻ như màn nhập; % mỡ giữ nguyên. Mặc định cm giữ nguyên số cũ.
+  public static func series(
+    _ rows: [JSONValue], unit: MeasurementLog.LengthUnit = .cm
+  ) -> [Series] {
     fields.compactMap { f in
+      let inches = unit == .inches && f.unit == "cm"
       let points = rows.compactMap { r -> Point? in
         let v = JS.number(r[f.key])
         guard v.isFinite, v > 0 else { return nil }
-        return Point(date: r["date"]?.stringValue.flatMap(LocalDate.init), value: v)
+        let shown = inches ? JS.round(v / Units.cmPerIn * 10) / 10 : v
+        return Point(date: r["date"]?.stringValue.flatMap(LocalDate.init), value: shown)
       }
       guard points.count >= 2 else { return nil }
       let last = points[points.count - 1].value
       let delta = JS.round((last - points[0].value) * 10) / 10
       let dir: Direction = delta > 0.05 ? .up : delta < -0.05 ? .down : .flat
-      return Series(field: f, points: points, last: last, delta: delta, direction: dir)
+      return Series(
+        field: f, unit: inches ? "in" : f.unit, points: points, last: last, delta: delta,
+        direction: dir)
     }
   }
 }
@@ -105,13 +116,27 @@ public final class MeasurementsBook {
 
   public let userId: String
   public private(set) var phase: Phase = .loading
+  /// Đơn vị vòng đo đang hiện (`units_height`); hồ sơ về muộn thì đổi rồi
+  /// đọc lại, như đơn vị onboarding.
+  public private(set) var unit: MeasurementLog.LengthUnit = .cm
 
   @ObservationIgnored private let store: any RowStore
   @ObservationIgnored private var closed = false
+  /// Hàng lần đọc gần nhất (mới → cũ), để đổi đơn vị vẽ lại không đọc lại.
+  @ObservationIgnored private var rows: [JSONValue]?
 
   public init(userId: String, store: any RowStore) {
     self.userId = userId
     self.store = store
+  }
+
+  /// Hồ sơ vừa đọc được: đổi đơn vị hiển thị và vẽ lại số đã có, không cần
+  /// đọc server lần nữa.
+  public func setUnit(_ profileUnitsHeight: String?) {
+    let next = MeasurementLog.LengthUnit(profile: profileUnitsHeight)
+    guard next != unit else { return }
+    unit = next
+    if let rows { phase = .ready(Measurements.series(rows.reversed(), unit: unit)) }
   }
 
   public func close() { closed = true }
@@ -129,6 +154,7 @@ public final class MeasurementsBook {
       return
     }
     guard !closed else { return }
-    phase = .ready(Measurements.series(rows.reversed()))
+    self.rows = rows
+    phase = .ready(Measurements.series(rows.reversed(), unit: unit))
   }
 }
