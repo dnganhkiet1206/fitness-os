@@ -158,9 +158,10 @@ struct OnboardingFlowTests {
     let store = Store()
     let writer = Writer()
     var done = 0
+    // Ghim mặc định cm/kg: mặc định thật theo locale máy (runner Mỹ là in/lbs).
     let c = OnboardingController(
-      userId: "u1", store: store, writer: writer, healthAvailable: true, clock: clock, timeZone: saigon,
-      onFinished: { done += 1 })
+      userId: "u1", store: store, writer: writer, healthAvailable: true, defaultUnits: ("cm", "kg"),
+      clock: clock, timeZone: saigon, onFinished: { done += 1 })
     await c.load()
     answerAll(c)
     c.setUnits(weight: "lbs")
