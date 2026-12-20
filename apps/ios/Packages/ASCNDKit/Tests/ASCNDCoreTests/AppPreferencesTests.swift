@@ -77,6 +77,19 @@ struct AppPreferencesTests {
     }
   }
 
+  /// Mặc định chiều cao / cân nặng theo cùng vùng với nước (20/12): tài
+  /// khoản Mỹ mới không phải tự đổi toggle trong onboarding.
+  @Test func deviceUnitsFollowTheVolumeRegion() {
+    for locale in ["en-US", "en_US", "en_US@calendar=gregorian", "my_MM", "en-LR"] {
+      let u = AppPreferences.deviceUnits(locale)
+      #expect(u.height == "in" && u.weight == "lbs", "\(locale)")
+    }
+    for locale in ["vi_VN@numbers=latn", "en_GB", "zh-Hant_TW", "en", ""] {
+      let u = AppPreferences.deviceUnits(locale)
+      #expect(u.height == "cm" && u.weight == "kg", "\(locale)")
+    }
+  }
+
   /// Linh vật đã lưu (#458): chỉ id có thật trong `MASCOTS`; thiếu, rỗng,
   /// lạ, sai hoa thường, có khoảng trắng → `koa` (như `getMascot` của RN).
   @Test func storedMascotMustBeAKnownId() {

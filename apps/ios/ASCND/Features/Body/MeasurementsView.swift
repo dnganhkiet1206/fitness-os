@@ -20,6 +20,7 @@ struct MeasurementsView: View {
   let book: MeasurementsBook
 
   @Environment(AppServices.self) private var services
+  @Environment(ProfileBook.self) private var profile: ProfileBook?
   @State private var logging = false
 
   var body: some View {
@@ -48,7 +49,12 @@ struct MeasurementsView: View {
     .toolbar {
       BodyLogToolbarButton(label: String(localized: "measure.add")) { logging = true }
     }
-    .task { if case .loading = book.phase { await book.load() } }
+    .task {
+      // Vòng đo theo `units_height` như màn nhập; hồ sơ về muộn thì đổi theo.
+      book.setUnit(profile?.profile?.unitsHeight)
+      if case .loading = book.phase { await book.load() }
+    }
+    .onChange(of: profile?.profile?.unitsHeight) { _, units in book.setUnit(units) }
     .refreshable { await book.load() }
     .sheet(isPresented: $logging) {
       let userId = services.session.session?.userId ?? ""
@@ -66,7 +72,7 @@ struct MeasurementsView: View {
             Text(LocalizedStringKey(s.field.labelKey))
               .font(DS.TextStyle.caption)
               .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-            Text(verbatim: "\(Self.n(s.last)) \(s.field.unit)")
+            Text(verbatim: "\(Self.n(s.last)) \(s.unit)")
               .font(DS.TextStyle.title.monospacedDigit())
               .foregroundStyle(DS.Color.foreground.swiftUI)
           }
@@ -99,7 +105,7 @@ struct MeasurementsView: View {
     return VStack(alignment: .trailing, spacing: 2) {
       HStack(spacing: 4) {
         Image(systemName: symbol).font(.footnote.weight(.semibold))
-        Text(verbatim: "\(Self.signed(s.delta)) \(s.field.unit)").font(DS.TextStyle.footnote.monospacedDigit())
+        Text(verbatim: "\(Self.signed(s.delta)) \(s.unit)").font(DS.TextStyle.footnote.monospacedDigit())
       }
       .foregroundStyle(DS.Color.foreground.swiftUI)
       if let since {
