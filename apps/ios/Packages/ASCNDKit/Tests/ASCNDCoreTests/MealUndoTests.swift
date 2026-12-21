@@ -26,6 +26,7 @@ struct MealUndoRuleTests {
     let t = try #require(MealLog.pendingTotals([u], userId: "u1", window: Self.day).first)
     #expect(t.kcal == -901)
     #expect(t.protein == -40)
+    #expect(t.fiber == -6)
     #expect(MealLog.pendingMeals([u], userId: "u1", window: Self.day).isEmpty)
     #expect(MealLog.pendingTotals([u], userId: "u2", window: Self.day).isEmpty)
     #expect(

@@ -52,12 +52,13 @@ public enum MealDiary {
     public let protein: Double
     public let carbs: Double
     public let fat: Double
+    public let fiber: Double
     /// Còn nằm trong outbox, server chưa có — không sửa / xoá được cho tới khi gửi xong.
     public internal(set) var pending = false
 
     public init(
       id: String, entryId: String, foodName: String, servings: Double, kcal: Double, protein: Double,
-      carbs: Double, fat: Double
+      carbs: Double, fat: Double, fiber: Double = 0
     ) {
       self.id = id
       self.entryId = entryId
@@ -67,6 +68,7 @@ public enum MealDiary {
       self.protein = protein
       self.carbs = carbs
       self.fat = fat
+      self.fiber = fiber
     }
 
     /// Hàng `meal_entry_items` của `useTodayLog`: số làm tròn, khẩu phần 0 / hỏng → 1.
@@ -76,7 +78,8 @@ public enum MealDiary {
       self.init(
         id: id, entryId: entry, foodName: row["food_name"]?.stringValue ?? "", servings: s == 0 ? 1 : s,
         kcal: JS.round(MealDiary.num(row["kcal"])), protein: JS.round(MealDiary.num(row["protein_g"])),
-        carbs: JS.round(MealDiary.num(row["carbs_g"])), fat: JS.round(MealDiary.num(row["fat_g"])))
+        carbs: JS.round(MealDiary.num(row["carbs_g"])), fat: JS.round(MealDiary.num(row["fat_g"])),
+        fiber: JS.round(MealDiary.num(row["fiber_g"])))
     }
   }
 
@@ -88,6 +91,12 @@ public enum MealDiary {
     public let protein: Double
     public let carbs: Double
     public let fat: Double
+    /// Fibre total (`total_fiber_g`); queued meals carry it too, so today's
+    /// fibre tile counts offline meals before they sync.
+    ///
+    /// Tổng chất xơ; bữa còn trong outbox cũng mang theo để ô xơ hôm nay
+    /// tính cả bữa chưa gửi.
+    public let fiber: Double
     public internal(set) var items: [Item]
     /// Bữa còn nằm trong outbox (`MealLog.pendingMeals`).
     public internal(set) var pending = false
@@ -96,13 +105,17 @@ public enum MealDiary {
     /// Giờ ăn của bữa (`date_time`) — sổ lịch sử in giờ và xếp theo nó.
     public internal(set) var at: EpochMillis?
 
-    public init(id: String, type: String, kcal: Double, protein: Double, carbs: Double, fat: Double, items: [Item]) {
+    public init(
+      id: String, type: String, kcal: Double, protein: Double, carbs: Double, fat: Double, fiber: Double = 0,
+      items: [Item]
+    ) {
       self.id = id
       self.type = type
       self.kcal = kcal
       self.protein = protein
       self.carbs = carbs
       self.fat = fat
+      self.fiber = fiber
       self.items = items
     }
   }
@@ -115,6 +128,7 @@ public enum MealDiary {
     public let protein: Double
     public let carbs: Double
     public let fat: Double
+    public var fiber: Double = 0
     public let items: [Item]
     public var id: String { type }
   }
@@ -144,7 +158,8 @@ public enum MealDiary {
       var m = Meal(
         id: id, type: e["meal_type"]?.stringValue ?? "", kcal: JS.round(num(e["total_kcal"])),
         protein: JS.round(num(e["total_protein_g"])), carbs: JS.round(num(e["total_carbs_g"])),
-        fat: JS.round(num(e["total_fat_g"])), items: byEntry[id] ?? [])
+        fat: JS.round(num(e["total_fat_g"])), fiber: JS.round(num(e["total_fiber_g"])),
+        items: byEntry[id] ?? [])
       m.at = e["date_time"]?.stringValue.flatMap { EpochMillis(iso8601: $0) }
       return m
     }
@@ -154,17 +169,18 @@ public enum MealDiary {
   /// (loại lạ đứng TRƯỚC như `indexOf` = -1 của JS, giữ thứ tự gặp).
   public static func groups(_ meals: [Meal]) -> [Group] {
     var keys: [String] = []
-    var acc: [String: (entries: Int, kcal: Double, p: Double, c: Double, f: Double, items: [Item])] = [:]
+    var acc: [String: (entries: Int, kcal: Double, p: Double, c: Double, f: Double, fiber: Double, items: [Item])] = [:]
     for m in meals {
       if acc[m.type] == nil {
         keys.append(m.type)
-        acc[m.type] = (0, 0, 0, 0, 0, [])
+        acc[m.type] = (0, 0, 0, 0, 0, 0, [])
       }
       acc[m.type]!.entries += 1
       acc[m.type]!.kcal += m.kcal
       acc[m.type]!.p += m.protein
       acc[m.type]!.c += m.carbs
       acc[m.type]!.f += m.fat
+      acc[m.type]!.fiber += m.fiber
       acc[m.type]!.items += m.items
     }
     let rank = { (t: String) in order.firstIndex(of: t) ?? -1 }
@@ -174,13 +190,17 @@ public enum MealDiary {
         let g = acc[t]!
         return Group(
           type: t, entries: g.entries, kcal: JS.round(g.kcal), protein: JS.round(g.p), carbs: JS.round(g.c),
-          fat: JS.round(g.f), items: g.items)
+          fat: JS.round(g.f), fiber: JS.round(g.fiber), items: g.items)
       }
   }
 
   /// Tổng của ngày cộng từ CHÍNH danh sách (không đọc `daily_logs`).
-  public static func dayTotal(_ meals: [Meal]) -> (kcal: Double, protein: Double, carbs: Double, fat: Double) {
-    meals.reduce((0.0, 0.0, 0.0, 0.0)) { a, m in (a.0 + m.kcal, a.1 + m.protein, a.2 + m.carbs, a.3 + m.fat) }
+  public static func dayTotal(_ meals: [Meal])
+    -> (kcal: Double, protein: Double, carbs: Double, fat: Double, fiber: Double)
+  {
+    meals.reduce((0.0, 0.0, 0.0, 0.0, 0.0)) { a, m in
+      (a.0 + m.kcal, a.1 + m.protein, a.2 + m.carbs, a.3 + m.fat, a.4 + m.fiber)
+    }
   }
 
   /// Ngày mở màn: `?date=` chỉ khi không sau hôm nay.
@@ -211,7 +231,7 @@ public enum MealDiary {
     let k = servings / (it.servings == 0 ? 1 : it.servings)
     return Item(
       id: it.id, entryId: it.entryId, foodName: it.foodName, servings: servings, kcal: it.kcal * k,
-      protein: it.protein * k, carbs: it.carbs * k, fat: it.fat * k)
+      protein: it.protein * k, carbs: it.carbs * k, fat: it.fat * k, fiber: it.fiber * k)
   }
 
   /// Applies an absolute servings value to the displayed meals and adjusts
@@ -231,8 +251,10 @@ public enum MealDiary {
         protein: meal.protein + scaled.protein - current.protein,
         carbs: meal.carbs + scaled.carbs - current.carbs,
         fat: meal.fat + scaled.fat - current.fat,
+        fiber: meal.fiber + scaled.fiber - current.fiber,
         items: meal.items.map { $0.id == item.id ? scaled : $0 })
       updated.pending = meal.pending
+      updated.at = meal.at
       return updated
     }
   }
@@ -456,6 +478,9 @@ public final class MealDiaryBook {
     guard online else { return .onlineOnly }
     busy = true
     defer { if !closed { busy = false } }
+    // The day these items belong to, captured before any await: changing
+    // the viewed day mid-write must not rebuild the wrong day.
+    let editedDay = date
     var snaps: [DeletedMealItem] = []
     var outcome: EditOutcome?
     var wrote = false
@@ -471,7 +496,7 @@ public final class MealDiaryBook {
         break
       }
     }
-    return await finish(outcome, undo: snaps, wrote: wrote)
+    return await finish(outcome, undo: snaps, wrote: wrote, days: [editedDay])
   }
 
   /// Đặt lại các món vừa xoá, nguyên văn.
@@ -480,6 +505,16 @@ public final class MealDiaryBook {
     guard online else { return .onlineOnly }
     busy = true
     defer { if !closed { busy = false } }
+    // Rebuild the day each restored meal was eaten, not whatever day is
+    // on screen when the undo lands; the viewed day is only a fallback
+    // for a snapshot without a readable `date_time`.
+    var editedDays: [LocalDate] = []
+    for snap in snaps {
+      let day = snap.entry["date_time"]?.stringValue
+        .flatMap { EpochMillis(iso8601: $0) }
+        .map { LocalDate($0, in: timeZone) } ?? date
+      if !editedDays.contains(day) { editedDays.append(day) }
+    }
     var outcome: EditOutcome?
     var wrote = false
     for s in snaps {
@@ -493,7 +528,7 @@ public final class MealDiaryBook {
         break
       }
     }
-    return await finish(outcome, undo: [], wrote: wrote)
+    return await finish(outcome, undo: [], wrote: wrote, days: editedDays)
   }
 
   /// Đổi số khẩu phần của một món. Không đổi gì thì không ghi.
@@ -531,7 +566,7 @@ public final class MealDiaryBook {
       phase = snapshot
     }
     return await finish(
-      outcome, undo: [], wrote: outcome == nil,
+      outcome, undo: [], wrote: outcome == nil, days: [startDate],
       reload: confirmedWrite || !appliedOptimistic)
   }
 
@@ -557,21 +592,27 @@ public final class MealDiaryBook {
     guard touched > 0 else { throw MealDiaryNothingWritten() }
   }
 
-  /// Dựng lại ngày khi đã có gì được ghi, rồi đọc lại trừ khi caller đã
-  /// rollback một optimistic update chưa được server xác nhận.
+  /// Rebuilds the edited day(s) — captured when the edit started, never
+  /// the day on screen at finish time — then reloads unless the caller
+  /// already rolled back an unconfirmed optimistic update.
+  ///
+  /// Dựng lại đúng ngày đã sửa (chụp lúc bắt đầu, không phải ngày đang
+  /// xem lúc xong — đổi ngày giữa chừng từng dựng sai ngày, để ngày đã
+  /// sửa mang tổng cũ), rồi đọc lại trừ khi caller đã rollback.
   private func finish(
-    _ failure: EditOutcome?, undo: [DeletedMealItem], wrote: Bool, reload: Bool = true
+    _ failure: EditOutcome?, undo: [DeletedMealItem], wrote: Bool, days: [LocalDate], reload: Bool = true
   ) async -> EditOutcome {
     guard !closed else { return failure ?? .done(undo: undo) }
     var rebuilt = true
     if wrote {
-      let day = date
-      do {
-        try await DailyLog.recompute(
-          userId: userId, date: day, store: store, now: clock.nowMillis(), in: timeZone)
-        onRebuilt(day)
-      } catch {
-        rebuilt = false
+      for day in days {
+        do {
+          try await DailyLog.recompute(
+            userId: userId, date: day, store: store, now: clock.nowMillis(), in: timeZone)
+          onRebuilt(day)
+        } catch {
+          rebuilt = false
+        }
       }
     }
     if reload { await load() }
