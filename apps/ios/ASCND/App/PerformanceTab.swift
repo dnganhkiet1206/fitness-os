@@ -303,22 +303,21 @@ struct PerformanceSwitcher: View {
         }
       }
       .padding(.top, DS.Spacing.xs)
-      // Ghim ở đầu khi cuộn (Kiệt 03/12): khi đã ghim, một lớp kính sau hàng nút và thanh trạng
-      // thái để chữ cuộn bên dưới không lộ qua khe giữa các giọt kính. Kiệt 15/12: lớp nền đặc cũ
-      // nhạt dần ngay giữa hàng nút ("Done today" lộ giữa các nút) → kính như mép trên của Tổng
-      // kết tuần, đặc tới đáy hàng nút rồi mới tắt dần.
+      // Ghim ở đầu khi cuộn (Kiệt 03/12). Kiệt 20/12: lớp phủ phía trên giống hệt các trang khác —
+      // chỉ phủ vùng thanh trạng thái (`StatusScrimFill`), không còn kính / nền tối sau hàng nút.
       .onGeometryChange(for: Bool.self) { $0.frame(in: .global).minY < 110 } action: { now in
         withAnimation(DSMotion.animation(DSMotion.scrim, reduceMotion: reduceMotion)) { pinned = now }
       }
       .background {
         if pinned {
           GeometryReader { g in
-            // 120 pt phía trên phủ thanh trạng thái; 28 pt phía dưới là mép tắt dần.
-            let total = g.size.height + 120 + 28
-            EdgeGlass(solidUntil: (g.size.height + 120) / max(total, 1))
-              .frame(width: g.size.width + DS.Spacing.md * 2, height: total)
-              .offset(x: -DS.Spacing.md, y: -120)
+            let top = Self.statusBarHeight
+            StatusScrimFill()
+              .frame(width: g.size.width + DS.Spacing.md * 2, height: top)
+              .offset(x: -DS.Spacing.md, y: -g.frame(in: .global).minY)
           }
+          .allowsHitTesting(false)
+          .accessibilityHidden(true)
           .transition(.opacity)
         }
       }
@@ -326,6 +325,12 @@ struct PerformanceSwitcher: View {
       // `NavigationStack` (CI a11y lần đầu của #1064).
       .accessibilityHidden(!shown)
     }
+  }
+
+  /// Chiều cao vùng thanh trạng thái của cửa sổ (giống `statusBarScrim()` đọc từ vùng an toàn).
+  private static var statusBarHeight: CGFloat {
+    (UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first?
+      .windows.first?.safeAreaInsets.top) ?? 59
   }
 
   // MARK: - Liquid Glass (iOS 26)
