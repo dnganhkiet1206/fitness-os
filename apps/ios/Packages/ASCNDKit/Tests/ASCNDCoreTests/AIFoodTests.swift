@@ -147,6 +147,37 @@ struct AIFoodTests {
     #expect(f.foodItemId == nil && f.kcal == 520 && f.protein == 38)
   }
 
+  /// Client-side net behind the server's: a missing macro is not a
+  /// measured 0, a huge prep time drops the suggestion instead of
+  /// trapping `Int(prep)`, and absent fibre stays flagged missing.
+  @Test func suggestionsDropMissingMacrosAndHugePrep() {
+    func row(_ extra: [String: JSONValue]) -> JSONValue {
+      var r: [String: JSONValue] = [
+        "name": .string("Món"), "kcal": .number(500), "protein_g": .number(40),
+        "carbs_g": .number(40), "fat_g": .number(20), "prep_time_min": .number(15),
+      ]
+      for (k, v) in extra { r[k] = v }
+      return .object(r)
+    }
+    var missingFat = row([:])
+    if case .object(var o) = missingFat { o["fat_g"] = nil; missingFat = .object(o) }
+    let body: JSONValue = .object(["suggestions": .array([
+      missingFat,
+      row(["prep_time_min": .number(1e20)]),
+      row(["protein_g": .number(-5)]),
+      row(["kcal": .number(9_999)]),
+      row(["name": .string("Món tốt")]),
+    ])])
+    let s = AIFood.suggestions(body)
+    #expect(s.map(\.name) == ["Món tốt"])
+    #expect(s.first?.fiber == nil)
+    #expect(s.first?.mealFood(id: "x").missing == [.fiber])
+    // Reported fibre is kept and not flagged.
+    let withFiber = AIFood.suggestions(.object(["suggestions": .array([row(["fiber_g": .number(6)])])]))
+    #expect(withFiber.first?.fiber == 6)
+    #expect(withFiber.first?.mealFood(id: "x").missing.isEmpty == true)
+  }
+
   // MARK: - Ước lượng từ mô tả (14/12)
 
   @Test func estimateBodyTrimsAndRefusesTooShort() {
