@@ -190,6 +190,137 @@ struct BarcodeLookupGoldenTests {
         == "https://world.openfoodfacts.org/api/v2/product/3017620422003.json")
   }
 
+  // MARK: - NUT-02: code validation, UPC-E, confirmation, USDA fallback
+
+  @Test func checkDigitsGateEverySymbology() {
+    // Known-valid codes pass; one flipped digit stops the lookup.
+    #expect(BarcodeLookup.normalizedCode("3017620422003") == "3017620422003")
+    #expect(BarcodeLookup.normalizedCode("3017620422004") == nil)
+    #expect(BarcodeLookup.normalizedCode("036000291452") == "036000291452")
+    #expect(BarcodeLookup.normalizedCode("036000291453") == nil)
+    #expect(BarcodeLookup.normalizedCode("96385074", symbology: .ean8) == "96385074")
+    #expect(BarcodeLookup.normalizedCode("96385075", symbology: .ean8) == nil)
+    #expect(BarcodeLookup.normalizedCode("12345") == nil)
+    #expect(BarcodeLookup.normalizedCode("") == nil)
+    #expect(BarcodeLookup.normalizedCode(" 3017620422003 ") == "3017620422003")
+    // Code 128 has no standard check digit and passes through.
+    #expect(BarcodeLookup.normalizedCode("ABC-123", symbology: .code128) == "ABC-123")
+    #expect(BarcodeLookup.normalizedCode("ABC-123") == nil)
+  }
+
+  @Test func upcEExpandsToUpcA() {
+    // Every compression branch, each with its real UPC-A check digit.
+    #expect(BarcodeLookup.expandUPCE("04252614") == "042100005264")
+    #expect(BarcodeLookup.expandUPCE("01234531") == "012300000451")
+    #expect(BarcodeLookup.expandUPCE("01234543") == "012340000053")
+    #expect(BarcodeLookup.expandUPCE("01234565") == "012345000065")
+    #expect(BarcodeLookup.expandUPCE("04252615") == nil)  // bad check digit
+    #expect(BarcodeLookup.expandUPCE("24252614") == nil)  // number system 2
+    #expect(BarcodeLookup.expandUPCE("0425261") == nil)
+    // Camera hint is authoritative for 8-digit codes.
+    #expect(BarcodeLookup.normalizedCode("04252614", symbology: .upcE) == "042100005264")
+    // Manual entry: EAN-8 first, UPC-E only when EAN-8 cannot validate.
+    #expect(BarcodeLookup.normalizedCode("96385074") == "96385074")
+    #expect(BarcodeLookup.normalizedCode("04252614") == "042100005264")
+    // Dual-valid 8 digits: valid as EAN-8 AND as UPC-E. Manual entry
+    // locks to EAN-8; only the camera's symbology hint expands it.
+    #expect(BarcodeLookup.checkDigitValid("01234565"))
+    #expect(BarcodeLookup.expandUPCE("01234565") == "012345000065")
+    #expect(BarcodeLookup.normalizedCode("01234565") == "01234565")
+    #expect(BarcodeLookup.normalizedCode("01234565", symbology: .upcE) == "012345000065")
+    #expect(BarcodeLookup.normalizedCode("01234565", symbology: .ean8) == "01234565")
+  }
+
+  @Test func offMissingMacroAndServingAreFlaggedNotZero() throws {
+    let f = try #require(native([
+      "product_name": .string("Sauce"), "brands": .string("Acme"),
+      "nutriments": .object(["energy-kcal_100g": .number(120), "carbohydrates_100g": .number(20)]),
+    ]))
+    #expect(f.missing == [.protein, .fat, .fiber, .serving])
+    #expect(!f.servingKnown && f.servingG == 100)
+    // The 100 g fallback never claims to be one serving in the tray.
+    #expect(f.mealFood(id: "x").portion == nil)
+    #expect(f.mealFood(id: "x").missing == f.missing)
+    #expect(BarcodeLookup.confirmationReasons(f, code: "8930000000000")
+      == [.servingUnknown, .missingNutrients])
+  }
+
+  @Test func cleanMatchNeedsNoConfirmation() throws {
+    let f = try #require(native([
+      "product_name": .string("Greek Yogurt"), "brands": .string("Acme"),
+      "serving_size": .string("1 cup (170 g)"), "serving_quantity": .number(170),
+      "nutriments": .object([
+        "energy-kcal_100g": .number(97), "proteins_100g": .number(9),
+        "carbohydrates_100g": .number(4), "fat_100g": .number(5), "fiber_100g": .number(0),
+      ]),
+    ]))
+    #expect(f.servingKnown && f.missing.isEmpty)
+    #expect(BarcodeLookup.confirmationReasons(f, code: "8930000000000").isEmpty)
+  }
+
+  @Test func confirmationReasonsCoverEachRisk() {
+    func food(
+      name: String = "Bar", brand: String? = "Acme", kcal: Double = 160,
+      protein: Double = 4, servingKnown: Bool = true,
+      origin: BarcodeLookup.Food.Origin = .openFoodFacts, missing: Set<MissingNutrient> = []
+    ) -> BarcodeLookup.Food {
+      BarcodeLookup.Food(
+        foodName: name, kcal: kcal, proteinG: protein, carbsG: 25, fatG: 6, fiberG: 3,
+        servingG: 40, brand: brand, portion: "1 bar", origin: origin,
+        servingKnown: servingKnown, missing: missing)
+    }
+    #expect(BarcodeLookup.confirmationReasons(food(name: "123"), code: "123") == [.unnamed])
+    #expect(BarcodeLookup.confirmationReasons(food(brand: nil), code: "1") == [.missingBrand])
+    #expect(BarcodeLookup.confirmationReasons(food(servingKnown: false), code: "1") == [.servingUnknown])
+    #expect(BarcodeLookup.confirmationReasons(food(missing: [.fiber]), code: "1") == [.missingNutrients])
+    #expect(BarcodeLookup.confirmationReasons(food(origin: .usdaBranded), code: "1") == [.usdaFallback])
+    #expect(BarcodeLookup.confirmationReasons(food(kcal: 0), code: "1") == [.implausibleKcal])
+    #expect(BarcodeLookup.confirmationReasons(food(kcal: 2_000), code: "1") == [.implausibleKcal])
+    // A real zero (water: 0 kcal, 0 macros) is clean.
+    let water = BarcodeLookup.Food(
+      foodName: "Water", kcal: 0, proteinG: 0, carbsG: 0, fatG: 0, fiberG: 0,
+      servingG: 500, brand: "Acme", portion: "1 bottle")
+    #expect(BarcodeLookup.confirmationReasons(water, code: "1").isEmpty)
+  }
+
+  @Test func usdaFallbackMissingStaysMissing() throws {
+    let body: JSONValue = .object([
+      "found": .bool(true), "food_name": .string("Protein Bar"), "brand": .string("Acme"),
+      "kcal": .number(210), "protein_g": .number(20),
+      // carbs/fat/fiber/serving absent: the old `?? 0` / `?? 100` invented them.
+    ])
+    let f = try #require(BarcodeLookup.usdaFood(body))
+    #expect(f.origin == .usdaBranded)
+    #expect(f.missing == [.carbs, .fat, .fiber, .serving])
+    #expect(f.servingG == 0 && !f.servingKnown)
+    #expect(f.mealFood(id: "x").portion == nil)
+    #expect(BarcodeLookup.confirmationReasons(f, code: "1")
+      == [.servingUnknown, .missingNutrients, .usdaFallback])
+  }
+
+  @Test func usdaFallbackKeepsServingPhraseAndRejectsImplausible() throws {
+    let body: JSONValue = .object([
+      "found": .bool(true), "food_name": .string("Shake"), "brand": .string("Acme"),
+      "kcal": .number(160), "protein_g": .number(30), "carbs_g": .number(5),
+      "fat_g": .number(3), "fiber_g": .number(1),
+      "serving_g": .number(330), "serving_unit": .string("1 bottle (330 ml)"),
+    ])
+    let f = try #require(BarcodeLookup.usdaFood(body))
+    #expect(f.servingKnown && f.servingG == 330 && f.portion == "1 bottle (330 ml)")
+    #expect(f.missing.isEmpty)
+    #expect(BarcodeLookup.confirmationReasons(f, code: "1") == [.usdaFallback])
+    // Not found / no name / implausible kcal: no food, never clamped.
+    #expect(BarcodeLookup.usdaFood(.object(["found": .bool(false)])) == nil)
+    #expect(BarcodeLookup.usdaFood(nil) == nil)
+    var bad = body
+    if case .object(var root) = bad { root["kcal"] = .number(-5); bad = .object(root) }
+    #expect(BarcodeLookup.usdaFood(bad) == nil)
+    // A present-but-implausible macro is missing, not clamped into range.
+    var badMacro = body
+    if case .object(var root) = badMacro { root["fat_g"] = .number(9_999); badMacro = .object(root) }
+    #expect(BarcodeLookup.usdaFood(badMacro)?.missing == [.fat])
+  }
+
   @Test func httpClassificationSeparatesNotFoundFromOutage() {
     #expect(BarcodeLookup.classify(status: 200, retryAfter: nil) == .ok)
     #expect(BarcodeLookup.classify(status: 404, retryAfter: nil) == .notFound)

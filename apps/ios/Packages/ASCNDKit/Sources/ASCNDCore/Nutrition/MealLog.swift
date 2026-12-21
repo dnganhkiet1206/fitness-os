@@ -18,6 +18,17 @@ public import Observation
 ///   `daily_logs` của NGÀY ĂN (không phải ngày hàng đợi chạy);
 /// - số mỗi món ghi đã nhân theo khẩu phần và làm tròn; tổng bữa làm tròn trên
 ///   tổng thô.
+/// A nutrient a source did not report. Missing is not a measured zero:
+/// the numeric field stays 0 only as a placeholder and every surface that
+/// shows the number must show it as unknown ("—") instead. Carried on the
+/// client only (tray/review); persisting provenance is NUT-05's migration.
+///
+/// Chất dinh dưỡng nguồn không báo: thiếu không phải 0 đã đo; số 0 chỉ là
+/// chỗ giữ, nơi hiển thị phải hiện "—".
+public enum MissingNutrient: String, Sendable, Hashable, CaseIterable {
+  case protein, carbs, fat, fiber, serving
+}
+
 public enum MealLog {
   /// `kind` của outbox (`OfflineWrite` `kind: 'meal'`).
   public static let kind = "meal"
@@ -54,10 +65,12 @@ public enum MealLog {
     public let carbs: Double
     public let fat: Double
     public let fiber: Double
+    /// Nutrients the source never reported (placeholder 0, shown as "—").
+    public let missing: Set<MissingNutrient>
 
     public init(
       id: String, foodItemId: String?, name: String, servings: Double = 1, kcal: Double, protein: Double,
-      carbs: Double, fat: Double, fiber: Double = 0
+      carbs: Double, fat: Double, fiber: Double = 0, missing: Set<MissingNutrient> = []
     ) {
       self.id = id
       self.foodItemId = foodItemId
@@ -68,6 +81,7 @@ public enum MealLog {
       self.carbs = carbs
       self.fat = fat
       self.fiber = fiber
+      self.missing = missing
     }
   }
 
@@ -86,10 +100,13 @@ public enum MealLog {
     public let portion: String?
     /// Món Việt tự soạn: số dinh dưỡng là ước tính từ công thức.
     public let isEstimate: Bool
+    /// Nutrients the source never reported (placeholder 0, shown as "—").
+    public let missing: Set<MissingNutrient>
 
     public init(
       id: String, foodItemId: String?, name: String, brand: String? = nil, kcal: Double, protein: Double,
-      carbs: Double, fat: Double, fiber: Double, portion: String? = nil, isEstimate: Bool = false
+      carbs: Double, fat: Double, fiber: Double, portion: String? = nil, isEstimate: Bool = false,
+      missing: Set<MissingNutrient> = []
     ) {
       self.id = id
       self.foodItemId = foodItemId
@@ -102,6 +119,7 @@ public enum MealLog {
       self.fiber = fiber
       self.portion = portion
       self.isEstimate = isEstimate
+      self.missing = missing
     }
 
     /// `pickFood`: hàng `food_items`, số làm tròn. Tên theo ngôn ngữ app (`FoodNames`).
@@ -116,7 +134,7 @@ public enum MealLog {
 
     /// Thành một món mới trong bữa, một khẩu phần.
     public func item(id: String) -> Item {
-      Item(id: id, foodItemId: foodItemId, name: name, kcal: kcal, protein: protein, carbs: carbs, fat: fat, fiber: fiber)
+      Item(id: id, foodItemId: foodItemId, name: name, kcal: kcal, protein: protein, carbs: carbs, fat: fat, fiber: fiber, missing: missing)
     }
   }
 
@@ -380,9 +398,16 @@ public enum MealLog {
   /// `nil` khi có ô ngoài dải (`draftBad`). Giữ tên, khẩu phần, chất xơ, id món.
   public static func edited(_ it: Item, kcal: String, protein: String, carbs: String, fat: String) -> Item? {
     guard !customBad(kcal: kcal, protein: protein, carbs: carbs, fat: fat) else { return nil }
+    // Cờ thiếu sống sót qua sửa tay, trừ chất người dùng vừa nhập số:
+    // ô trống vẫn là "chưa biết" nếu nguồn chưa từng báo, không thành
+    // 0 giả; xơ/khẩu phần không sửa ở đây nên giữ nguyên cờ.
+    var missing = it.missing
+    if field(protein, macroBounds) != .blank { missing.remove(.protein) }
+    if field(carbs, macroBounds) != .blank { missing.remove(.carbs) }
+    if field(fat, macroBounds) != .blank { missing.remove(.fat) }
     return Item(
       id: it.id, foodItemId: it.foodItemId, name: it.name, servings: it.servings, kcal: number(kcal),
-      protein: number(protein), carbs: number(carbs), fat: number(fat), fiber: it.fiber)
+      protein: number(protein), carbs: number(carbs), fat: number(fat), fiber: it.fiber, missing: missing)
   }
 
   /// `String(it.kcal || '')` — ô sửa điền sẵn; 0 thì để trống.
@@ -987,6 +1012,17 @@ public final class MealLogger {
     }
   }
 
+  /// What one `add` did, so a one-tap add (barcode) can be undone exactly:
+  /// a merged row goes back to its previous servings, a new row is removed.
+  ///
+  /// Kết quả một lần `add` để Hoàn tác đúng: dòng gộp trả khẩu phần cũ,
+  /// dòng mới thì bỏ hẳn.
+  public enum AddOutcome: Sendable, Equatable {
+    case added(id: String, resultingServings: Double)
+    case merged(id: String, previousServings: Double, resultingServings: Double)
+    case refused
+  }
+
   /// Thêm một món chọn từ kết quả tìm `query`: nhớ lựa chọn để lần sau món này lên đầu.
   public func add(_ food: MealLog.Food, searched query: String) {
     add(food)
@@ -997,13 +1033,43 @@ public final class MealLogger {
   /// of a duplicate row (Kiệt 10/12: two "Greek Yogurt" rows).
   ///
   /// Thêm một khẩu phần; món đã có trong khay thì tăng khẩu phần dòng ấy, không thêm dòng trùng.
-  public func add(_ food: MealLog.Food) {
-    guard !saved else { return }
+  public func add(_ food: MealLog.Food) { _ = addReversible(food) }
+
+  /// `add` that reports what it did, for the barcode undo toast (NUT-02).
+  @discardableResult
+  public func addReversible(_ food: MealLog.Food) -> AddOutcome {
+    guard !saved else { return .refused }
     if let i = items.firstIndex(where: { MealLog.same($0, food) }) {
-      items[i].servings = min(items[i].servings + 1, MealDiary.servingsRange.upperBound)
-      return
+      let previous = items[i].servings
+      items[i].servings = min(previous + 1, MealDiary.servingsRange.upperBound)
+      return .merged(id: items[i].id, previousServings: previous, resultingServings: items[i].servings)
     }
-    items.append(food.item(id: makeId()))
+    let item = food.item(id: makeId())
+    items.append(item)
+    return .added(id: item.id, resultingServings: item.servings)
+  }
+
+  /// Reverses one `addReversible`, but only while the row still holds
+  /// exactly the servings the add left behind. If the person has since
+  /// stepped the servings themselves (or removed the row), undo is a
+  /// no-op — it never clobbers their edit or resurrects a removed row.
+  ///
+  /// Hoàn tác chỉ khi khẩu phần còn đúng giá trị sau khi thêm; người
+  /// dùng đã tự sửa thì không đụng vào.
+  public func undoAdd(_ outcome: AddOutcome) {
+    guard !saved else { return }
+    switch outcome {
+    case .added(let id, let resulting):
+      if let i = items.firstIndex(where: { $0.id == id }), items[i].servings == resulting {
+        items.remove(at: i)
+      }
+    case .merged(let id, let previous, let resulting):
+      if let i = items.firstIndex(where: { $0.id == id }), items[i].servings == resulting {
+        items[i].servings = previous
+      }
+    case .refused:
+      break
+    }
   }
 
   /// Món nhập tay; `false` khi form chưa hợp lệ.

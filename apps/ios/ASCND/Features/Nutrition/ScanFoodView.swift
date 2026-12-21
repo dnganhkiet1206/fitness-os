@@ -78,7 +78,7 @@ struct ScanFoodView: View {
       func p(_ x: Double) -> Double { (x * portion).rounded() }
       return MealLog.Food(
         id: item.id, foodItemId: nil, name: item.name, kcal: p(item.kcal), protein: p(item.protein),
-        carbs: p(item.carbs), fat: p(item.fat), fiber: p(item.fiber))
+        carbs: p(item.carbs), fat: p(item.fat), fiber: p(item.fiber), missing: item.missing)
     }
   }
 
@@ -753,7 +753,7 @@ struct ScanFoodView: View {
               // Hai dòng (05/12 gọn lại): tên, rồi phần ăn; đạm / bột / béo xem trong bảng sửa
               // và tổng trên ảnh. AI không ghi phần ăn thì dòng hai là đạm / bột / béo.
               let f = r.food()
-              Text(verbatim: amountText(r) ?? DiaryView.macros(f.protein, f.carbs, f.fat))
+              Text(verbatim: rowDetail(r, f))
                 .font(DS.TextStyle.caption.monospacedDigit())
                 .foregroundStyle(DS.Color.mutedForeground.swiftUI)
                 .lineLimit(1)
@@ -794,9 +794,20 @@ struct ScanFoodView: View {
     return parts.isEmpty ? nil : parts.joined(separator: " · ")
   }
 
-  /// Nhãn nguồn số liệu (R2): USDA / database ASCND / AI ước tính.
+  /// Dòng hai của hàng: phần ăn (hoặc macro) + chất thiếu hiện "—",
+  /// không hiện 0 giả (nhãn không có dòng xơ là thiếu, không phải 0).
+  private func rowDetail(_ r: Row, _ f: MealLog.Food) -> String {
+    var base = amountText(r) ?? DiaryView.macros(f.protein, f.carbs, f.fat)
+    if r.item.missing.contains(.fiber) {
+      base += " · " + String(localized: "sf.missing.fiber")
+    }
+    return base
+  }
+
+  /// Nhãn nguồn số liệu (R2): nhãn / USDA / database ASCND / AI ước tính.
   private func sourceBadge(_ source: AIFood.Source) -> some View {
     let key: String.LocalizationValue = switch source {
+    case .label: "sf.source.label"
     case .usda: "sf.source.usda"
     case .ascndDatabase: "sf.source.database"
     case .aiEstimate: "sf.source.aiEstimate"
@@ -1004,7 +1015,7 @@ struct ScanFoodView: View {
         let body = try await edge.call(.scanFood, body: request, operationID: scanOperation.begin(request))
         scanOperation.succeeded()
         guard !Task.isCancelled else { return }
-        rows = AIFood.scannedItems(body).map { Row(item: $0) }
+        rows = AIFood.scannedItems(body, mode: mode).map { Row(item: $0) }
         editing = nil
         phase = .review(img)
         PlanAccess.shared.recordUse(.scanFood)

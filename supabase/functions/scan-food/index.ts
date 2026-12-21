@@ -406,7 +406,9 @@ ${
     }
     for (const raw of result.items) {
       const item = raw as Record<string, unknown>;
-      item.source = "ai_estimate";
+      // Label mode reads the package in hand: top of the source
+      // precedence (ADR-3), never enriched above or on the client.
+      item.source = mode === "label" ? "label" : "ai_estimate";
       if (!usda) continue;
       try {
         const servingG = typeof item.serving_g === "number" ? item.serving_g : 0;

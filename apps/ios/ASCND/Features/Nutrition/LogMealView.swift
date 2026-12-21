@@ -49,6 +49,7 @@ struct LogMealView: View {
   @Environment(AppServices.self) private var services
   @Environment(\.dismiss) private var dismiss
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
   @State private var logger: MealLogger?
   /// Đã lưu: hiện "Đã lưu vào Bữa phụ" + chọn bữa khác (không bắt buộc), tự đóng.
   @State private var savedText: String?
@@ -99,6 +100,15 @@ struct LogMealView: View {
   /// Máy quét mã vạch (`/scan-barcode`): mở từ nút cạnh ô tìm, hoặc ngay khi
   /// màn mở bằng `.scan` (nút mã vạch của tab — RN `nav.replace('/log-meal')`).
   @State private var scanning = false
+  /// Toast Hoàn tác sau khi quét mã vạch vào khay (NUT-02): khớp sạch vẫn
+  /// một chạm, nhưng luôn quay lại được trong vài giây.
+  @State private var barcodeUndo: BarcodeUndo?
+  @State private var barcodeUndoTask: Task<Void, Never>?
+
+  struct BarcodeUndo: Equatable {
+    let name: String
+    let outcome: MealLogger.AddOutcome
+  }
   /// Chụp ảnh món (AI): nút camera cạnh ô tìm, hoặc mở bằng `.photo`.
   @State private var photographing = false
   /// "Lưu thành bữa" (10/12): hộp đặt tên đang mở, tên đang gõ, tên đã lưu, đang ghi.
@@ -165,11 +175,30 @@ struct LogMealView: View {
     }
     .onDisappear {
       autoClose?.cancel()
+      barcodeUndoTask?.cancel()
       logger?.close()
     }
     .fullScreenCover(isPresented: $scanning) {
       ScanBarcodeView { food in
-        logger?.add(food.mealFood(id: UUID().uuidString.lowercased()))
+        guard let logger else { return }
+        let outcome = logger.addReversible(food.mealFood(id: UUID().uuidString.lowercased()))
+        guard outcome != .refused else { return }
+        withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) {
+          barcodeUndo = BarcodeUndo(name: food.foodName, outcome: outcome)
+        }
+        // VoiceOver: đọc to món vừa thêm + còn Hoàn tác, và giữ toast
+        // lâu hơn để kịp vuốt tới nút.
+        AccessibilityNotification.Announcement(
+          String(localized: "scan.added \(food.foodName)") + ". " + String(localized: "scan.undo")
+        ).post()
+        barcodeUndoTask?.cancel()
+        barcodeUndoTask = Task {
+          try? await Task.sleep(for: .seconds(voiceOver ? 12 : 6))
+          guard !Task.isCancelled else { return }
+          withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) {
+            barcodeUndo = nil
+          }
+        }
       }
     }
     .sheet(isPresented: $customOpen) {
@@ -337,6 +366,46 @@ struct LogMealView: View {
       .scrollDismissesKeyboard(.interactively)
       saveBar(logger)
     }
+    .overlay(alignment: .bottom) {
+      if let undo = barcodeUndo {
+        barcodeUndoToast(logger, undo)
+          .padding(.horizontal, DS.Spacing.md)
+          .padding(.bottom, 104)
+          .transition(.move(edge: .bottom).combined(with: .opacity))
+      }
+    }
+    .animation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion), value: barcodeUndo)
+  }
+
+  /// "Đã thêm {tên} · Hoàn tác" — một chạm quay lại đúng trạng thái khay
+  /// trước khi quét (dòng gộp trả khẩu phần cũ, dòng mới bỏ hẳn).
+  private func barcodeUndoToast(_ logger: MealLogger, _ undo: BarcodeUndo) -> some View {
+    HStack(spacing: DS.Spacing.sm) {
+      Image(systemName: "checkmark.circle.fill")
+        .foregroundStyle(MascotRoomView.signalColor(.meal))
+        .accessibilityHidden(true)
+      Text(verbatim: String(localized: "scan.added \(undo.name)"))
+        .font(DS.TextStyle.footnote.weight(.medium))
+        .foregroundStyle(DS.Color.foreground.swiftUI)
+        .lineLimit(1)
+      Spacer(minLength: DS.Spacing.xs)
+      Button(String(localized: "scan.undo")) {
+        barcodeUndoTask?.cancel()
+        logger.undoAdd(undo.outcome)
+        withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) {
+          barcodeUndo = nil
+        }
+      }
+      .font(DS.TextStyle.footnote.weight(.semibold))
+      .foregroundStyle(MascotRoomView.signalColor(.meal))
+      .frame(minHeight: 44)
+      .buttonStyle(.plain)
+      .accessibilityIdentifier("logMeal.barcodeUndo")
+    }
+    .padding(.horizontal, DS.Spacing.md)
+    .padding(.vertical, DS.Spacing.xs)
+    .background(.regularMaterial, in: Capsule())
+    .shadow(color: .black.opacity(0.12), radius: 12, y: 4)
   }
 
   private static let contentSpace = "logMeal.content"
@@ -1215,7 +1284,8 @@ struct LogMealView: View {
             Text(verbatim: "\(DiaryView.whole(it.kcal * it.servings)) kcal")
               .font(DS.TextStyle.caption.weight(.semibold).monospacedDigit())
               .foregroundStyle(DS.Color.foreground.swiftUI)
-            Text(verbatim: DiaryView.macros(it.protein * it.servings, it.carbs * it.servings, it.fat * it.servings))
+            Text(verbatim: DiaryView.macros(
+              it.protein * it.servings, it.carbs * it.servings, it.fat * it.servings, missing: it.missing))
               .font(DS.TextStyle.caption.monospacedDigit())
               .foregroundStyle(DS.Color.mutedForeground.swiftUI)
               .lineLimit(1)

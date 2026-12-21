@@ -223,4 +223,71 @@ struct AIFoodTests {
     #expect(items.first?.source == .ascndDatabase)
     #expect(items.first?.kcal == JS.round(entry.kcal))
   }
+
+  // MARK: - NUT-01: label mode is never enriched
+
+  /// The P0 regression: a label whose name exactly matches the bundled
+  /// database ("Phở bò") kept the database's numbers, not the package's.
+  /// Label mode must keep every label number and say `.label`.
+  @Test func labelModeNeverOverwritesLabelNumbersWithDatabase() {
+    let body: JSONValue = .object(["items": .array([.object([
+      "food_name": .string("Phở bò"), "serving_g": .number(500), "kcal": .number(321),
+      "protein_g": .number(17), "carbs_g": .number(44), "fat_g": .number(9), "fiber_g": .number(2),
+      "source": .string("ai_estimate"),
+    ])])])
+    let label = AIFood.scannedItems(body, mode: .label)
+    #expect(label.first?.source == .label)
+    #expect(label.first?.kcal == 321 && label.first?.protein == 17)
+    #expect(label.first?.carbs == 44 && label.first?.fat == 9 && label.first?.fiber == 2)
+    // Same answer in food mode still enriches from the database (R2 order).
+    let food = AIFood.scannedItems(body, mode: .food)
+    #expect(food.first?.source == .ascndDatabase)
+    #expect(food.first?.kcal != 321)
+  }
+
+  /// Even a server answer claiming a USDA branded match cannot demote a
+  /// label read: the package in hand is the top of the precedence order.
+  @Test func labelModeBeatsServerUsdaClaim() {
+    let body: JSONValue = .object(["items": .array([.object([
+      "food_name": .string("Phở bò"), "serving_g": .number(500), "kcal": .number(321),
+      "protein_g": .number(17), "carbs_g": .number(44), "fat_g": .number(9), "fiber_g": .number(2),
+      "source": .string("usda"), "match_kind": .string("branded"), "match_confidence": .number(1),
+    ])])])
+    let items = AIFood.scannedItems(body, mode: .label)
+    #expect(items.first?.source == .label && items.first?.kcal == 321)
+    #expect(items.first?.matchKind == nil && items.first?.matchConfidence == nil)
+    // The server's own "label" tag (newer functions) reads as label too,
+    // and only in label mode — a food photo cannot claim label provenance.
+    var tagged = body
+    if case .object(var root) = tagged, case .array(var rows)? = root["items"],
+      case .object(var item) = rows[0]
+    {
+      item["source"] = .string("label")
+      rows[0] = .object(item)
+      root["items"] = .array(rows)
+      tagged = .object(root)
+    }
+    #expect(AIFood.scannedItems(tagged, mode: .label).first?.source == .label)
+    #expect(AIFood.scannedItems(tagged, mode: .food).first?.source != .label)
+  }
+
+  /// A label without a fiber line (or serving weight) keeps the item with
+  /// the gap flagged — missing stays missing, never a measured 0. Core
+  /// macros missing still drops the item rather than inventing numbers.
+  @Test func labelMissingFiberAndServingStayMissing() {
+    let body: JSONValue = .object(["items": .array([
+      .object([
+        "food_name": .string("Bánh quy"), "kcal": .number(210),
+        "protein_g": .number(3), "carbs_g": .number(28), "fat_g": .number(10),
+      ]),
+      .object([
+        "food_name": .string("Thiếu đạm"), "kcal": .number(210),
+        "carbs_g": .number(28), "fat_g": .number(10), "fiber_g": .number(1),
+      ]),
+    ])])
+    let items = AIFood.scannedItems(body, mode: .label)
+    #expect(items.map(\.name) == ["Bánh quy"])
+    #expect(items.first?.missing == [.fiber, .serving])
+    #expect(items.first?.mealFood().missing == [.fiber, .serving])
+  }
 }
