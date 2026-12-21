@@ -52,8 +52,6 @@ extension View {
 
 struct StatusBarScrim: ViewModifier {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-  @Environment(\.colorScheme) private var scheme
   /// Chiều cao vùng thanh trạng thái, đọc từ nội dung (một `GeometryReader` đã
   /// bỏ qua vùng an toàn thì đọc ra 0).
   @State private var top: CGFloat = 0
@@ -78,32 +76,10 @@ struct StatusBarScrim: ViewModifier {
       }
       .overlay(alignment: .top) {
         // Kiểu mép cuộn của Apple Music (Kiệt 29/11): nhoè TĂNG DẦN về phía trên + nội dung chìm
-        // dần vào nền. Nhoè tăng dần dựng bằng ba lớp nhoè chồng nhau, mỗi lớp dừng ở một độ sâu
-        // khác — chỗ cao nhất qua cả ba lớp (nhoè mạnh), xuống dưới còn một lớp rồi hết. Không
-        // dùng `CAFilter` riêng của Apple. (Hiệu ứng `scrollEdgeEffectStyle(.soft)` của iOS 26 không
+        // dần vào nền (nay mờ nhẹ, Kiệt 20/12 — xem `StatusScrimFill`). Không dùng `CAFilter`
+        // riêng của Apple. (Hiệu ứng `scrollEdgeEffectStyle(.soft)` của iOS 26 không
         // vẽ khi trang ẩn thanh điều hướng — đã thử cả `safeAreaBar` rỗng trên simulator 29/11.)
-        Group {
-          if reduceTransparency {
-            Rectangle().fill(DS.Color.background.swiftUI)
-          } else {
-            ZStack {
-              ForEach(0..<3, id: \.self) { i in
-                PureBlur(scheme: scheme)
-                  .mask(Self.fade(solidUntil: [0.15, 0.35, 0.55][i], clearAt: [0.45, 0.7, 1][i]))
-              }
-              // Tối: nội dung chìm dần vào nền gần đen ở mép, như Apple Music. Sáng: nhoè thuần, không
-              // tô (chủ dự án 13/10: kính / material mang một lớp trắng).
-              if scheme == .dark {
-                LinearGradient(
-                  stops: [
-                    .init(color: DS.Color.background.swiftUI.opacity(0.7), location: 0),
-                    .init(color: DS.Color.background.swiftUI.opacity(0.3), location: 0.55),
-                    .init(color: .clear, location: 1),
-                  ], startPoint: .top, endPoint: .bottom)
-              }
-            }
-          }
-        }
+        StatusScrimFill()
         // Vừa phải (Kiệt 29/11: "bạn làm sâu quá"): chỉ phủ đúng vùng thanh trạng thái.
         .frame(height: top)
         .opacity(scrolled ? 1 : 0)
@@ -114,13 +90,13 @@ struct StatusBarScrim: ViewModifier {
   }
 }
 
-/// Kính mép trên cho hàng nút ghim (Performance, Kiệt 15/12: "lớp che bằng kính như Tổng kết
-/// tuần"): nhoè tăng dần về phía trên như mép cuộn của thanh điều hướng iOS 26, cộng một lớp tô
-/// màu nền mờ dần — nội dung cuộn bên dưới chìm vào kính thay vì lộ rõ qua khe giữa các nút.
-/// `solidUntil`: tỉ lệ chiều cao mà kính còn đặc (đáy hàng nút); dưới đó tắt dần tới đáy.
-/// Reduce Transparency → nền đặc.
-struct EdgeGlass: View {
-  var solidUntil: CGFloat = 0.85
+/// Fill of the status-bar scrim: a light progressive blur plus, in dark mode, a faint fade into
+/// the page background. Shared by `statusBarScrim()` and the pinned Performance switcher so every
+/// page has the same top overlay. Reduce Transparency → solid background.
+///
+/// Lớp phủ thanh trạng thái dùng chung (Kiệt 20/12: lớp phủ trên trang Performance phải cùng cỡ
+/// với các trang khác).
+struct StatusScrimFill: View {
   @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
   @Environment(\.colorScheme) private var scheme
 
@@ -128,26 +104,25 @@ struct EdgeGlass: View {
     Group {
       if reduceTransparency {
         Rectangle().fill(DS.Color.background.swiftUI)
-          .mask(StatusBarScrim.fade(solidUntil: solidUntil, clearAt: 1))
       } else {
         ZStack {
-          // Ba lớp nhoè dừng ở ba độ sâu: trên cùng nhoè mạnh, xuống dưới nhẹ dần rồi hết.
-          ForEach(0..<3, id: \.self) { i in
-            PureBlur(scheme: scheme)
-              .mask(StatusBarScrim.fade(
-                solidUntil: solidUntil * [0.6, 0.85, 1][i], clearAt: [0.8, 0.92, 1][i]))
+          // Mờ nhẹ (Kiệt 20/12: "thay vì làm một lớp mờ đặc thì làm 1 lớp mờ nhẹ"): một lớp
+          // nhoè mỏng tắt dần, thay cho ba lớp chồng nhau.
+          PureBlur(scheme: scheme)
+            .mask(StatusBarScrim.fade(solidUntil: 0.25, clearAt: 1))
+          // Tối: nội dung chìm dần vào nền gần đen ở mép, như Apple Music. Sáng: nhoè thuần, không
+          // tô (chủ dự án 13/10: kính / material mang một lớp trắng).
+          if scheme == .dark {
+            LinearGradient(
+              stops: [
+                .init(color: DS.Color.background.swiftUI.opacity(0.35), location: 0),
+                .init(color: DS.Color.background.swiftUI.opacity(0.12), location: 0.55),
+                .init(color: .clear, location: 1),
+              ], startPoint: .top, endPoint: .bottom)
           }
-          LinearGradient(
-            stops: [
-              .init(color: DS.Color.background.swiftUI.opacity(scheme == .dark ? 0.78 : 0.6), location: 0),
-              .init(color: DS.Color.background.swiftUI.opacity(scheme == .dark ? 0.55 : 0.4), location: solidUntil),
-              .init(color: .clear, location: 1),
-            ], startPoint: .top, endPoint: .bottom)
         }
       }
     }
-    .allowsHitTesting(false)
-    .accessibilityHidden(true)
   }
 }
 
