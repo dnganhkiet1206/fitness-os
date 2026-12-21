@@ -161,7 +161,7 @@ enum KoaSound {
 
   /// Mọi tên tiếng code dùng — kiểm tài nguyên lúc mở app (DEBUG) và trong test.
   static var expectedAssets: [String] {
-    Cue.allCases.map(\.rawValue) + (1...talkSyllables).map { "koa-talk-\($0)" }
+    Cue.allCases.map(\.rawValue) + KoaTalk.Syllable.allCases.map(\.rawValue)
       + ["koa-amb-day", "koa-amb-night", "koa-snore"]
       + ["giggle", "hehe", "hm", "mmm", "nonono", "oi", "ui", "yay"].map { "koa-v-\($0)" }
   }
@@ -221,7 +221,7 @@ enum KoaSound {
       play(c, gain: Float(volume))
     } else if name.hasPrefix("koa-talk-") {
       // KOA-T28: độ to của cảnh được tôn trọng như `koa-v-*` (trước đây cố định 0,16).
-      voice(name, volume: Float(0.16 * min(1.4, volume / 0.7)))
+      voice(name, volume: talkVolume * Float(min(1.4, volume / 0.7)))
     } else if name.hasPrefix("koa-v-") {
       voice(name, volume: Float(0.3 * min(1.4, volume / 0.7)))
     } else {
@@ -237,32 +237,38 @@ enum KoaSound {
   }
 
   /// Koa nói (kiểu Animalese): mỗi khẩu hình mở miệng là một âm tiết giọng koala, đúng nhịp miệng
-  /// (`KoaTalk.mouthStart`, `mouthStep`); câu hỏi thì âm cuối lên giọng. Câu mới thay câu cũ.
-  /// Số âm tiết giọng nói khác nhau (`koa-talk-1…6`, `tools/koa-sound/koala.py`).
-  static let talkSyllables = 6
+  /// (`KoaTalk.mouthStart`, `mouthStep`). Câu có giai điệu (`KoaTalk.melody`, 21/12/2026): đi từng bậc,
+  /// lên rồi lắng, câu hỏi lên giọng ở âm cuối, câu kể hạ giọng; giọng mệt / ngượng thì trầm và nhỏ hơn.
+  /// Câu mới thay câu cũ.
+  static let talkVolume: Float = 0.16
+  /// Các tiếng "nói" của một câu: âm mở thứ hai mới nói một tiếng, tối đa sáu tiếng — sinh động mà không lách
+  /// chách. Trả vị trí khẩu hình của từng tiếng.
+  static func spokenBeats(_ mouth: [KoaFlags.Expression]) -> [Int] {
+    var opens = 0
+    var out: [Int] = []
+    for (i, m) in mouth.enumerated() where m != .content {
+      opens += 1
+      if opens % 2 == 1, out.count < 6 { out.append(i) }
+    }
+    return out
+  }
 
   static func talk(_ beat: KoaTalk.Beat) {
     talking?.cancel()
     guard !off, !beat.mouth.isEmpty else { return }
-    let mouth = beat.mouth
+    let beats = spokenBeats(beat.mouth)
+    let register = KoaTalk.register(beat.topic)
+    var rng = SystemRandomNumberGenerator()
+    let tune = KoaTalk.melody(count: beats.count, ending: beat.ending, register: register, using: &rng)
+    let volume = talkVolume * (register == .low ? 0.8 : 1)
     talking = Task {
       try? await Task.sleep(for: .seconds(KoaTalk.mouthStart))
-      var previous = 0
-      var opens = 0
-      var said = 0
-      for m in mouth {
+      var at = 0
+      for (i, syllable) in zip(beats, tune) {
+        try? await Task.sleep(for: .seconds(Double(i - at) * KoaTalk.mouthStep))
         guard !Task.isCancelled else { return }
-        // miệng khép (m, b, p, dấu câu) thì không có tiếng; âm mở thứ hai mới "nói" một tiếng, tối đa
-        // sáu tiếng một câu — sinh động mà không lách chách
-        if m != .content { opens += 1 }
-        if m != .content, opens % 2 == 1, said < 6 {
-          said += 1
-          var n = Int.random(in: 1...talkSyllables)
-          if n == previous { n = n % talkSyllables + 1 }
-          previous = n
-          voice("koa-talk-\(n)", volume: 0.16)
-        }
-        try? await Task.sleep(for: .seconds(KoaTalk.mouthStep))
+        at = i
+        voice(syllable.rawValue, volume: volume)
       }
     }
   }
@@ -354,11 +360,16 @@ enum KoaSound {
 
   /// Koa sang phòng ngủ: tiếng nền nhỏ dần rồi tắt, ngáp một cái, rồi tiếng thở khò khò rất nhỏ.
   /// Thức dậy: tắt tiếng ngủ, tiếng nền vào lại.
-  static func setAsleep(_ on: Bool, day: Bool) {
+  /// `settled`: mở phòng lúc Koa đã ngủ sẵn (21/12/2026) — không ngáp, nền tắt nhanh, tiếng thở vào ngay; trước
+  /// đây mở phòng lúc đêm vẫn nghe ngáp dù Koa đang nằm ngủ.
+  static func setAsleep(_ on: Bool, day: Bool, settled: Bool = false) {
     guard on != asleep else { return }
     asleep = on
     guard roomOn, !off else { return }
-    if on {
+    if on, settled {
+      stopAmbience(over: 0.4)
+      startSnore()
+    } else if on {
       stopAmbience(over: 3)
       Task {
         try? await Task.sleep(for: .seconds(2.2))

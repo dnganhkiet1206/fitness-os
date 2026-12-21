@@ -78,12 +78,15 @@ public enum KoaTalk {
     public let seconds: Double
     /// Khẩu hình theo đúng câu nói (`visemes`), mỗi hình một nhịp `mouthStep`.
     public let mouth: [KoaFlags.Expression]
+    /// How the line ends (question, exclamation, statement), so the voice can rise or fall on the last syllable.
+    public let ending: Ending
 
     public init(topic: Topic, variant: Int, line: String = "") {
       self.topic = topic
       self.variant = variant
       // có bóng thoại là miệng cử động (Kiệt 04/11) — cả mặt mệt, mặt lo: chỉ miệng đổi, mắt giữ
       mouth = line.isEmpty ? [] : KoaTalk.visemes(line)
+      ending = KoaTalk.ending(of: line)
       // đủ lâu để đọc: phần miệng nói xong rồi còn nán lại một nhịp
       seconds = max(topic == .poke ? 1.8 : 2.8, KoaTalk.mouthStart + Double(mouth.count) * KoaTalk.mouthStep + 1.2)
     }
@@ -108,6 +111,95 @@ public enum KoaTalk {
       let i = Int((t - KoaTalk.mouthStart) / KoaTalk.mouthStep)
       return i < mouth.count ? mouth[i] : f.settle
     }
+  }
+
+  // MARK: - Voice melody
+
+  /// How a line ends, read from its final punctuation.
+  public enum Ending: Sendable, Hashable { case statement, question, exclaim }
+
+  /// Which notes a topic speaks in: tired, sheepish or pleading lines sit low; big, bright moments sit high.
+  public enum Register: Sendable, Hashable { case low, warm, bright }
+
+  /// One voice syllable file (`koa-talk-*`, made by `tools/koa-sound/koala.py`). Steps are ordered by pitch.
+  ///
+  /// Âm tiết giọng Koa (21/12/2026): sáu nốt ngũ cung C5…C6, hai nốt trầm G4, A4, và hai âm tiết lướt
+  /// (lên giọng cuối câu hỏi, hạ giọng cuối câu kể).
+  public enum Syllable: String, Sendable, Hashable, CaseIterable {
+    case low1 = "koa-talk-low-1", low2 = "koa-talk-low-2"
+    case c5 = "koa-talk-1", d5 = "koa-talk-2", e5 = "koa-talk-3", g5 = "koa-talk-4", a5 = "koa-talk-5", c6 = "koa-talk-6"
+    case rise = "koa-talk-rise", fall = "koa-talk-fall"
+  }
+
+  /// The ending of a line: the last `?` or `!` before any trailing quotes, emoji or spaces; else a statement.
+  public static func ending(of line: String) -> Ending {
+    for c in line.reversed() {
+      if c == "?" || c == "？" { return .question }
+      if c == "!" || c == "！" { return .exclaim }
+      if c.isLetter || c.isNumber || c == "." || c == "…" { return .statement }
+    }
+    return .statement
+  }
+
+  /// The register of a topic, from the face it peaks with.
+  public static func register(_ t: Topic) -> Register {
+    switch face(t).peak {
+    case .sleepy, .sheepish, .plead, .nope, .tired, .sad: .low
+    case .delighted, .surprised, .grin: .bright
+    default: .warm
+    }
+  }
+
+  /// Notes a register walks over, low to high.
+  public static func scale(_ r: Register) -> [Syllable] {
+    switch r {
+    case .low: [.low1, .low2, .c5, .d5, .e5]
+    case .warm: [.c5, .d5, .e5, .g5, .a5]
+    case .bright: [.e5, .g5, .a5, .c6]
+    }
+  }
+
+  /// The melody of `count` spoken syllables, like Animalese: a stepwise walk on the register's scale (rising in
+  /// the first half, settling in the second), never the same note twice in a row, and an ending that follows the
+  /// punctuation — a question glides up, an exclamation lands on the top note, a statement of three or more
+  /// syllables glides down (low voices settle on the lowest note instead).
+  ///
+  /// Giai điệu câu nói (21/12/2026): trước đây mỗi âm tiết là một nốt ngẫu nhiên, câu hỏi không lên giọng —
+  /// nghe như tiếng píp rời rạc. Giờ câu có hình (lên rồi lắng) và kết theo dấu câu.
+  public static func melody(
+    count: Int, ending: Ending, register: Register, using rng: inout some RandomNumberGenerator
+  ) -> [Syllable] {
+    guard count > 0 else { return [] }
+    let notes = scale(register)
+    var i = notes.count / 2
+    var out: [Syllable] = []
+    for k in 0..<count {
+      let last = k == count - 1
+      if last, ending == .question {
+        out.append(.rise)
+        break
+      }
+      if last, k > 0, ending == .exclaim {
+        let top = notes.count - 1
+        out.append(notes[out.last == notes[top] ? top - 1 : top])
+        break
+      }
+      if last, count >= 3, ending == .statement {
+        out.append(register == .low ? (out.last == notes[0] ? notes[1] : notes[0]) : .fall)
+        break
+      }
+      if k > 0 {
+        // lên ở nửa đầu, lắng ở nửa sau; thỉnh thoảng nhảy hai bậc cho sinh động
+        let up = Double(k) < Double(count) / 2 ? 0.65 : 0.35
+        var step = Double.random(in: 0..<1, using: &rng) < up ? 1 : -1
+        if Double.random(in: 0..<1, using: &rng) < 0.2 { step *= 2 }
+        var next = i + step
+        if next < 0 || next >= notes.count { next = i - step.signum() }
+        i = min(max(next, 0), notes.count - 1)
+      }
+      out.append(notes[i])
+    }
+    return out
   }
 
   /// Miệng bắt đầu nói sau khi mặt lên đỉnh, mỗi khẩu hình giữ một nhịp.
