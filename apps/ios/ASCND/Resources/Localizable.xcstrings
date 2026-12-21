@@ -43758,6 +43758,75 @@
         }
       }
     },
+    "logMeal.notFound.ai %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estimate “%@” with AI, check it, then add"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estimar “%@” con IA, revisar y añadir"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ước tính “%@” bằng AI, xem lại rồi thêm"
+          }
+        }
+      }
+    },
+    "logMeal.notFound.manual %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add “%@” yourself with kcal and protein"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir “%@” tú mismo con kcal y proteína"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tự nhập “%@” với kcal và đạm"
+          }
+        }
+      }
+    },
+    "logMeal.notFound.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not the right food?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿No es el alimento correcto?"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không thấy đúng món?"
+          }
+        }
+      }
+    },
     "logMeal.noResults": {
       "extractionState": "manual",
       "localizations": {

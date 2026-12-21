@@ -349,7 +349,8 @@ struct TodayExtras<Plan: View>: View {
       case .meal: LogMealView(userId: userId, prefill: scanned.foods, saveAtOnce: scanned.saveAtOnce).todayZoom(ifFrom: tileSource, in: zoom)
       case .mealPhoto: LogMealView(userId: userId, start: .photo)
       case .mealScan: LogMealView(userId: userId, start: .scan)
-      case .mealManual: LogMealView(userId: userId, start: .manual)
+      // "Nhập" (Kiệt 20/12): gõ tên món ngay — không có thì "Không thấy đúng món?" mở tấm tự nhập.
+      case .mealManual: LogMealView(userId: userId, start: .search)
       case .sleep:
         LogSleepView(makeLogger: { services.makeSleepLogger(userId: userId) }).todayZoom(ifFrom: tileSource, in: zoom)
       case .bio: LogBiometricsView(makeLogger: { services.makeBiometricLogger(userId: userId) })

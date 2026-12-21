@@ -111,8 +111,6 @@ struct LogMealView: View {
   }
   /// Chụp ảnh món (AI): nút camera cạnh ô tìm, hoặc mở bằng `.photo`.
   @State private var photographing = false
-  /// Mở bằng `.manual`: tấm món tự nhập là thân màn cho tới khi thêm được món (hoặc Huỷ → đóng).
-  @State private var manualFirst = true
   /// "Lưu thành bữa" (10/12): hộp đặt tên đang mở, tên đang gõ, tên đã lưu, đang ghi.
   @State private var comboNaming = false
   @State private var comboName = ""
@@ -128,13 +126,21 @@ struct LogMealView: View {
   }
 
   var body: some View {
-    Group {
-      // "Nhập" mở THẲNG tấm món tự nhập (Kiệt 20/12: "chỉ một nhấn là vào luôn chứ k phải tự động
-      // mở thêm trang ghi bữa ăn"): màn ghi bữa chỉ hiện sau khi đã thêm món.
-      if start == .manual, manualFirst {
-        if let logger { customSheet(logger) } else { DSLoadingView() }
-      } else {
-        page
+    NavigationStack {
+      Group {
+        if let logger {
+          content(logger)
+        } else {
+          DSLoadingView()
+        }
+      }
+      .ascndPage()
+      .navigationTitle(String(localized: "logMeal.title"))
+      .navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarItem(placement: .cancellationAction) {
+          Button(String(localized: "common.cancel")) { dismiss() }
+        }
       }
     }
     .task {
@@ -142,7 +148,7 @@ struct LogMealView: View {
       // Cách mở của `MealLogActions`: "Tìm món" đặt con trỏ vào ô tìm,
       // "Nhập tay" mở sẵn phần món tự nhập.
       switch start {
-      case .manual: break  // tấm nhập tay là thân màn (`manualFirst`), không mở tấm chồng
+      case .manual: customOpen = true
       case .scan: scanning = true
       case .photo: photographing = true
       case .search, .plain: break
@@ -207,27 +213,6 @@ struct LogMealView: View {
     }
     .alert(error ?? "", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
       Button(String(localized: "common.cancel"), role: .cancel) {}
-    }
-  }
-
-  /// Màn ghi bữa (khay món, ô tìm, Lưu).
-  private var page: some View {
-    NavigationStack {
-      Group {
-        if let logger {
-          content(logger)
-        } else {
-          DSLoadingView()
-        }
-      }
-      .ascndPage()
-      .navigationTitle(String(localized: "logMeal.title"))
-      .navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
-          Button(String(localized: "common.cancel")) { dismiss() }
-        }
-      }
     }
   }
 
@@ -557,9 +542,13 @@ struct LogMealView: View {
           .font(DS.TextStyle.footnote)
           .foregroundStyle(DS.Color.destructive.swiftUI)
       } else if results.isEmpty {
-        Text(String(localized: "logMeal.noResults"))
-          .font(DS.TextStyle.footnote)
-          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        VStack(alignment: .leading, spacing: DS.Spacing.xs) {
+          Text(String(localized: "logMeal.noResults"))
+            .font(DS.TextStyle.footnote)
+            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+            .padding(.horizontal, DS.Spacing.xs)
+          notFoundRow
+        }
       } else {
         VStack(alignment: .leading, spacing: DS.Spacing.xs) {
           // Không ra món nào với chữ gõ: đang hiện kết quả cho chữ đã sửa chính tả (như thư viện bài tập).
@@ -582,6 +571,7 @@ struct LogMealView: View {
               }
             }
           }
+          notFoundRow
           // Nguồn số liệu của database món (USDA đề nghị ghi nguồn; "≈" là món Việt ASCND tự tính).
           Text(String(localized: "logMeal.search.source"))
             .font(DS.TextStyle.caption)
@@ -589,6 +579,53 @@ struct LogMealView: View {
             .padding(.horizontal, DS.Spacing.xs)
         }
       }
+    }
+  }
+
+  /// "Không thấy đúng món?" cuối kết quả tìm (Kiệt 20/12: tự nhập nằm ngay trong luồng tìm, ít thao
+  /// tác, dùng lại cái có sẵn): một chạm mở tấm Tự nhập với tên là chữ vừa gõ; có AI thì chạy luôn
+  /// "Phân tích bằng AI" để kcal / macro điền sẵn — người dùng chỉ việc xem rồi "Thêm vào bữa".
+  @ViewBuilder private var notFoundRow: some View {
+    let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
+    if !text.isEmpty {
+      let ai = services.isAIDeployed(.logParse) && AIFood.estimateBody(text: text, lang: AppServices.appLang) != nil
+      Button {
+        resetEstimate()
+        cName = text
+        customOpen = true
+        if ai { estimateCustom() }
+      } label: {
+        HStack(spacing: DS.Spacing.sm) {
+          Image(systemName: ai ? "sparkles" : "square.and.pencil")
+            .font(.system(size: 15, weight: .semibold))
+            .foregroundStyle(MascotRoomView.signalColor(.meal))
+            .frame(width: 32, height: 32)
+            .background(MascotRoomView.signalColor(.meal).opacity(0.14), in: Circle())
+            .accessibilityHidden(true)
+          VStack(alignment: .leading, spacing: 2) {
+            Text(String(localized: "logMeal.notFound.title"))
+              .font(DS.TextStyle.body.weight(.semibold))
+              .foregroundStyle(DS.Color.foreground.swiftUI)
+            Text(ai ? String(localized: "logMeal.notFound.ai \(text)") : String(localized: "logMeal.notFound.manual \(text)"))
+              .font(DS.TextStyle.footnote)
+              .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+              .lineLimit(2)
+          }
+          Spacer(minLength: 0)
+          Image(systemName: "chevron.right")
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+            .accessibilityHidden(true)
+        }
+        .padding(.horizontal, DS.Spacing.md)
+        .padding(.vertical, DS.Spacing.sm)
+        .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
+        .contentShape(Rectangle())
+      }
+      .buttonStyle(.plain)
+      .clipShape(RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous))
+      .todayCard()
+      .accessibilityIdentifier("logMeal.notFound")
     }
   }
 
@@ -861,7 +898,6 @@ struct LogMealView: View {
     cSaveError = nil
     resetEstimate()
     customOpen = false
-    manualFirst = false
   }
 
   /// Lưu món tự nhập vào "Thực phẩm của tôi". Trả lời lỗi để hiện trong tấm; `nil` = xong.
@@ -1027,8 +1063,7 @@ struct LogMealView: View {
         ToolbarItem(placement: .cancellationAction) {
           Button(String(localized: "common.cancel")) {
             resetEstimate()
-            // Mở thẳng bằng "Nhập": Huỷ là thôi ghi, không rơi vào màn ghi bữa trống.
-            if start == .manual, manualFirst { dismiss() } else { customOpen = false }
+            customOpen = false
           }
         }
         ToolbarItem(placement: .confirmationAction) {

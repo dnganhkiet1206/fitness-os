@@ -441,7 +441,8 @@ struct FoodsScreen: View {
 /// Ô ghi bữa (thiết kế lại 13/10) — `MealLogActions` của RN thu về MỘT viên
 /// như ô tìm, vì tìm là cách chính: chạm → màn ghi với con trỏ trong ô tìm.
 /// Kiệt 20/12 (một chạm là vào): camera → thẳng Chụp ảnh món (AI); mã vạch → thẳng máy quét;
-/// bút → thẳng tấm món tự nhập. Màn ghi bữa chỉ mở sau khi đã có món.
+/// bút → màn ghi với con trỏ trong ô tìm; món không có thì "Không thấy đúng món?" cuối kết quả
+/// mở tấm tự nhập (AI điền sẵn số).
 struct MealLogBar: View {
   /// Edge function AI đã deploy chưa — nút chụp ảnh món chỉ hiện khi có (15/10).
   @Environment(AppServices.self) private var services: AppServices?
@@ -498,7 +499,7 @@ struct MealLogBar: View {
       }
       .buttonStyle(.plain)
       .accessibilityLabel(Text(String(localized: "scan.a11y")))
-      Button { open = .manual } label: {
+      Button { open = .search } label: {
         Image(systemName: "square.and.pencil")
           .font(.system(size: 17, weight: .semibold))
           .foregroundStyle(DS.Color.foreground.swiftUI)
