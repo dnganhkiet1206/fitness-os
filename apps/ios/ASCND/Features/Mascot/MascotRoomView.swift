@@ -73,7 +73,15 @@ struct MascotRoomView: View {
     @State private var devBroken = ProcessInfo.processInfo.environment["KOA_BROKEN"].flatMap(KoaBreakage.Item.init)
   #endif
   /// Thanh DEV: ép một cảm xúc để soát hình (`setDevEmotion`), chỉ bản Debug.
-  @State private var devEmotion: KoaEmotion.Emotion?
+  @State private var devEmotion: KoaEmotion.Emotion? = Self.launchEmotion
+  /// `-koaForceSleep`: ngủ ngay từ khung đầu, như mở phòng thật giữa giờ ngủ (không đợi `.task`).
+  private static var launchEmotion: KoaEmotion.Emotion? {
+    #if DEBUG
+      ProcessInfo.processInfo.arguments.contains("-koaForceSleep") ? .sleep : nil
+    #else
+      nil
+    #endif
+  }
   #if DEBUG
     @AppStorage("koa.debug.map") private var debugMap = false
     /// Đo hiệu năng (`-koaBench`): Koa luôn đứng, để số đo không phụ thuộc giờ trong ngày.
@@ -1346,6 +1354,9 @@ struct MascotStage: View {
   @State private var bedShown = false
   @AppStorage(KoaBedroomView.lampKey) private var lampOff = false
   @State private var seenBed = false
+  /// Mở phòng giữa giờ ngủ (21/12, video Kiệt): Koa nằm sẵn — phòng ngủ hiện ngay, không lia máy quay từ phòng
+  /// gym, không cảnh "đi tới, nhảy lên giường" (cảnh ấy chỉ khi Koa tự đi ngủ lúc phòng đang mở).
+  @State private var openedAsleep = false
   @Environment(\.colorScheme) private var scheme
   @Environment(\.locale) private var locale
   /// Ngôn ngữ của chữ vẽ trên tranh trong phòng.
@@ -1498,7 +1509,8 @@ struct MascotStage: View {
       }
     }
     .clipped()
-    .animation(reduceMotion ? nil : .timingCurve(0.42, 0, 0.58, 1, duration: KoaBedtime.pan), value: asleep)
+    .animation(
+      reduceMotion || lens?.instant == true ? nil : .timingCurve(0.42, 0, 0.58, 1, duration: KoaBedtime.pan), value: asleep)
     .onChange(of: bedShown, initial: true) { _, shown in
       lens?.bedroom = shown
       KoaSound.setAsleep(shown, day: scheme == .light)
@@ -1508,6 +1520,18 @@ struct MascotStage: View {
       if now {
         wakeScene = nil
         wakeClock = nil
+        if openedAsleep {
+          openedAsleep = false
+          var t = Transaction()
+          t.disablesAnimations = true
+          // cả phần phòng cao ở trên (`StudioTallRoom` đọc `lens`) cũng không lia
+          withTransaction(t) {
+            lens?.instant = true
+            lens?.bedroom = true
+            bedShown = true
+          }
+          return
+        }
         bedShown = true
         // chỉ lúc Koa vừa tự đi tới; mở phòng giữa giờ ngủ thì Koa đã nằm sẵn
         guard old != now, !reduceMotion else { return }
@@ -1516,6 +1540,7 @@ struct MascotStage: View {
       } else if bedShown {
         bedScene = nil
         bedClock = nil
+        lens?.instant = false
         guard !reduceMotion else {
           bedShown = false
           return
@@ -1580,7 +1605,10 @@ struct MascotStage: View {
     .onChange(of: companion, initial: true) { _, facts in
       if walks, !benchMode { director.sync(facts, userId: userId) }
       // mở phòng giữa giờ ngủ: Koa đã nằm sẵn, không đi lại từ đầu
-      if walks, !seenBed, emotion == .sleep { director.place(KoaRoomMap.door) }
+      if walks, !seenBed, emotion == .sleep {
+        openedAsleep = true
+        director.place(KoaRoomMap.door)
+      }
       seenBed = true
       settle()
     }

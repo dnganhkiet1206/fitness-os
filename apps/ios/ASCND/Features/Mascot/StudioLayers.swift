@@ -243,7 +243,7 @@ struct StudioTallRoom: View {
       .frame(width: width, height: g.size.height, alignment: .topLeading)
       .clipped()
       // cùng đường cong với sân khấu, để cả màn lia như một khung hình
-      .animation(reduceMotion ? nil : .timingCurve(0.42, 0, 0.58, 1, duration: KoaBedtime.pan), value: asleep)
+      .animation(reduceMotion || lens.instant ? nil : .timingCurve(0.42, 0, 0.58, 1, duration: KoaBedtime.pan), value: asleep)
     }
     .allowsHitTesting(false)
     .accessibilityHidden(true)
@@ -579,6 +579,8 @@ private struct StudioTallImage: View, Equatable {
 final class KoaLens {
   /// Koa đang ở phòng ngủ: tường cao và sàn đổi theo.
   var bedroom = false
+  /// Phòng ngủ hiện ngay, không lia (mở phòng giữa giờ ngủ, 21/12). Tắt khi Koa dậy để cảnh lia về vẫn chạy.
+  var instant = false
   /// Tuỳ chọn của phòng đang hiện, để phần vẽ mới cùng theme và đồ phòng.
   var options = StudioScene.Options()
   @ObservationIgnored var shot = KoaParallax.Shot()
