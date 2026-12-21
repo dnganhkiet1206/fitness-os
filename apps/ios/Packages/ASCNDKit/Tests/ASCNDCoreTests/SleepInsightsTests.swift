@@ -52,11 +52,21 @@ struct SleepInsightsGoldenTests {
       #expect(abs(s.avgTotal - (Self.num(vi["stats"]?["avgTotal"]) ?? -1)) < 1e-9)
       #expect(abs(s.debt - (Self.num(vi["stats"]?["debt"]) ?? -1)) < 1e-9, "\(c)")
       let ins = SleepInsights.insights(s, targetHours: target)
-      #expect(ins.map(\.vi) == Self.array(vi["insights"]).compactMap(\.stringValue), "\(c)")
-      #expect(ins.map(\.en) == Self.array(en["insights"]).compactMap(\.stringValue), "\(c)")
+      // Phẩy thập phân cho vi (20/12) — RN in dấu chấm; mọi số trong các câu này có dạng "d.d".
+      let viComma = { (x: String) in x.replacingOccurrences(of: #"(\d)\.(\d)"#, with: "$1,$2", options: .regularExpression) }
+      // Lời khen chất lượng (20/12) theo luật riêng: đêm đã chấm ≥ 7 VÀ không ngủ thiếu. Bỏ câu khen
+      // của RN rồi thêm lại theo luật mới; mọi câu khác vẫn đúng như RN.
+      let praise = (s.avgRated ?? 0) >= 7 && s.avgTotal >= target - 0.5
+      let rn = { (lang: String, key: JSONValue?) -> [String] in
+        let good = lang == "vi" ? "Chất lượng giấc ngủ tốt! Giữ vững thói quen." : "Sleep quality is good! Keep it up."
+        let base = Self.array(key).compactMap(\.stringValue).filter { $0 != good }
+        return base + (praise ? [good] : [])
+      }
+      #expect(ins.map(\.vi) == rn("vi", vi["insights"]).map(viComma), "\(c)")
+      #expect(ins.map(\.en) == rn("en", en["insights"]), "\(c)")
       #expect(!ins.contains { $0.es.isEmpty })
       let cap = SleepInsights.caption(s, targetHours: target)
-      #expect(cap.vi == vi["caption"]?.stringValue)
+      #expect(cap.vi == vi["caption"]?.stringValue.map(viComma))
       #expect(cap.en == en["caption"]?.stringValue)
       let m = SleepInsights.metrics(s)
       #expect(m.quality == vi["metrics"]?["avgQuality"]?.stringValue)

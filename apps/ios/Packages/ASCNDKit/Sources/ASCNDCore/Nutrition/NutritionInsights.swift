@@ -168,15 +168,15 @@ public enum NutritionInsights {
     return kcal.isEmpty ? nil : kcal.reduce(0, +) / Double(kcal.count)
   }
 
-  /// Bảy ô liền nhau kết thúc ở `today` (thiết kế lại 13/10): ngày không ghi
-  /// gì là `nil` — biểu đồ vẫn đủ bảy cột, khoảng trống là thật. RN chỉ vẽ ngày
-  /// có dữ liệu; số trung bình KHÔNG đổi (vẫn chia cho ngày có dữ liệu).
+  /// The seven chart columns: exactly the `AverageWindow` days (today − 7 … yesterday), so the bars
+  /// show the same days the averages and the "7 / 7 days" count above them are computed from.
+  ///
+  /// Bảy cột = đúng bảy ngày của `AverageWindow` (Kiệt 20/12: thẻ ghi "7 / 7 ngày" mà biểu đồ kết
+  /// thúc ở hôm nay nên cột cuối trống và mất một ngày đã tính). Ngày không ghi gì là `nil` —
+  /// khoảng trống là thật; số trung bình vẫn chia cho ngày có dữ liệu.
   public static func week(_ days: [Day], today: LocalDate) -> [(date: LocalDate, day: Day?)] {
     let byDate = Dictionary(days.map { ($0.date, $0) }, uniquingKeysWith: { a, _ in a })
-    return (0..<7).map { i in
-      let d = today.adding(days: i - 6)
-      return (d, byDate[d])
-    }
+    return AverageWindow.days(before: today).map { d in (d, byDate[d]) }
   }
 
   /// Trục cao nhất của biểu đồ.

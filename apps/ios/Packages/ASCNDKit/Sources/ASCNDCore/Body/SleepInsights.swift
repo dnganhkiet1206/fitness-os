@@ -112,6 +112,11 @@ public enum SleepInsights {
 
   private static func h(_ x: Double) -> String { ReadinessEngine.jsString(x) }
 
+  /// Decimal comma for Vietnamese and Spanish, so the tips match the "7,4h" on the card above.
+  ///
+  /// Dấu thập phân phẩy cho vi / es (Kiệt 20/12: thẻ ghi "7,4h" mà câu dưới ghi "0.6h").
+  static func comma(_ x: String) -> String { x.replacingOccurrences(of: ".", with: ",") }
+
   public static func insights(_ s: Stats, targetHours: Double) -> [Text3] {
     var out: [Text3] = []
     if s.avgTotal < targetHours - 0.5 {
@@ -119,9 +124,9 @@ public enum SleepInsights {
       let short = JS.fixed(targetHours - s.avgTotal, 1)
       out.append(
         Text3(
-          vi: "Bạn ngủ trung bình \(avg)h, thiếu \(short)h so với mục tiêu.",
+          vi: "Bạn ngủ trung bình \(comma(avg))h, thiếu \(comma(short))h so với mục tiêu.",
           en: "You sleep \(avg)h on average, short by \(short)h vs target.",
-          es: "Duermes \(avg) h de media, \(short) h menos que tu objetivo."))
+          es: "Duermes \(comma(avg)) h de media, \(comma(short)) h menos que tu objetivo."))
     }
     if let deep = s.avgDeep, deep < 1 {
       out.append(
@@ -140,11 +145,13 @@ public enum SleepInsights {
       let debt = JS.fixed(s.debt, 1)
       out.append(
         Text3(
-          vi: "Nợ giấc ngủ tuần: \(debt)h. Cân nhắc ngủ bù cuối tuần.",
+          vi: "Nợ giấc ngủ tuần: \(comma(debt))h. Cân nhắc ngủ bù cuối tuần.",
           en: "Weekly sleep debt: \(debt)h. Consider catching up on weekends.",
-          es: "Deuda de sueño semanal: \(debt) h. Plantéate recuperar el fin de semana."))
+          es: "Deuda de sueño semanal: \(comma(debt)) h. Plantéate recuperar el fin de semana."))
     }
-    if s.avgQuality >= 7 {
+    // Chỉ đêm đã chấm (cùng số với ô "Chất lượng TB"), và KHÔNG khen khi đang ngủ thiếu
+    // (Kiệt 20/12): "giữ vững thói quen" với 2,7h mỗi đêm là lời khuyên sai.
+    if let rated = s.avgRated, rated >= 7, s.avgTotal >= targetHours - 0.5 {
       out.append(
         Text3(
           vi: "Chất lượng giấc ngủ tốt! Giữ vững thói quen.", en: "Sleep quality is good! Keep it up.",
@@ -157,12 +164,12 @@ public enum SleepInsights {
   public static func caption(_ s: Stats, targetHours: Double) -> Text3 {
     let t = h(targetHours)
     if s.avgTotal >= targetHours {
-      return Text3(vi: "Đạt mục tiêu \(t)h", en: "Meeting your \(t)h target", es: "Cumples tu objetivo de \(t) h")
+      return Text3(vi: "Đạt mục tiêu \(comma(t))h", en: "Meeting your \(t)h target", es: "Cumples tu objetivo de \(comma(t)) h")
     }
     let short = JS.fixed(targetHours - s.avgTotal, 1)
     return Text3(
-      vi: "Thiếu \(short)h so với mục tiêu \(t)h", en: "\(short)h short of your \(t)h target",
-      es: "\(short) h por debajo de tu objetivo de \(t) h")
+      vi: "Thiếu \(comma(short))h so với mục tiêu \(comma(t))h", en: "\(short)h short of your \(t)h target",
+      es: "\(comma(short)) h por debajo de tu objetivo de \(comma(t)) h")
   }
 
   /// Ba ô chống lưng: chất lượng, deep ("—" khi không ai đo tầng), nợ ngủ.
