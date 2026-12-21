@@ -28,9 +28,10 @@ struct UiSyncOutboxStoreTests {
     #expect(try store.load().pending.map(\.id) == ["p"])
     // Hồi sinh cả hai (như mở app) rồi ghi đĩa: hàng chèn lại mang `seq`
     // mới ở cuối bảng, nhưng thứ tự nạp phải là thứ tự tạo.
-    #expect(box.retryDead(id: "d1"))
+    let r1 = box.retryDead(id: "d1")
     try store.persist(box, settled: [])
-    #expect(box.retryDead(id: "d2"))
+    let r2 = box.retryDead(id: "d2")
+    #expect(r1 && r2)
     try store.persist(box, settled: [])
     #expect(box.pending.map(\.id) == ["d1", "d2", "p"])
     #expect(try store.load().pending.map(\.id) == ["d1", "d2", "p"])

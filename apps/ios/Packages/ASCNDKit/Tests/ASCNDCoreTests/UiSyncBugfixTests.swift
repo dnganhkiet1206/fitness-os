@@ -1,4 +1,4 @@
-import ASCNDCore
+@testable import ASCNDCore
 import ASCNDTestSupport
 import Foundation
 import Testing
@@ -95,7 +95,7 @@ struct UiSyncBugfixTests {
   /// khác về hàng chờ (mất dấu `dead` của họ).
   @Test func retryDeadOnlyForSignedInOwner() async {
     let store = InMemoryOutboxStore()
-    await store.persist(
+    try? await store.persist(
       Outbox(pending: [], dead: [deadEntry("mine"), deadEntry("theirs", user: "u9")]), settled: [])
     let server = FakeServer()
     let w = SyncWorker(
@@ -120,8 +120,9 @@ struct UiSyncBugfixTests {
     var box = Outbox(
       pending: [entry("p", at: 300)],
       dead: [deadEntry("d1", at: 100), deadEntry("d2", at: 200)])
-    #expect(box.retryDead(id: "d1"))
-    #expect(box.retryDead(id: "d2"))
+    let r1 = box.retryDead(id: "d1")
+    let r2 = box.retryDead(id: "d2")
+    #expect(r1 && r2)
     #expect(box.pending.map(\.id) == ["d1", "d2", "p"])
   }
 
@@ -149,7 +150,7 @@ struct UiSyncBugfixTests {
   /// TRƯỚC nó: bản ghi ấy đi ngay, không chờ hết backoff (cổng ngủ chưa mở).
   @Test func retryDeadWakesBackoffWait() async {
     let store = InMemoryOutboxStore([entry("a", at: 100)])
-    await store.persist(Outbox(pending: [entry("a", at: 100)], dead: [deadEntry("d", at: 0)]), settled: [])
+    try? await store.persist(Outbox(pending: [entry("a", at: 100)], dead: [deadEntry("d", at: 0)]), settled: [])
     let server = FakeServer()
     await server.script("a", .fail(.server(code: nil)))
     let clock = ManualClock()
