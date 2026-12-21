@@ -826,6 +826,26 @@ struct RemoveLoggedSetTests {
     #expect(again.performed(bench1).reps == 6)
   }
 
+  /// Chấm cả buổi sau khi chốt (Kiệt duyệt mock 20/12): buổi theo kế hoạch không có RPE tự ghi thì
+  /// hỏi; chấm xong hàng buổi ghi lại với nguồn `self_reported`, tải tính được.
+  @Test func ratingAFinishedSessionMakesItsEffortCount() async throws {
+    let store = InMemoryWorkoutStore()
+    let c = await controller(store)
+    await c.toggle("b1")
+    let first = try await c.finish()
+    let source = await store.outbox[0].payload["session_rpe_source"]
+    #expect(source != .string("actual") && source != .string("self_reported"), "\(String(describing: source))")
+    #expect(c.needsEffortRating)
+    #expect(try await c.rateSession(11) == false, "ngoài 1…10 thì bỏ qua")
+    #expect(try await c.rateSession(7))
+    let outbox = await store.outbox
+    #expect(outbox.map(\.id) == [first.sessionId, "\(first.sessionId)@r1"])
+    #expect(outbox[1].payload["session_rpe_source"] == .string("self_reported"))
+    #expect(outbox[1].payload["session_rpe"] == .number(7))
+    #expect(SessionLoad.load(outbox[1].payload) != nil)
+    #expect(!c.needsEffortRating)
+  }
+
   /// Quên một set: thêm set chép tạ / rep set cuối, đã tick; sau khi lưu buổi
   /// thì nối thêm vào đúng bài.
   @Test func forgottenSetCopiesTheLastAndAppends() async throws {

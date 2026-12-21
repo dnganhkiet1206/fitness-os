@@ -135,7 +135,8 @@ struct WorkoutsTab: View {
                 showsSession = false
                 onBackToToday()
               },
-              onShare: { sharing = true })
+              onShare: { sharing = true },
+              rateEffort: f.rate)
             .navigationDestination(isPresented: $sharing) {
               CommunityShareWorkoutScreen(sessionId: f.summary.sessionId) {
                 finished = nil
@@ -180,7 +181,7 @@ struct WorkoutsTab: View {
           let summary = try await flow.finish()
           Self.didFinish(services)
           // Koa ăn mừng chỉ khi "Koa ló lên" bật (Kiệt 09/11); tắt thì mở thẳng màn tổng kết
-          let done = FinishedWorkout(summary: summary, sets: sets)
+          let done = FinishedWorkout(summary: summary, sets: sets, rate: Self.effortRater(session))
           if services.preferences.mascotCompanion { celebrating = done } else { finished = done }
         },
         onAppend: { _ = try await flow.append() },
@@ -208,7 +209,15 @@ struct WorkoutsTab: View {
   struct FinishedWorkout: Identifiable {
     let summary: WorkoutSummary
     let sets: [SummarySet]
+    /// Chấm gắng sức cả buổi; `nil` khi buổi đã có RPE người dùng tự ghi.
+    var rate: ((Int) async -> Bool)? = nil
     var id: String { summary.sessionId }
+  }
+
+  /// Hỏi "Buổi này nặng cỡ nào?" chỉ khi buổi vừa chốt chưa có gắng sức tự ghi (Kiệt 20/12).
+  @MainActor static func effortRater(_ session: WorkoutSessionController) -> ((Int) async -> Bool)? {
+    guard session.needsEffortRating else { return nil }
+    return { v in (try? await session.rateSession(v)) ?? false }
   }
 
   /// Set đã làm của buổi (kể cả khởi động — màn tóm tắt hiện mờ), theo

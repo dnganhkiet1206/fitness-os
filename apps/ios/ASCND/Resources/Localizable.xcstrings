@@ -18039,6 +18039,29 @@
         }
       }
     },
+    "rd.training.open": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See training load"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver carga de entrenamiento"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xem tải tập luyện"
+          }
+        }
+      }
+    },
     "rd.unit.ratio": {
       "extractionState": "manual",
       "localizations": {
@@ -39059,6 +39082,144 @@
         }
       }
     },
+    "summary.effort.a11y %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Effort %lld out of 10"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esfuerzo %lld de 10"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gắng sức %lld trên 10"
+          }
+        }
+      }
+    },
+    "summary.effort.high": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "all-out"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "al máximo"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hết sức"
+          }
+        }
+      }
+    },
+    "summary.effort.low": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "moderate"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "moderado"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "vừa sức"
+          }
+        }
+      }
+    },
+    "summary.effort.saved %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved effort %lld/10 — training load and readiness will count this session."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esfuerzo %lld/10 guardado — la carga y la recuperación contarán esta sesión."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã ghi gắng sức %lld/10 — tải tập và độ hồi phục sẽ tính buổi này."
+          }
+        }
+      }
+    },
+    "summary.effort.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How hard was this session?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Qué tan dura fue esta sesión?"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buổi này nặng cỡ nào?"
+          }
+        }
+      }
+    },
+    "summary.effort.why": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One tap so the app can count training load and readiness. You can skip it."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un toque para que la app cuente la carga y la recuperación. Puedes omitirlo."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Một chạm để app tính tải tập và độ hồi phục cho đúng. Bỏ qua cũng được."
+          }
+        }
+      }
+    },
     "summary.empty.message": {
       "extractionState": "manual",
       "localizations": {
@@ -52797,6 +52958,144 @@
         }
       }
     },
+    "tc.short.detraining": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Too little"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muy poco"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tập quá thưa"
+          }
+        }
+      }
+    },
+    "tc.short.elevated": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramping up"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subiendo rápido"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tăng nhanh"
+          }
+        }
+      }
+    },
+    "tc.short.low": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A bit light"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Algo ligero"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hơi ít"
+          }
+        }
+      }
+    },
+    "tc.short.needEffort": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No RPE"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin RPE"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thiếu RPE"
+          }
+        }
+      }
+    },
+    "tc.short.optimal": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steady"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estable"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ổn định"
+          }
+        }
+      }
+    },
+    "tc.short.spike": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Too fast"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demasiado rápido"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tăng quá nhanh"
+          }
+        }
+      }
+    },
     "tc.stale %lld": {
       "extractionState": "manual",
       "localizations": {
@@ -53345,6 +53644,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "Los cinco niveles de la proporción"
+          }
+        }
+      }
+    },
+    "tx.yours.rpe": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Load only counts sessions with effort (RPE) you reported — during the session or in \"How hard was this session?\" at the end. Kilograms count every session."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La carga solo cuenta sesiones con esfuerzo (RPE) que registraste — durante la sesión o en \"¿Qué tan dura fue esta sesión?\" al terminar. Los kg cuentan todas."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tải chỉ tính những buổi có mức gắng sức (RPE) bạn tự ghi — trong lúc tập hoặc ở câu \"Buổi này nặng cỡ nào?\" khi xong buổi. Số kg tính mọi buổi."
+          }
+        }
+      }
+    },
+    "tx.yours.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your numbers"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus números"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Số của bạn"
           }
         }
       }
@@ -62062,6 +62407,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tuần này so với thói quen, biểu đồ 8 tuần"
+          }
+        }
+      }
+    },
+    "tc.week.line %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This week · %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta semana · %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tuần này · %@"
           }
         }
       }

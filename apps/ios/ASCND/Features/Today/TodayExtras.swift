@@ -403,6 +403,10 @@ struct TodayExtras<Plan: View>: View {
                 showsReadiness = false
                 showsBiometrics = true
               },
+              onOpenTraining: training == nil ? nil : {
+                showsReadiness = false
+                showsTraining = true
+              },
               startExpanded: true)
           }
           .background(DS.Color.background.swiftUI)
@@ -594,8 +598,8 @@ struct TodayExtras<Plan: View>: View {
     // Tải tập luyện và Sinh trắc học: chuyển từ lưới công cụ của Tiến bộ sang đây (Kiệt 11/12).
     if training != nil {
       rows.append(.init(
-        id: "training", title: String(localized: "assistant.tool.training"), value: trainingValue,
-        action: { showsTraining = true }))
+        id: "training", title: String(localized: "assistant.tool.training"), value: trainingValue.text,
+        tint: trainingValue.tint, action: { showsTraining = true }))
     }
     if biometrics != nil {
       rows.append(.init(
@@ -610,11 +614,17 @@ struct TodayExtras<Plan: View>: View {
     if case .ready(let day) = readiness?.phase { day.acwr } else { nil }
   }
 
-  /// Số buổi 7 ngày qua; chưa đọc xong / chưa có buổi nào thì "—".
-  private var trainingValue: String {
+  /// Kết luận của thẻ Tập luyện, có màu vùng (Kiệt duyệt mock 20/12): "Ổn định" / "Tăng nhanh" /
+  /// "Hơi ít"…; chưa có buổi nào có gắng sức tự ghi → "Thiếu RPE" (vàng: cần làm gì đó); còn thiếu
+  /// lịch sử → số buổi 7 ngày, không màu. Chưa đọc xong / chưa tập → "—".
+  private var trainingValue: (text: String, tint: Color?) {
     let goal: TrainingCard.Goal = profile?.loaded == true ? .loaded(profile?.profile?.goal) : .unloaded
-    guard let card = training?.card(acwr: todayAcwr, goal: goal), card.weekSessions > 0 else { return "—" }
-    return String(localized: "tc.sessions \(card.weekSessions)")
+    guard let card = training?.card(acwr: todayAcwr, goal: goal), card.weekSessions > 0 else { return ("—", nil) }
+    if card.judged { return (TrainingCardView.zoneShort(card.zone), ReadinessCardView.toneColor(card.zone.tone)) }
+    if card.monthSessions > 0, card.monthRated == 0 {
+      return (String(localized: "tc.short.needEffort"), ReadinessCardView.toneColor(.yellow))
+    }
+    return (String(localized: "tc.sessions \(card.weekSessions)"), nil)
   }
 
   /// Lần đo mới nhất: nhịp tim (bpm), không có thì HRV (ms); chưa đo thì "—".

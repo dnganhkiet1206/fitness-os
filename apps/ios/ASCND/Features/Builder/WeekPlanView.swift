@@ -102,7 +102,8 @@ struct WeekPlanView: View {
           let summary = try await board.controller.finish()
           if let services { WorkoutsTab.didFinish(services) }
           // Koa ăn mừng chỉ khi "Koa ló lên" bật (Kiệt 09/11); tắt thì mở thẳng màn tổng kết
-          let done = WorkoutsTab.FinishedWorkout(summary: summary, sets: sets)
+          let done = WorkoutsTab.FinishedWorkout(
+            summary: summary, sets: sets, rate: WorkoutsTab.effortRater(board.controller))
           if services?.preferences.mascotCompanion ?? true { celebrating = done } else { finishedPast = done }
         },
         onClose: { openDay = nil },
@@ -129,7 +130,8 @@ struct WeekPlanView: View {
               finishedPast = nil
               openDay = nil
             },
-            onShare: { sharingPast = true })
+            onShare: { sharingPast = true },
+            rateEffort: f.rate)
           .navigationDestination(isPresented: $sharingPast) {
             CommunityShareWorkoutScreen(sessionId: f.summary.sessionId) {
               finishedPast = nil

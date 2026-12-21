@@ -30,6 +30,9 @@ struct ReadinessCardView: View {
   let lang: AppPreferences.Lang
   /// Đường đi sâu sang màn sinh trắc học — Today (B) quyết định đẩy màn nào.
   var onOpenBiometrics: (() -> Void)? = nil
+  /// Ô Tải / ACWR là chi tiết của thẻ Tập luyện (Kiệt duyệt mock 20/12): chạm ô hay hàng "Xem tải
+  /// tập luyện" mở thẻ ấy. `nil` = không có lối.
+  var onOpenTraining: (() -> Void)? = nil
   /// Mở sẵn phần chi tiết — khi thẻ là màn chi tiết của dòng sẵn sàng trên Today.
   var startExpanded = false
 
@@ -322,6 +325,7 @@ struct ReadinessCardView: View {
           .background(color.opacity(0.1), in: RoundedRectangle(cornerRadius: DS.Radius.sm))
       }
       if !provisional { legend }
+      if let onOpenTraining { openRow(String(localized: "rd.training.open"), action: onOpenTraining) }
       if let onOpenBiometrics {
         Button(action: onOpenBiometrics) {
           HStack {
@@ -381,7 +385,35 @@ struct ReadinessCardView: View {
       RoundedRectangle(cornerRadius: DS.Radius.md).strokeBorder(DS.Color.metricBlue.swiftUI.opacity(0.25), lineWidth: 0.5))
   }
 
-  private func tile(_ t: ReadinessCard.Tile) -> some View {
+  /// Hàng "Xem …  ›" cuối phần chi tiết.
+  private func openRow(_ title: String, action: @escaping () -> Void) -> some View {
+    Button(action: action) {
+      HStack {
+        Text(verbatim: title).font(DS.TextStyle.footnote.weight(.semibold))
+        Spacer()
+        Image(systemName: "chevron.right")
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+          .accessibilityHidden(true)
+      }
+      .frame(minHeight: 44)
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .accessibilityAddTraits(.isLink)
+  }
+
+  /// Ô Tải và ACWR chạm được khi có lối sang thẻ Tập luyện.
+  @ViewBuilder private func tile(_ t: ReadinessCard.Tile) -> some View {
+    if let onOpenTraining, t.kind == .load || t.kind == .acwr {
+      Button(action: onOpenTraining) { tileBody(t) }
+        .buttonStyle(TodayPressStyle(scale: 0.95))
+        .accessibilityHint(Text(String(localized: "rd.training.open")))
+    } else {
+      tileBody(t)
+    }
+  }
+
+  private func tileBody(_ t: ReadinessCard.Tile) -> some View {
     VStack(spacing: 2) {
       Text(verbatim: Self.tileLabel(t.kind))
         .font(DS.TextStyle.caption.weight(.semibold))
