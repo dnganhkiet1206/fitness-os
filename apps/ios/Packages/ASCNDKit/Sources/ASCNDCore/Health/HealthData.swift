@@ -13,6 +13,13 @@ public enum HealthData {
   public static let nightGapMinutes = 90
   /// Số ngày lịch sử bước điền lại (`STEP_HISTORY_DAYS`).
   public static let stepHistoryDays = 14
+  /// RDY-01: 28-day HRV / resting-HR / sleep history backfilled once on
+  /// permission grant, so the baseline is ready on day one with zero taps.
+  ///
+  /// Lịch sử HRV / nhịp tim nghỉ / giấc ngủ bù một lần khi cấp quyền
+  /// (và khi cửa sổ quyền mở rộng) — đủ cửa sổ nền 28 ngày của engine ngay
+  /// lần đồng bộ đầu, 0 chạm, thay vì chờ ≥7 ngày tích luỹ từng mẫu mới nhất.
+  public static let backfillDays = 28
 
   // MARK: - Giấc ngủ
 
@@ -47,22 +54,58 @@ public enum HealthData {
   /// (khoảng thức ≤ 90') tính ngược từ mẫu muộn nhất; inBed / awake không
   /// tính; giai đoạn chỉ có khi đồng hồ có ghi giai đoạn.
   public static func lastNight(_ samples: [SleepSample]) -> Sleep? {
+    // Semantics cũ giữ nguyên (golden): chỉ cụm CUỐI — cụm cuối không có
+    // phút ngủ nào thì `nil`, không lùi về đêm trước.
+    clusters(samples).last.flatMap { sleep(fromCluster: $0) }
+  }
+
+  /// RDY-01 backfill: every night in the samples, one row per night with a
+  /// stable external id; missing nights stay absent, never zero-minute sleep.
+  ///
+  /// Mọi đêm trong mẫu, tách theo khoảng thức > 90′ (cùng
+  /// luật `lastNight`), mỗi đêm một hàng, `externalId` ổn định theo giờ bắt
+  /// đầu cụm nên đồng bộ lại là upsert cùng hàng — không nhân đôi. Đêm thiếu
+  /// dữ liệu thì VẮNG MẶT trong kết quả, không bao giờ thành giấc 0 phút.
+  public static func nights(_ samples: [SleepSample]) -> [Sleep] {
+    var byId: [String: Sleep] = [:]
+    var order: [String] = []
+    for cluster in clusters(samples) {
+      guard let night = sleep(fromCluster: cluster) else { continue }
+      if byId[night.externalId] == nil { order.append(night.externalId) }
+      // Cùng một đêm đọc hai lần (hai nguồn chồng nhau): giữ bản ngủ dài hơn.
+      if let kept = byId[night.externalId], kept.asleepMin >= night.asleepMin { continue }
+      byId[night.externalId] = night
+    }
+    return order.compactMap { byId[$0] }.sorted { $0.bedtime < $1.bedtime }
+  }
+
+  /// Tách mẫu thành các cụm cách nhau khoảng thức > 90′ (bỏ mẫu app tự ghi).
+  private static func clusters(_ samples: [SleepSample]) -> [[SleepSample]] {
     let foreign = samples.filter { !($0.externalUUID?.hasPrefix("ascnd:") ?? false) }
-    guard !foreign.isEmpty else { return nil }
-    // `sort` ổn định của JS theo thời điểm bắt đầu.
     let sorted = foreign.enumerated()
       .sorted { $0.element.start != $1.element.start ? $0.element.start < $1.element.start : $0.offset < $1.offset }
       .map(\.element)
-    var start = sorted.count - 1
-    while start > 0 {
-      let gap = sorted[start].start.millis - sorted[start - 1].end.millis
-      if gap > Int64(nightGapMinutes) * 60_000 { break }
-      start -= 1
+    var clusters: [[SleepSample]] = []
+    var clusterEnd: Int64 = .min
+    for sample in sorted {
+      // Khoảng thức đo từ điểm kết thúc XA NHẤT của cụm (nguồn chồng nhau:
+      // mẫu ngắn nằm trong mẫu dài không được cắt đêm thành hai).
+      if !clusters.isEmpty,
+        sample.start.millis - clusterEnd <= Int64(nightGapMinutes) * 60_000
+      {
+        clusters[clusters.count - 1].append(sample)
+        clusterEnd = max(clusterEnd, sample.end.millis)
+      } else {
+        clusters.append([sample])
+        clusterEnd = sample.end.millis
+      }
     }
-    let night = sorted[start...]
-    // HealthKit can return overlapping intervals from multiple source apps.
-    // Count the union of asleep intervals, not the sum of every source's samples.
-    let nightSamples = Array(night)
+    return clusters
+  }
+
+  /// Một cụm mẫu liền nhau → một đêm. `nil` khi cụm không có phút ngủ nào
+  /// (chỉ inBed/awake) — thiếu dữ liệu không thành giấc 0 phút.
+  private static func sleep(fromCluster nightSamples: [SleepSample]) -> Sleep? {
     let asleep = unionMinutes(nightSamples, values: [1, 3, 4, 5])
     if asleep < 1 { return nil }
     var deep = unionMinutes(nightSamples, values: [4])
@@ -98,13 +141,14 @@ public enum HealthData {
     // an older build updates that row instead of creating a duplicate;
     // HealthSync additionally reuses an existing row's id when boundaries move.
     let asleepSamples = nightSamples.filter { [1, 3, 4, 5].contains($0.value) && $0.end.millis > $0.start.millis }
-    let bed = asleepSamples.min { $0.start.millis < $1.start.millis }!.start
-    let wake = asleepSamples.max { $0.end.millis < $1.end.millis }!.end
-    let legacyBed = night.min { $0.start.millis < $1.start.millis }!.start
-    let bedtime = WorkoutSessionRecord.iso8601(bed)
+    guard let bed = asleepSamples.min(by: { $0.start.millis < $1.start.millis })?.start,
+      let wake = asleepSamples.max(by: { $0.end.millis < $1.end.millis })?.end,
+      let legacyBed = nightSamples.min(by: { $0.start.millis < $1.start.millis })?.start
+    else { return nil }
     let staged = stageTotal > 0
     return Sleep(
-      externalId: "sleep:\(WorkoutSessionRecord.iso8601(legacyBed))", bedtime: bedtime,
+      externalId: "sleep:\(WorkoutSessionRecord.iso8601(legacyBed))",
+      bedtime: WorkoutSessionRecord.iso8601(bed),
       waketime: WorkoutSessionRecord.iso8601(wake),
       asleepMin: asleepRounded, deepMin: staged ? deepRounded : nil,
       lightMin: staged ? lightRounded : nil, remMin: staged ? remRounded : nil)
@@ -183,6 +227,35 @@ public enum HealthData {
     if let r = resp { out.append(row(r, resp: Int(JS.round(r.value)))) }
     // Không có uuid thì không upsert an toàn được (khoá `user_id,external_id`): bỏ, không đoán.
     return out.filter { $0.externalId != nil }
+  }
+
+  /// RDY-01 backfill: every HRV / resting-HR sample in the window, one row
+  /// per sample, deduped by sample id; invalid or missing values are dropped,
+  /// never scored as zero. A denied kind is simply an empty array.
+  ///
+  /// Mọi mẫu HRV / nhịp tim nghỉ trong cửa sổ, mỗi mẫu một
+  /// hàng với `external_id` = `hk:<uuid>` ổn định — đồng bộ lại upsert cùng
+  /// hàng, không nhân đôi. Mẫu trùng uuid, thiếu uuid, hoặc giá trị không
+  /// hữu hạn / ≤ 0 bị BỎ (thiếu dữ liệu là vắng mặt, không phải số 0 được
+  /// chấm). Loại nào bị từ chối quyền thì mảng của loại ấy rỗng và loại còn
+  /// lại vẫn chảy — HealthKit không nói ai bị từ chối, nên không khẳng định.
+  public static func biometricHistoryRows(hr: [Reading], hrv: [Reading]) -> [Biometrics] {
+    var seen = Set<String>()
+    var out: [Biometrics] = []
+    func add(_ readings: [Reading], hr isHr: Bool) {
+      for r in readings where !r.uuid.isEmpty && r.value.isFinite && r.value > 0 {
+        guard seen.insert(r.uuid).inserted else { continue }
+        let v = Int(JS.round(r.value))
+        guard v > 0 else { continue }
+        out.append(
+          Biometrics(
+            hrBpm: isHr ? v : nil, hrvSdnnMs: isHr ? nil : v, spo2Pct: nil, respRateRpm: nil,
+            dateTime: WorkoutSessionRecord.iso8601(r.at), externalId: "hk:\(r.uuid)"))
+      }
+    }
+    add(hr, hr: true)
+    add(hrv, hr: false)
+    return out.sorted { $0.dateTime < $1.dateTime }
   }
 
   /// Legacy RN parity only (golden tests): stamps all four readings with the NEWEST time; the app uses
@@ -300,11 +373,16 @@ public enum HealthData {
   }
 
   /// `touchedDays`: ngày `daily_logs` phải dựng lại sau một lượt đồng bộ.
-  public static func touchedDays(bio: [Biometrics], sleep: Sleep?, workouts: [Workout], today: LocalDate, in tz: TimeZone) -> [LocalDate] {
+  public static func touchedDays(
+    bio: [Biometrics], sleep: Sleep?, workouts: [Workout], today: LocalDate, in tz: TimeZone,
+    sleepHistory: [Sleep] = []
+  ) -> [LocalDate] {
     var days = Set<LocalDate>()
     // Ngày thật của từng mẫu sinh trắc (không còn gán hết vào hôm nay).
     for b in bio { if let t = EpochMillis(iso8601: b.dateTime) { days.insert(LocalDate(t, in: tz)) } }
-    if let w = sleep.flatMap({ EpochMillis(iso8601: $0.waketime) }) { days.insert(LocalDate(w, in: tz)) }
+    for night in sleepHistory + [sleep].compactMap({ $0 }) {
+      if let w = EpochMillis(iso8601: night.waketime) { days.insert(LocalDate(w, in: tz)) }
+    }
     for w in workouts {
       if let t = EpochMillis(iso8601: w.dateTime) { days.insert(LocalDate(t, in: tz)) }
     }
@@ -322,12 +400,20 @@ public enum HealthData {
     public let todayStart: EpochMillis
     /// Lịch sử bước: neo nửa đêm hôm nay, bắt đầu 13 ngày trước đó.
     public let stepHistoryStart: EpochMillis
+    /// RDY-01 backfill sinh trắc: nửa đêm của ngày đầu cửa sổ 28 ngày
+    /// (hôm nay + 27 ngày trước — đúng cửa sổ nền của `DailyLog`).
+    public let backfillSince: EpochMillis
+    /// RDY-01 backfill giấc ngủ: sớm hơn một ngày để đêm dậy vào ngày đầu
+    /// cửa sổ (đi ngủ tối hôm trước) không bị cắt cụt.
+    public let backfillSleepSince: EpochMillis
   }
 
   public static func windows(now: EpochMillis, in tz: TimeZone) -> Windows {
     let today = LocalDate(now, in: tz)
+    let backfillSince = DailyLog.midnight(today.adding(days: -(backfillDays - 1)), tz)
     return Windows(
       sleepSince: now - 36 * 3_600_000, weekAgo: now - 7 * 86_400_000, todayStart: DailyLog.midnight(today, tz),
-      stepHistoryStart: DailyLog.midnight(today.adding(days: -(stepHistoryDays - 1)), tz))
+      stepHistoryStart: DailyLog.midnight(today.adding(days: -(stepHistoryDays - 1)), tz),
+      backfillSince: backfillSince, backfillSleepSince: backfillSince - 86_400_000)
   }
 }
