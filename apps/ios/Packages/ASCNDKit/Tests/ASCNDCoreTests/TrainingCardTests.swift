@@ -251,6 +251,33 @@ struct TrainingCardBookTests {
     #expect(invalidCard?.latest.rpe == nil)
   }
 
+  /// Kiệt 20/12: buổi có RPE "chưa xác minh" không tính tải — thẻ phải biết bao nhiêu buổi được
+  /// tính để nói rõ thay vì hiện "Tải 0" cạnh số kg của mọi buổi.
+  @Test func ratedSessionsAreCountedApartFromAllSessions() {
+    func row(_ id: String, source: String?) -> JSONValue {
+      var v: [String: JSONValue] = [
+        "id": .string(id), "date_time": .string("2026-10-12T19:00:00.000Z"), "template_name": .string("Push"),
+        "session_rpe": .number(8), "volume_load": .number(1000), "pr_detected": .bool(false),
+        "sets": .array([.object(["reps": .string("8")])]),
+      ]
+      if let source { v["session_rpe_source"] = .string(source) }
+      return .object(v)
+    }
+    let unrated = [row("a", source: nil), row("b", source: "unknown")]
+    let c = TrainingCard.card(acwr: nil, latest: unrated[0], rows: unrated, goal: .loaded(nil), now: Self.now, in: Self.la)
+    #expect(c?.weekSessions == 2)
+    #expect(c?.weekRated == 0)
+    #expect(c?.monthRated == 0)
+    #expect(c?.monthSessions == 2)
+    #expect(c?.weekLoad == 0)
+    #expect(c?.weekVolume == 2000)
+
+    let mixed = unrated + [row("c", source: "actual")]
+    let m = TrainingCard.card(acwr: nil, latest: mixed[0], rows: mixed, goal: .loaded(nil), now: Self.now, in: Self.la)
+    #expect(m?.weekRated == 1)
+    #expect(m?.weekLoad == 64)
+  }
+
   @Test func noRatioIsNotAVerdict() {
     let rows = [Self.session("2026-10-12T19:00:00.000Z")]
     for acwr in [nil, 0.0] as [Double?] {

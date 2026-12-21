@@ -176,6 +176,15 @@ public enum TrainingCard {
     /// Tải nội sinh 7 ngày / tuần thói quen.
     public let weekLoad: Double
     public let habitLoad: Double
+    /// Sessions in the last 7 / 28 days whose effort counts toward load (the athlete reported it:
+    /// `SessionLoad.load` is non-nil). Lets the card say "no rated sessions" instead of showing a
+    /// bare 0 next to kilograms that do count every session (Kiệt 20/12).
+    ///
+    /// Số buổi 7 / 28 ngày có gắng sức người dùng tự ghi — tải chỉ tính những buổi này, còn kg
+    /// tính mọi buổi; thiếu thì thẻ nói rõ thay vì hiện "0".
+    public let weekRated: Int
+    public let monthRated: Int
+    public let monthSessions: Int
     /// Có kỷ lục trong 7 ngày.
     public let hasPR: Bool
     /// `nil` khi hồ sơ chưa tải.
@@ -267,6 +276,8 @@ public enum TrainingCard {
       judged: judged, zone: ReadinessCard.zone(a), heavier: cmp.heavier, percent: cmp.percent,
       weekSessions: week.count, weekVolume: weekVolume, habitVolume: habitVolume,
       weekLoad: SessionLoad.window(week), habitLoad: habitLoad,
+      weekRated: week.filter { SessionLoad.load($0) != nil }.count,
+      monthRated: month.filter { SessionLoad.load($0) != nil }.count, monthSessions: month.count,
       hasPR: week.contains { truthy($0["pr_detected"]) },
       strengthTarget: target, strengthDone: strengthDaysIn(week, today: LocalDate(now, in: tz), in: tz),
       trend: trend, trendMax: trendMax,

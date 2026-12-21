@@ -74,6 +74,12 @@ struct TrainingCardView: View {
         if card.hasPR { prBadge }
         verdict(card)
         compare(card)
+        // Tải chỉ tính buổi có gắng sức tự ghi; kg và biểu đồ tính mọi buổi — nói rõ khi lệch.
+        if card.weekSessions > card.weekRated, card.monthRated > 0 {
+          Text(String(localized: "tc.rated \(card.weekRated) \(card.weekSessions)"))
+            .font(DS.TextStyle.caption)
+            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        }
         if card.showStrength, let target = card.strengthTarget { strength(done: card.strengthDone, target: target) }
         if card.latest.stale {
           Text(String(localized: "tc.stale \(card.latest.age)"))
@@ -129,6 +135,12 @@ struct TrainingCardView: View {
       .overlay(
         RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(tint(card).opacity(0.27), lineWidth: 1))
       .accessibilityElement(children: .combine)
+    } else if card.monthSessions > 0, card.monthRated == 0 {
+      // Có buổi nhưng chưa buổi nào có gắng sức tự ghi: lý do thật là thiếu RPE, không phải
+      // thiếu 4 tuần (Kiệt 20/12, thẻ hiện "Tải 0" cạnh 3 buổi · 4.200 kg).
+      Text(String(localized: "tc.needEffort"))
+        .font(DS.TextStyle.footnote)
+        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
     } else {
       Text(String(localized: "tc.needHistory"))
         .font(DS.TextStyle.footnote)
@@ -150,7 +162,9 @@ struct TrainingCardView: View {
       ? AnyLayout(VStackLayout(alignment: .leading, spacing: DS.Spacing.sm))
       : AnyLayout(HStackLayout(alignment: .top, spacing: DS.Spacing.md))
     return layout {
-      cell(String(localized: "tc.week.loadLabel"), Self.int(card.weekLoad), weekSub, muted: false)
+      cell(
+        String(localized: "tc.week.loadLabel"), card.weekRated > 0 ? Self.int(card.weekLoad) : "—", weekSub,
+        muted: card.weekRated == 0)
       Rectangle().fill(DS.Color.foreground.swiftUI.opacity(0.1))
         .frame(width: stacked ? nil : 1, height: stacked ? 1 : nil)
         .accessibilityHidden(true)

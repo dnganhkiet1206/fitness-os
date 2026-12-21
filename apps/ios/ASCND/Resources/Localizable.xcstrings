@@ -52590,6 +52590,29 @@
         }
       }
     },
+    "tc.needEffort": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can't compare load yet: your recent sessions have no effort (RPE) you reported. Log RPE while training so this card can count it — the kg below still counts every session."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no se puede comparar la carga: tus sesiones recientes no tienen esfuerzo (RPE) registrado por ti. Registra el RPE al entrenar — los kg de abajo cuentan todas las sesiones."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa so được tải: các buổi gần đây chưa có mức gắng sức (RPE) do bạn tự ghi. Ghi RPE khi tập để thẻ tính được — số kg bên dưới vẫn tính mọi buổi."
+          }
+        }
+      }
+    },
     "tc.needHistory": {
       "extractionState": "manual",
       "localizations": {
@@ -52655,6 +52678,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "1 sesión"
+          }
+        }
+      }
+    },
+    "tc.rated %lld %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Load counts %1$lld of %2$lld sessions this week with effort you reported; kg counts every session."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La carga cuenta %1$lld de %2$lld sesiones de esta semana con esfuerzo registrado; los kg cuentan todas."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tải chỉ tính %1$lld/%2$lld buổi tuần này có gắng sức bạn tự ghi; kg tính mọi buổi."
           }
         }
       }
