@@ -8,8 +8,11 @@
 # kiểm bằng các bộ ấy và các ca đột biến của chúng, nhưng chỉ khi ai đó nhớ chạy
 # tay. Một migration mới làm hỏng một policy qua CI xanh.
 #
-# Riêng một tệp để `paths` lọc được: phần lớn các lần đẩy chỉ chạm `native/`,
-# và hai bước dưới đây không có gì để nói về chúng.
+# Riêng một tệp để lọc theo `supabase/` được: phần lớn các lần đẩy chỉ chạm
+# `native/`, và hai bước dưới đây không có gì để nói về chúng. Trên PR, lọc
+# nằm TRONG từng job (ARC-01) vì bốn job này là required check — lọc ở
+# trigger làm PR không chạm `supabase/` vắng check và BLOCKED vĩnh viễn;
+# push vẫn lọc `paths` ở trigger như cũ.
 #
 # ── hai bước, theo thứ tự ──
 #
@@ -22,7 +25,7 @@
 # Không `sudo` cho hai bước: cả hai rẽ theo quyền (root thì hạ sang `postgres`,
 # người dùng thường chạy thẳng), vì `initdb` từ chối chạy dưới root.
 #
-# ── hai job nữa trong cùng tệp, để cùng `paths` lọc `supabase/` ──
+# ── hai job nữa trong cùng tệp, để cùng lọc `supabase/` ──
 #
 # `all-migrations` (AUD-13): hai bộ của job `sql` tách đôi migration —
 # cộng đồng chỉ áp `*_community_*`, lõi áp phần còn lại — nên không bộ nào
@@ -40,8 +43,12 @@ on:
   push:
     branches: ['claude/**', 'native/**', main]
     paths: ['supabase/**', '.github/workflows/sql-community.yml']
+  # ARC-01: KHÔNG lọc paths ở đây nữa. sql/deno/all-migrations/
+  # backup-rehearsal là required check của native/ios-rewrite; lọc ở
+  # trigger làm PR không chạm supabase (vd PR iOS-only) không có bốn
+  # check này và BLOCKED vĩnh viễn. Điều kiện path cũ chuyển vào bước
+  # đầu của từng job (xem dưới). Push vẫn lọc paths như cũ.
   pull_request:
-    paths: ['supabase/**', '.github/workflows/sql-community.yml']
   workflow_dispatch:
 
 # Mỗi commit một lượt (#527, chỉ thị 6093313700): A và E cùng đẩy lên một
@@ -61,24 +68,72 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # ARC-01: job required phải LUÔN báo check. Lọc path ở tầng workflow
+      # (on.pull_request.paths) làm PR không chạm path không có check nào để
+      # branch protection xét -> BLOCKED vĩnh viễn dù CI xanh. Nay workflow
+      # luôn chạy trên PR, bước này xét diff base..head ngay trong job:
+      # không liên quan thì mọi bước nặng bị bỏ qua và job xanh nhanh;
+      # liên quan thì chạy đầy đủ như cũ. Không xét được (fetch/diff hỏng)
+      # thì coi như LIÊN QUAN và chạy đầy đủ — không bao giờ xanh im lặng.
+      # Diff hai đầu base..head (không phải merge-base, để fetch nông 1 lớp):
+      # base đã tiến xa hơn điểm rẽ nhánh thì có thể chạy thừa đầy đủ, không
+      # bao giờ bỏ qua một tệp còn khác nhau giữa base và head.
+      - name: PR có chạm supabase không (ARC-01)
+        id: relevant
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          relevant=true
+          reason="không phải pull_request (push/workflow_dispatch đã qua lọc path ở trigger, hoặc chạy tay thì chạy đầy đủ)"
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            git config --global --add safe.directory "$GITHUB_WORKSPACE" || true
+            changed=$(mktemp)
+            if git fetch --no-tags --depth=1 origin "$BASE_SHA" "$HEAD_SHA" >/dev/null 2>&1 \
+               && git diff --name-only --no-renames "$BASE_SHA" "$HEAD_SHA" > "$changed"; then
+              relevant=false
+              reason="diff của PR không chạm supabase"
+              echo "Tệp PR đổi:"
+              cat "$changed"
+              while IFS= read -r f || [ -n "$f" ]; do
+                case "$f" in
+                  supabase/*|.github/workflows/sql-community.yml) relevant=true; reason="diff của PR chạm supabase/workflow sql" ;;
+                esac
+              done < "$changed"
+            else
+              reason="không fetch/diff được base..head — chạy đầy đủ cho chắc"
+            fi
+          fi
+          echo "relevant=$relevant ($reason)"
+          echo "relevant=$relevant" >> "$GITHUB_OUTPUT"
+          if [ "$relevant" = "false" ]; then
+            echo "Bỏ qua bước nặng: $reason. Job vẫn báo check success (ARC-01) thay vì vắng mặt làm PR BLOCKED." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       - name: PostgreSQL 16
+        if: steps.relevant.outputs.relevant == 'true'
         run: |
           sudo apt-get update
           sudo apt-get install -y postgresql-16
 
       - name: Bộ kịch bản (run.sh)
+        if: steps.relevant.outputs.relevant == 'true'
         run: bash supabase/tests/community/run.sh
 
       - name: Thử ngược (b_reverse.py)
+        if: steps.relevant.outputs.relevant == 'true'
         run: python3 supabase/tests/community/b_reverse.py
 
       # Bảng LÕI (#148, #132): mọi migration không phải Cộng đồng, rồi RLS của
       # MỌI bảng public — bảng mới chưa xếp loại thì đỏ (T0). Bộ riêng, stub
       # riêng — xem `supabase/tests/core/run.sh`.
       - name: Bảng lõi — kịch bản (core/run.sh)
+        if: steps.relevant.outputs.relevant == 'true'
         run: bash supabase/tests/core/run.sh
 
       - name: Bảng lõi — thử ngược (core/reverse.py)
+        if: steps.relevant.outputs.relevant == 'true'
         run: python3 supabase/tests/core/reverse.py
 
   # AUD-13: hai bộ trên tách đôi migration (cộng đồng / lõi) — không bộ nào
@@ -93,12 +148,57 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # ARC-01: job required phải LUÔN báo check. Lọc path ở tầng workflow
+      # (on.pull_request.paths) làm PR không chạm path không có check nào để
+      # branch protection xét -> BLOCKED vĩnh viễn dù CI xanh. Nay workflow
+      # luôn chạy trên PR, bước này xét diff base..head ngay trong job:
+      # không liên quan thì mọi bước nặng bị bỏ qua và job xanh nhanh;
+      # liên quan thì chạy đầy đủ như cũ. Không xét được (fetch/diff hỏng)
+      # thì coi như LIÊN QUAN và chạy đầy đủ — không bao giờ xanh im lặng.
+      # Diff hai đầu base..head (không phải merge-base, để fetch nông 1 lớp):
+      # base đã tiến xa hơn điểm rẽ nhánh thì có thể chạy thừa đầy đủ, không
+      # bao giờ bỏ qua một tệp còn khác nhau giữa base và head.
+      - name: PR có chạm supabase không (ARC-01)
+        id: relevant
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          relevant=true
+          reason="không phải pull_request (push/workflow_dispatch đã qua lọc path ở trigger, hoặc chạy tay thì chạy đầy đủ)"
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            git config --global --add safe.directory "$GITHUB_WORKSPACE" || true
+            changed=$(mktemp)
+            if git fetch --no-tags --depth=1 origin "$BASE_SHA" "$HEAD_SHA" >/dev/null 2>&1 \
+               && git diff --name-only --no-renames "$BASE_SHA" "$HEAD_SHA" > "$changed"; then
+              relevant=false
+              reason="diff của PR không chạm supabase"
+              echo "Tệp PR đổi:"
+              cat "$changed"
+              while IFS= read -r f || [ -n "$f" ]; do
+                case "$f" in
+                  supabase/*|.github/workflows/sql-community.yml) relevant=true; reason="diff của PR chạm supabase/workflow sql" ;;
+                esac
+              done < "$changed"
+            else
+              reason="không fetch/diff được base..head — chạy đầy đủ cho chắc"
+            fi
+          fi
+          echo "relevant=$relevant ($reason)"
+          echo "relevant=$relevant" >> "$GITHUB_OUTPUT"
+          if [ "$relevant" = "false" ]; then
+            echo "Bỏ qua bước nặng: $reason. Job vẫn báo check success (ARC-01) thay vì vắng mặt làm PR BLOCKED." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       - name: PostgreSQL 16
+        if: steps.relevant.outputs.relevant == 'true'
         run: |
           sudo apt-get update
           sudo apt-get install -y postgresql-16
 
       - name: Mọi migration trên một cụm (all-migrations/run.sh)
+        if: steps.relevant.outputs.relevant == 'true'
         run: bash supabase/tests/all-migrations/run.sh
 
   # R2-OPS-07: tệp test Deno duy nhất (`ai-log-parse/parse_test.ts`) không
@@ -112,11 +212,56 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # ARC-01: job required phải LUÔN báo check. Lọc path ở tầng workflow
+      # (on.pull_request.paths) làm PR không chạm path không có check nào để
+      # branch protection xét -> BLOCKED vĩnh viễn dù CI xanh. Nay workflow
+      # luôn chạy trên PR, bước này xét diff base..head ngay trong job:
+      # không liên quan thì mọi bước nặng bị bỏ qua và job xanh nhanh;
+      # liên quan thì chạy đầy đủ như cũ. Không xét được (fetch/diff hỏng)
+      # thì coi như LIÊN QUAN và chạy đầy đủ — không bao giờ xanh im lặng.
+      # Diff hai đầu base..head (không phải merge-base, để fetch nông 1 lớp):
+      # base đã tiến xa hơn điểm rẽ nhánh thì có thể chạy thừa đầy đủ, không
+      # bao giờ bỏ qua một tệp còn khác nhau giữa base và head.
+      - name: PR có chạm supabase không (ARC-01)
+        id: relevant
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          relevant=true
+          reason="không phải pull_request (push/workflow_dispatch đã qua lọc path ở trigger, hoặc chạy tay thì chạy đầy đủ)"
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            git config --global --add safe.directory "$GITHUB_WORKSPACE" || true
+            changed=$(mktemp)
+            if git fetch --no-tags --depth=1 origin "$BASE_SHA" "$HEAD_SHA" >/dev/null 2>&1 \
+               && git diff --name-only --no-renames "$BASE_SHA" "$HEAD_SHA" > "$changed"; then
+              relevant=false
+              reason="diff của PR không chạm supabase"
+              echo "Tệp PR đổi:"
+              cat "$changed"
+              while IFS= read -r f || [ -n "$f" ]; do
+                case "$f" in
+                  supabase/*|.github/workflows/sql-community.yml) relevant=true; reason="diff của PR chạm supabase/workflow sql" ;;
+                esac
+              done < "$changed"
+            else
+              reason="không fetch/diff được base..head — chạy đầy đủ cho chắc"
+            fi
+          fi
+          echo "relevant=$relevant ($reason)"
+          echo "relevant=$relevant" >> "$GITHUB_OUTPUT"
+          if [ "$relevant" = "false" ]; then
+            echo "Bỏ qua bước nặng: $reason. Job vẫn báo check success (ARC-01) thay vì vắng mặt làm PR BLOCKED." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       - uses: denoland/setup-deno@v2
+        if: steps.relevant.outputs.relevant == 'true'
         with:
           deno-version: v2.9.8
 
       - name: Deno test (supabase/functions)
+        if: steps.relevant.outputs.relevant == 'true'
         run: deno test --allow-env=ASCND_AI_URL,ASCND_AI_KEY,ASCND_AI_MODEL,ASCND_AI_VISION_MODEL,ASCND_AI_REASONING_EFFORT,ASCND_AI_TIMEOUT_MS,ASCND_AI_PROVIDER_ID,ASCND_AI_PROVIDER_ID_2,ASCND_AI_PROVIDER_ID_3,ASCND_AI_URL_2,ASCND_AI_KEY_2,ASCND_AI_MODEL_2,ASCND_AI_VISION_MODEL_2,ASCND_AI_URL_3,ASCND_AI_KEY_3,ASCND_AI_MODEL_3,ASCND_AI_VISION_MODEL_3 supabase/functions/
 
   # Phase 0A-1: synthetic backup/restore rehearsal (no production data or
@@ -129,10 +274,55 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # ARC-01: job required phải LUÔN báo check. Lọc path ở tầng workflow
+      # (on.pull_request.paths) làm PR không chạm path không có check nào để
+      # branch protection xét -> BLOCKED vĩnh viễn dù CI xanh. Nay workflow
+      # luôn chạy trên PR, bước này xét diff base..head ngay trong job:
+      # không liên quan thì mọi bước nặng bị bỏ qua và job xanh nhanh;
+      # liên quan thì chạy đầy đủ như cũ. Không xét được (fetch/diff hỏng)
+      # thì coi như LIÊN QUAN và chạy đầy đủ — không bao giờ xanh im lặng.
+      # Diff hai đầu base..head (không phải merge-base, để fetch nông 1 lớp):
+      # base đã tiến xa hơn điểm rẽ nhánh thì có thể chạy thừa đầy đủ, không
+      # bao giờ bỏ qua một tệp còn khác nhau giữa base và head.
+      - name: PR có chạm supabase không (ARC-01)
+        id: relevant
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          relevant=true
+          reason="không phải pull_request (push/workflow_dispatch đã qua lọc path ở trigger, hoặc chạy tay thì chạy đầy đủ)"
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            git config --global --add safe.directory "$GITHUB_WORKSPACE" || true
+            changed=$(mktemp)
+            if git fetch --no-tags --depth=1 origin "$BASE_SHA" "$HEAD_SHA" >/dev/null 2>&1 \
+               && git diff --name-only --no-renames "$BASE_SHA" "$HEAD_SHA" > "$changed"; then
+              relevant=false
+              reason="diff của PR không chạm supabase"
+              echo "Tệp PR đổi:"
+              cat "$changed"
+              while IFS= read -r f || [ -n "$f" ]; do
+                case "$f" in
+                  supabase/*|.github/workflows/sql-community.yml) relevant=true; reason="diff của PR chạm supabase/workflow sql" ;;
+                esac
+              done < "$changed"
+            else
+              reason="không fetch/diff được base..head — chạy đầy đủ cho chắc"
+            fi
+          fi
+          echo "relevant=$relevant ($reason)"
+          echo "relevant=$relevant" >> "$GITHUB_OUTPUT"
+          if [ "$relevant" = "false" ]; then
+            echo "Bỏ qua bước nặng: $reason. Job vẫn báo check success (ARC-01) thay vì vắng mặt làm PR BLOCKED." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       - name: PostgreSQL 16
+        if: steps.relevant.outputs.relevant == 'true'
         run: |
           sudo apt-get update
           sudo apt-get install -y postgresql-16
 
       - name: Synthetic backup/restore rehearsal
+        if: steps.relevant.outputs.relevant == 'true'
         run: bash supabase/backup/synthetic_rehearsal.sh
