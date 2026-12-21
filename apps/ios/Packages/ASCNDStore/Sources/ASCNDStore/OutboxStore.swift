@@ -38,7 +38,11 @@ public final class OutboxStore: Sendable {
     self.init(try ASCNDDatabase())
   }
 
-  /// Nạp hàng đợi theo đúng thứ tự đã ghi.
+  /// Nạp hàng đợi theo thứ tự TẠO (`createdAt`, cùng mili giây thì thứ tự
+  /// ghi `seq`): bản ghi `dead` được gửi lại (`retryDead`) chèn lại vào
+  /// bảng với `seq` mới ở CUỐI bảng, nên chỉ theo `seq` thì mở lại app nó
+  /// tụt sau mọi hàng tạo sau nó — làn tuần tự sai thứ tự. `createdAt` là
+  /// lúc bản ghi được tạo, đúng thứ tự làn phải gửi.
   ///
   /// Giải mã TỪNG hàng: hàng không giải mã được (bản app mới hơn ghi rồi người
   /// dùng quay về bản cũ, hay một lỗi ghi) bị bỏ qua chứ không làm hỏng cả lần
@@ -49,8 +53,12 @@ public final class OutboxStore: Sendable {
   /// nó; bản app đọc được nó sẽ gửi nó. `undecodableIds()` liệt kê chúng.
   public func load() throws -> Outbox {
     try db.read { db in
-      Outbox(
-        pending: try Self.rows(db, "SELECT id, entry FROM outbox ORDER BY seq", as: OutboxEntry.self).decoded,
+      let pending = try Self.rows(db, "SELECT id, entry FROM outbox ORDER BY seq", as: OutboxEntry.self).decoded
+      return Outbox(
+        // Sắp ổn định: cùng `createdAt` giữ nguyên thứ tự `seq` đã nạp.
+        pending: pending.enumerated()
+          .sorted { ($0.element.createdAt, $0.offset) < ($1.element.createdAt, $1.offset) }
+          .map(\.element),
         dead: try Self.rows(db, "SELECT id, dead FROM outbox_dead ORDER BY seq", as: DeadEntry.self).decoded)
     }
   }

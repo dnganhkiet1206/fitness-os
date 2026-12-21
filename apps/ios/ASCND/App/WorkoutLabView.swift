@@ -299,7 +299,7 @@ private struct LabWorkout: View {
         if let u = services.sync.unsaved {
           LabRow(label: "Outbox unsaved", value: u.message).foregroundStyle(.red)
         }
-        ForEach(services.sync.outbox.dead, id: \.entry.id) { d in
+        ForEach(services.sync.outbox.dead(for: services.sync.signedInUser), id: \.entry.id) { d in
           HStack {
             LabRow(label: "dead \(d.reason)", value: "\(d.entry.id.prefix(8)) \(d.failure.map { "\($0)" } ?? "")")
               .foregroundStyle(.red)

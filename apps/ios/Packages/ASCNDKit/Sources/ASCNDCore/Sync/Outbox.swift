@@ -200,10 +200,12 @@ public struct Outbox: Sendable, Hashable, Codable {
   /// GIỮ NGUYÊN `id` — idempotency key, server bỏ trùng nên gửi lại vô hại
   /// (`RemoteWriter`). Không cần nhập lại bằng tay: bản ghi vẫn còn nguyên.
   ///
-  /// Về ĐẦU làn của chủ nó: bản ghi này tạo trước mọi hàng đang chờ của cùng
-  /// người (nó rời làn trước chúng), nên gửi trước chúng — giữ thứ tự tạo của
-  /// làn tuần tự (`next`). Trả về `false` khi không có bản ghi `dead` nào
-  /// mang `id` ấy.
+  /// Về đúng chỗ theo THỨ TỰ TẠO trong làn của chủ nó: trước hàng đang chờ
+  /// đầu tiên của cùng người mà tạo SAU nó. Thường đó là đầu làn (nó rời làn
+  /// trước các hàng ấy), nhưng khi nhiều bản ghi `dead` được đưa về liên tiếp
+  /// (mở app hồi sinh buổi thiếu cột, `reviveMissingColumnWrites`) thì chèn
+  /// đầu làn từng cái một sẽ ĐẢO thứ tự tạo của chúng. Trả về `false` khi
+  /// không có bản ghi `dead` nào mang `id` ấy.
   @discardableResult
   public mutating func retryDead(id: String) -> Bool {
     guard let i = dead.firstIndex(where: { $0.entry.id == id }) else { return false }
@@ -214,8 +216,10 @@ public struct Outbox: Sendable, Hashable, Codable {
     entry.history = FailureHistory()
     entry.notBefore = nil
     entry.needsNetwork = false
-    if let j = pending.firstIndex(where: { $0.userId == entry.userId }) {
+    if let j = pending.firstIndex(where: { $0.userId == entry.userId && $0.createdAt > entry.createdAt }) {
       pending.insert(entry, at: j)
+    } else if let j = pending.lastIndex(where: { $0.userId == entry.userId }) {
+      pending.insert(entry, at: j + 1)
     } else {
       pending.append(entry)
     }
