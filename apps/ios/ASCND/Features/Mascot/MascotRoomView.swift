@@ -126,6 +126,11 @@ struct MascotRoomView: View {
         // soát phòng ngủ: ép giờ ngủ mà không chờ tới đêm
         .task {
           if ProcessInfo.processInfo.arguments.contains("-koaForceSleep") { devEmotion = .sleep }
+          // `-koaLateSleep`: giờ ngủ tới 1,2 giây sau khi mở phòng, như dữ liệu (giờ ngủ trong hồ sơ) về chậm
+          if ProcessInfo.processInfo.arguments.contains("-koaLateSleep") {
+            try? await Task.sleep(for: .seconds(1.2))
+            devEmotion = .sleep
+          }
           // `-koaEmotion coat`: ép một cảm xúc để chụp, như thanh thử DEBUG — giữ dáng và bộ đồ của cảm xúc
           // (vd. áo ấm KOA-T29); nét mặt vẫn do đạo diễn đổi khi Koa đứng yên / nói (Devin #1008), nên
           // không dùng cờ này để chụp đúng một nét mặt.
@@ -1357,6 +1362,11 @@ struct MascotStage: View {
   /// Mở phòng giữa giờ ngủ (21/12, video Kiệt): Koa nằm sẵn — phòng ngủ hiện ngay, không lia máy quay từ phòng
   /// gym, không cảnh "đi tới, nhảy lên giường" (cảnh ấy chỉ khi Koa tự đi ngủ lúc phòng đang mở).
   @State private var openedAsleep = false
+  /// Lúc sân khấu vừa hiện. Cảm xúc ngủ đọc từ dữ liệu tải sau (giờ ngủ trong hồ sơ, lịch trong ngày): vào `sleep`
+  /// trong `openGrace` giây đầu vẫn tính là mở phòng lúc Koa đã ngủ (21/12, Kiệt: thi thoảng vẫn thấy phòng gym ở
+  /// khung chưa phóng rồi lia sang phòng ngủ).
+  @State private var openedAt = Date.distantPast
+  private static let openGrace = 3.0
   @Environment(\.colorScheme) private var scheme
   @Environment(\.locale) private var locale
   /// Ngôn ngữ của chữ vẽ trên tranh trong phòng.
@@ -1536,6 +1546,8 @@ struct MascotStage: View {
           var t = Transaction()
           t.disablesAnimations = true
           // cả phần phòng cao ở trên (`StudioTallRoom` đọc `lens`) cũng không lia
+          // khung gốc như lúc Koa tự sang phòng ngủ: dậy rồi, Koa của cảnh dậy khớp cỡ với phòng gym
+          director.restCamera()
           withTransaction(t) {
             lens?.instant = true
             lens?.bedroom = true
@@ -1622,15 +1634,16 @@ struct MascotStage: View {
     .onChange(of: companion, initial: true) { _, facts in
       if walks, !benchMode { director.sync(facts, userId: userId) }
       // mở phòng giữa giờ ngủ: Koa đã nằm sẵn, không đi lại từ đầu
-      if walks, !seenBed, emotion == .sleep {
-        openedAsleep = true
-        director.place(KoaRoomMap.door)
-      }
+      if !seenBed { openAsleep() }
       seenBed = true
       settle()
     }
     // theo cảm xúc, không theo `canWalk`: từ dáng ngồi khác sang ngủ thì `canWalk` không đổi
-    .onChange(of: emotion) { settle() }
+    .onChange(of: emotion) {
+      // dữ liệu về chậm hơn lúc mở phòng: vẫn là "mở ra đã ngủ", không phải Koa tự đi ngủ
+      if Date.now.timeIntervalSince(openedAt) < Self.openGrace { openAsleep() }
+      settle()
+    }
     .onChange(of: bedtimeHeld) { settle() }
     .task(id: emotion == .sleep) {
       if emotion == .sleep {
@@ -1641,6 +1654,7 @@ struct MascotStage: View {
       if !Task.isCancelled { bedtimeHeld = false }
     }
     .onAppear {
+      openedAt = .now
       openVisit()
       arrive()
     }
@@ -1668,6 +1682,13 @@ struct MascotStage: View {
         GeometryReader { g in boardButton(g.size.width, action: onBoard) }
       }
     }
+  }
+
+  /// Mở phòng lúc Koa đã ngủ: đặt Koa ở cửa phòng ngủ, `onChange(of: inBedroom)` hiện phòng ngủ ngay (không lia).
+  private func openAsleep() {
+    guard walks, emotion == .sleep, !bedShown, !openedAsleep else { return }
+    openedAsleep = true
+    director.place(KoaRoomMap.door)
   }
 
   /// Tới giờ ngồi: Koa tự đi về bục. Giảm chuyển động thì đứng ngay ở đó, không đi.
