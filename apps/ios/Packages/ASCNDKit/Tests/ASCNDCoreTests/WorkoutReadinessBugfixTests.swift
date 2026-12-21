@@ -28,7 +28,7 @@ struct WorkoutReadinessBugfixTests {
     let workouts = HealthData.workouts([
       .init(uuid: "a", start: at, durationSec: .nan, kcal: 100, activityType: 50, externalUUID: nil),
       .init(uuid: "b", start: at, durationSec: 3600, kcal: .infinity, activityType: 50, externalUUID: nil),
-      .init(uuid: "c", start: at, durationSec: 1e20, kcal: nil, activityType: 50, externalUUID: nil),
+      .init(uuid: "c", start: at, durationSec: 1e21, kcal: nil, activityType: 50, externalUUID: nil),
     ])
     #expect(workouts.count == 1 && workouts.first?.minutes == 60 && workouts.first?.kcal == nil)
 

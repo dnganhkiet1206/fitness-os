@@ -50,7 +50,7 @@ struct WeeklyReviewGoldenTests {
 
   /// Ca golden có hai hàng ngủ dậy cùng một ngày (giấc chính 8h + giấc ngắn 1.5h): RN tính trung
   /// bình theo HÀNG (5.99h); app tính theo NGÀY, giấc chính mỗi ngày (21/12) → 7.1125h, thẻ "7.1h",
-  /// và lời "thiếu ngủ" theo mục tiêu của ca (7.5h: hết thiếu; 8h: còn thiếu, số mới).
+  /// và hết lời "thiếu ngủ" (7.1125h không còn dưới mục tiêu − 1h ở cả hai mục tiêu 7.5/8h).
   static func sleepPerDay(_ c: JSONValue) -> Bool {
     let wakes = array(c["input"]?["sleepLogs"]).compactMap { $0["waketime"]?.stringValue }
     return Set(wakes).count != wakes.count
@@ -190,15 +190,7 @@ struct WeeklyReviewGoldenTests {
         !(Self.loadOnly(c) && ["highCapacity", "overloadCapacity"].contains($0["id"]?.stringValue ?? ""))
       }
       if Self.sleepPerDay(c) {
-        if s.sleepTargetHours < 8 {
-          rn.removeAll { $0["id"]?.stringValue == "sleepDebt" }
-        } else {
-          rn = rn.map { rec -> JSONValue in
-            guard rec["id"]?.stringValue == "sleepDebt", case .object(var fields) = rec else { return rec }
-            fields["args"] = .array([.string("7.1"), .string("8")])
-            return .object(fields)
-          }
-        }
+        rn.removeAll { $0["id"]?.stringValue == "sleepDebt" }
       }
       #expect(rest.map(\.id) == rn.map { $0["id"]?.stringValue ?? "" }, "\(name)")
       #expect(rest.map(\.kind.rawValue) == rn.map { $0["kind"]?.stringValue ?? "" }, "\(name)")

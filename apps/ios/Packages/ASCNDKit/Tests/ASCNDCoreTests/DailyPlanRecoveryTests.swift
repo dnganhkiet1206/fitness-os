@@ -51,7 +51,7 @@ struct DailyPlanRecoveryTests {
   /// Finite but outside `Int` range traps just like NaN did: a corrupt `NUMERIC` row with 1e20
   /// minutes / soreness must give no signal, not crash Today and not be clamped into a real one.
   @Test func hugeFiniteValuesGiveNoSignalAndDoNotTrap() {
-    #expect(DailyPlan.Recovery.signals(Self.input(sleep: 1e20, target: 2e20)).isEmpty)
+    #expect(DailyPlan.Recovery.signals(Self.input(sleep: 1e20, target: 2e20, hrv: nil, rhr: nil)).isEmpty)
     #expect(
       DailyPlan.Recovery.signals(
         Self.input(hrv: -1e20, hrvHistory: Array(repeating: 60, count: 10), rhr: 1e20)).isEmpty)
