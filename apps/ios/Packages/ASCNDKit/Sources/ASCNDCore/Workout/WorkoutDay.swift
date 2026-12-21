@@ -144,6 +144,18 @@ public struct DayProgress: Sendable, Hashable, Codable {
   ///
   /// Bài người dùng bỏ khỏi buổi hôm nay (Kiệt 16/12). Không sửa mẫu tập.
   public var removed: [String] = []
+  /// Row keys hidden because their exercise was swapped mid-session (WRK-03):
+  /// only the sets not done yet — done sets stay under the original exercise.
+  ///
+  /// Hàng bị ẩn vì bài bị thay giữa buổi (WRK-03): chỉ phần chưa tập; set đã
+  /// xong ở lại dưới tên bài cũ, lịch sử không bị viết lại.
+  public var replacedRows: [String] = []
+  /// Group keys of exercises swapped out mid-session (WRK-03), so a finished
+  /// session records them as replaced, not removed/not done.
+  ///
+  /// Khoá bài đã bị thay giữa buổi (WRK-03) — buổi chốt ghi "replaced",
+  /// không lẫn với bỏ bài / không tập.
+  public var replacedGroups: [String] = []
   /// Ghi chú theo set (Kiệt 16/12), khoá hàng → chữ. Đi vào `note` của set khi ghi.
   public var note: [String: String] = [:]
   /// Các lần hạ tạ sau set chính (drop set), khoá hàng → danh sách theo thứ tự.
@@ -183,6 +195,8 @@ public struct DayProgress: Sendable, Hashable, Codable {
     warmup = (try? c.decodeIfPresent([String: Bool].self, forKey: .warmup)) ?? [:]
     order = (try? c.decodeIfPresent([String].self, forKey: .order)) ?? []
     removed = (try? c.decodeIfPresent([String].self, forKey: .removed)) ?? []
+    replacedRows = (try? c.decodeIfPresent([String].self, forKey: .replacedRows)) ?? []
+    replacedGroups = (try? c.decodeIfPresent([String].self, forKey: .replacedGroups)) ?? []
     note = (try? c.decodeIfPresent([String: String].self, forKey: .note)) ?? [:]
     drops = (try? c.decodeIfPresent([String: [DropEntry]].self, forKey: .drops)) ?? [:]
     fst7 = (try? c.decodeIfPresent([String].self, forKey: .fst7)) ?? []
