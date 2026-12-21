@@ -1,0 +1,118 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Koa — duyệt tủ đồ 21/12</title><style>
+body{margin:0;background:#121315;color:#EDEAE4;font:15px/1.45 -apple-system,system-ui,sans-serif;padding:28px}
+h1{font-size:26px;margin:0 0 4px}h2{margin:34px 0 12px;font-size:19px}.sub{color:#A9A49B;max-width:900px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+.c{background:#1C1D20;border-radius:14px;padding:8px;border:2px solid transparent}.c img{width:100%;border-radius:10px;display:block;background:#1e1e1e}
+.t{font-weight:600;margin:6px 2px 2px}.n{color:#A9A49B;font-size:12.5px;margin:2px}.b{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;color:#111;margin:2px}
+.shots{display:flex;gap:16px;flex-wrap:wrap}.shots figure{margin:0;width:300px}.shots img{width:100%;border-radius:14px}figcaption{color:#A9A49B;font-size:13px;margin-top:6px}
+.sum{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}.sum span{padding:6px 12px;border-radius:10px;background:#1C1D20}
+ul{max-width:900px}li{margin:6px 0}
+</style></head><body>
+<h1>Koa — duyệt tủ đồ (21/12/2026)</h1>
+<p class="sub">Mọi ảnh vẽ bằng <b>bộ vẽ thật của app</b> (simulator, tư thế đứng, hạng giữa). Tiêu chí: đọc ra ngay ở cỡ nhỏ, hợp vai "bạn tập / HLV", tông ASCND (đen mờ · cam ember · vàng champagne), không che mắt / tai Koa. Món "THAY" giữ nguyên mã món nên ai đã mua vẫn còn, không cần migration.</p>
+<div class="sum"><span style="border-left:4px solid #2BB673">GIỮ: 24</span> <span style="border-left:4px solid #E5484D">BỎ: 37</span> <span style="border-left:4px solid #F2762E">THAY: 4</span> <span style="border-left:4px solid #8B7CF6">GIỮ · MÙA: 4</span> <span style="border-left:4px solid #3FA9E5">THÊM VÀO SHOP: 1</span></div>
+<h2>Món mới đề xuất (mock — chờ duyệt)</h2><div class="grid">
+<div class="c" style="border-color:#3FA9E5"><img src="img/hand_shaker_idle_b3.jpg"><div class="t">Bình lắc ASCND</div><div class="n">thay Bình nước</div></div>
+<div class="c" style="border-color:#3FA9E5"><img src="img/hand_kettle_idle_b3.jpg"><div class="t">Tạ ấm</div><div class="n">thay Khăn tập</div></div>
+<div class="c" style="border-color:#3FA9E5"><img src="img/hand_watch_idle_b3.jpg"><div class="t">Đồng hồ bấm giờ</div><div class="n">thay Dây nhảy</div></div>
+<div class="c" style="border-color:#3FA9E5"><img src="img/back_champcape_idle_b3.jpg"><div class="t">Áo choàng Vô địch</div><div class="n">thay Cánh Rồng</div></div>
+<div class="c" style="border-color:#3FA9E5"><img src="img/hand_kettle_dress_b5.jpg"><div class="t">Tạ ấm · hạng cao</div><div class="n">cầm ở tư thế khác</div></div>
+<div class="c" style="border-color:#3FA9E5"><img src="img/back_champcape_dress_b5.jpg"><div class="t">Áo choàng · hạng cao</div><div class="n"></div></div>
+</div>
+<h2>Cầm tay</h2><div class="grid">
+<div class="c" style="border-color:#2BB67340"><img src="img/hand_dumbbell_idle_b3.jpg"><span class="b" style="background:#2BB673">GIỮ</span><div class="t">Tạ tay</div><div class="n">Đúng chất gym, đọc rõ.</div></div>
+<div class="c" style="border-color:#2BB67340"><img src="img/hand_trophy_idle_b3.jpg"><span class="b" style="background:#2BB673">GIỮ</span><div class="t">Cúp vàng</div><div class="n">Phần thưởng hạng 10, có ý nghĩa.</div></div>
+<div class="c" style="border-color:#F2762E40"><img src="img/hand_bottle_idle_b3.jpg"><span class="b" style="background:#F2762E">THAY</span><div class="t">Bình nước</div><div class="n">Bình xanh nhỏ, giống chai nước khoáng → vẽ lại thành <b>bình lắc ASCND</b> (giữ mã món, ai đã mua vẫn còn).</div></div>
+<div class="c" style="border-color:#F2762E40"><img src="img/hand_towel_idle_b3.jpg"><span class="b" style="background:#F2762E">THAY</span><div class="t">Khăn tập</div><div class="n">Nhìn như đôi dép → thay bằng <b>tạ ấm</b> (giữ mã món).</div></div>
+<div class="c" style="border-color:#F2762E40"><img src="img/hand_rope_idle_b3.jpg"><span class="b" style="background:#F2762E">THAY</span><div class="t">Dây nhảy</div><div class="n">Dây đen thõng như dây sạc → thay bằng <b>đồng hồ bấm giờ</b> (giữ mã món).</div></div>
+<div class="c" style="border-color:#E5484D40"><img src="img/hand_candy_idle_b3.jpg"><span class="b" style="background:#E5484D">BỎ</span><div class="t">Kẹo gậy</div><div class="n">Không bán; đồ trang trí rẻ, lệch tông.</div></div>
+<div class="c" style="border-color:#E5484D40"><img src="img/hand_lantern_idle_b3.jpg"><span class="b" style="background:#E5484D">BỎ</span><div class="t">Lồng đèn</div><div class="n">Không bán; lơ lửng dưới tay.</div></div>
+<div class="c" style="border-color:#E5484D40"><img src="img/hand_broom_idle_b3.jpg"><span class="b" style="background:#E5484D">BỎ</span><div class="t">Chổi phù thuỷ</div><div class="n">Không bán; lệch chủ đề.</div></div>
+<div class="c" style="border-color:#E5484D40"><img src="img/hand_redenv_idle_b3.jpg"><span class="b" style="background:#E5484D">BỎ</span><div class="t">Bao lì xì</div><div class="n">Không bán; quá nhỏ.</div></div>
+<div class="c" style="border-color:#E5484D40"><img src="img/hand_sparkler_idle_b3.jpg"><span class="b" style="background:#E5484D">BỎ</span><div class="t">Que pháo hoa</div><div class="n">Không bán; nhiễu ở cỡ nhỏ.</div></div>
+</div>
+<h2>Đầu</h2><div class="grid">
+<div class="c" style="border-color:#2BB67340"><img src="img/head_band_idle_b3.jpg"><span class="b" style="background:#2BB673">GIỮ</span><div class="t">Băng đô</div><div class="n"></div></div>
+<div class="c" style="border-color:#2BB67340"><img src="img/head_cap_idle_b3.jpg"><span class="b" style="background:#2BB673">GIỮ</span><div class="t">Nón lưỡi trai</div><div class="n"></div></div>
+<div class="c" style="border-color:#2BB67340"><img src="img/head_beanie_idle_b3.jpg"><span class="b" style="background:#2BB673">GIỮ</span><div class="t">Nón len</div><div class="n"></div></div>
+<div class="c" style="border-color:#2BB67340"><img src="img/head_phones_idle_b3.jpg"><span class="b" style="background:#2BB673">GIỮ</span><div class="t">Tai nghe</div><div class="n">Hợp chạy bộ / tập.</div></div>
+<div class="c" style="border-color:#8B7CF640"><img src="img/head_santa_idle_b3.jpg"><span class="b" style="background:#8B7CF6">GIỮ · MÙA</span><div class="t">Nón Noel</div><div class="n">Giữ cho mùa Noel.</div></div>
+<div class="c" style="border-color:#8B7CF640"><img src="img/head_khanxep_idle_b3.jpg"><span class="b" style="background:#8B7CF6">GIỮ · MÙA</span><div class="t">Khăn xếp</div><div class="n">Giữ cho Tết.</div></div>
+<div class="c" style="border-color:#E5484D40"><img src="img/head_witch_idle_b3.jpg"><span class="b" style="background:#E5484D">BỎ</span><div class="t">Nón phù thuỷ</div><div class="n">Halloween ít hợp người dùng VN, rẻ tiền.</div></div>
+<div class="c" style="border-color:#E5484D40"><img src="img/head_pumpkin_idle_b3.jpg"><span class="b" style="background:#E5484D">BỎ</span><div class="t">Nón bí ngô</div><div class="n">Không bán; rẻ tiền.</div></div>
+<div class="c" style="border-color:#E5484D40"><img src="img/head_antler_idle_b3.jpg"><span class="b" style="background:#E5484D">BỎ</span><div class="t">Sừng tuần lộc</div><div class="n">Không bán.</div></div>
+<div class="c" style="border-color:#E5484D40"><img src="img/head_lion_idle_b3.jpg"><span class="b" style="background:#E5484D">BỎ</span><div class="t">Đầu lân</div><div class="n">Không bán; che tai Koa.</div></div>
+</div>
+<h2>Mặt</h2><div class="grid">
+<div class="c" style="border-color:#2BB67340"><img src="img/face_shades_idle_b3.jpg"><span class="b" style="background:#2BB673">GIỮ</span><div class="t">Kính đen</div><div class="n"></div></div>
+<div class="c" style="border-color:#2BB67340"><img src="img/face_goggles_idle_b3.jpg"><span class="b" style="background:#2BB673">GIỮ</span><div class="t">Kính bơi</div><div class="n">Giữ (bơi là môn tập).</div></div>
+<div class="c" style="border-color:#E5484D40"><img src="img/face_mask_idle_b3.jpg"><span class="b" style="background:#E5484D">BỎ</span><div class="t">Khẩu trang</div><div class="n">Gợi y tế / ốm, sai thông điệp app sức khoẻ.</div></div>
+<div class="c" style="border-color:#E5484D40"><img src="img/face_heart_idle_b3.jpg"><span class="b" style="background:#E5484D">BỎ</span><div class="t">Kính trái tim</div><div class="n">Đồ chơi rẻ tiền.</div></div>
+<div class="c" style="border-color:#E5484D40"><img src="img/face_vr_idle_b3.jpg"><span class="b" style="background:#E5484D">BỎ</span><div class="t">Kính VR</div><div class="n">Che mất mắt Koa — mất nhận diện.</div></div>
+<div class="c" style="border-color:#E5484D40"><img src="img/face_eyepatch_idle_b3.jpg"><span class="b" style="background:#E5484D">BỎ</span><div class="t">Bịt mắt</div><div class="n">Không bán.</div></div>
+<div class="c" style="border-color:#E5484D40"><img src="img/face_beard_idle_b3.jpg"><span class="b" style="background:#E5484D">BỎ</span><div class="t">Râu</div><div class="n">Không bán.</div></div>
+<div class="c" style="border-color:#E5484D40"><img src="img/face_tuong_idle_b3.jpg"><span class="b" style="background:#E5484D">BỎ</span><div class="t">Mặt nạ tuồng</div><div class="n">Không bán.</div></div>
+<div class="c" style="border-color:#E5484D40"><img src="img/face_nosestrip_idle_b3.jpg"><span class="b" style="background:#E5484D">BỎ</span><div class="t">Miếng dán mũi</div><div class="n">Không bán; khó đọc.</div></div>
+<div class="c" style="border-color:#E5484D40"><img src="img/face_dragon_idle_b3.jpg"><span class="b" style="background:#E5484D">BỎ</span><div class="t">Kính rồng</div><div class="n">Không bán.</div></div>
+</div>
+<h2>Áo</h2><div class="grid">
+<div class="c" style="border-color:#2BB67340"><img src="img/top_tank_idle_b3.jpg"><span class="b" style="background:#2BB673">GIỮ</span><div class="t">Tank top</div><div class="n"></div></div>
+<div class="c" style="border-color:#2BB67340"><img src="img/top_tee_idle_b3.jpg"><span class="b" style="background:#2BB673">GIỮ</span><div class="t">Áo thun ASCND</div><div class="n"></div></div>
+<div class="c" style="border-color:#2BB67340"><img src="img/top_hoodie_idle_b3.jpg"><span class="b" style="background:#2BB673">GIỮ</span><div class="t">Hoodie</div><div class="n"></div></div>
+<div class="c" style="border-color:#2BB67340"><img src="img/top_jersey_idle_b3.jpg"><span class="b" style="background:#2BB673">GIỮ</span><div class="t">Áo bóng đá</div><div class="n"></div></div>
+<div class="c" style="border-color:#3FA9E540"><img src="img/top_windbreak_idle_b3.jpg"><span class="b" style="background:#3FA9E5">THÊM VÀO SHOP</span><div class="t">Áo gió</div><div class="n">Đã vẽ sẵn, đẹp, nhưng chưa bán → đưa vào cửa hàng.</div></div>
+<div class="c" style="border-color:#8B7CF640"><img src="img/top_xmas_idle_b3.jpg"><span class="b" style="background:#8B7CF6">GIỮ · MÙA</span><div class="t">Áo len Noel</div><div class="n"></div></div>
+<div class="c" style="border-color:#8B7CF640"><img src="img/top_aodai_idle_b3.jpg"><span class="b" style="background:#8B7CF6">GIỮ · MÙA</span><div class="t">Áo dài</div><div class="n">Tết.</div></div>
+<div class="c" style="border-color:#E5484D40"><img src="img/top_ghost_idle_b3.jpg"><span class="b" style="background:#E5484D">BỎ</span><div class="t">Áo choàng ma</div><div class="n">Tấm ga trắng, rẻ tiền.</div></div>
+<div class="c" style="border-color:#E5484D40"><img src="img/top_armor_idle_b3.jpg"><span class="b" style="background:#E5484D">BỎ</span><div class="t">Giáp hiệp sĩ</div><div class="n">Không bán; lệch chủ đề.</div></div>
+<div class="c" style="border-color:#E5484D40"><img src="img/top_lion_idle_b3.jpg"><span class="b" style="background:#E5484D">BỎ</span><div class="t">Áo lân</div><div class="n">Không bán.</div></div>
+</div>
+<h2>Quần</h2><div class="grid">
+<div class="c" style="border-color:#2BB67340"><img src="img/bottom_short_idle_b3.jpg"><span class="b" style="background:#2BB673">GIỮ</span><div class="t">Quần short</div><div class="n"></div></div>
+<div class="c" style="border-color:#2BB67340"><img src="img/bottom_jogger_idle_b3.jpg"><span class="b" style="background:#2BB673">GIỮ</span><div class="t">Jogger</div><div class="n"></div></div>
+<div class="c" style="border-color:#2BB67340"><img src="img/bottom_legging_idle_b3.jpg"><span class="b" style="background:#2BB673">GIỮ</span><div class="t">Legging</div><div class="n"></div></div>
+<div class="c" style="border-color:#2BB67340"><img src="img/bottom_camo_idle_b3.jpg"><span class="b" style="background:#2BB673">GIỮ</span><div class="t">Rằn ri</div><div class="n"></div></div>
+<div class="c" style="border-color:#E5484D40"><img src="img/bottom_flame_idle_b3.jpg"><span class="b" style="background:#E5484D">BỎ</span><div class="t">Quần lửa</div><div class="n">Không bán.</div></div>
+<div class="c" style="border-color:#E5484D40"><img src="img/bottom_tutu_idle_b3.jpg"><span class="b" style="background:#E5484D">BỎ</span><div class="t">Váy tutu</div><div class="n">Không bán.</div></div>
+<div class="c" style="border-color:#E5484D40"><img src="img/bottom_swim_idle_b3.jpg"><span class="b" style="background:#E5484D">BỎ</span><div class="t">Quần bơi</div><div class="n">Không bán.</div></div>
+<div class="c" style="border-color:#E5484D40"><img src="img/bottom_ghostpants_idle_b3.jpg"><span class="b" style="background:#E5484D">BỎ</span><div class="t">Quần ma</div><div class="n">Không bán.</div></div>
+<div class="c" style="border-color:#E5484D40"><img src="img/bottom_tetpants_idle_b3.jpg"><span class="b" style="background:#E5484D">BỎ</span><div class="t">Quần Tết</div><div class="n">Không bán.</div></div>
+<div class="c" style="border-color:#E5484D40"><img src="img/bottom_xmaspants_idle_b3.jpg"><span class="b" style="background:#E5484D">BỎ</span><div class="t">Quần Noel</div><div class="n">Không bán.</div></div>
+</div>
+<h2>Giày</h2><div class="grid">
+<div class="c" style="border-color:#2BB67340"><img src="img/shoes_sneaker_idle_b3.jpg"><span class="b" style="background:#2BB673">GIỮ</span><div class="t">Sneaker</div><div class="n"></div></div>
+<div class="c" style="border-color:#2BB67340"><img src="img/shoes_runner_idle_b3.jpg"><span class="b" style="background:#2BB673">GIỮ</span><div class="t">Giày chạy</div><div class="n"></div></div>
+<div class="c" style="border-color:#2BB67340"><img src="img/shoes_glow_idle_b3.jpg"><span class="b" style="background:#2BB673">GIỮ</span><div class="t">Giày phát sáng</div><div class="n"></div></div>
+<div class="c" style="border-color:#2BB67340"><img src="img/shoes_wing_idle_b3.jpg"><span class="b" style="background:#2BB673">GIỮ</span><div class="t">Giày có cánh</div><div class="n">Giữ tạm (huyền thoại); có thể đổi sang đen–vàng sau.</div></div>
+<div class="c" style="border-color:#2BB67340"><img src="img/shoes_boot_idle_b3.jpg"><span class="b" style="background:#2BB673">GIỮ</span><div class="t">Ủng</div><div class="n">Không bán, nhưng cảnh sửa đồ dùng → giữ trong bộ vẽ.</div></div>
+<div class="c" style="border-color:#E5484D40"><img src="img/shoes_xmasboot_idle_b3.jpg"><span class="b" style="background:#E5484D">BỎ</span><div class="t">Ủng Noel</div><div class="n">Không bán.</div></div>
+<div class="c" style="border-color:#E5484D40"><img src="img/shoes_hai_idle_b3.jpg"><span class="b" style="background:#E5484D">BỎ</span><div class="t">Guốc</div><div class="n">Không bán.</div></div>
+<div class="c" style="border-color:#E5484D40"><img src="img/shoes_sandal_idle_b3.jpg"><span class="b" style="background:#E5484D">BỎ</span><div class="t">Dép</div><div class="n">Không bán.</div></div>
+<div class="c" style="border-color:#E5484D40"><img src="img/shoes_socks_idle_b3.jpg"><span class="b" style="background:#E5484D">BỎ</span><div class="t">Tất</div><div class="n">Không bán.</div></div>
+<div class="c" style="border-color:#E5484D40"><img src="img/shoes_ghostshoe_idle_b3.jpg"><span class="b" style="background:#E5484D">BỎ</span><div class="t">Giày ma</div><div class="n">Không bán.</div></div>
+</div>
+<h2>Lưng</h2><div class="grid">
+<div class="c" style="border-color:#2BB67340"><img src="img/back_backpack_idle_b3.jpg"><span class="b" style="background:#2BB673">GIỮ</span><div class="t">Ba lô</div><div class="n"></div></div>
+<div class="c" style="border-color:#2BB67340"><img src="img/back_hydro_idle_b3.jpg"><span class="b" style="background:#2BB673">GIỮ</span><div class="t">Túi nước</div><div class="n"></div></div>
+<div class="c" style="border-color:#2BB67340"><img src="img/back_cape_idle_b3.jpg"><span class="b" style="background:#2BB673">GIỮ</span><div class="t">Áo choàng đỏ</div><div class="n"></div></div>
+<div class="c" style="border-color:#F2762E40"><img src="img/back_dragonwing_idle_b3.jpg"><span class="b" style="background:#F2762E">THAY</span><div class="t">Cánh Rồng</div><div class="n">Cánh nỉ xanh rẻ tiền → thay bằng <b>áo choàng Vô địch đen–vàng</b> (giữ mã món, hạng 20).</div></div>
+<div class="c" style="border-color:#E5484D40"><img src="img/back_angel_idle_b3.jpg"><span class="b" style="background:#E5484D">BỎ</span><div class="t">Cánh thiên thần</div><div class="n">Không bán.</div></div>
+<div class="c" style="border-color:#E5484D40"><img src="img/back_bat_idle_b3.jpg"><span class="b" style="background:#E5484D">BỎ</span><div class="t">Cánh dơi</div><div class="n">Không bán.</div></div>
+<div class="c" style="border-color:#E5484D40"><img src="img/back_giftbag_idle_b3.jpg"><span class="b" style="background:#E5484D">BỎ</span><div class="t">Túi quà</div><div class="n">Không bán.</div></div>
+<div class="c" style="border-color:#E5484D40"><img src="img/back_lixi_idle_b3.jpg"><span class="b" style="background:#E5484D">BỎ</span><div class="t">Túi lì xì</div><div class="n">Không bán.</div></div>
+<div class="c" style="border-color:#E5484D40"><img src="img/back_oxygen_idle_b3.jpg"><span class="b" style="background:#E5484D">BỎ</span><div class="t">Bình oxy</div><div class="n">Không bán.</div></div>
+<div class="c" style="border-color:#E5484D40"><img src="img/back_jetpack_idle_b3.jpg"><span class="b" style="background:#E5484D">BỎ</span><div class="t">Jetpack</div><div class="n">Không bán.</div></div>
+</div>
+<h2>Trong app</h2><div class="shots">
+<figure><img src="img/shop_before.jpg"><figcaption>Trước: ô đồ cầm tay thấy nửa người Koa, món nhỏ lệch góc.</figcaption></figure>
+<figure><img src="img/shop_after.jpg"><figcaption>Đã sửa: cắt sát bàn tay, món ở giữa ô.</figcaption></figure>
+<figure><img src="img/room.jpg"><figcaption>Phòng: hai khung mốc (cờ, mũi tên) trông như nút nhưng không có nhãn; ô giữa trống khi chưa đủ tuần.</figcaption></figure>
+<figure><img src="img/today.jpg"><figcaption>Hôm nay: Koa vector (trên) và Koa tranh minh hoạ (thẻ Bữa ăn) — hai nét vẽ khác nhau.</figcaption></figure></div>
+<h2>Lỗi / UX khác</h2><ul>
+<li><b>Đã sửa:</b> ô thu nhỏ đồ cầm tay ở Phòng thay đồ cắt lệch → cắt sát bàn tay.</li>
+<li><b>Đã sửa:</b> thanh DEV ("dust 0", "hỏng neon"…) hiện trên mọi bản Debug, kể cả iPhone của Kiệt → chỉ hiện khi chạy test giả lập hoặc <code>ASCND_DEV_BAR=1</code>.</li>
+<li><b>Đề xuất:</b> khung mốc trên tường hiện tên mốc nhỏ dưới khung (vd. "Buổi đầu"), và chừa chỗ trống mờ cho mốc chưa đạt — để thấy đây là bộ sưu tập, không phải nút hỏng.</li>
+<li><b>Cần Kiệt chọn:</b> hai nét Koa (vector trong app vs tranh minh hoạ ở thẻ Hôm nay). Giữ tranh cho thẻ (ấm, giàu chi tiết) hay đổi thẻ sang Koa vector cùng tư thế?</li>
+<li>Bộ sưu tập Halloween (nón phù thuỷ + áo choàng ma) sẽ trống nếu bỏ hai món → bỏ luôn bộ.</li></ul>
+</body></html>

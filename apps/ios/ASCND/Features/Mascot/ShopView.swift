@@ -883,17 +883,19 @@ struct ShopView: View {
 struct WardrobeThumb: View {
   let item: MascotShop.Item
 
-  /// Khung cắt theo phần cao của Koa: (đỉnh, cao, lệch ngang theo bề rộng ô).
-  static func window(_ slot: String?) -> (top: CGFloat, height: CGFloat, dx: CGFloat) {
+  /// Khung cắt theo phần cao của Koa: (đỉnh, cao, điểm giữa ngang theo bề rộng HÌNH).
+  /// Đồ cầm tay (21/12): món nằm ở ~82 % ngang, ~81 % cao của hình (đo trên bản vẽ thật) — cắt
+  /// sát quanh bàn tay cho món chiếm giữa ô; trước đó ô thấy nửa người Koa và món nhỏ lệch góc.
+  static func window(_ slot: String?) -> (top: CGFloat, height: CGFloat, focusX: CGFloat) {
     switch slot {
-    case "head": (0.0, 0.56, 0)
-    case "face": (0.08, 0.48, 0)
-    case "top": (0.34, 0.56, 0)
-    case "bottom": (0.60, 0.40, 0)
-    case "shoes": (0.64, 0.36, 0)
-    case "back": (0.04, 0.92, 0)
-    case "hand": (0.36, 0.62, -0.14)
-    default: (0, 1, 0)
+    case "head": (0.0, 0.56, 0.5)
+    case "face": (0.08, 0.48, 0.5)
+    case "top": (0.34, 0.56, 0.5)
+    case "bottom": (0.60, 0.40, 0.5)
+    case "shoes": (0.64, 0.36, 0.5)
+    case "back": (0.04, 0.92, 0.5)
+    case "hand": (0.58, 0.42, 0.80)
+    default: (0, 1, 0.5)
     }
   }
 
@@ -904,7 +906,7 @@ struct WardrobeThumb: View {
       let figW = figH / KoaMath.aspect
       MascotFigureView(mascotId: "koa", emotion: .idle, equipped: [item.key], size: figW, animated: false)
         .frame(width: figW, height: figH)
-        .offset(x: (g.size.width - figW) / 2 + w.dx * g.size.width, y: -w.top * figH)
+        .offset(x: g.size.width / 2 - w.focusX * figW, y: -w.top * figH)
     }
     .clipped()
     .accessibilityHidden(true)

@@ -353,7 +353,9 @@ struct MascotRoomView: View {
   private var sheet: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.md) {
           #if DEBUG
-            devBar
+            // Chỉ khi chạy test giả lập hay mở với `ASCND_DEV_BAR=1` (21/12): bản Debug cũng là bản
+            // Kiệt dùng hằng ngày trên iPhone, chip "dust 0 / hỏng neon" không thuộc sản phẩm.
+            if UITestMode.isOn || ProcessInfo.processInfo.environment["ASCND_DEV_BAR"] == "1" { devBar }
           #endif
           // Kiểu Apple Health (Kiệt duyệt 24/10): thẻ tóm tắt, chi tiết ở màn con.
           brokenCard
