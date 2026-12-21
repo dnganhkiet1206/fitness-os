@@ -24,7 +24,7 @@ public import Observation
 ///   sẽ đồng bộ", nút chết; phát lại cũng đi qua luật "sửa" rồi dựng lại ngày
 ///   thức dậy.
 ///
-/// Khác RN có chủ đích (`NATIVE_IMPROVEMENTS.md`):
+/// Khác RN có chủ đích:
 /// - KHÔNG ghi ngược Apple Health (`writeSleepToHealth`) — guardrail #527;
 /// - phát lại ghi ĐÈ hàng cần sửa (RN `ignoreDuplicates: true` bỏ qua đúng hàng
 ///   ấy, nên lần sửa lúc mất mạng mất);

@@ -124,7 +124,7 @@ Danh sách đầy đủ hạn chế và việc hoãn: [`CONSTRAINTS_AND_DEFERRED
 - Đưa kế hoạch ăn nâng cao và thực phẩm bổ sung xuống khu vực phụ.
 - Ẩn chức năng cộng đồng còn thiếu dữ liệu hoặc backend.
 - Chuyển về bốn khu vực điều hướng.
-- Đồng bộ tài liệu thiết kế với code, cập nhật PARITY_MATRIX.
+- Đồng bộ tài liệu thiết kế với code, ~~cập nhật PARITY_MATRIX~~ (bảng đối chiếu RN đã gỡ 20/12/2026).
 
 **Giai đoạn 4 — Thử nghiệm với người dùng, quyết định bằng dữ liệu:**
 - Đo: thời gian tới hành động đầu tiên, tỉ lệ hoàn thành onboarding, tỉ lệ hoàn thành buổi tập theo kế hoạch, giữ chân D7 / D28, khả năng quay lại sau khi lỡ lịch.

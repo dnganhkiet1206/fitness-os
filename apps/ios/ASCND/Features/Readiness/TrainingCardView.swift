@@ -4,7 +4,7 @@ import SwiftUI
 
 /// Thẻ tập luyện (#527 N3) — `TrainingCard` của `today-widgets-2.tsx:400`
 /// @ fac9ac2 trên `TrainingCardBook`, mở từ hàng "Tập luyện tuần này" của Hôm
-/// nay (`docs/design/today/RN-PARITY.md`: thẻ đầy đủ là một màn riêng, hàng
+/// nay (thẻ đầy đủ là một màn riêng, hàng
 /// chỉ báo phần trăm).
 ///
 /// Như RN, theo thứ tự: câu kết luận (tô màu vùng) và việc nên làm → hai số
@@ -13,7 +13,7 @@ import SwiftUI
 /// vạch thói quen vẽ SAU các cột → buổi gần nhất (chạm → lịch sử). Chưa ghi
 /// buổi nào là một trạng thái có chữ, không phải thẻ biến mất.
 ///
-/// Khác RN (`NATIVE_IMPROVEMENTS.md`): đang tải là một vòng chờ, không vẽ
+/// Khác RN: đang tải là một vòng chờ, không vẽ
 /// trạng thái "chưa có buổi nào" trong lúc truy vấn chưa về; đọc hỏng lần đầu
 /// là lỗi + thử lại; chữ đủ vi / en / es (RN chỉ vi / en); "1 set" số ít.
 struct TrainingCardView: View {

@@ -3,7 +3,7 @@ import ASCNDDesignSystem
 import SwiftUI
 
 /// Thân tab Hôm nay khi có phiên (#527) — bản thiết kế Today đã duyệt
-/// (`docs/design/today`), đối chiếu RN ở `docs/design/today/RN-PARITY.md`:
+/// (`docs/design/today`):
 /// tiêu đề lớn + ngày (chuỗi ngày, avatar), khối ngày (Koa + năm ống), thẻ
 /// buổi tập mang dòng sẵn sàng (`plan`, do `TodayView` vẽ), "Your day",
 /// "More about today", rồi thẻ Apple Health.

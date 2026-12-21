@@ -12,7 +12,7 @@ import SwiftUI
 /// Như RN: hai chế độ Món ăn / Nhãn dinh dưỡng; JPEG chất lượng 0,5; món kcal 0
 /// bị bỏ; lỗi của hàm theo `AI_FAILURE_KEY`.
 ///
-/// Khác RN (tốt hơn, NATIVE_IMPROVEMENTS):
+/// Khác RN (tốt hơn):
 /// - chọn ảnh từ THƯ VIỆN (ảnh chụp lúc ăn, ghi sau) — RN chỉ có camera;
 /// - XEM LẠI trước khi thêm: bỏ chọn món AI nhận sai, sửa tên / kcal / macro,
 ///   chỉnh phần ăn ½–2 — RN thêm thẳng mọi món AI thấy;

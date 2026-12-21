@@ -17,7 +17,7 @@
 ///
 /// `order` / `dueFrom` của RN đến từ mô hình cá nhân (bandit theo ngày, giờ quen
 /// đã học); native chưa có mô hình ấy nên dùng thứ tự và giờ mặc định — đúng
-/// hành vi RN với một người mới (xem NATIVE_IMPROVEMENTS).
+/// hành vi RN với một người mới.
 ///
 /// Golden: `mascot-line-golden.json` (`gen-mascot-line.mjs`, mã RN biên dịch).
 public enum MascotLine {

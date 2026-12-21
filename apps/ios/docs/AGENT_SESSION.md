@@ -45,7 +45,7 @@ Chỗ nào trong `docs/WORKFLOW.md` khác trang này thì **trang này thắng**
    ```sh
    git merge origin/native/ios-rewrite
    ```
-   Hoặc rebase, nếu nhánh mới chỉ có mình dùng. Sau đó đẩy và **đợi CI xanh lại**. Xung đột thì giữ cả hai phía; hay gặp ở `Localizable.xcstrings`, `AppServices.swift`, `PARITY_MATRIX.md`.
+   Hoặc rebase, nếu nhánh mới chỉ có mình dùng. Sau đó đẩy và **đợi CI xanh lại**. Xung đột thì giữ cả hai phía; hay gặp ở `Localizable.xcstrings`, `AppServices.swift`.
 6. **Tự gộp bằng merge commit, không squash** (Kiệt chốt ở #523: giữ dấu vết CI và topology):
    ```sh
    gh pr merge <số> --merge --delete-branch
@@ -79,6 +79,8 @@ bảng ấy: có thể đã có nửa đường. Làm tiếp: `git switch -c <nh
 ## 4. Nguyên tắc tính năng
 
 > **Bỏ RN (Kiệt chốt 17/11/2026, xác nhận lại 28/11):** app React Native ở `native/` không còn là tham chiếu hành vi. Mục 1, 2, 4 và vế "golden sinh từ mã RN" của mục 5 dưới đây **hết hiệu lực từ 17/11** (giữ chữ làm lịch sử): tính năng mới theo `PRODUCT_DECISION_V1.md` và quyết định của Kiệt; không viết `RN-PARITY.md` mới, không sinh golden mới từ mã RN. Golden RN đã có vẫn chạy làm test hồi quy và `native/tools/check.mjs` vẫn là cổng — giữ nguyên. Mục 3, 5 (logic thuần ở `ASCNDCore`, có test), 6 vẫn áp dụng.
+>
+> **20/12/2026 (Kiệt: "gỡ tài liệu so sánh với bản RN vì nó k còn trong mục tiêu và source of truth nữa"):** đã gỡ `PARITY_MATRIX.md`, `PORTING_INVENTORY.md`, `NATIVE_IMPROVEMENTS.md`, `design/*/RN-PARITY.md` (còn trong lịch sử git). Không ghi đối chiếu RN ở đâu nữa; khác biệt sản phẩm ghi ở sổ `CONSTRAINTS_AND_DEFERRED.md` và #527.
 
 1. **Tính năng phải dựa trên RN.** RN gốc ở `native/src/**` (tham chiếu @ `fac9ac2`). Port hành vi thật, không làm theo ảnh dựng.
 2. Chỉ khi RN **không có** thì mới phát triển thêm. Làm khác RN có chủ ý thì ghi vào `apps/ios/docs/NATIVE_IMPROVEMENTS.md`.
@@ -199,20 +201,18 @@ Lịch hằng tuần (`schedule`) và Dependabot chỉ hoạt động khi tệp 
 **Khi bắt đầu một việc lớn:** đăng một comment ngắn, gồm việc gì, tệp nào, link PR nếu đã có. Việc nhỏ thì chỉ cần báo cáo khi xong.
 
 **Khi xong một lát:** đăng báo cáo, có hai dạng.
-- **Báo cáo đầy đủ 7 mục** (mẫu ở comment 6087990744) cho task lớn hoặc khi bàn giao:
+- **Báo cáo đầy đủ 6 mục** (mẫu ở comment 6087990744) cho task lớn hoặc khi bàn giao:
   1. Đã hoàn thành: nguồn RN, tệp Swift, lối vào.
   2. Bằng chứng: SHA, test, CI đã hoặc chưa xác nhận, simulator.
   3. Gap còn lại kèm ưu tiên.
   4. Đề xuất sửa: P0–P3.
   5. Việc tiếp theo.
-  6. Tổng gap đếm từ `PARITY_MATRIX.md`, ghi rõ baseline.
-  7. Ownership và bàn giao.
+  6. Ownership và bàn giao.
 - **Báo cáo ngắn** cho sửa nhỏ, theo kiểu các comment gần đây: tiêu đề + SHA, việc gì, vì sao, đã thử ở đâu.
 
 **Luật trung thực:**
 - Ghi rõ **đã chạy trên simulator nào**, và **"Thiết bị thật: NOT RUN"** cho tới khi Kiệt thử. Không tự đánh dấu DONE.
 - Chỉ ghi CI xanh khi đã thấy kết quả. Chưa có thì ghi "chưa xác nhận", rồi sửa comment khi có.
-- Cập nhật dòng liên quan trong `PARITY_MATRIX.md` khi trạng thái đổi.
 
 **Cuối mỗi comment GitHub** thêm footer:
 
@@ -227,7 +227,7 @@ Không có danh sách việc cố định trong trang này, vì nó cũ rất nh
 
 Cách chọn việc:
 1. Kiệt giao trực tiếp → làm việc đó.
-2. Nếu không: đọc các comment mới nhất trên #527 (việc mở, việc bàn giao, CI đỏ), rồi `PARITY_MATRIX.md` (các dòng 🔴 TODO / 🟡 PARTIAL và cột "Còn thiếu").
+2. Nếu không: đọc các comment mới nhất trên #527 (việc mở, việc bàn giao, CI đỏ), rồi `CONSTRAINTS_AND_DEFERRED.md` (hạn chế còn mở).
 3. Chọn việc có giá trị nhất với người dùng; việc lớn thì nói kế hoạch với Kiệt trước.
 
 ## 9. Tài liệu cần biết
@@ -235,9 +235,5 @@ Cách chọn việc:
 | Tệp | Dùng để |
 |---|---|
 | `apps/ios/docs/EVIDENCE_BASED_PLANNING.md` | **hướng chính thức cho Hôm nay, Daily Plan, Koa (04/12)**: kiến trúc, sổ quyết định, mốc M0–M8 |
-| `apps/ios/docs/PARITY_MATRIX.md` | trạng thái theo mảng và theo route |
-| `apps/ios/docs/PORTING_INVENTORY.md` | chi tiết hành vi RN theo dòng |
-| `apps/ios/docs/NATIVE_IMPROVEMENTS.md` | khác biệt có chủ ý so với RN |
-| `apps/ios/docs/design/*/RN-PARITY.md` | quyết định thiết kế từng màn |
 | `native/docs/OFFLINE-POLICY.md` | ba lớp ghi: sự kiện / trạng thái / online-only |
 | `apps/ios/.swiftlint.yml`, `.github/workflows/ios-analysis.yml` | công cụ tìm lỗi — §6b |

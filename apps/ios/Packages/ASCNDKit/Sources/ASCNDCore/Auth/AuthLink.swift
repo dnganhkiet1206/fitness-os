@@ -13,8 +13,7 @@ public import Foundation
 ///   màn đăng nhập; đã đăng nhập thì `/auth` là "Unmatched Route").
 /// Native behavior: link có `code` / `access_token` mở phiên; link đặt lại mật
 ///   khẩu thì sau đó hỏi mật khẩu mới; link hỏng / hết hạn nói đúng lý do.
-/// Reason: Kiệt cho làm (#527 6104187995 → "Được làm hết đi"). Ghi
-///   `NATIVE_IMPROVEMENTS`.
+/// Reason: Kiệt cho làm (#527 6104187995 → "Được làm hết đi").
 ///
 /// Đọc tham số y như `extractParams` của supabase-swift: fragment rồi query
 /// (query thắng), cặp `a=b` có giá trị rỗng bị bỏ, `+` là dấu cách.

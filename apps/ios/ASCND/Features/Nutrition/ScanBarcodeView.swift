@@ -403,7 +403,7 @@ struct ScanBarcodeView: View {
       case .ok: break
       }
       let body = try? JSONDecoder().decode(JSONValue.self, from: data)
-      // Thiếu khẩu phần → 100 g, không phải cả gói (khác RN, NATIVE_IMPROVEMENTS).
+      // Thiếu khẩu phần → 100 g, không phải cả gói (khác RN).
       guard let food = BarcodeLookup.parse(
         body, ok: (200..<300).contains(status), code: code, lang: lang, packageAsServing: false)
       else { return .notFound }

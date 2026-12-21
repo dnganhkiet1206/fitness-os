@@ -483,7 +483,7 @@ public enum ModReasonPreset: String, Sendable, Hashable, CaseIterable {
 ///
 /// Sắp xếp hàng đợi để ca trực xử lý cái nặng trước.
 ///
-/// Khác RN (ghi `NATIVE_IMPROVEMENTS`): RN hiện theo thứ tự server (báo cáo
+/// Khác RN: RN hiện theo thứ tự server (báo cáo
 /// mới nhất trước). Native xếp: (1) có kháng nghị đang mở — tác giả đang đợi;
 /// (2) số báo cáo ĐƯỢC TÍNH giảm dần — gần ngưỡng tự ẩn / đã tự ẩn là nặng;
 /// (3) tổng số báo cáo giảm dần; (4) báo cáo cũ trước — ai đợi lâu xử lý trước;

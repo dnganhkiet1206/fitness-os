@@ -12,7 +12,7 @@
  *   - `out`: đúng code RN — lần đo gần nhất ≤ ngày ảnh, KHÔNG giới hạn;
  *   - `fixed`: cùng mã, thêm giới hạn chú thích RN mô tả nhưng code chưa làm
  *     ("không có lần đo trong 30 ngày → không có số"): chỉ lấy lần đo trong
- *     [ngày ảnh − 30, ngày ảnh]. Native dùng bản này (NATIVE_IMPROVEMENTS).
+ *     [ngày ảnh − 30, ngày ảnh]. Native dùng bản này.
  *
  *   node gen-progress-photos.mjs > ../../Packages/ASCNDKit/Tests/ASCNDCoreTests/Fixtures/progress-photos-golden.json
  */

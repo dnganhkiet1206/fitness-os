@@ -334,8 +334,8 @@ public enum MealLog {
     return out
   }
 
-  /// "Ăn như hôm qua" (17/10, chủ dự án: app bắt ghi quá nhiều — khác RN, ghi ở
-  /// NATIVE_IMPROVEMENTS): các bữa của HÔM QUA (ngày địa phương), cũ → mới, mỗi
+  /// "Ăn như hôm qua" (17/10, chủ dự án: app bắt ghi quá nhiều — khác RN):
+  /// các bữa của HÔM QUA (ngày địa phương), cũ → mới, mỗi
   /// bữa giữ nguyên món và khẩu phần (cùng cách đọc với `recentMeals`, nhưng
   /// không gộp bữa trùng chữ ký). Rỗng khi hôm nay đã ghi bữa nào — để một ngày
   /// không bao giờ bị chép đôi — hoặc hôm qua không có bữa nào có calo.

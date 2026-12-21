@@ -54,7 +54,7 @@ public enum HealthOwned {
 ///   thì thêm (`source: 'manual'`, `confidence: 0.7`, giờ lúc chạm); rồi dựng
 ///   lại `daily_logs` của ngày ấy; mất mạng xếp hàng `kind: 'biometrics'`.
 ///
-/// Khác RN có chủ đích (`NATIVE_IMPROVEMENTS.md`): ghi ĐÈ hàng cần sửa (RN
+/// Khác RN có chủ đích: ghi ĐÈ hàng cần sửa (RN
 /// `ignoreDuplicates: true` bỏ qua đúng hàng ấy — nhập lại trong ngày không đổi
 /// gì, cả khi có mạng vì RN đi qua cùng `applyOfflineWrite`).
 public enum BiometricLog {

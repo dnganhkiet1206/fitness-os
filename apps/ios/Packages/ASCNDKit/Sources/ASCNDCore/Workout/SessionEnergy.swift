@@ -15,7 +15,7 @@
 ///   (`plausible`), tuổi ngoài 0…130, không có set nào có rep, phút không
 ///   dương — kể cả `restSeconds` hỏng (`"abc"` → `NaN` phút ở RN → `null`).
 ///
-/// Khác RN có chủ đích (`NATIVE_IMPROVEMENTS.md`):
+/// Khác RN có chủ đích:
 /// - phần tử `null` trong `sets`: RN đọc `null.reps` là TypeError (màn đỏ);
 ///   ở đây là một set không có rep — bị bỏ như mọi set không có rep;
 /// - kết quả không hữu hạn / ngoài tầm `Int` (rep `"Infinity"`): RN vẽ

@@ -209,7 +209,7 @@ public final class ReminderCenter {
   /// đặt nhắc nhở (chưa có `prefsKey`): bật nhắc bữa 20:00 — vốn chỉ bắn khi hôm
   /// ấy chưa ghi bữa nào — và xin quyền thông báo ngay lúc họ vừa ghi. Đã từng
   /// lưu cài đặt (kể cả tắt hết) thì không đụng. Mặc định của RN giữ nguyên.
-  /// Khác RN — NATIVE_IMPROVEMENTS.
+  /// Khác RN.
   public func firstLogNudge() async {
     guard isAvailable, store.string(forKey: Self.prefsKey) == nil else { return }
     var next = prefs

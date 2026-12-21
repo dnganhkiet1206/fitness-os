@@ -6,7 +6,7 @@ import Foundation
 /// "Hôm nay của bạn" — ghi cả ngày một lần (18/10, chủ dự án duyệt mock A
 /// `today-one-log.html`): Ngủ · Bữa · Nước · Tập trong MỘT thẻ; một nút mở MỘT
 /// form điền sẵn theo thói quen, bấm Lưu là xong. Thay danh sách "Ngày của bạn".
-/// Khác RN (RN ghi từng việc ở màn riêng) — NATIVE_IMPROVEMENTS.
+/// Khác RN (RN ghi từng việc ở màn riêng).
 ///
 /// Ở đây chỉ là luật thuần: việc nào còn phải hỏi, điền sẵn số gì. Việc ghi
 /// thật đi qua đúng các sổ đã có (bữa, nước, giấc ngủ, buổi tập ghi tay).

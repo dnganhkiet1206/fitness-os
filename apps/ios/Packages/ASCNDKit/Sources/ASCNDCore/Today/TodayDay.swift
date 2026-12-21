@@ -138,7 +138,7 @@ public enum TodayDay {
   /// Cân nặng không còn là việc MỖI ngày (17/10, chủ dự án: app bắt ghi quá
   /// nhiều): dòng "Cân nặng" của Hôm nay chỉ hiện khi đã `weighInDays` ngày
   /// chưa cân (hoặc chưa cân lần nào), và vẫn hiện dấu tích nếu hôm nay vừa
-  /// cân. Khác RN (`todo-card.tsx` hỏi cân mỗi ngày) — NATIVE_IMPROVEMENTS.
+  /// cân. Khác RN (`todo-card.tsx` hỏi cân mỗi ngày).
   public static let weighInDays = 7
 
   public static func showsWeighIn(lastWeighIn: LocalDate?, today: LocalDate) -> Bool {

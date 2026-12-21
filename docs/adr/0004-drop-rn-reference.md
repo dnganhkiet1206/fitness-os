@@ -30,4 +30,4 @@ Các quyết định còn lại của ADR-0001 (SwiftUI, XcodeGen, ASCNDKit, iOS
 ## Hệ quả
 
 - Agent đọc `AGENTS.md` → banner bỏ RN; đọc ADR-0001 → banner trỏ sang ADR này.
-- `PARITY_MATRIX.md`, `PORTING_INVENTORY.md`, `design/*/RN-PARITY.md` là lịch sử, không phải danh sách việc phải làm.
+- `PARITY_MATRIX.md`, `PORTING_INVENTORY.md`, `design/*/RN-PARITY.md` là lịch sử, không phải danh sách việc phải làm. **20/12/2026:** Kiệt cho gỡ hẳn các tài liệu này cùng `NATIVE_IMPROVEMENTS.md` khỏi cây thư mục (còn trong lịch sử git); `native/tools/check.mjs` và golden cũ vẫn là cổng CI.

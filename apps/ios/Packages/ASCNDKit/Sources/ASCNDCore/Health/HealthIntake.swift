@@ -1,7 +1,7 @@
 public import Foundation
 
 /// Cân nặng và nước đọc từ Apple Health (17/10, chủ dự án: app bắt ghi quá
-/// nhiều). RN không đọc hai loại này — khác RN, ghi ở NATIVE_IMPROVEMENTS.
+/// nhiều). RN không đọc hai loại này — khác RN.
 ///
 /// Chỉ ĐỌC (không ghi ngược HealthKit). Hàng ghi đúng hình dạng hàng ghi tay
 /// của app (`WeightLog.row`, `water_logs`), không đổi schema:
