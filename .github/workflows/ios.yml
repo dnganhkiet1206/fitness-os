@@ -10,8 +10,10 @@
 #               simulator. Không ký: ký là việc của máy Kiệt (Xcode) hoặc
 #               TestFlight (#226).
 #
-# Lọc theo path: PR không chạm iOS thì không tốn mười phút macOS. Vì thế job
-# này KHÔNG đặt làm required check (ADR-0002) — PR không chạm path sẽ treo.
+# Lọc theo path TRONG job (ARC-01): hai job này là required check của
+# native/ios-rewrite nên workflow luôn chạy trên PR để check luôn có mặt;
+# PR không chạm iOS thì bước đầu xét diff và bỏ qua bước nặng, job xanh
+# nhanh thay vì vắng mặt làm PR BLOCKED. PR chạm iOS chạy đầy đủ như cũ.
 name: iOS
 
 on:
@@ -25,13 +27,11 @@ on:
       # (Kiệt 28/10: tăng tốc CI). Cổng chất lượng vẫn chạy và vẫn đọc tài liệu.
       - '!apps/ios/docs/**'
       - '!apps/ios/**/*.md'
+  # ARC-01: KHÔNG lọc paths ở đây nữa. core-linux/app-macos là required
+  # check của native/ios-rewrite; lọc ở trigger làm PR không chạm iOS
+  # (vd PR server-only) không có hai check này và BLOCKED vĩnh viễn.
+  # Điều kiện path cũ chuyển vào bước đầu của từng job (xem dưới).
   pull_request:
-    paths:
-      - 'apps/ios/**'
-      - 'spec/vectors/**'
-      - '.github/workflows/ios.yml'
-      - '!apps/ios/docs/**'
-      - '!apps/ios/**/*.md'
   workflow_dispatch:
 
 # Mỗi commit một lượt (#527, chỉ thị 6093313700): A và E cùng đẩy lên một
@@ -49,17 +49,66 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+
+      # ARC-01: job required phải LUÔN báo check. Lọc path ở tầng workflow
+      # (on.pull_request.paths) làm PR không chạm path không có check nào để
+      # branch protection xét -> BLOCKED vĩnh viễn dù CI xanh. Nay workflow
+      # luôn chạy trên PR, bước này xét diff base..head ngay trong job:
+      # không liên quan thì mọi bước nặng bị bỏ qua và job xanh nhanh;
+      # liên quan thì chạy đầy đủ như cũ. Không xét được (fetch/diff hỏng)
+      # thì coi như LIÊN QUAN và chạy đầy đủ — không bao giờ xanh im lặng.
+      # Diff hai đầu base..head (không phải merge-base, để fetch nông 1 lớp):
+      # base đã tiến xa hơn điểm rẽ nhánh thì có thể chạy thừa đầy đủ, không
+      # bao giờ bỏ qua một tệp còn khác nhau giữa base và head.
+      - name: PR có chạm iOS không (ARC-01)
+        id: relevant
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          relevant=true
+          reason="không phải pull_request (push/workflow_dispatch đã qua lọc path ở trigger, hoặc chạy tay thì chạy đầy đủ)"
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            git config --global --add safe.directory "$GITHUB_WORKSPACE" || true
+            changed=$(mktemp)
+            if git fetch --no-tags --depth=1 origin "$BASE_SHA" "$HEAD_SHA" >/dev/null 2>&1 \
+               && git diff --name-only --no-renames "$BASE_SHA" "$HEAD_SHA" > "$changed"; then
+              relevant=false
+              reason="diff của PR không chạm iOS"
+              echo "Tệp PR đổi:"
+              cat "$changed"
+              while IFS= read -r f || [ -n "$f" ]; do
+                case "$f" in
+                  # Tài liệu trong apps/ios không cần build (giữ nguyên
+                  # loại trừ '!apps/ios/docs/**' + '!apps/ios/**/*.md' cũ;
+                  # trong `case`, * khớp cả dấu / nên *.md phủ mọi cấp).
+                  apps/ios/docs/*|apps/ios/*.md) ;;
+                  apps/ios/*|spec/vectors/*|.github/workflows/ios.yml) relevant=true; reason="diff của PR chạm iOS/spec-vectors/workflow ios" ;;
+                esac
+              done < "$changed"
+            else
+              reason="không fetch/diff được base..head — chạy đầy đủ cho chắc"
+            fi
+          fi
+          echo "relevant=$relevant ($reason)"
+          echo "relevant=$relevant" >> "$GITHUB_OUTPUT"
+          if [ "$relevant" = "false" ]; then
+            echo "Bỏ qua bước nặng: $reason. Job vẫn báo check success (ARC-01) thay vì vắng mặt làm PR BLOCKED." >> "$GITHUB_STEP_SUMMARY"
+          fi
       # Giữ `.build` giữa các lượt (28/10): phụ thuộc và module không đổi không
       # build lại. Khoá theo nhánh + SHA, lấy lại bản gần nhất của nhánh / của
       # native/ios-rewrite. Cache hỏng chỉ làm chậm, không làm sai: SwiftPM tự
       # build lại phần đổi.
       - uses: actions/cache@v4
+        if: steps.relevant.outputs.relevant == 'true'
         with:
           path: apps/ios/Packages/ASCNDKit/.build
           key: spm-linux-kit-${{ hashFiles('apps/ios/Packages/ASCNDKit/Package.swift') }}-${{ github.sha }}
           restore-keys: |
             spm-linux-kit-${{ hashFiles('apps/ios/Packages/ASCNDKit/Package.swift') }}-
       - name: swift test (ASCNDKit)
+        if: steps.relevant.outputs.relevant == 'true'
         working-directory: apps/ios/Packages/ASCNDKit
         run: swift test
 
@@ -68,6 +117,53 @@ jobs:
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
+
+      # ARC-01: job required phải LUÔN báo check. Lọc path ở tầng workflow
+      # (on.pull_request.paths) làm PR không chạm path không có check nào để
+      # branch protection xét -> BLOCKED vĩnh viễn dù CI xanh. Nay workflow
+      # luôn chạy trên PR, bước này xét diff base..head ngay trong job:
+      # không liên quan thì mọi bước nặng bị bỏ qua và job xanh nhanh;
+      # liên quan thì chạy đầy đủ như cũ. Không xét được (fetch/diff hỏng)
+      # thì coi như LIÊN QUAN và chạy đầy đủ — không bao giờ xanh im lặng.
+      # Diff hai đầu base..head (không phải merge-base, để fetch nông 1 lớp):
+      # base đã tiến xa hơn điểm rẽ nhánh thì có thể chạy thừa đầy đủ, không
+      # bao giờ bỏ qua một tệp còn khác nhau giữa base và head.
+      - name: PR có chạm iOS không (ARC-01)
+        id: relevant
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          relevant=true
+          reason="không phải pull_request (push/workflow_dispatch đã qua lọc path ở trigger, hoặc chạy tay thì chạy đầy đủ)"
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            git config --global --add safe.directory "$GITHUB_WORKSPACE" || true
+            changed=$(mktemp)
+            if git fetch --no-tags --depth=1 origin "$BASE_SHA" "$HEAD_SHA" >/dev/null 2>&1 \
+               && git diff --name-only --no-renames "$BASE_SHA" "$HEAD_SHA" > "$changed"; then
+              relevant=false
+              reason="diff của PR không chạm iOS"
+              echo "Tệp PR đổi:"
+              cat "$changed"
+              while IFS= read -r f || [ -n "$f" ]; do
+                case "$f" in
+                  # Tài liệu trong apps/ios không cần build (giữ nguyên
+                  # loại trừ '!apps/ios/docs/**' + '!apps/ios/**/*.md' cũ;
+                  # trong `case`, * khớp cả dấu / nên *.md phủ mọi cấp).
+                  apps/ios/docs/*|apps/ios/*.md) ;;
+                  apps/ios/*|spec/vectors/*|.github/workflows/ios.yml) relevant=true; reason="diff của PR chạm iOS/spec-vectors/workflow ios" ;;
+                esac
+              done < "$changed"
+            else
+              reason="không fetch/diff được base..head — chạy đầy đủ cho chắc"
+            fi
+          fi
+          echo "relevant=$relevant ($reason)"
+          echo "relevant=$relevant" >> "$GITHUB_OUTPUT"
+          if [ "$relevant" = "false" ]; then
+            echo "Bỏ qua bước nặng: $reason. Job vẫn báo check success (ARC-01) thay vì vắng mặt làm PR BLOCKED." >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       # Đo lường (17/11, #527 mục 4): ba secret khoá client (ASCND_SENTRY_DSN,
       # ASCND_POSTHOG_KEY, ASCND_POSTHOG_HOST) đã có từ 16/10 nhưng chưa workflow
@@ -78,6 +174,7 @@ jobs:
       # vốn nằm trong app nên không phải bí mật. Thiếu secret (ví dụ PR từ
       # fork) thì file trống, build vẫn chạy, đo lường tắt. Không in giá trị.
       - name: Khoá đo lường cho bản build CI
+        if: steps.relevant.outputs.relevant == 'true'
         working-directory: apps/ios
         env:
           W4_SENTRY_DSN: ${{ secrets.ASCND_SENTRY_DSN }}
@@ -94,6 +191,7 @@ jobs:
       # Ảnh runner có nhiều bản Xcode; lấy bản mới nhất để SDK iOS mới nhất
       # (Liquid Glass cần SDK iOS 26) mà không ghim một số phiên bản sẽ cũ.
       - name: Chọn Xcode mới nhất
+        if: steps.relevant.outputs.relevant == 'true'
         run: |
           latest=$(ls -d /Applications/Xcode_*.app | grep -v beta | sort -V | tail -1)
           sudo xcode-select -s "$latest"
@@ -101,16 +199,19 @@ jobs:
       # Tô cơ 3D dùng shader Metal (MuscleSurface.metal); Xcode 26 tách Metal Toolchain
       # thành gói tải riêng. Ảnh runner thiếu thì tải (~700 MB), có rồi thì bỏ qua.
       - name: Metal Toolchain
+        if: steps.relevant.outputs.relevant == 'true'
         run: xcrun -f metal >/dev/null 2>&1 || xcodebuild -downloadComponent MetalToolchain
 
       # Cache build giữa các lượt (Kiệt 28/10: tăng tốc CI). `irgaly/xcode-cache`
       # giữ DerivedData + gói SPM VÀ khôi phục mtime của mã nguồn, nên Xcode build
       # tăng dần thay vì từ đầu. `.build` của ba package cho `swift test`.
       - uses: irgaly/xcode-cache@v1
+        if: steps.relevant.outputs.relevant == 'true'
         with:
           key: xcode-deriveddata-${{ github.sha }}
           restore-keys: xcode-deriveddata-
       - uses: actions/cache@v4
+        if: steps.relevant.outputs.relevant == 'true'
         with:
           path: |
             apps/ios/Packages/ASCNDKit/.build
@@ -124,20 +225,24 @@ jobs:
             spm-macos-${{ hashFiles('apps/ios/Packages/*/Package.resolved', 'apps/ios/Packages/*/Package.swift') }}-${{ hashFiles('apps/ios/Packages/ASCNDKit/Sources/**') }}-
 
       - name: XcodeGen
+        if: steps.relevant.outputs.relevant == 'true'
         working-directory: apps/ios
         run: |
           brew install xcodegen
           xcodegen generate
 
       - name: swift test (ASCNDKit, macOS)
+        if: steps.relevant.outputs.relevant == 'true'
         working-directory: apps/ios/Packages/ASCNDKit
         run: swift test
 
       - name: swift test (ASCNDBackend, macOS)
+        if: steps.relevant.outputs.relevant == 'true'
         working-directory: apps/ios/Packages/ASCNDBackend
         run: swift test
 
       - name: swift test (ASCNDStore, macOS)
+        if: steps.relevant.outputs.relevant == 'true'
         working-directory: apps/ios/Packages/ASCNDStore
         run: swift test
 
@@ -145,6 +250,7 @@ jobs:
       # runtime iOS mới nhất, cùng cách chọn với E2E để ảnh snapshot giống nhau. Bật máy trước,
       # trong lúc build.
       - name: Bật simulator
+        if: steps.relevant.outputs.relevant == 'true'
         run: |
           udid=$(xcrun simctl list devices available -j | python3 -c '
           import json, re, sys
@@ -159,6 +265,7 @@ jobs:
 
       # Build MỘT lần cho đúng simulator ấy, gồm cả bundle test, rồi test không build lại.
       - name: Build app + bundle test (iOS Simulator, không ký)
+        if: steps.relevant.outputs.relevant == 'true'
         working-directory: apps/ios
         run: |
           set -o pipefail
@@ -173,6 +280,7 @@ jobs:
       # ảnh mới và test đỏ; ảnh lệch thì ảnh mới nằm ở `snapshot-artifacts`. Cả hai được tải
       # lên artifact `snapshots-<sha>` — cách cập nhật: `apps/ios/docs/AGENT_SESSION.md` §6c.
       - name: Test SwiftUI trong app (ASCNDTests)
+        if: steps.relevant.outputs.relevant == 'true'
         working-directory: apps/ios
         env:
           # Biến TEST_RUNNER_* đi vào tiến trình test (bỏ tiền tố).
@@ -187,7 +295,7 @@ jobs:
             | tee test.log | grep -E " error:|Test run with|✘|recorded|TEST( EXECUTE)? (SUCCEEDED|FAILED)"
 
       - name: Ảnh snapshot mới / lệch
-        if: failure()
+        if: failure() && steps.relevant.outputs.relevant == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: snapshots-${{ github.sha }}
