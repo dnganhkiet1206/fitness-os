@@ -146,7 +146,36 @@ export function scaleNutrients(
 /* ── matching ──────────────────────────────────────────────────────────── */
 
 const STOP = new Set(["the", "a", "an", "of", "with", "and", "in", "on", "per"]);
-const PREP = ["raw", "cooked", "fried", "grilled", "boiled", "baked", "roasted", "steamed", "smoked", "dried"];
+
+/**
+ * Preparation groups (NUT-03). A stated preparation is a hard gate, but the
+ * gate is the group, not the exact word: FDC describes the same dry-heat
+ * chicken breast as "cooked, roasted" where the photo shows it grilled, and
+ * an exact-word gate made enrichment nearly dead for exactly the common
+ * foods it exists for. Groups are nutritionally near-equivalent methods;
+ * across groups (fried vs grilled, anything vs raw) the gate still refuses,
+ * because added fat and raw-vs-cooked change the numbers materially.
+ * "canned"/"frozen" are state gates of their own: canned tuna in oil is not
+ * fresh tuna, and a query that states the state must not match without it.
+ */
+const PREP_GROUPS: Record<string, string[]> = {
+  raw: ["raw"],
+  dry: ["grilled", "roasted", "baked", "broiled"],
+  wet: ["boiled", "poached", "steamed", "simmered", "stewed", "braised"],
+  fat: ["fried", "sauteed"],
+  cured: ["smoked", "cured", "pickled", "fermented"],
+  dried: ["dried"],
+  canned: ["canned"],
+  frozen: ["frozen"],
+};
+const PREP_GROUP_OF = new Map<string, string>(
+  Object.entries(PREP_GROUPS).flatMap(([g, words]) => words.map((w) => [w, g] as const)),
+);
+/** Foods where an unstated preparation must not silently resolve to raw. */
+const RAW_RISK = new Set([
+  "chicken", "beef", "pork", "turkey", "lamb", "fish", "salmon", "tuna",
+  "shrimp", "egg", "eggs", "steak", "meat",
+]);
 
 export function normalizeName(s: string): string[] {
   return s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
@@ -154,37 +183,81 @@ export function normalizeName(s: string): string[] {
 }
 
 function prepOf(tokens: string[]): Set<string> {
-  return new Set(PREP.filter((p) => tokens.includes(p)));
+  return new Set(tokens.filter((t) => PREP_GROUP_OF.has(t) || t === "cooked"));
+}
+
+/**
+ * Attribute contradictions (NUT-03): FDC often omits "skinless"/"boneless"
+ * ("meat only" is its spelling), so presence is not gated — but a candidate
+ * that states the opposite of what the query states is a different food
+ * (skin-on, sweetened, salted) and is refused outright.
+ */
+function contradicts(q: Set<string>, c: Set<string>): boolean {
+  if (q.has("skinless") && c.has("skin") && !c.has("skinless")) return true;
+  if (q.has("boneless") && c.has("bone") && !c.has("boneless")) return true;
+  if (q.has("unsweetened") && c.has("sweetened")) return true;
+  if (q.has("sweetened") && c.has("unsweetened")) return true;
+  const cUnsalted = c.has("unsalted") || (c.has("without") && c.has("salt"));
+  if (q.has("unsalted") && c.has("salted") && !cUnsalted) return true;
+  if (q.has("salted") && cUnsalted) return true;
+  return false;
 }
 
 /**
  * Score one candidate against the identified food. Preparation state is a
  * hard gate when the query states one: grilled chicken breast must not
- * silently become raw chicken breast. Brand agreement boosts branded
- * records; a branded record for a different brand is penalized.
+ * silently become raw or fried chicken breast. Brand agreement boosts
+ * branded records; a branded record for a different (or unstated) brand is
+ * penalized, and a generic record standing in for a stated brand slightly
+ * so — the package in the photo is evidence a generic record ignores.
  */
 export function matchScore(query: string, brand: string | null, food: UsdaFood): number {
   const q = normalizeName(query);
   const c = normalizeName(food.description);
   if (!q.length || !c.length) return 0;
-  const qPrep = prepOf(q);
-  const cPrep = prepOf(c);
-  // A stated preparation must be present in the candidate; "cooked, grilled"
-  // satisfies "grilled", raw never satisfies a cooked preparation.
-  for (const p of qPrep) if (!cPrep.has(p) && !(p === "cooked" && cPrep.size > 0 && !cPrep.has("raw"))) return 0;
-  if (qPrep.size > 0 && !qPrep.has("raw") && cPrep.has("raw")) return 0;
   const qSet = new Set(q);
   const cSet = new Set(c);
-  const hit = [...qSet].filter((t) => cSet.has(t)).length;
+  if (contradicts(qSet, cSet)) return 0;
+  const qPrep = prepOf(q);
+  const cPrep = prepOf(c);
+  const cGroups = new Set([...cPrep].map((p) => PREP_GROUP_OF.get(p)).filter(Boolean));
+  for (const p of qPrep) {
+    if (p === "cooked") {
+      // Generic "cooked" is satisfied by any cooked preparation, never raw.
+      if (cPrep.size === 0 || (cPrep.size === 1 && cPrep.has("raw"))) return 0;
+    } else if (!cGroups.has(PREP_GROUP_OF.get(p)!)) return 0;
+  }
+  if (qPrep.size > 0 && !qPrep.has("raw") && cPrep.has("raw")) return 0;
+  if (qPrep.has("raw") && [...cPrep].some((p) => p !== "raw")) return 0;
+  // Preparation and attribute tokens are gate-enforced above, so a stated
+  // one that the candidate satisfies by group ("grilled" vs FDC's
+  // "roasted") or by silence ("skinless" vs "meat only") counts as a hit;
+  // counting only literal tokens dropped exactly those matches under the
+  // threshold and re-killed the enrichment this gate exists to allow.
+  const ATTRS = new Set(["skinless", "boneless", "sweetened", "unsweetened", "salted", "unsalted"]);
+  const hit = [...qSet].filter((t) =>
+    cSet.has(t) || qPrep.has(t) || ATTRS.has(t)).length;
   const recall = hit / qSet.size;
-  const precision = hit / cSet.size;
+  const precision = Math.min(1, hit / cSet.size);
   let score = recall * 0.85 + precision * 0.15;
-  if (brand && food.brand) {
+  if (brand) {
     const bq = new Set(normalizeName(brand));
-    const bc = new Set(normalizeName(food.brand));
-    score += [...bq].some((t) => bc.has(t)) ? 0.15 : -0.2;
+    if (food.brand) {
+      const bc = new Set(normalizeName(food.brand));
+      const agreed = bq.size > 0 && [...bq].filter((t) => bc.has(t)).length / bq.size >= 0.5;
+      // A wrong-brand record with an identical name must fall under the
+      // threshold on its own: same product name, different formulation.
+      score += agreed ? 0.15 : -0.25;
+    } else if (food.dataType === "Branded") {
+      score += -0.25; // branded record, brand unstated: cannot verify it is this package
+    } else {
+      score += -0.05; // generic record for a stated brand
+    }
   }
   if ([...qPrep].some((p) => cPrep.has(p))) score += 0.05;
+  // No preparation stated for a food that is not eaten raw as photographed:
+  // prefer the cooked record, and let ambiguity refuse if they stay close.
+  if (qPrep.size === 0 && cPrep.has("raw") && q.some((t) => RAW_RISK.has(t))) score -= 0.15;
   return Math.max(0, Math.min(1, score));
 }
 
@@ -192,10 +265,21 @@ export function matchScore(query: string, brand: string | null, food: UsdaFood):
 export function bestMatch(
   query: string, brand: string | null, foods: UsdaFood[], threshold = 0.8,
 ): UsdaMatch | null {
-  const scored = foods
+  const scoredAll = foods
     .map((food) => ({ food, confidence: matchScore(query, brand, food) }))
     .filter((s) => (s.food.per100 ?? s.food.per100g).kcal !== null)
     .sort((a, b) => b.confidence - a.confidence);
+  // Ambiguity is about different foods scoring alike, not the same food
+  // listed twice: FDC carries near-identical Foundation/SR Legacy records
+  // under one description, and counting the twin as a rival refused clear
+  // matches. Collapse identical description+brand, keep the best-scored.
+  const seen = new Set<string>();
+  const scored = scoredAll.filter((s) => {
+    const key = `${normalizeName(s.food.description).join(" ")}|${normalizeName(s.food.brand ?? "").join(" ")}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
   const top = scored[0];
   if (!top || top.confidence < threshold) return null;
   const second = scored[1];

@@ -29,7 +29,39 @@ export const ITEM_MAX_SERVING_G = 5_000;
 export const MAX_ITEMS = 20;
 /** A portion description is a short phrase ("1 tô vừa, ~450 g"), not prose. */
 export const MAX_PORTION_CHARS = 60;
+/** A canonical English name / brand is a short phrase, not prose (NUT-03). */
+export const MAX_CANONICAL_CHARS = 120;
+export const MAX_BRAND_CHARS = 80;
 const CONFIDENCE = new Set(["high", "medium", "low"]);
+
+/**
+ * The model's canonical English name for USDA matching (NUT-03), or `""`.
+ *
+ * FDC is English; a Vietnamese or Spanish display name searched verbatim
+ * almost never matched, so enrichment was dead for the app's main users.
+ * The canonical name is a search key, never display text, and it is only
+ * trusted as one when it is plain ASCII words: a model that returns the
+ * Vietnamese name again (or prose, or markup) has not provided a key, and
+ * the field is dropped rather than searched — the item itself, with its AI
+ * estimate, is untouched either way.
+ */
+export function cleanCanonical(v: unknown): string {
+  if (typeof v !== "string") return "";
+  const s = v.replace(/\s+/g, " ").trim().slice(0, MAX_CANONICAL_CHARS);
+  if (!/^[\x20-\x7e]+$/.test(s) || !/[a-zA-Z]{2,}/.test(s)) return "";
+  return s;
+}
+
+/**
+ * The brand the model read off packaging (NUT-03), or `""`. One short line;
+ * accents are kept (brands carry them). Absent means no packaging was
+ * identified — never guessed here.
+ */
+export function cleanBrand(v: unknown): string {
+  if (typeof v !== "string") return "";
+  const s = v.replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, MAX_BRAND_CHARS);
+  return /[\p{L}\p{N}]/u.test(s) ? s : "";
+}
 
 /**
  * A number the app is willing to treat as a measurement, or `null`.
@@ -124,6 +156,8 @@ export function clampItems(raw: unknown): { items: unknown[] } {
     let confidence = typeof f.confidence === "string" && CONFIDENCE.has(f.confidence) ? f.confidence : null;
     if (serving_g === null || serving_g === 0) confidence = "low";
     const box = cleanBox(f.box);
+    const canonical_en = cleanCanonical(f.canonical_en);
+    const brand = cleanBrand(f.brand);
     out.push({
       food_name,
       serving_g: serving_g ?? 0,
@@ -136,6 +170,10 @@ export function clampItems(raw: unknown): { items: unknown[] } {
       ...(portion_desc ? { portion_desc } : {}),
       ...(confidence ? { confidence } : {}),
       ...(box ? { box } : {}),
+      // Search keys for USDA enrichment (NUT-03); canonical_en is stripped
+      // before the response, brand stays as provenance for the client.
+      ...(canonical_en ? { canonical_en } : {}),
+      ...(brand ? { brand } : {}),
     });
     if (out.length >= MAX_ITEMS) break;
   }

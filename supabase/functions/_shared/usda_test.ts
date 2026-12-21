@@ -210,3 +210,79 @@ Deno.test("usda R3: cache fail-soft on read/write errors", async () => {
   const foods = await client.search("egg");
   assertEquals(foods.length, 1);
 });
+
+/* ── NUT-03: canonical_en/brand matching, preparation groups, ambiguity ── */
+
+Deno.test("usda NUT-03: canonical prep matches same-group FDC wording, never raw/fried", () => {
+  // "Ức gà nướng" → canonical "grilled chicken breast"; FDC lists the same
+  // dry-heat food as "cooked, roasted". Exact-word gating refused it.
+  const roasted = bestMatch("grilled chicken breast", null, [
+    generic("Chicken, broiler or fryers, breast, meat only, cooked, roasted", 165, "SR Legacy", { fdcId: 101 }),
+  ]);
+  assert(roasted && roasted.confidence >= 0.8);
+  // Cross-group still refuses: fried (added fat) and raw are different foods.
+  assertEquals(bestMatch("grilled chicken breast", null, [
+    generic("Chicken, broiler or fryers, breast, meat only, cooked, fried", 220, "SR Legacy", { fdcId: 102 }),
+  ]), null);
+  assertEquals(bestMatch("steamed broccoli", null, [
+    generic("Broccoli, raw", 34, "SR Legacy", { fdcId: 103 }),
+  ]), null);
+  // Wet-heat synonyms satisfy each other.
+  const poached = bestMatch("poached egg", null, [
+    generic("Egg, whole, cooked, hard-boiled", 155, "SR Legacy", { fdcId: 104 }),
+  ]);
+  assert(poached !== null);
+});
+
+Deno.test("usda NUT-03: attribute contradiction refused, FDC silence accepted", () => {
+  assertEquals(bestMatch("grilled skinless chicken breast", null, [
+    generic("Chicken, broiler or fryers, breast, meat and skin, cooked, grilled", 190, "SR Legacy", { fdcId: 111 }),
+  ]), null);
+  const meatOnly = bestMatch("grilled skinless chicken breast", null, [
+    generic("Chicken, broiler or fryers, breast, meat only, cooked, grilled", 165, "SR Legacy", { fdcId: 112 }),
+  ]);
+  assert(meatOnly !== null);
+  assertEquals(bestMatch("unsweetened almond milk", null, [
+    generic("Almond milk, sweetened, vanilla", 30, "Branded", { fdcId: 113 }),
+  ]), null);
+});
+
+Deno.test("usda NUT-03: stated brand rejects wrong-brand and unverifiable branded records", () => {
+  const wrong = generic("Protein Bar, Chocolate", 210, "Branded", { fdcId: 121, brandOwner: "Other Co" });
+  assertEquals(bestMatch("protein bar chocolate", "Quest", [wrong]), null);
+  const unstated = generic("Protein Bar, Chocolate", 210, "Branded", { fdcId: 122 });
+  assertEquals(bestMatch("protein bar chocolate", "Quest", [unstated]), null);
+  const right = generic("Protein Bar, Chocolate", 210, "Branded", { fdcId: 123, brandOwner: "Quest Nutrition" });
+  const m = bestMatch("protein bar chocolate", "Quest", [wrong, right]);
+  assert(m && m.food.fdcId === 123 && m.kind === "branded");
+});
+
+Deno.test("usda NUT-03: duplicate records are not ambiguity; rival foods are", () => {
+  const desc = "Chicken, broiler or fryers, breast, meat only, cooked, grilled";
+  const dup = bestMatch("grilled chicken breast", null, [
+    generic(desc, 165, "Foundation", { fdcId: 131 }),
+    generic(desc, 167, "SR Legacy", { fdcId: 132 }),
+  ]);
+  assert(dup !== null);
+  // No preparation stated and two preparations score alike: refuse rather
+  // than silently pick one.
+  assertEquals(bestMatch("chicken breast", null, [
+    generic("Chicken, broiler or fryers, breast, meat only, cooked, grilled", 165, "SR Legacy", { fdcId: 133 }),
+    generic("Chicken, broiler or fryers, breast, meat only, cooked, roasted", 165, "SR Legacy", { fdcId: 134 }),
+  ]), null);
+});
+
+Deno.test("usda NUT-03: unstated prep does not resolve meat to raw; raw fruit still matches", () => {
+  assertEquals(bestMatch("chicken breast", null, [
+    generic("Chicken, broiler or fryers, breast, meat only, raw", 120, "SR Legacy", { fdcId: 141 }),
+  ]), null);
+  const cooked = bestMatch("chicken breast", null, [
+    generic("Chicken, broiler or fryers, breast, meat only, raw", 120, "SR Legacy", { fdcId: 142 }),
+    generic("Chicken, broiler or fryers, breast, meat only, cooked, roasted", 165, "SR Legacy", { fdcId: 143 }),
+  ]);
+  assert(cooked && cooked.food.fdcId === 143);
+  const apple = bestMatch("apples", null, [
+    generic("Apples, raw, with skin", 52, "SR Legacy", { fdcId: 144 }),
+  ]);
+  assert(apple !== null);
+});
