@@ -131,16 +131,14 @@ struct EdgeGlass: View {
           .mask(StatusBarScrim.fade(solidUntil: solidUntil, clearAt: 1))
       } else {
         ZStack {
-          // Ba lớp nhoè dừng ở ba độ sâu: trên cùng nhoè mạnh, xuống dưới nhẹ dần rồi hết.
-          ForEach(0..<3, id: \.self) { i in
-            PureBlur(scheme: scheme)
-              .mask(StatusBarScrim.fade(
-                solidUntil: solidUntil * [0.6, 0.85, 1][i], clearAt: [0.8, 0.92, 1][i]))
-          }
+          // Mờ nhẹ (Kiệt 20/12: "vẫn có một lớp tối mờ phía sau 3 nút này làm tổng thể nhìn rất kì"):
+          // một lớp nhoè mỏng, lớp tô nền nhạt — không còn ba lớp nhoè + nền tối đặc.
+          PureBlur(scheme: scheme)
+            .mask(StatusBarScrim.fade(solidUntil: solidUntil * 0.7, clearAt: 1))
           LinearGradient(
             stops: [
-              .init(color: DS.Color.background.swiftUI.opacity(scheme == .dark ? 0.78 : 0.6), location: 0),
-              .init(color: DS.Color.background.swiftUI.opacity(scheme == .dark ? 0.55 : 0.4), location: solidUntil),
+              .init(color: DS.Color.background.swiftUI.opacity(scheme == .dark ? 0.3 : 0.2), location: 0),
+              .init(color: DS.Color.background.swiftUI.opacity(scheme == .dark ? 0.12 : 0.08), location: solidUntil),
               .init(color: .clear, location: 1),
             ], startPoint: .top, endPoint: .bottom)
         }
