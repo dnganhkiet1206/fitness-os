@@ -387,7 +387,8 @@ struct AssistantTab: View {
         // Vì sao điểm như vậy (15/10, audit — Apple Health: chạm điểm xem yếu tố).
         ReadinessFactors(
           makeBook: { services.makeReadinessBook(userId: flow.today.userId, date: readinessDate) }, lang: lang,
-          onOpenTraining: training == nil ? nil : { path.append(.training) })
+          onOpenTraining: training == nil ? nil : { path.append(.training) },
+          onOpenBiometrics: biometrics == nil ? nil : { path.append(.biometrics) })
         // D6 (04/12): trò chuyện chung đã ngừng — không còn nút "Hỏi Koa" từ biểu đồ.
         MetricPanelView(book: metrics, signal: signal, lang: lang, onAsk: nil)
       }

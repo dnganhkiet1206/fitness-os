@@ -374,10 +374,13 @@ struct ProgressStatusHeader: View {
     VStack(alignment: .leading, spacing: 6) {
       ProgressStatusWord(level: result.level, font: .system(size: 26, weight: .bold), newWeek: result.isNewWeek)
         .tracking(-0.4)
-      Text(verbatim: ProgressStyle.count(result))
-        .font(DS.TextStyle.footnote)
-        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-        .fixedSize(horizontal: false, vertical: true)
+      // Chưa đủ dữ liệu: câu "cần ít nhất…" bên dưới đã mở đầu bằng đúng dòng đếm này (20/12: in hai lần).
+      if ProgressStyle.advice(result, unit: unit) != nil || result.group == .training {
+        Text(verbatim: ProgressStyle.count(result))
+          .font(DS.TextStyle.footnote)
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+          .fixedSize(horizontal: false, vertical: true)
+      }
       if numbers, let line = ProgressStyle.numbers(result, unit: unit) {
         Text(verbatim: line)
           .font(DS.TextStyle.footnote.monospacedDigit())

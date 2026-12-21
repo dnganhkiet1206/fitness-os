@@ -3,7 +3,14 @@ import ASCNDDesignSystem
 import Charts
 import SwiftUI
 
-/// Bốn ô chỉ số hôm nay + bảng 7 ngày của ô đang chọn — các ô `metrics` của
+/// Bảng 7 ngày của điểm sẵn sàng trên màn Xu hướng (Hồi phục).
+///
+/// 20/12 (Kiệt: "mấy chỉ số này có thừa k… có ở các thẻ riêng rồi"): ~~bốn ô Nhịp tim / Giấc ngủ /
+/// Calo / Sẵn sàng~~ bỏ — trùng các ô của thẻ Hồi phục ngay trên (RHR, Giấc ngủ, vòng điểm) và các thẻ
+/// riêng (Sinh trắc học, Giấc ngủ, Dinh dưỡng); ô Nhịp tim còn đọc nhịp tim hôm nay, khác RHR ở thẻ
+/// trên, dễ hiểu sai. Chỉ giữ bảng 7 ngày của sẵn sàng — không thẻ nào khác có.
+///
+/// Gốc: bốn ô chỉ số hôm nay + bảng 7 ngày của ô đang chọn — các ô `metrics` của
 /// `(tabs)/assistant.tsx` và `components/ascnd/metric-panel.tsx` @ fac9ac2.
 ///
 /// Như RN: ô hiện số của hôm nay hoặc "—" (không bao giờ 0 thay cho "chưa
@@ -22,114 +29,12 @@ struct MetricPanelView: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
-    VStack(alignment: .leading, spacing: DS.Spacing.md) {
-      tiles
-      panel
-    }
-    .dsHaptic(.selection, trigger: book.kind)
+    panel
+      // Chỉ còn điểm sẵn sàng 7 ngày (Kiệt 20/12): sổ dùng chung, lần trước có thể đã chọn loại khác.
+      .task { if book.kind != .readiness { await book.select(.readiness, kcalTarget: kcalTarget) } }
   }
 
   private var kcalTarget: Double { signal?.signal.kcalTarget ?? 2200 }
-
-  // MARK: - Ô
-
-  private struct Tile {
-    let kind: MetricAnalysis.Kind
-    let symbol: String
-    let tint: Color
-    let label: String
-    let value: String
-    let note: String
-    let noteTint: Color
-  }
-
-  private var tileList: [Tile] {
-    let s = signal?.signal
-    let hr = signal?.heartRate
-    let sleep = s?.sleepMin ?? 0
-    let kcal = s?.kcal ?? 0
-    // Chỉ có tải tập → chưa chấm, như thẻ Hôm nay / Xu hướng (19/10: ô này
-    // từng hiện "80 · Tốt" ngay dưới "Chưa đủ dữ liệu để chấm").
-    let readiness = s.flatMap { AssistantSummary.provisional(score: $0.readiness, hasRecovery: $0.hasRecovery) ? nil : $0.readiness }
-    let green = DS.Color.readinessGreen.swiftUI
-    let yellow = DS.Color.readinessYellow.swiftUI
-    let muted = DS.Color.mutedForeground.swiftUI
-    let hrNote: (String, Color) =
-      if let hr {
-        hr < 60
-          ? (String(localized: "metric.note.low"), green)
-          : hr <= 80 ? (String(localized: "metric.note.normal"), green) : (String(localized: "metric.note.high"), yellow)
-      } else {
-        (String(localized: "metric.note.noData"), muted)
-      }
-    let sleepNote: (String, Color) =
-      sleep == 0
-      ? (String(localized: "metric.note.notLogged"), muted)
-      : sleep >= 420 ? (String(localized: "metric.note.good"), green) : (String(localized: "metric.note.short"), yellow)
-    let readinessNote: (String, Color) =
-      switch (readiness, s?.status) {
-      case (nil, _): (String(localized: "metric.note.needsData"), muted)
-      case (_, "green"?): (String(localized: "metric.note.good"), green)
-      case (_, "yellow"?): (String(localized: "metric.note.moderate"), yellow)
-      default: (String(localized: "metric.note.low"), DS.Color.readinessRed.swiftUI)
-      }
-    let sleepMin = Int(sleep)
-    return [
-      Tile(
-        kind: .hr, symbol: "heart.fill", tint: DS.Color.readinessRed.swiftUI, label: String(localized: "metric.hr"),
-        value: hr.map { "\($0) bpm" } ?? "—", note: hrNote.0, noteTint: hrNote.1),
-      Tile(
-        kind: .sleep, symbol: "moon.fill", tint: DS.Color.metricPurple.swiftUI,
-        label: String(localized: "metric.sleep"),
-        value: sleep > 0 ? "\(sleepMin / 60)h \(sleepMin % 60)m" : "—", note: sleepNote.0, noteTint: sleepNote.1),
-      Tile(
-        kind: .kcal, symbol: "flame.fill", tint: DS.Color.metricOrange.swiftUI, label: String(localized: "metric.kcal"),
-        value: kcal > 0 ? Int(kcal).formatted(.number.locale(.app)) : "—", note: String(localized: "metric.note.today"),
-        noteTint: muted),
-      Tile(
-        kind: .readiness, symbol: "gauge.with.dots.needle.50percent", tint: green,
-        label: String(localized: "metric.readiness"), value: readiness.map(String.init) ?? "—", note: readinessNote.0,
-        noteTint: readinessNote.1),
-    ]
-  }
-
-  private var tiles: some View {
-    LazyVGrid(columns: [GridItem(.flexible(), spacing: DS.Spacing.sm), GridItem(.flexible())], spacing: DS.Spacing.sm) {
-      ForEach(tileList, id: \.kind) { t in
-        let selected = book.kind == t.kind
-        Button {
-          Task { await book.select(t.kind, kcalTarget: kcalTarget) }
-        } label: {
-          VStack(alignment: .leading, spacing: 2) {
-            HStack(spacing: 4) {
-              Image(systemName: t.symbol).foregroundStyle(t.tint).accessibilityHidden(true)
-              Text(verbatim: t.label)
-                .font(DS.TextStyle.caption)
-                .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-                .lineLimit(1)
-            }
-            Text(verbatim: t.value)
-              .font(DS.TextStyle.title2.monospacedDigit())
-              .foregroundStyle(DS.Color.foreground.swiftUI)
-            Text(verbatim: t.note)
-              .font(DS.TextStyle.caption)
-              .foregroundStyle(t.noteTint)
-          }
-          .padding(DS.Spacing.sm)
-          .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-          .background(DS.Color.card.swiftUI, in: RoundedRectangle(cornerRadius: DS.Radius.md))
-          .overlay {
-            RoundedRectangle(cornerRadius: DS.Radius.md)
-              .strokeBorder(selected ? t.tint : .clear, lineWidth: 2)
-          }
-          .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(selected ? .isSelected : [])
-      }
-    }
-  }
 
   // MARK: - Bảng
 

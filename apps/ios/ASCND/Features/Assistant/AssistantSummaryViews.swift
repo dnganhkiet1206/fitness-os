@@ -71,13 +71,17 @@ struct ReadinessFactors: View {
   let lang: AppPreferences.Lang
   /// Ô Tải / ACWR → thẻ Tập luyện (Kiệt 20/12).
   var onOpenTraining: (() -> Void)? = nil
+  /// HRV / RHR → Sinh trắc học.
+  var onOpenBiometrics: (() -> Void)? = nil
   @State private var book: ReadinessBook?
 
   var body: some View {
     // Khung luôn có (kể cả lúc chưa dựng sổ) — `Group` rỗng không chạy `.task`.
     VStack {
       if let book {
-        ReadinessCardView(book: book, lang: lang, onOpenTraining: onOpenTraining, startExpanded: true)
+        ReadinessCardView(
+          book: book, lang: lang, onOpenBiometrics: onOpenBiometrics, onOpenTraining: onOpenTraining,
+          startExpanded: true)
           .background(DS.Color.card.swiftUI, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
       } else {
         Color.clear.frame(height: 1)

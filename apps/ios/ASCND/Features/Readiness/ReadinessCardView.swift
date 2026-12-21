@@ -402,12 +402,17 @@ struct ReadinessCardView: View {
     .accessibilityAddTraits(.isLink)
   }
 
-  /// Ô Tải và ACWR chạm được khi có lối sang thẻ Tập luyện.
+  /// Ô chạm được mở thẻ riêng của chỉ số ấy (một nguồn cho mỗi số, Kiệt 20/12): Tải / ACWR → Tập
+  /// luyện, HRV / RHR → Sinh trắc học.
   @ViewBuilder private func tile(_ t: ReadinessCard.Tile) -> some View {
     if let onOpenTraining, t.kind == .load || t.kind == .acwr {
       Button(action: onOpenTraining) { tileBody(t) }
         .buttonStyle(TodayPressStyle(scale: 0.95))
         .accessibilityHint(Text(String(localized: "rd.training.open")))
+    } else if let onOpenBiometrics, t.kind == .hrv || t.kind == .rhr {
+      Button(action: onOpenBiometrics) { tileBody(t) }
+        .buttonStyle(TodayPressStyle(scale: 0.95))
+        .accessibilityHint(Text(String(localized: "rd.biometrics.open")))
     } else {
       tileBody(t)
     }
