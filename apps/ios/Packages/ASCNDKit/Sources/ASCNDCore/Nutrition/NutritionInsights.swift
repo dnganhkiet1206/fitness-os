@@ -19,6 +19,14 @@ extension MacroTargets {
   /// `macroTargetsFor(profile)`: đủ bốn số đã đặt thì dùng nguyên; thiếu số nào
   /// thì suy từ calo (`calorieTargetFor`, mặc định 2200): đạm 27 % / 4, béo
   /// 25 % / 9, tinh bột = phần còn lại / 4 (không âm), chất xơ 14 g / 1000 kcal.
+  /// The protein target used everywhere when the athlete has not set one: 27 % of the calorie
+  /// target, in grams (÷ 4). One rule for every screen, so Progress, Nutrition and challenges never
+  /// show different targets for the same person.
+  ///
+  /// Đạm mục tiêu khi chưa đặt — MỘT luật cho mọi màn (Kiệt 20/12: chỗ trùng lệch số ảnh hưởng sức
+  /// khoẻ người dùng; trước: Tiến bộ 140 g, Dinh dưỡng 27 % calo, Mục tiêu 150 g).
+  public static func defaultProtein(kcal: Double) -> Double { JS.round(kcal * 0.27 / 4) }
+
   public static func grams(
     tdeeKcal: Double?, protein: Double?, carbs: Double?, fat: Double?, fiber: Double?
   ) -> Grams {
@@ -26,7 +34,7 @@ extension MacroTargets {
     let kcal = JS.round(k.map { $0 > 0 ? $0 : defaultKcal } ?? defaultKcal)
     let p = stored(protein), c = stored(carbs), f = stored(fat), fb = stored(fiber)
     if let p, let c, let f, let fb { return Grams(protein: p, carbs: c, fat: f, fiber: fb) }
-    let pg = p ?? JS.round(kcal * 0.27 / 4)
+    let pg = p ?? defaultProtein(kcal: kcal)
     let fg = f ?? JS.round(kcal * FitnessCalc.fatTargetFraction / 9)
     let cg = Swift.max(JS.round((kcal - pg * 4 - fg * 9) / 4), 0)
     return Grams(protein: pg, carbs: cg, fat: fg, fiber: fb ?? JS.round(kcal / 1000 * 14))

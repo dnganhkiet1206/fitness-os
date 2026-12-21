@@ -367,7 +367,10 @@ public final class ProgressStatusBook {
           guard v > 0, v.isFinite, let d = r["date"]?.stringValue.flatMap(LocalDate.init) else { return nil }
           return ProgressStatus.Weigh(date: d, kg: v)
         },
-        proteinTarget: target("macro_protein_g", 140), kcalTarget: target("tdee_target_kcal", 2200),
+        // Đạm chưa đặt: 27 % calo mục tiêu như Dinh dưỡng / Hôm nay (~~140 g cố định~~, 20/12).
+        proteinTarget: target(
+          "macro_protein_g", MacroTargets.defaultProtein(kcal: target("tdee_target_kcal", MacroTargets.defaultKcal))),
+        kcalTarget: target("tdee_target_kcal", MacroTargets.defaultKcal),
         waterTargetMl: target("water_target_ml", 2500), sleepTargetHours: target("sleep_target_hours", 8),
         weightGoal: ProgressStatus.weightGoal(prof?["goal"]?.stringValue),
         today: Today(

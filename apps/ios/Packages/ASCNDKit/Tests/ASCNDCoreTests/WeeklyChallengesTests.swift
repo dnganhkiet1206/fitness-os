@@ -388,3 +388,18 @@ struct WeeklyChallengesBookTests {
     #expect(s.inserts.isEmpty)
   }
 }
+
+/// Đạm mục tiêu khi chưa đặt: MỘT luật (27 % calo mục tiêu / 4) cho thử thách, Dinh dưỡng và tín
+/// hiệu trợ lý (Kiệt 20/12 — trước: Tiến bộ 140 g, Mục tiêu 150 g, thử thách theo 2200 kcal cố định).
+struct ProteinTargetOneRuleTests {
+  @Test func unsetProteinFollowsTheCalorieTargetEverywhere() {
+    let profile = JSONValue.object(["tdee_target_kcal": .number(2600)])
+    let rule = MacroTargets.defaultProtein(kcal: 2600)
+    #expect(rule == 176)
+    #expect(WeeklyChallenges.Targets(profile: profile).proteinG == rule)
+    #expect(MacroTargets.grams(tdeeKcal: 2600, protein: nil, carbs: nil, fat: nil, fiber: nil).protein == rule)
+    #expect(WeeklyChallenges.Targets(profile: nil).proteinG == MacroTargets.defaultProtein(kcal: MacroTargets.defaultKcal))
+    let set = JSONValue.object(["tdee_target_kcal": .number(2600), "macro_protein_g": .number(150)])
+    #expect(WeeklyChallenges.Targets(profile: set).proteinG == 150, "đã đặt thì dùng số đã đặt")
+  }
+}

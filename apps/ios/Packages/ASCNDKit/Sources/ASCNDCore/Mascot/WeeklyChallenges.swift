@@ -93,7 +93,9 @@ public enum WeeklyChallenges {
       }
       sleepMinutes = JS.round((truthy(profile?["sleep_target_hours"]) ?? 8) * 60)
       waterMl = truthy(profile?["water_target_ml"]) ?? 2500
-      proteinG = MacroTargets.proteinTarget(profile?["macro_protein_g"])
+      // Calo mục tiêu thật (không còn cố định 2200) để đạm khớp màn Dinh dưỡng (20/12).
+      let kcal = truthy(profile?["tdee_target_kcal"]).map { $0 > 0 ? $0 : MacroTargets.defaultKcal } ?? MacroTargets.defaultKcal
+      proteinG = MacroTargets.proteinTarget(profile?["macro_protein_g"], kcal: JS.round(kcal))
     }
   }
 
@@ -123,7 +125,7 @@ public enum WeeklyChallenges {
         table: "daily_logs", columns: "date, steps, sleep_duration_min, protein_g, kcal", filters: [me] + days),
       water: RowQuery(table: "water_logs", columns: "date, amount_ml", filters: [me] + days),
       profile: RowQuery(
-        table: "profiles", columns: "sleep_target_hours, water_target_ml, macro_protein_g", filters: [me],
+        table: "profiles", columns: "sleep_target_hours, water_target_ml, macro_protein_g, tdee_target_kcal", filters: [me],
         mode: .maybeSingle))
   }
 
@@ -235,7 +237,7 @@ public enum WeeklyChallenges {
 extension MacroTargets {
   /// `macroTargetsFor({ macro_protein_g }).protein`: đạm đã đặt thì dùng; chưa
   /// thì `round(2200 × 0.27 / 4)` — calo mặc định vì lượt đo không đọc calo.
-  public static func proteinTarget(_ stored: JSONValue?) -> Double {
+  public static func proteinTarget(_ stored: JSONValue?, kcal: Double = defaultKcal) -> Double {
     let v = JS.number(stored)
     let isSet: Bool = {
       switch stored {
@@ -244,7 +246,7 @@ extension MacroTargets {
       default: return v.isFinite && v >= 0
       }
     }()
-    return isSet ? v : JS.round(defaultKcal * 0.27 / 4)
+    return isSet ? v : defaultProtein(kcal: kcal)
   }
 }
 
