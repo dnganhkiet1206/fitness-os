@@ -257,6 +257,12 @@ struct TodayExtras<Plan: View>: View {
           .todayEntrance(2)
       }
       // D4 / D6 (04/12): thẻ "Hỏi Koa" rời Hôm nay (chat chung sắp ngừng). `TodayAskKoaCard` giữ code, không gọi.
+      // RDY-02: chip đau cơ / ốm một chạm ngay dưới việc chính — một chạm là
+      // điểm + kế hoạch đổi thật; đã trả lời hôm nay thì thu gọn, không hỏi lặp.
+      TodaySorenessChip(userId: userId, refreshTick: refreshTick) {
+        Task { await reloadDay() }
+      }
+      .todayEntrance(3)
       if let mascot, case .ready = mascot.phase {
         // "Hôm nay của bạn" (18/10, mock A): thay danh sách "Ngày của bạn".
         TodayDayCard(
