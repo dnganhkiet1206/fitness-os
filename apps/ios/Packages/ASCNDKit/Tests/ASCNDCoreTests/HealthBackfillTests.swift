@@ -49,6 +49,12 @@ struct HealthBackfillTests {
     #expect(Set(nights.map(\.externalId)).count == 3)
     #expect(HealthData.lastNight([sleepSample(daysAgo: 0), sleepSample(daysAgo: 1)])?.waketime
       == nights.last?.waketime)
+    // Cụm cuối chỉ inBed (cách đêm thật > 90′): lastNight giữ semantics cũ
+    // là nil (golden), trong khi backfill vẫn giữ đêm thật trước đó.
+    let trailing = HealthData.SleepSample(
+      start: Self.now + 3_600_000, end: Self.now + 2 * 3_600_000, value: 0, externalUUID: nil)
+    #expect(HealthData.lastNight([sleepSample(daysAgo: 0), trailing]) == nil)
+    #expect(HealthData.nights([sleepSample(daysAgo: 0), trailing]).count == 1)
   }
 
   @Test func backfillWindowIs28LocalDays() {

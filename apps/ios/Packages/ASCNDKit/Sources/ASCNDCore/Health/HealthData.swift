@@ -54,7 +54,9 @@ public enum HealthData {
   /// (khoảng thức ≤ 90') tính ngược từ mẫu muộn nhất; inBed / awake không
   /// tính; giai đoạn chỉ có khi đồng hồ có ghi giai đoạn.
   public static func lastNight(_ samples: [SleepSample]) -> Sleep? {
-    nights(samples).last
+    // Semantics cũ giữ nguyên (golden): chỉ cụm CUỐI — cụm cuối không có
+    // phút ngủ nào thì `nil`, không lùi về đêm trước.
+    clusters(samples).last.flatMap { sleep(fromCluster: $0) }
   }
 
   /// RDY-01 backfill: every night in the samples, one row per night with a
@@ -65,8 +67,21 @@ public enum HealthData {
   /// đầu cụm nên đồng bộ lại là upsert cùng hàng — không nhân đôi. Đêm thiếu
   /// dữ liệu thì VẮNG MẶT trong kết quả, không bao giờ thành giấc 0 phút.
   public static func nights(_ samples: [SleepSample]) -> [Sleep] {
+    var byId: [String: Sleep] = [:]
+    var order: [String] = []
+    for cluster in clusters(samples) {
+      guard let night = sleep(fromCluster: cluster) else { continue }
+      if byId[night.externalId] == nil { order.append(night.externalId) }
+      // Cùng một đêm đọc hai lần (hai nguồn chồng nhau): giữ bản ngủ dài hơn.
+      if let kept = byId[night.externalId], kept.asleepMin >= night.asleepMin { continue }
+      byId[night.externalId] = night
+    }
+    return order.compactMap { byId[$0] }.sorted { $0.bedtime < $1.bedtime }
+  }
+
+  /// Tách mẫu thành các cụm cách nhau khoảng thức > 90′ (bỏ mẫu app tự ghi).
+  private static func clusters(_ samples: [SleepSample]) -> [[SleepSample]] {
     let foreign = samples.filter { !($0.externalUUID?.hasPrefix("ascnd:") ?? false) }
-    guard !foreign.isEmpty else { return [] }
     let sorted = foreign.enumerated()
       .sorted { $0.element.start != $1.element.start ? $0.element.start < $1.element.start : $0.offset < $1.offset }
       .map(\.element)
@@ -85,16 +100,7 @@ public enum HealthData {
         clusterEnd = sample.end.millis
       }
     }
-    var byId: [String: Sleep] = [:]
-    var order: [String] = []
-    for cluster in clusters {
-      guard let night = sleep(fromCluster: cluster) else { continue }
-      if byId[night.externalId] == nil { order.append(night.externalId) }
-      // Cùng một đêm đọc hai lần (hai nguồn chồng nhau): giữ bản ngủ dài hơn.
-      if let kept = byId[night.externalId], kept.asleepMin >= night.asleepMin { continue }
-      byId[night.externalId] = night
-    }
-    return order.compactMap { byId[$0] }.sorted { $0.bedtime < $1.bedtime }
+    return clusters
   }
 
   /// Một cụm mẫu liền nhau → một đêm. `nil` khi cụm không có phút ngủ nào
