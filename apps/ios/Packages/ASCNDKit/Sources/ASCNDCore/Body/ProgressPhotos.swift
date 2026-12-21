@@ -149,8 +149,20 @@ public enum ProgressPhotos {
     deltaText(kg.map { JS.round(unit.convert($0) * 10) / 10 }, unit: unit.label)
   }
 
-  /// Vòng eo như RN in: `80.25cm`.
-  public static func waistText(_ cm: Double) -> String { ReadinessEngine.jsString(cm) + "cm" }
+  /// Vòng eo theo đơn vị chiều dài của tài khoản (`units_height`), như màn
+  /// Số đo: `80.25cm` / `31.6in`. Cột lưu vẫn là cm.
+  public static func waistText(_ cm: Double, unit: MeasurementLog.LengthUnit = .cm) -> String {
+    unit == .inches
+      ? ReadinessEngine.jsString(JS.round(cm / Units.cmPerIn * 10) / 10) + "in"
+      : ReadinessEngine.jsString(cm) + "cm"
+  }
+
+  /// Hiệu vòng eo theo đơn vị của tài khoản: `+1.5cm` / `-0.6in` / `—`.
+  public static func waistDeltaText(_ cm: Double?, unit: MeasurementLog.LengthUnit = .cm) -> String {
+    deltaText(
+      cm.map { unit == .inches ? JS.round($0 / Units.cmPerIn * 10) / 10 : $0 },
+      unit: unit.label)
+  }
 
   /// Hai ảnh đã chọn, cũ bên trái (theo ngày, rồi thứ tự chọn).
   public static func ordered(_ a: Photo, _ b: Photo) -> (Photo, Photo) {

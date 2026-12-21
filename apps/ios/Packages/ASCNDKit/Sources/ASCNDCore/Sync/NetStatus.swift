@@ -186,3 +186,30 @@ public final class TaskNetTimers: NetTimers {
     return NetTimerToken(id: id)
   }
 }
+
+/// How many refused writes the signed-in user has already dismissed on the
+/// connection banner — remembered PER ACCOUNT.
+///
+/// Số lần ghi bị từ chối mà người đang đăng nhập đã tắt trên dải kết nối —
+/// nhớ THEO TÀI KHOẢN. Trước đây một con số chung cho cả máy: người trước
+/// tắt 3 lần thì người sau có 1–3 lần hỏng không bao giờ thấy dải báo.
+/// Lưu dạng `"<userId>:<count>"` trong một khoá UserDefaults; đọc cho
+/// người khác (hay lúc chưa đăng nhập) là 0.
+public enum DeadBannerAck {
+  public static func count(stored: String, userId: String?) -> Int {
+    guard let userId, !userId.isEmpty else { return 0 }
+    let parts = stored.split(separator: ":", maxSplits: 1)
+    guard parts.count == 2, parts[0].lowercased() == userId.lowercased() else { return 0 }
+    return max(0, Int(parts[1]) ?? 0)
+  }
+
+  public static func stored(userId: String?, count: Int) -> String {
+    guard let userId, !userId.isEmpty else { return "" }
+    return "\(userId.lowercased()):\(max(0, count))"
+  }
+
+  /// Dải báo hiện khi số hỏng của CHÍNH người này vượt số họ đã tắt.
+  public static func shouldShow(deadCount: Int, stored: String, userId: String?) -> Bool {
+    deadCount > count(stored: stored, userId: userId)
+  }
+}

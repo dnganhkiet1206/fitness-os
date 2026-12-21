@@ -232,6 +232,7 @@ public final class SessionStore {
   /// màn hình đứng yên như nút không hoạt động. Quá `remoteTimeout` thì đăng xuất
   /// trên máy luôn.
   public func signOut(remoteTimeout: Duration = .seconds(4)) async {
+    let previous = session?.userId
     let api = self.api
     await withTaskGroup(of: Void.self) { group in
       group.addTask { try? await api.signOut() }
@@ -239,6 +240,11 @@ public final class SessionStore {
       await group.next()
       group.cancelAll()
     }
+    // Phiên MỚI đã mở trong lúc chờ server (link email, đổi thẳng tài
+    // khoản): không đè nó thành signedOut — `apply` đã chạy dọn dẹp của
+    // người trước khi nhận phiên mới. Đè là UI về màn đăng nhập trong khi
+    // backend đang có phiên của người mới.
+    if let current = session?.userId, current != previous { return }
     phase = .signedOut
     await runCleanups()
   }

@@ -435,8 +435,15 @@ final class AppServices {
   /// vẫn ghi buổi, banner "không gửi được"): bản này gửi lại được không có cột ấy
   /// (`SupabaseRemoteWriter.undeployedColumns`), nên đưa chúng về hàng chờ một lần mỗi lần mở app.
   private func reviveMissingColumnWrites() async {
+    // Chỉ của người đang đăng nhập — bản ghi đỗ lại của tài khoản khác
+    // không ai được động vào. Hàng đợi có thể chưa nạp xong lúc này
+    // (`dead` rỗng trong bộ nhớ): mở vòng gửi và đợi ngắn cho lượt nạp đầu.
+    guard let userId = session.session?.userId else { return }
+    sync.setSignedInUser(userId)
+    await sync.settle(atMost: .seconds(1))
     let kinds: Set<String> = [WorkoutSessionRecord.outboxKind, WorkoutSessionRecord.revisionKind]
-    for d in sync.outbox.dead where kinds.contains(d.entry.kind) {
+    // Đi ngược: mỗi `retryDead` về đầu làn, đi xuôi là đảo thứ tự gốc.
+    for d in sync.outbox.dead(for: userId).reversed() where kinds.contains(d.entry.kind) {
       guard case .server(let code)? = d.failure, code == "PGRST204" || code == "42703" else { continue }
       _ = await sync.retryDead(id: d.entry.id)
     }
