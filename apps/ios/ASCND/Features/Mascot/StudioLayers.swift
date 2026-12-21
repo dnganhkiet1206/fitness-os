@@ -217,6 +217,12 @@ struct StudioTallRoom: View {
     return KoaWeather.of(Date.now, window: lens.options.decor["window"])
   }
 
+  /// Cùng đường lia với sân khấu; không lia khi Giảm chuyển động hay phòng ngủ hiện ngay (`KoaLens.instant`).
+  private var pan: Animation? {
+    if reduceMotion || lens.instant { return nil }
+    return .timingCurve(0.42, 0, 0.58, 1, duration: KoaBedtime.pan)
+  }
+
   var body: some View {
     GeometryReader { g in
       let width = g.size.width
@@ -243,7 +249,7 @@ struct StudioTallRoom: View {
       .frame(width: width, height: g.size.height, alignment: .topLeading)
       .clipped()
       // cùng đường cong với sân khấu, để cả màn lia như một khung hình
-      .animation(reduceMotion || lens.instant ? nil : .timingCurve(0.42, 0, 0.58, 1, duration: KoaBedtime.pan), value: asleep)
+      .animation(pan, value: asleep)
     }
     .allowsHitTesting(false)
     .accessibilityHidden(true)

@@ -1467,6 +1467,13 @@ struct MascotStage: View {
     walks && !canWalk && !director.settled ? .idle : emotion
   }
 
+  /// Lia sang / về phòng ngủ; không lia khi bật Giảm chuyển động hay mở phòng lúc Koa đã ngủ (`KoaLens.instant`).
+  /// Tách khỏi `body`: viết thẳng trong chuỗi modifier thì trình biên dịch trên CI không kịp suy kiểu.
+  private var bedroomPan: Animation? {
+    if reduceMotion || lens?.instant == true { return nil }
+    return .timingCurve(0.42, 0, 0.58, 1, duration: KoaBedtime.pan)
+  }
+
   var body: some View {
     // không có dòng "Cấp N" dưới sân khấu (RN cũng không) — thẻ cấp ngay dưới nói rồi
     let tail = walks ? KoaBedroom.tail : 0
@@ -1509,8 +1516,7 @@ struct MascotStage: View {
       }
     }
     .clipped()
-    .animation(
-      reduceMotion || lens?.instant == true ? nil : .timingCurve(0.42, 0, 0.58, 1, duration: KoaBedtime.pan), value: asleep)
+    .animation(bedroomPan, value: asleep)
     .onChange(of: bedShown, initial: true) { _, shown in
       lens?.bedroom = shown
       KoaSound.setAsleep(shown, day: scheme == .light, settled: lens?.instant == true)
