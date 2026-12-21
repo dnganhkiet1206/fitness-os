@@ -176,6 +176,12 @@ public enum TrainingCard {
     /// Tải nội sinh 7 ngày / tuần thói quen.
     public let weekLoad: Double
     public let habitLoad: Double
+    /// Days the 28-day window covers for kilograms (any session) and for load (rated sessions only),
+    /// the divisors of `habitVolume` / `habitLoad`.
+    ///
+    /// Số ngày cửa sổ 28 ngày phủ: kg tính từ buổi bất kỳ cũ nhất, tải từ buổi tự chấm cũ nhất.
+    public let historyDays: Double
+    public let loadDays: Double
     /// Sessions in the last 7 / 28 days whose effort counts toward load (the athlete reported it:
     /// `SessionLoad.load` is non-nil). Lets the card say "no rated sessions" instead of showing a
     /// bare 0 next to kilograms that do count every session (Kiệt 20/12).
@@ -248,14 +254,19 @@ public enum TrainingCard {
     let month = within(28)
 
     let a = acwr ?? 0
+    // Kết luận theo ACWR engine; engine không trả ACWR khi chưa có buổi tự chấm cũ hơn 7 ngày
+    // (`ReadinessEngine.loadMinChronicDays`, 20/12).
     let judged = a > 0
+    // Tải: "thói quen" phủ từ buổi TỰ CHẤM cũ nhất, như engine (`DailyLog.readinessInput`) — không từ
+    // buổi bất kỳ, kẻo thẻ ghi 40 so với 19 ngay dưới câu "đúng bằng thói quen" (20/12).
+    let loadCovered = DailyLog.chronicDaysCovered(month.filter { SessionLoad.load($0) != nil }, now: now)
     let cmp = ReadinessCard.loadComparison(a)
 
     let weekVolume = week.reduce(0) { $0 + numberOrZero($1["volume_load"]) }
     let monthVolume = month.reduce(0) { $0 + numberOrZero($1["volume_load"]) }
     let covered = DailyLog.chronicDaysCovered(month, now: now)
     let habitVolume = averageWeek(monthVolume, days: covered)
-    let habitLoad = averageWeek(SessionLoad.window(month), days: covered)
+    let habitLoad = averageWeek(SessionLoad.window(month), days: loadCovered)
 
     let target: Int? =
       switch goal {
@@ -275,7 +286,7 @@ public enum TrainingCard {
     return Card(
       judged: judged, zone: ReadinessCard.zone(a), heavier: cmp.heavier, percent: cmp.percent,
       weekSessions: week.count, weekVolume: weekVolume, habitVolume: habitVolume,
-      weekLoad: SessionLoad.window(week), habitLoad: habitLoad,
+      weekLoad: SessionLoad.window(week), habitLoad: habitLoad, historyDays: covered, loadDays: loadCovered,
       weekRated: week.filter { SessionLoad.load($0) != nil }.count,
       monthRated: month.filter { SessionLoad.load($0) != nil }.count, monthSessions: month.count,
       hasPR: week.contains { truthy($0["pr_detected"]) },

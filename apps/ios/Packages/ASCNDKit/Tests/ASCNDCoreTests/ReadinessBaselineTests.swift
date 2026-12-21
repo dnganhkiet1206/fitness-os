@@ -65,3 +65,25 @@ struct ReadinessBaselineTests {
     #expect(days.map(\.mean) == [50, 50])
   }
 }
+
+/// Tải chỉ được chấm khi có buổi tự chấm cũ hơn 7 ngày (Kiệt 20/12, "còn chỗ nào sai k"): trước đó
+/// tuần này = thói quen, ACWR luôn 1,0 — một buổi đã đọc thành "tối ưu".
+struct LoadNeedsHistoryTests {
+  static func input(days: Double) -> ReadinessInput {
+    ReadinessInput(
+      hrvToday: nil, rhrToday: nil, sleepMinLastNight: 450, sleepTargetMin: 480, sleepDebt7dMin: 0,
+      trainingLoad7d: 40, trainingLoad28d: 40, trainingDays28d: days, sorenessToday: nil, illness: false,
+      painFlagMax: nil, hrvHistory28d: [], rhrHistory28d: [])
+  }
+
+  @Test func oneFreshRatedSessionIsNotAnOptimalRatio() throws {
+    let r = try #require(ReadinessEngine.compute(Self.input(days: 1)))
+    #expect(r.acwr == nil)
+    #expect(r.subscores["load"] == nil, "\(r.subscores)")
+  }
+
+  @Test func historyOlderThanTheAcuteWeekIsJudged() throws {
+    let r = try #require(ReadinessEngine.compute(Self.input(days: 14)))
+    #expect(r.acwr != nil)
+  }
+}
