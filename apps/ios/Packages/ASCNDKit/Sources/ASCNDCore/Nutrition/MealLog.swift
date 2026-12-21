@@ -627,7 +627,8 @@ public enum MealLog {
       func minus(_ key: String) -> Double { -(e.payload[key]?.doubleValue ?? 0) }
       return MealDiary.Meal(
         id: e.id, type: e.payload["meal_type"]?.stringValue ?? "", kcal: minus("total_kcal"),
-        protein: minus("total_protein_g"), carbs: minus("total_carbs_g"), fat: minus("total_fat_g"), items: [])
+        protein: minus("total_protein_g"), carbs: minus("total_carbs_g"), fat: minus("total_fat_g"),
+        fiber: minus("total_fiber_g"), items: [])
     }
     return pendingMeals(entries, userId: userId, window: window) + removed
   }

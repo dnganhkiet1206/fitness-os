@@ -417,6 +417,35 @@ struct MealDiaryBookTests {
     #expect(b.phase == before)
   }
 
+  /// Đổi ngày giữa lúc sửa khẩu phần đang bay: dựng lại ngày ĐÃ SỬA
+  /// (09/10), không phải ngày đang xem lúc xong (08/10).
+  @Test func changingDayMidEditRebuildsEditedDay() async {
+    let s = FakeSource(), store = FakeStore()
+    let b = await loadedBook(s, store)
+    s.gateUpdate = true
+    let edit = Task { await b.setServings(Self.item(), to: 2, online: true) }
+    while !s.updateStarted { await Task.yield() }
+    #expect(b.go(-1))
+    #expect(b.date.description == "2026-10-08")
+    s.releaseUpdate()
+    #expect(await edit.value == .done(undo: []))
+    #expect(store.dates == ["2026-10-09"])
+  }
+
+  /// Hoàn tác một bữa của ngày khác ngày đang xem: dựng lại ngày ăn
+  /// trong `date_time` của bữa, không phải ngày trên màn.
+  @Test func restoreRebuildsMealDayNotViewedDay() async {
+    let s = FakeSource(), store = FakeStore()
+    let snap = DeletedMealItem(
+      item: .object(["id": .string("i1"), "meal_entry_id": .string("e1")]),
+      entry: .object([
+        "id": .string("e1"), "date_time": .string("2026-10-07T05:00:00.000Z"),
+      ]))
+    let out = await Self.book(s, store).restore([snap], online: true)
+    #expect(out == .done(undo: []))
+    #expect(store.dates == ["2026-10-07"])
+  }
+
   /// Đóng sổ: lượt đọc về muộn không đổi màn.
   @Test func closedBookIgnoresLateReads() async {
     let s = FakeSource(), store = FakeStore()

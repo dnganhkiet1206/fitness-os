@@ -242,33 +242,86 @@ public enum AIFood {
     public let protein: Double
     public let carbs: Double
     public let fat: Double
+    /// Fibre when the answer reported it; `nil` is missing, never a
+    /// measured 0. The current function sends no fibre at all.
+    ///
+    /// Chất xơ khi trả lời có báo; `nil` là thiếu, không phải 0 đã đo.
+    public let fiber: Double?
     public let ingredients: [String]
     public let prepMinutes: Int?
 
     /// Thêm vào bữa như một món tự nhập, một khẩu phần (native: RN chỉ cho xem).
     public func mealFood(id: String) -> MealLog.Food {
-      MealLog.Food(id: id, foodItemId: nil, name: name, kcal: kcal, protein: protein, carbs: carbs, fat: fat, fiber: 0)
+      MealLog.Food(
+        id: id, foodItemId: nil, name: name, kcal: kcal, protein: protein, carbs: carbs, fat: fat,
+        fiber: fiber ?? 0, missing: fiber == nil ? [.fiber] : [])
     }
   }
 
-  /// `suggestions` của trả lời; gợi ý thiếu tên hoặc kcal ≤ 0 bị bỏ.
+  /// Reads the `ai-meal-suggest` answer with the same rules the function
+  /// applies to the model (`suggestions.ts`): a missing or implausible
+  /// macro drops the suggestion instead of becoming a measured 0, numbers
+  /// are never clamped into range, and a prep time beyond a day drops it
+  /// too — the old `Int(prep)` trapped on a huge value. Fibre is the one
+  /// optional nutrient: absent stays missing, flagged on the tray item.
+  ///
+  /// Đọc gợi ý theo đúng luật phía server: thiếu/sai macro thì bỏ món,
+  /// không thành 0, không clamp; prep quá một ngày cũng bỏ (trước đây
+  /// `Int(prep)` crash với số khổng lồ).
   public static func suggestions(_ body: JSONValue?) -> [Suggestion] {
     guard case .array(let rows)? = body?["suggestions"] else { return [] }
+    func measured(_ v: JSONValue?, max: Double) -> Double? {
+      guard let x = v?.doubleValue, x.isFinite, x >= 0, x <= max else { return nil }
+      return JS.round(x)
+    }
     var out: [Suggestion] = []
-    for r in rows {
+    for r in rows.prefix(12) {
+      if out.count >= 3 { break }
       let name = (r["name"]?.stringValue ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-      let kcal = rounded(r["kcal"])
-      guard !name.isEmpty, kcal > 0 else { continue }
+      guard !name.isEmpty, name.count <= 120,
+        let kcal = measured(r["kcal"], max: 3_000), kcal > 0,
+        let protein = measured(r["protein_g"], max: 500),
+        let carbs = measured(r["carbs_g"], max: 500),
+        let fat = measured(r["fat_g"], max: 500)
+      else { continue }
+      // kcal and macros must describe the same meal (server's rule).
+      let macroKcal = 4 * protein + 4 * carbs + 9 * fat
+      guard macroKcal <= kcal * 1.4 + 40, kcal <= 300 || macroKcal >= kcal * 0.3 else { continue }
+      let description = (r["description"]?.stringValue ?? "")
+        .trimmingCharacters(in: .whitespacesAndNewlines)
+      guard r["description"] == nil || r["description"]?.stringValue != nil,
+        description.count <= 300
+      else { continue }
       var ingredients: [String] = []
-      if case .array(let xs)? = r["ingredients"] {
-        ingredients = xs.compactMap { $0.stringValue?.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+      if let raw = r["ingredients"] {
+        guard case .array(let xs) = raw, xs.count <= 30 else { continue }
+        var malformed = false
+        for x in xs {
+          guard let s = x.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines) else {
+            malformed = true
+            break
+          }
+          if s.isEmpty { continue }
+          if s.count > 120 { malformed = true; break }
+          ingredients.append(s)
+        }
+        if malformed { continue }
       }
-      let prep = rounded(r["prep_time_min"])
+      var prepMinutes: Int?
+      if let raw = r["prep_time_min"] {
+        guard let prep = measured(raw, max: 1_440) else { continue }
+        prepMinutes = prep > 0 ? Int(prep) : nil
+      }
+      var fiber: Double?
+      if let raw = r["fiber_g"], raw != .null {
+        guard let f = measured(raw, max: 500) else { continue }
+        fiber = f
+      }
       out.append(
         Suggestion(
-          id: out.count, name: name, description: r["description"]?.stringValue ?? "", kcal: kcal,
-          protein: rounded(r["protein_g"]), carbs: rounded(r["carbs_g"]), fat: rounded(r["fat_g"]),
-          ingredients: ingredients, prepMinutes: prep > 0 ? Int(prep) : nil))
+          id: out.count, name: name, description: description, kcal: kcal,
+          protein: protein, carbs: carbs, fat: fat, fiber: fiber,
+          ingredients: ingredients, prepMinutes: prepMinutes))
     }
     return out
   }

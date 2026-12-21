@@ -95348,6 +95348,29 @@
         }
       }
     },
+    "scan.confirm.per100ml": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Per 100 ml — serving size not listed"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trên 100 ml — không ghi khẩu phần"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Por 100 ml — ración no indicada"
+          }
+        }
+      }
+    },
     "scan.confirm.rescan": {
       "extractionState": "manual",
       "localizations": {

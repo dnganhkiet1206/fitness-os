@@ -41,6 +41,12 @@ public enum BarcodeLookup {
     public let servingKnown: Bool
     /// Nutrients the record never reported (placeholder 0, shown "—").
     public let missing: Set<MissingNutrient>
+    /// Unit of the per-100 basis ("g" / "ml") when the numbers are per 100
+    /// by fallback; `nil` when the serving is known or its weight is not.
+    ///
+    /// Đơn vị của basis trên 100 khi số là số fallback; khẩu phần đã biết
+    /// hay chưa rõ trọng lượng thì `nil`.
+    public let per100Unit: String?
 
     /// Where a barcode record came from. `usdaBranded` is the exact-GTIN
     /// FoodData Central fallback, second only to the label itself (ADR-3).
@@ -52,7 +58,8 @@ public enum BarcodeLookup {
     public init(
       foodName: String, kcal: Double, proteinG: Double, carbsG: Double, fatG: Double, fiberG: Double,
       servingG: Double, brand: String? = nil, portion: String? = nil,
-      origin: Origin = .openFoodFacts, servingKnown: Bool = true, missing: Set<MissingNutrient> = []
+      origin: Origin = .openFoodFacts, servingKnown: Bool = true, missing: Set<MissingNutrient> = [],
+      per100Unit: String? = nil
     ) {
       self.foodName = foodName
       self.kcal = kcal
@@ -66,6 +73,7 @@ public enum BarcodeLookup {
       self.origin = origin
       self.servingKnown = servingKnown
       self.missing = missing
+      self.per100Unit = per100Unit
     }
   }
 
@@ -243,7 +251,8 @@ public enum BarcodeLookup {
       servingG: servingG,
       brand: (brand?.isEmpty ?? true) ? nil : brand,
       portion: (servingPhrase?.isEmpty ?? true) ? nil : servingPhrase,
-      servingKnown: servingKnown, missing: missing)
+      servingKnown: servingKnown, missing: missing,
+      per100Unit: !servingKnown && servingG > 0 ? "g" : nil)
   }
 
   /// Grams from a serving phrase: "40 g", "250 ml", "1 bar (40 g)".
@@ -439,19 +448,31 @@ extension BarcodeLookup {
     if fat == nil { missing.insert(.fat) }
     if fiber == nil { missing.insert(.fiber) }
     let serving = body?["serving_g"]?.doubleValue.flatMap { $0.isFinite && $0 > 0 && $0 <= 5_000 ? $0 : nil }
-    if serving == nil { missing.insert(.serving) }
+    // `serving_known: false` means `serving_g` is the per-100 basis amount,
+    // not a serving the label claimed — a real 100 g serving and the
+    // fallback are told apart by the flag, never by the number. Older
+    // functions send no flag; their amount reads as before.
+    let servingKnown = serving != nil && body?["serving_known"]?.boolValue != false
+    if !servingKnown { missing.insert(.serving) }
+    let basisUnit: String? = switch body?["basis"]?.stringValue {
+    case "per_100ml": "ml"
+    case "per_100g": "g"
+    default: nil
+    }
     let brand = body?["brand"]?.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines)
     // `serving_unit` is the label's own phrase ("1 bar (40 g)", "250 ml");
-    // a bare unit ("g") is not a portion and is not shown as one.
+    // a bare unit ("g") is not a portion and is not shown as one. An
+    // unknown serving has no portion phrase to claim either.
     let unit = body?["serving_unit"]?.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines)
-    let portion = (unit?.isEmpty ?? true) || unit == "g" || unit == "ml" ? nil : unit
+    let portion = !servingKnown || (unit?.isEmpty ?? true) || unit == "g" || unit == "ml" ? nil : unit
     return Food(
       foodName: name, kcal: JS.round(kcal),
       proteinG: protein ?? 0, carbsG: carbs ?? 0, fatG: fat ?? 0, fiberG: fiber ?? 0,
       servingG: serving ?? 0,
       brand: (brand?.isEmpty ?? true) ? nil : brand,
       portion: portion, origin: .usdaBranded,
-      servingKnown: serving != nil, missing: missing)
+      servingKnown: servingKnown, missing: missing,
+      per100Unit: !servingKnown && serving != nil ? basisUnit ?? "g" : nil)
   }
 
   // MARK: - Conditional confirmation (NUT-02)

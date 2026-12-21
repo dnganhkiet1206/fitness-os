@@ -68,9 +68,20 @@ struct FoodFormGoldenTests {
       let w = c["expected"]
       #expect(f.calcKcal == Self.num(w?["calcKcal"]), "\(c)")
       let p = f.macroPercents
-      #expect(p.protein == Self.num(w?["proteinPct"]), "\(c)")
-      #expect(p.carbs == Self.num(w?["carbsPct"]), "\(c)")
-      #expect(p.fat == Self.num(w?["fatPct"]), "\(c)")
+      // Deliberate divergence from RN: a negative/unreadable macro field
+      // has no honest share (RN printed e.g. −7 %); it reads all-zero.
+      // Every valid case still matches the golden exactly.
+      let macros = [f.protein, f.carbs, f.fat].map { text -> Double in
+        let t = text.trimmingCharacters(in: .whitespaces)
+        return t.isEmpty ? 0 : Double(t) ?? .nan
+      }
+      if macros.allSatisfy({ $0.isFinite && $0 >= 0 }) {
+        #expect(p.protein == Self.num(w?["proteinPct"]), "\(c)")
+        #expect(p.carbs == Self.num(w?["carbsPct"]), "\(c)")
+        #expect(p.fat == Self.num(w?["fatPct"]), "\(c)")
+      } else {
+        #expect(p.protein == 0 && p.carbs == 0 && p.fat == 0, "\(c)")
+      }
       #expect(f.hasFieldErrors == (w?["hasFieldErrors"] == .bool(true)), "\(c)")
       #expect(f.canSave == (w?["canSave"] == .bool(true)), "\(c)")
       let row = f.row

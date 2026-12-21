@@ -13,7 +13,9 @@ struct PendingMealsRuleTests {
     MealLog.entry(
       id: id, itemIds: ["\(id)-a", "\(id)-b"], userId: user, mealType: "lunch", dateTime: at,
       items: [
-        MealLog.Item(id: "x", foodItemId: "f1", name: "Phở", servings: 2, kcal: kcal, protein: 20, carbs: 60, fat: 12),
+        MealLog.Item(
+          id: "x", foodItemId: "f1", name: "Phở", servings: 2, kcal: kcal, protein: 20, carbs: 60, fat: 12,
+          fiber: 3),
         MealLog.Item(id: "y", foodItemId: nil, name: "Trà đá", kcal: 0, protein: 0, carbs: 0, fat: 0),
       ],
       createdAt: EpochMillis(0))
@@ -45,6 +47,19 @@ struct PendingMealsRuleTests {
       other,
     ]
     #expect(MealLog.pendingMeals(entries, userId: "u1", window: Self.day).map { $0.id } == ["in"])
+  }
+
+  /// Chất xơ của bữa chờ vào tổng hôm nay ngay (trước đây ô xơ đứng
+  /// yên tới khi gửi xong): 3 g × 2 khẩu phần = 6 g.
+  @Test func pendingFiberCountsInTodayTotals() throws {
+    let e = Self.entry("m1", at: "2026-10-09T05:00:00.000Z")
+    let pending = MealLog.pendingTotals([e], userId: "u1", window: Self.day)
+    #expect(pending.first?.fiber == 6)
+    #expect(pending.first?.items.first?.fiber == 6)
+    let totals = NutritionToday.adding(
+      NutritionToday.Totals(kcal: 100, protein: 10, carbs: 10, fat: 5, fiber: 4), pending: pending)
+    #expect(totals.fiber == 10)
+    #expect(totals.kcal == 1001)
   }
 
   /// Hàng đã gửi mà outbox chưa kịp bỏ: server đã có cùng id → hiện một lần, bản server.

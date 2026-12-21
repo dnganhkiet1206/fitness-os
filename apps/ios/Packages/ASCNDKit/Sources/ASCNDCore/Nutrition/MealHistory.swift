@@ -23,7 +23,9 @@ public enum MealHistory {
     /// Bữa đã ghi, theo giờ ăn tăng dần.
     public let meals: [MealDiary.Meal]
     public var id: LocalDate { date }
-    public var total: (kcal: Double, protein: Double, carbs: Double, fat: Double) { MealDiary.dayTotal(meals) }
+    public var total: (kcal: Double, protein: Double, carbs: Double, fat: Double, fiber: Double) {
+      MealDiary.dayTotal(meals)
+    }
     public var isEmpty: Bool { meals.isEmpty }
 
     public static func == (a: Day, b: Day) -> Bool { a.date == b.date && a.meals == b.meals }
