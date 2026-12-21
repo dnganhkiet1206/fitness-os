@@ -23,6 +23,9 @@ enum StarterPlan {
   static func savePending(_ p: Pending, userId: String) {
     guard let data = try? JSONEncoder().encode(p) else { return }
     UserDefaults.standard.set(data, forKey: pendingKey(userId))
+    // WRK-04: nơi tập chọn ở onboarding thành profile thiết bị bền (chỉ khi
+    // chưa khai gì — không đè lựa chọn người dùng đã tự sửa).
+    EquipmentProfileShared.book(for: userId).seedIfUnset(place: p.choice.place)
   }
 
   static func pending(_ userId: String) -> Pending? {

@@ -42,6 +42,8 @@ struct AddWorkoutExerciseSheet: View {
   @State private var rpe: Int? = 8
   @State private var rest = 90
   @State private var saving = false
+  /// Sheet khai thiết bị của tôi (WRK-04).
+  @State private var editingEquipment = false
   @FocusState private var searchFocused: Bool
 
   private struct Picked: Equatable {
@@ -90,6 +92,11 @@ struct AddWorkoutExerciseSheet: View {
     .task {
       if let library, !library.loaded { await library.load() }
     }
+    .sheet(isPresented: $editingEquipment) {
+      if let equipmentBook {
+        EquipmentProfileSheet(book: equipmentBook) { editingEquipment = false }
+      }
+    }
     .alert(
       suggestion.map { String(localized: "ws.add.didYouMean \($0.candidate.name)") } ?? "",
       isPresented: Binding(get: { suggestion != nil }, set: { if !$0 { suggestion = nil } }),
@@ -119,28 +126,53 @@ struct AddWorkoutExerciseSheet: View {
   /// Nhớ theo chữ tìm + thư viện + bài đã có trong buổi (18/12): thân màn đọc `libraryHits` hai lần mỗi
   /// lần dựng, và dựng lại cả khi chọn số set / RPE / nghỉ — trước đây mỗi lần là một lượt xếp hạng cả
   /// thư viện.
-  @State private var hitsMemo = ListMemo<HitsKey, [LibraryExercise]>()
+  @State private var hitsMemo = ListMemo<HitsKey, (hits: [LibraryExercise], candidates: [LibraryExercise])>()
 
   private struct HitsKey: Equatable {
     let query: String
     let library: LibrarySignature
     let taken: [String]
+    let equipment: EquipmentProfile
   }
 
-  private var libraryHits: [LibraryExercise] {
+  /// Profile thiết bị (WRK-04): gợi ý thư viện chỉ gồm bài tập được với thiết
+  /// bị đang có. Bài đang có trong buổi và tên gõ tay chính xác không bị lọc —
+  /// ý định rõ ràng của người dùng thắng bộ lọc gợi ý, buổi đang tập không đổi.
+  private var equipmentBook: EquipmentProfileBook? {
+    library.map { EquipmentProfileShared.book(for: $0.userId) }
+  }
+
+  private var hits: (hits: [LibraryExercise], candidates: [LibraryExercise]) {
     let list = library?.exercises ?? []
-    let key = HitsKey(query: trimmed, library: LibrarySignature(list), taken: inWorkout.map(\.name))
+    let key = HitsKey(
+      query: trimmed, library: LibrarySignature(list), taken: inWorkout.map(\.name),
+      equipment: equipmentBook?.profile ?? EquipmentProfile())
     return hitsMemo.value(for: key) { rankHits(list) }
   }
 
-  private func rankHits(_ list: [LibraryExercise]) -> [LibraryExercise] {
+  private var libraryHits: [LibraryExercise] { hits.hits }
+
+  private func rankHits(_ list: [LibraryExercise]) -> (hits: [LibraryExercise], candidates: [LibraryExercise]) {
     let ranked = trimmed.isEmpty ? ExerciseSearch.popularFirst(list) : ExerciseSearch.rank(list, query: trimmed)
     let taken = Set(inWorkout.map { ExerciseNameMatch.normalized($0.name) })
-    return Array(ranked.filter { !taken.contains(ExerciseNameMatch.normalized($0.name)) }.prefix(25))
+    let candidates = ranked.filter { !taken.contains(ExerciseNameMatch.normalized($0.name)) }
+    guard let equipmentBook else { return (Array(candidates.prefix(25)), candidates) }
+    var visible = equipmentBook.profile.visible(candidates, now: equipmentBook.now)
+    if trimmed.isEmpty { visible = equipmentBook.profile.preferredFirst(visible) }
+    return (Array(visible.prefix(25)), candidates)
   }
 
   private var search: some View {
     List {
+      if let equipmentBook {
+        Section {
+          EquipmentFilterChip(book: equipmentBook) { editingEquipment = true }
+          EquipmentHiddenBanner(
+            book: equipmentBook, candidates: hits.candidates,
+            lang: MuscleGroup.Language(locale: .app))
+        }
+        .listRowBackground(Color.clear)
+      }
       Section {
         HStack(spacing: DS.Spacing.sm) {
           Image(systemName: "magnifyingglass").foregroundStyle(DS.Color.mutedForeground.swiftUI)

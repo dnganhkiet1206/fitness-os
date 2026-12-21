@@ -208,9 +208,9 @@ struct ExerciseWriteTests {
     #expect(Equipment.canonical("Body   Weight") == .bodyweight)
     #expect(Equipment.label("dumbbells", .vi) == "Tạ đơn")
     #expect(Equipment.label(" Roller ", .en) == "Roller")
-    // Giá trị thư viện chung: có nhãn 3 thứ tiếng nhưng không thành khoá so thiết bị.
+    // WRK-04: kettlebell là khoá canonical; `other` vẫn chỉ có nhãn, không thành khoá.
     #expect(Equipment.label("kettlebell", .vi) == "Kettlebell")
     #expect(Equipment.label("other", .es) == "Otro")
-    #expect(Equipment.matchKey("kettlebell") == "raw:kettlebell")
+    #expect(Equipment.matchKey("kettlebell") == "kettlebell")
   }
 }

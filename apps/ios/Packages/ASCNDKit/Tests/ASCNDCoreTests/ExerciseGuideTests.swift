@@ -196,7 +196,7 @@ struct ExerciseGuideLookupTests {
   @Test func staleIdFallsBackToNameAndOwnRowWins() async throws {
     let g = try await ExerciseGuides.fetch(Source([seed, mine]), userId: "u1", exerciseId: "gone", name: "BENCH PRESS ", lang: .vi)
     #expect(g.matchedBy == .name && g.id == "mine")
-    #expect(g.equipment == "Kettlebell" && g.equipmentKey == "raw:kettlebell")
+    #expect(g.equipment == "Kettlebell" && g.equipmentKey == "kettlebell")
     #expect(g.muscles.map(\.label) == ["Ngực", "Vai"])
     #expect(!g.hasContent && g.media == .none)
   }
