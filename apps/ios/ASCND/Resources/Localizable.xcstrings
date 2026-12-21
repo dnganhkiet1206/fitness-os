@@ -18229,19 +18229,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sleep · Heart & HRV · Steps · Workouts"
+            "value": "Sleep · Heart & HRV · Steps · Workouts — includes the last 28 days"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Giấc ngủ · Nhịp tim & HRV · Bước chân · Buổi tập"
+            "value": "Giấc ngủ · Nhịp tim & HRV · Bước chân · Buổi tập — gồm 28 ngày gần nhất"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sueño · Corazón y HRV · Pasos · Entrenamientos"
+            "value": "Sueño · Corazón y HRV · Pasos · Entrenamientos — incluye los últimos 28 días"
           }
         }
       }

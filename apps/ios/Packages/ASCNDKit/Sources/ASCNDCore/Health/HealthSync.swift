@@ -27,6 +27,9 @@ public enum HealthSync {
     public var activeKcal: Int?
     public var exerciseMinutes: Int?
     public var sleep: HealthData.Sleep?
+    /// RDY-01: mọi đêm trong cửa sổ backfill 28 ngày (rỗng ở lượt thường).
+    /// `sleep` vẫn là đêm gần nhất; hai bên trùng nhau thì dedupe theo id.
+    public var sleepHistory: [HealthData.Sleep]
     public var workouts: [HealthData.Workout]
     public var stepDays: [(date: LocalDate, steps: Int)]
     /// Cân (lần mới nhất mỗi ngày) và nước đọc từ Apple Health (`HealthIntake`).
@@ -38,8 +41,10 @@ public enum HealthSync {
     public init(
       bio: [HealthData.Biometrics], steps: Int?, activeKcal: Int?, exerciseMinutes: Int?, sleep: HealthData.Sleep?,
       workouts: [HealthData.Workout], stepDays: [(date: LocalDate, steps: Int)],
-      weighIns: [HealthData.WeighIn] = [], water: [HealthData.WaterRow] = [], readFailures: [String] = []
+      weighIns: [HealthData.WeighIn] = [], water: [HealthData.WaterRow] = [], readFailures: [String] = [],
+      sleepHistory: [HealthData.Sleep] = []
     ) {
+      self.sleepHistory = sleepHistory
       self.weighIns = weighIns
       self.water = water
       self.readFailures = readFailures
@@ -54,7 +59,8 @@ public enum HealthSync {
 
     /// Không có gì cả: thường là chưa cho quyền đọc, hoặc app Sức khoẻ trống.
     public var isEmpty: Bool {
-      bio.isEmpty && steps == nil && activeKcal == nil && exerciseMinutes == nil && sleep == nil && workouts.isEmpty
+      bio.isEmpty && steps == nil && activeKcal == nil && exerciseMinutes == nil && sleep == nil
+        && sleepHistory.isEmpty && workouts.isEmpty
         && stepDays.isEmpty && weighIns.isEmpty && water.isEmpty && readFailures.isEmpty
     }
   }
@@ -90,11 +96,20 @@ public enum HealthSync {
     // Gom lỗi từng phần như `daily_logs`: một phần hỏng không bỏ dở phần còn
     // lại; cuối lượt báo một lần (`.incomplete`).
     var failures: [String] = s.readFailures
-    if !s.bio.isEmpty {
+    // Dedupe theo external_id trước khi upsert: cùng một khoá xung đột xuất
+    // hiện hai lần trong một lệnh upsert là lỗi Postgres, và backfill + mẫu
+    // mới nhất có thể mang cùng một mẫu.
+    var bioById: [String: HealthData.Biometrics] = [:]
+    for bio in s.bio {
+      guard let id = bio.externalId else { continue }
+      if bioById[id] == nil { bioById[id] = bio }
+    }
+    let bioRows = bioById.values.sorted { $0.dateTime < $1.dateTime }
+    if !bioRows.isEmpty {
       do {
         try await store.upsert(
           "biometric_samples",
-          s.bio.map { bio in
+          bioRows.map { bio in
             [
               "user_id": me, "external_id": bio.externalId.map(JSONValue.string) ?? .null, "hr_bpm": int(bio.hrBpm),
               "hrv_sdnn_ms": int(bio.hrvSdnnMs), "spo2_pct": int(bio.spo2Pct), "resp_rate_rpm": int(bio.respRateRpm),
@@ -106,30 +121,50 @@ public enum HealthSync {
       }
     }
 
-    if let sleep = s.sleep, let bed = EpochMillis(iso8601: sleep.bedtime) {
+    // Giấc ngủ: đêm gần nhất + (RDY-01) mọi đêm backfill, một lượt ghi.
+    // Ghi tay thắng TỪNG đêm (±12 giờ quanh giờ đi ngủ); hàng Apple Health
+    // đã có của cùng đêm được tái dùng id khi biên đêm dịch chuyển.
+    let nights = Self.dedupedNights(s.sleepHistory + [s.sleep].compactMap { $0 })
+    if !nights.isEmpty {
       do {
+        let beds = nights.compactMap { EpochMillis(iso8601: $0.bedtime) }
+        guard let firstBed = beds.min(), let lastBed = beds.max() else {
+          throw RowStoreError(code: nil, message: "sleep bedtime unreadable")
+        }
         let nearby = try await store.select(
           RowQuery(
-            table: "sleep_logs", columns: "id, source, external_id",
+            table: "sleep_logs", columns: "id, source, external_id, bedtime",
             filters: [
-              .eq("user_id", me), .gte("bedtime", iso(bed - 12 * hour)),
-              .lte("bedtime", iso(bed + 12 * hour)),
+              .eq("user_id", me), .gte("bedtime", iso(firstBed - 12 * hour)),
+              .lte("bedtime", iso(lastBed + 12 * hour)),
             ]))
-        if !nearby.contains(where: { $0["source"]?.stringValue == "manual" }) {
-          // Boundary rules changed across builds (awake/in-bed samples used to
-          // stretch bedtime). Reuse the stored Apple Health row's identity for
-          // the same night so a re-sync updates it instead of duplicating it.
-          let existingId = nearby.first {
-            $0["source"]?.stringValue == HealthData.appleSource
-          }?["external_id"]?.stringValue
-          try await store.upsert(
-            "sleep_logs",
-            [[
-              "user_id": me, "bedtime": .string(sleep.bedtime), "waketime": .string(sleep.waketime),
-              "asleep_min": int(sleep.asleepMin), "deep_min": int(sleep.deepMin), "light_min": int(sleep.lightMin),
-              "rem_min": int(sleep.remMin), "source": .string(HealthData.appleSource),
-              "external_id": .string(existingId ?? sleep.externalId),
-            ]], onConflict: "user_id,external_id")
+        func bedMillis(_ row: JSONValue) -> Int64? {
+          row["bedtime"]?.stringValue.flatMap { EpochMillis(iso8601: $0)?.millis }
+        }
+        var rows: [[String: JSONValue]] = []
+        var usedIds = Set<String>()
+        for night in nights {
+          guard let bed = EpochMillis(iso8601: night.bedtime) else { continue }
+          let near = nearby.filter { row in
+            bedMillis(row).map { abs($0 - bed.millis) <= 12 * hour } ?? false
+          }
+          if near.contains(where: { $0["source"]?.stringValue == "manual" }) { continue }
+          let existingId = near
+            .filter { $0["source"]?.stringValue == HealthData.appleSource }
+            .min { a, b in
+              abs((bedMillis(a) ?? 0) - bed.millis) < abs((bedMillis(b) ?? 0) - bed.millis)
+            }?["external_id"]?.stringValue
+          let externalId = existingId ?? night.externalId
+          guard usedIds.insert(externalId).inserted else { continue }
+          rows.append([
+            "user_id": me, "bedtime": .string(night.bedtime), "waketime": .string(night.waketime),
+            "asleep_min": int(night.asleepMin), "deep_min": int(night.deepMin), "light_min": int(night.lightMin),
+            "rem_min": int(night.remMin), "source": .string(HealthData.appleSource),
+            "external_id": .string(externalId),
+          ])
+        }
+        if !rows.isEmpty {
+          try await store.upsert("sleep_logs", rows, onConflict: "user_id,external_id")
         }
       } catch {
         failures.append("nCxHealthSyncPartSleep")
@@ -217,7 +252,9 @@ public enum HealthSync {
         failures.append("nCxHealthSyncPartWater")
       }
     }
-    var touched = Set(HealthData.touchedDays(bio: s.bio, sleep: s.sleep, workouts: s.workouts, today: today, in: tz))
+    var touched = Set(
+      HealthData.touchedDays(
+        bio: bioRows, sleep: s.sleep, workouts: s.workouts, today: today, in: tz, sleepHistory: nights))
     touched.formUnion(s.water.map(\.date))
     for day in touched.sorted() {
       do {
@@ -260,6 +297,82 @@ public enum HealthSync {
         filters: [.eq("user_id", me), .gte("date", .string(newest.date.adding(days: 1).description))], limit: 1))
     guard newer.isEmpty else { return }
     _ = try await store.update("profiles", ["weight_kg": .number(newest.kg)], where: [.eq("user_id", me)])
+  }
+
+  /// Dedupe các đêm theo `externalId` (giữ bản ngủ dài hơn), theo giờ ngủ.
+  static func dedupedNights(_ nights: [HealthData.Sleep]) -> [HealthData.Sleep] {
+    var byId: [String: HealthData.Sleep] = [:]
+    for night in nights {
+      if let kept = byId[night.externalId], kept.asleepMin >= night.asleepMin { continue }
+      byId[night.externalId] = night
+    }
+    return byId.values.sorted { $0.bedtime < $1.bedtime }
+  }
+
+  // MARK: - RDY-01 backfill state (permission-aware, 0 chạm)
+
+  /// Baseline data kinds the backfill tracks. HealthKit never says which
+  /// kind was denied — only which kinds have actually delivered data.
+  ///
+  /// Loại dữ liệu nền backfill theo dõi. HealthKit không cho biết loại nào
+  /// bị từ chối — chỉ biết loại nào ĐÃ thấy dữ liệu chảy về.
+  public enum BackfillKind: String, Sendable, Hashable, CaseIterable {
+    case hrv, rhr, sleep
+  }
+
+  /// Per-account backfill marker: the readable window at completion plus
+  /// the kinds seen delivering data. Re-runs when the permission window
+  /// expands or a previously unseen kind starts delivering.
+  ///
+  /// Dấu "đã backfill" của một tài khoản trên máy này: cửa sổ đọc được lúc
+  /// ấy (mili giây ngày sớm nhất; 0 = không giới hạn/không biết) + các loại
+  /// đã thấy dữ liệu. Backfill chạy lại khi: chưa từng chạy; cửa sổ quyền
+  /// MỞ RỘNG (ngày sớm nhất lùi lại, hoặc hết giới hạn); hoặc một loại chưa
+  /// từng thấy dữ liệu nay xuất hiện ở lượt thường (người dùng vừa cấp thêm
+  /// quyền trong Cài đặt) — xem `needsBackfill(afterSeeing:)`.
+  public struct BackfillState: Sendable, Hashable {
+    public var earliestMillis: Int64
+    public var kinds: Set<BackfillKind>
+    public init(earliestMillis: Int64, kinds: Set<BackfillKind>) {
+      self.earliestMillis = earliestMillis
+      self.kinds = kinds
+    }
+    public var encoded: String {
+      "v1:\(earliestMillis):" + BackfillKind.allCases.filter { kinds.contains($0) }.map(\.rawValue).joined(separator: ",")
+    }
+    public init?(encoded: String) {
+      let parts = encoded.split(separator: ":", omittingEmptySubsequences: false)
+      guard parts.count == 3, parts[0] == "v1", let ms = Int64(parts[1]) else { return nil }
+      earliestMillis = ms
+      kinds = Set(parts[2].split(separator: ",").compactMap { BackfillKind(rawValue: String($0)) })
+    }
+  }
+
+  /// Có cần backfill ở lượt này không. `state == nil` = chưa từng (kể cả
+  /// người dùng cũ chỉ từng đồng bộ mẫu mới nhất). Cửa sổ thu hẹp lại thì
+  /// không chạy lại — dữ liệu đã lưu không bị xoá, và không xin đọc phần
+  /// hệ thống không cho.
+  public static func shouldBackfill(state: BackfillState?, currentEarliestMillis: Int64?) -> Bool {
+    guard let state else { return true }
+    guard state.earliestMillis > 0 else { return false }
+    guard let current = currentEarliestMillis else { return true }
+    return current < state.earliestMillis
+  }
+
+  /// Các loại nền một snapshot cho thấy đang chảy dữ liệu.
+  public static func backfillKinds(in s: Snapshot) -> Set<BackfillKind> {
+    var kinds: Set<BackfillKind> = []
+    if s.bio.contains(where: { $0.hrvSdnnMs != nil }) { kinds.insert(.hrv) }
+    if s.bio.contains(where: { $0.hrBpm != nil }) { kinds.insert(.rhr) }
+    if s.sleep != nil || !s.sleepHistory.isEmpty { kinds.insert(.sleep) }
+    return kinds
+  }
+
+  /// Lượt thường thấy loại dữ liệu mà lần backfill trước chưa từng thấy →
+  /// quyền vừa được cấp thêm; lượt kế tiếp phải backfill lại cho loại ấy.
+  public static func needsBackfill(state: BackfillState?, afterSeeing kinds: Set<BackfillKind>) -> Bool {
+    guard let state else { return true }
+    return !kinds.isSubset(of: state.kinds)
   }
 
   /// Bước chân từ cảm biến iPhone (`CMPedometer`) khi KHÔNG kết nối Apple Health
