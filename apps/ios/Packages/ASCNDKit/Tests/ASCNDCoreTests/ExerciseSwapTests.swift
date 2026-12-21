@@ -35,7 +35,7 @@ struct ExerciseSwapRankingTests {
     let out = ExerciseSwap.suggestions(
       for: ExerciseSwap.Original(bench),
       in: [bench, squat, fly, machinePress, dbPress, plank],
-      usage: ["cable fly": 9])
+      usage: ["cable fly": 9], limit: 10)
     #expect(out.first?.exercise.id == "ex-mp")
     #expect(out.map(\.exercise.id).contains("ex-bench") == false, "không gợi ý chính nó")
     #expect(out.first?.samePrimaryMuscle == true)
