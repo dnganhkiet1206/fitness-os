@@ -87,17 +87,17 @@ struct StatusBarScrim: ViewModifier {
             Rectangle().fill(DS.Color.background.swiftUI)
           } else {
             ZStack {
-              ForEach(0..<3, id: \.self) { i in
-                PureBlur(scheme: scheme)
-                  .mask(Self.fade(solidUntil: [0.15, 0.35, 0.55][i], clearAt: [0.45, 0.7, 1][i]))
-              }
+              // Mờ nhẹ (Kiệt 20/12: "thay vì làm một lớp mờ đặc thì làm 1 lớp mờ nhẹ"): một lớp
+              // nhoè mỏng tắt dần, thay cho ba lớp chồng nhau.
+              PureBlur(scheme: scheme)
+                .mask(Self.fade(solidUntil: 0.25, clearAt: 1))
               // Tối: nội dung chìm dần vào nền gần đen ở mép, như Apple Music. Sáng: nhoè thuần, không
               // tô (chủ dự án 13/10: kính / material mang một lớp trắng).
               if scheme == .dark {
                 LinearGradient(
                   stops: [
-                    .init(color: DS.Color.background.swiftUI.opacity(0.7), location: 0),
-                    .init(color: DS.Color.background.swiftUI.opacity(0.3), location: 0.55),
+                    .init(color: DS.Color.background.swiftUI.opacity(0.35), location: 0),
+                    .init(color: DS.Color.background.swiftUI.opacity(0.12), location: 0.55),
                     .init(color: .clear, location: 1),
                   ], startPoint: .top, endPoint: .bottom)
               }
