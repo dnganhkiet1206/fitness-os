@@ -170,9 +170,12 @@ public enum KoaMood {
 
   /// Nét mặt của Koa, theo thứ tự ưu tiên ở đầu tệp.
   public static func read(_ i: Input) -> Read {
-    guard let s = i.signals else { return Read(emotion: .idle, reason: .unread) }
+    // Birthday and night depend on the clock alone, so they come before the day's signals (21/12/2026): before, an unread day
+    // at night was `idle`, Koa greeted the viewer, then went to bed once the signals arrived — and the room's
+    // bedtime scene could play twice. Đêm chỉ cần giờ, không chờ số liệu trong ngày.
     if i.isBirthday { return Read(emotion: .hat, reason: .birthday) }
     if i.sleep.contains(hour: i.hour, minute: i.minute) { return Read(emotion: .sleep, reason: .night) }
+    guard let s = i.signals else { return Read(emotion: .idle, reason: .unread) }
     // Koa không lo vì chuỗi ngày nữa (Koa Ecosystem V2, 02/11): ngày trống chỉ là ngày trống.
     func done(_ q: MascotRules.Quest) -> Bool { s.done(q, stepsGoal: i.stepsGoal) }
     // `activeDefs`: nhiệm vụ bước không tính khi chưa từng có số bước.

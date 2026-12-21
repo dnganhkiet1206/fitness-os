@@ -123,18 +123,23 @@ struct RootTabView: View {
   }
 
   /// Nhãn một tab — chỉ icon, không chữ (Kiệt 10/12: "chỉ cần icon, về trong trang có sẵn rồi");
-  /// tên tab vẫn đọc cho VoiceOver / UI test.
+  /// tên tab vẫn đọc cho VoiceOver / UI test. Tab đang chọn: icon mẫu, hệ thống tô màu mực.
+  /// Tab khác: icon đã tô sẵn mực mờ và vẽ "nguyên bản" — thanh Liquid Glass iOS 26 bỏ qua màu
+  /// "không chọn" của `UITabBarAppearance` / `unselectedItemTintColor` nhưng không tô lại ảnh gốc.
   ///
-  /// 21/12 (Kiệt, ảnh: icon Performance sáng dù đang ở Hôm nay): nhãn từng đổi ảnh theo `selection`
-  /// (chọn: icon mẫu; không chọn: icon tô mực mờ "nguyên bản"), nhưng SwiftUI có lúc không đẩy nhãn mới
-  /// xuống thanh tab (đổi tab lúc app chạy nền…), nên tab cũ giữ icon mẫu và thanh Liquid Glass tô nó sáng
-  /// như đang chọn. Giờ nhãn KHÔNG phụ thuộc tab đang chọn; `TabBarIcons` đặt sẵn hai ảnh cho mỗi mục
-  /// (`image` mờ, `selectedImage` mẫu) và UIKit tự đổi khi chọn.
+  /// 21/12 (Kiệt, ảnh: icon Performance sáng dù đang ở Hôm nay): SwiftUI có lúc không đẩy nhãn mới xuống
+  /// thanh tab, tab vừa rời giữ icon mẫu và sáng như đang chọn. `TabBarIcons` đặt lại hai ảnh của mỗi mục
+  /// (`image` mờ, `selectedImage` mẫu) sau mỗi lần đổi tab, để UIKit tự đổi. Nhãn vẫn theo tab đang chọn vì
+  /// SwiftUI ghi đè ảnh của mục mỗi lần dựng lại; hai lớp cùng đúng thì bên nào ghi sau cũng đúng.
   private func tabLabel(_ key: String.LocalizationValue, symbol: String, tab: AppTab) -> some View {
     Label {
       Text(String(localized: key))
     } icon: {
-      Image(systemName: symbol)
+      if selection == tab {
+        Image(systemName: symbol)
+      } else {
+        Image(uiImage: TabBarIcons.dimmed(symbol))
+      }
     }
     .labelStyle(.iconOnly)
   }
@@ -225,9 +230,18 @@ struct RootTabView: View {
 /// in case SwiftUI rewrote the items.
 ///
 /// Đặt hai ảnh cho mỗi mục thanh tab: mờ khi không chọn, mẫu khi chọn — UIKit tự đổi.
-private struct TabBarIcons: UIViewControllerRepresentable {
+struct TabBarIcons: UIViewControllerRepresentable {
   let symbols: [String]
   let selection: AppTab
+
+  /// Màu mực mờ cho tab không chọn, đổi theo sáng / tối.
+  private static let dimInk = UIColor { traits in
+    ASCNDApp.ink.resolvedColor(with: traits).withAlphaComponent(0.35)
+  }
+
+  static func dimmed(_ name: String) -> UIImage {
+    (UIImage(systemName: name) ?? UIImage()).withTintColor(dimInk, renderingMode: .alwaysOriginal)
+  }
 
   func makeUIViewController(context: Context) -> Probe { Probe(symbols: symbols) }
   func updateUIViewController(_ probe: Probe, context: Context) { probe.apply() }
@@ -245,19 +259,15 @@ private struct TabBarIcons: UIViewControllerRepresentable {
       apply()
     }
 
-    /// Màu mực mờ cho tab không chọn, đổi theo sáng / tối.
-    private static let dimInk = UIColor { traits in
-      ASCNDApp.ink.resolvedColor(with: traits).withAlphaComponent(0.35)
-    }
-
     func apply() {
       // chờ một nhịp: SwiftUI đặt mục của thanh tab sau khi cập nhật cây
       DispatchQueue.main.async { [weak self] in
         guard let self, let bar = Self.tabBarController(from: self) else { return }
         for (item, name) in zip(bar.tabBar.items ?? [], symbols) {
-          let base = UIImage(systemName: name) ?? UIImage()
-          item.image = base.withTintColor(Self.dimInk, renderingMode: .alwaysOriginal)
-          item.selectedImage = (UIImage(systemName: name + ".fill") ?? base).withRenderingMode(.alwaysTemplate)
+          item.image = TabBarIcons.dimmed(name)
+          // như SwiftUI vẽ tab đang chọn: bản đặc nếu có
+          item.selectedImage = (UIImage(systemName: name + ".fill") ?? UIImage(systemName: name))?
+            .withRenderingMode(.alwaysTemplate)
         }
       }
     }

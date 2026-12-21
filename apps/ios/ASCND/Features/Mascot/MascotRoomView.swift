@@ -1440,8 +1440,16 @@ struct MascotStage: View {
     if layered { Color.clear } else { StudioBackdrop(options: backdrop).koaDustFilm(dust) }
   }
 
-  /// Đang ngủ và đã tới chỗ: sang phòng ngủ gác mái, sân khấu nghỉ hẳn.
-  private var inBedroom: Bool { walks && emotion == .sleep && director.inBed }
+  /// Giờ ngủ, có độ trễ khi ra (21/12, video Kiệt: cảnh sang phòng ngủ chạy hai lần, tiếng ngáp + im bặt giữa
+  /// chừng): vào ngay khi cảm xúc thành `sleep`, ra chỉ khi hết `sleep` liền `bedtimeRelease` giây — một khung
+  /// cảm xúc chập chờn không còn đánh thức Koa, lia máy quay về rồi lại đi ngủ.
+  @State private var bedtimeHeld = false
+  private static let bedtimeRelease = 3.0
+  private var bedtime: Bool { emotion == .sleep || bedtimeHeld }
+
+  /// Đang ngủ và đã tới chỗ: sang phòng ngủ gác mái, sân khấu nghỉ hẳn. Đã sang rồi thì ở lại tới khi hết giờ
+  /// ngủ — `director.inBed` chớp tắt (Koa xê dịch một khung) không kéo phòng về.
+  private var inBedroom: Bool { walks && bedtime && (director.inBed || bedShown) }
 
   /// Cảm xúc là dáng ngồi mà Koa chưa về tới bục: vẫn đứng và đi về, tới nơi mới ngồi.
   private var shownEmotion: KoaEmotion.Emotion {
@@ -1578,6 +1586,15 @@ struct MascotStage: View {
     }
     // theo cảm xúc, không theo `canWalk`: từ dáng ngồi khác sang ngủ thì `canWalk` không đổi
     .onChange(of: emotion) { settle() }
+    .onChange(of: bedtimeHeld) { settle() }
+    .task(id: emotion == .sleep) {
+      if emotion == .sleep {
+        bedtimeHeld = true
+        return
+      }
+      try? await Task.sleep(for: .seconds(Self.bedtimeRelease))
+      if !Task.isCancelled { bedtimeHeld = false }
+    }
     .onAppear {
       openVisit()
       arrive()
@@ -1612,9 +1629,9 @@ struct MascotStage: View {
   private func settle() {
     guard walks else { return }
     director.context.settle = !canWalk
-    director.context.bedtime = emotion == .sleep
-    if !canWalk, reduceMotion, emotion == .sleep ? !director.inBed : !director.settled {
-      director.place(emotion == .sleep ? KoaRoomMap.door : KoaRoomMap.stageMark)
+    director.context.bedtime = bedtime
+    if !canWalk, reduceMotion, bedtime ? !director.inBed : !director.settled {
+      director.place(bedtime ? KoaRoomMap.door : KoaRoomMap.stageMark)
     }
   }
 
@@ -1816,7 +1833,7 @@ struct MascotStage: View {
     director.context.canWalk = canWalk
     let hour = Calendar.current.component(.hour, from: date)
     director.context.night = sleep.winding(hour: hour, minute: Calendar.current.component(.minute, from: date))
-    director.framed = !(emotion == .sleep)
+    director.framed = !bedtime
     director.dayFace = KoaEmotion.state(emotion).expression
     director.lineOf = talkLine
     return director.step(date, heroWidth: Self.heroWidth * levelScale)
