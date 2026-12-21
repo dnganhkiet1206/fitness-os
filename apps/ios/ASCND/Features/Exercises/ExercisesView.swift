@@ -46,6 +46,8 @@ struct ExercisesView: View {
   @State private var adding: Bool
   @State private var form: AddForm
   @State private var pendingDelete: LibraryExercise?
+  /// Sheet khai thiết bị của tôi (WRK-04).
+  @State private var editingEquipment = false
   @State private var deleteFailed = false
   /// Bài đang mở trong trình xem 3D (Kiệt 15/11: chạm thẻ có 3D là xem 3D ngay;
   /// thẻ chưa có 3D chạm không làm gì — hướng dẫn chữ làm sau).
@@ -65,6 +67,7 @@ struct ExercisesView: View {
     let lang: MuscleGroup.Language
     let library: LibrarySignature
     let favorites: Set<String>
+    let equipment: EquipmentProfile
     let performances: Int
     let picks: [String: Int]
   }
@@ -72,7 +75,8 @@ struct ExercisesView: View {
   private var listKey: ListKey {
     ListKey(
       query: debounced, group: group, scope: scope, lang: lang, library: LibrarySignature(library.exercises),
-      favorites: favorites.ids, performances: insights?.performances.count ?? 0,
+      favorites: favorites.ids, equipment: equipmentBook.profile,
+      performances: insights?.performances.count ?? 0,
       picks: debounced.isEmpty ? [:] : memory.picks(for: debounced))
   }
 
@@ -94,7 +98,9 @@ struct ExercisesView: View {
   /// Nhóm theo thứ tự ô nhóm cơ (Ngực, Lưng, Chân, Vai…) thay vì ABC của server
   /// ("Bụng" từng đứng đầu); nhóm không nhận ra xuống cuối.
   private var sections: [ExerciseCatalog.Section] {
-    let raw = ExerciseCatalog.sections(library.exercises, query: debounced, muscle: group, lang: lang)
+    let raw = ExerciseCatalog.sections(
+      equipmentBook.profile.visible(library.exercises, now: equipmentBook.now),
+      query: debounced, muscle: group, lang: lang)
     func rank(_ s: ExerciseCatalog.Section) -> Int {
       s.exercises.first?.muscles.first.flatMap { MuscleGroup.tileOrder.firstIndex(of: $0) } ?? Int.max
     }
@@ -108,12 +114,19 @@ struct ExercisesView: View {
       let favs = favorites.ids
       return sections.map {
         ExerciseCatalog.Section(
-          title: $0.title, exercises: ExerciseSearch.personalFirst($0.exercises, usage: counts, favorites: favs))
+          title: $0.title,
+          exercises: ExerciseSearch.personalFirst(
+            equipmentBook.profile.preferredFirst($0.exercises), usage: counts, favorites: favs))
       }
     }
   }
-  private var inGroup: [LibraryExercise] {
+  /// Profile thiết bị của tài khoản (WRK-04) — lọc cứng mọi danh sách chọn bài ở màn này.
+  private var equipmentBook: EquipmentProfileBook { EquipmentProfileShared.book(for: library.userId) }
+  private var inGroupAll: [LibraryExercise] {
     library.exercises.filter { e in group.map { e.muscles.contains($0) } ?? true }
+  }
+  private var inGroup: [LibraryExercise] {
+    equipmentBook.profile.visible(inGroupAll, now: equipmentBook.now)
   }
   /// Đang tìm: một danh sách phẳng xếp theo độ khớp + độ phổ biến
   /// (`ExerciseSearch.rank`, 15/11) — gộp theo nhóm sẽ đẩy bài khớp nhất xuống
@@ -135,12 +148,20 @@ struct ExercisesView: View {
   private var usage: [String: ExerciseUsage] { ExerciseFamiliarity.usage(insights?.performances ?? []) }
   private var usageCounts: [String: Int] { ExerciseFamiliarity.counts(usage) }
   /// Bài trong nhóm đang chọn, qua bộ lọc Yêu thích / Quen thuộc.
-  private var scoped: [LibraryExercise] {
+  /// Trước lọc thiết bị — để banner đếm được bài bị ẩn trong đúng phạm vi đang xem.
+  private var scopedAll: [LibraryExercise] {
     switch scope {
-    case .all: inGroup
-    case .favorites: favorites.filter(inGroup)
-    case .familiar: ExerciseFamiliarity.familiar(inGroup, usage: usage)
+    case .all: inGroupAll
+    case .favorites: favorites.filter(inGroupAll)
+    case .familiar: ExerciseFamiliarity.familiar(inGroupAll, usage: usage)
     }
+  }
+  private var scoped: [LibraryExercise] {
+    equipmentBook.profile.visible(scopedAll, now: equipmentBook.now)
+  }
+  /// Ứng viên cho banner giải thích: đang tìm thì chỉ bài khớp chữ tìm.
+  private var bannerCandidates: [LibraryExercise] {
+    debounced.isEmpty ? scopedAll : ExerciseCatalog.filter(scopedAll, query: debounced)
   }
 
   var body: some View {
@@ -151,6 +172,8 @@ struct ExercisesView: View {
     VStack(spacing: 0) {
       searchField
       groupChips
+      EquipmentHiddenBanner(book: equipmentBook, candidates: bannerCandidates, lang: lang)
+        .padding(.horizontal, DS.Spacing.md)
       content
         // Kéo-để-tải-lại CHỈ gắn vào danh sách (Kiệt 13/12, ảnh chụp): gắn ở cả trang thì môi trường
         // `refresh` lan xuống hàng chip cuộn ngang, vòng xoay hiện TRONG hàng chip, đẩy chip xuống và
@@ -187,6 +210,9 @@ struct ExercisesView: View {
       }
       .task {
         if !library.loaded { await library.load() }
+      }
+      .sheet(isPresented: $editingEquipment) {
+        EquipmentProfileSheet(book: equipmentBook) { editingEquipment = false }
       }
       .sheet(isPresented: $adding) {
         AddExerciseSheet(library: library, form: $form, close: { adding = false }) { picked in
@@ -298,6 +324,7 @@ struct ExercisesView: View {
           group = nil
           scope = .all
         }
+        EquipmentFilterChip(book: equipmentBook) { editingEquipment = true }
         chip(String(localized: "ex.filter.favorites"), icon: "star.fill", on: scope == .favorites) {
           scope = scope == .favorites ? .all : .favorites
         }
