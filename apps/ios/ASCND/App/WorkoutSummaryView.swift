@@ -45,6 +45,9 @@ public struct WorkoutSummaryView: View {
   var onDone: (() -> Void)?
   /// Chia sẻ buổi lên cộng đồng (`CommunityShareWorkoutScreen`); `nil` = không có nút.
   var onShare: (() -> Void)?
+  /// Chấm gắng sức cả buổi (Kiệt duyệt mock 20/12): chỉ có khi buổi chưa có RPE người dùng tự ghi
+  /// (`WorkoutSessionController.needsEffortRating`); `nil` = không hỏi. Trả `true` khi đã ghi.
+  var rateEffort: ((Int) async -> Bool)? = nil
   /// Đơn vị tạ của tài khoản (#527 1.9-A) — số lưu vẫn là kg.
   @Environment(\.weightUnit) private var unit
   /// Gains của Koa (#527 đợt 1): lịch sử tập đã đọc ở Hôm nay.
@@ -55,17 +58,22 @@ public struct WorkoutSummaryView: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   /// Bài đang mở danh sách set (17/12: set nằm trong thẻ, chạm bài để xem).
   @State private var expanded: Set<String> = []
+  /// Mức vừa chấm (đã ghi xong) / đang ghi.
+  @State private var rated: Int?
+  @State private var rating: Int?
 
   public init(
     summary: WorkoutSummary,
     sets: [SummarySet],
     onDone: (() -> Void)? = nil,
-    onShare: (() -> Void)? = nil
+    onShare: (() -> Void)? = nil,
+    rateEffort: ((Int) async -> Bool)? = nil
   ) {
     self.summary = summary
     self.sets = sets
     self.onDone = onDone
     self.onShare = onShare
+    self.rateEffort = rateEffort
   }
 
   /// Buổi đã gửi `gains_earned` trong lần mở app này.
@@ -157,6 +165,63 @@ public struct WorkoutSummaryView: View {
     return KoaJourney.steps(days, week: week, today: today).last { $0.step == now.step && $0.date == today }
   }
 
+  /// "Buổi này nặng cỡ nào?" — một chạm 5…10, để tải tập và độ hồi phục tính được buổi này.
+  /// Chấm xong thẻ còn một dòng xác nhận, chạm mức khác để đổi.
+  private func effortCard(_ rate: @escaping (Int) async -> Bool) -> some View {
+    // Màu của tập luyện (cùng màu ô Buổi tập ở Hôm nay) — chọn mức là việc của buổi tập.
+    let accent = MascotRoomView.signalColor(.workout)
+    return VStack(alignment: .leading, spacing: DS.Spacing.sm) {
+      VStack(alignment: .leading, spacing: 2) {
+        Text(String(localized: "summary.effort.title"))
+          .font(DS.TextStyle.headline)
+          .accessibilityAddTraits(.isHeader)
+        Text(rated.map { String(localized: "summary.effort.saved \($0)") } ?? String(localized: "summary.effort.why"))
+          .font(DS.TextStyle.footnote)
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+      }
+      HStack(spacing: 6) {
+        ForEach(5...10, id: \.self) { v in
+          let on = (rating ?? rated) == v
+          Button {
+            guard rating == nil else { return }
+            rating = v
+            Task {
+              if await rate(v) { rated = v }
+              rating = nil
+            }
+          } label: {
+            Text(verbatim: "\(v)")
+              .font(DS.TextStyle.body.weight(.semibold).monospacedDigit())
+              .foregroundStyle(on ? accent : DS.Color.foreground.swiftUI)
+              .frame(maxWidth: .infinity, minHeight: 44)
+              .background(
+                RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous)
+                  .fill(on ? accent.opacity(0.16) : DS.Color.secondary.swiftUI))
+              .overlay(
+                RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous)
+                  .strokeBorder(on ? accent : DS.Color.border.swiftUI, lineWidth: 1))
+              .contentShape(Rectangle())
+          }
+          .buttonStyle(TodayPressStyle(scale: 0.95))
+          .accessibilityLabel(Text(String(localized: "summary.effort.a11y \(v)")))
+          .accessibilityAddTraits(on ? .isSelected : [])
+          .accessibilityIdentifier("summary.effort.\(v)")
+        }
+      }
+      .dsHaptic(.selection, trigger: rated)
+      HStack {
+        Text(String(localized: "summary.effort.low"))
+        Spacer()
+        Text(String(localized: "summary.effort.high"))
+      }
+      .font(DS.TextStyle.caption)
+      .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+    }
+    .padding(DS.Spacing.md)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .dsCard()
+  }
+
   private func gainsCard(_ g: GainsGain) -> some View {
     KoaGainsCard(g: g)
       .onAppear {
@@ -185,6 +250,7 @@ public struct WorkoutSummaryView: View {
     ScrollView {
       VStack(spacing: DS.Spacing.md) {
         if let gains { gainsCard(gains) }
+        if let rateEffort { effortCard(rateEffort) }
         // 17/12 (Kiệt, gọn màn): MỘT thẻ cho mọi bài — so với lần trước, chạm một bài thì mở các set
         // của bài ấy. ~~Thẻ "Kỷ lục cá nhân" riêng~~ thành dòng 🏆 trong thẻ; ~~dòng đồng hồ + dòng số
         // của buổi~~ thành một dòng phụ; ~~danh sách mọi set của mọi bài bên dưới~~ bỏ (trùng thẻ).

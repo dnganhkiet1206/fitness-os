@@ -6,7 +6,7 @@ import SwiftUI
 /// (`components/ascnd/ai-meal-suggest.tsx`) @ fac9ac2 trên `ai-meal-suggest`:
 /// ba món hợp với phần kcal / macro còn lại của ngày, theo bữa đang chọn.
 ///
-/// Khác RN (tốt hơn, NATIVE_IMPROVEMENTS):
+/// Khác RN (tốt hơn):
 /// - nằm NGAY trong màn Ghi bữa, theo bữa đang ghi — RN là thẻ riêng ở tab;
 /// - "+ Thêm" đưa món vào bữa đang ghi (một khẩu phần, chỉnh được như mọi
 ///   món) — RN chỉ cho xem;

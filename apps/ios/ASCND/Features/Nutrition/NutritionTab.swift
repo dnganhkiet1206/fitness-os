@@ -3,7 +3,7 @@ import ASCNDDesignSystem
 import SwiftUI
 
 /// Tab Dinh dưỡng (#527 Phase 3) — `(tabs)/nutrition.tsx`, đúng thứ tự khối
-/// của RN (đối chiếu: `docs/design/nutrition/RN-PARITY.md`):
+/// của RN:
 /// - "Hôm nay": thẻ calo + macro (`NutritionCard`) với lối xu hướng 7 ngày
 ///   ngay dưới, "Ghi bữa" (`MealLogActions`: Tìm món / Nhập tay — ảnh và mã
 ///   vạch chưa port), Nước (`WaterWidget`), Thực phẩm bổ sung, "Bữa ăn hôm

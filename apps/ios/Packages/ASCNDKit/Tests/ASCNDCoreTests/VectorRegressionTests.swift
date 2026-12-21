@@ -32,7 +32,7 @@ struct VectorRegressionTests {
        + "nối thêm cả khi offline qua outbox, canAppend tách khỏi canFinish — và MỖI ca ghi `nativeDiffers`. "
        + "Hành vi native có test riêng: AppendToSessionTests"),
     // Các mục dưới: CHƯA có runner Swift đọc JSON — là khoảng hở thật, ghi ở
-    // PARITY_MATRIX (#523). Hành vi đang được giữ bằng test viết tay nêu tên.
+    // (#523). Hành vi đang được giữ bằng test viết tay nêu tên.
     ("template-write.json",
      "payload ghi template/routine_days của use-library.ts; đường ghi native đã có (A22 #435, `PlanEditor`) "
        + "nhưng chưa có runner Swift đọc JSON — hành vi giữ bằng PlanEditTests"),

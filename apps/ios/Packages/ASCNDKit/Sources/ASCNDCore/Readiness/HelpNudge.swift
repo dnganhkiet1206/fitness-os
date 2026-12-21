@@ -14,7 +14,7 @@ import Foundation
 /// Đọc hỏng = chưa có gì (thêm một lần nhắc rẻ hơn một thẻ hỏng; luật 2 chặn
 /// lại ngay khi một lần ghi thành công).
 ///
-/// Khác RN (ghi `NATIVE_IMPROVEMENTS`): kho mang `userId`, và lượt "lần chạy
+/// Khác RN: kho mang `userId`, và lượt "lần chạy
 /// này" tính theo từng người. RN xoá khoá `ascnd-help-nudge` + tập lượt khi
 /// đăng xuất (`USER_KEYS`, `onUserScopedReset`); native chưa nối khoá này vào
 /// lượt dọn của phiên (tệp chung), nên đọc của người khác là rỗng — người sau

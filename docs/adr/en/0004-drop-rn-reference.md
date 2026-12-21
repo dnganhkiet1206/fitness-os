@@ -37,3 +37,5 @@ All other ADR-0001 decisions (SwiftUI, XcodeGen, ASCNDKit, minimum iOS, shared b
 ## Consequences
 
 - `PARITY_MATRIX.md`, `PORTING_INVENTORY.md` and `design/*/RN-PARITY.md` are history, not to-do lists.
+  **20 Dec 2026:** the owner had them removed from the tree, together with `NATIVE_IMPROVEMENTS.md`
+  (still in git history); `native/tools/check.mjs` and the existing goldens remain the CI gate.

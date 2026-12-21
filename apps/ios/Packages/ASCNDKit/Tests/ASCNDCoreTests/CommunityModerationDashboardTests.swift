@@ -7,8 +7,8 @@ import Testing
 /// `20261007220000_community_report_trust.sql`), thứ tự triage, chặn vai trò
 /// và đọc lại sau quyết định.
 ///
-/// Không có golden từ mã RN: logic thuần ở đây (triage) là mới, không có ở RN
-/// (ghi `NATIVE_IMPROVEMENTS`); phần còn lại là giải mã hình dạng RPC đã chốt
+/// Không có golden từ mã RN: logic thuần ở đây (triage) là mới, không có ở RN;
+/// phần còn lại là giải mã hình dạng RPC đã chốt
 /// ở migration.
 struct CommunityModerationDashboardParseTests {
   static func person(_ id: String = "u1", handle: String = "kiet") -> JSONValue {

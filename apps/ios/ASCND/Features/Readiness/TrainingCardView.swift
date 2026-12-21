@@ -4,7 +4,7 @@ import SwiftUI
 
 /// Thẻ tập luyện (#527 N3) — `TrainingCard` của `today-widgets-2.tsx:400`
 /// @ fac9ac2 trên `TrainingCardBook`, mở từ hàng "Tập luyện tuần này" của Hôm
-/// nay (`docs/design/today/RN-PARITY.md`: thẻ đầy đủ là một màn riêng, hàng
+/// nay (thẻ đầy đủ là một màn riêng, hàng
 /// chỉ báo phần trăm).
 ///
 /// Như RN, theo thứ tự: câu kết luận (tô màu vùng) và việc nên làm → hai số
@@ -13,7 +13,7 @@ import SwiftUI
 /// vạch thói quen vẽ SAU các cột → buổi gần nhất (chạm → lịch sử). Chưa ghi
 /// buổi nào là một trạng thái có chữ, không phải thẻ biến mất.
 ///
-/// Khác RN (`NATIVE_IMPROVEMENTS.md`): đang tải là một vòng chờ, không vẽ
+/// Khác RN: đang tải là một vòng chờ, không vẽ
 /// trạng thái "chưa có buổi nào" trong lúc truy vấn chưa về; đọc hỏng lần đầu
 /// là lỗi + thử lại; chữ đủ vi / en / es (RN chỉ vi / en); "1 set" số ít.
 struct TrainingCardView: View {
@@ -53,13 +53,44 @@ struct TrainingCardView: View {
       }
     }
     .refreshable { await book.load() }
-    .sheet(isPresented: $showsHelp) { TrainingExplainerSheet() }
+    .sheet(isPresented: $showsHelp) {
+      TrainingExplainerSheet(numbers: helpCard.map { c in AnyView(numbers(c).environment(\.weightUnit, unit)) })
+    }
     .navigationDestination(isPresented: $showsHistory) {
       if let history = flow?.history { WorkoutHistoryView(book: history) }
     }
     // Luôn đọc lại khi mở: buổi vừa ghi phải vào thẻ ngay (sổ giữ thẻ cũ trong
     // lúc đọc, nên không nháy về trạng thái tải).
     .task { await book.load() }
+  }
+
+  /// Thẻ hiện tại cho tấm giải thích (số tải của chính người dùng nằm ở đó).
+  private var helpCard: TrainingCard.Card? {
+    if case .ready = book.phase { book.card(acwr: acwr, goal: goal) } else { nil }
+  }
+
+  /// Hai ô tải + dòng "chỉ tính x/y buổi" — giờ ở đầu tấm giải thích.
+  private func numbers(_ card: TrainingCard.Card) -> some View {
+    VStack(alignment: .leading, spacing: DS.Spacing.sm) {
+      compare(card)
+      if card.weekSessions > card.weekRated, card.monthRated > 0 {
+        Text(String(localized: "tc.rated \(card.weekRated) \(card.weekSessions)"))
+          .font(DS.TextStyle.caption)
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+      }
+    }
+    .padding(DS.Spacing.md)
+    .background(DS.Color.card.swiftUI, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+  }
+
+  /// "Tuần này · 3 buổi · 4.200 kg" — dưới biểu đồ (hay thay biểu đồ khi chưa có tuần nào có tạ).
+  private func weekLine(_ card: TrainingCard.Card) -> some View {
+    let sessions =
+      card.weekSessions == 1 ? String(localized: "tc.sessions.one") : String(localized: "tc.sessions \(card.weekSessions)")
+    let text = card.weekVolume > 0 ? "\(sessions) · \(kg(card.weekVolume))" : sessions
+    return Text(verbatim: String(localized: "tc.week.line \(text)"))
+      .font(DS.TextStyle.caption.monospacedDigit())
+      .foregroundStyle(DS.Color.mutedForeground.swiftUI)
   }
 
   /// `profile === undefined` của RN: hồ sơ chưa nạp thì dòng ngày tập cơ đợi.
@@ -72,21 +103,16 @@ struct TrainingCardView: View {
     VStack(alignment: .leading, spacing: DS.Spacing.md) {
       if let card {
         if card.hasPR { prBadge }
+        // Gọn lại (Kiệt duyệt mock 20/12): kết luận → biểu đồ kg (số tuần này ngay dưới) → ngày tập
+        // cơ → buổi gần nhất. Hai ô số "gắng sức × rep" dời vào tấm giải thích (?).
         verdict(card)
-        compare(card)
-        // Tải chỉ tính buổi có gắng sức tự ghi; kg và biểu đồ tính mọi buổi — nói rõ khi lệch.
-        if card.weekSessions > card.weekRated, card.monthRated > 0 {
-          Text(String(localized: "tc.rated \(card.weekRated) \(card.weekSessions)"))
-            .font(DS.TextStyle.caption)
-            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-        }
+        if card.showTrend { trend(card) } else { weekLine(card) }
         if card.showStrength, let target = card.strengthTarget { strength(done: card.strengthDone, target: target) }
         if card.latest.stale {
           Text(String(localized: "tc.stale \(card.latest.age)"))
             .font(DS.TextStyle.footnote)
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
         }
-        if card.showTrend { trend(card) }
         latest(card.latest)
       } else {
         Text(String(localized: "tc.empty"))
@@ -259,6 +285,7 @@ struct TrainingCardView: View {
       }
       .font(DS.TextStyle.caption)
       .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+      weekLine(card)
     }
   }
 
@@ -331,6 +358,17 @@ struct TrainingCardView: View {
   }
 
   /// Mỗi vùng là một việc nên làm, không phải một chữ phải tự hiểu.
+  /// Kết luận ngắn cho hàng "Tải tập luyện" ở Hôm nay.
+  static func zoneShort(_ z: ReadinessCard.AcwrZone) -> String {
+    switch z {
+    case .detraining: String(localized: "tc.short.detraining")
+    case .low: String(localized: "tc.short.low")
+    case .optimal: String(localized: "tc.short.optimal")
+    case .elevated: String(localized: "tc.short.elevated")
+    case .spike: String(localized: "tc.short.spike")
+    }
+  }
+
   static func advice(_ z: ReadinessCard.AcwrZone) -> String {
     switch z {
     case .detraining: String(localized: "tc.advice.detraining")
@@ -359,6 +397,8 @@ private struct DashedRule: View {
 /// Thẻ đang nói gì (#527 N3) — `training-explainer.tsx` @ fac9ac2. Năm băng
 /// ĐỌC từ `ReadinessCard.AcwrZone` (cùng bảng thẻ vẽ theo), không gõ lại.
 struct TrainingExplainerSheet: View {
+  /// Số tải của chính người dùng (hai ô "gắng sức × rep"), đặt đầu tấm — dời từ thẻ ra (20/12).
+  var numbers: AnyView? = nil
   @Environment(\.dismiss) private var dismiss
 
   private struct Row: Identifiable {
@@ -382,6 +422,11 @@ struct TrainingExplainerSheet: View {
       ScrollView {
         VStack(alignment: .leading, spacing: DS.Spacing.md) {
           Text(String(localized: "tx.lede")).font(DS.TextStyle.body)
+          if let numbers {
+            section(String(localized: "tx.yours.title"))
+            numbers
+            para(String(localized: "tx.yours.rpe"))
+          }
           section(String(localized: "tx.top.title"))
           para(String(localized: "tx.top.body1"))
           para(String(localized: "tx.top.body2"))

@@ -8,7 +8,7 @@ import Testing
 /// tôi" và thông báo kiểm duyệt trong hộp thư.
 ///
 /// Không có golden từ mã RN: phần parse là hình dạng RPC đã chốt ở migration;
-/// phần còn lại là logic native mới (ghi `NATIVE_IMPROVEMENTS`).
+/// phần còn lại là logic native mới.
 struct CommunityModerationAdminParseTests {
   static func userRow() -> JSONValue {
     .object([

@@ -63,7 +63,7 @@ public protocol CommunityPostRemote: CommunityFeedRemote {
 /// hơn" hỏng thì giữ những gì đã có; gửi cần mạng, lỗi 54000 / CR001 có tên,
 /// không bao giờ báo "đã gửi" khi server chưa nhận.
 ///
-/// Khác RN (ghi `NATIVE_IMPROVEMENTS`): bình luận của người mình đang tắt tiếng
+/// Khác RN: bình luận của người mình đang tắt tiếng
 /// được lọc phía máy (server chỉ lọc bài).
 @MainActor @Observable
 public final class CommunityPostBook {

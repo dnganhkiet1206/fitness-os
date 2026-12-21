@@ -89,7 +89,7 @@ public enum BarcodeLookup {
   ///
   /// `packageAsServing`: `true` = luật RN (thiếu `serving_quantity` thì CẢ GÓI
   /// `product_quantity` là một khẩu phần — golden khoá đúng luật này); `false` =
-  /// luật của app native (thiết kế lại 13/10, NATIVE_IMPROVEMENTS): thiếu khẩu
+  /// luật của app native (thiết kế lại 13/10): thiếu khẩu
   /// phần thì 100 g — số của nhãn là trên 100 g, cả hũ 400 g Nutella thành một
   /// lần thêm 2.156 kcal là sai cho gần như mọi người.
   public static func parse(

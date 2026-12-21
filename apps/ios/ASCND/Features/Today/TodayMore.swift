@@ -12,6 +12,8 @@ struct TodayMore: View {
     let title: String
     /// Số đo bên phải; `nil` = dòng không có số (tổng kết tuần).
     let value: String?
+    /// Màu kết luận của số đo (hàng Tải tập luyện: vùng tải, Kiệt 20/12); `nil` = chữ xám như cũ.
+    var tint: Color? = nil
     let action: () -> Void
   }
 
@@ -43,10 +45,15 @@ struct TodayMore: View {
                   .foregroundStyle(DS.Color.foreground.swiftUI)
                   .frame(maxWidth: .infinity, alignment: .leading)
                 if let value = row.value {
-                  Text(verbatim: value)
-                    .font(DS.TextStyle.number(15, .body))
-                    .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-                    .lineLimit(1)
+                  HStack(spacing: 6) {
+                    if let tint = row.tint {
+                      Circle().fill(tint).frame(width: 8, height: 8).accessibilityHidden(true)
+                    }
+                    Text(verbatim: value)
+                      .font(row.tint == nil ? DS.TextStyle.number(15, .body) : DS.TextStyle.body.weight(.semibold))
+                      .foregroundStyle(row.tint ?? DS.Color.mutedForeground.swiftUI)
+                      .lineLimit(1)
+                  }
                 }
               }
               Image(systemName: "chevron.right")

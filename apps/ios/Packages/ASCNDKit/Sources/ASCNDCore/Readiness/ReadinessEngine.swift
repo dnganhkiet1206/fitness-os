@@ -158,6 +158,10 @@ public enum ReadinessEngine {
     return JS.clamp(score, 0, 100)
   }
 
+  /// Days the rated-load history must cover (oldest rated session → now, `chronicDaysCovered`) before
+  /// load is scored: 8 = at least one rated session older than the 7-day acute window.
+  public static let loadMinChronicDays = 8.0
+
   static func acwr(_ load7d: Double, _ load28d: Double, _ chronicDays: Double) -> Double {
     let acute = load7d / 7
     let chronic = load28d / JS.max(chronicDays, 7)
@@ -198,8 +202,15 @@ public enum ReadinessEngine {
     let rhr = input.rhrToday.flatMap { JS.truthy($0) ? rhrScore($0, input.rhrHistory28d) : nil }
     let sleep = sleepScore(input.sleepMinLastNight, input.sleepTargetMin, input.sleepDebt7dMin)
     let chronicDays = input.trainingDays28d ?? 28
-    let load = loadScore(input.trainingLoad7d, input.trainingLoad28d, chronicDays, input.sorenessToday)
-    let ratio = input.trainingLoad28d > 0 ? acwr(input.trainingLoad7d, input.trainingLoad28d, chronicDays) : nil
+    // Load is only judged once some rated session predates the 7-day acute window. Before that the
+    // acute and chronic windows hold the same sessions, so the ratio is 1.0 by construction and
+    // would read as "optimal" from a single session.
+    //
+    // Chưa có buổi tự chấm nào cũ hơn 7 ngày thì tuần này = thói quen, ACWR luôn ra 1 ("tối ưu")
+    // từ một buổi — trấn an sai (Kiệt 20/12, "còn chỗ nào sai k"). Không chấm tải cho tới khi ấy.
+    let judgedLoad = chronicDays >= Self.loadMinChronicDays
+    let load = judgedLoad ? loadScore(input.trainingLoad7d, input.trainingLoad28d, chronicDays, input.sorenessToday) : nil
+    let ratio = judgedLoad && input.trainingLoad28d > 0 ? acwr(input.trainingLoad7d, input.trainingLoad28d, chronicDays) : nil
 
     var present: [(w: Double, score: Double)] = []
     func add(_ w: Double, _ s: Double?) { if let s { present.append((w, s)) } }

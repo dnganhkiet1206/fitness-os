@@ -2,7 +2,7 @@
 
 Chủ dự án (13/10/2026): làm hết những gì simulator làm được; việc cần **iPhone
 thật** hoặc **AI** thì ghi lại ở đây để làm sau. Simulator chạy thật = đã thử
-trên iPhone (xem PARITY_MATRIX); các mục dưới là phần simulator KHÔNG làm được.
+trên iPhone; các mục dưới là phần simulator KHÔNG làm được.
 
 Cách dùng: làm xong một mục thì gạch đi kèm ngày + bằng chứng (ảnh / commit),
 không xoá dòng.

@@ -70,7 +70,7 @@ Số liệu, luật làm tròn, mục tiêu, outbox, cách ghi, màn con (Ghi b�
 
 ## Wizard kế hoạch ăn (13/10, chủ dự án duyệt mock + "chọn thêm bữa")
 
-`PlanWizardView` thay `CreatePlanSheet` ở Kế hoạch ăn (xem NATIVE_IMPROVEMENTS). Ảnh: `docs/qa/nutrition-audit-2026-10-13/wizard-*.jpg`.
+`PlanWizardView` thay `CreatePlanSheet` ở Kế hoạch ăn. Ảnh: `docs/qa/nutrition-audit-2026-10-13/wizard-*.jpg`.
 
 ## Bốn màn con (13/10, chủ dự án duyệt mock)
 

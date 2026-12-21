@@ -5,7 +5,7 @@ import SwiftUI
 // Phần đầu tab Hôm nay (#527): `BrandLockup`, chuông Thông báo (thay `StreakChip`
 // từ 16/10), `AccountAvatar` của
 // `(tabs)/index.tsx` @ fac9ac2. Hàng năng lượng và hàng Koa của RN đã thay bằng
-// khối ngày (`RN-PARITY.md`). Logo trở lại thay tiêu đề lớn "Hôm nay" theo chỉ
+// khối ngày. Logo trở lại thay tiêu đề lớn "Hôm nay" theo chỉ
 // thị chủ dự án (13/10, B).
 
 /// Logo + chữ "ASCND" (`brand-lockup.tsx`): cao 44 bằng hàng nút để nằm cùng

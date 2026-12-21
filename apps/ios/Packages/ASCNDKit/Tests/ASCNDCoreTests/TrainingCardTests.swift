@@ -115,7 +115,12 @@ struct TrainingCardGoldenTests {
       #expect(Self.same(card.weekVolume, o["weekVolume"]), "\(tag) weekVolume \(card.weekVolume)")
       #expect(Self.same(card.habitVolume, o["habitVolume"]), "\(tag) habitVolume \(card.habitVolume)")
       #expect(Self.same(card.weekLoad, o["weekLoad"]), "\(tag) weekLoad \(card.weekLoad)")
-      #expect(Self.same(card.habitLoad, o["habitLoad"]), "\(tag) habitLoad \(card.habitLoad)")
+      // 20/12 (bỏ RN): tải thói quen chia theo số ngày phủ bởi buổi TỰ CHẤM (như engine), RN chia theo
+      // buổi bất kỳ — quy đổi số RN sang mẫu số mới.
+      let rnHabitLoad = o["habitLoad"]?.doubleValue.map {
+        $0 * JS.max(card.historyDays, TrainingCard.chronicMinDays) / JS.max(card.loadDays, TrainingCard.chronicMinDays)
+      }
+      #expect(abs(card.habitLoad - (rnHabitLoad ?? .nan)) < 1e-9, "\(tag) habitLoad \(card.habitLoad)")
       #expect(card.hasPR == (o["hasPR"] == .bool(true)), "\(tag)")
       #expect(card.strengthTarget.map(Double.init) == o["strengthTarget"]?.doubleValue, "\(tag)")
       #expect(Double(card.strengthDone) == o["strengthDone"]?.doubleValue, "\(tag)")

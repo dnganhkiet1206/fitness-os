@@ -9,7 +9,7 @@
  * chất lượng, mục tiêu ngủ của hồ sơ (số, chuỗi, rỗng, 0).
  *
  * `fixedVi` / `fixedEn`: CHÍNH mã ấy với nợ ngủ tính trên số đêm đã ghi thay
- * cho 7 (lệch có chủ ý của native — xem `NATIVE_IMPROVEMENTS.md`).
+ * cho 7 (lệch có chủ ý của native).
  *
  *   node gen-sleep.mjs > ../../Packages/ASCNDKit/Tests/ASCNDCoreTests/Fixtures/sleep-golden.json
  */

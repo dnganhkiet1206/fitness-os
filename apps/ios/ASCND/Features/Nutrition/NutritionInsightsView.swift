@@ -79,7 +79,7 @@ struct NutritionInsightsView: View {
             .font(DS.TextStyle.headline)
             .accessibilityAddTraits(.isHeader)
         }
-        chart(NutritionInsights.week(days, today: today), target: t.protein, top: NutritionInsights.maxProtein(days, target: t.protein))
+        chart(NutritionInsights.week(days, today: today), target: t.protein, top: NutritionInsights.maxProtein(averaged, target: t.protein))
         let keys = typeSize.isAccessibilitySize
           ? AnyLayout(VStackLayout(alignment: .leading, spacing: DS.Spacing.xs)) : AnyLayout(HStackLayout(spacing: DS.Spacing.md))
         keys {

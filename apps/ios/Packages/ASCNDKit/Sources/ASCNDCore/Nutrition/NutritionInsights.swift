@@ -19,6 +19,14 @@ extension MacroTargets {
   /// `macroTargetsFor(profile)`: đủ bốn số đã đặt thì dùng nguyên; thiếu số nào
   /// thì suy từ calo (`calorieTargetFor`, mặc định 2200): đạm 27 % / 4, béo
   /// 25 % / 9, tinh bột = phần còn lại / 4 (không âm), chất xơ 14 g / 1000 kcal.
+  /// The protein target used everywhere when the athlete has not set one: 27 % of the calorie
+  /// target, in grams (÷ 4). One rule for every screen, so Progress, Nutrition and challenges never
+  /// show different targets for the same person.
+  ///
+  /// Đạm mục tiêu khi chưa đặt — MỘT luật cho mọi màn (Kiệt 20/12: chỗ trùng lệch số ảnh hưởng sức
+  /// khoẻ người dùng; trước: Tiến bộ 140 g, Dinh dưỡng 27 % calo, Mục tiêu 150 g).
+  public static func defaultProtein(kcal: Double) -> Double { JS.round(kcal * 0.27 / 4) }
+
   public static func grams(
     tdeeKcal: Double?, protein: Double?, carbs: Double?, fat: Double?, fiber: Double?
   ) -> Grams {
@@ -26,7 +34,7 @@ extension MacroTargets {
     let kcal = JS.round(k.map { $0 > 0 ? $0 : defaultKcal } ?? defaultKcal)
     let p = stored(protein), c = stored(carbs), f = stored(fat), fb = stored(fiber)
     if let p, let c, let f, let fb { return Grams(protein: p, carbs: c, fat: f, fiber: fb) }
-    let pg = p ?? JS.round(kcal * 0.27 / 4)
+    let pg = p ?? defaultProtein(kcal: kcal)
     let fg = f ?? JS.round(kcal * FitnessCalc.fatTargetFraction / 9)
     let cg = Swift.max(JS.round((kcal - pg * 4 - fg * 9) / 4), 0)
     return Grams(protein: pg, carbs: cg, fat: fg, fiber: fb ?? JS.round(kcal / 1000 * 14))
@@ -160,15 +168,15 @@ public enum NutritionInsights {
     return kcal.isEmpty ? nil : kcal.reduce(0, +) / Double(kcal.count)
   }
 
-  /// Bảy ô liền nhau kết thúc ở `today` (thiết kế lại 13/10): ngày không ghi
-  /// gì là `nil` — biểu đồ vẫn đủ bảy cột, khoảng trống là thật. RN chỉ vẽ ngày
-  /// có dữ liệu; số trung bình KHÔNG đổi (vẫn chia cho ngày có dữ liệu).
+  /// The seven chart columns: exactly the `AverageWindow` days (today − 7 … yesterday), so the bars
+  /// show the same days the averages and the "7 / 7 days" count above them are computed from.
+  ///
+  /// Bảy cột = đúng bảy ngày của `AverageWindow` (Kiệt 20/12: thẻ ghi "7 / 7 ngày" mà biểu đồ kết
+  /// thúc ở hôm nay nên cột cuối trống và mất một ngày đã tính). Ngày không ghi gì là `nil` —
+  /// khoảng trống là thật; số trung bình vẫn chia cho ngày có dữ liệu.
   public static func week(_ days: [Day], today: LocalDate) -> [(date: LocalDate, day: Day?)] {
     let byDate = Dictionary(days.map { ($0.date, $0) }, uniquingKeysWith: { a, _ in a })
-    return (0..<7).map { i in
-      let d = today.adding(days: i - 6)
-      return (d, byDate[d])
-    }
+    return AverageWindow.days(before: today).map { d in (d, byDate[d]) }
   }
 
   /// Trục cao nhất của biểu đồ.

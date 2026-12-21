@@ -68,7 +68,7 @@ struct SmartGoalsView: View {
     .refreshable { await book.load() }
     .sheet(item: $confirming) { c in
       ConfirmCalorieSheet(
-        confirm: c, proteinG: profile?.profile?.macroProteinG ?? 150, applying: applying,
+        confirm: c, proteinG: NutritionToday.macroTargets(profile?.profile).protein, applying: applying,
         onApply: { Task { await apply(c) } }, onCancel: { confirming = nil })
       .presentationDetents([.medium, .large])
     }

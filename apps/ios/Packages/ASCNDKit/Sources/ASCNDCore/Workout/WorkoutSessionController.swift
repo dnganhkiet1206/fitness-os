@@ -1108,6 +1108,46 @@ public final class WorkoutSessionController {
       deletedSession: outcome.record == nil)
   }
 
+  /// True when the saved session has no effort the athlete reported (no set RPE they entered and
+  /// no session rating), so its training load cannot be counted. The summary asks "how hard was
+  /// it?" only then.
+  ///
+  /// Buổi đã chốt chưa có gắng sức người dùng tự ghi → tải không tính được; màn tổng kết hỏi
+  /// "Buổi này nặng cỡ nào?" chỉ khi ấy (Kiệt duyệt mock 20/12).
+  public var needsEffortRating: Bool {
+    isLogged && loggedRpeSource != "actual" && loggedRpeSource != "self_reported"
+  }
+
+  /// Records the athlete's own 1–10 rating of the whole saved session (`self_reported`) and
+  /// rewrites the session row through the outbox, so training load and readiness can count it.
+  /// A higher set RPE the athlete entered still wins (`max`). Out-of-range values are ignored.
+  ///
+  /// Chấm cả buổi sau khi chốt: ghi lại hàng buổi với `session_rpe_source = self_reported`.
+  @discardableResult
+  public func rateSession(_ rpe: Int, toKg: ((Double) -> Double)? = nil) async throws(RemoveRefusal) -> Bool {
+    let toKg = toKg ?? weightUnit.toKg
+    guard loaded else { throw .loading }
+    guard !finishing else { throw .inProgress }
+    guard let sessionId = loggedSessionId, !emptied else { throw .notLogged }
+    guard (1...10).contains(rpe) else { return false }
+    let (oldRpe, oldSource) = (loggedRpe, loggedRpeSource)
+    loggedRpe = rpe
+    loggedRpeSource = "self_reported"
+    let outcome: Revised
+    do throws(RevisionFailure) {
+      outcome = try await revise(sessionId: sessionId, keys: loggedKeys, pr: loggedPR, toKg: toKg)
+    } catch {
+      loggedRpe = oldRpe
+      loggedRpeSource = oldSource
+      switch error {
+      case .alreadyLogged: throw .notLogged
+      case .storage(let e): throw .storage(e)
+      }
+    }
+    summary = outcome.record.map { WorkoutSummary($0, records: summary?.records ?? []) }
+    return true
+  }
+
   /// Corrects a set that is already in the saved session: new weight text,
   /// reps text and/or actual RPE. The whole session row is rewritten through the
   /// outbox, like `removeLoggedSet`, with the previous values as the merge base
