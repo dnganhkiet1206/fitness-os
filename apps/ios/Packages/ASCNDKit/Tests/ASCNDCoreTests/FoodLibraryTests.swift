@@ -75,6 +75,20 @@ struct FoodLibraryRuleTests {
     #expect(FoodLibrary.Form().macroPercents.fat == 0)
   }
 
+  /// 101/99/0 rounds to 51 + 50 with fat as remainder: −1 % before the
+  /// fix. Shares sum to 100 and never go negative; an unreadable field
+  /// has no honest share.
+  @Test func macroPercentsNeverNegative() {
+    var f = FoodLibrary.Form()
+    f.protein = "101"
+    f.carbs = "99"
+    f.fat = "0"
+    let p = f.macroPercents
+    #expect(p.protein == 50 && p.carbs == 50 && p.fat == 0)
+    f.protein = "-5"
+    #expect(f.macroPercents.protein == 0 && f.macroPercents.fat == 0)
+  }
+
   /// "+" trên món gần đây: khẩu phần 100 g, thương hiệu trống.
   @Test func recentToRow() {
     let r = MealLog.Food(id: "rec-0", foodItemId: nil, name: "Phở", kcal: 450, protein: 20, carbs: 60, fat: 12, fiber: 2)
