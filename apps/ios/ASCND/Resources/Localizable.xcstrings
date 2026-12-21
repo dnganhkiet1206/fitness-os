@@ -17884,19 +17884,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Not enough data yet. Any ONE of these gives you a score: one workout with sets logged, one night of sleep logged, or 7 days with resting-HR/HRV readings within 28 days. Meals and calories are not part of this score."
+            "value": "Not enough data yet. Any ONE of these gives you a score: one night of sleep logged, 7 days with resting-HR/HRV readings within 28 days, or workouts with effort (RPE) you reported spanning more than a week. Meals and calories are not part of this score."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chưa đủ dữ liệu để tính điểm sẵn sàng. Chỉ cần MỘT trong ba: một buổi tập có ghi set, một đêm ngủ được ghi, hoặc 7 ngày có đo nhịp tim nghỉ/HRV trong 28 ngày. Bữa ăn và calo không được tính vào điểm này."
+            "value": "Chưa đủ dữ liệu để tính điểm sẵn sàng. Chỉ cần MỘT trong ba: một đêm ngủ được ghi, 7 ngày có đo nhịp tim nghỉ/HRV trong 28 ngày, hoặc các buổi tập có mức gắng sức (RPE) bạn tự ghi trải dài hơn một tuần. Bữa ăn và calo không được tính vào điểm này."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aún no hay datos suficientes. UNA de estas tres cosas te da una puntuación: un entrenamiento con series registradas, una noche de sueño registrada o 7 días con lecturas de FC en reposo/HRV en 28 días. Las comidas y las calorías no forman parte de esta puntuación."
+            "value": "Aún no hay datos suficientes. UNA de estas tres cosas te da una puntuación: una noche de sueño registrada, 7 días con lecturas de FC en reposo/HRV en 28 días, o entrenamientos con esfuerzo (RPE) que registraste durante más de una semana. Las comidas y las calorías no forman parte de esta puntuación."
           }
         }
       }
@@ -18022,19 +18022,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "needs reported-RPE sessions"
+            "value": "needs RPE over 1 week"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "cần buổi có RPE đã báo cáo"
+            "value": "cần RPE hơn 1 tuần"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "faltan sesiones con RPE reportado"
+            "value": "falta RPE de +1 semana"
           }
         }
       }
@@ -19862,19 +19862,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your average daily training load over the last 7 days, divided by your average over the last 28. Only sessions with reported RPE count; planned or legacy RPE is excluded, so ACWR may be missing while reported-RPE history builds up even if you trained."
+            "value": "Your average daily training load over the last 7 days, divided by your daily average over the last 28 (counted from your first reported-RPE session if the history is shorter). Only sessions with RPE you reported count; planned or legacy RPE is excluded. While every reported session falls inside the last 7 days both sides are the same, so the app does not score it yet — ACWR stays empty until the history spans more than a week."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tải tập trung bình mỗi ngày trong 7 ngày qua, chia cho trung bình 28 ngày qua. Chỉ buổi có RPE đã báo cáo mới được tính; RPE kế hoạch hoặc dữ liệu cũ bị loại, nên ACWR có thể tạm thiếu trong lúc lịch sử RPE đã báo cáo tích lũy dù bạn vẫn tập."
+            "value": "Tải tập trung bình mỗi ngày trong 7 ngày qua, chia cho trung bình mỗi ngày của 28 ngày qua (lịch sử ngắn hơn thì tính từ buổi có RPE đầu tiên). Chỉ buổi có RPE bạn tự ghi mới được tính; RPE kế hoạch hoặc dữ liệu cũ bị loại. Khi mọi buổi có RPE đều nằm trong 7 ngày qua thì hai vế là một, nên app chưa chấm — ACWR để trống tới khi lịch sử dài hơn một tuần."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tu carga media diaria de los últimos 7 días, dividida entre la media de los últimos 28. Solo cuentan las sesiones con RPE reportado; el RPE planificado o antiguo se excluye, así que el ACWR puede faltar mientras se acumula historial con RPE reportado aunque hayas entrenado."
+            "value": "Tu carga media diaria de los últimos 7 días, dividida entre tu media diaria de los últimos 28 (desde tu primera sesión con RPE reportado si el historial es más corto). Solo cuentan las sesiones con RPE que registraste; el RPE planificado o antiguo se excluye. Mientras todas las sesiones con RPE caen en los últimos 7 días ambos lados son iguales, así que la app aún no puntúa — el ACWR queda vacío hasta que el historial abarque más de una semana."
           }
         }
       }
@@ -20023,19 +20023,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Meals, calories and macros play no part in readiness — logging food does not move this number by a single point. Nor do weight, water or step count. This score reads the four sources above, plus two things you log yourself when logging biometrics: marking \"Feeling ill today\" caps the score at 35, and soreness above 6 lowers the training-load score.\n\nA workout imported from a watch with no sets in it (a run, say) counts toward your session count but not toward training load: with no sets there is no volume to compute."
+            "value": "Meals, calories and macros play no part in readiness — logging food does not move this number by a single point. Nor do weight, water or step count. This score reads the four sources above, plus two things you log yourself when logging biometrics: marking \"Feeling ill today\" caps the score at 35, and soreness above 6 lowers the training-load score.\n\nA workout imported from a watch with no sets in it (a run, say) counts toward your session count but not toward training load: load is the effort you report times reps, and that session has neither."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bữa ăn, calo và macro không tham gia tính điểm sẵn sàng — ghi ăn uống không làm điểm tăng hay giảm một đơn vị nào. Cân nặng, nước uống và số bước cũng vậy. Điểm này đọc bốn nguồn ở trên, cộng hai điều bạn tự ghi khi ghi chỉ số sinh trắc: đánh dấu \"Hôm nay bị ốm\" thì điểm bị chặn ở 35, và mức đau nhức trên 6 làm điểm tải tập giảm.\n\nMột buổi tập nhập từ đồng hồ mà không có set nào (ví dụ một lần chạy bộ) được đếm vào số buổi tập, nhưng không vào tải tập — vì không có set thì không tính ra được khối lượng."
+            "value": "Bữa ăn, calo và macro không tham gia tính điểm sẵn sàng — ghi ăn uống không làm điểm tăng hay giảm một đơn vị nào. Cân nặng, nước uống và số bước cũng vậy. Điểm này đọc bốn nguồn ở trên, cộng hai điều bạn tự ghi khi ghi chỉ số sinh trắc: đánh dấu \"Hôm nay bị ốm\" thì điểm bị chặn ở 35, và mức đau nhức trên 6 làm điểm tải tập giảm.\n\nMột buổi tập nhập từ đồng hồ mà không có set nào (ví dụ một lần chạy bộ) được đếm vào số buổi tập, nhưng không vào tải tập — tải bằng mức gắng sức bạn tự ghi nhân số rep, mà buổi ấy không có cả hai."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Las comidas, las calorías y los macros no intervienen en la preparación — registrar lo que comes no mueve este número ni un punto. Tampoco el peso, el agua ni los pasos. Esta puntuación lee las cuatro fuentes de arriba, más dos cosas que anotas tú al registrar biometría: marcar \"Me siento enfermo hoy\" limita la puntuación a 35, y un dolor muscular por encima de 6 baja la puntuación de carga.\n\nUn entrenamiento importado de un reloj sin series (una carrera, por ejemplo) cuenta en tu número de sesiones pero no en la carga: sin series no hay volumen que calcular."
+            "value": "Las comidas, las calorías y los macros no intervienen en la preparación — registrar lo que comes no mueve este número ni un punto. Tampoco el peso, el agua ni los pasos. Esta puntuación lee las cuatro fuentes de arriba, más dos cosas que anotas tú al registrar biometría: marcar \"Me siento enfermo hoy\" limita la puntuación a 35, y un dolor muscular por encima de 6 baja la puntuación de carga.\n\nUn entrenamiento importado de un reloj sin series (una carrera, por ejemplo) cuenta en tu número de sesiones pero no en la carga: la carga es el esfuerzo que registras por las repeticiones, y esa sesión no tiene ninguno."
           }
         }
       }
@@ -52780,19 +52780,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "About four weeks of history are needed before this week can be compared to your habit."
+            "value": "This week can't be compared to your habit yet: it needs sessions with effort you reported from more than a week ago. Four weeks gives the most accurate comparison."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cần khoảng 4 tuần ghi chép để so được tuần này với thói quen của bạn."
+            "value": "Chưa so được tuần này với thói quen: cần buổi có gắng sức bạn tự ghi từ hơn một tuần trước. Đủ 4 tuần thì so chính xác nhất."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hacen falta unas cuatro semanas de historial para comparar esta semana con tu hábito."
+            "value": "Aún no se puede comparar esta semana con tu hábito: hacen falta sesiones con esfuerzo registrado de hace más de una semana. Con cuatro semanas la comparación es más precisa."
           }
         }
       }
