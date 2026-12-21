@@ -349,7 +349,8 @@ struct TodayExtras<Plan: View>: View {
       case .meal: LogMealView(userId: userId, prefill: scanned.foods, saveAtOnce: scanned.saveAtOnce).todayZoom(ifFrom: tileSource, in: zoom)
       case .mealPhoto: LogMealView(userId: userId, start: .photo)
       case .mealScan: LogMealView(userId: userId, start: .scan)
-      case .mealManual: LogMealView(userId: userId, start: .manual)
+      // "Nhập" (Kiệt 20/12): gõ tên món ngay — không có thì "Không thấy đúng món?" mở tấm tự nhập.
+      case .mealManual: LogMealView(userId: userId, start: .search)
       case .sleep:
         LogSleepView(makeLogger: { services.makeSleepLogger(userId: userId) }).todayZoom(ifFrom: tileSource, in: zoom)
       case .bio: LogBiometricsView(makeLogger: { services.makeBiometricLogger(userId: userId) })
@@ -1180,8 +1181,11 @@ struct TodayExtras<Plan: View>: View {
       ? (sleepMin > 0 ? String(localized: "today.d.sleep \(sleepMin / 60) \(sleepMin % 60)") : String(localized: "today.tube.done"))
       : todo
     let yMeals = meals?.yesterdayMeals ?? []
+    // Kèm mục tiêu như thẻ Nước (Kiệt 20/12: "thêm kcal mục tiêu nữa để người dùng nhìn thông tin
+    // nhanh hơn khi lười"): "720 / 2.600 kcal".
+    let kcalTarget = NutritionToday.calorieTarget(profile?.profile)
     let meal = states[.meal] == .done
-      ? "\(num(s?.kcal ?? 0)) kcal"
+      ? "\(num(s?.kcal ?? 0)) / \(num(kcalTarget)) kcal"
       : yMeals.isEmpty ? todo : String(localized: "day.tile.yesterday \("\(num(yMeals.reduce(0) { $0 + $1.kcal })) kcal")")
     let yWater = water.flatMap { DayCheckIn.yesterdayWaterMl($0.week, today: Self.today()) }
     let unit = services.preferences.volumeUnit
@@ -1201,7 +1205,7 @@ struct TodayExtras<Plan: View>: View {
       // Một bữa chưa phải "xong" (Kiệt 18/12): dưới mục tiêu calo thì "✓ Đã ghi" như thẻ Nước.
       .init(
         item: .meal, state: states[.meal] ?? .todo, detail: meal,
-        belowGoal: (s?.kcal ?? 0) < NutritionToday.calorieTarget(profile?.profile)),
+        belowGoal: (s?.kcal ?? 0) < kcalTarget),
       .init(
         item: .water, state: states[.water] ?? .todo, detail: waterText,
         belowGoal: (s?.waterMl ?? 0) < TodayDay.waterTarget(s)),

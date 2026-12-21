@@ -43758,6 +43758,75 @@
         }
       }
     },
+    "logMeal.notFound.ai %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estimate “%@” with AI, check it, then add"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estimar “%@” con IA, revisar y añadir"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ước tính “%@” bằng AI, xem lại rồi thêm"
+          }
+        }
+      }
+    },
+    "logMeal.notFound.manual %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add “%@” yourself with kcal and protein"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir “%@” tú mismo con kcal y proteína"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tự nhập “%@” với kcal và đạm"
+          }
+        }
+      }
+    },
+    "logMeal.notFound.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not the right food?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿No es el alimento correcto?"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không thấy đúng món?"
+          }
+        }
+      }
+    },
     "logMeal.noResults": {
       "extractionState": "manual",
       "localizations": {
@@ -85319,6 +85388,29 @@
         }
       }
     },
+    "logMeal.search.near": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No food matches every word — here are close matches"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ningún alimento coincide con todo — estos se parecen"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không có món khớp đủ chữ bạn gõ — đây là các món gần giống"
+          }
+        }
+      }
+    },
     "logMeal.search.showingFor %@": {
       "extractionState": "manual",
       "localizations": {
@@ -85338,6 +85430,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Đang hiện kết quả cho “%@”"
+          }
+        }
+      }
+    },
+    "logMeal.search.suggestion.a11y": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Searches this phrase"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Busca esta frase"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tìm cụm này"
           }
         }
       }

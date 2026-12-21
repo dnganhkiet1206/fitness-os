@@ -94,16 +94,25 @@ extension FoodSearch {
 
   /// Danh sách món đã chuẩn hoá — dựng MỘT lần (database + món của người dùng), mỗi lần gõ chỉ chấm.
   public struct Index: Sendable {
-    var entries: [Prepared]
+    var entries: [Prepared] {
+      didSet { vocab = Set(entries.flatMap(\.tokens)) }
+    }
+    /// Every word of every food name (folded). A typed word that is itself a real word here is never
+    /// treated as a typo of another word — "banh" stays "bánh", not "canh" (Kiệt 20/12).
+    ///
+    /// Mọi từ của mọi tên món (bỏ dấu): từ gõ CÓ trong đây thì không coi là gõ sai của từ khác.
+    private(set) var vocab: Set<String> = []
 
     public init(_ candidates: [Candidate]) {
-      entries = []
+      var list: [Prepared] = []
       var seen = Set<String>()
       for c in candidates {
         let key = FoodSearch.nameKey(c.food.name)
         guard !key.isEmpty, seen.insert(key).inserted else { continue }
-        entries.append(Prepared(c))
+        list.append(Prepared(c))
       }
+      entries = list
+      vocab = Set(list.flatMap(\.tokens))
     }
 
     public var count: Int { entries.count }
@@ -170,9 +179,12 @@ extension FoodSearch {
 
   /// Một từ gõ khớp các từ của món: 1 đúng, 0,85 đầu từ, 0,7 sai chính tả, 0,6 gõ dở sai chính tả.
   /// Người dùng gõ có dấu mà món chỉ trùng khi bỏ dấu ("bò" với "Bơ"): 0,75 / 0,65.
-  static func tokenScore(_ q: FoodText.Word, _ tokens: [String], accented: Set<String>, last: Bool) -> Double {
+  static func tokenScore(
+    _ q: FoodText.Word, _ tokens: [String], accented: Set<String>, last: Bool, realWord: Bool = false
+  ) -> Double {
     var best = 0.0
-    let budget = ExerciseText.typoBudget(q.folded.count)
+    // Từ gõ là từ có thật trong danh sách món → không đoán gõ sai (chỉ đúng / đầu từ).
+    let budget = realWord ? 0 : ExerciseText.typoBudget(q.folded.count)
     for t in tokens {
       if t == q.folded {
         guard let a = q.accented else { return 1 }
@@ -203,12 +215,12 @@ extension FoodSearch {
   /// - gọn: từ gõ / từ của tên ngắn nhất × 0,25 — "Trứng gà luộc" trước "Bánh mì trứng gà ốp la";
   /// - món riêng +0,1; đã ăn tới +0,3; yêu thích +0,8; đã chọn sau khi tìm chữ này tới +1,2 — thói
   ///   quen thắng độ khớp hình thức, nhưng không kéo món không khớp vào kết quả.
-  static func score(_ e: Prepared, query: [FoodText.Word], habits: Habits) -> Double? {
+  static func score(_ e: Prepared, query: [FoodText.Word], habits: Habits, vocab: Set<String> = []) -> Double? {
     guard !query.isEmpty else { return nil }
     var sum = 0.0
     for (i, q) in query.enumerated() {
       let last = i == query.count - 1
-      var s = tokenScore(q, e.tokens, accented: e.accented, last: last)
+      var s = tokenScore(q, e.tokens, accented: e.accented, last: last, realWord: vocab.contains(q.folded))
       if s == 0, !e.brand.isEmpty { s = tokenScore(q, e.brand, accented: [], last: last) * 0.85 }
       guard s > 0 else { return nil }
       sum += s
@@ -243,7 +255,7 @@ extension FoodSearch {
         var best: Double?
         for (n, v) in variants.enumerated() {
           // Bản gỡ Telex là đoán: thua bản gõ thẳng một chút khi cùng khớp.
-          guard let s = score(e, query: v, habits: habits).map({ n == 0 ? $0 : $0 * 0.95 }) else { continue }
+          guard let s = score(e, query: v, habits: habits, vocab: index.vocab).map({ n == 0 ? $0 : $0 * 0.95 }) else { continue }
           best = max(best ?? s, s)
         }
         if let best { return (best, i, e.candidate.food) }
@@ -255,6 +267,82 @@ extension FoodSearch {
       .sorted { $0.s != $1.s ? $0.s > $1.s : $0.i < $1.i }
       .prefix(limit)
       .map(\.f)
+  }
+
+  /// Near matches when no food matches every typed word (YouTube-style "close enough" results):
+  /// a food qualifies when it matches one of two words, or at least 60% of three or more, scored by how many
+  /// words match, plus the same brevity and habit bonuses as `score`.
+  ///
+  /// Kết quả gần giống (Kiệt 20/12, "tìm kiếm thông minh như YouTube"): không món nào khớp ĐỦ mọi
+  /// từ gõ thì vẫn hiện món khớp được phần lớn số từ — "banh can tom" ra "Bánh canh cua"
+  /// thay vì trống hay bị sửa chính tả thành món canh. Chỉ dùng khi gõ từ hai từ trở lên.
+  public static func rankPartial(_ index: Index, query: String, habits: Habits = Habits(), limit: Int = rankLimit)
+    -> [MealLog.Food]
+  {
+    let words = FoodText.tokens(query)
+    guard words.count >= 2 else { return [] }
+    // Hai từ: một từ khớp là đủ; từ ba từ: ít nhất 60% số từ (3 từ → 2, 4–5 từ → 3).
+    let need = words.count == 2 ? 1 : Int((Double(words.count) * 0.6).rounded(.up))
+    return index.entries.enumerated()
+      .compactMap { i, e -> (s: Double, i: Int, f: MealLog.Food)? in
+        var sum = 0.0
+        var matched = 0
+        for (n, q) in words.enumerated() {
+          let s = tokenScore(q, e.tokens, accented: e.accented, last: n == words.count - 1)
+          // Gần giống chỉ tính từ khớp ĐÚNG hoặc ĐẦU TỪ (từ gõ ≥ 3 chữ) — sai chính tả ở đây kéo vào
+          // món chẳng liên quan ("khong" ≈ "phong", "co" = đầu "cơm").
+          if s >= 0.85 || (s >= 0.65 && q.folded.count >= 3 && e.tokens.contains { $0.hasPrefix(q.folded) }) {
+            matched += 1
+            sum += s
+          }
+        }
+        guard matched >= need else { return nil }
+        var score = sum / Double(words.count)
+        // Khớp từ ĐẦU tên ("banh …" với "Bánh canh cua") hơn khớp giữa tên.
+        if let first = words.first, e.lines.contains(where: { $0.hasPrefix(first.folded) }) { score += 0.15 }
+        score += 0.25 * min(1, Double(matched) / Double(max(e.shortest, 1)))
+        if e.keys.contains(where: habits.favorites.contains) { score += 0.4 }
+        let picked = e.keys.map { habits.picks[$0] ?? 0 }.max() ?? 0
+        if picked > 0 { score += min(0.6, 0.3 * log2(Double(picked) + 1)) }
+        return (score, i, e.candidate.food)
+      }
+      .sorted { $0.s != $1.s ? $0.s > $1.s : $0.i < $1.i }
+      .prefix(limit)
+      .map(\.f)
+  }
+
+  /// Search-as-you-type completions (YouTube-style suggestion chips): food names that START with
+  /// what was typed, cut to the typed words plus one more ("banh" → "bánh mì", "bánh cuốn"…), most
+  /// common first. Tapping one replaces the query. Empty when nothing would narrow the search.
+  ///
+  /// Gợi ý khi gõ (chip như YouTube): tên món BẮT ĐẦU bằng chữ đang gõ, cắt tới số từ đã gõ + 1
+  /// ("banh" → "bánh mì", "bánh canh"…), cụm nhiều món / món hay ăn lên trước. Chạm là tìm cụm ấy.
+  public static func completions(_ index: Index, query: String, habits: Habits = Habits(), limit: Int = 6) -> [String] {
+    let typed = nameKey(query).split(separator: " ").map(String.init)
+    guard let lastTyped = typed.last, !lastTyped.isEmpty else { return [] }
+    var weight: [String: Double] = [:]
+    var display: [String: String] = [:]
+    for e in index.entries {
+      let words = e.candidate.food.name.lowercased()
+        .split { !($0.isLetter || $0.isNumber) }.map(String.init)
+      guard words.count > typed.count - 1 else { continue }
+      let folded = words.map(CoachQuickReply.fold)
+      guard zip(folded, typed.dropLast()).allSatisfy({ $0 == $1 }),
+        folded[typed.count - 1].hasPrefix(lastTyped)
+      else { continue }
+      // Từ cuối gõ dở → gợi ý hoàn tất từ ấy; gõ đủ từ → gợi ý thêm một từ.
+      let take = folded[typed.count - 1] == lastTyped ? typed.count + 1 : typed.count
+      guard words.count >= take else { continue }
+      let phrase = words.prefix(take).joined(separator: " ")
+      let key = nameKey(phrase)
+      guard key != typed.joined(separator: " ") else { continue }
+      let eaten = e.keys.map { habits.eaten[$0] ?? 0 }.max() ?? 0
+      weight[key, default: 0] += 1 + Double(eaten) + (e.keys.contains(where: habits.favorites.contains) ? 2 : 0)
+      if display[key] == nil { display[key] = phrase }
+    }
+    return weight.sorted { $0.value != $1.value ? $0.value > $1.value : $0.key < $1.key }
+      .prefix(limit)
+      .compactMap { display[$0.key] }
   }
 
   /// Số kết quả tối đa mỗi lần tìm — một màn cuộn, không phải cả database.

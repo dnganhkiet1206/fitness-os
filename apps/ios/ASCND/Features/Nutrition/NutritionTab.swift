@@ -439,9 +439,10 @@ struct FoodsScreen: View {
 }
 
 /// Ô ghi bữa (thiết kế lại 13/10) — `MealLogActions` của RN thu về MỘT viên
-/// như ô tìm, vì tìm là cách chính: chạm → màn ghi với con trỏ trong ô tìm;
-/// camera → màn ghi mở thẳng Chụp ảnh món (AI); mã vạch → máy quét; bút → mở
-/// sẵn phần món tự nhập.
+/// như ô tìm, vì tìm là cách chính: chạm → màn ghi với con trỏ trong ô tìm.
+/// Kiệt 20/12 (một chạm là vào): camera → thẳng Chụp ảnh món (AI); mã vạch → thẳng máy quét;
+/// bút → màn ghi với con trỏ trong ô tìm; món không có thì "Không thấy đúng món?" cuối kết quả
+/// mở tấm tự nhập (AI điền sẵn số).
 struct MealLogBar: View {
   /// Edge function AI đã deploy chưa — nút chụp ảnh món chỉ hiện khi có (15/10).
   @Environment(AppServices.self) private var services: AppServices?
@@ -449,6 +450,11 @@ struct MealLogBar: View {
   /// Sheet ghi bữa đóng lại — thẻ ngân sách đọc lại số của hôm nay.
   var onClose: () -> Void = {}
   @State private var open: LogMealView.Start?
+  /// Chụp / Mã vạch mở THẲNG camera (Kiệt 20/12: "chỉ một nhấn là vào luôn"), như ở Hôm nay;
+  /// có món rồi mới mở màn ghi bữa với món điền sẵn.
+  @State private var photographing = false
+  @State private var scanning = false
+  @State private var scanned = ScannedFoods()
 
   var body: some View {
     let meal = MascotRoomView.signalColor(.meal)
@@ -474,7 +480,7 @@ struct MealLogBar: View {
       Divider().frame(height: 24).opacity(0.6)
       // Chụp ảnh món cần edge function AI — ẩn khi chưa deploy (`AppServices.probeAI`).
       if services?.isAIDeployed(.scanFood) == true {
-        Button { open = .photo } label: {
+        Button { photographing = true } label: {
           Image(systemName: "camera")
             .font(.system(size: 17, weight: .semibold))
             .foregroundStyle(DS.Color.foreground.swiftUI)
@@ -484,7 +490,7 @@ struct MealLogBar: View {
         .buttonStyle(.plain)
         .accessibilityLabel(Text(String(localized: "sf.a11y")))
       }
-      Button { open = .scan } label: {
+      Button { scanning = true } label: {
         Image(systemName: "barcode.viewfinder")
           .font(.system(size: 17, weight: .semibold))
           .foregroundStyle(DS.Color.foreground.swiftUI)
@@ -493,7 +499,7 @@ struct MealLogBar: View {
       }
       .buttonStyle(.plain)
       .accessibilityLabel(Text(String(localized: "scan.a11y")))
-      Button { open = .manual } label: {
+      Button { open = .search } label: {
         Image(systemName: "square.and.pencil")
           .font(.system(size: 17, weight: .semibold))
           .foregroundStyle(DS.Color.foreground.swiftUI)
@@ -511,6 +517,34 @@ struct MealLogBar: View {
     .sheet(item: $open, onDismiss: onClose) { start in
       LogMealView(userId: userId, start: start)
     }
+    .fullScreenCover(isPresented: $photographing, onDismiss: openScanned) {
+      // Chụp xong "Thêm vào bữa" là lưu luôn (Kiệt 11/12).
+      ScanFoodView { foods in scanned = ScannedFoods(foods: foods, saveAtOnce: true) }
+    }
+    .fullScreenCover(isPresented: $scanning, onDismiss: openScanned) {
+      // Mã vạch: món vào khay để xem lại rồi Lưu (xác nhận nhãn, #1146).
+      ScanBarcodeView { food in
+        scanned = ScannedFoods(foods: [food.mealFood(id: UUID().uuidString.lowercased())], saveAtOnce: false)
+      }
+    }
+    .sheet(isPresented: $scanned.showsLog, onDismiss: {
+      scanned = ScannedFoods()
+      onClose()
+    }) {
+      LogMealView(userId: userId, prefill: scanned.foods, saveAtOnce: scanned.saveAtOnce)
+    }
+  }
+
+  /// Camera đã đóng: có món thì mở màn ghi bữa với món ấy; Huỷ thì thôi.
+  private func openScanned() {
+    guard !scanned.foods.isEmpty else { return }
+    scanned.showsLog = true
+  }
+
+  struct ScannedFoods {
+    var foods: [MealLog.Food] = []
+    var saveAtOnce = false
+    var showsLog = false
   }
 }
 

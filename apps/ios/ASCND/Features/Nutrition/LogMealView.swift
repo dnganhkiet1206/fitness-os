@@ -535,21 +535,21 @@ struct LogMealView: View {
     .overlay(Capsule().strokeBorder(MascotRoomView.signalColor(.meal).opacity(0.55), lineWidth: 1.5))
   }
 
+  /// Kết quả tìm (Kiệt 20/12, "UI tệ" + "tìm thông minh như YouTube"): chip gợi ý cụm tìm khi gõ, nhãn
+  /// khi đang hiện kết quả sửa chính tả / gần giống, rồi MỘT thẻ: các món + hàng "Không thấy đúng món?"
+  /// ở cuối thẻ (không còn thẻ rời).
   @ViewBuilder private func searchResults(_ logger: MealLogger) -> some View {
     if let results = logger.results {
-      if logger.searchFailed {
-        Text(String(localized: "async.error.generic"))
-          .font(DS.TextStyle.footnote)
-          .foregroundStyle(DS.Color.destructive.swiftUI)
-      } else if results.isEmpty {
-        Text(String(localized: "logMeal.noResults"))
-          .font(DS.TextStyle.footnote)
-          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-      } else {
-        VStack(alignment: .leading, spacing: DS.Spacing.xs) {
-          // Không ra món nào với chữ gõ: đang hiện kết quả cho chữ đã sửa chính tả (như thư viện bài tập).
-          if let fixed = logger.correctedQuery {
-            Text(String(localized: "logMeal.search.showingFor \(fixed)"))
+      VStack(alignment: .leading, spacing: DS.Spacing.sm) {
+        if !logger.suggestions.isEmpty { suggestionChips(logger.suggestions) }
+        if logger.searchFailed {
+          Text(String(localized: "async.error.generic"))
+            .font(DS.TextStyle.footnote)
+            .foregroundStyle(DS.Color.destructive.swiftUI)
+            .padding(.horizontal, DS.Spacing.xs)
+        } else {
+          if let note = resultsNote(logger, empty: results.isEmpty) {
+            Text(verbatim: note)
               .font(DS.TextStyle.footnote)
               .foregroundStyle(DS.Color.mutedForeground.swiftUI)
               .padding(.horizontal, DS.Spacing.xs)
@@ -566,14 +566,104 @@ struct LogMealView: View {
                 }
               }
             }
+            if !results.isEmpty { Divider().padding(.leading, DS.Spacing.md).opacity(0.6) }
+            notFoundRow
           }
-          // Nguồn số liệu của database món (USDA đề nghị ghi nguồn; "≈" là món Việt ASCND tự tính).
-          Text(String(localized: "logMeal.search.source"))
-            .font(DS.TextStyle.caption)
-            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-            .padding(.horizontal, DS.Spacing.xs)
+          if !results.isEmpty {
+            // Nguồn số liệu của database món (USDA đề nghị ghi nguồn; "≈" là món Việt ASCND tự tính).
+            Text(String(localized: "logMeal.search.source"))
+              .font(DS.TextStyle.caption)
+              .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+              .padding(.horizontal, DS.Spacing.xs)
+          }
         }
       }
+    }
+  }
+
+  /// Dòng nhỏ trên thẻ kết quả: không ra món / đang hiện chữ đã sửa / đang hiện món gần giống.
+  private func resultsNote(_ logger: MealLogger, empty: Bool) -> String? {
+    if empty { return String(localized: "logMeal.noResults") }
+    if let fixed = logger.correctedQuery { return String(localized: "logMeal.search.showingFor \(fixed)") }
+    if logger.partialMatch { return String(localized: "logMeal.search.near") }
+    return nil
+  }
+
+  /// Chip gợi ý khi gõ (như YouTube): chạm là tìm cụm ấy, con trỏ ở lại ô tìm để gõ tiếp.
+  private func suggestionChips(_ items: [String]) -> some View {
+    ScrollView(.horizontal, showsIndicators: false) {
+      HStack(spacing: DS.Spacing.xs) {
+        ForEach(items, id: \.self) { s in
+          Button {
+            query = s + " "
+            searchFocused = true
+          } label: {
+            HStack(spacing: 5) {
+              Image(systemName: "magnifyingglass")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+                .accessibilityHidden(true)
+              Text(verbatim: s)
+                .font(DS.TextStyle.body.weight(.medium))
+                .foregroundStyle(DS.Color.foreground.swiftUI)
+            }
+            .padding(.horizontal, 12)
+            .frame(minHeight: 36)
+            .background(DS.Color.secondary.swiftUI, in: Capsule())
+            .overlay(Capsule().strokeBorder(DS.Color.border.swiftUI, lineWidth: 1))
+            .contentShape(Capsule())
+          }
+          .buttonStyle(.plain)
+          .accessibilityHint(Text(String(localized: "logMeal.search.suggestion.a11y")))
+        }
+      }
+      .padding(.horizontal, DS.Spacing.xs)
+    }
+    .scrollClipDisabled()
+  }
+
+  /// "Không thấy đúng món?" cuối kết quả tìm (Kiệt 20/12: tự nhập nằm ngay trong luồng tìm, ít thao
+  /// tác, dùng lại cái có sẵn): một chạm mở tấm Tự nhập với tên là chữ vừa gõ; có AI thì chạy luôn
+  /// "Phân tích bằng AI" để kcal / macro điền sẵn — người dùng chỉ việc xem rồi "Thêm vào bữa".
+  @ViewBuilder private var notFoundRow: some View {
+    let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
+    if !text.isEmpty {
+      let ai = services.isAIDeployed(.logParse) && AIFood.estimateBody(text: text, lang: AppServices.appLang) != nil
+      Button {
+        resetEstimate()
+        cName = text
+        customOpen = true
+        if ai { estimateCustom() }
+      } label: {
+        HStack(spacing: DS.Spacing.sm) {
+          Image(systemName: ai ? "sparkles" : "square.and.pencil")
+            .font(.system(size: 15, weight: .semibold))
+            .foregroundStyle(MascotRoomView.signalColor(.meal))
+            .frame(width: 32, height: 32)
+            .background(MascotRoomView.signalColor(.meal).opacity(0.14), in: Circle())
+            .accessibilityHidden(true)
+          VStack(alignment: .leading, spacing: 2) {
+            Text(String(localized: "logMeal.notFound.title"))
+              .font(DS.TextStyle.body.weight(.semibold))
+              .foregroundStyle(DS.Color.foreground.swiftUI)
+            Text(ai ? String(localized: "logMeal.notFound.ai \(text)") : String(localized: "logMeal.notFound.manual \(text)"))
+              .font(DS.TextStyle.footnote)
+              .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+              .lineLimit(2)
+          }
+          Spacer(minLength: 0)
+          Image(systemName: "chevron.right")
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+            .accessibilityHidden(true)
+        }
+        .padding(.horizontal, DS.Spacing.md)
+        .padding(.vertical, DS.Spacing.sm)
+        .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
+        .contentShape(Rectangle())
+      }
+      .buttonStyle(.plain)
+      .accessibilityIdentifier("logMeal.notFound")
     }
   }
 

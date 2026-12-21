@@ -686,6 +686,14 @@ public final class MealLogger {
   public private(set) var results: [MealLog.Food]?
   /// Không ra món nào với chữ gõ nên đang hiện kết quả cho chữ đã sửa chính tả ("Có phải bạn muốn…").
   public private(set) var correctedQuery: String?
+  /// Results are near matches (not every typed word matched) — `FoodSearch.rankPartial`.
+  ///
+  /// Kết quả là "gần giống" (không món nào khớp đủ mọi từ gõ).
+  public private(set) var partialMatch = false
+  /// Search-as-you-type completions for the query (`FoodSearch.completions`).
+  ///
+  /// Gợi ý cụm tìm khi gõ (chip như YouTube).
+  public private(set) var suggestions: [String] = []
   /// Chỉ `true` khi server hỏng VÀ database trong app cũng không có món nào khớp.
   public private(set) var searchFailed = false
   public private(set) var recents: [MealLog.Food] = []
@@ -973,8 +981,12 @@ public final class MealLogger {
     let q = text.trimmingCharacters(in: .whitespacesAndNewlines)
     results = nil
     correctedQuery = nil
+    partialMatch = false
     searchFailed = false
-    guard q.count >= MealLog.searchMinLength else { return }
+    guard q.count >= MealLog.searchMinLength else {
+      suggestions = []
+      return
+    }
     if index.count > 0 { show(q, in: index) }
     do {
       let rows = try await source.search(q, limit: MealLog.searchLimit)
@@ -1000,16 +1012,36 @@ public final class MealLogger {
   private func show(_ q: String, in index: FoodSearch.Index) {
     var habits = FoodSearch.Habits(eaten: eaten, favorites: Set(favorites.map { FoodSearch.nameKey($0.name) }))
     habits.picks = memory?.picks(for: q) ?? [:]
+    suggestions = FoodSearch.completions(index, query: q, habits: habits)
+    partialMatch = false
+    correctedQuery = nil
     let direct = FoodSearch.rank(index, query: q, habits: habits)
-    if direct.isEmpty, let fixed = FoodSearch.correction(q, in: index) {
-      habits.picks = memory?.picks(for: fixed) ?? [:]
-      let found = FoodSearch.rank(index, query: fixed, habits: habits)
-      results = found
-      correctedQuery = found.isEmpty ? nil : fixed
-    } else {
+    guard direct.isEmpty else {
       results = direct
-      correctedQuery = nil
+      return
     }
+    // Không món nào khớp đủ mọi từ (Kiệt 20/12): gõ từ ba từ trở lên thì "gần giống" trước sửa chính
+    // tả — "banh can tom" ra "Bánh canh cua", không bị sửa thành món canh; hai từ thì sửa chính tả trước.
+    let words = FoodText.tokens(q).count
+    let near = { FoodSearch.rankPartial(index, query: q, habits: habits) }
+    if words >= 3, case let found = near(), !found.isEmpty {
+      results = found
+      partialMatch = true
+      return
+    }
+    if let fixed = FoodSearch.correction(q, in: index) {
+      var fixedHabits = habits
+      fixedHabits.picks = memory?.picks(for: fixed) ?? [:]
+      let found = FoodSearch.rank(index, query: fixed, habits: fixedHabits)
+      if !found.isEmpty {
+        results = found
+        correctedQuery = fixed
+        return
+      }
+    }
+    let found = words >= 3 ? [] : near()
+    results = found
+    partialMatch = !found.isEmpty
   }
 
   /// What one `add` did, so a one-tap add (barcode) can be undone exactly:
