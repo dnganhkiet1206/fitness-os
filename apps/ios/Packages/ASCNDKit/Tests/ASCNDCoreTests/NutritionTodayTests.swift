@@ -202,7 +202,8 @@ struct NutritionTodayBookTests {
     let b = NutritionTodayBook(
       userId: "u1", store: rows, pending: q, clock: TodayClock(), timeZone: TimeZone(identifier: "Asia/Ho_Chi_Minh")!)
     await b.load()
-    #expect(b.phase == .ready(NutritionToday.Totals(kcal: 1401, protein: 70, carbs: 120, fat: 24, fiber: 0)))
+    // Chất xơ của bữa chờ (3 g × 2) cũng vào tổng ngay, không đợi sync.
+    #expect(b.phase == .ready(NutritionToday.Totals(kcal: 1401, protein: 70, carbs: 120, fat: 24, fiber: 6)))
     // hàng đợi đọc hỏng: vẫn là số của server
     await q.setFail()
     await b.load()

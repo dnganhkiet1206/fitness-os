@@ -155,7 +155,9 @@ public enum FoodLibrary {
     /// Tỉ lệ gam của ba chất, cộng đúng 100; béo lấy phần còn lại nhưng
     /// không bao giờ âm (101/99/0 từng ra −1 %); ô âm/hỏng thì cả ba 0.
     public var macroPercents: (protein: Double, carbs: Double, fat: Double) {
-      let values = [Self.n(protein), Self.n(carbs), Self.n(fat)]
+      // Strict parse: an unreadable field is NaN here, not the 0 that
+      // `MealDiary.num` would silently substitute.
+      let values = [protein, carbs, fat].map { JS.number(.string($0)) }
       let total = values.reduce(0, +)
       guard values.allSatisfy({ $0.isFinite && $0 >= 0 }), total > 0 else { return (0, 0, 0) }
       var p = JS.round(values[0] / total * 100)
