@@ -331,8 +331,9 @@ public enum DailyLog {
       rhrToday: JS.truthy(hr) ? hr : nil,
       sleepMinLastNight: sleepDuration, sleepTargetMin: sleepTargetMin, sleepDebt7dMin: debt,
       trainingLoad7d: load7d, trainingLoad28d: load28d, trainingDays28d: trainingDays28d,
-      // Đau cơ đã trừ vào điểm tải; KHÔNG coi nó là "chấn thương" (trần 45) nữa —
-      // một con số bị trừ hai lần (24/10). App chưa có ô ghi chấn thương riêng.
+      // Đau cơ trừ thẳng vào điểm tổng, độc lập với tải (RDY-02); KHÔNG coi nó
+      // là "chấn thương" (trần 45) — một con số chỉ trừ một lần. App chưa có
+      // ô ghi chấn thương riêng.
       sorenessToday: self_.soreness, illness: self_.illness, painFlagMax: nil,
       hrvHistory28d: hrvHistory, rhrHistory28d: rhrHistory,
       readableHistoryDays: historyWindow.readableDays(through: date))

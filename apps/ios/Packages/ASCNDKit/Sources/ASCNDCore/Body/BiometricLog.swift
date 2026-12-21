@@ -155,6 +155,45 @@ public enum BiometricLog {
       order: .init(column: "date_time", ascending: false), limit: 1)
   }
 
+  /// Mọi hàng sinh trắc của hôm nay, mới trước — cho chip đau cơ / ốm một
+  /// chạm (RDY-02) đọc trạng thái đã trả lời và hàng `manual` cần giữ số.
+  public static func checkInQuery(userId: String, day: LocalDate, in tz: TimeZone) -> RowQuery {
+    let r = DailyLog.dayRange(day, in: tz)
+    return RowQuery(
+      table: "biometric_samples",
+      columns: "id, source, date_time, hr_bpm, hrv_sdnn_ms, hrv_rmssd_ms, spo2_pct, resp_rate_rpm, vo2max_mlkgmin, soreness_1_10, illness_flag",
+      filters: [.eq("user_id", .string(userId)), .gte("date_time", .string(r.start)), .lt("date_time", .string(r.end))],
+      order: .init(column: "date_time", ascending: false))
+  }
+
+  /// Hàng `manual` mới nhất trong các hàng của ngày (mới trước), nếu có.
+  public static func newestManual(_ rows: [JSONValue]) -> JSONValue? {
+    rows.first { $0["source"]?.stringValue == HealthOwned.manualSource }
+  }
+
+  /// Row for a one-tap check-in that PRESERVES the day's manual measurements.
+  ///
+  /// Hàng cho chip một chạm (RDY-02): ghi đè hàng `manual` hôm nay nhưng giữ
+  /// nguyên mọi số đo đã ghi tay (nhịp tim, HRV, SpO₂…) — chỉ đau cơ / ốm đổi.
+  /// Dùng `row(texts: [:], …)` ở đây sẽ xoá sạch số đo của ngày. Chưa có hàng
+  /// tay thì các ô đo là `null` như form.
+  public static func checkInRow(
+    existing: JSONValue?, id: String, userId: String, at: EpochMillis, soreness: Int?, ill: Bool
+  ) -> [String: JSONValue] {
+    func kept(_ column: String) -> JSONValue {
+      guard let v = existing?[column], JS.present(v) else { return .null }
+      return v
+    }
+    return [
+      "id": .string(id), "user_id": .string(userId), "source": .string(HealthOwned.manualSource),
+      "confidence": .number(0.7), "date_time": .string(WorkoutSessionRecord.iso8601(at)),
+      "hr_bpm": kept("hr_bpm"), "hrv_sdnn_ms": kept("hrv_sdnn_ms"), "hrv_rmssd_ms": kept("hrv_rmssd_ms"),
+      "spo2_pct": kept("spo2_pct"), "resp_rate_rpm": kept("resp_rate_rpm"),
+      "vo2max_mlkgmin": kept("vo2max_mlkgmin"),
+      "soreness_1_10": soreness.map { .number(Double($0)) } ?? .null, "illness_flag": .bool(ill),
+    ]
+  }
+
   /// Hàng outbox `biometrics` dùng được: chính chủ, có id, giờ đọc được, nguồn tay.
   public static func isRow(_ e: OutboxEntry) -> Bool {
     guard e.kind == kind, case .object(let o) = e.payload,
@@ -250,6 +289,74 @@ public final class BiometricLogger {
     }
     try? await DailyLog.recompute(userId: userId, date: LocalDate(now, in: timeZone), store: store, now: now, in: timeZone)
     if !closed { done = true }
+    return .saved
+  }
+
+  /// Today's self-report for the one-tap chip (RDY-02); `nil` = not read yet
+  /// or the read failed (the chip shows a retry instead of asking blind).
+  public private(set) var checkIn: (soreness: Double?, ill: Bool)?
+
+  /// Đọc trạng thái chip hôm nay: đã trả lời thì thẻ không hỏi lặp.
+  public func loadCheckIn() async {
+    guard !closed else { return }
+    let now = clock.nowMillis()
+    let rows = try? await store.select(
+      BiometricLog.checkInQuery(userId: userId, day: LocalDate(now, in: timeZone), in: timeZone))
+    guard !closed, let rows else { return }
+    let report = DailyLog.selfReport(rows)
+    checkIn = (soreness: report.soreness, ill: report.illness)
+  }
+
+  /// One tap on the soreness / illness chip: merge into today's manual row
+  /// (measurements preserved), recompute the day, queue offline like the form.
+  ///
+  /// Một chạm chip (RDY-02): nửa còn lại của tự báo hôm nay được giữ nguyên
+  /// (`SorenessCheckIn.applying`). Có mạng: đọc hàng hôm nay, ghi đè hàng
+  /// `manual` mới nhất với số đo giữ nguyên, dựng lại `daily_logs` để điểm /
+  /// kế hoạch đổi ngay. Mất mạng (hoặc đọc hỏng): xếp hàng một hàng `manual`
+  /// MỚI chỉ mang đau cơ / ốm — hàng cũ không bị xoá số đo, và
+  /// `DailyLog.selfReport` đọc hàng mới nhất nên tín hiệu vẫn thắng khi đồng bộ.
+  /// Không dùng cờ `done` của form: đổi mức trong ngày vẫn ghi được.
+  public func submitCheckIn(_ action: SorenessCheckIn.Action, online: Bool) async -> Outcome {
+    guard !closed, !submitting else { return .unavailable }
+    let now = clock.nowMillis()
+    let day = LocalDate(now, in: timeZone)
+    submitting = true
+    defer { if !closed { submitting = false } }
+    var existing: JSONValue?
+    var current = checkIn ?? (soreness: nil, ill: false)
+    if online, let rows = try? await store.select(BiometricLog.checkInQuery(userId: userId, day: day, in: timeZone)) {
+      existing = BiometricLog.newestManual(rows)
+      let report = DailyLog.selfReport(rows)
+      current = (soreness: report.soreness, ill: report.illness)
+    }
+    let next = SorenessCheckIn.applying(action, soreness: current.soreness, ill: current.ill)
+    let id = existing?["id"]?.stringValue ?? makeId().lowercased()
+    let row = BiometricLog.checkInRow(
+      existing: existing, id: id, userId: userId, at: now, soreness: next.soreness, ill: next.ill)
+    if !online {
+      // Hàng mới (id mới) khi chưa đọc được hàng cũ: không ghi đè số đo.
+      let queued = existing == nil
+        ? BiometricLog.checkInRow(
+          existing: nil, id: makeId().lowercased(), userId: userId, at: now,
+          soreness: next.soreness, ill: next.ill)
+        : row
+      let outcome = await enqueue(queued, id: queued["id"]?.stringValue ?? id, at: now)
+      if outcome == .queued, !closed { checkIn = (next.soreness.map(Double.init), next.ill) }
+      return outcome
+    }
+    do throws(RowStoreError) {
+      try await store.upsert("biometric_samples", [row], onConflict: "id")
+    } catch {
+      if error.neverSent, outbox != nil {
+        let outcome = await enqueue(row, id: id, at: now)
+        if outcome == .queued, !closed { checkIn = (next.soreness.map(Double.init), next.ill) }
+        return outcome
+      }
+      return .failed
+    }
+    try? await DailyLog.recompute(userId: userId, date: day, store: store, now: now, in: timeZone)
+    if !closed { checkIn = (next.soreness.map(Double.init), next.ill) }
     return .saved
   }
 

@@ -168,7 +168,7 @@ public enum ReadinessEngine {
     return acute / (chronic + 1e-6)
   }
 
-  static func loadScore(_ load7d: Double, _ load28d: Double, _ chronicDays: Double, _ soreness: Double?) -> Double? {
+  static func loadScore(_ load7d: Double, _ load28d: Double, _ chronicDays: Double) -> Double? {
     if load28d <= 0 { return nil }
     let a = acwr(load7d, load28d, chronicDays)
     var score: Double
@@ -183,8 +183,27 @@ public enum ReadinessEngine {
     } else {
       score = 35
     }
-    if let soreness, soreness > 6 { score -= (soreness - 6) * 4 }
     return JS.clamp(score, 0, 100)
+  }
+
+  /// Self-reported soreness adjustment, independent of training load (RDY-02).
+  ///
+  /// Đau cơ tự báo trừ thẳng vào điểm tổng, KHÔNG còn trừ vào điểm tải:
+  /// trước đây user chưa có tải đo được (`loadScore` = `nil`) thì đau 10/10
+  /// cũng không đổi điểm — nhập liệu mà không thấy hệ quả. Luật: ≤ 4 không
+  /// trừ (đau nhẹ là bình thường sau buổi tập, chữ trên chip nói rõ); trên 4
+  /// trừ 3 điểm mỗi mức (vừa 5 → −3, nhiều 8 → −12, 10 → −18); từ 7 điểm
+  /// không bao giờ xanh (trần 74, cùng họ trần ốm 35 / ngủ ngắn 40) vì
+  /// `TrainingCaution` đã hạ cường độ ở ngưỡng ấy — điểm xanh cạnh lời khuyên
+  /// tập nhẹ là hai tiếng nói ngược nhau. Chỉ trừ MỘT lần (đã gỡ khỏi
+  /// `loadScore`). Giá trị ngoài thang 1–10 / không hữu hạn: kẹp / bỏ, không
+  /// để cột hỏng kéo điểm âm. Đau cơ một mình không tạo điểm: không chiều đo
+  /// nào thì vẫn `nil` (thiếu dữ liệu ≠ điểm), kế hoạch vẫn nhẹ đi qua
+  /// `TrainingCaution`. Đây là điều chỉnh buổi tập theo tự báo, không chẩn đoán.
+  static func sorenessAdjustment(_ soreness: Double?) -> (penalty: Double, cap: Double?) {
+    guard let soreness, soreness.isFinite, soreness >= 1 else { return (0, nil) }
+    let s = JS.min(soreness, 10)
+    return (JS.max(0, s - 4) * 3, s >= 7 ? 74 : nil)
   }
 
   public static func confidence(_ dimensions: Int) -> ReadinessResult.Confidence {
@@ -209,7 +228,7 @@ public enum ReadinessEngine {
     // Chưa có buổi tự chấm nào cũ hơn 7 ngày thì tuần này = thói quen, ACWR luôn ra 1 ("tối ưu")
     // từ một buổi — trấn an sai (Kiệt 20/12, "còn chỗ nào sai k"). Không chấm tải cho tới khi ấy.
     let judgedLoad = chronicDays >= Self.loadMinChronicDays
-    let load = judgedLoad ? loadScore(input.trainingLoad7d, input.trainingLoad28d, chronicDays, input.sorenessToday) : nil
+    let load = judgedLoad ? loadScore(input.trainingLoad7d, input.trainingLoad28d, chronicDays) : nil
     let ratio = judgedLoad && input.trainingLoad28d > 0 ? acwr(input.trainingLoad7d, input.trainingLoad28d, chronicDays) : nil
 
     var present: [(w: Double, score: Double)] = []
@@ -225,6 +244,10 @@ public enum ReadinessEngine {
 
     let totalWeight = present.reduce(0) { $0 + $1.w }
     var raw = present.reduce(0) { $0 + $1.w * $1.score } / (JS.truthy(totalWeight) ? totalWeight : 1)
+    // Đau cơ (RDY-02): trừ độc lập với tải — không tải vẫn trừ, có tải chỉ trừ một lần.
+    let soreness = sorenessAdjustment(input.sorenessToday)
+    raw -= soreness.penalty
+    if let cap = soreness.cap { raw = JS.min(raw, cap) }
     if input.illness { raw = JS.min(raw, 35) }
     if let pain = input.painFlagMax, pain >= 7 { raw = JS.min(raw, 45) }
     if sleep != nil && input.sleepMinLastNight < 240 { raw = JS.min(raw, 40) }

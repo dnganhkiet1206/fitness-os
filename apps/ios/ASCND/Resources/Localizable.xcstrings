@@ -19816,19 +19816,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Derived from the ACWR below. Inside the safe band it scores 80; training too *little* (under 0.65) costs points too, not only training too much. Soreness above 6 today takes off another 4 points per level."
+            "value": "Derived from the ACWR below. Inside the safe band it scores 80; training too *little* (under 0.65) costs points too, not only training too much. Soreness you report is counted separately, not in this load score."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tính từ ACWR bên dưới. Trong vùng an toàn được 80 điểm; tập quá ít (dưới 0.65) cũng bị trừ chứ không phải chỉ tập quá nhiều mới bị. Đau nhức hôm nay trên 6 thì trừ thêm 4 điểm cho mỗi mức."
+            "value": "Tính từ ACWR bên dưới. Trong vùng an toàn được 80 điểm; tập quá ít (dưới 0.65) cũng bị trừ chứ không phải chỉ tập quá nhiều mới bị. Đau nhức bạn tự báo được tính riêng, không nằm trong điểm tải này."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se deriva del ACWR de abajo. Dentro de la franja segura puntúa 80; entrenar demasiado *poco* (menos de 0.65) también resta, no solo entrenar demasiado. Un dolor muscular por encima de 6 hoy resta 4 puntos más por cada nivel."
+            "value": "Se deriva del ACWR de abajo. Dentro de la franja segura puntúa 80; entrenar demasiado *poco* (menos de 0.65) también resta, no solo entrenar demasiado. El dolor muscular que registras se cuenta por separado, no en esta puntuación de carga."
           }
         }
       }
@@ -20023,19 +20023,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Meals, calories and macros play no part in readiness — logging food does not move this number by a single point. Nor do weight, water or step count. This score reads the four sources above, plus two things you log yourself when logging biometrics: marking \"Feeling ill today\" caps the score at 35, and soreness above 6 lowers the training-load score.\n\nA workout imported from a watch with no sets in it (a run, say) counts toward your session count but not toward training load: load is the effort you report times reps, and that session has neither."
+            "value": "Meals, calories and macros play no part in readiness — logging food does not move this number by a single point. Nor do weight, water or step count. This score reads the four sources above, plus two things you report yourself on Today: marking \"Feeling ill\" caps the score at 35, and soreness above 4 lowers the score directly — even with no training load measured.\n\nA workout imported from a watch with no sets in it (a run, say) counts toward your session count but not toward training load: load is the effort you report times reps, and that session has neither."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bữa ăn, calo và macro không tham gia tính điểm sẵn sàng — ghi ăn uống không làm điểm tăng hay giảm một đơn vị nào. Cân nặng, nước uống và số bước cũng vậy. Điểm này đọc bốn nguồn ở trên, cộng hai điều bạn tự ghi khi ghi chỉ số sinh trắc: đánh dấu \"Hôm nay bị ốm\" thì điểm bị chặn ở 35, và mức đau nhức trên 6 làm điểm tải tập giảm.\n\nMột buổi tập nhập từ đồng hồ mà không có set nào (ví dụ một lần chạy bộ) được đếm vào số buổi tập, nhưng không vào tải tập — tải bằng mức gắng sức bạn tự ghi nhân số rep, mà buổi ấy không có cả hai."
+            "value": "Bữa ăn, calo và macro không tham gia tính điểm sẵn sàng — ghi ăn uống không làm điểm tăng hay giảm một đơn vị nào. Cân nặng, nước uống và số bước cũng vậy. Điểm này đọc bốn nguồn ở trên, cộng hai điều bạn tự báo ngay trên Hôm nay: đánh dấu \"Đang ốm\" thì điểm bị chặn ở 35, và đau nhức trên 4 trừ thẳng vào điểm — kể cả khi chưa đo được tải tập.\n\nMột buổi tập nhập từ đồng hồ mà không có set nào (ví dụ một lần chạy bộ) được đếm vào số buổi tập, nhưng không vào tải tập — tải bằng mức gắng sức bạn tự ghi nhân số rep, mà buổi ấy không có cả hai."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Las comidas, las calorías y los macros no intervienen en la preparación — registrar lo que comes no mueve este número ni un punto. Tampoco el peso, el agua ni los pasos. Esta puntuación lee las cuatro fuentes de arriba, más dos cosas que anotas tú al registrar biometría: marcar \"Me siento enfermo hoy\" limita la puntuación a 35, y un dolor muscular por encima de 6 baja la puntuación de carga.\n\nUn entrenamiento importado de un reloj sin series (una carrera, por ejemplo) cuenta en tu número de sesiones pero no en la carga: la carga es el esfuerzo que registras por las repeticiones, y esa sesión no tiene ninguno."
+            "value": "Las comidas, las calorías y los macros no intervienen en la preparación — registrar lo que comes no mueve este número ni un punto. Tampoco el peso, el agua ni los pasos. Esta puntuación lee las cuatro fuentes de arriba, más dos cosas que reportas tú en Hoy: marcar \"Me siento enfermo\" limita la puntuación a 35, y un dolor muscular por encima de 4 baja la puntuación directamente, incluso sin carga medida.\n\nUn entrenamiento importado de un reloj sin series (una carrera, por ejemplo) cuenta en tu número de sesiones pero no en la carga: la carga es el esfuerzo que registras por las repeticiones, y esa sesión no tiene ninguno."
           }
         }
       }
@@ -51463,6 +51463,282 @@
         }
       }
     },
+    "today.sore.title": {
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "How sore are you today?"
+            }
+          },
+          "vi": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Hôm nay bạn đau cơ thế nào?"
+            }
+          },
+          "es": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "¿Cuánto dolor muscular tienes hoy?"
+            }
+          }
+        }
+      },
+    "today.sore.light": {
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Mild"
+            }
+          },
+          "vi": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Nhẹ"
+            }
+          },
+          "es": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Leve"
+            }
+          }
+        }
+      },
+    "today.sore.moderate": {
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Moderate"
+            }
+          },
+          "vi": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Vừa"
+            }
+          },
+          "es": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Moderado"
+            }
+          }
+        }
+      },
+    "today.sore.high": {
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Very sore"
+            }
+          },
+          "vi": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Nhiều"
+            }
+          },
+          "es": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Mucho"
+            }
+          }
+        }
+      },
+    "today.sore.ill": {
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Feeling ill"
+            }
+          },
+          "vi": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Đang ốm"
+            }
+          },
+          "es": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Me siento enfermo"
+            }
+          }
+        }
+      },
+    "today.sore.done %@": {
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Soreness today: %@"
+            }
+          },
+          "vi": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Đau cơ hôm nay: %@"
+            }
+          },
+          "es": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Dolor muscular hoy: %@"
+            }
+          }
+        }
+      },
+    "today.sore.change": {
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Change"
+            }
+          },
+          "vi": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Đổi"
+            }
+          },
+          "es": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Cambiar"
+            }
+          }
+        }
+      },
+    "today.sore.better": {
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "I'm better"
+            }
+          },
+          "vi": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Đã khoẻ"
+            }
+          },
+          "es": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Ya estoy mejor"
+            }
+          }
+        }
+      },
+    "today.sore.lightNote": {
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Mild soreness doesn't lower today's score."
+            }
+          },
+          "vi": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Đau nhẹ không làm giảm điểm hôm nay."
+            }
+          },
+          "es": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Un dolor leve no baja tu puntuación de hoy."
+            }
+          }
+        }
+      },
+    "today.sore.counted": {
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Counted in today's readiness and plan."
+            }
+          },
+          "vi": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Đã tính vào điểm sẵn sàng và kế hoạch hôm nay."
+            }
+          },
+          "es": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Ya cuenta en tu preparación y tu plan de hoy."
+            }
+          }
+        }
+      },
+    "today.sore.highNote": {
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Very sore: today's plan eases off. Rest or move it if you need to."
+            }
+          },
+          "vi": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Đau nhiều: kế hoạch hôm nay nhẹ đi. Nghỉ hoặc dời buổi nếu cần."
+            }
+          },
+          "es": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Mucho dolor: el plan de hoy se suaviza. Descansa o muévelo si lo necesitas."
+            }
+          }
+        }
+      },
+    "today.sore.illNote": {
+        "extractionState": "manual",
+        "localizations": {
+          "en": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Rest is today's plan — no workout nudges. Get well soon."
+            }
+          },
+          "vi": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Nghỉ là kế hoạch hôm nay — không nhắc tập. Mau khoẻ nhé."
+            }
+          },
+          "es": {
+            "stringUnit": {
+              "state": "translated",
+              "value": "Descansar es el plan de hoy: sin recordatorios de entrenamiento. Que te mejores."
+            }
+          }
+        }
+      },
     "today.rd.none": {
       "extractionState": "manual",
       "localizations": {
