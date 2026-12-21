@@ -232,9 +232,10 @@ public final class WorkoutSessionController {
   /// Theo thứ tự bài người dùng đã kéo (`DayProgress.order`), nếu có.
   public var rows: [PlannedSet] {
     let all = WorkoutDay.ordered(plan.rows + WorkoutPlanning.adHocRows(progress.extra), by: progress.order)
-    guard !progress.removed.isEmpty else { return all }
+    guard !progress.removed.isEmpty || !progress.replacedRows.isEmpty else { return all }
     let removed = Set(progress.removed)
-    return all.filter { !removed.contains(WorkoutFocus.exerciseKey($0)) }
+    let replaced = Set(progress.replacedRows)
+    return all.filter { !removed.contains(WorkoutFocus.exerciseKey($0)) && !replaced.contains($0.key) }
   }
 
   /// Kéo thả thứ tự bài trong buổi (19/10). Chỉ trước khi chốt: buổi đã ghi
@@ -896,6 +897,119 @@ public final class WorkoutSessionController {
     progress.supersets = progress.supersets.map { $0.filter { $0 != group } }.filter { $0.count > 1 }
     for k in keys { clearOverrides(k) }
     return await persist()
+  }
+
+  /// Whether an exercise can be swapped mid-session (WRK-03): it still has
+  /// sets not done, and none of those is in the saved session.
+  ///
+  /// Thay được khi bài còn set chưa tập và các set ấy chưa nằm trong buổi
+  /// đã chốt. Bài xong hết thì không còn gì để thay.
+  public func canSwapExercise(group: String) -> Bool {
+    guard loaded, !finishing else { return false }
+    let remaining = rows.filter {
+      WorkoutFocus.exerciseKey($0) == group && progress.done[$0.key] != true
+    }
+    return !remaining.isEmpty && !remaining.contains { loggedKeys.contains($0.key) }
+  }
+
+  /// Remaining sets of a group as prescribed today — the input to
+  /// `ExerciseSwap.plan`.
+  ///
+  /// Phần chưa tập của một bài, đúng prescription hôm nay — đầu vào của
+  /// `ExerciseSwap.plan`.
+  public func remainingSets(group: String) -> [ExerciseSwap.RemainingSet] {
+    rows
+      .filter { WorkoutFocus.exerciseKey($0) == group && progress.done[$0.key] != true }
+      .map { row in
+        ExerciseSwap.RemainingSet(
+          warmup: WorkoutDay.isWarmup(row, progress), reps: row.reps,
+          repsText: progress.repsText[row.key],
+          restSeconds: WorkoutDay.restSeconds(row, progress),
+          targetRpe: WorkoutDay.targetRpe(row, progress))
+      }
+  }
+
+  /// Swaps the not-yet-done part of an exercise for a replacement, in one
+  /// persisted step. Done sets stay under the original exercise; the
+  /// replacement takes the original's place in the order (and its superset
+  /// / FST-7 slot). Returns the new group key, or `nil` if refused.
+  ///
+  /// Thay phần chưa tập của một bài bằng bài khác (WRK-03), một lần ghi
+  /// bền duy nhất — app chết giữa chừng không để lại buổi nửa vời. Set đã
+  /// xong ở lại dưới tên bài cũ (lịch sử thật); bài mới đứng đúng chỗ bài
+  /// cũ trong thứ tự, thừa hưởng chỗ trong superset / FST-7. Prescription
+  /// từng set do `ExerciseSwap.plan` quyết (tạ không mang từ bài cũ, reps
+  /// lệch loại timed thì không mang). Ghi chú / drop set của set chưa tập
+  /// thuộc về bài cũ nên không sang bài mới. Mẫu tập không đổi.
+  @discardableResult
+  public func swapExercise(
+    group: String, to replacement: LibraryExercise, plan swapPlan: ExerciseSwap.Plan
+  ) async -> String? {
+    let name = replacement.name.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard canSwapExercise(group: group), !name.isEmpty else { return nil }
+    let groupRows = rows.filter { WorkoutFocus.exerciseKey($0) == group }
+    let remaining = groupRows.filter { progress.done[$0.key] != true }
+    guard remaining.count == swapPlan.sets.count, !remaining.isEmpty else { return nil }
+    // Thay bằng bài đã có trong buổi là gộp set, không phải thay — sheet
+    // đã loại, controller chặn lại để không đường nào lọt.
+    let taken = Set(rows.map { PersonalRecords.exerciseKey($0.exerciseName) })
+    guard !taken.contains(PersonalRecords.exerciseKey(name)) else { return nil }
+
+    let orderBefore = WorkoutFocus.exercises(rows, progress).map(\.key)
+    let id = makeId()
+    let newGroup = "x:\(id)"
+    let firstWorking = swapPlan.sets.first { !$0.warmup } ?? swapPlan.sets[0]
+    progress.extra.append(AdHocExercise(
+      id: id, name: name, sets: swapPlan.sets.count, exerciseId: replacement.id,
+      targetRpe: firstWorking.targetRpe, rest: firstWorking.restSeconds))
+    // Prescription từng set: ghi đè đúng từng hàng mới (khởi động, reps,
+    // nghỉ, RPE mục tiêu), tạ hạt giống kèm neo kg đúng như set chép.
+    let warmupCount = swapPlan.sets.filter(\.warmup).count
+    var warmupIndex = 0
+    for (index, set) in swapPlan.sets.enumerated() {
+      let key = "x\(id)-\(index)"
+      if set.warmup { progress.warmup[key] = true }
+      if let repsText = set.repsText { progress.repsText[key] = repsText }
+      progress.rest[key] = set.restSeconds
+      progress.targetRpe[key] = set.targetRpe
+      if let seed = swapPlan.seedWeightKg, seed > 0 {
+        let kg = set.warmup
+          ? WorkoutPlanning.warmupWeight(seed, set: warmupIndex, of: warmupCount) : seed
+        if set.warmup { warmupIndex += 1 }
+        if kg > 0 {
+          let text = weightUnit.seed(kg)
+          progress.weightText[key] = text
+          progress.remoteWeight[key] = RemoteWeight(text: text, kg: kg)
+        }
+      }
+    }
+    // Phần chưa tập của bài cũ ẩn đi; ghi đè của chúng đi theo để không
+    // còn dấu tích / chữ mồ côi.
+    for row in remaining {
+      if !progress.replacedRows.contains(row.key) { progress.replacedRows.append(row.key) }
+      clearOverrides(row.key)
+    }
+    if !progress.replacedGroups.contains(group) { progress.replacedGroups.append(group) }
+    // Đúng chỗ cũ: còn set đã xong thì bài mới đứng ngay sau bài cũ, không
+    // thì thay chỗ của nó.
+    var order = orderBefore
+    if groupRows.contains(where: { progress.done[$0.key] == true }) {
+      if let at = order.firstIndex(of: group) { order.insert(newGroup, at: at + 1) } else { order.append(newGroup) }
+    } else if let at = order.firstIndex(of: group) {
+      order[at] = newGroup
+    } else {
+      order.append(newGroup)
+    }
+    progress.order = order
+    progress.supersets = progress.supersets.map { members in
+      members.map { $0 == group ? newGroup : $0 }
+    }
+    if progress.fst7.contains(group) {
+      progress.fst7.removeAll { $0 == group }
+      progress.fst7.append(newGroup)
+      progress.fst7Added[group] = nil
+    }
+    return await persist() ? newGroup : nil
   }
 
   private func clearOverrides(_ k: String) {

@@ -299,6 +299,10 @@ struct ExerciseQueue: View {
   /// `canRemove` trả false (bài có set đã lưu) = không có mục ấy.
   var canRemove: (String) -> Bool = { _ in false }
   var onRemove: ((WorkoutFocus.Exercise) -> Void)?
+  /// Thay bài giữa buổi (WRK-03): giữ lâu → "Thay bài". Bài xong hết
+  /// (`canSwap` false) thì không có mục ấy.
+  var canSwap: (String) -> Bool = { _ in false }
+  var onSwap: ((WorkoutFocus.Exercise) -> Void)?
 
   var body: some View {
     VStack(alignment: .leading, spacing: DS.Spacing.sm) {
@@ -363,6 +367,13 @@ struct ExerciseQueue: View {
     .buttonStyle(.plain)
     .disabled(ex.isComplete && onEdit == nil)
     .contextMenu {
+      if let onSwap, canSwap(ex.key) {
+        Button {
+          onSwap(ex)
+        } label: {
+          Label(String(localized: "ws.swap.menu"), systemImage: "arrow.left.arrow.right")
+        }
+      }
       if let onEdit, ex.done > 0 {
         Button {
           onEdit(ex.key)
