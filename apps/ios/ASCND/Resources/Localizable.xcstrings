@@ -85388,6 +85388,29 @@
         }
       }
     },
+    "logMeal.search.near": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No food matches every word — here are close matches"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ningún alimento coincide con todo — estos se parecen"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không có món khớp đủ chữ bạn gõ — đây là các món gần giống"
+          }
+        }
+      }
+    },
     "logMeal.search.showingFor %@": {
       "extractionState": "manual",
       "localizations": {
@@ -85407,6 +85430,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Đang hiện kết quả cho “%@”"
+          }
+        }
+      }
+    },
+    "logMeal.search.suggestion.a11y": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Searches this phrase"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Busca esta frase"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tìm cụm này"
           }
         }
       }

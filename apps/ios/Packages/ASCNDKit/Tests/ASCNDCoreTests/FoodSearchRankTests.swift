@@ -263,3 +263,28 @@ struct MealLoggerDatabaseSearchTests {
     #expect(memory.recent == ["trung"])
   }
 }
+
+/// Tìm thông minh kiểu YouTube (Kiệt 20/12): gợi ý khi gõ + kết quả gần giống.
+struct FoodSearchSmartTests {
+  static let vi = FoodSearch.Index(FoodDatabase.candidates(lang: "vi"))
+
+  @Test func nearMatchesWhenNotEveryWordMatches() {
+    // Không có "bánh căn tôm": mọi từ không cùng khớp một món → gần giống, món "bánh canh" lên đầu.
+    #expect(FoodSearch.rank(Self.vi, query: "banh can tom").isEmpty)
+    let near = FoodSearch.rankPartial(Self.vi, query: "banh can tom").map(\.name)
+    #expect(near.first?.hasPrefix("Bánh canh") == true, "\(near.prefix(5))")
+    // Một từ: không có "gần giống".
+    #expect(FoodSearch.rankPartial(Self.vi, query: "banh").isEmpty)
+  }
+
+  @Test func completionsExtendWhatWasTyped() {
+    let banh = FoodSearch.completions(Self.vi, query: "banh")
+    #expect(banh.contains("bánh mì"), "\(banh)")
+    #expect(banh.allSatisfy { FoodSearch.nameKey($0).hasPrefix("banh ") })
+    // Từ cuối gõ dở thì hoàn tất từ ấy.
+    #expect(FoodSearch.completions(Self.vi, query: "banh cu").contains("bánh cuốn"))
+    // Gõ đủ tên một món thì không gợi ý lại chính nó.
+    #expect(!FoodSearch.completions(Self.vi, query: "bánh mì").contains("bánh mì"))
+    #expect(FoodSearch.completions(Self.vi, query: "zzqx").isEmpty)
+  }
+}
