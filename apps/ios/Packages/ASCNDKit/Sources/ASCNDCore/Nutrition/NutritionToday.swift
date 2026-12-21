@@ -68,7 +68,7 @@ public enum NutritionToday {
       kcal: JS.round(base.kcal + meals.reduce(0) { $0 + $1.kcal }),
       protein: base.protein + meals.reduce(0) { $0 + $1.protein },
       carbs: base.carbs + meals.reduce(0) { $0 + $1.carbs }, fat: base.fat + meals.reduce(0) { $0 + $1.fat },
-      fiber: base.fiber)
+      fiber: base.fiber + meals.reduce(0) { $0 + $1.fiber })
   }
 
   /// `calorieTargetFor(profile)`.

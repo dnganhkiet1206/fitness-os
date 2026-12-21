@@ -166,7 +166,10 @@ struct RpeSheet: View {
           .font(DS.TextStyle.mono(.body))
           .padding(.horizontal, DS.Spacing.md)
           .frame(minHeight: 40)
-          .accessibilityElement(children: .combine)
+          .accessibilityElement(children: .ignore)
+          // Provenance must not be bold-vs-faded only: VoiceOver hears whether the RPE is the
+          // athlete's own rating or the target.
+          .accessibilityLabel(Text(rowA11y(index: i, row: r)))
         }
       }
       .todayCard()
@@ -174,6 +177,24 @@ struct RpeSheet: View {
         .font(DS.TextStyle.caption)
         .foregroundStyle(DS.Color.mutedForeground.swiftUI)
     }
+  }
+
+  /// VoiceOver label for one comparison row: set number, reps, and RPE with its provenance.
+  private func rowA11y(index: Int, row r: PlannedSet) -> String {
+    let p = controller.performed(r)
+    let reps: String
+    if let d = p.durationSec {
+      reps = isDone(r) ? "\(d)s" : "–"
+    } else if isDone(r) {
+      reps = r.reps > 0 ? "\(p.reps)/\(r.reps)" : "\(p.reps)"
+    } else {
+      reps = r.reps > 0 ? "–/\(r.reps)" : "–"
+    }
+    if let actual = actual(r) {
+      return String(localized: "rpe.sheet.row.a11y.actual \(index + 1) \(reps) \(actual)")
+    }
+    let target = WorkoutDay.targetRpe(r, controller.progress)
+    return String(localized: "rpe.sheet.row.a11y.target \(index + 1) \(reps) \(target)")
   }
 
   /// "8/10" sau khi tập (đỏ khi hụt mục tiêu), "–/10" khi chưa tập.

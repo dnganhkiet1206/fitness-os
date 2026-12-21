@@ -84,3 +84,29 @@ Deno.test("clampItems carries alcohol_g and drops malformed alcohol", () => {
   assertEquals(one({ ...good, alcohol_g: "lots" }).length, 0);
   assertEquals(one({ ...good, alcohol_g: -3 }).length, 0);
 });
+
+/* ── NUT-03: canonical_en/brand survive clampItems as search keys ── */
+
+Deno.test("clampItems keeps canonical_en and brand, cleaned (NUT-03)", () => {
+  const items = one({
+    ...good, food_name: "Ức gà nướng",
+    canonical_en: "  grilled   chicken breast ", brand: "  Vinamilk ",
+  });
+  assertEquals(items.length, 1);
+  assertEquals(items[0].canonical_en, "grilled chicken breast");
+  assertEquals(items[0].brand, "Vinamilk");
+  assertEquals(items[0].food_name, "Ức gà nướng"); // display name untouched
+});
+
+Deno.test("clampItems drops unusable canonical_en/brand, keeps the item (NUT-03)", () => {
+  // Model returned the Vietnamese name again, prose, or non-strings: no
+  // search key, but the item and its AI estimate stay.
+  for (const bad of ["Ức gà nướng", "", 42, null, ["grilled chicken"], "!!!"]) {
+    const items = one({ ...good, canonical_en: bad, brand: bad });
+    assertEquals(items.length, 1);
+    assertEquals("canonical_en" in items[0], false);
+  }
+  const long = one({ ...good, canonical_en: "grilled chicken ".repeat(30), brand: "B".repeat(200) });
+  assertEquals((long[0].canonical_en as string).length <= 120, true);
+  assertEquals((long[0].brand as string).length <= 80, true);
+});

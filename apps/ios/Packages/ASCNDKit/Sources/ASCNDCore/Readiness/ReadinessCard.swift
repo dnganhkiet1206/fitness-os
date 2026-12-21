@@ -80,7 +80,9 @@ public enum ReadinessCard {
   public static func subscores(_ stored: String?, copy: Copy) -> [String: Int] {
     guard let stored, !stored.isEmpty else { return [:] }
     var out: [String: Int] = [:]
-    for p in factors(stored, copy: copy) { out[p.key] = jsRound(p.score) }
+    for p in factors(stored, copy: copy) {
+      if let score = jsRoundExact(p.score) { out[p.key] = score }
+    }
     return out
   }
 
@@ -90,9 +92,14 @@ public enum ReadinessCard {
     return ["hrv", "rhr", "sleep"].contains { subs[$0] != nil }
   }
 
-  /// `Math.round` (nửa lên, kể cả số âm: −0.5 → −0).
-  static func jsRound(_ v: Double) -> Int { Int((v + 0.5).rounded(.down)) }
-  static func jsRoundText(_ v: Double) -> String { String(jsRound(v)) }
+  /// `Math.round` (nửa lên, kể cả số âm: −0.5 → −0), or `nil` when the stored value is not finite or
+  /// outside `Int` range — a corrupt `daily_logs` row must not trap the card.
+  static func jsRoundExact(_ v: Double) -> Int? {
+    guard v.isFinite else { return nil }
+    return Int(exactly: (v + 0.5).rounded(.down))
+  }
+
+  static func jsRoundText(_ v: Double) -> String { jsRoundExact(v).map(String.init) ?? ReadinessEngine.jsString(v) }
 
   // MARK: - Ô con, độ tin cậy
 
@@ -184,7 +191,7 @@ public enum ReadinessCard {
 
   /// `loadComparison`: tuần này nặng / nhẹ hơn thói quen bao nhiêu phần trăm.
   public static func loadComparison(_ acwr: Double) -> (heavier: Bool, percent: Int) {
-    (acwr >= 1, jsRound(abs(acwr - 1) * 100))
+    (acwr >= 1, jsRoundExact(abs(acwr - 1) * 100) ?? .max)
   }
 
   /// `latestAcwr`: ACWR của hàng MỚI NHẤT có số đọc được.
@@ -222,7 +229,7 @@ public enum ReadinessCard {
 
     public init(row: JSONValue?) {
       let s = row?["readiness_score"].flatMap { $0 == .null ? nil : ReadinessCard.number($0) }
-      score = s.flatMap { $0.isFinite ? ReadinessCard.jsRound($0) : nil }
+      score = s.flatMap { ReadinessCard.jsRoundExact($0) }
       status = row?["readiness_status"]?.stringValue.flatMap(ReadinessResult.Status.init(rawValue:)) ?? .yellow
       explain = row?["readiness_explain"]?.stringValue
       recommendation = row?["readiness_recommendation"]?.stringValue
@@ -261,6 +268,7 @@ public final class ReadinessBook {
 
   @ObservationIgnored private let store: any RowStore
   @ObservationIgnored private var closed = false
+  @ObservationIgnored private var generation = 0
 
   public init(userId: String, date: LocalDate, store: any RowStore) {
     self.userId = userId
@@ -272,15 +280,19 @@ public final class ReadinessBook {
 
   /// Đọc (lại) hàng của `date`. Lỗi khi đã có số thì giữ số cũ.
   public func load() async {
+    // Generation guard: a load for yesterday finishing after `move(to:)` must not overwrite today's
+    // card with yesterday's score.
+    generation += 1
+    let mine = generation
     let q = ReadinessCard.query(userId: userId, date: date)
     let store = self.store
     do {
       let rows = try await store.select(q)
-      guard !closed else { return }
+      guard !closed, mine == generation else { return }
       let day = ReadinessCard.Day(row: rows.first)
       phase = day.score == nil ? .empty : .ready(day)
     } catch {
-      guard !closed else { return }
+      guard !closed, mine == generation else { return }
       if case .ready = phase { return }
       // `RowStoreError` (#552) không mang cờ mất mạng — báo chung, có nút thử lại.
       _ = error

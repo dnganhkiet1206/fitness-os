@@ -321,6 +321,30 @@ struct BarcodeLookupGoldenTests {
     #expect(BarcodeLookup.usdaFood(badMacro)?.missing == [.fat])
   }
 
+  /// `serving_known: false` + `serving_g: 100` is the per-100 basis, not
+  /// a serving: the flag decides, so a real 100 g serving stays known and
+  /// the fallback is flagged for confirmation with its basis unit.
+  @Test func usdaPer100FallbackIsNotAServing() throws {
+    func body(known: Bool, basis: String) -> JSONValue {
+      .object([
+        "found": .bool(true), "food_name": .string("Bar"), "brand": .string("Acme"),
+        "kcal": .number(400), "protein_g": .number(20), "carbs_g": .number(40),
+        "fat_g": .number(18), "fiber_g": .number(5),
+        "serving_g": .number(100), "serving_known": .bool(known),
+        "basis": .string(basis), "serving_unit": .string(basis == "per_100ml" ? "ml" : "g"),
+      ])
+    }
+    let fallback = try #require(BarcodeLookup.usdaFood(body(known: false, basis: "per_100g")))
+    #expect(!fallback.servingKnown && fallback.servingG == 100 && fallback.per100Unit == "g")
+    #expect(fallback.missing == [.serving] && fallback.portion == nil)
+    #expect(BarcodeLookup.confirmationReasons(fallback, code: "1")
+      == [.servingUnknown, .usdaFallback])
+    let liquid = try #require(BarcodeLookup.usdaFood(body(known: false, basis: "per_100ml")))
+    #expect(liquid.per100Unit == "ml" && !liquid.servingKnown)
+    let real = try #require(BarcodeLookup.usdaFood(body(known: true, basis: "per_100g")))
+    #expect(real.servingKnown && real.missing.isEmpty && real.per100Unit == nil)
+  }
+
   @Test func httpClassificationSeparatesNotFoundFromOutage() {
     #expect(BarcodeLookup.classify(status: 200, retryAfter: nil) == .ok)
     #expect(BarcodeLookup.classify(status: 404, retryAfter: nil) == .notFound)

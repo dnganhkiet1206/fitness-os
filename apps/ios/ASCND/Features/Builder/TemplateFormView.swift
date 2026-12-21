@@ -42,6 +42,8 @@ struct TemplateFormView: View {
   @State private var creating: CreateExercise?
   /// Lưu sẽ trùng một buổi đã có (Kiệt 14/12) — hỏi trước khi lưu.
   @State private var duplicate: PendingDuplicate?
+  /// Sheet khai thiết bị của tôi (WRK-04).
+  @State private var editingEquipment = false
 
   var body: some View {
     NavigationStack {
@@ -90,6 +92,13 @@ struct TemplateFormView: View {
               .foregroundStyle(DS.Color.mutedForeground.swiftUI)
           }
           .accessibilityElement(children: .combine)
+        }
+      }
+      .sheet(isPresented: $editingEquipment) {
+        if let library = flow.library {
+          EquipmentProfileSheet(book: EquipmentProfileShared.book(for: library.userId)) {
+            editingEquipment = false
+          }
         }
       }
       .sheet(item: Binding(get: { editing.map(EditTarget.init) }, set: { editing = $0?.index })) { target in
@@ -146,24 +155,40 @@ struct TemplateFormView: View {
     // đổi — không lọc lại mỗi lần chạm chọn bài.
     let performances = flow.insights?.performances ?? []
     let exercises = library?.exercises ?? []
+    // WRK-04: profile thiết bị lọc cứng danh sách ứng viên; bài ĐÃ chọn trong
+    // draft không bị đụng (bước review vẫn thấy / bỏ được) — chỉ không gợi ý thêm.
+    let equipmentBook = library.map { EquipmentProfileShared.book(for: $0.userId) }
     let key = PickMemo.Key(
       search: search, group: group, scope: scope, exercises: exercises.count,
       firstId: exercises.first?.id, lastId: exercises.last?.id,
-      favorites: favorites?.ids ?? [], performances: performances.count)
-    let visible = pickMemo.value(for: key) {
+      favorites: favorites?.ids ?? [], performances: performances.count,
+      equipment: equipmentBook?.profile ?? EquipmentProfile())
+    let picked = pickMemo.value(for: key) {
       let usage = ExerciseFamiliarity.usage(performances)
       let all = TemplateDraft.visible(
         exercises, group: group, search: search, usage: ExerciseFamiliarity.counts(usage),
         favorites: favorites?.ids ?? [], personal: true)
-      return switch scope {
+      let scoped: [LibraryExercise] = switch scope {
       case .all: all
       case .favorites: favorites?.filter(all) ?? []
       case .familiar:
         search.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
           ? ExerciseFamiliarity.familiar(all, usage: usage) : all.filter { usage[PersonalRecords.exerciseKey($0.name)] != nil }
       }
+      guard let equipmentBook else { return (visible: scoped, candidates: scoped) }
+      var visible = equipmentBook.profile.visible(scoped, now: equipmentBook.now)
+      if search.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+        visible = equipmentBook.profile.preferredFirst(visible)
+      }
+      return (visible: visible, candidates: scoped)
     }
+    let visible = picked.visible
     return ScrollView {
+      if let equipmentBook {
+        EquipmentHiddenBanner(book: equipmentBook, candidates: picked.candidates, lang: lang)
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .padding(.horizontal, DS.Spacing.md)
+      }
       LazyVStack(alignment: .leading, spacing: 0) {
         if visible.isEmpty {
           emptyPick(library)
@@ -195,6 +220,9 @@ struct TemplateFormView: View {
             chip(String(localized: "wb.all"), on: group == nil && scope == .all) {
               group = nil
               scope = .all
+            }
+            if let equipmentBook {
+              EquipmentFilterChip(book: equipmentBook) { editingEquipment = true }
             }
             chip(String(localized: "ex.filter.favorites"), icon: "star.fill", on: scope == .favorites) {
               scope = scope == .favorites ? .all : .favorites
@@ -802,12 +830,15 @@ final class PickMemo {
     let lastId: String?
     let favorites: Set<String>
     let performances: Int
+    let equipment: EquipmentProfile
   }
 
   private var key: Key?
-  private var cached: [LibraryExercise] = []
+  private var cached: (visible: [LibraryExercise], candidates: [LibraryExercise]) = ([], [])
 
-  func value(for key: Key, _ make: () -> [LibraryExercise]) -> [LibraryExercise] {
+  func value(
+    for key: Key, _ make: () -> (visible: [LibraryExercise], candidates: [LibraryExercise])
+  ) -> (visible: [LibraryExercise], candidates: [LibraryExercise]) {
     if key == self.key { return cached }
     cached = make()
     self.key = key

@@ -196,11 +196,19 @@ public final class StateWriter {
   /// Có mạng thì gửi ngay; không thì đợi `flush()` khi có mạng lại.
   @discardableResult
   public func adopt(key: String, server: Bool?, send: @escaping Send) -> Bool {
-    guard var e = entries[key], e.send == nil, !e.inFlight else { return false }
+    guard var e = entries[key], e.send == nil else { return false }
     e.send = send
     if let server { e.server = server }
     entries[key] = e
     persist()
+    // Lượt cũ của khoá này còn bay (ý khôi phục mang cờ bay của lượt mồ
+    // côi): chỉ gắn `send`, chưa gửi / chưa bỏ — `settleOrphan` gửi ý này
+    // ngay khi lượt cũ về. Trước đây `adopt` từ chối hẳn lúc ấy và không ai
+    // gọi lại, ý đứng yên mãi dù màn đã mở.
+    if e.inFlight {
+      notify()
+      return true
+    }
     if let server, e.desired == server {
       entries[key] = nil
       persist()
@@ -243,6 +251,9 @@ public final class StateWriter {
   public func clear() {
     for (key, e) in entries where e.inFlight { orphaned.insert(key) }
     entries.removeAll()
+    // Lời báo của người vừa rời đi không sang phiên sau — và không chặn
+    // lời báo cùng loại của người sau (màn chỉ phản ứng khi `notice` ĐỔI).
+    notice = nil
     persist()
     notify()
   }

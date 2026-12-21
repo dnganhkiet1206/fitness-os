@@ -145,12 +145,29 @@ public enum FoodLibrary {
     /// "Tự tính": round(P×4 + C×4 + F×9).
     public var calcKcal: Double { JS.round(Self.n(protein) * 4 + Self.n(carbs) * 4 + Self.n(fat) * 9) }
 
-    /// Tỉ lệ gam của ba chất (`proteinPct` / `carbsPct` / `fatPct = 100 − hai cái kia`).
+    /// Gram share of the three macros, summing to 100. Fat takes the
+    /// remainder, but two half-up roundings can push it to −1 (101 g /
+    /// 99 g / 0 g → 51 + 50): the excess comes off the larger share
+    /// instead of showing a negative percent. A negative or unreadable
+    /// field has no honest share and reads as all-zero (the form already
+    /// flags the field itself).
+    ///
+    /// Tỉ lệ gam của ba chất, cộng đúng 100; béo lấy phần còn lại nhưng
+    /// không bao giờ âm (101/99/0 từng ra −1 %); ô âm/hỏng thì cả ba 0.
     public var macroPercents: (protein: Double, carbs: Double, fat: Double) {
-      let total = Self.n(protein) + Self.n(carbs) + Self.n(fat)
-      guard total > 0 else { return (0, 0, 0) }
-      let p = JS.round(Self.n(protein) / total * 100), c = JS.round(Self.n(carbs) / total * 100)
-      return (p, c, 100 - p - c)
+      // Strict parse: an unreadable field is NaN here, not the 0 that
+      // `MealDiary.num` would silently substitute.
+      let values = [protein, carbs, fat].map { JS.number(.string($0)) }
+      let total = values.reduce(0, +)
+      guard values.allSatisfy({ $0.isFinite && $0 >= 0 }), total > 0 else { return (0, 0, 0) }
+      var p = JS.round(values[0] / total * 100)
+      var c = JS.round(values[1] / total * 100)
+      var f = 100 - p - c
+      if f < 0 {
+        if p >= c { p += f } else { c += f }
+        f = 0
+      }
+      return (p, c, f)
     }
 
     /// Ô nào ngoài dải (`fieldErrors`).

@@ -331,8 +331,9 @@ public enum DailyLog {
       rhrToday: JS.truthy(hr) ? hr : nil,
       sleepMinLastNight: sleepDuration, sleepTargetMin: sleepTargetMin, sleepDebt7dMin: debt,
       trainingLoad7d: load7d, trainingLoad28d: load28d, trainingDays28d: trainingDays28d,
-      // Đau cơ đã trừ vào điểm tải; KHÔNG coi nó là "chấn thương" (trần 45) nữa —
-      // một con số bị trừ hai lần (24/10). App chưa có ô ghi chấn thương riêng.
+      // Đau cơ trừ thẳng vào điểm tổng, độc lập với tải (RDY-02); KHÔNG coi nó
+      // là "chấn thương" (trần 45) — một con số chỉ trừ một lần. App chưa có
+      // ô ghi chấn thương riêng.
       sorenessToday: self_.soreness, illness: self_.illness, painFlagMax: nil,
       hrvHistory28d: hrvHistory, rhrHistory28d: rhrHistory,
       readableHistoryDays: historyWindow.readableDays(through: date))
@@ -634,10 +635,15 @@ extension DailyLog {
     if entry.kind == MealLog.kind { return MealLog.day(entry, in: tz).map { [$0] } ?? [] }
     // Huỷ bữa (04/12): ngày của bữa bị huỷ.
     if entry.kind == MealLog.undoKind { return MealLog.day(entry, in: tz).map { [$0] } ?? [] }
-    // Giấc ngủ (#527 `log-sleep`): ngày THỨC DẬY — `case 'sleep'`.
-    if entry.kind == SleepLog.kind { return SleepLog.replayDay(entry, in: tz).map { [$0] } ?? [] }
-    // Sinh trắc (#527 `log-biometrics`): ngày của bộ số — `case 'biometrics'`.
-    if entry.kind == BiometricLog.kind { return BiometricLog.day(entry, in: tz).map { [$0] } ?? [] }
+    // Giấc ngủ / sinh trắc: ngày của giấc / bộ số, cộng hôm nay khi khác — cả hai vào cửa sổ nền
+    // 7/28 ngày của hôm nay, nên một đêm / lần đo cũ gửi muộn mà chỉ dựng ngày của nó thì điểm hôm
+    // nay vẫn tính trên nền cũ (như luật buổi tập dưới đây, và như xoá sinh trắc / giấc ngủ).
+    if entry.kind == SleepLog.kind {
+      return SleepLog.replayDay(entry, in: tz).map { $0 == today ? [$0] : [$0, today] } ?? []
+    }
+    if entry.kind == BiometricLog.kind {
+      return BiometricLog.day(entry, in: tz).map { $0 == today ? [$0] : [$0, today] } ?? []
+    }
     // Nước (audit 25/10): ngày của lần uống. RN không dựng lại sau `case 'water'`,
     // nên `daily_logs.water_ml` (Tiến bộ, tổng kết tuần, TB 7 ngày của Insight)
     // lệch sổ Nước tới lần ghi bữa / ngủ / tập kế tiếp của ngày ấy.

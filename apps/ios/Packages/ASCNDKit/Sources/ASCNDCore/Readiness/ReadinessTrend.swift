@@ -77,6 +77,7 @@ public final class ReadinessTrendBook {
 
   @ObservationIgnored private let store: any RowStore
   @ObservationIgnored private var closed = false
+  @ObservationIgnored private var generation = 0
   @ObservationIgnored private let recovery: (@Sendable (String?) -> Bool)?
 
   public init(
@@ -93,13 +94,18 @@ public final class ReadinessTrendBook {
   public var stats: ReadinessTrend.Stats? { points.flatMap(ReadinessTrend.stats) }
 
   public func load() async {
+    // Generation guard: a load for the old window finishing after `move(to:)` must not overwrite the
+    // new window's points.
+    generation += 1
+    let mine = generation
     let q = ReadinessTrend.query(userId: userId, today: today)
     let store = self.store
     do {
       let rows = try await store.select(q)
-      guard !closed else { return }
+      guard !closed, mine == generation else { return }
       points = ReadinessTrend.points(rows, recovery: recovery)
     } catch {
+      guard mine == generation else { return }
       // RN: lỗi đọc → thẻ không hiện (`!history`). Giữ số cũ nếu đã có.
       _ = error
     }

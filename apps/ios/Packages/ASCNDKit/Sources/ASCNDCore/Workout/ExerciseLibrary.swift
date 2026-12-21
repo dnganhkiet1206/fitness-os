@@ -299,16 +299,30 @@ public enum ExerciseCatalog {
   }
 }
 
-/// Equipment: five keys; aliases match whole words only ("db" means dumbbell only on its own).
+/// Equipment: eleven canonical keys; aliases match whole words only ("db" means dumbbell only on its own).
 ///
-/// Thiết bị (`lib/equipment.ts`): năm khoá, bí danh khớp NGUYÊN chữ (không
-/// bao giờ khớp một phần — "db" là tạ đơn chỉ khi đứng một mình).
+/// Thiết bị (`lib/equipment.ts`, mở rộng WRK-04): mười một khoá canonical —
+/// đúng các giá trị thư viện chung thật sự lưu (kettlebell / band / medicine
+/// ball / exercise ball / foam roll / ez bar trước đây chỉ là nhãn hiển thị,
+/// nay là khoá lọc được). Bí danh khớp NGUYÊN chữ (không bao giờ khớp một
+/// phần — "db" là tạ đơn chỉ khi đứng một mình). `other` và chữ tự do vẫn
+/// KHÔNG canonical: bài như vậy không bao giờ bị profile thiết bị ẩn oan.
 public enum Equipment: String, Sendable, Hashable, Codable, CaseIterable {
   case barbell, bodyweight, cable, dumbbell, machine
+  case kettlebell, band
+  case medicineBall = "medicine ball"
+  case exerciseBall = "exercise ball"
+  case foamRoll = "foam roll"
+  case ezBar = "ez bar"
 
   static let aliases: [String: Equipment] = [
     "barbell": .barbell, "bodyweight": .bodyweight, "body weight": .bodyweight, "cable": .cable,
     "dumbbell": .dumbbell, "dumbbells": .dumbbell, "db": .dumbbell, "machine": .machine,
+    "kettlebell": .kettlebell, "kettle bell": .kettlebell, "kb": .kettlebell,
+    "band": .band, "bands": .band, "resistance band": .band,
+    "medicine ball": .medicineBall, "exercise ball": .exerciseBall,
+    "foam roll": .foamRoll, "foam roller": .foamRoll,
+    "ez bar": .ezBar, "ez-bar": .ezBar, "ez curl bar": .ezBar,
   ]
 
   static func fold(_ s: String) -> String {
@@ -338,18 +352,30 @@ public enum Equipment: String, Sendable, Hashable, Codable, CaseIterable {
     case (.machine, .vi): "Máy tập"
     case (.machine, .en): "Machine"
     case (.machine, .es): "Máquina"
+    case (.kettlebell, .vi): "Kettlebell"
+    case (.kettlebell, .en): "Kettlebell"
+    case (.kettlebell, .es): "Pesa rusa"
+    case (.band, .vi): "Dây kháng lực"
+    case (.band, .en): "Band"
+    case (.band, .es): "Banda elástica"
+    case (.medicineBall, .vi): "Bóng tạ"
+    case (.medicineBall, .en): "Medicine ball"
+    case (.medicineBall, .es): "Balón medicinal"
+    case (.exerciseBall, .vi): "Bóng tập"
+    case (.exerciseBall, .en): "Exercise ball"
+    case (.exerciseBall, .es): "Fitball"
+    case (.foamRoll, .vi): "Con lăn foam"
+    case (.foamRoll, .en): "Foam roller"
+    case (.foamRoll, .es): "Rodillo de espuma"
+    case (.ezBar, .vi): "Đòn EZ"
+    case (.ezBar, .en): "EZ bar"
+    case (.ezBar, .es): "Barra Z"
     }
   }
 
-  /// Nhãn cho các giá trị thư viện chung (free-exercise-db, 20261018120000) ngoài
-  /// năm khoá — chỉ để hiển thị, không đổi khoá so "cùng thiết bị".
+  /// Nhãn cho giá trị thư viện chung ngoài các khoá canonical — chỉ để hiển
+  /// thị, không đổi khoá so "cùng thiết bị" và không bị lọc ẩn.
   static let libraryLabels: [String: (vi: String, en: String, es: String)] = [
-    "kettlebell": ("Kettlebell", "Kettlebell", "Pesa rusa"),
-    "band": ("Dây kháng lực", "Band", "Banda elástica"),
-    "medicine ball": ("Bóng tạ", "Medicine ball", "Balón medicinal"),
-    "exercise ball": ("Bóng tập", "Exercise ball", "Fitball"),
-    "foam roll": ("Con lăn foam", "Foam roller", "Rodillo de espuma"),
-    "ez bar": ("Đòn EZ", "EZ bar", "Barra Z"),
     "other": ("Khác", "Other", "Otro"),
   ]
 

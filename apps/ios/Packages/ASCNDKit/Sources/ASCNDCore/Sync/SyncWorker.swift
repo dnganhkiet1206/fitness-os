@@ -130,6 +130,18 @@ public final class SyncWorker {
   private var dirty = false
   /// Số hàng không giải mã được đã báo qua `onIncident` — chỉ báo khi tăng.
   private var reportedUndecodable = 0
+  /// Tài khoản đã xoá trên server mà lượt `purge` xuống đĩa chưa thành:
+  /// hàng của họ còn trên đĩa nhưng KHÔNG được nạp lại vào bộ nhớ (nạp lại
+  /// là hồi sinh bản ghi của tài khoản không còn tồn tại, rồi gửi tiếp dưới
+  /// phiên của chính họ trước khi đăng xuất xong). `reload` thử `purge`
+  /// lại tới khi đĩa sạch mới thôi nhớ.
+  private var purgedUsers: Set<String> = []
+  /// Lượt chờ lịch thử lại đang ngủ — `kick()` đánh thức nó (bản ghi mới /
+  /// gửi lại bằng tay / đổi tài khoản không phải chờ hết backoff của đầu
+  /// hàng cũ, tối đa 30 s). `generation` để lượt ngủ bị bỏ lại (đã đánh
+  /// thức) về muộn không đánh thức nhầm lượt chờ kế tiếp.
+  private var waitGeneration = 0
+  private var waiter: (generation: Int, continuation: CheckedContinuation<Void, Never>)?
 
   /// - Parameter sleep: ngủ chừng ấy mili giây (test thay bằng đồng hồ tay).
   public init(
@@ -159,6 +171,7 @@ public final class SyncWorker {
   /// không thì mở một lượt.
   public func kick() {
     kicked = true
+    wakeWaiter()
     guard drain == nil else { return }
     drain = Task { [weak self] in
       // `kick()` có thể tới sau khi `run()` đã quyết định dừng nhưng trước
@@ -201,6 +214,7 @@ public final class SyncWorker {
   public func signOut() async -> Int {
     signedInUser = nil
     drain?.cancel()
+    wakeWaiter()
     await settle()
     let parked = outbox.park()
     if dirty || !settled.isEmpty { await persist() }
@@ -209,10 +223,16 @@ public final class SyncWorker {
 
   /// Gửi lại một bản ghi đã bỏ cuộc (AUD-62): về lại hàng chờ với ngân sách
   /// mới, cùng idempotency key (`Outbox.retryDead`), ghi đĩa rồi mở vòng gửi.
-  /// Trả về `false` khi không có bản ghi `dead` nào mang `id` ấy.
+  /// Chỉ bản ghi của người ĐANG đăng nhập: bản ghi `dead` đỗ lại của tài
+  /// khoản khác không ai được động vào (hồi sinh lúc mở app từng đưa cả của
+  /// người khác về hàng chờ, mất dấu `dead` của họ). Trả về `false` khi
+  /// không có bản ghi `dead` nào của người đang đăng nhập mang `id` ấy.
   @discardableResult
   public func retryDead(id: String) async -> Bool {
-    guard outbox.retryDead(id: id) else { return false }
+    guard let user = signedInUser,
+      outbox.dead.contains(where: { $0.entry.id == id && $0.entry.userId.lowercased() == user.lowercased() }),
+      outbox.retryDead(id: id)
+    else { return false }
     dirty = true
     await persist()
     kick()
@@ -225,12 +245,18 @@ public final class SyncWorker {
   @discardableResult
   public func purge(userId: String) async -> Int {
     drain?.cancel()
+    wakeWaiter()
     await settle()
     let dropped = outbox.purge(userId: userId)
+    // Nhớ TRƯỚC khi ghi đĩa: ghi hỏng thì `kick()` ngay dưới nạp lại đĩa —
+    // không nhớ thì hàng vừa bỏ hồi sinh nguyên vẹn trong bộ nhớ.
+    purgedUsers.insert(userId)
     do {
       try await store.purge(userId: userId)
+      purgedUsers.remove(userId)
     } catch {
       unsaved = LocalWriteError("purge: \(error)")
+      onIncident?(.localWrite(stage: "purge"))
     }
     kick()
     return dropped
@@ -269,7 +295,7 @@ public final class SyncWorker {
         await persist()
       case .wait(let until):
         if dirty { await persist() }
-        await sleep(max(0, until.millis - now.millis))
+        await waitForRetry(max(0, until.millis - now.millis))
       case .waitForNetwork, .idle, .busy:
         // Lần ghi trước hỏng thì thử lại ở đây — không thì đĩa đi sau bộ nhớ
         // tới tận lần mở app sau.
@@ -307,15 +333,29 @@ public final class SyncWorker {
           onIncident?(.localWrite(stage: "prune"))
         }
       }
+      // Tài khoản đã xoá mà lượt bỏ hàng trên đĩa từng hỏng: thử bỏ lại
+      // trước khi nạp, và dù vẫn hỏng cũng không nạp hàng của họ (xem
+      // `purgedUsers`).
+      for userId in Array(purgedUsers) {
+        do {
+          _ = try await store.purge(userId: userId)
+          purgedUsers.remove(userId)
+        } catch {
+          unsaved = LocalWriteError("purge: \(error)")
+        }
+      }
       let disk = try await store.load()
       await refreshUndecodable()
       if !loaded {
-        outbox = disk
+        outbox = Outbox(
+          pending: disk.pending.filter { !purgedUsers.contains($0.userId) },
+          dead: disk.dead.filter { !purgedUsers.contains($0.entry.userId) })
         loaded = true
         return
       }
       let dead = Set(outbox.dead.map(\.entry.id))
-      for e in disk.pending where !settled.contains(e.id) && !dead.contains(e.id) {
+      for e in disk.pending
+      where !settled.contains(e.id) && !dead.contains(e.id) && !purgedUsers.contains(e.userId) {
         outbox.enqueue(e)
       }
     } catch {
@@ -340,6 +380,35 @@ public final class SyncWorker {
     } catch {
       // Giữ số cũ.
     }
+  }
+
+  /// Ngủ tới lịch thử lại, nhưng `kick()` (việc mới, gửi lại bằng tay, đổi
+  /// tài khoản, có mạng lại) hay huỷ lượt (đăng xuất) thì dậy ngay xét lại:
+  /// đầu hàng đang backoff không được giữ cả làn — bản ghi vừa được gửi lại
+  /// bằng tay đứng TRƯỚC nó mà phải chờ hết backoff của nó là UI nói dối
+  /// ("đang gửi" mà không gửi gì, tối đa 30 s).
+  private func waitForRetry(_ millis: Int64) async {
+    guard millis > 0, !Task.isCancelled, !kicked else { return }
+    waitGeneration += 1
+    let generation = waitGeneration
+    let sleep = self.sleep
+    await withTaskCancellationHandler {
+      await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+        waiter = (generation, continuation)
+        Task { @MainActor [weak self] in
+          await sleep(millis)
+          self?.wakeWaiter(generation: generation)
+        }
+      }
+    } onCancel: {
+      Task { @MainActor [weak self] in self?.wakeWaiter(generation: generation) }
+    }
+  }
+
+  private func wakeWaiter(generation: Int? = nil) {
+    guard let waiter, generation == nil || generation == waiter.generation else { return }
+    self.waiter = nil
+    waiter.continuation.resume()
   }
 
   private func persist() async {

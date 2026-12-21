@@ -34,7 +34,9 @@ import Testing
     let old = HealthData.Biometrics(
       hrBpm: nil, hrvSdnnMs: 60, spo2Pct: nil, respRateRpm: nil, dateTime: "2026-11-29T06:00:00.000Z", externalId: "hk:x")
     let days = HealthData.touchedDays(bio: [old], sleep: nil, workouts: [], today: Self.day, in: Self.utc)
-    #expect(days == [LocalDate("2026-11-29")!], "an old reading rebuilds its own day, not today")
+    #expect(
+      days == [LocalDate("2026-11-29")!, Self.day],
+      "an old reading rebuilds its own day AND today, whose baseline window contains it")
   }
 
   // MARK: - E1 manual soreness / illness survive later Health rows

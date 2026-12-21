@@ -11,6 +11,9 @@ public struct SkippedExercise: Sendable, Hashable {
     case removed
     /// Bài còn trong buổi nhưng không tick set chính nào.
     case notDone = "not_done"
+    /// Bài bị thay bằng bài khác giữa buổi (WRK-03) trước khi tập set chính
+    /// nào. Khác `removed`: người dùng vẫn tập phần ấy, chỉ đổi bài.
+    case replaced
   }
 
   public let exerciseId: String?
@@ -27,6 +30,7 @@ public struct SkippedExercise: Sendable, Hashable {
   /// in plan order. Warm-up sets do not count as doing the exercise.
   public static func of(planned: [PlannedSet], _ progress: DayProgress) -> [SkippedExercise] {
     let removed = Set(progress.removed)
+    let replaced = Set(progress.replacedGroups)
     var order: [String] = []
     var first: [String: PlannedSet] = [:]
     var done: Set<String> = []
@@ -42,6 +46,10 @@ public struct SkippedExercise: Sendable, Hashable {
       guard let row = first[key] else { return nil }
       if removed.contains(key) {
         return SkippedExercise(exerciseId: row.exerciseId, exerciseName: row.exerciseName, reason: .removed)
+      }
+      // Thay bài sau khi đã tập một phần: phần đã tập là thật, không "bỏ".
+      if replaced.contains(key), !done.contains(key) {
+        return SkippedExercise(exerciseId: row.exerciseId, exerciseName: row.exerciseName, reason: .replaced)
       }
       if !done.contains(key) {
         return SkippedExercise(exerciseId: row.exerciseId, exerciseName: row.exerciseName, reason: .notDone)

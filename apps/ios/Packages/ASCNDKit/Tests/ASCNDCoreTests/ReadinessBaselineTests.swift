@@ -45,11 +45,14 @@ struct ReadinessBaselineTests {
     #expect(r.subscores["rhr"] == nil)
   }
 
-  /// Đau cơ 8/10 chỉ trừ vào điểm tải, không chặn trần 45 như chấn thương.
+  /// Đau cơ 8/10 trừ thẳng vào điểm tổng (RDY-02), không chặn trần 45 như
+  /// chấn thương và không còn trừ vào điểm tải (trừ một lần duy nhất).
   @Test func sorenessIsNotAnInjuryCap() throws {
     let r = try #require(ReadinessEngine.compute(Self.input(soreness: 8)))
     #expect(r.score > 45)
-    #expect(r.subscores["load"] == 72)
+    #expect(r.score == 74)
+    #expect(r.status == .yellow)
+    #expect(r.subscores["load"] == 80)
   }
 
   /// Nền theo ngày: nhiều mẫu một ngày = một ngày (trung bình).

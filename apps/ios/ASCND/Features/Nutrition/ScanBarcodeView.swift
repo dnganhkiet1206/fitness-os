@@ -356,8 +356,11 @@ struct ScanBarcodeView: View {
     if food.servingKnown, food.servingG > 0 {
       return DiaryView.whole(food.servingG) + " g"
     }
-    return String(
-      localized: food.servingG > 0 ? "scan.confirm.per100" : "scan.confirm.servingUnknown")
+    if food.servingG > 0 {
+      return String(
+        localized: food.per100Unit == "ml" ? "scan.confirm.per100ml" : "scan.confirm.per100")
+    }
+    return String(localized: "scan.confirm.servingUnknown")
   }
 
   private func value(_ v: Double, missing: Bool) -> String {

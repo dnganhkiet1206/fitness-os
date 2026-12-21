@@ -23,6 +23,11 @@ struct ProgressPhotosView: View {
   let book: ProgressPhotosBook
 
   @Environment(\.weightUnit) private var unit
+  @Environment(ProfileBook.self) private var profile: ProfileBook?
+  /// Vòng eo trên tấm so sánh theo `units_height`, như màn Số đo.
+  private var lengthUnit: MeasurementLog.LengthUnit {
+    .init(profile: profile?.profile?.unitsHeight)
+  }
   @Environment(\.openURL) private var openURL
   @State private var comparing = false
   @State private var selected: [String] = []
@@ -55,6 +60,13 @@ struct ProgressPhotosView: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: DS.Spacing.md) {
+        // Lỗi tải/xoá phải thấy cả khi chưa có ảnh nào (ảnh đầu tiên tải
+        // hỏng) hay lúc đọc lỗi — trước đây `notice` chỉ hiện ở nhánh có ảnh.
+        if let notice, book.phase != .loading {
+          Text(verbatim: notice)
+            .font(DS.TextStyle.footnote)
+            .foregroundStyle(DS.Color.destructive.swiftUI)
+        }
         switch book.phase {
         case .loading:
           DSLoadingView()
@@ -65,11 +77,6 @@ struct ProgressPhotosView: View {
             systemImage: "camera", title: String(localized: "photos.empty"),
             actionTitle: String(localized: "photos.add"), action: { adding = true })
         case .ready:
-          if let notice {
-            Text(verbatim: notice)
-              .font(DS.TextStyle.footnote)
-              .foregroundStyle(DS.Color.destructive.swiftUI)
-          }
           if comparing {
             Text("photos.compare.hint")
               .font(DS.TextStyle.footnote)
@@ -125,7 +132,7 @@ struct ProgressPhotosView: View {
         Task { await upload(jpeg, pose) }
       }
     }
-    .sheet(item: $pair) { CompareSheet(book: book, pair: $0, unit: unit) }
+    .sheet(item: $pair) { CompareSheet(book: book, pair: $0, unit: unit, lengthUnit: lengthUnit) }
     .sheet(item: $detail) { p in
       PhotoDetailSheet(
         photo: p, url: book.url(p), pose: poseName(p.pose), checks: checks,
@@ -476,6 +483,7 @@ private struct CompareSheet: View {
   let book: ProgressPhotosBook
   let pair: ProgressPhotosView.Pair
   let unit: WeightUnit
+  let lengthUnit: MeasurementLog.LengthUnit
 
   @Environment(\.dismiss) private var dismiss
   @State private var result: ProgressPhotos.Comparison?
@@ -495,9 +503,10 @@ private struct CompareSheet: View {
                 after: result?.weightAfter.map { ProgressPhotos.weightText($0, unit: unit) },
                 delta: ProgressPhotos.weightDeltaText(result?.weightDelta, unit: unit))
               row(
-                "photos.compare.waist", before: result?.waistBefore.map(ProgressPhotos.waistText),
-                after: result?.waistAfter.map(ProgressPhotos.waistText),
-                delta: ProgressPhotos.deltaText(result?.waistDelta, unit: "cm"))
+                "photos.compare.waist",
+                before: result?.waistBefore.map { ProgressPhotos.waistText($0, unit: lengthUnit) },
+                after: result?.waistAfter.map { ProgressPhotos.waistText($0, unit: lengthUnit) },
+                delta: ProgressPhotos.waistDeltaText(result?.waistDelta, unit: lengthUnit))
             }
           }
         }

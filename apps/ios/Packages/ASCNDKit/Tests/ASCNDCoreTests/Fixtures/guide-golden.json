@@ -844,11 +844,11 @@
   },
   {
    "raw": "Kettlebell",
-   "key": "raw:kettlebell"
+   "key": "kettlebell"
   },
   {
    "raw": "kettle  BELL",
-   "key": "raw:kettle bell"
+   "key": "kettlebell"
   },
   {
    "raw": "db row",
@@ -1577,7 +1577,7 @@
     "muscleKeys": [
      "glutes"
     ],
-    "equipmentKey": "raw:kettlebell"
+    "equipmentKey": "kettlebell"
    },
    "lang": "vi",
    "limit": 3,
@@ -1601,7 +1601,7 @@
     "muscleKeys": [
      "glutes"
     ],
-    "equipmentKey": "raw:kettlebell"
+    "equipmentKey": "kettlebell"
    },
    "lang": "vi",
    "limit": 8,
@@ -1625,7 +1625,7 @@
     "muscleKeys": [
      "glutes"
     ],
-    "equipmentKey": "raw:kettlebell"
+    "equipmentKey": "kettlebell"
    },
    "lang": "en",
    "limit": 3,
@@ -1649,7 +1649,7 @@
     "muscleKeys": [
      "glutes"
     ],
-    "equipmentKey": "raw:kettlebell"
+    "equipmentKey": "kettlebell"
    },
    "lang": "en",
    "limit": 8,

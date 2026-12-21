@@ -174,16 +174,29 @@ final class HealthKitSource: @unchecked Sendable {
   /// HealthKit trả rỗng chứ không lỗi, nên không kẹp thì "không có" và "không
   /// được đọc" lẫn nhau. Với cửa sổ 30 ngày thì kẹp này không đổi gì (mọi cửa
   /// sổ của app đều trong 14 ngày); nó chỉ có tác dụng khi cửa sổ ngắn hơn.
-  func snapshot(now: EpochMillis, in tz: TimeZone, earliestReadable: EpochMillis? = nil) async -> HealthSync.Snapshot {
+  /// `backfill` (RDY-01): đọc toàn bộ HRV / nhịp tim nghỉ / giấc ngủ trong
+  /// cửa sổ 28 ngày thay vì chỉ mẫu mới nhất + đêm qua, để nền sẵn sàng đủ
+  /// ngay lần cấp quyền đầu. Cửa sổ vẫn bị kẹp bởi `earliestReadable` (iOS
+  /// 27): không xin đọc phần hệ thống không cho, và phần bị cắt là "không
+  /// biết" chứ không phải "không có" — engine ghi cờ giới hạn như cũ.
+  /// SpO2 / nhịp thở không backfill: chưa vào điểm, không thu lịch sử thừa.
+  func snapshot(
+    now: EpochMillis, in tz: TimeZone, earliestReadable: EpochMillis? = nil, backfill: Bool = false
+  ) async -> HealthSync.Snapshot {
     let w = HealthData.windows(now: now, in: tz)
     func start(_ s: EpochMillis) -> EpochMillis { earliestReadable.map { max($0, s) } ?? s }
     let weekAgo = start(w.weekAgo)
-    let sleepSince = start(w.sleepSince)
+    let sleepSince = start(backfill ? w.backfillSleepSince : w.sleepSince)
+    let bioSince = start(w.backfillSince)
     let stepStart = start(w.stepHistoryStart)
     let weightSince = start(now - Int64(HealthData.weightDays) * 86_400_000)
     let waterSince = start(now - Int64(HealthData.waterDays) * 86_400_000)
     async let hrTask = latest(.restingHeartRate, .count().unitDivided(by: .minute()), since: weekAgo)
     async let hrvTask = latest(.heartRateVariabilitySDNN, .secondUnit(with: .milli), since: weekAgo)
+    async let hrHistoryTask = historyReadings(
+      backfill, .restingHeartRate, .count().unitDivided(by: .minute()), since: bioSince, to: now)
+    async let hrvHistoryTask = historyReadings(
+      backfill, .heartRateVariabilitySDNN, .secondUnit(with: .milli), since: bioSince, to: now)
     async let spo2Task = latest(.oxygenSaturation, .percent(), since: weekAgo)
     async let respTask = latest(.respiratoryRate, .count().unitDivided(by: .minute()), since: weekAgo)
     async let stepsTask = total(.stepCount, .count(), from: w.todayStart, to: now)
@@ -196,25 +209,37 @@ final class HealthKitSource: @unchecked Sendable {
     async let waterTask = waterSamples(since: waterSince, to: now)
 
     let hr = await hrTask, hrv = await hrvTask, spo2 = await spo2Task, resp = await respTask
+    let hrHistory = await hrHistoryTask, hrvHistory = await hrvHistoryTask
     let steps = await stepsTask, kcal = await kcalTask, minutes = await minutesTask
     let sleep = await sleepTask, workouts = await workoutsTask, buckets = await bucketsTask
     let weights = await weightsTask, water = await waterTask
     var failures: [String] = []
-    if [hr.failed, hrv.failed, spo2.failed, resp.failed].contains(true) { failures.append("nCxHealthSyncPartBio") }
+    if [hr.failed, hrv.failed, spo2.failed, resp.failed, hrHistory.failed, hrvHistory.failed].contains(true) {
+      failures.append("nCxHealthSyncPartBio")
+    }
     if sleep.failed { failures.append("nCxHealthSyncPartSleep") }
     if workouts.failed { failures.append("nCxHealthSyncPartWorkouts") }
     if steps.failed || kcal.failed || minutes.failed { failures.append("nCxHealthSyncPartToday") }
     if buckets.failed { failures.append("nCxHealthSyncPartSteps") }
     if weights.failed { failures.append("nCxHealthSyncPartWeight") }
     if water.failed { failures.append("nCxHealthSyncPartWater") }
+    // Backfill: lịch sử HRV/RHR + mẫu mới nhất SpO2/nhịp thở; dedupe theo
+    // uuid ở Core. Lượt thường giữ nguyên đường mẫu-mới-nhất.
+    let bio =
+      backfill
+      ? HealthData.biometricHistoryRows(hr: hrHistory.value, hrv: hrvHistory.value)
+        + HealthData.biometricRows(hr: nil, hrv: nil, spo2: spo2.value, resp: resp.value)
+      : HealthData.biometricRows(hr: hr.value, hrv: hrv.value, spo2: spo2.value, resp: resp.value)
+    let nights = backfill ? HealthData.nights(sleep.value) : []
     return HealthSync.Snapshot(
-      bio: HealthData.biometricRows(hr: hr.value, hrv: hrv.value, spo2: spo2.value, resp: resp.value),
+      bio: bio,
       steps: HealthData.total(steps.value), activeKcal: HealthData.total(kcal.value),
-      exerciseMinutes: HealthData.total(minutes.value), sleep: HealthData.lastNight(sleep.value),
+      exerciseMinutes: HealthData.total(minutes.value),
+      sleep: backfill ? nights.last : HealthData.lastNight(sleep.value),
       workouts: HealthData.workouts(workouts.value),
       stepDays: HealthData.dailySteps(buckets.value, today: LocalDate(now, in: tz), in: tz),
       weighIns: HealthData.weighIns(weights.value, in: tz), water: HealthData.waterRows(water.value, in: tz),
-      readFailures: failures)
+      readFailures: failures, sleepHistory: nights)
   }
 
   // MARK: - Truy vấn
@@ -247,6 +272,25 @@ final class HealthKitSource: @unchecked Sendable {
       return HealthData.Reading(value: s.quantity.doubleValue(for: unit), at: EpochMillis(s.startDate), uuid: s.uuid.uuidString)
     }
     return QueryResult(value: result.value.first, failed: result.failed)
+  }
+
+  private func historyReadings(
+    _ enabled: Bool, _ id: HKQuantityTypeIdentifier, _ unit: HKUnit, since: EpochMillis, to: EpochMillis
+  ) async -> QueryResult<[HealthData.Reading]> {
+    guard enabled else { return QueryResult(value: [], failed: false) }
+    return await readings(id, unit, since: since, to: to)
+  }
+
+  /// Mọi mẫu trong cửa sổ (RDY-01 backfill), tăng dần theo thời gian.
+  private func readings(
+    _ id: HKQuantityTypeIdentifier, _ unit: HKUnit, since: EpochMillis, to: EpochMillis
+  ) async -> QueryResult<[HealthData.Reading]> {
+    let p = HKQuery.predicateForSamples(withStart: since.date, end: to.date)
+    return await samples(HKQuantityType(id), predicate: p, limit: HKObjectQueryNoLimit, ascending: true) {
+      (sample: HKSample) -> HealthData.Reading? in
+      guard let s = sample as? HKQuantitySample, s.quantity.is(compatibleWith: unit) else { return nil }
+      return HealthData.Reading(value: s.quantity.doubleValue(for: unit), at: EpochMillis(s.startDate), uuid: s.uuid.uuidString)
+    }
   }
 
   private func total(_ id: HKQuantityTypeIdentifier, _ unit: HKUnit, from: EpochMillis, to: EpochMillis) async -> QueryResult<Double?> {
@@ -337,6 +381,8 @@ final class HealthSyncCoordinator {
   /// `health:paused`: 0 / vắng = không biết (iOS < 27, SDK cũ, hoặc không giới
   /// hạn). UI đọc cùng khoá để ghi chú "lịch sử giới hạn".
   static let earliestReadableDateKey = "health:earliestReadableDate"
+  /// RDY-01: dấu đã backfill 28 ngày, theo tài khoản (`HealthSync.BackfillState`).
+  static func backfillKey(_ userId: String) -> String { "health:backfill28:\(userId)" }
 
   /// Mili giây đã lưu của ngày đọc được sớm nhất, `nil` khi không biết.
   private var earliestReadableMillis: EpochMillis? {
@@ -479,7 +525,15 @@ final class HealthSyncCoordinator {
     let now = SystemWallClock().nowMillis()
     await refreshHistoryWindow()
     let window = historyWindow
-    let snapshot = await source.snapshot(now: now, in: .current, earliestReadable: earliestReadableMillis)
+    // RDY-01, 0 chạm: lượt đầu sau cấp quyền (kể cả người dùng cũ chưa từng
+    // backfill), khi cửa sổ quyền mở rộng, hoặc sau khi một loại dữ liệu mới
+    // xuất hiện — đọc 28 ngày lịch sử trong chính lượt đồng bộ này.
+    let backfillState = UserDefaults.standard.string(forKey: Self.backfillKey(userId))
+      .flatMap { HealthSync.BackfillState(encoded: $0) }
+    let backfill = HealthSync.shouldBackfill(
+      state: backfillState, currentEarliestMillis: earliestReadableMillis?.millis)
+    let snapshot = await source.snapshot(
+      now: now, in: .current, earliestReadable: earliestReadableMillis, backfill: backfill)
     // Báo màn đang mở đọc lại SAU khi ghi xong — cả khi lượt ghi ném lỗi
     // (`HealthSync.run` vẫn lưu phần cứu được rồi mới ném). Không có tín hiệu
     // này, Hôm nay đọc `daily_logs` cùng lúc lượt tự đồng bộ chạy và giữ số
@@ -487,6 +541,18 @@ final class HealthSyncCoordinator {
     defer { Task { @MainActor in NotificationCenter.default.post(name: .healthSynced, object: nil) } }
     try await HealthSync.run(
       snapshot, userId: userId, lang: lang, store: store, now: now, in: .current, historyWindow: window)
+    // Chỉ ghi dấu khi lượt trọn vẹn: lượt hỏng/thiếu phần sẽ backfill lại ở
+    // lượt kế (upsert idempotent nên ghi lại không nhân đôi). Lượt thường
+    // thấy loại dữ liệu mới → xoá dấu để lượt kế backfill cho loại ấy.
+    let kinds = HealthSync.backfillKinds(in: snapshot)
+    if backfill {
+      let state = HealthSync.BackfillState(
+        earliestMillis: earliestReadableMillis?.millis ?? 0,
+        kinds: (backfillState?.kinds ?? []).union(kinds))
+      UserDefaults.standard.set(state.encoded, forKey: Self.backfillKey(userId))
+    } else if HealthSync.needsBackfill(state: backfillState, afterSeeing: kinds) {
+      UserDefaults.standard.removeObject(forKey: Self.backfillKey(userId))
+    }
     return true
   }
 }

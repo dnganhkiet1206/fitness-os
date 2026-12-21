@@ -336,6 +336,33 @@ public struct WorkoutView: View {
         EditExerciseSetsSheet(controller: controller, group: target.group)
           .presentationDetents([.medium, .large])
       }
+      .sheet(item: $swapTarget) { target in
+        if let original = swapOriginal(target.group) {
+          SwapExerciseSheet(
+            original: original,
+            remaining: controller.remainingSets(group: target.group),
+            doneCount: controller.rows.filter {
+              WorkoutFocus.exerciseKey($0) == target.group && controller.progress.done[$0.key] == true
+            }.count,
+            library: flow?.library,
+            inWorkoutNames: WorkoutFocus.exercises(controller.rows, controller.progress).map(\.name),
+            inWorkoutIds: controller.rows.compactMap(\.exerciseId),
+            usage: ExerciseFamiliarity.counts(
+              ExerciseFamiliarity.usage(flow?.insights?.performances ?? [])),
+            favorites: flow?.library.map { ExerciseFavoritesShared.book(for: $0.userId).ids } ?? [],
+            last: { flow?.performance.last(for: $0) }
+          ) { exercise, plan in
+            guard let key = await controller.swapExercise(group: target.group, to: exercise, plan: plan)
+            else { return false }
+            withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) {
+              pinned = key
+              editingKey = nil
+            }
+            return true
+          }
+          .presentationDetents([.large])
+        }
+      }
       .sheet(isPresented: $reordering) {
         ExerciseOrderSheet(
           exercises: WorkoutFocus.exercises(controller.rows, controller.progress),
@@ -608,7 +635,9 @@ public struct WorkoutView: View {
               }
             },
             canRemove: { controller.canRemoveExercise(group: $0) },
-            onRemove: { confirmRemove($0) })
+            onRemove: { confirmRemove($0) },
+            canSwap: { !isPreview && controller.canSwapExercise(group: $0) },
+            onSwap: { openSwap($0.key) })
         }
         addExerciseButton
 
@@ -794,8 +823,34 @@ public struct WorkoutView: View {
       .disabled(!editable)
       .accessibilityLabel(Text(String(localized: "ws.addSet")))
     }
+    // Thay bài (WRK-03): một chạm mở gợi ý, một chạm chọn — máy bận không
+    // phải xoá + thêm từ đầu. Chỉ biểu tượng cho vừa hàng chip; chữ đầy đủ
+    // ở menu ⋯ và VoiceOver.
+    if !isPreview, controller.canSwapExercise(group: group) {
+      Button {
+        openSwap(group)
+      } label: {
+        Image(systemName: "arrow.left.arrow.right")
+          .font(.body.weight(.semibold))
+          .foregroundStyle(WorkoutsHomeView.accent)
+          .frame(width: 44, height: 36)
+          .background(WorkoutsHomeView.accent.opacity(0.14), in: Capsule())
+          .frame(minHeight: 44)
+          .contentShape(Rectangle())
+      }
+      .buttonStyle(.plain)
+      .accessibilityLabel(Text(String(localized: "ws.swap.action \(row.exerciseName)")))
+      .accessibilityIdentifier("workout.swapExercise")
+    }
     Spacer(minLength: 0)
     Menu {
+      if !isPreview, controller.canSwapExercise(group: group) {
+        Button {
+          openSwap(group)
+        } label: {
+          Label(String(localized: "ws.swap.menu"), systemImage: "arrow.left.arrow.right")
+        }
+      }
       Button {
         Task { await controller.toggleWarmup(row.key) }
       } label: {
@@ -1450,6 +1505,32 @@ public struct WorkoutView: View {
   private struct EditTarget: Identifiable {
     let group: String
     var id: String { group }
+  }
+
+  /// Bài đang mở sheet "Thay bài" (WRK-03).
+  @State private var swapTarget: EditTarget?
+
+  /// Mở sheet thay bài: ghi nốt chữ đang chờ debounce trước, để prescription
+  /// mang sang gồm cả reps người dùng vừa gõ.
+  private func openSwap(_ group: String) {
+    Task {
+      await flushWrites()
+      swapTarget = EditTarget(group: group)
+    }
+  }
+
+  /// Bài bị thay theo thư viện biết; không có hàng thư viện (bài gõ tay)
+  /// thì chỉ tên + loại suy từ lịch sử, không bịa nhóm cơ/thiết bị.
+  private func swapOriginal(_ group: String) -> ExerciseSwap.Original? {
+    let groupRows = controller.rows.filter { WorkoutFocus.exerciseKey($0) == group }
+    guard let first = groupRows.first else { return nil }
+    let library = flow?.library?.exercises ?? []
+    let match = first.exerciseId.flatMap { id in library.first { $0.id.lowercased() == id.lowercased() } }
+      ?? library.first { PersonalRecords.exerciseKey($0.name) == PersonalRecords.exerciseKey(first.exerciseName) }
+    if let match { return ExerciseSwap.Original(match) }
+    return ExerciseSwap.Original(
+      name: first.exerciseName, exerciseId: first.exerciseId, muscles: [], equipment: nil,
+      kind: flow?.performance.last(for: first.exerciseName)?.kind)
   }
 
   @ViewBuilder private var addExerciseButton: some View {

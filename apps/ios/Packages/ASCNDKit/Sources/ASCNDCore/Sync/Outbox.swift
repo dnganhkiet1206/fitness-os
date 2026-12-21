@@ -200,10 +200,11 @@ public struct Outbox: Sendable, Hashable, Codable {
   /// GIỮ NGUYÊN `id` — idempotency key, server bỏ trùng nên gửi lại vô hại
   /// (`RemoteWriter`). Không cần nhập lại bằng tay: bản ghi vẫn còn nguyên.
   ///
-  /// Về ĐẦU làn của chủ nó: bản ghi này tạo trước mọi hàng đang chờ của cùng
-  /// người (nó rời làn trước chúng), nên gửi trước chúng — giữ thứ tự tạo của
-  /// làn tuần tự (`next`). Trả về `false` khi không có bản ghi `dead` nào
-  /// mang `id` ấy.
+  /// Về ĐẦU làn của chủ nó: bản ghi này rời làn trước mọi hàng đang chờ của
+  /// cùng người, nên gửi trước chúng — giữ thứ tự của làn tuần tự (`next`,
+  /// bất biến B4 của `OutboxPropertyTests`). Đưa nhiều bản ghi về liên tiếp
+  /// thì bên gọi đi NGƯỢC danh sách `dead` để thứ tự gốc không đảo (hồi sinh
+  /// lúc mở app). Trả về `false` khi không có bản ghi `dead` nào mang `id`.
   @discardableResult
   public mutating func retryDead(id: String) -> Bool {
     guard let i = dead.firstIndex(where: { $0.entry.id == id }) else { return false }

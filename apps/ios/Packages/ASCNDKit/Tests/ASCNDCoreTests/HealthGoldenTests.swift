@@ -117,8 +117,9 @@ struct HealthGoldenTests {
       #expect(Self.int(HealthData.total(f["totals"]?["HKQuantityTypeIdentifierActiveEnergyBurned"]?.doubleValue)) == e["kcal"])
       #expect(Self.int(HealthData.total(f["totals"]?["HKQuantityTypeIdentifierAppleExerciseTime"]?.doubleValue)) == e["minutes"])
 
-      // Khác RN có chủ ý (E1, 04/12): RN dựng lại HÔM NAY khi có sinh trắc dù mẫu là của ngày khác; native dựng lại
-      // ngày THẬT của từng mẫu (`biometricRows`). Ngoài phần sinh trắc, các ngày bị chạm phải khớp RN.
+      // Khác RN có chủ ý (E1, 04/12): native dựng lại ngày THẬT của từng mẫu (`biometricRows`), cộng
+      // hôm nay khi có ngày bị chạm (21/12: mẫu cũ vào cửa sổ nền của hôm nay — thiếu hôm nay thì
+      // điểm hôm nay cũ). Ngoài hai phần ấy, các ngày bị chạm phải khớp RN.
       let rows = HealthData.biometricRows(
         hr: reading("HKQuantityTypeIdentifierRestingHeartRate"),
         hrv: reading("HKQuantityTypeIdentifierHeartRateVariabilitySDNN"),
@@ -127,14 +128,19 @@ struct HealthGoldenTests {
       let touched = HealthData.touchedDays(bio: rows, sleep: sleep, workouts: workouts, today: today, in: tz)
       let rnNoBio = HealthData.touchedDays(bio: [], sleep: sleep, workouts: workouts, today: today, in: tz)
       let bioDays = Set(rows.compactMap { EpochMillis(iso8601: $0.dateTime).map { LocalDate($0, in: tz) } })
-      #expect(Set(touched) == Set(rnNoBio).union(bioDays), "\(label): ngày bị chạm = ngày thật của từng mẫu")
+      #expect(
+        Set(touched) == Set(rnNoBio).union(bioDays).union(touched.isEmpty ? [] : [today]),
+        "\(label): ngày bị chạm = ngày thật của từng mẫu + hôm nay")
       // Golden touched-days use RN's outer waketime; when the asleep span
       // ends on an earlier local day, that day legitimately moves too (the
       // set equality above still pins touched to its real sources).
       let nativeWakeDay = sleep.flatMap { EpochMillis(iso8601: $0.waketime) }.map { LocalDate($0, in: tz) }
       let goldenWakeDay = Self.ms(e["sleep"]?["waketime"]).map { LocalDate($0, in: tz) }
       if bio == nil, nativeWakeDay == goldenWakeDay {
-        #expect(JSONValue.array(touched.map { .string($0.description) }) == e["touched"], "\(label): ngày bị chạm")
+        // Golden RN không có luật "+ hôm nay": so sau khi bỏ hôm nay nếu golden không có nó.
+        let goldenTouched = array(e["touched"]).compactMap(\.stringValue)
+        let mine = touched.map(\.description).filter { $0 != today.description || goldenTouched.contains($0) }
+        #expect(mine == goldenTouched, "\(label): ngày bị chạm")
       }
 
       // Cửa sổ truy vấn HealthKit.

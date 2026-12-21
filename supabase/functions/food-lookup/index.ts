@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { claimRateLimit, corsHeaders, json, postOnly, readJsonBody, requireUser, serviceClient } from "../_shared/guard.ts";
 import { bestMatch, enrichedValid, scaleNutrients, supabaseUsdaCache, usdaClient } from "../_shared/usda.ts";
+import { servingAmount } from "./serving.ts";
 
 /**
  * USDA FoodData Central lookup for the barcode scanner fallback and generic
@@ -33,10 +34,14 @@ serve(async (req) => {
     if (barcode) {
       const food = await client.byBarcode(barcode);
       if (!food || (food.per100 ?? food.per100g).kcal === null) return json({ found: false, reason: "not_found" });
-      const servingG = food.servingSize && food.servingSize > 0 ? food.servingSize : 100;
-      const unit = food.basis === "per_100ml" ? "ml" as const : "g" as const;
-      const n = scaleNutrients(food.per100 ?? food.per100g, servingG, food.basis ?? "per_100g", unit);
-      if (!n || !enrichedValid(n, servingG)) return json({ found: false, reason: "not_found" });
+      // No declared serving is not a 100 g serving: fall back to the
+      // per-100 basis itself, flagged, so the client says so plainly.
+      const serving = servingAmount({
+        servingSize: food.servingSize, servingUnit: food.servingUnit, basis: food.basis ?? "per_100g",
+      });
+      if (!serving) return json({ found: false, reason: "not_found" });
+      const n = scaleNutrients(food.per100 ?? food.per100g, serving.amount, serving.basis, serving.unit);
+      if (!n || !enrichedValid(n, serving.amount)) return json({ found: false, reason: "not_found" });
       return json({
         found: true,
         source: "usda",
@@ -45,8 +50,10 @@ serve(async (req) => {
         fdc_id: food.fdcId,
         food_name: food.description,
         brand: food.brand,
-        serving_g: servingG,
-        serving_unit: food.servingUnit,
+        serving_g: serving.amount,
+        serving_known: serving.servingKnown,
+        basis: serving.basis,
+        serving_unit: serving.servingKnown ? food.servingUnit : serving.unit,
         kcal: n.kcal, protein_g: n.protein_g, carbs_g: n.carbs_g,
         fat_g: n.fat_g, fiber_g: n.fiber_g, sugar_g: n.sugar_g, sodium_mg: n.sodium_mg,
       });
@@ -55,12 +62,16 @@ serve(async (req) => {
     const query = typeof body?.query === "string" ? body.query.trim().slice(0, 120) : "";
     if (!query) return json({ error: "barcode or query required" }, 400);
     const brand = typeof body?.brand === "string" ? body.brand.trim().slice(0, 80) || null : null;
-    const servingG = typeof body?.serving_g === "number" && body.serving_g > 0 && body.serving_g <= 5000
-      ? body.serving_g : 100;
+    // A caller-supplied amount is scaled to as asked; no amount means the
+    // per-100 basis, flagged — not an invented 100 g serving.
+    const asked = typeof body?.serving_g === "number" && body.serving_g > 0 && body.serving_g <= 5000
+      ? body.serving_g : null;
+    const servingG = asked ?? 100;
     const foods = await client.search(query);
     const match = bestMatch(query, brand, foods);
     if (!match) return json({ found: false, reason: "no_reliable_match" });
-    const n = scaleNutrients(match.food.per100 ?? match.food.per100g, servingG, match.food.basis ?? "per_100g", "g");
+    const basis = match.food.basis ?? "per_100g";
+    const n = scaleNutrients(match.food.per100 ?? match.food.per100g, servingG, basis, "g");
     if (!n || !enrichedValid(n, servingG)) return json({ found: false, reason: "no_reliable_match" });
     return json({
       found: true,
@@ -71,6 +82,8 @@ serve(async (req) => {
       food_name: match.food.description,
       brand: match.food.brand,
       serving_g: servingG,
+      serving_known: asked !== null,
+      basis,
       kcal: n.kcal, protein_g: n.protein_g, carbs_g: n.carbs_g,
       fat_g: n.fat_g, fiber_g: n.fiber_g, sugar_g: n.sugar_g, sodium_mg: n.sodium_mg,
     });
