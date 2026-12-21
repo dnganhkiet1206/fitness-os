@@ -48,7 +48,7 @@ public enum Biometrics {
 
     /// Hàng không có `id` hoặc `date_time` đọc được thì bỏ — không vẽ được, không xoá được.
     public init?(row: JSONValue) {
-      guard let id = row["id"]?.stringValue ?? row["id"]?.doubleValue.map({ String(Int($0)) }),
+      guard let id = row["id"]?.stringValue ?? row["id"]?.doubleValue.flatMap({ Int(exactly: $0).map(String.init) }),
         let at = row["date_time"]?.stringValue.flatMap({ EpochMillis(iso8601: $0) })
       else { return nil }
       func n(_ k: String) -> Double? {
@@ -260,6 +260,7 @@ public final class BiometricsBook {
   @ObservationIgnored private let clock: any WallClock
   @ObservationIgnored private let timeZone: TimeZone
   @ObservationIgnored private var closed = false
+  @ObservationIgnored private var generation = 0
 
   public init(
     userId: String, store: any RowStore, remover: any BiometricsRemover, clock: any WallClock = SystemWallClock(),
@@ -283,15 +284,19 @@ public final class BiometricsBook {
   /// Đọc (lại). Lỗi khi đã có số thì giữ số cũ; lỗi khi chưa có thì báo lỗi —
   /// không bao giờ nói "chưa ghi gì" thay cho "không đọc được".
   public func load() async {
+    // Generation guard: overlapping loads (foreground + after a delete) can finish out of order; only
+    // the newest load may publish, or a stale list resurrects a deleted reading.
+    generation += 1
+    let mine = generation
     let q = Biometrics.query(userId: userId, since: Biometrics.since(now: clock.nowMillis(), in: timeZone))
     let store = self.store
     do {
       let rows = try await store.select(q)
-      guard !closed else { return }
+      guard !closed, mine == generation else { return }
       let samples = rows.compactMap(Biometrics.Sample.init(row:))
       phase = samples.isEmpty ? .empty : .ready(samples)
     } catch {
-      guard !closed else { return }
+      guard !closed, mine == generation else { return }
       if case .ready = phase { return }
       _ = error
       phase = .failed(.unavailable)

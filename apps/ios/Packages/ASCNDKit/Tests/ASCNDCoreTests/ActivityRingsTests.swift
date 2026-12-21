@@ -52,11 +52,15 @@ struct ActivityRingsGoldenTests {
       #expect(m.rings.count == rings.count)
       for (r, e) in zip(m.rings, rings) {
         #expect(r.key.rawValue == e["key"]?.stringValue, "\(c)")
-        #expect(Self.same(r.current, e["current"]), "\(c) current")
+        // Khác RN có chủ ý (21/12): phút tập NaN (nghỉ hỏng) cho vòng Exercise TRỐNG, RN vẽ "NaN".
+        let nanRing = e["current"]?.stringValue == "NaN"
+        #expect(Self.same(r.current, nanRing ? .number(0) : e["current"]), "\(c) current")
         #expect(Self.same(r.target, e["target"]), "\(c) target")
         #expect(r.source.rawValue == e["source"]?.stringValue, "\(c) source")
-        #expect(Self.same(r.pct, e["pct"]), "\(c) pct")
-        #expect(ActivityRings.valueText(r, locale: Self.enUS) == e["value"]?.stringValue, "\(c) value")
+        #expect(Self.same(r.pct, nanRing ? .number(0) : e["pct"]), "\(c) pct")
+        #expect(
+          ActivityRings.valueText(r, locale: Self.enUS) == (nanRing ? "0" : e["value"]?.stringValue),
+          "\(c) value")
         #expect(
           ActivityRings.targetText(r, unit: "u", locale: Self.enUS) == e["targetText"]?.stringValue, "\(c) target text")
       }

@@ -65,8 +65,12 @@ extension HealthData {
   /// Mỗi mẫu nước một hàng; bỏ mẫu không có UUID, ≤ 0 hoặc quá `maxGlassMl`.
   public static func waterRows(_ samples: [WaterSample], in tz: TimeZone) -> [WaterRow] {
     samples.compactMap { s in
+      // Check the range before converting: a non-finite or absurd `ml` traps on conversion, before the
+      // `maxGlassMl` guard below could ever reject it.
+      guard s.ml.isFinite, s.ml > 0, s.ml <= Double(maxGlassMl) + 0.5, UUID(uuidString: s.uuid) != nil
+      else { return nil }
       let ml = Int(s.ml.rounded())
-      guard UUID(uuidString: s.uuid) != nil, ml > 0, ml <= maxGlassMl else { return nil }
+      guard ml > 0, ml <= maxGlassMl else { return nil }
       return WaterRow(id: s.uuid.lowercased(), date: LocalDate(s.at, in: tz), ml: ml, loggedAt: s.at)
     }
     .sorted { $0.loggedAt < $1.loggedAt }

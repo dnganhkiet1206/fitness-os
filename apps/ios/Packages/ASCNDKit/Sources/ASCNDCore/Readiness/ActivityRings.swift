@@ -75,10 +75,20 @@ public enum ActivityRings {
     }
   }
 
-  /// `Number(x) || 0`.
+  /// `Number(x) || 0`, with non-finite values treated as missing: a `NaN` logged-minutes estimate
+  /// (a corrupt `restSeconds` makes `trainingMinutes` NaN on purpose for kcal) must show an empty
+  /// Exercise ring, not a NaN ring; an infinite Health total is not a real measurement either.
+  ///
+  /// Số không hữu hạn coi như thiếu: phút tập NaN (nghỉ hỏng) cho vòng Exercise trống, không phải vòng NaN.
   static func orZero(_ x: Double?) -> Double {
-    guard let x, JS.truthy(x) else { return 0 }
+    guard let x, x.isFinite, JS.truthy(x) else { return 0 }
     return x
+  }
+
+  /// A non-negative finite ring value; anything else is missing (0).
+  static func ringValue(_ x: Double) -> Double {
+    let v = orZero(x)
+    return v > 0 ? JS.round(v) : 0
   }
 
   /// `activityModel`.
@@ -87,11 +97,12 @@ public enum ActivityRings {
     let moveEst = orZero(input.estimatedMoveKcal)
     let moveShown = move > 0 ? move : moveEst
     let health = orZero(input.healthMinutes)
-    let logged = JS.max(0, JS.round(input.loggedMinutes))
-    let steps = JS.max(0, JS.round(input.steps))
+    let logged = ringValue(input.loggedMinutes)
+    let steps = ringValue(input.steps)
     let exercise = health > 0 ? health : logged
     let exerciseSource: Source = health > 0 ? .measured : logged > 0 ? .estimated : .none
-    let stepsTarget = input.stepsTarget > 0 ? input.stepsTarget : defaultStepsTarget
+    let stepsTarget =
+      input.stepsTarget.isFinite && input.stepsTarget > 0 ? input.stepsTarget : defaultStepsTarget
     let rings = [
       Ring(
         key: .move, current: JS.round(moveShown), target: moveTargetKcal,
@@ -110,7 +121,9 @@ public enum ActivityRings {
   static func grouped(_ x: Double, locale: Locale) -> String {
     let r = JS.round(x)
     guard r.isFinite else { return r.isNaN ? "NaN" : (r > 0 ? "∞" : "-∞") }
-    return Int(r).formatted(.number.locale(locale))
+    // A finite value outside `Int` range formats as a plain number instead of trapping.
+    guard let i = Int(exactly: r) else { return r.formatted(.number.locale(locale)) }
+    return i.formatted(.number.locale(locale))
   }
 
   /// `ringValueText`: số của vòng, có `~` nếu là ước lượng.
