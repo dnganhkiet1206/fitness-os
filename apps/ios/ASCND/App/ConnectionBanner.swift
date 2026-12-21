@@ -21,9 +21,15 @@ struct ConnectionBanner: View {
   /// không báo gì.
   @State private var waitedOffline = false
   @State private var showsSent = false
-  /// Số lần ghi bị server từ chối mà người dùng đã thấy và tắt (×). Dòng báo hiện
-  /// lại khi số ấy TĂNG — một lần ghi mới vừa hỏng hẳn.
-  @AppStorage("ascnd-dead-acked") private var ackedDead = 0
+  /// Lượt "Đã gửi hết" mới nhất — lượt cũ về muộn không tắt dải của lượt mới.
+  @State private var sentGeneration = 0
+  /// Số lần ghi bị server từ chối mà người dùng đã thấy và tắt (×), THEO tài
+  /// khoản (`DeadBannerAck`): số tắt của người trước không giấu dải báo của
+  /// người sau trên cùng máy. Dòng báo hiện lại khi số hỏng TĂNG.
+  @AppStorage("ascnd-dead-acked-v2") private var ackedDeadStored = ""
+  private var ackedDead: Int {
+    DeadBannerAck.count(stored: ackedDeadStored, userId: services.sync.signedInUser)
+  }
   /// DEBUG `-uiTestDeadBanner <giây>`: dải "không gửi được" bật lên sau chừng ấy giây — soi bố cục
   /// khi dải xuất hiện lúc một màn đang mở (Kiệt 11/12: tiêu đề lớn đè thẻ).
   @State private var debugDead = 0
@@ -72,8 +78,12 @@ struct ConnectionBanner: View {
       if count == 0, waitedOffline { sent() }
     }
     .onChange(of: deadCount, initial: true) { _, count in
-      // Hàng chết được dọn (đăng xuất): đặt lại để lần hỏng sau vẫn báo.
-      if count < ackedDead { ackedDead = count }
+      // Hàng chết của chính người này được dọn (gửi lại thành, cắt cũ):
+      // hạ mốc đã tắt để lần hỏng sau vẫn báo. Đổi tài khoản thì mốc của
+      // người mới đọc riêng, không đụng mốc người cũ.
+      if count < ackedDead {
+        ackedDeadStored = DeadBannerAck.stored(userId: services.sync.signedInUser, count: count)
+      }
     }
     #if DEBUG
       .task {
@@ -104,7 +114,7 @@ struct ConnectionBanner: View {
       }
       .frame(maxWidth: .infinity, alignment: .leading)
       Button {
-        ackedDead = count
+        ackedDeadStored = DeadBannerAck.stored(userId: services.sync.signedInUser, count: count)
       } label: {
         Image(systemName: "xmark")
           .font(.caption.weight(.bold))
@@ -131,10 +141,12 @@ struct ConnectionBanner: View {
   private func sent() {
     waitedOffline = false
     showsSent = true
+    sentGeneration += 1
+    let generation = sentGeneration
     AccessibilityNotification.Announcement(String(localized: "net.sent")).post()
     Task {
       try? await Task.sleep(for: .seconds(2))
-      showsSent = false
+      if generation == sentGeneration { showsSent = false }
     }
   }
 
