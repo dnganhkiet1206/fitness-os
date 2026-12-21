@@ -111,6 +111,8 @@ struct LogMealView: View {
   }
   /// Chụp ảnh món (AI): nút camera cạnh ô tìm, hoặc mở bằng `.photo`.
   @State private var photographing = false
+  /// Mở bằng `.manual`: tấm món tự nhập là thân màn cho tới khi thêm được món (hoặc Huỷ → đóng).
+  @State private var manualFirst = true
   /// "Lưu thành bữa" (10/12): hộp đặt tên đang mở, tên đang gõ, tên đã lưu, đang ghi.
   @State private var comboNaming = false
   @State private var comboName = ""
@@ -126,21 +128,13 @@ struct LogMealView: View {
   }
 
   var body: some View {
-    NavigationStack {
-      Group {
-        if let logger {
-          content(logger)
-        } else {
-          DSLoadingView()
-        }
-      }
-      .ascndPage()
-      .navigationTitle(String(localized: "logMeal.title"))
-      .navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
-          Button(String(localized: "common.cancel")) { dismiss() }
-        }
+    Group {
+      // "Nhập" mở THẲNG tấm món tự nhập (Kiệt 20/12: "chỉ một nhấn là vào luôn chứ k phải tự động
+      // mở thêm trang ghi bữa ăn"): màn ghi bữa chỉ hiện sau khi đã thêm món.
+      if start == .manual, manualFirst {
+        if let logger { customSheet(logger) } else { DSLoadingView() }
+      } else {
+        page
       }
     }
     .task {
@@ -148,7 +142,7 @@ struct LogMealView: View {
       // Cách mở của `MealLogActions`: "Tìm món" đặt con trỏ vào ô tìm,
       // "Nhập tay" mở sẵn phần món tự nhập.
       switch start {
-      case .manual: customOpen = true
+      case .manual: break  // tấm nhập tay là thân màn (`manualFirst`), không mở tấm chồng
       case .scan: scanning = true
       case .photo: photographing = true
       case .search, .plain: break
@@ -213,6 +207,27 @@ struct LogMealView: View {
     }
     .alert(error ?? "", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
       Button(String(localized: "common.cancel"), role: .cancel) {}
+    }
+  }
+
+  /// Màn ghi bữa (khay món, ô tìm, Lưu).
+  private var page: some View {
+    NavigationStack {
+      Group {
+        if let logger {
+          content(logger)
+        } else {
+          DSLoadingView()
+        }
+      }
+      .ascndPage()
+      .navigationTitle(String(localized: "logMeal.title"))
+      .navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarItem(placement: .cancellationAction) {
+          Button(String(localized: "common.cancel")) { dismiss() }
+        }
+      }
     }
   }
 
@@ -846,6 +861,7 @@ struct LogMealView: View {
     cSaveError = nil
     resetEstimate()
     customOpen = false
+    manualFirst = false
   }
 
   /// Lưu món tự nhập vào "Thực phẩm của tôi". Trả lời lỗi để hiện trong tấm; `nil` = xong.
@@ -1011,7 +1027,8 @@ struct LogMealView: View {
         ToolbarItem(placement: .cancellationAction) {
           Button(String(localized: "common.cancel")) {
             resetEstimate()
-            customOpen = false
+            // Mở thẳng bằng "Nhập": Huỷ là thôi ghi, không rơi vào màn ghi bữa trống.
+            if start == .manual, manualFirst { dismiss() } else { customOpen = false }
           }
         }
         ToolbarItem(placement: .confirmationAction) {
