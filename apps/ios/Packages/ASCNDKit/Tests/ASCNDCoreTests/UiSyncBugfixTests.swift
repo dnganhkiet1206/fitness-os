@@ -114,15 +114,13 @@ struct UiSyncBugfixTests {
     #expect(await w.retryDead(id: "theirs") == false)
   }
 
-  /// Nhiều bản ghi `dead` đưa về liên tiếp giữ thứ tự TẠO (hồi sinh lúc mở
-  /// app), không đảo ngược vì chèn đầu làn từng cái.
-  @Test func retryDeadKeepsCreationOrder() {
+  /// Hồi sinh nhiều bản ghi `dead` lúc mở app đi NGƯỢC danh sách (mỗi
+  /// `retryDead` về đầu làn) nên thứ tự gốc giữ nguyên, không đảo.
+  @Test func reviveInReverseKeepsOriginalOrder() {
     var box = Outbox(
       pending: [entry("p", at: 300)],
       dead: [deadEntry("d1", at: 100), deadEntry("d2", at: 200)])
-    let r1 = box.retryDead(id: "d1")
-    let r2 = box.retryDead(id: "d2")
-    #expect(r1 && r2)
+    for d in box.dead.reversed() { _ = box.retryDead(id: d.entry.id) }
     #expect(box.pending.map(\.id) == ["d1", "d2", "p"])
   }
 

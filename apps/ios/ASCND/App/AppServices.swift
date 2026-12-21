@@ -442,7 +442,8 @@ final class AppServices {
     sync.setSignedInUser(userId)
     await sync.settle(atMost: .seconds(1))
     let kinds: Set<String> = [WorkoutSessionRecord.outboxKind, WorkoutSessionRecord.revisionKind]
-    for d in sync.outbox.dead(for: userId) where kinds.contains(d.entry.kind) {
+    // Đi ngược: mỗi `retryDead` về đầu làn, đi xuôi là đảo thứ tự gốc.
+    for d in sync.outbox.dead(for: userId).reversed() where kinds.contains(d.entry.kind) {
       guard case .server(let code)? = d.failure, code == "PGRST204" || code == "42703" else { continue }
       _ = await sync.retryDead(id: d.entry.id)
     }
