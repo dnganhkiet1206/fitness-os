@@ -32,40 +32,47 @@ struct MealHistoryScreen: View {
   }
 }
 
+/// Sổ 30 ngày (làm lại 20/12, Kiệt: "UI quá loạn thông tin và ngày bỏ lỡ k có cách nào ghi lại đc"):
+/// - chia theo TUẦN, mỗi tuần một thẻ, đầu thẻ là "TB kcal · số ngày có ghi" của tuần ấy;
+/// - hàng ngày thu gọn chỉ còn: tên ngày, thanh kcal so với mục tiêu, "1.750 / 2.600";
+///   số bữa và macro dời vào phần bung;
+/// - MỖI ngày không ghi là một hàng có nút "Ghi bù" — mở thẳng màn ghi bữa của ngày ấy
+///   (đóng dấu trưa ngày ấy, dựng lại `daily_logs` của ĐÚNG ngày ăn).
 struct MealHistoryView: View {
   let book: MealHistoryBook
   /// Các ngày đang bung (mặc định thu gọn hết).
   @State private var expanded: Set<LocalDate> = []
+  /// Ngày đang ghi bù (sheet ghi bữa).
+  @State private var backfilling: Backfill?
+  struct Backfill: Identifiable {
+    let date: LocalDate
+    var id: LocalDate { date }
+  }
+  @Environment(ProfileBook.self) private var profile: ProfileBook?
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-  /// Một khối của danh sách: một ngày có ghi, hay một quãng ngày liền nhau không ghi gì.
-  enum Block: Identifiable {
-    case day(MealHistory.Day)
-    case gap(from: LocalDate, to: LocalDate)
-
-    var id: String {
-      switch self {
-      case .day(let d): "d\(d.date)"
-      case .gap(let a, let b): "g\(a)-\(b)"
-      }
-    }
+  /// Một tuần (thứ Hai → Chủ nhật) của cửa sổ 30 ngày, ngày mới nhất trước.
+  struct Week: Identifiable {
+    let start: LocalDate
+    let days: [MealHistory.Day]
+    var id: LocalDate { start }
+    var logged: [MealHistory.Day] { days.filter { !$0.isEmpty } }
   }
 
-  static func blocks(_ days: [MealHistory.Day]) -> [Block] {
-    var out: [Block] = []
-    var gap: (newest: LocalDate, oldest: LocalDate)?
+  static func weeks(_ days: [MealHistory.Day]) -> [Week] {
+    var out: [Week] = []
     for d in days {
-      if d.isEmpty {
-        gap = (gap?.newest ?? d.date, d.date)
-        continue
+      let w = d.date.weekStart
+      if let last = out.last, last.start == w {
+        out[out.count - 1] = Week(start: w, days: last.days + [d])
+      } else {
+        out.append(Week(start: w, days: [d]))
       }
-      if let g = gap { out.append(.gap(from: g.oldest, to: g.newest)) }
-      gap = nil
-      out.append(.day(d))
     }
-    if let g = gap { out.append(.gap(from: g.oldest, to: g.newest)) }
     return out
   }
+
+  private var target: Double { NutritionToday.calorieTarget(profile?.profile) }
 
   var body: some View {
     ScrollView {
@@ -78,6 +85,11 @@ struct MealHistoryView: View {
     .refreshable { await book.load() }
     // Mỗi lần trang hiện lại (quay về từ màn sửa ngày) thì đọc lại.
     .onAppear { Task { await book.load() } }
+    .sheet(item: $backfilling) { b in
+      LogMealView(userId: book.userId, date: b.date, start: .search) {
+        Task { await book.load() }
+      }
+    }
   }
 
   @ViewBuilder private var content: some View {
@@ -90,74 +102,100 @@ struct MealHistoryView: View {
       DSErrorView(message: String(localized: "async.error.generic")) { Task { await book.load() } }
     case .ready:
       summary
-      let blocks = Self.blocks(book.days)
-      if book.days.allSatisfy(\.isEmpty) {
-        Text(String(localized: "diary.history.empty"))
-          .font(DS.TextStyle.body)
-          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-          .padding(.horizontal, 4)
-      } else {
-        // Một thẻ danh sách (Kiệt 14/12 "làm gọn"): mỗi ngày một hàng, ngăn bằng đường kẻ mảnh.
-        VStack(spacing: 0) {
-          ForEach(Array(blocks.enumerated()), id: \.element.id) { i, block in
-            if i > 0 { Divider().overlay(DS.Color.foreground.swiftUI.opacity(0.08)).padding(.leading, DS.Spacing.md) }
-            switch block {
-            case .day(let d): dayCard(d)
-            case .gap(let a, let b): gapRow(a, b)
-            }
-          }
-        }
-        .dsCard()
-      }
+      ForEach(Self.weeks(book.days)) { week in weekSection(week) }
     }
   }
 
-  /// "30 ngày gần nhất · 12 ngày có ghi · TB 1.840 kcal/ngày".
+  /// "TB 1.676 kcal/ngày · 14/30 ngày có ghi".
   private var summary: some View {
     let logged = book.days.filter { !$0.isEmpty }
-    let avg = logged.isEmpty ? 0 : logged.reduce(0) { $0 + $1.total.kcal } / Double(logged.count)
-    var parts = [String(localized: "diary.history.window \(MealHistory.windowDays)")]
-    if !logged.isEmpty {
-      parts.append(String(localized: "diary.history.logged \(logged.count)"))
-      parts.append(String(localized: "diary.history.avg \(DiaryView.whole(avg))"))
-    }
-    return Text(verbatim: parts.joined(separator: " · "))
+    let text = logged.isEmpty
+      ? String(localized: "diary.history.empty")
+      : String(localized: "diary.history.avg \(DiaryView.whole(Self.avg(logged)))") + " · "
+        + String(localized: "diary.history.ratio \(logged.count) \(book.days.count)")
+    return Text(verbatim: text)
       .font(DS.TextStyle.footnote)
       .foregroundStyle(DS.Color.mutedForeground.swiftUI)
       .padding(.horizontal, 4)
   }
 
-  private func dayTitle(_ d: LocalDate) -> String {
-    let name = DiaryView.dayLabel(d, today: book.today)
-    guard let sub = DiaryView.daySub(d, today: book.today) else { return name }
-    return "\(name) · \(sub)"
+  static func avg(_ days: [MealHistory.Day]) -> Double {
+    days.isEmpty ? 0 : days.reduce(0) { $0 + $1.total.kcal } / Double(days.count)
   }
 
-  /// Hàng ngày, mặc định thu gọn (Kiệt 14/12): tên ngày + số bữa · macro, kcal bên phải; chạm để
-  /// bung các bữa, rồi "Sửa ngày này" để vào màn sửa.
-  private func dayCard(_ day: MealHistory.Day) -> some View {
+  private func weekTitle(_ w: Week) -> String {
+    let thisWeek = book.today.weekStart
+    if w.start == thisWeek { return String(localized: "diary.history.thisWeek") }
+    if w.start == thisWeek.adding(days: -7) { return String(localized: "diary.history.lastWeek") }
+    let style = Date.FormatStyle().day().month(.abbreviated).locale(.app)
+    return "\(w.start.calendarDate.formatted(style)) – \(w.start.adding(days: 6).calendarDate.formatted(style))"
+  }
+
+  private func weekSection(_ w: Week) -> some View {
+    VStack(alignment: .leading, spacing: DS.Spacing.xs) {
+      HStack(alignment: .firstTextBaseline) {
+        Text(verbatim: weekTitle(w))
+          .font(DS.TextStyle.headline)
+          .accessibilityAddTraits(.isHeader)
+        Spacer(minLength: 8)
+        if !w.logged.isEmpty {
+          Text(verbatim: String(localized: "diary.history.avg \(DiaryView.whole(Self.avg(w.logged)))"))
+            .font(DS.TextStyle.footnote.monospacedDigit())
+            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        }
+      }
+      .padding(.horizontal, 4)
+      VStack(spacing: 0) {
+        ForEach(Array(w.days.enumerated()), id: \.element.id) { i, d in
+          if i > 0 { Divider().overlay(DS.Color.foreground.swiftUI.opacity(0.08)).padding(.leading, DS.Spacing.md) }
+          if d.isEmpty { missedRow(d.date) } else { dayRow(d) }
+        }
+      }
+      .dsCard()
+    }
+    .padding(.top, DS.Spacing.xs)
+  }
+
+  private func dayName(_ d: LocalDate) -> String {
+    if d == book.today { return String(localized: "diary.today") }
+    if d == book.today.adding(days: -1) { return String(localized: "diary.yesterday") }
+    return d.calendarDate.formatted(Date.FormatStyle().weekday(.wide).day().month(.defaultDigits).locale(.app))
+  }
+
+  /// Hàng ngày có ghi: tên ngày + thanh kcal/mục tiêu bên trái, "1.750 / 2.600" bên phải.
+  /// Chạm để bung các bữa, macro và "Sửa ngày này".
+  private func dayRow(_ day: MealHistory.Day) -> some View {
     let total = day.total
     let open = expanded.contains(day.date)
-    return VStack(alignment: .leading, spacing: 8) {
+    let color = MascotRoomView.signalColor(.meal)
+    return VStack(alignment: .leading, spacing: 10) {
       Button {
         withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) {
           if open { expanded.remove(day.date) } else { expanded.insert(day.date) }
         }
       } label: {
-        HStack(alignment: .center, spacing: 10) {
-          VStack(alignment: .leading, spacing: 2) {
-            Text(verbatim: dayTitle(day.date))
-              .font(.system(size: 16, weight: .semibold))
+        HStack(alignment: .center, spacing: 12) {
+          VStack(alignment: .leading, spacing: 7) {
+            Text(verbatim: dayName(day.date))
+              .font(DS.TextStyle.body.weight(.semibold))
               .lineLimit(1)
-            Text(verbatim: String(localized: "diary.history.meals \(day.meals.count)") + " · "
-              + DiaryView.macros(total.protein, total.carbs, total.fat))
-              .font(DS.TextStyle.caption.monospacedDigit())
-              .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-              .lineLimit(1)
+            Capsule()
+              .fill(DS.Color.foreground.swiftUI.opacity(0.08))
+              .frame(height: 4)
+              .overlay(alignment: .leading) {
+                GeometryReader { g in
+                  Capsule().fill(color)
+                    .frame(width: g.size.width * min(1, target > 0 ? total.kcal / target : 0))
+                }
+              }
+              .accessibilityHidden(true)
           }
-          Spacer(minLength: 0)
-          Text(verbatim: "\(DiaryView.whole(total.kcal)) kcal")
-            .font(.system(size: 15, weight: .semibold).monospacedDigit())
+          Spacer(minLength: 8)
+          (Text(verbatim: DiaryView.whole(total.kcal))
+            .font(.system(size: 16, weight: .semibold).monospacedDigit())
+            + Text(verbatim: " / \(DiaryView.whole(target))")
+            .font(DS.TextStyle.footnote.monospacedDigit())
+            .foregroundStyle(DS.Color.mutedForeground.swiftUI))
             .fixedSize()
           Image(systemName: "chevron.down")
             .font(.caption.weight(.semibold))
@@ -174,6 +212,10 @@ struct MealHistoryView: View {
       .accessibilityAddTraits(open ? [.isSelected] : [])
       if open {
         VStack(alignment: .leading, spacing: 8) {
+          Text(verbatim: String(localized: "diary.history.meals \(day.meals.count)") + " · "
+            + DiaryView.macros(total.protein, total.carbs, total.fat))
+            .font(DS.TextStyle.caption.monospacedDigit())
+            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
           ForEach(day.meals) { meal in mealRow(meal) }
           NavigationLink(value: DiaryDayRoute(userId: book.userId, date: day.date)) {
             HStack(spacing: 6) {
@@ -181,13 +223,12 @@ struct MealHistoryView: View {
               Text(String(localized: "diary.history.edit"))
             }
             .font(DS.TextStyle.footnote.weight(.semibold))
-            .foregroundStyle(MascotRoomView.signalColor(.meal))
+            .foregroundStyle(color)
             .frame(minHeight: 32)
             .contentShape(Rectangle())
           }
           .buttonStyle(TodayPressStyle(scale: 0.97))
         }
-        .padding(.top, 2)
         .transition(.opacity)
       }
     }
@@ -223,20 +264,33 @@ struct MealHistoryView: View {
     .accessibilityElement(children: .combine)
   }
 
-  /// Quãng ngày không ghi: một dòng nhạt, không phải thẻ.
-  private func gapRow(_ from: LocalDate, _ to: LocalDate) -> some View {
-    let style = Date.FormatStyle().day().month(.abbreviated).locale(.app)
-    let range = from == to
-      ? DiaryView.dayLabel(from, today: book.today)
-      : "\(from.calendarDate.formatted(style)) – \(to.calendarDate.formatted(style))"
-    return HStack(spacing: 8) {
-      Image(systemName: "minus").accessibilityHidden(true)
-      Text(verbatim: "\(range) · \(String(localized: "diary.history.none"))")
+  /// Ngày không ghi: tên ngày nhạt + nút "Ghi bù" (hôm nay: "Ghi bữa") mở thẳng màn ghi bữa
+  /// của ngày ấy.
+  private func missedRow(_ d: LocalDate) -> some View {
+    let color = MascotRoomView.signalColor(.meal)
+    let label = d == book.today ? String(localized: "diary.history.logToday") : String(localized: "diary.history.backfill")
+    return HStack(spacing: 12) {
+      Text(verbatim: dayName(d))
+        .font(DS.TextStyle.body)
+        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+      Spacer(minLength: 8)
+      Button { backfilling = Backfill(date: d) } label: {
+        HStack(spacing: 4) {
+          Image(systemName: "plus").font(.system(size: 12, weight: .bold)).accessibilityHidden(true)
+          Text(verbatim: label)
+        }
+        .font(DS.TextStyle.footnote.weight(.semibold))
+        .foregroundStyle(color)
+        .padding(.horizontal, 10)
+        .frame(minHeight: 44)
+        .contentShape(Rectangle())
+      }
+      .buttonStyle(TodayPressStyle(scale: 0.95))
+      .accessibilityLabel(Text(verbatim: "\(label), \(dayName(d))"))
+      .accessibilityIdentifier("history.backfill")
     }
-    .font(DS.TextStyle.footnote)
-    .foregroundStyle(DS.Color.mutedForeground.swiftUI.opacity(0.8))
-    .frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
-    .padding(.horizontal, DS.Spacing.md)
-    .accessibilityElement(children: .combine)
+    .padding(.leading, DS.Spacing.md)
+    .padding(.trailing, DS.Spacing.xs)
+    .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
   }
 }
