@@ -377,7 +377,7 @@ struct ShopView: View {
       let list = spot == "theme" ? MascotShop.items.filter { $0.kind == .stage } : MascotShop.decor.filter { $0.slot == spot }
       return list.sorted { $0.price < $1.price }
     }
-    return MascotShop.items
+    return MascotShop.onSale
       .filter { $0.kind == .outfit }
       .filter { slot == nil || $0.slot == slot?.rawValue }
       .filter {
@@ -826,7 +826,7 @@ struct ShopView: View {
 
   private var collections: some View {
     NavigationStack {
-      List(MascotShop.collections) { c in
+      List(MascotShop.liveCollections) { c in
         let p = MascotShop.progress(c, owned: book.owned)
         HStack {
           VStack(alignment: .leading, spacing: 2) {

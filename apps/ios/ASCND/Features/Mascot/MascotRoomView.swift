@@ -699,7 +699,7 @@ struct MascotRoomView: View {
   /// (04/12, Kiệt thấy).
   private var sceneWorn: KoaFlags.Worn {
     let emotion = devEmotion ?? benchEmotion ?? mood
-    return KoaEmotion.worn(shop?.inventory.filter(\.equipped).map(\.itemKey) ?? []).merging(KoaEmotion.state(emotion).outfit) { _, new in new }
+    return KoaEmotion.worn(shop?.inventory.filter(\.equipped).map(\.itemKey) ?? [], emotion: emotion).merging(KoaEmotion.state(emotion).outfit) { _, new in new }
   }
 
   /// Giờ, phút, tháng cho nét mặt. DEBUG: `-koaMoodHour N` / `-koaMonth N` thử nét mặt theo giờ / mùa

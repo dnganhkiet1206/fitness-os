@@ -20,6 +20,29 @@
       try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
       let builds = [0, 3, 5]
       let poses: [KoaFlags.Pose] = [.idle, .lifting]
+      // Khoảnh khắc dùng đồ (21/12): món cầm tay chỉ hiện khi Koa dùng tới — soát từng cặp cảm xúc × món.
+      if ProcessInfo.processInfo.environment["ASCND_DEBUG_WARDROBE_MOMENTS"] == "1" {
+        let moments: [(String, KoaEmotion.Emotion, KoaGesture?, String)] = [
+          ("breather", .breather, nil, "bottle"), ("ready", .ready, nil, "bottle"), ("tired", .tired, nil, "bottle"),
+          ("victory", .victory, nil, "trophy"), ("celebrate", .celebrate, nil, "trophy"), ("cheer", .celebrate, .cheer, "trophy"),
+          ("tada", .proud, .taDa, "trophy"), ("pumped", .pumped, nil, "trophy"),
+        ]
+        for (name, emo, gesture, item) in moments {
+          for build in [0, 5] {
+            let st = KoaEmotion.state(emo)
+            let view = KoaFigureView(
+              expression: gesture?.expression ?? st.expression, pose: st.pose, gesture: gesture, worn: [.hand: item],
+              size: 220, animated: false, build: build
+            )
+            .frame(width: 240, height: 300).background(Color(white: 0.12))
+            let r = ImageRenderer(content: view)
+            r.scale = 1
+            try? r.uiImage?.pngData()?.write(to: dir.appending(path: "moment_\(name)_\(item)_b\(build).png"))
+          }
+        }
+        try? "ok".write(to: dir.appending(path: "DONE"), atomically: true, encoding: .utf8)
+        return
+      }
       if ProcessInfo.processInfo.environment["ASCND_DEBUG_WARDROBE_RANKS"] == "1" {
         for id in ["tee", "hoodie", "windbreak", "jersey"] {
           for build in 0...5 {
