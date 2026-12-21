@@ -1474,9 +1474,14 @@ struct MascotStage: View {
     return .timingCurve(0.42, 0, 0.58, 1, duration: KoaBedtime.pan)
   }
 
+  // `body` tách hai nửa (21/12/2026): một chuỗi modifier dài quá thì Xcode 26.3 trên CI báo "unable to
+  // type-check this expression in reasonable time" (Xcode 26.6 thì qua) — cảnh ở `scene`, vòng đời ở `lifecycle`.
   var body: some View {
+    lifecycle(scene)
+  }
+
+  @ViewBuilder private var scene: some View {
     // không có dòng "Cấp N" dưới sân khấu (RN cũng không) — thẻ cấp ngay dưới nói rồi
-    let tail = walks ? KoaBedroom.tail : 0
     let asleep = bedShown
     let koaAway = bedShown || wakeScene != nil || offStage
     ZStack {
@@ -1582,6 +1587,12 @@ struct MascotStage: View {
       bedClock = nil
       KoaSound.play(.land)
     }
+  }
+
+  /// Khung, trợ năng và vòng đời của sân khấu (nửa sau của `body`).
+  private func lifecycle(_ content: some View) -> some View {
+    let tail = walks ? KoaBedroom.tail : 0
+    return content
     .aspectRatio(StudioScene.width / (StudioScene.sceneBottom + tail), contentMode: .fit)
     .frame(maxWidth: .infinity)
     .accessibilityElement(children: .ignore)
