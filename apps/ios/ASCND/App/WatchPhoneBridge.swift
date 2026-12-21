@@ -53,7 +53,11 @@ final class WatchPhoneBridge: NSObject {
     Task { await self.drain() }
   }
 
-  func detach() {
+  /// Gỡ cầu của ĐÚNG luồng này. Đổi tài khoản: cây cũ còn trong transition
+  /// mờ, `onDisappear` của nó chạy SAU khi cây mới đã `attach` — gỡ vô điều
+  /// kiện là cắt cầu Watch của người mới (và xoá hàng lệnh của họ).
+  func detach(flow expected: WorkoutFlow?) {
+    guard let expected, flow === expected else { return }
     flow = nil
     rest = nil
     workoutVisible = false

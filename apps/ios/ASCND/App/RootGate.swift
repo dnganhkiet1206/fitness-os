@@ -175,7 +175,7 @@ private struct SignedInScope<Content: View>: View {
     // đang bay, để nó không ghi cache của người vừa rời đi.
     .onDisappear {
       flow?.close()
-      services.watch.detach()
+      services.watch.detach(flow: flow)
       reminderToday?.close()
       services.closeQuestObserver(userId: userId)
     }
