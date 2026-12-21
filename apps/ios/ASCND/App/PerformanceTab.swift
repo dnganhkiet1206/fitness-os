@@ -303,22 +303,21 @@ struct PerformanceSwitcher: View {
         }
       }
       .padding(.top, DS.Spacing.xs)
-      // Ghim ở đầu khi cuộn (Kiệt 03/12): khi đã ghim, một lớp kính sau hàng nút và thanh trạng
-      // thái để chữ cuộn bên dưới không lộ qua khe giữa các giọt kính. Kiệt 15/12: lớp nền đặc cũ
-      // nhạt dần ngay giữa hàng nút ("Done today" lộ giữa các nút) → kính như mép trên của Tổng
-      // kết tuần, đặc tới đáy hàng nút rồi mới tắt dần.
+      // Ghim ở đầu khi cuộn (Kiệt 03/12). Kiệt 20/12: lớp phủ phía trên giống hệt các trang khác —
+      // chỉ phủ vùng thanh trạng thái (`StatusScrimFill`), không còn kính / nền tối sau hàng nút.
       .onGeometryChange(for: Bool.self) { $0.frame(in: .global).minY < 110 } action: { now in
         withAnimation(DSMotion.animation(DSMotion.scrim, reduceMotion: reduceMotion)) { pinned = now }
       }
       .background {
         if pinned {
           GeometryReader { g in
-            // 120 pt phía trên phủ thanh trạng thái; 28 pt phía dưới là mép tắt dần.
-            let total = g.size.height + 120 + 28
-            EdgeGlass(solidUntil: (g.size.height + 120) / max(total, 1))
-              .frame(width: g.size.width + DS.Spacing.md * 2, height: total)
-              .offset(x: -DS.Spacing.md, y: -120)
+            let top = Self.statusBarHeight
+            StatusScrimFill()
+              .frame(width: g.size.width + DS.Spacing.md * 2, height: top)
+              .offset(x: -DS.Spacing.md, y: -g.frame(in: .global).minY)
           }
+          .allowsHitTesting(false)
+          .accessibilityHidden(true)
           .transition(.opacity)
         }
       }
@@ -328,12 +327,16 @@ struct PerformanceSwitcher: View {
     }
   }
 
+  /// Chiều cao vùng thanh trạng thái của cửa sổ (giống `statusBarScrim()` đọc từ vùng an toàn).
+  private static var statusBarHeight: CGFloat {
+    (UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first?
+      .windows.first?.safeAreaInsets.top) ?? 59
+  }
+
   // MARK: - Liquid Glass (iOS 26)
 
   /// Khoảng cách đều giữa mỗi viên trang và khớp ⇄ (Kiệt 03/12: khớp dính lệch vào một bên "kỳ").
   private let gap: CGFloat = 8
-  /// Hai mảnh kính gần hơn khoảng này thì hoà làm một — nhỏ hơn `gap` nên ba mảnh luôn đứng riêng.
-  private let blend: CGFloat = 4
   /// Khớp ⇄ tròn giữa hai trang.
   private let hinge: CGFloat = 36
   @Namespace private var liquid
@@ -348,9 +351,11 @@ struct PerformanceSwitcher: View {
   /// như đảo nhịp 3D; đổi trang thì màu chảy sang viên kia — không có nền nào trượt ngang. Bấm ⇄:
   /// khớp xoay nửa vòng, chữ hai trang trượt chéo qua nhau, kính đứng yên. KHÔNG đổi nhóm
   /// `glassEffectUnion` / không đổi chỗ viên kính trong cây view: kính tan rồi dựng lại, nhoè, mất chữ.
+  /// Kiệt 20/12: bỏ kính, ba nút dùng nền đặc `surface` (kính làm cả phần này "nhìn rất xấu");
+  /// giữ bố cục, nhịp nảy và cách chữ trượt khi đổi trang.
   @available(iOS 26.0, *)
   private func liquidRow(_ order: [PerformancePage], _ nav: PerformanceNav) -> some View {
-    GlassEffectContainer(spacing: blend) {
+    Group {
       HStack(spacing: 0) {
         // Hai CHỖ cố định (trái / phải): đổi thứ tự thì kính đứng yên, chỉ chữ trượt chéo qua khớp —
         // để hai viên đổi chỗ thật thì kính tan rồi dựng lại (soát 03/12).
@@ -385,9 +390,8 @@ struct PerformanceSwitcher: View {
         .frame(width: hinge, height: hinge)
         .contentShape(Circle())
     }
-    .buttonStyle(.plain)
-    .glassEffect(.regular.interactive(), in: .circle)
-    .glassEffectID("swap", in: liquid)
+    .buttonStyle(TodayPressStyle())
+    .background(surface(Circle()))
     .frame(minWidth: 44, minHeight: 44)
     .padding(.horizontal, -4)
     .accessibilityLabel(Text("performance.swap"))
@@ -414,9 +418,8 @@ struct PerformanceSwitcher: View {
       .clipShape(Capsule())
       .contentShape(Capsule())
     }
-    .buttonStyle(.plain)
-    .glassEffect(on ? .regular.tint(p.tint.opacity(0.22)).interactive() : .regular.interactive(), in: .capsule)
-    .glassEffectID("slot\(slot)", in: liquid)
+    .buttonStyle(TodayPressStyle())
+    .background(surface(Capsule(), tint: on ? p.tint : nil))
     // Viên vừa được chọn nảy một nhịp (co lại rồi bung quá một chút) — như đảo nhịp 3D đổi pha.
     .keyframeAnimator(initialValue: CGFloat(1), trigger: reduceMotion ? false : on) { view, k in
       view.scaleEffect(on ? k : 1)
@@ -486,10 +489,20 @@ struct PerformanceSwitcher: View {
 
   private struct Morph { var x: CGFloat = 1; var y: CGFloat = 1 }
 
-  /// Nền kính chung của khối nút: vật liệu mỏng + viền tóc.
+  /// Nền chung của khối nút: nay là nền đặc như `surface`, không còn kính (Kiệt 20/12).
   private func glass<S: InsettableShape>(_ shape: S) -> some View {
-    shape.fill(.ultraThinMaterial)
-      .overlay(shape.strokeBorder(DS.Color.foreground.swiftUI.opacity(0.08), lineWidth: 0.75))
+    surface(shape)
+  }
+
+  /// Nền đặc của các nút hàng trang (Kiệt 20/12: "thay 3 nút này thành chất liệu khác vì kính làm
+  /// tổng thể phần này nhìn rất xấu"): mặt `secondary` đặc, viền tóc `border`, bóng nhẹ để tách khỏi
+  /// nội dung cuộn bên dưới. Trang đang chọn: phủ màu trang 16% + viền màu trang, giống ô tìm món
+  /// ở trang Dinh dưỡng; màu chảy sang viên kia khi đổi trang.
+  private func surface<S: InsettableShape>(_ shape: S, tint: Color? = nil) -> some View {
+    shape.fill(DS.Color.secondary.swiftUI)
+      .overlay(shape.fill((tint ?? .clear).opacity(0.16)))
+      .overlay(shape.strokeBorder(tint.map { $0.opacity(0.5) } ?? DS.Color.border.swiftUI, lineWidth: 1))
+      .shadow(color: .black.opacity(0.18), radius: 6, y: 2)
   }
 
   private func segment(_ p: PerformancePage, _ nav: PerformanceNav) -> some View {
@@ -550,9 +563,8 @@ struct PerformanceSwitcher: View {
       }
       Group {
         if isLiquid, #available(iOS 26.0, *) {
-          link.buttonStyle(.plain)
-            .glassEffect(.regular.interactive(), in: .circle)
-            .glassEffectID("weekly", in: liquid)
+          link.buttonStyle(TodayPressStyle())
+            .background(surface(Circle()))
         } else {
           link.buttonStyle(TodayPressStyle())
         }
