@@ -125,6 +125,14 @@ struct LogMealView: View {
     var fat = ""
   }
 
+  /// "Ghi bù · Chủ Nhật, 29/11" khi ghi cho một ngày đã qua; `nil` là hôm nay.
+  private var pastDay: String? {
+    let today = LocalDate(SystemWallClock().nowMillis(), in: .current)
+    guard let date, date < today else { return nil }
+    let day = date.calendarDate.formatted(Date.FormatStyle().weekday(.wide).day().month(.defaultDigits).locale(.app))
+    return String(localized: "diary.history.backfill") + " · " + day
+  }
+
   var body: some View {
     NavigationStack {
       Group {
@@ -140,6 +148,19 @@ struct LogMealView: View {
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
           Button(String(localized: "common.cancel")) { dismiss() }
+        }
+        // Ghi bù (Kiệt 20/12): ngày đã qua thì tiêu đề nói rõ đang ghi cho ngày nào.
+        if let past = pastDay {
+          ToolbarItem(placement: .principal) {
+            VStack(spacing: 0) {
+              Text(String(localized: "logMeal.title")).font(DS.TextStyle.headline)
+              Text(verbatim: past)
+                .font(DS.TextStyle.caption)
+                .foregroundStyle(MascotRoomView.signalColor(.meal))
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
+          }
         }
       }
     }
