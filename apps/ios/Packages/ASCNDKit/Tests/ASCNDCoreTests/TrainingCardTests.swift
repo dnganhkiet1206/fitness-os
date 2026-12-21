@@ -75,10 +75,20 @@ struct TrainingCardGoldenTests {
     }
   }
 
+  /// Buổi của NGÀY mai trở đi chưa xảy ra (21/12): RN đếm cả buổi tương lai vào mọi cửa sổ và lấy
+  /// nó làm buổi gần nhất (tuổi 0); app loại nó. Ca golden có buổi tương lai kiểm luật mới thay vì
+  /// số RN; 151 ca còn lại vẫn so RN từng số.
+  static func isFutureDay(_ row: JSONValue?, now: EpochMillis) -> Bool {
+    guard let row else { return false }
+    let ms = DailyLog.millis(row["date_time"])
+    guard ms.isFinite else { return false }
+    return LocalDate(EpochMillis(Int64(ms)), in: la) > LocalDate(now, in: la)
+  }
+
   @Test func cardMatchesRN() throws {
     let cases = Self.array(try Self.golden()["cards"])
     #expect(cases.count == 240)
-    var empty = 0, stale = 0, judged = 0, flat = 0
+    var empty = 0, stale = 0, judged = 0, flat = 0, future = 0
     for c in cases {
       let i = c["input"]
       let now = try Self.at(i?["now"])
@@ -96,6 +106,29 @@ struct TrainingCardGoldenTests {
         acwr: i?["acwr"]?.doubleValue, latest: i?["latest"], rows: measuredRows, goal: goal, now: now,
         in: Self.la)
       let o = try #require(c["out"])
+      if Self.isFutureDay(i?["latest"], now: now)
+        || Self.array(i?["rows"]).contains(where: { Self.isFutureDay($0, now: now) })
+      {
+        future += 1
+        // Buổi thật mới nhất: latest nếu không tương lai, không thì hàng thật mới nhất.
+        let realRows = measuredRows.filter { !Self.isFutureDay($0, now: now) }
+        let expectedLatest =
+          Self.isFutureDay(i?["latest"], now: now)
+          ? realRows.max { DailyLog.millis($0["date_time"]) < DailyLog.millis($1["date_time"]) }
+          : i?["latest"]
+        if expectedLatest == nil || expectedLatest == .null {
+          #expect(card == nil, "chỉ có buổi tương lai thì chưa có thẻ")
+        } else {
+          #expect(card != nil, "buổi tương lai không được ẩn thẻ của buổi thật")
+          #expect(
+            card?.latest.age == TrainingCard.daysSince(expectedLatest?["date_time"], now: now, in: Self.la),
+            "tuổi buổi gần nhất là của buổi thật")
+          if let rnWeek = o["weekSessions"]?.doubleValue {
+            #expect(Double(card?.weekSessions ?? .max) <= rnWeek, "buổi tương lai không vào tuần")
+          }
+        }
+        continue
+      }
       if o["empty"] == .bool(true) {
         #expect(card == nil, "\(i?["now"] as Any)")
         empty += 1
@@ -156,6 +189,7 @@ struct TrainingCardGoldenTests {
     }
     // Golden phủ đủ các nhánh của thẻ.
     #expect(empty > 10 && stale > 10 && judged > 10 && flat > 5)
+    #expect(future > 50, "golden phải còn phủ ca buổi tương lai: \(future)")
   }
 }
 
@@ -195,7 +229,12 @@ struct TrainingCardBookTests {
     #expect(q.history.order == RowQuery.Order(column: "date_time", ascending: false))
     #expect(q.history.limit == nil)
     #expect(q.latest.limit == 1)
-    #expect(q.latest.filters == [.eq("user_id", .string("u1"))])
+    // Trước nửa đêm mai giờ LA (2026-10-14 00:00 PDT = 07:00Z): buổi tương lai không thắng "gần nhất".
+    #expect(
+      q.latest.filters == [
+        .eq("user_id", .string("u1")), .lt("date_time", .string("2026-10-14T07:00:00.000Z")),
+      ])
+    #expect(q.history.filters.contains(.lt("date_time", .string("2026-10-14T07:00:00.000Z"))))
   }
 
   @Test func noSessionYetIsAStateNotAnAbsence() async {

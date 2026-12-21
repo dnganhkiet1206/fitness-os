@@ -48,6 +48,14 @@ struct WeeklyReviewGoldenTests {
     }
   }
 
+  /// Ca golden có hai hàng ngủ dậy cùng một ngày (giấc chính 8h + giấc ngắn 1.5h): RN tính trung
+  /// bình theo HÀNG (5.99h); app tính theo NGÀY, giấc chính mỗi ngày (21/12) → 7.1125h, thẻ "7.1h",
+  /// và hết lời "thiếu ngủ" (7.1125h không còn dưới mục tiêu − 1h ở cả hai mục tiêu 7.5/8h).
+  static func sleepPerDay(_ c: JSONValue) -> Bool {
+    let wakes = array(c["input"]?["sleepLogs"]).compactMap { $0["waketime"]?.stringValue }
+    return Set(wakes).count != wakes.count
+  }
+
   @Test func numbersMatchRN() throws {
     let cases = Self.array(try Self.golden()["cases"])
     #expect(cases.count == 23)
@@ -61,7 +69,11 @@ struct WeeklyReviewGoldenTests {
       #expect(Self.close(s.avgProtein, o["avgProtein"]?.doubleValue), "\(name) protein")
       #expect(s.proteinDays == o["proteinDays"]?.doubleValue.map { Int($0) }, "\(name)")
       #expect(Self.close(s.avgWaterMl, o["avgWaterMl"]?.doubleValue), "\(name) water")
-      #expect(Self.close(s.avgSleepHours, o["avgSleepH"]?.doubleValue), "\(name) sleep")
+      if Self.sleepPerDay(c) {
+        #expect(Self.close(s.avgSleepHours, 7.1125), "\(name) sleep theo ngày")
+      } else {
+        #expect(Self.close(s.avgSleepHours, o["avgSleepH"]?.doubleValue), "\(name) sleep")
+      }
       #expect(Self.close(s.totalVolume, o["totalVolume"]?.doubleValue), "\(name) volume")
       #expect(s.workoutCount == o["workoutCount"]?.doubleValue.map { Int($0) }, "\(name)")
       #expect(s.supplementAdherence == o["suppAdherence"]?.doubleValue.map { Int($0) }, "\(name) supp")
@@ -115,7 +127,12 @@ struct WeeklyReviewGoldenTests {
       }
       check(s.cards.kcal, o["kcal"], "kcal")
       check(s.cards.protein, o["protein"], "protein")
-      check(s.cards.sleep, o["sleep"], "sleep")
+      if Self.sleepPerDay(c) {
+        #expect(s.cards.sleep.value == "7.1h", "\(name) sleep card theo ngày")
+        #expect(s.cards.sleep.sub == o["sleep"]?["sub"]?.stringValue, "\(name) sleep sub")
+      } else {
+        check(s.cards.sleep, o["sleep"], "sleep")
+      }
       check(s.cards.volume, o["volume"], sub: false, "volume")
       #expect(s.cards.sessions == o["volume"]?["sessions"]?.doubleValue.map { Int($0) }, "\(name)")
       if Self.loadOnly(c) {
@@ -168,8 +185,12 @@ struct WeeklyReviewGoldenTests {
       let s = try Self.summary(c)
       let rest = s.recommendations.filter { !$0.id.hasPrefix("acwr") }
       // Ca chỉ có tải tập: RN khen "khả năng tập cao" từ điểm tạm — app thì không.
-      let rn = Self.array(c["out"]?["recommendations"]).filter {
+      // Ca ngủ trùng ngày: trung bình theo ngày (7.1h) đổi lời thiếu ngủ như ghi ở `sleepPerDay`.
+      var rn = Self.array(c["out"]?["recommendations"]).filter {
         !(Self.loadOnly(c) && ["highCapacity", "overloadCapacity"].contains($0["id"]?.stringValue ?? ""))
+      }
+      if Self.sleepPerDay(c) {
+        rn.removeAll { $0["id"]?.stringValue == "sleepDebt" }
       }
       #expect(rest.map(\.id) == rn.map { $0["id"]?.stringValue ?? "" }, "\(name)")
       #expect(rest.map(\.kind.rawValue) == rn.map { $0["kind"]?.stringValue ?? "" }, "\(name)")

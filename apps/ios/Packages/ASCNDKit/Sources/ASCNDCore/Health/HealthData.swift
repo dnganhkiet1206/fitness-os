@@ -200,6 +200,16 @@ public enum HealthData {
     public let externalId: String?
   }
 
+  /// A HealthKit value rounded to `Int`, or `nil` when it is not finite or outside `Int` range. HealthKit
+  /// quantities are `Double`s from other apps: a `NaN` / infinite / absurd value must drop that reading,
+  /// never trap the sync or be clamped into a plausible-looking number.
+  ///
+  /// Số HealthKit không hữu hạn / ngoài tầm `Int` thì bỏ mẫu ấy — không sập đồng bộ, không kẹp thành số hợp lý.
+  static func roundedInt(_ v: Double) -> Int? {
+    guard v.isFinite else { return nil }
+    return Int(exactly: JS.round(v))
+  }
+
   /// SpO₂ HealthKit trả dạng phân số (0.97) hoặc phần trăm (97) tuỳ nguồn.
   public static func asPercent(_ v: Double) -> Int? {
     if v > 1 && v <= 100 { return Int(JS.round(v)) }
@@ -221,10 +231,10 @@ public enum HealthData {
         externalId: r.uuid.isEmpty ? nil : "hk:\(r.uuid)")
     }
     var out: [Biometrics] = []
-    if let r = hr { out.append(row(r, hr: Int(JS.round(r.value)))) }
-    if let r = hrv { out.append(row(r, hrv: Int(JS.round(r.value)))) }
+    if let r = hr, let v = roundedInt(r.value) { out.append(row(r, hr: v)) }
+    if let r = hrv, let v = roundedInt(r.value) { out.append(row(r, hrv: v)) }
     if let r = spo2, let v = asPercent(r.value) { out.append(row(r, spo2: v)) }
-    if let r = resp { out.append(row(r, resp: Int(JS.round(r.value)))) }
+    if let r = resp, let v = roundedInt(r.value) { out.append(row(r, resp: v)) }
     // Không có uuid thì không upsert an toàn được (khoá `user_id,external_id`): bỏ, không đoán.
     return out.filter { $0.externalId != nil }
   }
@@ -245,8 +255,7 @@ public enum HealthData {
     func add(_ readings: [Reading], hr isHr: Bool) {
       for r in readings where !r.uuid.isEmpty && r.value.isFinite && r.value > 0 {
         guard seen.insert(r.uuid).inserted else { continue }
-        let v = Int(JS.round(r.value))
-        guard v > 0 else { continue }
+        guard let v = roundedInt(r.value), v > 0 else { continue }
         out.append(
           Biometrics(
             hrBpm: isHr ? v : nil, hrvSdnnMs: isHr ? nil : v, spo2Pct: nil, respRateRpm: nil,
@@ -266,8 +275,8 @@ public enum HealthData {
     guard var newest = readings.first else { return nil }
     for r in readings.dropFirst() where r.at > newest.at { newest = r }
     return Biometrics(
-      hrBpm: hr.map { Int(JS.round($0.value)) }, hrvSdnnMs: hrv.map { Int(JS.round($0.value)) },
-      spo2Pct: spo2.flatMap { asPercent($0.value) }, respRateRpm: resp.map { Int(JS.round($0.value)) },
+      hrBpm: hr.flatMap { roundedInt($0.value) }, hrvSdnnMs: hrv.flatMap { roundedInt($0.value) },
+      spo2Pct: spo2.flatMap { asPercent($0.value) }, respRateRpm: resp.flatMap { roundedInt($0.value) },
       dateTime: WorkoutSessionRecord.iso8601(newest.at), externalId: newest.uuid.isEmpty ? nil : "hk:\(newest.uuid)")
   }
 
@@ -302,11 +311,12 @@ public enum HealthData {
   public static func workouts(_ samples: [WorkoutSample]) -> [Workout] {
     samples
       .filter { !($0.externalUUID?.hasPrefix("ascnd:") ?? false) }
-      .map {
-        Workout(
-          externalId: "hk:\($0.uuid)", dateTime: WorkoutSessionRecord.iso8601($0.start),
-          minutes: Int(JS.round(($0.durationSec ?? 0) / 60)), kcal: $0.kcal.map { Int(JS.round($0)) },
-          activityType: $0.activityType)
+      .compactMap { sample -> Workout? in
+        guard let minutes = roundedInt((sample.durationSec ?? 0) / 60) else { return nil }
+        return Workout(
+          externalId: "hk:\(sample.uuid)", dateTime: WorkoutSessionRecord.iso8601(sample.start),
+          minutes: minutes, kcal: sample.kcal.flatMap { roundedInt($0) },
+          activityType: sample.activityType)
       }
       .filter { $0.minutes >= 5 }
   }
@@ -348,7 +358,7 @@ public enum HealthData {
   // MARK: - Tổng hôm nay, bước theo ngày, ngày bị chạm
 
   /// Tổng hôm nay (`todayTotal`): làm tròn; không có số → `nil`.
-  public static func total(_ sum: Double?) -> Int? { sum.map { Int(JS.round($0)) } }
+  public static func total(_ sum: Double?) -> Int? { sum.flatMap { roundedInt($0) } }
 
   public struct StepBucket: Sendable, Hashable {
     public let start: EpochMillis
@@ -364,15 +374,20 @@ public enum HealthData {
   public static func dailySteps(_ buckets: [StepBucket], today: LocalDate, in tz: TimeZone) -> [(date: LocalDate, steps: Int)] {
     var out: [LocalDate: Int] = [:]
     for b in buckets {
-      guard let q = b.sum, q.isFinite else { continue }
+      guard let q = b.sum, let steps = roundedInt(q) else { continue }
       let date = LocalDate(b.start, in: tz)
       if date >= today { continue }
-      out[date] = Int(JS.round(q))
+      out[date] = steps
     }
     return out.keys.sorted().map { ($0, out[$0]!) }
   }
 
-  /// `touchedDays`: ngày `daily_logs` phải dựng lại sau một lượt đồng bộ.
+  /// Days whose `daily_logs` row must be rebuilt after a sync: each reading's real day, plus today
+  /// whenever anything was touched — an older reading still enters today's 7/28-day windows, so
+  /// rebuilding only its own day leaves today's score stale. Rebuilding today is idempotent.
+  ///
+  /// `touchedDays`: ngày thật của từng mẫu, cộng hôm nay khi có ngày bị chạm — mẫu cũ vẫn vào cửa sổ
+  /// 7/28 ngày của hôm nay, dựng lại chỉ ngày của mẫu thì điểm hôm nay cũ. Dựng lại hôm nay là idempotent.
   public static func touchedDays(
     bio: [Biometrics], sleep: Sleep?, workouts: [Workout], today: LocalDate, in tz: TimeZone,
     sleepHistory: [Sleep] = []
@@ -386,6 +401,7 @@ public enum HealthData {
     for w in workouts {
       if let t = EpochMillis(iso8601: w.dateTime) { days.insert(LocalDate(t, in: tz)) }
     }
+    if !days.isEmpty { days.insert(today) }
     return days.sorted()
   }
 

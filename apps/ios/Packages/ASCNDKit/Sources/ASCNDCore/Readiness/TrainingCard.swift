@@ -86,15 +86,17 @@ public enum TrainingCard {
   }
 
   /// `weeklyVolumes`: `weeks` tuần gần nhất, CŨ trước. Tuần k phủ
-  /// `[daysAgo(7(k+1)), daysAgo(7k))`; tuần mới nhất KHÔNG có cận trên — buổi
-  /// ghi tay đóng dấu trưa địa phương có thể nằm vài giờ ở tương lai, và truy
-  /// vấn 7 ngày (chỉ `gte`) vẫn tính nó.
+  /// `[daysAgo(7(k+1)), daysAgo(7k))`; tuần mới nhất không có cận trên TRONG
+  /// hôm nay — buổi ghi tay đóng dấu trưa địa phương có thể nằm vài giờ ở
+  /// tương lai. Buổi của NGÀY mai trở đi thì không tính: nó chưa xảy ra, và
+  /// `strengthDaysIn` cũng bỏ ngày tương lai — một buổi, một luật.
   public static func weeklyVolumes(_ rows: [JSONValue], weeks: Int, now: EpochMillis, in tz: TimeZone) -> [WeekBucket] {
     let edge = (0...weeks).map { Double(daysAgo(7 * $0, from: now, in: tz).millis) }
+    let endOfToday = Double(DailyLog.midnight(LocalDate(now, in: tz).adding(days: 1), tz).millis)
     var out = Array(repeating: WeekBucket(volume: 0, sessions: 0), count: weeks)
     for row in rows {
       let t = DailyLog.millis(row["date_time"])
-      if t.isNaN || t < edge[weeks] { continue }
+      if t.isNaN || t < edge[weeks] || t >= endOfToday { continue }
       for k in 0..<weeks {
         let inBucket = k == 0 ? t >= edge[1] : t >= edge[k + 1] && t < edge[k]
         if inBucket {
@@ -244,7 +246,22 @@ public enum TrainingCard {
   public static func card(
     acwr: Double?, latest: JSONValue?, rows: [JSONValue], goal: Goal, now: EpochMillis, in tz: TimeZone
   ) -> Card? {
-    guard let latest, latest != .null else { return nil }
+    guard var latest, latest != .null else { return nil }
+    // A session dated after today has not happened: it must not enter the 7/28/56-day windows, and a
+    // future-dated "latest" must not pose as today's session (age 0). Sessions later TODAY stay —
+    // manual logs are stamped at local noon. The reads below already exclude future days; this keeps
+    // the pure function honest for any caller.
+    // Buổi ngày mai trở đi chưa xảy ra: không vào cửa sổ, không giả làm buổi hôm nay. Buổi trưa hôm
+    // nay (ghi tay) vẫn tính.
+    let endOfToday = Double(DailyLog.midnight(LocalDate(now, in: tz).adding(days: 1), tz).millis)
+    let rows = rows.filter { DailyLog.millis($0["date_time"]) < endOfToday }
+    // A future-dated latest falls back to the newest real session in `rows` instead of hiding the
+    // card; with no real session at all there is no card.
+    if DailyLog.millis(latest["date_time"]) >= endOfToday {
+      guard let real = rows.max(by: { DailyLog.millis($0["date_time"]) < DailyLog.millis($1["date_time"]) })
+      else { return nil }
+      latest = real
+    }
     func within(_ days: Int) -> [JSONValue] {
       if days == spanDays { return rows }
       let cut = Double(daysAgo(days, from: now, in: tz).millis)
@@ -308,12 +325,18 @@ public enum TrainingCard {
   public static func reads(userId: String, now: EpochMillis, in tz: TimeZone) -> (history: RowQuery, latest: RowQuery) {
     let me = RowQuery.Filter.eq("user_id", .string(userId))
     let since = WorkoutSessionRecord.iso8601(daysAgo(spanDays, from: now, in: tz))
+    // Before tomorrow local midnight: a future-dated session is not history yet, and must not win
+    // "latest" over the real most recent session.
+    let beforeTomorrow = DailyLog.dayRange(LocalDate(now, in: tz), in: tz).end
     let newest = RowQuery.Order(column: "date_time", ascending: false)
     return (
       RowQuery(
-        table: "workout_sessions", columns: historyColumns, filters: [me, .gte("date_time", .string(since))],
+        table: "workout_sessions", columns: historyColumns,
+        filters: [me, .gte("date_time", .string(since)), .lt("date_time", .string(beforeTomorrow))],
         order: newest),
-      RowQuery(table: "workout_sessions", columns: historyColumns, filters: [me], order: newest, limit: 1)
+      RowQuery(
+        table: "workout_sessions", columns: historyColumns,
+        filters: [me, .lt("date_time", .string(beforeTomorrow))], order: newest, limit: 1)
     )
   }
 }

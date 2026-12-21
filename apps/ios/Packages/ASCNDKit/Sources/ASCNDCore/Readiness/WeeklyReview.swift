@@ -195,7 +195,19 @@ public enum WeeklyReview {
     let kcal = metricMean(averaged, "kcal")
     let protein = metricMean(averaged, "protein_g")
     let water = metricMean(averaged, "water_ml")
-    let avgSleepMin = avg(averagedSleep.map(DailyLog.asleepMinutes))
+    // Sleep is averaged per DAY (the main sleep of each wake day, as `DailyLog.sleepDebt`), not per
+    // row: a nap or a second source's row for the same night is not another night, and counting it
+    // as one drags the week's average toward the nap.
+    // Ngủ tính theo NGÀY (giấc chính của ngày thức dậy), không theo hàng: giấc trưa / hàng nguồn thứ
+    // hai của cùng một đêm không phải một đêm nữa.
+    var sleepByDay: [String: [JSONValue]] = [:]
+    for row in averagedSleep { sleepByDay[DailyLog.localDay(row["waketime"], tz), default: []].append(row) }
+    let mainSleepMin = sleepByDay.values.compactMap { rows -> Double? in
+      guard let night = DailyLog.mainSleep(rows) else { return nil }
+      let minutes = DailyLog.asleepMinutes(night)
+      return minutes.isFinite && minutes > 0 ? minutes : nil
+    }
+    let avgSleepMin = avg(mainSleepMin)
     let avgSleepH = avgSleepMin / 60
     let totalVolume = logs.reduce(0.0) { $0 + orZero(JS.number($1["volume_load"])) }
     let workoutCount = input.workouts.count
@@ -205,7 +217,7 @@ public enum WeeklyReview {
     let suppRatio = JS.round(
       suppDays.reduce(0.0) { $0 + JS.number(or0($1["supplement_taken"])) }
         / suppDays.reduce(0.0) { $0 + JS.number(or0($1["supplement_planned"])) } * 100)
-    let supp: Int? = suppDays.isEmpty || !suppRatio.isFinite ? nil : Int(suppRatio)
+    let supp: Int? = suppDays.isEmpty ? nil : Int(exactly: suppRatio)
 
     // Trung bình tuần chỉ tính ngày có chiều phục hồi (19/10): ngày chỉ có tải
     // tập là "chưa đủ dữ liệu để chấm" ở mọi màn, không trộn vào trung bình.
@@ -235,7 +247,7 @@ public enum WeeklyReview {
       let date = weekStart.adding(days: i)
       let key = date.description
       let log = logs.first { $0["date"]?.stringValue == key }
-      let sleep = input.sleepLogs.first { DailyLog.localDay($0["waketime"], tz) == key }
+      let sleep = DailyLog.mainSleep(input.sleepLogs.filter { DailyLog.localDay($0["waketime"], tz) == key })
       let sleepMin = sleep.map(DailyLog.asleepMinutes) ?? 0
       return Day(
         date: date, kcal: orZero(JS.number(log?["kcal"])), protein: orZero(JS.number(log?["protein_g"])),
@@ -271,7 +283,8 @@ public enum WeeklyReview {
     }
 
     func delta(_ curr: Double, _ prev: Double) -> Int? {
-      JS.truthy(prev) ? Int(JS.round((curr - prev) / prev * 100)) : nil
+      // A corrupt ratio outside `Int` range hides the delta instead of trapping the screen.
+      JS.truthy(prev) ? Int(exactly: JS.round((curr - prev) / prev * 100)) : nil
     }
     let waterTargetRaw = JS.number(profile?["water_target_ml"])
     let waterTarget = JS.truthy(waterTargetRaw) ? waterTargetRaw : 2500
