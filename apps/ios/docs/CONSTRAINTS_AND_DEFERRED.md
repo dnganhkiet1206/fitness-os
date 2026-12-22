@@ -1654,6 +1654,7 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
   - **Sửa lần cân cũ:** chạm một dòng ở "Các lần cân" để sửa số của ngày ấy (trước đây cân nhầm hôm trước là không sửa được). Chưa có xoá: ngày trống sẽ được Apple Health điền lại, nên sửa số là đủ.
   - **Thực phẩm bổ sung:** vuốt hoặc giữ lâu một mục có thêm "Sửa" (trước đây gõ sai chỉ có cách xoá, mất luôn lịch sử đã uống). Chỉ khi có mạng, như thêm và xoá.
   - **VoiceOver:** các ô có chữ gợi ý (thực phẩm, tự nhập món, tên kế hoạch, lượng nước) nay đọc tên ô; biểu đồ Bước chân và Giấc ngủ đọc kèm thứ.
+  - **Nhật ký bữa ăn:** chấm "đã ghi" của dải ngày đọc đủ 30 ngày (trước chỉ bảy ngày, nên tuần cũ trông như chưa ghi); ngày ngoài 30 ngày mờ và không chạm được.
   - **Ảnh tiến trình:** đường dẫn ảnh chỉ sống một giờ; quá hạn thì ký lại thay vì để ô xám, có Thử lại ở màn chi tiết, ảnh không ghi ra đĩa.
   - **Sửa hồ sơ:** mục tiêu gõ nhầm (22.000 kcal, 80 giờ ngủ, 25 lít nước) báo cận dưới ô và khoá Lưu. Cận chỉ ở app, server chưa chặn.
   - **Giờ:** viết theo thói quen của máy (10:30 PM ở bản tiếng Anh), theo giờ 24 khi iPhone đặt giờ 24.

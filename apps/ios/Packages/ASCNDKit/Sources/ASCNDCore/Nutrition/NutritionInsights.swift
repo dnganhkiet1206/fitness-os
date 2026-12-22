@@ -103,12 +103,14 @@ public enum NutritionInsights {
     case fiberLow(avg: Int, target: Int)
   }
 
-  /// `daily_logs` của 7 ngày địa phương tới hôm nay.
-  public static func query(userId: String, today: LocalDate) -> RowQuery {
+  /// `daily_logs` from `back` days ago through today: 7 by default, longer for the diary's day strip.
+  ///
+  /// `daily_logs` của `back` ngày địa phương tới hôm nay (7; dải ngày của Nhật ký cần cả 30 ngày, 22/12).
+  public static func query(userId: String, today: LocalDate, back: Int = AverageWindow.length) -> RowQuery {
     RowQuery(
       table: "daily_logs", columns: "date, kcal, protein_g, carbs_g, fat_g, fiber_g",
       // Từ ngày đầu của `AverageWindow` (hôm nay − 7): biểu đồ bảy cột tới hôm nay + khung TB.
-      filters: [.eq("user_id", .string(userId)), .gte("date", .string(AverageWindow.first(before: today).description))],
+      filters: [.eq("user_id", .string(userId)), .gte("date", .string(today.adding(days: -back).description))],
       order: RowQuery.Order(column: "date", ascending: true))
   }
 
@@ -207,9 +209,16 @@ public final class NutritionInsightsBook {
   @ObservationIgnored private let timeZone: TimeZone
   @ObservationIgnored private var closed = false
 
-  public init(userId: String, store: any RowStore, clock: any WallClock = SystemWallClock(), timeZone: TimeZone = .autoupdatingCurrent) {
+  /// Đọc lùi bao nhiêu ngày.
+  @ObservationIgnored private let back: Int
+
+  public init(
+    userId: String, store: any RowStore, back: Int = AverageWindow.length, clock: any WallClock = SystemWallClock(),
+    timeZone: TimeZone = .autoupdatingCurrent
+  ) {
     self.userId = userId
     self.store = store
+    self.back = back
     self.clock = clock
     self.timeZone = timeZone
   }
@@ -229,7 +238,7 @@ public final class NutritionInsightsBook {
   /// Đọc lại. Hỏng khi đã có số thì giữ số.
   public func load() async {
     guard !closed else { return }
-    let q = NutritionInsights.query(userId: userId, today: LocalDate(clock.nowMillis(), in: timeZone))
+    let q = NutritionInsights.query(userId: userId, today: LocalDate(clock.nowMillis(), in: timeZone), back: back)
     let store = self.store
     do {
       let rows = try await store.select(q)

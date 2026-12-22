@@ -603,7 +603,7 @@ struct DiaryDayScreen: View {
     .navigationBarTitleDisplayMode(.inline)
     .task {
       if book == nil { book = services.makeMealDiary(userId: userId, date: date) }
-      if week == nil { week = services.makeNutritionInsights(userId: userId) }
+      if week == nil { week = services.makeNutritionInsights(userId: userId, back: MealHistory.windowDays) }
     }
     .onDisappear {
       book?.close()

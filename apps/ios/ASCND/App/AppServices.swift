@@ -1573,9 +1573,9 @@ final class AppServices {
     return NutritionTodayBook(userId: userId, store: rows, pending: outbox)
   }
 
-  func makeNutritionInsights(userId: String) -> NutritionInsightsBook? {
+  func makeNutritionInsights(userId: String, back: Int = AverageWindow.length) -> NutritionInsightsBook? {
     guard let rows else { return nil }
-    return NutritionInsightsBook(userId: userId, store: rows)
+    return NutritionInsightsBook(userId: userId, store: rows, back: back)
   }
 
   /// Kế hoạch ăn (#527 Phase 3 · 3.4): danh sách + tạo, chỉ khi có mạng.
