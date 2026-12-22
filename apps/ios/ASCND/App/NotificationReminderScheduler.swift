@@ -26,7 +26,7 @@ struct NotificationReminderScheduler: ReminderScheduler {
 
   func replaceAll(_ items: [ScheduledReminder]) async -> ScheduleOutcome {
     let center = UNUserNotificationCenter.current()
-    center.removeAllPendingNotificationRequests()
+    await Self.clear(center)
     let calendar = Calendar.current
     var scheduled = 0
     for (i, item) in items.enumerated() {
@@ -49,7 +49,14 @@ struct NotificationReminderScheduler: ReminderScheduler {
   }
 
   func cancelAll() async {
-    UNUserNotificationCenter.current().removeAllPendingNotificationRequests()
+    await Self.clear(UNUserNotificationCenter.current())
+  }
+
+  /// Bỏ mọi yêu cầu đang chờ, trừ lời báo hết giờ nghỉ: lịch nhắc được đặt lại nhiều lần trong ngày, kể cả giữa buổi
+  /// tập, và không được làm mất tiếng báo của quãng nghỉ đang chạy.
+  private static func clear(_ center: UNUserNotificationCenter) async {
+    let ids = await center.pendingNotificationRequests().map(\.identifier).filter { $0 != RestEndNotifier.id }
+    center.removePendingNotificationRequests(withIdentifiers: ids)
   }
 
   private static func granted(_ status: UNAuthorizationStatus) -> Bool {
@@ -94,6 +101,8 @@ final class ReminderPresenter: NSObject, UNUserNotificationCenterDelegate {
   /// Lời nhắc được chạm (khoá) — `ReminderCenter.noteOpened` (#800).
   /// Tĩnh: hàm đại biểu không bắt `self` (không Sendable) vào `MainActor.run`.
   @MainActor static var onOpened: ((ReminderKey) -> Void)?
+  /// Chạm lời nhắc nào thì tới màn ghi của nó (22/12; trước chỉ mở app). Cùng hộp thư với link `ascnd://`.
+  @MainActor static var open: ((DeepLink.Target) -> Void)?
   /// "Ghi như mọi khi" — AppServices gắn; trả tên món + kcal đã ghi, `nil` nếu không ghi được.
   /// Gắn một lần lúc app dựng dịch vụ, trước khi thông báo nào được bấm.
   nonisolated(unsafe) var logUsualMeal: (@Sendable () async -> (names: String, kcal: Int)?)?
@@ -103,7 +112,8 @@ final class ReminderPresenter: NSObject, UNUserNotificationCenterDelegate {
   func userNotificationCenter(
     _ center: UNUserNotificationCenter, willPresent notification: UNNotification
   ) async -> UNNotificationPresentationOptions {
-    [.banner, .list, .sound]
+    // App đang mở: màn nghỉ đã rung và báo "lượt mình", không báo hai lần.
+    notification.request.identifier == RestEndNotifier.id ? [] : [.banner, .list, .sound]
   }
 
   /// Chạm một thông báo (đợt 2): đo `notification_opened` theo khoá (`ascnd-reminder-<i>-<khoá>`).
@@ -131,7 +141,10 @@ final class ReminderPresenter: NSObject, UNUserNotificationCenterDelegate {
     let key = id.split(separator: "-").last.map(String.init) ?? "unknown"
     await MainActor.run {
       Telemetry.capture(.notificationOpened, ["key": key])
-      if let k = ReminderKey(rawValue: key) { Self.onOpened?(k) }
+      if let k = ReminderKey(rawValue: key) {
+        Self.onOpened?(k)
+        if let target = k.opens { Self.open?(target) }
+      }
     }
   }
 }

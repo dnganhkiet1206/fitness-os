@@ -24,6 +24,7 @@ struct RemindersView: View {
   @Environment(AppServices.self) private var services
   @State private var profile: Profile?
   @State private var workoutHour: Double?
+  @AppStorage(RestEndNotifier.prefKey) private var restAlert = true
 
   private var center: ReminderCenter { services.reminders }
 
@@ -123,6 +124,12 @@ struct RemindersView: View {
             subtitle: String(localized: "reminders.koaTraining.desc"),
             systemImage: "dumbbell.fill", color: DS.Color.metricRose)
         }
+        Toggle(isOn: $restAlert) {
+          RowTitle(
+            title: String(localized: "reminders.restEnd.title"), subtitle: String(localized: "reminders.restEnd.desc"),
+            systemImage: "timer", color: DS.Color.metricRose)
+        }
+        .accessibilityIdentifier("reminders.restEnd")
       }
 
       ForEach(Self.timed, id: \.self) { key in

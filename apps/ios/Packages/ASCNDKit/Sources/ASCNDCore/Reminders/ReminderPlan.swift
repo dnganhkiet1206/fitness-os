@@ -29,6 +29,22 @@ public enum ReminderKey: String, Sendable, Hashable, Codable, CaseIterable {
   /// `TimedReminderKey`: mọi khoá trừ `water` (khoảng lặp) và `challengeClaim`
   /// (một lần theo hạn nhận).
   public static let timed: [ReminderKey] = [.supplements, .bedtime, .weighIn, .workout, .meal, .biometrics, .sleepLog]
+
+  /// Where a tap on this reminder leads: the screen that does what it asked for. `nil` just opens the app.
+  ///
+  /// Chạm lời nhắc thì tới đúng màn làm việc ấy. Nhắc tập tới Hôm nay, nơi có nút bắt đầu buổi.
+  public var opens: DeepLink.Target? {
+    switch self {
+    case .water: .screen(.water)
+    case .supplements: .screen(.supplements)
+    case .meal: .screen(.logMeal(date: nil, meal: nil))
+    case .weighIn: .screen(.logWeight)
+    case .biometrics: .screen(.logBiometrics)
+    case .sleepLog: .screen(.logSleep)
+    case .workout, .koaTraining: .tab(.today)
+    case .bedtime, .challengeClaim, .streak: nil
+    }
+  }
 }
 
 /// A time of day.

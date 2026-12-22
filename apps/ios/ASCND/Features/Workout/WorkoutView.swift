@@ -47,6 +47,7 @@ public struct WorkoutView: View {
   /// Dạng bảng (RN) thay cho "từng set một" — người dùng chọn ở menu ⋯, nhớ
   /// trên máy (#527, thiết kế lại 14/10).
   @AppStorage("ascnd.workout.tableLayout") private var tableLayout = false
+  @AppStorage("ascnd.workout.keepAwake") private var keepAwake = true
   /// Bài người dùng chạm ở "Các bài trong buổi" — set kế tiếp lấy từ bài ấy.
   @State private var pinned: String?
   /// Màn nghỉ có Koa đã thu nhỏ (xem cả buổi); quãng nghỉ sau lại mở to.
@@ -161,6 +162,10 @@ public struct WorkoutView: View {
       .onChange(of: scenePhase) { _, phase in
         if phase == .active, restTimer != nil { onSettleRest() }
       }
+      .modifier(
+        KeepAwake(
+          active: keepAwake && !isPreview && !controller.isLogged && scenePhase == .active,
+          token: [restTimer.map { Int($0.endsAt.millis) } ?? 0, controller.progress.done.values.count { $0 }]))
   }
 
   /// Ba thẻ số dưới Koa ở màn nghỉ: mức tạ (hay giây giữ), reps, so với lần trước (mức tạ tốt nhất buổi trước).
@@ -420,6 +425,9 @@ public struct WorkoutView: View {
                 } label: {
                   Label(String(localized: "ws.editList"), systemImage: "list.bullet.indent")
                 }
+              }
+              if !controller.isLogged {
+                Toggle(isOn: $keepAwake) { Label("ws.keepAwake", systemImage: "sun.max") }
               }
               if let onOpenHistory {
                 Button(action: onOpenHistory) {

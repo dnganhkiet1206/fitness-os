@@ -10,7 +10,7 @@ struct ASCNDApp: App {
   @State private var rest: RestTimerController
   @State private var services: AppServices
   /// Link `ascnd://` tới một màn, chờ phiên mở (#527 deep link lát 2).
-  @State private var links = DeepLinkInbox()
+  @State private var links: DeepLinkInbox
   /// Khoá Face ID (#527 mục 7) — cửa sổ riêng trên mọi sheet.
   @State private var lock = AppLockController()
   @State private var lockWindow = AppLockWindow()
@@ -20,7 +20,10 @@ struct ASCNDApp: App {
     let controller = RestTimerController(
       driver: ActivityKitRestDriver(),
       restored: store.load(),
-      persist: { timer, target in store.save(timer, target) })
+      persist: { timer, target in
+        store.save(timer, target)
+        RestEndNotifier.sync(timer, target)
+      })
     // RT-6: hết giờ tự nhiên → một rung "thành công", đúng một lần — trừ khi màn nghỉ của Koa
     // vừa rung đúng nhịp "LƯỢT MÌNH!" (KOA-T15: không rung đôi).
     controller.onRestFinished = { KoaHapticPlayer.restFinished() }
@@ -31,6 +34,9 @@ struct ASCNDApp: App {
     #if DEBUG
       UITestMode.applyScreenshotTheme()
     #endif
+    let links = DeepLinkInbox()
+    _links = State(initialValue: links)
+    ReminderPresenter.open = { links.receive($0) }
     let services = AppServices()
     // Ngôn ngữ theo iPhone (Kiệt 23/10), nhưng MỘT nguồn cho mọi chữ (25/10: thẻ Tuần
     // của Koa lẫn Việt / Anh trên máy Kiệt): `Text("khoá")` tra theo `\.locale` của app,
