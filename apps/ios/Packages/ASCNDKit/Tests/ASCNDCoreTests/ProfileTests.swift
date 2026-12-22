@@ -17,6 +17,21 @@ private let storedRow: JSONValue = .object([
 ])
 
 struct ProfileModelTests {
+  /// Câu báo cận nói theo đơn vị đang gõ, và gõ đúng hai đầu cận thì được nhận (22/12).
+  @Test func boundsSpeakTheTypedUnit() throws {
+    for (field, unit, lo, hi) in [
+      (ProfileEntry.Field.height, "cm", 100, 250), (.height, "in", 40, 98), (.weight, "kg", 20, 400), (.weight, "lbs", 45, 881),
+    ] {
+      let b = ProfileEntry.boundsText(field, unit: unit)
+      #expect(b.min == lo && b.max == hi && b.unit == unit)
+      let range = field == .height ? FitnessCalc.heightBounds : FitnessCalc.weightBounds
+      for end in [b.min, b.max] {
+        let metric = try #require(Double(ProfileEntry.metric(field, display: String(end), unit: unit)))
+        #expect(range.contains(metric), "\(end) \(unit)")
+      }
+    }
+  }
+
   /// Đọc khoan dung (số dạng chuỗi), cột null là nil — không có số bịa.
   @Test func rowDecodes() throws {
     let p = try #require(Profile(row: storedRow))

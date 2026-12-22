@@ -154,25 +154,26 @@ struct EditProfileView: View {
     Section {
       measure(
         .height, label: String(localized: "ep.height \(form.unitsHeight)"), text: $heightText,
-        unit: form.unitsHeight, invalid: form.height == .outOfRange)
+        unit: form.unitsHeight, invalid: form.height == .outOfRange, detail: feet)
       unitPicker(String(localized: "ep.heightUnit"), options: ["cm", "in"], selection: heightUnit)
       measure(
         .weight, label: String(localized: "ep.weight \(form.unitsWeight)"), text: $weightText,
         unit: form.unitsWeight, invalid: form.weight == .outOfRange)
       unitPicker(String(localized: "ep.weightUnit"), options: ["kg", "lbs"], selection: weightUnit)
     } footer: {
-      // Cận đo bằng cm / kg (đơn vị lưu), như RN `statMessage`.
-      VStack(alignment: .leading, spacing: 2) {
-        if form.height == .outOfRange { rangeError(FitnessCalc.heightBounds, unit: "cm") }
-        if form.weight == .outOfRange { rangeError(FitnessCalc.weightBounds, unit: "kg") }
-      }
+      // Cận nói theo đơn vị đang gõ (22/12).
+      if form.height == .outOfRange || form.weight == .outOfRange { VStack(alignment: .leading, spacing: 2) {
+        if form.height == .outOfRange { rangeError(.height, unit: form.unitsHeight) }
+        if form.weight == .outOfRange { rangeError(.weight, unit: form.unitsWeight) }
+      } }
     }
   }
 
   private func measure(
-    _ field: ProfileEntry.Field, label: String, text: Binding<String>, unit: String, invalid: Bool
+    _ field: ProfileEntry.Field, label: String, text: Binding<String>, unit: String, invalid: Bool,
+    detail: String? = nil
   ) -> some View {
-    LabeledContent(label) {
+    LabeledContent {
       TextField(
         label,
         text: Binding(
@@ -194,9 +195,24 @@ struct EditProfileView: View {
       .multilineTextAlignment(.trailing)
       .monospacedDigit()
       .foregroundStyle(invalid ? DS.Color.destructive.swiftUI : DS.Color.foreground.swiftUI)
-      .accessibilityLabel(Text(verbatim: label))
+      .accessibilityLabel(Text(verbatim: [label, detail].compactMap { $0 }.joined(separator: ", ")))
+    } label: {
+      // Ô đã mang nhãn này; để cả hai thì VoiceOver đọc hai lần.
+      VStack(alignment: .leading, spacing: 2) {
+        Text(verbatim: label)
+        if let detail {
+          Text(verbatim: detail).font(DS.TextStyle.footnote).foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        }
+      }
+      .accessibilityHidden(true)
     }
     .frame(minHeight: 44)
+  }
+
+  /// Chiều cao inch kèm "5'11\"" (22/12): không ai nhớ mình cao 71 inch.
+  private var feet: String? {
+    guard form.unitsHeight == "in", form.height != .outOfRange, let cm = Double(form.heightCm), cm > 0 else { return nil }
+    return OnboardingRuler.formatHeight(cm, unit: "in")
   }
 
   private func unitPicker(_ label: String, options: [String], selection: Binding<String>) -> some View {
@@ -207,9 +223,14 @@ struct EditProfileView: View {
     .accessibilityLabel(Text(verbatim: label))
   }
 
-  private func rangeError(_ bounds: ClosedRange<Double>, unit: String) -> some View {
-    Text(String(localized: "onboarding.outOfRange \(Int(bounds.lowerBound)) \(Int(bounds.upperBound)) \(unit)"))
+  private func rangeError(_ field: ProfileEntry.Field, unit: String) -> some View {
+    Text(verbatim: Self.outOfRange(field, unit: unit))
       .foregroundStyle(DS.Color.destructive.swiftUI)
+  }
+
+  static func outOfRange(_ field: ProfileEntry.Field, unit: String) -> String {
+    let b = ProfileEntry.boundsText(field, unit: unit)
+    return String(localized: "onboarding.outOfRange \(b.min) \(b.max) \(b.unit)")
   }
 
   /// Đổi đơn vị: cột hệ mét giữ nguyên, ô đổi tại chỗ.

@@ -185,7 +185,7 @@ struct DiaryView: View {
   static func dayLabel(_ d: LocalDate, today: LocalDate) -> String {
     if d == today { return String(localized: "diary.today") }
     if d == today.adding(days: -1) { return String(localized: "diary.yesterday") }
-    return d.calendarDate.formatted(Date.FormatStyle().weekday(.abbreviated).day().month(.abbreviated).locale(.app))
+    return d.dayMonth(weekday: true, today: today)
   }
 
   /// Dòng ngày đầy đủ khi dòng trên là một cái TÊN.

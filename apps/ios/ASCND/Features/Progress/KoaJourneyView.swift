@@ -307,7 +307,6 @@ struct KoaJourneyContent: View {
   }
 
   private func date(_ d: LocalDate) -> String {
-    let date = Calendar.current.date(from: DateComponents(year: d.year, month: d.month, day: d.day)) ?? .now
-    return date.formatted(.dateTime.day().month(.abbreviated).year().locale(locale))
+    d.calendarDate.formatted(.dateTime.day().month(.abbreviated).year().locale(locale))
   }
 }

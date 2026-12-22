@@ -188,7 +188,7 @@ public enum HomeWidgets {
 public struct KoaWidgetData: Codable, Sendable, Hashable {
   enum CodingKeys: String, CodingKey {
     case day, line, next, done, total, streak, nightLine, imageVersion, checks, nextQuest, waterTaps, short, level, gains
-    case weekDone, weekTarget, sleep, askUntil, calmLine, calmShort
+    case weekDone, weekTarget, sleep, askUntil, calmLine, calmShort, waterMl, waterTargetMl
   }
 
   public init(from decoder: any Decoder) throws {
@@ -213,6 +213,8 @@ public struct KoaWidgetData: Codable, Sendable, Hashable {
     askUntil = try c.decodeIfPresent(Int.self, forKey: .askUntil)
     calmLine = try c.decodeIfPresent(String.self, forKey: .calmLine)
     calmShort = try c.decodeIfPresent(String.self, forKey: .calmShort)
+    waterMl = try c.decodeIfPresent(Int.self, forKey: .waterMl)
+    waterTargetMl = try c.decodeIfPresent(Int.self, forKey: .waterTargetMl)
   }
 
   /// Ngày địa phương của dữ liệu (`YYYY-MM-DD`). Khác hôm nay → widget không nói
@@ -261,6 +263,12 @@ public struct KoaWidgetData: Codable, Sendable, Hashable {
   public var askUntil: Int?
   public var calmLine: String?
   public var calmShort: String?
+  /// Water logged so far and the day's goal, so a tap on the widget lights the water bar only when the goal is met.
+  /// `nil` = written by an older app version.
+  ///
+  /// Nước đã uống / mục tiêu (22/12): trước đó một ly đầu tiên đã làm widget báo xong việc nước.
+  public var waterMl: Int?
+  public var waterTargetMl: Int?
 
   public init(
     day: String, line: String, next: String?, done: Int, total: Int, streak: Int, nightLine: String, imageVersion: Int,
@@ -384,14 +392,20 @@ public struct WidgetDataStore: Sendable {
 
   public func koa() -> KoaWidgetData? { read(Self.koaKey) }
 
-  /// Nút nước trên widget vừa ghi một ly: ô Nước của widget sáng NGAY (lạc quan),
-  /// không chờ app dựng lại Hôm nay. Ngày khác / chưa có dữ liệu → để nguyên.
+  /// The widget's water button logged a glass: update the widget at once, without waiting for the app to rebuild
+  /// Today. The water bar lights and the day count moves only when the glass reaches the goal, as in the app.
+  ///
+  /// Nút nước trên widget vừa ghi một ly: sửa widget ngay. Vạch Nước chỉ sáng khi đủ mục tiêu, cùng luật với Hôm nay
+  /// (22/12: trước một ly đã báo xong). Ngày khác / chưa có dữ liệu → để nguyên.
   @discardableResult
-  public func markKoaWaterLogged(today: LocalDate) -> Bool {
+  public func markKoaWaterLogged(today: LocalDate, addedMl: Int) -> Bool {
     guard var d = koa(), d.day == today.description else { return false }
-    if d.checks.count == 4, d.checks[2] == "todo" {
-      d.checks[2] = "done"
-      d.done = min(d.done + 1, d.total)
+    if let had = d.waterMl, let target = d.waterTargetMl, target > 0 {
+      d.waterMl = had + addedMl
+      if had + addedMl >= target, d.checks.count == 4, d.checks[2] == "todo" {
+        d.checks[2] = "done"
+        d.done = min(d.done + 1, d.total)
+      }
     }
     d.waterTaps += 1
     writeKoa(d)

@@ -26,6 +26,19 @@ struct LogBiometricsView: View {
   @State private var message: String?
   @State private var confirming = 0
   @State private var prefilled = false
+  /// Số lúc mở form (đã điền sẵn), để biết người dùng có sửa gì chưa.
+  @State private var opened = Entry()
+
+  private struct Entry: Equatable {
+    var texts: [BiometricLog.Field: String] = [:]
+    var soreness: Int?
+    var ill = false
+  }
+
+  private var dirty: Bool {
+    logger?.done != true
+      && Entry(texts: texts.filter { !$0.value.isEmpty }, soreness: soreness, ill: ill) != opened
+  }
 
   private var canSave: Bool {
     guard let logger, !logger.submitting, !logger.done else { return false }
@@ -65,7 +78,7 @@ struct LogBiometricsView: View {
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
-          Button(String(localized: "common.cancel")) { dismiss() }
+          Button(String(localized: "common.cancel")) { UnsavedInput.close(dirty: dirty) { dismiss() } }
         }
       }
       .alert(
@@ -78,6 +91,7 @@ struct LogBiometricsView: View {
         Text(String(localized: "sleepLog.override.message \(confirming)"))
       }
     }
+    .keepsUnsaved(dirty)
     .task {
       guard logger == nil else { return }
       let l = makeLogger()
@@ -86,11 +100,14 @@ struct LogBiometricsView: View {
       // Điền MỘT lần, chỉ vào ô chưa gõ.
       guard !prefilled, let l else { return }
       prefilled = true
+      let untouched = !dirty
       // Lưu là thay hàng ghi tay của hôm nay: mở ra với đúng những gì đã ghi, muốn bỏ thì xoá ô.
       for (f, v) in BiometricLog.prefillManual(l.manualRow) where (texts[f] ?? "").isEmpty { texts[f] = v }
       for (f, v) in BiometricLog.prefill(l.healthRow) where (texts[f] ?? "").isEmpty { texts[f] = v }
       if soreness == nil { soreness = l.checkIn?.soreness.map { Int($0) } }
       if !ill { ill = l.checkIn?.ill == true }
+      // Gõ trước khi số cũ về thì vẫn tính là đã sửa.
+      if untouched { opened = Entry(texts: texts.filter { !$0.value.isEmpty }, soreness: soreness, ill: ill) }
     }
     .onDisappear { logger?.close() }
   }

@@ -4102,19 +4102,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Steps recorded on %1$lld of the last %2$lld days"
+            "value": "Steps recorded on %1$lld of %2$lld days through yesterday"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Có số bước %1$lld / %2$lld ngày gần nhất"
+            "value": "Có số bước %1$lld / %2$lld ngày, tính tới hôm qua"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pasos registrados %1$lld de los últimos %2$lld días"
+            "value": "Pasos registrados %1$lld de %2$lld días hasta ayer"
           }
         }
       }
@@ -4125,19 +4125,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Meals logged on %1$lld of the last %2$lld days"
+            "value": "Meals logged on %1$lld of %2$lld days through yesterday"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Có ghi bữa %1$lld / %2$lld ngày gần nhất"
+            "value": "Có ghi bữa %1$lld / %2$lld ngày, tính tới hôm qua"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Comidas registradas %1$lld de los últimos %2$lld días"
+            "value": "Comidas registradas %1$lld de %2$lld días hasta ayer"
           }
         }
       }
@@ -4148,19 +4148,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sleep recorded on %1$lld of the last %2$lld nights"
+            "value": "Sleep recorded on %1$lld of %2$lld nights through yesterday"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Có giấc ngủ %1$lld / %2$lld đêm gần nhất"
+            "value": "Có giấc ngủ %1$lld / %2$lld đêm, tính tới hôm qua"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sueño registrado %1$lld de las últimas %2$lld noches"
+            "value": "Sueño registrado %1$lld de %2$lld noches hasta ayer"
           }
         }
       }
@@ -4171,19 +4171,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Recovery measured on %1$lld of the last %2$lld days"
+            "value": "Recovery measured on %1$lld of %2$lld days through yesterday"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đo được phục hồi %1$lld / %2$lld ngày gần nhất"
+            "value": "Đo được phục hồi %1$lld / %2$lld ngày, tính tới hôm qua"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Recuperación medida %1$lld de los últimos %2$lld días"
+            "value": "Recuperación medida %1$lld de %2$lld días hasta ayer"
           }
         }
       }
@@ -6241,19 +6241,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Koa doesn't know your training days yet. Pick how many and Koa builds the sessions."
+            "value": "Koa doesn't know your training days yet. Pick your days and Koa builds a session for each."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Koa chưa biết bạn tập ngày nào. Chọn số buổi, Koa tạo sẵn buổi tập."
+            "value": "Koa chưa biết bạn tập ngày nào. Chọn ngày tập, Koa dựng buổi cho từng ngày."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Koa aún no conoce tus días. Elige cuántos y Koa crea las sesiones."
+            "value": "Koa aún no sabe qué días entrenas. Elige los días y Koa crea una sesión para cada uno."
           }
         }
       }
@@ -17792,19 +17792,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Not enough data yet. Any ONE of these gives you a score: one night of sleep logged, 7 days with resting-HR/HRV readings within 28 days, or workouts with effort (RPE) you reported spanning more than a week. Meals and calories are not part of this score."
+            "value": "Not enough data for today's score yet. Any ONE of these is enough: last night's sleep, 7 days with resting-HR/HRV readings within 28 days, or workouts with effort (RPE) you reported spanning more than a week. Meals and calories are not part of this score."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chưa đủ dữ liệu để tính điểm sẵn sàng. Chỉ cần MỘT trong ba: một đêm ngủ được ghi, 7 ngày có đo nhịp tim nghỉ/HRV trong 28 ngày, hoặc các buổi tập có mức gắng sức (RPE) bạn tự ghi trải dài hơn một tuần. Bữa ăn và calo không được tính vào điểm này."
+            "value": "Chưa đủ dữ liệu để tính điểm sẵn sàng hôm nay. Chỉ cần MỘT trong ba: giấc ngủ đêm qua, 7 ngày có đo nhịp tim nghỉ/HRV trong 28 ngày, hoặc các buổi tập có mức gắng sức (RPE) bạn tự ghi trải dài hơn một tuần. Bữa ăn và calo không được tính vào điểm này."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aún no hay datos suficientes. UNA de estas tres cosas te da una puntuación: una noche de sueño registrada, 7 días con lecturas de FC en reposo/HRV en 28 días, o entrenamientos con esfuerzo (RPE) que registraste durante más de una semana. Las comidas y las calorías no forman parte de esta puntuación."
+            "value": "Aún no hay datos para la puntuación de hoy. Basta con UNA de estas tres cosas: el sueño de anoche, 7 días con lecturas de FC en reposo/HRV en 28 días, o entrenamientos con esfuerzo (RPE) que registraste durante más de una semana. Las comidas y las calorías no forman parte de esta puntuación."
           }
         }
       }
@@ -99783,6 +99783,213 @@
           "stringUnit": {
             "state": "translated",
             "value": "No se pudo cargar esta parte. Todo lo que registraste está a salvo."
+          }
+        }
+      }
+    },
+    "smartgoals.disagree.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your log and your weight don't match"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Số ghi và cân nặng chưa khớp"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu registro y tu peso no encajan"
+          }
+        }
+      }
+    },
+    "smartgoals.disagree.body %@ %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You log %1$@ kcal a day on average. Going by your weigh-ins, if that log is complete, eating %2$@ kcal would change your weight by about %3$@ a week, outside your goal range."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bạn ghi trung bình %1$@ kcal mỗi ngày. Đối chiếu với các lần cân của bạn, nếu số ghi đã đủ thì ăn %2$@ kcal sẽ làm cân đổi khoảng %3$@ mỗi tuần, lệch dải mục tiêu."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Registras %1$@ kcal al día de media. Según tus pesajes, si el registro está completo, comer %2$@ kcal cambiaría tu peso unos %3$@ por semana, fuera de tu rango objetivo."
+          }
+        }
+      }
+    },
+    "smartgoals.disagree.next": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usually some meals weren't logged. If you logged everything, your current calorie target may no longer fit you."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thường là có bữa chưa ghi. Nếu bạn đã ghi đủ, mục tiêu calo hiện tại có thể không còn hợp."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo habitual es que falten comidas por registrar. Si lo registraste todo, puede que tu objetivo de calorías ya no te encaje."
+          }
+        }
+      }
+    },
+    "smartgoals.eat.review": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review logged meals"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xem lại các bữa đã ghi"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revisar las comidas registradas"
+          }
+        }
+      }
+    },
+    "ps.plan": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan week"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lên lịch"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planificar"
+          }
+        }
+      }
+    },
+    "wp.starter.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Let Koa plan your week"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koa lên lịch giúp bạn"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koa planifica tu semana"
+          }
+        }
+      }
+    },
+    "wp.starter.build": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create this plan"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tạo lịch này"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crear este plan"
+          }
+        }
+      }
+    },
+    "wp.starter.manual": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Or choose day by day"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoặc tự chọn từng ngày"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O elige día por día"
+          }
+        }
+      }
+    },
+    "manualLog.day": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Workout day"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ngày tập"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Día del entrenamiento"
           }
         }
       }

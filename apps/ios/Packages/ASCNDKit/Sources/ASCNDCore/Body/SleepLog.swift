@@ -517,8 +517,14 @@ public final class SleepLogger {
     if !online { return await enqueue(row) }
     submitting = true
     defer { if !closed { submitting = false } }
-    // Đọc hỏng → ghi như hàng mới (`if (error || !data) return null`).
-    let candidates = try? await store.select(SleepLog.replaceQuery(userId: userId, wake: span.wake, in: timeZone))
+    // Đọc hỏng: chưa biết có đêm nào thì ghi như hàng mới. Đã biết hôm nay CÓ một đêm thì không (22/12): hàng mới
+    // nằm cạnh hàng cũ, và giấc chính là giấc dài nhất, nên lần sửa ngắn lại mất tác dụng mà không ai báo.
+    var candidates: [JSONValue]?
+    do throws(RowStoreError) {
+      candidates = try await store.select(SleepLog.replaceQuery(userId: userId, wake: span.wake, in: timeZone))
+    } catch {
+      if hasNight, !error.neverSent { return .failed }
+    }
     let replaceId = candidates.flatMap {
       SleepLog.replaceId(bed: WorkoutSessionRecord.iso8601(span.bed), wake: WorkoutSessionRecord.iso8601(span.wake), rows: $0)
     }

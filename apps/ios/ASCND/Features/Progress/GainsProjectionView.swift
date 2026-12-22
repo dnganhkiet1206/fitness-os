@@ -29,9 +29,13 @@ struct GainsProjectionLine: View {
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
             .accessibilityHidden(true)
         }
+        .frame(minHeight: 44)
         .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
+      // Vùng chạm 44 điểm (22/12, trước chỉ cao bằng một dòng chữ) mà thẻ không cao thêm.
+      .padding(.vertical, -DS.Spacing.sm)
+      .accessibilityValue(Text(expanded ? LocalizedStringKey("xi.a11y.expanded") : LocalizedStringKey("xi.a11y.collapsed")))
       .accessibilityHint(Text("gains.projection.hint"))
       .accessibilityIdentifier("progress.gainsProjection")
       if expanded { detail.transition(.opacity) }

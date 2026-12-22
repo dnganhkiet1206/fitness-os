@@ -710,15 +710,14 @@ struct OnboardingStepsView: View {
 
   private static let kcal = "kcal"
 
-  /// Câu báo số đo ngoài cận (`statMessage(..., outOfRange)`): cận và đơn vị là
-  /// của `BOUNDS` — luôn cm / kg, như RN.
+  /// Câu báo số đo ngoài cận, theo đơn vị người dùng đang chọn (22/12).
   private var statError: String? {
     let missing = flow.attempt.missing
     if missing.contains(.heightCm) {
-      return String(localized: "onboarding.outOfRange \(100) \(250) \("cm")")
+      return EditProfileView.outOfRange(.height, unit: flow.heightUnit)
     }
     if missing.contains(.weightKg) {
-      return String(localized: "onboarding.outOfRange \(20) \(400) \("kg")")
+      return EditProfileView.outOfRange(.weight, unit: flow.weightUnit)
     }
     return nil
   }
@@ -914,8 +913,8 @@ private struct RulerScreen: View {
 
   private var weightError: String? {
     let missing = flow.attempt.missing
-    if missing.contains(.heightCm) { return String(localized: "onboarding.outOfRange \(100) \(250) \("cm")") }
-    if missing.contains(.weightKg) { return String(localized: "onboarding.outOfRange \(20) \(400) \("kg")") }
+    if missing.contains(.heightCm) { return EditProfileView.outOfRange(.height, unit: flow.heightUnit) }
+    if missing.contains(.weightKg) { return EditProfileView.outOfRange(.weight, unit: flow.weightUnit) }
     return nil
   }
 }

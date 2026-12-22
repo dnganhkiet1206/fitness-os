@@ -55,34 +55,51 @@ enum StarterPlan {
     // chưa khai gì — không đè lựa chọn người dùng đã tự sửa).
     EquipmentProfileShared.book(for: userId).seedIfUnset(place: p.choice.place)
     guard let editor = flow.plan, let library = flow.today.library else { return false }
-    let untouched = library.templates.isEmpty && library.routine.allSatisfy { $0.templateId == nil && !$0.isRest }
-    guard untouched else {
+    guard library.isBlank else {
       // Đã có lịch của riêng mình (máy khác, hay tự làm trước): không đè.
       UserDefaults.standard.removeObject(forKey: pendingKey(userId))
       return false
     }
-    let c = p.choice
-    var ids: [StarterPrograms.Session: String] = [:]
     do {
-      for row in StarterPrograms.schedule(c) {
-        if let id = ids[row.session] {
-          try await editor.assign(day: row.day, templateId: id)
-        } else {
-          let id = editor.newTemplateId()
-          try await editor.create(
-            id: id, name: sessionName(row.session),
-            exercises: StarterPrograms.exercises(row.session, place: c.place, beginner: c.beginner), scheduleOn: row.day)
-          ids[row.session] = id
-        }
-      }
-      // Ngày còn lại là ngày nghỉ đã đặt — Koa không nhắc, không tính là lỡ.
-      for day in 0..<7 where !c.days.contains(day) { try await editor.assign(day: day, templateId: nil) }
+      try await build(p.choice, editor: editor)
     } catch {
       return false
     }
-    UserDefaults.standard.removeObject(forKey: pendingKey(userId))
-    setGuide(true, userId: userId)
-    Telemetry.capture(.scheduleCreated, ["sessions": String(c.days.count), "place": c.place.rawValue])
+    finished(p.choice, userId: userId)
     return p.startNow
+  }
+
+  /// Người bỏ qua bước lên lịch lúc làm quen (22/12): dựng cả tuần từ trang Kế hoạch tuần, đúng đường của
+  /// onboarding. Trả về `false` khi tài khoản đã có lịch hay kế hoạch chưa đọc được.
+  static func buildNow(_ choice: StarterPrograms.Choice, userId: String, flow: WorkoutFlow) async throws -> Bool {
+    guard choice.isValid, let editor = flow.plan, let library = flow.today.library, library.isBlank else { return false }
+    EquipmentProfileShared.book(for: userId).seedIfUnset(place: choice.place)
+    try await build(choice, editor: editor)
+    // Mẹo "buổi đầu" chỉ cho người chưa từng tập buổi nào.
+    finished(choice, userId: userId, guide: flow.history?.entries.isEmpty ?? true)
+    return true
+  }
+
+  private static func build(_ c: StarterPrograms.Choice, editor: PlanEditor) async throws {
+    var ids: [StarterPrograms.Session: String] = [:]
+    for row in StarterPrograms.schedule(c) {
+      if let id = ids[row.session] {
+        try await editor.assign(day: row.day, templateId: id)
+      } else {
+        let id = editor.newTemplateId()
+        try await editor.create(
+          id: id, name: sessionName(row.session),
+          exercises: StarterPrograms.exercises(row.session, place: c.place, beginner: c.beginner), scheduleOn: row.day)
+        ids[row.session] = id
+      }
+    }
+    // Ngày còn lại là ngày nghỉ đã đặt — Koa không nhắc, không tính là lỡ.
+    for day in 0..<7 where !c.days.contains(day) { try await editor.assign(day: day, templateId: nil) }
+  }
+
+  private static func finished(_ c: StarterPrograms.Choice, userId: String, guide: Bool = true) {
+    UserDefaults.standard.removeObject(forKey: pendingKey(userId))
+    if guide { setGuide(true, userId: userId) }
+    Telemetry.capture(.scheduleCreated, ["sessions": String(c.days.count), "place": c.place.rawValue])
   }
 }

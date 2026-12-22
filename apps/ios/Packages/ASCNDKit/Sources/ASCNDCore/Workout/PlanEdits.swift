@@ -63,7 +63,7 @@ extension TemplateSnapshot {
         else { continue }
         templates.append(WorkoutTemplate(
           id: id, name: e.payload["name"]?.stringValue ?? "", exercisesJSON: e.payload["exercises"],
-          type: e.payload["type"]?.stringValue))
+          type: e.payload["type"]?.stringValue, createdAt: e.createdAt))
       case PlanEdit.templateDeleteKind:
         guard let id = e.payload["id"]?.stringValue?.lowercased() else { continue }
         templates.removeAll { $0.id == id }
@@ -92,6 +92,14 @@ extension TemplateSnapshot {
     return TemplateSnapshot(
       routine: routine, templates: templates, overrides: overrides, overridesSupported: overridesSupported,
       startTimeSupported: startTimeSupported, fetchedAt: fetchedAt)
+  }
+
+  /// Nothing planned yet: no saved session, no weekday assigned, no rest day chosen. Only then may the app offer to
+  /// build a whole week, because there is nothing of the user's to overwrite.
+  ///
+  /// Chưa có gì trong kế hoạch. Chỉ khi ấy app mới được dựng sẵn cả tuần: không có gì của người dùng để đè.
+  public var isBlank: Bool {
+    templates.isEmpty && routine.allSatisfy { $0.templateId == nil && !$0.isRest }
   }
 
   /// Hàng của một ngày (0 = Thứ Hai), `nil` khi ngày chưa có hàng.

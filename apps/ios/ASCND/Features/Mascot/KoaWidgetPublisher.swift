@@ -56,6 +56,9 @@ final class KoaWidgetPublisher {
     var allDone = false
     /// Phút trong ngày thôi hỏi buổi tập (`KoaSchedule.askEnds`); widget tự đổi câu lúc ấy, không chờ mở app.
     var askUntil: Int?
+    /// Nước đã uống / mục tiêu, để nút "+1 ly" trên widget biết khi nào mới là đủ.
+    var waterMl: Int?
+    var waterTargetMl: Int?
   }
 
   static func imageKey(_ s: Snapshot) -> String {
@@ -75,6 +78,8 @@ final class KoaWidgetPublisher {
     data.gains = s.gains
     data.weekDone = s.weekDone
     data.weekTarget = s.weekTarget
+    data.waterMl = s.waterMl
+    data.waterTargetMl = s.waterTargetMl
     if s.nextQuest == .workout, let until = s.askUntil {
       data.askUntil = until
       data.calmLine = String(localized: "koa.say.calm")

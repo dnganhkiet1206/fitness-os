@@ -6,8 +6,8 @@ import VisionKit
 
 /// Quét mã vạch (#527) — `app/scan-barcode.tsx` @ fac9ac2: camera đọc mã
 /// (EAN-13 / EAN-8 / UPC / Code 128), tra Open Food Facts (`BarcodeLookup`),
-/// tìm thấy thì trả món về màn Ghi bữa; không thấy thì báo rồi quét tiếp sau
-/// 1,6 s. Rời màn giữa lúc tra thì kết quả về muộn bị bỏ (`useOperation`).
+/// tìm thấy thì trả món về màn Ghi bữa; không thấy thì báo và quét tiếp sau
+/// 1,6 s, lời báo ở lại tới lần quét sau (22/12). Rời màn giữa lúc tra thì kết quả về muộn bị bỏ (`useOperation`).
 ///
 /// Như RN: chưa cấp quyền → lời xin quyền + "Cho phép Camera"; đã từ chối →
 /// "Mở Cài đặt" (xin lại không hiện hộp thoại nào).
@@ -29,6 +29,11 @@ struct ScanBarcodeView: View {
   @State private var foundTick = 0
   @State private var manual = ""
   @State private var lookup: Task<Void, Never>?
+  /// Vừa báo lỗi: camera nghỉ 1,6 s để không tra dồn cùng một mã.
+  @State private var resting = false
+  /// Mã vừa tra hỏng, cho nút "Thử lại": camera chỉ báo một mã khi nó MỚI vào khung, nên giữ yên máy sau khi mất
+  /// mạng thì không có gì tra lại.
+  @State private var failed: (code: String, symbology: BarcodeLookup.Symbology?)?
   @FocusState private var manualFocused: Bool
   /// Món khớp chưa chắc chờ một chạm xác nhận (NUT-02); khớp sạch không qua đây.
   @State private var pending: Pending?
@@ -53,7 +58,7 @@ struct ScanBarcodeView: View {
       ZStack {
         Color.black.ignoresSafeArea()
         if cameraUsable {
-          BarcodeScanner(active: status == .scanning && pending == nil) { code, symbology in found(code, symbology: symbology) }
+          BarcodeScanner(active: status != .lookingUp && !resting && pending == nil) { code, symbology in found(code, symbology: symbology) }
             .ignoresSafeArea()
           frameOverlay
         } else {
@@ -98,18 +103,41 @@ struct ScanBarcodeView: View {
       RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous)
         .strokeBorder(.white.opacity(0.85), lineWidth: 2)
         .frame(width: 260, height: 160)
+        .allowsHitTesting(false)
       HStack(spacing: DS.Spacing.sm) {
         if status == .lookingUp { ProgressView().tint(.white) }
         Text(statusText)
           .font(DS.TextStyle.body)
           .foregroundStyle(.white)
+          .multilineTextAlignment(.center)
       }
       .padding(.horizontal, DS.Spacing.md)
       .padding(.vertical, 6)
-      .background(.black.opacity(0.45), in: Capsule())
+      .background(.black.opacity(0.45), in: RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous))
       .accessibilityElement(children: .combine)
+      .allowsHitTesting(false)
+      retryButton
     }
-    .allowsHitTesting(false)
+    .padding(.horizontal, DS.Spacing.lg)
+  }
+
+  /// Chỉ khi thử lại có thể ra kết quả khác: mất mạng, máy chủ hỏng, tra quá nhiều.
+  @ViewBuilder private var retryButton: some View {
+    if let failed, canRetry {
+      Button(String(localized: "common.retry")) { found(failed.code, symbology: failed.symbology) }
+        .font(DS.TextStyle.headline)
+        .foregroundStyle(.black)
+        .padding(.horizontal, DS.Spacing.xl)
+        .frame(minHeight: 48)
+        .background(.white, in: Capsule())
+    }
+  }
+
+  private var canRetry: Bool {
+    switch status {
+    case .networkError, .rateLimited, .serverError: true
+    case .scanning, .lookingUp, .notFound, .invalidCode: false
+    }
   }
 
   private var statusText: String {
@@ -166,7 +194,11 @@ struct ScanBarcodeView: View {
           .foregroundStyle(.white.opacity(0.75))
           .multilineTextAlignment(.center)
         if status != .scanning {
-          Text(statusText).font(DS.TextStyle.body).foregroundStyle(.white)
+          Text(statusText)
+            .font(DS.TextStyle.body)
+            .foregroundStyle(.white)
+            .multilineTextAlignment(.center)
+          retryButton
         }
       }
     }
@@ -213,22 +245,17 @@ struct ScanBarcodeView: View {
 
   private func found(_ raw: String, symbology: BarcodeLookup.Symbology? = nil) {
     guard status != .lookingUp, pending == nil else { return }
-    // Huỷ hẹn giờ reset / lượt tra cũ trước khi ghi đè `lookup`: hẹn giờ
-    // 1,6 s của mã sai / không thấy còn sống sẽ đặt `status = .scanning`
-    // giữa lượt tra mới, camera chạy lại và món vào khay hai lần.
+    // Huỷ lượt tra / lượt nghỉ cũ trước khi ghi đè `lookup`, để nó không mở
+    // lại camera giữa lượt tra mới.
     lookup?.cancel()
     lookup = nil
     // Sai số kiểm / sai độ dài: dừng tại đây, không tra thành sản phẩm
     // khác rồi vào khay như khớp chắc (NUT-02). UPC-E mở rộng thành UPC-A.
     guard let code = BarcodeLookup.normalizedCode(raw, symbology: symbology) else {
-      status = .invalidCode
-      lookup = Task {
-        try? await Task.sleep(for: .milliseconds(1600))
-        guard !Task.isCancelled, status == .invalidCode else { return }
-        status = .scanning
-      }
+      lookup = Task { await report(.invalidCode) }
       return
     }
+    resting = false
     status = .lookingUp
     let lang = AppServices.appLang
     lookup = Task {
@@ -263,14 +290,21 @@ struct ScanBarcodeView: View {
         case .serverError: .serverError
         default: .notFound
         }
-        status = shown
-        try? await Task.sleep(for: .milliseconds(1600))
-        // Chỉ reset khi lời báo này còn đang hiện — một lượt tra mới
-        // (nhập tay trong lúc chờ) không bị hẹn giờ cũ cắt ngang.
-        guard !Task.isCancelled, status == shown else { return }
-        status = .scanning
+        failed = (raw, symbology)
+        await report(shown)
       }
     }
+  }
+
+  /// Hiện lời báo và ĐỂ NÓ Ở LẠI (22/12; trước đây mất sau 1,6 s, chưa kịp đọc), camera quét tiếp sau 1,6 s.
+  /// Lượt tra mới (nhập tay trong lúc chờ) đã huỷ việc này nên không bị cắt ngang.
+  private func report(_ shown: Status) async {
+    status = shown
+    resting = true
+    AccessibilityNotification.Announcement(statusText).post()
+    try? await Task.sleep(for: .milliseconds(1600))
+    guard !Task.isCancelled else { return }
+    resting = false
   }
 
   private func accept(_ food: BarcodeLookup.Food) {

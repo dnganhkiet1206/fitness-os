@@ -1404,7 +1404,9 @@ struct TodayExtras<Plan: View>: View {
       nextQuest: state.next, level: room.level, build: room.gains.rank, gains: room.gains.points,
       sleep: KoaMood.SleepWindow(profile: profile?.profile), reason: state.reason, allDone: state.allDone,
       askUntil: KoaSchedule.askEnds(
-        services.trainingClock(userId: userId, today: room.today), sleep: KoaMood.SleepWindow(profile: profile?.profile))))
+        services.trainingClock(userId: userId, today: room.today), sleep: KoaMood.SleepWindow(profile: profile?.profile)),
+      waterMl: Int((daySignals(room)?.waterMl ?? 0).rounded()),
+      waterTargetMl: Int(TodayDay.waterTarget(daySignals(room)).rounded(.up))))
     if let w = koaWeekState {
       let changed = services.koaWeekNow.map { $0.done != w.done || $0.target != w.target || $0.weekStart != w.weekStart } ?? true
       services.koaWeekNow = (userId, w.weekStart, w.done, w.target)

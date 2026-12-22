@@ -58,7 +58,7 @@ public struct WorkoutHistoryView: View {
         }
         Button(String(localized: "common.cancel"), role: .cancel) {}
       } message: { entry in
-        Text(String(format: String(localized: "history.delete.message"), entry.templateName))
+        Text(String(format: String(localized: "history.delete.message"), Self.fullName(entry.templateName)))
       }
       .alert(String(localized: "async.error.generic"), isPresented: $deleteFailed) {
         Button(String(localized: "common.ok"), role: .cancel) {}
@@ -258,10 +258,16 @@ public struct WorkoutHistoryView: View {
   /// → "Full Body B"). Filtering and VoiceOver keep the full name.
   ///
   /// Tên ngắn để hiện: phần trước "—"; lọc và VoiceOver vẫn dùng tên đầy đủ.
-  static func shortName(_ name: String) -> String {
+  static func shortName(_ stored: String) -> String {
+    let name = fullName(stored)
     guard let r = name.range(of: " — ") else { return name }
     let head = name[..<r.lowerBound].trimmingCharacters(in: .whitespaces)
     return head.isEmpty ? name : head
+  }
+
+  /// Buổi không đặt tên được lưu là "Workout" (`WorkoutSessionRecord`): hiện bằng ngôn ngữ của app (22/12).
+  static func fullName(_ stored: String) -> String {
+    stored == "Workout" ? String(localized: "sd.title.fallback") : stored
   }
 
   /// Khối lượng theo đơn vị của tài khoản (#527 1.9-A, `session-row.tsx:98`).
@@ -299,10 +305,14 @@ public struct WorkoutHistoryView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         VStack(alignment: typeSize.isAccessibilitySize ? .leading : .trailing, spacing: 4) {
-          Text(verbatim: volume(e.volumeKg))
+          // Buổi toàn tay không: "0 kg" đọc như chưa làm gì, nên số set lên dòng chính (22/12).
+          Text(verbatim: e.volumeKg > 0 ? volume(e.volumeKg) : CountText.sets(e.completedSets))
             .font(DS.TextStyle.body.monospacedDigit())
             .foregroundStyle(DS.Color.foreground.swiftUI)
-          Text(verbatim: CountText.sets(e.completedSets) + " · " + CountText.exercises(e.exerciseCount))
+          Text(
+            verbatim: (e.volumeKg > 0 ? CountText.sets(e.completedSets) + " · " : "")
+              + CountText.exercises(e.exerciseCount)
+          )
             .font(DS.TextStyle.caption)
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
         }
@@ -313,7 +323,7 @@ public struct WorkoutHistoryView: View {
     }
     .buttonStyle(.plain)
     .accessibilityHint(Text("sd.open.hint"))
-    .accessibilityAction(named: Text(String(format: String(localized: "history.delete.a11y"), e.templateName))) {
+    .accessibilityAction(named: Text(String(format: String(localized: "history.delete.a11y"), Self.fullName(e.templateName)))) {
       pendingDelete = e
     }
   }
@@ -321,8 +331,10 @@ public struct WorkoutHistoryView: View {
   /// "Push A, 4.200 kg, 12 hiệp, thứ Hai 5 thg 10[, Kỷ lục cá nhân]".
   private func rowLabel(_ e: HistoryEntry) -> String {
     // Đúng những gì hàng vẽ ra: khối lượng có dấu ngăn nghìn, kèm số bài (22/12).
-    var parts = [
-      e.templateName, volume(e.volumeKg), CountText.sets(e.completedSets), CountText.exercises(e.exerciseCount),
+    var parts = [Self.fullName(e.templateName)]
+    if e.volumeKg > 0 { parts.append(volume(e.volumeKg)) }
+    parts += [
+      CountText.sets(e.completedSets), CountText.exercises(e.exerciseCount),
       e.at.date.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(.app)),
     ]
     if e.prDetected { parts.append(String(localized: "history.pr")) }

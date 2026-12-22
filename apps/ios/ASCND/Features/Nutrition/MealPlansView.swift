@@ -65,7 +65,7 @@ struct MealPlansView: View {
       VStack(spacing: DS.Spacing.xs) {
         ForEach(plans) { p in
           NavigationLink(value: MealPlanRoute(userId: book.userId, planId: p.id, plan: p)) {
-            PlanRowView(plan: p, fill: book.fill[p.id] ?? [:])
+            PlanRowView(plan: p, fill: book.fillKnown ? book.fill[p.id] ?? [:] : nil)
           }
           .buttonStyle(.plain)
         }
@@ -94,7 +94,8 @@ struct MealPlanRoute: Hashable {
 /// Một hàng kế hoạch: tên, "mục tiêu · n bữa/ngày", bảy chấm ngày có món.
 struct PlanRowView: View {
   let plan: MealPlans.Plan
-  let fill: [Int: Int]
+  /// Số món theo ngày; `nil` = chưa đọc được, không vẽ dãy chấm.
+  let fill: [Int: Int]?
   /// Hàng trong thẻ danh sách (phân đoạn Kế hoạch ăn, thiết kế lại 13/10):
   /// không nền riêng, chấm ngày màu bữa.
   var plain = false
@@ -112,21 +113,7 @@ struct PlanRowView: View {
             .font(DS.TextStyle.footnote)
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
         }
-        HStack(spacing: 4) {
-          ForEach(MealPlans.days, id: \.self) { d in
-            Circle()
-              .fill((fill[d] ?? 0) > 0
-                ? (plain ? MascotRoomView.signalColor(.meal) : DS.Color.primary.swiftUI)
-                : (plain ? DS.Color.foreground.swiftUI.opacity(0.1) : DS.Color.muted.swiftUI))
-              .frame(width: 6, height: 6)
-          }
-          // Chú thích cho dãy chấm (15/10, audit: chấm không nhãn khó hiểu).
-          Text(verbatim: "\(fill.values.filter { $0 > 0 }.count)/7")
-            .font(.system(size: 11, weight: .medium).monospacedDigit())
-            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-            .padding(.leading, 2)
-        }
-        .accessibilityHidden(true)
+        if let fill { dots(fill) }
       }
       Spacer(minLength: 0)
       Image(systemName: "chevron.right")
@@ -138,7 +125,27 @@ struct PlanRowView: View {
     .background(plain ? Color.clear : DS.Color.card.swiftUI, in: RoundedRectangle(cornerRadius: DS.Radius.md))
     .contentShape(Rectangle())
     .accessibilityElement(children: .combine)
-    .accessibilityValue(Text(String(localized: "plans.a11y.filled \(fill.values.filter { $0 > 0 }.count)")))
+    .accessibilityValue(Text(verbatim: fill.map {
+      String(localized: "plans.a11y.filled \($0.values.filter { $0 > 0 }.count)")
+    } ?? ""))
+  }
+
+  private func dots(_ fill: [Int: Int]) -> some View {
+    HStack(spacing: 4) {
+      ForEach(MealPlans.days, id: \.self) { d in
+        Circle()
+          .fill((fill[d] ?? 0) > 0
+            ? (plain ? MascotRoomView.signalColor(.meal) : DS.Color.primary.swiftUI)
+            : (plain ? DS.Color.foreground.swiftUI.opacity(0.1) : DS.Color.muted.swiftUI))
+          .frame(width: 6, height: 6)
+      }
+      // Chú thích cho dãy chấm (15/10, audit: chấm không nhãn khó hiểu).
+      Text(verbatim: "\(fill.values.filter { $0 > 0 }.count)/7")
+        .font(.system(size: 11, weight: .medium).monospacedDigit())
+        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        .padding(.leading, 2)
+    }
+    .accessibilityHidden(true)
   }
 }
 

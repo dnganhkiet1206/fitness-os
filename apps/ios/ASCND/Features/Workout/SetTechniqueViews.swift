@@ -72,7 +72,7 @@ struct SetNoteSheet: View {
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
-          Button(String(localized: "common.cancel")) { dismiss() }
+          Button(String(localized: "common.cancel")) { UnsavedInput.close(dirty: text != initial) { dismiss() } }
         }
         ToolbarItem(placement: .confirmationAction) {
           Button(String(localized: "common.save")) {
@@ -85,6 +85,7 @@ struct SetNoteSheet: View {
       }
       .onAppear { focused = true }
     }
+    .keepsUnsaved(text != initial)
     .presentationDetents([.medium, .large])
     .presentationBackground(DS.Color.background.swiftUI)
   }

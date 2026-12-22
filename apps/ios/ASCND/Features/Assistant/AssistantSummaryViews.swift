@@ -9,11 +9,7 @@ import SwiftUI
 enum AssistantText {
   /// "hôm qua" / "Thứ Ba".
   static func dayText(_ d: LocalDate) -> String {
-    var c = DateComponents()
-    c.year = d.year
-    c.month = d.month
-    c.day = d.day
-    guard let date = Calendar.current.date(from: c) else { return d.description }
+    let date = d.calendarDate
     if Calendar.current.isDateInYesterday(date) { return String(localized: "dm.yesterday").lowercased() }
     return date.formatted(Date.FormatStyle().weekday(.wide).locale(.app))
   }

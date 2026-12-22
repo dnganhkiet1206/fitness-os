@@ -164,12 +164,14 @@ final class AppServices {
     if case .loading = session.phase { await session.start() }
     guard let userId = session.session?.userId, let book = makeWaterBook(userId: userId) else { return false }
     defer { book.close() }
+    let glass = Water.stepMl(preferences.volumeUnit)
     do {
-      _ = try await book.add(amountMl: Water.stepMl(preferences.volumeUnit), online: sync.online)
+      _ = try await book.add(amountMl: glass, online: sync.online)
     } catch {
       return false
     }
-    WidgetDataStore().markKoaWaterLogged(today: LocalDate(SystemWallClock().nowMillis(), in: .current))
+    WidgetDataStore().markKoaWaterLogged(
+      today: LocalDate(SystemWallClock().nowMillis(), in: .current), addedMl: glass)
     WidgetCenter.shared.reloadTimelines(ofKind: KoaWidgetPublisher.kind)
     sync.kick()
     Task {

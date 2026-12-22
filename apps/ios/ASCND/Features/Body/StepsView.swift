@@ -126,6 +126,12 @@ struct StepsView: View {
           Image(systemName: arrow)
         }
         .foregroundStyle(tint)
+        // Mũi tên chỉ nhìn được: VoiceOver từng đọc "10%" trống không (22/12).
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(
+          Text(
+            trend > 0
+              ? "measure.dir.up \("\(trend)%")" : trend < 0 ? "measure.dir.down \("\(-trend)%")" : "measure.dir.flat \("0%")"))
       } label: {
         // Xu thế là 3 ngày gần nhất so với 3 ngày trước (`Steps.trend`), không phải "7 ngày qua".
         Text("steps.trend")

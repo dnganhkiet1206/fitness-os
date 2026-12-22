@@ -256,6 +256,10 @@ public final class MealPlansBook {
   public private(set) var phase: Phase = .loading
   /// Số món mỗi (kế hoạch, ngày); hỏng thì rỗng (chỉ là chấm).
   public private(set) var fill: [String: [Int: Int]] = [:]
+  /// The per-day food counts were read at least once. Until then a plan must not claim "0 of 7 days filled".
+  ///
+  /// Đã đọc được số món theo ngày. Chưa đọc được thì không nói "0/7".
+  public private(set) var fillKnown = false
   public private(set) var busy = false
 
   public var plans: [MealPlans.Plan] {
@@ -278,10 +282,14 @@ public final class MealPlansBook {
     let source = self.source, userId = self.userId
     do {
       let plans = try await source.plans(userId: userId).compactMap(MealPlans.Plan.init(row:))
-      let rows = plans.isEmpty ? [] : ((try? await source.fill(planIds: plans.map(\.id))) ?? [])
+      let rows: [JSONValue]? = plans.isEmpty ? [] : try? await source.fill(planIds: plans.map(\.id))
       guard !closed else { return }
       phase = .ready(plans)
-      fill = MealPlans.fill(rows)
+      // Đọc hỏng thì giữ số của lượt trước: từng bị ghi đè thành rỗng, mọi kế hoạch hiện "0/7" (22/12).
+      if let rows {
+        fill = MealPlans.fill(rows)
+        fillKnown = true
+      }
     } catch {
       guard !closed else { return }
       if case .ready = phase { return }
@@ -459,6 +467,33 @@ public final class MealPlanBook {
     guard MealPlans.days.contains(day), MealDiary.order.contains(meal) else { return .invalid }
     let row = MealPlans.itemRow(planId: planId, day: day, mealType: meal, food: food)
     return await write(online: online) { s, _ in try await s.addItem(row); return 1 }
+  }
+
+  /// Adds one food to the same meal on several days, reading the plan back once instead of once per day.
+  /// Days that already have the food are skipped. Rows written before a failure are kept and shown, and `added`
+  /// counts them, so trying again only fills the days still missing.
+  ///
+  /// Thêm một món vào cùng bữa của nhiều ngày (22/12): "Lặp cho cả tuần" từng đọc lại kế hoạch 7 lần.
+  public func add(
+    _ food: FoodLibrary.Food, days: [Int], meal: String, online: Bool
+  ) async -> (outcome: MealPlanWrite, added: Int) {
+    guard !days.isEmpty, days.allSatisfy(MealPlans.days.contains), MealDiary.order.contains(meal) else {
+      return (.invalid, 0)
+    }
+    let name = food.name.trimmingCharacters(in: .whitespaces).lowercased()
+    let missing = days.filter { !MealPlans.alreadyHere(items, day: $0, mealType: meal).contains(name) }
+    var added = 0
+    for d in missing {
+      let row = MealPlans.itemRow(planId: planId, day: d, mealType: meal, food: food)
+      let outcome = await write(online: online, reload: false) { s, _ in try await s.addItem(row); return 1 }
+      guard outcome == .done else {
+        if added > 0 { await load() }
+        return (outcome, added)
+      }
+      added += 1
+    }
+    if added > 0 { await load() }
+    return (added > 0 ? .done : .nothingWritten, added)
   }
 
   /// Món của tôi (cho "Từ danh sách của bạn"). Hỏng: rỗng.

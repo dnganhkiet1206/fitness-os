@@ -322,7 +322,9 @@ public enum DailyLog {
     let load28d = SessionLoad.window(s.load28d)
     let debt = sleepDebt(s.sleeps7d, targetMin: sleepTargetMin, in: tz)
 
-    let hasEnoughData = s.bioHistory.count >= 3 || s.sleeps7d.count >= 3 || load28d > 0
+    // Giấc đêm qua một mình là đủ (22/12): `rd.empty.message` hứa thế và có nút "Ghi giấc ngủ", nhưng cổng này đòi
+    // ba đêm nên người mới ghi đêm đầu không thấy gì. Máy tính tự ghi độ tin cậy thấp khi chỉ có một phần.
+    let hasEnoughData = sleepDuration > 0 || s.bioHistory.count >= 3 || s.sleeps7d.count >= 3 || load28d > 0
     guard hasEnoughData else { return nil }
     let hr = rhrDays.first { $0.day == key }?.mean ?? rows.first { JS.present($0["hr_bpm"]) }.map { JS.number($0["hr_bpm"]) } ?? 0
     let self_ = selfReport(rows)

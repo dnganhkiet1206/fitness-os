@@ -67,7 +67,6 @@ struct ShelfItem: Identifiable, Equatable {
 
   /// "29 thg 10", "Oct 29": ngày ngắn theo ngôn ngữ app.
   private static func date(_ d: LocalDate, _ locale: Locale) -> String {
-    let date = Calendar.current.date(from: DateComponents(year: d.year, month: d.month, day: d.day)) ?? .now
-    return date.formatted(.dateTime.day().month(.abbreviated).locale(locale))
+    d.calendarDate.formatted(.dateTime.day().month(.abbreviated).locale(locale))
   }
 }

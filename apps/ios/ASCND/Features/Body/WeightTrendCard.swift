@@ -183,7 +183,7 @@ struct WeightTrendCard: View {
         .frame(width: 32, height: 32)
         .background(Self.tint.opacity(0.12), in: Circle())
         .accessibilityHidden(true)
-      Text(verbatim: e.date.calendarDate.formatted(Date.FormatStyle().weekday(.abbreviated).day().month(.abbreviated).locale(.app)))
+      Text(verbatim: e.date.dayMonth(weekday: true))
         .font(DS.TextStyle.body)
       Spacer(minLength: DS.Spacing.sm)
       if let c = e.changeKg {
@@ -225,7 +225,7 @@ struct WeightTrendCard: View {
             .foregroundColor(DS.Color.mutedForeground.swiftUI))
             .contentTransition(.numericText())
           HStack(spacing: 6) {
-            Text(p.date.calendarDate, format: .dateTime.weekday(.abbreviated).day().month(.abbreviated).locale(.app))
+            Text(verbatim: p.date.dayMonth(weekday: true))
             if let c = WeightTrend.change(of: p, in: all) {
               Text(verbatim: "\(Self.signed(Self.shownChange(p.kg, c, unit: unit))) \(unit.label)").monospacedDigit()
             }
@@ -244,7 +244,7 @@ struct WeightTrendCard: View {
           if let first = all.first, let last = all.last, first.date < last.date {
             let delta = last.kg - first.kg
             let good = WeightTrend.deltaGood(delta, goal: profile?.profile?.goal)
-            let since = first.date.calendarDate.formatted(.dateTime.day().month(.abbreviated).locale(.app))
+            let since = first.date.dayMonth()
             Text(String(localized: "wt.delta.since \(Self.signed(Self.shownChange(last.kg, delta, unit: unit))) \(unit.label) \(since)"))
               .font(DS.TextStyle.caption.weight(.semibold).monospacedDigit())
               .foregroundStyle(status == .attention ? ProgressStyle.tint(.attention)

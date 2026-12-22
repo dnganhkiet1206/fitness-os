@@ -489,9 +489,7 @@ public final class OnboardingController {
     guard (0...6).contains(day) else { return }
     edit {
       var c = $0.schedule ?? .suggested(trainingLevel: $0.trainingLevel)
-      if let i = c.days.firstIndex(of: day) { c.days.remove(at: i) } else { c.days.append(day) }
-      c.days.sort()
-      c.sessions = c.days.count
+      c.toggle(day: day)
       $0.schedule = c
     }
   }

@@ -56,7 +56,6 @@ struct KoaWidget: Widget {
         .environment(\.locale, WidgetDataStore().locale)
         .environment(\.colorScheme, .dark)
         .containerBackground(for: .widget) { KoaPassMetal() }
-        .widgetURL(URL(string: "ascnd://today"))
     }
     .configurationDisplayName(Text("widget.koa.name"))
     .description(Text("widget.koa.description"))
@@ -180,7 +179,8 @@ struct KoaWidgetView: View {
       HStack(alignment: .bottom, spacing: 8) {
         koa(height: 80)
         VStack(alignment: .leading, spacing: 6) {
-          if phase == .day { waterButton(compact: true) }
+          // Có "+1" (22/12): giọt nước trơ trọi trên câu "Đêm qua ngủ sao?" đọc như nút ghi giấc ngủ.
+          if phase == .day { waterButton }
           Text(phase == .stale ? widgetText("widget.koa.stale") : shortLine)
             .font(.system(size: 14, weight: .bold)).tracking(-0.2)
             .foregroundStyle(.white)
@@ -200,6 +200,8 @@ struct KoaWidgetView: View {
       }
     }
     .padding(12)
+    // Cỡ nhỏ chỉ có một chỗ chạm: hỏi "Đêm qua ngủ sao?" thì chạm vào là tới form ấy.
+    .widgetURL(phase == .day && entry.data?.waterTaps == 0 ? Self.destination(entry.data?.nextQuest) : Self.destination(nil))
   }
 
   private var todayValue: String {
@@ -289,15 +291,15 @@ struct KoaWidgetView: View {
   }
 
   /// Giọt nước bấm được: ghi một ly qua app (`AddWaterIntent`), không mở app.
-  private func waterButton(compact: Bool) -> some View {
+  private var waterButton: some View {
     Button(intent: AddWaterIntent()) {
       HStack(spacing: 3) {
-        Image(systemName: "drop.fill").font(.system(size: compact ? 12 : 11, weight: .bold))
-        if !compact { Text(verbatim: "+1").font(KoaWidgetInk.mono(12)) }
+        Image(systemName: "drop.fill").font(.system(size: 11, weight: .bold))
+        Text(verbatim: "+1").font(KoaWidgetInk.mono(12))
       }
       .foregroundStyle(.white)
-      .frame(width: compact ? 30 : nil, height: compact ? 30 : 26)
-      .padding(.horizontal, compact ? 0 : 10)
+      .frame(height: 26)
+      .padding(.horizontal, 10)
       .background(KoaWidgetInk.tube(2, dark), in: Capsule())
     }
     .buttonStyle(.plain)
@@ -311,17 +313,21 @@ struct KoaWidgetView: View {
       koa(height: 140)
       VStack(alignment: .leading, spacing: 0) {
         caption
-        Text(line)
-          .font(.system(size: 15, weight: .bold)).tracking(-0.3)
-          .foregroundStyle(.white)
-          .lineLimit(2)
-          .minimumScaleFactor(0.85)
-          .fixedSize(horizontal: false, vertical: true)
-          .padding(.top, 6)
+        // Câu dài không vừa hai dòng thì dùng câu ngắn, không cắt cụt giữa chừng (22/12).
+        ViewThatFits(in: .vertical) {
+          Text(line)
+          Text(phase == .stale || shortLine.isEmpty ? line : shortLine).lineLimit(2).minimumScaleFactor(0.85)
+        }
+        .font(.system(size: 15, weight: .bold)).tracking(-0.3)
+        .foregroundStyle(.white)
+        .frame(maxWidth: .infinity, maxHeight: 38, alignment: .topLeading)
+        .padding(.top, 6)
         if phase == .day, let d = entry.data {
           HStack(spacing: 6) {
-            if let next = d.next, d.nextQuest != "water" { nextChip(next, quest: d.nextQuest) }
-            waterButton(compact: false)
+            if let next = d.next, d.nextQuest != "water" {
+              Link(destination: Self.destination(d.nextQuest)) { nextChip(next, quest: d.nextQuest) }
+            }
+            waterButton
           }
           .padding(.top, 6)
         }
@@ -337,6 +343,7 @@ struct KoaWidgetView: View {
       }
     }
     .padding(14)
+    .widgetURL(Self.destination(nil))
   }
 
   // MARK: - Màn khoá (hệ thống tô một màu — chỉ dáng chữ và số)
@@ -357,6 +364,7 @@ struct KoaWidgetView: View {
       Text(line).font(.caption).lineLimit(2)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
+    .widgetURL(Self.destination(nil))
   }
 
   private var circular: some View {
@@ -368,9 +376,23 @@ struct KoaWidgetView: View {
       Text(verbatim: phase == .stale ? "–" : "\(d?.done ?? 0)/\(d?.total ?? 0)").font(KoaWidgetInk.mono(13))
     }
     .gaugeStyle(.accessoryCircularCapacity)
+    .widgetURL(Self.destination(nil))
   }
 
   // MARK: - Mảnh
+
+  /// Việc kế tiếp mở thẳng chỗ làm việc ấy (22/12: trước chip chỉ mở Hôm nay như chạm vào nền).
+  static func destination(_ quest: String?) -> URL {
+    let path =
+      switch quest {
+      case "sleep": "log-sleep"
+      case "meal": "log-meal"
+      case "water": "water"
+      case "workout": "workouts"
+      default: "today"
+      }
+    return URL(string: "ascnd://\(path)")!
+  }
 
   private func nextChip(_ text: String, quest: String?) -> some View {
     HStack(spacing: 4) {

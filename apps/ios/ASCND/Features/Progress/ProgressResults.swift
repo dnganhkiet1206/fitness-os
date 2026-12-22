@@ -326,6 +326,8 @@ private struct ProgressBarThin: View {
 /// có màn ghi cho nhóm ấy.
 struct ProgressMissingCard: View {
   let results: [ProgressStatus.Result]
+  /// Có kế hoạch tuần để mở: hàng Tập luyện chưa có lịch hiện nút "Lên lịch".
+  var canPlan = false
   let log: (ProgressStatus.Group) -> Void
 
   static func canLog(_ g: ProgressStatus.Group) -> Bool { [.sleep, .nutrition, .recovery, .body].contains(g) }
@@ -346,7 +348,10 @@ struct ProgressMissingCard: View {
               .foregroundStyle(DS.Color.mutedForeground.swiftUI)
           }
           Spacer(minLength: 0)
-          if Self.canLog(r.group) {
+          if r.group == .training, r.of == 0, canPlan {
+            Button { log(.training) } label: { Text("ps.plan") }
+              .buttonStyle(.dsPillSecondary)
+          } else if Self.canLog(r.group) {
             Button { log(r.group) } label: { Text("ps.log") }
               // họ nút chung (Kiệt 12/11 bỏ xanh dương ngoài số liệu): viên viền mảnh
               .buttonStyle(.dsPillSecondary)

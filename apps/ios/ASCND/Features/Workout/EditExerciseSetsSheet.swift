@@ -186,6 +186,7 @@ struct EditExerciseSetsSheet: View {
           .font(.body)
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
           .frame(width: 36, height: 44)
+          .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
       .disabled(working)
@@ -250,9 +251,7 @@ struct EditExerciseSetsSheet: View {
       let r = now.reps != before.reps ? now.reps.trimmingCharacters(in: .whitespaces) : nil
       let e = now.rpe != before.rpe ? now.rpe : nil
       if controller.canEdit(row.key) {
-        if let w { await controller.setWeightText(w, for: row.key) }
-        if let r { await controller.setRepsText(r, for: row.key) }
-        if let e { await controller.setRpe(e, for: row.key) }
+        await controller.correctSet(row.key, weightText: w, repsText: r, rpe: e)
       } else if controller.canRemove(row.key) {
         do {
           try await controller.editLoggedSet(row.key, weightText: w, repsText: r, rpe: e, toKg: unit.toKg)

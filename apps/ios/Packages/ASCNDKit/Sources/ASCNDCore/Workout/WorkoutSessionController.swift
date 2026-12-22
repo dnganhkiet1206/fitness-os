@@ -485,6 +485,8 @@ public final class WorkoutSessionController {
   public private(set) var olderProven: Set<String> = []
   /// Kỷ lục của lần tick gần nhất; bỏ tick hay set thường thì về `nil`.
   public private(set) var liveRecord: PersonalRecord?
+  /// The set `liveRecord` speaks about: the last one ticked.
+  private var recordKey: String?
 
   // MARK: - ghi
 
@@ -513,6 +515,42 @@ public final class WorkoutSessionController {
       ? WorkoutFocus.next(rows, progress) : WorkoutDay.next(after: row, in: rows)
     onRest(event, upcoming)
     liveRecord = on ? record(of: row) : nil
+    recordKey = on ? key : nil
+    return await persist()
+  }
+
+  /// Corrects a set that is already ticked, in place: the tick, the rest timer and the session clock stay. The next
+  /// open set follows when it still holds the numbers carried over from the old values, and the live record is
+  /// recomputed if it was about this set. `nil` keeps a value.
+  ///
+  /// Sửa set vừa tập ngay tại chỗ (22/12). Trước đây "Sửa" bỏ tích set, mất giờ nghỉ, quên tích lại là mất set; và
+  /// set kế vẫn giữ con số gõ nhầm đã mang sang.
+  @discardableResult
+  public func correctSet(_ key: String, weightText: String? = nil, repsText: String? = nil, rpe: Int? = nil) async -> Bool {
+    guard editable(key), let row = row(key), progress.done[key] == true else { return false }
+    let old = (weight: progress.weightText[key], reps: progress.repsText[key])
+    if let weightText {
+      progress.weightText[key] = NumberInput.decimal(weightText)
+      progress.remoteWeight[key] = nil
+    }
+    if let repsText { progress.repsText[key] = repsText }
+    if let next = WorkoutDay.carryTarget(from: row, in: rows, progress) {
+      if weightText != nil, let carried = old.weight, progress.weightText[next.key] == carried {
+        progress.weightText[next.key] = nil
+        progress.remoteWeight[next.key] = nil
+      }
+      if repsText != nil, let carried = old.reps, progress.repsText[next.key] == carried {
+        progress.repsText[next.key] = nil
+      }
+      WorkoutDay.carryForward(from: row, in: rows, &progress)
+    }
+    if let rpe, (1...10).contains(rpe) {
+      progress.rpe[key] = rpe
+      progress.rpeActual[key] = true
+      progress.remotePlannedRpe[key] = nil
+      progress.remoteUnknownRpe[key] = nil
+    }
+    if recordKey == key { liveRecord = record(of: row) }
     return await persist()
   }
 

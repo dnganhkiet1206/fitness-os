@@ -81,7 +81,7 @@ struct AssistantTab: View {
   /// Ghi nhanh từ thẻ (15/10): ngủ / bữa.
   @State private var logging: AssistantLog?
   enum AssistantLog: String, Identifiable {
-    case sleep, meal, weight
+    case sleep, meal, weight, plan
     var id: String { rawValue }
   }
 
@@ -145,8 +145,10 @@ struct AssistantTab: View {
             let missing = results.filter { $0.level == .insufficient }
             if !missing.isEmpty {
               sectionTitle("ps.missing")
-              ProgressMissingCard(results: missing) { g in
+              // Chưa có lịch tập là việc đầu tiên của người mới: có nút như các hàng khác (22/12).
+              ProgressMissingCard(results: missing, canPlan: flow.plan != nil) { g in
                 switch g {
+                case .training: logging = .plan
                 case .nutrition: logging = .meal
                 case .body: logging = .weight
                 default: logging = .sleep
@@ -219,6 +221,7 @@ struct AssistantTab: View {
         switch item {
         case .sleep: LogSleepView(makeLogger: { services.makeSleepLogger(userId: flow.today.userId) })
         case .meal: LogMealView(userId: flow.today.userId)
+        case .plan: WeekPlanSheet(flow: flow)
         case .weight:
           LogWeightView(makeLogger: { services.makeWeightLogger(userId: flow.today.userId) }) { logging = nil }
         }
@@ -389,7 +392,8 @@ struct AssistantTab: View {
   private func trendsScreen(_ metrics: MetricHistoryBook, top: AnyView?) -> some View {
     ScrollView {
       VStack(alignment: .leading, spacing: DS.Spacing.md) {
-        Text("assistant.trends").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
+        // Vào từ hàng "Hồi phục" thì tiêu đề là "Hồi phục", như các nhóm khác (22/12).
+        Text(top == nil ? "assistant.trends" : "ps.g.recovery").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
         if let top { top }
         // Vì sao điểm như vậy (15/10, audit — Apple Health: chạm điểm xem yếu tố).
         ReadinessFactors(

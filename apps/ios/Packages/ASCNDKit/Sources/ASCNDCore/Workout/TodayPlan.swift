@@ -260,6 +260,19 @@ public struct TemplateSnapshot: Sendable, Hashable, Codable {
       for: date, today: today, routine: routine, templates: templates, trained: trained,
       override: override(on: date))
   }
+
+  /// The plan as a week view shows it: a past day on which the session did not exist yet is "not scheduled", not
+  /// "missed". The weekly schedule repeats backwards for ever, so `plan(for:)` alone calls Monday missed in a schedule
+  /// made on Tuesday. Koa's Week and the 7-day target keep using `plan(for:)`: their target must not shrink.
+  ///
+  /// Kế hoạch để HIỆN trên dải tuần. Ngày đã tập, ngày đổi lịch riêng và ngày chưa tới giữ nguyên.
+  public func shownPlan(
+    for date: LocalDate, today: LocalDate, trained: Set<LocalDate> = [], in tz: TimeZone = .current
+  ) -> TodayPlan {
+    let p = plan(for: date, today: today, trained: trained)
+    guard p.status == .missed, override(on: date) == nil, p.template?.existed(on: date, in: tz) == false else { return p }
+    return TodayPlan(date: date, status: .unplanned, template: nil, isDeload: false)
+  }
 }
 
 public enum WorkoutPlanning {

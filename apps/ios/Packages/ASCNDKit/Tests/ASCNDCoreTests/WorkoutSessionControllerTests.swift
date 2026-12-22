@@ -47,6 +47,58 @@ struct WorkoutSessionControllerTests {
     #expect(!c.canFinish)
   }
 
+  /// Sửa set vừa tập (22/12): vẫn là set đã xong, không đụng giờ nghỉ, set kế theo số đúng.
+  @Test func correctingATickedSetKeepsItAndMovesTheNextSet() async {
+    let rests = Mutex(0)
+    let store = InMemoryWorkoutStore()
+    let c = await controller(store, onRest: { _, _ in rests.withLock { $0 += 1 } })
+    await c.setWeightText("600", for: "b1")
+    await c.setRepsText("8", for: "b1")
+    await c.toggle("b1")
+    #expect(c.progress.weightText["b2"] == "600", "số gõ nhầm đã mang sang set kế")
+    let before = rests.withLock { $0 }
+
+    #expect(await c.correctSet("b1", weightText: "60", repsText: "7", rpe: 9))
+    #expect(c.progress.done["b1"] == true)
+    #expect(rests.withLock { $0 } == before, "giờ nghỉ không bị huỷ hay mở lại")
+    #expect(c.performed(bench1).weightKg == 60)
+    #expect(c.performed(bench1).reps == 7)
+    #expect(c.progress.rpe["b1"] == 9)
+    #expect(c.progress.weightText["b2"] == "60", "set kế theo số đã sửa")
+    #expect(c.progress.repsText["b2"] == "7")
+
+    let reopened = await controller(store)
+    #expect(reopened.progress.done["b1"] == true)
+    #expect(reopened.performed(bench1).weightKg == 60)
+  }
+
+  @Test func correctingAMistypedWeightTakesTheFalseRecordBack() async {
+    let bests = PersonalRecords.bests(from: [
+      RecordSet(exerciseName: "Bench Press", weightKg: 100, reps: 8, warmup: false, durationSec: nil)
+    ])
+    let c = WorkoutSessionController(
+      plan: .init(date: today, templateId: "tpl-push", templateName: "Push A", rows: [bench1, bench2]),
+      userId: "u1", store: InMemoryWorkoutStore(), clock: clock, timeZone: saigon, bests: { bests })
+    await c.load()
+    await c.setWeightText("600", for: "b1")
+    await c.toggle("b1")
+    #expect(c.liveRecord != nil)
+    await c.correctSet("b1", weightText: "60")
+    #expect(c.liveRecord == nil)
+    await c.correctSet("b1", weightText: "105")
+    #expect(c.liveRecord?.value == 105)
+  }
+
+  @Test func correctingLeavesNumbersTheUserTypedOnTheNextSet() async {
+    let c = await controller(InMemoryWorkoutStore())
+    await c.setWeightText("60", for: "b1")
+    await c.toggle("b1")
+    await c.setWeightText("65", for: "b2")
+    #expect(await c.correctSet("b1", weightText: "62.5"))
+    #expect(c.progress.weightText["b2"] == "65")
+    #expect(!(await c.correctSet("b2", weightText: "1")), "set chưa xong thì sửa ở thẻ set")
+  }
+
   @Test func adoptedRemotePlannedRpeStaysPlannedAcrossAppendAndReload() async throws {
     let remote = JSONValue.object([
       "id": .string("remote-planned"),

@@ -87,6 +87,36 @@ private func fill(_ log: ManualLogController, _ i: Int, _ name: String, _ kg: St
 
 @MainActor
 struct ManualLogTests {
+  /// Ghi bù hôm qua: đóng dấu trưa hôm qua, "đã tập" là hôm qua chứ không phải hôm nay; nháp nhớ ngày đã chọn.
+  @Test func aForgottenSessionIsWrittenToItsOwnDay() async throws {
+    let h = Harness()
+    await h.flow.start()
+    let log = await h.open()
+    #expect(log.day == monday)
+    #expect(log.planOffer != nil)
+    let sunday = monday.adding(days: -1)
+    #expect(await !log.setDay(monday.adding(days: 1)))
+    #expect(await !log.setDay(monday.adding(days: -7)))
+    #expect(await log.setDay(sunday))
+    #expect(log.hasInput)
+    #expect(log.planOffer == nil)
+    await fill(log, 0, "Curl", "12.5", "12")
+
+    h.reopen()
+    await h.flow.start()
+    let again = await h.open()
+    #expect(again.day == sunday)
+    _ = try await again.save()
+    let e = try #require(await h.store.outbox.last)
+    let at = try #require(e.payload["date_time"]?.stringValue.flatMap { EpochMillis(iso8601: $0) })
+    #expect(LocalDate(at, in: saigon) == sunday)
+    await h.flow.settled()
+    #expect(h.flow.today.trained.contains(sunday))
+    #expect(!h.flow.today.trained.contains(monday))
+    await again.startNew()
+    #expect(again.day == monday)
+  }
+
   /// Hàng ghi lên: `template_id = null`, `session_rpe` = RPE đã chọn, mỗi set
   /// `rpe: null`, tên cắt / mặc định — cùng hình với hàng của màn tập.
   @Test func savesAManualSessionThroughTheOneWritePath() async throws {

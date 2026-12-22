@@ -58,6 +58,8 @@ struct TodayWorkoutWidget: Widget {
     StaticConfiguration(kind: "com.ascnd.fitnessos.widgets.today-workout", provider: TodayWorkoutProvider()) { entry in
       TodayWorkoutView(data: entry.data)
         .environment(\.locale, WidgetDataStore().locale)
+        // Chạm là tới đúng trang (22/12); trước chỉ mở app ở màn đang dở.
+        .widgetURL(URL(string: "ascnd://workouts"))
         .environment(\.colorScheme, .dark)
         .containerBackground(for: .widget) { KoaPassMetal() }
     }
@@ -223,6 +225,7 @@ struct StreakReadinessWidget: Widget {
       entry in
       StreakReadinessView(data: entry.data)
         .environment(\.locale, WidgetDataStore().locale)
+        .widgetURL(URL(string: "ascnd://today"))
         .environment(\.colorScheme, .dark)
         .containerBackground(for: .widget) { KoaPassMetal() }
     }

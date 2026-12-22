@@ -334,6 +334,16 @@ struct PlanWizardView: View {
         .clipShape(RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous))
         .todayCard()
       }
+    } else if book.searchFailed {
+      // Tìm hỏng không phải đang tìm (22/12): trước đây vòng xoay chạy mãi.
+      VStack(alignment: .leading, spacing: 0) {
+        Text(String(localized: "async.error.generic"))
+          .font(DS.TextStyle.footnote)
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        Button(String(localized: "common.retry")) { Task { await book.search(query) } }
+          .font(DS.TextStyle.footnote.weight(.semibold))
+          .buttonStyle(TapTargetStyle())
+      }
     } else {
       ProgressView().frame(maxWidth: .infinity)
     }
@@ -366,26 +376,15 @@ struct PlanWizardView: View {
 
   private func add(_ f: FoodLibrary.Food, cell: Cell) async {
     guard let book else { return }
-    let days = repeatWeek ? MealPlans.days : [cell.day]
-    var added = 0
-    for d in days {
-      // Ngày đã có món này ở bữa ấy: không thêm lần hai.
-      let here = MealPlans.alreadyHere(book.items, day: d, mealType: cell.meal)
-      if here.contains(f.name.trimmingCharacters(in: .whitespaces).lowercased()) { continue }
-      switch await book.add(f, day: d, meal: cell.meal, online: services.sync.online) {
-      case .done: added += 1
-      case .invalid, .nothingWritten: break
-      case .onlineOnly:
-        message = String(localized: "plans.error.onlineOnly")
-        return
-      case .failed:
-        message = String(localized: "async.error.generic")
-        return
-      }
-    }
-    if added > 0 {
+    let r = await book.add(
+      f, days: repeatWeek ? Array(MealPlans.days) : [cell.day], meal: cell.meal, online: services.sync.online)
+    switch r.outcome {
+    case .done:
       query = ""
-      AccessibilityNotification.Announcement(String(localized: "plans.doneAdded \(added)")).post()
+      AccessibilityNotification.Announcement(String(localized: "plans.doneAdded \(r.added)")).post()
+    case .invalid, .nothingWritten: break
+    case .onlineOnly: message = String(localized: "plans.error.onlineOnly")
+    case .failed: message = String(localized: "async.error.generic")
     }
   }
 

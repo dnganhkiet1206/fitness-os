@@ -61,7 +61,7 @@ struct SessionDetailView: View {
   }
 
   private var title: String {
-    if case .ready(let d) = book.detail(id), let t = d.title { return t }
+    if case .ready(let d) = book.detail(id), let t = d.title { return WorkoutHistoryView.fullName(t) }
     return String(localized: "sd.title.fallback")
   }
 
@@ -109,7 +109,7 @@ struct SessionDetailView: View {
   private func summary(_ d: SessionDetail) -> some View {
     VStack(alignment: .leading, spacing: DS.Spacing.md) {
       HStack(alignment: .firstTextBaseline) {
-        Text(d.at.date, format: .dateTime.weekday(.abbreviated).day().month(.abbreviated).hour().minute())
+        Text(verbatim: Self.when(d.at.date))
           .font(DS.TextStyle.footnote)
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
         Spacer(minLength: DS.Spacing.sm)
@@ -177,6 +177,14 @@ struct SessionDetailView: View {
     }
     if d.warmupSets > 0 { parts.append(String(localized: "sd.warmupCount \(d.warmupSets)")) }
     return parts.isEmpty ? nil : parts.joined(separator: " · ")
+  }
+
+  /// Buổi ghi bù đóng dấu đúng 12:00:00 trưa (`WorkoutSessionRecord.stamp`) vì không ai biết giờ thật: chỉ hiện
+  /// ngày, không bịa ra "12:00" (22/12).
+  static func when(_ date: Date, calendar: Calendar = LocalDate.gregorian) -> String {
+    let c = calendar.dateComponents([.hour, .minute, .second], from: date)
+    let day = Date.FormatStyle().weekday(.abbreviated).day().month(.abbreviated).locale(.app)
+    return date.formatted(c.hour == 12 && c.minute == 0 && c.second == 0 ? day : day.hour().minute())
   }
 
   private var statDivider: some View {

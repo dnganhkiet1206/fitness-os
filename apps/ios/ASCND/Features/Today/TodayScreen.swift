@@ -99,15 +99,9 @@ public struct TodayScreen: View {
   /// Map TodayController → TodayDisplay (không duplicate dayStateOf).
   private var todayDisplay: TodayDisplay? {
     guard let plan = controller.plan else { return nil }
-    // Dựng Date từ components theo Calendar.current — không lệch múi giờ (#364).
-    let calendar = Calendar.current
-    // LocalDate không expose year/month/day trực tiếp; dùng daysSinceEpoch
-    // quy về Date rồi lấy components. (A có thể thêm helper LocalDate→Date.)
-    let utcDate = Date(timeIntervalSince1970: TimeInterval(plan.date.daysSinceEpoch) * 86_400)
-    let comps = calendar.dateComponents([.year, .month, .day], from: utcDate)
-    let date = calendar.date(from: comps) ?? utcDate
     return TodayDisplay(
-      date: date,
+      // Nửa đêm UTC đọc theo giờ máy từng ra ngày HÔM TRƯỚC ở châu Mỹ (22/12).
+      date: plan.date.calendarDate,
       status: mapStatus(plan.status),
       templateName: plan.template?.name,
       exercises: plan.template?.exercises.map {
