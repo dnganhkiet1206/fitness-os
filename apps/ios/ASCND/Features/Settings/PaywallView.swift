@@ -16,6 +16,7 @@ import SwiftUI
 struct PaywallView: View {
   @State private var controller: PurchaseController
   var legalLang: AppPreferences.Lang?
+  @Environment(\.dynamicTypeSize) private var typeSize
   @Environment(\.openURL) private var openURL
   @State private var selected: PurchaseTier = .plus
   @State private var period: TierPlan.Period = .year
@@ -68,14 +69,17 @@ struct PaywallView: View {
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
           }
           if hypothetical { periodPicker }
-          HStack(spacing: 10) {
+          // Chữ trợ năng: hai thẻ chồng lên nhau, giá không bị bóp nhỏ trong nửa màn.
+          let cards = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: 16)) : AnyLayout(HStackLayout(spacing: 10))
+          cards {
             pick(.plus)
             pick(.max)
           }
           comparison
           if !missingTiers.isEmpty {
             Text("paywall.v2.partial")
-              .font(.system(size: 12.5))
+              .font(DS.TextStyle.sized(12.5))
               .foregroundStyle(DS.Color.mutedForeground.swiftUI)
               .fixedSize(horizontal: false, vertical: true)
           }
@@ -148,14 +152,14 @@ struct PaywallView: View {
           HStack(spacing: 7) {
             Image("BrandMark").resizable().scaledToFit().frame(width: 20, height: 20)
             Text(verbatim: Self.brand)
-              .font(.system(size: 12, weight: .heavy)).tracking(1.7)
+              .font(DS.TextStyle.sized(12, .heavy)).tracking(1.7)
             Text(verbatim: PurchaseTier.plus.localizedName.uppercased())
-              .font(.system(size: 12, weight: .heavy)).tracking(1.7)
+              .font(DS.TextStyle.sized(12, .heavy)).tracking(1.7)
               .foregroundStyle(DS.Color.goldLight.swiftUI)
           }
           .accessibilityElement(children: .combine)
           Text("paywall.v2.headline")
-            .font(.system(size: 28, weight: .bold))
+            .font(DS.TextStyle.sized(28, .bold))
             .tracking(-0.6)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityAddTraits(.isHeader)
@@ -180,13 +184,13 @@ struct PaywallView: View {
             Text(p == .month ? "paywall.v2.month" : "paywall.v2.year")
             if p == .year, let save = TierPlan.yearlySaving(selected) {
               Text(verbatim: "−\(save)%")
-                .font(.system(size: 10.5, weight: .bold))
+                .font(DS.TextStyle.sized(10.5, .bold))
                 .foregroundStyle(DS.Color.readinessGreen.swiftUI)
                 .padding(.horizontal, 6).padding(.vertical, 2)
                 .background(DS.Color.readinessGreen.swiftUI.opacity(0.12), in: Capsule())
             }
           }
-          .font(.system(size: 13.5, weight: .semibold))
+          .font(DS.TextStyle.sized(13.5, .semibold))
           .foregroundStyle(on ? DS.Color.foreground.swiftUI : DS.Color.secondaryForeground.swiftUI)
           .frame(maxWidth: .infinity, minHeight: 36)
           .background {
@@ -220,6 +224,8 @@ struct PaywallView: View {
       selected = tier
     } label: {
       VStack(alignment: .leading, spacing: 0) {
+        // Chữ trợ năng: nhãn cao lên và từng che tên gói, nên nằm trong thẻ thay vì cưỡi lên mép.
+        if tier == .plus, typeSize.isAccessibilitySize { popularTag.padding(.bottom, 8) }
         HStack(spacing: 7) {
           ZStack {
             Circle().strokeBorder(on ? .clear : DS.Color.border.swiftUI, lineWidth: 1.5)
@@ -229,22 +235,22 @@ struct PaywallView: View {
             }
           }
           .frame(width: 19, height: 19)
-          Text(verbatim: tier.localizedName).font(.system(size: 17, weight: .bold))
+          Text(verbatim: tier.localizedName).font(DS.TextStyle.sized(17, .bold))
         }
         .padding(.bottom, 9)
         Text(verbatim: priceText(tier))
-          .font(.system(size: 20, weight: .bold).monospacedDigit())
+          .font(DS.TextStyle.sized(20, .bold).monospacedDigit())
           .tracking(-0.5)
           .lineLimit(1)
           .minimumScaleFactor(0.7)
         Text(verbatim: priceSub(tier))
-          .font(.system(size: 11))
+          .font(DS.TextStyle.sized(11))
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
         Divider().padding(.vertical, 7)
         Text(verbatim: current ? String(localized: "paywall.v2.current") : pickNote(tier))
-          .font(.system(size: 11.5, weight: current ? .semibold : .regular))
+          .font(DS.TextStyle.sized(11.5, current ? .semibold : .regular))
           .foregroundStyle(current ? DS.Color.readinessGreen.swiftUI : DS.Color.secondaryForeground.swiftUI)
-          .lineLimit(1)
+          .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
           .minimumScaleFactor(0.8)
       }
       .padding(13)
@@ -262,13 +268,8 @@ struct PaywallView: View {
       }
       .shadow(color: on ? Color(red: 0.49, green: 0.4, blue: 0.2).opacity(0.28) : .clear, radius: 14, y: 8)
       .overlay(alignment: .topLeading) {
-        if tier == .plus {
-          Text("paywall.v2.popular")
-            .font(.system(size: 10, weight: .heavy)).tracking(0.8)
-            .foregroundStyle(Color(red: 0.23, green: 0.18, blue: 0.05))
-            .padding(.horizontal, 9).padding(.vertical, 4)
-            .background(Self.gold, in: Capsule())
-            .offset(x: 12, y: -10)
+        if tier == .plus, !typeSize.isAccessibilitySize {
+          popularTag.offset(x: 12, y: -10)
         }
       }
       .contentShape(Rectangle())
@@ -276,6 +277,14 @@ struct PaywallView: View {
     .buttonStyle(.plain)
     .accessibilityAddTraits(on ? .isSelected : [])
     .accessibilityIdentifier("paywall.pick.\(tier.rawValue)")
+  }
+
+  private var popularTag: some View {
+    Text("paywall.v2.popular")
+      .font(DS.TextStyle.sized(10, .heavy)).tracking(0.8)
+      .foregroundStyle(Color(red: 0.23, green: 0.18, blue: 0.05))
+      .padding(.horizontal, 9).padding(.vertical, 4)
+      .background(Self.gold, in: Capsule())
   }
 
   private func priceText(_ tier: PurchaseTier) -> String {
@@ -353,7 +362,7 @@ struct PaywallView: View {
     VStack(spacing: 0) {
       HStack(spacing: 0) {
         Text("paywall.v2.compare")
-          .font(.system(size: 11, weight: .heavy))
+          .font(DS.TextStyle.sized(11, .heavy))
           .tracking(1.2)
           .textCase(.uppercase)
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
@@ -361,7 +370,7 @@ struct PaywallView: View {
         column(header: PurchaseTier.plus.localizedName, tier: .plus)
         column(header: PurchaseTier.max.localizedName, tier: .max)
       }
-      .frame(height: 40)
+      .frame(minHeight: 40)
       .padding(.top, 8)
       ForEach(Array(rows.enumerated()), id: \.element.id) { i, r in
         if i > 0 {
@@ -375,7 +384,7 @@ struct PaywallView: View {
           HStack(spacing: 12) {
             FeatureTile(icon: r.icon)
             Text(verbatim: r.label)
-              .font(.system(size: 13.5, weight: .medium))
+              .font(DS.TextStyle.sized(13.5, .medium))
               .foregroundStyle(DS.Color.foreground.swiftUI)
               .fixedSize(horizontal: false, vertical: true)
           }
@@ -442,10 +451,13 @@ struct PaywallView: View {
   private func column(header: String, tier: PurchaseTier) -> some View {
     let on = selected == tier
     return Text(verbatim: header)
-      .font(.system(size: 11.5, weight: .heavy))
+      .font(DS.TextStyle.sized(11.5, .heavy))
       .tracking(1.2)
       .textCase(.uppercase)
       .foregroundStyle(on ? AnyShapeStyle(Self.bronze) : AnyShapeStyle(DS.Color.mutedForeground.swiftUI))
+      .lineLimit(1)
+      .minimumScaleFactor(0.5)
+      .padding(.horizontal, 6)
       .frame(width: Self.compareColumn)
       .frame(maxHeight: .infinity)
   }
@@ -456,20 +468,21 @@ struct PaywallView: View {
       switch value {
       case nil:
         Image(systemName: "minus")
-          .font(.system(size: 12, weight: .semibold))
+          .font(DS.TextStyle.sized(12, .semibold))
           .foregroundStyle(DS.Color.mutedForeground.swiftUI.opacity(0.4))
           .accessibilityLabel(Text(String(localized: "paywall.v2.notIncluded")))
       case "✓":
         Image(systemName: "checkmark")
-          .font(.system(size: 13.5, weight: .heavy))
+          .font(DS.TextStyle.sized(13.5, .heavy))
           .foregroundStyle(on ? Self.bronze : DS.Color.mutedForeground.swiftUI.opacity(0.55))
           .accessibilityLabel(Text("paywall.v2.included"))
       case let text?:
         Text(verbatim: text)
-          .font(.system(size: 12.5, weight: on ? .bold : .semibold).monospacedDigit())
+          .font(DS.TextStyle.sized(12.5, on ? .bold : .semibold).monospacedDigit())
           .foregroundStyle(on ? DS.Color.foreground.swiftUI : DS.Color.secondaryForeground.swiftUI)
           .lineLimit(1)
-          .minimumScaleFactor(0.8)
+          .minimumScaleFactor(typeSize.isAccessibilitySize ? 0.35 : 0.8)
+          .padding(.horizontal, typeSize.isAccessibilitySize ? 6 : 0)
       }
     }
     // Cột đang chọn là khối kem ở cả hai chế độ — chữ theo chế độ sáng (như thẻ gói).
@@ -488,7 +501,7 @@ struct PaywallView: View {
     } icon: {
       Image(systemName: "checkmark.seal.fill").foregroundStyle(Self.bronze)
     }
-    .font(.system(size: 12.5))
+    .font(DS.TextStyle.sized(12.5))
     .foregroundStyle(DS.Color.secondaryForeground.swiftUI)
     .fixedSize(horizontal: false, vertical: true)
   }
@@ -507,7 +520,7 @@ struct PaywallView: View {
           if busy { ProgressView().tint(DS.Color.primaryForeground.swiftUI) }
           Text(verbatim: buyTitle(p, owned: owned))
         }
-        .font(.system(size: 17, weight: .semibold))
+        .font(DS.TextStyle.sized(17, .semibold))
         .foregroundStyle(p == nil || owned ? DS.Color.mutedForeground.swiftUI : DS.Color.primaryForeground.swiftUI)
         .frame(maxWidth: .infinity, minHeight: 54)
         // Nút tắt dùng màu đặc (không giảm opacity) để chữ phía sau không lộ qua.
@@ -517,7 +530,7 @@ struct PaywallView: View {
       .disabled(p == nil || owned || controller.purchasingID != nil || controller.restoring)
       .accessibilityIdentifier("paywall.buy.\(selected.rawValue)")
       Text(verbatim: buyDisclosure(p))
-        .font(.system(size: 11.5, weight: hypothetical ? .semibold : .regular))
+        .font(DS.TextStyle.sized(11.5, hypothetical ? .semibold : .regular))
         .foregroundStyle(hypothetical ? DS.Color.goldLight.swiftUI : DS.Color.mutedForeground.swiftUI)
         .multilineTextAlignment(.center)
     }
@@ -715,7 +728,7 @@ struct MemberCard: View {
         Image("BrandMark").resizable().scaledToFit().frame(width: 18, height: 18)
           .environment(\.colorScheme, .dark)
         Text(verbatim: "ASCND · \(tier.localizedName.uppercased())")
-          .font(.system(size: 11, weight: .heavy)).tracking(1.5)
+          .font(DS.TextStyle.sized(11, .heavy)).tracking(1.5)
       }
       .accessibilityElement(children: .combine)
       Group {
@@ -725,31 +738,31 @@ struct MemberCard: View {
           Text("paywall.v2.member.free")
         }
       }
-      .font(.system(size: 20, weight: .bold))
+      .font(DS.TextStyle.sized(20, .bold))
       .tracking(-0.4)
       .padding(.top, 12)
       Text("paywall.v2.member.sub")
-        .font(.system(size: 12.5))
+        .font(DS.TextStyle.sized(12.5))
         .opacity(0.72)
         .padding(.top, 2)
       if access.enforced, !tier.isPaid {
         HStack(spacing: 18) {
           VStack(alignment: .leading, spacing: 0) {
-            Text(verbatim: "\(access.usedThisWeek)/\(TierPlan.freeWeeklyAI)").font(.system(size: 15, weight: .bold))
-            Text("paywall.v2.member.uses").font(.system(size: 11)).opacity(0.85)
+            Text(verbatim: "\(access.usedThisWeek)/\(TierPlan.freeWeeklyAI)").font(DS.TextStyle.sized(15, .bold))
+            Text("paywall.v2.member.uses").font(DS.TextStyle.sized(11)).opacity(0.85)
           }
           VStack(alignment: .leading, spacing: 0) {
-            Text("paywall.v2.member.reset").font(.system(size: 15, weight: .bold))
-            Text(String(localized: "paywall.v2.member.resetSub")).font(.system(size: 11)).opacity(0.85)
+            Text("paywall.v2.member.reset").font(DS.TextStyle.sized(15, .bold))
+            Text(String(localized: "paywall.v2.member.resetSub")).font(DS.TextStyle.sized(11)).opacity(0.85)
           }
         }
         .padding(.top, 12)
       }
       HStack(spacing: 6) {
         Text(tier.isPaid ? "paywall.v2.member.manage" : "paywall.v2.member.cta")
-        Image(systemName: "chevron.right").font(.system(size: 11, weight: .bold))
+        Image(systemName: "chevron.right").font(DS.TextStyle.sized(11, .bold))
       }
-      .font(.system(size: 13, weight: .bold))
+      .font(DS.TextStyle.sized(13, .bold))
       .foregroundStyle(Color(red: 0.17, green: 0.13, blue: 0.04))
       .padding(.horizontal, 14).padding(.vertical, 9)
       .background(

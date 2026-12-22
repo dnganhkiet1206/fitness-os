@@ -339,10 +339,13 @@ struct AwardShareCard: View {
 
 /// Logo kèm tên app ở chân ảnh chia sẻ: người nhận ảnh chưa biết ASCND là gì (22/12).
 struct ShareBrand: View {
+  /// Tên thương hiệu: không dịch.
+  private static let brand = "ASCND"
+
   var body: some View {
     HStack(spacing: 7) {
       Image("BrandMark").resizable().renderingMode(.template).scaledToFit().frame(height: 20)
-      Text(verbatim: "ASCND").font(.system(size: 15, weight: .bold)).tracking(2)
+      Text(verbatim: Self.brand).font(.system(size: 15, weight: .bold)).tracking(2)
     }
     .foregroundStyle(DS.Color.mutedForeground.swiftUI)
     .accessibilityHidden(true)
