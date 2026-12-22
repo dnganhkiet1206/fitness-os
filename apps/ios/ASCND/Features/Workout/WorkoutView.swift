@@ -1930,7 +1930,6 @@ public struct WorkoutView: View {
     if controller.isLogged, !controller.pendingRows.isEmpty {
       DSButton(String(localized: "workout.append"), style: .secondary, action: { Task { await doAppend() } })
         .disabled(!controller.canAppend || isFinishing)
-        .opacity(controller.canAppend && !isFinishing ? 1 : 0.5)
     } else if controller.isLogged {
       // Không phải một nút tắt mang chữ cũ: nói điều đã xảy ra (RN nRdAlready).
       Label(String(localized: "workout.finishError.alreadyLogged"), systemImage: "checkmark.circle.fill")

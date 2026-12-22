@@ -378,7 +378,7 @@ struct AddWorkoutExerciseSheet: View {
       .disabled(saving || room <= 0)
       .padding(.horizontal, DS.Spacing.card)
       .padding(.bottom, DS.Spacing.sm)
-      .background(.bar)
+      .ascndBottomBar()
     }
   }
 

@@ -25,6 +25,7 @@ import SwiftUI
 
 public struct WorkoutHistoryView: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.dynamicTypeSize) private var typeSize
   let book: HistoryBook
   @State private var pendingDelete: HistoryEntry?
   /// Đơn vị tạ của tài khoản (#527 1.9-A) — số lưu vẫn là kg.
@@ -138,10 +139,10 @@ public struct WorkoutHistoryView: View {
     let weeks = HistoryWeeks.weeks(shown, timeZone: .current, now: EpochMillis(Date()))
     let accent = WorkoutsHomeView.accent
     return VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-      HStack(alignment: .firstTextBaseline) {
+      AdaptiveRow(alignment: .firstTextBaseline) {
         Text(String(localized: "history.weekly"))
           .font(DS.TextStyle.headline)
-        Spacer()
+          .frame(maxWidth: .infinity, alignment: .leading)
         if let last = weeks.last {
           Text(String(localized: "history.thisWeek \(volume(last.volumeKg))"))
             .font(DS.TextStyle.mono(.footnote).weight(.semibold))
@@ -162,7 +163,7 @@ public struct WorkoutHistoryView: View {
         }
       }
       .chartXAxis {
-        AxisMarks(values: .stride(by: .weekOfYear, count: 2)) { _ in
+        AxisMarks(values: .stride(by: .weekOfYear, count: typeSize.isAccessibilitySize ? 4 : 2)) { _ in
           AxisValueLabel(format: .dateTime.day().month(.abbreviated))
         }
       }
@@ -257,7 +258,7 @@ public struct WorkoutHistoryView: View {
     NavigationLink {
       SessionDetailView(book: book, id: e.id)
     } label: {
-      HStack(spacing: DS.Spacing.md) {
+      AdaptiveRow(spacing: DS.Spacing.md, stackedSpacing: DS.Spacing.xs) {
         VStack(alignment: .leading, spacing: 4) {
           HStack(spacing: DS.Spacing.xs) {
             // Tên dài (audit vòng 5): tối đa 2 dòng — không đẩy ngày xuống dòng.
@@ -277,8 +278,8 @@ public struct WorkoutHistoryView: View {
             .lineLimit(1)
             .minimumScaleFactor(0.85)
         }
-        Spacer(minLength: DS.Spacing.sm)
-        VStack(alignment: .trailing, spacing: 4) {
+        .frame(maxWidth: .infinity, alignment: .leading)
+        VStack(alignment: typeSize.isAccessibilitySize ? .leading : .trailing, spacing: 4) {
           Text(verbatim: volume(e.volumeKg))
             .font(DS.TextStyle.body.monospacedDigit())
             .foregroundStyle(DS.Color.foreground.swiftUI)

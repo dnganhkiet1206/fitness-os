@@ -251,12 +251,11 @@ struct TemplateFormView: View {
           .multilineTextAlignment(.center)
         DSButton(String(localized: "wb.next"), style: .primary) { step = 2 }
           .disabled(draft.items.isEmpty)
-          .opacity(draft.items.isEmpty ? 0.5 : 1)
       }
       .padding(.horizontal, DS.Spacing.md)
       .padding(.top, DS.Spacing.sm)
       .padding(.bottom, DS.Spacing.xs)
-      .background(.regularMaterial)
+      .ascndBottomBar()
     }
     .dsHaptic(.selection, trigger: draft.items.count)
   }
@@ -482,13 +481,12 @@ struct TemplateFormView: View {
           }
         }
         .disabled(draft.items.isEmpty || saving || flow.plan == nil)
-        .opacity(draft.items.isEmpty || saving ? 0.5 : 1)
         .accessibilityLabel(Text(String(localized: "wb.save")))
       }
       .padding(.horizontal, DS.Spacing.md)
       .padding(.top, DS.Spacing.sm)
       .padding(.bottom, DS.Spacing.xs)
-      .background(.regularMaterial)
+      .ascndBottomBar()
     }
   }
 

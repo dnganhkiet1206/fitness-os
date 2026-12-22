@@ -283,7 +283,9 @@ struct ManualLogView: View {
   /// Tên cột, nói một lần mỗi thẻ, cùng khung với ô bên dưới nên thẳng hàng.
   private func columnHead(_ unit: WeightUnit) -> some View {
     HStack(spacing: DS.Spacing.sm) {
-      Text(String(localized: "manualLog.col.set")).frame(width: Self.setCol, alignment: .center)
+      Text(String(localized: "manualLog.col.set"))
+        .lineLimit(1).minimumScaleFactor(0.5)
+        .frame(width: setCol, alignment: .center)
       Text(verbatim: unit.label).frame(maxWidth: .infinity)
       Text(String(localized: "manualLog.reps")).frame(maxWidth: .infinity)
       // Cột khởi động / bỏ: nút tự nói, không cần tên cột.
@@ -295,7 +297,8 @@ struct ManualLogView: View {
     .accessibilityHidden(true)
   }
 
-  static let setCol: CGFloat = 32
+  /// Rộng theo cỡ chữ, để số thứ tự không tràn khỏi vòng tròn.
+  @ScaledMetric(relativeTo: .footnote) private var setCol: CGFloat = 32
 
   /// Số thứ tự set làm việc trong thẻ; set khởi động không có số.
   static func workingNumbers(_ rows: [ManualSetRow]) -> [String: Int] {
@@ -327,7 +330,7 @@ struct ManualLogView: View {
             .foregroundStyle(Self.rose)
         }
       }
-      .frame(width: Self.setCol, height: 32)
+      .frame(width: setCol, height: max(32, setCol))
       .background(row.warmup ? Self.rose.opacity(0.12) : DS.Color.secondary.swiftUI, in: Circle())
       .accessibilityHidden(true)
       // Gạch ngang, không phải "kg": cột đã nói đơn vị, ô trống là bodyweight.
@@ -445,7 +448,6 @@ struct ManualLogView: View {
         action: { Task { await save(log) } }
       )
       .disabled(!log.canSave() || saving)
-      .opacity(log.canSave() && !saving ? 1 : 0.5)
       .accessibilityLabel(Text(String(localized: "manualLog.save")))
     }
     .font(DS.TextStyle.footnote)
@@ -453,7 +455,7 @@ struct ManualLogView: View {
     .padding(.horizontal, DS.Spacing.md)
     .padding(.top, DS.Spacing.sm)
     .padding(.bottom, DS.Spacing.xs)
-    .background(.regularMaterial)
+    .ascndBottomBar()
   }
 
   private func loadHintText(_ h: LoadHint.Hint) -> String {

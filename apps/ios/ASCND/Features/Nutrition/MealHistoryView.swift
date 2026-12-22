@@ -175,10 +175,12 @@ struct MealHistoryView: View {
         }
       } label: {
         HStack(alignment: .center, spacing: 12) {
+          AdaptiveRow(spacing: 12, stackedSpacing: 6) {
           VStack(alignment: .leading, spacing: 7) {
             Text(verbatim: dayName(day.date))
               .font(DS.TextStyle.body.weight(.semibold))
               .lineLimit(1)
+              .minimumScaleFactor(0.7)
             Capsule()
               .fill(DS.Color.foreground.swiftUI.opacity(0.08))
               .frame(height: 4)
@@ -190,13 +192,14 @@ struct MealHistoryView: View {
               }
               .accessibilityHidden(true)
           }
-          Spacer(minLength: 8)
+          .frame(maxWidth: .infinity, alignment: .leading)
           (Text(verbatim: DiaryView.whole(total.kcal))
-            .font(.system(size: 16, weight: .semibold).monospacedDigit())
+            .font(DS.TextStyle.sized(16, .semibold).monospacedDigit())
             + Text(verbatim: " / \(DiaryView.whole(target))")
             .font(DS.TextStyle.footnote.monospacedDigit())
             .foregroundStyle(DS.Color.mutedForeground.swiftUI))
             .fixedSize()
+          }
           Image(systemName: "chevron.down")
             .font(.caption.weight(.semibold))
             .rotationEffect(.degrees(open ? 180 : 0))
