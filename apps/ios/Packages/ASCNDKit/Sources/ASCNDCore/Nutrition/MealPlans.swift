@@ -256,6 +256,10 @@ public final class MealPlansBook {
   public private(set) var phase: Phase = .loading
   /// Số món mỗi (kế hoạch, ngày); hỏng thì rỗng (chỉ là chấm).
   public private(set) var fill: [String: [Int: Int]] = [:]
+  /// The per-day food counts were read at least once. Until then a plan must not claim "0 of 7 days filled".
+  ///
+  /// Đã đọc được số món theo ngày. Chưa đọc được thì không nói "0/7".
+  public private(set) var fillKnown = false
   public private(set) var busy = false
 
   public var plans: [MealPlans.Plan] {
@@ -278,10 +282,14 @@ public final class MealPlansBook {
     let source = self.source, userId = self.userId
     do {
       let plans = try await source.plans(userId: userId).compactMap(MealPlans.Plan.init(row:))
-      let rows = plans.isEmpty ? [] : ((try? await source.fill(planIds: plans.map(\.id))) ?? [])
+      let rows: [JSONValue]? = plans.isEmpty ? [] : try? await source.fill(planIds: plans.map(\.id))
       guard !closed else { return }
       phase = .ready(plans)
-      fill = MealPlans.fill(rows)
+      // Đọc hỏng thì giữ số của lượt trước: từng bị ghi đè thành rỗng, mọi kế hoạch hiện "0/7" (22/12).
+      if let rows {
+        fill = MealPlans.fill(rows)
+        fillKnown = true
+      }
     } catch {
       guard !closed else { return }
       if case .ready = phase { return }

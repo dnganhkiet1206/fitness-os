@@ -224,10 +224,14 @@ struct MealPlansBookTests {
     let b = MealPlansBook(userId: "u1", source: s)
     await b.load()
     #expect(b.plans.map(\.id) == ["p1"])
-    #expect(b.fill.isEmpty)
+    #expect(b.fill.isEmpty && !b.fillKnown)
     s.failFill = false
     await b.load()
-    #expect(b.fill["p1"] == [0: 1])
+    #expect(b.fill["p1"] == [0: 1] && b.fillKnown)
+    // Lượt sau đọc hỏng: giữ số đã có, không thành "0/7".
+    s.failFill = true
+    await b.load()
+    #expect(b.fill["p1"] == [0: 1] && b.fillKnown)
     let broken = FakeSource()
     broken.failPlans = true
     let b2 = MealPlansBook(userId: "u1", source: broken)

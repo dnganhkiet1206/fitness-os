@@ -161,10 +161,13 @@ struct EditProfileView: View {
         unit: form.unitsWeight, invalid: form.weight == .outOfRange)
       unitPicker(String(localized: "ep.weightUnit"), options: ["kg", "lbs"], selection: weightUnit)
     } footer: {
-      // Cận đo bằng cm / kg (đơn vị lưu), như RN `statMessage`.
+      // Cận nói theo đơn vị đang gõ (22/12). Chiều cao inch có thêm "5'11\"": không ai nhớ mình cao 71 inch.
       VStack(alignment: .leading, spacing: 2) {
-        if form.height == .outOfRange { rangeError(FitnessCalc.heightBounds, unit: "cm") }
-        if form.weight == .outOfRange { rangeError(FitnessCalc.weightBounds, unit: "kg") }
+        if form.unitsHeight == "in", form.height != .outOfRange, let cm = Double(form.heightCm), cm > 0 {
+          Text(verbatim: OnboardingRuler.formatHeight(cm, unit: "in"))
+        }
+        if form.height == .outOfRange { rangeError(.height, unit: form.unitsHeight) }
+        if form.weight == .outOfRange { rangeError(.weight, unit: form.unitsWeight) }
       }
     }
   }
@@ -207,9 +210,14 @@ struct EditProfileView: View {
     .accessibilityLabel(Text(verbatim: label))
   }
 
-  private func rangeError(_ bounds: ClosedRange<Double>, unit: String) -> some View {
-    Text(String(localized: "onboarding.outOfRange \(Int(bounds.lowerBound)) \(Int(bounds.upperBound)) \(unit)"))
+  private func rangeError(_ field: ProfileEntry.Field, unit: String) -> some View {
+    Text(verbatim: Self.outOfRange(field, unit: unit))
       .foregroundStyle(DS.Color.destructive.swiftUI)
+  }
+
+  static func outOfRange(_ field: ProfileEntry.Field, unit: String) -> String {
+    let b = ProfileEntry.boundsText(field, unit: unit)
+    return String(localized: "onboarding.outOfRange \(b.min) \(b.max) \(b.unit)")
   }
 
   /// Đổi đơn vị: cột hệ mét giữ nguyên, ô đổi tại chỗ.

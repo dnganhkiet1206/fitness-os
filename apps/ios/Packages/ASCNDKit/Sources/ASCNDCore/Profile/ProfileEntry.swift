@@ -41,6 +41,18 @@ public enum ProfileEntry {
     return Units.text(display(field, x, unit: unit))
   }
 
+  /// The accepted range of height or weight in the unit the user is typing, rounded inwards so both ends pass.
+  ///
+  /// Cận của ô theo ĐÚNG đơn vị đang gõ (22/12): ô inch từng báo "nhập từ 100 tới 250 cm". Làm tròn vào trong
+  /// để gõ đúng số ở hai đầu là được nhận.
+  public static func boundsText(_ field: Field, unit: String) -> (min: Int, max: Int, unit: String) {
+    let (b, perUnit): (ClosedRange<Double>, Double) = switch field {
+    case .height: (FitnessCalc.heightBounds, unit == "in" ? Units.heightToCm(1, unit: "in") : 1)
+    case .weight, .water: (FitnessCalc.weightBounds, unit == "lbs" ? Units.weightToKg(1, unit: "lbs") : 1)
+    }
+    return (Int((b.lowerBound / perUnit).rounded(.up)), Int((b.upperBound / perUnit).rounded(.down)), unit)
+  }
+
   static func display(_ field: Field, _ v: Double, unit: String) -> Double {
     switch field {
     case .height: Units.displayHeight(v, unit: unit)

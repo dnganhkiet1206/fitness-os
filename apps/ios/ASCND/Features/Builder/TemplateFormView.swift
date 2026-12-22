@@ -42,6 +42,8 @@ struct TemplateFormView: View {
   @State private var failure: String?
   /// Form thêm bài, mang theo chữ đang tìm.
   @State private var creating = false
+  /// Bài tạo trong lượt dựng này: không bị lọc thiết bị ẩn đi.
+  @State private var createdIds: Set<String> = []
   @State private var newExercise = AddForm()
   /// Lưu sẽ trùng một buổi đã có (Kiệt 14/12) — hỏi trước khi lưu.
   @State private var duplicate: PendingDuplicate?
@@ -111,7 +113,10 @@ struct TemplateFormView: View {
       // tìm bài vừa tạo để chọn.
       .sheet(isPresented: $creating) {
         if let library = flow.library {
-          AddExerciseSheet(library: library, form: $newExercise, close: { creating = false }, useExisting: pick, created: pick)
+          AddExerciseSheet(library: library, form: $newExercise, close: { creating = false }, useExisting: pick, created: { e in
+            createdIds.insert(e.id)
+            pick(e)
+          })
         }
       }
     }
@@ -154,13 +159,14 @@ struct TemplateFormView: View {
     let performances = flow.insights?.performances ?? []
     let exercises = library?.exercises ?? []
     // WRK-04: profile thiết bị lọc cứng danh sách ứng viên; bài ĐÃ chọn trong
-    // draft không bị đụng (bước review vẫn thấy / bỏ được) — chỉ không gợi ý thêm.
+    // draft không bị đụng (bước review vẫn thấy / bỏ được) — chỉ không gợi ý thêm. Bài vừa TẠO luôn hiện
+    // (22/12): người dùng tự khai thiết bị của nó, ẩn đi thì tưởng lưu hỏng.
     let equipmentBook = library.map { EquipmentProfileShared.book(for: $0.userId) }
     let key = PickMemo.Key(
       search: search, group: group, scope: scope, exercises: exercises.count,
       firstId: exercises.first?.id, lastId: exercises.last?.id,
       favorites: favorites?.ids ?? [], performances: performances.count,
-      equipment: equipmentBook?.profile ?? EquipmentProfile())
+      equipment: equipmentBook?.profile ?? EquipmentProfile(), created: createdIds)
     let picked = pickMemo.value(for: key) {
       let usage = ExerciseFamiliarity.usage(performances)
       let all = TemplateDraft.visible(
@@ -174,7 +180,8 @@ struct TemplateFormView: View {
           ? ExerciseFamiliarity.familiar(all, usage: usage) : all.filter { usage[PersonalRecords.exerciseKey($0.name)] != nil }
       }
       guard let equipmentBook else { return (visible: scoped, candidates: scoped) }
-      var visible = equipmentBook.profile.visible(scoped, now: equipmentBook.now)
+      let hidden = Set(equipmentBook.profile.hidden(scoped, now: equipmentBook.now).map(\.id)).subtracting(createdIds)
+      var visible = scoped.filter { !hidden.contains($0.id) }
       if search.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
         visible = equipmentBook.profile.preferredFirst(visible)
       }
@@ -833,6 +840,7 @@ final class PickMemo {
     let favorites: Set<String>
     let performances: Int
     let equipment: EquipmentProfile
+    let created: Set<String>
   }
 
   private var key: Key?
