@@ -259,7 +259,7 @@ struct LogSleepView: View {
           AccessibilityNotification.Announcement(String(localized: "sleepLog.likeYesterday.done")).post()
         } label: {
           Label(
-            String(localized: "sleepLog.likeYesterday \(Self.clockText(y.bed)) \(Self.clockText(y.wake))"),
+            String(localized: "sleepLog.likeYesterday \(ClockText.text(y.bed)) \(ClockText.text(y.wake))"),
             systemImage: "arrow.counterclockwise")
             .font(DS.TextStyle.footnote.weight(.semibold).monospacedDigit())
             .foregroundStyle(DS.Color.primary.swiftUI)
@@ -276,10 +276,6 @@ struct LogSleepView: View {
   /// Ô giờ người dùng tự chỉnh: bỏ dòng "theo lịch" vì giờ không còn từ lịch.
   private func userBinding(_ value: Binding<SleepLog.Clock>) -> Binding<SleepLog.Clock> {
     Binding(get: { value.wrappedValue }, set: { value.wrappedValue = $0; autoSource = nil })
-  }
-
-  private static func clockText(_ c: SleepLog.Clock) -> String {
-    String(format: "%02d:%02d", c.hour, c.minute)
   }
 
   private func timeBox(_ key: String.LocalizationValue, _ icon: String, _ value: Binding<SleepLog.Clock>) -> some View {

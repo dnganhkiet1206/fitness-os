@@ -745,7 +745,7 @@ struct TodayExtras<Plan: View>: View {
     guard let h = sleepHabit, SleepLog.wakePassed(h.wake, ref: SystemWallClock().nowMillis(), in: .current) else {
       return nil
     }
-    let range = "\(SpokenLogDisplay.hhmm(h.bed))–\(SpokenLogDisplay.hhmm(h.wake))"
+    let range = "\(ClockText.text(h.bed))–\(ClockText.text(h.wake))"
     return (label: String(localized: "day.sleep.quick \(range)"), log: { Task { await quickSleep() } })
   }
 

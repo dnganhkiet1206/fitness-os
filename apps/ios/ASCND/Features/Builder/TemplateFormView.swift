@@ -456,7 +456,13 @@ struct TemplateFormView: View {
       }
       .plainRow()
       ForEach(Array(draft.items.enumerated()), id: \.element.exerciseId) { i, e in
-        exerciseCard(i, e).plainRow(vertical: DS.Spacing.xs)
+        exerciseCard(i, e)
+          // Kéo thả không dùng được với VoiceOver: hai hành động thay cho nó (22/12).
+          .accessibilityActions {
+            if i > 0 { Button(String(localized: "wb.moveUp")) { move(i, to: i - 1) } }
+            if i < draft.items.count - 1 { Button(String(localized: "wb.moveDown")) { move(i, to: i + 2) } }
+          }
+          .plainRow(vertical: DS.Spacing.xs)
       }
       .onMove { from, to in
         withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { draft.move(fromOffsets: from, toOffset: to) }
@@ -502,6 +508,12 @@ struct TemplateFormView: View {
       .padding(.top, DS.Spacing.sm)
       .padding(.bottom, DS.Spacing.xs)
       .ascndBottomBar()
+    }
+  }
+
+  private func move(_ from: Int, to: Int) {
+    withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) {
+      draft.move(fromOffsets: IndexSet(integer: from), toOffset: to)
     }
   }
 
@@ -686,19 +698,21 @@ struct TemplateFormView: View {
         }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
-      roundButton("minus", label: "\(label) −", enabled: minus) { step(-1) }
+      roundButton("minus", label: "\(label) −", value: value, enabled: minus) { step(-1) }
       Text(verbatim: value)
         .font(DS.TextStyle.headline.monospacedDigit())
         .frame(minWidth: 52)
         .multilineTextAlignment(.center)
         .contentTransition(.numericText())
-      roundButton("plus", label: "\(label) +", enabled: plus) { step(1) }
+        .accessibilityHidden(true)
+      roundButton("plus", label: "\(label) +", value: value, enabled: plus) { step(1) }
     }
     .frame(minHeight: 60)
     .accessibilityElement(children: .contain)
   }
 
-  private func roundButton(_ symbol: String, label: String, enabled: Bool, action: @escaping () -> Void) -> some View {
+  /// `value`: VoiceOver đọc số mới ngay sau mỗi lần chạm (22/12).
+  private func roundButton(_ symbol: String, label: String, value: String, enabled: Bool, action: @escaping () -> Void) -> some View {
     Button(action: action) {
       Image(systemName: symbol)
         .font(.system(size: 14, weight: .bold))
@@ -711,6 +725,7 @@ struct TemplateFormView: View {
     .buttonStyle(.plain)
     .disabled(!enabled)
     .accessibilityLabel(Text(verbatim: label))
+    .accessibilityValue(Text(verbatim: value))
   }
 
   // MARK: - Chữ

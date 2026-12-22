@@ -144,7 +144,7 @@ struct RemindersView: View {
           timedRow(key)
           if key == .meal, center.prefs.meal.enabled { mealTimes }
           if let habit = koaHabit(key) {
-            Text(String(localized: "reminders.koa.habit \(ReminderTiming.format(habit))"))
+            Text(String(localized: "reminders.koa.habit \(ClockText.text(habit))"))
               .font(DS.TextStyle.caption)
               .foregroundStyle(DS.Color.mutedForeground.swiftUI)
           }
@@ -215,7 +215,7 @@ struct RemindersView: View {
             .foregroundStyle(DS.Color.destructive.swiftUI)
         }
         .buttonStyle(TapTargetStyle())
-        .accessibilityLabel(Text(String(localized: "reminders.meal.remove \(ReminderTiming.format(c))")))
+        .accessibilityLabel(Text(String(localized: "reminders.meal.remove \(ClockText.text(c))")))
         Text(String(localized: "reminders.meal.slot \(i + 2)"))
         Spacer(minLength: DS.Spacing.xs)
         DatePicker(
@@ -256,7 +256,7 @@ struct RemindersView: View {
         .foregroundStyle(DS.Color.mutedForeground.swiftUI)
         .lineLimit(2)
       Spacer(minLength: DS.Spacing.xs)
-      Button(String(localized: "reminders.smart.move \(ReminderTiming.format(offer))")) {
+      Button(String(localized: "reminders.smart.move \(ClockText.text(offer))")) {
         Task { await center.setTime(key, hour: offer.hour, minute: offer.minute) }
       }
       .font(DS.TextStyle.caption.weight(.bold))
@@ -301,12 +301,12 @@ struct RemindersView: View {
   static func source(_ key: ReminderKey, _ known: ReminderTiming.Known) -> String? {
     switch key {
     case .bedtime:
-      ReminderTiming.Known.clockText(known.bedtime).map { String(localized: "reminders.smart.bedtime \($0)") }
+      ReminderTiming.Known.clockText(known.bedtime).map { String(localized: "reminders.smart.bedtime \(ClockText.text(stored: $0))") }
     case .weighIn, .sleepLog:
-      ReminderTiming.Known.clockText(known.waketime).map { String(localized: "reminders.smart.wake \($0)") }
+      ReminderTiming.Known.clockText(known.waketime).map { String(localized: "reminders.smart.wake \(ClockText.text(stored: $0))") }
     case .workout:
       ReminderTiming.workoutHabitClock(known.workoutHour).map {
-        String(localized: "reminders.smart.workout \(ReminderTiming.format($0))")
+        String(localized: "reminders.smart.workout \(ClockText.text($0))")
       }
     default: nil
     }
