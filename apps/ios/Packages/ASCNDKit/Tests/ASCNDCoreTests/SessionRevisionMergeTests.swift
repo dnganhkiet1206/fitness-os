@@ -121,6 +121,24 @@ struct SessionRevisionMergeTests {
     #expect(f["id"] == nil, "chỉ cập nhật cột của buổi, không ghi cả hàng")
   }
 
+  /// 22/12: sửa set 2 của buổi không ai khác đụng tới thì nó vẫn là set 2.
+  @Test func correctedSetKeepsItsPlace() {
+    let base = [set(a, 60, 8, index: 1), set(a, 100, 8, index: 2), set(b, 80, 5, index: 3)]
+    let local = row([set(a, 60, 8, index: 1), set(a, 10, 8, index: 2), set(b, 80, 5, index: 3)])
+    let out = SessionRevisionMerge.merge(server: row(base), base: .array(base), local: local)
+    guard case .update(let f) = out, case .array(let sets)? = f["sets"] else { Issue.record("không phải update"); return }
+    #expect(sets.map { $0["weight"]?.doubleValue } == [60, 10, 80])
+    #expect(SessionRevisionMerge.merge(server: apply(out, to: row(base)), base: .array(base), local: local) == out, "gửi lại vẫn vậy")
+  }
+
+  /// Hai bên cùng thêm một set, số set vô tình bằng nhau: không mất set nào.
+  @Test func equalCountsStillKeepBothAppends() {
+    let base = JSONValue.array([set(a, 60, 8, index: 1)])
+    let server = row([set(a, 60, 8, index: 1), set(c, 50, 10, index: 2)])
+    let local = row([set(a, 60, 8, index: 1), set(b, 80, 5, index: 2)])
+    #expect(names(SessionRevisionMerge.merge(server: server, base: base, local: local)) == [a, c, b])
+  }
+
   @Test func keyIgnoresRpeProvenanceMetadata() {
     let legacy = set(a, 60, 8, index: 1)
     guard case .object(var current) = legacy else { Issue.record("set"); return }

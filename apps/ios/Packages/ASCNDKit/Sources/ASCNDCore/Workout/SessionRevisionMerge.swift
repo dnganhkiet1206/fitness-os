@@ -23,6 +23,10 @@
 /// máy cùng thêm hai set GIỐNG HỆT (cùng bài, mức, reps, RPE) thì giữ một —
 /// hiếm, và không mất set nào khác của ai.
 public enum SessionRevisionMerge {
+  /// Outbox-only marker (never a column): the correction removed the numbers that made the session a record.
+  /// Dấu chỉ nằm trong hàng outbox: số vừa sửa không còn là kỷ lục, nên cúp của buổi được gỡ.
+  static let withdrawnRecord = "record_withdrawn"
+
   public enum Outcome: Sendable, Hashable {
     /// Hàng không còn trên server (máy khác đã xoá): không dựng lại nó.
     /// Ngoại lệ: hoàn tác lần gỡ set cuối của chính máy này (`base` rỗng).
@@ -66,6 +70,18 @@ public enum SessionRevisionMerge {
     // Thứ tự: set server còn giữ theo thứ tự server, rồi set máy này thêm
     // theo thứ tự máy này (như baseline nối `[...old, ...added]`).
     var out: [JSONValue] = []
+    // Không ai khác đụng vào buổi từ lần ghi trước: kết quả đúng là bản của máy này, đúng thứ tự của nó — sửa set 2
+    // thì nó vẫn là set 2, không rơi xuống cuối buổi (22/12). Set không đổi lấy bản server (nhãn nguồn RPE).
+    let untouched = serverSets.map(key) == baseSets.map(key)
+    if untouched {
+      var pool = Dictionary(grouping: serverSets, by: key)
+      out = localSets.map { set in
+        guard let same = pool[key(set)]?.first else { return set }
+        pool[key(set)]?.removeFirst()
+        return same
+      }
+      keep = [:]
+    }
     for set in serverSets {
       let k = key(set)
       if let n = keep[k], n > 0 {
@@ -75,7 +91,7 @@ public enum SessionRevisionMerge {
     }
     // Nội dung máy này thêm cần `max(s, l)` bản; server đã góp `s`.
     var added: [String: Int] = [:]
-    for (k, lk) in l where lk > (b[k] ?? 0) {
+    for (k, lk) in l where lk > (b[k] ?? 0) && !untouched {
       added[k] = max(0, lk - (s[k] ?? 0))
     }
     for set in localSets {
@@ -96,8 +112,10 @@ public enum SessionRevisionMerge {
       "sets": .array(renumbered),
       "volume_load": .number(Double(volumeLoad(renumbered))),
       // Như baseline nối thêm: kỷ lục đã có không mất.
+      // Trừ khi máy này vừa sửa đúng con số đã làm ra kỷ lục ấy (`withdrawnRecord`).
       "pr_detected": .bool(
-        (server["pr_detected"]?.boolValue ?? false) || (local?["pr_detected"]?.boolValue ?? false)),
+        local?[withdrawnRecord] == nil
+          && ((server["pr_detected"]?.boolValue ?? false) || (local?["pr_detected"]?.boolValue ?? false))),
     ]
     // RPE buổi không giảm (baseline nối thêm: `max(row.session_rpe, …)`).
     let serverRpe = server["session_rpe"]?.doubleValue ?? 0

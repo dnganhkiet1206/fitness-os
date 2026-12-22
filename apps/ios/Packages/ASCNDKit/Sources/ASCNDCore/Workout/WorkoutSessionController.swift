@@ -1378,6 +1378,53 @@ public final class WorkoutSessionController {
     return true
   }
 
+  /// This session was corrected from the history: copies the new weights and reps onto the rows of this board and saves
+  /// them. Writes nothing to the outbox, the history already did.
+  ///
+  /// Buổi này vừa được sửa số ở Lịch sử: bảng của ngày hiện đúng số mới.
+  func adoptCorrection(_ sets: JSONValue?) async {
+    guard loaded, !finishing, loggedSessionId != nil, case .array(let all)? = sets else { return }
+    var main: [JSONValue] = []
+    var dropsOf: [Int: [DropEntry]] = [:]
+    for s in all {
+      if s["technique"]?.stringValue == SetTechnique.drop.rawValue, !main.isEmpty {
+        let reps = s["durationSec"]?.intValue.flatMap { $0 > 0 ? "\($0)s" : nil } ?? String(s["reps"]?.intValue ?? 0)
+        dropsOf[main.count - 1, default: []].append(
+          DropEntry(weightText: weightUnit.text(s["weight"]?.doubleValue ?? 0), repsText: reps))
+      } else {
+        main.append(s)
+      }
+    }
+    let logged = rows.filter { loggedKeys.contains($0.key) }
+    let assigned = TodayRules.sessionAssignment(
+      rows: logged.map { ($0.key, $0.exerciseName) }, setNames: main.map { $0["exerciseName"]?.stringValue })
+    var changed = false
+    for row in logged {
+      guard let i = assigned[row.key] else { continue }
+      let kg = main[i]["weight"]?.doubleValue ?? 0
+      let reps = main[i]["reps"]?.intValue ?? 0
+      let hold = main[i]["durationSec"]?.intValue.flatMap { $0 > 0 ? $0 : nil }
+      let was = performed(row)
+      if WorkoutMath.round2(was.weightKg) != kg {
+        let text = weightUnit.text(kg)
+        progress.weightText[row.key] = text
+        progress.remoteWeight[row.key] = RemoteWeight(text: text, kg: kg)
+        changed = true
+      }
+      if was.reps != reps || was.durationSec != hold {
+        progress.repsText[row.key] = hold.map { "\($0)s" } ?? String(reps)
+        changed = true
+      }
+      if let drops = dropsOf[i], progress.drops[row.key] != nil, progress.drops[row.key] != drops {
+        progress.drops[row.key] = drops
+        changed = true
+      }
+    }
+    guard changed else { return }
+    summary = nil
+    _ = await persist()
+  }
+
   /// Hoàn tác một lần gỡ trong cửa sổ 8 giây: set trở lại buổi, hàng được ghi
   /// lại (dựng lại nếu đã bị xoá).
   public func undo(_ removal: Removal, toKg: ((Double) -> Double)? = nil) async throws(RemoveRefusal) {

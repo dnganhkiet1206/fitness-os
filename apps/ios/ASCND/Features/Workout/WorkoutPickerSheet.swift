@@ -20,6 +20,8 @@ struct WorkoutPickerSheet: View {
   @State private var saving = false
   @State private var failed = false
   @State private var showsBuilder = false
+  /// Số buổi lúc mở builder, để biết đóng builder là đã lưu hay đã huỷ.
+  @State private var before = 0
 
   private var weekday: Int { day ?? WorkoutPlanning.routineIndex(flow.today.today) }
   /// Tuần đang xem ở Kế hoạch tuần (0 = tuần này).
@@ -78,7 +80,10 @@ struct WorkoutPickerSheet: View {
             row(
               symbol: "plus", tint: WorkoutsHomeView.accent, title: String(localized: "wpk.createNew"), sub: nil,
               selected: false, titleTint: WorkoutsHomeView.accent
-            ) { showsBuilder = true }
+            ) {
+              before = templates.count
+              showsBuilder = true
+            }
           }
         }
         .padding(DS.Spacing.md)
@@ -96,7 +101,8 @@ struct WorkoutPickerSheet: View {
       .alert(String(localized: "async.error.generic"), isPresented: $failed) {
         Button(String(localized: "common.ok"), role: .cancel) {}
       }
-      .sheet(isPresented: $showsBuilder, onDismiss: { dismiss() }) {
+      // Dựng xong thì ngày đã có buổi mới: đóng luôn. Huỷ giữa chừng thì còn ở đây để chọn buổi khác.
+      .sheet(isPresented: $showsBuilder, onDismiss: { if templates.count != before { dismiss() } }) {
         TemplateFormView(flow: flow, scheduleOn: weekday, date: date)
       }
     }

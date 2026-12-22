@@ -262,6 +262,15 @@ public final class RecordBook {
     await absorb(setsJSON: row["sets"])
   }
 
+  /// A logged session was rewritten and a number may have gone DOWN: the best is a max, so it is rebuilt from the
+  /// history with this version in place instead of merged in.
+  ///
+  /// Buổi đã ghi được sửa: số có thể giảm (100 → 10), mà tốt-nhất là phép max — dựng lại thay vì gộp.
+  public func replace(row: JSONValue) async {
+    log.record(.upsert(row))
+    await refresh()
+  }
+
   /// Buổi bị xoá trên máy: tốt-nhất là phép max, không gỡ được tại chỗ —
   /// người gọi làm mới (`refresh`), và lớp phủ loại buổi này khỏi bản server.
   public func forget(sessionId: String) {

@@ -640,7 +640,7 @@ final class AppServices {
       onEnqueued: { entry in
         HealthSyncCoordinator.dismiss(entry)
         sync.kick()
-      }, pending: outbox)
+      }, pending: outbox, outbox: outbox)
     // Phân tích bài tập (#419): cùng nguồn 90 ngày với "lần trước".
     let insights = InsightBook(userId: userId, source: performanceSource, cache: insightCache, pending: outbox)
     let flow = WorkoutFlow(

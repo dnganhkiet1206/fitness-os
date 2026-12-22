@@ -22,7 +22,7 @@ import Foundation
 ///
 /// Dữ liệu thiếu không thành số bịa: `volume_load` trống → `nil` (không hiện
 /// "0 kg"), RPE ngoài 1…10 → `nil`, set không đọc được tạ / rep → `nil` ở ô ấy.
-public struct SessionDetail: Sendable, Hashable {
+public struct SessionDetail: Sendable, Hashable, Identifiable {
   public struct SetLine: Sendable, Hashable {
     /// Thứ tự trong buổi (1…), theo vị trí trong `sets`.
     public let position: Int
