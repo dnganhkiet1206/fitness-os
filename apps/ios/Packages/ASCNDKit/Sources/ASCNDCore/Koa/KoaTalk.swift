@@ -93,7 +93,9 @@ public enum KoaTalk {
     case .record, .allDone: Face(peak: .delighted, settle: .happy, flaps: true)
     case .missedYou: Face(peak: .surprised, settle: .happy, flaps: true)
     case .comeback: Face(peak: .warm, settle: .happy, flaps: true)
-    case .ill, .paused: Face(peak: .warm, settle: .content, flaps: true)
+    // "Bạn đang ốm" mà cười híp mắt thì như đang vui vì chuyện ấy (22/12): mặt dịu, mắt mở, chỉ miệng nói.
+    case .ill: Face(peak: .content, settle: .content, flaps: false)
+    case .paused: Face(peak: .warm, settle: .content, flaps: true)
     case .walked, .midSession: Face(peak: .happy, settle: .content, flaps: true)
     case .restDay, .fed: Face(peak: .warm, settle: .content, flaps: true)
     case .rested: Face(peak: .happy, settle: .content, flaps: true)

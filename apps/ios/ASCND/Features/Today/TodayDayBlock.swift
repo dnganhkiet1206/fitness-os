@@ -321,6 +321,9 @@ struct TodayDayBlock: View {
       }
       Spacer(minLength: 0)
     }
+    // Cả dải mở phòng Koa, không riêng hình (22/12): chữ và thanh bậc trông như một nút mà chạm vào không có gì xảy ra.
+    .contentShape(Rectangle())
+    .onTapGesture(perform: onOpenRoom)
     .accessibilityElement(children: .combine)
   }
 

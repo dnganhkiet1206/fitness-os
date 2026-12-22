@@ -330,6 +330,12 @@ struct KoaTruthTests {
     }
   }
 
+  /// "Bạn đang ốm" không bao giờ đi cùng mặt cười.
+  @Test func illnessIsNotSaidWithAGrin() {
+    let f = KoaTalk.face(.ill)
+    #expect(f.peak == .content && f.settle == .content)
+  }
+
   @Test func aMilestoneWaitsForAGoodMoment() {
     for mood in KoaMood.Reason.allCases {
       var f = KoaCompanion.Facts(day: "d", mood: mood)
