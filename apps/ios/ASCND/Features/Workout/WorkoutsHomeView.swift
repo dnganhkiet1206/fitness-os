@@ -429,6 +429,7 @@ struct WorkoutsHomeView: View {
               .font(DS.TextStyle.footnote.weight(.semibold))
               .foregroundStyle(Self.accent)
               .frame(minHeight: 44)
+              .contentShape(Rectangle())
           }
           .matchedTransitionSource(id: "lib.all", in: zoom)
         }

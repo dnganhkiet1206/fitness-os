@@ -144,6 +144,7 @@ struct NoteReminderBanner: View {
             .font(.footnote.weight(.semibold))
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
             .frame(minWidth: 44, minHeight: 44)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text("common.close"))
@@ -154,6 +155,7 @@ struct NoteReminderBanner: View {
             .font(DS.TextStyle.footnote.weight(.semibold))
             .foregroundStyle(WorkoutsHomeView.accent)
             .frame(minHeight: 44)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         Spacer(minLength: 0)
@@ -222,6 +224,7 @@ struct DropSetRows: View {
               Image(systemName: "minus.circle.fill")
                 .foregroundStyle(DS.Color.mutedForeground.swiftUI)
                 .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text(String(localized: "ws.drop.remove \(i + 1)")))

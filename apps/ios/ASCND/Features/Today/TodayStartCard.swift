@@ -85,6 +85,7 @@ struct TodayStartCard: View {
             .font(.system(size: 13, weight: .bold))
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
             .frame(width: 44, height: 44)
+            .contentShape(Rectangle())
         }
         .accessibilityLabel(Text("today.start.hide"))
       }

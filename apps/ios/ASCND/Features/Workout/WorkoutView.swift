@@ -990,7 +990,7 @@ public struct WorkoutView: View {
         }
         .font(DS.TextStyle.footnote.weight(.semibold))
         .foregroundStyle(WorkoutsHomeView.accent)
-        .frame(minHeight: 44)
+        .buttonStyle(TapTargetStyle(alignment: .trailing))
       }
     }
     .padding(.horizontal, DS.Spacing.md)
@@ -1130,6 +1130,7 @@ public struct WorkoutView: View {
               .font(.footnote.weight(.semibold))
               .foregroundStyle(DS.Color.mutedForeground.swiftUI)
               .frame(minWidth: 44, minHeight: 44)
+              .contentShape(Rectangle())
           }
           .accessibilityLabel(Text(open ? "ws.collapse" : "ws.expand"))
         }
@@ -1305,7 +1306,7 @@ public struct WorkoutView: View {
           }
           .font(DS.TextStyle.footnote.weight(.semibold))
           .foregroundStyle(WorkoutsHomeView.accent)
-          .frame(minHeight: 44)
+          .buttonStyle(TapTargetStyle(alignment: .trailing))
         }
       }
       HStack(spacing: DS.Spacing.sm) {
@@ -1651,6 +1652,7 @@ public struct WorkoutView: View {
             .font(.footnote)
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
             .frame(minWidth: 44, minHeight: 44)
+            .contentShape(Rectangle())
         }
         .accessibilityLabel(Text("ws.removeExercise"))
       }
@@ -1961,7 +1963,8 @@ public struct WorkoutView: View {
       if let flow {
         Button(String(localized: "manualLog.extra")) { showsManualLog = true }
           .font(DS.TextStyle.footnote.weight(.semibold))
-          .frame(maxWidth: .infinity, minHeight: 44)
+          .buttonStyle(TapTargetStyle(wide: true))
+          .foregroundStyle(.tint)
           .sheet(isPresented: $showsManualLog) { ManualLogView(flow: flow) }
       }
     } else {

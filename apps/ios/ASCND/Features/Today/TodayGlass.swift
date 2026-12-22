@@ -218,7 +218,28 @@ struct TodayPressStyle: ButtonStyle {
   var scale: CGFloat = 0.97
 
   func makeBody(configuration: Configuration) -> some View {
-    configuration.label.modifier(DSPressEffect(isPressed: configuration.isPressed, scale: scale))
+    configuration.label
+      // Cả khung nhãn nhận chạm, không riêng nét chữ: nhãn 44 pt trong suốt trước đây chỉ ăn khi trúng chữ (22/12).
+      .contentShape(Rectangle())
+      .modifier(DSPressEffect(isPressed: configuration.isPressed, scale: scale))
+  }
+}
+
+/// Nút chỉ có chữ, vùng chạm ít nhất 44 × 44 pt. Dùng thay `.frame(minHeight: 44)` đặt NGOÀI `Button`: khung ấy chỉ
+/// chừa chỗ, không nới vùng chạm. Màu chữ do nơi gọi đặt (`.foregroundStyle`).
+struct TapTargetStyle: ButtonStyle {
+  /// Rộng hết chỗ có.
+  var wide = false
+  /// Chữ ngắn hơn 44 pt đứng ở mép nào của vùng chạm (nút sát lề phải: `.trailing`).
+  var alignment = Alignment.center
+  @Environment(\.isEnabled) private var isEnabled
+
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label
+      .frame(minWidth: 44, maxWidth: wide ? .infinity : nil, minHeight: 44, alignment: alignment)
+      .contentShape(Rectangle())
+      .opacity(isEnabled ? 1 : 0.4)
+      .modifier(DSPressEffect(isPressed: configuration.isPressed, scale: 0.97))
   }
 }
 

@@ -225,6 +225,7 @@ struct PlanWizardView: View {
             .font(DS.TextStyle.footnote.weight(.semibold))
             .foregroundStyle(meal)
             .frame(minHeight: 44)
+            .contentShape(Rectangle())
         }
       }
       Text(String(localized: "pw.grid.hint"))

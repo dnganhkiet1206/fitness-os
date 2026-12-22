@@ -850,7 +850,7 @@ struct ShopView: View {
             Button {
               tryOn(c)
             } label: {
-              Text("wd.set.try").font(DS.TextStyle.footnote.weight(.semibold)).frame(minHeight: 44)
+              Text("wd.set.try").font(DS.TextStyle.footnote.weight(.semibold)).frame(minHeight: 44).contentShape(Rectangle())
             }
             .buttonStyle(.borderless)
             .tint(DS.Color.primary.swiftUI)

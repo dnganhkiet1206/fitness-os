@@ -328,8 +328,7 @@ struct ScanBarcodeView: View {
       }
       .font(DS.TextStyle.headline)
       .foregroundStyle(DS.Color.foreground.swiftUI)
-      .frame(maxWidth: .infinity, minHeight: 44)
-      .buttonStyle(.plain)
+      .buttonStyle(TapTargetStyle(wide: true))
     }
     .padding(DS.Spacing.lg)
     .frame(maxWidth: .infinity, alignment: .leading)

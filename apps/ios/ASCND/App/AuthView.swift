@@ -310,7 +310,7 @@ struct AuthView: View {
     Button(title, action: action)
       .font(DS.TextStyle.sized(14, .semibold))
       .foregroundStyle(AuthHero.paper.opacity(0.8))
-      .frame(maxWidth: .infinity, minHeight: 44)
+      .buttonStyle(TapTargetStyle(wide: true))
   }
 
   private func secureField(_ title: String, text: Binding<String>, newPassword: Bool) -> some View {

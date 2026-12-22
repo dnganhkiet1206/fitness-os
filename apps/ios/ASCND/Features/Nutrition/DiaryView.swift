@@ -904,7 +904,7 @@ private struct ServingsSheet: View {
         .foregroundStyle(DS.Color.mutedForeground.swiftUI)
       HStack(spacing: DS.Spacing.sm) {
         Button(String(localized: "common.cancel")) { dismiss() }
-          .frame(maxWidth: .infinity, minHeight: 44)
+          .buttonStyle(TapTargetStyle(wide: true))
         DSButton(String(localized: "common.save")) { onSave(servings) }
           .disabled(busy)
           .opacity(busy ? 0.5 : 1)

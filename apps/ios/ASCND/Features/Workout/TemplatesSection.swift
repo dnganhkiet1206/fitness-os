@@ -54,6 +54,7 @@ struct TemplatesSection: View {
               .font(DS.TextStyle.footnote.weight(.semibold))
               .foregroundStyle(WorkoutsHomeView.accent)
               .frame(minHeight: 44)
+              .contentShape(Rectangle())
           }
         }
       }
@@ -132,6 +133,7 @@ struct TemplatesSection: View {
             .font(.body.weight(.semibold))
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
             .frame(minWidth: 44, minHeight: 44)
+            .contentShape(Rectangle())
         }
         .accessibilityLabel(Text(String(localized: "wh.tpl.actions \(t.name)")))
       }

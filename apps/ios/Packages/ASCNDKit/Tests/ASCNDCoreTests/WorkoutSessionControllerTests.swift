@@ -287,6 +287,15 @@ struct WorkoutSessionControllerTests {
     #expect(events.map(\.1) == ["b2", "b2", nil])
   }
 
+  /// Ending the workout ends its rest: no bell for a set that will never come (22/12).
+  @Test func finishingStopsTheRest() async throws {
+    var events: [RestEvent] = []
+    let c = await controller(InMemoryWorkoutStore(), onRest: { event, _ in events.append(event) })
+    await c.toggle("b1")
+    _ = try await c.finish()
+    #expect(events == [.start(seconds: 90), .cancel])
+  }
+
   @Test func perSetRpeRequiresACompletedSet() async {
     let c = await controller(InMemoryWorkoutStore())
     #expect(await c.setRpe(8, for: "b1") == false)

@@ -368,6 +368,7 @@ struct SmartGoalsView: View {
             .font(DS.TextStyle.footnote)
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
             .frame(maxWidth: .infinity, minHeight: 44)
+            .contentShape(Rectangle())
         }
         .disabled(laterTapped)
       }
@@ -513,6 +514,7 @@ struct ConfirmCalorieSheet: View {
           Text("smartgoals.confirm.cancel")
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
             .frame(maxWidth: .infinity, minHeight: 44)
+            .contentShape(Rectangle())
         }
       }
       .padding(DS.Spacing.lg)

@@ -438,6 +438,7 @@ struct WeekPlanView: View {
           Image(systemName: "xmark.circle.fill").font(.system(size: 20))
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
             .frame(minWidth: 44, minHeight: 44)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text("wp.time.clear"))

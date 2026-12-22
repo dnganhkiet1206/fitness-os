@@ -713,6 +713,7 @@ struct ScanFoodView: View {
               .font(.system(size: 30))
               .foregroundStyle(text.isEmpty ? DS.Color.mutedForeground.swiftUI.opacity(0.5) : MascotRoomView.signalColor(.meal))
               .frame(width: 44, height: 44)
+              .contentShape(Rectangle())
           }
           .buttonStyle(.plain)
           .disabled(text.isEmpty)
@@ -736,6 +737,7 @@ struct ScanFoodView: View {
             .font(.title2)
             .foregroundStyle(r.keep ? MascotRoomView.signalColor(.meal) : DS.Color.mutedForeground.swiftUI)
             .frame(width: 44, height: 44)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text(verbatim: r.item.name))

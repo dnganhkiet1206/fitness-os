@@ -80,7 +80,8 @@ struct MealSuggestCard: View {
             .frame(maxWidth: .infinity, alignment: .leading)
           Button("common.retry") { load() }
             .font(DS.TextStyle.footnote.weight(.semibold))
-            .frame(minHeight: 44)
+            .buttonStyle(TapTargetStyle())
+            .foregroundStyle(.tint)
         }
       }
     }

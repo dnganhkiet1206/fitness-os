@@ -46,7 +46,8 @@ struct TodayReadinessRow: View {
         Spacer()
         Button(String(localized: "common.retry")) { Task { await book.load() } }
           .font(DS.TextStyle.footnote.weight(.semibold))
-          .frame(minHeight: 44)
+          .buttonStyle(TapTargetStyle())
+          .foregroundStyle(.tint)
       }
     case .empty:
       let latest = AssistantSummary.shown(today: nil, status: nil, recent: recent)

@@ -199,6 +199,7 @@ struct AddWorkoutExerciseSheet: View {
               .font(DS.TextStyle.headline)
               .foregroundStyle(WorkoutsHomeView.accent)
               .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+              .contentShape(Rectangle())
           }
         }
       }

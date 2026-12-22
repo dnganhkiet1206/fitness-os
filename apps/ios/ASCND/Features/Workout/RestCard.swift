@@ -106,7 +106,7 @@ public struct RestCard: View {
           }
           .font(DS.TextStyle.footnote)
           .foregroundStyle(DS.Color.metricBlue.swiftUI)
-          .frame(minHeight: 44)
+          .buttonStyle(TapTargetStyle())
           .accessibilityAddTraits(.isButton)
         }
       }

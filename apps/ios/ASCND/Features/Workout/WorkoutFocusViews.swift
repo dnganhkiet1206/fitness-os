@@ -537,7 +537,7 @@ struct RestStrip: View {
           .accessibilityIdentifier("workout.rest.skip")
           .font(DS.TextStyle.footnote.weight(.semibold))
           .foregroundStyle(tint)
-          .frame(minWidth: 44, minHeight: 44)
+          .buttonStyle(TapTargetStyle())
       }
       .padding(.horizontal, DS.Spacing.md)
       .padding(.vertical, DS.Spacing.xs)

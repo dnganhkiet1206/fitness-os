@@ -85,7 +85,7 @@ struct ExerciseInsightView: View {
             Text("xi.only").font(DS.TextStyle.footnote).foregroundStyle(DS.Color.mutedForeground.swiftUI)
             Spacer()
             Button(String(localized: "xi.showAll")) { single = nil }
-              .frame(minHeight: 44)
+              .buttonStyle(TapTargetStyle())
           }
         } else {
           Picker(selection: $scope) {
