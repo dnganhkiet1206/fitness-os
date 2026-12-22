@@ -49,6 +49,17 @@ public enum DeepLink {
     case communityUser(id: String)
     /// `mascot-room`: phòng Koa, đẩy trên Hôm nay như khi chạm Koa ở đó (không phải sheet).
     case koaRoom
+
+    /// Whether the screen holds something the person is typing in, so a later link must not close it.
+    ///
+    /// Màn đang ghi dở (22/12): link tới một tab không được tự đóng nó.
+    public var isLogging: Bool {
+      switch self {
+      case .logMeal, .photoMeal, .logWeight, .logMeasurement, .logSleep, .logBiometrics, .logWorkout, .communityPost: true
+      case .water, .supplements, .diary, .foods, .nutritionInsights, .mealPlans, .mealPlan, .history, .reminders, .templates,
+        .communityUser, .koaRoom: false
+      }
+    }
   }
 
   public enum Target: Sendable, Hashable {

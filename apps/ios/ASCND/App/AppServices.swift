@@ -1005,6 +1005,8 @@ final class AppServices {
 
   /// "Ghi món khác" từ thông báo: mỗi lần tăng một — `RootTabView` mở màn ghi bữa.
   var mealLogRequest = 0
+  /// Màn của link mở NGAY TRÊN màn tập (22/12): đang tập mà bấm widget Ghi bữa thì ghi xong là về đúng set đang làm.
+  var linkOverWorkout: DeepLink.Screen?
   /// Link hay widget xin mở phòng Koa; Hôm nay mở khi dữ liệu của phòng đã có, rồi hạ cờ.
   var koaRoomRequested = false
   func requestMealLog() { mealLogRequest += 1 }

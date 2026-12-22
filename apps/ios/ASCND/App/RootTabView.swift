@@ -25,6 +25,7 @@ struct RootTabView: View {
   /// Link `ascnd://` chờ mở (#527 deep link lát 2).
   @Environment(DeepLinkInbox.self) private var links: DeepLinkInbox?
   @State private var linked: DeepLink.Screen?
+  @State private var opening: Task<Void, Never>?
   /// "Bắt đầu" ở Hôm nay → tab Tập luyện mở thẳng màn tập.
   @State private var launchWorkout = false
   /// "Hỏi Koa" (thẻ ở Hôm nay, thông báo) → tab Tiến bộ mở thẳng màn chat.
@@ -89,7 +90,7 @@ struct RootTabView: View {
     .background(TabBarIcons(symbols: ["house", "bolt.heart", "chart.line.uptrend.xyaxis"], selection: selection))
     .onChange(of: services.sessionRequest) { _, _ in openTodaysSession() }
     // "Ghi món khác" trên thông báo nhắc bữa (Kiệt 01/11): mở màn ghi bữa như Ghi nhanh.
-    .onChange(of: services.mealLogRequest) { _, _ in linked = .logMeal(date: nil, meal: nil) }
+    .onChange(of: services.mealLogRequest) { _, _ in show(.logMeal(date: nil, meal: nil)) }
     // D6 (04/12): trò chuyện chung với Koa đã ngừng — `coachRequest` không còn ai tăng, không mở chat nữa.
     // `openCoachFromHere` / route `.chat` giữ code (không gọi) tới khi gỡ hẳn ở bước sau.
     // Tự đổi tab khi chat đang mở → không còn "về lại" nữa.
@@ -110,11 +111,22 @@ struct RootTabView: View {
     // đến lúc chưa đăng nhập được mở ngay khi cây của phiên dựng xong.
     .onChange(of: links?.pending, initial: true) { _, _ in
       guard let target = links?.take() else { return }
+      // Đang tập: màn của link hiện trên màn tập; link chỉ mở một tab (widget Koa) thì ở lại buổi tập.
+      if services.workoutOnScreen {
+        if case .screen(let screen) = target, screen != .koaRoom { show(screen) }
+        return
+      }
       selection = AppTab(target.tab)
       if let page = PerformancePage(target.tab) { performance.select(page) }
       // Phòng Koa là một trang của Hôm nay, không phải sheet.
-      if target == .screen(.koaRoom) { services.koaRoomRequested = true }
-      else if case .screen(let screen) = target { linked = screen }
+      if case .screen(let screen) = target, screen != .koaRoom {
+        show(screen)
+      } else {
+        // Link tới một tab: tấm phủ của link trước che mất tab ấy (22/12, thử thật). Màn đang ghi dở thì giữ,
+        // vì đóng nó là mất thứ người dùng vừa gõ.
+        if let linked, !linked.isLogging { self.linked = nil }
+        if target == .screen(.koaRoom) { services.koaRoomRequested = true }
+      }
       if target.tab == .community { openCommunity = true }
     }
     .sheet(
@@ -122,6 +134,38 @@ struct RootTabView: View {
     ) {
       if let linked { DeepLinkScreen(screen: linked) }
     }
+  }
+
+  /// Opens a linked screen as a sheet once whatever is on screen has finished closing.
+  ///
+  /// 22/12 (thử thật): lệnh mở sheet rơi đúng lúc màn khác đang đóng thì SwiftUI bỏ, mà `linked` vẫn khác `nil`, nên
+  /// các lần bấm sau cũng không mở gì. Chờ màn cũ đóng hẳn rồi mới đặt. Tấm phủ không tự đóng (sheet của chính trang
+  /// ấy) thì đặt luôn: SwiftUI tự thay. Đang tập thì mở trên màn tập (`linksOverWorkout`).
+  private func show(_ screen: DeepLink.Screen) {
+    if services.workoutOnScreen {
+      services.linkOverWorkout = screen
+      return
+    }
+    guard linked != screen || Self.presented == nil else { return }
+    linked = nil
+    opening?.cancel()
+    opening = Task { @MainActor in
+      var still = 0
+      for _ in 0..<60 {
+        try? await Task.sleep(for: .milliseconds(50))
+        if Task.isCancelled { return }
+        guard let over = Self.presented else { break }
+        still = over.isBeingDismissed ? 0 : still + 1
+        if still >= 8 { break }
+      }
+      linked = screen
+    }
+  }
+
+  /// Màn đang phủ lên cây tab, `nil` khi không có gì phủ.
+  private static var presented: UIViewController? {
+    UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+      .flatMap(\.windows).first(where: \.isKeyWindow)?.rootViewController?.presentedViewController
   }
 
   /// Nhãn một tab — chỉ icon, không chữ (Kiệt 10/12: "chỉ cần icon, về trong trang có sẵn rồi");
@@ -165,7 +209,7 @@ struct RootTabView: View {
   private func logWorkoutInTraining() {
     selection = .performance
     performance.select(.workouts)
-    linked = .logWorkout
+    show(.logWorkout)
   }
 }
 

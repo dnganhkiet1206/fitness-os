@@ -100,7 +100,10 @@ struct WorkoutsTab: View {
       tryLaunch()
     }
     .onChange(of: flow.session != nil) { _, _ in tryLaunch() }
-    .onChange(of: showsSession) { _, open in services.workoutOnScreen = open }
+    .onChange(of: showsSession) { _, open in
+      services.workoutOnScreen = open
+      if !open { services.linkOverWorkout = nil }
+    }
     .fullScreenCover(isPresented: $showsSession) {
       sessionScreen
         .todayZoom(ifFrom: sessionFromCard ? "session" : nil, in: sessionZoom)
@@ -118,6 +121,7 @@ struct WorkoutsTab: View {
             }
           }
         }
+        .linksOverWorkout(services)
         .sheet(isPresented: $showsHistory) {
           if let history = flow.history {
             NavigationStack {

@@ -84,7 +84,10 @@ struct WeekPlanView: View {
     .navigationBarTitleDisplayMode(.large)
     .ascndPage()
     .refreshable { await flow.refresh() }
-    .onChange(of: openDay != nil) { _, open in services?.workoutOnScreen = open }
+    .onChange(of: openDay != nil) { _, open in
+      services?.workoutOnScreen = open
+      if !open { services?.linkOverWorkout = nil }
+    }
     .sheet(item: $picking) { target in
       WorkoutPickerSheet(flow: flow, day: target.day, weekOffset: offset)
     }
@@ -126,6 +129,7 @@ struct WeekPlanView: View {
         }
       }
       .environment(flow)
+      .linksOverWorkout(services)
       .sheet(item: $finishedPast, onDismiss: { sharingPast = false }) { f in
         NavigationStack {
           WorkoutSummaryView(
