@@ -460,7 +460,7 @@ public final class WorkoutFlow {
           }
           return
         }
-        await self.today.markTrained(date)
+        await self.today.markTrained(date, row: entry.payload)
         await self.records.absorb(row: entry.payload)
         await self.performance.absorb(row: entry.payload)
         await self.insights?.absorb(row: entry.payload)

@@ -52,6 +52,8 @@ struct MealSuggestCard: View {
           .font(DS.TextStyle.body.weight(.semibold))
       }
       .foregroundStyle(meal)
+      .padding(.horizontal, DS.Spacing.md)
+      .padding(.vertical, DS.Spacing.xs)
       .frame(maxWidth: .infinity, minHeight: 50)
       .background(meal.opacity(0.12), in: Capsule())
       .contentShape(Capsule())

@@ -29,6 +29,10 @@ struct HealthSyncTests {
       updates.append((table, row))
       return 1
     }
+    var deletes: [(table: String, filters: [RowQuery.Filter])] = []
+    func delete(_ table: String, where filters: [RowQuery.Filter]) async throws(RowStoreError) {
+      deletes.append((table, filters))
+    }
     func upsert(_ table: String, _ rows: [[String: JSONValue]], onConflict: String) async throws(RowStoreError) {
       if table == failUpsert { throw RowStoreError(code: nil, message: "x") }
       upserts.append((table, rows, onConflict))
@@ -75,6 +79,85 @@ struct HealthSyncTests {
     let sessions = store.upserts.first { $0.table == "workout_sessions" }?.rows ?? []
     #expect(sessions.map { $0["external_id"] } == [.string("hk:w")], "buổi chạy trùng giờ buổi ghi tay bị bỏ")
     #expect(sessions.first?["template_name"] == .string("Walking · 40′"))
+  }
+
+  static func night(_ id: String, _ bed: String, _ wake: String, min: Int) -> HealthData.Sleep {
+    HealthData.Sleep(externalId: id, bedtime: bed, waketime: wake, asleepMin: min, deepMin: nil, lightMin: nil, remMin: nil)
+  }
+
+  static func row(_ source: String, _ id: String, _ bed: String, _ wake: String) -> JSONValue {
+    .object([
+      "user_id": .string("u1"), "id": .string(id), "source": .string(source), "external_id": .string(id),
+      "bedtime": .string(bed), "waketime": .string(wake),
+    ])
+  }
+
+  static func only(sleep: HealthData.Sleep? = nil, workouts: [HealthData.Workout] = []) -> HealthSync.Snapshot {
+    HealthSync.Snapshot(
+      bio: [], steps: 100, activeKcal: nil, exerciseMinutes: nil, sleep: sleep, workouts: workouts, stepDays: [])
+  }
+
+  /// 22/12: ngủ trưa không đè đêm qua, và giấc trưa ghi tay không chặn đêm sau.
+  @Test func aNapIsItsOwnRow() async throws {
+    let store = Store()
+    store.tables["sleep_logs"] = [Self.row("apple_health", "sleep:night", "2026-10-27T01:30:00.000Z", "2026-10-27T08:30:00.000Z")]
+    let nap = Self.night("sleep:nap", "2026-10-27T13:00:00.000Z", "2026-10-27T13:45:00.000Z", min: 45)
+    try await HealthSync.run(Self.only(sleep: nap), userId: "u1", lang: "vi", store: store, now: Self.now, in: Self.utc)
+    #expect(store.upserts.first { $0.table == "sleep_logs" }?.rows.first?["external_id"] == .string("sleep:nap"))
+
+    let after = Store()
+    after.tables["sleep_logs"] = [Self.row("manual", "m", "2026-10-26T13:00:00.000Z", "2026-10-26T13:45:00.000Z")]
+    try await HealthSync.run(Self.only(sleep: Self.sleep), userId: "u1", lang: "vi", store: after, now: Self.now, in: Self.utc)
+    #expect(after.upserts.contains { $0.table == "sleep_logs" })
+
+    let same = Store()
+    same.tables["sleep_logs"] = [Self.row("manual", "m", "2026-10-26T23:30:00.000Z", "2026-10-27T07:00:00.000Z")]
+    try await HealthSync.run(Self.only(sleep: Self.sleep), userId: "u1", lang: "vi", store: same, now: Self.now, in: Self.utc)
+    #expect(!same.upserts.contains { $0.table == "sleep_logs" }, "cùng đêm: ghi tay vẫn thắng")
+  }
+
+  static func manual(_ finished: String, started: String?) -> JSONValue {
+    .object([
+      "user_id": .string("u1"), "source": .string("manual"), "date_time": .string(finished),
+      "started_at": started.map(JSONValue.string) ?? .null,
+    ])
+  }
+
+  /// Đồng hồ ghi 17:00 tới 19:05, app kết thúc 19:10 (quá 2 giờ so với giờ bắt đầu): cùng một buổi. Bản của đồng hồ
+  /// nhập trước đó bị bỏ. Chạy bộ buổi sáng thì là buổi khác, vẫn giữ.
+  @Test func theWatchCopyOfASessionIsRemoved() async throws {
+    let store = Store()
+    store.tables["workout_sessions"] = [Self.manual("2026-10-26T19:10:00.000Z", started: "2026-10-26T17:02:00.000Z")]
+    let lift = HealthData.Workout(externalId: "hk:lift", dateTime: "2026-10-26T17:00:00.000Z", minutes: 125, kcal: nil, activityType: 50)
+    let jog = HealthData.Workout(externalId: "hk:jog", dateTime: "2026-10-26T15:45:00.000Z", minutes: 30, kcal: nil, activityType: 37)
+    try await HealthSync.run(Self.only(workouts: [lift, jog]), userId: "u1", lang: "vi", store: store, now: Self.now, in: Self.utc)
+    #expect(store.upserts.first { $0.table == "workout_sessions" }?.rows.map { $0["external_id"] } == [.string("hk:jog")])
+    #expect(store.deletes.count == 1)
+    #expect(store.deletes.first?.filters.contains(.eq("external_id", .string("hk:lift"))) == true)
+    #expect(store.deletes.first?.filters.contains(.eq("source", .string("apple_health"))) == true, "không bao giờ xoá buổi ghi tay")
+  }
+
+  /// Buổi ghi tay không có giờ bắt đầu: thôi nhập buổi gần giờ, nhưng không bao giờ xoá buổi chạy đã có.
+  @Test func aHandLoggedSessionNeverDeletesAnImportedRun() async throws {
+    let store = Store()
+    store.tables["workout_sessions"] = [Self.manual("2026-10-25T08:30:00.000Z", started: nil)]
+    try await HealthSync.run(Self.only(workouts: [Self.run]), userId: "u1", lang: "vi", store: store, now: Self.now, in: Self.utc)
+    #expect(store.deletes.isEmpty)
+    #expect(!store.upserts.contains { $0.table == "workout_sessions" })
+  }
+
+  /// Buổi đã xoá khỏi lịch sử không quay lại, dù xoá bản của đồng hồ (giờ bắt đầu) hay bản trong app (giờ kết thúc).
+  @Test(arguments: ["2026-10-25T07:00:00.000Z", "2026-10-25T07:31:00.000Z"])
+  func aDeletedSessionStaysDeleted(at: String) async throws {
+    var dismissed = HealthDismissals()
+    dismissed.add(EpochMillis(iso8601: at)!, now: Self.now)
+    let store = Store()
+    try await HealthSync.run(
+      Self.only(workouts: [Self.run, Self.walk]), userId: "u1", lang: "vi", store: store, now: Self.now, in: Self.utc,
+      dismissed: dismissed)
+    #expect(store.upserts.first { $0.table == "workout_sessions" }?.rows.map { $0["external_id"] } == [.string("hk:w")])
+    dismissed.add(EpochMillis(Self.now.millis + 30 * 86_400_000), now: EpochMillis(Self.now.millis + 30 * 86_400_000))
+    #expect(dismissed.moments.count == 1, "mốc cũ hơn 14 ngày tự rời đi")
   }
 
   @Test func existingAppleSleepIdentityIsReusedWhenBoundariesMove() async throws {

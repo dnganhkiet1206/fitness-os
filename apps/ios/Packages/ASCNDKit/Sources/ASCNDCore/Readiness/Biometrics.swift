@@ -264,7 +264,7 @@ public final class BiometricsBook {
 
   public init(
     userId: String, store: any RowStore, remover: any BiometricsRemover, clock: any WallClock = SystemWallClock(),
-    timeZone: TimeZone = .current
+    timeZone: TimeZone = .autoupdatingCurrent
   ) {
     self.userId = userId
     self.store = store

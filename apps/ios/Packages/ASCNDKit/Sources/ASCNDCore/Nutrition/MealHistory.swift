@@ -81,7 +81,7 @@ public final class MealHistoryBook {
 
   public init(
     userId: String, source: any MealDiarySource, pending: (any PendingWrites)? = nil,
-    clock: any WallClock = SystemWallClock(), timeZone: TimeZone = .current
+    clock: any WallClock = SystemWallClock(), timeZone: TimeZone = .autoupdatingCurrent
   ) {
     self.userId = userId
     self.source = source

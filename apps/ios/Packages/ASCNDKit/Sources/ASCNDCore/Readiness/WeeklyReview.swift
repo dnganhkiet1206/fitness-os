@@ -139,6 +139,10 @@ public enum WeeklyReview {
     public let avgKcal: Double
     public let avgProtein: Double
     public let proteinDays: Int
+    /// Số ngày có số đo của từng dòng; 0 thì màn ghi "—", không ghi "0".
+    public let kcalDays: Int
+    public let waterDays: Int
+    public let sleepDays: Int
     public let avgWaterMl: Double
     public let avgSleepHours: Double
     public let totalVolume: Double
@@ -268,7 +272,8 @@ public enum WeeklyReview {
         Recommendation(
           kind: .success, id: recoveryBacked(logs, copy: copy) ? "overloadRecovered" : "overloadCapacity", args: []))
     }
-    if avgSleepH < sleepTarget - 1 {
+    // Chưa ghi đêm nào thì không biết, không phải "ngủ 0.0h" (22/12).
+    if !mainSleepMin.isEmpty, avgSleepH < sleepTarget - 1 {
       recs.append(
         Recommendation(kind: .warning, id: "sleepDebt", args: [JS.fixed(avgSleepH, 1), num(sleepTarget)]))
     }
@@ -312,7 +317,8 @@ public enum WeeklyReview {
 
     return Summary(
       daysWithData: logs.count, daysLogged: daysLogged, avgKcal: kcal.mean, avgProtein: protein.mean,
-      proteinDays: protein.count, avgWaterMl: water.mean, avgSleepHours: avgSleepH, totalVolume: totalVolume,
+      proteinDays: protein.count, kcalDays: kcal.count, waterDays: water.count, sleepDays: mainSleepMin.count,
+      avgWaterMl: water.mean, avgSleepHours: avgSleepH, totalVolume: totalVolume,
       workoutCount: workoutCount, supplementAdherence: supp,
       supplementDays: suppDays.count, readinessDays: readinessDays, avgReadiness: avgReadiness,
       prevAvgKcal: prevKcal, prevAvgProtein: prevProtein, prevTotalVolume: prevVolume, acwr: acwr,

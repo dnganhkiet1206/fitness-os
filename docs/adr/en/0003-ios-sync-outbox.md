@@ -58,6 +58,12 @@ describes *how* on iOS.
 6. **Error classification and retry exactly as above**, defined in **one** place and locked by vectors.
 7. **Permanent failures** leave the queue and the user is told, as in the baseline; the record is
    kept in a local `outbox_dead` table for diagnosis.
+   **Amended 2026-12-22.** The rule above dropped a finished workout after about 7 seconds of server trouble and never
+   sent it again. Now "the server could not answer" (no code, `PGRST000` to `PGRST003`, SQLSTATE classes `08`, `53`,
+   `57`) is **transient** with 20 retries instead of 3, a deliberate difference from the baseline. A record that ran out
+   of retries (`exhausted`) is not a refused one: it still counts as unsent, still shows in history, is never pruned,
+   and goes back to the queue in creation order on launch, foreground, reconnect or sign-in. An edit or delete of a row
+   always follows the write of that row, even while that write waits in `outbox_dead`.
 8. **State layer: in memory only** (superseded — see addendum). Coalesce on `(entity, field)`,
    skip sending when equal to the server, one flight per key, stale replies never overwrite newer ones.
 9. **Account switch:** records carry `userId`; another account's records are permanent failures,

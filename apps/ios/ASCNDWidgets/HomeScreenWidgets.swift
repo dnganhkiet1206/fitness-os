@@ -13,6 +13,18 @@ import WidgetKit
 /// Chữ của widget theo ngôn ngữ chọn TRONG APP (App Group,
 /// `WidgetDataStore.locale`; "Theo máy" thì ngôn ngữ máy). RN cứng tiếng Anh.
 
+/// Ngày địa phương của một mốc trong dòng thời gian, và nửa đêm sắp tới.
+enum WidgetDay {
+  static func of(_ date: Date) -> LocalDate {
+    LocalDate(EpochMillis(Int64(date.timeIntervalSince1970 * 1000)), in: .current)
+  }
+
+  static func midnight(after date: Date = .now) -> Date {
+    Calendar.current.nextDate(after: date, matching: DateComponents(hour: 0, minute: 0), matchingPolicy: .nextTime)
+      ?? date.addingTimeInterval(24 * 3600)
+  }
+}
+
 struct TodayWorkoutEntry: TimelineEntry {
   let date: Date
   let data: TodayWorkoutWidgetData?
@@ -27,13 +39,17 @@ struct TodayWorkoutProvider: TimelineProvider {
   }
 
   func getSnapshot(in context: Context, completion: @escaping (TodayWorkoutEntry) -> Void) {
-    completion(TodayWorkoutEntry(date: .now, data: WidgetDataStore().todayWorkout() ?? (context.isPreview ? Self.sample : nil)))
+    completion(TodayWorkoutEntry(date: .now, data: WidgetDataStore().todayWorkout(on: WidgetDay.of(.now)) ?? (context.isPreview ? Self.sample : nil)))
   }
 
   func getTimeline(in context: Context, completion: @escaping (Timeline<TodayWorkoutEntry>) -> Void) {
     // App đẩy cập nhật qua `WidgetCenter`; 30 phút là lưới an toàn (như RN).
-    let entry = TodayWorkoutEntry(date: .now, data: WidgetDataStore().todayWorkout())
-    completion(Timeline(entries: [entry], policy: .after(.now.addingTimeInterval(30 * 60))))
+    // Thêm mốc nửa đêm: sang ngày mới thì nói buổi của ngày mới, không gọi buổi hôm qua là "hôm nay".
+    let store = WidgetDataStore()
+    let entries = [Date.now, WidgetDay.midnight()].map {
+      TodayWorkoutEntry(date: $0, data: store.todayWorkout(on: WidgetDay.of($0)))
+    }
+    completion(Timeline(entries: entries, policy: .after(.now.addingTimeInterval(30 * 60))))
   }
 }
 
@@ -189,12 +205,15 @@ struct StreakReadinessProvider: TimelineProvider {
 
   func getSnapshot(in context: Context, completion: @escaping (StreakReadinessEntry) -> Void) {
     completion(
-      StreakReadinessEntry(date: .now, data: WidgetDataStore().streakReadiness() ?? (context.isPreview ? Self.sample : nil)))
+      StreakReadinessEntry(date: .now, data: WidgetDataStore().streakReadiness(on: WidgetDay.of(.now)) ?? (context.isPreview ? Self.sample : nil)))
   }
 
   func getTimeline(in context: Context, completion: @escaping (Timeline<StreakReadinessEntry>) -> Void) {
-    let entry = StreakReadinessEntry(date: .now, data: WidgetDataStore().streakReadiness())
-    completion(Timeline(entries: [entry], policy: .after(.now.addingTimeInterval(30 * 60))))
+    let store = WidgetDataStore()
+    let entries = [Date.now, WidgetDay.midnight()].map {
+      StreakReadinessEntry(date: $0, data: store.streakReadiness(on: WidgetDay.of($0)))
+    }
+    completion(Timeline(entries: entries, policy: .after(.now.addingTimeInterval(30 * 60))))
   }
 }
 

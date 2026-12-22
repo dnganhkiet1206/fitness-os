@@ -55,12 +55,12 @@ final class DailyPlanSource {
     }
     // Buổi đã ghi hôm nay; buổi vừa chốt ở máy này mà server chưa trả về cũng tính.
     var done = today.templatesDoneToday
-    if let s = flow.session, s.plan.date == date, case .finished(let id) = s.phase,
-      !today.sessionIdsToday.contains(id.lowercased())
+    if let s = flow.session, s.plan.date == date, case .finished = s.phase, let local = s.plan.templateId?.lowercased(),
+      !done.contains(local)
     {
-      let local = s.plan.templateId?.lowercased()
       // Server chưa trả buổi nào hôm nay: `templatesDoneToday` chỉ là giả định — thay
-      // bằng buổi thật vừa chốt. Server đã có buổi khác: cộng thêm buổi này.
+      // bằng buổi thật vừa chốt. Server đã có buổi khác, hay chính buổi này nhưng ghi tay nên không mang mẫu: cộng thêm,
+      // để Hôm nay thôi mời "Bắt đầu" buổi mà tab Tập luyện đã ghi là xong (22/12).
       done = today.sessionIdsToday.isEmpty ? [local] : done + [local]
     }
     let gains = services.koaGainsNow.flatMap { $0.userId == userId ? $0 : nil }

@@ -34,6 +34,12 @@ struct SyncVectorTests {
 
   @Test func ob1PermanentClassification() throws {
     for v in try Self.vectors() where v.rule.hasPrefix("OB-1") {
+      // Lệch có chủ đích (22/12): PGRST000…003 là "server chưa nối được cơ sở dữ liệu", không phải từ chối. Baseline bỏ
+      // bản ghi ngay lần đầu, tức mất buổi tập vì server khởi động lại.
+      if let code = v.input["code"]?.stringValue, RetryPolicy.unavailableCodes.contains(code) {
+        #expect(!RetryPolicy.isPermanent(Self.makeFailure(v.input)))
+        continue
+      }
       let actual = RetryPolicy.isPermanent(Self.makeFailure(v.input))
       #expect(actual == v.expected["permanent"]?.boolValue, "\(v.rule)")
     }

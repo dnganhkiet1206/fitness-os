@@ -81,11 +81,29 @@ struct SyncWorkerTests {
   @Test func transientBudgetRunsOut() async {
     let store = InMemoryOutboxStore([entry("a")])
     let server = FakeServer()
-    for _ in 0..<10 { await server.script("a", .fail(.server(code: nil))) }
+    for _ in 0..<10 { await server.script("a", .fail(.server(code: "XX000"))) }
     let w = worker(store, server)
     await run(w)
     #expect(await store.dead.first?.reason == .exhausted)
     #expect(await server.rows.isEmpty)
+    #expect(w.deadCount == 0 && w.pendingCount == 1, "chưa bị từ chối: vẫn là bản ghi chờ gửi")
+  }
+
+  /// 22/12: hết lượt thử không phải là mất. Ra tiền cảnh, đăng nhập lại hay có mạng lại thì gửi tiếp, đúng thứ tự.
+  @Test func exhaustedEntriesAreSentAgainInOrder() async {
+    let store = InMemoryOutboxStore([entry("a"), entry("b"), entry("c")])
+    let server = FakeServer()
+    for id in ["a", "b"] { for _ in 0..<4 { await server.script(id, .fail(.server(code: "XX000"))) } }
+    let w = worker(store, server)
+    await run(w)
+    #expect(await store.dead.map(\.entry.id) == ["a", "b"])
+    #expect(await server.rows.keys.sorted() == ["c"])
+    w.resume()
+    await w.settle()
+    #expect(await server.attempts.suffix(2) == ["a", "b"])
+    #expect(await server.rows.keys.sorted() == ["a", "b", "c"])
+    #expect(w.pendingCount == 0)
+    #expect(await store.dead.isEmpty)
   }
 
   /// Timeout sau khi server ĐÃ ghi: worker gửi lại cùng id, server bỏ trùng —

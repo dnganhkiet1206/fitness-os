@@ -126,6 +126,8 @@ struct MealDiaryBookTests {
     var entryRows: [JSONValue] = []
     var itemRows: [JSONValue] = []
     var itemsError: (any Error)?
+    /// Mất mạng: lượt đọc bữa hỏng.
+    var fail = false
     var snapshotFails = false
     var deleteTouched = 1
     var remaining: [JSONValue] = [.object(["kcal": .number(50)])]
@@ -141,6 +143,7 @@ struct MealDiaryBookTests {
 
     func entries(userId: String, start: String, end: String) async throws -> [JSONValue] {
       lock.withLock { ranges.append((start, end)) }
+      if fail { throw URLError(.notConnectedToInternet) }
       return entryRows
     }
     func items(entryIds: [String]) async throws -> [JSONValue] {

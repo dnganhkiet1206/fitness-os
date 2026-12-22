@@ -25,6 +25,8 @@ struct TemplateFormView: View {
   let flow: WorkoutFlow
   /// Mở từ một ngày của Plan: lưu xong gán luôn vào ngày ấy (0 = Thứ Hai).
   var scheduleOn: Int?
+  /// Đúng ngày đang xem: ngày ấy đã đổi riêng (nghỉ, dời buổi) thì buổi mới cũng vào ngày ấy.
+  var date: LocalDate?
 
   @Environment(\.dismiss) private var dismiss
   @Environment(\.weightUnit) private var unit
@@ -781,7 +783,7 @@ struct TemplateFormView: View {
     defer { saving = false }
     failure = nil
     do throws(PlanEditor.Refusal) {
-      try await plan.create(id: id, name: name, type: kind.rawValue, exercises: draft.items, scheduleOn: scheduleOn)
+      try await plan.create(id: id, name: name, type: kind.rawValue, exercises: draft.items, scheduleOn: scheduleOn, date: date)
       announceForVoiceOver(String(localized: "wb.saved"))
       dismiss()
     } catch {

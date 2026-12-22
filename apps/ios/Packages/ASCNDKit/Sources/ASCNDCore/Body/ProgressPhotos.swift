@@ -229,7 +229,7 @@ public final class ProgressPhotosBook {
 
   public init(
     userId: String, remote: any ProgressPhotoRemote, store: (any RowStore)? = nil,
-    clock: any WallClock = SystemWallClock(), timeZone: TimeZone = .current
+    clock: any WallClock = SystemWallClock(), timeZone: TimeZone = .autoupdatingCurrent
   ) {
     self.userId = userId
     self.remote = remote

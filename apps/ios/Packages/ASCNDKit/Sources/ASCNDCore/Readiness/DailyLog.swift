@@ -467,6 +467,8 @@ public protocol RowStore: Sendable {
   func update(_ table: String, _ row: [String: JSONValue], where filters: [RowQuery.Filter]) async throws(RowStoreError) -> Int
   /// `upsert(rows, { onConflict })`.
   func upsert(_ table: String, _ rows: [[String: JSONValue]], onConflict: String) async throws(RowStoreError)
+  /// `delete().eq…`. Only the Apple Health import uses it, for its own rows.
+  func delete(_ table: String, where filters: [RowQuery.Filter]) async throws(RowStoreError)
 }
 
 extension RowStore {
@@ -487,6 +489,10 @@ extension RowStore {
   /// Mặc định cho kho chỉ đọc / chỉ dựng `daily_logs` (test): không hỗ trợ.
   public func upsert(_ table: String, _ rows: [[String: JSONValue]], onConflict: String) async throws(RowStoreError) {
     throw RowStoreError(code: nil, message: "upsert không hỗ trợ ở kho này")
+  }
+
+  public func delete(_ table: String, where filters: [RowQuery.Filter]) async throws(RowStoreError) {
+    throw RowStoreError(code: nil, message: "delete không hỗ trợ ở kho này")
   }
 }
 

@@ -119,6 +119,14 @@ public enum BiometricLog {
     return out
   }
 
+  /// Ô điền sẵn từ hàng ghi tay của hôm nay.
+  public static func prefillManual(_ row: JSONValue?) -> [Field: String] {
+    let columns: [Field: String] = [
+      .hr: "hr_bpm", .hrv: "hrv_rmssd_ms", .spo2: "spo2_pct", .resp: "resp_rate_rpm", .vo2: "vo2max_mlkgmin",
+    ]
+    return columns.compactMapValues { row?[$0]?.doubleValue.map(Units.text) }
+  }
+
   /// Hàng `biometric_samples` của `case 'biometrics'`. Số không hữu hạn (ô
   /// sai không bao giờ tới đây) ghi `null` như `JSON.stringify`.
   public static func row(
@@ -194,6 +202,16 @@ public enum BiometricLog {
     ]
   }
 
+  public static let measuredColumns = ["hr_bpm", "hrv_sdnn_ms", "hrv_rmssd_ms", "spo2_pct", "resp_rate_rpm", "vo2max_mlkgmin"]
+
+  /// Leaves out measurements that carry no value, so an upsert onto an existing row keeps what is stored there.
+  ///
+  /// Bỏ cột đo trống khỏi hàng ghi: ghi đè lên hàng đã có thì số cũ còn nguyên. Đau cơ và ốm giữ đúng như đã gửi
+  /// (bỏ chọn đau cơ là một câu trả lời).
+  public static func omittingBlanks(_ row: [String: JSONValue]) -> [String: JSONValue] {
+    row.filter { !measuredColumns.contains($0.key) || JS.present($0.value) }
+  }
+
   /// Hàng outbox `biometrics` dùng được: chính chủ, có id, giờ đọc được, nguồn tay.
   public static func isRow(_ e: OutboxEntry) -> Bool {
     guard e.kind == kind, case .object(let o) = e.payload,
@@ -222,6 +240,8 @@ public final class BiometricLogger {
   public let userId: String
   /// Hàng hôm nay nếu do Apple Health ghi; `nil` khi không có / chưa đọc.
   public private(set) var healthRow: JSONValue?
+  /// Hàng ghi tay của hôm nay mà lần lưu này sẽ thay; `nil` khi chưa có hay chưa đọc được.
+  public private(set) var manualRow: JSONValue?
   public private(set) var loaded = false
   public private(set) var submitting = false
   public private(set) var done = false
@@ -236,7 +256,7 @@ public final class BiometricLogger {
 
   public init(
     userId: String, store: any RowStore, outbox: (any PlanWriteStore)?,
-    clock: any WallClock = SystemWallClock(), timeZone: TimeZone = .current,
+    clock: any WallClock = SystemWallClock(), timeZone: TimeZone = .autoupdatingCurrent,
     makeId: @escaping @Sendable () -> String = { UUID().uuidString.lowercased() },
     onEnqueued: @escaping @MainActor (OutboxEntry) -> Void = { _ in }
   ) {
@@ -260,14 +280,27 @@ public final class BiometricLogger {
     guard !closed else { return }
     let row = rows?.first
     healthRow = HealthOwned.fromHealth(row) ? row : nil
+    // Lưu là thay hàng ghi tay của hôm nay, nên màn phải mở ra với đúng những gì hàng ấy đang có (22/12: mở trống, gõ
+    // mỗi HRV rồi lưu là mất nhịp tim, đau cơ và báo ốm đã ghi buổi sáng).
+    let day = LocalDate(now, in: timeZone)
+    let all = try? await store.select(BiometricLog.checkInQuery(userId: userId, day: day, in: timeZone))
+    guard !closed else { return }
+    manualRow = all.flatMap(BiometricLog.newestManual)
+    if let report = all.map(DailyLog.selfReport) { checkIn = (soreness: report.soreness, ill: report.illness) }
     loaded = true
+  }
+
+  /// Hôm nay đã có hàng ghi tay thì lưu được cả khi màn trống: bỏ hết những gì đã ghi cũng là một lần sửa.
+  public func canSave(_ texts: [BiometricLog.Field: String], soreness: Int?, ill: Bool) -> Bool {
+    BiometricLog.canSave(texts, soreness: soreness, ill: ill)
+      || (manualRow != nil && !BiometricLog.Field.allCases.contains { BiometricLog.bad($0, texts[$0] ?? "") })
   }
 
   /// Nút Lưu (sau hộp hỏi lại nếu có). Có mạng: tìm hàng `manual` hôm nay, ghi
   /// đè theo id ấy hay id mới, rồi dựng lại ngày. Mất mạng: xếp hàng.
   public func submit(texts: [BiometricLog.Field: String], soreness: Int?, ill: Bool, online: Bool) async -> Outcome {
     guard !closed, !submitting, !done else { return .unavailable }
-    guard BiometricLog.canSave(texts, soreness: soreness, ill: ill) else { return .invalid }
+    guard canSave(texts, soreness: soreness, ill: ill) else { return .invalid }
     let now = clock.nowMillis()
     let id = makeId().lowercased()
     var row = BiometricLog.row(id: id, userId: userId, at: now, texts: texts, soreness: soreness, ill: ill)
@@ -275,7 +308,15 @@ public final class BiometricLogger {
     submitting = true
     defer { if !closed { submitting = false } }
     let found = try? await store.select(BiometricLog.replaceQuery(userId: userId, at: now, in: timeZone))
-    if let replace = found?.first?["id"]?.stringValue { row["id"] = .string(replace) }
+    if let replace = found?.first?["id"]?.stringValue {
+      row["id"] = .string(replace)
+      // Chưa đọc được hàng cũ lúc mở màn nên người dùng không thấy nó: chỉ ghi thứ họ vừa nhập.
+      if manualRow == nil {
+        row = BiometricLog.omittingBlanks(row)
+        if soreness == nil { row["soreness_1_10"] = nil }
+        if !ill { row["illness_flag"] = nil }
+      }
+    }
     do throws(RowStoreError) {
       try await store.upsert("biometric_samples", [row], onConflict: "id")
     } catch {

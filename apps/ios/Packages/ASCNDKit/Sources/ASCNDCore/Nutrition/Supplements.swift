@@ -184,7 +184,7 @@ public final class SupplementBook {
 
   public init(
     userId: String, source: any SupplementSource, cache: any SupplementCache,
-    clock: any WallClock = SystemWallClock(), timeZone: TimeZone = .current
+    clock: any WallClock = SystemWallClock(), timeZone: TimeZone = .autoupdatingCurrent
   ) {
     self.userId = userId
     self.source = source

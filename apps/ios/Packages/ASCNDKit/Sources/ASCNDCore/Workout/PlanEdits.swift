@@ -190,7 +190,7 @@ public final class PlanEditor {
   @discardableResult
   public func create(
     id: String, name: String, type: String = PlanEdit.defaultType, exercises: [TemplateExercise],
-    scheduleOn day: Int? = nil
+    scheduleOn day: Int? = nil, date: LocalDate? = nil
   ) async throws(Refusal) -> WorkoutTemplate {
     let id = id.lowercased()
     let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -222,6 +222,7 @@ public final class PlanEditor {
       // Id cố định theo template: lưu lại cùng template không gán thêm lần nữa.
       entries.append(routineDay(
         id: "\(id)@day\(day)", day: day, templateId: id, isRest: false, isDeload: false, at: now))
+      entries += overrideFollowing(day: day, templateId: id, on: date, at: now)
     }
     try await commit(entries)
     return current()?.templates.first { $0.id == id } ?? template
@@ -240,14 +241,28 @@ public final class PlanEditor {
 
   /// Gán template cho ngày; `nil` = ngày nghỉ (`saveDay`, `week-plan.tsx:338`).
   /// Deload của ngày giữ nguyên.
-  public func assign(day: Int, templateId: String?) async throws(Refusal) {
+  ///
+  /// - Parameter date: ngày người dùng đang nhìn; ngày ấy có đổi riêng thì đổi theo (`overrideFollowing`).
+  public func assign(day: Int, templateId: String?, on date: LocalDate? = nil) async throws(Refusal) {
     guard PlanEdit.days.contains(day) else { throw .invalidDay }
     let id = templateId?.lowercased()
     let snapshot = current()
     if let id, snapshot?.templates.contains(where: { $0.id == id }) != true { throw .unknownTemplate }
+    let now = clock.nowMillis()
     try await commit([routineDay(
       id: "day\(day)@\(makeId())", day: day, templateId: id, isRest: id == nil,
-      isDeload: snapshot?.day(day)?.isDeload ?? false, at: clock.nowMillis())])
+      isDeload: snapshot?.day(day)?.isDeload ?? false, at: now)] + overrideFollowing(day: day, templateId: id, on: date, at: now))
+  }
+
+  /// A date the user already changed by hand (rest today, moved session) has its own row, and that row wins over the
+  /// weekly plan. Choosing a workout for that weekday must therefore update the row too, or the choice shows nothing
+  /// (22/12: after "Change to rest day" no screen could bring today's workout back).
+  ///
+  /// Ngày đã đổi riêng (nghỉ hôm nay, dời buổi) thắng lịch tuần: chọn buổi cho ngày ấy thì ngày ấy phải theo. Chỉ
+  /// đúng ngày đang chọn; ngày nghỉ người dùng đặt cho tuần sau thì giữ nguyên.
+  private func overrideFollowing(day: Int, templateId: String?, on date: LocalDate?, at now: EpochMillis) -> [OutboxEntry] {
+    guard let date, WorkoutPlanning.routineIndex(date) == day, current()?.override(on: date) != nil else { return [] }
+    return [dayOverride(DayOverride(date: date, templateId: templateId, isRest: templateId == nil), id: "\(date)@pick-\(makeId())", at: now)]
   }
 
   /// Bật / tắt deload (`toggleDeload`, `week-plan.tsx:361`): template và nghỉ

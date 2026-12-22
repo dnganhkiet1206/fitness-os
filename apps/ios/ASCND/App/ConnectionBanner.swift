@@ -42,7 +42,7 @@ struct ConnectionBanner: View {
       if debugDead > 0 { return max(debugDead, ackedDead + 1) }
     #endif
     let user = services.sync.signedInUser?.lowercased()
-    return services.sync.outbox.dead.filter { $0.reason != .wrongAccount && $0.entry.userId.lowercased() == user }.count
+    return services.sync.outbox.dead.filter { $0.reason != .wrongAccount && $0.reason != .exhausted && $0.entry.userId.lowercased() == user }.count
   }
 
   var body: some View {

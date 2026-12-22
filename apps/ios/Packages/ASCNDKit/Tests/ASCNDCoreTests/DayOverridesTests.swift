@@ -118,6 +118,21 @@ struct DayOverridesTests {
     await #expect(throws: PlanEditor.Refusal.nothingToMove) { try await editor.makeRest(date: Self.wed) }
   }
 
+  /// 22/12: "Đổi thành ngày nghỉ" rồi chọn lại buổi cho hôm nay phải có buổi, không phải bấm mà không có gì xảy ra.
+  @Test func choosingAWorkoutBringsARestDayBack() async throws {
+    let (editor, _, current) = Self.editor(Self.snapshot())
+    try await editor.makeRest(date: Self.wed)
+    let day = WorkoutPlanning.routineIndex(Self.wed)
+    // nghỉ đã đặt cho tuần sau thì giữ nguyên
+    let next = Self.wed.adding(days: 7)
+    try await editor.makeRest(date: next)
+    try await editor.assign(day: day, templateId: "t-chest", on: Self.wed)
+    #expect(current().plan(for: Self.wed, today: Self.wed).template?.id == "t-chest")
+    #expect(current().plan(for: next, today: Self.wed).status == .rest)
+    try await editor.assign(day: day, templateId: nil, on: Self.wed)
+    #expect(current().plan(for: Self.wed, today: Self.wed).status == .rest)
+  }
+
   /// Xoá mẫu kéo theo các ngày trỏ vào nó (server: ON DELETE CASCADE).
   @Test func deletingATemplateDropsItsOverrides() async throws {
     let (editor, _, current) = Self.editor(Self.snapshot())

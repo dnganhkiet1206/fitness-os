@@ -122,6 +122,23 @@ struct SleepInsightsBookTests {
   static let now = EpochMillis(Int64(1_791_500_000_000))  // 2026-10-08 22:53 UTC = 05:53 ngày 9 ở VN
   static let tz = TimeZone(identifier: "Asia/Ho_Chi_Minh")!
 
+  /// 22/12: giấc trưa không phải một đêm: mỗi ngày thức dậy tính giấc dài nhất, danh sách vẫn đủ.
+  @Test func napsAreNotNights() {
+    let utc = TimeZone(identifier: "UTC")!
+    func night(_ id: String, _ wake: String, _ minutes: Double) -> SleepInsights.Night {
+      SleepInsights.Night(
+        id: id, bedtime: nil, waketime: EpochMillis(iso8601: wake), minutes: minutes, deepH: 0, remH: 0, lightH: 0,
+        stagesKnown: false, quality: 7)
+    }
+    let all = [
+      night("a", "2026-10-20T06:00:00.000Z", 480), night("nap", "2026-10-20T14:00:00.000Z", 30),
+      night("b", "2026-10-21T06:00:00.000Z", 420),
+    ]
+    let main = SleepInsights.mainNights(all, in: utc)
+    #expect(main.map(\.id) == ["a", "b"])
+    #expect(SleepInsights.stats(main, targetHours: 8)?.debt == 1)
+  }
+
   @Test func failedReadIsNotAnEmptyHistory() async {
     let rows = Rows()
     rows.failNights = true

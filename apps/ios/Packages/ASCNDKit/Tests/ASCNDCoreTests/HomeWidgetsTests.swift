@@ -130,6 +130,43 @@ struct HomeWidgetsTests {
     #expect(ok?.streak.streakDays == 1)
   }
 
+  /// 22/12: qua nửa đêm widget không gọi buổi và điểm hôm qua là "hôm nay"; buổi ngày mai đã ghi sẵn thì hiện buổi ấy.
+  @Test func yesterdaysNumbersAreNotTodays() throws {
+    let suite = "test.ascnd.widgets.\(UUID().uuidString)"
+    let store = WidgetDataStore(suite: suite)
+    let defaults = try #require(UserDefaults(suiteName: suite))
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let sun = LocalDate("2026-10-18")!, mon = sun.adding(days: 1)
+    var form = StreakReadinessWidgetData(
+      streakDays: 1, readinessScore: 86, statusText: "86/100", weekDone: 3, weekTarget: 4, day: sun.description,
+      weekStart: sun.weekStart.description)
+    form.noScoreText = "Chưa có điểm"
+    store.write(
+      TodayWorkoutWidgetData(workoutName: "Push", statusText: "Done", completedExercises: 3, totalExercises: 3, day: sun.description),
+      form,
+      next: TodayWorkoutWidgetData(workoutName: "Legs", statusText: "x", completedExercises: 0, totalExercises: 4, day: mon.description))
+    #expect(store.todayWorkout(on: sun)?.workoutName == "Push")
+    #expect(store.todayWorkout(on: mon)?.workoutName == "Legs")
+    #expect(store.todayWorkout(on: mon.adding(days: 1)) == nil)
+    #expect(store.streakReadiness(on: sun)?.readinessScore == 86)
+    let monday = try #require(store.streakReadiness(on: mon))
+    #expect(monday.readinessScore == nil && monday.statusText == "Chưa có điểm")
+    #expect(monday.weekText == "0/4", "thứ Hai: tuần mới bắt đầu từ 0")
+  }
+
+  /// Làm mới lúc app chạy nền (chưa ai dựng Tuần của Koa): giữ số buổi của cùng tuần.
+  @Test func backgroundRefreshKeepsTheWeek() {
+    let wed = LocalDate("2026-10-21")!
+    let old = StreakReadinessWidgetData(
+      streakDays: 0, readinessScore: nil, statusText: "", weekDone: 3, weekTarget: 4, weekStart: wed.weekStart.description)
+    var fresh = StreakReadinessWidgetData(streakDays: 0, readinessScore: 70, statusText: "70/100")
+    fresh.keepWeek(from: old, today: wed)
+    #expect(fresh.weekText == "3/4")
+    var known = StreakReadinessWidgetData(streakDays: 0, readinessScore: 70, statusText: "", weekDone: 4, weekTarget: 4)
+    known.keepWeek(from: old, today: wed)
+    #expect(known.weekText == "4/4")
+  }
+
   /// 20/10 (Kiệt): lịch có buổi mà chưa tập → widget nói buổi ấy, không "Ngày nghỉ";
   /// ngày không buổi → kèm buổi ngày mai. Payload cũ (không có hai trường mới) vẫn đọc được.
   @Test func plannedWorkoutAndTomorrow() throws {

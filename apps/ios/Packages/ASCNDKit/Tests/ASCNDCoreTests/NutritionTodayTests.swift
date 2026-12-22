@@ -210,6 +210,30 @@ struct NutritionTodayBookTests {
     #expect(b.phase == .ready(NutritionToday.Totals(kcal: 500, protein: 30, carbs: 0, fat: 0, fiber: 0)))
   }
 
+  /// 22/12: mất mạng vẫn cộng bữa vừa ghi, như thẻ ở Hôm nay; kể cả khi chưa đọc được server lần nào.
+  @Test func mealsLoggedOfflineCountToo() async {
+    let rows = TodayRows([.object(["kcal": .number(500), "protein_g": .number(30)])])
+    let meal = PendingMealsRuleTests.entry("m1", at: "2026-10-11T03:00:00.000Z")
+    let hanoi = TimeZone(identifier: "Asia/Ho_Chi_Minh")!
+    let q = PendingMealsBookTests.Queue([])
+    let b = NutritionTodayBook(userId: "u1", store: rows, pending: q, clock: TodayClock(), timeZone: hanoi)
+    await b.load()
+    rows.set(fail: true)
+    await q.set([meal])
+    await b.load()
+    let withMeal = NutritionToday.Totals(kcal: 1401, protein: 70, carbs: 120, fat: 24, fiber: 6)
+    #expect(b.phase == .ready(withMeal))
+    // gửi xong mà lượt đọc còn hỏng: tổng không tụt
+    await q.set([])
+    await b.load()
+    #expect(b.phase == .ready(withMeal))
+    let fresh = NutritionTodayBook(
+      userId: "u1", store: rows, pending: PendingMealsBookTests.Queue([meal]), clock: TodayClock(), timeZone: hanoi)
+    await fresh.load()
+    guard case .ready(let t) = fresh.phase else { Issue.record("\(fresh.phase)"); return }
+    #expect(t.kcal == 901)
+  }
+
   /// Chưa có hàng hôm nay: một ngày chưa ăn, không phải lỗi.
   @Test func noRowIsAnEmptyDay() async {
     let b = Self.book(TodayRows([]))

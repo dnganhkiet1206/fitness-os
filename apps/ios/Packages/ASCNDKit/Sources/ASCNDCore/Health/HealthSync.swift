@@ -77,6 +77,28 @@ public enum HealthSync {
   }
 
   static let hour: Int64 = 3_600_000
+  static let minute: Int64 = 60_000
+
+  /// Do a session logged in the app and a Watch workout cover the same time? `nil` when the app session has no start
+  /// time (logged by hand after the fact).
+  ///
+  /// Buổi ghi trong app và buổi của đồng hồ là cùng một lần tập khi khoảng giờ chồng nhau. Trước 22/12 so giờ KẾT THÚC
+  /// trong app với giờ BẮT ĐẦU trên đồng hồ, nên buổi dài hơn 2 tiếng bị ghi thành hai.
+  static func overlaps(_ manual: JSONValue, _ watch: HealthData.Workout) -> Bool? {
+    guard let start = EpochMillis(iso8601: watch.dateTime)?.millis,
+      let finished = manual["date_time"]?.stringValue.flatMap({ EpochMillis(iso8601: $0)?.millis }),
+      let began = manual["started_at"]?.stringValue.flatMap({ EpochMillis(iso8601: $0)?.millis }), began <= finished
+    else { return nil }
+    return began < start + Int64(watch.minutes) * minute && finished > start
+  }
+
+  /// Luật cũ, cho buổi không có giờ bắt đầu: ghi tay trong vòng 2 giờ quanh giờ bắt đầu trên đồng hồ thì không nhập.
+  static func isNearFinish(_ manual: JSONValue, _ watch: HealthData.Workout) -> Bool {
+    guard let start = EpochMillis(iso8601: watch.dateTime)?.millis,
+      let finished = manual["date_time"]?.stringValue.flatMap({ EpochMillis(iso8601: $0)?.millis })
+    else { return false }
+    return abs(finished - start) <= 2 * hour
+  }
 
   /// Tên buổi tập từ đồng hồ: `"<hoạt động> · <phút>′[ · <kcal> kcal]"`.
   public static func workoutTitle(_ w: HealthData.Workout, lang: String) -> String {
@@ -86,7 +108,7 @@ public enum HealthSync {
 
   public static func run(
     _ s: Snapshot, userId: String, lang: String, store: any RowStore, now: EpochMillis, in tz: TimeZone,
-    historyWindow: HealthHistoryWindow = .unknown
+    historyWindow: HealthHistoryWindow = .unknown, dismissed: HealthDismissals = .init()
   ) async throws(Failure) {
     if s.isEmpty { throw .noData }
     let me: JSONValue = .string(userId)
@@ -122,8 +144,10 @@ public enum HealthSync {
     }
 
     // Giấc ngủ: đêm gần nhất + (RDY-01) mọi đêm backfill, một lượt ghi.
-    // Ghi tay thắng TỪNG đêm (±12 giờ quanh giờ đi ngủ); hàng Apple Health
-    // đã có của cùng đêm được tái dùng id khi biên đêm dịch chuyển.
+    // Ghi tay thắng TỪNG đêm; hàng Apple Health đã có của cùng đêm được tái
+    // dùng id khi biên đêm dịch chuyển. "Cùng đêm" là CHỒNG GIỜ nhau (22/12:
+    // so giờ đi ngủ ±12 giờ thì giấc ngủ trưa đè mất đêm qua, và giấc trưa ghi
+    // tay chặn cả đêm sau); hàng không có giờ dậy thì vẫn theo ±12 giờ.
     let nights = Self.dedupedNights(s.sleepHistory + [s.sleep].compactMap { $0 })
     if !nights.isEmpty {
       do {
@@ -133,7 +157,7 @@ public enum HealthSync {
         }
         let nearby = try await store.select(
           RowQuery(
-            table: "sleep_logs", columns: "id, source, external_id, bedtime",
+            table: "sleep_logs", columns: "id, source, external_id, bedtime, waketime",
             filters: [
               .eq("user_id", me), .gte("bedtime", iso(firstBed - 12 * hour)),
               .lte("bedtime", iso(lastBed + 12 * hour)),
@@ -145,8 +169,12 @@ public enum HealthSync {
         var usedIds = Set<String>()
         for night in nights {
           guard let bed = EpochMillis(iso8601: night.bedtime) else { continue }
+          let wake = EpochMillis(iso8601: night.waketime)
           let near = nearby.filter { row in
-            bedMillis(row).map { abs($0 - bed.millis) <= 12 * hour } ?? false
+            guard let rowBed = bedMillis(row) else { return false }
+            guard let wake, let rowWake = row["waketime"]?.stringValue.flatMap({ EpochMillis(iso8601: $0)?.millis })
+            else { return abs(rowBed - bed.millis) <= 12 * hour }
+            return rowBed < wake.millis && rowWake > bed.millis
           }
           if near.contains(where: { $0["source"]?.stringValue == "manual" }) { continue }
           let existingId = near
@@ -172,19 +200,27 @@ public enum HealthSync {
     }
 
     do {
-      let times = s.workouts.compactMap { EpochMillis(iso8601: $0.dateTime) }
+      // Buổi người dùng đã xoá khỏi lịch sử không quay lại ở lượt đồng bộ sau.
+      let workouts = s.workouts.filter { !dismissed.covers($0) }
+      let times = workouts.compactMap { EpochMillis(iso8601: $0.dateTime) }
       if let first = times.min(), let last = times.max() {
         let manuals = try await store.select(
           RowQuery(
-            table: "workout_sessions", columns: "date_time",
+            table: "workout_sessions", columns: "date_time, started_at",
             filters: [
               .eq("user_id", me), .eq("source", .string("manual")), .gte("date_time", iso(first - 2 * hour)),
-              .lte("date_time", iso(last + 2 * hour)),
+              .lte("date_time", iso(last + 12 * hour)),
             ]))
-        let manualTimes = manuals.compactMap { $0["date_time"]?.stringValue.flatMap { EpochMillis(iso8601: $0) } }
-        let fresh = s.workouts.filter { w in
-          guard let t = EpochMillis(iso8601: w.dateTime) else { return true }
-          return !manualTimes.contains { abs($0.millis - t.millis) <= 2 * hour }
+        let fresh = workouts.filter { w in !manuals.contains { overlaps($0, w) ?? isNearFinish($0, w) } }
+        // Đồng hồ được nhập TRƯỚC khi buổi trong app lên server (kết thúc sau, hay lúc mất mạng): giờ mới biết là
+        // cùng một lần tập, bỏ bản của đồng hồ. Dữ liệu gốc vẫn ở app Sức khoẻ.
+        // Chỉ xoá khi biết chắc giờ hai buổi chồng nhau; buổi không có giờ bắt đầu thì chỉ thôi nhập, không xoá.
+        for w in workouts where manuals.contains(where: { overlaps($0, w) == true }) {
+          try await store.delete(
+            "workout_sessions",
+            where: [
+              .eq("user_id", me), .eq("source", .string(HealthData.appleSource)), .eq("external_id", .string(w.externalId)),
+            ])
         }
         if !fresh.isEmpty {
           try await store.upsert(

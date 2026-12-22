@@ -170,7 +170,7 @@ public final class MeasurementLogger {
 
   public init(
     userId: String, source: any MeasurementLogSource, store: (any PlanWriteStore)?,
-    clock: any WallClock = SystemWallClock(), timeZone: TimeZone = .current,
+    clock: any WallClock = SystemWallClock(), timeZone: TimeZone = .autoupdatingCurrent,
     makeId: @escaping @Sendable () -> String = { UUID().uuidString.lowercased() },
     onEnqueued: @escaping @MainActor (OutboxEntry) -> Void = { _ in }
   ) {

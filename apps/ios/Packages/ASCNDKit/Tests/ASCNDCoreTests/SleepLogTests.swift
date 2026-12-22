@@ -126,9 +126,16 @@ private final class Rows: RowStore, @unchecked Sendable {
 
   var inserted: [[String: JSONValue]] { lock.withLock { _inserted } }
   var updatedIds: [String] { lock.withLock { _updated.map(\.0) } }
+  var updates: [[String: JSONValue]] { lock.withLock { _updated.map(\.1) } }
+  private var _rebuilt: [String] = []
+  /// Các ngày đã đọc lại để dựng `daily_logs`.
+  var rebuilt: Set<String> { lock.withLock { Set(_rebuilt) } }
 
   func select(_ q: RowQuery) async throws(RowStoreError) -> [JSONValue] {
-    q.table == "sleep_logs" ? lock.withLock { _sleeps } : []
+    if q.table == "daily_logs" {
+      for f in q.filters { if case .eq("date", .string(let d)) = f { lock.withLock { _rebuilt.append(d) } } }
+    }
+    return q.table == "sleep_logs" ? lock.withLock { _sleeps } : []
   }
   func insert(_ table: String, _ row: [String: JSONValue]) async throws(RowStoreError) {
     if table == "sleep_logs" {
@@ -221,6 +228,46 @@ struct SleepLoggerTests {
     #expect(await l.submit(span: Self.night, quality: 8, stages: [], online: true) == .saved)
     #expect(rows.updatedIds == ["n1"])
     #expect(rows.inserted.isEmpty)
+  }
+
+  private static let watchNight: JSONValue = .object([
+    "id": .string("n1"), "bedtime": .string("2026-10-09T16:00:00.000Z"), "waketime": .string("2026-10-10T01:00:00.000Z"),
+    "source": .string("apple_health"), "asleep_min": .number(500), "deep_min": .number(60), "quality": .number(7),
+  ])
+
+  /// 22/12: sửa giờ một đêm của Apple Health thì đêm ấy thành đêm ghi tay (lượt đồng bộ sau không ghi đè, số phút ngủ
+  /// cũ không còn đúng), và điểm đã chấm còn nguyên.
+  @Test func correctingAHealthNightMakesItMine() async {
+    let rows = Rows(sleeps: [Self.watchNight])
+    let l = Self.make(rows)
+    await l.load()
+    #expect(await l.submit(span: Self.night, quality: nil, stages: [], online: true) == .saved)
+    let row = rows.updates.first ?? [:]
+    #expect(row["source"] == .string("manual"))
+    #expect(row["asleep_min"] == .null)
+    #expect(row["quality"] == nil)
+  }
+
+  /// Chỉ trả lời câu hỏi, giờ giữ nguyên: vẫn là đêm của Health, giữ số phút ngủ của đồng hồ.
+  @Test func answeringOnlyKeepsTheHealthNight() async {
+    let rows = Rows(sleeps: [Self.watchNight])
+    let l = Self.make(rows)
+    await l.load()
+    let same = SleepLog.Span(bed: Self.night.bed, wake: EpochMillis(iso8601: "2026-10-10T01:00:00.000Z")!, minutes: 540)
+    #expect(await l.submit(span: same, quality: 8, stages: [], online: true) == .saved)
+    let row = rows.updates.first ?? [:]
+    #expect(row["source"] == nil && row["asleep_min"] == nil)
+    #expect(row["quality"] == .number(8))
+  }
+
+  /// Ghi lúc nửa đêm cho giấc của hôm qua: dựng lại cả ngày thức dậy.
+  @Test func rebuildsTheDayOfWaking() async {
+    let rows = Rows()
+    let l = Self.make(rows)
+    let earlier = SleepLog.Span(
+      bed: EpochMillis(iso8601: "2026-10-08T16:00:00.000Z")!, wake: EpochMillis(iso8601: "2026-10-09T00:00:00.000Z")!, minutes: 480)
+    #expect(await l.submit(span: earlier, quality: 6, stages: [], online: true) == .saved)
+    #expect(rows.rebuilt.isSuperset(of: ["2026-10-09", "2026-10-10"]))
   }
 
   /// Hàng cần sửa vừa bị xoá ở máy khác: lỗi có tên, không "đã lưu".

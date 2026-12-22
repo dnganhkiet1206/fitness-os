@@ -108,6 +108,7 @@ public final class WaterBook {
   @ObservationIgnored private let makeId: @Sendable () -> String
   @ObservationIgnored private let onEnqueued: @MainActor (OutboxEntry) -> Void
   @ObservationIgnored private let onRemoved: @MainActor (LocalDate) async -> Void
+  @ObservationIgnored private let settle: @MainActor () async -> Void
   @ObservationIgnored private var serverLogs: [WaterLog] = []
   @ObservationIgnored private var serverRows: [WaterRow] = []
   @ObservationIgnored private var edits: [(seq: Int, entry: OutboxEntry)] = []
@@ -123,12 +124,14 @@ public final class WaterBook {
   ///   - onEnqueued: hàng vừa bền — app gọi `sync.kick()`.
   ///   - onRemoved: server vừa bỏ một lần uống của ngày ấy — app dựng lại
   ///     `daily_logs` của ngày (thêm thì `rebuildAfterWrite` lo, sau khi gửi).
+  ///   - settle: đợi outbox gửi xong, để "−" bỏ đúng ly vừa uống.
   public init(
     userId: String, source: any WaterSource, cache: any WaterCache, store: (any PlanWriteStore)? = nil,
-    clock: any WallClock = SystemWallClock(), timeZone: TimeZone = .current,
+    clock: any WallClock = SystemWallClock(), timeZone: TimeZone = .autoupdatingCurrent,
     makeId: @escaping @Sendable () -> String = { UUID().uuidString.lowercased() },
     onEnqueued: @escaping @MainActor (OutboxEntry) -> Void = { _ in },
-    onRemoved: @escaping @MainActor (LocalDate) async -> Void = { _ in }
+    onRemoved: @escaping @MainActor (LocalDate) async -> Void = { _ in },
+    settle: @escaping @MainActor () async -> Void = {}
   ) {
     self.userId = userId
     self.source = source
@@ -138,6 +141,7 @@ public final class WaterBook {
     self.timeZone = timeZone
     self.makeId = makeId
     self.onEnqueued = onEnqueued
+    self.settle = settle
     self.onRemoved = onRemoved
     date = LocalDate(clock.nowMillis(), in: timeZone)
   }
@@ -253,6 +257,16 @@ public final class WaterBook {
     guard online else { return .onlineOnly }
     let day = today()
     removing = true
+    // Ly mới nhất đang hiện còn chưa tới server: đợi gửi xong rồi mới bỏ. Không thì server bỏ ly CŨ hơn.
+    if let shown = logs.first, !serverLogs.contains(where: { $0.id == shown.id }) {
+      await settle()
+      if await pendingEdits()?.contains(where: { $0.id == shown.id }) ?? true {
+        removing = false
+        return .failed
+      }
+      await refresh()
+      guard !closed else { return .failed }
+    }
     // Vá lạc quan: bỏ đúng hàng server sẽ bỏ — hàng SERVER mới nhất của ngày
     // (lần còn trong outbox server chưa thấy, lệnh tìm không chạm tới nó).
     if day == date, let newest = Water.newestFirst(serverLogs).first {

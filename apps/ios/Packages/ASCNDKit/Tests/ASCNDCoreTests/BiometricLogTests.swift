@@ -153,6 +153,34 @@ struct BiometricLoggerTests {
     #expect(rows.upserts.first?["id"] == .string("old-1"))
   }
 
+  /// 22/12: màn mở ra với đúng những gì đã ghi buổi sáng, nên lưu thêm HRV không xoá nhịp tim, đau cơ, báo ốm.
+  @Test func formOpensWithTodaysOwnAnswers() async {
+    let rows = BioRows(existing: [
+      .object([
+        "id": .string("old-1"), "source": .string("manual"), "date_time": .string("2026-10-10T01:00:00.000Z"),
+        "hr_bpm": .number(58), "soreness_1_10": .number(6), "illness_flag": .bool(true),
+      ])
+    ])
+    let l = Self.make(rows)
+    await l.load()
+    #expect(BiometricLog.prefillManual(l.manualRow) == [.hr: "58"])
+    #expect(l.checkIn?.soreness == 6)
+    #expect(l.checkIn?.ill == true)
+    // bỏ hết những gì đã ghi cũng là một lần sửa
+    #expect(l.canSave([:], soreness: nil, ill: false))
+    #expect(!l.canSave([.hr: "600"], soreness: nil, ill: false))
+  }
+
+  /// Chưa đọc được hàng cũ (mở màn lúc mất mạng) thì chỉ ghi thứ vừa nhập, không xoá số đang có.
+  @Test func unreadRowKeepsItsNumbers() async {
+    let rows = BioRows(existing: [.object(["id": .string("old-1")])])
+    let l = Self.make(rows)
+    #expect(await l.submit(texts: [.hrv: "62"], soreness: nil, ill: false, online: true) == .saved)
+    let r = rows.upserts.first ?? [:]
+    #expect(r["hrv_rmssd_ms"] == .number(62))
+    #expect(r["hr_bpm"] == nil && r["soreness_1_10"] == nil && r["illness_flag"] == nil)
+  }
+
   /// Chỉ trả lời "bị ốm" cũng lưu được.
   @Test func illnessAloneSaves() async {
     let rows = BioRows()

@@ -41,7 +41,7 @@ struct FailureHistoryTests {
     for failureCount in 0..<6 {
       let baselineRetries = failureCount < 3
       let baselineDelay = min(Int64(1000) << Int64(failureCount), 30_000)
-      switch h.record(.server(code: nil)) {
+      switch h.record(.server(code: "XX000")) {
       case .retry(let delay, let needsNetwork):
         #expect(baselineRetries, "lần \(failureCount + 1): native gửi lại, baseline thì thôi")
         #expect(delay == baselineDelay)
@@ -67,12 +67,25 @@ struct FailureHistoryTests {
     var h = FailureHistory()
     for _ in 0..<3 { _ = h.record(.offline) }
     for _ in 0..<3 {
-      guard case .retry = h.record(.server(code: nil)) else {
+      guard case .retry = h.record(.server(code: "XX000")) else {
         Issue.record("hết ngân sách sớm vì các lần mất mạng")
         return
       }
     }
-    #expect(h.record(.server(code: nil)) == .giveUp(permanent: false))
+    #expect(h.record(.server(code: "XX000")) == .giveUp(permanent: false))
+  }
+
+  /// 22/12: server chập (gateway 5xx, cơ sở dữ liệu đang khởi động lại) không được bỏ buổi tập sau 7 giây.
+  @Test(arguments: [nil, "PGRST000", "PGRST002", "53300", "57014", "57P03", "08006"] as [String?])
+  func aShortOutageDoesNotExhaust(code: String?) {
+    var h = FailureHistory()
+    var waited: Int64 = 0
+    while case .retry(let delay, let needsNetwork) = h.record(.server(code: code)) {
+      #expect(!needsNetwork)
+      waited += delay
+    }
+    #expect(waited >= 5 * 60_000, "chờ ít nhất 5 phút trước khi để sang bên")
+    #expect(h.transientFailures == RetryPolicy.maxUnavailableRetries + 1)
   }
 
   @Test func permanentStopsImmediately() {
@@ -255,7 +268,7 @@ struct OutboxTests {
             offlineFails[e.id, default: 0] += 1
             box.failed(id: e.id, .offline, now: now)
           case 2:
-            if case .dead = box.failed(id: e.id, .server(code: nil), now: now) { finished.append(e.id) }
+            if case .dead = box.failed(id: e.id, .server(code: "XX000"), now: now) { finished.append(e.id) }
           default:
             if rng.next(below: 4) == 0 {
               box.failed(id: e.id, .server(code: "23514"), now: now)

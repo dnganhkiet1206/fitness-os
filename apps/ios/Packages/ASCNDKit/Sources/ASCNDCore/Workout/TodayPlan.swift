@@ -1,4 +1,4 @@
-import Foundation
+public import Foundation
 
 /// Kế hoạch tập của một ngày, đọc từ dữ liệu thật của người dùng (#270).
 ///
@@ -132,6 +132,14 @@ public struct WorkoutTemplate: Sendable, Hashable, Codable, Identifiable {
     self.exercises = exercises
     self.type = type
     self.createdAt = createdAt
+  }
+
+  /// Was this template already there on `day`? The weekly schedule repeats backwards for ever, so without this a plan
+  /// made today would show sessions "missed" earlier in the week. Unknown creation time counts as "yes".
+  ///
+  /// Mẫu đã có từ ngày ấy chưa. Lịch tuần lặp về quá khứ, nên lịch vừa lập hôm nay từng bị tính là đã lỡ buổi hôm qua.
+  public func existed(on day: LocalDate, in tz: TimeZone = .current) -> Bool {
+    createdAt.map { LocalDate($0, in: tz) <= day } ?? true
   }
 
   /// `exercises` không phải mảng → không có bài nào (`Array.isArray`, `day-plan.tsx:722`).

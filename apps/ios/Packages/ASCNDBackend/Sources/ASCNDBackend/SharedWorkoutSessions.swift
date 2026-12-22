@@ -44,6 +44,8 @@ actor SharedWorkoutSessions {
   private let now: @Sendable () -> EpochMillis
   private var completed: [String: Completed] = [:]
   private var inFlight: [String: InFlight] = [:]
+  /// Tăng mỗi lần app tự ghi: lượt đọc bắt đầu trước đó không được lưu lại.
+  private var generation: [String: Int] = [:]
 
   init(
     fetch: @escaping @Sendable (String, EpochMillis) async throws -> [JSONValue],
@@ -53,6 +55,21 @@ actor SharedWorkoutSessions {
     self.fetch = fetch
     self.ttlMillis = ttlMillis
     self.now = now
+  }
+
+  /// The app itself just wrote or deleted sessions: the cached read no longer matches the server. Without this, a refresh
+  /// within 60 seconds dropped the workout just finished, or brought back "last time" from a deleted one (22/12).
+  ///
+  /// App vừa ghi hay xoá buổi: bỏ lượt đọc đã lưu và không lưu lượt đang bay.
+  func invalidate(userId: String) {
+    let key = userId.lowercased()
+    generation[key, default: 0] += 1
+    completed[key] = nil
+    inFlight[key] = nil
+  }
+
+  func invalidateAll() {
+    for key in Set(completed.keys).union(inFlight.keys) { invalidate(userId: key) }
   }
 
   /// Hàng trong [`since`, ∞), mới trước — như `gte('date_time')` của truy vấn
@@ -84,6 +101,7 @@ actor SharedWorkoutSessions {
     }
     let fetch = self.fetch
     let id = UUID()
+    let started = generation[key, default: 0]
     let task = Task<[JSONValue], any Error>.detached {
       try await fetch(userId, since)
     }
@@ -95,7 +113,7 @@ actor SharedWorkoutSessions {
       if let done = completed[key], done.since.millis <= since.millis, now().millis - done.at.millis < ttlMillis {
         return rows
       }
-      completed[key] = Completed(since: since, rows: rows, at: now())
+      if generation[key, default: 0] == started { completed[key] = Completed(since: since, rows: rows, at: now()) }
       return rows
     } catch {
       if inFlight[key]?.id == id { inFlight[key] = nil }

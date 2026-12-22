@@ -48,6 +48,20 @@ struct SharedSessionsTests {
     #expect(Self.ids(day) == ["b"])
   }
 
+  /// 22/12: vừa ghi buổi xong thì lượt đọc sau phải hỏi lại server, không lấy bản nhớ thiếu buổi ấy.
+  @Test func writingASessionDropsTheSharedCopy() async throws {
+    let counter = Counter()
+    let shared = SharedWorkoutSessions(fetch: { _, _ in
+      _ = await counter.record()
+      return Self.fixture
+    })
+    let since = EpochMillis(iso8601: "2026-08-01T00:00:00Z")!
+    _ = try await shared.rows(userId: "u1", since: since)
+    await shared.invalidate(userId: "u1")
+    _ = try await shared.rows(userId: "u1", since: since)
+    #expect(await counter.count == 2)
+  }
+
   /// Ba lượt gọi cùng cửa sổ, cùng bay: MỘT lượt đọc.
   @Test func concurrentSameWindowFetchesOnce() async throws {
     let counter = Counter()

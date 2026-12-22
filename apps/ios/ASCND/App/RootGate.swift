@@ -164,6 +164,10 @@ private struct SignedInScope<Content: View>: View {
       // Nhiệm vụ ngày: lượt đọc đầu của phiên chỉ đặt mốc (#527 A-NEXT-7).
       await services.questObserver(userId: userId)?.refresh()
     }
+    // Apple Health vừa ghi nước thẳng lên server: ô Nước và trang Nước đọc lại, khỏi lệch với Hôm nay.
+    .onReceive(NotificationCenter.default.publisher(for: .healthSynced)) { _ in
+      Task { await nutrition?.refreshWater() }
+    }
     // Kế hoạch nhắc nhở theo những gì hôm nay đã biết (`useReminderSync` của
     // RN, gắn ở Today): đổi gì — đã tập, đủ nước, uống hết thực phẩm bổ sung,
     // lịch tập vừa đọc — thì dựng lại và đặt lại nếu khác lần trước. Không xin

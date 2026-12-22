@@ -212,4 +212,25 @@ struct ProgressStatusTests {
     #expect(P.trainingWindow(today: nextMon, library: lib, trained: [mon])?.done == 0)
     #expect(P.trainingWindow(today: nextMon, library: nil, trained: trained) == nil)
   }
+
+  /// 22/12: người vừa lập lịch hôm nay không bị nói "thiếu buổi" của những ngày trước khi có lịch.
+  @Test @MainActor func aPlanMadeTodayHasMissedNothing() throws {
+    let utc = TimeZone(identifier: "UTC")!
+    let fri = try #require(LocalDate("2026-10-23"))
+    let made = try #require(EpochMillis(iso8601: "2026-10-23T09:00:00.000Z"))
+    let lib = TemplateSnapshot(
+      routine: [0, 2, 4].map { RoutineDay(dayOfWeek: $0, isRest: false, templateId: "t") },
+      templates: [WorkoutTemplate(id: "t", name: "A", exercises: [], createdAt: made)], overridesSupported: true,
+      fetchedAt: EpochMillis(1))
+    let w = try #require(P.trainingWindow(today: fri, library: lib, trained: [], in: utc))
+    let r = P.training(w, today: fri)
+    #expect(r.have == 0 && r.of == 3 && r.level != .attention && r.level != .near)
+    // tuần sau, đã qua các ngày ấy: buổi lỡ thật thì vẫn nói
+    let later = fri.adding(days: 7)
+    #expect(P.training(P.trainingWindow(today: later, library: lib, trained: [], in: utc), today: later).level == .attention)
+    // và không mời "tập bù" buổi hôm qua chưa hề có trong lịch
+    let sat = fri.adding(days: 1), thu = fri.adding(days: -1)
+    #expect(Reflow.proposal(today: thu, snapshot: lib, trained: [], in: utc) == nil)
+    #expect(Reflow.proposal(today: sat, snapshot: lib, trained: [], in: utc)?.templateId == "t")
+  }
 }

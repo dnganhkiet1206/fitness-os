@@ -33,9 +33,12 @@ struct StepsGoldenTests {
       #expect(s.today == Self.num(c["today"]), "\(c)")
       // `avg` lệch RN có chủ đích (Kiệt 27/10): `AverageWindow` — xem `StepsAverageTests`.
       #expect(s.last7.map(\.date.description) == Self.array(c["last7"]).compactMap(\.stringValue))
-      let trend = try #require(Self.num(c["trend"]))
-      #expect(abs(s.trend - trend) < 1e-9, "\(c)")
-      #expect(JS.round(s.trend) == Self.num(c["trendRounded"]))
+      // Xu hướng lệch RN có chủ đích (22/12) khi có hàng của hôm nay: ngày chưa xong không vào so sánh.
+      if !h.contains(where: { $0.date >= today }) {
+        let trend = try #require(Self.num(c["trend"]))
+        #expect(abs(s.trend - trend) < 1e-9, "\(c)")
+        #expect(JS.round(s.trend) == Self.num(c["trendRounded"]))
+      }
       let pct = Steps.percent(today: s.today, goal: goal)
       let wantPct = try #require(Self.num(c["pct"]))
       #expect(abs(pct - wantPct) < 1e-9)
@@ -126,5 +129,12 @@ struct StepsAverageTests {
     let s = Steps.stats(h, today: today)
     #expect(s.avg == 9000)
     #expect(s.today == 300)
+  }
+
+  /// 22/12: đi đều mỗi ngày thì sáng sớm không báo "giảm" chỉ vì hôm nay mới đi 300 bước.
+  @Test func trendIgnoresTheUnfinishedDay() throws {
+    let today = try #require(LocalDate("2026-10-27"))
+    let h = (1...6).reversed().map { Steps.Day(date: today.adding(days: -$0), steps: 8000) } + [.init(date: today, steps: 300)]
+    #expect(Steps.stats(h, today: today).trend == 0)
   }
 }

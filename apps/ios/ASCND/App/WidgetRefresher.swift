@@ -65,11 +65,11 @@ final class WidgetRefresher: @unchecked Sendable {
       let p = await WidgetSync.payloads(
         userId: userId, store: store, copy: Self.copy, now: SystemWallClock().nowMillis(), in: .current,
         recovery: ReadinessCopyStore.copy.map { copy in { ReadinessCard.hasRecoverySignal($0, copy: copy) } },
-        plans: snapshot, planStatus: status, week: thisWeek)
+        plans: snapshot, planStatus: status, week: thisWeek, previous: data.streakReadiness())
     else { return }
     // Phiên đã đổi trong lúc đọc: bỏ, không ghi số của người khác.
     guard lock.withLock({ user }) == userId else { return }
-    data.write(p.today, p.streak)
+    data.write(p.today, p.streak, next: p.next)
     reloadTimelines()
   }
 

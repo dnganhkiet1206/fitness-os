@@ -139,6 +139,11 @@ public struct Outbox: Sendable, Hashable, Codable {
 
   public mutating func enqueue(_ entry: OutboxEntry) {
     guard !pending.contains(where: { $0.id == entry.id }) else { return }
+    // Sửa hay xoá một hàng mà lệnh ghi hàng ấy còn nằm chờ: lệnh ghi phải đi trước, không thì server chưa có hàng,
+    // lần sửa bị bỏ qua (hay buổi đã xoá sống lại khi lệnh ghi đi sau).
+    if dead.contains(where: { $0.reason == .exhausted && Self.sameRow($0.entry, entry) }) {
+      retryExhausted(for: entry.userId)
+    }
     pending.append(entry)
   }
 
@@ -159,6 +164,12 @@ public struct Outbox: Sendable, Hashable, Codable {
     if !online { return .waitForNetwork }
     inFlight = head.id
     return .send(head)
+  }
+
+  /// Hai bản ghi nói về cùng một hàng trên server (ghi buổi, chấm điểm, sửa, xoá).
+  private static func sameRow(_ a: OutboxEntry, _ b: OutboxEntry) -> Bool {
+    guard a.userId == b.userId, let row = a.payload["id"]?.stringValue else { return false }
+    return row == b.payload["id"]?.stringValue
   }
 
   public mutating func succeeded(id: String) {
@@ -188,9 +199,19 @@ public struct Outbox: Sendable, Hashable, Codable {
       pending.remove(at: i)
       let reason: DeadEntry.Reason = failure == .wrongAccount ? .wrongAccount : (permanent ? .refused : .exhausted)
       dead.append(DeadEntry(entry: entry, reason: reason, failure: failure, at: now))
+      if reason == .exhausted {
+        // Các lần sửa của cùng hàng ấy chờ cùng nó, giữ thứ tự.
+        for later in pending where Self.sameRow(entry, later) {
+          dead.append(DeadEntry(entry: later, reason: reason, failure: failure, at: now))
+        }
+        pending.removeAll { Self.sameRow(entry, $0) }
+      }
       // Trần chẩn đoán (R2-SYNC-03): quá `maxDeadEntries` thì bản ghi cũ nhất
       // rời đi — `dead` là chẩn đoán, không phải dữ liệu người dùng.
-      if dead.count > Self.maxDeadEntries { dead.removeFirst(dead.count - Self.maxDeadEntries) }
+      // Bản ghi chỉ hết lượt thử là dữ liệu còn phải gửi: bỏ bản ghi bị từ chối trước.
+      while dead.count > Self.maxDeadEntries {
+        dead.remove(at: dead.firstIndex { $0.reason != .exhausted } ?? 0)
+      }
       return .dead(reason)
     }
   }
@@ -221,6 +242,27 @@ public struct Outbox: Sendable, Hashable, Codable {
       pending.append(entry)
     }
     return true
+  }
+
+  /// Puts every entry that only ran out of retries back in its owner's lane, in the original order. The server never
+  /// refused them, so they are still the user's data waiting to be sent, not diagnostics.
+  ///
+  /// Đưa mọi bản ghi HẾT LƯỢT THỬ của một người về hàng chờ, giữ thứ tự. Trả về số bản ghi.
+  @discardableResult
+  public mutating func retryExhausted(for user: String) -> Int {
+    let ids = dead.filter { $0.entry.userId == user && $0.reason == .exhausted }.map(\.entry.id)
+    // `retryDead` đặt lên đầu làn nên đi ngược để giữ thứ tự
+    for id in ids.reversed() { retryDead(id: id) }
+    return ids.count
+  }
+
+  /// What this account still has to send: the queue, plus entries that ran out of retries and will be sent again.
+  ///
+  /// Mọi thứ của người này còn phải gửi, kể cả bản ghi hết lượt thử (sẽ gửi lại), theo thứ tự gốc.
+  public func unsent(for user: String?) -> [OutboxEntry] {
+    let waiting = pending(for: user)
+    let ids = Set(waiting.map(\.id))
+    return dead(for: user).filter { $0.reason == .exhausted && !ids.contains($0.entry.id) }.map(\.entry) + waiting
   }
 
   /// Bản ghi chờ gửi của MỘT tài khoản (màn hình chỉ được thấy của người đang

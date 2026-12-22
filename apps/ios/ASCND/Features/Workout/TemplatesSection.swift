@@ -150,7 +150,7 @@ struct TemplatesSection: View {
     let day = WorkoutPlanning.routineIndex(flow.today.today)
     Button {
       // swiftlint:disable:next unhandled_throwing_task - templateAction tự bắt lỗi
-      Task { await templateAction { try await $0.assign(day: day, templateId: t.id) } }
+      Task { await templateAction { try await $0.assign(day: day, templateId: t.id, on: flow.today.today) } }
     } label: {
       Label(String(localized: "wh.tpl.assignToday \(WorkoutsHomeView.longWeekday(flow.today.today))"), systemImage: "calendar.badge.plus")
     }

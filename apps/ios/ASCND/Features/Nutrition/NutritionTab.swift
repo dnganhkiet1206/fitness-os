@@ -172,6 +172,11 @@ struct NutritionTab: View {
     }
   }
 
+  private static func hasMeals(_ book: MealDiaryBook) -> Bool {
+    if case .ready(let list) = book.phase { return !list.isEmpty }
+    return false
+  }
+
   private func rollDay() {
     meals?.followToday()
     Task { await reload() }
@@ -208,7 +213,7 @@ struct NutritionTab: View {
         : AnyLayout(HStackLayout(alignment: .lastTextBaseline, spacing: DS.Spacing.sm))
       header {
         sectionTitle(String(localized: "nc.meals"))
-        if let userId { EatLikeYesterdayButton(userId: userId) { Task { await reload() } } }
+        if let userId { EatLikeYesterdayButton(userId: userId, todayHasMeals: Self.hasMeals(meals)) { Task { await reload() } } }
       }
       DayMealsSection(book: meals, slots: true) { Task { await today?.load() } }
     }
