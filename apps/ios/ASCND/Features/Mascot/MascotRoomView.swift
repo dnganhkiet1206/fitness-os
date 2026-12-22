@@ -141,6 +141,15 @@ struct MascotRoomView: View {
             devEmotion = e
           }
         }
+        // `-koaMoods happy,5,sleep,14,happy`: đổi cảm xúc theo giờ hẹn (giây), để quay cảnh đi ngủ / thức dậy
+        .task {
+          let args = ProcessInfo.processInfo.arguments
+          guard let i = args.firstIndex(of: "-koaMoods"), i + 1 < args.count else { return }
+          for part in args[i + 1].split(separator: ",") {
+            if let wait = Double(part) { try? await Task.sleep(for: .seconds(wait)) } else { devEmotion = KoaEmotion.Emotion(rawValue: String(part)) }
+            guard !Task.isCancelled else { return }
+          }
+        }
         // soát đoạn diễn sửa đồ: `KOA_REPAIR=board` — ép Koa thức, tự diễn sau 2 giây
         .task {
           if ProcessInfo.processInfo.environment["KOA_REPAIR"] == "dust" {   // `KOA_REPAIR=dust`: đoạn dọn bụi
@@ -1465,13 +1474,14 @@ struct MascotStage: View {
     walks && KoaEmotion.state(emotion).pose == .idle
   }
 
-  /// Phòng nhiều lớp theo máy quay (01/11). Giảm chuyển động: phòng một lớp như cũ.
+  /// Phòng nhiều lớp theo máy quay (01/11). Giảm chuyển động: cùng các lớp ấy nhưng máy đứng yên (21/12; trước vẽ
+  /// phòng một lớp cỡ 1,0 trong khi tường cao phóng 1,09 — lệch tỷ lệ).
   private var layered: Bool {
     #if DEBUG
       // đo so sánh: `-koaFlat` chạy phòng một lớp
       if ProcessInfo.processInfo.arguments.contains("-koaFlat") { return false }
     #endif
-    return walks && !reduceMotion
+    return walks
   }
 
   /// Phòng nhiều lớp vẽ trong đồng hồ của sân khấu (`livingHero`), đây chỉ giữ khung.
@@ -1526,6 +1536,8 @@ struct MascotStage: View {
             }
           }
         }
+        // phòng phóng sẵn nên tràn hai bên: cắt đúng bề ngang, không thì lúc lia đồ ở mép phải (quả bóng) đè sang phòng ngủ
+        .clipped()
         // lia ngang: Koa đi sang phải, phòng trôi sang trái
         .visualEffect { content, proxy in content.offset(x: asleep ? -proxy.size.width : 0) }
       if asleep { KoaBedroomView(equipped: equipped, build: build, scene: bedScene, wake: wakeScene).transition(.move(edge: .trailing)) }
@@ -1543,7 +1555,8 @@ struct MascotStage: View {
           let k = g.size.width / StudioScene.width
           KoaBedroomLayer(plan: Self.wallPlan(light: scheme == .light)).equatable()
             .frame(width: g.size.width, height: g.size.height)
-            .offset(x: asleep ? -(KoaBedtime.wall + 8) * k : g.size.width + 8 * k)
+            // đỗ sát mép màn (1 điểm): đỗ xa thì đầu cú lia hở một dải phòng kia trước khi tường tới che (21/12)
+            .offset(x: asleep ? -KoaBedtime.wall * k - 1 : g.size.width + 1)
         }
         .allowsHitTesting(false)
       }
@@ -1564,7 +1577,7 @@ struct MascotStage: View {
           var t = Transaction()
           t.disablesAnimations = true
           // cả phần phòng cao ở trên (`StudioTallRoom` đọc `lens`) cũng không lia
-          // khung gốc như lúc Koa tự sang phòng ngủ: dậy rồi, Koa của cảnh dậy khớp cỡ với phòng gym
+          // máy ở giữa như lúc Koa tự sang phòng ngủ: dậy rồi, Koa của cảnh dậy khớp chỗ với phòng gym
           director.restCamera()
           withTransaction(t) {
             lens?.instant = true
@@ -1819,7 +1832,7 @@ struct MascotStage: View {
       // chạm tính từ đỉnh vùng sàn: `.offset` phải nằm ngoài cử chỉ, không thì `p.y` đã gồm `top`
       .onTapGesture(coordinateSpace: .local) { p in
         guard canWalk else { return }
-        let s = KoaParallax.floorTap(x: p.x, y: p.y, scale: k, top: top, zoom: layered ? director.shot.zoom : 1)
+        let s = KoaParallax.floorTap(x: p.x, y: p.y, scale: k, top: top, zoom: layered ? KoaParallax.overscan : 1)
         visit.walked()
         if reduceMotion { director.place(s) } else { director.request(.walkTo(s)) }
       }
@@ -1842,7 +1855,7 @@ struct MascotStage: View {
       // đồng hồ dừng và Koa vừa được đặt chỗ mới (Giảm chuyển động): đứng ở đó
       let still = running ? nil : director.placed
       // đoạn diễn sửa đồ: giữ khung phóng sẵn như lúc đứng yên (không lia, không đẩy) để đồ vật của cảnh trùng khít
-      let shot = !layered ? KoaParallax.Shot(framing: 0) : frozen ? KoaParallax.Shot() : director.shot
+      let shot = !layered ? KoaParallax.Shot(framing: 0) : frozen || reduceMotion ? KoaParallax.Shot() : director.shot
       let _ = (lens?.shot = shot)
       // nghiêng máy mạnh: đèn trần lắc (Kiệt 23/11)
       let _ = director.takeLampJolt().map { j in

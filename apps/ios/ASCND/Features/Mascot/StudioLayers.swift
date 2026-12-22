@@ -244,7 +244,7 @@ struct StudioTallRoom: View {
           .overlay(alignment: .leading) { Color(hex: wall.edge).frame(width: edge) }
           .overlay(alignment: .trailing) { Color(hex: wall.edge).frame(width: edge) }
           .frame(width: KoaBedtime.wall * width / StudioScene.width, height: g.size.height)
-          .offset(x: asleep ? -(KoaBedtime.wall + 8) * width / StudioScene.width : width + 8)
+          .offset(x: asleep ? -KoaBedtime.wall * width / StudioScene.width - 1 : width + 1)
       }
       .frame(width: width, height: g.size.height, alignment: .topLeading)
       .clipped()

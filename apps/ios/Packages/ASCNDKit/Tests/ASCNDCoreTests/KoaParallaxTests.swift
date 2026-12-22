@@ -129,15 +129,21 @@ struct KoaParallaxTests {
     #expect(s.scale(6) > s.scale(1))
   }
 
-  @Test func framingReturnsToTheOriginalShotForBedtimeAndBack() {
+  /// Phòng giữ MỘT tỷ lệ suốt lúc Koa đi ngủ, ngủ và dậy (Kiệt 21/12: "lỗi tỷ lệ cũ"); máy chỉ về giữa.
+  @Test func bedtimeCentresTheCameraWithoutZoomingTheRoom() {
     var c = KoaParallax.Camera()
-    for _ in 0..<240 { c.step(1.0 / 60, koaX: 300, framed: false) }
-    #expect(abs(c.shot().zoom - 1) < 0.001)
-    #expect(abs(c.shot().pan) < 0.001)
+    c.reveal()
+    for _ in 0..<240 {
+      c.step(1.0 / 60, koaX: 300, framed: false)
+      #expect(c.shot(tilt: 1).zoom == KoaParallax.overscan)
+    }
+    #expect(abs(c.shot(tilt: 1).pan) < 0.001)
     c.rest()
-    #expect(c.shot().zoom == 1)
-    for _ in 0..<240 { c.step(1.0 / 60, koaX: 195) }
-    #expect(abs(c.shot().zoom - KoaParallax.overscan) < 0.001)
+    #expect(c.shot(tilt: 1) == KoaParallax.Shot())
+    for _ in 0..<240 {
+      c.step(1.0 / 60, koaX: 195)
+      #expect(c.shot().zoom == KoaParallax.overscan)
+    }
   }
 
   /// Điểm chạm trên vùng sàn của một chỗ trong phòng, đúng như người xem thấy khi phòng phóng sẵn.

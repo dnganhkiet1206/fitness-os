@@ -36,6 +36,10 @@ public struct KoaBedtime: Sendable {
   static let heroWidth = 138.0
   static let headToFeet = 175.0
   static let from = KoaRoomMap.door
+  /// Chỗ đứng ở cửa như NHÌN THẤY trên màn: phòng tập luôn phóng sẵn `KoaParallax.overscan` quanh (195, `anchorY`)
+  /// nên Koa của cảnh nhận / trả đúng chỗ và cỡ ấy (21/12: trước phòng phải co về 1,0 để khớp — "tỷ lệ cũ").
+  static let fromX = StudioScene.width / 2 + (from.x - StudioScene.width / 2) * KoaParallax.overscan
+  static let fromFeet = KoaParallax.anchorY + (KoaRoomMap.screenY(from) - KoaParallax.anchorY) * KoaParallax.overscan
   static let toX = 236.0
   /// Chân Koa trên sàn gác mái, trước giường, và cỡ tương ứng.
   static let bedroomY = 446.0
@@ -82,10 +86,11 @@ public struct KoaBedtime: Sendable {
     }
     // đổi độ sâu trong lúc mảng tường che
     let m = Self.smooth((t / Self.pan - 0.42) / 0.16)
-    let feet = KoaRoomMap.screenY(Self.from) + (Self.bedroomY - KoaRoomMap.screenY(Self.from)) * m
+    let feet = Self.fromFeet + (Self.bedroomY - Self.fromFeet) * m
     let depth = KoaRoomMap.scale(Self.from.d) + (Self.bedroomScale - KoaRoomMap.scale(Self.from.d)) * m
-    let s = (stageWidth + (Self.heroWidth - stageWidth) * m) * depth / 240
-    let x = Self.from.x + (Self.toX - Self.from.x) * Self.smooth(t / Self.arrive)
+    let shown = stageWidth * KoaParallax.overscan
+    let s = (shown + (Self.heroWidth - shown) * m) * depth / 240
+    let x = Self.fromX + (Self.toX - Self.fromX) * Self.smooth(t / Self.arrive)
     let head = (x: x, y: feet - Self.headToFeet * s)
     if t < Self.arrive {
       return Shot(x: head.x, y: head.y, scale: s, angle: 0, walk: walker.pose, eyesClosed: false)
@@ -155,11 +160,11 @@ public struct KoaWakeUp: Sendable {
     let b = KoaBedtime.self
     let p = (t - Self.lead) / b.pan
     let m = 1 - b.smooth((p - 0.42) / 0.16)
-    let door = KoaRoomMap.screenY(b.from)
-    let feet = door + (b.bedroomY - door) * m
+    let feet = b.fromFeet + (b.bedroomY - b.fromFeet) * m
     let depth = KoaRoomMap.scale(b.from.d) + (b.bedroomScale - KoaRoomMap.scale(b.from.d)) * m
-    let s = (stageWidth + (b.heroWidth - stageWidth) * m) * depth / 240
-    let x = b.toX + (b.from.x - b.toX) * b.smooth(p)
+    let shown = stageWidth * KoaParallax.overscan
+    let s = (shown + (b.heroWidth - shown) * m) * depth / 240
+    let x = b.toX + (b.fromX - b.toX) * b.smooth(p)
     let head = (x: x, y: feet - b.headToFeet * s)
     let u = min(1, (t - Self.blanket) / Self.air)
     guard u < 1 else { return .init(x: head.x, y: head.y, scale: s, angle: 0, walk: walker.pose, eyesClosed: false) }

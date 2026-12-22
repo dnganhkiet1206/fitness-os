@@ -61,7 +61,8 @@ public enum KoaParallax {
     public var pan = 0.0
     /// 0…1: đẩy máy vào.
     public var push = 0.0
-    /// 0…1: phần phóng sẵn đang dùng. Về 0 khi Koa sang phòng ngủ, để khớp Koa của cảnh ngủ.
+    /// 0…1: phần phóng sẵn đang dùng. Phòng thật luôn là 1 (21/12: trước về 0 lúc Koa đi ngủ nên phòng co về tỷ lệ
+    /// cũ, lộ viền tranh); 0 chỉ còn cho bản đo một lớp `-koaFlat`.
     public var framing = 1.0
 
     public init(pan: Double = 0, push: Double = 0, framing: Double = 1) {
@@ -89,7 +90,8 @@ public enum KoaParallax {
 
     public private(set) var x = 0.0
     public private(set) var velocity = 0.0
-    private var framing = 1.0
+    /// 0…1: phần nghiêng máy và lia vào còn tác dụng. Về 0 lúc Koa đi ngủ: cảnh ngủ nhận Koa ở giữa khung.
+    private var loose = 1.0
     private var pushAge: Double?
     private var koaX: Double?
     /// Lia vào lúc mới mở phòng, tắt dần. Koa đứng yên thì máy đứng yên (Kiệt 01/11).
@@ -103,15 +105,15 @@ public enum KoaParallax {
     /// Khoảnh khắc thật (vừa vào phòng, phản ứng buổi tập): đẩy máy vào rồi lui ra.
     public mutating func push() { pushAge = 0 }
 
-    /// Về khung gốc ngay: Koa đã sang cảnh ngủ.
+    /// Về giữa ngay: Koa đã sang cảnh ngủ. Độ phóng của phòng không đổi.
     public mutating func rest() {
       x = 0
       velocity = 0
-      framing = 0
+      loose = 0
       pushAge = nil
     }
 
-    /// Một khung. `framed` = false: lui về khung gốc.
+    /// Một khung. `framed` = false: máy về giữa và đứng yên (Koa đi ngủ), độ phóng giữ nguyên.
     public mutating func step(_ dt: Double, koaX now: Double, framed: Bool = true) {
       let speed = dt > 0 ? (now - (koaX ?? now)) / dt : 0
       if koaX == nil { x = Self.target(now, speed: 0) }
@@ -121,7 +123,7 @@ public enum KoaParallax {
       let w = Self.omega
       velocity += (-2 * w * velocity - w * w * (x - target)) * dt
       x += velocity * dt
-      framing += ((framed ? 1 : 0) - framing) * min(1, dt * 3)
+      loose += ((framed ? 1 : 0) - loose) * min(1, dt * 3)
       entry *= exp(-1.5 * dt)
       if let age = pushAge {
         let next = age + dt
@@ -138,7 +140,7 @@ public enum KoaParallax {
 
     /// Khung để vẽ, cộng độ nghiêng máy.
     public func shot(tilt: Double = 0) -> Shot {
-      Shot(pan: max(-1, min(1, x * 0.75 + tilt * 0.5 + entry * framing)), push: pushAmount, framing: framing)
+      Shot(pan: max(-1, min(1, x * 0.75 + (tilt * 0.5 + entry) * loose)), push: pushAmount)
     }
 
     var pushAmount: Double {
