@@ -389,7 +389,8 @@ struct AssistantTab: View {
   private func trendsScreen(_ metrics: MetricHistoryBook, top: AnyView?) -> some View {
     ScrollView {
       VStack(alignment: .leading, spacing: DS.Spacing.md) {
-        Text("assistant.trends").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
+        // Vào từ hàng "Hồi phục" thì tiêu đề là "Hồi phục", như các nhóm khác (22/12).
+        Text(top == nil ? "assistant.trends" : "ps.g.recovery").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
         if let top { top }
         // Vì sao điểm như vậy (15/10, audit — Apple Health: chạm điểm xem yếu tố).
         ReadinessFactors(

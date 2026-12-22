@@ -4102,19 +4102,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Steps recorded on %1$lld of the last %2$lld days"
+            "value": "Steps recorded on %1$lld of %2$lld days through yesterday"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Có số bước %1$lld / %2$lld ngày gần nhất"
+            "value": "Có số bước %1$lld / %2$lld ngày, tính tới hôm qua"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pasos registrados %1$lld de los últimos %2$lld días"
+            "value": "Pasos registrados %1$lld de %2$lld días hasta ayer"
           }
         }
       }
@@ -4125,19 +4125,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Meals logged on %1$lld of the last %2$lld days"
+            "value": "Meals logged on %1$lld of %2$lld days through yesterday"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Có ghi bữa %1$lld / %2$lld ngày gần nhất"
+            "value": "Có ghi bữa %1$lld / %2$lld ngày, tính tới hôm qua"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Comidas registradas %1$lld de los últimos %2$lld días"
+            "value": "Comidas registradas %1$lld de %2$lld días hasta ayer"
           }
         }
       }
@@ -4148,19 +4148,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sleep recorded on %1$lld of the last %2$lld nights"
+            "value": "Sleep recorded on %1$lld of %2$lld nights through yesterday"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Có giấc ngủ %1$lld / %2$lld đêm gần nhất"
+            "value": "Có giấc ngủ %1$lld / %2$lld đêm, tính tới hôm qua"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sueño registrado %1$lld de las últimas %2$lld noches"
+            "value": "Sueño registrado %1$lld de %2$lld noches hasta ayer"
           }
         }
       }
@@ -4171,19 +4171,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Recovery measured on %1$lld of the last %2$lld days"
+            "value": "Recovery measured on %1$lld of %2$lld days through yesterday"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đo được phục hồi %1$lld / %2$lld ngày gần nhất"
+            "value": "Đo được phục hồi %1$lld / %2$lld ngày, tính tới hôm qua"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Recuperación medida %1$lld de los últimos %2$lld días"
+            "value": "Recuperación medida %1$lld de %2$lld días hasta ayer"
           }
         }
       }
@@ -17792,19 +17792,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Not enough data yet. Any ONE of these gives you a score: one night of sleep logged, 7 days with resting-HR/HRV readings within 28 days, or workouts with effort (RPE) you reported spanning more than a week. Meals and calories are not part of this score."
+            "value": "Not enough data for today's score yet. Any ONE of these is enough: last night's sleep, 7 days with resting-HR/HRV readings within 28 days, or workouts with effort (RPE) you reported spanning more than a week. Meals and calories are not part of this score."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chưa đủ dữ liệu để tính điểm sẵn sàng. Chỉ cần MỘT trong ba: một đêm ngủ được ghi, 7 ngày có đo nhịp tim nghỉ/HRV trong 28 ngày, hoặc các buổi tập có mức gắng sức (RPE) bạn tự ghi trải dài hơn một tuần. Bữa ăn và calo không được tính vào điểm này."
+            "value": "Chưa đủ dữ liệu để tính điểm sẵn sàng hôm nay. Chỉ cần MỘT trong ba: giấc ngủ đêm qua, 7 ngày có đo nhịp tim nghỉ/HRV trong 28 ngày, hoặc các buổi tập có mức gắng sức (RPE) bạn tự ghi trải dài hơn một tuần. Bữa ăn và calo không được tính vào điểm này."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aún no hay datos suficientes. UNA de estas tres cosas te da una puntuación: una noche de sueño registrada, 7 días con lecturas de FC en reposo/HRV en 28 días, o entrenamientos con esfuerzo (RPE) que registraste durante más de una semana. Las comidas y las calorías no forman parte de esta puntuación."
+            "value": "Aún no hay datos para la puntuación de hoy. Basta con UNA de estas tres cosas: el sueño de anoche, 7 días con lecturas de FC en reposo/HRV en 28 días, o entrenamientos con esfuerzo (RPE) que registraste durante más de una semana. Las comidas y las calorías no forman parte de esta puntuación."
           }
         }
       }

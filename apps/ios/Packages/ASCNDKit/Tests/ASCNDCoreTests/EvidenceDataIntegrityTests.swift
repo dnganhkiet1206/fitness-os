@@ -100,6 +100,23 @@ import Testing
     #expect(input?.hrvHistory28d.count == 9)
   }
 
+  /// 22/12: "chỉ cần giấc ngủ đêm qua" phải đúng với người mới: một đêm, chưa có gì khác.
+  @Test func lastNightAloneGivesANewUserAScore() throws {
+    let night = JSONValue.object([
+      "bedtime": .string("2026-12-03T23:00:00.000Z"), "waketime": .string("2026-12-04T07:00:00.000Z"), "quality": .number(7),
+    ])
+    func sources(_ sleeps: [JSONValue]) -> DailyLog.Sources {
+      DailyLog.Sources(
+        meals: [], workouts: [], sleeps: sleeps, supplements: [], intakes: [], bio: [], profile: nil, bioHistory: [],
+        load7d: [], load28d: [], sleeps7d: [night], water: [])
+    }
+    let input = try #require(DailyLog.readinessInput(sources: sources([night]), date: Self.day, now: Self.now, in: Self.utc))
+    let r = try #require(ReadinessEngine.compute(input))
+    #expect(r.confidence == .low)
+    // Đêm hôm kia thì không: điểm hôm nay cần giấc đêm qua.
+    #expect(DailyLog.readinessInput(sources: sources([]), date: Self.day, now: Self.now, in: Self.utc) == nil)
+  }
+
   // MARK: - E2 nutrition: no log is unknown, not zero
 
   @Test func proteinLeftIsUnknownWithoutAnyLoggedFood() {
