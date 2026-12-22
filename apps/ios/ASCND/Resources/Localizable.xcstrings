@@ -7766,7 +7766,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Volume"
+            "value": "Khối lượng"
           }
         },
         "es": {
@@ -8709,7 +8709,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Offline — đang hiện kế hoạch đã lưu."
+            "value": "Ngoại tuyến — đang hiện kế hoạch đã lưu."
           }
         },
         "es": {
@@ -8801,7 +8801,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bạn đang offline — kiểm tra kết nối nhé."
+            "value": "Bạn đang ngoại tuyến — kiểm tra kết nối nhé."
           }
         },
         "es": {
@@ -9054,7 +9054,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deload"
+            "value": "Giảm tải"
           }
         },
         "es": {
@@ -10895,7 +10895,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chưa có template nào"
+            "value": "Chưa có buổi tập nào"
           }
         },
         "es": {
@@ -21248,7 +21248,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Readiness trung bình thấp. Cân nhắc tuần deload: giảm 40-50% volume, giữ cường độ."
+            "value": "Điểm sẵn sàng trung bình thấp. Cân nhắc một tuần giảm tải: bớt 40–50% khối lượng, giữ nguyên mức tạ."
           }
         },
         "es": {
@@ -21317,7 +21317,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Thiếu ngủ (%1$@h vs %2$@h). Ưu tiên ngủ trước khi tăng volume."
+            "value": "Thiếu ngủ (%1$@h so với %2$@h). Ưu tiên ngủ trước khi tăng khối lượng tập."
           }
         },
         "es": {
@@ -23387,7 +23387,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Insight hôm nay"
+            "value": "Nhận định hôm nay"
           }
         },
         "es": {
@@ -37325,7 +37325,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deload"
+            "value": "Giảm tải"
           }
         },
         "es": {
@@ -37670,7 +37670,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Offline — đang hiện lịch sử đã lưu."
+            "value": "Ngoại tuyến — đang hiện lịch sử đã lưu."
           }
         },
         "es": {
@@ -38393,7 +38393,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Offline — thay đổi sẽ đồng bộ sau."
+            "value": "Ngoại tuyến — thay đổi sẽ đồng bộ sau."
           }
         },
         "es": {
@@ -39623,7 +39623,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Volume %1$d %2$@, %3$d set, %4$d bài"
+            "value": "Tổng khối lượng %1$d %2$@, %3$d set, %4$d bài"
           }
         },
         "es": {
@@ -71054,7 +71054,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ẩn insight hôm nay"
+            "value": "Ẩn nhận định hôm nay"
           }
         }
       }
@@ -96113,19 +96113,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Exercise type unknown — check the prescription after swapping"
+            "value": "Check the sets and reps after swapping"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chưa rõ loại bài — kiểm tra lại prescription sau khi thay"
+            "value": "Xem lại số set và reps sau khi thay"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tipo de ejercicio desconocido: revisa la prescripción tras cambiar"
+            "value": "Revisa las series y repeticiones tras cambiar"
           }
         }
       }
