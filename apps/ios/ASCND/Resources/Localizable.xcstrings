@@ -6241,19 +6241,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Koa doesn't know your training days yet. Pick how many and Koa builds the sessions."
+            "value": "Koa doesn't know your training days yet. Pick a workout for each day you want to train."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Koa chưa biết bạn tập ngày nào. Chọn số buổi, Koa tạo sẵn buổi tập."
+            "value": "Koa chưa biết bạn tập ngày nào. Chọn buổi tập cho những ngày bạn muốn tập."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Koa aún no conoce tus días. Elige cuántos y Koa crea las sesiones."
+            "value": "Koa aún no sabe qué días entrenas. Elige un entrenamiento para cada día que quieras entrenar."
           }
         }
       }
