@@ -439,25 +439,25 @@
         }
       }
     },
-    "ev.fact.sleep %lld %lld %lld": {
+    "ev.fact.sleep %lld %lld %@": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Slept %1$lld h %2$lld min (goal %3$lld h)"
+            "value": "Slept %1$lld h %2$lld min (goal %3$@)"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ngủ %1$lld giờ %2$lld phút (mục tiêu %3$lld giờ)"
+            "value": "Ngủ %1$lld giờ %2$lld phút (mục tiêu %3$@)"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dormiste %1$lld h %2$lld min (meta %3$lld h)"
+            "value": "Dormiste %1$lld h %2$lld min (meta %3$@)"
           }
         }
       }
@@ -50572,19 +50572,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your first session is for learning. Pick a weight you could lift 12 times with energy left — tap ○ after each set."
+            "value": "Your first session is for learning. Pick a weight you could lift 12 times with energy left. Tap \"Log set\" after each set."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Buổi đầu là để làm quen. Chọn mức tạ nâng được 12 lần mà vẫn còn sức — xong một set thì chạm ○."
+            "value": "Buổi đầu là để làm quen. Chọn mức tạ nâng được 12 lần mà vẫn còn sức. Tập xong một set thì chạm \"Xong set\"."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La primera sesión es para aprender. Elige un peso que puedas levantar 12 veces con energía de sobra; toca ○ tras cada serie."
+            "value": "La primera sesión es para aprender. Elige un peso que puedas levantar 12 veces con energía de sobra. Toca \"Registrar serie\" tras cada serie."
           }
         }
       }
@@ -50595,19 +50595,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Koa is timing your rest — check the Dynamic Island. Next set when it's done."
+            "value": "Koa times your rest for you. Start the next set when it's done."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Koa đang đếm giờ nghỉ — xem trên Đảo động. Nghỉ xong làm set kế."
+            "value": "Koa đếm giờ nghỉ giúp bạn. Hết giờ thì làm set kế."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Koa cuenta tu descanso; míralo en la Dynamic Island. Siguiente serie al terminar."
+            "value": "Koa cronometra tu descanso. Cuando termine, haz la siguiente serie."
           }
         }
       }
@@ -50618,19 +50618,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No need to do it all: 2 sets per exercise is plenty today. Finish whenever you're ready."
+            "value": "No need to do it all: 2 sets per exercise is plenty today. Tap \"Finish now\" whenever you are ready."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Không cần làm hết: 2 set mỗi bài là đủ cho buổi đầu. Chốt buổi khi bạn thấy đủ."
+            "value": "Không cần làm hết: 2 set mỗi bài là đủ cho buổi đầu. Thấy đủ thì chạm \"Kết thúc buổi\"."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No hace falta todo: 2 series por ejercicio bastan hoy. Termina cuando quieras."
+            "value": "No hace falta hacerlo todo: 2 series por ejercicio bastan hoy. Toca \"Terminar ya\" cuando quieras."
           }
         }
       }

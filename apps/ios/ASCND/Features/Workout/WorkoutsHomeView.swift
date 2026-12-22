@@ -611,7 +611,9 @@ struct MuscleGrid: View {
         Text(String(localized: "lib.week.sets \(total)"))
           .font(DS.TextStyle.footnote.weight(.semibold).monospacedDigit())
           .foregroundStyle(DS.Color.foreground.swiftUI)
-        Text(String(localized: "lib.week.groups \(trained)"))
+        // Đứng riêng một dòng thì bỏ dấu "·" nối ở đầu.
+        let groups = String(localized: "lib.week.groups \(trained)")
+        Text(verbatim: typeSize.isAccessibilitySize ? groups.trimmingCharacters(in: CharacterSet(charactersIn: "· ")) : groups)
           .font(DS.TextStyle.footnote.monospacedDigit())
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
         if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }

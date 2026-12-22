@@ -1117,7 +1117,7 @@ public final class WorkoutSessionController {
     let p = performed(r)
     let previous = list.last.map(\.weightText) ?? (p.weightKg > 0 ? weightUnit.seed(p.weightKg) : "")
     let weight = SetTechniques.nextDropWeight(
-      from: Double(previous.trimmingCharacters(in: .whitespaces)) ?? 0, unit: weightUnit)
+      from: Double(NumberInput.decimal(previous)) ?? 0, unit: weightUnit)
     let reps = list.last?.repsText ?? (p.durationSec.map { "\($0)s" } ?? String(p.reps))
     list.append(DropEntry(weightText: weight, repsText: reps))
     progress.drops[key] = list
@@ -1127,7 +1127,7 @@ public final class WorkoutSessionController {
   @discardableResult
   public func updateDrop(_ index: Int, of key: String, weightText: String? = nil, repsText: String? = nil) async -> Bool {
     guard editable(key), var list = progress.drops[key], list.indices.contains(index) else { return false }
-    if let weightText { list[index].weightText = weightText }
+    if let weightText { list[index].weightText = NumberInput.decimal(weightText) }
     if let repsText { list[index].repsText = repsText }
     progress.drops[key] = list
     return await persist()

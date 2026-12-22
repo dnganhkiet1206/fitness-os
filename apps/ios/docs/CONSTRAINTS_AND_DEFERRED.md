@@ -1659,6 +1659,10 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
   - **Nhật ký bữa ăn:** chấm "đã ghi" của dải ngày đọc đủ 30 ngày (trước chỉ bảy ngày, nên tuần cũ trông như chưa ghi); ngày ngoài 30 ngày mờ và không chạm được. Trung bình kcal không tính hôm nay (cùng quy ước với các trung bình khác); bữa ghi bù hiện "—" thay cho giờ 12:00 không có thật; cột giờ không vỡ dòng ở bản tiếng Anh.
   - **Ảnh tiến trình:** đường dẫn ảnh chỉ sống một giờ; quá hạn thì ký lại thay vì để ô xám, có Thử lại ở màn chi tiết, ảnh không ghi ra đĩa.
   - **Sửa hồ sơ:** mục tiêu gõ nhầm (22.000 kcal, 80 giờ ngủ, 25 lít nước) báo cận dưới ô và khoá Lưu. Cận chỉ ở app, server chưa chặn.
+  - **Lần hạ tạ (drop set) gõ "12,5" bị lưu 0 kg:** ô này không đổi dấu phẩy của bàn phím số tiếng Việt / Tây Ban Nha. Sửa ở lõi (`updateDrop`, `performedDrops`), chữ cũ còn trên máy cũng đọc đúng. Lần hạ đã lưu 0 kg trước đó thì không suy lại được số.
+  - **Mẹo buổi tập đầu tiên** bảo "chạm ○" trong khi nút tên là "Xong set"; nay gọi đúng tên nút, và không hiện cho người đã có buổi trong lịch sử.
+  - **Kệ cúp của Koa** tính lại kỷ lục sau khi sửa / xoá một buổi. **NOT RUN:** xem trên màn phòng Koa.
+  - **Cỡ chữ lớn:** hàng drop set, nhãn cơ phụ và thẻ "Bài tương tự" không còn tràn hay bị cắt.
   - **Số hiển thị:** chi tiết buổi đánh số set theo từng bài, khởi động là ngọn lửa; bài tay không không còn "nặng nhất 0 kg". Mục tiêu ngủ lẻ ghi đủ phút ("7h30", trước bị làm tròn thành "8h"). Sinh trắc dùng dấu thập phân theo ngôn ngữ. Các câu đếm tiếng Anh và Tây Ban Nha không còn "1 exercises".
   - **Giờ:** viết theo thói quen của máy (10:30 PM ở bản tiếng Anh), theo giờ 24 khi iPhone đặt giờ 24.
   - **NOT RUN:** iPhone thật; tải ảnh thật từ server sau khi đường dẫn hết hạn (chỉ có test tự động); ghi bù lúc mất mạng trên màn; đêm Apple Health cũ được sửa tay; sửa buổi tập và sửa số buổi cũ trên server thật, và mở lại app giữa buổi sau khi sửa mẫu (chỉ có test tự động).

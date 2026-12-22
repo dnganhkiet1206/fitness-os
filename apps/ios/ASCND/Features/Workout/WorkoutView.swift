@@ -102,6 +102,8 @@ public struct WorkoutView: View {
   /// Mẹo của buổi đầu theo tiến độ (đợt 3, mock `koa-wave3-activation.html`).
   private var firstSessionTip: String? {
     guard !guideHidden, let uid = services?.session.session?.userId, StarterPlan.guideOn(uid) else { return nil }
+    // Buổi đầu đã ghi tay (không qua màn này): không còn là "buổi đầu" nữa.
+    if flow?.history?.entries.isEmpty == false { return nil }
     let total = controller.plan.rows.filter { !$0.warmup }.count
     let done = controller.progress.done.values.filter { $0 }.count
     if done == 0 { return String(localized: "guide.first.0") }

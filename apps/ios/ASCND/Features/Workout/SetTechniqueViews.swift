@@ -194,44 +194,69 @@ struct DropSetRows: View {
   let onChange: (Int, String?, String?) -> Void
   let onRemove: (Int) -> Void
 
+  @ScaledMetric(relativeTo: .body) private var fieldWidth: CGFloat = 56
   var body: some View {
     VStack(alignment: .leading, spacing: DS.Spacing.xs) {
       ForEach(Array(drops.enumerated()), id: \.offset) { i, d in
-        HStack(spacing: DS.Spacing.sm) {
-          Image(systemName: "arrow.turn.down.right")
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(WorkoutsHomeView.accent)
-            .accessibilityHidden(true)
-          Text(String(localized: "ws.drop.n \(i + 1)"))
-            .font(DS.TextStyle.caption.weight(.semibold))
-            .foregroundStyle(WorkoutsHomeView.accent)
-            .fixedSize()
-          field(
-            d.weightText, suffix: unitLabel, keyboard: .decimalPad,
-            label: String(localized: "ws.drop.weight \(i + 1)")
-          ) { onChange(i, $0, nil) }
-          Text(verbatim: "×")
-            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-            .accessibilityHidden(true)
-          field(
-            d.repsText, suffix: String(localized: "ws.reps.unit"), keyboard: .numbersAndPunctuation,
-            label: String(localized: "ws.drop.reps \(i + 1)")
-          ) { onChange(i, nil, $0) }
-          Spacer(minLength: 0)
-          if editable {
-            Button {
-              onRemove(i)
-            } label: {
-              Image(systemName: "minus.circle.fill")
-                .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-                .frame(minWidth: 44, minHeight: 44)
-                .contentShape(Rectangle())
+        // Cỡ chữ lớn: nhãn và nút bỏ lên hàng trên, hai ô số xuống hàng dưới.
+        ViewThatFits(in: .horizontal) {
+          HStack(spacing: DS.Spacing.sm) {
+            label(i)
+            fields(i, d)
+            Spacer(minLength: 0)
+            removeButton(i)
+          }
+          VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: DS.Spacing.sm) {
+              label(i)
+              Spacer(minLength: 0)
+              removeButton(i)
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(Text(String(localized: "ws.drop.remove \(i + 1)")))
+            HStack(spacing: DS.Spacing.sm) { fields(i, d) }
           }
         }
       }
+    }
+  }
+
+  private func label(_ i: Int) -> some View {
+    HStack(spacing: DS.Spacing.sm) {
+      Image(systemName: "arrow.turn.down.right")
+        .font(.caption.weight(.semibold))
+        .accessibilityHidden(true)
+      Text(String(localized: "ws.drop.n \(i + 1)"))
+        .font(DS.TextStyle.caption.weight(.semibold))
+        .fixedSize()
+    }
+    .foregroundStyle(WorkoutsHomeView.accent)
+  }
+
+  @ViewBuilder private func fields(_ i: Int, _ d: DropEntry) -> some View {
+    field(
+      NumberInput.display(d.weightText, decimalSeparator: Locale.app.decimalSeparator ?? "."), suffix: unitLabel, keyboard: .decimalPad,
+      label: String(localized: "ws.drop.weight \(i + 1)")
+    ) { onChange(i, $0, nil) }
+    Text(verbatim: "×")
+      .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+      .accessibilityHidden(true)
+    field(
+      d.repsText, suffix: String(localized: "ws.reps.unit"), keyboard: .numbersAndPunctuation,
+      label: String(localized: "ws.drop.reps \(i + 1)")
+    ) { onChange(i, nil, $0) }
+  }
+
+  @ViewBuilder private func removeButton(_ i: Int) -> some View {
+    if editable {
+      Button {
+        onRemove(i)
+      } label: {
+        Image(systemName: "minus.circle.fill")
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+          .frame(minWidth: 44, minHeight: 44)
+          .contentShape(Rectangle())
+      }
+      .buttonStyle(.plain)
+      .accessibilityLabel(Text(String(localized: "ws.drop.remove \(i + 1)")))
     }
   }
 
@@ -243,7 +268,7 @@ struct DropSetRows: View {
         .keyboardType(keyboard)
         .multilineTextAlignment(.trailing)
         .font(DS.TextStyle.body.monospacedDigit().weight(.semibold))
-        .frame(width: 56)
+        .frame(width: fieldWidth)
         .disabled(!editable)
         .accessibilityLabel(Text(verbatim: label))
       Text(verbatim: suffix)
