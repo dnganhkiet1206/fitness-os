@@ -73,7 +73,7 @@ struct TodaySorenessChip: View {
         question
       }
       if failed {
-        Text(String(localized: "async.error.generic"))
+        Text(String(localized: "async.loadFailed"))
           .font(DS.TextStyle.footnote)
           .foregroundStyle(DS.Color.destructive.swiftUI)
       }

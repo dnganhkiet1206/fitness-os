@@ -2178,6 +2178,7 @@ final class AppServices {
       reconcilePurchases()
     }
     net.apply(connected: connected, internetReachable: reachable)
+    if cameBack { NotificationCenter.default.post(name: .connectionReturned, object: nil) }
   }
 
   /// `NWPath` → loại đường mạng của `RNCConnectionState`.

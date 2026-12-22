@@ -4,6 +4,7 @@
 // loading, retryable error, empty, offline, submitting.
 // KHÔNG networking/domain logic — chỉ vẽ theo state được truyền vào.
 #if canImport(SwiftUI)
+public import Foundation
 public import SwiftUI
 
 /// Trạng thái async chung cho mọi màn.
@@ -40,6 +41,13 @@ public struct DSLoadingView: View {
   }
 }
 
+extension Notification.Name {
+  /// Posted when the app regains a usable connection. A visible `DSErrorView` reloads itself on it.
+  ///
+  /// Vừa có mạng lại (22/12): màn đang báo "Không tải được" tự tải, không bắt bấm "Thử lại".
+  public static let connectionReturned = Notification.Name("ascnd.connectionReturned")
+}
+
 public struct DSErrorView: View {
   let message: String
   let onRetry: () -> Void
@@ -67,6 +75,7 @@ public struct DSErrorView: View {
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .padding(DS.Spacing.lg)
+    .onReceive(NotificationCenter.default.publisher(for: .connectionReturned)) { _ in onRetry() }
   }
 }
 
@@ -98,6 +107,7 @@ public struct DSOfflineView: View {
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .padding(DS.Spacing.lg)
     .accessibilityElement(children: .contain)
+    .onReceive(NotificationCenter.default.publisher(for: .connectionReturned)) { _ in onRetry?() }
   }
 }
 

@@ -47,14 +47,20 @@ struct NutritionInsightsView: View {
     .task { await book.loadMeals() }
   }
 
+  /// Cả hai lượt đọc: "Đạm theo bữa" hỏng cùng lúc thì cũng phải đọc lại, không thì thẻ ấy mất hẳn.
+  private func reload() {
+    Task { await book.load() }
+    Task { await book.loadMeals() }
+  }
+
   @ViewBuilder private var content: some View {
     switch book.phase {
     case .loading:
       DSLoadingView()
     case .failed(.offline):
-      DSOfflineView { Task { await book.load() } }
+      DSOfflineView { reload() }
     case .failed:
-      DSErrorView(message: String(localized: "async.error.generic")) { Task { await book.load() } }
+      DSErrorView(message: String(localized: "async.loadFailed")) { reload() }
     case .ready(let days) where days.isEmpty:
       DSEmptyState(
         systemImage: "fork.knife", title: String(localized: "insights.empty"),

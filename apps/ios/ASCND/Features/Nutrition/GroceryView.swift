@@ -138,7 +138,7 @@ struct GroceryView: View {
     case .loading:
       ProgressView().frame(maxWidth: .infinity, minHeight: 120)
     case .failed:
-      DSErrorView(message: String(localized: "async.error.generic")) { Task { await book.refresh() } }
+      DSErrorView(message: String(localized: "async.loadFailed")) { Task { await book.refresh() } }
     case .ready(let items) where items.isEmpty:
       DSEmptyState(
         systemImage: "cart", title: String(localized: "grocery.empty.title"),

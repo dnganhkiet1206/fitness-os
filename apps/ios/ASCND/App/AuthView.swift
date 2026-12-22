@@ -511,13 +511,10 @@ struct AuthView: View {
           )
           errorMessage = nil
         case .failure(let error):
-          // Chỉ huỷ thật mới nói "đã huỷ"; lỗi khác (thiếu capability,
+          // Tự đóng tấm Apple thì không phải lỗi (như nút Google); lỗi khác (thiếu capability,
           // không phản hồi…) là lỗi chung.
-          if (error as? ASAuthorizationError)?.code == .canceled {
-            errorMessage = String(localized: "auth.error.appleCancelled")
-          } else {
-            errorMessage = String(localized: "auth.error.generic")
-          }
+          let cancelled = (error as? ASAuthorizationError)?.code == .canceled
+          errorMessage = cancelled ? nil : String(localized: "auth.error.generic")
         }
       } catch {
         errorMessage = readableError(error)

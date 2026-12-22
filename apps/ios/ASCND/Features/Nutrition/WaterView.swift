@@ -97,7 +97,7 @@ struct WaterView: View {
       case .offline?:
         DSOfflineView { Task { await book.refresh() } }
       case .unavailable?:
-        DSErrorView(message: String(localized: "async.error.generic")) { Task { await book.refresh() } }
+        DSErrorView(message: String(localized: "async.loadFailed")) { Task { await book.refresh() } }
       }
     } else {
       ScrollView {

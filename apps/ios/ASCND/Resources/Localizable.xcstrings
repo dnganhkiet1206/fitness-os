@@ -78954,19 +78954,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sessions behind plan: %lld"
+            "value": "Sessions behind as of yesterday: %lld"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sesiones pendientes: %lld"
+            "value": "Sesiones pendientes hasta ayer: %lld"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Còn thiếu %lld buổi theo lịch"
+            "value": "Tới hôm qua còn thiếu %lld buổi"
           }
         }
       }
@@ -99760,6 +99760,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Elige un grupo muscular para que cuente en su sitio"
+          }
+        }
+      }
+    },
+    "async.loadFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't load this part. Everything you logged is safe."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa tải được phần này. Những gì bạn đã ghi vẫn an toàn."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo cargar esta parte. Todo lo que registraste está a salvo."
           }
         }
       }

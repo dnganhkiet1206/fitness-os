@@ -52,7 +52,7 @@ struct WeightTrendCard: View {
       case .loading:
         RoundedRectangle(cornerRadius: DS.Radius.lg).fill(DS.Color.foreground.swiftUI.opacity(0.05)).frame(height: 160)
       case .failed:
-        DSErrorView(message: String(localized: "async.error.generic")) { Task { await book.load() } }
+        DSErrorView(message: String(localized: "async.loadFailed")) { Task { await book.load() } }
       case .ready(let all) where all.isEmpty:
         Text(String(localized: "wt.empty"))
           .font(DS.TextStyle.footnote)

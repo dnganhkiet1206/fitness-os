@@ -40,7 +40,7 @@ struct TodayReadinessRow: View {
         .accessibilityLabel(Text(String(localized: "rd.loading")))
     case .failed:
       HStack {
-        Text(String(localized: "async.error.generic"))
+        Text(String(localized: "async.loadFailed"))
           .font(DS.TextStyle.footnote)
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
         Spacer()

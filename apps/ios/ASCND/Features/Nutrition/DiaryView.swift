@@ -414,7 +414,7 @@ struct DayMealsSection: View {
     case .failed(.offline):
       DSOfflineView { Task { await book.load() } }
     case .failed:
-      DSErrorView(message: String(localized: "async.error.generic")) { Task { await book.load() } }
+      DSErrorView(message: String(localized: "async.loadFailed")) { Task { await book.load() } }
     case .ready(let meals) where slots:
       slotList(MealDiary.groups(meals))
     case .ready(let meals):

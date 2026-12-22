@@ -41,7 +41,7 @@ struct MealPlansPreview: View {
     case .failed(.offline):
       DSOfflineView { Task { await book.load() } }
     case .failed:
-      DSErrorView(message: String(localized: "async.error.generic")) { Task { await book.load() } }
+      DSErrorView(message: String(localized: "async.loadFailed")) { Task { await book.load() } }
     case .ready(let plans) where plans.isEmpty:
       DSEmptyState(
         systemImage: "fork.knife", title: String(localized: "plans.empty"),

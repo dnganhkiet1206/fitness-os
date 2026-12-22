@@ -33,7 +33,7 @@ struct ActivityRingsView: View {
         case .loading:
           DSLoadingView().frame(maxWidth: .infinity, minHeight: 240)
         case .failed:
-          DSErrorView(message: String(localized: "async.error.generic")) { Task { await book.load() } }
+          DSErrorView(message: String(localized: "async.loadFailed")) { Task { await book.load() } }
         case .ready:
           if let model = book.model(body: energyBody, stepsTarget: stepsTarget) { card(model) }
         }

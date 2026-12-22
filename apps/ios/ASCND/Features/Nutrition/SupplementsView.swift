@@ -136,7 +136,7 @@ struct SupplementsView: View {
     case .failed(.offline):
       DSOfflineView { Task { await book.refresh() } }
     case .failed:
-      DSErrorView(message: String(localized: "async.error.generic")) { Task { await book.refresh() } }
+      DSErrorView(message: String(localized: "async.loadFailed")) { Task { await book.refresh() } }
     case .ready(let items):
       // `List` để có vuốt-xoá của hệ thống; tô như thẻ danh sách của tab
       // (thiết kế lại 13/10, chủ dự án duyệt mock).

@@ -62,7 +62,7 @@ public struct TodayScreen: View {
         case .offline:
           DSOfflineView { Task { await onRefresh() } }
         case .unavailable:
-          DSErrorView(message: String(localized: "async.error.generic")) {
+          DSErrorView(message: String(localized: "async.loadFailed")) {
             Task { await onRefresh() }
           }
         }
@@ -88,7 +88,7 @@ public struct TodayScreen: View {
           await onRefresh()
         }
       } else {
-        DSErrorView(message: String(localized: "async.error.generic")) {
+        DSErrorView(message: String(localized: "async.loadFailed")) {
           Task { await onRefresh() }
         }
       }

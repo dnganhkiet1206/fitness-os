@@ -210,7 +210,7 @@ struct MascotRoomView: View {
       if f == .offline {
         DSOfflineView { Task { await room.load() } }
       } else {
-        DSErrorView(message: String(localized: "async.error.generic")) { Task { await room.load() } }
+        DSErrorView(message: String(localized: "async.loadFailed")) { Task { await room.load() } }
       }
     case .ready:
       GeometryReader { g in
