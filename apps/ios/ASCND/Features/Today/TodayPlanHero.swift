@@ -290,6 +290,8 @@ struct TodayPlanHero: View {
     case .setUpWeek: String(localized: "dp.title.setUpWeek")
     case .postWorkoutMeal: String(localized: "dp.cta.meal")
     case .progress: String(localized: "dp.cta.progress")
+    // Ngày ốm không có nhiệm vụ "hồi phục" (6.000 bước), chỉ có bữa ăn, nước và giấc ngủ.
+    case .recovery where result.reason == .ill: String(localized: "dp.cta.recovery.ill")
     case .recovery: String(localized: "dp.cta.recovery")
     case .nextSession: String(localized: "dp.cta.viewPlan")
     case .logFree: String(localized: "dp.cta.logFree")

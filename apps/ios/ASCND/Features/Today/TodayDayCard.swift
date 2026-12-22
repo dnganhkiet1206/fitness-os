@@ -114,10 +114,7 @@ struct TodayDayCard: View {
           Color.clear
             .aspectRatio(638 / 384, contentMode: .fit)
             .overlay {
-              Image(Self.scene(t.item))
-                .resizable()
-                .scaledToFill()
-                .accessibilityHidden(true)
+              picture(t)
             }
             .clipped()
           VStack(alignment: .leading, spacing: 4) {
@@ -261,6 +258,18 @@ struct TodayDayCard: View {
     }
     .font(.system(size: pt14, weight: .semibold))
     .accessibilityHidden(true)
+  }
+
+  /// Ảnh của thẻ; ngày nghỉ là cảnh nghỉ, không phải Koa nâng tạ (22/12).
+  @ViewBuilder private func picture(_ t: Tile) -> some View {
+    if t.item == .workout, t.state == .rest {
+      RestDayScene()
+    } else {
+      Image(Self.scene(t.item))
+        .resizable()
+        .scaledToFill()
+        .accessibilityHidden(true)
+    }
   }
 
   static func scene(_ i: DayCheckIn.Item) -> String {

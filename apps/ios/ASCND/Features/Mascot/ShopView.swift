@@ -19,6 +19,8 @@ struct ShopView: View {
   let lang: AppPreferences.Lang
   /// Sổ xu đổi (mua / nhận thưởng) — phòng linh vật đọc lại.
   var onWalletChange: () -> Void = {}
+  /// Những món vừa mua được, để Koa ở phòng nói một câu khi quay lại.
+  var onBought: ([MascotShop.Item]) -> Void = { _ in }
 
   enum Tab: Hashable { case outfits, room }
   enum Filter: Hashable { case all, mine, buyable }
@@ -756,19 +758,19 @@ struct ShopView: View {
         got += 1
       case .locked(let need):
         let name = MascotRules.ranks[min(need, MascotRules.ranks.count - 1)].name(lang)
-        return stop(got, of: buying.count, String(localized: "shop.lockedRank \(name)"))
+        return stop(got, of: buying, String(localized: "shop.lockedRank \(name)"))
       case .poor, .failed(.insufficientCoins):
-        return stop(got, of: buying.count, String(localized: "shop.notenough"))
+        return stop(got, of: buying, String(localized: "shop.notenough"))
       case .failed(.unknownItem):
         // server chưa có giá của món (đồ phòng trước khi migration `koa_room_decor` chạy)
-        return stop(got, of: buying.count, String(localized: "wd.notForSale"))
+        return stop(got, of: buying, String(localized: "wd.notForSale"))
       case .busy:
         return
       case .failed(let f):
-        return stop(got, of: buying.count, Self.message(f))
+        return stop(got, of: buying, Self.message(f))
       }
     }
-    noteBought(got)
+    noteBought(got, of: buying)
     // KOA-T19: gom kết quả của mọi chỗ mặc thành MỘT thông báo (trước đây cái sau đè cái
     // trước, chỗ đang bận thì im lặng bỏ qua); chỗ chưa mặc được giữ lại để thử lại.
     var unfinished: Set<String> = []
@@ -805,15 +807,17 @@ struct ShopView: View {
     }
   }
 
-  private func noteBought(_ got: Int) {
+  private func noteBought(_ got: Int, of buying: [MascotShop.Item]) {
     guard got > 0 else { return }
     bought += 1
     onWalletChange()
+    onBought(Array(buying.prefix(got)))
     Telemetry.capture(.koaItemBought, ["items": String(got)])
   }
 
-  private func stop(_ got: Int, of total: Int, _ why: String) {
-    noteBought(got)
+  private func stop(_ got: Int, of buying: [MascotShop.Item], _ why: String) {
+    let total = buying.count
+    noteBought(got, of: buying)
     notice = Notice(
       text: got > 0 ? String(localized: "wd.partial \(got) \(total) \(why)") : why, good: false)
   }

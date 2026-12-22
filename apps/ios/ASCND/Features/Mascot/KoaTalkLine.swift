@@ -84,7 +84,7 @@ enum KoaTalkLine {
     // Retired 04/12/2026 (D9 / E2): never picked; no copy about calories or "not eaten yet".
     case .overate, .emptyLate: return nil
     // câu của mốc / của kệ cúp do phòng dựng từ số thật (`MascotRoomView.talkLine`)
-    case .milestone, .shelf: return nil
+    case .milestone, .shelf, .newItem: return nil
     case .dusty: return v == 0 ? String(localized: "koa.talk.dusty.0") : String(localized: "koa.talk.dusty.1")
     case .pokeHead: return v == 0 ? String(localized: "koa.talk.pokeHead.0") : String(localized: "koa.talk.pokeHead.1")
     case .pokeEar: return v == 0 ? String(localized: "koa.talk.pokeEar.0") : String(localized: "koa.talk.pokeEar.1")

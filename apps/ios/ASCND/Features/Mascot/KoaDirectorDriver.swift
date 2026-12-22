@@ -312,8 +312,8 @@ final class KoaDirectorDriver {
 
   /// Người xem chạm cúp / khung mốc trong phòng (#792): Koa kể ngay, thay câu đang nói (người xem
   /// vừa hỏi). Không tính vào lịch nói. Câu hiện trong bóng thoại là của phòng (`shelfLine`).
-  func tell(_ line: String) {
-    speak(KoaTalk.Beat(topic: .shelf, variant: 0, line: line))
+  func tell(_ line: String, topic: KoaTalk.Topic = .shelf) {
+    speak(KoaTalk.Beat(topic: topic, variant: 0, line: line))
   }
 
   private static func talkKey(_ userId: String) -> String { "koa.talk.\(userId)" }

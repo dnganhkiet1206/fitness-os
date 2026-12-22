@@ -364,6 +364,9 @@ private struct AddProgressPhotoSheet: View {
   @State private var camera = false
   @State private var item: PhotosPickerItem?
   @State private var denied = false
+  /// Ảnh iCloud chưa có trên máy: tải mất vài giây, tải hỏng thì nói ra (22/12; trước màn hình đứng im).
+  @State private var loading = false
+  @State private var loadFailed = false
 
   var body: some View {
     NavigationStack {
@@ -384,7 +387,17 @@ private struct AddProgressPhotoSheet: View {
           }
         }
         PhotosPicker(selection: $item, matching: .images) {
-          Label("photos.library", systemImage: "photo.on.rectangle")
+          HStack {
+            Label("photos.library", systemImage: "photo.on.rectangle")
+            if loading {
+              Spacer()
+              ProgressView()
+            }
+          }
+        }
+        .disabled(loading)
+        if loadFailed {
+          Text("photos.load.failed").font(DS.TextStyle.footnote).foregroundStyle(DS.Color.destructive.swiftUI)
         }
         if denied {
           Section {
@@ -403,11 +416,17 @@ private struct AddProgressPhotoSheet: View {
       }
       .onChange(of: item) { _, new in
         guard let new else { return }
+        loading = true
+        loadFailed = false
         Task {
-          if let data = try? await new.loadTransferable(type: Data.self), let image = UIImage(data: data),
-            let jpeg = Self.jpeg(image)
-          {
+          let data = try? await new.loadTransferable(type: Data.self)
+          loading = false
+          // Bỏ chọn để chọn lại đúng ảnh ấy vẫn được tính là một lần chọn mới.
+          item = nil
+          if let data, let image = UIImage(data: data), let jpeg = Self.jpeg(image) {
             onPicked(jpeg, pose)
+          } else {
+            loadFailed = true
           }
         }
       }

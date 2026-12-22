@@ -55,6 +55,18 @@ import Testing
     #expect(QuestDay.of(library: lib, date: d("2026-11-04"), trainedToday: false) == .rest)
   }
 
+  /// 22/12: ngày ốm trúng ngày có lịch tập, phòng Koa ghi "0/5" (có buổi tập) trong khi Hôm nay ghi "0/3".
+  @Test func beingIllOrPausedOutranksTheSchedule() {
+    let mon = d("2026-11-02"), lib = library(overrides: [])
+    let ill = DailyPlan.Result(action: .recovery, reason: .ill), paused = DailyPlan.Result(action: .recovery, reason: .paused(until: d("2026-11-05")))
+    #expect(QuestDay.of(library: lib, date: mon, trainedToday: false) == .training)
+    #expect(QuestDay.of(library: lib, date: mon, trainedToday: false, plan: ill) == .ill)
+    #expect(QuestDay.of(library: nil, date: mon, trainedToday: false, plan: ill) == .ill)
+    #expect(QuestDay.of(library: lib, date: mon, trainedToday: false, plan: paused) == .rest)
+    #expect(QuestDay.of(library: lib, date: mon, trainedToday: true, plan: ill) == .training, "đã tập thì vẫn được tính")
+    #expect(active(.ill) == [.meal, .water, .sleep], "người ốm không bị đòi tập hay đi bước")
+  }
+
   @Test func noScheduleIsUnscheduled() {
     #expect(QuestDay.of(library: nil, date: d("2026-11-02"), trainedToday: false) == .unscheduled)
     let empty = TemplateSnapshot(routine: [], templates: [], overrides: [], overridesSupported: true, fetchedAt: EpochMillis(0))

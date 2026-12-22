@@ -1,7 +1,7 @@
 # Koa: điểm yếu và đề xuất cải tiến (21/12/2026)
 
 Kiệt yêu cầu: tìm điểm yếu của Koa so với những gì xảy ra quanh app, rồi đề xuất cải tiến.
-**Trạng thái: Kiệt duyệt đợt 1 và 2 (21/12/2026, "Đợt 1 và 2"); đã làm trên nhánh `claude/koa-natural`. Đợt 3–5: Kiệt cho làm tự do trong đêm 22/12, không cần mock trước. Đã làm 3.1–3.5, 4.1–4.3, 4.5 (xoa đầu), 5.2, 5.4 (widget), 5.5, 5.6 trên nhánh `claude/koa-right-size`. Còn 4.4, 5.1, 5.3.**
+**Trạng thái: Kiệt duyệt đợt 1 và 2 (21/12/2026, "Đợt 1 và 2"); đã làm trên nhánh `claude/koa-natural`. Đợt 3–5: Kiệt cho làm tự do trong đêm 22/12, không cần mock trước. Đã làm 3.1–3.5, 4.1–4.3, 4.5 (xoa đầu), 5.2, 5.4 (widget), 5.5, 5.6 trên nhánh `claude/koa-right-size`. 4.4, 5.1, 5.3 trên nhánh `claude/koa-new-things`.**
 
 Cách soi: đọc code theo bốn góc (sự kiện, logic, phòng Koa, lời nói và hình ảnh), 229 trích dẫn đã đối chiếu
 lại với code; chạy bản thử trên simulator iPhone 17 Pro Max. Mỗi mục ghi rõ mức chắc chắn:

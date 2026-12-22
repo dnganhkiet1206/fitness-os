@@ -364,8 +364,6 @@ public final class MascotRoomController {
     (wallet?.claimed.contains(refKey) ?? false) || gate?.isClaimed(refKey) == true
   }
 
-  /// Hôm nay không có buổi trong lịch (ngày nghỉ / chưa lên lịch) — Hôm nay đặt.
-  public var restDay = false
   /// Loại ngày cho nhiệm vụ (`QuestDay`, 03/11); Hôm nay đặt.
   public var questDay: QuestDay = .unscheduled
 

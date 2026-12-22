@@ -1603,5 +1603,5 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
   - **Lời Koa:** có tên buổi, số kỷ lục, số buổi trong tuần, buổi ngày mai; thiếu số thì không nói câu ấy. Không lặp câu vừa nói, kể cả qua ngày. Nhìn người xem trước khi nói. Xoa đầu được nhận ra. Một cách xưng hô "mình / bạn" và một tên "Phòng Koa", có test canh.
   - **Phòng Koa:** thẻ đồ hỏng có nút ghi ngay. VoiceOver đọc hạng và lời Koa, không còn "cấp N" của XP đã bỏ.
   - **Widget:** chạm Koa là tới phòng Koa (`ascnd://mascot-room`), chạm chỗ khác vẫn mở Hôm nay. Widget nhỏ có thể vẫn mở Hôm nay vì iOS chỉ nhận một đích cho cả ô.
-  - **Còn lại của đề xuất:** Koa phản ứng với món mới mua (4.4), ảnh thẻ ngày nghỉ (5.1), Koa ở Tiến bộ (5.3).
+  - ~~**Còn lại của đề xuất:** Koa phản ứng với món mới mua (4.4), ảnh thẻ ngày nghỉ (5.1), Koa ở Tiến bộ (5.3).~~ Đã làm 22/12 trên nhánh `claude/koa-new-things`. Phần "cúp mới" của 4.4 vẫn chưa có lời riêng: Koa chỉ kể khi chạm vào cúp.
   - **NOT RUN:** xoa đầu và VoiceOver trên iPhone thật; kỷ lục phá thật trong buổi có server thật; mọi máy nhỏ hơn iPhone 17 Pro Max (máy ảo iPhone 17e chưa được cấp quyền điều khiển trong đêm); chạm Koa ở widget thật.

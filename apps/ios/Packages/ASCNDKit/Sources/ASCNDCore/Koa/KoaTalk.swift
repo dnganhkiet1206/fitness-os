@@ -24,6 +24,14 @@ public enum KoaTalk {
     /// Người xem chạm cúp / khung mốc trong phòng (#792): Koa kể lại kỷ lục hay mốc ấy. Câu do app
     /// dựng từ số thật; không bao giờ tự chọn theo lịch nói.
     case shelf
+    /// Something was just bought; the room supplies the line, said once, never chosen by the schedule.
+    ///
+    /// Vừa mua món mới (22/12, đề xuất 4.4). Câu do phòng đưa, nói một lần.
+    case newItem
+
+    /// Câu của chủ đề này do phòng dựng, không lấy từ bảng câu.
+    public var toldByRoom: Bool { self == .shelf || self == .newItem }
+
     /// Tới giờ tập quen, Koa cầm tạ đợi (21/12: trước Koa cầm tạ mà im).
     case waiting
     /// Giờ cuối trước giờ ngủ, Koa buồn ngủ.
@@ -117,6 +125,7 @@ public enum KoaTalk {
     case .dusty: Face(peak: .sheepish, settle: .content, flaps: true)
     case .milestone: Face(peak: .grin, settle: .happy, flaps: true)
     case .shelf: Face(peak: .delighted, settle: .happy, flaps: true)
+    case .newItem: Face(peak: .grin, settle: .happy, flaps: true)
     case .waiting: Face(peak: .grin, settle: .content, flaps: true)
     case .windDown: Face(peak: .sleepy, settle: .sleepy, flaps: false)
     }
@@ -126,7 +135,7 @@ public enum KoaTalk {
   public static func variants(_ t: Topic) -> Int {
     switch t {
     case .poke: 4
-    case .overate, .birthday, .nudge, .milestone, .shelf: 1
+    case .overate, .birthday, .nudge, .milestone, .shelf, .newItem: 1
     case .restDay, .trained, .calm: 5
     case .record, .waiting: 3
     default: 2

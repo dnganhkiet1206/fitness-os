@@ -129,7 +129,7 @@ public enum TodayDay {
     plan: DailyPlan.Result?, questDay: QuestDay, clock: ReminderClock, hour: Int, minute: Int,
     mood: KoaMood.Reason? = nil
   ) -> Set<MascotLine.Thing> {
-    var off = KoaMood.planRests(plan) || KoaMood.planTrained(plan) || [.rest, .extraSwap].contains(questDay)
+    var off = KoaMood.planRests(plan) || KoaMood.planTrained(plan) || [.rest, .extraSwap, .ill].contains(questDay)
     if case .resume = plan?.action { off = true }
     if let mood, mood == .night || KoaTalk.quietMoods.contains(mood) { off = true }
     return off || !KoaSchedule.isTrainingHour(clock, hour: hour, minute: minute) ? [.workout] : []

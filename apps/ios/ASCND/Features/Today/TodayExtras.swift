@@ -531,6 +531,7 @@ struct TodayExtras<Plan: View>: View {
     }
     // Koa ló lên ở tab khác mặc đúng đồ đang mặc.
     .onChange(of: planName) { _, _ in syncRestDay() }
+    .onChange(of: dailyPlan?.result?.reason) { _, _ in syncRestDay() }
     .onChange(of: planTrigger, initial: true) { _, _ in
       noteTrainingHours()
       dailyPlan?.sleptShort = sleptShort
@@ -1463,16 +1464,13 @@ struct TodayExtras<Plan: View>: View {
     return (id, WorkoutHome.minutes(WorkoutHome.lines(rows)))
   }
 
-  /// Không có buổi trong lịch hôm nay → nhiệm vụ chính là hồi phục (#527 đợt 1).
+  /// Loại ngày cho nhiệm vụ của Koa: theo lịch, theo buổi đã tập, và theo ốm / tạm nghỉ của kế hoạch hôm nay.
   private func syncRestDay() {
-    let rest = planName == nil
     let day = QuestDay.of(
       library: flow?.today.library, date: flow?.today.today ?? LocalDate(SystemWallClock().nowMillis(), in: .current),
       trainedToday: (mascot?.signals?.workoutCount ?? 0) > 0 || flow?.today.templatesDoneToday.isEmpty == false
-        || KoaMood.planTrained(dailyPlan?.result))
-    mascot?.restDay = rest
+        || KoaMood.planTrained(dailyPlan?.result), plan: dailyPlan?.result)
     mascot?.questDay = day
-    services.questObserver(userId: userId)?.restDay = rest
     services.questObserver(userId: userId)?.questDay = day
   }
 

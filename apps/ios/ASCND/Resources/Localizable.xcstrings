@@ -98521,6 +98521,98 @@
           }
         }
       }
+    },
+    "koa.new.outfit": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New outfit! Does it suit me?"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đồ mới nè! Mình mặc hợp không?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¡Ropa nueva! ¿Me queda bien?"
+          }
+        }
+      }
+    },
+    "koa.new.room": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Look, something new in my room!"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Phòng mình có đồ mới kìa!"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¡Mira, algo nuevo en mi cuarto!"
+          }
+        }
+      }
+    },
+    "dp.cta.recovery.ill": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See today's easy tasks"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xem việc nhẹ hôm nay"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver las tareas suaves de hoy"
+          }
+        }
+      }
+    },
+    "photos.load.failed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't load that photo. If it's in iCloud, check your connection and pick it again."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không tải được ảnh này. Nếu ảnh ở iCloud, kiểm tra mạng rồi chọn lại."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo cargar la foto. Si está en iCloud, revisa la conexión y elígela otra vez."
+          }
+        }
+      }
     }
   }
 }
