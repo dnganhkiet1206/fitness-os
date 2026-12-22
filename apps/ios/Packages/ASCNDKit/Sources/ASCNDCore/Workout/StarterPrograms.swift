@@ -31,14 +31,38 @@ public enum StarterPrograms {
     }
 
     /// Mặc định theo kinh nghiệm: mới tập 3 buổi, còn lại 4.
-    public static func suggested(trainingLevel: String?) -> Choice {
+    public static func suggested(trainingLevel: String?, place: Place = .gym) -> Choice {
       let beginner = trainingLevel == nil || trainingLevel == "beginner"
       let n = beginner ? 3 : 4
-      return Choice(sessions: n, days: StarterPrograms.defaultDays(n), place: .gym, beginner: beginner)
+      return Choice(sessions: n, days: StarterPrograms.defaultDays(n), place: place, beginner: beginner)
     }
+
+    /// Adds or removes one training weekday (Monday = 0) and keeps `sessions` equal to the number of days.
+    ///
+    /// Bật / tắt một ngày tập.
+    public mutating func toggle(day: Int) {
+      guard (0...6).contains(day) else { return }
+      if let i = days.firstIndex(of: day) { days.remove(at: i) } else { days.append(day) }
+      days.sort()
+      sessions = days.count
+    }
+
+    /// The number of days has a program behind it (2 to 5).
+    ///
+    /// Số ngày có chương trình (2 tới 5).
+    public var isValid: Bool { StarterPrograms.sessionCounts.contains(days.count) }
   }
 
   public static let sessionCounts = 2...5
+
+  /// The training place implied by the equipment the user already declared; a full gym when nothing was declared.
+  ///
+  /// Nơi tập suy từ thiết bị đã khai; chưa khai thì phòng gym.
+  public static func place(for equipment: Set<Equipment>?) -> Place {
+    guard let equipment else { return .gym }
+    if !equipment.isDisjoint(with: [.barbell, .machine, .cable]) { return .gym }
+    return equipment.contains(.dumbbell) ? .dumbbell : .bodyweight
+  }
 
   /// Ngày mặc định: cách nhau để kịp hồi phục.
   public static func defaultDays(_ n: Int) -> [Int] {

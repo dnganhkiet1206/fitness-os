@@ -38,7 +38,7 @@ struct TodayTab: View {
     .sheet(isPresented: $showsPlan) {
       // Kế hoạch tuần mở trên hôm nay; từ đó: gán buổi, builder, thư viện,
       // bảng tập của mọi ngày (#541, #540, #543, #547).
-      NavigationStack { WeekPlanView(flow: flow) }
+      WeekPlanSheet(flow: flow)
     }
   }
 }

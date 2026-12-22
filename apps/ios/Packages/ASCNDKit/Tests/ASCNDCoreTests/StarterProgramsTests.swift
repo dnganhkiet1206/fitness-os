@@ -26,6 +26,59 @@ struct StarterProgramsTests {
     #expect(five.map(\.session) == [.push, .pull, .legs, .upperA, .lowerA])
   }
 
+  @Test func togglingDaysKeepsTheCountInStep() {
+    var c = StarterPrograms.Choice.suggested(trainingLevel: nil, place: .dumbbell)
+    #expect(c.days == [0, 2, 4] && c.isValid && c.place == .dumbbell)
+    c.toggle(day: 6)
+    c.toggle(day: 0)
+    #expect(c.days == [2, 4, 6] && c.sessions == 3)
+    c.toggle(day: 9)
+    #expect(c.sessions == 3)
+    c.toggle(day: 2)
+    c.toggle(day: 4)
+    #expect(!c.isValid)
+  }
+
+  @Test func placeFollowsDeclaredEquipment() {
+    #expect(StarterPrograms.place(for: nil) == .gym)
+    #expect(StarterPrograms.place(for: [.dumbbell, .barbell]) == .gym)
+    #expect(StarterPrograms.place(for: [.dumbbell, .band]) == .dumbbell)
+    #expect(StarterPrograms.place(for: [.bodyweight]) == .bodyweight && StarterPrograms.place(for: []) == .bodyweight)
+  }
+
+  @Test func onlyAnUntouchedPlanIsBlank() {
+    func snap(_ routine: [RoutineDay], _ templates: [WorkoutTemplate] = []) -> TemplateSnapshot {
+      TemplateSnapshot(routine: routine, templates: templates, fetchedAt: EpochMillis(0))
+    }
+    #expect(snap([]).isBlank)
+    #expect(snap([RoutineDay(dayOfWeek: 1, isRest: false, templateId: nil)]).isBlank)
+    #expect(!snap([RoutineDay(dayOfWeek: 1, isRest: true, templateId: nil)]).isBlank)
+    #expect(!snap([], [WorkoutTemplate(id: "a", name: "A", exercises: [])]).isBlank)
+  }
+
+  /// Lịch lập hôm thứ Ba: thứ Hai của tuần ấy là "chưa lên lịch", không phải "đã lỡ"; ngày đã tập vẫn là đã tập.
+  @Test func daysBeforeThePlanExistedAreNotMissed() {
+    let utc = TimeZone(identifier: "UTC")!
+    let monday = LocalDate("2026-12-21")!
+    let tuesday = monday.adding(days: 1)
+    let made = EpochMillis(Int64(Date(timeIntervalSince1970: 1_797_940_800).timeIntervalSince1970 * 1000))  // 22/12 12:00Z
+    #expect(LocalDate(made, in: utc) == tuesday)
+    let t = WorkoutTemplate(id: "a", name: "A", exercises: [], createdAt: made)
+    let snap = TemplateSnapshot(
+      routine: [0, 1, 2].map { RoutineDay(dayOfWeek: $0, isRest: false, templateId: "a") }, templates: [t],
+      fetchedAt: made)
+    func status(_ d: LocalDate, today: LocalDate, trained: Set<LocalDate> = []) -> DayStatus {
+      snap.shownPlan(for: d, today: today, trained: trained, in: utc).status
+    }
+    let wednesday = tuesday.adding(days: 1)
+    #expect(status(monday, today: wednesday) == .unplanned)
+    #expect(status(tuesday, today: wednesday) == .missed)
+    #expect(status(wednesday, today: wednesday) == .todo)
+    #expect(status(monday, today: wednesday, trained: [monday]) == .done)
+    // Đích tuần của Koa vẫn đọc cách cũ: không co lại theo ngày lập lịch.
+    #expect(snap.plan(for: monday, today: wednesday).status == .missed)
+  }
+
   @Test func beginnersLiftLighterVolume() {
     let b = StarterPrograms.exercises(.fullB, place: .gym, beginner: true)
     #expect(b.allSatisfy { $0.sets <= 3 && $0.reps >= 10 && $0.weightKg == 0 })

@@ -221,7 +221,7 @@ struct AssistantTab: View {
         switch item {
         case .sleep: LogSleepView(makeLogger: { services.makeSleepLogger(userId: flow.today.userId) })
         case .meal: LogMealView(userId: flow.today.userId)
-        case .plan: NavigationStack { WeekPlanView(flow: flow) }
+        case .plan: WeekPlanSheet(flow: flow)
         case .weight:
           LogWeightView(makeLogger: { services.makeWeightLogger(userId: flow.today.userId) }) { logging = nil }
         }

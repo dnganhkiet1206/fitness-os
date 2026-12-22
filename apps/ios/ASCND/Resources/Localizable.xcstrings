@@ -6241,19 +6241,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Koa doesn't know your training days yet. Pick a workout for each day you want to train."
+            "value": "Koa doesn't know your training days yet. Pick your days and Koa builds a session for each."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Koa chưa biết bạn tập ngày nào. Chọn buổi tập cho những ngày bạn muốn tập."
+            "value": "Koa chưa biết bạn tập ngày nào. Chọn ngày tập, Koa dựng buổi cho từng ngày."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Koa aún no sabe qué días entrenas. Elige un entrenamiento para cada día que quieras entrenar."
+            "value": "Koa aún no sabe qué días entrenas. Elige los días y Koa crea una sesión para cada uno."
           }
         }
       }
@@ -99898,6 +99898,75 @@
           "stringUnit": {
             "state": "translated",
             "value": "Planificar"
+          }
+        }
+      }
+    },
+    "wp.starter.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Let Koa plan your week"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koa lên lịch giúp bạn"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koa planifica tu semana"
+          }
+        }
+      }
+    },
+    "wp.starter.build": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create this plan"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tạo lịch này"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crear este plan"
+          }
+        }
+      }
+    },
+    "wp.starter.manual": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Or choose day by day"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoặc tự chọn từng ngày"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O elige día por día"
           }
         }
       }

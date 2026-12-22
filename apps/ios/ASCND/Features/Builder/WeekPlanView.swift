@@ -52,6 +52,8 @@ struct WeekPlanView: View {
   @State private var openDay: DayBoard?
   @State private var pickAfterClose: DayTarget?
   @State private var opening: LocalDate?
+  /// Koa đang dựng cả tuần: giữ thẻ tới khi xong (lệnh đầu tiên ghi vào là kế hoạch đã hết trống).
+  @State private var building = false
 
   private var today: LocalDate { flow.today.today }
   private var dates: [LocalDate] { WeekPlanning.weekDates(today: today, offset: offset) }
@@ -70,6 +72,15 @@ struct WeekPlanView: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: DS.Spacing.md) {
+        if let userId = services?.session.session?.userId, flow.plan != nil, building || snapshot?.isBlank == true {
+          StarterWeekCard(userId: userId, flow: flow, building: $building)
+            .transition(.opacity)
+          Text("wp.starter.manual")
+            .font(DS.TextStyle.title)
+            .accessibilityAddTraits(.isHeader)
+            .padding(.horizontal, 4)
+            .padding(.top, DS.Spacing.sm)
+        }
         weekCard
         // Đổi ngày: bảng của ngày mới trượt vào từ phía ngày ấy, bảng cũ trượt ra phía kia.
         dayPanel
@@ -538,7 +549,7 @@ struct WeekPlanView: View {
     guard let snapshot else {
       return WorkoutPlanning.plan(for: d, today: today, routine: [], templates: [], trained: trained)
     }
-    return snapshot.plan(for: d, today: today, trained: trained)
+    return snapshot.shownPlan(for: d, today: today, trained: trained)
   }
 
   private func meta(_ t: WorkoutTemplate) -> String {
@@ -586,6 +597,21 @@ struct WeekPlanView: View {
     case .todo: String(localized: "wp.status.todo")
     case .missed: String(localized: "wp.status.missed")
     case .unplanned: String(localized: "wp.status.unplanned")
+    }
+  }
+}
+
+/// Kế hoạch tuần mở thành tấm (Hôm nay, Tiến bộ): có nút "Xong". Trong tab Tập luyện nó là một trang, có nút lùi.
+struct WeekPlanSheet: View {
+  let flow: WorkoutFlow
+  @Environment(\.dismiss) private var dismiss
+
+  var body: some View {
+    NavigationStack {
+      WeekPlanView(flow: flow)
+        .toolbar {
+          ToolbarItem(placement: .confirmationAction) { Button(String(localized: "workout.done")) { dismiss() } }
+        }
     }
   }
 }

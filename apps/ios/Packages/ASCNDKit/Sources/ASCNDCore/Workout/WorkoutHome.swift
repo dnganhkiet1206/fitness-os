@@ -18,7 +18,7 @@ public enum WorkoutHome {
   /// trừ ngày đã tập.
   public static func week(today: LocalDate, library: TemplateSnapshot?, trained: Set<LocalDate>) -> [WeekDay] {
     WeekPlanning.weekDates(today: today, offset: 0).map { d in
-      let status = library?.plan(for: d, today: today, trained: trained).status
+      let status = library?.shownPlan(for: d, today: today, trained: trained).status
         ?? (trained.contains(d) ? .done : .unplanned)
       return WeekDay(date: d, status: status, isToday: d == today)
     }
