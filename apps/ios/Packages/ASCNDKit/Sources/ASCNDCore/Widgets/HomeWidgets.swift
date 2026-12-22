@@ -164,7 +164,7 @@ public enum HomeWidgets {
 public struct KoaWidgetData: Codable, Sendable, Hashable {
   enum CodingKeys: String, CodingKey {
     case day, line, next, done, total, streak, nightLine, imageVersion, checks, nextQuest, waterTaps, short, level, gains
-    case weekDone, weekTarget, sleep
+    case weekDone, weekTarget, sleep, askUntil, calmLine, calmShort
   }
 
   public init(from decoder: any Decoder) throws {
@@ -186,6 +186,9 @@ public struct KoaWidgetData: Codable, Sendable, Hashable {
     sleep = try c.decodeIfPresent(KoaMood.SleepWindow.self, forKey: .sleep)
     weekDone = try c.decodeIfPresent(Int.self, forKey: .weekDone)
     weekTarget = try c.decodeIfPresent(Int.self, forKey: .weekTarget)
+    askUntil = try c.decodeIfPresent(Int.self, forKey: .askUntil)
+    calmLine = try c.decodeIfPresent(String.self, forKey: .calmLine)
+    calmShort = try c.decodeIfPresent(String.self, forKey: .calmShort)
   }
 
   /// Ngày địa phương của dữ liệu (`YYYY-MM-DD`). Khác hôm nay → widget không nói
@@ -227,6 +230,13 @@ public struct KoaWidgetData: Codable, Sendable, Hashable {
   public var waterTaps = 0
   /// Giờ ngủ của người dùng. Dữ liệu cũ không có → giờ mặc định.
   public var sleep: KoaMood.SleepWindow?
+  /// Minute of `day` at which the workout ask ends (`KoaSchedule.askEnds`); `nil` = nothing timed. After it the widget
+  /// shows `calmLine` / `calmShort` and no next step, like Koa inside the app.
+  ///
+  /// Quá phút này thì thôi "Tới giờ tập!", kể cả khi app không mở (22/12).
+  public var askUntil: Int?
+  public var calmLine: String?
+  public var calmShort: String?
 
   public init(
     day: String, line: String, next: String?, done: Int, total: Int, streak: Int, nightLine: String, imageVersion: Int,
@@ -242,6 +252,20 @@ public struct KoaWidgetData: Codable, Sendable, Hashable {
     self.streak = streak
     self.nightLine = nightLine
     self.imageVersion = imageVersion
+  }
+
+  /// The data as it should read at `now`: the timed ask is dropped once its hour has passed.
+  public func at(_ now: Date, calendar: Calendar) -> KoaWidgetData {
+    let c = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: now)
+    guard let askUntil, day == String(format: "%04d-%02d-%02d", c.year!, c.month!, c.day!),
+      c.hour! * 60 + c.minute! >= askUntil
+    else { return self }
+    var d = self
+    d.line = calmLine ?? line
+    d.short = calmShort ?? short
+    d.next = nil
+    d.nextQuest = nil
+    return d
   }
 
   /// Widget nên hiện gì lúc `now`: dữ liệu cũ hơn hôm nay → `.stale`; trong giờ ngủ → `.night`;

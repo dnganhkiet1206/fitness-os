@@ -127,6 +127,7 @@ struct MascotRoomView: View {
         guard !Task.isCancelled else { return }
         await loadBreakage()
       }
+      .task(id: dayDone) { if dayDone { KoaDoneMark.note(userId: room.userId, today: room.today) } }
       #if DEBUG
         // soát phòng ngủ: ép giờ ngủ mà không chờ tới đêm
         .task {
@@ -311,7 +312,15 @@ struct MascotRoomView: View {
 
   private var companionFacts: KoaCompanion.Facts {
     var f = KoaCompanion.Facts(gains: room.gains, today: room.today, mood: moodRead.reason)
-    f.milestone = roomMoment != nil
+    let plan = todayPlan
+    let moment = roomMoment
+    f.milestone = moment != nil
+    f.milestoneIsRecord = moment?.kind == .record
+    // "Mình nhớ bạn" chỉ khi vắng app thật (1.9), và buổi vừa chốt trên máy tính ngay (1.4)
+    f.awayDays = services.koaAwayDays(userId: room.userId, today: room.today)
+    f.trainedToday = f.trainedToday || KoaMood.planTrained(plan)
+    f.planRests = KoaMood.planRests(plan)
+    f.unwell = KoaMood.planUnwell(plan)
     f.dust = devDust ?? dust?.level ?? 0
     return f
   }
@@ -522,10 +531,13 @@ struct MascotRoomView: View {
               KoaAnalytics.momentProps(m, place: .room))
             return KoaMomentsStore.line(m, lang: AppPreferences.Lang(rawValue: String(Locale.current.identifier.prefix(2))) ?? .vi)
           }
+          // kỷ lục hôm nay và mốc kỷ lục là một chuyện: kể rồi thì Hôm nay cũng thôi nhắc (1.3)
+          if beat.topic == .record, let m = roomMoment, m.kind == .record { KoaMomentsStore.markSeen(m.id, userId: room.userId) }
           let (hour, minute, _) = moodClock
           return KoaTalkLine.text(
             beat, signals: room.signals,
-            part: KoaTalk.part(hour: hour, minute: minute, sleep: KoaMood.SleepWindow(profile: profile?.profile)))
+            part: KoaTalk.part(hour: hour, minute: minute, sleep: KoaMood.SleepWindow(profile: profile?.profile)),
+            questDay: room.questDay)
         }, lens: lens,
         offStage: (pullStart != nil && !lens.bedroom) || repair != nil, frozen: repair != nil, boardRepair: repair?.item == .board, shelf: shelfItems, broken: repair == nil ? brokenItem : nil,
         sceneSway: repair.flatMap { run in
@@ -588,9 +600,16 @@ struct MascotRoomView: View {
   /// Xét đồ hỏng; vừa được sửa (người dùng đã làm việc Koa nhờ) thì Koa cảm ơn một lần.
   private func loadBreakage() async {
     await services.loadKoaBreakage(userId: room.userId, sleep: KoaMood.SleepWindow(profile: profile?.profile))
-    if let b = services.koaBreakage, b.userId == room.userId, case .fixed(let x) = b.outcome {
+    guard let b = services.koaBreakage, b.userId == room.userId else { return }
+    switch b.outcome {
+    case .fixed(let x):
       services.koaBreakage = (room.userId, .fine)
       if !startRepair(x.item) { say(String(localized: "mr.broken.fixed")) }
+    case .selfRepaired(let x, _):
+      // Koa tự sửa (1.8): diễn cảnh sửa, không cảm ơn — người dùng chưa phải làm gì cả
+      services.koaBreakage = (room.userId, .fine)
+      startRepair(x.item)
+    case .fine, .broken: break
     }
   }
 
@@ -780,16 +799,29 @@ struct MascotRoomView: View {
     return (Calendar.current.component(.hour, from: clock), Calendar.current.component(.minute, from: clock), nil)
   }
 
+  /// Kế hoạch của đúng người, đúng ngày đang xem.
+  private var todayPlan: DailyPlan.Result? {
+    services.dailyPlan.flatMap { $0.userId == room.userId && $0.date == room.today ? $0.result : nil }
+  }
+
+  /// Tín hiệu ngày gồm cả việc vừa ghi còn trong hàng đợi — như Hôm nay.
+  private var roomPending: TodayDay.Pending? { services.todayPending(userId: room.userId, today: room.today) }
+
+  private var dayDone: Bool {
+    KoaToday.dayDone(
+      room: room, signals: TodayDay.merging(room.signals, localWaterMl: nil, pending: roomPending), plan: todayPlan)
+  }
+
   private var moodRead: KoaMood.Read {
     let (hour, minute, month) = moodClock
-    let plan = services.dailyPlan.flatMap { $0.userId == room.userId && $0.date == room.today ? $0.result : nil }
+    let plan = todayPlan
     let day = KoaToday.read(
-      room: room, localWaterMl: nil, profile: profile?.profile,
+      room: room, localWaterMl: nil, pending: roomPending, profile: profile?.profile,
       riskHour: KoaToday.riskHour(services.habitHours, userId: room.userId), hour: hour, minute: minute, month: month, plan: plan)
     // KOA-T30: cùng pha theo lịch với Hôm nay (vừa tập xong → tự hào, tới giờ tập → khởi động).
     let phase = TodayDayBlock.schedulePhase(
       services: services, room: room, plannedToday: room.questDay == .training, profile: profile?.profile,
-      hour: hour, minute: minute)
+      hour: hour, minute: minute, plan: plan)
     return KoaMood.resolve(day, phase: phase, plan: plan)
   }
 

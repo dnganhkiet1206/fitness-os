@@ -14,9 +14,11 @@ struct DayCheckInTests {
       sleepDone: false, mealDone: true, waterMl: 250, waterTargetMl: 2500, workoutDone: false, workoutPlanned: false)
     #expect(rest[.workout] == .rest)
     #expect(DayCheckIn.pending(rest) == [.sleep])
-    #expect(DayCheckIn.progress(rest) == (2, 3))
+    // 22/12: nước mới uống một ít thì không hỏi lại, nhưng chưa tính là xong (cùng luật với phòng Koa)
+    #expect(rest[.water] == .partial)
+    #expect(DayCheckIn.progress(rest) == (1, 3))
     let doneWorkoutOnRestDay = DayCheckIn.states(
-      sleepDone: true, mealDone: true, waterMl: 1, waterTargetMl: 2500, workoutDone: true, workoutPlanned: false)
+      sleepDone: true, mealDone: true, waterMl: 2500, waterTargetMl: 2500, workoutDone: true, workoutPlanned: false)
     #expect(DayCheckIn.pending(doneWorkoutOnRestDay).isEmpty)
     #expect(DayCheckIn.progress(doneWorkoutOnRestDay) == (4, 4))
   }

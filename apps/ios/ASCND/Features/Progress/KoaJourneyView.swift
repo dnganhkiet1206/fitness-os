@@ -17,17 +17,16 @@ enum KoaMomentsStore {
     return s
   }
 
-  /// Hôm nay vừa đọc tới mốc `id`: chỉ tính "đã nhắc" khi câu mốc thật sự hiện trong app (thẻ đầy đủ). Dạng
-  /// gọn chỉ đưa câu ra widget — người dùng có thể không cài widget (Devin #989).
-  static func shownOnToday(_ id: String, userId: String, compact: Bool) {
-    guard !compact else { return }
-    markSeen(id, userId: userId)
-  }
-
-  /// Chỉ cho test: như mở app lần mới (bỏ bản "đã thấy" giữ cho lần mở này).
+  /// A new visit starts (the app comes back from the background, or a new day begins while it is open): what was shown
+  /// in the last visit is "seen" from now on.
+  ///
+  /// Một lần ghé mới. iOS giữ app sống nhiều ngày, nên trước 22/12 "một lần mở" có thể kéo dài cả tuần và mốc lặp lại
+  /// mỗi lần ra tiền cảnh.
   static func forgetLaunch() { launchSeen = [:] }
 
   static func markSeen(_ id: String, userId: String) {
+    // Chụp trạng thái đầu lần ghé trước khi ghi: mốc vừa nói vẫn là "chưa nhắc" tới hết lần ghé này.
+    _ = seen(userId)
     var all = Set(UserDefaults.standard.stringArray(forKey: key(userId)) ?? [])
     guard all.insert(id).inserted else { return }
     UserDefaults.standard.set(Array(all), forKey: key(userId))

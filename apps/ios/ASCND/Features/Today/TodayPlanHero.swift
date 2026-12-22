@@ -29,6 +29,11 @@ struct TodayPlanHero: View {
   var onPause: (() -> Void)?
   /// Bằng chứng của quyết định (M5, `PlanEvidence.explain`); `nil` = luật không dùng số liệu → không có "Vì sao?".
   var evidence: PlanEvidence.Explanation?
+  /// Giờ ngủ của người này và ngày dời được tới: nút thứ hai đổi theo lời Koa (`DailyPlan.promoted`).
+  var sleep = KoaMood.SleepWindow.standard
+  var postponeTo: LocalDate?
+  /// Đêm qua ngủ ít: buổi quay lại cũng có nút bản nhẹ (2.1).
+  var sleptShort = false
   @State private var showsWhy = false
   /// Dòng đầu thẻ lớn theo Dynamic Type (#795 đợt 2b); cỡ mặc định như cũ.
   @ScaledMetric(relativeTo: .caption2) private var eyebrowSize: CGFloat = 11
@@ -106,19 +111,43 @@ struct TodayPlanHero: View {
           .foregroundStyle(overloadHint.up ? DS.Color.readinessGreen.swiftUI : DS.Color.mutedForeground.swiftUI)
           .fixedSize(horizontal: false, vertical: true)
       }
+      // Mỗi phút xem lại: giờ cuối trước giờ ngủ thì "Dời sang mai" lên cạnh nút bắt đầu (2.2, 22/12).
+      TimelineView(.periodic(from: .now, by: 60)) { context in actions(lead: lead(at: context.date)) }
+      if failed {
+        Text("dp.failed")
+          .font(DS.TextStyle.footnote)
+          .foregroundStyle(DS.Color.destructive.swiftUI)
+      }
+    }
+    .padding(DS.Spacing.card)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .todayCard()
+    .redacted(reason: result.action == .loading ? .placeholder : [])
+    .accessibilityElement(children: .contain)
+  }
+
+  /// Nút chính, nút đi cùng lời Koa (nhiều nhất một), rồi các lựa chọn khác.
+  private func actions(lead: DailyPlan.Alternative?) -> some View {
+    let others = shownAlternatives.filter { $0 != lead }
+    return VStack(alignment: .leading, spacing: DS.Spacing.sm) {
       if let primary {
         DSButton(primary, style: .primary, action: onPrimary)
           .accessibilityIdentifier("today.plan.primary")
           .disabled(busy)
           .padding(.top, DS.Spacing.xs)
       }
+      if let lead {
+        DSButton(Self.short(lead), style: .secondary) { onAlternative(lead) }
+          .accessibilityIdentifier("today.plan.second")
+          .disabled(busy)
+      }
       // Phương án + tạm nghỉ chung một nhóm, không giãn cách (24/11 audit: hai vùng chạm 44 pt cộng khoảng
       // cách của thẻ để lại ~50 pt trống giữa "Đổi thành ngày nghỉ" và "Tạm nghỉ vài ngày…").
       // 17/12 (Kiệt, gọn màn): từ hai lựa chọn trở lên thì gộp vào MỘT nút "Lựa chọn khác" (menu) —
       // thẻ chỉ còn một hành động chính; một lựa chọn thì vẫn hiện thẳng.
-      if shownAlternatives.count + (onPause == nil ? 0 : 1) > 1 {
+      if others.count + (onPause == nil ? 0 : 1) > 1 {
         Menu {
-          ForEach(shownAlternatives, id: \.self) { alt in
+          ForEach(others, id: \.self) { alt in
             Button(Self.label(alt)) { onAlternative(alt) }
           }
           if let onPause {
@@ -140,7 +169,7 @@ struct TodayPlanHero: View {
         .accessibilityIdentifier("today.plan.more")
       } else {
         VStack(spacing: 0) {
-          ForEach(shownAlternatives, id: \.self) { alt in
+          ForEach(others, id: \.self) { alt in
             Button { onAlternative(alt) } label: {
               Text(verbatim: Self.label(alt))
                 .font(DS.TextStyle.footnote.weight(.semibold))
@@ -164,17 +193,23 @@ struct TodayPlanHero: View {
           }
         }
       }
-      if failed {
-        Text("dp.failed")
-          .font(DS.TextStyle.footnote)
-          .foregroundStyle(DS.Color.destructive.swiftUI)
-      }
     }
-    .padding(DS.Spacing.card)
-    .frame(maxWidth: .infinity, alignment: .leading)
-    .todayCard()
-    .redacted(reason: result.action == .loading ? .placeholder : [])
-    .accessibilityElement(children: .contain)
+  }
+
+  /// The one alternative that goes with what Koa is saying (`DailyPlan.promoted`): a short night → the lighter version,
+  /// bedtime near → tomorrow. Koa khuyên nhẹ thì có nút nhẹ; sắp ngủ thì có nút dời.
+  private func lead(at date: Date) -> DailyPlan.Alternative? {
+    let c = Calendar.current.dateComponents([.hour, .minute], from: date)
+    var ending = sleep.dayIsEnding(hour: c.hour ?? 12, minute: c.minute ?? 0)
+    #if DEBUG
+      if KoaToday.forced?.reason == .windDown { ending = true }
+    #endif
+    return DailyPlan.promoted(
+      result, dayEnding: ending, postponeTo: postponeTo, lighterOn: lighterOn || shortOn, sleptShort: sleptShort)
+  }
+
+  private static func short(_ a: DailyPlan.Alternative) -> String {
+    a == .lighter ? String(localized: "dp.alt.lighter.short") : label(a)
   }
 
   /// "Tập nhẹ hơn" đã chọn thì không mời chọn lại.

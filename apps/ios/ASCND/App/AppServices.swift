@@ -54,6 +54,9 @@ final class AppServices {
     var quest: MascotRules.Quest?
     /// Xong hết việc của ngày (Koa ló lên luôn được hiện).
     var allDone = false
+    /// Thưởng không phải nhiệm vụ ngày: "overload", "explore", `KoaWeek.key`, "streak" — mỗi loại một câu (22/12;
+    /// trước đây mọi loại đều nói "Hôm nay đã vào chuỗi!").
+    var source = "streak"
   }
 
   /// Đồ Koa đang mặc (khoá `mascot_inventory`), do Hôm nay ghi khi tủ đồ đọc xong
@@ -91,6 +94,47 @@ final class AppServices {
   var sessionRequest = 0
   /// Giờ buổi tập gần nhất — Koa "pump" 2 giờ sau đó.
   var koaLastSessionAt: EpochMillis?
+  /// Một buổi vừa chốt trên máy này: Koa "pump" ngay, không chờ server nhận buổi (1.4, 22/12).
+  var koaFinishedAt: (userId: String, at: EpochMillis)?
+  /// Giờ tập của hôm nay do Hôm nay đọc được (`TrainingClock`): giờ đặt trong lịch tuần, giờ quen của đúng thứ này.
+  var koaTrainingHours: (userId: String, date: LocalDate, planned: Double?, weekday: Double?)?
+
+  /// The one training clock (2.3): Koa's face, the "next thing", the widget and Today's tile order all ask here.
+  /// Một đồng hồ tập cho Koa, "việc kế tiếp", widget và thứ tự thẻ.
+  func trainingClock(userId: String, today: LocalDate) -> ReminderClock {
+    let hours = koaTrainingHours.flatMap { $0.userId == userId && $0.date == today ? $0 : nil }
+    return TrainingClock.clock(
+      planned: hours?.planned, cue: trainingCue(userId: userId)?.clock, weekday: hours?.weekday,
+      habit: habitHours.habit(.workout, userId: userId))
+  }
+
+  /// Buổi gần nhất: hàng của server hoặc buổi vừa chốt trên máy, lấy cái mới hơn.
+  func koaLastSession(userId: String) -> EpochMillis? {
+    let local = koaFinishedAt.flatMap { $0.userId == userId ? $0.at : nil }
+    guard let server = koaLastSessionAt else { return local }
+    return local.map { $0.millis > server.millis ? $0 : server } ?? server
+  }
+
+  // MARK: - Lần mở app (1.9: "Mình nhớ bạn" chỉ khi vắng thật)
+
+  private static func visitsKey(_ userId: String) -> String { "koa.visits.\(userId)" }
+
+  private func koaVisits(userId: String) -> KoaVisits {
+    UserDefaults.standard.data(forKey: Self.visitsKey(userId)).flatMap { try? JSONDecoder().decode(KoaVisits.self, from: $0) }
+      ?? KoaVisits()
+  }
+
+  func noteKoaVisit(userId: String, today: LocalDate) {
+    let old = koaVisits(userId: userId)
+    var v = old
+    v.opened(on: today)
+    guard v != old, let data = try? JSONEncoder().encode(v) else { return }
+    UserDefaults.standard.set(data, forKey: Self.visitsKey(userId))
+  }
+
+  /// Số ngày vắng app, chỉ khác 0 trong ngày quay lại.
+  func koaAwayDays(userId: String, today: LocalDate) -> Int { koaVisits(userId: userId).away(on: today) }
+
   /// Việc chính của hôm nay (Daily Plan, GĐ1) — Today dựng, widget và lời nhắc
   /// đọc CÙNG kết quả. Gắn người + ngày để phiên / ngày khác không dùng nhầm.
   var dailyPlan: (userId: String, date: LocalDate, result: DailyPlan.Result)?
@@ -136,7 +180,8 @@ final class AppServices {
     source: String = "streak"
   ) {
     koaReward = KoaReward(
-      id: (koaReward?.id ?? 0) + 1, userId: userId, amount: amount, seen: seen, quest: quest, allDone: allDone)
+      id: (koaReward?.id ?? 0) + 1, userId: userId, amount: amount, seen: seen, quest: quest, allDone: allDone,
+      source: source)
     Telemetry.capture(.questClaimed, ["quest": quest?.rawValue ?? source])
   }
   /// Số lần cân ONLINE đã được server xác nhận trong lần chạy app này — nhịp
@@ -600,6 +645,14 @@ final class AppServices {
       onRest: { event, target in rest.handle(event, target: target) },
       onEnqueued: { [weak self] entry in
         sync.kick()
+        // Buổi vừa bền trên máy: Koa biết ngay, không chờ server (1.4, 22/12).
+        if entry.kind == WorkoutSessionRecord.outboxKind,
+          let at = entry.payload["date_time"]?.stringValue.flatMap({ EpochMillis(iso8601: $0) })
+        {
+          self?.koaFinishedAt = (userId, at)
+        } else if entry.kind == WorkoutSessionRecord.deleteKind {
+          self?.koaFinishedAt = nil
+        }
         // Lịch có buổi tập đầu tiên (onboarding hay tự đặt): lúc xin quyền thông báo (#800).
         if entry.kind == PlanEdit.routineDayKind, entry.payload["template_id"]?.stringValue != nil {
           // Ghi buổi cũng đi qua đây: chờ cảnh Koa ăn mừng xong, hộp hệ thống không đè lên Koa.
@@ -644,22 +697,27 @@ final class AppServices {
   static func breakageKey(_ userId: String) -> String { "koa.breakage.\(userId)" }
 
   /// Xét đồ hỏng theo thói quen 7 ngày: đọc việc ghi (`daily_logs`) + buổi tập (lịch sử Gains), trạng thái lưu
-  /// trên máy; không hỏng lúc Koa đang ngủ. Đọc hỏng thì giữ nguyên (không bao giờ làm hỏng đồ vì mất mạng).
+  /// trên máy; không hỏng lúc Koa đang ngủ, không tính ngày tạm nghỉ / ghi ốm, đi bộ không phải buổi tập (22/12). Đọc hỏng thì giữ nguyên (không bao giờ làm hỏng đồ vì mất mạng).
   func loadKoaBreakage(userId: String, sleep: KoaMood.SleepWindow = .standard) async {
     guard let rows, let h = koaGainsHistory else { return }
     let now = Date()
     let today = LocalDate(SystemWallClock().nowMillis(), in: .current)
-    guard let daily = try? await rows.select(KoaDustSync.dailyQuery(userId: userId, from: today.adding(days: -(KoaBreakage.window + 1))))
-    else { return }
+    let from = today.adding(days: -(KoaBreakage.window + 1))
+    guard let daily = try? await rows.select(KoaDustSync.dailyQuery(userId: userId, from: from)) else { return }
+    // Ngày ghi ốm; đọc hỏng thì coi như không ốm ngày nào (chỉ thiếu phần "bỏ qua", không làm hỏng thêm gì).
+    let ill = KoaBreakage.illDays((try? await rows.select(KoaBreakage.illQuery(userId: userId, from: from, in: .current))) ?? [], in: .current)
+    let restToday = trainingCaution(userId: userId, today: today)?.blocksTraining == true
+    let paused = koaPausedDay(userId: userId, today: today)
     let key = Self.breakageKey(userId)
     let memo = UserDefaults.standard.data(forKey: key).flatMap { try? JSONDecoder().decode(KoaBreakage.Memo.self, from: $0) }
       ?? KoaBreakage.Memo()
     let cal = Calendar.current
     let week = h.week
     let outcome = KoaBreakage.decide(
-      userId: userId, today: today, history: KoaBreakage.history(daily: daily, sessions: Set(h.days.map(\.date))),
+      userId: userId, today: today, history: KoaBreakage.history(daily: daily, sessions: Set(h.days.filter { $0.kind != .walk }.map(\.date))),
       trainingDay: { week.isPlanned($0) }, current: memo.current, lastEvent: memo.lastEvent, lastItem: memo.lastItem,
-      asleep: sleep.contains(hour: cal.component(.hour, from: now), minute: cal.component(.minute, from: now)))
+      asleep: sleep.contains(hour: cal.component(.hour, from: now), minute: cal.component(.minute, from: now)),
+      excused: { d in paused(d) || ill.contains(d) || (d == today && restToday) })
     let next = KoaBreakage.step(memo, outcome)
     if next != memo, let data = try? JSONEncoder().encode(next) { UserDefaults.standard.set(data, forKey: key) }
     guard session.session?.userId == userId else { return }
@@ -1243,6 +1301,8 @@ final class AppServices {
     koaEquipped = []
     koaBuild = 0
     koaLastSessionAt = nil
+    koaFinishedAt = nil
+    koaTrainingHours = nil
   }
 
   /// Màn tổng kết mở khi Hôm nay chưa đọc Gains (vào thẳng buổi tập): tự đọc, để thẻ Gains của

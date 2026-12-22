@@ -21,6 +21,7 @@ import Testing
   @Test func anUnusualFaceAlwaysOpensWithItsReason() {
     let reasons: [KoaMood.Reason] = [
       .birthday, .allDone, .shortSleep, .rested, .recovery, .welcomeBack, .waiting, .pump, .windDown,
+      .ill, .paused, .midSession,
     ]
     for r in reasons {
       let why = KoaTalk.explains(facts(r))
@@ -32,18 +33,67 @@ import Testing
       #expect(KoaTalk.pick(facts(r), log: log, greeting: false, opening: true) == why, "\(r) mở lại sau một phút")
       #expect(KoaTalk.pick(facts(r), log: log, greeting: false) == nil, "\(r) không nhắc lại giữa chừng")
     }
-    for r in [KoaMood.Reason.unread, .calm, .fed, .trained] { #expect(KoaTalk.explains(facts(r)) == nil, "\(r)") }
+    for r in [KoaMood.Reason.unread, .calm, .fed, .trained, .walked, .doneEarlier] { #expect(KoaTalk.explains(facts(r)) == nil, "\(r)") }
   }
 
   /// Koa mệt / buồn ngủ / đang nghỉ thì không nói "mình sẵn sàng rồi".
   @Test func lowEnergyNeverSaysReady() {
-    for r in [KoaMood.Reason.shortSleep, .recovery, .windDown] {
+    for r in [KoaMood.Reason.shortSleep, .recovery, .windDown, .ill, .paused, .midSession] {
       var log = KoaTalk.Log(day: "2026-11-01")
       while let t = KoaTalk.pick(facts(r), log: log, greeting: false) {
         #expect(t != .calm, "\(r)")
         log.said.append(t)
       }
     }
+  }
+
+  /// Mọi câu Koa nói trong một ngày, theo đúng thứ tự.
+  private func story(_ f: KoaCompanion.Facts) -> [KoaTalk.Topic] {
+    var log = KoaTalk.Log(day: f.day)
+    while let t = KoaTalk.pick(f, log: log, greeting: log.said.isEmpty) { log.said.append(t) }
+    return log.said
+  }
+
+  /// 22/12: kỷ lục của hôm nay và mốc kỷ lục là một chuyện, chỉ kể một lần.
+  @Test func oneRecordIsToldOnce() {
+    var f = facts(.pump, trained: true, record: true)
+    f.milestone = true
+    f.milestoneIsRecord = true
+    let said = story(f)
+    #expect(said.filter { [.record, .milestone].contains($0) }.count == 1, "\(said)")
+    f.milestoneIsRecord = false
+    #expect(Set(story(f)).isSuperset(of: [.record, .milestone]), "mốc khác thì vẫn kể cả hai")
+  }
+
+  /// 22/12: "Mình nhớ bạn" chỉ khi vắng app từ ba ngày, không phải vì chưa tập.
+  @Test func missedYouNeedsARealAbsence() {
+    var f = facts()
+    f.comebackKey = "2026-10-20"
+    #expect(!story(f).contains(.missedYou))
+    #expect(story(f).contains(.comeback))
+    f.awayDays = 2
+    #expect(!story(f).contains(.missedYou))
+    f.awayDays = 3
+    #expect(story(f).first == .missedYou)
+    #expect(story(f).filter { $0 == .missedYou }.count == 1)
+  }
+
+  /// 22/12: ốm hay tạm nghỉ thì không chuyện cơ bắp, làm lại, dọn phòng.
+  @Test func theUnwellAreLeftInPeace() {
+    for r in [KoaMood.Reason.ill, .paused] {
+      var f = facts(r)
+      f.restDay = true
+      f.comebackKey = "2026-10-20"
+      f.dust = 2
+      #expect(Set(story(f)).isDisjoint(with: [.restDay, .comeback, .dusty, .calm]), "\(r) \(story(f))")
+    }
+  }
+
+  @Test func aWalkHasItsOwnLine() {
+    var f = facts(.walked)
+    f.walkedToday = true
+    #expect(story(f).contains(.walked))
+    #expect(!story(f).contains(.trained))
   }
 
   /// Thiếu số liệu cho câu giải thích (`skip`) thì nói câu khác, không kẹt.

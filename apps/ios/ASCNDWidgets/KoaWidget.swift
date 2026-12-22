@@ -24,7 +24,8 @@ struct KoaProvider: TimelineProvider {
   func placeholder(in context: Context) -> KoaEntry { KoaEntry(date: .now, data: Self.sample) }
 
   func getSnapshot(in context: Context, completion: @escaping (KoaEntry) -> Void) {
-    completion(KoaEntry(date: .now, data: WidgetDataStore().koa() ?? (context.isPreview ? Self.sample : nil)))
+    let data = WidgetDataStore().koa()?.at(.now, calendar: .current)
+    completion(KoaEntry(date: .now, data: data ?? (context.isPreview ? Self.sample : nil)))
   }
 
   func getTimeline(in context: Context, completion: @escaping (Timeline<KoaEntry>) -> Void) {
@@ -38,6 +39,11 @@ struct KoaProvider: TimelineProvider {
         entries.append(KoaEntry(date: at, data: data))
       }
     }
+    // Hết khung giờ tập thì thôi "Tới giờ tập!", như Koa trong app.
+    if let m = data?.askUntil, let at = cal.date(bySettingHour: m / 60, minute: m % 60, second: 0, of: .now), at > .now {
+      entries.append(KoaEntry(date: at, data: data))
+    }
+    entries = entries.map { KoaEntry(date: $0.date, data: $0.data?.at($0.date, calendar: cal)) }
     entries.sort { $0.date < $1.date }
     completion(Timeline(entries: entries, policy: .after(.now.addingTimeInterval(30 * 60))))
   }
@@ -148,7 +154,8 @@ struct KoaWidgetView: View {
     guard let d = entry.data else { return widgetText("widget.koa.stale") }
     switch phase {
     case .stale: return widgetText("widget.koa.stale")
-    case .day: return d.line.isEmpty ? widgetText("widget.koa.stale") : d.line
+    // Câu trống chỉ có ở dữ liệu ghi bởi bản app cũ: hiện câu ngắn, không báo "mở app để Koa thức dậy" (1.6, 22/12).
+    case .day: return d.line.isEmpty ? d.short : d.line
     case .night: return d.nightLine
     }
   }

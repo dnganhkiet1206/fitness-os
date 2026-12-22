@@ -180,13 +180,24 @@ public struct SupabaseMascotSource: MascotSource {
       .gt("steps", value: 0)
       .limit(1)
       .execute().value
+    // `daily_logs.workout_count` đếm cả đi bộ của Apple Health; đọc loại buổi để tách ra (22/12).
+    async let trained: [JSONValue] = client.from("workout_sessions")
+      .select("source, template_name")
+      .eq("user_id", value: userId)
+      .gte("date_time", value: range.start)
+      .lt("date_time", value: range.end)
+      .execute().value
     let (l, w, s, t, e) = try await (log, water, sleep, target, stepsEver)
+    let today = KoaGainsSync.count(try await trained)
     let row = l.first
     return DailySignals(
-      kcal: Self.number(row?["kcal"]), workoutCount: Self.number(row?["workout_count"]),
+      kcal: Self.number(row?["kcal"]),
+      // vẫn chờ `daily_logs` dựng xong mới tính là xong: server trả thưởng theo hàng ấy
+      workoutCount: Self.number(row?["workout_count"]).map { min($0, Double(today.sessions)) },
       sleepMinutes: Self.number(row?["sleep_duration_min"]), steps: Self.number(row?["steps"]),
       hasSleepRow: !s.isEmpty, waterMl: w.reduce(0) { $0 + (Self.number($1.amount_ml) ?? 0) },
-      waterTargetMl: Self.number(t.first?.water_target_ml), stepsEverRecorded: !e.isEmpty)
+      waterTargetMl: Self.number(t.first?.water_target_ml), stepsEverRecorded: !e.isEmpty,
+      walks: today.walks)
   }
 
   /// `Number(x)` khoan dung: số, hoặc chuỗi số (cột `numeric`).

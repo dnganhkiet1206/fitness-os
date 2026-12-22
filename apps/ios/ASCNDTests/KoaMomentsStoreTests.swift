@@ -23,15 +23,12 @@ import Testing
     #expect(KoaMomentsStore.seen(Self.user).contains("rankUp:2026-11-20"))
   }
 
-  /// Hôm nay dạng gọn (có Daily Plan) không hiện câu mốc trong app: không tính là đã nhắc, lần mở sau phòng
-  /// Koa vẫn nhắc được (Devin #989).
-  @Test func compactTodayDoesNotConsumeTheMoment() {
+  /// 22/12: iOS giữ app sống nhiều ngày; app vào nền là hết một lần ghé, nên mốc đã nói không lặp lại lúc quay lại.
+  @Test func leavingTheAppEndsTheVisit() {
     defer { UserDefaults.standard.removeObject(forKey: "koa.moments.seen.\(Self.user)") }
     KoaMomentsStore.forgetLaunch()
-    KoaMomentsStore.shownOnToday("firstSession:2026-11-20", userId: Self.user, compact: true)
-    KoaMomentsStore.forgetLaunch()
-    #expect(!KoaMomentsStore.seen(Self.user).contains("firstSession:2026-11-20"))
-    KoaMomentsStore.shownOnToday("firstSession:2026-11-20", userId: Self.user, compact: false)
+    KoaMomentsStore.markSeen("firstSession:2026-11-20", userId: Self.user)
+    #expect(!KoaMomentsStore.seen(Self.user).contains("firstSession:2026-11-20"), "trong lần ghé này phòng Koa vẫn nói")
     KoaMomentsStore.forgetLaunch()
     #expect(KoaMomentsStore.seen(Self.user).contains("firstSession:2026-11-20"))
   }

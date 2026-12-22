@@ -220,6 +220,16 @@ struct TrainingHistoryMappingTests {
     ]
     #expect(SupabaseTrainingHistory.times(rows) == [EpochMillis(1_791_183_600_000), EpochMillis(1_791_156_600_123)])
   }
+
+  /// A walk from Apple Health is not a session: it must not mark the day as trained (22/12/2026).
+  @Test func walksAreLeftOut() throws {
+    let walk = try #require(["Walking", "Đi bộ", "Outdoor Walk"].first { HealthData.activityType(fromTitle: $0) != nil })
+    let rows: [JSONValue] = [
+      .object(["id": .string("w"), "source": .string(HealthData.appleSource), "template_name": .string(walk)]),
+      .object(["id": .string("s"), "template_name": .string("Chest day")]),
+    ]
+    #expect(SupabaseTrainingHistory.training(rows).compactMap { $0["id"]?.stringValue } == ["s"])
+  }
 }
 
 struct ExerciseSourceMappingTests {

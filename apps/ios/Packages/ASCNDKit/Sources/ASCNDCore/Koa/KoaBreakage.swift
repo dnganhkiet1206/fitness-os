@@ -1,4 +1,4 @@
-import Foundation
+public import Foundation
 
 /// Items in Koa's room occasionally break, driven by the last 7 days of logging habits.
 ///
@@ -12,6 +12,14 @@ import Foundation
 /// - < 50 % → nhiều nhất hai–ba ngày một lần;
 /// - mỗi lúc chỉ một món hỏng; không hỏng lúc Koa đang ngủ;
 /// - muốn sửa phải làm đúng thói quen đang thiếu nhất (ít ngày ghi nhất trong 7 ngày).
+///
+/// Sửa 22/12/2026 (Kiệt duyệt đợt 1 của `docs/koa-v2/KOA_PROPOSAL_2026-12-21.md`): đồ hỏng không được phạt người
+/// đang làm đúng việc quan trọng nhất là tập.
+/// - 7 ngày qua tập đủ số buổi trong lịch → không hỏng, dù không ghi nước, bữa, ngủ;
+/// - chỉ tính thói quen người này thật sự dùng (có ghi ít nhất một lần gần đây);
+/// - ngày tạm nghỉ và ngày ốm không tính, không hỏng, và Koa tự sửa món đang hỏng;
+/// - không bao giờ nhờ "tập một buổi" vào ngày không có lịch tập;
+/// - hỏng quá `selfRepairDays` ngày thì Koa tự sửa, không treo lời nhờ mãi.
 ///
 /// Tất định: cùng lịch sử + cùng người dùng → cùng kết quả (hạt giống từ `userId` và ngày), nên tính lại lúc nào
 /// cũng được, không cần server.
@@ -56,44 +64,75 @@ public enum KoaBreakage {
   public static let lapsed = Tier(chance: 0.6, minGap: 2)
   /// Số ngày nhìn lại.
   public static let window = 7
+  /// After this many days Koa repairs the item himself.
+  public static let selfRepairDays = 3
 
   public static func tier(ratio: Double) -> Tier {
     ratio >= 0.8 ? steady : ratio >= 0.5 ? wobbly : lapsed
   }
 
+  /// Logging habits this person really uses: logged at least once in the days given. Someone who never logs water is
+  /// not "missing" water. Training is not here; the weekly plan decides it.
+  public static func used(_ history: [LocalDate: Set<Habit>], before today: LocalDate) -> Set<Habit> {
+    history.filter { $0.key < today }.reduce(into: Set<Habit>()) { $0.formUnion($1.value) }.subtracting([.workout])
+  }
+
+  /// Trained as many days as the plan asked for in the last 7 days (paused and sick days left out). `false` when the
+  /// plan had no session in that window. Planned days before the first activity do not count: a new user is not late
+  /// for sessions from before joining.
+  ///
+  /// Tập đủ số buổi trong lịch của 7 ngày qua; tập lệch ngày vẫn tính là đủ; ngày trước khi bắt đầu dùng thì không tính.
+  public static func trainedAsPlanned(
+    history: [LocalDate: Set<Habit>], trainingDay: (LocalDate) -> Bool, today: LocalDate,
+    excused: (LocalDate) -> Bool = { _ in false }
+  ) -> Bool {
+    guard let first = history.filter({ !$0.value.isEmpty }).keys.min() else { return false }
+    let days = (1...window).map { today.adding(days: -$0) }.filter { $0 >= first }
+    let planned = days.filter { trainingDay($0) && !excused($0) }.count
+    return planned > 0 && days.filter { history[$0]?.contains(.workout) == true }.count >= planned
+  }
+
+  /// Share of the used habits logged over the last 7 FULL days (today is not over yet). A training day also expects its
+  /// session. Days before the first activity, and paused or sick days (`excused`), are left out.
+  ///
   /// Tỉ lệ ghi của 7 ngày ĐÃ QUA (không tính hôm nay — hôm nay còn chưa hết): mỗi ngày, phần thói quen đã ghi;
   /// buổi tập chỉ tính vào ngày có lịch tập. Ngày trước lần hoạt động đầu tiên không tính (tài khoản mới).
-  public static func ratio(history: [LocalDate: Set<Habit>], trainingDay: (LocalDate) -> Bool, today: LocalDate) -> Double? {
+  public static func ratio(
+    history: [LocalDate: Set<Habit>], trainingDay: (LocalDate) -> Bool, today: LocalDate,
+    excused: (LocalDate) -> Bool = { _ in false }
+  ) -> Double? {
     guard let first = history.filter({ !$0.value.isEmpty }).keys.min() else { return nil }
+    let habits = used(history, before: today)
     var sum = 0.0, days = 0
     for k in 1...window {
       let d = today.adding(days: -k)
-      guard d >= first else { continue }
-      let expected: [Habit] = trainingDay(d) ? [.water, .meal, .sleep, .workout] : [.water, .meal, .sleep]
-      let got = history[d] ?? []
-      sum += Double(expected.filter(got.contains).count) / Double(expected.count)
+      guard d >= first, !excused(d) else { continue }
+      let expected = trainingDay(d) ? habits.union([.workout]) : habits
+      guard !expected.isEmpty else { continue }
+      sum += Double(expected.intersection(history[d] ?? []).count) / Double(expected.count)
       days += 1
     }
     return days == 0 ? nil : sum / Double(days)
   }
 
-  /// Thói quen thiếu nhất trong 7 ngày (ít ngày ghi nhất); hoà thì theo thứ tự nước → bữa → ngủ → tập
-  /// (việc nhỏ, làm ngay được trước).
-  public static func missing(history: [LocalDate: Set<Habit>], trainingDay: (LocalDate) -> Bool, today: LocalDate) -> Habit {
-    var count: [Habit: Int] = [:]
-    var workoutDays = 0
-    for k in 1...window {
-      let d = today.adding(days: -k)
-      for h in history[d] ?? [] { count[h, default: 0] += 1 }
-      if trainingDay(d) { workoutDays += 1 }
-    }
-    // tập chỉ được nhờ khi tuần có ngày tập theo lịch; so theo phần còn thiếu
+  /// The habit missed most over the last 7 days, among the ones this person uses; ties go water → meal → sleep →
+  /// workout (small things that can be done right now first). Training is asked for only when today has a session.
+  /// `nil` = nothing fair to ask for today, so nothing breaks.
+  ///
+  /// Thói quen thiếu nhất trong 7 ngày (ít ngày ghi nhất) — việc có thể nhờ để sửa đồ.
+  public static func missing(
+    history: [LocalDate: Set<Habit>], trainingDay: (LocalDate) -> Bool, today: LocalDate,
+    excused: (LocalDate) -> Bool = { _ in false }
+  ) -> Habit? {
+    let days = (1...window).map { today.adding(days: -$0) }.filter { !excused($0) }
+    var candidates = used(history, before: today)
+    if trainingDay(today) { candidates.insert(.workout) }
     func gap(_ h: Habit) -> Int {
-      h == .workout ? (workoutDays == 0 ? -1 : workoutDays - (count[.workout] ?? 0)) : window - (count[h] ?? 0)
+      (h == .workout ? days.filter(trainingDay) : days).count - days.filter { history[$0]?.contains(h) == true }.count
     }
-    return Habit.allCases.max { a, b in
+    return Habit.allCases.filter(candidates.contains).max { a, b in
       gap(a) != gap(b) ? gap(a) < gap(b) : Habit.allCases.firstIndex(of: a)! > Habit.allCases.firstIndex(of: b)!
-    } ?? .water
+    }
   }
 
   /// Số ngẫu nhiên tất định trong [0, 1) cho (người dùng, ngày, muối).
@@ -129,24 +168,37 @@ public enum KoaBreakage {
     case broken(Broken)
     /// Vừa được sửa (người dùng đã làm việc được nhờ) — app phát đoạn diễn sửa đồ một lần.
     case fixed(Broken)
+    /// Koa repaired it himself (it waited too long, or the user is ill, paused, or resting today). No thanks, no ask.
+    ///
+    /// Koa tự sửa: để quá lâu, hay hôm nay người dùng ốm / tạm nghỉ / không có lịch tập.
+    case selfRepaired(Broken, on: LocalDate)
   }
 
   /// Xét hôm nay. `current`: món đang hỏng đã lưu; `lastEvent`: ngày hỏng gần nhất (để giữ khoảng cách);
-  /// `lastItem`: món hỏng lần trước (lần sau đổi món); `asleep`: Koa đang ngủ thì không hỏng.
+  /// `lastItem`: món hỏng lần trước (lần sau đổi món); `asleep`: Koa đang ngủ thì không hỏng. `excused`: ngày tạm nghỉ
+  /// hay ngày ốm.
   public static func decide(
     userId: String, today: LocalDate, history: [LocalDate: Set<Habit>], trainingDay: (LocalDate) -> Bool,
-    current: Broken?, lastEvent: LocalDate?, lastItem: Item?, asleep: Bool
+    current: Broken?, lastEvent: LocalDate?, lastItem: Item?, asleep: Bool,
+    excused: (LocalDate) -> Bool = { _ in false }
   ) -> Outcome {
     if let b = current {
-      return isFixed(b, history: history, today: today) ? .fixed(b) : .broken(b)
+      if isFixed(b, history: history, today: today) { return .fixed(b) }
+      let tooLong = b.day.adding(days: selfRepairDays) <= today
+      return tooLong || excused(today) || (b.habit == .workout && !trainingDay(today))
+        ? .selfRepaired(b, on: today) : .broken(b)
     }
-    guard !asleep, let r = ratio(history: history, trainingDay: trainingDay, today: today) else { return .fine }
+    guard !asleep, !excused(today),
+      !trainedAsPlanned(history: history, trainingDay: trainingDay, today: today, excused: excused),
+      let r = ratio(history: history, trainingDay: trainingDay, today: today, excused: excused)
+    else { return .fine }
     let t = tier(ratio: r)
     if let last = lastEvent, last.adding(days: t.minGap) > today { return .fine }
-    guard roll(userId, today, "break") < t.chance else { return .fine }
+    guard roll(userId, today, "break") < t.chance,
+      let habit = missing(history: history, trainingDay: trainingDay, today: today, excused: excused)
+    else { return .fine }
     let pool = Item.allCases.filter { $0 != lastItem }
     let item = pool[min(pool.count - 1, Int(roll(userId, today, "item") * Double(pool.count)))]
-    let habit = missing(history: history, trainingDay: trainingDay, today: today)
     return .broken(Broken(item: item, day: today, habit: habit, already: history[today] ?? []))
   }
 }
@@ -171,6 +223,8 @@ extension KoaBreakage {
     case .broken(let b):
       return m.current == b ? m : Memo(current: b, lastEvent: b.day, lastItem: b.item)
     case .fixed: return Memo(current: nil, lastEvent: m.lastEvent, lastItem: m.lastItem)
+    // khoảng cách tính từ hôm Koa tự sửa, để đồ không hỏng nối đuôi nhau lúc người dùng vắng
+    case .selfRepaired(_, let day): return Memo(current: nil, lastEvent: day, lastItem: m.lastItem)
     }
   }
 
@@ -185,5 +239,23 @@ extension KoaBreakage {
     }
     for d in sessions { out[d, default: []].insert(.workout) }
     return out
+  }
+}
+
+extension KoaBreakage {
+  /// Days the user logged as sick since `from` (`biometric_samples.illness_flag`): they are left out of the habit ratio.
+  ///
+  /// Ngày ghi ốm không tính vào thói quen: người ốm không ghi đủ là bình thường.
+  public static func illQuery(userId: String, from: LocalDate, in tz: TimeZone) -> RowQuery {
+    RowQuery(
+      table: "biometric_samples", columns: "date_time",
+      filters: [
+        .eq("user_id", .string(userId)), .eq("illness_flag", .bool(true)),
+        .gte("date_time", .string(DailyLog.dayRange(from, in: tz).start)),
+      ])
+  }
+
+  public static func illDays(_ rows: [JSONValue], in tz: TimeZone) -> Set<LocalDate> {
+    Set(rows.compactMap { $0["date_time"]?.stringValue.flatMap { EpochMillis(iso8601: $0) }.map { LocalDate($0, in: tz) } })
   }
 }

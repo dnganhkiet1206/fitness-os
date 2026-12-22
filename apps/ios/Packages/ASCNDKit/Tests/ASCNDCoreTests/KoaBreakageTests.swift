@@ -45,14 +45,14 @@ struct KoaBreakageTests {
 
   /// Mô phỏng một năm cho nhiều người dùng: tần suất trung bình khớp lời hứa với Kiệt.
   @Test func frequencyMatchesThePromise() {
-    func breaksPerWeek(_ pattern: Set<B.Habit>, everyOther: Bool) -> Double {
+    func breaksPerWeek(_ logged: @escaping (Int) -> Set<B.Habit>) -> Double {
       var total = 0
       for u in 0..<40 {
         var last: LocalDate?
         var day = Self.today
         for _ in 0..<365 {
           day = day.adding(days: 1)
-          let h = Self.history(7, from: day) { k in everyOther && k % 2 == 1 ? [] : pattern }
+          let h = Self.history(7, from: day, logged)
           let o = B.decide(userId: "user\(u)", today: day, history: h, trainingDay: Self.noTraining, current: nil,
             lastEvent: last, lastItem: nil, asleep: false)
           if case .broken = o { total += 1; last = day }
@@ -60,10 +60,11 @@ struct KoaBreakageTests {
       }
       return Double(total) / 40 / 52
     }
-    #expect(breaksPerWeek(Self.all, everyOther: false) < 0.2)          // ≥ 80 %: gần như không
-    let mid = breaksPerWeek([.water, .meal], everyOther: false)         // 67 %
+    #expect(breaksPerWeek { _ in Self.all } < 0.2)                        // ≥ 80 %: gần như không
+    #expect(breaksPerWeek { _ in [.water, .meal] } < 0.2, "không ghi giấc ngủ bao giờ thì không phải là thiếu")
+    let mid = breaksPerWeek { $0 <= 2 ? [] : Self.all }                   // 5/7 ngày ≈ 71 %
     #expect(mid > 0.6 && mid < 1.4)                                      // ~ một lần / tuần
-    let low = breaksPerWeek([.water], everyOther: true)                  // ~ 17 %
+    let low = breaksPerWeek { $0 >= 6 ? Self.all : [] }                   // 2/7 ngày ≈ 29 %
     #expect(low > 1.8 && low <= 3.5)                                     // hai–ba ngày một lần
   }
 
@@ -123,7 +124,8 @@ struct KoaBreakageTests {
   @Test func asksForTheHabitMissedMost() {
     let h = Self.history(7) { k in k <= 2 ? [.water, .meal] : [.water, .meal, .sleep] }   // ngủ thiếu 2 ngày
     #expect(B.missing(history: h, trainingDay: Self.noTraining, today: Self.today) == .sleep)
-    let tie = Self.history(7) { _ in [] }
+    #expect(B.missing(history: Self.history(7) { _ in [] }, trainingDay: Self.noTraining, today: Self.today) == nil, "chưa dùng thói quen nào thì không nhờ")
+    let tie = Self.history(7) { _ in Self.all }
     #expect(B.missing(history: tie, trainingDay: Self.noTraining, today: Self.today) == .water)  // hoà → việc nhỏ trước
     // tuần có lịch tập mà không tập lần nào → nhờ đi tập
     let lazy = Self.history(7) { _ in Self.all }

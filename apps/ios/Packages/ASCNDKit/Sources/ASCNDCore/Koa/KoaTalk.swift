@@ -28,6 +28,14 @@ public enum KoaTalk {
     case waiting
     /// Giờ cuối trước giờ ngủ, Koa buồn ngủ.
     case windDown
+    /// 22/12: ba kiểu nghỉ, ba chuyện khác nhau (`restDay` = nghỉ theo lịch). Người ốm không nghe "cơ bắp lớn lúc nghỉ".
+    case ill, paused
+    /// Hôm nay mới đi bộ: khen, không gọi là buổi tập.
+    case walked
+    /// Buổi hôm nay còn dở.
+    case midSession
+    /// Vắng app từ ba ngày (`KoaVisits`). `comeback` là chuyện khác: vẫn vào app, chỉ lâu chưa tập.
+    case missedYou
   }
 
   /// The line that explains the face Koa is wearing now, or `nil` for the everyday smile. The rule (Kiệt
@@ -46,14 +54,19 @@ public enum KoaTalk {
     case .waiting: .waiting
     case .pump: facts.recordToday ? .record : .trained
     case .windDown: .windDown
-    case .unread, .night, .trained, .fed, .calm: nil
+    case .ill: .ill
+    case .paused: .paused
+    case .midSession: .midSession
+    case .unread, .night, .trained, .walked, .fed, .calm, .doneEarlier: nil
     }
   }
 
   /// Koa is low on energy or resting: no "ready when you are" lines and no dares.
   ///
   /// Koa mệt, đang nghỉ hoặc buồn ngủ: không nói "sẵn sàng", không thách.
-  public static let quietMoods: Set<KoaMood.Reason> = [.shortSleep, .recovery, .windDown]
+  public static let quietMoods: Set<KoaMood.Reason> = [
+    .shortSleep, .recovery, .windDown, .ill, .paused, .midSession,
+  ]
 
   /// Part of the user's day, from their own sleep hours.
   ///
@@ -78,7 +91,10 @@ public enum KoaTalk {
     case .greet, .birthday: Face(peak: .grin, settle: .happy, flaps: true)
     case .trained: Face(peak: .grin, settle: .content, flaps: true)
     case .record, .allDone: Face(peak: .delighted, settle: .happy, flaps: true)
-    case .comeback: Face(peak: .surprised, settle: .happy, flaps: true)
+    case .missedYou: Face(peak: .surprised, settle: .happy, flaps: true)
+    case .comeback: Face(peak: .warm, settle: .happy, flaps: true)
+    case .ill, .paused: Face(peak: .warm, settle: .content, flaps: true)
+    case .walked, .midSession: Face(peak: .happy, settle: .content, flaps: true)
     case .restDay, .fed: Face(peak: .warm, settle: .content, flaps: true)
     case .rested: Face(peak: .happy, settle: .content, flaps: true)
     case .shortSleep: Face(peak: .sleepy, settle: .sleepy, flaps: false)
@@ -287,6 +303,17 @@ public enum KoaTalk {
     }
 
     public func today(_ day: String) -> Log { self.day == day ? self : Log(day: day, userId: userId) }
+
+    /// Remember what was just told. Today's record and the record milestone are one story under two names: telling
+    /// either closes both, also after the milestone has left the feed.
+    ///
+    /// Kể kỷ lục dưới tên nào thì cũng là đã kể cả hai.
+    public mutating func note(_ topic: Topic, milestoneIsRecord: Bool) {
+      let pair: Set<Topic> = [.milestone, .record]
+      for t in Topic.allCases where t == topic || (milestoneIsRecord && pair.contains(topic) && pair.contains(t)) {
+        if !said.contains(t) { said.append(t) }
+      }
+    }
   }
 
   /// Chuyện đáng nói nhất lúc này, CHỈ từ sự thật của ngày. `nil` = im lặng cũng được.
@@ -296,16 +323,37 @@ public enum KoaTalk {
   public static func pick(
     _ facts: KoaCompanion.Facts, log: Log, greeting: Bool, opening: Bool = false, skip: Set<Topic> = []
   ) -> Topic? {
-    let why = explains(facts).flatMap { skip.contains($0) ? nil : $0 }
-    if greeting || opening, let why { return why }
+    var skip = skip
+    // kỷ lục và mốc kỷ lục là một chuyện: đã kể dưới tên này thì thôi kể dưới tên kia
+    if facts.milestoneIsRecord {
+      if log.said.contains(.milestone) { skip.insert(.record) }
+      if log.said.contains(.record) { skip.insert(.milestone) }
+    }
+    var why = explains(facts)
+    if why == .record, skip.contains(.record) { why = .trained }
+    if let w = why, skip.contains(w) { why = nil }
+    let away = facts.awayDays >= KoaVisits.awayDays && !log.said.contains(.missedYou) && !skip.contains(.missedYou)
+    // Vừa trở lại sau mấy ngày vắng: chào trước, trừ khi mặt đang mang một chuyện phải giải thích.
+    if greeting || opening {
+      if away, why == nil || why == .comeback { return .missedYou }
+      if let why { return why }
+    }
     var order: [Topic] = []
     // mặt vừa đổi trong lúc đang ở phòng: nói lý do trước
     if let why { order.append(why) }
+    let unwell = facts.unwell || KoaMood.unwell.contains(facts.mood)
+    // Đang mừng (sinh nhật, xong hết việc) thì mốc kể sau chuyện ấy. Đêm, ốm, nghỉ, ngủ ít, buổi dở: để dành (1.3).
+    if facts.milestone, [.birthday, .allDone].contains(facts.mood), !unwell { order.append(.milestone) }
+    if away { order.append(.missedYou) }
     if facts.mood == .birthday { order.append(.birthday) }
     if facts.recordToday { order.append(.record) }
-    if facts.comebackKey != nil { order.append(.comeback) }
-    if facts.mood == .allDone { order.append(.allDone) }
+    // chỉ khi hôm nay còn định tập: ngày nghỉ, ốm, tạm nghỉ hay đã tập rồi thì không nói chuyện "làm lại"
+    if facts.comebackKey != nil, !facts.trainedToday, !unwell, !facts.planRests, facts.mood != .recovery {
+      order.append(.comeback)
+    }
+    if [.allDone, .doneEarlier].contains(facts.mood) { order.append(.allDone) }
     if facts.trainedToday { order.append(.trained) }
+    if facts.walkedToday { order.append(.walked) }
     switch facts.mood {
     case .shortSleep: order.append(.shortSleep)
     case .recovery: order.append(.restDay)
@@ -313,13 +361,14 @@ public enum KoaTalk {
     case .fed: order.append(.fed)
     default: break
     }
-    if facts.restDay { order.append(.restDay) }
+    if facts.restDay, !facts.trainedToday, !unwell { order.append(.restDay) }
     // phòng bụi: nhờ dọn sau chuyện tập / ăn ngủ của ngày, trước câu nói vu vơ
-    if facts.dust > 0 { order.append(.dusty) }
-    // mốc mới đi trước mọi chuyện của ngày; lời chào vẫn mở đầu
-    if facts.milestone { order.insert(.milestone, at: 0) }
+    if facts.dust > 0, !unwell { order.append(.dusty) }
+    // mốc mới đi trước mọi chuyện thường của ngày; lời chào vẫn mở đầu
+    if facts.milestone, KoaMood.milestoneMayLead(facts.mood), !unwell { order.insert(.milestone, at: 0) }
     if greeting { order.insert(.greet, at: 0) }
-    if !quietMoods.contains(facts.mood) { order.append(.calm) }
+    // xong hết việc rồi thì không hỏi "hôm nay mình làm gì đây?"
+    if !quietMoods.contains(facts.mood), facts.mood != .doneEarlier, facts.mood != .allDone { order.append(.calm) }
     return order.first { !log.said.contains($0) && !skip.contains($0) }
   }
 

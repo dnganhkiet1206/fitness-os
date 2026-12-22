@@ -112,7 +112,8 @@ public enum DayTileOrder {
 
   /// A tile that is logged AND not behind its pace. Đã ghi và không tụt sau nhịp của mục tiêu.
   public static func settled(_ item: DayCheckIn.Item, _ c: Context) -> Bool {
-    guard (c.states[item] ?? .todo) == .done else { return false }
+    // nước đã ghi mà chưa đủ (`.partial`) vẫn xét theo nhịp, như trước 22/12
+    guard [.done, .partial].contains(c.states[item] ?? .todo) else { return false }
     switch item {
     case .water:
       guard c.waterTargetMl > 0 else { return true }
@@ -146,20 +147,21 @@ public enum DayTileOrder {
   /// Sessions on the same weekday needed before that weekday has its own workout hour.
   public static let weekdayMinSessions = 2
 
-  /// Recent workout session times (`date_time`), for `workoutHour(sessions:on:in:)`.
+  /// Recent workout sessions (time, and what tells a walk from a session), for `workoutHour(sessions:on:in:)`.
   /// Thời điểm các buổi tập gần đây (8 tuần) — học giờ tập riêng từng thứ trong tuần, vì lịch tuần
   /// và Daily Plan không có giờ trong ngày (thêm cột cần migration).
   public static func workoutHistoryQuery(userId: String, today: LocalDate, in tz: TimeZone) -> RowQuery {
     let since = DailyLog.dayRange(today.adding(days: -7 * workoutHistoryWeeks), in: tz).start
     return RowQuery(
-      table: "workout_sessions", columns: "date_time",
+      table: "workout_sessions", columns: "date_time, source, template_name",
       filters: [.eq("user_id", .string(userId)), .gte("date_time", .string(since))],
       order: .init(column: "date_time", ascending: false), limit: 120)
   }
 
   /// The hour (0…24) this person usually trains on `day`'s weekday: circular mean of the local
   /// start hours of past sessions on that weekday. `nil` with fewer than `weekdayMinSessions`
-  /// sessions or when they are too scattered (`UserRhythm.minR`).
+  /// sessions or when they are too scattered (`UserRhythm.minR`). Walks do not count: a daily walk at noon must not
+  /// move the training hour.
   ///
   /// Giờ tập quen của đúng thứ trong tuần (ví dụ thứ Ba 6:30, thứ Năm 18:00): trung bình vòng
   /// của giờ các buổi đã ghi vào thứ ấy; ít hơn 2 buổi hay quá tản mát → `nil`.
@@ -169,7 +171,7 @@ public enum DayTileOrder {
     // 1970-01-01 là thứ Năm (`weekday` 5, Chủ nhật = 1).
     let weekday = ((day.daysSinceEpoch + 4) % 7 + 7) % 7 + 1
     var stat = UserRhythm.HourStat.empty
-    for r in rows {
+    for r in rows where KoaGainsSync.kind(r).active {
       guard let ms = SleepLog.millis(r["date_time"]) else { continue }
       let at = EpochMillis(ms).date
       guard cal.component(.weekday, from: at) == weekday else { continue }

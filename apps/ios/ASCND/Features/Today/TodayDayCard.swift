@@ -65,7 +65,7 @@ struct TodayDayCard: View {
 
   var body: some View {
     let progress = DayCheckIn.progress(states)
-    let pending = !DayCheckIn.pending(states).isEmpty
+    let pending = progress.done < progress.total
     VStack(alignment: .leading, spacing: DS.Spacing.sm) {
       HStack(alignment: .firstTextBaseline) {
         Text("day.card.title")
@@ -244,6 +244,8 @@ struct TodayDayCard: View {
   private func status(_ t: Tile) -> some View {
     HStack(spacing: 5) {
       switch t.state {
+      case .partial:
+        Image(systemName: "checkmark.circle").foregroundStyle(DS.Color.mutedForeground.swiftUI)
       case .done where t.belowGoal:
         Image(systemName: "checkmark.circle").foregroundStyle(DS.Color.mutedForeground.swiftUI)
       case .done:
@@ -340,6 +342,7 @@ struct TodayDayCard: View {
 
   static func badgeText(_ t: Tile) -> String? {
     switch t.state {
+    case .partial: String(localized: "day.tile.logged")
     case .done where t.belowGoal: String(localized: "day.tile.logged")
     case .done: t.auto ? String(localized: "day.tile.auto") : String(localized: "today.tube.done")
     case .todo: String(localized: "day.tile.todo")

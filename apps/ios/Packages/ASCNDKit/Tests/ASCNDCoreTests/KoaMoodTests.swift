@@ -31,7 +31,7 @@ struct KoaMoodTests {
     #expect(KoaMood.read(.init(signals: Self.day(), hour: 2, isBirthday: true)).reason == .night)
   }
 
-  /// 21/12: giờ cuối trước giờ ngủ CỦA người này, Koa buồn ngủ dần; việc đã xong hết vẫn được mừng.
+  /// 21/12: giờ cuối trước giờ ngủ CỦA người này, Koa buồn ngủ dần. 22/12: kể cả khi việc đã xong hết.
   @Test func theHourBeforeBedIsDrowsy() {
     func at(_ h: Int, _ m: Int, _ s: DailySignals = Self.day(kcal: 900, workout: true)) -> KoaMood.Read {
       KoaMood.read(.init(signals: s, hour: h, minute: m, sleep: .init(bed: "23:30", wake: "07:00")!))
@@ -40,7 +40,7 @@ struct KoaMoodTests {
     #expect(at(22, 30) == .init(emotion: .drowsy, reason: .windDown))
     #expect(at(23, 29).reason == .windDown)
     #expect(at(23, 30).reason == .night)
-    #expect(at(23, 0, Self.day(kcal: 1800, workout: true, sleepMin: 450, waterMl: 2000)).reason == .allDone)
+    #expect(at(23, 0, Self.day(kcal: 1800, workout: true, sleepMin: 450, waterMl: 2000)).reason == .windDown)
   }
 
   /// Một chỗ ghép mặt của ngày với lịch tập, cho cả Hôm nay lẫn phòng.
@@ -51,10 +51,79 @@ struct KoaMoodTests {
     #expect(KoaMood.resolve(calm, phase: .pump, plan: nil) == .init(emotion: .proud, reason: .pump))
     #expect(KoaMood.resolve(calm, phase: nil, plan: nil) == calm)
     #expect(KoaMood.resolve(calm, phase: .waiting, plan: recovery) == calm, "ngày nghỉ không cầm tạ")
-    for r in [KoaMood.Reason.shortSleep, .birthday, .windDown, .recovery] {
+    for r in [KoaMood.Reason.shortSleep, .birthday, .windDown, .recovery, .ill, .paused, .allDone, .doneEarlier, .unread] {
       let d = KoaMood.Read(emotion: .tired, reason: r)
       #expect(KoaMood.resolve(d, phase: .waiting, plan: nil) == d, "\(r)")
     }
+  }
+
+  static let chest = DailyPlan.Session(templateId: "t", name: "Chest", minutes: 30)
+
+  /// 22/12: đang tập dở thì Koa nói buổi còn dở, không "đợi bạn vào tập"; vừa xong trên máy thì tính là đã tập ngay.
+  @Test func theSessionOnThisPhoneCountsAtOnce() {
+    let calm = KoaMood.Read(emotion: .idle, reason: .calm)
+    let resume = DailyPlan.Result(action: .resume(Self.chest), reason: .none)
+    #expect(KoaMood.resolve(calm, phase: .waiting, plan: resume).reason == .midSession)
+    #expect(KoaMood.resolve(calm, phase: .pump, plan: resume).reason == .midSession, "buổi sáng xong, đang tập buổi hai")
+    #expect(KoaMood.resolve(.init(emotion: .sleep, reason: .night), phase: nil, plan: resume).reason == .night)
+    for done in [
+      DailyPlan.Result(action: .postWorkoutMeal, reason: .proteinLeft(grams: 40)),
+      .init(action: .progress, reason: .trainedToday), .init(action: .start(Self.chest), reason: .anotherSession),
+    ] {
+      #expect(KoaMood.planTrained(done))
+      #expect(KoaMood.resolve(calm, phase: .waiting, plan: done) == calm)
+      #expect(KoaMood.read(.init(signals: Self.day(), hour: 15, plan: done)).reason == .trained, "server chưa có hàng nào")
+    }
+    let planned = DailyPlan.Result(action: .start(Self.chest), reason: .planned)
+    #expect(!KoaMood.planTrained(planned))
+    #expect(!KoaMood.planTrained(nil))
+  }
+
+  /// 22/12: "xong hết" là một luật; ngày nghỉ không đòi buổi tập, và mắt sao chỉ một giờ.
+  @Test func allDoneFollowsTheQuestsOfTheDay() {
+    let rest = Self.day(kcal: 1800, sleepMin: 450, waterMl: 2000)
+    func at(_ s: DailySignals, _ q: QuestDay, ago: Int? = nil) -> KoaMood.Reason {
+      KoaMood.read(.init(signals: s, hour: 15, questDay: q, doneMinutes: ago)).reason
+    }
+    #expect(at(rest, .rest) == .allDone)
+    #expect(at(rest, .extraSwap) == .allDone)
+    #expect(at(rest, .training) != .allDone, "còn buổi tập")
+    #expect(at(rest, .rest, ago: 59) == .allDone)
+    #expect(at(rest, .rest, ago: 60) == .doneEarlier)
+    #expect(!KoaMood.dayDone(nil, stepsGoal: 8000, questDay: .rest))
+    #expect(!KoaMood.dayDone(Self.day(kcal: 1800, sleepMin: 450, waterMl: 250), stepsGoal: 8000, questDay: .rest))
+  }
+
+  /// 22/12: ngủ ít nhưng tập xong rồi thì thôi nói chuyện giấc ngủ.
+  @Test func aShortNightIsForgottenAfterTraining() {
+    #expect(Self.read(Self.day(workout: true, sleepMin: 300), hour: 9).reason == .trained)
+  }
+
+  /// 22/12: đi bộ được khen, không phải một buổi tập.
+  @Test func aWalkIsPraisedButIsNotASession() {
+    var s = Self.day()
+    s.walks = 1
+    #expect(Self.read(s, hour: 15) == .init(emotion: .happy, reason: .walked))
+    s.workoutCount = 1
+    #expect(Self.read(s, hour: 15).reason == .trained)
+  }
+
+  /// 22/12: mốc không đè lên đêm, nghỉ, ốm, ngủ ít, buổi đang dở.
+  @Test func aMilestoneNeverCoversSomethingMoreUrgent() {
+    for r in [KoaMood.Reason.night, .windDown, .ill, .paused, .recovery, .shortSleep, .midSession, .unread] {
+      #expect(!KoaMood.milestoneMayLead(r), "\(r)")
+    }
+    for r in [KoaMood.Reason.calm, .fed, .trained, .pump, .doneEarlier] { #expect(KoaMood.milestoneMayLead(r), "\(r)") }
+  }
+
+  @Test func theDayIsEndingOnlyBeforeTheLastSleepOfTheDay() {
+    let w = KoaMood.SleepWindow.standard
+    #expect(!w.dayIsEnding(hour: 20, minute: 59))
+    #expect(w.dayIsEnding(hour: 21))
+    #expect(w.dayIsEnding(hour: 23, minute: 30))
+    #expect(!w.dayIsEnding(hour: 0, minute: 30), "đã sang ngày mới: còn cả ngày để tập")
+    let late = KoaMood.SleepWindow(bed: "01:00", wake: "09:00")!
+    #expect(!late.dayIsEnding(hour: 0, minute: 10), "đã sang ngày mới")
   }
 
   /// 21/12: đêm không chờ số liệu trong ngày — trước đây chưa đọc được thì `idle`, Koa chào rồi mới đi ngủ.

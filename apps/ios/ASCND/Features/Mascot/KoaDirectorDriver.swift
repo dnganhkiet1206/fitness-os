@@ -406,7 +406,7 @@ final class KoaDirectorDriver {
     }
     talkGreeting = false
     talkOpening = false
-    if !talkLog.said.contains(topic) { talkLog.said.append(topic) }
+    talkLog.note(topic, milestoneIsRecord: facts.milestoneIsRecord)
     if !talkLog.userId.isEmpty, let data = try? JSONEncoder().encode(talkLog) {
       UserDefaults.standard.set(data, forKey: Self.talkKey(talkLog.userId))
     }

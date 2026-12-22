@@ -19,6 +19,9 @@ public enum DayCheckIn {
   public enum State: Sendable, Hashable {
     /// Đã có (ghi tay hay Apple Health điền).
     case done
+    /// Logged, goal not reached yet (water): nothing to ask for, but not "done" either — the same meaning of done as
+    /// Koa's quests. Đã ghi, chưa đủ mục tiêu: form không hỏi lại, nhưng chưa tính là xong (22/12).
+    case partial
     /// Chưa có — form sẽ hỏi.
     case todo
     /// Hôm nay là ngày nghỉ (chỉ cho buổi tập): không phải việc.
@@ -42,8 +45,9 @@ public enum DayCheckIn {
     [
       .sleep: sleepDone ? .done : .todo,
       .meal: mealDone ? .done : .todo,
-      // Nước: có ghi là xong việc của thẻ (mục tiêu vẫn ở ống của khối ngày).
-      .water: waterMl > 0 ? .done : .todo,
+      // Nước: đủ mục tiêu mới là xong, cùng luật với nhiệm vụ của Koa (22/12: 8/85 oz từng đếm là xong ở đây mà
+      // phòng Koa thì chưa). Chưa đặt mục tiêu thì có ghi là xong.
+      .water: waterMl <= 0 ? .todo : waterTargetMl <= 0 || waterMl >= waterTargetMl ? .done : .partial,
       .workout: workoutDone ? .done : (workoutPlanned ? .todo : .rest),
     ]
   }

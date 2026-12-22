@@ -23,7 +23,8 @@ actor SharedWorkoutSessions {
   /// Hợp các cột ba nguồn cần: lịch sử (`id, date_time, template_name,
   /// session_rpe, volume_load, pr_detected, sets`), "lần trước" (`id,
   /// date_time, sets`), Today (`date_time`, buổi trong ngày thêm `template_id`).
-  static let columns = "id, date_time, template_name, template_id, session_rpe, volume_load, pr_detected, sets"
+  /// `source`: tách đi bộ Apple Health khỏi buổi tập (`KoaGainsSync.kind`, 22/12).
+  static let columns = "id, date_time, template_name, template_id, session_rpe, volume_load, pr_detected, sets, source"
   static let staleAfterMillis: Int64 = 60_000
 
   private struct Completed {

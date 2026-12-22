@@ -21,7 +21,7 @@ extension DailyPlan {
   public static func input(
     date: LocalDate, library: TemplateSnapshot?, active: WorkoutTemplate?, doneToday: [String?], daysOff: Int?,
     recovery: Recovery?, proteinLeftG: Int?, pause: KoaPause? = nil, lastSession: LocalDate? = nil,
-    reflow: Reflow.Proposal? = nil, ill: Bool = false
+    reflow: Reflow.Proposal? = nil, ill: Bool = false, sleptShort: Bool = false
   ) -> Input {
     guard let library else {
       return Input(date: date, loaded: false, hasSchedule: false, today: .empty)
@@ -51,6 +51,6 @@ extension DailyPlan {
       makeUp: ill ? nil : reflow.flatMap { p in
         guard p.to == date, let t = library.templates.first(where: { $0.id == p.templateId }) else { return nil }
         return MakeUp(from: p.from, session: session(t))
-      }, ill: ill)
+      }, ill: ill, sleptShort: sleptShort)
   }
 }

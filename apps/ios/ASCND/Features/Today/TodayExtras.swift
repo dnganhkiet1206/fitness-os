@@ -134,6 +134,8 @@ struct TodayExtras<Plan: View>: View {
   @State private var usualWake: SleepLog.Clock?
   /// Giờ tập quen của đúng thứ hôm nay, học từ các buổi đã ghi (`DayTileOrder.workoutHour`).
   @State private var weekdayWorkoutHour: Double?
+  /// App vừa ở nền: lần ra tiền cảnh kế tiếp là một lần ghé mới (`KoaMomentsStore.forgetLaunch`).
+  @State private var leftApp = false
   @State private var scanningFood = false
   @State private var scanningBarcode = false
   /// Giữ bằng tham chiếu (11/12): nội dung sheet được dựng từ một bản chụp cũ của view, đọc mảng
@@ -191,13 +193,14 @@ struct TodayExtras<Plan: View>: View {
       }
       if let mascot, case .ready = mascot.phase {
         TodayDayBlock(
-          room: mascot, localWaterMl: water?.loaded == true ? water?.totalMl : nil,
+          room: mascot, localWaterMl: localWaterMl,
           onAct: act, onOpenRoom: { roomSource = "koa"; showsRoom = true }, zoom: zoom,
           profile: profile?.profile, riskHour: KoaToday.riskHour(services.habitHours, userId: userId),
           equipped: shop?.inventory.filter(\.equipped).map(\.itemKey) ?? [], reward: services.koaReward,
           onKoa: { state in publishKoa(state, mascot) }, planName: planName, compact: dailyPlan != nil)
           .todayEntrance(1)
-          .preference(key: TodayAccentPreference.self, value: nextSignal(mascot))
+          // Màu vầng sáng theo ĐÚNG việc kế tiếp Koa đang nói (trước tính riêng, nên ngày nghỉ vẫn sáng màu buổi tập).
+          .preference(key: TodayAccentPreference.self, value: lastKoa?.next)
           // Rung NGAY lúc chạm nước (RN `Haptics.light()` trong `onPress`).
           .dsHaptic(.button, trigger: waterTaps)
         if let waterNote {
@@ -451,6 +454,7 @@ struct TodayExtras<Plan: View>: View {
       guard !built else { return }
       built = true
       let today = Self.today()
+      services.noteKoaVisit(userId: userId, today: today)
       readiness = services.makeReadinessBook(userId: userId, date: today)
       biometrics = services.makeBiometricsBook(userId: userId)
       training = services.makeTrainingCard(userId: userId)
@@ -465,6 +469,7 @@ struct TodayExtras<Plan: View>: View {
       if let flow {
         // Tính NGAY từ kế hoạch đang có (cache) — không đợi các nguồn khác đọc xong.
         let source = DailyPlanSource(userId: userId)
+        source.sleptShort = sleptShort
         source.recompute(services: services, flow: flow)
         dailyPlan = source
       }
@@ -515,8 +520,11 @@ struct TodayExtras<Plan: View>: View {
     }
     // Koa ló lên ở tab khác mặc đúng đồ đang mặc.
     .onChange(of: planName) { _, _ in syncRestDay() }
-    .onChange(of: planTrigger) { _, _ in
+    .onChange(of: planTrigger, initial: true) { _, _ in
+      noteTrainingHours()
+      dailyPlan?.sleptShort = sleptShort
       if let flow { dailyPlan?.recompute(services: services, flow: flow) }
+      syncRestDay()
     }
     // Hồ sơ về SAU lượt đọc đầu (audit vòng 5): đạm còn thiếu cần mục tiêu đạm của hồ
     // sơ — thiếu thì Daily Plan chọn "Xem tiến bộ", có thì "Ghi bữa sau tập". Không
@@ -537,13 +545,24 @@ struct TodayExtras<Plan: View>: View {
       services.koaStreak = (userId, value)
     }
     .onChange(of: services.sync.online) { _, online in
+      // Sang ngày mới lúc mất mạng: số liệu hôm nay chưa đọc được thì đọc lại ngay.
+      if online, let mascot, mascot.signalsMissing { Task { await mascot.load() } }
       // Có mạng lại: thưởng tuần nhận hỏng lúc mất mạng thì nhận ngay.
       guard online, services.koaWeek(userId: userId)?.claim == .failed else { return }
       Task { await claimKoaWeek() }
     }
     .onChange(of: scenePhase) { _, phase in
-      if phase == .active { foreground() }
-      if phase == .background { settleDayOrder() }
+      if phase == .active {
+        // Trở lại sau khi rời app là một lần ghé mới: mốc đã nói thì thôi nhắc (1.3). Quên lúc TRỞ LẠI, không phải lúc
+        // rời: iOS còn vẽ màn ở nền, quên sớm thì mốc kế tiếp thành "đã nhắc" mà chưa ai thấy.
+        if leftApp { KoaMomentsStore.forgetLaunch() }
+        leftApp = false
+        foreground()
+      }
+      if phase == .background {
+        leftApp = true
+        settleDayOrder()
+      }
     }
     // Để app mở qua nửa đêm: Hôm nay phải sang ngày mới ngay (24/10).
     .onNewDay { foreground() }
@@ -641,13 +660,17 @@ struct TodayExtras<Plan: View>: View {
     return "—"
   }
 
-  /// Việc kế tiếp của Koa (cùng `MascotLine` với khối ngày) — màu vầng sáng.
-  private func nextSignal(_ room: MascotRoomController) -> MascotRules.Quest? {
-    let s = TodayDay.merging(
-      room.signals, localWaterMl: water?.loaded == true ? water?.totalMl : nil,
-      pending: services.todayPending(userId: room.userId, today: room.today))
-    let hour = Calendar.current.component(.hour, from: .now)
-    return MascotLine.line(TodayDay.mascotDay(s, hour: hour)).gap.map(TodayDay.quest)
+  /// Nước trên máy của ĐÚNG ngày phòng Koa đang đọc: qua nửa đêm sổ nước và phòng sang ngày mới không cùng lúc,
+  /// và số của hôm qua không được cộng vào hôm nay (1.1, 22/12).
+  private var localWaterMl: Int? {
+    guard let water, water.loaded, let mascot, water.date == mascot.today else { return nil }
+    return water.totalMl
+  }
+
+  /// Tín hiệu của ngày gồm nước trên máy và việc còn trong hàng đợi.
+  private func daySignals(_ room: MascotRoomController) -> DailySignals? {
+    TodayDay.merging(
+      room.signals, localWaterMl: localWaterMl, pending: services.todayPending(userId: room.userId, today: room.today))
   }
 
   /// Hồ sơ năng lượng cho kcal ước lượng của vòng Move (`energyProfileFrom`).
@@ -769,17 +792,31 @@ struct TodayExtras<Plan: View>: View {
   /// điểm (đồng bộ Apple Health / ghi buổi ở nơi khác có thể vừa dựng lại hôm nay).
   private func foreground() {
     guard let readiness else { return }
+    services.noteKoaVisit(userId: userId, today: Self.today())
     Task {
       let today = Self.today()
+      // Koa và bốn thẻ sang ngày mới trước nhất (1.1, 22/12: trước vẫn giữ ngày hôm qua tới khi mở lại app)
+      let newDay = mascot.map { $0.today != today } ?? false
+      if newDay {
+        // app để mở qua đêm: sang ngày cũng là một lần ghé mới
+        KoaMomentsStore.forgetLaunch()
+        weekdayWorkoutHour = nil
+        await mascot?.move(to: today)
+      }
       if today != readiness.date { await readiness.move(to: today) } else { await readiness.load() }
       await ownWater?.clockTick()
-      await mascot?.load()
+      if !newDay { await mascot?.load() }
       await loadGains()
       await todo?.refresh()
       await focusChecks()
       await trend?.move(to: today)
       await activity?.load(today: today)
       await loadMeals()
+      if newDay {
+        await loadPlanNext()
+        await reloadDailyPlan()
+        settleDayOrder()
+      }
       await loadNotifications()
     }
   }
@@ -803,6 +840,24 @@ struct TodayExtras<Plan: View>: View {
     if let rows = await services.loadWorkoutTimes(userId: userId, today: today) {
       weekdayWorkoutHour = DayTileOrder.workoutHour(sessions: rows, on: today, in: .current)
     }
+    noteTrainingHours()
+  }
+
+  /// Giờ tập của hôm nay cho mọi nơi (`AppServices.trainingClock`): giờ đặt trong lịch tuần, giờ quen của đúng thứ này.
+  private func noteTrainingHours() {
+    guard let flow else { return }
+    let today = flow.today.today
+    services.koaTrainingHours = (
+      userId, today, DayTileOrder.plannedWorkoutHour(flow.today.library, on: today), weekdayWorkoutHour)
+  }
+
+  /// Đêm qua ngủ ít (cùng ngưỡng với mặt mệt của Koa): thẻ việc chính mời bản nhẹ hơn (2.1).
+  private var sleptShort: Bool {
+    #if DEBUG
+      if KoaToday.forced?.reason == .shortSleep { return true }
+    #endif
+    guard let mascot, let slept = daySignals(mascot)?.sleepMinutes else { return false }
+    return slept > 0 && slept < KoaMood.shortSleepMinutes
   }
 
   private func reloadDay() async {
@@ -999,7 +1054,7 @@ struct TodayExtras<Plan: View>: View {
     guard let flow else { return nil }
     return PlanTrigger(
       library: flow.today.library, trained: flow.today.trained, today: flow.today.today,
-      phase: flow.session?.phase, gains: services.koaGainsNow?.state)
+      phase: flow.session?.phase, gains: services.koaGainsNow?.state, sleptShort: sleptShort)
   }
 
   struct PlanTrigger: Equatable {
@@ -1008,6 +1063,7 @@ struct TodayExtras<Plan: View>: View {
     let today: LocalDate
     let phase: WorkoutSessionController.Phase?
     let gains: KoaGains.State?
+    let sleptShort: Bool
   }
 
   private func primary(_ action: DailyPlan.Action) {
@@ -1175,21 +1231,19 @@ struct TodayExtras<Plan: View>: View {
   // MARK: - Hôm nay của bạn (18/10)
 
   private func dayStates(_ room: MascotRoomController) -> [DayCheckIn.Item: DayCheckIn.State] {
-    let s = TodayDay.merging(
-      room.signals, localWaterMl: water?.loaded == true ? water?.totalMl : nil,
-      pending: services.todayPending(userId: room.userId, today: room.today))
+    let s = daySignals(room)
     let goal = room.stepsGoal
     func done(_ q: MascotRules.Quest) -> Bool { s?.done(q, stepsGoal: goal) ?? false }
     return DayCheckIn.states(
       sleepDone: done(.sleep), mealDone: done(.meal), waterMl: s?.waterMl ?? 0,
-      waterTargetMl: TodayDay.waterTarget(s), workoutDone: done(.workout), workoutPlanned: planName != nil)
+      waterTargetMl: TodayDay.waterTarget(s), workoutDone: done(.workout) || KoaMood.planTrained(dailyPlan?.result),
+      // ốm / tạm nghỉ vào ngày có lịch tập: hôm nay là ngày nghỉ, không phải việc còn thiếu (1.2)
+      workoutPlanned: planName != nil && !KoaMood.planRests(dailyPlan?.result))
   }
 
   private func dayTiles(_ room: MascotRoomController) -> [TodayDayCard.Tile] {
     let states = dayStates(room)
-    let s = TodayDay.merging(
-      room.signals, localWaterMl: water?.loaded == true ? water?.totalMl : nil,
-      pending: services.todayPending(userId: room.userId, today: room.today))
+    let s = daySignals(room)
     let num = { (v: Double) in v.formatted(.number.precision(.fractionLength(0)).locale(.app)) }
     let todo = String(localized: "day.tile.todo")
     let sleepMin = Int((s?.sleepMinutes ?? 0).rounded())
@@ -1205,7 +1259,7 @@ struct TodayExtras<Plan: View>: View {
       : yMeals.isEmpty ? todo : String(localized: "day.tile.yesterday \("\(num(yMeals.reduce(0) { $0 + $1.kcal })) kcal")")
     let yWater = water.flatMap { DayCheckIn.yesterdayWaterMl($0.week, today: Self.today()) }
     let unit = services.preferences.volumeUnit
-    let waterText = states[.water] == .done
+    let waterText = states[.water] == .done || states[.water] == .partial
       ? Water.progressLabel(ml: s?.waterMl ?? 0, targetMl: TodayDay.waterTarget(s), unit, locale: .app)
       : yWater.map { String(localized: "day.tile.yesterday \(SpokenLogDisplay.water($0, unit: unit))") } ?? todo
     let workout: String
@@ -1234,13 +1288,10 @@ struct TodayExtras<Plan: View>: View {
   }
 
   /// Thứ tự thẻ nên có lúc này (`DayTileOrder`). Giờ dậy: giờ dậy thật đêm qua (giấc chính hôm
-  /// nay) → giờ dậy quen của các đêm đã ghi → giờ dậy tự lưu trong hồ sơ → 7:00. Giờ tập: giờ người
-  /// dùng tự đặt ("Mình tập sau khi…", `TrainingCue`) → giờ tập quen của đúng thứ hôm nay (học từ
-  /// buổi đã ghi) → giờ quen hoàn thành buổi tập (`HabitHours`) → 18:00 khi hôm nay có buổi.
+  /// nay) → giờ dậy quen của các đêm đã ghi → giờ dậy tự lưu trong hồ sơ → 7:00. Giờ tập: đồng hồ chung
+  /// với Koa (`AppServices.trainingClock`, 2.3).
   private func desiredDayOrder(_ room: MascotRoomController) -> [DayCheckIn.Item] {
-    let s = TodayDay.merging(
-      room.signals, localWaterMl: water?.loaded == true ? water?.totalMl : nil,
-      pending: services.todayPending(userId: room.userId, today: room.today))
+    let s = daySignals(room)
     let parts = Calendar.current.dateComponents([.hour, .minute], from: Date())
     var now = Double(parts.hour ?? 12) + Double(parts.minute ?? 0) / 60
     #if DEBUG
@@ -1252,10 +1303,8 @@ struct TodayExtras<Plan: View>: View {
       ?? (p?.sleepTargetWaketimeSet == true ? DayTileOrder.hour(p?.sleepTargetWaketime) : nil)
       ?? DayTileOrder.defaultWakeHour
     // Giờ đặt cho đúng thứ này trong lịch tuần thắng mọi giờ khác (Kiệt 03/12).
-    let planned: Double? = flow.flatMap { DayTileOrder.plannedWorkoutHour($0.today.library, on: $0.today.today) }
-    let cue: Double? = services.trainingCue(userId: room.userId).map { Double($0.clock.hour) + Double($0.clock.minute) / 60 }
-    let habit: Double? = services.habitHours.habit(.workout, userId: room.userId)?.hour
-    let workout: Double? = planned ?? cue ?? weekdayWorkoutHour ?? habit
+    let clock = services.trainingClock(userId: room.userId, today: room.today)
+    let workout = Double(clock.hour) + Double(clock.minute) / 60
     return DayTileOrder.order(.init(
       now: now, wake: wake, workout: workout,
       states: dayStates(room), waterMl: s?.waterMl ?? 0, waterTargetMl: TodayDay.waterTarget(s),
@@ -1309,7 +1358,9 @@ struct TodayExtras<Plan: View>: View {
       lastSession: services.koaGainsNow?.state.lastSession, busy: planBusy, failed: planFailed,
       overloadHint: hint, onPrimary: { primary(dailyPlan.result.action) }, onAlternative: { alternative($0, flow) },
       onPause: dailyPlan.result.action.session == nil ? nil : { showsPause = true },
-      evidence: dailyPlan.input.flatMap { PlanEvidence.explain(dailyPlan.result, input: $0) })
+      evidence: dailyPlan.input.flatMap { PlanEvidence.explain(dailyPlan.result, input: $0) },
+      sleep: KoaMood.SleepWindow(profile: profile?.profile),
+      postponeTo: dailyPlan.input.flatMap { $0.canReschedule ? $0.postponeTo : nil }, sleptShort: sleptShort)
   }
 
   /// Bài của buổi hôm nay + tăng tải (`OverloadPlan`). `nil` (chỉ còn thẻ việc chính):
@@ -1341,7 +1392,8 @@ struct TodayExtras<Plan: View>: View {
       switch states[item] {
       case .done: "done"
       case .rest: "rest"
-      default: "todo"
+      // đã uống một ít thì chưa phải xong
+      case .partial, .todo, nil: "todo"
       }
     }
     services.koaWidget.publish(.init(
@@ -1353,7 +1405,9 @@ struct TodayExtras<Plan: View>: View {
       streak: room.streak.count, day: room.today, weekDone: koaWeekState?.done,
       weekTarget: koaWeekState?.target, checks: checks,
       nextQuest: state.next, level: room.level, build: room.gains.rank, gains: room.gains.points,
-      sleep: KoaMood.SleepWindow(profile: profile?.profile)))
+      sleep: KoaMood.SleepWindow(profile: profile?.profile), reason: state.reason, allDone: state.allDone,
+      askUntil: KoaSchedule.askEnds(
+        services.trainingClock(userId: userId, today: room.today), sleep: KoaMood.SleepWindow(profile: profile?.profile))))
     if let w = koaWeekState {
       let changed = services.koaWeekNow.map { $0.done != w.done || $0.target != w.target || $0.weekStart != w.weekStart } ?? true
       services.koaWeekNow = (userId, w.weekStart, w.done, w.target)
@@ -1403,7 +1457,8 @@ struct TodayExtras<Plan: View>: View {
     let rest = planName == nil
     let day = QuestDay.of(
       library: flow?.today.library, date: flow?.today.today ?? LocalDate(SystemWallClock().nowMillis(), in: .current),
-      trainedToday: (mascot?.signals?.workoutCount ?? 0) > 0 || (flow.map { $0.today.trained.contains($0.today.today) } ?? false))
+      trainedToday: (mascot?.signals?.workoutCount ?? 0) > 0 || flow?.today.templatesDoneToday.isEmpty == false
+        || KoaMood.planTrained(dailyPlan?.result))
     mascot?.restDay = rest
     mascot?.questDay = day
     services.questObserver(userId: userId)?.restDay = rest

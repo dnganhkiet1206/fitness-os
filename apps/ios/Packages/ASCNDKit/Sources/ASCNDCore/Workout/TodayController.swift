@@ -58,7 +58,8 @@ extension EpochMillis {
   }
 }
 
-/// Days that already have a session on the server.
+/// Days that already have a session on the server. Walks from Apple Health are not sessions: the adapter leaves them
+/// out of both reads.
 ///
 /// Những ngày đã có buổi trên server (`workout_sessions.date_time`).
 /// `ASCNDBackend.SupabaseTrainingHistory` hiện thực.

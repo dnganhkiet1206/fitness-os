@@ -88,6 +88,11 @@ public struct DailySignals: Sendable, Hashable {
   /// `daily_logs` của hôm nay (`nil` = chưa có hàng / cột trống).
   public var kcal: Double?
   public var workoutCount: Double?
+  /// Walks and hikes from Apple Health today. Praised, but they are not a training session: `workoutCount` leaves
+  /// them out (Kiệt 22/12/2026), so a walk never finishes the workout quest and never pays its coins.
+  ///
+  /// Buổi đi bộ hôm nay (Apple Health): được khen, không tính là một buổi tập.
+  public var walks: Int = 0
   public var sleepMinutes: Double?
   public var steps: Double?
   /// Có hàng `sleep_logs` thức dậy trong hôm nay.
@@ -102,8 +107,10 @@ public struct DailySignals: Sendable, Hashable {
 
   public init(
     kcal: Double? = nil, workoutCount: Double? = nil, sleepMinutes: Double? = nil, steps: Double? = nil,
-    hasSleepRow: Bool = false, waterMl: Double = 0, waterTargetMl: Double? = nil, stepsEverRecorded: Bool = false
+    hasSleepRow: Bool = false, waterMl: Double = 0, waterTargetMl: Double? = nil, stepsEverRecorded: Bool = false,
+    walks: Int = 0
   ) {
+    self.walks = walks
     self.kcal = kcal
     self.workoutCount = workoutCount
     self.sleepMinutes = sleepMinutes
@@ -205,10 +212,18 @@ public final class MascotRoomController {
   public private(set) var challenges: [WeeklyChallenge]?
   public private(set) var awardCount: Int?
   public private(set) var signals: DailySignals?
+  /// Today's signals could not be read and nothing older is known for today; the app reads again when the network is
+  /// back. After a day change the room then shows an empty day instead of `nil`, so what this phone logs still counts.
+  ///
+  /// Chưa đọc được số của hôm nay: có mạng thì đọc lại. Qua ngày mới lúc mất mạng thì coi là ngày trống, để việc vừa
+  /// ghi trên máy vẫn hiện.
+  public private(set) var signalsMissing = false
   /// Lần nhận thưởng chào mừng vừa thành công (số xu) — màn báo một lần.
   public private(set) var welcomeGranted: Int?
   /// Sổ xu lần này đọc hỏng, đang hiện số của lần trước (KOA-T17) — màn nói ra + thử lại.
   public private(set) var walletStale = false
+  /// Set by `move(to:)`: an empty day with the targets already known. Ngày trống, giữ mục tiêu nước đã biết.
+  @ObservationIgnored private var blankDay: DailySignals?
   @ObservationIgnored private var loadGeneration = 0
   @ObservationIgnored private var frozenDays: [LocalDate] = []
 
@@ -242,6 +257,22 @@ public final class MascotRoomController {
 
   /// Phiên kết thúc: mọi kết quả về sau bị bỏ.
   public func close() { closed = true }
+
+  /// The calendar day changed while the app stayed open: forget the old day at once, then read the new one. Koa shows
+  /// his everyday face while loading (`KoaMood.Reason.unread`), never yesterday's mood; readings of the old day that
+  /// arrive late are dropped (`loadGeneration`).
+  ///
+  /// Qua ngày mới mà app còn mở (22/12; trước Koa, bốn thẻ và widget giữ nguyên ngày hôm qua tới khi mở lại app).
+  public func move(to day: LocalDate) async {
+    guard day != today, !closed else { return }
+    today = day
+    blankDay = DailySignals(
+      waterTargetMl: signals?.waterTargetMl, stepsEverRecorded: signals?.stepsEverRecorded ?? false)
+    signals = nil
+    signalsMissing = false
+    streak = Streak.Value(count: streak.count, loggedToday: false)
+    await load()
+  }
 
   // MARK: - Đọc
 
@@ -290,9 +321,13 @@ public final class MascotRoomController {
     if let n = try? a.get() { awardCount = n }
     if let sig = try? s.get() {
       signals = sig
+      signalsMissing = false
       // Một lượt `useDailyQuests` đã `ready`.
       // Sổ xu chưa đọc được thì `nil`: bộ quan sát không nhận gì lượt này (KOA-T16).
       if let token { questObserver?.observe(token: token, day: day, signals: sig, claimed: wallet?.claimed) }
+    } else if signals == nil {
+      signals = blankDay
+      signalsMissing = true
     }
     if wallet != nil { phase = .ready }
     await grantWelcomeIfNeeded()
