@@ -301,8 +301,10 @@ struct MascotRoomView: View {
   private var daytime: Bool {
     #if DEBUG
       let args = ProcessInfo.processInfo.arguments
-      if let i = args.firstIndex(of: "-koaHour"), i + 1 < args.count, let hour = Int(args[i + 1]) {
-        return KoaDaylight.isDay(hour: hour)
+      if let i = args.firstIndex(of: "-koaHour"), i + 1 < args.count, let hour = Int(args[i + 1]),
+        let at = Calendar.current.date(bySettingHour: hour, minute: 0, second: 0, of: clock)
+      {
+        return KoaDaylight.isDay(at: at)
       }
     #endif
     return KoaDaylight.isDay(at: clock)

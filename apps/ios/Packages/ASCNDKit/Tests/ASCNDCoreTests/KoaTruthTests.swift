@@ -336,6 +336,17 @@ struct KoaTruthTests {
     #expect(f.peak == .content && f.settle == .content)
   }
 
+  /// 1 giờ đêm không ai nói "Chào buổi sáng", kể cả người ghi giờ dậy là nửa đêm.
+  @Test func afterMidnightIsNotMorning() {
+    let shift = KoaMood.SleepWindow(bed: "16:00", wake: "00:30")!
+    for hour in 0..<4 {
+      #expect(KoaTalk.part(hour: hour, sleep: shift) == .evening)
+      #expect(KoaTalk.part(hour: hour, sleep: .init(bed: "02:00", wake: "10:00")!) == .evening)
+    }
+    #expect(KoaTalk.part(hour: 7) == .morning)
+    #expect(KoaTalk.part(hour: 11) == .day)
+  }
+
   @Test func aMilestoneWaitsForAGoodMoment() {
     for mood in KoaMood.Reason.allCases {
       var f = KoaCompanion.Facts(day: "d", mood: mood)

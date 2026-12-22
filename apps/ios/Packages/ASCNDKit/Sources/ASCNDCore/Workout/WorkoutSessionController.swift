@@ -165,6 +165,10 @@ public final class WorkoutSessionController {
   private let makeId: @Sendable () -> String
   private let onRest: @MainActor (RestEvent, PlannedSet?) -> Void
   private let onEnqueued: @MainActor (OutboxEntry) -> Void
+  /// The server already has THIS session (or could not say which one it has), so finishing here would log it twice.
+  /// Another workout on the same day (an Apple Health run, another template, a free session with none of these
+  /// exercises) does not lock it: the plan still offers this session (`DailyPlan`), so it must be possible to finish.
+  ///
   /// Ngày này đã có buổi trên server. Chốt thì không (baseline `logged`). Có
   /// `remoteSessions` thì máy này NHẬN buổi mới nhất (`adoptRemote`) — rồi gỡ /
   /// nối thêm vào buổi ấy như RN; không có thì chỉ tick được.
@@ -223,8 +227,11 @@ public final class WorkoutSessionController {
     self.makeId = makeId
     self.onRest = onRest
     self.onEnqueued = onEnqueued
-    self.loggedElsewhere = loggedElsewhere
-    self.remoteSessions = remoteSessions
+    // Trước 22/12 bất kỳ buổi nào trong ngày cũng khoá nút Chốt: chạy bộ buổi sáng bằng Apple Watch là chiều không
+    // lưu được buổi tạ. Không đọc được buổi nào (`remoteSessions` rỗng) thì vẫn khoá: chưa biết là buổi gì.
+    let same = remoteSessions.filter { Self.mayBeThisSession($0, plan) }
+    self.loggedElsewhere = loggedElsewhere && (remoteSessions.isEmpty || !same.isEmpty)
+    self.remoteSessions = same
     self.bests = bests
   }
 
@@ -359,6 +366,19 @@ public final class WorkoutSessionController {
     if loggedSessionId == nil, loggedElsewhere, !remoteSessions.isEmpty {
       await adoptRemote()
     }
+  }
+
+  /// Could a server session be the one in this plan? The same template, or no template but at least one of its exercises.
+  ///
+  /// Buổi này của mẫu khác thì không phải; buổi không ghi mẫu thì xem có bài nào trùng không (Apple Health: không có
+  /// set nào nên không bao giờ trùng).
+  static func mayBeThisSession(_ row: JSONValue, _ plan: Plan) -> Bool {
+    if let id = row["template_id"]?.stringValue, !id.isEmpty {
+      return id.lowercased() == plan.templateId?.lowercased()
+    }
+    guard case .array(let sets)? = row["sets"] else { return false }
+    let named = plan.rows.map { (key: $0.key, exerciseName: $0.exerciseName) }
+    return !TodayRules.sessionAssignment(rows: named, setNames: sets.map { $0["exerciseName"]?.stringValue }).isEmpty
   }
 
   /// Buổi của ngày này đã được ghi ở máy KHÁC (Android, iPhone khác) và máy

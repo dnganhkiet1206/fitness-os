@@ -82,6 +82,40 @@ struct AdoptRemoteSessionTests {
     await #expect(throws: WorkoutSessionController.FinishRefusal.loggedElsewhere) { try await c.finish() }
   }
 
+  /// 22/12: chạy bộ hay "Strength Training" từ Apple Watch (không có set nào), buổi của mẫu khác, buổi tự do không trùng
+  /// bài nào: không phải buổi này, nên không khoá "Kết thúc" và không bị nhận làm buổi này.
+  @Test func anotherWorkoutTodayDoesNotLockThisOne() async throws {
+    let run: JSONValue = .object([
+      "id": .string("h"), "date_time": .string("2026-10-05T00:10:00.000Z"), "source": .string(HealthData.appleSource),
+      "template_name": .string("Running"), "sets": .array([]),
+    ])
+    let legs: JSONValue = .object([
+      "id": .string("l"), "date_time": .string("2026-10-05T00:20:00.000Z"), "template_id": .string("other"),
+      "sets": .array([Self.set("Bench Press", "ex-bench", 40, 8, rpe: nil, index: 1)]),
+    ])
+    let free: JSONValue = .object([
+      "id": .string("f"), "date_time": .string("2026-10-05T00:30:00.000Z"), "template_id": .null,
+      "sets": .array([Self.set("Curl", "", 15, 12, rpe: nil, index: 1)]),
+    ])
+    let c = await controller(InMemoryWorkoutStore(), remote: [run, legs, free])
+    #expect(!c.loggedElsewhere && !c.adoptedRemote && c.loggedSessionId == nil)
+    await c.toggle("b1")
+    #expect(c.canFinish)
+    let summary = try await c.finish()
+    #expect(!["h", "l", "f"].contains(summary.sessionId), "buổi mới, không đè buổi kia")
+  }
+
+  /// Có cả buổi chạy lẫn buổi này trên server: vẫn nhận đúng buổi này, kể cả khi buổi chạy mới hơn.
+  @Test func theRightSessionIsAdoptedAmongOthers() async {
+    let run: JSONValue = .object([
+      "id": .string("h"), "date_time": .string("2026-10-05T03:00:00.000Z"), "source": .string(HealthData.appleSource),
+      "template_name": .string("Running"), "sets": .array([]),
+    ])
+    let c = await controller(InMemoryWorkoutStore(), remote: [run, android])
+    #expect(c.loggedElsewhere && c.loggedSessionId == "s-android")
+    #expect(!c.canFinish)
+  }
+
   /// Hai máy, đầu-cuối qua server giả gộp như writer thật: nhận buổi Android,
   /// tích Squat, "Ghi thêm" → server có ĐỦ set Android (kể cả Curl ngoài kế
   /// hoạch, nguyên vẹn) + Squat, không set nào bị nhân đôi.

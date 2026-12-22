@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 
 @testable import ASCNDCore
@@ -275,8 +276,36 @@ import Testing
   }
 
   @Test func roomFollowsTheClock() {
-    #expect(KoaDaylight.isDay(hour: 6) && KoaDaylight.isDay(hour: 17))
-    #expect(!KoaDaylight.isDay(hour: 18) && !KoaDaylight.isDay(hour: 5))
+    func day(_ zone: String, _ month: Int, _ hour: Int, _ minute: Int = 0) -> Bool {
+      var c = Calendar(identifier: .gregorian)
+      c.timeZone = TimeZone(identifier: zone)!
+      let date = c.date(from: DateComponents(year: 2026, month: month, day: 21, hour: hour, minute: minute))!
+      return KoaDaylight.isDay(at: date, calendar: c)
+    }
+    func sun(_ zone: String, _ month: Int) -> KoaDaylight.Sun? {
+      var c = Calendar(identifier: .gregorian)
+      c.timeZone = TimeZone(identifier: zone)!
+      return KoaDaylight.sun(on: c.date(from: DateComponents(year: 2026, month: month, day: 21, hour: 12))!, calendar: c)
+    }
+    // sau nửa đêm vẫn là đêm, ở mọi mùa (Kiệt 22/12)
+    for zone in ["Asia/Ho_Chi_Minh", "America/Chicago", "Australia/Sydney"] {
+      for month in 1...12 {
+        for hour in [0, 1, 2, 3, 22, 23] { #expect(!day(zone, month, hour), "\(zone) \(month) \(hour)") }
+        #expect(day(zone, month, 12))
+      }
+    }
+    // giờ mọc, lặn thật (lệch vài phút là được): Sài Gòn hè 5:33, đông 6:07; Chicago hè 5:16, đông 7:15 và 16:23
+    #expect(abs(sun("Asia/Ho_Chi_Minh", 6)!.rise - (5 * 60 + 33)) <= 8)
+    #expect(abs(sun("Asia/Ho_Chi_Minh", 12)!.rise - (6 * 60 + 7)) <= 8)
+    #expect(abs(sun("America/Chicago", 6)!.rise - (5 * 60 + 16)) <= 8)
+    #expect(abs(sun("America/Chicago", 12)!.rise - (7 * 60 + 15)) <= 8)
+    #expect(abs(sun("America/Chicago", 12)!.set - (16 * 60 + 23)) <= 8)
+    #expect(sun("Asia/Saigon", 6) == sun("Asia/Ho_Chi_Minh", 6), "iOS còn trả tên múi giờ cũ")
+    // vùng cực: hè không tối, đông không sáng
+    #expect(day("Arctic/Longyearbyen", 6, 0) && !day("Arctic/Longyearbyen", 12, 12))
+    #expect(sun("Arctic/Longyearbyen", 6) == nil)
+    // múi giờ không có trong bảng: gần đúng 6 giờ tới 18 giờ
+    #expect(day("GMT+0700", 6, 7) && !day("GMT+0700", 6, 5) && !day("GMT+0700", 6, 19))
   }
 }
 

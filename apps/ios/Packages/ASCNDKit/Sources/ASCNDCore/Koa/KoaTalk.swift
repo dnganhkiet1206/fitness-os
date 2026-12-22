@@ -74,8 +74,9 @@ public enum KoaTalk {
   public enum DayPart: String, Sendable, Hashable, CaseIterable { case morning, day, evening }
 
   public static func part(hour: Int, minute: Int = 0, sleep: KoaMood.SleepWindow = .standard) -> DayPart {
-    if hour < 12, sleep.minutesAwake(hour: hour, minute: minute) < 3 * 60 { return .morning }
-    return hour >= 18 ? .evening : .day
+    // Sau nửa đêm trời còn tối: vẫn là buổi tối, dù người này vừa dậy hay chưa ngủ (Kiệt 22/12).
+    if hour < 4 || hour >= 18 { return .evening }
+    return hour < 12 && sleep.minutesAwake(hour: hour, minute: minute) < 3 * 60 ? .morning : .day
   }
 
   /// Nét mặt của một câu: lên đỉnh, lắng lại. `flaps`: có mấp máy miệng khi nói. Mặt mệt, mặt

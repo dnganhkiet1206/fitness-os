@@ -422,7 +422,13 @@ public final class TodayController {
   }
 
   /// Nút của thẻ Hôm nay (`TodayRules.cta(on:)`) cho hôm nay của controller.
-  public var cta: TodayCta { TodayRules.cta(on: today, library: library, trained: trained) }
+  /// Tập một buổi khác hôm nay (Apple Health, buổi tự do) không làm buổi trong lịch thành "đã xong", cùng luật với
+  /// `DailyPlan` (22/12).
+  public var cta: TodayCta {
+    let planned = plan?.template?.id.lowercased()
+    let done = planned == nil || templatesDoneToday.contains { $0?.lowercased() == planned }
+    return TodayRules.cta(on: today, library: library, trained: done ? trained : trained.subtracting([today]))
+  }
 
   /// Màn tập vừa chốt: ngày thành `done` ngay, không đợi server.
   public func markTrained(_ date: LocalDate) async {
