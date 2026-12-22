@@ -110,6 +110,8 @@ public enum ExerciseGuess {
     Rule(.fullBody,
       en: ["clean", "snatch", "thruster", "burpee", "burpees", "turkish get up", "man maker", "full body"],
       vi: ["toàn thân"]),
+    // Trước đùi: "calf press on leg press" là bài bắp chân.
+    Rule(.calves, en: ["calf", "calves"], vi: ["bắp chân", "bắp chuối"]),
     Rule(.hamstrings,
       en: ["leg curl", "hamstring", "romanian", "rdl", "stiff leg", "good morning", "nordic"],
       vi: ["đùi sau", "chân sau"]),

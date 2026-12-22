@@ -99740,6 +99740,29 @@
           }
         }
       }
+    },
+    "ex.group.needed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pick a muscle group so it counts in the right place"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chọn nhóm cơ để bài được tính đúng chỗ"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige un grupo muscular para que cuente en su sitio"
+          }
+        }
+      }
     }
   }
 }

@@ -10,9 +10,8 @@ import SwiftUI
 ///   tên với độ trễ 250 ms (P2-12);
 /// - mở từ một ô nhóm cơ (`group`) thì chỉ hiện nhóm ấy, lọc theo khoá hình
 ///   cơ chứ không theo chữ;
-/// - mở từ builder khi tìm trượt (`create`) thì form thêm bài mở sẵn, tên là
-///   chữ đã tìm;
-/// - form thêm: tên (bắt buộc), nhóm cơ (11 nhóm, mặc định Ngực), loại động
+/// - (22/12) builder mở thẳng `AddExerciseSheet`, không đi qua màn này nữa;
+/// - form thêm: tên (bắt buộc), nhóm cơ (12 nhóm, bắt buộc, tự điền khi nhận ra tên), loại động
 ///   tác (mặc định CHƯA CHỌN, chạm lại để bỏ), dụng cụ (không bắt buộc);
 /// - chỉ bài của mình mới có nút xoá, xoá hỏi lại trước;
 /// - lỗi đọc ≠ thư viện trống (`LoadFailed`).
@@ -29,9 +28,6 @@ struct ExercisesView: View {
   let library: ExerciseLibrary
   /// Chỉ hiện một nhóm (ô nhóm cơ của tab Tập luyện, `muscle-grid.tsx:156`).
   var only: MuscleGroup?
-  /// Hộp "Có phải bạn muốn…?" chọn bài có sẵn (15/11). Builder đưa vào: chọn bài
-  /// ấy vào buổi rồi quay lại. Không có (thư viện): đóng form, tìm tới bài ấy.
-  var onPick: ((LibraryExercise) -> Void)?
   /// Lịch sử 90 ngày: số buổi đã tập mỗi bài — xếp bài quen thuộc lên trước và
   /// bộ lọc "Quen thuộc" (15/11). `nil` = không có lịch sử (Lab).
   var insights: InsightBook?
@@ -45,8 +41,8 @@ struct ExercisesView: View {
   /// Nhóm đang lọc (chip); mở từ ô nhóm cơ thì chọn sẵn nhóm ấy.
   @State private var group: MuscleGroup?
   @State private var debounced = ""
-  @State private var adding: Bool
-  @State private var form: AddForm
+  @State private var adding = false
+  @State private var form = AddForm()
   @State private var pendingDelete: LibraryExercise?
   /// Sheet khai thiết bị của tôi (WRK-04).
   @State private var editingEquipment = false
@@ -83,19 +79,14 @@ struct ExercisesView: View {
       picks: debounced.isEmpty ? [:] : memory.picks(for: debounced))
   }
 
-  /// - Parameter create: chữ builder đã tìm mà không thấy — mở sẵn form với tên ấy.
   init(
-    library: ExerciseLibrary, only: MuscleGroup? = nil, create: String? = nil, insights: InsightBook? = nil,
-    guides: ExerciseGuideBook? = nil, onPick: ((LibraryExercise) -> Void)? = nil
+    library: ExerciseLibrary, only: MuscleGroup? = nil, insights: InsightBook? = nil, guides: ExerciseGuideBook? = nil
   ) {
     self.library = library
     self.only = only
     self.insights = insights
     self.guides = guides
-    self.onPick = onPick
     _group = State(initialValue: only)
-    _adding = State(initialValue: create != nil)
-    _form = State(initialValue: AddForm(name: create ?? ""))
   }
 
   private var lang: MuscleGroup.Language { MuscleGroup.Language(locale: locale) }
@@ -222,11 +213,7 @@ struct ExercisesView: View {
         AddExerciseSheet(library: library, form: $form, close: { adding = false }) { picked in
           adding = false
           form = AddForm()
-          if let onPick {
-            onPick(picked)
-          } else {
-            search = picked.primaryName
-          }
+          search = picked.primaryName
         }
       }
       .alert(
@@ -562,7 +549,9 @@ struct ExercisesView: View {
 /// Nội dung form thêm bài; giữ ở màn mẹ để đóng sheet rồi mở lại không mất chữ.
 struct AddForm: Equatable {
   var name = ""
-  var group: ExerciseCatalog.PickGroup = .chest
+  /// `nil` = chưa ai chọn. Trước 22/12 Ngực được chọn sẵn, nên bài nào app không nhận ra cũng thành bài ngực và
+  /// tô sai bản đồ cơ.
+  var group: ExerciseCatalog.PickGroup?
   var kind: ExerciseKind?
   var equipment = ""
   /// Một id cho cả lần thêm: bấm Thêm lại không thành hai bài.
@@ -577,6 +566,8 @@ struct AddExerciseSheet: View {
   let close: () -> Void
   /// "Dùng bài này" trong hộp chống trùng.
   var useExisting: (LibraryExercise) -> Void = { _ in }
+  /// Bài vừa thêm xong (builder chọn luôn vào buổi).
+  var created: (LibraryExercise) -> Void = { _ in }
 
   @State private var saving = false
   @State private var failure: String?
@@ -588,6 +579,8 @@ struct AddExerciseSheet: View {
   /// Nhận diện bài từ tên (Kiệt 10/12): chỉ tự điền ô người dùng CHƯA tự chọn.
   @State private var detected: ExerciseGuess.Result?
   @State private var groupTouched = false
+  /// Bấm Thêm mà chưa có nhóm cơ: nhắc ngay dưới hàng chip.
+  @State private var needsGroup = false
   @State private var kindTouched = false
   @State private var gearTouched = false
   @Environment(\.locale) private var locale
@@ -632,10 +625,11 @@ struct AddExerciseSheet: View {
             duplicateBox
           }
 
-          block("ex.group", hint: "ex.group.hint") {
+          block("ex.group", hint: needsGroup ? "ex.group.needed" : "ex.group.hint", warn: needsGroup) {
             chips(ExerciseCatalog.PickGroup.allCases, selected: { form.group == $0 }, title: Self.groupName) {
               form.group = $0
               groupTouched = true
+              needsGroup = false
             }
           }
 
@@ -705,7 +699,7 @@ struct AddExerciseSheet: View {
         try? await Task.sleep(for: .milliseconds(300))
         guard !Task.isCancelled else { return }
         // Chạy nền: ~900 bài × tên vi / en / es.
-        let (name, group, gear, list) = (form.name, form.group.stored, form.equipment, library.exercises)
+        let (name, group, gear, list) = (form.name, form.group?.stored ?? "", form.equipment, library.exercises)
         let found = await Task.detached(priority: .userInitiated) {
           ExerciseDuplicates.candidates(name: name, muscleGroup: group, equipment: gear, in: list)
         }.value
@@ -727,7 +721,7 @@ struct AddExerciseSheet: View {
 
   private struct DupKey: Hashable {
     let name: String
-    let group: ExerciseCatalog.PickGroup
+    let group: ExerciseCatalog.PickGroup?
     let gear: String
   }
 
@@ -791,7 +785,7 @@ struct AddExerciseSheet: View {
 
   /// Một khối của form: nhãn nhỏ, nội dung, một dòng gợi ý (nếu có).
   private func block<Content: View>(
-    _ title: LocalizedStringKey, hint: LocalizedStringKey? = nil, @ViewBuilder content: () -> Content
+    _ title: LocalizedStringKey, hint: LocalizedStringKey? = nil, warn: Bool = false, @ViewBuilder content: () -> Content
   ) -> some View {
     VStack(alignment: .leading, spacing: DS.Spacing.xs) {
       Text(title)
@@ -802,7 +796,7 @@ struct AddExerciseSheet: View {
       if let hint {
         Text(hint)
           .font(DS.TextStyle.caption)
-          .foregroundStyle(DS.Color.mutedForeground.swiftUI.opacity(0.85))
+          .foregroundStyle(warn ? DS.Color.destructive.swiftUI : DS.Color.mutedForeground.swiftUI.opacity(0.85))
       }
     }
   }
@@ -821,7 +815,10 @@ struct AddExerciseSheet: View {
     withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) {
       detected = g.isEmpty ? nil : g
       guard !g.isEmpty else { return }
-      if !groupTouched, let group = g.group { form.group = group }
+      if !groupTouched, let group = g.group {
+        form.group = group
+        needsGroup = false
+      }
       if !kindTouched { form.kind = g.kind }
       if !gearTouched, !customGear { form.equipment = g.equipment?.rawValue ?? "" }
     }
@@ -900,8 +897,16 @@ struct AddExerciseSheet: View {
 
   private func save() async {
     guard canSave else { return }
+    // Lưu trước khi lượt đoán 0,25 giây xong: đoán ngay ở đây, không bắt chọn thứ app đã biết.
+    if form.group == nil { applyGuess(ExerciseGuess.guess(form.name)) }
+    guard form.group != nil else {
+      needsGroup = true
+      nameFocused = false
+      AccessibilityNotification.Announcement(String(localized: "ex.group.needed")).post()
+      return
+    }
     // Bấm Lưu (hay Return) trước khi lượt tra 0,3 giây xong: tra lại ngay, trùng chắc chắn thì dùng bài có sẵn.
-    let (name, group, gear, list) = (form.name, form.group.stored, form.equipment, library.exercises)
+    let (name, group, gear, list) = (form.name, form.group?.stored ?? "", form.equipment, library.exercises)
     let same = await Task.detached(priority: .userInitiated) {
       ExerciseDuplicates.candidates(name: name, muscleGroup: group, equipment: gear, in: list, limit: 1)
     }.value.first(where: \.identical)
@@ -915,9 +920,10 @@ struct AddExerciseSheet: View {
     defer { saving = false }
     failure = nil
     do throws(ExerciseLibrary.Refusal) {
-      try await library.create(
-        id: id, name: form.name, muscleGroup: form.group.stored, equipment: form.equipment, kind: form.kind)
+      let made = try await library.create(
+        id: id, name: form.name, muscleGroup: group, equipment: form.equipment, kind: form.kind)
       form = AddForm()
+      created(made)
       close()
     } catch {
       failure = String(localized: "workout.finishError.generic")
@@ -934,6 +940,7 @@ struct AddExerciseSheet: View {
     case .quads: String(localized: "muscle.quads")
     case .hamstrings: String(localized: "muscle.hamstrings")
     case .glutes: String(localized: "muscle.glutes")
+    case .calves: String(localized: "muscle.calves")
     case .abs: String(localized: "muscle.abs")
     case .fullBody: String(localized: "muscle.fullBody")
     case .cardio: String(localized: "muscle.cardio")

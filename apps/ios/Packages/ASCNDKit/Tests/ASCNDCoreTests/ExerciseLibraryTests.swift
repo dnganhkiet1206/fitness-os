@@ -78,12 +78,12 @@ struct ExerciseCatalogTests {
     #expect(ExerciseCatalog.declaredKinds([catalog[7], catalog[3]]) == ["curl": "isolation"])
   }
 
-  /// Form thêm bài: 11 nhóm của RN, lưu đúng khoá `canonicalMuscleGroup`.
+  /// Form thêm bài: 11 nhóm của RN + Bắp chân (22/12), lưu đúng khoá `canonicalMuscleGroup`.
   @Test func pickGroupsStoreTheCanonicalKey() {
-    #expect(ExerciseCatalog.PickGroup.allCases.count == 11)
+    #expect(ExerciseCatalog.PickGroup.allCases.count == 12)
     let stored = ExerciseCatalog.PickGroup.allCases.map { MuscleGroup.canonical($0.stored) }
     #expect(stored == [
-      "chest", "back", "shoulders", "biceps", "triceps", "legs", "legs", "glutes", "abs", "cardio", "cardio",
+      "chest", "back", "shoulders", "biceps", "triceps", "legs", "legs", "glutes", "calves", "abs", "cardio", "cardio",
     ])
     // Nhãn vi của RN gập về cùng khoá, nên vi / en không đổi so với RN.
     #expect(MuscleGroup.canonical("Chân trước") == "legs")
