@@ -16855,7 +16855,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Phòng linh vật"
+            "value": "Phòng Koa"
           }
         },
         "es": {
@@ -17016,7 +17016,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đang cạn năng lượng — ghi bữa ăn hoặc buổi tập để đánh thức tớ nhé."
+            "value": "Đang cạn năng lượng. Ghi bữa ăn hoặc buổi tập để đánh thức mình nhé."
           }
         },
         "es": {
@@ -17621,29 +17621,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Activar sonidos de Koa"
-          }
-        }
-      }
-    },
-    "mr.stage.a11y %lld": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Koa, level %lld"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Koa, cấp %lld"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Koa, nivel %lld"
           }
         }
       }
@@ -68225,7 +68202,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ối! Tai tớ nhạy lắm đó."
+            "value": "Ối! Tai mình nhạy lắm đó."
           }
         }
       }
@@ -68294,7 +68271,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mũi tớ không phải nút bấm đâu."
+            "value": "Mũi mình không phải nút bấm đâu."
           }
         }
       }
@@ -68340,7 +68317,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bụng tớ toàn cơ đó nha."
+            "value": "Bụng mình toàn cơ đó nha."
           }
         }
       }
@@ -68363,7 +68340,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Úi da, chân tớ!"
+            "value": "Úi da, chân mình!"
           }
         }
       }
@@ -68386,7 +68363,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chân tớ mỏi rồi nè."
+            "value": "Chân mình mỏi rồi nè."
           }
         }
       }
@@ -68432,7 +68409,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tớ đẹp trai ghê ha?"
+            "value": "Mình đẹp trai ghê ha?"
           }
         }
       }
@@ -68455,7 +68432,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Phòng mình hơi bụi rồi… cậu giúp tớ dọn nha?"
+            "value": "Phòng hơi bụi rồi… bạn giúp mình dọn nha?"
           }
         }
       }
@@ -76654,7 +76631,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Koa đi lấy đồ nghề rồi. Cậu uống 1 ly nước giúp Koa nha, ghi xong là Koa sửa ngay."
+            "value": "Koa đi lấy đồ nghề rồi. Bạn uống 1 ly nước giúp Koa nha, ghi xong là Koa sửa ngay."
           }
         },
         "en": {
@@ -76677,7 +76654,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Koa đi lấy đồ nghề rồi. Cậu ghi một bữa ăn giúp Koa nha, ghi xong là Koa sửa ngay."
+            "value": "Koa đi lấy đồ nghề rồi. Bạn ghi một bữa ăn giúp Koa nha, ghi xong là Koa sửa ngay."
           }
         },
         "en": {
@@ -76700,7 +76677,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Koa đi lấy đồ nghề rồi. Cậu ghi giấc ngủ giúp Koa nha, ghi xong là Koa sửa ngay."
+            "value": "Koa đi lấy đồ nghề rồi. Bạn ghi giấc ngủ giúp Koa nha, ghi xong là Koa sửa ngay."
           }
         },
         "en": {
@@ -76723,7 +76700,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Koa đi lấy đồ nghề rồi. Cậu tập một buổi giúp Koa nha, tập xong là Koa sửa ngay."
+            "value": "Koa đi lấy đồ nghề rồi. Bạn tập một buổi giúp Koa nha, tập xong là Koa sửa ngay."
           }
         },
         "en": {
@@ -76746,7 +76723,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Koa sửa xong rồi! Cảm ơn cậu nha."
+            "value": "Koa sửa xong rồi! Cảm ơn bạn nha."
           }
         },
         "en": {
@@ -76781,7 +76758,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Để tớ xem!"
+            "value": "Để mình xem!"
           }
         }
       }
@@ -76827,7 +76804,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sáng lại rồi! Cảm ơn cậu nha!"
+            "value": "Sáng lại rồi! Cảm ơn bạn nha!"
           }
         }
       }
@@ -76850,7 +76827,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Để tớ dán!"
+            "value": "Để mình dán!"
           }
         }
       }
@@ -76873,7 +76850,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chắc chắn luôn! Cảm ơn cậu nha!"
+            "value": "Chắc chắn luôn! Cảm ơn bạn nha!"
           }
         }
       }
@@ -77011,7 +76988,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Để tớ đóng lại!"
+            "value": "Để mình đóng lại!"
           }
         }
       }
@@ -77034,7 +77011,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Phẳng lì rồi! Cảm ơn cậu nha!"
+            "value": "Phẳng lì rồi! Cảm ơn bạn nha!"
           }
         }
       }
@@ -77080,7 +77057,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Để tớ!"
+            "value": "Để mình!"
           }
         }
       }
@@ -77126,7 +77103,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cảm ơn cậu nha!"
+            "value": "Cảm ơn bạn nha!"
           }
         }
       }
@@ -77149,7 +77126,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Để tớ dọn!"
+            "value": "Để mình dọn!"
           }
         }
       }
@@ -98035,6 +98012,512 @@
           "stringUnit": {
             "state": "translated",
             "value": "En pausa contigo"
+          }
+        }
+      }
+    },
+    "koa.finish.rankUp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RANK UP!"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LÊN HẠNG!"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¡SUBES DE RANGO!"
+          }
+        }
+      }
+    },
+    "koa.finish.first": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FIRST WORKOUT!"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BUỔI ĐẦU TIÊN!"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¡PRIMERA SESIÓN!"
+          }
+        }
+      }
+    },
+    "koa.finish.fullWeek": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FULL WEEK!"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ĐỦ TUẦN!"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¡SEMANA COMPLETA!"
+          }
+        }
+      }
+    },
+    "koa.finish.fullWeek.sub": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every planned workout this week is done"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xong mọi buổi trong lịch tuần này"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todas las sesiones de la semana, hechas"
+          }
+        }
+      }
+    },
+    "koa.finish.tierUp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LEVEL UP!"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LÊN BẬC!"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¡SUBES DE NIVEL!"
+          }
+        }
+      }
+    },
+    "koa.finish.comeback": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "YOU’RE BACK!"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "BẠN ĐÃ TRỞ LẠI!"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¡HAS VUELTO!"
+          }
+        }
+      }
+    },
+    "ce.kicker.rank": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New build!"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vóc dáng mới!"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¡Nuevo físico!"
+          }
+        }
+      }
+    },
+    "koa.talk.trained.2": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That one’s in the books. Well done!"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buổi này vào sổ rồi. Giỏi lắm!"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esa ya está apuntada. ¡Muy bien!"
+          }
+        }
+      }
+    },
+    "koa.talk.trained.name %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is done! So cool."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xong %@ rồi! Ngầu ghê."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¡%@ hecho! Qué pasada."
+          }
+        }
+      }
+    },
+    "koa.talk.trained.week %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That’s workout number %lld this week!"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buổi thứ %lld của tuần rồi đó!"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¡Ya van %lld sesiones esta semana!"
+          }
+        }
+      }
+    },
+    "koa.talk.record.name %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@! That’s your new record."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@! Kỷ lục mới của bạn đó."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¡%@! Es tu nuevo récord."
+          }
+        }
+      }
+    },
+    "koa.talk.restDay.2": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Let’s be lazy together today."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hôm nay mình nằm lười chung nha."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoy toca vaguear juntos."
+          }
+        }
+      }
+    },
+    "koa.talk.restDay.next %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rest today. Tomorrow it’s %@."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nay nghỉ, mai mình tập %@ nhé."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoy descansamos. Mañana toca %@."
+          }
+        }
+      }
+    },
+    "koa.talk.restDay.week %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld workouts this week. You earned this rest!"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tuần này %lld buổi rồi. Nghỉ xứng đáng!"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Llevas %lld sesiones esta semana. ¡Descanso merecido!"
+          }
+        }
+      }
+    },
+    "koa.talk.calm.2": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I like hanging out with you."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ngồi đây với bạn vui ghê."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Me gusta estar aquí contigo."
+          }
+        }
+      }
+    },
+    "koa.talk.calm.plan %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It’s %@ today. Whenever you like."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hôm nay có %@ đó. Lúc nào cũng được."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoy toca %@. Cuando quieras."
+          }
+        }
+      }
+    },
+    "koa.talk.calm.week %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You’ve done %lld workouts this week."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tuần này bạn tập %lld buổi rồi đó."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Llevas %lld sesiones esta semana."
+          }
+        }
+      }
+    },
+    "koa.talk.waiting.plan %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ time! I’m all warmed up."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ nha! Mình khởi động xong rồi."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¡Toca %@! Yo ya he calentado."
+          }
+        }
+      }
+    },
+    "mr.broken.do.water": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log water"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ghi nước"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Registrar agua"
+          }
+        }
+      }
+    },
+    "mr.broken.do.meal": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log a meal"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ghi bữa ăn"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Registrar comida"
+          }
+        }
+      }
+    },
+    "mr.broken.do.sleep": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log sleep"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ghi giấc ngủ"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Registrar sueño"
+          }
+        }
+      }
+    },
+    "mr.stage.a11y.rank %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koa, rank %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koa, hạng %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koa, rango %@"
           }
         }
       }

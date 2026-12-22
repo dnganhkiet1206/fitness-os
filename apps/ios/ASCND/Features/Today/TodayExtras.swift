@@ -507,6 +507,17 @@ struct TodayExtras<Plan: View>: View {
         await loadNotifications()
       }
     }
+    // Chạm Koa ở widget là tới Koa (22/12, đề xuất 5.4).
+    .onChange(of: services.koaRoomRequested && mascot != nil, initial: true) { _, ready in
+      guard ready else { return }
+      services.koaRoomRequested = false
+      roomSource = "koa"
+      showsRoom = true
+    }
+    // Màn tập vừa đóng: xét huy chương ngay, không đợi lần mở app sau (22/12, đề xuất 3.4).
+    .onChange(of: services.workoutOnScreen) { _, open in
+      if !open { Task { await focusChecks() } }
+    }
     // Lượt tự đồng bộ (ra tiền cảnh, AppServices) xong sau lần đọc của màn.
     .onReceive(NotificationCenter.default.publisher(for: .healthSynced)) { _ in
       Task { await reloadAfterHealthSync() }
@@ -687,7 +698,7 @@ struct TodayExtras<Plan: View>: View {
     await awards?.load()
     // `enqueueAward` của `useCheckAwards`: màn ăn mừng ở gốc app
     // (`CelebrationHost`), cùng đường với màn Huy chương.
-    for key in awards?.newlyGranted ?? [] {
+    for key in awards?.takeUncelebrated() ?? [] {
       guard let def = Awards.def(key) else { continue }
       let text = AwardText.text(key, lang: lang)
       services.celebrations.enqueue(
@@ -1486,11 +1497,14 @@ struct TodayExtras<Plan: View>: View {
     UserDefaults.standard.set(rank, forKey: key)
     guard let before, rank > before, rank < MascotRules.ranks.count else { return }
     Telemetry.capture(.koaRankUp, ["rank": MascotRules.ranks[rank].key])
+    let told = services.koaRankTold
+    services.koaRankTold = nil
+    guard told != rank else { return }
     let r = MascotRules.ranks[rank]
     let lang = services.preferences.lang
     services.celebrations.enqueue(
       title: String(localized: "mr.rankUp \(r.name(lang))"), description: String(localized: "koa.gains.rankUp"),
-      icon: "trophy", tier: MascotRules.celebrationTier(r.key))
+      icon: "trophy", tier: MascotRules.celebrationTier(r.key), rank: rank)
   }
 
   private func reloadAfterHealthSync() async {

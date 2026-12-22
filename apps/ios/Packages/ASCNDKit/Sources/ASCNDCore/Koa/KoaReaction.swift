@@ -16,9 +16,15 @@ public enum KoaReaction {
     case record
     /// Kết thúc buổi, trước màn tổng kết.
     case done
+    /// Kết thúc một buổi thường (22/12): thở, đứng thẳng, khoe số. Không nhảy, không pháo giấy.
+    case doneBrief
     /// Màn nghỉ giữa hiệp (07/11, Kiệt: "tại sao không làm theo kiểu như khi buổi tập xong"): cùng bộ máy, cùng
     /// ngôn ngữ hình của cảnh xong buổi. Mở đầu ngay khi xong set…
     case restIntro
+    /// Rest opener when the set just done is a new record: same length as `restIntro`, feet on the floor.
+    ///
+    /// Mở đầu màn nghỉ khi set vừa rồi là kỷ lục (22/12, đề xuất 3.2). Koa không rời sàn (Kiệt 07/11).
+    case restRecord
     /// …và 3,5 s cuối: nhún đếm ngược, hết giờ giơ tay chữ V "Lượt mình!".
     case restGo
     /// Hoạt động xen giữa quãng nghỉ (07/11, Kiệt: "thêm nhiều hoạt động hơn để đỡ nhàm chán"): hít sâu, vẫy
@@ -110,7 +116,7 @@ public enum KoaReaction {
   /// Chữ trong mock (số liệu mẫu). Bản thật lấy từ set / buổi vừa ghi.
   public static func shots(_ scene: Scene) -> [Shot] {
     switch scene {
-    case .restIntro, .restGo, .restBreath, .restWave, .restFlex, .restGlance:
+    case .doneBrief, .restIntro, .restRecord, .restGo, .restBreath, .restWave, .restFlex, .restGlance:
       []
     case .set:
       [

@@ -47,6 +47,8 @@ public enum DeepLink {
     case communityPost(id: String)
     /// `community-user?id=` — trang một người, bật lên trên Cộng đồng.
     case communityUser(id: String)
+    /// `mascot-room`: phòng Koa, đẩy trên Hôm nay như khi chạm Koa ở đó (không phải sheet).
+    case koaRoom
   }
 
   public enum Target: Sendable, Hashable {
@@ -61,7 +63,7 @@ public enum DeepLink {
         switch s {
         case .water, .supplements, .diary, .logMeal, .photoMeal, .foods, .nutritionInsights, .mealPlans, .mealPlan: .nutrition
         case .history, .logWorkout, .templates: .workouts
-        case .logWeight, .logMeasurement, .logSleep, .logBiometrics, .reminders: .today
+        case .logWeight, .logMeasurement, .logSleep, .logBiometrics, .reminders, .koaRoom: .today
         case .communityPost, .communityUser: .community
         }
       }
@@ -116,7 +118,8 @@ public enum DeepLink {
     case "grocery", "scan-barcode": return .tab(.nutrition)
     case "exercises", "exercise-guide", "exercise-insight", "media-viewer": return .tab(.workouts)
     case "ai-coach", "coach-memory": return .tab(.assistant)
-    case "mascot-room", "koa-sheet", "shop", "awards", "challenges", "biometrics", "weekly-review",
+    case "mascot-room", "koa-sheet": return .screen(.koaRoom)
+    case "shop", "awards", "challenges", "biometrics", "weekly-review",
       "steps", "sleep-insights", "smart-goals", "measurements-trend", "progress-photos", "settings",
       "edit-profile", "change-password", "legal":
       return .tab(.today)

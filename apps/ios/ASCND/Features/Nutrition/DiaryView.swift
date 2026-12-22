@@ -816,9 +816,10 @@ private struct MealGroupCard: View {
           open = true
         } label: {
           HStack(alignment: plain ? .center : .firstTextBaseline, spacing: plain ? 12 : 8) {
+            AdaptiveRow(alignment: plain ? .center : .firstTextBaseline, spacing: plain ? 12 : 8) {
             VStack(alignment: .leading, spacing: 2) {
               HStack(spacing: 6) {
-                Text(verbatim: name).font(plain ? .system(size: 17, weight: .semibold) : DS.TextStyle.headline)
+                Text(verbatim: name).font(plain ? DS.TextStyle.sized(17, .semibold) : DS.TextStyle.headline)
                 if fromPlan { PlanTag() }
               }
               // Khung bữa: tên món ở dòng phụ, kcal là số riêng bên phải như hàng Ghi nhanh (Kiệt 11/12:
@@ -830,10 +831,11 @@ private struct MealGroupCard: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             Text(verbatim: "\(DiaryView.whole(group.kcal)) kcal")
-              .font(plain ? .system(size: 15, weight: .semibold).monospacedDigit() : DS.TextStyle.headline.monospacedDigit())
+              .font(plain ? DS.TextStyle.sized(15, .semibold).monospacedDigit() : DS.TextStyle.headline.monospacedDigit())
               .foregroundStyle(DS.Color.foreground.swiftUI)
               .lineLimit(1)
               .fixedSize()
+            }
             Image(systemName: "chevron.right")
               .font(plain ? .caption.weight(.semibold) : .body)
               .foregroundStyle(DS.Color.mutedForeground.swiftUI)
@@ -983,7 +985,7 @@ private struct EmptySlotRow: View {
         MealSlotGlyph(type: type, filled: false)
         VStack(alignment: .leading, spacing: 2) {
           Text(verbatim: DiaryView.mealName(type))
-            .font(.system(size: 17, weight: .semibold))
+            .font(DS.TextStyle.sized(17, .semibold))
             .foregroundStyle(DS.Color.foreground.swiftUI)
           Text(String(localized: "nc.slot.empty"))
             .font(DS.TextStyle.footnote)
@@ -1024,9 +1026,10 @@ private struct PlannedSlotRow: View {
     Button(action: onEat) {
       HStack(spacing: 12) {
         MealSlotGlyph(type: type, filled: false, flash: busy)
+        AdaptiveRow(spacing: 12, stackedSpacing: 2) {
         VStack(alignment: .leading, spacing: 2) {
           HStack(spacing: 6) {
-            Text(verbatim: DiaryView.mealName(type)).font(.system(size: 17, weight: .semibold))
+            Text(verbatim: DiaryView.mealName(type)).font(DS.TextStyle.sized(17, .semibold))
               .foregroundStyle(DS.Color.foreground.swiftUI)
               .lineLimit(1)
             PlanTag()
@@ -1038,10 +1041,11 @@ private struct PlannedSlotRow: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         Text(verbatim: "\(DiaryView.whole(kcal)) kcal")
-          .font(.system(size: 15, weight: .semibold).monospacedDigit())
+          .font(DS.TextStyle.sized(15, .semibold).monospacedDigit())
           .foregroundStyle(DS.Color.foreground.swiftUI)
           .lineLimit(1)
           .fixedSize()
+        }
       }
       .padding(.horizontal, DS.Spacing.md)
       .padding(.vertical, 10)
@@ -1077,8 +1081,9 @@ private struct UsualSlotRow: View {
     Button(action: onEat) {
       HStack(spacing: 12) {
         MealSlotGlyph(type: type, filled: false, flash: busy)
+        AdaptiveRow(spacing: 12, stackedSpacing: 2) {
         VStack(alignment: .leading, spacing: 2) {
-          Text(verbatim: DiaryView.mealName(type)).font(.system(size: 17, weight: .semibold))
+          Text(verbatim: DiaryView.mealName(type)).font(DS.TextStyle.sized(17, .semibold))
             .foregroundStyle(DS.Color.foreground.swiftUI)
             .lineLimit(1)
           Text(verbatim: names)
@@ -1088,10 +1093,11 @@ private struct UsualSlotRow: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         Text(verbatim: "\(DiaryView.whole(meal.kcal)) kcal")
-          .font(.system(size: 15, weight: .semibold).monospacedDigit())
+          .font(DS.TextStyle.sized(15, .semibold).monospacedDigit())
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
           .lineLimit(1)
           .fixedSize()
+        }
       }
       .padding(.horizontal, DS.Spacing.md)
       .padding(.vertical, 10)

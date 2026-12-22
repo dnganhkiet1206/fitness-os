@@ -340,6 +340,7 @@ final class KoaDirectorDriver {
   /// máy CI chậm (#840).
   private func speak(_ beat: KoaTalk.Beat, at now: Double = Date.timeIntervalSinceReferenceDate) {
     talkStart = now
+    if beat.topic != .shelf { director.attend() }
     if !KoaFlags.eyesClosed(KoaTalk.face(beat.topic).peak) { director.blink() }
     Task { @MainActor in self.speech = beat }
     KoaSound.talk(beat)
@@ -392,11 +393,13 @@ final class KoaDirectorDriver {
     var found: (KoaTalk.Topic, KoaTalk.Beat)?
     for _ in 0..<8 {
       guard let topic = KoaTalk.pick(facts, log: talkLog, greeting: talkGreeting, opening: talkOpening, skip: tried) else { break }
-      let probe = KoaTalk.Beat(topic: topic, variant: Int.random(in: 0..<KoaTalk.variants(topic)))
-      if let line = lineOf?(probe) {
-        found = (topic, KoaTalk.Beat(topic: topic, variant: probe.variant, line: line))
+      var random = SystemRandomNumberGenerator()
+      for variant in KoaTalk.order(topic, last: talkLog.last(topic), using: &random) {
+        guard let line = lineOf?(KoaTalk.Beat(topic: topic, variant: variant)) else { continue }
+        found = (topic, KoaTalk.Beat(topic: topic, variant: variant, line: line))
         break
       }
+      if found != nil { break }
       tried.insert(topic)
     }
     guard let (topic, beat) = found else {
@@ -407,6 +410,7 @@ final class KoaDirectorDriver {
     talkGreeting = false
     talkOpening = false
     talkLog.note(topic, milestoneIsRecord: facts.milestoneIsRecord)
+    talkLog.used(topic, variant: beat.variant)
     if !talkLog.userId.isEmpty, let data = try? JSONEncoder().encode(talkLog) {
       UserDefaults.standard.set(data, forKey: Self.talkKey(talkLog.userId))
     }

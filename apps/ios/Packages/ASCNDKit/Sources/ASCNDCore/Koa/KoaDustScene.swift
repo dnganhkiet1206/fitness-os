@@ -84,7 +84,7 @@ extension KoaRepairScene {
       (high.cx + 0.72 * high.rx * fx, high.cy + 0.72 * high.ry * 2 * fy)
     }
 
-    static let yay = Line("Để tớ dọn!", key: "koa.repair.dust.yay", at: 7.35 + 0.35)
+    static let yay = Line("Để mình dọn!", key: "koa.repair.dust.yay", at: 7.35 + 0.35)
     static let oops = Line("Hì… không sao!", key: "koa.repair.dust.oops", at: 17.05 + 0.5)
     static let done = Line("Sạch bong rồi nè!", key: "koa.repair.dust.done", at: 27.7 + 0.45)
 

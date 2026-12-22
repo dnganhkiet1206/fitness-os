@@ -18,6 +18,8 @@ import SwiftUI
         if let timer {
           KoaRestScreen(
             timer: timer, justDone: "Squat · 80 kg × 5", next: "Squat · Set 2/2 · 80 kg × 5",
+            record: ProcessInfo.processInfo.environment["ASCND_DEBUG_KOA_REST_RECORD"],
+            celebratesRecord: ProcessInfo.processInfo.environment["ASCND_DEBUG_KOA_REST_RECORD"] != nil,
             subtitle: "Squat · set 1/2",
             cards: [.init(value: "80 kg", label: "mức tạ"), .init(value: "5", label: "reps"),
                     .init(value: "+2,5 kg", label: "so với lần trước", accent: true)],
@@ -68,6 +70,8 @@ struct KoaRestScreen: View {
   /// "Squat · Set 2/2 · 80 kg × 5" — `nil` khi đã hết set.
   let next: String?
   var record: String?
+  /// Set này là lần đầu bài phá kỷ lục trong buổi: Koa mở màn nghỉ bằng cảnh mừng thay cho "XONG SET!".
+  var celebratesRecord = false
   /// Tên bài + số set cho dòng phụ của "XONG SET!" ("Squat · set 1/2").
   var subtitle: String?
   /// Thẻ số của set (mức tạ, reps, so với lần trước). Rỗng = không thẻ.
@@ -134,8 +138,8 @@ struct KoaRestScreen: View {
 
   /// Lịch của lõi: mở đầu → thở đều xen các hoạt động (hít sâu, vẫy tay,
   /// gồng khoe cơ, liếc đồng hồ; mỗi lần nghỉ bắt đầu ở một hoạt động khác) → 3,5 s cuối "LƯỢT MÌNH!".
-  static func beat(elapsed e: Double, left: Double, total: Double, paused: Bool, seed: Int = 0) -> Beat {
-    let r = KoaPerformance.restBeat(elapsed: e, left: left, total: total, paused: paused, seed: seed)
+  static func beat(elapsed e: Double, left: Double, total: Double, paused: Bool, seed: Int = 0, record: Bool = false) -> Beat {
+    let r = KoaPerformance.restBeat(elapsed: e, left: left, total: total, paused: paused, seed: seed, record: record)
     return Beat(scene: r.scene, t: r.t)
   }
 
@@ -167,7 +171,8 @@ struct KoaRestScreen: View {
       let leftMs = timer.pausedLeft.map { Double($0) * 1000 } ?? Double(timer.endsAt.millis - now.millis)
       let left = timer.remaining(at: now)
       let seed = Self.debugSeed ?? Int((startedAt ?? start).timeIntervalSince1970)
-      let b = Self.beat(elapsed: elapsed, left: leftMs, total: Double(timer.total), paused: timer.isPaused, seed: seed)
+      let b = Self.beat(elapsed: elapsed, left: leftMs, total: Double(timer.total), paused: timer.isPaused, seed: seed,
+        record: celebratesRecord)
       let f = Self.frame(b)
       let cues = b.scene.map { s in KoaPerformance.cues(s).filter { b.t >= $0.from && b.t < $0.to } } ?? []
       GeometryReader { geo in
@@ -247,6 +252,9 @@ struct KoaRestScreen: View {
           .scaleEffect(reduceMotion ? 1 : 1 + 0.3 * max(0, 1 - since / 220))
           .opacity(min(1, since / 120) * min(1, (big.to - big.from - since) / 160))
         if big.titleKey == .setDone, let sub = subtitle ?? justDone {
+          Text(verbatim: sub).font(.system(size: subSize, weight: .medium)).foregroundStyle(.white.opacity(0.8))
+            .multilineTextAlignment(.center)
+        } else if big.titleKey == .newRecord, let sub = record ?? justDone {
           Text(verbatim: sub).font(.system(size: subSize, weight: .medium)).foregroundStyle(.white.opacity(0.8))
             .multilineTextAlignment(.center)
         }
@@ -376,7 +384,7 @@ struct KoaRestScreen: View {
     guard frozen == nil else { return }
     let sec = Int(elapsed / 1000)
     if sec != heard.tick { heard.tick = sec; onSettle() }
-    guard heard.played != [-1] || b.scene != .restIntro else { return }   // mở lại giữa chừng: không phát lại mở đầu
+    guard heard.played != [-1] || (b.scene != .restIntro && b.scene != .restRecord) else { return }   // mở lại giữa chừng: không phát lại mở đầu
     if heard.scene != b.scene { heard.scene = b.scene; heard.played = []; heard.buzzed = [] }
     guard let s = b.scene else { return }
     for (i, snd) in KoaPerformance.sounds(s).enumerated() where snd.t <= b.t && !heard.played.contains(i) {

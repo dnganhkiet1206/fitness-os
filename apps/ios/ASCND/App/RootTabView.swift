@@ -103,7 +103,7 @@ struct RootTabView: View {
     }
     // Ăn mừng huy chương / thử thách (#527, `CelebrationHost` ở layout gốc của
     // RN): trên mọi tab, phủ cả thanh tab.
-    .overlay { CelebrationHost(queue: services.celebrations) }
+    .overlay { CelebrationHost(queue: services.celebrations, waiting: services.workoutOnScreen) }
     // Koa ló lên ở mọi tab khi xu của việc vừa xong tự về (đợt 2A).
     .overlay { KoaPeekHost(tab: selection) }
     // Link tới một màn: mở tab của nó, rồi màn ấy thành sheet. `initial`: link
@@ -112,7 +112,9 @@ struct RootTabView: View {
       guard let target = links?.take() else { return }
       selection = AppTab(target.tab)
       if let page = PerformancePage(target.tab) { performance.select(page) }
-      if case .screen(let screen) = target { linked = screen }
+      // Phòng Koa là một trang của Hôm nay, không phải sheet.
+      if target == .screen(.koaRoom) { services.koaRoomRequested = true }
+      else if case .screen(let screen) = target { linked = screen }
       if target.tab == .community { openCommunity = true }
     }
     .sheet(

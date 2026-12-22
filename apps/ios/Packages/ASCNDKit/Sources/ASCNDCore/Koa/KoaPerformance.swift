@@ -296,11 +296,12 @@ public enum KoaPerformance {
   public static let restGapMs = 4500.0
 
   /// Màn nghỉ lúc này diễn cảnh nào, ở mốc nào; `scene == nil` = đang thở đều (`t` tính từ lúc bắt đầu thở).
-  public static func restBeat(elapsed e: Double, left: Double, total: Double, paused: Bool, seed: Int = 0)
+  public static func restBeat(
+    elapsed e: Double, left: Double, total: Double, paused: Bool, seed: Int = 0, record: Bool = false)
     -> (scene: Scene?, t: Double)
   {
     if !paused, left <= restGoMs { return (.restGo, min(duration(.restGo), restGoMs - left)) }
-    if e < restIntroMs { return (.restIntro, e) }
+    if e < restIntroMs { return (record ? .restRecord : .restIntro, e) }
     let end = total * 1000 - restGoMs - 1200
     var cursor = restIntroMs + 2500
     var idleFrom = restIntroMs
@@ -332,11 +333,15 @@ public enum KoaPerformance {
               S(2420, "land"), S(2950, "tick", 0.6), S(3150, "pump", 0.7), S(3620, "pump", 0.55)],
     .restIntro: [S(0, "exhale", 0.8), S(0, "set", 0.9), S(2000, "exhale", 0.6), S(2600, "tick", 0.45), S(2750, "tick", 0.4),
                  S(2900, "tick", 0.35)],
+    .restRecord: [S(0, "exhale", 0.8), S(500, "inhale", 0.7), S(900, "record", 0.9), S(980, "sparkle", 0.7), S(2600, "tick", 0.45),
+                  S(2750, "tick", 0.4), S(2900, "tick", 0.35)],
     .restBreath: [S(200, "inhale", 0.7), S(1900, "exhale", 0.8)],
     .restWave: [S(600, "tick", 0.4), S(1300, "tick", 0.3)],
     .restFlex: [S(800, "pump", 0.6), S(1500, "tick", 0.3)],
     .restGlance: [S(2850, "tick", 0.35)],
     .restGo: [S(500, "tick", 0.55), S(1500, "tick", 0.55), S(2500, "tick", 0.55), S(3060, "pump", 0.8)],
+    .doneBrief: [S(0, "exhale", 0.8), S(700, "inhale", 0.7), S(1650, "done", 0.8), S(1750, "tick", 0.45), S(1900, "tick", 0.4),
+                 S(2050, "tick", 0.35)],
     .done: [S(0, "exhale", 0.8), S(1300, "inhale", 0.9), S(2950, "tick", 0.5), S(3550, "tick", 0.5), S(3700, "tick", 0.45),
             S(3850, "tick", 0.4), S(4850, "whoosh", 0.8), S(4860, "done"), S(4900, "sparkle", 0.7), S(5320, "land")],
   ]
@@ -420,6 +425,33 @@ public enum KoaPerformance {
                Cue(2000, 2950, title: "+2,5 kg", subtitle: "so với lần trước", haptic: .soft),
                Cue(2950, 4500, chip: "🏆 Kỷ lục Squat")],
         flashAt: 860, ringFrom: nil)
+    case .restRecord:
+      // Thở ra một hơi, chợt nhận ra: đứng thẳng, hai tay giơ chữ V, mắt sao, pháo giấy; rồi hạ tay, cười, nghỉ.
+      // Chân không rời sàn (Kiệt 07/11: "bỏ cảnh koa nhảy đi"). Dài bằng mở đầu thường nên thẻ số và đồng hồ giữ nhịp.
+      Script(
+        ms: 5200,
+        bob: T(Key(0, -6), Key(500, -8), Key(780, -9), Key(1000, 6, .out), Key(1350, 1), Key(1900, 4), Key(2400, 0), Key(2900, 3),
+               Key(3400, 0), Key(5200, 0)),
+        lean: T(Key(0, 1.2), Key(600, 1.2), Key(1000, -0.8), Key(1500, 0), Key(5200, 0)),
+        sway: T(Key(0, 0), Key(1300, 0), Key(1800, 0.5), Key(2400, -0.5), Key(3000, 0.4), Key(3500, 0), Key(5200, 0)),
+        armL: T(Key(0, -4), Key(600, -6), Key(780, -12), Key(1050, 110), Key(1250, 102.6), Key(1900, 108), Key(2500, 101),
+                Key(3300, 105.2), Key(3900, 8, .inOut), Key(5200, 4)),
+        armR: T(Key(0, 4), Key(600, 6), Key(780, 12), Key(1050, -110), Key(1250, -102.6), Key(1900, -108), Key(2500, -101),
+                Key(3300, -105.2), Key(3900, -8, .inOut), Key(5200, -4)),
+        cheer: zero,
+        ears: T(Key(0, 14), Key(600, 14), Key(1000, -7, .out), Key(1500, 0), Key(5200, 0)),
+        lookX: zero,
+        lookY: T(Key(0, 0.45), Key(600, 0.4), Key(1000, -0.3), Key(1700, 0), Key(5200, 0)),
+        turn: zero,
+        zoom: T(Key(0, 0.95), Key(780, 1.0), Key(1050, 1.08), Key(2400, 1.0), Key(5200, 1.0)),
+        focus: T(Key(0, 1), Key(5200, 1)),
+        tremble: zero,
+        faces: [(0, .gymPant), (850, .delighted), (2800, .grin), (4000, .content)],
+        cues: [Cue(0, 2600, title: "KỶ LỤC MỚI!", subtitle: "Squat 82,5 kg", haptic: .success),
+               Cue(950, 3300, effects: [.confetti]),
+               Cue(2600, 5200, stats: [KoaReaction.Stat(value: 80, unit: "kg", label: "mức tạ"),
+                                       KoaReaction.Stat(value: 5, unit: "", label: "reps")])],
+        flashAt: nil, ringFrom: nil)
     case .restIntro:
       // Như mở đầu cảnh xong buổi: đứng thở dốc, rũ hai tay cho đỡ mỏi, hít một hơi, đứng thẳng, tai dựng; thẻ số
       // của set hiện ra và ở lại suốt quãng nghỉ. Không đạo cụ (Kiệt: "koa cầm tạ kì quá"). Mặt giữ ≥ 1 s.
@@ -552,6 +584,34 @@ public enum KoaPerformance {
         tremble: zero,
         faces: [(0, .content), (500, .thinking), (2500, .happy)],
         cues: [],
+        flashAt: nil, ringFrom: nil)
+    case .doneBrief:
+      // Thở ra, đứng thẳng, tai dựng → mỉm cười, đưa hai tay khoe số của buổi. 4,6 giây, đủ đọc ba số.
+      Script(
+        ms: 4600,
+        bob: T(Key(0, -8), Key(450, -9), Key(1000, 6, .out), Key(1350, 2), Key(1600, -4), Key(1850, 5, .out), Key(2300, 0),
+               Key(4600, 0)),
+        lean: T(Key(0, 1.2), Key(600, 1.2), Key(1000, -0.6), Key(1500, 0)),
+        sway: T(Key(0, 0), Key(1800, 0), Key(2600, 0.4), Key(3500, -0.4), Key(4400, 0)),
+        armL: T(Key(0, -4), Key(600, -6), Key(1000, 8), Key(1450, 2), Key(1550, -8), Key(1830, 110), Key(2000, 102.6),
+                Key(4600, 105.2)),
+        armR: T(Key(0, 4), Key(600, 6), Key(1000, -8), Key(1450, -2), Key(1550, 8), Key(1830, -110), Key(2000, -102.6),
+                Key(4600, -105.2)),
+        cheer: zero,
+        ears: T(Key(0, 14), Key(600, 14), Key(1100, -5, .out), Key(1500, 0)),
+        lookX: zero,
+        lookY: T(Key(0, 0.45), Key(600, 0.4), Key(1100, -0.2), Key(1600, 0)),
+        turn: zero,
+        zoom: T(Key(0, 1.0), Key(1100, 1.08), Key(1600, 1.0, .inOut), Key(2200, 0.95), Key(4600, 0.95)),
+        focus: T(Key(0, 1), Key(4600, 1)),
+        tremble: zero,
+        // mắt sao để dành cho mốc lớn (`.done`)
+        faces: [(0, .gymPant), (900, .content), (1700, .grin)],
+        cues: [Cue(0, 1500, title: "XONG BUỔI!", subtitle: "Full Body A", haptic: .success),
+               Cue(1650, 4600, stats: [KoaReaction.Stat(value: 42, unit: "phút", label: "thời gian"),
+                                       KoaReaction.Stat(value: 4860, unit: "kg", label: "tổng khối lượng"),
+                                       KoaReaction.Stat(value: 18, unit: "", label: "set")], haptic: .soft),
+               Cue(1900, 4600, title: "+12 Gains", subtitle: "còn 98 tới Lifter")],
         flashAt: nil, ringFrom: nil)
     case .done:
       // Đứng thở dốc, tai cụp → hít một hơi thật sâu, đứng thẳng, tai dựng → liếc sang, quay lại nhếch mép (cận) →

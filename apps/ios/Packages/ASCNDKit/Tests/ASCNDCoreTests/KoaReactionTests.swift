@@ -291,9 +291,24 @@ extension KoaPerformanceFixTests {
 /// Kiệt 07/11: "bỏ cảnh koa nhảy đi" — màn nghỉ không còn cảnh nào Koa rời sàn.
 @Suite struct KoaRestNoJumpTests {
   @Test func koaNeverLeavesTheFloorDuringRest() {
-    for s in [KoaReaction.Scene.restIntro, .restGo] + KoaPerformance.restActivities {
+    for s in [KoaReaction.Scene.restIntro, .restRecord, .restGo] + KoaPerformance.restActivities {
       #expect(KoaPerformance.frames(s).allSatisfy { $0.air == 0 }, "\(s) có nhảy")
     }
+  }
+}
+
+/// 22/12, đề xuất 3.2: set phá kỷ lục mở màn nghỉ bằng cảnh riêng, dài đúng bằng mở đầu thường.
+@Suite struct KoaRestRecordTests {
+  @Test func recordOnlyChangesTheOpening() {
+    #expect(KoaPerformance.duration(.restRecord) == KoaPerformance.restIntroMs)
+    let open = KoaPerformance.restBeat(elapsed: 1000, left: 89_000, total: 90, paused: false, record: true)
+    #expect(open.scene == .restRecord && open.t == 1000)
+    for e in stride(from: 5200.0, to: 90_000, by: 700) {
+      let a = KoaPerformance.restBeat(elapsed: e, left: 90_000 - e, total: 90, paused: false, record: true)
+      let b = KoaPerformance.restBeat(elapsed: e, left: 90_000 - e, total: 90, paused: false)
+      #expect(a.scene == b.scene && a.t == b.t)
+    }
+    #expect(KoaPerformance.cues(.restRecord).first?.titleKey == .newRecord)
   }
 }
 
@@ -328,5 +343,34 @@ extension KoaPerformanceFixTests {
   @Test func oldNumbersMapToTheSameSound() {
     #expect((1...6).map(KoaTalk.syllable) == (1...6).map { "koa-talk-\($0)" })
     #expect([7, 8, 9, 10].map(KoaTalk.syllable) == ["koa-talk-5", "koa-talk-4", "koa-talk-3", "koa-talk-2"])
+  }
+}
+
+/// 22/12, đề xuất 3.1: cảnh xong buổi kể MỘT chuyện, chuyện lớn nhất.
+@Suite struct KoaFinishStoryTests {
+  @Test func theRarestThingWins() {
+    var f = KoaFinishStory.Facts()
+    #expect(KoaFinishStory.pick(f) == .usual)
+    f.comeback = true
+    #expect(KoaFinishStory.pick(f) == .comeback)
+    f.tierUp = true
+    #expect(KoaFinishStory.pick(f) == .tierUp)
+    f.record = true
+    #expect(KoaFinishStory.pick(f) == .record)
+    f.fullWeek = true
+    #expect(KoaFinishStory.pick(f) == .fullWeek)
+    f.first = true
+    #expect(KoaFinishStory.pick(f) == .first)
+    f.rankUp = true
+    #expect(KoaFinishStory.pick(f) == .rankUp)
+  }
+
+  @Test func onlyAnOrdinarySessionIsShort() {
+    for s in KoaFinishStory.allCases { #expect(s.scene == (s == .usual ? .doneBrief : .done)) }
+    #expect(KoaPerformance.duration(.doneBrief) < KoaPerformance.duration(.done) * 0.65)
+    let cues = KoaPerformance.cues(.doneBrief)
+    #expect(!cues.contains { $0.effects.contains(.confetti) }, "pháo giấy dành cho mốc thật")
+    let stats = cues.first { !$0.stats.isEmpty }
+    #expect((stats?.to ?? 0) - (stats?.from ?? 0) >= 2800, "đủ lâu để đọc ba số")
   }
 }

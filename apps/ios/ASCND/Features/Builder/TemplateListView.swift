@@ -33,7 +33,7 @@ struct TemplateListView: View {
         DSButton(String(localized: "wb.createNew"), style: .primary) { showsBuilder = true }
           .disabled(flow.plan == nil)
           .padding(DS.Spacing.md)
-          .background(.bar)
+          .ascndBottomBar()
       }
       // Trước mọi sheet / màn con (01/11): màn mở ra không thừa hưởng kéo để làm mới.
       .refreshable { await flow.refresh() }

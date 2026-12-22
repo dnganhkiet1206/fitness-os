@@ -228,6 +228,12 @@ public enum KoaDirector {
     /// Người xem đang chạm / kê tay lên Koa: chú ý tới họ, không tự đi chỗ khác.
     public mutating func interacted() { lastTouch = clock }
     public mutating func blink() { gaze.blinkNow() }
+    /// Look at the viewer before talking to them.
+    ///
+    /// Sắp nói thì nhìn người xem, không nói chuyện với chậu cây (22/12, đề xuất 4.3).
+    public mutating func attend() {
+      gaze.look(.user, from: (walker.x, walker.y - walker.elevation), turn: walker.pose.turn)
+    }
 
     /// Người xem chạm vào cây (04/11): lá rung, ngả ra xa phía ngón tay trước.
     /// `fromLeft`: chạm bên trái thân cây.

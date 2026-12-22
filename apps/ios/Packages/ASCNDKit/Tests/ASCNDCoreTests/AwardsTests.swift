@@ -182,9 +182,24 @@ struct AwardsBookTests {
     #expect(b.newlyGranted == ["workouts_10"])
     #expect(b.earned.keys.sorted() == ["first_workout", "workouts_10"])
     #expect(Set(s.users) == ["acct-A"])
-    // Mở lại trong cùng phiên: không xét lại.
+    // Mở lại trong cùng phiên: đã có thì không trao lại, và chỉ mừng một lần.
+    #expect(b.takeUncelebrated() == ["workouts_10"])
     await b.load()
     #expect(s.grants.count == 1)
+    #expect(b.takeUncelebrated().isEmpty && b.newlyGranted == ["workouts_10"])
+  }
+
+  /// 22/12: buổi tập xong GIỮA phiên cũng được xét, không đợi mở lại app.
+  @Test func progressMadeDuringTheSessionIsGranted() async {
+    let s = FakeSource()
+    s.raw.workoutCount = 9
+    s.earnedRows = [EarnedAward(key: "first_workout", earnedAt: nil)]
+    let b = book(s)
+    await b.load()
+    #expect(s.grants.isEmpty)
+    s.raw.workoutCount = 10
+    await b.load()
+    #expect(b.takeUncelebrated() == ["workouts_10"])
   }
 
   /// KOA-T54 (2): trao hỏng (mất mạng) thì lần mở sau trao lại; trao xong thì thôi.

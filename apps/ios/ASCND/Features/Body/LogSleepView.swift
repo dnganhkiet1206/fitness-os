@@ -434,7 +434,7 @@ struct LogSleepView: View {
     .padding(.horizontal, DS.Spacing.md)
     .padding(.top, 10)
     .padding(.bottom, 6)
-    .background(DS.Color.background.swiftUI.ignoresSafeArea(edges: .bottom))
+    .ascndBottomBar()
     .accessibilityIdentifier("sleepLog.save")
   }
 

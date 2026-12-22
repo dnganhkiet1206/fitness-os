@@ -65,6 +65,11 @@ final class AppServices {
   /// Hạng vóc dáng (Gains, 0…5) của người đang dùng — Koa của chính họ ở mọi màn
   /// mang vóc dáng ấy (#527 đợt 1: vóc dáng theo tập, không theo cấp). Hôm nay ghi.
   var koaBuild = 0
+  /// Màn tập, cảnh xong buổi hay màn tổng kết đang phủ kín app: thẻ ăn mừng và Koa ló lên nằm bên dưới,
+  /// không ai thấy, nên chờ tới khi màn này đóng (22/12, đề xuất Koa 3.3).
+  var workoutOnScreen = false
+  /// Hạng mà cảnh xong buổi vừa kể; thẻ lên hạng không kể lại.
+  var koaRankTold: Int?
   /// Lịch sử tập đã đọc cho Gains — màn kết thúc buổi tập tính trước phần cộng.
   struct GainsHistory {
     let days: [KoaGains.Day]
@@ -998,6 +1003,8 @@ final class AppServices {
 
   /// "Ghi món khác" từ thông báo: mỗi lần tăng một — `RootTabView` mở màn ghi bữa.
   var mealLogRequest = 0
+  /// Link hay widget xin mở phòng Koa; Hôm nay mở khi dữ liệu của phòng đã có, rồi hạ cờ.
+  var koaRoomRequested = false
   func requestMealLog() { mealLogRequest += 1 }
 
   /// Gains của Koa (#527 đợt 1): lịch sử tập + lịch tuần đã cache → vóc dáng.

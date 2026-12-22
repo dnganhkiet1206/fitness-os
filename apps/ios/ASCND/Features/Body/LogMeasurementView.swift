@@ -58,7 +58,7 @@ struct LogMeasurementView: View {
           }
           let all = MeasurementLog.Field.allCases
           ForEach(Array(stride(from: 0, to: all.count, by: 2)), id: \.self) { i in
-            HStack(alignment: .top, spacing: DS.Spacing.sm) {
+            AdaptiveRow(alignment: .top, spacing: DS.Spacing.sm, stackedSpacing: DS.Spacing.md) {
               field(all[i])
               if i + 1 < all.count { field(all[i + 1]) }
             }
@@ -70,7 +70,6 @@ struct LogMeasurementView: View {
           }
           DSButton(String(localized: "common.save")) { Task { await save() } }
             .disabled(!canSave)
-            .opacity(canSave ? 1 : 0.5)
         }
         .padding(DS.Spacing.lg)
       }

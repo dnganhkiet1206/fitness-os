@@ -19,6 +19,8 @@ public final class CelebrationQueue {
     /// Khoá huy chương — để vẽ ĐÚNG tấm đĩa (dáng theo miền, mốc). `nil` cho
     /// thử thách: đĩa tròn với icon của thử thách.
     public let awardKey: String?
+    /// Hạng vóc dáng Koa vừa đạt: thẻ vẽ chính Koa thay cho huy chương.
+    public let rank: Int?
   }
 
   public private(set) var items: [Item] = []
@@ -29,12 +31,12 @@ public final class CelebrationQueue {
   /// Cái đang hiện.
   public var head: Item? { items.first }
 
-  public func enqueue(title: String, description: String, icon: String, tier: String, awardKey: String? = nil) {
+  public func enqueue(title: String, description: String, icon: String, tier: String, awardKey: String? = nil, rank: Int? = nil) {
     seq += 1
     items.append(
       Item(
         id: seq, title: title, description: description, icon: icon, tier: Awards.Tier(rawValue: tier) ?? .bronze,
-        awardKey: awardKey))
+        awardKey: awardKey, rank: rank))
   }
 
   /// Đóng cái đang hiện; cái kế lên.

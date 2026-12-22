@@ -40,7 +40,7 @@ struct LogBiometricsView: View {
           if logger?.healthRow != nil { note("sleepLog.healthNote") }
           field(.hr, "bioLog.hr", placeholder: "60", unit: "bpm")
           field(.hrv, "bioLog.hrv", placeholder: "62", unit: "ms")
-          HStack(alignment: .top, spacing: DS.Spacing.sm) {
+          AdaptiveRow(alignment: .top, spacing: DS.Spacing.sm, stackedSpacing: DS.Spacing.md) {
             field(.spo2, "bioLog.spo2", placeholder: "97", unit: "%")
             field(.vo2, "bioLog.vo2", placeholder: "44", unit: "ml/kg/min")
           }
@@ -56,7 +56,6 @@ struct LogBiometricsView: View {
           }
           DSButton(String(localized: "common.save")) { requestSave() }
             .disabled(!canSave)
-            .opacity(canSave ? 1 : 0.5)
         }
         .padding(DS.Spacing.lg)
       }
@@ -123,6 +122,8 @@ struct LogBiometricsView: View {
           .accessibilityValue(Text(verbatim: err ?? ""))
         Text(verbatim: unit)
           .font(DS.TextStyle.caption)
+          .lineLimit(1)
+          .fixedSize()
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
           .accessibilityHidden(true)
       }

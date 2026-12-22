@@ -479,7 +479,7 @@ struct LogMealView: View {
     .padding(.horizontal, DS.Spacing.md)
     .padding(.top, DS.Spacing.sm)
     .padding(.bottom, DS.Spacing.xs)
-    .background(.regularMaterial)
+    .ascndBottomBar()
   }
 
   // MARK: - Tìm
