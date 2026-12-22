@@ -208,25 +208,25 @@ public struct SupabaseCoachStore: CoachStore {
   struct NothingWritten: Error {}
 
   public func createConversation(userId: String, title: String) async throws -> String {
-    let row: IdRow = try await client.from("ai_conversations")
+    let row: IdRow = try await client.table("ai_conversations")
       .insert(NewConversation(user_id: userId, title: title))
       .select("id").single().execute().value
     return row.id
   }
 
   public func saveMessage(conversationId: String, role: Coach.Role, content: String) async throws {
-    try await client.from("ai_messages")
+    try await client.table("ai_messages")
       .insert(NewMessage(conversation_id: conversationId, role: role.rawValue, content: content)).execute()
   }
 
   public func touch(conversationId: String, userId: String) async throws {
-    try await client.from("ai_conversations")
+    try await client.table("ai_conversations")
       .update(["updated_at": ISO8601DateFormatter().string(from: Date())])
       .eq("id", value: conversationId).eq("user_id", value: userId).execute()
   }
 
   public func messages(conversationId: String) async throws -> [Coach.Message] {
-    let rows: [MessageRow] = try await client.from("ai_messages")
+    let rows: [MessageRow] = try await client.table("ai_messages")
       .select("id, role, content")
       .eq("conversation_id", value: conversationId)
       .order("created_at", ascending: false)
@@ -239,7 +239,7 @@ public struct SupabaseCoachStore: CoachStore {
   }
 
   public func conversations(userId: String) async throws -> [Coach.Conversation] {
-    let rows: [ConversationRow] = try await client.from("ai_conversations")
+    let rows: [ConversationRow] = try await client.table("ai_conversations")
       .select("id, title, updated_at")
       .eq("user_id", value: userId)
       .order("updated_at", ascending: false)
@@ -249,7 +249,7 @@ public struct SupabaseCoachStore: CoachStore {
   }
 
   public func deleteConversation(id: String, userId: String) async throws {
-    let gone: [IdRow] = try await client.from("ai_conversations")
+    let gone: [IdRow] = try await client.table("ai_conversations")
       .delete().eq("id", value: id).eq("user_id", value: userId)
       .select("id").execute().value
     if gone.isEmpty { throw NothingWritten() }
@@ -267,7 +267,7 @@ public struct SupabaseCoachMemoryStore: CoachMemoryStore {
   }
 
   public func facts(userId: String) async throws -> [JSONValue] {
-    let rows: [JSONValue] = try await client.from("coach_memory")
+    let rows: [JSONValue] = try await client.table("coach_memory")
       .select("id, kind, fact, last_confirmed, source_excerpt")
       .eq("user_id", value: userId)
       .order("last_confirmed", ascending: false)
@@ -276,14 +276,14 @@ public struct SupabaseCoachMemoryStore: CoachMemoryStore {
   }
 
   public func forget(id: String, userId: String) async throws {
-    let gone: [SupabaseCoachStore.IdRow] = try await client.from("coach_memory")
+    let gone: [SupabaseCoachStore.IdRow] = try await client.table("coach_memory")
       .delete().eq("id", value: id).eq("user_id", value: userId)
       .select("id").execute().value
     if gone.isEmpty { throw SupabaseCoachStore.NothingWritten() }
   }
 
   public func forgetAll(userId: String) async throws {
-    let gone: [SupabaseCoachStore.IdRow] = try await client.from("coach_memory")
+    let gone: [SupabaseCoachStore.IdRow] = try await client.table("coach_memory")
       .delete().eq("user_id", value: userId)
       .select("id").execute().value
     if gone.isEmpty { throw SupabaseCoachStore.NothingWritten() }

@@ -20,6 +20,6 @@ public struct SupabaseMeasurementLog: MeasurementLogSource {
   /// upsert theo `(user_id, date)` — ghi lại cùng ngày là sửa. Không dựng lại
   /// `daily_logs` (bảng ấy không có trường số đo).
   static func write(_ client: SupabaseClient, row: JSONValue) async throws {
-    try await client.from("body_measurements").upsert(row, onConflict: "user_id,date").execute()
+    try await client.table("body_measurements").upsert(row, onConflict: "user_id,date").execute()
   }
 }

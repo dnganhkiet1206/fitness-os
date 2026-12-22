@@ -17,7 +17,7 @@ public struct SupabaseOnboardingStatus: OnboardingStatusSource {
   }
 
   public func onboardingCompleted(userId: String) async throws -> Bool? {
-    let rows: [Row] = try await client.from("profiles")
+    let rows: [Row] = try await client.table("profiles")
       .select("onboarding_completed")
       .eq("user_id", value: userId)
       .limit(1)
@@ -44,7 +44,7 @@ public struct SupabaseOnboardingWriter: OnboardingWriter {
       throw OnboardingFailure.server(code: "wrong-user")
     }
     do {
-      try await client.from("profiles").upsert(row, onConflict: "user_id").execute()
+      try await client.table("profiles").upsert(row, onConflict: "user_id").execute()
     } catch {
       if NetworkFailure.isOffline(error) { throw OnboardingFailure.offline }
       throw OnboardingFailure.server(code: (error as? PostgrestError)?.code)
@@ -65,7 +65,7 @@ public struct SupabaseProfileSource: ProfileSource {
   }
 
   public func profile(userId: String) async throws -> JSONValue? {
-    let rows: [JSONValue] = try await client.from("profiles")
+    let rows: [JSONValue] = try await client.table("profiles")
       .select(
         "user_id, name, dob, sex, activity_level, training_level, dietary_preference, height_cm, weight_kg, goal, "
           + "tdee_target_kcal, macro_protein_g, macro_carbs_g, macro_fat_g, macro_fiber_g, water_target_ml, "
@@ -96,7 +96,7 @@ public struct SupabaseProfileWriter: ProfileWriter {
   public func update(userId: String, row: JSONValue) async throws {
     let touched: [Touched]
     do {
-      touched = try await client.from("profiles")
+      touched = try await client.table("profiles")
         .update(row)
         .eq("user_id", value: userId)
         .select("user_id")

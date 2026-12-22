@@ -20,7 +20,7 @@ public struct SupabaseExerciseSource: ExerciseSource {
   /// thì ném — thà báo lỗi còn hơn lưu một thư viện thiếu.
   public func exercises(userId: String) async throws -> [LibraryExercise] {
     let rows: [Row] = try await Self.allPages { from, to in
-      try await client.from("exercises")
+      try await client.table("exercises")
         .select("id, user_id, name, muscle_group, equipment, exercise_kind, name_vi, name_en, name_es, search_text")
         .or("user_id.is.null,user_id.eq.\(userId)")
         .order("muscle_group")

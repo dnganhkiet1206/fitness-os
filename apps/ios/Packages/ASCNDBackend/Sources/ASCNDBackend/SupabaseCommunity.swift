@@ -29,7 +29,7 @@ public struct SupabaseCommunity: CommunityFeedRemote, CommunityProfileRemote, Co
   }
 
   public func followees(me: String) async throws -> [String] {
-    let rows: [FolloweeDTO] = try await client.from("community_follows")
+    let rows: [FolloweeDTO] = try await client.table("community_follows")
       .select("followee_id")
       .eq("follower_id", value: me)
       .execute().value
@@ -37,7 +37,7 @@ public struct SupabaseCommunity: CommunityFeedRemote, CommunityProfileRemote, Co
   }
 
   public func settings(me: String) async throws -> JSONValue? {
-    let rows: [JSONValue] = try await client.from("community_settings")
+    let rows: [JSONValue] = try await client.table("community_settings")
       .select("discover_kinds")
       .eq("user_id", value: me)
       .limit(1)
@@ -47,7 +47,7 @@ public struct SupabaseCommunity: CommunityFeedRemote, CommunityProfileRemote, Co
 
   public func posts(_ q: CommunityPostQuery) async throws -> [JSONValue] {
     let useful = q.usefulSince != nil
-    var f = client.from("community_posts")
+    var f = client.table("community_posts")
       .select(useful ? "\(CommunityFeed.postColumns), try_count" : CommunityFeed.postColumns)
     if let authors = q.authors { f = f.in("author_id", values: authors) }
     if let kinds = q.kinds { f = f.in("kind", values: kinds) }
@@ -65,7 +65,7 @@ public struct SupabaseCommunity: CommunityFeedRemote, CommunityProfileRemote, Co
 
   public func profiles(ids: [String]) async throws -> [JSONValue] {
     guard !ids.isEmpty else { return [] }
-    return try await client.from("community_profiles")
+    return try await client.table("community_profiles")
       .select(CommunityFeed.profileColumns)
       .in("user_id", values: ids)
       .execute().value
@@ -73,7 +73,7 @@ public struct SupabaseCommunity: CommunityFeedRemote, CommunityProfileRemote, Co
 
   public func likedPostIds(me: String, postIds: [String]) async throws -> [String] {
     guard !postIds.isEmpty else { return [] }
-    let rows: [PostIdDTO] = try await client.from("community_likes")
+    let rows: [PostIdDTO] = try await client.table("community_likes")
       .select("post_id")
       .eq("user_id", value: me)
       .in("post_id", values: postIds)
@@ -83,7 +83,7 @@ public struct SupabaseCommunity: CommunityFeedRemote, CommunityProfileRemote, Co
 
   public func savedPostIds(me: String, postIds: [String]) async throws -> [String] {
     guard !postIds.isEmpty else { return [] }
-    let rows: [PostIdDTO] = try await client.from("community_saves")
+    let rows: [PostIdDTO] = try await client.table("community_saves")
       .select("post_id")
       .eq("user_id", value: me)
       .in("post_id", values: postIds)
@@ -94,14 +94,14 @@ public struct SupabaseCommunity: CommunityFeedRemote, CommunityProfileRemote, Co
   /// Kể cả ảnh đã tắt: bài đăng trước khi ảnh bị tắt vẫn phải vẽ được.
   public func art(ids: [String]) async throws -> [JSONValue] {
     guard !ids.isEmpty else { return [] }
-    return try await client.from("community_art")
+    return try await client.table("community_art")
       .select(CommunityFeed.artColumns)
       .in("id", values: ids)
       .execute().value
   }
 
   public func restriction(me: String, nowISO: String) async throws -> JSONValue? {
-    let rows: [JSONValue] = try await client.from("community_restrictions")
+    let rows: [JSONValue] = try await client.table("community_restrictions")
       .select("until, reason")
       .eq("user_id", value: me)
       .gt("until", value: nowISO)
@@ -111,7 +111,7 @@ public struct SupabaseCommunity: CommunityFeedRemote, CommunityProfileRemote, Co
   }
 
   public func myProfile(me: String) async throws -> JSONValue? {
-    let rows: [JSONValue] = try await client.from("community_profiles")
+    let rows: [JSONValue] = try await client.table("community_profiles")
       .select(CommunityFeed.profileColumns)
       .eq("user_id", value: me)
       .limit(1)
@@ -121,9 +121,9 @@ public struct SupabaseCommunity: CommunityFeedRemote, CommunityProfileRemote, Co
 
   /// `useUnlockStats`: `count: 'exact', head: true` trên buổi tập và món ăn.
   public func unlockStats(me: String) async throws -> CommunityMascots.Stats {
-    async let w = client.from("workout_sessions").select("id", head: true, count: .exact).eq("user_id", value: me)
+    async let w = client.table("workout_sessions").select("id", head: true, count: .exact).eq("user_id", value: me)
       .execute()
-    async let m = client.from("meal_entries").select("id", head: true, count: .exact).eq("user_id", value: me)
+    async let m = client.table("meal_entries").select("id", head: true, count: .exact).eq("user_id", value: me)
       .execute()
     let (ws, ms) = try await (w, m)
     return CommunityMascots.Stats(workouts: ws.count ?? 0, meals: ms.count ?? 0)
@@ -132,7 +132,7 @@ public struct SupabaseCommunity: CommunityFeedRemote, CommunityProfileRemote, Co
   /// `useSaveCommunityProfile`: upsert theo `user_id`; 23505 = tên đã có người.
   public func saveProfile(_ row: JSONValue) async throws {
     do {
-      _ = try await client.from("community_profiles")
+      _ = try await client.table("community_profiles")
         .upsert(row, onConflict: "user_id")
         .select("user_id")
         .single()
@@ -157,7 +157,7 @@ public struct SupabaseCommunity: CommunityFeedRemote, CommunityProfileRemote, Co
 
   /// `useCommunityPost`: `.eq('id').maybeSingle()`.
   public func post(id: String) async throws -> JSONValue? {
-    let rows: [JSONValue] = try await client.from("community_posts")
+    let rows: [JSONValue] = try await client.table("community_posts")
       .select(CommunityFeed.postColumns)
       .eq("id", value: id)
       .limit(1)
@@ -167,7 +167,7 @@ public struct SupabaseCommunity: CommunityFeedRemote, CommunityProfileRemote, Co
 
   /// `useComments`: 50 câu mới nhất cũ hơn con trỏ, `(created_at, id)` giảm dần.
   public func comments(postId: String, olderThan: String?, limit: Int) async throws -> [JSONValue] {
-    var q = client.from("community_comments")
+    var q = client.table("community_comments")
       .select(CommentThread.commentColumns)
       .eq("post_id", value: postId)
     if let olderThan { q = q.or(olderThan) }
@@ -178,7 +178,7 @@ public struct SupabaseCommunity: CommunityFeedRemote, CommunityProfileRemote, Co
   /// Gốc của trả lời mồ côi — RLS vẫn áp (gốc ẩn / bị chặn thì không về).
   public func comments(ids: [String]) async throws -> [JSONValue] {
     guard !ids.isEmpty else { return [] }
-    return try await client.from("community_comments")
+    return try await client.table("community_comments")
       .select(CommentThread.commentColumns)
       .in("id", values: ids)
       .execute().value
@@ -186,7 +186,7 @@ public struct SupabaseCommunity: CommunityFeedRemote, CommunityProfileRemote, Co
 
   public func commentMentions(commentIds: [String]) async throws -> [JSONValue] {
     guard !commentIds.isEmpty else { return [] }
-    return try await client.from("community_comment_mentions")
+    return try await client.table("community_comment_mentions")
       .select("comment_id, user_id")
       .in("comment_id", values: commentIds)
       .execute().value
@@ -194,7 +194,7 @@ public struct SupabaseCommunity: CommunityFeedRemote, CommunityProfileRemote, Co
 
   /// `useMutedUsers`: dòng của chính mình còn hạn.
   public func mutedIds(me: String, nowISO: String) async throws -> [String] {
-    let rows: [MutedDTO] = try await client.from("community_mutes")
+    let rows: [MutedDTO] = try await client.table("community_mutes")
       .select("muted_id")
       .eq("user_id", value: me)
       .gt("until", value: nowISO)
@@ -210,7 +210,7 @@ public struct SupabaseCommunity: CommunityFeedRemote, CommunityProfileRemote, Co
       "parent_id": parentId.map(JSONValue.string) ?? .null,
     ])
     do {
-      let _: [InsertedDTO] = try await client.from("community_comments")
+      let _: [InsertedDTO] = try await client.table("community_comments")
         .insert(row)
         .select("id")
         .execute().value
@@ -247,7 +247,7 @@ public struct SupabaseCommunity: CommunityFeedRemote, CommunityProfileRemote, Co
   public func deleteComment(id: String) async throws {
     let gone: [InsertedDTO]
     do {
-      gone = try await client.from("community_comments")
+      gone = try await client.table("community_comments")
         .delete().eq("id", value: id)
         .select("id").execute().value
     } catch {
@@ -263,7 +263,7 @@ public struct SupabaseCommunity: CommunityFeedRemote, CommunityProfileRemote, Co
       "reported_user_id": .null, "reason": .string(reason.rawValue),
     ])
     do {
-      try await client.from("community_reports").insert(row).execute()
+      try await client.table("community_reports").insert(row).execute()
     } catch {
       if (error as? PostgrestError)?.code == "23505" { return }
       throw Self.moderationFailure(error)
@@ -314,7 +314,7 @@ public struct SupabaseCommunity: CommunityFeedRemote, CommunityProfileRemote, Co
 
   /// `useCommunityUser`: hồ sơ (`maybeSingle`).
   public func userProfile(id: String) async throws -> JSONValue? {
-    let rows: [JSONValue] = try await client.from("community_profiles")
+    let rows: [JSONValue] = try await client.table("community_profiles")
       .select(CommunityFeed.profileColumns)
       .eq("user_id", value: id)
       .limit(1)
@@ -324,16 +324,16 @@ public struct SupabaseCommunity: CommunityFeedRemote, CommunityProfileRemote, Co
 
   /// Hai `count: 'exact', head: true` của `useCommunityUser`.
   public func followCounts(userId: String) async throws -> (followers: Int, following: Int) {
-    async let a = client.from("community_follows").select("follower_id", head: true, count: .exact)
+    async let a = client.table("community_follows").select("follower_id", head: true, count: .exact)
       .eq("followee_id", value: userId).execute()
-    async let b = client.from("community_follows").select("followee_id", head: true, count: .exact)
+    async let b = client.table("community_follows").select("followee_id", head: true, count: .exact)
       .eq("follower_id", value: userId).execute()
     let (x, y) = try await (a, b)
     return (x.count ?? 0, y.count ?? 0)
   }
 
   public func iFollow(me: String, userId: String) async throws -> Bool {
-    let rows: [FolloweeDTO2] = try await client.from("community_follows")
+    let rows: [FolloweeDTO2] = try await client.table("community_follows")
       .select("followee_id")
       .eq("follower_id", value: me)
       .eq("followee_id", value: userId)
@@ -343,7 +343,7 @@ public struct SupabaseCommunity: CommunityFeedRemote, CommunityProfileRemote, Co
 
   /// `useCommunityUserKinds`: `select('kind').limit(500)`.
   public func userKinds(userId: String) async throws -> [String] {
-    let rows: [KindDTO] = try await client.from("community_posts")
+    let rows: [KindDTO] = try await client.table("community_posts")
       .select("kind")
       .eq("author_id", value: userId)
       .limit(500)
@@ -365,7 +365,7 @@ public struct SupabaseCommunity: CommunityFeedRemote, CommunityProfileRemote, Co
 
   /// `useMutedUsers` (phần hàng): còn hạn, hạn gần nhất trước.
   public func mutes(me: String, nowISO: String) async throws -> [JSONValue] {
-    try await client.from("community_mutes")
+    try await client.table("community_mutes")
       .select("muted_id, until")
       .eq("user_id", value: me)
       .gt("until", value: nowISO)
@@ -375,7 +375,7 @@ public struct SupabaseCommunity: CommunityFeedRemote, CommunityProfileRemote, Co
 
   /// `useProgressJourney`: 100 bài Tiến trình mới nhất.
   public func journeyPosts(userId: String) async throws -> [JSONValue] {
-    try await client.from("community_posts")
+    try await client.table("community_posts")
       .select("id, created_at, payload")
       .eq("author_id", value: userId)
       .eq("kind", value: "progress")
@@ -390,14 +390,14 @@ public struct SupabaseCommunity: CommunityFeedRemote, CommunityProfileRemote, Co
     do {
       if on {
         do {
-          try await client.from("community_follows")
+          try await client.table("community_follows")
             .insert(JSONValue.object(["follower_id": .string(me), "followee_id": .string(userId)])).execute()
         } catch {
           if (error as? PostgrestError)?.code == "23505" { return }
           throw error
         }
       } else {
-        let gone: [FolloweeDTO2] = try await client.from("community_follows")
+        let gone: [FolloweeDTO2] = try await client.table("community_follows")
           .delete().eq("follower_id", value: me).eq("followee_id", value: userId)
           .select("followee_id").execute().value
         if gone.isEmpty { throw CommunityModerationFailure.nothingWritten }
@@ -415,17 +415,17 @@ public struct SupabaseCommunity: CommunityFeedRemote, CommunityProfileRemote, Co
     let row = JSONValue.object(["muted_id": .string(userId)])
     do {
       do {
-        try await client.from("community_mutes").insert(row).execute()
+        try await client.table("community_mutes").insert(row).execute()
         return
       } catch {
         guard (error as? PostgrestError)?.code == "23505" else { throw error }
       }
-      let gone: [MutedIdDTO] = try await client.from("community_mutes")
+      let gone: [MutedIdDTO] = try await client.table("community_mutes")
         .delete().eq("user_id", value: me).eq("muted_id", value: userId)
         .select("muted_id").execute().value
       if gone.isEmpty { throw CommunityModerationFailure.nothingWritten }
       do {
-        try await client.from("community_mutes").insert(row).execute()
+        try await client.table("community_mutes").insert(row).execute()
       } catch {
         if (error as? PostgrestError)?.code == "23505" { return }
         throw error
@@ -441,7 +441,7 @@ public struct SupabaseCommunity: CommunityFeedRemote, CommunityProfileRemote, Co
   public func unmute(me: String, userId: String) async throws {
     let gone: [MutedIdDTO]
     do {
-      gone = try await client.from("community_mutes")
+      gone = try await client.table("community_mutes")
         .delete().eq("user_id", value: me).eq("muted_id", value: userId)
         .select("muted_id").execute().value
     } catch {
@@ -453,7 +453,7 @@ public struct SupabaseCommunity: CommunityFeedRemote, CommunityProfileRemote, Co
   /// `useBlock`: 23505 = đã chặn — kết quả người ta muốn.
   public func block(me: String, userId: String) async throws {
     do {
-      try await client.from("community_blocks")
+      try await client.table("community_blocks")
         .insert(JSONValue.object(["blocker_id": .string(me), "blocked_id": .string(userId)])).execute()
     } catch {
       if (error as? PostgrestError)?.code == "23505" { return }
@@ -468,7 +468,7 @@ public struct SupabaseCommunity: CommunityFeedRemote, CommunityProfileRemote, Co
       "reported_user_id": .string(userId), "reason": .string(reason.rawValue),
     ])
     do {
-      try await client.from("community_reports").insert(row).execute()
+      try await client.table("community_reports").insert(row).execute()
     } catch {
       if (error as? PostgrestError)?.code == "23505" { return }
       throw Self.moderationFailure(error)
@@ -493,14 +493,14 @@ public struct SupabaseCommunity: CommunityFeedRemote, CommunityProfileRemote, Co
     do {
       if on {
         do {
-          try await client.from(table)
+          try await client.table(table)
             .insert(JSONValue.object(["post_id": .string(postId), "user_id": .string(me)])).execute()
         } catch {
           if (error as? PostgrestError)?.code == "23505" { return }
           throw error
         }
       } else {
-        let _: [PostIdDTO] = try await client.from(table)
+        let _: [PostIdDTO] = try await client.table(table)
           .delete().eq("post_id", value: postId).eq("user_id", value: me)
           .select("post_id").execute().value
       }
@@ -512,7 +512,7 @@ public struct SupabaseCommunity: CommunityFeedRemote, CommunityProfileRemote, Co
   /// `useHidePost`: ẩn riêng (23505 = đã ẩn).
   public func hidePost(postId: String) async throws {
     do {
-      try await client.from("community_post_hides").insert(JSONValue.object(["post_id": .string(postId)])).execute()
+      try await client.table("community_post_hides").insert(JSONValue.object(["post_id": .string(postId)])).execute()
     } catch {
       if (error as? PostgrestError)?.code == "23505" { return }
       throw Self.moderationFailure(error)
@@ -526,7 +526,7 @@ public struct SupabaseCommunity: CommunityFeedRemote, CommunityProfileRemote, Co
       "reported_user_id": .null, "reason": .string(reason.rawValue),
     ])
     do {
-      try await client.from("community_reports").insert(row).execute()
+      try await client.table("community_reports").insert(row).execute()
     } catch {
       if (error as? PostgrestError)?.code == "23505" { return }
       throw Self.moderationFailure(error)
@@ -537,7 +537,7 @@ public struct SupabaseCommunity: CommunityFeedRemote, CommunityProfileRemote, Co
   public func deletePost(me: String, postId: String) async throws {
     let gone: [IdOnly]
     do {
-      gone = try await client.from("community_posts")
+      gone = try await client.table("community_posts")
         .delete().eq("id", value: postId).eq("author_id", value: me)
         .select("id").execute().value
     } catch {
@@ -560,7 +560,7 @@ public struct SupabaseCommunity: CommunityFeedRemote, CommunityProfileRemote, Co
 
   /// `useSavedPosts`: dòng lưu của mình, mới → cũ theo `(created_at, post_id)`.
   public func saves(me: String, olderThan: String?, limit: Int) async throws -> [JSONValue] {
-    var f = client.from("community_saves").select("post_id, created_at").eq("user_id", value: me)
+    var f = client.table("community_saves").select("post_id, created_at").eq("user_id", value: me)
     if let olderThan { f = f.or(olderThan) }
     return try await f.order("created_at", ascending: false).order("post_id", ascending: false)
       .limit(limit).execute().value
@@ -568,7 +568,7 @@ public struct SupabaseCommunity: CommunityFeedRemote, CommunityProfileRemote, Co
 
   public func posts(ids: [String]) async throws -> [JSONValue] {
     guard !ids.isEmpty else { return [] }
-    return try await client.from("community_posts").select(CommunityFeed.postColumns).in("id", values: ids)
+    return try await client.table("community_posts").select(CommunityFeed.postColumns).in("id", values: ids)
       .execute().value
   }
 
@@ -606,7 +606,7 @@ public struct SupabaseCommunity: CommunityFeedRemote, CommunityProfileRemote, Co
   // MARK: - Hộp thư (#527, lát 9)
 
   public func notifications(me: String, limit: Int) async throws -> [JSONValue] {
-    try await client.from("community_notifications")
+    try await client.table("community_notifications")
       .select("id, actor_id, kind, post_id, challenge_id, milestone, payload, created_at, read_at")
       .eq("user_id", value: me)
       .order("created_at", ascending: false)
@@ -624,7 +624,7 @@ public struct SupabaseCommunity: CommunityFeedRemote, CommunityProfileRemote, Co
 
   public func challenges(ids: [String]) async throws -> [JSONValue] {
     guard !ids.isEmpty else { return [] }
-    return try await client.from("community_challenges")
+    return try await client.table("community_challenges")
       .select("id, title, title_en, description, description_en")
       .in("id", values: ids)
       .execute().value
@@ -641,7 +641,7 @@ public struct SupabaseCommunity: CommunityFeedRemote, CommunityProfileRemote, Co
   }
 
   public func privacySettings(me: String) async throws -> JSONValue? {
-    let rows: [JSONValue] = try await client.from("community_settings")
+    let rows: [JSONValue] = try await client.table("community_settings")
       .select(CommunityPrivacy.columns)
       .eq("user_id", value: me)
       .limit(1)
@@ -654,14 +654,14 @@ public struct SupabaseCommunity: CommunityFeedRemote, CommunityProfileRemote, Co
     row["user_id"] = .string(me)
     row["updated_at"] = .string(ISO8601DateFormatter().string(from: Date()))
     do {
-      try await client.from("community_settings").upsert(JSONValue.object(row), onConflict: "user_id").execute()
+      try await client.table("community_settings").upsert(JSONValue.object(row), onConflict: "user_id").execute()
     } catch {
       throw Self.moderationFailure(error)
     }
   }
 
   public func blocks(me: String) async throws -> [JSONValue] {
-    try await client.from("community_blocks")
+    try await client.table("community_blocks")
       .select("blocked_id, created_at")
       .eq("blocker_id", value: me)
       .order("created_at", ascending: false)
@@ -672,7 +672,7 @@ public struct SupabaseCommunity: CommunityFeedRemote, CommunityProfileRemote, Co
   public func unblock(me: String, userId: String) async throws {
     let gone: [BlockedIdDTO]
     do {
-      gone = try await client.from("community_blocks")
+      gone = try await client.table("community_blocks")
         .delete().eq("blocker_id", value: me).eq("blocked_id", value: userId)
         .select("blocked_id").execute().value
     } catch {
@@ -684,7 +684,7 @@ public struct SupabaseCommunity: CommunityFeedRemote, CommunityProfileRemote, Co
   /// `useDeleteAllMyPosts`: số bài đã xoá (0 là câu trả lời đúng).
   public func deleteAllPosts(me: String) async throws -> Int {
     do {
-      let gone: [IdOnly] = try await client.from("community_posts")
+      let gone: [IdOnly] = try await client.table("community_posts")
         .delete().eq("author_id", value: me)
         .select("id").execute().value
       return gone.count
@@ -728,7 +728,7 @@ public struct SupabaseCommunity: CommunityFeedRemote, CommunityProfileRemote, Co
   }
 
   public func artLibrary() async throws -> [JSONValue] {
-    try await client.from("community_art")
+    try await client.table("community_art")
       .select(CommunityFeed.artColumns)
       .eq("active", value: true)
       .order("sort")
@@ -737,7 +737,7 @@ public struct SupabaseCommunity: CommunityFeedRemote, CommunityProfileRemote, Co
   }
 
   public func sharedSessionIds(me: String) async throws -> [String] {
-    let rows: [SourceIdDTO] = try await client.from("community_posts")
+    let rows: [SourceIdDTO] = try await client.table("community_posts")
       .select("source_id")
       .eq("author_id", value: me)
       .not("source_id", operator: .is, value: "null")
@@ -846,7 +846,7 @@ public struct SupabaseCommunity: CommunityFeedRemote, CommunityProfileRemote, Co
 
   /// `useShareableMeals`: bữa của mình trong cửa sổ, mới trước.
   public func mealEntries(me: String, sinceISO: String) async throws -> [JSONValue] {
-    try await client.from("meal_entries")
+    try await client.table("meal_entries")
       .select("id, user_id, date_time, meal_type")
       .eq("user_id", value: me)
       .gte("date_time", value: sinceISO)
@@ -856,7 +856,7 @@ public struct SupabaseCommunity: CommunityFeedRemote, CommunityProfileRemote, Co
 
   public func mealItems(entryIds: [String]) async throws -> [JSONValue] {
     guard !entryIds.isEmpty else { return [] }
-    return try await client.from("meal_entry_items")
+    return try await client.table("meal_entry_items")
       .select("id, meal_entry_id, food_item_id, food_name, servings, kcal, protein_g, carbs_g, fat_g, created_at")
       .in("meal_entry_id", values: entryIds)
       .execute().value
@@ -864,7 +864,7 @@ public struct SupabaseCommunity: CommunityFeedRemote, CommunityProfileRemote, Co
 
   public func foodServings(ids: [String]) async throws -> [JSONValue] {
     guard !ids.isEmpty else { return [] }
-    return try await client.from("food_items").select("id, serving_g").in("id", values: ids).execute().value
+    return try await client.table("food_items").select("id, serving_g").in("id", values: ids).execute().value
   }
 
   /// `useShareRecipe`: chỉ ID bữa và phần chữ đi lên.
@@ -925,7 +925,7 @@ public struct SupabaseCommunity: CommunityFeedRemote, CommunityProfileRemote, Co
   /// `useRecordTry`: một lượt "Thử workout"; 23505 = đã ghi rồi.
   public func recordTry(postId: String, userId: String) async throws {
     do {
-      try await client.from("community_post_tries")
+      try await client.table("community_post_tries")
         .insert(JSONValue.object(["post_id": .string(postId), "user_id": .string(userId)])).execute()
     } catch {
       if (error as? PostgrestError)?.code == "23505" { return }
@@ -936,7 +936,7 @@ public struct SupabaseCommunity: CommunityFeedRemote, CommunityProfileRemote, Co
   public func setChallengeMembership(me: String, challengeId: String, join: Bool, offsetMinutes: Int) async throws {
     if join {
       do {
-        try await client.from("community_challenge_members")
+        try await client.table("community_challenge_members")
           .insert(
             JSONValue.object([
               "challenge_id": .string(challengeId), "user_id": .string(me), "offset_min": .number(Double(offsetMinutes)),
@@ -950,7 +950,7 @@ public struct SupabaseCommunity: CommunityFeedRemote, CommunityProfileRemote, Co
     }
     let gone: [ChallengeIdDTO]
     do {
-      gone = try await client.from("community_challenge_members")
+      gone = try await client.table("community_challenge_members")
         .delete().eq("challenge_id", value: challengeId).eq("user_id", value: me)
         .select("challenge_id").execute().value
     } catch {

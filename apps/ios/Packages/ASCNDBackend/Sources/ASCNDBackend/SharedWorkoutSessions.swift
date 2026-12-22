@@ -126,7 +126,7 @@ extension SharedWorkoutSessions {
   /// Lượt đọc thật trên Supabase: hợp các cột, của người, từ `since`, mới trước.
   static func supabase(client: SupabaseClient) -> SharedWorkoutSessions {
     SharedWorkoutSessions(fetch: { userId, since in
-      let rows: [JSONValue] = try await client.from("workout_sessions")
+      let rows: [JSONValue] = try await client.table("workout_sessions")
         .select(SharedWorkoutSessions.columns)
         .eq("user_id", value: userId)
         .gte("date_time", value: WorkoutSessionRecord.iso8601(since))

@@ -23,7 +23,7 @@ public struct SupabasePerformanceSource: PerformanceSource {
   /// `useWeightHistory(days)` (`use-fitness-data.ts:884`): `weight_logs`
   /// (`date`, `weight_kg`) của mình, từ ngày `since`, cũ trước (#417).
   public func weighIns(userId: String, since: LocalDate) async throws -> [WeighIn] {
-    let rows: [WeightRow] = try await client.from("weight_logs")
+    let rows: [WeightRow] = try await client.table("weight_logs")
       .select("date, weight_kg")
       .eq("user_id", value: userId)
       .gte("date", value: since.description)

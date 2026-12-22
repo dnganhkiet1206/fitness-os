@@ -268,6 +268,7 @@
           "icon": def.icon, "tier": def.tier.rawValue, "earned_at": created,
         ]
       }
+      if UITestMode.newAccount { t = t.filter { ["profiles", "exercises", "food_items"].contains($0.key) } }
       return t.mapValues { $0.map(normalize) }
     }
 

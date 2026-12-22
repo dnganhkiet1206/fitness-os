@@ -23,7 +23,7 @@ public struct SupabaseRowStore: RowStore {
 
   public func select(_ q: RowQuery) async throws(RowStoreError) -> [JSONValue] {
     do {
-      var filtered = client.from(q.table).select(q.columns)
+      var filtered = client.table(q.table).select(q.columns)
       for f in q.filters { filtered = Self.apply(f, filtered) }
       var t: PostgrestTransformBuilder = filtered
       if let o = q.order { t = t.order(o.column, ascending: o.ascending) }
@@ -48,7 +48,7 @@ public struct SupabaseRowStore: RowStore {
 
   public func insert(_ table: String, _ row: [String: JSONValue]) async throws(RowStoreError) {
     do {
-      try await client.from(table).insert(row).execute()
+      try await client.table(table).insert(row).execute()
       await wrote(table)
     } catch {
       throw Self.wrap(error)
@@ -59,7 +59,7 @@ public struct SupabaseRowStore: RowStore {
     _ table: String, _ row: [String: JSONValue], where filters: [RowQuery.Filter]
   ) async throws(RowStoreError) -> Int {
     do {
-      var q = try client.from(table).update(row)
+      var q = try client.table(table).update(row)
       for f in filters { q = Self.apply(f, q) }
       let touched: [JSONValue] = try await q.select("id").execute().value
       await wrote(table)
@@ -71,7 +71,7 @@ public struct SupabaseRowStore: RowStore {
 
   public func upsert(_ table: String, _ rows: [[String: JSONValue]], onConflict: String) async throws(RowStoreError) {
     do {
-      try await client.from(table).upsert(rows, onConflict: onConflict).execute()
+      try await client.table(table).upsert(rows, onConflict: onConflict).execute()
       await wrote(table)
     } catch {
       throw Self.wrap(error)
@@ -82,7 +82,7 @@ public struct SupabaseRowStore: RowStore {
     // Không có điều kiện nào thì không bao giờ gửi: PostgREST sẽ xoá cả bảng của người dùng.
     guard !filters.isEmpty else { throw RowStoreError(code: nil, message: "delete cần điều kiện") }
     do {
-      try await filters.reduce(client.from(table).delete()) { Self.apply($1, $0) }.execute()
+      try await filters.reduce(client.table(table).delete()) { Self.apply($1, $0) }.execute()
       await wrote(table)
     } catch {
       throw Self.wrap(error)

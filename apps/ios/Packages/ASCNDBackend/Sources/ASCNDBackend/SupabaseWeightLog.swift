@@ -15,7 +15,7 @@ public struct SupabaseWeightLog: WeightLogSource {
   }
 
   public func weight(userId: String, date: LocalDate) async throws -> Double? {
-    let rows: [JSONValue] = try await client.from("weight_logs")
+    let rows: [JSONValue] = try await client.table("weight_logs")
       .select("weight_kg")
       .eq("user_id", value: userId)
       .eq("date", value: date.description)
@@ -25,7 +25,7 @@ public struct SupabaseWeightLog: WeightLogSource {
   }
 
   public func latestDate(userId: String) async throws -> LocalDate? {
-    let rows: [JSONValue] = try await client.from("weight_logs")
+    let rows: [JSONValue] = try await client.table("weight_logs")
       .select("date")
       .eq("user_id", value: userId)
       .order("date", ascending: false)
@@ -45,7 +45,7 @@ public struct SupabaseWeightLog: WeightLogSource {
   /// lại lượt theo hồ sơ. Cuộc đua (cân mới hơn chen giữa) cần cột
   /// `weight_as_of` = migration, NGOÀI phạm vi.
   static func write(_ client: SupabaseClient, row: JSONValue, userId: String) async throws {
-    try await client.from("weight_logs").upsert(row, onConflict: "user_id,date").execute()
+    try await client.table("weight_logs").upsert(row, onConflict: "user_id,date").execute()
     guard let kg = row["weight_kg"]?.doubleValue, let date = row["date"]?.stringValue else { return }
     try await syncProfileWeight(client, userId: userId, kg: kg, date: date)
   }
@@ -57,7 +57,7 @@ public struct SupabaseWeightLog: WeightLogSource {
   static func syncProfileWeight(_ client: SupabaseClient, userId: String, kg: Double, date: String) async throws {
     guard WeightLog.plausible(kg) else { return }
     guard
-      let newer: [JSONValue] = try? await client.from("weight_logs")
+      let newer: [JSONValue] = try? await client.table("weight_logs")
         .select("date")
         .eq("user_id", value: userId)
         .gt("date", value: date)
@@ -65,7 +65,7 @@ public struct SupabaseWeightLog: WeightLogSource {
         .execute().value
     else { return }
     guard newer.isEmpty else { return }
-    try await client.from("profiles")
+    try await client.table("profiles")
       .update(["weight_kg": kg])
       .eq("user_id", value: userId)
       .execute()

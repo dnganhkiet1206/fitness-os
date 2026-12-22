@@ -42643,7 +42643,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Thêm Supplement"
+            "value": "Thêm thực phẩm bổ sung"
           }
         },
         "es": {
@@ -42919,7 +42919,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chưa có supplement nào"
+            "value": "Chưa có thực phẩm bổ sung nào"
           }
         },
         "es": {
@@ -43189,19 +43189,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Same as your last weigh-in"
+            "value": "Same as your last weight"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Igual que tu último pesaje"
+            "value": "Igual que tu último peso"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bằng lần cân gần nhất"
+            "value": "Bằng số cân gần nhất"
           }
         }
       }
@@ -43212,19 +43212,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ %2$@ vs your last weigh-in"
+            "value": "%1$@ %2$@ vs your last weight"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ %2$@ frente a tu último pesaje"
+            "value": "%1$@ %2$@ frente a tu último peso"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ %2$@ so với lần cân gần nhất"
+            "value": "%1$@ %2$@ so với số cân gần nhất"
           }
         }
       }

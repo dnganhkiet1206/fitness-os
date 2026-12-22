@@ -144,7 +144,7 @@ public struct SupabaseRemoteWriter: RemoteWriter {
         // xoá bài (#421): xoá
         // hàng — idempotent, xoá hàng đã mất không phải lỗi. Lọc cả `user_id`
         // như baseline, RLS cũng chặn.
-        try await client.from(table)
+        try await client.table(table)
           .delete()
           .eq("id", value: entry.payload["id"]?.stringValue ?? "")
           .eq("user_id", value: entry.userId)
@@ -153,14 +153,14 @@ public struct SupabaseRemoteWriter: RemoteWriter {
         // Bữa trước (món mang khoá ngoại tới nó), rồi món. Phát lại sau khi
         // server đã nhận bữa mà mất phản hồi: bỏ trùng nên lệnh món VẪN chạy —
         // không bao giờ một bữa 520 kcal không có món nào.
-        try await client.from(table)
+        try await client.table(table)
           .upsert(MealLog.entryRow(entry.payload), onConflict: "id", ignoreDuplicates: true)
           .execute()
-        try await client.from("meal_entry_items")
+        try await client.table("meal_entry_items")
           .upsert(MealLog.itemRows(entry.payload), onConflict: "id", ignoreDuplicates: true)
           .execute()
       } else if entry.kind == MealLog.retypeKind {
-        try await client.from(table)
+        try await client.table(table)
           .update(["meal_type": entry.payload["meal_type"]?.stringValue ?? ""])
           .eq("id", value: entry.payload["id"]?.stringValue ?? "")
           .eq("user_id", value: entry.userId)
@@ -175,20 +175,20 @@ public struct SupabaseRemoteWriter: RemoteWriter {
         try await sendBiometrics(entry)
       } else if entry.kind == PlanEdit.dayOverrideKind {
         // Một hàng mỗi (người, ngày): gửi lại là ghi đè cùng nội dung.
-        try await client.from(table)
+        try await client.table(table)
           .upsert(entry.payload, onConflict: "user_id,date")
           .execute()
       } else if entry.kind == PlanEdit.routineDayKind {
         // Gán ngày (#401): `upsert … onConflict: 'user_id,day_of_week'` như
         // baseline (`use-library.ts:461`) — một hàng mỗi ngày, gửi lại là ghi
         // đè cùng nội dung.
-        try await client.from(table)
+        try await client.table(table)
           .upsert(entry.payload, onConflict: "user_id,day_of_week")
           .execute()
       } else {
         let ignore = !Self.overwrites(entry.kind)
         try await Self.withColumnFallback(table: table, entry.payload) { row in
-          try await client.from(table).upsert(row, onConflict: "id", ignoreDuplicates: ignore).execute()
+          try await client.table(table).upsert(row, onConflict: "id", ignoreDuplicates: ignore).execute()
         }
       }
     } catch {
@@ -212,7 +212,7 @@ public struct SupabaseRemoteWriter: RemoteWriter {
       let wake = row["waketime"]?.stringValue.flatMap({ EpochMillis(iso8601: $0) })
     else { return }
     let r = DailyLog.dayRange(LocalDate(wake, in: .current), in: .current)
-    let found: [JSONValue]? = try? await client.from("sleep_logs")
+    let found: [JSONValue]? = try? await client.table("sleep_logs")
       .select("id, bedtime, waketime")
       .eq("user_id", value: entry.userId)
       .gte("waketime", value: r.start)
@@ -225,7 +225,7 @@ public struct SupabaseRemoteWriter: RemoteWriter {
     {
       row["id"] = .string(id)
     }
-    try await client.from("sleep_logs").upsert(JSONValue.object(row), onConflict: "id").execute()
+    try await client.table("sleep_logs").upsert(JSONValue.object(row), onConflict: "id").execute()
   }
 
   /// `case 'biometrics'`: hàng `manual` mới nhất trong ngày địa phương của bộ
@@ -236,7 +236,7 @@ public struct SupabaseRemoteWriter: RemoteWriter {
       let at = row["date_time"]?.stringValue.flatMap({ EpochMillis(iso8601: $0) })
     else { return }
     let r = DailyLog.dayRange(LocalDate(at, in: .current), in: .current)
-    let found: [JSONValue]? = try? await client.from("biometric_samples")
+    let found: [JSONValue]? = try? await client.table("biometric_samples")
       .select("id")
       .eq("user_id", value: entry.userId)
       .eq("source", value: "manual")
@@ -251,7 +251,7 @@ public struct SupabaseRemoteWriter: RemoteWriter {
       row = BiometricLog.omittingBlanks(row)
       row["id"] = .string(id)
     }
-    try await client.from("biometric_samples").upsert(JSONValue.object(row), onConflict: "id").execute()
+    try await client.table("biometric_samples").upsert(JSONValue.object(row), onConflict: "id").execute()
   }
 
   /// Bản ghi lại / gỡ set có `base`: đọc hàng NGAY lúc gửi, áp phần máy này
@@ -262,7 +262,7 @@ public struct SupabaseRemoteWriter: RemoteWriter {
   /// offline" thì đã đóng.
   private func sendMerged(_ entry: OutboxEntry, base: JSONValue, table: String) async throws {
     let rowId = entry.payload["id"]?.stringValue ?? ""
-    let found: [JSONValue] = try await client.from(table)
+    let found: [JSONValue] = try await client.table(table)
       .select("sets,session_rpe,session_rpe_source,pr_detected")
       .eq("id", value: rowId)
       .eq("user_id", value: entry.userId)
@@ -274,14 +274,14 @@ public struct SupabaseRemoteWriter: RemoteWriter {
     case .skip:
       return
     case .delete:
-      try await client.from(table)
+      try await client.table(table)
         .delete()
         .eq("id", value: rowId)
         .eq("user_id", value: entry.userId)
         .execute()
     case .update(let fields):
       try await Self.withColumnFallback(table: table, fields) { row in
-        try await client.from(table)
+        try await client.table(table)
           .update(row)
           .eq("id", value: rowId)
           .eq("user_id", value: entry.userId)
@@ -289,7 +289,7 @@ public struct SupabaseRemoteWriter: RemoteWriter {
       }
     case .upsert(let row):
       try await Self.withColumnFallback(table: table, row) { row in
-        try await client.from(table).upsert(row, onConflict: "id").execute()
+        try await client.table(table).upsert(row, onConflict: "id").execute()
       }
     }
   }

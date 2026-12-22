@@ -1616,3 +1616,10 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
   - **Chạm lời nhắc** tới đúng màn ghi (`ReminderKey.opens`).
   - **Thông báo bị từ chối:** màn Nhắc nhở có nút Mở Cài đặt; bật quyền rồi quay lại thì lời nhắc được đặt ngay. Đã xem trên máy mô phỏng, trừ việc nút nhảy đúng trang Thông báo (máy mô phỏng luôn mở trang gốc).
   - **NOT RUN:** ảnh iCloud thật trên máy yếu mạng; mua đồ với server thật; iPhone thật (tiếng và rung của thông báo, màn hình không tự khoá, chế độ Tập trung).
+
+- **22/12, đợt rà thứ hai (nhánh `claude/second-pass`):**
+  - **Mạng treo / mất mạng:** supabase-swift tự thử lại mọi lượt đọc ba lần. Mất mạng thì màn quay vòng 7–16 giây; mạng treo thì hơn 100 giây. Nay `ReadRetry`: mất mạng báo lỗi ngay (< 2 giây, đo trên máy mô phỏng), mạng treo ~34 giây (một lần hết giờ 25 giây + chờ của thư viện), mạng chớp nhoáng vẫn thử lại. Bảng nào cũng đi qua `client.table(…)`, có test canh.
+  - **Phần bỏ kết nối chết (audit 28/10, `StallRecovery`) chưa từng chạy** với lượt gọi async của thư viện; nay chạy, có test đi qua `session.data(for:)`. Kết nối HTTP/2 chết thật: **NOT RUN**.
+  - **Cổng sau đăng nhập** tự đọc lại khi có mạng, không bắt bấm "Thử lại".
+  - **Hồ sơ:** phần cộng đồng không tải được thì mục tiêu và tập luyện vẫn hiện; "Tạo hồ sơ cộng đồng" xuống cuối trang (Cộng đồng đóng băng).
+  - **Chế độ thử mới (Debug):** `-uiTestNewAccount` (tài khoản chưa ghi gì), tệp `Documents/uitest-stall` (mạng treo).

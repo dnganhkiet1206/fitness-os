@@ -17,12 +17,12 @@ public struct SupabaseTemplateSource: TemplateSource {
   public func fetch(userId: String) async throws -> TemplateSnapshot {
     // Giờ tập theo thứ (`start_time`, migration 20261203120000). Server chưa có cột thì đọc lại
     // không có cột ấy — lịch tuần vẫn đọc được, app không cho đặt giờ.
-    async let timedDays: [RoutineRow]? = try? client.from("routine_days")
+    async let timedDays: [RoutineRow]? = try? client.table("routine_days")
       .select("day_of_week, is_rest, is_deload, template_id, start_time")
       .eq("user_id", value: userId)
       .order("day_of_week")
       .execute().value
-    async let templates: [TemplateRow] = client.from("workout_templates")
+    async let templates: [TemplateRow] = client.table("workout_templates")
       .select("id, name, type, exercises, created_at")
       .eq("user_id", value: userId)
       .order("name")
@@ -34,7 +34,7 @@ public struct SupabaseTemplateSource: TemplateSource {
     var overrides: [JSONValue] = []
     var supported = false
     do {
-      overrides = try await client.from("plan_day_overrides")
+      overrides = try await client.table("plan_day_overrides")
         .select("date, template_id, is_rest, moved_from, moved_to")
         .eq("user_id", value: userId)
         .order("date")
@@ -49,7 +49,7 @@ public struct SupabaseTemplateSource: TemplateSource {
     if let timed = await timedDays {
       (days, timeSupported) = (timed, true)
     } else {
-      days = try await client.from("routine_days")
+      days = try await client.table("routine_days")
         .select("day_of_week, is_rest, is_deload, template_id")
         .eq("user_id", value: userId)
         .order("day_of_week")

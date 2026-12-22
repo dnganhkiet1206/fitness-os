@@ -15,7 +15,7 @@ public struct SupabaseSupplementSource: SupplementSource {
 
   /// `useSupplementChecklist`, lượt 1.
   public func supplements(userId: String) async throws -> [Supplement] {
-    let rows: [Row] = try await client.from("supplements")
+    let rows: [Row] = try await client.table("supplements")
       .select("id, name, dose_text, timing, category")
       .eq("user_id", value: userId)
       .order("timing")
@@ -27,7 +27,7 @@ public struct SupabaseSupplementSource: SupplementSource {
 
   /// `useSupplementChecklist`, lượt 2: intake trong khoảng ngày địa phương.
   public func takenIds(userId: String, start: String, end: String) async throws -> Set<String> {
-    let rows: [Intake] = try await client.from("supplement_intake_logs")
+    let rows: [Intake] = try await client.table("supplement_intake_logs")
       .select("supplement_id, taken")
       .eq("user_id", value: userId)
       .gte("date_time", value: start)
@@ -38,12 +38,12 @@ public struct SupabaseSupplementSource: SupplementSource {
 
   /// `useAddSupplement`.
   public func insert(_ row: JSONValue) async throws {
-    try await client.from("supplements").insert(row).execute()
+    try await client.table("supplements").insert(row).execute()
   }
 
   /// `useDeleteSupplement` + `confirmWrite`: đếm hàng đã xoá.
   public func delete(id: String, userId: String) async throws -> Int {
-    let gone: [JSONValue] = try await client.from("supplements")
+    let gone: [JSONValue] = try await client.table("supplements")
       .delete()
       .eq("id", value: id)
       .eq("user_id", value: userId)
@@ -54,7 +54,7 @@ public struct SupabaseSupplementSource: SupplementSource {
 
   /// `useToggleSupplement` (#161), vế `true`: đã có dòng uống trong ngày chưa.
   public func intakeCount(userId: String, supplementId: String, start: String, end: String) async throws -> Int {
-    let res = try await client.from("supplement_intake_logs")
+    let res = try await client.table("supplement_intake_logs")
       .select("id", head: true, count: .exact)
       .eq("user_id", value: userId)
       .eq("supplement_id", value: supplementId)
@@ -67,7 +67,7 @@ public struct SupabaseSupplementSource: SupplementSource {
 
   /// Vế `false`: xoá theo khoảng ngày.
   public func deleteIntakes(userId: String, supplementId: String, start: String, end: String) async throws {
-    try await client.from("supplement_intake_logs")
+    try await client.table("supplement_intake_logs")
       .delete()
       .eq("user_id", value: userId)
       .eq("supplement_id", value: supplementId)
@@ -79,7 +79,7 @@ public struct SupabaseSupplementSource: SupplementSource {
   /// Vế `true`, chèn. Khoá ngoại 23503 = mục đã bị xoá ở máy khác → `false`.
   public func insertIntake(_ row: JSONValue) async throws -> Bool {
     do {
-      try await client.from("supplement_intake_logs").insert(row).execute()
+      try await client.table("supplement_intake_logs").insert(row).execute()
       return true
     } catch let error as PostgrestError where error.code == "23503" {
       return false

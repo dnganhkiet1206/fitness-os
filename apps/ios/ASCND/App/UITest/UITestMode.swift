@@ -38,6 +38,13 @@
       return FileManager.default.fileExists(atPath: dir.appendingPathComponent("uitest-offline").path)
     }
 
+    /// Mạng treo: có tệp `Documents/uitest-stall` thì máy chủ giả nhận yêu cầu mà không bao giờ trả lời (wifi phòng
+    /// gym yếu). Yêu cầu tự hết giờ theo `StallRecovery.requestTimeout`.
+    static var stalled: Bool {
+      guard let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else { return false }
+      return FileManager.default.fileExists(atPath: dir.appendingPathComponent("uitest-stall").path)
+    }
+
     /// Chỉ lượt dò AI không tới được (KOA-T08): tệp `Documents/uitest-ai-offline` — app vẫn
     /// tải dữ liệu bình thường, riêng lối vào AI hiện giữ chỗ "chưa kết nối".
     static var aiOffline: Bool {
@@ -69,6 +76,10 @@
 
     /// `-uiTestLongBreak`: mọi buổi tập lùi 30 ngày, coi như nghỉ dài (KOA-T04: thẻ tuần nhẹ → buổi nhẹ giảm tạ).
     static var longBreak: Bool { flag("uiTestLongBreak") }
+
+    /// `-uiTestNewAccount`: tài khoản vừa làm quen xong, chưa ghi gì (chỉ có hồ sơ và thư viện bài tập): xem màn
+    /// trống mà người dùng nào cũng gặp đầu tiên.
+    static var newAccount: Bool { flag("uiTestNewAccount") }
 
     /// `-uiTestPauseWalk`: Tạm nghỉ 3 và 2 ngày trước, hôm qua chỉ đi bộ (Apple Health) (KOA-T20: đích tuần trừ ngày Tạm nghỉ, ngày chỉ đi bộ không tính).
     static var pauseWalk: Bool { flag("uiTestPauseWalk") }
@@ -114,7 +125,7 @@
       } catch {
         fatalError("Cấu hình UI test không hợp lệ: \(error)")
       }
-      let backend = Backend(config: backendConfig, session: URLSession(configuration: config))
+      let backend = Backend(config: backendConfig, session: StallRecovery.makeSession(configuration: config))
       // Phiên của client (token cho edge function) — trong bộ nhớ, từ máy chủ giả.
       Task { _ = try? await backend.client.auth.signIn(email: email, password: "ui-test") }
       return backend

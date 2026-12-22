@@ -28,13 +28,13 @@ public struct SupabaseDMSource: DMSource {
     let profiles: [JSONValue] =
       ids.isEmpty
       ? []
-      : try await client.from("community_profiles").select(CommunityFeed.profileColumns).in("user_id", values: ids)
+      : try await client.table("community_profiles").select(CommunityFeed.profileColumns).in("user_id", values: ids)
         .execute().value
     return DirectMessages.threads(inbox: inbox, profiles: profiles)
   }
 
   public func messages(threadId: String) async throws -> [DirectMessages.Message] {
-    let rows: [JSONValue] = try await client.from("dm_messages")
+    let rows: [JSONValue] = try await client.table("dm_messages")
       .select("id, sender_id, body, workout, created_at, read_at")
       .eq("thread_id", value: threadId)
       .order("created_at", ascending: true)
