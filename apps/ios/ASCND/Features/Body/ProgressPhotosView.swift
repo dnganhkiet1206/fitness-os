@@ -137,7 +137,7 @@ struct ProgressPhotosView: View {
     .sheet(item: $pair) { CompareSheet(book: book, pair: $0, unit: unit, lengthUnit: lengthUnit) }
     .sheet(item: $detail) { p in
       PhotoDetailSheet(
-        photo: p, url: book.url(p), pose: poseName(p.pose), checks: checks,
+        book: book, photo: p, pose: poseName(p.pose), checks: checks,
         measure: { await measure(p) },
         log: { r in
           detail = nil
@@ -177,7 +177,7 @@ struct ProgressPhotosView: View {
     let result = checks?.result(for: p.id)
     return Color.clear
       .aspectRatio(0.8, contentMode: .fit)
-      .overlay { PhotoImage(url: book.url(p)) }
+      .overlay { ProgressPhotoImage(book: book, photo: p) }
       .overlay(alignment: .bottom) {
         LinearGradient(colors: [.black.opacity(0), .black.opacity(0.6)], startPoint: .top, endPoint: .bottom)
           .frame(height: 64)
@@ -267,7 +267,7 @@ struct ProgressPhotosView: View {
     .accessibilityElement(children: .combine)
   }
 
-  /// Tải đúng ảnh ấy (URL ký sẵn của ảnh) rồi gửi đi đo, kèm giới tính / cao / cân của hồ sơ làm gợi ý.
+  /// Tải đúng ảnh ấy rồi gửi đi đo, kèm giới tính / cao / cân của hồ sơ làm gợi ý.
   /// `nil` = đo xong (kết quả vào `checks`); chuỗi = lý do chưa đo được, màn chi tiết hiện tại chỗ.
   private func measure(_ p: ProgressPhotos.Photo) async -> String? {
     // Gói không có "Đo AI" (chỉ khi khoá bật): đóng màn chi tiết rồi mở thẻ khoá — hai sheet
@@ -278,7 +278,7 @@ struct ProgressPhotosView: View {
       lockedBodyCheck = true
       return nil
     }
-    guard let checks, let url = book.url(p), let (data, _) = try? await URLSession.shared.data(from: url) else {
+    guard let checks, let data = await ProgressPhotoImages.shared.data(p, in: book) else {
       return String(localized: "photos.ai.failed")
     }
     var profile: Profile?
@@ -287,7 +287,8 @@ struct ProgressPhotosView: View {
       await pb.loadCached()
       profile = pb.profile
     }
-    let lang = String(Locale.current.identifier.prefix(2))
+    // Ngôn ngữ của app, không phải vùng của máy: ghi chú của lần đo hiện ngay trên màn này.
+    let lang = services?.preferences.lang.rawValue ?? "vi"
     switch await checks.measure(
       photoId: p.id, jpeg: data, lang: lang, sex: profile?.sex, heightCm: profile?.heightCm, weightKg: profile?.weightKg)
     {
@@ -636,12 +637,11 @@ private struct CompareSheet: View {
 
   private func column(_ p: ProgressPhotos.Photo) -> some View {
     VStack(spacing: DS.Spacing.xs) {
-      AsyncImage(url: book.url(p)) { phase in
-        if let image = phase.image { image.resizable().scaledToFill() } else { DS.Color.secondary.swiftUI }
-      }
-      .aspectRatio(0.75, contentMode: .fit)
-      .clipShape(RoundedRectangle(cornerRadius: DS.Radius.md))
-      .accessibilityHidden(true)
+      Color.clear
+        .aspectRatio(0.75, contentMode: .fit)
+        .overlay { ProgressPhotoImage(book: book, photo: p) }
+        .clipShape(RoundedRectangle(cornerRadius: DS.Radius.md))
+        .accessibilityHidden(true)
       if let d = p.date {
         Text(d.calendarDate, format: .dateTime.day().month(.abbreviated).year().locale(.app))
           .font(DS.TextStyle.caption)
@@ -663,32 +663,15 @@ private struct CompareSheet: View {
   }
 }
 
-// MARK: - Ảnh (ô lưới + chi tiết)
-
-/// Ảnh ký sẵn, lấp khung; đang tải / hỏng thì nền xám + biểu tượng.
-private struct PhotoImage: View {
-  let url: URL?
-  var fit = false
-
-  var body: some View {
-    AsyncImage(url: url) { phase in
-      if let image = phase.image {
-        if fit { image.resizable().scaledToFit() } else { image.resizable().scaledToFill() }
-      } else {
-        DS.Color.secondary.swiftUI
-          .overlay { Image(systemName: "photo").foregroundStyle(DS.Color.mutedForeground.swiftUI) }
-      }
-    }
-  }
-}
+// MARK: - Chi tiết một ảnh
 
 /// Màn chi tiết một ảnh (05/12, thay hộp thoại chữ "Estimated body fat… Confidence… OK"): ảnh lớn,
 /// thẻ ước tính % mỡ (khoảng to, độ tin bằng vạch + chữ, ghi chú của lần đo, lời nhắc "ước tính, không
 /// phải số đo"), nút chính "Ghi vào Số đo"; chưa ước tính thì một nút "Ước tính % mỡ" và lỗi hiện tại chỗ.
 /// Xoá ở cuối, hỏi lại trước khi xoá.
 private struct PhotoDetailSheet: View {
+  let book: ProgressPhotosBook
   let photo: ProgressPhotos.Photo
-  let url: URL?
   let pose: String
   let checks: BodyChecksBook?
   let measure: () async -> String?
@@ -710,10 +693,9 @@ private struct PhotoDetailSheet: View {
           Color.clear
             .aspectRatio(0.8, contentMode: .fit)
             .frame(maxWidth: .infinity, maxHeight: 440)
-            .overlay { PhotoImage(url: url, fit: true) }
+            .overlay { ProgressPhotoImage(book: book, photo: photo, pixels: 1920, fit: true, retry: true) }
             .background(DS.Color.secondary.swiftUI)
             .clipShape(RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous))
-            .accessibilityHidden(true)
           if checks != nil { estimate }
           Button(role: .destructive) {
             confirmDelete = true

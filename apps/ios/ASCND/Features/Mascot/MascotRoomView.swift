@@ -533,7 +533,7 @@ struct MascotRoomView: View {
             Telemetry.once(
               .koaMomentShown, key: KoaAnalytics.momentKey(m, place: .room), userId: room.userId,
               KoaAnalytics.momentProps(m, place: .room))
-            return KoaMomentsStore.line(m, lang: AppPreferences.Lang(rawValue: String(Locale.current.identifier.prefix(2))) ?? .vi)
+            return KoaMomentsStore.line(m, lang: AppPreferences.Lang(rawValue: AppLanguage.shared.code ?? "") ?? .vi)
           }
           // kỷ lục hôm nay và mốc kỷ lục là một chuyện: kể rồi thì Hôm nay cũng thôi nhắc (1.3)
           if beat.topic == .record, let m = roomMoment, m.kind == .record { KoaMomentsStore.markSeen(m.id, userId: room.userId) }
@@ -1748,7 +1748,7 @@ struct MascotStage: View {
   }
 
   private var rankName: String {
-    let lang = AppPreferences.Lang(rawValue: String(Locale.current.identifier.prefix(2))) ?? .vi
+    let lang = AppPreferences.Lang(rawValue: AppLanguage.shared.code ?? "") ?? .vi
     return MascotRules.ranks[min(max(0, build), MascotRules.ranks.count - 1)].name(lang)
   }
 

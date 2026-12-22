@@ -37,6 +37,9 @@ public enum ProgressPhotos {
   public static let signChunk = 100
   /// Giây sống của URL ký.
   public static let signSeconds = 3600
+  /// Links older than this are signed again before use (five minutes of margin).
+  /// Đường dẫn cũ hơn mức này thì ký lại trước khi dùng (chừa năm phút).
+  public static let signFreshMillis: Int64 = 55 * 60 * 1000
   /// Bucket nhận tối đa 5 MiB, chỉ `image/jpeg` (`20260812120000`).
   public static let maxBytes = 5_242_880
   /// `photo-size.ts`: cạnh dài tối đa và chất lượng JPEG.
@@ -267,6 +270,48 @@ public final class ProgressPhotosBook {
 
   public func url(_ p: ProgressPhotos.Photo) -> URL? { ProgressPhotos.displayURL(p.path, signed: urls) }
 
+  @ObservationIgnored private var signedAt: EpochMillis?
+  @ObservationIgnored private var signing: Task<Void, Never>?
+  /// Counts finished reads, so a picture that failed to download can try again after a refresh.
+  /// Số lượt đọc xong: ảnh tải hỏng thử lại sau khi kéo làm mới.
+  public private(set) var reads = 0
+
+  /// A link that still works. Links live one hour and this book lives as long as the app, so photos opened later used
+  /// to be grey boxes for good. `force`: the server refused the current link.
+  ///
+  /// Đường dẫn còn dùng được (22/12). Đường dẫn chỉ sống một giờ mà sổ này sống theo app: mở lại app sau đó, mọi ảnh
+  /// là ô xám cho tới khi tắt hẳn app. Nhiều ảnh hỏi cùng lúc thì ký một lượt.
+  public func freshURL(_ p: ProgressPhotos.Photo, force: Bool = false) async -> URL? {
+    if p.path.hasPrefix("http") { return url(p) }
+    let fresh = signedAt.map { clock.nowMillis().millis - $0.millis < ProgressPhotos.signFreshMillis } ?? false
+    if !force, fresh, let link = url(p) { return link }
+    if signing == nil {
+      signing = Task {
+        await sign(photos)
+        signing = nil
+      }
+    }
+    await signing?.value
+    return url(p)
+  }
+
+  /// Ký hỏng một loạt thì giữ đường dẫn đang có của loạt ấy.
+  private func sign(_ list: [ProgressPhotos.Photo]) async {
+    let at = clock.nowMillis()
+    var signed: [String: URL] = [:]
+    var whole = true
+    for batch in ProgressPhotos.signBatches(list.map(\.path)) {
+      do {
+        signed.merge(try await remote.sign(paths: batch, expiresIn: ProgressPhotos.signSeconds)) { _, new in new }
+      } catch {
+        whole = false
+      }
+    }
+    guard !closed else { return }
+    urls.merge(signed) { _, new in new }
+    if whole { signedAt = at }
+  }
+
   /// Đọc hết theo trang rồi ký. Lần đầu hỏng → lỗi (≠ trống); đọc lại hỏng giữ
   /// ảnh cũ. Ký hỏng không làm hỏng lượt đọc.
   public func load() async {
@@ -283,15 +328,10 @@ public final class ProgressPhotosBook {
       return
     }
     let list = all.compactMap(ProgressPhotos.photo)
-    var signed: [String: URL] = [:]
-    for batch in ProgressPhotos.signBatches(list.map(\.path)) {
-      if let got = try? await remote.sign(paths: batch, expiresIn: ProgressPhotos.signSeconds) {
-        signed.merge(got) { _, new in new }
-      }
-    }
+    await sign(list)
     guard !closed else { return }
     photos = list
-    urls = signed
+    reads += 1
     phase = .ready
   }
 
