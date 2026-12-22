@@ -124,7 +124,9 @@ public final class WorkoutSessionController {
   /// Cửa sổ hoàn tác: `ACTION_HIDE_MS` của baseline (`day-plan.tsx:1236`).
   public static let undoWindowMillis: Int64 = 8_000
 
-  public let plan: Plan
+  /// What this day is trained with. Changes only while loading, when the saved day was started on an earlier version of
+  /// the template (`DayState.planned`).
+  public private(set) var plan: Plan
   public let userId: String
   public private(set) var progress = DayProgress()
   public private(set) var loggedSessionId: String?
@@ -324,7 +326,11 @@ public final class WorkoutSessionController {
   public func load() async {
     do {
       if let s = try await store.loadDay(key) {
-        progress = s.progress
+        let reopened = s.reopened(on: plan.rows)
+        if reopened.rows != plan.rows {
+          plan = Plan(date: plan.date, templateId: plan.templateId, templateName: plan.templateName, rows: reopened.rows)
+        }
+        progress = reopened.progress
         // Older drafts could store an RPE before a set was completed. Such a value
         // is not evidence of perceived effort and must not become an actual RPE later.
         for key in Array(progress.rpe.keys) {
@@ -699,7 +705,7 @@ public final class WorkoutSessionController {
       progress: anchored, loggedSessionId: id, loggedKeys: keys, loggedAt: record.dateTime,
       loggedPR: record.prDetected, loggedRevision: 0, loggedRpe: record.sessionRpe,
       loggedRpeSource: record.sessionRpeSource,
-      provenElsewhere: olderProven.isEmpty ? nil : olderProven.sorted())
+      provenElsewhere: olderProven.isEmpty ? nil : olderProven.sorted(), planned: plannedToSave)
     let store = self.store, key = self.key
     if let failure = await write({ _ = try await store.commitFinish(key, state, entry) }) {
       if let logged = failure as? DayAlreadyLogged {
@@ -1454,7 +1460,7 @@ public final class WorkoutSessionController {
       progress: anchored, loggedSessionId: sessionId, loggedKeys: keys.sorted(), loggedAt: stamp,
       loggedPR: pr, loggedRevision: revision, loggedRpe: rpe,
       loggedRpeSource: record?.sessionRpeSource ?? loggedRpeSource,
-      provenElsewhere: olderProven.isEmpty ? nil : olderProven.sorted())
+      provenElsewhere: olderProven.isEmpty ? nil : olderProven.sorted(), planned: plannedToSave)
     finishing = true
     defer { finishing = false }
     let store = self.store, key = self.key
@@ -1511,6 +1517,9 @@ public final class WorkoutSessionController {
 
   private func row(_ key: String) -> PlannedSet? { rows.first { $0.key == key } }
 
+  /// Free workouts have no plan to keep.
+  private var plannedToSave: [PlannedSet]? { plan.rows.isEmpty ? nil : plan.rows }
+
   private var dayState: DayState {
     DayState(
       progress: progress, loggedSessionId: loggedSessionId,
@@ -1518,7 +1527,7 @@ public final class WorkoutSessionController {
       loggedPR: loggedSessionId == nil ? nil : loggedPR,
       loggedRevision: loggedSessionId == nil ? nil : loggedRevision, loggedRpe: loggedRpe,
       loggedRpeSource: loggedSessionId == nil ? nil : loggedRpeSource,
-      provenElsewhere: olderProven.isEmpty ? nil : olderProven.sorted())
+      provenElsewhere: olderProven.isEmpty ? nil : olderProven.sorted(), planned: plannedToSave)
   }
 
   private func persist() async -> Bool {

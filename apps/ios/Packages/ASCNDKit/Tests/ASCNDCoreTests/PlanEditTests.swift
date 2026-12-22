@@ -1,4 +1,4 @@
-import ASCNDCore
+@testable import ASCNDCore
 import ASCNDTestSupport
 import Foundation
 import Testing
@@ -336,6 +336,84 @@ struct PlanEditTests {
       id: "s-stale", userId: "u1", kind: WorkoutSessionRecord.outboxKind,
       payload: .object(["id": .string("s-stale"), "template_id": .string("tpl-old")]), createdAt: EpochMillis(0))
     await #expect(throws: WriteFailure.server(code: "23503")) { try await h.server.send(stale) }
+  }
+
+  /// Sửa buổi đã lưu: cùng id, lịch của ngày còn nguyên, server nhận đúng bản mới, gửi lại không đổi gì.
+  @Test func updateKeepsIdScheduleAndReachesTheServer() async throws {
+    let h = Harness()
+    try await h.seed()
+    try await h.editor.setDeload(day: 0, true)
+    let t = try await h.editor.update(templateId: "TPL-OLD", name: "  Legs B ", exercises: [bench, squat])
+    #expect(t.name == "Legs B" && t.type == "custom")
+    let shown = try #require(h.flow.today.library)
+    #expect(shown.templates.map(\.id) == ["tpl-old"] && shown.templates[0].exercises.count == 2)
+    #expect(shown.day(0)?.templateId == "tpl-old" && shown.day(0)?.isDeload == true)
+    #expect(h.flow.session?.plan.rows.first?.exerciseName == "Bench Press", "buổi chưa chạm theo bản mới")
+    let w = await h.sync()
+    #expect(w.deadCount == 0)
+    #expect(await h.server.templates["tpl-old"]?["name"]?.stringValue == "Legs B")
+    await h.flow.refresh()
+    #expect(h.flow.today.library?.templates.first?.name == "Legs B")
+  }
+
+  @Test func updateRefusalsAndNoChange() async throws {
+    let h = Harness()
+    try await h.seed()
+    let before = await h.store.outbox.count
+    try await h.editor.update(templateId: "tpl-old", name: "Legs", exercises: [squat])
+    #expect(await h.store.outbox.count == before, "không đổi gì thì không ghi gì")
+    await #expect(throws: PlanEditor.Refusal.emptyName) { try await h.editor.update(templateId: "tpl-old", name: " ", exercises: [squat]) }
+    await #expect(throws: PlanEditor.Refusal.noExercises) { try await h.editor.update(templateId: "tpl-old", name: "A", exercises: []) }
+    await #expect(throws: PlanEditor.Refusal.unknownTemplate) { try await h.editor.update(templateId: "nope", name: "A", exercises: [squat]) }
+  }
+
+  /// Sửa trước khi lệnh tạo tới server: tạo rồi sửa, đúng thứ tự. Mẫu đã xoá thì lệnh sửa không dựng nó lại.
+  @Test func updateWhileCreateIsPendingAndAfterDelete() async throws {
+    let h = Harness()
+    try await h.editor.create(id: "tpl-n", name: "Push", exercises: [bench])
+    try await h.editor.update(templateId: "tpl-n", name: "Push 2", exercises: [bench])
+    #expect(h.flow.today.library?.templates.map(\.name) == ["Push 2"])
+    _ = await h.sync()
+    #expect(await h.server.templates["tpl-n"]?["name"]?.stringValue == "Push 2")
+    let edit = try #require(await h.store.outbox.last { $0.kind == PlanEdit.templateUpdateKind } ?? h.enqueued.last { $0.kind == PlanEdit.templateUpdateKind })
+    let gone = TemplateSnapshot(routine: [], templates: [], fetchedAt: EpochMillis(1))
+    #expect(gone.applying([edit]).templates.isEmpty)
+  }
+
+  /// Buổi đang tập dở giữ đúng kế hoạch lúc bắt đầu, kể cả sau khi app bị tắt; dấu tích không nhảy sang bài khác.
+  @Test func editingTheTemplateKeepsTheStartedWorkout() async throws {
+    let h = Harness()
+    try await h.seed()
+    let session = try #require(h.flow.session)
+    _ = await session.toggle("0-0")
+    try await h.editor.update(templateId: "tpl-old", name: "Legs", exercises: [bench])
+    #expect(h.flow.session === session)
+    _ = await h.sync()
+    h.reopen()
+    await h.flow.start()
+    let again = try #require(h.flow.session)
+    #expect(again.phase == .active)
+    #expect(again.rows.map(\.exerciseName) == ["Squat", "Squat"])
+    _ = try await h.flow.finish()
+    let row = try #require(await h.store.outbox.last(where: { $0.kind == WorkoutSessionRecord.outboxKind }))
+    guard case .array(let sets)? = row.payload["sets"] else { Issue.record("no sets"); return }
+    #expect(sets.map { $0["exerciseName"]?.stringValue } == ["Squat"])
+    // Đã chốt, mở lại lần nữa: vẫn là buổi đã tập.
+    h.reopen()
+    await h.flow.start()
+    #expect(h.flow.session?.rows.first?.exerciseName == "Squat")
+  }
+
+  /// Chưa tích gì: theo bản mới, và số đã gõ cho bài cũ không dính sang bài đứng vào chỗ ấy.
+  @Test func untouchedDayFollowsTheEditAndDropsStaleNumbers() {
+    let old = WorkoutPlanning.rows([squat, bench]), new = WorkoutPlanning.rows([bench, bench])
+    var p = DayProgress()
+    p.weightText = ["0-0": "120", "1-0": "85"]
+    let r = DayState(progress: p, planned: old).reopened(on: new)
+    #expect(r.rows == new && r.progress.weightText == ["1-0": "85"])
+    p.done["0-0"] = true
+    #expect(DayState(progress: p, planned: old).reopened(on: new).rows == old)
+    #expect(DayState(progress: p).reopened(on: new).rows == new, "bản lưu cũ: như trước")
   }
 
   /// Buổi của template KHÁC không bị tách.

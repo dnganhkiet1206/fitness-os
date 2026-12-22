@@ -175,6 +175,26 @@ public struct DayProgress: Sendable, Hashable, Codable {
 
   public init() {}
 
+  /// Drops everything typed or set for one row.
+  ///
+  /// Bỏ mọi thứ đã gõ hay đặt cho một hàng.
+  mutating func forget(row key: String) {
+    done[key] = nil
+    rpe[key] = nil
+    rpeActual[key] = nil
+    remotePlannedRpe[key] = nil
+    remoteUnknownRpe[key] = nil
+    rest[key] = nil
+    targetRpe[key] = nil
+    weightText[key] = nil
+    repsText[key] = nil
+    remoteWeight[key] = nil
+    warmup[key] = nil
+    note[key] = nil
+    drops[key] = nil
+    replacedRows.removeAll { $0 == key }
+  }
+
   /// Một blob cũ thiếu trường nào thì trường ấy là "như kế hoạch" — giống
   /// baseline (`saved.weightText ?? {}`), không cần migration.
   public init(from decoder: any Decoder) throws {

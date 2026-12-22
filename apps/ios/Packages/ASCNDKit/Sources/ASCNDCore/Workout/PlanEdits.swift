@@ -23,11 +23,18 @@ public enum PlanEdit {
   public static let templateKind = "template"
   /// Xoá template: id hàng outbox `"<template>@del-<op>"`.
   public static let templateDeleteKind = "template-delete"
+  /// Changes an existing template in place (same id, so the weekdays keep pointing at it). Outbox row id:
+  /// `"<template>@edit-<op>"`.
+  ///
+  /// Sửa template có sẵn: giữ nguyên id nên lịch các ngày không đổi.
+  public static let templateUpdateKind = "template-update"
   /// Gán / đổi / xoá ngày: upsert theo `(user_id, day_of_week)`.
   public static let routineDayKind = "routine-day"
   /// Đổi lịch của riêng một ngày (GĐ1): upsert theo `(user_id, date)`.
   public static let dayOverrideKind = "day-override"
-  public static let kinds: Set<String> = [templateKind, templateDeleteKind, routineDayKind, dayOverrideKind]
+  public static let kinds: Set<String> = [
+    templateKind, templateUpdateKind, templateDeleteKind, routineDayKind, dayOverrideKind,
+  ]
 
   /// `type || 'custom'` (D-26 TW-1a).
   public static let defaultType = "custom"
@@ -49,6 +56,7 @@ extension TemplateSnapshot {
   /// đợi — làm đúng việc server sẽ làm, nên áp lại một lệnh server đã nhận
   /// không đổi gì (idempotent):
   /// - tạo: thêm template; id đã có thì giữ bản của server (`ignoreDuplicates`);
+  /// - sửa: thay tên, loại, các bài; giờ tạo giữ nguyên. Template đã mất thì bỏ qua (server `update` cũng vậy);
   /// - xoá: bỏ template VÀ các ngày trỏ vào nó — `routine_days.template_id`
   ///   là `ON DELETE CASCADE`, ngày ấy thành "chưa lên lịch";
   /// - gán ngày: thay hàng của ngày ấy.
@@ -64,6 +72,12 @@ extension TemplateSnapshot {
         templates.append(WorkoutTemplate(
           id: id, name: e.payload["name"]?.stringValue ?? "", exercisesJSON: e.payload["exercises"],
           type: e.payload["type"]?.stringValue, createdAt: e.createdAt))
+      case PlanEdit.templateUpdateKind:
+        guard let id = e.payload["id"]?.stringValue?.lowercased(), let i = templates.firstIndex(where: { $0.id == id })
+        else { continue }
+        templates[i] = WorkoutTemplate(
+          id: id, name: e.payload["name"]?.stringValue ?? templates[i].name, exercisesJSON: e.payload["exercises"],
+          type: e.payload["type"]?.stringValue ?? templates[i].type, createdAt: templates[i].createdAt)
       case PlanEdit.templateDeleteKind:
         guard let id = e.payload["id"]?.stringValue?.lowercased() else { continue }
         templates.removeAll { $0.id == id }
@@ -150,8 +164,7 @@ public final class PlanEditor {
     /// Id này đã bị xoá khi hàng tạo của nó còn chờ gửi. Ghi lại cùng id thì
     /// hàng tạo mới bị bỏ (id hàng outbox trùng, idempotent) và server nhận
     /// "tạo bản cũ → xoá": template biến mất, bản mới mất im lặng (C42, #435).
-    /// Template mới phải lấy id mới (`newTemplateId()`). Baseline không có
-    /// "sửa template" — chỉ `insert` / `delete` (`use-library.ts:289`, `:328`).
+    /// Template mới phải lấy id mới (`newTemplateId()`). Sửa template có sẵn là `update`.
     case deleted
     /// Dời / đổi một ngày không có buổi nào (GĐ1).
     case nothingToMove
@@ -234,6 +247,37 @@ public final class PlanEditor {
     }
     try await commit(entries)
     return current()?.templates.first { $0.id == id } ?? template
+  }
+
+  /// Changes a saved template: name, type, exercises. The id stays, so every weekday, start time and deload flag that
+  /// points at it is untouched. A workout already started today keeps the plan it was started with (`DayState.planned`);
+  /// the change shows from the next one. Nothing changed → nothing is written.
+  ///
+  /// Sửa template đã lưu. Giữ id nên lịch, giờ tập, deload của các ngày còn nguyên. Buổi đang tập dở giữ kế hoạch lúc
+  /// bắt đầu; bản sửa dùng từ lần sau.
+  @discardableResult
+  public func update(
+    templateId: String, name: String, type: String? = nil, exercises: [TemplateExercise]
+  ) async throws(Refusal) -> WorkoutTemplate {
+    let id = templateId.lowercased()
+    guard let old = current()?.templates.first(where: { $0.id == id }) else { throw .unknownTemplate }
+    let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !trimmed.isEmpty else { throw .emptyName }
+    guard !exercises.isEmpty else { throw .noExercises }
+    let kind = type?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+    let next = WorkoutTemplate(
+      id: id, name: trimmed, exercises: exercises.map { TemplateExercise(json: $0.json) },
+      type: kind.isEmpty ? (old.type ?? PlanEdit.defaultType) : kind, createdAt: old.createdAt)
+    if next.name == old.name, next.exercises == old.exercises, next.type == (old.type ?? PlanEdit.defaultType) { return old }
+    try await commit([OutboxEntry(
+      id: "\(id)@edit-\(makeId())", userId: userId, kind: PlanEdit.templateUpdateKind, payload: .object([
+        "id": .string(id),
+        "user_id": .string(userId),
+        "name": .string(trimmed),
+        "type": .string(next.type ?? PlanEdit.defaultType),
+        "exercises": .array(exercises.map(\.json)),
+      ]), createdAt: clock.nowMillis())])
+    return next
   }
 
   /// Xoá template (màn hỏi lại TRƯỚC, `templates.tsx:64`). Các ngày đang dùng
