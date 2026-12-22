@@ -56,6 +56,23 @@ public struct OnboardingDraft: Sendable, Hashable, Codable {
   public var goal: String?
   public var sex: FitnessCalc.Sex?
   public var dob: LocalDate = OnboardingDraft.defaultDob
+  /// The user chose this date, or Apple Health supplied it. `nil` (older drafts, untouched picker) means
+  /// `dob` may still be the placeholder, which must never be stored as a confirmed birth date.
+  ///
+  /// Người dùng đã chọn ngày sinh (hoặc Health cho). Chưa chọn thì 1/1/2000 chỉ là chỗ đứng của bộ chọn.
+  public var dobPicked: Bool?
+  public var dobKnown: Bool { dobPicked ?? (dob != OnboardingDraft.defaultDob) }
+  /// Same idea for the two rulers: 170 cm / 70 kg is where they start, not the user's body.
+  ///
+  /// 170 cm và 70 kg là chỗ đứng của thước. Trước 22/12 màn Về bạn hiện chúng như câu trả lời, nên chỉ điền
+  /// giới tính và mức vận động là nhận mức calo tính theo cơ thể người khác.
+  public var heightPicked: Bool?
+  public var weightPicked: Bool?
+  public var heightKnown: Bool { heightPicked ?? (heightCm != OnboardingDraft.defaultHeight) }
+  public var weightKnown: Bool { weightPicked ?? (weightKg != OnboardingDraft.defaultWeight) }
+  /// Người dùng tự bấm "Bỏ qua, dùng số trung bình".
+  public var averages: Bool?
+  public var measured: Bool { dobKnown && heightKnown && weightKnown }
   /// Chữ của thước, luôn theo cm / kg (đơn vị chỉ đổi cách hiển thị).
   public var heightCm: String = OnboardingDraft.defaultHeight
   public var weightKg: String = OnboardingDraft.defaultWeight
@@ -117,7 +134,8 @@ public enum OnboardingRules {
   /// `activity_level || 'moderate'`) — để màn kế hoạch có số trước khi xong.
   public static func attempt(_ d: OnboardingDraft, today: LocalDate) -> FitnessCalc.Attempt {
     FitnessCalc.planFromEntry(
-      heightText: d.heightCm, weightText: d.weightKg, dob: d.dob, sex: d.sex ?? .other, goal: d.goal ?? "maintain",
+      heightText: d.heightCm, weightText: d.weightKg, dob: d.dob, sex: d.sex ?? .other,
+      goal: AgeRules.energyGoal(d.goal ?? "maintain", dob: d.dob, today: today),
       activityLevel: d.activityLevel ?? "moderate", today: today)
   }
 
@@ -126,7 +144,9 @@ public enum OnboardingRules {
     switch d.step {
     case .intention: d.goal == nil || d.trainingLevel == nil
     case .goal: d.goal == nil
-    case .sex: d.sex == nil || d.activityLevel == nil || attempt(d, today: today).missing.contains(.dob)
+    case .sex:
+      d.sex == nil || d.activityLevel == nil || !(d.measured || d.averages == true)
+        || attempt(d, today: today).missing.contains(.dob)
     case .dob: attempt(d, today: today).missing.contains(.dob)
     case .activity: d.activityLevel == nil
     case .experience: d.trainingLevel == nil
@@ -137,7 +157,7 @@ public enum OnboardingRules {
 
   /// Nút chính tắt: màn cân nặng / màn cuối khoá theo cổng số đo.
   public static func blocked(_ d: OnboardingDraft, today: LocalDate) -> Bool {
-    let statsBad = attempt(d, today: today).plan == nil
+    let statsBad = attempt(d, today: today).plan == nil || AgeRules.tooYoung(dob: d.dob, today: today)
     if d.step == .sex || d.step == .weight || d.step == .ready, statsBad { return true }
     return unanswered(d, today: today)
   }
@@ -312,6 +332,12 @@ public final class OnboardingController {
   public var canGoBack: Bool { draft.step != .welcome && !finished }
   /// Ngày sinh không hợp lệ (tương lai / quá 130 tuổi) — câu báo ở màn 06.
   public var dobInvalid: Bool { attempt.missing.contains(.dob) }
+  /// Dưới tuổi tối thiểu của Điều khoản: không đi tiếp, không lưu gì.
+  public var tooYoung: Bool { AgeRules.tooYoung(dob: draft.dob, today: today) }
+  /// Kế hoạch đang tính (một phần) bằng số trung bình: màn cuối nói rõ và chỉ chỗ nhập số thật.
+  public var usesAverages: Bool { draft.averages == true && !draft.measured }
+  /// Dưới 18 tuổi mà chọn giảm mỡ: kế hoạch giữ mức ăn đủ, màn cuối nói rõ.
+  public var holdsDeficit: Bool { AgeRules.holdsDeficit(draft.goal ?? "", dob: draft.dob, today: today) }
 
   // MARK: - Trả lời
 
@@ -342,10 +368,11 @@ public final class OnboardingController {
   }
 
   /// "Bỏ qua, dùng số trung bình" ở màn Về bạn: điền phần chưa trả lời bằng đúng các
-  /// giá trị dự phòng của cổng số đo (`attempt`); chiều cao / cân nặng / ngày sinh đã
-  /// có mặc định. Sửa lại được trong Cài đặt.
+  /// giá trị dự phòng của cổng số đo (`attempt`); chiều cao / cân nặng / ngày sinh dùng
+  /// chỗ đứng mặc định của thước, và chỉ qua được màn nhờ cú bấm này (`averages`). Sửa lại được trong Cài đặt.
   public func useAverages() {
     edit {
+      $0.averages = true
       if $0.sex == nil { $0.sex = .other }
       if $0.activityLevel == nil { $0.activityLevel = "moderate" }
     }
@@ -364,14 +391,17 @@ public final class OnboardingController {
       }
       if let dob = h.dob {
         $0.dob = dob
+        $0.dobPicked = true
         n += 1
       }
       if let cm = h.heightCm, HealthBodyStats.heightRange.contains(cm) {
         $0.heightCm = String(Int(cm.rounded()))
+        $0.heightPicked = true
         n += 1
       }
       if let kg = h.weightKg, HealthBodyStats.weightRange.contains(kg) {
         $0.weightKg = HealthBodyStats.oneDecimal(kg)
+        $0.weightPicked = true
         n += 1
       }
     }
@@ -379,9 +409,24 @@ public final class OnboardingController {
   }
 
   public func pickSex(_ s: FitnessCalc.Sex) { edit { $0.sex = s } }
-  public func setDob(_ d: LocalDate) { edit { $0.dob = d } }
-  public func setHeightCm(_ text: String) { edit { $0.heightCm = text } }
-  public func setWeightKg(_ text: String) { edit { $0.weightKg = text } }
+  public func setDob(_ d: LocalDate) {
+    edit {
+      $0.dob = d
+      $0.dobPicked = true
+    }
+  }
+  public func setHeightCm(_ text: String) {
+    edit {
+      $0.heightCm = text
+      $0.heightPicked = true
+    }
+  }
+  public func setWeightKg(_ text: String) {
+    edit {
+      $0.weightKg = text
+      $0.weightPicked = true
+    }
+  }
   /// Hồ sơ vừa đọc được: `units_height` / `units_weight` đã có thì thắng mặc
   /// định của máy; thiếu (tài khoản mới, hồ sơ chưa ghi đơn vị) thì giữ mặc
   /// định theo locale thay vì ép hệ mét. Giá trị lạ vẫn về hệ mét
@@ -506,14 +551,15 @@ public final class OnboardingController {
 
   /// Hàng ghi cuối (`finish`, `onboarding-flow.tsx:410`).
   public func profileRow() -> JSONValue? {
-    guard case .ok(let plan, let h, let w, _) = attempt else { return nil }
+    guard !tooYoung, case .ok(let plan, let h, let w, _) = attempt else { return nil }
     let d = draft
     var o: [String: JSONValue] = [:]
     o["user_id"] = .string(userId)
     o["sex"] = .string(d.sex?.rawValue ?? "")
     o["dob"] = .string(d.dob.description)
-    // The user picked (or imported from Health) this date on the DOB step: it is confirmed.
-    o["dob_confirmed"] = .bool(true)
+    // Confirmed only when the user picked the date or Health supplied it. "Skip, use averages" keeps the
+    // placeholder for the energy formula, and must not unlock adult-only guidance (`SmartGoals.isAdult`).
+    o["dob_confirmed"] = .bool(d.dobKnown)
     o["height_cm"] = .number(h)
     o["weight_kg"] = .number(w)
     o["goal"] = .string(d.goal ?? "")

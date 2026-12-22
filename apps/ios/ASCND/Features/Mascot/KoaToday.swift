@@ -12,7 +12,8 @@ enum KoaToday {
   }
 
   static func isBirthday(_ dob: LocalDate?, today: LocalDate) -> Bool {
-    guard let dob else { return false }
+    // 1/1/2000 là chỗ đứng của bộ chọn khi người dùng bỏ qua ngày sinh, không phải sinh nhật ai.
+    guard let dob, dob != OnboardingDraft.defaultDob else { return false }
     return dob.month == today.month && dob.day == today.day
   }
 

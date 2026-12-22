@@ -228,11 +228,19 @@ public struct ProfileForm: Sendable, Hashable {
   /// Ô nào ngoài cận — nút Lưu khoá.
   public var statsBad: Bool { height == .outOfRange || weight == .outOfRange }
 
+  /// Đổi ngày sinh thành dưới tuổi tối thiểu: khoá Lưu. Ngày đã lưu từ trước thì không khoá, để người
+  /// dùng vẫn sửa được các ô khác.
+  public func dobTooYoung(saved: LocalDate?, today: LocalDate) -> Bool {
+    let birth = LocalDate(dob.trimmingCharacters(in: .whitespaces))
+    return birth != saved && AgeRules.tooYoung(dob: birth, today: today)
+  }
+
   /// "Tính lại" (`recalcTargets`): điền mục tiêu từ số đo, hoặc nói đúng các ô thiếu.
   public mutating func recalcTargets(today: LocalDate) -> [FitnessCalc.StatField] {
+    let birth = LocalDate(dob.trimmingCharacters(in: .whitespaces))
     let attempt = FitnessCalc.planFromEntry(
-      heightText: heightCm, weightText: weightKg, dob: LocalDate(dob.trimmingCharacters(in: .whitespaces)),
-      sex: FitnessCalc.Sex(rawValue: sex) ?? .other, goal: goal, activityLevel: activityLevel, today: today)
+      heightText: heightCm, weightText: weightKg, dob: birth, sex: FitnessCalc.Sex(rawValue: sex) ?? .other,
+      goal: AgeRules.energyGoal(goal, dob: birth, today: today), activityLevel: activityLevel, today: today)
     guard let plan = attempt.plan else { return attempt.missing }
     tdeeTargetKcal = String(plan.targetKcal)
     macroProteinG = String(plan.proteinG)

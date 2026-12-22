@@ -23,9 +23,6 @@ enum StarterPlan {
   static func savePending(_ p: Pending, userId: String) {
     guard let data = try? JSONEncoder().encode(p) else { return }
     UserDefaults.standard.set(data, forKey: pendingKey(userId))
-    // WRK-04: nơi tập chọn ở onboarding thành profile thiết bị bền (chỉ khi
-    // chưa khai gì — không đè lựa chọn người dùng đã tự sửa).
-    EquipmentProfileShared.book(for: userId).seedIfUnset(place: p.choice.place)
   }
 
   static func pending(_ userId: String) -> Pending? {
@@ -54,6 +51,9 @@ enum StarterPlan {
   /// Kế hoạch chưa đọc được (mất mạng lần đầu) → giữ lịch chờ, lần mở sau thử lại.
   static func applyIfPending(userId: String, flow: WorkoutFlow) async -> Bool {
     guard let p = pending(userId) else { return false }
+    // WRK-04: nơi tập chọn ở onboarding thành profile thiết bị bền (chỉ khi
+    // chưa khai gì — không đè lựa chọn người dùng đã tự sửa).
+    EquipmentProfileShared.book(for: userId).seedIfUnset(place: p.choice.place)
     guard let editor = flow.plan, let library = flow.today.library else { return false }
     let untouched = library.templates.isEmpty && library.routine.allSatisfy { $0.templateId == nil && !$0.isRest }
     guard untouched else {

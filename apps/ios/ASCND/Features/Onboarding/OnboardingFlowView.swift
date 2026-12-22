@@ -64,6 +64,7 @@ struct OnboardingStepsView: View {
   @State private var connecting = false
   /// Màn Về bạn: chạm Chiều cao / Cân nặng mở thước trong một tấm.
   @State private var ruler: RulerPick?
+  @State private var dobOpen = false
   /// "Lấy từ Apple Health" ở màn Về bạn: đang đọc / Health không có gì.
   @State private var healthFilling = false
   @State private var healthEmpty = false
@@ -109,6 +110,9 @@ struct OnboardingStepsView: View {
     .sheet(item: $ruler) { pick in
       RulerSheet(flow: flow, quantity: pick.quantity)
     }
+    .sheet(isPresented: $dobOpen) {
+      DobSheet(flow: flow)
+    }
     .sheet(isPresented: $legalOpen) {
       LegalSheet(lang: services.preferences.lang)
     }
@@ -116,11 +120,11 @@ struct OnboardingStepsView: View {
 
   // MARK: - Khung
 
-  /// Nút quay lại: không có ở màn chào, và không có ở màn cuối (RN không truyền
-  /// `onBack` cho màn 13).
+  /// Nút quay lại: mọi màn trừ màn chào. Màn cuối cũng có (22/12): kế hoạch nói rõ đang tính bằng số nào,
+  /// nên thấy sai thì phải quay lại sửa được trước khi lưu.
   private var navRow: some View {
     HStack(spacing: DS.Spacing.sm) {
-      if step != .welcome, step != .ready {
+      if step != .welcome, !flow.finishing, !flow.finished {
         Button {
           go(forward: false)
         } label: {
@@ -186,9 +190,10 @@ struct OnboardingStepsView: View {
         } label: {
           Text(String(localized: "onb2.about.skip"))
             .font(DS.TextStyle.body.weight(.semibold))
-            .foregroundStyle(AuthHero.paper.opacity(0.6))
+            .foregroundStyle(AuthHero.paper.opacity(flow.tooYoung ? 0.3 : 0.6))
             .frame(maxWidth: .infinity, minHeight: 44)
         }
+        .disabled(flow.tooYoung)
       }
       if step == .health {
         Button {
@@ -256,10 +261,12 @@ struct OnboardingStepsView: View {
       let choice = flow.draft.schedule
       let cue = flow.draft.trainingCue
       let userId = flow.userId
+      // Cất TRƯỚC khi báo xong: `finish()` mở phiên app ngay bên trong nó, và phiên áp lịch chờ một lần
+      // lúc dựng (22/12). Ghi hỏng thì ở lại màn này; bấm lại là cất đè.
+      if !dryRun, let choice { StarterPlan.savePending(.init(choice: choice, startNow: startNow), userId: userId) }
       Task {
         if await flow.finish() {
           guard !dryRun else { return }
-          if let choice { StarterPlan.savePending(.init(choice: choice, startNow: startNow), userId: userId) }
           if let cue { services.setTrainingCue(cue, userId: userId) }
           Telemetry.capture(.onboardingCompleted)
         } else if let f = flow.failure {
@@ -339,7 +346,7 @@ struct OnboardingStepsView: View {
             GlassPill(text: Self.dayShort(d), selected: c.days.contains(d), round: true) { flow.toggleDay(d) }
           }
         }
-        Text(valid ? String(localized: "onb2.week.count \(c.days.count)") : String(localized: "onb2.week.pick"))
+        Text(valid ? String(localized: "onb2.week.count \(c.days.count) \(7 - c.days.count)") : String(localized: "onb2.week.pick"))
           .font(DS.TextStyle.footnote)
           .foregroundStyle(AuthHero.paper.opacity(valid ? 0.6 : 0.85))
       }
@@ -396,6 +403,7 @@ struct OnboardingStepsView: View {
           .foregroundStyle(AuthHero.paper)
         }
         Eyebrow(text: String(localized: "cue.busy.q"))
+          .padding(.top, DS.Spacing.sm)
         FlowPills(items: TrainingCue.Busy.allCases, label: \.label,
                   selected: { flow.draft.trainingCue?.busy == $0 }) { flow.setBusy($0) }
       }
@@ -466,30 +474,20 @@ struct OnboardingStepsView: View {
           AboutRow(label: String(localized: "onb2.about.sex"), value: flow.draft.sex.map(Self.sexLabel))
         }
         GlassDivider()
-        HStack {
-          Text(String(localized: "onb2.about.dob"))
-            .foregroundStyle(AuthHero.paper)
-          Spacer()
-          DatePicker(
-            String(localized: "onb2.about.dob"),
-            selection: Binding(get: { Self.date(flow.draft.dob) }, set: { flow.setDob(Self.localDate($0)) }),
-            in: ...Date(), displayedComponents: .date
-          )
-          .labelsHidden()
+        Button { dobOpen = true } label: {
+          AboutRow(label: String(localized: "onb2.about.dob"), value: aboutValue(flow.draft.dobKnown, dobText))
         }
-        .font(DS.TextStyle.body)
-        .padding(.horizontal, DS.Spacing.md)
-        .frame(minHeight: 52)
+        .accessibilityLabel(Text(verbatim: aboutLabel("onb2.about.dob", flow.draft.dobKnown, dobText)))
         GlassDivider()
         Button { ruler = RulerPick(quantity: .height) } label: {
-          AboutRow(label: String(localized: "onb2.about.height"), value: heightText)
+          AboutRow(label: String(localized: "onb2.about.height"), value: aboutValue(flow.draft.heightKnown, heightText))
         }
-        .accessibilityLabel(Text(verbatim: "\(String(localized: "onb2.about.height")): \(heightText)"))
+        .accessibilityLabel(Text(verbatim: aboutLabel("onb2.about.height", flow.draft.heightKnown, heightText)))
         GlassDivider()
         Button { ruler = RulerPick(quantity: .weight) } label: {
-          AboutRow(label: String(localized: "onb2.about.weight"), value: weightText)
+          AboutRow(label: String(localized: "onb2.about.weight"), value: aboutValue(flow.draft.weightKnown, weightText))
         }
-        .accessibilityLabel(Text(verbatim: "\(String(localized: "onb2.about.weight")): \(weightText)"))
+        .accessibilityLabel(Text(verbatim: aboutLabel("onb2.about.weight", flow.draft.weightKnown, weightText)))
         GlassDivider()
         Menu {
           ForEach(OnboardingDraft.activityLevels, id: \.self) { level in
@@ -508,6 +506,9 @@ struct OnboardingStepsView: View {
       if flow.dobInvalid {
         FieldError(text: String(localized: "onboarding.dob.bad"))
       }
+      if flow.tooYoung {
+        FieldError(text: String(localized: "onboarding.dob.young \(AgeRules.minimum)"))
+      }
       if let e = statError {
         FieldError(text: e)
       }
@@ -522,6 +523,20 @@ struct OnboardingStepsView: View {
       healthEmpty = flow.fill(from: stats) == 0
       healthFilling = false
     }
+  }
+
+  /// Chưa chọn thì dòng ghi "Chọn", không hiện số mặc định như thể đã trả lời. Đã bấm "dùng số trung bình"
+  /// thì hiện đúng số đang dùng.
+  private func aboutValue(_ known: Bool, _ text: String) -> String? {
+    known || flow.draft.averages == true ? text : nil
+  }
+
+  private func aboutLabel(_ key: String.LocalizationValue, _ known: Bool, _ text: String) -> String {
+    "\(String(localized: key)): \(aboutValue(known, text) ?? String(localized: "onb2.about.choose"))"
+  }
+
+  private var dobText: String {
+    Self.date(flow.draft.dob).formatted(Date.FormatStyle(date: .abbreviated, time: .omitted).locale(.app))
   }
 
   private var heightText: String {
@@ -637,6 +652,16 @@ struct OnboardingStepsView: View {
           }
           Text(String(localized: "onb2.plan.protein \(p.proteinG)"))
             .font(DS.TextStyle.headline)
+          if flow.usesAverages {
+            Text(String(localized: "onb2.plan.averages"))
+              .font(DS.TextStyle.footnote)
+              .foregroundStyle(AuthHero.paper.opacity(0.6))
+          }
+          if flow.holdsDeficit {
+            Text(String(localized: "onb2.plan.minor \(AgeRules.adult)"))
+              .font(DS.TextStyle.footnote)
+              .foregroundStyle(AuthHero.paper.opacity(0.6))
+          }
         }
         .foregroundStyle(AuthHero.paper)
         .padding(DS.Spacing.md)
@@ -1021,15 +1046,14 @@ private struct FlowPills<Item: Hashable>: View {
   let pick: (Item) -> Void
 
   var body: some View {
-    ViewThatFits(in: .horizontal) {
-      HStack(spacing: DS.Spacing.xs) { pills }
-      VStack(alignment: .leading, spacing: DS.Spacing.xs) { pills }
-    }
+    // Viên rộng theo chữ, tự xuống dòng (22/12). Trước đó không vừa một hàng là mỗi viên chiếm trọn một
+    // hàng: năm mốc giờ ăn nửa màn, câu "Nếu hôm đó bận" chui xuống dưới nút.
+    FlowRows(spacing: DS.Spacing.xs, centered: false) { pills }
   }
 
   @ViewBuilder private var pills: some View {
     ForEach(items, id: \.self) { i in
-      GlassPill(text: label(i), selected: selected(i)) { pick(i) }
+      GlassPill(text: label(i), selected: selected(i), fills: false) { pick(i) }
     }
   }
 }
@@ -1116,6 +1140,8 @@ private struct GlassPill: View {
   let text: String
   let selected: Bool
   var round = false
+  /// `false`: rộng theo chữ (hàng viên xuống dòng), thay vì chia đều cả hàng.
+  var fills = true
   let action: () -> Void
 
   var body: some View {
@@ -1125,7 +1151,8 @@ private struct GlassPill: View {
         .foregroundStyle(selected ? AuthHero.ink : AuthHero.paper)
         .lineLimit(1)
         .minimumScaleFactor(0.8)
-        .frame(maxWidth: .infinity, minHeight: 44)
+        .padding(.horizontal, fills ? 4 : DS.Spacing.md)
+        .frame(maxWidth: fills ? .infinity : nil, minHeight: 44)
         .background(selected ? AuthHero.paper : AuthHero.paper.opacity(0.08), in: RoundedRectangle(cornerRadius: round ? 22 : 14))
         .overlay {
           RoundedRectangle(cornerRadius: round ? 22 : 14)
@@ -1172,6 +1199,40 @@ private struct RulerPick: Identifiable {
   var id: String { quantity == .height ? "height" : "weight" }
 }
 
+/// Ngày sinh bằng bánh xe (22/12): lịch tháng của bộ chọn gọn phải lật từng năm. Chỉ "OK" mới ghi.
+private struct DobSheet: View {
+  let flow: OnboardingController
+  @State private var date: Date
+  @Environment(\.dismiss) private var dismiss
+
+  init(flow: OnboardingController) {
+    self.flow = flow
+    _date = State(initialValue: OnboardingStepsView.date(flow.draft.dob))
+  }
+
+  var body: some View {
+    NavigationStack {
+      DatePicker(String(localized: "onb2.about.dob"), selection: $date, in: ...Date(), displayedComponents: .date)
+        .datePickerStyle(.wheel)
+        .labelsHidden()
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .navigationTitle(String(localized: "onb2.about.dob"))
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+          ToolbarItem(placement: .confirmationAction) {
+            Button(String(localized: "common.ok")) {
+              flow.setDob(OnboardingStepsView.localDate(date))
+              dismiss()
+            }
+          }
+        }
+    }
+    .presentationDetents([.medium])
+    .presentationBackground(AuthHero.sheet)
+    .environment(\.colorScheme, .dark)
+  }
+}
+
 /// Thước chiều cao / cân nặng cũ trong một tấm của màn Về bạn.
 private struct RulerSheet: View {
   let flow: OnboardingController
@@ -1186,7 +1247,11 @@ private struct RulerSheet: View {
         .padding(.top, DS.Spacing.md)
         .toolbar {
           ToolbarItem(placement: .confirmationAction) {
-            Button(String(localized: "common.ok")) { dismiss() }
+            Button(String(localized: "common.ok")) {
+              // Giữ nguyên vạch đang đứng cũng là một câu trả lời.
+              flow.commitRuler(quantity, index: flow.rulerIndex(quantity))
+              dismiss()
+            }
           }
         }
     }

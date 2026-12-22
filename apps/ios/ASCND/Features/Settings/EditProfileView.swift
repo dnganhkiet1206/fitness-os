@@ -76,7 +76,7 @@ struct EditProfileView: View {
               Text(String(localized: "common.save")).bold()
             }
           }
-          .disabled(book.saving || saved || form.statsBad)
+          .disabled(book.saving || saved || form.statsBad || dobTooYoung)
           .accessibilityLabel(Text(String(localized: "common.save")))
         }
       }
@@ -96,6 +96,10 @@ struct EditProfileView: View {
   }
 
   // MARK: - Tên, ngày sinh, giới tính
+
+  private var dobTooYoung: Bool {
+    form.dobTooYoung(saved: book.profile?.dob, today: LocalDate(SystemWallClock().nowMillis(), in: .current))
+  }
 
   private var identity: some View {
     Section {
@@ -125,6 +129,11 @@ struct EditProfileView: View {
         )
         .datePickerStyle(.wheel)
         .labelsHidden()
+      }
+      if dobTooYoung {
+        Text(String(localized: "ep.dob.young \(AgeRules.minimum)"))
+          .font(DS.TextStyle.footnote)
+          .foregroundStyle(DS.Color.destructive.swiftUI)
       }
       Picker(String(localized: "ep.sex"), selection: edit(\.sex)) {
         Text(String(localized: "onboarding.sex.male")).tag("male")
