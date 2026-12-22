@@ -418,19 +418,31 @@ struct KoaWidgetDataTests {
 
 /// Nút "+1 ly" trên widget (đợt 2C): ô Nước sáng ngay, chỉ cho ngày của dữ liệu.
 struct KoaWidgetWaterTests {
-  @Test func tapLightsTheWaterTubeOnceAndCountsGlasses() {
+  @Test func tapLightsTheWaterTubeOnlyAtTheGoal() {
     let suite = "koa-widget-water-\(UUID().uuidString)"
     let store = WidgetDataStore(suite: suite)
-    store.writeKoa(KoaWidgetData(
+    var data = KoaWidgetData(
       day: "2026-10-20", line: "", next: nil, done: 1, total: 4, streak: 3, nightLine: "", imageVersion: 1,
-      checks: ["done", "todo", "todo", "todo"]))
-    #expect(store.markKoaWaterLogged(today: LocalDate("2026-10-20")!))
+      checks: ["done", "todo", "todo", "todo"])
+    data.waterMl = 2000
+    data.waterTargetMl = 2500
+    store.writeKoa(data)
+    let day = LocalDate("2026-10-20")!
+    #expect(store.markKoaWaterLogged(today: day, addedMl: 250))
+    #expect(store.koa()?.checks == ["done", "todo", "todo", "todo"], "chưa đủ mục tiêu thì chưa xong")
+    #expect(store.koa()?.done == 1)
+    #expect(store.markKoaWaterLogged(today: day, addedMl: 250))
     #expect(store.koa()?.checks == ["done", "todo", "done", "todo"])
     #expect(store.koa()?.done == 2)
-    #expect(store.markKoaWaterLogged(today: LocalDate("2026-10-20")!))
-    #expect(store.koa()?.done == 2, "ly thứ hai không đếm lại việc")
-    #expect(store.koa()?.waterTaps == 2)
-    #expect(!store.markKoaWaterLogged(today: LocalDate("2026-10-21")!), "dữ liệu hôm qua: để nguyên")
+    #expect(store.markKoaWaterLogged(today: day, addedMl: 250))
+    #expect(store.koa()?.done == 2, "ly sau khi đủ không đếm lại việc")
+    #expect(store.koa()?.waterTaps == 3)
+    #expect(!store.markKoaWaterLogged(today: LocalDate("2026-10-21")!, addedMl: 250), "dữ liệu hôm qua: để nguyên")
+    // Dữ liệu bản app cũ không biết mục tiêu: chỉ đếm ly.
+    data.waterMl = nil
+    store.writeKoa(data)
+    #expect(store.markKoaWaterLogged(today: day, addedMl: 250))
+    #expect(store.koa()?.done == 1)
     UserDefaults().removePersistentDomain(forName: suite)
   }
 
