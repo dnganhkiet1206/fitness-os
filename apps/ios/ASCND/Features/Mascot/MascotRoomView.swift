@@ -943,7 +943,7 @@ struct MascotRoomView: View {
       } label: {
         RoomSummaryCard(
           symbol: "calendar", tint: DS.Color.readinessGreen.swiftUI, title: String(localized: "dp.week"),
-          value: "\(min(state.done, state.target))", unit: String(localized: "mr.week.of \(state.target)"),
+          value: "\(min(state.done, state.target))", unit: state.target == 1 ? String(localized: "mr.week.of.one") : String(localized: "mr.week.of \(state.target)"),
           detail: Self.weekDetail(complete: state.complete, claim: services.koaWeek(userId: room.userId)?.claim ?? .notYet)
         ) {
           RoomWeekBars(days: state.days, today: TodayPlanHero.today(), tint: DS.Color.readinessGreen.swiftUI)

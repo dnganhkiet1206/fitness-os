@@ -14540,7 +14540,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Previous session (%1$@): %2$@ · %3$lld working sets"
+            "value": "Previous session (%1$@): %2$@ · working sets: %3$lld"
           }
         },
         "vi": {
@@ -14552,7 +14552,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sesión anterior (%1$@): %2$@ · %3$lld series de trabajo"
+            "value": "Sesión anterior (%1$@): %2$@ · series de trabajo: %3$lld"
           }
         }
       }
@@ -69662,13 +69662,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Total volume %1$@ %2$@ · %3$lld sets · %4$lld exercises"
+            "value": "Total volume %1$@ %2$@ · sets: %3$lld · exercises: %4$lld"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Volumen total %1$@ %2$@ · %3$lld series · %4$lld ejercicios"
+            "value": "Volumen total %1$@ %2$@ · series: %3$lld · ejercicios: %4$lld"
           }
         },
         "vi": {
@@ -100542,6 +100542,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "máx. × %lld"
+          }
+        }
+      }
+    },
+    "mr.week.of.one": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "/ 1 session"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "/ 1 buổi"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "/ 1 sesión"
           }
         }
       }

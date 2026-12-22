@@ -17,7 +17,8 @@ struct MealSuggestCard: View {
 
   @Environment(AppServices.self) private var services
   @State private var state: Load = .idle
-  @State private var added: Set<Int> = []
+  /// Gợi ý đã thêm → dòng của nó trong khay. Bỏ dòng ấy khỏi khay thì "+ Thêm" sáng lại (22/12).
+  @State private var added: [Int: String] = [:]
   @State private var open: Int?
   @State private var work: Task<Void, Never>?
   /// Retrying the identical suggestion request after a timeout / dropped connection reuses its
@@ -91,7 +92,7 @@ struct MealSuggestCard: View {
     .onChange(of: logger.mealType) { _, _ in
       work?.cancel()
       state = .idle
-      added = []
+      added = [:]
       open = nil
     }
     .onDisappear { work?.cancel() }
@@ -151,7 +152,7 @@ struct MealSuggestCard: View {
 
   private func row(_ s: AIFood.Suggestion) -> some View {
     let isOpen = open == s.id
-    let isAdded = added.contains(s.id)
+    let isAdded = added[s.id].map { id in logger.items.contains { $0.id == id } } ?? false
     return VStack(alignment: .leading, spacing: DS.Spacing.xs) {
       HStack(alignment: .top, spacing: DS.Spacing.sm) {
         Button {
@@ -183,8 +184,10 @@ struct MealSuggestCard: View {
         .accessibilityHint(Text(String(localized: "ms.a11y.details")))
         Button {
           guard !isAdded else { return }
-          logger.add(s.mealFood(id: UUID().uuidString.lowercased()))
-          added.insert(s.id)
+          switch logger.addReversible(s.mealFood(id: UUID().uuidString.lowercased())) {
+          case .added(let id, _), .merged(let id, _, _): added[s.id] = id
+          case .refused: break
+          }
         } label: {
           Label(
             isAdded ? String(localized: "ms.added") : String(localized: "ms.add"),
@@ -228,7 +231,7 @@ struct MealSuggestCard: View {
       return
     }
     state = .loading
-    added = []
+    added = [:]
     open = nil
     let body = AIFood.suggestBody(
       mealType: logger.mealType, lang: AppServices.appLang, date: logger.date,

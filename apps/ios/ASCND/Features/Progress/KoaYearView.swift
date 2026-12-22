@@ -95,6 +95,7 @@ struct KoaYearView: View {
   let today: LocalDate
   @Environment(AppServices.self) private var services: AppServices?
   @Environment(\.weightUnit) private var weightUnit
+  @Environment(\.dynamicTypeSize) private var typeSize
   @State private var book: KoaYearRecapBook?
   @ScaledMetric(relativeTo: .subheadline) private var iconWidth: CGFloat = 22
 
@@ -127,6 +128,8 @@ struct KoaYearView: View {
       book = made
       await made.load()
     }
+    // Tên bài lập kỷ lục trong "mốc nổi bật": trước đây chỉ có sau khi đã vào phòng Koa.
+    .task { await services?.ensureKoaShelf() }
   }
 
   @ViewBuilder private func content(_ recap: KoaYearRecap.Recap) -> some View {
@@ -202,7 +205,7 @@ struct KoaYearView: View {
         .tracking(0.8)
         .foregroundStyle(DS.Color.mutedForeground.swiftUI)
       LazyVGrid(
-        columns: Array(repeating: GridItem(.flexible(), spacing: DS.Spacing.sm), count: 4),
+        columns: Array(repeating: GridItem(.flexible(), spacing: DS.Spacing.sm), count: typeSize.isAccessibilitySize ? 2 : 4),
         spacing: DS.Spacing.sm
       ) {
         ForEach(recap.months) { month in
@@ -333,7 +336,7 @@ struct KoaYearView: View {
           .frame(maxWidth: .infinity)
         }
       }
-      .frame(height: 80, alignment: .bottom)
+      .frame(minHeight: 80, alignment: .bottom)
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(
         Text(verbatim: (0..<7).filter { recap.weekdays[$0] > 0 }
@@ -359,7 +362,7 @@ struct KoaYearView: View {
           : String(localized: "year.readiness.days \(metrics.readinessDays)"))
       metricCard(
         label: String(localized: "year.sleep"),
-        value: metrics.sleepAverageMinutes.map { "\(KoaYearText.number($0 / 60, digits: 1)) h" } ?? "—",
+        value: metrics.sleepAverageMinutes.map { SleepInsights.duration($0.rounded()) } ?? "—",
         detail: metrics.sleepAverageMinutes == nil
           ? String(localized: "year.sleep.need \(metrics.sleepNights) \(KoaYearRecap.minSleepNights)")
           : String(localized: "year.sleep.nights \(metrics.sleepNights)"))

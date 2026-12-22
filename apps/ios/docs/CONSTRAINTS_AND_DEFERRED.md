@@ -1662,6 +1662,8 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
   - **Lần hạ tạ (drop set) gõ "12,5" bị lưu 0 kg:** ô này không đổi dấu phẩy của bàn phím số tiếng Việt / Tây Ban Nha. Sửa ở lõi (`updateDrop`, `performedDrops`), chữ cũ còn trên máy cũng đọc đúng. Lần hạ đã lưu 0 kg trước đó thì không suy lại được số.
   - **Mẹo buổi tập đầu tiên** bảo "chạm ○" trong khi nút tên là "Xong set"; nay gọi đúng tên nút, và không hiện cho người đã có buổi trong lịch sử.
   - **Kệ cúp của Koa** tính lại kỷ lục sau khi sửa / xoá một buổi. **NOT RUN:** xem trên màn phòng Koa.
+  - **Trang tháng / năm với Koa:** giờ ngủ viết "7h24" như cả app, mốc kỷ lục nêu tên bài kể cả khi chưa mở phòng Koa. **NOT RUN:** mốc kỷ lục trên màn (dữ liệu giả không có kỷ lục).
+  - **Gợi ý món bằng AI:** bỏ món khỏi bữa thì "+ Thêm" dùng lại được. **NOT RUN:** trên màn (cần AI thật).
   - **Cỡ chữ lớn:** hàng drop set, nhãn cơ phụ và thẻ "Bài tương tự" không còn tràn hay bị cắt.
   - **Số hiển thị:** chi tiết buổi đánh số set theo từng bài, khởi động là ngọn lửa; bài tay không không còn "nặng nhất 0 kg". Mục tiêu ngủ lẻ ghi đủ phút ("7h30", trước bị làm tròn thành "8h"). Sinh trắc dùng dấu thập phân theo ngôn ngữ. Các câu đếm tiếng Anh và Tây Ban Nha không còn "1 exercises".
   - **Giờ:** viết theo thói quen của máy (10:30 PM ở bản tiếng Anh), theo giờ 24 khi iPhone đặt giờ 24.

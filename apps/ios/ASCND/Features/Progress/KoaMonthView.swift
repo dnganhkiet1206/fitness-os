@@ -213,6 +213,8 @@ struct KoaMonthView: View {
     .navigationTitle(Text(verbatim: String(localized: "month.title \(KoaMonthText.monthName(key))")))
     .ascndPage()
     .task(id: scheme) { shareImage = render(r, rank: rank) }
+    // Tên bài lập kỷ lục: trước đây chỉ có sau khi đã vào phòng Koa.
+    .task { await services?.ensureKoaShelf() }
   }
 
   private func hero(_ r: KoaMonthRecap.Recap, rank: Int) -> some View {
@@ -317,7 +319,7 @@ struct KoaMonthView: View {
           .frame(maxWidth: .infinity)
         }
       }
-      .frame(height: 80, alignment: .bottom)
+      .frame(minHeight: 80, alignment: .bottom)
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(
         Text(verbatim: (0..<7).filter { r.weekdays[$0] > 0 }.map { "\(KoaMonthText.weekday($0)) \(r.weekdays[$0])" }.joined(separator: ", ")))
