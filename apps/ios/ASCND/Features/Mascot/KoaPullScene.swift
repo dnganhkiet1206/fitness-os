@@ -238,7 +238,7 @@ private struct StudioDust: View {
 }
 
 /// Bàn tay Koa: cùng màu lông, ba vạch móng.
-private struct KoaPaw: View {
+struct KoaPaw: View {
   var body: some View {
     ZStack(alignment: .bottom) {
       RoundedRectangle(cornerRadius: 17, style: .continuous)

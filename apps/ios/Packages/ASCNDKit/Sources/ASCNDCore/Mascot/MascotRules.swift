@@ -207,6 +207,10 @@ public enum QuestDay: Sendable, Hashable {
   case rest
   /// Từ lần đổi buổi sang nghỉ thứ hai trong tuần: không có nhiệm vụ tập lẫn hồi phục.
   case extraSwap
+  /// The user said they are ill. Only what helps recovery counts: no session, no step targets.
+  ///
+  /// Đang ốm (22/12): chỉ còn bữa ăn, nước, giấc ngủ, đúng ba việc ở Hôm nay. Không đòi tập, không đòi bước.
+  case ill
   /// Chưa lên lịch (tập tự do): không có ngày nghỉ hay đổi buổi; giữ nhiệm vụ tập mỗi ngày.
   case unscheduled
 
@@ -226,7 +230,15 @@ public enum QuestDay: Sendable, Hashable {
       .map(\.date).sorted()
   }
 
-  public static func of(library: TemplateSnapshot?, date: LocalDate, trainedToday: Bool) -> QuestDay {
+  /// `plan` is today's plan when it is known: being ill or on a pause outranks the schedule, unless the user trained
+  /// anyway.
+  ///
+  /// Ốm hay tạm nghỉ thắng lịch tập (22/12: trước phòng Koa vẫn đếm nhiệm vụ tập trong khi Hôm nay đã bỏ). Tạm nghỉ
+  /// là một ngày nghỉ, có nhiệm vụ hồi phục.
+  public static func of(
+    library: TemplateSnapshot?, date: LocalDate, trainedToday: Bool, plan: DailyPlan.Result? = nil
+  ) -> QuestDay {
+    if !trainedToday, KoaMood.planUnwell(plan) { return plan?.reason == .ill ? .ill : .rest }
     guard let library else { return .unscheduled }
     let hasSchedule = library.routine.contains { !$0.isRest && !($0.templateId ?? "").isEmpty }
     guard hasSchedule else { return .unscheduled }
@@ -245,7 +257,7 @@ extension MascotRules {
     switch q {
     case .workout: day == .training || day == .unscheduled
     case .recovery: day == .rest && stepsEverRecorded
-    case .steps: stepsEverRecorded
+    case .steps: day != .ill && stepsEverRecorded
     default: true
     }
   }

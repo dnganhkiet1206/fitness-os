@@ -9,6 +9,8 @@ enum AssistantRoute: Hashable {
   case nutrition
   /// GĐ3: huy chương, Cộng đồng (bỏ khỏi thanh tab).
   case awards, community
+  /// Hành trình của Koa, từ dòng Koa ở đầu tab (22/12).
+  case journey
   /// Tiến bộ theo trạng thái (mock bản 10): chi tiết một nhóm. Cân nặng & số đo mở từ hàng
   /// "Cơ thể" của Kết quả (Kiệt 12/11 bỏ hàng trùng ở mục Thêm).
   case group(ProgressStatus.Group)
@@ -104,6 +106,10 @@ struct AssistantTab: View {
               .padding(.top, DS.Spacing.sm)
             ProgressLegend()
             focusBlock(results)
+            // Chỉ khi Gains của đúng tài khoản này đã về: không bao giờ hiện hạng của người khác hay số 0 giả.
+            if let g = services.koaGainsNow, g.userId == flow.today.userId {
+              ProgressKoaRow(state: g.state, lang: lang) { path.append(.journey) }
+            }
             if let trial = koaTrial, let verdict = koaTrialVerdict {
               KoaTrialResultCard(pair: trial.pair, verdict: verdict) {
                 KoaTrialStore.save(nil, userId: flow.today.userId)
@@ -260,6 +266,7 @@ struct AssistantTab: View {
           if let memory { CoachMemoryView(book: memory) }
         case .trends:
           if let metrics { trendsScreen(metrics, top: nil) }
+        case .journey: KoaJourneyView()
         case .awards:
           if let awards {
             AwardsView(book: awards, lang: lang).todayZoom(ifFrom: moreSource == .awards ? "more.awards" : nil, in: heroZoom)

@@ -55,7 +55,6 @@ struct TodayExtras<Plan: View>: View {
   @State private var dayLoaded = false
   /// Koa của ngày lần gần nhất — đẩy lại ra widget khi đồ đang mặc đổi.
   @State private var lastKoa: TodayDayBlock.KoaState?
-  @State private var challenges: WeeklyChallengesBook?
   /// Điểm 7 ngày qua — chỉ để dòng sẵn sàng hiện điểm gần nhất khi hôm nay chưa có
   /// (cùng quyết định với Trợ lý, `AssistantSummary.shown`).
   @State private var trend: ReadinessTrendBook?
@@ -461,7 +460,6 @@ struct TodayExtras<Plan: View>: View {
       awards = services.makeAwardsBook(userId: userId)
       mascot = services.makeMascotRoom(userId: userId, today: today)
       shop = services.makeMascotShop(userId: userId)
-      challenges = services.makeWeeklyChallenges(userId: userId, today: today)
       trend = services.makeReadinessTrend(userId: userId, today: today)
       activity = services.makeActivityRings(userId: userId, today: today)
       weight = services.makeWeightLogger(userId: userId)
@@ -530,7 +528,7 @@ struct TodayExtras<Plan: View>: View {
       }
     }
     // Koa ló lên ở tab khác mặc đúng đồ đang mặc.
-    .onChange(of: planName) { _, _ in syncRestDay() }
+    .onChange(of: questDayKey) { _, _ in syncRestDay() }
     .onChange(of: planTrigger, initial: true) { _, _ in
       noteTrainingHours()
       dailyPlan?.sleptShort = sleptShort
@@ -587,7 +585,6 @@ struct TodayExtras<Plan: View>: View {
       awards?.close()
       mascot?.close()
       shop?.close()
-      challenges?.close()
       trend?.close()
       activity?.close()
       weight?.close()
@@ -704,17 +701,6 @@ struct TodayExtras<Plan: View>: View {
       services.celebrations.enqueue(
         title: text?.title ?? key, description: text?.desc ?? "", icon: def.icon, tier: def.tier.rawValue,
         awardKey: key)
-    }
-    await challenges?.refreshProgress()
-    // `use-extras.ts:711`: chỉ thử thách CÓ phần thưởng mới có thẻ ăn mừng.
-    if let challenges, case .ready(let rows) = challenges.phase {
-      for key in challenges.justCompleted {
-        guard let ch = rows.first(where: { $0.key == key }), let reward = ch.rewardTitle else { continue }
-        services.celebrations.enqueue(
-          title: ChallengeText.reward(key, lang: lang) ?? reward,
-          description: String(localized: "ch.done \(ChallengeText.title(key, lang: lang) ?? ch.title)"),
-          icon: ch.icon ?? "trophy", tier: ch.rewardTier ?? "bronze")
-      }
     }
   }
 
@@ -1463,16 +1449,19 @@ struct TodayExtras<Plan: View>: View {
     return (id, WorkoutHome.minutes(WorkoutHome.lines(rows)))
   }
 
-  /// Không có buổi trong lịch hôm nay → nhiệm vụ chính là hồi phục (#527 đợt 1).
+  /// Buổi của hôm nay hay lý do của kế hoạch đổi (ốm, tạm nghỉ) thì tính lại loại ngày.
+  private var questDayKey: [String] {
+    let reason: DailyPlan.Reason? = dailyPlan?.result.reason
+    return [planName ?? "", reason.map { String(describing: $0) } ?? ""]
+  }
+
+  /// Loại ngày cho nhiệm vụ của Koa: theo lịch, theo buổi đã tập, và theo ốm / tạm nghỉ của kế hoạch hôm nay.
   private func syncRestDay() {
-    let rest = planName == nil
     let day = QuestDay.of(
       library: flow?.today.library, date: flow?.today.today ?? LocalDate(SystemWallClock().nowMillis(), in: .current),
       trainedToday: (mascot?.signals?.workoutCount ?? 0) > 0 || flow?.today.templatesDoneToday.isEmpty == false
-        || KoaMood.planTrained(dailyPlan?.result))
-    mascot?.restDay = rest
+        || KoaMood.planTrained(dailyPlan?.result), plan: dailyPlan?.result)
     mascot?.questDay = day
-    services.questObserver(userId: userId)?.restDay = rest
     services.questObserver(userId: userId)?.questDay = day
   }
 

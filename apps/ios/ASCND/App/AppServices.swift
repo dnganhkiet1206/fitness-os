@@ -712,8 +712,10 @@ final class AppServices {
     let today = LocalDate(SystemWallClock().nowMillis(), in: .current)
     let from = today.adding(days: -(KoaBreakage.window + 1))
     guard let daily = try? await rows.select(KoaDustSync.dailyQuery(userId: userId, from: from)) else { return }
-    // Ngày ghi ốm; đọc hỏng thì coi như không ốm ngày nào (chỉ thiếu phần "bỏ qua", không làm hỏng thêm gì).
-    let ill = KoaBreakage.illDays((try? await rows.select(KoaBreakage.illQuery(userId: userId, from: from, in: .current))) ?? [], in: .current)
+    // Ngày ghi ốm; đọc hỏng thì cũng giữ nguyên (22/12). Trước coi như không ốm ngày nào, nên mất mạng đúng lúc này là
+    // tuần ốm bị tính thành tuần bỏ ghi, đồ hỏng oan và được lưu lại.
+    guard let illRows = try? await rows.select(KoaBreakage.illQuery(userId: userId, from: from, in: .current)) else { return }
+    let ill = KoaBreakage.illDays(illRows, in: .current)
     let restToday = trainingCaution(userId: userId, today: today)?.blocksTraining == true
     let paused = koaPausedDay(userId: userId, today: today)
     let key = Self.breakageKey(userId)

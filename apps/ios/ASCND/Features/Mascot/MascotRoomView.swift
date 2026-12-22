@@ -519,7 +519,7 @@ struct MascotRoomView: View {
         onBoard: {
           boardStat = (RoomBoard.Stat(rawValue: boardStat) ?? .rank).next.rawValue
         },
-        dust: roomDust, walks: true,
+        dust: roomDust, walks: true, news: news, onNews: { news = nil },
         // sự kiện thật cho ký ức của Koa; Gains chưa tải xong thì chưa có gì để nói
         // Người mới chưa có Gains vẫn được Koa trò chuyện (21/12; trước số 0 bị coi là "chưa tải" nên Koa im mãi)
         companion: services.koaGainsNow?.userId == room.userId ? companionFacts : nil,
@@ -580,6 +580,8 @@ struct MascotRoomView: View {
   // MARK: - Bụi (phần 5)
 
   @State private var cleaning = false
+  /// Câu Koa sẽ nói khi người xem quay lại phòng sau lúc mua đồ (22/12, đề xuất 4.4). Nói một lần.
+  @State private var news: String?
   /// Màn ghi mở từ thẻ đồ hỏng.
   @State private var fixing: FixSheet?
 
@@ -965,7 +967,13 @@ struct MascotRoomView: View {
     return VStack(spacing: 0) {
       if let shop {
         NavigationLink {
-          ShopView(book: shop, lang: lang) { Task { await room.load() } }
+          ShopView(
+            book: shop, lang: lang, onWalletChange: { Task { await room.load() } },
+            onBought: { items in
+              // Có đồ mặc thì khoe đồ mặc; chỉ mua đồ phòng thì nói về phòng.
+              news = items.contains { $0.kind == .outfit }
+                ? String(localized: "koa.new.outfit") : String(localized: "koa.new.room")
+            })
         } label: {
           RoomLinkRow(symbol: "tshirt.fill", tint: DS.Color.metricPurple.swiftUI, label: String(localized: "shop.title"))
         }
@@ -1431,6 +1439,9 @@ struct MascotStage: View {
   /// đồ vật, tự hào khi có buổi tập thật; chạm sàn thì đi tới đó. Chỉ phòng linh vật; cửa
   /// hàng giữ Koa đứng trên bục.
   var walks = false
+  /// Câu về món vừa mua; sân khấu nói một lần rồi gọi `onNews`.
+  var news: String?
+  var onNews: () -> Void = {}
   /// Sự thật của ngày cho ký ức của Koa (`nil` = chưa có dữ liệu).
   var companion: KoaCompanion.Facts?
   /// Chủ của ký ức.
@@ -1748,7 +1759,7 @@ struct MascotStage: View {
     .accessibilityElement(children: .ignore)
     // 22/12 (đề xuất 5.6): đọc hạng vóc dáng và lời Koa đang nói, thay cho cấp XP đã bỏ khỏi giao diện.
     .accessibilityLabel(Text(String(localized: "mr.stage.a11y.rank \(rankName)")))
-    .accessibilityValue(Text(verbatim: director.speech.flatMap { $0.topic == .shelf ? shelfLine : talkLine?($0) } ?? ""))
+    .accessibilityValue(Text(verbatim: director.speech.flatMap { $0.topic.toldByRoom ? shelfLine : talkLine?($0) } ?? ""))
     .accessibilityIdentifier("koa.stage.\(director.plane)")
     .accessibilityAction(named: Text("mr.walk.a11y")) {
       guard canWalk else { return }
@@ -1769,6 +1780,14 @@ struct MascotStage: View {
       }
     }
     .onScrollVisibilityChange(threshold: 0.2) { onScreen = $0 }
+    .task(id: onScreen && !inBedroom ? news : nil) {
+      guard onScreen, !inBedroom, let news else { return }
+      // đợi trang cửa hàng trượt đi hẳn rồi mới nói
+      guard (try? await Task.sleep(for: .milliseconds(900))) != nil else { return }
+      shelfLine = news
+      director.tell(news, topic: .newItem)
+      onNews()
+    }
     // cuộn xuống đọc thẻ (sân khấu khuất quá nửa): Koa không đi lại, không kéo mắt khỏi nội dung
     .onScrollVisibilityChange(threshold: 0.6) { director.context.quiet = !$0 }
     .onChange(of: companion, initial: true) { _, facts in
@@ -2015,7 +2034,7 @@ struct MascotStage: View {
         .scaleEffect(shot.scale(koaAmp), anchor: anchor)
         .opacity(away ? 0 : 1)
         .animation(nil, value: away)
-        if !away, let beat = director.speech, let line = beat.topic == .shelf ? shelfLine : talkLine?(beat) {
+        if !away, let beat = director.speech, let line = beat.topic.toldByRoom ? shelfLine : talkLine?(beat) {
           KoaBubble(
             line: line, width: width, x: x, headY: y - Self.heroWidth * KoaMath.aspect * levelScale * (f?.scale ?? 1)
           )

@@ -33,6 +33,7 @@ private actor FakeCenter: ReminderScheduler {
   }
 
   func set(refuseFrom: Int?) { self.refuseFrom = refuseFrom }
+  func set(granted: Bool) { self.granted = granted }
   /// Giữ hộp xin quyền "đang mở" tới `answer()`.
   private var holding = false
   private var asked: [CheckedContinuation<Void, Never>] = []
@@ -488,6 +489,21 @@ struct ReminderNudgeCenterTests {
     let g = center(MemoryStore(), granted)
     await g.askAfterSchedule()
     #expect(await granted.requests == 0, "đã có quyền → không hỏi")
+  }
+
+  /// 22/12: bị từ chối, rồi bật trong Cài đặt của máy → lời nhắc đang bật được đặt ngay lúc quay lại.
+  @Test func turningNotificationsOnInSettingsSchedulesAtOnce() async {
+    let os = FakeCenter(grantOnRequest: false)
+    let c = center(MemoryStore(), os)
+    await c.setEnabled(.water, true)
+    #expect(await os.pending.isEmpty)
+    await c.resumeIfAllowed()
+    #expect(await os.pending.isEmpty, "vẫn chưa có quyền")
+    await os.set(granted: true)
+    await c.resumeIfAllowed()
+    #expect(c.permission && !c.needsPermissionHint)
+    #expect(await !os.pending.isEmpty)
+    #expect(await os.requests == 1, "không hỏi lại")
   }
 
   /// Sổ lời nhắc theo tài khoản: đăng xuất thì xoá.

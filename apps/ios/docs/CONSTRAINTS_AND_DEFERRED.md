@@ -1603,5 +1603,16 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
   - **Lời Koa:** có tên buổi, số kỷ lục, số buổi trong tuần, buổi ngày mai; thiếu số thì không nói câu ấy. Không lặp câu vừa nói, kể cả qua ngày. Nhìn người xem trước khi nói. Xoa đầu được nhận ra. Một cách xưng hô "mình / bạn" và một tên "Phòng Koa", có test canh.
   - **Phòng Koa:** thẻ đồ hỏng có nút ghi ngay. VoiceOver đọc hạng và lời Koa, không còn "cấp N" của XP đã bỏ.
   - **Widget:** chạm Koa là tới phòng Koa (`ascnd://mascot-room`), chạm chỗ khác vẫn mở Hôm nay. Widget nhỏ có thể vẫn mở Hôm nay vì iOS chỉ nhận một đích cho cả ô.
-  - **Còn lại của đề xuất:** Koa phản ứng với món mới mua (4.4), ảnh thẻ ngày nghỉ (5.1), Koa ở Tiến bộ (5.3).
+  - ~~**Còn lại của đề xuất:** Koa phản ứng với món mới mua (4.4), ảnh thẻ ngày nghỉ (5.1), Koa ở Tiến bộ (5.3).~~ Đã làm 22/12 trên nhánh `claude/koa-new-things`. Phần "cúp mới" của 4.4 vẫn chưa có lời riêng: Koa chỉ kể khi chạm vào cúp.
   - **NOT RUN:** xoa đầu và VoiceOver trên iPhone thật; kỷ lục phá thật trong buổi có server thật; mọi máy nhỏ hơn iPhone 17 Pro Max (máy ảo iPhone 17e chưa được cấp quyền điều khiển trong đêm); chạm Koa ở widget thật.
+- 22/12/2026 (đêm, nhánh `claude/koa-new-things`): **Koa phần còn lại, ngày ốm, và hai chỗ hỏng im lặng.**
+  - **Koa:** khoe đồ vừa mua khi bạn quay lại phòng (một câu, một lần). Thẻ tập ngày nghỉ vẽ Koa của bạn quấn chăn, không còn nâng tạ. Đầu tab Tiến bộ có một dòng Koa: bậc, thanh, còn bao nhiêu tới bậc sau; chạm là tới Hành trình.
+  - **Ngày ốm (em tự chốt, cần Kiệt xem lại):** phòng Koa chỉ còn bữa ăn, nước, giấc ngủ, đúng "0/3" của Hôm nay; trước ghi "0/5" và vẫn đếm buổi tập. Không đòi 6.000 bước khi ốm, nên cũng không có xu hồi phục hay xu bước ngày ấy. Tạm nghỉ thì như ngày nghỉ, có nhiệm vụ hồi phục.
+  - **Đồ của Koa hỏng oan:** mất mạng đúng lúc đọc ngày ốm thì app coi như không ốm và lưu luôn kết quả. Nay đọc hỏng thì giữ nguyên.
+  - **Ảnh iCloud không tải được:** quét món và ảnh tiến trình trước đây đứng im; nay có vòng chờ và câu báo lỗi.
+  - **Issue 797:** Hôm nay và phòng Koa thôi đọc, gieo và ghi `weekly_challenges` mỗi lần mở, vì không màn nào dùng. Giữ bảng, dữ liệu, bản xuất dữ liệu và `ChallengesView` (không có lối vào).
+  - **Hết giờ nghỉ khi khoá máy:** nay có thông báo kêu và rung (`RestEndNotifier`, một yêu cầu, đi theo `RestTimer`). Đặt lại lịch nhắc không còn xoá nó. Người dùng Apple Watch có thể nghe hai lần, vì app Watch có lời báo riêng.
+  - **Giữ màn hình sáng khi tập:** mặc định bật, thôi sau 10 phút không động tới (`KeepAwake`).
+  - **Chạm lời nhắc** tới đúng màn ghi (`ReminderKey.opens`).
+  - **Thông báo bị từ chối:** màn Nhắc nhở có nút Mở Cài đặt; bật quyền rồi quay lại thì lời nhắc được đặt ngay. Đã xem trên máy mô phỏng, trừ việc nút nhảy đúng trang Thông báo (máy mô phỏng luôn mở trang gốc).
+  - **NOT RUN:** ảnh iCloud thật trên máy yếu mạng; mua đồ với server thật; iPhone thật (tiếng và rung của thông báo, màn hình không tự khoá, chế độ Tập trung).

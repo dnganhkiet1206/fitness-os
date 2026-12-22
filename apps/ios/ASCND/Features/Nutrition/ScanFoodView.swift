@@ -38,6 +38,9 @@ struct ScanFoodView: View {
   /// Khoá theo gói, chốt lúc mở màn (05/12): lượt vừa dùng không khoá giữa chừng.
   @State private var lockedAtOpen: Bool?
   @State private var picked: PhotosPickerItem?
+  /// Ảnh đang tải (ảnh iCloud chưa có trên máy có thể mất vài giây), và khi tải hỏng thì nói ra (22/12).
+  @State private var loadingPhoto = false
+  @State private var photoFailed = false
   @State private var shutter = CameraShutter()
   /// Món đang được làm sáng (chạm chấm số trên ảnh, hoặc số trong hàng).
   @State private var spotlight: String?
@@ -134,11 +137,20 @@ struct ScanFoodView: View {
     .onChange(of: picked) { _, item in
       guard let item else { return }
       picked = nil
+      loadingPhoto = true
       Task {
-        if let data = try? await item.loadTransferable(type: Data.self), let img = UIImage(data: data) {
-          analyze(img)
-        }
+        let data = try? await item.loadTransferable(type: Data.self)
+        loadingPhoto = false
+        if let data, let img = UIImage(data: data) { analyze(img) } else { photoFailed = true }
       }
+    }
+    .overlay {
+      if loadingPhoto {
+        ProgressView().controlSize(.large).padding(DS.Spacing.lg).background(.regularMaterial, in: .rect(cornerRadius: DS.Radius.lg))
+      }
+    }
+    .alert("photos.load.failed", isPresented: $photoFailed) {
+      Button("common.ok", role: .cancel) {}
     }
     .onDisappear { work?.cancel() }
   }

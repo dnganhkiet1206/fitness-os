@@ -123,9 +123,6 @@ public final class QuestObserver {
 
   /// Một lượt đọc `ready` từ bất kỳ đâu (phòng linh vật đưa lượt của nó vào
   /// đây). `token` từ `begin()` lúc lượt ấy bắt đầu.
-  /// Hôm nay không có buổi trong lịch — chỉ khi ấy nhiệm vụ hồi phục được tính
-  /// (#527 đợt 1). Hôm nay đặt.
-  public var restDay = false
   /// Loại ngày cho nhiệm vụ (`QuestDay`); Hôm nay đặt.
   public var questDay: QuestDay = .unscheduled
 

@@ -142,7 +142,6 @@ struct MascotShopBookTests {
     }
     func loggedDates(userId: String, limit: Int) async throws -> [LocalDate] { [] }
     func freezes(userId: String) async throws -> [FreezeRow] { [] }
-    func weeklyChallenges(userId: String, weekStart: LocalDate) async throws -> [WeeklyChallenge] { [] }
     func awardCount(userId: String) async throws -> Int { 0 }
     func dailySignals(userId: String, date: LocalDate) async throws -> DailySignals {
       throw MascotFailure.offline
