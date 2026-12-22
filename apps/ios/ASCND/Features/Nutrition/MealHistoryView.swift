@@ -109,18 +109,20 @@ struct MealHistoryView: View {
   /// "TB 1.676 kcal/ngày · 14/30 ngày có ghi".
   private var summary: some View {
     let logged = book.days.filter { !$0.isEmpty }
+    let ratio = String(localized: "diary.history.ratio \(logged.count) \(book.days.count)")
     let text = logged.isEmpty
       ? String(localized: "diary.history.empty")
-      : String(localized: "diary.history.avg \(DiaryView.whole(Self.avg(logged)))") + " · "
-        + String(localized: "diary.history.ratio \(logged.count) \(book.days.count)")
+      : [avgText(logged), ratio].compactMap { $0 }.joined(separator: " · ")
     return Text(verbatim: text)
       .font(DS.TextStyle.footnote)
       .foregroundStyle(DS.Color.mutedForeground.swiftUI)
       .padding(.horizontal, 4)
   }
 
-  static func avg(_ days: [MealHistory.Day]) -> Double {
-    days.isEmpty ? 0 : days.reduce(0) { $0 + $1.total.kcal } / Double(days.count)
+  /// "TB 1.750 kcal/ngày"; `nil` khi mới chỉ có hôm nay.
+  private func avgText(_ days: [MealHistory.Day]) -> String? {
+    MealHistory.averageKcal(days, today: book.today)
+      .map { String(localized: "diary.history.avg \(DiaryView.whole($0))") }
   }
 
   private func weekTitle(_ w: Week) -> String {
@@ -138,8 +140,8 @@ struct MealHistoryView: View {
           .font(DS.TextStyle.headline)
           .accessibilityAddTraits(.isHeader)
         Spacer(minLength: 8)
-        if !w.logged.isEmpty {
-          Text(verbatim: String(localized: "diary.history.avg \(DiaryView.whole(Self.avg(w.logged)))"))
+        if let avg = avgText(w.logged) {
+          Text(verbatim: avg)
             .font(DS.TextStyle.footnote.monospacedDigit())
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
         }
@@ -244,14 +246,27 @@ struct MealHistoryView: View {
     .frame(maxWidth: .infinity, alignment: .leading)
   }
 
+  private static var widestTime: String { ClockText.text(hour: 12, minute: 0) }
+
+  /// Giờ ăn; bữa ghi bù không biết giờ thì "—".
+  private static func time(_ meal: MealDiary.Meal) -> String {
+    guard let at = meal.at, !MealHistory.isBackfillStamp(at, in: .current) else { return "—" }
+    return at.date.formatted(Date.FormatStyle(date: .omitted, time: .shortened).locale(.app))
+  }
+
   /// "07:30  Bữa sáng — Oatmeal, Chuối … 380 kcal".
   private func mealRow(_ meal: MealDiary.Meal) -> some View {
     let names = meal.items.map(\.foodName).filter { !$0.isEmpty }.joined(separator: ", ")
     return HStack(alignment: .firstTextBaseline, spacing: 12) {
-      Text(verbatim: meal.at.map { $0.date.formatted(Date.FormatStyle().hour().minute().locale(.app)) } ?? "—")
+      // Cột rộng bằng giờ dài nhất ("12:00 PM"): trước 22/12 rộng cứng 46 pt nên bản tiếng Anh vỡ thành "8:00A / M".
+      Text(verbatim: Self.widestTime)
+        .fixedSize()
+        .hidden()
+        .overlay(alignment: .leading) {
+          Text(verbatim: Self.time(meal)).fixedSize()
+        }
         .font(DS.TextStyle.footnote.monospacedDigit())
         .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-        .frame(width: 46, alignment: .leading)
       VStack(alignment: .leading, spacing: 2) {
         Text(verbatim: DiaryView.mealName(meal.type))
           .font(DS.TextStyle.footnote.weight(.semibold))

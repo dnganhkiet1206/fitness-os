@@ -47,11 +47,33 @@ public enum MealHistory {
     var out: [Day] = []
     var d = through
     while d >= from {
-      let list = (byDay[d] ?? []).sorted { ($0.at?.millis ?? .max) < ($1.at?.millis ?? .max) }
+      // Các bữa ghi bù cùng dấu 12:00: xếp sáng, trưa, tối theo tên bữa.
+      func rank(_ m: MealDiary.Meal) -> Int { MealDiary.order.firstIndex(of: m.type) ?? .max }
+      let list = (byDay[d] ?? []).sorted { a, b in
+        (a.at?.millis ?? .max, rank(a)) < (b.at?.millis ?? .max, rank(b))
+      }
       out.append(Day(date: d, meals: list))
       d = d.adding(days: -1)
     }
     return out
+  }
+
+  /// Average kcal of the logged days, leaving out `today` (unfinished, so it would drag the average down —
+  /// the same rule as `AverageWindow`); `nil` when nothing is left.
+  ///
+  /// Trung bình kcal của các ngày có ghi, không tính hôm nay đang ăn dở (22/12: sáng mới ghi 380 kcal đã kéo
+  /// "TB" của tuần xuống).
+  public static func averageKcal(_ days: [Day], today: LocalDate) -> Double? {
+    let done = days.filter { !$0.isEmpty && $0.date < today }
+    guard !done.isEmpty else { return nil }
+    return done.reduce(0) { $0 + $1.total.kcal } / Double(done.count)
+  }
+
+  /// Whether a meal's time is only the noon stamp of a backfilled day (`MealLog.stamp`), not a real time.
+  ///
+  /// Bữa ghi bù đóng dấu đúng 12:00:00 vì không ai biết giờ thật: đừng hiện "12:00" như giờ ăn.
+  public static func isBackfillStamp(_ at: EpochMillis, in tz: TimeZone) -> Bool {
+    MealLog.stamp(LocalDate(at, in: tz), now: EpochMillis(0), in: tz) == WorkoutSessionRecord.iso8601(at)
   }
 }
 
