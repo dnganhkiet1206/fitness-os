@@ -100177,6 +100177,29 @@
           }
         }
       }
+    },
+    "wt.log.editHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit this weigh-in"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sửa lần cân này"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Editar este pesaje"
+          }
+        }
+      }
     }
   }
 }

@@ -1651,6 +1651,7 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
   - **NOT RUN:** iPhone thật; widget trên màn khoá thật; sửa set đang nghỉ từ Apple Watch.
 - **22/12, đợt rà thứ chín (nhánh `claude/ninth-pass`):**
   - **Ghi bù giấc ngủ:** màn ghi giấc ngủ có "Đêm khác" (bảy đêm trước đêm qua, theo ngày thức dậy); màn Giấc ngủ có "+" và dòng "N trong 7 đêm gần nhất chưa ghi · Ghi bù". Trước đây quên ghi một đêm là mất hẳn đêm ấy. Ghi hay xoá một đêm thì trạng thái ở Tiến bộ đọc lại ngay. Không có mock trước.
+  - **Sửa lần cân cũ:** chạm một dòng ở "Các lần cân" để sửa số của ngày ấy (trước đây cân nhầm hôm trước là không sửa được). Chưa có xoá: ngày trống sẽ được Apple Health điền lại, nên sửa số là đủ.
   - **Ảnh tiến trình:** đường dẫn ảnh chỉ sống một giờ; quá hạn thì ký lại thay vì để ô xám, có Thử lại ở màn chi tiết, ảnh không ghi ra đĩa.
   - **Sửa hồ sơ:** mục tiêu gõ nhầm (22.000 kcal, 80 giờ ngủ, 25 lít nước) báo cận dưới ô và khoá Lưu. Cận chỉ ở app, server chưa chặn.
   - **Giờ:** viết theo thói quen của máy (10:30 PM ở bản tiếng Anh), theo giờ 24 khi iPhone đặt giờ 24.

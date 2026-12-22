@@ -526,7 +526,7 @@ struct ProgressGroupView: View {
       .accessibilityIdentifier("progress.journey")
       .todayCard()
     case .body:
-      BodySection(userId: flow.today.userId, today: flow.today.today, status: result.level)
+      BodySection(userId: flow.today.userId, today: flow.today.today, status: result.level, onChanged: refresh)
     // Biểu đồ 7 ngày chỉ vẽ ở MỘT nơi (Kiệt 04/12: "xem các biểu đồ ... có bị lặp lại k, nếu có thì
     // bỏ bớt"): màn đầy đủ một chạm phía dưới (Bước chân, Giấc ngủ — 7 ngày, Xu hướng, Dinh dưỡng
     // 7 ngày) đã có đúng biểu đồ ấy, chi tiết hơn. Trang nhóm giữ trạng thái + số + lời khuyên + lối

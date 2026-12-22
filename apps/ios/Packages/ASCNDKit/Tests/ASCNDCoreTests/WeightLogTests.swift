@@ -108,10 +108,10 @@ private struct WeightHarness {
   let clock = ManualClock(EpochMillis(iso8601: "2026-10-08T16:30:00Z")!)
   let ids = WeightIds()
 
-  @MainActor func logger(_ user: String = "u1") -> WeightLogger {
+  @MainActor func logger(_ user: String = "u1", correcting: LocalDate? = nil) -> WeightLogger {
     let ids = self.ids
     return WeightLogger(
-      userId: user, source: server, store: outbox, clock: clock, timeZone: TimeZone(identifier: "Asia/Ho_Chi_Minh")!,
+      userId: user, source: server, store: outbox, correcting: correcting, clock: clock, timeZone: TimeZone(identifier: "Asia/Ho_Chi_Minh")!,
       makeId: { ids.next() })
   }
 }
@@ -158,6 +158,22 @@ struct WeightLoggerTests {
     #expect(await h.server.rows["u1|2026-10-08"] == 72.5)
     #expect(l.todayKg == 72.5 && !l.pending)
     #expect(await h.outbox.entries.isEmpty)
+  }
+
+  /// Sửa lần cân của ngày cũ (22/12): đọc và ghi đúng ngày ấy, hôm nay không đổi; mất mạng thì hàng chờ mang ngày ấy.
+  @Test func correctingAnEarlierDayTouchesOnlyThatDay() async {
+    let h = WeightHarness()
+    await h.server.put("u1", "2026-10-05", 176)
+    await h.server.put("u1", "2026-10-08", 71.4)
+    let l = h.logger(correcting: LocalDate("2026-10-05"))
+    await l.load()
+    #expect(l.todayKg == 176)
+    #expect(await l.submit(kg: 76, online: true) == .saved)
+    #expect(await h.server.rows["u1|2026-10-05"] == 76)
+    #expect(await h.server.rows["u1|2026-10-08"] == 71.4)
+    #expect(l.lastDate == LocalDate("2026-10-08"))
+    #expect(await h.logger(correcting: LocalDate("2026-10-05")).submit(kg: 75, online: false) == .queued)
+    #expect(await h.outbox.entries.first?.payload["date"]?.stringValue == "2026-10-05")
   }
 
   /// Ngoài dải: không gửi gì.

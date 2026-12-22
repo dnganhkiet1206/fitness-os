@@ -110,6 +110,9 @@ public final class WeightLogger {
   }
 
   public let userId: String
+  /// The earlier day being corrected; `nil` = today's weigh-in.
+  /// Ngày cũ đang sửa; `nil` là cân hôm nay (22/12: trước đây cân nhầm hôm trước thì không sửa được).
+  public let correcting: LocalDate?
   /// Cân hôm nay đọc được; `nil` khi chưa cân HOẶC chưa đọc được (RN không
   /// phân biệt: hạt giống rơi về hồ sơ).
   public private(set) var todayKg: Double?
@@ -136,13 +139,14 @@ public final class WeightLogger {
   @ObservationIgnored private var closed = false
 
   public init(
-    userId: String, source: any WeightLogSource, store: (any PlanWriteStore)?,
+    userId: String, source: any WeightLogSource, store: (any PlanWriteStore)?, correcting: LocalDate? = nil,
     clock: any WallClock = SystemWallClock(), timeZone: TimeZone = .autoupdatingCurrent,
     makeId: @escaping @Sendable () -> String = { UUID().uuidString.lowercased() },
     onEnqueued: @escaping @MainActor (OutboxEntry) -> Void = { _ in },
     onSaved: @escaping @MainActor (LocalDate) -> Void = { _ in }
   ) {
     self.userId = userId
+    self.correcting = correcting
     self.source = source
     self.store = store
     self.clock = clock
@@ -156,11 +160,13 @@ public final class WeightLogger {
   public func close() { closed = true }
 
   private func today() -> LocalDate { LocalDate(clock.nowMillis(), in: timeZone) }
+  /// Ngày được ghi: ngày đang sửa (không quá hôm nay), không thì hôm nay.
+  private func day() -> LocalDate { correcting.map { min($0, today()) } ?? today() }
 
   /// `useTodayWeight`. Đọc hỏng: như chưa cân — hạt giống rơi về hồ sơ.
   public func load() async {
     guard !closed else { return }
-    async let kg = try? await source.weight(userId: userId, date: today())
+    async let kg = try? await source.weight(userId: userId, date: day())
     async let last = try? await source.latestDate(userId: userId)
     let (k, l) = await (kg, last)
     guard !closed else { return }
@@ -173,7 +179,7 @@ public final class WeightLogger {
   public func submit(kg: Double, online: Bool) async -> Outcome {
     guard !closed, !pending else { return .unavailable }
     guard kg > 0, WeightLog.plausible(kg) else { return .outOfRange }
-    let day = today()
+    let day = day()
     if !online { return await enqueue(kg: kg, day: day) }
     submitting = true
     defer { if !closed { submitting = false } }

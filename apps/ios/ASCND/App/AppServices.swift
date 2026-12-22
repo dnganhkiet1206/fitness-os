@@ -895,11 +895,11 @@ final class AppServices {
 
   /// Ghi cân nặng (#527 Phase 4): có mạng ghi thẳng `weight_logs` (+ hồ sơ),
   /// mất mạng xếp hàng outbox kind `weight`. `nil` khi thiếu cấu hình Supabase.
-  func makeWeightLogger(userId: String) -> WeightLogger? {
+  func makeWeightLogger(userId: String, correcting: LocalDate? = nil) -> WeightLogger? {
     guard let backend else { return nil }
     let sync = self.sync
     return WeightLogger(
-      userId: userId, source: SupabaseWeightLog(backend: backend), store: outbox,
+      userId: userId, source: SupabaseWeightLog(backend: backend), store: outbox, correcting: correcting,
       onEnqueued: { _ in sync.kick() },
       onSaved: { [weak self] _ in self?.weightSaved += 1 })
   }
