@@ -223,6 +223,39 @@ struct ProgressPhotosBookTests {
     #expect(await b.upload(jpeg: Data(count: ProgressPhotos.maxBytes + 1), pose: .front) == .failed(.tooLarge))
   }
 
+  /// Ảnh chụp mà tải lên hỏng thì còn giữ để thử lại; xong hay bỏ thì hết.
+  @Test func failedUploadIsKeptForRetry() async {
+    let r = Remote()
+    let b = Self.book(r)
+    r.offline = true
+    #expect(await b.upload(jpeg: Data([7]), pose: .side, date: LocalDate("2026-09-01")) == .failed(.offline))
+    #expect(b.pending == .init(jpeg: Data([7]), pose: .side, date: LocalDate("2026-09-01")!))
+    #expect(await b.retryPending() == .failed(.offline))
+    #expect(b.pending != nil)
+    r.offline = false
+    #expect(await b.retryPending() == .done)
+    #expect(b.pending == nil && b.photos.count == 1)
+    #expect(b.photos.first?.date == LocalDate("2026-09-01"), "ngày chụp, không phải hôm nay")
+    #expect(await b.retryPending() == .busy)
+    r.failInsert = true
+    _ = await b.upload(jpeg: Data([8]), pose: .front)
+    b.dropPending()
+    #expect(b.pending == nil)
+  }
+
+  @Test func captureDateReadsExifAndNeverTheFuture() async {
+    let today = LocalDate("2026-10-10")!
+    #expect(ProgressPhotos.captureDate(exif: "2026:09:03 08:12:44", today: today) == LocalDate("2026-09-03"))
+    #expect(ProgressPhotos.captureDate(exif: "2026:10:11 00:00:01", today: today) == nil)
+    #expect(ProgressPhotos.captureDate(exif: "0000:00:00 00:00:00", today: today) == nil)
+    #expect(ProgressPhotos.captureDate(exif: "", today: today) == nil)
+    #expect(ProgressPhotos.captureDate(exif: nil, today: today) == nil)
+    let r = Remote()
+    let b = Self.book(r)
+    #expect(await b.upload(jpeg: Data([1]), pose: .front, date: LocalDate("2027-01-01")) == .done)
+    #expect(b.photos.first?.date == today, "ngày tương lai kéo về hôm nay")
+  }
+
   @Test func deleteRemovesTheRowFirstAndNothingWrittenIsReported() async {
     let r = Remote()
     r.table = [r.row(id: "a", user: "u", date: "2026-01-02", path: "u/a.jpg")]
