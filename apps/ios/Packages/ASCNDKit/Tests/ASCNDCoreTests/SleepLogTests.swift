@@ -121,6 +121,7 @@ private final class Rows: RowStore, @unchecked Sendable {
   var failWrite = false
   var neverSent = false
   var vanished = false
+  var failRead = false
 
   init(sleeps: [JSONValue] = []) { _sleeps = sleeps }
 
@@ -135,6 +136,7 @@ private final class Rows: RowStore, @unchecked Sendable {
     if q.table == "daily_logs" {
       for f in q.filters { if case .eq("date", .string(let d)) = f { lock.withLock { _rebuilt.append(d) } } }
     }
+    if q.table == "sleep_logs", failRead { throw RowStoreError(code: "500", message: "boom") }
     return q.table == "sleep_logs" ? lock.withLock { _sleeps } : []
   }
   func insert(_ table: String, _ row: [String: JSONValue]) async throws(RowStoreError) {
@@ -228,6 +230,28 @@ struct SleepLoggerTests {
     #expect(await l.submit(span: Self.night, quality: 8, stages: [], online: true) == .saved)
     #expect(rows.updatedIds == ["n1"])
     #expect(rows.inserted.isEmpty)
+  }
+
+  /// 22/12: đã biết hôm nay có một đêm mà không đọc lại được nó thì báo hỏng, không thêm đêm thứ hai nằm cạnh (giấc
+  /// chính là giấc dài nhất, nên lần sửa ngắn lại mất tác dụng). Chưa biết có đêm nào thì vẫn ghi.
+  @Test func aKnownNightThatCannotBeReadIsNotDuplicated() async {
+    let rows = Rows(sleeps: [
+      .object(["id": .string("n1"), "bedtime": .string("2026-10-09T15:30:00.000Z"), "waketime": .string("2026-10-09T23:00:00.000Z")])
+    ])
+    let l = Self.make(rows)
+    await l.load()
+    rows.failRead = true
+    #expect(await l.submit(span: Self.night, quality: 8, stages: [], online: true) == .failed)
+    #expect(rows.inserted.isEmpty)
+    #expect(!l.done)
+    rows.failRead = false
+    #expect(await l.submit(span: Self.night, quality: 8, stages: [], online: true) == .saved)
+    #expect(rows.updatedIds == ["n1"])
+
+    let blind = Rows()
+    blind.failRead = true
+    #expect(await Self.make(blind).submit(span: Self.night, quality: 8, stages: [], online: true) == .saved)
+    #expect(blind.inserted.count == 1)
   }
 
   private static let watchNight: JSONValue = .object([
