@@ -272,11 +272,18 @@ struct SessionDetailView: View {
           .foregroundStyle(WorkoutsHomeView.accent)
           .frame(minWidth: 24, alignment: .leading)
           .accessibilityHidden(true)
-      } else {
-        Text(verbatim: "\(s.position)")
+      } else if let n = s.number {
+        Text(verbatim: "\(n)")
           .font(DS.TextStyle.caption.monospacedDigit())
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
           .frame(minWidth: 24, alignment: .leading)
+      } else {
+        // Khởi động: ngọn lửa như màn ghi buổi; chữ "Khởi động" ở cuối hàng nói phần còn lại.
+        Image(systemName: "flame.fill")
+          .font(DS.TextStyle.caption)
+          .foregroundStyle(WorkoutsHomeView.accent)
+          .frame(minWidth: 24, alignment: .leading)
+          .accessibilityHidden(true)
       }
       Text(verbatim: setText(s)).font(DS.TextStyle.body.monospacedDigit())
       if s.technique == .drop {

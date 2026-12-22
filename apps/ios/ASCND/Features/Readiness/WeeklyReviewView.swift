@@ -231,7 +231,7 @@ struct WeeklyReviewView: View {
         rule
         metricRow(
           icon: "moon.fill", tint: DS.Color.metricPurple.swiftUI, label: String(localized: "wr.metric.sleep"),
-          value: s.sleepDays > 0 ? SleepInsights.duration((s.avgSleepHours * 60).rounded()) : "—", sub: "/ \(Self.n(s.sleepTargetHours, 1))h",
+          value: s.sleepDays > 0 ? SleepInsights.duration((s.avgSleepHours * 60).rounded()) : "—", sub: "/ \(SleepInsights.goal(s.sleepTargetHours))",
           fraction: s.avgSleepHours / s.sleepTargetHours, delta: nil, order: 2)
         rule
         metricRow(
@@ -419,7 +419,7 @@ struct WeeklyReviewView: View {
           case .sleep:
             WeekBars(
               days: s.days, values: s.days.map(\.sleepHours), tint: DS.Color.metricPurple.swiftUI,
-              target: s.sleepTargetHours, targetLabel: "\(Self.n(s.sleepTargetHours, 0))h", unit: "h", partial: partial,
+              target: s.sleepTargetHours, targetLabel: SleepInsights.goal(s.sleepTargetHours), unit: "h", partial: partial,
               reached: { $0 >= s.sleepTargetHours })
               .accessibilityLabel(Text(String(localized: "wr.chart.sleep")))
           case .training:

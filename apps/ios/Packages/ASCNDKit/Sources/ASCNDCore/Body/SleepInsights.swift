@@ -136,6 +136,14 @@ public enum SleepInsights {
   /// "7h26", như mọi số giấc ngủ khác (22/12): trước màn này ghi "7,4h" còn Tiến bộ và cột biểu đồ ghi "7h26".
   public static func clock(_ hours: Double) -> String { duration(JS.round(hours * 60)) }
 
+  /// The sleep goal as written on labels: "8h", or "7h30" when it is not a whole hour (it used to be rounded to "8h").
+  ///
+  /// Mục tiêu ngủ trên nhãn: giờ lẻ viết đủ phút, không làm tròn (22/12).
+  public static func goal(_ hours: Double) -> String {
+    let text = clock(hours)
+    return text.hasSuffix("h00") ? String(text.dropLast(2)) : text
+  }
+
   /// A gap in hours, in minutes when it is under an hour ("34 phút"), never "0 phút".
   ///
   /// Khoảng thiếu: dưới một giờ thì nói bằng phút.

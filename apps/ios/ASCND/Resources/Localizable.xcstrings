@@ -15101,7 +15101,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Compared with %lld earlier sessions from the last %lld days."
+            "value": "Earlier sessions compared: %1$lld, from the last %2$lld days."
           }
         },
         "vi": {
@@ -15113,7 +15113,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Comparado con %lld sesiones anteriores de los últimos %lld días."
+            "value": "Sesiones anteriores comparadas: %1$lld, de los últimos %2$lld días."
           }
         }
       }
@@ -35847,7 +35847,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld exercises hidden — they need %@, which you don't have. Tap the equipment chip to see everything."
+            "value": "Hidden exercises: %1$lld. They need %2$@, which you don't have. Tap the equipment chip to see everything."
           }
         },
         "vi": {
@@ -35859,7 +35859,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld ejercicios ocultos: necesitan %@, que no tienes. Toca el chip de equipo para ver todo."
+            "value": "Ejercicios ocultos: %1$lld. Necesitan %2$@, que no tienes. Toca el chip de equipo para ver todo."
           }
         }
       }
@@ -35870,7 +35870,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld exercises hidden until %3$@ — they need %2$@, which you don't have right now. Tap the equipment chip to see everything."
+            "value": "Hidden until %3$@: %1$lld (exercises that need %2$@). Tap the equipment chip to see everything."
           }
         },
         "vi": {
@@ -35882,7 +35882,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld ejercicios ocultos hasta el %3$@: necesitan %2$@, que ahora no tienes. Toca el chip de equipo para ver todo."
+            "value": "Ocultos hasta el %3$@: %1$lld (ejercicios que necesitan %2$@). Toca el chip de equipo para ver todo."
           }
         }
       }
@@ -35985,7 +35985,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Showing everything, including %lld exercises that need %@, which you don't have."
+            "value": "Showing everything. Exercises that need %2$@, which you don't have: %1$lld."
           }
         },
         "vi": {
@@ -35997,7 +35997,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mostrando todo, incluidos %lld ejercicios que necesitan %@, que no tienes."
+            "value": "Mostrando todo. Ejercicios que necesitan %2$@, que no tienes: %1$lld."
           }
         }
       }
@@ -47812,19 +47812,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your recent “%1$@” sessions felt easier than %2$@ — you could try about %3$lld%% more"
+            "value": "Your recent “%1$@” sessions felt easier than RPE %2$@ — you could try about %3$lld%% more"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mấy buổi “%1$@” gần đây bạn thấy nhẹ hơn mức %2$@ — có thể thử tăng ~%3$lld%%"
+            "value": "Mấy buổi “%1$@” gần đây bạn thấy nhẹ hơn mức RPE %2$@ — có thể thử tăng ~%3$lld%%"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tus sesiones recientes de “%1$@” se sintieron más fáciles que %2$@: podrías probar con un %3$lld%% más"
+            "value": "Tus sesiones recientes de “%1$@” se sintieron más fáciles que RPE %2$@: podrías probar con un %3$lld%% más"
           }
         }
       }
@@ -47835,19 +47835,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your recent “%1$@” sessions felt harder than %2$@ — easing off about %3$lld%% is fine"
+            "value": "Your recent “%1$@” sessions felt harder than RPE %2$@ — easing off about %3$lld%% is fine"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mấy buổi “%1$@” gần đây bạn thấy nặng hơn mức %2$@ — có thể giảm ~%3$lld%%"
+            "value": "Mấy buổi “%1$@” gần đây bạn thấy nặng hơn mức RPE %2$@ — có thể giảm ~%3$lld%%"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tus sesiones recientes de “%1$@” se sintieron más duras que %2$@: bajar un %3$lld%% está bien"
+            "value": "Tus sesiones recientes de “%1$@” se sintieron más duras que RPE %2$@: bajar un %3$lld%% está bien"
           }
         }
       }
@@ -58300,7 +58300,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld recent sessions"
+            "value": "Recent sessions: %lld"
           }
         },
         "vi": {
@@ -58312,7 +58312,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld sesiones recientes"
+            "value": "Sesiones recientes: %lld"
           }
         }
       }
@@ -60347,13 +60347,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld exercises"
+            "value": "Exercises: %lld"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld ejercicios"
+            "value": "Ejercicios: %lld"
           }
         },
         "vi": {
@@ -72675,7 +72675,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "of %lld planned days"
+            "value": "planned days: %lld"
           }
         },
         "vi": {
@@ -72687,7 +72687,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "de %lld días planificados"
+            "value": "días planificados: %lld"
           }
         }
       }
@@ -85601,13 +85601,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Keep %lld sessions / week"
+            "value": "Keep %lld× a week"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mantener %lld sesiones / semana"
+            "value": "Mantener %lld× por semana"
           }
         },
         "vi": {
@@ -100529,7 +100529,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "top %lld reps"
+            "value": "top × %lld"
           }
         },
         "vi": {
@@ -100541,7 +100541,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "máx. %lld reps"
+            "value": "máx. × %lld"
           }
         }
       }

@@ -78,26 +78,30 @@ struct CorrectSessionSheet: View {
   }
 
   private func row(_ e: SessionDetail.Exercise, _ s: SessionDetail.SetLine) -> some View {
-    HStack(spacing: DS.Spacing.sm) {
+    // VoiceOver đếm theo hàng trong bài, để set khởi động và lần hạ tạ cũng có tên riêng.
+    let nth = (e.sets.firstIndex { $0.position == s.position } ?? 0) + 1
+    return HStack(spacing: DS.Spacing.sm) {
       Group {
         if s.technique == .drop {
           Image(systemName: "arrow.turn.down.right").foregroundStyle(WorkoutsHomeView.accent)
+        } else if let n = s.number {
+          Text(verbatim: "\(n)")
         } else {
-          Text(verbatim: "\(s.position)")
+          Image(systemName: "flame.fill").foregroundStyle(WorkoutsHomeView.accent)
         }
       }
       .font(DS.TextStyle.mono(.body).weight(.semibold))
       .frame(width: 40, alignment: .leading)
       .accessibilityHidden(true)
       field(binding($weight, s.position, weightText(s)), .decimalPad)
-        .accessibilityLabel(Text(verbatim: "\(e.name), " + String(localized: "ws.edit.weight \(s.position)")))
+        .accessibilityLabel(Text(verbatim: "\(e.name), " + String(localized: "ws.edit.weight \(nth)")))
       field(binding($reps, s.position, repsText(s)), .numbersAndPunctuation)
         .overlay {
           if blankReps(s) {
             RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(DS.Color.destructive.swiftUI, lineWidth: 1.5)
           }
         }
-        .accessibilityLabel(Text(verbatim: "\(e.name), " + String(localized: "ws.edit.reps \(s.position)")))
+        .accessibilityLabel(Text(verbatim: "\(e.name), " + String(localized: "ws.edit.reps \(nth)")))
     }
   }
 

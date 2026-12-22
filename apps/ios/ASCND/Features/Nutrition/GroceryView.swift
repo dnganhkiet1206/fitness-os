@@ -200,7 +200,7 @@ struct GroceryView: View {
             .foregroundStyle(DS.Color.mutedForeground.swiftUI))
             .font(DS.TextStyle.body)
             .strikethrough(checked, color: DS.Color.mutedForeground.swiftUI)
-            .lineLimit(1)
+            .lineLimit(3)
             .frame(maxWidth: .infinity, alignment: .leading)
           if pending {
             Circle().fill(DS.Color.mutedForeground.swiftUI.opacity(0.8)).frame(width: 6, height: 6)

@@ -131,7 +131,7 @@ struct SleepInsightsView: View {
           column("sleep.debt", m.debt, tint: nil)
         }
         VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-          ChartHeader(goal: ChartGoalKey(value: "\(Self.n(target, 0))h")) {
+          ChartHeader(goal: ChartGoalKey(value: SleepInsights.goal(target))) {
             Text("sleep.chart.head").font(DS.TextStyle.caption).foregroundStyle(DS.Color.mutedForeground.swiftUI)
           }
           // Chú giải tầng chỉ khi có ít nhất một đêm đo tầng — trước 29/10 luôn hiện, nên

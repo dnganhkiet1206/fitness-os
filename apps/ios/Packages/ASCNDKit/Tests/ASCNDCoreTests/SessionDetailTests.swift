@@ -74,6 +74,7 @@ struct SessionDetailTests {
     #expect(d.exercises.map(\.key) == ["e-bench", "name:Dips", "name:Plank", "name:?"])
     let bench = d.exercises[0]
     #expect(bench.sets.map(\.position) == [1, 2, 4, 5] && bench.sets[0].warmup)
+    #expect(bench.sets.map(\.number) == [nil, 1, 2, 3], "đánh số trong bài, khởi động không có số")
     #expect(bench.workingSets == 3)
     #expect(bench.topWeightKg == 60 && bench.topReps == 9, "nặng nhất, bằng tạ thì nhiều rep hơn")
     #expect(bench.volumeKg == 60 * 8 + 60 * 9 + 690)

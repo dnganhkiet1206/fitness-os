@@ -122,7 +122,7 @@ struct LogBiometricsView: View {
   private func error(_ f: BiometricLog.Field) -> String? {
     guard BiometricLog.bad(f, texts[f] ?? "") else { return nil }
     let unit = f == .resp ? String(localized: "bioLog.breathUnit") : f == .vo2 ? "mL/kg/min" : f == .spo2 ? "%" : f == .hr ? "bpm" : "ms"
-    return String(localized: "weight.outOfRange \(Units.text(f.bounds.lowerBound)) \(Units.text(f.bounds.upperBound)) \(unit)")
+    return String(localized: "weight.outOfRange \(BiometricsView.number(Units.text(f.bounds.lowerBound))) \(BiometricsView.number(Units.text(f.bounds.upperBound))) \(unit)")
   }
 
   private func field(_ f: BiometricLog.Field, _ key: String.LocalizationValue, placeholder: String, unit: String) -> some View {

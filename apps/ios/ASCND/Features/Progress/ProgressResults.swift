@@ -589,7 +589,7 @@ struct ProgressGroupView: View {
     let top = Swift.max(vals.compactMap { $0 }.max() ?? 0, target ?? 0, 1)
     let missing = vals.contains { $0 == nil }
     return VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-      ChartHeader(goal: target.map { ChartGoalKey(value: ProgressStyle.n($0, unit == "h" ? 1 : 0) + unit) }) {
+      ChartHeader(goal: target.map { ChartGoalKey(value: unit == "h" ? SleepInsights.goal($0) : ProgressStyle.n($0, 0) + unit) }) {
         Text(verbatim: label).font(DS.TextStyle.footnote.weight(.semibold))
           .foregroundStyle(tint)
       }

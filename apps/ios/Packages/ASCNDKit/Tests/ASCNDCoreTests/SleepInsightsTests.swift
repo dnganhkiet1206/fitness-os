@@ -89,6 +89,7 @@ struct SleepInsightsGoldenTests {
   @Test func hoursReadOneWay() throws {
     let s = SleepInsights.Stats(avgTotal: 7.4286, avgQuality: 0, avgRated: nil, avgDeep: nil, avgRem: nil, debt: 5.25)
     #expect(SleepInsights.clock(s.avgTotal) == "7h26")
+    #expect([8, 7.5, 7.25].map(SleepInsights.goal) == ["8h", "7h30", "7h15"], "mục tiêu lẻ không bị làm tròn")
     #expect(SleepInsights.caption(s, targetHours: 8).vi == "Thiếu 34 phút so với mục tiêu 8h")
     #expect(SleepInsights.caption(s, targetHours: 8).en == "34 min short of your 8h target")
     let tips = SleepInsights.insights(s, targetHours: 8).map(\.vi)
