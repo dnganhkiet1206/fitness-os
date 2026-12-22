@@ -89,11 +89,12 @@ public final class OutboxStore: Sendable {
   public func pruneDead(now: EpochMillis) throws -> Int {
     try db.write { db in
       let decoder = JSONDecoder()
+      // Bản ghi chỉ hết lượt thử là dữ liệu còn phải gửi: không cắt theo tuổi hay số hàng.
       var kept: [(id: String, at: EpochMillis)] = []
       for row in try Row.fetchAll(db, sql: "SELECT id, dead FROM outbox_dead ORDER BY seq") {
         let id: String = row[0]
         let json: String = row[1]
-        guard let dead = try? decoder.decode(DeadEntry.self, from: Data(json.utf8)) else { continue }
+        guard let dead = try? decoder.decode(DeadEntry.self, from: Data(json.utf8)), dead.reason != .exhausted else { continue }
         kept.append((id, dead.at))
       }
       let cutoff = now - Outbox.deadMaxAgeMillis
@@ -250,6 +251,6 @@ extension OutboxStore: PlanWriteStore {
   }
 
   public func pending(userId: String) throws -> [OutboxEntry] {
-    try load().pending.filter { $0.userId == userId }
+    try load().unsent(for: userId)
   }
 }

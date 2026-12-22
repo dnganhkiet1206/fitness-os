@@ -779,7 +779,7 @@ public final class MealLogger {
 
   public init(
     userId: String, source: any MealFoodSource, store: (any PlanWriteStore)?, date: LocalDate? = nil,
-    mealType: String? = nil, clock: any WallClock = SystemWallClock(), timeZone: TimeZone = .current,
+    mealType: String? = nil, clock: any WallClock = SystemWallClock(), timeZone: TimeZone = .autoupdatingCurrent,
     makeId: @escaping @Sendable () -> String = { UUID().uuidString.lowercased() },
     onEnqueued: @escaping @MainActor (OutboxEntry) -> Void = { _ in },
     onChanged: @escaping @MainActor () -> Void = {},
@@ -842,10 +842,12 @@ public final class MealLogger {
   /// món, khẩu phần), tất cả vào hàng đợi trong một lần. Một lần cho mỗi sổ,
   /// như `save`.
   public func copyYesterday(online: Bool) async -> Outcome {
-    guard !closed, !saving, !saved, !yesterdayMeals.isEmpty, let store else { return .unavailable }
+    let now = clock.nowMillis()
+    // Sổ mở từ hôm qua: "hôm qua" của nó không còn là hôm qua. Không chép; màn dựng sổ mới cho ngày mới.
+    guard !closed, !saving, !saved, !yesterdayMeals.isEmpty, let store, date == LocalDate(now, in: timeZone)
+    else { return .unavailable }
     saving = true
     defer { if !closed { saving = false } }
-    let now = clock.nowMillis()
     let stamp = MealLog.stamp(date, now: now, in: timeZone)
     let entries = yesterdayMeals.map { meal -> OutboxEntry in
       let items = meal.foods.map { f -> MealLog.Item in

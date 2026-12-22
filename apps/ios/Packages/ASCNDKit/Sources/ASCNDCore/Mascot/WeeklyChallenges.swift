@@ -295,7 +295,7 @@ public final class WeeklyChallengesBook {
   public init(
     userId: String, today: LocalDate, store: any RowStore, economy: any MascotEconomy,
     english: @escaping @Sendable (String) -> (title: String, desc: String, reward: String),
-    timeZone: TimeZone = .current, defaults: UserDefaults = .standard, gate: ClaimGate? = nil
+    timeZone: TimeZone = .autoupdatingCurrent, defaults: UserDefaults = .standard, gate: ClaimGate? = nil
   ) {
     self.defaults = defaults
     self.gate = gate

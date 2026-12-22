@@ -1,4 +1,4 @@
-import Foundation
+public import Foundation
 public import Observation
 
 /// Progress as status words: six groups, each rated Good / Needs attention / Not enough data from the
@@ -412,10 +412,15 @@ extension ProgressStatus {
   /// `nil` when the schedule isn't loaded or the window has no planned day and no session.
   public static func trainingWindow(
     today: LocalDate, library: TemplateSnapshot?, trained: Set<LocalDate>,
-    paused: (LocalDate) -> Bool = { _ in false }, walkOnly: Set<LocalDate> = []
+    paused: (LocalDate) -> Bool = { _ in false }, walkOnly: Set<LocalDate> = [], in tz: TimeZone = .current
   ) -> KoaWeek.State? {
     guard let library else { return nil }
     let start = today.adding(days: -(windowDays - 1))
+    // Người vừa lập lịch hôm nay không thiếu buổi nào của những ngày trước khi có lịch (22/12): buổi ấy vẫn nằm trong
+    // đích của tuần nhưng không "đến hạn", nên màn nói "Tuần mới" thay vì "Cần chú ý 0/3".
+    func due(_ d: KoaWeek.Day) -> Bool {
+      d.trained || library.plan(for: d.date, today: today).template?.existed(on: d.date, in: tz) ?? true
+    }
     // Ngày tạm nghỉ chưa tập: bỏ khỏi lịch của khung, nên không vào đích và không vào "đến hạn".
     let days = KoaWeek.days(weekStart: start, today: today, library: library, trained: trained.subtracting(walkOnly))
       .map { d in
@@ -424,7 +429,8 @@ extension ProgressStatus {
       }
     let target = days.filter(\.planned).count
     guard target > 0 else { return nil }
-    return KoaWeek.State(weekStart: start, days: days, target: target, done: days.filter(\.trained).count)
+    let shown = days.map { $0.planned && !due($0) ? KoaWeek.Day(date: $0.date, planned: false, rest: $0.rest, trained: false) : $0 }
+    return KoaWeek.State(weekStart: start, days: shown, target: target, done: days.filter(\.trained).count)
   }
 
   /// Tập luyện từ 7 ngày (`trainingWindow`) hay Tuần của Koa: ngày có buổi, buổi theo lịch trước hôm nay, cả khung.

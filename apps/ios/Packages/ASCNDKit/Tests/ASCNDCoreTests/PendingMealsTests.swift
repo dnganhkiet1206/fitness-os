@@ -84,6 +84,7 @@ struct PendingMealsBookTests {
       return entries.filter { $0.userId == userId }
     }
     func setFail() { fail = true }
+    func set(_ entries: [OutboxEntry]) { self.entries = entries }
   }
 
   /// Nhật ký: server ⊕ outbox; món đang chờ không sửa / xoá được và không chạm server.
@@ -105,6 +106,22 @@ struct PendingMealsBookTests {
     await q.setFail()
     await b.load()
     #expect(b.meals.map { $0.id } == ["e1"])
+  }
+
+  /// 22/12: mất mạng, bữa vừa ghi vẫn có trong nhật ký, dù chưa đọc được server lần nào.
+  @Test func diaryShowsMealsLoggedOffline() async {
+    let s = MealDiaryBookTests.FakeSource(), store = MealDiaryBookTests.FakeStore()
+    s.fail = true
+    let q = Queue([PendingMealsRuleTests.entry("m1", at: "2026-10-09T05:00:00.000Z")])
+    let b = MealDiaryBook(
+      userId: "u1", source: s, store: store, pending: q, clock: MealDiaryBookTests.Clock(at: MealDiaryBookTests.noon),
+      timeZone: MealDiaryBookTests.utc)
+    await b.load()
+    #expect(b.meals.map { $0.id } == ["m1"])
+    // gửi xong mà lượt đọc còn hỏng: bữa không biến mất
+    await q.set([PendingMealsRuleTests.entry("m2", at: "2026-10-09T06:00:00.000Z")])
+    await b.load()
+    #expect(b.meals.map { $0.id } == ["m1", "m2"])
   }
 
   /// Kế hoạch ăn: "Ghi vào hôm nay" lúc mất mạng → ngay lập tức "Có trong hôm nay";

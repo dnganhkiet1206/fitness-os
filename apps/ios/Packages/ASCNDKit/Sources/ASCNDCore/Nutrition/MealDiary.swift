@@ -391,7 +391,7 @@ public final class MealDiaryBook {
 
   public init(
     userId: String, source: any MealDiarySource, store: any RowStore, pending: (any PendingWrites)? = nil,
-    date: LocalDate? = nil, clock: any WallClock = SystemWallClock(), timeZone: TimeZone = .current,
+    date: LocalDate? = nil, clock: any WallClock = SystemWallClock(), timeZone: TimeZone = .autoupdatingCurrent,
     onRebuilt: @escaping @MainActor (LocalDate) -> Void = { _ in }
   ) {
     self.userId = userId
@@ -448,24 +448,31 @@ public final class MealDiaryBook {
   public func load() async {
     guard !closed else { return }
     generation += 1
-    let gen = generation, day = date
-    let range = DailyLog.dayRange(day, in: timeZone)
+    let gen = generation
+    let range = DailyLog.dayRange(date, in: timeZone)
     let source = self.source, userId = self.userId, pendingWrites = self.pendingWrites
+    var failure: TodayController.RefreshFailure?
+    var known: [MealDiary.Meal]?
     do {
       let entries = try await source.entries(userId: userId, start: range.start, end: range.end)
       let ids = entries.compactMap { $0["id"]?.stringValue }
       let items = ids.isEmpty ? [] : try await source.items(entryIds: ids)
-      // Đọc outbox SAU server: hàng gửi xong giữa hai lượt thì đã có ở server.
-      let queued = (try? await pendingWrites?.pending(userId: userId)) ?? []
       guard !closed, gen == generation else { return }
-      let undone = MealLog.undoneIds(queued, userId: userId)
-      phase = .ready(MealDiary.merge(
-        server: MealDiary.meals(entries: entries, items: items).filter { !undone.contains($0.id) },
-        pending: MealLog.pendingMeals(queued, userId: userId, window: range)))
+      known = MealDiary.meals(entries: entries, items: items)
     } catch {
-      guard !closed, gen == generation else { return }
-      if case .ready = phase { return }
-      phase = .failed(TodayController.failure([error]) ?? .unavailable)
+      // Hỏng khi đang hiện đúng ngày ấy: giữ những gì đang hiện, rồi thêm bữa mới ghi.
+      if case .ready(let shown) = phase { known = shown }
+      failure = TodayController.failure([error]) ?? .unavailable
+    }
+    // Đọc outbox SAU server: hàng gửi xong giữa hai lượt thì đã có ở server. Mất mạng cũng đọc: bữa vừa ghi phải hiện.
+    let queued = (try? await pendingWrites?.pending(userId: userId)) ?? []
+    guard !closed, gen == generation else { return }
+    let undone = MealLog.undoneIds(queued, userId: userId)
+    let pending = MealLog.pendingMeals(queued, userId: userId, window: range)
+    if let failure, known == nil, pending.isEmpty {
+      phase = .failed(failure)
+    } else {
+      phase = .ready(MealDiary.merge(server: (known ?? []).filter { !undone.contains($0.id) }, pending: pending))
     }
   }
 

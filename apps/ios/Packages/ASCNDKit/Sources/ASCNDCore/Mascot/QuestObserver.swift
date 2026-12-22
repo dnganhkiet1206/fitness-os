@@ -75,7 +75,7 @@ public final class QuestObserver {
   public init(
     userId: String, source: any MascotSource,
     stepsGoal: @escaping @Sendable () -> Int = { DailySignals.defaultStepsGoal },
-    clock: any WallClock = SystemWallClock(), timeZone: TimeZone = .current,
+    clock: any WallClock = SystemWallClock(), timeZone: TimeZone = .autoupdatingCurrent,
     economy: (any MascotEconomy)? = nil,
     gate: ClaimGate? = nil,
     onClaimed: @escaping @MainActor (Claimed) -> Void = { _ in },

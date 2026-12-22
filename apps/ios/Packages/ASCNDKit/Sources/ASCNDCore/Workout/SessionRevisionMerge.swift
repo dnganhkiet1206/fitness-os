@@ -102,10 +102,18 @@ public enum SessionRevisionMerge {
     // RPE buổi không giảm (baseline nối thêm: `max(row.session_rpe, …)`).
     let serverRpe = server["session_rpe"]?.doubleValue ?? 0
     let localRpe = local?["session_rpe"]?.doubleValue ?? 0
-    let rpe = max(serverRpe, localRpe)
-    if rpe > 0 { row["session_rpe"] = .number(rpe) }
     let serverSource = server["session_rpe_source"]?.stringValue
     let localSource = local?["session_rpe_source"]?.stringValue
+    // Người dùng tự chấm (22/12: chấm 6 khi kế hoạch là 8 thì server giữ mãi 8): lời chấm thắng con số của kế hoạch,
+    // và lần chấm lại (không đổi set nào) thắng lần chấm trước dù thấp hơn. `max` chỉ còn cho lần thêm set.
+    let rated = localRpe > 0 && sourceRank(localSource) == 2
+    if rated, sourceRank(serverSource) < 2 || l == b {
+      row["session_rpe"] = .number(localRpe)
+      if let localSource { row["session_rpe_source"] = .string(localSource) }
+      return .update(.object(row))
+    }
+    let rpe = max(serverRpe, localRpe)
+    if rpe > 0 { row["session_rpe"] = .number(rpe) }
     let selectedSource: String?
     if localRpe > serverRpe {
       selectedSource = localSource

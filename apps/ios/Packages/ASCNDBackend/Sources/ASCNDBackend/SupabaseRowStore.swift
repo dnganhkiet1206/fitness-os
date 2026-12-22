@@ -10,9 +10,15 @@ import Supabase
 /// sang supabase-swift.
 public struct SupabaseRowStore: RowStore {
   private let client: SupabaseClient
+  private let shared: SharedWorkoutSessions
 
   public init(backend: Backend) {
     self.client = backend.client
+    self.shared = backend.sharedSessions
+  }
+
+  private func wrote(_ table: String) async {
+    if table == "workout_sessions" { await shared.invalidateAll() }
   }
 
   public func select(_ q: RowQuery) async throws(RowStoreError) -> [JSONValue] {
@@ -43,6 +49,7 @@ public struct SupabaseRowStore: RowStore {
   public func insert(_ table: String, _ row: [String: JSONValue]) async throws(RowStoreError) {
     do {
       try await client.from(table).insert(row).execute()
+      await wrote(table)
     } catch {
       throw Self.wrap(error)
     }
@@ -55,6 +62,7 @@ public struct SupabaseRowStore: RowStore {
       var q = try client.from(table).update(row)
       for f in filters { q = Self.apply(f, q) }
       let touched: [JSONValue] = try await q.select("id").execute().value
+      await wrote(table)
       return touched.count
     } catch {
       throw Self.wrap(error)
@@ -64,6 +72,18 @@ public struct SupabaseRowStore: RowStore {
   public func upsert(_ table: String, _ rows: [[String: JSONValue]], onConflict: String) async throws(RowStoreError) {
     do {
       try await client.from(table).upsert(rows, onConflict: onConflict).execute()
+      await wrote(table)
+    } catch {
+      throw Self.wrap(error)
+    }
+  }
+
+  public func delete(_ table: String, where filters: [RowQuery.Filter]) async throws(RowStoreError) {
+    // Không có điều kiện nào thì không bao giờ gửi: PostgREST sẽ xoá cả bảng của người dùng.
+    guard !filters.isEmpty else { throw RowStoreError(code: nil, message: "delete cần điều kiện") }
+    do {
+      try await filters.reduce(client.from(table).delete()) { Self.apply($1, $0) }.execute()
+      await wrote(table)
     } catch {
       throw Self.wrap(error)
     }

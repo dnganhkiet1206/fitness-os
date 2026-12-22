@@ -49,6 +49,7 @@ struct LogMealView: View {
   @Environment(AppServices.self) private var services
   @Environment(\.dismiss) private var dismiss
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.dynamicTypeSize) private var typeSize
   @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
   @State private var logger: MealLogger?
   /// Đã lưu: hiện "Đã lưu vào Bữa phụ" + chọn bữa khác (không bắt buộc), tự đóng.
@@ -892,7 +893,7 @@ struct LogMealView: View {
           Text(verbatim: Self.rowDetail(food))
             .font(DS.TextStyle.caption.monospacedDigit())
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-            .lineLimit(1)
+            .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
             .minimumScaleFactor(0.8)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -1137,13 +1138,18 @@ struct LogMealView: View {
     .presentationBackground(DS.Color.background.swiftUI)
   }
 
+  /// Bàn phím số tiếng Việt và tiếng Tây Ban Nha gõ dấu phẩy: "12,5" phải là 12.5, không phải số đỏ.
+  private static func decimal(_ text: Binding<String>) -> Binding<String> {
+    Binding(get: { text.wrappedValue }, set: { text.wrappedValue = NumberInput.decimal($0) })
+  }
+
   /// Hàng số kiểu Health: nhãn trái, số + đơn vị phải; ngoài dải thì số đỏ.
   private func numberRow(_ label: String, _ unit: String, _ text: Binding<String>, bounds: ClosedRange<Double>) -> some View {
     let bad = MealLog.field(text.wrappedValue, bounds) == .bad
     return HStack {
       Text(verbatim: label)
       Spacer()
-      TextField(text: text, prompt: Text(verbatim: "0")) { Text(verbatim: label) }
+      TextField(text: Self.decimal(text), prompt: Text(verbatim: "0")) { Text(verbatim: label) }
         .keyboardType(.decimalPad)
         .multilineTextAlignment(.trailing)
         .foregroundStyle(bad ? DS.Color.destructive.swiftUI : DS.Color.foreground.swiftUI)
@@ -1161,7 +1167,7 @@ struct LogMealView: View {
         .font(DS.TextStyle.caption)
         .foregroundStyle(DS.Color.mutedForeground.swiftUI)
         .accessibilityHidden(true)
-      TextField(text: text, prompt: Text(verbatim: "0")) { Text(verbatim: label) }
+      TextField(text: Self.decimal(text), prompt: Text(verbatim: "0")) { Text(verbatim: label) }
         .keyboardType(.decimalPad)
         .padding(DS.Spacing.sm)
         .frame(minHeight: 44)

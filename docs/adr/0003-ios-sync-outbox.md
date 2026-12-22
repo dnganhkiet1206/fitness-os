@@ -55,6 +55,10 @@
 6. **Phân loại lỗi và thử lại: đúng bảng ở trên**, đặt ở **một chỗ** (`ASCNDCore/Sync`) và khoá bằng golden vectors (do D viết).
 7. **Lỗi vĩnh viễn:** bản ghi rời hàng đợi và người dùng được báo như baseline. Khác baseline ở chỗ bản ghi được giữ trong bảng `outbox_dead` (chỉ trên máy, không gửi lại) để chẩn đoán, thay vì biến mất.
    - Người dùng không thấy khác biệt nào. Đây là giả định của A, **D soát lại**.
+   - **Sửa 22/12/2026.** Bảng ở trên bỏ một buổi tập sau khoảng 7 giây server trục trặc, và không bao giờ gửi lại. Nay:
+     - "Server không trả lời được" (không có mã, `PGRST000` tới `PGRST003`, SQLSTATE lớp `08`, `53`, `57`) là **tạm thời**, với 20 lần thử lại thay vì 3. Đây là chỗ lệch baseline có chủ đích.
+     - Bản ghi hết lượt thử (`exhausted`) không phải bản ghi bị từ chối: nó vẫn tính là "chưa gửi", vẫn hiện trong lịch sử, không bị dọn, và được đưa lại đầu hàng, đúng thứ tự tạo, khi mở app, ra tiền cảnh, có mạng lại, hay đăng nhập.
+     - Lần sửa hay xoá của một hàng luôn đi sau lệnh ghi hàng ấy, kể cả khi lệnh ghi đang chờ ở `outbox_dead`.
 8. **Lớp Trạng thái: chỉ trong bộ nhớ**, đúng như baseline. Kiệt đã chọn: không sống qua tắt app.
    - Gộp theo khoá `(thực thể, trường)`, giữ ý cuối cùng.
    - Ý cuối trùng giá trị của server thì không gửi.

@@ -198,7 +198,7 @@ public final class WeightTrendBook {
 
   public init(
     userId: String, store: any RowStore, defaults: any KeyValueStore, clock: any WallClock = SystemWallClock(),
-    timeZone: TimeZone = .current
+    timeZone: TimeZone = .autoupdatingCurrent
   ) {
     self.userId = userId
     self.store = store

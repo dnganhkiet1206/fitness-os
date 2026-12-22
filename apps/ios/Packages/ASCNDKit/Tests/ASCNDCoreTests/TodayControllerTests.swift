@@ -114,6 +114,21 @@ struct TodayControllerTests {
     #expect(c.makeSession()?.plan.rows.count == 2)
   }
 
+  /// 22/12: ghi buổi tự do không làm buổi trong lịch thành "đã xong"; ghi đúng buổi trong lịch thì có.
+  @Test func freeSessionIsNotTodaysPlan() async {
+    let c = controller()
+    await c.load()
+    await c.markTrained(c.today, row: .object(["id": .string("s1"), "template_id": .null]))
+    #expect(c.templatesDoneToday == [nil])
+    await c.markTrained(c.today, row: .object(["id": .string("s2"), "template_id": .string("TPL")]))
+    #expect(Set(c.templatesDoneToday.compactMap { $0 }) == ["tpl"] && c.templatesDoneToday.count == 2)
+    // không biết buổi nào thì vẫn coi là buổi trong lịch
+    let blind = controller()
+    await blind.load()
+    await blind.markTrained(blind.today)
+    #expect(blind.templatesDoneToday == ["tpl"])
+  }
+
   /// Offline: cache vẫn cho kế hoạch, và lỗi được nói ra.
   @Test func offlineUsesCache() async {
     let c = controller(cache: Cache(["u1": snap(7)]), source: .failure(Down()), history: .failure(Down()))

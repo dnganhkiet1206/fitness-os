@@ -96,6 +96,20 @@ public enum SleepInsights {
     nights.filter { n in n.waketime.map { AverageWindow.contains(LocalDate($0, in: tz), before: today) } ?? false }
   }
 
+  /// One main sleep per day of waking (the longest), as Progress and the weekly review count it: a nap is not a night.
+  ///
+  /// Mỗi ngày thức dậy một giấc chính (dài nhất): giấc trưa không phải một đêm, không kéo trung bình và "nợ ngủ" sai đi.
+  public static func mainNights(_ nights: [Night], in tz: TimeZone) -> [Night] {
+    var best: [LocalDate: Night] = [:]
+    for n in nights {
+      guard let day = n.waketime.map({ LocalDate($0, in: tz) }) else { continue }
+      if let have = best[day], have.totalH >= n.totalH { continue }
+      best[day] = n
+    }
+    let keep = Set(best.values.map(\.id))
+    return nights.filter { keep.contains($0.id) }
+  }
+
   public static func stats(_ nights: [Night], targetHours: Double) -> Stats? {
     guard !nights.isEmpty else { return nil }
     let n = Double(nights.count)
@@ -231,7 +245,7 @@ public final class SleepInsightsBook {
 
   public init(
     userId: String, store: any RowStore, remover: any SleepLogRemover, clock: any WallClock = SystemWallClock(),
-    timeZone: TimeZone = .current
+    timeZone: TimeZone = .autoupdatingCurrent
   ) {
     self.userId = userId
     self.store = store
@@ -244,7 +258,8 @@ public final class SleepInsightsBook {
 
   /// Đêm vào trung bình: `SleepInsights.inWindow` theo hôm nay của sổ.
   public func averaged(_ nights: [SleepInsights.Night]) -> [SleepInsights.Night] {
-    SleepInsights.inWindow(nights, today: LocalDate(clock.nowMillis(), in: timeZone), in: timeZone)
+    SleepInsights.mainNights(
+      SleepInsights.inWindow(nights, today: LocalDate(clock.nowMillis(), in: timeZone), in: timeZone), in: timeZone)
   }
 
   /// Đọc (lại) đêm + mục tiêu. Đọc đêm hỏng → lỗi (RN: `LoadFailed`), không

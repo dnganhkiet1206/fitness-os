@@ -189,9 +189,11 @@ struct WeeklyReviewGoldenTests {
       var rn = Self.array(c["out"]?["recommendations"]).filter {
         !(Self.loadOnly(c) && ["highCapacity", "overloadCapacity"].contains($0["id"]?.stringValue ?? ""))
       }
-      if Self.sleepPerDay(c) {
+      // Chưa ghi đêm nào (22/12): RN nói "thiếu ngủ 0.0h", app thì im.
+      if Self.sleepPerDay(c) || s.sleepDays == 0 {
         rn.removeAll { $0["id"]?.stringValue == "sleepDebt" }
       }
+      if s.sleepDays == 0 { #expect(!rest.contains { $0.id == "sleepDebt" }, "\(name)") }
       #expect(rest.map(\.id) == rn.map { $0["id"]?.stringValue ?? "" }, "\(name)")
       #expect(rest.map(\.kind.rawValue) == rn.map { $0["kind"]?.stringValue ?? "" }, "\(name)")
       #expect(rest.map(\.args) == rn.map { Self.array($0["args"]).map { $0.stringValue ?? "" } }, "\(name)")

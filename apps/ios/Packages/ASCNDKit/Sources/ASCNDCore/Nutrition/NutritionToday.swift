@@ -194,7 +194,7 @@ public final class NutritionTodayBook {
 
   public init(
     userId: String, store: any RowStore, pending: (any PendingWrites)? = nil, clock: any WallClock = SystemWallClock(),
-    timeZone: TimeZone = .current
+    timeZone: TimeZone = .autoupdatingCurrent
   ) {
     self.userId = userId
     self.store = store
@@ -211,6 +211,11 @@ public final class NutritionTodayBook {
   /// Bấm nhanh hai bữa liền: lượt đọc thứ hai từng bị bỏ khi lượt đầu chưa xong, thẻ tổng thiếu bữa
   /// sau (Kiệt 11/12: "bấm nhanh liên tục dữ liệu có thể hiện sai"). Giờ gộp lại thành một lượt chạy sau.
   @ObservationIgnored private var again = false
+
+  /// Số của server lần đọc được gần nhất, kèm ngày của nó.
+  @ObservationIgnored private var server: (day: LocalDate, totals: NutritionToday.Totals)?
+  /// Bữa chờ đã cộng vào số đang hiện.
+  @ObservationIgnored private var counted: [MealDiary.Meal] = []
 
   /// Reads today's totals (server ⊕ queued meals). Calls made while a read is running are
   /// coalesced into one more read after it, never dropped.
@@ -232,17 +237,30 @@ public final class NutritionTodayBook {
     let today = LocalDate(clock.nowMillis(), in: timeZone)
     let q = NutritionToday.query(userId: userId, today: today)
     let store = self.store, userId = self.userId, pendingWrites = self.pendingWrites
+    var failure: TodayController.RefreshFailure?
     do {
       let rows = try await store.select(q)
-      // Đọc hàng đợi SAU server, như nhật ký bữa: hàng gửi xong giữa hai lượt đã nằm trong `daily_logs`.
-      let queued = (try? await pendingWrites?.pending(userId: userId)) ?? []
       guard !closed else { return }
-      let pending = MealLog.pendingTotals(queued, userId: userId, window: DailyLog.dayRange(today, in: timeZone))
-      phase = .ready(NutritionToday.adding(NutritionToday.totals(rows.first), pending: pending))
+      server = (today, NutritionToday.totals(rows.first))
     } catch {
-      guard !closed else { return }
-      if case .ready = phase { return }
-      phase = .failed(TodayController.failure([error]) ?? .unavailable)
+      failure = TodayController.failure([error]) ?? .unavailable
+    }
+    // Đọc hàng đợi SAU server, như nhật ký bữa: hàng gửi xong giữa hai lượt đã nằm trong `daily_logs`. Mất mạng cũng
+    // đọc: bữa vừa ghi phải có trong tổng, như ở Hôm nay.
+    let queued = (try? await pendingWrites?.pending(userId: userId)) ?? []
+    guard !closed else { return }
+    let pending = MealLog.pendingTotals(queued, userId: userId, window: DailyLog.dayRange(today, in: timeZone))
+    if failure != nil, let s = server, s.day == today {
+      // Bữa vừa gửi xong mà chưa đọc lại được server: coi như đã nằm trong số của server, tổng không tụt xuống.
+      let waiting = Set(queued.flatMap { [$0.id, $0.payload["id"]?.stringValue ?? $0.id] })
+      server = (today, NutritionToday.adding(s.totals, pending: counted.filter { !waiting.contains($0.id) }))
+    }
+    counted = pending
+    let known = server.flatMap { $0.day == today ? $0.totals : nil }
+    if let failure, known == nil, pending.isEmpty {
+      phase = .failed(failure)
+    } else {
+      phase = .ready(NutritionToday.adding(known ?? NutritionToday.totals(nil), pending: pending))
     }
   }
 }

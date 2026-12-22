@@ -28,9 +28,9 @@ final class NutritionBooks {
     _ = await (w, s)
   }
 
-  /// Ra tiền cảnh: qua nửa đêm thì "hôm nay" đổi.
+  /// Ra tiền cảnh: đọc lại nước (qua nửa đêm, hay vừa uống ghi ở Apple Health hoặc máy khác).
   func becameActive() async {
-    await water?.clockTick()
+    await water?.refresh()
     await supplements?.refresh()
   }
 
@@ -40,7 +40,7 @@ final class NutritionBooks {
     await w
   }
 
-  private func refreshWater() async { await water?.refresh() }
+  func refreshWater() async { await water?.refresh() }
 
   /// Phiên không còn là của người này: không lượt nào của hai sổ đổi màn nữa.
   func close() {

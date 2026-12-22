@@ -100,6 +100,7 @@ public struct SupabaseRemoteWriter: RemoteWriter {
   }
 
   private let client: SupabaseClient
+  private let shared: SharedWorkoutSessions
   private let batch = DrainBatch()
   private let afterDrain: @Sendable ([OutboxEntry]) async -> Void
 
@@ -111,6 +112,7 @@ public struct SupabaseRemoteWriter: RemoteWriter {
   ///   Lượt trống thì không gọi.
   public init(backend: Backend, afterDrain: @escaping @Sendable ([OutboxEntry]) async -> Void = { _ in }) {
     self.client = backend.client
+    self.shared = backend.sharedSessions
     self.afterDrain = afterDrain
   }
 
@@ -195,6 +197,7 @@ public struct SupabaseRemoteWriter: RemoteWriter {
     // Ghi đã thành: gom entry vào lượt — việc cuối lượt (dựng lại ngày, làm
     // mới widget) chạy MỘT lần ở `drainCompleted`, không phải mỗi entry một lần.
     batch.record(entry)
+    if table == "workout_sessions" { await shared.invalidate(userId: entry.userId) }
   }
 
   /// `case 'sleep'`: hàng của ngày thức dậy CHỒNG LẤN giấc này thì upsert vào
@@ -243,7 +246,11 @@ public struct SupabaseRemoteWriter: RemoteWriter {
       .limit(1)
       .execute()
       .value
-    if let id = found?.first?["id"]?.stringValue { row["id"] = .string(id) }
+    if let id = found?.first?["id"]?.stringValue {
+      // Bản ghi lúc mất mạng chỉ mang thứ vừa gõ: ô trống không được xoá số đã có.
+      row = BiometricLog.omittingBlanks(row)
+      row["id"] = .string(id)
+    }
     try await client.from("biometric_samples").upsert(JSONValue.object(row), onConflict: "id").execute()
   }
 
@@ -256,7 +263,7 @@ public struct SupabaseRemoteWriter: RemoteWriter {
   private func sendMerged(_ entry: OutboxEntry, base: JSONValue, table: String) async throws {
     let rowId = entry.payload["id"]?.stringValue ?? ""
     let found: [JSONValue] = try await client.from(table)
-      .select("sets,session_rpe,pr_detected")
+      .select("sets,session_rpe,session_rpe_source,pr_detected")
       .eq("id", value: rowId)
       .eq("user_id", value: entry.userId)
       .limit(1)

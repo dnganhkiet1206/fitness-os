@@ -221,22 +221,22 @@ struct WeeklyReviewView: View {
       VStack(spacing: 0) {
         metricRow(
           icon: "flame.fill", tint: DS.Color.metricOrange.swiftUI, label: String(localized: "wr.metric.kcal"),
-          value: Self.n(s.avgKcal, 0), sub: "/ \(Self.n(s.kcalTarget, 0))", fraction: s.avgKcal / s.kcalTarget,
+          value: Self.n(s.avgKcal, 0, days: s.kcalDays), sub: "/ \(Self.n(s.kcalTarget, 0))", fraction: s.avgKcal / s.kcalTarget,
           delta: c.kcal.delta, order: 0)
         rule
         metricRow(
           icon: "fork.knife", tint: DS.Color.readinessYellowGraphic.swiftUI,
-          label: String(localized: "wr.metric.protein"), value: Self.n(s.avgProtein, 0),
+          label: String(localized: "wr.metric.protein"), value: Self.n(s.avgProtein, 0, days: s.proteinDays),
           sub: "/ \(Self.n(s.proteinTarget, 0)) g", fraction: s.avgProtein / s.proteinTarget, delta: c.protein.delta, order: 1)
         rule
         metricRow(
           icon: "moon.fill", tint: DS.Color.metricPurple.swiftUI, label: String(localized: "wr.metric.sleep"),
-          value: Self.n(s.avgSleepHours, 1), sub: "/ \(Self.n(s.sleepTargetHours, 0)) h",
+          value: Self.n(s.avgSleepHours, 1, days: s.sleepDays), sub: "/ \(Self.n(s.sleepTargetHours, 0)) h",
           fraction: s.avgSleepHours / s.sleepTargetHours, delta: nil, order: 2)
         rule
         metricRow(
           icon: "drop.fill", tint: DS.Color.metricCyan.swiftUI, label: String(localized: "wr.metric.water"),
-          value: water.0, sub: water.1, fraction: s.avgWaterMl / s.waterTargetMl, delta: nil, order: 3)
+          value: s.waterDays > 0 ? water.0 : "—", sub: water.1, fraction: s.avgWaterMl / s.waterTargetMl, delta: nil, order: 3)
         if let supp = c.supplements {
           rule
           metricRow(
@@ -342,6 +342,9 @@ struct WeeklyReviewView: View {
   }
 
   /// Số `digits` chữ thập phân (bỏ số 0 thừa), theo ngôn ngữ của app.
+  /// `days`: số ngày có số đo; 0 thì "—", không ghi "0" như một số thật.
+  static func n(_ x: Double, _ digits: Int, days: Int) -> String { days > 0 ? n(x, digits) : "—" }
+
   static func n(_ x: Double, _ digits: Int) -> String {
     x.formatted(.number.precision(.fractionLength(0...digits)).locale(.app))
   }

@@ -85,7 +85,7 @@ struct WeekPlanView: View {
     .ascndPage()
     .refreshable { await flow.refresh() }
     .sheet(item: $picking) { target in
-      WorkoutPickerSheet(flow: flow, day: target.day)
+      WorkoutPickerSheet(flow: flow, day: target.day, weekOffset: offset)
     }
     .sheet(item: $openDay, onDismiss: {
       // "Đổi buổi khác" của bảng ngày chưa tới: bảng chọn mở SAU khi sheet
@@ -538,7 +538,7 @@ struct WeekPlanView: View {
 
   private func assign(_ editor: PlanEditor, _ templateId: String?) async {
     do throws(PlanEditor.Refusal) {
-      try await editor.assign(day: day, templateId: templateId)
+      try await editor.assign(day: day, templateId: templateId, on: dates[day])
     } catch {
       failed = true
     }

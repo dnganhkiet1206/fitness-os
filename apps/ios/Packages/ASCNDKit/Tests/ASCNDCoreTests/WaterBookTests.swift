@@ -101,11 +101,11 @@ private struct Harness {
   let clock = ManualClock(W.at("2026-10-08T10:00:00Z"))
   let ids = Ids()
 
-  @MainActor func book(_ user: String = "u1") -> WaterBook {
+  @MainActor func book(_ user: String = "u1", settle: @escaping @MainActor () async -> Void = {}) -> WaterBook {
     let ids = self.ids
     return WaterBook(
       userId: user, source: server, cache: cache, store: outbox, clock: clock, timeZone: W.utc,
-      makeId: { ids.next() })
+      makeId: { ids.next() }, settle: settle)
   }
 }
 
@@ -274,6 +274,34 @@ struct WaterBookTests {
     await book.load()
     #expect(await book.removeLast(online: true) == .removed)
     #expect(book.logs.map(\.id) == ["a"] && book.totalMl == 250)
+  }
+
+  /// 22/12: "+" rồi "−" ngay: bỏ đúng ly vừa uống (đợi nó tới server), không phải ly cũ hơn.
+  @Test func removeWaitsForTheDrinkStillBeingSent() async throws {
+    let h = Harness()
+    await h.server.put(.init(id: "a", user: "u1", date: W.day, ml: 250, at: W.at("2026-10-08T08:00:00Z"), created: W.at("2026-10-08T08:00:00Z")))
+    let book = h.book(settle: {
+      for e in await h.outbox.entries {
+        await h.server.put(.init(id: e.id, user: "u1", date: W.day, ml: 500, at: W.at("2026-10-08T10:00:00Z"), created: W.at("2026-10-08T10:00:00Z")))
+      }
+      await h.outbox.drain()
+    })
+    await book.load()
+    try await book.add(amountMl: 500, online: true)
+    #expect(await book.removeLast(online: true) == .removed)
+    #expect(book.logs.map(\.id) == ["a"] && book.totalMl == 250)
+  }
+
+  /// Chưa gửi được thì không bỏ nhầm ly cũ.
+  @Test func removeKeepsOlderDrinksWhenTheNewestIsStuck() async throws {
+    let h = Harness()
+    await h.server.put(.init(id: "a", user: "u1", date: W.day, ml: 250, at: W.at("2026-10-08T08:00:00Z"), created: W.at("2026-10-08T08:00:00Z")))
+    let book = h.book()
+    await book.load()
+    try await book.add(amountMl: 500, online: true)
+    #expect(await book.removeLast(online: true) == .failed)
+    #expect(await h.server.removeCalls == 0)
+    #expect(book.totalMl == 750 && !book.removing)
   }
 
   /// Audit 25/10: "−" thành thì báo ngày để app dựng lại `daily_logs`; không bỏ

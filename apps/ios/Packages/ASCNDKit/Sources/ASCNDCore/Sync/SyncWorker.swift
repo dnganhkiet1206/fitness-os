@@ -98,7 +98,7 @@ public final class SyncWorker {
 
   /// Chỉ của người đang đăng nhập: bản ghi đỗ lại của tài khoản khác không
   /// hiện, không đếm (#335).
-  public var pendingCount: Int { outbox.pending(for: signedInUser).count }
+  public var pendingCount: Int { outbox.unsent(for: signedInUser).count }
 
   /// Sự cố đáng báo (round 3, R2-OPS-03): trước đây bản ghi bị bỏ cuộc và ghi đĩa
   /// hỏng chỉ nằm trong bộ nhớ / màn hình của chính người dùng — đội không bao giờ
@@ -114,7 +114,8 @@ public final class SyncWorker {
 
   /// App nối vào Sentry. Gọi trên main actor, sau khi bước ấy đã xong.
   public var onIncident: (@MainActor (Incident) -> Void)?
-  public var deadCount: Int { outbox.dead(for: signedInUser).count }
+  /// Refused by the server for good. Entries that only ran out of retries are still waiting (`pendingCount`).
+  public var deadCount: Int { outbox.dead(for: signedInUser).filter { $0.reason != .exhausted }.count }
   public var isRunning: Bool { drain != nil }
 
   private let store: any OutboxPersistence
@@ -126,6 +127,8 @@ public final class SyncWorker {
   private var settled: Set<String> = []
   private var drain: Task<Void, Never>?
   private var kicked = false
+  /// Lượt kế tiếp đưa bản ghi hết lượt thử về hàng chờ: mở app, đăng nhập, có mạng lại, ra tiền cảnh.
+  private var reviveDue = true
   /// Bộ nhớ đi trước đĩa (bước chưa ghi được, hay ghi hỏng).
   private var dirty = false
   /// Số hàng không giải mã được đã báo qua `onIncident` — chỉ báo khi tăng.
@@ -158,12 +161,20 @@ public final class SyncWorker {
   }
 
   public func setOnline(_ value: Bool) {
+    if value, !online { reviveDue = true }
     online = value
     if value { kick() }
   }
 
   public func setSignedInUser(_ id: String?) {
+    if id != signedInUser { reviveDue = true }
     signedInUser = id
+    kick()
+  }
+
+  /// The app came back to the foreground: also try again what ran out of retries.
+  public func resume() {
+    reviveDue = true
     kick()
   }
 
@@ -272,6 +283,11 @@ public final class SyncWorker {
       if kicked || !loaded {
         kicked = false
         await reload()
+      }
+      if reviveDue, loaded, let user = signedInUser {
+        reviveDue = false
+        // Ghi đĩa ngay: bản sao `dead` rời đĩa khi bản ghi đã nằm ở hàng chờ, trước lượt gửi.
+        if outbox.retryExhausted(for: user) > 0 { await persist() }
       }
       let deadBefore = outbox.dead.count
       let now = clock.nowMillis()

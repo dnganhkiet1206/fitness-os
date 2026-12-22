@@ -224,17 +224,19 @@ struct OutboxStoreTests {
     let store = OutboxStore(database)
     let now = EpochMillis(100 * 24 * 3_600_000)
     try store.append(entry("keep-pending"))
-    func deadRow(_ id: String, at: EpochMillis) throws {
+    func deadRow(_ id: String, at: EpochMillis, reason: String = "refused") throws {
       // `DeadEntry` không có init public (memberwise init chỉ thấy trong
       // ASCNDCore), nên dựng đúng blob JSON mà `pruneDead`/`load` giải mã:
       // `entry` từ chính bộ mã hoá của nó, `failure` null, `at` là số mili
       // giây (`EpochMillis` mã hoá một giá trị).
-      let json = #"{"at":\#(at.millis),"entry":\#(try OutboxStore.json(entry(id))),"failure":null,"reason":"exhausted"}"#
+      let json = #"{"at":\#(at.millis),"entry":\#(try OutboxStore.json(entry(id))),"failure":null,"reason":"\#(reason)"}"#
       try database.queue.write { db in
         try db.execute(sql: "INSERT INTO outbox_dead (id, dead) VALUES (?, ?)", arguments: [id, json])
       }
     }
     try deadRow("old", at: EpochMillis(now.millis - Outbox.deadMaxAgeMillis - 1))
+    // Chỉ hết lượt thử: dữ liệu còn phải gửi, không cắt theo tuổi (22/12).
+    try deadRow("unsent", at: EpochMillis(1), reason: "exhausted")
     for i in 0..<101 {
       try deadRow("d\(i)", at: EpochMillis(now.millis - 100 + Int64(i)))
     }
@@ -245,7 +247,8 @@ struct OutboxStoreTests {
     #expect(try store.pruneDead(now: now) == 2, "1 quá tuổi + 1 vượt trần 100")
     let loaded = try store.load()
     #expect(loaded.pending.map(\.id) == ["keep-pending"])
-    #expect(loaded.dead.count == 100)
+    #expect(loaded.dead.count == 101)
+    #expect(try store.pending(userId: "u1").map(\.id) == ["unsent", "keep-pending"])
     #expect(!loaded.dead.map(\.entry.id).contains("old"))
     #expect(!loaded.dead.map(\.entry.id).contains("d0"), "cũ nhất trong số còn tuổi rời đi")
     #expect(loaded.dead.map(\.entry.id).contains("d100"))

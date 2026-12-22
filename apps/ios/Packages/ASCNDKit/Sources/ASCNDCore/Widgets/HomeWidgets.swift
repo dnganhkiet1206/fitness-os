@@ -21,10 +21,12 @@ public struct TodayWorkoutWidgetData: Codable, Sendable, Hashable {
   /// Tên buổi ngày mai, cho ngày không có buổi ("Mai · Ngực & Vai"); `nil` = mai
   /// cũng chưa có lịch.
   public var tomorrow: String?
+  /// Ngày của số liệu (`YYYY-MM-DD`); `nil` = payload cũ. Khác hôm nay thì widget không được nói "hôm nay".
+  public var day: String?
 
   public init(
     workoutName: String, statusText: String, nextExerciseName: String? = nil, completedExercises: Int,
-    totalExercises: Int, plannedMinutes: Int? = nil, tomorrow: String? = nil
+    totalExercises: Int, plannedMinutes: Int? = nil, tomorrow: String? = nil, day: String? = nil
   ) {
     self.workoutName = workoutName
     self.statusText = statusText
@@ -33,6 +35,7 @@ public struct TodayWorkoutWidgetData: Codable, Sendable, Hashable {
     self.totalExercises = totalExercises
     self.plannedMinutes = plannedMinutes
     self.tomorrow = tomorrow
+    self.day = day
   }
 }
 
@@ -46,13 +49,34 @@ public struct StreakReadinessWidgetData: Codable, Sendable, Hashable {
   /// (hoặc dữ liệu cũ) — widget hiện "–".
   public var weekDone: Int?
   public var weekTarget: Int?
+  /// Ngày của điểm sẵn sàng, và Thứ Hai của tuần đang đếm (`YYYY-MM-DD`); `nil` = payload cũ.
+  public var day: String?
+  public var weekStart: String?
+  /// Câu "chưa có điểm hôm nay" theo ngôn ngữ của app, để widget dùng khi đã sang ngày khác.
+  public var noScoreText: String?
 
-  public init(streakDays: Int, readinessScore: Int?, statusText: String, weekDone: Int? = nil, weekTarget: Int? = nil) {
+  public init(
+    streakDays: Int, readinessScore: Int?, statusText: String, weekDone: Int? = nil, weekTarget: Int? = nil,
+    day: String? = nil, weekStart: String? = nil
+  ) {
+    self.day = day
+    self.weekStart = weekStart
     self.streakDays = streakDays
     self.readinessScore = readinessScore
     self.statusText = statusText
     self.weekDone = weekDone
     self.weekTarget = weekTarget
+  }
+
+  /// Làm mới lúc app chạy nền thì chưa ai dựng Tuần của Koa: giữ số đã biết của cùng tuần; sang tuần mới thì bắt đầu
+  /// lại từ 0 với cùng đích. Trước 22/12 số "3/4" biến thành "–" mỗi lần Apple Health đánh thức app.
+  public mutating func keepWeek(from old: StreakReadinessWidgetData?, today: LocalDate) {
+    guard weekTarget == nil, let old, let target = old.weekTarget, let start = old.weekStart else { return }
+    let now = today.weekStart.description
+    guard start <= now else { return }
+    weekDone = start == now ? old.weekDone : 0
+    weekTarget = target
+    weekStart = now
   }
 
   /// "3/6" của Tuần của Koa, `nil` khi chưa có lịch.
@@ -294,6 +318,7 @@ public struct WidgetDataStore: Sendable {
   public static let appGroup = "group.com.ascnd.fitnessos"
   public static let todayWorkoutKey = "ascnd.widget.todayWorkout"
   public static let streakReadinessKey = "ascnd.widget.streakReadiness"
+  public static let nextWorkoutKey = "ascnd.widget.nextWorkout"
   /// Ngôn ngữ chọn TRONG APP (`vi` / `en` / `es`) cho chữ của widget và Live
   /// Activity (#527 A-NEXT 4). Vắng = "Theo máy". Theo máy, không theo người:
   /// đăng xuất KHÔNG xoá (như `ascnd_lang` của RN nằm trong `DEVICE_KEYS`).
@@ -317,11 +342,15 @@ public struct WidgetDataStore: Sendable {
   /// `nil` khi App Group chưa được cấp (máy dev chưa ký): mọi thao tác là no-op.
   var defaults: UserDefaults? { UserDefaults(suiteName: suite) }
 
-  public func write(_ today: TodayWorkoutWidgetData, _ streak: StreakReadinessWidgetData) {
+  /// - Parameter next: buổi của ngày mai, để qua nửa đêm widget tự sang ngày mới mà không cần mở app.
+  public func write(
+    _ today: TodayWorkoutWidgetData, _ streak: StreakReadinessWidgetData, next: TodayWorkoutWidgetData? = nil
+  ) {
     guard let d = defaults else { return }
     let e = JSONEncoder()
     if let a = try? e.encode(today) { d.set(a, forKey: Self.todayWorkoutKey) }
     if let b = try? e.encode(streak) { d.set(b, forKey: Self.streakReadinessKey) }
+    if let next, let c = try? e.encode(next) { d.set(c, forKey: Self.nextWorkoutKey) } else { d.removeObject(forKey: Self.nextWorkoutKey) }
   }
 
   /// `nil` = "Theo máy": xoá khoá, widget theo ngôn ngữ máy.
@@ -336,6 +365,23 @@ public struct WidgetDataStore: Sendable {
   public var locale: Locale { language().map(Locale.init(identifier:)) ?? .autoupdatingCurrent }
 
   public func todayWorkout() -> TodayWorkoutWidgetData? { read(Self.todayWorkoutKey) }
+  /// Buổi của ĐÚNG ngày ấy: số của hôm nay, hay lịch ngày mai đã ghi sẵn; `nil` khi app chưa mở quá lâu.
+  public func todayWorkout(on day: LocalDate) -> TodayWorkoutWidgetData? {
+    let now = todayWorkout()
+    if now?.day == nil || now?.day == day.description { return now }
+    let next: TodayWorkoutWidgetData? = read(Self.nextWorkoutKey)
+    return next?.day == day.description ? next : nil
+  }
+
+  /// Phong độ của ĐÚNG ngày ấy. Ngày khác: điểm sẵn sàng hôm qua không phải của hôm nay, chỉ giữ số buổi của tuần.
+  public func streakReadiness(on day: LocalDate) -> StreakReadinessWidgetData? {
+    guard let now = streakReadiness(), let written = now.day, written != day.description else { return streakReadiness() }
+    guard let text = now.noScoreText else { return nil }
+    var out = StreakReadinessWidgetData(streakDays: 0, readinessScore: nil, statusText: text, day: day.description)
+    out.keepWeek(from: now, today: day)
+    return out
+  }
+
   public func koa() -> KoaWidgetData? { read(Self.koaKey) }
 
   /// Nút nước trên widget vừa ghi một ly: ô Nước của widget sáng NGAY (lạc quan),
@@ -371,6 +417,7 @@ public struct WidgetDataStore: Sendable {
   /// (`clearWidgetData` của RN).
   public func clear() {
     defaults?.removeObject(forKey: Self.todayWorkoutKey)
+    defaults?.removeObject(forKey: Self.nextWorkoutKey)
     defaults?.removeObject(forKey: Self.streakReadinessKey)
     defaults?.removeObject(forKey: Self.koaKey)
     defaults?.removeObject(forKey: Self.mealKey)

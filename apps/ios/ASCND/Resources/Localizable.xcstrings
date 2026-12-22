@@ -4102,19 +4102,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$lld of %2$lld planned sessions done this week"
+            "value": "%1$lld of %2$lld planned sessions done in the last 7 days"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đã tập %1$lld / %2$lld buổi theo lịch tuần này"
+            "value": "Đã tập %1$lld / %2$lld buổi theo lịch trong 7 ngày qua"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$lld de %2$lld sesiones del plan hechas esta semana"
+            "value": "%1$lld de %2$lld sesiones del plan hechas en los últimos 7 días"
           }
         }
       }
@@ -4378,19 +4378,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld sessions behind plan this week. Every session you fit in counts."
+            "value": "%lld sessions behind plan in the last 7 days. Every session you fit in counts."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tuần này đang thiếu %lld buổi so với lịch. Tập được buổi nào, tính buổi đó."
+            "value": "7 ngày qua còn thiếu %lld buổi so với lịch. Tập được buổi nào, tính buổi đó."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld sesiones por detrás del plan esta semana. Cada sesión cuenta."
+            "value": "%lld sesiones por detrás del plan en los últimos 7 días. Cada sesión cuenta."
           }
         }
       }
@@ -4608,19 +4608,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Compared with your own goals: training this week, weight over 4 weeks, everything else over the last 7 days. Not medical advice."
+            "value": "Compared with your own goals: weight over 4 weeks, everything else over the last 7 days. Not medical advice."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "So với mục tiêu của chính bạn: tập luyện theo tuần này, cân nặng theo 4 tuần, còn lại theo 7 ngày gần nhất. Không phải lời khuyên y tế."
+            "value": "So với mục tiêu của chính bạn: cân nặng theo 4 tuần, còn lại theo 7 ngày gần nhất. Không phải lời khuyên y tế."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Comparado con tus propias metas: entrenamiento de esta semana, peso de 4 semanas, lo demás de los últimos 7 días. No es consejo médico."
+            "value": "Comparado con tus propias metas: peso de 4 semanas, lo demás de los últimos 7 días. No es consejo médico."
           }
         }
       }
@@ -4953,19 +4953,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Each group is compared with your own goals. Training counts sessions done against this week's plan; Body looks at your 4-week weight trend; the rest average the 7 days before today. \"Almost there\" means a small shortfall, and \"New week\" means no session is due yet. Missing data is shown as missing — Koa doesn't guess."
+            "value": "Each group is compared with your own goals. Training counts sessions done against your plan over the last 7 days, today included; Body looks at your 4-week weight trend; the rest average the 7 days before today. \"Almost there\" means a small shortfall, and \"New week\" means no session is due yet. Missing data is shown as missing, Koa doesn't guess."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mỗi nhóm so với mục tiêu của chính bạn. Tập luyện đếm buổi đã tập so với lịch của tuần này; Cơ thể xem xu hướng cân 4 tuần; các nhóm còn lại lấy trung bình 7 ngày trước hôm nay. \"Gần đạt\" là hụt ít, \"Tuần mới\" là đầu tuần chưa tới buổi nào. Thiếu dữ liệu thì ghi là thiếu — Koa không đoán."
+            "value": "Mỗi nhóm so với mục tiêu của chính bạn. Tập luyện đếm buổi đã tập so với lịch trong 7 ngày gần nhất, gồm hôm nay; Cơ thể xem xu hướng cân 4 tuần; các nhóm còn lại lấy trung bình 7 ngày trước hôm nay. \"Gần đạt\" là hụt ít, \"Tuần mới\" là chưa tới buổi nào. Thiếu dữ liệu thì ghi là thiếu, Koa không đoán."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cada grupo se compara con tus propias metas. Entrenamiento cuenta las sesiones hechas frente al plan de esta semana; Cuerpo mira la tendencia de peso de 4 semanas; el resto promedia los 7 días antes de hoy. \"Casi lo logras\" significa que falta poco y \"Semana nueva\" que aún no toca ninguna sesión. Si faltan datos, se indica: Koa no adivina."
+            "value": "Cada grupo se compara con tus propias metas. Entrenamiento cuenta las sesiones hechas frente al plan de los últimos 7 días, hoy incluido; Cuerpo mira la tendencia de peso de 4 semanas; el resto promedia los 7 días antes de hoy. \"Casi lo logras\" significa que falta poco y \"Semana nueva\" que aún no toca ninguna sesión. Si faltan datos, se indica: Koa no adivina."
           }
         }
       }

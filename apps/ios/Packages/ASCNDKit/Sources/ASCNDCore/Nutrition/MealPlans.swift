@@ -355,7 +355,7 @@ public final class MealPlanBook {
 
   public init(
     userId: String, planId: String, source: any MealPlansSource, store: (any PlanWriteStore)?,
-    clock: any WallClock = SystemWallClock(), timeZone: TimeZone = .current,
+    clock: any WallClock = SystemWallClock(), timeZone: TimeZone = .autoupdatingCurrent,
     makeId: @escaping @Sendable () -> String = { UUID().uuidString.lowercased() },
     onEnqueued: @escaping @MainActor (OutboxEntry) -> Void = { _ in }
   ) {

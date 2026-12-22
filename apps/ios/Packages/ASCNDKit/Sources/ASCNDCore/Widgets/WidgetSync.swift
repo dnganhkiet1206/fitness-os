@@ -35,13 +35,15 @@ public enum WidgetSync {
   public struct Payloads: Sendable, Hashable {
     public let today: TodayWorkoutWidgetData
     public let streak: StreakReadinessWidgetData
+    /// Buổi của ngày mai (qua nửa đêm widget chuyển sang).
+    public let next: TodayWorkoutWidgetData?
   }
 
   /// `nil` khi một nguồn bắt buộc đọc hỏng — không ghi gì.
   public static func payloads(
     userId: String, store: any RowStore, copy: HomeWidgets.Copy, now: EpochMillis, in tz: TimeZone,
     recovery: ((String?) -> Bool)? = nil, plans: TemplateSnapshot? = nil, planStatus: String? = nil,
-    week: (done: Int, target: Int)? = nil
+    week: (done: Int, target: Int)? = nil, previous: StreakReadinessWidgetData? = nil
   ) async -> Payloads? {
     let today = LocalDate(now, in: tz)
     let r = queries(userId: userId, today: today, in: tz)
@@ -52,13 +54,26 @@ public enum WidgetSync {
     let frozenRows = (try? await store.select(r.freezes)) ?? []
     let frozen = frozenRows.compactMap { $0["used_on"]?.stringValue }.filter { !$0.isEmpty }
     let streak = Streak.from(days.compactMap { $0["date"]?.stringValue }, today: today.description, frozen: frozen)
-    return Payloads(
-      today: HomeWidgets.todayWorkout(
-        sessions: sessions, copy: copy, plan: plans?.plan(for: today, today: today),
-        tomorrow: plans?.plan(for: today.adding(days: 1), today: today), planStatus: planStatus),
-      streak: HomeWidgets.streakReadiness(
-        streak: streak.count, readinessScore: log.first?["readiness_score"],
-        hasRecovery: recovery.map { $0(log.first?["readiness_explain"]?.stringValue) } ?? true, copy: copy,
-        week: week))
+    let tomorrow = today.adding(days: 1)
+    var now = HomeWidgets.todayWorkout(
+      sessions: sessions, copy: copy, plan: plans?.plan(for: today, today: today),
+      tomorrow: plans?.plan(for: tomorrow, today: today), planStatus: planStatus)
+    now.day = today.description
+    var form = HomeWidgets.streakReadiness(
+      streak: streak.count, readinessScore: log.first?["readiness_score"],
+      hasRecovery: recovery.map { $0(log.first?["readiness_explain"]?.stringValue) } ?? true, copy: copy,
+      week: week)
+    form.day = today.description
+    form.noScoreText = copy.noScore
+    if week != nil { form.weekStart = today.weekStart.description }
+    form.keepWeek(from: previous, today: today)
+    let next = plans.map { p in
+      var d = HomeWidgets.todayWorkout(
+        sessions: [], copy: copy, plan: p.plan(for: tomorrow, today: tomorrow),
+        tomorrow: p.plan(for: today.adding(days: 2), today: tomorrow))
+      d.day = tomorrow.description
+      return d
+    }
+    return Payloads(today: now, streak: form, next: next)
   }
 }

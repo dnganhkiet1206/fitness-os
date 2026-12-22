@@ -383,6 +383,22 @@ final class HealthSyncCoordinator {
   static let earliestReadableDateKey = "health:earliestReadableDate"
   /// RDY-01: dấu đã backfill 28 ngày, theo tài khoản (`HealthSync.BackfillState`).
   static func backfillKey(_ userId: String) -> String { "health:backfill28:\(userId)" }
+  private static func dismissedKey(_ userId: String) -> String { "health:dismissed:\(userId.lowercased())" }
+
+  static func dismissals(userId: String) -> HealthDismissals {
+    let raw = UserDefaults.standard.array(forKey: dismissedKey(userId)) as? [Double] ?? []
+    return HealthDismissals(moments: raw.map { Int64($0) })
+  }
+
+  /// Người dùng xoá một buổi khỏi lịch sử: nhớ giờ của nó để lượt đồng bộ sau không nhập lại từ Apple Health.
+  static func dismiss(_ entry: OutboxEntry) {
+    guard entry.kind == WorkoutSessionRecord.deleteKind,
+      let at = entry.payload["date_time"]?.stringValue.flatMap({ EpochMillis(iso8601: $0) })
+    else { return }
+    var list = dismissals(userId: entry.userId)
+    list.add(at, now: SystemWallClock().nowMillis())
+    UserDefaults.standard.set(list.moments.map(Double.init), forKey: dismissedKey(entry.userId))
+  }
 
   /// Mili giây đã lưu của ngày đọc được sớm nhất, `nil` khi không biết.
   private var earliestReadableMillis: EpochMillis? {
@@ -540,7 +556,8 @@ final class HealthSyncCoordinator {
     // bước cũ (15/10).
     defer { Task { @MainActor in NotificationCenter.default.post(name: .healthSynced, object: nil) } }
     try await HealthSync.run(
-      snapshot, userId: userId, lang: lang, store: store, now: now, in: .current, historyWindow: window)
+      snapshot, userId: userId, lang: lang, store: store, now: now, in: .current, historyWindow: window,
+      dismissed: Self.dismissals(userId: userId))
     // Chỉ ghi dấu khi lượt trọn vẹn: lượt hỏng/thiếu phần sẽ backfill lại ở
     // lượt kế (upsert idempotent nên ghi lại không nhân đôi). Lượt thường
     // thấy loại dữ liệu mới → xoá dấu để lượt kế backfill cho loại ấy.

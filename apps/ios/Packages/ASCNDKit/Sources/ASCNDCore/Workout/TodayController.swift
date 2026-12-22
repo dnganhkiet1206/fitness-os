@@ -144,6 +144,8 @@ public final class TodayController {
   @ObservationIgnored private var serverSessions: (date: LocalDate, rows: [JSONValue])?
   /// Ngày đã chốt trên máy này (có thể chưa lên server) — giữ qua nửa đêm.
   @ObservationIgnored private var localTrained: Set<LocalDate> = []
+  /// Buổi ghi trên máy này trong ngày: id buổi → mẫu của nó (`nil` = buổi tự do).
+  @ObservationIgnored private var localSessions: [LocalDate: [String: String?]] = [:]
   /// Lệnh sửa kế hoạch chưa tới server (#401), theo thứ tự hàng đợi, kèm số
   /// thứ tự lúc nhận — để lượt làm mới biết lệnh nào tới SAU khi nó bắt đầu.
   @ObservationIgnored private var edits: [(seq: Int, entry: OutboxEntry)] = []
@@ -295,6 +297,8 @@ public final class TodayController {
       return s.rows.map { $0["template_id"]?.stringValue?.lowercased() }
     }
     guard trained.contains(today) else { return [] }
+    // Biết buổi vừa ghi là buổi nào thì nói đúng buổi ấy: buổi tự do không làm buổi trong lịch thành "đã xong" (22/12).
+    if let known = localSessions[today], !known.isEmpty { return Array(known.values) }
     return [plan?.template?.id]
   }
 
@@ -431,7 +435,11 @@ public final class TodayController {
   }
 
   /// Màn tập vừa chốt: ngày thành `done` ngay, không đợi server.
-  public func markTrained(_ date: LocalDate) async {
+  /// - Parameter row: hàng buổi vừa ghi, nếu có, để biết nó thuộc mẫu nào.
+  public func markTrained(_ date: LocalDate, row: JSONValue? = nil) async {
+    if let id = row?["id"]?.stringValue, let template = row?["template_id"] {
+      localSessions[date, default: [:]].updateValue(template.stringValue?.lowercased(), forKey: id)
+    }
     localTrained.insert(date)
     await recompute()
   }
@@ -444,6 +452,7 @@ public final class TodayController {
   public func markUntrained(_ date: LocalDate, at: EpochMillis? = nil) async {
     if let at { sessionLog.record(.delete(id: "", at: at)) }
     localTrained.remove(date)
+    localSessions[date] = nil
     serverTrained.remove(date)
     await recompute()
   }

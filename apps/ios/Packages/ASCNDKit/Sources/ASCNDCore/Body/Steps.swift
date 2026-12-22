@@ -64,8 +64,10 @@ public enum Steps {
     // Khác RN (`7 hàng cuối`, gồm hôm nay còn dở): `AverageWindow` — bảy ngày TRƯỚC hôm
     // nay, chia cho ngày có bước, như Tiến bộ / Insight (Kiệt 27/10).
     let avg = JS.round(AverageWindow.average(h.map { ($0.date, $0.steps) }, before: today)?.value ?? 0)
-    let recent3 = h.suffix(3).map(\.steps)
-    let older3 = Array(h.dropLast(3).suffix(3)).map(\.steps)
+    // Xu hướng cũng chỉ so các ngày đã xong (22/12): hôm nay mới đi vài trăm bước nên sáng nào cũng báo giảm đỏ.
+    let past = h.filter { $0.date < today }
+    let recent3 = past.suffix(3).map(\.steps)
+    let older3 = Array(past.dropLast(3).suffix(3)).map(\.steps)
     let avgR = recent3.isEmpty ? 0 : recent3.reduce(0, +) / Double(recent3.count)
     let avgO = older3.isEmpty ? 0 : older3.reduce(0, +) / Double(older3.count)
     let trend = avgO > 0 ? (avgR - avgO) / avgO * 100 : 0

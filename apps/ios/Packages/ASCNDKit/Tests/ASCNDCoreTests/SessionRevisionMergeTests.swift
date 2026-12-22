@@ -147,6 +147,22 @@ struct SessionRevisionMergeTests {
     #expect(fields["session_rpe_source"] == .string("self_reported"))
   }
 
+  /// 22/12: kế hoạch RPE 8, người dùng tự chấm 6: server phải nhận 6. Chấm 9 rồi sửa thành 6: vẫn là 6.
+  @Test(arguments: [("planned", 8.0), ("self_reported", 9.0), ("", 8.0)])
+  func theUsersOwnRatingWinsEvenWhenLower(source: String, serverRpe: Double) {
+    let sets = [set(a, 60, 8, index: 1)]
+    func sourced(_ v: JSONValue, _ s: String) -> JSONValue {
+      guard case .object(var o) = v, !s.isEmpty else { return v }
+      o["session_rpe_source"] = .string(s)
+      return .object(o)
+    }
+    let merged = SessionRevisionMerge.merge(
+      server: sourced(row(sets, rpe: serverRpe), source), base: .array(sets), local: sourced(row(sets, rpe: 6), "self_reported"))
+    guard case .update(let fields) = merged else { Issue.record("không phải update"); return }
+    #expect(fields["session_rpe"] == .number(6))
+    #expect(fields["session_rpe_source"] == .string("self_reported"))
+  }
+
   /// So set theo nội dung, không theo `setIndex` (đánh số lại sau mỗi lần sửa).
   @Test func keyIgnoresSetIndex() {
     #expect(SessionRevisionMerge.key(set(a, 60, 8, index: 1)) == SessionRevisionMerge.key(set(a, 60, 8, index: 5)))

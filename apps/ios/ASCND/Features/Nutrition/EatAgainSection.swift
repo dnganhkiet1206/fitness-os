@@ -11,6 +11,8 @@ import SwiftUI
 /// `MealLogger.copyYesterday` + `undo`, khoá chạm liên tục (Kiệt 11/12).
 struct EatLikeYesterdayButton: View {
   let userId: String
+  /// Hôm nay đã có bữa: không còn gì để chép (trừ khi vừa chép, nút còn để hoàn tác).
+  var todayHasMeals = false
   /// Ghi / hoàn tác xong (vào hàng chờ): trang đọc lại số của hôm nay.
   let onLogged: () -> Void
   @Environment(AppServices.self) private var services
@@ -19,6 +21,8 @@ struct EatLikeYesterdayButton: View {
   @State private var copiedMeals: [MealLog.RecentMeal]?
   /// Đổi mỗi lần hoàn tác — rung nhẹ.
   @State private var undoTick = 0
+  /// Đổi khi sang ngày mới: dựng lại sổ, "hôm qua" cũng đổi.
+  @State private var day = 0
   /// Một lần chạm đang ghi / hoàn tác: chạm thứ hai bị bỏ qua.
   @State private var busy = false
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -30,11 +34,12 @@ struct EatLikeYesterdayButton: View {
   var body: some View {
     // Khung luôn có mặt: `.task` gắn lên `Group` rỗng không bao giờ chạy (soát simulator 03/12).
     ZStack {
-      if !yesterday.isEmpty { pill.transition(.opacity) }
+      if copied || (!yesterday.isEmpty && !todayHasMeals) { pill.transition(.opacity) }
     }
     .sensoryFeedback(.success, trigger: copiedMeals != nil)
     .sensoryFeedback(.impact(weight: .light), trigger: undoTick)
-    .task(id: userId) {
+    .onNewDay { day += 1 }
+    .task(id: "\(userId)|\(day)") {
       let l = services.makeMealLogger(userId: userId, date: nil, mealType: nil)
       logger = l
       copiedMeals = nil

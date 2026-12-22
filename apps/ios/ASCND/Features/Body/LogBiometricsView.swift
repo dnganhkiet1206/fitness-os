@@ -29,7 +29,7 @@ struct LogBiometricsView: View {
 
   private var canSave: Bool {
     guard let logger, !logger.submitting, !logger.done else { return false }
-    return BiometricLog.canSave(texts, soreness: soreness, ill: ill)
+    return logger.canSave(texts, soreness: soreness, ill: ill)
   }
 
   var body: some View {
@@ -85,9 +85,13 @@ struct LogBiometricsView: View {
       logger = l
       await l?.load()
       // Điền MỘT lần, chỉ vào ô chưa gõ.
-      guard !prefilled, let row = l?.healthRow else { return }
+      guard !prefilled, let l else { return }
       prefilled = true
-      for (f, v) in BiometricLog.prefill(row) where (texts[f] ?? "").isEmpty { texts[f] = v }
+      // Lưu là thay hàng ghi tay của hôm nay: mở ra với đúng những gì đã ghi, muốn bỏ thì xoá ô.
+      for (f, v) in BiometricLog.prefillManual(l.manualRow) where (texts[f] ?? "").isEmpty { texts[f] = v }
+      for (f, v) in BiometricLog.prefill(l.healthRow) where (texts[f] ?? "").isEmpty { texts[f] = v }
+      if soreness == nil { soreness = l.checkIn?.soreness.map { Int($0) } }
+      if !ill { ill = l.checkIn?.ill == true }
     }
     .onDisappear { logger?.close() }
   }

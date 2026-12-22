@@ -205,7 +205,7 @@ public final class NutritionInsightsBook {
   @ObservationIgnored private let timeZone: TimeZone
   @ObservationIgnored private var closed = false
 
-  public init(userId: String, store: any RowStore, clock: any WallClock = SystemWallClock(), timeZone: TimeZone = .current) {
+  public init(userId: String, store: any RowStore, clock: any WallClock = SystemWallClock(), timeZone: TimeZone = .autoupdatingCurrent) {
     self.userId = userId
     self.store = store
     self.clock = clock

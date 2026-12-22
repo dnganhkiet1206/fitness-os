@@ -55,6 +55,24 @@ public enum RetryPolicy {
   /// `failureCount < 3` → tối đa 3 lần gửi lại, 4 lần gửi tổng.
   public static let maxTransientRetries = 3
 
+  /// Budget for "the server could not answer at all" (gateway 5xx, database restarting, too many connections). About
+  /// eight minutes of trying with the lane held, so a short outage never sets a finished workout aside (22/12: four
+  /// tries in seven seconds did). Entries that still run out are retried on the next launch, sign-in, foreground or
+  /// reconnect (`Outbox.retryExhausted`).
+  ///
+  /// Server không trả lời được thì chờ lâu hơn lỗi có câu trả lời: chập vài giây không được làm mất buổi tập.
+  public static let maxUnavailableRetries = 20
+
+  /// Codes that mean "not now", not "no": PostgREST cannot reach the database or is loading its schema.
+  public static let unavailableCodes: Set<String> = ["PGRST000", "PGRST001", "PGRST002", "PGRST003"]
+
+  /// SQLSTATE 08 (mất kết nối), 53 (hết tài nguyên), 57 (đang tắt, đang khởi động, hết giờ), không có mã (gateway).
+  public static func isUnavailable(_ f: WriteFailure) -> Bool {
+    guard case .server(let code) = f else { return false }
+    guard let code else { return true }
+    return unavailableCodes.contains(code) || (code.count == 5 && ["08", "53", "57"].contains(code.prefix(2)))
+  }
+
   /// Trần khoảng chờ giữa hai lần gửi.
   public static let maxDelayMillis: Int64 = 30_000
 
@@ -63,6 +81,7 @@ public enum RetryPolicy {
     case .wrongAccount, .unusable: return true
     case .offline: return false
     case .server(let code?):
+      if isUnavailable(f) { return false }
       return code.hasPrefix("PGRST") || permanentCodes.contains(code)
     case .server(nil): return false
     }
@@ -104,7 +123,8 @@ public struct FailureHistory: Sendable, Hashable, Codable {
       return .retry(delayMillis: RetryPolicy.delayMillis(afterFailures: failures), needsNetwork: true)
     }
     transientFailures += 1
-    guard transientFailures <= RetryPolicy.maxTransientRetries else { return .giveUp(permanent: false) }
+    let budget = RetryPolicy.isUnavailable(failure) ? RetryPolicy.maxUnavailableRetries : RetryPolicy.maxTransientRetries
+    guard transientFailures <= budget else { return .giveUp(permanent: false) }
     return .retry(delayMillis: RetryPolicy.delayMillis(afterFailures: failures), needsNetwork: false)
   }
 }

@@ -1,3 +1,5 @@
+public import Foundation
+
 /// Smart rescheduling of the week (UI pending owner review).
 ///
 /// Dời lịch thông minh (29/11, Kiệt chọn; mock `docs/design/mocks/dp-reflow-week.html` bản 2 — CHỜ DUYỆT,
@@ -28,7 +30,7 @@ public enum Reflow {
   ///   - declinedToday: người dùng đã chọn "Giữ lịch như cũ" hôm nay.
   public static func proposal(
     today: LocalDate, snapshot: TemplateSnapshot?, trained: Set<LocalDate>, pause: KoaPause? = nil, declinedToday: Bool = false,
-    caution: TrainingCaution? = nil
+    caution: TrainingCaution? = nil, in tz: TimeZone = .current
   ) -> Proposal? {
     guard let snapshot, snapshot.overridesSupported, !declinedToday, caution?.blocksTraining != true else { return nil }
     let yesterday = today.adding(days: -1)
@@ -36,8 +38,10 @@ public enum Reflow {
     guard yesterday.weekStart == today.weekStart else { return nil }
     // Tạm nghỉ hôm qua là nghỉ có chủ ý; Tạm nghỉ hôm nay thì không gợi buổi
     guard pause?.contains(yesterday) != true, pause?.contains(today) != true else { return nil }
-    // hôm qua có buổi trong lịch mà không tập gì
-    guard !trained.contains(yesterday), let template = snapshot.plan(for: yesterday, today: today).template else { return nil }
+    // hôm qua có buổi trong lịch mà không tập gì; buổi vừa lập hôm nay thì hôm qua chưa hề lỡ
+    guard !trained.contains(yesterday), let template = snapshot.plan(for: yesterday, today: today).template,
+      template.existed(on: yesterday, in: tz)
+    else { return nil }
     // hôm nay trống thật: `.unplanned` = không buổi và không nghỉ đã đặt; và chưa tập
     guard snapshot.plan(for: today, today: today).status == .unplanned, !trained.contains(today) else { return nil }
     guard run(from: today, snapshot: snapshot) <= KoaGains.maxActiveStreak else { return nil }

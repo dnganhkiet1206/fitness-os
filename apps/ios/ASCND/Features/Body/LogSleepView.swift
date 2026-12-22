@@ -26,6 +26,7 @@ struct LogSleepView: View {
   @Environment(AppServices.self) private var services
   @Environment(\.dismiss) private var dismiss
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.dynamicTypeSize) private var typeSize
   @State private var logger: SleepLogger?
   @State private var bed = SleepLog.Clock.defaultBed
   @State private var wake = SleepLog.Clock.defaultWake
@@ -383,7 +384,10 @@ struct LogSleepView: View {
       Text(title)
         .font(DS.TextStyle.sized(14, .semibold))
         .foregroundStyle(DS.Color.foreground.swiftUI)
-      HStack(spacing: 7) {
+      // Chữ rất lớn: hai cột, không thì "30–60p" bị cắt thành "30–6…" (22/12).
+      let row = typeSize.isAccessibilitySize
+        ? AnyLayout(TwoColumns(spacing: 7)) : AnyLayout(HStackLayout(spacing: 7))
+      row {
         ForEach(Array(options.enumerated()), id: \.offset) { i, option in
           let on = selection.wrappedValue == option
           let shape = RoundedRectangle(cornerRadius: 13, style: .continuous)

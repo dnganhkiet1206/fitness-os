@@ -630,7 +630,10 @@ final class AppServices {
     // Lịch sử buổi tập (#400): xoá từ lịch sử đi qua cùng outbox.
     let history = HistoryBook(
       userId: userId, source: historySource, cache: historyCache, store: workouts,
-      onEnqueued: { _ in sync.kick() }, pending: outbox)
+      onEnqueued: { entry in
+        HealthSyncCoordinator.dismiss(entry)
+        sync.kick()
+      }, pending: outbox)
     // Phân tích bài tập (#419): cùng nguồn 90 ngày với "lần trước".
     let insights = InsightBook(userId: userId, source: performanceSource, cache: insightCache, pending: outbox)
     let flow = WorkoutFlow(
@@ -877,7 +880,8 @@ final class AppServices {
         let now = SystemWallClock().nowMillis()
         try? await DailyLog.recompute(userId: userId, date: day, store: rows, now: now, in: .current)
         await widgets.refresh()
-      })
+      },
+      settle: { await sync.settle(atMost: .seconds(5)) })
   }
 
   /// Ghi cân nặng (#527 Phase 4): có mạng ghi thẳng `weight_logs` (+ hồ sơ),
@@ -2078,7 +2082,7 @@ final class AppServices {
     backend?.resetConnections()
     // Quay lại tiền cảnh: đo lại đường mạng, dò lại internet ngay.
     network.resume(Self.netPath(monitor.currentPath))
-    sync.kick()
+    sync.resume()
     Task { [widgets] in await widgets.refresh() }
     if let userId = session.session?.userId { Task { await publishMealWidget(userId: userId) } }
     autoSyncHealth()
@@ -2286,6 +2290,6 @@ extension AppServices {
   /// Giấc / bữa của hôm nay còn trong hàng chờ — để thẻ Hôm nay tính "xong" ngay
   /// cả lúc mất mạng (audit 28/10), như nước đã làm.
   func todayPending(userId: String, today: LocalDate) -> TodayDay.Pending {
-    TodayDay.pending(sync.outbox.pending, userId: userId, today: today, in: .current)
+    TodayDay.pending(sync.outbox.unsent(for: userId), userId: userId, today: today, in: .current)
   }
 }

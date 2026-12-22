@@ -22,8 +22,15 @@ struct WorkoutPickerSheet: View {
   @State private var showsBuilder = false
 
   private var weekday: Int { day ?? WorkoutPlanning.routineIndex(flow.today.today) }
-  private var date: LocalDate { WeekPlanning.weekDates(today: flow.today.today, offset: 0)[weekday] }
-  private var routineDay: RoutineDay? { flow.today.library?.routine.first { $0.dayOfWeek == weekday } }
+  /// Tuần đang xem ở Kế hoạch tuần (0 = tuần này).
+  var weekOffset = 0
+  private var date: LocalDate { WeekPlanning.weekDates(today: flow.today.today, offset: weekOffset)[weekday] }
+  /// Đang chọn gì cho ngày này: ngày đã đổi riêng (nghỉ hôm nay, dời buổi) thắng lịch tuần.
+  private var chosen: (templateId: String?, isRest: Bool) {
+    if let o = flow.today.library?.overrides.first(where: { $0.date == date }) { return (o.templateId, o.isRest) }
+    let r = flow.today.library?.routine.first { $0.dayOfWeek == weekday }
+    return (r?.templateId, r?.isRest == true)
+  }
   private var templates: [WorkoutTemplate] {
     (flow.today.library?.templates ?? []).sorted(by: WorkoutTemplate.newestFirst)
   }
@@ -49,7 +56,7 @@ struct WorkoutPickerSheet: View {
           card {
             row(
               symbol: "moon.zzz", tint: DS.Color.mutedForeground.swiftUI, title: String(localized: "today.status.rest"),
-              sub: String(localized: "today.rest.message"), selected: routineDay?.isRest == true
+              sub: String(localized: "today.rest.message"), selected: chosen.isRest
             ) { pick(nil) }
           }
           if suggestions.count > 1 {
@@ -90,7 +97,7 @@ struct WorkoutPickerSheet: View {
         Button(String(localized: "common.cancel"), role: .cancel) {}
       }
       .sheet(isPresented: $showsBuilder, onDismiss: { dismiss() }) {
-        TemplateFormView(flow: flow, scheduleOn: weekday)
+        TemplateFormView(flow: flow, scheduleOn: weekday, date: date)
       }
     }
   }
@@ -101,7 +108,7 @@ struct WorkoutPickerSheet: View {
     return row(
       symbol: "dumbbell.fill", tint: WorkoutsHomeView.accent, title: t.name,
       sub: String(localized: "wh.meta \(t.exercises.count) \(sets) \(minutes)"),
-      selected: routineDay?.isRest != true && routineDay?.templateId == t.id
+      selected: !chosen.isRest && chosen.templateId == t.id
     ) { pick(t.id) }
   }
 
@@ -164,7 +171,7 @@ struct WorkoutPickerSheet: View {
     saving = true
     Task {
       do throws(PlanEditor.Refusal) {
-        try await editor.assign(day: weekday, templateId: templateId)
+        try await editor.assign(day: weekday, templateId: templateId, on: date)
         saving = false
         dismiss()
       } catch {

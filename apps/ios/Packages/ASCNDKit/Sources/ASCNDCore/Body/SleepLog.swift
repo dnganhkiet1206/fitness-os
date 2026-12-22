@@ -432,7 +432,7 @@ public final class SleepLogger {
 
   public init(
     userId: String, store: any RowStore, outbox: (any PlanWriteStore)?,
-    clock: any WallClock = SystemWallClock(), timeZone: TimeZone = .current,
+    clock: any WallClock = SystemWallClock(), timeZone: TimeZone = .autoupdatingCurrent,
     makeId: @escaping @Sendable () -> String = { UUID().uuidString.lowercased() },
     onEnqueued: @escaping @MainActor (OutboxEntry) -> Void = { _ in }
   ) {
@@ -507,7 +507,13 @@ public final class SleepLogger {
     guard !SleepLog.durationBad(span.minutes), SleepLog.stageProblem(stages, minutes: span.minutes) == nil else {
       return .invalid
     }
-    let row = SleepLog.row(userId: userId, span: span, quality: quality, stages: stages)
+    var row = SleepLog.row(userId: userId, span: span, quality: quality, stages: stages)
+    // Sửa một đêm của Apple Health: từ giờ là đêm ghi tay (đúng như hộp hỏi lại hứa), nên số phút ngủ của đồng hồ
+    // không còn đúng và lượt đồng bộ sau không được ghi đè. Chỉ trả lời câu hỏi, giờ giữ nguyên: vẫn là đêm của Health.
+    if healthNight != nil, healthChanges(span: span, stages: stages) > 0 {
+      row["source"] = .string(HealthOwned.manualSource)
+      row["asleep_min"] = .null
+    }
     if !online { return await enqueue(row) }
     submitting = true
     defer { if !closed { submitting = false } }
@@ -518,6 +524,8 @@ public final class SleepLogger {
     }
     do throws(RowStoreError) {
       if let replaceId {
+        // Chỉ sửa giờ, không trả lời lại câu hỏi: giữ điểm đã chấm.
+        if quality == nil { row["quality"] = nil }
         let touched = try await store.update(
           "sleep_logs", row, where: [.eq("id", .string(replaceId)), .eq("user_id", .string(userId))])
         if touched == 0 { return .replaceGone }
@@ -535,8 +543,11 @@ public final class SleepLogger {
       // Lỗi server / mạng giữa chừng: không gì được ghi (RN `toast.fail(e)`).
       return .failed
     }
-    // `recomputeDailyLog(user.id, localDateStr())` — hôm nay. Hỏng: giấc đã ghi.
-    try? await DailyLog.recompute(userId: userId, date: today, store: store, now: now, in: timeZone)
+    // Dựng lại hôm nay VÀ ngày thức dậy: ghi lúc 00:40 cho đêm trước là giấc của hôm qua (như `rebuildDays` của hàng
+    // chờ). Hỏng: giấc đã ghi.
+    for day in Set([today, LocalDate(span.wake, in: timeZone)]).sorted() {
+      try? await DailyLog.recompute(userId: userId, date: day, store: store, now: now, in: timeZone)
+    }
     if !closed { done = true }
     return .saved
   }
