@@ -272,10 +272,12 @@ public final class WorkoutFlow {
       userId: today.userId, date: date, store: store,
       todaysTemplate: { [weak today] in today?.plan.flatMap { $0.date == date ? $0.template : nil } },
       loggedToday: { [weak today] in today?.trained.contains(date) ?? false },
-      bests: { [records] in records.bests }, clock: clock, makeId: makeId,
+      bests: { [records] in records.bests }, clock: clock, timeZone: timeZone, makeId: makeId,
       onEnqueued: { [weak self] entry in
         guard let self else { return }
-        self.enqueued(for: date)(entry)
+        // Ghi bù ngày cũ (22/12): "đã tập" là của ngày ấy, không phải hôm nay.
+        let at = entry.payload["date_time"]?.stringValue.flatMap { EpochMillis(iso8601: $0) }
+        self.enqueued(for: at.map { LocalDate($0, in: self.timeZone) } ?? date)(entry)
         if entry.kind == WorkoutSessionRecord.outboxKind { self.onManualLogged?(entry) }
       },
       weightUnit: weightUnit)

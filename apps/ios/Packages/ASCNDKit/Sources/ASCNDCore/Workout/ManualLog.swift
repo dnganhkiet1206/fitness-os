@@ -31,10 +31,15 @@ public struct ManualDraft: Sendable, Hashable, Codable {
   public var templateId: String?
   /// True only after the user explicitly changes the session RPE control.
   public var rpeTouched: Bool
+  /// The day the session was trained, when it is not the day the form was opened. Drafts written before this
+  /// existed have no key and mean the day itself.
+  ///
+  /// Ngày tập khi ghi bù (22/12); `nil` = đúng ngày mở form.
+  public var day: LocalDate?
 
   public init(
     name: String = "", rpe: Int = 7, rows: [ManualSetRow], planUsed: Bool = false,
-    templateId: String? = nil, rpeTouched: Bool = false
+    templateId: String? = nil, rpeTouched: Bool = false, day: LocalDate? = nil
   ) {
     self.name = name
     self.rpe = rpe
@@ -42,9 +47,10 @@ public struct ManualDraft: Sendable, Hashable, Codable {
     self.planUsed = planUsed
     self.templateId = templateId
     self.rpeTouched = rpeTouched
+    self.day = day
   }
 
-  private enum CodingKeys: String, CodingKey { case name, rpe, rows, planUsed, templateId, rpeTouched }
+  private enum CodingKeys: String, CodingKey { case name, rpe, rows, planUsed, templateId, rpeTouched, day }
 
   public init(from decoder: any Decoder) throws {
     let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -54,6 +60,7 @@ public struct ManualDraft: Sendable, Hashable, Codable {
     planUsed = try c.decodeIfPresent(Bool.self, forKey: .planUsed) ?? false
     templateId = try c.decodeIfPresent(String.self, forKey: .templateId)
     rpeTouched = try c.decodeIfPresent(Bool.self, forKey: .rpeTouched) ?? false
+    day = try c.decodeIfPresent(LocalDate.self, forKey: .day)
   }
 }
 
@@ -131,7 +138,13 @@ public final class ManualLogController {
   }
 
   public let userId: String
+  /// The day the form was opened; drafts are kept under it.
   public let date: LocalDate
+  /// The day the session is written to: `date`, or one of the six days before it.
+  ///
+  /// Ngày của buổi (22/12): quên ghi hôm qua thì ghi bù được. Buổi ngày cũ đóng dấu 12 giờ trưa ngày ấy, như khi
+  /// chốt bù một buổi theo lịch.
+  public private(set) var day: LocalDate
   public private(set) var name = ""
   public private(set) var rpe = ManualLogController.defaultRpe
   public private(set) var rpeTouched = false
@@ -156,6 +169,7 @@ public final class ManualLogController {
   @ObservationIgnored private let loggedToday: @MainActor () -> Bool
   @ObservationIgnored private let bests: @MainActor () -> PersonalRecords.Bests?
   @ObservationIgnored private let clock: any WallClock
+  @ObservationIgnored private let timeZone: TimeZone
   @ObservationIgnored private let makeId: @Sendable () -> String
   @ObservationIgnored private let onEnqueued: @MainActor (OutboxEntry) -> Void
   @ObservationIgnored private var slot = 0
@@ -175,13 +189,15 @@ public final class ManualLogController {
     todaysTemplate: @escaping @MainActor () -> WorkoutTemplate? = { nil },
     loggedToday: @escaping @MainActor () -> Bool = { false },
     bests: @escaping @MainActor () -> PersonalRecords.Bests? = { nil },
-    clock: any WallClock = SystemWallClock(),
+    clock: any WallClock = SystemWallClock(), timeZone: TimeZone = .autoupdatingCurrent,
     makeId: @escaping @Sendable () -> String = { UUID().uuidString.lowercased() },
     onEnqueued: @escaping @MainActor (OutboxEntry) -> Void = { _ in },
     weightUnit: WeightUnit = .kg
   ) {
     self.userId = userId
     self.date = date
+    self.day = date
+    self.timeZone = timeZone
     self.weightUnit = weightUnit
     self.store = store
     self.todaysTemplate = todaysTemplate
@@ -231,6 +247,7 @@ public final class ManualLogController {
     rows = [ManualSetRow(id: makeId(), group: makeId())]
     planUsed = false
     templateId = nil
+    day = date
     slot += 1
   }
 
@@ -238,7 +255,7 @@ public final class ManualLogController {
   ///
   /// Form có thứ gì đáng giữ không (tên, bài, tạ, reps, hay đã dùng kế hoạch).
   public var hasInput: Bool {
-    planUsed || !name.isEmpty || rows.count > 1
+    planUsed || !name.isEmpty || day != date || rows.count > 1
       || rows.contains { !$0.exerciseName.isEmpty || !$0.weight.isEmpty || !$0.reps.isEmpty }
   }
 
@@ -255,6 +272,7 @@ public final class ManualLogController {
     rows = [ManualSetRow(id: makeId(), group: makeId())]
     planUsed = false
     templateId = nil
+    day = date
     pendingId = nil
     return await persist()
   }
@@ -266,6 +284,22 @@ public final class ManualLogController {
     rows = d.rows.isEmpty ? [ManualSetRow(id: makeId())] : d.rows
     planUsed = d.planUsed
     templateId = d.templateId
+    day = d.day.flatMap { dayChoices.contains($0) ? $0 : nil } ?? date
+  }
+
+  // MARK: - Ngày tập
+
+  /// How many days back a forgotten session can be written.
+  public nonisolated static let maxDaysBack = 6
+
+  /// Hôm nay trước, rồi lùi dần.
+  public var dayChoices: [LocalDate] { (0...Self.maxDaysBack).map { date.adding(days: -$0) } }
+
+  @discardableResult
+  public func setDay(_ d: LocalDate) async -> Bool {
+    guard editable, dayChoices.contains(d) else { return false }
+    day = d
+    return await persist()
   }
 
   // MARK: - Kế hoạch hôm nay
@@ -273,7 +307,7 @@ public final class ManualLogController {
   /// Gợi ý điền từ kế hoạch: chỉ khi chưa dùng, hôm nay chưa có buổi nào, và
   /// form còn mở — một lời mời ghi lần hai đúng buổi vừa ghi là sai (`:144`).
   public var planOffer: WorkoutTemplate? {
-    guard loaded, loggedSessionId == nil, !planUsed, !loggedToday() else { return nil }
+    guard loaded, loggedSessionId == nil, !planUsed, day == date, !loggedToday() else { return nil }
     return todaysTemplate()
   }
 
@@ -612,6 +646,7 @@ public final class ManualLogController {
     guard errors(toKg: toKg).isEmpty else { throw .outOfRange }
 
     let now = clock.nowMillis()
+    let at = WorkoutSessionRecord.stamp(for: day, today: LocalDate(now, in: timeZone), now: now, timeZone: timeZone)
     let id = pendingId ?? makeId()
     let sets = valid.map { r in
       let entry = RepEntry.parse(r.reps)
@@ -623,12 +658,12 @@ public final class ManualLogController {
     }
     // `session_rpe` = RPE đã chọn: các set không mang RPE nào (0), nên sàn là nó.
     guard let draft = WorkoutSessionRecord(
-      id: id, userId: userId, dateTime: now, templateId: nil, templateName: name, sets: sets,
+      id: id, userId: userId, dateTime: at, templateId: nil, templateName: name, sets: sets,
       sessionRpeFloor: rpe, sessionRpeFloorIsActual: rpeTouched)
     else { throw .nothingDone }
     let records = bests().map { PersonalRecords.findRecords(draft.recordSets, bests: $0) } ?? []
     let record = WorkoutSessionRecord(
-      id: id, userId: userId, dateTime: now, templateId: nil, templateName: name, sets: sets,
+      id: id, userId: userId, dateTime: at, templateId: nil, templateName: name, sets: sets,
       prDetected: !records.isEmpty, sessionRpeFloor: rpe, sessionRpeFloorIsActual: rpeTouched)!
 
     pendingId = id
@@ -637,7 +672,7 @@ public final class ManualLogController {
     let entry = OutboxEntry(
       id: id, userId: userId, kind: WorkoutSessionRecord.outboxKind, payload: record.row, createdAt: now)
     let state = DayState(
-      loggedSessionId: id, loggedAt: now, loggedPR: record.prDetected, loggedRevision: 0,
+      loggedSessionId: id, loggedAt: at, loggedPR: record.prDetected, loggedRevision: 0,
       loggedRpe: record.sessionRpe, manual: snapshot)
     let store = self.store, key = Self.slotKey(date: date, slot)
     if let failure = await write({ _ = try await store.commitFinish(key, state, entry) }) {
@@ -661,7 +696,8 @@ public final class ManualLogController {
 
   private var snapshot: ManualDraft {
     ManualDraft(
-      name: name, rpe: rpe, rows: rows, planUsed: planUsed, templateId: templateId, rpeTouched: rpeTouched)
+      name: name, rpe: rpe, rows: rows, planUsed: planUsed, templateId: templateId, rpeTouched: rpeTouched,
+      day: day == date ? nil : day)
   }
 
   private func persist() async -> Bool {

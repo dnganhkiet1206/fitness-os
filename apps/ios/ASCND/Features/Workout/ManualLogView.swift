@@ -112,6 +112,7 @@ struct ManualLogView: View {
       VStack(alignment: .leading, spacing: DS.Spacing.md) {
         if let plan = log.planOffer { planChip(plan, log) }
         nameField(log)
+        dayRow(log)
         ForEach(log.exerciseGroups) { group in
           exerciseCard(group, log: log, unit: unit)
         }
@@ -201,6 +202,32 @@ struct ManualLogView: View {
       .padding(.horizontal, DS.Spacing.md)
       .frame(minHeight: 56)
       .dsCard(radius: DS.Radius.lg)
+  }
+
+  /// Ngày tập (22/12): quên ghi hôm qua thì ghi bù ở đây, không phải tìm đúng ngày trong Kế hoạch tuần (mà ngày
+  /// không có buổi thì ở đó cũng không ghi được).
+  private func dayRow(_ log: ManualLogController) -> some View {
+    HStack(spacing: DS.Spacing.sm) {
+      Text(String(localized: "manualLog.day"))
+        .font(DS.TextStyle.body)
+        .foregroundStyle(DS.Color.foreground.swiftUI)
+      Spacer(minLength: DS.Spacing.xs)
+      Picker(selection: Binding(get: { log.day }, set: { d in Task { await log.setDay(d) } })) {
+        ForEach(log.dayChoices, id: \.self) { d in
+          Text(verbatim: DiaryView.dayLabel(d, today: log.date)).tag(d)
+        }
+      } label: {
+        Text(String(localized: "manualLog.day"))
+      }
+      .pickerStyle(.menu)
+      .labelsHidden()
+      .tint(Self.rose)
+      .accessibilityLabel(Text(String(localized: "manualLog.day")))
+    }
+    .padding(.leading, DS.Spacing.md)
+    .padding(.trailing, DS.Spacing.xs)
+    .frame(minHeight: 52)
+    .dsCard(radius: DS.Radius.lg)
   }
 
   // MARK: Thẻ bài
@@ -460,7 +487,7 @@ struct ManualLogView: View {
       if let failure {
         Text(verbatim: failure).foregroundStyle(DS.Color.destructive.swiftUI)
       } else if let e = log.firstError() {
-        Text(rangeMessage(e.field)).foregroundStyle(DS.Color.destructive.swiftUI)
+        Text(rangeMessage(e.field, log.weightUnit)).foregroundStyle(DS.Color.destructive.swiftUI)
       } else if log.validRows.isEmpty {
         Text(String(localized: "manualLog.needReps")).foregroundStyle(DS.Color.mutedForeground.swiftUI)
       }
@@ -498,14 +525,14 @@ struct ManualLogView: View {
     return kg > 0 ? "\(unit.volume(kg).formatted(.number.locale(.app))) \(unit.label)" : "—"
   }
 
-  /// `outOfRangeMessage` với cận của `plausible.ts`: tạ luôn nói theo kg
-  /// (`lift_kg`, như RN), reps theo `set_reps`.
-  private func rangeMessage(_ field: ManualLogController.Field) -> String {
+  /// `outOfRangeMessage` với cận của `plausible.ts`: tạ nói theo đơn vị đang gõ (22/12; trước đây luôn kg, người gõ
+  /// pound đọc thấy khoảng không khớp số của mình), reps theo `set_reps`.
+  private func rangeMessage(_ field: ManualLogController.Field, _ unit: WeightUnit) -> String {
     switch field {
     case .weight:
       let b = ManualLogController.liftKg
-      let kg = WeightUnit.kg.label
-      return String(localized: "manualLog.range \(Int(b.lowerBound)) \(Int(b.upperBound)) \(kg)")
+      let top = unit.convert(b.upperBound).rounded(.down)
+      return String(localized: "manualLog.range \(Int(b.lowerBound)) \(Int(top)) \(unit.label)")
     case .reps:
       let b = ManualLogController.setReps
       let reps = String(localized: "manualLog.reps")
