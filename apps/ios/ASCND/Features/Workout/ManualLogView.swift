@@ -373,7 +373,7 @@ struct ManualLogView: View {
           .foregroundStyle(row.warmup ? Color.white : DS.Color.mutedForeground.swiftUI)
           .frame(width: 28, height: 28)
           .background(row.warmup ? Self.rose : Color.clear, in: Circle())
-          .overlay(Circle().stroke(row.warmup ? Color.clear : DS.Color.border.swiftUI, lineWidth: 1.5))
+          .overlay(Circle().stroke(row.warmup ? Color.clear : DS.Color.controlOutline.swiftUI, lineWidth: 1.5))
           .frame(width: 44, height: 44)
       }
       .buttonStyle(.plain)

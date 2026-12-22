@@ -182,7 +182,7 @@ struct GroceryView: View {
       } label: {
         HStack(spacing: DS.Spacing.md) {
           ZStack {
-            Circle().stroke(checked ? DS.Color.readinessGreen.swiftUI : DS.Color.border.swiftUI, lineWidth: 1.5)
+            Circle().stroke(checked ? DS.Color.readinessGreen.swiftUI : DS.Color.controlOutline.swiftUI, lineWidth: 1.5)
             if checked {
               Circle().fill(DS.Color.readinessGreen.swiftUI)
               Image(systemName: "checkmark").font(.system(size: 12, weight: .bold)).foregroundStyle(.white)

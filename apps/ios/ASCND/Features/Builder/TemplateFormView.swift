@@ -304,7 +304,7 @@ struct TemplateFormView: View {
           Circle()
             .fill(order != nil ? Self.rose : Color.clear)
           Circle()
-            .strokeBorder(order != nil ? Self.rose : DS.Color.border.swiftUI, lineWidth: 1.5)
+            .strokeBorder(order != nil ? Self.rose : DS.Color.controlOutline.swiftUI, lineWidth: 1.5)
           if let order {
             Text(verbatim: "\(order)")
               .font(DS.TextStyle.footnote.weight(.bold).monospacedDigit())

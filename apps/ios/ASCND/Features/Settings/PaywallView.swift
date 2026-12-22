@@ -228,7 +228,7 @@ struct PaywallView: View {
         if tier == .plus, typeSize.isAccessibilitySize { popularTag.padding(.bottom, 8) }
         HStack(spacing: 7) {
           ZStack {
-            Circle().strokeBorder(on ? .clear : DS.Color.border.swiftUI, lineWidth: 1.5)
+            Circle().strokeBorder(on ? .clear : DS.Color.controlOutline.swiftUI, lineWidth: 1.5)
             if on {
               Circle().fill(DS.Color.primary.swiftUI)
               Circle().fill(DS.Color.primaryForeground.swiftUI).frame(width: 7, height: 7)

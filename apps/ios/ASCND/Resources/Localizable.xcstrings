@@ -25152,19 +25152,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Log measurements a few times to see trends here."
+            "value": "Your first one is the mark you’ll compare against later."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ghi số đo vài lần để xem xu hướng ở đây."
+            "value": "Lần đo đầu là mốc để so về sau."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Registra medidas algunas veces para ver tendencias aquí."
+            "value": "La primera será tu punto de comparación."
           }
         }
       }
@@ -99714,6 +99714,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Esta foto no tiene fecha. Elige el día correcto para que el peso y la cintura coincidan al comparar."
+          }
+        }
+      }
+    },
+    "measure.first.hint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Measure once more to see the change."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đo thêm lần nữa là thấy thay đổi."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mide una vez más para ver el cambio."
           }
         }
       }

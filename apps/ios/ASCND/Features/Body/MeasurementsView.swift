@@ -6,9 +6,9 @@ import SwiftUI
 /// Số đo cơ thể (#527) — `app/measurements-trend.tsx` @ fac9ac2 trên
 /// `MeasurementsBook`.
 ///
-/// Như RN: đọc hỏng là lỗi có thử lại; không số đo nào có ≥ 2 lần đo là trạng
+/// Như RN: đọc hỏng là lỗi có thử lại; chưa ghi số đo nào là trạng
 /// thái trống; mỗi số đo một thẻ — tên, số mới nhất, chênh lệch so với lần cũ
-/// nhất kèm mũi tên chéo (lên-phải / xuống-phải / ngang, hướng nằm trong nhãn
+/// nhất (đo một lần thì chỉ có số và ngày) kèm mũi tên chéo (lên-phải / xuống-phải / ngang, hướng nằm trong nhãn
 /// VoiceOver), đường nhỏ không trục.
 ///
 /// Khác RN: trục ngày thật (cột `date`), 24 lần đo MỚI nhất.
@@ -78,10 +78,23 @@ struct MeasurementsView: View {
           }
           .accessibilityElement(children: .combine)
           Spacer()
-          delta(s)
+          if s.points.count > 1 { delta(s) } else { first(s) }
         }
-        sparkline(s)
+        if s.points.count > 1 {
+          sparkline(s)
+        } else {
+          Text("measure.first.hint").font(DS.TextStyle.footnote).foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        }
       }
+    }
+  }
+
+  /// Mới đo một lần: chỉ có ngày, chưa có gì để so.
+  @ViewBuilder private func first(_ s: Measurements.Series) -> some View {
+    if let d = s.points.first?.date {
+      Text(verbatim: d.calendarDate.formatted(.dateTime.day().month(.abbreviated).locale(.app)))
+        .font(DS.TextStyle.caption)
+        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
     }
   }
 
