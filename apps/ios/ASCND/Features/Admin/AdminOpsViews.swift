@@ -24,6 +24,7 @@ struct AdminOpsHealthScreen: View {
         DSLoadingView()
       }
     }
+    .toggleStyle(InkAccentSwitch())
     .navigationTitle(Text("admin.ops.health.title"))
     .navigationBarTitleDisplayMode(.inline)
     .task {

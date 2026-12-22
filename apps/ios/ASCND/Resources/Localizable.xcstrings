@@ -21334,7 +21334,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Low protein (%1$@g vs %2$@g). Increase protein to support recovery."
+            "value": "Low protein (%1$@ g vs %2$@ g). Increase protein to support recovery."
           }
         },
         "vi": {
@@ -41740,19 +41740,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Protein %1$lldg · Carbs %2$lldg · Fat %3$lldg"
+            "value": "Protein %1$lld g · Carbs %2$lld g · Fat %3$lld g"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đạm %1$lldg · Tinh bột %2$lldg · Béo %3$lldg"
+            "value": "Đạm %1$lld g · Tinh bột %2$lld g · Béo %3$lld g"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Proteína %1$lldg · Carbohidratos %2$lldg · Grasa %3$lldg"
+            "value": "Proteína %1$lld g · Carbohidratos %2$lld g · Grasa %3$lld g"
           }
         }
       }
@@ -46593,19 +46593,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Avg protein/day · target %@g"
+            "value": "Avg protein/day · target %@ g"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đạm trung bình/ngày · mục tiêu %@g"
+            "value": "Đạm trung bình/ngày · mục tiêu %@ g"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Proteína promedio/día · objetivo %@g"
+            "value": "Proteína promedio/día · objetivo %@ g"
           }
         }
       }
@@ -46708,19 +46708,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Averaging %1$lldg protein/day, %2$lldg short of your %3$lldg target."
+            "value": "Averaging %1$lld g protein/day, %2$lld g short of your %3$lld g target."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đạm trung bình %1$lldg/ngày, thiếu %2$lldg so với mục tiêu %3$lldg."
+            "value": "Đạm trung bình %1$lld g/ngày, thiếu %2$lld g so với mục tiêu %3$lld g."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Promedio de %1$lldg de proteína/día, %2$lldg por debajo de tu objetivo de %3$lldg."
+            "value": "Promedio de %1$lld g de proteína/día, %2$lld g por debajo de tu objetivo de %3$lld g."
           }
         }
       }
@@ -46754,19 +46754,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Averaging %1$lldg fiber, well under your %2$lldg target. Add vegetables or oats to breakfast."
+            "value": "Averaging %1$lld g fiber, well under your %2$lld g target. Add vegetables or oats to breakfast."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chất xơ trung bình %1$lldg, thấp hơn nhiều so với mục tiêu %2$lldg. Thêm rau hoặc yến mạch vào bữa sáng."
+            "value": "Chất xơ trung bình %1$lld g, thấp hơn nhiều so với mục tiêu %2$lld g. Thêm rau hoặc yến mạch vào bữa sáng."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Promedio de %1$lldg de fibra, muy por debajo de tu objetivo de %2$lldg. Añade verduras o avena al desayuno."
+            "value": "Promedio de %1$lld g de fibra, muy por debajo de tu objetivo de %2$lld g. Añade verduras o avena al desayuno."
           }
         }
       }
@@ -48295,19 +48295,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@g over goal"
+            "value": "%@ g over goal"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@g vượt mục tiêu"
+            "value": "%@ g vượt mục tiêu"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@g sobre el objetivo"
+            "value": "%@ g sobre el objetivo"
           }
         }
       }

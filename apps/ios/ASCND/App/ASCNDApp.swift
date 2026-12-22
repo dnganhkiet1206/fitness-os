@@ -187,6 +187,9 @@ struct ASCNDApp: App {
 
 /// Công tắc bật / tắt giữ màu xanh lá của iOS khi màu nhấn cả app là màu mực: công tắc màu mực
 /// (trắng ngà ở bản tối) khó phân biệt bật với tắt.
+///
+/// SwiftUI KHÔNG đưa `toggleStyle` xuống sheet (22/12: Nhắc nhở ở nền tối là nút trắng trên rãnh trắng),
+/// nên màn nào mở dạng sheet mà có công tắc không màu riêng thì tự gắn lại kiểu này.
 struct InkAccentSwitch: ToggleStyle {
   func makeBody(configuration: Configuration) -> some View {
     Toggle(configuration).toggleStyle(.switch).tint(.green)

@@ -374,6 +374,7 @@ struct FeedbackSheet: View {
     .padding(.horizontal, 16)
     .padding(.vertical, 12)
     .background(DS.Color.secondary.swiftUI, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+    .toggleStyle(InkAccentSwitch())
     .dsHaptic(.toggle, trigger: shakeOff)
     .accessibilityIdentifier("feedback.shakeToggle")
   }

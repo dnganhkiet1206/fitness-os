@@ -204,6 +204,7 @@ struct EquipmentProfileSheet: View {
 
         temporarySection
       }
+      .toggleStyle(InkAccentSwitch())
       .navigationTitle(Text("eqp.title"))
       .ascndPage()
       .navigationBarTitleDisplayMode(.inline)

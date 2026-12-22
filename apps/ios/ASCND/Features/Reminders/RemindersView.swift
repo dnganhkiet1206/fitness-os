@@ -154,6 +154,7 @@ struct RemindersView: View {
         }
       }
     }
+    .toggleStyle(InkAccentSwitch())
     .navigationTitle(Text(String(localized: "reminders.title")))
     .ascndPage()
     .dsHaptic(.selection, trigger: center.prefs)
