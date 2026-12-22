@@ -1631,3 +1631,8 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
   - **Số mặc định không còn đóng vai câu trả lời:** 1/1/2000, 170 cm, 70 kg từng hiện sẵn ở màn Về bạn, nên chỉ điền giới tính và mức vận động là nhận mức calo của một cơ thể khác. Nay chưa chọn thì dòng ghi "Chọn" và chưa đi tiếp được; "dùng số trung bình" là một nút riêng, và màn kế hoạch nói rõ khi đang dùng. Màn kế hoạch có nút quay lại.
   - **NOT RUN:** luồng thật với server; lấy số từ Apple Health thật; màn Thông tin cá nhân khi đổi ngày sinh thành dưới 16 (có test, chưa xem trên máy).
   - **Lịch tập vừa chọn** được cất trước khi vào app, không còn khả năng bị lỡ ở lần mở đầu.
+
+- **22/12, đợt rà thứ sáu (nhánh `claude/sixth-pass`):**
+  - **Gốc của lỗi "sheet chồng sheet" (16/10, 31/10) đã tìm ra:** `.navigationDestination(item:)` của SwiftUI. Sheet khai báo bên trong nó, khi màn ấy lại nằm trong một sheet khác (Hồ sơ → Cài đặt, Thông tin cá nhân), bị dựng lại mỗi khi có hộp mở: chữ vừa nhập mất sạch kể cả khi chọn "Nhập tiếp", nút trong `.alert` không gọi hành động, luồng chính đứng ~1,4 giây lúc mở. Chứng cứ: một sheet thử gắn ở bảy tầng của màn Hồ sơ, sáu tầng nằm trong modifier ấy đều mất trạng thái, tầng ngoài cùng thì không; đổi 21 chỗ sang `.pushes(_:destination:)` (`Design/PushItem.swift`, dùng bản `isPresented`) thì cả bảy tầng giữ nguyên. Chốt: `native-internal-api.mjs` đỏ nếu có ai dùng lại. `ConfirmAlert` giữ nguyên, chưa đổi ngược về `.alert`.
+  - **Chữ huy chương / thử thách** tiếng Việt có bảng riêng của app (`tools/award-text/app-words.mjs`), khác RN có chủ đích.
+  - **NOT RUN:** iPhone thật; các màn con của Cộng đồng, kiểm duyệt và hộp thư góp ý sau khi đổi (chỉ thử Thư viện theo nhóm cơ).

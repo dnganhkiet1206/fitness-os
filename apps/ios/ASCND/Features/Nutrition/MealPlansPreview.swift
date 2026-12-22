@@ -31,7 +31,7 @@ struct MealPlansPreview: View {
           opened = MealPlanRoute(userId: book.userId, planId: id, plan: book.plans.first { $0.id == id })
         }
       }
-      .navigationDestination(item: $opened) { route in MealPlanScreen(route: route) }
+      .pushes($opened) { route in MealPlanScreen(route: route) }
   }
 
   @ViewBuilder private var content: some View {

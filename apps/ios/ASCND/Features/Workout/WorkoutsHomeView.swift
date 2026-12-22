@@ -576,7 +576,7 @@ struct MuscleGrid: View {
       }
       .scrollClipDisabled()
     }
-    .navigationDestination(item: $opened) { g in
+    .pushes($opened) { g in
       ExercisesView(library: library, only: g, insights: insights, guides: guides)
     }
     .task {

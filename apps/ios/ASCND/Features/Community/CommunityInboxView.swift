@@ -66,7 +66,7 @@ struct CommunityInboxView: View {
     .communityUserLinks()
     // Bài mở bằng màn bật lên kèm thẻ (15/10), như feed.
     .communityPostSheet(Binding(get: { openPost.map { CommunityPostSheetRoute(id: $0.id) } }, set: { openPost = $0.map { CommunityPostRoute(id: $0.id) } }))
-    .navigationDestination(item: $openChallenge) { route in
+    .pushes($openChallenge) { route in
       if let challenges { CommunityChallengeView(book: challenges, id: route.id) }
     }
   }

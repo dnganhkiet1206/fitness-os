@@ -106,7 +106,7 @@ struct TemplateFormView: View {
       .sheet(item: Binding(get: { editing.map(EditTarget.init) }, set: { editing = $0?.index })) { target in
         setSheet(target.index)
       }
-      .navigationDestination(item: $creating) { target in
+      .pushes($creating) { target in
         if let library = flow.library {
           // Builder vẫn nằm dưới: quay lại thì bài đã chọn còn nguyên, bài vừa
           // tạo đã có trong danh sách (cùng `ExerciseLibrary`).

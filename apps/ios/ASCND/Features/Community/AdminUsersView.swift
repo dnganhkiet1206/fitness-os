@@ -19,7 +19,7 @@ struct AdminUsersScreen: View {
       .navigationBarTitleDisplayMode(.inline)
       .refreshable { await book.load() }
       .task { if book.phase == .loading { await book.load() } }
-      .navigationDestination(item: $openUser) { id in AdminUserScreen(book: book, userId: id) }
+      .pushes($openUser) { id in AdminUserScreen(book: book, userId: id) }
       .onDisappear { searchTask?.cancel() }
   }
 

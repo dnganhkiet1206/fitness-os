@@ -128,8 +128,8 @@ struct ModerationDashboardScreen: View {
       .onChange(of: book.role) { _, _ in ensureAdmin() }
       .navigationDestination(isPresented: $openReports) { ModerationReportsScreen(book: book) }
       .navigationDestination(isPresented: $openAppeals) { ModerationAppealsScreen(book: book) }
-      .navigationDestination(item: $openTarget) { t in ModerationTargetScreen(book: book, type: t.type, id: t.id) }
-      .navigationDestination(item: $adminDestination) { dest in
+      .pushes($openTarget) { t in ModerationTargetScreen(book: book, type: t.type, id: t.id) }
+      .pushes($adminDestination) { dest in
         if let admin {
           switch dest {
           case .users: AdminUsersScreen(book: admin)

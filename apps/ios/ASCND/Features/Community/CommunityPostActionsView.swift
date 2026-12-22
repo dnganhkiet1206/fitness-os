@@ -90,7 +90,7 @@ private struct CommunityPostActionsModifier: ViewModifier {
         if !Task.isCancelled { withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { savedNotice = nil } }
       }
       .navigationDestination(isPresented: $openLibrary) { CommunitySavedScreen(userId: userId) }
-      .navigationDestination(item: $openModerationTarget) { t in
+      .pushes($openModerationTarget) { t in
         if let moderation { ModerationTargetScreen(book: moderation, type: t.type, id: t.id) }
       }
       .sheet(item: $addingMeal) { m in

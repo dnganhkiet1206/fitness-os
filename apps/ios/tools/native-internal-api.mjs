@@ -23,6 +23,10 @@
  *    Tên app tự khai báo (kiểu cùng tên, hay `extension Kiểu { static … }`)
  *    là của app — không báo.
  *
+ * 3. Không dùng `.navigationDestination(item:)` của SwiftUI (22/12): sheet khai báo bên trong nó, mở trong một
+ *    sheet khác, bị dựng lại mỗi khi có hộp mở — mất chữ vừa nhập. Dùng `.pushes(_:destination:)`
+ *    (`ASCND/Design/PushItem.swift`).
+ *
  * Vùng mù: thành viên THỂ HIỆN (`form.n(…)`), `init` internal, và kiểu internal
  * chỉ dùng làm chú thích kiểu (`: JS`). Các dạng ấy vẫn chỉ app-macos bắt.
  *
@@ -184,6 +188,9 @@ function check(moduleIdx, appFiles) {
   for (const { src, rel } of appFiles) {
     stripComments(src).split('\n').forEach((line, i) => {
       for (const r of rules) if (r.re.test(line)) found.push(`${rel}:${i + 1}: ${r.what}`);
+      if (/\.navigationDestination\(\s*item:/.test(line)) {
+        found.push(`${rel}:${i + 1}: navigationDestination(item) — dùng .pushes (Design/PushItem.swift)`);
+      }
     });
   }
   return found;
@@ -211,7 +218,7 @@ if (process.argv.includes('--self-test')) {
   const appFiles = load(APPS.flatMap((d) => walk(join(ROOT, d))));
   const found = check(mod, appFiles);
   if (found.length) {
-    console.log('native-internal-api: ĐỎ — target app gọi API không public của package (app-macos sẽ không biên dịch):');
+    console.log('native-internal-api: ĐỎ — target app gọi API không public của package (app-macos sẽ không biên dịch) hay API SwiftUI bị cấm:');
     for (const f of found) console.log('  ' + f);
     process.exit(1);
   }

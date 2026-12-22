@@ -25,7 +25,7 @@ private struct CommunityUserLinks: ViewModifier {
   func body(content: Content) -> some View {
     content
       .environment(\.openCommunityUser, OpenCommunityUser { route = CommunityUserRoute(id: $0) })
-      .navigationDestination(item: $route) { CommunityUserScreen(targetId: $0.id) }
+      .pushes($route) { CommunityUserScreen(targetId: $0.id) }
   }
 }
 
@@ -192,7 +192,7 @@ struct CommunityUserView: View {
         await d.load()
       }
     }
-    .navigationDestination(item: $dmThread) { t in
+    .pushes($dmThread) { t in
       if let dm { ConversationScreen(inbox: dm, thread: t) }
     }
     .sensoryFeedback(.selection, trigger: taps)

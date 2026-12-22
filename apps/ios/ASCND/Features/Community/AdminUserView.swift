@@ -46,7 +46,7 @@ struct AdminUserScreen: View {
       .refreshable { await book.loadUser(id: userId) }
       .task { await book.loadUser(id: userId) }
       .sheet(item: $sheet) { s in reasonSheet(s) }
-      .navigationDestination(item: $openTarget) { t in
+      .pushes($openTarget) { t in
         if let moderation { ModerationTargetScreen(book: moderation, type: t.type, id: t.id) }
       }
   }
