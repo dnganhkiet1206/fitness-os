@@ -349,7 +349,7 @@ struct EditProfileView: View {
   }
 
   private func integer(_ label: String, _ key: WritableKeyPath<ProfileForm, String>) -> some View {
-    LabeledContent(label) {
+    LabeledContent {
       TextField(
         label,
         text: Binding(
@@ -360,6 +360,8 @@ struct EditProfileView: View {
       .multilineTextAlignment(.trailing)
       .monospacedDigit()
       .accessibilityLabel(Text(verbatim: label))
+    } label: {
+      Text(verbatim: label).accessibilityHidden(true)
     }
     .frame(minHeight: 44)
   }
@@ -370,7 +372,7 @@ struct EditProfileView: View {
 
   private var sleep: some View {
     Section {
-      LabeledContent(String(localized: "ep.sleepHours")) {
+      LabeledContent {
         TextField(
           String(localized: "ep.sleepHours"),
           text: Binding(
@@ -381,6 +383,8 @@ struct EditProfileView: View {
         .multilineTextAlignment(.trailing)
         .monospacedDigit()
         .accessibilityLabel(Text(String(localized: "ep.sleepHours")))
+      } label: {
+        Text(String(localized: "ep.sleepHours")).accessibilityHidden(true)
       }
       .frame(minHeight: 44)
       targetError(.sleep)
