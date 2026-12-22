@@ -193,7 +193,8 @@ struct KoaMonthView: View {
         hero(r, rank: rank)
         stats(r)
         // một hai buổi thì không có "ngày hay tập" để nói (cùng ngưỡng với `usualDays`)
-        if r.sessions >= 4 { weekdays(r) }
+        // bảy cột cao bằng nhau cũng không nói gì về "ngày hay tập" (22/12)
+        if r.sessions >= 4, Set(r.weekdays).count > 1 { weekdays(r) }
         if !r.highlights.isEmpty { highlights(r) }
         koa(r, rank: rank)
         if let shareImage {
@@ -329,7 +330,8 @@ struct KoaMonthView: View {
     let lang = AppPreferences.Lang(rawValue: AppServices.appLang) ?? .vi
     let records = services?.koaShelfRecords?.records ?? [:]
     return VStack(alignment: .leading, spacing: 0) {
-      ForEach(r.highlights) { m in
+      // Lõi chọn ba mốc quan trọng nhất; bày ra thì theo ngày — trước đây ngày nhảy lộn 15, 9, 17 (22/12).
+      ForEach(r.highlights.sorted { $0.date < $1.date }) { m in
         HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.sm) {
           Image(systemName: KoaMomentsStore.symbol(m.kind))
             .font(.system(.subheadline, weight: .semibold))

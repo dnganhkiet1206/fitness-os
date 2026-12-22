@@ -6,8 +6,7 @@ import SwiftUI
 /// Thẻ Cân nặng của phân đoạn Cơ thể (#527, tab Tập luyện 14/10) — phần cân
 /// nặng của `body-panel.tsx` @ fac9ac2 trên `WeightTrendBook`.
 ///
-/// Như RN: số hiện tại + chênh lệch 90 ngày (xanh khi đúng hướng mục tiêu hồ
-/// sơ); biểu đồ Tuần / Tháng / Năm / Tất cả (mặc định Tất cả) lọc từ toàn bộ
+/// Số hiện tại + chênh lệch của đoạn đang vẽ (xanh khi đúng hướng mục tiêu hồ sơ); biểu đồ Tuần / Tháng / Năm / Tất cả (mặc định Tất cả) lọc từ toàn bộ
 /// lịch sử; đường cân mục tiêu (lưu trên máy); BMI theo chiều cao hồ sơ với
 /// thước bốn vùng WHO. Ghi cân ở Hôm nay (Kiệt 03/12), thẻ này chỉ xem.
 ///
@@ -188,7 +187,7 @@ struct WeightTrendCard: View {
         .font(DS.TextStyle.body)
       Spacer(minLength: DS.Spacing.sm)
       if let c = e.changeKg {
-        let d = unit.convert(c)
+        let d = Self.shownChange(e.kg, c, unit: unit)
         // Có đơn vị: "−17,3 kg", không phải "−17,3" trơ trọi cạnh "52,9 kg".
         Text(verbatim: "\(Self.signed(d)) \(unit.label)")
           .font(DS.TextStyle.caption.weight(.semibold).monospacedDigit())
@@ -228,7 +227,7 @@ struct WeightTrendCard: View {
           HStack(spacing: 6) {
             Text(p.date.calendarDate, format: .dateTime.weekday(.abbreviated).day().month(.abbreviated).locale(.app))
             if let c = WeightTrend.change(of: p, in: all) {
-              Text(verbatim: "\(Self.signed(unit.convert(c))) \(unit.label)").monospacedDigit()
+              Text(verbatim: "\(Self.signed(Self.shownChange(p.kg, c, unit: unit))) \(unit.label)").monospacedDigit()
             }
           }
           .font(DS.TextStyle.caption.weight(.semibold))
@@ -240,12 +239,17 @@ struct WeightTrendCard: View {
             .font(DS.TextStyle.number(15, .body))
             .foregroundColor(DS.Color.mutedForeground.swiftUI))
             .contentTransition(.numericText())
-          let d = unit.convert(s.deltaKg)
-          let good = WeightTrend.deltaGood(s.deltaKg, goal: profile?.profile?.goal)
-          Text(String(localized: "wt.delta \(Self.signed(d)) \(unit.label)"))
-            .font(DS.TextStyle.caption.weight(.semibold).monospacedDigit())
-            .foregroundStyle(status == .attention ? ProgressStyle.tint(.attention)
-              : good ? DS.Color.readinessGreen.swiftUI : DS.Color.mutedForeground.swiftUI)
+          // Thay đổi của đúng đoạn đang vẽ, kèm ngày bắt đầu thật (22/12). Trước luôn ghi "trong 90 ngày", kể cả
+          // khi mới cân được 12 ngày hay đang xem một tuần.
+          if let first = all.first, let last = all.last, first.date < last.date {
+            let delta = last.kg - first.kg
+            let good = WeightTrend.deltaGood(delta, goal: profile?.profile?.goal)
+            let since = first.date.calendarDate.formatted(.dateTime.day().month(.abbreviated).locale(.app))
+            Text(String(localized: "wt.delta.since \(Self.signed(Self.shownChange(last.kg, delta, unit: unit))) \(unit.label) \(since)"))
+              .font(DS.TextStyle.caption.weight(.semibold).monospacedDigit())
+              .foregroundStyle(status == .attention ? ProgressStyle.tint(.attention)
+                : good ? DS.Color.readinessGreen.swiftUI : DS.Color.mutedForeground.swiftUI)
+          }
         }
       }
       .accessibilityElement(children: .combine)
@@ -372,6 +376,13 @@ struct WeightTrendCard: View {
 
   static func number(_ x: Double) -> String {
     x.formatted(.number.precision(.fractionLength(0...1)).locale(.app))
+  }
+
+  /// Hiệu của hai số ĐANG HIỆN (một chữ số lẻ), không phải của hai số gốc: 75,95 và 75,9 hiện "76" và "75,9" thì
+  /// phải ghi "+0,1", trước là "±0" (22/12).
+  static func shownChange(_ kg: Double, _ changeKg: Double, unit: WeightUnit) -> Double {
+    func shown(_ x: Double) -> Double { (unit.convert(x) * 10).rounded(.toNearestOrEven) / 10 }
+    return shown(kg) - shown(kg - changeKg)
   }
 
   static func signed(_ x: Double) -> String {

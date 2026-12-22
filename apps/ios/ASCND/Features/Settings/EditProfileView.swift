@@ -111,7 +111,8 @@ struct EditProfileView: View {
         showDob.toggle()
       } label: {
         LabeledContent(String(localized: "ep.dob")) {
-          Text(verbatim: form.dob.isEmpty ? "—" : form.dob).monospacedDigit()
+          // Ngày theo cách viết của ngôn ngữ app; trước hiện thẳng chuỗi lưu "1995-06-15" (22/12).
+          Text(verbatim: LocalDate(form.dob)?.calendarDate.formatted(.dateTime.day().month(.wide).year().locale(.app)) ?? "—")
         }
       }
       .frame(minHeight: 44)
@@ -129,6 +130,7 @@ struct EditProfileView: View {
         )
         .datePickerStyle(.wheel)
         .labelsHidden()
+        .frame(maxWidth: .infinity)
       }
       if dobTooYoung {
         Text(String(localized: "ep.dob.young \(AgeRules.minimum)"))

@@ -148,8 +148,25 @@ public enum SmartGoals {
     public let measuredDays: Int
     public let estimate: Result<AdaptiveTDEE.Estimate, AdaptiveTDEE.Refusal>
 
+    /// How the weekly change compares with the goal: moving the right way but outside the range is a matter of
+    /// pace, not of being off target.
+    ///
+    /// Nhịp so với dải của mục tiêu (22/12). Trước chỉ có đúng / lệch: tăng 0,2 kg/tuần khi dải là 0,25–0,5 bị báo
+    /// đỏ "Lệch mục tiêu", trong khi màn Cơ thể nói "Đang đúng hướng". Giữ cân thì không có "hướng": ngoài dải là lệch.
+    public var pace: Pace {
+      if onTrack { return .onTrack }
+      let direction: Double = targetMin > 0 ? 1 : targetMax < 0 ? -1 : 0
+      guard direction != 0, weeklyChange * direction > 0 else { return .offTrack }
+      let slowest = min(abs(targetMin), abs(targetMax))
+      return abs(weeklyChange) < slowest ? .slow : .fast
+    }
+
     /// Có thẻ gợi ý calo không.
     public var suggests: Bool { twoWeekDeviation && calorieAdjustment != 0 }
+  }
+
+  public enum Pace: Sendable, Hashable, CaseIterable {
+    case onTrack, slow, fast, offTrack
   }
 
   public struct Protein: Sendable, Hashable {

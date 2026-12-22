@@ -58455,29 +58455,6 @@
         }
       }
     },
-    "wt.delta %@ %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ %2$@ in 90 days"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ %2$@ trong 90 ngày"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ %2$@ en 90 días"
-          }
-        }
-      }
-    },
     "wt.goal.title": {
       "extractionState": "manual",
       "localizations": {
@@ -99047,6 +99024,75 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ monedas por el conjunto completo"
+          }
+        }
+      }
+    },
+    "wt.delta.since %@ %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ %2$@ since %3$@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ %2$@ từ %3$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ %2$@ desde el %3$@"
+          }
+        }
+      }
+    },
+    "smartgoals.slow": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Right direction, a little slower than the range."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đúng hướng, chậm hơn dải một chút."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buen rumbo, un poco más lento que el rango."
+          }
+        }
+      }
+    },
+    "smartgoals.fast": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Right direction, faster than the range."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đúng hướng, nhanh hơn dải."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buen rumbo, más rápido que el rango."
           }
         }
       }

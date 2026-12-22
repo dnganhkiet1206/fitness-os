@@ -303,7 +303,13 @@ struct SmartGoalsView: View {
   }
 
   private func callout(_ a: SmartGoals.Analysis, unit: WeightUnit) -> some View {
-    let tint = a.onTrack ? DS.Color.readinessGreen.swiftUI : DS.Color.readinessRed.swiftUI
+    let (tint, line, icon): (Color, LocalizedStringKey, String) =
+      switch a.pace {
+      case .onTrack: (DS.Color.readinessGreen.swiftUI, "smartgoals.ontrack", "checkmark.circle.fill")
+      case .slow: (DS.Color.readinessYellow.swiftUI, "smartgoals.slow", "tortoise.fill")
+      case .fast: (DS.Color.readinessYellow.swiftUI, "smartgoals.fast", "hare.fill")
+      case .offTrack: (DS.Color.readinessRed.swiftUI, "smartgoals.offtrack", "exclamationmark.triangle.fill")
+      }
     return VStack(alignment: .leading, spacing: 3) {
       Text("smartgoals.perweek \(Self.signed(a.weeklyChange, unit: unit)) \(unit.label)")
         .font(DS.TextStyle.headline.monospacedDigit())
@@ -314,9 +320,9 @@ struct SmartGoalsView: View {
       .font(DS.TextStyle.caption.monospacedDigit())
       .foregroundStyle(DS.Color.mutedForeground.swiftUI)
       Label {
-        Text(a.onTrack ? LocalizedStringKey("smartgoals.ontrack") : LocalizedStringKey("smartgoals.offtrack"))
+        Text(line)
       } icon: {
-        Image(systemName: a.onTrack ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+        Image(systemName: icon)
       }
       .font(DS.TextStyle.footnote.weight(.semibold))
       .foregroundStyle(tint)
@@ -399,6 +405,8 @@ struct SmartGoalsView: View {
               p.lowDays.formatted(.number.locale(.app)), "smartgoals.lowdays",
               tint: p.lowDays > 0 ? DS.Color.readinessRed.swiftUI : DS.Color.readinessGreen.swiftUI)
           }
+          // ba ô cao bằng nhau dù nhãn một hay hai dòng
+          .fixedSize(horizontal: false, vertical: true)
           VStack(alignment: .leading, spacing: DS.Spacing.xs) {
             Text("smartgoals.proteinsplit")
               .font(DS.TextStyle.caption.weight(.semibold))
@@ -446,7 +454,7 @@ struct SmartGoalsView: View {
         .multilineTextAlignment(.center)
     }
     .padding(.vertical, DS.Spacing.md)
-    .frame(maxWidth: .infinity)
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
     .background(DS.Color.background.swiftUI, in: RoundedRectangle(cornerRadius: DS.Radius.md))
     .accessibilityElement(children: .combine)
   }
