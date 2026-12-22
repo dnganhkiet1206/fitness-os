@@ -263,7 +263,7 @@ struct PlanWizardView: View {
     }
     .buttonStyle(TodayPressStyle(scale: 0.92))
     .accessibilityLabel(Text(verbatim: cellLabel(c)))
-    .accessibilityValue(Text(n == 1 ? String(localized: "pw.cell.foods.one") : n > 0 ? String(localized: "pw.cell.foods \(n)") : String(localized: "nc.slot.empty")))
+    .accessibilityValue(Text(n == 1 ? String(localized: "pw.cell.foods.one") : n > 0 ? String(localized: "pw.cell.foods \(n)") : String(localized: "plans.slot.empty")))
   }
 
   private func cellLabel(_ c: Cell) -> String {

@@ -276,7 +276,7 @@ struct MealPlanView: View {
         }
         .buttonStyle(TodayPressStyle(scale: 0.94))
         .accessibilityLabel(Text(String(localized: "plans.day \(d + 1)")))
-        .accessibilityValue(Text(verbatim: kcal > 0 ? "\(DiaryView.whole(kcal)) kcal" : String(localized: "nc.slot.empty")))
+        .accessibilityValue(Text(verbatim: kcal > 0 ? "\(DiaryView.whole(kcal)) kcal" : String(localized: "plans.slot.empty")))
         .accessibilityAddTraits(on ? [.isSelected] : [])
       }
     }
@@ -408,6 +408,7 @@ struct MealPlanView: View {
           }
           .buttonStyle(TodayPressStyle())
           .accessibilityLabel(Text(already ? String(localized: "plans.eaten") : String(localized: "plans.eatIt")))
+          .accessibilityInputLabels([Text(already ? String(localized: "plans.eaten") : String(localized: "plans.eat.short"))])
         }
       }
       .padding(.horizontal, DS.Spacing.md)

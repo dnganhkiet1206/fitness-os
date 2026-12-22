@@ -2774,7 +2774,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nghỉ hơn một tuần: gợi ý bớt 1 hiệp mỗi bài cho buổi này."
+            "value": "Nghỉ hơn một tuần: gợi ý bớt 1 set mỗi bài cho buổi này."
           }
         },
         "es": {
@@ -6454,7 +6454,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tập nhẹ hơn: bớt 1 hiệp mỗi bài"
+            "value": "Tập nhẹ hơn: bớt 1 set mỗi bài"
           }
         },
         "es": {
@@ -6615,7 +6615,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hôm nay tập nhẹ: bớt 1 hiệp, giảm khoảng %lld%% tạ"
+            "value": "Hôm nay tập nhẹ: bớt 1 set, giảm khoảng %lld%% tạ"
           }
         },
         "es": {
@@ -6638,7 +6638,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hôm nay tập nhẹ: bớt 1 hiệp mỗi bài"
+            "value": "Hôm nay tập nhẹ: bớt 1 set mỗi bài"
           }
         },
         "es": {
@@ -7720,7 +7720,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@, hiệp %2$d trên %3$d, %4$@ × %5$d, %6$@"
+            "value": "%1$@, set %2$d trên %3$d, %4$@ × %5$d, %6$@"
           }
         },
         "es": {
@@ -8663,7 +8663,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@, hiệp %2$lld trên %3$lld"
+            "value": "%1$@, set %2$lld trên %3$lld"
           }
         },
         "es": {
@@ -9744,7 +9744,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Thêm tên và ít nhất 1 hiệp."
+            "value": "Thêm tên và ít nhất 1 set."
           }
         },
         "es": {
@@ -9813,7 +9813,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Số hiệp"
+            "value": "Số set"
           }
         },
         "es": {
@@ -9836,7 +9836,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tối đa %lld hiệp"
+            "value": "Tối đa %lld set"
           }
         },
         "es": {
@@ -10020,7 +10020,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@, %2$lld %3$@, %4$lld hiệp"
+            "value": "%1$@, %2$lld %3$@, %4$lld set"
           }
         },
         "es": {
@@ -21179,7 +21179,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tuần này tập nặng hơn mức quen một chút (tỉ lệ tải %@). Giảm khối lượng 5–10%% hoặc bớt 1–2 hiệp mỗi bài."
+            "value": "Tuần này tập nặng hơn mức quen một chút (tỉ lệ tải %@). Giảm khối lượng 5–10%% hoặc bớt 1–2 set mỗi bài."
           }
         },
         "es": {
@@ -38048,7 +38048,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chuẩn bị cho hiệp tiếp theo."
+            "value": "Chuẩn bị cho set tiếp theo."
           }
         },
         "es": {
@@ -39577,7 +39577,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "%d/%d hiệp"
+            "value": "%d/%d set"
           }
         },
         "es": {
@@ -39600,7 +39600,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@, đã xong %d/%d hiệp"
+            "value": "%@, đã xong %d/%d set"
           }
         },
         "es": {
@@ -39669,7 +39669,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chưa có hiệp nào"
+            "value": "Chưa có set nào"
           }
         },
         "es": {
@@ -39830,7 +39830,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hoàn thành một hiệp để xem ở đây."
+            "value": "Hoàn thành một set để xem ở đây."
           }
         },
         "es": {
@@ -39900,7 +39900,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bỏ tích hiệp này?"
+            "value": "Bỏ tích set này?"
           }
         },
         "es": {
@@ -39924,7 +39924,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hiệp này đang được tích là đã xong. Bỏ tích tức là nói nó KHÔNG xảy ra, và nó sẽ không được ghi."
+            "value": "Set này đang được tích là đã xong. Bỏ tích tức là nói nó KHÔNG xảy ra, và nó sẽ không được ghi."
           }
         },
         "es": {
@@ -39972,7 +39972,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đã gỡ hiệp khỏi buổi tập"
+            "value": "Đã gỡ set khỏi buổi tập"
           }
         },
         "es": {
@@ -39990,19 +39990,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Add to today’s workout"
+            "value": "Add to this workout"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ghi thêm vào buổi hôm nay"
+            "value": "Ghi thêm vào buổi này"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Añadir al entrenamiento de hoy"
+            "value": "Añadir a este entrenamiento"
           }
         }
       }
@@ -40014,19 +40014,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Added to today’s workout"
+            "value": "Added to this workout"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đã ghi thêm vào buổi hôm nay"
+            "value": "Đã ghi thêm vào buổi này"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Añadido al entrenamiento de hoy"
+            "value": "Añadido a este entrenamiento"
           }
         }
       }
@@ -46823,19 +46823,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A meal plan is a week of meals you set up ahead. Open a day, tap “Log to today”, and that meal goes into today’s diary."
+            "value": "A meal plan is a week of meals you set up ahead. Open a day, tap “Eat”, and that meal goes into today’s diary."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kế hoạch ăn là một tuần các bữa bạn soạn trước. Mở một ngày, chạm “Ghi vào hôm nay” là bữa đó vào nhật ký hôm nay."
+            "value": "Kế hoạch ăn là một tuần các bữa bạn soạn trước. Mở một ngày, chạm “Ăn” là bữa đó vào nhật ký hôm nay."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un plan de comidas es una semana de comidas que preparas con antelación. Abre un día, toca “Registrar hoy” y esa comida pasa al diario de hoy."
+            "value": "Un plan de comidas es una semana de comidas que preparas con antelación. Abre un día, toca “Comer” y esa comida pasa al diario de hoy."
           }
         }
       }
@@ -49681,7 +49681,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Không cần cả buổi — 3 bài đầu, mỗi bài 2 hiệp là đủ lấy lại pump. Chốt buổi lúc nào cũng được."
+            "value": "Không cần cả buổi — 3 bài đầu, mỗi bài 2 set là đủ lấy lại pump. Chốt buổi lúc nào cũng được."
           }
         },
         "es": {
@@ -50601,7 +50601,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Buổi đầu là để làm quen. Chọn mức tạ nâng được 12 lần mà vẫn còn sức — xong một hiệp thì chạm ○."
+            "value": "Buổi đầu là để làm quen. Chọn mức tạ nâng được 12 lần mà vẫn còn sức — xong một set thì chạm ○."
           }
         },
         "es": {
@@ -50624,7 +50624,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Koa đang đếm giờ nghỉ — xem trên Đảo động. Nghỉ xong làm hiệp kế."
+            "value": "Koa đang đếm giờ nghỉ — xem trên Đảo động. Nghỉ xong làm set kế."
           }
         },
         "es": {
@@ -50647,7 +50647,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Không cần làm hết: 2 hiệp mỗi bài là đủ cho buổi đầu. Chốt buổi khi bạn thấy đủ."
+            "value": "Không cần làm hết: 2 set mỗi bài là đủ cho buổi đầu. Chốt buổi khi bạn thấy đủ."
           }
         },
         "es": {
@@ -52372,7 +52372,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Một đêm ngủ hoặc một buổi tập có hiệp là đủ để có điểm."
+            "value": "Một đêm ngủ hoặc một buổi tập có set là đủ để có điểm."
           }
         },
         "es": {
@@ -95170,19 +95170,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Drag ≡ to reorder. Tap ⊖ to remove an exercise from today's workout; your template stays the same. Exercises with saved sets can't be removed."
+            "value": "Drag ≡ to reorder. Tap ⊖ to remove an exercise from this workout; your template stays the same. Exercises with saved sets can't be removed."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kéo ≡ để đổi thứ tự. Chạm ⊖ để xoá bài khỏi buổi hôm nay, mẫu tập giữ nguyên. Bài đã có set được lưu thì không xoá được."
+            "value": "Kéo ≡ để đổi thứ tự. Chạm ⊖ để xoá bài khỏi buổi này, mẫu tập giữ nguyên. Bài đã có set được lưu thì không xoá được."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Arrastra ≡ para reordenar. Toca ⊖ para quitar un ejercicio del entrenamiento de hoy; tu plantilla no cambia. Los ejercicios con series guardadas no se pueden quitar."
+            "value": "Arrastra ≡ para reordenar. Toca ⊖ para quitar un ejercicio de este entrenamiento; tu plantilla no cambia. Los ejercicios con series guardadas no se pueden quitar."
           }
         }
       }
@@ -95239,19 +95239,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Only today's workout changes; your template stays the same. Unsaved sets of this exercise will be lost."
+            "value": "Only this workout changes; your template stays the same. Unsaved sets of this exercise will be lost."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chỉ buổi hôm nay thay đổi, mẫu tập giữ nguyên. Các set chưa lưu của bài này sẽ mất."
+            "value": "Chỉ buổi này thay đổi, mẫu tập giữ nguyên. Các set chưa lưu của bài này sẽ mất."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Solo cambia el entrenamiento de hoy; tu plantilla no cambia. Se perderán las series no guardadas de este ejercicio."
+            "value": "Solo cambia este entrenamiento; tu plantilla no cambia. Se perderán las series no guardadas de este ejercicio."
           }
         }
       }

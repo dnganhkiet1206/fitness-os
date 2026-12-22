@@ -209,15 +209,17 @@ public enum MealDiary {
     return requested
   }
 
-  /// "×1.5" chỉ khi khác một khẩu phần, hai chữ số lẻ tối đa (`Math.round(s*100)/100`).
-  public static func servingsBadge(_ s: Double) -> String? {
+  /// The badge next to a food, only when it is not exactly one serving; at most two decimals, written with the
+  /// decimal separator of the app's language ("1,5" in Vietnamese and Spanish, "1.5" in English).
+  public static func servingsBadge(_ s: Double, locale: Locale = .app) -> String? {
     guard s != 1 else { return nil }
-    return jsNumber(JS.round(s * 100) / 100)
+    return jsNumber(JS.round(s * 100) / 100).replacingOccurrences(of: ".", with: locale.decimalSeparator ?? ".")
   }
 
-  /// `formatValue` của stepper: số nguyên in trần, còn lại một chữ số lẻ.
-  public static func servingsText(_ s: Double) -> String {
-    s.truncatingRemainder(dividingBy: 1) == 0 ? jsNumber(s) : JS.fixed(s, 1)
+  /// The stepper's value: whole numbers bare, otherwise one decimal in the app's language ("2", "1,5" / "1.5").
+  public static func servingsText(_ s: Double, locale: Locale = .app) -> String {
+    s.truncatingRemainder(dividingBy: 1) == 0
+      ? jsNumber(s) : JS.fixed(s, 1).replacingOccurrences(of: ".", with: locale.decimalSeparator ?? ".")
   }
 
   /// Bước stepper, kẹp vào dải.
