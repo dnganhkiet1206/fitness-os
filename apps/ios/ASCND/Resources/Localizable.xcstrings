@@ -250,7 +250,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "VFC un %lld%% por debajo de tu media de 28 días"
+            "value": "HRV un %lld%% por debajo de tu media de 28 días"
           }
         }
       }
@@ -55575,7 +55575,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La preparación solo lee la VFC, la frecuencia cardiaca en reposo, el sueño y la carga calculada de las sesiones registradas. Los pasos y las calorías activas no están en ninguna fórmula."
+            "value": "La preparación solo lee la HRV, la frecuencia cardiaca en reposo, el sueño y la carga calculada de las sesiones registradas. Los pasos y las calorías activas no están en ninguna fórmula."
           }
         }
       }
@@ -63458,7 +63458,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Frecuencia cardíaca y VFC"
+            "value": "Frecuencia cardíaca y HRV"
           }
         },
         "vi": {
@@ -72411,7 +72411,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Preparación"
+            "value": "Forma"
           }
         }
       }
@@ -85929,7 +85929,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los días de descanso con caminata, la VFC del día siguiente es un %lld%% más alta."
+            "value": "Los días de descanso con caminata, la HRV del día siguiente es un %lld%% más alta."
           }
         },
         "vi": {
@@ -85952,7 +85952,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los días de descanso con caminata, la VFC del día siguiente es un %lld%% más baja."
+            "value": "Los días de descanso con caminata, la HRV del día siguiente es un %lld%% más baja."
           }
         },
         "vi": {
