@@ -14,10 +14,28 @@ final class PedometerSource: @unchecked Sendable {
   /// Bước từ nửa đêm hôm nay tới giờ; `nil` khi không đọc được (chưa có quyền…).
   /// Lần gọi đầu là lúc hệ thống hỏi quyền.
   func todaySteps() async -> Int? {
+    await steps(from: Calendar.current.startOfDay(for: Date()), to: Date())
+  }
+
+  /// Bước của từng ngày đã xong mà cảm biến còn nhớ (iOS giữ 7 ngày); ngày không đọc được thì bỏ.
+  func pastDays() async -> [LocalDate: Int] {
+    let calendar = Calendar.current
+    let midnight = calendar.startOfDay(for: Date())
+    var out: [LocalDate: Int] = [:]
+    for back in 1...HealthSync.phoneStepsHistoryDays {
+      guard let start = calendar.date(byAdding: .day, value: -back, to: midnight),
+        let end = calendar.date(byAdding: .day, value: 1, to: start),
+        let count = await steps(from: start, to: end)
+      else { continue }
+      out[LocalDate(EpochMillis(start), in: .current)] = count
+    }
+    return out
+  }
+
+  private func steps(from start: Date, to end: Date) async -> Int? {
     guard isAvailable else { return nil }
-    let start = Calendar.current.startOfDay(for: Date())
     return await withCheckedContinuation { cont in
-      pedometer.queryPedometerData(from: start, to: Date()) { data, error in
+      pedometer.queryPedometerData(from: start, to: end) { data, error in
         cont.resume(returning: error == nil ? data.map { $0.numberOfSteps.intValue } : nil)
       }
     }

@@ -120,4 +120,28 @@ struct HealthIntakeTests {
     try await HealthSync.phoneSteps(-1, userId: "u1", store: store, now: S.now, in: S.utc)
     #expect(store.upserts.count == 1)
   }
+
+  /// Finished days are topped up from the phone's own history (22/12): a day last seen in the
+  /// morning gets its full count; a larger stored number, an empty day and today are left alone.
+  @Test func phoneStepsCatchUpOnlyRaisesFinishedDays() async throws {
+    let store = S.Store()
+    func row(_ date: String, _ steps: Double) -> JSONValue {
+      .object(["user_id": .string("u1"), "date": .string(date), "steps": .number(steps)])
+    }
+    store.tables["daily_logs"] = [row("2026-10-26", 2_000), row("2026-10-25", 12_000)]
+    let days = [
+      "2026-10-27": 900, "2026-10-26": 8_300, "2026-10-25": 9_000, "2026-10-24": 0, "2026-10-23": 5_100,
+    ]
+    let phone = Dictionary(uniqueKeysWithValues: days.map { (LocalDate($0.key)!, $0.value) })
+    let written = try await HealthSync.phoneStepsCatchUp(phone, userId: "u1", store: store, now: S.now, in: S.utc)
+    #expect(written.map(\.description) == ["2026-10-23", "2026-10-26"])
+    let up = try #require(store.upserts.first)
+    #expect(up.table == "daily_logs" && up.onConflict == "user_id,date")
+    #expect(up.rows.map { $0["steps"] } == [.number(5_100), .number(8_300)])
+    // Nothing short any more: no write.
+    store.tables["daily_logs"] = [row("2026-10-26", 8_300)]
+    #expect(try await HealthSync.phoneStepsCatchUp(
+      [LocalDate("2026-10-26")!: 8_300], userId: "u1", store: store, now: S.now, in: S.utc).isEmpty)
+    #expect(store.upserts.count == 1)
+  }
 }

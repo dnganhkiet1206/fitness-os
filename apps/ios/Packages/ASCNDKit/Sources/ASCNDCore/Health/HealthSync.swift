@@ -426,6 +426,42 @@ public enum HealthSync {
       onConflict: "user_id,date")
   }
 
+  /// How many finished days `CMPedometer` still remembers (it keeps seven days, today included).
+  public static let phoneStepsHistoryDays = 6
+
+  /// Completes the finished days before today with the iPhone's own step history.
+  /// `phoneSteps` only knows the steps taken up to the last time the app was open, so a day last
+  /// seen at 9:00 stayed at its 9:00 count forever. A day is written only when the phone counted
+  /// more than what is stored: a larger number (a watch, Apple Health) is never lowered, and a day
+  /// without steps creates no row. Returns the days it wrote.
+  ///
+  /// Bù bước cho các ngày đã qua (22/12): trước đây ngày nào chỉ mở app buổi sáng thì số bước
+  /// của ngày ấy dừng luôn ở buổi sáng.
+  @discardableResult
+  public static func phoneStepsCatchUp(
+    _ days: [LocalDate: Int], userId: String, store: any RowStore, now: EpochMillis, in tz: TimeZone
+  ) async throws(RowStoreError) -> [LocalDate] {
+    let today = LocalDate(now, in: tz)
+    let past = days.filter { $0.key < today && $0.value > 0 }
+    guard let first = past.keys.min() else { return [] }
+    let rows = try await store.select(
+      RowQuery(
+        table: "daily_logs", columns: "date, steps",
+        filters: [.eq("user_id", .string(userId)), .gte("date", .string(first.description)), .lt("date", .string(today.description))]))
+    var stored: [LocalDate: Double] = [:]
+    for row in rows {
+      guard let day = row["date"]?.stringValue.flatMap(LocalDate.init) else { continue }
+      stored[day] = max(stored[day] ?? 0, row["steps"]?.doubleValue ?? 0)
+    }
+    let short = past.filter { Double($0.value) > stored[$0.key] ?? 0 }.keys.sorted()
+    guard !short.isEmpty else { return [] }
+    try await store.upsert(
+      "daily_logs",
+      short.map { ["user_id": .string(userId), "date": .string($0.description), "steps": .number(Double(past[$0] ?? 0))] },
+      onConflict: "user_id,date")
+    return short
+  }
+
   /// Tự đồng bộ khi app về tiền cảnh: chỉ khi đã hỏi quyền xong, và cách lần
   /// trước ít nhất 15 phút (`AUTO_SYNC_INTERVAL_MS`). Mốc được ghi TRƯỚC khi
   /// chạy, như RN — lượt hỏng không bị thử lại dồn dập.
