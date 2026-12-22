@@ -103,30 +103,13 @@ public enum KoaEmotion {
 // MARK: - What Koa actually wears in the app (21/12/2026)
 
 extension KoaEmotion {
-  /// Moments in which Koa uses a hand item: the water bottle while catching breath after a set.
-  /// Outside these moments the hand stays empty — an item
-  /// Koa only holds without using reads as clutter (Kiệt 21/12).
+  /// `worn(_:)` for the app: drops retired items (an old inventory may still wear them). Asleep, Koa keeps only the
+  /// clothes one sleeps in (top and bottom); `awake` keeps the full outfit while Koa is still walking to bed.
+  /// There is no hand-held item any more: the `hand` slot holds wrist wraps, worn on the arm like a sleeve.
   ///
-  /// Đồ cầm tay chỉ hiện khi Koa dùng tới: bình nước lúc thở dốc sau set.
-  public static let handMoments: [String: Set<Emotion>] = [
-    "bottle": [.breather],
-  ]
-
-  /// `worn(_:)` for the app: drops retired items, then keeps the hand item only in its moment. `dress` (the
-  /// wardrobe preview) always shows the hand item so it can be tried on; `gesture` hides it, because the item
-  /// stays at the hip while a gesture raises the arm. Asleep, Koa keeps only the clothes one sleeps in (top and
-  /// bottom); `awake` keeps the full outfit while Koa is still walking to bed.
-  ///
-  /// Đi ngủ thì cởi mũ, kính, tai nghe, giày, ba lô (21/12: trước Koa đội mũ lưỡi trai nằm trong chăn).
-  public static func worn(
-    _ equipped: some Sequence<String>, emotion: Emotion, dress: Bool = false, gesture: Bool = false,
-    awake: Bool = false
-  ) -> KoaFlags.Worn {
-    var w = worn(equipped.filter { !MascotShop.retired.contains($0) })
-    if emotion == .sleep, !awake { w = w.filter { $0.key == .top || $0.key == .bottom } }
-    if let hand = w[.hand], !dress, gesture || !(handMoments[hand]?.contains(emotion) ?? false) {
-      w[.hand] = nil
-    }
-    return w
+  /// Đi ngủ thì cởi mũ, tai nghe, giày, áo khoác nước, băng cổ tay.
+  public static func worn(_ equipped: some Sequence<String>, emotion: Emotion, awake: Bool = false) -> KoaFlags.Worn {
+    let w = worn(equipped.filter { !MascotShop.retired.contains($0) })
+    return emotion == .sleep && !awake ? w.filter { $0.key == .top || $0.key == .bottom } : w
   }
 }

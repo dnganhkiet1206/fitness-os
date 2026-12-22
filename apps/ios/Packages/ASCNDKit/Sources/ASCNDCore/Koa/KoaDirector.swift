@@ -678,7 +678,7 @@ public enum KoaDirector {
           if at(1.4) { expression = .happy }
           if at(2.0) { gaze.glance(at: .user, koa: koa, turn: turn, for: 0.6) }
         case .read:
-          if at(1.2) { expression = .warm }
+          if at(1.2) { expression = .happy }
         }
       }
     }

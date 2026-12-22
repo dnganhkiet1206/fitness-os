@@ -76,7 +76,7 @@ public enum KoaGesture: String, Sendable, Hashable, CaseIterable {
   var flipsArms: Bool { self == .taDa || self == .cheer }
 
   static let sleevedArms: (left: Double, right: Double) = (46, -46)
-  static let sleevedTops: Set<String> = ["tee", "hoodie", "jersey"]
+  static let sleevedTops: Set<String> = ["tee", "hoodie", "halfzip", "tet"]
 
   /// Phép đối xứng qua trục vai → bàn tay của tay gốc.
   static func flip(left: Bool) -> KoaMath.Mat {

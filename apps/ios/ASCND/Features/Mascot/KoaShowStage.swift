@@ -52,8 +52,6 @@ enum KoaShowStage {
     let size: CGSize
     let reduceMotion: Bool
     var gesture: KoaGesture? = nil
-    /// Đồ riêng của cảnh (vd. cúp trên tay), mặc chồng lên đồ người dùng đang mặc (`AppServices.koaEquipped`).
-    var worn: KoaFlags.Worn = [:]
     var gestureAmount = 0.0
     /// Hệ số thu nhỏ thêm (cảnh kỷ lục thu Koa vào vòng đồng hồ).
     var shrink = 1.0
@@ -74,8 +72,7 @@ enum KoaShowStage {
           .offset(y: (294 - 150) * unit)
         KoaFigureView(
           expression: f.expression, pose: .idle, gesture: gesture,
-          worn: KoaEmotion.worn(services?.koaEquipped ?? [], emotion: .celebrate, gesture: gesture != nil).merging(worn) { _, scene in scene }, size: fig, animated: true,
-          stage: false, walk: reduceMotion ? KoaWalk.Pose() : f.walk, bleeds: true,
+          worn: KoaEmotion.worn(services?.koaEquipped ?? [], emotion: .celebrate), size: fig, animated: true, stage: false, walk: reduceMotion ? KoaWalk.Pose() : f.walk, bleeds: true,
           headLook: KoaMath.Gaze(x: f.look.x, y: f.look.y, k: 1), eyes: KoaMath.Gaze(x: f.eyes.x, y: f.eyes.y, k: 1),
           groundShadow: false, gestureAmount: gestureAmount, date: date
         )

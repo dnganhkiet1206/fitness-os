@@ -176,10 +176,9 @@ struct KoaReactionView: View {
       let a = 6.0
       dx = sin(t * 0.09) * a; dy = cos(t * 0.11) * a
     }
-    let hand = KoaPerformance.hand(scene)
     return KoaShowStage.Figure(
       frame: f, size: size, reduceMotion: reduceMotion, gesture: f.cheer > 0.001 ? .cheer : nil,
-      worn: hand.map { [.hand: $0] } ?? [:], gestureAmount: min(1.1, f.cheer), shrink: 1 - 0.58 * f.ring, date: date)
+      gestureAmount: min(1.1, f.cheer), shrink: 1 - 0.58 * f.ring, date: date)
     .offset(x: dx, y: dy - f.ring * size.height * 0.2)
     .position(x: size.width / 2, y: size.height * KoaShowStage.koaY)
   }

@@ -73687,19 +73687,42 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hand"
+            "value": "Wrist"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tay"
+            "value": "Cổ tay"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mano"
+            "value": "Muñeca"
+          }
+        }
+      }
+    },
+    "wd.set.try": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try the set"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mặc thử cả bộ"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Probar conjunto"
           }
         }
       }
@@ -77127,29 +77150,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cảm ơn cậu nha!"
-          }
-        }
-      }
-    },
-    "koa.repair.pop.whoosh": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "whoosh!"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "¡zas!"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "vèo!"
           }
         }
       }

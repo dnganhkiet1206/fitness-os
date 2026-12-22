@@ -133,10 +133,24 @@ struct KoaEarLashTests {
     // mi mở: không có nét mi
     o.t = 0.5 * 5200
     #expect(Self.find(KoaRender.figure(o)) { $0.kids.first?.props["d"] == .string(KoaMath.lashPaths[0]) } == nil)
-    // Koa nhỏ (không `poke`) giữ cú chớp gốc
-    o.poke = nil
-    o.t = 0.95 * 5200
-    #expect(Self.find(KoaRender.figure(o)) { $0.kids.first?.props["d"] == .string(KoaMath.lashPaths[0]) } == nil)
+  }
+
+  /// Mắt khép hẳn thì phải thấy nét mi, ở mọi mặt mắt mở và cả khi không có `poke` (21/12: màn nghỉ giữa hiệp và cảnh
+  /// kéo thẻ chớp mắt là mất hẳn hai mắt).
+  @Test func closedEyesNeverVanish() throws {
+    for e: KoaFlags.Expression in [.content, .happy, .tease, .plead] {
+      for (name, dur, delay) in [("koaBlink", 5200.0, 0.0), ("koaBlink2", 8700, 2400)] {
+        let track = try #require(KoaScene.keyframes[name]?.tf)
+        let shut = try #require(stride(from: 0.0, to: 1, by: 0.002).max {
+          KoaMath.sampleMat(track, $0, "io", 120, 72)[3] < KoaMath.sampleMat(track, $1, "io", 120, 72)[3]
+        })
+        var o = KoaRender.Options()
+        o.expression = e
+        o.t = delay + shut * dur
+        let tree = KoaRender.figure(o)
+        #expect(Self.find(tree) { $0.kids.first?.props["d"] == .string(KoaMath.lashPaths[0]) } != nil, "\(e) \(name)")
+      }
+    }
   }
 
   static func find(_ e: KoaRender.Element, _ pred: (KoaRender.Element) -> Bool) -> KoaRender.Element? {

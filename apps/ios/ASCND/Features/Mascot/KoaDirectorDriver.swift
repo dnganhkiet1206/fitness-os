@@ -378,7 +378,7 @@ final class KoaDirectorDriver {
     if let plan = talkPlan, plan.due(at: now), !f.moving, f.settled || !context.settle, !context.bedtime, let facts {
       nextLine(plan, facts: facts, at: now)
     }
-    let face = rest.step(dt, raw: f.expression, day: dayFace) { Double.random(in: 14...24) }
+    let face = rest.step(dt, raw: f.expression, day: dayFace)
     f.expression = face
     if rest.blinkDue { director.blink() }
   }

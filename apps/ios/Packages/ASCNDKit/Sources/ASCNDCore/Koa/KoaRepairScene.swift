@@ -1141,8 +1141,6 @@ extension KoaRepairScene {
     public var hitU = 0.0
     /// Lấp lánh quanh bảng (giây kể từ lúc sáng) và khắp phòng (giây kể từ lúc mừng).
     public var twinkle: Double?, roomTwinkle: Double?
-    /// Vệt gió khi Koa chạy vụt đi 0…1.
-    public var whoosh: Double?
     public var ladder: Ladder?
     /// Thang đang chao (độ, quanh chân thang); Koa đứng trên thang thì chao cùng.
     public var wobble = 0.0
@@ -1151,15 +1149,36 @@ extension KoaRepairScene {
 
   public enum Neon {
     static let T: [String: Double] = [
-      "tap": 4.75, "yay": 5.2, "go": 5.95, "out": 6.45, "gone": 6.6, "back": 7.05, "skid": 7.25, "pant": 7.6, "set": 8.35,
+      "tap": 3.75, "yay": 4.2, "go": 4.95, "gone": 6.3, "back": 6.6, "pant": 7.6, "set": 8.35,
       "open": 8.75, "climb": 9.15, "top": 10.35, "wob_end": 11.0, "ham": 11.15, "lit": 12.85, "show": 13.45, "down": 14.6,
       "cheer": 16.1, "end": 19.0,
     ]
     static func T(_ k: String) -> Double { T[k]! }
     public static let hits = [11.75, 12.25, 12.75]
-    public static let start = 4.75 + 4.0 / 30
+    public static let start = 3.75 + 4.0 / 30
     public static var duration: Double { T("end") - start }
     static let climbStep = 0.3
+
+    /// One hop between two spots of the room photo (px). Koa leaves for the ladder and comes back in hops: the dash with
+    /// spinning legs was a run, and running was removed from the whole app (Kiệt 21/12/2026).
+    ///
+    /// Một cú nhảy của đoạn đi lấy thang (thay cảnh chạy vụt đi).
+    struct Bound: Sendable {
+      let t: Double, length: Double
+      let from: Double, to: Double
+      let arc: Double, gain: Double
+      static let crouch = 0.08
+      var end: Double { t + length }
+    }
+    static let leaving = [
+      Bound(t: 4.95, length: 0.45, from: stagePx.x, to: 960, arc: 120, gain: 0.6),
+      Bound(t: 5.4, length: 0.45, from: 960, to: 1330, arc: 95, gain: 0.45),
+      Bound(t: 5.85, length: 0.45, from: 1330, to: 1700, arc: 95, gain: 0.3),
+    ]
+    static let returning = [
+      Bound(t: 6.6, length: 0.5, from: 1700, to: 1200, arc: 70, gain: 0.35),
+      Bound(t: 7.1, length: 0.5, from: 1200, to: 700, arc: 70, gain: 0.6),
+    ]
 
     /// Bảng neon trong ảnh phòng (px) và vết nứt.
     public static let signPx = (x: 17.0, y: 353.0, w: 486.0, h: 383.0)
@@ -1187,8 +1206,8 @@ extension KoaRepairScene {
         for (i, r) in l.syllables.enumerated() { c.append((r.lowerBound, KoaTalk.syllable((i * 7 + l.text.count) % 10 + 1), 0.55)) }
       }
       c += [(T("tap") + 0.45, "koa-coin", 0.6), (T("yay"), "koa-v-yay", 0.7)]
-      for k in 0..<5 { c.append((T("go") + Double(k) * 0.07, "koa-step-\(k % 3 + 1)", 0.5)) }
-      c += [(T("out"), "koa-sweep", 0.8), (T("back"), "koa-sweep", 0.8), (T("skid"), "koa-creak", 0.5), (T("pant"), "koa-v-hehe", 0.5),
+      for b in leaving + returning { c += [(b.t + Bound.crouch, "koa-hop", b.gain), (b.end, "koa-land", b.gain)] }
+      c += [(T("pant") + 0.05, "koa-creak", 0.5), (T("pant") + 0.1, "koa-v-hehe", 0.5),
             (T("set") + 0.3, "koa-creak", 0.6), (T("open") + 0.1, "koa-click", 0.8)]
       for i in 0..<4 { c.append((T("climb") + Double(i) * climbStep + climbStep * 0.7, "koa-step-wood-\(i % 2 + 1)", 0.7)) }
       c += [(T("top") + 0.1, "koa-creak", 0.6), (T("top") + 0.15, "koa-v-ui", 0.7), (T("ham"), "koa-rustle", 0.6)]
@@ -1215,7 +1234,8 @@ extension KoaRepairScene {
       for i in out.indices {
         let t = time(i)
         if T("back") <= t, t < T("set") {
-          let tilt = settle(t, T("skid"), 9, 2.2, 3) + (t >= T("pant") ? 3 * sin(t * 2 * .pi * 3.2) : 0)
+          let u = max(0, t - T("pant"))
+          let tilt = 8 * exp(-3 * u) * sin(2 * .pi * 2.2 * u) + 3 * sin(t * 2 * .pi * 3.2) * min(1, u / 0.3)
           if let c = carry(out[i], t: t, tilt: tilt) { out[i].neon.ladder = Ladder(hinge: c.0, spread: 0, angle: c.1, gap: 70, carried: true) }
         } else if T("set") <= t, t < T("open") + 0.4, let from {
           let u = ease(seg(t, T("set"), T("open"))), o = seg(t, T("open"), T("open") + 0.4)
@@ -1256,43 +1276,41 @@ extension KoaRepairScene {
         s.mouth = yay.mouth(at: t)
         let a = ease(seg(t, T("yay") + 0.3, T("yay") + 0.5)) * (1 - seg(t, T("go") + 0.1, T("go") + 0.3))
         if a > 0 { s.bubble = yay.bubble(at: t, x: roomX(300), y: roomY(1080), width: 300 / pxPerUnit, alpha: a) }
-      } else if t < T("back") {                           // chạy vụt đi: lấy đà (chân quẫy tại chỗ) → vèo
-        exprs = [(0, .happy), (T("go"), .grin)]
-        if t < T("out") {
-          let u = seg(t, T("go"), T("out")), ph = (t - T("go")) * 2 * .pi * 9
-          p.turn = 0.8; p.lean = -10 * ease(u); p.left.lift = 12 * max(0, sin(ph)); p.right.lift = 12 * max(0, -sin(ph))
-          p.armRight = 30 * sin(ph); p.armLeft = -30 * sin(ph); p.bob = 3 * abs(sin(ph))
-          px = stagePx.x - 30 * ease(u)
-          s.puffs.append(Puff(x: roomX(px + 60), y: roomY(stagePx.feet - 10), u: ((t - T("go")) * 3).truncatingRemainder(dividingBy: 1), count: 3))
-        } else if t < T("gone") {
-          let u = seg(t, T("out"), T("gone"))
-          p.turn = 1; p.lean = 14; p.left.lift = 10; p.right.lift = 10; p.armRight = 40; p.armLeft = 40
-          px = lerp(stagePx.x - 30, 1700, u * u); s.stretchX = 1 + 0.7 * u; s.stretchY = 1 - 0.12 * u
+      } else if t < T("back") {                           // nhảy ba nhịp ra khỏi phòng đi lấy thang
+        exprs = [(0, .happy)]
+        if let b = leaving.last(where: { $0.t <= t }), t < b.end {
+          let u = seg(t, b.t + Bound.crouch, b.end), first = b.t == leaving[0].t
+          px = lerp(b.from, b.to, u); lift = b.arc * 4 * u * (1 - u)
+          feet = first ? lerp(stagePx.feet, floorPx.feet, u) : floorPx.feet
+          w = first ? lerp(stagePx.w, floorPx.w, ease(u)) : floorPx.w
+          s.stretchY = hop(t, b.t, Bound.crouch, b.length - Bound.crouch, 0).squash; s.stretchX = 2 - s.stretchY
+          let swing = sin(.pi * u)
+          p.turn = 0.7 * ease(seg(t, T("go"), T("go") + 0.15)); p.lean = 6 * p.turn * swing
+          p.left.lift = 12 * swing; p.right.lift = 8 * swing
+          p.armRight = -150 * (1 - ease(seg(t, T("go"), T("go") + 0.14))) - 45 * swing; p.armLeft = 45 * swing
         } else {
           s.hidden = true
         }
-        if t >= T("out") {
-          let u = seg(t, T("out"), T("out") + 0.9)
-          s.puffs.append(Puff(x: roomX(stagePx.x), y: roomY(stagePx.feet - 60), u: u, count: 7))
-          s.neon.whoosh = u
-          s.pops.append(Pop(text: "koa.repair.pop.whoosh", x: roomX(stagePx.x - 60), y: roomY(stagePx.feet - 520), u: seg(t, T("out"), T("out") + 0.8), size: 72 / pxPerUnit))
+        for b in leaving.dropLast() where b.end <= t && t < b.end + 0.4 {
+          s.puffs.append(Puff(x: roomX(b.to), y: roomY(floorPx.feet - 10), u: seg(t, b.end, b.end + 0.4), count: 3))
         }
-      } else if t < T("climb") {                          // vác thang về, trượt phanh, thở hổn hển, dựng thang
+      } else if t < T("climb") {                          // đội thang nhảy hai nhịp về, thở hổn hển, dựng thang
         feet = floorPx.feet; w = floorPx.w
-        exprs = [(0, .grin), (T("pant"), .pant), (T("set"), .happy)]
-        if t < T("skid") {
-          let u = seg(t, T("back"), T("skid"))
-          px = lerp(1700, 780, eout(u)); s.stretchX = 1.5 - 0.5 * u; s.stretchY = 0.9 + 0.1 * u
-          p.turn = -1; p.lean = 12; p.armRight = -165; p.armLeft = 165; p.left.lift = 10; p.right.lift = 10
-        } else if t < T("pant") {                         // trượt phanh: ngả người ra sau, bụi tung dưới chân
-          let u = seg(t, T("skid"), T("pant"))
-          px = lerp(780, 700, eout(u))
-          p.turn = -0.7; p.lean = -12 * (1 - u); p.armRight = -165; p.armLeft = 165
-          s.puffs.append(Puff(x: roomX(px + 80), y: roomY(floorPx.feet - 10), u: u, count: 5))
+        exprs = [(0, .focus), (T("pant"), .pant), (T("set"), .happy)]
+        for b in returning where b.end <= t && t < b.end + 0.4 {
+          s.puffs.append(Puff(x: roomX(b.to), y: roomY(floorPx.feet - 10), u: seg(t, b.end, b.end + 0.4), count: b.to == 700 ? 5 : 3))
+        }
+        if t < T("pant"), let b = returning.last(where: { $0.t <= t }) {
+          let u = seg(t, b.t + Bound.crouch, b.end), swing = sin(.pi * u)
+          px = lerp(b.from, b.to, u); lift = b.arc * 4 * u * (1 - u)
+          s.stretchY = hop(t, b.t, Bound.crouch, b.length - Bound.crouch, 0).squash; s.stretchX = 2 - s.stretchY
+          p.turn = -0.6; p.armRight = -165; p.armLeft = 165; p.left.lift = 8 * swing; p.right.lift = 12 * swing
         } else if t < T("set") {
           px = 700
-          let b = sin(t * 2 * .pi * 3.2)
-          p.armRight = -165; p.armLeft = 165; p.bob = -3 + 3 * b; p.sway = 1.5 * b
+          let b = sin(t * 2 * .pi * 3.2), rested = ease(seg(t, T("pant"), T("pant") + 0.25))
+          s.stretchY = hop(t, returning[1].t, Bound.crouch, returning[1].length - Bound.crouch, 0).squash; s.stretchX = 2 - s.stretchY
+          p.turn = -0.6 * (1 - rested)
+          p.armRight = -165; p.armLeft = 165; p.bob = (-3 + 3 * b) * rested; p.sway = 1.5 * b * rested
         } else {                                          // hạ thang xuống bên trái, mở chân thang
           px = 700
           let u = ease(seg(t, T("set"), T("open")))
@@ -1397,7 +1415,7 @@ extension KoaRepairScene {
     }
 
     static let cam: [(Double, Double, Double, Double, Double)] = [
-      (4.85, 1.0, 630, 1368, 0),    // kéo ra: thấy cả phòng khi người dùng làm xong
+      (3.8, 1.0, 630, 1368, 0),     // kéo ra: thấy cả phòng khi người dùng làm xong
       (7.55, 1.0, 630, 1368, 0),
       (7.75, 1.8, 700, 1640, 0),    // cận mặt thở hổn hển: miếng hài
       (8.30, 1.8, 700, 1640, 0),
@@ -1428,7 +1446,7 @@ extension KoaRepairScene {
       c.roll = T("top") <= t && t < T("wob_end") + 0.4 ? 0.6 * settle(t, T("top") + 0.05, 4, 2.2, 3) : lerp(a.4, b.4, e)
       c.zoom = lerp(a.1, b.1, e) * (1 + 0.02 * abs(c.roll))   // nghiêng thì phóng thêm chút cho khỏi lộ mép
       c.x = roomX(lerp(a.2, b.2, e)); c.y = roomY(lerp(a.3, b.3, e))
-      let sh = settle(t, T("skid"), 8, 8, 10) + hits.reduce(0.0) { $0 + settle(t, $1, 10, 11, 14) } + settle(t, T("down") + 0.62, 6, 9, 12)
+      let sh = settle(t, T("pant"), 6, 8, 10) + hits.reduce(0.0) { $0 + settle(t, $1, 10, 11, 14) } + settle(t, T("down") + 0.62, 6, 9, 12)
       c.shake = sh / pxPerUnit
       return c
     }

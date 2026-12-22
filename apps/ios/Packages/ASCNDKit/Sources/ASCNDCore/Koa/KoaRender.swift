@@ -497,10 +497,11 @@ public enum KoaRender {
       } else if anim.k == lashGroup, m[3] > KoaMath.lashMin {
         moved += lashes(m, nil)
       }
-    } else if c.poke != nil, c.live, let anim, KoaMath.blinkAnims.contains(anim.k), c.t >= anim.delay,
+    } else if c.poke != nil || !KoaScene.rn, c.live, let anim, KoaMath.blinkAnims.contains(anim.k), c.t >= anim.delay,
       let track = track?.tf, !track.isEmpty
     {
-      // Koa lớn: chớp mắt có nét mi = mép dưới của mi, co cùng mi
+      // Nhịp chớp sẵn của bản vẽ: nét mi = mép dưới của mi, co cùng mi. Từ 21/12 cảnh app luôn có, kể cả khi không có
+      // `poke` (cảnh kéo thẻ, màn nghỉ giữa hiệp, Koa nhỏ ở Hôm nay): thiếu nét mi thì mỗi lần chớp mắt biến mất hẳn.
       let e = c.t - anim.delay
       let m = KoaMath.sampleMat(track, e.truncatingRemainder(dividingBy: anim.dur) / anim.dur, anim.ease, ox, oy)
       if m[3] > KoaMath.lashMin { moved += lashes(m, nil) }

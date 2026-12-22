@@ -78,7 +78,7 @@ public enum KoaTalk {
     case .greet, .birthday: Face(peak: .grin, settle: .happy, flaps: true)
     case .trained: Face(peak: .grin, settle: .content, flaps: true)
     case .record, .allDone: Face(peak: .delighted, settle: .happy, flaps: true)
-    case .comeback: Face(peak: .surprised, settle: .warm, flaps: true)
+    case .comeback: Face(peak: .surprised, settle: .happy, flaps: true)
     case .restDay, .fed: Face(peak: .warm, settle: .content, flaps: true)
     case .rested: Face(peak: .happy, settle: .content, flaps: true)
     case .shortSleep: Face(peak: .sleepy, settle: .sleepy, flaps: false)
@@ -90,12 +90,12 @@ public enum KoaTalk {
     // xoa đầu lim dim, tai và chân ngượng ngùng, bụng cười khúc khích, má vui; "no no no" phụng phịu
     // chỉ khi bị bấm mũi nhiều lần (`KoaTap.topic`)
     case .pokeHead: Face(peak: .warm, settle: .content, flaps: true)
-    case .pokeEar: Face(peak: .happy, settle: .warm, flaps: true)
+    case .pokeEar: Face(peak: .happy, settle: .content, flaps: true)
     case .pokeNose: Face(peak: .nope, settle: .sheepish, flaps: true)
     case .pokeBelly: Face(peak: .grin, settle: .happy, flaps: true)
     case .pokeFeet: Face(peak: .sheepish, settle: .content, flaps: true)
     case .pokeFace: Face(peak: .happy, settle: .content, flaps: true)
-    case .dusty: Face(peak: .sheepish, settle: .warm, flaps: true)
+    case .dusty: Face(peak: .sheepish, settle: .content, flaps: true)
     case .milestone: Face(peak: .grin, settle: .happy, flaps: true)
     case .shelf: Face(peak: .delighted, settle: .happy, flaps: true)
     case .waiting: Face(peak: .grin, settle: .content, flaps: true)
@@ -351,34 +351,36 @@ public enum KoaTalk {
     }
   }
 
-  /// Nét mặt lúc không nói. Mặt cười lớn là ĐỈNH, giữ mãi thành sticker: lên đỉnh rồi lắng về
-  /// mặt nghỉ, thỉnh thoảng mỉm một nhịp ngắn. Đổi giữa hai mặt mở mắt thì kèm chớp mắt (`blinkDue`)
-  /// để giấu bước nhảy, vì bản vẽ không có khung trung gian.
+  /// Koa's face while not talking. A big smile is a peak: it rises for a reason (a behaviour, a touch, a line) and
+  /// settles back to the resting face. Nothing here smiles on a timer: a closed-eye smile every 14–24 s with no cause
+  /// read as a tic (Kiệt 21/12), so between events Koa stays on the resting face and lives through gaze, blinks and
+  /// breathing.
+  ///
+  /// Nét mặt lúc không nói: cười lớn có cớ thì lên đỉnh rồi lắng về mặt nghỉ, không tự mỉm theo giờ. Đổi giữa hai mặt
+  /// mở mắt thì kèm chớp mắt (`blinkDue`) để giấu bước nhảy, vì bản vẽ không có khung trung gian.
   public struct Rest: Sendable, Hashable {
     public static let peakHold = 2.6
     public static let softHold = 5.6
-    public static let smileHold = 2.4
     /// Mặt vừa đổi ở lại ít nhất ngần này giây: đổi dồn dập thì người xem chưa đọc kịp mặt cũ.
     public static let minHold = 1.8
 
     private var held: KoaFlags.Expression?
     private var heldFor = 0.0
     private var clock = 0.0
-    private var smileAt: Double
     private var shown: KoaFlags.Expression?
     private var shownAt = 0.0
     private var started = false
     /// Khung này mặt vừa đổi.
     public private(set) var blinkDue = false
 
-    public init(firstSmile: Double = 7) { smileAt = firstSmile }
+    public init() {}
 
     /// `raw`: mặt của hành vi (`nil` = không có), `day`: mặt của ngày. `nil` = giữ nguyên mặt ngày.
     public mutating func step(
-      _ dt: Double, raw: KoaFlags.Expression?, day: KoaFlags.Expression, gap: () -> Double
+      _ dt: Double, raw: KoaFlags.Expression?, day: KoaFlags.Expression
     ) -> KoaFlags.Expression? {
       advance(dt, raw: raw)
-      var out = resolve(raw, day: day, gap: gap)
+      var out = resolve(raw, day: day)
       if started, out != shown {
         if clock - shownAt < Self.minHold { out = shown } else { shownAt = clock }
       }
@@ -408,9 +410,7 @@ public enum KoaTalk {
       }
     }
 
-    private mutating func resolve(
-      _ raw: KoaFlags.Expression?, day: KoaFlags.Expression, gap: () -> Double
-    ) -> KoaFlags.Expression? {
+    private func resolve(_ raw: KoaFlags.Expression?, day: KoaFlags.Expression) -> KoaFlags.Expression? {
       if let raw {
         guard raw == .grin || raw == .delighted else { return raw }
         if heldFor < Self.peakHold { return raw }
@@ -418,9 +418,6 @@ public enum KoaTalk {
       }
       // tròn mắt suốt ngày cũng thành sticker; lo thì để câu nói lo, mặt vẫn thư thái
       guard [.happy, .grin, .delighted, .surprised].contains(day) else { return nil }
-      if clock >= smileAt {
-        if clock >= smileAt + Self.smileHold { smileAt = clock + gap() } else { return .warm }
-      }
       return .content
     }
   }

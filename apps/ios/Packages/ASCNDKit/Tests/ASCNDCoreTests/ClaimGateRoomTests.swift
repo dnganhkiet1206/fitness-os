@@ -88,7 +88,7 @@ struct ClaimGateRoomTests {
     let s = Shop.Source()
     s.entries = [LedgerRow(amount: 0, refKey: "seed")]
     let w = Shop.Wardrobe(s)
-    w.rows = [InventoryRow(itemKey: "head_santa", equipped: false), InventoryRow(itemKey: "top_xmas", equipped: false)]
+    w.rows = ["head_tet", "top_tet", "bottom_tet", "shoes_tet"].map { InventoryRow(itemKey: $0, equipped: false) }
     let e = Shop.Economy(s)
     return (MascotShopBook(userId: "u1", source: s, wardrobe: w, economy: e, gate: gate), w, e)
   }
@@ -96,12 +96,12 @@ struct ClaimGateRoomTests {
   /// Bộ đã nhận ở chỗ khác (cổng biết, sổ cửa hàng chưa thấy): hiện "đã nhận", không gửi.
   @Test func setClaimedElsewhereIsNotSentFromTheShop() async {
     let gate = Self.gate()
-    gate.markClaimed("set:xmas")
+    gate.markClaimed("set:tet")
     let (book, _, e) = Self.shop(gate: gate)
     await book.load()
-    let xmas = MascotShop.collections.first { $0.id == "xmas" }!
-    #expect(book.isClaimed(xmas))
-    #expect(await book.claim(xmas) == .notReady)
+    let set = MascotShop.liveCollections.first { $0.id == "tet" }!
+    #expect(book.isClaimed(set))
+    #expect(await book.claim(set) == .notReady)
     #expect(e.claims.isEmpty)
   }
 
@@ -110,8 +110,8 @@ struct ClaimGateRoomTests {
     let gate = Self.gate()
     let (book, _, _) = Self.shop(gate: gate)
     await book.load()
-    let xmas = MascotShop.collections.first { $0.id == "xmas" }!
-    #expect(await book.claim(xmas) == .claimed(coins: 120))
-    #expect(gate.isClaimed("set:xmas"))
+    let set = MascotShop.liveCollections.first { $0.id == "tet" }!
+    #expect(await book.claim(set) == .claimed(coins: 120))
+    #expect(gate.isClaimed("set:tet"))
   }
 }

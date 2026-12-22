@@ -169,10 +169,18 @@ for (const f of walk(path.join(NATIVE, 'src'))) {
   if (DECOR.length !== (decorBlock.match(/\bd\(/g) ?? []).length) {
     problems.push('MascotShop.decor: có dòng không đọc được giá — kiểm lại dạng d("chỗ", "món", .hiếm, giá, …)');
   }
+  /* Đồ tập cao cấp (iOS 21/12, Kiệt duyệt mock 6 bộ): `MascotShop.gear`, mỗi món một dòng
+     `g("ô", "món", .độHiếm, giá, …)`. Đếm dòng như `decor`. */
+  const gearBlock = swiftShop.match(/public static let gear: \[Item\] = \[([\s\S]*?)\n  \]/)?.[1] ?? '';
+  const GEAR = [...gearBlock.matchAll(/\bg\("([a-z]+)", "([a-z]+)", \.[a-z]+, (\d+),/g)]
+    .map((m) => ({ key: `${m[1]}_${m[2]}`, price: Number(m[3]) }));
+  if (!GEAR.length || GEAR.length !== (gearBlock.match(/\bg\(/g) ?? []).length) {
+    problems.push('MascotShop.gear: có dòng không đọc được giá — kiểm lại dạng g("ô", "món", .hiếm, giá, …)');
+  }
   /* Consumables are a second catalogue for a good reason (they are not worn),
      and they are bought with the same coins from the same price table — so the
      parity check has to see both or a consumable's price could drift unnoticed. */
-  for (const item of [...SHOP_ITEMS, ...CONSUMABLES, ...DECOR]) {
+  for (const item of [...SHOP_ITEMS, ...CONSUMABLES, ...DECOR, ...GEAR]) {
     const price = seeded.get(item.key);
     if (price === undefined) {
       problems.push(`shop_prices: thiếu "${item.key}" — mua món này sẽ báo lỗi "unknown item"`);
@@ -184,7 +192,7 @@ for (const f of walk(path.join(NATIVE, 'src'))) {
     }
   }
   const extra = [...seeded.keys()].filter(
-    (k) => ![...SHOP_ITEMS, ...CONSUMABLES, ...DECOR].some((i) => i.key === k),
+    (k) => ![...SHOP_ITEMS, ...CONSUMABLES, ...DECOR, ...GEAR].some((i) => i.key === k),
   );
   if (extra.length) {
     problems.push(`shop_prices: có ${extra.length} khoá không còn trong catalogue (${extra.slice(0, 3).join(', ')}…)`);

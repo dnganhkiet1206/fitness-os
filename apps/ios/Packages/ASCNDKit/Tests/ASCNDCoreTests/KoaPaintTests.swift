@@ -136,7 +136,10 @@ struct KoaPaintTests {
         var o = KoaRender.Options()
         o.pose = pose
         o.expression = KoaFlags.Expression.allCases[(i + j) % KoaFlags.Expression.allCases.count]
-        for slot in KoaFlags.Slot.allCases { o.worn[slot] = KoaFlags.items[slot]?[(j + i) % 10] }
+        for slot in KoaFlags.Slot.allCases {
+          let sold = MascotShop.onSale.filter { $0.slot == slot.rawValue }.compactMap(\.koaId)
+          if !sold.isEmpty { o.worn[slot] = sold[(j + i) % sold.count] }
+        }
         o.t = Double(j) * 731
         o.paper = j % 2 == 1
         let plan = KoaPaint.plan(KoaRender.figure(o))

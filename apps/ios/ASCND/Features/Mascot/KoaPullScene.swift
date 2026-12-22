@@ -2,9 +2,9 @@ import ASCNDCore
 import ASCNDDesignSystem
 import SwiftUI
 
-/// Cảnh Koa chạy tới kéo thẻ nhiệm vụ lên (`KoaPull`) và bảng nội dung đi theo. Koa của cảnh nằm
+/// Cảnh Koa nhảy tới kéo thẻ nhiệm vụ lên (`KoaPull`) và bảng nội dung đi theo. Koa của cảnh nằm
 /// SAU bảng nên chỉ thò đầu lên khỏi mép, hai tay vẽ TRƯỚC bảng để bám được vào mép.
-/// Giảm chuyển động, hay Koa đang ngủ: không có Koa chạy, bảng trượt lên. Kéo bảng xuống hoặc chạm
+/// Giảm chuyển động, hay Koa đang ngủ: không có Koa nhảy tới, bảng trượt lên. Kéo bảng xuống hoặc chạm
 /// phòng để đóng: Koa buông tay, nhảy về bục rồi mới trả chỗ cho Koa của phòng (`KoaPull.leave`).
 struct KoaPullScene<Content: View>: View {
   let start: Date
@@ -14,7 +14,7 @@ struct KoaPullScene<Content: View>: View {
   var build = 0
   /// Koa đang ở phòng ngủ.
   var asleep = false
-  /// Koa đang diễn sửa / dọn trong phòng: thẻ trượt lên như lúc Koa ngủ, không có Koa thứ hai chạy tới.
+  /// Koa đang diễn sửa / dọn trong phòng: thẻ trượt lên như lúc Koa ngủ, không có Koa thứ hai nhảy tới.
   var busy = false
   /// Phòng tăng số này để đóng thẻ như người dùng kéo xuống (vd. bấm sửa lúc Koa còn bám thẻ).
   var leaveRequest = 0
@@ -30,7 +30,7 @@ struct KoaPullScene<Content: View>: View {
   /// Ra nền thì đồng hồ cảnh dừng (KOA-T11).
   @Environment(\.scenePhase) private var scenePhase
   @State private var drag = 0.0
-  /// Koa đang ngủ (hay đang diễn) thì không có cảnh chạy tới: thẻ tự trượt lên.
+  /// Koa đang ngủ (hay đang diễn) thì không có cảnh nhảy tới: thẻ tự trượt lên.
   private var quiet: Bool { reduceMotion || asleep || busy }
   /// Lúc cảnh thật sự chạy. Dựng bảng làm khựng vài khung, tính từ lúc bấm thì mất nhịp lấy đà.
   @State private var began: Date?
@@ -79,37 +79,35 @@ struct KoaPullScene<Content: View>: View {
     .ignoresSafeArea()
     .sensoryFeedback(.impact(weight: .medium), trigger: tugs)
     .onChange(of: leaveRequest) { leave() }
-    // KOA-T48: mọi bước chờ đều có cấu trúc — đóng cảnh (`.task` bị huỷ) là dừng cả tiếng chạy lẫn cú kéo,
-    // không còn tiếng bước / rung vang lên sau khi cảnh đã gỡ.
+    // KOA-T48: mọi bước chờ đều có cấu trúc — đóng cảnh (`.task` bị huỷ) là dừng cả tiếng nhảy lẫn cú kéo,
+    // không còn tiếng nhảy / rung vang lên sau khi cảnh đã gỡ.
     .task {
       guard !quiet else { return }
       do {
         try await Task.sleep(for: .milliseconds(60))
         began = .now
-        // tiếng chạy: bật khỏi bục gỗ, rồi từng bước chạy theo đúng nhịp của hình
-        async let steps: Void = Self.runSteps()
+        // tiếng nhảy theo đúng nhịp của hình: bật khỏi bục, chạm sàn, bật lần hai
+        async let hops: Void = Self.hopSounds()
         try await Task.sleep(for: .seconds(KoaPull.peekEnd))
         tugs += 1
         KoaSound.boop()
         try await Task.sleep(for: .seconds(KoaPull.tugTwoStart - KoaPull.peekEnd))
         tugs += 1
-        try await steps
+        try await hops
       } catch {
         return
       }
     }
   }
 
-  /// Tiếng chạy theo nhịp hình; dừng khi bị huỷ.
-  @MainActor private static func runSteps() async throws {
+  /// Tiếng nhảy theo nhịp hình; dừng khi bị huỷ.
+  @MainActor private static func hopSounds() async throws {
     try await Task.sleep(for: .seconds(KoaPull.anticipate))
-    KoaSound.step(wood: true, gain: 1.2)
-    var at = KoaPull.anticipate
-    for step in KoaPull.runSteps {
-      try await Task.sleep(for: .seconds(step - at))
-      at = step
-      KoaSound.step(wood: false, gain: 1.4)
-    }
+    KoaSound.play(.hop)
+    try await Task.sleep(for: .seconds(KoaPull.hopOff))
+    KoaSound.play(.land)
+    try await Task.sleep(for: .seconds(KoaPull.land))
+    KoaSound.play(.hop)
   }
 
   /// Đóng: chạy cảnh Koa nhảy về bục (hay chỉ trượt bảng xuống), xong mới gỡ cảnh khỏi phòng.
@@ -214,7 +212,7 @@ struct KoaPullScene<Content: View>: View {
   }
 }
 
-/// Cụm bụi ở chỗ chân chạm sàn, và cụm khói ở lại sau khi Koa lao khỏi màn.
+/// Cụm bụi ở chỗ chân chạm sàn.
 private struct StudioDust: View {
   let t: Double
   let start: (x: Double, y: Double, scale: Double)
@@ -223,19 +221,16 @@ private struct StudioDust: View {
 
   var body: some View {
     Canvas { ctx, _ in
-      let spots = [
-        (x: width * 0.5, y: height * 0.74), (x: width * 0.5, y: height * 0.82), (x: width * 0.5, y: height * 0.95),
-      ]
-      for (at, spot) in zip(KoaPull.landings, spots) {
-        let age = (t - at) / 0.5
-        guard age > 0, age < 1 else { continue }
-        for i in 0..<5 {
-          let a = Double(i) * 1.26 + at * 7
-          let r = (10 + 12 * age) * (1 + Double(i % 2) * 0.4)
-          let p = CGPoint(x: spot.x + cos(a) * 58 * age, y: spot.y + sin(a) * 14 * age - 12 * age)
-          ctx.opacity = (1 - age) * 0.5
-          ctx.fill(Path(ellipseIn: CGRect(x: p.x - r, y: p.y - r * 0.7, width: r * 2, height: r * 1.4)), with: .color(.white))
-        }
+      let at = KoaPull.touchdown, age = (t - at) / 0.5
+      guard age > 0, age < 1 else { return }
+      let floor = KoaPull.landing(width: width, height: height)
+      let spot = (x: floor.x, y: floor.y + 184 * start.scale)
+      for i in 0..<5 {
+        let a = Double(i) * 1.26 + at * 7
+        let r = (10 + 12 * age) * (1 + Double(i % 2) * 0.4)
+        let p = CGPoint(x: spot.x + cos(a) * 58 * age, y: spot.y + sin(a) * 14 * age - 12 * age)
+        ctx.opacity = (1 - age) * 0.5
+        ctx.fill(Path(ellipseIn: CGRect(x: p.x - r, y: p.y - r * 0.7, width: r * 2, height: r * 1.4)), with: .color(.white))
       }
     }
     .allowsHitTesting(false)

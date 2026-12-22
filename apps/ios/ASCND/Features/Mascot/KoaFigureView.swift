@@ -288,9 +288,6 @@ struct MascotFigureView: View {
   var body: some View {
     if mascotId == "koa" {
       let state = KoaEmotion.state(emotion)
-      // Đồ cầm tay nằm trong bàn tay của dáng đứng: dang tay thử đồ thì hoá ra bàn tay thứ ba (21/12)
-      let fitting = self.dress
-      let dress = fitting && KoaEmotion.worn(outfits, emotion: emotion, dress: true)[.hand] == nil
       // hành vi có mặt riêng → thay nét mặt của ngày; dáng: của hành vi khi nó đang hiện, không
       // thì dáng của ngày, cả hai hiện / tắt dần theo đạo diễn (không bật tắt một khung)
       let face = direct?.expression ?? state.expression
@@ -300,8 +297,7 @@ struct MascotFigureView: View {
       KoaFigureView(
         expression: dress ? .happy : face, pose: dress ? .idle : state.pose,
         gesture: dress || amount < 0.02 ? nil : pose, dress: dress,
-        worn: KoaEmotion.worn(
-          outfits, emotion: emotion, dress: fitting, gesture: !dress && amount >= 0.02 && pose != nil, awake: walks)
+        worn: KoaEmotion.worn(outfits, emotion: emotion, awake: walks)
           .merging(state.outfit) { _, new in new }, size: size, animated: animated,
         paper: paper, build: build ?? services?.koaBuild ?? 0, interactive: interactive, stage: stage,
         greet: greet, onTap: onTap, onTapZone: onTapZone, mouth: dress ? nil : direct?.mouth,

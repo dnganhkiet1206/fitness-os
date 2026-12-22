@@ -253,8 +253,7 @@ public enum KoaMath {
 
   /// `restsAt`: tư thế đứng mới có dáng nghỉ.
   public static func restsAt(_ flags: KoaFlags.Flags) -> Bool {
-    !(flags["poseRun"]?.truthy ?? false) && !(flags["poseStretch"]?.truthy ?? false)
-      && !(flags["poseLift"]?.truthy ?? false)
+    !(flags["poseLift"]?.truthy ?? false)
   }
 
   // MARK: - koa-dress.ts

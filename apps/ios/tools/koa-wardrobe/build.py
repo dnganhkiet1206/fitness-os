@@ -11,6 +11,9 @@ Vì sao đồ RN lệch (audit 19/10): mọi món vẽ ở toạ độ đứng y
 che, kính nằm ngoài nhóm mặt nên không theo đầu, tay áo bị cánh tay che, quần là
 một dải ngang, giày hai miếng dẹt, balo nằm dưới đất, đồ cầm tay lơ lửng.
 
+Từ 21/12: tủ đồ bán ra là đồ tập cao cấp vẽ ở `premium.py` (Kiệt duyệt mock 6 bộ); các món RN đã rút chỉ còn bản vẽ
+trong tệp này, không vào cảnh app (`LIVE`).
+
     python3 tools/koa-wardrobe/build.py      # chạy từ apps/ios
 """
 import json, math, re, sys
@@ -51,7 +54,18 @@ def fix(a): return {k.replace('_', '-'): v for k, v in a.items()}
 FUR, FURD, OUT = "#BFC7CF", "#A9B2BC", "#8A94A1"
 
 nodes = d['nodes']
-poserig_inner = nodes[3]['kids'][0]            # g trong POSERIG
+
+# ── BỎ ĐỘNG TÁC CHẠY VÀ GIÃN CƠ (Kiệt 21/12: "xoá động tác chạy và giãn cơ ra khỏi toàn hệ thống"): tay, chân, vạch gió,
+#    mồ hôi của hai dáng ấy không vào cảnh app. Thân nghiêng (`torsoRun`) giữ lại vì dáng quay 3/4 dùng chung.
+DROPPED_POSES = {"poseRun", "poseStretch"}
+def drop_poses(n):
+    n['kids'] = [k for k in n['kids'] if k.get('if') not in DROPPED_POSES]
+    for k in n['kids']:
+        if 'kids' in k: drop_poses(k)
+drop_poses(root0 := {'kids': nodes})
+nodes = d['nodes'] = root0['kids']
+rig = next(n for n in nodes if n.get('id') == 'POSERIG')
+poserig_inner = rig['kids'][0]            # g trong POSERIG
 body = poserig_inner['kids'][0]                # BODYRIG
 assert body['id'] == 'BODYRIG'
 def outer(flag):
@@ -59,8 +73,8 @@ def outer(flag):
 def walk(n):
     yield n
     for k in n.get('kids', []): yield from walk(k)
-headrig = next(n for n in walk(nodes[3]) if n.get('id') == 'HEADRIG')
-face = next(n for n in walk(nodes[3]) if n.get('id') == 'FACE')
+headrig = next(n for n in walk(rig) if n.get('id') == 'HEADRIG')
+face = next(n for n in walk(rig) if n.get('id') == 'FACE')
 faceshift = face['kids'][0]
 assert faceshift.get('bind') == 'faceShift'
 
@@ -292,7 +306,7 @@ body['kids'].append(G([G([
     G([sl_idle_L], anim={"k": "koaArmL", "dur": 3600, "delay": 0, "ease": "io"}, o=[80, 178]),
     G([sl_idle_R], anim={"k": "koaArmR", "dur": 3600, "delay": 0, "ease": "io"}, o=[160, 178]),
 ], **{"if": "armsIdle"})], **{"if": "it_top_tee"}))
-# tập tạ / ngồi / giãn cơ: tay là nét 26pt → tay áo là đoạn đầu của cùng nét, rộng hơn
+# tập tạ / ngồi: tay là nét 26pt → tay áo là đoạn đầu của cùng nét, rộng hơn
 lift = outer('poseLift')[0]
 la, lb = lift['kids'][0], lift['kids'][1]
 for grp, dd in ((la, "M84 184 C 79 188 75 193 72 199"), (lb, "M156 184 C 161 188 165 193 168 199")):
@@ -300,15 +314,6 @@ for grp, dd in ((la, "M84 184 C 79 188 75 193 72 199"), (lb, "M156 184 C 161 188
 relax = outer('poseRelax')[0]['kids'][0]
 relax['kids'].insert(2, G(sleeve_stroke("M76 182 C 71 189 67 196 65 204"), **{"if": "it_top_tee"}))
 relax['kids'].append(G(sleeve_stroke("M164 182 C 169 189 173 196 175 204"), **{"if": "it_top_tee"}))
-st = outer('poseStretch')
-st_right = st[0]; st_left = st[1]['kids'][0]
-st_right['kids'].insert(2, G(sleeve_stroke("M156 184 C 162 188 166 193 168 199"), tf=[["t", 20, -10]], **{"if": "it_top_tee"}))
-st_left['kids'].insert(2, G(sleeve_stroke("M84 182 C 78 179 74 174 71 168"), **{"if": "it_top_tee"}))
-run_arms = outer('poseRun')[0]['kids'][0]
-run_arms['kids'].append(G([
-    G([sl_idle_L], bind="armLeftTurn", anim={"k": "koaRunArm18", "dur": 18000, "delay": 0, "ease": "lin"}, o=[80, 178]),
-    G([sl_idle_R], anim={"k": "koaRunArm18", "dur": 18000, "delay": 0, "ease": "lin"}, o=[160, 178]),
-], **{"if": "it_top_tee"}))
 
 # ── Ô ÁO (còn lại): thân áo như RN (đã đúng chỗ), thêm tay áo theo từng tư thế — tay
 #    áo RN nằm dưới cánh tay nên mất. Ba kiểu: "short" (cộc), "long" (tới cổ tay, chừa
@@ -324,14 +329,12 @@ CUFF_IDLE_L = "M41 219 C 49 226 62 229 71 225"
 CUFF_IDLE_R = "M199 219 C 191 226 178 229 169 225"
 PAD_IDLE_L = "M62 168 C 70 158 88 158 94 172 C 94 182 88 188 80 190 C 70 190 60 184 62 168 Z"
 PAD_IDLE_R = "M178 168 C 170 158 152 158 146 172 C 146 182 152 188 160 190 C 170 190 180 184 178 168 Z"
-# Tay dạng nét (tập tạ / ngồi / giãn cơ): đoạn đầu (cộc) và gần hết cánh tay (dài).
+# Tay dạng nét (tập tạ / ngồi): đoạn đầu (cộc) và gần hết cánh tay (dài).
 STROKE = {
     "liftL": ("M84 184 C 79 188 75 193 72 199", "M84 184 C 72 194 68 204 69 212"),
     "liftR": ("M156 184 C 161 188 165 193 168 199", "M156 184 C 168 194 172 204 171 212"),
     "relaxL": ("M76 182 C 71 189 67 196 65 204", "M76 182 C 62 202 64 226 80 244"),
     "relaxR": ("M164 182 C 169 189 173 196 175 204", "M164 182 C 178 202 176 226 160 244"),
-    "stretchR": ("M156 184 C 162 188 166 193 168 199", "M156 184 C 168 194 172 204 170 212"),
-    "stretchL": ("M84 182 C 78 179 74 174 71 168", "M84 182 C 68 172 62 156 68 144"),
 }
 
 def sleeves(flag, kind, fill, edge, cuff=None):
@@ -364,12 +367,6 @@ def sleeves(flag, kind, fill, edge, cuff=None):
     lb['kids'].insert(2, G(stroke_sleeve("liftR"), **tag))
     relax['kids'].insert(2, G(stroke_sleeve("relaxL"), **tag))
     relax['kids'].insert(len(relax['kids']) - 1, G(stroke_sleeve("relaxR"), **tag))
-    st_right['kids'].insert(2, G(stroke_sleeve("stretchR"), tf=[["t", 20, -10]], **tag))
-    st_left['kids'].insert(2, G(stroke_sleeve("stretchL"), **tag))
-    run_arms['kids'].append(G([
-        G(idle_sleeve("L"), bind="armLeftTurn", anim={"k": "koaRunArm18", "dur": 18000, "delay": 0, "ease": "lin"}, o=[80, 178]),
-        G(idle_sleeve("R"), anim={"k": "koaRunArm18", "dur": 18000, "delay": 0, "ease": "lin"}, o=[160, 178]),
-    ], **tag))
 
 NECK = "C 148 184 136 190 120 190 C 104 190 92 184 84 168 Z"
 SHIRT = "M84 168 C 74 178 70 192 69 208 C 68 226 70 240 74 250 C 94 259 146 259 166 250 C 170 240 172 226 171 208 C 170 192 166 178 156 168 " + NECK
@@ -485,15 +482,8 @@ def cuff1(flip, colour):
     f = (lambda x: 240 - x) if flip else (lambda x: x)
     return P(f"M{f(74)} 287 C {f(86)} 291 {f(106)} 291 {f(117)} 287", stroke=colour, stroke_width=5, fill="none", stroke_linecap="round")
 SIT = "M66 268 C 84 252 156 252 174 268 C 182 278 176 290 160 292 C 132 296 108 296 80 292 C 64 290 58 278 66 268 Z"
-run_legs = [k for k in body['kids'] if k.get('if') == 'poseRun'][0]['kids']
 def pants(flag, fill, edge, hip_extra=(), leg_extra=lambda flip: [], sit_extra=(), cuff_colour=None, opacity=1):
     tag = {"if": flag}
-    def leg(flip):
-        out = [P(pant_leg(flip), fill=fill, opacity=opacity)]
-        if cuff_colour: out.append(cuff1(flip, cuff_colour))
-        return out + leg_extra(flip)
-    run_legs[0]['kids'].append(G(leg(False), **tag))
-    run_legs[1]['kids'].append(G(leg(True), **tag))
     j = [k for k, n in enumerate(body['kids']) if n.get('if') == 'it_bottom_short'][0]
     stand = [P(FULL, fill=fill, opacity=opacity),
              P("M120 248 L 120 268", stroke=edge, stroke_width=1.6, opacity=0.6)]
@@ -501,7 +491,6 @@ def pants(flag, fill, edge, hip_extra=(), leg_extra=lambda flip: [], sit_extra=(
     stand += leg_extra(False) + leg_extra(True)
     body['kids'].insert(j + 1, G([
         G(stand, **{"if": "legsStand"}),
-        G([P(HIP, fill=fill, opacity=opacity)], **{"if": "poseRun"}),
         G(list(hip_extra)),
     ], **tag))
     sit['kids'].insert(1, G([P(SIT, fill=fill, opacity=opacity),
@@ -822,7 +811,7 @@ back_item("it_back_cape", [
 
 # ── 7. BÌNH NƯỚC: thân bình xuyên qua CHÍNH đầu cánh tay phải của Koa — vẽ lại đầu bàn
 #     tay (cùng màu lông, không viền) đè lên giữa bình: thấy nắp ở trên, đáy ở dưới.
-hand = next(n for n in walk(nodes[3]) if n.get('bind') == 'handTf')
+hand = next(n for n in walk(rig) if n.get('bind') == 'handTf')
 hand['kids'].append(G([
     R(-9, -32, 18, 46, 8, fill="#3FA9E5"),
     R(-9, -32, 18, 46, 8, fill="none", stroke="#2A86BC", stroke_width=1.2),
@@ -909,7 +898,7 @@ held("it_hand_sparkler", [
 
 # ── Đồ cầm tay ẩn khi tập tạ: hai tay đang cầm tạ (RN: đồ chồng lên quả tạ).
 #    `handFree` do `KoaRender.flags` đặt — không nằm trong cờ golden của RN.
-hand_g = next(n for n in walk(nodes[3]) if n.get('bind') == 'handTf')
+hand_g = next(n for n in walk(rig) if n.get('bind') == 'handTf')
 hand_g['if'] = 'handFree'
 
 # ── MẮT THIỀN (20/10, Kiệt chọn mock B `docs/design/mocks/koa-meditate-eyes.html`):
@@ -1039,7 +1028,7 @@ d['keyframes']['koaPantTongue'] = {"tf": [{"o": 0, "ops": [["s", 1, 0.9]], "to":
                                           {"o": 0.5, "ops": [["s", 1, 1.1]], "to": [["s", 1, 0.9]]}, {"o": 1, "ops": [["s", 1, 0.9]]}]}
 
 # 1. Thân: torso_front đứng → 6 biến thể theo hạng (hạng 0 = nguyên bản).
-torso_stand = next(n for n in walk(nodes[3]) if n.get('if') == 'torsoStand' and any(k.get('id') == 'torso_front' for k in n.get('kids', [])))
+torso_stand = next(n for n in walk(rig) if n.get('if') == 'torsoStand' and any(k.get('id') == 'torso_front' for k in n.get('kids', [])))
 ti = next(i for i, k in enumerate(torso_stand['kids']) if k.get('id') == 'torso_front')
 tf0 = torso_stand['kids'][ti]
 variants = []
@@ -1051,7 +1040,7 @@ for r, t in enumerate(RANK_T):
 torso_stand['kids'][ti:ti + 1] = variants
 
 # 2. Cơ bụng + đường chữ V: trong TORSO, ngay sau bụng; chỉ khi thân đứng.
-torso = next(n for n in walk(nodes[3]) if n.get('id') == 'TORSO')
+torso = next(n for n in walk(rig) if n.get('id') == 'TORSO')
 bi_ = next(i for i, k in enumerate(torso['kids']) if k.get('id') == 'belly')
 def pads(rows):
     out = []
@@ -1067,7 +1056,7 @@ torso['kids'].insert(bi_ + 1, G([
 
 # 3. Tay đứng: mỗi cánh tay + nét của nó vào MỘT nhóm hoạt ảnh (nét đi theo tay),
 #    rồi cả bên vào nhóm biến đổi hạng.
-arms_g = next(n for n in walk(nodes[3]) if n.get('id') == 'ARMS' and any(k.get('id') == 'arm_left_upper' for k in n.get('kids', [])))
+arms_g = next(n for n in walk(rig) if n.get('id') == 'ARMS' and any(k.get('id') == 'arm_left_upper' for k in n.get('kids', [])))
 def side_of(n):
     m = re.search(r'M\s*(-?[\d.]+)', (n.get('a') or {}).get('d', ''))
     return 'L' if (m and float(m.group(1)) < 120) else 'R'
@@ -1099,8 +1088,8 @@ body['kids'] = [G([k], bind="topRank") if (k.get('if', '').startswith('it_top_')
                 for k in body['kids']]
 
 # 5. Đồ cầm tay (tư thế đứng): theo cánh tay phải.
-hand_free = next(n for n in walk(nodes[3]) if n.get('if') == 'handFree')
-hp = next((pn, i) for pn in walk(nodes[3]) for i, k in enumerate(pn.get('kids', [])) if k is hand_free)
+hand_free = next(n for n in walk(rig) if n.get('if') == 'handFree')
+hp = next((pn, i) for pn in walk(rig) for i, k in enumerate(pn.get('kids', [])) if k is hand_free)
 hp[0]['kids'][hp[1]] = G([G([hand_free], bind="handFit")], bind="handRank")
 
 # 6. Đai lưng tập tạ (hạng 5): sau quần, trước tay; thở theo thân.
@@ -1117,13 +1106,13 @@ body['kids'].insert(last_bottom + 1, G([G([
 #    giày vẽ BẰNG CHÍNH ĐƯỜNG VIỀN của Koa — vải = bộ phận ∩ vùng (gấu, cổ tay, cổ chân),
 #    nên không món nào vượt ra ngoài viền và dáng Koa giữ nguyên. Thân áo theo đúng biến
 #    thể thân của hạng; tay áo nằm TRONG nhóm hoạt ảnh của cánh tay; ống quần / giày trên
-#    chân đứng. Tư thế đứng / quay / tập tạ / ngồi / giãn cơ dùng thân mới; tay áo và chân
-#    ở tập tạ / ngồi / chạy giữ nét ôm cũ, đổi màu theo món.
+#    chân đứng. Tư thế đứng / quay / tập tạ / ngồi dùng thân mới; tay áo và chân
+#    ở tập tạ / ngồi giữ nét ôm cũ, đổi màu theo món.
 GYM_TOPS, GYM_BOTTOMS, GYM_SHOES = ("tank tee hoodie xmas aodai ghost windbreak jersey lion armor".split(),
                                     "short legging jogger xmaspants tetpants tutu camo swim ghostpants flame".split(),
                                     "sneaker runner boot xmasboot hai sandal socks glow ghostshoe wing".split())
 gym_flags = {f"it_top_{i}" for i in GYM_TOPS} | {f"it_bottom_{i}" for i in GYM_BOTTOMS} | {f"it_shoes_{i}" for i in GYM_SHOES}
-# đổi màu nét ôm cũ (tập tạ / ngồi / chạy) của các món đổi màu
+# đổi màu nét ôm cũ (tập tạ / ngồi) của các món đổi màu
 RECOLOR = {
     "it_top_tee": {"#F4F6F8": "#2A2A2D", "#A9B2BC": "#1A1A1C", "#FFFFFF": "#2A2A2D"},
     "it_top_tank": {"#3FA9E5": "#7C8571", "#2E8FCB": "#5F6757"},
@@ -1133,17 +1122,16 @@ RECOLOR = {
     "it_bottom_jogger": {"#8A94A1": "#6A707A", "#6E7885": "#535861"},
 }
 
-def _strip_body(n, under_run=False):
+def _strip_body(n):
     kids = []
     for k in n.get('kids', []):
-        run = under_run or k.get('if') == 'poseRun'
-        if k.get('if') in gym_flags and not run:
+        if k.get('if') in gym_flags:
             continue
-        _strip_body(k, run)
+        _strip_body(k)
         kids.append(k)
     if 'kids' in n: n['kids'] = kids
 _strip_body(body)
-for n in walk(nodes[3]):
+for n in walk(rig):
     f = n.get('if')
     if f in RECOLOR:
         for x in walk(n):
@@ -1152,9 +1140,9 @@ for n in walk(nodes[3]):
                 if a.get(key) in RECOLOR[f]: a[key] = RECOLOR[f][a[key]]
 
 TORSO_D = rank_torso(0)
-RUN_D = next(n for n in walk(nodes[3]) if n.get('id') == 'torso_front_run')['a']['d']
-ARM_D = {s_: next(n for n in walk(nodes[3]) if n.get('id') == f'arm_{s_}_upper')['a']['d'] for s_ in ('left', 'right')}
-LEG_D = {s_: next(n for n in walk(nodes[3]) if n.get('id') == f'leg_{s_}_lower')['a']['d'] for s_ in ('left', 'right')}
+RUN_D = next(n for n in walk(rig) if n.get('id') == 'torso_front_run')['a']['d']
+ARM_D = {s_: next(n for n in walk(rig) if n.get('id') == f'arm_{s_}_upper')['a']['d'] for s_ in ('left', 'right')}
+LEG_D = {s_: next(n for n in walk(rig) if n.get('id') == f'leg_{s_}_lower')['a']['d'] for s_ in ('left', 'right')}
 _cid = [0]
 def above(y, c=10): return f"M-10 -10 H250 V{y} Q120 {y + c} -10 {y} Z"
 def below(y, c=10): return f"M-10 {y} Q120 {y + c} 250 {y} V330 H-10 Z"
@@ -1180,7 +1168,7 @@ def cloth(shape, region, fill, edge, details=(), shade=True, opacity=1, outline=
     if opacity != 1: g['a'] = {"opacity": opacity}
     return g
 def torso_cloth(region, fill, edge, details=(), opacity=1):
-    """Một bản cho mỗi biến thể thân theo hạng + một bản cho thân chạy / quay."""
+    """Một bản cho mỗi biến thể thân theo hạng + một bản cho thân quay 3/4."""
     out = [G([cloth(rank_torso(t) if r else TORSO_D, region, fill, edge, details, opacity=opacity)], **{"if": f"rkE{r}"})
            for r, t in enumerate(RANK_T)]
     return [G(out, **{"if": "torsoStand"}), G([cloth(RUN_D, region, fill, edge, details, opacity=opacity)], **{"if": "torsoRun"})]
@@ -1274,7 +1262,7 @@ belt_g = next(k for k in body['kids'] if any(x.get('if') == 'rk5' and any(y.get(
 body['kids'].remove(belt_g)
 body['kids'].insert(body['kids'].index(fit_tops[-1]) + 1, belt_g)
 
-legs_g = next(n for n in walk(nodes[3]) if n.get('id') == 'LEGS' and any(k.get('id') == 'leg_left_lower' for k in n.get('kids', [])))
+legs_g = next(n for n in walk(rig) if n.get('id') == 'LEGS' and any(k.get('id') == 'leg_left_lower' for k in n.get('kids', [])))
 for k, (_, c, e, _, cuty, det_l, op) in BOTTOMS.items():
     legs_g['kids'].append(G([cloth(LEG_D['left'], cut(cuty), c, e, det_l, shade=False, opacity=op),
                              cloth(LEG_D['right'], cut(cuty), c, e, [ {**d_, 'a': {**d_['a'], 'd': mx(d_['a']['d'])}} if d_.get('t') == 'path' else
@@ -1305,7 +1293,7 @@ for k, (fromy, c, e, det_l) in SHOES.items():
                              cloth(LEG_D['right'], below(fromy, 0), c, e, [mirror_node(d_) for d_ in det_l], shade=False)]
                             + soles, **{"if": f"it_shoes_{k}"}))
 for side in ('left', 'right'):
-    grp = next(n for n in walk(nodes[3]) if (n.get('anim') or {}).get('k') == ('koaArmL' if side == 'left' else 'koaArmR')
+    grp = next(n for n in walk(rig) if (n.get('anim') or {}).get('k') == ('koaArmL' if side == 'left' else 'koaArmR')
                and any(k.get('id') == f'arm_{side}_upper' for k in n.get('kids', [])))
     sleeves_ = []
     for k, (_, c, e, _, cuty, det_a) in TOPS.items():
@@ -1314,11 +1302,15 @@ for side in ('left', 'right'):
         sleeves_.append(G([cloth(ARM_D[side], cut(cuty), c, e, det, shade=False, outline=True)], **{"if": f"it_top_{k}"}))
     # vệt bóng trong tay (RN để đứng yên ngoài nhóm hoạt ảnh) vào cùng nhóm → đi theo tay;
     # thứ tự: tay → vệt bóng → nét cơ → tay áo (áo che nét cơ, như áo thật).
-    side_g = next(n for n in walk(nodes[3]) if any(k is grp for k in n.get('kids', [])))
+    side_g = next(n for n in walk(rig) if any(k is grp for k in n.get('kids', [])))
     shading = [k for k in side_g['kids'] if k is not grp]
     side_g['kids'] = [grp]
     grp['kids'][1:1] = shading
     grp['kids'] += sleeves_
+
+# ── TỦ ĐỒ TẬP CAO CẤP (21/12, Kiệt duyệt mock 6 bộ): `premium.py` vẽ lại các món cũ và thêm món mới. Chạy trong một
+#    bản sao của tên ở đây (tên màu của nó không đè tên của tệp này); cây `d` là chung nên thay đổi ở lại.
+exec(compile((Path(__file__).parent / "premium.py").read_text(), "premium.py", "exec"), dict(globals()))
 
 # ── TAY SAU THÂN + NÉT BÁM VIỀN (20/10, Kiệt: ở hạng cao nét trên tay lòi ra ngoài người,
 #    tay trên nên nằm sau thân). (a) Mọi nét / vệt bóng / phấn trên cánh tay bị cắt theo
@@ -1326,9 +1318,9 @@ for side in ('left', 'right'):
 #    (b) Tay đứng vẽ SAU thân và áo: phần tay trên chồng lên thân bị thân che. (c) Thân có
 #    nét viền hai bên (theo đúng biến thể thân của hạng) để tách thân khỏi tay cùng màu lông.
 for side in ('left', 'right'):
-    grp = next(n for n in walk(nodes[3]) if (n.get('anim') or {}).get('k') == ('koaArmL' if side == 'left' else 'koaArmR')
+    grp = next(n for n in walk(rig) if (n.get('anim') or {}).get('k') == ('koaArmL' if side == 'left' else 'koaArmR')
                and any(k.get('id') == f'arm_{side}_upper' for k in n.get('kids', [])))
-    keep = [k for k in grp['kids'] if k.get('id') == f'arm_{side}_upper' or k.get('if', '').startswith('it_top_')]
+    keep = [k for k in grp['kids'] if k.get('id') == f'arm_{side}_upper' or k.get('if', '').startswith(('it_top_', 'it_hand_'))]
     marks = [k for k in grp['kids'] if not any(k is x for x in keep)]
     cid = f"armClip{side[0].upper()}"
     grp['kids'] = [keep[0], {"t": "clipPath", "id": cid, "kids": [P(ARM_D[side])]},
@@ -1481,6 +1473,45 @@ flags_in = {n.get('if') for n in walk({'kids': d['nodes']})}
 missing = sorted(gone - flags_in)
 assert not missing, f"thiếu bản vẽ mới: {missing}"
 
+# ── CHỈ GIỮ ĐỒ ĐANG BÁN (21/12, Kiệt: chỉ đồ tập, không đồ cầm tay). Hình của món đã rút không vào cảnh app: món rút
+#    không thể hiện lại dù tủ đồ cũ còn ghi đang mặc, và cảnh nhẹ đi (đọc + dựng nhanh hơn). Bản vẽ của chúng vẫn ở
+#    phía trên và trong `KoaSceneData.swift`; bán lại thì thêm vào đây. Test `KoaWardrobeTests` so danh sách này với
+#    `MascotShop.onSale`.
+LIVE = {f"it_{slot}_{i}" for slot, ids in {
+    "head": "band cap runcap beanie phones tet", "top": "tank tee jersey hoodie halfzip tet",
+    "bottom": "short squat split jogger legging tet", "shoes": "sneaker lifter runner slide trail tet",
+    "back": "hydro", "hand": "wrap"}.items() for i in ids.split()}
+missing = sorted(LIVE - flags_in)
+assert not missing, f"món đang bán chưa có hình: {missing}"
+def only_live(n):
+    if "kids" not in n: return
+    kept = []
+    for k in n["kids"]:
+        if k.get("if", "").startswith("it_") and k["if"] not in LIVE: continue
+        had = bool(k.get("kids"))
+        only_live(k)
+        if had and not k["kids"]: continue  # nhóm chỉ chứa món đã rút
+        kept.append(k)
+    n["kids"] = kept
+root = {"kids": d["nodes"]}
+only_live(root)
+d["nodes"] = root["kids"]
+text = json.dumps(d["nodes"])
+def used_defs(n):
+    if "kids" not in n: return
+    n["kids"] = [k for k in n["kids"] if not (k["t"] in ("clipPath", "linearGradient", "radialGradient")
+                                              and k.get("id") and f"#{k['id']}" not in text)]
+    for k in n["kids"]: used_defs(k)
+    n["kids"] = [k for k in n["kids"] if not (k["t"] == "defs" and not k.get("kids"))]
+used_defs(root)
+d["nodes"] = root["kids"]
+# khung hoạt ảnh chỉ hai dáng đã bỏ mới dùng
+playing = {(n.get("anim") or {}).get("k") for n in walk(root)}
+for name in ("koaRunBody18", "koaRunArm18", "koaRunLegA18", "koaRunLegB18", "koaSpeedLine", "koaDust", "koaStretchArc",
+             "koaStretchArc2", "koaStretchSway", "koaSweatR", "koaSweatUp"):
+    assert name not in playing, name
+    del d["keyframes"][name]
+
 for n in walk({'kids': d['nodes']}):
     for k, v in (n.get('a') or {}).items():
         assert isinstance(v, (str, int, float)), f"thuộc tính {k} phải là chuỗi / số: {v!r}"
@@ -1494,4 +1525,4 @@ extension KoaScene {{
   static let wardrobeJSON = ##"{out}"##
 }}
 """)
-print(f"ok: {DST.name}, vẽ lại {len(gone)} món")
+print(f"ok: {DST.name}, {len(LIVE)} món đang bán, {len(out) // 1024} KB")

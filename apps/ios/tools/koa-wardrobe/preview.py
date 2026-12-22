@@ -1,3 +1,12 @@
+#!/usr/bin/env python3
+"""Quick look at Koa's outfits without building the app: draws the generated scene to SVG, then PNG with `resvg`.
+
+Xem nhanh sáu bộ ở bốn dáng, không cần dựng app (màu phẳng, không có lớp lông / ánh sáng của `KoaRender`; hình cuối
+vẫn phải soi bằng bảng của `KoaWardrobeDump`):
+
+    python3 tools/koa-wardrobe/preview.py <thư mục ra>      # chạy từ apps/ios, cần `resvg`
+"""
+import sys
 import json,re,html
 LAB=34
 HAND='translate(178,236)'
@@ -46,3 +55,14 @@ def grid(nodes,cells,cols,path,scale=1.6,bg='#1B1A22',vb='14 0 212 312',cw=212,c
     svg=f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W*scale}" height="{H*scale}"><rect width="{W}" height="{H}" fill="{bg}"/>{"".join(out)}</svg>'
     open(path+'.svg','w').write(svg)
     subprocess.run(['resvg',path+'.svg',path+'.png'],check=True)
+
+SETS={'Nền tảng':'head_cap top_tee bottom_short shoes_sneaker','Sức mạnh':'head_band top_tank bottom_squat shoes_lifter hand_wrap',
+ 'Đường chạy':'head_runcap top_jersey bottom_split shoes_runner back_hydro','Hồi phục':'head_phones top_hoodie bottom_jogger shoes_slide',
+ 'Mùa đông':'head_beanie top_halfzip bottom_legging shoes_trail','Tết':'head_tet top_tet bottom_tet shoes_tet'}
+POSES={'dung':{'legsStand','armsIdle','torsoStand'},'ta':{'legsStand','torsoStand','poseLift'},
+ 'ngoi':{'legsSit','torsoStand','poseRelax'},'nghieng':{'legsStand','armsIdle','torsoRun','turnedView'}}
+if __name__=='__main__':
+    nodes=load('Packages/ASCNDKit/Sources/ASCNDCore/Koa/KoaWardrobeData.swift')['nodes']
+    for name,flags in POSES.items():
+        ON_STAND=flags|{'rkE0','eyesOpen'}
+        grid(nodes,[(k,v.split(),'content') for k,v in SETS.items()],6,f'{sys.argv[1]}/{name}',scale=1.35,vb='0 0 240 312',cw=240)

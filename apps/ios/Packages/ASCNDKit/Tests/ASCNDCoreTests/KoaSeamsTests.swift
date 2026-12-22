@@ -43,15 +43,19 @@ struct KoaSeamsTests {
     }
   }
 
-  /// Tủ đồ vẽ lại chỉ thêm / thay lớp, không bớt bộ phận của cảnh RN; khung hình: giữ đủ của RN, thêm đúng
-  /// `koaPantTongue` (lưỡi thè, `tools/koa-wardrobe/build.py`).
+  /// Tủ đồ vẽ lại chỉ thêm / thay lớp, không bớt bộ phận của cảnh RN; khung hình: thêm đúng `koaPantTongue`
+  /// (lưỡi thè, `tools/koa-wardrobe/build.py`), bớt đúng các khung chỉ dáng chạy / giãn cơ dùng (bỏ 21/12).
   @Test func wardrobeSceneKeepsTheRnRigsAndKeyframes() {
     var rn = Set<String>(), app = Set<String>()
     Self.walk(KoaScene.rnPayload.nodes) { if let id = $0.id { rn.insert(id) } }
     Self.walk(KoaScene.wardrobePayload.nodes) { if let id = $0.id { app.insert(id) } }
     for rig in ["shadow", "POSERIG", "BODYRIG", "LEGS"] { #expect(app.contains(rig) && rn.contains(rig)) }
     let added = Set(KoaScene.wardrobePayload.keyframes.keys).subtracting(KoaScene.rnPayload.keyframes.keys)
-    #expect(Set(KoaScene.rnPayload.keyframes.keys).isSubset(of: KoaScene.wardrobePayload.keyframes.keys))
+    let removed = Set(KoaScene.rnPayload.keyframes.keys).subtracting(KoaScene.wardrobePayload.keyframes.keys)
+    #expect(removed == [
+      "koaRunBody18", "koaRunArm18", "koaRunLegA18", "koaRunLegB18", "koaSpeedLine", "koaDust", "koaStretchArc",
+      "koaStretchArc2", "koaStretchSway", "koaSweatR", "koaSweatUp",
+    ])
     #expect(added == ["koaPantTongue"])
   }
 

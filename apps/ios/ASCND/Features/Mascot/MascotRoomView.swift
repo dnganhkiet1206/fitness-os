@@ -66,6 +66,9 @@ struct MascotRoomView: View {
   /// Đoạn diễn chờ Koa rời thẻ nhiệm vụ: bấm sửa / dọn lúc Koa còn bám mép thẻ thì thẻ đóng, Koa nhảy về bục rồi mới
   /// diễn — không có hai Koa cùng lúc (04/12, Kiệt thấy).
   @State private var queuedRepair: RepairRun?
+  /// Đang tính khung của cảnh sửa / dọn ở nền: phòng vẫn vẽ món còn hỏng, bụi còn nguyên cho tới khi cảnh bắt đầu.
+  @State private var preparing: Preparing?
+  enum Preparing: Hashable { case repair(KoaBreakage.Item), dust(level: Int) }
   /// Tăng lên để bảo cảnh kéo thẻ đóng lại (Koa buông tay, nhảy về bục).
   @State private var pullLeave = 0
   /// Thẻ mở lúc đang diễn: giữ suốt lần mở này (diễn xong giữa chừng thì Koa không bỗng chạy tới thẻ).
@@ -156,7 +159,7 @@ struct MascotRoomView: View {
             devEmotion = .happy
             devDust = 3
             try? await Task.sleep(for: .seconds(2.5))
-            startDustScene()
+            startDustScene(from: 3)
             return
           }
           guard let name = ProcessInfo.processInfo.environment["KOA_REPAIR"], let item = KoaBreakage.Item(rawValue: name) else { return }
@@ -459,7 +462,7 @@ struct MascotRoomView: View {
           devChip("diễn sân khấu", on: repair?.item == .stage) { devBroken = .stage; startRepair(.stage) }
           devChip("diễn ván sàn", on: repair?.item == .floor) { devBroken = .floor; startRepair(.floor) }
           devChip("diễn neon", on: repair?.item == .neon) { devBroken = .neon; startRepair(.neon) }
-          devChip("diễn dọn bụi", on: repair != nil && repair?.item == nil) { devDust = 3; startDustScene() }
+          devChip("diễn dọn bụi", on: repair != nil && repair?.item == nil) { devDust = 3; startDustScene(from: 3) }
           devChip("map", on: debugMap) { debugMap.toggle() }
           devChip("auto", on: devEmotion == nil) { devEmotion = nil }
           ForEach(KoaEmotion.devEmotions, id: \.self) { e in
@@ -561,6 +564,7 @@ struct MascotRoomView: View {
     #if DEBUG
       if let devBroken { return devBroken }
     #endif
+    if case .repair(let item) = preparing { return item }
     guard let b = services.koaBreakage, b.userId == room.userId, case .broken(let x) = b.outcome else { return nil }
     return x.item
   }
@@ -568,6 +572,7 @@ struct MascotRoomView: View {
   /// Mức bụi phòng đang vẽ: lúc diễn dọn bụi thì tắt bụi thật, chỉ còn bụi của cảnh (khăn lau qua đâu sạch đấy).
   private var roomDust: Int {
     if let run = repair, run.item == nil { return 0 }
+    if case .dust(let level) = preparing { return level }
     return devDust ?? dust?.level ?? 0
   }
 
@@ -592,16 +597,36 @@ struct MascotRoomView: View {
   /// Bắt đầu đoạn diễn sửa món này (nếu đã có cảnh). Giảm chuyển động hay Koa đang ngủ: không diễn.
   @discardableResult
   private func startRepair(_ item: KoaBreakage.Item) -> Bool {
-    guard !reduceMotion, !lens.bedroom, repair == nil, queuedRepair == nil else { return false }
-    let run: RepairRun
-    switch item {
-    case .board: run = RepairRun(item: item, start: .now, shots: KoaRepairScene.Board.shots(), cues: KoaRepairScene.Board.cues)
-    case .stage: run = RepairRun(item: item, start: .now, shots: KoaRepairScene.Stage.shots(), cues: KoaRepairScene.Stage.cues)
-    case .floor: run = RepairRun(item: item, start: .now, shots: KoaRepairScene.Floor.shots(), cues: KoaRepairScene.Floor.cues)
-    case .neon: run = RepairRun(item: item, start: .now, shots: KoaRepairScene.Neon.shots(), cues: KoaRepairScene.Neon.cues)
+    guard canPlayScene else { return false }
+    prepare(.repair(item)) {
+      switch item {
+      case .board: (KoaRepairScene.Board.shots(), KoaRepairScene.Board.cues)
+      case .stage: (KoaRepairScene.Stage.shots(), KoaRepairScene.Stage.cues)
+      case .floor: (KoaRepairScene.Floor.shots(), KoaRepairScene.Floor.cues)
+      case .neon: (KoaRepairScene.Neon.shots(), KoaRepairScene.Neon.cues)
+      }
     }
-    play(run)
     return true
+  }
+
+  private var canPlayScene: Bool {
+    !reduceMotion && !lens.bedroom && repair == nil && queuedRepair == nil && preparing == nil
+  }
+
+  /// Tính mọi khung của cảnh ở nền rồi mới bấm giờ (21/12): khoảng 0,1 giây trên simulator, trước đây chặn luồng giao diện
+  /// ngay sau khi đã lấy giờ bắt đầu.
+  private func prepare(
+    _ what: Preparing, _ build: @escaping @Sendable () -> ([KoaRepairScene.Shot], [KoaRepairScene.Cue])
+  ) {
+    preparing = what
+    Task {
+      let (shots, cues) = await Task.detached(priority: .userInitiated, operation: build).value
+      preparing = nil
+      // trong lúc tính, Koa có thể đã đi ngủ hay người dùng vừa bật Giảm chuyển động
+      guard canPlayScene else { return }
+      let item: KoaBreakage.Item? = if case .repair(let x) = what { x } else { nil }
+      play(RepairRun(item: item, start: .now, shots: shots, cues: cues))
+    }
   }
 
   /// Diễn ngay; Koa đang ở cảnh kéo thẻ thì đóng thẻ trước, diễn khi Koa đã về bục (`closePanel`).
@@ -621,14 +646,14 @@ struct MascotRoomView: View {
     await services.loadKoaDust(userId: room.userId)
     guard let now = services.koaDust.flatMap({ $0.userId == room.userId ? $0.state.level : nil }) else { return }
     UserDefaults.standard.set(now, forKey: key)
-    if let before, now < before { startDustScene() }
+    if let before, now < before { startDustScene(from: before) }
   }
 
   /// Đoạn diễn dọn bụi (cảnh B). Giảm chuyển động hay Koa đang ngủ: không diễn.
   @discardableResult
-  private func startDustScene() -> Bool {
-    guard !reduceMotion, !lens.bedroom, repair == nil, queuedRepair == nil else { return false }
-    play(RepairRun(item: nil, start: .now, shots: KoaRepairScene.Dust.shots(), cues: KoaRepairScene.Dust.cues))
+  private func startDustScene(from level: Int) -> Bool {
+    guard canPlayScene else { return false }
+    prepare(.dust(level: level)) { (KoaRepairScene.Dust.shots(), KoaRepairScene.Dust.cues) }
     return true
   }
 
@@ -701,13 +726,14 @@ struct MascotRoomView: View {
     guard !cleaning else { return }
     cleaning = true
     defer { cleaning = false }
+    let level = roomDust
     if let f = await services.cleanKoaRoom(userId: room.userId) {
       say(f == .insufficientCoins ? String(localized: "shop.notenough") : Self.message(f))
     } else {
       Telemetry.capture(.koaRoomCleaned)
       devDust = nil
       UserDefaults.standard.set(0, forKey: "koa.dust.seen.\(room.userId)")
-      if !startDustScene() {
+      if !startDustScene(from: level) {
         KoaSound.play(.sweep)
         say(String(localized: "mr.dust.cleaned"))
       }

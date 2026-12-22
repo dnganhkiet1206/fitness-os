@@ -80,7 +80,9 @@ struct MascotShopGoldenTests {
     }
     #expect(conflicts.count == 41)
     for (key, want) in conflicts {
-      #expect(MascotShop.conflictingKeys(key) == Self.strings(want), "\(key)")
+      // đồ tập vẽ riêng cho app (21/12) không có ở RN: cùng ô thì cũng phải cởi, kiểm ở `KoaRetiredItemsTests`
+      let gear = Set(MascotShop.gear.map(\.key))
+      #expect(MascotShop.conflictingKeys(key).filter { !gear.contains($0) } == Self.strings(want), "\(key)")
       #expect(MascotShop.wearGroup(key) == groups[key]?.stringValue, "\(key)")
     }
   }
@@ -203,7 +205,7 @@ struct MascotShopBookTests {
       if let error { throw error }
       claims.append(refKey)
       if duplicate { return 0 }
-      let amount = MascotShop.collections.first { $0.refKey == refKey }?.rewardCoins ?? 0
+      let amount = MascotShop.liveCollections.first { $0.refKey == refKey }?.rewardCoins ?? 0
       source.entries.append(LedgerRow(amount: amount, refKey: refKey))
       return amount
     }
@@ -330,30 +332,30 @@ struct MascotShopBookTests {
 
   @Test func aCompletedSetPaysOnce() async {
     let (book, _, w, e) = Self.make(coins: 0)
-    w.rows = [InventoryRow(itemKey: "head_santa", equipped: false)]
+    w.rows = ["head_tet", "top_tet", "bottom_tet"].map { InventoryRow(itemKey: $0, equipped: false) }
     await book.load()
-    let xmas = MascotShop.collections.first { $0.id == "xmas" }!
-    #expect(await book.claim(xmas) == .notReady)
-    w.rows.append(InventoryRow(itemKey: "top_xmas", equipped: false))
+    let set = MascotShop.liveCollections.first { $0.id == "tet" }!
+    #expect(await book.claim(set) == .notReady)
+    w.rows.append(InventoryRow(itemKey: "shoes_tet", equipped: false))
     await book.load()
     #expect(book.setsReady == 1)
-    #expect(await book.claim(xmas) == .claimed(coins: 120))
+    #expect(await book.claim(set) == .claimed(coins: 120))
     #expect(book.balance == 120)
-    #expect(book.isClaimed(xmas))
+    #expect(book.isClaimed(set))
     #expect(book.setsReady == 0)
-    #expect(await book.claim(xmas) == .notReady)
-    #expect(e.claims == ["set:xmas"])
+    #expect(await book.claim(set) == .notReady)
+    #expect(e.claims == ["set:tet"])
   }
 
   /// KOA-T01: bộ đã nhận ở máy khác mà sổ máy này chưa thấy → server trả 0 → không mừng.
   @Test func aSetPaidElsewhereIsNotCelebrated() async {
     let (book, _, w, e) = Self.make(coins: 0)
-    w.rows = [InventoryRow(itemKey: "head_santa", equipped: false), InventoryRow(itemKey: "top_xmas", equipped: false)]
+    w.rows = ["head_tet", "top_tet", "bottom_tet", "shoes_tet"].map { InventoryRow(itemKey: $0, equipped: false) }
     await book.load()
-    let xmas = MascotShop.collections.first { $0.id == "xmas" }!
+    let set = MascotShop.liveCollections.first { $0.id == "tet" }!
     e.duplicate = true
-    #expect(await book.claim(xmas) == .notReady)
-    #expect(e.claims == ["set:xmas"])
+    #expect(await book.claim(set) == .notReady)
+    #expect(e.claims == ["set:tet"])
   }
 
   @Test func firstReadFailingIsAnErrorReloadKeepsNumbers() async {

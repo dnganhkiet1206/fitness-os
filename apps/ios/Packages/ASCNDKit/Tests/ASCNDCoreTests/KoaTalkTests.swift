@@ -116,53 +116,76 @@ import Testing
   }
 
   @Test func bigSmileNeverStaysLikeASticker() {
-    var r = KoaTalk.Rest(firstSmile: 1000)
+    var r = KoaTalk.Rest()
     var last: KoaFlags.Expression?
-    for _ in 0..<(6 * 30) { last = r.step(1.0 / 30, raw: .grin, day: .happy) { 10 } }
+    for _ in 0..<(6 * 30) { last = r.step(1.0 / 30, raw: .grin, day: .happy) }
     #expect(last == .content)
-    var quiet = KoaTalk.Rest(firstSmile: 2)
-    var seen: Set<KoaFlags.Expression> = []
-    for _ in 0..<(30 * 30) {
-      if let f = quiet.step(1.0 / 30, raw: nil, day: .grin, gap: { 9 }) { seen.insert(f) }
-    }
-    #expect(seen == [.content, .warm], "có mỉm, nhưng không giữ mặt cười")
   }
 
-  @Test func closedEyesAreNeverForcedToBlink() {
-    var r = KoaTalk.Rest(firstSmile: 1)
-    var blinks = 0
-    for _ in 0..<(30 * 40) {
-      _ = r.step(1.0 / 30, raw: nil, day: .happy) { 5 }
-      if r.blinkDue { blinks += 1 }
+  /// Koa đứng yên năm phút: không tự nhắm mắt cười (Kiệt 21/12: "spam biểu cảm này nhiều quá").
+  @Test func nothingSmilesOnATimer() {
+    for day in [KoaFlags.Expression.happy, .grin, .delighted, .surprised] {
+      var r = KoaTalk.Rest()
+      var seen: Set<KoaFlags.Expression?> = []
+      for _ in 0..<(300 * 30) { seen.insert(r.step(1.0 / 30, raw: nil, day: day)) }
+      #expect(seen == [.content], "\(day)")
     }
-    #expect(blinks == 0, "mỉm nhắm mắt rồi về mặt nghỉ: không ép chớp")
-    var s = KoaTalk.Rest(firstSmile: 1000)
-    _ = s.step(0.1, raw: .surprised, day: .happy) { 9 }
-    _ = s.step(KoaTalk.Rest.minHold + 0.1, raw: .confident, day: .happy) { 9 }
+  }
+
+  /// The whole room, not only the resting face: Koa is greeted, then left alone for ten minutes with free roaming on.
+  /// Closed-eye smiles may only come from the greeting.
+  @Test(arguments: [UInt64(3), 11, 42]) func anIdleRoomKeepsItsEyesOpen(_ seed: UInt64) {
+    var d = KoaDirector.Director(seed: seed), r = KoaTalk.Rest()
+    let ctx = KoaDirector.Context()
+    d.request(.greet)
+    var closed = 0.0, changes = 0
+    var last: KoaFlags.Expression?
+    for i in 0..<(600 * 30) {
+      let f = d.step(1.0 / 30, ctx: ctx)
+      let face = r.step(1.0 / 30, raw: f.expression, day: .happy)
+      guard i > 15 * 30 else { continue }
+      if KoaFlags.eyesClosed(face) { closed += 1.0 / 30 }
+      if face != last { changes += 1; last = face }
+    }
+    #expect(closed == 0, "\(closed) s with closed eyes and no cause")
+    #expect(changes <= 40, "\(changes) face changes in ten minutes")
+  }
+
+  /// Câu nói xong thì mắt mở lại: không chủ đề nào kết bằng mặt nhắm mắt cười, trừ lúc bị chọc nhiều lần.
+  @Test func linesSettleWithOpenEyes() {
+    for t in KoaTalk.Topic.allCases where t != .poke {
+      #expect(!KoaFlags.eyesClosed(KoaTalk.face(t).settle), "\(t)")
+    }
+  }
+
+  @Test func openEyedFacesBlinkBetweenChanges() {
+    var s = KoaTalk.Rest()
+    _ = s.step(0.1, raw: .surprised, day: .happy)
+    _ = s.step(KoaTalk.Rest.minHold + 0.1, raw: .confident, day: .happy)
     #expect(s.blinkDue, "hai mặt mở mắt thì vẫn chớp để giấu bước đổi")
   }
 
   @Test func tiredFaceOfTheDayStaysItsOwn() {
     var r = KoaTalk.Rest()
-    #expect(r.step(0.1, raw: nil, day: .meditate) { 9 } == nil)
-    #expect(r.step(KoaTalk.Rest.minHold + 0.1, raw: nil, day: .surprised) { 9 } == .content)
+    #expect(r.step(0.1, raw: nil, day: .meditate) == nil)
+    #expect(r.step(KoaTalk.Rest.minHold + 0.1, raw: nil, day: .surprised) == .content)
   }
 
   /// Hành vi đổi mặt dồn dập thì mặt đang hiện vẫn ở lại đủ lâu để đọc.
   @Test func facesStayLongEnoughToRead() {
-    var r = KoaTalk.Rest(firstSmile: 1000)
-    #expect(r.step(0.1, raw: .surprised, day: .happy) { 9 } == .surprised)
-    #expect(r.step(0.5, raw: .confident, day: .happy) { 9 } == .surprised)
-    #expect(r.step(0.5, raw: .happy, day: .happy) { 9 } == .surprised)
-    #expect(r.step(1, raw: .happy, day: .happy) { 9 } == .happy)
+    var r = KoaTalk.Rest()
+    #expect(r.step(0.1, raw: .surprised, day: .happy) == .surprised)
+    #expect(r.step(0.5, raw: .confident, day: .happy) == .surprised)
+    #expect(r.step(0.5, raw: .happy, day: .happy) == .surprised)
+    #expect(r.step(1, raw: .happy, day: .happy) == .happy)
   }
 
   /// Nói xong không quay lại mặt đỉnh cũ: đồng hồ vẫn chạy trong lúc nói.
   @Test func oldPeakDoesNotReturnAfterSpeech() {
-    var r = KoaTalk.Rest(firstSmile: 1000)
-    _ = r.step(0.1, raw: .delighted, day: .happy) { 9 }
+    var r = KoaTalk.Rest()
+    _ = r.step(0.1, raw: .delighted, day: .happy)
     r.speaking(KoaTalk.Rest.softHold, raw: .delighted, face: .content)
-    #expect(r.step(0.1, raw: .delighted, day: .happy) { 9 } == .content)
+    #expect(r.step(0.1, raw: .delighted, day: .happy) == .content)
   }
 
   @Test func newFacesChangeOnlyWhatTheyShould() {
