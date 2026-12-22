@@ -214,7 +214,7 @@ struct RemindersView: View {
             .font(.system(size: 20))
             .foregroundStyle(DS.Color.destructive.swiftUI)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TapTargetStyle())
         .accessibilityLabel(Text(String(localized: "reminders.meal.remove \(ReminderTiming.format(c))")))
         Text(String(localized: "reminders.meal.slot \(i + 2)"))
         Spacer(minLength: DS.Spacing.xs)

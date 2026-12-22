@@ -312,6 +312,8 @@ struct WeightTrendCard: View {
           .foregroundStyle(on ? Self.tint : DS.Color.mutedForeground.swiftUI)
           .frame(maxWidth: .infinity, minHeight: 36)
           .background(on ? Self.tint.opacity(0.14) : .clear, in: Capsule())
+          .frame(minHeight: 44)
+          .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(

@@ -230,7 +230,10 @@ struct NutritionInsightsView: View {
         .foregroundStyle(
           g == nil ? GoalStyle.missing : GoalStyle.tint(accent, reached: (g ?? 0) >= target))
         .cornerRadius(5)
-        .annotation(position: .top, spacing: 2) {
+        .annotation(
+          position: .top,
+          spacing: GoalStyle.labelSpacing(g ?? 0, goal: target, domainTop: top * 1.15, height: 170)
+        ) {
           Text(verbatim: g.map { DiaryView.whole($0) + "g" } ?? "—")
             .font(.system(size: 9).monospacedDigit())
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)

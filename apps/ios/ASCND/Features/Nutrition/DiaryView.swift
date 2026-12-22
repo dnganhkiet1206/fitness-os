@@ -97,8 +97,9 @@ struct DiaryView: View {
               .font(DS.TextStyle.caption.weight(.semibold))
               .foregroundStyle(MascotRoomView.signalColor(.meal))
           }
-          .buttonStyle(.plain)
-          .frame(minHeight: 22)
+          .buttonStyle(TapTargetStyle())
+          // Vùng chạm 44 pt nhưng hàng ngày không cao thêm.
+          .padding(.vertical, -11)
         }
       }
       .frame(maxWidth: .infinity)

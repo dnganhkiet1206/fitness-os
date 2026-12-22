@@ -60,6 +60,16 @@ enum GoalStyle {
 
   static func tint(_ color: Color, reached: Bool) -> Color { reached ? color : color.opacity(below) }
 
+  /// Khoảng hở giữa đầu cột và con số trên nó. Cột gần tới mục tiêu thì số nằm đúng chỗ đường mục tiêu và bị gạch
+  /// ngang (22/12: "7h15", "7h00" ở Giấc ngủ); khi ấy nhấc số lên trên đường.
+  /// - Parameters:
+  ///   - domainTop: giá trị ở đỉnh trục đứng; `height`: chiều cao cả biểu đồ, tính cả hàng tên ngày.
+  static func labelSpacing(_ value: Double, goal: Double, domainTop: Double, height: CGFloat) -> CGFloat {
+    guard domainTop > 0 else { return 2 }
+    let gap = (goal - value) / domainTop * Double(height - 22)
+    return gap > 0 && gap < 15 ? gap + 2 : 2
+  }
+
   /// Màu ngày chưa ghi.
   static var missing: Color { DS.Color.mutedForeground.swiftUI.opacity(0.35) }
 

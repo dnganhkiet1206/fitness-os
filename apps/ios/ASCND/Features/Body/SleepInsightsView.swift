@@ -40,7 +40,9 @@ struct SleepInsightsView: View {
           // đêm dậy sáng nay vẫn ở danh sách.
           if let s = SleepInsights.stats(book.averaged(nights), targetHours: target) {
             hero(s, nights: nights, target: target)
-            let tips = SleepInsights.insights(s, targetHours: target)
+            // Câu đầu của `insights` khi ngủ thiếu nói lại đúng dòng dưới số lớn: thẻ này chỉ nói điều mới (22/12).
+            let tips = Array(
+              SleepInsights.insights(s, targetHours: target).dropFirst(s.avgTotal < target - 0.5 ? 1 : 0))
             if !tips.isEmpty { insights(tips) }
             log(nights)
           } else if !nights.isEmpty {
@@ -83,17 +85,17 @@ struct SleepInsightsView: View {
   // MARK: - Thẻ chủ
 
   private func hero(_ s: SleepInsights.Stats, nights: [SleepInsights.Night], target: Double) -> some View {
-    // Số theo ngôn ngữ của app ("8,0h"), như mọi màn khác; chất lượng là thang 10.
+    // Giờ viết "7h26" như mọi màn khác (22/12, trước là "7,4h"); chất lượng là thang 10, số theo ngôn ngữ của app.
     let m = (
       // Chỉ đêm có điểm thật (05/12): đêm chưa trả lời ba câu không kéo trung bình xuống 0.
-      quality: s.avgRated.map { Self.n($0, 1) } ?? "—", deep: s.avgDeep.map { "\(Self.n($0, 1))h" } ?? "—", debt: "\(Self.n(s.debt, 1))h")
+      quality: s.avgRated.map { Self.n($0, 1) } ?? "—", deep: s.avgDeep.map(SleepInsights.clock) ?? "—", debt: SleepInsights.clock(s.debt))
     return DSCard {
       VStack(alignment: .leading, spacing: DS.Spacing.md) {
         Label("sleep.last7", systemImage: "moon.fill")
           .font(DS.TextStyle.headline)
           .foregroundStyle(DS.Color.foreground.swiftUI)
         VStack(alignment: .leading, spacing: 2) {
-          Text(verbatim: "\(Self.n(s.avgTotal, 1))h")
+          Text(verbatim: SleepInsights.clock(s.avgTotal))
             .font(DS.TextStyle.hero.monospacedDigit())
             .foregroundStyle(DS.Color.foreground.swiftUI)
           Text(verbatim: SleepInsights.caption(s, targetHours: target)(lang))
@@ -145,6 +147,11 @@ struct SleepInsightsView: View {
     x.formatted(.number.precision(.fractionLength(digits...digits)).locale(.app))
   }
 
+  /// Giờ theo ngôn ngữ của app, như màn ghi giấc ngủ (22/12: đây ghi "10:00 CH", kia ghi "22:00").
+  private static func time(_ d: Date) -> String {
+    d.formatted(Date.FormatStyle(date: .omitted, time: .shortened).locale(.app))
+  }
+
   /// Nông: tím nhạt của Giấc ngủ (trước là `secondary`, gần trùng nền thẻ — chấm chú giải vô hình).
   private static let light = DS.Color.metricPurple.swiftUI.opacity(0.4)
   private static let whole = DS.Color.metricPurple.swiftUI
@@ -194,6 +201,9 @@ struct SleepInsightsView: View {
       (n.id, n.waketime.map { Date(timeIntervalSince1970: TimeInterval($0.millis) / 1000) })
     })
     return Chart {
+      RuleMark(y: .value("target", target))
+        .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3]))
+        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
       ForEach(segments) { seg in
         BarMark(x: .value("night", seg.night), y: .value("h", seg.hours))
           .foregroundStyle(seg.stage == 0 ? Self.deep : seg.stage == 1 ? Self.rem : Self.light)
@@ -211,15 +221,15 @@ struct SleepInsightsView: View {
       ForEach(nights) { n in
         PointMark(x: .value("night", n.id), y: .value("h", n.totalH))
           .opacity(0)
-          .annotation(position: .top, spacing: 2) {
+          .annotation(
+            position: .top,
+            spacing: GoalStyle.labelSpacing(n.totalH, goal: target, domainTop: max(top * 1.1, 1), height: 150)
+          ) {
             Text(verbatim: SleepInsights.duration(n.minutes))
               .font(.system(size: 9).monospacedDigit())
               .foregroundStyle(DS.Color.mutedForeground.swiftUI)
           }
       }
-      RuleMark(y: .value("target", target))
-        .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3]))
-        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
     }
     .chartYScale(domain: 0...max(top * 1.1, 1))
     .chartYAxis(.hidden)
@@ -284,7 +294,7 @@ struct SleepInsightsView: View {
     return HStack(spacing: DS.Spacing.md) {
       VStack(alignment: .leading, spacing: 2) {
         if let bed = date(n.bedtime), let wake = date(n.waketime) {
-          Text(verbatim: "\(bed.formatted(date: .omitted, time: .shortened)) → \(wake.formatted(date: .omitted, time: .shortened))")
+          Text(verbatim: "\(Self.time(bed)) → \(Self.time(wake))")
             .font(DS.TextStyle.body.monospacedDigit())
             .foregroundStyle(DS.Color.foreground.swiftUI)
           Text(wake, format: .dateTime.weekday(.abbreviated).day().month(.abbreviated).locale(.app))

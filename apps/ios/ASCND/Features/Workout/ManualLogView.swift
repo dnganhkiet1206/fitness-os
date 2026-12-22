@@ -375,6 +375,7 @@ struct ManualLogView: View {
           .background(row.warmup ? Self.rose : Color.clear, in: Circle())
           .overlay(Circle().stroke(row.warmup ? Color.clear : DS.Color.controlOutline.swiftUI, lineWidth: 1.5))
           .frame(width: 44, height: 44)
+          .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
       .accessibilityLabel(Text(String(localized: "manualLog.warmup")))
