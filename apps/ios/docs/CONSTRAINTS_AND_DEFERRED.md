@@ -1623,3 +1623,11 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
   - **Cổng sau đăng nhập** tự đọc lại khi có mạng, không bắt bấm "Thử lại".
   - **Hồ sơ:** phần cộng đồng không tải được thì mục tiêu và tập luyện vẫn hiện; "Tạo hồ sơ cộng đồng" xuống cuối trang (Cộng đồng đóng băng).
   - **Chế độ thử mới (Debug):** `-uiTestNewAccount` (tài khoản chưa ghi gì), tệp `Documents/uitest-stall` (mạng treo).
+
+- **22/12, đợt rà thứ ba (nhánh `claude/third-pass`) — màn làm quen:**
+  - **Tuổi tối thiểu:** Điều khoản (mục 3) và Quyền riêng tư ghi từ 16 tuổi, nhưng màn Về bạn nhận mọi ngày sinh và lưu lại. Nay dưới 16 thì dừng ở màn ấy, không lưu gì, "Bỏ qua, dùng số trung bình" cũng không vòng được; Thông tin cá nhân không đổi được thành dưới 16 (`AgeRules`). Đây là tự khai trên máy, **server chưa chặn** (cần migration, chưa làm).
+  - **16–17 tuổi chọn giảm mỡ:** calo giữ ở mức duy trì, không trừ 20 %; màn kế hoạch nói lý do. Mục tiêu đã chọn vẫn lưu nguyên. Người đang có mục tiêu cũ thì chỉ đổi khi bấm "Tính lại".
+  - **Ngày sinh xác nhận:** bỏ qua màn Về bạn từng ghi 1/1/2000 với `dob_confirmed = true`, tức mở phần chỉ dành cho người từ 18 cho bất kỳ ai, và Koa chúc sinh nhật ngày 1/1. Nay chỉ `true` khi người dùng chọn ngày hoặc lấy từ Apple Health (nối tiếp mục 18/12). Tài khoản cũ đã ghi sai thì không sửa trên production.
+  - **Số mặc định không còn đóng vai câu trả lời:** 1/1/2000, 170 cm, 70 kg từng hiện sẵn ở màn Về bạn, nên chỉ điền giới tính và mức vận động là nhận mức calo của một cơ thể khác. Nay chưa chọn thì dòng ghi "Chọn" và chưa đi tiếp được; "dùng số trung bình" là một nút riêng, và màn kế hoạch nói rõ khi đang dùng. Màn kế hoạch có nút quay lại.
+  - **NOT RUN:** luồng thật với server; lấy số từ Apple Health thật; màn Thông tin cá nhân khi đổi ngày sinh thành dưới 16 (có test, chưa xem trên máy).
+  - **Lịch tập vừa chọn** được cất trước khi vào app, không còn khả năng bị lỡ ở lần mở đầu.

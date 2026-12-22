@@ -157,6 +157,8 @@ struct MascotShopBookTests {
     var buys = 0
     var gate: CheckedContinuation<Void, Never>?
     var holdBuy = false
+    /// Giao dịch đã xong ở server, câu trả lời không về tới máy.
+    var losesReply = false
     init(_ s: Source) { source = s }
 
     func inventory(userId: String) async throws -> [InventoryRow] {
@@ -178,6 +180,7 @@ struct MascotShopBookTests {
       rows = rows.map { unequip.contains($0.itemKey) ? InventoryRow(itemKey: $0.itemKey, equipped: false) : $0 }
       rows.append(InventoryRow(itemKey: itemKey, equipped: true))
       unequipped = unequip
+      if losesReply { throw MascotFailure.offline }
       return balance - it.price
     }
 
@@ -256,6 +259,15 @@ struct MascotShopBookTests {
     #expect(await book.buy(MascotShop.item("face_shades")!) == .failed(.offline))
     #expect(book.buying == nil)
     #expect(s.entries.count == 1)
+  }
+
+  /// Xu đã trừ, món đã vào tủ, chỉ câu trả lời rớt mạng: là mua được, không báo hỏng.
+  @Test func aPurchaseWhoseReplyIsLostStillCountsAsBought() async {
+    let (book, _, w, _) = Self.make(coins: 300)
+    await book.load()
+    w.losesReply = true
+    #expect(await book.buy(MascotShop.item("head_cap")!) == .bought)
+    #expect(book.balance == 200 && book.equipped == ["head_cap"] && w.buys == 1)
   }
 
   @Test func aSecondBuyWhileOneIsInFlightIsRefused() async {

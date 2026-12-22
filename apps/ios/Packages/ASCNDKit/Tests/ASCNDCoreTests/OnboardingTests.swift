@@ -98,7 +98,11 @@ struct OnboardingFlowTests {
     #expect(c.draft.step == .sex && !c.canAdvance, "về bạn: chưa có giới tính / mức vận động")
     c.pickSex(.male)
     #expect(!c.canAdvance)
-    #expect(c.pickActivity("high") && c.canAdvance, "ngày sinh / chiều cao / cân nặng có mặc định")
+    #expect(c.pickActivity("high") && !c.canAdvance, "ngày sinh / chiều cao / cân nặng chưa ai chọn (22/12)")
+    c.setDob(LocalDate("1990-03-04")!)
+    c.setHeightCm("180")
+    c.setWeightKg("82")
+    #expect(c.canAdvance)
     #expect(c.next() && c.draft.step == .health && c.next())
     #expect(c.draft.step == .ready && c.progress == (6, 6))
     #expect(!c.next(), "màn cuối là Xong, không phải Tiếp")
@@ -119,6 +123,25 @@ struct OnboardingFlowTests {
     #expect(d.draft.sex == .female, "không ghi đè câu đã trả lời")
   }
 
+  /// Số đứng sẵn trên thước không phải câu trả lời: chưa chọn đủ năm dòng thì chưa đi tiếp được, trừ khi
+  /// tự bấm "dùng số trung bình" (và khi ấy màn cuối nói rõ).
+  @Test func placeholderMeasurementsAreNotAnswers() async {
+    let c = await flow(Store())
+    #expect(c.next() && c.pickPrimaryGoal("cut") && c.pickTraining("beginner") && c.next() && c.next())
+    c.pickSex(.female)
+    #expect(c.pickActivity("light") && !c.canAdvance, "170 cm · 70 kg · 1/1/2000 chưa ai chọn")
+    c.setDob(LocalDate("1995-06-15")!)
+    c.commitRuler(.height, index: c.rulerIndex(.height))
+    #expect(!c.canAdvance)
+    c.commitRuler(.weight, index: c.rulerIndex(.weight))
+    #expect(c.canAdvance && !c.usesAverages, "giữ nguyên vạch rồi bấm OK là đã chọn")
+    let d = await flow(Store())
+    #expect(d.next() && d.pickPrimaryGoal("cut") && d.pickTraining("beginner") && d.next() && d.next())
+    d.setWeightKg("52")
+    d.useAverages()
+    #expect(d.canAdvance && d.usesAverages && d.draft.weightKg == "52")
+  }
+
   /// Máy không có HealthKit: không mời điều không nhận lời được.
   @Test func noHealthKitSkipsHealth() async {
     let c = await flow(Store(), health: false)
@@ -135,7 +158,51 @@ struct OnboardingFlowTests {
     c.setDob(LocalDate("2027-01-01")!)
     #expect(c.dobInvalid && !c.canAdvance)
     c.setDob(LocalDate("2026-10-05")!)
-    #expect(!c.dobInvalid && c.canAdvance, "sinh hôm nay: 0 tuổi, hợp lệ")
+    #expect(!c.dobInvalid && c.tooYoung && !c.canAdvance, "ngày có thật, nhưng dưới tuổi của Điều khoản")
+  }
+
+  /// Điều khoản: từ 16 tuổi. Hôm nay của test là 05/10/2026.
+  @Test func termsMinimumAgeHoldsAtAboutYou() async {
+    let c = await flow(Store())
+    answerAll(c)
+    #expect(c.back() && c.back() && c.draft.step == .sex)
+    c.setDob(LocalDate("2010-10-06")!)
+    #expect(c.tooYoung && !c.canAdvance && !c.dobInvalid && c.profileRow() == nil, "mai mới đủ 16")
+    c.useAverages()
+    #expect(!c.next() && c.draft.step == .sex, "bỏ qua không vòng được cổng tuổi")
+    c.setDob(LocalDate("2010-10-05")!)
+    #expect(!c.tooYoung && c.canAdvance && c.profileRow() != nil, "đủ 16 hôm nay")
+  }
+
+  /// 16–17 tuổi chọn giảm mỡ: giữ mức ăn đủ, mục tiêu đã chọn vẫn lưu nguyên. Từ 18: như cũ.
+  @Test func minorsGetNoCalorieDeficit() async throws {
+    let c = await flow(Store())
+    answerAll(c)
+    #expect(c.pickPrimaryGoal("cut"))
+    c.setDob(LocalDate("2009-06-15")!)
+    let teen = try #require(c.attempt.plan)
+    #expect(c.holdsDeficit && teen.targetKcal == teen.tdee)
+    #expect(c.profileRow()?["goal"]?.stringValue == "cut")
+    c.setDob(LocalDate("2008-10-05")!)
+    let grown = try #require(c.attempt.plan)
+    #expect(!c.holdsDeficit && grown.targetKcal < grown.tdee)
+    #expect(c.pickPrimaryGoal("bulk"))
+    c.setDob(LocalDate("2009-06-15")!)
+    #expect(!c.holdsDeficit)
+  }
+
+  /// "Bỏ qua, dùng số trung bình": 1/1/2000 chỉ để tính, không bao giờ thành ngày sinh đã xác nhận
+  /// (nó từng mở phần chỉ dành cho người từ 18 tuổi cho bất kỳ ai).
+  @Test func skippedBirthDateIsNotConfirmed() async throws {
+    let c = await flow(Store())
+    #expect(c.next() && c.pickPrimaryGoal("bulk") && c.pickTraining("beginner") && c.next() && c.next())
+    #expect(c.draft.step == .sex)
+    c.useAverages()
+    #expect(c.next())
+    let row = try #require(c.profileRow())
+    #expect(row["dob"]?.stringValue == "2000-01-01" && row["dob_confirmed"]?.boolValue == false)
+    c.setDob(OnboardingDraft.defaultDob)
+    #expect(c.profileRow()?["dob_confirmed"]?.boolValue == true, "người sinh đúng 1/1/2000 tự chọn thì là thật")
   }
 
   /// Màn Về bạn khoá theo cổng số đo; số ngoài cận không qua.

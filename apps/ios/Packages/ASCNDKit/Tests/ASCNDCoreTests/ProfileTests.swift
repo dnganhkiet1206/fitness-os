@@ -115,6 +115,26 @@ struct ProfileModelTests {
     #expect(f.tdeeTargetKcal == plan.map { String($0.targetKcal) } && f.waterTargetMl == plan.map { String($0.waterMl) })
   }
 
+  /// Sửa thông tin cũng theo luật tuổi: không đổi được thành dưới 16, 16–17 không có mức ăn thiếu.
+  @Test func ageRulesApplyWhenEditing() {
+    let old = LocalDate("1996-01-02")!
+    let teen = LocalDate("2009-01-02")!
+    let child = LocalDate("2016-01-02")!
+    var f = ProfileForm()
+    #expect(!f.dobTooYoung(saved: nil, today: today), "để trống là hợp lệ")
+    f.dob = child.description
+    #expect(f.dobTooYoung(saved: old, today: today) && !f.dobTooYoung(saved: child, today: today))
+    f.dob = teen.description
+    #expect(!f.dobTooYoung(saved: old, today: today))
+    f.heightCm = "170"
+    f.weightKg = "70"
+    f.goal = "cut"
+    #expect(f.recalcTargets(today: today).isEmpty)
+    let cut = f.tdeeTargetKcal
+    f.goal = "maintain"
+    #expect(f.recalcTargets(today: today).isEmpty && f.tdeeTargetKcal == cut)
+  }
+
   @Test func dislikesAndAllergies() {
     #expect(FoodPreferences.parseDislikes(" okra, ,liver ,") == ["okra", "liver"])
     // `s.trim()` của JS: BOM / NBSP bỏ, NEL giữ (node: ["cà tím", "\u0085x"]).

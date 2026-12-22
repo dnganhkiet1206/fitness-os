@@ -494,7 +494,11 @@ public final class MascotShopBook {
       guard !closed else { return .busy }
       let f = MascotRoomController.failure(error)
       // Lỗi nào cũng đọc lại tủ đồ: máy có thể đang cũ (đã có, hết xu, mua chồng ở máy khác).
+      let hadIt = owned.contains(item.key)
       await load()
+      // Server đã trừ xu mà câu trả lời rớt giữa đường (22/12): món vừa hiện trong tủ là đã mua được.
+      // "Đã có từ trước" (mua ở máy khác) thì vẫn báo đúng như vậy.
+      if f != .alreadyOwned, !hadIt, owned.contains(item.key) { return .bought }
       return .failed(f)
     }
     await load()

@@ -688,7 +688,8 @@ struct AuthHeroBackdrop: View {
   let reduceMotion: Bool
 
   var body: some View {
-    TimelineView(.animation(paused: reduceMotion)) { tl in
+    // 30 khung / giây (22/12): dải sáng và bụi trôi rất chậm; vẽ theo nhịp màn hình (tới 120) chỉ tốn pin.
+    TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion)) { tl in
       let t = reduceMotion ? 0 : tl.date.timeIntervalSinceReferenceDate
       GeometryReader { geo in
         let w = geo.size.width, logo = min(w * 0.58, 250), cy = geo.size.height * 0.27

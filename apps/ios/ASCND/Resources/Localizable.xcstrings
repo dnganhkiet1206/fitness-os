@@ -3010,7 +3010,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿Qué quieres más?"
+            "value": "¿Qué es lo que más quieres?"
           }
         }
       }
@@ -3148,7 +3148,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Más fuerte"
+            "value": "Ser más fuerte"
           }
         }
       }
@@ -3263,7 +3263,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nuevo"
+            "value": "Principiante"
           }
         }
       }
@@ -3356,29 +3356,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Elige tus días de entrenamiento. Koa arma una sesión para cada uno."
-          }
-        }
-      }
-    },
-    "onb2.week.count %lld": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld sessions a week, with rest days in between"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld buổi mỗi tuần, có ngày nghỉ xen kẽ"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld sesiones por semana, con días de descanso"
           }
         }
       }
@@ -63458,7 +63435,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "ASCND los lee para que tu día se complete solo, sin escribir."
+            "value": "ASCND lee estos datos para que tu día se complete solo, sin escribir."
           }
         },
         "vi": {
@@ -69898,7 +69875,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Si ese día estoy ocupado…"
+            "value": "Si ese día no puedo…"
           }
         },
         "vi": {
@@ -98932,6 +98909,121 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ritmo"
+          }
+        }
+      }
+    },
+    "onboarding.dob.young %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ASCND is for people %lld and older, so you can't use it yet."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ASCND dành cho người từ %lld tuổi trở lên, nên bạn chưa dùng được lúc này."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ASCND es para personas de %lld años o más, así que aún no puedes usarla."
+          }
+        }
+      }
+    },
+    "ep.dob.young %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ASCND is for people %lld and older."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ASCND dành cho người từ %lld tuổi trở lên."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ASCND es para personas de %lld años o más."
+          }
+        }
+      }
+    },
+    "onb2.plan.minor %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You're under %lld, so Koa keeps you eating enough, with no calorie deficit."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bạn dưới %lld tuổi nên Koa giữ mức ăn đủ, không đặt mức ăn thiếu."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tienes menos de %lld años, así que Koa te mantiene comiendo lo suficiente, sin déficit de calorías."
+          }
+        }
+      }
+    },
+    "onb2.week.count %lld %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld sessions and %2$lld rest days a week"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld buổi và %2$lld ngày nghỉ mỗi tuần"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld sesiones y %2$lld días de descanso por semana"
+          }
+        }
+      }
+    },
+    "onb2.plan.averages": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Based on average measurements. Add yours in Personal Info for a better estimate."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang tính theo số đo trung bình. Nhập số của bạn trong Thông tin cá nhân để chính xác hơn."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calculado con medidas promedio. Añade las tuyas en Información personal para mayor precisión."
           }
         }
       }
