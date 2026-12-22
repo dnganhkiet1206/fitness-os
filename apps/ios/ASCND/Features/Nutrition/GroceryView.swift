@@ -94,7 +94,12 @@ struct GroceryView: View {
     guard Grocery.cleanName(draft) != nil else { return }
     let name = draft
     draft = ""
-    Task { report(await book.add(name, online: services.sync.online)) }
+    Task {
+      let outcome = await book.add(name, online: services.sync.online)
+      // Chưa thêm được (mất mạng, máy chủ hỏng): trả lại chữ vừa gõ, trừ khi đã gõ món khác (22/12).
+      if outcome != .done, draft.isEmpty { draft = name }
+      report(outcome)
+    }
   }
 
   // MARK: - Từ thực đơn
@@ -245,6 +250,7 @@ struct GroceryView: View {
     case .nothingWritten: message = String(localized: "grocery.nothingWritten")
     case .failed: message = String(localized: "async.error.generic")
     }
+    if let message { AccessibilityNotification.Announcement(message).post() }
   }
 }
 
