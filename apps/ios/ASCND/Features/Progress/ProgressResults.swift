@@ -248,16 +248,21 @@ struct ProgressResultCard: View {
         Capsule().fill(tint).frame(width: 5).padding(.vertical, 12)
           .accessibilityHidden(true)
         VStack(alignment: .leading, spacing: 5) {
-          ViewThatFits(in: .horizontal) {
-            HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.sm) {
-              titles(name: name, reason: reason)
-              Spacer(minLength: DS.Spacing.sm)
-              number(glance)
+          // Số đứng cùng dòng với tên, câu nhận xét có cả chiều ngang bên dưới: câu dài (tiếng Tây Ban Nha,
+          // iPhone nhỏ) không còn đẩy số xuống dưới và làm tên nhỏ lại, khác các hàng cạnh (22/12).
+          VStack(alignment: .leading, spacing: 1) {
+            ViewThatFits(in: .horizontal) {
+              HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.sm) {
+                title(name)
+                Spacer(minLength: DS.Spacing.sm)
+                number(glance)
+              }
+              VStack(alignment: .leading, spacing: 2) {
+                title(name)
+                number(glance)
+              }
             }
-            VStack(alignment: .leading, spacing: 2) {
-              titles(name: name, reason: reason)
-              number(glance)
-            }
+            reasonLine(reason)
           }
           ProgressBarThin(fraction: fraction, tint: tint)
             .accessibilityHidden(true)
@@ -281,20 +286,19 @@ struct ProgressResultCard: View {
     .accessibilityIdentifier("progress.result.\(result.group.rawValue)")
   }
 
-  private func titles(name: String, reason: String) -> some View {
-    VStack(alignment: .leading, spacing: 1) {
-      Text(verbatim: name)
-        .font(DS.TextStyle.headline)
-        .foregroundStyle(DS.Color.foreground.swiftUI)
-        .lineLimit(1)
-        .minimumScaleFactor(0.8)
-      Text(verbatim: reason)
-        .font(DS.TextStyle.caption)
-        .foregroundStyle((result.level == .attention && !loud) || result.isNewWeek
-          ? DS.Color.mutedForeground.swiftUI : ProgressStyle.tint(result.level))
-        .lineLimit(2)
-        .fixedSize(horizontal: false, vertical: true)
-    }
+  private func title(_ name: String) -> some View {
+    Text(verbatim: name)
+      .font(DS.TextStyle.headline)
+      .foregroundStyle(DS.Color.foreground.swiftUI)
+      .lineLimit(1)
+  }
+
+  private func reasonLine(_ reason: String) -> some View {
+    Text(verbatim: reason)
+      .font(DS.TextStyle.caption)
+      .foregroundStyle((result.level == .attention && !loud) || result.isNewWeek
+        ? DS.Color.mutedForeground.swiftUI : ProgressStyle.tint(result.level))
+      .fixedSize(horizontal: false, vertical: true)
   }
 
   private func number(_ glance: String) -> some View {
@@ -302,7 +306,7 @@ struct ProgressResultCard: View {
       .font(DS.TextStyle.footnote.weight(.semibold).monospacedDigit())
       .foregroundStyle(DS.Color.foreground.swiftUI)
       .lineLimit(1)
-      .minimumScaleFactor(0.7)
+      .fixedSize()
   }
 }
 
@@ -359,6 +363,7 @@ struct ProgressMissingCard: View {
           }
         }
         .padding(.horizontal, DS.Spacing.md)
+        .padding(.vertical, 10)
         .frame(minHeight: 60)
       }
     }

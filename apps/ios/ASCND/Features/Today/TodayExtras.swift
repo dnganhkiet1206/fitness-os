@@ -663,7 +663,7 @@ struct TodayExtras<Plan: View>: View {
   /// Lần đo mới nhất: nhịp tim (bpm), không có thì HRV (ms); chưa đo thì "—".
   private var biometricsValue: String {
     guard case .ready(let samples) = biometrics?.phase else { return "—" }
-    if let hr = samples.last(where: { $0.hr != nil })?.hr { return "\(Int(hr.rounded())) bpm" }
+    if let hr = samples.last(where: { $0.hr != nil })?.hr { return "\(Int(hr.rounded())) \(String(localized: "unit.bpm"))" }
     if let hrv = samples.last(where: { $0.hrvRmssd != nil })?.hrvRmssd { return "\(Int(hrv.rounded())) ms" }
     return "—"
   }

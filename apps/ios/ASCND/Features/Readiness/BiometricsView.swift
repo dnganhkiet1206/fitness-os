@@ -213,7 +213,7 @@ struct BiometricsView: View {
   /// Đơn vị — ký hiệu quốc tế giữ nguyên; nhịp thở không có ký hiệu nên dịch.
   static func unit(_ m: Biometrics.Metric) -> String {
     switch m {
-    case .hr: "bpm"
+    case .hr: String(localized: "unit.bpm")
     case .hrvSdnn, .hrv: "ms"
     case .spo2: "%"
     case .vo2max: "mL/kg/min"

@@ -798,10 +798,11 @@ public struct WorkoutView: View {
 
       // Một hàng chip (Kiệt 17/12: gộp cho gọn): nghỉ · RPE · + Set · ⋯ (khởi động, ghi chú,
       // drop set, FST-7, superset). Cái đang bật hiện thành nhãn ở dòng trên cùng.
-      metaRow {
+      metaRow { swap in
         restMenu(row)
         rpeMenu(row)
-        techniqueRow(row, group: key, exercises: exercises, editable: editable, setCount: group.rows.count)
+        techniqueRow(row, group: key, exercises: exercises, editable: editable, setCount: group.rows.count,
+          swap: swap)
       }
 
       Button {
@@ -848,7 +849,8 @@ public struct WorkoutView: View {
 
   /// "+ Set" và menu ⋯ của set đang mở: khởi động, ghi chú, drop set, FST-7, superset.
   @ViewBuilder private func techniqueRow(
-    _ row: PlannedSet, group: String, exercises: [WorkoutFocus.Exercise], editable: Bool, setCount: Int
+    _ row: PlannedSet, group: String, exercises: [WorkoutFocus.Exercise], editable: Bool, setCount: Int,
+    swap: Bool
   ) -> some View {
     let hasNote = !(controller.progress.note[row.key] ?? "").isEmpty
     let warm = controller.isWarmup(row.key)
@@ -872,7 +874,7 @@ public struct WorkoutView: View {
     // Thay bài (WRK-03): một chạm mở gợi ý, một chạm chọn — máy bận không
     // phải xoá + thêm từ đầu. Chỉ biểu tượng cho vừa hàng chip; chữ đầy đủ
     // ở menu ⋯ và VoiceOver.
-    if !isPreview, controller.canSwapExercise(group: group) {
+    if swap, !isPreview, controller.canSwapExercise(group: group) {
       Button {
         openSwap(group)
       } label: {
@@ -961,11 +963,14 @@ public struct WorkoutView: View {
   }
 
   private func chip(_ text: String, systemImage: String, on: Bool) -> some View {
-    Label(text, systemImage: systemImage)
+    HStack(spacing: 5) {
+      Image(systemName: systemImage)
+      Text(verbatim: text)
+    }
       .font(DS.TextStyle.footnote.weight(.semibold))
-      .lineLimit(1)
+      .fixedSize()
       .foregroundStyle(on ? WorkoutsHomeView.accent : DS.Color.foreground.swiftUI)
-      .padding(.horizontal, DS.Spacing.sm + 2)
+      .padding(.horizontal, DS.Spacing.sm)
       .frame(minHeight: 36)
       .background(on ? WorkoutsHomeView.accent.opacity(0.14) : DS.Color.secondary.swiftUI, in: Capsule())
       .frame(minHeight: 44)
@@ -1370,12 +1375,13 @@ public struct WorkoutView: View {
           onRemove: { i in Task { await controller.removeDrop(i, of: row.key) } })
       }
       // Như thẻ từng set (17/12): nghỉ · RPE · + Set · ⋯ (khởi động, ghi chú, drop set, FST-7, superset).
-      metaRow {
+      metaRow { swap in
         restMenu(row)
         rpeMenu(row)
         techniqueRow(
           row, group: group.key, exercises: WorkoutFocus.exercises(controller.rows, controller.progress),
-          editable: editable, setCount: group.rows.count)
+          editable: editable, setCount: group.rows.count,
+          swap: swap)
       }
       if !done {
         Button {
@@ -1694,17 +1700,18 @@ public struct WorkoutView: View {
         }
       }
     } label: {
-      Label(
-        "\(WorkoutDay.restSeconds(row, controller.progress))s",
-        systemImage: "timer"
-      )
+      HStack(spacing: 5) {
+        Image(systemName: "timer")
+        Text(verbatim: "\(WorkoutDay.restSeconds(row, controller.progress))s")
+      }
       .font(DS.TextStyle.footnote)
       .fixedSize()
-      .padding(.horizontal, DS.Spacing.sm)
-      .frame(minHeight: 44)
-      .background(DS.Color.secondary.swiftUI)
       .foregroundStyle(DS.Color.foreground.swiftUI)
-      .clipShape(Capsule())
+      .padding(.horizontal, DS.Spacing.sm)
+      .frame(minHeight: 36)
+      .background(DS.Color.secondary.swiftUI, in: Capsule())
+      .frame(minHeight: 44)
+      .contentShape(Rectangle())
     }
     .accessibilityLabel(Text(String(localized: "workout.rest")))
   }
@@ -1739,11 +1746,12 @@ public struct WorkoutView: View {
           .font(DS.TextStyle.footnote.monospacedDigit())
       }
       .fixedSize()
-      .padding(.horizontal, DS.Spacing.sm)
-      .frame(minHeight: 44)
-      .background(DS.Color.secondary.swiftUI)
       .foregroundStyle(DS.Color.foreground.swiftUI)
-      .clipShape(Capsule())
+      .padding(.horizontal, DS.Spacing.sm)
+      .frame(minHeight: 36)
+      .background(DS.Color.secondary.swiftUI, in: Capsule())
+      .frame(minHeight: 44)
+      .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
     .accessibilityLabel(Text(verbatim: "RPE \(rpeValue(row)), \(rpeSourceText(row))"))
@@ -1815,11 +1823,18 @@ public struct WorkoutView: View {
 
   /// Hàng nghỉ · RPE · khởi động: ngang ở cỡ chữ thường; xếp dọc ở cỡ trợ năng (KOA-T43 soát AX3 20/11:
   /// ép ngang thì nút "Khởi động" bị bóp còn một chữ cái mỗi dòng).
-  private func metaRow<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
-    let layout = typeSize.isAccessibilitySize
-      ? AnyLayout(VStackLayout(alignment: .leading, spacing: DS.Spacing.xs))
-      : AnyLayout(HStackLayout(spacing: DS.Spacing.sm))
-    return layout { content() }
+  ///
+  /// `content(true)` có nút Thay bài; hàng không đủ chỗ (iPhone nhỏ, "+ Serie") thì dùng `content(false)`:
+  /// nút ấy vẫn còn trong menu ⋯, còn chữ của "+ Set" không bị cắt thành "+ …" (22/12).
+  @ViewBuilder private func metaRow<Content: View>(@ViewBuilder _ content: (Bool) -> Content) -> some View {
+    if typeSize.isAccessibilitySize {
+      VStack(alignment: .leading, spacing: DS.Spacing.xs) { content(true) }
+    } else {
+      ViewThatFits(in: .horizontal) {
+        HStack(spacing: 6) { content(true) }
+        HStack(spacing: 6) { content(false) }
+      }
+    }
   }
 
   /// Bật / tắt set khởi động của set đang mở.

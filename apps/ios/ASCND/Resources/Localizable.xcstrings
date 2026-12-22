@@ -10832,7 +10832,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lista de entrenamientos"
+            "value": "Entrenamientos"
           }
         }
       }
@@ -12856,7 +12856,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Progreso del ejercicio"
+            "value": "Avance por ejercicio"
           }
         }
       }
@@ -18827,19 +18827,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "VO₂max (ml/kg/min) — estimate"
+            "value": "VO₂max (estimate)"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "VO₂max (ml/kg/min) — ước tính"
+            "value": "VO₂max (ước tính)"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "VO₂max (ml/kg/min) — estimado"
+            "value": "VO₂max (estimado)"
           }
         }
       }
@@ -24497,7 +24497,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Calibración de objetivos"
+            "value": "Ajuste de objetivos"
           }
         }
       }
@@ -45432,7 +45432,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carbohidratos"
+            "value": "Carbos"
           }
         }
       }
@@ -65580,7 +65580,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carbohidratos"
+            "value": "Carbos"
           }
         }
       }
@@ -80024,7 +80024,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mẫu buổi tập & lịch sử"
+            "value": "Mẫu buổi & lịch sử"
           }
         }
       }
@@ -100565,6 +100565,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "/ 1 sesión"
+          }
+        }
+      }
+    },
+    "tab.workouts.short": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Workouts"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tập luyện"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entreno"
+          }
+        }
+      }
+    },
+    "unit.bpm": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "bpm"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "bpm"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "lpm"
           }
         }
       }

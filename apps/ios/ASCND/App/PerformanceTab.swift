@@ -15,6 +15,9 @@ enum PerformancePage: String, Hashable, CaseIterable {
     }
   }
 
+  /// Tên ngắn cho nút đổi trang: "Entrenamientos" bị cắt "Entrena…" trên iPhone nhỏ (22/12).
+  var shortTitle: LocalizedStringResource { self == .workouts ? "tab.workouts.short" : title }
+
   var symbol: String {
     switch self {
     // Vẽ lại 03/12 (Kiệt: "vẽ lại icon cho đẹp hơn"): tạ đơn `dumbbell.fill` ở cỡ nhỏ thành "ıI-Iı"
@@ -441,7 +444,7 @@ struct PerformanceSwitcher: View {
   private func segmentLabel(_ p: PerformancePage, on: Bool) -> some View {
     HStack(spacing: 7) {
       Self.badge(p, on: on, reduceMotion: reduceMotion)
-      Text(p.title)
+      Text(p.shortTitle)
         .font(.subheadline.weight(on ? .semibold : .medium))
         .foregroundStyle(DS.Color.foreground.swiftUI.opacity(on ? 1 : 0.62))
         .lineLimit(1)
