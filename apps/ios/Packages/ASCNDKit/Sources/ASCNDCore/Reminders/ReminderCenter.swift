@@ -89,6 +89,11 @@ public protocol ReminderScheduler: Sendable {
 @MainActor @Observable
 public final class ReminderCenter {
   public static let prefsKey = "ascnd_reminders"
+  /// Fingerprint of the words the OS currently holds. The plan signature only covers times, so after
+  /// the app language changed, pending notifications kept their old language until a time moved.
+  ///
+  /// Dấu của CHỮ đang chờ ở hệ điều hành (22/12): đổi ngôn ngữ thì đặt lại dù không giờ nào đổi.
+  public static let textKey = "ascnd_reminder_text"
   public static let planKey = "ascnd_reminder_plan"
   public static let smartTimeKey = "ascnd_reminder_smart_time_v1"
   /// Sổ lời nhắc buổi tập của Koa đã bắn / đã mở (#800, `KoaNudge.Ledger`).
@@ -97,13 +102,12 @@ public final class ReminderCenter {
   /// không theo tài khoản.
   public static let askedAfterScheduleKey = "ascnd_reminder_asked_after_schedule"
   /// Khoá theo tài khoản (`USER_KEYS`).
-  public static let userKeys = [planKey, prefsKey, smartTimeKey, nudgeKey]
+  public static let userKeys = [planKey, textKey, prefsKey, smartTimeKey, nudgeKey]
 
   public private(set) var prefs: ReminderPrefs
   /// Đã được cấp quyền thông báo.
   public private(set) var permission = false
-  /// Chữ ở ngôn ngữ đang dùng. Đổi ngôn ngữ không đổi giờ nào, nên không đặt
-  /// lại lịch (như RN) — thông báo đang chờ giữ chữ cũ tới lần đặt kế.
+  /// Chữ ở ngôn ngữ đang dùng. Đổi ngôn ngữ thì lần `sync` kế đặt lại lịch với chữ mới (`textKey`).
   public var copy: ReminderCopy
   /// Điều hôm nay đã biết, lần đồng bộ gần nhất.
   public private(set) var context: ReminderContext = .unknown
@@ -256,7 +260,9 @@ public final class ReminderCenter {
     context = ctx
     guard permission else { return }
     let plan = currentPlan(ctx)
-    if store.string(forKey: Self.planKey) == ReminderPlan.signature(plan) { return }
+    if store.string(forKey: Self.planKey) == ReminderPlan.signature(plan),
+      store.string(forKey: Self.textKey) == Self.fingerprint(items(plan))
+    { return }
     await commit(plan)
   }
 
@@ -283,9 +289,12 @@ public final class ReminderCenter {
     store.set(text, forKey: Self.nudgeKey)
   }
 
-  /// Đặt kế hoạch, và CHỈ SAU ĐÓ ghi rằng nó đã được đặt.
-  private func commit(_ plan: [PlannedReminder]) async {
-    let items = plan.map { p in
+  static func fingerprint(_ items: [ScheduledReminder]) -> String {
+    String(Experiments.fnv1a64(items.map { "\($0.text.title)\n\($0.text.body)" }.joined(separator: "\n")), radix: 16)
+  }
+
+  private func items(_ plan: [PlannedReminder]) -> [ScheduledReminder] {
+    plan.map { p in
       let shared = copy[p.key] ?? ReminderText(title: "", body: "")
       // Koa (đợt 2B): giờ quen → câu "mọi hôm"; `{n}` = số ngày chuỗi.
       let n = String(context.streak)
@@ -296,10 +305,16 @@ public final class ReminderCenter {
         ? ReminderText(title: p.title ?? base.title, body: p.body ?? base.body) : base
       return ScheduledReminder(key: p.key, at: p.at, text: text)
     }
+  }
+
+  /// Đặt kế hoạch, và CHỈ SAU ĐÓ ghi rằng nó đã được đặt.
+  private func commit(_ plan: [PlannedReminder]) async {
+    let items = self.items(plan)
     guard let outcome = await serialised({ [scheduler] in await scheduler.replaceAll(items) }) else { return }
     // Đặt hụt không phải kế hoạch: để chữ ký cũ, lần sau thử lại.
     guard outcome.supported, outcome.scheduled == outcome.requested else { return }
     store.set(ReminderPlan.signature(plan), forKey: Self.planKey)
+    store.set(Self.fingerprint(items), forKey: Self.textKey)
     var ledger = nudge
     ledger.record(plan.filter { $0.key == .koaTraining }.map(\.at))
     saveNudge(ledger)

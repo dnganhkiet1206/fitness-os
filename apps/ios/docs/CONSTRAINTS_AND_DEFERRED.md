@@ -1667,6 +1667,7 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
   - **Sửa món trong khay ghi bữa:** số gõ vào áp ngay; trước đây sửa kcal rồi bấm thẳng "Lưu bữa" (chưa bấm "Xong") thì số sửa mất mà không báo. Đã xem trên simulator (393 → 520,5). Còn số ngoài dải thì nút Lưu khoá. **NOT RUN:** bấm Huỷ khi "Lưu vào Thực phẩm của tôi" đang chờ mạng.
   - **Tổng kết tuần:** cột giấc ngủ ghi "7h24" thay "7,4h", nhãn mục tiêu nằm trên vạch (trước đè lên cột), đường sẵn sàng có tên ngày. **NOT RUN:** đường sẵn sàng có dữ liệu trên màn.
   - **Bước chân từ iPhone (không dùng Apple Health):** ngày đã qua được bù đủ từ bộ nhớ 7 ngày của cảm biến, mỗi ngày một lần, chỉ tăng không giảm. Trước đây ngày chỉ mở app buổi sáng thì số bước dừng luôn ở buổi sáng. Có test tự động. **NOT RUN:** iPhone thật (simulator không có cảm biến bước).
+  - **Đổi ngôn ngữ thì thông báo đổi theo:** trước đây các lời nhắc đã đặt trước giữ chữ của ngôn ngữ cũ tới khi có giờ nào thay đổi. Có test tự động. **NOT RUN:** thông báo thật trên iPhone.
   - **Cỡ chữ lớn:** hàng drop set, nhãn cơ phụ và thẻ "Bài tương tự" không còn tràn hay bị cắt.
   - **Số hiển thị:** chi tiết buổi đánh số set theo từng bài, khởi động là ngọn lửa; bài tay không không còn "nặng nhất 0 kg". Mục tiêu ngủ lẻ ghi đủ phút ("7h30", trước bị làm tròn thành "8h"). Sinh trắc dùng dấu thập phân theo ngôn ngữ. Các câu đếm tiếng Anh và Tây Ban Nha không còn "1 exercises".
   - **Giờ:** viết theo thói quen của máy (10:30 PM ở bản tiếng Anh), theo giờ 24 khi iPhone đặt giờ 24.
