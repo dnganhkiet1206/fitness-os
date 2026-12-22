@@ -214,22 +214,22 @@ public struct SupabaseRemoteWriter: RemoteWriter {
   /// RN behavior: `upsert(…, { onConflict: 'id', ignoreDuplicates: true })` — với
   ///   id của hàng cần sửa, hàng ấy ĐÃ có nên bị bỏ qua: lần sửa lúc mất mạng mất.
   /// Native behavior: ghi đè. Vẫn idempotent — phát lại là cùng nội dung vào
-  ///   cùng id. Đọc hỏng: ghi như hàng mới (như RN).
+  ///   cùng id. Đọc hỏng thì ném, bản ghi ở lại hàng đợi gửi lại sau (22/12): trước đây ghi như hàng
+  ///   mới (như RN) nên mạng chập chờn đẻ ra hai hàng cho một đêm.
   private func sendSleep(_ entry: OutboxEntry) async throws {
     guard case .object(var row) = entry.payload,
       let wake = row["waketime"]?.stringValue.flatMap({ EpochMillis(iso8601: $0) })
     else { return }
     let r = DailyLog.dayRange(LocalDate(wake, in: .current), in: .current)
-    let found: [JSONValue]? = try? await client.table("sleep_logs")
+    let found: [JSONValue] = try await client.table("sleep_logs")
       .select("id, bedtime, waketime")
       .eq("user_id", value: entry.userId)
       .gte("waketime", value: r.start)
       .lt("waketime", value: r.end)
       .execute()
       .value
-    if let found,
-      let id = SleepLog.replaceId(
-        bed: row["bedtime"]?.stringValue ?? "", wake: row["waketime"]?.stringValue ?? "", rows: found)
+    if let id = SleepLog.replaceId(
+      bed: row["bedtime"]?.stringValue ?? "", wake: row["waketime"]?.stringValue ?? "", rows: found)
     {
       row["id"] = .string(id)
     }
@@ -238,13 +238,14 @@ public struct SupabaseRemoteWriter: RemoteWriter {
 
   /// `case 'biometrics'`: hàng `manual` mới nhất trong ngày địa phương của bộ
   /// số thì upsert vào id ấy, không thì vào id cố định của lần chạm. GHI ĐÈ
-  /// (RN `ignoreDuplicates: true` làm lần nhập lại trong ngày không đổi gì).
+  /// (RN `ignoreDuplicates: true` làm lần nhập lại trong ngày không đổi gì). Đọc hỏng thì ném để gửi
+  /// lại sau: ghi hàng mới lúc ấy là một hàng thiếu ô che mất hàng đủ ô ghi trước đó.
   private func sendBiometrics(_ entry: OutboxEntry) async throws {
     guard case .object(var row) = entry.payload,
       let at = row["date_time"]?.stringValue.flatMap({ EpochMillis(iso8601: $0) })
     else { return }
     let r = DailyLog.dayRange(LocalDate(at, in: .current), in: .current)
-    let found: [JSONValue]? = try? await client.table("biometric_samples")
+    let found: [JSONValue] = try await client.table("biometric_samples")
       .select("id")
       .eq("user_id", value: entry.userId)
       .eq("source", value: "manual")
@@ -254,7 +255,7 @@ public struct SupabaseRemoteWriter: RemoteWriter {
       .limit(1)
       .execute()
       .value
-    if let id = found?.first?["id"]?.stringValue {
+    if let id = found.first?["id"]?.stringValue {
       // Bản ghi lúc mất mạng chỉ mang thứ vừa gõ: ô trống không được xoá số đã có.
       row = BiometricLog.omittingBlanks(row)
       row["id"] = .string(id)
