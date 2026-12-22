@@ -101,9 +101,7 @@ struct KoaPauseSheet: View {
   }
 
   private var returnDay: String {
-    let d = KoaPause(from: today, days: days).returnDay
-    let date = Calendar.current.date(from: DateComponents(year: d.year, month: d.month, day: d.day)) ?? .now
-    return date.formatted(.dateTime.weekday(.wide).day().month(.abbreviated).locale(locale))
+    KoaPause(from: today, days: days).returnDay.calendarDate.formatted(.dateTime.weekday(.wide).day().month(.abbreviated).locale(locale))
   }
 }
 

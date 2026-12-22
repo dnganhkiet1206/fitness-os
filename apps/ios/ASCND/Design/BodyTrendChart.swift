@@ -70,9 +70,9 @@ struct BodyTrendChart: View {
         !Calendar.current.isDate(first, inSameDayAs: last)
       {
         HStack {
-          Text(first, format: .dateTime.day().month(.abbreviated).locale(.app))
+          Text(verbatim: LocalDate(calendarDate: first)?.dayMonth() ?? "")
           Spacer()
-          Text(last, format: .dateTime.day().month(.abbreviated).locale(.app))
+          Text(verbatim: LocalDate(calendarDate: last)?.dayMonth() ?? "")
         }
         .font(DS.TextStyle.caption)
         .foregroundStyle(DS.Color.mutedForeground.swiftUI)

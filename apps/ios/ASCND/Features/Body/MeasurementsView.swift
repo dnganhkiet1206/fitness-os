@@ -92,7 +92,7 @@ struct MeasurementsView: View {
   /// Mới đo một lần: chỉ có ngày, chưa có gì để so.
   @ViewBuilder private func first(_ s: Measurements.Series) -> some View {
     if let d = s.points.first?.date {
-      Text(verbatim: d.calendarDate.formatted(.dateTime.day().month(.abbreviated).locale(.app)))
+      Text(verbatim: d.dayMonth())
         .font(DS.TextStyle.caption)
         .foregroundStyle(DS.Color.mutedForeground.swiftUI)
     }
@@ -113,7 +113,7 @@ struct MeasurementsView: View {
       }
     // Nói rõ so với lúc nào: "−12 cm" trơ trọi không cho biết là từ lần đo nào (29/10).
     let since = s.points.first?.date.map {
-      String(localized: "measure.since \($0.calendarDate.formatted(.dateTime.day().month(.abbreviated).locale(.app)))")
+      String(localized: "measure.since \($0.dayMonth())")
     }
     return VStack(alignment: .trailing, spacing: 2) {
       HStack(spacing: 4) {

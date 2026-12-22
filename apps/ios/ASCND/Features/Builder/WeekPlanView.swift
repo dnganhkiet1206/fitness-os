@@ -575,7 +575,7 @@ struct WeekPlanView: View {
   }
 
   static func date(_ d: LocalDate) -> Date {
-    Calendar.current.date(from: DateComponents(year: d.year, month: d.month, day: d.day, hour: 12)) ?? Date()
+    d.calendarDate.addingTimeInterval(12 * 3600)
   }
 
   static func state(_ s: DayStatus) -> WeekDayState {
