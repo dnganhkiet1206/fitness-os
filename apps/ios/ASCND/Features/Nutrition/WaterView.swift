@@ -632,6 +632,7 @@ struct WaterManualSheet: View {
           TextField(text: $text, prompt: Text(verbatim: "0")) {
             Text(String(localized: "water.custom.title"))
           }
+          .accessibilityLabel(Text(String(localized: "water.custom.title")))
           .keyboardType(.decimalPad)
           .font(.system(size: 44, weight: .bold, design: .rounded).monospacedDigit())
           .multilineTextAlignment(.center)

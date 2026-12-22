@@ -57794,19 +57794,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Swipe left on an item to delete it."
+            "value": "Swipe left on an item to edit or delete it."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vuốt sang trái trên một mục để xoá."
+            "value": "Vuốt sang trái trên một mục để sửa hoặc xoá."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Desliza a la izquierda sobre un elemento para borrarlo."
+            "value": "Desliza a la izquierda sobre un elemento para editarlo o borrarlo."
           }
         }
       }
@@ -100197,6 +100197,75 @@
           "stringUnit": {
             "state": "translated",
             "value": "Editar este pesaje"
+          }
+        }
+      }
+    },
+    "supplements.edit": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sửa"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Editar"
+          }
+        }
+      }
+    },
+    "supplements.edit.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit Supplement"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sửa thực phẩm bổ sung"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Editar suplemento"
+          }
+        }
+      }
+    },
+    "supplements.a11y.edit %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sửa %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Editar %@"
           }
         }
       }

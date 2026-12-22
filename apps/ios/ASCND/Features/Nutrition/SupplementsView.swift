@@ -66,6 +66,8 @@ struct SupplementsView: View {
   @State private var dose = ""
   @State private var timing = Supplements.defaultTiming
   @State private var pendingDelete: Supplement?
+  /// Mục đang sửa; `nil` là đang thêm mới.
+  @State private var editing: Supplement?
   @State private var message: String?
   /// Lưu hỏng trong sheet Thêm: nói ngay trong sheet. Hộp báo của màn nằm dưới sheet nên không hiện (22/12).
   @State private var addError: String?
@@ -97,7 +99,7 @@ struct SupplementsView: View {
         }
       }
       .refreshable { await book.refresh() }
-      .sheet(isPresented: $adding, onDismiss: { addError = nil }) { addSheet }
+      .sheet(isPresented: $adding, onDismiss: closed) { addSheet }
       .onChange(of: services.stateWriter.notice) { _, notice in
         switch notice {
         case .gone: message = String(localized: "state.gone")
@@ -236,6 +238,7 @@ struct SupplementsView: View {
       .accessibilityAction(named: Text(String(localized: "supplements.a11y.delete \(item.name)"))) {
         pendingDelete = item
       }
+      .accessibilityAction(named: Text(String(localized: "supplements.a11y.edit \(item.name)"))) { edit(item) }
     }
     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
       Button(role: .destructive) {
@@ -245,8 +248,15 @@ struct SupplementsView: View {
       }
       .disabled(book.deleting)
       .tint(DS.Color.destructive.swiftUI)  // iOS 26: không đặt thì nút vuốt theo màu nhấn chung (xám)
+      Button { edit(item) } label: {
+        Label(String(localized: "supplements.edit"), systemImage: "pencil")
+      }
+      .tint(DS.Color.metricSteel.swiftUI)
     }
     .contextMenu {
+      Button { edit(item) } label: {
+        Label(String(localized: "supplements.edit"), systemImage: "pencil")
+      }
       Button(role: .destructive) {
         pendingDelete = item
       } label: {
@@ -255,7 +265,35 @@ struct SupplementsView: View {
     }
   }
 
-  // MARK: - Thêm
+  // MARK: - Thêm / sửa
+
+  private func edit(_ item: Supplement) {
+    editing = item
+    name = item.name
+    dose = item.doseText ?? ""
+    timing = item.timing ?? Supplements.defaultTiming
+    adding = true
+  }
+
+  /// Sheet đã đóng: chữ của lần sửa không được lẫn vào lần thêm sau (chữ đang thêm dở thì giữ).
+  private func closed() {
+    addError = nil
+    if editing != nil { clear() }
+  }
+
+  private func clear() {
+    editing = nil
+    name = ""
+    dose = ""
+    timing = Supplements.defaultTiming
+  }
+
+  /// Đang sửa và đã đổi gì đó. Thêm mới thì chữ được giữ khi đóng, không cần hỏi.
+  private var editDirty: Bool {
+    guard let editing else { return false }
+    return name != editing.name || dose != (editing.doseText ?? "")
+      || timing != (editing.timing ?? Supplements.defaultTiming)
+  }
 
   /// Sheet thêm (mock 14/12): tên + liều là hàng iOS trong một thẻ; thời điểm là nút chọn
   /// (màu bữa — màu của Dinh dưỡng, như dấu đã uống); Lưu ở cuối, tắt khi tên rỗng.
@@ -306,25 +344,33 @@ struct SupplementsView: View {
         .padding(DS.Spacing.md)
       }
       .ascndPage()
-      .navigationTitle(String(localized: "supplements.add.title"))
+      .navigationTitle(String(localized: editing == nil ? "supplements.add.title" : "supplements.edit.title"))
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
-          Button(String(localized: "common.cancel")) { adding = false }
+          Button(String(localized: "common.cancel")) { UnsavedInput.close(dirty: editDirty) { adding = false } }
         }
       }
     }
+    .keepsUnsaved(editDirty)
     .presentationDetents([.medium, .large])
   }
 
   private func submit() async {
     addError = nil
-    switch await book.add(name: name, dose: dose, timing: timing, online: services.sync.online) {
+    let online = services.sync.online
+    let outcome =
+      if let editing {
+        await book.edit(id: editing.id, name: name, dose: dose, timing: timing, online: online)
+      } else {
+        await book.add(name: name, dose: dose, timing: timing, online: online)
+      }
+    switch outcome {
     case .added:
       adding = false
-      name = ""
-      dose = ""
-      timing = Supplements.defaultTiming
+      clear()
+    case .gone:
+      refuse(String(localized: "state.gone"))
     case .emptyName:
       break
     case .onlineOnly:

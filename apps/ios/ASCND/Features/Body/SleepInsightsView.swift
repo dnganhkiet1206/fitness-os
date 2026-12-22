@@ -287,7 +287,10 @@ struct SleepInsightsView: View {
     .frame(height: 150)
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(Text("sleep.last7"))
-    .accessibilityValue(Text(verbatim: nights.map { SleepInsights.duration($0.minutes) }.joined(separator: ", ")))
+    .accessibilityValue(Text(verbatim: nights.map { n in
+      let day = (weekday[n.id] ?? nil).map { $0.formatted(.dateTime.weekday(.wide).locale(.app)) + " " } ?? ""
+      return day + SleepInsights.duration(n.minutes)
+    }.joined(separator: ", ")))
   }
 
   // MARK: - Nhận xét

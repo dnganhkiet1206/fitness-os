@@ -41,6 +41,17 @@ public struct SupabaseSupplementSource: SupplementSource {
     try await client.table("supplements").insert(row).execute()
   }
 
+  /// Edits one item of its owner; returns the number of rows written.
+  public func update(id: String, userId: String, _ patch: JSONValue) async throws -> Int {
+    let rows: [JSONValue] = try await client.table("supplements")
+      .update(patch)
+      .eq("id", value: id)
+      .eq("user_id", value: userId)
+      .select("id")
+      .execute().value
+    return rows.count
+  }
+
   /// `useDeleteSupplement` + `confirmWrite`: đếm hàng đã xoá.
   public func delete(id: String, userId: String) async throws -> Int {
     let gone: [JSONValue] = try await client.table("supplements")

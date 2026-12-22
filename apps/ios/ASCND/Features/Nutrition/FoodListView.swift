@@ -388,6 +388,7 @@ struct FoodEditorView: View {
       HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.sm) {
         HStack(alignment: .firstTextBaseline, spacing: 4) {
           TextField(text: digits($form.kcal), prompt: Text(verbatim: "0")) { Text(String(localized: "foods.calories")) }
+            .accessibilityLabel(Text(String(localized: "foods.calories")))
             .keyboardType(.numberPad)
             .font(DS.TextStyle.number(34, .largeTitle).weight(.bold).monospacedDigit())
             .foregroundStyle(out(form.kcal, MealLog.kcalBounds) ? DS.Color.destructive.swiftUI : DS.Color.foreground.swiftUI)
@@ -441,6 +442,7 @@ struct FoodEditorView: View {
       .accessibilityHidden(true)
       HStack(alignment: .firstTextBaseline, spacing: 3) {
         TextField(text: digits(text), prompt: Text(verbatim: "0")) { Text(verbatim: m.label) }
+          .accessibilityLabel(Text(verbatim: m.label))
           .keyboardType(.numberPad)
           .font(DS.TextStyle.title2.monospacedDigit())
           .foregroundStyle(bad ? DS.Color.destructive.swiftUI : DS.Color.foreground.swiftUI)

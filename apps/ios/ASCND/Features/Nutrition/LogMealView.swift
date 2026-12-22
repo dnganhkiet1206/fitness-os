@@ -1079,7 +1079,8 @@ struct LogMealView: View {
           TextField(text: $cName, prompt: Text(String(localized: "logMeal.custom.namePlaceholder")), axis: .vertical) {
             Text(String(localized: "logMeal.custom.name"))
           }
-            .autocorrectionDisabled()
+          .accessibilityLabel(Text(String(localized: "logMeal.custom.name")))
+          .autocorrectionDisabled()
           .lineLimit(1...3)
           // Gõ lại mô tả thì lời "cần miêu tả kỹ hơn" / lỗi cũ không còn đúng nữa.
           .onChange(of: cName) {
@@ -1153,8 +1154,10 @@ struct LogMealView: View {
     let bad = MealLog.field(text.wrappedValue, bounds) == .bad
     return HStack {
       Text(verbatim: label)
+        .accessibilityHidden(true)
       Spacer()
       TextField(text: Self.decimal(text), prompt: Text(verbatim: "0")) { Text(verbatim: label) }
+        .accessibilityLabel(Text(verbatim: label))
         .keyboardType(.decimalPad)
         .multilineTextAlignment(.trailing)
         .foregroundStyle(bad ? DS.Color.destructive.swiftUI : DS.Color.foreground.swiftUI)
@@ -1173,6 +1176,7 @@ struct LogMealView: View {
         .foregroundStyle(DS.Color.mutedForeground.swiftUI)
         .accessibilityHidden(true)
       TextField(text: Self.decimal(text), prompt: Text(verbatim: "0")) { Text(verbatim: label) }
+        .accessibilityLabel(Text(verbatim: label))
         .keyboardType(.decimalPad)
         .padding(DS.Spacing.sm)
         .frame(minHeight: 44)
