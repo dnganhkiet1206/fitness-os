@@ -1942,14 +1942,13 @@ final class AppServices {
   var accountDeleter: (any AccountDeleter)? { backend.map { SupabaseAccountDeleter(backend: $0) } }
 
   /// Tài khoản có gói trả phí (plus / max) — đọc `current_tier()` (server ghi,
-  /// máy chỉ đọc). Lỗi / chưa cấu hình → `false`. Bản Debug: `ASCND_FAKE_TIER=plus`
+  /// máy chỉ đọc). Cùng luật mất mạng với `currentTier()`. Bản Debug: `ASCND_FAKE_TIER=plus`
   /// để thử giao diện gói trả phí khi chưa bán gói nào.
   func isPaid() async -> Bool {
     #if DEBUG
       if let fake = ProcessInfo.processInfo.environment["ASCND_FAKE_TIER"] { return fake != "free" }
     #endif
-    guard let backend, let tier = try? await SupabaseTier(backend: backend).current() else { return false }
-    return tier == "plus" || tier == "max"
+    return await currentTier() != .free
   }
 
   /// Gói hiện tại qua `current_tier()` — cùng nguồn với `isPaid()`, nhưng trả
@@ -1971,8 +1970,10 @@ final class AppServices {
     #endif
     if let backend, let raw = try? await SupabaseTier(backend: backend).current() {
       tier = PurchaseTier(serverValue: raw) ?? .free
+      if let userId, session.session?.userId == userId { PlanAccess.shared.remember(tier, userId: userId) }
     } else {
-      tier = .free
+      // Mất mạng không phải mất gói: giữ câu trả lời gần nhất của server, tối đa một tuần.
+      tier = PlanAccess.shared.remembered(userId: userId)
     }
     // Gương khoá tính năng đi theo gói server vừa đọc (Phase 0-D): mua /
     // khôi phục xong, coordinator đọc lại tier qua đây nên khoá mở ngay.

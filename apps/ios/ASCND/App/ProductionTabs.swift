@@ -178,6 +178,7 @@ struct WorkoutsTab: View {
         restTimer: rest.timer,
         onAdjustRest: { rest.adjust(by: $0) },
         onSkipRest: { rest.handle(.cancel) },
+        onRestTarget: { rest.retarget($0) },
         onSetRestPaused: { rest.setPaused($0) },
         onSettleRest: { rest.settle() },
         restRecordNote: rest.recordNote,

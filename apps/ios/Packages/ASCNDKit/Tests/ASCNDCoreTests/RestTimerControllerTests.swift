@@ -74,6 +74,21 @@ struct RestTimerControllerTests {
     #expect(driver.calls.count == 1)
   }
 
+  /// Swapping the next exercise mid-rest reaches the lock screen; the clock does not move (22/12).
+  @Test func retargetFollowsThePlanWithoutMovingTheClock() async {
+    let driver = FakeDriver()
+    let c = RestTimerController(driver: driver, clock: TestClock(0))
+    c.retarget(squat)
+    #expect(c.target == nil)
+    c.handle(.start(seconds: 90), target: squat)
+    let before = c.timer
+    let press = RestTarget(exerciseName: "Leg Press", setNumber: 1, totalSets: 3)
+    c.retarget(press)
+    await c.flush()
+    #expect(c.timer == before)
+    #expect(driver.showing?.target == press)
+  }
+
   /// #213 (2): ±15 bấm khi `start` còn đang bay KHÔNG bị nuốt — Island kết
   /// thúc ở đúng trạng thái mới nhất.
   @Test func adjustDuringSlowStartLandsOnIsland() async throws {

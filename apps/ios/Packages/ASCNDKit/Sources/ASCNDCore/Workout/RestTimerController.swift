@@ -189,6 +189,17 @@ public final class RestTimerController {
     scheduleSync()
   }
 
+  /// The set after this rest changed while resting (swapped exercise, added set): the Live Activity and
+  /// the rest-over alert follow it. The clock itself is untouched.
+  ///
+  /// Set kế đổi giữa quãng nghỉ; đồng hồ giữ nguyên.
+  public func retarget(_ next: RestTarget?) {
+    guard timer != nil, target != next else { return }
+    target = next
+    persist(timer, target)
+    scheduleSync()
+  }
+
   /// ±15 — từ nút trong app HAY từ Island; cùng một đường.
   public func adjust(by delta: Int) {
     handle(.adjust(delta: delta))

@@ -110,3 +110,20 @@ struct TierPlanTests {
     #expect(TierPlan.yearlySaving(.max) == 34)
   }
 }
+
+struct RememberedTierTests {
+  private let day: Int64 = 86_400_000
+  private let last = RememberedTier(userId: "a", tier: .plus, readAt: EpochMillis(0))
+
+  @Test func aLostConnectionKeepsThePlanForAWeek() {
+    #expect(RememberedTier.fallback(last, userId: "a", now: EpochMillis(7 * day)) == .plus)
+    #expect(RememberedTier.fallback(last, userId: "a", now: EpochMillis(7 * day + 1)) == .free)
+  }
+
+  @Test func neverForAnotherAccountAnEarlierClockOrNoAnswer() {
+    #expect(RememberedTier.fallback(last, userId: "b", now: EpochMillis(day)) == .free)
+    #expect(RememberedTier.fallback(last, userId: nil, now: EpochMillis(day)) == .free)
+    #expect(RememberedTier.fallback(last, userId: "a", now: EpochMillis(-1)) == .free)
+    #expect(RememberedTier.fallback(nil, userId: "a", now: EpochMillis(day)) == .free)
+  }
+}

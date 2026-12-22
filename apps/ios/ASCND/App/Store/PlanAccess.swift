@@ -8,7 +8,8 @@ import Observation
 /// and denies past the plan limit no matter what this mirror says. This type
 /// only decides what the UI shows before the call:
 /// - the tier is the one `AppServices` read from `current_tier()` — never
-///   inferred from a StoreKit transaction, and unknown/unreadable is free;
+///   inferred from a StoreKit transaction; unreadable falls back to this
+///   account's last server answer for a week (`RememberedTier`), then free;
 /// - the lock is on only once the store is configured (a way to buy exists)
 ///   or a Debug tier is forced; see `TierPlan.enforcedWhenStoreConfigured`;
 /// - sign-out / account switch clears the tally and the tier, so the next
@@ -25,6 +26,7 @@ final class PlanAccess {
   private let defaults: UserDefaults
   private static let usesKey = "plan.aiUses"
   private static let forcedKey = "lab.forcedTier"
+  private static let lastKey = "plan.lastTier"
 
   /// Ngày đã dùng một lượt AI có khoá (chụp món / đo mỡ).
   private(set) var uses: [LocalDate]
@@ -68,6 +70,18 @@ final class PlanAccess {
     self.storeConfigured = storeConfigured
   }
 
+  /// Server vừa trả lời: nhớ lại cho lúc mất mạng.
+  func remember(_ tier: PurchaseTier, userId: String) {
+    let last = RememberedTier(userId: userId, tier: tier, readAt: EpochMillis(Date()))
+    defaults.set(try? JSONEncoder().encode(last), forKey: Self.lastKey)
+  }
+
+  /// Gói dùng khi không đọc được server.
+  func remembered(userId: String?) -> PurchaseTier {
+    let last = defaults.data(forKey: Self.lastKey).flatMap { try? JSONDecoder().decode(RememberedTier.self, from: $0) }
+    return RememberedTier.fallback(last, userId: userId, now: EpochMillis(Date()))
+  }
+
   /// Đăng xuất / đổi tài khoản: lượt đã dùng, gói server và gói giả của người
   /// vừa rời đi không sang người sau.
   func clearUserScoped() {
@@ -77,6 +91,7 @@ final class PlanAccess {
     forcedTier = nil
     defaults.removeObject(forKey: Self.usesKey)
     defaults.removeObject(forKey: Self.forcedKey)
+    defaults.removeObject(forKey: Self.lastKey)
   }
 
   func access(_ feature: PremiumFeature) -> TierPlan.Access {
