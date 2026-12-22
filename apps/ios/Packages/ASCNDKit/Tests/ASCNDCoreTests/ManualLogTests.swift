@@ -286,6 +286,22 @@ struct ManualLogTests {
 
   /// Đã ghi rồi mở lại: form MỚI (buổi thứ hai trong ngày là có thật), buổi
   /// cũ không bao giờ bị ghi đè hay ghi lại.
+  /// "Làm lại": nháp rỗng cả trên máy, và gợi ý kế hoạch hiện lại.
+  @Test func clearDraftStartsOverAndStaysCleared() async throws {
+    let h = Harness()
+    await h.flow.start()
+    let log = await h.open()
+    #expect(!log.hasInput)
+    #expect(await log.usePlan())
+    await log.setRpe(10)
+    #expect(log.hasInput)
+    #expect(await log.clearDraft())
+    #expect(!log.hasInput && log.rows.count == 1 && log.rpe == ManualLogController.defaultRpe && !log.rpeTouched)
+    #expect(log.planOffer?.name == "Push")
+    let again = await h.open()
+    #expect(!again.hasInput)
+  }
+
   @Test func reopenAfterSaveStartsANewSession() async throws {
     let h = Harness()
     let log = await h.open()

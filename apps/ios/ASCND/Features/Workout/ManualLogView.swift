@@ -56,8 +56,27 @@ struct ManualLogView: View {
       .ascndPage()
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
+        // "Đóng", không phải "Huỷ" (22/12): nháp được giữ, mở lại là còn. Muốn bỏ thì "Làm lại".
         ToolbarItem(placement: .cancellationAction) {
-          Button(String(localized: "common.cancel")) { dismiss() }
+          Button(String(localized: "common.close")) { dismiss() }
+        }
+        if let log, log.hasInput {
+          ToolbarItem(placement: .primaryAction) {
+            Button(String(localized: "manualLog.clear")) {
+              ConfirmAlert.present(
+                title: String(localized: "manualLog.clear.title"), message: String(localized: "manualLog.clear.body"),
+                confirm: String(localized: "manualLog.clear"), cancel: String(localized: "common.cancel")
+              ) {
+                Task {
+                  focusedName = nil
+                  buffer = [:]
+                  failure = nil
+                  await log.clearDraft()
+                }
+              }
+            }
+            .disabled(saving)
+          }
         }
       }
     }
@@ -414,7 +433,7 @@ struct ManualLogView: View {
           .font(DS.TextStyle.footnote)
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
         Spacer()
-        Text(String(localized: log.rpeTouched ? "rpe.source.self_reported" : "rpe.source.planned"))
+        Text(String(localized: log.rpeTouched ? "rpe.source.self_reported" : log.planUsed ? "rpe.source.planned" : "rpe.source.default"))
           .font(DS.TextStyle.caption)
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
       }

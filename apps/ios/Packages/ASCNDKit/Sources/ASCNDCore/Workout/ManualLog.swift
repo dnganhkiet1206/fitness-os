@@ -234,6 +234,31 @@ public final class ManualLogController {
     slot += 1
   }
 
+  /// Whether the form holds anything the user typed or filled from the plan.
+  ///
+  /// Form có thứ gì đáng giữ không (tên, bài, tạ, reps, hay đã dùng kế hoạch).
+  public var hasInput: Bool {
+    planUsed || !name.isEmpty || rows.count > 1
+      || rows.contains { !$0.exerciseName.isEmpty || !$0.weight.isEmpty || !$0.reps.isEmpty }
+  }
+
+  /// Empties the draft in place, on disk too, so the next open starts blank. A session already saved is untouched.
+  ///
+  /// "Làm lại" (22/12): đóng màn vẫn giữ nháp, nên phải có một lối để bỏ nháp — trước đây lỡ chạm "Dùng" là phải
+  /// xoá từng bài.
+  @discardableResult
+  public func clearDraft() async -> Bool {
+    guard editable else { return false }
+    name = ""
+    rpe = Self.defaultRpe
+    rpeTouched = false
+    rows = [ManualSetRow(id: makeId(), group: makeId())]
+    planUsed = false
+    templateId = nil
+    pendingId = nil
+    return await persist()
+  }
+
   private func restore(_ d: ManualDraft) {
     name = d.name
     rpe = Self.rpeValues.contains(d.rpe) ? d.rpe : Self.defaultRpe
