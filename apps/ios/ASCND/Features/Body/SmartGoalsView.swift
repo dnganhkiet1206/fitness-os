@@ -157,6 +157,8 @@ struct SmartGoalsView: View {
       }
     case .eatToTarget(let avg, let target, let days):
       eatFirst(avg: avg, target: target, days: days)
+    case .logsDisagree(let avg, let target, let atTarget):
+      logsDisagree(avg: avg, target: target, atTarget: atTarget, unit: s.unit)
     case .needIntake(let days):
       note("smartgoals.needIntake \(days.formatted(.number.locale(.app)))", systemImage: "fork.knife")
     case .trial(let since, let until):
@@ -206,7 +208,7 @@ struct SmartGoalsView: View {
       NavigationLink {
         InsightsScreen(userId: book.userId)
       } label: {
-        Text("smartgoals.eat.meals")
+        Text(avg < target ? "smartgoals.eat.meals" : "smartgoals.eat.review")
           .font(DS.TextStyle.footnote.weight(.semibold))
           .foregroundStyle(DS.Color.primary.swiftUI)
           .frame(maxWidth: .infinity, minHeight: 44)
@@ -216,6 +218,40 @@ struct SmartGoalsView: View {
     .padding(DS.Spacing.md)
     .frame(maxWidth: .infinity, alignment: .leading)
     .background(DS.Color.secondary.swiftUI, in: RoundedRectangle(cornerRadius: DS.Radius.md))
+  }
+
+  /// Số ghi và cân nặng không khớp: ăn theo mục tiêu sẽ làm cân lệch thêm, nên không khuyên thế (22/12).
+  private func logsDisagree(avg: Int, target: Int, atTarget: Double, unit: WeightUnit) -> some View {
+    VStack(alignment: .leading, spacing: 4) {
+      Text("smartgoals.disagree.title")
+        .font(DS.TextStyle.footnote.weight(.semibold))
+        .foregroundStyle(DS.Color.foreground.swiftUI)
+      Group {
+        Text("smartgoals.disagree.body \(Self.kcal(avg)) \(Self.kcal(target)) \(rate(atTarget, unit))")
+        Text("smartgoals.disagree.next")
+      }
+      .font(DS.TextStyle.caption)
+      .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+      .fixedSize(horizontal: false, vertical: true)
+      NavigationLink {
+        InsightsScreen(userId: book.userId)
+      } label: {
+        Text("smartgoals.eat.review")
+          .font(DS.TextStyle.footnote.weight(.semibold))
+          .foregroundStyle(DS.Color.primary.swiftUI)
+          .frame(maxWidth: .infinity, minHeight: 44)
+      }
+      .padding(.top, 2)
+    }
+    .padding(DS.Spacing.md)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .background(DS.Color.secondary.swiftUI, in: RoundedRectangle(cornerRadius: DS.Radius.md))
+  }
+
+  /// "+0,9 kg": một số lẻ, vì đây là ước tính.
+  private func rate(_ kg: Double, _ unit: WeightUnit) -> String {
+    let v = (unit.convert(kg) * 10).rounded() / 10
+    return (v > 0 ? "+" : v < 0 ? "−" : "") + abs(v).formatted(.number.precision(.fractionLength(0...1)).locale(.app)) + " " + unit.label
   }
 
   // MARK: - Xu hướng cân

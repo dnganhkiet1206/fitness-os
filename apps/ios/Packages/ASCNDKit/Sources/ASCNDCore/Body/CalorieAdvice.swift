@@ -11,6 +11,8 @@ public import Foundation
 ///   và gợi ý đến từ chính số ăn + số cân (`fromMeasurement`);
 /// - cân đúng dải thì im lặng; gợi ý phải kéo cân về dải;
 /// - ăn lệch hơn thì nói "ăn đủ mục tiêu hiện tại trước", không có nút đổi;
+/// - ăn lệch, mà theo chính số cân thì ăn tới mục tiêu lại làm cân lệch thêm → nói số ghi
+///   và cân nặng không khớp, không khuyên ăn theo mục tiêu (22/12);
 /// - chưa đủ 10 ngày ghi bữa thì không đoán (bỏ luật cũ ±150 / ±250 chỉ từ cân);
 /// - vừa áp dụng mục tiêu mới thì 14 ngày "đang thử", không gợi ý đổi tiếp.
 /// `SmartGoals.analyse` giữ nguyên (golden RN); lớp này đứng trên nó.
@@ -21,6 +23,12 @@ public enum CalorieAdvice: Sendable, Hashable {
   case needIntake(loggedDays: Int)
   /// Ăn lệch mục tiêu hiện tại quá 10 %: mục tiêu chưa phải là vấn đề.
   case eatToTarget(avgKcal: Int, target: Int, loggedDays: Int)
+  /// Intake is far from the target, but by this person's own weigh-ins eating at the target would push the weight
+  /// further from, or well past, the goal range — so "eat to your target" would be wrong advice.
+  ///
+  /// Số ghi và cân nặng không khớp (22/12): ăn 1.750 mà cân vẫn tăng 0,2 kg/tuần thì ăn tới 2.600 là tăng
+  /// ~1 kg/tuần. Thường là có bữa chưa ghi; cũng có thể mục tiêu không còn hợp. Vẫn không có nút đổi.
+  case logsDisagree(avgKcal: Int, target: Int, kgPerWeekAtTarget: Double)
   /// Ăn sát mục tiêu mà cân vẫn lệch: gợi ý đổi `from` → `to`.
   case change(from: Int, to: Int, avgKcal: Int, measuredDays: Int)
   /// Đang thử mục tiêu vừa áp dụng, xem lại từ `until`.
@@ -57,10 +65,27 @@ public enum CalorieAdvice: Sendable, Hashable {
     guard days >= AdaptiveTDEE.minLoggedDays else { return .needIntake(loggedDays: days) }
     let target = a.currentCal
     if target > 0, abs(Double(avg - target)) / Double(target) > tolerance {
+      if let m = try? a.estimate.get() {
+        let atTarget = Double(target - m.measured) * 7 / AdaptiveTDEE.kcalPerKg
+        if !eatingToTargetHelps(a, avg: avg, atTarget: atTarget) {
+          return .logsDisagree(avgKcal: avg, target: target, kgPerWeekAtTarget: atTarget)
+        }
+      }
       return .eatToTarget(avgKcal: avg, target: target, loggedDays: days)
     }
     guard measuredChange else { return .none }
     return .change(from: target, to: target + a.calorieAdjustment, avgKcal: avg, measuredDays: a.measuredDays)
+  }
+
+  /// Whether moving intake to the current target moves the weight toward the goal range without clearly
+  /// overshooting it. The overshoot margin is the same noise level as `AdaptiveTDEE.minGapKcal`.
+  ///
+  /// Ăn theo mục tiêu có kéo cân về dải không: phải đúng chiều, và không vượt hẳn qua bên kia dải.
+  static func eatingToTargetHelps(_ a: SmartGoals.Analysis, avg: Int, atTarget: Double) -> Bool {
+    let margin = Double(AdaptiveTDEE.minGapKcal) * 7 / AdaptiveTDEE.kcalPerKg
+    return a.weeklyChange < a.targetMin
+      ? a.currentCal > avg && atTarget <= a.targetMax + margin
+      : a.currentCal < avg && atTarget >= a.targetMin - margin
   }
 }
 

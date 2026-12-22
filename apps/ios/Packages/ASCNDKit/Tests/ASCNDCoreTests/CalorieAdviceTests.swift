@@ -34,9 +34,14 @@ struct CalorieAdviceTests {
     "macro_protein_g": .number(150), "units_weight": .string("kg"),
   ])
 
-  static func advice(kcal: Double, days: Int = 14, applied: LocalDate? = nil) throws -> CalorieAdvice {
+  static func advice(
+    kcal: Double, days: Int = 14, applied: LocalDate? = nil, kgPerWeek: Double = -0.6, goal: String = "bulk"
+  ) throws -> CalorieAdvice {
     let d = daily(kcal: kcal, days: days)
-    let a = try #require(SmartGoals.analyse(weights: weights(), daily: d, profile: profile, today: today))
+    guard case .object(var p) = profile else { throw CancellationError() }
+    p["goal"] = .string(goal)
+    let a = try #require(
+      SmartGoals.analyse(weights: weights(kgPerWeek: kgPerWeek), daily: d, profile: .object(p), today: today))
     return CalorieAdvice.advise(a, daily: d, today: today, applied: applied)
   }
 
@@ -59,8 +64,33 @@ struct CalorieAdviceTests {
     #expect(!a.canApply, "không ăn tới mục tiêu cũ thì đổi số vô nghĩa")
   }
 
-  @Test func eatingFarAboveTargetMustEatFirstToo() throws {
-    #expect(try Self.advice(kcal: 2600) == .eatToTarget(avgKcal: 2600, target: 2200, loggedDays: 14))
+  /// Muốn tăng cân, ăn dư 400 mà vẫn sụt 0,6 kg/tuần: bảo ăn bớt về mục tiêu là sụt thêm (22/12, trước là
+  /// `.eatToTarget`). Không có nút đổi: vẫn phải ăn sát mục tiêu mới được gợi ý đổi.
+  @Test func eatingAboveTargetWhileStillLosingIsNotToldToEatLess() throws {
+    let a = try Self.advice(kcal: 2600)
+    guard case .logsDisagree(let avg, let target, let atTarget) = a else {
+      Issue.record("muốn .logsDisagree, có \(a)")
+      return
+    }
+    #expect(avg == 2600 && target == 2200)
+    #expect(atTarget < -0.6, "ăn bớt thì sụt nhanh hơn")
+    #expect(!a.canApply)
+  }
+
+  /// Ăn thiếu xa mục tiêu mà cân vẫn tăng gần đủ: ăn tới mục tiêu sẽ tăng gấp đôi dải.
+  @Test func gainingWhileFarBelowTargetIsNotToldToEatMuchMore() throws {
+    let a = try Self.advice(kcal: 1400, kgPerWeek: 0.2)
+    guard case .logsDisagree(_, _, let atTarget) = a else {
+      Issue.record("muốn .logsDisagree, có \(a)")
+      return
+    }
+    #expect(atTarget > 0.5)
+  }
+
+  /// Giảm cân, ăn dư mục tiêu, cân tăng: ăn về mục tiêu là đúng thuốc, câu cũ giữ nguyên.
+  @Test func cuttingAndEatingAboveTargetIsStillToldToEatToIt() throws {
+    let a = try Self.advice(kcal: 2700, kgPerWeek: 0.1, goal: "cut")
+    #expect(a == .eatToTarget(avgKcal: 2700, target: 2200, loggedDays: 14))
   }
 
   @Test func fewLoggedDaysNeverGuessFromWeightAlone() throws {

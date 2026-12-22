@@ -99786,6 +99786,98 @@
           }
         }
       }
+    },
+    "smartgoals.disagree.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your log and your weight don't match"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Số ghi và cân nặng chưa khớp"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu registro y tu peso no encajan"
+          }
+        }
+      }
+    },
+    "smartgoals.disagree.body %@ %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You log %1$@ kcal a day on average. Going by your weigh-ins, if that log is complete, eating %2$@ kcal would change your weight by about %3$@ a week, outside your goal range."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bạn ghi trung bình %1$@ kcal mỗi ngày. Đối chiếu với các lần cân của bạn, nếu số ghi đã đủ thì ăn %2$@ kcal sẽ làm cân đổi khoảng %3$@ mỗi tuần, lệch dải mục tiêu."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Registras %1$@ kcal al día de media. Según tus pesajes, si el registro está completo, comer %2$@ kcal cambiaría tu peso unos %3$@ por semana, fuera de tu rango objetivo."
+          }
+        }
+      }
+    },
+    "smartgoals.disagree.next": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usually some meals weren't logged. If you logged everything, your current calorie target may no longer fit you."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thường là có bữa chưa ghi. Nếu bạn đã ghi đủ, mục tiêu calo hiện tại có thể không còn hợp."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo habitual es que falten comidas por registrar. Si lo registraste todo, puede que tu objetivo de calorías ya no te encaje."
+          }
+        }
+      }
+    },
+    "smartgoals.eat.review": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review logged meals"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xem lại các bữa đã ghi"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revisar las comidas registradas"
+          }
+        }
+      }
     }
   }
 }
