@@ -15,13 +15,11 @@ struct MascotRoomControllerTests {
     var ledgerError: (any Error)?
     var dates: [LocalDate] = []
     var freezeRows: [FreezeRow] = []
-    var weekly: [WeeklyChallenge] = []
     var awards = 0
     var signals = DailySignals()
     var signalsError: (any Error)?
     /// Mọi `userId` được hỏi, theo thứ tự.
     var askedFor: [String] = []
-    var askedWeekStart: LocalDate?
 
     private func note(_ uid: String) { lock.withLock { askedFor.append(uid) } }
 
@@ -47,11 +45,6 @@ struct MascotRoomControllerTests {
       note(userId)
       if let freezesError { throw freezesError }
       return lock.withLock { freezeRows }
-    }
-    func weeklyChallenges(userId: String, weekStart: LocalDate) async throws -> [WeeklyChallenge] {
-      note(userId)
-      lock.withLock { askedWeekStart = weekStart }
-      return weekly
     }
     func awardCount(userId: String) async throws -> Int {
       note(userId)
@@ -102,7 +95,6 @@ struct MascotRoomControllerTests {
     await c.load()
     #expect(!s.askedFor.isEmpty)
     #expect(s.askedFor.allSatisfy { $0 == "acct-A" })
-    #expect(s.askedWeekStart == LocalDate("2026-10-05"))
   }
 
   @Test func startsLoadingThenReady() async {
@@ -361,22 +353,5 @@ struct MascotRoomControllerTests {
     await c.load()
     #expect(c.freezesHeld == 2)
     #expect(c.freezesUsed == 1)
-  }
-
-  // MARK: - Thử thách tuần
-
-  @Test func completedChallengesShowWhatWasPaid() async {
-    let s = FakeSource()
-    s.ledgerRows = Self.welcomed
-    s.weekly = [
-      WeeklyChallenge(id: "1", key: "steps_week", title: "Steps", completed: true, rewardTier: "gold"),
-      WeeklyChallenge(id: "2", key: "x", title: "X", completed: false, rewardTier: "silver"),
-      WeeklyChallenge(id: "3", key: "y", title: "Y", completed: true, rewardTier: nil),
-    ]
-    let (c, _) = make(s)
-    await c.load()
-    #expect(c.completedChallenges.map(\.id) == ["1", "3"])
-    #expect(c.completedChallenges[0].paid.coins == 80)
-    #expect(c.completedChallenges[1].paid.coins == 25, "không có hạng → đồng")
   }
 }

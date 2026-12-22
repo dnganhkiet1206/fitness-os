@@ -56,31 +56,6 @@ public struct FreezeRow: Sendable, Hashable {
   public init(usedOn: LocalDate?) { self.usedOn = usedOn }
 }
 
-/// A weekly challenge row, only the parts this screen reads.
-///
-/// Thử thách tuần (`weekly_challenges`), chỉ phần màn này đọc.
-public struct WeeklyChallenge: Sendable, Hashable, Identifiable {
-  public let id: String
-  public let key: String
-  /// Tiêu đề đã lưu trong hàng — dự phòng khi không có bản dịch.
-  public let title: String
-  public let completed: Bool
-  public let rewardTier: String?
-
-  public init(id: String, key: String, title: String, completed: Bool, rewardTier: String?) {
-    self.id = id
-    self.key = key
-    self.title = title
-    self.completed = completed
-    self.rewardTier = rewardTier
-  }
-
-  /// Số đã trả cho thử thách này (`CHALLENGE_REWARD[reward_tier ?? 'bronze'] ?? bronze`).
-  public var paid: (coins: Int, xp: Int) {
-    MascotRules.challengeReward[rewardTier ?? "bronze"] ?? MascotRules.challengeReward["bronze"]!
-  }
-}
-
 /// The day's five quest signals — read only.
 ///
 /// Năm tín hiệu của ngày (`use-daily-quests.ts`) — đọc, không ghi.
@@ -149,7 +124,6 @@ public protocol MascotSource: Sendable {
   /// Ngày đã ghi, mới → cũ, tối đa `limit` (`LOGGED_DAY_FILTER`).
   func loggedDates(userId: String, limit: Int) async throws -> [LocalDate]
   func freezes(userId: String) async throws -> [FreezeRow]
-  func weeklyChallenges(userId: String, weekStart: LocalDate) async throws -> [WeeklyChallenge]
   func awardCount(userId: String) async throws -> Int
   func dailySignals(userId: String, date: LocalDate) async throws -> DailySignals
 }
@@ -209,7 +183,6 @@ public final class MascotRoomController {
   /// Băng chuỗi đang giữ / đã dùng.
   public private(set) var freezesHeld = 0
   public private(set) var freezesUsed = 0
-  public private(set) var challenges: [WeeklyChallenge]?
   public private(set) var awardCount: Int?
   public private(set) var signals: DailySignals?
   /// Today's signals could not be read and nothing older is known for today; the app reads again when the network is
@@ -283,14 +256,12 @@ public final class MascotRoomController {
     let mine = loadGeneration
     let uid = userId, day = today, src = source
     let token = questObserver?.begin()
-    let weekStart = day.weekStart
     async let ledger = capture { try await src.ledger(userId: uid) }
     async let dates = capture { try await src.loggedDates(userId: uid, limit: Streak.window) }
     async let freezes = capture { try await src.freezes(userId: uid) }
-    async let weekly = capture { try await src.weeklyChallenges(userId: uid, weekStart: weekStart) }
     async let awards = capture { try await src.awardCount(userId: uid) }
     async let daily = capture { try await src.dailySignals(userId: uid, date: day) }
-    let (l, d, f, w, a, s) = await (ledger, dates, freezes, weekly, awards, daily)
+    let (l, d, f, a, s) = await (ledger, dates, freezes, awards, daily)
     guard !closed, mine == loadGeneration else { return }
 
     switch l {
@@ -317,7 +288,6 @@ public final class MascotRoomController {
       // `streakFrom` — cùng một bản port với widget (#66).
       streak = Streak.from(logged.map(\.description), today: day.description, frozen: used.map(\.description))
     }
-    if let rows = try? w.get() { challenges = rows }
     if let n = try? a.get() { awardCount = n }
     if let sig = try? s.get() {
       signals = sig
@@ -384,7 +354,6 @@ public final class MascotRoomController {
   public var energyCount: Int { MascotRules.energySignals.filter(questDone).count }
   public var energyHeadline: MascotRules.EnergyHeadline { MascotRules.energyHeadline(energyCount) }
 
-  public var completedChallenges: [WeeklyChallenge] { (challenges ?? []).filter(\.completed) }
 
   // MARK: - Hành động
 

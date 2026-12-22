@@ -97,30 +97,6 @@ public struct SupabaseMascotSource: MascotSource {
     return rows.map { FreezeRow(usedOn: $0.used_on.flatMap { LocalDate(String($0.prefix(10))) }) }
   }
 
-  struct ChallengeDTO: Decodable, Sendable {
-    let id: JSONValue
-    let challenge_key: String
-    let title: String?
-    let completed: Bool?
-    let reward_tier: String?
-  }
-
-  /// `useWeeklyChallenges`: tuần bắt đầu Thứ Hai, theo thứ tự tạo.
-  public func weeklyChallenges(userId: String, weekStart: LocalDate) async throws -> [WeeklyChallenge] {
-    let rows: [ChallengeDTO] = try await client.from("weekly_challenges")
-      .select("id, challenge_key, title, completed, reward_tier")
-      .eq("user_id", value: userId)
-      .eq("week_start", value: weekStart.description)
-      .order("created_at", ascending: true)
-      .execute().value
-    return rows.map { r in
-      let id = r.id.stringValue ?? r.id.doubleValue.map { String(Int($0)) } ?? r.challenge_key
-      return WeeklyChallenge(
-        id: id, key: r.challenge_key, title: r.title ?? r.challenge_key, completed: r.completed ?? false,
-        rewardTier: r.reward_tier)
-    }
-  }
-
   /// `useAwards` — màn chỉ hiện SỐ huy hiệu, nên chỉ đếm.
   public func awardCount(userId: String) async throws -> Int {
     let response = try await client.from("awards")
