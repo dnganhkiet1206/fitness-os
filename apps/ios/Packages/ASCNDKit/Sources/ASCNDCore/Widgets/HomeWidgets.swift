@@ -251,8 +251,14 @@ public struct KoaWidgetData: Codable, Sendable, Hashable {
   public func phase(now: Date, calendar: Calendar) -> Phase {
     let c = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: now)
     let today = String(format: "%04d-%02d-%02d", c.year!, c.month!, c.day!)
-    guard today == day else { return .stale }
-    return (sleep ?? .standard).contains(hour: c.hour!, minute: c.minute ?? 0) ? .night : .day
+    let asleep = (sleep ?? .standard).contains(hour: c.hour!, minute: c.minute ?? 0)
+    // Qua nửa đêm Koa vẫn ngủ tới giờ dậy (21/12; trước cứ 0 giờ là widget "một ngày mới", Koa mở mắt).
+    if today != day {
+      let before = calendar.date(byAdding: .day, value: -1, to: now).map { calendar.dateComponents([.year, .month, .day], from: $0) }
+      let yesterday = before.map { String(format: "%04d-%02d-%02d", $0.year!, $0.month!, $0.day!) }
+      return asleep && yesterday == day ? .night : .stale
+    }
+    return asleep ? .night : .day
   }
 }
 

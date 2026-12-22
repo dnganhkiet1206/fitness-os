@@ -250,7 +250,7 @@ struct KoaTapPoseTests {
     var tilted = KoaRender.Options()
     tilted.gaze = KoaMath.Gaze(x: 0.8, y: -0.5, k: 1)
     Self.check(tilted, "nghiêng đầu")
-    for g in [KoaGesture.flop, .pout, .taDa, .curious] {
+    for g in [KoaGesture.taDa, .cheer, .curious] {
       var o = KoaRender.Options()
       o.gesture = g
       Self.check(o, "dáng \(g)")

@@ -47,6 +47,16 @@ import Testing
     #expect(d.speech == nil, "giờ ngủ thì Koa không nói, như khi đồng hồ chạy")
   }
 
+  /// 21/12: Koa đang ngồi (mệt) hay cầm tạ (đợi tập) vẫn nói — trước cả hai dáng ấy bị cấm nói.
+  @Test func aSeatedKoaStillSpeaks() async {
+    let d = driver()
+    d.context.settle = true
+    d.sync(KoaCompanion.Facts(day: "2026-11-03", mood: .shortSleep), userId: Self.user)
+    d.quietTick(Date().addingTimeInterval(KoaTalk.Schedule.first + 0.5))
+    await settle(d) { $0.speech != nil }
+    #expect(d.speech?.topic == .shortSleep, "mệt thì nói vì sao mệt")
+  }
+
   /// KOA-T50: chủ đề thiếu số liệu (câu `nil`) không bị ghi "đã nói" — Koa nói chủ đề khác, chủ đề kia
   /// còn nguyên cho lúc có số.
   @Test func missingNumbersDoNotBurnTheTopic() async throws {

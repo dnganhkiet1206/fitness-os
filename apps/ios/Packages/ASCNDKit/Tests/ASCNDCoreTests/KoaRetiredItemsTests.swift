@@ -26,13 +26,31 @@ struct KoaRetiredItemsTests {
     #expect(w == [.head: "cap"])
   }
 
+  /// 21/12, lượt hai và ba: đồ lễ hội, đồ kiểu game, đồ đi phố đã rút; chỉ còn đồ tập, ô trống không hiện.
+  @Test func onlyTrainingGearIsLeftAndEmptySlotsAreHidden() {
+    #expect(
+      Set(MascotShop.onSale.filter { $0.kind == .outfit }.map(\.key)) == [
+        "head_band", "head_cap", "head_phones", "top_tank", "top_tee", "top_hoodie", "bottom_short", "bottom_jogger",
+        "shoes_sneaker", "shoes_runner", "back_hydro", "hand_bottle",
+      ])
+    #expect(MascotShop.liveSlots == KoaFlags.Slot.allCases.filter { $0 != .face })
+    let live = Set(MascotShop.liveCollections.map(\.id))
+    #expect(live == ["gym", "runner"])
+  }
+
+  /// Đi ngủ chỉ giữ áo và quần; lúc còn đi ra giường thì đủ đồ.
+  @Test func koaSleepsWithoutHatShoesOrBag() {
+    let gear = ["head_cap", "top_tee", "bottom_short", "shoes_runner", "back_hydro"]
+    #expect(KoaEmotion.worn(gear, emotion: .sleep) == [.top: "tee", .bottom: "short"])
+    #expect(KoaEmotion.worn(gear, emotion: .sleep, awake: true).count == 5)
+    #expect(KoaEmotion.worn(gear, emotion: .drowsy).count == 5)
+  }
+
   @Test func handItemsShowOnlyInTheirMoment() {
     #expect(KoaEmotion.worn(["hand_bottle"], emotion: .idle)[.hand] == nil)
     #expect(KoaEmotion.worn(["hand_bottle"], emotion: .breather)[.hand] == "bottle")
-    #expect(KoaEmotion.worn(["hand_trophy"], emotion: .breather)[.hand] == nil)
-    #expect(KoaEmotion.worn(["hand_trophy"], emotion: .victory)[.hand] == "trophy")
     // a raised-arm gesture would leave the item at the hip
-    #expect(KoaEmotion.worn(["hand_trophy"], emotion: .victory, gesture: true)[.hand] == nil)
+    #expect(KoaEmotion.worn(["hand_bottle"], emotion: .breather, gesture: true)[.hand] == nil)
     // the wardrobe preview always shows it
     #expect(KoaEmotion.worn(["hand_bottle"], emotion: .idle, dress: true)[.hand] == "bottle")
   }

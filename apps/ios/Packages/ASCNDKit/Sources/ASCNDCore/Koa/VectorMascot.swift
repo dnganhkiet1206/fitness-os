@@ -22,8 +22,8 @@ public enum VectorMascot {
     public init(_ e: KoaEmotion.Emotion) {
       switch e {
       // `curl` = chờ buổi tập theo lịch (trước là `warmup` → vui; gộp ở KOA-T29, Devin #1003)
-      case .happy, .celebrate, .proud, .rested, .victory, .pumped, .ready, .hat, .coat, .curl: self = .happy
-      case .sad, .tired, .sleep, .worry, .oops, .breather: self = .tired
+      case .happy, .celebrate, .proud, .rested, .victory, .pumped, .ready, .hat, .coat, .curl, .recover: self = .happy
+      case .sad, .tired, .sleep, .worry, .oops, .breather, .drowsy: self = .tired
       case .idle: self = .neutral
       }
     }

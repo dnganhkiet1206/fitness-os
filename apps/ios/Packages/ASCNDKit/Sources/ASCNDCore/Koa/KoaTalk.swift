@@ -24,6 +24,45 @@ public enum KoaTalk {
     /// Người xem chạm cúp / khung mốc trong phòng (#792): Koa kể lại kỷ lục hay mốc ấy. Câu do app
     /// dựng từ số thật; không bao giờ tự chọn theo lịch nói.
     case shelf
+    /// Tới giờ tập quen, Koa cầm tạ đợi (21/12: trước Koa cầm tạ mà im).
+    case waiting
+    /// Giờ cuối trước giờ ngủ, Koa buồn ngủ.
+    case windDown
+  }
+
+  /// The line that explains the face Koa is wearing now, or `nil` for the everyday smile. The rule (Kiệt
+  /// 21/12/2026): Koa never shows an unusual face without saying why, so this topic opens every visit, even if it
+  /// was already said earlier today.
+  ///
+  /// Câu giải thích nét mặt đang hiện; `nil` = mặt thường ngày, không cần giải thích.
+  public static func explains(_ facts: KoaCompanion.Facts) -> Topic? {
+    switch facts.mood {
+    case .birthday: .birthday
+    case .allDone: .allDone
+    case .shortSleep: .shortSleep
+    case .rested: .rested
+    case .recovery: .restDay
+    case .welcomeBack: .comeback
+    case .waiting: .waiting
+    case .pump: facts.recordToday ? .record : .trained
+    case .windDown: .windDown
+    case .unread, .night, .trained, .fed, .calm: nil
+    }
+  }
+
+  /// Koa is low on energy or resting: no "ready when you are" lines and no dares.
+  ///
+  /// Koa mệt, đang nghỉ hoặc buồn ngủ: không nói "sẵn sàng", không thách.
+  public static let quietMoods: Set<KoaMood.Reason> = [.shortSleep, .recovery, .windDown]
+
+  /// Part of the user's day, from their own sleep hours.
+  ///
+  /// Buổi trong ngày của người này, để lời chào hợp giờ: "Chào buổi sáng" chỉ khi vừa dậy và đúng là buổi sáng.
+  public enum DayPart: String, Sendable, Hashable, CaseIterable { case morning, day, evening }
+
+  public static func part(hour: Int, minute: Int = 0, sleep: KoaMood.SleepWindow = .standard) -> DayPart {
+    if hour < 12, sleep.minutesAwake(hour: hour, minute: minute) < 3 * 60 { return .morning }
+    return hour >= 18 ? .evening : .day
   }
 
   /// Nét mặt của một câu: lên đỉnh, lắng lại. `flaps`: có mấp máy miệng khi nói. Mặt mệt, mặt
@@ -59,6 +98,8 @@ public enum KoaTalk {
     case .dusty: Face(peak: .sheepish, settle: .warm, flaps: true)
     case .milestone: Face(peak: .grin, settle: .happy, flaps: true)
     case .shelf: Face(peak: .delighted, settle: .happy, flaps: true)
+    case .waiting: Face(peak: .grin, settle: .content, flaps: true)
+    case .windDown: Face(peak: .sleepy, settle: .sleepy, flaps: false)
     }
   }
 
@@ -66,7 +107,7 @@ public enum KoaTalk {
   public static func variants(_ t: Topic) -> Int {
     switch t {
     case .poke: 4
-    case .rested, .shortSleep, .overate, .birthday, .nudge, .milestone, .shelf: 1
+    case .overate, .birthday, .nudge, .milestone, .shelf: 1
     default: 2
     }
   }
@@ -249,9 +290,17 @@ public enum KoaTalk {
   }
 
   /// Chuyện đáng nói nhất lúc này, CHỈ từ sự thật của ngày. `nil` = im lặng cũng được.
-  /// `greeting`: người xem vừa quay lại sau một lúc vắng.
-  public static func pick(_ facts: KoaCompanion.Facts, log: Log, greeting: Bool) -> Topic? {
+  /// `greeting`: người xem vừa quay lại sau một lúc vắng — mở lời bằng câu giải thích nét mặt (nếu mặt khác
+  /// thường), không thì chào. `skip`: chủ đề vừa thử mà thiếu số liệu, bỏ qua lượt này.
+  /// `opening`: câu đầu của lần ghé này, dù vừa đi 1 phút hay cả ngày — mặt khác thường thì luôn nói vì sao.
+  public static func pick(
+    _ facts: KoaCompanion.Facts, log: Log, greeting: Bool, opening: Bool = false, skip: Set<Topic> = []
+  ) -> Topic? {
+    let why = explains(facts).flatMap { skip.contains($0) ? nil : $0 }
+    if greeting || opening, let why { return why }
     var order: [Topic] = []
+    // mặt vừa đổi trong lúc đang ở phòng: nói lý do trước
+    if let why { order.append(why) }
     if facts.mood == .birthday { order.append(.birthday) }
     if facts.recordToday { order.append(.record) }
     if facts.comebackKey != nil { order.append(.comeback) }
@@ -270,8 +319,8 @@ public enum KoaTalk {
     // mốc mới đi trước mọi chuyện của ngày; lời chào vẫn mở đầu
     if facts.milestone { order.insert(.milestone, at: 0) }
     if greeting { order.insert(.greet, at: 0) }
-    order.append(.calm)
-    return order.first { !log.said.contains($0) }
+    if !quietMoods.contains(facts.mood) { order.append(.calm) }
+    return order.first { !log.said.contains($0) && !skip.contains($0) }
   }
 
   /// Lịch nói trong một lượt ở phòng: câu đầu sau khi Koa kịp nhìn người xem, tối đa ba câu,
@@ -287,6 +336,14 @@ public enum KoaTalk {
     public init(openedAt: Double) { nextAt = openedAt + Self.first }
 
     public func due(at t: Double) -> Bool { spoken < Self.maxPerVisit && t >= nextAt }
+
+    /// Koa's face just changed for a reason worth saying: speak soon, even if this visit's lines are used up.
+    ///
+    /// Mặt Koa vừa đổi (tới giờ tập, buồn ngủ, xong hết việc…): nói sớm, không đợi hết khoảng nghỉ.
+    public mutating func hurry(at t: Double) {
+      nextAt = t + Self.first
+      spoken = min(spoken, Self.maxPerVisit - 1)
+    }
 
     public mutating func spoke(at t: Double, seconds: Double) {
       spoken += 1

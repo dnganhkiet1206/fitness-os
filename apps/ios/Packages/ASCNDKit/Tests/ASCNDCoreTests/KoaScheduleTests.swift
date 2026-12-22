@@ -32,7 +32,9 @@ struct KoaScheduleTests {
 
   /// 20/10 (chủ dự án: 23:27 Koa vẫn "đợi bạn buổi Tập Tay trước"): đêm Koa ngủ.
   @Test func nightNeverAsksForAWorkout() {
-    #expect(Self.phase(Self.state(), hour: 21) == .waiting)
+    #expect(Self.phase(Self.state(), hour: 20) == .waiting)
+    #expect(Self.phase(Self.state(), hour: 21) == nil, "giờ cuối trước giờ ngủ: Koa buồn ngủ, thôi đợi (21/12)")
+    #expect(Self.phase(Self.state(), hour: 21, habit: 21) == .waiting, "người quen tập 21h thì vẫn đợi")
     #expect(Self.phase(Self.state(), hour: 22) == nil)
     #expect(Self.phase(Self.state(), hour: 23) == nil)
     #expect(Self.phase(Self.state(), hour: 2) == nil)

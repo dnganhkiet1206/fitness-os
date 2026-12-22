@@ -14,7 +14,7 @@ import Testing
   }
 
   @Test func compactKoaKeepsHappyFaces() {
-    for e: KoaEmotion.Emotion in [.idle, .happy, .celebrate, .proud, .rested, .sleep, .hat, .coat, .tired, .worry] {
+    for e: KoaEmotion.Emotion in [.idle, .happy, .celebrate, .proud, .rested, .sleep, .hat, .tired, .worry, .recover, .drowsy] {
       #expect(TodayDayBlock.compactEmotion(e) == e, "\(e)")
     }
   }
@@ -29,8 +29,15 @@ import Testing
 
   @Test func poseOrOutfitChangesSwapTheFigure() {
     #expect(TodayDayBlock.look(.idle) != TodayDayBlock.look(.curl))
-    #expect(TodayDayBlock.look(.idle) != TodayDayBlock.look(.coat), "áo ấm là đổi đồ")
     #expect(TodayDayBlock.look(.idle) != TodayDayBlock.look(.tired))
-    #expect(TodayDayBlock.look(.idle) != TodayDayBlock.look(.rested))
+    #expect(TodayDayBlock.look(.idle) == TodayDayBlock.look(.rested), "ngủ đủ không còn tự đội mũ len (21/12)")
+  }
+
+  /// Kiệt 21/12: mặt khác thường ở Hôm nay luôn kèm một câu — cả câu cho người dùng đọc lẫn chỗ hiện nó.
+  @Test func everyUnusualFaceShowsALine() {
+    for r: KoaMood.Reason in [.shortSleep, .rested, .recovery, .welcomeBack, .allDone, .night, .windDown, .birthday, .pump] {
+      #expect(TodayDayBlock.showsStateLine(.init(emotion: .idle, reason: r), record: false), "\(r)")
+    }
+    #expect(!TodayDayBlock.showsStateLine(.init(emotion: .idle, reason: .calm), record: false))
   }
 }

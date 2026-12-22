@@ -21,6 +21,8 @@ struct KoaPullScene<Content: View>: View {
   /// Phòng đang ban ngày, theo giờ máy.
   var daytime = false
   let taunt: String
+  /// Koa mệt / đang nghỉ / buồn ngủ: ló lên mỉm nhẹ, không lè lưỡi thách.
+  var gentle = false
   let close: () -> Void
   @ViewBuilder var content: Content
 
@@ -142,7 +144,7 @@ struct KoaPullScene<Content: View>: View {
       c.scaleBy(x: s.scale * s.stretchX, y: s.scale * s.stretchY)
       c.translateBy(x: -120, y: -110)
       var o = KoaRender.Options()
-      o.expression = s.expression
+      o.expression = gentle && s.expression == .tease ? .content : s.expression
       o.walk = s.walk
       o.t = t * 1000
       o.size = 240

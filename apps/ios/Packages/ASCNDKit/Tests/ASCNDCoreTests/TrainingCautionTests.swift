@@ -140,7 +140,7 @@ import Testing
   @Test func koaRestsWhenThePlanRests() {
     for reason in [DailyPlan.Reason.ill, .restDay, .paused(until: Self.today.adding(days: 2))] {
       let r = Self.koa(.init(action: .recovery, reason: reason))
-      #expect(r.reason == .recovery && r.emotion == .rested, "\(reason)")
+      #expect(r.reason == .recovery && r.emotion == .recover, "\(reason)")
       #expect(KoaMood.planRests(.init(action: .recovery, reason: reason)))
     }
   }

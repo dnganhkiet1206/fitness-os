@@ -6,7 +6,7 @@
 /// Hai trạng thái đè lên Koa của ngày (thẻ Hôm nay, widget — qua Koa của Hôm nay — và phòng linh vật;
 /// KOA-T30 19/11: phòng trước đây chưa dùng):
 /// - `pump`: tối đa 2 giờ sau buổi tập;
-/// - `waiting`: hôm nay có buổi trong lịch, chưa tập, đã qua giờ quen tập, chưa tới 22:00.
+/// - `waiting`: hôm nay có buổi trong lịch, chưa tập, đã qua giờ quen tập, chưa tới giờ cuối trước giờ ngủ.
 /// "Mất pump" và "tụt hạng" đã bỏ (Kiệt 21/10, duyệt GĐ1): Koa không phạt việc
 /// nghỉ; người quay lại được chào đón (`DailyPlan` luật ④). Ngoài hai trạng thái
 /// ấy Koa vẫn như cũ (`KoaMood`). Không bao giờ trách móc.
@@ -33,7 +33,14 @@ public enum KoaSchedule {
     // không nhắc lỡ lịch lúc nửa đêm (20/10, chủ dự án: "11h27 tối còn đòi tập").
     // Vừa tập xong (`pump`) vẫn được khoe, ở trên.
     if sleep.contains(hour: hour, minute: minute) { return nil }
-    if plannedToday, hour >= (habitHour ?? defaultHabitHour) { return .waiting }
+    // Giờ cuối trước giờ ngủ thì thôi đợi (21/12): Koa buồn ngủ rồi. Trừ người quen tập đúng vào giờ ấy.
+    let habit = habitHour ?? defaultHabitHour
+    if sleep.winding(hour: hour, minute: minute, lead: KoaMood.windDownLead),
+      !sleep.winding(hour: habit, lead: KoaMood.windDownLead)
+    {
+      return nil
+    }
+    if plannedToday, hour >= habit { return .waiting }
     return nil
   }
 

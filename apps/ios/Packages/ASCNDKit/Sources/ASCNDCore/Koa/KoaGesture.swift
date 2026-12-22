@@ -11,18 +11,14 @@ public enum KoaGesture: String, Sendable, Hashable, CaseIterable {
   case cheer
   /// Nghiêng đầu, mắt nhìn sang.
   case curious
-  /// Mệt lả: đầu gục, tay buông.
-  case flop
-  /// Hờn dỗi: hai tay trước bụng, mặt quay đi.
-  case pout
+  // Đã bỏ (21/12, Kiệt: "dáng koa lỗi bỏ luôn"): `flop` (mệt lả) và `pout` (hờn dỗi) — mí sụp, mày chùng, giữ cả
+  // ngày mà không nói gì, đọc ra Koa chán ghét người dùng.
 
   public var expression: KoaFlags.Expression {
     switch self {
     case .taDa: .confident
     case .cheer: .delighted
     case .curious: .surprised
-    case .flop: .tired
-    case .pout: .sad
     }
   }
 
@@ -30,13 +26,11 @@ public enum KoaGesture: String, Sendable, Hashable, CaseIterable {
   /// (biểu cảm có sẵn gần nhất lệch: "mệt" ra cười khẩy, "giận" ra quát).
   public var face: Set<String> {
     switch self {
-    case .taDa: ["eyesArc", "browRaised", "mouthSmirk"]
+    // 21/12: cười thật (`mouthGrin`, mày `browArc`). Trước là mày nhạt gần như không thấy, vẽ đè lên mũ, và một vệt
+    // hồng không viền thay cho miệng.
+    case .taDa: ["eyesArc", "browArc", "mouthGrin"]
     case .cheer: ["eyesStar", "browArc", "mouthGrin"]
     case .curious: ["eyesWide", "browRaised", "mouthO"]
-    // miệng "thở" của bản vẽ chỉ hiện theo nhịp hoạt ảnh — ảnh tĩnh mất miệng; dùng miệng thẳng của "mệt"
-    case .flop: ["eyesOpen", "lidsHeavy", "browSad", "mouthFlat"]
-    // hờn, không giận: quay đầu đi, mày chùng (Kiệt 31/10; bản mày giận đọc ra trách người dùng)
-    case .pout: ["eyesOpen", "lidsHalf", "browSad", "mouthFrown"]
     }
   }
 
@@ -65,8 +59,6 @@ public enum KoaGesture: String, Sendable, Hashable, CaseIterable {
     switch self {
     case .taDa: (90, -90)
     case .cheer: (108, -108)
-    case .flop: (-10, 10)
-    case .pout: (-12, 12)
     case .curious: (6, 0)
     }
   }
@@ -75,8 +67,6 @@ public enum KoaGesture: String, Sendable, Hashable, CaseIterable {
     switch self {
     case .taDa: Self.rot(-4, Self.neck.0, Self.neck.1)
     case .curious: Self.rot(-9, Self.neck.0, Self.neck.1)
-    case .flop: KoaMath.mul(Self.rot(9, Self.neck.0, Self.neck.1), Self.move(2, 5))
-    case .pout: Self.rot(5, Self.neck.0, Self.neck.1)
     case .cheer: nil
     }
   }
@@ -84,6 +74,9 @@ public enum KoaGesture: String, Sendable, Hashable, CaseIterable {
   /// Tay giơ lên: LẬT tay theo chính trục vai → bàn tay (Kiệt 24/10: tay giơ bị ngược
   /// chiều) để đường cong của bàn tay quay đúng hướng khi đã xoay lên.
   var flipsArms: Bool { self == .taDa || self == .cheer }
+
+  static let sleevedArms: (left: Double, right: Double) = (46, -46)
+  static let sleevedTops: Set<String> = ["tee", "hoodie", "jersey"]
 
   /// Phép đối xứng qua trục vai → bàn tay của tay gốc.
   static func flip(left: Bool) -> KoaMath.Mat {
@@ -114,15 +107,6 @@ public enum KoaGesture: String, Sendable, Hashable, CaseIterable {
   public static let neckFill =
     "M73 168 C 82 163 92 160 102 158 C 112 155 128 155 138 158 C 148 160 158 163 167 168 C 165 173 162 177 158 180 C 140 176 100 176 82 180 C 78 177 75 173 73 168 Z"
 
-  /// Mệt lả: mí nặng gốc chỉ phủ tới y≈80 trong khi lòng trắng cao tới y≈72 — kéo mí
-  /// cao lên cho che kín mắt (Kiệt 25/10).
-  public func lid(_ d: String) -> String? {
-    guard self == .flop else { return nil }
-    if d.hasPrefix("M64 104 A18 23.5") { return "M62 104 A20 33 0 0 1 102 104 Z" }
-    if d.hasPrefix("M140 104 A18 23.5") { return "M138 104 A20 33 0 0 1 178 104 Z" }
-    return nil
-  }
-
   /// Ma trận thêm cho một lớp — theo `id`, theo tên `bind` (tay của tủ đồ là nhóm
   /// `armRankL` / `armRankR`: xoay cả tay lẫn nếp vai), hay bóng cằm (lớp không tên).
   /// `ground` < 1 (Koa đang đi): phần rời sàn của dáng (bật nhảy, chân co) nhường dần
@@ -130,13 +114,19 @@ public enum KoaGesture: String, Sendable, Hashable, CaseIterable {
   ///
   /// `amount` < 1: dáng hiện dần (Koa có ý định, 29/10) — mọi góc / độ dời nhân với `amount`,
   /// nên dáng chuyển mượt chứ không bật tắt. Tay lật (ta-da, ăn mừng) chỉ lật khi đã quá nửa.
-  public func matrix(id: String?, bind: String?, d: String?, ground: Double = 1, amount: Double = 1) -> KoaMath.Mat? {
+  ///
+  /// `sleeved`: Koa wears a top with sleeves. The sleeve is drawn for a hanging arm; turned above the shoulder and
+  /// mirrored, its hem became a sharp torn corner (21/12). With sleeves the arms open wide and lower instead.
+  /// Áo có tay: dang rộng và thấp hơn, không lật tay — ống tay không còn chìa góc nhọn như bị rách.
+  public func matrix(
+    id: String?, bind: String?, d: String?, ground: Double = 1, amount: Double = 1, sleeved: Bool = false
+  ) -> KoaMath.Mat? {
     let a = max(0, min(1, amount))
-    if let arms {
+    let flipsArms = self.flipsArms && !sleeved
+    if let arms = sleeved && self.flipsArms ? Self.sleevedArms : arms {
       if bind == "armRankL" {
-        // mệt lả / hờn dỗi / tò mò: tay trái nhích lên gần cổ (Kiệt 25/10)
-        let lift =
-          self == .flop || self == .pout ? Self.move(3 * a, -7 * a) : self == .curious ? Self.move(a, a) : KoaMath.identity
+        // tò mò: tay trái nhích lên gần cổ (Kiệt 25/10)
+        let lift = self == .curious ? Self.move(a, a) : KoaMath.identity
         let r = KoaMath.mul(lift, Self.rot(arms.left * a, Self.shoulderL.0, Self.shoulderL.1))
         return flipsArms && a >= 0.5 ? KoaMath.mul(r, Self.flip(left: true)) : r
       }
@@ -150,12 +140,13 @@ public enum KoaGesture: String, Sendable, Hashable, CaseIterable {
     case "FACE":
       switch self {
       case .curious: return Self.move(-5 * a, 0)
-      case .pout: return Self.move(7 * a, 0)
       default: return nil
       }
     case "POSERIG": return self == .cheer ? Self.move(0, -26 * ground * a) : nil
-    case "leg_left_lower": return self == .cheer ? Self.rot(14 * ground * a, 104, 256) : nil
-    case "leg_right_lower": return self == .cheer ? Self.rot(-14 * ground * a, 136, 256) : nil
+    // cả bàn chân (bóng, nếp, ống quần, giày) cùng xoay; trước chỉ xoay mảng chân nên bóng và vạch nằm lại dưới
+    // chân như vết lỗi (21/12)
+    case "FOOT_L": return self == .cheer ? Self.rot(14 * ground * a, 104, 256) : nil
+    case "FOOT_R": return self == .cheer ? Self.rot(-14 * ground * a, 136, 256) : nil
     default: break
     }
     // bóng cằm trên thân đi theo đầu — nghiêng đầu không lộ "cổ"
@@ -170,8 +161,6 @@ public enum KoaGesture: String, Sendable, Hashable, CaseIterable {
     switch self {
     case .taDa: return Self.rot(-4 * a, Self.neck.0, Self.neck.1)
     case .curious: return Self.rot(-9 * a, Self.neck.0, Self.neck.1)
-    case .flop: return KoaMath.mul(Self.rot(9 * a, Self.neck.0, Self.neck.1), Self.move(2 * a, 5 * a))
-    case .pout: return Self.rot(5 * a, Self.neck.0, Self.neck.1)
     case .cheer: return nil
     }
   }
@@ -190,27 +179,5 @@ public enum KoaGesture: String, Sendable, Hashable, CaseIterable {
     let c = (b.0 + vx * 200, b.1 + vy * 200), d = (a.0 + vx * 200, a.1 + vy * 200)
     func p(_ q: (Double, Double)) -> String { "\(q.0) \(q.1)" }
     return "M\(p(a)) L\(p(b)) L\(p(c)) L\(p(d)) Z"
-  }
-}
-
-extension KoaGesture {
-  /// Dáng của Koa trong phòng theo tình huống thật (Kiệt duyệt 25/10): đủ tuần → ăn mừng,
-  /// vừa tập hôm nay → ta-da, lỡ buổi theo lịch → hờn dỗi, mệt → mệt lả, hôm nay chưa ghi
-  /// gì → tò mò; không gì đặc biệt → `nil` (dáng của cảm xúc như cũ).
-  ///
-  /// Cảm xúc của ngày thắng dáng (31/10): xong hết việc, lo chuỗi, mới ngủ dậy… có nét mặt riêng,
-  /// dáng hờn không được đè lên. `missedPlanned` chỉ tính những ngày TRƯỚC hôm nay: buổi hôm nay
-  /// chưa tập không phải là đã lỡ.
-  public static func pick(
-    trainedToday: Bool, weekComplete: Bool, missedPlanned: Bool, tired: Bool, loggedAnything: Bool,
-    mood: KoaEmotion.Emotion = .idle
-  ) -> KoaGesture? {
-    if weekComplete && trainedToday { return .cheer }
-    if trainedToday { return .taDa }
-    guard [.idle, .tired, .happy].contains(mood) else { return nil }
-    if missedPlanned, mood == .idle { return .pout }
-    if tired { return .flop }
-    if !loggedAnything { return .curious }
-    return nil
   }
 }

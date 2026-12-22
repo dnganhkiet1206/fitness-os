@@ -177,7 +177,11 @@ struct ShopView: View {
   }
 
   private var outfitStage: some View {
-    ShopSceneView(shot: .stage, equipped: worn, skin: roomSkin, dress: dressing, height: Self.stageHeight)
+    // đồ cầm tay: Koa cầm suốt lúc còn thử (21/12: hiện 4 giây rồi mất trong khi thanh dưới vẫn ghi "Đang thử")
+    ShopSceneView(
+      shot: .stage, equipped: worn, skin: roomSkin,
+      dress: dressing || worn.contains { MascotShop.item($0)?.slot == KoaFlags.Slot.hand.rawValue },
+      height: Self.stageHeight)
     .task(id: wearTick) {
       guard wearTick > 0 else { return }
       dressing = true
@@ -410,7 +414,7 @@ struct ShopView: View {
 
   private var slots: some View {
     HStack(spacing: 0) {
-      ForEach(KoaFlags.Slot.allCases, id: \.self) { s in
+      ForEach(MascotShop.liveSlots, id: \.self) { s in
         let on = slot == s
         Button {
           slot = on ? nil : s
@@ -904,7 +908,10 @@ struct WardrobeThumb: View {
       let w = Self.window(item.slot)
       let figH = g.size.height / w.height
       let figW = figH / KoaMath.aspect
-      MascotFigureView(mascotId: "koa", emotion: .idle, equipped: [item.key], size: figW, animated: false)
+      // đồ cầm tay chỉ hiện trong khoảnh khắc của nó (`KoaEmotion.handMoments`); `dress` cho nó hiện trên thẻ hàng,
+      // không thì thẻ bình nước / cúp trống trơn (21/12)
+      MascotFigureView(
+        mascotId: "koa", emotion: .idle, equipped: [item.key], size: figW, animated: false, dress: item.slot == "hand")
         .frame(width: figW, height: figH)
         .offset(x: g.size.width / 2 - w.focusX * figW, y: -w.top * figH)
     }

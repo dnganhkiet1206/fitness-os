@@ -25,8 +25,36 @@ struct KoaMoodTests {
   @Test func nightSleepsAndBirthdayWearsTheHat() {
     #expect(Self.read(Self.day(), hour: 23).emotion == .sleep)
     #expect(Self.read(Self.day(), hour: 5).emotion == .sleep)
-    let bday = KoaMood.read(.init(signals: Self.day(), hour: 23, isBirthday: true))
-    #expect(bday.emotion == .hat)
+    let bday = KoaMood.read(.init(signals: Self.day(), hour: 20, isBirthday: true))
+    #expect(bday == .init(emotion: .hat, reason: .birthday))
+    // 21/12: đêm ngày sinh nhật Koa vẫn ngủ (trước thức tới sáng)
+    #expect(KoaMood.read(.init(signals: Self.day(), hour: 2, isBirthday: true)).reason == .night)
+  }
+
+  /// 21/12: giờ cuối trước giờ ngủ CỦA người này, Koa buồn ngủ dần; việc đã xong hết vẫn được mừng.
+  @Test func theHourBeforeBedIsDrowsy() {
+    func at(_ h: Int, _ m: Int, _ s: DailySignals = Self.day(kcal: 900, workout: true)) -> KoaMood.Read {
+      KoaMood.read(.init(signals: s, hour: h, minute: m, sleep: .init(bed: "23:30", wake: "07:00")!))
+    }
+    #expect(at(22, 29).reason == .trained)
+    #expect(at(22, 30) == .init(emotion: .drowsy, reason: .windDown))
+    #expect(at(23, 29).reason == .windDown)
+    #expect(at(23, 30).reason == .night)
+    #expect(at(23, 0, Self.day(kcal: 1800, workout: true, sleepMin: 450, waterMl: 2000)).reason == .allDone)
+  }
+
+  /// Một chỗ ghép mặt của ngày với lịch tập, cho cả Hôm nay lẫn phòng.
+  @Test func scheduleLaysOverTheDay() {
+    let calm = KoaMood.Read(emotion: .idle, reason: .calm)
+    let recovery = DailyPlan.Result(action: .recovery, reason: .restDay)
+    #expect(KoaMood.resolve(calm, phase: .waiting, plan: nil) == .init(emotion: .curl, reason: .waiting))
+    #expect(KoaMood.resolve(calm, phase: .pump, plan: nil) == .init(emotion: .proud, reason: .pump))
+    #expect(KoaMood.resolve(calm, phase: nil, plan: nil) == calm)
+    #expect(KoaMood.resolve(calm, phase: .waiting, plan: recovery) == calm, "ngày nghỉ không cầm tạ")
+    for r in [KoaMood.Reason.shortSleep, .birthday, .windDown, .recovery] {
+      let d = KoaMood.Read(emotion: .tired, reason: r)
+      #expect(KoaMood.resolve(d, phase: .waiting, plan: nil) == d, "\(r)")
+    }
   }
 
   /// 21/12: đêm không chờ số liệu trong ngày — trước đây chưa đọc được thì `idle`, Koa chào rồi mới đi ngủ.
@@ -279,7 +307,7 @@ struct KoaPeekTests {
 
   @Test func faceFitsTheQuest() {
     #expect(KoaPeek.emotion(.workout, allDone: false) == .proud)
-    #expect(KoaPeek.emotion(.sleep, allDone: false) == .rested)
+    #expect(KoaPeek.emotion(.sleep, allDone: false) == .recover, "ghi một đêm ngủ ít thì không cười toe")
     #expect(KoaPeek.emotion(.meal, allDone: true) == .celebrate)
     #expect(KoaPeek.emotion(nil, allDone: false) == .celebrate)
   }
@@ -303,6 +331,8 @@ struct KoaWidgetDataTests {
     #expect(data.phase(now: Self.at(19, 9), calendar: Self.cal) == .day)
     #expect(data.phase(now: Self.at(19, 22), calendar: Self.cal) == .night)
     #expect(data.phase(now: Self.at(19, 5), calendar: Self.cal) == .night)
+    #expect(data.phase(now: Self.at(20, 2), calendar: Self.cal) == .night, "qua nửa đêm Koa vẫn ngủ (21/12)")
+    #expect(data.phase(now: Self.at(21, 2), calendar: Self.cal) == .stale)
     #expect(data.phase(now: Self.at(20, 9), calendar: Self.cal) == .stale, "hôm sau: không nói tâm trạng cũ")
   }
 
@@ -433,18 +463,16 @@ struct KoaWidgetWaterTests {
 
   // MARK: - Cảm xúc tới được (KOA-T29, Kiệt 21/11)
 
-  /// Sáng sớm tháng 12 → 2, ngày yên: Koa khoác áo ấm; tháng khác / buổi chiều / không biết tháng: không.
-  @Test func coldMorningPutsOnACoat() {
-    func read(month: Int?, hour: Int) -> KoaMood.Read {
-      KoaMood.read(.init(signals: KoaMoodTests.day(), hour: hour, month: month))
+  /// 21/12: tháng không đổi mặt hay đồ của Koa (Sài Gòn tháng 12 vẫn nóng, Koa mặc áo ấm mà không ai hiểu).
+  @Test func theMonthNeverDressesKoa() {
+    for m in 1...12 {
+      #expect(KoaMood.read(.init(signals: KoaMoodTests.day(), hour: 7, month: m)) == .init(emotion: .idle, reason: .calm))
     }
-    for m in [12, 1, 2] { #expect(read(month: m, hour: 7).emotion == .coat, "tháng \(m)") }
-    #expect(read(month: 6, hour: 7).emotion == .idle)
-    #expect(read(month: 1, hour: 15).emotion != .coat, "chiều thì thôi")
-    #expect(read(month: nil, hour: 7).emotion == .idle)
-    #expect(KoaEmotion.state(.coat).outfit[.top] == "hoodie", "áo ấm thật, không phải mặt vui thường")
-    // ngày đã có việc (tập / ăn) thắng áo ấm
-    #expect(KoaMood.read(.init(signals: KoaMoodTests.day(workout: true), hour: 7, month: 1)).emotion == .proud)
+  }
+
+  /// Không cảm xúc nào tự đội / mặc đồ cho Koa.
+  @Test func emotionsNeverPutOnClothes() {
+    for e in KoaEmotion.Emotion.allCases { #expect(KoaEmotion.state(e).outfit.isEmpty, "\(e)") }
   }
 
   /// Chờ buổi tập (`curl`) là nét VUI ở mascot khác Koa, như `warmup` trước khi gộp (Devin #1003).
@@ -469,12 +497,12 @@ struct KoaWidgetWaterTests {
     let reachedBy: [KoaEmotion.Emotion: String] = [
       .idle: "KoaMood.read (ngày yên)", .happy: "KoaMood.read (đã ăn)", .sad: "lỡ buổi (phòng / Hôm nay)",
       .tired: "KoaMood.read (ngủ ít, cuối ngày trống)", .sleep: "KoaMood.read (giờ ngủ)",
-      .celebrate: "KoaMood.read (xong hết)", .curl: "đợi buổi tập theo lịch (TodayDayBlock.emotion)",
-      .proud: "KoaMood.read (đã tập)", .rested: "KoaMood.read (ngủ đủ)", .oops: "KoaMood.read (ăn quá)",
-      .hat: "KoaMood.read (sinh nhật)", .coat: "KoaMood.read (sáng sớm tháng lạnh)",
+      .celebrate: "KoaMood.read (xong hết)", .curl: "đợi buổi tập theo lịch (KoaMood.resolve)",
+      .proud: "KoaMood.read (đã tập)", .rested: "KoaMood.read (ngủ đủ)", .recover: "KoaMood.read (ngày nghỉ)",
+      .hat: "KoaMood.read (sinh nhật)", .drowsy: "KoaMood.read (sắp tới giờ ngủ)",
       .breather: "màn nghỉ giữa set", .victory: "kỷ lục / tiến bộ", .ready: "chờ set sau", .pumped: "xong buổi",
     ]
-    let deliberatelyUnused: Set<KoaEmotion.Emotion> = [.worry]  // KOA-T13: Koa không lo vì chuỗi
+    let deliberatelyUnused = KoaEmotion.retired  // KOA-T13: không lo vì chuỗi; 21/12: áo ấm, ối
     for e in KoaEmotion.Emotion.allCases {
       #expect(reachedBy[e] != nil || deliberatelyUnused.contains(e), "\(e): chưa có chỗ dùng")
     }

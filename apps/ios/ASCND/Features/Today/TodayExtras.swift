@@ -1345,7 +1345,9 @@ struct TodayExtras<Plan: View>: View {
       }
     }
     services.koaWidget.publish(.init(
-      userId: userId, mascotId: services.preferences.mascotSelected, emotion: state.emotion,
+      userId: userId, mascotId: services.preferences.mascotSelected,
+      // ảnh "ban ngày" của widget còn dùng tới sáng mai: không vẽ Koa buồn ngủ vào đó
+      emotion: state.emotion == .drowsy ? .idle : state.emotion,
       equipped: shop?.inventory.filter(\.equipped).map(\.itemKey) ?? [], line: state.line,
       next: state.next.map(TodayDayBlock.action), done: progress.done, total: progress.total,
       streak: room.streak.count, day: room.today, weekDone: koaWeekState?.done,

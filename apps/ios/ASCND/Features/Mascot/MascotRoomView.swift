@@ -278,7 +278,7 @@ struct MascotRoomView: View {
             start: pullStart, lens: lens, worn: sceneWorn,
             // đang diễn sửa / dọn: Koa ở trong cảnh diễn, thẻ chỉ trượt lên — không có Koa thứ hai chạy tới
             build: room.gains.rank, asleep: lens.bedroom, busy: pullBusy, leaveRequest: pullLeave,
-            daytime: daytime, taunt: pullTaunt, close: closePanel
+            daytime: daytime, taunt: pullTaunt, gentle: pullGentle, close: closePanel
           ) {
             ScrollView { sheet }
               .refreshable {
@@ -313,10 +313,14 @@ struct MascotRoomView: View {
     return f
   }
 
+  /// Ngủ ít, ngày nghỉ, sắp tới giờ ngủ: Koa không thách "dám không?" (21/12).
+  private var pullGentle: Bool { KoaTalk.quietMoods.contains(moodRead.reason) }
+
   /// Câu khích của Koa lúc kéo thẻ, theo số việc thật.
   private var pullTaunt: String {
     let total = room.activeQuests.count
     if total > 0, questsDone >= total { return String(localized: "koa.pull.done") }
+    if pullGentle { return String(localized: "koa.pull.gentle") }
     if questsDone == 0 { return String(localized: "koa.pull.none \(total)") }
     return String(localized: "koa.pull.some \(total - questsDone)")
   }
@@ -495,15 +499,16 @@ struct MascotRoomView: View {
         energy: Double(room.energyCount) / Double(MascotRules.energySignals.count),
         emotion: devEmotion ?? benchEmotion ?? mood,
         equipped: shop?.inventory.filter(\.equipped).map(\.itemKey) ?? [],
-        // Dáng theo tình huống thật (25/10); thanh DEBUG ép cảm xúc thì tắt dáng.
-        gesture: devEmotion == nil ? roomGesture : nil,
+        // Không còn "dáng của ngày" (21/12): dang tay, lơ lửng giữa cú nhảy hay tròn mắt giữ cả ngày. Ăn mừng là
+        // việc của đạo diễn (`KoaDirector`, một lần cho mỗi chuyện thật), có câu nói đi kèm.
         board: board,
         onBoard: {
           boardStat = (RoomBoard.Stat(rawValue: boardStat) ?? .rank).next.rawValue
         },
         dust: roomDust, walks: true,
         // sự kiện thật cho ký ức của Koa; Gains chưa tải xong thì chưa có gì để nói
-        companion: room.gains == .zero ? nil : companionFacts,
+        // Người mới chưa có Gains vẫn được Koa trò chuyện (21/12; trước số 0 bị coi là "chưa tải" nên Koa im mãi)
+        companion: services.koaGainsNow?.userId == room.userId ? companionFacts : nil,
         userId: room.userId, sleep: KoaMood.SleepWindow(profile: profile?.profile),
         talkLine: { beat in
           // mốc hành trình: cùng nguồn với Hôm nay, nói rồi thì nơi nào cũng không nhắc lại
@@ -514,7 +519,10 @@ struct MascotRoomView: View {
               KoaAnalytics.momentProps(m, place: .room))
             return KoaMomentsStore.line(m, lang: AppPreferences.Lang(rawValue: String(Locale.current.identifier.prefix(2))) ?? .vi)
           }
-          return KoaTalkLine.text(beat, signals: room.signals, profile: profile?.profile)
+          let (hour, minute, _) = moodClock
+          return KoaTalkLine.text(
+            beat, signals: room.signals,
+            part: KoaTalk.part(hour: hour, minute: minute, sleep: KoaMood.SleepWindow(profile: profile?.profile)))
         }, lens: lens,
         offStage: (pullStart != nil && !lens.bedroom) || repair != nil, frozen: repair != nil, boardRepair: repair?.item == .board, shelf: shelfItems, broken: repair == nil ? brokenItem : nil,
         sceneSway: repair.flatMap { run in
@@ -719,15 +727,6 @@ struct MascotRoomView: View {
     }
   }
 
-  /// Dáng trong phòng: đủ tuần → ăn mừng, vừa tập → ta-da, lỡ buổi → hờn dỗi, mệt →
-  /// mệt lả, chưa ghi gì → tò mò. Đêm / ngủ / buồn giữ dáng của cảm xúc.
-  private var roomGesture: KoaGesture? {
-    if [.sleep, .sad].contains(mood) { return nil }
-    return KoaGesture.pick(
-      trainedToday: room.gains.lastSession == room.today, weekComplete: koaWeekState?.complete ?? false,
-      missedPlanned: room.gains.missedBefore(room.today) >= 1, tired: mood == .tired, loggedAnything: room.energyCount > 0, mood: mood)
-  }
-
   /// Nét mặt của ngày (Koa đợt 1) — CÙNG bộ máy với Koa ở Hôm nay.
   private var mood: KoaEmotion.Emotion { moodRead.emotion }
 
@@ -757,15 +756,15 @@ struct MascotRoomView: View {
 
   private var moodRead: KoaMood.Read {
     let (hour, minute, month) = moodClock
+    let plan = services.dailyPlan.flatMap { $0.userId == room.userId && $0.date == room.today ? $0.result : nil }
     let day = KoaToday.read(
       room: room, localWaterMl: nil, profile: profile?.profile,
-      riskHour: KoaToday.riskHour(services.habitHours, userId: room.userId), hour: hour, minute: minute, month: month,
-      plan: services.dailyPlan.flatMap { $0.userId == room.userId && $0.date == room.today ? $0.result : nil })
+      riskHour: KoaToday.riskHour(services.habitHours, userId: room.userId), hour: hour, minute: minute, month: month, plan: plan)
     // KOA-T30: cùng pha theo lịch với Hôm nay (vừa tập xong → tự hào, tới giờ tập → khởi động).
     let phase = TodayDayBlock.schedulePhase(
       services: services, room: room, plannedToday: room.questDay == .training, profile: profile?.profile,
       hour: hour, minute: minute)
-    return phase.map { KoaMood.Read(emotion: TodayDayBlock.emotion($0), reason: day.reason) } ?? day
+    return KoaMood.resolve(day, phase: phase, plan: plan)
   }
 
   // MARK: - Thẻ tóm tắt (kiểu Apple Health, 24/10)

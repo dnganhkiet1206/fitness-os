@@ -180,7 +180,8 @@ public enum KoaCompanion {
     case .welcomeBack: e = 0.7
     case .fed: e = 0.65
     case .trained: e = 0.75
-    case .birthday: e = 0.8
+    case .windDown: e = 0.35
+    case .waiting, .pump, .birthday: e = 0.8
     case .rested, .allDone: e = 0.9
     }
     return f.restDay ? min(e, 0.55) : e

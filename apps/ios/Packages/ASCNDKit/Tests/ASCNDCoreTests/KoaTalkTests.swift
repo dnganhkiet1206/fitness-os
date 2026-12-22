@@ -13,7 +13,60 @@ import Testing
     #expect(KoaTalk.pick(facts(trained: true, record: true), log: log, greeting: false) == .record)
     #expect(KoaTalk.pick(facts(trained: true), log: log, greeting: false) == .trained)
     #expect(KoaTalk.pick(facts(.shortSleep), log: log, greeting: false) == .shortSleep)
-    #expect(KoaTalk.pick(facts(.shortSleep), log: log, greeting: true) == .greet)
+    #expect(KoaTalk.pick(facts(), log: log, greeting: true) == .greet)
+  }
+
+  /// Kiệt 21/12: Koa không bao giờ hiện mặt khác thường mà không nói gì. Mọi lý do dẫn tới mặt khác nụ cười
+  /// thường ngày đều có câu giải thích, và câu ấy mở lời MỖI lần ghé — kể cả đã nói sáng nay.
+  @Test func anUnusualFaceAlwaysOpensWithItsReason() {
+    let reasons: [KoaMood.Reason] = [
+      .birthday, .allDone, .shortSleep, .rested, .recovery, .welcomeBack, .waiting, .pump, .windDown,
+    ]
+    for r in reasons {
+      let why = KoaTalk.explains(facts(r))
+      #expect(why != nil, "\(r)")
+      var log = KoaTalk.Log(day: "2026-11-01")
+      #expect(KoaTalk.pick(facts(r), log: log, greeting: true) == why, "\(r)")
+      log.said = KoaTalk.Topic.allCases
+      #expect(KoaTalk.pick(facts(r), log: log, greeting: true) == why, "\(r) lần ghé sau")
+      #expect(KoaTalk.pick(facts(r), log: log, greeting: false, opening: true) == why, "\(r) mở lại sau một phút")
+      #expect(KoaTalk.pick(facts(r), log: log, greeting: false) == nil, "\(r) không nhắc lại giữa chừng")
+    }
+    for r in [KoaMood.Reason.unread, .calm, .fed, .trained] { #expect(KoaTalk.explains(facts(r)) == nil, "\(r)") }
+  }
+
+  /// Koa mệt / buồn ngủ / đang nghỉ thì không nói "mình sẵn sàng rồi".
+  @Test func lowEnergyNeverSaysReady() {
+    for r in [KoaMood.Reason.shortSleep, .recovery, .windDown] {
+      var log = KoaTalk.Log(day: "2026-11-01")
+      while let t = KoaTalk.pick(facts(r), log: log, greeting: false) {
+        #expect(t != .calm, "\(r)")
+        log.said.append(t)
+      }
+    }
+  }
+
+  /// Thiếu số liệu cho câu giải thích (`skip`) thì nói câu khác, không kẹt.
+  @Test func missingNumbersFallThrough() {
+    let log = KoaTalk.Log(day: "2026-11-01")
+    #expect(KoaTalk.pick(facts(.shortSleep), log: log, greeting: true, skip: [.shortSleep]) == .greet)
+  }
+
+  @Test func greetingFollowsThePersonsClock() {
+    let late = KoaMood.SleepWindow(bed: "02:00", wake: "10:00")!
+    #expect(KoaTalk.part(hour: 8) == .morning)
+    #expect(KoaTalk.part(hour: 14) == .day)
+    #expect(KoaTalk.part(hour: 19) == .evening)
+    #expect(KoaTalk.part(hour: 10, minute: 30, sleep: late) == .morning)
+    #expect(KoaTalk.part(hour: 12, minute: 30, sleep: late) == .day, "trưa thì không chào buổi sáng")
+  }
+
+  @Test func aNewFaceMidVisitIsExplainedSoon() {
+    var s = KoaTalk.Schedule(openedAt: 100)
+    for _ in 0..<KoaTalk.Schedule.maxPerVisit { s.spoke(at: 110, seconds: 3) }
+    #expect(!s.due(at: 10_000))
+    s.hurry(at: 200)
+    #expect(!s.due(at: 200) && s.due(at: 200 + KoaTalk.Schedule.first))
   }
 
   @Test func neverRepeatsAStoryTheSameDay() {

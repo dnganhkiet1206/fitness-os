@@ -28,7 +28,7 @@ public enum KoaWeekCoach {
     /// Mặt Koa trên thẻ theo lời khuyên (KOA-T30: trước luôn `.proud`, kể cả khi khuyên tuần nhẹ).
     public var emotion: KoaEmotion.Emotion {
       switch self {
-      case .light: .rested
+      case .light: .recover
       case .steady: .happy
       case .progress: .proud
       case .paused: .sleep

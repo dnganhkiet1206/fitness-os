@@ -103,7 +103,7 @@ extension MascotLine {
   /// ối thì không khen — im lặng (bong bóng chỉ còn lời chào khi chưa làm gì). Hỏi việc kế tiếp
   /// luôn hợp với mọi nét.
   public static func coherent(_ line: Line, with emotion: KoaEmotion.Emotion) -> Line {
-    if case .praise = line, [.sad, .tired, .worry, .oops].contains(emotion) { return .silent }
+    if case .praise = line, [.sad, .tired, .worry, .oops, .drowsy].contains(emotion) { return .silent }
     return line
   }
 }

@@ -160,14 +160,15 @@ struct KoaBedtimeActor: View {
         c.scaleBy(x: shot.scale, y: shot.scale)
         c.translateBy(x: -120, y: -110)
         var o = KoaRender.Options()
-        o.expression = shot.eyesClosed ? .meditate : .happytired
+        o.expression = shot.eyesClosed ? .meditate : clock.isWaking ? .happy : .sleepy
         o.walk = shot.walk
         o.t = tl.date.timeIntervalSinceReferenceDate * 1000
         o.size = 240
         o.paper = light
         o.flat = light
         o.build = build
-        o.worn = KoaEmotion.worn(equipped, emotion: .sleep)
+        // mũ, kính, giày… cởi trong lúc mảng tường che (`KoaBedtime.Shot.bedroom`)
+        o.worn = KoaEmotion.worn(equipped, emotion: .sleep, awake: !shot.bedroom)
         KoaCanvas.draw(KoaFigurePlans.plan(o), in: &c)
       }
     }
@@ -180,6 +181,7 @@ struct KoaBedtimeActor: View {
 final class KoaSceneClock {
   private var bedtime: KoaBedtime
   private var waking: KoaWakeUp?
+  var isWaking: Bool { waking != nil }
 
   /// `stageWidth`: bề ngang Koa trên sân khấu lúc chuyển cảnh, để cảnh nhận Koa đúng cỡ (#799).
   init(waking: Bool = false, stageWidth: Double = KoaRoomMap.heroWidth) {

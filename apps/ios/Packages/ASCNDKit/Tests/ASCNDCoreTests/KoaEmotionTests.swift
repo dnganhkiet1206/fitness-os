@@ -31,21 +31,24 @@ struct KoaEmotionGoldenTests {
       // Khác RN có chủ đích (20/10, Kiệt): `tired` / `sleep` ngồi thiền, mắt khép
       // (`meditate`) thay cho mắt mệt của RN. Dáng và đồ vẫn như RN.
       // 31/10: `worry` / `proud` / `oops` đổi mặt, không van nài, không trông chán, không trách.
-      let changed = ["tired": "meditate", "sleep": "meditate", "worry": "surprised", "proud": "grin", "oops": "happytired"]
+      // 21/12: ngủ đủ cười tươi, sinh nhật mắt sao, đợi tập cười tươi (không gồng sức).
+      let changed = [
+        "tired": "meditate", "sleep": "meditate", "worry": "surprised", "proud": "grin", "oops": "happytired",
+        "rested": "grin", "hat": "delighted", "curl": "grin",
+      ]
       let want = changed[e] ?? c["s"]?["expression"]?.stringValue
       #expect(s.expression.rawValue == want, "\(e)")
       #expect(s.pose.rawValue == c["s"]?["pose"]?.stringValue, "\(e)")
-      // KOA-T29 (Kiệt 21/11): `coat` khoác áo hoodie thật (RN: không có áo).
-      let outfit = e == "coat" ? [KoaFlags.Slot.top: "hoodie"] : Self.worn(c["s"]?["outfit"])
-      #expect(s.outfit == outfit, "\(e)")
+      // 21/12: cảm xúc không tự mặc đồ cho Koa — chỉ đồ người dùng chọn.
+      #expect(s.outfit.isEmpty, "\(e)")
     }
     // mọi cảm xúc của RN trừ `wave`/`run` (đã bỏ, rơi về `idle` — xem fixture)
     // + 4 mặt tập gym (05/11: breather, victory, ready, pumped). `warmup` của native (đợt 2) y hệt `curl`
-    // → gộp về `curl` (KOA-T29, 22/11).
-    #expect(KoaEmotion.Emotion.allCases.count == 17)
-    // Cầm tạ luôn mặt gồng sức như bản thiết kế (20/10, chủ dự án).
+    // → gộp về `curl` (KOA-T29, 22/11). 21/12: + `recover`, `drowsy`.
+    #expect(KoaEmotion.Emotion.allCases.count == 19)
+    // Đợi tập giữ mặt hàng giờ: cười, không gồng sức (đọc ra đang bực, 21/12).
     for e in KoaEmotion.Emotion.allCases where KoaEmotion.state(e).pose == .lifting {
-      #expect(KoaEmotion.state(e).expression == .strain, "\(e) cầm tạ mà không gồng sức")
+      #expect(KoaEmotion.state(e).expression == .grin, "\(e)")
     }
     #expect(KoaEmotion.Emotion(rawValue: "wave") == nil && KoaEmotion.Emotion(rawValue: "run") == nil)
     let dev = Self.array(try Self.golden()["dev"]).compactMap { $0.stringValue }

@@ -134,13 +134,13 @@ struct TodayDayBlock: View {
     let dayNext = line.gap.map(TodayDay.quest)
     let daySaid = KoaToday.line(dayMood, signals: signals, profile: profile, streak: room.streak.count)
     // Koa sống theo lịch tập (đợt 2): pump / đợi / mất pump / tụt hạng đè lên Koa của ngày.
-    // Kế hoạch bảo hồi phục → không "đợi tập" / không mặt tập (bất biến D5, `KoaMood.planRests`).
-    let sched = KoaMood.planRests(plan) ? nil : schedulePhase(hour: hour, minute: minute)
+    // Kế hoạch bảo hồi phục → không "đợi tập" / không mặt tập (bất biến D5) — luật ở `KoaMood.resolve`.
+    let faced = KoaMood.resolve(dayMood, phase: schedulePhase(hour: hour, minute: minute), plan: plan)
+    let sched: KoaSchedule.Phase? = faced.reason == .pump ? .pump : faced.reason == .waiting ? .waiting : nil
     // mốc mới của hành trình (lên hạng, tuần đủ buổi, kỷ lục…) đi trước mọi câu khác, mỗi mốc một lần (`moment`,
     // tính một lần ở `body`)
     // Mặt đi cùng câu (KOA-T14): câu mốc hành trình → mặt tự hào; câu theo lịch tập → mặt theo lịch.
-    let mood = moment != nil ? KoaMood.Read(emotion: .proud, reason: dayMood.reason)
-      : sched.map { KoaMood.Read(emotion: Self.emotion($0), reason: dayMood.reason) } ?? dayMood
+    let mood = moment != nil ? KoaMood.Read(emotion: .proud, reason: dayMood.reason) : faced
     let said = moment.map { KoaMomentsStore.line($0, lang: lang) } ?? sched.map(scheduleLine) ?? daySaid
     let next = sched.map { $0 == .pump ? nil : MascotRules.Quest.workout } ?? dayNext
     // Premium (20/10, Kiệt duyệt mock `today-koa-card.html` + `today-koa-meters.html`
@@ -246,9 +246,16 @@ struct TodayDayBlock: View {
   }
 
   /// The compact strip says one short line only for the plan-face states (rest, welcome back, done, night, milestone);
-  /// other days it stays quiet — the plan card below speaks.
+  /// other days it stays quiet — the plan card below speaks. Since 21/12/2026 every face that differs from the
+  /// everyday smile also says why (short night, good night, bedtime near, birthday, just trained).
+  ///
+  /// Koa ngồi nhắm mắt cả buổi sáng mà không một chữ giải thích là lỗi (Kiệt 21/12). `waiting` không cần câu:
+  /// ở cỡ nhỏ mặt là mặt thường (`compactEmotion`).
   static func showsStateLine(_ mood: KoaMood.Read, record: Bool) -> Bool {
-    record || [.recovery, .welcomeBack, .allDone, .night].contains(mood.reason)
+    switch mood.reason {
+    case .recovery, .welcomeBack, .allDone, .night, .shortSleep, .rested, .windDown, .birthday, .pump: true
+    case .unread, .trained, .fed, .calm, .waiting: record
+    }
   }
 
   /// Today gọn: Koa nhỏ (chạm → phòng) + tên + "hạng · Gains · còn N tới hạng sau".
@@ -314,19 +321,15 @@ struct TodayDayBlock: View {
   @MainActor static func schedulePhase(
     services: AppServices, room: MascotRoomController, plannedToday: Bool, profile: Profile?, hour: Int, minute: Int
   ) -> KoaSchedule.Phase? {
+    #if DEBUG
+      if KoaToday.forced != nil { return nil }
+    #endif
     guard let now = services.koaGainsNow, now.userId == room.userId else { return nil }
     let habit = UserRhythm.lateClock(services.habitHours.habit(.workout, userId: room.userId))?.hour
     return KoaSchedule.phase(
       gains: now.state, lastSessionAt: services.koaLastSessionAt, now: SystemWallClock().nowMillis(),
       trainedToday: room.questDone(.workout), plannedToday: plannedToday, hour: hour, habitHour: habit,
       minute: minute, sleep: KoaMood.SleepWindow(profile: profile))
-  }
-
-  static func emotion(_ p: KoaSchedule.Phase) -> KoaEmotion.Emotion {
-    switch p {
-    case .pump: .proud
-    case .waiting: .curl
-    }
   }
 
   private func scheduleLine(_ p: KoaSchedule.Phase) -> String {

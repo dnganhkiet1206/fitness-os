@@ -560,13 +560,31 @@ extension MascotShop {
   /// Outfits taken out of the shop on 21/12/2026: hand items Koa never uses (the dumbbell duplicates the
   /// weights Koa already lifts, the towel and rope are only held) and items that break the mascot (mask hides
   /// the mouth, VR hides the eyes, the ghost cloak covers the whole body; heart glasses and witch hat read cheap).
+  /// Second pass the same day, after looking at every item on Koa: costumes that have nothing to do with training
+  /// (Christmas, Tet, cape, dragon wings, bobble hat) and items whose drawing does not read (swim goggles look like
+  /// reading glasses, camo trousers and leggings are a dark blob on Koa's short legs).
+  /// Third pass (Kiệt, same evening): the shop sells training gear only. Game loot (glowing shoes, winged boots, gold
+  /// trophy) and street or team wear (sunglasses, football shirt, school backpack) left; a seasonal item must still
+  /// be real training gear.
   /// They stay in `items` (the RN golden) and in the server price table, but are not sold, not shown and not
   /// drawn even if an old inventory still has them equipped.
   ///
-  /// Món rút khỏi cửa hàng (Kiệt 21/12: "giữ những thứ thực sự dùng được… làm hỏng nhân vật thì bỏ").
+  /// Món rút khỏi cửa hàng (Kiệt 21/12: "giữ những thứ thực sự dùng được… làm hỏng nhân vật thì bỏ"; lượt hai:
+  /// "nhìn bằng mắt thường xấu, không hợp fitness thì loại bỏ"; lượt ba: "mấy món kiểu game đâu có phù hợp với định
+  /// hướng premium fitness… trừ khi là fitness được biến tấu theo mùa mà vẫn giữ chất fitness").
   public static let retired: Set<String> = [
     "hand_dumbbell", "hand_towel", "hand_rope", "face_mask", "face_vr", "face_heart", "head_witch", "top_ghost",
+    "head_beanie", "head_santa", "head_khanxep", "face_goggles", "top_xmas", "top_aodai", "bottom_legging",
+    "bottom_camo", "back_cape", "back_dragonwing",
+    "shoes_glow", "shoes_wing", "hand_trophy", "face_shades", "top_jersey", "back_backpack",
   ]
+
+  /// Slots that still have something on sale, in the order of the figure; the wardrobe hides the others.
+  ///
+  /// Ô còn đồ bán (21/12: ô "Mặt" trống sau khi rút kính đen thì không hiện nữa).
+  public static let liveSlots: [KoaFlags.Slot] = KoaFlags.Slot.allCases.filter { s in
+    onSale.contains { $0.slot == s.rawValue }
+  }
 
   /// Outfits and stages still on sale (`items` minus `retired`).
   public static var onSale: [Item] { items.filter { !retired.contains($0.key) } }

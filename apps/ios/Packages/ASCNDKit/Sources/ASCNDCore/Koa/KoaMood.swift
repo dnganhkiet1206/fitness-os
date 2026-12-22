@@ -4,12 +4,15 @@
 /// đổi nét mặt theo ngày THẬT của người dùng, chỉ dùng 11 biểu cảm × 6 tư thế đã vẽ.
 ///
 /// Gốc là `baseEmotion` của RN (`lib/mascot-emotion.ts` @ fac9ac2): đêm → ngủ,
-/// sinh nhật → mũ, chuỗi sắp đứt vào buổi tối CỦA người này → lo, rồi phản chiếu
-/// ngày. Native thêm những gì RN chưa có hình để nói (không theo RN, xem
+/// sinh nhật → mắt sao, rồi phản chiếu ngày. Native thêm những gì RN chưa có hình để nói (không theo RN, xem
 /// `rn-parity-not-required`):
 /// - xong hết nhiệm vụ đang tính → mừng rỡ;
-/// - buổi sáng sau một đêm đã ghi: ngủ đủ → tươi tỉnh, mũ len; ngủ ít → mệt;
-/// - đã tập → tự đắc; đã ăn → vui.
+/// - buổi sáng sau một đêm đã ghi: ngủ đủ → tươi tỉnh; ngủ ít → mệt;
+/// - đã tập → tự đắc; đã ăn → vui;
+/// - giờ cuối trước giờ ngủ của người này → buồn ngủ dần (21/12).
+///
+/// Every face that is not the everyday smile has a line that explains it (`KoaTalk.explains`, `KoaToday.line`) —
+/// Koa never looks tired, sleepy or excited without saying why (Kiệt 21/12/2026).
 ///
 /// Evidence-Based Planning (04/12/2026, D5): Koa is the FACE of the DailyPlan result, never a second recommendation.
 /// When the plan is a recovery day (rest day, pause, illness) Koa rests with the user (`recovery`); when the plan
@@ -101,6 +104,11 @@ public enum KoaMood {
     case recovery
     /// The plan welcomes the user back after a break. Kế hoạch chào người quay lại.
     case welcomeBack
+    /// The hour before this person's bedtime. Sắp tới giờ ngủ của người này.
+    case windDown
+    /// `KoaSchedule.Phase`: a session is planned and its usual hour has come / a session just ended.
+    /// Tới giờ tập quen mà chưa tập / vừa tập xong.
+    case waiting, pump
   }
 
   public struct Read: Sendable, Hashable {
@@ -130,7 +138,7 @@ public enum KoaMood {
     /// Unused since 04/12/2026 (Koa no longer reacts to calories); kept so callers compile unchanged.
     public var kcalTarget: Double?
     public var isBirthday: Bool
-    /// Tháng 1…12 của hôm nay; `nil` = không xét mùa (áo ấm, KOA-T29).
+    /// Unused since 21/12/2026 (no coat by month); kept so callers compile unchanged.
     public var month: Int?
     /// Today's DailyPlan result for the same user and day; `nil` = not read yet (Koa then mirrors the day only).
     public var plan: DailyPlan.Result?
@@ -156,8 +164,23 @@ public enum KoaMood {
     }
   }
 
-  /// Tháng lạnh (miền Bắc): Koa khoác áo ấm buổi sáng (`coat`).
-  public static let coldMonths: Set<Int> = [12, 1, 2]
+  /// Minutes before bedtime in which Koa gets drowsy and stops asking for things.
+  public static let windDownLead = 60
+
+  /// The day's face with the training schedule laid over it: one place for Today, the widget and the room
+  /// (before, the room skipped the recovery check, so Koa lifted weights there on a day the plan said rest).
+  ///
+  /// Mặt cuối cùng = mặt của ngày + pha theo lịch tập. Ngày kế hoạch bảo nghỉ thì không mặt tập; sáng ngủ ít và
+  /// ngày sinh nhật thì Koa không giục tập.
+  public static func resolve(_ day: Read, phase: KoaSchedule.Phase?, plan: DailyPlan.Result?) -> Read {
+    guard let phase, !planRests(plan) else { return day }
+    switch phase {
+    case .pump: return Read(emotion: .proud, reason: .pump)
+    case .waiting:
+      if [.shortSleep, .birthday, .windDown, .recovery].contains(day.reason) { return day }
+      return Read(emotion: .curl, reason: .waiting)
+    }
+  }
 
   /// The plan says recover today: nothing may suggest training (schedule "waiting" face, workout nudges).
   public static func planRests(_ plan: DailyPlan.Result?) -> Bool {
@@ -173,8 +196,9 @@ public enum KoaMood {
     // Birthday and night depend on the clock alone, so they come before the day's signals (21/12/2026): before, an unread day
     // at night was `idle`, Koa greeted the viewer, then went to bed once the signals arrived — and the room's
     // bedtime scene could play twice. Đêm chỉ cần giờ, không chờ số liệu trong ngày.
-    if i.isBirthday { return Read(emotion: .hat, reason: .birthday) }
+    // Đêm trước sinh nhật: 2 giờ sáng ngày sinh nhật Koa vẫn ngủ (21/12; trước thức cả đêm).
     if i.sleep.contains(hour: i.hour, minute: i.minute) { return Read(emotion: .sleep, reason: .night) }
+    if i.isBirthday { return Read(emotion: .hat, reason: .birthday) }
     guard let s = i.signals else { return Read(emotion: .idle, reason: .unread) }
     // Koa không lo vì chuỗi ngày nữa (Koa Ecosystem V2, 02/11): ngày trống chỉ là ngày trống.
     func done(_ q: MascotRules.Quest) -> Bool { s.done(q, stepsGoal: i.stepsGoal) }
@@ -182,9 +206,13 @@ public enum KoaMood {
     // Hồi phục chỉ thay buổi tập vào ngày nghỉ — không là điều kiện của "xong hết".
     let active = MascotRules.dailyQuests.map(\.key).filter { $0 != .recovery && ($0 != .steps || s.stepsEverRecorded) }
     if active.allSatisfy(done) { return Read(emotion: .celebrate, reason: .allDone) }
+    // giờ cuối trước giờ ngủ: Koa buồn ngủ dần, thôi nhắc việc (21/12; trước đang tươi thì tới giờ là ngủ ngay)
+    if i.sleep.winding(hour: i.hour, minute: i.minute, lead: windDownLead) {
+      return Read(emotion: .drowsy, reason: .windDown)
+    }
     // Koa là gương mặt của kế hoạch (D5): ngày hồi phục thì Koa nghỉ cùng; quay lại thì Koa mừng, không trách.
     if let plan = i.plan {
-      if case .recovery = plan.action { return Read(emotion: .rested, reason: .recovery) }
+      if case .recovery = plan.action { return Read(emotion: .recover, reason: .recovery) }
       if case .comeback = plan.action, !done(.workout) { return Read(emotion: .happy, reason: .welcomeBack) }
     }
     if i.sleep.isMorning(hour: i.hour, minute: i.minute), let min = s.sleepMinutes, min > 0 {
@@ -193,10 +221,6 @@ public enum KoaMood {
     }
     if done(.workout) { return Read(emotion: .proud, reason: .trained) }
     if done(.meal) { return Read(emotion: .happy, reason: .fed) }
-    // sáng sớm tháng 12 → 2: ngày yên thì Koa khoác áo ấm (KOA-T29, Kiệt 21/11)
-    if let m = i.month, coldMonths.contains(m), i.sleep.isMorning(hour: i.hour, minute: i.minute) {
-      return Read(emotion: .coat, reason: .calm)
-    }
     return Read(emotion: .idle, reason: .calm)
   }
 

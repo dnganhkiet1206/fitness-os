@@ -67540,6 +67540,52 @@
         }
       }
     },
+    "koa.talk.greet.morning": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Good morning! Let’s get going."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chào buổi sáng! Mình bắt đầu nhé."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¡Buenos días! Vamos allá."
+          }
+        }
+      }
+    },
+    "koa.talk.greet.evening": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Evening! How was your day?"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tối rồi ha. Hôm nay của bạn sao rồi?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¡Buenas noches! ¿Qué tal tu día?"
+          }
+        }
+      }
+    },
     "koa.talk.trained.0": {
       "extractionState": "manual",
       "localizations": {
@@ -67793,6 +67839,29 @@
         }
       }
     },
+    "koa.talk.rested.1 %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ of sleep. I feel great!"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ngủ %@, khoẻ hẳn ra luôn!"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ de sueño. ¡Me siento genial!"
+          }
+        }
+      }
+    },
     "koa.talk.shortSleep %@": {
       "extractionState": "manual",
       "localizations": {
@@ -67816,25 +67885,48 @@
         }
       }
     },
+    "koa.talk.shortSleep.1 %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only %@ last night. Let me catch my breath."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đêm qua có %@. Mình ngồi thở chút nha."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo %@ anoche. Déjame respirar un poco."
+          }
+        }
+      }
+    },
     "koa.talk.fed.0": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fed? Now you have energy."
+            "value": "Meal logged. That’s good fuel!"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ăn rồi à? Có sức rồi đó."
+            "value": "Bữa ăn vào sổ rồi. Có sức rồi đó!"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿Ya comiste? Hay energía."
+            "value": "Comida anotada. ¡Buena energía!"
           }
         }
       }
@@ -67845,19 +67937,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Feeling better after that?"
+            "value": "Logging your meals really helps."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ăn xong thấy khoẻ chưa?"
+            "value": "Ghi bữa đều là tốt lắm đó."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿Mejor después de comer?"
+            "value": "Anotar tus comidas ayuda mucho."
           }
         }
       }
@@ -67881,6 +67973,98 @@
           "stringUnit": {
             "state": "translated",
             "value": "Algo pequeño basta."
+          }
+        }
+      }
+    },
+    "koa.talk.windDown.0": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Almost bedtime. Let’s wind down."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sắp tới giờ ngủ rồi. Mình nghỉ sớm nha."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Casi es hora de dormir. A descansar."
+          }
+        }
+      }
+    },
+    "koa.talk.windDown.1": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "So sleepy… Let’s pick it up tomorrow."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buồn ngủ ghê… Mai mình làm tiếp nhé."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qué sueño… Mañana seguimos."
+          }
+        }
+      }
+    },
+    "koa.talk.waiting.0": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Training time! I’m all warmed up."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tới giờ tập rồi! Mình khởi động xong rồi."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¡Hora de entrenar! Ya calenté."
+          }
+        }
+      }
+    },
+    "koa.talk.waiting.1": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I’m here with the weights. Whenever you’re ready."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mình cầm tạ đợi bạn nè. Lúc nào cũng được."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Te espero con las pesas. Cuando quieras."
           }
         }
       }
@@ -67950,6 +68134,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Estoy listo. ¿Y tú?"
+          }
+        }
+      }
+    },
+    "koa.talk.calm.evening": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Let’s take it easy tonight."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tối nay mình thong thả thôi nha."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta noche, con calma."
           }
         }
       }
@@ -68456,6 +68663,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "¿Todo hecho? Nada mal."
+          }
+        }
+      }
+    },
+    "koa.pull.gentle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No rush. Take it easy."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cứ từ từ thôi nha, không gấp đâu."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin prisa, con calma."
           }
         }
       }
@@ -70392,25 +70622,48 @@
         }
       }
     },
+    "koa.say.windDown": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Almost bedtime. Koa is getting sleepy, let’s rest early 🌙"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sắp tới giờ ngủ rồi. Koa buồn ngủ ghê, mình nghỉ sớm nhé 🌙"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Casi es hora de dormir. A Koa le entra sueño, descansemos pronto 🌙"
+          }
+        }
+      }
+    },
     "koa.say.birthday": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Happy birthday! Koa's wearing the hat for you today 🎉"
+            "value": "Happy birthday! Today is your day 🎉"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chúc mừng sinh nhật! Hôm nay Koa đội mũ vì bạn 🎉"
+            "value": "Chúc mừng sinh nhật bạn! Hôm nay vui nhé 🎉"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¡Feliz cumpleaños! Hoy Koa lleva el gorro por ti 🎉"
+            "value": "¡Feliz cumpleaños! Hoy es tu día 🎉"
           }
         }
       }
@@ -70582,19 +70835,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sleep logged. Koa feels rested too."
+            "value": "Sleep logged. Koa’s got it."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đã ghi giấc ngủ. Koa cũng thấy khoẻ."
+            "value": "Đã ghi giấc ngủ. Koa nhớ rồi nhé."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sueño registrado. Koa también se siente descansado."
+            "value": "Sueño anotado. Koa lo tiene."
           }
         }
       }

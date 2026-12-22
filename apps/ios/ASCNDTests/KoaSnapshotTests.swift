@@ -273,8 +273,8 @@ private struct PullRunOutfitsPreview: View {
   @Environment(\.colorScheme) private var scheme
 
   static let outfits: [[String]] = [
-    ["head_cap", "face_shades", "top_hoodie", "bottom_jogger", "shoes_sneaker", "back_backpack", "hand_bottle"],
-    ["head_santa", "face_goggles", "top_jersey", "bottom_camo", "shoes_wing", "back_cape", "hand_dumbbell"],
+    ["head_cap", "top_hoodie", "bottom_jogger", "shoes_sneaker", "hand_bottle"],
+    ["head_phones", "top_tank", "bottom_short", "shoes_runner", "back_hydro"],
   ]
 
   /// Lấy đà (gần hết), đỉnh cú bay khỏi bục, vừa chạm đất, giữa không trung của bước đầu.
