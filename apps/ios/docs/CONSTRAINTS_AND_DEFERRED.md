@@ -1638,3 +1638,10 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
   - **Có mạng lại thì màn đang báo lỗi tự tải** (`DSErrorView`, một chỗ cho mọi màn, `.connectionReturned`); câu báo lỗi nói rõ dữ liệu đã ghi vẫn còn.
   - **Tạo bài tập:** từ màn dựng buổi mở thẳng form và chọn luôn bài vừa tạo; nhóm cơ không chọn sẵn Ngực nữa, có thêm Bắp chân. **Chưa sửa:** "Toàn thân" vẫn quy về Tim mạch (`MuscleGroup.aliases`, bảng trên server cũng vậy).
   - **NOT RUN:** iPhone thật; các màn con của Cộng đồng, kiểm duyệt và hộp thư góp ý sau khi đổi (chỉ thử Thư viện theo nhóm cơ).
+
+- **22/12, đợt rà thứ bảy (nhánh `claude/seventh-pass`):**
+  - **Widget Koa:** "+1 ly" chỉ sáng vạch Nước khi đủ mục tiêu ngày (trước: ly đầu tiên đã báo xong); chip việc kế tiếp và thẻ cỡ nhỏ mở thẳng chỗ ghi; widget Buổi tập mở trang Tập, Phong độ mở Hôm nay.
+  - **"Sửa" ở màn nghỉ** mở bảng sửa set thay vì bỏ tích set và huỷ giờ nghỉ (`WorkoutSessionController.correctSet`): set kế theo số đã sửa, nhãn kỷ lục sai được rút lại.
+  - **Chưa sửa (Cộng đồng đóng băng):** `ModerationTargetScreen.dateText` và `CommunityMessagesView` không đọc được giờ có phần lẻ giây, nên bảng kiểm duyệt hiện chuỗi giờ thô.
+  - Các màn con của Kiểm duyệt (xem xét, người dùng, một người dùng) đã mở thử sau khi đổi sang `.pushes`: đúng.
+  - **NOT RUN:** iPhone thật; widget trên màn khoá thật; sửa set đang nghỉ từ Apple Watch.

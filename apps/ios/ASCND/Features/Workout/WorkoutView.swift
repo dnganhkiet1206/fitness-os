@@ -247,7 +247,7 @@ public struct WorkoutView: View {
             ? {
               Task {
                 await flushWrites()
-                await controller.toggle(row.key)
+                editingGroup = EditTarget(group: WorkoutFocus.exerciseKey(row))
               }
             } : nil
         },
@@ -282,12 +282,13 @@ public struct WorkoutView: View {
       .onChange(of: controller.liveRecord) { _, record in
         onRestRecord(record.map(RecordCelebrationView.line(unit: controller.weightUnit)))
         // Mỗi bài một lần mừng mỗi buổi (22/12, đề xuất 3.2); kỷ lục sau của cùng bài vẫn có nhãn.
-        if record != nil,
-          let row = WorkoutFocus.lastDone(
-            controller.rows, controller.progress,
-            before: WorkoutFocus.next(controller.rows, controller.progress, pinned: pinned)),
-          recordScene[WorkoutFocus.exerciseKey(row)] == nil {
-          recordScene[WorkoutFocus.exerciseKey(row)] = row.key
+        if let row = WorkoutFocus.lastDone(
+          controller.rows, controller.progress,
+          before: WorkoutFocus.next(controller.rows, controller.progress, pinned: pinned)) {
+          let exercise = WorkoutFocus.exerciseKey(row)
+          if record != nil, recordScene[exercise] == nil { recordScene[exercise] = row.key }
+          // Sửa số gõ nhầm xong không còn là kỷ lục: lần sau lập kỷ lục thật vẫn được mừng.
+          if record == nil, recordScene[exercise] == row.key { recordScene[exercise] = nil }
         }
       }
       // Buổi đầu (đợt 3): Koa hướng dẫn từng bước ở đầu màn.
@@ -988,8 +989,8 @@ public struct WorkoutView: View {
     return line + " · " + setText(row) + cue
   }
 
-  /// Set vừa xong, dưới thẻ nghỉ — "Sửa" bỏ tích nó (huỷ quãng nghỉ) để thẻ
-  /// set quay lại đúng set ấy với số đang có.
+  /// Set vừa xong, dưới thẻ nghỉ. "Sửa" mở bảng sửa set của bài (22/12): set vẫn tính là xong, giờ nghỉ vẫn chạy.
+  /// Trước đó nó bỏ tích set và huỷ quãng nghỉ; quên tích lại là mất set.
   private func justDone(_ row: PlannedSet) -> some View {
     HStack(spacing: DS.Spacing.sm) {
       Image(systemName: "checkmark.circle.fill")
@@ -1008,7 +1009,7 @@ public struct WorkoutView: View {
         Button(String(localized: "ws.edit")) {
           Task {
             await flushWrites()
-            await controller.toggle(row.key)
+            editingGroup = EditTarget(group: WorkoutFocus.exerciseKey(row))
           }
         }
         .font(DS.TextStyle.footnote.weight(.semibold))

@@ -359,14 +359,7 @@ public enum WorkoutDay {
   /// - Chỉ mang chữ người dùng đã gõ: ô theo kế hoạch thì set kế cũng theo
   ///   kế hoạch của nó (kế hoạch kim tự tháp không bị san phẳng).
   public static func carryForward(from row: PlannedSet, in rows: [PlannedSet], _ progress: inout DayProgress) {
-    guard progress.done[row.key] == true, let i = rows.firstIndex(where: { $0.key == row.key }) else { return }
-    let key = WorkoutFocus.exerciseKey(row)
-    let warm = isWarmup(row, progress)
-    guard
-      let target = rows[(i + 1)...].first(where: {
-        WorkoutFocus.exerciseKey($0) == key && isWarmup($0, progress) == warm && progress.done[$0.key] != true
-      })
-    else { return }
+    guard progress.done[row.key] == true, let target = carryTarget(from: row, in: rows, progress) else { return }
     if progress.weightText[target.key] == nil, let w = progress.weightText[row.key], performed(row, progress).weightKg > 0 {
       progress.weightText[target.key] = w
       if let remote = progress.remoteWeight[row.key], remote.text == w {
@@ -375,6 +368,17 @@ public enum WorkoutDay {
     }
     if progress.repsText[target.key] == nil, let r = progress.repsText[row.key], RepEntry.parse(r).isEntered {
       progress.repsText[target.key] = r
+    }
+  }
+
+  /// The set that receives the numbers of `row`: the next open set of the same exercise and the same kind (warm-up or
+  /// working).
+  static func carryTarget(from row: PlannedSet, in rows: [PlannedSet], _ progress: DayProgress) -> PlannedSet? {
+    guard let i = rows.firstIndex(where: { $0.key == row.key }) else { return nil }
+    let key = WorkoutFocus.exerciseKey(row)
+    let warm = isWarmup(row, progress)
+    return rows[(i + 1)...].first {
+      WorkoutFocus.exerciseKey($0) == key && isWarmup($0, progress) == warm && progress.done[$0.key] != true
     }
   }
 
