@@ -155,6 +155,11 @@ public enum WeeklyReview {
     public let prevAvgKcal: Double
     public let prevAvgProtein: Double
     public let prevTotalVolume: Double
+    /// The running week is compared with the same stretch of last week, not with all of it, so the
+    /// volume card can say so.
+    ///
+    /// Tuần đang chạy so với đúng đoạn ấy của tuần trước (22/12: thứ Ba từng báo "↓ 67%" vì so với trọn tuần).
+    public let volumeComparedSoFar: Bool
     public let acwr: Double?
     /// Mục tiêu (kcal / protein theo hồ sơ, mặc định 2200 / 140; giờ ngủ, mặc định 8;
     /// nước, mặc định 2500 ml). Màn tự định dạng theo ngôn ngữ / đơn vị (lỗi 21/10:
@@ -235,6 +240,18 @@ public enum WeeklyReview {
     let prevKcal = metricMean(prev, "kcal").mean
     let prevProtein = metricMean(prev, "protein_g").mean
     let prevVolume = prev.reduce(0.0) { $0 + orZero(JS.number($1["volume_load"])) }
+    // Tuần đang chạy: tuần trước chỉ tính tới cùng ngày. Hôm nay chưa tập thì tới hôm qua: buổi của hôm
+    // nay chưa diễn ra không phải là "ít hơn".
+    var comparedVolume = prevVolume
+    let running = today.map { $0 >= weekStart && $0 < weekStart.adding(days: 7) } ?? false
+    if running, let today {
+      let trainedToday = logs.contains { $0["date"]?.stringValue == today.description && JS.number($0["volume_load"]) > 0 }
+      let end = today.adding(days: trainedToday ? -6 : -7)
+      comparedVolume = input.volumeHistory.reduce(0.0) { sum, row in
+        guard let d = row["date"]?.stringValue.flatMap(LocalDate.init), d >= weekStart.adding(days: -7), d < end else { return sum }
+        return sum + orZero(JS.number(row["volume_load"]))
+      }
+    }
 
     // 12 tuần khối lượng, gom theo Thứ Hai của từng ngày.
     var byWeek: [LocalDate: Double] = [:]
@@ -302,7 +319,7 @@ public enum WeeklyReview {
       sleep: Card(value: "\(JS.fixed(avgSleepH, 1))h", sub: "/\(num(sleepTarget))h", delta: nil),
       volume: Card(
         value: "\(num(JS.round(totalVolume / 1000)))k", sub: num(Double(workoutCount)),
-        delta: delta(totalVolume, prevVolume)),
+        delta: delta(totalVolume, comparedVolume)),
       sessions: workoutCount,
       readiness: Card(
         // Dưới `minReadinessDays` ngày đo được phục hồi (hay chỉ có tải tập): "—".
@@ -321,7 +338,7 @@ public enum WeeklyReview {
       avgWaterMl: water.mean, avgSleepHours: avgSleepH, totalVolume: totalVolume,
       workoutCount: workoutCount, supplementAdherence: supp,
       supplementDays: suppDays.count, readinessDays: readinessDays, avgReadiness: avgReadiness,
-      prevAvgKcal: prevKcal, prevAvgProtein: prevProtein, prevTotalVolume: prevVolume, acwr: acwr,
+      prevAvgKcal: prevKcal, prevAvgProtein: prevProtein, prevTotalVolume: prevVolume, volumeComparedSoFar: running, acwr: acwr,
       kcalTarget: JS.number(kcalTarget), proteinTarget: JS.number(proteinTarget), sleepTargetHours: sleepTarget,
       waterTargetMl: waterTarget, cards: cards, days: days,
       volumeWeeks: volumeWeeks, recommendations: recs)

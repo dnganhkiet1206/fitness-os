@@ -99188,6 +99188,75 @@
           }
         }
       }
+    },
+    "wr.vsSoFar.up %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "↑ %lld%% vs last week so far"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "↑ %lld%% so với cùng đoạn tuần trước"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "↑ %lld%% vs. el mismo tramo de la semana pasada"
+          }
+        }
+      }
+    },
+    "wr.vsSoFar.down %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "↓ %lld%% vs last week so far"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "↓ %lld%% so với cùng đoạn tuần trước"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "↓ %lld%% vs. el mismo tramo de la semana pasada"
+          }
+        }
+      }
+    },
+    "wr.vsSoFar.same": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Same as last week so far"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bằng cùng đoạn tuần trước"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Igual que el mismo tramo de la semana pasada"
+          }
+        }
+      }
     }
   }
 }
