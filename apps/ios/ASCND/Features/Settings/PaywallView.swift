@@ -26,6 +26,7 @@ struct PaywallView: View {
   @State private var shine: CGFloat = 1
   /// Các dòng so sánh hiện lần lượt khi mở màn.
   @State private var rowsShown = false
+  @Environment(\.colorScheme) private var scheme
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   /// Tên thương hiệu, không dịch.
   private static let brand = "ASCND"
@@ -252,6 +253,9 @@ struct PaywallView: View {
         on ? Color(red: 1, green: 0.99, blue: 0.97) : DS.Color.card.swiftUI,
         in: RoundedRectangle(cornerRadius: 20, style: .continuous)
       )
+      // Thẻ đang chọn luôn nền kem: chữ bên trong phải theo chế độ sáng. Trước 22/12, ở chế độ tối tên gói và
+      // giá thành trắng trên trắng, không đọc được.
+      .environment(\.colorScheme, on ? .light : scheme)
       .overlay {
         RoundedRectangle(cornerRadius: 20, style: .continuous)
           .strokeBorder(on ? AnyShapeStyle(Self.gold) : AnyShapeStyle(DS.Color.border.swiftUI.opacity(0.7)), lineWidth: 1.5)
@@ -468,6 +472,8 @@ struct PaywallView: View {
           .minimumScaleFactor(0.8)
       }
     }
+    // Cột đang chọn là khối kem ở cả hai chế độ — chữ theo chế độ sáng (như thẻ gói).
+    .environment(\.colorScheme, on ? .light : scheme)
     // Cột vừa chọn: dấu / số nảy lên lần lượt từng dòng; cột kia lùi nhỏ lại một chút.
     .scaleEffect(on ? 1 : 0.86)
     .animation(
