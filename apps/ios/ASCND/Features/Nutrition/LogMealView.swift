@@ -54,6 +54,9 @@ struct LogMealView: View {
   @State private var logger: MealLogger?
   /// Đã lưu: hiện "Đã lưu vào Bữa phụ" + chọn bữa khác (không bắt buộc), tự đóng.
   @State private var savedText: String?
+
+  /// Có món người dùng tự chọn mà chưa lưu (món điền sẵn thì không hỏi).
+  private var dirty: Bool { savedText == nil && (logger?.items.count ?? 0) > prefill.count }
   @State private var autoClose: Task<Void, Never>?
   /// Tấm "đã lưu" đã hiện (cho chuyển động vào) và thanh đếm của nút OK.
   @State private var panelIn = false
@@ -148,7 +151,7 @@ struct LogMealView: View {
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
-          Button(String(localized: "common.cancel")) { dismiss() }
+          Button(String(localized: "common.cancel")) { UnsavedInput.close(dirty: dirty) { dismiss() } }
         }
         // Ghi bù (Kiệt 20/12): ngày đã qua thì tiêu đề nói rõ đang ghi cho ngày nào.
         if let past = pastDay {
@@ -200,6 +203,7 @@ struct LogMealView: View {
       barcodeUndoTask?.cancel()
       logger?.close()
     }
+    .keepsUnsaved(dirty)
     .fullScreenCover(isPresented: $scanning) {
       ScanBarcodeView { food in
         guard let logger else { return }
@@ -234,7 +238,7 @@ struct LogMealView: View {
       }
     }
     .alert(error ?? "", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
-      Button(String(localized: "common.cancel"), role: .cancel) {}
+      Button(String(localized: "common.ok"), role: .cancel) {}
     }
   }
 
@@ -1075,6 +1079,7 @@ struct LogMealView: View {
           TextField(text: $cName, prompt: Text(String(localized: "logMeal.custom.namePlaceholder")), axis: .vertical) {
             Text(String(localized: "logMeal.custom.name"))
           }
+            .autocorrectionDisabled()
           .lineLimit(1...3)
           // Gõ lại mô tả thì lời "cần miêu tả kỹ hơn" / lỗi cũ không còn đúng nữa.
           .onChange(of: cName) {
@@ -1205,6 +1210,7 @@ struct LogMealView: View {
       .transition(.opacity.combined(with: .move(edge: .top)))
       .alert(String(localized: "logMeal.combo.nameTitle"), isPresented: $comboNaming) {
         TextField(String(localized: "logMeal.combo.namePlaceholder"), text: $comboName)
+          .autocorrectionDisabled()
         Button(String(localized: "common.cancel"), role: .cancel) {}
         Button(String(localized: "logMeal.combo.save")) { Task { await saveCombo(logger) } }
       } message: {

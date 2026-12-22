@@ -97,8 +97,9 @@ struct DiaryView: View {
               .font(DS.TextStyle.caption.weight(.semibold))
               .foregroundStyle(MascotRoomView.signalColor(.meal))
           }
-          .buttonStyle(.plain)
-          .frame(minHeight: 22)
+          .buttonStyle(TapTargetStyle())
+          // Vùng chạm 44 pt nhưng hàng ngày không cao thêm.
+          .padding(.vertical, -11)
         }
       }
       .frame(maxWidth: .infinity)
@@ -389,7 +390,7 @@ struct DayMealsSection: View {
       error ?? "",
       isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })
     ) {
-      Button(String(localized: "common.cancel"), role: .cancel) {}
+      Button(String(localized: "common.ok"), role: .cancel) {}
     }
   }
 
@@ -413,7 +414,7 @@ struct DayMealsSection: View {
     case .failed(.offline):
       DSOfflineView { Task { await book.load() } }
     case .failed:
-      DSErrorView(message: String(localized: "async.error.generic")) { Task { await book.load() } }
+      DSErrorView(message: String(localized: "async.loadFailed")) { Task { await book.load() } }
     case .ready(let meals) where slots:
       slotList(MealDiary.groups(meals))
     case .ready(let meals):
@@ -904,10 +905,9 @@ private struct ServingsSheet: View {
         .foregroundStyle(DS.Color.mutedForeground.swiftUI)
       HStack(spacing: DS.Spacing.sm) {
         Button(String(localized: "common.cancel")) { dismiss() }
-          .frame(maxWidth: .infinity, minHeight: 44)
+          .buttonStyle(TapTargetStyle(wide: true))
         DSButton(String(localized: "common.save")) { onSave(servings) }
           .disabled(busy)
-          .opacity(busy ? 0.5 : 1)
       }
     }
     .padding(DS.Spacing.lg)

@@ -65,6 +65,7 @@ struct GroceryView: View {
     let accent = MascotRoomView.signalColor(.meal)
     return HStack(spacing: DS.Spacing.sm) {
       TextField(String(localized: "grocery.add.placeholder"), text: $draft)
+        .autocorrectionDisabled()
         .focused($focused)
         .submitLabel(.done)
         .onSubmit(submit)
@@ -137,7 +138,7 @@ struct GroceryView: View {
     case .loading:
       ProgressView().frame(maxWidth: .infinity, minHeight: 120)
     case .failed:
-      DSErrorView(message: String(localized: "async.error.generic")) { Task { await book.refresh() } }
+      DSErrorView(message: String(localized: "async.loadFailed")) { Task { await book.refresh() } }
     case .ready(let items) where items.isEmpty:
       DSEmptyState(
         systemImage: "cart", title: String(localized: "grocery.empty.title"),
@@ -181,7 +182,7 @@ struct GroceryView: View {
       } label: {
         HStack(spacing: DS.Spacing.md) {
           ZStack {
-            Circle().stroke(checked ? DS.Color.readinessGreen.swiftUI : DS.Color.border.swiftUI, lineWidth: 1.5)
+            Circle().stroke(checked ? DS.Color.readinessGreen.swiftUI : DS.Color.controlOutline.swiftUI, lineWidth: 1.5)
             if checked {
               Circle().fill(DS.Color.readinessGreen.swiftUI)
               Image(systemName: "checkmark").font(.system(size: 12, weight: .bold)).foregroundStyle(.white)

@@ -40,8 +40,9 @@ struct TemplateFormView: View {
   @State private var templateId: String?
   @State private var saving = false
   @State private var failure: String?
-  /// Mở thư viện để tạo bài, mang theo chữ đang tìm (`openLibrary`, `:427`).
-  @State private var creating: CreateExercise?
+  /// Form thêm bài, mang theo chữ đang tìm.
+  @State private var creating = false
+  @State private var newExercise = AddForm()
   /// Lưu sẽ trùng một buổi đã có (Kiệt 14/12) — hỏi trước khi lưu.
   @State private var duplicate: PendingDuplicate?
   /// Sheet khai thiết bị của tôi (WRK-04).
@@ -77,7 +78,7 @@ struct TemplateFormView: View {
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
           if step == 1 {
-            Button(String(localized: "common.cancel")) { dismiss() }
+            Button(String(localized: "common.cancel")) { UnsavedInput.close(dirty: !draft.items.isEmpty) { dismiss() } }
           } else {
             Button {
               step = 1
@@ -106,20 +107,15 @@ struct TemplateFormView: View {
       .sheet(item: Binding(get: { editing.map(EditTarget.init) }, set: { editing = $0?.index })) { target in
         setSheet(target.index)
       }
-      .navigationDestination(item: $creating) { target in
+      // Thẳng vào form (22/12): trước đi qua Thư viện, nên Huỷ hay Lưu đều rơi vào Thư viện, phải tự lùi rồi tự
+      // tìm bài vừa tạo để chọn.
+      .sheet(isPresented: $creating) {
         if let library = flow.library {
-          // Builder vẫn nằm dưới: quay lại thì bài đã chọn còn nguyên, bài vừa
-          // tạo đã có trong danh sách (cùng `ExerciseLibrary`).
-          ExercisesView(library: library, create: target.name, insights: flow.insights) { picked in
-            // "Có phải bạn muốn…?": dùng bài có sẵn → chọn vào buổi, về builder.
-            if !draft.items.contains(where: { $0.exerciseId == picked.id }) {
-              draft.toggle(id: picked.id, name: picked.name)
-            }
-            creating = nil
-          }
+          AddExerciseSheet(library: library, form: $newExercise, close: { creating = false }, useExisting: pick, created: pick)
         }
       }
     }
+    .keepsUnsaved(!draft.items.isEmpty)
     .task {
       if templateId == nil { templateId = flow.plan?.newTemplateId() }
       if let library = flow.library, !library.loaded { await library.load() }
@@ -303,7 +299,7 @@ struct TemplateFormView: View {
           Circle()
             .fill(order != nil ? Self.rose : Color.clear)
           Circle()
-            .strokeBorder(order != nil ? Self.rose : DS.Color.border.swiftUI, lineWidth: 1.5)
+            .strokeBorder(order != nil ? Self.rose : DS.Color.controlOutline.swiftUI, lineWidth: 1.5)
           if let order {
             Text(verbatim: "\(order)")
               .font(DS.TextStyle.footnote.weight(.bold).monospacedDigit())
@@ -349,9 +345,20 @@ struct TemplateFormView: View {
     }
   }
 
+  /// Bài vừa tạo, hay bài có sẵn trong "Có phải bạn muốn…?": chọn vào buổi rồi về builder.
+  private func pick(_ e: LibraryExercise) {
+    if !draft.contains(e.id) { draft.toggle(id: e.id, name: e.name) }
+    search = ""
+    newExercise = AddForm()
+    creating = false
+  }
+
   private func createButton(_ title: String) -> some View {
     Button {
-      creating = CreateExercise(name: search.trimmingCharacters(in: .whitespacesAndNewlines))
+      let typed = search.trimmingCharacters(in: .whitespacesAndNewlines)
+      // Mở lại form đang dở thì giữ nguyên; chữ tìm mới thì bắt đầu bài mới.
+      if !typed.isEmpty, typed != newExercise.name { newExercise = AddForm(name: typed) }
+      creating = true
     } label: {
       Label(title, systemImage: "plus")
         .font(DS.TextStyle.footnote.weight(.semibold))
@@ -403,6 +410,7 @@ struct TemplateFormView: View {
             text: Binding(
               get: { draft.nameTouched ? draft.name : suggested },
               set: { draft.nameTouched = true; draft.name = $0 }))
+            .autocorrectionDisabled()
             .font(DS.TextStyle.title2)
             .padding(.horizontal, DS.Spacing.md)
             .frame(minHeight: 56)
@@ -803,10 +811,6 @@ private enum Glyph {
   static let badge: CGFloat = 30
   static let order: CGFloat = 32
   static let round: CGFloat = 36
-}
-
-private struct CreateExercise: Hashable {
-  let name: String
 }
 
 private struct EditTarget: Identifiable {

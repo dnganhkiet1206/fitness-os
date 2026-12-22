@@ -64,7 +64,8 @@ struct TodaySorenessChip: View {
             }
           }
           .font(DS.TextStyle.footnote.weight(.semibold))
-          .frame(minHeight: 44)
+          .buttonStyle(TapTargetStyle())
+          .foregroundStyle(.tint)
         }
       } else if answered && !editing {
         summary
@@ -72,7 +73,7 @@ struct TodaySorenessChip: View {
         question
       }
       if failed {
-        Text(String(localized: "async.error.generic"))
+        Text(String(localized: "async.loadFailed"))
           .font(DS.TextStyle.footnote)
           .foregroundStyle(DS.Color.destructive.swiftUI)
       }
@@ -99,7 +100,8 @@ struct TodaySorenessChip: View {
         if ill {
           Button(String(localized: "today.sore.better")) { tap(.ill(false)) }
             .font(DS.TextStyle.footnote.weight(.semibold))
-            .frame(minHeight: 44)
+            .buttonStyle(TapTargetStyle())
+            .foregroundStyle(.tint)
             .disabled(busy)
         }
         Button(String(localized: "today.sore.change")) {
@@ -108,7 +110,8 @@ struct TodaySorenessChip: View {
           }
         }
         .font(DS.TextStyle.footnote.weight(.semibold))
-        .frame(minHeight: 44)
+        .buttonStyle(TapTargetStyle())
+        .foregroundStyle(.tint)
         .disabled(busy)
       }
       Text(verbatim: consequenceText)

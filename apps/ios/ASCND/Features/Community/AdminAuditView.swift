@@ -33,7 +33,7 @@ struct AdminAuditScreen: View {
       .navigationBarTitleDisplayMode(.inline)
       .refreshable { await book.load() }
       .task { if book.phase == .loading { await book.load() } }
-      .navigationDestination(item: $openTarget) { t in
+      .pushes($openTarget) { t in
         if let moderation { ModerationTargetScreen(book: moderation, type: t.type, id: t.id) }
       }
   }

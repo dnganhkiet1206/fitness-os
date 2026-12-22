@@ -179,6 +179,35 @@ struct WeeklyReviewGoldenTests {
   }
 
   /// Mọi lời khuyên NGOÀI ACWR giống RN từng chữ chèn; lời ACWR đứng đầu.
+  /// The running week is compared with the same stretch of last week; a finished week with all of it.
+  @Test func theRunningWeekIsComparedWithTheSameStretch() throws {
+    let monday = LocalDate("2026-12-21")!
+    func day(_ d: LocalDate, _ volume: Double) -> JSONValue {
+      .object(["date": .string(d.description), "volume_load": .number(volume)])
+    }
+    // Tuần trước: 1.800 mỗi thứ Hai, thứ Ba, thứ Năm.
+    let last = [0, 1, 3].map { day(monday.adding(days: -7 + $0), 1800) }
+    func run(_ logs: [JSONValue], today: LocalDate?) throws -> WeeklyReview.Summary {
+      WeeklyReview.summarize(
+        .init(dailyLogs: logs, workouts: [], sleepLogs: [], prevLogs: last, volumeHistory: last, profile: nil),
+        weekStart: monday, in: TimeZone(identifier: "UTC")!, copy: try ReadinessCardGoldenTests.copy(), today: today)
+    }
+    let tuesday = monday.adding(days: 1)
+    // Thứ Ba, chưa tập hôm nay: so với riêng thứ Hai tuần trước.
+    let before = try run([day(monday, 1800)], today: tuesday)
+    #expect(before.cards.volume.delta == 0)
+    #expect(before.volumeComparedSoFar)
+    #expect(before.prevTotalVolume == 5400)
+    // Đã tập hôm nay: thứ Ba tuần trước cũng được tính.
+    #expect(try run([day(monday, 1800), day(tuesday, 900)], today: tuesday).cards.volume.delta == -25)
+    // Đoạn ấy tuần trước không có buổi nào thì không có gì để so.
+    #expect(try run([], today: monday).cards.volume.delta == nil)
+    // Tuần đã qua: so với trọn tuần trước nó.
+    let past = try run([day(monday, 1800)], today: monday.adding(days: 9))
+    #expect(past.cards.volume.delta == -67)
+    #expect(!past.volumeComparedSoFar)
+  }
+
   @Test func recommendationsMatchRNBesideACWR() throws {
     for c in Self.array(try Self.golden()["cases"]) {
       let name = c["name"]?.stringValue ?? "?"

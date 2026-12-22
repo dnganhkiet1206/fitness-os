@@ -64,7 +64,7 @@ struct ReadinessCardView: View {
           .accessibilityLabel(Text(String(localized: "rd.loading")))
       case .failed:
         VStack(spacing: DS.Spacing.sm) {
-          Text(String(localized: "async.error.generic")).font(DS.TextStyle.footnote)
+          Text(String(localized: "async.loadFailed")).font(DS.TextStyle.footnote)
           Button(String(localized: "common.retry")) { Task { await book.load() } }
             .buttonStyle(.dsPillSecondary)
             .frame(minHeight: 44)

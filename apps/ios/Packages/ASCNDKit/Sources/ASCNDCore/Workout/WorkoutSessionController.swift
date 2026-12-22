@@ -683,6 +683,9 @@ public final class WorkoutSessionController {
     result.durationSec = elapsedSeconds(at: now)
     summary = result
     onEnqueued(entry)
+    // Buổi đã chốt: không còn set nào để nghỉ chờ. Trước 22/12 đồng hồ chạy tiếp, chuông "hết nghỉ" kêu sau khi đã
+    // về nhà và buổi sau mở ra với "XONG SET!".
+    onRest(.cancel, nil)
     return result
   }
 
@@ -713,6 +716,7 @@ public final class WorkoutSessionController {
     var result = WorkoutSummary(record, records: records)
     result.durationSec = elapsedSeconds(at: clock.nowMillis())
     summary = result
+    onRest(.cancel, nil)
     return result
   }
 
@@ -756,6 +760,7 @@ public final class WorkoutSessionController {
     var result = WorkoutSummary(record, records: records)
     result.durationSec = summary?.durationSec
     summary = result
+    onRest(.cancel, nil)
     return result
   }
 

@@ -211,6 +211,8 @@ struct ShopView: View {
       ZStack(alignment: .topLeading) {
         MascotStage(level: 1, build: book.gains.rank, energy: 0.8, equipped: eq)
           .frame(width: g.size.width, height: StudioScene.sceneBottom * k)
+          // Cảnh cao hơn khung: phần tràn đè lên nút Quay lại với VoiceOver (22/12). Các chỗ trong phòng vẫn là nút.
+          .accessibilityHidden(true)
         // khung vàng chỉ ở kệ / đèn / bục — cây, bảng số, cửa sổ đã có khung riêng (Kiệt 29/10)
         if !Self.unframed.contains(spot), let r = RoomThumb.outlines[spot] {
           RoundedRectangle(cornerRadius: 10 * k, style: .continuous)
@@ -229,6 +231,8 @@ struct ShopView: View {
     }
     .frame(height: Self.stageHeight)
     .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+    // Cắt hình không cắt vùng chạm: không có dòng này thì chạm ngoài khung vẫn đổi chỗ đang chọn.
+    .contentShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
     .overlay {
       RoundedRectangle(cornerRadius: 28, style: .continuous)
         .strokeBorder(DS.Color.foreground.swiftUI.opacity(0.08), lineWidth: 0.75)
@@ -846,7 +850,7 @@ struct ShopView: View {
             Button {
               tryOn(c)
             } label: {
-              Text("wd.set.try").font(DS.TextStyle.footnote.weight(.semibold)).frame(minHeight: 44)
+              Text("wd.set.try").font(DS.TextStyle.footnote.weight(.semibold)).frame(minHeight: 44).contentShape(Rectangle())
             }
             .buttonStyle(.borderless)
             .tint(DS.Color.primary.swiftUI)
@@ -857,7 +861,7 @@ struct ShopView: View {
             Text("shop.set.claimed")
               .font(DS.TextStyle.footnote)
               .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-          } else {
+          } else if p.complete {
             Button {
               Task { await claim(c) }
             } label: {
@@ -867,7 +871,21 @@ struct ShopView: View {
                 .frame(minHeight: 44)
             }
             .buttonStyle(.dsPill)
-            .disabled(!p.complete || book.claiming)
+            .disabled(book.claiming)
+          } else {
+            // Chưa đủ món thì chỉ nói phần thưởng (22/12): trước là một nút xám "Nhận 80 xu" bị cắt chữ,
+            // bấm không được mà cũng không nói vì sao.
+            Label {
+              Text(verbatim: "+\(c.rewardCoins.formatted(.number.locale(.app)))").monospacedDigit()
+            } icon: {
+              Image(systemName: "circle.circle.fill").foregroundStyle(DS.Color.readinessYellowGraphic.swiftUI)
+            }
+            .labelStyle(.titleAndIcon)
+            .font(DS.TextStyle.footnote.weight(.semibold))
+            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+            .fixedSize()
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text("shop.set.reward \(c.rewardCoins.formatted(.number.locale(.app)))"))
           }
         }
       }

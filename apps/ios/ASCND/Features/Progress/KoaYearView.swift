@@ -40,8 +40,8 @@ struct KoaYearSection: View {
 
   var body: some View {
     let recap = KoaYearRecap.recap(
-      year: 2026, days: history.days, week: history.week, logKinds: history.logKinds, today: today)
-    if today.year >= 2026, !recap.quiet {
+      year: KoaYearRecap.year(on: today), days: history.days, week: history.week, logKinds: history.logKinds, today: today)
+    if !recap.quiet {
       NavigationLink {
         KoaYearView(history: history, today: today)
       } label: {
@@ -89,7 +89,7 @@ struct KoaYearSection: View {
   }
 }
 
-/// Full 2026 recap page. Metric reads fail as a whole rather than showing a partial year.
+/// Full year recap page (`KoaYearRecap.year`). Metric reads fail as a whole rather than showing a partial year.
 struct KoaYearView: View {
   let history: AppServices.GainsHistory
   let today: LocalDate
@@ -104,7 +104,7 @@ struct KoaYearView: View {
         switch book?.phase {
         case .ready(let metrics):
           content(KoaYearRecap.recap(
-            year: 2026, days: history.days, week: history.week, logKinds: history.logKinds,
+            year: KoaYearRecap.year(on: today), days: history.days, week: history.week, logKinds: history.logKinds,
             today: today, metrics: metrics))
         case .failed:
           DSErrorView(message: String(localized: "year.loadFailed")) {
@@ -118,7 +118,7 @@ struct KoaYearView: View {
       }
       .padding(DS.Spacing.md)
     }
-    .navigationTitle(Text(String(localized: "year.title \(String(2026))")))
+    .navigationTitle(Text(String(localized: "year.title \(String(KoaYearRecap.year(on: today)))")))
     .ascndPage()
     .task {
       guard book == nil, let services, let userId = services.session.session?.userId,
@@ -136,7 +136,7 @@ struct KoaYearView: View {
       hero(recap)
       months(recap)
       stats(recap)
-      if recap.sessions > 0 { weekdays(recap) }
+      if recap.sessions > 0, Set(recap.weekdays).count > 1 { weekdays(recap) }
       if let metrics = recap.metrics { metricCards(recap, metrics: metrics) }
       if !recap.highlights.isEmpty { highlights(recap) }
       koa(recap)
@@ -219,7 +219,8 @@ struct KoaYearView: View {
           .font(DS.TextStyle.footnote)
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
       }
-      if let steadiest = recap.steadiestMonth {
+      // một tháng thì chưa có gì để so "đều nhất"
+      if let steadiest = recap.steadiestMonth, recap.months.filter({ $0.sessions > 0 }).count > 1 {
         Text(String(localized: "year.steadiestMonth \(KoaMonthText.monthName(steadiest))"))
           .font(DS.TextStyle.footnote)
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
@@ -234,14 +235,17 @@ struct KoaYearView: View {
         .textCase(.uppercase)
         .foregroundStyle(DS.Color.mutedForeground.swiftUI)
         .lineLimit(1)
-      Label { Text(verbatim: "\(month.sessions)") } icon: { Image(systemName: "dumbbell.fill") }
-        .font(DS.TextStyle.footnote.weight(.semibold).monospacedDigit())
-        .foregroundStyle(DS.Color.foreground.swiftUI)
-      Label { Text(verbatim: "\(month.logged)") } icon: { Image(systemName: "square.and.pencil") }
-        .font(DS.TextStyle.footnote.monospacedDigit())
-        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+      // Tháng chưa có gì (thường là trước khi người dùng có app) chỉ để tên: 11 ô "0 0" đọc như bảng điểm kém (22/12).
+      if !month.quiet {
+        Label { Text(verbatim: "\(month.sessions)") } icon: { Image(systemName: "dumbbell.fill") }
+          .font(DS.TextStyle.footnote.weight(.semibold).monospacedDigit())
+          .foregroundStyle(DS.Color.foreground.swiftUI)
+        Label { Text(verbatim: "\(month.logged)") } icon: { Image(systemName: "square.and.pencil") }
+          .font(DS.TextStyle.footnote.monospacedDigit())
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+      }
     }
-    .frame(maxWidth: .infinity, alignment: .leading)
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     .padding(DS.Spacing.sm)
     .todayCard(radius: DS.Radius.md)
     .opacity(month.quiet ? 0.55 : 1)
@@ -386,7 +390,8 @@ struct KoaYearView: View {
     let lang = AppPreferences.Lang(rawValue: AppServices.appLang) ?? .vi
     let records = services?.koaShelfRecords?.records ?? [:]
     return VStack(alignment: .leading, spacing: 0) {
-      ForEach(recap.highlights) { moment in
+      // chọn theo độ quan trọng, bày theo ngày (như trang tháng)
+      ForEach(recap.highlights.sorted { $0.date < $1.date }) { moment in
         HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.sm) {
           Image(systemName: KoaMomentsStore.symbol(moment.kind))
             .font(.system(.subheadline, weight: .semibold))

@@ -58,7 +58,7 @@ struct EditProfileView: View {
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
           Button {
-            dismiss()
+            UnsavedInput.close(dirty: edited && !saved) { dismiss() }
           } label: {
             Image(systemName: "xmark")
           }
@@ -84,11 +84,12 @@ struct EditProfileView: View {
         String(localized: "ep.error.title"),
         isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } })
       ) {
-        Button(String(localized: "common.cancel"), role: .cancel) {}
+        Button(String(localized: "common.ok"), role: .cancel) {}
       } message: {
         Text(failure.map(Self.message) ?? "")
       }
     }
+    .keepsUnsaved(edited && !saved)
     .onAppear { seed() }
     .onChange(of: book.profile) { _, _ in
       if !edited { seed() }
@@ -111,7 +112,8 @@ struct EditProfileView: View {
         showDob.toggle()
       } label: {
         LabeledContent(String(localized: "ep.dob")) {
-          Text(verbatim: form.dob.isEmpty ? "—" : form.dob).monospacedDigit()
+          // Ngày theo cách viết của ngôn ngữ app; trước hiện thẳng chuỗi lưu "1995-06-15" (22/12).
+          Text(verbatim: LocalDate(form.dob)?.calendarDate.formatted(.dateTime.day().month(.wide).year().locale(.app)) ?? "—")
         }
       }
       .frame(minHeight: 44)
@@ -129,6 +131,7 @@ struct EditProfileView: View {
         )
         .datePickerStyle(.wheel)
         .labelsHidden()
+        .frame(maxWidth: .infinity)
       }
       if dobTooYoung {
         Text(String(localized: "ep.dob.young \(AgeRules.minimum)"))
@@ -403,8 +406,12 @@ struct EditProfileView: View {
 
   /// Một lần sửa: đánh dấu đã sửa để hồ sơ về sau không ghi đè thứ đang gõ.
   private func update(_ change: (inout ProfileForm) -> Void) {
+    // Chạm vào ô mà không đổi gì thì không phải đã sửa: đóng màn không bị hỏi lại.
+    var next = form
+    change(&next)
+    guard next != form else { return }
     edited = true
-    change(&form)
+    form = next
   }
 
   private func edit(_ key: WritableKeyPath<ProfileForm, String>) -> Binding<String> {

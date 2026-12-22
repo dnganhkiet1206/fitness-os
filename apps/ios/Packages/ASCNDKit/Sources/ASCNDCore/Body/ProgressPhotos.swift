@@ -76,6 +76,17 @@ public enum ProgressPhotos {
     return parts.count > 1 ? parts[1] : ""
   }
 
+  /// The day a picture was taken, from its EXIF `DateTimeOriginal` ("2026:11:03 08:12:44", camera wall clock).
+  /// `nil` when missing, malformed or in the future.
+  ///
+  /// Ngày chụp ghi trong ảnh (22/12): ảnh cũ chọn từ thư viện mà ghi ngày hôm nay thì cân nặng, vòng eo ở tấm so
+  /// sánh và đường mỡ cơ thể đều lấy nhầm ngày.
+  public static func captureDate(exif: String?, today: LocalDate) -> LocalDate? {
+    guard let exif else { return nil }
+    guard let day = LocalDate(exif.prefix(10).replacingOccurrences(of: ":", with: "-")), day <= today else { return nil }
+    return day
+  }
+
   // MARK: - So sánh
 
   public struct Reading: Sendable, Hashable {
@@ -220,6 +231,17 @@ public final class ProgressPhotosBook {
   public private(set) var uploading = false
   public private(set) var deleting: String?
 
+  /// A picture whose upload failed, kept so the user can try again instead of taking it a second time. In memory only:
+  /// body photos are never written to disk by the app.
+  ///
+  /// Ảnh tải lên hỏng (22/12): giữ lại để bấm "Thử lại". Trước đây ảnh vừa chụp mất luôn, phải chụp lại từ đầu.
+  public struct Pending: Sendable, Hashable {
+    public let jpeg: Data
+    public let pose: ProgressPhotos.Pose
+    public let date: LocalDate
+  }
+  public private(set) var pending: Pending?
+
   @ObservationIgnored private let remote: any ProgressPhotoRemote
   /// Đọc cân / vòng eo cho tấm so sánh (`useWeightHistory(365)`, `useBodyMeasurements`).
   @ObservationIgnored private let store: (any RowStore)?
@@ -238,7 +260,10 @@ public final class ProgressPhotosBook {
     self.timeZone = timeZone
   }
 
-  public func close() { closed = true }
+  public func close() {
+    closed = true
+    pending = nil
+  }
 
   public func url(_ p: ProgressPhotos.Photo) -> URL? { ProgressPhotos.displayURL(p.path, signed: urls) }
 
@@ -270,15 +295,29 @@ public final class ProgressPhotosBook {
     phase = .ready
   }
 
-  /// Tải ảnh (JPEG đã nén) lên rồi ghi hàng của hôm nay. Ghi hàng hỏng → xoá
+  /// Ngày hôm nay theo đồng hồ của sổ — trần của ngày chụp.
+  public var today: LocalDate { LocalDate(clock.nowMillis(), in: timeZone) }
+
+  /// Tải lại ảnh đang giữ.
+  public func retryPending() async -> Outcome {
+    guard let p = pending else { return .busy }
+    return await upload(jpeg: p.jpeg, pose: p.pose, date: p.date)
+  }
+
+  /// Bỏ ảnh đang giữ.
+  public func dropPending() { if !uploading { pending = nil } }
+
+  /// Tải ảnh (JPEG đã nén) lên rồi ghi hàng của ngày chụp (`date`, mặc định hôm nay, không quá hôm nay). Ghi hàng hỏng → xoá
   /// file vừa tải (không để mồ côi).
-  public func upload(jpeg: Data, pose: ProgressPhotos.Pose) async -> Outcome {
+  public func upload(jpeg: Data, pose: ProgressPhotos.Pose, date: LocalDate? = nil) async -> Outcome {
     guard !uploading, !closed else { return .busy }
     guard jpeg.count <= ProgressPhotos.maxBytes else { return .failed(.tooLarge) }
     uploading = true
     defer { uploading = false }
     let now = clock.nowMillis()
-    let day = LocalDate(now, in: timeZone)
+    let today = LocalDate(now, in: timeZone)
+    let day = min(date ?? today, today)
+    pending = Pending(jpeg: jpeg, pose: pose, date: day)
     let path = ProgressPhotos.objectPath(userId: userId, date: day, pose: pose, millis: now.millis)
     do {
       try await remote.upload(path: path, jpeg: jpeg)
@@ -291,6 +330,7 @@ public final class ProgressPhotosBook {
       try? await remote.removeObject(path: path)
       return .failed(Self.failure(error))
     }
+    pending = nil
     await load()
     return .done
   }

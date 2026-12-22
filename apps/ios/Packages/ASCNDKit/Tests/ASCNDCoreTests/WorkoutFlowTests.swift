@@ -832,6 +832,17 @@ struct DaySessionTests {
     #expect(again.progress.done["0-0"] == true)
   }
 
+  /// Logging a past day is paperwork, not training: no rest clock, and today's running rest is left alone (22/12).
+  @Test func anotherDayNeverTouchesTheRestClock() async throws {
+    let h = Harness()
+    await h.flow.start()
+    let tue = try #require(await h.flow.daySession(on: tuesday))
+    await tue.toggle("0-0")
+    #expect(h.rests.isEmpty)
+    await h.flow.session?.toggle("0-0")
+    #expect(!h.rests.isEmpty)
+  }
+
   /// Đổi ngày liên tiếp: mỗi ngày một bảng, không mang dấu tick của ngày trước.
   @Test func switchingDaysNeverCarriesTheOtherDaysProgress() async throws {
     let h = Harness()

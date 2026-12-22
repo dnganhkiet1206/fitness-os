@@ -95,3 +95,10 @@ struct DeepLinkTests {
     #expect(DeepLink.Target.tab(.community).tab == .community)
   }
 }
+
+/// Link tới một tab chỉ đóng màn đang XEM, không đóng màn đang ghi dở (22/12).
+@Test func onlyScreensWithTypedDataCountAsLogging() {
+  #expect(DeepLink.Screen.logMeal(date: nil, meal: nil).isLogging && DeepLink.Screen.logWeight.isLogging)
+  #expect(DeepLink.Screen.communityPost(id: "1").isLogging, "đang viết bình luận")
+  #expect(!DeepLink.Screen.water.isLogging && !DeepLink.Screen.nutritionInsights.isLogging)
+}

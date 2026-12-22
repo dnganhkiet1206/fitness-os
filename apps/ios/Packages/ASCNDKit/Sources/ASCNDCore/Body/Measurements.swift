@@ -78,11 +78,14 @@ public enum Measurements {
       order: RowQuery.Order(column: "date", ascending: false), limit: limit)
   }
 
-  /// Các đường có ≥ 2 điểm, theo thứ tự `fields`. `rows` cũ → mới.
+  /// One series per field that was measured at least `minPoints` times, oldest first, in `fields` order.
+  ///
+  /// Mỗi số đo đã ghi một thẻ, theo thứ tự `fields`. `rows` cũ → mới. ~~Chỉ đường có ≥ 2 điểm~~ (22/12): ghi lần
+  /// đầu xong màn vẫn báo "Chưa có số đo", như thể lưu hỏng.
   /// Vòng đo hiện theo `unit` (`units_height`): inch quy từ cm lưu, một chữ
   /// số lẻ như màn nhập; % mỡ giữ nguyên. Mặc định cm giữ nguyên số cũ.
   public static func series(
-    _ rows: [JSONValue], unit: MeasurementLog.LengthUnit = .cm
+    _ rows: [JSONValue], unit: MeasurementLog.LengthUnit = .cm, minPoints: Int = 1
   ) -> [Series] {
     fields.compactMap { f in
       let inches = unit == .inches && f.unit == "cm"
@@ -92,7 +95,7 @@ public enum Measurements {
         let shown = inches ? JS.round(v / Units.cmPerIn * 10) / 10 : v
         return Point(date: r["date"]?.stringValue.flatMap(LocalDate.init), value: shown)
       }
-      guard points.count >= 2 else { return nil }
+      guard points.count >= max(1, minPoints) else { return nil }
       let last = points[points.count - 1].value
       let delta = JS.round((last - points[0].value) * 10) / 10
       let dir: Direction = delta > 0.05 ? .up : delta < -0.05 ? .down : .flat

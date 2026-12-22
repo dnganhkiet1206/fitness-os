@@ -79,7 +79,6 @@ struct LogWeightView: View {
         }
         DSButton(String(localized: "common.save")) { Task { await save() } }
           .disabled(logger?.loaded != true || logger?.pending == true || outOfRange)
-          .opacity(logger?.loaded != true || logger?.pending == true || outOfRange ? 0.5 : 1)
       }
       .padding(.horizontal, DS.Spacing.md)
       .padding(.bottom, DS.Spacing.md)

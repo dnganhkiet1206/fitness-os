@@ -40,7 +40,7 @@ struct LockedFeatureView: View {
             } icon: {
               Image(systemName: "sparkle")
             }
-            .font(.system(size: 11, weight: .heavy)).tracking(1.1)
+            .font(DS.TextStyle.sized(11, .heavy)).tracking(1.1)
             .foregroundStyle(Color(red: 0.35, green: 0.28, blue: 0.09))
             .padding(.horizontal, 11).padding(.vertical, 5)
             .background(
@@ -49,12 +49,12 @@ struct LockedFeatureView: View {
                 startPoint: .leading, endPoint: .trailing),
               in: Capsule())
             Text(title)
-              .font(.system(size: 23, weight: .bold))
+              .font(DS.TextStyle.sized(23, .bold))
               .tracking(-0.5)
               .multilineTextAlignment(.center)
               .accessibilityAddTraits(.isHeader)
             Text(detail)
-              .font(.system(size: 14))
+              .font(DS.TextStyle.sized(14))
               .foregroundStyle(DS.Color.mutedForeground.swiftUI)
               .multilineTextAlignment(.center)
               .fixedSize(horizontal: false, vertical: true)
@@ -102,10 +102,10 @@ struct LockedFeatureView: View {
   private var meter: some View {
     VStack(alignment: .leading, spacing: 8) {
       HStack {
-        Text("locked.meter").font(.system(size: 12.5, weight: .semibold))
+        Text("locked.meter").font(DS.TextStyle.sized(12.5, .semibold))
         Spacer()
         Text("locked.meter.used \(min(access.usedThisWeek, TierPlan.freeWeeklyAI)) \(TierPlan.freeWeeklyAI)")
-          .font(.system(size: 12.5))
+          .font(DS.TextStyle.sized(12.5))
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
       }
       HStack(spacing: 6) {
@@ -129,7 +129,7 @@ struct LockedFeatureView: View {
         paywall = services?.makePurchaseController()
       } label: {
         Text("locked.seePlan \(feature.requiredTier.localizedName)")
-          .font(.system(size: 16, weight: .semibold))
+          .font(DS.TextStyle.sized(16, .semibold))
           .foregroundStyle(DS.Color.primaryForeground.swiftUI)
           .frame(maxWidth: .infinity, minHeight: 50)
           .background(DS.Color.primary.swiftUI, in: Capsule())
@@ -140,7 +140,7 @@ struct LockedFeatureView: View {
         if freeTitle != nil { onFree() } else { dismiss() }
       } label: {
         Text(verbatim: freeTitle ?? String(localized: "common.close"))
-          .font(.system(size: 16, weight: .semibold))
+          .font(DS.TextStyle.sized(16, .semibold))
           .foregroundStyle(DS.Color.foreground.swiftUI)
           .frame(maxWidth: .infinity, minHeight: 50)
           .background(DS.Color.secondary.swiftUI, in: Capsule())

@@ -231,7 +231,7 @@ struct WeeklyReviewView: View {
         rule
         metricRow(
           icon: "moon.fill", tint: DS.Color.metricPurple.swiftUI, label: String(localized: "wr.metric.sleep"),
-          value: Self.n(s.avgSleepHours, 1, days: s.sleepDays), sub: "/ \(Self.n(s.sleepTargetHours, 0)) h",
+          value: s.sleepDays > 0 ? SleepInsights.duration((s.avgSleepHours * 60).rounded()) : "—", sub: "/ \(Self.n(s.sleepTargetHours, 1))h",
           fraction: s.avgSleepHours / s.sleepTargetHours, delta: nil, order: 2)
         rule
         metricRow(
@@ -253,7 +253,8 @@ struct WeeklyReviewView: View {
         figure(
           label: String(localized: "wr.volume"),
           value: "\(Self.n(Double(weightUnit.volume(s.totalVolume)), 0)) \(weightUnit.label)", sub: Self.sessions(c.sessions),
-          note: c.volume.delta.map(Self.vsLast), noteTint: c.volume.delta.map(Self.deltaTint))
+          note: c.volume.delta.map { Self.vsLast($0, soFar: s.volumeComparedSoFar) },
+          noteTint: c.volume.delta.map(Self.deltaTint))
         if !big {
           Rectangle().fill(DS.Color.border.swiftUI).frame(width: 0.5).padding(.horizontal, DS.Spacing.md)
         }
@@ -331,14 +332,21 @@ struct WeeklyReviewView: View {
     .accessibilityElement(children: .combine)
   }
 
-  static func vsLast(_ d: Int) -> String {
-    d == 0
+  /// `soFar`: tuần đang chạy, so với đúng đoạn ấy của tuần trước.
+  static func vsLast(_ d: Int, soFar: Bool) -> String {
+    if soFar {
+      return d == 0
+        ? String(localized: "wr.vsSoFar.same")
+        : d > 0 ? String(localized: "wr.vsSoFar.up \(d)") : String(localized: "wr.vsSoFar.down \(abs(d))")
+    }
+    return d == 0
       ? String(localized: "wr.vsLast.same")
       : d > 0 ? String(localized: "wr.vsLast.up \(d)") : String(localized: "wr.vsLast.down \(abs(d))")
   }
 
+  /// Giảm khối lượng không phải lỗi (tuần nhẹ do chính app gợi ý cũng giảm), nên không tô đỏ.
   static func deltaTint(_ d: Int) -> Color {
-    d == 0 ? DS.Color.mutedForeground.swiftUI : d > 0 ? DS.Color.readinessGreen.swiftUI : DS.Color.destructive.swiftUI
+    d > 0 ? DS.Color.readinessGreen.swiftUI : DS.Color.mutedForeground.swiftUI
   }
 
   /// Số `digits` chữ thập phân (bỏ số 0 thừa), theo ngôn ngữ của app.
@@ -940,7 +948,7 @@ private struct WeekBars: View {
     .accessibilityValue(
       Text(
         verbatim: days.indices.map {
-          "\(WeeklyReviewView.weekday(days[$0].date)): \(values[$0] > 0 ? "\(WeeklyReviewView.plain(values[$0]))\(unit)" : "—")"
+          "\(WeeklyReviewView.weekday(days[$0].date)): \(values[$0] > 0 ? "\(WeeklyReviewView.n(values[$0], 1))\(unit)" : "—")"
         }.joined(separator: ", ")))
   }
 }

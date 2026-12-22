@@ -34,21 +34,53 @@ import SwiftUI
 ///   cơ là nhãn;
 /// - bản đã đọc (theo người, bài, ngôn ngữ) hiện ngay kể cả offline; lỗi làm
 ///   mới chỉ chiếm màn khi chưa có bản nào.
+///
+/// 22/12 — trang của MỌI bài, mở được từ thư viện (trước đó chạm bài chưa có 3D không xảy ra gì; chỉ khoảng
+/// 10 trong ~880 bài có hướng dẫn chữ):
+/// - tên, nhóm cơ, dụng cụ lấy từ thư viện trên máy nên hiện ngay, kể cả offline;
+/// - chưa có ảnh / video thì hình người trước + sau tô nhóm cơ của bài;
+/// - "Lần trước" của chính người dùng (khi chỗ gọi đưa `insights`), chạm mở tiến bộ của bài;
+/// - chạm một "Bài tương tự" là xem bài ấy, có nút quay lại.
 struct ExerciseGuideView: View {
   let guides: ExerciseGuideBook
   /// Cho "Bài tương tự"; `nil` thì mục ấy nói "không tải được".
   let library: ExerciseLibrary?
   let exerciseId: String?
   let name: String
+  /// Lịch sử 90 ngày; `nil` = không hiện phần "Lần trước" (màn tập đã có dòng ấy trên thẻ bài).
+  var insights: InsightBook?
 
+  /// Bài đang xem: bài lúc mở, hay bài tương tự vừa chạm (cuối `trail`).
+  private struct Subject: Hashable {
+    let id: String?
+    let name: String
+  }
+  @State private var trail: [Subject] = []
+  private var subject: Subject { trail.last ?? Subject(id: exerciseId, name: name) }
+  @Environment(\.weightUnit) private var unit
   @Environment(\.dismiss) private var dismiss
   @Environment(\.locale) private var locale
   @State private var page = 0
   @State private var viewer: ViewerTarget?
 
   private var lang: MuscleGroup.Language { MuscleGroup.Language(locale: locale) }
-  private var title: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
-  private var g: ExerciseGuide? { guides.guide }
+  private var title: String { subject.name.trimmingCharacters(in: .whitespacesAndNewlines) }
+  /// Hàng của bài trong thư viện trên máy.
+  private var local: LibraryExercise? {
+    guard let rows = library?.exercises else { return nil }
+    if let id = subject.id, let hit = rows.first(where: { $0.id.lowercased() == id.lowercased() }) { return hit }
+    let key = PersonalRecords.exerciseKey(title)
+    return key.isEmpty ? nil : rows.first { PersonalRecords.exerciseKey($0.name) == key }
+  }
+  /// Bản đầy đủ; chưa về (hay offline) thì dựng từ hàng thư viện: tên, nhóm cơ, dụng cụ.
+  private var g: ExerciseGuide? {
+    guides.guide ?? local.map {
+      ExerciseGuide.shape(
+        GuideExerciseRow(
+          id: $0.id, userId: $0.userId, name: $0.name, muscleGroup: $0.muscleGroup, equipment: $0.equipment, videoUrl: nil),
+        matchedBy: .id, fallbackName: title, content: [], media: [], lang: lang)
+    }
+  }
   private var displayName: String { g?.name ?? title }
   /// RN `showMedia = !isPending && !isError`: đã có một bản để vẽ.
   private var shown: Bool { g != nil }
@@ -82,13 +114,26 @@ struct ExerciseGuideView: View {
             hero
           }
           header
+          if shown, !media.hasMedia { muscleFigure }
+          history
           content
         }
         .padding(.horizontal, DS.Spacing.md)
         .padding(.bottom, DS.Spacing.lg)
       }
+      // Sang bài tương tự thì trang mới bắt đầu từ đầu.
+      .id(subject)
       .ascndPage()
       .toolbar {
+        if !trail.isEmpty {
+          ToolbarItem(placement: .topBarTrailing) {
+            Button { trail.removeLast() } label: {
+              Label(String(localized: "common.back"), systemImage: "arrow.uturn.backward")
+                .labelStyle(.iconOnly)
+                .frame(minWidth: 44, minHeight: 44)
+            }
+          }
+        }
         ToolbarItem(placement: .cancellationAction) {
           Button {
             dismiss()
@@ -100,7 +145,8 @@ struct ExerciseGuideView: View {
         }
       }
       .safeAreaInset(edge: .bottom) {
-        if shown {
+        // Không có hướng dẫn thì không có gì để "Đã hiểu": ✕ là đủ.
+        if let g, g.hasContent || media.hasMedia {
           Button {
             dismiss()
           } label: {
@@ -120,13 +166,15 @@ struct ExerciseGuideView: View {
         viewerView(for: target)
       }
     }
-    .task(id: "\(exerciseId ?? "")|\(title)|\(lang.rawValue)") {
-      await guides.open(exerciseId: exerciseId, name: title, lang: lang)
+    .task(id: "\(subject.id ?? "")|\(title)|\(lang.rawValue)") {
+      page = 0
+      await guides.open(exerciseId: subject.id, name: title, lang: lang)
     }
     .task(id: shown) {
       // "Bài tương tự" nằm ngay trong trang — đọc thư viện khi đã có bài.
       if shown, let library, !library.loaded { await library.load() }
     }
+    .task { if let insights, !insights.loaded { await insights.load() } }
   }
 
   // MARK: - Đầu trang
@@ -197,6 +245,11 @@ struct ExerciseGuideView: View {
           .font(DS.TextStyle.largeTitle)
           .accessibilityAddTraits(.isHeader)
       }
+      if let other = local?.localSubtitle, other.lowercased() != displayName.lowercased() {
+        Text(verbatim: other)
+          .font(DS.TextStyle.body)
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+      }
       let others = (g?.muscles ?? []).dropFirst().map(\.label)
       if g?.muscleGroup != nil || g?.equipment != nil || !others.isEmpty {
         GuideChipFlow {
@@ -229,6 +282,49 @@ struct ExerciseGuideView: View {
     .accessibilityLabel(Text(verbatim: a11y))
   }
 
+  /// Hình người trước + sau: nhóm cơ chính đậm, nhóm phụ nhạt. Bài tim mạch hay chưa ghi nhóm cơ thì không vẽ.
+  @ViewBuilder private var muscleFigure: some View {
+    let keys = (g?.muscles ?? []).map(\.key).filter { $0 != .cardio }
+    if let main = keys.first {
+      HStack(spacing: DS.Spacing.lg) {
+        ForEach([true, false], id: \.self) { front in
+          MuscleBodyMap(front: front, accent: Self.accent) { $0 == main ? 1 : keys.contains($0) ? 0.45 : 0 } onTap: { _ in }
+            .frame(height: 200)
+            .frame(maxWidth: .infinity)
+        }
+      }
+      .padding(DS.Spacing.md)
+      .todayCard()
+      // Nhãn ở đầu trang đã đọc nhóm cơ chính và phụ.
+      .accessibilityHidden(true)
+    }
+  }
+
+  /// Của chính người dùng: lần gần nhất so với lần trước đó. Chưa ghi thì nói rõ là chưa.
+  @ViewBuilder private var history: some View {
+    if let insights, insights.loaded {
+      VStack(alignment: .leading, spacing: DS.Spacing.sm) {
+        sectionTitle("eg.yours")
+        if let item = ExerciseCompare.item(insights.history(for: displayName)) {
+          NavigationLink {
+            ExerciseCompareDetail(item: item, insight: insights.insight(for: displayName))
+              .navigationTitle(Text(verbatim: displayName))
+              .navigationBarTitleDisplayMode(.inline)
+          } label: {
+            ExerciseCompareRow(item: item, text: ExerciseCompareText(unit: unit, locale: locale))
+              .padding(.horizontal, DS.Spacing.md)
+          }
+          .buttonStyle(TodayPressStyle())
+          .todayCard()
+        } else {
+          Text(String(localized: "eg.yours.none \(PerformanceHistory.windowDays)"))
+            .font(DS.TextStyle.footnote)
+            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        }
+      }
+    }
+  }
+
   // MARK: - Nội dung: một trang, không tab
 
   @ViewBuilder private var content: some View {
@@ -236,10 +332,32 @@ struct ExerciseGuideView: View {
       ProgressView().frame(maxWidth: .infinity, minHeight: 88)
     } else if g == nil {
       DSErrorView(message: String(localized: "eg.loadFailed")) {
-        Task { await guides.open(exerciseId: exerciseId, name: title, lang: lang) }
+        Task { await guides.open(exerciseId: subject.id, name: title, lang: lang) }
       }
     } else if let g {
-      if !g.hasContent, !g.media.hasMedia {
+      if guides.guide == nil {
+        // Đang có bản dựng từ thư viện, phần chữ chưa về.
+        if guides.failure == nil {
+          ProgressView().frame(maxWidth: .infinity, minHeight: 44)
+        } else {
+          HStack(spacing: DS.Spacing.sm) {
+            Text("eg.steps.failed")
+              .font(DS.TextStyle.footnote)
+              .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+            Spacer(minLength: 0)
+            Button(String(localized: "onboarding.gate.retry")) {
+              Task { await guides.open(exerciseId: subject.id, name: title, lang: lang) }
+            }
+            .font(DS.TextStyle.footnote.weight(.semibold))
+            .foregroundStyle(Self.accent)
+            .buttonStyle(TapTargetStyle())
+          }
+        }
+      } else if !g.hasContent, !g.media.hasMedia, !g.muscles.isEmpty {
+        Text("eg.noSteps")
+          .font(DS.TextStyle.footnote)
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+      } else if !g.hasContent, !g.media.hasMedia {
         VStack(alignment: .leading, spacing: DS.Spacing.xs) {
           Text("eg.empty").font(DS.TextStyle.body)
           Text("eg.empty.hint")
@@ -393,19 +511,24 @@ struct ExerciseGuideView: View {
         ScrollView(.horizontal, showsIndicators: false) {
           HStack(spacing: DS.Spacing.sm) {
             ForEach(items) { r in
-              VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: r.name)
-                  .font(DS.TextStyle.footnote.weight(.semibold))
-                  .lineLimit(2)
-                Text(verbatim: r.muscleLabel)
-                  .font(DS.TextStyle.caption)
-                  .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-                  .lineLimit(1)
+              Button {
+                trail.append(Subject(id: r.id, name: r.name))
+              } label: {
+                VStack(alignment: .leading, spacing: 2) {
+                  Text(verbatim: r.name)
+                    .font(DS.TextStyle.footnote.weight(.semibold))
+                    .lineLimit(2)
+                  Text(verbatim: r.muscleLabel)
+                    .font(DS.TextStyle.caption)
+                    .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+                    .lineLimit(1)
+                }
+                .padding(DS.Spacing.sm)
+                .frame(width: 140, height: 64, alignment: .topLeading)
+                .todayCard()
+                .accessibilityElement(children: .combine)
               }
-              .padding(DS.Spacing.sm)
-              .frame(width: 140, height: 64, alignment: .topLeading)
-              .todayCard()
-              .accessibilityElement(children: .combine)
+              .buttonStyle(TodayPressStyle())
             }
           }
           .padding(.vertical, 4)

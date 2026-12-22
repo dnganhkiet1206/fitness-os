@@ -46,6 +46,20 @@ extension AppTab {
   }
 }
 
+extension View {
+  /// Presents linked screens on top of a running workout instead of closing it.
+  ///
+  /// Đặt trên lớp màn tập (22/12). Trước link đổi tab ở dưới, làm màn tập đóng lại và sheet của gốc bị chặn: bấm
+  /// widget Ghi bữa giữa buổi tập thì mất màn tập mà cũng không thấy màn ghi bữa.
+  func linksOverWorkout(_ services: AppServices?) -> some View {
+    sheet(
+      isPresented: Binding(get: { services?.linkOverWorkout != nil }, set: { if !$0 { services?.linkOverWorkout = nil } })
+    ) {
+      if let screen = services?.linkOverWorkout { DeepLinkScreen(screen: screen) }
+    }
+  }
+}
+
 /// Màn mà một link mở thẳng, trình bày thành sheet trên tab của nó. Dựng từ
 /// cùng sổ / luồng của phiên như khi đi từ tab, nên dữ liệu không tách đôi.
 struct DeepLinkScreen: View {

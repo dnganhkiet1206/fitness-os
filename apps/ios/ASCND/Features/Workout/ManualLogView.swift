@@ -56,8 +56,27 @@ struct ManualLogView: View {
       .ascndPage()
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
+        // "Đóng", không phải "Huỷ" (22/12): nháp được giữ, mở lại là còn. Muốn bỏ thì "Làm lại".
         ToolbarItem(placement: .cancellationAction) {
-          Button(String(localized: "common.cancel")) { dismiss() }
+          Button(String(localized: "common.close")) { dismiss() }
+        }
+        if let log, log.hasInput {
+          ToolbarItem(placement: .primaryAction) {
+            Button(String(localized: "manualLog.clear")) {
+              ConfirmAlert.present(
+                title: String(localized: "manualLog.clear.title"), message: String(localized: "manualLog.clear.body"),
+                confirm: String(localized: "manualLog.clear"), cancel: String(localized: "common.cancel")
+              ) {
+                Task {
+                  focusedName = nil
+                  buffer = [:]
+                  failure = nil
+                  await log.clearDraft()
+                }
+              }
+            }
+            .disabled(saving)
+          }
         }
       }
     }
@@ -177,6 +196,7 @@ struct ManualLogView: View {
     TextField(
       String(localized: "manualLog.name.placeholder"),
       text: text("name", log.name) { await log.setName($0) })
+      .autocorrectionDisabled()
       .font(DS.TextStyle.headline)
       .padding(.horizontal, DS.Spacing.md)
       .frame(minHeight: 56)
@@ -199,6 +219,7 @@ struct ManualLogView: View {
         TextField(
           String(localized: "manualLog.exercise.search"),
           text: text("g:\(group.id)", group.name) { await log.setExerciseName($0, group: group.id) })
+          .autocorrectionDisabled()
           .font(DS.TextStyle.headline)
           .focused($focusedName, equals: group.id)
           .frame(minHeight: 44)
@@ -352,8 +373,9 @@ struct ManualLogView: View {
           .foregroundStyle(row.warmup ? Color.white : DS.Color.mutedForeground.swiftUI)
           .frame(width: 28, height: 28)
           .background(row.warmup ? Self.rose : Color.clear, in: Circle())
-          .overlay(Circle().stroke(row.warmup ? Color.clear : DS.Color.border.swiftUI, lineWidth: 1.5))
+          .overlay(Circle().stroke(row.warmup ? Color.clear : DS.Color.controlOutline.swiftUI, lineWidth: 1.5))
           .frame(width: 44, height: 44)
+          .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
       .accessibilityLabel(Text(String(localized: "manualLog.warmup")))
@@ -412,7 +434,7 @@ struct ManualLogView: View {
           .font(DS.TextStyle.footnote)
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
         Spacer()
-        Text(String(localized: log.rpeTouched ? "rpe.source.self_reported" : "rpe.source.planned"))
+        Text(String(localized: log.rpeTouched ? "rpe.source.self_reported" : log.planUsed ? "rpe.source.planned" : "rpe.source.default"))
           .font(DS.TextStyle.caption)
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
       }

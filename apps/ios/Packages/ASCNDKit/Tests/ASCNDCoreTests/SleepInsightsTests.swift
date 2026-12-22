@@ -62,12 +62,17 @@ struct SleepInsightsGoldenTests {
         let base = Self.array(key).compactMap(\.stringValue).filter { $0 != good }
         return base + (praise ? [good] : [])
       }
-      #expect(ins.map(\.vi) == rn("vi", vi["insights"]).map(viComma), "\(c)")
-      #expect(ins.map(\.en) == rn("en", en["insights"]), "\(c)")
+      // Giờ viết "7h26" thay cho "7.4h" (22/12): so SỐ câu với RN, chữ kiểm riêng ở `hoursReadOneWay`.
+      #expect(ins.count == rn("vi", vi["insights"]).count, "\(c)")
+      #expect(ins.count == rn("en", en["insights"]).count, "\(c)")
       #expect(!ins.contains { $0.es.isEmpty })
       let cap = SleepInsights.caption(s, targetHours: target)
-      #expect(cap.vi == vi["caption"]?.stringValue.map(viComma))
-      #expect(cap.en == en["caption"]?.stringValue)
+      if s.avgTotal >= target {
+        #expect(cap.vi == vi["caption"]?.stringValue.map(viComma))
+        #expect(cap.en == en["caption"]?.stringValue)
+      } else {
+        #expect(cap.vi.hasPrefix("Thiếu ") && cap.en.contains(" short of "))
+      }
       let m = SleepInsights.metrics(s)
       #expect(m.quality == vi["metrics"]?["avgQuality"]?.stringValue)
       #expect(m.deep == vi["metrics"]?["avgDeep"]?.stringValue)
@@ -78,6 +83,22 @@ struct SleepInsightsGoldenTests {
       }
     }
     #expect(sevenNightCases > 0)
+  }
+
+  /// Every sleep number on the screen is written the same way ("7h26", "34 phút"), never "7,4h".
+  @Test func hoursReadOneWay() throws {
+    let s = SleepInsights.Stats(avgTotal: 7.4286, avgQuality: 0, avgRated: nil, avgDeep: nil, avgRem: nil, debt: 5.25)
+    #expect(SleepInsights.clock(s.avgTotal) == "7h26")
+    #expect(SleepInsights.caption(s, targetHours: 8).vi == "Thiếu 34 phút so với mục tiêu 8h")
+    #expect(SleepInsights.caption(s, targetHours: 8).en == "34 min short of your 8h target")
+    let tips = SleepInsights.insights(s, targetHours: 8).map(\.vi)
+    #expect(tips.contains("Bạn ngủ trung bình 7h26, thiếu 34 phút so với mục tiêu."))
+    #expect(tips.contains("Nợ giấc ngủ tuần: 5h15. Cân nhắc ngủ bù cuối tuần."))
+    // Thiếu hơn một giờ thì nói bằng giờ; thiếu vài giây không bao giờ là "0 phút".
+    let far = SleepInsights.Stats(avgTotal: 6.5, avgQuality: 0, avgRated: nil, avgDeep: nil, avgRem: nil, debt: 0)
+    #expect(SleepInsights.caption(far, targetHours: 8).vi == "Thiếu 1h30 so với mục tiêu 8h")
+    let near = SleepInsights.Stats(avgTotal: 7.999, avgQuality: 0, avgRated: nil, avgDeep: nil, avgRem: nil, debt: 0)
+    #expect(SleepInsights.caption(near, targetHours: 8).vi == "Thiếu 1 phút so với mục tiêu 8h")
   }
 }
 

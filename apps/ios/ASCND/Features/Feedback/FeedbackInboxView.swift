@@ -17,7 +17,7 @@ struct FeedbackInboxScreen: View {
       .navigationBarTitleDisplayMode(.inline)
       .refreshable { await book.load() }
       .task { if book.phase != .ready { await book.load() } }
-      .navigationDestination(item: $openId) { ref in FeedbackDetailScreen(book: book, id: ref.id) }
+      .pushes($openId) { ref in FeedbackDetailScreen(book: book, id: ref.id) }
   }
 
   @ViewBuilder private var content: some View {

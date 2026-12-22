@@ -73,10 +73,14 @@ struct InsightScreenGoldenTests {
   @Test func groupHeadlineAndSeriesMatchRN() throws {
     let cases = Self.array(try Self.golden()["cards"])
     #expect(cases.count == 120)
+    var compared = 0
     for (n, c) in cases.enumerated() {
       let i = Self.insight(try #require(c["insight"]))
       #expect(InsightScreen.group(i).rawValue == c["group"]?.stringValue, "#\(n)")
       let values = Self.array(Self.array(c["insight"]?["evidence"]).first?["values"]).map(Self.bestSet)
+      // Bài bodyweight: lệch RN có chủ ý từ 22/12 (không cộng cân nặng người) — `bodyweightIsNeverShownAsLoad`.
+      if i.kind == .bodyweight || values.contains(where: { $0.bodyweightKg != nil }) { continue }
+      compared += 1
       for unit in [WeightUnit.kg, .lbs] {
         let key = unit == .kg ? "kg" : "lbs"
         #expect(InsightScreen.headline(i, load: unit.load) == c["headline"]?[key]?.stringValue, "#\(n) \(key)")
@@ -85,6 +89,7 @@ struct InsightScreenGoldenTests {
         #expect(s.parts == Self.array(c["series"]?[key]?["parts"]).compactMap(\.stringValue), "#\(n) \(key)")
       }
     }
+    #expect(compared > 40, "còn đủ ca để so")
   }
 }
 
@@ -127,8 +132,11 @@ struct ExerciseProgressGoldenTests {
       load: WeightUnit.kg.load, reps: Self.reps, bodyweight: "bodyweight") == "10 reps")
     let cases = InsightScreenGoldenTests.array(try Self.golden()["performances"])
     #expect(cases.count == 150)
+    var compared = 0
     for (n, c) in cases.enumerated() {
       let p = Self.performance(try #require(c["performance"]))
+      if p.kind == .bodyweight { continue }  // 22/12: xem `bodyweightIsNeverShownAsLoad`
+      compared += 1
       for unit in [WeightUnit.kg, .lbs] {
         let key = unit == .kg ? "kg" : "lbs"
         let got = InsightScreen.lastSetText(p, load: unit.load, reps: Self.reps, bodyweight: "bodyweight")
@@ -137,6 +145,30 @@ struct ExerciseProgressGoldenTests {
         #expect(got == want, "#\(n) \(key)")
       }
     }
+    #expect(compared > 40, "còn đủ ca để so")
+  }
+
+  /// Hít đất của người 75,9 kg là "10 reps", không phải "75,9 kg × 10"; xà đeo 10 kg là "+10 kg × 8".
+  @Test func bodyweightIsNeverShownAsLoad() {
+    func text(_ weight: Double?, _ reps: Int) -> String? {
+      var o: [String: JSONValue] = ["kind": .string("bodyweight"), "bestReps": .number(Double(reps)), "bodyweightKg": .number(75.9)]
+      if let weight { o["bestWeightKg"] = .number(weight) }
+      return InsightScreen.lastSetText(Self.performance(.object(o)), load: WeightUnit.kg.load, reps: Self.reps, bodyweight: "")
+    }
+    #expect(text(nil, 10) == "10 reps")
+    #expect(text(0, 1) == "1 rep")
+    #expect(text(10, 8) == "+\(WeightUnit.kg.load(10)) × 8 reps")
+
+    func set(_ weight: Double?, _ reps: Int) -> ExerciseTrend.Evidence.BestSet {
+      InsightScreenGoldenTests.bestSet(.object([
+        "date": .string("2026-10-08"), "weightKg": weight.map { .number($0) } ?? .null, "reps": .number(Double(reps)),
+        "bodyweightKg": .number(75.9),
+      ]))
+    }
+    let bare = InsightScreen.seriesText([set(nil, 8), set(nil, 10)], load: WeightUnit.kg.load)
+    #expect(bare.prefix == nil && bare.parts == ["8", "10"])
+    let loaded = InsightScreen.seriesText([set(10, 8), set(10, 9)], load: WeightUnit.kg.load)
+    #expect(loaded.prefix == "+\(WeightUnit.kg.load(10))" && loaded.parts == ["8", "9"])
   }
 
   /// `Math.round(changePct * 100)`, ẩn khi bằng 0 (kể cả -0 của JS).

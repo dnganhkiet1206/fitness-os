@@ -192,6 +192,7 @@ struct OnboardingStepsView: View {
             .font(DS.TextStyle.body.weight(.semibold))
             .foregroundStyle(AuthHero.paper.opacity(flow.tooYoung ? 0.3 : 0.6))
             .frame(maxWidth: .infinity, minHeight: 44)
+            .contentShape(Rectangle())
         }
         .disabled(flow.tooYoung)
       }
@@ -203,6 +204,7 @@ struct OnboardingStepsView: View {
             .font(DS.TextStyle.body.weight(.semibold))
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
             .frame(maxWidth: .infinity, minHeight: 44)
+            .contentShape(Rectangle())
         }
         .disabled(connecting)
       }
@@ -214,6 +216,7 @@ struct OnboardingStepsView: View {
             .font(DS.TextStyle.body.weight(.semibold))
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
             .frame(maxWidth: .infinity, minHeight: 44)
+            .contentShape(Rectangle())
         }
         .disabled(!flow.canAdvance || flow.finishing)
       }
@@ -229,6 +232,7 @@ struct OnboardingStepsView: View {
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity, minHeight: 44)
+            .contentShape(Rectangle())
         }
         .accessibilityAddTraits(.isLink)
       }

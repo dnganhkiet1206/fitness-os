@@ -56,6 +56,12 @@ struct EditExerciseSetsSheet: View {
             }
           }
           .todayCard()
+          if hasBlankReps {
+            Text("manualLog.needReps")
+              .font(DS.TextStyle.footnote)
+              .foregroundStyle(DS.Color.destructive.swiftUI)
+              .padding(.horizontal, 4)
+          }
           let open = rows.count - doneRows.count
           if open > 0 {
             Text(open == 1 ? String(localized: "ws.edit.openSets.one") : String(localized: "ws.edit.openSets \(open)"))
@@ -91,15 +97,16 @@ struct EditExerciseSetsSheet: View {
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .topBarLeading) {
-          Button(String(localized: "ws.add.cancel")) { dismiss() }
+          Button(String(localized: "ws.add.cancel")) { UnsavedInput.close(dirty: changed) { dismiss() } }
         }
         ToolbarItem(placement: .topBarTrailing) {
           Button(String(localized: "ws.edit.save")) { Task { await save() } }
             .fontWeight(.semibold)
-            .disabled(working || !changed)
+            .disabled(working || !changed || hasBlankReps)
         }
       }
     }
+    .keepsUnsaved(changed)
     .onAppear(perform: seed)
     .onChange(of: doneRows.map(\.key)) { _, _ in seed() }
     .confirmationDialog(
@@ -110,7 +117,10 @@ struct EditExerciseSetsSheet: View {
     ) { row in
       Button(String(localized: "ws.edit.remove.confirm"), role: .destructive) { Task { await remove(row) } }
     } message: { _ in
-      Text(saved ? String(localized: "ws.edit.remove.savedBody") : String(localized: "ws.edit.remove.body"))
+      Text(
+        !saved ? String(localized: "ws.edit.remove.body")
+          : controller.loggedKeys.count == 1 ? String(localized: "ws.edit.remove.lastBody")
+          : String(localized: "ws.edit.remove.savedBody"))
     }
     .alert(
       String(localized: "ws.edit.error.title"),
@@ -147,6 +157,11 @@ struct EditExerciseSetsSheet: View {
       field(Binding(get: { weight[row.key] ?? "" }, set: { weight[row.key] = $0 }), keyboard: .decimalPad)
         .accessibilityLabel(Text(String(localized: "ws.edit.weight \(n)")))
       field(Binding(get: { reps[row.key] ?? "" }, set: { reps[row.key] = $0 }), keyboard: .numbersAndPunctuation)
+        .overlay {
+          if blankReps(row.key) {
+            RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(DS.Color.destructive.swiftUI, lineWidth: 1.5)
+          }
+        }
         .accessibilityLabel(Text(String(localized: "ws.edit.reps \(n)")))
       Menu {
         ForEach(Self.rpeScale.reversed(), id: \.self) { v in
@@ -218,6 +233,11 @@ struct EditExerciseSetsSheet: View {
   private var changed: Bool {
     doneRows.contains { initial[$0.key] != nil && current($0.key) != initial[$0.key] }
   }
+
+  /// Ô rep trống hay không đọc được: `WorkoutDay.performed` khi ấy lấy số rep của KẾ HOẠCH, nên lưu là ghi một
+  /// con số người dùng không gõ (22/12).
+  private func blankReps(_ key: String) -> Bool { reps[key].map { !RepEntry.parse($0).isEntered } ?? false }
+  private var hasBlankReps: Bool { doneRows.contains { blankReps($0.key) } }
 
   private func save() async {
     working = true

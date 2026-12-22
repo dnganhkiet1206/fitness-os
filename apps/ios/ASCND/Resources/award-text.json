@@ -1,5 +1,5 @@
 {
- "source": "native/src/lib/gamification-i18n.ts AWARD_TEXT — sinh bằng apps/ios/tools/award-text/gen.mjs (tên vi/es viết hoa chữ đầu câu, ngoại lệ ghi trong gen.mjs), đừng sửa tay",
+ "source": "native/src/lib/gamification-i18n.ts AWARD_TEXT — sinh bằng apps/ios/tools/award-text/gen.mjs (tên vi/es viết hoa chữ đầu câu, chữ riêng của app ở app-words.mjs, ngoại lệ ghi trong gen.mjs), đừng sửa tay",
  "awards": {
   "first_meal": {
    "title": {
@@ -20,7 +20,7 @@
     "es": "¡Nuevo récord!"
    },
    "desc": {
-    "vi": "Đạt PR đầu tiên",
+    "vi": "Phá kỷ lục lần đầu",
     "en": "Hit your first PR",
     "es": "Logra tu primer PR"
    }
@@ -63,12 +63,12 @@
   },
   "pr_5": {
    "title": {
-    "vi": "5x PR",
+    "vi": "5 kỷ lục",
     "en": "5x PR",
     "es": "5x PR"
    },
    "desc": {
-    "vi": "Đạt 5 PR",
+    "vi": "Phá 5 kỷ lục",
     "en": "Hit 5 personal records",
     "es": "Logra 5 récords personales"
    }
@@ -116,9 +116,9 @@
     "es": "10K pasos"
    },
    "desc": {
-    "vi": "Đạt 10,000 bước trong 1 ngày",
+    "vi": "Đạt 10.000 bước trong 1 ngày",
     "en": "Hit 10,000 steps in a day",
-    "es": "Alcanza 10,000 pasos en un día"
+    "es": "Alcanza 10.000 pasos en un día"
    }
   },
   "steps_15k": {
@@ -130,7 +130,7 @@
    "desc": {
     "vi": "Đạt 15.000 bước trong 1 ngày",
     "en": "Hit 15,000 steps in a day",
-    "es": "Alcanza 15,000 pasos en un día"
+    "es": "Alcanza 15.000 pasos en un día"
    }
   },
   "steps_20k": {
@@ -142,7 +142,7 @@
    "desc": {
     "vi": "Đạt 20.000 bước trong 1 ngày",
     "en": "Hit 20,000 steps in a day",
-    "es": "Alcanza 20,000 pasos en un día"
+    "es": "Alcanza 20.000 pasos en un día"
    }
   },
   "streak_100": {
@@ -152,7 +152,7 @@
     "es": "Cien días"
    },
    "desc": {
-    "vi": "Ghi log 100 ngày liên tiếp",
+    "vi": "Ghi nhật ký 100 ngày liên tiếp",
     "en": "Log 100 days in a row",
     "es": "Registra 100 días seguidos"
    }
@@ -164,7 +164,7 @@
     "es": "Persistente"
    },
    "desc": {
-    "vi": "Ghi log 14 ngày liên tiếp",
+    "vi": "Ghi nhật ký 14 ngày liên tiếp",
     "en": "Log 14 days in a row",
     "es": "Registra 14 días seguidos"
    }
@@ -176,7 +176,7 @@
     "es": "Medio año"
    },
    "desc": {
-    "vi": "Ghi log 180 ngày liên tiếp",
+    "vi": "Ghi nhật ký 180 ngày liên tiếp",
     "en": "Log 180 days in a row",
     "es": "Registra 180 días seguidos"
    }
@@ -188,7 +188,7 @@
     "es": "Primera chispa"
    },
    "desc": {
-    "vi": "Ghi log 3 ngày liên tiếp",
+    "vi": "Ghi nhật ký 3 ngày liên tiếp",
     "en": "Log 3 days in a row",
     "es": "Registra 3 días seguidos"
    }
@@ -200,7 +200,7 @@
     "es": "Forjado en acero"
    },
    "desc": {
-    "vi": "Ghi log 30 ngày liên tiếp",
+    "vi": "Ghi nhật ký 30 ngày liên tiếp",
     "en": "Log 30 days in a row",
     "es": "Registra 30 días seguidos"
    }
@@ -212,7 +212,7 @@
     "es": "Un año completo"
    },
    "desc": {
-    "vi": "Ghi log 365 ngày liên tiếp",
+    "vi": "Ghi nhật ký 365 ngày liên tiếp",
     "en": "Log 365 days in a row",
     "es": "Registra 365 días seguidos"
    }
@@ -224,7 +224,7 @@
     "es": "Dos meses seguidos"
    },
    "desc": {
-    "vi": "Ghi log 60 ngày liên tiếp",
+    "vi": "Ghi nhật ký 60 ngày liên tiếp",
     "en": "Log 60 days in a row",
     "es": "Registra 60 días seguidos"
    }
@@ -236,7 +236,7 @@
     "es": "Semana dorada"
    },
    "desc": {
-    "vi": "Ghi log 7 ngày liên tiếp",
+    "vi": "Ghi nhật ký 7 ngày liên tiếp",
     "en": "Log 7 days in a row",
     "es": "Registra 7 días seguidos"
    }

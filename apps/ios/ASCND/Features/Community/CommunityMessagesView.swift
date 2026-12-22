@@ -115,7 +115,7 @@ struct MessagesInboxView: View {
     .navigationBarTitleDisplayMode(.inline)
     .task { if book.phase == .loading { await book.load() } }
     .refreshable { await book.load() }
-    .navigationDestination(item: $open) { t in ConversationScreen(inbox: book, thread: t) }
+    .pushes($open) { t in ConversationScreen(inbox: book, thread: t) }
     .navigationDestination(isPresented: $showsRequests) { RequestsView(book: book) }
   }
 
@@ -204,7 +204,7 @@ private struct RequestsView: View {
     }
     .background { TodayAmbient(accent: nil) }
     .statusBarScrim()
-    .navigationDestination(item: $open) { t in ConversationScreen(inbox: book, thread: t) }
+    .pushes($open) { t in ConversationScreen(inbox: book, thread: t) }
   }
 }
 

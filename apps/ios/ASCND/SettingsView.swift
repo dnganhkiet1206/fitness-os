@@ -453,6 +453,7 @@ public struct SettingsView: View {
           }
         }
       }
+      .toggleStyle(InkAccentSwitch())
       .navigationTitle(Text("settings.title"))
       // Nút Đóng (Kiệt 01/11) — như trang Hồ sơ phía dưới.
       .toolbar {

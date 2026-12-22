@@ -283,14 +283,18 @@ struct NutritionTab: View {
     let dates = WeekDay.week(of: today)
     let marks = Self.marks(dates: dates, today: today, logged: loggedDays(today), planned: plannedDays)
     let accent = MascotRoomView.signalColor(.meal)
+    let days = zip(dates, marks).map { WeekDay(date: $0, mark: $1) }
     planLink(userId) {
       WeekDayStrip(
-        days: zip(dates, marks).map { WeekDay(date: $0, mark: $1) }, today: today, selected: today, accent: accent
+        days: days, today: today, selected: today, accent: accent
       )
       .environment(\.weekDayPlanMarks, true)
       .contentShape(Rectangle())
       // Lề trên chỉ của dải (không phải của cả nhóm: chú giải và dòng gợi ý lệch xuống so với Tập luyện).
       .padding(.top, DS.Spacing.sm)
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel(Text("logday.plan.title"))
+      .accessibilityValue(Text(verbatim: WeekDay.spoken(days)))
     }
     .buttonStyle(.plain)
     .accessibilityHint(Text("nutrition.plan.open"))

@@ -99,11 +99,13 @@ struct MealDiaryRuleTests {
   /// "×1.5" chỉ khi khác 1; stepper 0,5…20 bước 0,5; số nguyên in trần.
   @Test func servingsDisplayAndStepper() {
     #expect(MealDiary.servingsBadge(1) == nil)
-    #expect(MealDiary.servingsBadge(1.5) == "1.5")
-    #expect(MealDiary.servingsBadge(0.30000000000000004) == "0.3")
+    #expect(MealDiary.servingsBadge(1.5, locale: Locale(identifier: "en")) == "1.5")
+    #expect(MealDiary.servingsBadge(0.30000000000000004, locale: Locale(identifier: "en")) == "0.3")
     #expect(MealDiary.servingsBadge(2) == "2")
     #expect(MealDiary.servingsText(2) == "2")
-    #expect(MealDiary.servingsText(2.5) == "2.5")
+    #expect(MealDiary.servingsBadge(1.5, locale: Locale(identifier: "vi")) == "1,5")
+    #expect(MealDiary.servingsText(2.5, locale: Locale(identifier: "vi")) == "2,5")
+    #expect(MealDiary.servingsText(2.5, locale: Locale(identifier: "en")) == "2.5")
     #expect(MealDiary.step(0.5, by: -1) == 0.5)
     #expect(MealDiary.step(20, by: 1) == 20)
     #expect(MealDiary.step(1, by: 1) == 1.5)

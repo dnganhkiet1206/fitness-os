@@ -188,7 +188,7 @@ struct AddWorkoutExerciseSheet: View {
             } label: {
               Image(systemName: "xmark.circle.fill").foregroundStyle(DS.Color.mutedForeground.swiftUI)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(TapTargetStyle())
             .accessibilityLabel(Text("ws.add.clear"))
           }
         }
@@ -199,6 +199,7 @@ struct AddWorkoutExerciseSheet: View {
               .font(DS.TextStyle.headline)
               .foregroundStyle(WorkoutsHomeView.accent)
               .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+              .contentShape(Rectangle())
           }
         }
       }

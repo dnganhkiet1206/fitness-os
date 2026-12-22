@@ -142,6 +142,7 @@ struct MealPlansBookTests {
     var failFill = false
     var failToday = false
     var writeError: (any Error)?
+    var searchError: (any Error)?
     var touched = 1
     func log(_ s: String) { lock.withLock { calls.append(s) } }
 
@@ -176,6 +177,7 @@ struct MealPlansBookTests {
     }
     func searchFoods(_ text: String, limit: Int) async throws -> [JSONValue] {
       log("search|\(text)|\(limit)")
+      if let searchError { throw searchError }
       return [
         .object(["id": .string("s1"), "user_id": .null, "name": .string("Ức gà"), "kcal": .number(165)]),
         .object(["id": .string("s2"), "user_id": .string("u1"), "name": .string("ức gà"), "kcal": .number(160)]),
@@ -322,6 +324,20 @@ struct MealPlansBookTests {
     #expect(b.results?.map(\.id) == ["s2"])
     await b.loadMyFoods()
     #expect(b.myFoods.map(\.name) == ["Bánh", "Táo"])
+  }
+
+  /// No network while searching is not "no such food".
+  @Test func aFailedSearchIsNotAnEmptyOne() async {
+    let s = FakeSource()
+    let b = Self.book(s, nil)
+    s.searchError = URLError(.notConnectedToInternet)
+    await b.search("gà")
+    #expect(b.searchFailed)
+    #expect(b.results == nil)
+    s.searchError = nil
+    await b.search("gà")
+    #expect(!b.searchFailed)
+    #expect(b.results?.isEmpty == false)
   }
 }
 

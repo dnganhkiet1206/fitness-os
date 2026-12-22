@@ -160,7 +160,7 @@ struct CommunityFeedView: View {
       // gỡ đi") — thẻ đã đủ thông tin; chạm thẻ / nút bình luận mở màn bật lên.
       CommunityCommentsSheet(postId: p.id, showsPost: p.withPost) { Task { await book.load() } }
     }
-    .navigationDestination(item: $shareRoute) { route in
+    .pushes($shareRoute) { route in
       switch route {
       case .workout: CommunityShareWorkoutScreen { Task { await book.load() } }
       case .progress: CommunityShareProgressScreen { Task { await book.load() } }
@@ -190,7 +190,7 @@ struct CommunityFeedView: View {
       }
     }
     .task { if challenges?.phase == .loading { await loadChallenges() } }
-    .navigationDestination(item: $challengeRoute) { route in
+    .pushes($challengeRoute) { route in
       if let challenges { CommunityChallengeView(book: challenges, id: route.id, fromAll: route.fromAll) }
     }
     .navigationDestination(isPresented: $openAllChallenges) {

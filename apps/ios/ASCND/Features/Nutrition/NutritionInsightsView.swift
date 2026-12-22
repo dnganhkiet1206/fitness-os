@@ -38,8 +38,19 @@ struct NutritionInsightsView: View {
       .padding(DS.Spacing.md)
     }
     .ascndPage()
-    .refreshable { await book.load() }
+    .refreshable {
+      async let meals: Void = book.loadMeals()
+      await book.load()
+      await meals
+    }
     .task { await book.load() }
+    .task { await book.loadMeals() }
+  }
+
+  /// Cả hai lượt đọc: "Đạm theo bữa" hỏng cùng lúc thì cũng phải đọc lại, không thì thẻ ấy mất hẳn.
+  private func reload() {
+    Task { await book.load() }
+    Task { await book.loadMeals() }
   }
 
   @ViewBuilder private var content: some View {
@@ -47,9 +58,9 @@ struct NutritionInsightsView: View {
     case .loading:
       DSLoadingView()
     case .failed(.offline):
-      DSOfflineView { Task { await book.load() } }
+      DSOfflineView { reload() }
     case .failed:
-      DSErrorView(message: String(localized: "async.error.generic")) { Task { await book.load() } }
+      DSErrorView(message: String(localized: "async.loadFailed")) { reload() }
     case .ready(let days) where days.isEmpty:
       DSEmptyState(
         systemImage: "fork.knife", title: String(localized: "insights.empty"),
@@ -93,6 +104,7 @@ struct NutritionInsightsView: View {
       }
       .padding(DS.Spacing.md)
       .todayCard()
+      if !book.meals.isEmpty { mealSplit(book.meals, avgProtein: stats?.avgProtein, target: t.protein) }
       let notes = NutritionInsights.insights(stats, targets: t)
       if !notes.isEmpty {
         VStack(alignment: .leading, spacing: DS.Spacing.sm) {
@@ -134,6 +146,73 @@ struct NutritionInsightsView: View {
     .accessibilityElement(children: .combine)
   }
 
+  /// Mỗi bữa góp bao nhiêu (22/12): đạm trung bình là thanh, kcal và số ngày đã ghi là chữ; một câu chỉ ra chỗ dễ thêm nhất.
+  private func mealSplit(_ rows: [MealSplit.Row], avgProtein: Double?, target: Double) -> some View {
+    let top = rows.compactMap(\.protein).reduce(1) { Swift.max($0, $1) }
+    let low = MealSplit.lightest(rows, avgProtein: avgProtein, target: target)
+    let accent = MascotRoomView.signalColor(.meal)
+    return VStack(alignment: .leading, spacing: DS.Spacing.md) {
+      Text("insights.meals.title")
+        .font(DS.TextStyle.headline)
+        .accessibilityAddTraits(.isHeader)
+      ForEach(rows) { r in
+        VStack(alignment: .leading, spacing: 6) {
+          ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline) {
+              mealName(r)
+              Spacer(minLength: DS.Spacing.sm)
+              mealValue(r)
+            }
+            VStack(alignment: .leading, spacing: 2) {
+              mealName(r)
+              mealValue(r)
+            }
+          }
+          GeometryReader { geo in
+            Capsule().fill(GoalStyle.missing.opacity(0.5))
+              .overlay(alignment: .leading) {
+                if let p = r.protein, p > 0 {
+                  Capsule()
+                    .fill(GoalStyle.tint(accent, reached: r.type != low?.type))
+                    .frame(width: Swift.max(6, geo.size.width * p / top))
+                }
+              }
+          }
+          .frame(height: 6)
+          .accessibilityHidden(true)
+        }
+        .accessibilityElement(children: .combine)
+      }
+      if let low, let p = low.protein {
+        Text("insights.meals.low \(DiaryView.mealName(low.type)) \(DiaryView.whole(p)) \(DiaryView.whole(target))")
+          .font(DS.TextStyle.footnote)
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+          .fixedSize(horizontal: false, vertical: true)
+      }
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .padding(DS.Spacing.md)
+    .todayCard()
+  }
+
+  private func mealName(_ r: MealSplit.Row) -> some View {
+    Text(verbatim: DiaryView.mealName(r.type)).font(DS.TextStyle.body)
+  }
+
+  @ViewBuilder private func mealValue(_ r: MealSplit.Row) -> some View {
+    if let p = r.protein, let k = r.kcal {
+      (Text(verbatim: DiaryView.whole(p) + " g").fontWeight(.semibold).foregroundColor(DS.Color.foreground.swiftUI)
+        + Text(verbatim: "  ")
+        + Text("insights.meals.row \(DiaryView.whole(k)) \(r.days.formatted(.number.locale(.app)))"))
+        .font(DS.TextStyle.footnote.monospacedDigit())
+        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+    } else {
+      Text("insights.meals.none")
+        .font(DS.TextStyle.footnote)
+        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+    }
+  }
+
   private func legend(_ color: Color, _ text: String) -> some View {
     HStack(spacing: 6) {
       RoundedRectangle(cornerRadius: 2).fill(color).frame(width: 10, height: 10)
@@ -157,7 +236,10 @@ struct NutritionInsightsView: View {
         .foregroundStyle(
           g == nil ? GoalStyle.missing : GoalStyle.tint(accent, reached: (g ?? 0) >= target))
         .cornerRadius(5)
-        .annotation(position: .top, spacing: 2) {
+        .annotation(
+          position: .top,
+          spacing: GoalStyle.labelSpacing(g ?? 0, goal: target, domainTop: top * 1.15, height: 170)
+        ) {
           Text(verbatim: g.map { DiaryView.whole($0) + "g" } ?? "—")
             .font(.system(size: 9).monospacedDigit())
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)

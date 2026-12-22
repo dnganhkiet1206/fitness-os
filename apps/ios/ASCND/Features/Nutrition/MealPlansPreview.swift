@@ -31,7 +31,7 @@ struct MealPlansPreview: View {
           opened = MealPlanRoute(userId: book.userId, planId: id, plan: book.plans.first { $0.id == id })
         }
       }
-      .navigationDestination(item: $opened) { route in MealPlanScreen(route: route) }
+      .pushes($opened) { route in MealPlanScreen(route: route) }
   }
 
   @ViewBuilder private var content: some View {
@@ -41,7 +41,7 @@ struct MealPlansPreview: View {
     case .failed(.offline):
       DSOfflineView { Task { await book.load() } }
     case .failed:
-      DSErrorView(message: String(localized: "async.error.generic")) { Task { await book.load() } }
+      DSErrorView(message: String(localized: "async.loadFailed")) { Task { await book.load() } }
     case .ready(let plans) where plans.isEmpty:
       DSEmptyState(
         systemImage: "fork.knife", title: String(localized: "plans.empty"),

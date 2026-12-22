@@ -94,7 +94,7 @@ struct WorkoutPickerSheet: View {
         }
       }
       .alert(String(localized: "async.error.generic"), isPresented: $failed) {
-        Button(String(localized: "common.cancel"), role: .cancel) {}
+        Button(String(localized: "common.ok"), role: .cancel) {}
       }
       .sheet(isPresented: $showsBuilder, onDismiss: { dismiss() }) {
         TemplateFormView(flow: flow, scheduleOn: weekday, date: date)

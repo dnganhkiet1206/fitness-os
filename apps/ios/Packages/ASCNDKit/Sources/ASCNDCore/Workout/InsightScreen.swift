@@ -72,17 +72,26 @@ public enum InsightScreen {
   // MARK: - Chữ số
 
   /// Con số đầu thẻ (`headline`): giây cho bài giữ tư thế, "—" khi chưa có rep,
-  /// số rep trần khi không có tải, còn lại "tải × rep". Tải của bài không tạ
-  /// cộng cân nặng cơ thể của buổi gần nhất trong dãy.
+  /// số rep trần khi không có tải, còn lại "tải × rep". ~~Tải của bài không tạ
+  /// cộng cân nặng cơ thể của buổi gần nhất trong dãy.~~ 22/12: xem `shownLoad`.
   /// - Parameter load: chữ của một mức tải dương ("62.5 kg") — màn đưa bản
   ///   theo locale.
   public static func headline(_ i: ExerciseInsight, load: (Double) -> String) -> String {
     if let d = i.bestDurationSec, i.bestReps == nil { return "\(d)s" }
     guard let reps = i.bestReps else { return "—" }
-    let bw = bestSets(of: i)?.last?.bodyweightKg
-    let total = (bw ?? 0) + (i.bestWeightKg ?? 0)
-    if total <= 0 { return "\(reps)" }
-    return "\(load(total)) × \(reps)"
+    guard let shown = shownLoad(i.bestWeightKg, bodyweight: i.kind == .bodyweight, load: load) else { return "\(reps)" }
+    return "\(shown) × \(reps)"
+  }
+
+  /// The load a person reads next to the reps: the plates they picked up, never their own body weight. A push-up
+  /// at 75.9 kg of body weight is "10 reps", not "75.9 kg × 10"; a weighted dip is "+10 kg × 8". Body weight still
+  /// counts inside the trend maths (`ExerciseTrend`), where a change of body weight matters.
+  ///
+  /// Tải để ĐỌC (22/12): chỉ phần tạ người dùng cầm / đeo. Trước đây hít đất hiện "Lần trước 75,9 kg × 10" — số cân
+  /// nặng của chính họ, mà ô nhập và nút "như lần trước" thì điền 0. `nil` = không có tạ.
+  static func shownLoad(_ weightKg: Double?, bodyweight: Bool, load: (Double) -> String) -> String? {
+    guard let w = weightKg, w > 0 else { return nil }
+    return (bodyweight ? "+" : "") + load(w)
   }
 
   /// `seriesText`: dãy buổi so sánh. Tải giống nhau (lệch < 0,05) ở mọi buổi
@@ -93,15 +102,18 @@ public enum InsightScreen {
     if values.allSatisfy({ $0.durationSec != nil && $0.reps == nil }) {
       return (nil, values.map { "\($0.durationSec ?? 0)s" })
     }
-    let loads = values.map { ($0.bodyweightKg ?? 0) + ($0.weightKg ?? 0) }
+    let loads = values.map { $0.weightKg ?? 0 }
+    // `bodyweightKg` chỉ có ở bài bodyweight.
+    let bodyweight = values.contains { $0.bodyweightKg != nil }
+    let sign = bodyweight ? "+" : ""
     let first = loads.first ?? 0
     let same = loads.allSatisfy { abs($0 - first) < 0.05 }
     if same, first > 0, values.allSatisfy({ $0.reps != nil }) {
-      return (load(first), values.map { "\($0.reps ?? 0)" })
+      return (sign + load(first), values.map { "\($0.reps ?? 0)" })
     }
     return (nil, zip(values, loads).map { v, l in
       guard let reps = v.reps else { return "—" }
-      return l > 0 ? "\(load(l)) × \(reps)" : "\(reps)"
+      return l > 0 ? "\(sign)\(load(l)) × \(reps)" : "\(reps)"
     })
   }
 
@@ -125,8 +137,8 @@ public enum InsightScreen {
 
   /// `lastSetText`: con số của buổi gần nhất — giây cho bài giữ tư thế, `nil`
   /// khi chưa có rep (dải không hiện: mười hai dòng "chưa có gì" trên kế hoạch
-  /// đầu tiên là mười hai món đồ đạc nói cùng một điều không gì). Cân nặng cơ
-  /// thể chỉ cộng cho bài không tạ; không có tải thì chỉ "8 reps" (lệch RN có chủ ý,
+  /// đầu tiên là mười hai món đồ đạc nói cùng một điều không gì). ~~Cân nặng cơ
+  /// thể chỉ cộng cho bài không tạ~~ (22/12: không cộng nữa, xem `shownLoad`); không có tải thì chỉ "8 reps" (lệch RN có chủ ý,
   /// audit vòng 5: "10 reps × không tạ" đọc như phép nhân với không — `bodyweight`
   /// không còn dùng, giữ tham số cho chỗ gọi).
   /// - Parameters:
@@ -138,9 +150,8 @@ public enum InsightScreen {
   ) -> String? {
     if let d = p.bestDurationSec, p.bestReps == nil { return "\(d)s" }
     guard let r = p.bestReps else { return nil }
-    let total = (p.bodyweightKg ?? 0) * (p.kind == .bodyweight ? 1 : 0) + (p.bestWeightKg ?? 0)
-    if total <= 0 { return reps(r) }
-    return "\(load(total)) × \(reps(r))"
+    guard let shown = shownLoad(p.bestWeightKg, bodyweight: p.kind == .bodyweight, load: load) else { return reps(r) }
+    return "\(shown) × \(reps(r))"
   }
 
   /// % trên dải: `Math.round(changePct * 100)`, chỉ hiện khi khác 0.

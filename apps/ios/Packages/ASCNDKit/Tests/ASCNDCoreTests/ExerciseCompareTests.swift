@@ -16,6 +16,18 @@ struct ExerciseCompareTests {
     return p
   }
 
+  /// Biểu đồ: ít buổi ghi số hết, nhiều buổi chỉ đầu / cao nhất / cuối và không đè nhau.
+  @Test func chartLabelsStayReadable() {
+    #expect(ExerciseCompare.labelledPoints([]) == [])
+    #expect(ExerciseCompare.labelledPoints([100, 100, 100]) == [0, 1, 2])
+    #expect(ExerciseCompare.labelledPoints([60, 60, 60, 80, 70, 70, 70, 70]) == [0, 3, 7])
+    // Mức cao nhất là buổi cuối, hay ngay cạnh buổi cuối: chỉ còn hai số.
+    #expect(ExerciseCompare.labelledPoints([60, 61, 62, 63, 64, 65, 66]) == [0, 6])
+    #expect(ExerciseCompare.labelledPoints([60, 61, 62, 63, 64, 70, 66]) == [0, 6])
+    // Cao nhất ngay cạnh buổi đầu thì thay cho buổi đầu.
+    #expect(ExerciseCompare.labelledPoints([60, 90, 62, 63, 64, 65, 66]) == [1, 6])
+  }
+
   /// Set đỉnh lấy reps của CHÍNH set nặng nhất, không phải số reps nhiều nhất của buổi.
   @Test func topSetUsesRepsOfHeaviestSet() {
     let rows = [SessionHistoryRow(

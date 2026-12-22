@@ -122,8 +122,9 @@ struct WorkoutsHomeView: View {
   @ViewBuilder private var weekStrip: some View {
     let days = WorkoutHome.week(today: flow.today.today, library: flow.today.library, trained: flow.today.trained)
     // dải ngày chung của app (Kiệt 13/11): T2→CN có số ngày, hôm nay tô màu tab, chấm = trạng thái
+    let marked = days.map { WeekDay(date: $0.date, mark: Self.mark($0.status)) }
     let strip = WeekDayStrip(
-      days: days.map { WeekDay(date: $0.date, mark: Self.mark($0.status)) }, today: flow.today.today,
+      days: marked, today: flow.today.today,
       selected: flow.today.today, accent: Self.accent
     )
     .padding(.top, DS.Spacing.sm)
@@ -134,11 +135,13 @@ struct WorkoutsHomeView: View {
         WeekPlanView(flow: flow, onOpenToday: onOpenSession).todayZoom("week", in: zoom)
       } label: {
         strip.contentShape(Rectangle())
+          .accessibilityElement(children: .ignore)
+          .accessibilityLabel(Text("workoutshome.plan"))
+          .accessibilityValue(Text(verbatim: WeekDay.spoken(marked)))
       }
       .buttonStyle(.plain)
       // Dải tuần phóng thành bảng Kế hoạch tuần (dòng gợi ý bên dưới cũng phóng từ dải).
       .matchedTransitionSource(id: "week", in: zoom)
-      .accessibilityHint(Text("workoutshome.plan"))
     } else {
       strip
     }
@@ -423,18 +426,19 @@ struct WorkoutsHomeView: View {
             .accessibilityAddTraits(.isHeader)
           Spacer()
           NavigationLink {
-            ExercisesView(library: library, insights: flow.insights).todayZoom("lib.all", in: zoom)
+            ExercisesView(library: library, insights: flow.insights, guides: flow.guides).todayZoom("lib.all", in: zoom)
           } label: {
             Text("workoutshome.seeall")
               .font(DS.TextStyle.footnote.weight(.semibold))
               .foregroundStyle(Self.accent)
               .frame(minHeight: 44)
+              .contentShape(Rectangle())
           }
           .matchedTransitionSource(id: "lib.all", in: zoom)
         }
         .padding(.horizontal, 4)
         .padding(.top, DS.Spacing.sm)
-        MuscleGrid(library: library, insights: flow.insights)
+        MuscleGrid(library: library, insights: flow.insights, guides: flow.guides)
       }
     } else if flow.today.failure != nil {
       DSErrorView(message: String(localized: "history.loadFailed")) {
@@ -535,6 +539,7 @@ struct MuscleGrid: View {
   @Environment(\.dynamicTypeSize) private var typeSize
   let library: ExerciseLibrary
   var insights: InsightBook?
+  var guides: ExerciseGuideBook?
   @Environment(\.locale) private var locale
   @State private var opened: MuscleGroup?
   /// Ô nhóm cơ phóng thành thư viện lọc theo nhóm ấy (03/12).
@@ -559,7 +564,7 @@ struct MuscleGrid: View {
         HStack(spacing: DS.Spacing.sm) {
           ForEach(chips, id: \.self) { g in
             NavigationLink {
-              ExercisesView(library: library, only: g, insights: insights).todayZoom("mg.\(g)", in: zoom)
+              ExercisesView(library: library, only: g, insights: insights, guides: guides).todayZoom("mg.\(g)", in: zoom)
             } label: {
               chip(g, count: counts[g] ?? 0, load: loads[g])
             }
@@ -571,8 +576,8 @@ struct MuscleGrid: View {
       }
       .scrollClipDisabled()
     }
-    .navigationDestination(item: $opened) { g in
-      ExercisesView(library: library, only: g, insights: insights)
+    .pushes($opened) { g in
+      ExercisesView(library: library, only: g, insights: insights, guides: guides)
     }
     .task {
       if !library.loaded { await library.load() }
@@ -618,7 +623,7 @@ struct MuscleGrid: View {
     .frame(maxWidth: .infinity)
     .todayCard()
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel(String(localized: "lib.week.sets \(total)") + ", " + String(localized: "lib.week.groups \(trained)"))
+    .accessibilityLabel(String(localized: "lib.week.sets \(total)") + " " + String(localized: "lib.week.groups \(trained)"))
   }
 
   private var legend: some View {

@@ -137,6 +137,23 @@ struct SmartGoalsGoldenTests {
     }
   }
 
+  /// Đi đúng hướng mà ngoài dải là chuyện nhịp, không phải lệch (22/12).
+  @Test func movingTheRightWayIsAMatterOfPace() throws {
+    let today = LocalDate("2026-12-22")!
+    func pace(_ goal: String, _ change: Double) throws -> SmartGoals.Pace {
+      let weights: [JSONValue] = [("2026-12-14", 80.0), ("2026-12-16", 80.0), ("2026-12-21", 80.0 + change)].map {
+        .object(["date": .string($0.0), "weight_kg": .number($0.1)])
+      }
+      let profile = Self.adultProfile(.object(["goal": .string(goal), "sex": .string("male"), "tdee_target_kcal": .number(2600)]))
+      return try #require(SmartGoals.analyse(weights: weights, daily: [], profile: profile, today: today)).pace
+    }
+    #expect(try pace("bulk", 0.2) == .slow && pace("bulk", 0.3) == .onTrack && pace("bulk", 0.9) == .fast)
+    #expect(try pace("bulk", -0.3) == .offTrack && pace("bulk", 0) == .offTrack)
+    #expect(try pace("cut", -0.1) == .slow && pace("cut", -0.5) == .onTrack && pace("cut", -1.2) == .fast)
+    #expect(try pace("cut", 0.4) == .offTrack)
+    #expect(try pace("maintain", 0.05) == .onTrack && pace("maintain", 0.4) == .offTrack && pace("maintain", -0.4) == .offTrack)
+  }
+
   @Test func adultEligibilityRequiresAValidDOB() {
     let today = LocalDate("2026-12-09")!
     #expect(SmartGoals.isAdult(dob: "2008-12-09", dobConfirmed: true, today: today))

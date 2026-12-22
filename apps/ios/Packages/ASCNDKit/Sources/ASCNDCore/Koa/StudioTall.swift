@@ -172,7 +172,9 @@ public enum StudioTall {
   static func sign(_ o: StudioScene.Options, _ skin: StudioScene.Skin, _ c: Ink) -> [Element] {
     let plate = o.light ? "#3A2C3F" : "#141238"
     let edge = o.light ? "#E8A23D" : "#8F83FF"
-    let s = 1.5
+    // Tia sét + ba dòng chữ cao 138…200 (dấu nặng của "MẠNH" thò xuống): 1.4 và tâm 169.5 cho lề trên dưới bằng nhau.
+    // Trước là 1.5 quanh 167, dòng cuối đè lên viền dưới (22/12).
+    let s = 1.4
     return [
       KoaBedroom.line("M46 -360V\(sign.y)M134 -360V\(sign.y)", c.rail, width: 2.4),
       KoaBedroom.rect(sign.x - 2, sign.y + 5, sign.w + 4, sign.h, "#000000", r: 18, opacity: 0.28),
@@ -183,7 +185,7 @@ public enum StudioTall {
           "x": .number(sign.x + 5), "y": .number(sign.y + 5), "width": .number(sign.w - 10), "height": .number(sign.h - 10),
           "rx": .number(12), "fill": .string("none"), "stroke": .string(edge), "strokeWidth": .number(2.5),
         ]),
-      Element("G", matrix: [s, 0, 0, s, sign.x + sign.w / 2 - 66 * s, sign.y + sign.h / 2 - 167 * s], kids: StudioScene.poster(o)),
+      Element("G", matrix: [s, 0, 0, s, sign.x + sign.w / 2 - 66 * s, sign.y + sign.h / 2 - 169.5 * s], kids: StudioScene.poster(o)),
     ]
   }
 

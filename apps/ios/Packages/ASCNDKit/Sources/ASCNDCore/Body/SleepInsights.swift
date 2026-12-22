@@ -131,37 +131,51 @@ public enum SleepInsights {
   /// Dấu thập phân phẩy cho vi / es (Kiệt 20/12: thẻ ghi "7,4h" mà câu dưới ghi "0.6h").
   static func comma(_ x: String) -> String { x.replacingOccurrences(of: ".", with: ",") }
 
+  /// Hours as "7h26", the way every other sleep number in the app is written.
+  ///
+  /// "7h26", như mọi số giấc ngủ khác (22/12): trước màn này ghi "7,4h" còn Tiến bộ và cột biểu đồ ghi "7h26".
+  public static func clock(_ hours: Double) -> String { duration(JS.round(hours * 60)) }
+
+  /// A gap in hours, in minutes when it is under an hour ("34 phút"), never "0 phút".
+  ///
+  /// Khoảng thiếu: dưới một giờ thì nói bằng phút.
+  static func gap(_ hours: Double) -> Text3 {
+    let m = max(1, JS.round(hours * 60))
+    guard m < 60 else { return Text3(vi: duration(m), en: duration(m), es: duration(m)) }
+    return Text3(vi: "\(Int(m)) phút", en: "\(Int(m)) min", es: "\(Int(m)) min")
+  }
+
   public static func insights(_ s: Stats, targetHours: Double) -> [Text3] {
     var out: [Text3] = []
     if s.avgTotal < targetHours - 0.5 {
-      let avg = JS.fixed(s.avgTotal, 1)
-      let short = JS.fixed(targetHours - s.avgTotal, 1)
+      let avg = clock(s.avgTotal)
+      let short = gap(targetHours - s.avgTotal)
       out.append(
         Text3(
-          vi: "Bạn ngủ trung bình \(comma(avg))h, thiếu \(comma(short))h so với mục tiêu.",
-          en: "You sleep \(avg)h on average, short by \(short)h vs target.",
-          es: "Duermes \(comma(avg)) h de media, \(comma(short)) h menos que tu objetivo."))
+          vi: "Bạn ngủ trung bình \(avg), thiếu \(short.vi) so với mục tiêu.",
+          en: "You sleep \(avg) on average, \(short.en) short of your target.",
+          es: "Duermes \(avg) de media, \(short.es) menos que tu objetivo."))
     }
     if let deep = s.avgDeep, deep < 1 {
       out.append(
         Text3(
-          vi: "Deep sleep thấp (<1h). Hãy tránh rượu và caffeine trước giờ ngủ.",
+          vi: "Ngủ sâu ít (dưới 1 giờ). Hãy tránh rượu và caffeine trước giờ ngủ.",
           en: "Deep sleep is low (<1h). Avoid alcohol and caffeine before bed.",
           es: "El sueño profundo es bajo (<1 h). Evita el alcohol y la cafeína antes de dormir."))
     }
     if let rem = s.avgRem, rem < 1.2 {
       out.append(
         Text3(
-          vi: "REM sleep thấp. Cố gắng đi ngủ đều giờ hơn.", en: "REM sleep is low. Try to keep a consistent bedtime.",
+          vi: "Giấc REM ít. Cố gắng đi ngủ đều giờ hơn.", en: "REM sleep is low. Try to keep a consistent bedtime.",
           es: "El sueño REM es bajo. Intenta acostarte siempre a la misma hora."))
     }
     if s.debt > 5 {
-      let debt = JS.fixed(s.debt, 1)
+      let debt = clock(s.debt)
       out.append(
         Text3(
-          vi: "Nợ giấc ngủ tuần: \(comma(debt))h. Cân nhắc ngủ bù cuối tuần.",
-          en: "Weekly sleep debt: \(debt)h. Consider catching up on weekends.",
-          es: "Deuda de sueño semanal: \(comma(debt)) h. Plantéate recuperar el fin de semana."))
+          vi: "Nợ giấc ngủ tuần: \(debt). Cân nhắc ngủ bù cuối tuần.",
+          en: "Weekly sleep debt: \(debt). Consider catching up on weekends.",
+          es: "Deuda de sueño semanal: \(debt). Plantéate recuperar el fin de semana."))
     }
     // Chỉ đêm đã chấm (cùng số với ô "Chất lượng TB"), và KHÔNG khen khi đang ngủ thiếu
     // (Kiệt 20/12): "giữ vững thói quen" với 2,7h mỗi đêm là lời khuyên sai.
@@ -180,10 +194,10 @@ public enum SleepInsights {
     if s.avgTotal >= targetHours {
       return Text3(vi: "Đạt mục tiêu \(comma(t))h", en: "Meeting your \(t)h target", es: "Cumples tu objetivo de \(comma(t)) h")
     }
-    let short = JS.fixed(targetHours - s.avgTotal, 1)
+    let short = gap(targetHours - s.avgTotal)
     return Text3(
-      vi: "Thiếu \(comma(short))h so với mục tiêu \(comma(t))h", en: "\(short)h short of your \(t)h target",
-      es: "\(comma(short)) h por debajo de tu objetivo de \(comma(t)) h")
+      vi: "Thiếu \(short.vi) so với mục tiêu \(comma(t))h", en: "\(short.en) short of your \(t)h target",
+      es: "\(short.es) por debajo de tu objetivo de \(comma(t)) h")
   }
 
   /// Ba ô chống lưng: chất lượng, deep ("—" khi không ai đo tầng), nợ ngủ.

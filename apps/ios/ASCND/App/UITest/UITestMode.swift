@@ -145,7 +145,8 @@
   /// Phiên giả: đã đăng nhập ngay từ đầu, đăng xuất thì về màn đăng nhập.
   final class UITestAuth: AuthAPI, @unchecked Sendable {
     private let lock = NSLock()
-    private var signedIn = true
+    /// `-uiTestSignedOut`: mở thẳng màn đăng nhập để soi giao diện.
+    private var signedIn = !ProcessInfo.processInfo.arguments.contains("-uiTestSignedOut")
     private var continuations: [AsyncStream<(AuthEvent, AuthSession?)>.Continuation] = []
     private let session = AuthSession(userId: UITestMode.userId, email: UITestMode.email)
 

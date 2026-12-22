@@ -14,6 +14,9 @@ import UIKit
 struct ExerciseCard<Accessory: View>: View {
   let exercise: LibraryExercise
   var lang: MuscleGroup.Language
+  /// Chạm ảnh + chữ (22/12). Có thì phần ấy là NÚT riêng, `accessory` đứng ngoài nút: bọc cả thẻ trong một nút
+  /// thì VoiceOver không tới được nút sao bên trong.
+  var onTap: (() -> Void)?
   @ViewBuilder var accessory: () -> Accessory
 
   /// 10/12 (Kiệt: "gọn, dễ nhìn, dễ chọn, premium"): ô 3D 56 pt thay cho 64 pt.
@@ -32,32 +35,45 @@ struct ExerciseCard<Accessory: View>: View {
   var body: some View {
     let poster = ExercisePoster.image(for: exercise.name)
     HStack(spacing: DS.Spacing.sm) {
-      // Ảnh + chữ là MỘT phần tử VoiceOver; nút ở `accessory` (sao, xoá) đứng riêng.
-      HStack(spacing: 12) {
-        if let poster {
-          Self.thumbnail(poster)
+      if let onTap {
+        Button(action: onTap) {
+          main(poster)
+            .frame(minHeight: poster == nil ? 44 : Self.thumbSide)
+            .contentShape(Rectangle())
         }
-        VStack(alignment: .leading, spacing: 2) {
-          // Tên tiếng Anh là tên chính; tên theo ngôn ngữ app ở dòng phụ (Kiệt 15/11).
-          Text(verbatim: exercise.primaryName)
-            .font(DS.TextStyle.body.weight(.semibold))
-            .foregroundStyle(DS.Color.foreground.swiftUI)
-            .lineLimit(2)
-            .multilineTextAlignment(.leading)
-          if let detail {
-            Text(verbatim: detail)
-              .font(DS.TextStyle.footnote)
-              .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-              .lineLimit(1)
-          }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .buttonStyle(PressableRowStyle())
+      } else {
+        main(poster)
       }
-      .accessibilityElement(children: .combine)
-      .accessibilityHint(poster != nil ? Text(String(localized: "ex.card.has3d")) : Text(verbatim: ""))
       accessory()
     }
     .frame(minHeight: poster == nil ? 44 : Self.thumbSide)
+  }
+
+  /// Ảnh + chữ là MỘT phần tử VoiceOver; nút ở `accessory` (sao, xoá) đứng riêng.
+  private func main(_ poster: UIImage?) -> some View {
+    HStack(spacing: 12) {
+      if let poster {
+        Self.thumbnail(poster)
+      }
+      VStack(alignment: .leading, spacing: 2) {
+        // Tên tiếng Anh là tên chính; tên theo ngôn ngữ app ở dòng phụ (Kiệt 15/11).
+        Text(verbatim: exercise.primaryName)
+          .font(DS.TextStyle.body.weight(.semibold))
+          .foregroundStyle(DS.Color.foreground.swiftUI)
+          .lineLimit(2)
+          .multilineTextAlignment(.leading)
+        if let detail {
+          Text(verbatim: detail)
+            .font(DS.TextStyle.footnote)
+            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+            .lineLimit(1)
+        }
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+    }
+    .accessibilityElement(children: .combine)
+    .accessibilityHint(poster != nil ? Text(String(localized: "ex.card.has3d")) : Text(verbatim: ""))
   }
 
   /// Nhóm cơ chính (khoá đầu tiên); không nhận ra thì chữ gốc.

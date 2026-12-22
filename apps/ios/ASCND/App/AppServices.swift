@@ -1005,6 +1005,8 @@ final class AppServices {
 
   /// "Ghi món khác" từ thông báo: mỗi lần tăng một — `RootTabView` mở màn ghi bữa.
   var mealLogRequest = 0
+  /// Màn của link mở NGAY TRÊN màn tập (22/12): đang tập mà bấm widget Ghi bữa thì ghi xong là về đúng set đang làm.
+  var linkOverWorkout: DeepLink.Screen?
   /// Link hay widget xin mở phòng Koa; Hôm nay mở khi dữ liệu của phòng đã có, rồi hạ cờ.
   var koaRoomRequested = false
   func requestMealLog() { mealLogRequest += 1 }
@@ -1621,11 +1623,11 @@ final class AppServices {
       in: .current)
   }
 
-  /// Recap năm 2026: chỉ đọc `daily_logs`/`sleep_logs` theo năm; lịch sử Koa dùng bản đã nạp.
+  /// Recap năm (`KoaYearRecap.year`): chỉ đọc `daily_logs`/`sleep_logs` theo năm; lịch sử Koa dùng bản đã nạp.
   func makeYearRecap(userId: String, today: LocalDate) -> KoaYearRecapBook? {
     guard let rows, let copy = ReadinessCopyStore.copy else { return nil }
     return KoaYearRecapBook(
-      userId: userId, year: 2026, today: today, store: rows, copy: copy, in: .current)
+      userId: userId, year: KoaYearRecap.year(on: today), today: today, store: rows, copy: copy, in: .current)
   }
 
   /// Tín hiệu hôm nay cho chip gợi ý của Trợ lý / AI Coach (#527): ba lượt
@@ -1940,14 +1942,13 @@ final class AppServices {
   var accountDeleter: (any AccountDeleter)? { backend.map { SupabaseAccountDeleter(backend: $0) } }
 
   /// Tài khoản có gói trả phí (plus / max) — đọc `current_tier()` (server ghi,
-  /// máy chỉ đọc). Lỗi / chưa cấu hình → `false`. Bản Debug: `ASCND_FAKE_TIER=plus`
+  /// máy chỉ đọc). Cùng luật mất mạng với `currentTier()`. Bản Debug: `ASCND_FAKE_TIER=plus`
   /// để thử giao diện gói trả phí khi chưa bán gói nào.
   func isPaid() async -> Bool {
     #if DEBUG
       if let fake = ProcessInfo.processInfo.environment["ASCND_FAKE_TIER"] { return fake != "free" }
     #endif
-    guard let backend, let tier = try? await SupabaseTier(backend: backend).current() else { return false }
-    return tier == "plus" || tier == "max"
+    return await currentTier() != .free
   }
 
   /// Gói hiện tại qua `current_tier()` — cùng nguồn với `isPaid()`, nhưng trả
@@ -1969,8 +1970,10 @@ final class AppServices {
     #endif
     if let backend, let raw = try? await SupabaseTier(backend: backend).current() {
       tier = PurchaseTier(serverValue: raw) ?? .free
+      if let userId, session.session?.userId == userId { PlanAccess.shared.remember(tier, userId: userId) }
     } else {
-      tier = .free
+      // Mất mạng không phải mất gói: giữ câu trả lời gần nhất của server, tối đa một tuần.
+      tier = PlanAccess.shared.remembered(userId: userId)
     }
     // Gương khoá tính năng đi theo gói server vừa đọc (Phase 0-D): mua /
     // khôi phục xong, coordinator đọc lại tier qua đây nên khoá mở ngay.
@@ -2175,6 +2178,7 @@ final class AppServices {
       reconcilePurchases()
     }
     net.apply(connected: connected, internetReachable: reachable)
+    if cameBack { NotificationCenter.default.post(name: .connectionReturned, object: nil) }
   }
 
   /// `NWPath` → loại đường mạng của `RNCConnectionState`.

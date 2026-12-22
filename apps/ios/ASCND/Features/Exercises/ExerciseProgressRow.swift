@@ -89,8 +89,9 @@ struct ExerciseProgressRow: View {
                 Text(verbatim: "\(pct > 0 ? "+" : "")\(pct)%")
                   .font(DS.TextStyle.footnote.weight(.bold).monospacedDigit())
               }
-              Image(systemName: icon)
-                .font(.caption.weight(.semibold))
+              // Chưa lên chưa xuống thì là biểu đồ, không phải dấu gạch: một gạch "–" đứng một mình không ai biết để chạm.
+              Image(systemName: icon == "minus" ? "chart.xyaxis.line" : icon)
+                .font(.footnote.weight(.semibold))
             }
             .foregroundStyle(tint)
             .padding(.horizontal, DS.Spacing.sm)

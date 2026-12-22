@@ -24,7 +24,7 @@ struct MeasurementsGoldenTests {
     #expect(all.count == 150)
     var lines = 0
     for c in all {
-      let got = Measurements.series(Self.array(c["rows"]))
+      let got = Measurements.series(Self.array(c["rows"]), minPoints: 2)
       let want = Self.array(c["fixed"])
       let rn = Self.array(c["rn"])
       #expect(got.count == want.count, "\(c)")
@@ -46,6 +46,14 @@ struct MeasurementsGoldenTests {
       }
     }
     #expect(lines > 500)
+  }
+
+  /// Đo lần đầu là đã có thẻ (22/12), không phải "Chưa có số đo".
+  @Test func aFirstMeasurementIsShown() {
+    let got = Measurements.series([.object(["date": .string("2026-12-22"), "waist_cm": .number(82)])])
+    #expect(got.map(\.field.key) == ["waist_cm"])
+    #expect(got.first?.last == 82 && got.first?.delta == 0 && got.first?.direction == .flat)
+    #expect(Measurements.series([.object(["date": .string("2026-12-22")])]).isEmpty)
   }
 
   /// `units_height = in`: vòng đo hiện inch (eo 81.3 cm = 32 in gõ vào),

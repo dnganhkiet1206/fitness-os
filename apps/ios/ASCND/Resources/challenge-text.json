@@ -1,60 +1,60 @@
 {
- "source": "native/src/lib/gamification-i18n.ts CHALLENGE_TEXT — sinh bằng apps/ios/tools/challenge-text/gen.mjs, đừng sửa tay",
+ "source": "native/src/lib/gamification-i18n.ts CHALLENGE_TEXT — sinh bằng apps/ios/tools/challenge-text/gen.mjs (chữ riêng của app ở award-text/app-words.mjs), đừng sửa tay",
  "titles": {
   "calories_5": {
-   "vi": "Đúng Calo 5/7",
+   "vi": "Đúng calo 5/7",
    "en": "On-Target Calories 5/7",
-   "es": "Calorías en Objetivo 5/7"
+   "es": "Calorías en objetivo 5/7"
   },
   "log_7": {
-   "vi": "Log 7/7",
+   "vi": "Ghi đủ 7/7",
    "en": "Log 7/7",
    "es": "Registro 7/7"
   },
   "protein_7": {
-   "vi": "Protein 7/7",
+   "vi": "Đạm 7/7",
    "en": "Protein 7/7",
    "es": "Proteína 7/7"
   },
   "sleep_7": {
-   "vi": "Ngủ Đủ 7/7",
+   "vi": "Ngủ đủ 7/7",
    "en": "Sleep 7/7",
    "es": "Sueño 7/7"
   },
   "steps_50k": {
-   "vi": "50K Bước",
+   "vi": "50K bước",
    "en": "50K Steps",
-   "es": "50K Pasos"
+   "es": "50K pasos"
   },
   "water_7": {
-   "vi": "Uống Đủ Nước 7/7",
+   "vi": "Uống đủ nước 7/7",
    "en": "Hydrated 7/7",
    "es": "Hidratado 7/7"
   },
   "workouts_3": {
-   "vi": "3 Buổi Tập",
+   "vi": "3 buổi tập",
    "en": "3 Workouts",
-   "es": "3 Entrenamientos"
+   "es": "3 entrenamientos"
   },
   "workouts_5": {
-   "vi": "5 Buổi Tập",
+   "vi": "5 buổi tập",
    "en": "5 Workouts",
-   "es": "5 Entrenamientos"
+   "es": "5 entrenamientos"
   }
  },
  "descs": {
   "calories_5": {
-   "vi": "Đạt mục tiêu calories 5 ngày",
+   "vi": "Đạt mục tiêu calo 5 ngày",
    "en": "Hit your calorie target 5 days",
    "es": "Alcanza tu objetivo de calorías 5 días"
   },
   "log_7": {
-   "vi": "Ghi log đầy đủ 7 ngày trong tuần",
+   "vi": "Ghi đủ cả 7 ngày trong tuần",
    "en": "Log fully all 7 days this week",
    "es": "Registra todo los 7 días de esta semana"
   },
   "protein_7": {
-   "vi": "Đạt mục tiêu protein 7 ngày",
+   "vi": "Đạt mục tiêu đạm 7 ngày",
    "en": "Hit your protein target 7 days",
    "es": "Alcanza tu objetivo de proteína 7 días"
   },
@@ -64,9 +64,9 @@
    "es": "Duerme lo suficiente 7 días seguidos"
   },
   "steps_50k": {
-   "vi": "Đi 50,000 bước trong tuần",
+   "vi": "Đi 50.000 bước trong tuần",
    "en": "Walk 50,000 steps this week",
-   "es": "Camina 50,000 pasos esta semana"
+   "es": "Camina 50.000 pasos esta semana"
   },
   "water_7": {
    "vi": "Đạt mục tiêu nước 7 ngày",
@@ -86,44 +86,44 @@
  },
  "rewards": {
   "calories_5": {
-   "vi": "Ăn Chuẩn",
+   "vi": "Ăn chuẩn",
    "en": "Clean Eater",
-   "es": "Comedor Saludable"
+   "es": "Comedor saludable"
   },
   "log_7": {
-   "vi": "Kỷ Luật Sắt",
+   "vi": "Kỷ luật sắt",
    "en": "Iron Discipline",
-   "es": "Disciplina de Hierro"
+   "es": "Disciplina de hierro"
   },
   "protein_7": {
-   "vi": "Protein Master",
+   "vi": "Bậc thầy đạm",
    "en": "Protein Master",
-   "es": "Maestro de la Proteína"
+   "es": "Maestro de la proteína"
   },
   "sleep_7": {
-   "vi": "Giấc Ngủ Vàng",
+   "vi": "Giấc ngủ vàng",
    "en": "Golden Sleep",
-   "es": "Sueño Dorado"
+   "es": "Sueño dorado"
   },
   "steps_50k": {
-   "vi": "Chân Thép",
+   "vi": "Chân thép",
    "en": "Iron Legs",
-   "es": "Piernas de Hierro"
+   "es": "Piernas de hierro"
   },
   "water_7": {
-   "vi": "Hydro Pro",
+   "vi": "Không bao giờ khát",
    "en": "Hydro Pro",
-   "es": "Hydro Pro"
+   "es": "Hydro pro"
   },
   "workouts_3": {
-   "vi": "Bước Đầu Tuần",
+   "vi": "Bước đầu tuần",
    "en": "Week Starter",
-   "es": "Inicio de Semana"
+   "es": "Inicio de semana"
   },
   "workouts_5": {
-   "vi": "Chiến Binh Tuần",
+   "vi": "Chiến binh tuần",
    "en": "Weekly Warrior",
-   "es": "Guerrero Semanal"
+   "es": "Guerrero semanal"
   }
  }
 }

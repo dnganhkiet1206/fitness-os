@@ -106,7 +106,7 @@ struct CommunityChallengesView: View {
     .navigationBarTitleDisplayMode(.large)
     .task { await reload() }
     .refreshable { await reload() }
-    .navigationDestination(item: $route) { CommunityChallengeView(book: book, id: $0.id, fromAll: true) }
+    .pushes($route) { CommunityChallengeView(book: book, id: $0.id, fromAll: true) }
   }
 
   private func reload() async {

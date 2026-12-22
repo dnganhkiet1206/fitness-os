@@ -270,7 +270,7 @@ public enum ExerciseCatalog {
   /// mỗi mục mang sẵn chữ en mà bảng đồng nghĩa biết: vi / en lưu đúng khoá
   /// như RN, es cũng lưu khoá.
   public enum PickGroup: String, Sendable, Hashable, CaseIterable {
-    case chest, back, shoulders, biceps, triceps, quads, hamstrings, glutes, abs
+    case chest, back, shoulders, biceps, triceps, quads, hamstrings, glutes, calves, abs
     case fullBody = "full body"
     case cardio
 

@@ -179,7 +179,7 @@ struct TodayExtras<Plan: View>: View {
       } else if let mascot, case .failed = mascot.phase {
         // RN `LoadFailed`: nói là không đọc được và cho thử lại.
         VStack(spacing: DS.Spacing.sm) {
-          Text(String(localized: "async.error.generic"))
+          Text(String(localized: "async.loadFailed"))
             .font(DS.TextStyle.body)
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
           Button(String(localized: "common.retry")) { Task { await mascot.load() } }

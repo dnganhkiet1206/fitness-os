@@ -40,13 +40,14 @@ struct TodayReadinessRow: View {
         .accessibilityLabel(Text(String(localized: "rd.loading")))
     case .failed:
       HStack {
-        Text(String(localized: "async.error.generic"))
+        Text(String(localized: "async.loadFailed"))
           .font(DS.TextStyle.footnote)
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
         Spacer()
         Button(String(localized: "common.retry")) { Task { await book.load() } }
           .font(DS.TextStyle.footnote.weight(.semibold))
-          .frame(minHeight: 44)
+          .buttonStyle(TapTargetStyle())
+          .foregroundStyle(.tint)
       }
     case .empty:
       let latest = AssistantSummary.shown(today: nil, status: nil, recent: recent)

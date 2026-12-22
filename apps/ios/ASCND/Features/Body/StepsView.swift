@@ -131,6 +131,8 @@ struct StepsView: View {
         Text("steps.trend")
       }
     }
+    // Hai ô cao bằng nhau dù một nhãn xuống dòng.
+    .fixedSize(horizontal: false, vertical: true)
   }
 
   private func tile<V: View, L: View>(@ViewBuilder value: () -> V, @ViewBuilder label: () -> L) -> some View {
@@ -141,7 +143,7 @@ struct StepsView: View {
         .foregroundStyle(DS.Color.mutedForeground.swiftUI)
     }
     .padding(DS.Spacing.md)
-    .frame(maxWidth: .infinity, alignment: .leading)
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     .background(DS.Color.card.swiftUI, in: RoundedRectangle(cornerRadius: DS.Radius.md))
     .accessibilityElement(children: .combine)
   }
@@ -171,7 +173,11 @@ struct StepsView: View {
             )
             .foregroundStyle(GoalStyle.tint(tint, reached: d.steps >= Double(goal)))
             .cornerRadius(4)
-            .annotation(position: .top, spacing: 2) {
+            .annotation(
+              position: .top,
+              spacing: GoalStyle.labelSpacing(
+                max(top * 0.03, d.steps), goal: Double(goal), domainTop: max(top * 1.15, 1), height: 130)
+            ) {
               Text(verbatim: Self.short(d.steps))
                 .font(.system(size: 9).monospacedDigit())
                 .foregroundStyle(DS.Color.mutedForeground.swiftUI)

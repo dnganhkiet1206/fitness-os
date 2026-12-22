@@ -1,5 +1,6 @@
 import ASCNDCore
 import AVFoundation
+import ImageIO
 import ASCNDDesignSystem
 import PhotosUI
 import SwiftUI
@@ -67,6 +68,7 @@ struct ProgressPhotosView: View {
             .font(DS.TextStyle.footnote)
             .foregroundStyle(DS.Color.destructive.swiftUI)
         }
+        if let p = book.pending { pendingCard(p) }
         switch book.phase {
         case .loading:
           DSLoadingView()
@@ -127,9 +129,9 @@ struct ProgressPhotosView: View {
     }
     .refreshable { await book.load() }
     .sheet(isPresented: $adding) {
-      AddProgressPhotoSheet { jpeg, pose in
+      AddProgressPhotoSheet(today: book.today) { jpeg, pose, date in
         adding = false
-        Task { await upload(jpeg, pose) }
+        Task { report(await book.upload(jpeg: jpeg, pose: pose, date: date)) }
       }
     }
     .sheet(item: $pair) { CompareSheet(book: book, pair: $0, unit: unit, lengthUnit: lengthUnit) }
@@ -235,8 +237,10 @@ struct ProgressPhotosView: View {
       .accessibilityAction(named: Text("photos.delete.action")) { if !comparing { confirm = p } }
   }
 
-  static func when(_ p: ProgressPhotos.Photo) -> String {
-    p.date.map { $0.calendarDate.formatted(.dateTime.day().month(.abbreviated).year().locale(.app)) } ?? ""
+  static func when(_ p: ProgressPhotos.Photo) -> String { p.date.map(day) ?? "" }
+
+  static func day(_ d: LocalDate) -> String {
+    d.calendarDate.formatted(.dateTime.day().month(.abbreviated).year().locale(.app))
   }
 
   // MARK: - Đo cơ thể bằng AI (04/11)
@@ -323,8 +327,53 @@ struct ProgressPhotosView: View {
 
   // MARK: - Việc
 
-  private func upload(_ jpeg: Data, _ pose: ProgressPhotos.Pose) async {
-    switch await book.upload(jpeg: jpeg, pose: pose) {
+  /// Ảnh đang tải lên, hay tải hỏng và chờ thử lại — thấy được ảnh nào, chụp lại không cần.
+  private func pendingCard(_ p: ProgressPhotosBook.Pending) -> some View {
+    HStack(spacing: DS.Spacing.md) {
+      if let image = UIImage(data: p.jpeg) {
+        Image(uiImage: image)
+          .resizable()
+          .scaledToFill()
+          .frame(width: 56, height: 70)
+          .clipShape(RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous))
+          .accessibilityHidden(true)
+      }
+      VStack(alignment: .leading, spacing: 2) {
+        Text(String(localized: book.uploading ? "photos.uploading" : "photos.pending")).font(DS.TextStyle.body.weight(.semibold))
+        Text(verbatim: "\(poseName(p.pose.rawValue)) · \(Self.day(p.date))")
+          .font(DS.TextStyle.footnote)
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        if !book.uploading {
+          HStack(spacing: DS.Spacing.lg) {
+            Button(String(localized: "onboarding.gate.retry")) {
+              notice = nil
+              Task { report(await book.retryPending()) }
+            }
+            .foregroundStyle(DS.Color.primary.swiftUI)
+            Button(String(localized: "photos.pending.drop")) {
+              ConfirmAlert.present(
+                title: String(localized: "photos.pending.drop.title"), message: String(localized: "photos.pending.drop.body"),
+                confirm: String(localized: "photos.pending.drop"), cancel: String(localized: "common.cancel")
+              ) {
+                book.dropPending()
+                notice = nil
+              }
+            }
+            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+          }
+          .font(DS.TextStyle.footnote.weight(.semibold))
+          .buttonStyle(TapTargetStyle())
+        }
+      }
+      Spacer(minLength: 0)
+      if book.uploading { ProgressView() }
+    }
+    .padding(DS.Spacing.md)
+    .dsCard()
+  }
+
+  private func report(_ outcome: ProgressPhotosBook.Outcome) {
+    switch outcome {
     case .done:
       notice = nil
       services?.exploreDone(.photo)
@@ -355,8 +404,21 @@ struct ProgressPhotosView: View {
 
 /// Chọn tư thế rồi chụp (camera trước) hoặc chọn từ thư viện; ảnh nén về JPEG
 /// cạnh ≤ 1920 px, chất lượng 0.6 (`photo-size.ts`).
+///
+/// 22/12: ảnh từ thư viện qua một bước xem lại — thấy ảnh, tư thế, "Ngày chụp" (đọc trong ảnh, sửa được) rồi mới
+/// tải lên. Ảnh chụp ngay thì là hôm nay, đi thẳng.
 private struct AddProgressPhotoSheet: View {
-  let onPicked: (Data, ProgressPhotos.Pose) -> Void
+  let today: LocalDate
+  let onPicked: (Data, ProgressPhotos.Pose, LocalDate?) -> Void
+
+  private struct Review {
+    let jpeg: Data
+    let image: UIImage
+    /// Ảnh có ghi ngày chụp; không có thì nhắc chọn.
+    let dated: Bool
+  }
+  @State private var review: Review?
+  @State private var date = Date()
 
   @Environment(\.dismiss) private var dismiss
   @Environment(\.openURL) private var openURL
@@ -379,7 +441,8 @@ private struct AddProgressPhotoSheet: View {
           Text("photos.pose")
         }
         .pickerStyle(.segmented)
-        if UIImagePickerController.isSourceTypeAvailable(.camera) {
+        if let review { reviewRows(review) }
+        if review == nil, UIImagePickerController.isSourceTypeAvailable(.camera) {
           Button {
             Task { await openCamera() }
           } label: {
@@ -388,7 +451,7 @@ private struct AddProgressPhotoSheet: View {
         }
         PhotosPicker(selection: $item, matching: .images) {
           HStack {
-            Label("photos.library", systemImage: "photo.on.rectangle")
+            Label(review == nil ? "photos.library" : "photos.library.other", systemImage: "photo.on.rectangle")
             if loading {
               Spacer()
               ProgressView()
@@ -413,6 +476,11 @@ private struct AddProgressPhotoSheet: View {
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) { Button("common.cancel") { dismiss() } }
+        if let review {
+          ToolbarItem(placement: .confirmationAction) {
+            Button("common.save") { onPicked(review.jpeg, pose, LocalDate(calendarDate: date)) }
+          }
+        }
       }
       .onChange(of: item) { _, new in
         guard let new else { return }
@@ -424,7 +492,9 @@ private struct AddProgressPhotoSheet: View {
           // Bỏ chọn để chọn lại đúng ảnh ấy vẫn được tính là một lần chọn mới.
           item = nil
           if let data, let image = UIImage(data: data), let jpeg = Self.jpeg(image) {
-            onPicked(jpeg, pose)
+            let taken = ProgressPhotos.captureDate(exif: Self.exifDate(data), today: today)
+            date = (taken ?? today).calendarDate
+            review = Review(jpeg: jpeg, image: image, dated: taken != nil)
           } else {
             loadFailed = true
           }
@@ -433,11 +503,34 @@ private struct AddProgressPhotoSheet: View {
       .fullScreenCover(isPresented: $camera) {
         CameraPicker { image in
           camera = false
-          if let image, let jpeg = Self.jpeg(image) { onPicked(jpeg, pose) }
+          if let image, let jpeg = Self.jpeg(image) { onPicked(jpeg, pose, nil) }
         }
         .ignoresSafeArea()
       }
     }
+  }
+
+  @ViewBuilder private func reviewRows(_ review: Review) -> some View {
+    Section {
+      Image(uiImage: review.image)
+        .resizable()
+        .scaledToFit()
+        .frame(maxWidth: .infinity, maxHeight: 280)
+        .clipShape(RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous))
+        .accessibilityHidden(true)
+      DatePicker("photos.date", selection: $date, in: ...today.calendarDate, displayedComponents: .date)
+    } footer: {
+      Text(LocalizedStringKey(review.dated ? "photos.date.fromPhoto" : "photos.date.unknown"))
+    }
+  }
+
+  /// `DateTimeOriginal` trong ảnh gốc — đọc từ chính tệp đã chọn, không cần quyền Ảnh.
+  static func exifDate(_ data: Data) -> String? {
+    guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+      let all = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+      let exif = all[kCGImagePropertyExifDictionary] as? [CFString: Any]
+    else { return nil }
+    return exif[kCGImagePropertyExifDateTimeOriginal] as? String
   }
 
   private func openCamera() async {
@@ -628,6 +721,7 @@ private struct PhotoDetailSheet: View {
             Label("photos.delete.action", systemImage: "trash")
               .font(DS.TextStyle.body)
               .frame(maxWidth: .infinity, minHeight: 44)
+              .contentShape(Rectangle())
           }
           .buttonStyle(.plain)
           .foregroundStyle(DS.Color.destructive.swiftUI)

@@ -445,7 +445,7 @@ struct TodayWeekStrip: View {
             }
           }
           .accessibilityElement(children: .ignore)
-          .accessibilityLabel(Text(verbatim: TodayPlanHero.weekday(d.date)))
+          .accessibilityLabel(Text(verbatim: WorkoutsHomeView.longWeekday(d.date)))
           .accessibilityValue(Text(verbatim: state(d)))
         }
       }
@@ -474,11 +474,14 @@ struct TodayWeekStrip: View {
     }
   }
 
+  /// VoiceOver: dải này là bảy NGÀY, nên không dùng chữ của riêng hôm nay (22/12: ngày nào cũng đọc "Hôm nay" /
+  /// "Đã tập hôm nay").
   private func state(_ d: Day) -> String {
-    if d.trained { return String(localized: "today.status.done") }
-    if d.planned { return String(localized: "today.status.todo") }
-    if d.rest { return String(localized: "today.status.rest") }
-    return String(localized: "today.status.unplanned")
+    let what =
+      d.trained ? String(localized: "week.mark.done")
+      : d.planned ? String(localized: d.date < today ? "wp.status.missed" : "week.mark.planned")
+      : d.rest ? String(localized: "week.mark.rest") : String(localized: "today.status.unplanned")
+    return d.date == today ? String(localized: "today.status.todo") + ", " + what : what
   }
 
 }

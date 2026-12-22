@@ -61,7 +61,7 @@ public struct WorkoutHistoryView: View {
         Text(String(format: String(localized: "history.delete.message"), entry.templateName))
       }
       .alert(String(localized: "async.error.generic"), isPresented: $deleteFailed) {
-        Button(String(localized: "common.cancel"), role: .cancel) {}
+        Button(String(localized: "common.ok"), role: .cancel) {}
       }
   }
 
@@ -155,10 +155,12 @@ public struct WorkoutHistoryView: View {
       }
       Chart(weeks) { w in
         BarMark(
-          x: .value("week", w.start.calendarDate, unit: .weekOfYear),
+          x: .value("week", w.start.calendarDate, unit: .weekOfYear, calendar: Self.mondayWeeks),
           y: .value("kg", unit.convert(Double(w.volumeKg))))
           .foregroundStyle(w.id == weeks.last?.id ? accent : accent.opacity(0.35))
           .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
+          .accessibilityLabel(Text(verbatim: Self.weekSpan(w.start)))
+          .accessibilityValue(Text(verbatim: volume(w.volumeKg)))
       }
       .chartYAxis {
         AxisMarks(position: .trailing, values: .automatic(desiredCount: 3)) { _ in
@@ -167,13 +169,26 @@ public struct WorkoutHistoryView: View {
         }
       }
       .chartXAxis {
-        AxisMarks(values: .stride(by: .weekOfYear, count: typeSize.isAccessibilitySize ? 4 : 2)) { _ in
+        AxisMarks(values: .stride(by: .weekOfYear, count: typeSize.isAccessibilitySize ? 4 : 2, calendar: Self.mondayWeeks)) { _ in
           AxisValueLabel(format: .dateTime.day().month(.abbreviated).locale(.app))
         }
       }
       .frame(height: 140)
       .accessibilityLabel(Text(String(localized: "history.weekly")))
     }
+  }
+
+  /// Tuần của app bắt đầu Thứ Hai ở mọi máy. Lịch của máy đặt vùng Mỹ bắt đầu Chủ nhật: trục từng ghi
+  /// "13 thg 12" dưới cột của tuần 14 – 20 (22/12).
+  private static var mondayWeeks: Calendar {
+    var c = Calendar(identifier: .gregorian)
+    c.firstWeekday = 2
+    return c
+  }
+
+  private static func weekSpan(_ monday: LocalDate) -> String {
+    let f = Date.FormatStyle().day().month(.wide).locale(.app)
+    return "\(monday.calendarDate.formatted(f)) – \(monday.adding(days: 6).calendarDate.formatted(f))"
   }
 
   private func filterChips(_ names: [String]) -> some View {
@@ -305,10 +320,9 @@ public struct WorkoutHistoryView: View {
 
   /// "Push A, 4.200 kg, 12 hiệp, thứ Hai 5 thg 10[, Kỷ lục cá nhân]".
   private func rowLabel(_ e: HistoryEntry) -> String {
+    // Đúng những gì hàng vẽ ra: khối lượng có dấu ngăn nghìn, kèm số bài (22/12).
     var parts = [
-      String(
-        format: String(localized: "history.a11y.row"), e.templateName, unit.volume(Double(e.volumeKg)), unit.label,
-        e.completedSets),
+      e.templateName, volume(e.volumeKg), CountText.sets(e.completedSets), CountText.exercises(e.exerciseCount),
       e.at.date.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(.app)),
     ]
     if e.prDetected { parts.append(String(localized: "history.pr")) }

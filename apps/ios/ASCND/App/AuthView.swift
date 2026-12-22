@@ -69,7 +69,7 @@ struct AuthView: View {
           .minimumScaleFactor(0.6)
           .accessibilityAddTraits(.isHeader)
         Text("auth.hero.tagline")
-          .font(.system(size: 15))
+          .font(DS.TextStyle.sized(15))
           .foregroundStyle(AuthHero.paper.opacity(0.65))
           .padding(.top, 12)
           .padding(.bottom, 28)
@@ -107,10 +107,10 @@ struct AuthView: View {
     } label: {
       HStack(spacing: 8) {
         Image(systemName: "apple.logo")
-          .font(.system(size: 17, weight: .semibold))
+          .font(DS.TextStyle.sized(17, .semibold))
           .accessibilityHidden(true)
         Text(String(localized: "auth.continueApple"))
-          .font(.system(size: 16, weight: .semibold))
+          .font(DS.TextStyle.sized(16, .semibold))
       }
       .foregroundStyle(.white)
       .frame(maxWidth: .infinity, minHeight: 50)
@@ -128,10 +128,10 @@ struct AuthView: View {
     Button { open(.signin) } label: {
       HStack(spacing: 10) {
         Image(systemName: "envelope.fill")
-          .font(.system(size: 15, weight: .semibold))
+          .font(DS.TextStyle.sized(15, .semibold))
           .accessibilityHidden(true)
         Text(String(localized: "auth.continueEmail"))
-          .font(.system(size: 16, weight: .semibold))
+          .font(DS.TextStyle.sized(16, .semibold))
       }
       .foregroundStyle(AuthHero.paper)
       .frame(maxWidth: .infinity, minHeight: 50)
@@ -165,7 +165,7 @@ struct AuthView: View {
           .frame(width: 18, height: 18)
           .accessibilityHidden(true)
         Text(String(localized: "auth.google"))
-          .font(.system(size: 16, weight: .semibold))
+          .font(DS.TextStyle.sized(16, .semibold))
           .foregroundStyle(.black)
       }
       .frame(maxWidth: .infinity, minHeight: 50)
@@ -179,7 +179,7 @@ struct AuthView: View {
   private func heroButton(_ title: String, filled: Bool, action: @escaping () -> Void) -> some View {
     Button(action: action) {
       Text(title)
-        .font(.system(size: 16, weight: filled ? .bold : .semibold))
+        .font(DS.TextStyle.sized(16, filled ? .bold : .semibold))
         .foregroundStyle(filled ? AuthHero.ink : AuthHero.paper)
         .frame(maxWidth: .infinity, minHeight: 52)
         .background(filled ? AuthHero.paper : Color.clear, in: Capsule())
@@ -308,9 +308,9 @@ struct AuthView: View {
 
   private func textLink(_ title: String, action: @escaping () -> Void) -> some View {
     Button(title, action: action)
-      .font(.system(size: 14, weight: .semibold))
+      .font(DS.TextStyle.sized(14, .semibold))
       .foregroundStyle(AuthHero.paper.opacity(0.8))
-      .frame(maxWidth: .infinity, minHeight: 44)
+      .buttonStyle(TapTargetStyle(wide: true))
   }
 
   private func secureField(_ title: String, text: Binding<String>, newPassword: Bool) -> some View {
@@ -511,13 +511,10 @@ struct AuthView: View {
           )
           errorMessage = nil
         case .failure(let error):
-          // Chỉ huỷ thật mới nói "đã huỷ"; lỗi khác (thiếu capability,
+          // Tự đóng tấm Apple thì không phải lỗi (như nút Google); lỗi khác (thiếu capability,
           // không phản hồi…) là lỗi chung.
-          if (error as? ASAuthorizationError)?.code == .canceled {
-            errorMessage = String(localized: "auth.error.appleCancelled")
-          } else {
-            errorMessage = String(localized: "auth.error.generic")
-          }
+          let cancelled = (error as? ASAuthorizationError)?.code == .canceled
+          errorMessage = cancelled ? nil : String(localized: "auth.error.generic")
         }
       } catch {
         errorMessage = readableError(error)

@@ -159,15 +159,20 @@ struct LogBiometricsView: View {
               .foregroundStyle(on ? DS.Color.primaryForeground.swiftUI : DS.Color.foreground.swiftUI)
               .frame(maxWidth: .infinity, minHeight: 44)
               .background(
-                on ? DS.Color.primary.swiftUI : DS.Color.background.swiftUI,
+                on ? DS.Color.primary.swiftUI : DS.Color.secondary.swiftUI.opacity(0.6),
                 in: RoundedRectangle(cornerRadius: DS.Radius.sm))
+              // Viền như ô chọn của màn ghi giấc ngủ: không viền thì mười số trông như chữ, không ra nút (22/12).
+              .overlay(
+                RoundedRectangle(cornerRadius: DS.Radius.sm)
+                  .strokeBorder(on ? Color.clear : DS.Color.controlOutline.swiftUI.opacity(0.5), lineWidth: 1))
           }
           .buttonStyle(.plain)
-          .accessibilityLabel(Text(verbatim: "\(n)"))
+          .accessibilityLabel(Text(verbatim: "\(String(localized: "bioLog.soreness")), \(n)"))
           .accessibilityAddTraits(on ? .isSelected : [])
-          .dsHaptic(.selection, trigger: soreness)
         }
       }
+      // Một lần rung cho cả hàng: gắn ở từng ô thì mười ô cùng rung khi đổi số.
+      .dsHaptic(.selection, trigger: soreness)
       Text(String(localized: "bioLog.sorenessHint"))
         .font(DS.TextStyle.caption)
         .foregroundStyle(DS.Color.mutedForeground.swiftUI)

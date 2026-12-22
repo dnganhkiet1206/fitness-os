@@ -16,7 +16,7 @@ struct ModerationReportsScreen: View {
       .navigationBarTitleDisplayMode(.inline)
       .refreshable { await book.load() }
       .task { if book.phase == .loading { await book.load() } }
-      .navigationDestination(item: $openTarget) { t in ModerationTargetScreen(book: book, type: t.type, id: t.id) }
+      .pushes($openTarget) { t in ModerationTargetScreen(book: book, type: t.type, id: t.id) }
   }
 
   @ViewBuilder private var content: some View {

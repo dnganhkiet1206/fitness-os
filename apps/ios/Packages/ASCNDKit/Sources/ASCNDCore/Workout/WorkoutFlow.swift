@@ -410,11 +410,11 @@ public final class WorkoutFlow {
   /// `nil`: ngày nghỉ, ngày chưa lên lịch, hay chưa có kế hoạch.
   public func daySession(on date: LocalDate) async -> WorkoutSessionController? {
     if date == today.today { return session }
-    let onRest = self.onRest
-    let rest: @MainActor (RestEvent, PlannedSet?) -> Void = { event, next in onRest(event, Self.restTarget(next)) }
     let bests: @MainActor () -> PersonalRecords.Bests? = { [records] in records.bests }
+    // Ghi bù một ngày đã qua thì không nghỉ giữa set: trước 22/12 mỗi set tick lại mở thẻ trên màn khoá và kêu "hết
+    // nghỉ", còn đè lên quãng nghỉ của buổi hôm nay nếu nó đang chạy.
     guard
-      let s = await today.makeSession(on: date, bests: bests, onRest: rest, onEnqueued: enqueued(for: date))
+      let s = await today.makeSession(on: date, bests: bests, onRest: { _, _ in }, onEnqueued: enqueued(for: date))
     else { return nil }
     s.setWeightUnit(weightUnit)
     await s.load()

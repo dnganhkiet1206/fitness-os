@@ -24,6 +24,8 @@ public struct WorkoutView: View {
   var restTimer: RestTimer?
   var onAdjustRest: (Int) -> Void
   var onSkipRest: () -> Void
+  /// Set kế của quãng nghỉ đổi khi đang nghỉ: màn khoá và lời báo hết nghỉ phải nói đúng bài ấy.
+  var onRestTarget: (RestTarget?) -> Void
   var onSetRestPaused: (Bool) -> Void
   /// Mỗi giây khi màn nghỉ đang mở: đóng quãng nghỉ đã hết (`RestTimerController.settle`).
   var onSettleRest: () -> Void = {}
@@ -114,6 +116,7 @@ public struct WorkoutView: View {
     restTimer: RestTimer? = nil,
     onAdjustRest: @escaping (Int) -> Void = { _ in },
     onSkipRest: @escaping () -> Void = {},
+    onRestTarget: @escaping (RestTarget?) -> Void = { _ in },
     onSetRestPaused: @escaping (Bool) -> Void = { _ in },
     onSettleRest: @escaping () -> Void = {},
     restRecordNote: String? = nil,
@@ -130,6 +133,7 @@ public struct WorkoutView: View {
     self.restTimer = restTimer
     self.onAdjustRest = onAdjustRest
     self.onSkipRest = onSkipRest
+    self.onRestTarget = onRestTarget
     self.onSetRestPaused = onSetRestPaused
     self.onSettleRest = onSettleRest
     self.restRecordNote = restRecordNote
@@ -149,6 +153,8 @@ public struct WorkoutView: View {
       .accessibilityHidden(showsRestScreen)
       .overlay { restScreen }
       .onChange(of: restTimer == nil) { _, none in if none { restMinimized = false } }
+      // Đổi bài, thêm set, chọn bài khác giữa quãng nghỉ: trước 22/12 màn khoá vẫn ghi bài cũ tới hết giờ.
+      .onChange(of: restNext, initial: true) { _, next in if let next { onRestTarget(next.target) } }
       // Đóng quãng nghỉ đã hết, mỗi giây, ở MỌI kiểu hiện nghỉ (Kiệt 15/12: thu nhỏ màn nghỉ Koa rồi
       // mở lại app thì dải "Nghỉ" đứng yên, không sang set kế — trước đây chỉ màn Koa phủ kín và thẻ
       // vòng tính giờ gọi `onSettleRest`, dải thu nhỏ và chế độ bảng thì không). Về tiền cảnh: đóng ngay.
@@ -197,6 +203,23 @@ public struct WorkoutView: View {
   private var koaOn: Bool { services?.preferences.mascotCompanion ?? true }
 
   /// Màn nghỉ có Koa (07/11, Kiệt: thay đồng hồ nghỉ cũ). Chỉ ở màn từng set; dạng bảng giữ dải nghỉ gọn.
+  private struct RestNext: Equatable {
+    /// Quãng nghỉ mới thì gửi lại, kể cả khi set kế không đổi (tick lệch thứ tự).
+    let rest: EpochMillis
+    let target: RestTarget?
+  }
+
+  private var restNext: RestNext? {
+    guard let restTimer, !isPreview else { return nil }
+    let next = WorkoutFocus.next(controller.rows, controller.progress, pinned: pinned)
+    return RestNext(
+      rest: restTimer.endsAt,
+      target: next.map {
+        let n = number($0)
+        return RestTarget(exerciseName: $0.exerciseName, setNumber: n.n, totalSets: n.of)
+      })
+  }
+
   private var showsRestScreen: Bool {
     koaOn && restTimer != nil && !restMinimized && !isPreview && !showsTable
       && (controller.phase == .active || controller.phase == .idle)
@@ -760,7 +783,7 @@ public struct WorkoutView: View {
       FocusStepper(
         text: repsBinding(for: row), unitLabel: String(localized: "ws.reps.unit"),
         name: String(localized: "workout.reps"), editable: editable,
-        keyboard: .numbersAndPunctuation, placeholder: "0", focus: $focusedField, field: .reps(row.key)
+        keyboard: .numbersAndPunctuation, placeholder: String(max(0, row.reps)), focus: $focusedField, field: .reps(row.key)
       ) { WorkoutFocus.stepReps($0, by: $1) }
 
       if let drops = controller.progress.drops[row.key], !drops.isEmpty {
@@ -990,7 +1013,7 @@ public struct WorkoutView: View {
         }
         .font(DS.TextStyle.footnote.weight(.semibold))
         .foregroundStyle(WorkoutsHomeView.accent)
-        .frame(minHeight: 44)
+        .buttonStyle(TapTargetStyle(alignment: .trailing))
       }
     }
     .padding(.horizontal, DS.Spacing.md)
@@ -1130,6 +1153,7 @@ public struct WorkoutView: View {
               .font(.footnote.weight(.semibold))
               .foregroundStyle(DS.Color.mutedForeground.swiftUI)
               .frame(minWidth: 44, minHeight: 44)
+              .contentShape(Rectangle())
           }
           .accessibilityLabel(Text(open ? "ws.collapse" : "ws.expand"))
         }
@@ -1305,7 +1329,7 @@ public struct WorkoutView: View {
           }
           .font(DS.TextStyle.footnote.weight(.semibold))
           .foregroundStyle(WorkoutsHomeView.accent)
-          .frame(minHeight: 44)
+          .buttonStyle(TapTargetStyle(alignment: .trailing))
         }
       }
       HStack(spacing: DS.Spacing.sm) {
@@ -1317,7 +1341,7 @@ public struct WorkoutView: View {
         FocusStepper(
           text: repsBinding(for: row), unitLabel: String(localized: "ws.reps.unit"),
           name: String(localized: "workout.reps"), editable: editable,
-          keyboard: .numbersAndPunctuation, placeholder: "0", focus: $focusedField, field: .reps(row.key), compact: true
+          keyboard: .numbersAndPunctuation, placeholder: String(max(0, row.reps)), focus: $focusedField, field: .reps(row.key), compact: true
         ) { WorkoutFocus.stepReps($0, by: $1) }
       }
       if weight.wrappedValue.isEmpty, !hint.isEmpty, editable {
@@ -1651,6 +1675,7 @@ public struct WorkoutView: View {
             .font(.footnote)
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
             .frame(minWidth: 44, minHeight: 44)
+            .contentShape(Rectangle())
         }
         .accessibilityLabel(Text("ws.removeExercise"))
       }
@@ -1961,7 +1986,8 @@ public struct WorkoutView: View {
       if let flow {
         Button(String(localized: "manualLog.extra")) { showsManualLog = true }
           .font(DS.TextStyle.footnote.weight(.semibold))
-          .frame(maxWidth: .infinity, minHeight: 44)
+          .buttonStyle(TapTargetStyle(wide: true))
+          .foregroundStyle(.tint)
           .sheet(isPresented: $showsManualLog) { ManualLogView(flow: flow) }
       }
     } else {

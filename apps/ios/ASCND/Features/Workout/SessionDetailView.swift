@@ -56,7 +56,7 @@ struct SessionDetailView: View {
         Text(String(format: String(localized: "history.delete.message"), title))
       }
       .alert(String(localized: "async.error.generic"), isPresented: $deleteFailed) {
-        Button(String(localized: "common.cancel"), role: .cancel) {}
+        Button(String(localized: "common.ok"), role: .cancel) {}
       }
   }
 

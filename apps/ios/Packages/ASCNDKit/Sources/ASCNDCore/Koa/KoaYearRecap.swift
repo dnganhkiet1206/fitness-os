@@ -12,6 +12,17 @@ public enum KoaYearRecap {
   public static let usualMinimumSessions = 12
   public static let usualMinimumPerWeekday = 4
 
+  /// The first year the app has a recap for.
+  public static let firstYear = 2026
+
+  /// The year the recap is about: the running year in December (a preview), the finished year from January to
+  /// November.
+  ///
+  /// Năm của trang tổng kết (22/12). Trước số 2026 viết cứng ở ba chỗ, nên tháng 12/2027 vẫn hiện năm 2026.
+  public static func year(on today: LocalDate) -> Int {
+    Swift.max(firstYear, today.month == 12 ? today.year : today.year - 1)
+  }
+
   public struct Month: Sendable, Hashable, Identifiable {
     public let key: KoaMonthRecap.Key
     /// Distinct non-walk training days in this month.

@@ -29,6 +29,15 @@ import Testing
     #expect(g("Plank") == .init(group: .abs, kind: .timed, equipment: .bodyweight))
   }
 
+  @Test func calfWorkIsNotFiledElsewhere() {
+    #expect(g("Standing Calf Raise") == .init(group: .calves, kind: .isolation, equipment: nil))
+    #expect(g("Calf Press on Leg Press").group == .calves)
+    #expect(g("Nhón bắp chân").group == .calves)
+    for p in ExerciseCatalog.PickGroup.allCases where p != .fullBody {
+      #expect(MuscleGroup.canonical(p.stored) != nil)
+    }
+  }
+
   @Test func cardioHasNoKind() {
     #expect(g("Treadmill Running") == .init(group: .cardio, kind: nil, equipment: nil))
   }

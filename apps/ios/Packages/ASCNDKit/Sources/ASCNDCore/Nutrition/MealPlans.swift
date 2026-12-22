@@ -337,6 +337,10 @@ public final class MealPlanBook {
   public private(set) var busy = false
   /// Kết quả tìm cho đúng chữ đang gõ (thêm món).
   public private(set) var results: [FoodLibrary.Food]?
+  /// The last search could not be answered (no network). Not the same as "no food matches".
+  ///
+  /// Lượt tìm vừa rồi không hỏi được server; trước 22/12 màn nói "không có món".
+  public private(set) var searchFailed = false
   public private(set) var myFoods: [FoodLibrary.Food] = []
 
   public var items: [MealPlans.Item] {
@@ -472,9 +476,12 @@ public final class MealPlanBook {
     let gen = searchGeneration
     let q = text.trimmingCharacters(in: .whitespacesAndNewlines)
     results = nil
+    searchFailed = false
     guard q.count >= MealLog.searchMinLength else { return }
-    let rows = (try? await source.searchFoods(q, limit: MealPlans.searchLimit)) ?? []
+    let rows = try? await source.searchFoods(q, limit: MealPlans.searchLimit)
     guard !closed, gen == searchGeneration else { return }
+    searchFailed = rows == nil
+    guard let rows else { return }
     results = MealLog.dedupeSeedShadows(rows).compactMap(FoodLibrary.Food.init(row:))
   }
 

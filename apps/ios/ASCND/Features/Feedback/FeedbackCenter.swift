@@ -272,6 +272,8 @@ struct FeedbackSheet: View {
       .onGeometryChange(for: CGFloat.self) { $0.size.height.rounded(.up) } action: { onHeight($0) }
     }
     .scrollBounceBehavior(.basedOnSize)
+    // Đang viết dở thì vuốt nhầm không mất chữ; nút ✕ vẫn đóng.
+    .keepsUnsaved(!text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
     .onAppear { focused = true }
   }
 
@@ -372,6 +374,7 @@ struct FeedbackSheet: View {
     .padding(.horizontal, 16)
     .padding(.vertical, 12)
     .background(DS.Color.secondary.swiftUI, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+    .toggleStyle(InkAccentSwitch())
     .dsHaptic(.toggle, trigger: shakeOff)
     .accessibilityIdentifier("feedback.shakeToggle")
   }

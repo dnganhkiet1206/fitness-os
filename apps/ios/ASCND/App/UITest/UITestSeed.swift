@@ -74,7 +74,7 @@
       }
       // Tên dài (audit vòng 5): hàng Lịch sử không được đẩy ngày xuống hai dòng.
       let bName = "Full Body B — Back & Shoulders Hypertrophy"
-      // Push-up (khai báo bodyweight → "Lần trước" cộng cân nặng) và Band Pull-apart
+      // Push-up (khai báo bodyweight → "Lần trước 10 reps", không cộng cân nặng) và Band Pull-apart
       // (isolation, 0 kg → "Lần trước 10 reps", không "× không tạ") — audit vòng 5.
       let a: [JSONValue] = [
         exercise("Squat", 1, sets: 2, reps: 5, weight: 80), exercise("Bench Press", 2, sets: 2, reps: 5, weight: 60),
