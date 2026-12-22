@@ -783,7 +783,7 @@ public struct WorkoutView: View {
       FocusStepper(
         text: repsBinding(for: row), unitLabel: String(localized: "ws.reps.unit"),
         name: String(localized: "workout.reps"), editable: editable,
-        keyboard: .numbersAndPunctuation, placeholder: "0", focus: $focusedField, field: .reps(row.key)
+        keyboard: .numbersAndPunctuation, placeholder: String(max(0, row.reps)), focus: $focusedField, field: .reps(row.key)
       ) { WorkoutFocus.stepReps($0, by: $1) }
 
       if let drops = controller.progress.drops[row.key], !drops.isEmpty {
@@ -1341,7 +1341,7 @@ public struct WorkoutView: View {
         FocusStepper(
           text: repsBinding(for: row), unitLabel: String(localized: "ws.reps.unit"),
           name: String(localized: "workout.reps"), editable: editable,
-          keyboard: .numbersAndPunctuation, placeholder: "0", focus: $focusedField, field: .reps(row.key), compact: true
+          keyboard: .numbersAndPunctuation, placeholder: String(max(0, row.reps)), focus: $focusedField, field: .reps(row.key), compact: true
         ) { WorkoutFocus.stepReps($0, by: $1) }
       }
       if weight.wrappedValue.isEmpty, !hint.isEmpty, editable {
