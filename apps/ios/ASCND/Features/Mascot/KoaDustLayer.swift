@@ -15,7 +15,7 @@ extension KoaRepairLayer {
 
   // MARK: phía sau Koa
 
-  func drawDustBehind(_ c: inout GraphicsContext, _ shots: [KoaRepairScene.Shot], index i: Int) {
+  func drawDustBehind(_ c: inout GraphicsContext, _ shots: [KoaRepairScene.Shot], index i: Int, molds: DustMolds) {
     let s = shots[i], d = s.dust, o = 1 - d.clean
     // màng xám cả phòng
     if d.grey > 0.002 {
@@ -26,8 +26,8 @@ extension KoaRepairLayer {
       for k in 0...i {
         if let w = shots[k].dust.wipe, let p = shots[k].dust.paw { holes[w, default: []].append(CGPoint(x: p.x, y: p.y)) }
       }
-      grime(&c, D.shelfRegionPx, holes[.shelf] ?? [], o, seed: 1)
-      grime(&c, D.boardRegionPx, holes[.board] ?? [], o, seed: 2)
+      grime(&c, D.shelfRegionPx, holes[.shelf] ?? [], o, seed: 1, mold: molds.shelf)
+      grime(&c, D.boardRegionPx, holes[.board] ?? [], o, seed: 2, mold: molds.board)
       stageGrime(&c, holes[.stage] ?? [], o)
       if d.webOn { cobweb(&c, at: Self.r(D.webPx.x, D.webPx.y), sx: -1, o) }
       cobweb(&c, at: Self.r(0, 1000), sx: 1, o)
@@ -36,14 +36,22 @@ extension KoaRepairLayer {
       let pg = d.plantDust * o
       if pg > 0.01 {
         var g = SplitMix(seed: 5)
-        var cc = c
-        let pivot = Self.r(D.plantPx.x, 1840)
-        cc.translateBy(x: pivot.x, y: pivot.y)
-        cc.rotate(by: .degrees(d.plantSway))
-        cc.translateBy(x: -pivot.x, y: -pivot.y)
-        for _ in 0..<26 {
-          let p = Self.r(D.plantPx.x - 150 + 300 * g.unit(), D.plantPx.y - 70 + 130 * g.unit())
-          cc.fill(Self.circle(p, Self.len(5 + 6 * g.unit())), with: .color(Self.col(0xA69B88, 0.7 * pg)))
+        let pivot = Self.r(D.plantPx.x, 1840), area = Self.r(D.plantPx.x - 210, D.plantPx.y - 170)
+        let box = Path(CGRect(x: area.x, y: area.y, width: Self.len(420), height: Self.len(290)))
+        var pc = c
+        pc.opacity = pg
+        pc.clip(to: box)
+        pc.drawLayer { layer in
+          layer.fill(box, with: .color(Self.col(0x7F7564, 0.4)))
+          var cc = layer
+          cc.translateBy(x: pivot.x, y: pivot.y)
+          cc.rotate(by: .degrees(d.plantSway))
+          cc.translateBy(x: -pivot.x, y: -pivot.y)
+          for _ in 0..<60 {
+            let p = Self.r(D.plantPx.x - 190 + 380 * g.unit(), D.plantPx.y - 150 + 250 * g.unit())
+            cc.fill(Self.circle(p, Self.len(4 + 5 * g.unit())), with: .color(Self.col(0xA69B88, 0.75)))
+          }
+          Self.cut(&layer, to: molds.plant)
         }
       }
       // hạt bụi lơ lửng
@@ -73,27 +81,43 @@ extension KoaRepairLayer {
     }
   }
 
-  private func grime(_ c: inout GraphicsContext, _ rg: (x: Double, y: Double, w: Double, h: Double), _ holes: [CGPoint], _ o: Double, seed: UInt64) {
-    let l = Self.len, origin = Self.r(rg.x, rg.y)
-    c.drawLayer { g in
-      g.opacity = o
-      g.fill(Path(roundedRect: CGRect(x: origin.x, y: origin.y, width: l(rg.w), height: l(rg.h)), cornerRadius: l(18)),
-             with: .color(Self.col(0x7F7564, 0.62)))
+  private func grime(_ c: inout GraphicsContext, _ rg: (x: Double, y: Double, w: Double, h: Double), _ holes: [CGPoint], _ o: Double, seed: UInt64,
+                     mold: [KoaPaint.Op]) {
+    let l = Self.len, origin = Self.r(rg.x, rg.y), pad = l(40)
+    var outer = c
+    outer.opacity = o
+    // cắt vào đúng vùng đồ vật TRƯỚC khi mở lớp: lớp không có khung thì mỗi lớp là một ảnh tạm to bằng cả màn, bảy lớp
+    // một khung làm cảnh đứng hình vài giây (đo 21/12 trên máy ảo)
+    let area = CGRect(x: origin.x - pad, y: origin.y - pad, width: l(rg.w) + 2 * pad, height: l(rg.h) + 2 * pad)
+    outer.clip(to: Path(area))
+    outer.drawLayer { g in
+      g.fill(Path(area), with: .color(Self.col(0x7F7564, 0.62)))
       var r = SplitMix(seed: seed)
       for _ in 0..<Int(rg.w * rg.h / 2500) {
         let p = Self.r(rg.x + rg.w * r.unit(), rg.y + rg.h * r.unit())
         g.fill(Self.circle(p, l(5 + 9 * r.unit())), with: .color(Self.col(0x9D927F, 0.4 + 0.4 * r.unit())))
       }
+      Self.cut(&g, to: mold)
       g.blendMode = .destinationOut
-      for p in holes { g.fill(Self.circle(p, l(70)), with: .color(.black)) }
+      for p in holes { g.fill(Self.circle(p, l(95)), with: .color(.black)) }
     }
   }
 
+  /// Chỉ giữ phần của lớp nằm trong hình đồ vật.
+  static func cut(_ g: inout GraphicsContext, to mold: [KoaPaint.Op]) {
+    var m = g
+    m.blendMode = .destinationIn
+    m.drawLayer { KoaCanvas.draw(mold, in: &$0) }
+  }
+
   private func stageGrime(_ c: inout GraphicsContext, _ holes: [CGPoint], _ o: Double) {
-    let l = Self.len, ctr = Self.r(616, 2010)
-    c.drawLayer { g in
-      g.opacity = o
-      g.fill(Path(ellipseIn: CGRect(x: ctr.x - l(540), y: ctr.y - l(112), width: l(1080), height: l(224))), with: .color(Self.col(0x8F8574, 0.4)))
+    // đúng mặt bục của phòng (elip 137 × 31 quanh (195, 412)), chừa vành đèn — trước phủ tràn ra ngoài mép
+    let l = Self.len, top = Path(ellipseIn: CGRect(x: 195 - 131, y: 412 - 27, width: 262, height: 54))
+    var outer = c
+    outer.opacity = o
+    outer.clip(to: top)
+    outer.drawLayer { g in
+      g.fill(top, with: .color(Self.col(0x8F8574, 0.4)))
       var r = SplitMix(seed: 9)
       for _ in 0..<40 {
         let p = Self.r(616 - 480 + 960 * r.unit(), 2010 - 70 + 140 * r.unit())
@@ -370,63 +394,75 @@ struct KoaDustHighAngle: View {
   /// Đồ Koa đang mặc, đúng như Koa của sân khấu (`MascotRoomView.sceneWorn`).
   var worn: KoaFlags.Worn = [:]
   var build = 0
+  /// Màu theo phòng đang hiện: ban đêm phòng tím, đèn vàng — trước 21/12 góc này luôn vẽ phòng ban ngày.
+  var daytime = true
+
+  private struct Ink {
+    let floor, seam, wall, skirt, shelf, shelfEdge, itemA, itemB, leaf, pot, ball, side, label, top, rim, dust, grain: UInt32
+  }
+  private static let day = Ink(
+    floor: 0xC99A6A, seam: 0xB5855A, wall: 0xF1E3CC, skirt: 0xD9C2A0, shelf: 0xB9864F, shelfEdge: 0x8A5F33, itemA: 0xE9B43C, itemB: 0x5A6C8C,
+    leaf: 0x4E9A55, pot: 0xC46A3C, ball: 0xE07B4F, side: 0x6E5236, label: 0xF5A623, top: 0xA07E5C, rim: 0xF5A623, dust: 0x8F8574, grain: 0x8E8270)
+  private static let night = Ink(
+    floor: 0x40304F, seam: 0x2F2340, wall: 0x2B2450, skirt: 0x4A3F8C, shelf: 0x4C3763, shelfEdge: 0x2B1F3D, itemA: 0xFFC24D, itemB: 0x6D5BD0,
+    leaf: 0x3D8254, pot: 0x5A3F7A, ball: 0x7B61FF, side: 0x151A33, label: 0xFFB020, top: 0x3A2E40, rim: 0xFFB020, dust: 0x8F8574, grain: 0x9D927F)
 
   var body: some View {
     Canvas { ctx, size in
       let s = shots[index], d = s.dust
       guard let pos = d.high else { return }
       let D = KoaRepairScene.Dust.self, H = D.high
-      let k = Double(size.width) / 1260
+      let k = Double(size.width) / 1260, ink = daytime ? Self.day : Self.night
       var c = ctx
       c.scaleBy(x: k, y: k)
       c.translateBy(x: 0, y: (Double(size.height) / k - 2736) / 2)
       // máy trôi nhẹ theo Koa
       let me = D.highPos(pos.x, pos.y)
       let u = KoaRepairScene.seg(d.t, 18.65, 20.75), rot = 2.5 - 5 * u, z = 1.22 + 0.06 * sin(.pi * u)
-      let px = KoaRepairScene.lerp(640, me.x, 0.25), py = KoaRepairScene.lerp(1500, me.y - 200, 0.25)
+      let px = KoaRepairScene.lerp(640, me.x, 0.6), py = KoaRepairScene.lerp(1500, me.y - 200, 0.25)
       c.translateBy(x: 630, y: 1368); c.rotate(by: .degrees(rot)); c.scaleBy(x: z, y: z); c.translateBy(x: -px, y: -py)
       let col = KoaRepairLayer.col
-      c.fill(Path(CGRect(x: -400, y: -400, width: 2060, height: 3536)), with: .color(col(0xC99A6A, 1)))
+      c.fill(Path(CGRect(x: -400, y: -400, width: 2060, height: 3536)), with: .color(col(ink.floor, 1)))
       var planks = Path()
       for i in -8...8 { planks.move(to: CGPoint(x: 640 + i * 70, y: -200)); planks.addLine(to: CGPoint(x: 640 + i * 260, y: 2936)) }
-      c.stroke(planks, with: .color(col(0xB5855A, 0.55)), lineWidth: 5)
+      c.stroke(planks, with: .color(col(ink.seam, 0.55)), lineWidth: 5)
       var seams = Path()
       for y in [300.0, 620, 980, 1380, 1830, 2330] { seams.move(to: CGPoint(x: -50, y: y)); seams.addLine(to: CGPoint(x: 1310, y: y)) }
-      c.stroke(seams, with: .color(col(0xB5855A, 0.35)), lineWidth: 3)
-      c.fill(Path(CGRect(x: -60, y: -60, width: 1380, height: 380)), with: .color(col(0xF1E3CC, 1)))
-      c.fill(Path(CGRect(x: -60, y: 300, width: 1380, height: 26)), with: .color(col(0xD9C2A0, 1)))
+      c.stroke(seams, with: .color(col(ink.seam, 0.35)), lineWidth: 3)
+      c.fill(Path(CGRect(x: -60, y: -60, width: 1380, height: 380)), with: .color(col(ink.wall, 1)))
+      c.fill(Path(CGRect(x: -60, y: 300, width: 1380, height: 26)), with: .color(col(ink.skirt, 1)))
       var shelf = Path()
       shelf.addLines([CGPoint(x: -20, y: 330), CGPoint(x: 380, y: 330), CGPoint(x: 330, y: 560), CGPoint(x: -20, y: 560)]); shelf.closeSubpath()
-      c.fill(shelf, with: .color(col(0xB9864F, 1))); c.stroke(shelf, with: .color(col(0x8A5F33, 1)), lineWidth: 5)
-      for (x, y, r, h) in [(60.0, 420.0, 26.0, UInt32(0xE9B43C)), (170, 450, 24, 0x5A6C8C), (270, 420, 26, 0xE9B43C)] {
+      c.fill(shelf, with: .color(col(ink.shelf, 1))); c.stroke(shelf, with: .color(col(ink.shelfEdge, 1)), lineWidth: 5)
+      for (x, y, r, h) in [(60.0, 420.0, 26.0, ink.itemA), (170, 450, 24, ink.itemB), (270, 420, 26, ink.itemA)] {
         c.fill(KoaRepairLayer.circle(CGPoint(x: x, y: y), r), with: .color(col(h, 1)))
       }
       for a in stride(from: -70.0, through: 70, by: 28) {
         var g = c
         g.translateBy(x: 1120, y: 600); g.rotate(by: .degrees(a)); g.translateBy(x: -1120, y: -600)
-        g.fill(Path(ellipseIn: CGRect(x: 1102, y: 465, width: 36, height: 190)), with: .color(col(0x4E9A55, 1)))
+        g.fill(Path(ellipseIn: CGRect(x: 1102, y: 465, width: 36, height: 190)), with: .color(col(ink.leaf, 1)))
       }
-      c.fill(Path(ellipseIn: CGRect(x: 1066, y: 612, width: 108, height: 56)), with: .color(col(0xC46A3C, 1)))
-      c.fill(KoaRepairLayer.circle(CGPoint(x: 1190, y: 760), 80), with: .color(col(0xE07B4F, 1)))
+      c.fill(Path(ellipseIn: CGRect(x: 1066, y: 612, width: 108, height: 56)), with: .color(col(ink.pot, 1)))
+      c.fill(KoaRepairLayer.circle(CGPoint(x: 1190, y: 760), 80), with: .color(col(ink.ball, 1)))
       // bục: thành bên + mặt trên
       var side = Path(CGRect(x: H.cx - H.rx, y: H.cy, width: 2 * H.rx, height: H.th))
       side.addEllipse(in: CGRect(x: H.cx - H.rx, y: H.cy + H.th - H.ry, width: 2 * H.rx, height: 2 * H.ry))
-      c.fill(side, with: .color(col(0x6E5236, 1)))
-      c.draw(Text(verbatim: "K O A").font(.system(size: 44, weight: .heavy)).foregroundStyle(col(0xF5A623, 1)),
+      c.fill(side, with: .color(col(ink.side, 1)))
+      c.draw(Text(verbatim: "K O A").font(.system(size: 44, weight: .heavy)).foregroundStyle(col(ink.label, 1)),
              at: CGPoint(x: H.cx, y: H.cy + H.ry + H.th - 40))
       let top = Path(ellipseIn: CGRect(x: H.cx - H.rx, y: H.cy - H.ry, width: 2 * H.rx, height: 2 * H.ry))
-      c.fill(top, with: .color(col(0xA07E5C, 1))); c.stroke(top, with: .color(col(0xF5A623, 1)), lineWidth: 22)
+      c.fill(top, with: .color(col(ink.top, 1))); c.stroke(top, with: .color(col(ink.rim, 1)), lineWidth: 22)
       c.stroke(Path(ellipseIn: CGRect(x: H.cx - H.rx + 50, y: H.cy - H.ry + 24, width: 2 * H.rx - 100, height: 2 * H.ry - 48)),
-               with: .color(col(0xE2992A, 0.7)), lineWidth: 5)
+               with: .color(col(ink.rim, 0.45)), lineWidth: 5)
       // bụi trên mặt bục, vệt sạch theo đường trượt
       var dc = c
       dc.clip(to: Path(ellipseIn: CGRect(x: H.cx - H.rx + 12, y: H.cy - H.ry + 10, width: 2 * H.rx - 24, height: 2 * H.ry - 20)))
       dc.drawLayer { g in
-        g.fill(Path(CGRect(x: -200, y: -200, width: 1660, height: 3136)), with: .color(col(0x8F8574, 0.55)))
+        g.fill(Path(CGRect(x: -200, y: -200, width: 1660, height: 3136)), with: .color(col(ink.dust, 0.55)))
         var r = SplitMix(seed: 3)
         for _ in 0..<110 {
           let x = H.cx - 560 + 1120 * r.unit(), y = H.cy - 250 + 500 * r.unit(), rx = 7 + 9 * r.unit(), ry = 4 + 4 * r.unit()
-          g.fill(Path(ellipseIn: CGRect(x: x - rx, y: y - ry, width: 2 * rx, height: 2 * ry)), with: .color(col(0x8E8270, 0.7)))
+          g.fill(Path(ellipseIn: CGRect(x: x - rx, y: y - ry, width: 2 * rx, height: 2 * ry)), with: .color(col(ink.grain, 0.7)))
         }
         g.blendMode = .destinationOut
         for j in 0...index where shots[j].dust.high != nil {
@@ -443,6 +479,7 @@ struct KoaDustHighAngle: View {
       }
       var o = KoaRender.Options()
       o.size = 240; o.live = true; o.t = d.t * 1000; o.build = build; o.worn = worn
+      o.paper = daytime; o.flat = daytime
       o.expression = s.expression; o.mouth = s.mouth; o.gaze = s.gaze; o.walk = s.pose
       var f = c
       f.translateBy(x: me.x, y: me.y)

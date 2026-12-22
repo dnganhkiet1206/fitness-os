@@ -131,7 +131,7 @@ final class KoaDirectorDriver {
     defer { lampJolt = nil }
     return lampJolt
   }
-  /// Máy quay giữ khung phòng; Koa đi ngủ thì lui về khung gốc để khớp cảnh ngủ.
+  /// Máy quay theo Koa; Koa đi ngủ thì máy về giữa và đứng yên để khớp cảnh ngủ (độ phóng không đổi, 21/12).
   @ObservationIgnored var framed = true
   /// Khung máy quay hiện tại (`view` đọc mỗi khung, không phải trạng thái quan sát).
   var shot: KoaParallax.Shot { camera.shot(tilt: tilt) }
@@ -139,7 +139,7 @@ final class KoaDirectorDriver {
   /// Khoảnh khắc thật: máy đẩy vào rồi lui ra.
   func pushIn() { camera.push() }
 
-  /// Koa đã sang phòng ngủ: phòng về khung gốc.
+  /// Koa đã sang phòng ngủ: máy về giữa ngay.
   func restCamera() { camera.rest() }
 
   /// Khung này có chuyển động thấy được không.

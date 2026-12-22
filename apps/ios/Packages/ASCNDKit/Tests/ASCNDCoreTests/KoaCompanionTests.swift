@@ -514,11 +514,18 @@ import Testing
   /// 138 từ khung đầu, Koa co lại ~9 % lúc chuyển cảnh. Hạng cao thì sân khấu lớn hơn (tới ×1,1), cảnh theo.
   @Test(arguments: [KoaRoomMap.heroWidth, KoaRoomMap.heroWidth * 1.1])
   func startsAndEndsAtTheStageSize(stage: Double) {
-    let atDoor = stage * KoaRoomMap.scale(KoaRoomMap.door.d) / 240
+    // như nhìn thấy trên màn: phòng phóng sẵn `overscan` quanh (195, `anchorY`) và không co lại lúc đi ngủ (21/12)
+    let door = KoaRoomMap.door, z = KoaParallax.overscan
+    let atDoor = stage * KoaRoomMap.scale(door.d) / 240 * z
+    let x = 195 + (door.x - 195) * z
+    let feet = KoaParallax.anchorY + (KoaRoomMap.screenY(door) - KoaParallax.anchorY) * z
     var b = KoaBedtime(stageWidth: stage)
-    #expect(abs(b.shot(at: 0).scale - atDoor) < 1e-9)
     var w = KoaWakeUp(stageWidth: stage)
-    #expect(abs((w.shot(at: KoaWakeUp.end)?.scale ?? 0) - atDoor) < 1e-9)
+    for shot in [b.shot(at: 0), w.shot(at: KoaWakeUp.end)] {
+      #expect(abs((shot?.scale ?? 0) - atDoor) < 1e-9)
+      #expect(abs((shot?.x ?? 0) - x) < 1e-9)
+      #expect(abs((shot?.y ?? 0) + KoaBedtime.headToFeet * atDoor - feet) < 1e-9)
+    }
   }
 
   private func wake() -> [KoaBedtime.Shot] {

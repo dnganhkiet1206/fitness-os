@@ -1,9 +1,10 @@
 import ASCNDCore
 import SwiftUI
 
-/// Đoạn diễn Koa sửa đồ trong phòng (`KoaRepairScene`, storyboard Kiệt duyệt 06–07/11). Vẽ trên lớp sân
-/// khấu (toạ độ phòng, chưa cộng `drop`): đồ vật của món đang sửa, Koa của cảnh (Koa của phòng nhường
-/// chỗ trong lúc diễn), đồ cầm tay, chữ hiệu ứng, bóng thoại; phát tiếng đúng nhịp.
+/// Đoạn diễn Koa sửa đồ trong phòng (`KoaRepairScene`, storyboard Kiệt duyệt 06–07/11): đồ vật của món đang
+/// sửa, Koa của cảnh (Koa của phòng nhường chỗ trong lúc diễn), đồ cầm tay, chữ hiệu ứng, bóng thoại; phát tiếng
+/// đúng nhịp. Vẽ ở CẤP PHÒNG, phủ cả màn (`MascotRoomView`, trong máy quay). Trước 21/12 lớp này nằm trong sân khấu,
+/// mặt nạ mờ hai đầu của khung phòng cũ cắt mất bọt, bóng thoại lúc Koa trên thang và chữ hiệu ứng.
 struct KoaRepairLayer: View {
   /// Món đang sửa (cảnh A); `nil` = đoạn dọn bụi (cảnh B, `KoaRepairScene.Dust`).
   let item: KoaBreakage.Item?
@@ -14,6 +15,9 @@ struct KoaRepairLayer: View {
   var worn: KoaFlags.Worn = [:]
   var build = 0
   var daytime = false
+  /// Phòng hạ xuống bao nhiêu điểm trên màn dài, và tranh phòng đang vẽ (hình kệ, bảng, chậu cây làm khuôn cho bụi).
+  let drop: Double
+  let room: StudioScene.Options
   let done: () -> Void
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   /// Ra nền thì đồng hồ cảnh dừng (KOA-T11).
@@ -23,7 +27,7 @@ struct KoaRepairLayer: View {
   @State private var finished = false
 
   static let fps = 30.0
-  /// Phần vẽ thêm phía trên mốc phòng (đơn vị phòng).
+  /// Các mảng màu phủ cả phòng vẽ dư lên trên mốc phòng từng này (đơn vị phòng).
   static let above = 320.0
 
   static func shot(_ shots: [KoaRepairScene.Shot], at date: Date, start: Date) -> KoaRepairScene.Shot? {
@@ -38,14 +42,14 @@ struct KoaRepairLayer: View {
       TimelineView(.animation(paused: reduceMotion || scenePhase != .active)) { tl in   // cảnh không chạy khi Giảm chuyển động (MascotRoomView.startRepair)
         let t = tl.date.timeIntervalSince(start)
         if let s = Self.shot(shots, at: tl.date, start: start) {
+          let molds = item == nil ? DustMolds(room: room, sway: s.dust.leafTime) : nil
           ZStack(alignment: .topLeading) {
-            // vẽ rộng lên trên mốc phòng: bảng neon nằm ở y < 0 (tranh khung dọc cao hơn phòng)
             Canvas { ctx, _ in
               var c = ctx
-              c.translateBy(x: 0, y: Self.above * k)
+              c.translateBy(x: 0, y: drop)
               c.scaleBy(x: k, y: k)
               let index = max(0, min(shots.count - 1, Int(t * Self.fps)))
-              if item == nil { drawDustBehind(&c, shots, index: index) }
+              if let molds { drawDustBehind(&c, shots, index: index, molds: molds) }
               if item == .board { drawBoard(&c, s, t: t, behindKoa: true) }
               if item == .stage { drawStage(&c, s.stage) }
               if item == .floor { drawFloor(&c, s.floor, behindKoa: true) }
@@ -71,13 +75,14 @@ struct KoaRepairLayer: View {
               for p in s.puffs { drawPuff(&c, p) }
               for p in s.pops { drawPop(&c, p) }
             }
-            .frame(width: g.size.width, height: g.size.height + Self.above * k)
-            .offset(y: -Self.above * k)
             if let b = s.bubble, b.progress > 0 {
               KoaBubble(line: Self.typed(b), width: g.size.width, x: s.x, headY: s.feet - KoaRoomMap.heroWidth * KoaMath.aspect * s.scale + 18)
                 .opacity(b.alpha)
+                .offset(y: drop)
             }
           }
+          // đúng phép phóng sẵn của phòng (`StudioTallRoom.studio`)
+          .scaleEffect(KoaParallax.overscan, anchor: UnitPoint(x: 0.5, y: (KoaParallax.anchorY * k + drop) / Double(g.size.height)))
           .onChange(of: Int(t * Self.fps)) { play(upTo: t) }
         }
       }
@@ -138,6 +143,7 @@ struct KoaRepairLayer: View {
     let air = max(0, 1 - s.lift * KoaRepairScene.pxPerUnit / 400)
     let sw = KoaRoomMap.heroWidth * s.scale * 0.42 * air, ground = foot.y + s.lift
     if !s.neon.koaOnLadder {                               // trên thang: không có bóng trên sàn
+      Self.drawCast(&c, x: foot.x, ground: ground - 6, scale: s.scale, air: air, light: daytime)
       c.fill(Path(ellipseIn: CGRect(x: foot.x - sw, y: ground - 4 * s.scale * air, width: sw * 2, height: 9 * s.scale * air)),
              with: .color(.black.opacity(0.16 * air)))
     }
@@ -242,6 +248,19 @@ struct KoaRepairLayer: View {
       }
     }
     return mouth
+  }
+
+  /// Bóng mềm trên mặt bục, cùng hình với bóng của phòng (`KoaCastShadow`).
+  static func drawCast(_ c: inout GraphicsContext, x: Double, ground: Double, scale: Double, air: Double, light: Bool) {
+    let q = StudioScene.castShadow(x: x, ground: ground, scale: scale)
+    guard q.opacity * air > 0.01 else { return }
+    var g = c
+    g.opacity = q.opacity * air
+    g.translateBy(x: q.x, y: q.y)
+    g.scaleBy(x: 1, y: q.ry / q.rx)
+    let ink = Color(hex: StudioScene.castColor(light: light))
+    let stops = StudioScene.castStops.map { Gradient.Stop(color: ink.opacity($0.opacity), location: $0.at) }
+    g.fill(circle(.zero, q.rx * air), with: .radialGradient(Gradient(stops: stops), center: .zero, startRadius: 0, endRadius: q.rx * air))
   }
 
   static func pawCap(_ c: inout GraphicsContext, _ paw: (x: Double, y: Double)) {
@@ -573,29 +592,15 @@ struct KoaRepairCamera: ViewModifier {
   let size: CGSize
   let drop: Double
 
-  /// Khung camera trên màn: điểm neo phóng (fx, fy), độ phóng, và độ dời sau khi phóng.
-  private static func frame(_ cam: KoaRepairScene.Camera, size: CGSize, drop: Double)
-    -> (fx: Double, fy: Double, z: Double, dx: Double, dy: Double) {
-    let k = Double(size.width) / StudioScene.width
-    let w = Double(size.width), h = Double(size.height), z = max(1, cam.zoom)
-    // tâm khung trên màn, giữ trong khung để không lộ mép phòng
-    let c = KoaRepairScene.shown(cam.x, cam.y)
-    let fx = min(w - w / 2 / z, max(w / 2 / z, c.x * k))
-    let fy = min(h - h / 2 / z, max(h / 2 / z, drop + c.y * k))
-    return (fx, fy, z, w / 2 - fx + cam.shake * k * KoaRepairScene.zoom, h / 2 - fy + 0.5 * cam.shake * k * KoaRepairScene.zoom)
+  /// Phép tính ở lõi (`KoaRepairScene.Camera.frame`, có test phủ kín màn mọi khung của mọi cảnh).
+  static func frame(_ cam: KoaRepairScene.Camera, size: CGSize, drop: Double) -> KoaRepairScene.Camera.Frame {
+    cam.frame(width: Double(size.width), height: Double(size.height), drop: drop)
   }
 
   /// Điểm của phòng (đã cộng `drop`) sau camera, toạ độ màn; dùng cho lớp phủ nằm ngoài camera (lỗ tròn đóng màn).
   static func project(_ p: CGPoint, camera cam: KoaRepairScene.Camera, size: CGSize, drop: Double) -> CGPoint {
-    let f = frame(cam, size: size, drop: drop)
-    var x = f.fx + (Double(p.x) - f.fx) * f.z + f.dx, y = f.fy + (Double(p.y) - f.fy) * f.z + f.dy
-    if cam.roll != 0 {
-      let a = cam.roll * .pi / 180, cx = Double(size.width) / 2, cy = Double(size.height) / 2
-      let (rx, ry) = (x - cx, y - cy)
-      x = cx + rx * cos(a) - ry * sin(a)
-      y = cy + rx * sin(a) + ry * cos(a)
-    }
-    return CGPoint(x: x, y: y)
+    let q = frame(cam, size: size, drop: drop).project(Double(p.x), Double(p.y))
+    return CGPoint(x: q.x, y: q.y)
   }
 
   func body(content: Content) -> some View {
@@ -622,5 +627,42 @@ struct SplitMix {
     z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
     z ^= z >> 31
     return Double(z >> 11) / Double(1 << 53)
+  }
+}
+
+/// Hình của kệ, bảng số và tán cây trong tranh phòng: khuôn để màng bụi của cảnh dọn bụi chỉ nằm TRÊN đồ vật (21/12;
+/// trước là hình chữ nhật phủ cả mảng tường quanh đồ). Đi theo đồ đã mua vì lấy từ chính tranh đang vẽ.
+@MainActor
+struct DustMolds {
+  let shelf: [KoaPaint.Op], board: [KoaPaint.Op], plant: [KoaPaint.Op]
+
+  init(room: StudioScene.Options, sway: Double) {
+    var o = room
+    o.dust = 0
+    o.plantSway = 0
+    shelf = StudioPlans.objects(o, Set(KoaRoomMap.occluders.first { $0.name == "shelf" }?.elements ?? []))
+    board = StudioPlans.objects(o, StudioScene.boardElements)
+    o.plantSway = sway
+    plant = StudioPlans.objects(o, [StudioScene.plantIndex])
+  }
+}
+
+/// Bóng mềm của Koa trên mặt bục, đi theo Koa (`StudioScene.castShadow`).
+struct KoaCastShadow: View {
+  let x: Double, ground: Double, scale: Double, k: Double
+  @Environment(\.colorScheme) private var scheme
+
+  var body: some View {
+    let ink = Color(hex: StudioScene.castColor(light: scheme == .light))
+    let q = StudioScene.castShadow(x: x, ground: ground, scale: scale)
+    Ellipse()
+      .fill(EllipticalGradient(
+        stops: StudioScene.castStops.map { Gradient.Stop(color: ink.opacity($0.opacity), location: $0.at) },
+        center: .center, startRadiusFraction: 0, endRadiusFraction: 0.5))
+      .frame(width: 2 * q.rx * k, height: 2 * q.ry * k)
+      .opacity(q.opacity)
+      .offset(x: (q.x - q.rx) * k, y: (q.y - q.ry) * k)
+      .allowsHitTesting(false)
+      .accessibilityHidden(true)
   }
 }

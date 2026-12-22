@@ -131,6 +131,11 @@ public enum StudioScene {
     /// Cúp trên kệ và khung mốc trên tường (#792). Chỉ phòng của người dùng truyền vào; trống thì
     /// phòng y như tranh gốc (golden không đổi).
     public var shelf = KoaShelf.Display()
+    /// The soft shadow painted on the podium where Koa stands. Off in the living room, where the shadow has to follow
+    /// Koa (`StudioScene.castShadow`) instead of staying behind on an empty podium.
+    ///
+    /// 21/12: bóng vẽ chết trong tranh nằm lại giữa bục khi Koa đi dạo hay đi sửa đồ.
+    public var cast = true
 
     public init() {}
   }
@@ -244,6 +249,8 @@ public enum StudioScene {
   /// Chậu cây bên phải (phần tử 92): lá là các nhóm con 1…8, toả từ ngọn thân (0, −28) của chậu
   /// (vẽ lại 04/11, #799; cây RN cũ có gốc lá ở (0, −12)).
   public static let plantIndex = 92
+  /// Phần tử của bảng số (gốc hay đồ mua nằm đúng chỗ ấy).
+  public static let boardElements = Set(65...76)
   /// Lá rung quanh ngọn thân, nơi cả tám lá mọc ra.
   static let plantPivot = (x: 0.0, y: -28.0)
   /// Lá lắng hẳn sau chừng này giây.
@@ -275,6 +282,7 @@ public enum StudioScene {
   static func build(
     _ template: [JSONValue], _ o: Options, decor: Bool = false, only: Set<Int>? = nil, mask: Bool = false
   ) -> [KoaRender.Element] {
+    func hiddenCast(_ v: JSONValue) -> Bool { !o.cast && v["p"]?["fill"]?.stringValue == "url(#studioCast)" }
     let table = o.light ? lightSkins : skins
     let skin = table[o.skin] ?? table["default"]!
     var out: [KoaRender.Element] = []
@@ -323,7 +331,7 @@ public enum StudioScene {
       }
       if let only, !only.contains(i), v["t"]?.stringValue != "Defs" { return }
       if o.omit.contains(i) { return }
-      if !mask, let extra = swap[i] { cur += extra.compactMap { element($0, o, skin) } }
+      if !mask, let extra = swap[i] { cur += extra.filter { !hiddenCast($0) }.compactMap { element($0, o, skin) } }
       // cúp và khung mốc (#792): vẽ cạnh món cuối của kệ / của tường nên theo đúng lớp của chúng,
       // và vẫn có khi kệ / bảng là đồ đã mua (phần tử gốc khi ấy bị bỏ qua ngay dưới)
       if decor, i == KoaShelf.cupsAt { cur += KoaShelf.cupTree(o) }
@@ -345,6 +353,7 @@ public enum StudioScene {
         return
       }
       if !o.lamp, isLamp(v) { return }
+      if hiddenCast(v) { return }
       // ban ngày không có sao ngoài cửa sổ
       if o.light, v["t"]?.stringValue == "Circle", v["p"]?["fill"]?.stringValue == "#FFFFFF",
         v["p"]?["opacity"]?.doubleValue == 0.85
@@ -366,6 +375,20 @@ public enum StudioScene {
     if mask { out += dustTree(dust.filter(masked)) }
     return out
   }
+
+  /// Koa's soft shadow on the podium: centre, radii and strength for a given ground point and size.
+  /// It fades out before Koa reaches the floor behind the podium, where it would spill over the podium's rim.
+  ///
+  /// Cùng hình với bóng của tranh gốc (`studioCast`, phần tử 145) khi Koa đứng ở chỗ đứng gốc.
+  public static func castShadow(x: Double, ground: Double, scale: Double) -> (x: Double, y: Double, rx: Double, ry: Double, opacity: Double) {
+    let on = min(1, max(0, (scale - 0.86) / 0.07))
+    return (x, ground + 3 * scale, 64 * scale, 13 * scale, 0.5 * on)
+  }
+  /// Độ đậm của bóng từ tâm ra mép (`studioCast`).
+  public static let castStops: [(at: Double, opacity: Double)] = [(0, 0.85), (0.35, 0.62), (0.68, 0.25), (1, 0)]
+
+  /// Màu bóng của phòng (tranh ngày thay đen bằng nâu ấm).
+  public static func castColor(light: Bool) -> String { light ? dayColors["#000000"] ?? "#000000" : "#000000" }
 
   /// Bảng số dời sang trái (đơn vị phòng) cho gọn trong khung dọc: phòng phóng sẵn ×`overscan` quanh giữa nên mép
   /// phải bảng (x 370) hiện ở 386 / 390 và lòi khỏi màn khi máy lia (Kiệt 23/11). Mọi thứ gắn với bảng dời theo:
