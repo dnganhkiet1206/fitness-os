@@ -15,36 +15,121 @@
         .task { await dump() }
     }
 
+    private struct Cell {
+      let label: String
+      let view: KoaFigureView
+    }
+
+    @MainActor private func write(_ name: String, _ cells: [Cell], columns: Int, to dir: URL) {
+      let rows = stride(from: 0, to: cells.count, by: columns).map { Array(cells[$0..<min($0 + columns, cells.count)]) }
+      let grid = Grid(horizontalSpacing: 6, verticalSpacing: 6) {
+        ForEach(rows.indices, id: \.self) { r in
+          GridRow {
+            ForEach(rows[r].indices, id: \.self) { c in
+              VStack(spacing: 2) {
+                rows[r][c].view.frame(width: 230, height: 280)
+                Text(verbatim: rows[r][c].label).font(.system(size: 17, weight: .semibold)).foregroundStyle(.white)
+              }
+              .padding(4).background(Color(red: 0.17, green: 0.15, blue: 0.3))
+            }
+          }
+        }
+      }
+      let renderer = ImageRenderer(content: grid.padding(6).background(Color.black))
+      renderer.scale = 1
+      try? renderer.uiImage?.pngData()?.write(to: dir.appending(path: "sheet_\(name).png"))
+    }
+
+    @MainActor private func sheets(_ dir: URL) async {
+      for slot in KoaFlags.Slot.allCases {
+        let sold = MascotShop.onSale.filter { $0.slot == slot.rawValue }
+        var cells: [Cell] = []
+        for it in sold {
+          let worn: KoaFlags.Worn = [slot: it.koaId ?? ""]
+          for build in [0, 5] {
+            cells.append(Cell(
+              label: "\(it.name.vi) · b\(build)",
+              view: KoaFigureView(worn: worn, size: 210, animated: false, build: build)))
+          }
+          cells.append(Cell(
+            label: "\(it.koaId ?? "") · ta-da",
+            view: KoaFigureView(gesture: .taDa, worn: worn, size: 210, animated: false, build: 2)))
+        }
+        write("items_\(slot.rawValue)", cells, columns: 6, to: dir)
+        await Task.yield()
+      }
+      for (name, build) in [("b0", 0), ("b5", 5)] {
+        write(
+          "gestures_\(name)",
+          KoaGesture.allCases.map {
+            Cell(label: $0.rawValue, view: KoaFigureView(gesture: $0, size: 210, animated: false, build: build))
+          }
+            + KoaFlags.Pose.allCases.map {
+              Cell(label: "pose \($0.rawValue)", view: KoaFigureView(pose: $0, size: 210, animated: false, build: build))
+            }, columns: 6, to: dir)
+      }
+      // Phối thật: đồ + dáng ngồi / cầm tạ / đi ngủ, và mặt của lúc đợi tập
+      func fig(_ label: String, _ e: KoaFlags.Expression, _ p: KoaFlags.Pose, _ worn: KoaFlags.Worn, _ g: KoaGesture? = nil, _ b: Int = 2) -> Cell {
+        Cell(label: label, view: KoaFigureView(expression: e, pose: p, gesture: g, worn: worn, size: 210, animated: false, build: b))
+      }
+      let sets: [(String, KoaFlags.Worn)] = MascotShop.liveCollections.map { ($0.id, KoaEmotion.worn($0.itemKeys)) }
+      write(
+        "sets_poses",
+        sets.flatMap { id, worn in
+          [
+            fig("\(id) đứng", .content, .idle, worn), fig("\(id) nghiêng", .content, .turn34, worn),
+            fig("\(id) tạ", .grit, .lifting, worn), fig("\(id) ngồi", .gymPant, .relaxing, worn),
+          ]
+        }, columns: 4, to: dir)
+      await Task.yield()
+      write(
+        "sets_gestures",
+        sets.flatMap { id, worn in
+          [
+            fig("\(id) nhảy", .grin, .idle, worn, .cheer), fig("\(id) ta-da", .grin, .idle, worn, .taDa),
+            Cell(label: "\(id) thử đồ", view: KoaFigureView(dress: true, worn: worn, size: 210, animated: false, build: 2)),
+            fig("\(id) b0", .content, .idle, worn, nil, 0), fig("\(id) b3", .content, .idle, worn, nil, 3),
+            fig("\(id) b5", .content, .idle, worn, nil, 5),
+          ]
+        }, columns: 6, to: dir)
+      await Task.yield()
+      write(
+        "sets_ranks",
+        sets.flatMap { id, worn in
+          [
+            fig("\(id) tạ b5", .grit, .lifting, worn, nil, 5), fig("\(id) ngồi b5", .gymPant, .relaxing, worn, nil, 5),
+            fig("\(id) nhảy b5", .grin, .idle, worn, .cheer, 5), fig("\(id) nghiêng b5", .content, .turn34, worn, nil, 5),
+          ]
+        }, columns: 4, to: dir)
+      await Task.yield()
+      write(
+        "faces",
+        KoaFlags.Expression.allCases.map {
+          Cell(label: $0.rawValue, view: KoaFigureView(expression: $0, size: 210, animated: false, build: 2))
+        }, columns: 8, to: dir)
+      write(
+        "emotions",
+        KoaEmotion.Emotion.allCases.map {
+          let s = KoaEmotion.state($0)
+          return Cell(
+            label: $0.rawValue,
+            view: KoaFigureView(expression: s.expression, pose: s.pose, worn: s.outfit, size: 210, animated: false, build: 2))
+        }, columns: 6, to: dir)
+    }
+
     @MainActor private func dump() async {
       let dir = URL.documentsDirectory.appending(path: "wardrobe")
       try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-      let builds = [0, 3, 5]
-      let poses: [KoaFlags.Pose] = [.idle, .lifting]
-      // Khoảnh khắc dùng đồ (21/12): món cầm tay chỉ hiện khi Koa dùng tới — soát từng cặp cảm xúc × món.
-      if ProcessInfo.processInfo.environment["ASCND_DEBUG_WARDROBE_MOMENTS"] == "1" {
-        let moments: [(String, KoaEmotion.Emotion, KoaGesture?, String)] = [
-          ("breather", .breather, nil, "bottle"), ("ready", .ready, nil, "bottle"), ("tired", .tired, nil, "bottle"),
-          ("victory", .victory, nil, "trophy"), ("celebrate", .celebrate, nil, "trophy"), ("cheer", .celebrate, .cheer, "trophy"),
-          ("tada", .proud, .taDa, "trophy"), ("pumped", .pumped, nil, "trophy"),
-        ]
-        for (name, emo, gesture, item) in moments {
-          for build in [0, 5] {
-            let st = KoaEmotion.state(emo)
-            let view = KoaFigureView(
-              expression: gesture?.expression ?? st.expression, pose: st.pose, gesture: gesture, worn: [.hand: item],
-              size: 220, animated: false, build: build
-            )
-            .frame(width: 240, height: 300).background(Color(white: 0.12))
-            let r = ImageRenderer(content: view)
-            r.scale = 1
-            try? r.uiImage?.pngData()?.write(to: dir.appending(path: "moment_\(name)_\(item)_b\(build).png"))
-          }
-        }
+      // Bảng soi bằng mắt (21/12): mọi món đang bán, mọi nét mặt, dáng, cảm xúc — mỗi bảng một ảnh có nhãn.
+      if ProcessInfo.processInfo.environment["ASCND_DEBUG_WARDROBE_SHEETS"] == "1" {
+        await sheets(dir)
         try? "ok".write(to: dir.appending(path: "DONE"), atomically: true, encoding: .utf8)
         return
       }
+      let builds = [0, 3, 5]
+      let poses: [KoaFlags.Pose] = [.idle, .lifting]
       if ProcessInfo.processInfo.environment["ASCND_DEBUG_WARDROBE_RANKS"] == "1" {
-        for id in ["tee", "hoodie", "windbreak", "jersey"] {
+        for id in ["tee", "hoodie", "halfzip", "jersey"] {
           for build in 0...5 {
             let view = KoaFigureView(pose: .idle, worn: [.top: id], size: 440, animated: false, build: build)
               .frame(width: 480, height: 600).background(Color(white: 0.12))
@@ -57,7 +142,7 @@
         return
       }
       for slot in KoaFlags.Slot.allCases {
-        for id in KoaFlags.items[slot] ?? [] {
+        for id in MascotShop.onSale.filter({ $0.slot == slot.rawValue }).compactMap(\.koaId) {
           for pose in poses {
             for build in builds {
               let view = KoaFigureView(pose: pose, worn: [slot: id], size: 220, animated: false, build: build)
@@ -83,9 +168,9 @@
           try? r.uiImage?.pngData()?.write(to: dir.appending(path: "_bare_\(pose.rawValue)_b\(build).png"))
         }
       }
-      // Tư thế thử đồ (dang tay) — áo / đồ cầm tay ở cả ba hạng (Kiệt 29/10: tay áo trái).
+      // Tư thế thử đồ (dang tay): áo / băng cổ tay ở cả ba hạng (Kiệt 29/10: tay áo trái).
       for slot in [KoaFlags.Slot.top, .hand, .back] {
-        for id in KoaFlags.items[slot] ?? [] {
+        for id in MascotShop.onSale.filter({ $0.slot == slot.rawValue }).compactMap(\.koaId) {
           for build in builds {
             let view = KoaFigureView(dress: true, worn: [slot: id], size: 220, animated: false, build: build)
               .frame(width: 240, height: 300).background(Color(white: 0.12))
@@ -99,8 +184,8 @@
       // Bộ phối cho mock (nền trong suốt, lớn).
       let outfits: [(String, KoaFlags.Worn, Int)] = [
         ("street", [.head: "cap", .top: "tee", .bottom: "short", .shoes: "sneaker"], 2),
-        ("winter", [.head: "beanie", .top: "hoodie", .bottom: "jogger", .shoes: "runner", .back: "backpack"], 2),
-        ("beast", [.face: "shades", .top: "tank", .bottom: "legging", .shoes: "boot", .hand: "bottle"], 5),
+        ("winter", [.head: "beanie", .top: "hoodie", .bottom: "jogger", .shoes: "runner", .back: "hydro"], 2),
+        ("beast", [.head: "band", .top: "tank", .bottom: "squat", .shoes: "lifter", .hand: "wrap"], 5),
         ("plain", [:], 2),
       ]
       for (name, worn, build) in outfits {

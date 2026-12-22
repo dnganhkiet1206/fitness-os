@@ -15,6 +15,9 @@ public struct KoaBedtime: Sendable {
     public var walk: KoaWalk.Pose?
     /// Mắt đã nhắm (đang trên không tới lúc ngủ).
     public var eyesClosed: Bool
+    /// Past the wall, on the bedroom side: Koa is already in sleepwear (`KoaEmotion.worn`).
+    /// Đã qua mảng tường: đồ thay trong lúc bị che.
+    public var bedroom = false
   }
 
   /// Khung hình lia xong (giây).
@@ -93,14 +96,14 @@ public struct KoaBedtime: Sendable {
     let x = Self.fromX + (Self.toX - Self.fromX) * Self.smooth(t / Self.arrive)
     let head = (x: x, y: feet - Self.headToFeet * s)
     if t < Self.arrive {
-      return Shot(x: head.x, y: head.y, scale: s, angle: 0, walk: walker.pose, eyesClosed: false)
+      return Shot(x: head.x, y: head.y, scale: s, angle: 0, walk: walker.pose, eyesClosed: false, bedroom: m >= 0.5)
     }
     let c = t - Self.arrive
     if c < Self.crouch {
       // khuỵu: thấp xuống, quay về phía giường
       let u = Self.smooth(c / Self.crouch)
       walker.faceTurn = -1
-      return Shot(x: head.x, y: head.y + 9 * u, scale: s, angle: 0, walk: walker.pose, eyesClosed: false)
+      return Shot(x: head.x, y: head.y + 9 * u, scale: s, angle: 0, walk: walker.pose, eyesClosed: false, bedroom: true)
     }
     let u = min(1, (c - Self.crouch) / Self.air)
     let bed = KoaBedroom.sleeper
@@ -108,7 +111,8 @@ public struct KoaBedtime: Sendable {
     return Shot(
       x: head.x + (bed.x - head.x) * e,
       y: head.y + 9 * (1 - e) + (bed.y - head.y) * e - 92 * 4 * u * (1 - u),
-      scale: s + (bed.scale - s) * e, angle: bed.angle * Self.smooth((u - 0.25) / 0.75), walk: walker.pose, eyesClosed: u > 0.35)
+      scale: s + (bed.scale - s) * e, angle: bed.angle * Self.smooth((u - 0.25) / 0.75), walk: walker.pose, eyesClosed: u > 0.35,
+      bedroom: true)
   }
 }
 
@@ -167,11 +171,14 @@ public struct KoaWakeUp: Sendable {
     let x = b.toX + (b.fromX - b.toX) * b.smooth(p)
     let head = (x: x, y: feet - b.headToFeet * s)
     let u = min(1, (t - Self.blanket) / Self.air)
-    guard u < 1 else { return .init(x: head.x, y: head.y, scale: s, angle: 0, walk: walker.pose, eyesClosed: false) }
+    guard u < 1 else {
+      return .init(x: head.x, y: head.y, scale: s, angle: 0, walk: walker.pose, eyesClosed: false, bedroom: m >= 0.5)
+    }
     let bed = KoaBedroom.sleeper
     let e = b.smooth(u)
     return .init(
       x: bed.x + (head.x - bed.x) * e, y: bed.y + (head.y - bed.y) * e - 70 * 4 * u * (1 - u),
-      scale: bed.scale + (s - bed.scale) * e, angle: bed.angle * (1 - b.smooth(u / 0.75)), walk: walker.pose, eyesClosed: u < 0.3)
+      scale: bed.scale + (s - bed.scale) * e, angle: bed.angle * (1 - b.smooth(u / 0.75)), walk: walker.pose, eyesClosed: u < 0.3,
+      bedroom: true)
   }
 }

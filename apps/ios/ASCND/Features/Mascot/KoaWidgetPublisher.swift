@@ -51,6 +51,11 @@ final class KoaWidgetPublisher {
     var gains = 0
     /// Giờ ngủ của người dùng: widget chuyển Koa đi ngủ đúng giờ ấy.
     var sleep = KoaMood.SleepWindow.standard
+    /// Vì sao Koa có nét mặt này, và ngày đã xong hết chưa — cùng luật với phòng Koa (`KoaMood.dayDone`).
+    var reason = KoaMood.Reason.calm
+    var allDone = false
+    /// Phút trong ngày thôi hỏi buổi tập (`KoaSchedule.askEnds`); widget tự đổi câu lúc ấy, không chờ mở app.
+    var askUntil: Int?
   }
 
   static func imageKey(_ s: Snapshot) -> String {
@@ -70,6 +75,11 @@ final class KoaWidgetPublisher {
     data.gains = s.gains
     data.weekDone = s.weekDone
     data.weekTarget = s.weekTarget
+    if s.nextQuest == .workout, let until = s.askUntil {
+      data.askUntil = until
+      data.calmLine = String(localized: "koa.say.calm")
+      data.calmShort = String(localized: "koa.short.keep \(s.done) \(s.total)")
+    }
     // App vừa dựng lại Hôm nay: số ly từ widget đã nằm trong số thật.
     guard data != last || (store.koa()?.waterTaps ?? 0) > 0 else { return }
     last = data
@@ -77,9 +87,10 @@ final class KoaWidgetPublisher {
     WidgetCenter.shared.reloadTimelines(ofKind: Self.kind)
   }
 
-  /// Câu ngắn của cỡ nhỏ: việc còn thiếu tiếp theo, hay "xong hết".
+  /// Câu ngắn của cỡ nhỏ: "xong hết", việc còn thiếu tiếp theo, hay "hôm nay mình nghỉ" vào ngày nghỉ.
   static func short(_ s: Snapshot) -> String {
-    if s.total > 0, s.done >= s.total { return String(localized: "koa.short.allDone") }
+    if s.allDone { return String(localized: "koa.short.allDone") }
+    if s.nextQuest == nil, [.recovery, .ill, .paused].contains(s.reason) { return String(localized: "koa.short.rest") }
     switch s.nextQuest {
     case .meal: return String(localized: "koa.short.meal")
     case .water: return String(localized: "koa.short.water")

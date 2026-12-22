@@ -392,8 +392,8 @@ struct ShopView: View {
   }
 
   private static let slotIcon: [KoaFlags.Slot: String] = [
-    .head: "graduationcap", .face: "eyeglasses", .top: "tshirt", .bottom: "figure.walk", .shoes: "shoe",
-    .back: "backpack", .hand: "dumbbell",
+    .head: "hat.cap", .face: "eyeglasses", .top: "tshirt", .bottom: "figure.walk", .shoes: "shoe",
+    .back: "backpack", .hand: "hand.raised",
   ]
 
   static func slotName(_ s: KoaFlags.Slot) -> String {
@@ -410,7 +410,7 @@ struct ShopView: View {
 
   private var slots: some View {
     HStack(spacing: 0) {
-      ForEach(KoaFlags.Slot.allCases, id: \.self) { s in
+      ForEach(MascotShop.liveSlots, id: \.self) { s in
         let on = slot == s
         Button {
           slot = on ? nil : s
@@ -828,16 +828,27 @@ struct ShopView: View {
     NavigationStack {
       List(MascotShop.liveCollections) { c in
         let p = MascotShop.progress(c, owned: book.owned)
-        HStack {
+        HStack(spacing: DS.Spacing.md) {
+          MascotFigureView(mascotId: "koa", emotion: .idle, equipped: c.itemKeys, size: 76, animated: false)
+            .frame(width: 76, height: 76 * KoaMath.aspect)
+            .accessibilityHidden(true)
           VStack(alignment: .leading, spacing: 2) {
-            Text(verbatim: c.name(lang)).font(DS.TextStyle.headline)
+            Text(verbatim: c.name(lang)).font(DS.TextStyle.headline).lineLimit(1).minimumScaleFactor(0.8)
             Text(
               "shop.set.progress \(p.have.formatted(.number.locale(.app))) \(p.total.formatted(.number.locale(.app)))"
             )
             .font(DS.TextStyle.caption)
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+            Button {
+              tryOn(c)
+            } label: {
+              Text("wd.set.try").font(DS.TextStyle.footnote.weight(.semibold)).frame(minHeight: 44)
+            }
+            .buttonStyle(.borderless)
+            .tint(DS.Color.primary.swiftUI)
+            .accessibilityLabel(Text(verbatim: "\(String(localized: "wd.set.try")), \(c.name(lang))"))
           }
-          Spacer()
+          Spacer(minLength: 0)
           if book.isClaimed(c) {
             Text("shop.set.claimed")
               .font(DS.TextStyle.footnote)
@@ -847,6 +858,8 @@ struct ShopView: View {
               Task { await claim(c) }
             } label: {
               Text("shop.claim \(c.rewardCoins.formatted(.number.locale(.app)))")
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
                 .frame(minHeight: 44)
             }
             .buttonStyle(.dsPill)
@@ -867,6 +880,17 @@ struct ShopView: View {
     .presentationBackground(DS.Color.background.swiftUI)
   }
 
+  /// Koa mặc thử cả bộ trên sân khấu; món nào chưa có thì thanh dưới tính tổng tiền như khi thử từng món.
+  private func tryOn(_ c: MascotShop.Collection) {
+    collectionsOpen = false
+    tab = .outfits
+    notice = nil
+    withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) {
+      for key in c.itemKeys { trying[MascotShop.wearGroup(key)] = .some(key) }
+    }
+    wearTick += 1
+  }
+
   private func claim(_ c: MascotShop.Collection) async {
     switch await book.claim(c) {
     case .claimed:
@@ -884,8 +908,7 @@ struct WardrobeThumb: View {
   let item: MascotShop.Item
 
   /// Khung cắt theo phần cao của Koa: (đỉnh, cao, điểm giữa ngang theo bề rộng HÌNH).
-  /// Đồ cầm tay (21/12): món nằm ở ~82 % ngang, ~81 % cao của hình (đo trên bản vẽ thật) — cắt
-  /// sát quanh bàn tay cho món chiếm giữa ô; trước đó ô thấy nửa người Koa và món nhỏ lệch góc.
+  /// Băng cổ tay (21/12): cắt sát quanh cánh tay phải để món chiếm giữa ô.
   static func window(_ slot: String?) -> (top: CGFloat, height: CGFloat, focusX: CGFloat) {
     switch slot {
     case "head": (0.0, 0.56, 0.5)

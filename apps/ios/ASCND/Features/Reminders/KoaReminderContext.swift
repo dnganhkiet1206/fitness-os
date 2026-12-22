@@ -14,7 +14,7 @@ enum KoaReminderHabit {
   static func times(_ habits: HabitHours, userId: String, profile: Profile?) -> [ReminderKey: ReminderClock] {
     var out: [ReminderKey: ReminderClock] = [:]
     if let meal = UserRhythm.lateClock(habits.habit(.meal, userId: userId)) { out[.meal] = meal }
-    if let workout = UserRhythm.lateClock(habits.habit(.workout, userId: userId)) { out[.workout] = workout }
+    if let workout = TrainingClock.nudge(habits.habit(.workout, userId: userId)) { out[.workout] = workout }
     let known = profile.map { ReminderTiming.Known(profile: $0) } ?? ReminderTiming.Known()
     if ReminderTiming.suggested(.sleepLog, known) == nil,
       let sleep = UserRhythm.lateClock(habits.habit(.sleep, userId: userId))

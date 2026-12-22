@@ -236,7 +236,7 @@ extension KoaPerformanceFixTests {
       }
       t += 100
     }
-    #expect(seen.count >= 5, "\(seen)")
+    #expect(seen == Set(P.restActivities), "\(seen)")
   }
 
   @Test func activitiesStartAndEndStanding() {

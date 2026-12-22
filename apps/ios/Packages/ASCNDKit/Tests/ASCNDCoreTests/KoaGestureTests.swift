@@ -3,29 +3,55 @@ import Testing
 
 /// Dáng mới của Koa (25/10).
 struct KoaGestureTests {
-  @Test func pickFollowsTheDay() {
-    func p(_ t: Bool = false, _ w: Bool = false, _ m: Bool = false, _ tired: Bool = false, _ l: Bool = true) -> KoaGesture? {
-      KoaGesture.pick(trainedToday: t, weekComplete: w, missedPlanned: m, tired: tired, loggedAnything: l)
+  /// 21/12: không còn dáng của ngày; hai dáng cau có (`flop`, `pout`) đã bỏ.
+  @Test func onlyThreeGesturesRemain() {
+    #expect(KoaGesture.allCases == [.taDa, .cheer, .curious])
+    #expect(KoaGesture.taDa.face == ["eyesArc", "browArc", "mouthGrin"], "ta-da cười thật")
+  }
+
+  /// Áo có tay: dang tay thấp hơn, không lật — ống tay không chìa góc nhọn.
+  @Test func sleevedTopsOpenTheArmsLower() {
+    for g in [KoaGesture.taDa, .cheer] {
+      let bare = g.matrix(id: nil, bind: "armRankL", d: nil)
+      let sleeved = g.matrix(id: nil, bind: "armRankL", d: nil, sleeved: true)
+      #expect(bare != sleeved)
+      #expect(sleeved == KoaGesture.rot(46, KoaGesture.shoulderL.0, KoaGesture.shoulderL.1))
     }
-    #expect(p(true, true) == .cheer)
-    #expect(p(true) == .taDa)
-    #expect(p(false, false, true) == .pout)
-    #expect(p(false, false, false, true) == .flop)
-    #expect(p(false, false, false, false, false) == .curious)
-    #expect(p() == nil)
+    #expect(KoaGesture.curious.matrix(id: nil, bind: "armRankL", d: nil)
+      == KoaGesture.curious.matrix(id: nil, bind: "armRankL", d: nil, sleeved: true))
   }
 
-  /// Cảm xúc của ngày thắng dáng: xong hết việc, lo chuỗi, ăn quá, mới ngủ dậy thì không hờn đè lên.
-  @Test(arguments: [KoaEmotion.Emotion.celebrate, .worry, .oops, .rested, .hat, .proud, .sleep])
-  func moodBeatsGesture(mood: KoaEmotion.Emotion) {
-    let g = KoaGesture.pick(trainedToday: false, weekComplete: false, missedPlanned: true, tired: false, loggedAnything: true, mood: mood)
-    #expect(g == nil)
+  /// Nhảy: cả bàn chân (bóng, ống quần, giày) xoay cùng nhau.
+  @Test func cheerTurnsTheWholeFoot() {
+    #expect(KoaGesture.cheer.matrix(id: "FOOT_L", bind: "footL", d: nil) != nil)
+    #expect(KoaGesture.cheer.matrix(id: "leg_left_lower", bind: nil, d: nil) == nil)
   }
 
-  /// Vừa tập xong thì ta-da vẫn thắng, cả khi cảm xúc khác.
-  @Test func trainingStillWins() {
-    let g = KoaGesture.pick(trainedToday: true, weekComplete: false, missedPlanned: true, tired: false, loggedAnything: true, mood: .celebrate)
-    #expect(g == .taDa)
+  /// Mặt chăm chú có mí dưới: con ngươi không liếc lòi ra dưới mí, và không vẽ lớp chớp đè lên (21/12).
+  @Test func lowerLidKeepsThePupilInside() {
+    var o = KoaRender.Options()
+    o.expression = .focus
+    #expect(KoaMath.lidded(KoaRender.flags(o)))
+    func eyeMats(_ e: KoaFlags.Expression) -> Int {
+      var o = KoaRender.Options()
+      o.expression = e
+      o.gaze = KoaMath.Gaze(x: -1, y: 0, k: 1)
+      let want = KoaMath.eyeMat(o.gaze!)
+      func count(_ x: KoaRender.Element) -> Int { (x.matrix == want ? 1 : 0) + x.kids.reduce(0) { $0 + count($1) } }
+      return count(KoaRender.figure(o))
+    }
+    #expect(eyeMats(.happy) > 0 && eyeMats(.focus) == 0)
+  }
+
+  /// Mày nhướn không vẽ đè lên mũ.
+  @Test func raisedBrowsHideUnderAHat() {
+    var o = KoaRender.Options()
+    o.expression = .surprised
+    #expect(KoaRender.flags(o)["browRaised"]?.truthy == true)
+    o.worn = [.head: "cap"]
+    #expect(KoaRender.flags(o)["browRaised"]?.truthy == false)
+    o.worn = [.head: "phones"]
+    #expect(KoaRender.flags(o)["browRaised"]?.truthy == true)
   }
 
   /// Không biểu cảm nào giận, van nài người dùng ở nhịp hằng ngày: không gây tội lỗi.
@@ -33,7 +59,6 @@ struct KoaGestureTests {
     for e in [KoaEmotion.Emotion.worry, .oops, .sad, .tired, .proud] {
       #expect(![KoaFlags.Expression.angry, .plead].contains(KoaEmotion.state(e).expression), "\(e)")
     }
-    #expect(!KoaGesture.pout.face.contains("browAngry"))
   }
 
   /// Buổi hôm nay chưa tập chưa phải đã lỡ; ngày nghỉ thì `missedDays` vốn không đếm hôm nay.

@@ -19,12 +19,11 @@ public enum KoaReaction {
     /// Màn nghỉ giữa hiệp (07/11, Kiệt: "tại sao không làm theo kiểu như khi buổi tập xong"): cùng bộ máy, cùng
     /// ngôn ngữ hình của cảnh xong buổi. Mở đầu ngay khi xong set…
     case restIntro
-    /// …một cú vươn vai giữa quãng nghỉ (nghỉ đủ dài)…
-    case restStretch
     /// …và 3,5 s cuối: nhún đếm ngược, hết giờ giơ tay chữ V "Lượt mình!".
     case restGo
     /// Hoạt động xen giữa quãng nghỉ (07/11, Kiệt: "thêm nhiều hoạt động hơn để đỡ nhàm chán"): hít sâu, vẫy
-    /// tay, gồng khoe cơ, liếc đồng hồ gật gù (giãn hông, xoay vai, chạy bước nhỏ đã bỏ 07/11, xoá hẳn 19/11).
+    /// tay, gồng khoe cơ, liếc đồng hồ gật gù (giãn hông, xoay vai, chạy bước nhỏ đã bỏ 07/11, xoá hẳn 19/11;
+    /// vươn vai bỏ 21/12 cùng mọi động tác giãn cơ).
     case restBreath, restWave, restFlex, restGlance
   }
 
@@ -111,7 +110,7 @@ public enum KoaReaction {
   /// Chữ trong mock (số liệu mẫu). Bản thật lấy từ set / buổi vừa ghi.
   public static func shots(_ scene: Scene) -> [Shot] {
     switch scene {
-    case .restIntro, .restStretch, .restGo, .restBreath, .restWave, .restFlex, .restGlance:
+    case .restIntro, .restGo, .restBreath, .restWave, .restFlex, .restGlance:
       []
     case .set:
       [

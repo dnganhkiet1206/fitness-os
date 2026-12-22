@@ -51,7 +51,7 @@ import SwiftUI
 ///
 /// Nhịp:
 /// 1. `restIntro` (5,2 s): "XONG SET!", thở dốc, rũ tay, đứng thẳng; thẻ số của set hiện ra và ở lại.
-/// 2. Thở đều (vòng nhẹ), giữa quãng nghỉ một cú vươn vai (`restStretch`, nghỉ ≥ 40 s).
+/// 2. Thở đều (vòng nhẹ), xen hít sâu / vẫy tay / gồng khoe cơ / liếc đồng hồ (`KoaPerformance.restActivities`).
 /// 3. `restGo` (3,5 s cuối): nhún đếm ngược, hết giờ giơ tay chữ V "LƯỢT MÌNH!".
 struct KoaRestScreen: View {
   #if DEBUG
@@ -132,7 +132,7 @@ struct KoaRestScreen: View {
   /// Cảnh đang diễn và mốc trong cảnh; `nil` = đang thở đều.
   struct Beat { let scene: KoaReaction.Scene?; let t: Double }
 
-  /// Lịch của lõi: mở đầu → thở đều xen các hoạt động (vươn vai, giãn hông, xoay vai, chạy bước nhỏ, hít sâu, vẫy tay,
+  /// Lịch của lõi: mở đầu → thở đều xen các hoạt động (hít sâu, vẫy tay,
   /// gồng khoe cơ, liếc đồng hồ; mỗi lần nghỉ bắt đầu ở một hoạt động khác) → 3,5 s cuối "LƯỢT MÌNH!".
   static func beat(elapsed e: Double, left: Double, total: Double, paused: Bool, seed: Int = 0) -> Beat {
     let r = KoaPerformance.restBeat(elapsed: e, left: left, total: total, paused: paused, seed: seed)

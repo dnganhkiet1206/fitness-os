@@ -219,10 +219,10 @@ import UIKit
     check(ShelfRoomPreview(shelf: "chrome"), height: CGFloat(StudioScene.sceneBottom), padded: false)
   }
 
-  /// Koa chạy tới kéo thẻ mà đang mặc đồ (#799: "Koa mặc đồ khi chạy kéo thẻ chưa soi"). Hai bộ đồ đủ bảy chỗ,
-  /// bốn dáng của `KoaPull`: lấy đà, bay khỏi bục, chạm đất, bay giữa hai bước. Vẽ đúng như `KoaPullScene.figure`.
-  @Test func pullRunOutfits() {
-    check(PullRunOutfitsPreview(), height: 300, padded: false)
+  /// Koa nhảy tới kéo thẻ mà đang mặc đồ (#799). Hai bộ đồ, bốn dáng của `KoaPull`: lấy đà, bay khỏi bục, lún lúc
+  /// chạm sàn, bay lần hai. Vẽ đúng như `KoaPullScene.figure`.
+  @Test func pullHopOutfits() {
+    check(PullHopOutfitsPreview(), height: 300, padded: false)
   }
 
   @Test func gainsCard() {
@@ -268,20 +268,20 @@ private struct ShelfRoomPreview: View {
   }
 }
 
-/// Dáng chạy của cảnh kéo thẻ với đồ mặc (#799): mỗi hàng một bộ đồ, mỗi cột một khung của `KoaPull`.
-private struct PullRunOutfitsPreview: View {
+/// Dáng nhảy của cảnh kéo thẻ với đồ mặc (#799): mỗi hàng một bộ đồ, mỗi cột một khung của `KoaPull`.
+private struct PullHopOutfitsPreview: View {
   @Environment(\.colorScheme) private var scheme
 
   static let outfits: [[String]] = [
-    ["head_cap", "face_shades", "top_hoodie", "bottom_jogger", "shoes_sneaker", "back_backpack", "hand_bottle"],
-    ["head_santa", "face_goggles", "top_jersey", "bottom_camo", "shoes_wing", "back_cape", "hand_dumbbell"],
+    ["head_cap", "top_hoodie", "bottom_jogger", "shoes_sneaker", "hand_wrap"],
+    ["head_phones", "top_tank", "bottom_short", "shoes_runner", "back_hydro"],
   ]
 
-  /// Lấy đà (gần hết), đỉnh cú bay khỏi bục, vừa chạm đất, giữa không trung của bước đầu.
-  static let times: [Double] = {
-    let landed = KoaPull.anticipate + KoaPull.hopOff
-    return [KoaPull.anticipate * 0.9, KoaPull.anticipate + KoaPull.hopOff * 0.5, landed + KoaRun.step * 0.1, landed + KoaRun.step * 0.75]
-  }()
+  /// Lấy đà (gần hết), đỉnh cú bay khỏi bục, lún lúc chạm sàn, đang bay lần hai.
+  static let times: [Double] = [
+    KoaPull.anticipate * 0.9, KoaPull.anticipate + KoaPull.hopOff * 0.5, KoaPull.touchdown + KoaPull.land * 0.5,
+    KoaPull.secondHop + KoaPull.dive * 0.4,
+  ]
 
   var body: some View {
     let light = scheme == .light

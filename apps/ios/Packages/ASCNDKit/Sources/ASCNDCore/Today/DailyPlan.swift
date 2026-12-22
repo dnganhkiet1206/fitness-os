@@ -130,6 +130,11 @@ public enum DailyPlan {
     public var ill: Bool
     /// Buổi bù (`Reflow`); chỉ dùng khi hôm nay trống.
     public var makeUp: MakeUp?
+    /// Last night was short (`KoaMood.shortSleepMinutes`), the same line at which Koa says "take it easy today". One
+    /// signal is not enough to change the plan, only to put the lighter version within reach (22/12/2026).
+    ///
+    /// Đêm qua ngủ ít, cùng mốc với câu "nhẹ nhàng thôi" của Koa: việc chính không đổi, chỉ thêm nút bản nhẹ.
+    public var sleptShort: Bool
     public var date: LocalDate
 
     /// Shared interpretation of illness and recovery for today (`TrainingCaution`).
@@ -139,8 +144,10 @@ public enum DailyPlan {
       date: LocalDate, loaded: Bool, inProgress: Session? = nil, hasSchedule: Bool, today: Day,
       doneToday: [String?] = [], daysOff: Int = 0, recovery: Recovery? = nil, proteinLeftG: Int? = nil,
       next: Upcoming? = nil, canReschedule: Bool = false, postponeTo: LocalDate? = nil, pausedUntil: LocalDate? = nil,
-      missedYesterday: Bool = false, pauseEndedToday: Bool = false, makeUp: MakeUp? = nil, ill: Bool = false
+      missedYesterday: Bool = false, pauseEndedToday: Bool = false, makeUp: MakeUp? = nil, ill: Bool = false,
+      sleptShort: Bool = false
     ) {
+      self.sleptShort = sleptShort
       self.ill = ill
       self.date = date
       self.loaded = loaded
@@ -282,12 +289,17 @@ public enum DailyPlan {
   public struct Result: Sendable, Hashable {
     public let action: Action
     public let reason: Reason
-    /// Tối đa `maxAlternatives`.
+    /// Tối đa `maxAlternatives` (thêm một khi có bản nhẹ của đêm ngủ ít: bản ấy có nút riêng, `promoted`).
     public let alternatives: [Alternative]
-    public init(action: Action, reason: Reason, alternatives: [Alternative] = []) {
+    /// A session was finished today, whatever the plan says next: also without a weekly schedule, or when a second
+    /// session is still open. Hôm nay đã tập, kể cả khi chưa lên lịch tuần hay còn buổi thứ hai.
+    public internal(set) var trainedToday = false
+    public init(
+      action: Action, reason: Reason, alternatives: [Alternative] = [], limit: Int = DailyPlan.maxAlternatives
+    ) {
       self.action = action
       self.reason = reason
-      self.alternatives = Array(alternatives.prefix(DailyPlan.maxAlternatives))
+      self.alternatives = Array(alternatives.prefix(limit))
     }
   }
 
@@ -298,6 +310,12 @@ public enum DailyPlan {
   public static let proteinNudgeG = 20
 
   public static func decide(_ i: Input) -> Result {
+    var r = choose(i)
+    r.trainedToday = i.loaded && !i.doneToday.isEmpty
+    return r
+  }
+
+  private static func choose(_ i: Input) -> Result {
     // (Đọc diễn giải chung `TrainingCaution` — DailyPlan không tự đọc lại số đo.)
     // 0
     guard i.loaded else { return Result(action: .loading, reason: .none) }
@@ -328,13 +346,17 @@ public enum DailyPlan {
       if case .lighter(let signals) = caution {
         return Result(action: .start(s), reason: .lowRecovery(signals), alternatives: [.lighter] + reschedule)
       }
+      // Koa khuyên nhẹ thì kế hoạch có sẵn bản nhẹ (22/12): thêm lựa chọn, không đổi việc chính hay lý do.
+      // Bản nhẹ có nút riêng nên không chiếm chỗ của "Đổi thành ngày nghỉ".
+      let lighter: [Alternative] = i.sleptShort && !trained ? [.lighter] : []
+      let options = lighter + reschedule, limit = maxAlternatives + lighter.count
       if !trained, i.pauseEndedToday {
-        return Result(action: .start(s), reason: .freshStart(.pauseEnded, daysOff: i.daysOff), alternatives: reschedule)
+        return Result(action: .start(s), reason: .freshStart(.pauseEnded, daysOff: i.daysOff), alternatives: options, limit: limit)
       }
       if !trained, i.missedYesterday {
-        return Result(action: .start(s), reason: .missedOnce, alternatives: reschedule)
+        return Result(action: .start(s), reason: .missedOnce, alternatives: options, limit: limit)
       }
-      return Result(action: .start(s), reason: trained ? .anotherSession : .planned, alternatives: reschedule)
+      return Result(action: .start(s), reason: trained ? .anotherSession : .planned, alternatives: options, limit: limit)
     }
     // 4
     if trained {
@@ -356,6 +378,33 @@ public enum DailyPlan {
       return Result(action: .nextSession(date: n.date, session: n.session), reason: .nextOn(n.date), alternatives: [.logFree])
     }
     return Result(action: .logFree, reason: .none)
+  }
+
+  /// The one alternative worth a button of its own next to "Start", so the card agrees with what Koa just said:
+  /// "Move to tomorrow" in the last hour before bed, "Lighter version" when the user slept short or recovers poorly.
+  /// `nil` = nothing special, all alternatives stay in the menu.
+  ///
+  /// Koa nói "mình nghỉ sớm nhé" hay "nhẹ nhàng thôi" ngay trên nút tập thì nút ấy phải có bạn đồng ý bên cạnh (22/12).
+  /// - Parameters:
+  ///   - postponeTo: ngày dời được của buổi QUAY LẠI (kế hoạch không để "Dời" trong `alternatives`); `nil` = không
+  ///     dời được. Buổi bù thì không: buổi ấy vẫn nằm ở ngày cũ trong lịch, hôm nay không có gì để dời.
+  ///   - lighterOn: đã chọn bản nhẹ rồi thì thôi mời.
+  ///   - sleptShort: đêm qua ngủ ít: buổi quay lại cũng mời bản nhẹ.
+  public static func promoted(
+    _ r: Result, dayEnding: Bool, postponeTo: LocalDate? = nil, lighterOn: Bool = false, sleptShort: Bool = false
+  ) -> Alternative? {
+    var comeback = false
+    switch r.action {
+    case .start: break
+    case .comeback: comeback = true
+    default: return nil
+    }
+    if dayEnding {
+      for case .postpone(let day) in r.alternatives { return .postpone(to: day) }
+      if comeback, let postponeTo { return .postpone(to: postponeTo) }
+    }
+    if !comeback || sleptShort, r.alternatives.contains(.lighter), !lighterOn { return .lighter }
+    return nil
   }
 
   /// Buổi trong lịch chưa có buổi ghi khớp template, theo thứ tự lịch. Mỗi buổi

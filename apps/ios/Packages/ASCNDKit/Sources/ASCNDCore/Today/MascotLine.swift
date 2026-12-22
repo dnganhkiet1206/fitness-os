@@ -74,7 +74,15 @@ public enum MascotLine {
   }
 
   /// `mascotLine`.
-  public static func line(_ day: Day, order: [Thing] = defaultOrder, dueFrom: [Thing: Int] = [:]) -> Line {
+  ///
+  /// `skip`: things that are not a task today (a workout on a rest, sick or paused day, or one already under way).
+  /// They are never asked for; one that got done anyway still counts as a win.
+  ///
+  /// `skip` (22/12): ngày nghỉ, ốm, tạm nghỉ thì không hỏi buổi tập — trước đó widget báo "Tới giờ tập!" cạnh câu
+  /// "Hôm nay mình nghỉ cùng bạn".
+  public static func line(
+    _ day: Day, order: [Thing] = defaultOrder, dueFrom: [Thing: Int] = [:], skip: Set<Thing> = []
+  ) -> Line {
     let rank = order + defaultOrder.filter { !order.contains($0) }
     guard let sleep = day.sleepMin, let meals = day.meals, let water = day.waterPct, let workouts = day.workouts
     else { return .silent }
@@ -83,7 +91,7 @@ public enum MascotLine {
     ]
     let wins = rank.filter { done[$0] == true }
     let gaps = rank.filter { t in
-      done[t] != true && withinWindow(day.hour, from: dueFrom[t] ?? gapFrom[t] ?? 0, span: gapSpan[t] ?? nil)
+      done[t] != true && !skip.contains(t) && withinWindow(day.hour, from: dueFrom[t] ?? gapFrom[t] ?? 0, span: gapSpan[t] ?? nil)
     }
     guard let gap = gaps.first else { return wins.isEmpty ? .silent : .praise }
     guard let win = wins.first else { return .ask(gap) }
@@ -103,7 +111,7 @@ extension MascotLine {
   /// ối thì không khen — im lặng (bong bóng chỉ còn lời chào khi chưa làm gì). Hỏi việc kế tiếp
   /// luôn hợp với mọi nét.
   public static func coherent(_ line: Line, with emotion: KoaEmotion.Emotion) -> Line {
-    if case .praise = line, [.sad, .tired, .worry, .oops].contains(emotion) { return .silent }
+    if case .praise = line, [.sad, .tired, .worry, .oops, .drowsy].contains(emotion) { return .silent }
     return line
   }
 }

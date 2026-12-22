@@ -17,40 +17,55 @@ struct KoaWardrobeTests {
     return m
   }
 
-  /// Mọi món của tủ đồ vẫn có hình trong cảnh app — không món nào mất khi vẽ lại.
-  @Test func everyItemStillDraws() {
+  /// The app scene holds a drawing for every outfit on sale and for nothing else, so a retired item cannot appear.
+  ///
+  /// Cảnh app có hình đúng bằng số món đang bán (`LIVE` trong build.py = `MascotShop.onSale`).
+  @Test func theSceneDrawsExactlyWhatIsOnSale() {
+    let drawn = Set(Self.flagsUsed(KoaScene.wardrobePayload.nodes).keys.filter { $0.hasPrefix("it_") })
+    #expect(drawn == Set(MascotShop.onSale.filter { $0.kind == .outfit }.map { "it_\($0.key)" }))
+  }
+
+  /// Running and stretching are gone from the whole app (Kiệt 21/12/2026): no pose, no drawing, no animation.
+  @Test func runningAndStretchingAreGone() {
+    #expect(KoaFlags.Pose.allCases == [.idle, .turn34, .lifting, .relaxing])
     let used = Self.flagsUsed(KoaScene.wardrobePayload.nodes)
-    for (slot, ids) in KoaFlags.items {
-      for id in ids { #expect(used["it_\(slot.rawValue)_\(id)", default: 0] > 0, "\(slot) \(id)") }
-    }
+    #expect(used["poseRun"] == nil && used["poseStretch"] == nil && used["legsRun"] == nil)
+    let left = KoaScene.wardrobePayload.keyframes.keys.filter { $0.hasPrefix("koaRun") || $0.hasPrefix("koaStretch") }
+    #expect(left.isEmpty, "\(left)")
+    #expect(!KoaReaction.Scene.allCases.contains { $0.rawValue.lowercased().contains("stretch") })
   }
 
-  /// Kính nằm TRONG nhóm mặt (theo đầu nghiêng / quay), không còn ở ngoài như RN.
-  @Test func shadesFollowTheFace() {
-    func find(_ ns: [KoaScene.Node], _ inFace: Bool) -> Bool? {
-      for n in ns {
-        let face = inFace || n.id == "FACE"
-        if n.cond == "it_face_shades" { return face }
-        if let r = find(n.kids ?? [], face) { return r }
-      }
-      return nil
-    }
-    #expect(find(KoaScene.wardrobePayload.nodes, false) == true)
-    #expect(find(KoaScene.rnPayload.nodes, false) == false)
-  }
-
-  /// Tập tạ: hai tay đang cầm tạ — đồ cầm tay không vẽ.
-  @Test func handItemsHideWhileLifting() {
+  private static func drawing(_ worn: KoaFlags.Worn, _ pose: KoaFlags.Pose, build: Int = 0) -> String {
     var o = KoaRender.Options()
-    o.worn = [.hand: "bottle"]
-    o.flat = true  // màu gốc, để tìm được màu thân bình
-    o.pose = .lifting
-    #expect(KoaRender.flags(o)["handFree"]?.truthy == false)
-    let lifting = String(describing: KoaRender.figure(o))
-    o.pose = .idle
-    #expect(KoaRender.flags(o)["handFree"]?.truthy == true)
-    let idle = String(describing: KoaRender.figure(o))
-    #expect(idle.contains("#3FA9E5") && !lifting.contains("#3FA9E5"))
+    o.worn = worn
+    o.pose = pose
+    o.build = build
+    o.flat = true
+    return String(describing: KoaRender.figure(o))
+  }
+
+  /// Mỗi món đổi được hình ở mọi dáng mà nó nhìn thấy được. Áo không tay và áo có tay đều đủ ở dáng tập tạ, ngồi,
+  /// quay nghiêng: không dáng nào mặc áo mà tay trần đáng lẽ phải có tay áo.
+  @Test(arguments: KoaFlags.Pose.allCases) func everyItemShowsInEveryPose(_ pose: KoaFlags.Pose) {
+    let bare = Self.drawing([:], pose)
+    for it in MascotShop.onSale where it.kind == .outfit {
+      let slot = KoaFlags.Slot(rawValue: it.slot ?? "")!
+      #expect(Self.drawing([slot: it.koaId ?? ""], pose) != bare, "\(it.key) \(pose)")
+    }
+  }
+
+  /// Màu tay áo có mặt trên cánh tay ở mọi dáng (tay áo vẽ riêng cho từng dáng, dễ sót một dáng).
+  @Test(arguments: KoaFlags.Pose.allCases) func sleevesFollowTheArmsInEveryPose(_ pose: KoaFlags.Pose) {
+    func arms(_ ns: [KoaScene.Node], _ flag: String) -> Int { Self.flagsUsed(ns)[flag, default: 0] }
+    let group = [KoaFlags.Pose.idle: "armsIdle", .turn34: "armsIdle", .lifting: "poseLift", .relaxing: "poseRelax"][pose]!
+    func find(_ ns: [KoaScene.Node]) -> [KoaScene.Node] {
+      ns.flatMap { n in n.cond == group ? [n] : find(n.kids ?? []) }
+    }
+    let parts = find(KoaScene.wardrobePayload.nodes)
+    for item in ["it_top_tee", "it_top_hoodie", "it_top_halfzip", "it_top_tet", "it_hand_wrap"] {
+      #expect(arms(parts, item) >= 1, "\(item) \(pose)")
+    }
+    for item in ["it_top_tank", "it_top_jersey"] { #expect(arms(parts, item) == 0, "\(item) has no sleeves") }
   }
 
   /// Bật `rn` thì đọc đúng cảnh RN; mặc định là cảnh app.

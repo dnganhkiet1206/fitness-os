@@ -241,7 +241,7 @@ public enum MascotShop {
       itemKeys: ["head_witch", "top_ghost"], rewardCoins: 120, rewardXp: 60),
   ]
 
-  private static let byKey = Dictionary(uniqueKeysWithValues: (items + decor).map { ($0.key, $0) })
+  private static let byKey = Dictionary(uniqueKeysWithValues: (items.map { named($0) } + gear + decor).map { ($0.key, $0) })
 
   public static func item(_ key: String) -> Item? { byKey[key] }
 
@@ -254,7 +254,7 @@ public enum MascotShop {
     case .stage: return items.filter { $0.kind == .stage && $0.key != key }.map(\.key)
     case .outfit:
       guard let slot = it.slot else { return [] }
-      return items.filter { $0.kind == .outfit && $0.slot == slot && $0.key != key }.map(\.key)
+      return (items + gear).filter { $0.kind == .outfit && $0.slot == slot && $0.key != key }.map(\.key)
     case .decor: return decor.filter { $0.slot == it.slot && $0.key != key }.map(\.key)
     case .consumable: return []
     }
@@ -438,7 +438,7 @@ public final class MascotShopBook {
 
   /// Bộ sưu tập đủ món mà chưa nhận — số trên huy hiệu.
   public var setsReady: Int {
-    MascotShop.collections.filter { MascotShop.progress($0, owned: owned).complete && !isClaimed($0) }.count
+    MascotShop.liveCollections.filter { MascotShop.progress($0, owned: owned).complete && !isClaimed($0) }.count
   }
 
   /// Sổ xu + tủ đồ song song. Lần đầu hỏng → lỗi; đọc lại hỏng giữ số cũ.
@@ -554,30 +554,109 @@ public final class MascotShopBook {
   }
 }
 
-// MARK: - Retired items (21/12/2026)
+// MARK: - What the app sells (21/12/2026)
 
 extension MascotShop {
-  /// Outfits taken out of the shop on 21/12/2026: hand items Koa never uses (the dumbbell duplicates the
-  /// weights Koa already lifts, the towel and rope are only held) and items that break the mascot (mask hides
-  /// the mouth, VR hides the eyes, the ghost cloak covers the whole body; heart glasses and witch hat read cheap).
-  /// They stay in `items` (the RN golden) and in the server price table, but are not sold, not shown and not
-  /// drawn even if an old inventory still has them equipped.
+  /// Outfits taken out of the shop on 21/12/2026. The shop sells training gear only (Kiệt): no costumes, no game loot,
+  /// no street wear, nothing that hides Koa's face or body, and nothing held in the hand, because Koa's hands move and
+  /// a held item cannot follow them believably. They stay in `items` (the RN golden) and in the server price table,
+  /// but are not sold, not shown and have no drawing in the app scene, even if an old inventory still wears them.
   ///
-  /// Món rút khỏi cửa hàng (Kiệt 21/12: "giữ những thứ thực sự dùng được… làm hỏng nhân vật thì bỏ").
+  /// Món rút khỏi cửa hàng (Kiệt 21/12: "bỏ mấy món nào không thuộc fitness", "bỏ đồ cầm tay nhé, không hợp lý nếu tay
+  /// Koa di chuyển").
   public static let retired: Set<String> = [
-    "hand_dumbbell", "hand_towel", "hand_rope", "face_mask", "face_vr", "face_heart", "head_witch", "top_ghost",
+    "hand_bottle", "hand_dumbbell", "hand_towel", "hand_rope", "hand_trophy", "face_mask", "face_vr", "face_heart",
+    "face_goggles", "face_shades", "head_witch", "head_santa", "head_khanxep", "top_ghost", "top_xmas", "top_aodai",
+    "bottom_camo", "back_cape", "back_dragonwing", "back_backpack", "shoes_glow", "shoes_wing",
   ]
 
-  /// Outfits and stages still on sale (`items` minus `retired`).
-  public static var onSale: [Item] { items.filter { !retired.contains($0.key) } }
-
-  /// Collections as the app shows them: retired items leave their set, and a set left with fewer than two
-  /// items is dropped (Halloween). Claim keys (`set:<id>`) are unchanged.
-  public static var liveCollections: [Collection] {
-    collections.compactMap { c in
-      let keys = c.itemKeys.filter { !retired.contains($0) }
-      guard keys.count >= 2 else { return nil }
-      return Collection(id: c.id, name: c.name, itemKeys: keys, rewardCoins: c.rewardCoins, rewardXp: c.rewardXp)
-    }
+  private static func g(
+    _ slot: String, _ id: String, _ rarity: Rarity, _ price: Int, _ vi: String, _ en: String, _ es: String,
+    season: Bool = false
+  ) -> Item {
+    let category: Category = slot == "head" ? .head : slot == "back" || slot == "hand" ? .gear : .body
+    return o(slot, id, category, rarity, price, vi, en, es, special: season)
   }
+
+  /// Training gear drawn for this app only (premium wardrobe, mock approved 21/12/2026). Outside `items` because RN
+  /// never had it. Prices match `shop_prices` (migration `koa_premium_wardrobe`); `native/tools/economy-authority.mjs`
+  /// reads this block, so keep one `g("slot", "id", .rarity, price, …)` per line.
+  ///
+  /// Đồ tập vẽ riêng cho app. Đồ Tết vẫn là đồ tập (băng trán, áo thun, quần tập, giày tập), chỉ đổi màu và hoạ tiết.
+  public static let gear: [Item] = [
+    g("head", "runcap", .rare, 150, "Nón chạy bộ", "Running Cap", "Gorra de running"),
+    g("head", "tet", .rare, 150, "Băng trán hoa mai", "Apricot Blossom Headband", "Cinta flor de albaricoque", season: true),
+    g("top", "halfzip", .rare, 180, "Áo giữ nhiệt cổ khoá", "Half-Zip Thermal", "Térmica con cremallera"),
+    g("top", "tet", .rare, 200, "Áo tập Tết", "Tet Training Tee", "Camiseta Tet", season: true),
+    g("bottom", "squat", .rare, 160, "Quần squat", "Squat Shorts", "Short de sentadilla"),
+    g("bottom", "split", .common, 120, "Quần chạy xẻ hông", "Split Running Shorts", "Short de running"),
+    g("bottom", "tet", .rare, 160, "Quần tập Tết", "Tet Training Shorts", "Short Tet", season: true),
+    g("shoes", "lifter", .epic, 350, "Giày cử tạ", "Lifting Shoes", "Zapatillas de halterofilia"),
+    g("shoes", "slide", .common, 120, "Dép phục hồi", "Recovery Slides", "Chanclas de recuperación"),
+    g("shoes", "trail", .rare, 250, "Giày chạy địa hình", "Trail Shoes", "Zapatillas de trail"),
+    g("shoes", "tet", .rare, 220, "Giày tập Tết", "Tet Trainers", "Zapatillas Tet", season: true),
+    g("hand", "wrap", .common, 90, "Băng cổ tay", "Wrist Wraps", "Muñequeras"),
+  ]
+
+  /// Names of older items that were redrawn as a specific piece of training gear. Keys and prices are unchanged.
+  ///
+  /// Tên theo hình mới của món cũ (khoá và giá giữ nguyên).
+  static let renamed: [String: Text3] = [
+    "head_band": Text3(vi: "Băng thấm mồ hôi", en: "Sweatband", es: "Cinta para el sudor"),
+    "head_cap": Text3(vi: "Nón đội ngược", en: "Backwards Snapback", es: "Gorra hacia atrás"),
+    "head_beanie": Text3(vi: "Nón len tập", en: "Training Beanie", es: "Gorro de entrenamiento"),
+    "top_tank": Text3(vi: "Áo ba lỗ stringer", en: "Stringer Tank", es: "Camiseta stringer"),
+    "top_tee": Text3(vi: "Áo thun tập", en: "Training Tee", es: "Camiseta de entrenamiento"),
+    "top_hoodie": Text3(vi: "Hoodie dày", en: "Heavyweight Hoodie", es: "Sudadera gruesa"),
+    "top_jersey": Text3(vi: "Áo singlet chạy bộ", en: "Running Singlet", es: "Singlet de running"),
+    "bottom_short": Text3(vi: "Quần short tập", en: "Training Shorts", es: "Short de entrenamiento"),
+    "bottom_jogger": Text3(vi: "Quần jogger bo gấu", en: "Cuffed Joggers", es: "Jogger con puño"),
+    "bottom_legging": Text3(vi: "Quần bó giữ nhiệt", en: "Thermal Tights", es: "Mallas térmicas"),
+    "shoes_sneaker": Text3(vi: "Giày tập đế phẳng", en: "Flat Trainers", es: "Zapatillas planas"),
+    "shoes_runner": Text3(vi: "Giày đua đường dài", en: "Racing Shoes", es: "Zapatillas de competición"),
+    "back_hydro": Text3(vi: "Áo khoác nước", en: "Hydration Vest", es: "Chaleco de hidratación"),
+  ]
+
+  /// Outfits and stages on sale: the RN items still sold (with their new names) and the app's own gear.
+  public static let onSale: [Item] = items.filter { !retired.contains($0.key) }.map { named($0) } + gear
+
+  static func named(_ it: Item) -> Item {
+    guard let name = renamed[it.key] else { return it }
+    return Item(
+      key: it.key, kind: it.kind, slot: it.slot, koaId: it.koaId, category: it.category, special: it.special,
+      rarity: it.rarity, price: it.price, collection: it.collection, unlockLevel: it.unlockLevel, name: name)
+  }
+
+  /// Slots that still have something on sale, in the order of the figure; the wardrobe hides the others.
+  ///
+  /// Ô còn đồ bán (ô "Mặt" trống sau khi rút kính thì không hiện nữa).
+  public static let liveSlots: [KoaFlags.Slot] = KoaFlags.Slot.allCases.filter { s in
+    onSale.contains { $0.slot == s.rawValue }
+  }
+
+  /// The six sets of the premium wardrobe. `gym`, `runner` and `tet` keep their old claim keys and rewards
+  /// (`reward_prices`); `base`, `recover` and `winter` come with migration `koa_premium_wardrobe`.
+  ///
+  /// Sáu bộ (mock Kiệt duyệt 21/12). Mỗi món thuộc đúng một bộ, vẫn phối chéo được.
+  public static let liveCollections: [Collection] = [
+    Collection(
+      id: "base", name: Text3(vi: "Bộ Nền tảng", en: "Foundation Set", es: "Conjunto Base"),
+      itemKeys: ["head_cap", "top_tee", "bottom_short", "shoes_sneaker"], rewardCoins: 80, rewardXp: 40),
+    Collection(
+      id: "gym", name: Text3(vi: "Bộ Sức mạnh", en: "Strength Set", es: "Conjunto Fuerza"),
+      itemKeys: ["head_band", "top_tank", "hand_wrap", "bottom_squat", "shoes_lifter"], rewardCoins: 120, rewardXp: 60),
+    Collection(
+      id: "runner", name: Text3(vi: "Bộ Đường chạy", en: "Road Set", es: "Conjunto Asfalto"),
+      itemKeys: ["head_runcap", "top_jersey", "bottom_split", "shoes_runner", "back_hydro"], rewardCoins: 180,
+      rewardXp: 90),
+    Collection(
+      id: "recover", name: Text3(vi: "Bộ Hồi phục", en: "Recovery Set", es: "Conjunto Recuperación"),
+      itemKeys: ["head_phones", "top_hoodie", "bottom_jogger", "shoes_slide"], rewardCoins: 120, rewardXp: 60),
+    Collection(
+      id: "winter", name: Text3(vi: "Bộ Mùa đông", en: "Winter Set", es: "Conjunto Invierno"),
+      itemKeys: ["head_beanie", "top_halfzip", "bottom_legging", "shoes_trail"], rewardCoins: 120, rewardXp: 60),
+    Collection(
+      id: "tet", name: Text3(vi: "Bộ Tết", en: "Tet Set", es: "Conjunto Tet"),
+      itemKeys: ["head_tet", "top_tet", "bottom_tet", "shoes_tet"], rewardCoins: 120, rewardXp: 60),
+  ]
 }

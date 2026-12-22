@@ -37,8 +37,22 @@ public enum KoaCompanion {
     public var mood: KoaMood.Reason
     /// Có mốc hành trình chưa nhắc (`KoaMomentFeed`).
     public var milestone = false
+    /// The new milestone IS the record of today's session: one story, told once (as either topic).
+    ///
+    /// Mốc mới chính là kỷ lục hôm nay: một chuyện, chỉ kể một lần (22/12: trước kể hai lần trong 30 giây).
+    public var milestoneIsRecord = false
     /// Mức bụi của phòng (0 = sạch): Koa nhờ người dùng giúp dọn (Kiệt 04/11).
     public var dust = 0
+    /// What the plan says, whatever face Koa wears now (at bedtime or on a birthday the face no longer tells):
+    /// recover today, and because of illness or a pause.
+    ///
+    /// Kế hoạch bảo nghỉ hôm nay; nghỉ vì ốm hay tạm nghỉ.
+    public var planRests = false
+    public var unwell = false
+    /// Only a walk today, no session. Hôm nay mới đi bộ.
+    public var walkedToday = false
+    /// Full days the user had not opened the app before today (`KoaVisits`); 0 = was here recently.
+    public var awayDays = 0
 
     public init(
       day: String, trainedToday: Bool = false, recordToday: Bool = false, restDay: Bool = false,
@@ -55,10 +69,12 @@ public enum KoaCompanion {
 
     /// Đọc từ Gains, cùng nguồn với thẻ hạng và trạng thái "pump".
     public init(gains: KoaGains.State, today: LocalDate, mood: KoaMood.Reason) {
-      let trained = gains.lastSession == today
+      // State dựng tay / cũ không tách được đi bộ (`strengthHistoryKnown` tắt) thì dùng `lastSession` như trước.
+      let trained = (gains.strengthHistoryKnown ? gains.lastActiveSession : gains.lastSession) == today
       self.init(
         day: today.description, trainedToday: trained, recordToday: trained && gains.lastRecord,
         restDay: gains.restToday, comebackKey: KoaSchedule.comebackKey(gains), rank: gains.rank, mood: mood)
+      walkedToday = !trained && gains.lastSession == today
     }
   }
 
@@ -175,14 +191,43 @@ public enum KoaCompanion {
     switch f.mood {
     case .night: e = 0.25
     case .shortSleep: e = 0.35
-    case .recovery: e = 0.4
+    case .recovery, .ill, .paused: e = 0.4
     case .unread, .calm: e = 0.6
-    case .welcomeBack: e = 0.7
-    case .fed: e = 0.65
+    case .welcomeBack, .doneEarlier, .midSession: e = 0.7
+    case .fed, .walked: e = 0.65
     case .trained: e = 0.75
-    case .birthday: e = 0.8
+    case .windDown: e = 0.35
+    case .waiting, .pump, .birthday: e = 0.8
     case .rested, .allDone: e = 0.9
     }
     return f.restDay ? min(e, 0.55) : e
   }
+}
+
+/// When the user last opened the app, to know a real absence.
+///
+/// "Bạn về rồi! Mình nhớ bạn" trước đây nói với cả người mở app hằng ngày mà chỉ chưa tập (22/12). Từ nay chỉ khi
+/// thật sự vắng app từ `awayDays` ngày; tính theo ngày trên máy, từng tài khoản.
+public struct KoaVisits: Sendable, Hashable, Codable {
+  /// Days without opening the app before Koa says he missed the user.
+  public static let awayDays = 3
+
+  public var lastOpen: LocalDate?
+  /// The day of the last return after an absence, and how long the absence was.
+  public var returnedOn: LocalDate?
+  public var gap = 0
+
+  public init() {}
+
+  /// The app came to the foreground on `day`. The first ever opening is not a return.
+  public mutating func opened(on day: LocalDate) {
+    if let last = lastOpen, day > last {
+      let n = day.daysSinceEpoch - last.daysSinceEpoch
+      if n >= Self.awayDays { (returnedOn, gap) = (day, n) }
+    }
+    lastOpen = max(lastOpen ?? day, day)
+  }
+
+  /// How many days the user was away, on the day they came back; 0 on any other day.
+  public func away(on day: LocalDate) -> Int { returnedOn == day ? gap : 0 }
 }

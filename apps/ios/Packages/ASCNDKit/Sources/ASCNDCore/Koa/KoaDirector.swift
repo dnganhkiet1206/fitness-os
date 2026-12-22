@@ -341,7 +341,9 @@ public enum KoaDirector {
         let e = ctx.affect
         return Behavior(
           kind: .explore, why: "tò mò về \(a.name)", target: a.stand, anchor: a, gaze: .point(x: a.look.x, y: a.look.y),
-          expression: a.action == .inspect ? .surprised : nil, gesture: a.action == .inspect ? .curious : nil,
+          // ngắm đồ vật bằng mắt và đầu, mặt giữ thường ngày. Trước Koa tròn mắt há miệng trước cái kệ mà không nói
+          // gì — trông như gặp chuyện (Kiệt 21/12)
+          expression: nil, gesture: nil,
           style: e.energy < 0.5 || e.calm ? .relaxed : e.pride > 0.5 ? .purposeful : .curious,
           action: .object(a.action), duration: rng.range(2.5, 4.5), next: [.home])
       case .home:
@@ -350,7 +352,7 @@ public enum KoaDirector {
         return Behavior(
           kind: .home, why: ctx.settle ? "tới giờ ngồi, về bục" : "về chỗ nghỉ", target: t, anchor: nil, gaze: .ahead,
           // đi về ngủ: lim dim, không nhắm mắt mà đi
-          expression: ctx.settle ? .happytired : nil, gesture: nil, style: .relaxed, action: .none, duration: rng.range(1, 2), next: [.rest])
+          expression: ctx.settle && ctx.bedtime ? .sleepy : nil, gesture: nil, style: .relaxed, action: .none, duration: rng.range(1, 2), next: [.rest])
       case .rest:
         // đứng cạnh cửa sổ thì nhìn ra ngoài; vừa được chạm thì nhìn người xem
         let window = KoaRoomMap.anchor("window")
@@ -660,8 +662,6 @@ public enum KoaDirector {
         case .inspect:
           // ngắm từng tầng kệ, nghiêng đầu, rồi ngoái nhìn người xem
           if at(0.1) {
-            gesture = .curious
-            gestureWant = 0.7
             gaze.look(.point(x: lx, y: ly - 30), from: koa, turn: turn)
           }
           if at(1.0) { gaze.look(.point(x: lx + 20, y: ly + 28), from: koa, turn: turn) }
@@ -678,7 +678,7 @@ public enum KoaDirector {
           if at(1.4) { expression = .happy }
           if at(2.0) { gaze.glance(at: .user, koa: koa, turn: turn, for: 0.6) }
         case .read:
-          if at(1.2) { expression = .confident }
+          if at(1.2) { expression = .happy }
         }
       }
     }

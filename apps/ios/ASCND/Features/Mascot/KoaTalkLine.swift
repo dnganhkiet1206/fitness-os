@@ -4,22 +4,40 @@ import SwiftUI
 
 /// Câu chữ của `KoaTalk`: ngắn, có số thật khi có. Thiếu số thì trả `nil`, Koa thà im còn hơn đoán.
 enum KoaTalkLine {
-  static func text(_ b: KoaTalk.Beat, signals: DailySignals?, profile: Profile?) -> String? {
+  static func text(
+    _ b: KoaTalk.Beat, signals: DailySignals?, part: KoaTalk.DayPart, questDay: QuestDay = .unscheduled
+  ) -> String? {
     let v = b.variant
     switch b.topic {
-    case .greet: return v == 0 ? String(localized: "koa.talk.greet.0") : String(localized: "koa.talk.greet.1")
+    case .greet:
+      switch part {
+      case .morning: return String(localized: "koa.talk.greet.morning")
+      case .evening: return v == 0 ? String(localized: "koa.talk.greet.evening") : String(localized: "koa.talk.greet.1")
+      case .day: return v == 0 ? String(localized: "koa.talk.greet.0") : String(localized: "koa.talk.greet.1")
+      }
     case .trained: return v == 0 ? String(localized: "koa.talk.trained.0") : String(localized: "koa.talk.trained.1")
     case .record: return v == 0 ? String(localized: "koa.talk.record.0") : String(localized: "koa.talk.record.1")
     case .comeback: return v == 0 ? String(localized: "koa.talk.comeback.0") : String(localized: "koa.talk.comeback.1")
     case .restDay: return v == 0 ? String(localized: "koa.talk.restDay.0") : String(localized: "koa.talk.restDay.1")
+    case .ill: return v == 0 ? String(localized: "koa.talk.ill.0") : String(localized: "koa.talk.ill.1")
+    case .paused: return v == 0 ? String(localized: "koa.talk.paused.0") : String(localized: "koa.talk.paused.1")
+    case .walked: return v == 0 ? String(localized: "koa.talk.walked.0") : String(localized: "koa.talk.walked.1")
+    case .midSession: return v == 0 ? String(localized: "koa.talk.midSession.0") : String(localized: "koa.talk.midSession.1")
+    case .missedYou: return v == 0 ? String(localized: "koa.talk.missedYou.0") : String(localized: "koa.talk.missedYou.1")
+    case .allDone where questDay == .rest: return String(localized: "koa.talk.allDone.rest")
     case .allDone: return v == 0 ? String(localized: "koa.talk.allDone.0") : String(localized: "koa.talk.allDone.1")
     case .fed: return v == 0 ? String(localized: "koa.talk.fed.0") : String(localized: "koa.talk.fed.1")
+    // tối rồi thì không hỏi "hôm nay mình làm gì đây"
+    case .calm where part == .evening: return String(localized: "koa.talk.calm.evening")
     case .calm: return v == 0 ? String(localized: "koa.talk.calm.0") : String(localized: "koa.talk.calm.1")
     case .nudge: return String(localized: "koa.talk.nudge")
     case .birthday: return String(localized: "koa.talk.birthday")
     case .rested, .shortSleep:
       guard let slept = KoaLineNumbers.slept(signals) else { return nil }
-      return b.topic == .rested ? String(localized: "koa.talk.rested \(slept)") : String(localized: "koa.talk.shortSleep \(slept)")
+      if b.topic == .rested { return v == 0 ? String(localized: "koa.talk.rested \(slept)") : String(localized: "koa.talk.rested.1 \(slept)") }
+      return v == 0 ? String(localized: "koa.talk.shortSleep \(slept)") : String(localized: "koa.talk.shortSleep.1 \(slept)")
+    case .waiting: return v == 0 ? String(localized: "koa.talk.waiting.0") : String(localized: "koa.talk.waiting.1")
+    case .windDown: return v == 0 ? String(localized: "koa.talk.windDown.0") : String(localized: "koa.talk.windDown.1")
     // Retired 04/12/2026 (D9 / E2): never picked; no copy about calories or "not eaten yet".
     case .overate, .emptyLate: return nil
     // câu của mốc / của kệ cúp do phòng dựng từ số thật (`MascotRoomView.talkLine`)

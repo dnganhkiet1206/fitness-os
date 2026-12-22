@@ -12,7 +12,17 @@ public enum KoaEmotion {
     /// Mặt tập gym (05/11, Kiệt: "khi ghi set / xong bài"): nghỉ thở dốc sau một set, hét chiến thắng khi
     /// phá kỷ lục / tiến bộ, tập trung chờ set sau, tự hào khi xong buổi.
     case breather, victory, ready, pumped
+    /// `recover`: a rest day, Koa rests with the user. `drowsy`: the hour before the user's bedtime.
+    ///
+    /// Theo nhịp ngày (21/12): nghỉ cùng người dùng, và buồn ngủ dần trong giờ cuối trước giờ ngủ.
+    case recover, drowsy
   }
+
+  /// Emotions kept only because RN data names them; the app never picks them (tested).
+  ///
+  /// Không bao giờ dùng: lo / ối (không trách người dùng), áo ấm theo tháng (Sài Gòn tháng 12 vẫn nóng — Koa mặc
+  /// áo mà không ai hiểu vì sao; 21/12).
+  public static let retired: Set<Emotion> = [.worry, .oops, .coat]
 
   /// `DEV_EMOTIONS`: các cảm xúc thanh DEV của phòng linh vật cho ép, đúng thứ tự.
   /// Đã bỏ `wave` và `run` của RN (19/10, Kiệt): `turn34` không vẫy tay và
@@ -22,7 +32,8 @@ public enum KoaEmotion {
   public struct State: Sendable, Hashable {
     public let expression: KoaFlags.Expression
     public let pose: KoaFlags.Pose
-    /// Đồ mặc kèm cảm xúc (mũ len khi đã ngủ đủ, mũ Noel), chồng lên đồ đang mặc.
+    /// Đồ mặc kèm cảm xúc. Từ 21/12 mọi cảm xúc để trống: Koa chỉ mặc đồ người dùng chọn, không tự đội mũ
+    /// len (ngủ đủ), mũ Noel (sinh nhật) hay khoác áo mà không ai hiểu vì sao.
     public let outfit: KoaFlags.Worn
 
     init(_ expression: KoaFlags.Expression, _ pose: KoaFlags.Pose, _ outfit: KoaFlags.Worn = [:]) {
@@ -42,19 +53,22 @@ public enum KoaEmotion {
     .tired: State(.meditate, .relaxing),
     .sleep: State(.meditate, .relaxing),
     .celebrate: State(.delighted, .idle),
-    // đợi buổi tập theo lịch → cầm tạ khởi động. Cầm tạ thì mặt GỒNG SỨC như bản thiết kế
-    // (`KoaSheetView.poseFace[.lifting]`); mặt vui thường trên tư thế tạ đọc ra "không có biểu cảm" (20/10).
-    .curl: State(.strain, .lifting),
+    // đợi buổi tập theo lịch → cầm tạ khởi động, cười tươi (21/12; trong phòng `KoaTalk.Rest` cho mặt lắng về mỉm
+    // nhẹ). Trước là gồng sức: mày chau, nghiến răng, giữ hàng giờ — đọc ra Koa đang bực với người dùng.
+    .curl: State(.grin, .lifting),
     // nhắc nhẹ, không van nài cũng không làm người dùng thấy có lỗi (31/10)
     .worry: State(.surprised, .idle),
     // mí nửa khép của `.confident` đọc ra "chán", không phải tự hào
     .proud: State(.grin, .idle),
     // ăn quá: no căng, không phải giật mình trách móc
     .oops: State(.happytired, .idle),
-    .rested: State(.happytired, .idle, [.head: "beanie"]),
-    .hat: State(.happy, .idle, [.head: "santa"]),
-    // sáng sớm mùa lạnh: khoác áo hoodie (KOA-T29, Kiệt 21/11)
-    .coat: State(.happy, .idle, [.top: "hoodie"]),
+    // ngủ đủ → cười tươi (21/12; trước: mặt no căng dính vụn thức ăn + mũ len)
+    .rested: State(.grin, .idle),
+    // sinh nhật → mắt sao (21/12; trước: mũ Noel)
+    .hat: State(.delighted, .idle),
+    .coat: State(.happy, .idle),
+    .recover: State(.content, .idle),
+    .drowsy: State(.sleepy, .idle),
     // vừa ghi set: ngồi xuống thở dốc (thay mặt thiền khép mắt — đọc ra "ngủ" giữa buổi tập)
     .breather: State(.gymPant, .relaxing),
     .victory: State(.roar, .idle),
@@ -89,26 +103,13 @@ public enum KoaEmotion {
 // MARK: - What Koa actually wears in the app (21/12/2026)
 
 extension KoaEmotion {
-  /// Moments in which Koa uses a hand item: the water bottle while catching breath after a set, the trophy
-  /// when celebrating a record or a finished session. Outside these moments the hand stays empty — an item
-  /// Koa only holds without using reads as clutter (Kiệt 21/12).
+  /// `worn(_:)` for the app: drops retired items (an old inventory may still wear them). Asleep, Koa keeps only the
+  /// clothes one sleeps in (top and bottom); `awake` keeps the full outfit while Koa is still walking to bed.
+  /// There is no hand-held item any more: the `hand` slot holds wrist wraps, worn on the arm like a sleeve.
   ///
-  /// Đồ cầm tay chỉ hiện khi Koa dùng tới: bình nước lúc thở dốc sau set, cúp lúc ăn mừng.
-  public static let handMoments: [String: Set<Emotion>] = [
-    "bottle": [.breather],
-    "trophy": [.victory, .celebrate, .proud],
-  ]
-
-  /// `worn(_:)` for the app: drops retired items, then keeps the hand item only in its moment. `dress` (the
-  /// wardrobe preview) always shows the hand item so it can be tried on; `gesture` hides it, because the item
-  /// stays at the hip while a gesture raises the arm.
-  public static func worn(
-    _ equipped: some Sequence<String>, emotion: Emotion, dress: Bool = false, gesture: Bool = false
-  ) -> KoaFlags.Worn {
-    var w = worn(equipped.filter { !MascotShop.retired.contains($0) })
-    if let hand = w[.hand], !dress, gesture || !(handMoments[hand]?.contains(emotion) ?? false) {
-      w[.hand] = nil
-    }
-    return w
+  /// Đi ngủ thì cởi mũ, tai nghe, giày, áo khoác nước, băng cổ tay.
+  public static func worn(_ equipped: some Sequence<String>, emotion: Emotion, awake: Bool = false) -> KoaFlags.Worn {
+    let w = worn(equipped.filter { !MascotShop.retired.contains($0) })
+    return emotion == .sleep && !awake ? w.filter { $0.key == .top || $0.key == .bottom } : w
   }
 }

@@ -42,6 +42,8 @@ final class KoaDirectorDriver {
   @ObservationIgnored private var talkStart = 0.0
   @ObservationIgnored private var talkPlan: KoaTalk.Schedule?
   @ObservationIgnored private var talkGreeting = false
+  /// Chưa nói câu nào trong lần ghé này: mặt khác thường thì câu đầu giải thích nó (21/12).
+  @ObservationIgnored private var talkOpening = false
   @ObservationIgnored private var talkLog = KoaTalk.Log(day: "")
   /// Đã tới chỗ đi ngủ. Tách khỏi `settled`: Koa đứng ở bục cũng là `settled`, nhưng phải đi tới đã.
   private(set) var inBed = false
@@ -90,6 +92,11 @@ final class KoaDirectorDriver {
       director.recall(visited: memory.visited)
     }
     memory.observe(f)
+    // Mặt đổi sang một nét khác thường ngay lúc người xem đang ở phòng (tới giờ tập, buồn ngủ, xong hết việc):
+    // nói lý do sớm, không để Koa đổi mặt mà im (Kiệt 21/12).
+    if let old = facts, let why = KoaTalk.explains(f), why != KoaTalk.explains(old), !talkLog.today(f.day).said.contains(why) {
+      talkPlan?.hurry(at: Date.timeIntervalSinceReferenceDate)
+    }
     facts = f
     feel(now)
   }
@@ -264,6 +271,7 @@ final class KoaDirectorDriver {
     let now = Date.timeIntervalSinceReferenceDate
     talkPlan = KoaTalk.Schedule(openedAt: now)
     talkGreeting = greeting
+    talkOpening = true
     let saved = UserDefaults.standard.data(forKey: Self.talkKey(userId))
       .flatMap { try? JSONDecoder().decode(KoaTalk.Log.self, from: $0) }
     talkLog = (saved ?? KoaTalk.Log(day: day, userId: userId)).today(day)
@@ -366,10 +374,11 @@ final class KoaDirectorDriver {
         return
       }
     }
-    if let plan = talkPlan, plan.due(at: now), !f.moving, !context.settle, !context.bedtime, let facts {
+    // Đã ngồi xuống / cầm tạ rồi thì nói được (21/12; trước cả hai dáng ấy bị cấm nói nên Koa mệt hay đợi tập mà im)
+    if let plan = talkPlan, plan.due(at: now), !f.moving, f.settled || !context.settle, !context.bedtime, let facts {
       nextLine(plan, facts: facts, at: now)
     }
-    let face = rest.step(dt, raw: f.expression, day: dayFace) { Double.random(in: 14...24) }
+    let face = rest.step(dt, raw: f.expression, day: dayFace)
     f.expression = face
     if rest.blinkDue { director.blink() }
   }
@@ -379,16 +388,16 @@ final class KoaDirectorDriver {
     talkLog = talkLog.today(facts.day)
     // KOA-T50: dựng câu TRƯỚC khi ghi "đã nói". Chủ đề thiếu số liệu (câu `nil`) không bị đốt cả ngày — thử
     // chủ đề khác; không còn chủ đề nào nói được thì im lượt này.
-    var tried = talkLog
+    var tried: Set<KoaTalk.Topic> = []
     var found: (KoaTalk.Topic, KoaTalk.Beat)?
     for _ in 0..<8 {
-      guard let topic = KoaTalk.pick(facts, log: tried, greeting: talkGreeting) else { break }
+      guard let topic = KoaTalk.pick(facts, log: talkLog, greeting: talkGreeting, opening: talkOpening, skip: tried) else { break }
       let probe = KoaTalk.Beat(topic: topic, variant: Int.random(in: 0..<KoaTalk.variants(topic)))
       if let line = lineOf?(probe) {
         found = (topic, KoaTalk.Beat(topic: topic, variant: probe.variant, line: line))
         break
       }
-      tried.said.append(topic)
+      tried.insert(topic)
     }
     guard let (topic, beat) = found else {
       plan.spoke(at: now, seconds: 0)
@@ -396,7 +405,8 @@ final class KoaDirectorDriver {
       return
     }
     talkGreeting = false
-    talkLog.said.append(topic)
+    talkOpening = false
+    talkLog.note(topic, milestoneIsRecord: facts.milestoneIsRecord)
     if !talkLog.userId.isEmpty, let data = try? JSONEncoder().encode(talkLog) {
       UserDefaults.standard.set(data, forKey: Self.talkKey(talkLog.userId))
     }
@@ -414,7 +424,7 @@ final class KoaDirectorDriver {
       if now - talkStart >= beat.seconds { speech = nil }
       return
     }
-    if let plan = talkPlan, plan.due(at: now), !context.settle, !context.bedtime, let facts {
+    if let plan = talkPlan, plan.due(at: now), !context.bedtime, let facts {
       nextLine(plan, facts: facts, at: now)
     }
   }

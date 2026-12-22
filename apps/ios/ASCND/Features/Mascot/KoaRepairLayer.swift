@@ -388,7 +388,7 @@ struct KoaRepairLayer: View {
   }
 
   /// Góc phòng tối / ấm theo đèn, bảng tối + nứt (đúng hình lúc hỏng), viền bừng sáng, tia lửa chỗ búa chạm,
-  /// lấp lánh, vệt gió khi Koa chạy vụt đi.
+  /// lấp lánh.
   static func drawNeon(_ c: inout GraphicsContext, _ n: KoaRepairScene.NeonState) {
     let N = KoaRepairScene.Neon.self
     let room = Path(CGRect(x: -40, y: -400, width: 470, height: 1400))
@@ -424,16 +424,6 @@ struct KoaRepairLayer: View {
       for (i, p) in [(200.0, 520.0, 46.0), (1080, 620, 40), (250, 1500, 34), (1100, 1300, 34), (640, 1150, 30), (900, 900, 32)].enumerated() {
         let u = KoaRepairScene.seg(tw, Double(i) * 0.07, Double(i) * 0.07 + 1.6)
         if u > 0, u < 1 { drawSpark(&c, at: r(p.0, p.1), r: len(p.2) * sin(.pi * u)) }
-      }
-    }
-    if let u = n.whoosh, u < 1 {
-      let st = KoaRepairScene.stagePx
-      for k in 0..<3 {
-        let a = r(st.x + 120 + 200 * u, st.feet - 400 + 120 * Double(k))
-        var line = Path()
-        line.move(to: a)
-        line.addLine(to: CGPoint(x: a.x - len(260 * (1 - u)), y: a.y))
-        c.stroke(line, with: .color(.white.opacity(0.9 * (1 - u))), style: StrokeStyle(lineWidth: len(12), lineCap: .round))
       }
     }
   }

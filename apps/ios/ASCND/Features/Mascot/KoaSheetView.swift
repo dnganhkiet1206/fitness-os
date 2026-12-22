@@ -14,12 +14,12 @@ import SwiftUI
 struct KoaSheetView: View {
   /// Biểu cảm vẽ cùng từng tư thế ở mục 4 của bản thiết kế (`POSE_FACE`).
   static let poseFace: [KoaFlags.Pose: KoaFlags.Expression] = [
-    .idle: .happy, .turn34: .happy, .running: .happytired, .lifting: .strain, .stretching: .happy,
+    .idle: .happy, .turn34: .happy, .lifting: .strain,
     .relaxing: .meditate,
   ]
 
   static let slotLabel: [KoaFlags.Slot: String] = [
-    .head: "ĐẦU", .face: "MẶT", .top: "ÁO", .bottom: "QUẦN", .shoes: "GIÀY", .back: "SAU LƯNG", .hand: "CẦM TAY",
+    .head: "ĐẦU", .face: "MẶT", .top: "ÁO", .bottom: "QUẦN", .shoes: "GIÀY", .back: "SAU LƯNG", .hand: "CỔ TAY",
   ]
 
   @State private var expression: KoaFlags.Expression = .happy
@@ -187,7 +187,7 @@ struct KoaSheetView: View {
 
   private func wardrobe(_ slot: KoaFlags.Slot) -> some View {
     let open = openSlot == slot
-    let items = KoaFlags.items[slot] ?? []
+    let items = MascotShop.onSale.filter { $0.slot == slot.rawValue }.compactMap(\.koaId)
     return VStack(alignment: .leading, spacing: DS.Spacing.md) {
       Button {
         taps += 1

@@ -24,6 +24,59 @@ public enum KoaTalk {
     /// Người xem chạm cúp / khung mốc trong phòng (#792): Koa kể lại kỷ lục hay mốc ấy. Câu do app
     /// dựng từ số thật; không bao giờ tự chọn theo lịch nói.
     case shelf
+    /// Tới giờ tập quen, Koa cầm tạ đợi (21/12: trước Koa cầm tạ mà im).
+    case waiting
+    /// Giờ cuối trước giờ ngủ, Koa buồn ngủ.
+    case windDown
+    /// 22/12: ba kiểu nghỉ, ba chuyện khác nhau (`restDay` = nghỉ theo lịch). Người ốm không nghe "cơ bắp lớn lúc nghỉ".
+    case ill, paused
+    /// Hôm nay mới đi bộ: khen, không gọi là buổi tập.
+    case walked
+    /// Buổi hôm nay còn dở.
+    case midSession
+    /// Vắng app từ ba ngày (`KoaVisits`). `comeback` là chuyện khác: vẫn vào app, chỉ lâu chưa tập.
+    case missedYou
+  }
+
+  /// The line that explains the face Koa is wearing now, or `nil` for the everyday smile. The rule (Kiệt
+  /// 21/12/2026): Koa never shows an unusual face without saying why, so this topic opens every visit, even if it
+  /// was already said earlier today.
+  ///
+  /// Câu giải thích nét mặt đang hiện; `nil` = mặt thường ngày, không cần giải thích.
+  public static func explains(_ facts: KoaCompanion.Facts) -> Topic? {
+    switch facts.mood {
+    case .birthday: .birthday
+    case .allDone: .allDone
+    case .shortSleep: .shortSleep
+    case .rested: .rested
+    case .recovery: .restDay
+    case .welcomeBack: .comeback
+    case .waiting: .waiting
+    case .pump: facts.recordToday ? .record : .trained
+    case .windDown: .windDown
+    case .ill: .ill
+    case .paused: .paused
+    case .midSession: .midSession
+    case .unread, .night, .trained, .walked, .fed, .calm, .doneEarlier: nil
+    }
+  }
+
+  /// Koa is low on energy or resting: no "ready when you are" lines and no dares.
+  ///
+  /// Koa mệt, đang nghỉ hoặc buồn ngủ: không nói "sẵn sàng", không thách.
+  public static let quietMoods: Set<KoaMood.Reason> = [
+    .shortSleep, .recovery, .windDown, .ill, .paused, .midSession,
+  ]
+
+  /// Part of the user's day, from their own sleep hours.
+  ///
+  /// Buổi trong ngày của người này, để lời chào hợp giờ: "Chào buổi sáng" chỉ khi vừa dậy và đúng là buổi sáng.
+  public enum DayPart: String, Sendable, Hashable, CaseIterable { case morning, day, evening }
+
+  public static func part(hour: Int, minute: Int = 0, sleep: KoaMood.SleepWindow = .standard) -> DayPart {
+    // Sau nửa đêm trời còn tối: vẫn là buổi tối, dù người này vừa dậy hay chưa ngủ (Kiệt 22/12).
+    if hour < 4 || hour >= 18 { return .evening }
+    return hour < 12 && sleep.minutesAwake(hour: hour, minute: minute) < 3 * 60 ? .morning : .day
   }
 
   /// Nét mặt của một câu: lên đỉnh, lắng lại. `flaps`: có mấp máy miệng khi nói. Mặt mệt, mặt
@@ -39,7 +92,12 @@ public enum KoaTalk {
     case .greet, .birthday: Face(peak: .grin, settle: .happy, flaps: true)
     case .trained: Face(peak: .grin, settle: .content, flaps: true)
     case .record, .allDone: Face(peak: .delighted, settle: .happy, flaps: true)
-    case .comeback: Face(peak: .surprised, settle: .warm, flaps: true)
+    case .missedYou: Face(peak: .surprised, settle: .happy, flaps: true)
+    case .comeback: Face(peak: .warm, settle: .happy, flaps: true)
+    // "Bạn đang ốm" mà cười híp mắt thì như đang vui vì chuyện ấy (22/12): mặt dịu, mắt mở, chỉ miệng nói.
+    case .ill: Face(peak: .content, settle: .content, flaps: false)
+    case .paused: Face(peak: .warm, settle: .content, flaps: true)
+    case .walked, .midSession: Face(peak: .happy, settle: .content, flaps: true)
     case .restDay, .fed: Face(peak: .warm, settle: .content, flaps: true)
     case .rested: Face(peak: .happy, settle: .content, flaps: true)
     case .shortSleep: Face(peak: .sleepy, settle: .sleepy, flaps: false)
@@ -51,14 +109,16 @@ public enum KoaTalk {
     // xoa đầu lim dim, tai và chân ngượng ngùng, bụng cười khúc khích, má vui; "no no no" phụng phịu
     // chỉ khi bị bấm mũi nhiều lần (`KoaTap.topic`)
     case .pokeHead: Face(peak: .warm, settle: .content, flaps: true)
-    case .pokeEar: Face(peak: .happy, settle: .warm, flaps: true)
+    case .pokeEar: Face(peak: .happy, settle: .content, flaps: true)
     case .pokeNose: Face(peak: .nope, settle: .sheepish, flaps: true)
     case .pokeBelly: Face(peak: .grin, settle: .happy, flaps: true)
     case .pokeFeet: Face(peak: .sheepish, settle: .content, flaps: true)
     case .pokeFace: Face(peak: .happy, settle: .content, flaps: true)
-    case .dusty: Face(peak: .sheepish, settle: .warm, flaps: true)
+    case .dusty: Face(peak: .sheepish, settle: .content, flaps: true)
     case .milestone: Face(peak: .grin, settle: .happy, flaps: true)
     case .shelf: Face(peak: .delighted, settle: .happy, flaps: true)
+    case .waiting: Face(peak: .grin, settle: .content, flaps: true)
+    case .windDown: Face(peak: .sleepy, settle: .sleepy, flaps: false)
     }
   }
 
@@ -66,7 +126,7 @@ public enum KoaTalk {
   public static func variants(_ t: Topic) -> Int {
     switch t {
     case .poke: 4
-    case .rested, .shortSleep, .overate, .birthday, .nudge, .milestone, .shelf: 1
+    case .overate, .birthday, .nudge, .milestone, .shelf: 1
     default: 2
     }
   }
@@ -246,17 +306,57 @@ public enum KoaTalk {
     }
 
     public func today(_ day: String) -> Log { self.day == day ? self : Log(day: day, userId: userId) }
+
+    /// Remember what was just told. Today's record and the record milestone are one story under two names: telling
+    /// either closes both, also after the milestone has left the feed.
+    ///
+    /// Kể kỷ lục dưới tên nào thì cũng là đã kể cả hai.
+    public mutating func note(_ topic: Topic, milestoneIsRecord: Bool) {
+      let pair: Set<Topic> = [.milestone, .record]
+      for t in Topic.allCases where t == topic || (milestoneIsRecord && pair.contains(topic) && pair.contains(t)) {
+        if !said.contains(t) { said.append(t) }
+      }
+    }
   }
 
   /// Chuyện đáng nói nhất lúc này, CHỈ từ sự thật của ngày. `nil` = im lặng cũng được.
-  /// `greeting`: người xem vừa quay lại sau một lúc vắng.
-  public static func pick(_ facts: KoaCompanion.Facts, log: Log, greeting: Bool) -> Topic? {
+  /// `greeting`: người xem vừa quay lại sau một lúc vắng — mở lời bằng câu giải thích nét mặt (nếu mặt khác
+  /// thường), không thì chào. `skip`: chủ đề vừa thử mà thiếu số liệu, bỏ qua lượt này.
+  /// `opening`: câu đầu của lần ghé này, dù vừa đi 1 phút hay cả ngày — mặt khác thường thì luôn nói vì sao.
+  public static func pick(
+    _ facts: KoaCompanion.Facts, log: Log, greeting: Bool, opening: Bool = false, skip: Set<Topic> = []
+  ) -> Topic? {
+    var skip = skip
+    // kỷ lục và mốc kỷ lục là một chuyện: đã kể dưới tên này thì thôi kể dưới tên kia
+    if facts.milestoneIsRecord {
+      if log.said.contains(.milestone) { skip.insert(.record) }
+      if log.said.contains(.record) { skip.insert(.milestone) }
+    }
+    var why = explains(facts)
+    if why == .record, skip.contains(.record) { why = .trained }
+    if let w = why, skip.contains(w) { why = nil }
+    let away = facts.awayDays >= KoaVisits.awayDays && !log.said.contains(.missedYou) && !skip.contains(.missedYou)
+    // Vừa trở lại sau mấy ngày vắng: chào trước, trừ khi mặt đang mang một chuyện phải giải thích.
+    if greeting || opening {
+      if away, why == nil || why == .comeback { return .missedYou }
+      if let why { return why }
+    }
     var order: [Topic] = []
+    // mặt vừa đổi trong lúc đang ở phòng: nói lý do trước
+    if let why { order.append(why) }
+    let unwell = facts.unwell || KoaMood.unwell.contains(facts.mood)
+    // Đang mừng (sinh nhật, xong hết việc) thì mốc kể sau chuyện ấy. Đêm, ốm, nghỉ, ngủ ít, buổi dở: để dành (1.3).
+    if facts.milestone, [.birthday, .allDone].contains(facts.mood), !unwell { order.append(.milestone) }
+    if away { order.append(.missedYou) }
     if facts.mood == .birthday { order.append(.birthday) }
     if facts.recordToday { order.append(.record) }
-    if facts.comebackKey != nil { order.append(.comeback) }
-    if facts.mood == .allDone { order.append(.allDone) }
+    // chỉ khi hôm nay còn định tập: ngày nghỉ, ốm, tạm nghỉ hay đã tập rồi thì không nói chuyện "làm lại"
+    if facts.comebackKey != nil, !facts.trainedToday, !unwell, !facts.planRests, facts.mood != .recovery {
+      order.append(.comeback)
+    }
+    if [.allDone, .doneEarlier].contains(facts.mood) { order.append(.allDone) }
     if facts.trainedToday { order.append(.trained) }
+    if facts.walkedToday { order.append(.walked) }
     switch facts.mood {
     case .shortSleep: order.append(.shortSleep)
     case .recovery: order.append(.restDay)
@@ -264,14 +364,15 @@ public enum KoaTalk {
     case .fed: order.append(.fed)
     default: break
     }
-    if facts.restDay { order.append(.restDay) }
+    if facts.restDay, !facts.trainedToday, !unwell { order.append(.restDay) }
     // phòng bụi: nhờ dọn sau chuyện tập / ăn ngủ của ngày, trước câu nói vu vơ
-    if facts.dust > 0 { order.append(.dusty) }
-    // mốc mới đi trước mọi chuyện của ngày; lời chào vẫn mở đầu
-    if facts.milestone { order.insert(.milestone, at: 0) }
+    if facts.dust > 0, !unwell { order.append(.dusty) }
+    // mốc mới đi trước mọi chuyện thường của ngày; lời chào vẫn mở đầu
+    if facts.milestone, KoaMood.milestoneMayLead(facts.mood), !unwell { order.insert(.milestone, at: 0) }
     if greeting { order.insert(.greet, at: 0) }
-    order.append(.calm)
-    return order.first { !log.said.contains($0) }
+    // xong hết việc rồi thì không hỏi "hôm nay mình làm gì đây?"
+    if !quietMoods.contains(facts.mood), facts.mood != .doneEarlier, facts.mood != .allDone { order.append(.calm) }
+    return order.first { !log.said.contains($0) && !skip.contains($0) }
   }
 
   /// Lịch nói trong một lượt ở phòng: câu đầu sau khi Koa kịp nhìn người xem, tối đa ba câu,
@@ -288,40 +389,50 @@ public enum KoaTalk {
 
     public func due(at t: Double) -> Bool { spoken < Self.maxPerVisit && t >= nextAt }
 
+    /// Koa's face just changed for a reason worth saying: speak soon, even if this visit's lines are used up.
+    ///
+    /// Mặt Koa vừa đổi (tới giờ tập, buồn ngủ, xong hết việc…): nói sớm, không đợi hết khoảng nghỉ.
+    public mutating func hurry(at t: Double) {
+      nextAt = t + Self.first
+      spoken = min(spoken, Self.maxPerVisit - 1)
+    }
+
     public mutating func spoke(at t: Double, seconds: Double) {
       spoken += 1
       nextAt = t + seconds + Self.gap
     }
   }
 
-  /// Nét mặt lúc không nói. Mặt cười lớn là ĐỈNH, giữ mãi thành sticker: lên đỉnh rồi lắng về
-  /// mặt nghỉ, thỉnh thoảng mỉm một nhịp ngắn. Đổi giữa hai mặt mở mắt thì kèm chớp mắt (`blinkDue`)
-  /// để giấu bước nhảy, vì bản vẽ không có khung trung gian.
+  /// Koa's face while not talking. A big smile is a peak: it rises for a reason (a behaviour, a touch, a line) and
+  /// settles back to the resting face. Nothing here smiles on a timer: a closed-eye smile every 14–24 s with no cause
+  /// read as a tic (Kiệt 21/12), so between events Koa stays on the resting face and lives through gaze, blinks and
+  /// breathing.
+  ///
+  /// Nét mặt lúc không nói: cười lớn có cớ thì lên đỉnh rồi lắng về mặt nghỉ, không tự mỉm theo giờ. Đổi giữa hai mặt
+  /// mở mắt thì kèm chớp mắt (`blinkDue`) để giấu bước nhảy, vì bản vẽ không có khung trung gian.
   public struct Rest: Sendable, Hashable {
     public static let peakHold = 2.6
     public static let softHold = 5.6
-    public static let smileHold = 2.4
     /// Mặt vừa đổi ở lại ít nhất ngần này giây: đổi dồn dập thì người xem chưa đọc kịp mặt cũ.
     public static let minHold = 1.8
 
     private var held: KoaFlags.Expression?
     private var heldFor = 0.0
     private var clock = 0.0
-    private var smileAt: Double
     private var shown: KoaFlags.Expression?
     private var shownAt = 0.0
     private var started = false
     /// Khung này mặt vừa đổi.
     public private(set) var blinkDue = false
 
-    public init(firstSmile: Double = 7) { smileAt = firstSmile }
+    public init() {}
 
     /// `raw`: mặt của hành vi (`nil` = không có), `day`: mặt của ngày. `nil` = giữ nguyên mặt ngày.
     public mutating func step(
-      _ dt: Double, raw: KoaFlags.Expression?, day: KoaFlags.Expression, gap: () -> Double
+      _ dt: Double, raw: KoaFlags.Expression?, day: KoaFlags.Expression
     ) -> KoaFlags.Expression? {
       advance(dt, raw: raw)
-      var out = resolve(raw, day: day, gap: gap)
+      var out = resolve(raw, day: day)
       if started, out != shown {
         if clock - shownAt < Self.minHold { out = shown } else { shownAt = clock }
       }
@@ -351,9 +462,7 @@ public enum KoaTalk {
       }
     }
 
-    private mutating func resolve(
-      _ raw: KoaFlags.Expression?, day: KoaFlags.Expression, gap: () -> Double
-    ) -> KoaFlags.Expression? {
+    private func resolve(_ raw: KoaFlags.Expression?, day: KoaFlags.Expression) -> KoaFlags.Expression? {
       if let raw {
         guard raw == .grin || raw == .delighted else { return raw }
         if heldFor < Self.peakHold { return raw }
@@ -361,9 +470,6 @@ public enum KoaTalk {
       }
       // tròn mắt suốt ngày cũng thành sticker; lo thì để câu nói lo, mặt vẫn thư thái
       guard [.happy, .grin, .delighted, .surprised].contains(day) else { return nil }
-      if clock >= smileAt {
-        if clock >= smileAt + Self.smileHold { smileAt = clock + gap() } else { return .warm }
-      }
       return .content
     }
   }

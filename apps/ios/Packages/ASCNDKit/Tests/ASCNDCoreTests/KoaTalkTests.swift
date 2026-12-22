@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 
 @testable import ASCNDCore
@@ -13,7 +14,110 @@ import Testing
     #expect(KoaTalk.pick(facts(trained: true, record: true), log: log, greeting: false) == .record)
     #expect(KoaTalk.pick(facts(trained: true), log: log, greeting: false) == .trained)
     #expect(KoaTalk.pick(facts(.shortSleep), log: log, greeting: false) == .shortSleep)
-    #expect(KoaTalk.pick(facts(.shortSleep), log: log, greeting: true) == .greet)
+    #expect(KoaTalk.pick(facts(), log: log, greeting: true) == .greet)
+  }
+
+  /// Kiệt 21/12: Koa không bao giờ hiện mặt khác thường mà không nói gì. Mọi lý do dẫn tới mặt khác nụ cười
+  /// thường ngày đều có câu giải thích, và câu ấy mở lời MỖI lần ghé — kể cả đã nói sáng nay.
+  @Test func anUnusualFaceAlwaysOpensWithItsReason() {
+    let reasons: [KoaMood.Reason] = [
+      .birthday, .allDone, .shortSleep, .rested, .recovery, .welcomeBack, .waiting, .pump, .windDown,
+      .ill, .paused, .midSession,
+    ]
+    for r in reasons {
+      let why = KoaTalk.explains(facts(r))
+      #expect(why != nil, "\(r)")
+      var log = KoaTalk.Log(day: "2026-11-01")
+      #expect(KoaTalk.pick(facts(r), log: log, greeting: true) == why, "\(r)")
+      log.said = KoaTalk.Topic.allCases
+      #expect(KoaTalk.pick(facts(r), log: log, greeting: true) == why, "\(r) lần ghé sau")
+      #expect(KoaTalk.pick(facts(r), log: log, greeting: false, opening: true) == why, "\(r) mở lại sau một phút")
+      #expect(KoaTalk.pick(facts(r), log: log, greeting: false) == nil, "\(r) không nhắc lại giữa chừng")
+    }
+    for r in [KoaMood.Reason.unread, .calm, .fed, .trained, .walked, .doneEarlier] { #expect(KoaTalk.explains(facts(r)) == nil, "\(r)") }
+  }
+
+  /// Koa mệt / buồn ngủ / đang nghỉ thì không nói "mình sẵn sàng rồi".
+  @Test func lowEnergyNeverSaysReady() {
+    for r in [KoaMood.Reason.shortSleep, .recovery, .windDown, .ill, .paused, .midSession] {
+      var log = KoaTalk.Log(day: "2026-11-01")
+      while let t = KoaTalk.pick(facts(r), log: log, greeting: false) {
+        #expect(t != .calm, "\(r)")
+        log.said.append(t)
+      }
+    }
+  }
+
+  /// Mọi câu Koa nói trong một ngày, theo đúng thứ tự.
+  private func story(_ f: KoaCompanion.Facts) -> [KoaTalk.Topic] {
+    var log = KoaTalk.Log(day: f.day)
+    while let t = KoaTalk.pick(f, log: log, greeting: log.said.isEmpty) { log.said.append(t) }
+    return log.said
+  }
+
+  /// 22/12: kỷ lục của hôm nay và mốc kỷ lục là một chuyện, chỉ kể một lần.
+  @Test func oneRecordIsToldOnce() {
+    var f = facts(.pump, trained: true, record: true)
+    f.milestone = true
+    f.milestoneIsRecord = true
+    let said = story(f)
+    #expect(said.filter { [.record, .milestone].contains($0) }.count == 1, "\(said)")
+    f.milestoneIsRecord = false
+    #expect(Set(story(f)).isSuperset(of: [.record, .milestone]), "mốc khác thì vẫn kể cả hai")
+  }
+
+  /// 22/12: "Mình nhớ bạn" chỉ khi vắng app từ ba ngày, không phải vì chưa tập.
+  @Test func missedYouNeedsARealAbsence() {
+    var f = facts()
+    f.comebackKey = "2026-10-20"
+    #expect(!story(f).contains(.missedYou))
+    #expect(story(f).contains(.comeback))
+    f.awayDays = 2
+    #expect(!story(f).contains(.missedYou))
+    f.awayDays = 3
+    #expect(story(f).first == .missedYou)
+    #expect(story(f).filter { $0 == .missedYou }.count == 1)
+  }
+
+  /// 22/12: ốm hay tạm nghỉ thì không chuyện cơ bắp, làm lại, dọn phòng.
+  @Test func theUnwellAreLeftInPeace() {
+    for r in [KoaMood.Reason.ill, .paused] {
+      var f = facts(r)
+      f.restDay = true
+      f.comebackKey = "2026-10-20"
+      f.dust = 2
+      #expect(Set(story(f)).isDisjoint(with: [.restDay, .comeback, .dusty, .calm]), "\(r) \(story(f))")
+    }
+  }
+
+  @Test func aWalkHasItsOwnLine() {
+    var f = facts(.walked)
+    f.walkedToday = true
+    #expect(story(f).contains(.walked))
+    #expect(!story(f).contains(.trained))
+  }
+
+  /// Thiếu số liệu cho câu giải thích (`skip`) thì nói câu khác, không kẹt.
+  @Test func missingNumbersFallThrough() {
+    let log = KoaTalk.Log(day: "2026-11-01")
+    #expect(KoaTalk.pick(facts(.shortSleep), log: log, greeting: true, skip: [.shortSleep]) == .greet)
+  }
+
+  @Test func greetingFollowsThePersonsClock() {
+    let late = KoaMood.SleepWindow(bed: "02:00", wake: "10:00")!
+    #expect(KoaTalk.part(hour: 8) == .morning)
+    #expect(KoaTalk.part(hour: 14) == .day)
+    #expect(KoaTalk.part(hour: 19) == .evening)
+    #expect(KoaTalk.part(hour: 10, minute: 30, sleep: late) == .morning)
+    #expect(KoaTalk.part(hour: 12, minute: 30, sleep: late) == .day, "trưa thì không chào buổi sáng")
+  }
+
+  @Test func aNewFaceMidVisitIsExplainedSoon() {
+    var s = KoaTalk.Schedule(openedAt: 100)
+    for _ in 0..<KoaTalk.Schedule.maxPerVisit { s.spoke(at: 110, seconds: 3) }
+    #expect(!s.due(at: 10_000))
+    s.hurry(at: 200)
+    #expect(!s.due(at: 200) && s.due(at: 200 + KoaTalk.Schedule.first))
   }
 
   @Test func neverRepeatsAStoryTheSameDay() {
@@ -63,53 +167,76 @@ import Testing
   }
 
   @Test func bigSmileNeverStaysLikeASticker() {
-    var r = KoaTalk.Rest(firstSmile: 1000)
+    var r = KoaTalk.Rest()
     var last: KoaFlags.Expression?
-    for _ in 0..<(6 * 30) { last = r.step(1.0 / 30, raw: .grin, day: .happy) { 10 } }
+    for _ in 0..<(6 * 30) { last = r.step(1.0 / 30, raw: .grin, day: .happy) }
     #expect(last == .content)
-    var quiet = KoaTalk.Rest(firstSmile: 2)
-    var seen: Set<KoaFlags.Expression> = []
-    for _ in 0..<(30 * 30) {
-      if let f = quiet.step(1.0 / 30, raw: nil, day: .grin, gap: { 9 }) { seen.insert(f) }
-    }
-    #expect(seen == [.content, .warm], "có mỉm, nhưng không giữ mặt cười")
   }
 
-  @Test func closedEyesAreNeverForcedToBlink() {
-    var r = KoaTalk.Rest(firstSmile: 1)
-    var blinks = 0
-    for _ in 0..<(30 * 40) {
-      _ = r.step(1.0 / 30, raw: nil, day: .happy) { 5 }
-      if r.blinkDue { blinks += 1 }
+  /// Koa đứng yên năm phút: không tự nhắm mắt cười (Kiệt 21/12: "spam biểu cảm này nhiều quá").
+  @Test func nothingSmilesOnATimer() {
+    for day in [KoaFlags.Expression.happy, .grin, .delighted, .surprised] {
+      var r = KoaTalk.Rest()
+      var seen: Set<KoaFlags.Expression?> = []
+      for _ in 0..<(300 * 30) { seen.insert(r.step(1.0 / 30, raw: nil, day: day)) }
+      #expect(seen == [.content], "\(day)")
     }
-    #expect(blinks == 0, "mỉm nhắm mắt rồi về mặt nghỉ: không ép chớp")
-    var s = KoaTalk.Rest(firstSmile: 1000)
-    _ = s.step(0.1, raw: .surprised, day: .happy) { 9 }
-    _ = s.step(KoaTalk.Rest.minHold + 0.1, raw: .confident, day: .happy) { 9 }
+  }
+
+  /// The whole room, not only the resting face: Koa is greeted, then left alone for ten minutes with free roaming on.
+  /// Closed-eye smiles may only come from the greeting.
+  @Test(arguments: [UInt64(3), 11, 42]) func anIdleRoomKeepsItsEyesOpen(_ seed: UInt64) {
+    var d = KoaDirector.Director(seed: seed), r = KoaTalk.Rest()
+    let ctx = KoaDirector.Context()
+    d.request(.greet)
+    var closed = 0.0, changes = 0
+    var last: KoaFlags.Expression?
+    for i in 0..<(600 * 30) {
+      let f = d.step(1.0 / 30, ctx: ctx)
+      let face = r.step(1.0 / 30, raw: f.expression, day: .happy)
+      guard i > 15 * 30 else { continue }
+      if KoaFlags.eyesClosed(face) { closed += 1.0 / 30 }
+      if face != last { changes += 1; last = face }
+    }
+    #expect(closed == 0, "\(closed) s with closed eyes and no cause")
+    #expect(changes <= 40, "\(changes) face changes in ten minutes")
+  }
+
+  /// Câu nói xong thì mắt mở lại: không chủ đề nào kết bằng mặt nhắm mắt cười, trừ lúc bị chọc nhiều lần.
+  @Test func linesSettleWithOpenEyes() {
+    for t in KoaTalk.Topic.allCases where t != .poke {
+      #expect(!KoaFlags.eyesClosed(KoaTalk.face(t).settle), "\(t)")
+    }
+  }
+
+  @Test func openEyedFacesBlinkBetweenChanges() {
+    var s = KoaTalk.Rest()
+    _ = s.step(0.1, raw: .surprised, day: .happy)
+    _ = s.step(KoaTalk.Rest.minHold + 0.1, raw: .confident, day: .happy)
     #expect(s.blinkDue, "hai mặt mở mắt thì vẫn chớp để giấu bước đổi")
   }
 
   @Test func tiredFaceOfTheDayStaysItsOwn() {
     var r = KoaTalk.Rest()
-    #expect(r.step(0.1, raw: nil, day: .meditate) { 9 } == nil)
-    #expect(r.step(KoaTalk.Rest.minHold + 0.1, raw: nil, day: .surprised) { 9 } == .content)
+    #expect(r.step(0.1, raw: nil, day: .meditate) == nil)
+    #expect(r.step(KoaTalk.Rest.minHold + 0.1, raw: nil, day: .surprised) == .content)
   }
 
   /// Hành vi đổi mặt dồn dập thì mặt đang hiện vẫn ở lại đủ lâu để đọc.
   @Test func facesStayLongEnoughToRead() {
-    var r = KoaTalk.Rest(firstSmile: 1000)
-    #expect(r.step(0.1, raw: .surprised, day: .happy) { 9 } == .surprised)
-    #expect(r.step(0.5, raw: .confident, day: .happy) { 9 } == .surprised)
-    #expect(r.step(0.5, raw: .happy, day: .happy) { 9 } == .surprised)
-    #expect(r.step(1, raw: .happy, day: .happy) { 9 } == .happy)
+    var r = KoaTalk.Rest()
+    #expect(r.step(0.1, raw: .surprised, day: .happy) == .surprised)
+    #expect(r.step(0.5, raw: .confident, day: .happy) == .surprised)
+    #expect(r.step(0.5, raw: .happy, day: .happy) == .surprised)
+    #expect(r.step(1, raw: .happy, day: .happy) == .happy)
   }
 
   /// Nói xong không quay lại mặt đỉnh cũ: đồng hồ vẫn chạy trong lúc nói.
   @Test func oldPeakDoesNotReturnAfterSpeech() {
-    var r = KoaTalk.Rest(firstSmile: 1000)
-    _ = r.step(0.1, raw: .delighted, day: .happy) { 9 }
+    var r = KoaTalk.Rest()
+    _ = r.step(0.1, raw: .delighted, day: .happy)
     r.speaking(KoaTalk.Rest.softHold, raw: .delighted, face: .content)
-    #expect(r.step(0.1, raw: .delighted, day: .happy) { 9 } == .content)
+    #expect(r.step(0.1, raw: .delighted, day: .happy) == .content)
   }
 
   @Test func newFacesChangeOnlyWhatTheyShould() {
@@ -149,8 +276,36 @@ import Testing
   }
 
   @Test func roomFollowsTheClock() {
-    #expect(KoaDaylight.isDay(hour: 6) && KoaDaylight.isDay(hour: 17))
-    #expect(!KoaDaylight.isDay(hour: 18) && !KoaDaylight.isDay(hour: 5))
+    func day(_ zone: String, _ month: Int, _ hour: Int, _ minute: Int = 0) -> Bool {
+      var c = Calendar(identifier: .gregorian)
+      c.timeZone = TimeZone(identifier: zone)!
+      let date = c.date(from: DateComponents(year: 2026, month: month, day: 21, hour: hour, minute: minute))!
+      return KoaDaylight.isDay(at: date, calendar: c)
+    }
+    func sun(_ zone: String, _ month: Int) -> KoaDaylight.Sun? {
+      var c = Calendar(identifier: .gregorian)
+      c.timeZone = TimeZone(identifier: zone)!
+      return KoaDaylight.sun(on: c.date(from: DateComponents(year: 2026, month: month, day: 21, hour: 12))!, calendar: c)
+    }
+    // sau nửa đêm vẫn là đêm, ở mọi mùa (Kiệt 22/12)
+    for zone in ["Asia/Ho_Chi_Minh", "America/Chicago", "Australia/Sydney"] {
+      for month in 1...12 {
+        for hour in [0, 1, 2, 3, 22, 23] { #expect(!day(zone, month, hour), "\(zone) \(month) \(hour)") }
+        #expect(day(zone, month, 12))
+      }
+    }
+    // giờ mọc, lặn thật (lệch vài phút là được): Sài Gòn hè 5:33, đông 6:07; Chicago hè 5:16, đông 7:15 và 16:23
+    #expect(abs(sun("Asia/Ho_Chi_Minh", 6)!.rise - (5 * 60 + 33)) <= 8)
+    #expect(abs(sun("Asia/Ho_Chi_Minh", 12)!.rise - (6 * 60 + 7)) <= 8)
+    #expect(abs(sun("America/Chicago", 6)!.rise - (5 * 60 + 16)) <= 8)
+    #expect(abs(sun("America/Chicago", 12)!.rise - (7 * 60 + 15)) <= 8)
+    #expect(abs(sun("America/Chicago", 12)!.set - (16 * 60 + 23)) <= 8)
+    #expect(sun("Asia/Saigon", 6) == sun("Asia/Ho_Chi_Minh", 6), "iOS còn trả tên múi giờ cũ")
+    // vùng cực: hè không tối, đông không sáng
+    #expect(day("Arctic/Longyearbyen", 6, 0) && !day("Arctic/Longyearbyen", 12, 12))
+    #expect(sun("Arctic/Longyearbyen", 6) == nil)
+    // múi giờ không có trong bảng: gần đúng 6 giờ tới 18 giờ
+    #expect(day("GMT+0700", 6, 7) && !day("GMT+0700", 6, 5) && !day("GMT+0700", 6, 19))
   }
 }
 

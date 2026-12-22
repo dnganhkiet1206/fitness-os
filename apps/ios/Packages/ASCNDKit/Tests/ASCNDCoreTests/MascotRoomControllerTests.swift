@@ -116,6 +116,50 @@ struct MascotRoomControllerTests {
     #expect(c.level == 1)
   }
 
+  /// 22/12: qua ngày mới mà app còn mở — quên ngày cũ ngay, rồi đọc ngày mới; lượt đọc ngày cũ về muộn bị bỏ.
+  @Test func movingToANewDayForgetsYesterdayAtOnce() async {
+    let s = FakeSource()
+    s.ledgerRows = Self.welcomed
+    s.signals = DailySignals(kcal: 1800, workoutCount: 1)
+    let (c, _) = make(s)
+    await c.load()
+    #expect(c.questDone(.workout))
+    s.signals = DailySignals()
+    s.nextLedgerDelayMs = 80
+    let next = today.adding(days: 1)
+    async let moved: Void = c.move(to: next)
+    try? await Task.sleep(for: .milliseconds(20))
+    #expect(c.today == next)
+    #expect(c.signals == nil, "đang tải: không giữ số của hôm qua")
+    await moved
+    #expect(c.signals != nil)
+    #expect(!c.questDone(.workout))
+    // cùng ngày thì không đọc lại
+    let asked = s.askedFor.count
+    await c.move(to: next)
+    #expect(s.askedFor.count == asked)
+  }
+
+  /// 22/12: sang ngày mới lúc mất mạng — ngày trống (giữ mục tiêu nước), không phải "chưa đọc": việc vừa ghi trên máy
+  /// vẫn cộng vào được; có mạng thì đọc lại và hết cờ.
+  @Test func aNewDayWithoutNetworkIsAnEmptyDay() async {
+    let s = FakeSource()
+    s.ledgerRows = Self.welcomed
+    s.signals = DailySignals(kcal: 1800, workoutCount: 1, waterTargetMl: 3000)
+    let (c, _) = make(s)
+    await c.load()
+    #expect(!c.signalsMissing)
+    s.signalsError = URLError(.notConnectedToInternet)
+    await c.move(to: today.adding(days: 1))
+    #expect(c.phase == .ready && c.signalsMissing)
+    #expect(c.signals == DailySignals(waterTargetMl: 3000))
+    #expect(TodayDay.merging(c.signals, localWaterMl: 500)?.waterMl == 500)
+    s.signalsError = nil
+    s.signals = DailySignals(kcal: 700)
+    await c.load()
+    #expect(!c.signalsMissing && c.signals?.kcal == 700)
+  }
+
   /// Sổ không đọc được: không có gì đúng để hiện — báo lỗi, không bịa số dư 0.
   @Test func ledgerFailureIsAnErrorNotAnEmptyWallet() async {
     let s = FakeSource()

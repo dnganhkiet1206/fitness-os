@@ -21,51 +21,39 @@ import Testing
     #expect(abs(KoaPull.panel(at: KoaPull.end) - 1) < 0.001)
   }
 
-  @Test func koaCrouchesThenTrotsDownWithoutLoomingAtTheViewer() {
+  @Test func koaHopsDownWithoutLoomingAtTheViewer() {
     let crouch = at(KoaPull.anticipate / 2)
     #expect(crouch.stretchY < 1 && crouch.stretchX > 1, "lấy đà")
-    let running = at(KoaPull.anticipate + KoaPull.hopOff * 0.5)
-    #expect(running.running && running.stretchY > 1, "giãn dài khi phóng lên")
-    let near = at(KoaPull.runEnd)
+    let air = at(KoaPull.anticipate + KoaPull.hopOff * 0.5)
+    #expect(air.stretchY > 1, "giãn dài khi phóng lên")
+    #expect((air.walk?.left.lift ?? 0) > 0 && (air.walk?.right.lift ?? 0) > 0, "hai chân cùng rời đất: nhảy, không chạy")
+    let near = at(KoaPull.diveEnd)
     #expect(near.scale < 0.6 * 1.3, "không lao vào máy: vật to dần về phía mắt làm giật mình")
-    #expect(running.expression != .tease && at(KoaPull.peekEnd).expression == .tease, "mặt thách đểu để dành lúc thò đầu")
+    #expect(air.expression != .tease && at(KoaPull.peekEnd).expression == .tease, "mặt thách đểu để dành lúc thò đầu")
     #expect(near.y > 912, "khuất dưới mép màn trước khi thò đầu lên")
+    #expect(KoaPull.diveEnd > 1.5, "không vụt qua trong nháy mắt")
   }
 
-  @Test func eachBoundIsBiggerAndLandsSquashed() {
-    let a = KoaPull.anticipate + KoaPull.hopOff
-    let contact = at(a + 0.01)
-    #expect(contact.stretchY < 1 && contact.stretchX > 1, "bẹp xuống lúc chạm đất")
-    let scales = [a, a + KoaPull.strideOne, a + KoaPull.strideOne + KoaPull.strideTwo].map { at($0 + 0.001).scale }
-    #expect(scales[0] < scales[1] && scales[1] < scales[2])
+  @Test func landsSquashedThenHopsBackToTheMiddle() {
+    let floor = KoaPull.landing(width: 420, height: 912)
+    let down = at(KoaPull.touchdown + KoaPull.land / 2)
+    #expect(down.stretchY < 1 && down.stretchX > 1 && down.x == floor.x, "lún xuống lúc chạm sàn")
+    #expect(floor.x > 210, "lượn sang bên rồi mới vòng về giữa")
+    #expect((0...10).map { at(KoaPull.secondHop + KoaPull.dive * Double($0) / 20).y }.min()! < floor.y - 15, "bật lên lần hai")
+    #expect(at(KoaPull.diveEnd).x == 210)
+    #expect(down.walk != nil && at(KoaPull.peekEnd).walk == nil)
   }
 
-  @Test func runStaysGentle() {
-    #expect(at(KoaPull.runEnd - 0.01).stretchY < 1.1)
-    #expect(KoaPull.runEnd > 1.5, "không vụt qua trong nháy mắt")
-  }
-
-  @Test func runHasFourKeyPosesEachStep() {
-    #expect(KoaRun.bob(0.25) < KoaRun.bob(0) && KoaRun.bob(0) < KoaRun.bob(0.75), "khuỵu thấp nhất, bay cao nhất")
-    let peak = KoaRun.pose(phase: 0.75, turn: 0.5)
-    #expect(peak.left.lift > 0 && peak.right.lift > 0, "có quãng cả hai chân rời đất")
-    let down = KoaRun.pose(phase: 0.1, turn: 0.5), next = KoaRun.pose(phase: 1.1, turn: 0.5)
-    #expect(down.left.lift == 0 && next.right.lift == 0, "hai chân thay nhau chạm đất")
-    #expect(down.armLeft * next.armLeft < 0, "tay đổi chiều theo từng bước")
-  }
-
-  @Test func earsAndHeadFollowTheBody() {
-    let u = 0.75
-    #expect(KoaRun.pose(phase: u, turn: 0).earLag != 0)
-    #expect(abs(KoaRun.pose(phase: 0.35, turn: 0).earLag) < 0.01, "tai đi sau thân một nhịp")
-  }
-
-  @Test func runFollowsACurveNotAStraightLine() {
-    let a = at(KoaPull.anticipate + KoaPull.hopOff + 0.01)
-    let b = at(KoaPull.anticipate + KoaPull.hopOff + 0.5)
-    #expect(b.x > 210 && a.x > 210, "lượn sang bên rồi mới vòng về giữa")
-    #expect(at(KoaPull.runEnd).x == 210)
-    #expect(a.walk != nil && at(KoaPull.peekEnd).walk == nil)
+  /// Nối giữa các đoạn: vị trí, xoay người, tay và tai không nhảy khung.
+  @Test func hopsJoinWithoutAPop() {
+    for t in [KoaPull.anticipate, KoaPull.touchdown, KoaPull.secondHop] {
+      let a = at(t - 0.0005), b = at(t + 0.0005)
+      #expect(abs(a.x - b.x) < 1.5 && abs(a.y - b.y) < 1.5, "\(t)")
+      #expect(abs((a.walk?.turn ?? 0) - (b.walk?.turn ?? 0)) < 0.02, "\(t)")
+      #expect(abs(a.stretchY - b.stretchY) < 0.02 && abs(a.angle - b.angle) < 0.3, "\(t)")
+      #expect(abs((a.walk?.armLeft ?? 0) - (b.walk?.armLeft ?? 0)) < 1, "\(t)")
+      #expect(abs((a.walk?.earLag ?? 0) - (b.walk?.earLag ?? 0)) < 0.2, "\(t)")
+    }
   }
 
   @Test func headFollowsTheCardEdge() {
@@ -92,6 +80,15 @@ struct KoaPullLeaveTests {
     #expect(s.stretchX == 1 && s.stretchY == 1)
     #expect(s.panel == 0)
     #expect(!s.hands)
+  }
+
+  @Test func leavingJoinsWithoutAPop() {
+    for t in [KoaPull.letGo, KoaPull.letGo + KoaPull.leapBack] {
+      let a = KoaPull.leave(at: t - 0.0005, start: Self.start, width: 420, height: 912, panelHeight: 600)
+      let b = KoaPull.leave(at: t + 0.0005, start: Self.start, width: 420, height: 912, panelHeight: 600)
+      #expect(abs(a.x - b.x) < 1.5 && abs(a.y - b.y) < 2.5 && abs(a.stretchY - b.stretchY) < 0.02, "\(t)")
+      #expect(abs((a.walk?.turn ?? 0) - (b.walk?.turn ?? 0)) < 0.02 && abs(a.angle - b.angle) < 0.3, "\(t)")
+    }
   }
 
   @Test func letsGoAtTheEdgeThenArcsUpAndAway() {

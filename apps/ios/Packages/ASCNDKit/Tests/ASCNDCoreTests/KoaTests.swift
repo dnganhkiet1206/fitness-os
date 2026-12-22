@@ -33,16 +33,15 @@ struct KoaGoldenTests {
     func count(_ ns: [KoaScene.Node]) -> Int { ns.reduce(0) { $0 + 1 + count($1.kids ?? []) } }
     // Cảnh RN nguyên văn; cảnh app có thêm tủ đồ vẽ lại (`KoaWardrobeTests`).
     #expect(Double(count(KoaScene.rnPayload.nodes)) == g["nodeCount"]?.doubleValue)
-    // Bản RN đã bỏ (Kiệt 06/11): chỉ còn so phần dữ liệu RN gốc; cảnh app được thêm khung hoạt ảnh riêng.
+    // Bản RN đã bỏ (Kiệt 06/11): chỉ còn so phần dữ liệu RN gốc; khung của cảnh app xem `KoaSeamsTests`.
     #expect(Double(KoaScene.rnPayload.keyframes.count) == g["keyframeCount"]?.doubleValue)
-    #expect(KoaScene.keyframes.count >= KoaScene.rnPayload.keyframes.count)
     #expect(Self.close(KoaMath.insetMat, Self.numbers(g["inset"])))
   }
 
   @Test func flagsAreRNs() throws {
     let cases = Self.array(try Self.golden()["flags"])
     #expect(cases.count == 66)
-    for c in cases {
+    for c in cases where !KoaRenderGoldenTests.retired(c) {
       let e = try #require(KoaFlags.Expression(rawValue: c["e"]?.stringValue ?? ""))
       let p = try #require(KoaFlags.Pose(rawValue: c["p"]?.stringValue ?? ""))
       var worn: KoaFlags.Worn = [:]

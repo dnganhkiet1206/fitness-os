@@ -50,7 +50,7 @@ struct EconomyContractTests {
       #expect(p["explore:\(x.rawValue)"] == x.coins, "khám phá \(x)")
     }
     #expect(p["quest:overload"] == OverloadQuest.coins)
-    for c in MascotShop.collections {
+    for c in MascotShop.collections + MascotShop.liveCollections {
       #expect(p["set:\(c.id)"] == c.rewardCoins, "bộ sưu tập \(c.id)")
     }
   }
@@ -58,7 +58,7 @@ struct EconomyContractTests {
   @Test func shopPricesMatchSwift() throws {
     let p = try Self.finalPrices("shop_prices")
     #expect(p.count > 30, "không đọc được shop_prices")
-    for item in MascotShop.items {
+    for item in MascotShop.items + MascotShop.onSale + MascotShop.decor {
       #expect(p[item.key] == item.price, "\(item.key): Swift \(item.price), SQL \(p[item.key].map(String.init) ?? "không có")")
     }
   }

@@ -120,6 +120,31 @@ public enum TodayDay {
       workouts: s.workoutCount ?? 0, hour: hour)
   }
 
+  /// What Koa must not ask for right now: a workout on a rest, sick or paused day, when a session is under way or done,
+  /// outside the training hour, or while Koa himself is asking to take it easy (`mood`).
+  ///
+  /// Kế hoạch bảo nghỉ, buổi đang dở, đã tập, chưa tới (đã qua) giờ tập, hay Koa đang khuyên nhẹ thì "việc kế tiếp"
+  /// không phải là tập.
+  public static func notAsked(
+    plan: DailyPlan.Result?, questDay: QuestDay, clock: ReminderClock, hour: Int, minute: Int,
+    mood: KoaMood.Reason? = nil
+  ) -> Set<MascotLine.Thing> {
+    var off = KoaMood.planRests(plan) || KoaMood.planTrained(plan) || [.rest, .extraSwap].contains(questDay)
+    if case .resume = plan?.action { off = true }
+    if let mood, mood == .night || KoaTalk.quietMoods.contains(mood) { off = true }
+    return off || !KoaSchedule.isTrainingHour(clock, hour: hour, minute: minute) ? [.workout] : []
+  }
+
+  /// Koa's line for the day with the rules above: one call for Today, the widget and Today's accent colour.
+  public static func line(
+    _ s: DailySignals?, plan: DailyPlan.Result?, questDay: QuestDay, clock: ReminderClock, hour: Int, minute: Int,
+    mood: KoaMood.Reason? = nil
+  ) -> MascotLine.Line {
+    MascotLine.line(
+      mascotDay(s, hour: hour), dueFrom: [.workout: clock.hour],
+      skip: notAsked(plan: plan, questDay: questDay, clock: clock, hour: hour, minute: minute, mood: mood))
+  }
+
   /// Việc Koa hỏi → nhiệm vụ tương ứng (ống "Next").
   public static func quest(_ t: MascotLine.Thing) -> MascotRules.Quest {
     switch t {

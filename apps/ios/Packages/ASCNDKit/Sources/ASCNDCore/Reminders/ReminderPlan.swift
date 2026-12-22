@@ -320,6 +320,9 @@ public struct ReminderContext: Sendable, Hashable {
   public var trainingCue: TrainingCue?
   /// Ngôn ngữ cho câu của `trainingCue`.
   public var cueLang: AppPreferences.Lang = .vi
+  /// Training time set in the weekly plan, by day offset from today; beats the cue and the habit (`TrainingClock`).
+  /// Giờ tập đặt trong lịch tuần, theo độ lệch ngày.
+  public var plannedClockByOffset: [Int: ReminderClock] = [:]
   /// Lời nhắc buổi tập cách nhau ít nhất ngần này ngày (#800: bị bỏ qua 3 lần liền → 2).
   public var koaTrainingEvery = 1
   /// Ngày (độ lệch từ hôm nay, ≤ 0) lời nhắc buổi tập gần nhất đã bắn; `nil` = chưa biết.
@@ -465,10 +468,10 @@ public enum ReminderPlan {
         KoaNudge.due(day: day, lastOffset: lastKoaTraining, every: ctx.koaTrainingEvery)
       {
         let m = KoaSchedule.missedOn(dayOffset: day, missedToday: missed, todayWeekday: todayWeekday, rest: ctx.restDays)
-        let habit = ctx.trainingCue == nil && ctx.habitTimes[.workout] != nil
-        // câu "nếu… thì…" của người dùng thắng giờ quen đoán từ lịch sử
-        let h = ctx.trainingCue?.clock ?? ctx.habitTimes[.workout]
-          ?? ReminderClock(hour: KoaSchedule.defaultHabitHour, minute: 0)
+        // cùng thứ tự với `TrainingClock`: giờ trong lịch tuần, câu "nếu… thì…" của người dùng, giờ quen, 18:00
+        let set = ctx.plannedClockByOffset[day]
+        let habit = set == nil && ctx.trainingCue == nil && ctx.habitTimes[.workout] != nil
+        let h = set ?? ctx.trainingCue?.clock ?? ctx.habitTimes[.workout] ?? TrainingClock.fallback
         let when = at(now, day, h.hour, h.minute, calendar)
         let text: ReminderText? =
           m >= KoaGains.comebackDays

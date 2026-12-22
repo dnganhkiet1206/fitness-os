@@ -315,7 +315,6 @@ public enum KoaRender {
     let over = drivesTf ? ownTf(n, c.flags) : []
 
     var raw = attrs(n.a, dropOpacity: drivesOp)
-    if let g = c.gesture, case .string(let d)? = raw["d"], let lid = g.lid(d) { raw["d"] = .string(lid) }
     let own = c.flat ? raw : KoaLight.litProps(l, raw)
     let ownOpacity = drivesOp && n.a?["opacity"] != nil ? (n.a?["opacity"]?.number ?? .nan) : 1
     let shape = shapes[n.t]
@@ -466,7 +465,8 @@ public enum KoaRender {
     var d: String?
     if case .string(let s)? = n.a?["d"] { d = s }
     if let g = c.gesture,
-      let m = g.matrix(id: n.id, bind: n.bind, d: d, ground: 1 - (c.walk?.weight ?? 0), amount: c.gestureAmount)
+      let m = g.matrix(id: n.id, bind: n.bind, d: d, ground: 1 - (c.walk?.weight ?? 0), amount: c.gestureAmount,
+        sleeved: KoaGesture.sleevedTops.contains { c.flags["it_top_" + $0]?.truthy == true })
     {
       moved = [Element("G", matrix: m, kids: moved)]
     }
@@ -497,25 +497,31 @@ public enum KoaRender {
       } else if anim.k == lashGroup, m[3] > KoaMath.lashMin {
         moved += lashes(m, nil)
       }
-    } else if c.poke != nil, c.live, let anim, KoaMath.blinkAnims.contains(anim.k), c.t >= anim.delay,
+    } else if c.poke != nil || !KoaScene.rn, c.live, let anim, KoaMath.blinkAnims.contains(anim.k), c.t >= anim.delay,
       let track = track?.tf, !track.isEmpty
     {
-      // Koa lớn: chớp mắt có nét mi = mép dưới của mi, co cùng mi
+      // Nhịp chớp sẵn của bản vẽ: nét mi = mép dưới của mi, co cùng mi. Từ 21/12 cảnh app luôn có, kể cả khi không có
+      // `poke` (cảnh kéo thẻ, màn nghỉ giữa hiệp, Koa nhỏ ở Hôm nay): thiếu nét mi thì mỗi lần chớp mắt biến mất hẳn.
       let e = c.t - anim.delay
       let m = KoaMath.sampleMat(track, e.truncatingRemainder(dividingBy: anim.dur) / anim.dur, anim.ease, ox, oy)
       if m[3] > KoaMath.lashMin { moved += lashes(m, nil) }
     }
 
 
-    if c.gaze == nil, let e = c.eyes, isEyeGroup(n) { return [Element("G", matrix: KoaMath.eyeMat(e), kids: moved)] }
+    if c.gaze == nil, let e = c.eyes, isEyeGroup(n), !lowerLid(c) { return [Element("G", matrix: KoaMath.eyeMat(e), kids: moved)] }
     guard let g = c.gaze else { return moved }
     if n.id == "HEADRIG" { return [Element("G", matrix: KoaMath.headMat(g), kids: moved)] }
-    if isEyeGroup(n) { return [Element("G", matrix: KoaMath.eyeMat(c.eyes ?? g), kids: moved)] }
+    if isEyeGroup(n) {
+      return lowerLid(c) ? moved : [Element("G", matrix: KoaMath.eyeMat(c.eyes ?? g), kids: moved)]
+    }
     if c.swapMouth, let cond = n.cond, KoaMath.swapMouths.contains(cond) {
       return [Element("G", ["opacity": .number(1 - g.k)], kids: moved)]
     }
     return moved
   }
+
+  /// `focus` có mí DƯỚI vẽ liền với mắt: con ngươi liếc đi thì lòi vệt đen dưới mí (21/12) — mặt ấy nhìn bằng đầu.
+  static func lowerLid(_ c: Context) -> Bool { !KoaScene.rn && c.flags["browFocus"]?.truthy == true }
 
   /// Cờ của `KoaFigure`: thử đồ thì miệng "o" và hai trái tim của `delighted`.
   public static func flags(_ o: Options) -> KoaFlags.Flags {
@@ -536,6 +542,8 @@ public enum KoaRender {
       default: f["mouthSoft"] = .bool(true)
       }
     }
+    // mày nhướn vẽ cao trên trán: đội mũ / băng đô thì nó nằm đè lên mũ (21/12)
+    if !KoaScene.rn, o.worn[.head] != nil, o.worn[.head] != "phones" { f["browRaised"] = .bool(false) }
     if walking(o), let w = o.walk {
       for (k, v) in walkFlags(w) { f[k] = v }
     }

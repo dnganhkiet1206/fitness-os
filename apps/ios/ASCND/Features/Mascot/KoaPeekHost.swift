@@ -138,7 +138,13 @@ struct KoaPeekHost: View {
     case .sleep: return String(localized: "koa.peek.sleep")
     case .steps: return String(localized: "koa.peek.steps")
     case .recovery: return String(localized: "koa.peek.recovery")
-    case nil: return String(localized: "koa.peek.streak")
+    case nil:
+      switch r.source {
+      case "overload": return String(localized: "koa.peek.overload")
+      case "explore": return String(localized: "koa.peek.explore")
+      case KoaWeek.key: return String(localized: "koa.peek.week")
+      default: return String(localized: "koa.peek.reward")
+      }
     }
   }
 }

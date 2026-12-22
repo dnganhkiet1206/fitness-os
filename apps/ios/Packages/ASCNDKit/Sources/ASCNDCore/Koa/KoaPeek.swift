@@ -45,7 +45,8 @@ public enum KoaPeek {
     switch quest {
     case .meal, .water: return .happy
     case .workout, .steps: return .proud
-    case .sleep, .recovery: return .rested
+    // ghi một đêm ngủ ít thì không cười toe
+    case .sleep, .recovery: return .recover
     case nil: return .celebrate  // thưởng chuỗi
     }
   }

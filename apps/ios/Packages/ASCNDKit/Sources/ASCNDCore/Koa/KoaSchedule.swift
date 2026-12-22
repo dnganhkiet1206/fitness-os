@@ -6,7 +6,8 @@
 /// Hai trạng thái đè lên Koa của ngày (thẻ Hôm nay, widget — qua Koa của Hôm nay — và phòng linh vật;
 /// KOA-T30 19/11: phòng trước đây chưa dùng):
 /// - `pump`: tối đa 2 giờ sau buổi tập;
-/// - `waiting`: hôm nay có buổi trong lịch, chưa tập, đã qua giờ quen tập, chưa tới 22:00.
+/// - `waiting`: hôm nay có buổi trong lịch, chưa tập, đang trong `waitingMinutes` phút kể từ giờ tập của hôm nay
+///   (`TrainingClock`), chưa tới giờ cuối trước giờ ngủ. Quá khung ấy Koa thôi đợi, không nhắc nữa (22/12).
 /// "Mất pump" và "tụt hạng" đã bỏ (Kiệt 21/10, duyệt GĐ1): Koa không phạt việc
 /// nghỉ; người quay lại được chào đón (`DailyPlan` luật ④). Ngoài hai trạng thái
 /// ấy Koa vẫn như cũ (`KoaMood`). Không bao giờ trách móc.
@@ -19,10 +20,13 @@ public enum KoaSchedule {
   public static let pumpMillis: Double = 2 * 60 * 60 * 1000
   /// Chưa có giờ quen tập (`HabitHours`) thì coi 18h là giờ tập.
   public static let defaultHabitHour = 18
+  /// Koa waits for the session this long after its hour, then lets it go: an evening of "time to train" is nagging.
+  public static let waitingMinutes = 3 * 60
 
   public static func phase(
     gains: KoaGains.State, lastSessionAt: EpochMillis?, now: EpochMillis, trainedToday: Bool,
-    plannedToday: Bool, hour: Int, habitHour: Int?, minute: Int = 0, sleep: KoaMood.SleepWindow = .standard
+    plannedToday: Bool, hour: Int, habitHour: Int?, minute: Int = 0, sleep: KoaMood.SleepWindow = .standard,
+    habitMinute: Int = 0
   ) -> Phase? {
     if let last = lastSessionAt {
       let gap = Double(now.millis - last.millis)
@@ -33,8 +37,35 @@ public enum KoaSchedule {
     // không nhắc lỡ lịch lúc nửa đêm (20/10, chủ dự án: "11h27 tối còn đòi tập").
     // Vừa tập xong (`pump`) vẫn được khoe, ở trên.
     if sleep.contains(hour: hour, minute: minute) { return nil }
-    if plannedToday, hour >= (habitHour ?? defaultHabitHour) { return .waiting }
-    return nil
+    // Giờ cuối trước giờ ngủ thì thôi đợi (21/12): Koa buồn ngủ rồi. Trừ người quen tập đúng vào giờ ấy.
+    let habit = habitHour ?? defaultHabitHour
+    if sleep.winding(hour: hour, minute: minute, lead: KoaMood.windDownLead),
+      !sleep.winding(hour: habit, lead: KoaMood.windDownLead)
+    {
+      return nil
+    }
+    let clock = ReminderClock(hour: habit, minute: habitMinute)
+    return plannedToday && isTrainingHour(clock, hour: hour, minute: minute) ? .waiting : nil
+  }
+
+  /// It is time to train: from the training clock, for `waitingMinutes`. Koa's waiting face and the "next thing" of
+  /// Today and the widget both use this, so they start and stop together.
+  ///
+  /// Mặt "đợi tập" của Koa và "việc kế tiếp" ở Hôm nay, widget cùng bắt đầu, cùng thôi.
+  public static func isTrainingHour(_ clock: ReminderClock, hour: Int, minute: Int) -> Bool {
+    (0..<waitingMinutes).contains(hour * 60 + minute - (clock.hour * 60 + clock.minute))
+  }
+
+  /// Minute of the day (0…1440) at which "time to train" ends: after `waitingMinutes`, or when Koa starts to wind down,
+  /// whichever comes first. The widget needs it ahead of time, because it does not run when the app is closed.
+  ///
+  /// Lúc thôi hỏi buổi tập, để widget tự đổi câu dù app không mở.
+  public static func askEnds(_ clock: ReminderClock, sleep: KoaMood.SleepWindow = .standard) -> Int {
+    let start = clock.hour * 60 + clock.minute
+    let end = min(start + waitingMinutes, 1440)
+    let winds = (start..<end).first { sleep.winding(hour: $0 / 60, minute: $0 % 60, lead: KoaMood.windDownLead) }
+    // người quen tập đúng vào giờ cuối trước khi ngủ: Koa vẫn đợi như thường (`phase`)
+    return winds.flatMap { $0 > start ? $0 : nil } ?? end
   }
 
   /// Một đợt quay lại (≥ 3 ngày nghỉ), khoá theo ngày tập cuối — để đo một lần

@@ -251,7 +251,22 @@ struct KoaRepairNeonTests {
     #expect(all.contains { $0.neon.ladder?.carried == true })
     #expect(all.contains { $0.neon.ladder?.spread == 1 })
     #expect(all.contains { $0.neon.koaOnLadder && $0.flip })
-    #expect(all.contains { $0.hidden })     // chạy vụt khỏi phòng đi lấy thang
+    #expect(all.contains { $0.hidden })     // nhảy khỏi phòng đi lấy thang
+  }
+
+  /// Đi lấy thang bằng cú nhảy (dáng chạy đã bỏ 21/12): hai chân rời đất cùng lúc, không quẫy so le; vị trí liền mạch.
+  @Test("ra khỏi phòng và về bằng cú nhảy, không chạy; Koa không giật chỗ")
+  func fetchesTheLadderInHops() {
+    let all = N.shots()
+    func time(_ i: Int) -> Double { Double(i) / 30 + N.start }
+    var airborne = 0
+    for (i, s) in all.enumerated() where N.leaving[0].t <= time(i) && time(i) < N.T("pant") && !s.hidden {
+      #expect((s.pose.left.lift > 0.5) == (s.pose.right.lift > 0.5) || abs(s.pose.left.lift - s.pose.right.lift) < 5, "\(time(i))")
+      if s.lift > 0 { airborne += 1 }
+      if i > 0, !all[i - 1].hidden { #expect(abs(s.x - all[i - 1].x) < 14, "nhảy chỗ ở \(time(i)): \(s.x - all[i - 1].x)") }
+    }
+    #expect(airborne > 30)
+    #expect(N.leaving.last!.end == N.T("gone") && N.returning.last!.end == N.T("pant"))
   }
 
   @Test("tiếng theo thứ tự, nằm trong cảnh")

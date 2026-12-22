@@ -45,7 +45,7 @@ struct WeekStartTests {
 /// KOA-T30: mặt Koa trên thẻ tuần theo lời khuyên.
 struct KoaWeekCoachEmotionTests {
   @Test func emotionFollowsKind() {
-    #expect(KoaWeekCoach.Kind.light(loadFactor: 0.8).emotion == .rested)
+    #expect(KoaWeekCoach.Kind.light(loadFactor: 0.8).emotion == .recover)
     #expect(KoaWeekCoach.Kind.steady.emotion == .happy)
     #expect(KoaWeekCoach.Kind.progress.emotion == .proud)
   }

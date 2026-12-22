@@ -29,6 +29,12 @@ extension ReminderContext {
     ctx.plannedByOffset = library.map { lib in
       Dictionary(uniqueKeysWithValues: (0...6).map { ($0, lib.isPlanned(today.adding(days: $0))) })
     }
+    if let library {
+      for k in 0...6 {
+        ctx.plannedClockByOffset[k] = DayTileOrder.plannedWorkoutHour(library, on: today.adding(days: k))
+          .map { TrainingClock.clock(planned: $0) }
+      }
+    }
     ctx.supplementsDone = (supplements ?? []).allSatisfy(\.taken)
     ctx.waterDone = Double(waterTotalMl ?? 0) >= Water.target(waterTargetMl)
     return ctx

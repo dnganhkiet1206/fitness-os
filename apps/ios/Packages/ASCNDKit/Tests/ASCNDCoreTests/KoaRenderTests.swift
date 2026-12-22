@@ -16,6 +16,9 @@ struct KoaRenderGoldenTests {
 
   static func array(_ v: JSONValue?) -> [JSONValue] { CommunityUserGoldenTests.array(v) }
 
+  /// Golden cases of the two poses removed on 21/12/2026 (running, stretching): the RN fixture still lists them.
+  static func retired(_ c: JSONValue) -> Bool { ["running", "stretching"].contains(c["p"]?.stringValue ?? "") }
+
   static func options(_ c: JSONValue) throws -> KoaRender.Options {
     var o = KoaRender.Options()
     o.expression = try #require(KoaFlags.Expression(rawValue: c["e"]?.stringValue ?? ""))
@@ -68,7 +71,7 @@ struct KoaRenderGoldenTests {
   @Test func everyFigureIsRNs() throws {
     let cases = Self.array(try Self.golden()["cases"])
     #expect(cases.count == 38)
-    for (i, c) in cases.enumerated() {
+    for (i, c) in cases.enumerated() where !Self.retired(c) {
       // So với cảnh RN nguyên văn: tủ đồ vẽ lại (19/10) cố ý khác RN.
       let o = try Self.options(c)
       let tree = KoaScene.$rn.withValue(true) { KoaRender.figure(o) }
@@ -250,22 +253,20 @@ struct KoaTapPoseTests {
     var tilted = KoaRender.Options()
     tilted.gaze = KoaMath.Gaze(x: 0.8, y: -0.5, k: 1)
     Self.check(tilted, "nghiêng đầu")
-    for g in [KoaGesture.flop, .pout, .taDa, .curious] {
+    for g in [KoaGesture.taDa, .cheer, .curious] {
       var o = KoaRender.Options()
       o.gesture = g
       Self.check(o, "dáng \(g)")
     }
   }
 
-  /// Vươn vai (người nghiêng), quay người: mũi dời khỏi chỗ của dáng đứng — mốc đi theo dáng thật.
+  /// Quay người: mũi dời khỏi chỗ của dáng đứng — mốc đi theo dáng thật.
   @Test func anchorsFollowThePose() {
     let stand = KoaRender.anchors(KoaRender.Options())["nose"]!
-    for pose in [KoaFlags.Pose.stretching, .turn34] {
-      var o = KoaRender.Options()
-      o.pose = pose
-      let moved = KoaRender.anchors(o)["nose"]!
-      #expect(hypot(moved.x - stand.x, moved.y - stand.y) > 3, "\(pose)")
-    }
+    var o = KoaRender.Options()
+    o.pose = .turn34
+    let moved = KoaRender.anchors(o)["nose"]!
+    #expect(hypot(moved.x - stand.x, moved.y - stand.y) > 3)
   }
 }
 

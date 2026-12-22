@@ -138,9 +138,13 @@ import Testing
   }
 
   @Test func koaRestsWhenThePlanRests() {
-    for reason in [DailyPlan.Reason.ill, .restDay, .paused(until: Self.today.adding(days: 2))] {
+    // 22/12: ba kiểu nghỉ, ba lý do, cùng một dáng nghỉ
+    let kinds: [(DailyPlan.Reason, KoaMood.Reason)] = [
+      (.ill, .ill), (.restDay, .recovery), (.paused(until: Self.today.adding(days: 2)), .paused),
+    ]
+    for (reason, mood) in kinds {
       let r = Self.koa(.init(action: .recovery, reason: reason))
-      #expect(r.reason == .recovery && r.emotion == .rested, "\(reason)")
+      #expect(r.reason == mood && r.emotion == .recover, "\(reason)")
       #expect(KoaMood.planRests(.init(action: .recovery, reason: reason)))
     }
   }

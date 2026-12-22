@@ -16,6 +16,8 @@ final class DailyPlanSource {
   @ObservationIgnored private var proteinLeftG: Int?
   @ObservationIgnored private var ill = false
   @ObservationIgnored private var dataDate: LocalDate?
+  /// Đêm qua ngủ ít (Hôm nay đặt, cùng số với Koa): mời thêm bản nhẹ hơn (2.1, 22/12).
+  @ObservationIgnored var sleptShort = false
 
   init(userId: String) {
     self.userId = userId
@@ -77,7 +79,7 @@ final class DailyPlanSource {
     let input = DailyPlan.input(
       date: date, library: library, active: active, doneToday: done, daysOff: daysOff,
       recovery: dataDate == date ? recovery : nil, proteinLeftG: dataDate == date ? proteinLeftG : nil,
-      pause: pause, lastSession: gains?.state.lastSession, reflow: reflow, ill: illToday)
+      pause: pause, lastSession: gains?.state.lastSession, reflow: reflow, ill: illToday, sleptShort: sleptShort)
     self.input = input
     services.trainingCaution = (userId, date, input.caution)
     var result = DailyPlan.decide(input)
@@ -85,7 +87,7 @@ final class DailyPlanSource {
       // Kiểm giao diện của từng trạng thái trên simulator: mở app với
       // `SIMCTL_CHILD_ASCND_DEBUG_DAILYPLAN=<tên>`. Chỉ bản Debug.
       if let name = ProcessInfo.processInfo.environment["ASCND_DEBUG_DAILYPLAN"],
-        let fixture = Self.debugFixture(name, date: date)
+        let fixture = Self.debugFixture(name, date: date, sleptShort: sleptShort)
       {
         result = fixture
       }
@@ -97,13 +99,15 @@ final class DailyPlanSource {
   }
 
   #if DEBUG
-    static func debugFixture(_ name: String, date: LocalDate) -> DailyPlan.Result? {
+    static func debugFixture(_ name: String, date: LocalDate, sleptShort: Bool = false) -> DailyPlan.Result? {
       let chest = DailyPlan.Session(templateId: "debug-chest", name: "Chest day", minutes: 35)
       let back = DailyPlan.Session(templateId: "debug-back", name: "Back day", minutes: 35)
       let tomorrow = date.adding(days: 1)
       switch name {
       case "planned":
-        return .init(action: .start(chest), reason: .planned, alternatives: [.postpone(to: tomorrow), .makeRest])
+        return .init(
+          action: .start(chest), reason: .planned,
+          alternatives: (sleptShort ? [.lighter] : []) + [.postpone(to: tomorrow), .makeRest])
       case "low":
         let signals: [DailyPlan.Signal] = [.shortSleep(minutes: 310, target: 480), .lowHRV(percentBelow: 18)]
         return .init(action: .start(chest), reason: .lowRecovery(signals), alternatives: [.lighter, .postpone(to: tomorrow)])

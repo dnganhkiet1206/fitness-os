@@ -123,8 +123,6 @@ public enum KoaPerformance {
     var tremble: Track
     /// Mặt theo thời gian (đổi dưới cú chớp của `KoaFigureView`).
     let faces: [(t: Double, e: KoaFlags.Expression)]
-    /// Đồ cầm tay.
-    let hand: String?
     let cues: [Cue]
     /// Chớp trắng lúc này (ms) — cú cắt có chủ ý duy nhất.
     let flashAt: Double?
@@ -278,7 +276,6 @@ public enum KoaPerformance {
       return c
     }
   }
-  public static func hand(_ scene: Scene) -> String? { script(scene).hand }
   public static func sounds(_ scene: Scene) -> [Sound] {
     sortedSounds.value(scene.rawValue) { script(scene).sounds.sorted { $0.t < $1.t } }
   }
@@ -291,7 +288,8 @@ public enum KoaPerformance {
   /// 07/11 lần 2 (Kiệt: "bỏ cảnh koa nhảy đi"): bỏ chạy bước nhỏ (nhún nhảy tại chỗ).
   /// KOA-T39 (19/11): kịch bản, tiếng và case của ba cảnh đã bỏ (giãn hông, xoay vai, chạy bước nhỏ) được
   /// xoá hẳn — trước còn nằm lại, sửa nhầm chỗ là chuyện dễ xảy ra.
-  public static let restActivities: [Scene] = [.restStretch, .restBreath, .restWave, .restFlex, .restGlance]
+  /// 21/12 (Kiệt: "xoá động tác chạy và giãn cơ ra khỏi toàn hệ thống"): bỏ cú vươn vai.
+  public static let restActivities: [Scene] = [.restBreath, .restWave, .restFlex, .restGlance]
   public static let restIntroMs = 5200.0
   public static let restGoMs = 3500.0
   /// Thở đều giữa hai hoạt động.
@@ -334,7 +332,6 @@ public enum KoaPerformance {
               S(2420, "land"), S(2950, "tick", 0.6), S(3150, "pump", 0.7), S(3620, "pump", 0.55)],
     .restIntro: [S(0, "exhale", 0.8), S(0, "set", 0.9), S(2000, "exhale", 0.6), S(2600, "tick", 0.45), S(2750, "tick", 0.4),
                  S(2900, "tick", 0.35)],
-    .restStretch: [S(500, "inhale", 0.6), S(2700, "exhale", 0.6)],
     .restBreath: [S(200, "inhale", 0.7), S(1900, "exhale", 0.8)],
     .restWave: [S(600, "tick", 0.4), S(1300, "tick", 0.3)],
     .restFlex: [S(800, "pump", 0.6), S(1500, "tick", 0.3)],
@@ -388,7 +385,6 @@ public enum KoaPerformance {
         focus: T(Key(0, 1), Key(4200, 1)),
         tremble: T(Key(0, 0), Key(800, 0), Key(950, 3), Key(1300, 3), Key(1400, 0)),
         faces: [(0, .grit), (1600, .puff), (2600, .gymPant)],
-        hand: "dumbbell",
         cues: [Cue(1700, 4200, title: "XONG SET!", subtitle: "Squat · set 1/2", haptic: .success),
                Cue(2600, 4200, effects: [.sweat])],
         flashAt: nil, ringFrom: nil)
@@ -418,7 +414,6 @@ public enum KoaPerformance {
         focus: T(Key(0, 1), Key(850, 1), Key(860, 0), Key(1350, 0), Key(1800, 1), Key(4500, 1)),
         tremble: T(Key(0, 0), Key(300, 4), Key(820, 7), Key(860, 0)),
         faces: [(0, .strain), (860, .roar), (1700, .delighted), (2900, .roar)],
-        hand: "dumbbell",
         cues: [Cue(0, 850, effects: [.speedLines], haptic: .heavy),
                Cue(860, 1750, title: "KỶ LỤC MỚI!", subtitle: "82,5 kg × 5", effects: [.shake], haptic: .success),
                Cue(1950, 4500, effects: [.confetti]),
@@ -448,33 +443,11 @@ public enum KoaPerformance {
         focus: T(Key(0, 1), Key(5200, 1)),
         tremble: zero,
         faces: [(0, .gymPant), (2000, .puff), (3200, .content)],
-        hand: nil,
         cues: [Cue(0, 2600, title: "XONG SET!", subtitle: "Squat · set 1/2", effects: [.sweat], haptic: .success),
                // thẻ số của set: ở lại tới hết quãng nghỉ (`KoaRestScreen` giữ thẻ sau mở đầu)
                Cue(2600, 5200, stats: [KoaReaction.Stat(value: 80, unit: "kg", label: "mức tạ"),
                                        KoaReaction.Stat(value: 5, unit: "", label: "reps"),
                                        KoaReaction.Stat(value: 2.5, unit: "kg", label: "so với lần trước")], haptic: .soft)],
-        flashAt: nil, ringFrom: nil)
-    case .restStretch:
-      // Giữa quãng nghỉ: hít vào, vươn vai giơ tay chữ V (tầm tay cảnh xong buổi đã duyệt), nhón chân, rồi thả lỏng.
-      Script(
-        ms: 4200,
-        bob: T(Key(0, 0), Key(500, -3), Key(1100, 4, .out), Key(2300, 5), Key(2900, -2, .in), Key(3400, 1, .out), Key(4200, 0)),
-        lean: T(Key(0, 0), Key(1100, -0.6), Key(2300, -0.6), Key(3000, 0.3), Key(4200, 0)),
-        sway: T(Key(0, 0), Key(1400, 0.4), Key(1900, -0.4), Key(2400, 0), Key(4200, 0)),
-        armL: T(Key(0, 4), Key(500, -6), Key(1100, 110, .out), Key(1500, 104), Key(2300, 110), Key(2900, 8, .inOut), Key(4200, 4)),
-        armR: T(Key(0, -4), Key(500, 6), Key(1100, -110, .out), Key(1500, -104), Key(2300, -110), Key(2900, -8, .inOut), Key(4200, -4)),
-        cheer: zero,
-        ears: T(Key(0, 0), Key(1100, -8), Key(2300, -8), Key(3000, 4), Key(4200, 0)),
-        lookX: T(Key(0, 0), Key(4200, 0)),
-        lookY: T(Key(0, 0), Key(1100, -0.35), Key(2300, -0.35), Key(3000, 0.1), Key(4200, 0)),
-        turn: T(Key(0, 0), Key(4200, 0)),
-        zoom: T(Key(0, 1.0), Key(1100, 0.96), Key(2300, 0.96), Key(4200, 1.0)),
-        focus: T(Key(0, 1), Key(4200, 1)),
-        tremble: T(Key(0, 0), Key(1500, 0), Key(1700, 2), Key(2200, 2), Key(2400, 0)),
-        faces: [(0, .content), (900, .meditate), (2800, .happy)],
-        hand: nil,
-        cues: [],
         flashAt: nil, ringFrom: nil)
     case .restGo:
       // 3,5 s cuối (t = 0 khi còn 3,5 s): tập trung, nhún một nhịp mỗi giây; hết giờ (3 s) giơ tay chữ V "Lượt mình!".
@@ -498,7 +471,6 @@ public enum KoaPerformance {
         focus: T(Key(0, 1), Key(4300, 1)),
         tremble: zero,
         faces: [(0, .gymFocus), (2950, .delighted)],
-        hand: nil,
         cues: [Cue(3000, 4300, title: "LƯỢT MÌNH!", effects: [.confetti], haptic: .success)],
         flashAt: nil, ringFrom: nil)
     case .restBreath:
@@ -519,7 +491,6 @@ public enum KoaPerformance {
         focus: T(Key(0, 1), Key(4000, 1)),
         tremble: zero,
         faces: [(0, .content), (300, .meditate), (1900, .puff), (3200, .content)],
-        hand: nil,
         cues: [],
         flashAt: nil, ringFrom: nil)
     case .restWave:
@@ -540,7 +511,6 @@ public enum KoaPerformance {
         focus: T(Key(0, 1), Key(3600, 1)),
         tremble: zero,
         faces: [(0, .content), (400, .grin), (3200, .content)],
-        hand: nil,
         cues: [],
         flashAt: nil, ringFrom: nil)
     case .restFlex:
@@ -561,7 +531,6 @@ public enum KoaPerformance {
         focus: T(Key(0, 1), Key(3600, 1)),
         tremble: T(Key(0, 0), Key(1000, 0), Key(1150, 2), Key(2400, 2), Key(2550, 0)),
         faces: [(0, .content), (600, .smug), (3100, .content)],
-        hand: nil,
         cues: [],
         flashAt: nil, ringFrom: nil)
     case .restGlance:
@@ -582,7 +551,6 @@ public enum KoaPerformance {
         focus: T(Key(0, 1), Key(3800, 1)),
         tremble: zero,
         faces: [(0, .content), (500, .thinking), (2500, .happy)],
-        hand: nil,
         cues: [],
         flashAt: nil, ringFrom: nil)
     case .done:
@@ -616,7 +584,6 @@ public enum KoaPerformance {
         focus: T(Key(0, 1), Key(2800, 1), Key(3150, 0), Key(3500, 0), Key(3900, 1)),
         tremble: zero,
         faces: [(0, .gymPant), (1500, .content), (2950, .smug), (4600, .delighted)],
-        hand: nil,
         cues: [Cue(0, 1700, title: "XONG BUỔI!", subtitle: "Full Body A", effects: [.sweat], haptic: .success),
                // 3 thẻ số liệu giữ tới hết cảnh để người dùng đọc (Kiệt 06/11)
                Cue(3550, 7500, stats: [KoaReaction.Stat(value: 42, unit: "phút", label: "thời gian"),

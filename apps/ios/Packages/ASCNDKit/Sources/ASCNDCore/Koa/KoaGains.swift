@@ -106,7 +106,7 @@ public enum KoaGains {
     }
 
     /// Phá chuỗi ngày nghỉ (nặng / cardio).
-    var active: Bool { self != .walk }
+    public var active: Bool { self != .walk }
   }
 
   /// Một ngày có tập.
@@ -222,6 +222,11 @@ public enum KoaGains {
     /// cả đi bộ/cardio Health). Mất tập sức mạnh đo từ đây; Gains và
     /// `missedDays` vẫn tính mọi hoạt động như cũ.
     public var lastStrengthSession: LocalDate?
+    /// The last day with a real session (weights or cardio); a walk does not count. Known together with
+    /// `lastStrengthSession` (`strengthHistoryKnown`).
+    ///
+    /// Ngày gần nhất có buổi tạ hay cardio — đi bộ không tính (22/12).
+    public var lastActiveSession: LocalDate?
     /// `compute` đã xét lịch sử buổi tạ: `lastStrengthSession == nil` nghĩa
     /// CHƯA TỪNG tập tạ (không phải "chưa biết"). State dựng tay/legacy không
     /// có cờ này thì `calendarDaysOff` fallback `lastSession` như trước.
@@ -449,6 +454,7 @@ public enum KoaGains {
         s.missedDays = 0
         s.lastSession = day
         if kind == .heavy { s.lastStrengthSession = day }
+        if kind?.active == true { s.lastActiveSession = day }
         s.lastRecord = pr[day] == true
       } else if !week.isRest(day) {
         // Chỉ đếm — nghỉ không trừ Gains (21/10).
@@ -553,6 +559,13 @@ public enum KoaGainsSync {
       })
   }
 
+  /// How many rows are walks and how many are real sessions, for one day of `workout_sessions` rows
+  /// (`source`, `template_name`).
+  public static func count(_ rows: [JSONValue]) -> (sessions: Int, walks: Int) {
+    let walks = rows.filter { !kind($0).active }.count
+    return (rows.count - walks, walks)
+  }
+
   /// Buổi ghi trong app = tập nặng; buổi Apple Health theo tên hoạt động đã lưu.
   public static func kind(_ row: JSONValue) -> KoaGains.Kind {
     guard row["source"]?.stringValue == HealthData.appleSource else { return .heavy }
@@ -615,7 +628,7 @@ public enum KoaGainsSync {
     public let days: [KoaGains.Day]
     public let week: KoaGains.Week
     public let state: KoaGains.State
-    /// Giờ của buổi tập gần nhất — cho trạng thái "pump" (2 giờ sau buổi tập).
+    /// Giờ của buổi tạ / cardio gần nhất — cho trạng thái "pump" (2 giờ sau buổi tập). Đi bộ không tính (22/12).
     public let lastSessionAt: EpochMillis?
     /// Chạm trần `maxPages` — lịch sử dài hơn mức đọc được (KOA-T52: nói ra, không cắt lặng lẽ).
     public var truncated = false
@@ -625,7 +638,9 @@ public enum KoaGainsSync {
     }
   }
 
+  /// When the last weights or cardio session was. Walks are left out: a 15-minute walk from Apple Health made Koa
+  /// shout "Pump!" (22/12/2026).
   public static func lastSessionAt(_ rows: [JSONValue]) -> EpochMillis? {
-    rows.compactMap { $0["date_time"]?.stringValue.flatMap { EpochMillis(iso8601: $0) } }.max()
+    rows.filter { kind($0).active }.compactMap { $0["date_time"]?.stringValue.flatMap { EpochMillis(iso8601: $0) } }.max()
   }
 }

@@ -85,7 +85,9 @@ public enum MascotRules {
   ]
 
   /// `COLLECTIONS[].rewardXp` theo `set:<id>`.
-  static let collectionXp: [String: Int] = ["gym": 60, "runner": 90, "tet": 60, "xmas": 60, "halloween": 60]
+  static let collectionXp: [String: Int] = [
+    "gym": 60, "runner": 90, "tet": 60, "xmas": 60, "halloween": 60, "base": 40, "recover": 60, "winter": 60,
+  ]
 
   /// `questRefKey`.
   public static func questRefKey(_ date: LocalDate, _ quest: Quest) -> String { "d:\(date):\(quest.rawValue)" }
@@ -109,7 +111,7 @@ public enum MascotRules {
   /// |---|---|---|
   /// | `w:<id>` | 40 | `weeklyBonusXp` — thưởng tuần đường cũ, chỉ còn để định giá sổ cũ |
   /// | `ch:<bậc>:<tuần>:<khoá>` | theo bậc | `challengeReward`: bronze 25, silver 50, gold 80, platinum 120. Chỉ đọc phần bậc; bậc lạ / thiếu bậc → 0. Thử thách tuần + Tuần của Koa (`ch:silver:…:koa_week` → 50) |
-  /// | `set:<id>` | theo bộ | `collectionXp`: gym 60, runner 90, tet / xmas / halloween 60. Bộ lạ → 0 |
+  /// | `set:<id>` | theo bộ | `collectionXp`: base 40, runner 90, các bộ khác 60. Bộ lạ → 0 |
   /// | `d:YYYY-MM-DD:streak` | 15 | `streakXp` |
   /// | `d:YYYY-MM-DD:<nhiệm vụ>` | theo nhiệm vụ | `dailyQuests`: workout 40, recovery 25, meal 10, water 8, sleep 8, steps 8. Ngày phải đúng dạng, chữ số ASCII; sai dạng → 0 |
   /// | `d:YYYY-MM-DD:overload` | 0 | Tăng tải: +20 xu +3 Gains, không XP |
