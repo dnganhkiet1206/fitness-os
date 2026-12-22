@@ -99096,6 +99096,98 @@
           }
         }
       }
+    },
+    "insights.meals.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Protein by meal"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đạm theo bữa"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proteína por comida"
+          }
+        }
+      }
+    },
+    "insights.meals.row %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ kcal · %2$@/7 days"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ kcal · %2$@/7 ngày"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ kcal · %2$@/7 días"
+          }
+        }
+      }
+    },
+    "insights.meals.none": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not logged in 7 days"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa ghi trong 7 ngày"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin registrar en 7 días"
+          }
+        }
+      }
+    },
+    "insights.meals.low %@ %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ has the least protein, %2$@ g on average. Adding some there is the easiest way to reach %3$@ g a day."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ ít đạm nhất, trung bình %2$@ g. Thêm đạm ở bữa này là cách dễ nhất để tới %3$@ g mỗi ngày."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ tiene menos proteína, %2$@ g de media. Añadir ahí es la forma más fácil de llegar a %3$@ g al día."
+          }
+        }
+      }
     }
   }
 }

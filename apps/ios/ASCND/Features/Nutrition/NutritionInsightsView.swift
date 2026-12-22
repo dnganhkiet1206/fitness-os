@@ -38,8 +38,13 @@ struct NutritionInsightsView: View {
       .padding(DS.Spacing.md)
     }
     .ascndPage()
-    .refreshable { await book.load() }
+    .refreshable {
+      async let meals: Void = book.loadMeals()
+      await book.load()
+      await meals
+    }
     .task { await book.load() }
+    .task { await book.loadMeals() }
   }
 
   @ViewBuilder private var content: some View {
@@ -93,6 +98,7 @@ struct NutritionInsightsView: View {
       }
       .padding(DS.Spacing.md)
       .todayCard()
+      if !book.meals.isEmpty { mealSplit(book.meals, avgProtein: stats?.avgProtein, target: t.protein) }
       let notes = NutritionInsights.insights(stats, targets: t)
       if !notes.isEmpty {
         VStack(alignment: .leading, spacing: DS.Spacing.sm) {
@@ -132,6 +138,73 @@ struct NutritionInsightsView: View {
     .padding(DS.Spacing.md)
     .todayCard()
     .accessibilityElement(children: .combine)
+  }
+
+  /// Mỗi bữa góp bao nhiêu (22/12): đạm trung bình là thanh, kcal và số ngày đã ghi là chữ; một câu chỉ ra chỗ dễ thêm nhất.
+  private func mealSplit(_ rows: [MealSplit.Row], avgProtein: Double?, target: Double) -> some View {
+    let top = rows.compactMap(\.protein).reduce(1) { Swift.max($0, $1) }
+    let low = MealSplit.lightest(rows, avgProtein: avgProtein, target: target)
+    let accent = MascotRoomView.signalColor(.meal)
+    return VStack(alignment: .leading, spacing: DS.Spacing.md) {
+      Text("insights.meals.title")
+        .font(DS.TextStyle.headline)
+        .accessibilityAddTraits(.isHeader)
+      ForEach(rows) { r in
+        VStack(alignment: .leading, spacing: 6) {
+          ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline) {
+              mealName(r)
+              Spacer(minLength: DS.Spacing.sm)
+              mealValue(r)
+            }
+            VStack(alignment: .leading, spacing: 2) {
+              mealName(r)
+              mealValue(r)
+            }
+          }
+          GeometryReader { geo in
+            Capsule().fill(GoalStyle.missing.opacity(0.5))
+              .overlay(alignment: .leading) {
+                if let p = r.protein, p > 0 {
+                  Capsule()
+                    .fill(GoalStyle.tint(accent, reached: r.type != low?.type))
+                    .frame(width: Swift.max(6, geo.size.width * p / top))
+                }
+              }
+          }
+          .frame(height: 6)
+          .accessibilityHidden(true)
+        }
+        .accessibilityElement(children: .combine)
+      }
+      if let low, let p = low.protein {
+        Text("insights.meals.low \(DiaryView.mealName(low.type)) \(DiaryView.whole(p)) \(DiaryView.whole(target))")
+          .font(DS.TextStyle.footnote)
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+          .fixedSize(horizontal: false, vertical: true)
+      }
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .padding(DS.Spacing.md)
+    .todayCard()
+  }
+
+  private func mealName(_ r: MealSplit.Row) -> some View {
+    Text(verbatim: DiaryView.mealName(r.type)).font(DS.TextStyle.body)
+  }
+
+  @ViewBuilder private func mealValue(_ r: MealSplit.Row) -> some View {
+    if let p = r.protein, let k = r.kcal {
+      (Text(verbatim: DiaryView.whole(p) + " g").fontWeight(.semibold).foregroundColor(DS.Color.foreground.swiftUI)
+        + Text(verbatim: "  ")
+        + Text("insights.meals.row \(DiaryView.whole(k)) \(r.days.formatted(.number.locale(.app)))"))
+        .font(DS.TextStyle.footnote.monospacedDigit())
+        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+    } else {
+      Text("insights.meals.none")
+        .font(DS.TextStyle.footnote)
+        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+    }
   }
 
   private func legend(_ color: Color, _ text: String) -> some View {

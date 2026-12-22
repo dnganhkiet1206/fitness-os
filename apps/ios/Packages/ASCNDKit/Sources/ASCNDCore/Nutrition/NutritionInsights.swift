@@ -199,6 +199,8 @@ public final class NutritionInsightsBook {
 
   public let userId: String
   public private(set) var phase: Phase = .loading
+  /// Mỗi bữa góp bao nhiêu; rỗng khi chưa đọc, đọc hỏng hay chưa ghi bữa nào (màn không vẽ thẻ).
+  public private(set) var meals: [MealSplit.Row] = []
 
   @ObservationIgnored private let store: any RowStore
   @ObservationIgnored private let clock: any WallClock
@@ -213,6 +215,16 @@ public final class NutritionInsightsBook {
   }
 
   public func close() { closed = true }
+
+  /// Đọc phần theo bữa. Riêng với `load` vì chỉ màn Dinh dưỡng 7 ngày cần (tab Dinh dưỡng dùng chung sổ này). Hỏng thì
+  /// giữ số cũ: thiếu thẻ này không che mất phần còn lại của màn.
+  public func loadMeals() async {
+    guard !closed else { return }
+    let today = LocalDate(clock.nowMillis(), in: timeZone)
+    let q = MealSplit.query(userId: userId, today: today, in: timeZone)
+    guard let rows = try? await store.select(q), !closed else { return }
+    meals = MealSplit.rows(rows, today: today, in: timeZone)
+  }
 
   /// Đọc lại. Hỏng khi đã có số thì giữ số.
   public func load() async {
