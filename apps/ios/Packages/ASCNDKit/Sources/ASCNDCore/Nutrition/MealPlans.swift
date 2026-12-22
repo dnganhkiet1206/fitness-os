@@ -469,6 +469,33 @@ public final class MealPlanBook {
     return await write(online: online) { s, _ in try await s.addItem(row); return 1 }
   }
 
+  /// Adds one food to the same meal on several days, reading the plan back once instead of once per day.
+  /// Days that already have the food are skipped. Rows written before a failure are kept and shown, and `added`
+  /// counts them, so trying again only fills the days still missing.
+  ///
+  /// Thêm một món vào cùng bữa của nhiều ngày (22/12): "Lặp cho cả tuần" từng đọc lại kế hoạch 7 lần.
+  public func add(
+    _ food: FoodLibrary.Food, days: [Int], meal: String, online: Bool
+  ) async -> (outcome: MealPlanWrite, added: Int) {
+    guard !days.isEmpty, days.allSatisfy(MealPlans.days.contains), MealDiary.order.contains(meal) else {
+      return (.invalid, 0)
+    }
+    let name = food.name.trimmingCharacters(in: .whitespaces).lowercased()
+    let missing = days.filter { !MealPlans.alreadyHere(items, day: $0, mealType: meal).contains(name) }
+    var added = 0
+    for d in missing {
+      let row = MealPlans.itemRow(planId: planId, day: d, mealType: meal, food: food)
+      let outcome = await write(online: online, reload: false) { s, _ in try await s.addItem(row); return 1 }
+      guard outcome == .done else {
+        if added > 0 { await load() }
+        return (outcome, added)
+      }
+      added += 1
+    }
+    if added > 0 { await load() }
+    return (added > 0 ? .done : .nothingWritten, added)
+  }
+
   /// Món của tôi (cho "Từ danh sách của bạn"). Hỏng: rỗng.
   public func loadMyFoods() async {
     guard !closed else { return }

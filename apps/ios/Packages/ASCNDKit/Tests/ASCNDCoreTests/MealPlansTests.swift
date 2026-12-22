@@ -155,7 +155,10 @@ struct MealPlansBookTests {
       if failFill { throw URLError(.badServerResponse) }
       return [.object(["meal_plan_id": .string("p1"), "day_index": .number(0)])]
     }
-    func items(planId: String) async throws -> [JSONValue] { itemRows }
+    func items(planId: String) async throws -> [JSONValue] {
+      log("items|\(planId)")
+      return itemRows
+    }
     func createPlan(userId: String, name: String, goal: String, mealsPerDay: Int) async throws -> String {
       log("create|\(name)|\(goal)|\(mealsPerDay)")
       if let writeError { throw writeError }
@@ -314,6 +317,30 @@ struct MealPlansBookTests {
     #expect(await b.add(food, day: 0, meal: "brunch", online: true) == .invalid)
     #expect(await b.add(food, day: 0, meal: "lunch", online: true) == .done)
     #expect(s.calls.contains("add|Táo"))
+  }
+
+  /// Lặp cả tuần: bỏ ngày đã có món, đọc lại đúng một lần; hỏng thì không báo là đã thêm.
+  @Test func repeatingForTheWeekSkipsDaysThatHaveItAndReadsOnce() async {
+    let s = FakeSource()
+    let b = Self.book(s, Outbox())
+    await b.load()
+    let food = FoodLibrary.Food(
+      id: "f", userId: "u1", name: "Cơm gà", brand: nil, kcal: 500, protein: 30, carbs: 60, fat: 12, fiber: 2,
+      servingG: 100, isFavorite: false)
+    let reads = s.calls.filter { $0.hasPrefix("items") }.count
+    let r = await b.add(food, days: Array(0...6), meal: "lunch", online: true)
+    #expect(r.outcome == .done)
+    #expect(r.added == 6)
+    #expect(s.calls.filter { $0 == "add|Cơm gà" }.count == 6)
+    #expect(s.calls.filter { $0.hasPrefix("items") }.count == reads + 1)
+    #expect(await b.add(food, days: [0], meal: "lunch", online: true).outcome == .nothingWritten)
+    #expect(await b.add(food, days: [7], meal: "lunch", online: true).outcome == .invalid)
+    #expect(await b.add(food, days: [1], meal: "lunch", online: false).outcome == .onlineOnly)
+    s.writeError = URLError(.badServerResponse)
+    let failed = await b.add(food, days: [1, 2], meal: "lunch", online: true)
+    #expect(failed.outcome == .failed)
+    #expect(failed.added == 0)
+    #expect(!b.busy)
   }
 
   /// Tìm: dưới 2 ký tự không gọi; bỏ món mẫu trùng tên món riêng; món của tôi xếp tên.
