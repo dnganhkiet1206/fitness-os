@@ -154,28 +154,26 @@ struct EditProfileView: View {
     Section {
       measure(
         .height, label: String(localized: "ep.height \(form.unitsHeight)"), text: $heightText,
-        unit: form.unitsHeight, invalid: form.height == .outOfRange)
+        unit: form.unitsHeight, invalid: form.height == .outOfRange, detail: feet)
       unitPicker(String(localized: "ep.heightUnit"), options: ["cm", "in"], selection: heightUnit)
       measure(
         .weight, label: String(localized: "ep.weight \(form.unitsWeight)"), text: $weightText,
         unit: form.unitsWeight, invalid: form.weight == .outOfRange)
       unitPicker(String(localized: "ep.weightUnit"), options: ["kg", "lbs"], selection: weightUnit)
     } footer: {
-      // Cận nói theo đơn vị đang gõ (22/12). Chiều cao inch có thêm "5'11\"": không ai nhớ mình cao 71 inch.
-      VStack(alignment: .leading, spacing: 2) {
-        if form.unitsHeight == "in", form.height != .outOfRange, let cm = Double(form.heightCm), cm > 0 {
-          Text(verbatim: OnboardingRuler.formatHeight(cm, unit: "in"))
-        }
+      // Cận nói theo đơn vị đang gõ (22/12).
+      if form.height == .outOfRange || form.weight == .outOfRange { VStack(alignment: .leading, spacing: 2) {
         if form.height == .outOfRange { rangeError(.height, unit: form.unitsHeight) }
         if form.weight == .outOfRange { rangeError(.weight, unit: form.unitsWeight) }
-      }
+      } }
     }
   }
 
   private func measure(
-    _ field: ProfileEntry.Field, label: String, text: Binding<String>, unit: String, invalid: Bool
+    _ field: ProfileEntry.Field, label: String, text: Binding<String>, unit: String, invalid: Bool,
+    detail: String? = nil
   ) -> some View {
-    LabeledContent(label) {
+    LabeledContent {
       TextField(
         label,
         text: Binding(
@@ -197,9 +195,24 @@ struct EditProfileView: View {
       .multilineTextAlignment(.trailing)
       .monospacedDigit()
       .foregroundStyle(invalid ? DS.Color.destructive.swiftUI : DS.Color.foreground.swiftUI)
-      .accessibilityLabel(Text(verbatim: label))
+      .accessibilityLabel(Text(verbatim: [label, detail].compactMap { $0 }.joined(separator: ", ")))
+    } label: {
+      // Ô đã mang nhãn này; để cả hai thì VoiceOver đọc hai lần.
+      VStack(alignment: .leading, spacing: 2) {
+        Text(verbatim: label)
+        if let detail {
+          Text(verbatim: detail).font(DS.TextStyle.footnote).foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        }
+      }
+      .accessibilityHidden(true)
     }
     .frame(minHeight: 44)
+  }
+
+  /// Chiều cao inch kèm "5'11\"" (22/12): không ai nhớ mình cao 71 inch.
+  private var feet: String? {
+    guard form.unitsHeight == "in", form.height != .outOfRange, let cm = Double(form.heightCm), cm > 0 else { return nil }
+    return OnboardingRuler.formatHeight(cm, unit: "in")
   }
 
   private func unitPicker(_ label: String, options: [String], selection: Binding<String>) -> some View {
