@@ -100,6 +100,7 @@ struct WorkoutsTab: View {
       tryLaunch()
     }
     .onChange(of: flow.session != nil) { _, _ in tryLaunch() }
+    .onChange(of: showsSession) { _, open in services.workoutOnScreen = open }
     .fullScreenCover(isPresented: $showsSession) {
       sessionScreen
         .todayZoom(ifFrom: sessionFromCard ? "session" : nil, in: sessionZoom)
@@ -107,9 +108,13 @@ struct WorkoutsTab: View {
         .interactiveDismissDisabled()
         .overlay {
           if let c = celebrating {
-            WorkoutDoneReaction(summary: c.summary) {
-              celebrating = nil
+            WorkoutDoneReaction(summary: c.summary, sets: c.sets) {
               finished = c
+              // Cảnh ở lại tới khi trang tổng kết che kín (22/12): gỡ ngay thì màn tập cũ loé lại cả giây.
+              Task {
+                try? await Task.sleep(for: WorkoutDoneReaction.handover)
+                celebrating = nil
+              }
             }
           }
         }

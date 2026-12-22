@@ -34,10 +34,10 @@ struct AwardsView: View {
       .navigationBarTitleDisplayMode(.inline)
       .task { if case .loading = book.phase { await book.load() } }
       .refreshable { await book.load() }
-      .onChange(of: book.newlyGranted) { _, keys in
+      .onChange(of: book.newlyGranted) { _, _ in
         // `enqueueAward` của `useCheckAwards`: chữ theo ngôn ngữ app, khoá để
         // thẻ vẽ ĐÚNG tấm đĩa. Thẻ tự đọc cho VoiceOver.
-        for key in keys {
+        for key in book.takeUncelebrated() {
           guard let def = Awards.def(key) else { continue }
           let text = AwardText.text(key, lang: lang)
           services.celebrations.enqueue(

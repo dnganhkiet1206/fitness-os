@@ -127,8 +127,31 @@ public enum KoaTalk {
     switch t {
     case .poke: 4
     case .overate, .birthday, .nudge, .milestone, .shelf: 1
+    case .restDay, .trained, .calm: 5
+    case .record, .waiting: 3
     default: 2
     }
+  }
+
+  /// From this variant on, the line carries a real number or name of this user (their lift, their plan).
+  ///
+  /// Từ câu này trở đi là câu có số hay tên thật của người dùng; các câu trước là câu chung.
+  static func firstFact(_ t: Topic) -> Int {
+    switch t {
+    case .restDay, .trained, .calm: 3
+    case .record, .waiting: 2
+    default: variants(t)
+    }
+  }
+
+  /// Which lines to try, in order: the ones with this user's facts first, then the general ones, and the line said
+  /// last time only when nothing else can be built.
+  ///
+  /// Thứ tự thử câu: câu có sự thật của người dùng trước, câu chung sau; câu vừa nói lần trước để cuối.
+  public static func order<G: RandomNumberGenerator>(_ t: Topic, last: Int?, using g: inout G) -> [Int] {
+    let all = 0..<variants(t), split = firstFact(t)
+    let mixed = all.filter { $0 >= split }.shuffled(using: &g) + all.filter { $0 < split }.shuffled(using: &g)
+    return mixed.filter { $0 != last } + mixed.filter { $0 == last }
   }
 
   public struct Beat: Sendable, Hashable {
@@ -298,6 +321,10 @@ public enum KoaTalk {
     public var day: String
     public var said: [Topic]
     public var userId = ""
+    /// The line last used for each topic; survives midnight, so tomorrow's rest day does not open with today's words.
+    ///
+    /// Câu dùng lần gần nhất của mỗi chủ đề, giữ qua ngày mới. `nil` = sổ của bản cũ.
+    public var lines: [String: Int]?
 
     public init(day: String, said: [Topic] = [], userId: String = "") {
       self.day = day
@@ -305,7 +332,15 @@ public enum KoaTalk {
       self.userId = userId
     }
 
-    public func today(_ day: String) -> Log { self.day == day ? self : Log(day: day, userId: userId) }
+    public func today(_ day: String) -> Log {
+      guard self.day != day else { return self }
+      var next = Log(day: day, userId: userId)
+      next.lines = lines
+      return next
+    }
+
+    public func last(_ topic: Topic) -> Int? { lines?[topic.rawValue] }
+    public mutating func used(_ topic: Topic, variant: Int) { lines = (lines ?? [:]).merging([topic.rawValue: variant]) { $1 } }
 
     /// Remember what was just told. Today's record and the record milestone are one story under two names: telling
     /// either closes both, also after the milestone has left the feed.

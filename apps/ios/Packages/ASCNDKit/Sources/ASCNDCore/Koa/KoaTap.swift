@@ -9,6 +9,57 @@ import Foundation
 /// Toạ độ là của hình Koa (240 × 300, như `KoaScene`): đầu tâm ~(120, 110), tai ~(62, 100) và
 /// (178, 100), mũi ~(120, 134), bụng ~(120, 220), chân dưới y 270.
 public enum KoaTap {
+  /// One finger on Koa, from touch down to lift: tells a slow back-and-forth rub on the head from a tap, a scroll or
+  /// a single swipe.
+  ///
+  /// Xoa đầu (22/12, đề xuất 4.5): đi qua đi lại trên đầu, đủ dài và đủ chậm. Kéo một chiều hay cuộn trang thì không.
+  /// Toạ độ của hình (240 × 300), giây.
+  public struct Stroke: Sendable {
+    var start: Double?
+    var x = 0.0
+    var turnX = 0.0
+    var heading = 0.0
+    var turns = 0
+    var path = 0.0
+    /// Đã nhận là xoa: lúc nhấc tay không tính thêm một cú chạm.
+    public private(set) var petted = false
+
+    static let minTravel = 100.0
+    static let minSeconds = 0.5
+    static let swing = 14.0
+
+    public init() {}
+
+    /// `true` đúng một lần mỗi lượt đặt tay.
+    public mutating func move(x nx: Double, zone: Zone, at t: Double) -> Bool {
+      guard zone == .head || zone == .ear || zone == .face else {
+        if !petted { self = Stroke() }
+        return false
+      }
+      guard let start else {
+        self.start = t
+        x = nx
+        turnX = nx
+        return false
+      }
+      path += abs(nx - x)
+      x = nx
+      let run = nx - turnX
+      if heading == 0 {
+        if abs(run) >= Self.swing { heading = run > 0 ? 1 : -1; turnX = nx }
+      } else if run * heading > 0 {
+        turnX = nx
+      } else if abs(run) >= Self.swing {
+        heading = -heading
+        turnX = nx
+        turns += 1
+      }
+      guard !petted, turns >= 2, path >= Self.minTravel, t - start >= Self.minSeconds else { return false }
+      petted = true
+      return true
+    }
+  }
+
   public enum Zone: String, Sendable, Hashable, CaseIterable {
     case head, ear, nose, face, belly, feet, body
 

@@ -539,7 +539,7 @@ struct MascotRoomView: View {
           return KoaTalkLine.text(
             beat, signals: room.signals,
             part: KoaTalk.part(hour: hour, minute: minute, sleep: KoaMood.SleepWindow(profile: profile?.profile)),
-            questDay: room.questDay)
+            questDay: room.questDay, known: talkKnown)
         }, lens: lens,
         offStage: (pullStart != nil && !lens.bedroom) || repair != nil, frozen: repair != nil, boardRepair: repair?.item == .board, shelf: shelfItems, broken: repair == nil ? brokenItem : nil,
         sceneSway: repair.flatMap { run in
@@ -549,6 +549,23 @@ struct MascotRoomView: View {
         .dsHaptic(.selection, trigger: boardStat)
         // kệ cúp (#792): tính lại kỷ lục khi lịch sử tập đổi (buổi mới, buổi bị xoá)
         .task(id: services.koaGainsHistory?.days.count) { await services.ensureKoaShelf() }
+  }
+
+  /// Tên buổi, kỷ lục, số buổi trong tuần cho lời của Koa: chỉ số thật đã đọc, thiếu thì để trống.
+  private var talkKnown: KoaTalkLine.Known {
+    var k = KoaTalkLine.Known()
+    let day = room.today
+    if let r = services.koaShelfRecords, r.userId == room.userId, let record = r.records[day] {
+      k.record = KoaTalkLine.short(record, unit: unit)
+    }
+    k.weekSessions = services.widgetWeek(userId: room.userId)?.done ?? 0
+    guard let today = flow?.today, today.userId == room.userId, today.today == day else { return k }
+    if let plan = today.plan, let name = plan.template?.name {
+      if plan.status == .done { k.doneToday = WorkoutHistoryView.shortName(name) }
+      if plan.status == .todo { k.plannedToday = WorkoutHistoryView.shortName(name) }
+    }
+    k.tomorrow = (today.library?.plan(for: day.adding(days: 1), today: day).template?.name).map(WorkoutHistoryView.shortName)
+    return k
   }
 
   /// Cúp và khung mốc của phòng (#792): hành trình của chính người này và số của kỷ lục đã tính lại.
@@ -563,6 +580,8 @@ struct MascotRoomView: View {
   // MARK: - Bụi (phần 5)
 
   @State private var cleaning = false
+  /// Màn ghi mở từ thẻ đồ hỏng.
+  @State private var fixing: FixSheet?
 
   /// Món đang hỏng kèm việc Koa nhờ (thanh DEV ép thì nhờ uống nước).
   private var brokenNow: KoaBreakage.Broken? {
@@ -698,6 +717,20 @@ struct MascotRoomView: View {
   }
 
   /// Đồ hỏng (cảnh A, Kiệt duyệt 06/11): Koa không than, nhờ đúng việc người dùng đang thiếu.
+  private struct FixSheet: Identifiable {
+    let screen: DeepLink.Screen
+    var id: DeepLink.Screen { screen }
+  }
+
+  private static func fixScreen(_ habit: KoaBreakage.Habit) -> DeepLink.Screen? {
+    switch habit {
+    case .water: .water
+    case .meal: .logMeal(date: nil, meal: nil)
+    case .sleep: .logSleep
+    case .workout: nil
+    }
+  }
+
   @ViewBuilder private var brokenCard: some View {
     if let x = brokenNow {
       DSCard {
@@ -709,10 +742,20 @@ struct MascotRoomView: View {
             .font(DS.TextStyle.footnote)
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
             .fixedSize(horizontal: false, vertical: true)
+          // Làm ngay tại chỗ (22/12, đề xuất 5.5): trước đây thẻ nhờ ghi mà không có nút ghi. Buổi tập thì bắt
+          // đầu từ Hôm nay như thường.
+          if let screen = Self.fixScreen(x.habit) {
+            Button(Bundle.main.localizedString(forKey: "mr.broken.do.\(x.habit.rawValue)", value: nil, table: nil)) {
+              fixing = FixSheet(screen: screen)
+            }
+            .buttonStyle(.dsPillSecondary)
+            .accessibilityIdentifier("koa.room.broken.log")
+          }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
       }
       .accessibilityIdentifier("koa.room.broken")
+      .sheet(item: $fixing) { DeepLinkScreen(screen: $0.screen) }
     }
   }
 
@@ -1691,6 +1734,11 @@ struct MascotStage: View {
     }
   }
 
+  private var rankName: String {
+    let lang = AppPreferences.Lang(rawValue: String(Locale.current.identifier.prefix(2))) ?? .vi
+    return MascotRules.ranks[min(max(0, build), MascotRules.ranks.count - 1)].name(lang)
+  }
+
   /// Khung, trợ năng và vòng đời của sân khấu (nửa sau của `body`).
   private func lifecycle(_ content: some View) -> some View {
     let tail = walks ? KoaBedroom.tail : 0
@@ -1698,7 +1746,9 @@ struct MascotStage: View {
     .aspectRatio(StudioScene.width / (StudioScene.sceneBottom + tail), contentMode: .fit)
     .frame(maxWidth: .infinity)
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel(Text(String(localized: "mr.stage.a11y \(level)")))
+    // 22/12 (đề xuất 5.6): đọc hạng vóc dáng và lời Koa đang nói, thay cho cấp XP đã bỏ khỏi giao diện.
+    .accessibilityLabel(Text(String(localized: "mr.stage.a11y.rank \(rankName)")))
+    .accessibilityValue(Text(verbatim: director.speech.flatMap { $0.topic == .shelf ? shelfLine : talkLine?($0) } ?? ""))
     .accessibilityIdentifier("koa.stage.\(director.plane)")
     .accessibilityAction(named: Text("mr.walk.a11y")) {
       guard canWalk else { return }

@@ -84,6 +84,7 @@ struct WeekPlanView: View {
     .navigationBarTitleDisplayMode(.large)
     .ascndPage()
     .refreshable { await flow.refresh() }
+    .onChange(of: openDay != nil) { _, open in services?.workoutOnScreen = open }
     .sheet(item: $picking) { target in
       WorkoutPickerSheet(flow: flow, day: target.day, weekOffset: offset)
     }
@@ -115,9 +116,12 @@ struct WeekPlanView: View {
       .overlay {
         // Koa ăn mừng trước màn tổng kết (07/11), như buổi hôm nay
         if let c = celebrating {
-          WorkoutDoneReaction(summary: c.summary) {
-            celebrating = nil
+          WorkoutDoneReaction(summary: c.summary, sets: c.sets) {
             finishedPast = c
+            Task {
+              try? await Task.sleep(for: WorkoutDoneReaction.handover)
+              celebrating = nil
+            }
           }
         }
       }

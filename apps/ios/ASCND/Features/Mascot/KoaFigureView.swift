@@ -141,6 +141,11 @@ struct KoaFigureView: View {
       .frame(width: size * (bleeds ? Self.bleed : 1), height: size * KoaMath.aspect)
   }
 
+  private func zone(at p: CGPoint) -> KoaTap.Zone {
+    let x = Double(p.x) / Double(size) * 240, y = Double(p.y) / (Double(size) * KoaMath.aspect) * 300
+    return drawn.options.map { KoaTap.zone(x: x, y: y, anchors: KoaRender.anchors($0)) } ?? KoaTap.zone(x: x, y: y)
+  }
+
   /// Ngón tay đặt / kê gần Koa: đầu và mắt nhìn theo, lông mày nhướn; nhấc lên nhanh
   /// mà không kéo xa là một lần chạm.
   private func touchGesture(live: Bool) -> some Gesture {
@@ -149,17 +154,22 @@ struct KoaFigureView: View {
         guard live else { return }
         onTouch?()
         let w = size, h = size * KoaMath.aspect
+        if let onTapZone {
+          let zone = zone(at: v.location)
+          if drawn.stroke.move(x: Double(v.location.x / w) * 240, zone: zone, at: v.time.timeIntervalSinceReferenceDate) {
+            onTapZone(.head)
+          }
+        }
         touch.aim(x: (v.location.x - w / 2) / (w / 2), y: (v.location.y - h * 0.35) / (h / 2))
       }
       .onEnded { v in
         let now = Date.now.timeIntervalSinceReferenceDate * 1000
         let moved = hypot(v.translation.width, v.translation.height)
-        if moved < 12 {
+        let petted = drawn.stroke.petted
+        drawn.stroke = KoaTap.Stroke()
+        if moved < 12, !petted {
           onTap?()
-          if let onTapZone {
-            let x = Double(v.location.x) / Double(size) * 240, y = Double(v.location.y) / (Double(size) * KoaMath.aspect) * 300
-            onTapZone(drawn.options.map { KoaTap.zone(x: x, y: y, anchors: KoaRender.anchors($0)) } ?? KoaTap.zone(x: x, y: y))
-          }
+          onTapZone?(zone(at: v.location))
           if live, touch.poke(at: now) { pokes += 1 }
         }
         touch.release()
@@ -550,4 +560,6 @@ enum KoaCanvas {
 /// Tuỳ chọn của khung Koa vừa vẽ (ô nhớ, không phải trạng thái của view: đổi nó không vẽ lại).
 final class KoaDrawn {
   var options: KoaRender.Options?
+  /// Lượt đặt tay đang diễn ra, để nhận ra xoa đầu.
+  var stroke = KoaTap.Stroke()
 }

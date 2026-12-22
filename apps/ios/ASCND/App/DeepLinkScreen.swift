@@ -113,7 +113,7 @@ struct DeepLinkScreen: View {
       TemplateListView(flow: flow)
     case .communityUser(let id):
       CommunityUserScreen(targetId: id)
-    case .logMeal, .photoMeal, .logWeight, .logMeasurement, .logSleep, .logBiometrics, .logWorkout, .communityPost:
+    case .logMeal, .photoMeal, .logWeight, .logMeasurement, .logSleep, .logBiometrics, .logWorkout, .communityPost, .koaRoom:
       EmptyView()
     }
   }

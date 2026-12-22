@@ -310,7 +310,7 @@ public protocol AwardsSource: Sendable {
 
 /// One account's medal book: read, evaluate, grant once per screen open.
 ///
-/// Sổ huy chương của một tài khoản: đọc, xét, trao một lần mỗi lần mở màn.
+/// Sổ huy chương của một tài khoản: mỗi lần đọc là một lần xét, chỉ gửi cái còn thiếu.
 @MainActor
 @Observable
 public final class AwardsBook {
@@ -326,14 +326,15 @@ public final class AwardsBook {
   public private(set) var earned: [String: EarnedAward] = [:]
   /// `nil` khi chưa đọc xong; từng trường `nil` khi nguồn ấy hỏng.
   public private(set) var sources: Awards.Sources?
-  /// Những cái vừa trao ở lượt này (để màn báo).
+  /// Những cái trao trong phiên này (để màn báo).
   public private(set) var newlyGranted: [String] = []
+  /// Vừa trao mà chưa có thẻ mừng.
+  @ObservationIgnored private var uncelebrated: [String] = []
 
   @ObservationIgnored private let source: any AwardsSource
   @ObservationIgnored private let today: @MainActor () -> LocalDate
   /// Tên / mô tả tiếng Anh ghi vào hàng (giá trị lịch sử; màn vẽ theo khoá).
   @ObservationIgnored private let englishText: @Sendable (String) -> (title: String, description: String)
-  @ObservationIgnored private var checked = false
   @ObservationIgnored private var closed = false
 
   public init(
@@ -350,7 +351,17 @@ public final class AwardsBook {
 
   public var earnedCount: Int { earned.count }
 
-  /// Đọc huy chương + tiến độ; lần đầu đọc được thì xét và trao (`checkAndGrant`).
+  /// Medals granted since the last call, each handed out once, so a medal is celebrated once however often a screen
+  /// reloads the book.
+  ///
+  /// Huy chương chờ mừng; lấy là hết. Trước 22/12 Hôm nay đọc `newlyGranted` nên mỗi lần quay lại app là mừng lại.
+  public func takeUncelebrated() -> [String] {
+    defer { uncelebrated = [] }
+    return uncelebrated
+  }
+
+  /// Đọc huy chương + tiến độ rồi trao cái còn thiếu (`checkAndGrant`). Xét ở MỌI lần đọc (22/12): trước chỉ lần
+  /// đầu của phiên, nên huy chương của buổi vừa tập phải đợi tới lần mở app sau.
   public func load() async {
     let uid = userId, src = source, day = today()
     async let earnedRead = capture { try await src.earned(userId: uid) }
@@ -368,19 +379,15 @@ public final class AwardsBook {
       if phase != .ready { phase = .failed(.unavailable) }
       return
     }
-    if !checked {
-      checked = true
-      // KOA-T54 (2): trao hỏng (mất mạng…) thì lần `load()` sau xét lại — trước đây cờ đặt TRƯỚC khi biết kết
-      // quả nên huy chương trao hỏng không bao giờ được trao lại trong phiên.
-      if await !grant(s), !closed { checked = false }
-    }
+    await grant(s)
   }
 
-  /// `true` khi mọi lần trao đã xong (trao được hoặc đã có sẵn).
-  @discardableResult
-  private func grant(_ s: Awards.Sources) async -> Bool {
+  /// Cái nào trao hỏng (mất mạng…) thì lần đọc sau vẫn còn thiếu, nên được trao lại (KOA-T54).
+  private func grant(_ s: Awards.Sources) async {
+    let missing = Awards.toGrant(s, earned: Set(earned.keys))
+    guard !missing.isEmpty else { return }
     let uid = userId, src = source, text = englishText
-    let outcome = await Awards.grantAll(Awards.toGrant(s, earned: Set(earned.keys))) { d in
+    let outcome = await Awards.grantAll(missing) { d in
       let t = text(d.key)
       do throws(AwardGrantError) {
         try await src.grant(
@@ -391,14 +398,14 @@ public final class AwardsBook {
         throw error
       }
     }
-    guard !closed else { return true }
-    newlyGranted = outcome.granted
+    guard !closed else { return }
+    newlyGranted += outcome.granted
+    uncelebrated += outcome.granted
     if !outcome.failed.isEmpty || !outcome.granted.isEmpty {
       if let rows = try? await src.earned(userId: uid), !closed {
         earned = Dictionary(rows.map { ($0.key, $0) }, uniquingKeysWith: { first, _ in first })
       }
     }
-    return outcome.failed.isEmpty
   }
 }
 

@@ -18,6 +18,8 @@ struct KoaPeekHost: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
   @State private var showing: AppServices.KoaReward?
+  /// Thưởng về lúc màn tập đang phủ app.
+  @State private var waiting: AppServices.KoaReward?
   /// Rung của lần ló lên hiện tại + bộ đếm chỉ tăng lúc ló lên: trigger
   /// `showing?.id` đổi cả lúc thẻ lặn nên rung thẳng lên nó sẽ rung thêm một
   /// lần lúc thẻ biến mất — `peekTick` chỉ tăng ở `present()` nên chỉ rung
@@ -43,7 +45,21 @@ struct KoaPeekHost: View {
     .padding(.horizontal, DS.Spacing.md)
     .padding(.bottom, 132)
     .allowsHitTesting(showing != nil)
-    .onChange(of: services.koaReward?.id) { _, _ in present() }
+    .onChange(of: services.koaReward?.id) { _, _ in
+      guard let r = services.koaReward else { return }
+      // Đang ở màn tập / tổng kết: thẻ nằm dưới, không ai thấy. Việc lẻ thì tổng kết đã kể; chỉ giữ lúc
+      // xong hết việc của ngày.
+      guard !services.workoutOnScreen else {
+        if r.allDone { waiting = r }
+        return
+      }
+      present(r)
+    }
+    .onChange(of: services.workoutOnScreen) { _, covered in
+      guard !covered, let r = waiting else { return }
+      waiting = nil
+      present(r)
+    }
     // Xu về thường chỉ tick nhẹ (`.xpCoin`); xong hết việc của ngày mới là
     // mốc mục tiêu (`.goalCompleted`, `.success`) — xem `DSHaptics.
     // peekFeedback`. Trước đây mọi lần ló lên đều rung `.success`, kể cả
@@ -95,8 +111,8 @@ struct KoaPeekHost: View {
     .accessibilityIdentifier("koa.peek")
   }
 
-  private func present() {
-    guard let r = services.koaReward, r.seen, tab != .today, services.preferences.mascotCompanion,
+  private func present(_ r: AppServices.KoaReward) {
+    guard r.seen, tab != .today, services.preferences.mascotCompanion,
       services.session.session?.userId == r.userId
     else { return }
     let now = SystemWallClock().nowMillis()

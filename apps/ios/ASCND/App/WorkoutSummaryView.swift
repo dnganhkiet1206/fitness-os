@@ -80,8 +80,10 @@ public struct WorkoutSummaryView: View {
   @MainActor private static var reported: Set<Int64> = []
   /// Chữ thật cho cảnh xong buổi: tên buổi, ba ô số của buổi (khối lượng theo đơn vị tài khoản), Gains vừa nhận.
   /// Không có thời lượng buổi trong `WorkoutSummary`, nên ô "thời gian" của mock thành số bài.
-  static func reactionContent(_ summary: WorkoutSummary, gains: GainsGain?, unit: WeightUnit, locale: Locale)
-    -> KoaReaction.Content
+  static func reactionContent(
+    _ summary: WorkoutSummary, story: KoaFinishStory = .usual, best: String? = nil, gains: GainsGain?, unit: WeightUnit,
+    locale: Locale
+  ) -> KoaReaction.Content
   {
     let lang = AppPreferences.Lang(rawValue: String(locale.identifier.prefix(2))) ?? .vi
     let g = gains.flatMap { g -> KoaReaction.Content.Gains? in
@@ -91,8 +93,9 @@ public struct WorkoutSummaryView: View {
       let sub = String(localized: "koa.gains.toRank \(tier.remaining) \(KoaTierText.nextName(tier, lang: lang))")
       return .init(title: String(localized: "koa.reaction.gains \(g.delta)"), subtitle: sub)
     }
+    let line = headline(story, best: best, gains: gains, lang: lang)
     return KoaReaction.Content(
-      title: String(localized: "koa.reaction.done"), subtitle: summary.templateName,
+      title: line.title, subtitle: line.subtitle ?? summary.templateName,
       stats: [
         .init(value: Double(unit.volume(Double(summary.volumeKg))), unit: unit.label,
               label: String(localized: "koa.reaction.volume")),
@@ -100,6 +103,56 @@ public struct WorkoutSummaryView: View {
         .init(value: Double(summary.exerciseCount), unit: "", label: String(localized: "koa.reaction.exercises")),
       ],
       gains: g)
+  }
+
+  /// Tiêu đề theo chuyện lớn nhất của buổi; dòng phụ `nil` thì cảnh ghi tên buổi.
+  private static func headline(_ story: KoaFinishStory, best: String?, gains: GainsGain?, lang: AppPreferences.Lang)
+    -> (title: String, subtitle: String?)
+  {
+    switch story {
+    case .rankUp:
+      let rank = gains.map { MascotRules.ranks[min($0.after.rank, MascotRules.ranks.count - 1)].name(lang) }
+      return (String(localized: "koa.finish.rankUp"), rank)
+    case .first: return (String(localized: "koa.finish.first"), nil)
+    case .fullWeek: return (String(localized: "koa.finish.fullWeek"), String(localized: "koa.finish.fullWeek.sub"))
+    case .record: return (String(localized: "koa.reaction.record"), best)
+    case .tierUp: return (String(localized: "koa.finish.tierUp"), gains.map { KoaTierText.name(KoaGains.tier($0.after.points), lang: lang) })
+    case .comeback: return (String(localized: "koa.finish.comeback"), best)
+    case .usual: return (String(localized: "koa.reaction.done"), best)
+    }
+  }
+
+  /// Chuyện của buổi, từ đúng các phép tính màn tổng kết dùng. Buổi ghi bù của ngày cũ chỉ có thể là kỷ lục.
+  static func story(_ summary: WorkoutSummary, gains: GainsGain?, history: AppServices.GainsHistory?) -> KoaFinishStory {
+    var f = KoaFinishStory.Facts()
+    f.record = summary.prDetected
+    let today = LocalDate(SystemWallClock().nowMillis(), in: .current)
+    if let g = gains, !g.repeatSession, LocalDate(summary.dateTime, in: .current) == today {
+      f.record = f.record || g.pr
+      f.rankUp = g.after.rank > g.before.rank
+      f.first = history?.days.contains { $0.date != today } == false
+      f.fullWeek = g.fullWeek
+      f.tierUp = g.tierUp != nil
+      f.comeback = g.comeback
+    }
+    return .pick(f)
+  }
+
+  /// "Squat · 82,5 kg × 5 · +2,5 kg": bài tiến bộ rõ nhất so với lần trước; không có bài nào hơn thì `nil`.
+  static func best(_ sets: [SummarySet], since: EpochMillis, insights: InsightBook?, unit: WeightUnit, locale: Locale)
+    -> String?
+  {
+    guard let insights, insights.loaded else { return nil }
+    let today = LocalDate(SystemWallClock().nowMillis(), in: .current)
+    let items = Dictionary(grouping: sets, by: \.exerciseName).compactMap { name, rows in
+      ExerciseCompare.session(
+        name: name,
+        sets: rows.filter { !$0.warmup }.map { .init(kg: $0.weightKg ?? 0, reps: $0.reps, seconds: $0.durationSec) },
+        date: today, previous: insights.history(for: name), since: since)
+    }
+    guard let top = ExerciseCompare.headline(items.sorted { $0.name < $1.name }) else { return nil }
+    let text = ExerciseCompareText(unit: unit, locale: locale)
+    return "\(top.name) · \(text.value(top.last, top.metric)) · \(text.chip(top.delta))"
   }
 
   /// Phần Gains của buổi hôm nay: lịch sử KHÔNG có hôm nay → có hôm nay (không
@@ -656,19 +709,34 @@ struct KoaGainsCard: View {
 /// Koa ăn mừng toàn màn hình ngay khi bấm xong buổi, TRƯỚC màn tổng kết (storyboard xong buổi, Kiệt duyệt 07/11).
 /// Phủ trên màn tập; hết cảnh hay chạm thì `onEnd` mở màn tổng kết. Số trên cảnh = số của màn tổng kết.
 struct WorkoutDoneReaction: View {
+  /// Đủ cho trang tổng kết trượt lên hết rồi mới gỡ cảnh.
+  static let handover = Duration.milliseconds(900)
   let summary: WorkoutSummary
+  var sets: [SummarySet] = []
   let onEnd: () -> Void
   @Environment(\.weightUnit) private var unit
   @Environment(AppServices.self) private var services: AppServices?
   @Environment(WorkoutFlow.self) private var flow: WorkoutFlow?
   @Environment(\.locale) private var locale
+  /// Chọn MỘT lần lúc mở: số của Gains về muộn thì chữ bổ sung, cảnh không đổi giữa chừng.
+  @State private var story: KoaFinishStory?
 
   var body: some View {
+    let gains = WorkoutSummaryView.gains(summary, services: services, flow: flow)
+    let told = story ?? WorkoutSummaryView.story(summary, gains: gains, history: services?.koaGainsHistory)
     KoaReactionView(
-      scene: .done,
+      scene: told.scene,
       content: WorkoutSummaryView.reactionContent(
-        summary, gains: WorkoutSummaryView.gains(summary, services: services, flow: flow), unit: unit, locale: locale),
+        summary, story: told,
+        best: WorkoutSummaryView.best(sets, since: summary.dateTime, insights: flow?.insights, unit: unit, locale: locale),
+        gains: gains, unit: unit, locale: locale),
       onEnd: onEnd)
+      .onAppear {
+        guard story == nil else { return }
+        story = told
+        // Cảnh này đã kể chuyện lên hạng: thẻ lên hạng ở Hôm nay không kể lại (3.3).
+        if told == .rankUp, let gains { services?.koaRankTold = gains.after.rank }
+      }
       .task { await services?.ensureKoaGainsHistory() }
   }
 }

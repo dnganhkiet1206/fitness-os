@@ -18,9 +18,11 @@ import SwiftUI
 /// Anh; nhãn hạng luôn tiếng Anh); Koa chưa "ăn mừng" theo.
 struct CelebrationHost: View {
   let queue: CelebrationQueue
+  /// Có màn khác đang phủ kín app: giữ hàng đợi, đồng hồ tự đóng chưa chạy.
+  var waiting = false
 
   var body: some View {
-    if let head = queue.head {
+    if !waiting, let head = queue.head {
       CelebrationCard(item: head) { queue.dequeue() }
         .id(head.id)
         .transition(.opacity)
@@ -99,10 +101,10 @@ private struct CelebrationCard: View {
         // (response 0.42 / damping 0.47, trễ 0.14s): độ nảy của nó là
         // cố ý, token `emphasis` (bounce 0.3) sẽ làm nó bớt nảy.
         withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { shown = true }
-        withAnimation(reduceMotion ? nil : .spring(response: 0.42, dampingFraction: 0.47).delay(0.14)) { popped = true }
+        withAnimation(reduceMotion ? nil : .spring(response: 0.42, dampingFraction: 0.47).delay(item.rank == nil ? 0.14 : 0.9)) { popped = true }
         fallStart = Date.now.addingTimeInterval(0.12)
       }
-      let spoken: String = "\(String(localized: "ce.kicker")) \(item.title)"
+      let spoken: String = "\(kicker) \(item.title)"
       AccessibilityNotification.Announcement(spoken).post()
       // RN tự đóng sau 4 giây (web cũng vậy); VoiceOver nới tới 30 giây.
       let hold = CelebrationTiming.autoDismissMilliseconds(standard: 4_000, voiceOver: voiceOver)
@@ -113,16 +115,30 @@ private struct CelebrationCard: View {
 
   private func card(def: Awards.Def?) -> some View {
     VStack(spacing: DS.Spacing.xs) {
-      MedalDisc(
-        type: def?.type ?? "body", tier: item.tier, icon: def?.icon ?? item.icon,
-        requirement: def?.requirement, earned: true
-      )
-      .frame(width: 88, height: 88)
-      .scaleEffect(popped ? 1 : 0.01)
-      .rotationEffect(.degrees(popped ? 0 : -180))
-      .padding(.bottom, DS.Spacing.sm)
-      .accessibilityHidden(true)
-      Text(String(localized: "ce.kicker"))
+      if let rank = item.rank {
+        // Lên hạng (22/12): chính Koa, dáng cũ nhường chỗ cho dáng mới, thay tấm huy chương.
+        ZStack {
+          MascotFigureView(emotion: .proud, wearsOwn: true, size: 132, animated: false, build: max(0, rank - 1))
+            .opacity(popped ? 0 : 1)
+          MascotFigureView(emotion: .proud, wearsOwn: true, size: 132, animated: false, build: rank)
+            .opacity(popped ? 1 : 0)
+            .scaleEffect(popped ? 1 : 0.92, anchor: .bottom)
+        }
+        .frame(height: 150)
+        .padding(.bottom, DS.Spacing.sm)
+        .accessibilityHidden(true)
+      } else {
+        MedalDisc(
+          type: def?.type ?? "body", tier: item.tier, icon: def?.icon ?? item.icon,
+          requirement: def?.requirement, earned: true
+        )
+        .frame(width: 88, height: 88)
+        .scaleEffect(popped ? 1 : 0.01)
+        .rotationEffect(.degrees(popped ? 0 : -180))
+        .padding(.bottom, DS.Spacing.sm)
+        .accessibilityHidden(true)
+      }
+      Text(kicker)
         .font(.system(size: 11, weight: .bold))
         .textCase(.uppercase)
         .tracking(2.5)
@@ -135,7 +151,7 @@ private struct CelebrationCard: View {
         .font(DS.TextStyle.footnote)
         .foregroundStyle(DS.Color.mutedForeground.swiftUI)
         .multilineTextAlignment(.center)
-      Text(Self.tierLabel(item.tier))
+      if item.rank == nil { Text(Self.tierLabel(item.tier))
         .font(.system(size: 11, weight: .heavy))
         .textCase(.uppercase)
         .tracking(2)
@@ -144,6 +160,7 @@ private struct CelebrationCard: View {
         .padding(.vertical, 5)
         .background(MedalDisc.onSurface(item.tier, dark: scheme == .dark), in: Capsule())
         .padding(.top, DS.Spacing.sm)
+      }
     }
     .frame(maxWidth: .infinity)
     .padding(.vertical, DS.Spacing.xl)
@@ -165,6 +182,8 @@ private struct CelebrationCard: View {
     .accessibilityElement(children: .contain)
     .accessibilityAddTraits(.isModal)
   }
+
+  private var kicker: String { String(localized: item.rank == nil ? "ce.kicker" : "ce.kicker.rank") }
 
   private func dismissFromTap() {
     let elapsed = Int(Date.now.timeIntervalSince(appearedAt) * 1_000)

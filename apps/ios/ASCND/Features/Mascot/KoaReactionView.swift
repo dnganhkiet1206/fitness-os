@@ -225,7 +225,7 @@ struct KoaReactionView: View {
         HStack(spacing: 10) {
           ForEach(Array(c.stats.enumerated()), id: \.offset) { k, st in
             VStack(spacing: 2) {
-              Text(verbatim: "\(Int(st.value * min(1, p / 0.7)).formatted())\(st.unit.isEmpty ? "" : " \(st.unit)")")
+              Text(verbatim: "\(Int(st.value * min(1, p / 0.7)).formatted(.number.locale(.app)))\(st.unit.isEmpty ? "" : " \(st.unit)")")
                 .font(.system(size: statSize, weight: .bold, design: .rounded)).foregroundStyle(.white).monospacedDigit()
                 .lineLimit(1).minimumScaleFactor(0.6)
               Text(verbatim: st.label).font(.system(size: labelSize)).foregroundStyle(.white.opacity(0.55))

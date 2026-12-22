@@ -4,8 +4,28 @@ import SwiftUI
 
 /// Câu chữ của `KoaTalk`: ngắn, có số thật khi có. Thiếu số thì trả `nil`, Koa thà im còn hơn đoán.
 enum KoaTalkLine {
+  /// Những gì Koa nhớ về việc tập của người này (22/12, đề xuất 4.1). Thiếu gì thì câu ấy không được nói.
+  struct Known {
+    /// Kỷ lục của hôm nay.
+    var record: String?
+    /// Buổi vừa tập, buổi còn phải tập hôm nay, buổi của ngày mai.
+    var doneToday: String?
+    var plannedToday: String?
+    var tomorrow: String?
+    /// Số buổi đã tập trong tuần.
+    var weekSessions = 0
+  }
+
+  /// "Squat 82,5 kg"; kỷ lục số rep thì không rút gọn được mà vẫn rõ nghĩa, để câu chung nói.
+  static func short(_ r: PersonalRecord, unit: WeightUnit) -> String? {
+    guard r.kind == .weight else { return nil }
+    let value = unit.display(r.value).formatted(.number.precision(.fractionLength(0...1)).locale(.app))
+    return "\(r.exercise) \(value) \(unit.label)"
+  }
+
   static func text(
-    _ b: KoaTalk.Beat, signals: DailySignals?, part: KoaTalk.DayPart, questDay: QuestDay = .unscheduled
+    _ b: KoaTalk.Beat, signals: DailySignals?, part: KoaTalk.DayPart, questDay: QuestDay = .unscheduled,
+    known: Known = Known()
   ) -> String? {
     let v = b.variant
     switch b.topic {
@@ -15,10 +35,25 @@ enum KoaTalkLine {
       case .evening: return v == 0 ? String(localized: "koa.talk.greet.evening") : String(localized: "koa.talk.greet.1")
       case .day: return v == 0 ? String(localized: "koa.talk.greet.0") : String(localized: "koa.talk.greet.1")
       }
-    case .trained: return v == 0 ? String(localized: "koa.talk.trained.0") : String(localized: "koa.talk.trained.1")
+    case .trained:
+      switch v {
+      case 0: return String(localized: "koa.talk.trained.0")
+      case 1: return String(localized: "koa.talk.trained.1")
+      case 2: return String(localized: "koa.talk.trained.2")
+      case 3: return known.doneToday.map { String(localized: "koa.talk.trained.name \($0)") }
+      default: return known.weekSessions >= 2 ? String(localized: "koa.talk.trained.week \(known.weekSessions)") : nil
+      }
+    case .record where v == 2: return known.record.map { String(localized: "koa.talk.record.name \($0)") }
     case .record: return v == 0 ? String(localized: "koa.talk.record.0") : String(localized: "koa.talk.record.1")
     case .comeback: return v == 0 ? String(localized: "koa.talk.comeback.0") : String(localized: "koa.talk.comeback.1")
-    case .restDay: return v == 0 ? String(localized: "koa.talk.restDay.0") : String(localized: "koa.talk.restDay.1")
+    case .restDay:
+      switch v {
+      case 0: return String(localized: "koa.talk.restDay.0")
+      case 1: return String(localized: "koa.talk.restDay.1")
+      case 2: return String(localized: "koa.talk.restDay.2")
+      case 3: return known.tomorrow.map { String(localized: "koa.talk.restDay.next \($0)") }
+      default: return known.weekSessions >= 2 ? String(localized: "koa.talk.restDay.week \(known.weekSessions)") : nil
+      }
     case .ill: return v == 0 ? String(localized: "koa.talk.ill.0") : String(localized: "koa.talk.ill.1")
     case .paused: return v == 0 ? String(localized: "koa.talk.paused.0") : String(localized: "koa.talk.paused.1")
     case .walked: return v == 0 ? String(localized: "koa.talk.walked.0") : String(localized: "koa.talk.walked.1")
@@ -29,13 +64,21 @@ enum KoaTalkLine {
     case .fed: return v == 0 ? String(localized: "koa.talk.fed.0") : String(localized: "koa.talk.fed.1")
     // tối rồi thì không hỏi "hôm nay mình làm gì đây"
     case .calm where part == .evening: return String(localized: "koa.talk.calm.evening")
-    case .calm: return v == 0 ? String(localized: "koa.talk.calm.0") : String(localized: "koa.talk.calm.1")
+    case .calm:
+      switch v {
+      case 0: return String(localized: "koa.talk.calm.0")
+      case 1: return String(localized: "koa.talk.calm.1")
+      case 2: return String(localized: "koa.talk.calm.2")
+      case 3: return known.plannedToday.map { String(localized: "koa.talk.calm.plan \($0)") }
+      default: return known.weekSessions >= 2 ? String(localized: "koa.talk.calm.week \(known.weekSessions)") : nil
+      }
     case .nudge: return String(localized: "koa.talk.nudge")
     case .birthday: return String(localized: "koa.talk.birthday")
     case .rested, .shortSleep:
       guard let slept = KoaLineNumbers.slept(signals) else { return nil }
       if b.topic == .rested { return v == 0 ? String(localized: "koa.talk.rested \(slept)") : String(localized: "koa.talk.rested.1 \(slept)") }
       return v == 0 ? String(localized: "koa.talk.shortSleep \(slept)") : String(localized: "koa.talk.shortSleep.1 \(slept)")
+    case .waiting where v == 2: return known.plannedToday.map { String(localized: "koa.talk.waiting.plan \($0)") }
     case .waiting: return v == 0 ? String(localized: "koa.talk.waiting.0") : String(localized: "koa.talk.waiting.1")
     case .windDown: return v == 0 ? String(localized: "koa.talk.windDown.0") : String(localized: "koa.talk.windDown.1")
     // Retired 04/12/2026 (D9 / E2): never picked; no copy about calories or "not eaten yet".

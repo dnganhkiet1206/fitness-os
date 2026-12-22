@@ -439,7 +439,8 @@ struct TodayDayBlock: View {
     guard let reward, reward.seen, reward.userId == room.userId else { return }
     AccessibilityNotification.Announcement(String(localized: "koa.say.coins \(reward.amount)")).post()
     withAnimation(DSMotion.animation(DSMotion.emphasis, reduceMotion: reduceMotion)) {
-      oneShot = .celebrate
+      // Đúng cỡ việc vừa xong (3.5): mắt sao chỉ cho cả ngày, cả tuần, thưởng; ghi đêm ngủ ít thì không cười toe.
+      oneShot = KoaPeek.emotion(reward.quest, allDone: reward.allDone)
       burst = reward
     }
     Task {

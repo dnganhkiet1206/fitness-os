@@ -53,6 +53,8 @@ public struct WorkoutView: View {
   @State private var restMinimized = false
   /// Lúc mỗi quãng nghỉ (theo set vừa xong) mở màn Koa lần đầu.
   @State private var restBegan: [String: Date] = [:]
+  /// Bài → set đầu tiên phá kỷ lục trong buổi: màn nghỉ sau đúng set ấy mở bằng cảnh mừng.
+  @State private var recordScene: [String: String] = [:]
   @State private var restClocks = RestClockStore()
 
   @State private var weightTexts: [String: String] = [:]
@@ -204,6 +206,7 @@ public struct WorkoutView: View {
         justDone: last.map { "\($0.exerciseName) · \(setText($0))" },
         next: next.map { nextLine($0) },
         record: restRecordNote,
+        celebratesRecord: last.map { recordScene[WorkoutFocus.exerciseKey($0)] == $0.key } ?? false,
         subtitle: last.map { row in
           let n = number(row)
           return "\(row.exerciseName) · set \(n.n)/\(n.of)"
@@ -250,6 +253,14 @@ public struct WorkoutView: View {
       // kỷ lục ngay lúc tick: lên thẻ nghỉ và màn khoá
       .onChange(of: controller.liveRecord) { _, record in
         onRestRecord(record.map(RecordCelebrationView.line(unit: controller.weightUnit)))
+        // Mỗi bài một lần mừng mỗi buổi (22/12, đề xuất 3.2); kỷ lục sau của cùng bài vẫn có nhãn.
+        if record != nil,
+          let row = WorkoutFocus.lastDone(
+            controller.rows, controller.progress,
+            before: WorkoutFocus.next(controller.rows, controller.progress, pinned: pinned)),
+          recordScene[WorkoutFocus.exerciseKey(row)] == nil {
+          recordScene[WorkoutFocus.exerciseKey(row)] = row.key
+        }
       }
       // Buổi đầu (đợt 3): Koa hướng dẫn từng bước ở đầu màn.
       .safeAreaInset(edge: .top) {

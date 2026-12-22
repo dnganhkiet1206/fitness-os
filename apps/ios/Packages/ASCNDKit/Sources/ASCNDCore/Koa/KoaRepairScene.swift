@@ -275,9 +275,9 @@ extension KoaRepairScene {
     /// mỗi cú gõ là một cú nhún, đỉnh nhảy đúng lúc tay chạm bảng.
     static let knockJumpPx = max(0, -liftPx + 24)
 
-    static let yay = Line("Để tớ xem!", key: "koa.repair.board.yay", at: T("yay") + 0.3)
+    static let yay = Line("Để mình xem!", key: "koa.repair.board.yay", at: T("yay") + 0.3)
     static let wait = Line("Tắt đi… bật lại…", key: "koa.repair.board.wait", at: T("wait") + 0.1, rate: 0.16)
-    static let thanks = Line("Sáng lại rồi! Cảm ơn cậu nha!", key: "koa.repair.board.thanks", at: T("thanks"), rate: 0.14)
+    static let thanks = Line("Sáng lại rồi! Cảm ơn bạn nha!", key: "koa.repair.board.thanks", at: T("thanks"), rate: 0.14)
 
     public static let hits = [T("k1"), T("k1") + 0.25, T("k2"), T("k2") + 0.2, T("k2") + 0.4]
 
@@ -582,8 +582,8 @@ extension KoaRepairScene {
       [[(770, 2022), (782, 2002), (794, 1996)], [(880, 2062), (896, 2084)]].map { $0.map { let q = room($0.0, $0.1); return Pt(q.x, q.y) } }
     }
 
-    static let yay = Line("Để tớ dán!", key: "koa.repair.stage.yay", at: T("yay") + 0.3)
-    static let thanks = Line("Chắc chắn luôn! Cảm ơn cậu nha!", key: "koa.repair.stage.thanks", at: T("thanks"), rate: 0.14)
+    static let yay = Line("Để mình dán!", key: "koa.repair.stage.yay", at: T("yay") + 0.3)
+    static let thanks = Line("Chắc chắn luôn! Cảm ơn bạn nha!", key: "koa.repair.stage.thanks", at: T("thanks"), rate: 0.14)
     static let hits = [T("h1"), T("h2"), T("h3")]
 
     static func ptOn(_ path: [(Double, Double)], _ u: Double) -> (Double, Double) {
@@ -881,8 +881,8 @@ extension KoaRepairScene {
     static let onX = 860.0, offX = 640.0
     static let hits = [T("h1"), T("h2"), T("h3")]
 
-    static let yay = Line("Để tớ đóng lại!", key: "koa.repair.floor.yay", at: T("yay") + 0.3)
-    static let thanks = Line("Phẳng lì rồi! Cảm ơn cậu nha!", key: "koa.repair.floor.thanks", at: T("thanks"), rate: 0.14)
+    static let yay = Line("Để mình đóng lại!", key: "koa.repair.floor.yay", at: T("yay") + 0.3)
+    static let thanks = Line("Phẳng lì rồi! Cảm ơn bạn nha!", key: "koa.repair.floor.thanks", at: T("thanks"), rate: 0.14)
 
     /// Góc ván: bật lên, nằm xuống khi Koa giẫm, bật lại khi Koa bước ra, đóng đinh xong thì nằm im.
     public static func plankAngle(_ t: Double) -> Double {
@@ -1188,9 +1188,9 @@ extension KoaRepairScene {
     public static let steps = [0.34, 0.63, 0.9]
     public static var hingePx: (x: Double, y: Double) { (ladderPx.x, ladderPx.base - ladderPx.length * cos(ladderPx.half * .pi / 180)) }
 
-    static let yay = Line("Để tớ!", key: "koa.repair.neon.yay", at: T("yay") + 0.35, rate: 0.16)
+    static let yay = Line("Để mình!", key: "koa.repair.neon.yay", at: T("yay") + 0.35, rate: 0.16)
     static let show = Line("Sáng rồi nè!", key: "koa.repair.neon.show", at: T("show") + 0.1)
-    static let thanks = Line("Cảm ơn cậu nha!", key: "koa.repair.neon.thanks", at: T("cheer") + 0.3)
+    static let thanks = Line("Cảm ơn bạn nha!", key: "koa.repair.neon.thanks", at: T("cheer") + 0.3)
 
     /// Chỗ đặt chân trên bậc i (0…2), 3 = nóc thang (px ảnh).
     static func stepPx(_ i: Int) -> (Double, Double) {

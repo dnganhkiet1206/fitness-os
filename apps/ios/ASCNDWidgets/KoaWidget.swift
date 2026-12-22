@@ -178,7 +178,7 @@ struct KoaWidgetView: View {
     VStack(alignment: .leading, spacing: 0) {
       caption
       HStack(alignment: .bottom, spacing: 8) {
-        avatar(height: 80)
+        koa(height: 80)
         VStack(alignment: .leading, spacing: 6) {
           if phase == .day { waterButton(compact: true) }
           Text(phase == .stale ? widgetText("widget.koa.stale") : shortLine)
@@ -259,6 +259,11 @@ struct KoaWidgetView: View {
     .accessibilityHidden(true)
   }
 
+  /// Chạm vào Koa là tới phòng Koa; chạm chỗ khác vẫn mở Hôm nay (22/12).
+  private func koa(height: CGFloat) -> some View {
+    Link(destination: URL(string: "ascnd://mascot-room")!) { avatar(height: height) }
+  }
+
   /// Koa đứng tự do làm avatar (ảnh app vẽ sẵn), bóng mềm dưới chân.
   @ViewBuilder private func avatar(height: CGFloat) -> some View {
     let name = WidgetDataStore.koaImageName(night: phase == .night, dark: true)
@@ -303,7 +308,7 @@ struct KoaWidgetView: View {
   /// "+1 ly", bốn vạch việc, ba ô số HÔM NAY · CHUỖI · CẤP.
   private var medium: some View {
     HStack(alignment: .bottom, spacing: 12) {
-      avatar(height: 140)
+      koa(height: 140)
       VStack(alignment: .leading, spacing: 0) {
         caption
         Text(line)

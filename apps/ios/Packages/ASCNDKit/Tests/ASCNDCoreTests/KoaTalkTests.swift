@@ -131,6 +131,38 @@ import Testing
     #expect(log.today("2026-11-02").said.isEmpty)
   }
 
+  /// 22/12, 4.2: câu có sự thật nói trước, không lặp câu vừa nói, kể cả qua ngày mới.
+  @Test func factsComeFirstAndNothingRepeats() throws {
+    var g = SystemRandomNumberGenerator()
+    for t in KoaTalk.Topic.allCases {
+      let order = KoaTalk.order(t, last: 0, using: &g)
+      #expect(order.sorted() == Array(0..<KoaTalk.variants(t)))
+      if order.count > 1 { #expect(order.last == 0, "\(t)") }
+    }
+    #expect(Set(KoaTalk.order(.restDay, last: nil, using: &g).prefix(2)) == [3, 4])
+    var log = KoaTalk.Log(day: "2026-12-22", userId: "u")
+    log.used(.restDay, variant: 1)
+    #expect(log.today("2026-12-23").last(.restDay) == 1 && log.today("2026-12-23").userId == "u")
+    // sổ của bản cũ không có trường này vẫn đọc được
+    let old = try JSONDecoder().decode(KoaTalk.Log.self, from: Data(#"{"day":"2026-12-22","said":["greet"],"userId":"u"}"#.utf8))
+    #expect(old.last(.greet) == nil && old.said == [.greet])
+  }
+
+  /// Xoa đầu: qua lại chậm. Vuốt một chiều, gãi quá nhanh, hay qua lại ở bụng thì không.
+  @Test func pettingIsASlowRubOnTheHead() {
+    func pets(_ xs: [Double], every dt: Double, zone: KoaTap.Zone = .head) -> Int {
+      var s = KoaTap.Stroke(), n = 0
+      for (i, x) in xs.enumerated() where s.move(x: x, zone: zone, at: Double(i) * dt) { n += 1 }
+      return n
+    }
+    let rub = [100.0, 120, 140, 120, 100, 120, 140, 120, 100, 120, 140, 120, 100]
+    #expect(pets(rub, every: 0.1) == 1, "một lượt đặt tay chỉ tính một lần")
+    #expect(pets(rub, every: 0.01) == 0)
+    #expect(pets(rub, every: 0.1, zone: .belly) == 0)
+    #expect(pets(Array(stride(from: 40.0, to: 200, by: 10)), every: 0.1) == 0)
+    #expect(pets([100, 103, 100, 104, 101, 103, 100], every: 0.2) == 0, "tay run không phải xoa")
+  }
+
   @Test func everyFaceMatchesItsMood() {
     for t in KoaTalk.Topic.allCases {
       let f = KoaTalk.face(t)
