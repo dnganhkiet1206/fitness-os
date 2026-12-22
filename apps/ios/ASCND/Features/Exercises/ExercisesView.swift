@@ -286,6 +286,7 @@ struct ExercisesView: View {
       TextField(text: $search, prompt: Text(String(localized: "ex.search"))) {
         Text(String(localized: "ex.search"))
       }
+      .accessibilityLabel(Text(String(localized: "ex.search")))
       .autocorrectionDisabled()
       .textInputAutocapitalization(.never)
       .submitLabel(.search)

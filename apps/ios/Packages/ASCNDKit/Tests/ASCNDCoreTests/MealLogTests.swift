@@ -633,6 +633,21 @@ struct MealLoggerTests {
     #expect(l2.items.count == 1 && l2.items[0].servings == 1.5)
   }
 
+  /// Numbers typed in the edit panel reach the tray at once (22/12); typing then clearing a
+  /// nutrient the source never reported leaves it unknown, and servings changed meanwhile stay.
+  @Test func editsApplyWhileTyping() {
+    let l = Self.logger(FakeFoods(), MealOutbox())
+    l.add(MealLog.Food(id: "f", foodItemId: nil, name: "Bún", kcal: 400, protein: 0, carbs: 60, fat: 8, fiber: 0, missing: [.protein]))
+    let base = l.items[0]
+    #expect(l.edit(base.id, kcal: "400", protein: "2", carbs: "60", fat: "8", from: base))
+    #expect(l.items[0].protein == 2 && !l.items[0].missing.contains(.protein))
+    l.setServings(base.id, 2)
+    #expect(l.edit(base.id, kcal: "450", protein: "", carbs: "60", fat: "8", from: base))
+    #expect(l.items[0].kcal == 450 && l.items[0].servings == 2 && l.items[0].missing.contains(.protein))
+    #expect(!l.edit(base.id, kcal: "99999", protein: "", carbs: "60", fat: "8", from: base))
+    #expect(l.items[0].kcal == 450)
+  }
+
   /// Editing a tray row keeps missing flags except for nutrients the
   /// person just typed; fiber/serving flags always survive the edit.
   @Test func editedKeepsMissingExceptTypedNutrients() throws {

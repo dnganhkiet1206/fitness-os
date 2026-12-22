@@ -537,6 +537,7 @@ private struct AddPlanFoodSheet: View {
           TextField(text: $query, prompt: Text(String(localized: "logMeal.search"))) {
             Text(String(localized: "logMeal.search"))
           }
+          .accessibilityLabel(Text(String(localized: "logMeal.search")))
           .autocorrectionDisabled()
           .padding(DS.Spacing.sm)
           .frame(minHeight: 44)

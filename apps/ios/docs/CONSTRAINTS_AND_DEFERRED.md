@@ -1664,6 +1664,7 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
   - **Kệ cúp của Koa** tính lại kỷ lục sau khi sửa / xoá một buổi. **NOT RUN:** xem trên màn phòng Koa.
   - **Trang tháng / năm với Koa:** giờ ngủ viết "7h24" như cả app, mốc kỷ lục nêu tên bài kể cả khi chưa mở phòng Koa. **NOT RUN:** mốc kỷ lục trên màn (dữ liệu giả không có kỷ lục).
   - **Gợi ý món bằng AI:** bỏ món khỏi bữa thì "+ Thêm" dùng lại được. **NOT RUN:** trên màn (cần AI thật).
+  - **Sửa món trong khay ghi bữa:** số gõ vào áp ngay; trước đây sửa kcal rồi bấm thẳng "Lưu bữa" (chưa bấm "Xong") thì số sửa mất mà không báo. Đã xem trên simulator (393 → 520,5). Còn số ngoài dải thì nút Lưu khoá. **NOT RUN:** bấm Huỷ khi "Lưu vào Thực phẩm của tôi" đang chờ mạng.
   - **Cỡ chữ lớn:** hàng drop set, nhãn cơ phụ và thẻ "Bài tương tự" không còn tràn hay bị cắt.
   - **Số hiển thị:** chi tiết buổi đánh số set theo từng bài, khởi động là ngọn lửa; bài tay không không còn "nặng nhất 0 kg". Mục tiêu ngủ lẻ ghi đủ phút ("7h30", trước bị làm tròn thành "8h"). Sinh trắc dùng dấu thập phân theo ngôn ngữ. Các câu đếm tiếng Anh và Tây Ban Nha không còn "1 exercises".
   - **Giờ:** viết theo thói quen của máy (10:30 PM ở bản tiếng Anh), theo giờ 24 khi iPhone đặt giờ 24.
