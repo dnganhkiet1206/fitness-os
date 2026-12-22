@@ -18,6 +18,23 @@ private let storedRow: JSONValue = .object([
 
 struct ProfileModelTests {
   /// Câu báo cận nói theo đơn vị đang gõ, và gõ đúng hai đầu cận thì được nhận (22/12).
+  /// Mục tiêu gõ nhầm thì không lưu được; trống và 0 là chưa đặt.
+  @Test func typingSlipsInTargetsAreRefused() {
+    var f = ProfileForm()
+    f.tdeeTargetKcal = "2200"
+    f.waterTargetMl = "2500"
+    f.sleepTargetHours = "7.5"
+    f.macroFiberG = "0"
+    #expect(f.badTargets.isEmpty && f.updateRow() != nil)
+    f.tdeeTargetKcal = "22000"
+    f.waterTargetMl = "25000"
+    f.sleepTargetHours = "80"
+    #expect(f.badTargets == [.kcal, .water, .sleep])
+    f.macroProteinG = "-5"
+    #expect(f.badTargets.contains(.protein))
+    #expect(f.updateRow() == nil)
+  }
+
   @Test func boundsSpeakTheTypedUnit() throws {
     for (field, unit, lo, hi) in [
       (ProfileEntry.Field.height, "cm", 100, 250), (.height, "in", 40, 98), (.weight, "kg", 20, 400), (.weight, "lbs", 45, 881),
@@ -97,6 +114,10 @@ struct ProfileModelTests {
     for (text, js) in table {
       var f = ProfileForm()
       f.tdeeTargetKcal = text
+      if let js, js < 0 {
+        #expect(f.badTargets == [.kcal] && f.updateRow() == nil, "đọc ra số âm: mục tiêu ngoài cận")
+        continue
+      }
       let row = try #require(f.updateRow())
       #expect(row["tdee_target_kcal"] == js.map(JSONValue.number) ?? .null, "Number(\(text.debugDescription)) || null")
     }

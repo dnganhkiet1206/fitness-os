@@ -16711,19 +16711,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Height or weight is out of range — fix it before saving."
+            "value": "A number is out of range. Fix it before saving."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chiều cao hoặc cân nặng ngoài khoảng cho phép — sửa lại trước khi lưu."
+            "value": "Có số ngoài khoảng cho phép. Sửa lại trước khi lưu."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La estatura o el peso están fuera de rango — corrígelos antes de guardar."
+            "value": "Hay un número fuera de rango. Corrígelo antes de guardar."
           }
         }
       }
