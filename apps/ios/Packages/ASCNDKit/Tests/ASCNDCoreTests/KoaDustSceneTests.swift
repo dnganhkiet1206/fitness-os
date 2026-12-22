@@ -34,6 +34,18 @@ struct KoaDustSceneTests {
     #expect(board.allSatisfy { $0.dust.paw.map { inside($0, D.boardRegionPx) } == true })
   }
 
+  @Test("màng bụi và mạng nhện nằm đúng trên bảng số của phòng (bảng đã dời 23/11); khăn chạm tới bảng")
+  func dustSitsOnTheBoard() {
+    let B = KoaRepairScene.Board.screenPx, r = D.boardRegionPx
+    #expect(abs(r.x - B.x) < 20 && abs(r.y - B.y) < 20 && abs(r.x + r.w - B.x - B.w) < 20 && abs(r.y + r.h - B.y - B.h) < 20)
+    #expect(abs(D.webPx.x - B.x - B.w) < 20 && abs(D.webPx.y - B.y) < 40)
+    let paws = shots.filter { $0.dust.wipe == .board }.compactMap(\.dust.paw)
+    let a = KoaRepairScene.room(r.x, r.y), b = KoaRepairScene.room(r.x + r.w, r.y + r.h)
+    let on = paws.filter { a.x - 6 <= $0.x && $0.x <= b.x && a.y <= $0.y && $0.y <= b.y }
+    // Koa nhún lên mới chạm tới bảng: chừng nửa nhịp khăn ở trên bảng, nửa nhịp chân chạm đất
+    #expect(Double(on.count) > 0.35 * Double(paws.count), "\(on.count)/\(paws.count) khung khăn nằm trên bảng, y \(paws.map(\.y).min()!)–\(paws.map(\.y).max()!), bảng \(a.y)–\(b.y); x \(paws.map(\.x).min()!)–\(paws.map(\.x).max()!), bảng \(a.x)–\(b.x)")
+  }
+
   @Test("mạng nhện rơi từ góc bảng xuống đúng đỉnh đầu Koa rồi bị hất văng")
   func cobwebLandsOnHead() {
     let all = shots

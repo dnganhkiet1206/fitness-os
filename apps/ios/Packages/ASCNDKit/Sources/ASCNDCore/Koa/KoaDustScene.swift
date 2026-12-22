@@ -25,6 +25,8 @@ extension KoaRepairScene {
     public var webAngle = 0.0, webAlpha = 0.0
     /// Lá cây lắc theo cú phủi (độ) và bụi còn trên lá 0…1.
     public var plantSway = 0.0, plantDust = 1.0
+    /// Giây kể từ cú phủi lá đầu tiên, cho lá thật của phòng rung (`StudioScene.leafAngle`); 0 = đứng yên.
+    public var leafTime = 0.0
     /// Xô (cỡ 0…1), bọt sủi trên miệng xô (giây kể từ lúc đổ xong), dòng nước từ bình.
     public var bucket = 0.0
     public var bubbling: Double?
@@ -65,14 +67,17 @@ extension KoaRepairScene {
     /// Tầng kệ đang lau: (từ, đến, tầng) — trên (có cận cảnh) → giữa → dưới.
     static let rows: [(Double, Double, Int)] = [(8.95, 9.95, 0), (9.95, 10.5, 1), (10.5, 11.0, 2)]
     /// Chỗ Koa đứng trên sàn (px ảnh phòng).
-    static let shelfX = 520.0, boardX = 900.0, plantX = 1000.0, webX = 960.0
+    static let shelfX = 520.0, boardFromX = 780.0 + shiftPx, boardX = 900.0 + shiftPx, plantX = 1000.0, webX = 960.0 + shiftPx
+    /// Bảng số đã dời (`StudioScene.boardShift` / `boardLift`, 23/11): bụi, mạng nhện, chỗ đứng và góc máy của bảng dời theo.
+    /// Trước 21/12 cảnh này còn theo chỗ cũ: màng bụi lệch khỏi bảng, mạng nhện treo giữa tường.
+    static let shiftPx = Board.shiftPx, liftPx = Board.liftPx
     /// Đồ vật (px ảnh phòng): tâm tán lá, mạng nhện ở góc bảng kỷ lục, xô.
     public static let plantPx = (x: 1060.0, y: 1735.0)
-    public static let webPx = (x: 1258.0, y: 1400.0)
+    public static let webPx = (x: 1258.0 + shiftPx, y: 1400.0 + liftPx)
     public static let bucketPx = (x: 800.0, y: 1996.0)
     /// Vùng bụi bám (px ảnh): kệ, bảng kỷ lục; mặt bục là elip quanh (616, 2010).
     public static let shelfRegionPx = (x: 8.0, y: 1425.0, w: 400.0, h: 470.0)
-    public static let boardRegionPx = (x: 900.0, y: 1425.0, w: 350.0, h: 215.0)
+    public static let boardRegionPx = (x: 900.0 + shiftPx, y: 1425.0 + liftPx, w: 350.0, h: 215.0)
     /// Góc 3/4 trên cao: tâm mặt bục, bán trục, độ dày thành (px khung màn 1260 × 2736).
     public static let high = (cx: 640.0, cy: 1560.0, rx: 600.0, ry: 270.0, th: 95.0)
     public static func highPos(_ fx: Double, _ fy: Double) -> (x: Double, y: Double) {
@@ -202,18 +207,22 @@ extension KoaRepairScene {
         if t < T("board") {
           let k = t < T("go_board") + 0.48 ? 0.0 : 1.0
           let h = hop(t, T("go_board") + 0.48 * k, 0.08, 0.36, 60)
-          let x0 = lerp(shelfX, boardX, k / 2), x1 = lerp(shelfX, boardX, (k + 1) / 2)
+          let x0 = lerp(shelfX, boardFromX, k / 2), x1 = lerp(shelfX, boardFromX, (k + 1) / 2)
           let u = seg(t, T("go_board") + 0.48 * k + 0.08, T("go_board") + 0.48 * k + 0.44)
           px = lerp(x0, x1, ease(u)); lift = h.lift; s.stretchY = h.squash; s.stretchX = 2 - h.squash
           p.turn = 0.6; p.armRight = -40
           p.left.lift = h.phase == .air ? 8 : 0; p.right.lift = p.left.lift
           s.prop = .cloth(angle: -20, scale: 1)
         } else {
-          px = boardX
-          let v = (t - T("board")) * 2 * .pi * 1.4
-          lift = 18 * max(0, sin(v))                      // nhón lên với tới bảng
-          p.armRight = -132 + 18 * sin(v); p.armLeft = -8; p.turn = 0.32; p.sway = 2 * sin(v)
-          p.left.lift = 4 * max(0, sin(v)); p.right.lift = p.left.lift
+          // đứng mép trái bảng, mỗi cú nhún vừa lau vừa dịch sang phải (chỉ dịch khi chân rời sàn) — trước đứng yên
+          // giữa bảng: đầu che bảng, khăn đè lên mặt, lau được mỗi một đốm
+          let beat = (t - T("board")) * 1.5, hopU = beat - beat.rounded(.down)
+          let air = min(1, hopU / 0.62), up = hopU < 0.62 ? sin(.pi * air) : 0
+          px = lerp(boardFromX, boardX, min(1, (beat.rounded(.down) + ease(air)) / 2))
+          lift = (18 - liftPx) * up                       // bảng cao hơn tầm tay: nhún lên lau
+          let v = beat * 2 * .pi
+          p.armRight = -112 - 30 * up + 6 * sin(v * 2); p.armLeft = -8; p.turn = 0.32; p.sway = 2 * sin(v)
+          p.left.lift = 4 * up; p.right.lift = p.left.lift
           s.gaze = .init(x: 0.5, y: -0.7, k: 1)
           s.prop = .cloth(angle: -10, scale: 1); d.wipe = .board
         }
@@ -253,7 +262,7 @@ extension KoaRepairScene {
           exprs = [(0, .oof), (T("shake") + 0.5, .sheepish)]
           s.mouth = oops.mouth(at: t)
           let a = ease(seg(t, T("shake") + 0.45, T("shake") + 0.65)) * (1 - seg(t, T("up") - 0.1, T("up")))
-          if a > 0 { s.bubble = oops.bubble(at: t, x: roomX(700), y: roomY(1290), width: 420 / pxPerUnit, alpha: a) }
+          if a > 0 { s.bubble = oops.bubble(at: t, x: roomX(700) + shiftPx / pxPerUnit, y: roomY(1290), width: 420 / pxPerUnit, alpha: a) }
           let k = seg(t, T("shake"), T("shake") + 0.5), w3 = sin(k * 2 * .pi * 3) * (1 - k)
           p.headLag = 6 * w3; p.earLag = 14 * w3; p.sway = 3 * w3
         }
@@ -358,6 +367,8 @@ extension KoaRepairScene {
         let n = Int(max(0, min(t, T("plant_end")) - T("plant") - 0.35) * 2.2) + 1
         d.plantSway = (0..<n).reduce(0.0) { $0 + settle(t, T("plant") + 0.35 + Double($1) / 2.2, 3.2, 3.5, 5) }
       }
+      let brushed = t - T("plant") - 0.35
+      if brushed > 0, brushed < StudioScene.leafSettle { d.leafTime = brushed }
       d.plantDust = 1 - (t >= T("plant") ? seg(t, T("plant") + 0.35, T("plant_end")) : 0)
       if t >= T("fin") {
         d.bucket = backOut(seg(t, T("fin") + 0.1, T("fin") + 0.4))
@@ -380,10 +391,10 @@ extension KoaRepairScene {
       (8.9, 1.35, 380, 1620), (9.2, 1.35, 380, 1620),        // sang kệ: thấy trọn Koa và cả kệ
       (9.3, 2.4, 380, 1590), (9.9, 2.4, 380, 1590),          // CẬN CẢNH đúng chỗ khăn đang lau
       (10.0, 1.35, 380, 1620), (11.0, 1.35, 380, 1620), (11.3, 1.35, 380, 1620),
-      (11.55, 1.55, 960, 1600), (13.4, 1.55, 960, 1600), (13.5, 1.55, 960, 1600),    // lia nhanh sang bảng kỷ lục
+      (11.55, 1.55, 960 + shiftPx, 1600 + liftPx), (13.4, 1.55, 960 + shiftPx, 1600 + liftPx), (13.5, 1.55, 960 + shiftPx, 1600 + liftPx),    // lia nhanh sang bảng kỷ lục
       (13.72, 1.95, 1040, 1720), (15.0, 1.95, 1040, 1720), (15.15, 1.95, 1040, 1720), // đẩy vào chậu cây
-      (15.45, 1.5, 1060, 1560), (16.7, 1.5, 1060, 1560),    // lùi: Koa, cán chổi, mạng nhện
-      (16.85, 2.0, 960, 1620), (17.6, 2.0, 960, 1620),      // mạng nhện chụp trúng đầu: cận mặt
+      (15.45, 1.5, 1060 + shiftPx, 1560 + liftPx), (16.7, 1.5, 1060 + shiftPx, 1560 + liftPx),    // lùi: Koa, cán chổi, mạng nhện
+      (16.85, 2.0, 960 + shiftPx, 1620), (17.6, 2.0, 960 + shiftPx, 1620),      // mạng nhện chụp trúng đầu: cận mặt
       (18.1, 1.0, 630, 1368), (21.1, 1.0, 630, 1368),       // toàn cảnh: lên bục, trượt khăn
       (21.5, 1.4, 680, 1720), (23.0, 1.4, 680, 1720),       // cận trung Koa + xô
       (23.1, 1.0, 630, 1368), (25.0, 1.0, 630, 1368),       // bọt trào: toàn cảnh

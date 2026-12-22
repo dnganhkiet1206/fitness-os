@@ -51,6 +51,8 @@ struct MascotRoomView: View {
   @State private var devDust: Int?
   /// Đoạn diễn Koa sửa đồ đang chạy (`KoaRepairScene`).
   @State private var repair: RepairRun?
+  /// Màn đen còn lại sau vòng tròn khép của cảnh dọn bụi, 1 → 0.
+  @State private var curtain = 0.0
   struct RepairRun {
     /// Món đang sửa (cảnh A); `nil` = đoạn dọn bụi (cảnh B).
     let item: KoaBreakage.Item?
@@ -217,6 +219,13 @@ struct MascotRoomView: View {
               }
             }
             .offset(y: drop)
+          // đoạn diễn: trên sân khấu nhưng ngoài mặt nạ của nó, phủ cả màn (21/12)
+          if let run = repair {
+            KoaRepairLayer(
+              item: run.item, start: run.start, shots: run.shots, cues: run.cues, worn: sceneWorn, build: room.gains.rank,
+              daytime: daytime, drop: Double(drop), room: lens.options, done: finishRepair)
+              .frame(width: g.size.width, height: height)
+          }
           // chạm vào đèn trần: đèn lắc rồi tắt dần (Kiệt 23/11). Chỉ khi đèn đang treo và có chuyển động.
           if !reduceMotion, !lens.bedroom, repair == nil, lens.options.lamp || lens.options.decor["lamp"] == nil {
             lampTap(k: k, drop: drop)
@@ -230,7 +239,7 @@ struct MascotRoomView: View {
           // dọn bụi: góc 3/4 từ trên cao phủ cả màn lúc Koa trượt khăn trên bục
           if let run = repair, run.item == nil, let s = KoaRepairLayer.shot(run.shots, at: tl.date, start: run.start), s.dust.high != nil {
             KoaDustHighAngle(shots: run.shots, index: max(0, min(run.shots.count - 1, Int(tl.date.timeIntervalSince(run.start) * KoaRepairLayer.fps))),
-                             worn: sceneWorn, build: room.gains.rank)
+                             worn: sceneWorn, build: room.gains.rank, daytime: daytime)
           }
           // lỗ tròn đóng màn cuối cảnh dọn bụi: phủ cả màn, nằm ngoài mặt nạ mờ của sân khấu (04/12)
           if let run = repair, run.item == nil, let s = KoaRepairLayer.shot(run.shots, at: tl.date, start: run.start),
@@ -238,10 +247,12 @@ struct MascotRoomView: View {
             let size = CGSize(width: g.size.width, height: height)
             KoaIrisShape(
               center: KoaRepairCamera.project(CGPoint(x: iris.center.x * k, y: iris.center.y * k + drop), camera: s.camera, size: size, drop: drop),
-              radius: iris.radius * k * max(1, s.camera.zoom))
+              radius: iris.radius * k * KoaRepairCamera.frame(s.camera, size: size, drop: drop).z)
               .fill(KoaRepairLayer.col(0x111111), style: FillStyle(eoFill: true))
               .allowsHitTesting(false)
           }
+          // màn đã khép: sáng dần lại vào phòng sạch, không bật thẳng từ đen sang phòng
+          if curtain > 0 { KoaRepairLayer.col(0x111111).opacity(curtain).allowsHitTesting(false) }
         }
         }
         // phòng sáng tối theo giờ trên máy, thanh và bảng vẫn theo giao diện của app
@@ -497,11 +508,8 @@ struct MascotRoomView: View {
           return KoaTalkLine.text(beat, signals: room.signals, profile: profile?.profile)
         }, lens: lens,
         offStage: (pullStart != nil && !lens.bedroom) || repair != nil, frozen: repair != nil, boardRepair: repair?.item == .board, shelf: shelfItems, broken: repair == nil ? brokenItem : nil,
-        overlay: repair.map { run in
-          KoaRepairLayer(
-            item: run.item, start: run.start, shots: run.shots, cues: run.cues,
-            worn: sceneWorn, build: room.gains.rank, daytime: daytime,
-            done: finishRepair)
+        sceneSway: repair.flatMap { run in
+          run.item == nil ? { KoaRepairLayer.shot(run.shots, at: $0, start: run.start)?.dust.leafTime ?? 0 } : nil
         })
         // Đổi số liệu trên bảng là chọn trong danh sách → `.selection` qua bảng §3.
         .dsHaptic(.selection, trigger: boardStat)
@@ -612,6 +620,13 @@ struct MascotRoomView: View {
       #if DEBUG
         devDust = nil
       #endif
+      if !reduceMotion {
+        curtain = 1
+        Task {
+          try? await Task.sleep(for: .milliseconds(60))
+          withAnimation(.easeOut(duration: 0.6)) { curtain = 0 }
+        }
+      }
     }
     repair = nil
     #if DEBUG
@@ -1326,8 +1341,8 @@ struct MascotStage: View {
   /// Món đang hỏng (`KoaBreakage`): bảng kỷ lục / sân khấu / sàn vẽ ở đây, trên lớp của chúng;
   /// bảng neon thuộc tranh khung dọc (`StudioTallRoom`).
   var broken: KoaBreakage.Item?
-  /// Đoạn diễn sửa đồ: vẽ trong khung sân khấu (cùng toạ độ, cùng phép phóng với Koa của phòng).
-  var overlay: KoaRepairLayer?
+  /// Cảnh dọn bụi phủi lá: chậu cây của phòng rung theo (giây kể từ cú phủi, như `KoaDirector.Frame.plantSway`).
+  var sceneSway: ((Date) -> Double)?
 
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.scenePhase) private var scenePhase
@@ -1403,7 +1418,10 @@ struct MascotStage: View {
     o.depth = !walks
     o.lang = lang
     // phòng chính: tường, cửa sổ, đèn, sàn đã vẽ mới ở `StudioTallRoom`
-    if walks { o.omit = StudioTall.omit(o) }
+    if walks {
+      o.omit = StudioTall.omit(o)
+      o.cast = false   // bóng trên bục đi theo Koa (`KoaCastShadow`)
+    }
     return o
   }
 
@@ -1837,7 +1855,7 @@ struct MascotStage: View {
       ZStack(alignment: .topLeading) {
         if layered {
           StudioLayers(
-            options: backdrop, plantSway: director.swaying ? f?.plantSway ?? 0 : 0, shot: shot,
+            options: backdrop, plantSway: sceneSway?(tl.date) ?? (director.swaying ? f?.plantSway ?? 0 : 0), shot: shot,
             size: CGSize(width: width, height: height), light: scheme == .light, showsHaze: false)
           .koaDustFilm(dust)
           if let broken, broken != .neon {
@@ -1856,6 +1874,14 @@ struct MascotStage: View {
             .koaDustFilm(dust)
             .frame(width: width, height: width / StudioScene.width * StudioScene.sceneBottom)
             .allowsHitTesting(false)
+        }
+        if !away {
+          let spot = still ?? f.map { KoaRoomMap.Spot($0.plane, $0.x, $0.depth) } ?? KoaRoomMap.stageMark
+          KoaCastShadow(
+            x: spot.x + shot.shift(koaAmp), ground: spot.d - KoaRoomMap.stageHeight, scale: KoaRoomMap.scale(spot.d),
+            k: Double(width) / StudioScene.width)
+            .frame(width: width, height: height, alignment: .topLeading)
+            .scaleEffect(shot.scale(koaAmp), anchor: anchor)
         }
         if !shelf.isEmpty, !away { shelfTaps(width, height: height, shot: shot, anchor: anchor) }
         if !away { plantTap(width, height: height, shot: shot, anchor: anchor) }
@@ -1876,9 +1902,6 @@ struct MascotStage: View {
         if !away {
           occlusion(width, still ?? f.map { KoaRoomMap.Spot($0.plane, $0.x, $0.depth) }, plantSway: f?.plantSway ?? 0)
             .parallax(.props, shot, k: Double(width) / StudioScene.width, anchor: anchor)
-        }
-        if let overlay {
-          overlay.frame(width: width, height: height, alignment: .topLeading)
         }
         #if DEBUG
           // chế độ đo luôn bỏ qua lớp debug (nó chiếm ~5–7 điểm % CPU, làm sai số đo)
