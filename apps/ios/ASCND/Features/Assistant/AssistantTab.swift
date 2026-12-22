@@ -536,7 +536,7 @@ struct AssistantTab: View {
   private var awardsLine: String? {
     guard case .ready = awards?.phase, let awards else { return nil }
     let count = "\(awards.earnedCount)/\(Awards.catalogue.count)"
-    guard let latest = awards.earned.values.filter({ $0.earnedAt != nil }).max(by: { $0.earnedAt! < $1.earnedAt! }),
+    guard let latest = Awards.recent(awards.earned.values).first(where: { $0.earnedAt != nil }),
       let title = AwardText.text(latest.key, lang: lang)?.title ?? latest.title
     else { return count }
     return String(localized: "ps.awards.latest \(title) \(count)")

@@ -63,6 +63,23 @@ public enum Awards {
 
   public static func def(_ key: String) -> Def? { catalogue.first { $0.key == key } }
 
+  /// Most recently earned awards, newest first. Ties (several medals granted by the same check) are broken by
+  /// tier, then by catalogue order, so the list never reshuffles between two openings.
+  ///
+  /// Huy chương mới nhất. Cùng thời điểm thì hạng cao trước, rồi mốc xa hơn trong danh mục: `earned` là từ điển,
+  /// không chốt thứ tự thì mỗi lần mở app "Huy chương gần đây" hiện một bộ khác.
+  public static func recent(_ earned: some Collection<EarnedAward>) -> [EarnedAward] {
+    let place = Dictionary(uniqueKeysWithValues: catalogue.enumerated().map { ($1.key, $0) })
+    func rank(_ a: EarnedAward) -> (Int, Int, Int) {
+      let i = place[a.key]
+      let tier = i.flatMap { Tier.allCases.firstIndex(of: catalogue[$0].tier) } ?? -1
+      return (Int(a.earnedAt?.millis ?? 0), tier, i ?? -1)
+    }
+    return earned.map { ($0, rank($0)) }
+      .sorted { $0.1 != $1.1 ? $0.1 > $1.1 : $0.0.key < $1.0.key }
+      .map(\.0)
+  }
+
   /// `AwardSources`: `nil` = đọc không được, KHÔNG phải 0.
   public struct Sources: Sendable, Hashable {
     public var streak: Double?

@@ -1523,9 +1523,7 @@ struct RecentAwardsCard: View {
   @Environment(\.colorScheme) private var colorScheme
 
   private var recent: [EarnedAward] {
-    book.earned.values
-      .sorted { ($0.earnedAt?.millis ?? 0) > ($1.earnedAt?.millis ?? 0) }
-      .prefix(3).map { $0 }
+    Array(Awards.recent(book.earned.values).prefix(3))
   }
 
   var body: some View {
