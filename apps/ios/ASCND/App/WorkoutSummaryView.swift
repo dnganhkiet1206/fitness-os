@@ -95,7 +95,7 @@ public struct WorkoutSummaryView: View {
     }
     let line = headline(story, best: best, gains: gains, lang: lang)
     return KoaReaction.Content(
-      title: line.title, subtitle: line.subtitle ?? summary.templateName,
+      title: line.title, subtitle: line.subtitle ?? WorkoutHistoryView.fullName(summary.templateName),
       stats: [
         .init(value: Double(unit.volume(Double(summary.volumeKg))), unit: unit.label,
               label: String(localized: "koa.reaction.volume")),
@@ -337,7 +337,7 @@ public struct WorkoutSummaryView: View {
       }
       .padding(DS.Spacing.md)
     }
-    .navigationTitle(Text(summary.templateName))
+    .navigationTitle(Text(verbatim: WorkoutHistoryView.fullName(summary.templateName)))
     .ascndPage()
     .task { await services?.ensureKoaGainsHistory() }
 

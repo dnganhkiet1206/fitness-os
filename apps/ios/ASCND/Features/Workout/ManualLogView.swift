@@ -211,6 +211,7 @@ struct ManualLogView: View {
       Text(String(localized: "manualLog.day"))
         .font(DS.TextStyle.body)
         .foregroundStyle(DS.Color.foreground.swiftUI)
+        .accessibilityHidden(true)
       Spacer(minLength: DS.Spacing.xs)
       Picker(selection: Binding(get: { log.day }, set: { d in Task { await log.setDay(d) } })) {
         ForEach(log.dayChoices, id: \.self) { d in
@@ -222,7 +223,6 @@ struct ManualLogView: View {
       .pickerStyle(.menu)
       .labelsHidden()
       .tint(Self.rose)
-      .accessibilityLabel(Text(String(localized: "manualLog.day")))
     }
     .padding(.leading, DS.Spacing.md)
     .padding(.trailing, DS.Spacing.xs)

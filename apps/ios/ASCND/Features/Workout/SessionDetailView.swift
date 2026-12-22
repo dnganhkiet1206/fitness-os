@@ -61,7 +61,7 @@ struct SessionDetailView: View {
   }
 
   private var title: String {
-    if case .ready(let d) = book.detail(id), let t = d.title { return t }
+    if case .ready(let d) = book.detail(id), let t = d.title { return WorkoutHistoryView.fullName(t) }
     return String(localized: "sd.title.fallback")
   }
 
