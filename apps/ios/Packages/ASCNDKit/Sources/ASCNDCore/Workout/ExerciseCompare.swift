@@ -12,6 +12,22 @@ import Foundation
 /// - Bài giữ (`timed`): so số giây.
 /// - Tạ lệch dưới 0,05 kg coi là bằng nhau (tạ ghi bằng lb lưu thành kg lẻ).
 public enum ExerciseCompare {
+  /// Which chart points carry a written value. Up to five sessions are all labelled; with more, only the first,
+  /// the best (latest one on a tie) and the last, so the numbers never overlap.
+  ///
+  /// Chấm nào có số trên biểu đồ: tối đa 5 buổi thì ghi hết; nhiều hơn chỉ ghi buổi đầu, buổi cao nhất, buổi cuối.
+  public static func labelledPoints(_ values: [Double]) -> Set<Int> {
+    guard values.count > 5 else { return Set(values.indices) }
+    var best = 0
+    for i in values.indices where values[i] >= values[best] { best = i }
+    // Cao nhất nằm sát buổi đầu / cuối thì hai số đè nhau: giữ buổi cuối, và số cao nhất thay cho buổi đầu.
+    let last = values.count - 1
+    let near = max(1, values.count / 5)
+    var out: Set<Int> = [0, last]
+    if best > near, last - best > near { out.insert(best) } else if best <= near { out = [best, last] }
+    return out
+  }
+
   /// Một buổi của một bài, ở dạng so được.
   public struct Top: Sendable, Hashable {
     public let date: LocalDate

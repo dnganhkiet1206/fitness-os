@@ -423,7 +423,7 @@ struct WorkoutsHomeView: View {
             .accessibilityAddTraits(.isHeader)
           Spacer()
           NavigationLink {
-            ExercisesView(library: library, insights: flow.insights).todayZoom("lib.all", in: zoom)
+            ExercisesView(library: library, insights: flow.insights, guides: flow.guides).todayZoom("lib.all", in: zoom)
           } label: {
             Text("workoutshome.seeall")
               .font(DS.TextStyle.footnote.weight(.semibold))
@@ -435,7 +435,7 @@ struct WorkoutsHomeView: View {
         }
         .padding(.horizontal, 4)
         .padding(.top, DS.Spacing.sm)
-        MuscleGrid(library: library, insights: flow.insights)
+        MuscleGrid(library: library, insights: flow.insights, guides: flow.guides)
       }
     } else if flow.today.failure != nil {
       DSErrorView(message: String(localized: "history.loadFailed")) {
@@ -536,6 +536,7 @@ struct MuscleGrid: View {
   @Environment(\.dynamicTypeSize) private var typeSize
   let library: ExerciseLibrary
   var insights: InsightBook?
+  var guides: ExerciseGuideBook?
   @Environment(\.locale) private var locale
   @State private var opened: MuscleGroup?
   /// Ô nhóm cơ phóng thành thư viện lọc theo nhóm ấy (03/12).
@@ -560,7 +561,7 @@ struct MuscleGrid: View {
         HStack(spacing: DS.Spacing.sm) {
           ForEach(chips, id: \.self) { g in
             NavigationLink {
-              ExercisesView(library: library, only: g, insights: insights).todayZoom("mg.\(g)", in: zoom)
+              ExercisesView(library: library, only: g, insights: insights, guides: guides).todayZoom("mg.\(g)", in: zoom)
             } label: {
               chip(g, count: counts[g] ?? 0, load: loads[g])
             }
@@ -573,7 +574,7 @@ struct MuscleGrid: View {
       .scrollClipDisabled()
     }
     .navigationDestination(item: $opened) { g in
-      ExercisesView(library: library, only: g, insights: insights)
+      ExercisesView(library: library, only: g, insights: insights, guides: guides)
     }
     .task {
       if !library.loaded { await library.load() }

@@ -110,7 +110,7 @@ struct TemplateFormView: View {
         if let library = flow.library {
           // Builder vẫn nằm dưới: quay lại thì bài đã chọn còn nguyên, bài vừa
           // tạo đã có trong danh sách (cùng `ExerciseLibrary`).
-          ExercisesView(library: library, create: target.name, insights: flow.insights) { picked in
+          ExercisesView(library: library, create: target.name, insights: flow.insights, guides: flow.guides) { picked in
             // "Có phải bạn muốn…?": dùng bài có sẵn → chọn vào buổi, về builder.
             if !draft.items.contains(where: { $0.exerciseId == picked.id }) {
               draft.toggle(id: picked.id, name: picked.name)

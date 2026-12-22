@@ -35,6 +35,8 @@ struct ExercisesView: View {
   /// Lịch sử 90 ngày: số buổi đã tập mỗi bài — xếp bài quen thuộc lên trước và
   /// bộ lọc "Quen thuộc" (15/11). `nil` = không có lịch sử (Lab).
   var insights: InsightBook?
+  /// Trang của từng bài (22/12): chạm bài chưa có 3D thì mở. `nil` = chỗ gọi không có (Lab).
+  var guides: ExerciseGuideBook?
 
   @Environment(\.locale) private var locale
   /// Bộ lọc riêng của người dùng (Kiệt 15/11), cộng dồn với nhóm cơ.
@@ -49,9 +51,10 @@ struct ExercisesView: View {
   /// Sheet khai thiết bị của tôi (WRK-04).
   @State private var editingEquipment = false
   @State private var deleteFailed = false
-  /// Bài đang mở trong trình xem 3D (Kiệt 15/11: chạm thẻ có 3D là xem 3D ngay;
-  /// thẻ chưa có 3D chạm không làm gì — hướng dẫn chữ làm sau).
+  /// Bài đang mở trong trình xem 3D (Kiệt 15/11: chạm thẻ có 3D là xem 3D ngay).
+  /// ~~Thẻ chưa có 3D chạm không làm gì — hướng dẫn chữ làm sau.~~ 22/12: mở trang của bài (`page`).
   @State private var demo: DemoTarget?
+  @State private var page: LibraryExercise?
   /// Ô tìm đang được chạm (bàn phím lên): ô trống thì hiện gợi ý thay cho danh sách.
   @FocusState private var searchFocused: Bool
   /// Kết quả tìm / danh sách theo nhóm nhớ theo `listKey` (18/12): không tính lại khi chỉ gõ chữ chưa
@@ -83,11 +86,12 @@ struct ExercisesView: View {
   /// - Parameter create: chữ builder đã tìm mà không thấy — mở sẵn form với tên ấy.
   init(
     library: ExerciseLibrary, only: MuscleGroup? = nil, create: String? = nil, insights: InsightBook? = nil,
-    onPick: ((LibraryExercise) -> Void)? = nil
+    guides: ExerciseGuideBook? = nil, onPick: ((LibraryExercise) -> Void)? = nil
   ) {
     self.library = library
     self.only = only
     self.insights = insights
+    self.guides = guides
     self.onPick = onPick
     _group = State(initialValue: only)
     _adding = State(initialValue: create != nil)
@@ -238,6 +242,12 @@ struct ExercisesView: View {
       .alert(String(localized: "workout.finishError.generic"), isPresented: $deleteFailed) {
         Button(String(localized: "workout.ok")) {}
       }
+      .sheet(item: $page) { e in
+        if let guides {
+          ExerciseGuideView(guides: guides, library: library, exerciseId: e.id, name: e.name, insights: insights)
+        }
+      }
+      .dsHaptic(.button, trigger: page?.id) { _, new in new != nil }
       // Rung nhẹ ngay khi chạm thẻ 3D (chỉ lúc mở, không lúc đóng).
       .dsHaptic(.button, trigger: demo?.name) { _, new in new != nil }
       #if DEBUG
@@ -515,7 +525,15 @@ struct ExercisesView: View {
   private func row(_ e: LibraryExercise, query: String? = nil) -> some View {
     let own = e.userId?.lowercased() == library.userId.lowercased()
     let has3D = ExercisePoster.image(for: e.name) != nil
-    let card = ExerciseCard(exercise: e, lang: lang) {
+    // 10/12 (Kiệt: "các bài 3D có thể bấm vào xem được"): thẻ là NÚT, lún nhẹ + rung ngay khi chạm.
+    // 22/12: mọi thẻ đều mở được, bài chưa có 3D thì mở trang của bài.
+    let open: (() -> Void)? =
+      has3D || guides != nil
+      ? {
+        if let query, !query.isEmpty { memory.recordPick(query: query, exerciseName: e.name) }
+        if has3D { demo = DemoTarget(name: e.name) } else { page = e }
+      } : nil
+    return ExerciseCard(exercise: e, lang: lang, onTap: open) {
       FavoriteStarButton(exercise: e, favorites: favorites)
       // Chỉ bài của mình mới xoá được (bài mẫu là của chung).
       if own {
@@ -528,26 +546,6 @@ struct ExercisesView: View {
         }
         .buttonStyle(.borderless)
         .accessibilityLabel(Text(String(localized: "ex.delete.a11y \(e.name)")))
-      }
-    }
-    .contentShape(Rectangle())
-    let record = {
-      if let query, !query.isEmpty { memory.recordPick(query: query, exerciseName: e.name) }
-    }
-    // 10/12 (Kiệt: "các bài 3D có thể bấm vào xem được"): thẻ 3D là NÚT — chạm là thẻ lún nhẹ + rung
-    // ngay, trước khi màn 3D (nạp mô hình ~1–2 s) kịp hiện; bản cũ `onTapGesture` không phản hồi gì
-    // nên trông như bấm không ăn. Sao / xoá bên trong vẫn là nút riêng (`.borderless`).
-    return Group {
-      if has3D {
-        Button {
-          record()
-          demo = DemoTarget(name: e.name)
-        } label: {
-          card
-        }
-        .buttonStyle(PressableRowStyle())
-      } else {
-        card.onTapGesture { record() }
       }
     }
   }

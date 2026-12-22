@@ -270,6 +270,7 @@ struct ExerciseCompareDetail: View {
         Text(chartTitle).font(DS.TextStyle.headline)
         // Buổi 0 kg của bài có tạ không mang thông tin mức tạ — không vẽ.
         let points = item.metric == .weight ? item.sessions.filter { $0.kg > 0 } : item.sessions
+        let labelled = ExerciseCompare.labelledPoints(points.map(plotted))
         Chart(Array(points.enumerated()), id: \.offset) { pair in
           let t = pair.element
           LineMark(x: .value("date", t.date.calendarDate), y: .value("v", plotted(t)))
@@ -278,17 +279,23 @@ struct ExerciseCompareDetail: View {
           PointMark(x: .value("date", t.date.calendarDate), y: .value("v", plotted(t)))
             .foregroundStyle(DS.Color.statusGood.swiftUI)
             .annotation(position: .top, spacing: 4) {
-              Text(verbatim: item.metric == .weight ? "\(text.load(t.kg).replacingOccurrences(of: " \(unit.label)", with: "")) × \(t.reps)" : text.value(t, item.metric))
-                .font(DS.TextStyle.caption.weight(.semibold))
-                .monospacedDigit()
-                .foregroundStyle(DS.Color.foreground.swiftUI)
+              // Nhiều buổi thì chỉ ghi số ở buổi đầu, buổi nặng nhất và buổi cuối, không thì chữ đè lên nhau.
+              if labelled.contains(pair.offset) {
+                Text(verbatim: item.metric == .weight ? "\(text.load(t.kg).replacingOccurrences(of: " \(unit.label)", with: "")) × \(t.reps)" : text.value(t, item.metric))
+                  .font(DS.TextStyle.caption.weight(.semibold))
+                  .monospacedDigit()
+                  .foregroundStyle(DS.Color.foreground.swiftUI)
+              }
             }
         }
         .chartYScale(domain: .automatic(includesZero: false))
         .chartXScale(range: .plotDimension(padding: 28))
         .chartXAxis {
           AxisMarks(values: points.map(\.date.calendarDate)) { v in
-            if let d = v.as(Date.self) { AxisValueLabel { Text(verbatim: text.date(d)) } }
+            // Neo giữa đầu nhãn vào đúng ngày: mặc định nhãn nằm lệch bên phải chấm, và nhãn cuối rơi mất.
+            if let d = v.as(Date.self) {
+              AxisValueLabel(anchor: .top, collisionResolution: .greedy(minimumSpacing: 6)) { Text(verbatim: text.date(d)) }
+            }
           }
         }
         .frame(height: 180)
