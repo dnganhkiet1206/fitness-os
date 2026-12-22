@@ -413,19 +413,19 @@ struct WeeklyReviewView: View {
           case .kcal:
             WeekBars(
               days: s.days, values: s.days.map(\.kcal), tint: DS.Color.metricOrange.swiftUI,
-              target: s.kcalTarget, targetLabel: Self.n(s.kcalTarget, 0), unit: "", partial: partial,
+              target: s.kcalTarget, targetLabel: Self.n(s.kcalTarget, 0), partial: partial,
               reached: { GoalStyle.kcalReached($0, target: s.kcalTarget) })
               .accessibilityLabel(Text(String(localized: "wr.chart.nutrition")))
           case .sleep:
             WeekBars(
               days: s.days, values: s.days.map(\.sleepHours), tint: DS.Color.metricPurple.swiftUI,
-              target: s.sleepTargetHours, targetLabel: SleepInsights.goal(s.sleepTargetHours), unit: "h", partial: partial,
-              reached: { $0 >= s.sleepTargetHours })
+              target: s.sleepTargetHours, targetLabel: SleepInsights.goal(s.sleepTargetHours), partial: partial,
+              reached: { $0 >= s.sleepTargetHours }, format: { SleepInsights.duration(($0 * 60).rounded()) })
               .accessibilityLabel(Text(String(localized: "wr.chart.sleep")))
           case .training:
             WeekBars(
               days: s.days, values: volumes, tint: DS.Color.metricRose.swiftUI, target: nil,
-              targetLabel: nil, unit: "", partial: partial, barHeight: trend ? 64 : Self.barHeight)
+              targetLabel: nil, partial: partial, barHeight: trend ? 64 : Self.barHeight)
               .accessibilityLabel(Text(String(localized: "wr.chart.volume")))
             if trend { volumeTrend(s) }
           case .readiness:
@@ -497,7 +497,16 @@ struct WeeklyReviewView: View {
       .chartXScale(domain: s.days[0].date.daysSinceEpoch...s.days[6].date.daysSinceEpoch)
       .chartYScale(domain: 0...100)
       .chartYAxis { AxisMarks(values: [0, 50, 100]) }
-      .chartXAxis(.hidden)
+      .chartXAxis {
+        // Có ngày không đo thì điểm thưa: không ghi thứ thì không biết điểm nào là hôm nào.
+        AxisMarks(values: s.days.map(\.date.daysSinceEpoch)) { mark in
+          AxisValueLabel(anchor: .top) {
+            if let d = s.days.first(where: { $0.date.daysSinceEpoch == mark.as(Int.self) }) {
+              Text(verbatim: Self.shortWeekday(d.date)).font(DS.TextStyle.caption)
+            }
+          }
+        }
+      }
       .frame(height: big ? 120 : Self.chartArea)
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(Text(String(localized: "wr.chart.readiness")))
@@ -870,26 +879,29 @@ private struct WeekBars: View {
   let tint: Color
   let target: Double?
   let targetLabel: String?
-  let unit: String
   let partial: Int?
   var barHeight: CGFloat = WeeklyReviewView.barHeight
   /// Ngày nào đạt mục tiêu (`GoalStyle`: chưa đạt thì nhạt, Kiệt 04/12); `nil` = không có mục tiêu, cột đậm.
   var reached: ((Double) -> Bool)? = nil
+  /// Số dưới cột; giấc ngủ viết "7h24" như cả app.
+  var format: (Double) -> String = { WeeklyReviewView.n($0, 1) }
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var grown = false
+  @ScaledMetric(relativeTo: .caption) private var labelRoom: CGFloat = 16
 
   var body: some View {
     let maxV = Swift.max(values.max() ?? 0, target ?? 0, 1)
     let on = grown || reduceMotion
     VStack(spacing: 6) {
       GeometryReader { geo in
-        let h = geo.size.height
+        // Chừa một dòng trên cùng cho nhãn mục tiêu: trước đây nhãn đè lên cột gần chạm mục tiêu (22/12).
+        let full = geo.size.height
+        let h = full - (targetLabel == nil ? 0 : labelRoom)
         ZStack(alignment: .bottom) {
           HStack(alignment: .bottom, spacing: 8) {
             ForEach(values.indices, id: \.self) { i in
               let v = values[i]
-              let full = v > 0 ? Swift.max(h * v / maxV, 4) : 3
-              let height = on ? full : 3
+              let height = on && v > 0 ? Swift.max(h * v / maxV, 4) : 3
               let shape = RoundedRectangle(cornerRadius: 5, style: .continuous)
               Group {
                 if i == partial {
@@ -907,7 +919,7 @@ private struct WeekBars: View {
             }
           }
           if let target, target > 0 {
-            let y = h - h * target / maxV
+            let y = full - h * target / maxV
             Path { p in
               p.move(to: CGPoint(x: 0, y: y))
               p.addLine(to: CGPoint(x: geo.size.width, y: y))
@@ -918,7 +930,7 @@ private struct WeekBars: View {
                 .font(DS.TextStyle.caption.monospacedDigit())
                 .foregroundStyle(DS.Color.mutedForeground.swiftUI)
                 .frame(maxWidth: .infinity, alignment: .trailing)
-                .position(x: geo.size.width / 2, y: Swift.max(y - 9, 6))
+                .position(x: geo.size.width / 2, y: y - labelRoom / 2)
             }
           }
         }
@@ -934,7 +946,7 @@ private struct WeekBars: View {
               .foregroundStyle(i == partial ? DS.Color.foreground.swiftUI : DS.Color.mutedForeground.swiftUI)
               .lineLimit(1)
               .minimumScaleFactor(0.5)
-            Text(verbatim: values[i] > 0 ? "\(WeeklyReviewView.n(values[i], 1))\(unit)" : "·")
+            Text(verbatim: values[i] > 0 ? format(values[i]) : "·")
               .font(.system(size: 9).monospacedDigit())
               .foregroundStyle(DS.Color.mutedForeground.swiftUI)
               .lineLimit(1)
@@ -948,7 +960,7 @@ private struct WeekBars: View {
     .accessibilityValue(
       Text(
         verbatim: days.indices.map {
-          "\(WeeklyReviewView.weekday(days[$0].date)): \(values[$0] > 0 ? "\(WeeklyReviewView.n(values[$0], 1))\(unit)" : "—")"
+          "\(WeeklyReviewView.weekday(days[$0].date)): \(values[$0] > 0 ? format(values[$0]) : "—")"
         }.joined(separator: ", ")))
   }
 }
