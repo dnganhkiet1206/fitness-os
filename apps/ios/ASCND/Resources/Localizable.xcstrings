@@ -99740,6 +99740,29 @@
           }
         }
       }
+    },
+    "ws.edit.remove.lastBody": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is the last set of the session. Removing it deletes the saved session."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đây là set cuối của buổi. Bỏ nó là xoá luôn buổi đã lưu."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es la última serie de la sesión. Si la quitas, se borra la sesión guardada."
+          }
+        }
+      }
     }
   }
 }

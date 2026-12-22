@@ -28,6 +28,7 @@ struct ASCNDApp: App {
     // vừa rung đúng nhịp "LƯỢT MÌNH!" (KOA-T15: không rung đôi).
     controller.onRestFinished = { KoaHapticPlayer.restFinished() }
     _rest = State(initialValue: controller)
+    NumberFieldSelection.start()
     // Đo lường (15/10): chỉ khởi động khi có khoá — xem Telemetry.swift.
     // Chế độ UI test (Debug): không gửi gì lên Sentry / PostHog.
     if !AppServices.uiTest { Telemetry.start() }
