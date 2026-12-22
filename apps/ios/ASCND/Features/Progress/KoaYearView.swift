@@ -40,8 +40,8 @@ struct KoaYearSection: View {
 
   var body: some View {
     let recap = KoaYearRecap.recap(
-      year: 2026, days: history.days, week: history.week, logKinds: history.logKinds, today: today)
-    if today.year >= 2026, !recap.quiet {
+      year: KoaYearRecap.year(on: today), days: history.days, week: history.week, logKinds: history.logKinds, today: today)
+    if !recap.quiet {
       NavigationLink {
         KoaYearView(history: history, today: today)
       } label: {
@@ -89,7 +89,7 @@ struct KoaYearSection: View {
   }
 }
 
-/// Full 2026 recap page. Metric reads fail as a whole rather than showing a partial year.
+/// Full year recap page (`KoaYearRecap.year`). Metric reads fail as a whole rather than showing a partial year.
 struct KoaYearView: View {
   let history: AppServices.GainsHistory
   let today: LocalDate
@@ -104,7 +104,7 @@ struct KoaYearView: View {
         switch book?.phase {
         case .ready(let metrics):
           content(KoaYearRecap.recap(
-            year: 2026, days: history.days, week: history.week, logKinds: history.logKinds,
+            year: KoaYearRecap.year(on: today), days: history.days, week: history.week, logKinds: history.logKinds,
             today: today, metrics: metrics))
         case .failed:
           DSErrorView(message: String(localized: "year.loadFailed")) {
@@ -118,7 +118,7 @@ struct KoaYearView: View {
       }
       .padding(DS.Spacing.md)
     }
-    .navigationTitle(Text(String(localized: "year.title \(String(2026))")))
+    .navigationTitle(Text(String(localized: "year.title \(String(KoaYearRecap.year(on: today)))")))
     .ascndPage()
     .task {
       guard book == nil, let services, let userId = services.session.session?.userId,
@@ -236,7 +236,7 @@ struct KoaYearView: View {
         .foregroundStyle(DS.Color.mutedForeground.swiftUI)
         .lineLimit(1)
       // Tháng chưa có gì (thường là trước khi người dùng có app) chỉ để tên: 11 ô "0 0" đọc như bảng điểm kém (22/12).
-      Group {
+      if !month.quiet {
         Label { Text(verbatim: "\(month.sessions)") } icon: { Image(systemName: "dumbbell.fill") }
           .font(DS.TextStyle.footnote.weight(.semibold).monospacedDigit())
           .foregroundStyle(DS.Color.foreground.swiftUI)
@@ -244,9 +244,8 @@ struct KoaYearView: View {
           .font(DS.TextStyle.footnote.monospacedDigit())
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
       }
-      .opacity(month.quiet ? 0 : 1)
     }
-    .frame(maxWidth: .infinity, alignment: .leading)
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     .padding(DS.Spacing.sm)
     .todayCard(radius: DS.Radius.md)
     .opacity(month.quiet ? 0.55 : 1)

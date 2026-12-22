@@ -159,3 +159,11 @@ import Testing
     #expect(sleep.columns.contains("waketime"))
   }
 }
+
+/// Tháng 12 nói về năm đang chạy, từ tháng 1 tới tháng 11 nói về năm vừa xong (22/12).
+@Test func theRecapFollowsTheCalendar() {
+  func year(_ d: String) -> Int { KoaYearRecap.year(on: LocalDate(d)!) }
+  #expect(year("2026-12-22") == 2026 && year("2027-01-01") == 2026 && year("2027-11-30") == 2026)
+  #expect(year("2027-12-01") == 2027 && year("2028-01-05") == 2027)
+  #expect(year("2026-03-01") == 2026, "chưa có năm nào trước đó")
+}
