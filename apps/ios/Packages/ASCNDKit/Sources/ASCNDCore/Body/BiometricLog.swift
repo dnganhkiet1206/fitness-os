@@ -307,8 +307,18 @@ public final class BiometricLogger {
     if !online { return await enqueue(row, id: id, at: now) }
     submitting = true
     defer { if !closed { submitting = false } }
-    let found = try? await store.select(BiometricLog.replaceQuery(userId: userId, at: now, in: timeZone))
-    if let replace = found?.first?["id"]?.stringValue {
+    // Đọc hỏng không phải là "hôm nay chưa ghi gì" (22/12): hàng mới sẽ nằm che hàng đã có. Màn đã thấy hàng cũ thì
+    // vẫn thay đúng hàng ấy; chưa từng đọc được thì báo để thử lại. Mất hẳn mạng thì đi tiếp, vào hàng chờ như thường.
+    var target: String?
+    do throws(RowStoreError) {
+      target = try await store.select(BiometricLog.replaceQuery(userId: userId, at: now, in: timeZone))
+        .first?["id"]?.stringValue
+    } catch {
+      let at = manualRow?["date_time"]?.stringValue.flatMap { EpochMillis(iso8601: $0) }
+      if let at, LocalDate(at, in: timeZone) == LocalDate(now, in: timeZone) { target = manualRow?["id"]?.stringValue }
+      if target == nil, checkIn == nil, !error.neverSent { return .failed }
+    }
+    if let replace = target {
       row["id"] = .string(replace)
       // Chưa đọc được hàng cũ lúc mở màn nên người dùng không thấy nó: chỉ ghi thứ họ vừa nhập.
       if manualRow == nil {
