@@ -89270,7 +89270,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đêm qua của bạn"
+            "value": "Giấc ngủ của bạn"
           }
         }
       }
@@ -89316,7 +89316,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Trả lời 3 câu ở trên để biết đêm qua bạn ngủ thế nào và điều gì ảnh hưởng."
+            "value": "Trả lời 3 câu ở trên để biết bạn ngủ thế nào và điều gì ảnh hưởng."
           }
         }
       }
@@ -89385,7 +89385,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đêm qua ngủ khá ngon."
+            "value": "Ngủ khá ngon."
           }
         }
       }
@@ -89396,19 +89396,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A great night's sleep. You're ready for today."
+            "value": "A great night's sleep. Your body got proper rest."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una noche excelente. Listo para hoy."
+            "value": "Una noche excelente. Tu cuerpo descansó bien."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ngủ rất ngon, sẵn sàng cho hôm nay."
+            "value": "Ngủ rất ngon, cơ thể được nghỉ đầy đủ."
           }
         }
       }
@@ -89569,7 +89569,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đêm qua bạn ngủ chưa tới 6 tiếng. Người trưởng thành thường cần khoảng 7–9 tiếng."
+            "value": "Bạn ngủ chưa tới 6 tiếng. Người trưởng thành thường cần khoảng 7–9 tiếng."
           }
         }
       }
@@ -100036,6 +100036,144 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bajar"
+          }
+        }
+      }
+    },
+    "sleepLog.night": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other night"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đêm khác"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otra noche"
+          }
+        }
+      }
+    },
+    "sleepLog.relogPast.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This night is already logged"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đêm này đã ghi rồi"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta noche ya está registrada"
+          }
+        }
+      }
+    },
+    "sleepLog.relogPast.message %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You logged %@ for this night. Logging again replaces it."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bạn đã ghi %@ cho đêm này. Ghi lại sẽ thay bản cũ."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Registraste %@ para esta noche. Registrar de nuevo lo reemplaza."
+          }
+        }
+      }
+    },
+    "sleep.backfill": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log it"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ghi bù"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Registrar"
+          }
+        }
+      }
+    },
+    "sleepLog.wokeOn %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Woke %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dậy %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desperté: %@"
+          }
+        }
+      }
+    },
+    "sleepLog.survey.past": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How was that night?"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đêm đó thế nào?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Qué tal esa noche?"
           }
         }
       }

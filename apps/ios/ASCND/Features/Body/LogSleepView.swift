@@ -22,6 +22,8 @@ struct LogSleepView: View {
   var onDone: () -> Void = {}
   /// Số phút người dùng vừa nói với Koa (16/10): giờ ngủ = giờ dậy − số phút này.
   var presetMinutes: Int?
+  /// Mở thẳng ở một đêm cũ chưa ghi (từ màn Giấc ngủ), theo ngày thức dậy.
+  var night: LocalDate?
 
   @Environment(AppServices.self) private var services
   @Environment(\.dismiss) private var dismiss
@@ -119,22 +121,31 @@ struct LogSleepView: View {
       Text(String(localized: "sleepLog.override.message \(confirming)"))
     }
     .alert(
-      String(localized: "sleepLog.relog.title"),
+      logger?.pastDay == nil ? String(localized: "sleepLog.relog.title") : String(localized: "sleepLog.relogPast.title"),
       isPresented: $askRelog
     ) {
-      Button(String(localized: "common.cancel"), role: .cancel) { dismiss() }
+      Button(String(localized: "common.cancel"), role: .cancel) {
+        // Vừa chọn đêm này từ menu: quay về đêm qua, không đóng cả màn.
+        guard let logger, logger.pastDay != nil, night == nil else { return dismiss() }
+        Task {
+          await logger.choose(nil)
+          restart()
+        }
+      }
       Button(String(localized: "sleepLog.relog.confirm")) {}
     } message: {
       if let m = logger?.logged?.minutes {
-        Text(String(localized: "sleepLog.relog.message \(String(localized: "today.d.sleep \(m / 60) \(m % 60)"))"))
+        let length = String(localized: "today.d.sleep \(m / 60) \(m % 60)")
+        Text(
+          verbatim: logger?.pastDay == nil
+            ? String(localized: "sleepLog.relog.message \(length)") : String(localized: "sleepLog.relogPast.message \(length)"))
       }
     }
     .task {
       guard logger == nil else { return }
       let l = makeLogger()
       logger = l
-      await l?.load()
-      await l?.loadUsual()
+      await l?.choose(night)
       prefill()
       // Đã có giấc chính hôm nay mà không phải lối "đã nói với Koa bao lâu" → hỏi trước.
       if l?.logged != nil, presetMinutes == nil { askRelog = true }
@@ -167,7 +178,7 @@ struct LogSleepView: View {
       .overlay(alignment: .bottom) {
         HStack(alignment: .bottom) {
           VStack(alignment: .leading, spacing: 0) {
-            Text("sleepv2.lastNight")
+            Text(verbatim: nightName)
               .font(DS.TextStyle.sized(12, .semibold))
               .textCase(.uppercase)
               .opacity(0.8)
@@ -186,6 +197,7 @@ struct LogSleepView: View {
       .shadow(color: .black.opacity(pinned ? 0.18 : 0), radius: 8, y: 3)
       .accessibilityElement(children: .combine)
       .overlay(alignment: .topLeading) { closeButton }
+      .overlay(alignment: .topTrailing) { nightPicker }
   }
 
   private var durationText: String {
@@ -218,6 +230,57 @@ struct LogSleepView: View {
         .padding(.horizontal, 12).padding(.vertical, 8)
         .glassBubble()
     }
+  }
+
+  private func name(_ day: LocalDate) -> String {
+    // Nói rõ là ngày THỨC DẬY: "Thứ Hai" trơ trọi có thể hiểu là tối thứ Hai đi ngủ.
+    String(localized: "sleepLog.wokeOn \(day.calendarDate.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated).locale(.app)))")
+  }
+
+  private var nightName: String { logger?.pastDay.map(name) ?? String(localized: "sleepv2.lastNight") }
+
+  /// Ghi bù (22/12): quên ghi một đêm thì chọn lại đêm ấy ở đây. Ngày là ngày thức dậy, như danh sách đêm.
+  private var nightPicker: some View {
+    Menu {
+      Picker(String(localized: "sleepLog.night"), selection: Binding(get: { logger?.pastDay }, set: { switchNight($0) })) {
+        Text("sleepv2.lastNight").tag(LocalDate?.none)
+        ForEach(logger?.pastDays ?? [], id: \.self) { Text(verbatim: name($0)).tag(LocalDate?.some($0)) }
+      }
+    } label: {
+      Label(String(localized: "sleepLog.night"), systemImage: "calendar")
+        .font(DS.TextStyle.sized(13, .semibold))
+        .foregroundStyle(.white)
+        .padding(.horizontal, 12)
+        .frame(height: 36)
+        .glassBubble()
+        .frame(minHeight: 44)
+        .contentShape(Rectangle())
+    }
+    .padding(.trailing, 14)
+    .padding(.top, 10)
+    .accessibilityValue(Text(verbatim: nightName))
+    .accessibilityIdentifier("sleepLog.night")
+  }
+
+  /// Đổi đêm: câu trả lời và giờ của đêm trước không đi theo.
+  private func switchNight(_ day: LocalDate?) {
+    guard let logger, logger.pastDay != day else { return }
+    Task {
+      await logger.choose(day)
+      restart()
+      askRelog = logger.logged != nil
+    }
+  }
+
+  private func restart() {
+    survey = SleepSurvey()
+    stages = ["", "", ""]
+    message = nil
+    bed = .defaultBed
+    wake = .defaultWake
+    autoSource = nil
+    prefilled = false
+    prefill()
   }
 
   private var closeButton: some View {
@@ -356,7 +419,7 @@ struct LogSleepView: View {
   private var surveyCard: some View {
     VStack(alignment: .leading, spacing: 0) {
       // ~~"Chạm để chọn"~~ bỏ 17/12 (Kiệt, gọn màn): các ô đã là nút.
-      Text("sleepv2.survey.title").font(DS.TextStyle.sized(16, .bold))
+      Text(logger?.pastDay == nil ? "sleepv2.survey.title" : "sleepLog.survey.past").font(DS.TextStyle.sized(16, .bold))
         .padding(.bottom, 10)
       question("sleepv2.q.latency", options: SleepSurvey.Latency.allCases, selection: $survey.latency, id: "latency") {
         ScoreExplainer.latencyLabel($0)

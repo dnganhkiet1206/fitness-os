@@ -109,6 +109,23 @@ public enum SleepLog {
     return span(bed: bed, wake: wake, ref: dayBefore, in: tz)
   }
 
+  /// How many earlier nights can still be logged: the nights the seven-day average counts.
+  /// Ghi bù được bấy nhiêu đêm trước đêm qua: đúng các đêm mà trung bình bảy ngày tính.
+  public static let backfillNights = 7
+
+  /// The night that ended on `day`, for logging a night the user forgot.
+  /// Giấc kết thúc vào ngày `day` (ghi bù). Mốc giữa trưa để không rơi vào giờ đổi mùa.
+  public static func night(wakingOn day: LocalDate, bed: Clock, wake: Clock, in tz: TimeZone) -> Span {
+    span(bed: bed, wake: wake, ref: localToUTC(day, hour: 12, minute: 0, in: tz), in: tz)
+  }
+
+  /// Wake days with no logged sleep among the last `backfillNights` before `today`, newest first.
+  /// Các ngày thức dậy chưa có giấc nào trong bảy ngày trước hôm nay, mới → cũ.
+  public static func missingNights(wakes: [EpochMillis], today: LocalDate, in tz: TimeZone) -> [LocalDate] {
+    let logged = Set(wakes.map { LocalDate($0, in: tz) })
+    return (1...backfillNights).map { today.adding(days: -$0) }.filter { !logged.contains($0) }
+  }
+
   /// Giờ dậy đã qua (theo giờ địa phương) — dùng để chỉ mời ghi nhanh khi đêm đã xong.
   public static func wakePassed(_ wake: Clock, ref: EpochMillis, in tz: TimeZone) -> Bool {
     onDay(wake, ref: ref, dayOffset: 0, in: tz).millis <= ref.millis
@@ -422,6 +439,10 @@ public final class SleepLogger {
   /// Đêm trước đó (`loadUsual`) — nút "Ngủ như hôm qua".
   public private(set) var previousNight: (bed: SleepLog.Clock, wake: SleepLog.Clock)?
 
+  /// The wake day of the earlier night being logged; `nil` = last night.
+  /// Đêm cũ đang ghi bù, theo ngày thức dậy; `nil` là đêm qua (22/12: trước đây quên ghi một đêm là mất hẳn đêm ấy).
+  public private(set) var pastDay: LocalDate?
+
   @ObservationIgnored private let store: any RowStore
   @ObservationIgnored private let outbox: (any PlanWriteStore)?
   @ObservationIgnored private let clock: any WallClock
@@ -450,12 +471,29 @@ public final class SleepLogger {
   private var now: EpochMillis { clock.nowMillis() }
   private var today: LocalDate { LocalDate(now, in: timeZone) }
 
+  /// Earlier nights that can be logged, newest first. Các đêm ghi bù được, mới → cũ.
+  public var pastDays: [LocalDate] { (1...SleepLog.backfillNights).map { today.adding(days: -$0) } }
+
+  /// Switches to another night and reads what is already logged for it. `nil` or today = last night.
+  /// Đổi sang đêm khác rồi đọc giấc đã ghi của đêm ấy.
+  public func choose(_ day: LocalDate?) async {
+    guard !closed, !submitting, !done else { return }
+    pastDay = day.flatMap { pastDays.contains($0) ? $0 : nil }
+    healthNight = nil
+    hasNight = false
+    logged = nil
+    await load()
+    await loadUsual()
+  }
+
   /// `useTodaySleep` → `mainSleep`; chỉ giữ khi là đêm của Health. Đọc hỏng:
   /// như không có (màn vẫn ghi được, không điền sẵn).
   public func load() async {
     guard !closed else { return }
-    let rows = try? await store.select(SleepLog.todayQuery(userId: userId, day: today, in: timeZone))
-    guard !closed else { return }
+    let asked = pastDay
+    let rows = try? await store.select(SleepLog.todayQuery(userId: userId, day: asked ?? today, in: timeZone))
+    // Đổi đêm giữa chừng: kết quả của đêm cũ về muộn thì bỏ.
+    guard !closed, asked == pastDay else { return }
     let main = rows.flatMap(DailyLog.mainSleep)
     healthNight = SleepLog.fromHealth(main) ? main : nil
     hasNight = main != nil
@@ -477,7 +515,7 @@ public final class SleepLogger {
     let rows = try? await store.select(SleepLog.recentQuery(userId: userId))
     guard !closed else { return }
     usual = rows.flatMap { SleepLog.usual($0, in: timeZone) }
-    previousNight = rows.flatMap { SleepLog.previousNight($0, before: today, in: timeZone) }
+    previousNight = rows.flatMap { SleepLog.previousNight($0, before: pastDay ?? today, in: timeZone) }
   }
 
   /// Giờ quen để ghi nhanh (mặc định 23:00–7:00 khi chưa đủ đêm).
@@ -493,7 +531,8 @@ public final class SleepLogger {
 
   /// Khoảng ngủ của hai ô giờ, tính lúc này.
   public func span(bed: SleepLog.Clock, wake: SleepLog.Clock) -> SleepLog.Span {
-    SleepLog.lastNight(bed: bed, wake: wake, ref: now, in: timeZone)
+    if let pastDay { return SleepLog.night(wakingOn: pastDay, bed: bed, wake: wake, in: timeZone) }
+    return SleepLog.lastNight(bed: bed, wake: wake, ref: now, in: timeZone)
   }
 
   /// Bao nhiêu thứ sẽ thay số của Health — > 0 thì màn hỏi lại trước khi lưu.

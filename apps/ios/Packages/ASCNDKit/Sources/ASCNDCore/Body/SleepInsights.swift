@@ -276,6 +276,13 @@ public final class SleepInsightsBook {
       SleepInsights.inWindow(nights, today: LocalDate(clock.nowMillis(), in: timeZone), in: timeZone), in: timeZone)
   }
 
+  /// Earlier nights without a log, newest first (the ones the average leaves out).
+  /// Các đêm trước hôm nay chưa ghi, mới → cũ.
+  public func missing(_ nights: [SleepInsights.Night]) -> [LocalDate] {
+    SleepLog.missingNights(
+      wakes: nights.compactMap(\.waketime), today: LocalDate(clock.nowMillis(), in: timeZone), in: timeZone)
+  }
+
   /// Đọc (lại) đêm + mục tiêu. Đọc đêm hỏng → lỗi (RN: `LoadFailed`), không
   /// bao giờ "chưa có dữ liệu"; đọc lại hỏng khi đã có số thì giữ số. Hồ sơ
   /// hỏng thì mục tiêu 8 như RN (`profile` chưa có).
