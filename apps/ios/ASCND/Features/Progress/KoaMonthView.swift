@@ -372,7 +372,9 @@ struct KoaMonthView: View {
 
   /// Ảnh dọc để chia sẻ: chỉ tháng, số buổi, số ngày ghi và Koa. Không calo, không cân.
   @MainActor private func render(_ r: KoaMonthRecap.Recap, rank: Int) -> Image? {
-    let card = KoaMonthShareCard(recap: r, rank: rank).environment(\.colorScheme, scheme)
+    // `services` phải truyền tay: ảnh vẽ ngoài cây giao diện, thiếu nó thì Koa trong ảnh không mặc đồ của người dùng.
+    let card = KoaMonthShareCard(recap: r, rank: rank).environment(\.colorScheme, scheme).environment(services)
+      .environment(\.locale, Locale.app)
     let renderer = ImageRenderer(content: card)
     renderer.scale = 3
     return renderer.uiImage.map { Image(uiImage: $0) }
@@ -403,13 +405,7 @@ struct KoaMonthShareCard: View {
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
       }
       Spacer(minLength: 0)
-      Image("BrandMark")
-        .resizable()
-        .renderingMode(.template)
-        .scaledToFit()
-        .frame(height: 22)
-        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-        .accessibilityHidden(true)
+      ShareBrand()
     }
     .padding(28)
     .frame(width: 360, height: 450)

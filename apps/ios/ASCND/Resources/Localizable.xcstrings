@@ -99027,6 +99027,29 @@
           }
         }
       }
+    },
+    "shop.set.reward %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ coins for the full set"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đủ bộ được %@ xu"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ monedas por el conjunto completo"
+          }
+        }
+      }
     }
   }
 }

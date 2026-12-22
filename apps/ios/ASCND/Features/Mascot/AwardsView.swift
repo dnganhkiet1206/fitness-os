@@ -97,14 +97,14 @@ struct AwardsView: View {
           .trim(from: 0, to: Double(pct) / 100)
           .stroke(
             LinearGradient(
-              colors: [MedalDisc.gold, DS.Color.metricOrangeGraphic.swiftUI], startPoint: .topLeading,
+              colors: [MedalDisc.metal(.gold).0, DS.Color.metricOrangeGraphic.swiftUI], startPoint: .topLeading,
               endPoint: .bottomTrailing),
             style: StrokeStyle(lineWidth: 8, lineCap: .round)
           )
           .rotationEffect(.degrees(-90))
         Image(systemName: "medal.fill")
           .font(.system(size: 26))
-          .foregroundStyle(MedalDisc.gold)
+          .foregroundStyle(MedalDisc.metal(.gold).2)
       }
       .frame(width: 76, height: 76)
       .accessibilityHidden(true)
@@ -191,6 +191,11 @@ private struct MedalCard: View {
   let lang: AppPreferences.Lang
 
   @Environment(\.colorScheme) private var scheme
+  @Environment(AppServices.self) private var services
+
+  private static func day(_ at: EpochMillis) -> String {
+    at.date.formatted(.dateTime.day().month(.abbreviated).year().locale(.app))
+  }
 
   var body: some View {
     let text = AwardText.text(award.key, lang: lang)
@@ -225,12 +230,18 @@ private struct MedalCard: View {
       if let earned {
         HStack {
           if let at = earned.earnedAt {
-            Text(verbatim: at.date.formatted(.dateTime.day().month(.abbreviated).year().locale(.app)))
+            Text(verbatim: Self.day(at))
               .font(DS.TextStyle.mono(.caption2))
               .foregroundStyle(DS.Color.mutedForeground.swiftUI)
           }
           Spacer()
-          ShareLink(item: "🏅 \(title) — \(desc)! #ASCND") {
+          let picture = AwardShareImage(
+            award: award, title: title, desc: desc, day: earned.earnedAt.map { Self.day($0) },
+            outfit: services.koaEquipped, rank: services.koaBuild)
+          ShareLink(
+            item: picture, message: Text(verbatim: "\(title) — \(desc) #ASCND"),
+            preview: SharePreview(Text(verbatim: title), image: picture)
+          ) {
             Image(systemName: "square.and.arrow.up")
               .font(.footnote)
               .foregroundStyle(DS.Color.mutedForeground.swiftUI)
@@ -258,6 +269,83 @@ private struct MedalCard: View {
       return "\(String(localized: "aw.locked")), \(current.formatted(.number.locale(.app))) / \(need.formatted(.number.locale(.app)))"
     }
     return String(localized: "aw.locked")
+  }
+}
+
+/// Huy chương thành ẢNH để chia sẻ (22/12; trước chỉ là một dòng chữ): Koa mặc đồ của người dùng, đĩa huy
+/// chương, tên, ngày đạt, logo. Vẽ lúc bấm chia sẻ, không vẽ sẵn cho 29 thẻ. Luôn nền sáng, để ảnh gửi đi
+/// như nhau dù máy đang ở chế độ nào.
+struct AwardShareImage: Transferable {
+  let award: Awards.Def
+  let title: String
+  let desc: String
+  let day: String?
+  let outfit: [String]
+  let rank: Int
+
+  static var transferRepresentation: some TransferRepresentation {
+    DataRepresentation(exportedContentType: .png) { item in try await item.png() }
+  }
+
+  @MainActor func png() throws -> Data {
+    let renderer = ImageRenderer(
+      content: AwardShareCard(picture: self).environment(\.colorScheme, .light).environment(\.locale, Locale.app))
+    renderer.scale = 3
+    guard let data = renderer.uiImage?.pngData() else { throw CocoaError(.fileWriteUnknown) }
+    return data
+  }
+}
+
+/// 1080 × 1350 ở scale 3, cùng khuôn với `KoaMonthShareCard`. Cỡ chữ cố định có chủ đích: đây là ảnh.
+struct AwardShareCard: View {
+  let picture: AwardShareImage
+
+  var body: some View {
+    VStack(spacing: 10) {
+      Spacer(minLength: 0)
+      ZStack(alignment: .bottomTrailing) {
+        MascotFigureView(
+          emotion: .proud, equipped: picture.outfit, size: 170, animated: false, build: picture.rank)
+        MedalDisc(award: picture.award, earned: true)
+          .frame(width: 92, height: 92)
+          .shadow(color: .black.opacity(0.18), radius: 8, y: 4)
+          .offset(x: 44, y: 6)
+      }
+      .offset(x: -14)
+      .padding(.bottom, 14)
+      Text(verbatim: picture.title)
+        .font(.system(size: 32, weight: .bold))
+        .foregroundStyle(DS.Color.foreground.swiftUI)
+        .lineLimit(2)
+        .minimumScaleFactor(0.7)
+      Text(verbatim: picture.desc)
+        .font(.system(size: 17))
+        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        .lineLimit(2)
+      if let day = picture.day {
+        Text(verbatim: day)
+          .font(.system(size: 13, weight: .medium))
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+      }
+      Spacer(minLength: 0)
+      ShareBrand()
+    }
+    .multilineTextAlignment(.center)
+    .padding(28)
+    .frame(width: 360, height: 450)
+    .background(DS.Color.background.swiftUI)
+  }
+}
+
+/// Logo kèm tên app ở chân ảnh chia sẻ: người nhận ảnh chưa biết ASCND là gì (22/12).
+struct ShareBrand: View {
+  var body: some View {
+    HStack(spacing: 7) {
+      Image("BrandMark").resizable().renderingMode(.template).scaledToFit().frame(height: 20)
+      Text(verbatim: "ASCND").font(.system(size: 15, weight: .bold)).tracking(2)
+    }
+    .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+    .accessibilityHidden(true)
   }
 }
 
@@ -305,11 +393,21 @@ struct MedalDisc: View {
     }
   }
 
+  /// Chữ và hình trên mặt đĩa. Bạc và vàng là mặt sáng: chữ trắng chỉ đạt khoảng 1,5:1, gần như chìm —
+  /// dùng chính sắc tối của kim loại ấy, như chữ khắc (22/12). Đồng và bạch kim giữ chữ trắng.
+  static func ink(_ tier: Awards.Tier) -> Color {
+    switch tier {
+    case .silver: Color(hex: "#434854")
+    case .gold: Color(hex: "#6b4300")
+    case .bronze, .platinum: .white.opacity(0.95)
+    }
+  }
+
   static var gold: Color { DS.Color.readinessYellow.swiftUI }
 
   var body: some View {
     let (color, light, dark) = Self.metal(earned ? tier : nil)
-    let glyph = Color.white.opacity(earned ? 0.92 : 0.55)
+    let glyph = earned ? Self.ink(tier) : Color.white.opacity(0.55)
     let rim = MedalGeometry.path(type: type, r: MedalGeometry.rimRadius)
     let face = MedalGeometry.path(type: type, r: MedalGeometry.faceRadius)
     GeometryReader { geo in

@@ -101,6 +101,8 @@ struct MascotRoomView: View {
       .navigationTitle(Text(verbatim: ""))
       .navigationBarTitleDisplayMode(.inline)
       .toolbar(.hidden, for: .tabBar)
+      // Giờ và pin trắng trên phòng tối, đen trên phòng sáng, bất kể máy để chế độ nào (22/12).
+      .toolbarColorScheme(room.phase == .ready ? (daytime ? .light : .dark) : nil, for: .navigationBar)
       .toolbar {
         ToolbarItem(placement: .topBarTrailing) {
           Button {
