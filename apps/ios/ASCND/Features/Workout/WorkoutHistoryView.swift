@@ -101,12 +101,16 @@ public struct WorkoutHistoryView: View {
       Section {
         weeklyChart
           .listRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 12, trailing: 16))
-        let names = HistoryWeeks.names(book.entries)
-        if names.count > 1 {
+      }
+      // Mục riêng: chung mục thì thẻ biểu đồ mất bo góc ở đáy.
+      let names = HistoryWeeks.names(book.entries)
+      if names.count > 1 {
+        Section {
           filterChips(names)
-            .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
+            .listRowInsets(EdgeInsets())
             .listRowBackground(Color.clear)
         }
+        .listSectionSpacing(.compact)
       }
       ForEach(months) { m in
         Section {
@@ -164,7 +168,7 @@ public struct WorkoutHistoryView: View {
       }
       .chartXAxis {
         AxisMarks(values: .stride(by: .weekOfYear, count: typeSize.isAccessibilitySize ? 4 : 2)) { _ in
-          AxisValueLabel(format: .dateTime.day().month(.abbreviated))
+          AxisValueLabel(format: .dateTime.day().month(.abbreviated).locale(.app))
         }
       }
       .frame(height: 140)
@@ -283,7 +287,7 @@ public struct WorkoutHistoryView: View {
           Text(verbatim: volume(e.volumeKg))
             .font(DS.TextStyle.body.monospacedDigit())
             .foregroundStyle(DS.Color.foreground.swiftUI)
-          Text(String(format: String(localized: "history.sets"), e.completedSets, e.exerciseCount))
+          Text(verbatim: CountText.sets(e.completedSets) + " · " + CountText.exercises(e.exerciseCount))
             .font(DS.TextStyle.caption)
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
         }

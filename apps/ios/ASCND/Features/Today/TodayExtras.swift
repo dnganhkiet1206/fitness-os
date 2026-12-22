@@ -657,7 +657,7 @@ struct TodayExtras<Plan: View>: View {
     if card.monthSessions > 0, card.monthRated == 0 {
       return (String(localized: "tc.short.needEffort"), ReadinessCardView.toneColor(.yellow))
     }
-    return (String(localized: "tc.sessions \(card.weekSessions)"), nil)
+    return (card.weekSessions == 1 ? String(localized: "tc.sessions.one") : String(localized: "tc.sessions \(card.weekSessions)"), nil)
   }
 
   /// Lần đo mới nhất: nhịp tim (bpm), không có thì HRV (ms); chưa đo thì "—".

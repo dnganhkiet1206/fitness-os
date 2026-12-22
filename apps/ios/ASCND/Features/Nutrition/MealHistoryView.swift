@@ -162,6 +162,10 @@ struct MealHistoryView: View {
     return d.calendarDate.formatted(Date.FormatStyle().weekday(.wide).day().month(.defaultDigits).locale(.app))
   }
 
+  private static func mealCount(_ n: Int) -> String {
+    n == 1 ? String(localized: "diary.history.meals.one") : String(localized: "diary.history.meals \(n)")
+  }
+
   /// Hàng ngày có ghi: tên ngày + thanh kcal/mục tiêu bên trái, "1.750 / 2.600" bên phải.
   /// Chạm để bung các bữa, macro và "Sửa ngày này".
   private func dayRow(_ day: MealHistory.Day) -> some View {
@@ -215,7 +219,7 @@ struct MealHistoryView: View {
       .accessibilityAddTraits(open ? [.isSelected] : [])
       if open {
         VStack(alignment: .leading, spacing: 8) {
-          Text(verbatim: String(localized: "diary.history.meals \(day.meals.count)") + " · "
+          Text(verbatim: Self.mealCount(day.meals.count) + " · "
             + DiaryView.macros(total.protein, total.carbs, total.fat))
             .font(DS.TextStyle.caption.monospacedDigit())
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)

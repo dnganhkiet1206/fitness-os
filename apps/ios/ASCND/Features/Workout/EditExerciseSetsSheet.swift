@@ -58,7 +58,7 @@ struct EditExerciseSetsSheet: View {
           .todayCard()
           let open = rows.count - doneRows.count
           if open > 0 {
-            Text(String(localized: "ws.edit.openSets \(open)"))
+            Text(open == 1 ? String(localized: "ws.edit.openSets.one") : String(localized: "ws.edit.openSets \(open)"))
               .font(DS.TextStyle.footnote)
               .foregroundStyle(DS.Color.mutedForeground.swiftUI)
               .padding(.horizontal, 4)
@@ -153,7 +153,7 @@ struct EditExerciseSetsSheet: View {
           Button {
             rpe[row.key] = v
           } label: {
-            Text(String(localized: "ws.edit.rpeOption \(v) \(max(0, 10 - v))"))
+            Text(verbatim: "RPE \(v) · " + CountText.repsLeft(max(0, 10 - v)))
           }
         }
       } label: {

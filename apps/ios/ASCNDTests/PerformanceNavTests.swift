@@ -50,4 +50,22 @@ import Testing
     #expect(AppTab(.nutrition) == .performance)
     #expect(AppTab(.workouts) == .performance)
   }
+
+  /// 22/12: link hay "Bắt đầu buổi tập" đòi một trang trước khi tab nạp lần đầu thì trang ấy được giữ.
+  @Test func pageAskedForBeforeTheFirstLoadIsKept() {
+    let a = fresh()
+    let nav = PerformanceNav()
+    nav.select(.nutrition)
+    nav.load(userId: a)
+    #expect(nav.page == .nutrition)
+    #expect(nav.order == [.workouts, .nutrition], "thứ tự hai nút không đổi")
+    nav.swap()
+
+    let workout = PerformanceNav()
+    workout.select(.workouts)
+    workout.load(userId: a)
+    #expect(workout.page == .workouts, "Bắt đầu tập thắng trang đứng đầu đã lưu")
+    #expect(workout.order == [.nutrition, .workouts])
+    UserDefaults.standard.removeObject(forKey: "performance.first.\(a)")
+  }
 }

@@ -497,7 +497,8 @@ struct AssistantTab: View {
 
   private func attentionLine(_ results: [ProgressStatus.Result]) -> String? {
     let n = results.filter { $0.level == .attention }.count
-    return n > 0 ? String(localized: "ps.attentionCount \(n)") : nil
+    guard n > 0 else { return nil }
+    return n == 1 ? String(localized: "ps.attentionCount.one") : String(localized: "ps.attentionCount \(n)")
   }
 
   /// "7 ngày qua" (trước 17/12: "Tuần này"): nhóm cần chú ý quan trọng nhất (luật, không AI).

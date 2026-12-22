@@ -107,7 +107,7 @@ struct WorkoutPickerSheet: View {
     let minutes = TemplateDraft.estimatedMinutes(t.exercises.map { ($0.sets, $0.reps, $0.restSeconds) })
     return row(
       symbol: "dumbbell.fill", tint: WorkoutsHomeView.accent, title: t.name,
-      sub: String(localized: "wh.meta \(t.exercises.count) \(sets) \(minutes)"),
+      sub: CountText.session(exercises: t.exercises.count, sets: sets, minutes: minutes),
       selected: !chosen.isRest && chosen.templateId == t.id
     ) { pick(t.id) }
   }

@@ -119,7 +119,7 @@ struct TemplatesSection: View {
           .font(DS.TextStyle.body.weight(.semibold))
           .foregroundStyle(DS.Color.foreground.swiftUI)
           .lineLimit(1)
-        Text(String(localized: "wb.list.meta \(t.exercises.count) \(sets)"))
+        Text(verbatim: CountText.session(exercises: t.exercises.count, sets: sets))
           .font(DS.TextStyle.caption)
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
       }

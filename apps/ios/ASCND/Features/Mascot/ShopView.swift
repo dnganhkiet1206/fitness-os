@@ -698,7 +698,7 @@ struct ShopView: View {
     let list = toBuy
     let total = list.reduce(0) { $0 + $1.price }
     return VStack(alignment: .leading, spacing: DS.Spacing.md) {
-      Text(String(localized: "wd.confirm.title \(list.count)"))
+      Text(list.count == 1 ? String(localized: "wd.confirm.title.one") : String(localized: "wd.confirm.title \(list.count)"))
         .font(DS.TextStyle.title)
         .foregroundStyle(DS.Color.foreground.swiftUI)
       VStack(spacing: 0) {

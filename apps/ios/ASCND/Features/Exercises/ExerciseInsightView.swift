@@ -144,7 +144,7 @@ struct ExerciseInsightView: View {
         // Một hàng nếu vừa; không thì 2×2, rồi một cột (AX5 28/10 cắt thành "0…").
         let counts = Group {
           Text(String(localized: "xp.summary.weightUp \(s.weightUp)")).foregroundStyle(DS.Color.statusGood.swiftUI)
-          Text(String(localized: "xp.summary.repsUp \(s.repsUp)")).foregroundStyle(DS.Color.statusGood.swiftUI.opacity(0.8))
+          Text(s.repsUp == 1 ? String(localized: "xp.summary.repsUp.one") : String(localized: "xp.summary.repsUp \(s.repsUp)")).foregroundStyle(DS.Color.statusGood.swiftUI.opacity(0.8))
           Text(String(localized: "xp.summary.same \(s.same)")).foregroundStyle(DS.Color.mutedForeground.swiftUI)
           Text(String(localized: "xp.summary.down \(s.down)")).foregroundStyle(DS.Color.statusAttention.swiftUI)
         }
@@ -153,7 +153,7 @@ struct ExerciseInsightView: View {
           Grid(alignment: .leading, horizontalSpacing: DS.Spacing.md, verticalSpacing: 4) {
             GridRow {
               Text(String(localized: "xp.summary.weightUp \(s.weightUp)")).foregroundStyle(DS.Color.statusGood.swiftUI)
-              Text(String(localized: "xp.summary.repsUp \(s.repsUp)")).foregroundStyle(DS.Color.statusGood.swiftUI.opacity(0.8))
+              Text(s.repsUp == 1 ? String(localized: "xp.summary.repsUp.one") : String(localized: "xp.summary.repsUp \(s.repsUp)")).foregroundStyle(DS.Color.statusGood.swiftUI.opacity(0.8))
             }
             GridRow {
               Text(String(localized: "xp.summary.same \(s.same)")).foregroundStyle(DS.Color.mutedForeground.swiftUI)

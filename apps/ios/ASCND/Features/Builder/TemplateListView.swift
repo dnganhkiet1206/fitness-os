@@ -135,7 +135,7 @@ struct TemplateListView: View {
             .lineLimit(1)
         }
         HStack(spacing: 6) {
-          Text(String(localized: "wb.list.meta \(t.exercises.count) \(sets)"))
+          Text(verbatim: CountText.session(exercises: t.exercises.count, sets: sets))
             .font(DS.TextStyle.caption.monospacedDigit())
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
           if let twin = twins[t.id] {

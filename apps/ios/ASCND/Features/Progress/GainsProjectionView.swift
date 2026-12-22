@@ -49,7 +49,9 @@ struct GainsProjectionLine: View {
 
   /// "Còn 340 Gains tới Swole · khoảng 8 tuần nếu giữ nhịp."
   static func line(_ p: GainsProjection.Projection, lang: AppPreferences.Lang) -> String {
-    String(localized: "gains.projection.line \(p.remaining) \(goalName(p.goal, lang: lang)) \(p.weeks)")
+    p.weeks == 1
+      ? String(localized: "gains.projection.line.one \(p.remaining) \(goalName(p.goal, lang: lang))")
+      : String(localized: "gains.projection.line \(p.remaining) \(goalName(p.goal, lang: lang)) \(p.weeks)")
   }
 
   private static let pace = DS.Color.foreground.swiftUI
@@ -83,7 +85,8 @@ struct GainsProjectionLine: View {
       .accessibilityHidden(true)
       legend(Self.pace, String(localized: "gains.projection.pace \(projection.pace)"), dashed: false)
       if let faster = projection.weeksWithOneMore {
-        legend(Self.more, String(localized: "gains.projection.more \(projection.weeks - faster)"), dashed: true)
+        legend(Self.more, projection.weeks - faster == 1
+          ? String(localized: "gains.projection.more.one") : String(localized: "gains.projection.more \(projection.weeks - faster)"), dashed: true)
       }
       Text("gains.projection.note")
         .font(DS.TextStyle.caption)
