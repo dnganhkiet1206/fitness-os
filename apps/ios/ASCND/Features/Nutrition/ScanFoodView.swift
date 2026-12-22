@@ -865,6 +865,7 @@ struct ScanFoodView: View {
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
       }
       TextField(text: row.item.name) { Text(String(localized: "logMeal.custom.name")) }
+        .autocorrectionDisabled()
         .padding(DS.Spacing.sm)
         .frame(minHeight: 44)
         .background(DS.Color.input.swiftUI, in: RoundedRectangle(cornerRadius: DS.Radius.sm))

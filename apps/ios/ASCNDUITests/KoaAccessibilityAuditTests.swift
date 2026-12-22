@@ -108,6 +108,31 @@ final class KoaAccessibilityAuditTests: XCTestCase {
     try audit(app, "rest")
   }
 
+  // MARK: - Các màn mở được bằng link (22/12)
+
+  @MainActor func testLogSheets() throws {
+    try auditLinks(["log-meal", "log-workout", "log-weight", "log-measurement", "log-sleep", "log-biometrics"])
+  }
+
+  @MainActor func testListSheets() throws {
+    try auditLinks(["sessions", "diary", "food-list", "nutrition-insights", "meal-plans", "templates"])
+  }
+
+  @MainActor func testTabs() throws {
+    try auditLinks(["nutrition", "workouts", "assistant", "water", "supplements", "reminders"])
+  }
+
+  /// Mở lại app cho từng màn: sheet của link trước không nằm dưới màn đang kiểm.
+  @MainActor private func auditLinks(_ links: [String]) throws {
+    for link in links {
+      let app = try launch()
+      continueAfterFailure = true  // một màn vượt mốc không che các màn sau
+      app.open(try XCTUnwrap(URL(string: "ascnd://\(link)")))
+      RunLoop.current.run(until: Date().addingTimeInterval(2))
+      try audit(app, link)
+    }
+  }
+
   // KOA-T47 (Koa Coach) gỡ 04/12 (D6): trò chuyện chung đã ngừng, màn không còn lối vào.
 
   // MARK: - Mở app, điều hướng (cùng định danh với các flow Maestro)

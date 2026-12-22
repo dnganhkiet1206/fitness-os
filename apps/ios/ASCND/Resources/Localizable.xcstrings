@@ -24014,7 +24014,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Despiértate"
+            "value": "Hora de levantarte"
           }
         }
       }
@@ -41867,7 +41867,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Level %@"
+            "value": "Nivel %@"
           }
         }
       }
@@ -87619,29 +87619,6 @@
         }
       }
     },
-    "sleepv2.hm %lld %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$lldh %2$@m"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$lldh %2$@min"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$lldg %2$@p"
-          }
-        }
-      }
-    },
     "sleepv2.score.of": {
       "extractionState": "manual",
       "localizations": {
@@ -87786,7 +87763,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "< 15m"
+            "value": "< 15 min"
           }
         },
         "es": {
@@ -87798,7 +87775,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "< 15p"
+            "value": "< 15 phút"
           }
         }
       }
@@ -87809,7 +87786,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "15–30m"
+            "value": "15–30 min"
           }
         },
         "es": {
@@ -87821,7 +87798,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "15–30p"
+            "value": "15–30 phút"
           }
         }
       }
@@ -87832,7 +87809,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "30–60m"
+            "value": "30–60 min"
           }
         },
         "es": {
@@ -87844,7 +87821,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "30–60p"
+            "value": "30–60 phút"
           }
         }
       }
@@ -87855,7 +87832,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "> 1h"
+            "value": "> 1 hour"
           }
         },
         "es": {
@@ -87867,7 +87844,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "> 1g"
+            "value": "> 1 giờ"
           }
         }
       }
@@ -99254,6 +99231,98 @@
           "stringUnit": {
             "state": "translated",
             "value": "Igual que el mismo tramo de la semana pasada"
+          }
+        }
+      }
+    },
+    "form.discard.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discard what you entered?"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bỏ những gì vừa nhập?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Descartar lo que escribiste?"
+          }
+        }
+      }
+    },
+    "form.discard.body": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It isn’t saved yet, so closing this screen loses it."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa lưu nên đóng màn này là mất."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no está guardado; si cierras esta pantalla, se pierde."
+          }
+        }
+      }
+    },
+    "form.discard.confirm": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discard"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bỏ"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descartar"
+          }
+        }
+      }
+    },
+    "form.discard.keep": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep editing"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhập tiếp"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seguir editando"
           }
         }
       }

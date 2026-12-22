@@ -389,7 +389,7 @@ struct DayMealsSection: View {
       error ?? "",
       isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })
     ) {
-      Button(String(localized: "common.cancel"), role: .cancel) {}
+      Button(String(localized: "common.ok"), role: .cancel) {}
     }
   }
 
@@ -907,7 +907,6 @@ private struct ServingsSheet: View {
           .buttonStyle(TapTargetStyle(wide: true))
         DSButton(String(localized: "common.save")) { onSave(servings) }
           .disabled(busy)
-          .opacity(busy ? 0.5 : 1)
       }
     }
     .padding(DS.Spacing.lg)

@@ -65,6 +65,7 @@ struct GroceryView: View {
     let accent = MascotRoomView.signalColor(.meal)
     return HStack(spacing: DS.Spacing.sm) {
       TextField(String(localized: "grocery.add.placeholder"), text: $draft)
+        .autocorrectionDisabled()
         .focused($focused)
         .submitLabel(.done)
         .onSubmit(submit)

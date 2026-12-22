@@ -654,6 +654,7 @@ struct AddExerciseSheet: View {
               chips(gearChoices, selected: { gearChoice == $0 }, title: gearTitle) { pickGear($0) }
               if customGear {
                 TextField(text: $form.equipment) { Text(String(localized: "ex.gear.otherPlaceholder")) }
+                  .autocorrectionDisabled()
                   .focused($gearFocused)
                   .submitLabel(.done)
                   .onSubmit { Task { await save() } }

@@ -272,6 +272,8 @@ struct FeedbackSheet: View {
       .onGeometryChange(for: CGFloat.self) { $0.size.height.rounded(.up) } action: { onHeight($0) }
     }
     .scrollBounceBehavior(.basedOnSize)
+    // Đang viết dở thì vuốt nhầm không mất chữ; nút ✕ vẫn đóng.
+    .keepsUnsaved(!text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
     .onAppear { focused = true }
   }
 

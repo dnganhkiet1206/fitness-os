@@ -36,6 +36,10 @@ struct LogMeasurementView: View {
   @State private var fields: [MeasurementLog.Field: String] = [:]
   @State private var message: String?
 
+  private var dirty: Bool {
+    logger?.done != true && fields != (prefill?.fields ?? [:]) && fields.values.contains { !$0.isEmpty }
+  }
+
   private var unit: MeasurementLog.LengthUnit { .init(profile: profile?.profile?.unitsHeight) }
 
   private var canSave: Bool {
@@ -79,10 +83,11 @@ struct LogMeasurementView: View {
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
-          Button(String(localized: "common.cancel")) { dismiss() }
+          Button(String(localized: "common.cancel")) { UnsavedInput.close(dirty: dirty) { dismiss() } }
         }
       }
     }
+    .keepsUnsaved(dirty)
     .task {
       guard logger == nil else { return }
       logger = makeLogger()

@@ -177,6 +177,7 @@ struct ManualLogView: View {
     TextField(
       String(localized: "manualLog.name.placeholder"),
       text: text("name", log.name) { await log.setName($0) })
+      .autocorrectionDisabled()
       .font(DS.TextStyle.headline)
       .padding(.horizontal, DS.Spacing.md)
       .frame(minHeight: 56)
@@ -199,6 +200,7 @@ struct ManualLogView: View {
         TextField(
           String(localized: "manualLog.exercise.search"),
           text: text("g:\(group.id)", group.name) { await log.setExerciseName($0, group: group.id) })
+          .autocorrectionDisabled()
           .font(DS.TextStyle.headline)
           .focused($focusedName, equals: group.id)
           .frame(minHeight: 44)

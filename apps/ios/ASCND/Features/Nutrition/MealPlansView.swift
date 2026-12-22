@@ -178,6 +178,7 @@ struct MealPlanView: View {
   @State private var expanded: Set<String> = []
   @State private var confirmDelete = false
   @State private var again: String?
+  @State private var ate = 0
   @State private var message: String?
 
   private var target: Double {
@@ -244,7 +245,7 @@ struct MealPlanView: View {
     case .ready(let items):
       dayStrip(items)
       summary(items)
-      mealList(items)
+      mealList(items).dsHaptic(.button, trigger: ate)
     }
   }
 
@@ -374,11 +375,19 @@ struct MealPlanView: View {
         .buttonStyle(.plain)
         .accessibilityHint(Text(foods.isEmpty ? String(localized: "plans.a11y.addFood \(day + 1)") : ""))
         if foods.isEmpty {
-          Image(systemName: "plus")
-            .font(.system(size: 15, weight: .semibold))
-            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-            .frame(width: 44, height: 44)
-            .accessibilityHidden(true)
+          // Dấu cộng cũng là nút: trước 22/12 nó đứng ngoài nút của hàng, chạm đúng vào nó thì không mở gì.
+          Button {
+            addMeal = meal
+            adding = true
+          } label: {
+            Image(systemName: "plus")
+              .font(DS.TextStyle.sized(15, .semibold))
+              .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+              .frame(width: 44, height: 44)
+              .contentShape(Rectangle())
+          }
+          .buttonStyle(.plain)
+          .accessibilityHidden(true)
         } else {
           let already = book.isLoggedToday(meal, day: day)
           Button {
@@ -451,7 +460,9 @@ struct MealPlanView: View {
       let text = online
         ? String(localized: "plans.eatDone \(name)") : String(localized: "plans.eatQueued \(name)")
       AccessibilityNotification.Announcement(text).post()
-      message = text
+      // Có mạng: nút đổi sang "Có trong hôm nay" là đủ, không bắt bấm OK. Ngoại tuyến mới cần nói thêm.
+      if !online { message = text }
+      ate += 1
     case .nothing: break
     case .failed: show(String(localized: "async.error.generic"))
     }
@@ -570,6 +581,15 @@ private struct AddPlanFoodSheet: View {
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
         } else {
           ForEach(results) { f in row(f, here: here) }
+        }
+      } else if book.searchFailed {
+        VStack(alignment: .leading, spacing: 0) {
+          Text(String(localized: "async.error.generic"))
+            .font(DS.TextStyle.footnote)
+            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+          Button(String(localized: "common.retry")) { Task { await book.search(query) } }
+            .font(DS.TextStyle.footnote.weight(.semibold))
+            .buttonStyle(TapTargetStyle())
         }
       } else {
         ProgressView()

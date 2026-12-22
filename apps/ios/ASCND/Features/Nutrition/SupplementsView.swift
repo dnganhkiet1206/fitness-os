@@ -67,6 +67,8 @@ struct SupplementsView: View {
   @State private var timing = Supplements.defaultTiming
   @State private var pendingDelete: Supplement?
   @State private var message: String?
+  /// Lưu hỏng trong sheet Thêm: nói ngay trong sheet. Hộp báo của màn nằm dưới sheet nên không hiện (22/12).
+  @State private var addError: String?
   @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
   @Environment(\.colorScheme) private var scheme
 
@@ -95,7 +97,7 @@ struct SupplementsView: View {
         }
       }
       .refreshable { await book.refresh() }
-      .sheet(isPresented: $adding) { addSheet }
+      .sheet(isPresented: $adding, onDismiss: { addError = nil }) { addSheet }
       .onChange(of: services.stateWriter.notice) { _, notice in
         switch notice {
         case .gone: message = String(localized: "state.gone")
@@ -123,7 +125,7 @@ struct SupplementsView: View {
         message ?? "",
         isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })
       ) {
-        Button(String(localized: "common.cancel"), role: .cancel) {}
+        Button(String(localized: "common.ok"), role: .cancel) {}
       }
   }
 
@@ -288,11 +290,15 @@ struct SupplementsView: View {
               .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
             }
           }
+          if let addError {
+            Text(verbatim: addError)
+              .font(DS.TextStyle.footnote)
+              .foregroundStyle(DS.Color.destructive.swiftUI)
+          }
           DSButton(String(localized: "common.save")) {
             Task { await submit() }
           }
           .disabled(blank || book.adding)
-          .opacity(blank || book.adding ? 0.5 : 1)
           .padding(.top, DS.Spacing.sm)
         }
         .padding(DS.Spacing.md)
@@ -310,6 +316,7 @@ struct SupplementsView: View {
   }
 
   private func submit() async {
+    addError = nil
     switch await book.add(name: name, dose: dose, timing: timing, online: services.sync.online) {
     case .added:
       adding = false
@@ -319,10 +326,15 @@ struct SupplementsView: View {
     case .emptyName:
       break
     case .onlineOnly:
-      show(String(localized: "supplements.error.onlineOnly"))
+      refuse(String(localized: "supplements.error.onlineOnly"))
     case .failed:
-      show(String(localized: "async.error.generic"))
+      refuse(String(localized: "async.error.generic"))
     }
+  }
+
+  private func refuse(_ text: String) {
+    addError = text
+    AccessibilityNotification.Announcement(text).post()
   }
 
   private func delete(_ item: Supplement) async {

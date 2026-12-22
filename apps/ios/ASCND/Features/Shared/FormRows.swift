@@ -53,6 +53,7 @@ struct FormTextRow: View {
       FormLabel(text: label)
         .accessibilityHidden(true)
       TextField(text: $text, prompt: Text(verbatim: prompt)) { Text(verbatim: label) }
+        .autocorrectionDisabled()  // tên riêng: "Creatine" không bị sửa thành "Creative"
         .font(DS.TextStyle.body.weight(.semibold))
         .multilineTextAlignment(.trailing)
     }

@@ -61,7 +61,7 @@ public struct WorkoutHistoryView: View {
         Text(String(format: String(localized: "history.delete.message"), entry.templateName))
       }
       .alert(String(localized: "async.error.generic"), isPresented: $deleteFailed) {
-        Button(String(localized: "common.cancel"), role: .cancel) {}
+        Button(String(localized: "common.ok"), role: .cancel) {}
       }
   }
 

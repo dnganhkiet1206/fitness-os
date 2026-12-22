@@ -51,7 +51,7 @@ struct BiometricsView: View {
         outcome.map(Self.outcomeText) ?? "",
         isPresented: Binding(get: { outcome != nil && outcome != .deleted }, set: { if !$0 { outcome = nil } })
       ) {
-        Button(String(localized: "common.cancel"), role: .cancel) {}
+        Button(String(localized: "common.ok"), role: .cancel) {}
       }
       .toolbar {
         BodyLogToolbarButton(label: String(localized: "bio.manual")) { logging = true }

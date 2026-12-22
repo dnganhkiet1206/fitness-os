@@ -77,7 +77,7 @@ struct TemplateFormView: View {
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
           if step == 1 {
-            Button(String(localized: "common.cancel")) { dismiss() }
+            Button(String(localized: "common.cancel")) { UnsavedInput.close(dirty: !draft.items.isEmpty) { dismiss() } }
           } else {
             Button {
               step = 1
@@ -120,6 +120,7 @@ struct TemplateFormView: View {
         }
       }
     }
+    .keepsUnsaved(!draft.items.isEmpty)
     .task {
       if templateId == nil { templateId = flow.plan?.newTemplateId() }
       if let library = flow.library, !library.loaded { await library.load() }
@@ -403,6 +404,7 @@ struct TemplateFormView: View {
             text: Binding(
               get: { draft.nameTouched ? draft.name : suggested },
               set: { draft.nameTouched = true; draft.name = $0 }))
+            .autocorrectionDisabled()
             .font(DS.TextStyle.title2)
             .padding(.horizontal, DS.Spacing.md)
             .frame(minHeight: 56)

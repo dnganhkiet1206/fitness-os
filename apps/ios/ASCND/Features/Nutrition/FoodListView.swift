@@ -101,7 +101,7 @@ struct FoodListView: View {
       services.stateWriter.clearNotice()
     }
     .alert(message ?? "", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
-      Button(String(localized: "common.cancel"), role: .cancel) {}
+      Button(String(localized: "common.ok"), role: .cancel) {}
     }
   }
 
@@ -258,6 +258,8 @@ struct FoodEditorView: View {
     _form = State(initialValue: food.map { FoodLibrary.Form($0) } ?? FoodLibrary.Form())
   }
 
+  private var dirty: Bool { form != (food.map { FoodLibrary.Form($0) } ?? FoodLibrary.Form()) }
+
   var body: some View {
     NavigationStack {
       ScrollView {
@@ -305,7 +307,7 @@ struct FoodEditorView: View {
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
-          Button(String(localized: "common.cancel")) { dismiss() }
+          Button(String(localized: "common.cancel")) { UnsavedInput.close(dirty: dirty) { dismiss() } }
         }
         ToolbarItem(placement: .confirmationAction) {
           if let same = duplicate, same.identical {
@@ -326,7 +328,7 @@ struct FoodEditorView: View {
         Button(String(localized: "common.cancel"), role: .cancel) {}
       }
       .alert(message ?? "", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
-        Button(String(localized: "common.cancel"), role: .cancel) {}
+        Button(String(localized: "common.ok"), role: .cancel) {}
       }
       // Chỉ khi thêm mới: dừng gõ 0,3 giây rồi so với "Của tôi".
       .task(id: food == nil ? "\(form.name)\u{1}\(form.brand)" : "") {
@@ -338,6 +340,7 @@ struct FoodEditorView: View {
         withAnimation(reduceMotion ? nil : .snappy) { duplicate = found.map { ($0.item, $0.identical) } }
       }
     }
+    .keepsUnsaved(dirty)
   }
 
   /// "Đã có …" (trùng chắc chắn) hay "Có phải bạn muốn …?" (gõ gần giống), chạm để mở món có sẵn.

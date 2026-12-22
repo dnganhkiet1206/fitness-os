@@ -189,7 +189,7 @@ struct LogSleepView: View {
   }
 
   private var durationText: String {
-    String(localized: "sleepv2.hm \(span.minutes / 60) \(String(format: "%02d", span.minutes % 60))")
+    SleepInsights.duration(Double(span.minutes))
   }
 
   @ViewBuilder private var scoreBubble: some View {
