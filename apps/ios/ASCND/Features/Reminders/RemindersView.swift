@@ -25,6 +25,9 @@ struct RemindersView: View {
   @State private var profile: Profile?
   @State private var workoutHour: Double?
   @AppStorage(RestEndNotifier.prefKey) private var restAlert = true
+  @State private var denied = false
+  @Environment(\.scenePhase) private var scenePhase
+  @Environment(\.openURL) private var openURL
 
   private var center: ReminderCenter { services.reminders }
 
@@ -43,10 +46,14 @@ struct RemindersView: View {
           Image(systemName: "bell")
             .foregroundStyle(DS.Color.primary.swiftUI)
         }
-        if center.needsPermissionHint {
+        if center.needsPermissionHint || (restAlert && denied) {
           Text(String(localized: "reminders.denied"))
             .font(DS.TextStyle.footnote)
             .foregroundStyle(DS.Color.readinessYellow.swiftUI)
+          Button("photos.camera.settings") {
+            if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
+          }
+          .accessibilityIdentifier("reminders.openSettings")
         }
       }
 
@@ -152,6 +159,12 @@ struct RemindersView: View {
     .dsHaptic(.selection, trigger: center.prefs)
     // Không kéo để làm mới (Kiệt 01/11): cài đặt nhắc nằm trên máy, không có gì để tải lại.
     .task { await load() }
+    // Vừa từ Cài đặt của máy quay lại: đọc lại quyền ngay.
+    .task(id: scenePhase) {
+      guard scenePhase == .active else { return }
+      denied = await RestEndNotifier.denied()
+      await center.resumeIfAllowed()
+    }
   }
 
   /// Koa đang nhắc khoá này theo giờ quen (đợt 2B): bật, còn giờ mặc định, có thói quen.

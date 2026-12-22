@@ -168,6 +168,7 @@ struct ASCNDApp: App {
       // trong lúc app ở nền (RT-4, RT-5); thử gửi hàng đợi.
       if phase == .active {
         rest.settle()
+        RestEndNotifier.clearShown()
         services.didBecomeActive()
         services.reconcilePurchases()
         // `app_opened` (ngày 1 / ngày 7… cho tỉ lệ quay lại) — tắt khi chưa có khoá.

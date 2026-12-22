@@ -157,6 +157,18 @@ public final class ReminderCenter {
     permission = await scheduler.hasPermission()
   }
 
+  /// The user may have just turned notifications on in iOS Settings: schedule what is already switched on.
+  ///
+  /// Vừa từ Cài đặt của máy quay lại màn Nhắc nhở: quyền mới bật thì đặt ngay các lời nhắc đang bật, không chờ lần
+  /// dữ liệu đổi kế tiếp.
+  public func resumeIfAllowed() async {
+    let had = permission
+    await refreshPermission()
+    if had { return await sync(context) }
+    guard permission else { return }
+    await commit(currentPlan(context))
+  }
+
   // MARK: - Sửa cài đặt
 
   public func setEnabled(_ key: ReminderKey, _ on: Bool) async {

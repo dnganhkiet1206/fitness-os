@@ -1614,4 +1614,5 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
   - **Hết giờ nghỉ khi khoá máy:** nay có thông báo kêu và rung (`RestEndNotifier`, một yêu cầu, đi theo `RestTimer`). Đặt lại lịch nhắc không còn xoá nó. Người dùng Apple Watch có thể nghe hai lần, vì app Watch có lời báo riêng.
   - **Giữ màn hình sáng khi tập:** mặc định bật, thôi sau 10 phút không động tới (`KeepAwake`).
   - **Chạm lời nhắc** tới đúng màn ghi (`ReminderKey.opens`).
+  - **Thông báo bị từ chối:** màn Nhắc nhở có nút Mở Cài đặt; bật quyền rồi quay lại thì lời nhắc được đặt ngay. Đã xem trên máy mô phỏng, trừ việc nút nhảy đúng trang Thông báo (máy mô phỏng luôn mở trang gốc).
   - **NOT RUN:** ảnh iCloud thật trên máy yếu mạng; mua đồ với server thật; iPhone thật (tiếng và rung của thông báo, màn hình không tự khoá, chế độ Tập trung).

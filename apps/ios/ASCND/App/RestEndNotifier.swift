@@ -1,5 +1,6 @@
 import ASCNDCore
 import Foundation
+import UIKit
 import UserNotifications
 
 /// Thông báo "hết giờ nghỉ" khi máy đang khoá hay người tập đang ở app khác (22/12). Trước đây chỉ có đồng hồ đếm trên
@@ -26,7 +27,8 @@ enum RestEndNotifier {
       let center = UNUserNotificationCenter.current()
       guard let alert, !Task.isCancelled else {
         center.removePendingNotificationRequests(withIdentifiers: [id])
-        center.removeDeliveredNotifications(withIdentifiers: [id])
+        // App ở nền vẫn có thể chạy và đóng quãng nghỉ ngay sau giây hết giờ: khi ấy lời báo vừa hiện phải còn đó.
+        if UIApplication.shared.applicationState != .background { clearShown() }
         return
       }
       guard await allowed(center), !Task.isCancelled else { return }
@@ -43,6 +45,16 @@ enum RestEndNotifier {
         UNNotificationRequest(
           identifier: id, content: content, trigger: UNTimeIntervalNotificationTrigger(timeInterval: left, repeats: false)))
     }
+  }
+
+  /// Đã quay lại app: lời báo cũ không còn việc gì ở trung tâm thông báo.
+  static func clearShown() {
+    UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: [id])
+  }
+
+  /// Người dùng đã từ chối thông báo ở hệ thống: chỉ Cài đặt của máy mới mở lại được.
+  static func denied() async -> Bool {
+    await UNUserNotificationCenter.current().notificationSettings().authorizationStatus == .denied
   }
 
   /// Hỏi quyền đúng lúc nó có nghĩa: quãng nghỉ đầu tiên. Hệ thống chỉ hỏi một lần. UI test không hỏi.
