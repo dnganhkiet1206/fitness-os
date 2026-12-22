@@ -19,3 +19,12 @@ nghe ảm đạm) tự tổng hợp bằng `room.py`: `koa-step-*` (bục: `koa-
 `koa-amb-day` / `koa-amb-night` (30 giây lặp, tuần hoàn nên không có chỗ nối), và tiếng lẻ `koa-rustle`,
 `koa-coin`, `koa-sweep`, `koa-hop`, `koa-car`, `koa-creak`, `koa-buzz`, `koa-tick`, `koa-bird`. Không bản ghi,
 không giấy phép. Chạy: `python3 tools/koa-sound/room.py`; độ to trong app ở `KoaSound.Cue.volume`.
+
+**Giọng nói có ngữ điệu** (21/12/2026): `koala.py` tạo thêm `koa-talk-low-1/2` (G4, A4), `koa-talk-rise`
+(lên giọng cuối câu hỏi), `koa-talk-fall` (hạ giọng cuối câu kể). App ghép câu bằng `KoaTalk.melody`
+(ASCNDCore): đi từng bậc trên thang của giọng (`low` mệt / ngượng, `warm`, `bright` reo vui), lên rồi lắng,
+không lặp nốt liền nhau — như Animalese, cao độ đổi có quy luật thay vì ngẫu nhiên.
+
+**Soát và làm sạch** (21/12/2026): tạo lại tiếng nào thì chạy `python3 tools/koa-sound/master.py` (bỏ lệch DC,
+fade 1,5 ms / 12 ms ở đầu / cuối để hết tiếng tách, đỉnh ≤ -1 dBFS; vòng lặp nền không fade). Test app
+`KoaSoundAssetsTests.everySoundIsClean` chặn tệp chưa làm sạch.

@@ -553,3 +553,31 @@ public final class MascotShopBook {
     }
   }
 }
+
+// MARK: - Retired items (21/12/2026)
+
+extension MascotShop {
+  /// Outfits taken out of the shop on 21/12/2026: hand items Koa never uses (the dumbbell duplicates the
+  /// weights Koa already lifts, the towel and rope are only held) and items that break the mascot (mask hides
+  /// the mouth, VR hides the eyes, the ghost cloak covers the whole body; heart glasses and witch hat read cheap).
+  /// They stay in `items` (the RN golden) and in the server price table, but are not sold, not shown and not
+  /// drawn even if an old inventory still has them equipped.
+  ///
+  /// Món rút khỏi cửa hàng (Kiệt 21/12: "giữ những thứ thực sự dùng được… làm hỏng nhân vật thì bỏ").
+  public static let retired: Set<String> = [
+    "hand_dumbbell", "hand_towel", "hand_rope", "face_mask", "face_vr", "face_heart", "head_witch", "top_ghost",
+  ]
+
+  /// Outfits and stages still on sale (`items` minus `retired`).
+  public static var onSale: [Item] { items.filter { !retired.contains($0.key) } }
+
+  /// Collections as the app shows them: retired items leave their set, and a set left with fewer than two
+  /// items is dropped (Halloween). Claim keys (`set:<id>`) are unchanged.
+  public static var liveCollections: [Collection] {
+    collections.compactMap { c in
+      let keys = c.itemKeys.filter { !retired.contains($0) }
+      guard keys.count >= 2 else { return nil }
+      return Collection(id: c.id, name: c.name, itemKeys: keys, rewardCoins: c.rewardCoins, rewardXp: c.rewardXp)
+    }
+  }
+}

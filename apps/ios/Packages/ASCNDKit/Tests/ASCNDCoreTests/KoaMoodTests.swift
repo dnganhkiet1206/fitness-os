@@ -29,6 +29,12 @@ struct KoaMoodTests {
     #expect(bday.emotion == .hat)
   }
 
+  /// 21/12: đêm không chờ số liệu trong ngày — trước đây chưa đọc được thì `idle`, Koa chào rồi mới đi ngủ.
+  @Test func nightNeedsNoSignals() {
+    #expect(Self.read(nil, hour: 1, streak: 0, logged: false) == .init(emotion: .sleep, reason: .night))
+    #expect(Self.read(nil, hour: 14, streak: 0, logged: false).reason == .unread)
+  }
+
   /// Koa Ecosystem V2 (02/11): Koa không lo vì chuỗi ngày, kể cả buổi tối còn trống (nhánh lo đã gỡ, KOA-T13).
   @Test func koaNeverWorriesAboutAStreak() {
     for hour in [18, 19, 21, 23] {

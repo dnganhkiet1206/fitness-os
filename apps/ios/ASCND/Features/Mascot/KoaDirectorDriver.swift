@@ -84,7 +84,9 @@ final class KoaDirectorDriver {
       memory =
         UserDefaults.standard.data(forKey: Self.key(userId))
         .flatMap { try? JSONDecoder().decode(KoaCompanion.Memory.self, from: $0) } ?? .init()
-      if let s = memory.resumeSpot(at: now) { place(s) }
+      // giờ ngủ: Koa đã nằm sẵn trên giường (phòng đặt ở cửa phòng ngủ khi mở) — ký ức về muộn không được
+      // kéo Koa về chỗ đứng cũ, không thì mỗi lần mở phòng Koa lại đi bộ sang ngủ từ đầu (21/12, video Kiệt)
+      if !context.bedtime, let s = memory.resumeSpot(at: now) { place(s) }
       director.recall(visited: memory.visited)
     }
     memory.observe(f)

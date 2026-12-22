@@ -74,7 +74,7 @@ enum KoaShowStage {
           .offset(y: (294 - 150) * unit)
         KoaFigureView(
           expression: f.expression, pose: .idle, gesture: gesture,
-          worn: KoaEmotion.worn(services?.koaEquipped ?? []).merging(worn) { _, scene in scene }, size: fig, animated: true,
+          worn: KoaEmotion.worn(services?.koaEquipped ?? [], emotion: .celebrate, gesture: gesture != nil).merging(worn) { _, scene in scene }, size: fig, animated: true,
           stage: false, walk: reduceMotion ? KoaWalk.Pose() : f.walk, bleeds: true,
           headLook: KoaMath.Gaze(x: f.look.x, y: f.look.y, k: 1), eyes: KoaMath.Gaze(x: f.eyes.x, y: f.eyes.y, k: 1),
           groundShadow: false, gestureAmount: gestureAmount, date: date

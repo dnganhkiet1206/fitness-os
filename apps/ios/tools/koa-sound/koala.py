@@ -76,6 +76,15 @@ REACTIONS = {
 # Sáu âm tiết khác nhau (KOA-T50): bản cũ 10 tên nhưng chỉ 6 nốt (lên rồi xuống), app chọn NGẪU NHIÊN nên
 # bốn tệp trùng từng byte chỉ làm lệch xác suất và phá luật "không lặp âm liền nhau" của `KoaSound.talk`.
 TALK = ["C5", "D5", "E5", "G5", "A5", "C6"]
+# Ngữ điệu (21/12/2026): hai nốt trầm cho giọng mệt / ngượng / nài (`KoaTalk.Register.low`), một âm tiết lên
+# giọng cho cuối câu hỏi, một âm tiết hạ giọng cho cuối câu kể — như Animalese: câu có giai điệu, không
+# phải chuỗi nốt ngẫu nhiên. Tên khớp `KoaTalk.Syllable`.
+TALK_EXTRA = {
+    "low-1": lambda: blip(0.075, note("G4") * 1.04, note("G4"), glide=0.4, tail=0.6),
+    "low-2": lambda: blip(0.075, note("A4") * 1.04, note("A4"), glide=0.4, tail=0.6),
+    "rise": lambda: blip(0.12, note("D5"), note("A5"), glide=0.85, tail=0.45),
+    "fall": lambda: blip(0.11, note("E5"), note("C5"), glide=0.85, tail=0.5),
+}
 
 
 def write(name, x, peak=0.5):
@@ -94,4 +103,6 @@ if __name__ == "__main__":
     for i, n in enumerate(TALK):
         f = note(n)
         write(f"koa-talk-{i + 1}", blip(0.075, f * 1.04, f, glide=0.4, tail=0.6), peak=0.4)
-    print("ok: koa-v-*, koa-talk-*")
+    for name, make in TALK_EXTRA.items():
+        write(f"koa-talk-{name}", make(), peak=0.4)
+    print("ok: koa-v-*, koa-talk-* — chạy tiếp tools/koa-sound/master.py")

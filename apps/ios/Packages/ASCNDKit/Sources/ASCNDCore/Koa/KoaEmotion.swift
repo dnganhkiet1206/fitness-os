@@ -85,3 +85,30 @@ public enum KoaEmotion {
     return w
   }
 }
+
+// MARK: - What Koa actually wears in the app (21/12/2026)
+
+extension KoaEmotion {
+  /// Moments in which Koa uses a hand item: the water bottle while catching breath after a set, the trophy
+  /// when celebrating a record or a finished session. Outside these moments the hand stays empty — an item
+  /// Koa only holds without using reads as clutter (Kiệt 21/12).
+  ///
+  /// Đồ cầm tay chỉ hiện khi Koa dùng tới: bình nước lúc thở dốc sau set, cúp lúc ăn mừng.
+  public static let handMoments: [String: Set<Emotion>] = [
+    "bottle": [.breather],
+    "trophy": [.victory, .celebrate, .proud],
+  ]
+
+  /// `worn(_:)` for the app: drops retired items, then keeps the hand item only in its moment. `dress` (the
+  /// wardrobe preview) always shows the hand item so it can be tried on; `gesture` hides it, because the item
+  /// stays at the hip while a gesture raises the arm.
+  public static func worn(
+    _ equipped: some Sequence<String>, emotion: Emotion, dress: Bool = false, gesture: Bool = false
+  ) -> KoaFlags.Worn {
+    var w = worn(equipped.filter { !MascotShop.retired.contains($0) })
+    if let hand = w[.hand], !dress, gesture || !(handMoments[hand]?.contains(emotion) ?? false) {
+      w[.hand] = nil
+    }
+    return w
+  }
+}

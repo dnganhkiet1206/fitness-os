@@ -297,7 +297,8 @@ struct MascotFigureView: View {
       KoaFigureView(
         expression: dress ? .happy : face, pose: dress ? .idle : state.pose,
         gesture: dress || amount < 0.02 ? nil : pose, dress: dress,
-        worn: KoaEmotion.worn(outfits).merging(state.outfit) { _, new in new }, size: size, animated: animated,
+        worn: KoaEmotion.worn(outfits, emotion: emotion, dress: dress, gesture: !dress && amount >= 0.02 && pose != nil)
+          .merging(state.outfit) { _, new in new }, size: size, animated: animated,
         paper: paper, build: build ?? services?.koaBuild ?? 0, interactive: interactive, stage: stage,
         greet: greet, onTap: onTap, onTapZone: onTapZone, mouth: dress ? nil : direct?.mouth,
         walk: dress ? nil : walk ?? direct?.walk, bleeds: walks,

@@ -104,7 +104,7 @@ struct KoaBedroomView: View {
     o.paper = light
     o.flat = light
     o.build = build
-    o.worn = KoaEmotion.worn(equipped)
+    o.worn = KoaEmotion.worn(equipped, emotion: .sleep)
     return KoaBedroomSleeper(plan: KoaFigurePlans.plan(o), breath: breath)
   }
 }
@@ -167,7 +167,7 @@ struct KoaBedtimeActor: View {
         o.paper = light
         o.flat = light
         o.build = build
-        o.worn = KoaEmotion.worn(equipped)
+        o.worn = KoaEmotion.worn(equipped, emotion: .sleep)
         KoaCanvas.draw(KoaFigurePlans.plan(o), in: &c)
       }
     }

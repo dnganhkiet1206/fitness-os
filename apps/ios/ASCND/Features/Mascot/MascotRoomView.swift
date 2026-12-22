@@ -73,7 +73,15 @@ struct MascotRoomView: View {
     @State private var devBroken = ProcessInfo.processInfo.environment["KOA_BROKEN"].flatMap(KoaBreakage.Item.init)
   #endif
   /// Thanh DEV: ép một cảm xúc để soát hình (`setDevEmotion`), chỉ bản Debug.
-  @State private var devEmotion: KoaEmotion.Emotion?
+  @State private var devEmotion: KoaEmotion.Emotion? = Self.launchEmotion
+  /// `-koaForceSleep`: ngủ ngay từ khung đầu, như mở phòng thật giữa giờ ngủ (không đợi `.task`).
+  private static var launchEmotion: KoaEmotion.Emotion? {
+    #if DEBUG
+      ProcessInfo.processInfo.arguments.contains("-koaForceSleep") ? .sleep : nil
+    #else
+      nil
+    #endif
+  }
   #if DEBUG
     @AppStorage("koa.debug.map") private var debugMap = false
     /// Đo hiệu năng (`-koaBench`): Koa luôn đứng, để số đo không phụ thuộc giờ trong ngày.
@@ -118,6 +126,11 @@ struct MascotRoomView: View {
         // soát phòng ngủ: ép giờ ngủ mà không chờ tới đêm
         .task {
           if ProcessInfo.processInfo.arguments.contains("-koaForceSleep") { devEmotion = .sleep }
+          // `-koaLateSleep`: giờ ngủ tới 1,2 giây sau khi mở phòng, như dữ liệu (giờ ngủ trong hồ sơ) về chậm
+          if ProcessInfo.processInfo.arguments.contains("-koaLateSleep") {
+            try? await Task.sleep(for: .seconds(1.2))
+            devEmotion = .sleep
+          }
           // `-koaEmotion coat`: ép một cảm xúc để chụp, như thanh thử DEBUG — giữ dáng và bộ đồ của cảm xúc
           // (vd. áo ấm KOA-T29); nét mặt vẫn do đạo diễn đổi khi Koa đứng yên / nói (Devin #1008), nên
           // không dùng cờ này để chụp đúng một nét mặt.
@@ -353,7 +366,9 @@ struct MascotRoomView: View {
   private var sheet: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.md) {
           #if DEBUG
-            devBar
+            // Chỉ khi chạy test giả lập hay mở với `ASCND_DEV_BAR=1` (21/12): bản Debug cũng là bản
+            // Kiệt dùng hằng ngày trên iPhone, chip "dust 0 / hỏng neon" không thuộc sản phẩm.
+            if UITestMode.isOn || ProcessInfo.processInfo.environment["ASCND_DEV_BAR"] == "1" { devBar }
           #endif
           // Kiểu Apple Health (Kiệt duyệt 24/10): thẻ tóm tắt, chi tiết ở màn con.
           brokenCard
@@ -697,7 +712,7 @@ struct MascotRoomView: View {
   /// (04/12, Kiệt thấy).
   private var sceneWorn: KoaFlags.Worn {
     let emotion = devEmotion ?? benchEmotion ?? mood
-    return KoaEmotion.worn(shop?.inventory.filter(\.equipped).map(\.itemKey) ?? []).merging(KoaEmotion.state(emotion).outfit) { _, new in new }
+    return KoaEmotion.worn(shop?.inventory.filter(\.equipped).map(\.itemKey) ?? [], emotion: emotion).merging(KoaEmotion.state(emotion).outfit) { _, new in new }
   }
 
   /// Giờ, phút, tháng cho nét mặt. DEBUG: `-koaMoodHour N` / `-koaMonth N` thử nét mặt theo giờ / mùa
@@ -1344,6 +1359,14 @@ struct MascotStage: View {
   @State private var bedShown = false
   @AppStorage(KoaBedroomView.lampKey) private var lampOff = false
   @State private var seenBed = false
+  /// Mở phòng giữa giờ ngủ (21/12, video Kiệt): Koa nằm sẵn — phòng ngủ hiện ngay, không lia máy quay từ phòng
+  /// gym, không cảnh "đi tới, nhảy lên giường" (cảnh ấy chỉ khi Koa tự đi ngủ lúc phòng đang mở).
+  @State private var openedAsleep = false
+  /// Lúc sân khấu vừa hiện. Cảm xúc ngủ đọc từ dữ liệu tải sau (giờ ngủ trong hồ sơ, lịch trong ngày): vào `sleep`
+  /// trong `openGrace` giây đầu vẫn tính là mở phòng lúc Koa đã ngủ (21/12, Kiệt: thi thoảng vẫn thấy phòng gym ở
+  /// khung chưa phóng rồi lia sang phòng ngủ).
+  @State private var openedAt = Date.distantPast
+  private static let openGrace = 3.0
   @Environment(\.colorScheme) private var scheme
   @Environment(\.locale) private var locale
   /// Ngôn ngữ của chữ vẽ trên tranh trong phòng.
@@ -1438,17 +1461,37 @@ struct MascotStage: View {
     if layered { Color.clear } else { StudioBackdrop(options: backdrop).koaDustFilm(dust) }
   }
 
-  /// Đang ngủ và đã tới chỗ: sang phòng ngủ gác mái, sân khấu nghỉ hẳn.
-  private var inBedroom: Bool { walks && emotion == .sleep && director.inBed }
+  /// Giờ ngủ, có độ trễ khi ra (21/12, video Kiệt: cảnh sang phòng ngủ chạy hai lần, tiếng ngáp + im bặt giữa
+  /// chừng): vào ngay khi cảm xúc thành `sleep`, ra chỉ khi hết `sleep` liền `bedtimeRelease` giây — một khung
+  /// cảm xúc chập chờn không còn đánh thức Koa, lia máy quay về rồi lại đi ngủ.
+  @State private var bedtimeHeld = false
+  private static let bedtimeRelease = 3.0
+  private var bedtime: Bool { emotion == .sleep || bedtimeHeld }
+
+  /// Đang ngủ và đã tới chỗ: sang phòng ngủ gác mái, sân khấu nghỉ hẳn. Đã sang rồi thì ở lại tới khi hết giờ
+  /// ngủ — `director.inBed` chớp tắt (Koa xê dịch một khung) không kéo phòng về.
+  private var inBedroom: Bool { walks && bedtime && (director.inBed || bedShown) }
 
   /// Cảm xúc là dáng ngồi mà Koa chưa về tới bục: vẫn đứng và đi về, tới nơi mới ngồi.
   private var shownEmotion: KoaEmotion.Emotion {
     walks && !canWalk && !director.settled ? .idle : emotion
   }
 
+  /// Lia sang / về phòng ngủ; không lia khi bật Giảm chuyển động hay mở phòng lúc Koa đã ngủ (`KoaLens.instant`).
+  /// Tách khỏi `body`: viết thẳng trong chuỗi modifier thì trình biên dịch trên CI không kịp suy kiểu.
+  private var bedroomPan: Animation? {
+    if reduceMotion || lens?.instant == true { return nil }
+    return .timingCurve(0.42, 0, 0.58, 1, duration: KoaBedtime.pan)
+  }
+
+  // `body` tách hai nửa (21/12/2026): một chuỗi modifier dài quá thì Xcode 26.3 trên CI báo "unable to
+  // type-check this expression in reasonable time" (Xcode 26.6 thì qua) — cảnh ở `scene`, vòng đời ở `lifecycle`.
   var body: some View {
+    lifecycle(scene)
+  }
+
+  @ViewBuilder private var scene: some View {
     // không có dòng "Cấp N" dưới sân khấu (RN cũng không) — thẻ cấp ngay dưới nói rồi
-    let tail = walks ? KoaBedroom.tail : 0
     let asleep = bedShown
     let koaAway = bedShown || wakeScene != nil || offStage
     ZStack {
@@ -1488,16 +1531,30 @@ struct MascotStage: View {
       }
     }
     .clipped()
-    .animation(reduceMotion ? nil : .timingCurve(0.42, 0, 0.58, 1, duration: KoaBedtime.pan), value: asleep)
+    .animation(bedroomPan, value: asleep)
     .onChange(of: bedShown, initial: true) { _, shown in
       lens?.bedroom = shown
-      KoaSound.setAsleep(shown, day: scheme == .light)
+      KoaSound.setAsleep(shown, day: scheme == .light, settled: lens?.instant == true)
     }
     .onChange(of: studio, initial: true) { _, o in lens?.options = o }
     .onChange(of: inBedroom, initial: true) { old, now in
       if now {
         wakeScene = nil
         wakeClock = nil
+        if openedAsleep {
+          openedAsleep = false
+          var t = Transaction()
+          t.disablesAnimations = true
+          // cả phần phòng cao ở trên (`StudioTallRoom` đọc `lens`) cũng không lia
+          // khung gốc như lúc Koa tự sang phòng ngủ: dậy rồi, Koa của cảnh dậy khớp cỡ với phòng gym
+          director.restCamera()
+          withTransaction(t) {
+            lens?.instant = true
+            lens?.bedroom = true
+            bedShown = true
+          }
+          return
+        }
         bedShown = true
         // chỉ lúc Koa vừa tự đi tới; mở phòng giữa giờ ngủ thì Koa đã nằm sẵn
         guard old != now, !reduceMotion else { return }
@@ -1506,6 +1563,7 @@ struct MascotStage: View {
       } else if bedShown {
         bedScene = nil
         bedClock = nil
+        lens?.instant = false
         guard !reduceMotion else {
           bedShown = false
           return
@@ -1541,6 +1599,12 @@ struct MascotStage: View {
       bedClock = nil
       KoaSound.play(.land)
     }
+  }
+
+  /// Khung, trợ năng và vòng đời của sân khấu (nửa sau của `body`).
+  private func lifecycle(_ content: some View) -> some View {
+    let tail = walks ? KoaBedroom.tail : 0
+    return content
     .aspectRatio(StudioScene.width / (StudioScene.sceneBottom + tail), contentMode: .fit)
     .frame(maxWidth: .infinity)
     .accessibilityElement(children: .ignore)
@@ -1570,13 +1634,27 @@ struct MascotStage: View {
     .onChange(of: companion, initial: true) { _, facts in
       if walks, !benchMode { director.sync(facts, userId: userId) }
       // mở phòng giữa giờ ngủ: Koa đã nằm sẵn, không đi lại từ đầu
-      if walks, !seenBed, emotion == .sleep { director.place(KoaRoomMap.door) }
+      if !seenBed { openAsleep() }
       seenBed = true
       settle()
     }
     // theo cảm xúc, không theo `canWalk`: từ dáng ngồi khác sang ngủ thì `canWalk` không đổi
-    .onChange(of: emotion) { settle() }
+    .onChange(of: emotion) {
+      // dữ liệu về chậm hơn lúc mở phòng: vẫn là "mở ra đã ngủ", không phải Koa tự đi ngủ
+      if Date.now.timeIntervalSince(openedAt) < Self.openGrace { openAsleep() }
+      settle()
+    }
+    .onChange(of: bedtimeHeld) { settle() }
+    .task(id: emotion == .sleep) {
+      if emotion == .sleep {
+        bedtimeHeld = true
+        return
+      }
+      try? await Task.sleep(for: .seconds(Self.bedtimeRelease))
+      if !Task.isCancelled { bedtimeHeld = false }
+    }
     .onAppear {
+      openedAt = .now
       openVisit()
       arrive()
     }
@@ -1606,13 +1684,20 @@ struct MascotStage: View {
     }
   }
 
+  /// Mở phòng lúc Koa đã ngủ: đặt Koa ở cửa phòng ngủ, `onChange(of: inBedroom)` hiện phòng ngủ ngay (không lia).
+  private func openAsleep() {
+    guard walks, emotion == .sleep, !bedShown, !openedAsleep else { return }
+    openedAsleep = true
+    director.place(KoaRoomMap.door)
+  }
+
   /// Tới giờ ngồi: Koa tự đi về bục. Giảm chuyển động thì đứng ngay ở đó, không đi.
   private func settle() {
     guard walks else { return }
     director.context.settle = !canWalk
-    director.context.bedtime = emotion == .sleep
-    if !canWalk, reduceMotion, emotion == .sleep ? !director.inBed : !director.settled {
-      director.place(emotion == .sleep ? KoaRoomMap.door : KoaRoomMap.stageMark)
+    director.context.bedtime = bedtime
+    if !canWalk, reduceMotion, bedtime ? !director.inBed : !director.settled {
+      director.place(bedtime ? KoaRoomMap.door : KoaRoomMap.stageMark)
     }
   }
 
@@ -1814,7 +1899,7 @@ struct MascotStage: View {
     director.context.canWalk = canWalk
     let hour = Calendar.current.component(.hour, from: date)
     director.context.night = sleep.winding(hour: hour, minute: Calendar.current.component(.minute, from: date))
-    director.framed = !(emotion == .sleep)
+    director.framed = !bedtime
     director.dayFace = KoaEmotion.state(emotion).expression
     director.lineOf = talkLine
     return director.step(date, heroWidth: Self.heroWidth * levelScale)
