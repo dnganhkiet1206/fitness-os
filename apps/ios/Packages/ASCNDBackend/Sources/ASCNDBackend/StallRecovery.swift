@@ -23,8 +23,10 @@ public final class StallRecovery: NSObject, URLSessionTaskDelegate, @unchecked S
   private var lastReset = Date.distantPast
   weak var session: URLSession?
 
-  public static func makeSession() -> URLSession {
-    let config = URLSessionConfiguration.default
+  /// `configuration`: chế độ UI test đưa cấu hình có máy chủ giả, để cùng một luật thử lại được kiểm trên simulator.
+  public static func makeSession(configuration: URLSessionConfiguration? = nil) -> URLSession {
+    let config = configuration ?? .default
+    config.protocolClasses = [RetryShortCircuit.self] + (config.protocolClasses ?? [])
     config.timeoutIntervalForRequest = requestTimeout
     config.waitsForConnectivity = false
     let recovery = StallRecovery()
@@ -41,7 +43,22 @@ public final class StallRecovery: NSObject, URLSessionTaskDelegate, @unchecked S
     return [.timedOut, .networkConnectionLost, .secureConnectionFailed, .cannotConnectToHost].contains(code)
   }
 
-  public func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: (any Error)?) {
+  /// `didFinishCollecting`, không phải `didCompleteWithError`: supabase-swift gọi `session.data(for:)` (async), và với
+  /// kiểu gọi ấy URLSession KHÔNG gọi `didCompleteWithError` của delegate. Từ 28/10 tới 22/12 phần bỏ kết nối chết
+  /// ở đây vì thế chưa từng chạy; `StallRecoveryTests.asyncCallsReachTheDelegate` canh chỗ này.
+  public func urlSession(
+    _ session: URLSession, task: URLSessionTask, didFinishCollecting metrics: URLSessionTaskMetrics
+  ) {
+    finished(session, error: task.error, isRetry: task.originalRequest?.value(forHTTPHeaderField: RetryShortCircuit.header) != nil)
+  }
+
+  private func finished(_ session: URLSession, error: (any Error)?, isRetry: Bool) {
+    // Lượt thử lại do `RetryShortCircuit` chặn không phải bằng chứng mới: chỉ lượt đầu mới tính là treo.
+    if error == nil {
+      ReadRetry.shared.noteSuccess()
+    } else if !isRetry, (error as? URLError)?.code == .timedOut {
+      ReadRetry.shared.noteTimeout()
+    }
     guard Self.shouldReset(error) else { return }
     let now = Date()
     let due: Bool = lock.withLock {

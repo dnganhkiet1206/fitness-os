@@ -208,7 +208,7 @@ struct AddWorkoutExerciseSheet: View {
             Button {
               pick(name: e.name, exerciseId: e.exerciseId, joining: e)
             } label: {
-              row(e.name, detail: String(localized: "ws.add.inWorkout.detail \(e.sets)"), joined: true)
+              row(e.name, detail: CountText.sets(e.sets) + " · " + String(localized: "ws.add.tapMore"), joined: true)
             }
           }
         }
@@ -323,7 +323,7 @@ struct AddWorkoutExerciseSheet: View {
               .font(DS.TextStyle.title2)
               .foregroundStyle(DS.Color.foreground.swiftUI)
             if let j = p.joining {
-              Label(String(localized: "ws.add.joining \(j.sets)"), systemImage: "plus.square.on.square")
+              Label(String(localized: "ws.add.joining \(CountText.sets(j.sets))"), systemImage: "plus.square.on.square")
                 .font(DS.TextStyle.footnote.weight(.semibold))
                 .foregroundStyle(WorkoutsHomeView.accent)
             }
@@ -337,7 +337,7 @@ struct AddWorkoutExerciseSheet: View {
               .font(.system(size: 34, weight: .bold, design: .rounded).monospacedDigit())
               .frame(minWidth: 56)
               .contentTransition(.numericText())
-              .accessibilityLabel(Text(String(localized: "ws.add.sets.value \(sets)")))
+              .accessibilityLabel(Text(verbatim: CountText.sets(sets)))
             stepButton("plus", disabled: sets >= room) { sets += 1 }
           }
           .frame(maxWidth: .infinity)
@@ -371,7 +371,7 @@ struct AddWorkoutExerciseSheet: View {
       Button {
         Task { await confirm(p) }
       } label: {
-        Text(p.joining == nil ? String(localized: "ws.add.confirm \(sets)") : String(localized: "ws.add.confirmJoin \(sets)"))
+        Text(p.joining == nil ? String(localized: "ws.add.confirm \(CountText.sets(sets))") : String(localized: "ws.add.confirmJoin \(CountText.sets(sets))"))
           .frame(maxWidth: .infinity, minHeight: 50)
       }
       .buttonStyle(.dsPill)
@@ -384,7 +384,7 @@ struct AddWorkoutExerciseSheet: View {
 
   private var rpeHint: String {
     guard let rpe else { return String(localized: "ws.add.rpe.skipHint") }
-    return rpe >= 10 ? String(localized: "ws.add.rpe.max") : String(localized: "ws.add.rpe.left \(10 - rpe)")
+    return rpe >= 10 ? String(localized: "ws.add.rpe.max") : CountText.repsLeft(10 - rpe)
   }
 
   private func confirm(_ p: Picked) async {

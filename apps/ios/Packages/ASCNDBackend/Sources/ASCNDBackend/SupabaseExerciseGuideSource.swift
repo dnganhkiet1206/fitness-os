@@ -15,7 +15,7 @@ public struct SupabaseExerciseGuideSource: ExerciseGuideSource {
   }
 
   public func guideRows(userId: String, id: String?) async throws -> [GuideExerciseRow] {
-    var q = client.from("exercises")
+    var q = client.table("exercises")
       .select("id, user_id, name, muscle_group, equipment, video_url")
       .or("user_id.is.null,user_id.eq.\(userId)")
     if let id { q = q.eq("id", value: id) }
@@ -24,7 +24,7 @@ public struct SupabaseExerciseGuideSource: ExerciseGuideSource {
   }
 
   public func guideContent(exerciseId: String) async throws -> [GuideContentRow] {
-    let rows: [ContentRow] = try await client.from("exercise_guide_content")
+    let rows: [ContentRow] = try await client.table("exercise_guide_content")
       .select("locale, instructions, form_cues, common_mistakes")
       .eq("exercise_id", value: exerciseId)
       .execute().value
@@ -32,7 +32,7 @@ public struct SupabaseExerciseGuideSource: ExerciseGuideSource {
   }
 
   public func guideMedia(exerciseId: String) async throws -> [MediaRow] {
-    let rows: [MediaRowDTO] = try await client.from("exercise_media")
+    let rows: [MediaRowDTO] = try await client.table("exercise_media")
       .select("kind, uri, position, duration_s, poster_uri, alt, exercise_media_content(locale, title, description)")
       .eq("exercise_id", value: exerciseId)
       .execute().value

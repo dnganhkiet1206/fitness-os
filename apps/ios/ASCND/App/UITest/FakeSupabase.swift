@@ -1,4 +1,5 @@
 #if DEBUG
+  import ASCNDBackend
   import ASCNDCore
   import Foundation
 
@@ -519,6 +520,14 @@
       // Công tắc mất mạng: như radio rớt — request không tới máy chủ giả.
       if UITestMode.offline {
         client.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet))
+        return
+      }
+      // `URLProtocol` tự viết không được hệ thống tính giờ: tự báo hết giờ đúng mốc của session thật.
+      if UITestMode.stalled {
+        DispatchQueue.global().asyncAfter(deadline: .now() + StallRecovery.requestTimeout) { [weak self] in
+          guard let self, !self.stopped else { return }
+          client.urlProtocol(self, didFailWithError: URLError(.timedOut))
+        }
         return
       }
       let reply = FakeSupabaseStore.shared.handle(request, body: Self.body(of: request))

@@ -713,13 +713,11 @@ struct TemplateFormView: View {
   /// `nWbSummary` có số nhiều (`{n:exercise|exercises}`): khoá một / nhiều
   /// riêng, như `history.month.sessions.*` — xcstrings không dùng biến thể.
   private var exerciseCount: String {
-    let n = draft.items.count
-    return n == 1 ? String(localized: "wb.count.exercise.one") : String(localized: "wb.count.exercise.other \(n)")
+    CountText.exercises(draft.items.count)
   }
 
   private var setCount: String {
-    let n = draft.totalSets
-    return n == 1 ? String(localized: "wb.count.set.one") : String(localized: "wb.count.set.other \(n)")
+    CountText.sets(draft.totalSets)
   }
 
   private func prescription(_ e: TemplateExercise) -> String {

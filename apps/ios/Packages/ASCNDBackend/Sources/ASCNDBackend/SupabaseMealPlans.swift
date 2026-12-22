@@ -15,7 +15,7 @@ public struct SupabaseMealPlans: MealPlansSource {
   }
 
   public func plans(userId: String) async throws -> [JSONValue] {
-    try await client.from("meal_plans")
+    try await client.table("meal_plans")
       .select("id, name, goal, meals_per_day, start_date, end_date")
       .eq("user_id", value: userId)
       .order("created_at", ascending: false)
@@ -23,14 +23,14 @@ public struct SupabaseMealPlans: MealPlansSource {
   }
 
   public func fill(planIds: [String]) async throws -> [JSONValue] {
-    try await client.from("meal_plan_items")
+    try await client.table("meal_plan_items")
       .select("meal_plan_id, day_index")
       .in("meal_plan_id", values: planIds)
       .execute().value
   }
 
   public func items(planId: String) async throws -> [JSONValue] {
-    try await client.from("meal_plan_items")
+    try await client.table("meal_plan_items")
       .select("id, day_index, meal_type, food_name, serving_g, kcal, protein_g, carbs_g, fat_g, fiber_g, food_item_id")
       .eq("meal_plan_id", value: planId)
       .order("day_index")
@@ -43,7 +43,7 @@ public struct SupabaseMealPlans: MealPlansSource {
       "user_id": .string(userId), "name": .string(name), "goal": .string(goal),
       "meals_per_day": .number(Double(mealsPerDay)),
     ])
-    let made: [JSONValue] = try await client.from("meal_plans")
+    let made: [JSONValue] = try await client.table("meal_plans")
       .insert(row)
       .select("id")
       .execute().value
@@ -53,7 +53,7 @@ public struct SupabaseMealPlans: MealPlansSource {
 
   /// `confirmWrite(delete().eq('id').eq('user_id'))`.
   public func deletePlan(id: String, userId: String) async throws -> Int {
-    let gone: [JSONValue] = try await client.from("meal_plans")
+    let gone: [JSONValue] = try await client.table("meal_plans")
       .delete()
       .eq("id", value: id)
       .eq("user_id", value: userId)
@@ -63,12 +63,12 @@ public struct SupabaseMealPlans: MealPlansSource {
   }
 
   public func addItem(_ row: [String: JSONValue]) async throws {
-    try await client.from("meal_plan_items").insert(JSONValue.object(row)).execute()
+    try await client.table("meal_plan_items").insert(JSONValue.object(row)).execute()
   }
 
   /// `confirmWrite(delete().eq('id'))`.
   public func deleteItem(id: String) async throws -> Int {
-    let gone: [JSONValue] = try await client.from("meal_plan_items")
+    let gone: [JSONValue] = try await client.table("meal_plan_items")
       .delete()
       .eq("id", value: id)
       .select("id")
@@ -77,7 +77,7 @@ public struct SupabaseMealPlans: MealPlansSource {
   }
 
   public func searchFoods(_ text: String, limit: Int) async throws -> [JSONValue] {
-    try await client.from("food_items")
+    try await client.table("food_items")
       .select("id, user_id, name, kcal, protein_g, carbs_g, fat_g, fiber_g, serving_g")
       .ilike("name", pattern: "%\(text)%")
       .order("name")

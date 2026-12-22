@@ -473,7 +473,7 @@ public struct WorkoutSummaryView: View {
 
   /// "3 set" — dòng phụ của bài khi chưa có so sánh (không tính khởi động).
   private func setCountLine(_ rows: [SummarySet]) -> String {
-    String(localized: "summary.sets.count \(rows.filter { !$0.warmup }.count)")
+    CountText.sets(rows.filter { !$0.warmup }.count)
   }
 
   /// "⏱ 44:01 · 14.610 kg · 24 hiệp · 8 bài" — một dòng phụ; đồng hồ chỉ khi đo được trên máy này (12/11).
@@ -507,6 +507,7 @@ public struct WorkoutSummaryView: View {
     if let top = ExerciseCompare.headline(items) {
       switch top.delta {
       case .weight: return String(localized: "summary.koa.weight \(top.name) \(text.chip(top.delta))")
+      case .reps(1): return String(localized: "summary.koa.reps.one \(top.name)")
       case .reps(let n): return String(localized: "summary.koa.reps \(top.name) \(n)")
       default: return String(localized: "summary.koa.time \(top.name)")
       }

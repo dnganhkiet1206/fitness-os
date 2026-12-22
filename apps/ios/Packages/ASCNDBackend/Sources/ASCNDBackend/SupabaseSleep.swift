@@ -16,7 +16,7 @@ public struct SupabaseSleepLogRemover: SleepLogRemover {
 
   public func deleteNight(id: String, userId: String) async throws(RowStoreError) -> Int {
     do {
-      let gone: [JSONValue] = try await client.from("sleep_logs")
+      let gone: [JSONValue] = try await client.table("sleep_logs")
         .delete()
         .eq("id", value: id)
         .eq("user_id", value: userId)

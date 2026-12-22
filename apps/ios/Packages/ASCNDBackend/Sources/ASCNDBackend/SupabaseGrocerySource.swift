@@ -15,7 +15,7 @@ public struct SupabaseGrocerySource: GrocerySource {
   }
 
   public func items(userId: String) async throws -> [GroceryItem] {
-    let rows: [Row] = try await client.from("grocery_items")
+    let rows: [Row] = try await client.table("grocery_items")
       .select("id, name, quantity, checked, category")
       .eq("user_id", value: userId)
       .order("checked")
@@ -29,11 +29,11 @@ public struct SupabaseGrocerySource: GrocerySource {
       "user_id": .string(userId), "name": .string(name),
       "quantity": quantity.map { .string($0) } ?? .null, "checked": .bool(false),
     ])
-    try await client.from("grocery_items").insert(row).execute()
+    try await client.table("grocery_items").insert(row).execute()
   }
 
   public func setChecked(id: String, userId: String, checked: Bool) async throws -> Int {
-    let touched: [JSONValue] = try await client.from("grocery_items")
+    let touched: [JSONValue] = try await client.table("grocery_items")
       .update(["checked": checked])
       .eq("id", value: id)
       .eq("user_id", value: userId)
@@ -43,7 +43,7 @@ public struct SupabaseGrocerySource: GrocerySource {
   }
 
   public func delete(id: String, userId: String) async throws -> Int {
-    let gone: [JSONValue] = try await client.from("grocery_items")
+    let gone: [JSONValue] = try await client.table("grocery_items")
       .delete()
       .eq("id", value: id)
       .eq("user_id", value: userId)
@@ -53,14 +53,14 @@ public struct SupabaseGrocerySource: GrocerySource {
   }
 
   public func latestPlanRows(userId: String) async throws -> [(name: String?, grams: Double?)] {
-    let plans: [PlanId] = try await client.from("meal_plans")
+    let plans: [PlanId] = try await client.table("meal_plans")
       .select("id")
       .eq("user_id", value: userId)
       .order("created_at", ascending: false)
       .limit(1)
       .execute().value
     guard let plan = plans.first else { return [] }
-    let rows: [PlanRow] = try await client.from("meal_plan_items")
+    let rows: [PlanRow] = try await client.table("meal_plan_items")
       .select("food_name, serving_g")
       .eq("meal_plan_id", value: plan.id)
       .execute().value

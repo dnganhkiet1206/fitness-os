@@ -20,7 +20,7 @@ public struct SupabaseFoodLibrary: FoodLibrarySource, FoodFavoriteSource {
 
   /// Một trang, xếp theo tên rồi id để các trang không chồng / sót hàng.
   public func myFoods(userId: String, from: Int, to: Int) async throws -> [JSONValue] {
-    try await client.from("food_items")
+    try await client.table("food_items")
       .select(FoodLibrary.columns)
       .eq("user_id", value: userId)
       .order("name")
@@ -32,7 +32,7 @@ public struct SupabaseFoodLibrary: FoodLibrarySource, FoodFavoriteSource {
   /// Ô tìm của tab Dinh dưỡng (`nutrition_food_search`): món của người lẫn món
   /// mẫu chung theo tên, yêu thích trước rồi theo tên.
   public func search(_ text: String, limit: Int) async throws -> [JSONValue] {
-    try await client.from("food_items")
+    try await client.table("food_items")
       .select(FoodLibrary.columns)
       .or(Self.searchFilter(text))
       .order("is_favorite", ascending: false)
@@ -48,12 +48,12 @@ public struct SupabaseFoodLibrary: FoodLibrarySource, FoodFavoriteSource {
   public func insert(userId: String, _ row: [String: JSONValue]) async throws {
     var r = row
     r["user_id"] = .string(userId)
-    try await client.from("food_items").insert(JSONValue.object(r)).execute()
+    try await client.table("food_items").insert(JSONValue.object(r)).execute()
   }
 
   /// `confirmWrite(update().eq('id'))`.
   public func update(id: String, _ row: [String: JSONValue]) async throws -> Int {
-    let hit: [JSONValue] = try await client.from("food_items")
+    let hit: [JSONValue] = try await client.table("food_items")
       .update(JSONValue.object(row))
       .eq("id", value: id)
       .select("id")
@@ -63,7 +63,7 @@ public struct SupabaseFoodLibrary: FoodLibrarySource, FoodFavoriteSource {
 
   /// `confirmWrite(delete().eq('id').eq('user_id'))`.
   public func delete(id: String, userId: String) async throws -> Int {
-    let gone: [JSONValue] = try await client.from("food_items")
+    let gone: [JSONValue] = try await client.table("food_items")
       .delete()
       .eq("id", value: id)
       .eq("user_id", value: userId)
@@ -75,7 +75,7 @@ public struct SupabaseFoodLibrary: FoodLibrarySource, FoodFavoriteSource {
   // MARK: - Ngôi sao (`useToggleFavoriteFood`, #527 N2)
 
   public func food(id: String) async throws -> JSONValue? {
-    let rows: [JSONValue] = try await client.from("food_items")
+    let rows: [JSONValue] = try await client.table("food_items")
       .select("user_id, name, brand, serving_g, kcal, protein_g, carbs_g, fat_g, fiber_g, " + FoodNames.columns)
       .eq("id", value: id)
       .limit(1)
@@ -84,14 +84,14 @@ public struct SupabaseFoodLibrary: FoodLibrarySource, FoodFavoriteSource {
   }
 
   public func setFavorite(id: String, userId: String?, value: Bool) async throws -> Int {
-    var q = try client.from("food_items").update(["is_favorite": value]).eq("id", value: id)
+    var q = try client.table("food_items").update(["is_favorite": value]).eq("id", value: id)
     if let userId { q = q.eq("user_id", value: userId) }
     let hit: [JSONValue] = try await q.select("id").execute().value
     return hit.count
   }
 
   public func myFoodId(userId: String, name: String) async throws -> String? {
-    let rows: [JSONValue] = try await client.from("food_items")
+    let rows: [JSONValue] = try await client.table("food_items")
       .select("id")
       .eq("user_id", value: userId)
       .eq("name", value: name)

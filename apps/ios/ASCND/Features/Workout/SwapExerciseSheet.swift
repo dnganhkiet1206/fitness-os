@@ -224,7 +224,8 @@ struct SwapExerciseSheet: View {
     if suggestion.isFavorite {
       parts.append(String(localized: "ws.swap.reason.favorite"))
     } else if suggestion.sessions > 0 {
-      parts.append(String(localized: "ws.swap.reason.familiar \(suggestion.sessions)"))
+      parts.append(suggestion.sessions == 1
+        ? String(localized: "ws.swap.reason.familiar.one") : String(localized: "ws.swap.reason.familiar \(suggestion.sessions)"))
     }
     return parts.isEmpty ? nil : parts.joined(separator: " · ")
   }
@@ -239,9 +240,9 @@ struct SwapExerciseSheet: View {
     var parts: [String] = []
     if let shown {
       if plan.repsKept, let reps = shown.repsText {
-        parts.append(String(localized: "ws.swap.keepSetsReps \(setCount) \(reps)"))
+        parts.append(String(localized: "ws.swap.keepSets \(CountText.sets(setCount) + " × " + reps)"))
       } else {
-        parts.append(String(localized: "ws.swap.keepSets \(setCount)"))
+        parts.append(String(localized: "ws.swap.keepSets \(CountText.sets(setCount))"))
       }
       parts.append("RPE \(shown.targetRpe)")
       parts.append(String(localized: "ws.swap.rest \(shown.restSeconds)"))

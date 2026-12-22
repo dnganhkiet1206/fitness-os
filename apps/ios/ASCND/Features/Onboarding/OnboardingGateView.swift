@@ -54,6 +54,11 @@ struct OnboardingGateView<Content: View>: View {
       gate = g
       await g.check()
     }
+    // Có mạng lại thì tự đọc lại, không bắt người dùng bấm "Thử lại".
+    .onChange(of: services.sync.online) { _, online in
+      guard online, let gate, case .failed = gate.state else { return }
+      Task { await gate.check() }
+    }
   }
 
   private func failed(_ gate: OnboardingGate) -> some View {

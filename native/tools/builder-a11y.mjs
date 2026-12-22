@@ -64,13 +64,14 @@ for (const [f, s] of builderFiles) {
   check(!/accessibilityLabel\("[^"]*exercises/.test(s),
     `${f}: còn hardcode "exercises" trong accessibilityLabel — phải qua key i18n`);
 }
-check(/"wb\.list\.meta \\\(/.test(list),
-  'TemplateListView.swift: số bài / số set của hàng phải qua key wb.list.meta');
+// 22/12: `CountText` dựng "4 bài · 8 set" từ khoá wb.count.* (có dạng một / nhiều).
+check(/CountText\.session\(/.test(list),
+  'TemplateListView.swift: số bài / số set của hàng phải qua CountText.session');
 // 17/12 (Kiệt, gọn màn): bỏ nút thùng rác, xoá bằng vuốt / nhấn giữ — VoiceOver dùng hành động tên wb.delete.a11y.
 check(/accessibilityAction\(named: Text\(String\(localized: "wb\.delete\.a11y \\\(/.test(list),
   'TemplateListView.swift: xoá phải có accessibilityAction(named:) qua key wb.delete.a11y cho VoiceOver');
 const xs = JSON.parse(readFileSync(XCSTRINGS, 'utf8'));
-for (const k of ['wb.list.meta %lld %lld', 'wb.delete.a11y %@', 'wb.saving', 'wb.saved']) {
+for (const k of ['wb.count.exercise.one', 'wb.count.exercise.other %lld', 'wb.count.set.one', 'wb.count.set.other %lld', 'wb.delete.a11y %@', 'wb.saving', 'wb.saved']) {
   const e = xs.strings[k];
   check(!!e, `xcstrings: thiếu key '${k}'`);
   for (const loc of ['en', 'vi', 'es']) {

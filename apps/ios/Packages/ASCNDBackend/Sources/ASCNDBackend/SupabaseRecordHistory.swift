@@ -16,7 +16,7 @@ public struct SupabaseRecordHistory: RecordHistory {
   }
 
   public func recentSessionSets(userId: String, limit: Int) async throws -> [JSONValue] {
-    let rows: [Row] = try await client.from("workout_sessions")
+    let rows: [Row] = try await client.table("workout_sessions")
       .select("id, sets")
       .eq("user_id", value: userId)
       .order("date_time", ascending: false)

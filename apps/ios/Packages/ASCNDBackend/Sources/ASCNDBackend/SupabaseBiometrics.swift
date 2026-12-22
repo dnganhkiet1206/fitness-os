@@ -16,7 +16,7 @@ public struct SupabaseBiometricsRemover: BiometricsRemover {
 
   public func deleteSample(id: String, userId: String) async throws(RowStoreError) -> Int {
     do {
-      let gone: [JSONValue] = try await client.from("biometric_samples")
+      let gone: [JSONValue] = try await client.table("biometric_samples")
         .delete()
         .eq("id", value: id)
         .eq("user_id", value: userId)

@@ -20,7 +20,7 @@ public struct SupabaseProgressPhotos: ProgressPhotoRemote {
   public func rows(userId: String, from: Int) async throws -> [JSONValue] {
     do {
       // Đúng các cột `ProgressPhotos.photo` đọc (R2-OPS-08, không `select('*')`).
-      return try await client.from("progress_photos")
+      return try await client.table("progress_photos")
         .select("id, date, photo_url, pose, notes")
         .eq("user_id", value: userId)
         .order("date", ascending: false)
@@ -63,7 +63,7 @@ public struct SupabaseProgressPhotos: ProgressPhotoRemote {
 
   public func insert(userId: String, date: LocalDate, path: String, pose: String) async throws {
     do {
-      _ = try await client.from("progress_photos")
+      _ = try await client.table("progress_photos")
         .insert(Row(user_id: userId, date: date.description, photo_url: path, pose: pose, notes: ""))
         .execute()
     } catch {
@@ -73,7 +73,7 @@ public struct SupabaseProgressPhotos: ProgressPhotoRemote {
 
   public func deleteRow(id: String, userId: String) async throws -> Int {
     do {
-      let gone: [JSONValue] = try await client.from("progress_photos")
+      let gone: [JSONValue] = try await client.table("progress_photos")
         .delete()
         .eq("id", value: id)
         .eq("user_id", value: userId)

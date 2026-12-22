@@ -25,7 +25,7 @@ public struct SupabaseAwardsSource: AwardsSource {
   }
 
   public func earned(userId: String) async throws -> [EarnedAward] {
-    let rows: [EarnedDTO] = try await client.from("awards")
+    let rows: [EarnedDTO] = try await client.table("awards")
       .select("id, award_key, title, description, icon, tier, earned_at")
       .eq("user_id", value: userId)
       .order("earned_at", ascending: false)
@@ -40,7 +40,7 @@ public struct SupabaseAwardsSource: AwardsSource {
 
   /// `count: 'exact', head: true` — server chỉ trả con số.
   private func count(_ table: String, userId: String, prOnly: Bool = false) async throws -> Int {
-    var q = client.from(table).select("id", head: true, count: .exact).eq("user_id", value: userId)
+    var q = client.table(table).select("id", head: true, count: .exact).eq("user_id", value: userId)
     if prOnly { q = q.eq("pr_detected", value: true) }
     return try await q.execute().count ?? 0
   }
@@ -59,7 +59,7 @@ public struct SupabaseAwardsSource: AwardsSource {
     let size = 1000
     var out: [String] = []
     for i in 0..<50 {
-      let rows: [WaterDTO] = try await client.from("water_logs")
+      let rows: [WaterDTO] = try await client.table("water_logs")
         .select("id, date")
         .eq("user_id", value: userId)
         .order("date", ascending: true)
@@ -79,7 +79,7 @@ public struct SupabaseAwardsSource: AwardsSource {
     async let frozen = try? await m.freezes(userId: userId)
     async let workouts = try? await count("workout_sessions", userId: userId)
     async let prs = try? await count("workout_sessions", userId: userId, prOnly: true)
-    async let steps: [StepsDTO]? = try? await client.from("daily_logs")
+    async let steps: [StepsDTO]? = try? await client.table("daily_logs")
       .select("steps")
       .eq("user_id", value: userId)
       .eq("date", value: today.description)
@@ -113,7 +113,7 @@ public struct SupabaseAwardsSource: AwardsSource {
     userId: String, award: Awards.Def, title: String, description: String, metadata: [String: JSONValue]
   ) async throws(AwardGrantError) {
     do {
-      try await client.from("awards").insert(
+      try await client.table("awards").insert(
         GrantRow(
           user_id: userId, award_type: award.type, award_key: award.key, title: title, description: description,
           icon: award.icon, tier: award.tier.rawValue, metadata: metadata)

@@ -53,6 +53,9 @@ enum PerformancePage: String, Hashable, CaseIterable {
   /// tiêu đề và hàng nút đứng yên (Kiệt 04/12: trang kia giữ chỗ cuộn cũ → mất tiêu đề, hàng nút nhảy).
   var offset: CGFloat = 0
   private var userId: String?
+  /// Trang được đòi TRƯỚC khi tab này nạp lần đầu (link, "Bắt đầu buổi tập" ở Hôm nay). Trước 22/12 lượt nạp ghi đè
+  /// mất, nên link Dinh dưỡng mở trang Tập và ngược lại.
+  private var asked: PerformancePage?
 
   var order: [PerformancePage] { [first, first.other] }
 
@@ -61,13 +64,15 @@ enum PerformancePage: String, Hashable, CaseIterable {
     guard self.userId != userId else { return }
     self.userId = userId
     first = UserDefaults.standard.string(forKey: Self.key(userId)).flatMap(PerformancePage.init(rawValue:)) ?? .workouts
-    page = first
+    page = asked ?? first
+    asked = nil
   }
 
   /// Mở một trang. Đổi ngay, không trượt (Kiệt 12/12: hiệu ứng trượt cả trang làm tụt còn ~57 khung/s
   /// trên iPhone suốt ~1 s sau mỗi lần đổi; bỏ thì ~110 — "nếu animation … làm nặng thì gỡ luôn").
   /// (Không dùng `didSet`: thuộc tính của lớp `@Observable` không gọi `didSet` — soát 03/12.)
   func select(_ p: PerformancePage) {
+    if userId == nil { asked = p }
     guard p != page else { return }
     page = p
   }

@@ -657,7 +657,7 @@ struct TodayExtras<Plan: View>: View {
     if card.monthSessions > 0, card.monthRated == 0 {
       return (String(localized: "tc.short.needEffort"), ReadinessCardView.toneColor(.yellow))
     }
-    return (String(localized: "tc.sessions \(card.weekSessions)"), nil)
+    return (card.weekSessions == 1 ? String(localized: "tc.sessions.one") : String(localized: "tc.sessions \(card.weekSessions)"), nil)
   }
 
   /// Lần đo mới nhất: nhịp tim (bpm), không có thì HRV (ms); chưa đo thì "—".
@@ -1523,9 +1523,7 @@ struct RecentAwardsCard: View {
   @Environment(\.colorScheme) private var colorScheme
 
   private var recent: [EarnedAward] {
-    book.earned.values
-      .sorted { ($0.earnedAt?.millis ?? 0) > ($1.earnedAt?.millis ?? 0) }
-      .prefix(3).map { $0 }
+    Array(Awards.recent(book.earned.values).prefix(3))
   }
 
   var body: some View {

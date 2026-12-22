@@ -262,3 +262,20 @@ struct AwardsBookTests {
     #expect(s.grants.isEmpty)
   }
 }
+
+/// 22/12: "Huy chương gần đây" không được đổi thứ tự giữa hai lần mở.
+@Suite struct AwardsRecentTests {
+  private func e(_ key: String, _ t: Int64?) -> EarnedAward { EarnedAward(key: key, earnedAt: t.map { EpochMillis($0) }) }
+
+  @Test func newestFirstThenTierThenCatalogue() {
+    let all = [e("streak_3", 5), e("streak_60", 5), e("streak_180", 5), e("weigh_10", 9), e("water_100", 5), e("sleep_7", nil)]
+    let want = ["weigh_10", "streak_180", "streak_60", "water_100", "streak_3", "sleep_7"]
+    #expect(Awards.recent(all).map(\.key) == want)
+    #expect(Awards.recent(all.reversed()).map(\.key) == want)
+    #expect(Awards.recent(all.shuffled()).map(\.key) == want)
+  }
+
+  @Test func unknownKeysKeepAStableOrder() {
+    #expect(Awards.recent([e("zz", 1), e("aa", 1), e("streak_3", 1)]).map(\.key) == ["streak_3", "aa", "zz"])
+  }
+}

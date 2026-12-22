@@ -204,15 +204,21 @@ struct CommunityUserView: View {
     switch book.phase {
     case .loading:
       DSLoadingView().frame(minHeight: 240)
+    case .failed where book.isMe:
+      // Phần cộng đồng không tải được (mất mạng) thì mục tiêu và tập luyện của mình vẫn hiện; kéo để thử lại.
+      heading
+      goals
+      training
     case .failed:
       DSErrorView(message: String(localized: "community.loadfailed")) { Task { await book.load() } }
         .frame(minHeight: 240)
     case .gone where book.isMe:
       // Của mình mà chưa tạo hồ sơ cộng đồng: trang Hồ sơ vẫn có mục tiêu + tập luyện.
+      // Lời mời tạo hồ sơ cộng đồng nằm cuối (22/12): Cộng đồng đang đóng băng, không phải việc chính của trang.
       heading
-      createLink
       goals
       training
+      createLink
     case .gone:
       DSEmptyState(systemImage: "person.crop.circle.badge.questionmark", title: String(localized: "community.user.gone"))
     case .ready:
@@ -247,16 +253,17 @@ struct CommunityUserView: View {
       .accessibilityAddTraits(.isHeader)
   }
 
-  /// Chưa có hồ sơ cộng đồng: một nút đặc tạo hồ sơ (tên, linh vật, giới thiệu).
+  /// Chưa có hồ sơ cộng đồng: một nút phụ tạo hồ sơ (tên, linh vật, giới thiệu).
   private var createLink: some View {
     NavigationLink {
       CommunityProfileScreen(userId: book.userId) { Task { await book.load() } }
     } label: {
       Text("profile.community.create")
         .font(.system(size: 15, weight: .semibold))
-        .foregroundStyle(DS.Color.background.swiftUI)
+        .foregroundStyle(DS.Color.foreground.swiftUI)
         .frame(maxWidth: .infinity, minHeight: 44)
-        .background(DS.Color.foreground.swiftUI, in: Capsule())
+        .background(DS.Color.foreground.swiftUI.opacity(0.08), in: Capsule())
+        .contentShape(Capsule())
     }
     .buttonStyle(.plain)
   }
@@ -338,7 +345,7 @@ struct CommunityUserView: View {
       sectionTitle(String(localized: "community.pass.training"))
       HStack(spacing: DS.Spacing.sm) {
         trainingTile(
-          rhythmSessions.map { "\($0)" } ?? "—", label: String(localized: "community.pass.rhythm"),
+          rhythmSessions.map { "\($0)" } ?? "—", label: String(localized: "community.pass.rhythm.tile"),
           span: String(localized: "community.pass.span.30d"), symbol: "circle.grid.3x3.fill", tint: DS.Color.metricOrange.swiftUI)
         trainingTile(
           "\(s.sessionsThisMonth)", label: String(localized: "community.pass.month"),
@@ -361,7 +368,8 @@ struct CommunityUserView: View {
   /// gãy dòng để lại dấu "·", audit UI 18/12, Kiệt duyệt mock).
   private func trainingTile(_ value: String, label: String, span: String, symbol: String, tint: Color) -> some View {
     VStack(alignment: .leading, spacing: 4) {
-      Image(systemName: symbol).font(.system(size: 13, weight: .bold)).foregroundStyle(tint)
+      // Khung cao bằng nhau để ba con số thẳng hàng (mỗi biểu tượng một chiều cao).
+      Image(systemName: symbol).font(.system(size: 13, weight: .bold)).foregroundStyle(tint).frame(height: 18)
       Text(verbatim: value)
         .font(.system(size: 26, weight: .heavy).monospacedDigit()).fontWidth(.condensed)
         .foregroundStyle(DS.Color.foreground.swiftUI)

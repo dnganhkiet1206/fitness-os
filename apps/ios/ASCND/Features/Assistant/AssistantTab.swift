@@ -497,7 +497,8 @@ struct AssistantTab: View {
 
   private func attentionLine(_ results: [ProgressStatus.Result]) -> String? {
     let n = results.filter { $0.level == .attention }.count
-    return n > 0 ? String(localized: "ps.attentionCount \(n)") : nil
+    guard n > 0 else { return nil }
+    return n == 1 ? String(localized: "ps.attentionCount.one") : String(localized: "ps.attentionCount \(n)")
   }
 
   /// "7 ngày qua" (trước 17/12: "Tuần này"): nhóm cần chú ý quan trọng nhất (luật, không AI).
@@ -535,7 +536,7 @@ struct AssistantTab: View {
   private var awardsLine: String? {
     guard case .ready = awards?.phase, let awards else { return nil }
     let count = "\(awards.earnedCount)/\(Awards.catalogue.count)"
-    guard let latest = awards.earned.values.filter({ $0.earnedAt != nil }).max(by: { $0.earnedAt! < $1.earnedAt! }),
+    guard let latest = Awards.recent(awards.earned.values).first(where: { $0.earnedAt != nil }),
       let title = AwardText.text(latest.key, lang: lang)?.title ?? latest.title
     else { return count }
     return String(localized: "ps.awards.latest \(title) \(count)")

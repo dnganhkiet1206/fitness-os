@@ -1034,7 +1034,7 @@ private struct PlannedSlotRow: View {
               .lineLimit(1)
             PlanTag()
           }
-          Text(verbatim: names)
+          Text(verbatim: "\(String(localized: "nc.slot.empty")) · \(names)")
             .font(DS.TextStyle.footnote)
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
             .lineLimit(1)
@@ -1068,6 +1068,7 @@ private struct PlannedSlotRow: View {
 ///
 /// Khung còn trống, không có kế hoạch, nhưng có bữa quen của khung (Kiệt 13/12: gộp "Ghi nhanh bữa
 /// quen" vào "Bữa ăn hôm nay"): hiện bữa ấy, chạm cả hàng để ghi lại. Ghi bữa khác: nhấn giữ.
+/// 22/12: dòng phụ mở đầu bằng "Chưa ghi", vì trước đó hàng này trông y hệt bữa đã ăn.
 private struct UsualSlotRow: View {
   let type: String
   let meal: MealLog.RecentMeal
@@ -1086,7 +1087,7 @@ private struct UsualSlotRow: View {
           Text(verbatim: DiaryView.mealName(type)).font(DS.TextStyle.sized(17, .semibold))
             .foregroundStyle(DS.Color.foreground.swiftUI)
             .lineLimit(1)
-          Text(verbatim: names)
+          Text(verbatim: "\(String(localized: "nc.slot.empty")) · \(names)")
             .font(DS.TextStyle.footnote)
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
             .lineLimit(1)

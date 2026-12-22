@@ -494,7 +494,7 @@ public struct WorkoutView: View {
       Button(String(localized: "workout.finishEarly.keepGoing"), role: .cancel) {}
       Button(String(localized: "workout.finishEarly.confirm")) { Task { await doFinish() } }
     } message: { left in
-      Text(String(localized: "workout.finishEarly.message \(left)"))
+      Text(left == 1 ? String(localized: "workout.finishEarly.message.one") : String(localized: "workout.finishEarly.message \(left)"))
     }
     // Chốt / nối thêm chỉ rung SAU khi thành công (`successTick` tăng sau
     // `doAppend`/`doFinish`) — rung `.success` cho trạng thái trung gian là sai.
@@ -592,7 +592,8 @@ public struct WorkoutView: View {
       WorkoutPreviewView(
         eyebrow: WorkoutsHomeView.longDay(d),
         name: controller.plan.templateName,
-        meta: String(localized: "wh.meta \(WorkoutFocus.exercises(rows, p).count) \(rows.count) \(WorkoutFocus.minutes(rows, p))"),
+        meta: CountText.session(
+          exercises: WorkoutFocus.exercises(rows, p).count, sets: rows.count, minutes: WorkoutFocus.minutes(rows, p)),
         lines: WorkoutFocus.preview(rows, p),
         opensOn: WorkoutsHomeView.longWeekday(d),
         onChange: onChangeWorkout)

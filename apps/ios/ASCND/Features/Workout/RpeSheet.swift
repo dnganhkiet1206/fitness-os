@@ -102,7 +102,7 @@ struct RpeSheet: View {
     switch v {
     case 10: String(localized: "rpe.sheet.meaning.10")
     case 6: String(localized: "rpe.sheet.meaning.6")
-    default: String(localized: "rpe.sheet.meaning.left \(10 - v)")
+    default: CountText.repsLeft(10 - v)
     }
   }
 

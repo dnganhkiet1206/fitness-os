@@ -2169,6 +2169,7 @@ final class AppServices {
     let usable = NetReachability.isUsable(connected: connected, internetReachable: reachable)
     let cameBack = usable && !sync.online
     sync.setOnline(usable)
+    ReadRetry.shared.setOnline(usable)
     if cameBack, let userId = session.session?.userId {
       Task { await retryPendingQuests(userId: userId) }
       reconcilePurchases()

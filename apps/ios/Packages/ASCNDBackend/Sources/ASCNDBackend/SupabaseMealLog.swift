@@ -19,7 +19,7 @@ public struct SupabaseMealLog: MealFoodSource {
   }
 
   public func search(_ text: String, limit: Int) async throws -> [JSONValue] {
-    try await client.from("food_items")
+    try await client.table("food_items")
       .select("id, user_id, name, brand, kcal, protein_g, carbs_g, fat_g, fiber_g, serving_g, " + FoodNames.columns)
       .or(SupabaseFoodLibrary.searchFilter(text))
       .order("name")
@@ -38,7 +38,7 @@ public struct SupabaseMealLog: MealFoodSource {
   /// (10/12) Mỗi món mang thêm `meal_type` của bữa (đọc ở lượt 1) — "Thêm nhanh" ưu tiên
   /// món hay ăn ở bữa đang ghi.
   public func recentItems(userId: String, limit: Int) async throws -> [JSONValue] {
-    let entries: [JSONValue] = try await client.from("meal_entries")
+    let entries: [JSONValue] = try await client.table("meal_entries")
       .select("id, meal_type")
       .eq("user_id", value: userId)
       .order("created_at", ascending: false)
@@ -48,7 +48,7 @@ public struct SupabaseMealLog: MealFoodSource {
     for e in entries { if let id = e["id"]?.stringValue, let t = e["meal_type"] { typeOf[id] = t } }
     let entryIds = entries.compactMap { $0["id"]?.stringValue }
     guard !entryIds.isEmpty else { return [] }
-    let items: [JSONValue] = try await client.from("meal_entry_items")
+    let items: [JSONValue] = try await client.table("meal_entry_items")
       .select("food_name, food_item_id, kcal, protein_g, carbs_g, fat_g, fiber_g, servings, created_at, meal_entry_id")
       .in("meal_entry_id", values: entryIds)
       .order("created_at", ascending: false)
@@ -62,7 +62,7 @@ public struct SupabaseMealLog: MealFoodSource {
   }
 
   public func favorites(userId: String, limit: Int) async throws -> [JSONValue] {
-    try await client.from("food_items")
+    try await client.table("food_items")
       .select("id, user_id, name, brand, kcal, protein_g, carbs_g, fat_g, fiber_g, serving_g, is_favorite")
       .eq("user_id", value: userId)
       .eq("is_favorite", value: true)
@@ -72,7 +72,7 @@ public struct SupabaseMealLog: MealFoodSource {
   }
 
   public func recentMeals(userId: String, limit: Int) async throws -> [JSONValue] {
-    try await client.from("meal_entries")
+    try await client.table("meal_entries")
       .select("id, meal_type, date_time, meal_entry_items(food_name, food_item_id, servings, kcal, protein_g, carbs_g, fat_g, fiber_g)")
       .eq("user_id", value: userId)
       .order("date_time", ascending: false)

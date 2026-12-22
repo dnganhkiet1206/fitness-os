@@ -30,7 +30,7 @@ public struct SupabaseMascotSource: MascotSource {
       let wallet: WalletDTO = try await client.rpc("mascot_wallet").execute().value
       return wallet.rows
     } catch let e as PostgrestError where e.code == "PGRST202" {
-      let rows: [LedgerDTO] = try await client.from("mascot_transactions")
+      let rows: [LedgerDTO] = try await client.table("mascot_transactions")
         .select("amount, ref_key")
         .eq("user_id", value: userId)
         .execute().value
@@ -38,7 +38,7 @@ public struct SupabaseMascotSource: MascotSource {
       // tưởng chưa nhận rồi nhận lại + mừng lại. Hỏi riêng khoá ấy (một dòng, có chỉ mục `ref_key`).
       var out = rows.map { LedgerRow(amount: $0.amount, refKey: $0.ref_key) }
       if !out.contains(where: { $0.refKey == "welcome" }) {
-        let welcome: [LedgerDTO] = try await client.from("mascot_transactions")
+        let welcome: [LedgerDTO] = try await client.table("mascot_transactions")
           .select("amount, ref_key")
           .eq("user_id", value: userId)
           .eq("ref_key", value: "welcome")
@@ -74,7 +74,7 @@ public struct SupabaseMascotSource: MascotSource {
 
   /// `useDailyStreak`: ngày đã ghi, mới → cũ (`LOGGED_DAY_FILTER`, `STREAK_WINDOW`).
   public func loggedDates(userId: String, limit: Int) async throws -> [LocalDate] {
-    let rows: [DateDTO] = try await client.from("daily_logs")
+    let rows: [DateDTO] = try await client.table("daily_logs")
       .select("date")
       .eq("user_id", value: userId)
       .or(Streak.loggedDayFilter)
@@ -90,7 +90,7 @@ public struct SupabaseMascotSource: MascotSource {
 
   /// `streak_freezes.select('used_on')`.
   public func freezes(userId: String) async throws -> [FreezeRow] {
-    let rows: [FreezeDTO] = try await client.from("streak_freezes")
+    let rows: [FreezeDTO] = try await client.table("streak_freezes")
       .select("used_on")
       .eq("user_id", value: userId)
       .execute().value
@@ -99,7 +99,7 @@ public struct SupabaseMascotSource: MascotSource {
 
   /// `useAwards` — màn chỉ hiện SỐ huy hiệu, nên chỉ đếm.
   public func awardCount(userId: String) async throws -> Int {
-    let response = try await client.from("awards")
+    let response = try await client.table("awards")
       .select("id", head: true, count: .exact)
       .eq("user_id", value: userId)
       .execute()
@@ -127,37 +127,37 @@ public struct SupabaseMascotSource: MascotSource {
     let day = date.description
     // `localDayRangeISO` — cùng hàm với lượt dựng `daily_logs` (#552).
     let range = DailyLog.dayRange(date, in: .current)
-    async let log: [JSONValue] = client.from("daily_logs")
+    async let log: [JSONValue] = client.table("daily_logs")
       .select("kcal, workout_count, sleep_duration_min, steps")
       .eq("user_id", value: userId)
       .eq("date", value: day)
       .limit(1)
       .execute().value
-    async let water: [WaterDTO] = client.from("water_logs")
+    async let water: [WaterDTO] = client.table("water_logs")
       .select("amount_ml")
       .eq("user_id", value: userId)
       .eq("date", value: day)
       .execute().value
-    async let sleep: [SleepDTO] = client.from("sleep_logs")
+    async let sleep: [SleepDTO] = client.table("sleep_logs")
       .select("id")
       .eq("user_id", value: userId)
       .gte("waketime", value: range.start)
       .lt("waketime", value: range.end)
       .limit(1)
       .execute().value
-    async let target: [TargetDTO] = client.from("profiles")
+    async let target: [TargetDTO] = client.table("profiles")
       .select("water_target_ml")
       .eq("user_id", value: userId)
       .limit(1)
       .execute().value
-    async let stepsEver: [StepsDTO] = client.from("daily_logs")
+    async let stepsEver: [StepsDTO] = client.table("daily_logs")
       .select("steps")
       .eq("user_id", value: userId)
       .gt("steps", value: 0)
       .limit(1)
       .execute().value
     // `daily_logs.workout_count` đếm cả đi bộ của Apple Health; đọc loại buổi để tách ra (22/12).
-    async let trained: [JSONValue] = client.from("workout_sessions")
+    async let trained: [JSONValue] = client.table("workout_sessions")
       .select("source, template_name")
       .eq("user_id", value: userId)
       .gte("date_time", value: range.start)
@@ -274,7 +274,7 @@ public struct SupabaseMascotWardrobe: MascotWardrobe {
   }
 
   public func inventory(userId: String) async throws -> [InventoryRow] {
-    let rows: [InventoryDTO] = try await client.from("mascot_inventory")
+    let rows: [InventoryDTO] = try await client.table("mascot_inventory")
       .select("item_key, equipped")
       .eq("user_id", value: userId)
       .execute().value
@@ -348,7 +348,7 @@ public struct SupabaseMascotWardrobe: MascotWardrobe {
       var found = true
       if let on {
         // Trả hàng để biết món còn trong kho (`'gone'` của RN khi 0 hàng).
-        let rows: [InventoryDTO] = try await client.from("mascot_inventory")
+        let rows: [InventoryDTO] = try await client.table("mascot_inventory")
           .update(["equipped": true])
           .eq("user_id", value: userId)
           .eq("item_key", value: on)
@@ -357,7 +357,7 @@ public struct SupabaseMascotWardrobe: MascotWardrobe {
         found = !rows.isEmpty
       }
       if !off.isEmpty {
-        _ = try await client.from("mascot_inventory")
+        _ = try await client.table("mascot_inventory")
           .update(["equipped": false])
           .eq("user_id", value: userId)
           .in("item_key", values: off)

@@ -475,7 +475,7 @@ struct WorkoutsHomeView: View {
   private var templatesLine: String? {
     let t = flow.today.library?.templates.count ?? 0
     let n = flow.history?.entries.count ?? 0
-    let parts = [t > 0 ? String(localized: "wh.templatesCount \(t)") : nil,
+    let parts = [t == 1 ? String(localized: "wh.templatesCount.one") : t > 0 ? String(localized: "wh.templatesCount \(t)") : nil,
                  n > 0 ? String(localized: "wh.sessions \(n)") : nil].compactMap { $0 }
     return parts.isEmpty ? nil : parts.joined(separator: " · ")
   }

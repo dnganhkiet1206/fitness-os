@@ -180,7 +180,7 @@ struct ExerciseCompareDetail: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: DS.Spacing.md) {
-        Text(String(localized: "xp.meta \(item.sessions.count)"))
+        Text(item.sessions.count == 1 ? String(localized: "xp.meta.one") : String(localized: "xp.meta \(item.sessions.count)"))
           .font(DS.TextStyle.footnote)
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
         latest

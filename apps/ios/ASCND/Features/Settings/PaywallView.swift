@@ -705,7 +705,9 @@ struct MemberCard: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
       HStack(spacing: 7) {
-        Image("BrandMark").resizable().scaledToFit().frame(width: 18, height: 18).colorInvert()
+        // Thẻ luôn tối nên luôn lấy bản logo trắng (`colorInvert` từng lật bản trắng thành đen ở chế độ tối).
+        Image("BrandMark").resizable().scaledToFit().frame(width: 18, height: 18)
+          .environment(\.colorScheme, .dark)
         Text(verbatim: "ASCND · \(tier.localizedName.uppercased())")
           .font(.system(size: 11, weight: .heavy)).tracking(1.5)
       }
