@@ -145,8 +145,10 @@ struct SupplementsView: View {
           DSEmptyState(
             systemImage: "pills",
             title: String(localized: "supplements.empty.title"),
-            message: String(localized: "supplements.empty.hint"))
-            .listRowBackground(Color.clear)
+            message: String(localized: "supplements.empty.hint"),
+            actionTitle: String(localized: "supplements.add.title")
+          ) { adding = true }
+          .listRowBackground(Color.clear)
         } else {
           Section {
             summary(items)

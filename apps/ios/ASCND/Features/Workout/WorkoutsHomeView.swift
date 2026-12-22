@@ -122,8 +122,9 @@ struct WorkoutsHomeView: View {
   @ViewBuilder private var weekStrip: some View {
     let days = WorkoutHome.week(today: flow.today.today, library: flow.today.library, trained: flow.today.trained)
     // dải ngày chung của app (Kiệt 13/11): T2→CN có số ngày, hôm nay tô màu tab, chấm = trạng thái
+    let marked = days.map { WeekDay(date: $0.date, mark: Self.mark($0.status)) }
     let strip = WeekDayStrip(
-      days: days.map { WeekDay(date: $0.date, mark: Self.mark($0.status)) }, today: flow.today.today,
+      days: marked, today: flow.today.today,
       selected: flow.today.today, accent: Self.accent
     )
     .padding(.top, DS.Spacing.sm)
@@ -134,11 +135,13 @@ struct WorkoutsHomeView: View {
         WeekPlanView(flow: flow, onOpenToday: onOpenSession).todayZoom("week", in: zoom)
       } label: {
         strip.contentShape(Rectangle())
+          .accessibilityElement(children: .ignore)
+          .accessibilityLabel(Text("workoutshome.plan"))
+          .accessibilityValue(Text(verbatim: WeekDay.spoken(marked)))
       }
       .buttonStyle(.plain)
       // Dải tuần phóng thành bảng Kế hoạch tuần (dòng gợi ý bên dưới cũng phóng từ dải).
       .matchedTransitionSource(id: "week", in: zoom)
-      .accessibilityHint(Text("workoutshome.plan"))
     } else {
       strip
     }
@@ -620,7 +623,7 @@ struct MuscleGrid: View {
     .frame(maxWidth: .infinity)
     .todayCard()
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel(String(localized: "lib.week.sets \(total)") + ", " + String(localized: "lib.week.groups \(trained)"))
+    .accessibilityLabel(String(localized: "lib.week.sets \(total)") + " " + String(localized: "lib.week.groups \(trained)"))
   }
 
   private var legend: some View {

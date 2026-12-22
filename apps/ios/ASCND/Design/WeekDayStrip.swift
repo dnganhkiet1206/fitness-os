@@ -28,6 +28,29 @@ struct WeekDay: Hashable, Identifiable {
 
   /// Bảy ngày (T2 → CN) của tuần chứa `today`.
   static func week(of today: LocalDate) -> [LocalDate] { WeekPlanning.weekDates(today: today, offset: 0) }
+
+  /// Cả tuần trong một câu cho VoiceOver, gộp theo trạng thái: "Đã xong: Thứ Hai. Có kế hoạch: Thứ Ba, Thứ Tư".
+  /// Dùng khi cả dải là MỘT nút: gộp tự động đọc hết bảy ngày rồi mới tới bảy trạng thái (22/12).
+  static func spoken(_ days: [WeekDay]) -> String {
+    [Mark.done, .missed, .planned, .rest].compactMap { mark in
+      let names = days.filter { $0.mark == mark }.map {
+        $0.date.calendarDate.formatted(Date.FormatStyle().weekday(.wide).locale(.app))
+      }
+      return names.isEmpty ? nil : "\(mark.name): \(names.joined(separator: ", "))"
+    }.joined(separator: ". ")
+  }
+}
+
+extension WeekDay.Mark {
+  var name: String {
+    switch self {
+    case .done: String(localized: "week.mark.done")
+    case .planned: String(localized: "week.mark.planned")
+    case .missed: String(localized: "week.mark.missed")
+    case .rest: String(localized: "week.mark.rest")
+    case .none: ""
+    }
+  }
 }
 
 struct WeekDayStrip<Cell: View>: View {
@@ -108,7 +131,7 @@ struct WeekDayCell: View {
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(Text(verbatim: day.date.calendarDate.formatted(
       Date.FormatStyle().weekday(.wide).day().month(.wide).locale(.app))))
-    .accessibilityValue(Text(verbatim: markText))
+    .accessibilityValue(Text(verbatim: day.mark.name))
     .accessibilityAddTraits(isSelected ? .isSelected : [])
   }
 
@@ -150,16 +173,6 @@ struct WeekDayCell: View {
         .frame(width: 6, height: 6)
     case .rest: Capsule().fill(DS.Color.mutedForeground.swiftUI.opacity(0.5)).frame(width: 7, height: 2)
     case .none: Color.clear.frame(width: 6, height: 6)
-    }
-  }
-
-  private var markText: String {
-    switch day.mark {
-    case .done: String(localized: "week.mark.done")
-    case .planned: String(localized: "week.mark.planned")
-    case .missed: String(localized: "week.mark.missed")
-    case .rest: String(localized: "week.mark.rest")
-    case .none: ""
     }
   }
 }

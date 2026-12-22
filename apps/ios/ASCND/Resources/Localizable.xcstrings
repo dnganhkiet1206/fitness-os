@@ -10008,29 +10008,6 @@
         }
       }
     },
-    "history.a11y.row": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@, %2$lld %3$@, %4$lld sets"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@, %2$lld %3$@, %4$lld set"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@, %2$lld %3$@, %4$lld series"
-          }
-        }
-      }
-    },
     "history.empty.title": {
       "extractionState": "manual",
       "localizations": {
@@ -42913,19 +42890,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tap + to add what you take every day, then tick it off each day."
+            "value": "Add what you take every day, then tick it off each day."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bấm + để thêm thứ bạn uống hằng ngày, rồi đánh dấu mỗi ngày."
+            "value": "Thêm thứ bạn uống hằng ngày, rồi đánh dấu mỗi ngày."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Toca + para añadir lo que tomas a diario y márcalo cada día."
+            "value": "Añade lo que tomas a diario y márcalo cada día."
           }
         }
       }
