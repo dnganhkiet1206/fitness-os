@@ -745,7 +745,7 @@ public struct WorkoutView: View {
         if let members = controller.superset(of: key) {
           let others = members.filter { $0 != key }
             .compactMap { k in exercises.first { $0.key == k }?.name }
-          Text(String(localized: "ws.superset.members \(others.formatted(.list(type: .and)))"))
+          Text(String(localized: "ws.superset.members \(others.formatted(.list(type: .and).locale(.app)))"))
             .font(DS.TextStyle.caption)
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
         }
@@ -1415,7 +1415,7 @@ public struct WorkoutView: View {
         if let members {
           let exercises = WorkoutFocus.exercises(controller.rows, controller.progress)
           let others = members.filter { $0 != key }.compactMap { k in exercises.first { $0.key == k }?.name }
-          Text(String(localized: "ws.superset.members \(others.formatted(.list(type: .and)))"))
+          Text(String(localized: "ws.superset.members \(others.formatted(.list(type: .and).locale(.app)))"))
             .font(DS.TextStyle.caption)
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
         }

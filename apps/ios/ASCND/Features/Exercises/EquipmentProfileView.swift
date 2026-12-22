@@ -146,10 +146,7 @@ struct EquipmentHiddenBanner: View {
   }
 
   static func day(_ at: EpochMillis) -> String {
-    let f = DateFormatter()
-    f.dateStyle = .medium
-    f.timeStyle = .none
-    return f.string(from: at.date)
+    at.date.formatted(Date.FormatStyle(calendar: LocalDate.gregorian).day().month(.abbreviated).year().locale(.app))
   }
 }
 

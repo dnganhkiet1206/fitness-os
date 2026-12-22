@@ -36,7 +36,37 @@ public final class AppLanguage: Observable, @unchecked Sendable {
     return lock.withLock { _code }
   }
 
+  /// Plain language locale, for string lookup only. Chỉ để TRA CHỮ; định dạng thì dùng `Locale.app`.
   public var locale: Locale? { code.map(Locale.init(identifier:)) }
+
+  /// The app language, showing a 24-hour clock when the phone does. "en" alone always means AM/PM, so an iPhone set
+  /// to 24-hour time (or a UK one) got "10:30 PM" in the pickers. Never the other way round: Vietnamese keeps 22:30
+  /// on a US phone.
+  ///
+  /// Ngôn ngữ của app, giờ 24 khi máy đặt 24 giờ (22/12). Chiều ngược lại thì không: tiếng Việt trên máy vùng Mỹ
+  /// vẫn là 22:30.
+  public static func displayLocale(code: String, deviceClock: Locale.HourCycle) -> Locale {
+    let plain = Locale(identifier: code)
+    let day: Set<Locale.HourCycle> = [.zeroToTwentyThree, .oneToTwentyFour]
+    guard day.contains(deviceClock), !day.contains(plain.hourCycle) else { return plain }
+    var c = Locale.Components(identifier: code)
+    c.hourCycle = .zeroToTwentyThree
+    return Locale(components: c)
+  }
+
+  private var cached: (code: String, clock: Locale.HourCycle, locale: Locale)?
+
+  /// `displayLocale` theo máy đang chạy; nhớ lại vì mọi con số trên màn đều hỏi nó.
+  fileprivate var formatting: Locale? {
+    guard let code else { return nil }
+    let clock = Locale.autoupdatingCurrent.hourCycle
+    return lock.withLock {
+      if let cached, cached.code == code, cached.clock == clock { return cached.locale }
+      let made = Self.displayLocale(code: code, deviceClock: clock)
+      cached = (code, clock, made)
+      return made
+    }
+  }
 
   public func set(_ code: String?) {
     guard lock.withLock({ _code }) != code else { return }
@@ -59,7 +89,7 @@ extension Locale {
   /// vùng US nên số ra "2,539" giữa chữ tiếng Việt (23/10). Widget / test không có
   /// bản dịch riêng thì vẫn như Foundation.
   public static var app: Locale {
-    if let l = AppLanguage.shared.locale { return l }
+    if let l = AppLanguage.shared.formatting { return l }
     let device = Locale.autoupdatingCurrent
     // Chỉ khi chữ app là tiếng Việt / Tây Ban Nha mà vùng máy viết số kiểu khác
     // (vi-US → "2,539"): định dạng theo đúng ngôn ngữ ấy. Còn lại như Foundation.
