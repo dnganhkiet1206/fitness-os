@@ -612,7 +612,7 @@ struct OnboardingStepsView: View {
   /// Koa chào ngay màn đầu (mock 22/10) — hình Koa có sẵn, không vẽ mới.
   private var welcome: some View {
     VStack(spacing: DS.Spacing.md) {
-      MascotFigureView(emotion: .happy, size: 170, animated: !reduceMotion, interactive: true, stage: true, greet: true)
+      KoaSpotFigure(spot: .welcome, size: 170, animated: !reduceMotion, interactive: true, stage: true, greet: true)
         .frame(height: 210)
         .accessibilityHidden(true)
       Text(String(localized: "onb2.welcome.title"))
@@ -633,8 +633,7 @@ struct OnboardingStepsView: View {
   private var ready: some View {
     VStack(alignment: .leading, spacing: DS.Spacing.md) {
       HStack(spacing: DS.Spacing.sm) {
-        // Vui (#802, 04/11): mặt "gồng sức khởi động" ở cỡ 60 điểm trông như cau mày.
-        MascotFigureView(emotion: .happy, size: 60, animated: false)
+        KoaSpotFigure(spot: .planReady, size: 60)
           .frame(width: 66, height: 76)
           .accessibilityHidden(true)
         VStack(alignment: .leading, spacing: 2) {

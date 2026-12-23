@@ -40,6 +40,22 @@
       try? renderer.uiImage?.pngData()?.write(to: dir.appending(path: "sheet_\(name).png"))
     }
 
+    @MainActor private func sheet(_ name: String, _ cells: [(String, AnyView)], _ columns: Int, _ scheme: ColorScheme, _ dir: URL) {
+      let grid = LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: columns), spacing: 10) {
+        ForEach(cells.indices, id: \.self) { i in
+          VStack(spacing: 2) {
+            cells[i].1
+            Text(verbatim: cells[i].0).font(.system(size: 12, weight: .semibold))
+          }
+        }
+      }
+      let renderer = ImageRenderer(
+        content: grid.padding(12).frame(width: 1640)
+          .background(scheme == .dark ? Color(red: 0.055, green: 0.055, blue: 0.067) : .white).environment(\.colorScheme, scheme))
+      renderer.scale = 1
+      try? renderer.uiImage?.pngData()?.write(to: dir.appending(path: "\(name).png"))
+    }
+
     @MainActor private func sheets(_ dir: URL) async {
       for slot in KoaFlags.Slot.allCases {
         let sold = MascotShop.onSale.filter { $0.slot == slot.rawValue }
@@ -77,7 +93,7 @@
         "sets_poses",
         sets.flatMap { id, worn in
           [
-            fig("\(id) đứng", .content, .idle, worn), fig("\(id) nghiêng", .content, .turn34, worn),
+            fig("\(id) đứng", .content, .idle, worn),
             fig("\(id) tạ", .grit, .lifting, worn), fig("\(id) ngồi", .gymPant, .relaxing, worn),
           ]
         }, columns: 4, to: dir)
@@ -98,7 +114,7 @@
         sets.flatMap { id, worn in
           [
             fig("\(id) tạ b5", .grit, .lifting, worn, nil, 5), fig("\(id) ngồi b5", .gymPant, .relaxing, worn, nil, 5),
-            fig("\(id) nhảy b5", .grin, .idle, worn, .cheer, 5), fig("\(id) nghiêng b5", .content, .turn34, worn, nil, 5),
+            fig("\(id) nhảy b5", .grin, .idle, worn, .cheer, 5),
           ]
         }, columns: 4, to: dir)
       await Task.yield()
@@ -123,6 +139,19 @@
       // Bảng soi bằng mắt (21/12): mọi món đang bán, mọi nét mặt, dáng, cảm xúc — mỗi bảng một ảnh có nhãn.
       if ProcessInfo.processInfo.environment["ASCND_DEBUG_WARDROBE_SHEETS"] == "1" {
         await sheets(dir)
+        try? "ok".write(to: dir.appending(path: "DONE"), atomically: true, encoding: .utf8)
+        return
+      }
+      // Huy chương và Koa của từng nơi (22/12): `ASCND_DEBUG_MEDALS=1`.
+      if ProcessInfo.processInfo.environment["ASCND_DEBUG_MEDALS"] == "1" {
+        for scheme in [ColorScheme.dark, .light] {
+          let name = scheme == .dark ? "dark" : "light"
+          sheet("medals_\(name)", Awards.catalogue.map { d in (d.key, AnyView(KoaMedal(award: d, earned: true).frame(width: 190, height: 190))) }, 8, scheme, dir)
+          sheet("locked_\(name)", Awards.catalogue.map { d in (d.key, AnyView(KoaMedal(award: d, earned: false).frame(width: 190, height: 190))) }, 8, scheme, dir)
+          sheet("small_\(name)", Awards.catalogue.map { d in (d.key, AnyView(KoaMedal(award: d, earned: true).frame(width: 52, height: 52))) }, 10, scheme, dir)
+          sheet("pins_\(name)", [0, 60, 100, 200, 400, 700, 1200, 3000].map { n in ("\(n)", AnyView(KoaRankPin(tier: KoaGains.tier(n)).frame(width: 120, height: 120))) }, 8, scheme, dir)
+          sheet("spots_\(name)", KoaSpot.allCases.map { s in (s.rawValue, AnyView(KoaSpotFigure(spot: s, size: 160, build: 1))) }, 9, scheme, dir)
+        }
         try? "ok".write(to: dir.appending(path: "DONE"), atomically: true, encoding: .utf8)
         return
       }

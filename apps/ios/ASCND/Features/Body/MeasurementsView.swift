@@ -35,9 +35,9 @@ struct MeasurementsView: View {
           }
         case .ready(let series) where series.isEmpty:
           KoaEmptyCard(
-            symbol: "ruler", mood: .curious, title: String(localized: "measure.empty.title"),
-            message: String(localized: "measure.empty.message"))
-          BodyLogButton(title: String(localized: "measure.add")) { logging = true }
+            spot: .measurements, title: String(localized: "measure.empty.title"),
+            message: String(localized: "measure.empty.message"), actionTitle: String(localized: "measure.add")
+          ) { logging = true }
         case .ready(let series):
           ForEach(series) { card($0) }
         }

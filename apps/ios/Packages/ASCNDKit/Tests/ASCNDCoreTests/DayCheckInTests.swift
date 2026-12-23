@@ -23,6 +23,21 @@ struct DayCheckInTests {
     #expect(DayCheckIn.progress(doneWorkoutOnRestDay) == (4, 4))
   }
 
+  /// Kiệt 23/12: "chưa hoàn thành mục tiêu thì chưa tính là đã xong".
+  @Test func loggedButBelowTheGoalIsNotDone() {
+    func s(sleep: Double, kcal: Double, water: Double) -> [DayCheckIn.Item: DayCheckIn.State] {
+      DayCheckIn.states(
+        sleepDone: true, mealDone: true, waterMl: water, waterTargetMl: 1900, workoutDone: false, workoutPlanned: true,
+        sleepMinutes: sleep, sleepTargetMinutes: 480, kcal: kcal, kcalTarget: 2000)
+    }
+    let low = s(sleep: 300, kcal: 640, water: 300)
+    #expect(low[.sleep] == .partial && low[.meal] == .partial && low[.water] == .partial)
+    #expect(DayCheckIn.progress(low) == (0, 4))
+    // ghi rồi thì không hỏi lại
+    #expect(DayCheckIn.pending(low) == [.workout])
+    #expect(DayCheckIn.progress(s(sleep: 455, kcal: 1_850, water: 1_900)) == (3, 4))
+  }
+
   /// Nước điền sẵn = ĐÚNG hôm qua (trong 50…5000); không có → 500. Nút ghi nói
   /// "như hôm qua (71 oz)" phải ghi đúng 71 oz như thẻ Nước — không làm tròn.
   @Test func waterPrefillFollowsYesterday() {

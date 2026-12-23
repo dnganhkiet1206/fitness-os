@@ -15,6 +15,10 @@ struct KoaFigureView: View {
   var pose: KoaFlags.Pose = .idle
   /// Dáng biểu cảm mới (24/10) — thắng `expression` (mỗi dáng có nét mặt riêng).
   var gesture: KoaGesture?
+  /// `false`: giữ `expression`, cử chỉ chỉ cho tay và đầu (`KoaSpot`).
+  var gestureFace = true
+  /// Chỉ vẽ món đồ, không có Koa (ô cửa hàng).
+  var itemsOnly = false
   /// Thử đồ — tư thế riêng của app, chồng lên `pose`.
   var dress = false
   var worn: KoaFlags.Worn = [:]
@@ -119,6 +123,8 @@ struct KoaFigureView: View {
     .accessibilityHidden(onTap == nil)
   }
 
+  private var shownExpression: KoaFlags.Expression { gestureFace ? gesture?.expression ?? expression : expression }
+
   private func frame(_ date: Date, paper: Bool, reacts: Bool, running: Bool) -> some View {
     let ms = date.timeIntervalSinceReferenceDate * 1000
     let t = animated ? idleClock ?? clock.tick(ms, running: running) : 0
@@ -129,7 +135,7 @@ struct KoaFigureView: View {
       && gesture == nil && pose == .idle
     let idle = ownGaze ? life.idle.step(at: ms) : nil
     if !ownGaze { life.idle.pause() }
-    let face = KoaRender.Options.Face(expression: gesture?.expression ?? expression, gesture: gesture)
+    let face = KoaRender.Options.Face(expression: shownExpression, gesture: gesture)
     if running { life.face.update(face, at: ms) } else { life.face = KoaFaceTween() }
     let tw = running ? life.face : KoaFaceTween()
     return canvas(
@@ -183,7 +189,9 @@ struct KoaFigureView: View {
   ) -> some View {
     Canvas { ctx, canvas in
       var o = KoaRender.Options()
-      o.expression = gesture?.expression ?? expression
+      o.expression = shownExpression
+      o.gestureFace = gestureFace
+      o.itemsOnly = itemsOnly
       o.pose = gesture == nil ? pose : .idle
       o.gesture = gesture
       o.dress = dress

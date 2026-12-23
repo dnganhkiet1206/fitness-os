@@ -125,7 +125,7 @@ struct SwapExerciseSheet: View {
   /// set đã xong giữ nguyên.
   private var notice: some View {
     HStack(alignment: .top, spacing: DS.Spacing.sm) {
-      MascotFigureView(emotion: .happy, wearsOwn: true, size: 40, animated: false)
+      KoaSpotFigure(spot: .swapExercise, size: 40)
         .frame(width: 44, height: 50)
         .accessibilityHidden(true)
       VStack(alignment: .leading, spacing: 4) {

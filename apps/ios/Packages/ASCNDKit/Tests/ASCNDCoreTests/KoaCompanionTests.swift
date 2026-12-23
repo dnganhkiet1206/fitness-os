@@ -88,9 +88,12 @@ import Testing
 
   @Test func spotOnlyResumesShortlyAfterLeaving() {
     var m = Memory()
-    let shelf = KoaRoomMap.anchor("shelf")!.stand
-    m.remember(shelf, visited: ["plant", "window", "board", "shelf"], at: 1000)
-    #expect(m.resumeSpot(at: 1000 + 60) == shelf)
+    // 23/12: đứng nép sau kệ thì lần sau mở phòng về bục, không đứng lủi thủi ở đó
+    m.remember(KoaRoomMap.anchor("shelf")!.stand, visited: [], at: 1000)
+    #expect(m.resumeSpot(at: 1000 + 60) == nil)
+    let board = KoaRoomMap.anchor("board")!.stand
+    m.remember(board, visited: ["plant", "window", "board", "shelf"], at: 1000)
+    #expect(m.resumeSpot(at: 1000 + 60) == board)
     #expect(m.resumeSpot(at: 1000 + KoaCompanion.spotMemory + 1) == nil)
     #expect(m.visited == ["window", "board", "shelf"])
     // chỗ cũ không còn hợp lệ (bản đồ phòng đổi): về bục

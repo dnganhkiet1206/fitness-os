@@ -19,8 +19,10 @@ public enum DayCheckIn {
   public enum State: Sendable, Hashable {
     /// Đã có (ghi tay hay Apple Health điền).
     case done
-    /// Logged, goal not reached yet (water): nothing to ask for, but not "done" either — the same meaning of done as
-    /// Koa's quests. Đã ghi, chưa đủ mục tiêu: form không hỏi lại, nhưng chưa tính là xong (22/12).
+    /// Logged, goal not reached yet: nothing to ask for, but not "done" either. Applies to water, calories and sleep
+    /// (Kiệt 23/12/2026: "chưa hoàn thành mục tiêu thì chưa tính là đã xong").
+    ///
+    /// Đã ghi, chưa đủ mục tiêu: form không hỏi lại, nhưng không đếm vào "2/4 xong".
     case partial
     /// Chưa có — form sẽ hỏi.
     case todo
@@ -37,14 +39,24 @@ public enum DayCheckIn {
   /// Trần một lần ghi nước trong form (5 L — như một ly nhập nhầm ở Health).
   public static let waterMaxMl = 5_000
 
-  /// Ô nào của thẻ ở trạng thái nào. `workoutPlanned`: hôm nay có buổi theo kế
+  /// Calories count as reached from this share of the target: food entries are estimates, and someone eating to lose
+  /// weight should not have to hit the number exactly.
+  ///
+  /// Bữa ăn đạt mục tiêu từ 90 %: số calo ghi tay là ước lượng, không bắt trúng từng kcal.
+  public static let mealEnough = 0.9
+
+  /// Ô nào của thẻ ở trạng thái nào. Mục tiêu ≤ 0 = chưa đặt: có ghi là xong. Đêm ngủ dùng cùng độ dung sai với
+  /// Tiến bộ (`ProgressStatus.sleepSlackMinutes`); đêm chỉ có hàng ghi mà không có phút thì tính là xong.
+  /// `workoutPlanned`: hôm nay có buổi theo kế
   /// hoạch (`false` = ngày nghỉ → không hỏi tập).
   public static func states(
-    sleepDone: Bool, mealDone: Bool, waterMl: Double, waterTargetMl: Double, workoutDone: Bool, workoutPlanned: Bool
+    sleepDone: Bool, mealDone: Bool, waterMl: Double, waterTargetMl: Double, workoutDone: Bool, workoutPlanned: Bool,
+    sleepMinutes: Double = 0, sleepTargetMinutes: Double = 0, kcal: Double = 0, kcalTarget: Double = 0
   ) -> [Item: State] {
     [
-      .sleep: sleepDone ? .done : .todo,
-      .meal: mealDone ? .done : .todo,
+      .sleep: !sleepDone ? .todo
+        : sleepMinutes > 0 && sleepMinutes < sleepTargetMinutes - ProgressStatus.sleepSlackMinutes ? .partial : .done,
+      .meal: !mealDone ? .todo : kcal < kcalTarget * mealEnough ? .partial : .done,
       // Nước: đủ mục tiêu mới là xong, cùng luật với nhiệm vụ của Koa (22/12: 8/85 oz từng đếm là xong ở đây mà
       // phòng Koa thì chưa). Chưa đặt mục tiêu thì có ghi là xong.
       .water: waterMl <= 0 ? .todo : waterTargetMl <= 0 || waterMl >= waterTargetMl ? .done : .partial,

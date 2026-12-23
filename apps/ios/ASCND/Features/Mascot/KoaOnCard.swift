@@ -2,104 +2,121 @@ import ASCNDCore
 import ASCNDDesignSystem
 import SwiftUI
 
-/// Koa leaning on the top edge of the card right below it. The caller stacks it on a card with zero spacing.
+/// Koa at one place in the app, wearing the user's clothes. Face, pose and gesture come from `KoaSpot`, so every place
+/// has its own Koa.
 ///
-/// Koa tì tay lên mép thẻ ngay bên dưới (22/12). Chỗ gọi xếp Koa và thẻ sát nhau (khoảng cách 0).
-struct KoaOnCard: View {
-  let emotion: KoaEmotion.Emotion
-  let gesture: KoaGesture?
-  var size: CGFloat = 190
+/// Koa của một nơi trong app (22/12), mặc đồ của người dùng. Dáng và nét mặt lấy từ `KoaSpot`.
+struct KoaSpotFigure: View {
+  let spot: KoaSpot
+  var size: CGFloat = 160
+  var animated = false
+  /// Hạng vóc dáng; `nil` = người đang dùng.
   var build: Int?
-  /// Koa đứng yên (trang có ảnh chuẩn, hay trang đọc số liệu lâu).
-  var still = false
-
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  var interactive = false
+  var stage = false
+  var greet = false
+  @Environment(AppServices.self) private var services: AppServices?
 
   var body: some View {
-    MascotFigureView(emotion: emotion, wearsOwn: true, gesture: gesture, size: size, animated: !still && !reduceMotion, build: build)
-      .frame(height: size * 0.82, alignment: .top)
-      .frame(maxWidth: .infinity)
-      // Cắt đúng mép thẻ (thẻ hơi trong, thân phía sau lộ thành vệt); phía trên chừa chỗ cho nhịp nảy.
-      .mask { Rectangle().padding(.top, -40) }
+    let look = spot.look
+    KoaFigureView(
+      expression: look.expression, pose: look.pose, gesture: look.gesture, gestureFace: false,
+      worn: KoaEmotion.worn(services?.koaEquipped ?? [], emotion: .idle), size: size, animated: animated,
+      build: build ?? services?.koaBuild ?? 0, interactive: interactive, stage: stage, greet: greet)
       .accessibilityHidden(true)
   }
 }
 
-extension KoaOnCard {
+extension KoaSpot {
+  /// Bên đứng hôm nay. Debug: `-koaLayout left|right`.
+  @MainActor var layoutToday: Layout {
+    #if DEBUG
+      let args = ProcessInfo.processInfo.arguments
+      if let i = args.firstIndex(of: "-koaLayout"), i + 1 < args.count, let l = Layout(rawValue: args[i + 1]) { return l }
+    #endif
+    return layout(on: LocalDate(SystemWallClock().nowMillis(), in: .current))
+  }
+
   /// The week page: the face follows the week. A week with nothing done yet looks curious, never disappointed.
   ///
-  /// Trang "Tuần của Koa": đủ tuần thì ăn mừng, đã có buổi thì vui, chưa có thì tò mò chờ.
-  init(week state: KoaWeek.State) {
+  /// Trang "Tuần của Koa": đủ tuần thì ăn mừng, đã có buổi thì khoe, chưa có thì tò mò chờ.
+  @MainActor static func week(_ state: KoaWeek.State) -> KoaSpot {
     var done = state.done
     #if DEBUG
       // `-koaWeekDone 0|1|7`: xem ba nét mặt mà không cần đủ buổi.
       let args = ProcessInfo.processInfo.arguments
       if let i = args.firstIndex(of: "-koaWeekDone"), i + 1 < args.count, let n = Int(args[i + 1]) { done = n }
     #endif
-    if state.target > 0, done >= state.target {
-      self.init(emotion: .celebrate, gesture: .cheer)
-    } else if done > 0 {
-      self.init(emotion: .happy, gesture: .taDa)
-    } else {
-      self.init(emotion: .idle, gesture: .curious)
-    }
+    return state.target > 0 && done >= state.target ? .weekDone : done > 0 ? .weekSome : .weekFresh
   }
 }
 
-/// A page with nothing logged yet: Koa leans on a card that says what goes here and how to start. Only for the user's
-/// own first use; load errors, empty searches and the community keep the plain `DSEmptyState`.
+/// A page with nothing logged yet: Koa's scene, what goes here, and one button to start. Only for the user's own first
+/// use; load errors, empty searches and the community keep the plain `DSEmptyState`.
 ///
-/// Màn trống lần đầu (22/12): Koa tì tay lên thẻ nói màn này để làm gì và bắt đầu ở đâu, thay biểu tượng xám.
+/// Màn trống lần đầu: cảnh của Koa ở trên, bên dưới nói màn này để làm gì và một nút bắt đầu, tất cả trong một thẻ.
 /// Màn lỗi, tìm không thấy và Cộng đồng vẫn dùng `DSEmptyState`.
 struct KoaEmptyCard: View {
-  enum Mood { case inviting, curious, sleepy }
-
-  let symbol: String
-  var mood: Mood = .inviting
+  let spot: KoaSpot
   let title: String
   var message: String?
   var actionTitle: String?
   var action: (() -> Void)?
 
-  private var koa: KoaOnCard {
-    switch mood {
-    case .inviting: KoaOnCard(emotion: .happy, gesture: .taDa)
-    case .curious: KoaOnCard(emotion: .idle, gesture: .curious)
-    case .sleepy: KoaOnCard(emotion: .drowsy, gesture: nil)
+  var body: some View {
+    VStack(spacing: 0) {
+      KoaSpotScene(spot: spot)
+      VStack(alignment: .leading, spacing: 6) {
+        Text(verbatim: title)
+          .font(DS.TextStyle.headline)
+          .foregroundStyle(DS.Color.foreground.swiftUI)
+          .fixedSize(horizontal: false, vertical: true)
+          .accessibilityAddTraits(.isHeader)
+        if let message {
+          Text(verbatim: message)
+            .font(DS.TextStyle.body)
+            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        if let actionTitle, let action {
+          DSButton(actionTitle, style: .primary, action: action).padding(.top, DS.Spacing.sm)
+        }
+      }
+      .multilineTextAlignment(.leading)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .padding(DS.Spacing.card)
+    }
+    .clipShape(RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous))
+    .dsCard()
+    .phoneColumn()
+  }
+}
+
+/// The top of a recap page: the big number and what Koa says about it, with one Koa standing beside them.
+///
+/// Đầu trang tổng kết (22/12): con số lớn, câu Koa nói về nó, và một Koa đứng bên cạnh. Trước đây trang có hai Koa:
+/// một ở giữa trên cùng, một ở cuối trang để nói câu ấy. Chữ rất lớn thì Koa lên trên.
+struct KoaHero<Words: View>: View {
+  let spot: KoaSpot
+  var trailing = true
+  var size: CGFloat = 128
+  var build: Int?
+  @ViewBuilder let words: Words
+  @Environment(\.dynamicTypeSize) private var typeSize
+
+  var body: some View {
+    let big = typeSize.isAccessibilitySize
+    let layout = big
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: DS.Spacing.sm))
+      : AnyLayout(HStackLayout(alignment: .center, spacing: DS.Spacing.sm))
+    layout {
+      if big || !trailing { koa }
+      VStack(alignment: .leading, spacing: 6) { words }
+        .multilineTextAlignment(.leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
+      if !big, trailing { koa }
     }
   }
 
-  var body: some View {
-    VStack(spacing: 0) {
-      koa
-      DSCard {
-        VStack(spacing: DS.Spacing.sm) {
-          VStack(spacing: DS.Spacing.sm) {
-            Image(systemName: symbol)
-              .font(.title3.weight(.semibold))
-              .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-              .accessibilityHidden(true)
-            Text(verbatim: title)
-              .font(DS.TextStyle.headline)
-              .foregroundStyle(DS.Color.foreground.swiftUI)
-              .fixedSize(horizontal: false, vertical: true)
-            if let message {
-              Text(verbatim: message)
-                .font(DS.TextStyle.body)
-                .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-                .fixedSize(horizontal: false, vertical: true)
-            }
-          }
-          .multilineTextAlignment(.center)
-          .accessibilityElement(children: .combine)
-          if let actionTitle, let action {
-            DSButton(actionTitle, style: .primary, action: action).padding(.top, DS.Spacing.sm)
-          }
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, DS.Spacing.sm)
-      }
-    }
-    .phoneColumn()
-  }
+  private var koa: some View { KoaSpotFigure(spot: spot, size: size, build: build) }
 }

@@ -277,15 +277,10 @@ struct KoaJourneyContent: View {
     }
   }
 
-  /// Koa tì tay lên thẻ đầu tiên của trang, thẻ nào cũng được (năm, tháng, nhịp ghi hay các mốc).
+  /// Cảnh mở đầu: Koa bên con đường có cột mốc, nói luôn câu giới thiệu của trang (23/12).
   private func header(rank: Int) -> some View {
-    VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-      Text("journey.lede")
-        .font(DS.TextStyle.body)
-        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-      KoaOnCard(emotion: .proud, gesture: .taDa, build: rank, still: true)
-    }
-    .padding(.bottom, -DS.Spacing.md)
+    KoaSpotScene(spot: .journey, layout: .left, build: rank, still: true)
+      .clipShape(RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous))
   }
 
   private func row(_ m: KoaJourney.Moment, lang: AppPreferences.Lang) -> some View {

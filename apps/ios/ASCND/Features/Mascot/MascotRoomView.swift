@@ -951,8 +951,9 @@ struct MascotRoomView: View {
     if let state = koaWeekState {
       NavigationLink {
         RoomDetailPage(title: String(localized: "dp.week")) {
-          VStack(spacing: 0) {
-            KoaOnCard(week: state)
+          VStack(spacing: DS.Spacing.md) {
+            KoaSpotScene(spot: .week(state))
+              .clipShape(RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous))
             weeklyCard
           }
         }

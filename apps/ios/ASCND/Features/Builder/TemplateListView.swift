@@ -26,15 +26,20 @@ struct TemplateListView: View {
   private var shown: [WorkoutTemplate] { TemplateDraft.listed(templates, search: search) }
   private var query: String { search.trimmingCharacters(in: .whitespacesAndNewlines) }
 
+  /// Trang trống lần đầu: thẻ của Koa đã có nút "Tạo mới".
+  private var isEmptyFirstUse: Bool { templates.isEmpty && flow.today.library != nil && query.isEmpty }
+
   var body: some View {
     content
       .navigationTitle(Text("wb.list.title"))
       .ascndPage()
       .safeAreaInset(edge: .bottom) {
-        DSButton(String(localized: "wb.createNew"), style: .primary) { showsBuilder = true }
-          .disabled(flow.plan == nil)
-          .padding(DS.Spacing.md)
-          .ascndBottomBar()
+        if !isEmptyFirstUse {
+          DSButton(String(localized: "wb.createNew"), style: .primary) { showsBuilder = true }
+            .disabled(flow.plan == nil)
+            .padding(DS.Spacing.md)
+            .ascndBottomBar()
+        }
       }
       // Trước mọi sheet / màn con (01/11): màn mở ra không thừa hưởng kéo để làm mới.
       .refreshable { await flow.refresh() }
@@ -77,9 +82,12 @@ struct TemplateListView: View {
       DSEmptyState(systemImage: "magnifyingglass", title: String(localized: "wb.list.noMatch \(query)"))
         .modifier(SearchWhenMany(count: templates.count, search: $search))
     } else {
-      // Nút "Tạo mới" đã đứng ở đáy trang: thẻ không lặp lại.
+      // Trang trống: nút nằm ngay trong thẻ cạnh lời mời, đáy trang không lặp lại (23/12).
       ScrollView {
-        KoaEmptyCard(symbol: "dumbbell", title: String(localized: "wb.list.empty")).padding(DS.Spacing.md)
+        KoaEmptyCard(
+          spot: .templates, title: String(localized: "wb.list.empty"), actionTitle: String(localized: "wb.createNew"),
+          action: flow.plan == nil ? nil : { showsBuilder = true })
+          .padding(DS.Spacing.md)
       }
     }
   }

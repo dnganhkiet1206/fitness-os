@@ -914,7 +914,8 @@ struct ShopView: View {
   private func collectionRow(_ c: MascotShop.Collection) -> some View {
     let p = MascotShop.progress(c, owned: book.owned)
     return HStack(spacing: DS.Spacing.md) {
-      MascotFigureView(mascotId: "koa", emotion: .idle, equipped: c.itemKeys, size: 76, animated: false)
+      // Chỉ bộ đồ (22/12: một màn một Koa); "Thử cả bộ" thì Koa trên sân khấu mặc.
+      KoaFigureView(itemsOnly: true, worn: KoaEmotion.worn(c.itemKeys), size: 76, animated: false)
         .frame(width: 76, height: 76 * KoaMath.aspect)
         .accessibilityHidden(true)
       VStack(alignment: .leading, spacing: 2) {
@@ -993,8 +994,8 @@ struct ShopView: View {
   }
 }
 
-/// Ảnh thu nhỏ của một món: Koa mặc ĐÚNG món ấy, cắt theo ô (đầu → nửa trên, giày →
-/// chân…) — cùng bộ vẽ với sân khấu, không có ảnh rời nào để lệch.
+/// Ảnh thu nhỏ của một món: chính món ấy, cắt theo ô (đầu → nửa trên, giày → chân…) — cùng bộ vẽ với sân khấu,
+/// không có ảnh rời nào để lệch. 22/12: không vẽ Koa ở từng ô nữa, Koa duy nhất của trang đứng trên sân khấu.
 struct WardrobeThumb: View {
   let item: MascotShop.Item
 
@@ -1018,7 +1019,7 @@ struct WardrobeThumb: View {
       let w = Self.window(item.slot)
       let figH = g.size.height / w.height
       let figW = figH / KoaMath.aspect
-      MascotFigureView(mascotId: "koa", emotion: .idle, equipped: [item.key], size: figW, animated: false)
+      KoaFigureView(itemsOnly: true, worn: KoaEmotion.worn([item.key]), size: figW, animated: false)
         .frame(width: figW, height: figH)
         .offset(x: g.size.width / 2 - w.focusX * figW, y: -w.top * figH)
     }

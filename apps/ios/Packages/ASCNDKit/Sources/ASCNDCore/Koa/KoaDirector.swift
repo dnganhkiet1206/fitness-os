@@ -387,6 +387,9 @@ public enum KoaDirector {
       // sân khấu khuất / vừa được đặt chỗ / vừa được chạm: ở yên, không tự đi
       if ctx.quiet || clock - lastUser < settleAfterUser || clock - lastTouch < attentive { kinds = [.rest] }
       if kinds.isEmpty { kinds = [.rest] }
+      // Nghỉ thì nghỉ trên bục (Kiệt 23/12: "sao koa đứng lủi thủi 1 góc vậy"): ghé kệ / cửa sổ xong là về, không đứng
+      // lại dưới sàn kể cả lúc khuya hay vừa được chạm. Chỗ người dùng vừa đặt Koa thì ở lại hết `settleAfterUser`.
+      if ctx.canWalk, !ctx.quiet, !ctx.settle, plane == .floor, clock - lastUser >= settleAfterUser { kinds = [.home] }
       let e = ctx.affect
       let night = ctx.night ? 0.4 : 1.0
       var best: (Kind, KoaRoomMap.Anchor?, Double)?

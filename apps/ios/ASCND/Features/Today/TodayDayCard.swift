@@ -20,9 +20,6 @@ struct TodayDayCard: View {
     let detail: String
     /// Apple Health điền (chỉ giấc ngủ).
     var auto = false
-    /// Đã ghi nhưng chưa tới mục tiêu ngày (chỉ Nước): huy hiệu "Đã ghi", không phải "Đã xong"
-    /// (Kiệt 17/12: "đã xong chỉ dành cho việc đã hoàn thành mục tiêu").
-    var belowGoal = false
     var id: DayCheckIn.Item { item }
   }
 
@@ -166,7 +163,7 @@ struct TodayDayCard: View {
       .accessibilityIdentifier("today.tile.\(t.item)")
       // Hàng nút nhanh dính đáy thẻ — thẻ Nước và thẻ Bữa thẳng hàng (Kiệt 22/10).
       Spacer(minLength: 0)
-      if t.item == .sleep, t.state != .done, let quickSleep {
+      if t.item == .sleep, t.state == .todo, let quickSleep {
         chip(quickSleep.label, systemImage: "moon.zzz.fill", color: color, id: "today.sleep.quick", action: quickSleep.log)
           .padding(.horizontal, 16)
           .padding(.bottom, 8)
@@ -207,7 +204,7 @@ struct TodayDayCard: View {
   }
 
   private func hasChip(_ t: Tile) -> Bool {
-    (t.item == .water && quickWater != nil) || (t.item == .meal && mealQuick != nil) || (t.item == .sleep && t.state != .done && quickSleep != nil) || (t.item == .workout && t.state == .done && onExtraWorkout != nil)
+    (t.item == .water && quickWater != nil) || (t.item == .meal && mealQuick != nil) || (t.item == .sleep && t.state == .todo && quickSleep != nil) || (t.item == .workout && t.state == .done && onExtraWorkout != nil)
   }
 
   /// Hàng nút nhanh của thẻ: một hàng như thiết kế; chữ cỡ trợ năng thì xếp dọc, không cắt chữ.
@@ -253,8 +250,6 @@ struct TodayDayCard: View {
       switch t.state {
       case .partial:
         Image(systemName: "checkmark.circle").foregroundStyle(DS.Color.mutedForeground.swiftUI)
-      case .done where t.belowGoal:
-        Image(systemName: "checkmark.circle").foregroundStyle(DS.Color.mutedForeground.swiftUI)
       case .done:
         Image(systemName: "checkmark.circle.fill")
           .foregroundStyle(.white, DS.Color.readinessGreen.swiftUI)
@@ -264,7 +259,7 @@ struct TodayDayCard: View {
         Image(systemName: "moon.zzz.fill").foregroundStyle(DS.Color.mutedForeground.swiftUI)
       }
       Text(verbatim: (Self.badgeText(t) ?? "").prefix(1).uppercased() + (Self.badgeText(t) ?? "").dropFirst())
-        .foregroundStyle(t.state == .done && !t.belowGoal ? DS.Color.readinessGreen.swiftUI : DS.Color.mutedForeground.swiftUI)
+        .foregroundStyle(t.state == .done ? DS.Color.readinessGreen.swiftUI : DS.Color.mutedForeground.swiftUI)
     }
     .font(.system(size: pt14, weight: .semibold))
     .accessibilityHidden(true)
@@ -362,7 +357,6 @@ struct TodayDayCard: View {
   static func badgeText(_ t: Tile) -> String? {
     switch t.state {
     case .partial: String(localized: "day.tile.logged")
-    case .done where t.belowGoal: String(localized: "day.tile.logged")
     case .done: t.auto ? String(localized: "day.tile.auto") : String(localized: "today.tube.done")
     case .todo: String(localized: "day.tile.todo")
     case .rest: String(localized: "day.tile.rest")

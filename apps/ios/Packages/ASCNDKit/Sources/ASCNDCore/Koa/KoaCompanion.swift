@@ -171,9 +171,12 @@ public enum KoaCompanion {
       visited = Array(v.suffix(3))
     }
 
-    /// Chỗ đứng để tiếp tục, nếu mới rời đi chưa lâu.
+    /// Where Koa resumes if the room was left a moment ago. Only spots on the podium: opening the room on a Koa tucked
+    /// behind the shelf looked lonely (Kiệt 23/12/2026).
+    ///
+    /// Chỗ đứng để tiếp tục, nếu mới rời đi chưa lâu. Chỉ trên bục: mở phòng ra mà Koa đứng nép sau kệ thì lủi thủi.
     public func resumeSpot(at now: Double) -> KoaRoomMap.Spot? {
-      guard let x, let d, now >= spotAt, now - spotAt < spotMemory else { return nil }
+      guard onStage, let x, let d, now >= spotAt, now - spotAt < spotMemory else { return nil }
       let s = KoaRoomMap.Spot(onStage ? .stage : .floor, x, d)
       return KoaRoomMap.valid(s) ? s : nil
     }

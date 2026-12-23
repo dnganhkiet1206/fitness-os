@@ -58,14 +58,11 @@ struct KoaWeekCoachCard: View {
         .textCase(.uppercase)
         .tracking(0.8)
         .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-      HStack(alignment: .top, spacing: DS.Spacing.sm) {
-        MascotFigureView(emotion: kind.emotion, wearsOwn: true, size: compact ? 32 : 48, animated: false, build: build)
-          .accessibilityHidden(true)
-        Text(verbatim: recap(text))
-          .font(DS.TextStyle.body)
-          .foregroundStyle(DS.Color.foreground.swiftUI)
-          .fixedSize(horizontal: false, vertical: true)
-      }
+      // Không vẽ Koa ở đây: Hôm nay đã có Koa ở thẻ ảnh (22/12: một màn một Koa).
+      Text(verbatim: recap(text))
+        .font(DS.TextStyle.body)
+        .foregroundStyle(DS.Color.foreground.swiftUI)
+        .fixedSize(horizontal: false, vertical: true)
       if !compact { Divider() }
       Text(verbatim: title)
         .font(DS.TextStyle.title2.weight(.bold))

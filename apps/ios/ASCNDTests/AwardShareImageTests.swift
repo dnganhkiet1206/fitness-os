@@ -11,8 +11,7 @@ import UIKit
     for award in [Awards.catalogue.first, Awards.catalogue.last].compactMap({ $0 }) {
       let text = AwardText.text(award.key, lang: .vi)
       let data = try AwardShareImage(
-        award: award, title: text?.title ?? "", desc: text?.desc ?? "", day: "22 thg 12, 2026",
-        outfit: ["head_cap"], rank: 3
+        award: award, title: text?.title ?? "", desc: text?.desc ?? "", day: "22 thg 12, 2026"
       ).png()
       let image = try #require(UIImage(data: data))
       #expect(image.size.width * image.scale == 1080)

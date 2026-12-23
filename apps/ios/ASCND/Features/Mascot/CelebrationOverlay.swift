@@ -51,7 +51,7 @@ private struct CelebrationCard: View {
   var body: some View {
     let def = item.awardKey.flatMap(Awards.def)
     ZStack {
-      Color(red: 4 / 255, green: 4 / 255, blue: 6 / 255).opacity(0.75)
+      backdrop
         .ignoresSafeArea()
         .contentShape(Rectangle())
         .onTapGesture(perform: dismissFromTap)
@@ -114,26 +114,40 @@ private struct CelebrationCard: View {
     }
   }
 
+  private static let ink = Color(red: 4 / 255, green: 4 / 255, blue: 6 / 255)
+
+  /// Lên hạng là khoảnh khắc riêng của Koa: nền kín màu của hạng mới, không để Koa của trang sau lộ ra thành hai con
+  /// (Kiệt 22/12: một màn một Koa). Huy chương thì nền tối trong như trước.
+  @ViewBuilder private var backdrop: some View {
+    if let rank = item.rank {
+      let tint = Color(hex: MascotRules.ranks[min(max(0, rank), MascotRules.ranks.count - 1)].colorHex)
+      ZStack {
+        Self.ink
+        RadialGradient(
+          colors: [tint.opacity(0.42), tint.opacity(0.1), .clear], center: UnitPoint(x: 0.5, y: 0.42), startRadius: 20, endRadius: 420)
+      }
+    } else {
+      Self.ink.opacity(0.75)
+    }
+  }
+
   private func card(def: Awards.Def?) -> some View {
     VStack(spacing: DS.Spacing.xs) {
       if let rank = item.rank {
         // Lên hạng (22/12): chính Koa, dáng cũ nhường chỗ cho dáng mới, thay tấm huy chương.
         ZStack {
-          MascotFigureView(emotion: .proud, wearsOwn: true, size: 132, animated: false, build: max(0, rank - 1))
+          KoaSpotFigure(spot: .rankUp, size: 216, build: max(0, rank - 1))
             .opacity(popped ? 0 : 1)
-          MascotFigureView(emotion: .proud, wearsOwn: true, size: 132, animated: false, build: rank)
+          KoaSpotFigure(spot: .rankUp, size: 216, build: rank)
             .opacity(popped ? 1 : 0)
             .scaleEffect(popped ? 1 : 0.92, anchor: .bottom)
         }
-        .frame(height: 150)
-        .padding(.bottom, DS.Spacing.sm)
+        .frame(height: 248)
+        .padding(.bottom, DS.Spacing.md)
         .accessibilityHidden(true)
       } else {
-        MedalDisc(
-          type: def?.type ?? "body", tier: item.tier, icon: def?.icon ?? item.icon,
-          requirement: def?.requirement, earned: true
-        )
-        .frame(width: 88, height: 88)
+        KoaMedal(key: def?.key ?? "", earned: true)
+          .frame(width: 148, height: 148)
         .scaleEffect(popped ? 1 : 0.01)
         .rotationEffect(.degrees(popped ? 0 : -180))
         .padding(.bottom, DS.Spacing.sm)
@@ -166,9 +180,15 @@ private struct CelebrationCard: View {
     .frame(maxWidth: .infinity)
     .padding(.vertical, DS.Spacing.xl)
     .padding(.horizontal, DS.Spacing.lg)
-    .background(DS.Color.card.swiftUI, in: RoundedRectangle(cornerRadius: DS.Radius.xl))
-    .overlay(RoundedRectangle(cornerRadius: DS.Radius.xl).stroke(DS.Color.border.swiftUI, lineWidth: 0.5))
-    .shadow(color: MedalDisc.metal(item.tier).0.opacity(0.45), radius: 40)
+    .background {
+      if item.rank == nil {
+        RoundedRectangle(cornerRadius: DS.Radius.xl)
+          .fill(DS.Color.card.swiftUI)
+          .stroke(DS.Color.border.swiftUI, lineWidth: 0.5)
+          .shadow(color: MedalDisc.metal(item.tier).0.opacity(0.45), radius: 40)
+      }
+    }
+    .environment(\.colorScheme, item.rank == nil ? scheme : .dark)
     .overlay(alignment: .topTrailing) {
       Button(action: dismiss) {
         Image(systemName: "xmark")

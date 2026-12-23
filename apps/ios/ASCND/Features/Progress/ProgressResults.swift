@@ -217,7 +217,7 @@ struct ProgressResultsList: View {
     let loud = Set(rows.filter { $0.level == .attention }.prefix(2).map(\.group))
     VStack(spacing: 0) {
       ForEach(Array(rows.enumerated()), id: \.element.group) { i, r in
-        if i > 0 { Divider().padding(.leading, 30).opacity(0.6) }
+        if i > 0 { Divider().padding(.leading, DS.Spacing.md).opacity(0.6) }
         ProgressResultCard(result: r, loud: loud.contains(r.group)) { open(r) }
       }
     }
@@ -228,7 +228,7 @@ struct ProgressResultsList: View {
   }
 }
 
-/// Một hàng kết quả (Kiệt 11/12): vạch màu nhóm, tên, lý do cụ thể ("Thiếu 46 g đạm mỗi ngày"),
+/// Một hàng kết quả (Kiệt 11/12; vạch màu dọc bỏ 23/12 vì trùng thanh bên dưới): tên, lý do cụ thể ("Thiếu 46 g đạm mỗi ngày"),
 /// thanh mảnh tỉ lệ đạt mục tiêu, số kèm mục tiêu. Câu "nên làm gì" ở chi tiết.
 struct ProgressResultCard: View {
   let result: ProgressStatus.Result
@@ -245,8 +245,6 @@ struct ProgressResultCard: View {
     let fraction = ProgressStyle.ringFraction(result)
     Button(action: open) {
       HStack(spacing: 12) {
-        Capsule().fill(tint).frame(width: 5).padding(.vertical, 12)
-          .accessibilityHidden(true)
         VStack(alignment: .leading, spacing: 5) {
           // Số đứng cùng dòng với tên, câu nhận xét có cả chiều ngang bên dưới: câu dài (tiếng Tây Ban Nha,
           // iPhone nhỏ) không còn đẩy số xuống dưới và làm tên nhỏ lại, khác các hàng cạnh (22/12).
@@ -273,8 +271,7 @@ struct ProgressResultCard: View {
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
           .accessibilityHidden(true)
       }
-      .padding(.leading, 12)
-      .padding(.trailing, DS.Spacing.md)
+      .padding(.horizontal, DS.Spacing.md)
       .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
       .contentShape(Rectangle())
     }

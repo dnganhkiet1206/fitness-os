@@ -112,7 +112,7 @@ public enum DayTileOrder {
 
   /// A tile that is logged AND not behind its pace. Đã ghi và không tụt sau nhịp của mục tiêu.
   public static func settled(_ item: DayCheckIn.Item, _ c: Context) -> Bool {
-    // nước đã ghi mà chưa đủ (`.partial`) vẫn xét theo nhịp, như trước 22/12
+    // đã ghi mà chưa đủ mục tiêu (`.partial`) vẫn xét theo nhịp trong ngày
     guard [.done, .partial].contains(c.states[item] ?? .todo) else { return false }
     switch item {
     case .water:
