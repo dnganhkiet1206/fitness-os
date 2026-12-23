@@ -144,8 +144,8 @@ struct SupplementsView: View {
       // (thiết kế lại 13/10, chủ dự án duyệt mock).
       List {
         if items.isEmpty {
-          DSEmptyState(
-            systemImage: "pills",
+          KoaEmptyCard(
+            symbol: "pills",
             title: String(localized: "supplements.empty.title"),
             message: String(localized: "supplements.empty.hint"),
             actionTitle: String(localized: "supplements.add.title")

@@ -75,10 +75,13 @@ public struct WorkoutHistoryView: View {
       }
     } else if book.entries.isEmpty {
       // Rỗng thì chỉ đường ghi buổi (`sessions.tsx:146`, `nLogWorkoutBtn`).
-      DSEmptyState(
-        systemImage: "dumbbell", title: String(localized: "history.empty.title"),
-        actionTitle: flow == nil ? nil : String(localized: "manualLog.open"),
-        action: flow == nil ? nil : { showsManualLog = true })
+      ScrollView {
+        KoaEmptyCard(
+          symbol: "dumbbell", title: String(localized: "history.empty.title"),
+          actionTitle: flow == nil ? nil : String(localized: "manualLog.open"),
+          action: flow == nil ? nil : { showsManualLog = true })
+          .padding(DS.Spacing.md)
+      }
         .sheet(isPresented: $showsManualLog) {
           if let flow { ManualLogView(flow: flow) }
         }

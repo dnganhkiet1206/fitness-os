@@ -77,8 +77,8 @@ struct BiometricsView: View {
       // chữ (không bị đẩy xuống đáy), và kéo để làm mới vẫn chạy.
       ScrollView {
         VStack(spacing: DS.Spacing.md) {
-          DSEmptyState(
-            systemImage: "waveform.path.ecg", title: String(localized: "bio.empty.title"),
+          KoaEmptyCard(
+            symbol: "waveform.path.ecg", mood: .curious, title: String(localized: "bio.empty.title"),
             message: String(localized: "bio.empty.message"))
           BodyLogButton(title: String(localized: "bio.manual")) { logging = true }
         }

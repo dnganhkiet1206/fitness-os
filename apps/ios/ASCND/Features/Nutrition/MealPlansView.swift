@@ -57,8 +57,8 @@ struct MealPlansView: View {
     case .failed:
       DSErrorView(message: String(localized: "async.loadFailed")) { Task { await book.load() } }
     case .ready(let plans) where plans.isEmpty:
-      DSEmptyState(
-        systemImage: "fork.knife", title: String(localized: "plans.empty"),
+      KoaEmptyCard(
+        symbol: "fork.knife", title: String(localized: "plans.empty"),
         message: String(localized: "plans.what"), actionTitle: String(localized: "plans.create")
       ) { creating = true }
     case .ready(let plans):

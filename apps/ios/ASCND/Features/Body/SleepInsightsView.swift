@@ -57,8 +57,8 @@ struct SleepInsightsView: View {
           } else if !nights.isEmpty {
             log(nights)
           } else {
-            DSEmptyState(
-              systemImage: "moon.zzz", title: String(localized: "sleep.empty.title"),
+            KoaEmptyCard(
+              symbol: "moon.zzz", mood: .sleepy, title: String(localized: "sleep.empty.title"),
               message: String(localized: "sleep.empty.message"))
             BodyLogButton(title: String(localized: "today.do.sleep")) { logging = Logging(night: nil) }
           }

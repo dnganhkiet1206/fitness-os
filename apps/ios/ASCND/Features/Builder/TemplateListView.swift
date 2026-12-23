@@ -77,10 +77,10 @@ struct TemplateListView: View {
       DSEmptyState(systemImage: "magnifyingglass", title: String(localized: "wb.list.noMatch \(query)"))
         .modifier(SearchWhenMany(count: templates.count, search: $search))
     } else {
-      DSEmptyState(
-        systemImage: "dumbbell", title: String(localized: "wb.list.empty"),
-        actionTitle: flow.plan == nil ? nil : String(localized: "wb.createNew"),
-        action: flow.plan == nil ? nil : { showsBuilder = true })
+      // Nút "Tạo mới" đã đứng ở đáy trang: thẻ không lặp lại.
+      ScrollView {
+        KoaEmptyCard(symbol: "dumbbell", title: String(localized: "wb.list.empty")).padding(DS.Spacing.md)
+      }
     }
   }
 

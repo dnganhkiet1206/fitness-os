@@ -111,35 +111,3 @@ private struct KoaLineupTile: View {
     }
   }
 }
-
-/// Koa leaning on the top edge of the week card. The face follows the week; a week with nothing done yet looks calm,
-/// never disappointed.
-///
-/// Koa chống tay lên mép thẻ "Tuần của Koa" (22/12): đủ tuần thì ăn mừng, đã có buổi thì vui, chưa có thì tò mò chờ.
-struct KoaOnCard: View {
-  let state: KoaWeek.State
-  var size: CGFloat = 190
-
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-  private var look: (KoaEmotion.Emotion, KoaGesture) {
-    var done = state.done
-    #if DEBUG
-      // `-koaWeekDone 0|1|7`: xem ba nét mặt mà không cần đủ buổi.
-      let args = ProcessInfo.processInfo.arguments
-      if let i = args.firstIndex(of: "-koaWeekDone"), i + 1 < args.count, let n = Int(args[i + 1]) { done = n }
-    #endif
-    if state.target > 0, done >= state.target { return (.celebrate, .cheer) }
-    return done > 0 ? (.happy, .taDa) : (.idle, .curious)
-  }
-
-  var body: some View {
-    let (emotion, gesture) = look
-    MascotFigureView(emotion: emotion, wearsOwn: true, gesture: gesture, size: size, animated: !reduceMotion)
-      .frame(height: size * 0.82, alignment: .top)
-      .frame(maxWidth: .infinity)
-      // Cắt đúng mép thẻ (thẻ hơi trong, thân phía sau lộ thành vệt); phía trên chừa chỗ cho nhịp nảy.
-      .mask { Rectangle().padding(.top, -40) }
-      .accessibilityHidden(true)
-  }
-}

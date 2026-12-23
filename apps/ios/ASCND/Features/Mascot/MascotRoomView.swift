@@ -952,7 +952,7 @@ struct MascotRoomView: View {
       NavigationLink {
         RoomDetailPage(title: String(localized: "dp.week")) {
           VStack(spacing: 0) {
-            KoaOnCard(state: state)
+            KoaOnCard(week: state)
             weeklyCard
           }
         }

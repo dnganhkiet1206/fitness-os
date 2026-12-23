@@ -18896,19 +18896,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Use Camera or manual entry to start tracking"
+            "value": "Enter it by hand, or connect Apple Health to bring it in."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dùng Camera hoặc nhập thủ công để bắt đầu theo dõi"
+            "value": "Nhập tay, hoặc nối Apple Health để số tự về."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Usa la cámara o la entrada manual para empezar a registrar"
+            "value": "Introdúcelo a mano o conecta Apple Health para traerlo."
           }
         }
       }
@@ -24255,19 +24255,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No sleep data yet. Log your sleep to see the last 7 nights."
+            "value": "Log your sleep to see the last 7 nights."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chưa có dữ liệu giấc ngủ. Ghi giấc ngủ để thấy 7 đêm gần nhất."
+            "value": "Ghi giấc ngủ để thấy 7 đêm gần nhất."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aún no hay datos de sueño. Registra tu sueño para ver las últimas 7 noches."
+            "value": "Registra tu sueño para ver las últimas 7 noches."
           }
         }
       }

@@ -73,8 +73,8 @@ struct ProgressPhotosView: View {
         case .failed:
           DSErrorView(message: String(localized: "photos.loadfailed")) { Task { await book.load() } }
         case .ready where book.photos.isEmpty:
-          DSEmptyState(
-            systemImage: "camera", title: String(localized: "photos.empty"),
+          KoaEmptyCard(
+            symbol: "camera", title: String(localized: "photos.empty"),
             actionTitle: String(localized: "photos.add"), action: { adding = true })
         case .ready:
           if comparing {
