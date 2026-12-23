@@ -898,6 +898,7 @@ struct ShopView: View {
       }
     }
     .presentationDetents([.medium, .large])
+    .fullSheet()
     // Nền đặc màu trang (16/10, chủ dự án: thẻ trên bảng kính khó nhìn — như Ghi nhanh).
     .presentationBackground(DS.Color.background.swiftUI)
   }

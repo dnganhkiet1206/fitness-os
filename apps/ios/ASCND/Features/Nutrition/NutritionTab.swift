@@ -52,8 +52,11 @@ struct NutritionTab: View {
           header.performanceHeader()
           .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { titleHeight = $0 }
           Section {
-            VStack(spacing: DS.Spacing.md) {
+            // Màn rộng (iPad, iPhone Duo mở): số của hôm nay và ô ghi bên trái, các bữa bên phải (22/12).
+            PageColumns {
               todaySegment
+            } trailing: {
+              mealsSegment
               moreSection
             }
           } header: {
@@ -67,6 +70,7 @@ struct NutritionTab: View {
       // trước đây 13/10 chỉ Hôm nay có). Tab vẫn tự đọc lại mỗi lần hiện và sau
       // mỗi lần ghi.
       // Độ cuộn mà hàng nút bắt đầu ghim: lề trên + tiêu đề + khoảng cách.
+      .mainPage()
       .performanceScrollSync(pin: titleHeight > 0 ? DS.Spacing.md * 2 + titleHeight : 0)
       // Popup "Đã xoá · Hoàn tác" có đếm ngược (Kiệt 13/12) nổi trên thanh tab, không nằm giữa trang.
       .undoToastHost()
@@ -206,6 +210,10 @@ struct NutritionTab: View {
     // gì?" ở trên để ghi món mới; "Bữa ăn hôm nay" mỗi khung một chạm — theo kế hoạch, hay bữa quen
     // của khung ấy khi chưa có kế hoạch. Danh sách "Ghi nhanh bữa quen" riêng đã bỏ; "Ăn như hôm qua"
     // thành nút nhỏ cạnh tiêu đề.
+  }
+
+  /// Các bữa của hôm nay, rồi Nước.
+  @ViewBuilder private var mealsSegment: some View {
     if let meals {
       // Chữ lớn (AX): tiêu đề + nút "Ăn như hôm qua" xếp hai dòng — cùng hàng thì nút bị cắt "Ăn như hô…".
       let header = typeSize.isAccessibilitySize

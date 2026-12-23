@@ -81,6 +81,7 @@ struct LockedFeatureView: View {
         if let paywall { PaywallView(controller: paywall, legalLang: services?.preferences.lang, initial: feature.requiredTier) }
       }
     }
+    .fullSheet()
     .accessibilityIdentifier("locked.\(feature.rawValue)")
   }
 

@@ -85,6 +85,9 @@ struct ASCNDApp: App {
         window.tintColor = Self.ink
       }
     }
+    #if DEBUG
+      DebugCanvas.apply()
+    #endif
   }
 
   /// Màu mực (`DS.Color.foreground`), đổi theo sáng / tối.

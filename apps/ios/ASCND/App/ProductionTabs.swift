@@ -271,6 +271,7 @@ private struct MyProfileSheet: View {
           }
         }
     }
+    .fullSheet()
     .presentationDragIndicator(.visible)
   }
 }

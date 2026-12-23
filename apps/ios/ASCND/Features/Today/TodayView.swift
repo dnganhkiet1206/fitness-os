@@ -64,6 +64,7 @@ public struct TodayView: View {
           .padding(.horizontal, DS.Spacing.md)
           .padding(.bottom, DS.Spacing.lg)
         }
+        .mainPage()
         .scrollContentBackground(.hidden)
         .refreshable {
           refreshTick += 1

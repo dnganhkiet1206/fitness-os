@@ -20,6 +20,7 @@ struct AuthLinkSheet: View {
     NavigationStack {
       content
     }
+    .fullSheet()
     .interactiveDismissDisabled(isVerifying)
   }
 

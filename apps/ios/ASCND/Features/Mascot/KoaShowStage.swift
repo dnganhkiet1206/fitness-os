@@ -14,6 +14,13 @@ enum KoaShowStage {
   /// Koa đứng giữa ở 54 % chiều cao.
   static let koaY = 0.54
 
+  /// Bề ngang của Koa: 82 % màn, tối đa 340. Màn rộng và cao (iPad, iPhone Duo mở) thì tối đa 480 cho khỏi lọt thỏm;
+  /// màn thấp thì co theo chiều cao: ở iPhone SE và màn ngoài iPhone Duo, tai Koa từng chạm thẻ số, bàn chân chạm đồng
+  /// hồ. Trong các iPhone chỉ SE nhỏ đi (7 %), máy khác đủ cao nên không đổi.
+  static func figureWidth(in size: CGSize) -> CGFloat {
+    min(size.width * 0.82, size.width < 600 ? 340 : 480, size.height * 0.43)
+  }
+
   /// Tiêu đề hiện ra: tiêu đề cố định của kịch bản theo khoá dịch (KOA-T59), chữ thật của buổi giữ nguyên.
   static func title(_ cue: KoaPerformance.Cue) -> String? {
     guard let raw = cue.title else { return nil }
@@ -29,6 +36,8 @@ enum KoaShowStage {
   /// Nền tĩnh: quầng sáng sân khấu ở 46 % + vũng sáng trên sàn ở 79 %, KHÔNG theo máy / theo Koa.
   struct Backdrop: View {
     let size: CGSize
+    /// Vũng sáng rộng theo Koa, không theo màn: trên màn rộng nó từng loang hết sàn.
+    private var pool: CGFloat { min(size.width, max(440, KoaShowStage.figureWidth(in: size) / 0.82)) }
     var body: some View {
       ZStack {
         KoaShowStage.bg.ignoresSafeArea()
@@ -36,8 +45,8 @@ enum KoaShowStage {
                        endRadius: size.width * 0.85)
           .ignoresSafeArea()
         Ellipse().fill(RadialGradient(colors: [KoaShowStage.orange.opacity(0.22), .clear], center: .center, startRadius: 0,
-                                      endRadius: size.width * 0.38))
-          .frame(width: size.width * 0.8, height: size.width * 0.18)
+                                      endRadius: pool * 0.38))
+          .frame(width: pool * 0.8, height: pool * 0.18)
           .position(x: size.width / 2, y: size.height * 0.79)
       }
       .accessibilityHidden(true)
@@ -62,7 +71,7 @@ enum KoaShowStage {
 
     var body: some View {
       let f = frame
-      let fig = min(size.width * 0.82, 340.0)
+      let fig = KoaShowStage.figureWidth(in: size)
       let unit = fig / 240
       let air = (reduceMotion ? 0 : f.air) * unit
       let lift = min(1, f.air / 40)

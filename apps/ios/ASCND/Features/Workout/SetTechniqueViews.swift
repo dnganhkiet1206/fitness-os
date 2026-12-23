@@ -87,6 +87,7 @@ struct SetNoteSheet: View {
     }
     .keepsUnsaved(text != initial)
     .presentationDetents([.medium, .large])
+    .fullSheet()
     .presentationBackground(DS.Color.background.swiftUI)
   }
 }

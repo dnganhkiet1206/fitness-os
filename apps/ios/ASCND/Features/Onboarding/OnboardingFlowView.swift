@@ -86,6 +86,7 @@ struct OnboardingStepsView: View {
           screen(step)
             .padding(.horizontal, DS.Spacing.lg)
             .padding(.bottom, DS.Spacing.md)
+            .phoneColumn()
         }
         .scrollBounceBehavior(.basedOnSize)
         .id(step)
@@ -143,6 +144,7 @@ struct OnboardingStepsView: View {
     }
     .frame(height: 44)
     .padding(.horizontal, DS.Spacing.lg)
+    .phoneColumn()
   }
 
   /// Ba chặng: mục tiêu · lịch · về bạn. Bước Apple Health thuộc chặng "về bạn" (dữ liệu của bạn): trước
@@ -167,6 +169,7 @@ struct OnboardingStepsView: View {
     .padding(.horizontal, DS.Spacing.lg)
     .padding(.top, DS.Spacing.xs)
     .padding(.bottom, DS.Spacing.md)
+    .phoneColumn()
     .accessibilityElement()
     .accessibilityLabel(Text(String(localized: "onb2.chapter \(n) \(3)")))
   }
@@ -239,6 +242,7 @@ struct OnboardingStepsView: View {
     }
     .padding(.horizontal, DS.Spacing.lg)
     .padding(.bottom, DS.Spacing.md)
+    .phoneColumn()
   }
 
   private var ctaTitle: String {
@@ -1231,6 +1235,7 @@ private struct DobSheet: View {
         }
     }
     .presentationDetents([.medium])
+    .halfSheet()
     .presentationBackground(AuthHero.sheet)
     .environment(\.colorScheme, .dark)
   }
@@ -1259,6 +1264,7 @@ private struct RulerSheet: View {
         }
     }
     .presentationDetents([.medium])
+    .halfSheet()
     .presentationBackground(AuthHero.sheet)
     .environment(\.colorScheme, .dark)
   }

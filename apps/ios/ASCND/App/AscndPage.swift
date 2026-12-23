@@ -9,8 +9,12 @@ extension View {
   ///
   /// Màn đẩy vào một `NavigationStack` không thừa hưởng nền của màn gốc
   /// (`containerBackground` cũng không), nên mỗi màn tự gọi.
-  func ascndPage() -> some View {
+  ///
+  /// Màn rộng (iPad, iPhone Duo mở): nội dung thành một cột ở giữa, nền vẫn phủ hết (`readableColumn`, 22/12).
+  /// `column: false` cho màn tự xếp bề ngang (trang gốc của tab dùng `mainPage()`, trang nhiều cột).
+  func ascndPage(column: Bool = true) -> some View {
     scrollContentBackground(.hidden)
+      .readableColumn(column)
       .background { WarmPaper() }
       .ascndBarGlass()
   }

@@ -38,6 +38,8 @@ struct MediumSheet: ViewModifier {
     }
     .scrollBounceBehavior(.basedOnSize)
     .presentationDetents([current], selection: $selected)
+    // iPad, iPhone Duo mở: tấm phủ đứng giữa màn và bỏ qua detent, nên phải nói riêng là cao vừa nội dung (22/12).
+    .shortSheet()
     .onChange(of: typeSize) { selected = current }
   }
 

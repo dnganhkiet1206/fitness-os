@@ -168,6 +168,12 @@ struct RootTabView: View {
       .flatMap(\.windows).first(where: \.isKeyWindow)?.rootViewController?.presentedViewController
   }
 
+  /// On an iPad the system draws the tabs as a bar of names at the top of the screen (iPadOS 18 and later), so there an
+  /// icon-only label would be an empty button. The iPhone keeps icons only.
+  ///
+  /// iPad: hệ thống vẽ thanh tab ở TRÊN màn, chỉ hiện tên; để mỗi hình thì nút trống trơn. iPhone vẫn chỉ hình.
+  private static let namesTabs = UIDevice.current.userInterfaceIdiom == .pad
+
   /// Nhãn một tab — chỉ icon, không chữ (Kiệt 10/12: "chỉ cần icon, về trong trang có sẵn rồi");
   /// tên tab vẫn đọc cho VoiceOver / UI test. Tab đang chọn: icon mẫu, hệ thống tô màu mực.
   /// Tab khác: icon đã tô sẵn mực mờ và vẽ "nguyên bản" — thanh Liquid Glass iOS 26 bỏ qua màu
@@ -177,7 +183,15 @@ struct RootTabView: View {
   /// thanh tab, tab vừa rời giữ icon mẫu và sáng như đang chọn. `TabBarIcons` đặt lại hai ảnh của mỗi mục
   /// (`image` mờ, `selectedImage` mẫu) sau mỗi lần đổi tab, để UIKit tự đổi. Nhãn vẫn theo tab đang chọn vì
   /// SwiftUI ghi đè ảnh của mục mỗi lần dựng lại; hai lớp cùng đúng thì bên nào ghi sau cũng đúng.
-  private func tabLabel(_ key: String.LocalizationValue, symbol: String, tab: AppTab) -> some View {
+  @ViewBuilder private func tabLabel(_ key: String.LocalizationValue, symbol: String, tab: AppTab) -> some View {
+    if Self.namesTabs {
+      tabContent(key, symbol: symbol, tab: tab).labelStyle(.titleAndIcon)
+    } else {
+      tabContent(key, symbol: symbol, tab: tab).labelStyle(.iconOnly)
+    }
+  }
+
+  private func tabContent(_ key: String.LocalizationValue, symbol: String, tab: AppTab) -> some View {
     Label {
       Text(String(localized: key))
     } icon: {
@@ -187,7 +201,6 @@ struct RootTabView: View {
         Image(uiImage: TabBarIcons.dimmed(symbol))
       }
     }
-    .labelStyle(.iconOnly)
   }
 
   /// Buổi theo lịch hôm nay: sang Tập luyện, mở buổi nếu hôm nay có (không có thì

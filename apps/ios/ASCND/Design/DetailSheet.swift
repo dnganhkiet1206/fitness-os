@@ -53,6 +53,7 @@ struct DetailSheet<Icon: View, Tag: View, Content: View>: View {
       if !actions.isEmpty { actionBar }
     }
     .presentationDetents([.medium, .large])
+    .fullSheet()
     .presentationDragIndicator(.visible)
     .presentationBackground(DS.Color.background.swiftUI)
   }

@@ -110,6 +110,7 @@ struct LogSleepView: View {
     .background(DS.Color.background.swiftUI)
     .overlay(alignment: .top) { hero.ignoresSafeArea(edges: .top) }
     .safeAreaInset(edge: .bottom) { saveBar }
+    .fullSheet()
     .accessibilityIdentifier("sleepLog.screen")
     .alert(
       String(localized: "sleepLog.override.title"),

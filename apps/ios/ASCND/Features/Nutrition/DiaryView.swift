@@ -342,6 +342,7 @@ struct DayMealsSection: View {
           }
         }
       }
+      .fullSheet()
     }
     // Bữa vừa lưu đi qua hàng đợi: hàng đợi vơi đi thì đọc lại ngày.
     .onChange(of: services.sync.pendingCount) { old, new in

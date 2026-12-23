@@ -89,6 +89,7 @@ struct ScanBarcodeView: View {
     .sheet(item: $pending) { pending in
       confirmSheet(pending)
         .presentationDetents([.medium])
+        .halfSheet()
         .presentationBackground(DS.Color.background.swiftUI)
     }
     // `.success` chỉ khi tìm thấy món thật (không có sự kiện đặt tên cho

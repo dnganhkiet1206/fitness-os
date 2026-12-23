@@ -74,6 +74,7 @@ struct LegalSheet: View {
           }
         }
     }
+    .fullSheet()
   }
 }
 

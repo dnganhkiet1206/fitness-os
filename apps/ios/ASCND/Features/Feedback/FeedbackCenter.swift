@@ -74,6 +74,7 @@ final class FeedbackCenter {
       sheetController.preferredCornerRadius = 32
       fit.sheet = sheetController
     }
+    fit.host = host
     form = host
     top.present(host, animated: true)
   }
@@ -169,11 +170,14 @@ extension UIWindow {
 final class FeedbackSheetFit {
   private(set) var height: CGFloat = 0
   weak var sheet: UISheetPresentationController?
+  /// Màn rộng (iPad, iPhone Duo mở) bỏ qua detent và hỏi cỡ của chính tấm (22/12).
+  weak var host: UIViewController?
 
   func update(_ value: CGFloat) {
     guard value != height else { return }
     let first = height == 0
     height = value
+    host?.preferredContentSize = CGSize(width: SheetSize.short, height: value)
     guard let sheet else { return }
     if first {
       sheet.invalidateDetents()

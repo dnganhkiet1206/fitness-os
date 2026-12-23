@@ -179,6 +179,8 @@ struct KoaRestScreen: View {
         // sân khấu và chỗ đứng của Koa ĐÚNG như cảnh xong buổi (`KoaReactionView`, Kiệt 07/11: "sân khấu và vị trí
         // đứng của koa phải khớp với story xong buổi tập"): quầng cam ở 46 %, vũng sáng sàn ở 79 %, Koa 82 % bề ngang
         // (tối đa 340) đứng giữa ở 54 %. Chữ + thẻ ở trên, đồng hồ + nút gọn ở dải dưới chân.
+        // Màn rộng (iPad, iPhone Duo mở): hàng nút trên cùng để trống ở giữa, nên chữ lên ngang hàng cho đỡ đè mũ Koa.
+        let wide = geo.size.width >= 600
         ZStack {
           KoaShowStage.Backdrop(size: geo.size)
           KoaShowStage.Effects(
@@ -190,9 +192,11 @@ struct KoaRestScreen: View {
             // để thẻ số bên dưới không bị đẩy xuống mũ Koa.
             topBar.offset(y: geo.safeAreaInsets.top < 8 ? 10 : 0)
             title(cues: cues, b: b)
-            cardsRow(b: b, elapsed: elapsed)
+              .padding(.top, wide ? -52 : 0)
+              .padding(.horizontal, wide ? 64 : 0)
+            cardsRow(b: b, elapsed: elapsed).phoneColumn()
             Spacer(minLength: 0)
-            panel(left: left, now: now, b: b)
+            panel(left: left, now: now, b: b).phoneColumn()
           }
           .dynamicTypeSize(...Self.maxType)
           .padding(.horizontal, DS.Spacing.lg)

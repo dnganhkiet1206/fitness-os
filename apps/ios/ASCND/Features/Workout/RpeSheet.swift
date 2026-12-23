@@ -82,6 +82,7 @@ struct RpeSheet: View {
         }
       }
     }
+    .fullSheet()
     .alert(
       String(localized: "ws.edit.error.title"),
       isPresented: Binding(get: { errorText != nil }, set: { if !$0 { errorText = nil } })

@@ -1161,6 +1161,7 @@ struct LogMealView: View {
     // Màu bữa như nút "+" của món; nền đặc — màn ghi bữa không lộ qua tấm.
     .tint(DS.Color.metricOrangeGraphic.swiftUI)
     .presentationDetents([.medium, .large])
+    .fullSheet()
     .presentationBackground(DS.Color.background.swiftUI)
   }
 
