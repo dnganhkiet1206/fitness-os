@@ -879,16 +879,16 @@ struct LogMealView: View {
     return Button(action: add) {
       HStack(spacing: DS.Spacing.sm) {
         VStack(alignment: .leading, spacing: 3) {
-          HStack(spacing: 4) {
-            Text(verbatim: food.name).font(DS.TextStyle.body.weight(.medium)).lineLimit(2)
-            // sau tên: đứng trước thì tên món yêu thích lệch khỏi hàng (23/12)
-            if favorite {
-              Image(systemName: "star.fill")
-                .font(.caption)
-                .foregroundStyle(DS.Color.metricOrange.swiftUI)
-                .accessibilityLabel(Text(String(localized: "logMeal.a11y.favorite")))
-            }
-          }
+          // sao nằm trong dòng chữ, sau tên: đứng trước thì tên lệch khỏi hàng, đứng riêng thì chữ rất lớn bị cắt (23/12)
+          (Text(verbatim: food.name)
+            + (favorite
+              ? Text(verbatim: "\u{00A0}") + Text(Image(systemName: "star.fill")).font(.caption)
+                .foregroundStyle(DS.Color.metricOrange.swiftUI) : Text(verbatim: "")))
+            .font(DS.TextStyle.body.weight(.medium))
+            .lineLimit(typeSize.isAccessibilitySize ? 3 : 2)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityLabel(
+              Text(verbatim: favorite ? "\(food.name), \(String(localized: "logMeal.a11y.favorite"))" : food.name))
           Text(verbatim: Self.rowDetail(food))
             .font(DS.TextStyle.caption.monospacedDigit())
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
