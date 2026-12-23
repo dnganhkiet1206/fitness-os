@@ -15,6 +15,7 @@ struct BodySection: View {
   var onChanged: () async -> Void = {}
 
   @Environment(AppServices.self) private var services
+  @Environment(WorkoutFlow.self) private var flow: WorkoutFlow?
   @State private var measure: MeasurementsBook?
   @State private var photos: ProgressPhotosBook?
   @State private var goals: SmartGoalsBook?
@@ -40,6 +41,13 @@ struct BodySection: View {
           NavigationLink { ProgressPhotosView(book: photos) } label: {
             WorkoutsHomeView.toolRow(
               "photo.on.rectangle", String(localized: "assistant.tool.photos"), sub: nil, tint: Self.tint)
+          }
+          .buttonStyle(.plain)
+        }
+        if let insights = flow?.insights {
+          RowDivider(58)
+          NavigationLink { GymStrengthView(insights: insights, today: today) } label: {
+            WorkoutsHomeView.toolRow("dumbbell.fill", String(localized: "strength.title"), sub: nil, tint: Self.tint)
           }
           .buttonStyle(.plain)
         }

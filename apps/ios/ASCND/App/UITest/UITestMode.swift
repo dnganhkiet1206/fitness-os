@@ -61,6 +61,13 @@
       return FileManager.default.fileExists(atPath: dir.appendingPathComponent("uitest-ai-offline").path)
     }
 
+    /// `-uiTestStrength`: 12 tuần tập với tạ nặng dần (`UITestSeed`).
+    static var strength: Bool {
+      ProcessInfo.processInfo.arguments.contains {
+        $0.trimmingCharacters(in: CharacterSet(charactersIn: "-")) == "uiTestStrength"
+      }
+    }
+
     /// `-uiTestTierUp`: tài khoản giả sát mốc bậc (100 Gains), một buổi nữa là lên Gym Rat II (`UITestSeed`).
     static var tierUp: Bool {
       ProcessInfo.processInfo.arguments.contains {

@@ -92951,6 +92951,236 @@
           }
         }
       }
+    },
+    "strength.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strength"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sức mạnh"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fuerza"
+          }
+        }
+      }
+    },
+    "strength.same": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steady"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giữ mức"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estable"
+          }
+        }
+      }
+    },
+    "strength.change": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Average of your lifts, compared with your first session in the last 90 days"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trung bình các bài, so với buổi đầu trong 90 ngày qua"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Media de tus ejercicios frente a tu primera sesión de los últimos 90 días"
+          }
+        }
+      }
+    },
+    "strength.soon": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Too early to see a change"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa đủ để nói tăng hay giảm"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún es pronto para ver un cambio"
+          }
+        }
+      }
+    },
+    "strength.soon.hint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It takes two sessions of the same lift, at least two weeks apart."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cần hai buổi của cùng một bài, cách nhau ít nhất hai tuần."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hacen falta dos sesiones del mismo ejercicio, con al menos dos semanas entre ellas."
+          }
+        }
+      }
+    },
+    "strength.bodyweight %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@× your body weight"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gấp %@ lần cân nặng"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ veces tu peso"
+          }
+        }
+      }
+    },
+    "strength.note": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your estimated one-rep max, from the sets you logged (up to 10 reps) in the last 30 days. It only compares you with yourself."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mức nâng tối đa ước tính từ các set bạn đã ghi, tối đa 10 reps, trong 30 ngày gần nhất. Chỉ so bạn với chính bạn."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu máximo estimado a una repetición, a partir de las series que registraste (hasta 10 repeticiones) en los últimos 30 días. Solo te compara contigo."
+          }
+        }
+      }
+    },
+    "strength.compare.note": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estimated one-rep max, from the sets you logged in the 30 days before each photo."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mức nâng tối đa ước tính từ các set bạn ghi trong 30 ngày trước mỗi ảnh."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Máximo estimado a una repetición, a partir de las series registradas en los 30 días previos a cada foto."
+          }
+        }
+      }
+    },
+    "strength.empty": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No lifts to measure yet"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa có bài nào để tính"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no hay ejercicios que medir"
+          }
+        }
+      }
+    },
+    "strength.empty.hint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log a session with weight and reps and your strength shows up here."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ghi một buổi tạ có số kg và số reps, sức mạnh của bạn sẽ hiện ở đây."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Registra una sesión con peso y repeticiones y tu fuerza aparecerá aquí."
+          }
+        }
+      }
     }
   }
 }

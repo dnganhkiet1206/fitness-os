@@ -122,7 +122,9 @@
       // `-uiTestTierUp`: thêm ba buổi cũ hơn (15, 17, 19 ngày trước). Lịch giả có buổi cả bảy ngày nên
       // mỗi buổi đúng +10 Gains: 7 buổi = 70, thêm 3 = 100, buổi hôm nay chạm mốc 110 (Gym Rat II) —
       // để xem thẻ lên bậc ở màn tổng kết mà không phải tập bốn buổi.
-      let extra: [Int] = tierUp ? [15, 17, 19] : []
+      // `-uiTestStrength`: buổi tập suốt 12 tuần, tạ nặng dần, để xem trang Sức mạnh và tấm so sánh ảnh.
+      let strength = UITestMode.strength
+      let extra: [Int] = strength ? Array(stride(from: 15, through: 85, by: 2)) : tierUp ? [15, 17, 19] : []
       // `-uiTestLongBreak`: buổi tập lùi 30 ngày (nhật ký ăn / ngủ giữ nguyên): lần cuối tập ~31 ngày trước.
       let breakDays = UITestMode.longBreak ? 30 : 0
       for back in Array(1...13) + extra {
@@ -132,10 +134,13 @@
           let template = back % 4 == 1 ? (templateB, bName, b) : (templateA, "Full Body A", a)
           var sets: [JSONValue] = []
           for case JSONValue.object(let ex) in template.2 {
+            // Mỗi tuần thêm một chút, làm tròn theo bánh tạ 2,5 kg.
+            let full = ex["weight"]?.doubleValue ?? 0
+            let kg = strength ? ((full * (1 - Double(back) * 0.003)) / 2.5).rounded() * 2.5 : full
             for s in 1...2 {
               sets.append(json([
                 "exerciseId": ex["exerciseId"]!, "exerciseName": ex["exerciseName"]!,
-                "setIndex": sets.count + 1, "weight": ex["weight"]!, "reps": ex["reps"]!, "rpe": 8,
+                "setIndex": sets.count + 1, "weight": JSONValue.number(kg), "reps": ex["reps"]!, "rpe": 8,
               ] as Row))
               _ = s
             }

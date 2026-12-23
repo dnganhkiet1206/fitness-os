@@ -25,6 +25,8 @@ struct ProgressPhotosView: View {
 
   @Environment(\.weightUnit) private var unit
   @Environment(ProfileBook.self) private var profile: ProfileBook?
+  /// Sức mạnh cạnh ảnh (23/12): cùng bản phân tích bài tập của phiên.
+  @Environment(WorkoutFlow.self) private var flow: WorkoutFlow?
   /// Vòng eo trên tấm so sánh theo `units_height`, như màn Số đo.
   private var lengthUnit: MeasurementLog.LengthUnit {
     .init(profile: profile?.profile?.unitsHeight)
@@ -85,6 +87,7 @@ struct ProgressPhotosView: View {
           }
           // Đang chọn hai ảnh thì biểu đồ tránh chỗ: trên iPhone nhỏ nó đẩy hết ảnh xuống dưới màn (23/12).
           if let trend = checks?.trend, !comparing { trendCard(trend) }
+          if let insights = flow?.insights, !comparing { GymStrengthRow(insights: insights, today: book.today) }
           CollectionGrid {
             ForEach(book.photos) { cell($0) }
           }
@@ -127,6 +130,7 @@ struct ProgressPhotosView: View {
       }
     }
     .loadTask { if case .loading = book.phase { await book.load() } }
+    .loadTask { if let insights = flow?.insights, !insights.loaded { await insights.load() } }
     .loadTask {
       if checks == nil { checks = services?.makeBodyChecks(userId: book.userId) }
       await checks?.load()
@@ -139,7 +143,7 @@ struct ProgressPhotosView: View {
         Task { report(await book.upload(jpeg: jpeg, pose: pose, date: date)) }
       }
     }
-    .sheet(item: $pair) { CompareSheet(book: book, pair: $0, checks: checks, unit: unit, lengthUnit: lengthUnit) }
+    .sheet(item: $pair) { CompareSheet(book: book, pair: $0, checks: checks, insights: flow?.insights, unit: unit, lengthUnit: lengthUnit) }
     .sheet(item: $detail) { p in
       PhotoDetailSheet(
         book: book, photo: p, pose: poseName(p.pose), checks: checks,
@@ -654,11 +658,14 @@ private struct CompareSheet: View {
   let book: ProgressPhotosBook
   let pair: ProgressPhotosView.Pair
   let checks: BodyChecksBook?
+  let insights: InsightBook?
   let unit: WeightUnit
   let lengthUnit: MeasurementLog.LengthUnit
 
   @Environment(\.dismiss) private var dismiss
   @State private var result: ProgressPhotos.Comparison?
+  /// Sức mạnh lúc chụp từng ảnh (23/12): các bài có số ở cả hai ảnh đứng trước.
+  @State private var strength: [GymStrength.Pair] = []
 
   var body: some View {
     NavigationStack {
@@ -668,14 +675,16 @@ private struct CompareSheet: View {
             column(pair.before)
             column(pair.after)
           }
-          if !rows.isEmpty {
-            VStack(spacing: 0) {
-              ForEach(Array(rows.enumerated()), id: \.element.id) { i, r in
-                if i > 0 { RowDivider() }
-                row(r)
-              }
+          if !rows.isEmpty { table(rows) }
+          if !strength.isEmpty {
+            VStack(alignment: .leading, spacing: DS.Spacing.sm) {
+              Text("strength.title").groupTitle()
+              table(strengthRows)
+              Text("strength.compare.note")
+                .font(DS.TextStyle.caption)
+                .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+                .padding(.horizontal, DS.Spacing.sm)
             }
-            .dsCard()
           }
         }
         .padding(DS.Spacing.md)
@@ -687,6 +696,7 @@ private struct CompareSheet: View {
         ToolbarItem(placement: .cancellationAction) { Button("photos.close") { dismiss() } }
       }
       .loadTask { result = await book.comparison(pair.before, pair.after) }
+      .loadTask { await readStrength() }
     }
     .fittedPageSheet()
   }
@@ -705,6 +715,34 @@ private struct CompareSheet: View {
       }
     }
     .frame(maxWidth: .infinity)
+  }
+
+  private func readStrength() async {
+    guard let insights, let before = pair.before.date, let after = pair.after.date,
+      let all = await insights.performances(since: before.adding(days: -GymStrength.freshDays))
+    else { return }
+    strength = GymStrength.pairs(all, before: before, after: after)
+  }
+
+  private var strengthRows: [Row] {
+    strength.map { p in
+      func shown(_ kg: Double) -> Double { unit.convert(kg).rounded() }
+      var change: String?
+      if let a = p.before, let b = p.after { change = WeightTrendCard.signed(shown(b) - shown(a)) + " " + unit.label }
+      return Row(
+        id: p.key, label: p.name, before: p.before.map { GymStrengthText.weight($0, unit) },
+        after: p.after.map { GymStrengthText.weight($0, unit) }, change: change)
+    }
+  }
+
+  private func table(_ rows: [Row]) -> some View {
+    VStack(spacing: 0) {
+      ForEach(Array(rows.enumerated()), id: \.element.id) { i, r in
+        if i > 0 { RowDivider() }
+        row(r)
+      }
+    }
+    .dsCard()
   }
 
   private struct Row: Identifiable {
