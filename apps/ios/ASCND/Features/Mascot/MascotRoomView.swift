@@ -285,8 +285,9 @@ struct MascotRoomView: View {
         // mở bảng: cả phòng dời lên, Koa vẫn đứng đủ người trên bục ở phần màn còn thấy. Màn rộng thì bảng nằm giữa màn,
         // không che đáy nên phòng đứng yên.
         .background(alignment: .bottom) { Color(hex: RoomLook.live(lens.options).floor).frame(height: height * 0.5).offset(y: height * 0.35) }
-        .offset(y: panel && frame.side == 0 ? -height * 0.33 : 0)
+        .offset(y: panel && frame.side == 0 ? -height * 0.33 : lifted && height < 750 ? -52 : 0)
         .animation(DSMotion.animation(DSMotion.modal, reduceMotion: reduceMotion), value: panel)
+        .animation(DSMotion.animation(DSMotion.modal, reduceMotion: reduceMotion), value: lifted)
         // phòng sáng tối theo giờ trên máy, bảng nhiệm vụ vẫn theo giao diện của app
         .environment(\.colorScheme, daytime ? .light : .dark)
         .ignoresSafeArea()
@@ -348,6 +349,12 @@ struct MascotRoomView: View {
       queuedRepair = nil
       repair = queued.restarted()
     }
+  }
+
+  /// Có lời báo nằm trên thanh dưới (hỏng đồ, bụi, đủ xu). Máy thấp thì lời báo đè lên chân Koa, nên phòng nhích lên một
+  /// hàng. Lời báo thoáng qua (`notice`) không tính: phòng nhích lên rồi xuống trong vài giây sẽ rối mắt.
+  private var lifted: Bool {
+    repair == nil && (brokenNow != nil || (dust?.level ?? 0) > 0 || savingGoal?.reached == true)
   }
 
   /// Thanh dưới phòng: lời Koa nhờ (nếu có), nhiệm vụ, bốn lối tắt.
