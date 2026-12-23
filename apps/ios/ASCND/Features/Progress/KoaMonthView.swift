@@ -183,7 +183,7 @@ struct KoaMonthView: View {
   @Environment(\.colorScheme) private var scheme
   @State private var shareImage: Image?
 
-  static let tint = DS.Color.readinessYellow.swiftUI
+  static let tint = DS.Color.metricRose.swiftUI
 
   var body: some View {
     let r = KoaMonthRecap.recap(key, days: history.days, week: history.week, logKinds: history.logKinds, today: today)

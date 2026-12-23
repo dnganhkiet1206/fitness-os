@@ -166,7 +166,7 @@ def weekDone():
 
 
 def journey():
-    return [path('M0 126 C24 92 52 96 74 78 C96 58 122 62 180 34 V126Z', '#2f8f63'), path('M0 126 C30 106 66 112 98 96 C130 80 150 84 180 66 V126Z', '#43b57a'),
+    return [path('M0 126 C24 92 50 98 72 80 C94 60 112 42 138 42 C162 42 172 88 180 126Z', '#2f8f63'), path('M0 126 C30 106 66 112 98 98 C120 88 132 82 148 83 C166 84 175 106 180 126Z', '#43b57a'),
             path('M34 126 C60 118 58 110 92 107 C124 104 120 92 148 86', 'none', stroke=CREAM, stroke_width=7, stroke_linecap='round', stroke_dasharray='1 13'),
             line('M150 84 V22', WOOD2, 5), path('M152 22 H180 L172 33 L180 44 H152Z', RED), circ(150, 20, 4, GOLD),
             line('M44 124 V78', WOOD2, 6), path('M22 66 H62 L72 74.500 L62 83 H22Z', WOOD), path('M66 88 H30 L22 95 L30 102 H66Z', '#d18e5d'), lite(27, 69, 28, 2.600, 1.300, '.35')]

@@ -466,7 +466,8 @@ struct TodayWeekStrip: View {
   /// Ký hiệu một ngày — dùng chung cho dải và cho chú thích ở thẻ Tuần của Koa.
   @ViewBuilder static func marker(trained: Bool, planned: Bool) -> some View {
     if trained {
-      Circle().fill(DS.Color.readinessGreen.swiftUI).frame(width: 8, height: 8)
+      // Ngày đã tập: hồng của Tập luyện ở mọi nơi (23/12: chỗ xanh lá, chỗ vàng, chỗ hồng).
+      Circle().fill(DS.Color.metricRose.swiftUI).frame(width: 8, height: 8)
     } else if planned {
       Circle().stroke(DS.Color.foreground.swiftUI, lineWidth: 1.5).frame(width: 8, height: 8)
     } else {

@@ -122,7 +122,7 @@ struct KoaRhythmCard: View {
     .accessibilityElement(children: projection == nil ? .combine : .contain)
   }
 
-  private static let trained = DS.Color.readinessYellow.swiftUI
+  private static let trained = DS.Color.metricRose.swiftUI
   private static let rest = Color(red: 0.36, green: 0.52, blue: 0.68)
   private static let paused = DS.Color.mutedForeground.swiftUI
 
