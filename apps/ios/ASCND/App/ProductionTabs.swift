@@ -272,7 +272,6 @@ private struct MyProfileSheet: View {
         }
     }
     .fullSheet()
-    .presentationDragIndicator(.visible)
   }
 }
 
@@ -333,7 +332,6 @@ struct SettingsSheet: View {
       healthPause: HealthPause(
         isPaused: { services.health.paused }, setPaused: { services.health.setPaused($0) })
     )
-    .presentationDragIndicator(.visible)
   }
 
   /// Đóng mọi bảng đang mở (Hồ sơ → Cài đặt chồng nhau) rồi đăng xuất — để màn

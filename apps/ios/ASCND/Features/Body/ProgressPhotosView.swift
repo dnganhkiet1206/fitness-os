@@ -727,7 +727,6 @@ private struct PhotoDetailSheet: View {
         }
       }
     }
-    .presentationDragIndicator(.visible)
   }
 
   @ViewBuilder private var estimate: some View {

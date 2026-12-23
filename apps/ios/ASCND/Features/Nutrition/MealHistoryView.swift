@@ -134,19 +134,10 @@ struct MealHistoryView: View {
   }
 
   private func weekSection(_ w: Week) -> some View {
-    VStack(alignment: .leading, spacing: DS.Spacing.xs) {
-      HStack(alignment: .firstTextBaseline) {
-        Text(verbatim: weekTitle(w))
-          .font(DS.TextStyle.headline)
-          .accessibilityAddTraits(.isHeader)
-        Spacer(minLength: 8)
-        if let avg = avgText(w.logged) {
-          Text(verbatim: avg)
-            .font(DS.TextStyle.footnote.monospacedDigit())
-            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-        }
+    VStack(alignment: .leading, spacing: DS.Spacing.sm) {
+      SectionHeading(weekTitle(w)) {
+        if let avg = avgText(w.logged) { Text(verbatim: avg).monospacedDigit() }
       }
-      .padding(.horizontal, 4)
       VStack(spacing: 0) {
         ForEach(Array(w.days.enumerated()), id: \.element.id) { i, d in
           if i > 0 { Divider().overlay(DS.Color.foreground.swiftUI.opacity(0.08)).padding(.leading, DS.Spacing.md) }

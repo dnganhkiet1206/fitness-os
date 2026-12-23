@@ -79,7 +79,6 @@ struct KoaPauseSheet: View {
     }
     .padding(DS.Spacing.lg)
     .mediumSheet()
-    .presentationDragIndicator(.visible)
   }
 
   /// Số ngày nghỉ. Chữ cỡ trợ năng: nhãn một dòng riêng, nút −/+ ở dòng dưới. Chung một hàng thì

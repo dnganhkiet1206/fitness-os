@@ -227,7 +227,6 @@ struct AuthView: View {
     .environment(\.colorScheme, .dark)
     .presentationDetents([.large])
     .fullSheet()
-    .presentationDragIndicator(.visible)
     .presentationBackground(AuthHero.sheet)
   }
 

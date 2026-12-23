@@ -41,6 +41,9 @@ private struct PaperListLayout: ViewModifier {
     content
       .listStyle(.insetGrouped)
       .listSectionSpacing(DS.Spacing.md)
+      // Tên nhóm đậm, màu chữ chính, như `SectionHeading`: xám mặc định của hệ thống chìm trên nền kem (23/12).
+      .headerProminence(.increased)
+      .foregroundStyle(DS.Color.foreground.swiftUI, DS.Color.mutedForeground.swiftUI)
       // màn rộng: một cột ở giữa, như `readableColumn`
       .contentMargins(.horizontal, max(DS.Spacing.md, ((width - column) / 2).rounded(.down)), for: .scrollContent)
       .contentMargins(.top, DS.Spacing.md, for: .scrollContent)

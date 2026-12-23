@@ -392,7 +392,6 @@ struct TodayExtras<Plan: View>: View {
                 }
               }
           }
-            .presentationDragIndicator(.visible)
             .todayZoom(ifFrom: tileSource, in: zoom)
         }
       case .workout, .weight: EmptyView()
