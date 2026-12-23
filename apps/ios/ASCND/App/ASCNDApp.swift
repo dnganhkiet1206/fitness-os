@@ -127,6 +127,9 @@ struct ASCNDApp: App {
         .environment(links)
         // Đọc sẵn tranh Koa ở luồng nền (23/12): lần đầu vào phòng Koa không phải chờ giải mã trên luồng giao diện.
         .task(priority: .utility) { await Task.detached(priority: .utility) { KoaArt.prepare() }.value } // load-task: không đọc mạng
+        #if DEBUG
+          .task { await SelfSnapshot.runIfAsked() } // load-task: chỉ chụp màn, không đọc mạng
+        #endif
         // Phiên trước, Island sau (#252): mở app khi phiên đã mất lúc app
         // không chạy thì quãng nghỉ đã lưu là của người trước — không phát lại.
         .task {

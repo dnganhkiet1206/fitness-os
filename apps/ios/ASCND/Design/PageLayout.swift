@@ -68,18 +68,30 @@ extension View {
   /// Cỡ tấm phủ đủ màn trên iPad, iPhone Duo mở: dáng một chiếc điện thoại, cao hết mức màn cho phép. Mặc định của hệ
   /// thống là hộp nhỏ giữa màn, cắt mất nửa màn ghi cân, ghi ngủ. `ascndPage()` gọi sẵn; tấm nào không dùng nền chung
   /// thì tự gọi. Trên iPhone không đổi gì.
-  func fullSheet() -> some View { presentationSizing(FullSheetSizing()) }
+  func fullSheet() -> some View { ownRefreshOnly().presentationSizing(FullSheetSizing()) }
 
   /// Size of a short sheet on a wide screen: as tall as its content.
   ///
   /// Cỡ tấm phủ ngắn trên màn rộng: cao đúng nội dung (`mediumSheet()` gọi sẵn).
-  func shortSheet(width: CGFloat = SheetSize.short) -> some View { presentationSizing(ShortSheetSizing(width: width)) }
+  func shortSheet(width: CGFloat = SheetSize.short) -> some View {
+    ownRefreshOnly().presentationSizing(ShortSheetSizing(width: width))
+  }
 
   /// Size of a sheet that fills whatever height it is given (a wheel, a ruler): half a phone screen.
   ///
   /// Cỡ tấm phủ tự giãn theo khung (bánh xe ngày, thước): cỡ nửa màn điện thoại, vì đo nội dung thì không ra số nào.
   func halfSheet(height: CGFloat = SheetSize.half.height) -> some View {
-    presentationSizing(HalfSheetSizing(height: height))
+    ownRefreshOnly().presentationSizing(HalfSheetSizing(height: height))
+  }
+
+  /// A sheet does not take over the pull-to-refresh of the page it was opened from. Without this, pulling down inside a
+  /// sheet opened from Today reloads Today behind it instead of closing the sheet. A sheet that has its own
+  /// `refreshable` keeps it.
+  ///
+  /// Tấm phủ không thừa hưởng "kéo để tải lại" của trang phía sau, nên kéo xuống là đóng tấm (Kiệt 23/12: bảng nhiệm vụ
+  /// của Koa kéo xuống chỉ thấy vòng xoay).
+  @ViewBuilder func ownRefreshOnly() -> some View {
+    if let refresh = SheetRefresh.key { environment(refresh, nil) } else { self }
   }
 
   /// Room under a row of buttons pinned to the bottom edge. The strip of the home indicator already is that room; a
@@ -88,6 +100,14 @@ extension View {
   /// Chỗ thở dưới hàng nút ghim ở đáy: có vạch home thì vạch ấy đã là chỗ thở; tấm phủ đứng giữa iPad (hay iPhone có
   /// nút Home) không có vạch, nút sẽ sát mép nên chừa 16 điểm.
   func barBottomRoom() -> some View { modifier(BarBottomRoom()) }
+}
+
+/// SwiftUI publishes `refresh` as read-only, but the value behind it can be written; `SheetRefreshTests` fails the day a
+/// new iOS changes that.
+enum SheetRefresh {
+  static var key: WritableKeyPath<EnvironmentValues, RefreshAction?>? {
+    \EnvironmentValues.refresh as? WritableKeyPath<EnvironmentValues, RefreshAction?>
+  }
 }
 
 private struct BarBottomRoom: ViewModifier {

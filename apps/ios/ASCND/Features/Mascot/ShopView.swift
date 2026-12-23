@@ -94,7 +94,10 @@ struct ShopView: View {
     .toolbar(.hidden, for: .tabBar)
     // Giờ và pin đọc được trên tranh, bất kể máy để chế độ nào.
     .toolbarColorScheme(wide ? nil : daytime ? .light : .dark, for: .navigationBar)
-    .toolbar { ToolbarItem(placement: .topBarTrailing) { coins.padding(.horizontal, 6) } }
+    // cùng hàng nút với phòng Koa, sáng tối theo giao diện app (Kiệt 23/12)
+    .toolbar(.hidden, for: .navigationBar)
+    .safeAreaInset(edge: .top, spacing: 0) { KoaRoomTopBar { coins.padding(.horizontal, 14) } }
+    .keepsSwipeBack()
     .loadTask {
       if store == nil { store = KoaClosetStore(userId: book.userId) }
       if case .loading = book.phase { await book.load() }
@@ -175,7 +178,7 @@ struct ShopView: View {
       }
       .overlay(alignment: .bottomTrailing) {
         if case .ready = book.phase {
-          tools.padding(DS.Spacing.md).padding(.bottom, bottom).environment(\.colorScheme, daytime ? .light : .dark)
+          tools.padding(DS.Spacing.md).padding(.bottom, bottom)
         }
       }
   }

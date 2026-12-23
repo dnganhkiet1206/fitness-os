@@ -110,14 +110,84 @@ struct KoaRoomShortcut: View {
   }
 }
 
-/// Real system glass where there is one; the picture of the room moves behind it.
+/// The folded bottom bar: quests done today, one tap (or a swipe up) brings the full bar back.
+///
+/// Thanh dưới lúc đã thu gọn, chừa chỗ cho căn phòng.
+struct KoaRoomPill: View {
+  let segments: [(on: Bool, color: Color)]
+  let done: Int
+  let total: Int
+  let open: () -> Void
+
+  var body: some View {
+    Button(action: open) {
+      HStack(spacing: 10) {
+        EnergyRing(segments: segments, lineWidth: 3.5, gap: 26, track: DS.Color.foreground.swiftUI.opacity(0.2))
+          .frame(width: 26, height: 26)
+        Text(String(localized: "mr.panel.open \(done) \(total)"))
+          .font(DS.TextStyle.footnote.weight(.semibold).monospacedDigit())
+          .foregroundStyle(DS.Color.foreground.swiftUI)
+          .lineLimit(1)
+        Image(systemName: "chevron.up")
+          .font(.system(size: 12, weight: .bold))
+          .foregroundStyle(DS.Color.foreground.swiftUI.opacity(0.72))
+          .accessibilityHidden(true)
+      }
+      .padding(.horizontal, DS.Spacing.md)
+      .frame(minHeight: 48)
+      .contentShape(Capsule())
+    }
+    .buttonStyle(TodayPressStyle())
+    .modifier(KoaRoomGlass(radius: 24))
+    .accessibilityIdentifier("koa.room.pill")
+  }
+}
+
+/// The room's own top row: back on the left, the page's items on the right, in the same glass as the bottom bar. It does
+/// not depend on the system navigation bar, so the way out is always there.
+///
+/// Hàng nút trên cùng của phòng Koa và phòng thay đồ.
+struct KoaRoomTopBar<Items: View>: View {
+  @ViewBuilder let items: Items
+  @Environment(\.dismiss) private var dismiss
+
+  var body: some View {
+    HStack(spacing: 0) {
+      Button { dismiss() } label: {
+        Image(systemName: "chevron.left")
+          .font(.system(size: 17, weight: .semibold))
+          .frame(width: 44, height: 44)
+          .contentShape(Circle())
+      }
+      .buttonStyle(TodayPressStyle())
+      .modifier(KoaRoomGlass(radius: 22))
+      .accessibilityLabel(Text("common.back"))
+      .accessibilityIdentifier("koa.room.back")
+      Spacer(minLength: DS.Spacing.sm)
+      HStack(spacing: 2) { items }
+        .frame(minHeight: 44)
+        .modifier(KoaRoomGlass(radius: 22))
+    }
+    .foregroundStyle(DS.Color.foreground.swiftUI)
+    .padding(.horizontal, DS.Spacing.md)
+    .padding(.vertical, 5)
+    // thanh điều hướng hệ thống cũng không lớn theo chữ trợ năng
+    .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+  }
+}
+
+/// System glass over a base in the app's own light or dark colour, so words stay readable whatever the hour in the room.
+///
+/// Kính hệ thống trên một lớp nền theo giao diện app: phòng sáng hay tối thì chữ vẫn rõ (Kiệt 23/12).
 struct KoaRoomGlass: ViewModifier {
   let radius: CGFloat
 
   func body(content: Content) -> some View {
     let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
     if #available(iOS 26, *) {
-      content.glassEffect(.regular, in: shape)
+      content
+        .background(DS.Color.background.swiftUI.opacity(0.72), in: shape)
+        .glassEffect(.regular, in: shape)
     } else {
       content.background(.regularMaterial, in: shape)
     }
