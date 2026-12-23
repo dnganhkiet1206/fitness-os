@@ -1681,6 +1681,7 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
   - `KoaOnCard`: Koa tì tay lên mép thẻ, dùng ở Tuần của Koa, Hành trình cùng Koa và mười một chỗ trống lần đầu (`KoaEmptyCard`). Màn lỗi, tìm không thấy và Cộng đồng (đang đóng băng) vẫn dùng `DSEmptyState`.
   - Mây ở cửa sổ phòng Koa không còn khoét một góc vuông vào mặt trăng.
   - `DSButton`: chữ hai dòng canh giữa, không tràn mép viên thuốc ở chữ lớn.
+  - Thư viện bài tập: thêm bài xong thì màn đưa thẳng tới bài ấy, kể cả khi lọc thiết bị hay nhóm cơ đang ẩn nó (trước đây bài mới biến mất khỏi danh sách).
   - Màn trống Sinh trắc từng mời "Dùng Camera" trong khi app không đo bằng camera: đã sửa câu.
   - **Hạn chế:** Kiệt chưa xem bản dựng trên máy thật. **NOT RUN:** VoiceOver, iPhone thật; nét mặt "đủ tuần" mới xem bằng cờ thử, chưa có tuần đủ buổi thật.
 - **22/12, đợt thứ mười (nhánh `claude/tenth-pass`): iPad và iPhone Duo.** Kiệt 22/12: "làm luôn cho ipad và iphone duo".

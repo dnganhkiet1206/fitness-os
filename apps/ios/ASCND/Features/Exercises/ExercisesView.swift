@@ -38,6 +38,9 @@ struct ExercisesView: View {
   /// Bộ lọc riêng của người dùng (Kiệt 15/11), cộng dồn với nhóm cơ.
   @State private var scope: ExerciseScope = .all
   @State private var search = ""
+  /// Bài vừa thêm (hay vừa chọn trong tấm thêm bài): luôn hiện, kể cả khi bộ lọc dụng cụ hay nhóm cơ đang mở
+  /// ẩn nó đi. Trước 22/12 thêm xong màn báo "không tìm thấy bài".
+  @State private var justAdded: String?
   /// Nhóm đang lọc (chip); mở từ ô nhóm cơ thì chọn sẵn nhóm ấy.
   @State private var group: MuscleGroup?
   @State private var debounced = ""
@@ -69,6 +72,7 @@ struct ExercisesView: View {
     let equipment: EquipmentProfile
     let performances: Int
     let picks: [String: Int]
+    let justAdded: String?
   }
 
   private var listKey: ListKey {
@@ -76,7 +80,7 @@ struct ExercisesView: View {
       query: debounced, group: group, scope: scope, lang: lang, library: LibrarySignature(library.exercises),
       favorites: favorites.ids, equipment: equipmentBook.profile,
       performances: insights?.performances.count ?? 0,
-      picks: debounced.isEmpty ? [:] : memory.picks(for: debounced))
+      picks: debounced.isEmpty ? [:] : memory.picks(for: debounced), justAdded: justAdded)
   }
 
   init(
@@ -152,11 +156,16 @@ struct ExercisesView: View {
     }
   }
   private var scoped: [LibraryExercise] {
-    equipmentBook.profile.visible(scopedAll, now: equipmentBook.now)
+    let shown = equipmentBook.profile.visible(scopedAll, now: equipmentBook.now)
+    guard scope == .all, let justAdded, !shown.contains(where: { $0.id == justAdded }),
+      let added = library.exercises.first(where: { $0.id == justAdded })
+    else { return shown }
+    return shown + [added]
   }
   /// Ứng viên cho banner giải thích: đang tìm thì chỉ bài khớp chữ tìm.
   private var bannerCandidates: [LibraryExercise] {
-    debounced.isEmpty ? scopedAll : ExerciseCatalog.filter(scopedAll, query: debounced)
+    let all = scopedAll.filter { $0.id != justAdded }
+    return debounced.isEmpty ? all : ExerciseCatalog.filter(all, query: debounced)
   }
 
   var body: some View {
@@ -211,11 +220,8 @@ struct ExercisesView: View {
         EquipmentProfileSheet(book: equipmentBook) { editingEquipment = false }
       }
       .sheet(isPresented: $adding) {
-        AddExerciseSheet(library: library, form: $form, close: { adding = false }) { picked in
-          adding = false
-          form = AddForm()
-          search = picked.primaryName
-        }
+        AddExerciseSheet(
+          library: library, form: $form, close: { adding = false }, useExisting: reveal, created: reveal)
       }
       .alert(
         pendingDelete.map { String(localized: "ex.delete.confirm \($0.name)") } ?? "",
@@ -243,6 +249,15 @@ struct ExercisesView: View {
           ExerciseDemo3DView(name: t.name)
         }
       #endif
+  }
+
+  /// Đóng tấm thêm bài và đưa thẳng tới bài ấy, dù là bài vừa thêm hay bài có sẵn người dùng chọn lại.
+  private func reveal(_ e: LibraryExercise) {
+    adding = false
+    form = AddForm()
+    justAdded = e.id
+    scope = .all
+    search = e.primaryName
   }
 
   private var scopeHint: String? {
