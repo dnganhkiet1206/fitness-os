@@ -4171,19 +4171,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld sessions behind plan in the last 7 days. Every session you fit in counts."
+            "value": "%lld sessions behind plan as of yesterday. Every session you fit in counts."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "7 ngày qua còn thiếu %lld buổi so với lịch. Tập được buổi nào, tính buổi đó."
+            "value": "Tới hôm qua còn thiếu %lld buổi so với lịch. Tập được buổi nào, tính buổi đó."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld sesiones por detrás del plan en los últimos 7 días. Cada sesión cuenta."
+            "value": "%lld sesiones por detrás del plan hasta ayer. Cada sesión cuenta."
           }
         }
       }
@@ -17286,19 +17286,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "READY TO TRAIN"
+            "value": "Ready to train"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "SẴN SÀNG TẬP"
+            "value": "Sẵn sàng tập"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "LISTO PARA ENTRENAR"
+            "value": "Listo para entrenar"
           }
         }
       }
@@ -17309,19 +17309,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "TRAIN MODERATELY"
+            "value": "Train moderately"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "TẬP VỪA PHẢI"
+            "value": "Tập vừa phải"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "ENTRENA MODERADO"
+            "value": "Entrena moderado"
           }
         }
       }
@@ -17332,19 +17332,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "RECOVER TODAY"
+            "value": "Recover today"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "NÊN PHỤC HỒI"
+            "value": "Nên hồi phục"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "RECUPERA HOY"
+            "value": "Recupera hoy"
           }
         }
       }
@@ -17378,19 +17378,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Not enough data for today's score yet. Any one of these is enough: last night's sleep, 7 days with resting-HR/HRV readings within 28 days, or workouts with effort (RPE) you reported spanning more than a week. Meals and calories are not part of this score."
+            "value": "Any one of these three is enough for a score. Meals and calories are not part of it."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chưa đủ dữ liệu để tính điểm sẵn sàng hôm nay. Chỉ cần một trong ba: giấc ngủ đêm qua, 7 ngày có đo nhịp tim nghỉ/HRV trong 28 ngày, hoặc các buổi tập có mức gắng sức (RPE) bạn tự ghi trải dài hơn một tuần. Bữa ăn và calo không được tính vào điểm này."
+            "value": "Có một trong ba điều dưới đây là Koa chấm được. Bữa ăn và calo không tính vào điểm này."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aún no hay datos para la puntuación de hoy. Basta con una de estas tres cosas: el sueño de anoche, 7 días con lecturas de FC en reposo/HRV en 28 días, o entrenamientos con esfuerzo (RPE) que registraste durante más de una semana. Las comidas y las calorías no forman parte de esta puntuación."
+            "value": "Basta con una de estas tres cosas para tener puntuación. Las comidas y las calorías no cuentan."
           }
         }
       }
@@ -17414,29 +17414,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Toca para ver detalles"
-          }
-        }
-      }
-    },
-    "rd.hint.close": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tap to close"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Thu gọn"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Toca para cerrar"
           }
         }
       }
@@ -17470,19 +17447,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "needs 7 days of readings"
+            "value": "Needs 7 days of readings"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "cần 7 ngày đo"
+            "value": "Cần 7 ngày có đo"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "necesita 7 días de lecturas"
+            "value": "Necesita 7 días de lecturas"
           }
         }
       }
@@ -17493,19 +17470,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "no night logged"
+            "value": "No night logged"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "chưa ghi đêm qua"
+            "value": "Chưa ghi đêm qua"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "sin noche registrada"
+            "value": "Sin noche registrada"
           }
         }
       }
@@ -17516,19 +17493,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "needs RPE over 1 week"
+            "value": "Needs workouts with RPE over more than a week"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "cần RPE hơn 1 tuần"
+            "value": "Cần buổi tập có RPE, trải hơn một tuần"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "falta RPE de +1 semana"
+            "value": "Necesita entrenos con RPE durante más de una semana"
           }
         }
       }
@@ -17552,29 +17529,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Xem tải tập luyện"
-          }
-        }
-      }
-    },
-    "rd.unit.ratio": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ratio"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "tỉ số"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ratio"
           }
         }
       }
@@ -28707,29 +28661,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "sueles registrar entrenamientos alrededor de las %@"
-          }
-        }
-      }
-    },
-    "rd.nudge.text": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Not sure what RHR, LOAD or ACWR mean? Tap here."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chưa rõ RHR, LOAD hay ACWR là gì? Bấm vào đây."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "¿No sabes qué significan RHR, LOAD o ACWR? Toca aquí."
           }
         }
       }
@@ -85446,7 +85377,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ngày tập: %lld"
+            "value": "%lld ngày tập"
           }
         },
         "es": {
@@ -99990,6 +99921,236 @@
           "stringUnit": {
             "state": "translated",
             "value": "hoy aún no cuenta"
+          }
+        }
+      }
+    },
+    "rd.need.sleep": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last night's sleep"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giấc ngủ đêm qua"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El sueño de anoche"
+          }
+        }
+      }
+    },
+    "rd.need.sleep.sub": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The quickest way: log when you slept and woke"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cách nhanh nhất: ghi giờ ngủ, giờ dậy"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo más rápido: anota cuándo dormiste y despertaste"
+          }
+        }
+      }
+    },
+    "rd.need.heart": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resting heart rate or HRV"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhịp tim nghỉ hoặc HRV"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FC en reposo o HRV"
+          }
+        }
+      }
+    },
+    "rd.need.heart.sub": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Readings on 7 days within the last 28"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Có đo trong 7 ngày, tính trong 28 ngày gần nhất"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lecturas de 7 días en los últimos 28"
+          }
+        }
+      }
+    },
+    "rd.need.load": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Workouts with an effort rating"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buổi tập có ghi mức gắng sức"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entrenos con nivel de esfuerzo"
+          }
+        }
+      }
+    },
+    "rd.need.load.sub": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RPE you rated, spanning more than a week"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bạn tự chấm RPE, trải dài hơn một tuần"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RPE que tú anotaste, durante más de una semana"
+          }
+        }
+      }
+    },
+    "rd.tile.rhr": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resting heart rate"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhịp tim nghỉ"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FC en reposo"
+          }
+        }
+      }
+    },
+    "rd.tile.acwr": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This week's load vs your base"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tải tuần này so với nền"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carga de esta semana frente a tu base"
+          }
+        }
+      }
+    },
+    "rd.tile.acwr.sub": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ACWR, steady at about 0.8 – 1.3"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ACWR, vừa sức quanh 0,8 – 1,3"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ACWR, estable entre 0,8 y 1,3"
+          }
+        }
+      }
+    },
+    "rd.tile.hrv.sub": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heart rate variability"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Biến thiên nhịp tim"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Variabilidad de la frecuencia cardíaca"
           }
         }
       }

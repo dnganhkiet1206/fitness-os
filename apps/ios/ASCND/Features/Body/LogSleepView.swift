@@ -730,44 +730,13 @@ private struct ScoreScale: View {
   ]
 
   var body: some View {
-    GeometryReader { geo in
-      let bands = SleepSurvey.Band.allCases
-      let gap: CGFloat = 3
-      let unit = (geo.size.width - gap * CGFloat(bands.count - 1)) / 10
-      let current = score.map { SleepSurvey.Band(score: $0) }
-      VStack(alignment: .leading, spacing: 6) {
-        ZStack(alignment: .leading) {
-          HStack(spacing: gap) {
-            ForEach(Array(bands.enumerated()), id: \.offset) { i, band in
-              Capsule()
-                .fill(Self.colors[i].opacity(current == nil || current == band ? 0.9 : 0.28))
-                .frame(width: unit * CGFloat(band.range.count), height: 8)
-            }
-          }
-          if let score {
-            let x = geo.size.width * (CGFloat(score) - 0.5) / 10
-            Circle()
-              .fill(Color.white)
-              .frame(width: 18, height: 18)
-              .overlay(Circle().strokeBorder(DS.Color.foreground.swiftUI, lineWidth: 3))
-              .shadow(color: .black.opacity(0.18), radius: 2, y: 1)
-              .offset(x: x - 9)
-          }
-        }
-        .frame(height: 18)
-        HStack(spacing: gap) {
-          ForEach(bands, id: \.self) { band in
-            Text(ScoreExplainer.bandShort(band))
-              .font(DS.TextStyle.sized(11.5, current == band ? .bold : .medium))
-              .foregroundStyle(current == band ? DS.Color.foreground.swiftUI : DS.Color.mutedForeground.swiftUI)
-              .lineLimit(1)
-              .frame(width: unit * CGFloat(band.range.count))
-          }
-        }
-      }
-    }
-    .frame(height: 40)
-    .accessibilityHidden(true)
+    let all = Array(SleepSurvey.Band.allCases)
+    BandScale(
+      bands: all.enumerated().map { i, b in
+        .init(share: Double(b.range.count) / 10, color: Self.colors[i], label: ScoreExplainer.bandShort(b))
+      },
+      current: score.flatMap { all.firstIndex(of: SleepSurvey.Band(score: $0)) },
+      position: score.map { (Double($0) - 0.5) / 10 })
   }
 }
 

@@ -34,6 +34,8 @@ extension ProgressStyle {
     case .training:
       // Đầu tuần: "tới hôm qua lẽ ra đã có 0 buổi" không nói gì (Kiệt 14/12).
       guard r.of > 0, !r.isNewWeek, let due = r.today else { return nil }
+      // Thiếu từ hai buổi: lời khuyên ngay dưới đã nói thiếu mấy buổi, không nói lại (23/12).
+      guard Int(due) - r.have <= 1 else { return nil }
       return Int(due) == 1 ? String(localized: "ps.n.training.one") : String(localized: "ps.n.training \(Int(due))")
     case .steps:
       guard let avg = r.average else { return nil }

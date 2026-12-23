@@ -432,7 +432,10 @@ struct TodayExtras<Plan: View>: View {
                 showsReadiness = false
                 showsTraining = true
               },
-              startExpanded: true)
+              onLogSleep: {
+                showsReadiness = false
+                logging = .sleep
+              })
           }
           .ascndPage()
           .toolbar {
