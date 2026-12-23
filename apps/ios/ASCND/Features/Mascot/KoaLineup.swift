@@ -23,9 +23,18 @@ struct KoaLineup: View {
     return current
   }
 
+  private var count: Int { typeSize.isAccessibilitySize ? 2 : 3 }
+
   private var columns: [GridItem] {
-    let n = typeSize.isAccessibilitySize ? 2 : 3
-    return Array(repeating: GridItem(.flexible(), spacing: DS.Spacing.xs, alignment: .top), count: n)
+    Array(repeating: GridItem(.flexible(), spacing: DS.Spacing.xs, alignment: .top), count: count)
+  }
+
+  @State private var gridWidth: CGFloat = 0
+
+  /// Koa không rộng hơn cột của mình: máy 375 điểm thì cột hẹp hơn 112, tai đè lên viền ô bên cạnh.
+  private var figureSize: CGFloat {
+    guard gridWidth > 0 else { return 112 }
+    return min(112, ((gridWidth - DS.Spacing.xs * CGFloat(count - 1)) / CGFloat(count)).rounded(.down))
   }
 
   var body: some View {
@@ -42,9 +51,10 @@ struct KoaLineup: View {
           ForEach(Array(ranks.enumerated()), id: \.offset) { i, rank in
             KoaLineupTile(
               rank: rank, build: i, gains: RankJourneyView.mark(i), state: i == here ? .now : i < here ? .past : .ahead,
-              lang: lang)
+              lang: lang, size: figureSize)
           }
         }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { gridWidth = $0 }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -59,7 +69,7 @@ private struct KoaLineupTile: View {
   let state: Standing
   let lang: AppPreferences.Lang
 
-  private static let size: CGFloat = 112
+  let size: CGFloat
 
   var body: some View {
     let tint = Color.rank(rank)
@@ -68,7 +78,7 @@ private struct KoaLineupTile: View {
         // Vệt sáng dưới chân: chỉ bậc đang ở có đèn.
         Ellipse()
           .fill(state == .now ? tint.opacity(0.35) : DS.Color.foreground.swiftUI.opacity(0.08))
-          .frame(width: Self.size * 0.62, height: 9)
+          .frame(width: size * 0.62, height: 9)
           .blur(radius: 2.5)
           .offset(y: 3)
         figure
@@ -101,7 +111,7 @@ private struct KoaLineupTile: View {
 
   @ViewBuilder private var figure: some View {
     let koa = MascotFigureView(
-      emotion: state == .now ? .proud : .idle, wearsOwn: state == .now, size: Self.size, animated: false, build: build)
+      emotion: state == .now ? .proud : .idle, wearsOwn: state == .now, size: size, animated: false, build: build)
     if state == .ahead {
       // Bóng đặc giữ đúng đường viền vai, tay; để lộ rất nhẹ mặt cho khỏi thành mảng chết.
       // Cỡ lấy theo Koa: màu trần không có cỡ riêng nên phải nằm ở nền.

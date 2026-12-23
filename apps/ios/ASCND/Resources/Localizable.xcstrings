@@ -18080,7 +18080,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apple Salud ha compartido menos de 7 días de historial, así que tu base de readiness aún se está formando."
+            "value": "Apple Health ha compartido menos de 7 días de historial, así que tu base de readiness aún se está formando."
           }
         }
       }
@@ -18103,7 +18103,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apple Salud solo comparte una parte de tu historial, así que las tendencias empiezan desde que diste acceso."
+            "value": "Apple Health solo comparte una parte de tu historial, así que las tendencias empiezan desde que diste acceso."
           }
         }
       }
@@ -65022,7 +65022,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elimina tu cuenta y todos sus datos de nuestros servidores. Tus datos en Apple Salud no se ven afectados."
+            "value": "Elimina tu cuenta y todos sus datos de nuestros servidores. Tus datos en Apple Health no se ven afectados."
           }
         },
         "vi": {

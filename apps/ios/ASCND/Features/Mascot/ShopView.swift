@@ -628,14 +628,12 @@ struct ShopView: View {
           .frame(height: 96)
           .frame(maxWidth: .infinity)
           .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-        Text("wd.default")
-          .font(DS.TextStyle.caption.weight(.semibold))
-          .foregroundStyle(DS.Color.foreground.swiftUI)
-          .lineLimit(1)
-        Text(on ? (current == nil ? "shop.using" : "wd.state.trying") : "wd.state.free")
-          .font(DS.TextStyle.caption)
-          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-          .lineLimit(1)
+        tileText(String(localized: "wd.default")) {
+          Text(on ? (current == nil ? "shop.using" : "wd.state.trying") : "wd.state.free")
+            .font(DS.TextStyle.caption)
+            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+            .lineLimit(1)
+        }
       }
       .padding(6)
       .dsCard(radius: 16)
@@ -651,6 +649,26 @@ struct ShopView: View {
     .accessibilityElement(children: .combine)
     .accessibilityAddTraits(on ? .isSelected : [])
     .accessibilityHint(Text("shop.preview"))
+  }
+
+  /// Tên và dòng trạng thái của một ô. Tên tối đa hai dòng: "Quần bó giữ nhiệt", "Camiseta de entrenamiento" không
+  /// vừa một dòng ở lưới ba cột. Khung ẩn hai dòng giữ mọi ô cao bằng nhau; tên một dòng thì chỗ thừa nằm ở đáy (22/12).
+  private func tileText<Status: View>(_ name: String, @ViewBuilder status: () -> Status) -> some View {
+    ZStack(alignment: .topLeading) {
+      VStack(alignment: .leading, spacing: 4) {
+        Text(verbatim: " ").font(DS.TextStyle.caption.weight(.semibold)).lineLimit(2, reservesSpace: true)
+        Text(verbatim: " ").font(DS.TextStyle.caption)
+      }
+      .hidden()
+      VStack(alignment: .leading, spacing: 4) {
+        Text(verbatim: name)
+          .font(DS.TextStyle.caption.weight(.semibold))
+          .foregroundStyle(DS.Color.foreground.swiftUI)
+          .lineLimit(2)
+          .multilineTextAlignment(.leading)
+        status()
+      }
+    }
   }
 
   private func tile(_ it: MascotShop.Item) -> some View {
@@ -687,11 +705,7 @@ struct ShopView: View {
               .padding(5)
           }
         }
-        Text(verbatim: it.name(lang))
-          .font(DS.TextStyle.caption.weight(.semibold))
-          .foregroundStyle(DS.Color.foreground.swiftUI)
-          .lineLimit(1)
-        status(it, owned: owned, equipped: equipped, on: on, locked: locked)
+        tileText(it.name(lang)) { status(it, owned: owned, equipped: equipped, on: on, locked: locked) }
       }
       .padding(6)
       .dsCard(radius: 16)
