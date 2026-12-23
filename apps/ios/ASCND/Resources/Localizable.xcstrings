@@ -2561,19 +2561,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Opens iPhone Settings"
+            "value": "Opens the Settings app"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mở Cài đặt của iPhone"
+            "value": "Mở Cài đặt của máy"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abre los Ajustes del iPhone"
+            "value": "Abre la app Ajustes"
           }
         }
       }
@@ -2676,19 +2676,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "We sent a confirmation link to %@. Open it on this iPhone, then sign in below."
+            "value": "We sent a confirmation link to %@. Open it on this device, then sign in below."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mình đã gửi link xác nhận tới %@. Mở link trên iPhone này rồi đăng nhập bên dưới."
+            "value": "Mình đã gửi link xác nhận tới %@. Mở link trên máy này rồi đăng nhập bên dưới."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enviamos un enlace de confirmación a %@. Ábrelo en este iPhone y luego inicia sesión abajo."
+            "value": "Enviamos un enlace de confirmación a %@. Ábrelo en este dispositivo y luego inicia sesión abajo."
           }
         }
       }
@@ -66143,19 +66143,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Listening… (on this iPhone)"
+            "value": "Listening… (on this device)"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đang nghe… (xử lý ngay trên iPhone)"
+            "value": "Đang nghe… (xử lý ngay trên máy)"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Escuchando… (en este iPhone)"
+            "value": "Escuchando… (en este dispositivo)"
           }
         }
       }
@@ -66189,19 +66189,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Allow microphone and speech recognition in iPhone Settings to talk to Koa."
+            "value": "Allow microphone and speech recognition in the Settings app to talk to Koa."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cho phép micro và nhận dạng giọng nói trong Cài đặt iPhone để nói với Koa."
+            "value": "Cho phép micro và nhận dạng giọng nói trong Cài đặt của máy để nói với Koa."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Permite el micrófono y el reconocimiento de voz en Ajustes del iPhone para hablar con Koa."
+            "value": "Permite el micrófono y el reconocimiento de voz en la app Ajustes para hablar con Koa."
           }
         }
       }
@@ -75343,19 +75343,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "If it doesn't recognize you, you can enter your iPhone passcode."
+            "value": "If it doesn't recognize you, you can enter your device passcode."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nếu không nhận ra bạn, bạn có thể nhập mật mã iPhone."
+            "value": "Nếu không nhận ra bạn, bạn có thể nhập mật mã của máy."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Si no te reconoce, puedes introducir el código del iPhone."
+            "value": "Si no te reconoce, puedes introducir el código del dispositivo."
           }
         }
       }
@@ -75412,19 +75412,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Set up Face ID or Touch ID in iPhone Settings first"
+            "value": "Set up Face ID or Touch ID in the Settings app first"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hãy cài Face ID hoặc Touch ID trong Cài đặt của iPhone trước"
+            "value": "Hãy cài Face ID hoặc Touch ID trong Cài đặt của máy trước"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Configura primero Face ID o Touch ID en los Ajustes del iPhone"
+            "value": "Configura primero Face ID o Touch ID en la app Ajustes"
           }
         }
       }
@@ -75803,7 +75803,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Made on this iPhone, not sent anywhere"
+            "value": "Made on this device, not sent anywhere"
           }
         },
         "vi": {
@@ -75815,7 +75815,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se crea en este iPhone y no se envía a ningún sitio"
+            "value": "Se crea en este dispositivo y no se envía a ningún sitio"
           }
         }
       }
@@ -98321,7 +98321,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sounds and vibrates when your phone is locked or you're in another app."
+            "value": "Sounds and vibrates when the screen is locked or you're in another app."
           }
         },
         "vi": {
@@ -98333,7 +98333,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Suena y vibra con el teléfono bloqueado o en otra app."
+            "value": "Suena y vibra con la pantalla bloqueada o en otra app."
           }
         }
       }

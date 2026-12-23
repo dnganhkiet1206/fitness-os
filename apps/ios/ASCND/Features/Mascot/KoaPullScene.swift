@@ -85,8 +85,10 @@ struct KoaPullScene<Content: View>: View {
     .onChange(of: leaveRequest) { leave() }
     // KOA-T48: mọi bước chờ đều có cấu trúc — đóng cảnh (`.task` bị huỷ) là dừng cả tiếng nhảy lẫn cú kéo,
     // không còn tiếng nhảy / rung vang lên sau khi cảnh đã gỡ.
+    // Một lần cho mỗi lần mở bảng (22/12): `.task` chạy lại khi quay về từ trang con (Nhiệm vụ, Hạng, Huy chương), nên
+    // lần quay lại nào Koa cũng nhảy xuống kéo bảng lên lần nữa, ba giây mới bấm tiếp được.
     .task {
-      guard !quiet else { return }
+      guard !quiet, began == nil else { return }
       do {
         try await Task.sleep(for: .milliseconds(60))
         began = .now

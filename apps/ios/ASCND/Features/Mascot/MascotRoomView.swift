@@ -1043,6 +1043,7 @@ struct MascotRoomView: View {
           }
         }
       }
+      .frame(maxWidth: .infinity, alignment: .leading)
     }
   }
 

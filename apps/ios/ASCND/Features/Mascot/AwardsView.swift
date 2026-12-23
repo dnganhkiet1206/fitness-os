@@ -28,7 +28,8 @@ struct AwardsView: View {
       // nền trang như mọi màn (`Screen` của RN) — thẻ trắng mới nổi lên trên nó
       .frame(maxWidth: .infinity, maxHeight: .infinity)
       // Thiết kế lại 15/10: nền giấy + tiêu đề lớn trong nội dung.
-      .readableColumn()
+      .mainPage()
+      .fullSheet()
       .background { TodayAmbient(accent: nil) }
       .statusBarScrim()
       .navigationTitle(Text(verbatim: ""))
@@ -162,7 +163,7 @@ struct AwardsView: View {
       }
       .accessibilityElement(children: .combine)
       .accessibilityAddTraits(.isHeader)
-      LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible())], spacing: 12) {
+      CollectionGrid(spacing: 12) {
         ForEach(list) { award in
           MedalCard(award: award, earned: book.earned[award.key], current: current, lang: lang)
         }

@@ -56,8 +56,6 @@ struct ProgressPhotosView: View {
     var id: String { before.id + after.id }
   }
 
-  private let columns = [GridItem(.flexible(), spacing: DS.Spacing.sm), GridItem(.flexible(), spacing: DS.Spacing.sm)]
-
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: DS.Spacing.md) {
@@ -85,15 +83,16 @@ struct ProgressPhotosView: View {
               .foregroundStyle(DS.Color.mutedForeground.swiftUI)
           }
           if let trend = checks?.trend { trendCard(trend) }
-          LazyVGrid(columns: columns, spacing: DS.Spacing.sm) {
+          CollectionGrid {
             ForEach(book.photos) { cell($0) }
           }
         }
       }
       .padding(DS.Spacing.md)
     }
+    .mainPage()
     .navigationTitle(Text("photos.title"))
-    .ascndPage()
+    .ascndPage(column: false)
     .toolbar {
       if !book.photos.isEmpty {
         ToolbarItem(placement: .topBarTrailing) {

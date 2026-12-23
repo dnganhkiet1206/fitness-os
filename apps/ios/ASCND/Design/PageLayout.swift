@@ -156,6 +156,31 @@ struct PageColumns<Leading: View, Trailing: View>: View {
   }
 }
 
+/// A collection (medals, photos): two across on an iPhone, three on a standing iPad or an unfolded iPhone Duo, four when
+/// the page is wide. The page around it uses `mainPage()`.
+///
+/// Bộ sưu tập (huy chương, ảnh): iPhone hai ô một hàng, iPad dựng hay iPhone Duo mở ba ô, trang rộng bốn ô. Trang bọc
+/// ngoài dùng `mainPage()`.
+struct CollectionGrid<Content: View>: View {
+  var spacing: CGFloat = DS.Spacing.sm
+  @ViewBuilder let content: Content
+  @Environment(\.pageWidth) private var page
+
+  private var count: Int {
+    switch page {
+    case .compact: 2
+    case .regular: 3
+    case .wide: 4
+    }
+  }
+
+  var body: some View {
+    LazyVGrid(
+      columns: Array(repeating: GridItem(.flexible(), spacing: spacing), count: count), spacing: spacing
+    ) { content }
+  }
+}
+
 /// Hai cột theo tỉ lệ, thẳng mép trên.
 private struct SplitLayout: Layout {
   let split: CGFloat
