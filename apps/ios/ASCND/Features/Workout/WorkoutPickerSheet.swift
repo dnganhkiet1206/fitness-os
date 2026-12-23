@@ -126,12 +126,7 @@ struct WorkoutPickerSheet: View {
   ) -> some View {
     Button(action: action) {
       HStack(spacing: 12) {
-        Image(systemName: symbol)
-          .font(.footnote.weight(.semibold))
-          .foregroundStyle(tint)
-          .frame(width: 32, height: 32)
-          .background(tint.opacity(0.12), in: Circle())
-          .accessibilityHidden(true)
+        IconTile(symbol, tint: tint)
         VStack(alignment: .leading, spacing: 2) {
           Text(verbatim: title)
             .font(DS.TextStyle.body.weight(.semibold))

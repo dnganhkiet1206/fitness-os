@@ -324,12 +324,7 @@ struct ProgressMissingCard: View {
       ForEach(Array(results.enumerated()), id: \.element.group) { i, r in
         if i > 0 { Divider().padding(.leading, 60).opacity(0.6) }
         HStack(spacing: 12) {
-          Image(systemName: ProgressStyle.symbol(r.group))
-            .font(.footnote.weight(.semibold))
-            .foregroundStyle(ProgressStyle.color(r.group))
-            .frame(width: 32, height: 32)
-            .background(ProgressStyle.color(r.group).opacity(0.12), in: Circle())
-            .accessibilityHidden(true)
+          IconTile(ProgressStyle.symbol(r.group), tint: ProgressStyle.color(r.group))
           VStack(alignment: .leading, spacing: 2) {
             Text(verbatim: ProgressStyle.name(r.group)).font(DS.TextStyle.body.weight(.semibold))
             Text(verbatim: ProgressStyle.missing(r)).font(DS.TextStyle.caption)

@@ -372,12 +372,7 @@ private struct RowTitle: View {
 
   var body: some View {
     HStack(spacing: DS.Spacing.sm) {
-      Image(systemName: systemImage)
-        .font(.footnote)
-        .foregroundStyle(color.swiftUI)
-        .frame(width: 32, height: 32)
-        .background(color.swiftUI.opacity(0.14), in: Circle())
-        .accessibilityHidden(true)
+      IconTile(systemImage, tint: color.swiftUI)
       VStack(alignment: .leading, spacing: 2) {
         Text(title)
           .font(DS.TextStyle.headline)

@@ -9,11 +9,7 @@ struct WaterLogRow: View {
 
   var body: some View {
     HStack(spacing: DS.Spacing.md) {
-      Image(systemName: "drop.fill")
-        .foregroundStyle(WaterView.blue)
-        .frame(width: 32, height: 32)
-        .background(WaterView.blue.opacity(0.14), in: Circle())
-        .accessibilityHidden(true)
+      IconTile("drop.fill", tint: WaterView.blue)
       HStack(alignment: .firstTextBaseline, spacing: 4) {
         Text(verbatim: Water.entryAmount(log.amountMl, unit, locale: .app)).font(DS.TextStyle.headline.monospacedDigit())
         Text(verbatim: Water.unitLabel(unit))

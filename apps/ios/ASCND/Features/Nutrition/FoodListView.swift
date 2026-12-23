@@ -502,22 +502,23 @@ struct FoodRow<Trailing: View>: View {
   let c: Double
   let fat: Double
   @ViewBuilder let trailing: () -> Trailing
+  @Environment(\.dynamicTypeSize) private var typeSize
 
   var body: some View {
     HStack(spacing: DS.Spacing.sm) {
       VStack(alignment: .leading, spacing: 2) {
-        Text(verbatim: name).font(DS.TextStyle.body).lineLimit(1)
+        Text(verbatim: name).font(DS.TextStyle.body).lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
         let sub = DiaryView.macros(p, c, fat)
         Text(verbatim: (brand?.isEmpty == false ? "\(brand!) · " : "") + sub)
           .font(DS.TextStyle.caption.monospacedDigit())
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-          .lineLimit(1)
+          .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
       }
       Spacer(minLength: 0)
       // Số trên, đơn vị dưới như hàng món ở Ghi bữa ăn (23/12: trước chỉ có số trơ).
       VStack(alignment: .trailing, spacing: 0) {
         Text(verbatim: DiaryView.whole(kcal)).font(DS.TextStyle.headline.monospacedDigit())
-        Text(verbatim: "kcal").font(DS.TextStyle.caption).foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        Text(String(localized: "nc.kcal")).font(DS.TextStyle.caption).foregroundStyle(DS.Color.mutedForeground.swiftUI)
       }
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(Text(verbatim: "\(DiaryView.whole(kcal)) kcal"))

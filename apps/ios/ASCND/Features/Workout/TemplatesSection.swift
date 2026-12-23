@@ -72,12 +72,7 @@ struct TemplatesSection: View {
               showsBuilder = true
             } label: {
               HStack(spacing: 12) {
-                Image(systemName: "plus")
-                  .font(.body.weight(.semibold))
-                  .foregroundStyle(WorkoutsHomeView.accent)
-                  .frame(width: 32, height: 32)
-                  .background(WorkoutsHomeView.accent.opacity(0.12), in: Circle())
-                  .accessibilityHidden(true)
+                IconTile("plus", tint: WorkoutsHomeView.accent)
                 Text("wh.createWorkout")
                   .font(DS.TextStyle.body.weight(.semibold))
                   .foregroundStyle(WorkoutsHomeView.accent)
@@ -99,12 +94,7 @@ struct TemplatesSection: View {
   private func templateRow(_ t: WorkoutTemplate) -> some View {
     let sets = t.exercises.reduce(0) { $0 + $1.sets }
     return HStack(spacing: 12) {
-      Image(systemName: "dumbbell.fill")
-        .font(.footnote)
-        .foregroundStyle(WorkoutsHomeView.accent)
-        .frame(width: 32, height: 32)
-        .background(WorkoutsHomeView.accent.opacity(0.12), in: Circle())
-        .accessibilityHidden(true)
+      IconTile("dumbbell.fill", tint: WorkoutsHomeView.accent)
       VStack(alignment: .leading, spacing: 2) {
         Text(verbatim: t.name)
           .font(DS.TextStyle.body.weight(.semibold))

@@ -182,12 +182,7 @@ struct WeightTrendCard: View {
 
   private func logRow(_ e: WeightTrend.Entry) -> some View {
     HStack(spacing: 12) {
-      Image(systemName: "scalemass.fill")
-        .font(.footnote)
-        .foregroundStyle(Self.tint)
-        .frame(width: 32, height: 32)
-        .background(Self.tint.opacity(0.12), in: Circle())
-        .accessibilityHidden(true)
+      IconTile("scalemass.fill", tint: Self.tint)
       Text(verbatim: e.date.dayMonth(weekday: true))
         .font(DS.TextStyle.body)
       Spacer(minLength: DS.Spacing.sm)

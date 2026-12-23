@@ -282,11 +282,7 @@ struct WeeklyReviewView: View {
     return VStack(alignment: .leading, spacing: 8) {
       layout {
         HStack(spacing: 12) {
-          Image(systemName: icon)
-            .font(.system(size: 13, weight: .semibold))
-            .foregroundStyle(tint)
-            .frame(width: 32, height: 32)
-            .background(tint.opacity(0.12), in: Circle())
+          IconTile(icon, tint: tint)
           Text(label)
             .font(DS.TextStyle.body)
             .foregroundStyle(DS.Color.foreground.swiftUI)

@@ -84,12 +84,7 @@ struct DataExportView: View {
       ForEach(Array(Self.rows.enumerated()), id: \.offset) { i, r in
         if i > 0 { Divider().padding(.leading, 60) }
         HStack(spacing: 12) {
-          Image(systemName: r.symbol)
-            .font(.footnote.weight(.semibold))
-            .foregroundStyle(r.tint)
-            .frame(width: 32, height: 32)
-            .background(r.tint.opacity(0.12), in: Circle())
-            .accessibilityHidden(true)
+          IconTile(r.symbol, tint: r.tint)
           Text(r.label).font(DS.TextStyle.body).foregroundStyle(DS.Color.foreground.swiftUI)
           Spacer(minLength: DS.Spacing.sm)
           Text(verbatim: r.groups.reduce(0) { $0 + b.count($1) }.formatted(.number.locale(locale)))

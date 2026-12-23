@@ -677,12 +677,7 @@ struct LogMealView: View {
         if ai { estimateCustom() }
       } label: {
         HStack(spacing: DS.Spacing.sm) {
-          Image(systemName: ai ? "sparkles" : "square.and.pencil")
-            .font(.system(size: 15, weight: .semibold))
-            .foregroundStyle(MascotRoomView.signalColor(.meal))
-            .frame(width: 32, height: 32)
-            .background(MascotRoomView.signalColor(.meal).opacity(0.14), in: Circle())
-            .accessibilityHidden(true)
+          IconTile(ai ? "sparkles" : "square.and.pencil", tint: MascotRoomView.signalColor(.meal))
           VStack(alignment: .leading, spacing: 2) {
             Text(String(localized: "logMeal.notFound.title"))
               .font(DS.TextStyle.body.weight(.semibold))
