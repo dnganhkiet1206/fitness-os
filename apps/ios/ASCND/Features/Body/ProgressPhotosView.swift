@@ -520,7 +520,7 @@ private struct AddProgressPhotoSheet: View {
         .accessibilityHidden(true)
       DatePicker("photos.date", selection: $date, in: ...today.calendarDate, displayedComponents: .date)
     } footer: {
-      Text(LocalizedStringKey(review.dated ? "photos.date.fromPhoto" : "photos.date.unknown"))
+      Text(LocalizedStringKey(review.dated ? "photos.date.fromPhoto" : "photos.date.unknown")).foregroundStyle(DS.Color.mutedForeground.swiftUI)
     }
   }
 

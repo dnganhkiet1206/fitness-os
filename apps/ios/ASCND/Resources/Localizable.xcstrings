@@ -15538,19 +15538,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This already includes your training, so the app does not add calories back after a session — doing that would count the same hour twice."
+            "value": "Your activity level already includes training, so the app adds no extra calories after a workout."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mức này đã tính cả việc tập, nên app không cộng thêm calo sau mỗi buổi tập — cộng nữa là tính một giờ hai lần."
+            "value": "Mức hoạt động đã tính cả việc tập, nên app không cộng thêm calo sau mỗi buổi."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esto ya incluye tu entrenamiento, así que la app no suma calorías después de una sesión — hacerlo contaría la misma hora dos veces."
+            "value": "Tu nivel de actividad ya incluye el entrenamiento, así que la app no suma calorías después de cada sesión."
           }
         }
       }
@@ -16274,19 +16274,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Water Target (%@)"
+            "value": "Water (%@)"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mục tiêu nước uống (%@)"
+            "value": "Nước (%@)"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Objetivo de agua (%@)"
+            "value": "Agua (%@)"
           }
         }
       }

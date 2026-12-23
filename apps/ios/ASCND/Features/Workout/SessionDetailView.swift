@@ -101,7 +101,7 @@ struct SessionDetailView: View {
             Text("sd.records")
           } footer: {
             // Cửa sổ so sánh phải được nói ra: lúc chốt RN so với 400 buổi.
-            Text(String(localized: "sd.records.window \(d.comparedSessions) \(HistoryBook.windowDays)"))
+            Text(String(localized: "sd.records.window \(d.comparedSessions) \(HistoryBook.windowDays)")).foregroundStyle(DS.Color.mutedForeground.swiftUI)
           }
         }
       }

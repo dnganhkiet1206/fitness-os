@@ -147,12 +147,7 @@ struct ExerciseProgressRow: View {
         ExerciseInsightView(insights: insights, today: today, single: key)
           .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-              Button {
-                opening = false
-              } label: {
-                Image(systemName: "xmark")
-              }
-              .accessibilityLabel(Text("eg.close"))
+              Button(String(localized: "common.close")) { opening = false }
             }
           }
       }

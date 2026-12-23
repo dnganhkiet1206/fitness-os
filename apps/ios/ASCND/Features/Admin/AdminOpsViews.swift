@@ -90,7 +90,7 @@ struct AdminOpsHealthScreen: View {
       } header: {
         Text("admin.ops.checks")
       } footer: {
-        if !h.needsAttention { Text("admin.ops.allgood") }
+        if !h.needsAttention { Text("admin.ops.allgood").foregroundStyle(DS.Color.mutedForeground.swiftUI) }
       }
       Section {
         if h.aiToday.isEmpty {
@@ -133,7 +133,7 @@ struct AdminOpsHealthScreen: View {
       } header: {
         Text("admin.ops.switches")
       } footer: {
-        Text("admin.ops.switches.footer")
+        Text("admin.ops.switches.footer").foregroundStyle(DS.Color.mutedForeground.swiftUI)
       }
       Section {
         AdminOpsNumberRow(label: "admin.ops.users.total", value: h.usersTotal)
@@ -268,7 +268,7 @@ struct AdminUserAIScreen: View {
           AdminOpsNumberRow(label: "admin.ops.account.reserved", value: a.creditsReserved)
         }
       } footer: {
-        Text("admin.ops.account.privacy")
+        Text("admin.ops.account.privacy").foregroundStyle(DS.Color.mutedForeground.swiftUI)
       }
       Section {
         if a.usage.isEmpty {
@@ -336,7 +336,7 @@ struct AdminUserAIScreen: View {
     } header: {
       Text("admin.ops.reset.header")
     } footer: {
-      Text("admin.ops.reset.footer")
+      Text("admin.ops.reset.footer").foregroundStyle(DS.Color.mutedForeground.swiftUI)
     }
   }
 

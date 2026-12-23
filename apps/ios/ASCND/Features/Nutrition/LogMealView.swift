@@ -1124,7 +1124,7 @@ struct LogMealView: View {
           if let cSaveError {
             Text(verbatim: cSaveError).foregroundStyle(DS.Color.destructive.swiftUI)
           } else {
-            Text(String(localized: "logMeal.custom.saveToMine.hint"))
+            Text(String(localized: "logMeal.custom.saveToMine.hint")).foregroundStyle(DS.Color.mutedForeground.swiftUI)
           }
         }
       }

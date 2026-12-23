@@ -57,12 +57,7 @@ struct EditProfileView: View {
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
-          Button {
-            UnsavedInput.close(dirty: edited && !saved) { dismiss() }
-          } label: {
-            Image(systemName: "xmark")
-          }
-          .accessibilityLabel(Text(String(localized: "common.cancel")))
+          Button(String(localized: "common.cancel")) { UnsavedInput.close(dirty: edited && !saved) { dismiss() } }
         }
         ToolbarItem(placement: .confirmationAction) {
           Button {
@@ -271,7 +266,7 @@ struct EditProfileView: View {
         ForEach(Self.diets) { Text(String(localized: $0.label)).tag($0.id) }
       }
     } footer: {
-      Text(String(localized: "ep.activity.note"))
+      Text(String(localized: "ep.activity.note")).foregroundStyle(DS.Color.mutedForeground.swiftUI)
     }
   }
 
@@ -324,7 +319,7 @@ struct EditProfileView: View {
     } footer: {
       // Chỉ nói ra con số — một tỉ lệ macro khác là quyền của người dùng.
       if let d = form.macroDrift {
-        Text(Self.driftText(d))
+        Text(Self.driftText(d)).foregroundStyle(DS.Color.mutedForeground.swiftUI)
       }
     }
   }

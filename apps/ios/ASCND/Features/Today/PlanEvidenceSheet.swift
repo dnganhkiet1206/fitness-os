@@ -37,7 +37,7 @@ struct PlanEvidenceSheet: View {
         } header: {
           Text("ev.rule")
         } footer: {
-          Text("ev.footer")
+          Text("ev.footer").foregroundStyle(DS.Color.mutedForeground.swiftUI)
         }
       }
       .navigationTitle(Text("ev.title"))

@@ -2380,7 +2380,7 @@ struct ExerciseOrderSheet: View {
             keys.forEach(remove)
           }
         } footer: {
-          Text(String(localized: "ws.editList.hint"))
+          Text(String(localized: "ws.editList.hint")).foregroundStyle(DS.Color.mutedForeground.swiftUI)
         }
       }
       // Tay nắm luôn hiện, như hàng đợi của Apple Music.

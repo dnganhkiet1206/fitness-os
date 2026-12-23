@@ -196,7 +196,7 @@ struct EquipmentProfileSheet: View {
         } header: {
           Text(String(localized: "eqp.available"))
         } footer: {
-          Text(String(localized: "eqp.preferred.hint"))
+          Text(String(localized: "eqp.preferred.hint")).foregroundStyle(DS.Color.mutedForeground.swiftUI)
         }
 
         temporarySection
@@ -292,7 +292,7 @@ struct EquipmentProfileSheet: View {
     } header: {
       Text(String(localized: "eqp.temporary"))
     } footer: {
-      Text(String(localized: "eqp.temporary.hint"))
+      Text(String(localized: "eqp.temporary.hint")).foregroundStyle(DS.Color.mutedForeground.swiftUI)
     }
   }
 

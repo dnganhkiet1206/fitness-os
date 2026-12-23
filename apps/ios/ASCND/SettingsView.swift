@@ -576,7 +576,7 @@ extension SettingsView {
       } header: {
         Text("privacy.header")
       } footer: {
-        Text("privacy.footer")
+        Text("privacy.footer").foregroundStyle(DS.Color.mutedForeground.swiftUI)
       }
     }
   }

@@ -65,12 +65,7 @@ struct LegalSheet: View {
       LegalDocumentView(content: content, tabs: [.terms, .privacy, .health])
         .toolbar {
           ToolbarItem(placement: .cancellationAction) {
-            Button {
-              dismiss()
-            } label: {
-              Image(systemName: "xmark")
-            }
-            .accessibilityLabel(Text(String(localized: "onboarding.legal.close")))
+            Button(String(localized: "common.close")) { dismiss() }
           }
         }
     }
