@@ -3970,7 +3970,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mỗi nhóm so với mục tiêu của chính bạn. Tập luyện đếm buổi đã tập so với lịch trong 7 ngày gần nhất, gồm hôm nay; Cơ thể xem xu hướng cân 4 tuần; các nhóm còn lại lấy trung bình 7 ngày trước hôm nay. \"Gần đạt\" là hụt ít, \"Tuần mới\" là chưa tới buổi nào. Thiếu dữ liệu thì ghi là thiếu, Koa không đoán."
+            "value": "Mỗi nhóm so với mục tiêu của chính bạn. Tập luyện đếm số buổi trong 7 ngày gần nhất, gồm hôm nay. Cơ thể xem xu hướng cân 4 tuần. Các nhóm còn lại lấy trung bình 7 ngày trước hôm nay. Thiếu dữ liệu thì Koa ghi là thiếu, không đoán."
           }
         },
         "es": {
@@ -36745,19 +36745,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your goal comes from your weight: about 1.2 oz per kg (0.54 oz per lb; above a BMI of 30, your weight at BMI 30 is used), or 85 oz until your profile has a weight. You can change it in Personal Info."
+            "value": "Your goal is about 0.54 oz per lb of body weight (1.2 oz per kg), or 85 oz until you add a weight. Change it in Personal Info."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tu objetivo sale de tu peso: unas 1,2 oz por kg (0,54 oz por lb; con un IMC superior a 30 se usa tu peso con IMC 30), o 85 oz mientras tu perfil no tenga peso. Puedes cambiarlo en Información personal."
+            "value": "Tu objetivo es de unas 0,54 oz por lb de peso (1,2 oz por kg), o 85 oz mientras no añadas tu peso. Cámbialo en Información personal."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mục tiêu tính từ cân nặng: khoảng 1,2 oz cho mỗi kg (0,54 oz cho mỗi lb; BMI trên 30 thì tính theo cân nặng ở BMI 30), hoặc 85 oz khi hồ sơ chưa có cân nặng. Đổi được trong Thông tin cá nhân."
+            "value": "Mục tiêu khoảng 1,2 oz cho mỗi kg cân nặng (0,54 oz mỗi lb), hoặc 85 oz khi chưa có cân nặng. Đổi được trong Thông tin cá nhân."
           }
         }
       }
@@ -36768,19 +36768,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your goal comes from your weight: 35 ml per kg (above a BMI of 30, your weight at BMI 30 is used), or 2.5 L until your profile has a weight. You can change it in Personal Info."
+            "value": "Your goal is about 35 ml per kg of body weight, or 2.5 L until you add a weight. Change it in Personal Info."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tu objetivo sale de tu peso: 35 ml por kg (con un IMC superior a 30 se usa tu peso con IMC 30), o 2,5 L mientras tu perfil no tenga peso. Puedes cambiarlo en Información personal."
+            "value": "Tu objetivo es de unos 35 ml por kg de peso, o 2,5 L mientras no añadas tu peso. Cámbialo en Información personal."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mục tiêu tính từ cân nặng: 35 ml cho mỗi kg (BMI trên 30 thì tính theo cân nặng ở BMI 30), hoặc 2,5 L khi hồ sơ chưa có cân nặng. Đổi được trong Thông tin cá nhân."
+            "value": "Mục tiêu khoảng 35 ml cho mỗi kg cân nặng, hoặc 2,5 L khi chưa có cân nặng. Đổi được trong Thông tin cá nhân."
           }
         }
       }
@@ -42748,19 +42748,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Protein is 1.8–2.4 g per kg of body weight, depending on your goal (above a BMI of 30 it uses your weight at BMI 30). Fat is 25% of calories. Carbs are the rest. Those three add up to the calorie target. Fibre is 14 g per 1,000 kcal, the IOM adequate intake."
+            "value": "Protein is 1.8–2.4 g per kg of body weight, depending on your goal. Fat is 25% of calories, carbs are the rest. Fibre is 14 g per 1,000 kcal. Above a BMI of 30, protein uses your weight at BMI 30 so it does not run too high."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đạm 1,8–2,4 g cho mỗi kg cân nặng, tuỳ mục tiêu (BMI trên 30 thì tính theo cân nặng ở BMI 30). Béo 25% lượng calo. Bột là phần còn lại. Ba phần này cộng lại bằng mục tiêu calo. Chất xơ 14 g cho mỗi 1.000 kcal, theo khuyến nghị của IOM."
+            "value": "Đạm 1,8–2,4 g cho mỗi kg cân nặng, tuỳ mục tiêu. Béo 25% lượng calo, bột là phần còn lại. Chất xơ 14 g cho mỗi 1.000 kcal. Nếu BMI trên 30, đạm tính theo mức cân ở BMI 30 để không quá cao."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La proteína es de 1,8–2,4 g por kg de peso, según el objetivo (con un IMC superior a 30 se usa tu peso con IMC 30). La grasa es el 25% de las calorías. Los carbohidratos, el resto. Las tres suman el objetivo de calorías. La fibra son 14 g por cada 1000 kcal, la ingesta adecuada del IOM."
+            "value": "La proteína es de 1,8–2,4 g por kg de peso, según tu objetivo. La grasa es el 25% de las calorías y los carbohidratos, el resto. La fibra, 14 g por cada 1000 kcal. Con un IMC superior a 30, la proteína usa tu peso con IMC 30 para no pasarse."
           }
         }
       }
