@@ -136,7 +136,9 @@ struct LogBiometricsView: View {
     let label = String(localized: key).replacingOccurrences(of: " (\(unit))", with: "")
     FormNumberRow(
       label: label, text: Binding(get: { texts[f] ?? "" }, set: { texts[f] = NumberInput.decimal($0) }), unit: unit,
-      bad: err != nil, keyboard: .decimalPad, prompt: placeholder, problem: err)
+      bad: err != nil, keyboard: .decimalPad,
+      // "VD: 60", không phải "60": số mờ trơn trông như đã nhập sẵn (23/12).
+      prompt: String(localized: "form.example \(placeholder)"), problem: err)
     if let err { FormProblem(text: err) }
   }
 

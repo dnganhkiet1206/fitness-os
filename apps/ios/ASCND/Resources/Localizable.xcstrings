@@ -43178,7 +43178,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Buscar alimentos…"
+            "value": "Buscar…"
           }
         }
       }
@@ -100266,6 +100266,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Actívalas en Ajustes para que te lleguen los recordatorios de abajo."
+          }
+        }
+      }
+    },
+    "form.example %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "e.g. %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VD: %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ej.: %@"
           }
         }
       }

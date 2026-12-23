@@ -102,7 +102,9 @@ struct MealHistoryView: View {
       DSErrorView(message: String(localized: "async.loadFailed")) { Task { await book.load() } }
     case .ready:
       summary
-      ForEach(Self.weeks(book.days)) { week in weekSection(week) }
+      // Chưa có bữa nào: chỉ hai tuần gần nhất, không phải ba mươi hàng "Ghi bù" (23/12). Ghi bữa đầu là hiện đủ.
+      let weeks = Self.weeks(book.days)
+      ForEach(book.days.allSatisfy(\.isEmpty) ? Array(weeks.prefix(2)) : weeks) { week in weekSection(week) }
     }
   }
 

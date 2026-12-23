@@ -21,6 +21,8 @@ struct NutritionInsightsView: View {
   var top: AnyView? = nil
   @Environment(ProfileBook.self) private var profile: ProfileBook?
   @Environment(\.dynamicTypeSize) private var typeSize
+  /// Mở màn ghi bữa từ trang trống (23/12): trước đó trang bảo "ghi bữa ăn" mà không có chỗ nào để ghi.
+  @State private var logging = false
 
   private var targets: MacroTargets.Grams {
     let p = profile?.profile
@@ -45,6 +47,9 @@ struct NutritionInsightsView: View {
     }
     .loadTask { await book.load() }
     .loadTask { await book.loadMeals() }
+    .sheet(isPresented: $logging) {
+      LogMealView(userId: book.userId, start: .search) { reload() }
+    }
   }
 
   /// Cả hai lượt đọc: "Đạm theo bữa" hỏng cùng lúc thì cũng phải đọc lại, không thì thẻ ấy mất hẳn.
@@ -64,7 +69,8 @@ struct NutritionInsightsView: View {
     case .ready(let days) where days.isEmpty:
       KoaEmptyCard(
         spot: .nutrition, title: String(localized: "insights.empty"),
-        message: String(localized: "insights.empty.hint"))
+        message: String(localized: "insights.empty.hint"),
+        actionTitle: String(localized: "diary.history.logToday")) { logging = true }
     case .ready(let days):
       let t = targets
       let today = LocalDate(SystemWallClock().nowMillis(), in: .current)

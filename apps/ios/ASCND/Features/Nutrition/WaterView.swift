@@ -534,7 +534,7 @@ struct WaterWeekCups: View {
             .font(DS.TextStyle.caption)
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
           // Cùng chữ với Tiến bộ / Dinh dưỡng ("64 oz", "1,9 L"), không phải "64,5 oz" của RN.
-          Text(verbatim: average.map { Water.shortLabel(ml: $0.value, unit, locale: .app) } ?? "–")
+          Text(verbatim: average.map { Water.shortLabel(ml: $0.value, unit, locale: .app) } ?? String(localized: "metric.note.noData"))
             .font(DS.TextStyle.number(20, .title3).weight(.bold))
           // Trung bình chia cho ngày CÓ ghi — nói rõ mẫu số. 17/12 (Kiệt, gọn màn): chỉ khi có ngày chưa ghi;
           // đủ 7/7 thì bảy cốc bên dưới đã nói.

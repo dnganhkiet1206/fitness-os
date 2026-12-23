@@ -552,26 +552,26 @@ struct LogMealView: View {
         .buttonStyle(.plain)
         .accessibilityLabel(Text(String(localized: "sf.a11y")))
       }
-      // Kiệt 14/12: "Tự nhập món" ngay trên thanh, cạnh chụp ảnh / quét mã.
-      Button { customOpen = true } label: {
-        Image(systemName: "square.and.pencil")
+      Button { scanning = true } label: {
+        Image(systemName: "barcode.viewfinder")
           .font(.body.weight(.semibold))
           .foregroundStyle(DS.Color.foreground.swiftUI)
           .frame(minWidth: 40, minHeight: 44)
           .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
-      .accessibilityLabel(Text(String(localized: "logMeal.custom")))
-      .accessibilityIdentifier("logMeal.search.custom")
-      Button { scanning = true } label: {
-        Image(systemName: "barcode.viewfinder")
+      .accessibilityLabel(Text(String(localized: "scan.a11y")))
+      // Kiệt 14/12: "Tự nhập món" ngay trên thanh, cạnh chụp ảnh / quét mã; cùng thứ tự với tab Dinh dưỡng và Hôm nay (23/12).
+      Button { customOpen = true } label: {
+        Image(systemName: "square.and.pencil")
           .font(.body.weight(.semibold))
           .foregroundStyle(DS.Color.foreground.swiftUI)
           .frame(minWidth: 44, minHeight: 44)
           .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
-      .accessibilityLabel(Text(String(localized: "scan.a11y")))
+      .accessibilityLabel(Text(String(localized: "logMeal.custom")))
+      .accessibilityIdentifier("logMeal.search.custom")
     }
     .padding(.leading, 18)
     .padding(.trailing, 6)

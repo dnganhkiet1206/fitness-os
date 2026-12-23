@@ -300,7 +300,7 @@ struct SupplementsView: View {
               label: String(localized: "supplements.name"), text: $name,
               prompt: String(localized: "supplements.name.placeholder"))
             RowDivider()
-            FormTextRow(label: String(localized: "supplements.dose"), text: $dose, prompt: "5 g")
+            FormTextRow(label: String(localized: "supplements.dose"), text: $dose, prompt: String(localized: "form.example \("5 g")"))
           }
           FormCaption(text: String(localized: "supplements.timing"))
           FlowRows(spacing: DS.Spacing.xs, centered: false) {
