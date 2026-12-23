@@ -46,6 +46,7 @@ struct WeekPlanView: View {
   @Namespace private var selection
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var picking: DayTarget?
+  @Environment(\.dynamicTypeSize) private var typeSize
   @State private var failed = false
   /// Bảng tập đang mở (theo ngày) và ngày đang mở dở — kết quả về muộn của
   /// ngày đã bỏ chọn không bao giờ hiện thành bảng của ngày khác.
@@ -188,13 +189,16 @@ struct WeekPlanView: View {
       withAnimation(reduceMotion ? nil : .spring(duration: 0.45, bounce: 0.18)) { selected = i }
     } label: {
       VStack(spacing: 6) {
-        Text(verbatim: Self.date(d).formatted(.dateTime.weekday(.abbreviated).locale(.app)))
+        Text(verbatim: Self.date(d).formatted(.dateTime.weekday(typeSize.isAccessibilitySize ? .narrow : .abbreviated).locale(.app)))
           .font(DS.TextStyle.caption.weight(isToday ? .bold : .regular))
           .foregroundStyle(on ? Color.white.opacity(0.85) : DS.Color.mutedForeground.swiftUI)
           .lineLimit(1)
           .minimumScaleFactor(0.7)
         Text(verbatim: "\(d.day)")
           .font(DS.TextStyle.number(17, .body).weight(.semibold))
+          .lineLimit(1)
+          .minimumScaleFactor(0.4)
+          .padding(.horizontal, 2)
           .foregroundStyle(on ? Color.white : DS.Color.foreground.swiftUI)
         mark(status, selected: on)
       }
@@ -228,7 +232,7 @@ struct WeekPlanView: View {
   }
 
   private var legend: some View {
-    HStack(spacing: 10) {
+    FlowRows(spacing: 10) {
       legendItem(.done, "wp.status.done")
       legendItem(.todo, "wp.status.todo")
       legendItem(.missed, "wp.status.missed")
@@ -295,10 +299,10 @@ struct WeekPlanView: View {
 
   private func dayCard(_ d: LocalDate, _ p: TodayPlan) -> some View {
     VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-      HStack(alignment: .firstTextBaseline) {
+      AdaptiveRow(alignment: .firstTextBaseline) {
         Text(verbatim: Self.date(d).formatted(.dateTime.weekday(.wide).day().month(.wide).locale(.app)))
           .font(DS.TextStyle.headline)
-        Spacer()
+          .frame(maxWidth: .infinity, alignment: .leading)
         // Hôm nay đang tập dở thì nói đúng thế, như thẻ Tập luyện — không "Chờ tập" (12/11).
         Text(inProgress(d, p) ? String(localized: "wh.inProgress") : Self.statusLabel(p.status))
           .font(DS.TextStyle.caption.weight(.semibold))
@@ -328,7 +332,7 @@ struct WeekPlanView: View {
         .foregroundStyle(DS.Color.mutedForeground.swiftUI)
         .padding(.vertical, 4)
       }
-      HStack(spacing: DS.Spacing.sm) {
+      AdaptiveRow(spacing: DS.Spacing.sm, stackedSpacing: DS.Spacing.sm) {
         if p.template != nil {
           Button {
             Task { await open(d) }
