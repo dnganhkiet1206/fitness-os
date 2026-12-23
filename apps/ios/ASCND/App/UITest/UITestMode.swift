@@ -38,6 +38,15 @@
       return FileManager.default.fileExists(atPath: dir.appendingPathComponent("uitest-offline").path)
     }
 
+    /// Ảnh tiến trình của bản dùng thử: tệp thứ `index` (theo tên) trong `Documents/uitest-photos`, để xem các trang ảnh
+    /// với ảnh thật trên máy ảo. Kho ảnh giả không có ảnh nào.
+    static func photo(at index: Int) -> Data? {
+      guard isOn, let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first?.appendingPathComponent("uitest-photos"),
+        let files = try? FileManager.default.contentsOfDirectory(atPath: dir.path).sorted(), index < files.count
+      else { return nil }
+      return try? Data(contentsOf: dir.appendingPathComponent(files[index]))
+    }
+
     /// Mạng treo: có tệp `Documents/uitest-stall` thì máy chủ giả nhận yêu cầu mà không bao giờ trả lời (wifi phòng
     /// gym yếu). Yêu cầu tự hết giờ theo `StallRecovery.requestTimeout`.
     static var stalled: Bool {
@@ -50,6 +59,13 @@
     static var aiOffline: Bool {
       guard let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else { return false }
       return FileManager.default.fileExists(atPath: dir.appendingPathComponent("uitest-ai-offline").path)
+    }
+
+    /// `-uiTestStrength`: 12 tuần tập với tạ nặng dần (`UITestSeed`).
+    static var strength: Bool {
+      ProcessInfo.processInfo.arguments.contains {
+        $0.trimmingCharacters(in: CharacterSet(charactersIn: "-")) == "uiTestStrength"
+      }
     }
 
     /// `-uiTestTierUp`: tài khoản giả sát mốc bậc (100 Gains), một buổi nữa là lên Gym Rat II (`UITestSeed`).

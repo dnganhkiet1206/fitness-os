@@ -561,6 +561,21 @@ public final class InsightBook {
     try? await cache.save(userId: userId, InsightSnapshot(rows: rows, weighIns: weighIns))
   }
 
+  /// Every session since `day`, for a progress photo older than the 90-day window. `nil` when it cannot be read.
+  ///
+  /// Mọi buổi từ `day`: ảnh tiến trình cũ hơn cửa sổ 90 ngày thì đọc thêm từ máy chủ, còn lại dùng bản đang có trên máy.
+  public func performances(since day: LocalDate) async -> [ExercisePerformance]? {
+    if !loaded { await load() }
+    let since = DailyLog.midnight(day, timeZone)
+    if since >= clock.nowMillis() - Int64(PerformanceHistory.windowDays) * 86_400_000 { return loaded ? performances : nil }
+    guard let queued = await pending.changes(userId: userId),
+      let fetched = try? await source.sessions(userId: userId, since: since)
+    else { return nil }
+    let weights = (try? await source.weighIns(userId: userId, since: day)) ?? weighIns
+    return PerformanceHistory.performances(
+      PendingSessions.apply(queued, to: fetched), weighIns: weights, declaredKinds: declaredKinds, timeZone: timeZone)
+  }
+
   /// Tính lại từ hàng — gọi khi "hôm nay" đổi (ra tiền cảnh sau nửa đêm).
   public func recompute() {
     let now = clock.nowMillis()

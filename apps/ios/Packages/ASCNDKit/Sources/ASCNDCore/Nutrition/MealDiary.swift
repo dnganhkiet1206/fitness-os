@@ -445,6 +445,19 @@ public final class MealDiaryBook {
     generation += 1
   }
 
+  /// Shows meals that just entered the queue before asking the server, so a slow network never hides them.
+  ///
+  /// Bữa vừa ghi nằm sẵn trên máy: hiện ngay, không đợi lượt đọc server thử lại xong (23/12).
+  private func showQueued(_ range: DailyLog.Window, _ gen: Int) async {
+    guard let pendingWrites, case .ready = phase else { return }
+    let queued = (try? await pendingWrites.pending(userId: userId)) ?? []
+    guard !closed, gen == generation, case .ready(let shown) = phase else { return }
+    let undone = MealLog.undoneIds(queued, userId: userId)
+    let next = MealDiary.merge(
+      server: shown.filter { !undone.contains($0.id) }, pending: MealLog.pendingMeals(queued, userId: userId, window: range))
+    if next.map(\.id) != shown.map(\.id) { phase = .ready(next) }
+  }
+
   /// Đọc ngày đang xem (server ⊕ bữa còn trong outbox của ngày ấy). Lỗi khi
   /// đang hiện đúng ngày ấy thì giữ số cũ.
   public func load() async {
@@ -453,6 +466,8 @@ public final class MealDiaryBook {
     let gen = generation
     let range = DailyLog.dayRange(date, in: timeZone)
     let source = self.source, userId = self.userId, pendingWrites = self.pendingWrites
+    await showQueued(range, gen)
+    guard !closed, gen == generation else { return }
     var failure: TodayController.RefreshFailure?
     var known: [MealDiary.Meal]?
     do {

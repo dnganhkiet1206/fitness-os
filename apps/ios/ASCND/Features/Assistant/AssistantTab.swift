@@ -215,14 +215,7 @@ struct AssistantTab: View {
       .background { TodayAmbient(accent: nil) }
       // Trước mọi sheet / màn con (01/11): màn mở ra không thừa hưởng kéo để làm mới.
       .refreshable { await refreshAll() }
-      .sheet(item: $logging, onDismiss: {
-        Task {
-          await signal?.load()
-          await metrics?.load(kcalTarget: kcalTarget)
-          await progress?.load()
-          logged += 1
-        }
-      }) { item in
+      .sheet(item: $logging, onDismiss: { Task { await reloadAfterLogging() } }) { item in
         switch item {
         case .sleep: LogSleepView(makeLogger: { services.makeSleepLogger(userId: flow.today.userId) })
         case .meal: LogMealView(userId: flow.today.userId)
@@ -356,6 +349,8 @@ struct AssistantTab: View {
     .onReceive(NotificationCenter.default.publisher(for: .healthSynced)) { _ in
       Task { await reloadAfterHealthSync() }
     }
+    // Ghi cân hay số đo qua link: cùng việc với đóng một màn ghi của chính trang này.
+    .onChange(of: services.linkClosed) { _, _ in Task { await reloadAfterLogging() } }
     .onChange(of: isCurrentSession) { _, current in
       guard !current else { return }
       chat?.close()
@@ -440,6 +435,13 @@ struct AssistantTab: View {
     await progress?.load()
     await signal?.load()
     await metrics?.load(kcalTarget: kcalTarget)
+  }
+
+  private func reloadAfterLogging() async {
+    await signal?.load()
+    await metrics?.load(kcalTarget: kcalTarget)
+    await progress?.load()
+    logged += 1
   }
 
   private func reloadAfterHealthSync() async {

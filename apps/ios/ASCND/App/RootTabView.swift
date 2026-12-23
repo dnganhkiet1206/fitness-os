@@ -130,7 +130,8 @@ struct RootTabView: View {
       if target.tab == .community { openCommunity = true }
     }
     .sheet(
-      isPresented: Binding(get: { linked != nil }, set: { if !$0 { linked = nil } })
+      isPresented: Binding(get: { linked != nil }, set: { if !$0 { linked = nil } }),
+      onDismiss: { services.noteLinkClosed() }
     ) {
       if let linked { DeepLinkScreen(screen: linked) }
     }

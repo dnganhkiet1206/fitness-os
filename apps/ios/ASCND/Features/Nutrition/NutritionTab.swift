@@ -158,6 +158,8 @@ struct NutritionTab: View {
         }
       }
     }
+    // Ghi bữa qua link: bữa còn chờ gửi cũng phải hiện ngay, không đợi hàng đợi vơi.
+    .onChange(of: services?.linkClosed) { _, _ in Task { await reload() } }
     // Ra tiền cảnh, hay để app mở qua nửa đêm: thẻ calo và các bữa sang ngày
     // mới (trước 24/10 thì giữ số của hôm qua tới khi đổi tài khoản).
     .onChange(of: scenePhase) { _, phase in

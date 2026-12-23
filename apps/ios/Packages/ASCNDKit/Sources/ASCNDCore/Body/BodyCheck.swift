@@ -81,8 +81,8 @@ public enum BodyCheck {
 
   public enum Outcome: Sendable, Hashable {
     case measured(Result)
-    /// Ảnh không thấy rõ thân người (tối, xa, không phải người): mời chụp lại, không ghi gì.
-    case notBody
+    /// Ảnh không đạt để ước tính: nói lý do, mời chụp lại, không ghi gì.
+    case rejected(Rejection)
     case failed(EdgeFunction.Failure)
   }
 }
@@ -108,9 +108,23 @@ public final class BodyChecksBook {
     self.edge = edge
   }
 
-  public var trend: BodyCheck.Trend? { BodyCheck.trend(Array(results.values)) }
+  /// Photos that already have an estimate but turn out not to show a real, whole body (estimated before the rules of
+  /// 23 Dec 2026). Their numbers are hidden, not deleted.
+  ///
+  /// Ảnh đã có ước tính nhưng không đạt (đo trước luật 23/12): giấu con số đoán ấy, không xoá.
+  public private(set) var hidden: [String: BodyCheck.Rejection] = [:]
 
-  public func result(for photoId: String) -> BodyCheck.Result? { results[photoId.lowercased()] }
+  public func hide(_ photoId: String, _ why: BodyCheck.Rejection) { hidden[photoId.lowercased()] = why }
+
+  /// Ảnh có ước tính mà chưa bị giấu.
+  private var shown: [BodyCheck.Result] { results.values.filter { hidden[$0.photoId] == nil } }
+
+  public var trend: BodyCheck.Trend? { BodyCheck.trend(shown) }
+
+  public func result(for photoId: String) -> BodyCheck.Result? {
+    let id = photoId.lowercased()
+    return hidden[id] == nil ? results[id] : nil
+  }
 
   /// Đọc hỏng thì giữ kết quả cũ (nhãn trên ảnh chỉ là phần thêm, không chặn màn ảnh).
   public func load() async {
@@ -148,11 +162,14 @@ public final class BodyChecksBook {
       let reply = try await edge.call(.bodyCheck, body: body, operationID: operationID)
       guard reply?["ok"]?.boolValue == true else {
         pendingOperations[id] = nil
-        return .notBody
+        // Máy chủ đã bỏ ước tính cũ của ảnh này (nếu có): con số đoán không được ở lại trên màn.
+        results[id] = nil
+        return .rejected(BodyCheck.Rejection(serverReason: reply?["why"]?.stringValue))
       }
       guard let row = reply?["check"], let r = BodyCheck.result(row) else { return .failed(.unknown) }
       pendingOperations[id] = nil
       results[r.photoId] = r
+      hidden[r.photoId] = nil
       return .measured(r)
     } catch {
       // Keep the ID only when the server may have finished (`RetryOperation`); after a clear error

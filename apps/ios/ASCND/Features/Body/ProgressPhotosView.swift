@@ -25,10 +25,13 @@ struct ProgressPhotosView: View {
 
   @Environment(\.weightUnit) private var unit
   @Environment(ProfileBook.self) private var profile: ProfileBook?
+  /// Sức mạnh cạnh ảnh (23/12): cùng bản phân tích bài tập của phiên.
+  @Environment(WorkoutFlow.self) private var flow: WorkoutFlow?
   /// Vòng eo trên tấm so sánh theo `units_height`, như màn Số đo.
   private var lengthUnit: MeasurementLog.LengthUnit {
     .init(profile: profile?.profile?.unitsHeight)
   }
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var comparing = false
   @State private var selected: [String] = []
   @State private var adding = false
@@ -60,7 +63,8 @@ struct ProgressPhotosView: View {
       VStack(alignment: .leading, spacing: DS.Spacing.md) {
         // Lỗi tải/xoá phải thấy cả khi chưa có ảnh nào (ảnh đầu tiên tải
         // hỏng) hay lúc đọc lỗi — trước đây `notice` chỉ hiện ở nhánh có ảnh.
-        if let notice, book.phase != .loading {
+        // Ảnh tải hỏng đã có thẻ riêng: lý do nằm ngay trong thẻ ấy (23/12), không đứng thành một dòng đỏ lặp lại ở trên.
+        if let notice, book.phase != .loading, book.pending == nil {
           Text(verbatim: notice)
             .font(DS.TextStyle.footnote)
             .foregroundStyle(DS.Color.destructive.swiftUI)
@@ -81,7 +85,9 @@ struct ProgressPhotosView: View {
               .font(DS.TextStyle.footnote)
               .foregroundStyle(DS.Color.mutedForeground.swiftUI)
           }
-          if let trend = checks?.trend { trendCard(trend) }
+          // Đang chọn hai ảnh thì biểu đồ tránh chỗ: trên iPhone nhỏ nó đẩy hết ảnh xuống dưới màn (23/12).
+          if let trend = checks?.trend, !comparing { trendCard(trend) }
+          if let insights = flow?.insights, !comparing { GymStrengthRow(insights: insights, today: book.today) }
           CollectionGrid {
             ForEach(book.photos) { cell($0) }
           }
@@ -94,13 +100,15 @@ struct ProgressPhotosView: View {
     .navigationBarTitleDisplayMode(.large)
     .ascndPage(column: false)
     .toolbar {
-      if !book.photos.isEmpty {
+      if book.photos.count > 1 {
         ToolbarItem(placement: .topBarTrailing) {
           Button {
-            comparing.toggle()
-            selected = []
+            withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) {
+              comparing.toggle()
+              selected = []
+            }
           } label: {
-            Image(systemName: "rectangle.split.2x1")
+            Image(systemName: comparing ? "rectangle.split.2x1.fill" : "rectangle.split.2x1")
               .barIcon()
           }
           .accessibilityLabel(Text("photos.compare"))
@@ -122,10 +130,12 @@ struct ProgressPhotosView: View {
       }
     }
     .loadTask { if case .loading = book.phase { await book.load() } }
+    .loadTask { if let insights = flow?.insights, !insights.loaded { await insights.load() } }
     .loadTask {
       if checks == nil { checks = services?.makeBodyChecks(userId: book.userId) }
       await checks?.load()
     }
+    .loadTask(id: [book.photos.count, checks?.results.count ?? 0]) { await screenOldEstimates() }
     .refreshable { await book.load() }
     .sheet(isPresented: $adding) {
       AddProgressPhotoSheet(today: book.today) { jpeg, pose, date in
@@ -133,7 +143,7 @@ struct ProgressPhotosView: View {
         Task { report(await book.upload(jpeg: jpeg, pose: pose, date: date)) }
       }
     }
-    .sheet(item: $pair) { CompareSheet(book: book, pair: $0, unit: unit, lengthUnit: lengthUnit) }
+    .sheet(item: $pair) { CompareSheet(book: book, pair: $0, checks: checks, insights: flow?.insights, unit: unit, lengthUnit: lengthUnit) }
     .sheet(item: $detail) { p in
       PhotoDetailSheet(
         book: book, photo: p, pose: poseName(p.pose), checks: checks,
@@ -266,6 +276,22 @@ struct ProgressPhotosView: View {
     .accessibilityElement(children: .combine)
   }
 
+  /// Cỡ ảnh cho bộ nhận diện trên máy: đúng ảnh của lưới, đã có sẵn trong bộ nhớ.
+  private static let screenPixels = 800
+
+  /// Ảnh đã ước tính từ trước khi có luật 23/12: máy xem lại, ảnh không đạt thì giấu con số (lưới, biểu đồ, so sánh).
+  private func screenOldEstimates() async {
+    guard let checks else { return }
+    for p in book.photos where checks.result(for: p.id) != nil {
+      guard !Task.isCancelled else { return }
+      if let image = await ProgressPhotoImages.shared.image(p, in: book, pixels: Self.screenPixels),
+        let why = await BodyPhotoScreener.rejection(image)
+      {
+        checks.hide(p.id, why)
+      }
+    }
+  }
+
   /// Tải đúng ảnh ấy rồi gửi đi đo, kèm giới tính / cao / cân của hồ sơ làm gợi ý.
   /// `nil` = đo xong (kết quả vào `checks`); chuỗi = lý do chưa đo được, màn chi tiết hiện tại chỗ.
   private func measure(_ p: ProgressPhotos.Photo) async -> String? {
@@ -279,6 +305,13 @@ struct ProgressPhotosView: View {
     }
     guard let checks, let data = await ProgressPhotoImages.shared.data(p, in: book) else {
       return String(localized: "photos.ai.failed")
+    }
+    // Sai rõ ràng thì máy nói ngay, không gửi đi và không mất lượt.
+    if let image = await ProgressPhotoImages.shared.image(p, in: book, pixels: Self.screenPixels),
+      let why = await BodyPhotoScreener.rejection(image)
+    {
+      checks.hide(p.id, why)
+      return nil
     }
     var profile: Profile?
     if let services {
@@ -294,9 +327,10 @@ struct ProgressPhotosView: View {
     case .measured:
       PlanAccess.shared.recordUse(.bodyCheck)
       return nil
-    case .notBody:
+    case .rejected(let why):
       PlanAccess.shared.recordUse(.bodyCheck)
-      return String(localized: "photos.ai.notBody")
+      checks.hide(p.id, why)
+      return nil
     case .failed(let f): return WeeklyReviewView.failureText(f)
     }
   }
@@ -343,6 +377,11 @@ struct ProgressPhotosView: View {
         Text(verbatim: "\(poseName(p.pose.rawValue)) · \(Self.day(p.date))")
           .font(DS.TextStyle.footnote)
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        if let notice, !book.uploading {
+          Text(verbatim: notice)
+            .font(DS.TextStyle.footnote)
+            .foregroundStyle(DS.Color.destructive.swiftUI)
+        }
         if !book.uploading {
           HStack(spacing: DS.Spacing.lg) {
             Button(String(localized: "onboarding.gate.retry")) {
@@ -418,6 +457,8 @@ private struct AddProgressPhotoSheet: View {
     let dated: Bool
   }
   @State private var review: Review?
+  /// Ảnh vừa chọn không ước tính được % mỡ: nói trước khi lưu, vẫn cho lưu.
+  @State private var refused: BodyCheck.Rejection?
   @State private var date = Date()
 
   @Environment(\.dismiss) private var dismiss
@@ -442,23 +483,27 @@ private struct AddProgressPhotoSheet: View {
         }
         .pickerStyle(.segmented)
         if let review { reviewRows(review) }
-        if review == nil, UIImagePickerController.isSourceTypeAvailable(.camera) {
-          Button {
-            Task { await openCamera() }
-          } label: {
-            Label("photos.take", systemImage: "camera")
-          }
-        }
-        PhotosPicker(selection: $item, matching: .images) {
-          HStack {
-            Label(review == nil ? "photos.library" : "photos.library.other", systemImage: "photo.on.rectangle")
-            if loading {
-              Spacer()
-              ProgressView()
+        Section {
+          if review == nil, UIImagePickerController.isSourceTypeAvailable(.camera) {
+            Button {
+              Task { await openCamera() }
+            } label: {
+              Label("photos.take", systemImage: "camera")
             }
           }
+          PhotosPicker(selection: $item, matching: .images) {
+            HStack {
+              Label(review == nil ? "photos.library" : "photos.library.other", systemImage: "photo.on.rectangle")
+              if loading {
+                Spacer()
+                ProgressView()
+              }
+            }
+          }
+          .disabled(loading)
+        } footer: {
+          if review == nil { Text("photos.add.tip").foregroundStyle(DS.Color.mutedForeground.swiftUI) }
         }
-        .disabled(loading)
         if loadFailed {
           Text("photos.load.failed").font(DS.TextStyle.footnote).foregroundStyle(DS.Color.destructive.swiftUI)
         }
@@ -498,7 +543,9 @@ private struct AddProgressPhotoSheet: View {
           if let data, let image = UIImage(data: data), let jpeg = Self.jpeg(image) {
             let taken = ProgressPhotos.captureDate(exif: Self.exifDate(data), today: today)
             date = (taken ?? today).calendarDate
+            refused = nil
             review = Review(jpeg: jpeg, image: image, dated: taken != nil)
+            refused = await BodyPhotoScreener.rejection(image)
           } else {
             loadFailed = true
           }
@@ -512,6 +559,8 @@ private struct AddProgressPhotoSheet: View {
         .ignoresSafeArea()
       }
     }
+    // Lúc đầu chỉ có ba lựa chọn: tấm cao vừa chúng (23/12: trước mở hết màn, trống hơn nửa); có ảnh thì tự cao lên.
+    .fittedPageSheet()
   }
 
   @ViewBuilder private func reviewRows(_ review: Review) -> some View {
@@ -527,6 +576,14 @@ private struct AddProgressPhotoSheet: View {
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     } footer: {
       Text(LocalizedStringKey(review.dated ? "photos.date.fromPhoto" : "photos.date.unknown")).foregroundStyle(DS.Color.mutedForeground.swiftUI)
+    }
+    if let refused {
+      Label {
+        Text("photos.reject.keep \(BodyPhotoRules.reason(refused))").fixedSize(horizontal: false, vertical: true)
+      } icon: {
+        Image(systemName: "info.circle").foregroundStyle(DS.Color.mutedForeground.swiftUI)
+      }
+      .font(DS.TextStyle.footnote)
     }
   }
 
@@ -600,11 +657,15 @@ private struct CameraPicker: UIViewControllerRepresentable {
 private struct CompareSheet: View {
   let book: ProgressPhotosBook
   let pair: ProgressPhotosView.Pair
+  let checks: BodyChecksBook?
+  let insights: InsightBook?
   let unit: WeightUnit
   let lengthUnit: MeasurementLog.LengthUnit
 
   @Environment(\.dismiss) private var dismiss
   @State private var result: ProgressPhotos.Comparison?
+  /// Sức mạnh lúc chụp từng ảnh (23/12): các bài có số ở cả hai ảnh đứng trước.
+  @State private var strength: [GymStrength.Pair] = []
 
   var body: some View {
     NavigationStack {
@@ -614,17 +675,15 @@ private struct CompareSheet: View {
             column(pair.before)
             column(pair.after)
           }
-          DSCard {
+          if !rows.isEmpty { table(rows) }
+          if !strength.isEmpty {
             VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-              row(
-                "photos.compare.weight", before: result?.weightBefore.map { ProgressPhotos.weightText($0, unit: unit) },
-                after: result?.weightAfter.map { ProgressPhotos.weightText($0, unit: unit) },
-                delta: ProgressPhotos.weightDeltaText(result?.weightDelta, unit: unit))
-              row(
-                "photos.compare.waist",
-                before: result?.waistBefore.map { ProgressPhotos.waistText($0, unit: lengthUnit) },
-                after: result?.waistAfter.map { ProgressPhotos.waistText($0, unit: lengthUnit) },
-                delta: ProgressPhotos.waistDeltaText(result?.waistDelta, unit: lengthUnit))
+              Text("strength.title").groupTitle()
+              table(strengthRows)
+              Text("strength.compare.note")
+                .font(DS.TextStyle.caption)
+                .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+                .padding(.horizontal, DS.Spacing.sm)
             }
           }
         }
@@ -637,7 +696,9 @@ private struct CompareSheet: View {
         ToolbarItem(placement: .cancellationAction) { Button("photos.close") { dismiss() } }
       }
       .loadTask { result = await book.comparison(pair.before, pair.after) }
+      .loadTask { await readStrength() }
     }
+    .fittedPageSheet()
   }
 
   private func column(_ p: ProgressPhotos.Photo) -> some View {
@@ -656,15 +717,91 @@ private struct CompareSheet: View {
     .frame(maxWidth: .infinity)
   }
 
-  private func row(_ label: LocalizedStringKey, before: String?, after: String?, delta: String) -> some View {
-    HStack {
-      Text(label).font(DS.TextStyle.footnote).foregroundStyle(DS.Color.mutedForeground.swiftUI)
-      Spacer()
-      Text(verbatim: "\(before ?? "—") → \(after ?? "—") (\(delta))")
-        .font(DS.TextStyle.footnote.monospacedDigit())
-        .foregroundStyle(DS.Color.foreground.swiftUI)
+  private func readStrength() async {
+    guard let insights, let before = pair.before.date, let after = pair.after.date,
+      let all = await insights.performances(since: before.adding(days: -GymStrength.freshDays))
+    else { return }
+    strength = GymStrength.pairs(all, before: before, after: after)
+  }
+
+  private var strengthRows: [Row] {
+    strength.map { p in
+      func shown(_ kg: Double) -> Double { unit.convert(kg).rounded() }
+      var change: String?
+      if let a = p.before, let b = p.after { change = WeightTrendCard.signed(shown(b) - shown(a)) + " " + unit.label }
+      return Row(
+        id: p.key, label: p.name, before: p.before.map { GymStrengthText.weight($0, unit) },
+        after: p.after.map { GymStrengthText.weight($0, unit) }, change: change)
     }
+  }
+
+  private func table(_ rows: [Row]) -> some View {
+    VStack(spacing: 0) {
+      ForEach(Array(rows.enumerated()), id: \.element.id) { i, r in
+        if i > 0 { RowDivider() }
+        row(r)
+      }
+    }
+    .dsCard()
+  }
+
+  private struct Row: Identifiable {
+    let id: String
+    let label: String
+    let before: String?
+    let after: String?
+    let change: String?
+  }
+
+  /// Chỉ những số có ở ít nhất một ảnh. Mức thay đổi là hiệu của hai số ĐANG HIỆN.
+  private var rows: [Row] {
+    func make(_ id: String, _ label: String, _ a: Double?, _ b: Double?, _ unit: String, approx: Bool = false) -> Row? {
+      guard a != nil || b != nil else { return nil }
+      func shown(_ x: Double) -> Double { (x * 10).rounded(.toNearestOrEven) / 10 }
+      func text(_ x: Double) -> String { (approx ? "~" : "") + WeightTrendCard.number(x) + unit }
+      var change: String?
+      if let a, let b { change = WeightTrendCard.signed(shown(b) - shown(a)) + (approx ? " " + String(localized: "photos.ai.points") : unit) }
+      return Row(id: id, label: label, before: a.map(text), after: b.map(text), change: change)
+    }
+    func length(_ cm: Double?) -> Double? { cm.map { lengthUnit == .inches ? $0 / Units.cmPerIn : $0 } }
+    // Mỡ ước tính từ ảnh chỉ đáng tin đến phần trăm, như nhãn "~19%" trên ảnh.
+    func fat(_ p: ProgressPhotos.Photo) -> Double? { checks?.result(for: p.id).map { $0.pct.rounded() } }
+    return [
+      make(
+        "weight", String(localized: "photos.compare.weight"), result?.weightBefore.map { unit.convert($0) },
+        result?.weightAfter.map { unit.convert($0) }, " " + unit.label),
+      make(
+        "waist", String(localized: "photos.compare.waist"), length(result?.waistBefore), length(result?.waistAfter),
+        " " + lengthUnit.label),
+      make("fat", String(localized: "photos.ai.trend"), fat(pair.before), fat(pair.after), "%", approx: true),
+    ].compactMap { $0 }
+  }
+
+  /// Số nằm thẳng dưới ảnh của nó, tên và mức thay đổi ở giữa (23/12: trước là "— → 75.9kg (—)" trên một dòng).
+  private func row(_ r: Row) -> some View {
+    HStack(spacing: DS.Spacing.sm) {
+      value(r.before)
+      VStack(spacing: 2) {
+        Text(verbatim: r.label).font(DS.TextStyle.caption).foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        if let change = r.change {
+          Text(verbatim: change).font(DS.TextStyle.footnote.weight(.semibold).monospacedDigit())
+        }
+      }
+      .multilineTextAlignment(.center)
+      .frame(maxWidth: .infinity)
+      value(r.after)
+    }
+    .padding(.horizontal, DS.Spacing.md)
+    .padding(.vertical, 12)
     .accessibilityElement(children: .combine)
+  }
+
+  private func value(_ text: String?) -> some View {
+    Text(verbatim: text ?? String(localized: "metric.note.noData"))
+      .font(text == nil ? DS.TextStyle.footnote : DS.TextStyle.body.weight(.semibold).monospacedDigit())
+      .foregroundStyle(text == nil ? DS.Color.mutedForeground.swiftUI : DS.Color.foreground.swiftUI)
+      .multilineTextAlignment(.center)
+      .frame(maxWidth: .infinity)
   }
 }
 
@@ -688,7 +825,9 @@ private struct PhotoDetailSheet: View {
   @State private var confirmDelete = false
 
   private var result: BodyCheck.Result? { checks?.result(for: photo.id) }
-  private var busy: Bool { checks?.measuring.contains(photo.id.lowercased()) == true }
+  /// Từ lúc bấm: tải ảnh gốc, máy xem ảnh, rồi mới tới lượt AI.
+  @State private var working = false
+  private var busy: Bool { working || checks?.measuring.contains(photo.id.lowercased()) == true }
 
   var body: some View {
     NavigationStack {
@@ -731,6 +870,15 @@ private struct PhotoDetailSheet: View {
     }
   }
 
+  private func run() {
+    problem = nil
+    working = true
+    Task {
+      problem = await measure()
+      working = false
+    }
+  }
+
   @ViewBuilder private var estimate: some View {
     VStack(alignment: .leading, spacing: DS.Spacing.sm) {
       HStack {
@@ -763,28 +911,48 @@ private struct PhotoDetailSheet: View {
           Text("photos.ai.log")
         }
         .buttonStyle(.wideFilled)
+        if let problem {
+          Text(verbatim: problem).font(DS.TextStyle.footnote).foregroundStyle(DS.Color.destructive.swiftUI)
+        }
+        Button(action: run) {
+          HStack(spacing: 8) {
+            if busy { ProgressView() }
+            Text(busy ? "photos.ai.measuring" : "photos.ai.again")
+          }
+        }
+        .buttonStyle(.wideOutline)
+        .disabled(busy)
       } else {
-        Text("photos.ai.intro")
-          .font(DS.TextStyle.body)
-          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-          .fixedSize(horizontal: false, vertical: true)
+        let refused = checks?.hidden[photo.id.lowercased()]
+        if let refused {
+          Text("photos.reject.title").font(DS.TextStyle.title2)
+          Text(verbatim: BodyPhotoRules.reason(refused))
+            .font(DS.TextStyle.body)
+            .fixedSize(horizontal: false, vertical: true)
+        } else {
+          Text("photos.ai.intro")
+            .font(DS.TextStyle.footnote)
+            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        BodyPhotoRules(broken: refused).padding(.vertical, DS.Spacing.xs)
         if let problem {
           Label(problem, systemImage: "exclamationmark.circle")
             .font(DS.TextStyle.footnote)
             .foregroundStyle(DS.Color.destructive.swiftUI)
             .fixedSize(horizontal: false, vertical: true)
         }
-        Button {
-          problem = nil
-          Task { problem = await measure() }
-        } label: {
-          HStack(spacing: 8) {
-            if busy { ProgressView().tint(DS.Color.primaryForeground.swiftUI) }
-            Text(busy ? "photos.ai.measuring" : "photos.ai.measure")
+        // Ảnh đã bị từ chối thì không mời bấm lại: cùng ảnh ấy vẫn ra cùng câu trả lời, mà mỗi lần tốn một lượt.
+        if refused == nil {
+          Button(action: run) {
+            HStack(spacing: 8) {
+              if busy { ProgressView().tint(DS.Color.primaryForeground.swiftUI) }
+              Text(busy ? "photos.ai.measuring" : "photos.ai.measure")
+            }
           }
+          .buttonStyle(.wideFilled)
+          .disabled(busy)
         }
-        .buttonStyle(.wideFilled)
-        .disabled(busy)
       }
     }
     .padding(DS.Spacing.card)

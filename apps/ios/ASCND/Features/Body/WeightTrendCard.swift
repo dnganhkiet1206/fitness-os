@@ -162,7 +162,7 @@ struct WeightTrendCard: View {
             .accessibilityHint(Text(String(localized: "wt.log.editHint")))
         }
         if entries.count > Self.collapsed {
-          Divider().opacity(0.6)
+          RowDivider()
           Button {
             withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { showsAll.toggle() }
           } label: {

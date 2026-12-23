@@ -109,6 +109,24 @@ private final class TodayRows: RowStore, @unchecked Sendable {
 }
 
 /// Kho giả có cửa: lượt `select` đầu chờ tới khi `open()`; các lượt sau trả ngay.
+/// Gọi `onSelect` khi server đang "trả lời", để xem lúc ấy trang hiện gì.
+@MainActor
+private final class PeekRows: RowStore {
+  private let rows: [JSONValue]
+  var onSelect: () -> Void = {}
+  init(_ rows: [JSONValue]) { self.rows = rows }
+  func select(_ q: RowQuery) async throws(RowStoreError) -> [JSONValue] {
+    onSelect()
+    return rows
+  }
+  func insert(_ table: String, _ row: [String: JSONValue]) async throws(RowStoreError) {}
+  func update(_ table: String, _ row: [String: JSONValue], where filters: [RowQuery.Filter]) async throws(RowStoreError)
+    -> Int
+  { 0 }
+  func upsert(_ table: String, _ rows: [[String: JSONValue]], onConflict: String) async throws(RowStoreError) {}
+  func delete(_ table: String, where filters: [RowQuery.Filter]) async throws(RowStoreError) {}
+}
+
 private final class GatedRows: RowStore, @unchecked Sendable {
   private let lock = NSLock()
   private var _rows: [JSONValue]
@@ -232,6 +250,23 @@ struct NutritionTodayBookTests {
     await fresh.load()
     guard case .ready(let t) = fresh.phase else { Issue.record("\(fresh.phase)"); return }
     #expect(t.kcal == 901)
+  }
+
+  /// 23/12: mạng yếu, lượt đọc server chờ vài giây: bữa vừa ghi đã có trong tổng TRƯỚC khi server trả lời, không đếm hai lần.
+  @Test func queuedMealShowsBeforeTheServerAnswers() async {
+    let rows = PeekRows([.object(["kcal": .number(500)])])
+    let q = PendingMealsBookTests.Queue([])
+    let b = NutritionTodayBook(
+      userId: "u1", store: rows, pending: q, clock: TodayClock(), timeZone: TimeZone(identifier: "Asia/Ho_Chi_Minh")!)
+    var seen: [Double] = []
+    rows.onSelect = { if case .ready(let t) = b.phase { seen.append(t.kcal) } }
+    await b.load()
+    await q.set([PendingMealsRuleTests.entry("m1", at: "2026-10-11T03:00:00.000Z")])
+    await b.load()
+    await b.load()
+    #expect(seen == [1401, 1401])
+    guard case .ready(let t) = b.phase else { Issue.record("\(b.phase)"); return }
+    #expect(t.kcal == 1401)
   }
 
   /// Chưa có hàng hôm nay: một ngày chưa ăn, không phải lỗi.
