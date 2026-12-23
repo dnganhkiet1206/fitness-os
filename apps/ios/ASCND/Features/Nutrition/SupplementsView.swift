@@ -145,7 +145,7 @@ struct SupplementsView: View {
       List {
         if items.isEmpty {
           KoaEmptyCard(
-            symbol: "pills",
+            spot: .supplements,
             title: String(localized: "supplements.empty.title"),
             message: String(localized: "supplements.empty.hint"),
             actionTitle: String(localized: "supplements.add.title")

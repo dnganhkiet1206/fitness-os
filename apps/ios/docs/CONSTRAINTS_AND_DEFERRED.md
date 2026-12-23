@@ -1209,6 +1209,7 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
 
 ## 5. Lịch sử thay đổi sổ
 
+- 23/12/2026: mỗi nơi một Koa, huy chương đúc xem 3D, "xong" nghĩa là đạt mục tiêu (mục mới ở §4).
 - 19/12/2026: chú thích nước theo oz; ghi nhận kcal buổi không còn lệch giữa các màn (gạch hai dòng cũ).
 - 18/12/2026: Hiệu chỉnh mục tiêu bị khoá vì thiếu đường ghi `dob_confirmed` (mục mới ở §4, gạch câu cũ ở đầu sổ).
 - 18/12/2026: soát chỉ số — công thức khớp; sửa 10 chú thích lỗi thời, thêm chú thích mục tiêu nước; khoá chữ trùng `community.pass.rhythm` chờ Kiệt (mục mới ở §4).
@@ -1692,6 +1693,12 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
   - Cài đặt và Buổi tập đã ghi: trang con đang mở không còn tự đóng khi đổi cỡ chữ (hàng của `List` trôi khỏi màn thì bị huỷ kèm trang con; nay trang gắn ở cấp danh sách). Hàng trong `List` / `LazyVStack` nên dùng `NavigationLink(value:)`. **NOT RUN:** gập và xoay máy thật.
   - Màn trống Sinh trắc từng mời "Dùng Camera" trong khi app không đo bằng camera: đã sửa câu.
   - **Hạn chế:** Kiệt chưa xem bản dựng trên máy thật. **NOT RUN:** VoiceOver, iPhone thật; nét mặt "đủ tuần" mới xem bằng cờ thử, chưa có tuần đủ buổi thật.
+- **23/12, mỗi nơi một Koa và huy chương mới (nhánh `claude/koa-one-per-place`).** Kiệt 22–23/12.
+  - Một màn chỉ một Koa; mỗi nơi một nét mặt, một dáng (`KoaSpot`). Koa luôn đủ người trong một cảnh nhỏ có đồ vật của trang và một câu mời (`KoaSpotScene`, đồ vật vẽ bằng `tools/koa-spots/props.py`). Bỏ hẳn kiểu Koa thò mặt sau thẻ và dáng quay nghiêng `turn34` (lỗi ở tai): không dùng lại.
+  - 29 huy chương đúc kim loại vẽ lại (`tools/koa-medals`), chạm để xem 3D, mặt sau chỉ có logo (không chữ, không ngày). App nặng thêm khoảng 7 MB: 4,8 MB khối 3D + 2,1 MB ảnh.
+  - "Hôm nay của bạn" chỉ đếm xong khi **đạt mục tiêu**: nước đủ, bữa ăn từ 90 % calo, ngủ thiếu không quá 30 phút. Ghi rồi mà chưa đạt thì không hỏi lại, cũng không tính xong.
+  - Koa trong phòng mở ra là đứng trên bục; lên hạng có nền riêng kín màn để không thấy hai Koa.
+  - **NOT RUN:** xem huy chương 3D trên iPhone thật (độ mượt, pin), VoiceOver đọc cảnh Koa và nút lật huy chương, iPad / Duo với cảnh mới.
 - **22/12, đợt thứ mười (nhánh `claude/tenth-pass`): iPad và iPhone Duo.** Kiệt 22/12: "làm luôn cho ipad và iphone duo".
   - **Bố cục theo bề ngang** (`ASCND/Design/PageLayout.swift`): dưới 600 pt như iPhone; 600–899 và từ 900 pt thì Hôm nay, Dinh dưỡng, Tập, Tiến bộ, Huy chương, Phòng thay đồ dùng hai cột trở lên; trang chữ giữ cột 680 pt. Phòng Koa vẽ rộng thêm (cửa vòm, cột tường, sàn dài). Tấm phủ giữ cỡ điện thoại, nền đặc, không nhảy cỡ khi gập.
   - **Trang kẹt ở "Không tải được dữ liệu"** khi rời màn lúc đang tải: mọi trang đọc bằng `.loadTask`, có cổng `tools/native-load-task.mjs`. Hôm nay đọc song song (mạng chậm giả 19 giây còn 7 giây). Cộng đồng đang đóng băng (dòng 77) nên lỗi này **chưa sửa ở đó**; chỉ thêm cột bề ngang.

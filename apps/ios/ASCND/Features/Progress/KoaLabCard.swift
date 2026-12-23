@@ -24,8 +24,12 @@ struct KoaLabCard: View {
         withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { expanded.toggle() }
       } label: {
         HStack(alignment: .top, spacing: DS.Spacing.sm) {
-          MascotFigureView(emotion: .happy, wearsOwn: true, size: 34, animated: false)
+          // Koa của trang này đứng ở hàng hạng phía trên (22/12: một màn một Koa).
+          Image(systemName: "lightbulb.fill")
+            .font(DS.TextStyle.body.weight(.semibold))
+            .foregroundStyle(DS.Color.readinessYellowGraphic.swiftUI)
             .frame(width: 34, height: 34)
+            .background(DS.Color.secondary.swiftUI.opacity(0.6), in: Circle())
             .accessibilityHidden(true)
           VStack(alignment: .leading, spacing: 4) {
             Text(verbatim: Self.line(finding))

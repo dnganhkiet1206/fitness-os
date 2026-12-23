@@ -16,8 +16,9 @@ struct KoaRenderGoldenTests {
 
   static func array(_ v: JSONValue?) -> [JSONValue] { CommunityUserGoldenTests.array(v) }
 
-  /// Golden cases of the two poses removed on 21/12/2026 (running, stretching): the RN fixture still lists them.
-  static func retired(_ c: JSONValue) -> Bool { ["running", "stretching"].contains(c["p"]?.stringValue ?? "") }
+  /// Golden cases of the removed poses (running and stretching 21/12/2026, three-quarter view 23/12/2026): the RN
+  /// fixture still lists them.
+  static func retired(_ c: JSONValue) -> Bool { ["running", "stretching", "turn34"].contains(c["p"]?.stringValue ?? "") }
 
   static func options(_ c: JSONValue) throws -> KoaRender.Options {
     var o = KoaRender.Options()
@@ -260,11 +261,11 @@ struct KoaTapPoseTests {
     }
   }
 
-  /// Quay người: mũi dời khỏi chỗ của dáng đứng — mốc đi theo dáng thật.
+  /// Nghiêng đầu: mũi dời khỏi chỗ của dáng đứng — mốc đi theo dáng thật.
   @Test func anchorsFollowThePose() {
     let stand = KoaRender.anchors(KoaRender.Options())["nose"]!
     var o = KoaRender.Options()
-    o.pose = .turn34
+    o.gesture = .curious
     let moved = KoaRender.anchors(o)["nose"]!
     #expect(hypot(moved.x - stand.x, moved.y - stand.y) > 3)
   }

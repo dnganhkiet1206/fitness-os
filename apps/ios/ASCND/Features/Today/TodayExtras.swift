@@ -1270,7 +1270,9 @@ struct TodayExtras<Plan: View>: View {
       sleepDone: done(.sleep), mealDone: done(.meal), waterMl: s?.waterMl ?? 0,
       waterTargetMl: TodayDay.waterTarget(s), workoutDone: done(.workout) || KoaMood.planTrained(dailyPlan?.result),
       // ốm / tạm nghỉ vào ngày có lịch tập: hôm nay là ngày nghỉ, không phải việc còn thiếu (1.2)
-      workoutPlanned: planName != nil && !KoaMood.planRests(dailyPlan?.result))
+      workoutPlanned: planName != nil && !KoaMood.planRests(dailyPlan?.result),
+      sleepMinutes: s?.sleepMinutes ?? 0, sleepTargetMinutes: (profile?.profile?.sleepTargetHours ?? 8) * 60,
+      kcal: s?.kcal ?? 0, kcalTarget: NutritionToday.calorieTarget(profile?.profile))
   }
 
   private func dayTiles(_ room: MascotRoomController) -> [TodayDayCard.Tile] {
@@ -1279,19 +1281,20 @@ struct TodayExtras<Plan: View>: View {
     let num = { (v: Double) in v.formatted(.number.precision(.fractionLength(0)).locale(.app)) }
     let todo = String(localized: "day.tile.todo")
     let sleepMin = Int((s?.sleepMinutes ?? 0).rounded())
-    let sleep = states[.sleep] == .done
+    let logged = { (i: DayCheckIn.Item) in states[i] == .done || states[i] == .partial }
+    let sleep = logged(.sleep)
       ? (sleepMin > 0 ? String(localized: "today.d.sleep \(sleepMin / 60) \(sleepMin % 60)") : String(localized: "today.tube.done"))
       : todo
     let yMeals = meals?.yesterdayMeals ?? []
     // Kèm mục tiêu như thẻ Nước (Kiệt 20/12: "thêm kcal mục tiêu nữa để người dùng nhìn thông tin
     // nhanh hơn khi lười"): "720 / 2.600 kcal".
     let kcalTarget = NutritionToday.calorieTarget(profile?.profile)
-    let meal = states[.meal] == .done
+    let meal = logged(.meal)
       ? "\(num(s?.kcal ?? 0)) / \(num(kcalTarget)) kcal"
       : yMeals.isEmpty ? todo : String(localized: "day.tile.yesterday \("\(num(yMeals.reduce(0) { $0 + $1.kcal })) kcal")")
     let yWater = water.flatMap { DayCheckIn.yesterdayWaterMl($0.week, today: Self.today()) }
     let unit = services.preferences.volumeUnit
-    let waterText = states[.water] == .done || states[.water] == .partial
+    let waterText = logged(.water)
       ? Water.progressLabel(ml: s?.waterMl ?? 0, targetMl: TodayDay.waterTarget(s), unit, locale: .app)
       : yWater.map { String(localized: "day.tile.yesterday \(SpokenLogDisplay.water($0, unit: unit))") } ?? todo
     let workout: String
@@ -1303,14 +1306,10 @@ struct TodayExtras<Plan: View>: View {
     let tiles: [TodayDayCard.Tile] = [
       .init(
         item: .sleep, state: states[.sleep] ?? .todo,
-        detail: sleepFromHealth && states[.sleep] == .done ? "\(sleep) · \(String(localized: "hs.title"))" : sleep),
-      // Một bữa chưa phải "xong" (Kiệt 18/12): dưới mục tiêu calo thì "✓ Đã ghi" như thẻ Nước.
-      .init(
-        item: .meal, state: states[.meal] ?? .todo, detail: meal,
-        belowGoal: (s?.kcal ?? 0) < kcalTarget),
-      .init(
-        item: .water, state: states[.water] ?? .todo, detail: waterText,
-        belowGoal: (s?.waterMl ?? 0) < TodayDay.waterTarget(s)),
+        detail: sleepFromHealth && logged(.sleep) ? "\(sleep) · \(String(localized: "hs.title"))" : sleep),
+      // Ghi rồi mà chưa đủ mục tiêu thì "✓ Đã ghi", không phải "Đã xong" (Kiệt 18/12, 23/12): `DayCheckIn.states`.
+      .init(item: .meal, state: states[.meal] ?? .todo, detail: meal),
+      .init(item: .water, state: states[.water] ?? .todo, detail: waterText),
       .init(item: .workout, state: states[.workout] ?? .todo, detail: workout),
     ]
     // Kiệt 30/11: thứ tự theo lịch riêng + giờ thực (`DayTileOrder`), nhưng chỉ ĐỔI khi người
@@ -1544,7 +1543,7 @@ struct TodayExtras<Plan: View>: View {
 
 /// "Huy chương gần đây" (`RecentAwardsCard`, `today-widgets-2.tsx` @ fac9ac2;
 /// 15/10 — chủ dự án: "không thấy mục huy chương ở đâu cả"): ba huy chương
-/// mới nhất — CÙNG đĩa với màn Huy chương (`MedalDisc`, tra danh mục để có
+/// mới nhất — CÙNG hình với màn Huy chương (`KoaMedal`, tra danh mục để có
 /// dáng / mốc của hôm nay), tên + mô tả hai dòng, tên hạng màu kim loại; "Xem
 /// tất cả" mở màn Huy chương.
 ///
@@ -1572,7 +1571,7 @@ struct RecentAwardsCard: View {
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: 6))
           row {
             HStack(spacing: 6) {
-              Image(systemName: "trophy.fill").font(.caption).foregroundStyle(MedalDisc.gold)
+              Image(systemName: "trophy.fill").font(.caption).foregroundStyle(DS.Color.readinessYellow.swiftUI)
                 .accessibilityHidden(true)
               Text(String(localized: "aw.recent"))
                 .font(DS.TextStyle.caption.weight(.semibold))
@@ -1614,17 +1613,13 @@ struct RecentAwardsCard: View {
   }
 
   private func row(_ e: EarnedAward) -> some View {
-    let def = Awards.def(e.key)
+    let tier = Awards.def(e.key)?.tier ?? .bronze
     let text = AwardText.text(e.key, lang: lang)
     let title = text?.title ?? e.title ?? e.key
     let desc = text?.desc ?? e.description ?? ""
-    let tier = def?.tier ?? .bronze
     return HStack(spacing: DS.Spacing.sm) {
-      MedalDisc(
-        type: def?.type ?? "weight", tier: tier, icon: def?.icon ?? "trophy",
-        requirement: def?.requirement, earned: true)
-        .frame(width: 44, height: 44)
-        .accessibilityHidden(true)
+      KoaMedal(key: e.key, earned: true)
+        .frame(width: 52, height: 52)
       VStack(alignment: .leading, spacing: 2) {
         Text(verbatim: title)
           .font(DS.TextStyle.body.weight(.semibold))

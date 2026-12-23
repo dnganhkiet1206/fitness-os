@@ -22,9 +22,16 @@ struct AwardsView: View {
   let lang: AppPreferences.Lang
 
   @Environment(AppServices.self) private var services
+  @Namespace private var medalZoom
+  /// Huy chương đang cầm xem ở dạng 3D.
+  @State private var held: Medal3DView.Item?
 
   var body: some View {
     content
+      .fullScreenCover(item: $held) { item in
+        Medal3DView(item: item)
+          .navigationTransition(.zoom(sourceID: item.key, in: medalZoom))
+      }
       // nền trang như mọi màn (`Screen` của RN) — thẻ trắng mới nổi lên trên nó
       .frame(maxWidth: .infinity, maxHeight: .infinity)
       // Thiết kế lại 15/10: nền giấy + tiêu đề lớn trong nội dung.
@@ -167,7 +174,7 @@ struct AwardsView: View {
       .accessibilityAddTraits(.isHeader)
       CollectionGrid(spacing: 12) {
         ForEach(list) { award in
-          MedalCard(award: award, earned: book.earned[award.key], current: current, lang: lang)
+          MedalCard(award: award, earned: book.earned[award.key], current: current, lang: lang, zoom: medalZoom) { held = $0 }
         }
       }
     }
@@ -193,10 +200,10 @@ private struct MedalCard: View {
   let earned: EarnedAward?
   let current: Double?
   let lang: AppPreferences.Lang
+  let zoom: Namespace.ID
+  let onOpen: (Medal3DView.Item) -> Void
 
   @Environment(\.colorScheme) private var scheme
-  @Environment(AppServices.self) private var services
-
   private static func day(_ at: EpochMillis) -> String {
     at.date.formatted(.dateTime.day().month(.abbreviated).year().locale(.app))
   }
@@ -207,20 +214,41 @@ private struct MedalCard: View {
     let desc = text?.desc ?? earned?.description ?? ""
     let progress = Awards.progress(award, earned: earned != nil, current: current)
     VStack(spacing: DS.Spacing.sm) {
-      MedalDisc(award: award, earned: earned != nil)
-        .frame(width: 72, height: 72)
-        .accessibilityHidden(true)
-      Text(title)
-        .font(DS.TextStyle.footnote.weight(.bold))
-        .foregroundStyle(earned == nil ? DS.Color.mutedForeground.swiftUI : DS.Color.foreground.swiftUI)
-        .lineLimit(1)
-      Text(desc)
-        .font(DS.TextStyle.caption)
-        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-        .multilineTextAlignment(.center)
-        .lineLimit(2)
-        // Phần dưới (tiến độ, ngày đạt) dồn về đáy thẻ, nên hai thẻ cạnh nhau thẳng hàng dù mô tả một hay hai dòng.
-        .frame(maxHeight: .infinity, alignment: .top)
+      Button {
+        onOpen(
+          .init(
+            key: award.key, tier: award.tier, title: title, desc: desc, day: earned?.earnedAt.map { Self.day($0) },
+            earned: earned != nil))
+      } label: {
+        VStack(spacing: DS.Spacing.sm) {
+          KoaMedal(award: award, earned: earned != nil)
+            // Chiều cao cố định: ảnh có cỡ gốc lớn, để tự do thì nó kéo cả hàng thẻ cao lên mà hình lại bé đi.
+            .frame(height: 144)
+            .padding(.horizontal, -8)
+            .matchedTransitionSource(id: award.key, in: zoom)
+          Text(title)
+            .font(DS.TextStyle.footnote.weight(.bold))
+            .foregroundStyle(earned == nil ? DS.Color.mutedForeground.swiftUI : DS.Color.foreground.swiftUI)
+            .lineLimit(1)
+          Text(desc)
+            .font(DS.TextStyle.caption)
+            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+            .multilineTextAlignment(.center)
+            .lineLimit(2)
+            // Phần dưới (tiến độ, ngày đạt) dồn về đáy thẻ, nên hai thẻ cạnh nhau thẳng hàng dù mô tả một hay hai dòng.
+            .frame(maxHeight: .infinity, alignment: .top)
+        }
+        .contentShape(Rectangle())
+      }
+      .buttonStyle(.plain)
+      .overlay(alignment: .topTrailing) {
+        Image(systemName: "rotate.3d")
+          .font(.footnote)
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+          .accessibilityHidden(true)
+      }
+      .accessibilityHint(Text(String(localized: "aw.3d.open")))
+      .accessibilityIdentifier("award.\(award.key)")
       if let progress, let current, let need = award.requirement {
         VStack(spacing: 2) {
           ProgressView(value: Swift.max(0.02, progress))
@@ -242,10 +270,9 @@ private struct MedalCard: View {
           }
           Spacer()
           let picture = AwardShareImage(
-            award: award, title: title, desc: desc, day: earned.earnedAt.map { Self.day($0) },
-            outfit: services.koaEquipped, rank: services.koaBuild)
+            award: award, title: title, desc: desc, day: earned.earnedAt.map { Self.day($0) })
           ShareLink(
-            item: picture, message: Text(verbatim: "\(title) — \(desc) #ASCND"),
+            item: picture, message: Text(verbatim: "\(title) — \(desc)"),
             preview: SharePreview(Text(verbatim: title), image: picture)
           ) {
             Image(systemName: "square.and.arrow.up")
@@ -279,16 +306,13 @@ private struct MedalCard: View {
   }
 }
 
-/// Huy chương thành ẢNH để chia sẻ (22/12; trước chỉ là một dòng chữ): Koa mặc đồ của người dùng, đĩa huy
-/// chương, tên, ngày đạt, logo. Vẽ lúc bấm chia sẻ, không vẽ sẵn cho 29 thẻ. Luôn nền sáng, để ảnh gửi đi
+/// Huy chương thành ẢNH để chia sẻ (22/12; trước chỉ là một dòng chữ): huy chương, tên, ngày đạt, logo. Vẽ lúc bấm chia sẻ, không vẽ sẵn cho 29 thẻ. Luôn nền sáng, để ảnh gửi đi
 /// như nhau dù máy đang ở chế độ nào.
 struct AwardShareImage: Transferable {
   let award: Awards.Def
   let title: String
   let desc: String
   let day: String?
-  let outfit: [String]
-  let rank: Int
 
   static var transferRepresentation: some TransferRepresentation {
     DataRepresentation(exportedContentType: .png) { item in try await item.png() }
@@ -310,16 +334,10 @@ struct AwardShareCard: View {
   var body: some View {
     VStack(spacing: 10) {
       Spacer(minLength: 0)
-      ZStack(alignment: .bottomTrailing) {
-        MascotFigureView(
-          emotion: .proud, equipped: picture.outfit, size: 170, animated: false, build: picture.rank)
-        MedalDisc(award: picture.award, earned: true)
-          .frame(width: 92, height: 92)
-          .shadow(color: .black.opacity(0.18), radius: 8, y: 4)
-          .offset(x: 44, y: 6)
-      }
-      .offset(x: -14)
-      .padding(.bottom, 14)
+      // Koa đứng ngay trên huy chương, nên ảnh chỉ có một Koa.
+      KoaMedal(award: picture.award, earned: true)
+        .frame(width: 236, height: 236)
+        .padding(.bottom, 6)
       Text(verbatim: picture.title)
         .font(.system(size: 32, weight: .bold))
         .foregroundStyle(DS.Color.foreground.swiftUI)
@@ -344,44 +362,17 @@ struct AwardShareCard: View {
   }
 }
 
-/// Logo kèm tên app ở chân ảnh chia sẻ: người nhận ảnh chưa biết ASCND là gì (22/12).
+/// Logo ở chân ảnh chia sẻ. Chỉ logo, không viết tên app (Kiệt 23/12: tên có thể đổi, ảnh đã gửi đi thì không sửa được).
 struct ShareBrand: View {
-  /// Tên thương hiệu: không dịch.
-  private static let brand = "ASCND"
-
   var body: some View {
-    HStack(spacing: 7) {
-      Image("BrandMark").resizable().renderingMode(.template).scaledToFit().frame(height: 20)
-      Text(verbatim: Self.brand).font(.system(size: 15, weight: .bold)).tracking(2)
-    }
-    .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-    .accessibilityHidden(true)
+    Image("BrandMark").resizable().renderingMode(.template).scaledToFit().frame(height: 28)
+      .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+      .accessibilityHidden(true)
   }
 }
 
-/// Đĩa huy chương (`Medal` của `medal.tsx`): vành chuyển màu dọc, mặt chuyển
-/// màu xuyên tâm lệch trên trái, CÙNG một dáng theo miền ở hai bán kính
-/// (`MedalGeometry`, tròn khi `nil`), vệt sáng chỉ trên mặt tròn, mốc lớn ở
-/// giữa (glyph nhỏ phía trên, bỏ khi đĩa dưới 56 điểm); chưa mở thì xám.
-struct MedalDisc: View {
-  let type: String
-  let tier: Awards.Tier
-  let icon: String
-  let requirement: Int?
-  let earned: Bool
-
-  init(type: String, tier: Awards.Tier, icon: String, requirement: Int?, earned: Bool) {
-    self.type = type
-    self.tier = tier
-    self.icon = icon
-    self.requirement = requirement
-    self.earned = earned
-  }
-
-  init(award: Awards.Def, earned: Bool) {
-    self.init(type: award.type, tier: award.tier, icon: award.icon, requirement: award.requirement, earned: earned)
-  }
-
+/// Màu hạng và biểu tượng nhóm của huy chương. Hình huy chương là `KoaMedal` (22/12).
+enum MedalDisc {
   /// `TIER_CONFIG` / `LOCKED`: (color, light, dark).
   static func metal(_ tier: Awards.Tier?) -> (Color, Color, Color) {
     switch tier {
@@ -400,55 +391,6 @@ struct MedalDisc: View {
     case .silver: Color(hex: dark ? "#c7cad1" : "#7f838d")
     case .gold: Color(hex: dark ? "#ffd93d" : "#a47a00")
     case .platinum: Color(hex: dark ? "#b45cff" : "#6f2da8")
-    }
-  }
-
-  /// Chữ và hình trên mặt đĩa. Bạc và vàng là mặt sáng: chữ trắng chỉ đạt khoảng 1,5:1, gần như chìm —
-  /// dùng chính sắc tối của kim loại ấy, như chữ khắc (22/12). Đồng và bạch kim giữ chữ trắng.
-  static func ink(_ tier: Awards.Tier) -> Color {
-    switch tier {
-    case .silver: Color(hex: "#434854")
-    case .gold: Color(hex: "#6b4300")
-    case .bronze, .platinum: .white.opacity(0.95)
-    }
-  }
-
-  static var gold: Color { DS.Color.readinessYellow.swiftUI }
-
-  var body: some View {
-    let (color, light, dark) = Self.metal(earned ? tier : nil)
-    let glyph = earned ? Self.ink(tier) : Color.white.opacity(0.55)
-    let rim = MedalGeometry.path(type: type, r: MedalGeometry.rimRadius)
-    let face = MedalGeometry.path(type: type, r: MedalGeometry.faceRadius)
-    GeometryReader { geo in
-      let k = geo.size.width / 72
-      ZStack {
-        MedalShape(d: rim, r: MedalGeometry.rimRadius)
-          .fill(LinearGradient(colors: [light, dark], startPoint: .top, endPoint: .bottom))
-        MedalShape(d: face, r: MedalGeometry.faceRadius)
-          .fill(
-            RadialGradient(
-              stops: [.init(color: light, location: 0), .init(color: color, location: 0.55), .init(color: dark, location: 1)],
-              // `cx=36% cy=30% r=78%` của khung mặt đĩa (8…64), quy về hộp 72.
-              center: UnitPoint(x: (8 + 0.36 * 56) / 72, y: (8 + 0.30 * 56) / 72), startRadius: 0,
-              endRadius: 56 * k * 0.78)
-          )
-        if face == nil {
-          MedalSheen().fill(Color.white.opacity(0.20))
-        }
-        if let mark = Awards.mark(requirement) {
-          VStack(spacing: 0) {
-            if geo.size.width >= 56 {
-              Image(systemName: Self.symbol(icon)).font(.system(size: (13 * k).rounded()))
-            }
-            Text(verbatim: mark).font(.system(size: (22 * k).rounded(), weight: .heavy)).tracking(-k)
-              .lineLimit(1).minimumScaleFactor(0.6)
-          }
-          .foregroundStyle(glyph)
-        } else {
-          Image(systemName: Self.symbol(icon)).font(.system(size: (30 * k).rounded())).foregroundStyle(glyph)
-        }
-      }
     }
   }
 
@@ -486,42 +428,6 @@ struct MedalDisc: View {
     case "target": "target"
     default: "trophy.fill"
     }
-  }
-}
-
-/// Một dáng của `MedalGeometry` trong hộp 72×72, co theo khung vẽ; `nil` là
-/// hình tròn bán kính `r` quanh tâm (36, 36).
-struct MedalShape: Shape {
-  let d: String?
-  let r: Double
-
-  func path(in rect: CGRect) -> Path {
-    let k = min(rect.width, rect.height) / 72
-    func pt(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: rect.minX + x * k, y: rect.minY + y * k) }
-    guard let d else {
-      return Path(ellipseIn: CGRect(x: rect.minX + (36 - r) * k, y: rect.minY + (36 - r) * k, width: 2 * r * k, height: 2 * r * k))
-    }
-    var p = Path()
-    for c in MedalGeometry.commands(d) {
-      switch c {
-      case .move(let x, let y): p.move(to: pt(x, y))
-      case .line(let x, let y): p.addLine(to: pt(x, y))
-      case .quad(let cx, let cy, let x, let y): p.addQuadCurve(to: pt(x, y), control: pt(cx, cy))
-      case .close: p.closeSubpath()
-      }
-    }
-    return p
-  }
-}
-
-/// Vệt sáng góc trên trái của mặt tròn (`MedalGeometry.sheen`).
-struct MedalSheen: Shape {
-  func path(in rect: CGRect) -> Path {
-    let k = min(rect.width, rect.height) / 72
-    var p = Path()
-    p.addLines(MedalGeometry.sheen.map { CGPoint(x: rect.minX + $0.x * k, y: rect.minY + $0.y * k) })
-    p.closeSubpath()
-    return p
   }
 }
 

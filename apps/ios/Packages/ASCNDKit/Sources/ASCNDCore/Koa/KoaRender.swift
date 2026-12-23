@@ -102,6 +102,15 @@ public enum KoaRender {
 
     public enum ArmsLayer: Sendable, Hashable { case all, without, only }
 
+    /// `false`: the face comes from `expression` and only the arms and head follow the gesture.
+    ///
+    /// `false`: nét mặt lấy từ `expression`, cử chỉ chỉ cho tay và đầu (22/12: mỗi nơi một nét mặt riêng).
+    public var gestureFace = true
+    /// Draws only the clothes, without Koa: shop tiles show the item itself.
+    ///
+    /// Chỉ vẽ món đồ, không có Koa: ô cửa hàng cho thấy chính món ấy (22/12).
+    public var itemsOnly = false
+
     public init() {}
   }
 
@@ -185,6 +194,8 @@ public enum KoaRender {
     var settle = false
     var weightShift = 0.0
     var groundShadow = true
+    var itemsOnly = false
+    var inItem = false
   }
 
   static func isEyeGroup(_ n: KoaScene.Node) -> Bool { n.kids?.contains { $0.id == "pupil_left" } ?? false }
@@ -260,6 +271,10 @@ public enum KoaRender {
     // lớp tay của dáng giơ tay: bỏ tay khỏi hình chính, hoặc chỉ vẽ tay
     var c = c
     if n.id == "FACE" { c.inFace = true }
+    if c.itemsOnly {
+      if n.cond?.hasPrefix("it_") == true { c.inItem = true }
+      if !c.inItem, shapes[n.t] != nil { return [] }
+    }
     if !c.groundShadow, n.id == "shadow" { return [] }
     if n.id == "ARMS" {
       if c.arms == .without { return [] }
@@ -529,7 +544,7 @@ public enum KoaRender {
     // Tủ đồ vẽ lại: tập tạ thì hai tay đang cầm tạ — đồ cầm tay ẩn (không có ở RN).
     f["handFree"] = .bool(o.pose != .lifting)
     for (k, v) in rankFlags(rank: o.build, pose: o.dress ? .idle : o.pose) { f[k] = v }
-    if let g = o.gesture, !o.dress {
+    if let g = o.gesture, !o.dress, o.gestureFace {
       for k in f.keys where KoaGesture.facePrefixes.contains(where: { k.hasPrefix($0) }) { f[k] = .bool(false) }
       for k in g.face { f[k] = .bool(true) }
     }
@@ -561,8 +576,8 @@ public enum KoaRender {
   static func walking(_ o: Options) -> Bool { o.walk != nil && o.pose == .idle && !o.dress }
 
   /// Bàn chân (cảnh tủ đồ: nhóm `FOOT_L` / `FOOT_R`, `bind` `footL` / `footR`) và quay mặt.
-  /// Quay mặt = dời mặt / tai / bụng theo hướng (như `turn34`, nhưng liên tục từ −1 tới 1
-  /// nên không đổi hình đột ngột; thân không co, không méo).
+  /// Quay mặt = dời mặt / tai / bụng theo hướng (liên tục từ −1 tới 1 nên không đổi hình đột ngột;
+  /// thân không co, không méo).
   static func walkFlags(_ w: KoaWalk.Pose) -> KoaFlags.Flags {
     func num(_ v: Double) -> String { String(format: "%.3f", v) }
     func foot(_ f: KoaWalk.Foot, cx: Double) -> String {
@@ -653,7 +668,7 @@ public enum KoaRender {
     let dx = 11 * t, sx = 1 + 0.22 * t, sy = 1 + 0.05 * t
     let armL = "translate(\(num(-dx)),0) translate(70,176) scale(\(num(sx)),\(num(sy))) translate(-70,-176)"
     let armR = "translate(\(num(dx)),0) translate(170,176) scale(\(num(sx)),\(num(sy))) translate(-170,-176)"
-    let standing = pose == .idle || pose == .turn34
+    let standing = pose == .idle
     f["armRankL"] = .text(r == 0 ? "" : armL)
     f["armRankR"] = .text(r == 0 ? "" : armR)
     f["handRank"] = .text(r == 0 || !standing ? "" : armR)
@@ -720,6 +735,7 @@ public enum KoaRender {
       eyes: o.live ? o.eyes : nil, blink: o.live ? o.blink : nil, gestureAmount: o.gestureAmount)
     // bố cục, không phải hoạt ảnh: áp cả cho khung đứng yên
     c.groundShadow = o.groundShadow
+    c.itemsOnly = o.itemsOnly
     guard o.live, !KoaScene.rn else { return c }
     c.blinkRight = o.blink == nil ? nil : o.blinkRight
     if let from = o.faceFrom, o.faceMix < 1, !o.dress {

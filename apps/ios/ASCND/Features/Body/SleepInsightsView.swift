@@ -58,9 +58,9 @@ struct SleepInsightsView: View {
             log(nights)
           } else {
             KoaEmptyCard(
-              symbol: "moon.zzz", mood: .sleepy, title: String(localized: "sleep.empty.title"),
-              message: String(localized: "sleep.empty.message"))
-            BodyLogButton(title: String(localized: "today.do.sleep")) { logging = Logging(night: nil) }
+              spot: .sleep, title: String(localized: "sleep.empty.title"),
+              message: String(localized: "sleep.empty.message"), actionTitle: String(localized: "today.do.sleep")
+            ) { logging = Logging(night: nil) }
           }
         }
       }

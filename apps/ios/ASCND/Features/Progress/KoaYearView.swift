@@ -142,7 +142,6 @@ struct KoaYearView: View {
       if recap.sessions > 0, Set(recap.weekdays).count > 1 { weekdays(recap) }
       if let metrics = recap.metrics { metricCards(recap, metrics: metrics) }
       if !recap.highlights.isEmpty { highlights(recap) }
-      koa(recap)
     }
   }
 
@@ -151,20 +150,22 @@ struct KoaYearView: View {
   }
 
   private func hero(_ recap: KoaYearRecap.Recap) -> some View {
-    VStack(spacing: 6) {
-      MascotFigureView(
-        emotion: recap.loggedOnly ? .idle : .proud, wearsOwn: true, size: 96,
-        animated: false, build: rank)
-        .accessibilityHidden(true)
+    KoaHero(spot: recap.loggedOnly ? .yearQuiet : .yearDone, trailing: false, build: rank) {
       if recap.sessions > 0 {
         Text(String(localized: "year.trainingDays \(recap.sessions)"))
           .font(DS.TextStyle.largeTitle.monospacedDigit())
           .foregroundStyle(DS.Color.foreground.swiftUI)
+          .fixedSize(horizontal: false, vertical: true)
       } else {
         Text(String(localized: "logrhythm.days \(recap.logged)"))
           .font(DS.TextStyle.largeTitle.monospacedDigit())
           .foregroundStyle(DS.Color.foreground.swiftUI)
+          .fixedSize(horizontal: false, vertical: true)
       }
+      Text(verbatim: KoaYearText.koaLine(recap))
+        .font(DS.TextStyle.body)
+        .foregroundStyle(DS.Color.foreground.swiftUI)
+        .fixedSize(horizontal: false, vertical: true)
       if recap.isPreview {
         Text(String(localized: "year.preview \(KoaYearText.date(recap.dataAsOf))"))
           .font(DS.TextStyle.footnote)
@@ -174,24 +175,18 @@ struct KoaYearView: View {
         Text("year.truncated")
           .font(DS.TextStyle.footnote)
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-          .multilineTextAlignment(.center)
       }
     }
-    .frame(maxWidth: .infinity)
-    .multilineTextAlignment(.center)
     .accessibilityElement(children: .combine)
   }
 
   private func quiet(_ recap: KoaYearRecap.Recap) -> some View {
-    VStack(spacing: DS.Spacing.md) {
-      MascotFigureView(emotion: .idle, wearsOwn: true, size: 96, animated: false, build: rank)
-        .accessibilityHidden(true)
+    KoaHero(spot: .yearQuiet, trailing: false, build: rank) {
       Text("year.quiet")
         .font(DS.TextStyle.body)
         .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-        .multilineTextAlignment(.center)
+        .fixedSize(horizontal: false, vertical: true)
     }
-    .frame(maxWidth: .infinity)
     .padding(DS.Spacing.md)
     .todayCard()
     .accessibilityElement(children: .combine)
@@ -422,19 +417,5 @@ struct KoaYearView: View {
     }
     .padding(.vertical, DS.Spacing.xs)
     .todayCard()
-  }
-
-  private func koa(_ recap: KoaYearRecap.Recap) -> some View {
-    HStack(alignment: .top, spacing: DS.Spacing.sm) {
-      MascotFigureView(emotion: recap.quiet ? .idle : .happy, wearsOwn: true, size: 52, animated: false, build: rank)
-        .accessibilityHidden(true)
-      Text(verbatim: KoaYearText.koaLine(recap))
-        .font(DS.TextStyle.body)
-        .foregroundStyle(DS.Color.foreground.swiftUI)
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
-        .background(Color(uiColor: .systemGray5), in: RoundedRectangle(cornerRadius: 16))
-        .fixedSize(horizontal: false, vertical: true)
-    }
   }
 }

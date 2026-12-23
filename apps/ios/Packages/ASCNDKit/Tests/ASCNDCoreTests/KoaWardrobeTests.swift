@@ -25,9 +25,10 @@ struct KoaWardrobeTests {
     #expect(drawn == Set(MascotShop.onSale.filter { $0.kind == .outfit }.map { "it_\($0.key)" }))
   }
 
-  /// Running and stretching are gone from the whole app (Kiệt 21/12/2026): no pose, no drawing, no animation.
-  @Test func runningAndStretchingAreGone() {
-    #expect(KoaFlags.Pose.allCases == [.idle, .turn34, .lifting, .relaxing])
+  /// Running and stretching (Kiệt 21/12/2026) and the three-quarter view (23/12/2026, broken ear) are gone from the
+  /// whole app: no pose, no drawing, no animation.
+  @Test func removedPosesAreGone() {
+    #expect(KoaFlags.Pose.allCases == [.idle, .lifting, .relaxing])
     let used = Self.flagsUsed(KoaScene.wardrobePayload.nodes)
     #expect(used["poseRun"] == nil && used["poseStretch"] == nil && used["legsRun"] == nil)
     let left = KoaScene.wardrobePayload.keyframes.keys.filter { $0.hasPrefix("koaRun") || $0.hasPrefix("koaStretch") }
@@ -44,8 +45,8 @@ struct KoaWardrobeTests {
     return String(describing: KoaRender.figure(o))
   }
 
-  /// Mỗi món đổi được hình ở mọi dáng mà nó nhìn thấy được. Áo không tay và áo có tay đều đủ ở dáng tập tạ, ngồi,
-  /// quay nghiêng: không dáng nào mặc áo mà tay trần đáng lẽ phải có tay áo.
+  /// Mỗi món đổi được hình ở mọi dáng mà nó nhìn thấy được. Áo không tay và áo có tay đều đủ ở dáng tập tạ, ngồi:
+  /// không dáng nào mặc áo mà tay trần đáng lẽ phải có tay áo.
   @Test(arguments: KoaFlags.Pose.allCases) func everyItemShowsInEveryPose(_ pose: KoaFlags.Pose) {
     let bare = Self.drawing([:], pose)
     for it in MascotShop.onSale where it.kind == .outfit {
@@ -57,7 +58,7 @@ struct KoaWardrobeTests {
   /// Màu tay áo có mặt trên cánh tay ở mọi dáng (tay áo vẽ riêng cho từng dáng, dễ sót một dáng).
   @Test(arguments: KoaFlags.Pose.allCases) func sleevesFollowTheArmsInEveryPose(_ pose: KoaFlags.Pose) {
     func arms(_ ns: [KoaScene.Node], _ flag: String) -> Int { Self.flagsUsed(ns)[flag, default: 0] }
-    let group = [KoaFlags.Pose.idle: "armsIdle", .turn34: "armsIdle", .lifting: "poseLift", .relaxing: "poseRelax"][pose]!
+    let group = [KoaFlags.Pose.idle: "armsIdle", .lifting: "poseLift", .relaxing: "poseRelax"][pose]!
     func find(_ ns: [KoaScene.Node]) -> [KoaScene.Node] {
       ns.flatMap { n in n.cond == group ? [n] : find(n.kids ?? []) }
     }

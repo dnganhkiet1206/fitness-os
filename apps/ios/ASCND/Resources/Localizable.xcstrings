@@ -68598,29 +68598,6 @@
         }
       }
     },
-    "journey.lede": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Every milestone here comes from your real sessions."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cada hito sale de tus sesiones reales."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mọi mốc dưới đây tính từ buổi tập thật của bạn."
-          }
-        }
-      }
-    },
     "journey.line.comeback %lld": {
       "extractionState": "manual",
       "localizations": {
@@ -100749,6 +100726,420 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cada entreno real le da Gains a Koa. En cada marca, Koa se pone más grande."
+          }
+        }
+      }
+    },
+    "aw.3d.back": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mặt sau"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reverso"
+          }
+        }
+      }
+    },
+    "aw.3d.front": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Front"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mặt trước"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anverso"
+          }
+        }
+      }
+    },
+    "aw.3d.hint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drag to spin"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kéo để xoay"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrastra para girar"
+          }
+        }
+      }
+    },
+    "aw.3d.open": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View the medal in 3D"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xem huy chương 3D"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver la medalla en 3D"
+          }
+        }
+      }
+    },
+    "koa.spot.sleep": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sleep well, train better. Log last night!"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ngủ đủ thì mai tập khoẻ hơn. Ghi đêm qua nhé!"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dormir bien, entrenar mejor. ¡Registra anoche!"
+          }
+        }
+      }
+    },
+    "koa.spot.measurements": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Measure today, see the change next month!"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đo hôm nay để tháng sau thấy mình đổi khác!"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¡Mídete hoy y verás el cambio en un mes!"
+          }
+        }
+      }
+    },
+    "koa.spot.photos": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "First photo time. Strike a pose!"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chụp tấm đầu tiên nào. Tạo dáng đi!"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¡Primera foto! ¡A posar!"
+          }
+        }
+      }
+    },
+    "koa.spot.biometrics": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sit still a minute. Let’s check your heart rate."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ngồi yên một phút, mình cùng đo nhịp tim."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quédate quieto un minuto y medimos tu pulso."
+          }
+        }
+      }
+    },
+    "koa.spot.nutrition": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log a few meals and your trend shows up!"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ghi vài bữa thôi, xu hướng sẽ hiện ra!"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¡Registra unas comidas y verás tu tendencia!"
+          }
+        }
+      }
+    },
+    "koa.spot.supplements": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What do you take daily? Put it on the shelf!"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bạn uống gì mỗi ngày? Xếp lên kệ nào!"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Qué tomas cada día? ¡Ponlo en el estante!"
+          }
+        }
+      }
+    },
+    "koa.spot.mealPlans": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan a week and stop wondering what to eat!"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Soạn trước một tuần, khỏi nghĩ hôm nay ăn gì!"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¡Planea la semana y no pienses qué comer!"
+          }
+        }
+      }
+    },
+    "koa.spot.grocery": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write it down and forget nothing at the store!"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Viết ra là đi chợ không quên món nào!"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¡Anótalo y no olvidarás nada!"
+          }
+        }
+      }
+    },
+    "koa.spot.templates": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build a workout that is all yours!"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Soạn buổi tập của riêng bạn đi!"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¡Crea tu propio entrenamiento!"
+          }
+        }
+      }
+    },
+    "koa.spot.history": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your first workout goes here. Let’s start!"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buổi tập đầu tiên sẽ nằm ở đây. Bắt đầu thôi!"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu primer entreno irá aquí. ¡Empecemos!"
+          }
+        }
+      }
+    },
+    "koa.spot.weekDone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Full week done! So proud of you!"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đủ tuần rồi! Tự hào về bạn lắm!"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¡Semana completa! ¡Qué orgullo!"
+          }
+        }
+      }
+    },
+    "koa.spot.weekSome": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You’ve got momentum. Keep going!"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang có đà rồi, đi tiếp nhé!"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¡Ya llevas ritmo, sigue así!"
+          }
+        }
+      }
+    },
+    "koa.spot.weekFresh": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New week. One session at a time."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tuần mới, mình đi từng buổi một."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Semana nueva. Una sesión a la vez."
+          }
+        }
+      }
+    },
+    "koa.spot.journey": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every milestone here is a real session of yours!"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mỗi mốc ở đây là một buổi tập thật của bạn!"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¡Cada hito es una sesión real tuya!"
           }
         }
       }

@@ -82,7 +82,7 @@ public struct WorkoutHistoryView: View {
       // Rỗng thì chỉ đường ghi buổi (`sessions.tsx:146`, `nLogWorkoutBtn`).
       ScrollView {
         KoaEmptyCard(
-          symbol: "dumbbell", title: String(localized: "history.empty.title"),
+          spot: .history, title: String(localized: "history.empty.title"),
           actionTitle: flow == nil ? nil : String(localized: "manualLog.open"),
           action: flow == nil ? nil : { showsManualLog = true })
           .padding(DS.Spacing.md)

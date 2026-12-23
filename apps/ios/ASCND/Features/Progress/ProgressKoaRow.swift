@@ -16,7 +16,7 @@ struct ProgressKoaRow: View {
       ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
     Button(action: onTap) {
       layout {
-        MascotFigureView(emotion: .proud, wearsOwn: true, size: 52, animated: false, build: tier.rank)
+        KoaSpotFigure(spot: .progress, size: 52, build: tier.rank)
           .frame(width: 64, height: 64)
           .background(DS.Color.secondary.swiftUI.opacity(0.6), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
           .accessibilityHidden(true)

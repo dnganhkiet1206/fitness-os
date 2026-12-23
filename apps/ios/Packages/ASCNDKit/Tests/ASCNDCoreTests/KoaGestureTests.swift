@@ -4,8 +4,15 @@ import Testing
 /// Dáng mới của Koa (25/10).
 struct KoaGestureTests {
   /// 21/12: không còn dáng của ngày; hai dáng cau có (`flop`, `pout`) đã bỏ.
-  @Test func onlyThreeGesturesRemain() {
-    #expect(KoaGesture.allCases == [.taDa, .cheer, .curious])
+  /// 22/12: thêm hai dáng một tay (`hey` chào, `show` chìa tay), cùng góc vai đã duyệt.
+  @Test func gesturesAreTheApprovedOnes() {
+    #expect(KoaGesture.allCases == [.taDa, .cheer, .curious, .hey, .show])
+    #expect(KoaGesture.hey.arms?.left == KoaGesture.cheer.arms?.left && KoaGesture.hey.arms?.right == 0)
+    #expect(KoaGesture.show.arms?.right == KoaGesture.taDa.arms?.right && KoaGesture.show.arms?.left == 0)
+    for sleeved in [false, true] {
+      #expect(KoaGesture.hey.matrix(id: nil, bind: "armRankR", d: nil, sleeved: sleeved) == nil, "tay buông giữ bản vẽ")
+      #expect(KoaGesture.show.matrix(id: nil, bind: "armRankL", d: nil, sleeved: sleeved) == nil)
+    }
     #expect(KoaGesture.taDa.face == ["eyesArc", "browArc", "mouthGrin"], "ta-da cười thật")
   }
 

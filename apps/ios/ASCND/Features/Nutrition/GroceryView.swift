@@ -146,7 +146,7 @@ struct GroceryView: View {
       DSErrorView(message: String(localized: "async.loadFailed")) { Task { await book.refresh() } }
     case .ready(let items) where items.isEmpty:
       KoaEmptyCard(
-        symbol: "cart", mood: .curious, title: String(localized: "grocery.empty.title"),
+        spot: .grocery, title: String(localized: "grocery.empty.title"),
         message: String(localized: "grocery.empty.hint"))
     case .ready(let items):
       // Hai nhóm (mock 14/12): "Cần mua" trên, "Đã mua" (gạch ngang) dưới — mỗi nhóm một thẻ.

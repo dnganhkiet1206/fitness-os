@@ -63,7 +63,7 @@ struct NutritionInsightsView: View {
       DSErrorView(message: String(localized: "async.loadFailed")) { reload() }
     case .ready(let days) where days.isEmpty:
       KoaEmptyCard(
-        symbol: "fork.knife", mood: .curious, title: String(localized: "insights.empty"),
+        spot: .nutrition, title: String(localized: "insights.empty"),
         message: String(localized: "insights.empty.hint"))
     case .ready(let days):
       let t = targets

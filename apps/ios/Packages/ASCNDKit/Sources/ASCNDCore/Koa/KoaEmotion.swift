@@ -25,7 +25,7 @@ public enum KoaEmotion {
   public static let retired: Set<Emotion> = [.worry, .oops, .coat]
 
   /// `DEV_EMOTIONS`: các cảm xúc thanh DEV của phòng linh vật cho ép, đúng thứ tự.
-  /// Đã bỏ `wave` và `run` của RN (19/10, Kiệt): `turn34` không vẫy tay và
+  /// Đã bỏ `wave` và `run` của RN (19/10, Kiệt): dáng nghiêng không vẫy tay và
   /// `running` đứng yên trên sân khấu nên không đọc ra được; tên thô cũ rơi về `idle`.
   public static let devEmotions: [Emotion] = [.idle, .happy, .sad, .tired, .sleep, .celebrate, .curl]
 

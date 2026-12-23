@@ -69,12 +69,20 @@ struct KoaPeekHost: View {
 
   private func card(_ r: AppServices.KoaReward) -> some View {
     HStack(alignment: .bottom, spacing: DS.Spacing.sm) {
-      MascotFigureView(
-        mascotId: services.preferences.mascotSelected, emotion: KoaPeek.emotion(r.quest, allDone: r.allDone),
-        equipped: services.koaEquipped, size: 64, animated: !reduceMotion
-      )
-      .frame(width: 70, height: 72, alignment: .bottom)
-      .offset(y: 10)
+      // Tab Tiến bộ đã có Koa trên trang: một màn một Koa (Kiệt 22/12), nên thẻ chỉ báo xu.
+      if tab == .progress {
+        Image(systemName: "checkmark.seal.fill")
+          .font(.system(size: 34, weight: .semibold))
+          .foregroundStyle(DS.Color.readinessYellow.swiftUI)
+          .frame(width: 58, height: 64)
+      } else {
+        MascotFigureView(
+          mascotId: services.preferences.mascotSelected, emotion: KoaPeek.emotion(r.quest, allDone: r.allDone),
+          equipped: services.koaEquipped, size: 64, animated: !reduceMotion
+        )
+        // Đủ người, chân chạm đáy thẻ: không cắt Koa bằng mép thẻ (23/12).
+        .frame(width: 70, height: 84, alignment: .bottom)
+      }
       VStack(alignment: .leading, spacing: 4) {
         Text(verbatim: Self.line(r))
           .font(.system(.subheadline, weight: .semibold))
@@ -86,12 +94,12 @@ struct KoaPeekHost: View {
         }
         .foregroundStyle(DS.Color.readinessYellow.swiftUI)
       }
-      .padding(.bottom, 10)
+      .padding(.bottom, 18)
       Spacer(minLength: 0)
     }
     .padding(.leading, 6)
     .padding(.trailing, DS.Spacing.md)
-    .padding(.top, 8)
+    .padding(.vertical, 8)
     .frame(maxWidth: 360, minHeight: 72, alignment: .leading)
     // Nền đặc, không kính: thẻ nổi trên nội dung đang cuộn — kính để chữ phía sau
     // nhoè xuyên qua, khó đọc (soát trên simulator 19/10).

@@ -196,7 +196,6 @@ struct KoaMonthView: View {
         // bảy cột cao bằng nhau cũng không nói gì về "ngày hay tập" (22/12)
         if r.sessions >= 4, Set(r.weekdays).count > 1 { weekdays(r) }
         if !r.highlights.isEmpty { highlights(r) }
-        koa(r, rank: rank)
         if let shareImage {
           ShareLink(
             item: shareImage,
@@ -218,20 +217,21 @@ struct KoaMonthView: View {
   }
 
   private func hero(_ r: KoaMonthRecap.Recap, rank: Int) -> some View {
-    VStack(spacing: 6) {
-      MascotFigureView(emotion: r.quiet ? .idle : .proud, wearsOwn: true, size: 96, animated: false, build: rank)
-        .accessibilityHidden(true)
+    KoaHero(spot: r.quiet ? .monthQuiet : .monthDone, build: rank) {
       Text(String(localized: "journey.month.sessions \(r.sessions)"))
         .font(DS.TextStyle.largeTitle.monospacedDigit())
         .foregroundStyle(DS.Color.foreground.swiftUI)
+        .fixedSize(horizontal: false, vertical: true)
       if let compare = compare(r) {
         Text(verbatim: compare)
           .font(DS.TextStyle.footnote)
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
       }
+      Text(verbatim: KoaMonthText.koaLine(r))
+        .font(DS.TextStyle.body)
+        .foregroundStyle(DS.Color.foreground.swiftUI)
+        .fixedSize(horizontal: false, vertical: true)
     }
-    .frame(maxWidth: .infinity)
-    .multilineTextAlignment(.center)
     .accessibilityElement(children: .combine)
   }
 
@@ -358,20 +358,6 @@ struct KoaMonthView: View {
     }
     .padding(.vertical, DS.Spacing.xs)
     .todayCard()
-  }
-
-  private func koa(_ r: KoaMonthRecap.Recap, rank: Int) -> some View {
-    HStack(alignment: .top, spacing: DS.Spacing.sm) {
-      MascotFigureView(emotion: r.quiet ? .idle : .happy, wearsOwn: true, size: 52, animated: false, build: rank)
-        .accessibilityHidden(true)
-      Text(verbatim: KoaMonthText.koaLine(r))
-        .font(DS.TextStyle.body)
-        .foregroundStyle(DS.Color.foreground.swiftUI)
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
-        .background(Color(uiColor: .systemGray5), in: RoundedRectangle(cornerRadius: 16))
-        .fixedSize(horizontal: false, vertical: true)
-    }
   }
 
   /// Ảnh dọc để chia sẻ: chỉ tháng, số buổi, số ngày ghi và Koa. Không calo, không cân.

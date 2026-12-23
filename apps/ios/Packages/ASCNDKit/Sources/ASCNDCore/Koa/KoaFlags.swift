@@ -35,12 +35,13 @@ public enum KoaFlags {
     .smug: "faceGymSmug",
   ]
 
-  /// Koa's drawn poses. Running and stretching were removed from the whole app (Kiệt 21/12/2026); their RN flags stay
-  /// in `flags` as constant `false`, so the RN golden keeps checking the poses that remain.
+  /// Koa's drawn poses. Running and stretching were removed from the whole app (Kiệt 21/12/2026), and the three-quarter
+  /// view on 23/12/2026 because the near ear cut into the face; none of them comes back. Their RN flags stay in `flags`
+  /// as constants, so the RN golden keeps checking the poses that remain.
   ///
-  /// Bốn dáng vẽ của Koa; dáng chạy và giãn cơ đã xoá khỏi toàn hệ thống.
+  /// Ba dáng vẽ của Koa; dáng chạy, giãn cơ và quay nghiêng 3/4 (lỗi ở tai) đã xoá khỏi toàn hệ thống, không dùng lại.
   public enum Pose: String, Sendable, Hashable, CaseIterable {
-    case idle, turn34, lifting, relaxing
+    case idle, lifting, relaxing
   }
 
   public enum Slot: String, Sendable, Hashable, CaseIterable {
@@ -70,7 +71,7 @@ public enum KoaFlags {
     .oof: "NHẮM TỊT", .oops: "CHAO ĐẢO", .dizzy: "CHÓNG MẶT",
   ]
   public static let poseLabel: [Pose: String] = [
-    .idle: "ĐỨNG YÊN", .turn34: "TURNAROUND 3/4", .lifting: "TẬP TẠ", .relaxing: "THƯ GIÃN",
+    .idle: "ĐỨNG YÊN", .lifting: "TẬP TẠ", .relaxing: "THƯ GIÃN",
   ]
 
   public typealias Worn = [Slot: String]
@@ -105,13 +106,12 @@ public enum KoaFlags {
   ]
 
   static let handAnchor: [Pose: String] = [
-    .idle: "translate(178,236)", .turn34: "translate(178,236)", .lifting: "translate(180,222)",
+    .idle: "translate(178,236)", .lifting: "translate(180,222)",
     .relaxing: "translate(158,254)",
   ]
 
   static let handAnim: [Pose: String] = [
     .idle: "animation:koaArmR 3.6s ease-in-out infinite;transform-origin:160px 178px;transform-box:view-box",
-    .turn34: "animation:koaArmR 3.6s ease-in-out infinite;transform-origin:160px 178px;transform-box:view-box",
     .lifting:
       "animation:koaCurlB14 14s ease-in-out infinite;transform-origin:156px 184px;transform-box:view-box;translate:18px -12px",
     .relaxing: "animation:koaSitBreath 3.6s ease-in-out infinite;transform-box:view-box",
@@ -132,7 +132,6 @@ public enum KoaFlags {
     }
     func b(_ v: Bool) -> Value { .bool(v) }
     func s(_ v: String) -> Value { .text(v) }
-    let turn = p == .turn34
     f["handTf"] = s(handAnchor[p] ?? handAnchor[.idle]!)
     f["handAnim"] = s(handAnim[p] ?? "")
     f["packTf"] = s("translate(-10,30)")
@@ -189,28 +188,28 @@ public enum KoaFlags {
     if e == .oops || e == .dizzy { f["mouthWavy"] = b(true) }
     if e == .dizzy { f["eyesSpiral"] = b(true) }
     if e == .yikes || e == .pant || e == .oops { f["showSweat"] = b(true) }
-    f["armsIdle"] = b(p == .idle || turn)
+    f["armsIdle"] = b(p == .idle)
     f["poseRun"] = b(false)
-    f["turnedView"] = b(turn)
-    f["torsoStand"] = b(!turn)
+    f["turnedView"] = b(false)
+    f["torsoStand"] = b(true)
     // tên của bản RN: thân nghiêng, nay chỉ dáng quay 3/4 dùng
-    f["torsoRun"] = b(turn)
+    f["torsoRun"] = b(false)
     f["runBob"] = s("")
     f["poseLift"] = b(p == .lifting)
     f["poseStretch"] = b(false)
     f["poseRelax"] = b(p == .relaxing)
-    f["poseTilt"] = s(turn ? "translate(120,0) scale(0.93,1) translate(-120,0)" : "")
-    f["bellyTurn"] = s(turn ? "translate(120,228) scale(0.92,1) translate(-120,-228) translate(11,0)" : "")
-    f["headTilt"] = s(turn ? "translate(120,0) scale(0.96,1) translate(-120,0)" : "")
-    f["hipTuft"] = b(turn)
-    f["gazeShift"] = s(turn ? "translate(-6,4)" : "")
-    f["gazeRight"] = s(turn ? "translate(7,0)" : "")
-    f["faceShift"] = s(turn ? "translate(16,0)" : "")
-    f["earShift"] = s(turn ? "translate(12,0)" : "")
-    f["earLeftShift"] = s(turn ? "translate(-17,0)" : "")
-    f["armLeftTurn"] = s(turn ? "translate(13,0) rotate(5 80 178)" : "")
-    f["shadowTf"] = s(turn ? "translate(120,294) scale(0.93,1) translate(-120,-294) translate(4,0)" : "")
-    f["legsStand"] = b(p == .idle || p == .lifting || turn)
+    f["poseTilt"] = s("")
+    f["bellyTurn"] = s("")
+    f["headTilt"] = s("")
+    f["hipTuft"] = b(false)
+    f["gazeShift"] = s("")
+    f["gazeRight"] = s("")
+    f["faceShift"] = s("")
+    f["earShift"] = s("")
+    f["earLeftShift"] = s("")
+    f["armLeftTurn"] = s("")
+    f["shadowTf"] = s("")
+    f["legsStand"] = b(p == .idle || p == .lifting)
     f["legsRun"] = b(false)
     f["legsSit"] = b(p == .relaxing)
     return f

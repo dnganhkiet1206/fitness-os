@@ -78,9 +78,9 @@ struct BiometricsView: View {
       ScrollView {
         VStack(spacing: DS.Spacing.md) {
           KoaEmptyCard(
-            symbol: "waveform.path.ecg", mood: .curious, title: String(localized: "bio.empty.title"),
-            message: String(localized: "bio.empty.message"))
-          BodyLogButton(title: String(localized: "bio.manual")) { logging = true }
+            spot: .biometrics, title: String(localized: "bio.empty.title"),
+            message: String(localized: "bio.empty.message"), actionTitle: String(localized: "bio.manual")
+          ) { logging = true }
         }
         .padding(DS.Spacing.md)
       }

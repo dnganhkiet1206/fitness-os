@@ -375,15 +375,11 @@ public struct WorkoutSummaryView: View {
     let byName = Dictionary((items ?? []).map { ($0.name, $0) }, uniquingKeysWith: { a, _ in a })
     return VStack(alignment: .leading, spacing: DS.Spacing.sm) {
       if let items {
-        HStack(alignment: .top, spacing: DS.Spacing.sm) {
-          MascotFigureView(emotion: ExerciseCompare.headline(items) == nil ? .pumped : .victory, wearsOwn: true, size: 44,
-                           animated: false, build: services?.koaBuild ?? 0)
-            .accessibilityHidden(true)
-          Text(verbatim: koaLine(items, text))
-            .font(DS.TextStyle.body.weight(.semibold))
-            .foregroundStyle(DS.Color.foreground.swiftUI)
-            .fixedSize(horizontal: false, vertical: true)
-        }
+        // Koa của trang đứng ở thẻ Gains phía trên (22/12: một màn một Koa).
+        Text(verbatim: koaLine(items, text))
+          .font(DS.TextStyle.body.weight(.semibold))
+          .foregroundStyle(DS.Color.foreground.swiftUI)
+          .fixedSize(horizontal: false, vertical: true)
       }
       if summary.prDetected {
         Label {
@@ -636,11 +632,8 @@ struct KoaGainsCard: View {
     // lên bậc trong hạng: khoảnh khắc nhỏ, không che lý do buổi không có Gains
     let tierUp = g.repeatSession || g.overtrained || rankUp ? nil : g.tierUp
     DSCard {
-      VStack(spacing: DS.Spacing.sm) {
-        // xong buổi (05/11, Kiệt): lên hạng thì hét chiến thắng, còn lại tự hào
-        MascotFigureView(emotion: rankUp ? .victory : .pumped, wearsOwn: true, size: 132, animated: false, build: g.after.rank)
-          .frame(height: 150)
-          .accessibilityHidden(true)
+      // xong buổi (05/11, Kiệt): lên hạng thì hét chiến thắng, còn lại vừa thở vừa vui. 22/12: Koa đứng cạnh con số.
+      KoaHero(spot: rankUp ? .summaryRankUp : .summary, size: 124, build: g.after.rank) {
         Text(
           g.repeatSession
             ? String(localized: "koa.gains.second")
@@ -654,7 +647,7 @@ struct KoaGainsCard: View {
         )
         .font(.system(size: titleSize, weight: .heavy))
         .foregroundStyle(DS.Color.foreground.swiftUI)
-        .multilineTextAlignment(.center)
+        .fixedSize(horizontal: false, vertical: true)
         if tierUp != nil { KoaTierPips(tier: tier, highlightNewest: true) }
         // Quá ngày tập liền (29/10, Kiệt): nói vì sao không có Gains thay cho bảng cộng.
         Text(
@@ -663,19 +656,19 @@ struct KoaGainsCard: View {
             : g.overtrained ? String(localized: "koa.gains.restWhy") : parts.joined(separator: " · "))
           .font(DS.TextStyle.footnote)
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-          .multilineTextAlignment(.center)
+          .fixedSize(horizontal: false, vertical: true)
         if let tierUp {
           Text(verbatim: Self.stretch(tierUp))
             .font(DS.TextStyle.footnote)
             .foregroundStyle(DS.Color.foreground.swiftUI)
-            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
         }
         KoaTierBar(tier: tier)
         Text(String(localized: "koa.gains.toRank \(tier.remaining) \(KoaTierText.nextName(tier, lang: lang))"))
           .font(DS.TextStyle.caption)
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+          .fixedSize(horizontal: false, vertical: true)
       }
-      .frame(maxWidth: .infinity)
     }
     .accessibilityElement(children: .combine)
   }

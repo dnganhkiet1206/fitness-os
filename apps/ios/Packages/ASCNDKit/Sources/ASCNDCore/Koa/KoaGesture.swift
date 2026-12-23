@@ -11,6 +11,14 @@ public enum KoaGesture: String, Sendable, Hashable, CaseIterable {
   case cheer
   /// Nghiêng đầu, mắt nhìn sang.
   case curious
+  /// One arm up, saying hello. Same shoulder turn as `cheer`, the other arm hangs as drawn.
+  ///
+  /// Giơ một tay chào (22/12): góc tay của `cheer`, tay kia buông như bản vẽ.
+  case hey
+  /// One arm out to the side, presenting what stands next to Koa. Same shoulder turn as `taDa`.
+  ///
+  /// Chìa một tay sang bên, giới thiệu thứ ở cạnh Koa (22/12): góc tay của `taDa`.
+  case show
   // Đã bỏ (21/12, Kiệt: "dáng koa lỗi bỏ luôn"): `flop` (mệt lả) và `pout` (hờn dỗi) — mí sụp, mày chùng, giữ cả
   // ngày mà không nói gì, đọc ra Koa chán ghét người dùng.
 
@@ -19,6 +27,8 @@ public enum KoaGesture: String, Sendable, Hashable, CaseIterable {
     case .taDa: .confident
     case .cheer: .delighted
     case .curious: .surprised
+    case .hey: .grin
+    case .show: .happy
     }
   }
 
@@ -31,6 +41,8 @@ public enum KoaGesture: String, Sendable, Hashable, CaseIterable {
     case .taDa: ["eyesArc", "browArc", "mouthGrin"]
     case .cheer: ["eyesStar", "browArc", "mouthGrin"]
     case .curious: ["eyesWide", "browRaised", "mouthO"]
+    case .hey: ["eyesArc", "browArc", "mouthGrin"]
+    case .show: ["eyesOpen", "browArc", "mouthSmile"]
     }
   }
 
@@ -38,10 +50,10 @@ public enum KoaGesture: String, Sendable, Hashable, CaseIterable {
   static let facePrefixes = ["eyes", "lids", "brow", "mouth", "show", "faceGym"]
 
   /// Tay giơ lên đè lên má: vẽ tay SAU đầu trong cây sẽ bị che — vẽ một lớp tay riêng ở trên.
-  public var armsFront: Bool { self == .taDa || self == .cheer }
+  public var armsFront: Bool { flipsArms }
 
   /// Nét mờ quanh nửa bàn tay khi tay đè lên mặt / bụng (Kiệt: tay liền thân, chỉ nét mờ).
-  public var pawOutline: Bool { self == .taDa || self == .cheer }
+  public var pawOutline: Bool { flipsArms }
 
   static func rot(_ deg: Double, _ cx: Double, _ cy: Double) -> KoaMath.Mat {
     KoaMath.opMat(KoaScene.Op("r", [deg, cx, cy]))
@@ -60,6 +72,8 @@ public enum KoaGesture: String, Sendable, Hashable, CaseIterable {
     case .taDa: (90, -90)
     case .cheer: (108, -108)
     case .curious: (6, 0)
+    case .hey: (108, 0)
+    case .show: (0, -90)
     }
   }
 
@@ -67,13 +81,15 @@ public enum KoaGesture: String, Sendable, Hashable, CaseIterable {
     switch self {
     case .taDa: Self.rot(-4, Self.neck.0, Self.neck.1)
     case .curious: Self.rot(-9, Self.neck.0, Self.neck.1)
+    case .hey: Self.rot(5, Self.neck.0, Self.neck.1)
+    case .show: Self.rot(4, Self.neck.0, Self.neck.1)
     case .cheer: nil
     }
   }
 
   /// Tay giơ lên: LẬT tay theo chính trục vai → bàn tay (Kiệt 24/10: tay giơ bị ngược
   /// chiều) để đường cong của bàn tay quay đúng hướng khi đã xoay lên.
-  var flipsArms: Bool { self == .taDa || self == .cheer }
+  var flipsArms: Bool { self != .curious }
 
   static let sleevedArms: (left: Double, right: Double) = (46, -46)
   static let sleevedTops: Set<String> = ["tee", "hoodie", "halfzip", "tet"]
@@ -123,6 +139,8 @@ public enum KoaGesture: String, Sendable, Hashable, CaseIterable {
   ) -> KoaMath.Mat? {
     let a = max(0, min(1, amount))
     let flipsArms = self.flipsArms && !sleeved
+    // tay buông (góc 0) giữ nguyên bản vẽ: không lật, không dang theo ống tay
+    if let own = arms, bind == "armRankL" && own.left == 0 || bind == "armRankR" && own.right == 0 { return nil }
     if let arms = sleeved && self.flipsArms ? Self.sleevedArms : arms {
       if bind == "armRankL" {
         // tò mò: tay trái nhích lên gần cổ (Kiệt 25/10)
@@ -161,6 +179,8 @@ public enum KoaGesture: String, Sendable, Hashable, CaseIterable {
     switch self {
     case .taDa: return Self.rot(-4 * a, Self.neck.0, Self.neck.1)
     case .curious: return Self.rot(-9 * a, Self.neck.0, Self.neck.1)
+    case .hey: return Self.rot(5 * a, Self.neck.0, Self.neck.1)
+    case .show: return Self.rot(4 * a, Self.neck.0, Self.neck.1)
     case .cheer: return nil
     }
   }

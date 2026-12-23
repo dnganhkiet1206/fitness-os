@@ -294,7 +294,6 @@ struct TodayDayBlock: View {
     return HStack(spacing: 12) {
       koa(emotion, a11yState: a11yState)
         .frame(width: 64, height: 64)
-        .background(DS.Color.secondary.swiftUI.opacity(0.6), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
       VStack(alignment: .leading, spacing: 4) {
         Text("koa.card.name")
           .font(.system(size: nameSize, weight: .semibold))
@@ -385,10 +384,20 @@ struct TodayDayBlock: View {
     return Look(pose: s.pose, outfit: s.outfit)
   }
 
+  @ViewBuilder private func figure(_ emotion: KoaEmotion.Emotion) -> some View {
+    if compact {
+      KoaRankPin(tier: KoaGains.tier(room.gains.points))
+        .opacity(gainsPending ? 0.35 : 1)
+    } else {
+      MascotFigureView(emotion: emotion, equipped: equipped, size: 76, animated: !reduceMotion)
+    }
+  }
+
   private func koa(_ emotion: KoaEmotion.Emotion, a11yState: String) -> some View {
     Button(action: onOpenRoom) {
-      // D5: Koa ở dải gọn đứng yên mặc định (không thở / nhìn quanh) — chỉ đổi nét theo trạng thái.
-      MascotFigureView(emotion: emotion, equipped: equipped, size: compact ? 50 : 76, animated: !reduceMotion && !compact)
+      // 22/12 (Kiệt: một màn một Koa): dạng gọn đứng ngay trên thẻ ảnh có Koa, nên ở đây là ghim hạng. Câu trạng
+      // thái bên cạnh và VoiceOver vẫn nói Koa đang thế nào; widget vẫn nhận nét mặt của ngày.
+      figure(emotion)
         .frame(width: compact ? 56 : 84, height: compact ? 64 : 96)
         // KOA-T48: đổi DÁNG / đồ (ngồi, cầm tạ, mũ) thì hình cũ mờ sang hình mới — dáng chưa có tween.
         // Chỉ đổi nét mặt thì giữ nguyên hình: mặt chuyển dần bằng tween của chính hình (`KoaFaceTween`),
@@ -398,7 +407,7 @@ struct TodayDayBlock: View {
         .transition(.opacity)
         .animation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion), value: Self.look(emotion))
         .background(alignment: .bottom) {
-          Ellipse().fill(.black.opacity(0.08)).frame(width: 56, height: 8).blur(radius: 3)
+          if !compact { Ellipse().fill(.black.opacity(0.08)).frame(width: 56, height: 8).blur(radius: 3) }
         }
         .overlay(alignment: .top) {
           if let burst {

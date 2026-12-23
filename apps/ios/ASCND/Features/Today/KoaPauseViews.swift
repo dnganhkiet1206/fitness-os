@@ -17,7 +17,12 @@ struct KoaPauseCard: View {
         .tracking(0.8)
         .foregroundStyle(DS.Color.mutedForeground.swiftUI)
       HStack(alignment: .center, spacing: DS.Spacing.sm) {
-        MascotFigureView(emotion: .sleep, wearsOwn: true, size: 64, animated: false, build: build)
+        // Hôm nay đã có Koa ở thẻ ảnh (22/12: một màn một Koa).
+        Image(systemName: "moon.zzz.fill")
+          .font(DS.TextStyle.headline)
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+          .frame(width: 44, height: 44)
+          .background(DS.Color.secondary.swiftUI.opacity(0.6), in: Circle())
           .accessibilityHidden(true)
         Text("pause.card.line")
           .font(DS.TextStyle.body.weight(.semibold))
