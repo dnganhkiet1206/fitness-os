@@ -476,10 +476,14 @@ private struct AddProgressPhotoSheet: View {
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) { Button("common.cancel") { dismiss() } }
+      }
+      .safeAreaInset(edge: .bottom, spacing: 0) {
         if let review {
-          ToolbarItem(placement: .confirmationAction) {
-            Button("common.save") { onPicked(review.jpeg, pose, LocalDate(calendarDate: date)) }
-          }
+          DSButton(String(localized: "common.save")) { onPicked(review.jpeg, pose, LocalDate(calendarDate: date)) }
+            .padding(.horizontal, DS.Spacing.md)
+            .padding(.top, DS.Spacing.sm)
+            .barBottomRoom()
+            .ascndBottomBar()
         }
       }
       .onChange(of: item) { _, new in

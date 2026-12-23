@@ -59,21 +59,10 @@ struct EditProfileView: View {
         ToolbarItem(placement: .cancellationAction) {
           Button(String(localized: "common.cancel")) { UnsavedInput.close(dirty: edited && !saved) { dismiss() } }
         }
-        ToolbarItem(placement: .confirmationAction) {
-          Button {
-            Task { await save() }
-          } label: {
-            if saved {
-              Image(systemName: "checkmark")
-            } else if book.saving {
-              ProgressView()
-            } else {
-              Text(String(localized: "common.save")).bold()
-            }
-          }
+      }
+      .formBar {
+        DSButton(String(localized: saved ? "ep.saved" : "common.save")) { Task { await save() } }
           .disabled(book.saving || saved || form.statsBad || !form.badTargets.isEmpty || dobTooYoung)
-          .accessibilityLabel(Text(String(localized: "common.save")))
-        }
       }
       .alert(
         String(localized: "ep.error.title"),

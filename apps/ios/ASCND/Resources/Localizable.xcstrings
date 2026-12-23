@@ -186,29 +186,6 @@
         }
       }
     },
-    "ev.done": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Done"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Xong"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Listo"
-          }
-        }
-      }
-    },
     "ev.fact.daysOff %lld": {
       "extractionState": "manual",
       "localizations": {
@@ -46265,29 +46242,6 @@
         }
       }
     },
-    "plans.step.dayHint": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Which day of the week this food is for."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Món này cho ngày nào trong tuần."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Para qué día de la semana es este alimento."
-          }
-        }
-      }
-    },
     "plans.step.meal": {
       "extractionState": "manual",
       "localizations": {
@@ -46307,75 +46261,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Comida"
-          }
-        }
-      }
-    },
-    "plans.step.mealHint": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Which meal of that day."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bữa nào của ngày đó."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Qué comida de ese día."
-          }
-        }
-      }
-    },
-    "plans.step.food": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Food"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Món"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Alimento"
-          }
-        }
-      }
-    },
-    "plans.step.foodHint": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Search, or pick from your list. Tap as many as you like."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tìm, hoặc chọn từ danh sách của bạn. Chạm bao nhiêu món cũng được."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Busca o elige de tu lista. Toca tantos como quieras."
           }
         }
       }
@@ -69915,19 +69800,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Different meal? Tap to change (optional)"
+            "value": "Different meal? Tap to change"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿Otra comida? Toca para cambiar (opcional)"
+            "value": "¿Otra comida? Toca para cambiar"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bữa khác? Chạm để đổi (không bắt buộc)"
+            "value": "Bữa khác? Chạm để đổi"
           }
         }
       }

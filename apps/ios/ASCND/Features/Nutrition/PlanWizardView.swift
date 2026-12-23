@@ -275,11 +275,6 @@ struct PlanWizardView: View {
       VStack(alignment: .leading, spacing: DS.Spacing.md) {
         SearchPill(prompt: String(localized: "logMeal.search"), text: $query, tint: meal)
         .padding(.horizontal, -DS.Spacing.md)
-        .task(id: query) {
-          try? await Task.sleep(for: .milliseconds(250))
-          guard !Task.isCancelled else { return }
-          await book.search(query)
-        }
 
         Toggle(isOn: $repeatWeek) {
           VStack(alignment: .leading, spacing: 2) {
@@ -293,69 +288,9 @@ struct PlanWizardView: View {
         .padding(DS.Spacing.md)
         .todayCard()
 
-        foodList(book, cell: cell)
+        PlanFoodPicker(book: book, query: $query, day: cell.day, meal: cell.meal) { await add($0, cell: cell) }
       }
     }
-  }
-
-  @ViewBuilder private func foodList(_ book: MealPlanBook, cell: Cell) -> some View {
-    let here = MealPlans.alreadyHere(book.items, day: cell.day, mealType: cell.meal)
-    let q = query.trimmingCharacters(in: .whitespaces)
-    let foods: [FoodLibrary.Food]? = q.count >= MealLog.searchMinLength ? book.results : book.myFoods
-    if q.count < MealLog.searchMinLength, !book.myFoods.isEmpty { label(String(localized: "plans.fromList")) }
-    if let foods {
-      if foods.isEmpty, q.count >= MealLog.searchMinLength {
-        Text(String(localized: "plans.noMatch \(q)"))
-          .font(DS.TextStyle.footnote)
-          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-      } else {
-        VStack(spacing: 0) {
-          ForEach(Array(foods.enumerated()), id: \.element.id) { i, f in
-            if i > 0 { Divider().padding(.leading, DS.Spacing.md).opacity(0.6) }
-            foodRow(f, inMeal: here.contains(f.name.trimmingCharacters(in: .whitespaces).lowercased()), cell: cell)
-          }
-        }
-        .clipShape(RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous))
-        .todayCard()
-      }
-    } else if book.searchFailed {
-      // Tìm hỏng không phải đang tìm (22/12): trước đây vòng xoay chạy mãi.
-      VStack(alignment: .leading, spacing: 0) {
-        Text(String(localized: "async.error.generic"))
-          .font(DS.TextStyle.footnote)
-          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-        Button(String(localized: "common.retry")) { Task { await book.search(query) } }
-          .font(DS.TextStyle.footnote.weight(.semibold))
-          .buttonStyle(TapTargetStyle())
-      }
-    } else {
-      ProgressView().frame(maxWidth: .infinity)
-    }
-  }
-
-  private func foodRow(_ f: FoodLibrary.Food, inMeal: Bool, cell: Cell) -> some View {
-    Button { Task { await add(f, cell: cell) } } label: {
-      HStack(spacing: DS.Spacing.sm) {
-        VStack(alignment: .leading, spacing: 2) {
-          Text(verbatim: f.name).font(DS.TextStyle.body).foregroundStyle(DS.Color.foreground.swiftUI).lineLimit(1)
-          Text(verbatim: "\(DiaryView.whole(f.kcal)) kcal · " + DiaryView.macros(f.protein, f.carbs, f.fat))
-            .font(DS.TextStyle.caption.monospacedDigit())
-            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-        }
-        Spacer(minLength: 0)
-        Image(systemName: inMeal ? "checkmark.circle.fill" : "plus.circle")
-          .font(.title3)
-          .foregroundStyle(inMeal ? meal : DS.Color.foreground.swiftUI)
-          .accessibilityHidden(true)
-      }
-      .padding(.horizontal, DS.Spacing.md)
-      .frame(minHeight: 56)
-      .contentShape(Rectangle())
-    }
-    .buttonStyle(TodayPressStyle(scale: 0.98))
-    .disabled(book?.busy ?? true)
-    .accessibilityElement(children: .combine)
-    .accessibilityValue(inMeal ? Text(String(localized: "plans.a11y.inMeal")) : Text(verbatim: ""))
   }
 
   private func add(_ f: FoodLibrary.Food, cell: Cell) async {

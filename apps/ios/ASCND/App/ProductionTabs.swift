@@ -104,7 +104,7 @@ struct WorkoutsTab: View {
       services.workoutOnScreen = open
       if !open { services.linkOverWorkout = nil }
     }
-    .fullScreenCover(isPresented: $showsSession) {
+    .fullScreenCover(isPresented: $showsSession) { [sessionFromCard] in
       sessionScreen
         .todayZoom(ifFrom: sessionFromCard ? "session" : nil, in: sessionZoom)
         // Zoom thêm cử chỉ kéo xuống để đóng — dễ thu nhỏ nhầm khi cuộn danh sách set; thu nhỏ chỉ bằng nút.

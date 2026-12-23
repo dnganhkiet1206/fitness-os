@@ -44,8 +44,8 @@ struct PlanEvidenceSheet: View {
       .ascndPage()
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .confirmationAction) {
-          Button(String(localized: "ev.done")) { dismiss() }
+        ToolbarItem(placement: .cancellationAction) {
+          Button(String(localized: "common.close")) { dismiss() }
         }
       }
     }
