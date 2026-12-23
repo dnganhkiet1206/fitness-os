@@ -259,6 +259,7 @@ struct KoaJourneyContent: View {
               Text("journey.empty")
                 .font(DS.TextStyle.body)
                 .foregroundStyle(DS.Color.foreground.swiftUI)
+                .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
             }
           } else {

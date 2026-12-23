@@ -1676,6 +1676,13 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
   - **Số hiển thị:** chi tiết buổi đánh số set theo từng bài, khởi động là ngọn lửa; bài tay không không còn "nặng nhất 0 kg". Mục tiêu ngủ lẻ ghi đủ phút ("7h30", trước bị làm tròn thành "8h"). Sinh trắc dùng dấu thập phân theo ngôn ngữ. Các câu đếm tiếng Anh và Tây Ban Nha không còn "1 exercises".
   - **Giờ:** viết theo thói quen của máy (10:30 PM ở bản tiếng Anh), theo giờ 24 khi iPhone đặt giờ 24.
   - **NOT RUN:** iPhone thật; tải ảnh thật từ server sau khi đường dẫn hết hạn (chỉ có test tự động); ghi bù lúc mất mạng trên màn; đêm Apple Health cũ được sửa tay; sửa buổi tập và sửa số buổi cũ trên server thật, và mở lại app giữa buổi sau khi sửa mẫu (chỉ có test tự động).
+- **22/12, art Koa (nhánh `claude/koa-art-pass`).** Kiệt 22/12: "chuyển qua làm phần koa art design nhé" (đêm trước đã cho làm art không chờ duyệt mock). Không vẽ lại thân hay mặt Koa, chỉ dùng nét mặt và tư thế tay đã duyệt.
+  - Trang Hạng có thẻ "Vóc dáng của Koa": sáu bậc, bậc chưa tới là bóng mờ.
+  - `KoaOnCard`: Koa tì tay lên mép thẻ, dùng ở Tuần của Koa, Hành trình cùng Koa và mười một chỗ trống lần đầu (`KoaEmptyCard`). Màn lỗi, tìm không thấy và Cộng đồng (đang đóng băng) vẫn dùng `DSEmptyState`.
+  - Mây ở cửa sổ phòng Koa không còn khoét một góc vuông vào mặt trăng.
+  - `DSButton`: chữ hai dòng canh giữa, không tràn mép viên thuốc ở chữ lớn.
+  - Màn trống Sinh trắc từng mời "Dùng Camera" trong khi app không đo bằng camera: đã sửa câu.
+  - **Hạn chế:** Kiệt chưa xem bản dựng trên máy thật. **NOT RUN:** VoiceOver, iPhone thật; nét mặt "đủ tuần" mới xem bằng cờ thử, chưa có tuần đủ buổi thật.
 - **22/12, đợt thứ mười (nhánh `claude/tenth-pass`): iPad và iPhone Duo.** Kiệt 22/12: "làm luôn cho ipad và iphone duo".
   - **Bố cục theo bề ngang** (`ASCND/Design/PageLayout.swift`): dưới 600 pt như iPhone; 600–899 và từ 900 pt thì Hôm nay, Dinh dưỡng, Tập, Tiến bộ, Huy chương, Phòng thay đồ dùng hai cột trở lên; trang chữ giữ cột 680 pt. Phòng Koa vẽ rộng thêm (cửa vòm, cột tường, sàn dài). Tấm phủ giữ cỡ điện thoại, nền đặc, không nhảy cỡ khi gập.
   - **Trang kẹt ở "Không tải được dữ liệu"** khi rời màn lúc đang tải: mọi trang đọc bằng `.loadTask`, có cổng `tools/native-load-task.mjs`. Hôm nay đọc song song (mạng chậm giả 19 giây còn 7 giây). Cộng đồng đang đóng băng (dòng 77) nên lỗi này **chưa sửa ở đó**; chỉ thêm cột bề ngang.
