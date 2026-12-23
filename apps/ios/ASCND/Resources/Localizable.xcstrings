@@ -74015,7 +74015,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dữ liệu tập luyện của bạn là của bạn. Khoá app, và mang toàn bộ dữ liệu đi bất cứ lúc nào."
+            "value": "Dữ liệu này là của bạn: khoá app lại, hay mang hết đi lúc nào cũng được."
           }
         },
         "es": {
@@ -74072,71 +74072,25 @@
         }
       }
     },
-    "export.eyebrow": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "YOUR DATA"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "DỮ LIỆU CỦA BẠN"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "TUS DATOS"
-          }
-        }
-      }
-    },
     "export.title": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Take everything with you"
+            "value": "Your data"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mang theo mọi thứ"
+            "value": "Dữ liệu của bạn"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Llévate todo"
-          }
-        }
-      }
-    },
-    "export.ready.eyebrow": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "READY"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ĐÃ SẴN SÀNG"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "LISTO"
+            "value": "Tus datos"
           }
         }
       }

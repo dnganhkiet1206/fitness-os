@@ -32,29 +32,21 @@ struct DataExportView: View {
       .padding(DS.Spacing.md)
     }
     .ascndPage()
-    .navigationTitle(Text(verbatim: ""))
-    .navigationBarTitleDisplayMode(.inline)
-    .safeAreaInset(edge: .bottom) { actions }
+    .navigationTitle(Text(isPacked ? "export.ready.title" : "export.title"))
+    .navigationBarTitleDisplayMode(.large)
+    .safeAreaInset(edge: .bottom, spacing: 0) { actions }
     .loadTask { if case .reading = phase { await read() } }
     .fileMover(isPresented: $savingToFiles, file: packedURL) { result in
       if case .success = result { saved = true }
     }
   }
 
-  private var header: some View {
-    VStack(alignment: .leading, spacing: 4) {
-      Text(isPacked ? "export.ready.eyebrow" : "export.eyebrow")
-        .font(.system(size: 12, weight: .semibold)).tracking(1.4)
+  @ViewBuilder private var header: some View {
+    if let b = bundle {
+      Text(verbatim: String(localized: "export.total \(b.total.formatted(.number.locale(locale)))"))
+        .font(DS.TextStyle.body)
         .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-      Text(isPacked ? "export.ready.title" : "export.title")
-        .font(.largeTitle.bold())
-        .foregroundStyle(DS.Color.foreground.swiftUI)
-        .accessibilityAddTraits(.isHeader)
-      if let b = bundle {
-        Text(verbatim: String(localized: "export.total \(b.total.formatted(.number.locale(locale)))"))
-          .font(DS.TextStyle.body)
-          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-      }
+        .padding(.horizontal, 4)
     }
   }
 
@@ -90,13 +82,13 @@ struct DataExportView: View {
   private func groups(_ b: DataExport.Bundle) -> some View {
     VStack(spacing: 0) {
       ForEach(Array(Self.rows.enumerated()), id: \.offset) { i, r in
-        if i > 0 { Divider().padding(.leading, 52) }
-        HStack(spacing: DS.Spacing.md) {
+        if i > 0 { Divider().padding(.leading, 60) }
+        HStack(spacing: 12) {
           Image(systemName: r.symbol)
-            .font(.system(size: 15, weight: .semibold))
+            .font(.footnote.weight(.semibold))
             .foregroundStyle(r.tint)
-            .frame(width: 30, height: 30)
-            .background(r.tint.opacity(0.14), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .frame(width: 32, height: 32)
+            .background(r.tint.opacity(0.12), in: Circle())
             .accessibilityHidden(true)
           Text(r.label).font(DS.TextStyle.body).foregroundStyle(DS.Color.foreground.swiftUI)
           Spacer(minLength: DS.Spacing.sm)
@@ -109,7 +101,7 @@ struct DataExportView: View {
         .accessibilityElement(children: .combine)
       }
     }
-    .dsCard(radius: 22)
+    .dsCard(radius: DS.Radius.xl)
   }
 
   private func fileCard(_ url: URL, bytes: Int) -> some View {
@@ -131,7 +123,7 @@ struct DataExportView: View {
     }
     .padding(DS.Spacing.lg)
     .frame(maxWidth: .infinity)
-    .dsCard(radius: 22)
+    .dsCard(radius: DS.Radius.xl)
     .accessibilityElement(children: .combine)
   }
 
@@ -162,7 +154,9 @@ struct DataExportView: View {
       }
     }
     .padding(.horizontal, DS.Spacing.md)
-    .padding(.bottom, DS.Spacing.sm)
+    .padding(.top, DS.Spacing.sm)
+    .barBottomRoom()
+    .ascndBottomBar()
   }
 
   // MARK: - Việc
