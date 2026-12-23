@@ -200,7 +200,16 @@ struct WeeklyReviewView: View {
     let water: (String, String) = oz
       ? (Self.n(Water.displayVolume(s.avgWaterMl, .oz), 0), "/ \(Self.n(Water.displayVolume(s.waterTargetMl, .oz), 0)) oz")
       : (Self.n(s.avgWaterMl / 1000, 1), "/ \(Self.n(s.waterTargetMl / 1000, 1)) L")
-    SectionHeading(String(localized: "wr.avg.header")) { if running { Text("wr.avg.excluded") } }
+    // câu phụ nằm dưới: đặt cạnh thì trên máy hẹp tên nhóm bị đẩy thành hai dòng
+    VStack(alignment: .leading, spacing: 2) {
+      SectionHeading(String(localized: "wr.avg.header"))
+      if running {
+        Text("wr.avg.excluded")
+          .font(DS.TextStyle.footnote)
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+          .padding(.horizontal, 4)
+      }
+    }
       .padding(.top, DS.Spacing.sm)
     DSCard {
       VStack(spacing: 0) {

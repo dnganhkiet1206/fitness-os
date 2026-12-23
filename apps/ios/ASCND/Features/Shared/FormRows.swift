@@ -75,25 +75,36 @@ struct FormNumberRow: View {
   /// Câu nói vì sao số không nhận được, cho VoiceOver (chữ đỏ nằm dưới nhóm).
   var problem: String?
   @FocusState private var typing: Bool
+  @Environment(\.dynamicTypeSize) private var typeSize
 
   var body: some View {
-    HStack(spacing: DS.Spacing.sm) {
+    // chữ rất lớn mà tên hay đơn vị dài ("mL/kg/min"): tên lên một dòng riêng để không chữ nào gãy đôi
+    let big = typeSize.isAccessibilitySize && (label.count > 9 || unit.count > 3)
+    let layout = big
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+      : AnyLayout(HStackLayout(spacing: DS.Spacing.sm))
+    layout {
       FormLabel(text: label, tint: tint)
         .accessibilityHidden(true)
-      TextField(text: $text, prompt: Text(verbatim: prompt)) { Text(verbatim: label) }
-        .accessibilityLabel(Text(verbatim: label))
-        .accessibilityHint(Text(verbatim: problem ?? ""))
-        .keyboardType(keyboard)
-        .focused($typing)
-        .font(DS.TextStyle.body.weight(.semibold).monospacedDigit())
-        .multilineTextAlignment(.trailing)
-        .foregroundStyle(bad ? DS.Color.destructive.swiftUI : DS.Color.foreground.swiftUI)
-      Text(verbatim: unit)
-        .font(DS.TextStyle.footnote)
-        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-        .frame(minWidth: 18, alignment: .leading)
-        .accessibilityHidden(true)
+      HStack(spacing: DS.Spacing.sm) {
+        TextField(text: $text, prompt: Text(verbatim: prompt)) { Text(verbatim: label) }
+          .accessibilityLabel(Text(verbatim: label))
+          .accessibilityHint(Text(verbatim: problem ?? ""))
+          .keyboardType(keyboard)
+          .focused($typing)
+          .font(DS.TextStyle.body.weight(.semibold).monospacedDigit())
+          .multilineTextAlignment(.trailing)
+          .foregroundStyle(bad ? DS.Color.destructive.swiftUI : DS.Color.foreground.swiftUI)
+        Text(verbatim: unit)
+          .font(DS.TextStyle.footnote)
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+          .lineLimit(1)
+          .fixedSize()
+          .frame(minWidth: 18, alignment: .leading)
+          .accessibilityHidden(true)
+      }
     }
+    .padding(.vertical, typeSize.isAccessibilitySize ? DS.Spacing.sm : 0)
     .padding(.horizontal, DS.Spacing.md)
     .frame(minHeight: 48)
     .contentShape(Rectangle())

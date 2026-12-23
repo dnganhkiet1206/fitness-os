@@ -91509,19 +91509,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "today not counted yet"
+            "value": "Today not counted yet"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "chưa tính hôm nay"
+            "value": "Chưa tính hôm nay"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "hoy aún no cuenta"
+            "value": "Hoy aún no cuenta"
           }
         }
       }

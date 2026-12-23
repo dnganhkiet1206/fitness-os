@@ -187,11 +187,6 @@ struct ProgressPhotosView: View {
     return Color.clear
       .aspectRatio(0.8, contentMode: .fit)
       .overlay { ProgressPhotoImage(book: book, photo: p) }
-      .overlay(alignment: .bottom) {
-        LinearGradient(colors: [.black.opacity(0), .black.opacity(0.6)], startPoint: .top, endPoint: .bottom)
-          .frame(height: 64)
-          .allowsHitTesting(false)
-      }
       .overlay(alignment: .bottomLeading) {
         VStack(alignment: .leading, spacing: 0) {
           Text(verbatim: poseName(p.pose)).font(DS.TextStyle.footnote.weight(.semibold))
@@ -199,6 +194,10 @@ struct ProgressPhotosView: View {
         }
         .foregroundStyle(.white)
         .padding(DS.Spacing.sm)
+        .padding(.top, 22)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        // dải tối cao theo chữ: cao cố định thì chữ phóng to nằm thẳng trên ảnh sáng
+        .background(LinearGradient(colors: [.black.opacity(0), .black.opacity(0.6)], startPoint: .top, endPoint: .bottom))
       }
       .overlay(alignment: .topLeading) {
         if let result, !comparing {
