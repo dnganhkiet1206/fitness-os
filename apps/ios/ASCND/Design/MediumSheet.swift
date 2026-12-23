@@ -95,6 +95,12 @@ extension View {
   /// thích kế hoạch mở hết màn mà trống nửa dưới). Tấm có ô gõ thì giữ `pageSheet`, kẻo bàn phím lên xuống làm tấm giật.
   func fittedPageSheet() -> some View { modifier(FittedPageSheet()) }
 
+  /// A page sheet around one control that does not scroll (the weight dial): a known height, taller with larger text.
+  ///
+  /// Tấm trang quanh một bộ nhập không cuộn (cái cân): cao đã biết trước, chữ to thì cao thêm. Mở hết màn thì cái cân
+  /// trôi giữa hai khoảng trống (23/12).
+  func pageSheet(height: CGFloat) -> some View { modifier(KnownHeightSheet(height: height)) }
+
   /// A sheet with exactly one height, which it keeps when the screen folds, turns or its window is resized.
   ///
   /// Tấm phủ chỉ có MỘT cỡ, và giữ đúng cỡ ấy khi gập máy, xoay hay kéo cửa sổ (xem `OneSheetHeight`).
@@ -126,6 +132,20 @@ private struct OneSheetHeight: ViewModifier {
         again ? [height, .fraction(0.99)] : [height],
         // Chỉ một cỡ nên cỡ đang chọn luôn là nó; hệ thống có ghi `.large` vào cũng bỏ qua.
         selection: Binding(get: { height }, set: { _ in }))
+  }
+}
+
+private struct KnownHeightSheet: ViewModifier {
+  @ScaledMetric private var height: CGFloat
+  @Environment(\.dynamicTypeSize) private var typeSize
+
+  init(height: CGFloat) { _height = ScaledMetric(wrappedValue: height, relativeTo: .body) }
+
+  func body(content: Content) -> some View {
+    content
+      .oneSheetHeight(typeSize.isAccessibilitySize ? .large : .height(height.rounded()))
+      .fullSheet()
+      .presentationBackground(DS.Color.background.swiftUI)
   }
 }
 
