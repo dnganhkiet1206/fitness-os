@@ -311,9 +311,9 @@ struct WeeklyReviewView: View {
   private func figure(label: String, value: String, sub: String, note: String?, noteTint: Color?) -> some View {
     VStack(alignment: .leading, spacing: 3) {
       Text(verbatim: label).font(DS.TextStyle.footnote).foregroundStyle(muted)
-      Text(verbatim: value)
-        .font(DS.TextStyle.title2.monospacedDigit())
-        .foregroundStyle(DS.Color.foreground.swiftUI)
+      Text(verbatim: value == Self.none ? String(localized: "metric.note.noData") : value)
+        .font(value == Self.none ? DS.TextStyle.body : DS.TextStyle.title2.monospacedDigit())
+        .foregroundStyle(value == Self.none ? muted : DS.Color.foreground.swiftUI)
         .contentTransition(.numericText())
         .animation(motion, value: value)
       if !sub.isEmpty {
