@@ -15118,52 +15118,6 @@
         }
       }
     },
-    "ep.height %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Height (%@)"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chiều cao (%@)"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Estatura (%@)"
-          }
-        }
-      }
-    },
-    "ep.weight %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Weight (%@)"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cân nặng (%@)"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Peso (%@)"
-          }
-        }
-      }
-    },
     "ep.heightName": {
       "extractionState": "manual",
       "localizations": {
@@ -15883,19 +15837,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Daily target (kcal)"
+            "value": "Calories"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mục tiêu ngày (kcal)"
+            "value": "Calo"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Objetivo diario (kcal)"
+            "value": "Calorías"
           }
         }
       }
@@ -16034,29 +15988,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Estos cuatro suman %1$@ kcal — %2$@ por debajo de tu objetivo diario."
-          }
-        }
-      }
-    },
-    "ep.water %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Water (%@)"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nước (%@)"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Agua (%@)"
           }
         }
       }
@@ -99990,6 +99921,98 @@
           "stringUnit": {
             "state": "translated",
             "value": "Koa lee tus entrenamientos, comidas y sueño de la semana y lo resume en unas líneas. Incluido en %@. El resumen en números sigue siendo gratis."
+          }
+        }
+      }
+    },
+    "ep.section.body": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Body"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cơ thể"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuerpo"
+          }
+        }
+      }
+    },
+    "ep.section.habits": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activity and diet"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vận động và ăn uống"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actividad y dieta"
+          }
+        }
+      }
+    },
+    "ep.section.targets": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daily targets"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mục tiêu mỗi ngày"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Objetivos diarios"
+          }
+        }
+      }
+    },
+    "ep.waterName": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Water"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nước"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agua"
           }
         }
       }
