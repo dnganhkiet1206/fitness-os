@@ -483,7 +483,7 @@ public struct WorkoutSummaryView: View {
     return HStack(spacing: 6) {
       if let duration {
         Image(systemName: "stopwatch").accessibilityHidden(true)
-        Text(verbatim: WorkoutClock.format(duration) + "  ·  " + stats)
+        Text(verbatim: WorkoutClock.format(duration) + " · " + stats)
       } else {
         Text(verbatim: stats)
       }

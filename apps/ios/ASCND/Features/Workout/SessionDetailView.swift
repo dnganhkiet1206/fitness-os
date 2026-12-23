@@ -260,7 +260,7 @@ struct SessionDetailView: View {
       }
     }
     if e.volumeKg > 0 { parts.append("\(unit.volume(Double(e.volumeKg)).formatted(.number.locale(.app))) \(unit.label)") }
-    return parts.joined(separator: "  ·  ")
+    return parts.joined(separator: " · ")
   }
 
   private func setRow(_ s: SessionDetail.SetLine) -> some View {

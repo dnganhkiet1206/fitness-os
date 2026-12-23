@@ -102,7 +102,7 @@ struct PlanRowView: View {
     let meta = [
       MealPlansView.goalLabel(plan.goal),
       plan.mealsPerDay.map { String(localized: "plans.mealsPerDay \($0)") },
-    ].compactMap { $0 }.joined(separator: "  ·  ")
+    ].compactMap { $0 }.joined(separator: " · ")
     HStack(spacing: DS.Spacing.sm) {
       VStack(alignment: .leading, spacing: 4) {
         Text(verbatim: plan.name).font(DS.TextStyle.body.weight(.semibold)).lineLimit(1)
@@ -268,14 +268,13 @@ struct MealPlanView: View {
               .font(DS.TextStyle.number(10, .caption2))
               .lineLimit(1)
               .minimumScaleFactor(0.6)
-              .opacity(on ? 0.75 : 1)
-              .foregroundStyle(on ? DS.Color.background.swiftUI : DS.Color.mutedForeground.swiftUI)
+              .foregroundStyle(on ? Color.white : DS.Color.mutedForeground.swiftUI)
           }
-          .foregroundStyle(on ? DS.Color.background.swiftUI : DS.Color.foreground.swiftUI)
+          .foregroundStyle(on ? Color.white : DS.Color.foreground.swiftUI)
           .frame(maxWidth: .infinity, minHeight: 52)
           .background(
             RoundedRectangle(cornerRadius: 14, style: .continuous)
-              .fill(on ? DS.Color.foreground.swiftUI : DS.Color.foreground.swiftUI.opacity(0.06)))
+              .fill(on ? MascotRoomView.signalColor(.meal) : DS.Color.foreground.swiftUI.opacity(0.06)))
           .contentShape(Rectangle())
         }
         .buttonStyle(TodayPressStyle(scale: 0.94))

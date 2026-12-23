@@ -41441,19 +41441,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quick add  ·  %@"
+            "value": "Quick add · %@"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Thêm nhanh  ·  %@"
+            "value": "Thêm nhanh · %@"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Añadido rápido  ·  %@"
+            "value": "Añadido rápido · %@"
           }
         }
       }

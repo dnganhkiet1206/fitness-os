@@ -60,6 +60,8 @@ struct PlanWizardView: View {
       }
       .scrollDismissesKeyboard(.interactively)
       .ascndPage()
+      .formBar { nextButton }
+      .navigationTitle(Text(stepTitle))
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
@@ -67,7 +69,7 @@ struct PlanWizardView: View {
             Button { step = 2 } label: { Image(systemName: "chevron.left") }
               .accessibilityLabel(Text(String(localized: "pw.back")))
           } else {
-            Button(String(localized: step == 2 ? "plans.done" : "common.cancel")) { close() }
+            Button(String(localized: step == 2 ? "common.close" : "common.cancel")) { close() }
           }
         }
       }
@@ -106,22 +108,19 @@ struct PlanWizardView: View {
 
   private var planStep: some View {
     VStack(alignment: .leading, spacing: DS.Spacing.md) {
-      title(String(localized: "plans.new"))
       VStack(alignment: .leading, spacing: 8) {
-        TextField(text: $name, prompt: Text(String(localized: "plans.name.placeholder"))) {
-          Text(String(localized: "plans.name"))
+        FormGroup {
+          FormTextRow(
+            label: String(localized: "plans.name"), text: $name, prompt: String(localized: "plans.name.placeholder"))
         }
-        .accessibilityLabel(Text(String(localized: "plans.name")))
-        .font(.system(size: 17))
-        .padding(.horizontal, DS.Spacing.md)
-        .frame(minHeight: 50)
-        .background(DS.Color.card.swiftUI, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(DS.Color.foreground.swiftUI.opacity(0.08)))
-        ScrollView(.horizontal, showsIndicators: false) {
-          HStack(spacing: 6) {
-            ForEach(["pw.suggest.clean", "pw.suggest.cut", "pw.suggest.bulk", "pw.suggest.busy"], id: \.self) { key in
-              let text = String(localized: String.LocalizationValue(key))
-              chip(text, on: name == text) { name = text }
+        FlowRows(spacing: DS.Spacing.xs, centered: false) {
+          ForEach(["pw.suggest.clean", "pw.suggest.cut", "pw.suggest.bulk", "pw.suggest.busy"], id: \.self) { key in
+            let text = String(localized: String.LocalizationValue(key))
+            chip(text, on: name == text) {
+              name = text
+              // Tên đã nói mục tiêu thì chọn luôn mục tiêu ấy; vẫn đổi lại được ngay bên dưới.
+              if key == "pw.suggest.cut" { goal = "cut" }
+              if key == "pw.suggest.bulk" { goal = "bulk" }
             }
           }
         }
@@ -136,7 +135,7 @@ struct PlanWizardView: View {
       .pickerStyle(.segmented)
 
       label(String(localized: "pw.meals"))
-      FlowRows(spacing: 8, centered: false) {
+      FlowRows(spacing: DS.Spacing.xs, centered: false) {
         ForEach(MealDiary.order, id: \.self) { m in
           chip(DiaryView.mealName(m), on: chosen.contains(m), symbol: MealSlotGlyph.symbol(m)) {
             if chosen.contains(m) {
@@ -150,9 +149,7 @@ struct PlanWizardView: View {
       Text(String(localized: "pw.meals.hint"))
         .font(DS.TextStyle.caption)
         .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-
-      let ok = !name.trimmingCharacters(in: .whitespaces).isEmpty && !chosen.isEmpty
-      primary(String(localized: "pw.next"), enabled: ok && !creating, busy: creating) { Task { await create() } }
+        .padding(.horizontal, 4)
     }
   }
 
@@ -189,7 +186,6 @@ struct PlanWizardView: View {
 
   private var gridStep: some View {
     VStack(alignment: .leading, spacing: DS.Spacing.md) {
-      title(String(localized: "pw.grid.title"))
       VStack(spacing: 6) {
         HStack(spacing: 4) {
           Color.clear.frame(width: 72, height: 1)
@@ -232,12 +228,7 @@ struct PlanWizardView: View {
       Text(String(localized: "pw.grid.hint"))
         .font(DS.TextStyle.caption)
         .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-      if let planId {
-        primary(String(localized: "pw.finish"), enabled: true) {
-          dismiss()
-          onFinished(planId)
-        }
-      }
+        .padding(.horizontal, 4)
     }
   }
 
@@ -256,9 +247,12 @@ struct PlanWizardView: View {
         .overlay {
           if n > 1 {
             Text(verbatim: "\(n)").font(.caption2.weight(.bold).monospacedDigit()).foregroundStyle(.white)
+          } else if n == 0 {
+            // Ô trống là chỗ chạm để thêm món, không phải ô bị tắt.
+            Image(systemName: "plus").font(.caption2.weight(.semibold)).foregroundStyle(DS.Color.mutedForeground.swiftUI)
           }
         }
-        .frame(height: 30)
+        .frame(height: 36)
         .frame(maxWidth: .infinity)
         .contentShape(Rectangle())
     }
@@ -279,7 +273,6 @@ struct PlanWizardView: View {
   @ViewBuilder private var foodStep: some View {
     if let book, let cell {
       VStack(alignment: .leading, spacing: DS.Spacing.md) {
-        title(String(localized: "plans.addFood"))
         SearchPill(prompt: String(localized: "logMeal.search"), text: $query, tint: meal)
         .padding(.horizontal, -DS.Spacing.md)
         .task(id: query) {
@@ -390,36 +383,30 @@ struct PlanWizardView: View {
     }
   }
 
-  private func title(_ s: String) -> some View {
-    Text(verbatim: s)
-      .font(DS.TextStyle.title)
-      .foregroundStyle(DS.Color.foreground.swiftUI)
-      .accessibilityAddTraits(.isHeader)
+  private var stepTitle: LocalizedStringResource {
+    switch step {
+    case 1: "plans.new"
+    case 2: "pw.grid.title"
+    default: "plans.addFood"
+    }
   }
 
-  private func label(_ s: String) -> some View {
-    Text(verbatim: s)
-      .font(DS.TextStyle.footnote.weight(.semibold))
-      .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+  /// Nút chính của từng bước, luôn ở đáy như mọi biểu mẫu (23/12: trước đây trôi giữa trang).
+  @ViewBuilder private var nextButton: some View {
+    switch step {
+    case 1:
+      DSButton(String(localized: "pw.next"), style: .primary) { Task { await create() } }
+        .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || chosen.isEmpty || creating)
+    case 2:
+      DSButton(String(localized: "pw.finish"), style: .primary) { close() }
+    default:
+      DSButton(String(localized: "plans.done"), style: .primary) { step = 2 }
+    }
   }
+
+  private func label(_ s: String) -> some View { FormCaption(text: s) }
 
   private func chip(_ text: String, on: Bool, symbol: String? = nil, action: @escaping () -> Void) -> some View {
     ChoiceChip(title: text, symbol: symbol, on: on, tint: meal, action: action)
-  }
-
-  private func primary(_ text: String, enabled: Bool, busy: Bool = false, action: @escaping () -> Void) -> some View {
-    Button(action: action) {
-      ZStack {
-        if busy { ProgressView().tint(DS.Color.background.swiftUI) } else { Text(verbatim: text) }
-      }
-      .font(DS.TextStyle.headline)
-      .foregroundStyle(DS.Color.background.swiftUI)
-      .frame(maxWidth: .infinity, minHeight: 50)
-      .background(Capsule().fill(DS.Color.foreground.swiftUI))
-      .opacity(enabled ? 1 : 0.4)
-    }
-    .buttonStyle(TodayPressStyle())
-    .disabled(!enabled)
-    .padding(.top, DS.Spacing.sm)
   }
 }

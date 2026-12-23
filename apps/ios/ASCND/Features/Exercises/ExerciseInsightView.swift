@@ -284,7 +284,7 @@ struct InsightCard: View {
         parts.append(days == 0 ? String(localized: "xi.lastToday") : String(localized: "xi.agoShort \(days)"))
       }
     }
-    return parts.joined(separator: "  ·  ")
+    return parts.joined(separator: " · ")
   }
 
   private var figures: some View {
@@ -344,7 +344,7 @@ struct InsightCard: View {
         if !s.parts.isEmpty {
           VStack(alignment: .leading, spacing: 2) {
             Text("xi.evidence").font(DS.TextStyle.caption).foregroundStyle(DS.Color.mutedForeground.swiftUI)
-            Text(verbatim: (s.prefix.map { "\($0)  →  " } ?? "") + s.parts.joined(separator: "  ·  "))
+            Text(verbatim: (s.prefix.map { "\($0)  →  " } ?? "") + s.parts.joined(separator: " · "))
               .font(DS.TextStyle.footnote.monospacedDigit())
           }
         }
@@ -393,7 +393,7 @@ struct InsightCard: View {
         }
       }
       if let days = daysAgo {
-        text += "  ·  " + (days == 1 ? String(localized: "xi.window.ago.one") : String(localized: "xi.window.ago.other \(days)"))
+        text += " · " + (days == 1 ? String(localized: "xi.window.ago.one") : String(localized: "xi.window.ago.other \(days)"))
       }
       return text
     }
