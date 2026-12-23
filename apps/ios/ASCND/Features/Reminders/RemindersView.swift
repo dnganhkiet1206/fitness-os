@@ -388,6 +388,7 @@ private struct RowTitle: View {
         Text(title)
           .font(DS.TextStyle.headline)
           .foregroundStyle(DS.Color.foreground.swiftUI)
+          .fixedSize(horizontal: false, vertical: true)
         if let subtitle {
           Text(subtitle)
             .font(DS.TextStyle.caption)
