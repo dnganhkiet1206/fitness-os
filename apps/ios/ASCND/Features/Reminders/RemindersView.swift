@@ -37,11 +37,21 @@ struct RemindersView: View {
     PaperList {
       if center.needsPermissionHint || (restAlert && denied) {
         Section {
-          Text(String(localized: "reminders.denied"))
-            .font(DS.TextStyle.footnote)
-            .foregroundStyle(DS.Color.readinessYellow.swiftUI)
-          Button("photos.camera.settings") {
+          RowTitle(
+            title: String(localized: "reminders.denied"), subtitle: String(localized: "reminders.denied.body"),
+            systemImage: "bell.slash.fill", color: DS.Color.readinessYellow)
+          Button {
             if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
+          } label: {
+            HStack {
+              Text("photos.camera.settings").foregroundStyle(DS.Color.foreground.swiftUI)
+              Spacer()
+              Image(systemName: "arrow.up.forward.app")
+                .font(.footnote)
+                .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+                .accessibilityHidden(true)
+            }
+            .rowTap()
           }
           .accessibilityIdentifier("reminders.openSettings")
         }

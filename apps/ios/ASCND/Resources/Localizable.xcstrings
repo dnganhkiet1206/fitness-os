@@ -17062,7 +17062,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sẵn Sàng"
+            "value": "Sẵn sàng"
           }
         },
         "es": {
@@ -20098,7 +20098,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Giấc Ngủ"
+            "value": "Giấc ngủ"
           }
         },
         "es": {
@@ -37639,19 +37639,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Notifications are off. Enable them in iOS Settings › ASCND."
+            "value": "Notifications are off"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Thông báo đang tắt. Bật trong Cài đặt iOS › ASCND."
+            "value": "Thông báo đang tắt"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Las notificaciones están desactivadas. Actívalas en Ajustes de iOS › ASCND."
+            "value": "Las notificaciones están desactivadas"
           }
         }
       }
@@ -53223,7 +53223,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vận Động"
+            "value": "Vận động"
           }
         },
         "es": {
@@ -53246,7 +53246,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tập Luyện"
+            "value": "Tập luyện"
           }
         },
         "es": {
@@ -53269,7 +53269,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bước Chân"
+            "value": "Bước chân"
           }
         },
         "es": {
@@ -100243,6 +100243,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Objetivo diario"
+          }
+        }
+      }
+    },
+    "reminders.denied.body": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn them on in Settings so the reminders below can reach you."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bật lại trong Cài đặt thì các lời nhắc dưới đây mới tới được bạn."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actívalas en Ajustes para que te lleguen los recordatorios de abajo."
           }
         }
       }

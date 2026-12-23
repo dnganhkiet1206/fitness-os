@@ -106,7 +106,8 @@ struct LegalDocumentView: View {
           Text(verbatim: label(tab, content))
         }
         .pickerStyle(.segmented)
-        .padding(DS.Spacing.md)
+        .padding(.horizontal, DS.Spacing.md)
+        .padding(.vertical, DS.Spacing.sm)
         ScrollView {
           VStack(alignment: .leading, spacing: DS.Spacing.md) {
             ForEach(Array(doc(tab, content).blocks.enumerated()), id: \.offset) { i, b in
@@ -114,11 +115,15 @@ struct LegalDocumentView: View {
               block(b, warning: tab == .health && i == 0)
             }
           }
-          .padding(DS.Spacing.md)
+          .padding(.horizontal, DS.Spacing.md)
+          .padding(.top, DS.Spacing.sm)
+          .padding(.bottom, DS.Spacing.lg)
         }
+        // Đổi tài liệu thì đọc từ đầu, không giữ chỗ cuộn của tài liệu trước.
+        .id(tab)
       }
     }
-    .background(DS.Color.background.swiftUI)
+    .ascndPage()
     .navigationTitle(content.map { doc(tab, $0).title } ?? "")
     .navigationBarTitleDisplayMode(.inline)
   }
@@ -169,11 +174,10 @@ struct LegalDocumentView: View {
     }
     .padding(DS.Spacing.md)
     .frame(maxWidth: .infinity, alignment: .leading)
-    .background(DS.Color.card.swiftUI)
-    .clipShape(RoundedRectangle(cornerRadius: DS.Radius.md))
+    .dsCard(radius: DS.Radius.lg)
     .overlay {
       if warning {
-        RoundedRectangle(cornerRadius: DS.Radius.md).stroke(DS.Color.readinessRed.swiftUI, lineWidth: 1)
+        RoundedRectangle(cornerRadius: DS.Radius.lg).stroke(DS.Color.readinessRed.swiftUI, lineWidth: 1)
       }
     }
   }

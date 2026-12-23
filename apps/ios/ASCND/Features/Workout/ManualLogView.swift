@@ -239,7 +239,7 @@ struct ManualLogView: View {
             .frame(width: 44, height: 44)
             .contentShape(Rectangle())
         }
-        .accessibilityLabel(Text(String(localized: "manualLog.removeExercise")))
+        .accessibilityLabel(Text(String(localized: "ws.more")))
       }
       if suggesting == group.id, let library = flow.library {
         let picks = ManualLogController.suggestions(
@@ -388,7 +388,9 @@ struct ManualLogView: View {
       }
       .buttonStyle(.plain)
       .disabled(log.rows.count <= 1)
-      .opacity(log.rows.count <= 1 ? 0.3 : 1)
+      // Còn một set thì không có gì để bỏ: ẩn hẳn dấu ×, giữ chỗ để cột số không nhảy.
+      .opacity(log.rows.count <= 1 ? 0 : 1)
+      .accessibilityHidden(log.rows.count <= 1)
       .accessibilityLabel(Text(String(localized: "manualLog.remove")))
     }
   }
