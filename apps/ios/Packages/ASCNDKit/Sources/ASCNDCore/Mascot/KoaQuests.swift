@@ -61,6 +61,12 @@ public enum ExploreQuest: String, Sendable, Hashable, CaseIterable {
 
   public var refKey: String { "x:\(rawValue)" }
 
+  /// Quests the current app can still complete. Voice logging was removed and chat is hidden (D6, D7), so offering
+  /// their coins would promise something nobody can earn. The keys and the server prices stay for old claims.
+  ///
+  /// Việc còn làm được trong app (23/12): "Kể cho Koa" đã gỡ, chat đang ẩn.
+  public var isOffered: Bool { self != .voice && self != .askkoa }
+
   /// Phải khớp migration `koa_quests_v2`.
   public var coins: Int {
     switch self {

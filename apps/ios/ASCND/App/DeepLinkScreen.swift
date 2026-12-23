@@ -129,8 +129,25 @@ struct DeepLinkScreen: View {
       TemplateListView(flow: flow)
     case .communityUser(let id):
       CommunityUserScreen(targetId: id)
+    case .progressPhotos:
+      LinkedBook(make: { services.makeProgressPhotos(userId: userId) }) { ProgressPhotosView(book: $0) }
+    case .weeklyReview:
+      LinkedBook(make: { services.makeWeeklyReview(userId: userId, today: LocalDate(SystemWallClock().nowMillis(), in: .current)) }) {
+        WeeklyReviewView(book: $0, lang: services.preferences.lang)
+      }
     case .logMeal, .photoMeal, .logWeight, .logMeasurement, .logSleep, .logBiometrics, .logWorkout, .communityPost, .koaRoom:
       EmptyView()
     }
+  }
+}
+
+/// Sổ của màn mở bằng link: dựng một lần khi màn hiện, giữ tới khi đóng.
+private struct LinkedBook<Book, Content: View>: View {
+  let make: () -> Book?
+  @ViewBuilder let content: (Book) -> Content
+  @State private var book: Book?
+
+  var body: some View {
+    if let book { content(book) } else { DSLoadingView().onAppear { book = make() } }
   }
 }

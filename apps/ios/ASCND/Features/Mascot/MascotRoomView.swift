@@ -1095,12 +1095,12 @@ struct MascotRoomView: View {
 
   static func exploreLook(_ q: ExploreQuest) -> (symbol: String, screen: DeepLink.Screen?) {
     switch q {
-    case .photo: ("person.crop.rectangle", nil)
+    case .photo: ("person.crop.rectangle", .progressPhotos)
     case .voice: ("waveform", .logMeal(date: nil, meal: nil))
     case .mealcam: ("camera.fill", .photoMeal)
     case .barcode: ("barcode.viewfinder", .logMeal(date: nil, meal: nil))
     case .reminder: ("bell.fill", .reminders)
-    case .review: ("doc.text.magnifyingglass", nil)
+    case .review: ("doc.text.magnifyingglass", .weeklyReview)
     case .askkoa: ("bubble.left.fill", nil)
     }
   }
@@ -1144,7 +1144,15 @@ struct MascotRoomView: View {
 
   /// Việc khám phá còn lại — xong (đã có trong sổ) thì không hiện nữa.
   private var exploreRows: [QuestRow] {
-    ExploreQuest.allCases.filter { !room.isClaimed($0.refKey) }.map { q in
+    ExploreQuest.allCases.filter { q in
+      // việc cần AI chỉ mời khi AI ấy có trên máy chủ, như chính nút của nó
+      let ready = switch q {
+      case .review: services.isAIDeployed(.weeklyReview)
+      case .mealcam: services.isAIDeployed(.scanFood)
+      default: true
+      }
+      return q.isOffered && ready && !room.isClaimed(q.refKey)
+    }.map { q in
       QuestRow(
         id: q.rawValue, title: Self.exploreTitle(q), hint: Self.exploreHint(q), coins: q.coins, done: false,
         claimed: false, symbol: Self.exploreLook(q).symbol, tint: DS.Color.metricPurple.swiftUI, screen: Self.exploreLook(q).screen)

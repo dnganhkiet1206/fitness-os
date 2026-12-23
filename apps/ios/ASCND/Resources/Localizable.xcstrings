@@ -14087,19 +14087,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Running on empty — log a meal or a workout to wake me up."
+            "value": "Nothing logged yet today. Log one thing to perk me up."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đang cạn năng lượng. Ghi bữa ăn hoặc buổi tập để đánh thức mình nhé."
+            "value": "Hôm nay chưa có mục nào. Ghi một việc để mình tỉnh táo hơn nhé."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En reserva — registra una comida o un entrenamiento para despertarme."
+            "value": "Hoy aún no hay nada. Registra una cosa y me animo."
           }
         }
       }
