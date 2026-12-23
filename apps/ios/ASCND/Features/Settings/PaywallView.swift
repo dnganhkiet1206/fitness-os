@@ -210,7 +210,7 @@ struct PaywallView: View {
       }
     }
     .padding(3)
-    .background(DS.Color.secondary.swiftUI, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+    .background(DS.Color.secondary.swiftUI, in: RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous))
   }
 
   private static let gold = LinearGradient(
@@ -259,13 +259,13 @@ struct PaywallView: View {
       .frame(maxWidth: .infinity, alignment: .leading)
       .background(
         on ? Color(red: 1, green: 0.99, blue: 0.97) : DS.Color.card.swiftUI,
-        in: RoundedRectangle(cornerRadius: 20, style: .continuous)
+        in: RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous)
       )
       // Thẻ đang chọn luôn nền kem: chữ bên trong phải theo chế độ sáng. Trước 22/12, ở chế độ tối tên gói và
       // giá thành trắng trên trắng, không đọc được.
       .environment(\.colorScheme, on ? .light : scheme)
       .overlay {
-        RoundedRectangle(cornerRadius: 20, style: .continuous)
+        RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous)
           .strokeBorder(on ? AnyShapeStyle(Self.gold) : AnyShapeStyle(DS.Color.border.swiftUI.opacity(0.7)), lineWidth: 1.5)
       }
       .shadow(color: on ? Color(red: 0.49, green: 0.4, blue: 0.2).opacity(0.28) : .clear, radius: 14, y: 8)
@@ -410,7 +410,7 @@ struct PaywallView: View {
     .padding(.bottom, 8)
     // Cột của gói đang chọn: MỘT khối liền (tô từng ô thì góc vuông / tròn lẫn lộn — Kiệt 05/12).
     .background(alignment: .trailing) {
-      RoundedRectangle(cornerRadius: 16, style: .continuous)
+      RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous)
         .fill(Self.cream)
         .overlay {
           // Vệt sáng chạy từ tiêu đề xuống dòng cuối khi đổi gói.
@@ -421,19 +421,15 @@ struct PaywallView: View {
             .frame(height: 110)
             .offset(y: -110 + shine * (g.size.height + 110))
           }
-          .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+          .clipShape(RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous))
           .allowsHitTesting(false)
         }
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Self.gold, lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous).strokeBorder(Self.gold, lineWidth: 1))
         .frame(width: Self.compareColumn - 4)
         .padding(.vertical, 6)
         .padding(.trailing, (selected == .plus ? Self.compareColumn : 0) + 6)
     }
-    .background(DS.Color.card.swiftUI, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-    .overlay(
-      RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(DS.Color.border.swiftUI.opacity(0.6), lineWidth: 0.5)
-    )
-    .shadow(color: Color(red: 0.42, green: 0.33, blue: 0.15).opacity(0.08), radius: 12, y: 6)
+    .dsCard()
     .onAppear {
       rowsShown = true
       sweep(delay: 0.5)

@@ -2038,7 +2038,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bước %1$lld trên %2$lld"
+            "value": "Bước %1$lld/%2$lld"
           }
         },
         "es": {
@@ -4217,7 +4217,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Trained"
+            "value": "Done"
           }
         },
         "vi": {
@@ -4229,7 +4229,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Entrenado"
+            "value": "Hecho"
           }
         }
       }
@@ -4240,19 +4240,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Session planned"
+            "value": "To do"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Có buổi"
+            "value": "Chờ tập"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sesión planificada"
+            "value": "Por hacer"
           }
         }
       }
@@ -6028,52 +6028,6 @@
         }
       }
     },
-    "weekstrip.today": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "today"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "hôm nay"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "hoy"
-          }
-        }
-      }
-    },
-    "weekstrip.hint": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tap to open this day"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chạm để mở ngày này"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Toca para abrir este día"
-          }
-        }
-      }
-    },
     "day.rest": {
       "extractionState": "manual",
       "localizations": {
@@ -6086,7 +6040,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nghỉ"
+            "value": "Ngày nghỉ"
           }
         },
         "es": {
@@ -6132,7 +6086,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cần tập"
+            "value": "Chờ tập"
           }
         },
         "es": {
@@ -6149,19 +6103,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Missed"
+            "value": "Not trained"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bỏ lỡ"
+            "value": "Chưa tập"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Perdido"
+            "value": "Sin entrenar"
           }
         }
       }
@@ -8802,7 +8756,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chưa có buổi tập nào"
+            "value": "Chưa có mẫu buổi tập nào"
           }
         },
         "es": {
@@ -17658,7 +17612,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mức sẵn sàng"
+            "value": "Điểm sẵn sàng"
           }
         },
         "es": {
@@ -17842,7 +17796,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mức sẵn sàng"
+            "value": "Điểm sẵn sàng"
           }
         },
         "es": {
@@ -20119,7 +20073,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deep"
+            "value": "Ngủ sâu"
           }
         },
         "es": {
@@ -20188,7 +20142,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Light"
+            "value": "Ngủ nông"
           }
         },
         "es": {
@@ -20487,7 +20441,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nông"
+            "value": "Ngủ nông"
           }
         },
         "es": {
@@ -20533,7 +20487,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sâu"
+            "value": "Ngủ sâu"
           }
         },
         "es": {
@@ -33413,7 +33367,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nghỉ ngơi"
+            "value": "Ngày nghỉ"
           }
         },
         "es": {
@@ -33459,7 +33413,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hoàn thành"
+            "value": "Đã tập"
           }
         },
         "es": {
@@ -33865,52 +33819,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Descanso"
-          }
-        }
-      }
-    },
-    "workout.rest.hint": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Get ready for the next set."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chuẩn bị cho set tiếp theo."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Prepárate para la siguiente serie."
-          }
-        }
-      }
-    },
-    "workout.rest.warning": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Almost done, get ready!"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sắp hết, chuẩn bị nhé!"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "¡Casi listo, prepárate!"
           }
         }
       }
@@ -62649,13 +62557,13 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tuần tới"
+            "value": "Tuần sau"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Próxima semana"
+            "value": "Semana siguiente"
           }
         }
       }
@@ -65409,7 +65317,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chào mừng trở lại"
+            "value": "Chào mừng quay lại"
           }
         },
         "es": {
@@ -68439,19 +68347,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Missed"
+            "value": "Not done"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Perdido"
+            "value": "Sin hacer"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đã lỡ"
+            "value": "Chưa xong"
           }
         }
       }
@@ -80842,7 +80750,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Có phải bạn muốn “%@”?"
+            "value": "Ý bạn là “%@”?"
           }
         },
         "es": {
@@ -83234,7 +83142,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Thêm bài"
+            "value": "Thêm bài tập"
           }
         },
         "es": {
@@ -85167,7 +85075,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Xoá khỏi buổi"
+            "value": "Bỏ khỏi buổi tập"
           }
         },
         "es": {
@@ -85190,7 +85098,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Xoá %@ khỏi buổi này?"
+            "value": "Bỏ %@ khỏi buổi này?"
           }
         },
         "es": {
