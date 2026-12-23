@@ -604,6 +604,8 @@ struct ShopView: View {
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(Text(verbatim: name))
     .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
+    // bảy ô trên một hàng nên nhãn không lớn theo cỡ chữ: giữ tay thì hệ thống phóng to
+    .accessibilityShowsLargeContentViewer { Text(verbatim: name) }
   }
 
   private static let spotIcon: [String: String] = [
