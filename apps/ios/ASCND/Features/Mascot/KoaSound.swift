@@ -81,24 +81,41 @@ enum KoaSound {
   /// Tên tiếng đã báo thiếu (báo mỗi tên một lần).
   private(set) static var missing: Set<String> = []
 
-  /// Bật phiên MỘT lần (trước đây đặt lại mỗi lần phát, lỗi bị nuốt); bị ngắt (cuộc gọi, Siri) xong
-  /// thì bật lại. Lỗi được ghi log.
-  private static func activate() {
-    let session = AVAudioSession.sharedInstance()
-    // Phiên là của CẢ app: micro (Kể cho Koa) đổi sang `.record` rồi tắt phiên (Devin #971) — thấy
-    // loại phiên khác thì đặt lại, không tin cờ cũ.
-    guard !activated || session.category != .ambient else { return }
-    do {
-      try session.setCategory(.ambient, options: .mixWithOthers)
-      try session.setActive(true)
-      activated = true
-    } catch {
-      log.error("audio session: \(error.localizedDescription, privacy: .public)")
+  /// Phiên đã bật và vẫn là của Koa. Phiên là của CẢ app: micro (Kể cho Koa) đổi sang `.record` rồi tắt phiên
+  /// (Devin #971) — thấy loại phiên khác thì bật lại, không tin cờ cũ.
+  private static var ready: Bool { activated && AVAudioSession.sharedInstance().category == .ambient }
+  private static var opening: Task<Void, Never>?
+
+  /// Runs `run` once the audio session is on. Opening it talks to the audio server and took 140 ms on the main thread
+  /// right as the room slid in, so the first time it opens in the background and `run` follows a moment later.
+  ///
+  /// Chạy `run` khi phiên âm thanh đã bật. Bật phiên phải hỏi máy chủ âm thanh, từng làm phòng Koa khựng 140 ms đúng
+  /// lúc đang mở (đo 23/12) — nên bật ở nền, tiếng đầu tiên tới muộn một chút; những lần sau chạy ngay. Lỗi ghi log.
+  private static func whenReady(_ run: @escaping @MainActor () -> Void) {
+    if ready { return run() }
+    let task = opening ?? Task {
+      let failure = await Task.detached(priority: .userInitiated) { () -> String? in
+        do {
+          let session = AVAudioSession.sharedInstance()
+          try session.setCategory(.ambient, options: .mixWithOthers)
+          try session.setActive(true)
+          return nil
+        } catch {
+          return error.localizedDescription
+        }
+      }.value
+      if let failure { log.error("audio session: \(failure, privacy: .public)") } else { activated = true }
+      observeSession()
+      #if DEBUG
+        for name in auditAssets(expectedAssets + reactionAssets) { report(name, "missing file") }
+      #endif
+      opening = nil
     }
-    observeSession()
-    #if DEBUG
-      for name in auditAssets(expectedAssets + reactionAssets) { report(name, "missing file") }
-    #endif
+    opening = task
+    Task {
+      await task.value
+      run()
+    }
   }
 
   /// Tiếng cảnh phản ứng mà các kịch bản dùng.
@@ -136,10 +153,11 @@ enum KoaSound {
       ambience?.player.pause()
       snore?.pause()
     } else {
-      activate()
-      guard resume, roomOn, !off else { return }
-      ambience?.player.play()
-      snore?.play()
+      whenReady {
+        guard resume, roomOn, !off else { return }
+        ambience?.player.play()
+        snore?.play()
+      }
     }
   }
 
@@ -178,11 +196,12 @@ enum KoaSound {
 
   static func play(_ cue: Cue, gain: Float = 1) {
     guard !off else { return }
-    activate()
-    guard let player = player(cue) else { return }
-    player.volume = cue.volume * gain
-    player.currentTime = 0
-    player.play()
+    whenReady {
+      guard !off, let player = player(cue) else { return }
+      player.volume = cue.volume * gain
+      player.currentTime = 0
+      player.play()
+    }
   }
 
   private static func player(_ cue: Cue) -> AVAudioPlayer? {
@@ -192,17 +211,60 @@ enum KoaSound {
     return p
   }
 
-  private static func load(_ name: String) -> AVAudioPlayer? {
+  private static func load(_ name: String, rated: Bool = false) -> AVAudioPlayer? {
     guard let url = url(name) else {
       report(name, "missing file")
       return nil
     }
-    guard let p = try? AVAudioPlayer(contentsOf: url) else {
+    guard let made = make(url, rated: rated) else {
       report(name, "unreadable file")
       return nil
     }
+    return made.player
+  }
+
+  /// Một máy phát vừa dựng xong, chưa ai dùng: chuyển được từ luồng nền sang luồng chính.
+  private struct Made: @unchecked Sendable { let player: AVAudioPlayer }
+
+  /// `rated`: đổi được tốc độ phát (giọng Koa) — phải bật trước khi chuẩn bị.
+  nonisolated private static func make(_ url: URL, rated: Bool) -> Made? {
+    guard let p = try? AVAudioPlayer(contentsOf: url) else { return nil }
+    p.enableRate = rated
     p.prepareToPlay()
-    return p
+    return Made(player: p)
+  }
+
+  /// Dựng máy phát ở luồng nền: đọc tệp và chuẩn bị phát không còn chặn luồng vẽ.
+  private static func loadInBackground(_ name: String, rated: Bool = false, priority: TaskPriority = .userInitiated) async
+    -> AVAudioPlayer?
+  {
+    guard let url = url(name) else {
+      report(name, "missing file")
+      return nil
+    }
+    guard let made = await Task.detached(priority: priority, operation: { make(url, rated: rated) }).value else {
+      report(name, "unreadable file")
+      return nil
+    }
+    return made.player
+  }
+
+  /// Các tiếng hay nghe trong phòng, dựng sẵn lần lượt sau khi phòng mở: chạm hay bước đầu tiên của Koa kêu ngay
+  /// mà không khựng.
+  private static var warmed = false
+  private static func warmRoom() {
+    guard !warmed else { return }
+    warmed = true
+    Task {
+      for cue in [Cue.hop, .step1, .step2, .step3, .stepWood1, .stepWood2, .rustle, .land, .coin, .click]
+      where players[cue] == nil {
+        if let p = await loadInBackground(cue.rawValue, priority: .utility), players[cue] == nil { players[cue] = p }
+      }
+      for name in ["hehe", "hm", "yay"].map({ "koa-v-\($0)" }) + KoaTalk.Syllable.allCases.map(\.rawValue)
+      where voices[name] == nil {
+        if let p = await loadInBackground(name, rated: true, priority: .utility), voices[name] == nil { voices[name] = p }
+      }
+    }
   }
 
   // MARK: - Cảnh phản ứng toàn màn hình (05/11)
@@ -280,28 +342,14 @@ enum KoaSound {
 
   private static func voice(_ name: String, volume: Float, rate: Float = 1) {
     guard !off else { return }
-    activate()
-    let p: AVAudioPlayer
-    if let cached = voices[name] {
-      p = cached
-    } else {
-      guard let url = url(name) else {
-        report(name, "missing file")
-        return
-      }
-      guard let made = try? AVAudioPlayer(contentsOf: url) else {
-        report(name, "unreadable file")
-        return
-      }
-      made.enableRate = true
-      made.prepareToPlay()
-      voices[name] = made
-      p = made
+    whenReady {
+      guard !off, let p = voices[name] ?? load(name, rated: true) else { return }
+      voices[name] = p
+      p.volume = volume
+      p.rate = rate
+      p.currentTime = 0
+      p.play()
     }
-    p.volume = volume
-    p.rate = rate
-    p.currentTime = 0
-    p.play()
   }
 
   // MARK: - Nền của phòng
@@ -314,6 +362,8 @@ enum KoaSound {
   private static var roomOn = false
   private static var asleep = false
   private static var ambience: (day: Bool, player: AVAudioPlayer)?
+  /// Tiếng nền đang muốn nghe; đặt trước khi tệp đọc xong, nên gọi lại nhiều lần không đọc hai lần.
+  private static var ambienceWanted: Bool?
   private static var snore: AVAudioPlayer?
   private static var oddments: Task<Void, Never>?
   private static var neon: Task<Void, Never>?
@@ -322,14 +372,29 @@ enum KoaSound {
   static func startRoom(day: Bool) {
     guard !off else { return stopRoom() }
     roomOn = true
-    activate()
+    whenReady {
+      guard roomOn, !off else { return }
+      openRoom(day: day)
+      warmRoom()
+    }
+  }
+
+  private static func openRoom(day: Bool) {
     if asleep {
       startSnore()
       return
     }
-    if ambience?.day != day {
+    if ambienceWanted != day {
       fadeOut(ambience?.player, over: 1.5)
-      ambience = loop(day ? "koa-amb-day" : "koa-amb-night", volume: ambienceVolume, fadeIn: 2).map { (day, $0) }
+      ambience = nil
+      ambienceWanted = day
+      Task {
+        let p = await loadInBackground(day ? "koa-amb-day" : "koa-amb-night")
+        // trong lúc đọc: phòng đóng, loa tắt, Koa đi ngủ hay trời đổi sáng tối thì thôi
+        guard let p, roomOn, !off, !asleep, ambienceWanted == day, ambience == nil else { return }
+        loop(p, volume: ambienceVolume, fadeIn: 2)
+        ambience = (day, p)
+      }
     }
     if oddments == nil {
       oddments = Task {
@@ -406,20 +471,24 @@ enum KoaSound {
     neon = nil
     fadeOut(ambience?.player, over: seconds)
     ambience = nil
+    ambienceWanted = nil
   }
 
   private static func startSnore() {
     guard snore == nil else { return }
-    snore = loop("koa-snore", volume: snoreVolume, fadeIn: 2.5)
+    Task {
+      let p = await loadInBackground("koa-snore")
+      guard let p, roomOn, !off, asleep, snore == nil else { return }
+      loop(p, volume: snoreVolume, fadeIn: 2.5)
+      snore = p
+    }
   }
 
-  private static func loop(_ name: String, volume: Float, fadeIn: Double) -> AVAudioPlayer? {
-    guard let p = load(name) else { return nil }
+  private static func loop(_ p: AVAudioPlayer, volume: Float, fadeIn: Double) {
     p.numberOfLoops = -1
     p.volume = 0
     p.play()
     p.setVolume(volume, fadeDuration: fadeIn)
-    return p
   }
 
   private static func fadeOut(_ p: AVAudioPlayer?, over seconds: Double) {
