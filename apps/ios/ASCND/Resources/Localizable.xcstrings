@@ -3901,7 +3901,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Có số bước %1$lld / %2$lld ngày, tính tới hôm qua"
+            "value": "Có số bước %1$lld/%2$lld ngày tới hôm qua"
           }
         },
         "es": {
@@ -3924,7 +3924,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Có ghi bữa %1$lld / %2$lld ngày, tính tới hôm qua"
+            "value": "Có ghi bữa %1$lld/%2$lld ngày tới hôm qua"
           }
         },
         "es": {
@@ -3947,7 +3947,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Có giấc ngủ %1$lld / %2$lld đêm, tính tới hôm qua"
+            "value": "Có giấc ngủ %1$lld/%2$lld đêm tới hôm qua"
           }
         },
         "es": {
@@ -3970,7 +3970,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đo được hồi phục %1$lld / %2$lld ngày, tính tới hôm qua"
+            "value": "Có số đo %1$lld/%2$lld ngày tới hôm qua"
           }
         },
         "es": {
@@ -12022,7 +12022,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "RPE = còn bao nhiêu rep nữa thì thất bại: 10 là không thêm được rep nào, 8 là còn khoảng 2. Không phải mức đau — đau khớp hay nhói thì dừng lại."
+            "value": "RPE là mức gắng sức: 10 là không thêm được rep nào, 8 là còn khoảng 2 rep nữa. Đây không phải mức đau; đau khớp hay nhói thì dừng lại."
           }
         },
         "es": {
@@ -22674,7 +22674,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Không sửa được đêm này — có thể nó đã bị xoá ở thiết bị khác. Hãy đóng rồi ghi lại."
+            "value": "Không sửa được đêm này, có thể nó đã bị xoá ở thiết bị khác. Hãy đóng rồi ghi lại."
           }
         },
         "es": {
@@ -46185,7 +46185,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mấy buổi “%1$@” gần đây bạn thấy nhẹ hơn mức RPE %2$@ — có thể thử tăng ~%3$lld%%"
+            "value": "Mấy buổi “%1$@” gần đây bạn thấy nhẹ hơn mức RPE %2$@. Có thể thử tăng khoảng %3$lld%%."
           }
         },
         "es": {
@@ -46208,7 +46208,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mấy buổi “%1$@” gần đây bạn thấy nặng hơn mức RPE %2$@ — có thể giảm ~%3$lld%%"
+            "value": "Mấy buổi “%1$@” gần đây bạn thấy nặng hơn mức RPE %2$@. Có thể giảm khoảng %3$lld%%."
           }
         },
         "es": {
@@ -47956,7 +47956,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Không cần cả buổi — 3 bài đầu, mỗi bài 2 set là đủ lấy lại pump. Chốt buổi lúc nào cũng được."
+            "value": "Không cần cả buổi: 3 bài đầu, mỗi bài 2 set là đủ lấy lại pump. Chốt buổi lúc nào cũng được."
           }
         },
         "es": {
@@ -48094,7 +48094,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Koa lên lịch tuần cho bạn. Mới tập thì 3 buổi là vừa — đủ để Koa lớn mà vẫn kịp hồi phục."
+            "value": "Koa lên lịch tuần cho bạn. Mới tập thì 3 buổi là vừa: đủ để Koa lớn mà vẫn kịp hồi phục."
           }
         },
         "es": {
@@ -57179,7 +57179,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cơ bắp phục hồi và lớn lên trong lúc nghỉ — ngày nghỉ cũng là một phần của kế hoạch."
+            "value": "Cơ bắp phục hồi và lớn lên trong lúc nghỉ. Ngày nghỉ cũng là một phần của kế hoạch."
           }
         },
         "es": {
@@ -62682,7 +62682,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mọi dữ liệu sẽ bị xoá vĩnh viễn — bữa ăn, buổi tập, giấc ngủ, ảnh tiến trình, bài đăng cộng đồng, tin nhắn và những gì Koa nhớ. Không thể hoàn tác."
+            "value": "Bữa ăn, buổi tập, giấc ngủ, ảnh tiến trình, bài đăng cộng đồng, tin nhắn và những gì Koa nhớ sẽ bị xoá vĩnh viễn. Không thể hoàn tác."
           }
         }
       }
@@ -83888,7 +83888,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "So %1$lld ngày có với %2$lld ngày không, theo lịch Koa đặt sẵn — đây là thử có kiểm soát, chắc hơn \"đi kèm\"."
+            "value": "So %1$lld ngày có với %2$lld ngày không, theo lịch Koa đặt sẵn. Cách này chắc hơn là chỉ thấy hai việc đi kèm nhau."
           }
         }
       }
