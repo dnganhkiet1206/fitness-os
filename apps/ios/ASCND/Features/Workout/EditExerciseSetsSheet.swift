@@ -56,12 +56,6 @@ struct EditExerciseSetsSheet: View {
             }
           }
           .todayCard()
-          if hasBlankReps {
-            Text("manualLog.needReps")
-              .font(DS.TextStyle.footnote)
-              .foregroundStyle(DS.Color.destructive.swiftUI)
-              .padding(.horizontal, 4)
-          }
           let open = rows.count - doneRows.count
           if open > 0 {
             Text(open == 1 ? String(localized: "ws.edit.openSets.one") : String(localized: "ws.edit.openSets \(open)"))
@@ -86,17 +80,16 @@ struct EditExerciseSetsSheet: View {
         .padding(DS.Spacing.md)
       }
       .scrollDismissesKeyboard(.interactively)
+      .formBar(error: hasBlankReps ? String(localized: "manualLog.needReps") : nil) {
+        DSButton(String(localized: "ws.edit.save")) { Task { await save() } }
+          .disabled(working || !changed || hasBlankReps)
+      }
       .navigationTitle(name)
       .ascndPage()
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .topBarLeading) {
           Button(String(localized: "ws.add.cancel")) { UnsavedInput.close(dirty: changed) { dismiss() } }
-        }
-        ToolbarItem(placement: .topBarTrailing) {
-          Button(String(localized: "ws.edit.save")) { Task { await save() } }
-            .fontWeight(.semibold)
-            .disabled(working || !changed || hasBlankReps)
         }
       }
     }

@@ -28,26 +28,20 @@ struct CorrectSessionSheet: View {
             .font(DS.TextStyle.footnote)
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
           ForEach(Array(detail.exercises.enumerated()), id: \.offset) { _, e in card(e) }
-          if hasBlankReps {
-            Text("sd.correct.needReps")
-              .font(DS.TextStyle.footnote)
-              .foregroundStyle(DS.Color.destructive.swiftUI)
-          }
         }
         .padding(DS.Spacing.md)
       }
       .scrollDismissesKeyboard(.interactively)
+      .formBar(error: hasBlankReps ? String(localized: "sd.correct.needReps") : nil) {
+        DSButton(String(localized: "ws.edit.save")) { Task { await save() } }
+          .disabled(saving || !changed || hasBlankReps)
+      }
       .navigationTitle(Text("sd.correct.title"))
       .ascndPage()
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .topBarLeading) {
           Button(String(localized: "common.cancel")) { UnsavedInput.close(dirty: changed) { dismiss() } }
-        }
-        ToolbarItem(placement: .topBarTrailing) {
-          Button(String(localized: "ws.edit.save")) { Task { await save() } }
-            .fontWeight(.semibold)
-            .disabled(saving || !changed || hasBlankReps)
         }
       }
     }
