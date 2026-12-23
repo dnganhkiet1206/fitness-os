@@ -117,6 +117,7 @@ private struct SignedInScope<Content: View>: View {
           .frame(maxWidth: .infinity, maxHeight: .infinity)
       }
     }
+    // load-task: gốc của phiên, chỉ rời màn khi đăng xuất; lúc ấy phải dừng để không ghi bản nhớ của người vừa đi.
     .task {
       let f = services.makeWorkoutFlow(userId: userId, rest: rest)
       f.setWeightUnit(weightUnit)

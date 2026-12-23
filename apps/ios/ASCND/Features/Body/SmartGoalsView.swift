@@ -64,7 +64,7 @@ struct SmartGoalsView: View {
     }
     .ascndPage()
     .navigationTitle(Text("smartgoals.title"))
-    .task { if case .loading = book.phase { await book.load() } }
+    .loadTask { if case .loading = book.phase { await book.load() } }
     .refreshable { await book.load() }
     .sheet(item: $confirming) { c in
       ConfirmCalorieSheet(

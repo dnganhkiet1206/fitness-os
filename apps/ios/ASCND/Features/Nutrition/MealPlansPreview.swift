@@ -25,7 +25,7 @@ struct MealPlansPreview: View {
 
   var body: some View {
     content
-      .task { await book.load() }
+      .loadTask { await book.load() }
       .sheet(isPresented: $creating) {
         PlanWizardView(plans: book) { id in
           opened = MealPlanRoute(userId: book.userId, planId: id, plan: book.plans.first { $0.id == id })

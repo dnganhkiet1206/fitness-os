@@ -108,7 +108,7 @@ struct SupplementsView: View {
         }
         services.stateWriter.clearNotice()
       }
-      .task {
+      .loadTask {
         await book.refresh()
         // Ý "đã uống" khôi phục từ đĩa (AUD-29): danh sách đã đọc thì nhận lại, gửi khi có mạng.
         book.reattach(writer: services.stateWriter)

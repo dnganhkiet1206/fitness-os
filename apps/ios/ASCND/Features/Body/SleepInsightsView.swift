@@ -76,7 +76,7 @@ struct SleepInsightsView: View {
         makeLogger: { services.makeSleepLogger(userId: book.userId) }, onDone: { Task { await book.load(); onChanged() } },
         night: target.night)
     }
-    .task { if case .loading = book.phase { await book.load() } }
+    .loadTask { if case .loading = book.phase { await book.load() } }
     .refreshable { await book.load() }
     // Xoá xong rung `.success`, xoá hỏng rung `.error` — cả hai đều là kết
     // quả thật của hành động, không phải trạng thái trung gian.

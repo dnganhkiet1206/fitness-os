@@ -121,7 +121,7 @@ struct KoaYearView: View {
     }
     .navigationTitle(Text(String(localized: "year.title \(String(KoaYearRecap.year(on: today)))")))
     .ascndPage()
-    .task {
+    .loadTask {
       guard book == nil, let services, let userId = services.session.session?.userId,
         let made = services.makeYearRecap(userId: userId, today: today)
       else { return }
@@ -129,7 +129,7 @@ struct KoaYearView: View {
       await made.load()
     }
     // Tên bài lập kỷ lục trong "mốc nổi bật": trước đây chỉ có sau khi đã vào phòng Koa.
-    .task { await services?.ensureKoaShelf() }
+    .loadTask { await services?.ensureKoaShelf() }
   }
 
   @ViewBuilder private func content(_ recap: KoaYearRecap.Recap) -> some View {

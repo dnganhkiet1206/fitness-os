@@ -169,15 +169,15 @@ struct ExerciseGuideView: View {
         viewerView(for: target)
       }
     }
-    .task(id: "\(subject.id ?? "")|\(title)|\(lang.rawValue)") {
+    .loadTask(id: "\(subject.id ?? "")|\(title)|\(lang.rawValue)") {
       page = 0
       await guides.open(exerciseId: subject.id, name: title, lang: lang)
     }
-    .task(id: shown) {
+    .loadTask(id: shown) {
       // "Bài tương tự" nằm ngay trong trang — đọc thư viện khi đã có bài.
       if shown, let library, !library.loaded { await library.load() }
     }
-    .task { if let insights, !insights.loaded { await insights.load() } }
+    .loadTask { if let insights, !insights.loaded { await insights.load() } }
   }
 
   // MARK: - Đầu trang

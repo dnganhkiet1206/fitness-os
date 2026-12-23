@@ -41,7 +41,7 @@ struct GroceryView: View {
     .navigationTitle(Text(String(localized: "grocery.title")))
     .ascndPage()
     .refreshable { await book.refresh() }
-    .task {
+    .loadTask {
       await book.refresh()
       // Ý tick khôi phục từ đĩa (AUD-29): danh sách đã đọc thì nhận lại, gửi khi có mạng.
       book.reattach(writer: services.stateWriter)
@@ -268,7 +268,7 @@ struct GroceryRow: View {
       if plain { plainRow } else { cardRow }
     }
     .buttonStyle(TodayPressStyle(scale: 0.98))
-    .task { if case .loading = book.phase { await book.refresh() } }
+    .loadTask { if case .loading = book.phase { await book.refresh() } }
   }
 
   private var leftText: String? {

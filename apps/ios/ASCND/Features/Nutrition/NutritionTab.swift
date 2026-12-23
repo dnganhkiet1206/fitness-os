@@ -113,8 +113,8 @@ struct NutritionTab: View {
         if let grocery { GroceryView(book: grocery) }
       }
     }
-    .task { await books?.loadOnce() }
-    .task(id: userId) {
+    .loadTask { await books?.loadOnce() }
+    .loadTask(id: userId) {
       guard let userId else { return }
       if today?.userId != userId {
         today?.close()
@@ -451,7 +451,8 @@ struct FoodsScreen: View {
     .task {
       if book == nil { book = services.makeFoodLibrary(userId: userId) }
     }
-    .onDisappear { book?.close() }
+    // Không đóng sổ ở `onDisappear` (22/12): đổi tab cũng gọi nó. Quay lại thì trang còn đó mà sổ đã đóng: sửa món,
+    // gắn sao, kéo để làm mới đều báo hỏng tới khi mở lại trang.
   }
 }
 
@@ -613,10 +614,7 @@ struct DiaryDayScreen: View {
       if book == nil { book = services.makeMealDiary(userId: userId, date: date) }
       if week == nil { week = services.makeNutritionInsights(userId: userId, back: MealHistory.windowDays) }
     }
-    .onDisappear {
-      book?.close()
-      week?.close()
-    }
+    // Không đóng sổ ở `onDisappear`: như `FoodsScreen`.
   }
 }
 

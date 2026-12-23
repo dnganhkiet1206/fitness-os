@@ -540,8 +540,9 @@
         if !reply.body.isEmpty { client.urlProtocol(self, didLoad: reply.body) }
         client.urlProtocolDidFinishLoading(self)
       }
-      if reply.delay > 0 {
-        DispatchQueue.global().asyncAfter(deadline: .now() + reply.delay, execute: deliver)
+      let wait = max(reply.delay, UITestMode.latency)
+      if wait > 0 {
+        DispatchQueue.global().asyncAfter(deadline: .now() + wait, execute: deliver)
       } else {
         deliver()
       }

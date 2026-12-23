@@ -122,8 +122,8 @@ struct ProgressPhotosView: View {
         .accessibilityLabel(Text("photos.add"))
       }
     }
-    .task { if case .loading = book.phase { await book.load() } }
-    .task {
+    .loadTask { if case .loading = book.phase { await book.load() } }
+    .loadTask {
       if checks == nil { checks = services?.makeBodyChecks(userId: book.userId) }
       await checks?.load()
     }
@@ -631,7 +631,7 @@ private struct CompareSheet: View {
       .toolbar {
         ToolbarItem(placement: .cancellationAction) { Button("photos.close") { dismiss() } }
       }
-      .task { result = await book.comparison(pair.before, pair.after) }
+      .loadTask { result = await book.comparison(pair.before, pair.after) }
     }
   }
 

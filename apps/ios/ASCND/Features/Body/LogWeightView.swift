@@ -91,7 +91,7 @@ struct LogWeightView: View {
         }
       }
     }
-    .task {
+    .loadTask {
       guard logger == nil else { return }
       let l = makeLogger()
       logger = l

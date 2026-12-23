@@ -68,10 +68,10 @@ struct DiaryView: View {
     .undoToastHost()
     .ascndPage()
     .refreshable { await book.load() }
-    .task(id: book.date) { await book.load() }
+    .loadTask(id: book.date) { await book.load() }
     // Đang xem hôm nay mà để app mở qua nửa đêm: sang hôm nay mới.
     .onNewDay { book.followToday() }
-    .task { await week?.load() }
+    .loadTask { await week?.load() }
   }
 
   // MARK: - Ngày
@@ -308,9 +308,11 @@ struct DayMealsSection: View {
     // "Đã xoá · Hoàn tác" là popup nổi có đếm ngược, không còn là thẻ nằm giữa trang (Kiệt 13/12);
     // màn chứa vẽ nó (`undoToastHost`).
     .preference(key: UndoToastKey.self, value: toast)
+    // load-task: kết quả gắn với ngày đang xem; đổi ngày phải bỏ lượt cũ, quay lại trang thì chạy lại từ đầu.
     .task(id: "\(book.userId)|\(book.date)|\(planTick)") {
       plan = slots && suggest && book.isToday ? await TodayMealPlan.load(services, userId: book.userId) : nil
     }
+    // load-task: như trên.
     .task(id: "\(book.userId)|\(book.date)") {
       guard slots, suggest, book.isToday else {
         usual = nil

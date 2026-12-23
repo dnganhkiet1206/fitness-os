@@ -142,7 +142,7 @@ struct LogSleepView: View {
             ? String(localized: "sleepLog.relog.message \(length)") : String(localized: "sleepLog.relogPast.message \(length)"))
       }
     }
-    .task {
+    .loadTask {
       guard logger == nil else { return }
       let l = makeLogger()
       logger = l

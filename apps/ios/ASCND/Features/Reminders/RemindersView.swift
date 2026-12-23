@@ -159,7 +159,7 @@ struct RemindersView: View {
     .ascndPage()
     .dsHaptic(.selection, trigger: center.prefs)
     // Không kéo để làm mới (Kiệt 01/11): cài đặt nhắc nằm trên máy, không có gì để tải lại.
-    .task { await load() }
+    .loadTask { await load() }
     // Vừa từ Cài đặt của máy quay lại: đọc lại quyền ngay.
     .task(id: scenePhase) {
       guard scenePhase == .active else { return }

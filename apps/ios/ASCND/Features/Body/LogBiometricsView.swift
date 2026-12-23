@@ -92,7 +92,7 @@ struct LogBiometricsView: View {
       }
     }
     .keepsUnsaved(dirty)
-    .task {
+    .loadTask {
       guard logger == nil else { return }
       let l = makeLogger()
       logger = l

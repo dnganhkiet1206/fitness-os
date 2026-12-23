@@ -358,7 +358,7 @@ public struct SettingsView: View {
             .accessibilityIdentifier("settings.feedbackShake")
             .dsHaptic(.toggle, trigger: feedbackShakeOff)
           }
-          .task {
+          .loadTask {
             if let inbox = feedbackInbox {
               await inbox.loadBadge()
             } else if let userId = services.session.session?.userId,

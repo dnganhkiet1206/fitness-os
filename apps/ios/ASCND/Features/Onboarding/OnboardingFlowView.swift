@@ -34,6 +34,7 @@ struct OnboardingFlowView: View {
         DSLoadingView(message: String(localized: "rootgate.loading"))
       }
     }
+    // load-task: gốc của luồng, chỉ rời màn khi làm quen xong hay đăng xuất.
     .task {
       // Màn Sức khoẻ bật lại (15/10 — HealthKit đã có): ngày đầu không trống, bước /
       // giấc ngủ / nhịp tim về ngay từ lúc vào app.

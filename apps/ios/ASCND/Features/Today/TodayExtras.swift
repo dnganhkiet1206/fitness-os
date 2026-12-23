@@ -467,7 +467,7 @@ struct TodayExtras<Plan: View>: View {
     .navigationDestination(isPresented: $showsTraining) {
       if let training { TrainingCardView(book: training, acwr: todayAcwr).todayZoom("training", in: zoom) }
     }
-    .task {
+    .loadTask {
       koaTrial = KoaTrialStore.load(userId: userId)
       guard !built else { return }
       built = true
@@ -496,24 +496,22 @@ struct TodayExtras<Plan: View>: View {
       seenNotices = NoticeSeen.load(userId: userId)
       Task { paid = await services.isPaid() }
       if nutrition == nil { ownWater = services.makeWaterBook(userId: userId) }
-      await todo?.refresh()
-      await weight?.load()
-      await loadMeals()
-      await loadPlanNext()
-      await mascot?.load()
-      // 24/11 (soát KOA-T57 trên simulator, Gains về chậm): mở phòng Koa lúc Gains còn đang đọc thì lượt
-      // `.task` này bị huỷ, Gains không bao giờ về — phòng / thanh Koa kẹt "Newbie · 0 Gains", cửa hàng khoá
-      // nhầm tới lần mở app sau. Lượt đọc Gains chạy riêng, không bị huỷ theo màn.
-      await Task { await loadGains() }.value
-      await reloadDailyPlan()
-      dayLoaded = true
-      await shop?.load()
-      if let nutrition { await nutrition.loadOnce() } else { await ownWater?.load() }
-      await readiness?.load()
-      await trend?.load()
-      await activity?.load()
-      await biometrics?.load()
-      await training?.load()
+      // Màn đầu trước, cùng lúc; chỉ việc chính chờ Koa và Gains.
+      await together(
+        {
+          await loadKoaAndPlan()
+          // Ngay sau việc chính: hồ sơ về sau mốc này thì việc chính tính lại (`onChange` của mục tiêu đạm).
+          dayLoaded = true
+        },
+        { await todo?.refresh() },
+        { await weight?.load() },
+        { await loadMeals() },
+        { await loadPlanNext() },
+        { await shop?.load() },
+        { if let nutrition { await nutrition.loadOnce() } else { await ownWater?.load() } },
+        { await readiness?.load() })
+      await together(
+        { await trend?.load() }, { await activity?.load() }, { await biometrics?.load() }, { await training?.load() })
       await focusChecks()
       await loadNotifications()
     }
@@ -819,39 +817,53 @@ struct TodayExtras<Plan: View>: View {
         weekdayWorkoutHour = nil
         await mascot?.move(to: today)
       }
-      if today != readiness.date { await readiness.move(to: today) } else { await readiness.load() }
-      await ownWater?.clockTick()
-      if !newDay { await mascot?.load() }
-      await loadGains()
-      await todo?.refresh()
+      await together(
+        { if today != readiness.date { await readiness.move(to: today) } else { await readiness.load() } },
+        { await ownWater?.clockTick() },
+        {
+          await together({ if !newDay { await mascot?.load() } }, { await loadGains() })
+          syncRestDay()
+          if newDay { await reloadDailyPlan() }
+        },
+        { await todo?.refresh() },
+        { await trend?.move(to: today) },
+        { await activity?.load(today: today) },
+        { await loadMeals() },
+        { if newDay { await loadPlanNext() } })
+      if newDay { settleDayOrder() }
       await focusChecks()
-      await trend?.move(to: today)
-      await activity?.load(today: today)
-      await loadMeals()
-      if newDay {
-        await loadPlanNext()
-        await reloadDailyPlan()
-        settleDayOrder()
-      }
       await loadNotifications()
     }
+  }
+
+  /// Koa (tín hiệu ngày, xu) và Gains cùng lúc, rồi mới tới việc chính: nó cần giấc ngủ đêm qua, vóc dáng và lịch sử tập.
+  private func loadKoaAndPlan() async {
+    await together({ await mascot?.load() }, { await loadGains() })
+    // Gains về trước tín hiệu ngày thì loại ngày tính lúc ấy chưa biết hôm nay đã tập hay chưa.
+    syncRestDay()
+    await reloadDailyPlan()
   }
 
   private func loadMeals() async {
     meals?.close()
     let l = services.makeMealLogger(userId: userId, date: nil, mealType: nil)
     meals = l
-    await l?.loadRecents()
-    // Nguồn của giấc đêm qua cho ô Ngủ (cùng lượt đọc với màn ghi giấc ngủ).
-    if let sleep = services.makeSleepLogger(userId: userId) {
-      await sleep.load()
-      await sleep.loadUsual()
-      sleepFromHealth = sleep.healthNight != nil
-      sleepHabit = sleep.habit
-      wakeToday = sleep.wakeToday
-      usualWake = sleep.usual?.wake
-      sleep.close()
-    }
+    await together({ await l?.loadRecents() }, { await loadNight() }, { await loadUsualTraining() })
+  }
+
+  /// Nguồn của giấc đêm qua cho ô Ngủ (cùng lượt đọc với màn ghi giấc ngủ).
+  private func loadNight() async {
+    guard let sleep = services.makeSleepLogger(userId: userId) else { return }
+    await sleep.load()
+    await sleep.loadUsual()
+    sleepFromHealth = sleep.healthNight != nil
+    sleepHabit = sleep.habit
+    wakeToday = sleep.wakeToday
+    usualWake = sleep.usual?.wake
+    sleep.close()
+  }
+
+  private func loadUsualTraining() async {
     let today = Self.today()
     if let rows = await services.loadWorkoutTimes(userId: userId, today: today) {
       weekdayWorkoutHour = DayTileOrder.workoutHour(sessions: rows, on: today, in: .current)
@@ -882,17 +894,21 @@ struct TodayExtras<Plan: View>: View {
     // chuỗi ấy mới đổi (Kiệt: "thẻ giấc ngủ khi log thì phản hồi chậm").
     await mascot?.load()
     dayVersion += 1
-    await loadMeals()
-    await loadPlanNext()
-    await todo?.refresh()
-    await loadGains()
-    if let nutrition { await nutrition.refresh() } else { await ownWater?.refresh() }
-    await readiness?.load()
-    await biometrics?.load()
-    await training?.load()
-    // Buổi vừa ghi đổi phút của vòng Tập luyện.
-    await activity?.load(today: Self.today())
-    await reloadDailyPlan()
+    // Phần còn lại cùng lúc: việc chính chỉ chờ Gains, không chờ cả chuỗi.
+    await together(
+      {
+        await loadGains()
+        await reloadDailyPlan()
+      },
+      { await loadMeals() },
+      { await loadPlanNext() },
+      { await todo?.refresh() },
+      { if let nutrition { await nutrition.refresh() } else { await ownWater?.refresh() } },
+      { await readiness?.load() },
+      { await biometrics?.load() },
+      { await training?.load() },
+      // Buổi vừa ghi đổi phút của vòng Tập luyện.
+      { await activity?.load(today: Self.today()) })
     dayVersion += 1
   }
 
@@ -1518,10 +1534,9 @@ struct TodayExtras<Plan: View>: View {
   }
 
   private func reloadAfterHealthSync() async {
-    await readiness?.load()
-    await trend?.load()
-    await mascot?.load()
-    await loadGains()
+    await together(
+      { await readiness?.load() }, { await trend?.load() }, { await mascot?.load() }, { await loadGains() })
+    syncRestDay()
   }
 
   private static func today() -> LocalDate { LocalDate(SystemWallClock().nowMillis(), in: .current) }

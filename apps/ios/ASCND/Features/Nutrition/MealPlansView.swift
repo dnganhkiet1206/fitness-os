@@ -38,7 +38,7 @@ struct MealPlansView: View {
       }
     }
     .refreshable { await book.load() }
-    .task { await book.load() }
+    .loadTask { await book.load() }
     .sheet(isPresented: $creating) {
       PlanWizardView(plans: book) { id in
         opened = MealPlanRoute(userId: book.userId, planId: id, plan: book.plans.first { $0.id == id })
@@ -166,7 +166,7 @@ struct MealPlanScreen: View {
     .task {
       if book == nil { book = services.makeMealPlan(userId: route.userId, planId: route.planId) }
     }
-    .onDisappear { book?.close() }
+    // Không đóng sổ ở `onDisappear`: như `FoodsScreen`.
   }
 }
 
@@ -214,7 +214,7 @@ struct MealPlanView: View {
       }
     }
     .refreshable { await book.load() }
-    .task { await book.load() }
+    .loadTask { await book.load() }
     .sheet(isPresented: $adding) {
       AddPlanFoodSheet(
         book: book, slots: MealPlans.rows(mealsPerDay: plan?.mealsPerDay, items: book.items), startDay: day,
@@ -556,7 +556,7 @@ private struct AddPlanFoodSheet: View {
           }
         }
       }
-      .task {
+      .loadTask {
         day = startDay
         meal = startMeal.flatMap { slots.contains($0) ? $0 : nil } ?? slots.first ?? "breakfast"
         await book.loadMyFoods()

@@ -100,6 +100,7 @@ struct PaywallView: View {
         }
         .padding(.horizontal, DS.Spacing.md)
         .padding(.top, 4)
+        .phoneColumn(680)
       }
       .padding(.bottom, DS.Spacing.lg)
     }
@@ -121,7 +122,7 @@ struct PaywallView: View {
     .toolbarBackground(DS.Color.background.swiftUI, for: .navigationBar)
     .toolbarBackground(pastHero ? .visible : .hidden, for: .navigationBar)
     .navigationBarTitleDisplayMode(.inline)
-    .task { await controller.load() }
+    .loadTask { await controller.load() }
     // Chọn gói / kỳ hạn: token `selection` (12/12, thay `.snappy` viết tay).
     .animation(DSMotion.animation(DSMotion.selection, reduceMotion: reduceMotion), value: selected)
     .animation(DSMotion.animation(DSMotion.selection, reduceMotion: reduceMotion), value: period)
@@ -167,6 +168,7 @@ struct PaywallView: View {
         .foregroundStyle(DS.Color.foreground.swiftUI)
         .padding(.horizontal, 20)
         .padding(.bottom, 8)
+        .phoneColumn(680, alignment: .leading)
       }
       .clipped()
   }
@@ -537,6 +539,7 @@ struct PaywallView: View {
     .padding(.horizontal, DS.Spacing.md)
     .padding(.top, 10)
     .padding(.bottom, 6)
+    .phoneColumn(680)
     .background(DS.Color.background.swiftUI.ignoresSafeArea(edges: .bottom))
   }
 
@@ -712,7 +715,7 @@ struct PlanSettingsRow: View {
       .accessibilityElement(children: .combine)
       .accessibilityAddTraits(.isButton)
       .accessibilityIdentifier("settings.plan")
-    .task { await controller.load() }
+    .loadTask { await controller.load() }
   }
 }
 

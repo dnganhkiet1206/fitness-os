@@ -1517,7 +1517,7 @@ private struct CoachHistorySheet: View {
         }
     }
     .presentationDetents([.medium, .large])
-    .task { await chat.loadHistory() }
+    .loadTask { await chat.loadHistory() }
     .confirmationDialog(
       Text("coach.delete.confirm"), isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }),
       titleVisibility: .visible, presenting: pendingDelete

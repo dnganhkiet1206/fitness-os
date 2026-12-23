@@ -48,7 +48,11 @@ struct ShopView: View {
 
   /// `DRESS_HOLD` = 4,2 giây.
   private static let dressHold = Duration.milliseconds(4200)
-  static let stageHeight: CGFloat = 260
+  /// Trang rộng (iPad, iPhone Duo mở) thì khung cao thêm: phòng phóng theo bề ngang, giữ 260 thì chỉ còn thấy nửa Koa.
+  private var stageHeight: CGFloat { page == .compact ? 260 : 380 }
+  /// Bề rộng trang; từ 900 điểm sân khấu đứng cạnh kệ đồ thay vì nằm trên.
+  @State private var page = PageWidth.compact
+  private var wide: Bool { page == .wide }
 
   struct Notice: Equatable {
     let text: String
@@ -56,9 +60,11 @@ struct ShopView: View {
   }
 
   var body: some View {
-    VStack(spacing: 0) {
+    let layout = wide
+      ? AnyLayout(HStackLayout(alignment: .top, spacing: DS.Spacing.sm)) : AnyLayout(VStackLayout(spacing: 0))
+    layout {
       VStack(spacing: DS.Spacing.sm) {
-        if !compact { header.transition(.move(edge: .top).combined(with: .opacity)) }
+        if !compact || wide { header.transition(.move(edge: .top).combined(with: .opacity)) }
         if case .ready = book.phase {
           stage
           // dưới sân khấu, không đè lên Koa
@@ -67,6 +73,7 @@ struct ShopView: View {
       }
       .padding(.horizontal, DS.Spacing.md)
       .padding(.bottom, DS.Spacing.sm)
+      .frame(maxWidth: wide ? 440 : 680)
       ScrollView {
         VStack(alignment: .leading, spacing: DS.Spacing.md) {
           switch book.phase {
@@ -105,11 +112,15 @@ struct ShopView: View {
         if next != compact { withAnimation(reduceMotion ? nil : .snappy) { compact = next } }
       }
     }
+    .readableColumn(!wide)
+    .frame(maxWidth: wide ? 1100 : .infinity)
+    .frame(maxWidth: .infinity)
+    .onGeometryChange(for: PageWidth.self) { PageWidth($0.size.width) } action: { page = $0 }
     .background { TodayAmbient(accent: nil) }
     .navigationTitle(Text(verbatim: ""))
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
-      if compact {
+      if compact, !wide {
         ToolbarItem(placement: .principal) {
           Text("shop.title")
             .font(DS.TextStyle.headline)
@@ -118,7 +129,7 @@ struct ShopView: View {
         ToolbarItem(placement: .topBarTrailing) { coins }
       }
     }
-    .task { if case .loading = book.phase { await book.load() } }
+    .loadTask { if case .loading = book.phase { await book.load() } }
     .sensoryFeedback(.success, trigger: bought)
     .sheet(isPresented: $collectionsOpen) { collections }
     .sheet(isPresented: $confirming) { confirmSheet }
@@ -179,7 +190,7 @@ struct ShopView: View {
   }
 
   private var outfitStage: some View {
-    ShopSceneView(shot: .stage, equipped: worn, skin: roomSkin, dress: dressing, height: Self.stageHeight)
+    ShopSceneView(shot: .stage, equipped: worn, skin: roomSkin, dress: dressing, height: stageHeight)
     .task(id: wearTick) {
       guard wearTick > 0 else { return }
       dressing = true
@@ -229,7 +240,7 @@ struct ShopView: View {
       .offset(y: -top * k)
       .animation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion), value: spot)
     }
-    .frame(height: Self.stageHeight)
+    .frame(height: stageHeight)
     .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
     // Cắt hình không cắt vùng chạm: không có dòng này thì chạm ngoài khung vẫn đổi chỗ đang chọn.
     .contentShape(RoundedRectangle(cornerRadius: 28, style: .continuous))

@@ -42,7 +42,7 @@ struct TodaySorenessChip: View {
         card
       }
     }
-    .task(id: refreshTick) {
+    .loadTask(id: refreshTick) {
       if logger == nil { logger = services.makeBiometricLogger(userId: userId) }
       await logger?.loadCheckIn()
       loaded = true

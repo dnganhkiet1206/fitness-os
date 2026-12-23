@@ -89,7 +89,7 @@ struct AddWorkoutExerciseSheet: View {
         }
       }
     }
-    .task {
+    .loadTask {
       if let library, !library.loaded { await library.load() }
     }
     .sheet(isPresented: $editingEquipment) {

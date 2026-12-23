@@ -114,16 +114,18 @@ struct MascotRoomView: View {
         }
         ToolbarItem(placement: .topBarTrailing) { coinPill.padding(.horizontal, 6) }
       }
+      // load-task: rời phòng thì thôi các lượt đọc SAU (KOA-T48); lượt đang đọc bọc trong `finishing`.
       .task {
         if shop == nil { shop = sharedShop ?? services.makeMascotShop(userId: room.userId) }
         if room.gains != .zero { shop?.gains = room.gains }
-        await room.load()
+        // Lượt đang đọc thì đọc nốt: phòng và Hôm nay chung một sổ, huỷ giữa chừng là ví xu thành "có thể chưa mới".
+        await finishing { await room.load() }
         // KOA-T48: rời phòng giữa chừng thì dừng các lượt đọc sau (Hôm nay vẫn nhận tuần qua cùng cổng).
         guard !Task.isCancelled else { return }
         await services.koaWeek(userId: room.userId)?.claimIfComplete(koaWeekState)
         // tủ đồ cho đồ Koa đang mặc trên sân khấu (`equippedOutfits` của RN)
         guard !Task.isCancelled else { return }
-        if let shop, case .loading = shop.phase { await shop.load() }
+        if let shop, case .loading = shop.phase { await finishing { await shop.load() } }
         guard !Task.isCancelled else { return }
         await loadDust()
         guard !Task.isCancelled else { return }
@@ -556,7 +558,7 @@ struct MascotRoomView: View {
         // Đổi số liệu trên bảng là chọn trong danh sách → `.selection` qua bảng §3.
         .dsHaptic(.selection, trigger: boardStat)
         // kệ cúp (#792): tính lại kỷ lục khi lịch sử tập đổi (buổi mới, buổi bị xoá)
-        .task(id: services.koaGainsHistory?.days.count) { await services.ensureKoaShelf() }
+        .loadTask(id: services.koaGainsHistory?.days.count) { await services.ensureKoaShelf() }
   }
 
   /// Tên buổi, kỷ lục, số buổi trong tuần cho lời của Koa: chỉ số thật đã đọc, thiếu thì để trống.

@@ -61,7 +61,7 @@ struct TrainingCardView: View {
     }
     // Luôn đọc lại khi mở: buổi vừa ghi phải vào thẻ ngay (sổ giữ thẻ cũ trong
     // lúc đọc, nên không nháy về trạng thái tải).
-    .task { await book.load() }
+    .loadTask { await book.load() }
   }
 
   /// Thẻ hiện tại cho tấm giải thích (số tải của chính người dùng nằm ở đó).

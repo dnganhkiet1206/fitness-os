@@ -28,11 +28,12 @@ struct AwardsView: View {
       // nền trang như mọi màn (`Screen` của RN) — thẻ trắng mới nổi lên trên nó
       .frame(maxWidth: .infinity, maxHeight: .infinity)
       // Thiết kế lại 15/10: nền giấy + tiêu đề lớn trong nội dung.
+      .readableColumn()
       .background { TodayAmbient(accent: nil) }
       .statusBarScrim()
       .navigationTitle(Text(verbatim: ""))
       .navigationBarTitleDisplayMode(.inline)
-      .task { if case .loading = book.phase { await book.load() } }
+      .loadTask { if case .loading = book.phase { await book.load() } }
       .refreshable { await book.load() }
       .onChange(of: book.newlyGranted) { _, _ in
         // `enqueueAward` của `useCheckAwards`: chữ theo ngôn ngữ app, khoá để

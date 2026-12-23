@@ -214,7 +214,7 @@ struct KoaMonthView: View {
     .ascndPage()
     .task(id: scheme) { shareImage = render(r, rank: rank) }
     // Tên bài lập kỷ lục: trước đây chỉ có sau khi đã vào phòng Koa.
-    .task { await services?.ensureKoaShelf() }
+    .loadTask { await services?.ensureKoaShelf() }
   }
 
   private func hero(_ r: KoaMonthRecap.Recap, rank: Int) -> some View {

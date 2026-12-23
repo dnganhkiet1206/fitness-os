@@ -173,7 +173,7 @@ struct LogMealView: View {
         }
       }
     }
-    .task {
+    .loadTask {
       guard logger == nil else { return }
       // Cách mở của `MealLogActions`: "Tìm món" đặt con trỏ vào ô tìm,
       // "Nhập tay" mở sẵn phần món tự nhập.

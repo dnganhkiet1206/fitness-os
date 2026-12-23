@@ -491,7 +491,7 @@ struct ProgressGroupView: View {
       .padding(DS.Spacing.md)
     }
     .refreshable { await refresh() }
-    .task { if result.group == .training { await services.ensureKoaGainsHistory() } }
+    .loadTask { if result.group == .training { await services.ensureKoaGainsHistory() } }
     .navigationTitle(Text(verbatim: ProgressStyle.name(result.group)))
     .ascndPage()
   }

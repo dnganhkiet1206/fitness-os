@@ -311,7 +311,7 @@ struct AssistantTab: View {
         }
       }
     }
-    .task {
+    .loadTask {
       guard !built else { return }
       let userId = flow.today.userId
       let today = Self.today()

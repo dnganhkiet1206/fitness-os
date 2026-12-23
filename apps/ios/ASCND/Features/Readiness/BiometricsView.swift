@@ -33,7 +33,7 @@ struct BiometricsView: View {
     content
       .navigationTitle(String(localized: "bio.title"))
       .ascndPage()
-      .task { if case .loading = book.phase { await book.load() } }
+      .loadTask { if case .loading = book.phase { await book.load() } }
       .refreshable { await book.load() }
       .alert(
         String(localized: "bio.delete.title"),

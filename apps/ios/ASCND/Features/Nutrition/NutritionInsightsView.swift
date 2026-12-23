@@ -43,8 +43,8 @@ struct NutritionInsightsView: View {
       await book.load()
       await meals
     }
-    .task { await book.load() }
-    .task { await book.loadMeals() }
+    .loadTask { await book.load() }
+    .loadTask { await book.loadMeals() }
   }
 
   /// Cả hai lượt đọc: "Đạm theo bữa" hỏng cùng lúc thì cũng phải đọc lại, không thì thẻ ấy mất hẳn.
@@ -321,6 +321,6 @@ struct InsightsScreen: View {
     .task {
       if book == nil { book = services.makeNutritionInsights(userId: userId) }
     }
-    .onDisappear { book?.close() }
+    // Không đóng sổ ở `onDisappear`: đổi tab cũng gọi nó, và sổ đã đóng thì không nhận gì nữa (22/12).
   }
 }

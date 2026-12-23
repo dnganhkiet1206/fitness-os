@@ -40,7 +40,7 @@ struct StepsView: View {
     }
     .navigationTitle(Text("steps.title"))
     .ascndPage()
-    .task { if case .loading = book.phase { await book.load() } }
+    .loadTask { if case .loading = book.phase { await book.load() } }
     .refreshable { await book.load() }
     .dsHaptic(.selection, trigger: book.goal)
   }

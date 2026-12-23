@@ -35,7 +35,7 @@ struct DataExportView: View {
     .navigationTitle(Text(verbatim: ""))
     .navigationBarTitleDisplayMode(.inline)
     .safeAreaInset(edge: .bottom) { actions }
-    .task { if case .reading = phase { await read() } }
+    .loadTask { if case .reading = phase { await read() } }
     .fileMover(isPresented: $savingToFiles, file: packedURL) { result in
       if case .success = result { saved = true }
     }

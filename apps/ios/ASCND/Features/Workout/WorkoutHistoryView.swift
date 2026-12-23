@@ -46,7 +46,7 @@ public struct WorkoutHistoryView: View {
     content
       .navigationTitle(String(localized: "history.title"))
       .ascndPage()
-      .task { if !book.loaded { await book.load() } }
+      .loadTask { if !book.loaded { await book.load() } }
       .refreshable { await book.refresh() }
       .alert(
         String(localized: "history.delete.title"),

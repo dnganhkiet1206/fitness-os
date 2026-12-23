@@ -69,6 +69,16 @@
       return h
     }
 
+    /// `-uiTestLatency 900`: mọi câu trả lời về chậm chừng ấy mili giây (22/12). Máy chủ giả trả lời ngay nên lỗi chỉ gặp
+    /// ở mạng chậm (rời trang lúc đang đọc, chạm nhanh sau khi mở app) không bao giờ hiện trên simulator.
+    static let latency: TimeInterval = {
+      let args = ProcessInfo.processInfo.arguments
+      guard let i = args.firstIndex(where: { $0.trimmingCharacters(in: CharacterSet(charactersIn: "-")) == "uiTestLatency" }),
+        i + 1 < args.count, let ms = Double(args[i + 1]), ms > 0
+      else { return 0 }
+      return ms / 1000
+    }()
+
     /// Cờ kịch bản (24/11, kiểm NOT RUN của audit Koa trên simulator): đúng tên, bỏ dấu `-` đầu.
     static func flag(_ name: String) -> Bool {
       ProcessInfo.processInfo.arguments.contains { $0.trimmingCharacters(in: CharacterSet(charactersIn: "-")) == name }

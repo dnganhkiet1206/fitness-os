@@ -203,7 +203,7 @@ struct ExercisesView: View {
         guard !Task.isCancelled else { return }
         debounced = search.trimmingCharacters(in: .whitespacesAndNewlines)
       }
-      .task {
+      .loadTask {
         if !library.loaded { await library.load() }
       }
       .sheet(isPresented: $editingEquipment) {
