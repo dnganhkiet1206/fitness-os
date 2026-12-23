@@ -4171,19 +4171,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Keeps you training steadily on your own plan: every real session turns a day green. Finish the week and Koa grows (+Gains) and you earn coins for Koa's outfits."
+            "value": "Every real session marks a day. Finish the week and Koa grows, and you earn coins for Koa's outfits."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Giúp bạn tập đều theo đúng lịch của mình: mỗi buổi tập thật tô xanh một ngày. Đủ tuần thì Koa lớn thêm (+Gains) và bạn có xu mua đồ cho Koa."
+            "value": "Mỗi buổi tập thật đánh dấu một ngày. Đủ tuần thì Koa lớn thêm, bạn có xu mua đồ cho Koa."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Te ayuda a entrenar con constancia según tu propio plan: cada sesión real pinta un día de verde. Completa la semana y Koa crece (+Gains) y ganas monedas para la ropa de Koa."
+            "value": "Cada sesión real marca un día. Completa la semana: Koa crece y ganas monedas para su ropa."
           }
         }
       }
@@ -4355,19 +4355,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Planned rest days don't count. Missing one keeps the sessions you did. Moved sessions still count."
+            "value": "Rest days don't count, moved sessions do. Missing one keeps the sessions you did."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ngày nghỉ đã đặt không tính. Lỡ một buổi vẫn giữ các buổi đã tập. Dời buổi vẫn tính."
+            "value": "Ngày nghỉ không tính, buổi dời vẫn tính. Lỡ một buổi thì các buổi đã tập vẫn giữ."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los días de descanso planificados no cuentan. Saltarte una sesión no borra las que hiciste. Las sesiones movidas cuentan."
+            "value": "Los descansos no cuentan, las sesiones movidas sí. Saltarte una no borra las que hiciste."
           }
         }
       }
@@ -68290,7 +68290,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đã xong"
+            "value": "Đã tập"
           }
         }
       }
@@ -68301,19 +68301,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Planned"
+            "value": "To do"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Planificado"
+            "value": "Por hacer"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Có kế hoạch"
+            "value": "Chờ tập"
           }
         }
       }

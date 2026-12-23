@@ -12,19 +12,20 @@ struct KoaWeekCard: View {
 
   var body: some View {
     DSCard {
-      VStack(alignment: .leading, spacing: DS.Spacing.sm) {
+      VStack(alignment: .leading, spacing: 12) {
         Text(String(localized: "dp.week.count \(min(state.done, state.target)) \(state.target)"))
-          .font(DS.TextStyle.headline.weight(.heavy))
+          .font(DS.TextStyle.title2)
           .foregroundStyle(DS.Color.foreground.swiftUI)
+        TodayWeekStrip(
+          days: state.days.map { .init(date: $0.date, trained: $0.trained, planned: $0.planned, rest: $0.rest) },
+          today: TodayPlanHero.today(), target: nil, showsHeader: false)
+        KoaWeekLegend()
+          .padding(.bottom, 4)
         // Thẻ này để làm gì (Kiệt 21/10: viết rõ lợi ích, không chỉ luật).
         Text("kw.why")
           .font(DS.TextStyle.footnote)
           .foregroundStyle(DS.Color.foreground.swiftUI.opacity(0.85))
           .fixedSize(horizontal: false, vertical: true)
-        TodayWeekStrip(
-          days: state.days.map { .init(date: $0.date, trained: $0.trained, planned: $0.planned, rest: $0.rest) },
-          today: TodayPlanHero.today(), target: nil, showsHeader: false)
-        KoaWeekLegend()
         Text(String(localized: "kw.reward \(KoaGains.fullWeek) \(KoaWeek.rewardCoins)"))
           .font(DS.TextStyle.footnote.weight(.semibold))
           .foregroundStyle(DS.Color.foreground.swiftUI)
@@ -74,7 +75,8 @@ struct KoaWeekLegend: View {
   var body: some View {
     ViewThatFits(in: .horizontal) {
       HStack(spacing: 10) { items }
-      VStack(alignment: .leading, spacing: 4) { items }
+      // không vừa một hàng thì xuống hàng tiếp, không xếp thành năm dòng
+      FlowRows(spacing: 10, centered: false) { items }
     }
     .font(DS.TextStyle.caption)
     .foregroundStyle(DS.Color.mutedForeground.swiftUI)
