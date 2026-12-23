@@ -215,16 +215,18 @@ struct MascotRoomView: View {
     case .ready:
       GeometryReader { g in
         let height = g.size.height + g.safeAreaInsets.top + g.safeAreaInsets.bottom
-        let k = g.size.width / StudioScene.width
+        // màn rộng (iPad, Duo mở): tranh giữ tỉ lệ khung dọc ở giữa, tường và sàn vẽ tiếp hai bên (22/12)
+        let frame = KoaRoomFrame(screen: CGSize(width: g.size.width, height: height))
+        let k = frame.k
         // bục (y 436 của tranh) nằm ở 3/4 màn như mock
         let drop = max(0, height * 0.75 - 436 * k)
         let _ = (lens.drop = drop)
         TimelineView(.animation(paused: repair == nil || reduceMotion)) { tl in
         ZStack(alignment: .top) {
-          StudioTallRoom(drop: drop, lens: lens, broken: repair == nil ? brokenItem : nil,
+          StudioTallRoom(drop: drop, room: frame, lens: lens, broken: repair == nil ? brokenItem : nil,
                          neonRepair: repair.flatMap { $0.item == .neon ? ($0.start, $0.shots) : nil })
             .koaDustFilm(roomDust)
-          stage
+          stage(frame)
             // hai mép tranh tan vào tường cao và sàn, không lộ đường nối
             .mask {
               VStack(spacing: 0) {
@@ -238,31 +240,33 @@ struct MascotRoomView: View {
           if let run = repair {
             KoaRepairLayer(
               item: run.item, start: run.start, shots: run.shots, cues: run.cues, worn: sceneWorn, build: room.gains.rank,
-              daytime: daytime, drop: Double(drop), room: lens.options, done: finishRepair)
+              daytime: daytime, drop: Double(drop), frame: frame, room: lens.options, done: finishRepair)
               .frame(width: g.size.width, height: height)
           }
           // chạm vào đèn trần: đèn lắc rồi tắt dần (Kiệt 23/11). Chỉ khi đèn đang treo và có chuyển động.
           if !reduceMotion, !lens.bedroom, repair == nil, lens.options.lamp || lens.options.decor["lamp"] == nil {
-            lampTap(k: k, drop: drop)
+            lampTap(k: k, drop: drop, left: frame.side)
           }
         }
         .modifier(KoaRepairCamera(
           camera: repair.flatMap { KoaRepairLayer.shot($0.shots, at: tl.date, start: $0.start)?.camera },
-          size: CGSize(width: g.size.width, height: height), drop: drop))
+          size: CGSize(width: g.size.width, height: height), drop: drop, scene: frame.scene))
         .environment(\.koaCameraRolling, repair != nil)
         .overlay {
           // dọn bụi: góc 3/4 từ trên cao phủ cả màn lúc Koa trượt khăn trên bục
           if let run = repair, run.item == nil, let s = KoaRepairLayer.shot(run.shots, at: tl.date, start: run.start), s.dust.high != nil {
             KoaDustHighAngle(shots: run.shots, index: max(0, min(run.shots.count - 1, Int(tl.date.timeIntervalSince(run.start) * KoaRepairLayer.fps))),
-                             worn: sceneWorn, build: room.gains.rank, daytime: daytime)
+                             worn: sceneWorn, build: room.gains.rank, daytime: daytime, frame: frame)
           }
           // lỗ tròn đóng màn cuối cảnh dọn bụi: phủ cả màn, nằm ngoài mặt nạ mờ của sân khấu (04/12)
           if let run = repair, run.item == nil, let s = KoaRepairLayer.shot(run.shots, at: tl.date, start: run.start),
              let iris = KoaRepairLayer.iris(s) {
             let size = CGSize(width: g.size.width, height: height)
             KoaIrisShape(
-              center: KoaRepairCamera.project(CGPoint(x: iris.center.x * k, y: iris.center.y * k + drop), camera: s.camera, size: size, drop: drop),
-              radius: iris.radius * k * KoaRepairCamera.frame(s.camera, size: size, drop: drop).z)
+              center: KoaRepairCamera.project(
+                CGPoint(x: frame.side + iris.center.x * k, y: iris.center.y * k + drop), camera: s.camera, size: size, drop: drop,
+                scene: frame.scene),
+              radius: iris.radius * k * KoaRepairCamera.frame(s.camera, size: size, drop: drop, scene: frame.scene).z)
               .fill(KoaRepairLayer.col(0x111111), style: FillStyle(eoFill: true))
               .allowsHitTesting(false)
           }
@@ -398,6 +402,7 @@ struct MascotRoomView: View {
       .todayGlass(cornerRadius: 28, solid: false)
       .accessibilityIdentifier("koa.room.panel")
     }
+    .frame(maxWidth: 480)
     .padding(.horizontal, DS.Spacing.md)
     .padding(.bottom, DS.Spacing.sm)
   }
@@ -509,7 +514,7 @@ struct MascotRoomView: View {
     }
   #endif
 
-  private var stage: some View {
+  private func stage(_ frame: KoaRoomFrame) -> some View {
       MascotStage(
         level: room.level, build: room.gains.rank,
         energy: Double(room.energyCount) / Double(MascotRules.energySignals.count),
@@ -546,7 +551,8 @@ struct MascotRoomView: View {
         offStage: (pullStart != nil && !lens.bedroom) || repair != nil, frozen: repair != nil, boardRepair: repair?.item == .board, shelf: shelfItems, broken: repair == nil ? brokenItem : nil,
         sceneSway: repair.flatMap { run in
           run.item == nil ? { KoaRepairLayer.shot(run.shots, at: $0, start: run.start)?.dust.leafTime ?? 0 } : nil
-        })
+        },
+        frame: frame)
         // Đổi số liệu trên bảng là chọn trong danh sách → `.selection` qua bảng §3.
         .dsHaptic(.selection, trigger: boardStat)
         // kệ cúp (#792): tính lại kỷ lục khi lịch sử tập đổi (buổi mới, buổi bị xoá)
@@ -1356,10 +1362,10 @@ struct MascotRoomView: View {
   /// Vùng chạm của đèn trần (chao / đèn đã mua quanh dây x 195, y −150…−30 của phòng khung dọc), cao ít nhất
   /// 44 điểm. Chạm bên trái đẩy đèn sang phải và ngược lại (góc dương = xoay chiều kim đồng hồ quanh điểm treo
   /// trên chao = chao lệch sang TRÁI, nên chạm trái đẩy góc âm).
-  private func lampTap(k: CGFloat, drop: CGFloat) -> some View {
+  private func lampTap(k: CGFloat, drop: CGFloat, left: CGFloat) -> some View {
     let w: CGFloat = 110 * k
     let h: CGFloat = max(120 * k, 44)
-    let x: CGFloat = 140 * k
+    let x: CGFloat = left + 140 * k
     let y: CGFloat = drop - 150 * k + (120 * k - h) / 2
     return Color.clear
       .contentShape(Rectangle())
@@ -1467,6 +1473,9 @@ struct MascotStage: View {
   var broken: KoaBreakage.Item?
   /// Cảnh dọn bụi phủi lá: chậu cây của phòng rung theo (giây kể từ cú phủi, như `KoaDirector.Frame.plantSway`).
   var sceneSway: ((Date) -> Double)?
+  /// Khung phòng trên màn rộng; `nil` (cửa hàng, thẻ nhỏ): tranh rộng bằng sân khấu.
+  var frame: KoaRoomFrame?
+  private var side: CGFloat { frame?.side ?? 0 }
 
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.scenePhase) private var scenePhase
@@ -1641,35 +1650,41 @@ struct MascotStage: View {
       roomBase
         .overlay {
           GeometryReader { g in
+            let width = g.size.width - 2 * side
             ZStack(alignment: .topLeading) {
               if walks {
-                floorTaps(g.size.width)
-                livingHero(g.size.width, away: koaAway)
+                floorTaps(width)
+                livingHero(width, away: koaAway)
               } else {
-                hero(g.size.width)
+                hero(width)
               }
             }
+            .frame(width: width, height: g.size.height, alignment: .topLeading)
+            .offset(x: side)
           }
         }
         // phòng phóng sẵn nên tràn hai bên: cắt đúng bề ngang, không thì lúc lia đồ ở mép phải (quả bóng) đè sang phòng ngủ
         .clipped()
         // lia ngang: Koa đi sang phải, phòng trôi sang trái
         .visualEffect { content, proxy in content.offset(x: asleep ? -proxy.size.width : 0) }
-      if asleep { KoaBedroomView(equipped: equipped, build: build, scene: bedScene, wake: wakeScene).transition(.move(edge: .trailing)) }
+      if asleep {
+        KoaBedroomView(equipped: equipped, build: build, scene: bedScene, wake: wakeScene, side: side, reach: frame?.reach ?? 0)
+          .transition(.move(edge: .trailing))
+      }
       if let bedScene, let bedClock {
-        KoaBedtimeActor(start: bedScene, clock: bedClock, equipped: equipped, build: build)
+        KoaBedtimeActor(start: bedScene, clock: bedClock, equipped: equipped, build: build, side: side)
           .transition(.identity)
       }
       if let wakeScene, let wakeClock {
-        KoaBedtimeActor(start: wakeScene, clock: wakeClock, equipped: equipped, build: build)
+        KoaBedtimeActor(start: wakeScene, clock: wakeClock, equipped: equipped, build: build, side: side)
           .transition(.identity)
       }
       // mảng tường ở tiền cảnh, trôi nhanh hơn phòng và che chỗ đổi phòng
       if walks, !reduceMotion {
         GeometryReader { g in
-          let k = g.size.width / StudioScene.width
+          let k = (g.size.width - 2 * side) / StudioScene.width
           KoaBedroomLayer(plan: Self.wallPlan(light: scheme == .light)).equatable()
-            .frame(width: g.size.width, height: g.size.height)
+            .frame(width: g.size.width - 2 * side, height: g.size.height)
             // đỗ sát mép màn (1 điểm): đỗ xa thì đầu cú lia hở một dải phòng kia trước khi tường tới che (21/12)
             .offset(x: asleep ? -KoaBedtime.wall * k - 1 : g.size.width + 1)
         }
@@ -1754,10 +1769,8 @@ struct MascotStage: View {
 
   /// Khung, trợ năng và vòng đời của sân khấu (nửa sau của `body`).
   private func lifecycle(_ content: some View) -> some View {
-    let tail = walks ? KoaBedroom.tail : 0
     return content
-    .aspectRatio(StudioScene.width / (StudioScene.sceneBottom + tail), contentMode: .fit)
-    .frame(maxWidth: .infinity)
+    .modifier(StageSize(units: StudioScene.sceneBottom + (walks ? KoaBedroom.tail : 0), frame: frame))
     .accessibilityElement(children: .ignore)
     // 22/12 (đề xuất 5.6): đọc hạng vóc dáng và lời Koa đang nói, thay cho cấp XP đã bỏ khỏi giao diện.
     .accessibilityLabel(Text(String(localized: "mr.stage.a11y.rank \(rankName)")))
@@ -1840,7 +1853,7 @@ struct MascotStage: View {
     }
     .overlay {
       if let onBoard, !inBedroom {
-        GeometryReader { g in boardButton(g.size.width, action: onBoard) }
+        GeometryReader { g in boardButton(g.size.width - 2 * side, action: onBoard).offset(x: side) }
       }
     }
   }
@@ -1999,7 +2012,7 @@ struct MascotStage: View {
         if layered {
           StudioLayers(
             options: backdrop, plantSway: sceneSway?(tl.date) ?? (director.swaying ? f?.plantSway ?? 0 : 0), shot: shot,
-            size: CGSize(width: width, height: height), light: scheme == .light, showsHaze: false)
+            size: CGSize(width: width, height: height), light: scheme == .light, showsHaze: false, side: side)
           .koaDustFilm(dust)
           if let broken, broken != .neon {
             StudioBroken(item: broken, t: reduceMotion ? 0 : tl.date.timeIntervalSinceReferenceDate, drop: 0, k: width / StudioScene.width)
@@ -2081,10 +2094,10 @@ struct MascotStage: View {
       if !objects.isEmpty {
         var o = studio
         let _ = (o.plantSway = director.swaying ? plantSway : 0)
-        StudioFront(options: o, indices: Set(objects.flatMap(\.elements)))
+        StudioFront(options: o, indices: Set(objects.flatMap(\.elements)), side: side)
           .equatable()
           .koaDustFilm(dust)
-          .frame(width: width, height: width / StudioScene.width * StudioScene.sceneBottom)
+          .roomBleed(side, width: width, height: width / StudioScene.width * StudioScene.sceneBottom)
           .allowsHitTesting(false)
       }
     }
@@ -2126,17 +2139,34 @@ struct MascotStage: View {
   }
 }
 
+/// Cỡ của sân khấu: theo tỉ lệ tranh trên điện thoại; trên màn rộng thì hết bề ngang, cao theo tranh ở giữa.
+private struct StageSize: ViewModifier {
+  /// Chiều cao tranh, đơn vị phòng.
+  let units: Double
+  let frame: KoaRoomFrame?
+
+  func body(content: Content) -> some View {
+    if let frame, frame.side > 0 {
+      content.frame(maxWidth: .infinity).frame(height: units * frame.k)
+    } else {
+      content
+        .aspectRatio(StudioScene.width / units, contentMode: .fit)
+        .frame(maxWidth: .infinity)
+    }
+  }
+}
+
 /// Căn phòng studio (#527, S1): `StudioScene.tree` → `KoaPaint` → `Canvas`,
 /// toạ độ 390 phủ theo bề ngang (`xMidYMin slice` của RN).
 struct StudioBackdrop: View {
   let options: StudioScene.Options
+  var side: CGFloat = 0
 
   var body: some View {
     let plan = StudioPlans.room(options)
     Canvas { ctx, canvas in
       var c = ctx
-      let k = canvas.width / StudioScene.width
-      c.concatenate(CGAffineTransform(scaleX: k, y: k))
+      c.enterRoom(canvas, side: side)
       KoaCanvas.draw(plan, in: &c)
     }
     .accessibilityHidden(true)
@@ -2163,14 +2193,14 @@ enum StudioPlans {
     plan(Key(options: o, only: indices)) { StudioScene.objects(o, indices) }
   }
 
-  static func attic(light: Bool) -> [KoaPaint.Op] {
+  static func attic(light: Bool, reach: Double = 0) -> [KoaPaint.Op] {
     var o = StudioScene.Options()
     o.light = light
-    return plan(Key(options: o, only: nil, layer: "attic")) { KoaBedroom.tall(light: light) }
+    return plan(Key(options: o, only: nil, layer: "attic.\(reach)")) { KoaBedroom.tall(light: light, reach: reach) }
   }
 
-  static func tall(_ o: StudioScene.Options, _ id: String) -> [KoaPaint.Op] {
-    plan(Key(options: o, only: nil, layer: "tall." + id)) { StudioTall.tree(o, layer: id) }
+  static func tall(_ o: StudioScene.Options, _ id: String, reach: Double = 0) -> [KoaPaint.Op] {
+    plan(Key(options: o, only: nil, layer: "tall.\(id).\(reach)")) { StudioTall.tree(o, layer: id, reach: reach) }
   }
 
   static func layer(_ o: StudioScene.Options, _ id: String) -> [KoaPaint.Op] {
@@ -2196,10 +2226,11 @@ enum StudioPlans {
 struct StudioFront: View, Equatable {
   let options: StudioScene.Options
   let indices: Set<Int>
+  var side: CGFloat = 0
 
   var body: some View {
-    StudioBackdrop(options: options)
-      .mask { StudioObjects(options: options, indices: indices) }
+    StudioBackdrop(options: options, side: side)
+      .mask { StudioObjects(options: options, indices: indices, side: side) }
   }
 }
 
@@ -2207,13 +2238,13 @@ struct StudioFront: View, Equatable {
 struct StudioObjects: View {
   let options: StudioScene.Options
   let indices: Set<Int>
+  var side: CGFloat = 0
 
   var body: some View {
     let plan = StudioPlans.objects(options, indices)
     Canvas { ctx, canvas in
       var c = ctx
-      let k = canvas.width / StudioScene.width
-      c.concatenate(CGAffineTransform(scaleX: k, y: k))
+      c.enterRoom(canvas, side: side)
       KoaCanvas.draw(plan, in: &c)
     }
     .accessibilityHidden(true)

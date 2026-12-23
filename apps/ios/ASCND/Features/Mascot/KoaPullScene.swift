@@ -43,7 +43,10 @@ struct KoaPullScene<Content: View>: View {
 
   var body: some View {
     GeometryReader { g in
-      let w = Double(g.size.width), h = Double(g.size.height + g.safeAreaInsets.top + g.safeAreaInsets.bottom)
+      let h = Double(g.size.height + g.safeAreaInsets.top + g.safeAreaInsets.bottom)
+      // cảnh diễn trong khung tranh ở giữa; màn rộng (iPad, Duo mở) thì tranh lùi vào `side` điểm (22/12)
+      let frame = KoaRoomFrame(screen: CGSize(width: Double(g.size.width), height: h))
+      let screen = Double(g.size.width), w = Double(frame.scene), side = frame.side
       let panelHeight = h * 0.66
       // KOA-T11: theo tốc độ màn (120 Hz trên ProMotion, Kiệt 03/12), dừng khi app không ở tiền cảnh.
       TimelineView(.animation(paused: (quiet && leaving == nil) || scenePhase != .active)) { tl in
@@ -60,21 +63,21 @@ struct KoaPullScene<Content: View>: View {
             .contentShape(Rectangle())
             .onTapGesture { if t >= KoaPull.end { leave() } }
           if !quiet {
-            StudioDust(t: t, start: head(w), width: w, height: h)
-            figure(shot, width: w, height: h, t: tl.date.timeIntervalSinceReferenceDate)
+            StudioDust(t: t, start: head(w), width: w, height: h).offset(x: side)
+            figure(shot, width: screen, height: h, side: side, t: tl.date.timeIntervalSinceReferenceDate)
               .offset(y: drag)
           }
           panel(height: panelHeight, top: top, bottomInset: max(Double(g.safeAreaInsets.bottom), 34))
           if !quiet, shot.hands {
-            hands(w, top: top, grip: shot.stretchY)
+            hands(screen, top: top, grip: shot.stretchY)
           }
           if t >= KoaPull.tugTwoEnd, !quiet, leaving == nil {
-            bubble.position(x: w / 2 + 92, y: top - 118)
+            bubble.position(x: screen / 2 + 92, y: top - 118)
               .transition(.scale(scale: 0.6, anchor: .bottom).combined(with: .opacity))
           }
         }
       }
-      .frame(width: w, height: h)
+      .frame(width: screen, height: h)
     }
     .ignoresSafeArea()
     .sensoryFeedback(.impact(weight: .medium), trigger: tugs)
@@ -122,7 +125,7 @@ struct KoaPullScene<Content: View>: View {
     }
   }
 
-  /// Tâm đầu Koa trên sân khấu, điểm trên màn.
+  /// Tâm đầu Koa trên sân khấu, điểm trong khung tranh.
   private func head(_ w: Double) -> (x: Double, y: Double, scale: Double) {
     let k = w / StudioScene.width
     let zoom = lens.shot.zoom
@@ -133,11 +136,11 @@ struct KoaPullScene<Content: View>: View {
     return (x * k, feet * k - 184 * scale, scale)
   }
 
-  private func figure(_ s: KoaPull.Shot, width: Double, height: Double, t: Double) -> some View {
+  private func figure(_ s: KoaPull.Shot, width: Double, height: Double, side: CGFloat, t: Double) -> some View {
     let light = daytime
     return Canvas { ctx, _ in
       var c = ctx
-      c.translateBy(x: s.x, y: s.y)
+      c.translateBy(x: side + s.x, y: s.y)
       c.rotate(by: .degrees(s.angle))
       c.scaleBy(x: s.scale * s.stretchX, y: s.scale * s.stretchY)
       c.translateBy(x: -120, y: -110)
@@ -182,6 +185,9 @@ struct KoaPullScene<Content: View>: View {
         .fill(DS.Color.background.swiftUI)
         .frame(height: height + 80)
     }
+    // màn rộng: thẻ gọn ở giữa, không trải hết bề ngang
+    .frame(maxWidth: 620)
+    .frame(maxWidth: .infinity)
     .offset(y: top)
     .accessibilityAddTraits(.isModal)
   }

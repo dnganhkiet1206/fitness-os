@@ -19,7 +19,7 @@ extension KoaRepairLayer {
     let s = shots[i], d = s.dust, o = 1 - d.clean
     // màng xám cả phòng
     if d.grey > 0.002 {
-      c.fill(Path(CGRect(x: -200, y: -Self.above - 200, width: StudioScene.width + 400, height: 1400)), with: .color(Self.col(0x7D7464, d.grey)))
+      c.fill(Path(CGRect(x: -600, y: -Self.above - 200, width: StudioScene.width + 1200, height: 1400)), with: .color(Self.col(0x7D7464, d.grey)))
     }
     if o > 0.002 {
       var holes: [KoaRepairScene.DustRegion: [CGPoint]] = [:]
@@ -30,8 +30,10 @@ extension KoaRepairLayer {
       grime(&c, D.boardRegionPx, holes[.board] ?? [], o, seed: 2, mold: molds.board)
       stageGrime(&c, holes[.stage] ?? [], o)
       if d.webOn { cobweb(&c, at: Self.r(D.webPx.x, D.webPx.y), sx: -1, o) }
-      cobweb(&c, at: Self.r(0, 1000), sx: 1, o)
-      cobweb(&c, at: Self.r(1258, 820), sx: -1, o)
+      // hai mạng nhện mắc ở góc tường: phòng rộng ra thì góc cũng lùi ra
+      let left = Self.r(0, 1000), right = Self.r(1258, 820)
+      cobweb(&c, at: CGPoint(x: left.x - frame.reach, y: left.y), sx: 1, o)
+      cobweb(&c, at: CGPoint(x: right.x + frame.reach, y: right.y), sx: -1, o)
       // bụi trên lá: lắc theo cú phủi, mỏng dần
       let pg = d.plantDust * o
       if pg > 0.01 {
@@ -396,6 +398,8 @@ struct KoaDustHighAngle: View {
   var build = 0
   /// Màu theo phòng đang hiện: ban đêm phòng tím, đèn vàng — trước 21/12 góc này luôn vẽ phòng ban ngày.
   var daytime = true
+  /// Khung phòng trên màn; màn rộng thì sàn và tường vẽ tiếp hai bên, bục vẫn trọn trong khung.
+  var frame: KoaRoomFrame?
 
   private struct Ink {
     let floor, seam, wall, skirt, shelf, shelfEdge, itemA, itemB, leaf, pot, ball, side, label, top, rim, dust, grain: UInt32
@@ -412,8 +416,12 @@ struct KoaDustHighAngle: View {
       let s = shots[index], d = s.dust
       guard let pos = d.high else { return }
       let D = KoaRepairScene.Dust.self, H = D.high
-      let k = Double(size.width) / 1260, ink = daytime ? Self.day : Self.night
+      // màn rộng: khung hẹp theo chiều cao nên lại gần thêm một phần ba, bục không quá nhỏ giữa màn
+      let wide = (frame?.side ?? 0) > 0
+      let k = wide ? Double(frame?.scene ?? size.width) / 1260 * 1.32 : Double(size.width) / 1260
+      let ink = daytime ? Self.day : Self.night
       var c = ctx
+      c.translateBy(x: (Double(size.width) - 1260 * k) / 2, y: 0)
       c.scaleBy(x: k, y: k)
       c.translateBy(x: 0, y: (Double(size.height) / k - 2736) / 2)
       // máy trôi nhẹ theo Koa
@@ -422,15 +430,16 @@ struct KoaDustHighAngle: View {
       let px = KoaRepairScene.lerp(640, me.x, 0.6), py = KoaRepairScene.lerp(1500, me.y - 200, 0.25)
       c.translateBy(x: 630, y: 1368); c.rotate(by: .degrees(rot)); c.scaleBy(x: z, y: z); c.translateBy(x: -px, y: -py)
       let col = KoaRepairLayer.col
-      c.fill(Path(CGRect(x: -400, y: -400, width: 2060, height: 3536)), with: .color(col(ink.floor, 1)))
+      let out = wide ? 1200.0 : 0   // vẽ thêm ra hai bên (đơn vị storyboard)
+      c.fill(Path(CGRect(x: -400 - out, y: -400, width: 2060 + 2 * out, height: 3536)), with: .color(col(ink.floor, 1)))
       var planks = Path()
-      for i in -8...8 { planks.move(to: CGPoint(x: 640 + i * 70, y: -200)); planks.addLine(to: CGPoint(x: 640 + i * 260, y: 2936)) }
+      for i in wide ? -24...24 : -8...8 { planks.move(to: CGPoint(x: 640 + i * 70, y: -200)); planks.addLine(to: CGPoint(x: 640 + i * 260, y: 2936)) }
       c.stroke(planks, with: .color(col(ink.seam, 0.55)), lineWidth: 5)
       var seams = Path()
-      for y in [300.0, 620, 980, 1380, 1830, 2330] { seams.move(to: CGPoint(x: -50, y: y)); seams.addLine(to: CGPoint(x: 1310, y: y)) }
+      for y in [300.0, 620, 980, 1380, 1830, 2330] { seams.move(to: CGPoint(x: -50 - out, y: y)); seams.addLine(to: CGPoint(x: 1310 + out, y: y)) }
       c.stroke(seams, with: .color(col(ink.seam, 0.35)), lineWidth: 3)
-      c.fill(Path(CGRect(x: -60, y: -60, width: 1380, height: 380)), with: .color(col(ink.wall, 1)))
-      c.fill(Path(CGRect(x: -60, y: 300, width: 1380, height: 26)), with: .color(col(ink.skirt, 1)))
+      c.fill(Path(CGRect(x: -60 - out, y: -60 - out, width: 1380 + 2 * out, height: 380 + out)), with: .color(col(ink.wall, 1)))
+      c.fill(Path(CGRect(x: -60 - out, y: 300, width: 1380 + 2 * out, height: 26)), with: .color(col(ink.skirt, 1)))
       var shelf = Path()
       shelf.addLines([CGPoint(x: -20, y: 330), CGPoint(x: 380, y: 330), CGPoint(x: 330, y: 560), CGPoint(x: -20, y: 560)]); shelf.closeSubpath()
       c.fill(shelf, with: .color(col(ink.shelf, 1))); c.stroke(shelf, with: .color(col(ink.shelfEdge, 1)), lineWidth: 5)

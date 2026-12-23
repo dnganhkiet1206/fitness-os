@@ -21,6 +21,52 @@ public enum StudioTall {
     Layer(id: "lamp", plane: .lamp),
   ]
 
+  /// The room on screens wider than a phone (iPad, an open iPhone Duo).
+  ///
+  /// The picture was drawn for a tall phone, so it keeps that shape in the middle and the wall, the windows and the
+  /// floor are drawn on for `reach` more room units on each side. A phone always gets `reach` 0 and the very same room.
+  ///
+  /// Phòng trên màn rộng hơn điện thoại (Kiệt 22/12/2026: "làm luôn cho ipad và iphone duo"). Tranh vẽ cho khung dọc nên
+  /// giữ nguyên tỉ lệ ở giữa; tường, cửa sổ, sàn vẽ tiếp `reach` đơn vị phòng ra mỗi bên. Điện thoại luôn là 0.
+  public enum Wide {
+    /// Bề ngang so với chiều cao của chiếc iPhone "bè" nhất (SE phóng to màn hình, 320 × 568): tới đây tranh luôn rộng bằng màn.
+    public static let phone = 0.564
+    /// Màn rộng hẳn: tranh thu lại một chút để thấy trọn bảng hiệu, chụp đèn và vòm cửa sổ.
+    public static let roomy = 0.5
+    /// Từ `phone` tới `phone + blend` tỉ lệ đổi dần, để kéo cỡ cửa sổ trên iPad không có bước nhảy.
+    static let blend = 0.1
+    /// Khoảng cách giữa hai ô cửa (ô 162 + mảng tường 60). Bảng hiệu treo đúng chỗ của ô bên trái liền kề.
+    static let bay = 222.0
+
+    /// Bề ngang của tranh trên màn `width` × `height`.
+    public static func scene(width: Double, height: Double) -> Double {
+      guard height > 0, width > height * phone else { return width }
+      let t = min(1, (width / height - phone) / blend)
+      return height * (phone + (roomy - phone) * t)
+    }
+
+    /// Phần vẽ thêm mỗi bên (đơn vị phòng), làm tròn xuống bậc 10 để đổi cỡ cửa sổ không dựng lại tranh ở từng điểm.
+    public static func reach(width: Double, height: Double) -> Double {
+      let scene = scene(width: width, height: height)
+      guard scene > 0, width > scene + 0.5 else { return 0 }
+      return ((width / scene - 1) * StudioScene.width / 2 / 10).rounded(.down) * 10
+    }
+
+    /// Các ô cửa thêm: dời bao nhiêu so với ô chính. Chỉ ô nào nằm trọn trong tường. Cửa sổ đã mua là một ô riêng của
+    /// Koa nên không nhân lên (hai mặt trăng cạnh nhau).
+    public static func bays(_ o: StudioScene.Options, reach: Double) -> [Double] {
+      guard o.decor["window"] == nil else { return [] }
+      let left = -reach + 24, right = StudioScene.width + reach - 24
+      return [-3.0, -2, 1, 2, 3].map { $0 * bay }.filter { arch.x + $0 >= left && arch.x + arch.w + $0 <= right }
+    }
+
+    /// Cột tường giữa các ô.
+    static func columns(reach: Double) -> [Double] {
+      guard reach > 0 else { return [] }
+      return [-3.0, -2, 0, 1, 2].map { arch.x + arch.w + 30 + $0 * bay }.filter { $0 > -reach + 12 && $0 < StudioScene.width + reach - 12 }
+    }
+  }
+
   /// Phần tử tranh gốc được thay. `Defs` luôn giữ vì phần còn lại vẫn trỏ tới.
   public static func omit(_ o: StudioScene.Options) -> Set<Int> {
     var out = Set(0...24).union(95...95).union(97...107)
@@ -49,15 +95,15 @@ public enum StudioTall {
         floorBottom: "#191330", plank: "#FFFFFF", rug: "#6D3F8F", city: "#141447", lit: "#FFBF63", stars: true)
   }
 
-  /// Cây phần tử của một lớp.
-  public static func tree(_ o: StudioScene.Options, layer id: String) -> [KoaRender.Element] {
+  /// Cây phần tử của một lớp. `reach`: xem `Wide`.
+  public static func tree(_ o: StudioScene.Options, layer id: String, reach: Double = 0) -> [KoaRender.Element] {
     let c = ink(o)
     switch id {
-    case "sky": return boughtWindow(o) ?? sky(c)
-    case "city": return o.decor["window"] != nil ? [] : city(c)
-    case "wall": return wall(o, c)
-    case "floor": return floor(c)
-    case "sides": return sides(o)
+    case "sky": return boughtWindow(o) ?? sky(c, bays: Wide.bays(o, reach: reach))
+    case "city": return o.decor["window"] != nil ? [] : city(c, bays: Wide.bays(o, reach: reach))
+    case "wall": return wall(o, c, reach: reach)
+    case "floor": return floor(c, reach: reach)
+    case "sides": return sides(o, reach: reach)
     case "cone": return cone(o, c)
     case "lamp": return lamp(o, c)
     default: return []
@@ -112,9 +158,16 @@ public enum StudioTall {
     return .object(g)
   }
 
-  static func sky(_ c: Ink) -> [Element] {
-    var out: [Element] = [
-      Element("Defs", kids: [KoaBedroom.linear("tallSky", c.sky)]),
+  static func sky(_ c: Ink, bays: [Double] = []) -> [Element] {
+    var out: [Element] = [Element("Defs", kids: [KoaBedroom.linear("tallSky", c.sky)])]
+    for dx in bays {
+      out.append(KoaBedroom.rect(170 + dx, -180, 240, 360, "url(#tallSky)"))
+      guard c.stars else { continue }
+      for (x, y, r) in [(228.0, -52.0, 1.3), (262, -104, 1.6), (316, -70, 1.1), (342, -26, 1.5), (300, 8, 1.2)] {
+        out.append(KoaBedroom.ellipse(x + dx, y, r, r, "#FFFFFF", opacity: 0.8))
+      }
+    }
+    out += [
       KoaBedroom.rect(170, -180, 240, 360, "url(#tallSky)"),
       KoaBedroom.ellipse(248, -28, 22, 22, c.moon),
     ]
@@ -126,34 +179,55 @@ public enum StudioTall {
     return out
   }
 
-  static func city(_ c: Ink) -> [Element] {
+  static func city(_ c: Ink, bays: [Double] = []) -> [Element] {
     var out: [Element] = []
-    for (x, h, w) in [(196.0, 74.0, 30.0), (228, 120, 28), (258, 60, 24), (284, 150, 34), (320, 88, 26), (348, 118, 34)] {
+    func block(_ x: Double, _ h: Double, _ w: Double) {
       out.append(KoaBedroom.rect(x, 160 - h, w, h + 20, c.city))
-      for i in 0..<Int(h / 22) where (Int(x) + i) % 3 != 0 {
+      for i in 0..<Int(h / 22) where (abs(Int(x)) + i) % 3 != 0 {
         out.append(KoaBedroom.rect(x + 6 + Double(i % 2) * 11, 160 - h + 10 + Double(i) * 20, 5, 7, c.lit, opacity: 0.9))
       }
+    }
+    for (x, h, w) in [(196.0, 74.0, 30.0), (228, 120, 28), (258, 60, 24), (284, 150, 34), (320, 88, 26), (348, 118, 34)] { block(x, h, w) }
+    // các ô thêm: cùng thành phố nhưng khác nhà, không lặp lại ô chính
+    for (i, dx) in bays.enumerated() {
+      let homes = i.isMultiple(of: 2)
+        ? [(198.0, 104.0, 28.0), (230, 66, 26), (258, 138, 32), (294, 82, 24), (322, 52, 22), (346, 96, 34)]
+        : [(194.0, 58.0, 26.0), (224, 92, 30), (258, 168, 30), (292, 110, 28), (324, 70, 28), (354, 134, 30)]
+      for (x, h, w) in homes { block(x + dx, h, w) }
     }
     return out
   }
 
-  static func wall(_ o: StudioScene.Options, _ c: Ink) -> [Element] {
+  static func wall(_ o: StudioScene.Options, _ c: Ink, reach: Double = 0) -> [Element] {
     let table = o.light ? StudioScene.lightSkins : StudioScene.skins
     let skin = table[o.skin] ?? table["default"]!
-    let hole = "M206 160V-70A81 81 0 0 1 368 -70V160Z"
+    let left = -60 - reach, wide = 510 + 2 * reach, bays = [0] + Wide.bays(o, reach: reach)
+    func hole(_ dx: Double) -> String { "M\(206 + dx) 160V-70A81 81 0 0 1 \(368 + dx) -70V160Z" }
     var solid = Element(
-      "Path", ["d": .string("M-60 -340H450V372H-60Z" + hole), "fill": .string("url(#tallWall)"), "fillRule": .string("evenodd")])
+      "Path",
+      [
+        "d": .string("M\(left) -340H\(left + wide)V372H\(left)Z" + bays.map(hole).joined()), "fill": .string("url(#tallWall)"),
+        "fillRule": .string("evenodd"),
+      ])
     solid.kids = []
-    var out: [Element] = [
-      Element("Defs", kids: [KoaBedroom.linear("tallWall", [(0, skin.wall.0), (1, skin.wall.1)])]), solid,
-      KoaBedroom.line(hole, c.frame, width: 9),
-      KoaBedroom.line("M287 -151V160M206 -6H368", c.frame, width: 5),
-      KoaBedroom.rect(194, 160, 186, 12, c.sill, r: 4),
-      // chân tường ốp ván
-      KoaBedroom.rect(-60, 300, 510, 62, c.panel, opacity: 0.6),
-      KoaBedroom.rect(-60, 298, 510, 5, c.rail),
-    ]
-    for x in stride(from: -40.0, to: 440, by: 62) {
+    var out: [Element] = [Element("Defs", kids: [KoaBedroom.linear("tallWall", [(0, skin.wall.0), (1, skin.wall.1)])]), solid]
+    // cột tường ngăn các ô (chỉ có trên màn rộng): thân cột, mặt bên khuất sáng
+    for x in Wide.columns(reach: reach) {
+      out += [
+        KoaBedroom.rect(x - 11, -340, 22, 640, c.frame, opacity: 0.5),
+        KoaBedroom.rect(x + 5, -340, 6, 640, "#000000", opacity: 0.12),
+      ]
+    }
+    for dx in bays {
+      out += [
+        KoaBedroom.line(hole(dx), c.frame, width: 9),
+        KoaBedroom.line("M\(287 + dx) -151V160M\(206 + dx) -6H\(368 + dx)", c.frame, width: 5),
+        KoaBedroom.rect(194 + dx, 160, 186, 12, c.sill, r: 4),
+      ]
+    }
+    // chân tường ốp ván
+    out += [KoaBedroom.rect(left, 300, wide, 62, c.panel, opacity: 0.6), KoaBedroom.rect(left, 298, wide, 5, c.rail)]
+    for x in stride(from: -40.0 - (reach / 62).rounded(.up) * 62, to: 440 + reach, by: 62) {
       out.append(KoaBedroom.rect(x, 310, 50, 42, c.rail, r: 3, opacity: 0.16))
     }
     out += sign(o, skin, c)
@@ -192,7 +266,8 @@ public enum StudioTall {
   /// Chỗ treo bảng: dưới nút quay lại, trên cây trên kệ.
   public static let sign = (x: 20.0, y: -60.0, w: 140.0, h: 112.0)
 
-  static func floor(_ c: Ink) -> [Element] {
+  static func floor(_ c: Ink, reach: Double = 0) -> [Element] {
+    let left = -60 - reach, wide = 510 + 2 * reach
     var out: [Element] = [
       Element(
         "Defs",
@@ -200,10 +275,12 @@ public enum StudioTall {
           KoaBedroom.linear("tallFloor", [(0, c.floorTop), (1, c.floorBottom)]),
           KoaBedroom.glow("tallPool", c.cone, 0.5),
         ]),
-      KoaBedroom.rect(-60, 360, 510, 420, "url(#tallFloor)"),
-      KoaBedroom.rect(-60, 358, 510, 4, c.rail, opacity: 0.8),
+      KoaBedroom.rect(left, 360, wide, 420, "url(#tallFloor)"),
+      KoaBedroom.rect(left, 358, wide, 4, c.rail, opacity: 0.8),
     ]
-    for x in stride(from: -420.0, to: 820, by: 70) {
+    // ván hội tụ: màn rộng thì cần thêm ván hai bên cho kín hàng sát tường
+    let planks = (reach / 0.34 / 70).rounded(.up) * 70
+    for x in stride(from: -420.0 - planks, to: 820 + planks, by: 70) {
       let spread = (x - 195) * 0.34
       out.append(KoaBedroom.line("M\(195 + spread) 362L\(x) 780", c.plank, width: 1.4, opacity: 0.09))
     }
@@ -219,7 +296,7 @@ public enum StudioTall {
               Element("Stop", ["offset": .number(1), "stopColor": .string("#000000"), "stopOpacity": .number(0)]),
             ])
         ]),
-      KoaBedroom.rect(-60, 362, 510, 30, "url(#tallFoot)"),
+      KoaBedroom.rect(left, 362, wide, 30, "url(#tallFoot)"),
       KoaBedroom.ellipse(74, 398, 82, 11, "#000000", opacity: 0.32),
       KoaBedroom.ellipse(314, 402, 34, 8, "#000000", opacity: 0.32),
       KoaBedroom.ellipse(354, 405, 40, 9, "#000000", opacity: 0.32),
@@ -229,13 +306,15 @@ public enum StudioTall {
     return out
   }
 
-  /// Hai tường bên hội tụ về tường sau: phòng là một cái hộp thật, không phải một mặt phẳng.
-  static func sides(_ o: StudioScene.Options) -> [Element] {
+  /// Hai tường bên hội tụ về tường sau: phòng là một cái hộp thật, không phải một mặt phẳng. Phòng rộng ra thì hai góc
+  /// lùi ra theo.
+  static func sides(_ o: StudioScene.Options, reach: Double = 0) -> [Element] {
     let shade = o.light ? "#8A6A4C" : "#05061A"
+    let (a, b, c, d) = (-90 - reach, 8 - reach, 382 + reach, 480 + reach)
     return [
-      KoaBedroom.path("M-90 -420L8 -170V362L-90 640Z", shade, opacity: o.light ? 0.3 : 0.62),
-      KoaBedroom.path("M480 -420L382 -170V362L480 640Z", shade, opacity: o.light ? 0.3 : 0.62),
-      KoaBedroom.path("M-90 -420L8 -170H382L480 -420Z", shade, opacity: o.light ? 0.2 : 0.45),
+      KoaBedroom.path("M\(a) -420L\(b) -170V362L\(a) 640Z", shade, opacity: o.light ? 0.3 : 0.62),
+      KoaBedroom.path("M\(d) -420L\(c) -170V362L\(d) 640Z", shade, opacity: o.light ? 0.3 : 0.62),
+      KoaBedroom.path("M\(a) -420L\(b) -170H\(c)L\(d) -420Z", shade, opacity: o.light ? 0.2 : 0.45),
     ]
   }
 
