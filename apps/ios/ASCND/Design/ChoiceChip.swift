@@ -38,9 +38,10 @@ extension View {
   func choiceChip(on: Bool, tint: Color, ink: Color = .white, fills: Bool = false) -> some View {
     font(DS.TextStyle.footnote.weight(.semibold))
       .lineLimit(1)
-      .minimumScaleFactor(fills ? 0.8 : 1)
+      .minimumScaleFactor(fills ? 0.75 : 1)
       .foregroundStyle(on ? ink : DS.Color.foreground.swiftUI)
-      .padding(.horizontal, fills ? DS.Spacing.sm : 14)
+      // giãn đều: bốn chip một hàng trên máy hẹp nhất cần từng điểm ("15–30 phút")
+      .padding(.horizontal, fills ? DS.Spacing.xs : 14)
       .frame(maxWidth: fills ? .infinity : nil, minHeight: fills ? 44 : 36)
       .background(on ? tint : DS.Color.card.swiftUI, in: Capsule())
       .overlay(Capsule().strokeBorder(on ? Color.clear : DS.Color.border.swiftUI, lineWidth: 1))

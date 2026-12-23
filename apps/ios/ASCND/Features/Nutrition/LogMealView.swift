@@ -880,13 +880,14 @@ struct LogMealView: View {
       HStack(spacing: DS.Spacing.sm) {
         VStack(alignment: .leading, spacing: 3) {
           HStack(spacing: 4) {
+            Text(verbatim: food.name).font(DS.TextStyle.body.weight(.medium)).lineLimit(2)
+            // sau tên: đứng trước thì tên món yêu thích lệch khỏi hàng (23/12)
             if favorite {
               Image(systemName: "star.fill")
                 .font(.caption)
                 .foregroundStyle(DS.Color.metricOrange.swiftUI)
                 .accessibilityLabel(Text(String(localized: "logMeal.a11y.favorite")))
             }
-            Text(verbatim: food.name).font(DS.TextStyle.body.weight(.medium)).lineLimit(2)
           }
           Text(verbatim: Self.rowDetail(food))
             .font(DS.TextStyle.caption.monospacedDigit())
