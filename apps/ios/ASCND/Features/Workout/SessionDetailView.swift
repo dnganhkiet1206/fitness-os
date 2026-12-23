@@ -164,18 +164,14 @@ struct SessionDetailView: View {
         .accessibilityElement(children: .combine)
       }
 
-      HStack(spacing: 0) {
-        stat(String(localized: "summary.sets"), "\(d.completedSets)")
-        statDivider
-        stat(String(localized: "summary.exercises"), "\(d.exercises.count)")
-        if let m = d.estimatedMinutes {
-          statDivider
-          // Dấu ~: ƯỚC LƯỢNG từ set, không phải số đo.
-          stat(String(localized: "sd.minutes.short"), "~\(m)", a11y: String(localized: "sd.minutes"))
-        }
-      }
-      .padding(.vertical, DS.Spacing.sm)
-      .background(DS.Color.secondary.swiftUI.opacity(0.6), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+      // Dấu ~: ƯỚC LƯỢNG từ set, không phải số đo.
+      StatStrip(
+        items: [
+          .init(value: "\(d.completedSets)", label: String(localized: "summary.sets")),
+          .init(value: "\(d.exercises.count)", label: String(localized: "summary.exercises")),
+        ] + (d.estimatedMinutes.map {
+          [.init(value: "~\($0)", label: String(localized: "sd.minutes.short"), spoken: String(localized: "sd.minutes"))]
+        } ?? []))
 
       if let line = footnote(d) {
         Label {
@@ -209,13 +205,6 @@ struct SessionDetailView: View {
     return date.formatted(c.hour == 12 && c.minute == 0 && c.second == 0 ? day : day.hour().minute())
   }
 
-  private var statDivider: some View {
-    Rectangle()
-      .fill(DS.Color.mutedForeground.swiftUI.opacity(0.25))
-      .frame(width: 1, height: 28)
-      .accessibilityHidden(true)
-  }
-
   private func rpeSourceLabel(_ source: String) -> String {
     switch source {
     case "actual": String(localized: "rpe.source.actual")
@@ -223,25 +212,6 @@ struct SessionDetailView: View {
     case "planned": String(localized: "rpe.source.planned")
     default: String(localized: "rpe.source.unknown")
     }
-  }
-
-  /// Một ô số trong hàng ba cột đều nhau.
-  private func stat(_ label: String, _ value: String, a11y: String? = nil) -> some View {
-    VStack(spacing: 2) {
-      Text(verbatim: value)
-        .font(DS.TextStyle.title2.monospacedDigit())
-        .foregroundStyle(DS.Color.foreground.swiftUI)
-        .lineLimit(1)
-        .minimumScaleFactor(0.7)
-      Text(verbatim: label)
-        .font(DS.TextStyle.caption)
-        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-        .lineLimit(1)
-        .minimumScaleFactor(0.8)
-    }
-    .frame(maxWidth: .infinity)
-    .accessibilityElement(children: .ignore)
-    .accessibilityLabel(Text(verbatim: "\(value) \(a11y ?? label)"))
   }
 
   // MARK: - Bài

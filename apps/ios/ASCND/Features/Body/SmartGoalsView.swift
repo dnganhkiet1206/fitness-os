@@ -435,36 +435,19 @@ struct SmartGoalsView: View {
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity)
         } else if let p {
-          let perMeal = Self.grams(Double(p.perMeal))
-          HStack(spacing: DS.Spacing.sm) {
-            stat(Self.grams(p.target), "smartgoals.perday", tint: DS.Color.primary.swiftUI)
-            stat(perMeal, "smartgoals.permeal", tint: DS.Color.metricBlue.swiftUI)
-            stat(
-              p.lowDays.formatted(.number.locale(.app)), "smartgoals.lowdays",
-              tint: p.lowDays > 0 ? DS.Color.readinessRed.swiftUI : DS.Color.readinessGreen.swiftUI)
-          }
-          // ba ô cao bằng nhau dù nhãn một hay hai dòng
-          .fixedSize(horizontal: false, vertical: true)
-          VStack(alignment: .leading, spacing: DS.Spacing.xs) {
-            Text("smartgoals.proteinsplit")
-              .font(DS.TextStyle.caption.weight(.semibold))
-              .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-            ForEach(Self.meals, id: \.self) { meal in
-              HStack {
-                Text(LocalizedStringKey(meal)).foregroundStyle(DS.Color.mutedForeground.swiftUI)
-                Spacer()
-                Text(verbatim: perMeal)
-                  .fontWeight(.semibold)
-                  .monospacedDigit()
-                  .foregroundStyle(DS.Color.foreground.swiftUI)
-              }
-              .font(DS.TextStyle.footnote)
-              .accessibilityElement(children: .combine)
-            }
-          }
-          .padding(DS.Spacing.md)
-          .frame(maxWidth: .infinity, alignment: .leading)
-          .background(DS.Color.background.swiftUI, in: RoundedRectangle(cornerRadius: DS.Radius.md))
+          StatStrip(items: [
+            .init(value: Self.grams(p.target), label: String(localized: "smartgoals.perday")),
+            .init(
+              value: Self.grams(Double(p.perMeal)), label: String(localized: "smartgoals.permeal"),
+              tint: MascotRoomView.signalColor(.meal)),
+            .init(
+              value: p.lowDays.formatted(.number.locale(.app)), label: String(localized: "smartgoals.lowdays"),
+              tint: p.lowDays > 0 ? DS.Color.readinessYellow.swiftUI : DS.Color.readinessGreen.swiftUI),
+          ])
+          Text("smartgoals.proteinsplit")
+            .font(DS.TextStyle.footnote)
+            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+            .fixedSize(horizontal: false, vertical: true)
         } else {
           Text("smartgoals.nonutrition")
             .font(DS.TextStyle.footnote)
@@ -476,29 +459,8 @@ struct SmartGoalsView: View {
     }
   }
 
-  /// Thứ tự của RN: sáng · trưa · phụ · tối.
-  private static let meals = [
-    "smartgoals.meal.breakfast", "smartgoals.meal.lunch", "smartgoals.meal.snack", "smartgoals.meal.dinner",
-  ]
-
   /// `137,5 g`: số thập phân theo ngôn ngữ của app (`SmartGoals.grams` là dạng cũ, luôn dấu chấm).
   private static func grams(_ g: Double) -> String { "\(Units.display(g, locale: .app))\u{00A0}g" }
-
-  private func stat(_ value: String, _ label: LocalizedStringKey, tint: Color) -> some View {
-    VStack(spacing: 2) {
-      Text(verbatim: value)
-        .font(DS.TextStyle.title.monospacedDigit())
-        .foregroundStyle(tint)
-      Text(label)
-        .font(DS.TextStyle.caption)
-        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-        .multilineTextAlignment(.center)
-    }
-    .padding(.vertical, DS.Spacing.md)
-    .frame(maxWidth: .infinity, maxHeight: .infinity)
-    .background(DS.Color.background.swiftUI, in: RoundedRectangle(cornerRadius: DS.Radius.md))
-    .accessibilityElement(children: .combine)
-  }
 }
 
 /// Xác nhận trước khi đổi (mock ③): vì sao, đổi gì, đạm giữ nguyên.

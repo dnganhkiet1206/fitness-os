@@ -24169,7 +24169,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mục tiêu/ngày"
+            "value": "mỗi ngày"
           }
         },
         "es": {
@@ -24192,7 +24192,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "/ bữa"
+            "value": "mỗi bữa"
           }
         },
         "es": {
@@ -24232,19 +24232,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Suggested protein per meal"
+            "value": "Spreading it evenly over breakfast, lunch, a snack and dinner is the easiest way to get there."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gợi ý chia đạm theo bữa"
+            "value": "Chia đều cho bốn bữa sáng, trưa, phụ, tối là dễ đủ nhất."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Proteína sugerida por comida"
+            "value": "Repartirla por igual entre desayuno, comida, merienda y cena es lo más fácil."
           }
         }
       }
@@ -24383,98 +24383,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ kcal → %2$@ kcal"
-          }
-        }
-      }
-    },
-    "smartgoals.meal.breakfast": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Breakfast"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bữa sáng"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Desayuno"
-          }
-        }
-      }
-    },
-    "smartgoals.meal.lunch": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lunch"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bữa trưa"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Almuerzo"
-          }
-        }
-      }
-    },
-    "smartgoals.meal.snack": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Snack"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bữa phụ"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tentempié"
-          }
-        }
-      }
-    },
-    "smartgoals.meal.dinner": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dinner"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bữa tối"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cena"
           }
         }
       }
@@ -25871,7 +25779,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Trước"
+            "value": "Mặt trước"
           }
         },
         "es": {
@@ -25894,7 +25802,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nghiêng"
+            "value": "Bên hông"
           }
         },
         "es": {
@@ -25917,7 +25825,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sau"
+            "value": "Sau lưng"
           }
         },
         "es": {
