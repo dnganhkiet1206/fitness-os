@@ -3964,7 +3964,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Each group is compared with your own goals. Training counts sessions done against your plan over the last 7 days, today included; Body looks at your 4-week weight trend; the rest average the 7 days before today. \"Almost there\" means a small shortfall, and \"New week\" means no session is due yet. Missing data is shown as missing, Koa doesn't guess."
+            "value": "Each group is compared with your own goals. Training counts sessions over the last 7 days, today included. Body looks at your 4-week weight trend. The rest average the 7 days before today. Missing data is shown as missing, Koa doesn't guess."
           }
         },
         "vi": {
@@ -3976,7 +3976,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cada grupo se compara con tus propias metas. Entrenamiento cuenta las sesiones hechas frente al plan de los últimos 7 días, hoy incluido; Cuerpo mira la tendencia de peso de 4 semanas; el resto promedia los 7 días antes de hoy. \"Casi lo logras\" significa que falta poco y \"Semana nueva\" que aún no toca ninguna sesión. Si faltan datos, se indica: Koa no adivina."
+            "value": "Cada grupo se compara con tus propias metas. Entrenamiento cuenta las sesiones de los últimos 7 días, hoy incluido. Cuerpo mira la tendencia de peso de 4 semanas. El resto promedia los 7 días antes de hoy. Si faltan datos, se indica: Koa no adivina."
           }
         }
       }
