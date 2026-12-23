@@ -594,7 +594,10 @@ struct MascotRoomView: View {
         // việc của đạo diễn (`KoaDirector`, một lần cho mỗi chuyện thật), có câu nói đi kèm.
         board: board,
         onBoard: {
-          boardStat = (RoomBoard.Stat(rawValue: boardStat) ?? .rank).next.rawValue
+          var next = (RoomBoard.Stat(rawValue: boardStat) ?? .rank).next
+          // chưa có bài tạ chính nào thì không dừng ở "Sức mạnh"
+          if next == .strength, RoomBoard.strength(lifts, unit: unit) == nil { next = next.next }
+          boardStat = next.rawValue
         },
         dust: roomDust, walks: true, news: news, onNews: { news = nil },
         // sự kiện thật cho ký ức của Koa; Gains chưa tải xong thì chưa có gì để nói
@@ -636,6 +639,7 @@ struct MascotRoomView: View {
     if let r = services.koaShelfRecords, r.userId == room.userId, let record = r.records[day] {
       k.record = KoaTalkLine.short(record, unit: unit)
     }
+    k.stronger = GymStrength.grown(lifts).flatMap { l in l.changePct.map { (l.name, "\(Int($0.rounded()))%") } }
     k.weekSessions = services.widgetWeek(userId: room.userId)?.done ?? 0
     guard let today = flow?.today, today.userId == room.userId, today.today == day else { return k }
     if let plan = today.plan, let name = plan.template?.name {
@@ -890,12 +894,17 @@ struct MascotRoomView: View {
     let l = String(locale.identifier.prefix(2))
     switch RoomBoard.Stat(rawValue: boardStat) ?? .rank {
     case .rank: return RoomBoard.rank(room.gains.rank, of: MascotRules.ranks.count, lang: l)
+    case .strength:
+      return RoomBoard.strength(lifts, unit: unit) ?? RoomBoard.rank(room.gains.rank, of: MascotRules.ranks.count, lang: l)
     case .week:
       return RoomBoard.week(done: koaWeekState?.done ?? 0, target: koaWeekState?.target ?? 0, lang: l)
     case .record:
       return RoomBoard.record(RoomBoard.latestRecord(flow?.insights?.performances ?? []), unit: unit, lang: l)
     }
   }
+
+  /// Sức mạnh từng bài (23/12), cùng số với trang Sức mạnh.
+  private var lifts: [GymStrength.Lift] { GymStrength.lifts(flow?.insights?.performances ?? [], on: room.today) }
 
   /// Nét mặt của ngày (Koa đợt 1) — CÙNG bộ máy với Koa ở Hôm nay.
   private var mood: KoaEmotion.Emotion { moodRead.emotion }

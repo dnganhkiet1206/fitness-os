@@ -14,6 +14,8 @@ enum KoaTalkLine {
     var tomorrow: String?
     /// Số buổi đã tập trong tuần.
     var weekSessions = 0
+    /// "Squat", "12%": bài tiến bộ rõ nhất trong 90 ngày (23/12).
+    var stronger: (lift: String, by: String)?
   }
 
   /// "Squat 82,5 kg"; kỷ lục số rep thì không rút gọn được mà vẫn rõ nghĩa, để câu chung nói.
@@ -41,6 +43,7 @@ enum KoaTalkLine {
       case 1: return String(localized: "koa.talk.trained.1")
       case 2: return String(localized: "koa.talk.trained.2")
       case 3: return known.doneToday.map { String(localized: "koa.talk.trained.name \($0)") }
+      case 5: return known.stronger.map { String(localized: "koa.talk.trained.stronger \($0.lift) \($0.by)") }
       default: return known.weekSessions >= 2 ? String(localized: "koa.talk.trained.week \(known.weekSessions)") : nil
       }
     case .record where v == 2: return known.record.map { String(localized: "koa.talk.record.name \($0)") }
@@ -70,6 +73,7 @@ enum KoaTalkLine {
       case 1: return String(localized: "koa.talk.calm.1")
       case 2: return String(localized: "koa.talk.calm.2")
       case 3: return known.plannedToday.map { String(localized: "koa.talk.calm.plan \($0)") }
+      case 5: return known.stronger.map { String(localized: "koa.talk.calm.stronger \($0.lift) \($0.by)") }
       default: return known.weekSessions >= 2 ? String(localized: "koa.talk.calm.week \(known.weekSessions)") : nil
       }
     case .nudge: return String(localized: "koa.talk.nudge")

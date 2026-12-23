@@ -136,7 +136,8 @@ public enum KoaTalk {
     switch t {
     case .poke: 4
     case .overate, .birthday, .nudge, .milestone, .shelf, .newItem: 1
-    case .restDay, .trained, .calm: 5
+    case .trained, .calm: 6
+    case .restDay: 5
     case .record, .waiting: 3
     default: 2
     }

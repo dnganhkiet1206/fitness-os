@@ -56,6 +56,17 @@ struct GymStrengthTests {
     #expect(GymStrength.lifts([Self.p("Squat", 1, 100, body: nil)], on: Self.today)[0].perBodyweight == nil)
   }
 
+  /// Bảng trong phòng Koa và câu khen: bài tiến bộ nhất, và chỉ khi tiến bộ thật.
+  @Test func theRoomShowsTheLiftThatGrewMost() {
+    let l = GymStrength.lifts(
+      [Self.p("Squat", 60, 100), Self.p("Squat", 1, 103), Self.p("Bench Press", 60, 60), Self.p("Bench Press", 1, 72.4)], on: Self.today)
+    #expect(GymStrength.grown(l)?.name == "Bench Press")
+    #expect(GymStrength.grown([l[0]]) == nil)
+    let board = RoomBoard.strength(l, unit: .kg)
+    #expect(board?.word == "BENCH · KG" && board?.value == "~72")
+    #expect(RoomBoard.strength(GymStrength.lifts([Self.p("Leg Press", 1, 200)], on: Self.today), unit: .kg) == nil)
+  }
+
   /// Mỗi ảnh lấy đúng sức mạnh của lúc chụp, không lấy buổi tập sau đó.
   @Test func pairsUseTheStrengthOfEachPhoto() {
     let all = [

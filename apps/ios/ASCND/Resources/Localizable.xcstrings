@@ -93181,6 +93181,52 @@
           }
         }
       }
+    },
+    "koa.talk.trained.stronger %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your %@ is up %@. Showing up pays off!"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ của bạn tăng %@ rồi đó. Tập đều có khác!"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu %@ ha subido un %@. ¡La constancia se nota!"
+          }
+        }
+      }
+    },
+    "koa.talk.calm.stronger %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I checked: your %@ is up %@."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mình xem lại rồi, %@ của bạn đã tăng %@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo he mirado: tu %@ ha subido un %@."
+          }
+        }
+      }
     }
   }
 }

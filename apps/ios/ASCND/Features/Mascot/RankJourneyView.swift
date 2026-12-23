@@ -111,7 +111,7 @@ struct RankJourneyView: View {
         ctx.stroke(circle(cx, 6), with: .color(hollowRim), lineWidth: 2 * k)
       }
       ctx.draw(
-        Text(verbatim: String(Self.mark(i)))
+        Text(verbatim: Self.mark(i).formatted(.number.locale(.app)))
           .font(.system(size: 10 * k, weight: .bold))
           .foregroundStyle(reached ? reachedLabel : DS.Color.mutedForeground.swiftUI),
         // `y + 24` là đường chân chữ trong SVG; tâm chữ 10 điểm nằm cao hơn ~3,5

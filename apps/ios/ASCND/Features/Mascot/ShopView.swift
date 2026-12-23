@@ -545,8 +545,11 @@ struct ShopView: View {
       .sorted { ($0.rarity.order, $0.price) < ($1.rarity.order, $1.price) }
   }
 
+  /// SF Symbols không có hình cái quần (trước là hình người đi bộ).
+  private static let shortsIcon = "koa.shorts"
+
   private static let slotIcon: [KoaFlags.Slot: String] = [
-    .head: "hat.cap", .face: "eyeglasses", .top: "tshirt", .bottom: "figure.walk", .shoes: "shoe",
+    .head: "hat.cap", .face: "eyeglasses", .top: "tshirt", .bottom: shortsIcon, .shoes: "shoe",
     .back: "backpack", .hand: "hand.raised",
   ]
 
@@ -578,8 +581,13 @@ struct ShopView: View {
       withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion), action)
     } label: {
       VStack(spacing: 5) {
-        Image(systemName: symbol)
-          .font(.system(size: 17, weight: .semibold))
+        Group {
+          if symbol == Self.shortsIcon {
+            ShortsShape().stroke(style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round)).frame(width: 20, height: 16)
+          } else {
+            Image(systemName: symbol).font(.system(size: 17, weight: .semibold))
+          }
+        }
           .foregroundStyle(on ? DS.Color.background.swiftUI : DS.Color.foreground.swiftUI)
           .frame(width: 44, height: 44)
           .background(on ? DS.Color.foreground.swiftUI : DS.Color.foreground.swiftUI.opacity(0.07), in: Circle())
@@ -988,7 +996,14 @@ struct ShopView: View {
     return Button {
       wear(outfit)
     } label: {
-      outfitArt(outfit, on: on, ratio: 1)
+      VStack(alignment: .leading, spacing: DS.Spacing.xs) {
+        outfitArt(outfit, on: on, ratio: 1)
+        Text(verbatim: names)
+          .font(DS.TextStyle.caption)
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+          .multilineTextAlignment(.leading)
+          .lineLimit(2)
+      }
     }
     .buttonStyle(TodayPressStyle())
     .accessibilityLabel(Text(verbatim: names))
@@ -1122,5 +1137,24 @@ struct WardrobeThumb: View {
     let made = (plan: plan, box: item.slot == "hand" ? wrap : KoaPaint.extent(plan) ?? whole)
     cache[key] = made
     return made
+  }
+}
+
+/// Quần short nhìn thẳng: cạp, hai ống, đường đáy.
+private struct ShortsShape: Shape {
+  func path(in r: CGRect) -> Path {
+    func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: r.minX + x * r.width, y: r.minY + y * r.height) }
+    var s = Path()
+    s.move(to: p(0.12, 0))
+    s.addLine(to: p(0.88, 0))
+    s.addLine(to: p(1, 1))
+    s.addLine(to: p(0.6, 1))
+    s.addLine(to: p(0.5, 0.52))
+    s.addLine(to: p(0.4, 1))
+    s.addLine(to: p(0, 1))
+    s.closeSubpath()
+    s.move(to: p(0.1, 0.22))
+    s.addLine(to: p(0.9, 0.22))
+    return s
   }
 }
