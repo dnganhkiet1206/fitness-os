@@ -73,7 +73,7 @@ struct ShopView: View {
       } else {
         VStack(spacing: -Self.lap) {
           stage(top: g.safeAreaInsets.top, bottom: Self.lap)
-            .frame(height: height * stageShare)
+            .frame(height: height * stageShare(height))
           panel
             .padding(.top, DS.Spacing.md)
             .frame(maxWidth: 680)
@@ -83,7 +83,7 @@ struct ShopView: View {
               in: UnevenRoundedRectangle(topLeadingRadius: 30, topTrailingRadius: 30, style: .continuous))
         }
         .ignoresSafeArea(edges: .top)
-        .animation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion), value: stageShare)
+        .animation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion), value: stageShare(height))
       }
     }
     .onGeometryChange(for: PageWidth.self) { PageWidth($0.size.width) } action: { page = $0 }
@@ -109,7 +109,11 @@ struct ShopView: View {
   }
 
   /// Phần màn của sân khấu. Đồ phòng mỗi chỗ chỉ ba, bốn món nên căn phòng được cao hơn, không để trống nửa dưới.
-  private var stageShare: CGFloat { tab == .room && !typeSize.isAccessibilitySize ? 0.58 : 0.45 }
+  /// Máy cao thì tab Trang phục cũng nhích lên một chút, để viên xu ở góc không che bảng số trên tường.
+  private func stageShare(_ height: CGFloat) -> CGFloat {
+    if tab == .room && !typeSize.isAccessibilitySize { return 0.58 }
+    return height > 750 && !typeSize.isAccessibilitySize ? 0.48 : 0.45
+  }
 
   /// Mở thẳng một món: đúng tab, đúng ô, Koa thử sẵn.
   private func open(_ key: String?) {

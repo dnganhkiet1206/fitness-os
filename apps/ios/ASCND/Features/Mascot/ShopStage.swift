@@ -148,6 +148,8 @@ struct ShopStage: View {
     let s = k * zoom
     var x = size.width / 2 - r.midX * s
     var y = top + room / 2 - (r.midY - world.minY) * s
+    // Koa đứng trên mép bảng chọn: chỗ thừa dồn lên trên đầu, dưới thanh điều hướng
+    if spot == nil { y = max(y, size.height - bottom - (452 - world.minY) * s) }
     // cửa sổ cao hơn khung: nhìn nửa dưới, nơi có cảnh
     if r.height * s > room { y = size.height - bottom - (r.maxY - world.minY) * s - 10 }
     x = min(-9 * s, max(size.width - (world.width - 9) * s, x))
