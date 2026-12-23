@@ -355,7 +355,7 @@ struct SupplementsView: View {
       }
     }
     .keepsUnsaved(editDirty)
-    .presentationDetents([.medium, .large])
+    .pageSheet([.medium, .large])
   }
 
   private func submit() async {

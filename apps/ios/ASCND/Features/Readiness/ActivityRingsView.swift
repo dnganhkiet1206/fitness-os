@@ -241,6 +241,6 @@ struct ActivityExplainerSheet: View {
         }
       }
     }
-    .presentationDetents([.large])
+    .pageSheet()
   }
 }

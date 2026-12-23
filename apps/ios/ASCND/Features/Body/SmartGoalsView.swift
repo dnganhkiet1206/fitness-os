@@ -70,7 +70,7 @@ struct SmartGoalsView: View {
       ConfirmCalorieSheet(
         confirm: c, proteinG: NutritionToday.macroTargets(profile?.profile).protein, applying: applying,
         onApply: { Task { await apply(c) } }, onCancel: { confirming = nil })
-      .presentationDetents([.medium, .large])
+      .pageSheet([.medium, .large])
     }
     .sheet(isPresented: $confirmingDob, onDismiss: { Task { await book.load() } }) {
       if let profile { EditProfileView(book: profile) }

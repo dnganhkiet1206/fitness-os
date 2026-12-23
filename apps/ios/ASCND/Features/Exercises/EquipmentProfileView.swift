@@ -212,7 +212,7 @@ struct EquipmentProfileSheet: View {
       }
       .dsHaptic(.selection, trigger: profile)
     }
-    .presentationDetents([.large])
+    .pageSheet()
   }
 
   private func gearRow(_ gear: Equipment) -> some View {

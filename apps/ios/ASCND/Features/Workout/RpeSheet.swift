@@ -75,6 +75,7 @@ struct RpeSheet: View {
         .padding(DS.Spacing.card)
       }
       .navigationTitle(row?.exerciseName ?? "")
+      .ascndPage()
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .topBarTrailing) {
@@ -82,7 +83,6 @@ struct RpeSheet: View {
         }
       }
     }
-    .fullSheet()
     .alert(
       String(localized: "ws.edit.error.title"),
       isPresented: Binding(get: { errorText != nil }, set: { if !$0 { errorText = nil } })

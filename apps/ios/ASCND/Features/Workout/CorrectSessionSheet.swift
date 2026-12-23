@@ -38,6 +38,7 @@ struct CorrectSessionSheet: View {
       }
       .scrollDismissesKeyboard(.interactively)
       .navigationTitle(Text("sd.correct.title"))
+      .ascndPage()
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .topBarLeading) {
@@ -50,7 +51,7 @@ struct CorrectSessionSheet: View {
         }
       }
     }
-    .fullSheet()
+    .pageSheet()
     .keepsUnsaved(changed)
     .alert(String(localized: "ws.edit.error.title"), isPresented: $failed) {
       Button(String(localized: "common.ok"), role: .cancel) {}

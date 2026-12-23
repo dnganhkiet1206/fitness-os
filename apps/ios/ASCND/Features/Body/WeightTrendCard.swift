@@ -82,8 +82,7 @@ struct WeightTrendCard: View {
     .todayCard()
     .sheet(isPresented: $editingGoal) {
       WeightGoalSheet(goalKg: book.goalKg, currentKg: book.summary?.currentKg, unit: unit) { book.setGoal($0) }
-        .presentationDetents([.large])
-        .presentationDragIndicator(.visible)
+        .pageSheet()
     }
     .sheet(item: $correcting) { e in
       LogWeightView(

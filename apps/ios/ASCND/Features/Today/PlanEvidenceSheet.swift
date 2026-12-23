@@ -49,7 +49,7 @@ struct PlanEvidenceSheet: View {
         }
       }
     }
-    .presentationDetents([.medium, .large])
+    .pageSheet([.medium, .large])
   }
 
   static func kind(_ k: PlanEvidence.Kind) -> String {

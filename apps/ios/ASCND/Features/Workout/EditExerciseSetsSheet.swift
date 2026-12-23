@@ -94,6 +94,7 @@ struct EditExerciseSetsSheet: View {
       }
       .scrollDismissesKeyboard(.interactively)
       .navigationTitle(name)
+      .ascndPage()
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .topBarLeading) {
@@ -106,7 +107,6 @@ struct EditExerciseSetsSheet: View {
         }
       }
     }
-    .fullSheet()
     .keepsUnsaved(changed)
     .onAppear(perform: seed)
     .onChange(of: doneRows.map(\.key)) { _, _ in seed() }

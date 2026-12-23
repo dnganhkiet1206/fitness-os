@@ -24,6 +24,20 @@ struct DetailSheet<Icon: View, Tag: View, Content: View>: View {
   @ViewBuilder let icon: Icon
   @ViewBuilder let tag: Tag
   @ViewBuilder let content: Content
+  /// Chiều cao nội dung và hàng nút đã đo; 0 = chưa đo.
+  @State private var tall: CGFloat = 0
+  @State private var bar: CGFloat = 0
+  @Environment(\.dynamicTypeSize) private var typeSize
+
+  /// As tall as its content while that is under about two thirds of a phone; longer lists open half way and can be
+  /// pulled up.
+  ///
+  /// Bữa một món mở tấm nửa màn thì trống nửa dưới (23/12): cao vừa nội dung, danh sách dài mới mở nửa màn rồi kéo.
+  private var heights: Set<PresentationDetent> {
+    let need = tall + bar
+    guard tall > 0, need < 560, !typeSize.isAccessibilitySize else { return [.medium, .large] }
+    return [.height(need)]
+  }
 
   var body: some View {
     ScrollView {
@@ -47,12 +61,13 @@ struct DetailSheet<Icon: View, Tag: View, Content: View>: View {
       .padding(.horizontal, DS.Spacing.lg)
       .padding(.top, DS.Spacing.lg)
       .padding(.bottom, DS.Spacing.md)
+      .onGeometryChange(for: CGFloat.self) { $0.size.height.rounded(.up) } action: { tall = $0 }
     }
     .scrollBounceBehavior(.basedOnSize)
     .safeAreaInset(edge: .bottom, spacing: 0) {
-      if !actions.isEmpty { actionBar }
+      if !actions.isEmpty { actionBar.onGeometryChange(for: CGFloat.self) { $0.size.height.rounded(.up) } action: { bar = $0 } }
     }
-    .presentationDetents([.medium, .large])
+    .presentationDetents(heights)
     // Màn rộng: cao vừa nội dung (một bữa một món mà mở tấm 900 điểm thì trống hai phần ba).
     .shortSheet(width: SheetSize.full.width)
     .presentationDragIndicator(.visible)

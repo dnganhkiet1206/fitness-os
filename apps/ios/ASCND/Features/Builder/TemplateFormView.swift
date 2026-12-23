@@ -721,7 +721,7 @@ struct TemplateFormView: View {
           }
         }
       }
-      .presentationDetents([.large])
+      .pageSheet()
     }
   }
 

@@ -1144,6 +1144,7 @@ struct LogMealView: View {
         }
       }
       .navigationTitle(Text(String(localized: "logMeal.custom")))
+      .ascndPage()
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
@@ -1160,9 +1161,7 @@ struct LogMealView: View {
     }
     // Màu bữa như nút "+" của món; nền đặc — màn ghi bữa không lộ qua tấm.
     .tint(DS.Color.metricOrangeGraphic.swiftUI)
-    .presentationDetents([.medium, .large])
-    .fullSheet()
-    .presentationBackground(DS.Color.background.swiftUI)
+    .pageSheet([.medium, .large])
   }
 
   /// Bàn phím số tiếng Việt và tiếng Tây Ban Nha gõ dấu phẩy: "12,5" phải là 12.5, không phải số đỏ.

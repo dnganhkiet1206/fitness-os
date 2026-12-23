@@ -77,6 +77,17 @@ extension View {
   /// Sheet cao vừa nội dung; chữ cỡ trợ năng thì cả màn và cuộn được (xem `MediumSheet`).
   func mediumSheet() -> some View { modifier(MediumSheet()) }
 
+  /// A sheet that is a page: a list, a form or a long text. It opens at the given heights and lies on the page colour,
+  /// never on the system's glass, so every sheet of the app is made of the same material.
+  ///
+  /// Tấm là một trang (danh sách, biểu mẫu, bài đọc): nền đặc màu trang. Tấm ngắn (hỏi, chọn, xác nhận) thì dùng
+  /// `mediumSheet()`. Cả app chỉ có hai kiểu này (23/12: "các sheet đã cùng chất liệu chưa").
+  func pageSheet(_ heights: Set<PresentationDetent> = [.large]) -> some View {
+    presentationDetents(heights)
+      .fullSheet()
+      .presentationBackground(DS.Color.background.swiftUI)
+  }
+
   /// A sheet with exactly one height, which it keeps when the screen folds, turns or its window is resized.
   ///
   /// Tấm phủ chỉ có MỘT cỡ, và giữ đúng cỡ ấy khi gập máy, xoay hay kéo cửa sổ (xem `OneSheetHeight`).

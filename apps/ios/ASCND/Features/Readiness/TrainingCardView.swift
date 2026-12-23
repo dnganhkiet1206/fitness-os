@@ -477,7 +477,7 @@ struct TrainingExplainerSheet: View {
         }
       }
     }
-    .presentationDetents([.large])
+    .pageSheet()
   }
 
   private func section(_ text: String) -> some View {

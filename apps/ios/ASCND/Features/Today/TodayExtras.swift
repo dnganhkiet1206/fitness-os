@@ -435,16 +435,14 @@ struct TodayExtras<Plan: View>: View {
               },
               startExpanded: true)
           }
-          .background(DS.Color.background.swiftUI)
+          .ascndPage()
           .toolbar {
             ToolbarItem(placement: .confirmationAction) {
               Button(String(localized: "common.close")) { showsReadiness = false }
             }
           }
         }
-        .presentationDetents([.large])
-        .fullSheet()
-        .presentationBackground(.regularMaterial)
+        .pageSheet()
         .todayZoom(readinessSource, in: zoom)
       }
     }

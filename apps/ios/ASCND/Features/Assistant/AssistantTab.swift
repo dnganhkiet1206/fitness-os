@@ -588,9 +588,7 @@ struct AssistantTab: View {
           about
             .padding(DS.Spacing.lg)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .presentationDetents([.height(280)])
-            .shortSheet()
-            .presentationDragIndicator(.visible)
+            .mediumSheet()
         }
       }
       Spacer(minLength: 0)

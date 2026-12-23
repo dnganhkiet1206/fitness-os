@@ -733,7 +733,7 @@ struct AddExerciseSheet: View {
         if let message { AccessibilityNotification.Announcement(message).post() }
       }
     }
-    .presentationDetents([.large])
+    .pageSheet()
   }
 
   private struct DupKey: Hashable {
