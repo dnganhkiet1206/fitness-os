@@ -24,6 +24,7 @@ public struct DSButton: View {
   let action: () -> Void
   /// Trạng thái disabled — View cha truyền vào qua `.disabled()`.
   @Environment(\.isEnabled) private var isEnabled
+  @Environment(\.dynamicTypeSize) private var typeSize
 
   public init(_ title: String, style: DSButtonStyle = .primary, action: @escaping () -> Void) {
     self.title = title
@@ -37,6 +38,9 @@ public struct DSButton: View {
         .font(DS.TextStyle.headline)
         // Chữ lớn (AX): chữ + đệm dọc cao hơn 50 thì viên thuốc giãn theo, không còn sát mép (audit UI 18/12).
         .padding(.vertical, 12)
+        // Chữ xuống hai dòng: canh giữa, và chừa hai đầu viên thuốc để chữ không tràn mép cong (22/12).
+        .multilineTextAlignment(.center)
+        .padding(.horizontal, typeSize.isAccessibilitySize ? 24 : 8)
         .frame(maxWidth: .infinity)
         .frame(minHeight: 50)
         .foregroundStyle(foregroundColor.swiftUI)

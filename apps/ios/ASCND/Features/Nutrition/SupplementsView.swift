@@ -150,6 +150,8 @@ struct SupplementsView: View {
             message: String(localized: "supplements.empty.hint"),
             actionTitle: String(localized: "supplements.add.title")
           ) { adding = true }
+          // Thẻ rộng bằng thẻ ở các màn khác (hàng của List tự thụt thêm).
+          .listRowInsets(EdgeInsets())
           .listRowBackground(Color.clear)
         } else {
           Section {
