@@ -219,15 +219,16 @@ private struct MedalCard: View {
             // Phần dưới (tiến độ, ngày đạt) dồn về đáy thẻ, nên hai thẻ cạnh nhau thẳng hàng dù mô tả một hay hai dòng.
             .frame(maxHeight: .infinity, alignment: .top)
         }
+        // Trong nhãn của nút, không phủ ngoài nút: phủ ngoài thì VoiceOver vẫn đọc ra "rotate.3d" (23/12).
+        .overlay(alignment: .topTrailing) {
+          Image(systemName: "rotate.3d")
+            .font(.footnote)
+            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+            .accessibilityHidden(true)
+        }
         .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
-      .overlay(alignment: .topTrailing) {
-        Image(systemName: "rotate.3d")
-          .font(.footnote)
-          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-          .accessibilityHidden(true)
-      }
       .accessibilityHint(Text(String(localized: "aw.3d.open")))
       .accessibilityIdentifier("award.\(award.key)")
       if let progress, let current, let need = award.requirement {
