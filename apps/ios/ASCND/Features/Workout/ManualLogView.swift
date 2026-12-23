@@ -169,7 +169,7 @@ struct ManualLogView: View {
     } label: {
       HStack(spacing: DS.Spacing.sm) {
         Image(systemName: "calendar")
-          .foregroundStyle(DS.Color.metricBlue.swiftUI)
+          .foregroundStyle(Self.rose)
           .accessibilityHidden(true)
         VStack(alignment: .leading, spacing: 2) {
           Text(String(localized: "manualLog.planToday"))
@@ -183,7 +183,7 @@ struct ManualLogView: View {
         Spacer(minLength: DS.Spacing.xs)
         Text(String(localized: "manualLog.usePlan"))
           .font(DS.TextStyle.footnote.weight(.bold))
-          .foregroundStyle(DS.Color.metricBlue.swiftUI)
+          .foregroundStyle(Self.rose)
       }
       .padding(.horizontal, DS.Spacing.md)
       .frame(minHeight: 56)

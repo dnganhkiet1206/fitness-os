@@ -22409,29 +22409,6 @@
         }
       }
     },
-    "assistant.tool.bio.hint": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Heart rate, HRV, oxygen"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nhịp tim, HRV, oxy"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Frecuencia cardíaca, HRV, oxígeno"
-          }
-        }
-      }
-    },
     "assistant.tool.memory": {
       "extractionState": "manual",
       "localizations": {
@@ -22520,98 +22497,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Abrir Koa Coach"
-          }
-        }
-      }
-    },
-    "metric.hr": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Heart rate"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nhịp tim"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Frecuencia cardíaca"
-          }
-        }
-      }
-    },
-    "metric.sleep": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sleep"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Giấc ngủ"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sueño"
-          }
-        }
-      }
-    },
-    "metric.kcal": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Calories"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Calo"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Calorías"
-          }
-        }
-      }
-    },
-    "metric.readiness": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Readiness"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sẵn sàng"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Preparación"
           }
         }
       }
@@ -45023,121 +44908,6 @@
         }
       }
     },
-    "logMeal.repeat.today": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "today"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "hôm nay"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "hoy"
-          }
-        }
-      }
-    },
-    "logMeal.repeat.yesterday": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "yesterday"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "hôm qua"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ayer"
-          }
-        }
-      }
-    },
-    "logMeal.repeat.daysAgo %lld": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld days ago"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld ngày trước"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "hace %lld días"
-          }
-        }
-      }
-    },
-    "logMeal.repeat.oneFood": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "1 food"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "1 món"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "1 alimento"
-          }
-        }
-      }
-    },
-    "logMeal.repeat.foods %lld": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld foods"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld món"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld alimentos"
-          }
-        }
-      }
-    },
     "logMeal.a11y.favorite": {
       "extractionState": "manual",
       "localizations": {
@@ -47825,29 +47595,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hoy"
-          }
-        }
-      }
-    },
-    "nc.plans %lld": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Meal Plan (%lld)"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kế hoạch ăn (%lld)"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Plan de comidas (%lld)"
           }
         }
       }
@@ -52987,19 +52734,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This week can't be compared to your habit yet: it needs sessions with effort you reported from more than a week ago. Four weeks gives the most accurate comparison."
+            "value": "The last 7 days can't be compared to your habit yet: it needs sessions with effort you reported from more than a week ago. Four weeks gives the most accurate comparison."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chưa so được tuần này với thói quen: cần buổi có gắng sức bạn tự ghi từ hơn một tuần trước. Đủ 4 tuần thì so chính xác nhất."
+            "value": "Chưa so được 7 ngày qua với thói quen: cần buổi có gắng sức bạn tự ghi từ hơn một tuần trước. Đủ 4 tuần thì so chính xác nhất."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aún no se puede comparar esta semana con tu hábito: hacen falta sesiones con esfuerzo registrado de hace más de una semana. Con cuatro semanas la comparación es más precisa."
+            "value": "Aún no se pueden comparar los últimos 7 días con tu hábito: hacen falta sesiones con esfuerzo registrado de hace más de una semana. Con cuatro semanas la comparación es más precisa."
           }
         }
       }
@@ -53056,19 +52803,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Load counts %1$lld of %2$lld sessions this week with effort you reported; kg counts every session."
+            "value": "Load counts %1$lld of %2$lld sessions in the last 7 days with effort you reported; kg counts every session."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La carga cuenta %1$lld de %2$lld sesiones de esta semana con esfuerzo registrado; los kg cuentan todas."
+            "value": "La carga cuenta %1$lld de %2$lld sesiones de los últimos 7 días con esfuerzo registrado; los kg cuentan todas."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tải chỉ tính %1$lld/%2$lld buổi tuần này có gắng sức bạn tự ghi; kg tính mọi buổi."
+            "value": "Tải chỉ tính %1$lld/%2$lld buổi trong 7 ngày qua có gắng sức bạn tự ghi; kg tính mọi buổi."
           }
         }
       }
@@ -53401,19 +53148,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "this week"
+            "value": "last 7 days"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "tuần này"
+            "value": "7 ngày qua"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "esta semana"
+            "value": "últimos 7 días"
           }
         }
       }
@@ -53608,19 +53355,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This page tells you whether you are ramping up too fast this week, compared with yourself."
+            "value": "This page tells you whether you ramped up too fast over the last 7 days, compared with yourself."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Trang này cho biết tuần này bạn có đang tăng tải quá nhanh so với chính mình không."
+            "value": "Trang này cho biết 7 ngày qua bạn có tăng tải quá nhanh so với chính mình không."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esta página te dice si esta semana estás subiendo la carga demasiado rápido, comparado contigo."
+            "value": "Esta página te dice si en los últimos 7 días subiste la carga demasiado rápido, comparado contigo."
           }
         }
       }
@@ -53700,19 +53447,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Each bar is one week’s volume; the rightmost is this week. The dashed line is your habit. The shape shows whether you built up steadily or jumped after a break."
+            "value": "Each bar is seven days of volume; the rightmost is the last 7 days. The dashed line is your habit. The shape shows whether you built up steadily or jumped after a break."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mỗi cột là tổng khối lượng một tuần, cột bên phải là tuần này. Đường nét đứt là thói quen của bạn. Nhìn hình là biết bạn tăng dần đều hay nhảy vọt sau một quãng nghỉ."
+            "value": "Mỗi cột là tổng khối lượng 7 ngày, cột bên phải là 7 ngày gần nhất. Đường nét đứt là thói quen của bạn. Nhìn hình là biết bạn tăng dần đều hay nhảy vọt sau một quãng nghỉ."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cada barra es el volumen de una semana; la de la derecha es esta. La línea discontinua es tu hábito. La forma muestra si subiste poco a poco o diste un salto tras un descanso."
+            "value": "Cada barra es el volumen de siete días; la de la derecha son los últimos 7. La línea discontinua es tu hábito. La forma muestra si subiste poco a poco o diste un salto tras un descanso."
           }
         }
       }
@@ -61583,98 +61330,6 @@
         }
       }
     },
-    "assistant.vs.above": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Above your usual"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Por encima de lo habitual"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cao hơn mức thường của bạn"
-          }
-        }
-      }
-    },
-    "assistant.vs.typical": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Typical for you"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lo habitual para ti"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Đúng mức thường của bạn"
-          }
-        }
-      }
-    },
-    "assistant.vs.below": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Below your usual"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Por debajo de lo habitual"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Thấp hơn mức thường của bạn"
-          }
-        }
-      }
-    },
-    "assistant.vs.none": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Log a few days to compare with your usual"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Registra unos días para comparar"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ghi vài ngày để so với mức thường của bạn"
-          }
-        }
-      }
-    },
     "assistant.ask": {
       "extractionState": "manual",
       "localizations": {
@@ -61694,29 +61349,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hỏi Koa về hôm nay…"
-          }
-        }
-      }
-    },
-    "assistant.alltools": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "All tools"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Todas las herramientas"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tất cả công cụ"
           }
         }
       }
@@ -61763,98 +61395,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ · 7 ngày"
-          }
-        }
-      }
-    },
-    "assistant.trend.up": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trending up"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Al alza"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Đang đi lên"
-          }
-        }
-      }
-    },
-    "assistant.trend.down": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trending down"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A la baja"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Đang đi xuống"
-          }
-        }
-      }
-    },
-    "assistant.trend.flat": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Steady"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Estable"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ổn định"
-          }
-        }
-      }
-    },
-    "assistant.trend.none": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Not enough data yet"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aún faltan datos"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chưa đủ dữ liệu"
           }
         }
       }
@@ -62319,48 +61859,25 @@
         }
       }
     },
-    "assistant.tool.training.hint": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This week vs your usual, 8-week chart"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Esta semana vs lo habitual, gráfico de 8 semanas"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tuần này so với thói quen, biểu đồ 8 tuần"
-          }
-        }
-      }
-    },
     "tc.week.line %@": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This week · %@"
+            "value": "Last 7 days · %@"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esta semana · %@"
+            "value": "Últimos 7 días · %@"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tuần này · %@"
+            "value": "7 ngày qua · %@"
           }
         }
       }

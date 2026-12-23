@@ -1232,11 +1232,6 @@ struct MascotRoomView: View {
     }
   }
 
-  /// Xong mà chưa nhận ("…") hay chưa xong ("—").
-  static func questState(done: Bool) -> String {
-    done ? String(localized: "mr.quest.collecting") : String(localized: "mr.quest.notDone")
-  }
-
   /// Cùng token với RN (`SIGNAL_META`).
   static func signalColor(_ q: MascotRules.Quest) -> Color {
     switch q {

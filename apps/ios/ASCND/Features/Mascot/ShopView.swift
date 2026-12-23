@@ -42,7 +42,6 @@ struct ShopView: View {
   @State private var store: KoaClosetStore?
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.dynamicTypeSize) private var typeSize
-  @Environment(\.colorScheme) private var scheme
 
   /// `DRESS_HOLD` = 4,2 giây.
   private static let dressHold = Duration.milliseconds(4200)

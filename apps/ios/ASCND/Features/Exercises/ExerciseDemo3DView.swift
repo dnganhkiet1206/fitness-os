@@ -841,7 +841,7 @@
     private static func makeCamera(
       position cameraPosition: SIMD3<Float>, target cameraTarget: SIMD3<Float>, fov: Float
     ) -> Entity {
-      var camera = Entity()
+      let camera = Entity()
       camera.name = cameraName
       camera.components.set(
         PerspectiveCameraComponent(near: 0.1, far: 100, fieldOfViewInDegrees: fov))

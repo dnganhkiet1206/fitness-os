@@ -166,9 +166,14 @@ enum KoaSound {
       + ["giggle", "hehe", "hm", "mmm", "nonono", "oi", "ui", "yay"].map { "koa-v-\($0)" }
   }
 
+  /// Tiếng dài nén `.m4a`, tiếng ngắn để `.wav` cho phát ngay (`tools/koa-sound/master.py`).
+  static func url(_ name: String, bundle: Bundle = .main) -> URL? {
+    bundle.url(forResource: name, withExtension: "wav") ?? bundle.url(forResource: name, withExtension: "m4a")
+  }
+
   /// Tên tiếng còn thiếu trong gói app.
   static func auditAssets(_ names: [String] = expectedAssets, bundle: Bundle = .main) -> [String] {
-    names.filter { bundle.url(forResource: $0, withExtension: "wav") == nil }
+    names.filter { url($0, bundle: bundle) == nil }
   }
 
   static func play(_ cue: Cue, gain: Float = 1) {
@@ -188,7 +193,7 @@ enum KoaSound {
   }
 
   private static func load(_ name: String) -> AVAudioPlayer? {
-    guard let url = Bundle.main.url(forResource: name, withExtension: "wav") else {
+    guard let url = url(name) else {
       report(name, "missing file")
       return nil
     }
@@ -280,7 +285,7 @@ enum KoaSound {
     if let cached = voices[name] {
       p = cached
     } else {
-      guard let url = Bundle.main.url(forResource: name, withExtension: "wav") else {
+      guard let url = url(name) else {
         report(name, "missing file")
         return
       }

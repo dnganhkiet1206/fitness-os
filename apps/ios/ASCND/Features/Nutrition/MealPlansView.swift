@@ -17,7 +17,6 @@ import SwiftUI
 /// mở thẳng kế hoạch vừa tạo; thêm món là sheet riêng từ màn chi tiết.
 struct MealPlansView: View {
   let book: MealPlansBook
-  @Environment(AppServices.self) private var services
   @State private var creating = false
   @State private var opened: MealPlanRoute?
 

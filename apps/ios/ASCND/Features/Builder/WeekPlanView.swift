@@ -575,16 +575,6 @@ struct WeekPlanView: View {
     d.calendarDate.addingTimeInterval(12 * 3600)
   }
 
-  static func state(_ s: DayStatus) -> WeekDayState {
-    switch s {
-    case .todo: .todo
-    case .done: .done
-    case .missed: .missed
-    case .rest: .rest
-    case .unplanned: .unplanned
-    }
-  }
-
   /// Nhãn trạng thái của ngày đang chọn (`stateLabel`, `:381`) — chữ của màn
   /// Plan, khác chữ ngắn của dải tuần.
   static func statusLabel(_ s: DayStatus) -> String {

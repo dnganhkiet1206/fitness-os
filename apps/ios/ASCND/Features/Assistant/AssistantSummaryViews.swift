@@ -32,32 +32,6 @@ enum AssistantText {
     }
   }
 
-  static func versus(_ v: AssistantSummary.Versus?) -> String {
-    switch v {
-    case .above: String(localized: "assistant.vs.above")
-    case .typical: String(localized: "assistant.vs.typical")
-    case .below: String(localized: "assistant.vs.below")
-    case nil: String(localized: "assistant.vs.none")
-    }
-  }
-
-  static func trend(_ d: MetricAnalysis.Direction?) -> String {
-    switch d {
-    case .up: String(localized: "assistant.trend.up")
-    case .down: String(localized: "assistant.trend.down")
-    case .flat: String(localized: "assistant.trend.flat")
-    case nil: String(localized: "assistant.trend.none")
-    }
-  }
-
-  static func kind(_ k: MetricAnalysis.Kind) -> String {
-    switch k {
-    case .readiness: String(localized: "metric.readiness")
-    case .sleep: String(localized: "metric.sleep")
-    case .kcal: String(localized: "metric.kcal")
-    case .hr: String(localized: "metric.hr")
-    }
-  }
 }
 
 /// Thẻ sẵn sàng mở sẵn (yếu tố HRV · nhịp tim nghỉ · giấc ngủ · tải tập) cho màn

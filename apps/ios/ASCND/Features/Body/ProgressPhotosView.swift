@@ -29,7 +29,6 @@ struct ProgressPhotosView: View {
   private var lengthUnit: MeasurementLog.LengthUnit {
     .init(profile: profile?.profile?.unitsHeight)
   }
-  @Environment(\.openURL) private var openURL
   @State private var comparing = false
   @State private var selected: [String] = []
   @State private var adding = false

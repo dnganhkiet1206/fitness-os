@@ -1,5 +1,5 @@
 import Foundation
-#if canImport(RealityKit)
+#if DEBUG && canImport(RealityKit)
   import CoreGraphics
   import ImageIO
   import RealityKit

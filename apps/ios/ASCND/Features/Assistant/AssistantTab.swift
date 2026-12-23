@@ -4,7 +4,7 @@ import SwiftUI
 
 /// Đích của tab Tiến bộ (trước là Trợ lý).
 enum AssistantRoute: Hashable {
-  case chat, steps, training, biometrics, sleep, goals, measure, photos, memory, trends, tools
+  case chat, steps, training, biometrics, sleep, goals, measure, photos, memory, trends
   /// "Dinh dưỡng 7 ngày" từ trang nhóm Dinh dưỡng (04/12: biểu đồ đạm chỉ còn ở màn này).
   case nutrition
   /// GĐ3: huy chương, Cộng đồng (bỏ khỏi thanh tab).
@@ -172,17 +172,6 @@ struct AssistantTab: View {
         Divider().padding(.leading, 58).opacity(0.6)
       }
       // Tổng kết tuần chuyển sang nút tròn của tab Performance (Kiệt 03/12).
-      // Kiệt 05/12: trang "Tất cả công cụ" chỉ còn hai ô, nằm riêng nên ít ai ghé — đưa thẳng
-      // từng công cụ ra danh sách này (trang cũ giữ code, không còn lối vào).
-      ForEach(availableTools) { t in
-        Button { openMore(t.route) } label: {
-          WorkoutsHomeView.toolRow(t.symbol, t.label, sub: t.hint, tint: t.tint)
-        }
-        .buttonStyle(.plain)
-        .matchedTransitionSource(id: "more.\(t.idName)", in: heroZoom)
-        .accessibilityIdentifier("progress.tool.\(t.idName)")
-        Divider().padding(.leading, 58).opacity(0.6)
-      }
       if CommunityGate.isOpen {
         Button { openMore(.community) } label: {
           WorkoutsHomeView.toolRow(
@@ -298,16 +287,6 @@ struct AssistantTab: View {
         case .community:
           CommunityScreen(pushed: true)
             .todayZoom(ifFrom: moreSource == .community ? "more.community" : nil, in: heroZoom)
-        case .tools:
-          ScrollView {
-            VStack(alignment: .leading, spacing: DS.Spacing.md) {
-              Text("assistant.alltools").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
-              tools
-            }
-            .padding(DS.Spacing.md)
-          }
-          .ascndPage()
-          .todayZoom(ifFrom: moreSource == .tools ? "more.tools" : nil, in: heroZoom)
         }
       }
     }
@@ -613,99 +592,6 @@ struct AssistantTab: View {
 
   private func sectionTitle(_ key: String.LocalizationValue) -> some View {
     SectionHeading(String(localized: key)).padding(.top, DS.Spacing.sm)
-  }
-
-  // MARK: - Công cụ
-
-  private struct Tool: Identifiable {
-    let route: AssistantRoute
-    /// `progress.tool.<idName>` — ảnh và kiểm "Tất cả công cụ".
-    let idName: String
-    let symbol: String
-    let tint: Color
-    let label: String
-    let hint: String
-    var id: AssistantRoute { route }
-  }
-
-  /// Đã có trên trang Tiến bộ: Vận động và Giấc ngủ là hàng Kết quả (màn đầy đủ mở từ
-  /// chi tiết nhóm). Lưới phụ chỉ còn chỗ chưa hiện. Tổng kết tuần ở tab Performance (Kiệt 03/12).
-  /// Tải tập luyện và Sinh trắc học đã sang "Thêm về hôm nay" ở Hôm nay (Kiệt 11/12) — route và màn giữ nguyên.
-  private static let shownOnFeed: Set<AssistantRoute> = [.steps, .sleep, .training, .biometrics]
-
-  /// Công cụ của Trợ lý. Số đo / Ảnh tiến trình / Hiệu chỉnh mục tiêu đã có ở
-  /// Tập luyện → Cơ thể — bỏ khỏi đây (15/10, audit toàn app: phần cơ thể bị chia
-  /// đôi); màn và route vẫn giữ.
-  private var availableTools: [Tool] {
-    var out: [Tool] = []
-    // Tổng kết tuần và trí nhớ coach cần edge function AI — ẩn khi chưa deploy.
-    if steps != nil {
-      out.append(
-        Tool(
-          route: .steps, idName: "steps", symbol: "figure.walk", tint: DS.Color.metricBlue.swiftUI,
-          label: String(localized: "assistant.tool.steps"), hint: String(localized: "assistant.tool.steps.hint")))
-    }
-    if training != nil {
-      out.append(
-        Tool(
-          route: .training, idName: "training", symbol: "dumbbell.fill", tint: DS.Color.metricRose.swiftUI,
-          label: String(localized: "assistant.tool.training"), hint: String(localized: "assistant.tool.training.hint")))
-    }
-    if biometrics != nil {
-      out.append(
-        Tool(
-          route: .biometrics, idName: "biometrics", symbol: "heart.fill", tint: DS.Color.readinessRed.swiftUI,
-          label: String(localized: "assistant.tool.bio"), hint: String(localized: "assistant.tool.bio.hint")))
-    }
-    if sleep != nil {
-      out.append(
-        Tool(
-          route: .sleep, idName: "sleep", symbol: "moon.fill", tint: DS.Color.metricPurple.swiftUI,
-          label: String(localized: "assistant.tool.sleep"), hint: String(localized: "assistant.tool.sleep.hint")))
-    }
-    // D6 (04/12): "Koa nhớ gì" chuyển sang Cài đặt › Dữ liệu AI (xem / xoá / tải) — không còn ô ở đây.
-    return out.filter { !Self.shownOnFeed.contains($0.route) }
-  }
-
-
-  @ViewBuilder private var tools: some View {
-    let list = availableTools
-    if !list.isEmpty {
-      VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-        LazyVGrid(
-          columns: [GridItem(.flexible(), spacing: DS.Spacing.sm), GridItem(.flexible())], spacing: DS.Spacing.sm
-        ) {
-          ForEach(list) { t in
-            NavigationLink(value: t.route) {
-              VStack(alignment: .leading, spacing: DS.Spacing.xs) {
-                Image(systemName: t.symbol)
-                  .font(.system(size: 18, weight: .semibold))
-                  .foregroundStyle(t.tint)
-                  .frame(width: 26, height: 26, alignment: .leading)
-                  .accessibilityHidden(true)
-                Text(verbatim: t.label)
-                  .font(DS.TextStyle.headline)
-                  .foregroundStyle(DS.Color.foreground.swiftUI)
-                  .lineLimit(1)
-                  .minimumScaleFactor(0.8)
-                Text(verbatim: t.hint)
-                  .font(DS.TextStyle.caption)
-                  .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-                  .lineLimit(2, reservesSpace: true)
-              }
-              .padding(DS.Spacing.md)
-              // Mọi ô cùng cao (15/10, audit: tên dài xuống dòng làm lưới lệch).
-              .frame(maxWidth: .infinity, minHeight: 124, alignment: .topLeading)
-              .todayCard()
-              .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("progress.tool.\(t.idName)")
-          }
-        }
-      }
-    }
   }
 }
 

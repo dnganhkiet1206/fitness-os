@@ -813,18 +813,6 @@ struct LogMealView: View {
 
   // MARK: - Ăn lại bữa này
 
-  /// "hôm nay" / "hôm qua" / "3 ngày trước".
-  static func whenLabel(_ days: Int) -> String {
-    if days <= 0 { return String(localized: "logMeal.repeat.today") }
-    if days == 1 { return String(localized: "logMeal.repeat.yesterday") }
-    return String(localized: "logMeal.repeat.daysAgo \(days)")
-  }
-
-  /// "1 món" / "3 món" — catalog không dùng plural, số 1 là khoá riêng.
-  static func foodsCount(_ n: Int) -> String {
-    n == 1 ? String(localized: "logMeal.repeat.oneFood") : String(localized: "logMeal.repeat.foods \(n)")
-  }
-
   // MARK: - Vuốt thẻ (Kiệt 14/12)
 
   private var hiddenKey: String { "logMeal.quickHidden.\(userId)" }

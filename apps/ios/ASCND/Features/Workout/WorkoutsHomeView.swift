@@ -506,15 +506,6 @@ struct WorkoutsHomeView: View {
     d.calendarDate.formatted(Date.FormatStyle().weekday(.wide).day().month(.wide).locale(.app))
   }
 
-  static func statusText(_ s: DayStatus) -> String {
-    switch s {
-    case .todo: String(localized: "today.status.todo")
-    case .done: String(localized: "today.status.done")
-    case .missed: String(localized: "today.status.missed")
-    case .rest: String(localized: "today.status.rest")
-    case .unplanned: String(localized: "today.status.unplanned")
-    }
-  }
 }
 
 /// Vào thư viện theo NHÓM CƠ. Kiệt 11/12 ("làm cả 3 ý"):
