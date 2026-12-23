@@ -563,6 +563,15 @@ private struct AddProgressPhotoSheet: View {
   }
 
   @ViewBuilder private func reviewRows(_ review: Review) -> some View {
+    // Trên ảnh, không ở dưới: máy nhỏ thì nút "Lưu" che mất và người dùng lưu mà không thấy (23/12).
+    if let refused {
+      Label {
+        Text("photos.reject.keep \(BodyPhotoRules.reason(refused))").fixedSize(horizontal: false, vertical: true)
+      } icon: {
+        Image(systemName: "info.circle").foregroundStyle(DS.Color.mutedForeground.swiftUI)
+      }
+      .font(DS.TextStyle.footnote)
+    }
     Section {
       Image(uiImage: review.image)
         .resizable()
@@ -575,14 +584,6 @@ private struct AddProgressPhotoSheet: View {
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     } footer: {
       Text(LocalizedStringKey(review.dated ? "photos.date.fromPhoto" : "photos.date.unknown")).foregroundStyle(DS.Color.mutedForeground.swiftUI)
-    }
-    if let refused {
-      Label {
-        Text("photos.reject.keep \(BodyPhotoRules.reason(refused))").fixedSize(horizontal: false, vertical: true)
-      } icon: {
-        Image(systemName: "info.circle").foregroundStyle(DS.Color.mutedForeground.swiftUI)
-      }
-      .font(DS.TextStyle.footnote)
     }
   }
 

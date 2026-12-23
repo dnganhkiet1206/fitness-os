@@ -12,7 +12,8 @@ enum BodyPhotoScreener {
   static func rejection(_ image: UIImage) async -> BodyCheck.Rejection? {
     #if targetEnvironment(simulator)
     // Máy ảo không có mô hình thật: mọi ảnh đều ra cùng một bộ điểm ("bầu trời đêm"), nên bỏ qua lớp này.
-    return nil
+    // `-uiTestScreenReject notReal`: xem lời báo của lớp này trên máy ảo.
+    return UserDefaults.standard.string(forKey: "uiTestScreenReject").flatMap(BodyCheck.Rejection.init(rawValue:))
     #else
     guard let cg = image.cgImage else { return nil }
     let up = CGImagePropertyOrientation(image.imageOrientation)
