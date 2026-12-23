@@ -40,6 +40,9 @@ struct WorkoutsHomeView: View {
   @Environment(PerformanceNav.self) private var performanceNav: PerformanceNav?
   @State private var showsManualLog = false
   @State private var showsPicker = false
+  /// Màn thấp (iPhone SE): thẻ hôm nay liệt kê 2 bài thay vì 4, để nút bắt đầu không nằm dưới thanh tab (23/12).
+  @State private var shortPage = false
+  private var rowLimit: Int { shortPage ? 2 : 4 }
 
   static let accent = MascotRoomView.signalColor(.workout)
 
@@ -71,6 +74,7 @@ struct WorkoutsHomeView: View {
       .padding(.bottom, DS.Spacing.lg)
     }
     .mainPage()
+    .onGeometryChange(for: Bool.self) { $0.size.height + $0.safeAreaInsets.top + $0.safeAreaInsets.bottom < 700 } action: { shortPage = $0 }
     // Độ cuộn mà hàng nút bắt đầu ghim: lề trên + tiêu đề + khoảng cách.
     .performanceScrollSync(pin: titleHeight > 0 ? DS.Spacing.md * 2 + titleHeight : 0)
     .refreshable { await flow.refresh() }
@@ -300,7 +304,7 @@ struct WorkoutsHomeView: View {
       }
       if !lines.isEmpty {
         VStack(spacing: 0) {
-          ForEach(Array(lines.prefix(4).enumerated()), id: \.element.id) { i, l in
+          ForEach(Array(lines.prefix(rowLimit).enumerated()), id: \.element.id) { i, l in
             if i > 0 { Divider().opacity(0.6) }
             HStack {
               Text(verbatim: l.name).font(DS.TextStyle.body).lineLimit(1)
@@ -312,12 +316,12 @@ struct WorkoutsHomeView: View {
             .frame(minHeight: 36)
             .accessibilityElement(children: .combine)
           }
-          if lines.count > 4 {
-            Text(String(localized: "wh.more \(lines.count - 4)"))
+          if lines.count > rowLimit {
+            Text(String(localized: "wh.more \(lines.count - rowLimit)"))
               .font(DS.TextStyle.caption)
               .foregroundStyle(DS.Color.mutedForeground.swiftUI)
               .frame(maxWidth: .infinity, alignment: .leading)
-              .padding(.top, 4)
+              .padding(.vertical, 4)
           }
         }
       }

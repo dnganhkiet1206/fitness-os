@@ -379,7 +379,7 @@ struct PerformanceSwitcher: View {
         liquidSegment(order[1], nav, slot: 1)
         if page == .wide { Spacer(minLength: 0) }
         weeklyButton(nav, liquid: true)
-          .padding(.leading, DS.Spacing.md)
+          .padding(.leading, DS.Spacing.sm)  // cùng khe với hai nút trước, nhường chỗ cho chữ
       }
       .frame(height: height)
     }
@@ -429,8 +429,9 @@ struct PerformanceSwitcher: View {
           .id(p)
           .transition(reduceMotion ? .opacity : .push(from: leading ? .trailing : .leading))
       }
-      // 3 pt: iPhone 375 pt đủ chỗ cho "Dinh dưỡng" (6 pt thì thành "Dinh dưỡ…", 22/12).
-      .padding(.horizontal, 3)
+      // Bên trái ôm sát huy hiệu tròn, bên phải chừa 8 pt cho chữ: "Dinh dưỡng" chạm mép viên trên iPhone 375 pt (23/12).
+      .padding(.leading, 3)
+      .padding(.trailing, DS.Spacing.sm)
       .frame(maxWidth: segmentWidth, minHeight: height)
       .clipShape(Capsule())
       .contentShape(Capsule())
