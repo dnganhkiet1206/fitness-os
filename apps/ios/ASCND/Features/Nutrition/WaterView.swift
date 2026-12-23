@@ -674,24 +674,18 @@ struct WaterManualSheet: View {
         }
       }
 
-      HStack {
-        stepButton("minus", delta: -step)
-        Spacer()
-        Text(String(localized: "water.custom.step \(Int(step)) \(Water.unitLabel(unit))"))
+      // Vượt mức một lần uống: câu cảnh báo thay chỗ câu gợi ý ở giữa, tấm không nhảy cao và không phải chừa chỗ trống.
+      HStack(spacing: DS.Spacing.sm) {
+        amountButton(.minus, delta: -step)
+        Text(check.tooMuch
+          ? String(localized: "water.tooMuch \(Water.limitLabel(unit, locale: .app))")
+          : String(localized: "water.custom.step \(Int(step)) \(Water.unitLabel(unit))"))
           .font(DS.TextStyle.footnote)
-          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-        Spacer()
-        stepButton("plus", delta: step)
+          .foregroundStyle(check.tooMuch ? DS.Color.destructive.swiftUI : DS.Color.mutedForeground.swiftUI)
+          .multilineTextAlignment(.center)
+          .frame(maxWidth: .infinity)
+        amountButton(.plus, delta: step)
       }
-
-      // Chỗ của câu cảnh báo giữ sẵn dù có hiện hay không — tấm không nhảy cao
-      // lên lúc số vượt rào.
-      Text(String(localized: "water.tooMuch \(Water.limitLabel(unit, locale: .app))"))
-        .font(DS.TextStyle.footnote)
-        .foregroundStyle(DS.Color.destructive.swiftUI)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .opacity(check.tooMuch ? 1 : 0)
-        .accessibilityHidden(!check.tooMuch)
 
       Button {
         if check.valid, let amount = check.amount { onSave(amount) }
@@ -709,19 +703,11 @@ struct WaterManualSheet: View {
     .onAppear { focused = true }
   }
 
-  private func stepButton(_ icon: String, delta: Double) -> some View {
-    Button {
+  private func amountButton(_ kind: StepButton.Kind, delta: Double) -> some View {
+    StepButton(kind: kind, label: kind == .plus ? "+\(Int(delta))" : "\(Int(delta))", tint: WaterView.ink) {
       let now = Water.check(text, unit).amount ?? 0
       let next = max(0, min(Water.maxOneGo(unit), now + delta))
       text = next == 0 ? "" : (next.rounded() == next ? String(Int(next)) : String(next))
-    } label: {
-      Image(systemName: icon)
-        .font(.body.weight(.semibold))
-        .foregroundStyle(WaterView.ink)
-        .frame(width: 52, height: 44)
-        .background(WaterView.blue.opacity(0.14), in: Capsule())
     }
-    .buttonStyle(.plain)
-    .accessibilityLabel(Text(verbatim: icon == "plus" ? "+\(Int(delta))" : "\(Int(delta))"))
   }
 }

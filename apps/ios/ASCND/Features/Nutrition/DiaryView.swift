@@ -871,11 +871,11 @@ private struct ServingsSheet: View {
         .font(DS.TextStyle.caption)
         .foregroundStyle(DS.Color.mutedForeground.swiftUI)
       HStack(spacing: DS.Spacing.lg) {
-        stepButton("minus", label: String(localized: "diary.servings.less"), by: -1)
+        servingsButton(.minus, String(localized: "diary.servings.less"), by: -1)
         Text(verbatim: MealDiary.servingsText(servings))
           .font(DS.TextStyle.title.monospacedDigit())
           .frame(minWidth: 64)
-        stepButton("plus", label: String(localized: "diary.servings.more"), by: 1)
+        servingsButton(.plus, String(localized: "diary.servings.more"), by: 1)
       }
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(Text(String(localized: "diary.servings")))
@@ -899,20 +899,10 @@ private struct ServingsSheet: View {
     .mediumSheet()
   }
 
-  private func stepButton(_ icon: String, label: String, by dir: Int) -> some View {
+  private func servingsButton(_ kind: StepButton.Kind, _ label: String, by dir: Int) -> some View {
     let next = MealDiary.step(servings, by: dir)
-    return Button {
-      servings = next
-    } label: {
-      Image(systemName: icon)
-        .font(.body.weight(.semibold))
-        .frame(width: 44, height: 44)
-        .background(SheetSurface.inset, in: Circle())
-    }
-    .buttonStyle(.plain)
-    .disabled(next == servings)
-    .accessibilityLabel(Text(verbatim: label))
-    .dsHaptic(.selection, trigger: servings)
+    return StepButton(kind: kind, label: label, disabled: next == servings) { servings = next }
+      .dsHaptic(.selection, trigger: servings)
   }
 }
 

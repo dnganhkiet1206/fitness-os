@@ -1440,7 +1440,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chưa xác nhận được tài khoản đã xoá hay chưa. Kiểm tra mạng rồi bấm Xoá tài khoản lần nữa để hoàn tất — bấm lại không sao."
+            "value": "Chưa rõ tài khoản đã xoá xong hay chưa. Kiểm tra mạng rồi bấm Xoá tài khoản lần nữa, bấm lại không sao."
           }
         },
         "es": {
@@ -7369,19 +7369,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Couldn't save to this device yet — your sets are visible but not durable. They'll save when the device write succeeds."
+            "value": "Not saved to your phone yet. Your sets are still on screen and the app will keep trying."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chưa lưu được xuống máy — các set vẫn hiện nhưng chưa bền. Sẽ lưu khi lần ghi máy thành công."
+            "value": "Chưa lưu được xuống máy. Các set vẫn còn trên màn hình và app sẽ tự thử lưu lại."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aún no se pudo guardar en el dispositivo — las series se ven pero no son duraderas. Se guardarán cuando la escritura tenga éxito."
+            "value": "Aún no se guardó en el teléfono. Tus series siguen en pantalla y la app lo volverá a intentar."
           }
         }
       }
@@ -13051,19 +13051,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your worst session sat %lld%% under your best — something outside the programme is moving these"
+            "value": "Your weakest session is %lld%% below your best. Sleep, food or fatigue may be playing a part."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Buổi kém nhất thấp hơn buổi tốt nhất %lld%% — có thứ ngoài giáo án đang chi phối những con số này"
+            "value": "Buổi kém nhất thấp hơn buổi tốt nhất %lld%%. Giấc ngủ, ăn uống hay mệt mỏi có thể đang ảnh hưởng."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tu peor sesión quedó un %lld %% por debajo de la mejor — algo fuera del programa está moviendo estas cifras"
+            "value": "Tu peor sesión está un %lld%% por debajo de la mejor. El sueño, la comida o el cansancio pueden influir."
           }
         }
       }
@@ -13074,19 +13074,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Out of step with how often you usually train this — the reading below is about a block you've left"
+            "value": "You haven’t done this exercise in a while, so the numbers below are from an earlier phase."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lệch so với nhịp bạn thường tập bài này — các số dưới đây nói về một khối tập bạn đã rời khỏi"
+            "value": "Lâu rồi bạn chưa tập bài này, nên các số dưới đây là của giai đoạn trước."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Desfasado respecto a tu frecuencia habitual — la lectura siguiente es de un bloque que dejaste"
+            "value": "Hace tiempo que no haces este ejercicio, así que estos números son de una etapa anterior."
           }
         }
       }
@@ -17194,19 +17194,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Needs workouts with RPE over more than a week"
+            "value": "Needs workouts with an effort rating, over more than a week"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cần buổi tập có RPE, trải hơn một tuần"
+            "value": "Cần buổi có chấm gắng sức, trải hơn một tuần"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Necesita entrenos con RPE durante más de una semana"
+            "value": "Necesita entrenos con esfuerzo anotado durante más de una semana"
           }
         }
       }
@@ -17499,7 +17499,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Không tìm thấy dữ liệu sức khoẻ — mở ứng dụng Sức khoẻ để kiểm tra đã có dữ liệu."
+            "value": "Không thấy dữ liệu nào. Mở app Sức khoẻ để xem đã có số liệu chưa."
           }
         },
         "es": {
@@ -17815,19 +17815,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Resting HR and HRV are scored against your own baseline, so it takes at least 7 days with a reading within 28 days before they appear on the readiness card. Entering them by hand counts exactly like Apple Health — no watch needed."
+            "value": "Once you have 7 days of readings within 28 days, both count toward your readiness score. Entering them by hand works the same as Apple Health."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nhịp tim nghỉ và HRV được chấm so với nền của chính bạn, nên cần ít nhất 7 ngày có đo trong 28 ngày mới hiện lên thẻ điểm sẵn sàng. Nhập tay tính y như Apple Health — không cần đồng hồ."
+            "value": "Có đủ 7 ngày đo trong 28 ngày thì hai số này được tính vào điểm sẵn sàng. Nhập tay hay lấy từ Apple Health đều như nhau."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La FC en reposo y la HRV se puntúan contra tu propia base, así que se necesitan al menos 7 días con lectura en 28 días antes de que aparezcan en la tarjeta de preparación. Ingresarlas a mano cuenta igual que Apple Health — no necesitas reloj."
+            "value": "Con 7 días de lecturas en 28 días, ambas cuentan para tu puntuación. Anotarlas a mano vale lo mismo que Apple Health."
           }
         }
       }
@@ -22428,29 +22428,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pasos"
-          }
-        }
-      }
-    },
-    "steps.goal %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Goal %@"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mục tiêu %@"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Objetivo: %@"
           }
         }
       }
@@ -34473,7 +34450,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ẩn %lld bài — cần %@ mà bạn không có. Chạm chip Thiết bị để xem tất cả."
+            "value": "Ẩn %lld bài vì cần %@ mà bạn không có. Chạm Thiết bị để xem tất cả."
           }
         },
         "es": {
@@ -34496,7 +34473,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ẩn %lld bài tới %3$@ — cần %2$@ mà hiện bạn không có. Chạm chip Thiết bị để xem tất cả."
+            "value": "Ẩn %1$lld bài tới %3$@ vì cần %2$@ mà hiện bạn không có. Chạm Thiết bị để xem tất cả."
           }
         },
         "es": {
@@ -34536,19 +34513,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Star = prefer. Preference only ranks exercises higher — it never hides others and never brings back exercises that need equipment you don't have."
+            "value": "Star the equipment you like. Exercises that use it come first; the others stay in the list."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sao = thích dùng. Thích chỉ đẩy bài lên trước — không ẩn bài khác và không đưa lại bài cần thiết bị bạn không có."
+            "value": "Gắn sao cho thiết bị bạn thích. Bài dùng thiết bị ấy được đưa lên trước, các bài khác vẫn còn nguyên."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Estrella = preferido. La preferencia solo sube ejercicios en la lista: nunca oculta otros ni recupera ejercicios que necesitan equipo que no tienes."
+            "value": "Marca con estrella el equipo que te gusta. Sus ejercicios salen primero; los demás siguen en la lista."
           }
         }
       }
@@ -34858,19 +34835,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Away from home? Use a temporary set — it expires on its own and your usual equipment comes back untouched."
+            "value": "Away from home? Set temporary equipment. When it ends, the app goes back to your usual set."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Xa nhà? Dùng tập thiết bị tạm thời — hết hạn tự quay về thiết bị thường ngày, không phải nhớ tắt."
+            "value": "Đang xa nhà? Đặt thiết bị tạm thời. Hết hạn thì app tự quay về thiết bị thường ngày."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿Fuera de casa? Usa un equipo temporal: caduca solo y tu equipo habitual vuelve intacto."
+            "value": "¿Fuera de casa? Pon un equipo temporal. Al terminar, la app vuelve al habitual."
           }
         }
       }
@@ -40918,7 +40895,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nhiều hơn %@ trong một lần — kiểm tra lại số nhé"
+            "value": "Hơn %@ một lần uống. Bạn xem lại số nhé."
           }
         },
         "es": {
@@ -51814,19 +51791,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A long gap costs you your base. Come back gradually — do not try to make up the missed weeks."
+            "value": "You’ve been away a while. Ease back in; don’t try to make up the missed weeks."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nghỉ lâu làm mất nền thể lực. Quay lại từ từ — đừng tập bù cho những tuần đã nghỉ."
+            "value": "Bạn nghỉ hơi lâu. Quay lại từ từ, đừng tập bù cho những tuần đã nghỉ."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un parón largo te hace perder la base. Vuelve poco a poco: no intentes recuperar las semanas perdidas."
+            "value": "Llevas un tiempo parado. Vuelve poco a poco y no intentes recuperar las semanas perdidas."
           }
         }
       }
@@ -52205,19 +52182,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No RPE"
+            "value": "No effort rated"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sin RPE"
+            "value": "Sin esfuerzo anotado"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Thiếu RPE"
+            "value": "Chưa chấm gắng sức"
           }
         }
       }
@@ -53401,19 +53378,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "~ Numbers with a tilde are estimated from workouts you logged — from the workout’s timed length (rests included) when the app tracked it, otherwise from your sets. Not measured by a device."
+            "value": "Numbers with ~ are estimated from the workouts you logged, not measured by a device."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "~ Số có dấu ngã là ước tính từ buổi tập bạn đã ghi — theo thời gian buổi tập (gồm cả lúc nghỉ) khi app đo được, không thì theo số set. Không phải số đo từ thiết bị."
+            "value": "Số có dấu ~ là ước tính từ buổi tập bạn đã ghi, không phải số đo từ thiết bị."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "~ Los números con tilde se estiman a partir de los entrenamientos que registraste: con la duración medida del entreno (descansos incluidos) cuando la app la registró; si no, con tus series. No los mide un dispositivo."
+            "value": "Los números con ~ se estiman a partir de los entrenos que anotaste, no los mide un dispositivo."
           }
         }
       }
@@ -61187,7 +61164,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "ASCND đọc những thứ này để ngày của bạn tự đầy — không phải gõ."
+            "value": "Nối Apple Health thì ngày của bạn tự điền, đỡ phải gõ."
           }
         }
       }
@@ -69622,7 +69599,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đang tăng khoảng %@ mỗi tuần — nhanh hơn ~1%% cân nặng. Tăng chậm hơn thường giữ được nhiều cơ hơn. Hướng dẫn chung, không phải lời khuyên y tế."
+            "value": "Đang tăng khoảng %@ mỗi tuần, hơn 1%% cân nặng. Tăng chậm lại thường được nhiều cơ và ít mỡ hơn. Đây là hướng dẫn chung, không phải lời khuyên y tế."
           }
         },
         "es": {
@@ -69645,7 +69622,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đang giảm khoảng %@ mỗi tuần — nhanh hơn ~1%% cân nặng. Giảm chậm hơn thường giữ được cơ và sức. Hướng dẫn chung, không phải lời khuyên y tế."
+            "value": "Đang giảm khoảng %@ mỗi tuần, hơn 1%% cân nặng. Giảm chậm lại thường giữ được cơ và sức. Đây là hướng dẫn chung, không phải lời khuyên y tế."
           }
         },
         "es": {
@@ -93169,19 +93146,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Closest match, not identical — load comes from this exercise's own history"
+            "value": "The closest match. The weight comes from your own history with it."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gần nhất, không giống hệt — tạ lấy từ lịch sử của chính bài này"
+            "value": "Gần giống nhất. Mức tạ lấy từ lịch sử của chính bài này."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La opción más parecida, no idéntica: la carga viene del historial de este ejercicio"
+            "value": "Lo más parecido. El peso sale de tu propio historial con este ejercicio."
           }
         }
       }
@@ -99379,19 +99356,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "RPE you rated, spanning more than a week"
+            "value": "You rate it when you finish, over more than a week"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bạn tự chấm RPE, trải dài hơn một tuần"
+            "value": "Bạn tự chấm khi xong buổi, trải hơn một tuần"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "RPE que tú anotaste, durante más de una semana"
+            "value": "Lo anotas al terminar, durante más de una semana"
           }
         }
       }
@@ -100266,6 +100243,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hoy sin dolor muscular"
+          }
+        }
+      }
+    },
+    "steps.goal.daily": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daily goal"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mục tiêu mỗi ngày"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Objetivo diario"
           }
         }
       }

@@ -673,7 +673,7 @@ struct TodayExtras<Plan: View>: View {
     guard card.weekSessions > 0 else { return (String(localized: "metric.note.noData"), nil) }
     if card.judged { return (TrainingCardView.zoneShort(card.zone), ReadinessCardView.toneColor(card.zone.tone)) }
     if card.monthSessions > 0, card.monthRated == 0 {
-      return (String(localized: "tc.short.needEffort"), ReadinessCardView.toneColor(.yellow))
+      return (String(localized: "tc.short.needEffort"), nil)
     }
     return (card.weekSessions == 1 ? String(localized: "tc.sessions.one") : String(localized: "tc.sessions \(card.weekSessions)"), nil)
   }

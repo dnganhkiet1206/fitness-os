@@ -130,24 +130,32 @@ struct TodaySorenessChip: View {
   /// Hai dòng: câu hỏi (kèm "Đang ốm") và bốn mức. Bản cũ cao gần gấp đôi và không có lối trả lời cho người không đau.
   private var question: some View {
     VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-      AdaptiveRow {
-        Text(String(localized: "today.sore.title"))
-          .font(DS.TextStyle.footnote.weight(.semibold))
-          .foregroundStyle(DS.Color.foreground.swiftUI)
-          .frame(maxWidth: .infinity, alignment: .leading)
-        Button(String(localized: "today.sore.ill")) { tap(.ill(!ill)) }
-          .font(DS.TextStyle.footnote.weight(.semibold))
-          .buttonStyle(TapTargetStyle())
-          .foregroundStyle(ill ? DS.Color.metricRose.swiftUI : DS.Color.mutedForeground.swiftUI)
-          .accessibilityAddTraits(ill ? .isSelected : [])
-          .disabled(busy)
-      }
       if typeSize.isAccessibilitySize {
-        FlowRows(spacing: DS.Spacing.sm) { levels(fills: false) }
+        prompt
+        FlowRows(spacing: DS.Spacing.sm, centered: false) { levels(fills: false) }
+        illButton
       } else {
+        HStack(spacing: DS.Spacing.sm) { prompt; illButton }
         HStack(spacing: DS.Spacing.sm) { levels(fills: true) }
       }
     }
+  }
+
+  private var prompt: some View {
+    Text(String(localized: "today.sore.title"))
+      .font(DS.TextStyle.footnote.weight(.semibold))
+      .foregroundStyle(DS.Color.foreground.swiftUI)
+      .fixedSize(horizontal: false, vertical: true)
+      .frame(maxWidth: .infinity, alignment: .leading)
+  }
+
+  private var illButton: some View {
+    Button(String(localized: "today.sore.ill")) { tap(.ill(!ill)) }
+      .font(DS.TextStyle.footnote.weight(.semibold))
+      .buttonStyle(TapTargetStyle())
+      .foregroundStyle(ill ? DS.Color.metricRose.swiftUI : DS.Color.mutedForeground.swiftUI)
+      .accessibilityAddTraits(ill ? .isSelected : [])
+      .disabled(busy)
   }
 
   private func levels(fills: Bool) -> some View {

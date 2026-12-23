@@ -463,7 +463,8 @@ struct ProgressGroupView: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: DS.Spacing.md) {
-        ProgressStatusHeader(result: result)
+        // Cơ thể: thẻ cân nặng ngay dưới đã nói cùng hai con số ấy.
+        ProgressStatusHeader(result: result, numbers: result.group != .body)
         content
         Text("ps.about.short")
           .font(DS.TextStyle.caption)

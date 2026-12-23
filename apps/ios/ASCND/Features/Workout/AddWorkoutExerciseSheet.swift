@@ -326,13 +326,13 @@ struct AddWorkoutExerciseSheet: View {
 
         field(String(localized: "ws.add.sets")) {
           HStack(spacing: DS.Spacing.md) {
-            stepButton("minus", disabled: sets <= 1) { sets -= 1 }
+            setsButton(.minus, disabled: sets <= 1, by: -1)
             Text(verbatim: "\(sets)")
               .font(.system(size: 34, weight: .bold, design: .rounded).monospacedDigit())
               .frame(minWidth: 56)
               .contentTransition(.numericText())
               .accessibilityLabel(Text(verbatim: CountText.sets(sets)))
-            stepButton("plus", disabled: sets >= room) { sets += 1 }
+            setsButton(.plus, disabled: sets >= room, by: 1)
           }
           .frame(maxWidth: .infinity)
         }
@@ -396,20 +396,10 @@ struct AddWorkoutExerciseSheet: View {
     }
   }
 
-  private func stepButton(_ symbol: String, disabled: Bool, action: @escaping () -> Void) -> some View {
-    Button {
-      withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { action() }
-    } label: {
-      Image(systemName: symbol)
-        .font(.title3.weight(.semibold))
-        .frame(width: 52, height: 52)
-        .background(DS.Color.secondary.swiftUI, in: Circle())
-        .foregroundStyle(DS.Color.foreground.swiftUI)
+  private func setsButton(_ kind: StepButton.Kind, disabled: Bool, by delta: Int) -> some View {
+    StepButton(kind: kind, label: String(localized: kind == .plus ? "ws.add.sets.more" : "ws.add.sets.fewer"), disabled: disabled) {
+      withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { sets += delta }
     }
-    .buttonStyle(.plain)
-    .disabled(disabled)
-    .opacity(disabled ? 0.4 : 1)
-    .accessibilityLabel(Text(symbol == "plus" ? "ws.add.sets.more" : "ws.add.sets.fewer"))
   }
 
   private func chip(_ label: String, selected: Bool, action: @escaping () -> Void) -> some View {
