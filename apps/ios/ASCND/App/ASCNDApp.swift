@@ -125,6 +125,8 @@ struct ASCNDApp: App {
         .onChange(of: lock.covered) { _, _ in showLock() }
         .onChange(of: lock.enabled) { _, _ in showLock() }
         .environment(links)
+        // Đọc sẵn tranh Koa ở luồng nền (23/12): lần đầu vào phòng Koa không phải chờ giải mã trên luồng giao diện.
+        .task(priority: .utility) { await Task.detached(priority: .utility) { KoaArt.prepare() }.value } // load-task: không đọc mạng
         // Phiên trước, Island sau (#252): mở app khi phiên đã mất lúc app
         // không chạy thì quãng nghỉ đã lưu là của người trước — không phát lại.
         .task {

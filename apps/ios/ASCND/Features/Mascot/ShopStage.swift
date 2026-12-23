@@ -236,7 +236,7 @@ struct KoaRoomPhotoCard: View {
   let photo: KoaRoomPhoto
 
   var body: some View {
-    let rect = CGRect(x: 0, y: -26, width: 390, height: 487.5)
+    let rect = CGRect(x: 0, y: 10, width: 390, height: 487.5)
     let k = 360 / rect.width
     ZStack(alignment: .topLeading) {
       RoomPicture(

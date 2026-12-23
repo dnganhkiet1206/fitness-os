@@ -110,7 +110,7 @@ struct ShopView: View {
   }
 
   /// Phần màn của sân khấu. Đồ phòng mỗi chỗ chỉ ba, bốn món nên căn phòng được cao hơn, không để trống nửa dưới.
-  private var stageShare: CGFloat { typeSize.isAccessibilitySize ? 0.34 : tab == .room ? 0.58 : 0.45 }
+  private var stageShare: CGFloat { tab == .room && !typeSize.isAccessibilitySize ? 0.58 : 0.45 }
 
   /// Mở thẳng một món: đúng tab, đúng ô, Koa thử sẵn.
   private func open(_ key: String?) {
@@ -398,6 +398,8 @@ struct ShopView: View {
     }
     .padding(8)
     .modifier(KoaRoomGlass(radius: 30))
+    // thanh một dòng: chữ lớn hơn nữa thì cụt; tấm xác nhận ghi lại đủ
+    .dynamicTypeSize(...DynamicTypeSize.xxLarge)
   }
 
   // MARK: - Kệ
@@ -470,7 +472,7 @@ struct ShopView: View {
           filterMenu
         }
         // nút lọc cao 44 để dễ bấm; kéo hàng lên cho gần hàng ô
-        .padding(.top, -10)
+        .padding(.top, typeSize.isAccessibilitySize ? 0 : -10)
         if shown.isEmpty {
           Text(filter == .mine ? "shop.empty.closet" : "shop.empty.category")
             .font(DS.TextStyle.footnote)
@@ -704,6 +706,7 @@ struct ShopView: View {
           .font(DS.TextStyle.footnote.weight(.semibold))
           .foregroundStyle(DS.Color.foreground.swiftUI)
           .lineLimit(2)
+          .minimumScaleFactor(0.8)
           .multilineTextAlignment(.leading)
         status()
           .font(DS.TextStyle.caption)

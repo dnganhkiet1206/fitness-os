@@ -14,6 +14,7 @@ struct KoaRoomDock<Shortcuts: View>: View {
   let next: (title: String, coins: Int)?
   let open: () -> Void
   @ViewBuilder let shortcuts: Shortcuts
+  @Environment(\.dynamicTypeSize) private var typeSize
 
   var body: some View {
     VStack(spacing: 0) {
@@ -30,10 +31,13 @@ struct KoaRoomDock<Shortcuts: View>: View {
             Text(String(localized: "mr.panel.open \(done) \(total)"))
               .font(DS.TextStyle.headline)
               .foregroundStyle(DS.Color.foreground.swiftUI)
-            detail
-              .font(DS.TextStyle.footnote)
-              .foregroundStyle(DS.Color.foreground.swiftUI.opacity(0.72))
-              .lineLimit(1)
+            // cỡ chữ trợ năng: gợi ý một dòng bị cụt và thanh che mất chân Koa; tấm nhiệm vụ có đủ
+            if !typeSize.isAccessibilitySize {
+              detail
+                .font(DS.TextStyle.footnote)
+                .foregroundStyle(DS.Color.foreground.swiftUI.opacity(0.72))
+                .lineLimit(1)
+            }
           }
           Spacer(minLength: 0)
           Image(systemName: "chevron.up")
@@ -58,9 +62,16 @@ struct KoaRoomDock<Shortcuts: View>: View {
     .modifier(KoaRoomGlass(radius: 30))
   }
 
-  private var detail: Text {
-    guard let next else { return Text("mr.dock.done") }
-    return Text(verbatim: next.title) + Text(verbatim: "  +\(next.coins)").foregroundStyle(DS.Color.readinessYellow.swiftUI).bold()
+  /// Tên việc dài thì cắt tên, không cắt số xu.
+  @ViewBuilder private var detail: some View {
+    if let next {
+      HStack(spacing: 6) {
+        Text(verbatim: next.title)
+        Text(verbatim: "+\(next.coins)").foregroundStyle(DS.Color.readinessYellow.swiftUI).bold().fixedSize()
+      }
+    } else {
+      Text("mr.dock.done")
+    }
   }
 }
 
