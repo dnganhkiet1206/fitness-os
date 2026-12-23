@@ -93100,19 +93100,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Drops add volume but never count as a record or top set."
+            "value": "Adds volume, never counts as a record."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lần hạ tạ cộng vào khối lượng nhưng không tính kỷ lục hay set đỉnh."
+            "value": "Cộng vào khối lượng, không tính kỷ lục."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los drops suman volumen pero nunca cuentan como récord ni serie top."
+            "value": "Suma volumen, nunca cuenta como récord."
           }
         }
       }
@@ -100289,6 +100289,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ej.: %@"
+          }
+        }
+      }
+    },
+    "ws.warmup.mark": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Warm-up set"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set khởi động"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Serie de calentamiento"
           }
         }
       }

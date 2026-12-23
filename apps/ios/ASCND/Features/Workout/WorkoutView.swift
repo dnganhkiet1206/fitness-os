@@ -453,7 +453,9 @@ public struct WorkoutView: View {
                 }
               }
               if !controller.isLogged {
-                Toggle(isOn: $keepAwake) { Label("ws.keepAwake", systemImage: "sun.max") }
+                // Kiểu công tắc chung của app (`InkAccentSwitch`) không dùng được trong menu: mục này vỡ thành ba
+                // dòng mờ, không bấm được (thấy 23/12). `.automatic` trả lại dấu ✓ của hệ thống.
+                Toggle(isOn: $keepAwake) { Label("ws.keepAwake", systemImage: "sun.max") }.toggleStyle(.automatic)
               }
               if let onOpenHistory {
                 Button(action: onOpenHistory) {
@@ -897,7 +899,7 @@ public struct WorkoutView: View {
       Button {
         Task { await controller.toggleWarmup(row.key) }
       } label: {
-        Label(String(localized: "ws.warmup"), systemImage: warm ? "checkmark" : "flame")
+        Label(String(localized: "ws.warmup.mark"), systemImage: warm ? "checkmark" : "flame")
       }
       Button {
         noteTarget = NoteTarget(key: row.key, exercise: row.exerciseName, title: noteTitle(row))
@@ -2335,7 +2337,7 @@ struct ExerciseOrderSheet: View {
                 Text(verbatim: ex.name.isEmpty ? String(localized: "manualLog.exercise") : ex.name)
                   .font(DS.TextStyle.body.weight(.semibold))
                   .lineLimit(2)
-                Text(verbatim: "\(ex.done)/\(ex.total)")
+                Text(String(localized: "ws.sets.progress \(ex.done) \(ex.total)"))
                   .font(DS.TextStyle.caption.monospacedDigit())
                   .foregroundStyle(ex.isComplete ? DS.Color.metricRose.swiftUI : DS.Color.mutedForeground.swiftUI)
               }
