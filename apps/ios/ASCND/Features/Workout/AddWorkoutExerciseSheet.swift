@@ -196,17 +196,9 @@ struct AddWorkoutExerciseSheet: View {
           }
         }
       }
-      if !workoutHits.isEmpty {
-        Section(String(localized: "ws.add.inWorkout")) {
-          ForEach(workoutHits, id: \.key) { e in
-            Button {
-              pick(name: e.name, exerciseId: e.exerciseId, joining: e)
-            } label: {
-              row(e.name, detail: CountText.sets(e.sets) + " · " + String(localized: "ws.add.tapMore"))
-            }
-          }
-        }
-      }
+      // Đang tìm thì bài trùng tên trong buổi lên trước (tránh thêm hai lần); chưa gõ gì thì người dùng vào để thêm
+      // bài mới, nên các bài đã có nằm cuối.
+      if !trimmed.isEmpty { inWorkoutSection }
       if !libraryHits.isEmpty {
         Section(trimmed.isEmpty ? String(localized: "ws.add.popular") : String(localized: "ws.add.library")) {
           ForEach(libraryHits) { e in
@@ -224,8 +216,23 @@ struct AddWorkoutExerciseSheet: View {
       } else if library?.loaded == false {
         Section { ProgressView().frame(maxWidth: .infinity) }
       }
+      if trimmed.isEmpty { inWorkoutSection }
     }
     .scrollDismissesKeyboard(.interactively)
+  }
+
+  @ViewBuilder private var inWorkoutSection: some View {
+    if !workoutHits.isEmpty {
+      Section(String(localized: "ws.add.inWorkout")) {
+        ForEach(workoutHits, id: \.key) { e in
+          Button {
+            pick(name: e.name, exerciseId: e.exerciseId, joining: e)
+          } label: {
+            row(e.name, detail: CountText.sets(e.sets))
+          }
+        }
+      }
+    }
   }
 
   private func row(_ name: String, detail: String?) -> some View {

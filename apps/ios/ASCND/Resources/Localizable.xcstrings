@@ -58312,7 +58312,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bài tập khác"
+            "value": "Thêm bài tập"
           }
         }
       }
@@ -91052,19 +91052,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "In this workout"
+            "value": "Add sets to a current exercise"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đang có trong buổi"
+            "value": "Thêm set cho bài đang có"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En este entrenamiento"
+            "value": "Añadir series a un ejercicio actual"
           }
         }
       }
@@ -91190,19 +91190,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Target RPE"
+            "value": "Target effort (RPE)"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "RPE mục tiêu"
+            "value": "Gắng sức mục tiêu (RPE)"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "RPE objetivo"
+            "value": "Esfuerzo objetivo (RPE)"
           }
         }
       }
@@ -96172,29 +96172,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "1 plantilla"
-          }
-        }
-      }
-    },
-    "ws.add.tapMore": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "tap to add more"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "chạm để thêm set"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "toca para añadir más"
           }
         }
       }
