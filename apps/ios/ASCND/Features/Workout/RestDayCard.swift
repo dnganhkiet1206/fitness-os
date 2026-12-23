@@ -103,7 +103,11 @@ struct RestDayCard<Actions: View>: View {
   // MARK: - Phần
 
   private func sectionTitle(_ text: String) -> some View {
-    SectionHeading(text)
+    // Trong thẻ đã có tên "Ngày nghỉ" cỡ lớn nên nhỏ hơn một bậc.
+    Text(verbatim: text)
+      .font(DS.TextStyle.headline)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .accessibilityAddTraits(.isHeader)
   }
 
   private func suggestion(
