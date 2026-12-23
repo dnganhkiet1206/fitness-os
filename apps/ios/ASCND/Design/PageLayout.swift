@@ -46,6 +46,11 @@ extension View {
   /// Mọi trang còn lại: một cột vừa tầm đọc ở giữa. `ascndPage()` gọi sẵn; iPhone không đổi gì.
   func readableColumn(_ on: Bool = true) -> some View { modifier(ReadableColumn(on: on)) }
 
+  /// A part of such a page that stays put above the scrolling content (a search field): same column as the content.
+  ///
+  /// Phần đứng yên phía trên nội dung cuộn (ô tìm kiếm) của những trang ấy: cùng cột với nội dung bên dưới.
+  func inColumn() -> some View { modifier(InColumn()) }
+
   /// Screens that fill the window instead of scrolling as a page (sign-in, onboarding, resting between sets): their text
   /// and buttons stay about a phone wide, in the middle. On an iPhone it changes nothing.
   ///
@@ -135,6 +140,14 @@ private struct MainPage: ViewModifier {
       // `nil` = giữ lề mặc định của hệ thống (0 là xoá lề, khác nhau ở `List`).
       .contentMargins(.horizontal, margin > 0 ? margin : nil, for: .scrollContent)
       .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+  }
+}
+
+private struct InColumn: ViewModifier {
+  @ScaledMetric(relativeTo: .body) private var column: CGFloat = 680
+
+  func body(content: Content) -> some View {
+    content.frame(maxWidth: column, alignment: .leading).frame(maxWidth: .infinity)
   }
 }
 

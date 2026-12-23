@@ -165,10 +165,11 @@ struct ExercisesView: View {
     // (Kiệt 29/11). `.searchable` của iOS 26 nằm ở đáy màn và bị thanh tab của app che
     // (18/10), nên vẫn là ô tự vẽ.
     VStack(spacing: 0) {
-      searchField
+      searchField.inColumn()
       groupChips
       EquipmentHiddenBanner(book: equipmentBook, candidates: bannerCandidates, lang: lang)
         .padding(.horizontal, DS.Spacing.md)
+        .inColumn()
       content
         // Kéo-để-tải-lại CHỈ gắn vào danh sách (Kiệt 13/12, ảnh chụp): gắn ở cả trang thì môi trường
         // `refresh` lan xuống hàng chip cuộn ngang, vòng xoay hiện TRONG hàng chip, đẩy chip xuống và

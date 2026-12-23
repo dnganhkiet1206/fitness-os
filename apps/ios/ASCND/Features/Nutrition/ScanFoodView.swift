@@ -1133,6 +1133,9 @@ final class CameraController: UIViewController, AVCapturePhotoCaptureDelegate {
   private var pending: CheckedContinuation<UIImage?, Never>?
   private var spotter: FoodSpotter?
   private var focusWatch: NSKeyValueObservation?
+  /// Theo chiều cầm máy (22/12): iPad và màn trong của iPhone Duo xoay tự do.
+  private var rotation: AVCaptureDevice.RotationCoordinator?
+  private var rotationWatch: NSKeyValueObservation?
   /// Khung góc quanh các món đang thấy.
   private let brackets = CAShapeLayer()
   /// Ô lấy nét khi chạm.
@@ -1201,10 +1204,38 @@ final class CameraController: UIViewController, AVCapturePhotoCaptureDelegate {
     onTorch?(device.hasTorch && device.isTorchAvailable, false)
   }
 
+  // MARK: Chiều cầm máy
+
+  /// Keeps the preview level when the interface turns (iPad, the inner screen of an iPhone Duo). Before, the camera
+  /// was always shown as if held upright, so on an iPad held sideways the picture lay on its side.
+  /// The coordinator answers 0° (the sensor's own direction) while the layer is off screen, so it starts here.
+  ///
+  /// Giữ hình xem trước thẳng khi giao diện xoay. Trước 22/12 camera luôn coi như máy cầm dọc: iPad cầm ngang thì hình
+  /// nằm nghiêng 90°. Lớp xem trước chưa lên màn thì góc trả về là 0, nên chỉ bắt đầu theo dõi khi màn đang hiện.
+  override func viewIsAppearing(_ animated: Bool) {
+    super.viewIsAppearing(animated)
+    guard rotation == nil, let device, let preview else { return }
+    let coordinator = AVCaptureDevice.RotationCoordinator(device: device, previewLayer: preview)
+    rotation = coordinator
+    rotationWatch = coordinator.observe(\.videoRotationAngleForHorizonLevelPreview, options: [.new]) { [weak self] _, _ in
+      Task { @MainActor in self?.levelPreview() }
+    }
+    levelPreview()
+  }
+
+  private func levelPreview() {
+    guard view.window != nil, let angle = rotation?.videoRotationAngleForHorizonLevelPreview else { return }
+    if let link = preview?.connection, link.videoRotationAngle != angle, link.isVideoRotationAngleSupported(angle) {
+      link.videoRotationAngle = angle
+    }
+    spotter?.turn(to: angle)
+  }
+
   override func viewDidLayoutSubviews() {
     super.viewDidLayoutSubviews()
     preview?.frame = view.bounds
     brackets.frame = view.bounds
+    levelPreview()
   }
 
   // MARK: Nhận diện + lấy nét
@@ -1356,6 +1387,11 @@ final class CameraController: UIViewController, AVCapturePhotoCaptureDelegate {
 
   func capture() async -> UIImage? {
     guard pending == nil, session.isRunning else { return nil }
+    // Ảnh theo chiều máy lúc bấm, kể cả khi giao diện khoá dọc: nhãn dinh dưỡng chụp ngang vẫn đọc xuôi (22/12).
+    if let angle = rotation?.videoRotationAngleForHorizonLevelCapture,
+      let link = output.connection(with: .video), link.isVideoRotationAngleSupported(angle) {
+      link.videoRotationAngle = angle
+    }
     return await withCheckedContinuation { c in
       pending = c
       output.capturePhoto(with: AVCapturePhotoSettings(), delegate: self)

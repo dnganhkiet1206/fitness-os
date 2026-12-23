@@ -316,11 +316,14 @@
             if let id = mistakeID, let m = mistakes.first(where: { $0.id == id }) {
               ExerciseMistakeCard(mistake: m) { showMistake(nil) }
                 .padding(.horizontal, DS.Spacing.md)
+                .phoneColumn()
                 .padding(.bottom, DS.Spacing.sm)
                 .transition(.move(edge: .bottom).combined(with: .opacity))
             } else if showTips ? !tips.isEmpty : !(demoInfo?.legend ?? []).isEmpty {
               bottomIsland(tips: tips, legend: demoInfo?.legend ?? [])
                 .padding(.horizontal, DS.Spacing.md)
+                // iPad, iPhone Duo mở: giữ cỡ điện thoại, không kéo hết bề ngang (22/12).
+                .phoneColumn()
                 .padding(.bottom, DS.Spacing.sm)
                 .transition(.opacity)
             }

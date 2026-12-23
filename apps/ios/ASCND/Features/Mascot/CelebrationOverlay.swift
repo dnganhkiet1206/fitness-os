@@ -80,6 +80,7 @@ private struct CelebrationCard: View {
         .offset(y: shown ? 0 : 32)
         .scaleEffect(shown ? 1 : 0.9)
         .padding(DS.Spacing.xl)
+        .phoneColumn(480)
     }
     // Mở khóa thành tựu: mốc hoàn thành thật → `.achievement` (`.success` +
     // animation emphasis ở thẻ), không phải `.success` viết tay ngoài bảng.
