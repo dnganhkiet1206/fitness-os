@@ -322,7 +322,7 @@ struct ExercisesView: View {
     }
     .padding(.leading, 18)
     .padding(.trailing, search.isEmpty ? 18 : 4)
-    .frame(minHeight: 44)
+    .frame(minHeight: 52)
     .background(Capsule().fill(.regularMaterial))
     .overlay(Capsule().strokeBorder(MascotRoomView.signalColor(.workout).opacity(0.55), lineWidth: 1.5))
     .padding(.horizontal, DS.Spacing.md)
