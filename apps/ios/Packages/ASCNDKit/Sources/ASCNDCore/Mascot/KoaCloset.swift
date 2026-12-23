@@ -53,6 +53,15 @@ public struct KoaCloset: Sendable, Hashable, Codable {
     return KoaFlags.Slot.allCases.compactMap { on["outfit:\($0.rawValue)"] }
   }
 
+  /// Shuffling needs a real choice: at least two owned pieces for one part of the body. With one piece per part the only
+  /// "new" outfit is the same one with something taken off, which reads as a bug.
+  ///
+  /// Có ít nhất một chỗ trên người được chọn giữa hai món thì mới có gì để phối.
+  public static func canShuffle(owned: Set<String>) -> Bool {
+    let slots = MascotShop.onSale.filter { $0.kind == .outfit && owned.contains($0.key) }.compactMap(\.slot)
+    return Set(slots).count < slots.count
+  }
+
   /// A random outfit from the pieces a person owns: always dressed top and bottom when possible, extras (head, face,
   /// back, hands) sometimes left off. Never returns the outfit Koa already wears if another one exists.
   ///

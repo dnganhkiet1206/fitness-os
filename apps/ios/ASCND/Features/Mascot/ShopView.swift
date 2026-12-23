@@ -184,7 +184,7 @@ struct ShopView: View {
   private var tools: some View {
     VStack(spacing: DS.Spacing.sm) {
       if tab != .room {
-        if ownedClothes > 1 {
+        if KoaCloset.canShuffle(owned: book.owned) {
           tool("shuffle", String(localized: "wd.shuffle"), action: shuffle)
             .accessibilityIdentifier("shop.shuffle")
         }
@@ -216,8 +216,6 @@ struct ShopView: View {
       .modifier(KoaRoomGlass(radius: 23))
       .contentShape(Circle())
   }
-
-  private var ownedClothes: Int { book.owned.filter { MascotShop.item($0)?.kind == .outfit && !MascotShop.retired.contains($0) }.count }
 
   private func shuffle() {
     var rng = SystemRandomNumberGenerator()
@@ -355,8 +353,8 @@ struct ShopView: View {
               .font(DS.TextStyle.caption)
               .foregroundStyle(DS.Color.mutedForeground.swiftUI)
           }
-        } else {
-          Text(verbatim: changes.count > 1 ? changes.map(changeName).joined(separator: ", ") : String(localized: "wd.try.count \(changes.count)"))
+        } else if changes.count > 1 || changes.first?.key != nil {
+          Text(verbatim: changes.count > 1 ? changes.map(changeName).joined(separator: ", ") : String(localized: "wd.state.owned"))
             .font(DS.TextStyle.caption)
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
         }
