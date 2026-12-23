@@ -32,21 +32,8 @@ struct EffortPicker: View {
     VStack(alignment: .leading, spacing: DS.Spacing.sm) {
       HStack(spacing: DS.Spacing.xs) {
         ForEach(Array(values), id: \.self) { v in
-          let on = value == v
-          Button {
-            pick(v)
-          } label: {
-            Text(verbatim: "\(v)")
-              .font(DS.TextStyle.body.weight(on ? .bold : .medium).monospacedDigit())
-              .foregroundStyle(on ? Color.white : DS.Color.foreground.swiftUI)
-              .frame(maxWidth: .infinity, minHeight: 44)
-              .background(
-                on ? AnyShapeStyle(EffortScale.rose) : AnyShapeStyle(DS.Color.secondary.swiftUI),
-                in: RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous))
-          }
-          .buttonStyle(.plain)
-          .accessibilityLabel(Text(verbatim: "RPE \(v), \(EffortScale.meaning(v))"))
-          .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
+          ChoiceChip(title: "\(v)", on: value == v, tint: EffortScale.rose, fills: true) { pick(v) }
+            .accessibilityLabel(Text(verbatim: "RPE \(v), \(EffortScale.meaning(v))"))
         }
       }
       Text(verbatim: EffortScale.meaning(value))
