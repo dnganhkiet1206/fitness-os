@@ -12,6 +12,7 @@ struct ConnectHealthButton: View {
   @State private var working = false
 
   var body: some View {
+    // empty-group: chưa hỏi xong thì nút vẫn được dựng (trong suốt)
     Group {
       if let services, services.health.isAvailable, connected != true {
         Button {

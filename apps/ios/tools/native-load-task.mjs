@@ -16,6 +16,11 @@
  * `refresh…`) phải là `.loadTask`. Chỗ cố ý muốn dừng theo màn ghi `// load-task: <lý do>` ở dòng ngay trên hay
  * cùng dòng; lý do bắt buộc.
  *
+ * Và (23/12): `.task` / `.loadTask` / `.onAppear` không gắn trên một `Group` chỉ có `if` không `else`. Lúc điều kiện
+ * còn sai thì nhóm rỗng, SwiftUI không có view nào để chạy việc ấy; nếu chính việc ấy mới làm điều kiện đúng thì
+ * khối không bao giờ hiện. Chip đau cơ ở Hôm nay hỏng như vậy từ ngày gộp mà không báo lỗi gì. Thêm nhánh `else`
+ * (vd. `Color.clear.frame(height: 0)`), hay ghi `// empty-group: <lý do>` ngay trên `Group`.
+ *
  * Bỏ qua `Features/Community` (đóng băng, Kiệt 29/11: chỉ sửa lỗi bảo mật) và `App/UITest` (chỉ bản Debug).
  *
  * ── vùng mù ──
@@ -56,6 +61,34 @@ export function offences(text) {
   return out;
 }
 
+const EMPTY = /\/\/\s*empty-group:(.*)$/;
+
+export function emptyGroups(text) {
+  const lines = text.split('\n');
+  const out = [];
+  for (let i = 0; i < lines.length; i++) {
+    const m = /^(\s*)Group \{\s*$/.exec(lines[i]);
+    if (!m) continue;
+    const pad = m[1];
+    let j = i + 1;
+    while (j < lines.length && !lines[j].startsWith(`${pad}}`)) j++;
+    // các dòng ngay dưới Group: chỉ toàn `if … {` và `}` thì nhóm có lúc rỗng
+    const top = lines.slice(i + 1, j).filter((l) => /^\s*/.exec(l)[0].length === pad.length + 2 && !l.trimStart().startsWith('//'));
+    if (!top.length || !top.every((l) => /^\s*(if .*\{|\})\s*$/.test(l))) continue;
+    let k = j + 1, runs = false;
+    for (; k < lines.length; k++) {
+      const l = lines[k];
+      if (l.startsWith(`${pad}.`)) runs ||= /^\s*\.(task|loadTask|onAppear)\b/.test(l);
+      else if (!(l.startsWith(`${pad} `) || l.startsWith(`${pad}}`) || l.startsWith(`${pad})`) || l.startsWith(`${pad}//`))) break;
+    }
+    if (!runs) continue;
+    const mark = i > 0 ? EMPTY.exec(lines[i - 1]) : null;
+    if (mark && mark[1].trim()) continue;
+    out.push({ line: i + 1, why: '`Group` chỉ có `if` mà mang `.task` / `.onAppear`: lúc rỗng việc ấy không chạy' });
+  }
+  return out;
+}
+
 function swiftFiles(dir) {
   const out = [];
   for (const name of readdirSync(dir)) {
@@ -89,8 +122,22 @@ function selfTest() {
       console.error(`✗ ${name}: thấy ${got}, cần ${want}`);
     }
   }
+  const groups = [
+    ['nhóm chỉ có if', '    Group {\n      if loaded {\n        card\n      }\n    }\n    .loadTask { x() }', 1],
+    ['có else', '    Group {\n      if loaded {\n        card\n      } else {\n        Color.clear\n      }\n    }\n    .loadTask { x() }', 0],
+    ['không mang việc', '    Group {\n      if loaded {\n        card\n      }\n    }\n    .padding(4)', 0],
+    ['switch', '    Group {\n      switch phase {\n      case .a: x\n      }\n    }\n    .task { x() }', 0],
+    ['có lý do', '    // empty-group: ẩn thì không cần đọc\n    Group {\n      if on {\n        card\n      }\n    }\n    .task { x() }', 0],
+  ];
+  for (const [name, text, want] of groups) {
+    const got = emptyGroups(text).length;
+    if (got !== want) {
+      bad++;
+      console.error(`✗ ${name}: thấy ${got}, cần ${want}`);
+    }
+  }
   if (bad) process.exit(1);
-  console.log(`✓ native-load-task: ${cases.length} mẫu đúng`);
+  console.log(`✓ native-load-task: ${cases.length + groups.length} mẫu đúng`);
 }
 
 if (process.argv.includes('--self-test')) {
@@ -101,13 +148,14 @@ if (process.argv.includes('--self-test')) {
   for (const p of swiftFiles(dir)) {
     if (SKIP.some((r) => r.test(p))) continue;
     seen++;
-    for (const o of offences(readFileSync(p, 'utf8'))) {
+    const text = readFileSync(p, 'utf8');
+    for (const o of [...offences(text), ...emptyGroups(text)]) {
       bad++;
       console.error(`✗ ${relative(ROOT, p)}:${o.line} — ${o.why}`);
     }
   }
   if (bad) {
-    console.error(`\n${bad} chỗ. Dùng \`.loadTask\` (ASCND/Design/PageLoading.swift), hay ghi \`// load-task: <lý do>\` ngay trên.`);
+    console.error(`\n${bad} chỗ. Dùng \`.loadTask\` (ASCND/Design/PageLoading.swift), thêm nhánh \`else\` cho nhóm, hay ghi \`// load-task: <lý do>\` / \`// empty-group: <lý do>\` ngay trên.`);
     process.exit(1);
   }
   console.log(`✓ native-load-task: ${seen} tệp, mọi trang đọc dữ liệu bằng \`.loadTask\``);
