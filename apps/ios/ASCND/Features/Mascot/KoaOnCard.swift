@@ -9,11 +9,14 @@ struct KoaOnCard: View {
   let emotion: KoaEmotion.Emotion
   let gesture: KoaGesture?
   var size: CGFloat = 190
+  var build: Int?
+  /// Koa đứng yên (trang có ảnh chuẩn, hay trang đọc số liệu lâu).
+  var still = false
 
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
-    MascotFigureView(emotion: emotion, wearsOwn: true, gesture: gesture, size: size, animated: !reduceMotion)
+    MascotFigureView(emotion: emotion, wearsOwn: true, gesture: gesture, size: size, animated: !still && !reduceMotion, build: build)
       .frame(height: size * 0.82, alignment: .top)
       .frame(maxWidth: .infinity)
       // Cắt đúng mép thẻ (thẻ hơi trong, thân phía sau lộ thành vệt); phía trên chừa chỗ cho nhịp nảy.

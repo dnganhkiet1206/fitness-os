@@ -255,9 +255,12 @@ struct KoaJourneyContent: View {
           let logRhythm = KoaLogRhythm.state(h.logKinds, today: today)
           if logRhythm.logged + logRhythm.previous > 0 { KoaLogRhythmCard(state: logRhythm) }
           if moments.isEmpty {
-            Text("journey.empty")
-              .font(DS.TextStyle.body)
-              .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+            DSCard {
+              Text("journey.empty")
+                .font(DS.TextStyle.body)
+                .foregroundStyle(DS.Color.foreground.swiftUI)
+                .frame(maxWidth: .infinity)
+            }
           } else {
             VStack(alignment: .leading, spacing: 0) {
               ForEach(moments) { m in row(m, lang: lang) }
@@ -273,14 +276,15 @@ struct KoaJourneyContent: View {
     }
   }
 
+  /// Koa tì tay lên thẻ đầu tiên của trang, thẻ nào cũng được (năm, tháng, nhịp ghi hay các mốc).
   private func header(rank: Int) -> some View {
-    HStack(spacing: DS.Spacing.md) {
-      MascotFigureView(emotion: .proud, wearsOwn: true, size: 84, animated: false, build: rank)
-        .accessibilityHidden(true)
+    VStack(alignment: .leading, spacing: DS.Spacing.sm) {
       Text("journey.lede")
         .font(DS.TextStyle.body)
         .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+      KoaOnCard(emotion: .proud, gesture: .taDa, build: rank, still: true)
     }
+    .padding(.bottom, -DS.Spacing.md)
   }
 
   private func row(_ m: KoaJourney.Moment, lang: AppPreferences.Lang) -> some View {
