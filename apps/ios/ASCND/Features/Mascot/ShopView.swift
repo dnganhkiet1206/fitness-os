@@ -336,7 +336,8 @@ struct ShopView: View {
       .buttonStyle(TodayPressStyle())
       .accessibilityLabel(Text("wd.try.clear"))
       VStack(alignment: .leading, spacing: 1) {
-        Text(verbatim: changes.map(changeName).joined(separator: ", "))
+        // từ hai món thì tên bị cắt giữa chừng trên máy hẹp: nói số món, tên từng món đã có dưới ô của nó
+        Text(verbatim: changes.count > 1 ? String(localized: "wd.try.count \(changes.count)") : changes.map(changeName).joined())
           .font(DS.TextStyle.footnote.weight(.semibold))
           .foregroundStyle(DS.Color.foreground.swiftUI)
           .lineLimit(1)
@@ -351,7 +352,7 @@ struct ShopView: View {
               .foregroundStyle(DS.Color.mutedForeground.swiftUI)
           }
         } else {
-          Text(String(localized: "wd.try.count \(changes.count)"))
+          Text(verbatim: changes.count > 1 ? changes.map(changeName).joined(separator: ", ") : String(localized: "wd.try.count \(changes.count)"))
             .font(DS.TextStyle.caption)
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
         }
@@ -375,6 +376,8 @@ struct ShopView: View {
           notice = saving ? nil : Notice(text: String(localized: "wd.goal.set"), good: true)
         } label: {
           Label(String(localized: saving ? "wd.goal.on" : "wd.goal.save"), systemImage: saving ? "star.fill" : "star")
+            .lineLimit(1)
+            .fixedSize(horizontal: !typeSize.isAccessibilitySize, vertical: false)
         }
         .buttonStyle(DSPillButtonStyle(saving ? .secondary : .primary))
         .accessibilityIdentifier("shop.goal")
@@ -598,6 +601,8 @@ struct ShopView: View {
           .minimumScaleFactor(0.7)
       }
       .frame(maxWidth: .infinity)
+      // nhãn co được nên từng bị ép nhỏ mỗi khi thanh mua hiện lên; phần nhường chỗ phải là lưới bên dưới
+      .fixedSize(horizontal: false, vertical: true)
       .contentShape(Rectangle())
     }
     .buttonStyle(TodayPressStyle())
