@@ -100131,6 +100131,29 @@
           }
         }
       }
+    },
+    "tc.effort.none": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "effort not rated"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "chưa tự chấm gắng sức"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "esfuerzo sin puntuar"
+          }
+        }
+      }
     }
   }
 }

@@ -296,15 +296,11 @@ struct TrainingCardView: View {
     let sets = l.sets == 1 ? String(localized: "tc.sets.one") : String(localized: "tc.sets \(l.sets)")
     // Buổi tay không: không có tạ thì không ghi "0 kg".
     var meta = l.volume > 0 ? "\(sets) · \(kg(l.volume))" : sets
+    // Chỉ số người dùng TỰ chấm mới vào phép tính tải; số theo kế hoạch / mặc định thì nói là chưa chấm,
+    // để dòng này không cãi lại câu "chưa có gắng sức do bạn tự ghi" ngay phía trên (23/12).
     if let rpe = l.rpe {
-      meta += " · " + String(localized: "tc.effort \(Self.plain(rpe))")
-      let sourceLabel = switch l.rpeSource {
-      case "actual": String(localized: "rpe.source.actual")
-      case "self_reported": String(localized: "rpe.source.self_reported")
-      case "planned": String(localized: "rpe.source.planned")
-      default: String(localized: "rpe.source.unknown")
-      }
-      meta += " · " + sourceLabel
+      let own = l.rpeSource == "actual" || l.rpeSource == "self_reported"
+      meta += " · " + (own ? String(localized: "tc.effort \(Self.plain(rpe))") : String(localized: "tc.effort.none"))
     }
     return Button {
       showsHistory = flow?.history != nil

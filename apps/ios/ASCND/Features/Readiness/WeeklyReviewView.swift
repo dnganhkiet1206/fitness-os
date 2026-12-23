@@ -932,7 +932,7 @@ private struct WeekBars: View {
     .accessibilityValue(
       Text(
         verbatim: days.indices.map {
-          "\(WeeklyReviewView.weekday(days[$0].date)): \(values[$0] > 0 ? format(values[$0]) : "—")"
+          "\(WeeklyReviewView.weekday(days[$0].date)): \(values[$0] > 0 ? format(values[$0]) : String(localized: "metric.note.noData"))"
         }.joined(separator: ", ")))
   }
 }

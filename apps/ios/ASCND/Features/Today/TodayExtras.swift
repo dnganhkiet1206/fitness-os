@@ -666,10 +666,11 @@ struct TodayExtras<Plan: View>: View {
 
   /// Kết luận của thẻ Tập luyện, có màu vùng (Kiệt duyệt mock 20/12): "Ổn định" / "Tăng nhanh" /
   /// "Hơi ít"…; chưa có buổi nào có gắng sức tự ghi → "Thiếu RPE" (vàng: cần làm gì đó); còn thiếu
-  /// lịch sử → số buổi 7 ngày, không màu. Chưa đọc xong / chưa tập → "—".
+  /// lịch sử → số buổi 7 ngày, không màu. Chưa đọc xong → "—"; chưa tập → "Chưa có".
   private var trainingValue: (text: String, tint: Color?) {
     let goal: TrainingCard.Goal = profile?.loaded == true ? .loaded(profile?.profile?.goal) : .unloaded
-    guard let card = training?.card(acwr: todayAcwr, goal: goal), card.weekSessions > 0 else { return ("—", nil) }
+    guard let card = training?.card(acwr: todayAcwr, goal: goal) else { return ("—", nil) }
+    guard card.weekSessions > 0 else { return (String(localized: "metric.note.noData"), nil) }
     if card.judged { return (TrainingCardView.zoneShort(card.zone), ReadinessCardView.toneColor(card.zone.tone)) }
     if card.monthSessions > 0, card.monthRated == 0 {
       return (String(localized: "tc.short.needEffort"), ReadinessCardView.toneColor(.yellow))
@@ -677,12 +678,13 @@ struct TodayExtras<Plan: View>: View {
     return (card.weekSessions == 1 ? String(localized: "tc.sessions.one") : String(localized: "tc.sessions \(card.weekSessions)"), nil)
   }
 
-  /// Lần đo mới nhất: nhịp tim (bpm), không có thì HRV (ms); chưa đo thì "—".
+  /// Lần đo mới nhất: nhịp tim (bpm), không có thì HRV (ms); chưa đo thì "Chưa có".
   private var biometricsValue: String {
+    if case .empty? = biometrics?.phase { return String(localized: "metric.note.noData") }
     guard case .ready(let samples) = biometrics?.phase else { return "—" }
     if let hr = samples.last(where: { $0.hr != nil })?.hr { return "\(Int(hr.rounded())) \(String(localized: "unit.bpm"))" }
     if let hrv = samples.last(where: { $0.hrvRmssd != nil })?.hrvRmssd { return "\(Int(hrv.rounded())) ms" }
-    return "—"
+    return String(localized: "metric.note.noData")
   }
 
   /// Nước trên máy của ĐÚNG ngày phòng Koa đang đọc: qua nửa đêm sổ nước và phòng sang ngày mới không cùng lúc,

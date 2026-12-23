@@ -117,7 +117,7 @@ struct TodayReadinessRow: View {
     .buttonStyle(TodayPressStyle(scale: 0.98))
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(Text(verbatim: [
-      String(localized: "rd.empty.title"), score.map(String.init) ?? "—", title, reason,
+      String(localized: "rd.empty.title"), score.map(String.init) ?? "", title, reason,
     ].filter { !$0.isEmpty }.joined(separator: ", ")))
     .accessibilityHint(Text(String(localized: "rd.hint.open")))
     .accessibilityAddTraits(.isButton)

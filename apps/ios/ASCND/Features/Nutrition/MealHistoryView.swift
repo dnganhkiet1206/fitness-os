@@ -224,7 +224,7 @@ struct MealHistoryView: View {
             }
             .font(DS.TextStyle.footnote.weight(.semibold))
             .foregroundStyle(color)
-            .frame(minHeight: 32)
+            .frame(minHeight: 44)
             .contentShape(Rectangle())
           }
           .buttonStyle(TodayPressStyle(scale: 0.97))
@@ -254,7 +254,9 @@ struct MealHistoryView: View {
         .fixedSize()
         .hidden()
         .overlay(alignment: .leading) {
-          Text(verbatim: Self.time(meal)).fixedSize()
+          let time = Self.time(meal)
+          Text(verbatim: time).fixedSize()
+            .accessibilityHidden(time == "—")  // dấu gạch chỉ để giữ cột, không đọc lên
         }
         .font(DS.TextStyle.footnote.monospacedDigit())
         .foregroundStyle(DS.Color.mutedForeground.swiftUI)
