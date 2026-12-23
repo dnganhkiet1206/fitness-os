@@ -23,17 +23,19 @@ struct KoaWeekCoachCard: View {
   @Environment(\.locale) private var locale
 
   var body: some View {
-    // Vừa khung: nút đi liền sau chữ. Khung thấp (việc chính ngắn): chữ cuộn, nút ở đáy.
+    // Vừa khung: chữ ở trên, nút ở đáy thẻ (23/12: nút dính sát chữ, đáy thẻ thừa một khoảng trống). Khung thấp (việc chính ngắn): chữ cuộn, nút ở đáy.
     // 24/11 (soát T20 trên simulator): khung của việc chính thường thấp hơn thẻ đầy đủ một dòng, nên thẻ
     // rơi xuống bản cuộn và dòng mô tả bị cắt ngang. Bản gọn ở giữa (Koa nhỏ, bỏ đường kẻ) vừa khung.
     ViewThatFits(in: .vertical) {
-      VStack(alignment: .leading, spacing: DS.Spacing.sm) {
+      VStack(alignment: .leading, spacing: 0) {
         info(compact: false)
-        actions
+        Spacer(minLength: DS.Spacing.md)
+        VStack(spacing: DS.Spacing.xs) { actions }
       }
-      VStack(alignment: .leading, spacing: DS.Spacing.xs) {
+      VStack(alignment: .leading, spacing: 0) {
         info(compact: true)
-        actions
+        Spacer(minLength: DS.Spacing.sm)
+        VStack(spacing: DS.Spacing.xs) { actions }
       }
       VStack(alignment: .leading, spacing: DS.Spacing.sm) {
         ScrollView {

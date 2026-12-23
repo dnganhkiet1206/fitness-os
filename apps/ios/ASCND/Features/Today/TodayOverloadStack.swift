@@ -221,7 +221,7 @@ struct TodayOverloadStack<Hero: View>: View {
   private var mainStrip: some View {
     Button(action: onMainAction) {
       stripLayout {
-        Text(verbatim: mainPeek)
+        Label { Text(verbatim: mainPeek) } icon: { Image(systemName: "flag.fill") }
           .font(DS.TextStyle.footnote.weight(.semibold))
           .foregroundStyle(DS.Color.foreground.swiftUI)
           .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
@@ -281,7 +281,7 @@ struct TodayOverloadStack<Hero: View>: View {
             .foregroundStyle(DS.Color.readinessGreen.swiftUI)
             .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
         } else {
-          Text("ov.eyebrow")
+          Label("ov.eyebrow", systemImage: "chart.line.uptrend.xyaxis")
             .font(DS.TextStyle.footnote.weight(.semibold))
             .foregroundStyle(DS.Color.foreground.swiftUI)
         }
@@ -388,6 +388,14 @@ struct TodayOverloadCard: View {
             row(item)
             if item.id != items.last?.id { Divider().opacity(0.5) }
           }
+        }
+        .padding(.bottom, DS.Spacing.sm)
+      }
+      // Còn bài bên dưới thì mờ dần ở đáy, không cắt ngang hàng chữ.
+      .mask {
+        VStack(spacing: 0) {
+          Rectangle()
+          LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: DS.Spacing.lg)
         }
       }
       .scrollBounceBehavior(.basedOnSize)
