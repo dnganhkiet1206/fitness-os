@@ -278,13 +278,15 @@ struct WeekPlanView: View {
           : Self.date(d).formatted(.dateTime.weekday(.wide).day().month(.wide).locale(.app)),
         isToday: d == today
       ) {
-        Button {
-          picking = DayTarget(day: day)
-        } label: {
-          Label(String(localized: "wp.chooseWorkout"), systemImage: "arrow.left.arrow.right")
+        if d >= today {
+          Button {
+            picking = DayTarget(day: day)
+          } label: {
+            Label(String(localized: "wp.chooseWorkout"), systemImage: "arrow.left.arrow.right")
+          }
+          .buttonStyle(.wideOutline)
+          .disabled(flow.plan == nil)
         }
-        .buttonStyle(.wideOutline)
-        .disabled(flow.plan == nil)
       }
     } else {
       dayCard(d, p)
@@ -340,15 +342,19 @@ struct WeekPlanView: View {
           .buttonStyle(.wideFilled)
           .disabled(opening != nil)
         }
-        Button {
-          picking = DayTarget(day: day)
-        } label: {
-          Label(String(localized: p.template == nil ? "wp.chooseWorkout" : "wp.change"), systemImage: "arrow.left.arrow.right")
+        // Ngày đã qua chỉ để xem lại (23/12): đổi buổi, giảm tải và giờ tập đều là của THỨ ấy ở mọi tuần, nên sửa ở
+        // tuần trước là âm thầm sửa lịch từ nay về sau.
+        if d >= today {
+          Button {
+            picking = DayTarget(day: day)
+          } label: {
+            Label(String(localized: p.template == nil ? "wp.chooseWorkout" : "wp.change"), systemImage: "arrow.left.arrow.right")
+          }
+          .buttonStyle(p.template == nil ? .wideFilled : .wideOutline)
+          .disabled(flow.plan == nil)
         }
-        .buttonStyle(p.template == nil ? .wideFilled : .wideOutline)
-        .disabled(flow.plan == nil)
       }
-      if p.template != nil, let editor = flow.plan {
+      if d >= today, p.template != nil, let editor = flow.plan {
         Divider().opacity(0.6).padding(.top, 4)
         Toggle(isOn: Binding(
           get: { snapshot?.day(day)?.isDeload ?? false },

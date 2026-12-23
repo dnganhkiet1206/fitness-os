@@ -57150,19 +57150,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A lighter week: same workout, marked as deload."
+            "value": "A lighter workout: fewer sets, same weight. Applies to this weekday every week."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tuần nhẹ: giữ buổi tập, đánh dấu giảm tải."
+            "value": "Bớt số set, giữ mức tạ. Mọi tuần vào thứ này."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Semana ligera: mismo entrenamiento, marcado como descarga."
+            "value": "Sesión más ligera: menos series, mismo peso. Vale para este día cada semana."
           }
         }
       }
@@ -84411,7 +84411,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lặp lại mọi tuần vào thứ này. Thẻ Hôm nay của bạn xếp theo giờ này."
+            "value": "Mọi tuần vào thứ này. Trang Hôm nay xếp theo giờ ấy."
           }
         },
         "es": {
