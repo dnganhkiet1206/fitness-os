@@ -2348,7 +2348,7 @@ struct ExerciseOrderSheet: View {
 
   var body: some View {
     NavigationStack {
-      List {
+      PaperList {
         Section {
           ForEach(exercises) { ex in
             HStack(spacing: DS.Spacing.sm) {

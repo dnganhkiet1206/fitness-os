@@ -102,7 +102,7 @@ public struct WorkoutHistoryView: View {
 
   private var list: some View {
     let months = HistoryMonths.group(shown, timeZone: .current, now: EpochMillis(Date()))
-    return List {
+    return PaperList {
       if book.failure != nil {
         staleBanner
       }
@@ -141,7 +141,6 @@ public struct WorkoutHistoryView: View {
         }
       }
     }
-    .listStyle(.insetGrouped)
   }
 
   // MARK: - Biểu đồ tuần + lọc (14/10)

@@ -43,7 +43,7 @@ struct EditProfileView: View {
 
   var body: some View {
     NavigationStack {
-      Form {
+      PaperForm {
         identity
         measurements
         choices

@@ -406,7 +406,7 @@ struct ExercisesView: View {
           systemImage: scope == .favorites ? "star" : "dumbbell", title: String(localized: "ex.empty"),
           message: debounced.isEmpty ? scopeHint : nil)
       } else {
-        List {
+        PaperList {
           if let fixed {
             Section {
               Label {
@@ -430,7 +430,7 @@ struct ExercisesView: View {
         systemImage: "dumbbell", title: String(localized: "ex.empty"),
         message: debounced.isEmpty && group == nil ? String(localized: "ex.empty.hint") : nil)
     } else {
-      List {
+      PaperList {
         ForEach(groupedSections) { section in
           Section {
             ForEach(section.exercises) { e in
@@ -454,7 +454,7 @@ struct ExercisesView: View {
     let popular = ExerciseSearch.popular(inGroup, limit: 8, usage: usageCounts)
       .filter { !mineKeys.contains(PersonalRecords.exerciseKey($0.name)) }
       .prefix(6)
-    return List {
+    return PaperList {
       if !memory.recent.isEmpty {
         Section {
           ForEach(memory.recent, id: \.self) { q in

@@ -71,16 +71,8 @@ struct SupplementsView: View {
   @State private var message: String?
   /// Lưu hỏng trong sheet Thêm: nói ngay trong sheet. Hộp báo của màn nằm dưới sheet nên không hiện (22/12).
   @State private var addError: String?
-  @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-  @Environment(\.colorScheme) private var scheme
 
   /// Nền hàng gần với thẻ kính (`todayCard`) trên giấy ấm; Giảm trong suốt → đặc.
-  private var rowFill: some View {
-    Group {
-      if reduceTransparency { DS.Color.card.swiftUI } else { Color.white.opacity(scheme == .dark ? 0.08 : 0.55) }
-    }
-  }
-
   var body: some View {
     content
       .navigationTitle(String(localized: "supplements.title"))
@@ -142,7 +134,7 @@ struct SupplementsView: View {
     case .ready(let items):
       // `List` để có vuốt-xoá của hệ thống; tô như thẻ danh sách của tab
       // (thiết kế lại 13/10, chủ dự án duyệt mock).
-      List {
+      PaperList {
         if items.isEmpty {
           KoaEmptyCard(
             spot: .supplements,
@@ -162,7 +154,6 @@ struct SupplementsView: View {
           Section {
             ForEach(items) { item in
               row(item)
-                .listRowBackground(rowFill)
                 .alignmentGuide(.listRowSeparatorLeading) { _ in 44 }
             }
           } footer: {
@@ -172,7 +163,6 @@ struct SupplementsView: View {
           }
         }
       }
-      .listStyle(.insetGrouped)
       .scrollContentBackground(.hidden)
       .listSectionSpacing(DS.Spacing.md)
     }
@@ -332,20 +322,14 @@ struct SupplementsView: View {
               .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
             }
           }
-          if let addError {
-            Text(verbatim: addError)
-              .font(DS.TextStyle.footnote)
-              .foregroundStyle(DS.Color.destructive.swiftUI)
-          }
-          DSButton(String(localized: "common.save")) {
-            Task { await submit() }
-          }
-          .disabled(blank || book.adding)
-          .padding(.top, DS.Spacing.sm)
         }
         .padding(DS.Spacing.md)
       }
       .ascndPage()
+      .formBar(error: addError) {
+        DSButton(String(localized: "common.save")) { Task { await submit() } }
+          .disabled(blank || book.adding)
+      }
       .navigationTitle(String(localized: editing == nil ? "supplements.add.title" : "supplements.edit.title"))
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {

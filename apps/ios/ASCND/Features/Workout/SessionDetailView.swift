@@ -81,7 +81,7 @@ struct SessionDetailView: View {
         systemImage: "questionmark.folder", title: String(localized: "sd.notFound"),
         message: String(localized: "sd.notFound.hint"))
     case .ready(let d):
-      List {
+      PaperList {
         Section { summary(d) }
         ForEach(Array(d.exercises.enumerated()), id: \.offset) { _, e in
           Section {

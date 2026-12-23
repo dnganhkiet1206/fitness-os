@@ -51,34 +51,35 @@ struct LogMeasurementView: View {
     NavigationStack {
       ScrollView {
         VStack(alignment: .leading, spacing: DS.Spacing.md) {
-          DatePicker(
-            String(localized: "measureLog.date"), selection: $date, in: ...Date(), displayedComponents: .date
-          )
-          .frame(minHeight: 44)
+          FormGroup {
+            DatePicker(selection: $date, in: ...Date(), displayedComponents: .date) {
+              FormLabel(text: String(localized: "measureLog.date"))
+            }
+            .padding(.horizontal, DS.Spacing.md)
+            .frame(minHeight: 48)
+          }
           if let note = prefill?.note {
             Label { Text(verbatim: note) } icon: { Image(systemName: "sparkles") }
               .font(DS.TextStyle.footnote)
               .foregroundStyle(DS.Color.mutedForeground.swiftUI)
           }
-          let all = MeasurementLog.Field.allCases
-          ForEach(Array(stride(from: 0, to: all.count, by: 2)), id: \.self) { i in
-            AdaptiveRow(alignment: .top, spacing: DS.Spacing.sm, stackedSpacing: DS.Spacing.md) {
-              field(all[i])
-              if i + 1 < all.count { field(all[i + 1]) }
+          ForEach(Self.groups, id: \.self) { group in
+            FormGroup {
+              ForEach(group, id: \.self) { f in
+                if f != group.first { FormDivider() }
+                field(f)
+              }
             }
           }
-          if let message {
-            Text(verbatim: message)
-              .font(DS.TextStyle.footnote)
-              .foregroundStyle(DS.Color.destructive.swiftUI)
-          }
-          DSButton(String(localized: "common.save")) { Task { await save() } }
-            .disabled(!canSave)
         }
-        .padding(DS.Spacing.lg)
+        .padding(DS.Spacing.md)
       }
       .scrollDismissesKeyboard(.interactively)
       .ascndPage()
+      .formBar(error: message) {
+        DSButton(String(localized: "common.save")) { Task { await save() } }
+          .disabled(!canSave)
+      }
       .navigationTitle(Text("measureLog.title"))
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
@@ -120,37 +121,23 @@ struct LogMeasurementView: View {
     return unit == .inches ? text.replacingOccurrences(of: "(cm)", with: "(in)") : text
   }
 
-  private func field(_ f: MeasurementLog.Field) -> some View {
+  /// Thân, tay, chân, mỡ cơ thể: mỗi vùng một thẻ, đi từ trên xuống như lúc cầm thước đo.
+  private static let groups: [[MeasurementLog.Field]] = [
+    [.neck, .shoulders, .chest, .waist, .hips], [.bicepLeft, .bicepRight],
+    [.thighLeft, .thighRight, .calfLeft, .calfRight], [.bodyFat],
+  ]
+
+  @ViewBuilder private func field(_ f: MeasurementLog.Field) -> some View {
     let problem = MeasurementLog.problem(f, fields[f] ?? "", unit: unit)
     let error = problem.map { String(localized: "weight.outOfRange \($0.min) \($0.max) \($0.unit)") }
-    return VStack(alignment: .leading, spacing: 6) {
-      Text(verbatim: label(f))
-        .font(DS.TextStyle.caption)
-        .textCase(.uppercase)
-        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-        .lineLimit(2)
-        .accessibilityHidden(true)
-      TextField(
-        "—",
-        text: Binding(get: { fields[f] ?? "" }, set: { fields[f] = NumberInput.decimal($0) })
-      )
-      .keyboardType(.decimalPad)
-      .padding(.horizontal, DS.Spacing.md)
-      .frame(minHeight: 48)
-      .background(DS.Color.background.swiftUI, in: RoundedRectangle(cornerRadius: DS.Radius.md))
-      .overlay(
-        RoundedRectangle(cornerRadius: DS.Radius.md)
-          .stroke(error == nil ? DS.Color.border.swiftUI : DS.Color.destructive.swiftUI, lineWidth: 1)
-      )
-      .accessibilityLabel(Text(verbatim: label(f)))
-      .accessibilityValue(Text(verbatim: error ?? ""))
-      if let error {
-        Text(verbatim: error)
-          .font(DS.TextStyle.footnote)
-          .foregroundStyle(DS.Color.destructive.swiftUI)
-      }
-    }
-    .frame(maxWidth: .infinity, alignment: .leading)
+    // nhãn trong bảng chữ mang luôn đơn vị: "Cổ (cm)"
+    let parts = label(f).split(separator: "(")
+    FormNumberRow(
+      label: parts.first.map { $0.trimmingCharacters(in: .whitespaces) } ?? "",
+      text: Binding(get: { fields[f] ?? "" }, set: { fields[f] = NumberInput.decimal($0) }),
+      unit: parts.count > 1 ? parts[1].replacingOccurrences(of: ")", with: "") : "",
+      bad: error != nil, keyboard: .decimalPad, prompt: "—", problem: error)
+    if let error { FormProblem(text: error) }
   }
 
   private func save() async {

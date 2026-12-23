@@ -11,7 +11,7 @@ struct PlanEvidenceSheet: View {
 
   var body: some View {
     NavigationStack {
-      List {
+      PaperList {
         Section {
           ForEach(evidence.lines, id: \.self) { line in
             VStack(alignment: .leading, spacing: 4) {

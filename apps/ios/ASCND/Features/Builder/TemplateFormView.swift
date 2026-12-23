@@ -283,7 +283,7 @@ struct TemplateFormView: View {
       }
       .padding(.horizontal, DS.Spacing.md)
       .padding(.top, DS.Spacing.sm)
-      .padding(.bottom, DS.Spacing.xs)
+      .barBottomRoom()
       .ascndBottomBar()
     }
     .dsHaptic(.selection, trigger: draft.items.count)
@@ -540,7 +540,7 @@ struct TemplateFormView: View {
       }
       .padding(.horizontal, DS.Spacing.md)
       .padding(.top, DS.Spacing.sm)
-      .padding(.bottom, DS.Spacing.xs)
+      .barBottomRoom()
       .ascndBottomBar()
     }
   }

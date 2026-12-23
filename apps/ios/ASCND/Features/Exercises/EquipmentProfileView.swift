@@ -166,7 +166,7 @@ struct EquipmentProfileSheet: View {
 
   var body: some View {
     NavigationStack {
-      List {
+      PaperList {
         Section {
           Text(String(localized: "eqp.subtitle"))
             .font(DS.TextStyle.footnote)

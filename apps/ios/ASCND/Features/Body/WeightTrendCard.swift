@@ -491,7 +491,7 @@ struct WeightGoalSheet: View {
           }
         }
         .padding(.horizontal, DS.Spacing.md)
-        .padding(.bottom, DS.Spacing.md)
+        .barBottomRoom()
       }
       .ascndPage()
       // Khung chung với "Cân hôm nay" (18/12): tiêu đề nhỏ trên thanh, nút Huỷ dạng viên.

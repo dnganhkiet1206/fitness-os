@@ -36,7 +36,7 @@ struct RemindersView: View {
   static let waterIntervals: [Double] = [1, 2, 3, 4]
 
   var body: some View {
-    List {
+    PaperList {
       Section {
         Label {
           Text(String(localized: "reminders.desc"))

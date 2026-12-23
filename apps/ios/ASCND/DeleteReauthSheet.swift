@@ -29,7 +29,7 @@ struct DeleteReauthSheet: View {
 
   var body: some View {
     NavigationStack {
-      Form {
+      PaperForm {
         Section {
           Text(String(localized: "settings.delete.reauth.message"))
             .font(DS.TextStyle.body)

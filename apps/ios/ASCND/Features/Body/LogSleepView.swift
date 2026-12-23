@@ -500,7 +500,7 @@ struct LogSleepView: View {
     .opacity(canSave ? 1 : 0.5)
     .padding(.horizontal, DS.Spacing.md)
     .padding(.top, 10)
-    .padding(.bottom, 6)
+    .barBottomRoom()
     .ascndBottomBar()
     .accessibilityIdentifier("sleepLog.save")
   }

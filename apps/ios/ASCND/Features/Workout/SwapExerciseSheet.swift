@@ -52,7 +52,7 @@ struct SwapExerciseSheet: View {
 
   var body: some View {
     NavigationStack {
-      List {
+      PaperList {
         Section {
           notice
         }
@@ -105,7 +105,6 @@ struct SwapExerciseSheet: View {
           }
         }
       }
-      .listStyle(.insetGrouped)
       .scrollDismissesKeyboard(.interactively)
       .navigationTitle(String(localized: "ws.swap.title \(original.name)"))
       .ascndPage()

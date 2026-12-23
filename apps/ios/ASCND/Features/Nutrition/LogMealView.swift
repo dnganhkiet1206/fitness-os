@@ -500,7 +500,7 @@ struct LogMealView: View {
     }
     .padding(.horizontal, DS.Spacing.md)
     .padding(.top, DS.Spacing.sm)
-    .padding(.bottom, DS.Spacing.xs)
+    .barBottomRoom()
     .ascndBottomBar()
   }
 
@@ -1094,7 +1094,7 @@ struct LogMealView: View {
     let bad = MealLog.customBad(kcal: cKcal, protein: cProtein, carbs: cCarbs, fat: cFat)
     let ready = MealLog.customItem(id: "_", name: cName, kcal: cKcal, protein: cProtein, carbs: cCarbs, fat: cFat) != nil
     return NavigationStack {
-      Form {
+      PaperForm {
         Section {
           TextField(text: $cName, prompt: Text(String(localized: "logMeal.custom.namePlaceholder")), axis: .vertical) {
             Text(String(localized: "logMeal.custom.name"))

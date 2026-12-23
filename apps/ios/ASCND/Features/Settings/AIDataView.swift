@@ -13,7 +13,7 @@ struct AIDataView: View {
   @State private var memory: CoachMemoryBook?
 
   var body: some View {
-    Form {
+    PaperForm {
       Section {
         Text("aidata.intro")
           .font(DS.TextStyle.footnote)

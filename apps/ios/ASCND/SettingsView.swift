@@ -194,7 +194,7 @@ public struct SettingsView: View {
 
   public var body: some View {
     NavigationStack {
-      List {
+      PaperList {
         // Gói trả phí: thẻ thành viên ở đầu Cài đặt (05/12, Kiệt: hàng "Gói" chìm giữa danh
         // sách dễ bị bỏ quên). Chỉ khi đã đăng nhập và dựng được controller.
         if account != nil, let makePurchase, let controller = makePurchase() {

@@ -432,7 +432,7 @@ private struct AddProgressPhotoSheet: View {
 
   var body: some View {
     NavigationStack {
-      Form {
+      PaperForm {
         Picker(selection: $pose) {
           Text("photos.pose.front").tag(ProgressPhotos.Pose.front)
           Text("photos.pose.side").tag(ProgressPhotos.Pose.side)

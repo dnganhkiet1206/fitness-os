@@ -41,4 +41,27 @@ extension View {
       .allowsHitTesting(false)
     }
   }
+
+  /// The save button of a form, pinned to the bottom of the sheet with an optional line above it saying why it cannot
+  /// save. Pinned means it is always within reach, also above the keyboard.
+  ///
+  /// Nút lưu của biểu mẫu: ghim ở đáy, cùng chỗ trong mọi tấm ghi số liệu (23/12: có tấm ghim, có tấm để trôi giữa trang).
+  func formBar(error: String? = nil, @ViewBuilder button: () -> some View) -> some View {
+    let button = button()
+    return safeAreaInset(edge: .bottom, spacing: 0) {
+      VStack(spacing: DS.Spacing.xs) {
+        if let error {
+          Text(verbatim: error)
+            .font(DS.TextStyle.footnote)
+            .foregroundStyle(DS.Color.destructive.swiftUI)
+            .multilineTextAlignment(.center)
+        }
+        button
+      }
+      .padding(.horizontal, DS.Spacing.md)
+      .padding(.top, DS.Spacing.sm)
+      .barBottomRoom()
+      .ascndBottomBar()
+    }
+  }
 }

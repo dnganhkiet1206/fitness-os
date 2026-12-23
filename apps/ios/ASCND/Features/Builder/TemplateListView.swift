@@ -66,12 +66,12 @@ struct TemplateListView: View {
 
   @ViewBuilder private var content: some View {
     if !shown.isEmpty {
-      List {
+      PaperList {
         ForEach(shown, id: \.id) { t in
           row(t)
         }
       }
-      .listRowSpacing(DS.Spacing.xs)
+      .listRowSpacing(12)
       .modifier(SearchWhenMany(count: templates.count, search: $search))
     } else if flow.today.library == nil, flow.today.failure != nil {
       DSErrorView(message: String(localized: "history.loadFailed")) {

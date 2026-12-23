@@ -163,7 +163,7 @@ struct AddWorkoutExerciseSheet: View {
   }
 
   private var search: some View {
-    List {
+    PaperList {
       if let equipmentBook {
         Section {
           EquipmentFilterChip(book: equipmentBook) { editingEquipment = true }
@@ -228,7 +228,6 @@ struct AddWorkoutExerciseSheet: View {
         Section { ProgressView().frame(maxWidth: .infinity) }
       }
     }
-    .listStyle(.insetGrouped)
     .scrollDismissesKeyboard(.interactively)
     .onAppear { searchFocused = true }
   }
@@ -378,7 +377,7 @@ struct AddWorkoutExerciseSheet: View {
       .buttonStyle(.dsPill)
       .disabled(saving || room <= 0)
       .padding(.horizontal, DS.Spacing.card)
-      .padding(.bottom, DS.Spacing.sm)
+      .barBottomRoom()
       .ascndBottomBar()
     }
   }

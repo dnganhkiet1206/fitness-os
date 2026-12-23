@@ -81,7 +81,7 @@ struct LogWeightView: View {
           .disabled(logger?.loaded != true || logger?.pending == true || outOfRange)
       }
       .padding(.horizontal, DS.Spacing.md)
-      .padding(.bottom, DS.Spacing.md)
+      .barBottomRoom()
       .ascndPage()
       .navigationTitle(Text(verbatim: logger?.correcting.map { $0.dayMonth(weekday: true) } ?? String(localized: "weight.title")))
       .navigationBarTitleDisplayMode(.inline)

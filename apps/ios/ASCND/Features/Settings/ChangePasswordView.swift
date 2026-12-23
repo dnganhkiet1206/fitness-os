@@ -29,7 +29,7 @@ struct ChangePasswordView: View {
   }
 
   var body: some View {
-    Form {
+    PaperForm {
       Section {
         SecureField(String(localized: "settings.newPassword"), text: $controller.newPassword)
           .textContentType(.newPassword)
