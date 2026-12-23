@@ -116,6 +116,8 @@ struct ExerciseDeltaChip: View {
 struct ExerciseCompareRow: View {
   let item: ExerciseCompare.Item
   let text: ExerciseCompareText
+  /// Trang của chính bài ấy: tên đã là tiêu đề trang, hàng ghi "Lần gần nhất" thay vì nhắc lại.
+  var onOwnPage = false
   @Environment(\.dynamicTypeSize) private var typeSize
 
   var body: some View {
@@ -157,7 +159,7 @@ struct ExerciseCompareRow: View {
   }
 
   private var name: some View {
-    Text(verbatim: item.name).font(DS.TextStyle.body.weight(.semibold))
+    Text(verbatim: onOwnPage ? String(localized: "xp.latest") : item.name).font(DS.TextStyle.body.weight(.semibold))
   }
 
   private var previous: some View {

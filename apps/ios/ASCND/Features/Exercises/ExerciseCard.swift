@@ -202,7 +202,7 @@ struct FavoriteStarButton: View {
       Image(systemName: on ? "star.fill" : "star")
         .font(.system(size: 16, weight: .medium))
         .foregroundStyle(
-          on ? Color(red: 0.98, green: 0.74, blue: 0.18) : DS.Color.mutedForeground.swiftUI.opacity(0.6))
+          on ? DS.Color.metricOrange.swiftUI : DS.Color.mutedForeground.swiftUI.opacity(0.6))
         .frame(minWidth: 44, minHeight: 44)
         .contentShape(Rectangle())
     }

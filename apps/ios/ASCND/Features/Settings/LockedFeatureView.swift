@@ -70,10 +70,7 @@ struct LockedFeatureView: View {
       .safeAreaInset(edge: .bottom) { buttons }
       .toolbar {
         ToolbarItem(placement: .topBarLeading) {
-          Button { dismiss() } label: {
-            Image(systemName: "xmark").barIcon()
-          }
-          .accessibilityLabel(Text(String(localized: "common.close")))
+          Button(String(localized: "common.close")) { dismiss() }
         }
       }
       .toolbarBackground(.hidden, for: .navigationBar)

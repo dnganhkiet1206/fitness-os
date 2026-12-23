@@ -211,7 +211,7 @@ private struct FeedbackSentToast: View {
 
 /// Form một ô, gọn như báo lỗi của ChatGPT (Kiệt 15/12/2026).
 ///
-/// Tiêu đề giữa + nút ✕; một thẻ chứa ảnh màn hình thu nhỏ (chạm ✕ trên ảnh để bỏ) và ô nhập;
+/// Huỷ bên trái, tiêu đề giữa như mọi tấm; một thẻ chứa ảnh màn hình thu nhỏ (chạm ✕ trên ảnh để bỏ) và ô nhập;
 /// công tắc "Lắc máy để gửi góp ý"; nút Gửi rộng ở dưới. Sheet cao vừa nội dung (`onHeight`).
 struct FeedbackSheet: View {
   @State var screenshot: Data?
@@ -278,7 +278,7 @@ struct FeedbackSheet: View {
       .onGeometryChange(for: CGFloat.self) { $0.size.height.rounded(.up) } action: { onHeight($0) }
     }
     .scrollBounceBehavior(.basedOnSize)
-    // Đang viết dở thì vuốt nhầm không mất chữ; nút ✕ vẫn đóng.
+    // Đang viết dở thì vuốt nhầm không mất chữ; nút Huỷ vẫn đóng.
     .keepsUnsaved(!text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
     .onAppear { focused = true }
   }
@@ -290,19 +290,10 @@ struct FeedbackSheet: View {
         .foregroundStyle(DS.Color.foreground.swiftUI)
         .accessibilityAddTraits(.isHeader)
       HStack {
+        Button(String(localized: "common.cancel")) { close(false) }
+          .buttonStyle(.dsPillSecondary)
+          .accessibilityIdentifier("feedback.close")
         Spacer()
-        Button { close(false) } label: {
-          Image(systemName: "xmark")
-            .font(.system(size: 15, weight: .semibold))
-            .foregroundStyle(DS.Color.foreground.swiftUI)
-            .frame(width: 36, height: 36)
-            .background(DS.Color.secondary.swiftUI, in: Circle())
-            .frame(width: 44, height: 44)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Text(String(localized: "common.close")))
-        .accessibilityIdentifier("feedback.close")
       }
     }
   }
@@ -363,7 +354,7 @@ struct FeedbackSheet: View {
     }
     .padding(16)
     .frame(maxWidth: .infinity, alignment: .leading)
-    .background(DS.Color.secondary.swiftUI, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+    .dsCard(radius: DS.Radius.lg)
   }
 
   private var shakeRow: some View {
@@ -379,7 +370,7 @@ struct FeedbackSheet: View {
     }
     .padding(.horizontal, 16)
     .padding(.vertical, 12)
-    .background(DS.Color.secondary.swiftUI, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+    .dsCard(radius: DS.Radius.lg)
     .toggleStyle(InkAccentSwitch())
     .dsHaptic(.toggle, trigger: shakeOff)
     .accessibilityIdentifier("feedback.shakeToggle")

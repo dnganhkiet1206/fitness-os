@@ -138,31 +138,22 @@ struct ExerciseGuideView: View {
           }
         }
         ToolbarItem(placement: .cancellationAction) {
-          Button {
-            dismiss()
-          } label: {
-            Image(systemName: "xmark")
-              .barIcon()
-          }
-          .accessibilityLabel(Text("eg.close"))
+          Button(String(localized: "common.close")) { dismiss() }
         }
       }
       .safeAreaInset(edge: .bottom) {
-        // Không có hướng dẫn thì không có gì để "Đã hiểu": ✕ là đủ.
+        // Không có hướng dẫn thì không có gì để "Đã hiểu": nút Đóng là đủ.
         if let g, g.hasContent || media.hasMedia {
           Button {
             dismiss()
           } label: {
             Text(String(localized: "eg.gotIt"))
-              .font(DS.TextStyle.headline)
-              .foregroundStyle(DS.Color.foreground.swiftUI)
-              .frame(maxWidth: .infinity, minHeight: 50)
-              .background(.ultraThinMaterial, in: Capsule())
-              .overlay(Capsule().strokeBorder(DS.Color.foreground.swiftUI.opacity(0.12)))
           }
-          .buttonStyle(TodayPressStyle())
+          .buttonStyle(.wideFilled)
           .padding(.horizontal, DS.Spacing.md)
-          .padding(.bottom, DS.Spacing.sm)
+          .padding(.top, DS.Spacing.sm)
+          .barBottomRoom()
+          .ascndBottomBar()
         }
       }
       .fullScreenCover(item: $viewer) { target in
@@ -246,6 +237,7 @@ struct ExerciseGuideView: View {
       if !displayName.isEmpty {
         Text(verbatim: displayName)
           .font(DS.TextStyle.largeTitle)
+          .padding(.horizontal, DS.Spacing.xs)
           .accessibilityAddTraits(.isHeader)
       }
       if let other = local?.localSubtitle, other.lowercased() != displayName.lowercased() {
@@ -314,7 +306,7 @@ struct ExerciseGuideView: View {
               .navigationTitle(Text(verbatim: displayName))
               .navigationBarTitleDisplayMode(.inline)
           } label: {
-            ExerciseCompareRow(item: item, text: ExerciseCompareText(unit: unit, locale: locale))
+            ExerciseCompareRow(item: item, text: ExerciseCompareText(unit: unit, locale: locale), onOwnPage: true)
               .padding(.horizontal, DS.Spacing.md)
           }
           .buttonStyle(TodayPressStyle())
@@ -549,6 +541,7 @@ struct ExerciseGuideView: View {
     Text(key)
       .font(DS.TextStyle.footnote)
       .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+      .padding(.horizontal, DS.Spacing.xs)
   }
 }
 

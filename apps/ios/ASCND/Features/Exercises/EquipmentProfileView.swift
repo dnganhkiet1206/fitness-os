@@ -243,7 +243,7 @@ struct EquipmentProfileSheet: View {
         }
       } label: {
         Image(systemName: preferred ? "star.fill" : "star")
-          .foregroundStyle(preferred ? MascotRoomView.signalColor(.workout) : DS.Color.mutedForeground.swiftUI)
+          .foregroundStyle(preferred ? DS.Color.metricOrange.swiftUI : DS.Color.mutedForeground.swiftUI)
           .rowIconTap()
       }
       .buttonStyle(.plain)
