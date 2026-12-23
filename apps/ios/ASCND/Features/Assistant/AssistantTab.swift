@@ -85,6 +85,126 @@ struct AssistantTab: View {
     var id: String { rawValue }
   }
 
+  /// Chữ A của logo, tóm tắt 7 ngày, Koa.
+  @ViewBuilder private var heroBlocks: some View {
+    // Mock bản 10 (Kiệt duyệt 22/10): chữ A của logo, 6 nhóm, mỗi nhóm một chữ
+    // trạng thái; thẻ cân nặng đầy đủ chuyển vào "Thêm → Cân nặng & số đo".
+    if let results = progressResults {
+      // Nhỏ lại một chút (Kiệt 22/10): 300 → 260.
+      ProgressHero(results: results, onTap: { g in
+        zoomGroup = g
+        path.append(.group(g))
+      }, zoom: heroZoom)
+        .frame(maxWidth: 260)
+        .frame(maxWidth: .infinity)
+        .padding(.top, DS.Spacing.sm)
+      ProgressLegend()
+      focusBlock(results)
+      // Chỉ khi Gains của đúng tài khoản này đã về: không bao giờ hiện hạng của người khác hay số 0 giả.
+      if let g = services.koaGainsNow, g.userId == flow.today.userId {
+        ProgressKoaRow(state: g.state, lang: lang) { path.append(.journey) }
+      }
+      if let trial = koaTrial, let verdict = koaTrialVerdict {
+        KoaTrialResultCard(pair: trial.pair, verdict: verdict) {
+          KoaTrialStore.save(nil, userId: flow.today.userId)
+          withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) {
+            koaTrial = nil
+            koaTrialVerdict = nil
+          }
+        }
+      } else if let koaLab {
+        KoaLabCard(
+          finding: koaLab,
+          onHide: {
+            let userId = flow.today.userId
+            KoaLabCard.hide(koaLab.pair, userId: userId, on: Self.today())
+            withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { self.koaLab = nil }
+          },
+          // D8 (04/12): không mời thí nghiệm mới cho tới khi Kiệt duyệt lại Koa Lab.
+          onTry: koaTrial != nil || !KoaTrial.offerEnabled ? nil : {
+            let s = KoaTrialState.begin(koaLab.pair, today: Self.today(), seed: UInt64.random(in: 1...UInt64.max))
+            KoaTrialStore.save(s, userId: flow.today.userId)
+            Telemetry.capture(.koaTrialStarted)
+            koaTrial = s
+          })
+      }
+    } else if case .failed = progress?.phase {
+      Text("ps.failed").font(DS.TextStyle.footnote).foregroundStyle(DS.Color.mutedForeground.swiftUI)
+    } else {
+      ProgressView().frame(maxWidth: .infinity, minHeight: 200)
+    }
+  }
+
+  /// "Kết quả", việc còn thiếu dữ liệu, rồi "Thêm".
+  @ViewBuilder private var resultBlocks: some View {
+    if let results = progressResults {
+      let shown = ProgressStatus.ordered(results).filter { $0.level != .insufficient }
+      if !shown.isEmpty {
+        sectionHeader("ps.results", trailing: attentionLine(results), info: true)
+        ProgressResultsList(results: shown) { r in
+          zoomGroup = nil
+          path.append(.group(r.group))
+        }
+      }
+      let missing = results.filter { $0.level == .insufficient }
+      if !missing.isEmpty {
+        sectionTitle("ps.missing")
+        // Chưa có lịch tập là việc đầu tiên của người mới: có nút như các hàng khác (22/12).
+        ProgressMissingCard(results: missing, canPlan: flow.plan != nil) { g in
+          switch g {
+          case .training: logging = .plan
+          case .nutrition: logging = .meal
+          case .body: logging = .weight
+          default: logging = .sleep
+          }
+        }
+      }
+    }
+    sectionTitle("progress.more")
+    VStack(spacing: 0) {
+      if awards != nil {
+        Button { openMore(.awards) } label: {
+          WorkoutsHomeView.toolRow(
+            "trophy", String(localized: "aw.title"), sub: awardsLine, tint: DS.Color.readinessYellow.swiftUI)
+        }
+        .buttonStyle(.plain)
+        .matchedTransitionSource(id: "more.awards", in: heroZoom)
+        Divider().padding(.leading, 58).opacity(0.6)
+      }
+      // Tổng kết tuần chuyển sang nút tròn của tab Performance (Kiệt 03/12).
+      // Kiệt 05/12: trang "Tất cả công cụ" chỉ còn hai ô, nằm riêng nên ít ai ghé — đưa thẳng
+      // từng công cụ ra danh sách này (trang cũ giữ code, không còn lối vào).
+      ForEach(availableTools) { t in
+        Button { openMore(t.route) } label: {
+          WorkoutsHomeView.toolRow(t.symbol, t.label, sub: t.hint, tint: t.tint)
+        }
+        .buttonStyle(.plain)
+        .matchedTransitionSource(id: "more.\(t.idName)", in: heroZoom)
+        .accessibilityIdentifier("progress.tool.\(t.idName)")
+        Divider().padding(.leading, 58).opacity(0.6)
+      }
+      if CommunityGate.isOpen {
+        Button { openMore(.community) } label: {
+          WorkoutsHomeView.toolRow(
+            "person.2", String(localized: "tab.community"), sub: nil, tint: DS.Color.metricRose.swiftUI)
+        }
+        .buttonStyle(.plain)
+        .matchedTransitionSource(id: "more.community", in: heroZoom)
+      } else {
+        // Khoá (30/11): chỉ báo đang phát triển, không bấm được.
+        WorkoutsHomeView.toolRow(
+          "hammer", String(localized: "tab.community"), sub: String(localized: "community.locked.sub"),
+          tint: DS.Color.mutedForeground.swiftUI)
+          .opacity(0.6)
+          .accessibilityIdentifier("progress.community.locked")
+      }
+    }
+    .clipShape(RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous))
+    .todayCard()
+    // Apple Health chỉ ở Cài đặt (15/10, chủ dự án: "chỉ để apple health trong
+    // cài đặt các tab khác gỡ").
+  }
+
   var body: some View {
     NavigationStack(path: $path) {
       ScrollView {
@@ -93,119 +213,12 @@ struct AssistantTab: View {
         // ô hỏi coach; bảng 7 ngày và đủ công cụ nằm sau một lần chạm.
         VStack(alignment: .leading, spacing: DS.Spacing.md) {
           header
-          // Mock bản 10 (Kiệt duyệt 22/10): chữ A của logo, 6 nhóm, mỗi nhóm một chữ
-          // trạng thái; thẻ cân nặng đầy đủ chuyển vào "Thêm → Cân nặng & số đo".
-          if let results = progressResults {
-            // Nhỏ lại một chút (Kiệt 22/10): 300 → 260.
-            ProgressHero(results: results, onTap: { g in
-              zoomGroup = g
-              path.append(.group(g))
-            }, zoom: heroZoom)
-              .frame(maxWidth: 260)
-              .frame(maxWidth: .infinity)
-              .padding(.top, DS.Spacing.sm)
-            ProgressLegend()
-            focusBlock(results)
-            // Chỉ khi Gains của đúng tài khoản này đã về: không bao giờ hiện hạng của người khác hay số 0 giả.
-            if let g = services.koaGainsNow, g.userId == flow.today.userId {
-              ProgressKoaRow(state: g.state, lang: lang) { path.append(.journey) }
-            }
-            if let trial = koaTrial, let verdict = koaTrialVerdict {
-              KoaTrialResultCard(pair: trial.pair, verdict: verdict) {
-                KoaTrialStore.save(nil, userId: flow.today.userId)
-                withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) {
-                  koaTrial = nil
-                  koaTrialVerdict = nil
-                }
-              }
-            } else if let koaLab {
-              KoaLabCard(
-                finding: koaLab,
-                onHide: {
-                  let userId = flow.today.userId
-                  KoaLabCard.hide(koaLab.pair, userId: userId, on: Self.today())
-                  withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { self.koaLab = nil }
-                },
-                // D8 (04/12): không mời thí nghiệm mới cho tới khi Kiệt duyệt lại Koa Lab.
-                onTry: koaTrial != nil || !KoaTrial.offerEnabled ? nil : {
-                  let s = KoaTrialState.begin(koaLab.pair, today: Self.today(), seed: UInt64.random(in: 1...UInt64.max))
-                  KoaTrialStore.save(s, userId: flow.today.userId)
-                  Telemetry.capture(.koaTrialStarted)
-                  koaTrial = s
-                })
-            }
-            let shown = ProgressStatus.ordered(results).filter { $0.level != .insufficient }
-            if !shown.isEmpty {
-              sectionHeader("ps.results", trailing: attentionLine(results), info: true)
-              ProgressResultsList(results: shown) { r in
-                zoomGroup = nil
-                path.append(.group(r.group))
-              }
-            }
-            let missing = results.filter { $0.level == .insufficient }
-            if !missing.isEmpty {
-              sectionTitle("ps.missing")
-              // Chưa có lịch tập là việc đầu tiên của người mới: có nút như các hàng khác (22/12).
-              ProgressMissingCard(results: missing, canPlan: flow.plan != nil) { g in
-                switch g {
-                case .training: logging = .plan
-                case .nutrition: logging = .meal
-                case .body: logging = .weight
-                default: logging = .sleep
-                }
-              }
-            }
-          } else if case .failed = progress?.phase {
-            Text("ps.failed").font(DS.TextStyle.footnote).foregroundStyle(DS.Color.mutedForeground.swiftUI)
-          } else {
-            ProgressView().frame(maxWidth: .infinity, minHeight: 200)
-          }
-          sectionTitle("progress.more")
-          VStack(spacing: 0) {
-            if awards != nil {
-              Button { openMore(.awards) } label: {
-                WorkoutsHomeView.toolRow(
-                  "trophy", String(localized: "aw.title"), sub: awardsLine, tint: DS.Color.readinessYellow.swiftUI)
-              }
-              .buttonStyle(.plain)
-              .matchedTransitionSource(id: "more.awards", in: heroZoom)
-              Divider().padding(.leading, 58).opacity(0.6)
-            }
-            // Tổng kết tuần chuyển sang nút tròn của tab Performance (Kiệt 03/12).
-            // Kiệt 05/12: trang "Tất cả công cụ" chỉ còn hai ô, nằm riêng nên ít ai ghé — đưa thẳng
-            // từng công cụ ra danh sách này (trang cũ giữ code, không còn lối vào).
-            ForEach(availableTools) { t in
-              Button { openMore(t.route) } label: {
-                WorkoutsHomeView.toolRow(t.symbol, t.label, sub: t.hint, tint: t.tint)
-              }
-              .buttonStyle(.plain)
-              .matchedTransitionSource(id: "more.\(t.idName)", in: heroZoom)
-              .accessibilityIdentifier("progress.tool.\(t.idName)")
-              Divider().padding(.leading, 58).opacity(0.6)
-            }
-            if CommunityGate.isOpen {
-              Button { openMore(.community) } label: {
-                WorkoutsHomeView.toolRow(
-                  "person.2", String(localized: "tab.community"), sub: nil, tint: DS.Color.metricRose.swiftUI)
-              }
-              .buttonStyle(.plain)
-              .matchedTransitionSource(id: "more.community", in: heroZoom)
-            } else {
-              // Khoá (30/11): chỉ báo đang phát triển, không bấm được.
-              WorkoutsHomeView.toolRow(
-                "hammer", String(localized: "tab.community"), sub: String(localized: "community.locked.sub"),
-                tint: DS.Color.mutedForeground.swiftUI)
-                .opacity(0.6)
-                .accessibilityIdentifier("progress.community.locked")
-            }
-          }
-          .clipShape(RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous))
-          .todayCard()
-          // Apple Health chỉ ở Cài đặt (15/10, chủ dự án: "chỉ để apple health trong
-          // cài đặt các tab khác gỡ").
+          // Màn rộng (iPad, iPhone Duo mở): chữ A bên trái, kết quả bên phải (22/12).
+          PageColumns(alignment: .leading) { heroBlocks } trailing: { resultBlocks }
         }
         .padding(DS.Spacing.md)
       }
+      .mainPage()
       // Nền như các tab khác (15/10, chủ dự án: "lớp aura phía sau làm xấu quá") —
       // thay bốn quầng màu trôi.
       .background { TodayAmbient(accent: nil) }
@@ -227,7 +240,7 @@ struct AssistantTab: View {
         }
       }
       .navigationTitle(Text("tab.progress"))
-      .ascndPage()
+      .ascndPage(column: false)
       // Tiêu đề lớn đã nằm trong nội dung — thanh điều hướng ẩn như các tab khác
       // (15/10, audit: tiêu đề nhỏ trôi đè lên thẻ khi cuộn).
       .toolbar(.hidden, for: .navigationBar)
@@ -298,7 +311,7 @@ struct AssistantTab: View {
         }
       }
     }
-    .task {
+    .loadTask {
       guard !built else { return }
       let userId = flow.today.userId
       let today = Self.today()
@@ -576,6 +589,7 @@ struct AssistantTab: View {
             .padding(DS.Spacing.lg)
             .frame(maxWidth: .infinity, alignment: .leading)
             .presentationDetents([.height(280)])
+            .shortSheet()
             .presentationDragIndicator(.visible)
         }
       }

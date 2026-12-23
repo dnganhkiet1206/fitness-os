@@ -262,9 +262,13 @@ struct PerformanceSwitcher: View {
   /// Hàng nút vẽ ở CẢ HAI trang (Kiệt 03/12: đổi trang không được nhảy) — hai bản trùng vị trí,
   /// mờ chéo như một. Bản ở trang ẩn: không VoiceOver, không định danh (CI a11y #1064: "Multiple matching elements found").
   @Environment(\.performanceShown) private var shown
+  @Environment(\.pageWidth) private var page
   @Namespace private var selection
   /// Hàng nút đang ghim ở đầu màn (đã cuộn qua tiêu đề).
   @State private var pinned = false
+
+  /// Màn rộng: viên trang không kéo dài hết trang, nút tròn đứng cuối hàng như các nút tròn ở tiêu đề (22/12).
+  private var segmentWidth: CGFloat { page == .wide ? 230 : .infinity }
 
   /// Chiều cao hàng; viên thuốc chừa 4 pt mỗi bên cho nền nút đang chọn.
   private let height: CGFloat = 48
@@ -306,6 +310,7 @@ struct PerformanceSwitcher: View {
             // Nền chọn giãn dài trên đường bay không được tràn sang nút Tổng kết tuần.
             .clipShape(Capsule())
             .background(glass(Capsule()))
+            if page == .wide { Spacer(minLength: 0) }
             weeklyButton(nav, liquid: false)
           }
         }
@@ -370,6 +375,7 @@ struct PerformanceSwitcher: View {
         liquidSegment(order[0], nav, slot: 0)
         liquidHinge(nav).padding(.horizontal, gap)
         liquidSegment(order[1], nav, slot: 1)
+        if page == .wide { Spacer(minLength: 0) }
         weeklyButton(nav, liquid: true)
           .padding(.leading, DS.Spacing.md)
       }
@@ -421,8 +427,9 @@ struct PerformanceSwitcher: View {
           .id(p)
           .transition(reduceMotion ? .opacity : .push(from: leading ? .trailing : .leading))
       }
-      .padding(.horizontal, 6)
-      .frame(maxWidth: .infinity, minHeight: height)
+      // 3 pt: iPhone 375 pt đủ chỗ cho "Dinh dưỡng" (6 pt thì thành "Dinh dưỡ…", 22/12).
+      .padding(.horizontal, 3)
+      .frame(maxWidth: segmentWidth, minHeight: height)
       .clipShape(Capsule())
       .contentShape(Capsule())
     }
@@ -442,7 +449,7 @@ struct PerformanceSwitcher: View {
 
   /// Huy hiệu tròn màu trang + tên trang. Đang chọn: huy hiệu đặc, biểu tượng trắng, chữ đậm.
   private func segmentLabel(_ p: PerformancePage, on: Bool) -> some View {
-    HStack(spacing: 7) {
+    HStack(spacing: 5) {
       Self.badge(p, on: on, reduceMotion: reduceMotion)
       Text(p.shortTitle)
         .font(.subheadline.weight(on ? .semibold : .medium))
@@ -521,7 +528,7 @@ struct PerformanceSwitcher: View {
     } label: {
       segmentLabel(p, on: on)
       .padding(.horizontal, 10)
-      .frame(maxWidth: .infinity, minHeight: height - inset * 2)
+      .frame(maxWidth: segmentWidth, minHeight: height - inset * 2)
       // Khung nguồn cho nền chọn (một nền duy nhất bay giữa hai nút — `highlight`).
       .background { Color.clear.matchedGeometryEffect(id: p, in: selection) }
       .contentShape(Capsule())

@@ -2394,6 +2394,7 @@ struct ExerciseOrderSheet: View {
       }
     }
     .presentationDetents([.medium, .large])
+    .fullSheet()
     .dsHaptic(.selection, trigger: exercises.map(\.key))
   }
 }

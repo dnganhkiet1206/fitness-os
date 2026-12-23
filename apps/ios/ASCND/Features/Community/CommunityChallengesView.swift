@@ -101,6 +101,7 @@ struct CommunityChallengesView: View {
       }
       .padding(DS.Spacing.md)
     }
+    .readableColumn()
     .background(DS.Color.background.swiftUI)
     .navigationTitle(Text("community.challenges.title"))
     .navigationBarTitleDisplayMode(.large)
@@ -273,6 +274,7 @@ struct CommunityChallengeView: View {
       }
       .padding(DS.Spacing.md)
     }
+    .readableColumn()
     .background(DS.Color.background.swiftUI)
     .navigationTitle(Text("community.challenge.title"))
     .navigationBarTitleDisplayMode(.large)

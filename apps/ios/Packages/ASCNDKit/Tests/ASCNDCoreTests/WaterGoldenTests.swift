@@ -34,6 +34,7 @@ struct WaterGoldenTests {
 
   static let golden: Golden = {
     let url = Bundle.module.url(forResource: "water-golden", withExtension: "json", subdirectory: "Fixtures")!
+    // swiftlint:disable:next force_try
     return try! JSONDecoder().decode(Golden.self, from: Data(contentsOf: url))
   }()
 
@@ -126,6 +127,21 @@ struct WaterAverageTests {
     #expect(Water.shortUnit(.ml) == "L" && Water.shortUnit(.oz) == "oz")
     #expect(Water.shortLabel(ml: 2500, .oz, locale: en) == "85 oz")
     #expect(Water.shortLabel(ml: 2500, .ml, locale: vi) == "2,5 L")
+  }
+  /// 22/12: màn Nước hiện "1.80L" ở ngày đang chạm và VoiceOver đọc "0.00L" trong app tiếng Việt.
+  @Test func dayAndAmountNumbersFollowTheAppLanguage() {
+    let vi = Locale(identifier: "vi_VN"), en = Locale(identifier: "en_US"), es = Locale(identifier: "es_ES")
+    #expect(Water.dayLabel(ml: 1850, .ml, locale: vi) == "1,85 L")
+    #expect(Water.dayLabel(ml: 1800, .ml, locale: vi) == "1,8 L")
+    #expect(Water.dayLabel(ml: 0, .ml, locale: vi) == "0 L")
+    #expect(Water.dayLabel(ml: 1850, .ml, locale: en) == "1.85 L")
+    #expect(Water.dayLabel(ml: 1850, .oz, locale: vi) == "63 oz")
+    #expect(Water.amountNumber(1500, locale: vi) == "1.500")
+    #expect(Water.amountNumber(1500, locale: en) == "1,500")
+    #expect(Water.amountNumber(8.5, locale: es) == "8,5")
+    #expect(Water.limitLabel(.ml, locale: vi) == "2.000 ml")
+    #expect(Water.limitLabel(.oz, locale: en) == "68 oz")
+    #expect(Water.entryAmount(1500, .ml, locale: vi) == "1.500")
   }
 }
 

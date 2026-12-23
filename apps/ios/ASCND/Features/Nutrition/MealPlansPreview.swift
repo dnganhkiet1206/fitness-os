@@ -25,7 +25,7 @@ struct MealPlansPreview: View {
 
   var body: some View {
     content
-      .task { await book.load() }
+      .loadTask { await book.load() }
       .sheet(isPresented: $creating) {
         PlanWizardView(plans: book) { id in
           opened = MealPlanRoute(userId: book.userId, planId: id, plan: book.plans.first { $0.id == id })
@@ -43,8 +43,8 @@ struct MealPlansPreview: View {
     case .failed:
       DSErrorView(message: String(localized: "async.loadFailed")) { Task { await book.load() } }
     case .ready(let plans) where plans.isEmpty:
-      DSEmptyState(
-        systemImage: "fork.knife", title: String(localized: "plans.empty"),
+      KoaEmptyCard(
+        symbol: "fork.knife", title: String(localized: "plans.empty"),
         message: String(localized: "plans.what"), actionTitle: String(localized: "plans.create")
       ) { creating = true }
     case .ready(let plans):

@@ -109,6 +109,7 @@ struct MessagesInboxView: View {
       }
       .padding(DS.Spacing.md)
     }
+    .readableColumn()
     .background { TodayAmbient(accent: nil) }
     .statusBarScrim()
     .navigationTitle(Text(verbatim: ""))
@@ -202,6 +203,7 @@ private struct RequestsView: View {
       }
       .padding(DS.Spacing.md)
     }
+    .readableColumn()
     .background { TodayAmbient(accent: nil) }
     .statusBarScrim()
     .pushes($open) { t in ConversationScreen(inbox: book, thread: t) }

@@ -12,6 +12,9 @@ struct BodyLogButton: View {
       Label(title, systemImage: "plus")
         .font(DS.TextStyle.headline)
         .foregroundStyle(DS.Color.background.swiftUI)
+        .multilineTextAlignment(.center)
+        .padding(.horizontal, DS.Spacing.md)
+        .padding(.vertical, 12)
         .frame(maxWidth: .infinity, minHeight: 50)
         .background(Capsule().fill(DS.Color.foreground.swiftUI))
     }

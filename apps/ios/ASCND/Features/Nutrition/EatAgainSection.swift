@@ -39,7 +39,7 @@ struct EatLikeYesterdayButton: View {
     .sensoryFeedback(.success, trigger: copiedMeals != nil)
     .sensoryFeedback(.impact(weight: .light), trigger: undoTick)
     .onNewDay { day += 1 }
-    .task(id: "\(userId)|\(day)") {
+    .loadTask(id: "\(userId)|\(day)") {
       let l = services.makeMealLogger(userId: userId, date: nil, mealType: nil)
       logger = l
       copiedMeals = nil

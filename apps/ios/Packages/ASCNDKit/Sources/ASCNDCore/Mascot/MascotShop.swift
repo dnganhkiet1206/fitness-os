@@ -451,6 +451,7 @@ public final class MascotShopBook {
   }
 
   @ObservationIgnored private var lastInventoryLoadOK = false
+  @ObservationIgnored private var lastLedgerLoadOK = false
 
   public func load() async {
     // Lượt tải chồng nhau: chỉ lượt bắt đầu sau cùng được áp (KOA-T19).
@@ -462,6 +463,7 @@ public final class MascotShopBook {
     let (l, i) = await (ledger, inv)
     guard !closed, mine == loadGeneration else { return }
     if case .success = i { lastInventoryLoadOK = true } else { lastInventoryLoadOK = false }
+    if case .success = l { lastLedgerLoadOK = true } else { lastLedgerLoadOK = false }
     switch (l, i) {
     case (.success(let rows), .success(let items)):
       wallet = MascotWallet(rows: rows)
@@ -486,10 +488,11 @@ public final class MascotShopBook {
     }
     buying = item.key
     defer { buying = nil }
+    let left: Int
     do {
       // Cởi món cùng chỗ trong CÙNG giao dịch mua (KOA-T18) — trước đây là một lệnh sau,
       // lỗi thì nuốt, để lại hai món cùng chỗ đều đang mặc.
-      _ = try await wardrobe.buy(itemKey: item.key, unequip: MascotShop.conflictingKeys(item.key))
+      left = try await wardrobe.buy(itemKey: item.key, unequip: MascotShop.conflictingKeys(item.key))
     } catch {
       guard !closed else { return .busy }
       let f = MascotRoomController.failure(error)
@@ -502,7 +505,23 @@ public final class MascotShopBook {
       return .failed(f)
     }
     await load()
+    if !closed { keepPurchase(item.key, balance: left) }
     return .bought
+  }
+
+  /// Records what the server has just confirmed when the read-back after a purchase is lost: the item is in the
+  /// closet, it is on, its rivals are off, and this is the balance. Otherwise the shop would keep offering an item the
+  /// person has already paid for.
+  ///
+  /// Mua xong mà lần đọc lại tủ đồ rớt mạng (22/12): ghi đúng điều server vừa xác nhận. Trước đây nút vẫn là "Mua" dù
+  /// đã mua, kèm câu "Đang lưu dở".
+  private func keepPurchase(_ key: String, balance: Int) {
+    if !lastInventoryLoadOK, !owned.contains(key) {
+      let off = Set(MascotShop.conflictingKeys(key))
+      inventory = inventory.map { off.contains($0.itemKey) ? InventoryRow(itemKey: $0.itemKey, equipped: false) : $0 }
+      inventory.append(InventoryRow(itemKey: key, equipped: true))
+    }
+    if !lastLedgerLoadOK, let wallet { self.wallet = wallet.with(balance: balance) }
   }
 
   /// Mặc / cởi một món đã có. Áp ngay trên máy (Koa thay đồ tức thì), gửi đặt

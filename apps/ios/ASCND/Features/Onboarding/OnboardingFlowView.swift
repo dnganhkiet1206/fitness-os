@@ -34,6 +34,7 @@ struct OnboardingFlowView: View {
         DSLoadingView(message: String(localized: "rootgate.loading"))
       }
     }
+    // load-task: gốc của luồng, chỉ rời màn khi làm quen xong hay đăng xuất.
     .task {
       // Màn Sức khoẻ bật lại (15/10 — HealthKit đã có): ngày đầu không trống, bước /
       // giấc ngủ / nhịp tim về ngay từ lúc vào app.
@@ -86,6 +87,7 @@ struct OnboardingStepsView: View {
           screen(step)
             .padding(.horizontal, DS.Spacing.lg)
             .padding(.bottom, DS.Spacing.md)
+            .phoneColumn()
         }
         .scrollBounceBehavior(.basedOnSize)
         .id(step)
@@ -143,6 +145,7 @@ struct OnboardingStepsView: View {
     }
     .frame(height: 44)
     .padding(.horizontal, DS.Spacing.lg)
+    .phoneColumn()
   }
 
   /// Ba chặng: mục tiêu · lịch · về bạn. Bước Apple Health thuộc chặng "về bạn" (dữ liệu của bạn): trước
@@ -167,6 +170,7 @@ struct OnboardingStepsView: View {
     .padding(.horizontal, DS.Spacing.lg)
     .padding(.top, DS.Spacing.xs)
     .padding(.bottom, DS.Spacing.md)
+    .phoneColumn()
     .accessibilityElement()
     .accessibilityLabel(Text(String(localized: "onb2.chapter \(n) \(3)")))
   }
@@ -239,6 +243,7 @@ struct OnboardingStepsView: View {
     }
     .padding(.horizontal, DS.Spacing.lg)
     .padding(.bottom, DS.Spacing.md)
+    .phoneColumn()
   }
 
   private var ctaTitle: String {
@@ -1230,35 +1235,54 @@ private struct DobSheet: View {
           }
         }
     }
-    .presentationDetents([.medium])
+    .oneSheetHeight(.medium)
+    .halfSheet()
     .presentationBackground(AuthHero.sheet)
     .environment(\.colorScheme, .dark)
   }
 }
 
 /// Thước chiều cao / cân nặng cũ trong một tấm của màn Về bạn.
+///
+/// Cao đúng nội dung (22/12): nửa màn của iPhone SE hay màn ngoài iPhone Duo chỉ chừng 335 điểm, thước bị cắt ngang và
+/// mất dòng "Kéo để chỉnh". Chữ lớn hơn chỗ có thì cuộn.
 private struct RulerSheet: View {
   let flow: OnboardingController
   let quantity: OnboardingRuler.Quantity
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.dynamicTypeSize) private var typeSize
+  /// Chiều cao thước và thanh trên, đo lúc dựng; 0 = chưa đo.
+  @State private var content: CGFloat = 0
+  @State private var bar: CGFloat = 0
+
+  private var height: PresentationDetent {
+    if typeSize.isAccessibilitySize { return .large }
+    return content > 0 ? .height(content + bar) : .medium
+  }
 
   var body: some View {
     NavigationStack {
-      RulerScreen(flow: flow, quantity: quantity)
-        .id("\(quantity == .height ? flow.heightUnit : flow.weightUnit)")
-        .padding(.horizontal, DS.Spacing.lg)
-        .padding(.top, DS.Spacing.md)
-        .toolbar {
-          ToolbarItem(placement: .confirmationAction) {
-            Button(String(localized: "common.ok")) {
-              // Giữ nguyên vạch đang đứng cũng là một câu trả lời.
-              flow.commitRuler(quantity, index: flow.rulerIndex(quantity))
-              dismiss()
-            }
+      ScrollView {
+        RulerScreen(flow: flow, quantity: quantity)
+          .id("\(quantity == .height ? flow.heightUnit : flow.weightUnit)")
+          .padding(.horizontal, DS.Spacing.lg)
+          .padding(.top, DS.Spacing.md)
+          .onGeometryChange(for: CGFloat.self) { $0.size.height.rounded(.up) } action: { content = $0 }
+      }
+      .scrollBounceBehavior(.basedOnSize)
+      .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top.rounded(.up) } action: { bar = $0 }
+      .toolbar {
+        ToolbarItem(placement: .confirmationAction) {
+          Button(String(localized: "common.ok")) {
+            // Giữ nguyên vạch đang đứng cũng là một câu trả lời.
+            flow.commitRuler(quantity, index: flow.rulerIndex(quantity))
+            dismiss()
           }
         }
+      }
     }
-    .presentationDetents([.medium])
+    .oneSheetHeight(height)
+    .halfSheet(height: content > 0 ? content + bar : SheetSize.half.height)
     .presentationBackground(AuthHero.sheet)
     .environment(\.colorScheme, .dark)
   }

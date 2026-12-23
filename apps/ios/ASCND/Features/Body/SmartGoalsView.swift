@@ -64,7 +64,7 @@ struct SmartGoalsView: View {
     }
     .ascndPage()
     .navigationTitle(Text("smartgoals.title"))
-    .task { if case .loading = book.phase { await book.load() } }
+    .loadTask { if case .loading = book.phase { await book.load() } }
     .refreshable { await book.load() }
     .sheet(item: $confirming) { c in
       ConfirmCalorieSheet(
@@ -434,9 +434,9 @@ struct SmartGoalsView: View {
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity)
         } else if let p {
-          let perMeal = SmartGoals.grams(Double(p.perMeal))
+          let perMeal = Self.grams(Double(p.perMeal))
           HStack(spacing: DS.Spacing.sm) {
-            stat(SmartGoals.grams(p.target), "smartgoals.perday", tint: DS.Color.primary.swiftUI)
+            stat(Self.grams(p.target), "smartgoals.perday", tint: DS.Color.primary.swiftUI)
             stat(perMeal, "smartgoals.permeal", tint: DS.Color.metricBlue.swiftUI)
             stat(
               p.lowDays.formatted(.number.locale(.app)), "smartgoals.lowdays",
@@ -479,6 +479,9 @@ struct SmartGoalsView: View {
   private static let meals = [
     "smartgoals.meal.breakfast", "smartgoals.meal.lunch", "smartgoals.meal.snack", "smartgoals.meal.dinner",
   ]
+
+  /// `137,5 g`: số thập phân theo ngôn ngữ của app (`SmartGoals.grams` là dạng cũ, luôn dấu chấm).
+  private static func grams(_ g: Double) -> String { "\(Units.display(g, locale: .app))\u{00A0}g" }
 
   private func stat(_ value: String, _ label: LocalizedStringKey, tint: Color) -> some View {
     VStack(spacing: 2) {

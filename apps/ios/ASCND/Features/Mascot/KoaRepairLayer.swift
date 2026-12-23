@@ -17,6 +17,8 @@ struct KoaRepairLayer: View {
   var daytime = false
   /// Phòng hạ xuống bao nhiêu điểm trên màn dài, và tranh phòng đang vẽ (hình kệ, bảng, chậu cây làm khuôn cho bụi).
   let drop: Double
+  /// Khung phòng trên màn: tranh ở giữa, `side` điểm tường mỗi bên.
+  let frame: KoaRoomFrame
   let room: StudioScene.Options
   let done: () -> Void
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -37,7 +39,7 @@ struct KoaRepairLayer: View {
 
   var body: some View {
     GeometryReader { g in
-      let width = Double(g.size.width), k = width / StudioScene.width
+      let k = Double(frame.k)
       // KOA-T11: theo tốc độ màn (120 Hz trên ProMotion, Kiệt 03/12), dừng khi app không ở tiền cảnh.
       TimelineView(.animation(paused: reduceMotion || scenePhase != .active)) { tl in   // cảnh không chạy khi Giảm chuyển động (MascotRoomView.startRepair)
         let t = tl.date.timeIntervalSince(start)
@@ -46,7 +48,7 @@ struct KoaRepairLayer: View {
           ZStack(alignment: .topLeading) {
             Canvas { ctx, _ in
               var c = ctx
-              c.translateBy(x: 0, y: drop)
+              c.translateBy(x: frame.side, y: drop)
               c.scaleBy(x: k, y: k)
               let index = max(0, min(shots.count - 1, Int(t * Self.fps)))
               if let molds { drawDustBehind(&c, shots, index: index, molds: molds) }
@@ -76,9 +78,9 @@ struct KoaRepairLayer: View {
               for p in s.pops { drawPop(&c, p) }
             }
             if let b = s.bubble, b.progress > 0 {
-              KoaBubble(line: Self.typed(b), width: g.size.width, x: s.x, headY: s.feet - KoaRoomMap.heroWidth * KoaMath.aspect * s.scale + 18)
+              KoaBubble(line: Self.typed(b), width: frame.scene, x: s.x, headY: s.feet - KoaRoomMap.heroWidth * KoaMath.aspect * s.scale + 18)
                 .opacity(b.alpha)
-                .offset(y: drop)
+                .offset(x: frame.side, y: drop)
             }
           }
           // đúng phép phóng sẵn của phòng (`StudioTallRoom.studio`)
@@ -391,7 +393,7 @@ struct KoaRepairLayer: View {
   /// lấp lánh.
   static func drawNeon(_ c: inout GraphicsContext, _ n: KoaRepairScene.NeonState) {
     let N = KoaRepairScene.Neon.self
-    let room = Path(CGRect(x: -40, y: -400, width: 470, height: 1400))
+    let room = Path(CGRect(x: -600, y: -400, width: 1590, height: 1400))   // đủ rộng cho cả màn iPad nằm ngang
     let center = r(260, 560), radius = len(900)
     if n.dim > 0 {
       c.fill(room, with: .radialGradient(Gradient(colors: [Color(red: 0.11, green: 0.09, blue: 0.13).opacity(0.16 * n.dim), .clear]),
@@ -581,21 +583,23 @@ struct KoaRepairCamera: ViewModifier {
   let camera: KoaRepairScene.Camera?
   let size: CGSize
   let drop: Double
+  /// Bề ngang tranh ở giữa màn (`KoaRoomFrame.scene`).
+  let scene: CGFloat
 
   /// Phép tính ở lõi (`KoaRepairScene.Camera.frame`, có test phủ kín màn mọi khung của mọi cảnh).
-  static func frame(_ cam: KoaRepairScene.Camera, size: CGSize, drop: Double) -> KoaRepairScene.Camera.Frame {
-    cam.frame(width: Double(size.width), height: Double(size.height), drop: drop)
+  static func frame(_ cam: KoaRepairScene.Camera, size: CGSize, drop: Double, scene: CGFloat) -> KoaRepairScene.Camera.Frame {
+    cam.frame(width: Double(size.width), height: Double(size.height), drop: drop, scene: Double(scene))
   }
 
   /// Điểm của phòng (đã cộng `drop`) sau camera, toạ độ màn; dùng cho lớp phủ nằm ngoài camera (lỗ tròn đóng màn).
-  static func project(_ p: CGPoint, camera cam: KoaRepairScene.Camera, size: CGSize, drop: Double) -> CGPoint {
-    let q = frame(cam, size: size, drop: drop).project(Double(p.x), Double(p.y))
+  static func project(_ p: CGPoint, camera cam: KoaRepairScene.Camera, size: CGSize, drop: Double, scene: CGFloat) -> CGPoint {
+    let q = frame(cam, size: size, drop: drop, scene: scene).project(Double(p.x), Double(p.y))
     return CGPoint(x: q.x, y: q.y)
   }
 
   func body(content: Content) -> some View {
     if let cam = camera {
-      let f = Self.frame(cam, size: size, drop: drop)
+      let f = Self.frame(cam, size: size, drop: drop, scene: scene)
       content
         .scaleEffect(f.z, anchor: UnitPoint(x: f.fx / Double(size.width), y: f.fy / Double(size.height)))
         .offset(x: f.dx, y: f.dy)

@@ -54,7 +54,7 @@ struct ActivityRingsView: View {
     .sheet(isPresented: $showsHelp) { ActivityExplainerSheet(stepsTarget: stepsTarget) }
     // Luôn đọc lại khi mở: buổi vừa ghi trên Hôm nay phải hiện ngay (sổ giữ số
     // cũ trong lúc đọc, nên không nháy về trạng thái tải).
-    .task { await book.load(today: LocalDate(EpochMillis(Date()), in: .current)) }
+    .loadTask { await book.load(today: LocalDate(EpochMillis(Date()), in: .current)) }
   }
 
   /// `energyProfileFrom` trên hồ sơ đã nạp — cho kcal ước lượng của Move.

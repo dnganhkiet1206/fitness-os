@@ -339,7 +339,7 @@ public struct WorkoutSummaryView: View {
     }
     .navigationTitle(Text(verbatim: WorkoutHistoryView.fullName(summary.templateName)))
     .ascndPage()
-    .task { await services?.ensureKoaGainsHistory() }
+    .loadTask { await services?.ensureKoaGainsHistory() }
 
   }
 
@@ -738,7 +738,7 @@ struct WorkoutDoneReaction: View {
         // Cảnh này đã kể chuyện lên hạng: thẻ lên hạng ở Hôm nay không kể lại (3.3).
         if told == .rankUp, let gains { services?.koaRankTold = gains.after.rank }
       }
-      .task { await services?.ensureKoaGainsHistory() }
+      .loadTask { await services?.ensureKoaGainsHistory() }
   }
 }
 #endif

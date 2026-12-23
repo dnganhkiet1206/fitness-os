@@ -250,7 +250,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "VFC un %lld%% por debajo de tu media de 28 días"
+            "value": "HRV un %lld%% por debajo de tu media de 28 días"
           }
         }
       }
@@ -2561,19 +2561,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Opens iPhone Settings"
+            "value": "Opens the Settings app"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mở Cài đặt của iPhone"
+            "value": "Mở Cài đặt của máy"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abre los Ajustes del iPhone"
+            "value": "Abre la app Ajustes"
           }
         }
       }
@@ -2676,19 +2676,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "We sent a confirmation link to %@. Open it on this iPhone, then sign in below."
+            "value": "We sent a confirmation link to %@. Open it on this device, then sign in below."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mình đã gửi link xác nhận tới %@. Mở link trên iPhone này rồi đăng nhập bên dưới."
+            "value": "Mình đã gửi link xác nhận tới %@. Mở link trên máy này rồi đăng nhập bên dưới."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enviamos un enlace de confirmación a %@. Ábrelo en este iPhone y luego inicia sesión abajo."
+            "value": "Enviamos un enlace de confirmación a %@. Ábrelo en este dispositivo y luego inicia sesión abajo."
           }
         }
       }
@@ -18080,7 +18080,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apple Salud ha compartido menos de 7 días de historial, así que tu base de readiness aún se está formando."
+            "value": "Apple Health ha compartido menos de 7 días de historial, así que tu base de readiness aún se está formando."
           }
         }
       }
@@ -18103,7 +18103,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apple Salud solo comparte una parte de tu historial, así que las tendencias empiezan desde que diste acceso."
+            "value": "Apple Health solo comparte una parte de tu historial, así que las tendencias empiezan desde que diste acceso."
           }
         }
       }
@@ -18896,19 +18896,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Use Camera or manual entry to start tracking"
+            "value": "Enter it by hand, or connect Apple Health to bring it in."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dùng Camera hoặc nhập thủ công để bắt đầu theo dõi"
+            "value": "Nhập tay, hoặc nối Apple Health để số tự về."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Usa la cámara o la entrada manual para empezar a registrar"
+            "value": "Introdúcelo a mano o conecta Apple Health para traerlo."
           }
         }
       }
@@ -24255,19 +24255,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No sleep data yet. Log your sleep to see the last 7 nights."
+            "value": "Log your sleep to see the last 7 nights."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chưa có dữ liệu giấc ngủ. Ghi giấc ngủ để thấy 7 đêm gần nhất."
+            "value": "Ghi giấc ngủ để thấy 7 đêm gần nhất."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aún no hay datos de sueño. Registra tu sueño para ver las últimas 7 noches."
+            "value": "Registra tu sueño para ver las últimas 7 noches."
           }
         }
       }
@@ -26233,19 +26233,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$lld item(s) not changed yet: %2$@ Tap Apply to try again."
+            "value": "Not changed yet: %1$lld. %2$@"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$lld món chưa đổi được: %2$@ Chạm Áp dụng để thử lại."
+            "value": "Chưa đổi được %1$lld món. %2$@"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$lld artículo(s) sin cambiar: %2$@ Toca Aplicar para reintentar."
+            "value": "Sin cambiar: %1$lld. %2$@"
           }
         }
       }
@@ -26256,19 +26256,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Still saving — try again in a moment."
+            "value": "The last change is still saving. Try again in a moment."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đang lưu dở — thử lại sau giây lát."
+            "value": "Lượt trước còn đang lưu, thử lại sau giây lát."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aún guardando — inténtalo de nuevo en un momento."
+            "value": "El último cambio aún se está guardando. Inténtalo de nuevo en un momento."
           }
         }
       }
@@ -55575,7 +55575,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La preparación solo lee la VFC, la frecuencia cardiaca en reposo, el sueño y la carga calculada de las sesiones registradas. Los pasos y las calorías activas no están en ninguna fórmula."
+            "value": "La preparación solo lee la HRV, la frecuencia cardiaca en reposo, el sueño y la carga calculada de las sesiones registradas. Los pasos y las calorías activas no están en ninguna fórmula."
           }
         }
       }
@@ -63458,7 +63458,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Frecuencia cardíaca y VFC"
+            "value": "Frecuencia cardíaca y HRV"
           }
         },
         "vi": {
@@ -65022,7 +65022,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elimina tu cuenta y todos sus datos de nuestros servidores. Tus datos en Apple Salud no se ven afectados."
+            "value": "Elimina tu cuenta y todos sus datos de nuestros servidores. Tus datos en Apple Health no se ven afectados."
           }
         },
         "vi": {
@@ -66143,19 +66143,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Listening… (on this iPhone)"
+            "value": "Listening… (on this device)"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đang nghe… (xử lý ngay trên iPhone)"
+            "value": "Đang nghe… (xử lý ngay trên máy)"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Escuchando… (en este iPhone)"
+            "value": "Escuchando… (en este dispositivo)"
           }
         }
       }
@@ -66189,19 +66189,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Allow microphone and speech recognition in iPhone Settings to talk to Koa."
+            "value": "Allow microphone and speech recognition in the Settings app to talk to Koa."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cho phép micro và nhận dạng giọng nói trong Cài đặt iPhone để nói với Koa."
+            "value": "Cho phép micro và nhận dạng giọng nói trong Cài đặt của máy để nói với Koa."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Permite el micrófono y el reconocimiento de voz en Ajustes del iPhone para hablar con Koa."
+            "value": "Permite el micrófono y el reconocimiento de voz en la app Ajustes para hablar con Koa."
           }
         }
       }
@@ -67132,19 +67132,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "P %1$@g · C %2$@g · F %3$@g"
+            "value": "P %1$@ g · C %2$@ g · F %3$@ g"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đạm %1$@g · Bột %2$@g · Béo %3$@g"
+            "value": "Đạm %1$@ g · Bột %2$@ g · Béo %3$@ g"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "P %1$@g · C %2$@g · G %3$@g"
+            "value": "P %1$@ g · C %2$@ g · G %3$@ g"
           }
         }
       }
@@ -72411,7 +72411,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Preparación"
+            "value": "Forma"
           }
         }
       }
@@ -73693,7 +73693,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bỏ"
+            "value": "Huỷ"
           }
         },
         "es": {
@@ -75343,19 +75343,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "If it doesn't recognize you, you can enter your iPhone passcode."
+            "value": "If it doesn't recognize you, you can enter your device passcode."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nếu không nhận ra bạn, bạn có thể nhập mật mã iPhone."
+            "value": "Nếu không nhận ra bạn, bạn có thể nhập mật mã của máy."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Si no te reconoce, puedes introducir el código del iPhone."
+            "value": "Si no te reconoce, puedes introducir el código del dispositivo."
           }
         }
       }
@@ -75412,19 +75412,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Set up Face ID or Touch ID in iPhone Settings first"
+            "value": "Set up Face ID or Touch ID in the Settings app first"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hãy cài Face ID hoặc Touch ID trong Cài đặt của iPhone trước"
+            "value": "Hãy cài Face ID hoặc Touch ID trong Cài đặt của máy trước"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Configura primero Face ID o Touch ID en los Ajustes del iPhone"
+            "value": "Configura primero Face ID o Touch ID en la app Ajustes"
           }
         }
       }
@@ -75803,7 +75803,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Made on this iPhone, not sent anywhere"
+            "value": "Made on this device, not sent anywhere"
           }
         },
         "vi": {
@@ -75815,7 +75815,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se crea en este iPhone y no se envía a ningún sitio"
+            "value": "Se crea en este dispositivo y no se envía a ningún sitio"
           }
         }
       }
@@ -85929,7 +85929,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los días de descanso con caminata, la VFC del día siguiente es un %lld%% más alta."
+            "value": "Los días de descanso con caminata, la HRV del día siguiente es un %lld%% más alta."
           }
         },
         "vi": {
@@ -85952,7 +85952,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los días de descanso con caminata, la VFC del día siguiente es un %lld%% más baja."
+            "value": "Los días de descanso con caminata, la HRV del día siguiente es un %lld%% más baja."
           }
         },
         "vi": {
@@ -98321,7 +98321,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sounds and vibrates when your phone is locked or you're in another app."
+            "value": "Sounds and vibrates when the screen is locked or you're in another app."
           }
         },
         "vi": {
@@ -98333,7 +98333,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Suena y vibra con el teléfono bloqueado o en otra app."
+            "value": "Suena y vibra con la pantalla bloqueada o en otra app."
           }
         }
       }
@@ -100611,6 +100611,144 @@
           "stringUnit": {
             "state": "translated",
             "value": "lpm"
+          }
+        }
+      }
+    },
+    "wd.use": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dùng"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar"
+          }
+        }
+      }
+    },
+    "shop.wear.offline": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changing items needs a connection."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đổi đồ cần có mạng."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambiar artículos necesita conexión."
+          }
+        }
+      }
+    },
+    "shop.takeoff.item %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Take off %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cởi %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quitar %@"
+          }
+        }
+      }
+    },
+    "shop.claim.offline": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claiming a reward needs a connection."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhận thưởng cần có mạng."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para reclamar la recompensa necesitas conexión."
+          }
+        }
+      }
+    },
+    "mr.lineup": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koa's build"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vóc dáng của Koa"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El físico de Koa"
+          }
+        }
+      }
+    },
+    "mr.lineup.sub": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every real workout earns Koa Gains. At each mark, Koa gets visibly bigger."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mỗi buổi tập thật cho Koa thêm Gains. Đủ mốc thì cơ bắp của Koa lớn lên một bậc."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cada entreno real le da Gains a Koa. En cada marca, Koa se pone más grande."
           }
         }
       }

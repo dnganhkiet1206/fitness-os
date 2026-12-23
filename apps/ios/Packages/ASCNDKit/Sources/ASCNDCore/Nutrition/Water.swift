@@ -141,6 +141,24 @@ public enum Water {
   /// Đơn vị của `shortLabel`: "L" / "oz".
   public static func shortUnit(_ unit: Unit) -> String { unit == .oz ? "oz" : "L" }
 
+  /// One day's exact amount in the app's language: up to two decimals in litres
+  /// ("1,85 L", "0 L"), whole ounces ("63 oz"). Used where the reader asked for
+  /// that day's number (a tapped day, VoiceOver); summaries keep `shortLabel`.
+  ///
+  /// Trước 22/12 chỗ này dùng `chartVolume` / `bigValue` ("1.80L") nên app tiếng
+  /// Việt hiện và đọc dấu chấm, trong khi cùng trang ghi "2,1 L".
+  public static func dayLabel(ml: Double, _ unit: Unit, locale: Locale) -> String {
+    guard unit == .ml else { return shortLabel(ml: ml, unit, locale: locale) }
+    let litres = (jsRound(ml / 10) / 100).formatted(.number.precision(.fractionLength(0...2)).locale(locale))
+    return "\(litres) \(shortUnit(unit))"
+  }
+
+  /// An amount in the unit the person types and taps ("1.500", "250", "12,5"),
+  /// grouped and separated the way the app's language writes numbers.
+  public static func amountNumber(_ value: Double, locale: Locale) -> String {
+    value.formatted(.number.precision(.fractionLength(0...1)).locale(locale))
+  }
+
   /// "0,8 / 1,9 L" · "27 / 65 oz": đã uống / mục tiêu, một đơn vị ở cuối.
   public static func progressLabel(ml: Double, targetMl: Double, _ unit: Unit, locale: Locale) -> String {
     let a = shortLabel(ml: ml, unit, locale: locale)
@@ -161,8 +179,18 @@ public enum Water {
   /// Rào của ô nhập tay trong câu cảnh báo: "2000 ml" / "68 oz" (`${max} ${unitLabel}`).
   public static func limitLabel(_ unit: Unit) -> String { "\(jsNumber(maxOneGo(unit))) \(unitLabel(unit))" }
 
+  /// The same limit in the app's language: "2.000 ml" in Vietnamese, "2,000 ml" in English.
+  public static func limitLabel(_ unit: Unit, locale: Locale) -> String {
+    "\(amountNumber(maxOneGo(unit), locale: locale)) \(unitLabel(unit))"
+  }
+
   /// Một lần uống trong danh sách: `displayVolume(Number(l.amount_ml), vUnit)`.
   public static func entryAmount(_ ml: Int, _ unit: Unit) -> String { jsNumber(displayVolume(Double(ml), unit)) }
+
+  /// One entry of today's list in the app's language: "1.500", "8,5".
+  public static func entryAmount(_ ml: Int, _ unit: Unit, locale: Locale) -> String {
+    amountNumber(displayVolume(Double(ml), unit), locale: locale)
+  }
 
   // MARK: - Biểu đồ 7 ngày (`water-chart.tsx`)
 

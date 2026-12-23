@@ -77,6 +77,7 @@ struct RecordCelebrationView: View {
           .padding(.top, DS.Spacing.sm)
       }
       .padding(DS.Spacing.xl)
+      .phoneColumn()
       .frame(maxWidth: .infinity, maxHeight: .infinity)
       .background(DS.Color.card.swiftUI.ignoresSafeArea())
       .contentShape(Rectangle())

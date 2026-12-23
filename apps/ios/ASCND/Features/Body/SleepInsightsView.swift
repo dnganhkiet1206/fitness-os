@@ -57,8 +57,8 @@ struct SleepInsightsView: View {
           } else if !nights.isEmpty {
             log(nights)
           } else {
-            DSEmptyState(
-              systemImage: "moon.zzz", title: String(localized: "sleep.empty.title"),
+            KoaEmptyCard(
+              symbol: "moon.zzz", mood: .sleepy, title: String(localized: "sleep.empty.title"),
               message: String(localized: "sleep.empty.message"))
             BodyLogButton(title: String(localized: "today.do.sleep")) { logging = Logging(night: nil) }
           }
@@ -76,7 +76,7 @@ struct SleepInsightsView: View {
         makeLogger: { services.makeSleepLogger(userId: book.userId) }, onDone: { Task { await book.load(); onChanged() } },
         night: target.night)
     }
-    .task { if case .loading = book.phase { await book.load() } }
+    .loadTask { if case .loading = book.phase { await book.load() } }
     .refreshable { await book.load() }
     // Xoá xong rung `.success`, xoá hỏng rung `.error` — cả hai đều là kết
     // quả thật của hành động, không phải trạng thái trung gian.

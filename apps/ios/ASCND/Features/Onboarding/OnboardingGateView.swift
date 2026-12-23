@@ -92,6 +92,7 @@ struct OnboardingGateView<Content: View>: View {
       .frame(minHeight: 44)
     }
     .padding(DS.Spacing.lg)
+    .phoneColumn()
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .background(DS.Color.background.swiftUI)
   }

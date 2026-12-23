@@ -50,6 +50,7 @@ struct TodayDayCard: View {
 
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.dynamicTypeSize) private var typeSize
+  @Environment(\.pageWidth) private var page
   // Chữ của thẻ lớn theo Dynamic Type (#795 đợt 2c: bộ kiểm accessibility báo cỡ cố định). Tên theo
   // cỡ ở mức chữ mặc định, đúng bản thiết kế đã duyệt: ở mặc định thẻ không đổi.
   @ScaledMetric(relativeTo: .caption2) private var pt11: CGFloat = 11
@@ -80,22 +81,27 @@ struct TodayDayCard: View {
           .foregroundStyle(pending ? DS.Color.mutedForeground.swiftUI : DS.Color.readinessGreen.swiftUI)
       }
       .padding(.horizontal, 4)
-      // Dải thẻ vuốt ngang như "Đánh giá" của Apple Health (Kiệt 22/10): mỗi việc một
-      // thẻ lớn, thẻ sau ló ở mép phải; không gộp trong một khung.
-      ScrollView(.horizontal) {
-        // HStack (bốn thẻ) + fixedSize dọc: mọi thẻ cao bằng thẻ cao nhất.
-        HStack(alignment: .top, spacing: 12) {
-          ForEach(tiles) { t in
-            tile(t)
-              .containerRelativeFrame(.horizontal) { w, _ in w * 0.86 }
+      if page == .compact {
+        // Dải thẻ vuốt ngang như "Đánh giá" của Apple Health (Kiệt 22/10): mỗi việc một
+        // thẻ lớn, thẻ sau ló ở mép phải; không gộp trong một khung.
+        ScrollView(.horizontal) {
+          // HStack (bốn thẻ) + fixedSize dọc: mọi thẻ cao bằng thẻ cao nhất.
+          HStack(alignment: .top, spacing: 12) {
+            ForEach(tiles) { t in
+              tile(t)
+                .containerRelativeFrame(.horizontal) { w, _ in w * 0.86 }
+            }
           }
+          .fixedSize(horizontal: false, vertical: true)
+          .scrollTargetLayout()
         }
-        .fixedSize(horizontal: false, vertical: true)
-        .scrollTargetLayout()
+        .scrollTargetBehavior(.viewAligned)
+        .scrollIndicators(.hidden)
+        .scrollClipDisabled()
+      } else {
+        // iPad, iPhone Duo mở: đủ chỗ cho cả bốn việc cùng lúc, không phải vuốt (22/12).
+        TwoColumns(spacing: 12) { ForEach(tiles) { tile($0) } }
       }
-      .scrollTargetBehavior(.viewAligned)
-      .scrollIndicators(.hidden)
-      .scrollClipDisabled()
       if let weighIn {
         weightRow(weighIn)
       }
@@ -207,8 +213,9 @@ struct TodayDayCard: View {
   /// Hàng nút nhanh của thẻ: một hàng như thiết kế; chữ cỡ trợ năng thì xếp dọc, không cắt chữ.
   ///
   /// Ba nút của thẻ Bữa không vừa một hàng ở màn 390 điểm bằng tiếng Anh: "Barcode" bị cắt thành
-  /// "Barco…" (ảnh `todayDayCardMeal.light`, 03/11). Chật thì khoảng cách giữa nút còn 4 và chữ thu
-  /// nhỏ (tối đa 80%, như cũ) cho vừa. Tiếng Việt ("Chụp / Mã vạch / Nhập") vừa sẵn: y như thiết kế.
+  /// "Barco…" (ảnh `todayDayCardMeal.light`, 03/11), và "Mã vạch" thành "Mã v…" ở máy 375 điểm (22/12).
+  /// Chật thì khoảng cách giữa nút còn 4, rồi CẢ HÀNG thu nhỏ cùng một nấc (tới 82%), không để mỗi nút một cỡ
+  /// chữ. Vẫn không vừa (tiếng dài ở máy hẹp, hai cột trên iPhone Duo) mới bỏ biểu tượng, giữ trọn chữ.
   @ViewBuilder private func chipRow<Chips: View>(@ViewBuilder _ chips: () -> Chips) -> some View {
     if typeSize.isAccessibilitySize {
       VStack(alignment: .leading, spacing: 0) { chips() }
@@ -216,6 +223,10 @@ struct TodayDayCard: View {
       ViewThatFits(in: .horizontal) {
         HStack(spacing: 8) { chips() }
         HStack(spacing: 4) { chips() }
+        HStack(spacing: 4) { chips() }.environment(\.chipScale, 0.94)
+        HStack(spacing: 4) { chips() }.environment(\.chipScale, 0.88)
+        HStack(spacing: 4) { chips() }.environment(\.chipScale, 0.82)
+        HStack(spacing: 4) { chips() }.labelStyle(.titleOnly).environment(\.chipScale, 0.94)
       }
     }
   }
@@ -226,10 +237,9 @@ struct TodayDayCard: View {
   ) -> some View {
     Button(action: action) {
       Label(text, systemImage: systemImage)
-        .font(.system(size: pt13, weight: .semibold))
+        .modifier(ChipText(size: pt13))
         .foregroundStyle(color)
-        .lineLimit(1).minimumScaleFactor(0.8)
-        .padding(.horizontal, 12).frame(minHeight: 30)
+        .frame(minHeight: 30)
         .background(color.opacity(0.16), in: Capsule())
         .frame(minHeight: 44, alignment: .leading)
     }
@@ -360,3 +370,20 @@ struct TodayDayCard: View {
   }
 }
 
+extension EnvironmentValues {
+  /// Nấc thu nhỏ chung của một hàng nút nhanh (`TodayDayCard.chipRow`).
+  @Entry fileprivate var chipScale: CGFloat = 1
+}
+
+/// Chữ và lề ngang của nút nhanh, theo nấc chung của cả hàng.
+private struct ChipText: ViewModifier {
+  let size: CGFloat
+  @Environment(\.chipScale) private var scale
+
+  func body(content: Content) -> some View {
+    content
+      .font(.system(size: size * scale, weight: .semibold))
+      .lineLimit(1).minimumScaleFactor(0.8)
+      .padding(.horizontal, 12 * scale)
+  }
+}

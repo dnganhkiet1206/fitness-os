@@ -116,7 +116,7 @@ struct SwapExerciseSheet: View {
         }
       }
     }
-    .task {
+    .loadTask {
       if let library, !library.loaded { await library.load() }
     }
   }

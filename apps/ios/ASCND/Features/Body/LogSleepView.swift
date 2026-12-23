@@ -110,6 +110,7 @@ struct LogSleepView: View {
     .background(DS.Color.background.swiftUI)
     .overlay(alignment: .top) { hero.ignoresSafeArea(edges: .top) }
     .safeAreaInset(edge: .bottom) { saveBar }
+    .fullSheet()
     .accessibilityIdentifier("sleepLog.screen")
     .alert(
       String(localized: "sleepLog.override.title"),
@@ -141,7 +142,7 @@ struct LogSleepView: View {
             ? String(localized: "sleepLog.relog.message \(length)") : String(localized: "sleepLog.relogPast.message \(length)"))
       }
     }
-    .task {
+    .loadTask {
       guard logger == nil else { return }
       let l = makeLogger()
       logger = l
@@ -249,9 +250,10 @@ struct LogSleepView: View {
     } label: {
       Label(String(localized: "sleepLog.night"), systemImage: "calendar")
         .font(DS.TextStyle.sized(13, .semibold))
+        .lineLimit(1)
         .foregroundStyle(.white)
         .padding(.horizontal, 12)
-        .frame(height: 36)
+        .frame(minHeight: 36)
         .glassBubble()
         .frame(minHeight: 44)
         .contentShape(Rectangle())
@@ -302,9 +304,12 @@ struct LogSleepView: View {
 
   private var times: some View {
     VStack(alignment: .leading, spacing: 10) {
-      HStack(spacing: 10) {
+      // Chữ rất lớn: hai ô giờ xếp dọc. Đặt cạnh nhau thì ô chọn giờ đẩy cả trang tràn khỏi hai mép (22/12).
+      let large = typeSize.isAccessibilitySize
+      let row = large ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
+      row {
         timeBox("sleepLog.bedtime", "moon.fill", userBinding($bed))
-        Image(systemName: "arrow.right")
+        Image(systemName: large ? "arrow.down" : "arrow.right")
           .font(.footnote.weight(.semibold))
           .foregroundStyle(DS.Color.mutedForeground.swiftUI.opacity(0.6))
           .accessibilityHidden(true)
@@ -483,7 +488,10 @@ struct LogSleepView: View {
     } label: {
       Text(score == nil ? "sleepv2.saveTimes" : "sleepLog.save")
         .font(DS.TextStyle.sized(17, .semibold))
+        .lineLimit(1)
+        .minimumScaleFactor(0.6)
         .foregroundStyle(DS.Color.primaryForeground.swiftUI)
+        .padding(.horizontal, DS.Spacing.md)
         .frame(maxWidth: .infinity, minHeight: 54)
         .background(DS.Color.primary.swiftUI, in: Capsule())
     }

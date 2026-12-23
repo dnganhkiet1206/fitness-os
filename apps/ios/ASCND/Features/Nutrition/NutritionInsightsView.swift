@@ -43,8 +43,8 @@ struct NutritionInsightsView: View {
       await book.load()
       await meals
     }
-    .task { await book.load() }
-    .task { await book.loadMeals() }
+    .loadTask { await book.load() }
+    .loadTask { await book.loadMeals() }
   }
 
   /// Cả hai lượt đọc: "Đạm theo bữa" hỏng cùng lúc thì cũng phải đọc lại, không thì thẻ ấy mất hẳn.
@@ -62,8 +62,8 @@ struct NutritionInsightsView: View {
     case .failed:
       DSErrorView(message: String(localized: "async.loadFailed")) { reload() }
     case .ready(let days) where days.isEmpty:
-      DSEmptyState(
-        systemImage: "fork.knife", title: String(localized: "insights.empty"),
+      KoaEmptyCard(
+        symbol: "fork.knife", mood: .curious, title: String(localized: "insights.empty"),
         message: String(localized: "insights.empty.hint"))
     case .ready(let days):
       let t = targets
@@ -240,7 +240,7 @@ struct NutritionInsightsView: View {
           position: .top,
           spacing: GoalStyle.labelSpacing(g ?? 0, goal: target, domainTop: top * 1.15, height: 170)
         ) {
-          Text(verbatim: g.map { DiaryView.whole($0) + "g" } ?? "—")
+          Text(verbatim: g.map { DiaryView.whole($0) + "\u{00A0}g" } ?? "—")
             .font(.system(size: 9).monospacedDigit())
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
         }
@@ -321,6 +321,6 @@ struct InsightsScreen: View {
     .task {
       if book == nil { book = services.makeNutritionInsights(userId: userId) }
     }
-    .onDisappear { book?.close() }
+    // Không đóng sổ ở `onDisappear`: đổi tab cũng gọi nó, và sổ đã đóng thì không nhận gì nữa (22/12).
   }
 }

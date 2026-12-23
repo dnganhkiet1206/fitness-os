@@ -491,7 +491,7 @@ struct ProgressGroupView: View {
       .padding(DS.Spacing.md)
     }
     .refreshable { await refresh() }
-    .task { if result.group == .training { await services.ensureKoaGainsHistory() } }
+    .loadTask { if result.group == .training { await services.ensureKoaGainsHistory() } }
     .navigationTitle(Text(verbatim: ProgressStyle.name(result.group)))
     .ascndPage()
   }
@@ -566,7 +566,7 @@ struct ProgressGroupView: View {
       }
     case .nutrition:
       if openNutrition == nil {
-        chart(values: snapshot?.protein, target: result.target, label: String(localized: "ps.chart.protein"), unit: "g")
+        chart(values: snapshot?.protein, target: result.target, label: String(localized: "ps.chart.protein"), unit: "\u{00A0}g")
       }
       if let s = snapshot { ProgressNutritionRows(s: s) }
       if let openNutrition {

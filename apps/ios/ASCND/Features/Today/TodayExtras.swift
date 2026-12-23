@@ -30,6 +30,8 @@ struct TodayExtras<Plan: View>: View {
   /// Nhận dòng sẵn sàng để đặt trong thẻ buổi tập.
   @ViewBuilder var plan: (_ readiness: TodayReadinessRow?) -> Plan
 
+  /// Trang đang rộng cỡ nào (iPhone / iPad dựng / iPad ngang, iPhone Duo mở).
+  @Environment(\.pageWidth) private var page
   /// Màn quay lại sau ≥ 3 ngày lỡ lịch (đợt 2).
   @State private var comeback: KoaComeback?
   @State private var showsPause = false
@@ -155,149 +157,165 @@ struct TodayExtras<Plan: View>: View {
   /// Thứ tự thẻ "Hôm nay của bạn" đang hiện; chỉ đổi khi người dùng không nhìn (`settleDayOrder`).
   @State private var dayOrder: [DayCheckIn.Item] = []
 
+  /// Koa, việc chính, đau cơ.
+  @ViewBuilder private var mainBlocks: some View {
+    // Ba việc đầu tiên cho người mới (15/10) — tự ẩn khi xong / sau 7 ngày.
+    if isCurrentSession {
+      TodayStartCard(
+        userId: userId,
+        signals: mascot.flatMap {
+          TodayDay.merging($0.signals, localWaterMl: nil, pending: services.todayPending(userId: $0.userId, today: $0.today))
+        },
+        // Buổi tập theo lịch (Kiệt 22/10): cùng buổi với Tập luyện, không ghi riêng.
+        onMeal: { logging = .meal }, onWorkout: onStartWorkout)
+    }
+    if let mascot, case .loading = mascot.phase {
+      // Bóng đúng cỡ khối ngày (RN `TodaySkeleton part="hero"`) — không để
+      // trang nhảy khi dữ liệu về, không vẽ một ngày "0 of 5" giả.
+      RoundedRectangle(cornerRadius: 30, style: .continuous)
+        .fill(DS.Color.foreground.swiftUI.opacity(0.05))
+        .frame(height: dailyPlan != nil ? 72 : 300)
+        .accessibilityLabel(Text(String(localized: "today.loading")))
+    } else if let mascot, case .failed = mascot.phase {
+      // RN `LoadFailed`: nói là không đọc được và cho thử lại.
+      VStack(spacing: DS.Spacing.sm) {
+        Text(String(localized: "async.loadFailed"))
+          .font(DS.TextStyle.body)
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        Button(String(localized: "common.retry")) { Task { await mascot.load() } }
+          .buttonStyle(.dsPillSecondary)
+          .frame(minHeight: 44)
+      }
+      .frame(maxWidth: .infinity)
+      .padding(DS.Spacing.lg)
+      .todayCard()
+    }
+    if let mascot, case .ready = mascot.phase {
+      TodayDayBlock(
+        room: mascot, localWaterMl: localWaterMl,
+        onAct: act, onOpenRoom: { roomSource = "koa"; showsRoom = true }, zoom: zoom,
+        profile: profile?.profile, riskHour: KoaToday.riskHour(services.habitHours, userId: userId),
+        equipped: shop?.inventory.filter(\.equipped).map(\.itemKey) ?? [], reward: services.koaReward,
+        onKoa: { state in publishKoa(state, mascot) }, planName: planName, compact: dailyPlan != nil)
+        .todayEntrance(1)
+        // Màu vầng sáng theo ĐÚNG việc kế tiếp Koa đang nói (trước tính riêng, nên ngày nghỉ vẫn sáng màu buổi tập).
+        .preference(key: TodayAccentPreference.self, value: lastKoa?.next)
+        // Rung NGAY lúc chạm nước (RN `Haptics.light()` trong `onPress`).
+        .dsHaptic(.button, trigger: waterTaps)
+      if let waterNote {
+        Text(verbatim: waterNote)
+          .font(DS.TextStyle.footnote)
+          .foregroundStyle(DS.Color.destructive.swiftUI)
+          .frame(maxWidth: .infinity, alignment: .leading)
+      }
+    }
+    if let flow, let pause = services.koaPause(userId: userId, today: flow.today.today) {
+      KoaPauseCard(pause: pause, today: flow.today.today, build: services.koaBuild) {
+        Telemetry.capture(.pauseEndedEarly, KoaAnalytics.pauseEndedEarlyProps(pause, today: flow.today.today))
+        services.setKoaPause(pause.ended(on: flow.today.today), userId: userId)
+        dailyPlan?.recompute(services: services, flow: flow)
+      }
+      .todayEntrance(2)
+    }
+    // Evidence-Based Planning D4 (04/12): không còn thẻ gợi ý Tạm nghỉ riêng khi đổi buổi lần hai — lối Tạm nghỉ
+    // nằm trong thẻ việc chính ("Tạm nghỉ vài ngày…"). `KoaSwapNudge` giữ code, không gọi.
+    if let dailyPlan, let flow {
+      // GĐ1: MỘT việc chính + lý do + phương án; rồi Tuần của Koa (lịch thật).
+      // Các thẻ khác nằm sau việc chính, vuốt sang (Kiệt duyệt mock 28/10): thẻ đầu tuần
+      // (04/11, Kiệt: "gộp lại như thẻ progressive overload"), rồi "Tăng tải hôm nay".
+      let backs = stackBacks(dailyPlan, flow)
+      if backs.isEmpty {
+        planHero(dailyPlan, flow, hint: nil)
+          .todayEntrance(2)
+      } else {
+        let hero = planHero(dailyPlan, flow, hint: nil)
+        TodayOverloadStack(
+          backs: backs, mainPeek: hero.title ?? "", mainAction: hero.primary ?? "",
+          onMainAction: { primary(dailyPlan.result.action) },
+          onOpenLoad: flow.insights == nil ? nil : { showsOverload = true },
+          zoom: zoom
+        ) { withHint in
+          planHero(dailyPlan, flow, hint: withHint ? stackHint(backs) : nil)
+        }
+        .todayEntrance(2)
+      }
+      // E1 (30/11, Kiệt duyệt mock `koa-trial.html`): thí nghiệm đang chạy — một dòng + câu hỏi về hôm qua.
+      // M8 (04/12, D4 / D8): Hôm nay chỉ ba vùng và Koa Lab chờ duyệt lại — thẻ hỏi hằng ngày ẩn khi lời mời tắt.
+      // Trạng thái đã lưu giữ nguyên (không xoá); ngày không trả lời là "chưa biết", nên kết luận ở Tiến bộ sẽ là
+      // "chưa đủ dữ liệu", không bao giờ "có hiệu ứng" (`KoaTrialTests.suppressedTrialNeverClaimsAnEffect`).
+      if KoaTrial.offerEnabled, let trial = koaTrial {
+        KoaTrialTodayCard(state: trial, today: flow.today.today) { day, did in
+          var s = trial
+          s.answers[day] = did
+          KoaTrialStore.save(s, userId: userId)
+          koaTrial = s
+        }
+      }
+      // D4 (04/12): thẻ Insight (`TodayCoachSection`) rời Hôm nay — một engine nhắc thứ hai cạnh Daily Plan
+      // (nói "tập nhẹ" theo điểm, nói thiếu đạm khi chưa ghi bữa). Code giữ nguyên, không gọi.
+    } else {
+      // Thẻ buổi tập ngay dưới khối ngày, mang dòng sẵn sàng.
+      VStack(alignment: .leading, spacing: DS.Spacing.md) { plan(readinessRow) }
+        .todayEntrance(2)
+    }
+    // D4 / D6 (04/12): thẻ "Hỏi Koa" rời Hôm nay (chat chung sắp ngừng). `TodayAskKoaCard` giữ code, không gọi.
+    // RDY-02: chip đau cơ / ốm một chạm ngay dưới việc chính — một chạm là
+    // điểm + kế hoạch đổi thật; đã trả lời hôm nay thì thu gọn, không hỏi lặp.
+    TodaySorenessChip(userId: userId, refreshTick: refreshTick) {
+      Task { await reloadDay() }
+    }
+    .todayEntrance(3)
+    // Hai cột: bốn thẻ bên phải cao hơn hẳn, nên hàng "Thêm" về cột trái cho cân.
+    if page == .wide { moreBlock }
+  }
+
+  /// "Hôm nay của bạn" và "Thêm về hôm nay".
+  @ViewBuilder private var dayBlocks: some View {
+    if let mascot, case .ready = mascot.phase {
+      // "Hôm nay của bạn" (18/10, mock A): thay danh sách "Ngày của bạn".
+      TodayDayCard(
+        tiles: dayTiles(mascot), planNext: planNext,
+        onExtraWorkout: onLogWorkout,
+        quickWater: water == nil ? nil : (
+          label: SpokenLogDisplay.water(waterStepMl, unit: services.preferences.volumeUnit),
+          add: { act(.water) },
+          custom: { showsWaterAmount = true }),
+        quickSleep: quickSleepChip,
+        mealQuick: { q in
+          // Chụp / Mã vạch: mở THẲNG camera, không qua màn ghi bữa (Kiệt 22/10);
+          // có món rồi mới mở màn ghi với món điền sẵn.
+          switch q {
+          case .mealPhoto: scanningFood = true
+          case .mealScan: scanningBarcode = true
+          default: logging = q
+          }
+        },
+        weighIn: weighInRow,
+        onTap: tapItem, onWeight: { showsWeight = true }, zoom: zoom)
+        .todayEntrance(3)
+        .onAppear { settleDayOrder() }
+        .onDisappear { settleDayOrder() }
+    }
+    if page != .wide { moreBlock }
+    // Huy chương gần đây ở tab Tiến bộ (GĐ3, Kiệt 21/10: không lặp giữa hai tab).
+  }
+
+  /// Apple Health chỉ ở Cài đặt (18/10, chủ dự án): Hôm nay không có thẻ Health —
+  /// đồng bộ tự chạy (mở app + nền), người dùng không phải nghĩ tới nó.
+  /// Không còn hàng nào thì không để tiêu đề "Thêm về hôm nay" đứng một mình (05/12).
+  @ViewBuilder private var moreBlock: some View {
+    if !moreRows.isEmpty {
+      TodayMore(rows: moreRows, zoom: zoom)
+        .todayEntrance(4)
+    }
+  }
+
   var body: some View {
     VStack(spacing: DS.Spacing.md) {
       header
         .todayEntrance(0)
-      // Ba việc đầu tiên cho người mới (15/10) — tự ẩn khi xong / sau 7 ngày.
-      if isCurrentSession {
-        TodayStartCard(
-          userId: userId,
-          signals: mascot.flatMap {
-            TodayDay.merging($0.signals, localWaterMl: nil, pending: services.todayPending(userId: $0.userId, today: $0.today))
-          },
-          // Buổi tập theo lịch (Kiệt 22/10): cùng buổi với Tập luyện, không ghi riêng.
-          onMeal: { logging = .meal }, onWorkout: onStartWorkout)
-      }
-      if let mascot, case .loading = mascot.phase {
-        // Bóng đúng cỡ khối ngày (RN `TodaySkeleton part="hero"`) — không để
-        // trang nhảy khi dữ liệu về, không vẽ một ngày "0 of 5" giả.
-        RoundedRectangle(cornerRadius: 30, style: .continuous)
-          .fill(DS.Color.foreground.swiftUI.opacity(0.05))
-          .frame(height: dailyPlan != nil ? 72 : 300)
-          .accessibilityLabel(Text(String(localized: "today.loading")))
-      } else if let mascot, case .failed = mascot.phase {
-        // RN `LoadFailed`: nói là không đọc được và cho thử lại.
-        VStack(spacing: DS.Spacing.sm) {
-          Text(String(localized: "async.loadFailed"))
-            .font(DS.TextStyle.body)
-            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-          Button(String(localized: "common.retry")) { Task { await mascot.load() } }
-            .buttonStyle(.dsPillSecondary)
-            .frame(minHeight: 44)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(DS.Spacing.lg)
-        .todayCard()
-      }
-      if let mascot, case .ready = mascot.phase {
-        TodayDayBlock(
-          room: mascot, localWaterMl: localWaterMl,
-          onAct: act, onOpenRoom: { roomSource = "koa"; showsRoom = true }, zoom: zoom,
-          profile: profile?.profile, riskHour: KoaToday.riskHour(services.habitHours, userId: userId),
-          equipped: shop?.inventory.filter(\.equipped).map(\.itemKey) ?? [], reward: services.koaReward,
-          onKoa: { state in publishKoa(state, mascot) }, planName: planName, compact: dailyPlan != nil)
-          .todayEntrance(1)
-          // Màu vầng sáng theo ĐÚNG việc kế tiếp Koa đang nói (trước tính riêng, nên ngày nghỉ vẫn sáng màu buổi tập).
-          .preference(key: TodayAccentPreference.self, value: lastKoa?.next)
-          // Rung NGAY lúc chạm nước (RN `Haptics.light()` trong `onPress`).
-          .dsHaptic(.button, trigger: waterTaps)
-        if let waterNote {
-          Text(verbatim: waterNote)
-            .font(DS.TextStyle.footnote)
-            .foregroundStyle(DS.Color.destructive.swiftUI)
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-      }
-      if let flow, let pause = services.koaPause(userId: userId, today: flow.today.today) {
-        KoaPauseCard(pause: pause, today: flow.today.today, build: services.koaBuild) {
-          Telemetry.capture(.pauseEndedEarly, KoaAnalytics.pauseEndedEarlyProps(pause, today: flow.today.today))
-          services.setKoaPause(pause.ended(on: flow.today.today), userId: userId)
-          dailyPlan?.recompute(services: services, flow: flow)
-        }
-        .todayEntrance(2)
-      }
-      // Evidence-Based Planning D4 (04/12): không còn thẻ gợi ý Tạm nghỉ riêng khi đổi buổi lần hai — lối Tạm nghỉ
-      // nằm trong thẻ việc chính ("Tạm nghỉ vài ngày…"). `KoaSwapNudge` giữ code, không gọi.
-      if let dailyPlan, let flow {
-        // GĐ1: MỘT việc chính + lý do + phương án; rồi Tuần của Koa (lịch thật).
-        // Các thẻ khác nằm sau việc chính, vuốt sang (Kiệt duyệt mock 28/10): thẻ đầu tuần
-        // (04/11, Kiệt: "gộp lại như thẻ progressive overload"), rồi "Tăng tải hôm nay".
-        let backs = stackBacks(dailyPlan, flow)
-        if backs.isEmpty {
-          planHero(dailyPlan, flow, hint: nil)
-            .todayEntrance(2)
-        } else {
-          let hero = planHero(dailyPlan, flow, hint: nil)
-          TodayOverloadStack(
-            backs: backs, mainPeek: hero.title ?? "", mainAction: hero.primary ?? "",
-            onMainAction: { primary(dailyPlan.result.action) },
-            onOpenLoad: flow.insights == nil ? nil : { showsOverload = true },
-            zoom: zoom
-          ) { withHint in
-            planHero(dailyPlan, flow, hint: withHint ? stackHint(backs) : nil)
-          }
-          .todayEntrance(2)
-        }
-        // E1 (30/11, Kiệt duyệt mock `koa-trial.html`): thí nghiệm đang chạy — một dòng + câu hỏi về hôm qua.
-        // M8 (04/12, D4 / D8): Hôm nay chỉ ba vùng và Koa Lab chờ duyệt lại — thẻ hỏi hằng ngày ẩn khi lời mời tắt.
-        // Trạng thái đã lưu giữ nguyên (không xoá); ngày không trả lời là "chưa biết", nên kết luận ở Tiến bộ sẽ là
-        // "chưa đủ dữ liệu", không bao giờ "có hiệu ứng" (`KoaTrialTests.suppressedTrialNeverClaimsAnEffect`).
-        if KoaTrial.offerEnabled, let trial = koaTrial {
-          KoaTrialTodayCard(state: trial, today: flow.today.today) { day, did in
-            var s = trial
-            s.answers[day] = did
-            KoaTrialStore.save(s, userId: userId)
-            koaTrial = s
-          }
-        }
-        // D4 (04/12): thẻ Insight (`TodayCoachSection`) rời Hôm nay — một engine nhắc thứ hai cạnh Daily Plan
-        // (nói "tập nhẹ" theo điểm, nói thiếu đạm khi chưa ghi bữa). Code giữ nguyên, không gọi.
-      } else {
-        // Thẻ buổi tập ngay dưới khối ngày, mang dòng sẵn sàng.
-        VStack(alignment: .leading, spacing: DS.Spacing.md) { plan(readinessRow) }
-          .todayEntrance(2)
-      }
-      // D4 / D6 (04/12): thẻ "Hỏi Koa" rời Hôm nay (chat chung sắp ngừng). `TodayAskKoaCard` giữ code, không gọi.
-      // RDY-02: chip đau cơ / ốm một chạm ngay dưới việc chính — một chạm là
-      // điểm + kế hoạch đổi thật; đã trả lời hôm nay thì thu gọn, không hỏi lặp.
-      TodaySorenessChip(userId: userId, refreshTick: refreshTick) {
-        Task { await reloadDay() }
-      }
-      .todayEntrance(3)
-      if let mascot, case .ready = mascot.phase {
-        // "Hôm nay của bạn" (18/10, mock A): thay danh sách "Ngày của bạn".
-        TodayDayCard(
-          tiles: dayTiles(mascot), planNext: planNext,
-          onExtraWorkout: onLogWorkout,
-          quickWater: water == nil ? nil : (
-            label: SpokenLogDisplay.water(waterStepMl, unit: services.preferences.volumeUnit),
-            add: { act(.water) },
-            custom: { showsWaterAmount = true }),
-          quickSleep: quickSleepChip,
-          mealQuick: { q in
-            // Chụp / Mã vạch: mở THẲNG camera, không qua màn ghi bữa (Kiệt 22/10);
-            // có món rồi mới mở màn ghi với món điền sẵn.
-            switch q {
-            case .mealPhoto: scanningFood = true
-            case .mealScan: scanningBarcode = true
-            default: logging = q
-            }
-          },
-          weighIn: weighInRow,
-          onTap: tapItem, onWeight: { showsWeight = true }, zoom: zoom)
-          .todayEntrance(3)
-          .onAppear { settleDayOrder() }
-          .onDisappear { settleDayOrder() }
-      }
-      // Apple Health chỉ ở Cài đặt (18/10, chủ dự án): Hôm nay không có thẻ Health —
-      // đồng bộ tự chạy (mở app + nền), người dùng không phải nghĩ tới nó.
-      // Không còn hàng nào thì không để tiêu đề "Thêm về hôm nay" đứng một mình (05/12).
-      if !moreRows.isEmpty {
-        TodayMore(rows: moreRows, zoom: zoom)
-          .todayEntrance(4)
-      }
-      // Huy chương gần đây ở tab Tiến bộ (GĐ3, Kiệt 21/10: không lặp giữa hai tab).
+      // iPad, iPhone Duo mở: việc chính bên trái, "Hôm nay của bạn" bên phải (22/12). iPhone: một cột như cũ.
+      PageColumns { mainBlocks } trailing: { dayBlocks }
     }
     // Bữa / nước / ngủ đi qua outbox: hàng đợi vơi đi (server đã nhận) thì đọc
     // lại ngày — như `invalidateQueries` sau `onSettled` của RN.
@@ -425,6 +443,7 @@ struct TodayExtras<Plan: View>: View {
           }
         }
         .presentationDetents([.large])
+        .fullSheet()
         .presentationBackground(.regularMaterial)
         .todayZoom(readinessSource, in: zoom)
       }
@@ -448,7 +467,7 @@ struct TodayExtras<Plan: View>: View {
     .navigationDestination(isPresented: $showsTraining) {
       if let training { TrainingCardView(book: training, acwr: todayAcwr).todayZoom("training", in: zoom) }
     }
-    .task {
+    .loadTask {
       koaTrial = KoaTrialStore.load(userId: userId)
       guard !built else { return }
       built = true
@@ -477,24 +496,22 @@ struct TodayExtras<Plan: View>: View {
       seenNotices = NoticeSeen.load(userId: userId)
       Task { paid = await services.isPaid() }
       if nutrition == nil { ownWater = services.makeWaterBook(userId: userId) }
-      await todo?.refresh()
-      await weight?.load()
-      await loadMeals()
-      await loadPlanNext()
-      await mascot?.load()
-      // 24/11 (soát KOA-T57 trên simulator, Gains về chậm): mở phòng Koa lúc Gains còn đang đọc thì lượt
-      // `.task` này bị huỷ, Gains không bao giờ về — phòng / thanh Koa kẹt "Newbie · 0 Gains", cửa hàng khoá
-      // nhầm tới lần mở app sau. Lượt đọc Gains chạy riêng, không bị huỷ theo màn.
-      await Task { await loadGains() }.value
-      await reloadDailyPlan()
-      dayLoaded = true
-      await shop?.load()
-      if let nutrition { await nutrition.loadOnce() } else { await ownWater?.load() }
-      await readiness?.load()
-      await trend?.load()
-      await activity?.load()
-      await biometrics?.load()
-      await training?.load()
+      // Màn đầu trước, cùng lúc; chỉ việc chính chờ Koa và Gains.
+      await together(
+        {
+          await loadKoaAndPlan()
+          // Ngay sau việc chính: hồ sơ về sau mốc này thì việc chính tính lại (`onChange` của mục tiêu đạm).
+          dayLoaded = true
+        },
+        { await todo?.refresh() },
+        { await weight?.load() },
+        { await loadMeals() },
+        { await loadPlanNext() },
+        { await shop?.load() },
+        { if let nutrition { await nutrition.loadOnce() } else { await ownWater?.load() } },
+        { await readiness?.load() })
+      await together(
+        { await trend?.load() }, { await activity?.load() }, { await biometrics?.load() }, { await training?.load() })
       await focusChecks()
       await loadNotifications()
     }
@@ -800,39 +817,53 @@ struct TodayExtras<Plan: View>: View {
         weekdayWorkoutHour = nil
         await mascot?.move(to: today)
       }
-      if today != readiness.date { await readiness.move(to: today) } else { await readiness.load() }
-      await ownWater?.clockTick()
-      if !newDay { await mascot?.load() }
-      await loadGains()
-      await todo?.refresh()
+      await together(
+        { if today != readiness.date { await readiness.move(to: today) } else { await readiness.load() } },
+        { await ownWater?.clockTick() },
+        {
+          await together({ if !newDay { await mascot?.load() } }, { await loadGains() })
+          syncRestDay()
+          if newDay { await reloadDailyPlan() }
+        },
+        { await todo?.refresh() },
+        { await trend?.move(to: today) },
+        { await activity?.load(today: today) },
+        { await loadMeals() },
+        { if newDay { await loadPlanNext() } })
+      if newDay { settleDayOrder() }
       await focusChecks()
-      await trend?.move(to: today)
-      await activity?.load(today: today)
-      await loadMeals()
-      if newDay {
-        await loadPlanNext()
-        await reloadDailyPlan()
-        settleDayOrder()
-      }
       await loadNotifications()
     }
+  }
+
+  /// Koa (tín hiệu ngày, xu) và Gains cùng lúc, rồi mới tới việc chính: nó cần giấc ngủ đêm qua, vóc dáng và lịch sử tập.
+  private func loadKoaAndPlan() async {
+    await together({ await mascot?.load() }, { await loadGains() })
+    // Gains về trước tín hiệu ngày thì loại ngày tính lúc ấy chưa biết hôm nay đã tập hay chưa.
+    syncRestDay()
+    await reloadDailyPlan()
   }
 
   private func loadMeals() async {
     meals?.close()
     let l = services.makeMealLogger(userId: userId, date: nil, mealType: nil)
     meals = l
-    await l?.loadRecents()
-    // Nguồn của giấc đêm qua cho ô Ngủ (cùng lượt đọc với màn ghi giấc ngủ).
-    if let sleep = services.makeSleepLogger(userId: userId) {
-      await sleep.load()
-      await sleep.loadUsual()
-      sleepFromHealth = sleep.healthNight != nil
-      sleepHabit = sleep.habit
-      wakeToday = sleep.wakeToday
-      usualWake = sleep.usual?.wake
-      sleep.close()
-    }
+    await together({ await l?.loadRecents() }, { await loadNight() }, { await loadUsualTraining() })
+  }
+
+  /// Nguồn của giấc đêm qua cho ô Ngủ (cùng lượt đọc với màn ghi giấc ngủ).
+  private func loadNight() async {
+    guard let sleep = services.makeSleepLogger(userId: userId) else { return }
+    await sleep.load()
+    await sleep.loadUsual()
+    sleepFromHealth = sleep.healthNight != nil
+    sleepHabit = sleep.habit
+    wakeToday = sleep.wakeToday
+    usualWake = sleep.usual?.wake
+    sleep.close()
+  }
+
+  private func loadUsualTraining() async {
     let today = Self.today()
     if let rows = await services.loadWorkoutTimes(userId: userId, today: today) {
       weekdayWorkoutHour = DayTileOrder.workoutHour(sessions: rows, on: today, in: .current)
@@ -863,17 +894,21 @@ struct TodayExtras<Plan: View>: View {
     // chuỗi ấy mới đổi (Kiệt: "thẻ giấc ngủ khi log thì phản hồi chậm").
     await mascot?.load()
     dayVersion += 1
-    await loadMeals()
-    await loadPlanNext()
-    await todo?.refresh()
-    await loadGains()
-    if let nutrition { await nutrition.refresh() } else { await ownWater?.refresh() }
-    await readiness?.load()
-    await biometrics?.load()
-    await training?.load()
-    // Buổi vừa ghi đổi phút của vòng Tập luyện.
-    await activity?.load(today: Self.today())
-    await reloadDailyPlan()
+    // Phần còn lại cùng lúc: việc chính chỉ chờ Gains, không chờ cả chuỗi.
+    await together(
+      {
+        await loadGains()
+        await reloadDailyPlan()
+      },
+      { await loadMeals() },
+      { await loadPlanNext() },
+      { await todo?.refresh() },
+      { if let nutrition { await nutrition.refresh() } else { await ownWater?.refresh() } },
+      { await readiness?.load() },
+      { await biometrics?.load() },
+      { await training?.load() },
+      // Buổi vừa ghi đổi phút của vòng Tập luyện.
+      { await activity?.load(today: Self.today()) })
     dayVersion += 1
   }
 
@@ -1499,10 +1534,9 @@ struct TodayExtras<Plan: View>: View {
   }
 
   private func reloadAfterHealthSync() async {
-    await readiness?.load()
-    await trend?.load()
-    await mascot?.load()
-    await loadGains()
+    await together(
+      { await readiness?.load() }, { await trend?.load() }, { await mascot?.load() }, { await loadGains() })
+    syncRestDay()
   }
 
   private static func today() -> LocalDate { LocalDate(SystemWallClock().nowMillis(), in: .current) }

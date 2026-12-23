@@ -94,6 +94,7 @@ struct AuthView: View {
       }
       .padding(.horizontal, 24)
       .padding(.bottom, 20)
+      .phoneColumn()
     }
     .environment(\.colorScheme, .dark)
   }
@@ -225,6 +226,7 @@ struct AuthView: View {
     }
     .environment(\.colorScheme, .dark)
     .presentationDetents([.large])
+    .fullSheet()
     .presentationDragIndicator(.visible)
     .presentationBackground(AuthHero.sheet)
   }

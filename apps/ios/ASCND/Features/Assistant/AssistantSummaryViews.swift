@@ -83,7 +83,7 @@ struct ReadinessFactors: View {
         Color.clear.frame(height: 1)
       }
     }
-    .task {
+    .loadTask {
       guard book == nil, let b = makeBook() else { return }
       book = b
       await b.load()

@@ -31,7 +31,7 @@ struct MetricPanelView: View {
   var body: some View {
     panel
       // Chỉ còn điểm sẵn sàng 7 ngày (Kiệt 20/12): sổ dùng chung, lần trước có thể đã chọn loại khác.
-      .task { if book.kind != .readiness { await book.select(.readiness, kcalTarget: kcalTarget) } }
+      .loadTask { if book.kind != .readiness { await book.select(.readiness, kcalTarget: kcalTarget) } }
   }
 
   private var kcalTarget: Double { signal?.signal.kcalTarget ?? 2200 }

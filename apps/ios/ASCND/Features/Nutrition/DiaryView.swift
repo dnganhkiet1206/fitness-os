@@ -68,10 +68,10 @@ struct DiaryView: View {
     .undoToastHost()
     .ascndPage()
     .refreshable { await book.load() }
-    .task(id: book.date) { await book.load() }
+    .loadTask(id: book.date) { await book.load() }
     // Đang xem hôm nay mà để app mở qua nửa đêm: sang hôm nay mới.
     .onNewDay { book.followToday() }
-    .task { await week?.load() }
+    .loadTask { await week?.load() }
   }
 
   // MARK: - Ngày
@@ -238,7 +238,7 @@ struct DiaryView: View {
   static func macros(_ p: Double, _ c: Double, _ f: Double, missing: Set<MissingNutrient>) -> String {
     guard !missing.isDisjoint(with: [.protein, .carbs, .fat]) else { return macros(p, c, f) }
     func cell(_ key: String.LocalizationValue, _ v: Double, _ m: MissingNutrient) -> String {
-      String(localized: key) + " " + (missing.contains(m) ? "—" : whole(v) + "g")
+      String(localized: key) + " " + (missing.contains(m) ? "—" : whole(v) + "\u{00A0}g")
     }
     return [
       cell("logMeal.protein", p, .protein),
@@ -308,9 +308,11 @@ struct DayMealsSection: View {
     // "Đã xoá · Hoàn tác" là popup nổi có đếm ngược, không còn là thẻ nằm giữa trang (Kiệt 13/12);
     // màn chứa vẽ nó (`undoToastHost`).
     .preference(key: UndoToastKey.self, value: toast)
+    // load-task: kết quả gắn với ngày đang xem; đổi ngày phải bỏ lượt cũ, quay lại trang thì chạy lại từ đầu.
     .task(id: "\(book.userId)|\(book.date)|\(planTick)") {
       plan = slots && suggest && book.isToday ? await TodayMealPlan.load(services, userId: book.userId) : nil
     }
+    // load-task: như trên.
     .task(id: "\(book.userId)|\(book.date)") {
       guard slots, suggest, book.isToday else {
         usual = nil
@@ -342,6 +344,7 @@ struct DayMealsSection: View {
           }
         }
       }
+      .fullSheet()
     }
     // Bữa vừa lưu đi qua hàng đợi: hàng đợi vơi đi thì đọc lại ngày.
     .onChange(of: services.sync.pendingCount) { old, new in
@@ -368,8 +371,6 @@ struct DayMealsSection: View {
       ServingsSheet(item: item, busy: book.busy) { servings in
         Task { await save(item, servings) }
       }
-      // Nền đặc màu trang (16/10, chủ dự án: thẻ trên bảng kính khó nhìn — như Ghi nhanh).
-      .presentationBackground(DS.Color.background.swiftUI)
     }
     .alert(
       String(localized: "diary.item.delete"),
@@ -930,7 +931,7 @@ private struct ServingsSheet: View {
       Image(systemName: icon)
         .font(.body.weight(.semibold))
         .frame(width: 44, height: 44)
-        .background(DS.Color.muted.swiftUI, in: Circle())
+        .background(SheetSurface.inset, in: Circle())
     }
     .buttonStyle(.plain)
     .disabled(next == servings)

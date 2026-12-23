@@ -16,7 +16,7 @@ struct FeedbackInboxScreen: View {
       .ascndPage()
       .navigationBarTitleDisplayMode(.inline)
       .refreshable { await book.load() }
-      .task { if book.phase != .ready { await book.load() } }
+      .loadTask { if book.phase != .ready { await book.load() } }
       .pushes($openId) { ref in FeedbackDetailScreen(book: book, id: ref.id) }
   }
 
@@ -222,7 +222,7 @@ struct FeedbackDetailScreen: View {
     .navigationTitle(Text(verbatim: book.item(id: id).map(FeedbackText.kind(of:)) ?? ""))
     .ascndPage()
     .navigationBarTitleDisplayMode(.inline)
-    .task {
+    .loadTask {
       guard let item = book.item(id: id) else { return }
       if !noteLoaded {
         note = item.adminNote ?? ""

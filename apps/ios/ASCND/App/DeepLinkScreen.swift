@@ -100,6 +100,7 @@ struct DeepLinkScreen: View {
             }
           }
       }
+      .fullSheet()
     }
   }
 

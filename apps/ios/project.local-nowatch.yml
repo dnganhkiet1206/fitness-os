@@ -19,7 +19,8 @@ settings:
     CODE_SIGN_STYLE: Automatic
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
-    TARGETED_DEVICE_FAMILY: "1"
+    # iPhone và iPad (Kiệt 22/12: "làm luôn cho ipad và iphone duo"). Watch đặt riêng "4".
+    TARGETED_DEVICE_FAMILY: "1,2"
     ENABLE_USER_SCRIPT_SANDBOXING: YES
     LOCALIZATION_PREFERS_STRING_CATALOGS: YES
     SWIFT_EMIT_LOC_STRINGS: YES
@@ -102,6 +103,13 @@ targets:
           UIApplicationSupportsMultipleScenes: false
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
+        # iPad xoay và đổi cỡ cửa sổ tự do (iPadOS 26 không còn chế độ toàn màn cố định); màn trong của
+        # iPhone Duo cũng không theo danh sách trên. Bố cục co theo bề ngang: `ASCND/Design/PageLayout.swift`.
+        "UISupportedInterfaceOrientations~ipad":
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
         # Điền từ Config/Backend.xcconfig — chỗ duy nhất ghi project Supabase.
         # Link trong email xác nhận / đặt lại mật khẩu quay về app (như bản RN).
         CFBundleURLTypes:

@@ -12,6 +12,9 @@ struct KoaBedroomView: View {
   var scene: Date?
   /// Mốc bắt đầu cảnh Koa dậy (`KoaWakeUp`): chăn gập lại, Koa rời giường.
   var wake: Date?
+  /// Màn rộng: tường, mái, sàn vẽ tiếp ra hai bên (`KoaRoomFrame`).
+  var side: CGFloat = 0
+  var reach = 0.0
 
   @Environment(\.colorScheme) private var scheme
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -28,13 +31,13 @@ struct KoaBedroomView: View {
   var body: some View {
     // dựng kế hoạch vẽ ngoài `TimelineView`: nhịp thở chạy không dựng lại tranh
     let light = scheme == .light
-    let back = KoaBedroomLayer(plan: Self.plan(KoaBedroom.back(light: light)))
+    let back = KoaBedroomLayer(plan: Self.plan(KoaBedroom.back(light: light, reach: reach)), side: side)
     let duvet = KoaBedroomLayer(plan: Self.plan(KoaBedroom.duvet(light: light)))
     let cover = KoaBedroomLayer(plan: Self.plan(KoaBedroom.cover(light: light)))
     let moon = KoaBedroomLayer(plan: Self.plan(KoaBedroom.moonlight(light: light)))
-    let shade = KoaBedroomLayer(plan: Self.plan(KoaBedroom.shade(light: light)))
+    let shade = KoaBedroomLayer(plan: Self.plan(KoaBedroom.shade(light: light, reach: reach)), side: side)
     return GeometryReader { g in
-      let k = g.size.width / StudioScene.width
+      let width = g.size.width - 2 * side, k = width / StudioScene.width
       TimelineView(.animation(paused: reduceMotion || !onScreen || scenePhase != .active)) { tl in
         let now = tl.date.timeIntervalSinceReferenceDate
         let t = scene.map { tl.date.timeIntervalSince($0) } ?? .infinity
@@ -45,7 +48,7 @@ struct KoaBedroomView: View {
         let sigh = 1 + 0.9 * pow(max(0, sin(now * 2 * .pi / 23)), 24)
         let s = reduceMotion ? 0 : sin(phase) * sigh * cover01
         ZStack(alignment: .topLeading) {
-          back.equatable()
+          back.equatable().roomBleed(side, width: width, height: g.size.height)
           KoaBedroomLayer(plan: Self.plan(KoaBedroom.live(t: reduceMotion ? 0 : now, light: light, zzz: !reduceMotion && t >= KoaBedtime.end && up == nil, lamp: !lampOff)))
           if t >= KoaBedtime.land, (up ?? 0) < KoaWakeUp.blanket {
             sleeper(light: light, ms: reduceMotion ? 0 : now * 1000, breath: s, standing: cover01 < 0.85)
@@ -57,16 +60,19 @@ struct KoaBedroomView: View {
               anchor: UnitPoint(x: 304 / StudioScene.width, y: KoaBedroom.coverBottom / KoaBedroom.height))
           cover.equatable()
           moon.equatable().blur(radius: 3.5 * k).opacity(cover01)
-          shade.equatable()
+          shade.equatable().roomBleed(side, width: width, height: g.size.height)
           Color.black.opacity(lampOff ? KoaBedroom.lampOffDim(light: light) : 0)
+            .padding(.horizontal, -side)
             .allowsHitTesting(false)
         }
+        .frame(width: width, height: g.size.height, alignment: .topLeading)
+        .offset(x: side)
       }
       // vùng chạm ở ngoài `TimelineView`, không dựng lại theo nhịp thở
       Color.clear
         .contentShape(Circle())
         .frame(width: 56, height: 56)
-        .position(x: KoaBedroom.lamp.x * k, y: KoaBedroom.lamp.y * k)
+        .position(x: side + KoaBedroom.lamp.x * k, y: KoaBedroom.lamp.y * k)
         .onTapGesture {
           lampOff.toggle()
           KoaSound.play(.click)
@@ -136,6 +142,8 @@ struct KoaBedtimeActor: View {
   let clock: KoaSceneClock
   var equipped: [String] = []
   var build = 0
+  /// Màn rộng: tranh bắt đầu sau `side` điểm (`KoaRoomFrame`).
+  var side: CGFloat = 0
 
   @Environment(\.colorScheme) private var scheme
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -153,8 +161,7 @@ struct KoaBedtimeActor: View {
       Canvas { ctx, canvas in
         guard let shot = current else { return }
         var c = ctx
-        let k = canvas.width / StudioScene.width
-        c.concatenate(CGAffineTransform(scaleX: k, y: k))
+        c.enterRoom(canvas, side: side)
         c.translateBy(x: shot.x, y: shot.y)
         c.rotate(by: .degrees(shot.angle))
         c.scaleBy(x: shot.scale, y: shot.scale)
@@ -198,12 +205,13 @@ final class KoaSceneClock {
 /// Một lớp tranh, `Equatable`: đồng hồ nhịp thở chạy mà tranh không đổi thì không vẽ lại.
 struct KoaBedroomLayer: View, Equatable {
   let plan: [KoaPaint.Op]
+  /// Màn rộng: ảnh thừa `side` điểm mỗi bên tranh.
+  var side: CGFloat = 0
 
   var body: some View {
     Canvas { ctx, canvas in
       var c = ctx
-      let k = canvas.width / StudioScene.width
-      c.concatenate(CGAffineTransform(scaleX: k, y: k))
+      c.enterRoom(canvas, side: side)
       KoaCanvas.draw(plan, in: &c)
     }
   }

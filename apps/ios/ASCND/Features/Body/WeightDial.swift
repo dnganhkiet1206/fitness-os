@@ -22,11 +22,13 @@ struct WeightDial: View {
 
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var tick: Int?
+  /// Vạch đang chọn, giữ qua nhịp thước đổi bề ngang (`tick` tạm về `nil`).
+  @State private var held: Int?
 
   private var minTick: Int { Int((unit.convert(rangeKg.lowerBound) * 10).rounded(.up)) }
   private var maxTick: Int { Int((unit.convert(rangeKg.upperBound) * 10).rounded(.down)) }
   private var seed: Int { min(maxTick, max(minTick, Int((unit.convert(seedKg) * 10).rounded()))) }
-  private var current: Int { tick ?? seed }
+  private var current: Int { tick ?? held ?? seed }
   private var shown: Double { Double(current) / 10 }
 
   var body: some View {
@@ -119,6 +121,14 @@ struct WeightDial: View {
       .contentMargins(.horizontal, geo.size.width / 2 - 5, for: .scrollContent)
       .scrollTargetBehavior(.viewAligned)
       .scrollPosition(id: $tick, anchor: .center)
+      // Bề ngang đổi (tấm phủ iPad nới ra, xoay, gập máy) thì lề hai bên đổi mà thước đứng yên: kim lệch khỏi vạch
+      // đang chọn (22/12). Bỏ rồi đặt lại vạch để thước cuộn về đúng chỗ; số hiện trên màn giữ nguyên trong lúc đó.
+      .onChange(of: geo.size.width) { _, _ in
+        guard tick != nil else { return }
+        held = current
+        tick = nil
+        Task { @MainActor in tick = held }
+      }
       .mask(LinearGradient(stops: [
         .init(color: .clear, location: 0), .init(color: .black, location: 0.18),
         .init(color: .black, location: 0.82), .init(color: .clear, location: 1),

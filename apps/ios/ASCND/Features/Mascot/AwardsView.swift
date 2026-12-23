@@ -28,11 +28,13 @@ struct AwardsView: View {
       // nền trang như mọi màn (`Screen` của RN) — thẻ trắng mới nổi lên trên nó
       .frame(maxWidth: .infinity, maxHeight: .infinity)
       // Thiết kế lại 15/10: nền giấy + tiêu đề lớn trong nội dung.
+      .mainPage()
+      .fullSheet()
       .background { TodayAmbient(accent: nil) }
       .statusBarScrim()
       .navigationTitle(Text(verbatim: ""))
       .navigationBarTitleDisplayMode(.inline)
-      .task { if case .loading = book.phase { await book.load() } }
+      .loadTask { if case .loading = book.phase { await book.load() } }
       .refreshable { await book.load() }
       .onChange(of: book.newlyGranted) { _, _ in
         // `enqueueAward` của `useCheckAwards`: chữ theo ngôn ngữ app, khoá để
@@ -154,14 +156,16 @@ struct AwardsView: View {
           .textCase(.uppercase)
           .tracking(2)
           .foregroundStyle(DS.Color.foreground.swiftUI)
+          .layoutPriority(1)  // vạch kẻ nhường chỗ: "RÉCORDS PERSONALES" nằm một dòng
         Rectangle().fill(DS.Color.border.swiftUI.opacity(0.4)).frame(height: 1)
         Text(verbatim: "\(done)/\(list.count)")
           .font(DS.TextStyle.mono(.caption2))
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+          .fixedSize()
       }
       .accessibilityElement(children: .combine)
       .accessibilityAddTraits(.isHeader)
-      LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible())], spacing: 12) {
+      CollectionGrid(spacing: 12) {
         ForEach(list) { award in
           MedalCard(award: award, earned: book.earned[award.key], current: current, lang: lang)
         }
@@ -215,6 +219,8 @@ private struct MedalCard: View {
         .foregroundStyle(DS.Color.mutedForeground.swiftUI)
         .multilineTextAlignment(.center)
         .lineLimit(2)
+        // Phần dưới (tiến độ, ngày đạt) dồn về đáy thẻ, nên hai thẻ cạnh nhau thẳng hàng dù mô tả một hay hai dòng.
+        .frame(maxHeight: .infinity, alignment: .top)
       if let progress, let current, let need = award.requirement {
         VStack(spacing: 2) {
           ProgressView(value: Swift.max(0.02, progress))
@@ -245,11 +251,12 @@ private struct MedalCard: View {
             Image(systemName: "square.and.arrow.up")
               .font(.footnote)
               .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-              .frame(width: 44, height: 44)
+              .frame(width: 44, height: 44, alignment: .trailing)
               .contentShape(Rectangle())
           }
           .accessibilityLabel(Text(String(localized: "aw.share.a11y")))
         }
+        .padding(.bottom, -10)  // vùng chạm 44 lấn vào đệm đáy thẻ, không để trống thừa
       }
     }
     // `medalCard`: thẻ có mặt trên trang — nền thẻ, viền, bo `radius.lg`, đệm `md`

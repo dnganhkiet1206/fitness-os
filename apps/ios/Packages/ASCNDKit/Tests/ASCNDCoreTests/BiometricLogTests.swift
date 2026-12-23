@@ -90,10 +90,12 @@ private final class BioRows: RowStore, @unchecked Sendable {
   private var _upserts: [[String: JSONValue]] = []
   var fail = false
   var neverSent = false
+  var failRead = false
   init(existing: [JSONValue] = []) { self.existing = existing }
   var upserts: [[String: JSONValue]] { lock.withLock { _upserts } }
   func select(_ q: RowQuery) async throws(RowStoreError) -> [JSONValue] {
-    q.table == "biometric_samples" ? existing : []
+    if failRead { throw RowStoreError(code: "500", message: "busy") }
+    return q.table == "biometric_samples" ? existing : []
   }
   func insert(_ table: String, _ row: [String: JSONValue]) async throws(RowStoreError) {}
   func update(_ table: String, _ row: [String: JSONValue], where filters: [RowQuery.Filter]) async throws(RowStoreError)
@@ -179,6 +181,36 @@ struct BiometricLoggerTests {
     let r = rows.upserts.first ?? [:]
     #expect(r["hrv_rmssd_ms"] == .number(62))
     #expect(r["hr_bpm"] == nil && r["soreness_1_10"] == nil && r["illness_flag"] == nil)
+  }
+
+  /// 22/12: đọc hỏng lúc lưu không phải là "hôm nay chưa ghi gì". Đã thấy hàng cũ thì thay đúng hàng ấy; chưa từng
+  /// đọc được thì báo để thử lại; mở màn thấy trống thật thì vẫn ghi hàng mới.
+  @Test func failedReadNeverHidesTheMorningRow() async {
+    let seen = BioRows(existing: [
+      .object([
+        "id": .string("old-1"), "source": .string("manual"), "date_time": .string("2026-10-10T01:00:00.000Z"),
+        "hr_bpm": .number(58),
+      ])
+    ])
+    let a = Self.make(seen)
+    await a.load()
+    seen.failRead = true
+    #expect(await a.submit(texts: [.hr: "58", .hrv: "62"], soreness: nil, ill: false, online: true) == .saved)
+    #expect(seen.upserts.first?["id"] == .string("old-1"))
+
+    let unread = BioRows()
+    unread.failRead = true
+    let b = Self.make(unread)
+    await b.load()
+    #expect(await b.submit(texts: [.hrv: "62"], soreness: nil, ill: false, online: true) == .failed)
+    #expect(unread.upserts.isEmpty && !b.done)
+
+    let empty = BioRows()
+    let c = Self.make(empty)
+    await c.load()
+    empty.failRead = true
+    #expect(await c.submit(texts: [.hrv: "62"], soreness: nil, ill: false, online: true) == .saved)
+    #expect(empty.upserts.first?["id"] == .string("new-1"))
   }
 
   /// Chỉ trả lời "bị ốm" cũng lưu được.

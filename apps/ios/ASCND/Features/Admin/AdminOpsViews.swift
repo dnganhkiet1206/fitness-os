@@ -27,11 +27,10 @@ struct AdminOpsHealthScreen: View {
     .toggleStyle(InkAccentSwitch())
     .navigationTitle(Text("admin.ops.health.title"))
     .navigationBarTitleDisplayMode(.inline)
-    .task {
+    .loadTask {
       if book == nil, let id = services.session.session?.userId { book = services.makeAdminOps(userId: id) }
       await book?.loadHealth()
     }
-    .onDisappear { book?.close() }
     .sheet(item: $pausing) { sw in
       ModerationReasonSheet(
         title: String(localized: "admin.ops.switches.offtitle"),
@@ -186,11 +185,10 @@ struct AdminUserAIScreen: View {
     }
     .navigationTitle(Text("admin.ops.account.title"))
     .navigationBarTitleDisplayMode(.inline)
-    .task {
+    .loadTask {
       if book == nil, let id = services.session.session?.userId { book = services.makeAdminOps(userId: id) }
       await book?.loadAccount(id: userId)
     }
-    .onDisappear { book?.close() }
     .sheet(item: $refundTarget) { op in
       ModerationReasonSheet(
         title: String(localized: "admin.ops.refund"),

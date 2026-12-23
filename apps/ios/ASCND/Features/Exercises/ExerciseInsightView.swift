@@ -55,7 +55,7 @@ struct ExerciseInsightView: View {
       .navigationTitle(Text("xi.title"))
       .ascndPage()
       .refreshable { await insights.refresh() }
-      .task { if !insights.loaded { await insights.load() } }
+      .loadTask { if !insights.loaded { await insights.load() } }
   }
 
   @ViewBuilder private var content: some View {

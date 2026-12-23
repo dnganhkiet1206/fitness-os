@@ -135,7 +135,7 @@ struct TemplateFormView: View {
       }
     }
     .keepsUnsaved(dirty)
-    .task {
+    .loadTask {
       if templateId == nil { templateId = flow.plan?.newTemplateId() }
       if let library = flow.library, !library.loaded { await library.load() }
     }

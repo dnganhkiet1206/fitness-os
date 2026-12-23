@@ -50,6 +50,7 @@ struct CorrectSessionSheet: View {
         }
       }
     }
+    .fullSheet()
     .keepsUnsaved(changed)
     .alert(String(localized: "ws.edit.error.title"), isPresented: $failed) {
       Button(String(localized: "common.ok"), role: .cancel) {}

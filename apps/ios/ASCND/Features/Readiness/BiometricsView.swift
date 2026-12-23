@@ -33,7 +33,7 @@ struct BiometricsView: View {
     content
       .navigationTitle(String(localized: "bio.title"))
       .ascndPage()
-      .task { if case .loading = book.phase { await book.load() } }
+      .loadTask { if case .loading = book.phase { await book.load() } }
       .refreshable { await book.load() }
       .alert(
         String(localized: "bio.delete.title"),
@@ -77,8 +77,8 @@ struct BiometricsView: View {
       // chữ (không bị đẩy xuống đáy), và kéo để làm mới vẫn chạy.
       ScrollView {
         VStack(spacing: DS.Spacing.md) {
-          DSEmptyState(
-            systemImage: "waveform.path.ecg", title: String(localized: "bio.empty.title"),
+          KoaEmptyCard(
+            symbol: "waveform.path.ecg", mood: .curious, title: String(localized: "bio.empty.title"),
             message: String(localized: "bio.empty.message"))
           BodyLogButton(title: String(localized: "bio.manual")) { logging = true }
         }

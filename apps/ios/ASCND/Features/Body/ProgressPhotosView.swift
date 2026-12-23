@@ -56,8 +56,6 @@ struct ProgressPhotosView: View {
     var id: String { before.id + after.id }
   }
 
-  private let columns = [GridItem(.flexible(), spacing: DS.Spacing.sm), GridItem(.flexible(), spacing: DS.Spacing.sm)]
-
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: DS.Spacing.md) {
@@ -75,8 +73,8 @@ struct ProgressPhotosView: View {
         case .failed:
           DSErrorView(message: String(localized: "photos.loadfailed")) { Task { await book.load() } }
         case .ready where book.photos.isEmpty:
-          DSEmptyState(
-            systemImage: "camera", title: String(localized: "photos.empty"),
+          KoaEmptyCard(
+            symbol: "camera", title: String(localized: "photos.empty"),
             actionTitle: String(localized: "photos.add"), action: { adding = true })
         case .ready:
           if comparing {
@@ -85,15 +83,16 @@ struct ProgressPhotosView: View {
               .foregroundStyle(DS.Color.mutedForeground.swiftUI)
           }
           if let trend = checks?.trend { trendCard(trend) }
-          LazyVGrid(columns: columns, spacing: DS.Spacing.sm) {
+          CollectionGrid {
             ForEach(book.photos) { cell($0) }
           }
         }
       }
       .padding(DS.Spacing.md)
     }
+    .mainPage()
     .navigationTitle(Text("photos.title"))
-    .ascndPage()
+    .ascndPage(column: false)
     .toolbar {
       if !book.photos.isEmpty {
         ToolbarItem(placement: .topBarTrailing) {
@@ -122,8 +121,8 @@ struct ProgressPhotosView: View {
         .accessibilityLabel(Text("photos.add"))
       }
     }
-    .task { if case .loading = book.phase { await book.load() } }
-    .task {
+    .loadTask { if case .loading = book.phase { await book.load() } }
+    .loadTask {
       if checks == nil { checks = services?.makeBodyChecks(userId: book.userId) }
       await checks?.load()
     }
@@ -631,7 +630,7 @@ private struct CompareSheet: View {
       .toolbar {
         ToolbarItem(placement: .cancellationAction) { Button("photos.close") { dismiss() } }
       }
-      .task { result = await book.comparison(pair.before, pair.after) }
+      .loadTask { result = await book.comparison(pair.before, pair.after) }
     }
   }
 

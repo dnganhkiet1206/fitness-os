@@ -991,7 +991,8 @@ struct ChipPicker<Value: Hashable>: View {
 extension View {
   /// Nền như feed + che thanh trạng thái; tiêu đề nằm trong nội dung.
   func communityPage() -> some View {
-    background { TodayAmbient(accent: nil) }
+    readableColumn()
+      .background { TodayAmbient(accent: nil) }
       .statusBarScrim()
       .navigationTitle(Text(verbatim: ""))
       .navigationBarTitleDisplayMode(.inline)

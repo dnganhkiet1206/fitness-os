@@ -99,7 +99,7 @@ struct KoaReactionView: View {
           KoaShowStage.Backdrop(size: geo.size)
           KoaShowStage.Effects(cues: cues, t: t, reduceMotion: reduceMotion)
           koa(f, t: t, size: geo.size, date: ctx.date)
-          ring(f.ring).accessibilityHidden(true)
+          ring(f.ring, scale: max(1, KoaShowStage.figureWidth(in: geo.size) / 340)).accessibilityHidden(true)
           ForEach(Array(cues.enumerated()), id: \.offset) { _, c in overlay(c, since: t - c.from, size: geo.size) }
           // Chớp trắng: tắt khi bật Giảm chuyển động như mọi hiệu ứng khác của cảnh (KOA-T42).
           if f.flash > 0, !reduceMotion {
@@ -183,16 +183,17 @@ struct KoaReactionView: View {
     .position(x: size.width / 2, y: size.height * KoaShowStage.koaY)
   }
 
-  @ViewBuilder private func ring(_ k: Double) -> some View {
+  /// Vòng đồng hồ quanh Koa lúc lập kỷ lục; `scale` theo cỡ Koa trên màn rộng.
+  @ViewBuilder private func ring(_ k: Double, scale: CGFloat) -> some View {
     if k > 0 {
       GeometryReader { g in
         ZStack {
-          Circle().stroke(Self.rose, lineWidth: 8).frame(width: 236, height: 236)
+          Circle().stroke(Self.rose, lineWidth: 8 * scale).frame(width: 236 * scale, height: 236 * scale)
           Text(verbatim: RestTimer.label(seconds: restSeconds))
-            .font(.system(size: ringSize, weight: .semibold, design: .rounded)).foregroundStyle(.white)
-            .offset(y: 70)
+            .font(.system(size: ringSize * scale, weight: .semibold, design: .rounded)).foregroundStyle(.white)
+            .offset(y: 70 * scale)
         }
-        .position(x: g.size.width / 2, y: g.size.height * 0.34 + 40)
+        .position(x: g.size.width / 2, y: g.size.height * 0.34 + 40 * scale)
         .opacity(k)
       }
     }
@@ -237,6 +238,7 @@ struct KoaReactionView: View {
           }
         }
         .padding(.horizontal, 24)
+        .phoneColumn()
       }
     }
     .opacity(max(0, op))

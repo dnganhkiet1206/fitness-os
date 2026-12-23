@@ -34,7 +34,7 @@ struct CoachMemoryView: View {
     // màn đẩy vào = tiêu đề lớn (Kiệt 12/11); đặt rõ để không thừa hưởng kiểu nhỏ của màn trước
     .navigationBarTitleDisplayMode(.large)
     .ascndPage()
-    .task { await book.load() }
+    .loadTask { await book.load() }
     .refreshable { await book.load() }
     .sensoryFeedback(.error, trigger: book.forgetFailed) { _, failed in failed }
     .alert(

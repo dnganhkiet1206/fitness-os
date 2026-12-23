@@ -140,6 +140,7 @@ struct CommunityFeedView: View {
     // Đầu trang trong nội dung như Hôm nay / Tập luyện (thiết kế lại 14/10).
     .toolbar(.hidden, for: .navigationBar)
     .statusBarScrim()
+    .readableColumn()
     .background { TodayAmbient(accent: nil) }
     .communityUserLinks()
     // Sổ kiểm duyệt của feed (đã tạo sẵn cho nút khiên) — menu ⋯ thêm mục

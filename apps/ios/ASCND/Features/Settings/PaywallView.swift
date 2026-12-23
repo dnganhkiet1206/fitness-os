@@ -100,6 +100,7 @@ struct PaywallView: View {
         }
         .padding(.horizontal, DS.Spacing.md)
         .padding(.top, 4)
+        .phoneColumn(680)
       }
       .padding(.bottom, DS.Spacing.lg)
     }
@@ -121,7 +122,7 @@ struct PaywallView: View {
     .toolbarBackground(DS.Color.background.swiftUI, for: .navigationBar)
     .toolbarBackground(pastHero ? .visible : .hidden, for: .navigationBar)
     .navigationBarTitleDisplayMode(.inline)
-    .task { await controller.load() }
+    .loadTask { await controller.load() }
     // Chọn gói / kỳ hạn: token `selection` (12/12, thay `.snappy` viết tay).
     .animation(DSMotion.animation(DSMotion.selection, reduceMotion: reduceMotion), value: selected)
     .animation(DSMotion.animation(DSMotion.selection, reduceMotion: reduceMotion), value: period)
@@ -167,6 +168,7 @@ struct PaywallView: View {
         .foregroundStyle(DS.Color.foreground.swiftUI)
         .padding(.horizontal, 20)
         .padding(.bottom, 8)
+        .phoneColumn(680, alignment: .leading)
       }
       .clipped()
   }
@@ -362,10 +364,13 @@ struct PaywallView: View {
     VStack(spacing: 0) {
       HStack(spacing: 0) {
         Text("paywall.v2.compare")
+          .lineLimit(1)
+          .minimumScaleFactor(0.5)  // "COMPARAR" không gãy giữa từ ở cỡ chữ lớn
           .font(DS.TextStyle.sized(11, .heavy))
           .tracking(1.2)
           .textCase(.uppercase)
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+          .padding(.trailing, 8)
           .frame(maxWidth: .infinity, alignment: .leading)
         column(header: PurchaseTier.plus.localizedName, tier: .plus)
         column(header: PurchaseTier.max.localizedName, tier: .max)
@@ -519,7 +524,14 @@ struct PaywallView: View {
         HStack(spacing: 8) {
           if busy { ProgressView().tint(DS.Color.primaryForeground.swiftUI) }
           Text(verbatim: buyTitle(p, owned: owned))
+            // Cỡ chữ rất lớn: xuống dòng rồi mới thu nhỏ, không cắt chữ trên nút mua.
+            .multilineTextAlignment(.center)
+            .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
+            .minimumScaleFactor(0.7)
+            .fixedSize(horizontal: false, vertical: true)
         }
+        .padding(.horizontal, DS.Spacing.md)
+        .padding(.vertical, 6)
         .font(DS.TextStyle.sized(17, .semibold))
         .foregroundStyle(p == nil || owned ? DS.Color.mutedForeground.swiftUI : DS.Color.primaryForeground.swiftUI)
         .frame(maxWidth: .infinity, minHeight: 54)
@@ -537,6 +549,7 @@ struct PaywallView: View {
     .padding(.horizontal, DS.Spacing.md)
     .padding(.top, 10)
     .padding(.bottom, 6)
+    .phoneColumn(680)
     .background(DS.Color.background.swiftUI.ignoresSafeArea(edges: .bottom))
   }
 
@@ -582,6 +595,22 @@ struct PaywallView: View {
     }
   }
 
+  @ViewBuilder private var footerLinks: some View {
+    Button(String(localized: "paywall.manage")) {
+      if let url = URL(string: "https://apps.apple.com/account/subscriptions") { openURL(url) }
+    }
+    .multilineTextAlignment(.leading)
+    .accessibilityIdentifier("paywall.manage")
+    if let legalLang {
+      NavigationLink {
+        LegalView(lang: legalLang)
+      } label: {
+        Text("paywall.legal")
+      }
+      .accessibilityIdentifier("paywall.legal")
+    }
+  }
+
   private var footerView: some View {
     VStack(alignment: .leading, spacing: 10) {
       Text("paywall.v2.disclosure")
@@ -590,19 +619,10 @@ struct PaywallView: View {
       Text("paywall.footer")
         .font(DS.TextStyle.caption)
         .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-      HStack(spacing: 16) {
-        Button(String(localized: "paywall.manage")) {
-          if let url = URL(string: "https://apps.apple.com/account/subscriptions") { openURL(url) }
-        }
-        .accessibilityIdentifier("paywall.manage")
-        if let legalLang {
-          NavigationLink {
-            LegalView(lang: legalLang)
-          } label: {
-            Text("paywall.legal")
-          }
-          .accessibilityIdentifier("paywall.legal")
-        }
+      // Không đủ chỗ cho hai liên kết trên một hàng (tiếng Tây Ban Nha ở máy hẹp) thì xếp dọc, sát lề trái.
+      ViewThatFits(in: .horizontal) {
+        HStack(spacing: 16) { footerLinks }
+        VStack(alignment: .leading, spacing: 10) { footerLinks }
       }
       .font(DS.TextStyle.footnote)
     }
@@ -712,7 +732,7 @@ struct PlanSettingsRow: View {
       .accessibilityElement(children: .combine)
       .accessibilityAddTraits(.isButton)
       .accessibilityIdentifier("settings.plan")
-    .task { await controller.load() }
+    .loadTask { await controller.load() }
   }
 }
 

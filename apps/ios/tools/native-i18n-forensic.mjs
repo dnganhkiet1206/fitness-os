@@ -19,7 +19,8 @@ import { join, relative } from 'node:path';
 
 const ROOT = new URL('../../..', import.meta.url).pathname;
 const SCAN_DIRS = ['apps/ios/ASCND', 'apps/ios/Packages'];
-const SKIP_DIRS = ['Tests', 'TestSupport', '__tests__'];
+// `.build`: thư viện tải về khi chạy `swift test` ở máy; không phải mã của app.
+const SKIP_DIRS = ['Tests', 'TestSupport', '__tests__', '.build'];
 
 let hits = [];
 

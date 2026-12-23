@@ -88,7 +88,7 @@ struct ManualLogView: View {
     // Lưu tay xong mới rung — `savedTick` chỉ tăng sau `log.save()` thành
     // công. Ghi một buổi tập = buổi tập hoàn thành.
     .dsHaptic(.workoutCompleted, trigger: savedTick)
-    .task {
+    .loadTask {
       guard log == nil else { return }
       let l = flow.makeManualLog()
       await l.load()

@@ -3,6 +3,50 @@ import ASCNDDesignSystem
 import CoreMotion
 import SwiftUI
 
+/// Khung phòng Koa trên một màn (22/12, iPad và iPhone Duo mở): tranh rộng `scene` điểm nằm giữa, tường và sàn vẽ tiếp
+/// `side` điểm ra mỗi bên. Trên điện thoại `side` = 0 và phòng y như trước (`StudioTall.Wide`).
+struct KoaRoomFrame: Equatable {
+  var scene: CGFloat
+  var side: CGFloat = 0
+  /// Phần vẽ thêm mỗi bên, đơn vị phòng (`StudioTall.Wide.reach`).
+  var reach = 0.0
+
+  /// Điểm trên một đơn vị phòng.
+  var k: CGFloat { scene / StudioScene.width }
+
+  init(scene: CGFloat, side: CGFloat = 0, reach: Double = 0) {
+    self.scene = scene
+    self.side = side
+    self.reach = reach
+  }
+
+  /// Khung cho màn `size`.
+  init(screen size: CGSize) {
+    let width = Double(size.width), height = Double(size.height)
+    scene = StudioTall.Wide.scene(width: width, height: height)
+    side = max(0, (size.width - scene) / 2)
+    reach = StudioTall.Wide.reach(width: width, height: height)
+  }
+}
+
+extension GraphicsContext {
+  /// Vào toạ độ phòng trong một ảnh rộng hơn tranh `side` điểm mỗi bên. Trả về điểm trên một đơn vị phòng.
+  @discardableResult
+  mutating func enterRoom(_ canvas: CGSize, side: CGFloat, drop: Double = 0) -> Double {
+    let k = Double(canvas.width - 2 * side) / StudioScene.width
+    translateBy(x: side, y: drop)
+    scaleBy(x: k, y: k)
+    return k
+  }
+}
+
+extension View {
+  /// Ảnh vẽ tràn `side` điểm ra hai bên tranh mà khung bố cục vẫn là khung tranh: tâm phóng, chỗ đặt không đổi.
+  func roomBleed(_ side: CGFloat, width: CGFloat, height: CGFloat) -> some View {
+    frame(width: width + 2 * side, height: height).padding(.horizontal, -side)
+  }
+}
+
 /// Phòng Koa nhiều lớp (01/11): mỗi lớp của `StudioScene.layers` là một ảnh tĩnh, chỉ dịch
 /// theo máy quay. `Equatable` ở từng lớp: đồng hồ sân khấu chạy mà lớp không đổi thì không vẽ lại.
 struct StudioLayers: View {
@@ -14,6 +58,8 @@ struct StudioLayers: View {
   let light: Bool
   /// Sương xa của tranh gốc; khung dọc tự vẽ tường nên không cần.
   var showsHaze = true
+  /// Màn rộng: vẽ tràn ra hai bên tranh (`KoaRoomFrame.side`), để đồ sát mép (quả bóng) không bị cắt.
+  var side: CGFloat = 0
 
   private var k: Double { Double(size.width) / StudioScene.width }
 
@@ -51,8 +97,8 @@ struct StudioLayers: View {
   private func image(_ layer: StudioScene.Layer, plantSway: Double = 0) -> some View {
     var o = options
     o.plantSway = plantSway
-    return StudioLayerImage(options: o, layer: layer.id).equatable()
-      .frame(width: size.width, height: size.height)
+    return StudioLayerImage(options: o, layer: layer.id, side: side).equatable()
+      .roomBleed(side, width: size.width, height: size.height)
   }
 
   /// Hàng sàn sát tường dịch như tường, hàng gần người xem dịch nhiều nhất.
@@ -87,13 +133,13 @@ struct StudioLayers: View {
 private struct StudioLayerImage: View, Equatable {
   let options: StudioScene.Options
   let layer: String
+  var side: CGFloat = 0
 
   var body: some View {
     let plan = StudioPlans.layer(options, layer)
     Canvas { ctx, canvas in
       var c = ctx
-      let k = canvas.width / StudioScene.width
-      c.concatenate(CGAffineTransform(scaleX: k, y: k))
+      c.enterRoom(canvas, side: side)
       KoaCanvas.draw(plan, in: &c)
     }
   }
@@ -198,6 +244,7 @@ final class KoaTiltSensor {
 struct StudioTallRoom: View {
   /// Tranh gốc hạ xuống bao nhiêu điểm.
   let drop: CGFloat
+  let room: KoaRoomFrame
   let lens: KoaLens
   /// Món đang hỏng (`KoaBreakage`, cảnh A — Kiệt duyệt 06/11).
   var broken: KoaBreakage.Item?
@@ -230,7 +277,7 @@ struct StudioTallRoom: View {
       ZStack(alignment: .topLeading) {
         studio(g.size, paused: reduceMotion || asleep)
           .offset(x: asleep ? -width : 0)
-        StudioAttic(light: scheme == .light, drop: Double(drop)).equatable()
+        StudioAttic(light: scheme == .light, drop: Double(drop), side: room.side, reach: room.reach).equatable()
           // tắt đèn tối cả phần gác mái: chỉ tranh tối thì lộ vệt ngang ở hai mép tranh
           .overlay {
             Color.black.opacity(lampOff ? KoaBedroom.lampOffDim(light: scheme == .light) : 0)
@@ -239,12 +286,12 @@ struct StudioTallRoom: View {
           .offset(x: asleep ? 0 : width)
         // mảng tường tiền cảnh của cảnh đi ngủ: sân khấu tự vẽ phần của nó, đây là phần trên và dưới
         let wall = KoaBedroom.wallColor(light: scheme == .light)
-        let edge = KoaBedroom.wallEdge * width / StudioScene.width
+        let edge = KoaBedroom.wallEdge * room.k, body = KoaBedtime.wall * room.k
         Color(hex: wall.body)
           .overlay(alignment: .leading) { Color(hex: wall.edge).frame(width: edge) }
           .overlay(alignment: .trailing) { Color(hex: wall.edge).frame(width: edge) }
-          .frame(width: KoaBedtime.wall * width / StudioScene.width, height: g.size.height)
-          .offset(x: asleep ? -KoaBedtime.wall * width / StudioScene.width - 1 : width + 1)
+          .frame(width: body, height: g.size.height)
+          .offset(x: asleep ? -body - 1 : width + 1)
       }
       .frame(width: width, height: g.size.height, alignment: .topLeading)
       .clipped()
@@ -256,8 +303,9 @@ struct StudioTallRoom: View {
   }
 
   private func studio(_ size: CGSize, paused: Bool) -> some View {
-    let k = Double(size.width) / StudioScene.width
+    let k = Double(room.k)
     let options = lens.options
+    let bays = StudioTall.Wide.bays(options, reach: room.reach)
     return TimelineView(.animation(paused: paused)) { timeline in
       let shot = lens.shot
       // truyền giờ vào: view con đọc đồng hồ tự nó thì SwiftUI thấy tham số không đổi, không vẽ lại
@@ -267,10 +315,11 @@ struct StudioTallRoom: View {
         // KHÔNG (Kiệt 23/11: "bụi bị lắc lư theo đèn" — bụi lơ lửng trong phòng, không treo vào đèn)
         let swing = Angle.degrees(lens.lamp.angle(at: t))
         let pivot = UnitPoint(
-          x: StudioTall.lampPivot.x / StudioScene.width, y: (Double(drop) + StudioTall.lampPivot.y * k) / Double(size.height))
+          x: (Double(room.side) + StudioTall.lampPivot.x * k) / Double(size.width),
+          y: (Double(drop) + StudioTall.lampPivot.y * k) / Double(size.height))
         ForEach(StudioTall.layers) { layer in
           let swings = layer.id == "cone" || layer.id == "lamp"
-          StudioTallImage(options: options, layer: layer.id, drop: Double(drop)).equatable()
+          StudioTallImage(options: options, layer: layer.id, drop: Double(drop), side: room.side, reach: room.reach).equatable()
             .frame(width: size.width, height: size.height)
             .rotationEffect(swings ? swing : .zero, anchor: pivot)
             .offset(x: shot.shift(layer.plane.amp) * k)
@@ -280,27 +329,27 @@ struct StudioTallRoom: View {
           let outside = layer.id == "sky" || layer.id == "city"
           if outside || (!reduceMotion && layer.id == "lamp") {
             StudioLive(
-              t: reduceMotion && outside ? 12 : t, layer: layer.id, night: !options.light, drop: Double(drop), k: k,
-              lamp: options.lamp, dust: options.dust, weather: weather, window: options.decor["window"], box: motes)
+              t: reduceMotion && outside ? 12 : t, layer: layer.id, night: !options.light, drop: Double(drop), k: k, side: room.side,
+              bays: bays, lamp: options.lamp, dust: options.dust, weather: weather, window: options.decor["window"], box: motes)
               .frame(width: size.width, height: size.height)
               .offset(x: shot.shift(layer.plane.amp) * k)
           }
           if layer.id == "wall", broken == .neon, let broken {
-            StudioBroken(item: broken, t: reduceMotion ? 0 : t, drop: Double(drop), k: k)
+            StudioBroken(item: broken, t: reduceMotion ? 0 : t, drop: Double(drop), k: k, side: room.side)
               .frame(width: size.width, height: size.height)
               .offset(x: shot.shift(layer.plane.amp) * k)
           }
           if layer.id == "wall", let run = neonRepair, let shot = KoaRepairLayer.shot(run.shots, at: timeline.date, start: run.start) {
             Canvas { ctx, _ in
               var c = ctx
-              c.translateBy(x: 0, y: Double(drop))
+              c.translateBy(x: room.side, y: Double(drop))
               c.scaleBy(x: k, y: k)
               KoaRepairLayer.drawNeon(&c, shot.neon)
             }
             .frame(width: size.width, height: size.height)
           }
           if !reduceMotion, layer.id == "wall", !options.light, broken != .neon, neonRepair == nil {
-            StudioNeon(t: t, drop: Double(drop), k: k)
+            StudioNeon(t: t, drop: Double(drop), k: k, side: room.side)
               .frame(width: size.width, height: size.height)
               .offset(x: shot.shift(layer.plane.amp) * k)
           }
@@ -319,6 +368,9 @@ private struct StudioLive: View {
   let night: Bool
   let drop: Double
   let k: Double
+  /// Màn rộng: tranh bắt đầu sau `side` điểm, và các ô cửa thêm (`StudioTall.Wide.bays`).
+  var side: CGFloat = 0
+  var bays: [Double] = []
   let lamp: Bool
   /// Mức bụi của phòng 0…3: bụi xám lơ lửng khắp phòng, bẩn càng nhiều.
   var dust = 0
@@ -331,12 +383,21 @@ private struct StudioLive: View {
     let motes = layer == "lamp" ? box.advance(t: t, dust: dust, lamp: lamp) : []
     Canvas { ctx, _ in
       var c = ctx
-      c.translateBy(x: 0, y: drop)
+      c.translateBy(x: side, y: drop)
       c.scaleBy(x: k, y: k)
+      // trời của các ô thêm: cùng thời tiết, lệch giờ để mây và mưa không chép y ô bên cạnh
+      func eachBay(_ draw: (inout GraphicsContext, Double) -> Void) {
+        for (i, dx) in bays.enumerated() {
+          var w = c
+          w.translateBy(x: dx, y: 0)
+          draw(&w, t + 37 * Double(i + 1))
+        }
+      }
       switch layer {
       case "sky":
         var w = c
         StudioWeather.sky(&w, t: t, weather: weather, night: night, bought: window != nil)
+        eachBay { StudioWeather.sky(&$0, t: $1, weather: weather, night: night, bought: false) }
       case "city":
         // từng ô đèn tắt bật theo nhịp riêng, không đồng loạt (chỉ thành phố, ban đêm)
         if night, window == nil {
@@ -349,6 +410,7 @@ private struct StudioLive: View {
         }
         var w = c
         StudioWeather.outside(&w, t: t, weather: weather, night: night, window: window)
+        eachBay { StudioWeather.outside(&$0, t: $1, weather: weather, night: night, window: nil) }
       default:
         // trong chùm đèn hạt bắt sáng nên rõ, ngoài chùm chỉ thoáng thấy
         for m in motes {
@@ -395,6 +457,7 @@ struct StudioBroken: View {
   let t: Double
   let drop: Double
   let k: Double
+  var side: CGFloat = 0
 
   /// Khung các món trong toạ độ phòng.
   static let board = CGRect(x: 272 + StudioScene.boardShift, y: 248 + StudioScene.boardLift, width: 98, height: 58)
@@ -403,7 +466,7 @@ struct StudioBroken: View {
   var body: some View {
     Canvas { ctx, _ in
       var c = ctx
-      c.translateBy(x: 0, y: drop)
+      c.translateBy(x: side, y: drop)
       c.scaleBy(x: k, y: k)
       let ink = GraphicsContext.Shading.color(Color(red: 0.07, green: 0.07, blue: 0.09))
       func crack(_ pts: [CGPoint], width: Double = 2.2) {
@@ -521,6 +584,7 @@ struct StudioNeon: View {
   let t: Double
   let drop: Double
   let k: Double
+  var side: CGFloat = 0
 
   /// Đèn đang sụt một nhịp (cùng đồng hồ `timeIntervalSinceReferenceDate`) — tiếng rè theo đây.
   static func dips(at t: Double) -> Bool { sin(t * 0.73) * sin(t * 2.9) > 0.86 }
@@ -531,7 +595,7 @@ struct StudioNeon: View {
     let glow = (0.3 + 0.08 * sin(t * 1.4)) * (dip ? 0.35 : 1)
     Canvas { ctx, _ in
       var c = ctx
-      c.translateBy(x: 0, y: drop)
+      c.translateBy(x: side, y: drop)
       c.scaleBy(x: k, y: k)
       c.opacity = glow
       c.fill(
@@ -547,14 +611,14 @@ struct StudioNeon: View {
 private struct StudioAttic: View, Equatable {
   let light: Bool
   let drop: Double
+  var side: CGFloat = 0
+  var reach = 0.0
 
   var body: some View {
-    let plan = StudioPlans.attic(light: light)
+    let plan = StudioPlans.attic(light: light, reach: reach)
     Canvas { ctx, canvas in
       var c = ctx
-      let k = canvas.width / StudioScene.width
-      c.translateBy(x: 0, y: drop)
-      c.concatenate(CGAffineTransform(scaleX: k, y: k))
+      c.enterRoom(canvas, side: side, drop: drop)
       KoaCanvas.draw(plan, in: &c)
     }
   }
@@ -565,15 +629,15 @@ private struct StudioTallImage: View, Equatable {
   let options: StudioScene.Options
   let layer: String
   let drop: Double
+  var side: CGFloat = 0
+  var reach = 0.0
 
   var body: some View {
-    let plan = StudioPlans.tall(options, layer)
+    let plan = StudioPlans.tall(options, layer, reach: reach)
     Canvas { ctx, canvas in
       var c = ctx
-      let k = canvas.width / StudioScene.width
-      if layer == "cone" { c.addFilter(.blur(radius: StudioTall.coneBlur * k)) }
-      c.translateBy(x: 0, y: drop)
-      c.concatenate(CGAffineTransform(scaleX: k, y: k))
+      if layer == "cone" { c.addFilter(.blur(radius: StudioTall.coneBlur * Double(canvas.width - 2 * side) / StudioScene.width)) }
+      c.enterRoom(canvas, side: side, drop: drop)
       KoaCanvas.draw(plan, in: &c)
     }
   }

@@ -21,11 +21,12 @@ struct ChallengesView: View {
       // nền trang như mọi màn (RN: `Screen`) — không thì ScrollView để lộ nền trắng
       .frame(maxWidth: .infinity, maxHeight: .infinity)
       // Thiết kế lại 15/10: nền giấy + tiêu đề lớn trong nội dung.
+      .readableColumn()
       .background { TodayAmbient(accent: nil) }
       .statusBarScrim()
       .navigationTitle(Text(verbatim: ""))
       .navigationBarTitleDisplayMode(.inline)
-      .task { if case .loading = book.phase { await book.load() } }
+      .loadTask { if case .loading = book.phase { await book.load() } }
       .refreshable { await book.refreshProgress() }
       .onChange(of: book.justCompleted) { _, keys in
         guard case .ready(let rows) = book.phase else { return }

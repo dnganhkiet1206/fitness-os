@@ -1033,6 +1033,12 @@ const STEPS = [
   ['Giảm chuyển động ở app iOS', 'node', ['../apps/ios/tools/native-motion-audit.mjs']],
   ['Giảm chuyển động — fixture từng dạng phải đỏ', 'node', ['../apps/ios/tools/native-motion-audit.mjs', '--self-test']],
   /*
+    22/12/2026: trang iOS đọc dữ liệu bằng `.loadTask`, không phải `.task`. SwiftUI huỷ `.task` khi rời màn, lượt
+    đọc hỏng theo và trang kẹt "Không tải được" tới khi bấm Thử lại (thấy ở Hôm nay, Huy chương với mạng chậm).
+  */
+  ['trang iOS đọc dữ liệu bằng loadTask', 'node', ['../apps/ios/tools/native-load-task.mjs']],
+  ['loadTask — fixture từng dạng phải đỏ', 'node', ['../apps/ios/tools/native-load-task.mjs', '--self-test']],
+  /*
     #527 (Kiệt 27/10): câu AI viết nước theo đơn vị người dùng (oz / ml). Chạy
     `_shared/water.ts` thật (Node bỏ kiểu TS) và kiểm hai hàm + app gửi `waterUnit`.
   */

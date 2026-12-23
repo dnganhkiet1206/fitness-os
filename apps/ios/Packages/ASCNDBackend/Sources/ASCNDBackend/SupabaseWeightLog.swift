@@ -51,19 +51,16 @@ public struct SupabaseWeightLog: WeightLogSource {
   }
 
   /// `syncProfileWeight` (`lib/weight-sync.ts`): `profiles.weight_kg` theo lần
-  /// cân này — chỉ khi hợp lệ và KHÔNG có lần cân nào sau ngày ấy. Đọc hỏng thì
-  /// để yên (lệch nhiều nhất một lần cân); lỗi GHI hồ sơ thì ném, không nuốt
-  /// như RN (`_ = try?` cũ).
+  /// cân này — chỉ khi hợp lệ và KHÔNG có lần cân nào sau ngày ấy. Đọc hay ghi hỏng đều ném, bên gọi
+  /// gửi lại (22/12; trước đây đọc hỏng thì bỏ qua và mục tiêu calo đứng ở cân cũ).
   static func syncProfileWeight(_ client: SupabaseClient, userId: String, kg: Double, date: String) async throws {
     guard WeightLog.plausible(kg) else { return }
-    guard
-      let newer: [JSONValue] = try? await client.table("weight_logs")
-        .select("date")
-        .eq("user_id", value: userId)
-        .gt("date", value: date)
-        .limit(1)
-        .execute().value
-    else { return }
+    let newer: [JSONValue] = try await client.table("weight_logs")
+      .select("date")
+      .eq("user_id", value: userId)
+      .gt("date", value: date)
+      .limit(1)
+      .execute().value
     guard newer.isEmpty else { return }
     try await client.table("profiles")
       .update(["weight_kg": kg])

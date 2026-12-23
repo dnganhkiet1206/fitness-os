@@ -41,7 +41,7 @@ struct GroceryView: View {
     .navigationTitle(Text(String(localized: "grocery.title")))
     .ascndPage()
     .refreshable { await book.refresh() }
-    .task {
+    .loadTask {
       await book.refresh()
       // Ý tick khôi phục từ đĩa (AUD-29): danh sách đã đọc thì nhận lại, gửi khi có mạng.
       book.reattach(writer: services.stateWriter)
@@ -145,8 +145,8 @@ struct GroceryView: View {
     case .failed:
       DSErrorView(message: String(localized: "async.loadFailed")) { Task { await book.refresh() } }
     case .ready(let items) where items.isEmpty:
-      DSEmptyState(
-        systemImage: "cart", title: String(localized: "grocery.empty.title"),
+      KoaEmptyCard(
+        symbol: "cart", mood: .curious, title: String(localized: "grocery.empty.title"),
         message: String(localized: "grocery.empty.hint"))
     case .ready(let items):
       // Hai nhóm (mock 14/12): "Cần mua" trên, "Đã mua" (gạch ngang) dưới — mỗi nhóm một thẻ.
@@ -268,7 +268,7 @@ struct GroceryRow: View {
       if plain { plainRow } else { cardRow }
     }
     .buttonStyle(TodayPressStyle(scale: 0.98))
-    .task { if case .loading = book.phase { await book.refresh() } }
+    .loadTask { if case .loading = book.phase { await book.refresh() } }
   }
 
   private var leftText: String? {

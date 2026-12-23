@@ -34,7 +34,7 @@ final class FoodSpotter: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate,
   /// a can of soda on a busy desk scored 0.10–0.21 for `drink` over the whole frame, so the score is
   /// taken over the viewfinder area (portrait-oriented) and the bar is 0.15.
   static let threshold: Float = 0.15
-  /// Vùng giữa khung ngắm (gốc dưới trái, ảnh đã dựng dọc) — nơi người dùng đặt món.
+  /// Vùng giữa khung ngắm (gốc dưới trái, ảnh đã dựng thẳng) — nơi người dùng đặt món.
   private static let viewfinder = CGRect(x: 0.08, y: 0.22, width: 0.84, height: 0.56)
 
   let queue = DispatchQueue(label: "ascnd.food-spotter", qos: .userInitiated)
@@ -48,6 +48,8 @@ final class FoodSpotter: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate,
   private var tracker: VNTrackObjectRequest?
   private var candidate: CGRect?
   private var candidateHits = 0
+  /// Chiều dựng ảnh cho phần phân loại; cầm dọc là `.right`.
+  private var upright = CGImagePropertyOrientation.right
   private let onSpot: @MainActor @Sendable (FoodSpot) -> Void
   /// Khung của vật đang bám, mỗi khung hình (toạ độ thiết bị, gốc trên trái), `nil` khi không bám gì.
   private let onTrack: @MainActor @Sendable (CGRect?) -> Void
@@ -58,6 +60,22 @@ final class FoodSpotter: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate,
   ) {
     self.onSpot = onSpot
     self.onTrack = onTrack
+  }
+
+  /// How to stand a camera frame upright when the preview is turned by this many degrees clockwise.
+  static func orientation(turnedBy angle: CGFloat) -> CGImagePropertyOrientation {
+    switch Int(angle.rounded()) % 360 {
+    case 0: .up
+    case 180: .down
+    case 270: .left
+    default: .right
+    }
+  }
+
+  /// Máy xoay: từ khung sau phân loại theo chiều mới.
+  func turn(to angle: CGFloat) {
+    let upright = Self.orientation(turnedBy: angle)
+    queue.async { self.upright = upright }
   }
 
   func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
@@ -95,12 +113,12 @@ final class FoodSpotter: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate,
 
   /// Lượt dò: có phải đồ ăn, tối không, và chọn / sửa vật đang bám. Trả về khung bám sau lượt dò.
   private func detect(_ pixels: CVPixelBuffer, tracked: CGRect?) -> CGRect? {
-    // Phân loại trên ảnh dựng dọc (camera sau cầm dọc = `.right`), cả khung lẫn riêng vùng khung ngắm;
+    // Phân loại trên ảnh dựng thẳng (camera sau cầm dọc = `.right`), cả khung lẫn riêng vùng khung ngắm;
     // vị trí vật (độ nổi bật) giữ hướng cảm biến `.up` để khớp toạ độ lấy nét / lớp xem trước.
     let whole = VNClassifyImageRequest()
     let framed = VNClassifyImageRequest()
     framed.regionOfInterest = Self.viewfinder
-    try? VNImageRequestHandler(cvPixelBuffer: pixels, orientation: .right).perform([whole, framed])
+    try? VNImageRequestHandler(cvPixelBuffer: pixels, orientation: upright).perform([whole, framed])
     let salient = VNGenerateObjectnessBasedSaliencyImageRequest()
     try? VNImageRequestHandler(cvPixelBuffer: pixels, orientation: .up).perform([salient])
     let score = ((whole.results ?? []) + (framed.results ?? []))

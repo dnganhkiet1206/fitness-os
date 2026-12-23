@@ -53,6 +53,8 @@ struct DetailSheet<Icon: View, Tag: View, Content: View>: View {
       if !actions.isEmpty { actionBar }
     }
     .presentationDetents([.medium, .large])
+    // Màn rộng: cao vừa nội dung (một bữa một món mà mở tấm 900 điểm thì trống hai phần ba).
+    .shortSheet(width: SheetSize.full.width)
     .presentationDragIndicator(.visible)
     .presentationBackground(DS.Color.background.swiftUI)
   }
@@ -153,7 +155,7 @@ struct DetailSheet<Icon: View, Tag: View, Content: View>: View {
     }
     .padding(.horizontal, DS.Spacing.lg)
     .padding(.top, DS.Spacing.sm)
-    .padding(.bottom, DS.Spacing.sm)
+    .barBottomRoom()
     .background(DS.Color.background.swiftUI)
   }
 }

@@ -63,6 +63,8 @@ struct LogMealView: View {
   @State private var countdown: CGFloat = 1
   /// Bữa người dùng vừa chạm — CHƯA chốt; chỉ chốt khi bấm OK (Kiệt 22/10).
   @State private var picked: String?
+  /// Đổi loại bữa không ghi được xuống máy: tấm ở lại và nói ra, thay vì đóng như đã xong (22/12).
+  @State private var retypeFailed = false
   /// Tấm tự đóng sau chừng này nếu không chạm gì (Kiệt 22/10: chờ lâu hơn).
   static var autoCloseAfter: Double {
     #if DEBUG
@@ -171,7 +173,7 @@ struct LogMealView: View {
         }
       }
     }
-    .task {
+    .loadTask {
       guard logger == nil else { return }
       // Cách mở của `MealLogActions`: "Tìm món" đặt con trỏ vào ô tìm,
       // "Nhập tay" mở sẵn phần món tự nhập.
@@ -310,12 +312,17 @@ struct LogMealView: View {
       .opacity(panelIn ? 1 : 0)
       .offset(y: panelIn ? 0 : 20)
       Spacer(minLength: 0)
+      if retypeFailed {
+        Text("dp.failed")
+          .font(DS.TextStyle.footnote)
+          .foregroundStyle(DS.Color.destructive.swiftUI)
+      }
       // OK với thanh thời gian: phần sáng co dần về trái tới lúc tấm tự đóng.
       Button {
         guard let picked, picked != logger.mealType else { return finish() }
         Task {
-          await logger.retype(picked)
-          finish()
+          retypeFailed = !(await logger.retype(picked))
+          if !retypeFailed { finish() }
         }
       } label: {
         Text(String(localized: "common.ok"))
@@ -1154,6 +1161,7 @@ struct LogMealView: View {
     // Màu bữa như nút "+" của món; nền đặc — màn ghi bữa không lộ qua tấm.
     .tint(DS.Color.metricOrangeGraphic.swiftUI)
     .presentationDetents([.medium, .large])
+    .fullSheet()
     .presentationBackground(DS.Color.background.swiftUI)
   }
 

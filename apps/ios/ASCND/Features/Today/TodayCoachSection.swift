@@ -66,7 +66,7 @@ struct TodayCoachSection: View {
           .transition(.opacity)
         }
       }
-      .task(id: userId) {
+      .loadTask(id: userId) {
         if signal == nil { signal = services.makeAssistantSignal(userId: userId, today: today) }
         if nudges == nil { nudges = services.makeSmartNudges(userId: userId) }
         await signal?.load()

@@ -108,7 +108,7 @@ struct SupplementsView: View {
         }
         services.stateWriter.clearNotice()
       }
-      .task {
+      .loadTask {
         await book.refresh()
         // Ý "đã uống" khôi phục từ đĩa (AUD-29): danh sách đã đọc thì nhận lại, gửi khi có mạng.
         book.reattach(writer: services.stateWriter)
@@ -144,12 +144,14 @@ struct SupplementsView: View {
       // (thiết kế lại 13/10, chủ dự án duyệt mock).
       List {
         if items.isEmpty {
-          DSEmptyState(
-            systemImage: "pills",
+          KoaEmptyCard(
+            symbol: "pills",
             title: String(localized: "supplements.empty.title"),
             message: String(localized: "supplements.empty.hint"),
             actionTitle: String(localized: "supplements.add.title")
           ) { adding = true }
+          // Thẻ rộng bằng thẻ ở các màn khác (hàng của List tự thụt thêm).
+          .listRowInsets(EdgeInsets())
           .listRowBackground(Color.clear)
         } else {
           Section {

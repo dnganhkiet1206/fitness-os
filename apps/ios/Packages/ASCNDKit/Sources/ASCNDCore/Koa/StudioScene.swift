@@ -467,7 +467,7 @@ public enum StudioScene {
       "TOMORROW": ("MẠNH HƠN", nil, nil), "STREAK": ("CHUỖI", nil, nil),
     ],
     "es": [
-      "WIN": ("GANA", 62, nil), "TODAY": ("HOY", 65, nil), "STRONGER": ("MAÑANA", nil, nil),
+      "WIN": ("GANA", 68, nil), "TODAY": ("HOY", 71, nil), "STRONGER": ("MAÑANA", nil, nil),
       "TOMORROW": ("MÁS FUERTE", nil, 9), "STREAK": ("RACHA", nil, nil),
     ],
   ]

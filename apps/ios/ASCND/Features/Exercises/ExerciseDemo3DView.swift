@@ -65,6 +65,8 @@
     @Namespace private var zoomMorph
     /// Lò xo nhẹ cho thu gọn / mở (Kiệt 16/11: "cho mượt"); tắt khi Giảm chuyển động.
     private var collapseAnimation: Animation? { reduceMotion ? nil : .spring(response: 0.38, dampingFraction: 0.86) }
+    /// Bề ngang chia chiều cao của khung 3D.
+    @State private var aspect: Float = 9.0 / 19.5
     @GestureState private var dragOffset: CGSize = .zero
     @GestureState private var pinch: CGFloat = 1
 
@@ -85,13 +87,13 @@
     private static func target(of demo: ExerciseDemo3D.Demo?) -> SIMD3<Float> {
       demo?.cameraTarget ?? [0.1817, 0.6027, 0.0291]
     }
-    /// Cùng góc nhìn ngang với khung 9:16 gốc (41,26° dọc), kéo dài theo
-    /// chiều cao màn để khung 3D tràn màn hình.
-    private static var verticalFOV: Float {
-      let tanH = tan(41.26 * Float.pi / 360) * (9.0 / 16.0)
-      let bounds = UIScreen.main.bounds
-      let aspect = Float(bounds.width / max(bounds.height, 1))
-      return 2 * atan(tanH / aspect) * 180 / Float.pi
+    /// Cùng góc nhìn ngang với khung 9:16 gốc (41,26° dọc), kéo dài theo chiều cao để khung 3D tràn màn
+    /// hình. Khung rộng hơn 9:16 (iPad, iPhone Duo mở) giữ góc dọc gốc: giữ góc ngang thì mất đầu và chân.
+    /// Tỉ lệ đo từ chính khung 3D (22/12), không hỏi màn hình: cửa sổ iPad đổi cỡ được lúc đang xem.
+    private var verticalFOV: Float {
+      let base: Float = 9.0 / 16.0
+      guard aspect > 0, aspect < base else { return 41.26 }
+      return 2 * atan(tan(41.26 * Float.pi / 360) * base / aspect) * 180 / Float.pi
     }
     private static let cameraName = "OrbitCamera"
     private static let dragScale = 0.006
@@ -132,7 +134,7 @@
         ZStack {
           ZStack {
               RealityView { content in
-                let camera = Self.makeCamera(position: cameraPosition, target: cameraTarget)
+                let camera = Self.makeCamera(position: cameraPosition, target: cameraTarget, fov: verticalFOV)
                 content.add(camera)
                 content.camera = .virtual  // dùng thực thể có PerspectiveCameraComponent ở trên
                 do {
@@ -205,8 +207,11 @@
               } update: { content in
                 guard let camera = content.entities.first(where: { $0.name == Self.cameraName }) else { return }
                 camera.look(at: cameraTarget, from: cameraPosition, relativeTo: nil)
+                camera.components[PerspectiveCameraComponent.self]?.fieldOfViewInDegrees = verticalFOV
                 bodySkins.apply(focus: hideSecondary)
               }
+              // Trước `ignoresSafeArea`: đo khung 3D thật, đã tràn mép.
+              .onGeometryChange(for: Float.self) { Float($0.size.width / max($0.size.height, 1)) } action: { aspect = $0 }
               .ignoresSafeArea()
               .gesture(
                 DragGesture()
@@ -265,7 +270,7 @@
               ExerciseTipsOverlay(
                 tips: demoInfo?.tips ?? [],
                 camera: PinholeCamera(
-                  position: cameraPosition, target: cameraTarget, verticalFOVDegrees: Self.verticalFOV,
+                  position: cameraPosition, target: cameraTarget, verticalFOVDegrees: verticalFOV,
                   size: geo.size),
                 anchorOf: { tipAnchors.position(of: $0) },
                 // Lớp này tràn qua vùng an toàn (lề = 0): đặt hàng nhãn dưới
@@ -283,7 +288,7 @@
             TimelineView(.animation(minimumInterval: reduceMotion ? 0.25 : nil)) { _ in
               GeometryReader { geo in
                 let cam = PinholeCamera(
-                  position: cameraPosition, target: cameraTarget, verticalFOVDegrees: Self.verticalFOV, size: geo.size)
+                  position: cameraPosition, target: cameraTarget, verticalFOVDegrees: verticalFOV, size: geo.size)
                 ExerciseMistakeMarkers(points: m.joints.compactMap { j in
                   cam.project(tipAnchors.position(of: ExerciseTip(id: j, anchor: .zero, joint: j, offset: .zero)))
                 })
@@ -311,11 +316,14 @@
             if let id = mistakeID, let m = mistakes.first(where: { $0.id == id }) {
               ExerciseMistakeCard(mistake: m) { showMistake(nil) }
                 .padding(.horizontal, DS.Spacing.md)
+                .phoneColumn()
                 .padding(.bottom, DS.Spacing.sm)
                 .transition(.move(edge: .bottom).combined(with: .opacity))
             } else if showTips ? !tips.isEmpty : !(demoInfo?.legend ?? []).isEmpty {
               bottomIsland(tips: tips, legend: demoInfo?.legend ?? [])
                 .padding(.horizontal, DS.Spacing.md)
+                // iPad, iPhone Duo mở: giữ cỡ điện thoại, không kéo hết bề ngang (22/12).
+                .phoneColumn()
                 .padding(.bottom, DS.Spacing.sm)
                 .transition(.opacity)
             }
@@ -791,7 +799,7 @@
       let d = 2.5
       // Hạ tâm nhìn theo trục "lên" của máy quay để chấm lên khoảng 1/3 trên màn.
       let up = SIMD3<Float>(Float(-sin(newPitch) * sin(newYaw)), Float(cos(newPitch)), Float(-sin(newPitch) * cos(newYaw)))
-      let tanV = tan(Self.verticalFOV * .pi / 360)
+      let tanV = tan(verticalFOV * .pi / 360)
       let target = anchor - up * Float(0.35 * d) * tanV
       fly(yaw: newYaw, pitch: newPitch, distance: d, target: target, clearFocus: false)
     }
@@ -833,11 +841,13 @@
       return nil
     }
 
-    private static func makeCamera(position cameraPosition: SIMD3<Float>, target cameraTarget: SIMD3<Float>) -> Entity {
+    private static func makeCamera(
+      position cameraPosition: SIMD3<Float>, target cameraTarget: SIMD3<Float>, fov: Float
+    ) -> Entity {
       var camera = Entity()
       camera.name = cameraName
       camera.components.set(
-        PerspectiveCameraComponent(near: 0.1, far: 100, fieldOfViewInDegrees: verticalFOV))
+        PerspectiveCameraComponent(near: 0.1, far: 100, fieldOfViewInDegrees: fov))
       camera.look(at: cameraTarget, from: cameraPosition, relativeTo: nil)
       return camera
     }

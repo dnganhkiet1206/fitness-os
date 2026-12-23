@@ -87,9 +87,8 @@ struct ScanBarcodeView: View {
     }
     .onDisappear { lookup?.cancel() }
     .sheet(item: $pending) { pending in
-      confirmSheet(pending)
-        .presentationDetents([.medium])
-        .presentationBackground(DS.Color.background.swiftUI)
+      // Cao vừa nội dung như mọi tấm ngắn: nửa màn của máy nhỏ không đủ chỗ cho hai nút.
+      confirmSheet(pending).mediumSheet()
     }
     // `.success` chỉ khi tìm thấy món thật (không có sự kiện đặt tên cho
     // "quét trúng" trong bảng §3 nên dùng dạng chọn-rung với `.success`).
@@ -407,10 +406,10 @@ struct ScanBarcodeView: View {
         .foregroundStyle(DS.Color.foreground.swiftUI)
       Text(verbatim: label)
         .font(DS.TextStyle.caption)
-        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        .foregroundStyle(DS.Color.secondaryForeground.swiftUI)
     }
     .frame(maxWidth: .infinity, minHeight: 52)
-    .background(DS.Color.muted.swiftUI, in: RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous))
+    .background(SheetSurface.inset, in: RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous))
     .accessibilityElement(children: .combine)
   }
 

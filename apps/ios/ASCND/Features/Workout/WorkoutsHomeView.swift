@@ -53,11 +53,13 @@ struct WorkoutsHomeView: View {
         titleRow.performanceHeader()
           .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { titleHeight = $0 }
         Section {
-          VStack(alignment: .leading, spacing: DS.Spacing.md) {
+          // Màn rộng (iPad, iPhone Duo mở): tuần và buổi hôm nay bên trái, thư viện bên phải (22/12).
+          PageColumns(alignment: .leading) {
             // Dải ngày + chú giải + dòng gợi ý là MỘT nhóm sát nhau (Kiệt 10/12: "khoảng trống khá rộng" —
             // trước là ba khối, mỗi khối cách 16 pt).
             VStack(spacing: 6) { weekStrip }
             hero.modifier(ZoomSource(id: "session", space: sessionZoom))
+          } trailing: {
             librarySection
             tools
           }
@@ -68,11 +70,12 @@ struct WorkoutsHomeView: View {
       .padding(DS.Spacing.md)
       .padding(.bottom, DS.Spacing.lg)
     }
+    .mainPage()
     // Độ cuộn mà hàng nút bắt đầu ghim: lề trên + tiêu đề + khoảng cách.
     .performanceScrollSync(pin: titleHeight > 0 ? DS.Spacing.md * 2 + titleHeight : 0)
     .refreshable { await flow.refresh() }
     // Sao yêu thích bài tập (đồng bộ) + độ phổ biến từ số liệu thật (16/11).
-    .task {
+    .loadTask {
       await services.syncExerciseFavorites(userId: userId)
       await services.refreshExercisePopularity()
     }
@@ -578,7 +581,7 @@ struct MuscleGrid: View {
     .pushes($opened) { g in
       ExercisesView(library: library, only: g, insights: insights, guides: guides)
     }
-    .task {
+    .loadTask {
       if !library.loaded { await library.load() }
       if let insights, !insights.loaded { await insights.load() }
     }

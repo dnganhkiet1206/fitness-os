@@ -99,6 +99,7 @@ struct DeleteReauthSheet: View {
       sheetController.detents = [.medium(), .large()]
       sheetController.prefersGrabberVisible = true
     }
+    host.preferredContentSize = SheetSize.half
     top.present(host, animated: true)
   }
 

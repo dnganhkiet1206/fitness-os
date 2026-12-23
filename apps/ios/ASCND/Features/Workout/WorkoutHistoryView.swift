@@ -23,6 +23,8 @@ import ASCNDDesignSystem
 import Charts
 import SwiftUI
 
+private struct SessionRoute: Hashable { let id: String }
+
 public struct WorkoutHistoryView: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.dynamicTypeSize) private var typeSize
@@ -45,8 +47,11 @@ public struct WorkoutHistoryView: View {
   public var body: some View {
     content
       .navigationTitle(String(localized: "history.title"))
+      // Gắn ở cấp trang, không ở hàng: hàng trôi khỏi màn (gập máy, xoay, đổi cỡ chữ) thì trang chi tiết đang sửa số
+      // vẫn mở (22/12).
+      .navigationDestination(for: SessionRoute.self) { SessionDetailView(book: book, id: $0.id) }
       .ascndPage()
-      .task { if !book.loaded { await book.load() } }
+      .loadTask { if !book.loaded { await book.load() } }
       .refreshable { await book.refresh() }
       .alert(
         String(localized: "history.delete.title"),
@@ -75,10 +80,13 @@ public struct WorkoutHistoryView: View {
       }
     } else if book.entries.isEmpty {
       // Rỗng thì chỉ đường ghi buổi (`sessions.tsx:146`, `nLogWorkoutBtn`).
-      DSEmptyState(
-        systemImage: "dumbbell", title: String(localized: "history.empty.title"),
-        actionTitle: flow == nil ? nil : String(localized: "manualLog.open"),
-        action: flow == nil ? nil : { showsManualLog = true })
+      ScrollView {
+        KoaEmptyCard(
+          symbol: "dumbbell", title: String(localized: "history.empty.title"),
+          actionTitle: flow == nil ? nil : String(localized: "manualLog.open"),
+          action: flow == nil ? nil : { showsManualLog = true })
+          .padding(DS.Spacing.md)
+      }
         .sheet(isPresented: $showsManualLog) {
           if let flow { ManualLogView(flow: flow) }
         }
@@ -280,9 +288,7 @@ public struct WorkoutHistoryView: View {
   private func row(_ e: HistoryEntry) -> some View {
     // Cả hàng: MỘT phần tử VoiceOver; xoá là hành động của hàng (vuốt / menu).
     // Chạm: chi tiết của buổi (SessionDetail, #527 Phase 2/8).
-    NavigationLink {
-      SessionDetailView(book: book, id: e.id)
-    } label: {
+    NavigationLink(value: SessionRoute(id: e.id)) {
       AdaptiveRow(spacing: DS.Spacing.md, stackedSpacing: DS.Spacing.xs) {
         VStack(alignment: .leading, spacing: 4) {
           HStack(spacing: DS.Spacing.xs) {

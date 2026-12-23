@@ -56,7 +56,7 @@ struct WeeklyReviewView: View {
     .navigationTitle(String(localized: "wr.title"))
     .sheet(isPresented: $lockedWeeklyAI) { LockedFeatureView(feature: .weeklyAISummary) }
     .ascndPage()
-    .task { if case .loading = book.phase { await book.load() } }
+    .loadTask { if case .loading = book.phase { await book.load() } }
     // nhiệm vụ khám phá "xem Tổng kết tuần" (#527 phần 4)
     .onAppear { services?.exploreDone(.review) }
     .refreshable { await book.load() }

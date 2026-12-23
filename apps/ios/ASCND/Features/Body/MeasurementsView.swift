@@ -34,8 +34,8 @@ struct MeasurementsView: View {
             Task { await book.load() }
           }
         case .ready(let series) where series.isEmpty:
-          DSEmptyState(
-            systemImage: "ruler", title: String(localized: "measure.empty.title"),
+          KoaEmptyCard(
+            symbol: "ruler", mood: .curious, title: String(localized: "measure.empty.title"),
             message: String(localized: "measure.empty.message"))
           BodyLogButton(title: String(localized: "measure.add")) { logging = true }
         case .ready(let series):
@@ -49,7 +49,7 @@ struct MeasurementsView: View {
     .toolbar {
       BodyLogToolbarButton(label: String(localized: "measure.add")) { logging = true }
     }
-    .task {
+    .loadTask {
       // Vòng đo theo `units_height` như màn nhập; hồ sơ về muộn thì đổi theo.
       book.setUnit(profile?.profile?.unitsHeight)
       if case .loading = book.phase { await book.load() }

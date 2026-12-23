@@ -15,7 +15,7 @@ struct WaterLogRow: View {
         .background(WaterView.blue.opacity(0.14), in: Circle())
         .accessibilityHidden(true)
       HStack(alignment: .firstTextBaseline, spacing: 4) {
-        Text(verbatim: Water.entryAmount(log.amountMl, unit)).font(DS.TextStyle.headline.monospacedDigit())
+        Text(verbatim: Water.entryAmount(log.amountMl, unit, locale: .app)).font(DS.TextStyle.headline.monospacedDigit())
         Text(verbatim: Water.unitLabel(unit))
           .font(DS.TextStyle.footnote)
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
@@ -170,10 +170,10 @@ struct WaterView: View {
     .todayCard()
   }
 
-  /// VoiceOver: "1.80L, mục tiêu 2.5L, 72%".
+  /// VoiceOver: "1,8 L, mục tiêu 2,5 L, 72%".
   static func summaryValue(_ totalMl: Int, target: Double, pct: Double, unit: Water.Unit) -> String {
-    let of = String(localized: "water.ofTarget \(Water.targetLabel(target, unit))")
-    return "\(Water.bigValue(totalMl: totalMl, unit)), \(of), \(Water.percentLabel(pct))"
+    let of = String(localized: "water.ofTarget \(Water.shortLabel(ml: target, unit, locale: .app))")
+    return "\(Water.dayLabel(ml: Double(totalMl), unit, locale: .app)), \(of), \(Water.percentLabel(pct))"
   }
 
   // MARK: - Nhật ký hôm nay
@@ -246,10 +246,15 @@ struct WaterQuickAddRow: View {
   let unit: Water.Unit
   let feedback: WaterFeedback
   @Environment(AppServices.self) private var services
+  @Environment(\.dynamicTypeSize) private var typeSize
   @State private var added = 0
 
   var body: some View {
-    HStack(spacing: DS.Spacing.sm) {
+    // Chữ rất lớn: hai cột, không thì "+ 250" thành "+ 2…" và không biết mình đang bấm bao nhiêu (22/12).
+    let large = typeSize.isAccessibilitySize
+    let row = large
+      ? AnyLayout(TwoColumns(spacing: DS.Spacing.sm)) : AnyLayout(HStackLayout(spacing: DS.Spacing.sm))
+    row {
       // Nhãn nói đúng việc nó làm — bớt lần uống gần nhất, đối của "+250" —
       // chứ không phải "Xoá" (#125): một bước lùi mà "+" lấy lại được.
       Button {
@@ -257,7 +262,7 @@ struct WaterQuickAddRow: View {
       } label: {
         Image(systemName: "minus")
           .font(.body.weight(.semibold))
-          .frame(minWidth: 46, minHeight: 46)
+          .frame(minWidth: 46, maxWidth: large ? .infinity : nil, minHeight: 46)
           .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
@@ -562,6 +567,7 @@ struct WaterWeekCups: View {
               Text(verbatim: WaterWeekCups.weekday(d.date))
                 .font(DS.TextStyle.caption.weight(isToday ? .bold : .regular))
                 .lineLimit(1)
+                .minimumScaleFactor(0.5)
                 .foregroundStyle(isToday ? DS.Color.foreground.swiftUI : DS.Color.mutedForeground.swiftUI)
             }
             .frame(maxWidth: .infinity, minHeight: 56)
@@ -569,7 +575,7 @@ struct WaterWeekCups: View {
           }
           .buttonStyle(.plain)
           .accessibilityLabel(Text(verbatim: WaterWeekCups.dayName(d.date, long: true)))
-          .accessibilityValue(Text(verbatim: Water.chartVolume(Double(d.totalMl), unit)))
+          .accessibilityValue(Text(verbatim: Water.dayLabel(ml: Double(d.totalMl), unit, locale: .app)))
         }
       }
       .dsHaptic(.selection, trigger: picked)
@@ -581,7 +587,7 @@ struct WaterWeekCups: View {
     guard let picked, let d = days.first(where: { $0.date == picked }) else {
       return String(localized: "water.last7")
     }
-    return Water.chartVolume(Double(d.totalMl), unit) + " · " + Self.dayName(d.date, long: false)
+    return Water.dayLabel(ml: Double(d.totalMl), unit, locale: .app) + " · " + Self.dayName(d.date, long: false)
   }
 
   /// "T2"…"CN" (17/12): "Thứ 2" dính nhau ở cỡ chữ lớn; nhãn dài vẫn đọc qua `dayName`.
@@ -661,14 +667,14 @@ struct WaterManualSheet: View {
           Button {
             text = String(p)
           } label: {
-            Text(verbatim: "\(p)")
+            Text(verbatim: Water.amountNumber(Double(p), locale: .app))
               .font(DS.TextStyle.headline.monospacedDigit())
               .foregroundStyle(on ? Color.white : WaterView.ink)
               .frame(maxWidth: .infinity, minHeight: 44)
               .background(on ? WaterView.blue : WaterView.blue.opacity(0.14), in: Capsule())
           }
           .buttonStyle(.plain)
-          .accessibilityLabel(Text(verbatim: "\(p) \(Water.unitLabel(unit))"))
+          .accessibilityLabel(Text(verbatim: "\(Water.amountNumber(Double(p), locale: .app)) \(Water.unitLabel(unit))"))
           .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
         }
       }
@@ -685,7 +691,7 @@ struct WaterManualSheet: View {
 
       // Chỗ của câu cảnh báo giữ sẵn dù có hiện hay không — tấm không nhảy cao
       // lên lúc số vượt rào.
-      Text(String(localized: "water.tooMuch \(Water.limitLabel(unit))"))
+      Text(String(localized: "water.tooMuch \(Water.limitLabel(unit, locale: .app))"))
         .font(DS.TextStyle.footnote)
         .foregroundStyle(DS.Color.destructive.swiftUI)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -696,12 +702,12 @@ struct WaterManualSheet: View {
         if check.valid, let amount = check.amount { onSave(amount) }
       } label: {
         Text(check.valid
-          ? String(localized: "water.custom.add \(text) \(Water.unitLabel(unit))")
+          ? String(localized: "water.custom.add \(Water.amountNumber(amount, locale: .app)) \(Water.unitLabel(unit))")
           : String(localized: "common.save"))
           .font(DS.TextStyle.headline)
-          .foregroundStyle(check.valid ? Color.white : DS.Color.mutedForeground.swiftUI)
+          .foregroundStyle(check.valid ? Color.white : DS.Color.secondaryForeground.swiftUI)
           .frame(maxWidth: .infinity, minHeight: 52)
-          .background(check.valid ? WaterView.blue : DS.Color.muted.swiftUI, in: Capsule())
+          .background(check.valid ? WaterView.blue : SheetSurface.inset, in: Capsule())
       }
       .buttonStyle(.plain)
       .disabled(!check.valid)
@@ -709,8 +715,6 @@ struct WaterManualSheet: View {
     .padding(DS.Spacing.lg)
     // Cao vừa nội dung (04/12), thay `.height(300)` đặt tay.
     .mediumSheet()
-    // Nền đặc màu trang (16/10, chủ dự án: thẻ trên bảng kính khó nhìn — như Ghi nhanh).
-    .presentationBackground(DS.Color.background.swiftUI)
     .onAppear { focused = true }
   }
 

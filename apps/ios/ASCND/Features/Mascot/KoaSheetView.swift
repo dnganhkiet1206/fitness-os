@@ -89,6 +89,7 @@ struct KoaSheetView: View {
       }
       .padding(DS.Spacing.md)
     }
+    .readableColumn()
     .background(DS.Color.background.swiftUI)
     .navigationTitle(Text(String(localized: "koa.sheet.title")))
     .navigationBarTitleDisplayMode(.inline)
