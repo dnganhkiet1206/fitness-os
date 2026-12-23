@@ -236,6 +236,12 @@ public final class SupplementBook {
     generation += 1
     let gen = generation
     let day = today()
+    // A new day starts with nothing taken: yesterday's ticks go before the read, so they are gone offline too.
+    // Sang ngày mới: bỏ dấu của hôm qua trước khi đọc; mất mạng thì chúng vẫn không nằm lại (22/12).
+    if day != date, case .ready(let shown) = phase {
+      date = day
+      phase = .ready(shown.map(Self.untaken))
+    }
     let range = Supplements.dayRange(day, in: timeZone)
     let source = self.source, userId = self.userId
     do {

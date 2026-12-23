@@ -223,7 +223,9 @@ struct TodayDayCard: View {
       ViewThatFits(in: .horizontal) {
         HStack(spacing: 8) { chips() }
         HStack(spacing: 4) { chips() }
-        HStack(spacing: 4) { chips() }.labelStyle(.titleOnly)
+        // Chỉ khi chia hai cột: phương án cuối là phương án được thu nhỏ, để nó ở đây cho cả iPhone 390 điểm thì
+        // tiếng Anh mất biểu tượng thay vì chữ nhỏ đi một chút.
+        if page != .compact { HStack(spacing: 4) { chips() }.labelStyle(.titleOnly) }
       }
     }
   }

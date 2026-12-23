@@ -240,7 +240,7 @@ struct NutritionInsightsView: View {
           position: .top,
           spacing: GoalStyle.labelSpacing(g ?? 0, goal: target, domainTop: top * 1.15, height: 170)
         ) {
-          Text(verbatim: g.map { DiaryView.whole($0) + "g" } ?? "—")
+          Text(verbatim: g.map { DiaryView.whole($0) + "\u{00A0}g" } ?? "—")
             .font(.system(size: 9).monospacedDigit())
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
         }

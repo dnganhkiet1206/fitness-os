@@ -566,7 +566,7 @@ struct ProgressGroupView: View {
       }
     case .nutrition:
       if openNutrition == nil {
-        chart(values: snapshot?.protein, target: result.target, label: String(localized: "ps.chart.protein"), unit: "g")
+        chart(values: snapshot?.protein, target: result.target, label: String(localized: "ps.chart.protein"), unit: "\u{00A0}g")
       }
       if let s = snapshot { ProgressNutritionRows(s: s) }
       if let openNutrition {

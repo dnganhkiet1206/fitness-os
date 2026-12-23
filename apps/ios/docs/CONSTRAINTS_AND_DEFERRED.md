@@ -1682,6 +1682,9 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
   - Mây ở cửa sổ phòng Koa không còn khoét một góc vuông vào mặt trăng.
   - `DSButton`: chữ hai dòng canh giữa, không tràn mép viên thuốc ở chữ lớn.
   - Thư viện bài tập: thêm bài xong thì màn đưa thẳng tới bài ấy, kể cả khi lọc thiết bị hay nhóm cơ đang ẩn nó (trước đây bài mới biến mất khỏi danh sách).
+  - Thẻ Bữa ăn ở Hôm nay: ba nút giữ biểu tượng trên iPhone 390 điểm (bản bố cục rộng 22/12 làm mất ở tiếng Anh; ảnh mẫu trên CI bắt được).
+  - Thực phẩm bổ sung: sang ngày mới mà mất mạng thì dấu "đã uống" của hôm qua không nằm lại (có bài kiểm).
+  - Gam trên màn viết "104 g", số lẻ theo ngôn ngữ ("137,5 g"). Chữ LƯU ở `grocery_items.quantity` vẫn là "400g". Chữ "Huỷ" ở Tạm nghỉ về cỡ thường.
   - Cài đặt và Buổi tập đã ghi: trang con đang mở không còn tự đóng khi đổi cỡ chữ (hàng của `List` trôi khỏi màn thì bị huỷ kèm trang con; nay trang gắn ở cấp danh sách). Hàng trong `List` / `LazyVStack` nên dùng `NavigationLink(value:)`. **NOT RUN:** gập và xoay máy thật.
   - Màn trống Sinh trắc từng mời "Dùng Camera" trong khi app không đo bằng camera: đã sửa câu.
   - **Hạn chế:** Kiệt chưa xem bản dựng trên máy thật. **NOT RUN:** VoiceOver, iPhone thật; nét mặt "đủ tuần" mới xem bằng cờ thử, chưa có tuần đủ buổi thật.

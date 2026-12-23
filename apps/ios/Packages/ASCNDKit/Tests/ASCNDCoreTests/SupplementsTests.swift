@@ -230,6 +230,22 @@ struct SupplementBookTests {
     #expect(tomorrow.items.map(\.id) == ["a"] && tomorrow.takenCount == 0)
   }
 
+  /// App mở qua nửa đêm mà mất mạng: dấu của hôm qua không nằm lại sang hôm nay.
+  @Test func midnightOfflineDropsYesterdaysTicks() async {
+    let h = SupplementHarness()
+    await h.server.put(.init(id: "a", user: "u1", name: "Creatine", timing: "morning"))
+    await h.server.take(user: "u1", id: "a", at: "2026-10-08T01:00:00.000Z")
+    let book = h.book()
+    await book.load()
+    #expect(book.takenCount == 1)
+    h.clock.advance(24 * 3_600_000)
+    await h.server.setFailList(URLError(.notConnectedToInternet))
+    await book.refresh()
+    #expect(book.items.map(\.name) == ["Creatine"])
+    #expect(book.takenCount == 0)
+    #expect(book.staleFailure != nil)
+  }
+
   /// Bản lưu của người khác không bao giờ hiện.
   @Test func cacheIsPerUser() async {
     let h = SupplementHarness()

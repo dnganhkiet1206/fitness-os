@@ -71,7 +71,7 @@ struct KoaPauseSheet: View {
           .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
-      .font(DS.TextStyle.footnote.weight(.semibold))
+      .font(DS.TextStyle.body)
       .foregroundStyle(DS.Color.mutedForeground.swiftUI)
       .accessibilityIdentifier("pause.cancel")
     }

@@ -238,7 +238,7 @@ struct DiaryView: View {
   static func macros(_ p: Double, _ c: Double, _ f: Double, missing: Set<MissingNutrient>) -> String {
     guard !missing.isDisjoint(with: [.protein, .carbs, .fat]) else { return macros(p, c, f) }
     func cell(_ key: String.LocalizationValue, _ v: Double, _ m: MissingNutrient) -> String {
-      String(localized: key) + " " + (missing.contains(m) ? "—" : whole(v) + "g")
+      String(localized: key) + " " + (missing.contains(m) ? "—" : whole(v) + "\u{00A0}g")
     }
     return [
       cell("logMeal.protein", p, .protein),

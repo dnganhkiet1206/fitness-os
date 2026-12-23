@@ -67132,19 +67132,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "P %1$@g · C %2$@g · F %3$@g"
+            "value": "P %1$@ g · C %2$@ g · F %3$@ g"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đạm %1$@g · Bột %2$@g · Béo %3$@g"
+            "value": "Đạm %1$@ g · Bột %2$@ g · Béo %3$@ g"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "P %1$@g · C %2$@g · G %3$@g"
+            "value": "P %1$@ g · C %2$@ g · G %3$@ g"
           }
         }
       }

@@ -189,7 +189,7 @@ struct NutritionTodayCard: View {
           .contentTransition(.numericText(countsDown: showLeft))
         // 17/12 (Kiệt, gọn màn): "còn lại" đã nói một lần ở vòng calo — ô macro chỉ ghi chữ khi đã đủ / vượt.
         Text(verbatim: showLeft
-          ? (tile.word == .left ? "g" : "g \(wordText(tile.word))") : "/\(Units.display(tile.target, locale: .app))g")
+          ? (tile.word == .left ? "\u{00A0}g" : "\u{00A0}g \(wordText(tile.word))") : "/\(Units.display(tile.target, locale: .app))\u{00A0}g")
           .font(DS.TextStyle.caption.monospacedDigit())
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
           .transition(.blurReplace)
@@ -396,8 +396,8 @@ struct NutritionTodayCard: View {
     ]
     for (m, tile) in zip(Macro.allCases, tiles) {
       parts.append(showLeft
-        ? "\(m.label): \(tile.leftText)g \(wordText(tile.word))"
-        : "\(m.label): \(Units.display(tile.eaten, locale: .app))/\(Units.display(tile.target, locale: .app))g")
+        ? "\(m.label): \(tile.leftText)\u{00A0}g \(wordText(tile.word))"
+        : "\(m.label): \(Units.display(tile.eaten, locale: .app))/\(Units.display(tile.target, locale: .app))\u{00A0}g")
     }
     return parts.joined(separator: ". ")
   }
