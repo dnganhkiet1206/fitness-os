@@ -100706,6 +100706,52 @@
           }
         }
       }
+    },
+    "mr.lineup": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koa's build"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vóc dáng của Koa"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El físico de Koa"
+          }
+        }
+      }
+    },
+    "mr.lineup.sub": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every real workout earns Koa Gains. At each mark, Koa gets visibly bigger."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mỗi buổi tập thật cho Koa thêm Gains. Đủ mốc thì cơ bắp của Koa lớn lên một bậc."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cada entreno real le da Gains a Koa. En cada marca, Koa se pone más grande."
+          }
+        }
+      }
     }
   }
 }

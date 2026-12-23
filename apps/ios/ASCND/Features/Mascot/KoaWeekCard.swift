@@ -13,11 +13,6 @@ struct KoaWeekCard: View {
   var body: some View {
     DSCard {
       VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-        Text("dp.week")
-          .font(.system(.caption2, weight: .semibold))
-          .tracking(1.2)
-          .textCase(.uppercase)
-          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
         Text(String(localized: "dp.week.count \(min(state.done, state.target)) \(state.target)"))
           .font(DS.TextStyle.headline.weight(.heavy))
           .foregroundStyle(DS.Color.foreground.swiftUI)

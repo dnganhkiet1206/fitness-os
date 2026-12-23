@@ -78,18 +78,19 @@ enum StudioWeather {
     c.opacity = 1
   }
 
-  /// Một cụm mây đáy phẳng: mặt trên sáng, đáy tối, viền sáng phía trên.
+  /// Một cụm mây: mặt trên sáng, viền sáng phía trên, đáy bo tròn và tan dần. Đáy đặc cắt mất một góc
+  /// vuông của trăng khi mây trôi ngang qua (22/12).
   static func cloud(_ c: inout GraphicsContext, x: Double, y: Double, s: Double, dark: Bool, night: Bool) {
     let puffs: [(Double, Double, Double)] = [(-30, 0, 16), (-12, -10, 20), (8, -14, 22), (28, -6, 17), (44, 2, 12)]
     let top = night ? (dark ? rgb(74, 74, 114) : rgb(93, 92, 142)) : (dark ? rgb(227, 231, 236) : .white)
     let bot = night ? (dark ? rgb(37, 37, 63) : rgb(48, 48, 90)) : (dark ? rgb(154, 166, 180) : rgb(201, 211, 224))
     var shape = Path()
     for (dx, dy, r) in puffs { shape.addEllipse(in: CGRect(x: dx - r, y: dy - r, width: r * 2, height: r * 2)) }
-    shape.addRect(CGRect(x: -46, y: 0, width: 104, height: 14))
+    shape.addRoundedRect(in: CGRect(x: -46, y: -2, width: 102, height: 16), cornerSize: CGSize(width: 8, height: 8))
     let m = CGAffineTransform(translationX: x, y: y).scaledBy(x: s, y: s)
     let placed = shape.applying(m)
     c.fill(placed, with: .linearGradient(
-      Gradient(stops: [.init(color: top, location: 0), .init(color: top, location: 0.55), .init(color: bot, location: 1)]),
+      Gradient(stops: [.init(color: top, location: 0), .init(color: top, location: 0.5), .init(color: bot.opacity(0.85), location: 0.78), .init(color: bot.opacity(0.12), location: 1)]),
       startPoint: CGPoint(x: 0, y: y - 36 * s), endPoint: CGPoint(x: 0, y: y + 14 * s)))
     var open = Path()
     for (dx, dy, r) in puffs.prefix(4) {

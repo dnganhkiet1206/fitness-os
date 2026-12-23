@@ -920,7 +920,10 @@ struct MascotRoomView: View {
     let tint = Color.rank(rank)
     let pct = KoaGains.tier(room.gains.points).progress
     return NavigationLink {
-      RoomDetailPage(title: String(localized: "mr.sec.rank")) { rankCard }
+      RoomDetailPage(title: String(localized: "mr.sec.rank")) {
+        rankCard
+        if !gainsPending { KoaLineup(ranks: MascotRules.ranks, current: room.gains.rank, lang: lang) }
+      }
     } label: {
       VStack(alignment: .leading, spacing: 0) {
         RoomSummaryCard(
@@ -947,7 +950,12 @@ struct MascotRoomView: View {
   @ViewBuilder private var weekSummary: some View {
     if let state = koaWeekState {
       NavigationLink {
-        RoomDetailPage(title: String(localized: "dp.week")) { weeklyCard }
+        RoomDetailPage(title: String(localized: "dp.week")) {
+          VStack(spacing: 0) {
+            KoaOnCard(state: state)
+            weeklyCard
+          }
+        }
       } label: {
         RoomSummaryCard(
           symbol: "calendar", tint: DS.Color.readinessGreen.swiftUI, title: String(localized: "dp.week"),
