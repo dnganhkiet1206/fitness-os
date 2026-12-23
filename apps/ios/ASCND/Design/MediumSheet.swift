@@ -36,9 +36,9 @@ struct MediumSheet: ViewModifier {
     .oneSheetHeight(current)
     // iPad, iPhone Duo mở: tấm phủ đứng giữa màn và bỏ qua detent, nên phải nói riêng là cao vừa nội dung (22/12).
     .shortSheet()
-    // Nền đặc màu trang cho MỌI tấm ngắn (Kiệt 16/10: thẻ trên bảng kính khó nhìn). Trước 22/12 mỗi nơi
+    // Nền đặc cho MỌI tấm ngắn (Kiệt 16/10: thẻ trên bảng kính khó nhìn). Trước 22/12 mỗi nơi
     // tự đặt nên Tạm nghỉ và Khẩu phần còn là kính, tranh Koa phía sau lộ qua chữ.
-    .presentationBackground(DS.Color.background.swiftUI)
+    .presentationBackground(SheetSurface.short)
   }
 
   /// Detent theo chiều cao đã đo.
@@ -47,6 +47,30 @@ struct MediumSheet: ViewModifier {
     guard contentHeight > 0 else { return .medium }
     return .height(contentHeight)
   }
+}
+
+/// The surface of a short sheet. In the dark theme the page behind is dimmed to almost the same black, so a sheet in the
+/// page colour loses its edge; one step lighter keeps it readable as a panel on top.
+///
+/// Màu nền của tấm ngắn. Nền tối: trang phía sau bị che tối gần như trùng màu trang nên mép tấm biến mất; lấy sáng hơn
+/// một bậc, cùng màu với các tấm ở màn chào.
+enum SheetSurface {
+  static let short = Color(uiColor: UIColor { traits in
+    traits.userInterfaceStyle == .dark
+      ? UIColor(AuthHero.sheet)
+      : UIColor(DS.Color.background.swiftUI).resolvedColor(with: traits)
+  })
+
+  /// Fill of a quiet element lying on a short sheet: a disabled button, a stepper, a small box of numbers. The usual
+  /// `muted` is almost the same as `short` and would vanish there. Captions on it use `secondaryForeground` (about 5:1).
+  ///
+  /// Nền của phần tử phụ nằm trên tấm ngắn (nút chưa bấm được, nút − +, ô số). `muted` gần trùng `short` nên chìm mất;
+  /// chữ nhỏ trên nền này dùng `secondaryForeground` để đủ tương phản (khoảng 5:1).
+  static let inset = Color(uiColor: UIColor { traits in
+    traits.userInterfaceStyle == .dark
+      ? UIColor(white: 1, alpha: 0.09)
+      : UIColor(DS.Color.accent.swiftUI).resolvedColor(with: traits)
+  })
 }
 
 extension View {

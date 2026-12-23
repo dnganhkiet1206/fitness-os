@@ -159,6 +159,8 @@ struct MascotShopBookTests {
     var holdBuy = false
     /// Giao dịch đã xong ở server, câu trả lời không về tới máy.
     var losesReply = false
+    /// Mua xong thì rớt mạng: mọi lần đọc sau đó đều hỏng.
+    var failsAfterBuy = false
     init(_ s: Source) { source = s }
 
     func inventory(userId: String) async throws -> [InventoryRow] {
@@ -181,6 +183,7 @@ struct MascotShopBookTests {
       rows.append(InventoryRow(itemKey: itemKey, equipped: true))
       unequipped = unequip
       if losesReply { throw MascotFailure.offline }
+      if failsAfterBuy { source.fail = true }
       return balance - it.price
     }
 
@@ -268,6 +271,22 @@ struct MascotShopBookTests {
     w.losesReply = true
     #expect(await book.buy(MascotShop.item("head_cap")!) == .bought)
     #expect(book.balance == 200 && book.equipped == ["head_cap"] && w.buys == 1)
+  }
+
+  /// Mua xong nhưng lần đọc lại ngay sau đó rớt mạng: tủ đồ và số xu theo lời server, không mời mua lại món đã trả tiền.
+  @Test func aPurchaseWhoseReadBackIsLostIsKept() async {
+    let (book, s, w, _) = Self.make(coins: 300)
+    w.rows = [InventoryRow(itemKey: "head_band", equipped: true)]
+    await book.load()
+    w.failsAfterBuy = true
+    #expect(await book.buy(MascotShop.item("head_cap")!) == .bought)
+    #expect(book.owned == ["head_band", "head_cap"] && book.equipped == ["head_cap"])
+    #expect(book.balance == 200)
+    // Có mạng lại: số của server thay số tạm, không thành hai món.
+    s.fail = false
+    await book.load()
+    #expect(book.inventory.count == 2 && book.equipped == ["head_cap"] && book.balance == 200)
+    #expect(await book.setWorn("head_cap", on: false) == .done)
   }
 
   @Test func aSecondBuyWhileOneIsInFlightIsRefused() async {

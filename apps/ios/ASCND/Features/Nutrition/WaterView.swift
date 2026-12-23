@@ -699,9 +699,9 @@ struct WaterManualSheet: View {
           ? String(localized: "water.custom.add \(Water.amountNumber(amount, locale: .app)) \(Water.unitLabel(unit))")
           : String(localized: "common.save"))
           .font(DS.TextStyle.headline)
-          .foregroundStyle(check.valid ? Color.white : DS.Color.mutedForeground.swiftUI)
+          .foregroundStyle(check.valid ? Color.white : DS.Color.secondaryForeground.swiftUI)
           .frame(maxWidth: .infinity, minHeight: 52)
-          .background(check.valid ? WaterView.blue : DS.Color.muted.swiftUI, in: Capsule())
+          .background(check.valid ? WaterView.blue : SheetSurface.inset, in: Capsule())
       }
       .buttonStyle(.plain)
       .disabled(!check.valid)

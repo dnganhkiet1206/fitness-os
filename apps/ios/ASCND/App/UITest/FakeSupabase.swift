@@ -334,10 +334,9 @@
         switch name {
         case "current_tier": .string("free")
         case "claim_quest_reward": .number(10)
-        case "buy_mascot_item": .number(0)
         // KOA-T18 / T19: mua + mặc nguyên khối, đặt cả nhóm mặc nguyên khối.
-        case "buy_and_wear_mascot_item": .number(0)
-        case "set_mascot_worn": .bool(true)
+        case "buy_mascot_item", "buy_and_wear_mascot_item": buyItem(params)
+        case "set_mascot_worn": wearItem(params)
         case "dm_open": .string(UUID().uuidString.lowercased())
         case "community_user_stats": .object([:])
         // Kiểm duyệt Cộng đồng (#915): người test là ADMIN, dữ liệu mẫu ở
@@ -360,6 +359,47 @@
         default: .array([])
         }
       return Reply(status: 200, body: Self.encode(value))
+    }
+
+    /// Mua trên kho giả như server (22/12): vào tủ và mặc luôn, cởi món cùng chỗ, trừ xu; trả số dư còn lại.
+    private func buyItem(_ params: JSONValue?) -> JSONValue {
+      guard let key = params?["p_item_key"]?.stringValue, let item = MascotShop.item(key) else { return .number(0) }
+      return lock.withLock {
+        let user = JSONValue.string(UITestMode.userId)
+        let now = JSONValue.string(ISO8601DateFormatter().string(from: Date()))
+        wear(on: nil, off: Self.strings(params?["p_unequip"]))
+        tables["mascot_inventory", default: []].append([
+          "id": .string(UUID().uuidString.lowercased()), "user_id": user, "item_key": .string(key),
+          "equipped": .bool(true), "purchased_at": now,
+        ])
+        tables["mascot_transactions", default: []].append([
+          "id": .string(UUID().uuidString.lowercased()), "user_id": user, "amount": .number(Double(-item.price)),
+          "reason": .string("purchase"), "ref_key": .string("buy:\(key)"), "created_at": now,
+        ])
+        return .number((tables["mascot_transactions"] ?? []).reduce(0) { $0 + ($1["amount"]?.doubleValue ?? 0) })
+      }
+    }
+
+    private func wearItem(_ params: JSONValue?) -> JSONValue {
+      let on = params?["p_on"]?.stringValue
+      return lock.withLock {
+        wear(on: on, off: Self.strings(params?["p_off"]))
+        return .bool(on.map { k in (tables["mascot_inventory"] ?? []).contains { $0["item_key"] == .string(k) } } ?? true)
+      }
+    }
+
+    /// Gọi khi đã giữ khoá.
+    private func wear(on: String?, off: [String]) {
+      tables["mascot_inventory"] = (tables["mascot_inventory"] ?? []).map { row in
+        guard let key = row["item_key"]?.stringValue else { return row }
+        var out = row
+        if key == on { out["equipped"] = .bool(true) } else if off.contains(key) { out["equipped"] = .bool(false) }
+        return out
+      }
+    }
+
+    private static func strings(_ v: JSONValue?) -> [String] {
+      if case .array(let a) = v { a.compactMap(\.stringValue) } else { [] }
     }
 
     /// `mascot_wallet()` trên sổ giả: cùng cách gộp loại khoá với migration

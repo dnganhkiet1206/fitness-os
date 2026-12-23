@@ -37,6 +37,8 @@ struct ShopView: View {
   @State private var wearTick = 0
   @State private var dressing = false
   @State private var notice: Notice?
+  /// Nhận thưởng bộ sưu tập hỏng; hiện trong tấm Bộ sưu tập.
+  @State private var claimProblem: String?
   @State private var collectionsOpen = false
   @State private var confirming = false
   @State private var applying = false
@@ -69,6 +71,8 @@ struct ShopView: View {
           stage
           // dưới sân khấu, không đè lên Koa
           if !changes.isEmpty { tryBar.transition(.move(edge: .top).combined(with: .opacity)) }
+          // Ngay dưới nút vừa bấm (22/12): trước nằm dưới hàng bộ lọc trong khung cuộn, đã cuộn xuống thì không thấy.
+          if let notice { noticeLine(notice).transition(.opacity) }
         }
       }
       .padding(.horizontal, DS.Spacing.md)
@@ -131,8 +135,20 @@ struct ShopView: View {
     }
     .loadTask { if case .loading = book.phase { await book.load() } }
     .sensoryFeedback(.success, trigger: bought)
+    .onChange(of: notice) { _, new in
+      if let new { AccessibilityNotification.Announcement(new.text).post() }
+    }
     .sheet(isPresented: $collectionsOpen) { collections }
     .sheet(isPresented: $confirming) { confirmSheet }
+  }
+
+  private func noticeLine(_ notice: Notice) -> some View {
+    Text(verbatim: notice.text)
+      .font(DS.TextStyle.footnote)
+      .foregroundStyle(notice.good ? DS.Color.readinessGreen.swiftUI : DS.Color.destructive.swiftUI)
+      .fixedSize(horizontal: false, vertical: true)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .padding(.horizontal, 4)
   }
 
   private var header: some View {
@@ -293,6 +309,27 @@ struct ShopView: View {
     toBuy.first { ($0.unlockRank ?? 0) > book.gains.rank }
   }
 
+  private static func isRoom(_ group: String) -> Bool { group == "stage" || group.hasPrefix("decor:") }
+
+  /// Tên của một thay đổi. Cởi đồ thì nói "Cởi"; chỗ trong phòng thì là trở về món gốc.
+  private func changeName(_ change: (group: String, key: String?)) -> String {
+    if let item = change.key.flatMap(MascotShop.item) { return item.name(lang) }
+    guard Self.isRoom(change.group) else {
+      let off = book.inventory.first { $0.equipped && MascotShop.wearGroup($0.itemKey) == change.group }
+      guard let item = off.flatMap({ MascotShop.item($0.itemKey) }) else { return String(localized: "shop.takeoff") }
+      return String(localized: "shop.takeoff.item \(item.name(lang))")
+    }
+    let spot = change.group == "stage" ? "theme" : String(change.group.dropFirst("decor:".count))
+    return "\(Self.spotName(spot)): \(String(localized: "wd.default"))"
+  }
+
+  /// Chữ trên nút khi không phải mua gì (22/12): đúng việc sắp làm. Trước đây luôn là "Mặc", kể cả khi cởi nón hay đổi đèn.
+  private var applyTitle: String {
+    let outfit = changes.filter { !Self.isRoom($0.group) }
+    if outfit.isEmpty { return String(localized: "wd.use") }
+    return outfit.contains { $0.key != nil } ? String(localized: "shop.wear") : String(localized: "shop.takeoff")
+  }
+
   private var tryBar: some View {
     let total = toBuy.reduce(0) { $0 + $1.price }
     return HStack(spacing: DS.Spacing.sm) {
@@ -300,8 +337,7 @@ struct ShopView: View {
         Text(String(localized: "wd.try.count \(changes.count)"))
           .font(DS.TextStyle.caption)
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-        Text(verbatim: changes.map { $0.key.flatMap(MascotShop.item)?.name(lang) ?? String(localized: "shop.takeoff") }
-          .joined(separator: " · "))
+        Text(verbatim: changes.map(changeName).joined(separator: " · "))
           .font(DS.TextStyle.footnote.weight(.semibold))
           .foregroundStyle(DS.Color.foreground.swiftUI)
           .lineLimit(1)
@@ -329,7 +365,7 @@ struct ShopView: View {
             if applying { ProgressView().controlSize(.small) }
             Text(
               toBuy.isEmpty
-                ? String(localized: "shop.wear")
+                ? applyTitle
                 : String(localized: "wd.try.buy \(total.formatted(.number.locale(.app)))"))
           }
         }
@@ -360,12 +396,6 @@ struct ShopView: View {
       filters
     } else {
       spots
-    }
-    if let notice {
-      Text(verbatim: notice.text)
-        .font(DS.TextStyle.footnote)
-        .foregroundStyle(notice.good ? DS.Color.readinessGreen.swiftUI : DS.Color.destructive.swiftUI)
-        .fixedSize(horizontal: false, vertical: true)
     }
     let shown = items
     if tab == .room {
@@ -809,7 +839,8 @@ struct ShopView: View {
         firstProblem = firstProblem ?? String(localized: "shop.error.gone")
       case .failed(let f):
         unfinished.insert(change.group)
-        firstProblem = firstProblem ?? Self.message(f)
+        // Đổi món đã có thì không trừ xu nào: câu "xu được trừ ở máy chủ" của lúc mua không hợp ở đây.
+        firstProblem = firstProblem ?? (f == .offline ? String(localized: "shop.wear.offline") : Self.message(f))
       }
     }
     withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { trying = trying.filter { unfinished.contains($0.key) } }
@@ -844,60 +875,12 @@ struct ShopView: View {
 
   private var collections: some View {
     NavigationStack {
-      List(MascotShop.liveCollections) { c in
-        let p = MascotShop.progress(c, owned: book.owned)
-        HStack(spacing: DS.Spacing.md) {
-          MascotFigureView(mascotId: "koa", emotion: .idle, equipped: c.itemKeys, size: 76, animated: false)
-            .frame(width: 76, height: 76 * KoaMath.aspect)
-            .accessibilityHidden(true)
-          VStack(alignment: .leading, spacing: 2) {
-            Text(verbatim: c.name(lang)).font(DS.TextStyle.headline).lineLimit(1).minimumScaleFactor(0.8)
-            Text(
-              "shop.set.progress \(p.have.formatted(.number.locale(.app))) \(p.total.formatted(.number.locale(.app)))"
-            )
-            .font(DS.TextStyle.caption)
-            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-            Button {
-              tryOn(c)
-            } label: {
-              Text("wd.set.try").font(DS.TextStyle.footnote.weight(.semibold)).frame(minHeight: 44).contentShape(Rectangle())
-            }
-            .buttonStyle(.borderless)
-            .tint(DS.Color.primary.swiftUI)
-            .accessibilityLabel(Text(verbatim: "\(String(localized: "wd.set.try")), \(c.name(lang))"))
-          }
-          Spacer(minLength: 0)
-          if book.isClaimed(c) {
-            Text("shop.set.claimed")
-              .font(DS.TextStyle.footnote)
-              .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-          } else if p.complete {
-            Button {
-              Task { await claim(c) }
-            } label: {
-              Text("shop.claim \(c.rewardCoins.formatted(.number.locale(.app)))")
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-                .frame(minHeight: 44)
-            }
-            .buttonStyle(.dsPill)
-            .disabled(book.claiming)
-          } else {
-            // Chưa đủ món thì chỉ nói phần thưởng (22/12): trước là một nút xám "Nhận 80 xu" bị cắt chữ,
-            // bấm không được mà cũng không nói vì sao.
-            Label {
-              Text(verbatim: "+\(c.rewardCoins.formatted(.number.locale(.app)))").monospacedDigit()
-            } icon: {
-              Image(systemName: "circle.circle.fill").foregroundStyle(DS.Color.readinessYellowGraphic.swiftUI)
-            }
-            .labelStyle(.titleAndIcon)
-            .font(DS.TextStyle.footnote.weight(.semibold))
-            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-            .fixedSize()
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text("shop.set.reward \(c.rewardCoins.formatted(.number.locale(.app)))"))
-          }
+      // Nhận thưởng hỏng thì nói ngay trong tấm (22/12): trước câu báo hiện ở trang phía sau, tấm che mất.
+      List {
+        if let claimProblem {
+          noticeLine(Notice(text: claimProblem, good: false)).listRowSeparator(.hidden)
         }
+        ForEach(MascotShop.liveCollections) { c in collectionRow(c) }
       }
       .navigationTitle(Text("shop.collections"))
       .navigationBarTitleDisplayMode(.inline)
@@ -907,10 +890,67 @@ struct ShopView: View {
         }
       }
     }
+    .onDisappear { claimProblem = nil }
     .presentationDetents([.medium, .large])
     .fullSheet()
     // Nền đặc màu trang (16/10, chủ dự án: thẻ trên bảng kính khó nhìn — như Ghi nhanh).
     .presentationBackground(DS.Color.background.swiftUI)
+  }
+
+  private func collectionRow(_ c: MascotShop.Collection) -> some View {
+    let p = MascotShop.progress(c, owned: book.owned)
+    return HStack(spacing: DS.Spacing.md) {
+      MascotFigureView(mascotId: "koa", emotion: .idle, equipped: c.itemKeys, size: 76, animated: false)
+        .frame(width: 76, height: 76 * KoaMath.aspect)
+        .accessibilityHidden(true)
+      VStack(alignment: .leading, spacing: 2) {
+        Text(verbatim: c.name(lang)).font(DS.TextStyle.headline).lineLimit(1).minimumScaleFactor(0.8)
+        Text(
+          "shop.set.progress \(p.have.formatted(.number.locale(.app))) \(p.total.formatted(.number.locale(.app)))"
+        )
+        .font(DS.TextStyle.caption)
+        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        Button {
+          tryOn(c)
+        } label: {
+          Text("wd.set.try").font(DS.TextStyle.footnote.weight(.semibold)).frame(minHeight: 44).contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .tint(DS.Color.primary.swiftUI)
+        .accessibilityLabel(Text(verbatim: "\(String(localized: "wd.set.try")), \(c.name(lang))"))
+      }
+      Spacer(minLength: 0)
+      if book.isClaimed(c) {
+        Text("shop.set.claimed")
+          .font(DS.TextStyle.footnote)
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+      } else if p.complete {
+        Button {
+          Task { await claim(c) }
+        } label: {
+          Text("shop.claim \(c.rewardCoins.formatted(.number.locale(.app)))")
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            .frame(minHeight: 44)
+        }
+        .buttonStyle(.dsPill)
+        .disabled(book.claiming)
+      } else {
+        // Chưa đủ món thì chỉ nói phần thưởng (22/12): trước là một nút xám "Nhận 80 xu" bị cắt chữ,
+        // bấm không được mà cũng không nói vì sao.
+        Label {
+          Text(verbatim: "+\(c.rewardCoins.formatted(.number.locale(.app)))").monospacedDigit()
+        } icon: {
+          Image(systemName: "circle.circle.fill").foregroundStyle(DS.Color.readinessYellowGraphic.swiftUI)
+        }
+        .labelStyle(.titleAndIcon)
+        .font(DS.TextStyle.footnote.weight(.semibold))
+        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        .fixedSize()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("shop.set.reward \(c.rewardCoins.formatted(.number.locale(.app)))"))
+      }
+    }
   }
 
   /// Koa mặc thử cả bộ trên sân khấu; món nào chưa có thì thanh dưới tính tổng tiền như khi thử từng món.
@@ -925,12 +965,16 @@ struct ShopView: View {
   }
 
   private func claim(_ c: MascotShop.Collection) async {
+    claimProblem = nil
     switch await book.claim(c) {
     case .claimed:
       bought += 1
       onWalletChange()
     case .notReady, .busy: break
-    case .failed(let f): notice = Notice(text: Self.message(f), good: false)
+    case .failed(let f):
+      let problem = f == .offline ? String(localized: "shop.claim.offline") : Self.message(f)
+      claimProblem = problem
+      AccessibilityNotification.Announcement(problem).post()
     }
   }
 }

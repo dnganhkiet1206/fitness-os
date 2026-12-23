@@ -371,8 +371,6 @@ struct DayMealsSection: View {
       ServingsSheet(item: item, busy: book.busy) { servings in
         Task { await save(item, servings) }
       }
-      // Nền đặc màu trang (16/10, chủ dự án: thẻ trên bảng kính khó nhìn — như Ghi nhanh).
-      .presentationBackground(DS.Color.background.swiftUI)
     }
     .alert(
       String(localized: "diary.item.delete"),
@@ -933,7 +931,7 @@ private struct ServingsSheet: View {
       Image(systemName: icon)
         .font(.body.weight(.semibold))
         .frame(width: 44, height: 44)
-        .background(DS.Color.muted.swiftUI, in: Circle())
+        .background(SheetSurface.inset, in: Circle())
     }
     .buttonStyle(.plain)
     .disabled(next == servings)

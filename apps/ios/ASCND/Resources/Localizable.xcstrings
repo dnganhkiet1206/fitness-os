@@ -26233,19 +26233,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$lld item(s) not changed yet: %2$@ Tap Apply to try again."
+            "value": "Not changed yet: %1$lld. %2$@"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$lld món chưa đổi được: %2$@ Chạm Áp dụng để thử lại."
+            "value": "Chưa đổi được %1$lld món. %2$@"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$lld artículo(s) sin cambiar: %2$@ Toca Aplicar para reintentar."
+            "value": "Sin cambiar: %1$lld. %2$@"
           }
         }
       }
@@ -26256,19 +26256,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Still saving — try again in a moment."
+            "value": "The last change is still saving. Try again in a moment."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đang lưu dở — thử lại sau giây lát."
+            "value": "Lượt trước còn đang lưu, thử lại sau giây lát."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aún guardando — inténtalo de nuevo en un momento."
+            "value": "El último cambio aún se está guardando. Inténtalo de nuevo en un momento."
           }
         }
       }
@@ -73693,7 +73693,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bỏ"
+            "value": "Huỷ"
           }
         },
         "es": {
@@ -100611,6 +100611,98 @@
           "stringUnit": {
             "state": "translated",
             "value": "lpm"
+          }
+        }
+      }
+    },
+    "wd.use": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dùng"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar"
+          }
+        }
+      }
+    },
+    "shop.wear.offline": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changing items needs a connection."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đổi đồ cần có mạng."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambiar artículos necesita conexión."
+          }
+        }
+      }
+    },
+    "shop.takeoff.item %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Take off %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cởi %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quitar %@"
+          }
+        }
+      }
+    },
+    "shop.claim.offline": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claiming a reward needs a connection."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhận thưởng cần có mạng."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para reclamar la recompensa necesitas conexión."
           }
         }
       }

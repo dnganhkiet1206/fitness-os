@@ -406,10 +406,10 @@ struct ScanBarcodeView: View {
         .foregroundStyle(DS.Color.foreground.swiftUI)
       Text(verbatim: label)
         .font(DS.TextStyle.caption)
-        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        .foregroundStyle(DS.Color.secondaryForeground.swiftUI)
     }
     .frame(maxWidth: .infinity, minHeight: 52)
-    .background(DS.Color.muted.swiftUI, in: RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous))
+    .background(SheetSurface.inset, in: RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous))
     .accessibilityElement(children: .combine)
   }
 

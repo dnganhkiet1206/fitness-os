@@ -45,6 +45,15 @@ public struct MascotWallet: Sendable, Hashable {
     xp = rows.reduce(0) { $0 + $1.xpCount * ($1.refKey.map(MascotRules.xpForRefKey) ?? 0) }
     claimed = Set(rows.filter(\.claimsKey).compactMap(\.refKey))
   }
+
+  private init(balance: Int, xp: Int, claimed: Set<String>) {
+    self.balance = balance
+    self.xp = xp
+    self.claimed = claimed
+  }
+
+  /// The same wallet with the balance the server has just reported.
+  func with(balance: Int) -> MascotWallet { MascotWallet(balance: balance, xp: xp, claimed: claimed) }
 }
 
 /// A streak freeze (`streak_freezes.used_on`): `nil` = held, not used.
