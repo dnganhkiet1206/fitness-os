@@ -73,7 +73,7 @@ struct KoaWeekCard: View {
 struct KoaWeekLegend: View {
   var body: some View {
     ViewThatFits(in: .horizontal) {
-      HStack(spacing: DS.Spacing.md) { items }
+      HStack(spacing: 10) { items }
       VStack(alignment: .leading, spacing: 4) { items }
     }
     .font(DS.TextStyle.caption)
@@ -82,17 +82,22 @@ struct KoaWeekLegend: View {
   }
 
   @ViewBuilder private var items: some View {
-    item("kw.legend.done") { TodayWeekStrip.marker(trained: true, planned: true) }
-    item("kw.legend.planned") { TodayWeekStrip.marker(trained: false, planned: true) }
-    item("kw.legend.off") { TodayWeekStrip.marker(trained: false, planned: false) }
+    item("kw.legend.done") { mark(.done) }
+    item("kw.legend.planned") { mark(.todo) }
+    item("wp.status.missed") { mark(.missed) }
+    item("wp.status.rest") { mark(.rest) }
     item("kw.legend.today") {
       RoundedRectangle(cornerRadius: 3, style: .continuous).stroke(DS.Color.primary.swiftUI, lineWidth: 1.5)
         .frame(width: 10, height: 10)
     }
   }
 
+  private func mark(_ status: DayStatus) -> some View {
+    PlanDayMark(status: status, tint: DS.Color.metricRose.swiftUI, muted: DS.Color.mutedForeground.swiftUI, size: 9)
+  }
+
   private func item(_ key: LocalizedStringKey, @ViewBuilder mark: () -> some View) -> some View {
-    HStack(spacing: 5) {
+    HStack(spacing: 4) {
       mark()
       Text(key).fixedSize()
     }

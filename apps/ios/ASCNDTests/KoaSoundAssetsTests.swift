@@ -12,10 +12,15 @@ import Testing
     #expect(KoaSound.auditAssets(KoaSound.expectedAssets + KoaSound.reactionAssets).isEmpty)
   }
 
+  /// Tiếng ngắn là `.wav`, tiếng dài nén `.m4a`.
+  private var files: [URL] {
+    ["wav", "m4a"].flatMap { Bundle.main.urls(forResourcesWithExtension: $0, subdirectory: nil) ?? [] }
+      .filter { $0.lastPathComponent.hasPrefix("koa-") }
+  }
+
   @Test func everyShippedSoundHasAnOwner() {
-    let shipped = (Bundle.main.urls(forResourcesWithExtension: "wav", subdirectory: nil) ?? [])
+    let shipped = files
       .map { $0.deletingPathExtension().lastPathComponent }
-      .filter { $0.hasPrefix("koa-") }
     let owned = Set(KoaSound.expectedAssets + KoaSound.reactionAssets + KoaSound.reservedAssets)
     #expect(!shipped.isEmpty)
     #expect(shipped.filter { !owned.contains($0) }.sorted() == [])
@@ -25,8 +30,7 @@ import Testing
   /// "bụp" (luật của `tools/koa-sound/master.py`; tạo lại tiếng xong phải chạy nó).
   @Test func everySoundIsClean() throws {
     let loops: Set<String> = ["koa-amb-day", "koa-amb-night", "koa-snore"]
-    let urls = (Bundle.main.urls(forResourcesWithExtension: "wav", subdirectory: nil) ?? [])
-      .filter { $0.lastPathComponent.hasPrefix("koa-") }
+    let urls = files
     #expect(!urls.isEmpty)
     var dirty: [String] = []
     for url in urls {
@@ -41,6 +45,14 @@ import Testing
       if !loops.contains(name), abs(a.first ?? 0) > 0.005 || abs(a.last ?? 0) > 0.005 { dirty.append("\(name) edge") }
     }
     #expect(dirty.sorted() == [])
+  }
+
+  /// Nén mà giải ra dài hơn bản gốc thì chỗ nối vòng lặp có khoảng lặng.
+  @Test func compressedLoopsKeepTheirLength() throws {
+    for (name, seconds) in [("koa-amb-day", 30.0), ("koa-amb-night", 30.0), ("koa-snore", 4.0)] {
+      let file = try AVAudioFile(forReading: #require(KoaSound.url(name)))
+      #expect(abs(Double(file.length) / file.processingFormat.sampleRate - seconds) < 0.0001, "\(name)")
+    }
   }
 
   /// Giọng nói: mỗi câu tối đa sáu tiếng, chỉ ở khẩu hình mở, cách một âm mở.

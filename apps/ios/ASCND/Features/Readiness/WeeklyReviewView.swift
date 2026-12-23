@@ -54,6 +54,7 @@ struct WeeklyReviewView: View {
       .padding(DS.Spacing.md)
     }
     .navigationTitle(String(localized: "wr.title"))
+    .navigationBarTitleDisplayMode(.large)
     .sheet(isPresented: $lockedWeeklyAI) { LockedFeatureView(feature: .weeklyAISummary) }
     .ascndPage()
     .loadTask { if case .loading = book.phase { await book.load() } }
@@ -467,7 +468,7 @@ struct WeeklyReviewView: View {
           let t = weeks[i]
           let last = i == weeks.count - 1
           RoundedRectangle(cornerRadius: 2, style: .continuous)
-            .fill(t > 0 ? DS.Color.metricRose.swiftUI.opacity(last ? 1 : 0.45) : DS.Color.ringTrack.swiftUI)
+            .fill(t > 0 ? DS.Color.metricRose.swiftUI.opacity(last ? 1 : 0.45) : ThinBar.track)
             .frame(height: t > 0 ? Swift.max(36 * t / maxT, 4) : 3)
             .frame(maxWidth: .infinity)
         }
@@ -787,11 +788,11 @@ private struct ProgressLine: View {
     let f = min(max(fraction, 0), 1) * (shown || reduceMotion ? 1 : 0)
     GeometryReader { geo in
       ZStack(alignment: .leading) {
-        Capsule().fill(DS.Color.ringTrack.swiftUI)
+        Capsule().fill(ThinBar.track)
         Capsule().fill(tint).frame(width: geo.size.width * f)
       }
     }
-    .frame(height: 4)
+    .frame(height: ThinBar.height)
     .animation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion), value: fraction)
     .onAppear {
       guard !shown else { return }
@@ -907,7 +908,7 @@ private struct WeekBars: View {
                 if i == partial {
                   shape.strokeBorder(tint.opacity(0.7), style: StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
                 } else {
-                  shape.fill(v > 0 ? GoalStyle.tint(tint, reached: reached?(v) ?? true) : DS.Color.ringTrack.swiftUI)
+                  shape.fill(v > 0 ? GoalStyle.tint(tint, reached: reached?(v) ?? true) : ThinBar.track)
                 }
               }
               .frame(height: height)

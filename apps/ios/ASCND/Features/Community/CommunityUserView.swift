@@ -153,7 +153,7 @@ struct CommunityUserView: View {
         ToolbarItem(placement: .topBarTrailing) {
           Button { showsSettings = true } label: {
             Image(systemName: "gearshape")
-              .frame(minWidth: 44, minHeight: 44)
+              .barIcon()
           }
           .accessibilityLabel(Text("settings.title"))
           .accessibilityIdentifier("profile.settings")
@@ -166,7 +166,7 @@ struct CommunityUserView: View {
             menuOpen = true
           } label: {
             Image(systemName: "ellipsis")
-              .frame(minWidth: 44, minHeight: 44)
+              .barIcon()
           }
           .accessibilityLabel(Text("community.post.more"))
         }
@@ -252,6 +252,7 @@ struct CommunityUserView: View {
       .font(.largeTitle.bold())
       .foregroundStyle(DS.Color.foreground.swiftUI)
       .accessibilityAddTraits(.isHeader)
+      .padding(.horizontal, 4)
   }
 
   /// Chưa có hồ sơ cộng đồng: một nút phụ tạo hồ sơ (tên, linh vật, giới thiệu).
@@ -429,11 +430,7 @@ struct CommunityUserView: View {
   }
 
   private func sectionTitle(_ t: String) -> some View {
-    Text(verbatim: t)
-      .font(.system(size: 20, weight: .bold)).tracking(-0.3)
-      .foregroundStyle(DS.Color.foreground.swiftUI)
-      .padding(.top, DS.Spacing.sm)
-      .accessibilityAddTraits(.isHeader)
+    SectionHeading(t).padding(.top, DS.Spacing.sm)
   }
 
   private func count(_ n: Int, label: String) -> some View {

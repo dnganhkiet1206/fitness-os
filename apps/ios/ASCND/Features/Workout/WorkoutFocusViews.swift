@@ -27,10 +27,7 @@ struct SessionProgressHeader: View {
     VStack(alignment: .leading, spacing: DS.Spacing.sm) {
       HStack(alignment: .firstTextBaseline) {
         Text(verbatim: eyebrow)
-          .font(DS.TextStyle.caption.weight(.semibold))
-          .textCase(.uppercase)
-          .tracking(0.6)
-          .foregroundStyle(accent)
+          .eyebrow(accent)
         Spacer(minLength: DS.Spacing.sm)
         if let startedAt { WorkoutClock(startedAt: startedAt) }
         Text(String(localized: "ws.sets.progress \(done) \(total)"))
@@ -47,7 +44,7 @@ struct SessionProgressHeader: View {
           ForEach(exercises) { ex in
             let w = total > 0 ? width * CGFloat(ex.total) / CGFloat(total) : 0
             ZStack(alignment: .leading) {
-              Capsule().fill(DS.Color.foreground.swiftUI.opacity(0.08))
+              Capsule().fill(ThinBar.track)
               Capsule()
                 .fill(accent.opacity(ex.isComplete || ex.key != current ? 1 : 0.85))
                 .frame(width: ex.total > 0 ? w * CGFloat(ex.done) / CGFloat(ex.total) : 0)
@@ -413,10 +410,7 @@ struct WorkoutPreviewView: View {
     VStack(alignment: .leading, spacing: DS.Spacing.md) {
       VStack(alignment: .leading, spacing: 4) {
         Text(verbatim: eyebrow)
-          .font(DS.TextStyle.caption.weight(.semibold))
-          .textCase(.uppercase)
-          .tracking(0.6)
-          .foregroundStyle(accent)
+          .eyebrow(accent)
         Text(verbatim: name)
           .font(DS.TextStyle.largeTitle.weight(.bold))
           .accessibilityAddTraits(.isHeader)
@@ -570,17 +564,12 @@ struct ExerciseThumb: View {
   /// Có hướng dẫn để mở (bài thêm tay thì không).
   let linked: Bool
   var size: CGFloat = 52
-  /// Poster của bản minh hoạ 3D trong app (chỉ Debug): thay ảnh / chữ cái và
-  /// mang nhãn "3D" + ▶ để người dùng nhận ra bài có hướng dẫn 3D (Kiệt 13/11).
-  var demoPoster: URL?
 
   var body: some View {
     ZStack {
       RoundedRectangle(cornerRadius: 14, style: .continuous)
         .fill(accent.opacity(0.12))
-      if let demoPoster, let image = UIImage(contentsOfFile: demoPoster.path) {
-        Image(uiImage: image).resizable().scaledToFill()
-      } else if let url = thumbnail?.url {
+      if let url = thumbnail?.url {
         AsyncImage(url: url) { phase in
           if case .success(let image) = phase {
             image.resizable().scaledToFill()
@@ -593,21 +582,10 @@ struct ExerciseThumb: View {
       }
     }
     .frame(width: size, height: size)
-    .overlay(alignment: .topLeading) {
-      if demoPoster != nil {
-        Text(verbatim: "3D")
-          .font(.system(size: 9, weight: .heavy, design: .rounded))
-          .foregroundStyle(.white)
-          .padding(.horizontal, 4)
-          .padding(.vertical, 1.5)
-          .background(.black.opacity(0.55), in: Capsule())
-          .padding(4)
-      }
-    }
     .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
     .overlay(alignment: .bottomTrailing) {
       if linked {
-        Image(systemName: thumbnail?.isVideo == true || demoPoster != nil ? "play.fill" : "book.fill")
+        Image(systemName: thumbnail?.isVideo == true ? "play.fill" : "book.fill")
           .font(.system(size: 9, weight: .bold))
           .foregroundStyle(.white)
           .padding(5)

@@ -69,7 +69,7 @@ struct ScanBarcodeView: View {
       .toolbar {
         ToolbarItem(placement: .topBarLeading) {
           Button { dismiss() } label: {
-            Image(systemName: "xmark").frame(minWidth: 44, minHeight: 44)
+            Image(systemName: "xmark").barIcon()
           }
           .accessibilityLabel(Text(String(localized: "common.close")))
         }

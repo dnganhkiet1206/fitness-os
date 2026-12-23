@@ -25,11 +25,7 @@ struct TodayMore: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-      Text(String(localized: "today.more.title"))
-        .font(DS.TextStyle.title)
-        .foregroundStyle(DS.Color.foreground.swiftUI)
-        .accessibilityAddTraits(.isHeader)
-        .padding(.horizontal, 4)
+      SectionHeading(String(localized: "today.more.title"))
       VStack(spacing: 0) {
         ForEach(Array(rows.enumerated()), id: \.element.id) { i, row in
           if i > 0 { Divider().padding(.leading, DS.Spacing.md).opacity(0.6) }

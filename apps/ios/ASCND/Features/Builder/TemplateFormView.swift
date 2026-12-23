@@ -283,41 +283,14 @@ struct TemplateFormView: View {
       }
       .padding(.horizontal, DS.Spacing.md)
       .padding(.top, DS.Spacing.sm)
-      .padding(.bottom, DS.Spacing.xs)
+      .barBottomRoom()
       .ascndBottomBar()
     }
     .dsHaptic(.selection, trigger: draft.items.count)
   }
 
   private var searchField: some View {
-    HStack(spacing: 10) {
-      Image(systemName: "magnifyingglass")
-        .font(.system(size: 16, weight: .semibold))
-        .foregroundStyle(Self.rose)
-        .accessibilityHidden(true)
-      TextField(text: $search, prompt: Text(String(localized: "wb.search"))) {
-        Text(String(localized: "wb.search"))
-      }
-      .autocorrectionDisabled()
-      .textInputAutocapitalization(.never)
-      .submitLabel(.search)
-      if !search.isEmpty {
-        Button { search = "" } label: {
-          Image(systemName: "xmark.circle.fill")
-            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-            .frame(minWidth: 44, minHeight: 44)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Text(String(localized: "community.search.clear")))
-      }
-    }
-    .padding(.leading, 18)
-    .padding(.trailing, search.isEmpty ? 18 : 4)
-    .frame(minHeight: 52)
-    .background(Capsule().fill(.regularMaterial))
-    .overlay(Capsule().strokeBorder(Self.rose.opacity(0.55), lineWidth: 1.5))
-    .padding(.horizontal, DS.Spacing.md)
+    SearchPill(prompt: String(localized: "wb.search"), text: $search, tint: Self.rose)
   }
 
   /// Một bài: thẻ A (15/11) — poster 3D khi có, nhóm cơ chính + thiết bị;
@@ -540,7 +513,7 @@ struct TemplateFormView: View {
       }
       .padding(.horizontal, DS.Spacing.md)
       .padding(.top, DS.Spacing.sm)
-      .padding(.bottom, DS.Spacing.xs)
+      .barBottomRoom()
       .ascndBottomBar()
     }
   }
@@ -567,10 +540,7 @@ struct TemplateFormView: View {
 
   private func sectionTitle(_ text: String) -> some View {
     Text(verbatim: text)
-      .font(DS.TextStyle.footnote.weight(.semibold))
-      .textCase(.uppercase)
-      .tracking(0.5)
-      .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+      .eyebrow()
       .padding(.horizontal, DS.Spacing.xs)
   }
 
@@ -644,10 +614,7 @@ struct TemplateFormView: View {
           VStack(alignment: .leading, spacing: DS.Spacing.md) {
             VStack(alignment: .leading, spacing: 2) {
               Text(String(localized: "wb.exerciseOf \(index + 1) \(draft.items.count)"))
-                .font(DS.TextStyle.caption.weight(.semibold))
-                .textCase(.uppercase)
-                .tracking(0.5)
-                .foregroundStyle(Self.rose)
+                .eyebrow(Self.rose)
               Text(verbatim: displayName(e))
                 .font(DS.TextStyle.title2)
             }
@@ -721,7 +688,7 @@ struct TemplateFormView: View {
           }
         }
       }
-      .presentationDetents([.large])
+      .fittedPageSheet()
     }
   }
 

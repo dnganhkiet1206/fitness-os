@@ -102,7 +102,7 @@ public struct WorkoutHistoryView: View {
 
   private var list: some View {
     let months = HistoryMonths.group(shown, timeZone: .current, now: EpochMillis(Date()))
-    return List {
+    return PaperList {
       if book.failure != nil {
         staleBanner
       }
@@ -141,7 +141,6 @@ public struct WorkoutHistoryView: View {
         }
       }
     }
-    .listStyle(.insetGrouped)
   }
 
   // MARK: - Biểu đồ tuần + lọc (14/10)
@@ -234,9 +233,7 @@ public struct WorkoutHistoryView: View {
   private func monthHeader(_ m: HistoryMonth) -> some View {
     VStack(alignment: .leading, spacing: 2) {
       Text(monthLabel(m))
-        .font(DS.TextStyle.footnote.weight(.semibold))
-        .textCase(.uppercase)
-        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        .eyebrow()
         .accessibilityAddTraits(.isHeader)
       if let change = m.changePercent, change != 0 {
           // Xanh CHỈ khi tăng; giảm là màu chìm — một tháng nhẹ hơn là deload

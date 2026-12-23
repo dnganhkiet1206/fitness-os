@@ -322,7 +322,7 @@ struct ExercisesView: View {
     }
     .padding(.leading, 18)
     .padding(.trailing, search.isEmpty ? 18 : 4)
-    .frame(minHeight: 44)
+    .frame(minHeight: 52)
     .background(Capsule().fill(.regularMaterial))
     .overlay(Capsule().strokeBorder(MascotRoomView.signalColor(.workout).opacity(0.55), lineWidth: 1.5))
     .padding(.horizontal, DS.Spacing.md)
@@ -406,7 +406,7 @@ struct ExercisesView: View {
           systemImage: scope == .favorites ? "star" : "dumbbell", title: String(localized: "ex.empty"),
           message: debounced.isEmpty ? scopeHint : nil)
       } else {
-        List {
+        PaperList {
           if let fixed {
             Section {
               Label {
@@ -430,7 +430,7 @@ struct ExercisesView: View {
         systemImage: "dumbbell", title: String(localized: "ex.empty"),
         message: debounced.isEmpty && group == nil ? String(localized: "ex.empty.hint") : nil)
     } else {
-      List {
+      PaperList {
         ForEach(groupedSections) { section in
           Section {
             ForEach(section.exercises) { e in
@@ -454,7 +454,7 @@ struct ExercisesView: View {
     let popular = ExerciseSearch.popular(inGroup, limit: 8, usage: usageCounts)
       .filter { !mineKeys.contains(PersonalRecords.exerciseKey($0.name)) }
       .prefix(6)
-    return List {
+    return PaperList {
       if !memory.recent.isEmpty {
         Section {
           ForEach(memory.recent, id: \.self) { q in
@@ -546,7 +546,7 @@ struct ExercisesView: View {
         } label: {
           Image(systemName: "trash")
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-            .frame(minWidth: 44, minHeight: 44)
+            .rowIconTap()
         }
         .buttonStyle(.borderless)
         .accessibilityLabel(Text(String(localized: "ex.delete.a11y \(e.name)")))
@@ -733,7 +733,7 @@ struct AddExerciseSheet: View {
         if let message { AccessibilityNotification.Announcement(message).post() }
       }
     }
-    .presentationDetents([.large])
+    .pageSheet()
   }
 
   private struct DupKey: Hashable {

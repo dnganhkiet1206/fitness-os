@@ -30,6 +30,8 @@ struct PlanDayMark: View {
         Circle().fill(muted.opacity(0.2)).frame(width: size / 2, height: size / 2)
       }
     }
+    // mọi dấu cao bằng nhau: dấu tích cao hơn vòng tròn nên ngày đã tập từng lệch lên 3 điểm (23/12)
+    .frame(height: size + 3)
     .accessibilityHidden(true)
   }
 }

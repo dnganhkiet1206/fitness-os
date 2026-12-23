@@ -12,10 +12,7 @@ struct KoaPauseCard: View {
   var body: some View {
     VStack(alignment: .leading, spacing: DS.Spacing.sm) {
       Text(String(localized: "pause.card.eyebrow \(pause.daysLeft(from: today))"))
-        .font(DS.TextStyle.caption.weight(.semibold))
-        .textCase(.uppercase)
-        .tracking(0.8)
-        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        .eyebrow()
       HStack(alignment: .center, spacing: DS.Spacing.sm) {
         // Hôm nay đã có Koa ở thẻ ảnh (22/12: một màn một Koa).
         Image(systemName: "moon.zzz.fill")

@@ -44,10 +44,11 @@ struct TrainingCardView: View {
     }
     .ascndPage()
     .navigationTitle(Text(String(localized: "tc.title")))
+    .navigationBarTitleDisplayMode(.large)
     .toolbar {
       ToolbarItem(placement: .topBarTrailing) {
         Button { showsHelp = true } label: {
-          Image(systemName: "questionmark.circle").frame(minWidth: 44, minHeight: 44)
+          Image(systemName: "info.circle").barIcon()
         }
         .accessibilityLabel(Text(String(localized: "tc.help.a11y")))
       }
@@ -80,7 +81,7 @@ struct TrainingCardView: View {
       }
     }
     .padding(DS.Spacing.md)
-    .background(DS.Color.card.swiftUI, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+    .todayCard()
   }
 
   /// "Tuần này · 3 buổi · 4.200 kg" — dưới biểu đồ (hay thay biểu đồ khi chưa có tuần nào có tạ).
@@ -263,7 +264,8 @@ struct TrainingCardView: View {
             .fill(
               w.volume == 0
                 ? DS.Color.foreground.swiftUI.opacity(0.10)
-                : last ? tint(card) : DS.Color.foreground.swiftUI.opacity(0.20)
+                // cột tạ mang màu Tập luyện như mọi biểu đồ tạ khác; màu mức tải chỉ ở ô kết luận (23/12)
+                : DS.Color.metricRose.swiftUI.opacity(last ? 1 : 0.35)
             )
             .frame(height: card.barHeight(i))
             .frame(maxWidth: .infinity)
@@ -409,8 +411,6 @@ struct TrainingExplainerSheet: View {
   }
 
   private let latestRows: [Row] = [
-    Row(term: String(localized: "tx.latest.when.term"), body: String(localized: "tx.latest.when.body")),
-    Row(term: String(localized: "tx.latest.sets.term"), body: String(localized: "tx.latest.sets.body")),
     Row(term: String(localized: "tx.latest.effort.term"), body: String(localized: "tx.latest.effort.body")),
     Row(term: String(localized: "tx.latest.volume.term"), body: String(localized: "tx.latest.volume.body")),
     Row(term: String(localized: "tx.latest.load.term"), body: String(localized: "tx.latest.load.body")),
@@ -430,19 +430,13 @@ struct TrainingExplainerSheet: View {
           }
           section(String(localized: "tx.top.title"))
           para(String(localized: "tx.top.body1"))
-          para(String(localized: "tx.top.body2"))
-          term(String(localized: "tx.habit.term"), String(localized: "tx.habit.body"))
-          para(String(localized: "tx.acwr.name"))
-          section(String(localized: "tx.chart.title"))
-          para(String(localized: "tx.chart.body1"))
-          para(String(localized: "tx.chart.body2"))
           section(String(localized: "tx.levels.title"))
           VStack(alignment: .leading, spacing: 6) {
             ForEach(ReadinessCard.AcwrZone.allCases, id: \.self) { z in
               HStack(spacing: DS.Spacing.sm) {
                 Circle().fill(ReadinessCardView.toneColor(z.tone)).frame(width: 7, height: 7)
                   .accessibilityHidden(true)
-                Text(verbatim: z.band)
+                Text(verbatim: z.band.replacingOccurrences(of: ".", with: Locale.app.decimalSeparator ?? "."))
                   .font(DS.TextStyle.number(12, .caption))
                   .frame(width: 84, alignment: .leading)
                 Text(Self.zoneWhat(z))
@@ -453,11 +447,12 @@ struct TrainingExplainerSheet: View {
             }
           }
           Text(String(localized: "tx.bothEnds"))
-            .font(DS.TextStyle.caption.italic())
+            .font(DS.TextStyle.caption)
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+          section(String(localized: "tx.chart.title"))
+          para(String(localized: "tx.chart.body1"))
           section(String(localized: "tx.latest.title"))
           ForEach(latestRows) { r in term(r.term, r.body) }
-          section(String(localized: "tx.markers.title"))
           term(String(localized: "tc.pr"), String(localized: "tx.pr.body"))
           Text(String(localized: "tx.caveat"))
             .font(DS.TextStyle.caption)
@@ -472,19 +467,17 @@ struct TrainingExplainerSheet: View {
       .navigationTitle(Text(String(localized: "tc.title")))
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .confirmationAction) {
+        ToolbarItem(placement: .cancellationAction) {
           Button(String(localized: "common.close")) { dismiss() }
         }
       }
     }
-    .presentationDetents([.large])
+    .fittedPageSheet()
   }
 
   private func section(_ text: String) -> some View {
     Text(verbatim: text)
-      .font(DS.TextStyle.caption.weight(.bold))
-      .textCase(.uppercase)
-      .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+      .eyebrow()
       .padding(.top, DS.Spacing.sm)
       .accessibilityAddTraits(.isHeader)
   }

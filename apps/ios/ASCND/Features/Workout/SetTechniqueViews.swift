@@ -69,6 +69,7 @@ struct SetNoteSheet: View {
         .padding(DS.Spacing.md)
       }
       .navigationTitle(Text(verbatim: title))
+      .ascndPage()
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
@@ -86,9 +87,7 @@ struct SetNoteSheet: View {
       .onAppear { focused = true }
     }
     .keepsUnsaved(text != initial)
-    .presentationDetents([.medium, .large])
-    .fullSheet()
-    .presentationBackground(DS.Color.background.swiftUI)
+    .pageSheet([.medium, .large])
   }
 }
 

@@ -195,9 +195,7 @@ struct ExerciseCompareDetail: View {
         }
         if let insight {
           Text("xp.more")
-            .font(DS.TextStyle.footnote.weight(.semibold))
-            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-            .textCase(.uppercase)
+            .eyebrow()
             .accessibilityAddTraits(.isHeader)
           InsightCard(insight: insight, unit: unit, locale: locale)
           Text("xi.footnote")
@@ -218,9 +216,7 @@ struct ExerciseCompareDetail: View {
     DSCard {
       VStack(alignment: .leading, spacing: DS.Spacing.sm) {
         Text(String(localized: "xp.last \(text.dayLong(item.last.date))"))
-          .font(DS.TextStyle.caption.weight(.semibold))
-          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-          .textCase(.uppercase)
+          .eyebrow()
         ViewThatFits(in: .horizontal) {
           HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.sm) {
             Text(verbatim: text.value(item.last, item.metric))
@@ -309,9 +305,7 @@ struct ExerciseCompareDetail: View {
     DSCard {
       VStack(alignment: .leading, spacing: 0) {
         Text("xp.sessions")
-          .font(DS.TextStyle.caption.weight(.semibold))
-          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-          .textCase(.uppercase)
+          .eyebrow()
           .padding(.bottom, DS.Spacing.xs)
         let rows = Array(item.sessions.enumerated()).reversed()
         ForEach(Array(rows), id: \.offset) { pair in

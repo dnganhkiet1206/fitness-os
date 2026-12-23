@@ -37,7 +37,8 @@ struct FormLabel: View {
       Text(verbatim: text)
         .font(DS.TextStyle.body)
         .foregroundStyle(DS.Color.secondaryForeground.swiftUI)
-        .lineLimit(1)
+        .lineLimit(2)
+        .minimumScaleFactor(0.85)
     }
   }
 }
@@ -47,6 +48,7 @@ struct FormTextRow: View {
   let label: String
   @Binding var text: String
   var prompt: String = ""
+  @FocusState private var typing: Bool
 
   var body: some View {
     HStack(spacing: DS.Spacing.sm) {
@@ -58,10 +60,13 @@ struct FormTextRow: View {
         .autocorrectionDisabled()  // tên riêng: "Creatine" không bị sửa thành "Creative"
         .font(DS.TextStyle.body.weight(.semibold))
         .multilineTextAlignment(.trailing)
+        .focused($typing)
     }
     .padding(.horizontal, DS.Spacing.md)
     .frame(minHeight: 48)
     .contentShape(Rectangle())
+    // chạm đâu trên hàng cũng gõ được, không phải nhắm đúng ô số
+    .onTapGesture { typing = true }
   }
 }
 
@@ -73,14 +78,20 @@ struct FormNumberRow: View {
   var tint: Color?
   var bad = false
   var keyboard: UIKeyboardType = .numberPad
+  var prompt = "0"
+  /// Câu nói vì sao số không nhận được, cho VoiceOver (chữ đỏ nằm dưới nhóm).
+  var problem: String?
+  @FocusState private var typing: Bool
 
   var body: some View {
     HStack(spacing: DS.Spacing.sm) {
       FormLabel(text: label, tint: tint)
         .accessibilityHidden(true)
-      TextField(text: $text, prompt: Text(verbatim: "0")) { Text(verbatim: label) }
+      TextField(text: $text, prompt: Text(verbatim: prompt)) { Text(verbatim: label) }
         .accessibilityLabel(Text(verbatim: label))
+        .accessibilityHint(Text(verbatim: problem ?? ""))
         .keyboardType(keyboard)
+        .focused($typing)
         .font(DS.TextStyle.body.weight(.semibold).monospacedDigit())
         .multilineTextAlignment(.trailing)
         .foregroundStyle(bad ? DS.Color.destructive.swiftUI : DS.Color.foreground.swiftUI)
@@ -93,6 +104,21 @@ struct FormNumberRow: View {
     .padding(.horizontal, DS.Spacing.md)
     .frame(minHeight: 48)
     .contentShape(Rectangle())
+    .onTapGesture { typing = true }
+  }
+}
+
+/// Câu lỗi ngay dưới hàng của nó, trong cùng thẻ.
+struct FormProblem: View {
+  let text: String
+
+  var body: some View {
+    Text(verbatim: text)
+      .font(DS.TextStyle.footnote)
+      .foregroundStyle(DS.Color.destructive.swiftUI)
+      .frame(maxWidth: .infinity, alignment: .trailing)
+      .padding(.horizontal, DS.Spacing.md)
+      .padding(.bottom, DS.Spacing.sm)
   }
 }
 
@@ -102,8 +128,7 @@ struct FormCaption: View {
 
   var body: some View {
     Text(verbatim: text)
-      .font(DS.TextStyle.footnote.weight(.semibold))
-      .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+      .eyebrow()
       .frame(maxWidth: .infinity, alignment: .leading)
       .padding(.horizontal, DS.Spacing.xs)
       .accessibilityAddTraits(.isHeader)

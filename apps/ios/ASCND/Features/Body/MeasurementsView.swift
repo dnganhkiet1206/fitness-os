@@ -45,6 +45,7 @@ struct MeasurementsView: View {
       .padding(DS.Spacing.md)
     }
     .navigationTitle(Text("measure.title"))
+    .navigationBarTitleDisplayMode(.large)
     .ascndPage()
     .toolbar {
       BodyLogToolbarButton(label: String(localized: "measure.add")) { logging = true }

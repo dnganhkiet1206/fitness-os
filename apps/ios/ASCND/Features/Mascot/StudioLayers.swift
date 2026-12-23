@@ -110,7 +110,7 @@ struct StudioLayers: View {
 
   /// Sương xa: lớp không khí trước tường, làm tường lùi ra sau đồ trên sàn.
   private var haze: some View {
-    let tint = light ? Color(red: 1, green: 0.97, blue: 0.9) : Color(red: 0.56, green: 0.51, blue: 1)
+    let tint = Color(hex: RoomLook.live(options).haze)
     let dense = light ? 0.16 : 0.07
     return LinearGradient(
       stops: [
@@ -306,6 +306,7 @@ struct StudioTallRoom: View {
     let k = Double(room.k)
     let options = lens.options
     let bays = StudioTall.Wide.bays(options, reach: room.reach)
+    let live = RoomLook.live(options)
     return TimelineView(.animation(paused: paused)) { timeline in
       let shot = lens.shot
       // truyền giờ vào: view con đọc đồng hồ tự nó thì SwiftUI thấy tham số không đổi, không vẽ lại
@@ -330,7 +331,8 @@ struct StudioTallRoom: View {
           if outside || (!reduceMotion && layer.id == "lamp") {
             StudioLive(
               t: reduceMotion && outside ? 12 : t, layer: layer.id, night: !options.light, drop: Double(drop), k: k, side: room.side,
-              bays: bays, lamp: options.lamp, dust: options.dust, weather: weather, window: options.decor["window"], box: motes)
+              bays: bays, lamp: options.lamp, dust: options.dust, weather: weather, window: options.decor["window"],
+              lit: Color(hex: live.lit), box: motes)
               .frame(width: size.width, height: size.height)
               .offset(x: shot.shift(layer.plane.amp) * k)
           }
@@ -349,7 +351,7 @@ struct StudioTallRoom: View {
             .frame(width: size.width, height: size.height)
           }
           if !reduceMotion, layer.id == "wall", !options.light, broken != .neon, neonRepair == nil {
-            StudioNeon(t: t, drop: Double(drop), k: k, side: room.side)
+            StudioNeon(t: t, drop: Double(drop), k: k, side: room.side, neon: Color(hex: live.neon))
               .frame(width: size.width, height: size.height)
               .offset(x: shot.shift(layer.plane.amp) * k)
           }
@@ -377,6 +379,8 @@ private struct StudioLive: View {
   /// Thời tiết hôm nay (`KoaWeather`) và cửa sổ đã mua (`nil` = thành phố).
   var weather = KoaWeather.clear
   var window: String?
+  /// Màu đèn nhà của chủ đề.
+  var lit = Color(red: 1, green: 0.8, blue: 0.45)
   let box: StudioMotes
 
   var body: some View {
@@ -405,7 +409,7 @@ private struct StudioLive: View {
           for (i, w) in [(236.0, 70.0), (292, 30), (298, 74), (330, 100), (358, 60), (204, 110)].enumerated() {
             let on = sin(t * (0.21 + Double(i) * 0.07) + Double(i) * 1.9) > -0.2
             l.opacity = on ? 0.95 : 0
-            l.fill(Path(CGRect(x: w.0, y: w.1, width: 5, height: 7)), with: .color(Color(red: 1, green: 0.8, blue: 0.45)))
+            l.fill(Path(CGRect(x: w.0, y: w.1, width: 5, height: 7)), with: .color(lit))
           }
         }
         var w = c
@@ -585,6 +589,8 @@ struct StudioNeon: View {
   let drop: Double
   let k: Double
   var side: CGFloat = 0
+  /// Màu ống neon của chủ đề.
+  var neon = Color(red: 1, green: 0.6, blue: 0.32)
 
   /// Đèn đang sụt một nhịp (cùng đồng hồ `timeIntervalSinceReferenceDate`) — tiếng rè theo đây.
   static func dips(at t: Double) -> Bool { sin(t * 0.73) * sin(t * 2.9) > 0.86 }
@@ -601,7 +607,7 @@ struct StudioNeon: View {
       c.fill(
         Path(ellipseIn: CGRect(x: s.x - 30, y: s.y - 26, width: s.w + 60, height: s.h + 52)),
         with: .radialGradient(
-          Gradient(colors: [Color(red: 0.56, green: 0.51, blue: 1), .clear]),
+          Gradient(colors: [neon, .clear]),
           center: CGPoint(x: s.x + s.w / 2, y: s.y + s.h / 2), startRadius: 20, endRadius: (s.w + 60) / 2))
     }
   }

@@ -614,7 +614,6 @@ struct WaterManualSheet: View {
   /// Hôm nay đã uống / mục tiêu (ml) — có thì hiện "Sau khi thêm: N / M".
   var progress: (totalMl: Int, targetMl: Double)?
   let onSave: (Double) -> Void
-  @Environment(\.dismiss) private var dismiss
   @State private var text = ""
   @FocusState private var focused: Bool
 

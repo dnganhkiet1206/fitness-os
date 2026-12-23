@@ -219,9 +219,9 @@ extension KoaRepairScene {
           let beat = (t - T("board")) * 1.5, hopU = beat - beat.rounded(.down)
           let air = min(1, hopU / 0.62), up = hopU < 0.62 ? sin(.pi * air) : 0
           px = lerp(boardFromX, boardX, min(1, (beat.rounded(.down) + ease(air)) / 2))
-          lift = (18 - liftPx) * up                       // bảng cao hơn tầm tay: nhún lên lau
+          lift = (44 - liftPx) * up                       // bảng cao hơn tầm tay: nhún lên lau
           let v = beat * 2 * .pi
-          p.armRight = -112 - 30 * up + 6 * sin(v * 2); p.armLeft = -8; p.turn = 0.32; p.sway = 2 * sin(v)
+          p.armRight = -128 - 16 * up + 5 * sin(v * 2); p.armLeft = -8; p.turn = 0.32; p.sway = 2 * sin(v)
           p.left.lift = 4 * up; p.right.lift = p.left.lift
           s.gaze = .init(x: 0.5, y: -0.7, k: 1)
           s.prop = .cloth(angle: -10, scale: 1); d.wipe = .board

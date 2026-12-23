@@ -75,10 +75,7 @@ struct WeekPlanView: View {
         if let userId = services?.session.session?.userId, flow.plan != nil, building || snapshot?.isBlank == true {
           StarterWeekCard(userId: userId, flow: flow, building: $building)
             .transition(.opacity)
-          Text("wp.starter.manual")
-            .font(DS.TextStyle.title)
-            .accessibilityAddTraits(.isHeader)
-            .padding(.horizontal, 4)
+          SectionHeading(String(localized: "wp.starter.manual"))
             .padding(.top, DS.Spacing.sm)
         }
         weekCard
@@ -513,10 +510,7 @@ struct WeekPlanView: View {
     let picks = WeekPlanning.suggestions(
       snapshot?.templates ?? [], sessions: (flow.history?.entries ?? []).map { ($0.templateName, $0.at) })
     if p.status == .unplanned, !picks.isEmpty, let editor = flow.plan {
-      Text("wp.suggested")
-        .font(DS.TextStyle.title)
-        .accessibilityAddTraits(.isHeader)
-        .padding(.horizontal, 4)
+      SectionHeading(String(localized: "wp.suggested"))
         .padding(.top, DS.Spacing.sm)
       VStack(spacing: 0) {
         ForEach(Array(picks.enumerated()), id: \.element.id) { i, t in
@@ -579,16 +573,6 @@ struct WeekPlanView: View {
 
   static func date(_ d: LocalDate) -> Date {
     d.calendarDate.addingTimeInterval(12 * 3600)
-  }
-
-  static func state(_ s: DayStatus) -> WeekDayState {
-    switch s {
-    case .todo: .todo
-    case .done: .done
-    case .missed: .missed
-    case .rest: .rest
-    case .unplanned: .unplanned
-    }
   }
 
   /// Nhãn trạng thái của ngày đang chọn (`stateLabel`, `:381`) — chữ của màn

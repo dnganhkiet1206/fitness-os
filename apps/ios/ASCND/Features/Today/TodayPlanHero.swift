@@ -35,8 +35,6 @@ struct TodayPlanHero: View {
   /// Đêm qua ngủ ít: buổi quay lại cũng có nút bản nhẹ (2.1).
   var sleptShort = false
   @State private var showsWhy = false
-  /// Dòng đầu thẻ lớn theo Dynamic Type (#795 đợt 2b); cỡ mặc định như cũ.
-  @ScaledMetric(relativeTo: .caption2) private var eyebrowSize: CGFloat = 11
   /// Vùng chạm tối thiểu của Apple (44 điểm). Bộ kiểm accessibility 03/11 báo "Hit area is too
   /// small" cho "Make it a rest day" (36) và "Take a few days off…" (32).
   ///
@@ -49,10 +47,7 @@ struct TodayPlanHero: View {
   var body: some View {
     VStack(alignment: .leading, spacing: DS.Spacing.sm) {
       Text(verbatim: eyebrow)
-        .font(.system(size: eyebrowSize, weight: .semibold))
-        .tracking(1.2)
-        .textCase(.uppercase)
-        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        .eyebrow()
       if let title {
         Text(verbatim: title)
           .font(DS.TextStyle.title)
@@ -399,9 +394,8 @@ struct TodayWeekStrip: View {
   let target: Int?
   /// Dòng "Tuần của Koa · x/y" phía trên (thẻ ở phòng Koa đã có tiêu đề riêng).
   var showsHeader = true
-  /// Cỡ chữ lớn theo Dynamic Type, ở cỡ mặc định đúng như cũ (11 / 10,5 pt). Kiểm accessibility
+  /// Tên thứ lớn theo Dynamic Type, ở cỡ mặc định 10,5 pt. Kiểm accessibility
   /// 03/11 (#795 đợt 2b): "Dynamic Type font sizes are unsupported" cho "KOA'S WEEK" và tên thứ.
-  @ScaledMetric(relativeTo: .caption2) private var headerSize: CGFloat = 11
   @ScaledMetric(relativeTo: .caption2) private var daySize: CGFloat = 10.5
   @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -420,10 +414,7 @@ struct TodayWeekStrip: View {
             count
           }
         }
-        .font(.system(size: headerSize, weight: .semibold))
-        .tracking(0.6)
-        .textCase(.uppercase)
-        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        .eyebrow()
       }
       HStack(spacing: 4) {
         ForEach(days, id: \.self) { d in
@@ -461,18 +452,11 @@ struct TodayWeekStrip: View {
     }
   }
 
-  private func dot(_ d: Day) -> some View { Self.marker(trained: d.trained, planned: d.planned) }
-
-  /// Ký hiệu một ngày — dùng chung cho dải và cho chú thích ở thẻ Tuần của Koa.
-  @ViewBuilder static func marker(trained: Bool, planned: Bool) -> some View {
-    if trained {
-      Circle().fill(DS.Color.readinessGreen.swiftUI).frame(width: 8, height: 8)
-    } else if planned {
-      Circle().stroke(DS.Color.foreground.swiftUI, lineWidth: 1.5).frame(width: 8, height: 8)
-    } else {
-      Circle().stroke(DS.Color.mutedForeground.swiftUI.opacity(0.5), style: StrokeStyle(lineWidth: 1, dash: [2, 2]))
-        .frame(width: 8, height: 8)
-    }
+  /// Cùng bộ dấu với Kế hoạch tuần và dải tuần của Tập luyện (23/12: ở đây từng là chấm đặc và vòng đen riêng).
+  private func dot(_ d: Day) -> some View {
+    PlanDayMark(
+      status: d.trained ? .done : d.planned ? (d.date < today ? .missed : .todo) : d.rest ? .rest : .unplanned,
+      tint: DS.Color.metricRose.swiftUI, muted: DS.Color.mutedForeground.swiftUI, size: 10)
   }
 
   /// VoiceOver: dải này là bảy NGÀY, nên không dùng chữ của riêng hôm nay (22/12: ngày nào cũng đọc "Hôm nay" /

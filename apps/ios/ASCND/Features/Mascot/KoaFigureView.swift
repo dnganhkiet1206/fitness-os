@@ -76,6 +76,9 @@ struct KoaFigureView: View {
   @State private var clock = KoaClock()
   @State private var touch = KoaTouch()
   @State private var pokes = 0
+  /// Vừa chạm / vừa chào: vẽ đủ tốc độ cho tới khi cú nảy lắng.
+  @State private var touched = false
+  @State private var settle = 0
   /// Khung vừa vẽ — chạm thì dò chỗ theo đúng dáng ấy (`KoaRender.anchors`).
   @State private var drawn = KoaDrawn()
   /// Koa còn trong khung cuộn không. Ngoài khung thì dừng vẽ (audit vòng 5, 27/10):
@@ -96,7 +99,9 @@ struct KoaFigureView: View {
       if let date {
         frame(date, paper: isPaper, reacts: reacts, running: running)
       } else {
-        TimelineView(.animation(paused: !running)) { timeline in
+        // đứng thở, chớp mắt: 30 khung là đủ mượt (như trong phòng); vừa chạm thì đủ tốc độ màn.
+        // Dáng tay ở các thẻ là dáng giữ, không phải đang diễn
+        TimelineView(.animation(minimumInterval: touched ? nil : 1.0 / 30, paused: !running)) { timeline in
           frame(timeline.date, paper: isPaper, reacts: reacts, running: running)
         }
       }
@@ -113,10 +118,15 @@ struct KoaFigureView: View {
     // `KoaHapticPlayer` nào ở đây — rung timeline của Koa chỉ có ở
     // `KoaReactionView` / `KoaRestScreen`.
     .dsHaptic(.button, trigger: pokes)
+    .task(id: settle) {  // load-task: chỉ hẹn giờ, không đọc dữ liệu
+      guard touched, (try? await Task.sleep(for: .seconds(2))) != nil else { return }
+      touched = false
+    }
     .task {
       guard greet, !reduceMotion, animated else { return }
       // KOA-T48: rời màn trước 500 ms thì không chọc nữa (`sleep` ném lỗi khi `.task` bị huỷ).
       guard (try? await Task.sleep(for: .milliseconds(500))) != nil else { return }
+      wake()
       _ = touch.poke(at: Date.now.timeIntervalSinceReferenceDate * 1000)
     }
     // có `onTap` thì chỗ gọi tự đặt nhãn / nút trợ năng
@@ -147,6 +157,11 @@ struct KoaFigureView: View {
       .frame(width: size * (bleeds ? Self.bleed : 1), height: size * KoaMath.aspect)
   }
 
+  private func wake() {
+    touched = true
+    settle += 1
+  }
+
   private func zone(at p: CGPoint) -> KoaTap.Zone {
     let x = Double(p.x) / Double(size) * 240, y = Double(p.y) / (Double(size) * KoaMath.aspect) * 300
     return drawn.options.map { KoaTap.zone(x: x, y: y, anchors: KoaRender.anchors($0)) } ?? KoaTap.zone(x: x, y: y)
@@ -158,6 +173,7 @@ struct KoaFigureView: View {
     DragGesture(minimumDistance: 0, coordinateSpace: .local)
       .onChanged { v in
         guard live else { return }
+        if !touched { wake() }
         onTouch?()
         let w = size, h = size * KoaMath.aspect
         if let onTapZone {
@@ -178,6 +194,7 @@ struct KoaFigureView: View {
           onTapZone?(zone(at: v.location))
           if live, touch.poke(at: now) { pokes += 1 }
         }
+        if live { wake() }
         touch.release()
       }
   }

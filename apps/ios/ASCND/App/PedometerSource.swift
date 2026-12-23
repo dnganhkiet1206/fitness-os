@@ -6,7 +6,9 @@ import Foundation
 /// dùng dùng thêm Apple Health). Chỉ dùng khi KHÔNG kết nối Health; quyền "Chuyển
 /// động & thể chất" chỉ hỏi khi người dùng bật ở Cài đặt.
 final class PedometerSource: @unchecked Sendable {
-  private let pedometer = CMPedometer()
+  /// Tạo lúc đọc lần đầu, ở luồng nền: tạo nó phải hỏi dịch vụ hệ thống, trước 23/12 làm lúc mở app chậm thêm khoảng
+  /// 25 ms cho cả người không đếm bước bằng iPhone. `CMPedometer` gọi được từ luồng bất kỳ.
+  nonisolated(unsafe) private static let pedometer = CMPedometer()
 
   var isAvailable: Bool { CMPedometer.isStepCountingAvailable() }
   var authorized: Bool { CMPedometer.authorizationStatus() == .authorized }
@@ -35,7 +37,7 @@ final class PedometerSource: @unchecked Sendable {
   private func steps(from start: Date, to end: Date) async -> Int? {
     guard isAvailable else { return nil }
     return await withCheckedContinuation { cont in
-      pedometer.queryPedometerData(from: start, to: end) { data, error in
+      Self.pedometer.queryPedometerData(from: start, to: end) { data, error in
         cont.resume(returning: error == nil ? data.map { $0.numberOfSteps.intValue } : nil)
       }
     }

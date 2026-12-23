@@ -645,4 +645,56 @@ public enum KoaPaint {
     let s = min(width / KoaMath.width, height / KoaMath.height)
     return [s, 0, 0, s, (width - KoaMath.width * s) / 2, height - KoaMath.height * s]
   }
+
+  /// The box around everything a plan really shows, in `viewBox` coordinates: clips cut it, invisible shapes do not
+  /// count.
+  ///
+  /// Khung ôm phần nhìn thấy của một kế hoạch vẽ, để đặt món đồ vào giữa ô.
+  public static func extent(_ ops: [Op]) -> Rect? {
+    var box: (Double, Double, Double, Double)?
+    func cover(_ segs: [Segment], _ r: Rect, _ m: Mat) -> (Double, Double, Double, Double) {
+      // hình xoay: đi theo từng điểm của nét (góc của khung bao xoay thì rộng hơn hình thật)
+      var points = [Point(r.x, r.y), Point(r.x + r.width, r.y), Point(r.x, r.y + r.height), Point(r.x + r.width, r.y + r.height)]
+      if abs(m[1]) > 0.01 || abs(m[2]) > 0.01 {
+        points = segs.flatMap { seg -> [Point] in
+          switch seg {
+          case .move(let p), .line(let p): [p]
+          case .quad(let c, let p): [c, p]
+          case .cubic(let c, let d, let p): [c, d, p]
+          case .close: []
+          }
+        }
+      }
+      var out = (Double.infinity, Double.infinity, -Double.infinity, -Double.infinity)
+      for p in points {
+        let px = m[0] * p.x + m[2] * p.y + m[4], py = m[1] * p.x + m[3] * p.y + m[5]
+        out = (min(out.0, px), min(out.1, py), max(out.2, px), max(out.3, py))
+      }
+      return out
+    }
+    func walk(_ ops: [Op], _ window: (Double, Double, Double, Double)) {
+      for op in ops {
+        switch op {
+        case .text: continue
+        case .shape(let s):
+          let fill = s.style.fill != .none && s.style.fillOpacity > 0.3, stroke = s.style.stroke != .none && s.style.strokeOpacity > 0.3
+          guard s.opacity > 0.3, fill || stroke else { continue }
+          var b = cover(s.segments, s.bounds, s.matrix)
+          b = (max(b.0, window.0), max(b.1, window.1), min(b.2, window.2), min(b.3, window.3))
+          guard b.2 > b.0 || b.3 > b.1, b.2 >= b.0, b.3 >= b.1 else { continue }
+          box = box.map { (min($0.0, b.0), min($0.1, b.1), max($0.2, b.2), max($0.3, b.3)) } ?? b
+        case .group(let opacity, let clip, let inner):
+          guard opacity > 0.3 else { continue }
+          var w = window
+          for c in clip ?? [] {
+            let b = cover(c.segments, bounds(c.segments), c.matrix)
+            w = (max(w.0, b.0), max(w.1, b.1), min(w.2, b.2), min(w.3, b.3))
+          }
+          walk(inner, w)
+        }
+      }
+    }
+    walk(ops, (0, 0, KoaMath.width, KoaMath.height))
+    return box.map { Rect(x: $0.0, y: $0.1, width: $0.2 - $0.0, height: $0.3 - $0.1) }
+  }
 }

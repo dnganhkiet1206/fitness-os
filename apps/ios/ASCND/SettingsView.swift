@@ -194,7 +194,7 @@ public struct SettingsView: View {
 
   public var body: some View {
     NavigationStack {
-      List {
+      PaperList {
         // Gói trả phí: thẻ thành viên ở đầu Cài đặt (05/12, Kiệt: hàng "Gói" chìm giữa danh
         // sách dễ bị bỏ quên). Chỉ khi đã đăng nhập và dựng được controller.
         if account != nil, let makePurchase, let controller = makePurchase() {
@@ -300,7 +300,7 @@ public struct SettingsView: View {
                     .foregroundStyle(DS.Color.mutedForeground.swiftUI)
                 }
               } icon: {
-                Image(systemName: "sparkles")
+                Image(systemName: "party.popper")
               }
             }
             .dsHaptic(.toggle, trigger: services.preferences.mascotCompanion)
@@ -404,7 +404,7 @@ public struct SettingsView: View {
         // About
         Section {
           HStack {
-            Text(String(localized: "settings.version"))
+            Label(String(localized: "settings.version"), systemImage: "info.circle")
             Spacer()
             Text(appVersion)
               .foregroundStyle(DS.Color.mutedForeground.swiftUI)
@@ -433,8 +433,9 @@ public struct SettingsView: View {
                 action: onSignOut)
             } label: {
               Text(String(localized: "settings.signOut"))
+                .foregroundStyle(DS.Color.destructive.swiftUI)
                 .frame(maxWidth: .infinity)
-                .frame(minHeight: 44)
+                .rowTap()
             }
           } footer: {
             if deleteAccount != nil { deleteFooter }
@@ -624,7 +625,7 @@ private struct HealthSettingsSection: View {
         }
       }
       .disabled(running || connected == nil)
-      .frame(minHeight: 44)
+      .rowTap()
       .accessibilityIdentifier("settings.health")
       .dsHaptic(.toggle, trigger: connected == true && !paused)
       // Không dùng Health: vẫn có bước chân tự động từ iPhone.
@@ -646,7 +647,7 @@ private struct HealthSettingsSection: View {
         // Đã bật thì tắt ở Cài đặt của iPhone (quyền Chuyển động) — không tắt được ở đây.
         .disabled(stepsOn)
         .dsHaptic(.toggle, trigger: stepsOn)
-        .frame(minHeight: 44)
+        .rowTap()
       }
       if let failure {
         Text(HealthSyncCard.message(.failed(failure)))

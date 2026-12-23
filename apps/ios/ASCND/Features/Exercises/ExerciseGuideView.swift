@@ -133,7 +133,7 @@ struct ExerciseGuideView: View {
             Button { trail.removeLast() } label: {
               Label(String(localized: "common.back"), systemImage: "arrow.uturn.backward")
                 .labelStyle(.iconOnly)
-                .frame(minWidth: 44, minHeight: 44)
+                .barIcon()
             }
           }
         }
@@ -142,7 +142,7 @@ struct ExerciseGuideView: View {
             dismiss()
           } label: {
             Image(systemName: "xmark")
-              .frame(minWidth: 44, minHeight: 44)
+              .barIcon()
           }
           .accessibilityLabel(Text("eg.close"))
         }
@@ -541,10 +541,8 @@ struct ExerciseGuideView: View {
     }
   }
 
-  private func sectionTitle(_ key: LocalizedStringKey) -> some View {
-    Text(key)
-      .font(DS.TextStyle.headline)
-      .accessibilityAddTraits(.isHeader)
+  private func sectionTitle(_ key: String.LocalizationValue) -> some View {
+    SectionHeading(String(localized: key))
   }
 
   private func hint(_ key: LocalizedStringKey) -> some View {

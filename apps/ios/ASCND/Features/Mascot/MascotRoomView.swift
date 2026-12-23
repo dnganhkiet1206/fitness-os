@@ -40,8 +40,8 @@ struct MascotRoomView: View {
   @Environment(\.scenePhase) private var roomPhase
   /// Giờ hiện tại, đổi mỗi phút: tới giờ ngủ khi đang mở phòng thì Koa đi ngủ ngay.
   @State private var clock = Date.now
-  /// Lúc Koa bắt đầu chạy tới kéo bảng; `nil` = bảng đang đóng.
-  @State private var pullStart: Date?
+  /// Bảng nhiệm vụ đang mở.
+  @State private var panel = false
   @State private var lens = KoaLens()
   /// Số trên bảng tường (29/10, Kiệt: người dùng chọn) — lưu trên máy.
   @AppStorage("koa.roomBoard") private var boardStat = RoomBoard.Stat.rank.rawValue
@@ -63,16 +63,19 @@ struct MascotRoomView: View {
     /// Cùng đoạn diễn, tính lại từ lúc này (đoạn chờ thẻ đóng mới chạy).
     func restarted() -> RepairRun { RepairRun(item: item, start: .now, shots: shots, cues: cues) }
   }
-  /// Đoạn diễn chờ Koa rời thẻ nhiệm vụ: bấm sửa / dọn lúc Koa còn bám mép thẻ thì thẻ đóng, Koa nhảy về bục rồi mới
-  /// diễn — không có hai Koa cùng lúc (04/12, Kiệt thấy).
+  /// Đoạn diễn chờ bảng nhiệm vụ đóng: cảnh sửa / dọn chiếm cả phòng nên bảng hạ xuống trước rồi mới diễn.
   @State private var queuedRepair: RepairRun?
+  @State private var wardrobe: Wardrobe?
+  /// Phòng thay đồ chờ bảng nhiệm vụ đóng rồi mới mở (chạm "Đang để dành" trong bảng).
+  @State private var queuedWardrobe: Wardrobe?
+  @State private var closet: KoaClosetStore?
   /// Đang tính khung của cảnh sửa / dọn ở nền: phòng vẫn vẽ món còn hỏng, bụi còn nguyên cho tới khi cảnh bắt đầu.
   @State private var preparing: Preparing?
   enum Preparing: Hashable { case repair(KoaBreakage.Item), dust(level: Int) }
-  /// Tăng lên để bảo cảnh kéo thẻ đóng lại (Koa buông tay, nhảy về bục).
-  @State private var pullLeave = 0
-  /// Thẻ mở lúc đang diễn: giữ suốt lần mở này (diễn xong giữa chừng thì Koa không bỗng chạy tới thẻ).
-  @State private var pullBusy = false
+  /// Bao nhiêu chiều cao màn mà bảng nhiệm vụ che khi vừa mở; phòng dời lên để Koa đứng đủ người trên phần còn lại.
+  private static let panelShare = 0.56
+  /// Khoá nội dung bảng đang cao cỡ nào (kéo hết màn thì phòng thôi cho chạm).
+  @State private var panelDetent = PresentationDetent.fraction(MascotRoomView.panelShare)
   #if DEBUG
     /// Thanh DEV: ép một món hỏng (cảnh A) để soát hình, chỉ bản Debug; mở app với `KOA_BROKEN=neon` cũng được.
     @State private var devBroken = ProcessInfo.processInfo.environment["KOA_BROKEN"].flatMap(KoaBreakage.Item.init)
@@ -101,6 +104,9 @@ struct MascotRoomView: View {
       .navigationTitle(Text(verbatim: ""))
       .navigationBarTitleDisplayMode(.inline)
       .toolbar(.hidden, for: .tabBar)
+      .pushes($wardrobe) { wardrobePage($0) }
+      // quay lại từ phòng thay đồ: món để dành có thể vừa đổi
+      .onChange(of: wardrobe == nil, initial: true) { _, back in if back { closet = KoaClosetStore(userId: room.userId) } }
       // Giờ và pin trắng trên phòng tối, đen trên phòng sáng, bất kể máy để chế độ nào (22/12).
       .toolbarColorScheme(room.phase == .ready ? (daytime ? .light : .dark) : nil, for: .navigationBar)
       .toolbar {
@@ -177,7 +183,7 @@ struct MascotRoomView: View {
         .task {
           guard ProcessInfo.processInfo.arguments.contains("-koaAutoPull") else { return }
           try? await Task.sleep(for: .seconds(9))
-          openPanel()
+          panel = true
         }
       #endif
       .onReceive(Timer.publish(every: 30, on: .main, in: .common).autoconnect()) { clock = $0 }
@@ -276,32 +282,29 @@ struct MascotRoomView: View {
           if curtain > 0 { KoaRepairLayer.col(0x111111).opacity(curtain).allowsHitTesting(false) }
         }
         }
-        // phòng sáng tối theo giờ trên máy, thanh và bảng vẫn theo giao diện của app
+        // mở bảng: cả phòng dời lên, Koa vẫn đứng đủ người trên bục ở phần màn còn thấy. Màn rộng thì bảng nằm giữa màn,
+        // không che đáy nên phòng đứng yên.
+        .background(alignment: .bottom) { Color(hex: RoomLook.live(lens.options).floor).frame(height: height * 0.5).offset(y: height * 0.35) }
+        .offset(y: panel && frame.side == 0 ? -height * 0.33 : 0)
+        .animation(DSMotion.animation(DSMotion.modal, reduceMotion: reduceMotion), value: panel)
+        // phòng sáng tối theo giờ trên máy, bảng nhiệm vụ vẫn theo giao diện của app
         .environment(\.colorScheme, daytime ? .light : .dark)
         .ignoresSafeArea()
       }
       .ignoresSafeArea()
       .overlay(alignment: .bottom) {
-        if pullStart == nil { roomBar.transition(.opacity) }
+        // thanh nằm trên tranh nên sáng tối theo phòng, như thanh trên cùng
+        if !panel, repair == nil { roomBar.environment(\.colorScheme, daytime ? .light : .dark).transition(.opacity) }
       }
-      .overlay {
-        if let pullStart {
-          KoaPullScene(
-            start: pullStart, lens: lens, worn: sceneWorn,
-            // đang diễn sửa / dọn: Koa ở trong cảnh diễn, thẻ chỉ trượt lên — không có Koa thứ hai chạy tới
-            build: room.gains.rank, asleep: lens.bedroom, busy: pullBusy, leaveRequest: pullLeave,
-            daytime: daytime, taunt: pullTaunt, gentle: pullGentle, close: closePanel
-          ) {
-            ScrollView { sheet }
-              .refreshable {
-                await room.load()
-                await shop?.load()
-                await loadDust()
-                await loadBreakage()
-              }
-          }
-          .transition(.asymmetric(insertion: panelInsertion, removal: .opacity))
-        }
+      .animation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion), value: panel)
+      .animation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion), value: repair == nil)
+      .sheet(isPresented: $panel, onDismiss: panelClosed) {
+        questSheet
+          .presentationDetents([.fraction(Self.panelShare), .large], selection: $panelDetent)
+          .presentationBackgroundInteraction(.enabled(upThrough: .fraction(Self.panelShare)))
+          .presentationDragIndicator(.visible)
+          .presentationBackground(DS.Color.background.swiftUI)
+          .fullSheet()
       }
     }
   }
@@ -335,111 +338,176 @@ struct MascotRoomView: View {
     return f
   }
 
-  /// Ngủ ít, ngày nghỉ, sắp tới giờ ngủ: Koa không thách "dám không?" (21/12).
-  private var pullGentle: Bool { KoaTalk.quietMoods.contains(moodRead.reason) }
-
-  /// Câu khích của Koa lúc kéo thẻ, theo số việc thật.
-  private var pullTaunt: String {
-    let total = room.activeQuests.count
-    if total > 0, questsDone >= total { return String(localized: "koa.pull.done") }
-    if pullGentle { return String(localized: "koa.pull.gentle") }
-    if questsDone == 0 { return String(localized: "koa.pull.none \(total)") }
-    return String(localized: "koa.pull.some \(total - questsDone)")
-  }
-
-  /// Koa của cảnh diễn phải có ngay khung đầu: mờ dần thì sân khấu trống một nhịp. Ở phòng ngủ không có
-  /// cảnh diễn, thẻ trượt lên từ đáy; bật Giảm chuyển động thì mờ dần.
-  private var panelInsertion: AnyTransition {
-    guard lens.bedroom else { return .identity }
-    return reduceMotion ? .opacity : .move(edge: .bottom)
-  }
-
-  /// Mở / đóng thẻ. Bật Giảm chuyển động thì những gì đổi theo `pullStart` chỉ còn mờ dần: thanh dưới và
-  /// thẻ (`.opacity`), Koa của sân khấu (`.animation(nil, value: away)`); cảnh kéo thẻ đứng yên ở khung cuối.
-  private func openPanel() {
-    pullBusy = repair != nil
-    // reduce-motion: chỉ còn mờ dần (xem trên)
-    withAnimation(.easeOut(duration: 0.15)) { pullStart = .now }
-  }
-
-  private func closePanel() {
-    // reduce-motion: chỉ còn mờ dần (xem trên)
-    withAnimation(.easeOut(duration: 0.25)) { pullStart = nil }
+  private func panelClosed() {
+    panelDetent = .fraction(Self.panelShare)
+    if let queued = queuedWardrobe {
+      queuedWardrobe = nil
+      wardrobe = queued
+    }
     if let queued = queuedRepair {
       queuedRepair = nil
       repair = queued.restarted()
     }
   }
 
-  /// Nút mở bảng: nhiệm vụ còn lại nằm ngay trên nút, khỏi phải mở mới biết.
+  /// Thanh dưới phòng: lời Koa nhờ (nếu có), nhiệm vụ, bốn lối tắt.
   private var roomBar: some View {
     VStack(spacing: DS.Spacing.sm) {
       if let notice {
         Text(notice)
           .font(DS.TextStyle.footnote.weight(.semibold))
           .padding(.horizontal, DS.Spacing.md)
-          .padding(.vertical, DS.Spacing.sm)
-          .todayGlass(cornerRadius: 18, solid: false)
+          .padding(.vertical, 12)
+          .modifier(KoaRoomGlass(radius: 22))
           .transition(.opacity)
-      }
-      Button {
-        openPanel()
-      } label: {
-        HStack(spacing: DS.Spacing.sm) {
-          EnergyRing(segments: questSegments, lineWidth: 4, gap: 8)
-            .frame(width: 30, height: 30)
-          Text(String(localized: "mr.panel.open \(questsDone) \(room.activeQuests.count)"))
-            .font(DS.TextStyle.headline)
-            .foregroundStyle(DS.Color.foreground.swiftUI)
-          Spacer(minLength: 0)
-          Image(systemName: "chevron.up")
-            .font(.system(size: 14, weight: .semibold))
-            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+      } else if let x = brokenNow {
+        KoaRoomAlert(
+          symbol: "wrench.and.screwdriver.fill",
+          text: Bundle.main.localizedString(forKey: "mr.broken.\(x.item.rawValue)", value: nil, table: nil)) { panel = true }
+      } else if let d = dust, d.level > 0 {
+        KoaRoomAlert(symbol: "sparkles", text: String(localized: "mr.dust.title \(d.idle)")) { panel = true }
+      } else if let goal = savingGoal, goal.reached {
+        KoaRoomAlert(symbol: "star.fill", text: String(localized: "wd.goal.ready.item \(goal.item.name(lang))")) {
+          wardrobe = Wardrobe(item: goal.item.key)
         }
-        .padding(.horizontal, DS.Spacing.md)
-        .frame(minHeight: 56)
-        .contentShape(Rectangle())
       }
-      .buttonStyle(TodayPressStyle())
-      .todayGlass(cornerRadius: 28, solid: false)
-      .accessibilityIdentifier("koa.room.panel")
+      KoaRoomDock(segments: questSegments, done: questsDone, total: room.activeQuests.count, next: nextQuest) {
+        panel = true
+      } shortcuts: {
+        shortcuts
+      }
     }
     .frame(maxWidth: 480)
-    .padding(.horizontal, DS.Spacing.md)
+    .padding(.horizontal, 12)
     .padding(.bottom, DS.Spacing.sm)
   }
 
-  /// Nội dung dưới phòng: thẻ bo góc phủ lên mép sàn, thay cho viền mờ.
-  private var sheet: some View {
-        VStack(alignment: .leading, spacing: DS.Spacing.md) {
-          #if DEBUG
-            // Chỉ khi chạy test giả lập hay mở với `ASCND_DEV_BAR=1` (21/12): bản Debug cũng là bản
-            // Kiệt dùng hằng ngày trên iPhone, chip "dust 0 / hỏng neon" không thuộc sản phẩm.
-            if UITestMode.isOn || ProcessInfo.processInfo.environment["ASCND_DEV_BAR"] == "1" { devBar }
-          #endif
-          // Kiểu Apple Health (Kiệt duyệt 24/10): thẻ tóm tắt, chi tiết ở màn con.
-          brokenCard
-          dustCard
-          // Năng lượng + nhiệm vụ gộp một thẻ, chuỗi bỏ khỏi phòng (29/10, Kiệt).
-          sectionTitle(String(localized: "mr.sec.today"))
-          todaySummary
-          sectionTitle(String(localized: "mr.sec.progress"))
-          rankSummary
-          weekSummary
-          sectionTitle(String(localized: "mr.sec.more"))
-          moreList
-        }
-        .padding(DS.Spacing.md)
-        .padding(.top, DS.Spacing.sm)
-        .frame(maxWidth: .infinity, alignment: .leading)
+  /// Việc đầu tiên chưa xong hôm nay.
+  private var nextQuest: (title: String, coins: Int)? {
+    room.activeQuests.first { !room.questDone($0.key) }.map { ($0.name(lang, stepsGoal: room.stepsGoal), $0.coins) }
   }
 
-  private func sectionTitle(_ t: String) -> some View {
-    Text(verbatim: t)
-      .font(.system(size: 22, weight: .bold))
-      .foregroundStyle(DS.Color.foreground.swiftUI)
-      .accessibilityAddTraits(.isHeader)
-      .padding(.top, DS.Spacing.sm)
+  /// Phòng thay đồ, có thể mở thẳng một món.
+  struct Wardrobe { var item: String? }
+
+  @ViewBuilder private func wardrobePage(_ w: Wardrobe) -> some View {
+    if let shop {
+      ShopView(
+        book: shop, lang: lang, daytime: daytime, start: w.item, onWalletChange: { Task { await room.load() } },
+        onBought: { items in
+          // Có đồ mặc thì khoe đồ mặc; chỉ mua đồ phòng thì nói về phòng.
+          news = items.contains { $0.kind == .outfit }
+            ? String(localized: "koa.new.outfit") : String(localized: "koa.new.room")
+        })
+    }
+  }
+
+  /// Món đang để dành xu; chỉ tính khi tủ đồ đã đọc xong (chưa đọc thì chưa biết món ấy có rồi hay chưa).
+  private var savingGoal: KoaCloset.Goal? {
+    guard let shop, case .ready = shop.phase else { return nil }
+    return closet?.closet.progress(balance: room.balance, owned: shop.owned)
+  }
+
+  @ViewBuilder private var shortcuts: some View {
+    if shop != nil {
+      Button { wardrobe = Wardrobe() } label: {
+        KoaRoomShortcut(symbol: "tshirt.fill", title: String(localized: "mr.dock.wardrobe"))
+      }
+      .buttonStyle(TodayPressStyle())
+      .accessibilityIdentifier("room.link.shop")
+    }
+    if let awards {
+      NavigationLink {
+        AwardsView(book: awards, lang: lang)
+      } label: {
+        KoaRoomShortcut(symbol: "medal.fill", title: String(localized: "mr.awards"))
+      }
+      .buttonStyle(TodayPressStyle())
+      .accessibilityIdentifier("room.link.awards")
+    }
+    NavigationLink {
+      RoomDetailPage(title: String(localized: "mr.sec.rank")) {
+        rankCard
+        if !gainsPending { KoaLineup(ranks: MascotRules.ranks, current: room.gains.rank, lang: lang) }
+      }
+    } label: {
+      KoaRoomShortcut(symbol: "shield.lefthalf.filled", title: String(localized: "mr.sec.rank"))
+    }
+    .buttonStyle(TodayPressStyle())
+    .accessibilityIdentifier("room.link.rank")
+    if let state = koaWeekState {
+      NavigationLink {
+        RoomDetailPage(title: String(localized: "dp.week")) {
+          VStack(spacing: DS.Spacing.md) {
+            KoaSpotScene(spot: .week(state))
+              .clipShape(RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous))
+            weeklyCard
+          }
+        }
+      } label: {
+        KoaRoomShortcut(symbol: "calendar", title: String(localized: "mr.dock.week \(min(state.done, state.target)) \(state.target)"))
+      }
+      .buttonStyle(TodayPressStyle())
+      .accessibilityIdentifier("room.link.week")
+    }
+  }
+
+  /// Bảng nhiệm vụ: Koa nhờ gì, hôm nay còn gì, chạm một việc là mở đúng chỗ làm việc ấy.
+  private var questSheet: some View {
+    ScrollView {
+      VStack(alignment: .leading, spacing: DS.Spacing.lg) {
+        questHeader
+        #if DEBUG
+          // Chỉ khi chạy test giả lập hay mở với `ASCND_DEV_BAR=1` (21/12): bản Debug cũng là bản
+          // Kiệt dùng hằng ngày trên iPhone, chip "dust 0 / hỏng neon" không thuộc sản phẩm.
+          if ProcessInfo.processInfo.arguments.contains("-koaDevBar") || ProcessInfo.processInfo.environment["ASCND_DEV_BAR"] == "1" { devBar }
+        #endif
+        brokenCard
+        dustCard
+        if let goal = savingGoal {
+          KoaGoalCard(goal: goal, lang: lang) {
+            queuedWardrobe = Wardrobe(item: goal.item.key)
+            panel = false
+          }
+        }
+        questsCard
+      }
+      .padding(.horizontal, DS.Spacing.md)
+      .padding(.top, DS.Spacing.lg)
+      .padding(.bottom, DS.Spacing.lg)
+    }
+    .refreshable {
+      await room.load()
+      await shop?.load()
+      await loadDust()
+      await loadBreakage()
+    }
+    .sheet(item: $fixing) { DeepLinkScreen(screen: $0.screen) }
+  }
+
+  private var questHeader: some View {
+    HStack(spacing: DS.Spacing.md) {
+      VStack(alignment: .leading, spacing: 4) {
+        Text("mr.quests")
+          .font(DS.TextStyle.title2)
+          .foregroundStyle(DS.Color.foreground.swiftUI)
+          .accessibilityAddTraits(.isHeader)
+        Text(Self.headline(room.energyHeadline))
+          .font(DS.TextStyle.footnote)
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+          .fixedSize(horizontal: false, vertical: true)
+      }
+      Spacer(minLength: 0)
+      EnergyRing(segments: questSegments, lineWidth: 7, gap: 10)
+        .frame(width: 64, height: 64)
+        .overlay {
+          Text(verbatim: "\(questsDone)/\(room.activeQuests.count)")
+            .font(.system(size: 17, weight: .heavy).monospacedDigit())
+            .foregroundStyle(DS.Color.foreground.swiftUI)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(String(localized: "mr.energy.a11y \(questsDone) \(room.activeQuests.count)")))
+    }
   }
 
   @ViewBuilder private var coinPill: some View {
@@ -550,7 +618,7 @@ struct MascotRoomView: View {
             part: KoaTalk.part(hour: hour, minute: minute, sleep: KoaMood.SleepWindow(profile: profile?.profile)),
             questDay: room.questDay, known: talkKnown)
         }, lens: lens,
-        offStage: (pullStart != nil && !lens.bedroom) || repair != nil, frozen: repair != nil, boardRepair: repair?.item == .board, shelf: shelfItems, broken: repair == nil ? brokenItem : nil,
+        offStage: repair != nil, frozen: repair != nil, boardRepair: repair?.item == .board, shelf: shelfItems, broken: repair == nil ? brokenItem : nil,
         sceneSway: repair.flatMap { run in
           run.item == nil ? { KoaRepairLayer.shot(run.shots, at: $0, start: run.start)?.dust.leafTime ?? 0 } : nil
         },
@@ -681,11 +749,12 @@ struct MascotRoomView: View {
     }
   }
 
-  /// Diễn ngay; Koa đang ở cảnh kéo thẻ thì đóng thẻ trước, diễn khi Koa đã về bục (`closePanel`).
+  /// Diễn ngay; bảng nhiệm vụ đang mở thì đóng bảng trước, bảng xuống hết mới diễn (`panelClosed`).
   private func play(_ run: RepairRun) {
-    if pullStart != nil {
+    if panel {
       queuedRepair = run
-      pullLeave += 1
+      fixing = nil
+      panel = false
     } else {
       repair = run
     }
@@ -767,7 +836,6 @@ struct MascotRoomView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
       }
       .accessibilityIdentifier("koa.room.broken")
-      .sheet(item: $fixing) { DeepLinkScreen(screen: $0.screen) }
     }
   }
 
@@ -882,179 +950,14 @@ struct MascotRoomView: View {
     return KoaMood.resolve(day, phase: phase, plan: plan)
   }
 
-  // MARK: - Thẻ tóm tắt (kiểu Apple Health, 24/10)
-
-  /// Hôm nay: vòng mỗi đoạn một nhiệm vụ đang tính + số xu còn nhận được; chi tiết là
-  /// vòng năng lượng lớn và danh sách nhiệm vụ trong một màn.
-  private var todaySummary: some View {
-    let quests = room.activeQuests
-    let done = quests.filter { room.questDone($0.key) }.count
-    let left = quests.filter { !room.isClaimed(MascotRules.questRefKey(room.today, $0.key)) }.reduce(0) { $0 + $1.coins }
-    return NavigationLink {
-      RoomDetailPage(title: String(localized: "mr.quests")) {
-        VStack(spacing: DS.Spacing.md) {
-          energyCard
-          questsCard
-        }
-      }
-    } label: {
-      RoomSummaryCard(
-        symbol: "checklist", tint: DS.Color.readinessGreen.swiftUI, title: String(localized: "mr.card.quests"),
-        corner: String(localized: "mr.now"), value: "\(done)", unit: String(localized: "mr.quests.of \(quests.count)"),
-        detail: left > 0 ? String(localized: "mr.quests.coinsLeft \(left)") : String(localized: "mr.claimed")
-      ) {
-        EnergyRing(segments: questSegments, lineWidth: 7, gap: 8)
-          .frame(width: 50, height: 50)
-      }
-    }
-    .buttonStyle(TodayPressStyle())
-  }
-
   /// Mỗi nhiệm vụ đang tính là một đoạn vòng, tô màu khi đã làm.
   private var questSegments: [(on: Bool, color: Color)] {
     room.activeQuests.map { (on: room.questDone($0.key), color: Self.signalColor($0.key)) }
   }
 
-  private var rankSummary: some View {
-    let rank = gainsRank
-    let tint = Color.rank(rank)
-    let pct = KoaGains.tier(room.gains.points).progress
-    return NavigationLink {
-      RoomDetailPage(title: String(localized: "mr.sec.rank")) {
-        rankCard
-        if !gainsPending { KoaLineup(ranks: MascotRules.ranks, current: room.gains.rank, lang: lang) }
-      }
-    } label: {
-      VStack(alignment: .leading, spacing: 0) {
-        RoomSummaryCard(
-          symbol: "dumbbell.fill", tint: tint, title: String(localized: "mr.card.rank \(rank.name(lang))"),
-          corner: String(localized: "mr.details"), value: room.gains.points.formatted(.number.locale(.app)),
-          unit: "Gains", detail: String(journeySubtitle.characters)
-        ) {
-          GeometryReader { g in
-            ZStack(alignment: .leading) {
-              Capsule().fill(DS.Color.foreground.swiftUI.opacity(0.12))
-              Capsule().fill(tint).frame(width: g.size.width * min(1, max(0, pct)))
-            }
-          }
-          .frame(width: 96, height: 8)
-          .padding(.bottom, 6)
-          .accessibilityHidden(true)
-        }
-        .redacted(reason: gainsPending ? .placeholder : [])
-      }
-    }
-    .buttonStyle(TodayPressStyle())
-  }
-
-  @ViewBuilder private var weekSummary: some View {
-    if let state = koaWeekState {
-      NavigationLink {
-        RoomDetailPage(title: String(localized: "dp.week")) {
-          VStack(spacing: DS.Spacing.md) {
-            KoaSpotScene(spot: .week(state))
-              .clipShape(RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous))
-            weeklyCard
-          }
-        }
-      } label: {
-        RoomSummaryCard(
-          symbol: "calendar", tint: DS.Color.readinessGreen.swiftUI, title: String(localized: "dp.week"),
-          value: "\(min(state.done, state.target))", unit: state.target == 1 ? String(localized: "mr.week.of.one") : String(localized: "mr.week.of \(state.target)"),
-          detail: Self.weekDetail(complete: state.complete, claim: services.koaWeek(userId: room.userId)?.claim ?? .notYet)
-        ) {
-          RoomWeekBars(days: state.days, today: TodayPlanHero.today(), tint: DS.Color.readinessGreen.swiftUI)
-        }
-      }
-      .buttonStyle(TodayPressStyle())
-    }
-  }
-
-  /// Dòng dưới số tuần. KOA-T54 (3): theo TRẠNG THÁI NHẬN như thẻ tuần (`KoaWeekCard`), không theo "đủ tuần" —
-  /// đủ tuần mà nhận hỏng (mất mạng) trước đây vẫn ghi "đã nhận".
-  static func weekDetail(complete: Bool, claim: KoaWeekBook.Claim) -> String {
-    switch claim {
-    case .claimed, .justClaimed: String(localized: "kw.claimed")
-    case .failed where complete: String(localized: "kw.retry")
-    default: String(localized: "kw.reward \(KoaGains.fullWeek) \(KoaWeek.rewardCoins)")
-    }
-  }
-
-  /// Khám phá thêm: danh sách kiểu Health (một nhóm, hàng có mũi tên).
-  private var moreList: some View {
-    let awardValue = room.awardCount.flatMap { $0 > 0 ? String($0) : nil }
-    return VStack(spacing: 0) {
-      if let shop {
-        NavigationLink {
-          ShopView(
-            book: shop, lang: lang, onWalletChange: { Task { await room.load() } },
-            onBought: { items in
-              // Có đồ mặc thì khoe đồ mặc; chỉ mua đồ phòng thì nói về phòng.
-              news = items.contains { $0.kind == .outfit }
-                ? String(localized: "koa.new.outfit") : String(localized: "koa.new.room")
-            })
-        } label: {
-          RoomLinkRow(symbol: "tshirt.fill", tint: DS.Color.metricPurple.swiftUI, label: String(localized: "shop.title"))
-        }
-        .buttonStyle(TodayPressStyle())
-        .accessibilityIdentifier("room.link.shop")
-      }
-      if shop != nil, awards != nil { Divider().padding(.leading, 64) }
-      if let awards {
-        NavigationLink {
-          AwardsView(book: awards, lang: lang)
-        } label: {
-          RoomLinkRow(
-            symbol: "medal.fill", tint: DS.Color.readinessYellowGraphic.swiftUI, label: String(localized: "mr.awards"),
-            value: awardValue)
-        }
-        .buttonStyle(TodayPressStyle())
-      }
-    }
-    .dsCard(radius: 22)
-  }
-
   // MARK: - Năng lượng
 
-  /// `energyCard` của RN: vòng 104 (nét 10) mỗi đoạn một nhiệm vụ, giữa là "3/5" +
-  /// "HÔM NAY". Hàng ô tín hiệu bên dưới bỏ 29/10 — trùng danh sách nhiệm vụ ngay sau.
   private var questsDone: Int { room.activeQuests.filter { room.questDone($0.key) }.count }
-
-  private var energyCard: some View {
-    DSCard {
-      VStack(alignment: .leading, spacing: DS.Spacing.md) {
-        HStack(spacing: DS.Spacing.md) {
-          EnergyRing(segments: questSegments)
-            .frame(width: 104, height: 104)
-            .overlay {
-              VStack(spacing: 3) {
-                (Text(verbatim: "\(questsDone)")
-                  .font(.system(size: 26, weight: .heavy).monospacedDigit())
-                  .foregroundStyle(DS.Color.foreground.swiftUI)
-                  + Text(verbatim: "/\(room.activeQuests.count)")
-                  .font(DS.TextStyle.footnote.weight(.bold))
-                  .foregroundStyle(DS.Color.mutedForeground.swiftUI))
-                Text(String(localized: "mr.today"))
-                  .font(.system(size: 11, weight: .bold))
-                  .tracking(1.5)
-                  .textCase(.uppercase)
-                  .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-              }
-            }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(
-              Text(String(localized: "mr.energy.a11y \(questsDone) \(room.activeQuests.count)")))
-          VStack(alignment: .leading, spacing: 4) {
-            Text(String(localized: "mr.energy")).font(DS.TextStyle.headline)
-            Text(Self.headline(room.energyHeadline))
-              .font(DS.TextStyle.footnote)
-              .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-          }
-        }
-      }
-      .frame(maxWidth: .infinity, alignment: .leading)
-    }
-  }
 
   // MARK: - Cấp, hạng
 
@@ -1106,13 +1009,7 @@ struct MascotRoomView: View {
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
           Spacer(minLength: 0)
         }
-        GeometryReader { g in
-          ZStack(alignment: .leading) {
-            Capsule().fill(DS.Color.secondary.swiftUI)
-            Capsule().fill(rankColor).frame(width: g.size.width * min(1, max(0, pct)))
-          }
-        }
-        .frame(height: 6)
+        ThinBar(fraction: pct, tint: rankColor)
         .accessibilityElement()
         .accessibilityLabel(Text(verbatim: rank.name(lang)))
         .accessibilityValue(Text(verbatim: "\(Int((pct * 100).rounded()))%"))
@@ -1150,7 +1047,7 @@ struct MascotRoomView: View {
   /// (xu + Gains), Khám phá app (một lần, chỉ xu). Việc xong mờ đi và xuống cuối nhóm;
   /// việc khám phá xong thì biến mất. Không có nút: mọi nhiệm vụ tự nhận ở nơi khác.
   private var questsCard: some View {
-    VStack(spacing: DS.Spacing.md) {
+    VStack(spacing: DS.Spacing.lg) {
       questGroup(String(localized: "mr.q.today"), tag: String(localized: "mr.q.coinsOnly"), rows: todayRows)
       questGroup(String(localized: "mr.q.training"), tag: String(localized: "mr.q.coinsGains"), rows: trainingRows)
       let explore = exploreRows
@@ -1169,13 +1066,42 @@ struct MascotRoomView: View {
     var gains: Int?
     let done: Bool
     let claimed: Bool
+    var symbol = "sparkles"
+    var tint = DS.Color.primary.swiftUI
+    /// Màn làm việc này, mở ngay từ hàng.
+    var screen: DeepLink.Screen?
+  }
+
+  /// Biểu tượng và chỗ làm của một nhiệm vụ trong ngày.
+  static func questLook(_ q: MascotRules.Quest) -> (symbol: String, screen: DeepLink.Screen?) {
+    switch q {
+    case .meal: ("fork.knife", .logMeal(date: nil, meal: nil))
+    case .workout: ("dumbbell.fill", .logWorkout)
+    case .water: ("drop.fill", .water)
+    case .sleep: ("moon.fill", .logSleep)
+    case .steps: ("figure.walk", nil)
+    case .recovery: ("heart.fill", nil)
+    }
+  }
+
+  static func exploreLook(_ q: ExploreQuest) -> (symbol: String, screen: DeepLink.Screen?) {
+    switch q {
+    case .photo: ("person.crop.rectangle", nil)
+    case .voice: ("waveform", .logMeal(date: nil, meal: nil))
+    case .mealcam: ("camera.fill", .photoMeal)
+    case .barcode: ("barcode.viewfinder", .logMeal(date: nil, meal: nil))
+    case .reminder: ("bell.fill", .reminders)
+    case .review: ("doc.text.magnifyingglass", nil)
+    case .askkoa: ("bubble.left.fill", nil)
+    }
   }
 
   private var todayRows: [QuestRow] {
     room.activeQuests.filter { $0.key != .workout }.map { q in
       QuestRow(
         id: q.key.rawValue, title: q.name(lang, stepsGoal: room.stepsGoal), coins: q.coins, done: room.questDone(q.key),
-        claimed: room.isClaimed(MascotRules.questRefKey(room.today, q.key)))
+        claimed: room.isClaimed(MascotRules.questRefKey(room.today, q.key)), symbol: Self.questLook(q.key).symbol,
+        tint: Self.signalColor(q.key), screen: Self.questLook(q.key).screen)
     }
   }
 
@@ -1185,13 +1111,15 @@ struct MascotRoomView: View {
       rows.append(
         QuestRow(
           id: "workout", title: w.name(lang, stepsGoal: room.stepsGoal), coins: w.coins, gains: KoaGains.plannedSession,
-          done: room.questDone(.workout), claimed: room.isClaimed(MascotRules.questRefKey(room.today, .workout))))
+          done: room.questDone(.workout), claimed: room.isClaimed(MascotRules.questRefKey(room.today, .workout)),
+          symbol: "dumbbell.fill", tint: Self.signalColor(.workout), screen: .logWorkout))
     }
     let overload = room.isClaimed(OverloadQuest.refKey(room.today))
     rows.append(
       QuestRow(
         id: "overload", title: String(localized: "mr.q.overload"), hint: String(localized: "mr.q.overload.hint"),
-        coins: OverloadQuest.coins, gains: OverloadQuest.gains, done: overload, claimed: overload))
+        coins: OverloadQuest.coins, gains: OverloadQuest.gains, done: overload, claimed: overload,
+        symbol: "chart.line.uptrend.xyaxis", tint: Self.signalColor(.workout)))
     if let state = koaWeekState {
       let claim = services.koaWeek(userId: room.userId)?.claim ?? .notYet
       let claimed = if case .notYet = claim { false } else if case .failed = claim { false } else { true }
@@ -1199,7 +1127,8 @@ struct MascotRoomView: View {
         QuestRow(
           id: "week", title: String(localized: "mr.q.week"),
           hint: String(localized: "mr.q.week.progress \(min(state.done, state.target)) \(state.target)"),
-          coins: KoaWeek.rewardCoins, gains: KoaGains.fullWeek, done: state.complete, claimed: claimed))
+          coins: KoaWeek.rewardCoins, gains: KoaGains.fullWeek, done: state.complete, claimed: claimed,
+          symbol: "calendar", tint: DS.Color.readinessGreen.swiftUI))
     }
     return rows
   }
@@ -1209,34 +1138,28 @@ struct MascotRoomView: View {
     ExploreQuest.allCases.filter { !room.isClaimed($0.refKey) }.map { q in
       QuestRow(
         id: q.rawValue, title: Self.exploreTitle(q), hint: Self.exploreHint(q), coins: q.coins, done: false,
-        claimed: false)
+        claimed: false, symbol: Self.exploreLook(q).symbol, tint: DS.Color.metricPurple.swiftUI, screen: Self.exploreLook(q).screen)
     }
   }
 
   private func questGroup(_ title: String, tag: String, rows: [QuestRow]) -> some View {
-    DSCard {
-      VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-        HStack(alignment: .firstTextBaseline) {
-          Text(verbatim: title).font(DS.TextStyle.headline)
-            .accessibilityAddTraits(.isHeader)
-          Spacer(minLength: DS.Spacing.sm)
-          Text(verbatim: tag)
-            .font(DS.TextStyle.caption.weight(.semibold))
-            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-        }
-        // xong / đã nhận xuống cuối, giữ thứ tự gốc trong mỗi phần
-        ForEach(rows.enumerated().sorted { ($0.element.claimed ? 1 : 0, $0.offset) < ($1.element.claimed ? 1 : 0, $1.offset) }
-          .map(\.element))
-        { r in
-          rewardRow(title: r.title, hint: r.hint, coins: r.coins, gains: r.gains, claimed: r.claimed) {
-            Image(systemName: r.done ? "circle.inset.filled" : "circle")
-              .font(.system(size: 20))
-              .foregroundStyle(
-                r.done ? DS.Color.readinessGreen.swiftUI : DS.Color.mutedForeground.swiftUI.opacity(0.5))
-              .accessibilityLabel(Text(Self.questState(done: r.done)))
-          }
+    // xong / đã nhận xuống cuối, giữ thứ tự gốc trong mỗi phần
+    let sorted = rows.enumerated().sorted { ($0.element.claimed ? 1 : 0, $0.offset) < ($1.element.claimed ? 1 : 0, $1.offset) }.map(\.element)
+    return VStack(alignment: .leading, spacing: DS.Spacing.sm) {
+      HStack(alignment: .firstTextBaseline) {
+        Text(verbatim: title).font(DS.TextStyle.headline).foregroundStyle(DS.Color.foreground.swiftUI)
+          .accessibilityAddTraits(.isHeader)
+        Spacer(minLength: DS.Spacing.sm)
+        Text(verbatim: tag).font(DS.TextStyle.footnote).foregroundStyle(DS.Color.mutedForeground.swiftUI)
+      }
+      .padding(.horizontal, 4)
+      VStack(spacing: 0) {
+        ForEach(sorted) { r in
+          KoaQuestRow(row: r, act: r.screen.map { screen in { fixing = FixSheet(screen: screen) } })
+          if r.id != sorted.last?.id { Divider().padding(.leading, 66) }
         }
       }
+      .dsCard(radius: 22)
     }
   }
 
@@ -1262,51 +1185,6 @@ struct MascotRoomView: View {
     case .review: String(localized: "mr.x.review.hint")
     case .askkoa: String(localized: "mr.x.askkoa.hint")
     }
-  }
-
-  /// Một hàng thưởng (`questRow` của RN): tên (đã nhận thì mờ đi), gợi ý, dưới là
-  /// đồng xu + "+N" vàng (+ Gains xanh cho việc tập); bên phải "✓ Đã nhận" xanh hoặc việc. GĐ2: bỏ "+N XP" —
-  /// Gains là thang tiến bộ duy nhất ra giao diện; XP vẫn cộng ở server.
-  private func rewardRow<Action: View>(
-    title: String, hint: String? = nil, coins: Int, gains: Int? = nil, claimed: Bool, @ViewBuilder action: () -> Action
-  ) -> some View {
-    HStack(spacing: DS.Spacing.md) {
-      VStack(alignment: .leading, spacing: 3) {
-        Text(verbatim: title)
-          .font(DS.TextStyle.body)
-          .foregroundStyle(claimed ? DS.Color.mutedForeground.swiftUI : DS.Color.foreground.swiftUI)
-        if let hint {
-          Text(verbatim: hint)
-            .font(DS.TextStyle.caption)
-            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-        }
-        HStack(spacing: 4) {
-          Image(systemName: "circle.circle.fill").font(.system(size: 11))
-            .foregroundStyle(DS.Color.readinessYellowGraphic.swiftUI)
-            .accessibilityHidden(true)
-          Text(verbatim: "+\(coins)")
-            .foregroundStyle(DS.Color.readinessYellow.swiftUI)
-          if let gains {
-            Text(String(localized: "mr.q.gains \(gains)"))
-              .foregroundStyle(DS.Color.readinessGreen.swiftUI)
-          }
-        }
-        .font(DS.TextStyle.caption.weight(.bold).monospacedDigit())
-      }
-      Spacer(minLength: 0)
-      if claimed {
-        HStack(spacing: 4) {
-          Image(systemName: "checkmark").font(.system(size: 12, weight: .heavy))
-          Text(String(localized: "mr.claimed"))
-        }
-        .font(DS.TextStyle.footnote.weight(.semibold))
-        .foregroundStyle(DS.Color.readinessGreen.swiftUI)
-      } else {
-        action()
-      }
-    }
-    .frame(minHeight: 44)
-    .accessibilityElement(children: .combine)
   }
 
   // MARK: - Thử thách tuần (biên nhận)
@@ -1352,11 +1230,6 @@ struct MascotRoomView: View {
     case .mid: String(localized: "mr.energy.mid")
     case .full: String(localized: "mr.energy.full")
     }
-  }
-
-  /// Xong mà chưa nhận ("…") hay chưa xong ("—").
-  static func questState(done: Bool) -> String {
-    done ? String(localized: "mr.quest.collecting") : String(localized: "mr.quest.notDone")
   }
 
   /// Cùng token với RN (`SIGNAL_META`).
@@ -1410,6 +1283,7 @@ struct EnergyRing: View {
   /// Nét và khe (độ) — phòng linh vật 10 / 6; vòng nhỏ trên Today 8 / 8 (RN `size 64, stroke 8`).
   var lineWidth: CGFloat = 10
   var gap = 6.0
+  var track = ThinBar.track
 
   var body: some View {
     Canvas { ctx, size in
@@ -1423,7 +1297,7 @@ struct EnergyRing: View {
           center: CGPoint(x: rect.midX, y: rect.midY), radius: rect.width / 2, startAngle: .degrees(start),
           endAngle: .degrees(end), clockwise: false)
         ctx.stroke(
-          path, with: .color(s.on ? s.color : DS.Color.ringTrack.swiftUI.opacity(0.4)),
+          path, with: .color(s.on ? s.color : track),
           style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
       }
     }
@@ -1534,11 +1408,16 @@ struct MascotStage: View {
 
   private var studio: StudioScene.Options {
     var o = StudioScene.Options()
+    o.look = true
     o.skin = StudioScene.skinKey(equipped: Set(equipped))
     o.energy = energy
     o.board = board ?? RoomBoard.rank(build, of: MascotRules.ranks.count, lang: lang)
     o.decor = MascotShop.decorChoice(equipped: Set(equipped))
     #if DEBUG
+      // `-koaSkin sunset`: thử chủ đề phòng mà không cần mua.
+      if let i = ProcessInfo.processInfo.arguments.firstIndex(of: "-koaSkin"), i + 1 < ProcessInfo.processInfo.arguments.count {
+        o.skin = ProcessInfo.processInfo.arguments[i + 1]
+      }
       // `-koaDecor window=mountain`: thử cửa sổ / đồ đã mua mà không cần mua trong tiệm.
       let args = ProcessInfo.processInfo.arguments
       if let i = args.firstIndex(of: "-koaDecor"), i + 1 < args.count {

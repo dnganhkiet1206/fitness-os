@@ -51,29 +51,34 @@ struct LogBiometricsView: View {
         VStack(alignment: .leading, spacing: DS.Spacing.md) {
           note("bioLog.baselineNote")
           if logger?.healthRow != nil { note("sleepLog.healthNote") }
-          field(.hr, "bioLog.hr", placeholder: "60", unit: String(localized: "unit.bpm"))
-          field(.hrv, "bioLog.hrv", placeholder: "62", unit: "ms")
-          AdaptiveRow(alignment: .top, spacing: DS.Spacing.sm, stackedSpacing: DS.Spacing.md) {
+          FormGroup {
+            field(.hr, "bioLog.hr", placeholder: "60", unit: String(localized: "unit.bpm"))
+            FormDivider()
+            field(.hrv, "bioLog.hrv", placeholder: "62", unit: "ms")
+            FormDivider()
             field(.spo2, "bioLog.spo2", placeholder: "97", unit: "%")
+            FormDivider()
             field(.vo2, "bioLog.vo2", placeholder: "44", unit: "mL/kg/min")
+            FormDivider()
+            field(.resp, "bioLog.resp", placeholder: "14", unit: "rpm")
           }
-          field(.resp, "bioLog.resp", placeholder: "14", unit: "rpm")
-          sorenessScale
-          Toggle(String(localized: "bioLog.ill"), isOn: $ill)
-            .tint(DS.Color.readinessGreen.swiftUI)
-            .frame(minHeight: 44)
-          if let message {
-            Text(verbatim: message)
-              .font(DS.TextStyle.footnote)
-              .foregroundStyle(DS.Color.destructive.swiftUI)
+          FormGroup {
+            sorenessScale.padding(DS.Spacing.md)
+            FormDivider()
+            Toggle(isOn: $ill) { FormLabel(text: String(localized: "bioLog.ill")) }
+              .tint(DS.Color.readinessGreen.swiftUI)
+              .padding(.horizontal, DS.Spacing.md)
+              .frame(minHeight: 52)
           }
-          DSButton(String(localized: "common.save")) { requestSave() }
-            .disabled(!canSave)
         }
-        .padding(DS.Spacing.lg)
+        .padding(DS.Spacing.md)
       }
       .scrollDismissesKeyboard(.interactively)
       .ascndPage()
+      .formBar(error: message) {
+        DSButton(String(localized: "common.save")) { requestSave() }
+          .disabled(!canSave)
+      }
       .navigationTitle(Text("bioLog.title"))
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
@@ -125,46 +130,19 @@ struct LogBiometricsView: View {
     return String(localized: "weight.outOfRange \(BiometricsView.number(Units.text(f.bounds.lowerBound))) \(BiometricsView.number(Units.text(f.bounds.upperBound))) \(unit)")
   }
 
-  private func field(_ f: BiometricLog.Field, _ key: String.LocalizationValue, placeholder: String, unit: String) -> some View {
+  @ViewBuilder private func field(_ f: BiometricLog.Field, _ key: String.LocalizationValue, placeholder: String, unit: String) -> some View {
     let err = error(f)
-    return VStack(alignment: .leading, spacing: 6) {
-      Text(String(localized: key))
-        .font(DS.TextStyle.caption)
-        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-        .accessibilityHidden(true)
-      HStack {
-        TextField(placeholder, text: Binding(get: { texts[f] ?? "" }, set: { texts[f] = NumberInput.decimal($0) }))
-          .keyboardType(.decimalPad)
-          .accessibilityLabel(Text(String(localized: key)))
-          .accessibilityValue(Text(verbatim: err ?? ""))
-        Text(verbatim: unit)
-          .font(DS.TextStyle.caption)
-          .lineLimit(1)
-          .fixedSize()
-          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-          .accessibilityHidden(true)
-      }
-      .padding(.horizontal, DS.Spacing.md)
-      .frame(minHeight: 48)
-      .background(DS.Color.background.swiftUI, in: RoundedRectangle(cornerRadius: DS.Radius.md))
-      .overlay(
-        RoundedRectangle(cornerRadius: DS.Radius.md)
-          .stroke(err == nil ? DS.Color.border.swiftUI : DS.Color.destructive.swiftUI, lineWidth: 1)
-      )
-      if let err {
-        Text(verbatim: err)
-          .font(DS.TextStyle.footnote)
-          .foregroundStyle(DS.Color.destructive.swiftUI)
-      }
-    }
-    .frame(maxWidth: .infinity, alignment: .leading)
+    // đơn vị đã đứng sau số nên bỏ khỏi nhãn: "Nhịp tim nghỉ (bpm)"
+    let label = String(localized: key).replacingOccurrences(of: " (\(unit))", with: "")
+    FormNumberRow(
+      label: label, text: Binding(get: { texts[f] ?? "" }, set: { texts[f] = NumberInput.decimal($0) }), unit: unit,
+      bad: err != nil, keyboard: .decimalPad, prompt: placeholder, problem: err)
+    if let err { FormProblem(text: err) }
   }
 
   private var sorenessScale: some View {
     VStack(alignment: .leading, spacing: 6) {
-      Text(String(localized: "bioLog.soreness"))
-        .font(DS.TextStyle.caption)
-        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+      FormLabel(text: String(localized: "bioLog.soreness"))
       HStack(spacing: 4) {
         ForEach(1...10, id: \.self) { n in
           let on = soreness == n

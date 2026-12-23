@@ -40,25 +40,15 @@ struct TemplatesSection: View {
 
   @ViewBuilder private var content: some View {
     VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-      HStack {
-        Text("workoutshome.templates \(templates.count.formatted(.number.locale(.app)))")
-          .font(DS.TextStyle.title)
-          .foregroundStyle(DS.Color.foreground.swiftUI)
-          .accessibilityAddTraits(.isHeader)
-        Spacer()
+      SectionHeading(String(localized: "workoutshome.templates \(templates.count.formatted(.number.locale(.app)))")) {
         if !templates.isEmpty {
           NavigationLink {
             TemplateListView(flow: flow)
           } label: {
-            Text("workoutshome.seeall")
-              .font(DS.TextStyle.footnote.weight(.semibold))
-              .foregroundStyle(WorkoutsHomeView.accent)
-              .frame(minHeight: 44)
-              .contentShape(Rectangle())
+            SeeAllLabel()
           }
         }
       }
-      .padding(.horizontal, 4)
       .padding(.top, DS.Spacing.sm)
       if flow.today.library == nil, flow.today.failure != nil {
         DSErrorView(message: String(localized: "history.loadFailed")) {

@@ -11,7 +11,7 @@ struct PlanEvidenceSheet: View {
 
   var body: some View {
     NavigationStack {
-      List {
+      PaperList {
         Section {
           ForEach(evidence.lines, id: \.self) { line in
             VStack(alignment: .leading, spacing: 4) {
@@ -49,7 +49,7 @@ struct PlanEvidenceSheet: View {
         }
       }
     }
-    .presentationDetents([.medium, .large])
+    .fittedPageSheet()
   }
 
   static func kind(_ k: PlanEvidence.Kind) -> String {

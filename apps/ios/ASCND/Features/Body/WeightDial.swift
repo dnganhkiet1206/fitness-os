@@ -20,6 +20,9 @@ struct WeightDial: View {
   /// Cạnh của cái cân. Dưới ~200 thì chữ số trên mặt cân dính nhau (soát 18/12).
   var scaleSize: CGFloat = 210
 
+  /// Cao của tấm chứa bộ nhập: thanh tiêu đề, viên chữ, cái cân, thước và nút Lưu.
+  static let sheetHeight: CGFloat = 600
+
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var tick: Int?
   /// Vạch đang chọn, giữ qua nhịp thước đổi bề ngang (`tick` tạm về `nil`).

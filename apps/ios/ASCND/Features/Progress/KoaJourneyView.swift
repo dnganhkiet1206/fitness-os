@@ -91,10 +91,7 @@ struct KoaRhythmCard: View {
   var body: some View {
     VStack(alignment: .leading, spacing: DS.Spacing.sm) {
       Text("rhythm.title")
-        .font(DS.TextStyle.caption.weight(.semibold))
-        .textCase(.uppercase)
-        .tracking(0.8)
-        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        .eyebrow()
       Text(String(localized: "rhythm.sessions \(state.sessions)"))
         .font(.system(size: sessionsSize, weight: .bold).monospacedDigit())
         .foregroundStyle(DS.Color.foreground.swiftUI)
@@ -122,7 +119,7 @@ struct KoaRhythmCard: View {
     .accessibilityElement(children: projection == nil ? .combine : .contain)
   }
 
-  private static let trained = DS.Color.readinessYellow.swiftUI
+  private static let trained = DS.Color.metricRose.swiftUI
   private static let rest = Color(red: 0.36, green: 0.52, blue: 0.68)
   private static let paused = DS.Color.mutedForeground.swiftUI
 
@@ -170,10 +167,7 @@ struct KoaLogRhythmCard: View {
   var body: some View {
     VStack(alignment: .leading, spacing: DS.Spacing.sm) {
       Text("logrhythm.title")
-        .font(DS.TextStyle.caption.weight(.semibold))
-        .textCase(.uppercase)
-        .tracking(0.8)
-        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        .eyebrow()
       Text(String(localized: "logrhythm.days \(state.logged)"))
         .font(.system(size: countSize, weight: .bold).monospacedDigit())
         .foregroundStyle(DS.Color.foreground.swiftUI)
@@ -223,6 +217,7 @@ struct KoaJourneyView: View {
   var body: some View {
     KoaJourneyContent(history: services.koaGainsHistory, today: LocalDate(SystemWallClock().nowMillis(), in: .current))
       .navigationTitle(Text("journey.title"))
+      .navigationBarTitleDisplayMode(.large)
       .ascndPage()
       .loadTask { await services.ensureKoaGainsHistory() }
       // Mỗi lần mở màn hành trình (màn này không đẩy màn con, nên xuất hiện = mở).

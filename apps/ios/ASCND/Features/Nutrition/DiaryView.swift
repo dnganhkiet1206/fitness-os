@@ -707,7 +707,6 @@ private struct MealGroupCard: View {
   /// còn lại của thẻ mới mở thẻ (Kiệt 11/12).
   var onUndo: (() -> Void)?
   var undoing = false
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var open = false
 
   private var name: String { DiaryView.mealName(group.type) }

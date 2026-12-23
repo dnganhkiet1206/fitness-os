@@ -21,6 +21,15 @@ struct AdaptiveRow<Content: View>: View {
 }
 
 extension View {
+  /// An icon in the navigation bar. On iOS 26 the system draws its glass circle at 44 pt by itself; a fixed frame made
+  /// it an oval next to the round back button. Older systems still need the frame for a full touch target.
+  ///
+  /// Biểu tượng trên thanh điều hướng: iOS 26 tự vẽ nút kính tròn 44 pt, tự đặt khung thì nút thành bầu dục cạnh nút
+  /// Quay lại hình tròn. Bản iOS cũ vẫn cần khung để đủ vùng chạm.
+  @ViewBuilder func barIcon() -> some View {
+    if #available(iOS 26, *) { self } else { frame(minWidth: 44, minHeight: 44) }
+  }
+
   /// One background for every pinned bottom bar: the page colour with a short fade above it. The system material turns
   /// into a grey slab on the dark page.
   ///
@@ -39,6 +48,29 @@ extension View {
       .padding(.top, -16)
       .ignoresSafeArea(edges: .bottom)
       .allowsHitTesting(false)
+    }
+  }
+
+  /// The save button of a form, pinned to the bottom of the sheet with an optional line above it saying why it cannot
+  /// save. Pinned means it is always within reach, also above the keyboard.
+  ///
+  /// Nút lưu của biểu mẫu: ghim ở đáy, cùng chỗ trong mọi tấm ghi số liệu (23/12: có tấm ghim, có tấm để trôi giữa trang).
+  func formBar(error: String? = nil, @ViewBuilder button: () -> some View) -> some View {
+    let button = button()
+    return safeAreaInset(edge: .bottom, spacing: 0) {
+      VStack(spacing: DS.Spacing.xs) {
+        if let error {
+          Text(verbatim: error)
+            .font(DS.TextStyle.footnote)
+            .foregroundStyle(DS.Color.destructive.swiftUI)
+            .multilineTextAlignment(.center)
+        }
+        button
+      }
+      .padding(.horizontal, DS.Spacing.md)
+      .padding(.top, DS.Spacing.sm)
+      .barBottomRoom()
+      .ascndBottomBar()
     }
   }
 }

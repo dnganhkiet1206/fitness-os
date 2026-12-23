@@ -500,7 +500,7 @@ struct LogSleepView: View {
     .opacity(canSave ? 1 : 0.5)
     .padding(.horizontal, DS.Spacing.md)
     .padding(.top, 10)
-    .padding(.bottom, 6)
+    .barBottomRoom()
     .ascndBottomBar()
     .accessibilityIdentifier("sleepLog.save")
   }
@@ -596,10 +596,7 @@ struct ScoreExplainer: View {
     VStack(alignment: .leading, spacing: 14) {
       VStack(alignment: .leading, spacing: 4) {
         Text(score == nil ? "sleepv2.read.titlePending" : "sleepv2.read.title")
-          .font(DS.TextStyle.sized(12, .semibold))
-          .textCase(.uppercase)
-          .tracking(0.6)
-          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+          .eyebrow()
         Text(verbatim: score.map { Self.verdict(SleepSurvey.Band(score: $0)) } ?? String(localized: "sleepv2.read.pending"))
           .font(DS.TextStyle.sized(score == nil ? 15 : 18, score == nil ? .medium : .bold))
           .foregroundStyle(DS.Color.foreground.swiftUI)
@@ -795,15 +792,11 @@ private struct ScoreScale: View {
 }
 
 extension View {
-  /// Thẻ trắng của màn ghi giấc ngủ (cùng mặt thẻ của mock: bo 22, viền mảnh, bóng ấm).
+  /// Thẻ của màn ghi giấc ngủ: mặt thẻ chung.
   fileprivate func sleepCard() -> some View {
-    padding(.horizontal, 15)
-      .padding(.vertical, 14)
+    padding(DS.Spacing.md)
       .frame(maxWidth: .infinity, alignment: .leading)
-      .background(DS.Color.card.swiftUI, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-      .overlay(
-        RoundedRectangle(cornerRadius: 22, style: .continuous)
-          .stroke(DS.Color.border.swiftUI.opacity(0.6), lineWidth: 0.5))
+      .todayCard()
   }
 
   /// Bong bóng kính trên ảnh (nút đóng, điểm) — nền đặc khi Giảm trong suốt.

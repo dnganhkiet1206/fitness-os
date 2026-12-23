@@ -151,7 +151,7 @@ struct KoaSheetView: View {
     }
     .padding(DS.Spacing.md)
     .frame(maxWidth: .infinity, alignment: .leading)
-    .background(DS.Color.card.swiftUI, in: RoundedRectangle(cornerRadius: 16))
+    .todayCard()
   }
 
   /// Một ô: hình (cắt lấy đầu với biểu cảm / đồ mặc — như mục 3 của bản thiết

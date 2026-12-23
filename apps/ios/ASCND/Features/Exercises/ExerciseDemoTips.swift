@@ -276,9 +276,7 @@
                                         @ViewBuilder content: () -> Content) -> some View {
       VStack(alignment: .leading, spacing: 4) {
         Label(key, systemImage: symbol)
-          .font(DS.TextStyle.caption.weight(.bold))
-          .textCase(.uppercase)
-          .foregroundStyle(tint)
+          .eyebrow(tint)
           .accessibilityAddTraits(.isHeader)
         content()
       }

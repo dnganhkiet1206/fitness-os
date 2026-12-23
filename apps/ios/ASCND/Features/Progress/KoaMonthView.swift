@@ -86,10 +86,7 @@ struct KoaMonthSection: View {
     HStack(alignment: .center, spacing: DS.Spacing.sm) {
       VStack(alignment: .leading, spacing: 4) {
         Text(String(localized: "journey.month \(KoaMonthText.monthName(r.key))"))
-          .font(DS.TextStyle.caption.weight(.semibold))
-          .textCase(.uppercase)
-          .tracking(0.8)
-          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+          .eyebrow()
         Text(String(localized: "journey.month.sessions \(r.sessions)"))
           .font(.system(size: sessionsSize, weight: .bold).monospacedDigit())
           .foregroundStyle(DS.Color.foreground.swiftUI)
@@ -143,9 +140,7 @@ struct KoaMonthSection: View {
   private func tile(_ r: KoaMonthRecap.Recap) -> some View {
     VStack(alignment: .leading, spacing: 3) {
       Text(verbatim: KoaMonthText.monthName(r.key, style: .abbreviated))
-        .font(DS.TextStyle.caption.weight(.semibold))
-        .textCase(.uppercase)
-        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        .eyebrow()
         .lineLimit(1)
       Label { Text(verbatim: "\(r.sessions)") } icon: { Image(systemName: "dumbbell.fill") }
         .font(DS.TextStyle.footnote.weight(.semibold).monospacedDigit())
@@ -156,7 +151,7 @@ struct KoaMonthSection: View {
       HStack(alignment: .bottom, spacing: 2) {
         ForEach(Array(r.weeks.enumerated()), id: \.offset) { _, n in
           RoundedRectangle(cornerRadius: 1.5)
-            .fill(KoaMonthView.tint.opacity(n > 0 ? 1 : 0.25))
+            .fill(RecapParts.tint.opacity(n > 0 ? 1 : 0.25))
             .frame(height: max(3, CGFloat(min(n, 3)) / 3 * 18))
         }
       }
@@ -174,8 +169,6 @@ struct KoaMonthSection: View {
 
 /// Trang "Tháng N của bạn": tập, ghi, ngày hay tập, mốc nổi bật, một câu Koa và nút Chia sẻ.
 struct KoaMonthView: View {
-  /// Khung icon co theo cỡ chữ cùng icon (KOA-T45: icon to theo Dynamic Type, khung 22 pt cố định thì đè chữ).
-  @ScaledMetric(relativeTo: .subheadline) private var iconWidth: CGFloat = 22
   let history: AppServices.GainsHistory
   let key: KoaMonthRecap.Key
   let today: LocalDate
@@ -183,19 +176,20 @@ struct KoaMonthView: View {
   @Environment(\.colorScheme) private var scheme
   @State private var shareImage: Image?
 
-  static let tint = DS.Color.readinessYellow.swiftUI
-
   var body: some View {
     let r = KoaMonthRecap.recap(key, days: history.days, week: history.week, logKinds: history.logKinds, today: today)
     let rank = KoaGains.compute(history.days, week: history.week, today: today).rank
     ScrollView {
       VStack(alignment: .leading, spacing: DS.Spacing.md) {
         hero(r, rank: rank)
-        stats(r)
+        RecapTiles(tiles: RecapParts.tiles(records: r.records, fullWeeks: r.fullWeeks, rankUp: r.rankUps.last, tierUp: r.tierUps.last))
+        RecapLogged(logged: r.logged, meals: r.meals, water: r.water, sleep: r.sleep)
         // một hai buổi thì không có "ngày hay tập" để nói (cùng ngưỡng với `usualDays`)
         // bảy cột cao bằng nhau cũng không nói gì về "ngày hay tập" (22/12)
-        if r.sessions >= 4, Set(r.weekdays).count > 1 { weekdays(r) }
-        if !r.highlights.isEmpty { highlights(r) }
+        if r.sessions >= 4, Set(r.weekdays).count > 1 { RecapWeekdays(counts: r.weekdays, usual: Set(r.usualDays)) }
+        if !r.highlights.isEmpty {
+          RecapHighlights(moments: r.highlights) { services?.koaShelfRecords?.records[$0]?.exercise }
+        }
         if let shareImage {
           ShareLink(
             item: shareImage,
@@ -210,6 +204,7 @@ struct KoaMonthView: View {
       .padding(DS.Spacing.md)
     }
     .navigationTitle(Text(verbatim: String(localized: "month.title \(KoaMonthText.monthName(key))")))
+    .navigationBarTitleDisplayMode(.large)
     .ascndPage()
     .task(id: scheme) { shareImage = render(r, rank: rank) }
     // Tên bài lập kỷ lục: trước đây chỉ có sau khi đã vào phòng Koa.
@@ -243,123 +238,6 @@ struct KoaMonthView: View {
     return String(localized: "month.same")
   }
 
-  private func stats(_ r: KoaMonthRecap.Recap) -> some View {
-    let lang = AppPreferences.Lang(rawValue: AppServices.appLang) ?? .vi
-    // Chỉ những gì có: ô "0 kỷ lục" đọc như chưa đạt (mock 13/11 chỉ hiện số khác 0).
-    var tiles: [(String, String)] = [
-      (r.records, String(localized: "month.stat.records")),
-      (r.fullWeeks, String(localized: "month.stat.fullweeks")),
-      (r.logged, String(localized: "month.stat.logged")),
-    ].filter { $0.0 > 0 }.map { ("\($0.0)", $0.1) }
-    if let up = r.rankUps.last {
-      let name = MascotRules.ranks[min(up, MascotRules.ranks.count - 1)].name(lang)
-      tiles.append((name, String(localized: "month.stat.rank")))
-    } else if let step = r.tierUps.last {
-      let t = KoaGains.tier(step: step)
-      tiles.append((KoaTierText.name(rank: t.rank, tier: t.tier, lang: lang), String(localized: "month.stat.tier")))
-    }
-    return VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-      if !tiles.isEmpty {
-        LazyVGrid(columns: [GridItem(.flexible(), spacing: DS.Spacing.sm), GridItem(.flexible(), spacing: DS.Spacing.sm)], spacing: DS.Spacing.sm) {
-          ForEach(tiles, id: \.1) { value, label in
-            VStack(alignment: .leading, spacing: 2) {
-              Text(verbatim: value)
-                .font(DS.TextStyle.title.monospacedDigit())
-                .foregroundStyle(DS.Color.foreground.swiftUI)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-              Text(verbatim: label)
-                .font(DS.TextStyle.caption)
-                .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(DS.Spacing.sm + 4)
-            .todayCard(radius: DS.Radius.lg)
-            .accessibilityElement(children: .combine)
-          }
-        }
-      }
-      if r.logged > 0 {
-        ViewThatFits(in: .horizontal) {
-          HStack(spacing: DS.Spacing.md) { split(r) }
-          VStack(alignment: .leading, spacing: 4) { split(r) }
-        }
-        .font(DS.TextStyle.caption.monospacedDigit())
-        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-        .padding(.horizontal, 4)
-      }
-    }
-  }
-
-  @ViewBuilder private func split(_ r: KoaMonthRecap.Recap) -> some View {
-    Text(String(localized: "logrhythm.meals \(r.meals)"))
-    Text(String(localized: "logrhythm.water \(r.water)"))
-    Text(String(localized: "logrhythm.sleep \(r.sleep)"))
-  }
-
-  private func weekdays(_ r: KoaMonthRecap.Recap) -> some View {
-    let top = r.weekdays.max() ?? 0
-    let usual = Set(r.usualDays)
-    return VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-      Text("month.weekdays")
-        .font(DS.TextStyle.caption.weight(.semibold))
-        .textCase(.uppercase)
-        .tracking(0.8)
-        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-      HStack(alignment: .bottom, spacing: 6) {
-        ForEach(0..<7, id: \.self) { i in
-          VStack(spacing: 4) {
-            RoundedRectangle(cornerRadius: 4)
-              .fill(usual.contains(i) ? Self.tint : DS.Color.mutedForeground.swiftUI.opacity(r.weekdays[i] > 0 ? 0.45 : 0.15))
-              .frame(height: top > 0 ? max(4, CGFloat(r.weekdays[i]) / CGFloat(top) * 56) : 4)
-            Text(verbatim: KoaMonthText.weekday(i, short: true))
-              .font(DS.TextStyle.caption)
-              .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-          }
-          .frame(maxWidth: .infinity)
-        }
-      }
-      .frame(minHeight: 80, alignment: .bottom)
-      .accessibilityElement(children: .ignore)
-      .accessibilityLabel(
-        Text(verbatim: (0..<7).filter { r.weekdays[$0] > 0 }.map { "\(KoaMonthText.weekday($0)) \(r.weekdays[$0])" }.joined(separator: ", ")))
-    }
-    .padding(DS.Spacing.md)
-    .todayCard()
-  }
-
-  private func highlights(_ r: KoaMonthRecap.Recap) -> some View {
-    let lang = AppPreferences.Lang(rawValue: AppServices.appLang) ?? .vi
-    let records = services?.koaShelfRecords?.records ?? [:]
-    return VStack(alignment: .leading, spacing: 0) {
-      // Lõi chọn ba mốc quan trọng nhất; bày ra thì theo ngày — trước đây ngày nhảy lộn 15, 9, 17 (22/12).
-      ForEach(r.highlights.sorted { $0.date < $1.date }) { m in
-        HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.sm) {
-          Image(systemName: KoaMomentsStore.symbol(m.kind))
-            .font(.system(.subheadline, weight: .semibold))
-            .foregroundStyle(m.major ? Self.tint : DS.Color.mutedForeground.swiftUI)
-            .frame(width: iconWidth)
-            .accessibilityHidden(true)
-          VStack(alignment: .leading, spacing: 2) {
-            Text(verbatim: m.kind == .record ? records[m.date].map { String(localized: "month.record \($0.exercise)") } ?? KoaMomentsStore.line(m, lang: lang) : KoaMomentsStore.line(m, lang: lang))
-              .font(DS.TextStyle.body)
-              .foregroundStyle(DS.Color.foreground.swiftUI)
-              .fixedSize(horizontal: false, vertical: true)
-            Text(m.date.calendarDate, format: .dateTime.day().month(.abbreviated).locale(.app))
-              .font(DS.TextStyle.caption.monospacedDigit())
-              .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-          }
-          Spacer(minLength: 0)
-        }
-        .padding(.horizontal, DS.Spacing.md)
-        .padding(.vertical, 10)
-        .accessibilityElement(children: .combine)
-      }
-    }
-    .padding(.vertical, DS.Spacing.xs)
-    .todayCard()
-  }
-
   /// Ảnh dọc để chia sẻ: chỉ tháng, số buổi, số ngày ghi và Koa. Không calo, không cân.
   @MainActor private func render(_ r: KoaMonthRecap.Recap, rank: Int) -> Image? {
     // `services` phải truyền tay: ảnh vẽ ngoài cây giao diện, thiếu nó thì Koa trong ảnh không mặc đồ của người dùng.
@@ -381,10 +259,7 @@ struct KoaMonthShareCard: View {
       Spacer(minLength: 0)
       MascotFigureView(emotion: .proud, wearsOwn: true, size: 150, animated: false, build: rank)
       Text(verbatim: KoaMonthText.monthYear(recap.key))
-        .font(DS.TextStyle.caption.weight(.semibold))
-        .textCase(.uppercase)
-        .tracking(1)
-        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        .eyebrow()
       Text(String(localized: "journey.month.sessions \(recap.sessions)"))
         // thẻ vẽ thành ẢNH để chia sẻ: cỡ cố định có chủ đích (Dynamic Type làm vỡ bố cục của ảnh) — KOA-T45
         .font(.system(size: 44, weight: .bold).monospacedDigit())

@@ -18,9 +18,9 @@ struct AuthLinkSheet: View {
 
   var body: some View {
     NavigationStack {
-      content
+      content.background { WarmPaper().ignoresSafeArea() }
     }
-    .fullSheet()
+    .pageSheet()
     .interactiveDismissDisabled(isVerifying)
   }
 

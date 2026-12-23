@@ -45,8 +45,6 @@ def both(ns): return list(ns)+[mnode(n) for n in ns]
 def mark(x,y,s,c,o=1):
     pts=[(-6,5),(-1.7,-5),(1.7,-5),(6,5),(3,5),(0,-1.8),(-3,5)]
     return P("M"+" L".join(f"{x+px*s:g} {y+py*s:g}" for px,py in pts)+" Z",fill=c,opacity=o)
-def word(x,y,c,size=7,sp=1.6,txt="ASCND",o=1):
-    return {"t":"text","a":{"x":x,"y":y,"text-anchor":"middle","font-family":"Helvetica Neue","font-weight":"800","font-size":size,"letter-spacing":sp,"fill":c,"text":txt,"opacity":o}}
 def sh(dd,o=0.16,c="#000000"): return P(dd,fill=c,opacity=o)
 SIDE=both([sh("M56 160 C 76 186 72 236 92 292 L 50 292 L 50 160 Z",0.18)])
 def body_shade(hi=0.07):
@@ -98,7 +96,7 @@ wear_head("cap",[P(D0,fill=INK,stroke=INKE,stroke_width=1.4)]+dome_shade(INKE)+
      P("M96 50.8 C 96 28 144 28 144 50.8 Z",fill="#AEB8C2"),P("M98 51 C 99 32 141 32 142 51 Z",fill=FUR),
      P("M111 49 C 110 40 114 34 118 31 C 117 37 119 39 122 33 C 124 30 128 31 127 35 C 126 40 129 40 131 38 C 132 43 130 47 128 50 Z",fill="#CBD3DA",stroke="#A9B2BC",stroke_width=1),
      P("M50 66 C 70 55 94 50 120 50 C 146 50 170 55 190 66 L 190.4 58 C 170 47 146 42 120 42 C 94 42 70 47 49.6 58 Z",fill=INKL),
-     R(108,42.6,24,7,2,fill=BONE),word(120.6,48.4,INK,5.2,0.9),
+     R(108,42.6,24,7,2,fill=BONE),mark(120,46.2,0.52,INK),
      *[C(x,46.6+abs(x-120)*0.05,1.3,fill=STEEL) for x in (92,99,141,148)],
      C(120,5.5,4.2,fill=BONE)])
 wear_head("runcap",[P("M54 60 C 50 24 80 7 120 7 C 160 7 190 24 186 60 C 168 48 146 45 120 45 C 94 45 72 48 54 60 Z",fill=BONE,stroke=BONED,stroke_width=1.4),
@@ -153,7 +151,7 @@ P_TOPS={
  "tee":(above(244,12),INK,INKE,body_shade()+collar(INKL)+hem(241,"#FFFFFF",0.16)+[mark(143,209,0.95,BONE)],206,
     ASH+[aline(203,"#FFFFFF",1.1,0.16),aline(200.6,"#FFFFFF",1.1,0.16)]),
  "tank":(ST2,GRAPH,GRAPHD,body_shade(0.06)+hem(242)+[ln("M80 150 C 84 180 80 200 64 214",BONE,3.4),ln("M160 150 C 156 180 160 200 176 214",BONE,3.4),
-    ln("M97 150 L 101 176 C 106 200 134 200 139 176 L 143 150",BONE,3.4),mark(120,220,1.7,BONE),word(120.8,238,BONE,6.4,1.8)],None,[]),
+    ln("M97 150 L 101 176 C 106 200 134 200 139 176 L 143 150",BONE,3.4),mark(120,222,1.9,BONE)],None,[]),
  "jersey":(SING,BONE,BONED,body_shade(0.25)+both([P("M56 208 L 66 206 C 76 222 80 240 82 262 L 50 262 Z",fill=NAVY)])+
     [P("M56 211 Q120 221 184 211 L 184 226 Q120 236 56 226 Z",fill=NAVY),ln("M56 208.4 Q120 218.4 184 208.4",CLAY,2),ln("M56 228.8 Q120 238.8 184 228.8",CLAY,2),
      ln("M76 150 C 80 178 77 196 62 208",NAVY,3),ln("M164 150 C 160 178 163 196 178 208",NAVY,3),ln("M99 150 L 102 174 C 106 194 134 194 138 174 L 141 150",NAVY,3),

@@ -13,11 +13,15 @@ Luật cho tiếng một lần (theo cách các bộ SFX chuyên nghiệp soát:
 - đỉnh không quá -1 dBFS.
 Tiếng nền lặp (`koa-amb-*`, `koa-snore`) KHÔNG fade (sẽ hở chỗ nối): chỉ kiểm chỗ nối và DC.
 
+Tệp trên 100 KB (tiếng nền, xe xa, ngáy, xong buổi, kỷ lục) nén thành `.m4a` AAC 64 kbit/s bằng `afconvert` của
+macOS (23/12, cho app nhẹ): 3,4 MB còn 0,6 MB, giải nén ra đúng số mẫu nên chỗ nối vòng lặp không hở.
+
 Chạy sau mọi lần tạo lại tiếng (`koala.py`, `room.py`, `reaction.py`, `voice.py`):
   python3 tools/koa-sound/master.py          # sửa tại chỗ (chạy lại nhiều lần không đổi gì)
   python3 tools/koa-sound/master.py --check  # chỉ kiểm, thoát 1 nếu còn lỗi
 """
 import pathlib
+import subprocess
 import sys
 import wave
 
@@ -102,6 +106,13 @@ def main():
         write(path, a, rate)
         print(f"{name}: sửa {', '.join(found)}" + (f" — CÒN {', '.join(left)}" if left else ""))
         bad += bool(left)
+    if not check:
+        for path in sorted(SOUNDS.glob("*.wav")):
+            if path.stat().st_size > 100_000:
+                out = path.with_suffix(".m4a")
+                subprocess.run(["afconvert", "-f", "m4af", "-d", "aac", "-b", "64000", "-q", "127", "-s", "0", path, out], check=True)
+                path.unlink()
+                print(f"{path.stem}: nén còn {out.stat().st_size // 1000} KB")
     print("ok" if not bad else f"{bad} tệp còn lỗi")
     sys.exit(1 if bad else 0)
 

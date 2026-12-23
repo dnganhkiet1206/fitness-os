@@ -87,9 +87,7 @@ struct CoachMemoryView: View {
           HStack(spacing: DS.Spacing.sm) {
             Circle().fill(Self.tint(group.kind)).frame(width: 8, height: 8).accessibilityHidden(true)
             Text(Self.title(group.kind))
-              .font(DS.TextStyle.caption)
-              .textCase(.uppercase)
-              .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+              .eyebrow()
               .accessibilityAddTraits(.isHeader)
           }
           ForEach(group.facts) { fact in
@@ -138,7 +136,7 @@ struct CoachMemoryView: View {
       .accessibilityLabel(Text("cm.forget.a11y \(fact.fact)"))
     }
     .padding(DS.Spacing.sm)
-    .background(DS.Color.card.swiftUI, in: RoundedRectangle(cornerRadius: DS.Radius.md))
+    .todayCard(radius: DS.Radius.md)
   }
 
   private static func title(_ kind: CoachMemory.Kind?) -> String {

@@ -169,7 +169,7 @@ struct ManualLogView: View {
     } label: {
       HStack(spacing: DS.Spacing.sm) {
         Image(systemName: "calendar")
-          .foregroundStyle(DS.Color.metricBlue.swiftUI)
+          .foregroundStyle(Self.rose)
           .accessibilityHidden(true)
         VStack(alignment: .leading, spacing: 2) {
           Text(String(localized: "manualLog.planToday"))
@@ -183,7 +183,7 @@ struct ManualLogView: View {
         Spacer(minLength: DS.Spacing.xs)
         Text(String(localized: "manualLog.usePlan"))
           .font(DS.TextStyle.footnote.weight(.bold))
-          .foregroundStyle(DS.Color.metricBlue.swiftUI)
+          .foregroundStyle(Self.rose)
       }
       .padding(.horizontal, DS.Spacing.md)
       .frame(minHeight: 56)
@@ -213,16 +213,25 @@ struct ManualLogView: View {
         .foregroundStyle(DS.Color.foreground.swiftUI)
         .accessibilityHidden(true)
       Spacer(minLength: DS.Spacing.xs)
-      Picker(selection: Binding(get: { log.day }, set: { d in Task { await log.setDay(d) } })) {
-        ForEach(log.dayChoices, id: \.self) { d in
-          Text(verbatim: DiaryView.dayLabel(d, today: log.date)).tag(d)
+      // Nhãn tự vẽ một dòng: nhãn của `Picker` kiểu menu gãy "Hôm / nay" và tràn thẻ khi chữ rất lớn (23/12).
+      Menu {
+        Picker(String(localized: "manualLog.day"), selection: Binding(get: { log.day }, set: { d in Task { await log.setDay(d) } })) {
+          ForEach(log.dayChoices, id: \.self) { d in
+            Text(verbatim: DiaryView.dayLabel(d, today: log.date)).tag(d)
+          }
         }
       } label: {
-        Text(String(localized: "manualLog.day"))
+        HStack(spacing: 4) {
+          Text(verbatim: DiaryView.dayLabel(log.day, today: log.date)).font(DS.TextStyle.body).lineLimit(1)
+          Image(systemName: "chevron.up.chevron.down").font(.footnote.weight(.semibold)).accessibilityHidden(true)
+        }
+        .foregroundStyle(Self.rose)
+        .padding(.trailing, 12)
+        .frame(minHeight: 44)
+        .contentShape(Rectangle())
       }
-      .pickerStyle(.menu)
-      .labelsHidden()
-      .tint(Self.rose)
+      .accessibilityLabel(Text(String(localized: "manualLog.day")))
+      .accessibilityValue(Text(verbatim: DiaryView.dayLabel(log.day, today: log.date)))
     }
     .padding(.leading, DS.Spacing.md)
     .padding(.trailing, DS.Spacing.xs)
@@ -339,9 +348,7 @@ struct ManualLogView: View {
       // Cột khởi động / bỏ: nút tự nói, không cần tên cột.
       Color.clear.frame(width: 44 + DS.Spacing.sm + 32)
     }
-    .font(DS.TextStyle.caption.weight(.semibold))
-    .textCase(.uppercase)
-    .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+    .eyebrow()
     .accessibilityHidden(true)
   }
 
@@ -503,7 +510,7 @@ struct ManualLogView: View {
     .multilineTextAlignment(.center)
     .padding(.horizontal, DS.Spacing.md)
     .padding(.top, DS.Spacing.sm)
-    .padding(.bottom, DS.Spacing.xs)
+    .barBottomRoom()
     .ascndBottomBar()
   }
 

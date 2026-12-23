@@ -353,7 +353,7 @@
               Button(action: onFullGuide) {
                 Image(systemName: "book")
                   .foregroundStyle(DS.Color.foreground.swiftUI)
-                  .frame(minWidth: 44, minHeight: 44)
+                  .barIcon()
               }
               .accessibilityLabel(Text("eg.demo3d.fullGuide"))
             }
@@ -368,7 +368,7 @@
               } label: {
                 Image(systemName: showTips ? "lightbulb.fill" : "lightbulb")
                   .foregroundStyle(showTips ? Color(red: 0.91, green: 0.33, blue: 0.17) : DS.Color.foreground.swiftUI)
-                  .frame(minWidth: 44, minHeight: 44)
+                  .barIcon()
               }
               .accessibilityLabel(Text("eg.demo3d.tips"))
             }
@@ -398,7 +398,7 @@
             } label: {
               Image(systemName: "xmark")
                 .foregroundStyle(DS.Color.foreground.swiftUI)
-                .frame(minWidth: 44, minHeight: 44)
+                .barIcon()
             }
             .accessibilityLabel(Text("eg.close"))
           }
@@ -490,10 +490,7 @@
               .transition(.opacity)
           } else {
             Text("eg.demo3d.legend.title")
-              .font(DS.TextStyle.caption.weight(.semibold))
-              .textCase(.uppercase)
-              .tracking(0.8)
-              .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+              .eyebrow()
               .accessibilityAddTraits(.isHeader)
               .transition(.opacity)
           }
@@ -844,7 +841,7 @@
     private static func makeCamera(
       position cameraPosition: SIMD3<Float>, target cameraTarget: SIMD3<Float>, fov: Float
     ) -> Entity {
-      var camera = Entity()
+      let camera = Entity()
       camera.name = cameraName
       camera.components.set(
         PerspectiveCameraComponent(near: 0.1, far: 100, fieldOfViewInDegrees: fov))

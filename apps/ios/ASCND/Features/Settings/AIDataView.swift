@@ -13,7 +13,7 @@ struct AIDataView: View {
   @State private var memory: CoachMemoryBook?
 
   var body: some View {
-    Form {
+    PaperForm {
       Section {
         Text("aidata.intro")
           .font(DS.TextStyle.footnote)
@@ -42,7 +42,7 @@ struct AIDataView: View {
     .scrollContentBackground(.hidden)
     .ascndPage()
     .navigationTitle(Text("aidata.title"))
-    .navigationBarTitleDisplayMode(.inline)
+    .navigationBarTitleDisplayMode(.large)
     .task { if memory == nil { memory = makeMemory() } }
   }
 }

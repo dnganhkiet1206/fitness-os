@@ -85,7 +85,7 @@ struct PlanWizardView: View {
     VStack(alignment: .leading, spacing: 6) {
       HStack(spacing: 4) {
         ForEach(1...3, id: \.self) { i in
-          Capsule().fill(i <= step ? meal : DS.Color.foreground.swiftUI.opacity(0.12)).frame(height: 4)
+          Capsule().fill(i <= step ? meal : ThinBar.track).frame(height: ThinBar.height)
         }
       }
       .accessibilityHidden(true)
@@ -280,19 +280,8 @@ struct PlanWizardView: View {
     if let book, let cell {
       VStack(alignment: .leading, spacing: DS.Spacing.md) {
         title(String(localized: "plans.addFood"))
-        HStack(spacing: 10) {
-          Image(systemName: "magnifyingglass").foregroundStyle(meal).accessibilityHidden(true)
-          TextField(text: $query, prompt: Text(String(localized: "logMeal.search"))) {
-            Text(String(localized: "logMeal.search"))
-          }
-          .accessibilityLabel(Text(String(localized: "logMeal.search")))
-          .autocorrectionDisabled()
-          .textInputAutocapitalization(.never)
-        }
-        .padding(.horizontal, DS.Spacing.md)
-        .frame(minHeight: 48)
-        .background(Capsule().fill(.regularMaterial))
-        .overlay(Capsule().strokeBorder(meal.opacity(0.55), lineWidth: 1.5))
+        SearchPill(prompt: String(localized: "logMeal.search"), text: $query, tint: meal)
+        .padding(.horizontal, -DS.Spacing.md)
         .task(id: query) {
           try? await Task.sleep(for: .milliseconds(250))
           guard !Task.isCancelled else { return }

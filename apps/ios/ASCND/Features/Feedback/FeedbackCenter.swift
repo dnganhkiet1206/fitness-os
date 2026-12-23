@@ -63,6 +63,8 @@ final class FeedbackCenter {
     .tint(DS.Color.foreground.swiftUI)
     let host = UIHostingController(rootView: sheet)
     host.modalPresentationStyle = .pageSheet
+    // Nền đặc như mọi tấm ngắn của app: để trống thì hệ thống dùng kính, chữ của trang sau lộ qua (23/12).
+    host.view.backgroundColor = UIColor(SheetSurface.short)
     if let sheetController = host.sheetPresentationController {
       // Cao vừa nội dung (Kiệt 15/12: "nhỏ như bên ChatGPT"), không phải nửa màn / cả màn.
       sheetController.detents = [

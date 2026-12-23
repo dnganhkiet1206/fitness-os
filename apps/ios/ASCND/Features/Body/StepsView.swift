@@ -39,6 +39,7 @@ struct StepsView: View {
       .padding(DS.Spacing.md)
     }
     .navigationTitle(Text("steps.title"))
+    .navigationBarTitleDisplayMode(.large)
     .ascndPage()
     .loadTask { if case .loading = book.phase { await book.load() } }
     .refreshable { await book.load() }
@@ -150,7 +151,7 @@ struct StepsView: View {
     }
     .padding(DS.Spacing.md)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-    .background(DS.Color.card.swiftUI, in: RoundedRectangle(cornerRadius: DS.Radius.md))
+    .todayCard()
     .accessibilityElement(children: .combine)
   }
 

@@ -85,20 +85,11 @@ struct KoaTierPips: View {
   }
 }
 
-/// Thanh tiến độ trong bậc đang đứng: rãnh lõm, phần đã có tô màu hạng (không hoà vào thẻ).
+/// Thanh tiến độ trong bậc đang đứng, phần đã có tô màu hạng.
 struct KoaTierBar: View {
   let tier: KoaGains.Tier
 
   var body: some View {
-    GeometryReader { g in
-      ZStack(alignment: .leading) {
-        Capsule().fill(DS.Color.mutedForeground.swiftUI.opacity(0.2))
-        Capsule()
-          .fill(KoaTierText.color(tier))
-          .frame(width: max(5, g.size.width * min(1, max(0, tier.progress))))
-      }
-    }
-    .frame(height: 5)
-    .accessibilityHidden(true)
+    ThinBar(fraction: tier.progress, tint: KoaTierText.color(tier))
   }
 }

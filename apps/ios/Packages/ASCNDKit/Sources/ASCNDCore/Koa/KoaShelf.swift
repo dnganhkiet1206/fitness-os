@@ -230,11 +230,11 @@ public enum KoaShelf {
   static func frameTree(_ o: StudioScene.Options) -> [KoaRender.Element] {
     let kinds = FrameKind.allCases.filter { o.shelf.frames.contains($0) }
     guard !kinds.isEmpty else { return [] }
-    return [defs(light: o.light)] + kinds.map { frame($0, light: o.light) }
+    return [defs(light: o.light)] + kinds.map { frame($0, light: o.light, mat: o.look ? RoomLook.theme(o).plate : nil) }
   }
 
   /// Khung vàng, nền thẫm (sáng ở phòng ban ngày), biểu tượng của mốc: cờ, lịch có dấu tích, mũi tên lên.
-  static func frame(_ kind: FrameKind, light: Bool) -> KoaRender.Element {
+  static func frame(_ kind: FrameKind, light: Bool, mat: String? = nil) -> KoaRender.Element {
     let c = ink(light: light)
     let s = frameSlot(kind)
     let icon: [KoaRender.Element] =
@@ -260,7 +260,7 @@ public enum KoaShelf {
       "G", matrix: [1, 0, 0, 1, s.x, s.y],
       kids: [
         KoaBedroom.rect(0, 0, frameSize.width, frameSize.height, "url(#shelfFrame)", r: 2),
-        KoaBedroom.rect(2.2, 2.2, frameSize.width - 4.4, frameSize.height - 4.4, c.mat, r: 1),
+        KoaBedroom.rect(2.2, 2.2, frameSize.width - 4.4, frameSize.height - 4.4, mat ?? c.mat, r: 1),
       ] + icon)
   }
 }

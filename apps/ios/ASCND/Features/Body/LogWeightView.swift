@@ -54,7 +54,6 @@ struct LogWeightView: View {
   var body: some View {
     NavigationStack {
       VStack(spacing: 0) {
-        // Khối nhập nằm giữa màn, hơi thấp — ngón cái với tới thước và −/+.
         Spacer(minLength: DS.Spacing.sm)
         if logger?.loaded == true {
           WeightContextChip(text: deltaLine)
@@ -81,7 +80,7 @@ struct LogWeightView: View {
           .disabled(logger?.loaded != true || logger?.pending == true || outOfRange)
       }
       .padding(.horizontal, DS.Spacing.md)
-      .padding(.bottom, DS.Spacing.md)
+      .barBottomRoom()
       .ascndPage()
       .navigationTitle(Text(verbatim: logger?.correcting.map { $0.dayMonth(weekday: true) } ?? String(localized: "weight.title")))
       .navigationBarTitleDisplayMode(.inline)
@@ -98,6 +97,7 @@ struct LogWeightView: View {
       await l?.load()
     }
     .onDisappear { logger?.close() }
+    .pageSheet(height: WeightDial.sheetHeight)
   }
 
   private func save() async {

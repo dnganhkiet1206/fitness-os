@@ -500,7 +500,7 @@ struct LogMealView: View {
     }
     .padding(.horizontal, DS.Spacing.md)
     .padding(.top, DS.Spacing.sm)
-    .padding(.bottom, DS.Spacing.xs)
+    .barBottomRoom()
     .ascndBottomBar()
   }
 
@@ -799,10 +799,7 @@ struct LogMealView: View {
 
   private func sectionTitle(_ text: String) -> some View {
     Text(verbatim: text)
-      .font(DS.TextStyle.footnote.weight(.semibold))
-      .textCase(.uppercase)
-      .tracking(0.5)
-      .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+      .eyebrow()
       .padding(.horizontal, DS.Spacing.xs)
       .accessibilityAddTraits(.isHeader)
   }
@@ -815,18 +812,6 @@ struct LogMealView: View {
   }
 
   // MARK: - Ăn lại bữa này
-
-  /// "hôm nay" / "hôm qua" / "3 ngày trước".
-  static func whenLabel(_ days: Int) -> String {
-    if days <= 0 { return String(localized: "logMeal.repeat.today") }
-    if days == 1 { return String(localized: "logMeal.repeat.yesterday") }
-    return String(localized: "logMeal.repeat.daysAgo \(days)")
-  }
-
-  /// "1 món" / "3 món" — catalog không dùng plural, số 1 là khoá riêng.
-  static func foodsCount(_ n: Int) -> String {
-    n == 1 ? String(localized: "logMeal.repeat.oneFood") : String(localized: "logMeal.repeat.foods \(n)")
-  }
 
   // MARK: - Vuốt thẻ (Kiệt 14/12)
 
@@ -1094,7 +1079,7 @@ struct LogMealView: View {
     let bad = MealLog.customBad(kcal: cKcal, protein: cProtein, carbs: cCarbs, fat: cFat)
     let ready = MealLog.customItem(id: "_", name: cName, kcal: cKcal, protein: cProtein, carbs: cCarbs, fat: cFat) != nil
     return NavigationStack {
-      Form {
+      PaperForm {
         Section {
           TextField(text: $cName, prompt: Text(String(localized: "logMeal.custom.namePlaceholder")), axis: .vertical) {
             Text(String(localized: "logMeal.custom.name"))
@@ -1144,6 +1129,7 @@ struct LogMealView: View {
         }
       }
       .navigationTitle(Text(String(localized: "logMeal.custom")))
+      .ascndPage()
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
@@ -1160,9 +1146,7 @@ struct LogMealView: View {
     }
     // Màu bữa như nút "+" của món; nền đặc — màn ghi bữa không lộ qua tấm.
     .tint(DS.Color.metricOrangeGraphic.swiftUI)
-    .presentationDetents([.medium, .large])
-    .fullSheet()
-    .presentationBackground(DS.Color.background.swiftUI)
+    .pageSheet([.medium, .large])
   }
 
   /// Bàn phím số tiếng Việt và tiếng Tây Ban Nha gõ dấu phẩy: "12,5" phải là 12.5, không phải số đỏ.

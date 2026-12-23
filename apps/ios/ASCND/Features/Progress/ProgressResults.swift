@@ -262,7 +262,7 @@ struct ProgressResultCard: View {
             }
             reasonLine(reason)
           }
-          ProgressBarThin(fraction: fraction, tint: tint)
+          ThinBar(fraction: fraction, tint: tint)
             .accessibilityHidden(true)
         }
         .padding(.vertical, 10)
@@ -307,22 +307,6 @@ struct ProgressResultCard: View {
   }
 }
 
-/// Thanh mảnh tỉ lệ đạt mục tiêu (thay vòng nhỏ, Kiệt 11/12). Không chuyển động.
-private struct ProgressBarThin: View {
-  let fraction: Double
-  let tint: Color
-
-  var body: some View {
-    GeometryReader { geo in
-      ZStack(alignment: .leading) {
-        Capsule().fill(DS.Color.ringTrack.swiftUI)
-        Capsule().fill(tint).frame(width: geo.size.width * max(0, min(1, fraction)))
-      }
-    }
-    .frame(height: 4)
-  }
-}
-
 /// "Cần thêm dữ liệu": mỗi nhóm một dòng (icon, tên, còn thiếu bao nhiêu) + nút Ghi khi
 /// có màn ghi cho nhóm ấy.
 struct ProgressMissingCard: View {
@@ -336,12 +320,13 @@ struct ProgressMissingCard: View {
   var body: some View {
     VStack(spacing: 0) {
       ForEach(Array(results.enumerated()), id: \.element.group) { i, r in
-        if i > 0 { Divider().padding(.leading, 48).opacity(0.6) }
+        if i > 0 { Divider().padding(.leading, 60).opacity(0.6) }
         HStack(spacing: 12) {
           Image(systemName: ProgressStyle.symbol(r.group))
             .font(.footnote.weight(.semibold))
             .foregroundStyle(ProgressStyle.color(r.group))
-            .frame(width: 24)
+            .frame(width: 32, height: 32)
+            .background(ProgressStyle.color(r.group).opacity(0.12), in: Circle())
             .accessibilityHidden(true)
           VStack(alignment: .leading, spacing: 2) {
             Text(verbatim: ProgressStyle.name(r.group)).font(DS.TextStyle.body.weight(.semibold))
@@ -399,6 +384,8 @@ struct ProgressStatusHeader: View {
         .foregroundStyle(DS.Color.foreground.swiftUI.opacity(0.85))
         .fixedSize(horizontal: false, vertical: true)
     }
+    // thẳng cột với tên trang và tên mục (`SectionHeading`)
+    .padding(.horizontal, 4)
     .frame(maxWidth: .infinity, alignment: .leading)
   }
 }
@@ -484,12 +471,14 @@ struct ProgressGroupView: View {
         Text("ps.about.short")
           .font(DS.TextStyle.caption)
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+          .padding(.horizontal, 4)
       }
       .padding(DS.Spacing.md)
     }
     .refreshable { await refresh() }
     .loadTask { if result.group == .training { await services.ensureKoaGainsHistory() } }
     .navigationTitle(Text(verbatim: ProgressStyle.name(result.group)))
+    .navigationBarTitleDisplayMode(.large)
     .ascndPage()
   }
 

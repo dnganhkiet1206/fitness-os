@@ -29,7 +29,6 @@ struct ProgressPhotosView: View {
   private var lengthUnit: MeasurementLog.LengthUnit {
     .init(profile: profile?.profile?.unitsHeight)
   }
-  @Environment(\.openURL) private var openURL
   @State private var comparing = false
   @State private var selected: [String] = []
   @State private var adding = false
@@ -92,6 +91,7 @@ struct ProgressPhotosView: View {
     }
     .mainPage()
     .navigationTitle(Text("photos.title"))
+    .navigationBarTitleDisplayMode(.large)
     .ascndPage(column: false)
     .toolbar {
       if !book.photos.isEmpty {
@@ -101,7 +101,7 @@ struct ProgressPhotosView: View {
             selected = []
           } label: {
             Image(systemName: "rectangle.split.2x1")
-              .frame(minWidth: 44, minHeight: 44)
+              .barIcon()
           }
           .accessibilityLabel(Text("photos.compare"))
           .accessibilityAddTraits(comparing ? .isSelected : [])
@@ -114,7 +114,7 @@ struct ProgressPhotosView: View {
           if book.uploading {
             ProgressView()
           } else {
-            Image(systemName: "plus").frame(minWidth: 44, minHeight: 44)
+            Image(systemName: "plus").barIcon()
           }
         }
         .disabled(book.uploading)
@@ -432,7 +432,7 @@ private struct AddProgressPhotoSheet: View {
 
   var body: some View {
     NavigationStack {
-      Form {
+      PaperForm {
         Picker(selection: $pose) {
           Text("photos.pose.front").tag(ProgressPhotos.Pose.front)
           Text("photos.pose.side").tag(ProgressPhotos.Pose.side)

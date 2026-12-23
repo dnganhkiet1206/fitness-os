@@ -368,15 +368,15 @@ public struct WorkoutView: View {
           withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { pinned = key }
           return true
         }
-        .presentationDetents([.large])
+        .pageSheet()
       }
       .sheet(item: $rpeTarget) { target in
         RpeSheet(controller: controller, key: target.key)
-          .presentationDetents([.large])
+          .fittedPageSheet()
       }
       .sheet(item: $editingGroup) { target in
         EditExerciseSetsSheet(controller: controller, group: target.group)
-          .presentationDetents([.medium, .large])
+          .pageSheet([.medium, .large])
       }
       .sheet(item: $swapTarget) { target in
         if let original = swapOriginal(target.group) {
@@ -402,7 +402,7 @@ public struct WorkoutView: View {
             }
             return true
           }
-          .presentationDetents([.large])
+          .pageSheet()
         }
       }
       .sheet(isPresented: $reordering) {
@@ -427,7 +427,7 @@ public struct WorkoutView: View {
           ToolbarItem(placement: .topBarLeading) {
             Button(action: onClose) {
               Image(systemName: isPreview ? "xmark" : "chevron.down")
-                .frame(minWidth: 44, minHeight: 44)
+                .barIcon()
             }
             .accessibilityLabel(Text(isPreview ? "common.close" : "workout.minimize"))
           }
@@ -2348,7 +2348,7 @@ struct ExerciseOrderSheet: View {
 
   var body: some View {
     NavigationStack {
-      List {
+      PaperList {
         Section {
           ForEach(exercises) { ex in
             HStack(spacing: DS.Spacing.sm) {
@@ -2386,6 +2386,7 @@ struct ExerciseOrderSheet: View {
       // Tay nắm luôn hiện, như hàng đợi của Apple Music.
       .environment(\.editMode, .constant(.active))
       .navigationTitle(Text("ws.editList"))
+      .ascndPage()
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .confirmationAction) {
@@ -2393,8 +2394,7 @@ struct ExerciseOrderSheet: View {
         }
       }
     }
-    .presentationDetents([.medium, .large])
-    .fullSheet()
+    .fittedPageSheet()
     .dsHaptic(.selection, trigger: exercises.map(\.key))
   }
 }

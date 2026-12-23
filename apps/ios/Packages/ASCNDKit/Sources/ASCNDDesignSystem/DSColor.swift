@@ -22,10 +22,10 @@ public extension DS {
     public static let input = DSColor(light: DSColorRGB(244, 240, 232), dark: DSColorRGB(48, 48, 54)) // #f4f0e8 / #303036
     public static let ringTrack = DSColor(light: DSColorRGB(196, 188, 172), dark: DSColorRGB(58, 58, 66)) // #c4bcac / #3a3a42
     public static let foreground = DSColor(light: DSColorRGB(26, 25, 23), dark: DSColorRGB(237, 237, 237)) // #1a1917 / #ededed
-    public static let mutedForeground = DSColor(light: DSColorRGB(107, 101, 89), dark: DSColorRGB(130, 130, 130)) // #6b6559 / #828282
-    public static let mutedOnInset = DSColor(light: DSColorRGB(107, 101, 89), dark: DSColorRGB(139, 139, 139)) // #6b6559 / #8b8b8b
+    public static let mutedForeground = DSColor(light: DSColorRGB(107, 101, 89), dark: DSColorRGB(154, 154, 154)) // #6b6559 / #9a9a9a
+    public static let mutedOnInset = DSColor(light: DSColorRGB(107, 101, 89), dark: DSColorRGB(154, 154, 154)) // #6b6559 / #9a9a9a
     public static let glassMuted = DSColor(light: DSColorRGB(92, 86, 75), dark: DSColorRGB(205, 198, 186)) // #5c564b / #cdc6ba
-    public static let secondaryForeground = DSColor(light: DSColorRGB(87, 82, 74), dark: DSColorRGB(153, 153, 153)) // #57524a / #999999
+    public static let secondaryForeground = DSColor(light: DSColorRGB(87, 82, 74), dark: DSColorRGB(184, 184, 184)) // #57524a / #b8b8b8
     public static let brand = DSColor(light: DSColorRGB(90, 84, 74), dark: DSColorRGB(216, 209, 196)) // #5a544a / #d8d1c4
     public static let primary = DSColor(light: DSColorRGB(26, 25, 23), dark: DSColorRGB(237, 232, 223)) // #1a1917 / #ede8df
     public static let primaryForeground = DSColor(light: DSColorRGB(255, 255, 255), dark: DSColorRGB(7, 7, 8)) // #ffffff / #070708
@@ -43,11 +43,11 @@ public extension DS {
     public static let metricBlueInk = DSColor(light: DSColorRGB(7, 58, 104), dark: DSColorRGB(59, 166, 255)) // #073a68 / #3ba6ff
     public static let recessBg = DSColor(light: DSColorRGB(247, 249, 250), dark: DSColorRGB(7, 7, 8)) // #f7f9fa / #070708
     public static let recessBorder = DSColor(light: DSColorRGB(220, 224, 227), dark: DSColorRGB(43, 43, 47)) // #dce0e3 / #2b2b2f
-    public static let metricPurple = DSColor(light: DSColorRGB(140, 53, 208), dark: DSColorRGB(180, 92, 255)) // #8c35d0 / #b45cff
+    public static let metricPurple = DSColor(light: DSColorRGB(140, 53, 208), dark: DSColorRGB(187, 109, 255)) // #8c35d0 / #bb6dff
     public static let metricCyan = DSColor(light: DSColorRGB(7, 123, 139), dark: DSColorRGB(34, 227, 255)) // #077b8b / #22e3ff
     public static let metricOrange = DSColor(light: DSColorRGB(172, 91, 6), dark: DSColorRGB(255, 145, 48)) // #ac5b06 / #ff9130
     public static let metricOrangeGraphic = DSColor(light: DSColorRGB(216, 115, 0), dark: DSColorRGB(255, 145, 48)) // #d87300 / #ff9130
-    public static let metricRose = DSColor(light: DSColorRGB(184, 48, 68), dark: DSColorRGB(230, 72, 92)) // #b83044 / #e6485c
+    public static let metricRose = DSColor(light: DSColorRGB(184, 48, 68), dark: DSColorRGB(239, 96, 105)) // #b83044 / #ef6069
     public static let metricBeige = DSColor(light: DSColorRGB(178, 128, 9), dark: DSColorRGB(255, 230, 189)) // #b28009 / #ffe6bd
     public static let metricViolet = DSColor(light: DSColorRGB(124, 82, 227), dark: DSColorRGB(139, 92, 255)) // #7c52e3 / #8b5cff
     public static let metricSteel = DSColor(light: DSColorRGB(93, 114, 143), dark: DSColorRGB(127, 156, 196)) // #5d728f / #7f9cc4

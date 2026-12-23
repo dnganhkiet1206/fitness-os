@@ -364,12 +364,7 @@ struct NutritionTab: View {
   }
 
   private func sectionTitle(_ text: String) -> some View {
-    Text(verbatim: text)
-      .font(DS.TextStyle.title)
-      .foregroundStyle(DS.Color.foreground.swiftUI)
-      .accessibilityAddTraits(.isHeader)
-      .frame(maxWidth: .infinity, alignment: .leading)
-      .padding(.horizontal, 4)
+    SectionHeading(text)
       .padding(.top, DS.Spacing.sm)
   }
 

@@ -64,13 +64,14 @@ struct SmartGoalsView: View {
     }
     .ascndPage()
     .navigationTitle(Text("smartgoals.title"))
+    .navigationBarTitleDisplayMode(.large)
     .loadTask { if case .loading = book.phase { await book.load() } }
     .refreshable { await book.load() }
     .sheet(item: $confirming) { c in
       ConfirmCalorieSheet(
         confirm: c, proteinG: NutritionToday.macroTargets(profile?.profile).protein, applying: applying,
         onApply: { Task { await apply(c) } }, onCancel: { confirming = nil })
-      .presentationDetents([.medium, .large])
+      .pageSheet([.medium, .large])
     }
     .sheet(isPresented: $confirmingDob, onDismiss: { Task { await book.load() } }) {
       if let profile { EditProfileView(book: profile) }
@@ -537,7 +538,7 @@ struct ConfirmCalorieSheet: View {
           Divider()
           row("smartgoals.confirm.from", String(localized: "smartgoals.confirm.today"))
         }
-        .background(DS.Color.card.swiftUI, in: RoundedRectangle(cornerRadius: DS.Radius.md))
+        .todayCard()
         Text("smartgoals.confirm.note")
           .font(DS.TextStyle.caption)
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)

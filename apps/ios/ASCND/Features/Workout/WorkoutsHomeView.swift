@@ -266,10 +266,7 @@ struct WorkoutsHomeView: View {
       VStack(alignment: .leading, spacing: 4) {
         HStack {
           Text(verbatim: eyebrow)
-            .font(DS.TextStyle.caption.weight(.semibold))
-            .textCase(.uppercase)
-            .tracking(0.6)
-            .foregroundStyle(Self.accent)
+            .eyebrow(Self.accent)
           Spacer()
           // Đổi buổi của hôm nay (nút "…" của RN) — chưa tick set nào mới đổi.
           if !highlighted, flow.plan != nil {
@@ -347,10 +344,7 @@ struct WorkoutsHomeView: View {
           .accessibilityHidden(true)
         VStack(alignment: .leading, spacing: 2) {
           Text(verbatim: eyebrow)
-            .font(DS.TextStyle.caption.weight(.semibold))
-            .textCase(.uppercase)
-            .tracking(0.6)
-            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+            .eyebrow()
           Text(verbatim: title)
             .font(DS.TextStyle.title.weight(.bold))
             .accessibilityAddTraits(.isHeader)
@@ -422,24 +416,14 @@ struct WorkoutsHomeView: View {
   @ViewBuilder private var librarySection: some View {
     if let library = flow.library {
       VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-        HStack {
-          Text("workoutshome.library")
-            .font(DS.TextStyle.title)
-            .foregroundStyle(DS.Color.foreground.swiftUI)
-            .accessibilityAddTraits(.isHeader)
-          Spacer()
+        SectionHeading(String(localized: "workoutshome.library")) {
           NavigationLink {
             ExercisesView(library: library, insights: flow.insights, guides: flow.guides).todayZoom("lib.all", in: zoom)
           } label: {
-            Text("workoutshome.seeall")
-              .font(DS.TextStyle.footnote.weight(.semibold))
-              .foregroundStyle(Self.accent)
-              .frame(minHeight: 44)
-              .contentShape(Rectangle())
+            SeeAllLabel()
           }
           .matchedTransitionSource(id: "lib.all", in: zoom)
         }
-        .padding(.horizontal, 4)
         .padding(.top, DS.Spacing.sm)
         MuscleGrid(library: library, insights: flow.insights, guides: flow.guides)
       }
@@ -522,15 +506,6 @@ struct WorkoutsHomeView: View {
     d.calendarDate.formatted(Date.FormatStyle().weekday(.wide).day().month(.wide).locale(.app))
   }
 
-  static func statusText(_ s: DayStatus) -> String {
-    switch s {
-    case .todo: String(localized: "today.status.todo")
-    case .done: String(localized: "today.status.done")
-    case .missed: String(localized: "today.status.missed")
-    case .rest: String(localized: "today.status.rest")
-    case .unplanned: String(localized: "today.status.unplanned")
-    }
-  }
 }
 
 /// Vào thư viện theo NHÓM CƠ. Kiệt 11/12 ("làm cả 3 ý"):
