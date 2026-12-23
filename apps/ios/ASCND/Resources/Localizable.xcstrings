@@ -24301,19 +24301,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Neck (cm)"
+            "value": "Neck"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cổ (cm)"
+            "value": "Cổ"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cuello (cm)"
+            "value": "Cuello"
           }
         }
       }
@@ -24324,19 +24324,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Shoulders (cm)"
+            "value": "Shoulders"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vai (cm)"
+            "value": "Vai"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hombros (cm)"
+            "value": "Hombros"
           }
         }
       }
@@ -24347,19 +24347,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chest (cm)"
+            "value": "Chest"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ngực (cm)"
+            "value": "Ngực"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pecho (cm)"
+            "value": "Pecho"
           }
         }
       }
@@ -24370,19 +24370,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Waist (cm)"
+            "value": "Waist"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eo (cm)"
+            "value": "Eo"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cintura (cm)"
+            "value": "Cintura"
           }
         }
       }
@@ -24462,19 +24462,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hips (cm)"
+            "value": "Hips"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hông (cm)"
+            "value": "Hông"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cadera (cm)"
+            "value": "Cadera"
           }
         }
       }
@@ -24485,19 +24485,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Left bicep (cm)"
+            "value": "Left bicep"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bắp tay trái (cm)"
+            "value": "Bắp tay trái"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bíceps izq. (cm)"
+            "value": "Bíceps izq."
           }
         }
       }
@@ -24508,19 +24508,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Right bicep (cm)"
+            "value": "Right bicep"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bắp tay phải (cm)"
+            "value": "Bắp tay phải"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bíceps der. (cm)"
+            "value": "Bíceps der."
           }
         }
       }
@@ -24531,19 +24531,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Left thigh (cm)"
+            "value": "Left thigh"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đùi trái (cm)"
+            "value": "Đùi trái"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Muslo izq. (cm)"
+            "value": "Muslo izq."
           }
         }
       }
@@ -24554,19 +24554,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Right thigh (cm)"
+            "value": "Right thigh"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đùi phải (cm)"
+            "value": "Đùi phải"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Muslo der. (cm)"
+            "value": "Muslo der."
           }
         }
       }
@@ -24577,19 +24577,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Left calf (cm)"
+            "value": "Left calf"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bắp chân trái (cm)"
+            "value": "Bắp chân trái"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pantorrilla izq. (cm)"
+            "value": "Pantorrilla izq."
           }
         }
       }
@@ -24600,19 +24600,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Right calf (cm)"
+            "value": "Right calf"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bắp chân phải (cm)"
+            "value": "Bắp chân phải"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pantorrilla der. (cm)"
+            "value": "Pantorrilla der."
           }
         }
       }
@@ -24623,19 +24623,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Body fat (%)"
+            "value": "Body fat"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mỡ cơ thể (%)"
+            "value": "Mỡ cơ thể"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Grasa corporal (%)"
+            "value": "Grasa corporal"
           }
         }
       }
