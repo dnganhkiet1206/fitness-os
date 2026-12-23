@@ -67,7 +67,7 @@ struct LockedFeatureView: View {
       }
       .ignoresSafeArea(edges: .top)
       .background(DS.Color.background.swiftUI)
-      .safeAreaInset(edge: .bottom) { buttons }
+      .safeAreaInset(edge: .bottom, spacing: 0) { buttons }
       .toolbar {
         ToolbarItem(placement: .topBarLeading) {
           Button(String(localized: "common.close")) { dismiss() }
@@ -138,8 +138,8 @@ struct LockedFeatureView: View {
       .accessibilityIdentifier("locked.free")
     }
     .padding(.horizontal, DS.Spacing.md)
-    .padding(.top, 10)
-    .padding(.bottom, 6)
-    .background(DS.Color.background.swiftUI.ignoresSafeArea(edges: .bottom))
+    .padding(.top, DS.Spacing.sm)
+    .barBottomRoom()
+    .ascndBottomBar()
   }
 }

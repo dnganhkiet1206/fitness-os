@@ -686,7 +686,8 @@ struct AddExerciseSheet: View {
         .accessibilityLabel(Text(primaryTitle))
         .padding(.horizontal, DS.Spacing.md)
         .padding(.top, DS.Spacing.sm)
-        .padding(.bottom, DS.Spacing.xs)
+        .barBottomRoom()
+        .ascndBottomBar()
       }
       .onAppear {
         nameFocused = true

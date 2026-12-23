@@ -547,10 +547,10 @@ struct PaywallView: View {
         .multilineTextAlignment(.center)
     }
     .padding(.horizontal, DS.Spacing.md)
-    .padding(.top, 10)
-    .padding(.bottom, 6)
+    .padding(.top, DS.Spacing.sm)
+    .barBottomRoom()
     .phoneColumn(680)
-    .background(DS.Color.background.swiftUI.ignoresSafeArea(edges: .bottom))
+    .ascndBottomBar()
   }
 
   private func buyTitle(_ p: StoreProduct?, owned: Bool) -> String {
