@@ -86,6 +86,7 @@ struct ActivityRingsView: View {
           }
           .frame(maxWidth: .infinity, alignment: .leading)
         }
+        if !model.hasAny { ConnectHealthButton { await book.load() } }
       }
     }
     .onAppear {

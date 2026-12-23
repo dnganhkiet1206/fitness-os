@@ -22,6 +22,7 @@ struct TodaySorenessChip: View {
   @Environment(AppServices.self) private var services
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var logger: BiometricLogger?
+  @Environment(\.dynamicTypeSize) private var typeSize
   @State private var loaded = false
   @State private var editing = false
   @State private var busy = false
@@ -40,6 +41,9 @@ struct TodaySorenessChip: View {
     Group {
       if loaded, logger != nil {
         card
+      } else {
+        // Nhóm rỗng thì SwiftUI không chạy `loadTask`: chip không bao giờ hỏi, nên không bao giờ hiện (23/12).
+        Color.clear.frame(height: 0)
       }
     }
     .loadTask(id: refreshTick) {
@@ -114,47 +118,53 @@ struct TodaySorenessChip: View {
         .foregroundStyle(.tint)
         .disabled(busy)
       }
-      Text(verbatim: consequenceText)
-        .font(DS.TextStyle.footnote)
-        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+      if ill || level != .fine {
+        Text(verbatim: consequenceText)
+          .font(DS.TextStyle.footnote)
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+      }
     }
     .accessibilityElement(children: .contain)
   }
 
+  /// Hai dòng: câu hỏi (kèm "Đang ốm") và bốn mức. Bản cũ cao gần gấp đôi và không có lối trả lời cho người không đau.
   private var question: some View {
     VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-      Text(String(localized: "today.sore.title"))
-        .font(DS.TextStyle.footnote.weight(.semibold))
-        .foregroundStyle(DS.Color.foreground.swiftUI)
-      HStack(spacing: DS.Spacing.sm) {
-        ForEach(SorenessCheckIn.Level.allCases, id: \.self) { item in
-          chip(
-            label: levelLabel(item), selected: level == item && !ill,
-            tint: DS.Color.metricOrangeGraphic.swiftUI
-          ) { tap(.soreness(item)) }
-        }
+      AdaptiveRow {
+        Text(String(localized: "today.sore.title"))
+          .font(DS.TextStyle.footnote.weight(.semibold))
+          .foregroundStyle(DS.Color.foreground.swiftUI)
+          .frame(maxWidth: .infinity, alignment: .leading)
+        Button(String(localized: "today.sore.ill")) { tap(.ill(!ill)) }
+          .font(DS.TextStyle.footnote.weight(.semibold))
+          .buttonStyle(TapTargetStyle())
+          .foregroundStyle(ill ? DS.Color.metricRose.swiftUI : DS.Color.mutedForeground.swiftUI)
+          .accessibilityAddTraits(ill ? .isSelected : [])
+          .disabled(busy)
       }
-      chip(
-        label: String(localized: "today.sore.ill"), selected: ill,
-        tint: DS.Color.metricRose.swiftUI
-      ) { tap(.ill(!ill)) }
-      Text(String(localized: "today.sore.lightNote"))
-        .font(DS.TextStyle.caption)
-        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+      if typeSize.isAccessibilitySize {
+        FlowRows(spacing: DS.Spacing.sm) { levels(fills: false) }
+      } else {
+        HStack(spacing: DS.Spacing.sm) { levels(fills: true) }
+      }
     }
   }
 
-  private func chip(label: String, selected: Bool, tint: Color, action: @escaping () -> Void) -> some View {
-    ChoiceChip(
-      title: label, on: selected, tint: tint, ink: DS.Color.primaryForeground.swiftUI, fills: true, action: action
-    )
-    .disabled(busy)
-    .opacity(busy ? 0.5 : 1)
+  private func levels(fills: Bool) -> some View {
+    ForEach(SorenessCheckIn.Level.allCases, id: \.self) { item in
+      ChoiceChip(
+        title: levelLabel(item), on: level == item && !ill, tint: DS.Color.metricOrangeGraphic.swiftUI,
+        ink: DS.Color.primaryForeground.swiftUI, fills: fills
+      ) { tap(.soreness(item)) }
+      .disabled(busy)
+      .opacity(busy ? 0.5 : 1)
+    }
   }
 
   private var summaryText: String {
     if ill { return String(localized: "today.sore.ill") }
-    return String(localized: "today.sore.done \(level.map(levelLabel) ?? "")")
+    if level == .fine { return String(localized: "today.sore.fineDone") }
+    return String(localized: "today.sore.done \((level.map(levelLabel) ?? "").lowercased(with: .app))")
   }
 
   /// Hệ quả nói thẳng, không chẩn đoán: ốm → nghỉ; đau nhiều → nhẹ đi;
@@ -163,13 +173,14 @@ struct TodaySorenessChip: View {
     if ill { return String(localized: "today.sore.illNote") }
     switch level {
     case .high: return String(localized: "today.sore.highNote")
-    case .light: return String(localized: "today.sore.lightNote")
+    case .fine, .light: return String(localized: "today.sore.lightNote")
     case .moderate, nil: return String(localized: "today.sore.counted")
     }
   }
 
   private func levelLabel(_ level: SorenessCheckIn.Level) -> String {
     switch level {
+    case .fine: String(localized: "today.sore.fine")
     case .light: String(localized: "today.sore.light")
     case .moderate: String(localized: "today.sore.moderate")
     case .high: String(localized: "today.sore.high")

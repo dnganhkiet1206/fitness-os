@@ -18982,121 +18982,6 @@
         }
       }
     },
-    "rx.zone.detraining": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "undertrained"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "tập quá thưa"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "poco entrenamiento"
-          }
-        }
-      }
-    },
-    "rx.zone.low": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "lighter than usual"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "nhẹ hơn thường lệ"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "más ligero de lo habitual"
-          }
-        }
-      }
-    },
-    "rx.zone.optimal": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "safe band"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "vùng an toàn"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "franja segura"
-          }
-        }
-      }
-    },
-    "rx.zone.elevated": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ramping fast"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "tăng hơi nhanh"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "subiendo rápido"
-          }
-        }
-      }
-    },
-    "rx.zone.spike": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "overreaching risk"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "nguy cơ quá tải"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "riesgo de sobrecarga"
-          }
-        }
-      }
-    },
     "rx.notUsed.title": {
       "extractionState": "manual",
       "localizations": {
@@ -50486,7 +50371,7 @@
           "vi": {
             "stringUnit": {
               "state": "translated",
-              "value": "Hôm nay bạn đau cơ thế nào?"
+              "value": "Hôm nay bạn có đau cơ không?"
             }
           },
           "es": {
@@ -50710,19 +50595,19 @@
           "en": {
             "stringUnit": {
               "state": "translated",
-              "value": "Very sore: today's plan eases off. Rest or move it if you need to."
+              "value": "Koa suggests a lighter version above. Resting or moving it is fine too."
             }
           },
           "vi": {
             "stringUnit": {
               "state": "translated",
-              "value": "Đau nhiều: kế hoạch hôm nay nhẹ đi. Nghỉ hoặc dời buổi nếu cần."
+              "value": "Koa đã gợi ý bản nhẹ hơn ở trên. Nghỉ hoặc dời buổi cũng được."
             }
           },
           "es": {
             "stringUnit": {
               "state": "translated",
-              "value": "Mucho dolor: el plan de hoy se suaviza. Descansa o muévelo si lo necesitas."
+              "value": "Koa sugiere una versión más ligera arriba. Descansar o moverla también está bien."
             }
           }
         }
@@ -50733,19 +50618,19 @@
           "en": {
             "stringUnit": {
               "state": "translated",
-              "value": "Rest is today's plan — no workout nudges. Get well soon."
+              "value": "Rest today; the app won’t nudge you to train. Get well soon."
             }
           },
           "vi": {
             "stringUnit": {
               "state": "translated",
-              "value": "Nghỉ là kế hoạch hôm nay — không nhắc tập. Mau khoẻ nhé."
+              "value": "Hôm nay cứ nghỉ, app sẽ không nhắc tập. Mau khoẻ nhé."
             }
           },
           "es": {
             "stringUnit": {
               "state": "translated",
-              "value": "Descansar es el plan de hoy: sin recordatorios de entrenamiento. Que te mejores."
+              "value": "Descansa hoy; la app no te recordará entrenar. Que te mejores."
             }
           }
         }
@@ -52044,19 +51929,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Can't compare load yet: your recent sessions have no effort (RPE) you reported. Log RPE while training so this card can count it — the kg below still counts every session."
+            "value": "Your load can’t be compared yet because your recent sessions have no effort (RPE) you rated. The kg below still count every session."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aún no se puede comparar la carga: tus sesiones recientes no tienen esfuerzo (RPE) registrado por ti. Registra el RPE al entrenar — los kg de abajo cuentan todas las sesiones."
+            "value": "Aún no se puede comparar tu carga porque tus sesiones recientes no tienen un esfuerzo (RPE) puntuado por ti. Los kg de abajo cuentan todas las sesiones."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chưa so được tải: các buổi gần đây chưa có mức gắng sức (RPE) do bạn tự ghi. Ghi RPE khi tập để thẻ tính được — số kg bên dưới vẫn tính mọi buổi."
+            "value": "Chưa so được tải vì các buổi gần đây chưa có mức gắng sức (RPE) bạn tự chấm. Số kg bên dưới vẫn tính mọi buổi."
           }
         }
       }
@@ -52872,13 +52757,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Detraining — losing your base"
+            "value": "Too little, losing your base"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tập quá thưa — đang mất nền"
+            "value": "Tập quá thưa, đang mất nền"
           }
         },
         "es": {
@@ -52918,13 +52803,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Optimal — steady progression"
+            "value": "Just right, steady progress"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vừa sức — tăng đều"
+            "value": "Vừa sức, tăng đều"
           }
         },
         "es": {
@@ -52964,13 +52849,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Spiking — injury risk"
+            "value": "Spiking, injury risk"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nhảy vọt — nguy cơ chấn thương"
+            "value": "Tăng vọt, dễ chấn thương"
           }
         },
         "es": {
@@ -53677,19 +53562,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your target: %@ steps, which you can change in Settings. Steps come from Apple Health."
+            "value": "Your goal: %@ steps. Change it in Progress, under Movement. Steps come from Apple Health or the iPhone’s own sensor."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mục tiêu của bạn: %@ bước, đổi được trong Cài đặt. Số bước lấy từ Apple Health."
+            "value": "Mục tiêu của bạn: %@ bước, đổi được ở Tiến bộ, phần Vận động. Số bước lấy từ Apple Health hoặc cảm biến của iPhone."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tu objetivo: %@ pasos, que puedes cambiar en Ajustes. Los pasos vienen de Apple Health."
+            "value": "Tu objetivo: %@ pasos. Cámbialo en Progreso, en Movimiento. Los pasos vienen de Apple Health o del sensor del iPhone."
           }
         }
       }
@@ -53723,19 +53608,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Move and Steps need Apple Health. Until it is connected those two rings stay empty; it does not mean you did not move."
+            "value": "The app can only read calories and steps once you allow it. Until then these two rings stay empty; it doesn’t mean you haven’t moved."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vận động và Bước chân cần Apple Health. Chưa kết nối thì hai vòng này trống, không có nghĩa là bạn không vận động."
+            "value": "App chỉ đọc được calo và số bước khi bạn cho phép. Chưa kết nối thì hai vòng này trống, không có nghĩa là bạn không vận động."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Moverse y Pasos necesitan Apple Health. Hasta que lo conectes, esos dos anillos quedan vacíos; no significa que no te movieras."
+            "value": "La app solo puede leer las calorías y los pasos si lo permites. Hasta entonces estos dos anillos quedan vacíos; no significa que no te hayas movido."
           }
         }
       }
@@ -100335,6 +100220,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mantén el peso y quita un 15% de las series. Esta noche, prioriza el sueño."
+          }
+        }
+      }
+    },
+    "today.sore.fine": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nada"
+          }
+        }
+      }
+    },
+    "today.sore.fineDone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No soreness today"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hôm nay không đau cơ"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoy sin dolor muscular"
           }
         }
       }

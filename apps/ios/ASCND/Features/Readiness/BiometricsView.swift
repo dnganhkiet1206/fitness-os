@@ -82,6 +82,7 @@ struct BiometricsView: View {
             spot: .biometrics, title: String(localized: "bio.empty.title"),
             message: String(localized: "bio.empty.message"), actionTitle: String(localized: "bio.manual")
           ) { logging = true }
+          ConnectHealthButton { await book.load() }
         }
         .padding(DS.Spacing.md)
       }

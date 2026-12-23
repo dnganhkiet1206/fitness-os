@@ -28,7 +28,7 @@ struct ReadinessExplainerSheet: View {
         ForEach(ReadinessCard.AcwrZone.allCases, id: \.self) { z in
           ExplainerBand(
             color: ReadinessCardView.toneColor(z.tone),
-            range: z.band.replacingOccurrences(of: ".", with: Locale.app.decimalSeparator ?? "."), what: Self.zoneWhat(z))
+            range: z.band.replacingOccurrences(of: ".", with: Locale.app.decimalSeparator ?? "."), what: TrainingExplainerSheet.zoneWhat(z))
         }
       }
       ExplainerTerm(String(localized: "rx.oneSource.title"), String(localized: "rx.oneSource.body"))
@@ -39,17 +39,6 @@ struct ReadinessExplainerSheet: View {
       ExplainerText(String(localized: "rx.notUsed.body"))
 
       ExplainerCaveat(String(localized: "rx.caveat"))
-    }
-  }
-
-  /// `ZONE_WHAT`: một tên ngắn cho mỗi băng, cặp với `ACWR_BANDS`.
-  static func zoneWhat(_ z: ReadinessCard.AcwrZone) -> String {
-    switch z {
-    case .detraining: String(localized: "rx.zone.detraining")
-    case .low: String(localized: "rx.zone.low")
-    case .optimal: String(localized: "rx.zone.optimal")
-    case .elevated: String(localized: "rx.zone.elevated")
-    case .spike: String(localized: "rx.zone.spike")
     }
   }
 }
