@@ -906,11 +906,14 @@ public struct WorkoutView: View {
           String(localized: hasNote ? "ws.note.edit" : "ws.note.add"),
           systemImage: hasNote ? "note.text" : "square.and.pencil")
       }
-      Section(String(localized: "ws.drop.hint")) {
+      Section(String(localized: "ws.technique.section")) {
         Button {
           Task { await controller.addDrop(to: row.key) }
         } label: {
-          Label(String(localized: "ws.drop.add"), systemImage: "arrow.turn.down.right")
+          // Dòng thứ hai của mục trong menu: lời giải thích chỉ nói về drop set, không phải cả nhóm.
+          Text(String(localized: "ws.drop.add"))
+          Text(String(localized: "ws.drop.hint"))
+          Image(systemName: "arrow.turn.down.right")
         }
         .disabled(warm || drops >= SetTechniques.maxDrops)
         // Nút, không phải Toggle: Toggle trong Menu của iOS 26 hiện mờ như bị tắt (Kiệt 17/12).
@@ -927,7 +930,7 @@ public struct WorkoutView: View {
               Button(e.name) { Task { await controller.makeSuperset(group, with: e.key) } }
             }
           } label: {
-            Label(String(localized: "ws.superset.with"), systemImage: "arrow.left.arrow.right")
+            Label(String(localized: "ws.superset.with"), systemImage: "link")
           }
         }
         if members != nil {

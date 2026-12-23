@@ -49,7 +49,7 @@ struct SetNoteSheet: View {
               }
           }
           .padding(DS.Spacing.sm)
-          .background(DS.Color.secondary.swiftUI, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+          .dsCard(radius: DS.Radius.lg)
           Text(verbatim: "\(text.count)/\(SetTechniques.maxNoteLength)")
             .font(DS.TextStyle.caption.monospacedDigit())
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)

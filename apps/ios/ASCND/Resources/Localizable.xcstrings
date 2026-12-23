@@ -100108,6 +100108,29 @@
           }
         }
       }
+    },
+    "ws.technique.section": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Advanced techniques"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kỹ thuật nâng cao"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Técnicas avanzadas"
+          }
+        }
+      }
     }
   }
 }
