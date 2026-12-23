@@ -132,14 +132,17 @@ struct WeeklyReviewView: View {
             .accessibilityLabel(Text("wr.plan.title"))
             .accessibilityValue(Text(String(localized: "dp.week.count \(s.done) \(s.target)")))
             if !big { Spacer(minLength: DS.Spacing.sm) }
-            Text(String(localized: "wr.plan.gainsPill \(s.gains)"))
-              .font(DS.TextStyle.footnote.weight(.semibold).monospacedDigit())
-              .foregroundStyle(DS.Color.readinessGreen.swiftUI)
-              .padding(.horizontal, 10)
-              .padding(.vertical, 5)
-              .background(DS.Color.readinessGreen.swiftUI.opacity(0.16), in: Capsule())
-              .padding(.top, big ? 0 : 4)
-              .accessibilityLabel(Text(String(localized: "wr.plan.gains \(s.gains)")))
+            // chưa có gì thì không treo nhãn xanh "+0"
+            if s.gains > 0 {
+              Text(String(localized: "wr.plan.gainsPill \(s.gains)"))
+                .font(DS.TextStyle.footnote.weight(.semibold).monospacedDigit())
+                .foregroundStyle(DS.Color.readinessGreen.swiftUI)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5)
+                .background(DS.Color.readinessGreen.swiftUI.opacity(0.16), in: Capsule())
+                .padding(.top, big ? 0 : 4)
+                .accessibilityLabel(Text(String(localized: "wr.plan.gains \(s.gains)")))
+            }
           }
           DayRing(days: days, today: today).id(book.weekStart)
           let notes = [
@@ -225,12 +228,12 @@ struct WeeklyReviewView: View {
         rule
         metricRow(
           icon: "moon.fill", tint: DS.Color.metricPurple.swiftUI, label: String(localized: "wr.metric.sleep"),
-          value: s.sleepDays > 0 ? SleepInsights.duration((s.avgSleepHours * 60).rounded()) : "—", sub: "/ \(SleepInsights.goal(s.sleepTargetHours))",
+          value: s.sleepDays > 0 ? SleepInsights.duration((s.avgSleepHours * 60).rounded()) : Self.none, sub: "/ \(SleepInsights.goal(s.sleepTargetHours))",
           fraction: s.avgSleepHours / s.sleepTargetHours, delta: nil, order: 2)
         rule
         metricRow(
           icon: "drop.fill", tint: DS.Color.metricCyan.swiftUI, label: String(localized: "wr.metric.water"),
-          value: s.waterDays > 0 ? water.0 : "—", sub: water.1, fraction: s.avgWaterMl / s.waterTargetMl, delta: nil, order: 3)
+          value: s.waterDays > 0 ? water.0 : Self.none, sub: water.1, fraction: s.avgWaterMl / s.waterTargetMl, delta: nil, order: 3)
         if let supp = c.supplements {
           rule
           metricRow(
@@ -286,8 +289,10 @@ struct WeeklyReviewView: View {
             .fixedSize(horizontal: false, vertical: true)
         }
         if !big { Spacer(minLength: DS.Spacing.sm) }
-        (Text(verbatim: value).font(DS.TextStyle.title2.monospacedDigit()).foregroundStyle(DS.Color.foreground.swiftUI)
-          + Text(verbatim: " \(sub)").font(DS.TextStyle.footnote.monospacedDigit()).foregroundStyle(muted))
+        (value == Self.none
+          ? Text("metric.note.noData").font(DS.TextStyle.footnote).foregroundStyle(muted)
+          : Text(verbatim: value).font(DS.TextStyle.title2.monospacedDigit()).foregroundStyle(DS.Color.foreground.swiftUI)
+            + Text(verbatim: " \(sub)").font(DS.TextStyle.footnote.monospacedDigit()).foregroundStyle(muted))
           .lineLimit(big ? nil : 1)
           .padding(.leading, big ? 44 : 0)
           .contentTransition(.numericText())
@@ -340,14 +345,18 @@ struct WeeklyReviewView: View {
   }
 
   /// Số `digits` chữ thập phân (bỏ số 0 thừa), theo ngôn ngữ của app.
-  /// `days`: số ngày có số đo; 0 thì "—", không ghi "0" như một số thật.
-  static func n(_ x: Double, _ digits: Int, days: Int) -> String { days > 0 ? n(x, digits) : "—" }
+  /// Tuần không có số đo nào: hàng viết "Chưa có" như mọi trang khác, không gạch ngang và không "0" như một số thật.
+  private static let none = "—"
+
+  /// `days`: số ngày có số đo; 0 thì `none`.
+  static func n(_ x: Double, _ digits: Int, days: Int) -> String { days > 0 ? n(x, digits) : none }
 
   static func n(_ x: Double, _ digits: Int) -> String {
     x.formatted(.number.precision(.fractionLength(0...digits)).locale(.app))
   }
 
   private func a11yValue(value: String, delta: Int?, sub: String) -> String {
+    if value == Self.none { return String(localized: "metric.note.noData") }
     var parts = ["\(value) \(sub)"]
     if let d = delta, d != 0 {
       parts.append(d > 0 ? String(localized: "wr.delta.up \(abs(d))") : String(localized: "wr.delta.down \(abs(d))"))
