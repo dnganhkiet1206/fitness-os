@@ -546,7 +546,7 @@ struct ExercisesView: View {
         } label: {
           Image(systemName: "trash")
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-            .frame(minWidth: 44, minHeight: 44)
+            .rowIconTap()
         }
         .buttonStyle(.borderless)
         .accessibilityLabel(Text(String(localized: "ex.delete.a11y \(e.name)")))

@@ -404,7 +404,7 @@ public struct SettingsView: View {
         // About
         Section {
           HStack {
-            Text(String(localized: "settings.version"))
+            Label(String(localized: "settings.version"), systemImage: "info.circle")
             Spacer()
             Text(appVersion)
               .foregroundStyle(DS.Color.mutedForeground.swiftUI)
@@ -434,7 +434,7 @@ public struct SettingsView: View {
             } label: {
               Text(String(localized: "settings.signOut"))
                 .frame(maxWidth: .infinity)
-                .frame(minHeight: 44)
+                .rowTap()
             }
           } footer: {
             if deleteAccount != nil { deleteFooter }
@@ -624,7 +624,7 @@ private struct HealthSettingsSection: View {
         }
       }
       .disabled(running || connected == nil)
-      .frame(minHeight: 44)
+      .rowTap()
       .accessibilityIdentifier("settings.health")
       .dsHaptic(.toggle, trigger: connected == true && !paused)
       // Không dùng Health: vẫn có bước chân tự động từ iPhone.
@@ -646,7 +646,7 @@ private struct HealthSettingsSection: View {
         // Đã bật thì tắt ở Cài đặt của iPhone (quyền Chuyển động) — không tắt được ở đây.
         .disabled(stepsOn)
         .dsHaptic(.toggle, trigger: stepsOn)
-        .frame(minHeight: 44)
+        .rowTap()
       }
       if let failure {
         Text(HealthSyncCard.message(.failed(failure)))

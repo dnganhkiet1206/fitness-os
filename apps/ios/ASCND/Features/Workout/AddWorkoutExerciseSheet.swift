@@ -82,10 +82,9 @@ struct AddWorkoutExerciseSheet: View {
               Image(systemName: "chevron.left").frame(minWidth: 44, minHeight: 44)
             }
             .accessibilityLabel(Text("ws.add.back"))
+          } else {
+            Button(String(localized: "ws.add.cancel")) { dismiss() }
           }
-        }
-        ToolbarItem(placement: .topBarTrailing) {
-          Button(String(localized: "ws.add.cancel")) { dismiss() }
         }
       }
     }
@@ -163,43 +162,37 @@ struct AddWorkoutExerciseSheet: View {
   }
 
   private var search: some View {
-    PaperList {
+    VStack(spacing: 0) {
+      SearchPill(
+        prompt: String(localized: "ws.add.searchPrompt"), text: $query, tint: WorkoutsHomeView.accent, capitals: .words,
+        submitLabel: .done, focus: $searchFocused, onSubmit: submitTyped)
+        .padding(.top, DS.Spacing.xs)
       if let equipmentBook {
-        Section {
+        VStack(alignment: .leading, spacing: 0) {
           EquipmentFilterChip(book: equipmentBook) { editingEquipment = true }
           EquipmentHiddenBanner(
             book: equipmentBook, candidates: hits.candidates,
             lang: MuscleGroup.Language(locale: .app))
         }
-        .listRowBackground(Color.clear)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, DS.Spacing.md)
+        .padding(.top, DS.Spacing.xs)
       }
-      Section {
-        HStack(spacing: DS.Spacing.sm) {
-          Image(systemName: "magnifyingglass").foregroundStyle(DS.Color.mutedForeground.swiftUI)
-          TextField(String(localized: "ws.add.searchPrompt"), text: $query)
-            .textInputAutocapitalization(.words)
-            .autocorrectionDisabled()
-            .submitLabel(.done)
-            .focused($searchFocused)
-            .onSubmit(submitTyped)
-          if !query.isEmpty {
-            Button {
-              query = ""
-            } label: {
-              Image(systemName: "xmark.circle.fill").foregroundStyle(DS.Color.mutedForeground.swiftUI)
-            }
-            .buttonStyle(TapTargetStyle())
-            .accessibilityLabel(Text("ws.add.clear"))
-          }
-        }
-        .frame(minHeight: 44)
-        if !trimmed.isEmpty {
+      results
+    }
+    .onAppear { searchFocused = true }
+  }
+
+  private var results: some View {
+    PaperList {
+      if !trimmed.isEmpty {
+        Section {
           Button(action: submitTyped) {
             Label(String(localized: "ws.add.useTyped \(trimmed)"), systemImage: "plus.circle.fill")
               .font(DS.TextStyle.headline)
               .foregroundStyle(WorkoutsHomeView.accent)
-              .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-              .contentShape(Rectangle())
+              .frame(maxWidth: .infinity, alignment: .leading)
+              .rowTap()
           }
         }
       }
@@ -209,7 +202,7 @@ struct AddWorkoutExerciseSheet: View {
             Button {
               pick(name: e.name, exerciseId: e.exerciseId, joining: e)
             } label: {
-              row(e.name, detail: CountText.sets(e.sets) + " · " + String(localized: "ws.add.tapMore"), joined: true)
+              row(e.name, detail: CountText.sets(e.sets) + " · " + String(localized: "ws.add.tapMore"))
             }
           }
         }
@@ -220,7 +213,11 @@ struct AddWorkoutExerciseSheet: View {
             Button {
               pick(name: e.name, exerciseId: e.id)
             } label: {
-              row(e.primaryName, detail: e.localSubtitle ?? e.muscleGroup, joined: false)
+              ExerciseCard(exercise: e, lang: MuscleGroup.Language(locale: .app)) {
+                Image(systemName: "chevron.right")
+                  .font(.footnote.weight(.semibold))
+                  .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+              }
             }
           }
         }
@@ -229,12 +226,10 @@ struct AddWorkoutExerciseSheet: View {
       }
     }
     .scrollDismissesKeyboard(.interactively)
-    .onAppear { searchFocused = true }
   }
 
-  private func row(_ name: String, detail: String?, joined: Bool) -> some View {
+  private func row(_ name: String, detail: String?) -> some View {
     HStack(spacing: DS.Spacing.sm) {
-      ExerciseThumb(name: name, thumbnail: nil, linked: false, size: 40)
       VStack(alignment: .leading, spacing: 2) {
         Text(verbatim: name)
           .font(DS.TextStyle.body.weight(.semibold))
@@ -248,11 +243,10 @@ struct AddWorkoutExerciseSheet: View {
         }
       }
       Spacer(minLength: 0)
-      Image(systemName: joined ? "plus.square.on.square" : "chevron.right")
+      Image(systemName: "plus.square.on.square")
         .font(.footnote.weight(.semibold))
-        .foregroundStyle(joined ? WorkoutsHomeView.accent : DS.Color.mutedForeground.swiftUI)
+        .foregroundStyle(WorkoutsHomeView.accent)
     }
-    .frame(minHeight: 48)
     .contentShape(Rectangle())
   }
 

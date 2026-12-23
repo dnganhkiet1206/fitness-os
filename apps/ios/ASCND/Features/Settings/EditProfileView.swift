@@ -106,7 +106,7 @@ struct EditProfileView: View {
     Section {
       TextField(String(localized: "ep.name"), text: edit(\.name), prompt: Text(verbatim: "—"))
         .textContentType(.name)
-        .frame(minHeight: 44)
+        .rowTap()
         .accessibilityLabel(Text(String(localized: "ep.name")))
       Button {
         showDob.toggle()
@@ -116,7 +116,7 @@ struct EditProfileView: View {
           Text(verbatim: LocalDate(form.dob)?.calendarDate.formatted(.dateTime.day().month(.wide).year().locale(.app)) ?? "—")
         }
       }
-      .frame(minHeight: 44)
+      .rowTap()
       .accessibilityHint(Text(String(localized: "ep.dob.hint")))
       if showDob {
         DatePicker(
@@ -206,7 +206,7 @@ struct EditProfileView: View {
       }
       .accessibilityHidden(true)
     }
-    .frame(minHeight: 44)
+    .rowTap()
   }
 
   /// Chiều cao inch kèm "5'11\"" (22/12): không ai nhớ mình cao 71 inch.
@@ -284,7 +284,7 @@ struct EditProfileView: View {
       } label: {
         Label(String(localized: "ep.recalc"), systemImage: "arrow.clockwise")
       }
-      .frame(minHeight: 44)
+      .rowTap()
       if let recalcNote {
         Text(Self.recalcText(recalcNote))
           .font(DS.TextStyle.footnote)
@@ -363,7 +363,7 @@ struct EditProfileView: View {
     } label: {
       Text(verbatim: label).accessibilityHidden(true)
     }
-    .frame(minHeight: 44)
+    .rowTap()
   }
 
   private var volumeUnit: AppPreferences.VolumeUnit { services.preferences.volumeUnit }
@@ -386,7 +386,7 @@ struct EditProfileView: View {
       } label: {
         Text(String(localized: "ep.sleepHours")).accessibilityHidden(true)
       }
-      .frame(minHeight: 44)
+      .rowTap()
       targetError(.sleep)
       time(String(localized: "ep.bedtime"), \.sleepTargetBedtime)
       time(String(localized: "ep.waketime"), \.sleepTargetWaketime)
@@ -411,7 +411,7 @@ struct EditProfileView: View {
         }),
       displayedComponents: .hourAndMinute
     )
-    .frame(minHeight: 44)
+    .rowTap()
   }
 
   // MARK: - Dị ứng, món không ăn
@@ -431,8 +431,7 @@ struct EditProfileView: View {
             Spacer()
             if on { Image(systemName: "checkmark").foregroundStyle(DS.Color.primary.swiftUI) }
           }
-          .frame(minHeight: 44)
-          .contentShape(Rectangle())
+          .rowTap()
         }
         .accessibilityAddTraits(on ? .isSelected : [])
       }
@@ -440,7 +439,7 @@ struct EditProfileView: View {
         String(localized: "ep.dislikes"), text: edit(\.dislikes),
         prompt: Text(String(localized: "ep.dislikes.placeholder"))
       )
-      .frame(minHeight: 44)
+      .rowTap()
       .accessibilityLabel(Text(String(localized: "ep.dislikes")))
     } header: {
       Text(String(localized: "ep.allergies"))

@@ -372,7 +372,7 @@ public struct WorkoutView: View {
       }
       .sheet(item: $rpeTarget) { target in
         RpeSheet(controller: controller, key: target.key)
-          .pageSheet()
+          .fittedPageSheet()
       }
       .sheet(item: $editingGroup) { target in
         EditExerciseSetsSheet(controller: controller, group: target.group)
@@ -2394,7 +2394,7 @@ struct ExerciseOrderSheet: View {
         }
       }
     }
-    .pageSheet([.medium, .large])
+    .fittedPageSheet()
     .dsHaptic(.selection, trigger: exercises.map(\.key))
   }
 }

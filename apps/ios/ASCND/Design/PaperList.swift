@@ -47,3 +47,21 @@ private struct PaperListLayout: ViewModifier {
       .onGeometryChange(for: CGFloat.self) { $0.size.width > 600 ? $0.size.width : 0 } action: { width = $0 }
   }
 }
+
+extension View {
+  /// Content of a list row. The list already adds about 11 points above and below, so a row that also asked for 44 points
+  /// of its own came out 60 tall next to neighbours of 44. This keeps every row about 50 tall with a 44-point touch area.
+  ///
+  /// Nội dung một hàng trong danh sách: danh sách đã tự thêm lề trên dưới, nên không đòi cao 44 nữa (23/12: trong Cài đặt
+  /// hàng Apple Health và Đăng xuất cao hơn hẳn các hàng khác). Vùng chạm vẫn đủ 44.
+  func rowTap() -> some View {
+    frame(minHeight: 28).contentShape(Rectangle().inset(by: -8))
+  }
+
+  /// A small button at the end of a list row (star, remove): 44-point target that does not make the row taller.
+  ///
+  /// Nút nhỏ cuối hàng (ngôi sao, gỡ): chạm được 44 điểm mà không đẩy hàng cao lên.
+  func rowIconTap() -> some View {
+    frame(minWidth: 44, minHeight: 44).contentShape(Rectangle()).padding(.vertical, -8)
+  }
+}

@@ -38,7 +38,7 @@ struct ChangePasswordView: View {
           .focused($focus, equals: .new)
           .submitLabel(.next)
           .onSubmit { focus = .confirm }
-          .frame(minHeight: 44)
+          .rowTap()
           .accessibilityLabel(Text(String(localized: "settings.newPassword")))
       } header: {
         Text(String(localized: "settings.newPassword"))
@@ -56,7 +56,7 @@ struct ChangePasswordView: View {
           .focused($focus, equals: .confirm)
           .submitLabel(.done)
           .onSubmit { Task { await submit() } }
-          .frame(minHeight: 44)
+          .rowTap()
           .accessibilityLabel(Text(String(localized: "settings.confirmPassword")))
       } header: {
         Text(String(localized: "settings.confirmPassword"))
@@ -93,7 +93,7 @@ struct ChangePasswordView: View {
             }
             Spacer()
           }
-          .frame(minHeight: 44)
+          .rowTap()
         }
         .disabled(!controller.canSave)
       }

@@ -186,7 +186,7 @@ struct EquipmentProfileSheet: View {
             }
             .buttonStyle(.bordered)
           }
-          .frame(minHeight: 44)
+          .rowTap()
         }
 
         Section {
@@ -237,8 +237,7 @@ struct EquipmentProfileSheet: View {
           }
           Spacer(minLength: 0)
         }
-        .frame(minHeight: 44)
-        .contentShape(Rectangle())
+        .rowTap()
       }
       .buttonStyle(.plain)
       .disabled(gear == .bodyweight)
@@ -252,8 +251,7 @@ struct EquipmentProfileSheet: View {
       } label: {
         Image(systemName: preferred ? "star.fill" : "star")
           .foregroundStyle(preferred ? MascotRoomView.signalColor(.workout) : DS.Color.mutedForeground.swiftUI)
-          .frame(minWidth: 44, minHeight: 44)
-          .contentShape(Rectangle())
+          .rowIconTap()
       }
       .buttonStyle(.plain)
       .accessibilityLabel(Text(String(localized: "eqp.prefer \(gear.label(lang))")))
@@ -279,7 +277,7 @@ struct EquipmentProfileSheet: View {
         Button(String(localized: "eqp.temporary.off"), role: .destructive) {
           book.clearTemporary()
         }
-        .frame(minHeight: 44)
+        .rowTap()
       } else {
         Picker(String(localized: "eqp.temporary.days"), selection: $temporaryDays) {
           Text(String(localized: "eqp.temporary.day1")).tag(1)
@@ -306,7 +304,7 @@ struct EquipmentProfileSheet: View {
       }
     } label: {
       Label(String(localized: key), systemImage: "suitcase")
-        .frame(minHeight: 44)
+        .rowTap()
     }
     .accessibilityIdentifier("eqp.temporary.preset")
   }

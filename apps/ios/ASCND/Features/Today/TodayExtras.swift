@@ -437,12 +437,12 @@ struct TodayExtras<Plan: View>: View {
           }
           .ascndPage()
           .toolbar {
-            ToolbarItem(placement: .confirmationAction) {
+            ToolbarItem(placement: .cancellationAction) {
               Button(String(localized: "common.close")) { showsReadiness = false }
             }
           }
         }
-        .pageSheet()
+        .fittedPageSheet()
         .todayZoom(readinessSource, in: zoom)
       }
     }

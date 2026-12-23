@@ -236,7 +236,7 @@ struct ActivityExplainerSheet: View {
       .navigationTitle(Text(String(localized: "ar.title")))
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .confirmationAction) {
+        ToolbarItem(placement: .cancellationAction) {
           Button(String(localized: "common.close")) { dismiss() }
         }
       }

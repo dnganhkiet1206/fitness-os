@@ -472,7 +472,7 @@ struct TrainingExplainerSheet: View {
       .navigationTitle(Text(String(localized: "tc.title")))
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .confirmationAction) {
+        ToolbarItem(placement: .cancellationAction) {
           Button(String(localized: "common.close")) { dismiss() }
         }
       }

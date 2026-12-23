@@ -79,20 +79,26 @@ struct RemindersView: View {
 
       if let userId = services.session.session?.userId {
         Section {
-          Picker(selection: Binding(
-            get: { services.trainingCue(userId: userId)?.anchor },
-            set: { a in
-              services.setTrainingCue(a.map { TrainingCue(anchor: $0, busy: services.trainingCue(userId: userId)?.busy) }, userId: userId)
-            })
-          ) {
-            Text("cue.none").tag(TrainingCue.Anchor?.none)
-            ForEach(TrainingCue.Anchor.allCases, id: \.self) { a in
-              Text(verbatim: a.label).tag(Optional(a))
-            }
-          } label: {
+          HStack(spacing: DS.Spacing.sm) {
             RowTitle(
               title: String(localized: "cue.after.q"), subtitle: String(localized: "cue.desc"),
               systemImage: "figure.strengthtraining.traditional", color: DS.Color.metricRose)
+            Spacer(minLength: 0)
+            Picker(selection: Binding(
+              get: { services.trainingCue(userId: userId)?.anchor },
+              set: { a in
+                services.setTrainingCue(a.map { TrainingCue(anchor: $0, busy: services.trainingCue(userId: userId)?.busy) }, userId: userId)
+              })
+            ) {
+              Text("cue.none").tag(TrainingCue.Anchor?.none)
+              ForEach(TrainingCue.Anchor.allCases, id: \.self) { a in
+                Text(verbatim: a.label).tag(Optional(a))
+              }
+            } label: {
+              Text("cue.after.q")
+            }
+            .labelsHidden()
+            .fixedSize()
           }
           .accessibilityIdentifier("reminders.cue")
           if var cue = services.trainingCue(userId: userId) {
@@ -230,7 +236,7 @@ struct RemindersView: View {
         )
         .labelsHidden()
       }
-      .frame(minHeight: 44)
+      .rowTap()
     }
     .onDelete { set in
       if let i = set.first { Task { await center.removeMealTime(at: i) } }
@@ -242,7 +248,7 @@ struct RemindersView: View {
         Label(String(localized: "reminders.meal.add"), systemImage: "plus.circle.fill")
           .foregroundStyle(DS.Color.metricOrangeGraphic.swiftUI)
       }
-      .frame(minHeight: 44)
+      .rowTap()
       .accessibilityIdentifier("reminders.meal.add")
     }
   }
@@ -261,7 +267,7 @@ struct RemindersView: View {
       }
       .font(DS.TextStyle.caption.weight(.bold))
       .buttonStyle(.dsPillSecondary)
-      .frame(minHeight: 44)
+      .rowTap()
     }
   }
 

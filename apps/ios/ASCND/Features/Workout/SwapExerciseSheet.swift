@@ -52,65 +52,52 @@ struct SwapExerciseSheet: View {
 
   var body: some View {
     NavigationStack {
-      PaperList {
-        Section {
-          notice
-        }
-        Section {
-          HStack(spacing: DS.Spacing.sm) {
-            Image(systemName: "magnifyingglass").foregroundStyle(DS.Color.mutedForeground.swiftUI)
-            TextField(String(localized: "ws.swap.searchPrompt"), text: $query)
-              .textInputAutocapitalization(.words)
-              .autocorrectionDisabled()
-              .submitLabel(.done)
-            if !query.isEmpty {
-              Button {
-                query = ""
-              } label: {
-                Image(systemName: "xmark.circle.fill").foregroundStyle(DS.Color.mutedForeground.swiftUI)
-              }
-              .buttonStyle(TapTargetStyle())
-              .accessibilityLabel(Text("ws.add.clear"))
-            }
+      VStack(spacing: 0) {
+        SearchPill(
+          prompt: String(localized: "ws.swap.searchPrompt"), text: $query, tint: WorkoutsHomeView.accent, capitals: .words,
+          submitLabel: .done)
+          .padding(.top, DS.Spacing.xs)
+        PaperList {
+          Section {
+            notice
           }
-          .frame(minHeight: 44)
-        }
-        if trimmed.isEmpty {
-          if !suggestions.isEmpty {
-            Section(String(localized: "ws.swap.suggestions")) {
-              ForEach(suggestions) { suggestion in
-                candidateRow(suggestion.exercise, reason: reasonLine(suggestion))
+          if trimmed.isEmpty {
+            if !suggestions.isEmpty {
+              Section(String(localized: "ws.swap.suggestions")) {
+                ForEach(suggestions) { suggestion in
+                  candidateRow(suggestion.exercise, reason: reasonLine(suggestion))
+                }
+              }
+            } else if library?.loaded == false {
+              Section { ProgressView().frame(maxWidth: .infinity) }
+            } else {
+              Section {
+                Text(String(localized: "ws.swap.noSuggestions"))
+                  .font(DS.TextStyle.footnote)
+                  .foregroundStyle(DS.Color.mutedForeground.swiftUI)
               }
             }
-          } else if library?.loaded == false {
-            Section { ProgressView().frame(maxWidth: .infinity) }
+          } else if !searchHits.isEmpty {
+            Section(String(localized: "ws.add.library")) {
+              ForEach(searchHits) { exercise in
+                candidateRow(exercise, reason: nil)
+              }
+            }
           } else {
             Section {
-              Text(String(localized: "ws.swap.noSuggestions"))
+              Text(String(localized: "ws.swap.noResults"))
                 .font(DS.TextStyle.footnote)
                 .foregroundStyle(DS.Color.mutedForeground.swiftUI)
             }
           }
-        } else if !searchHits.isEmpty {
-          Section(String(localized: "ws.add.library")) {
-            ForEach(searchHits) { exercise in
-              candidateRow(exercise, reason: nil)
-            }
-          }
-        } else {
-          Section {
-            Text(String(localized: "ws.swap.noResults"))
-              .font(DS.TextStyle.footnote)
-              .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-          }
         }
+        .scrollDismissesKeyboard(.interactively)
       }
-      .scrollDismissesKeyboard(.interactively)
       .navigationTitle(String(localized: "ws.swap.title \(original.name)"))
       .ascndPage()
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .topBarTrailing) {
+        ToolbarItem(placement: .cancellationAction) {
           Button(String(localized: "ws.add.cancel")) { dismiss() }
         }
       }
@@ -152,7 +139,8 @@ struct SwapExerciseSheet: View {
       Task { await swap(to: exercise, plan: plan) }
     } label: {
       HStack(alignment: .top, spacing: DS.Spacing.sm) {
-        ExerciseThumb(name: exercise.primaryName, thumbnail: nil, linked: false, size: 40)
+        let poster = ExercisePoster.image(for: exercise.name)
+        if let poster { ExerciseCard<EmptyView>.thumbnail(poster) }
         VStack(alignment: .leading, spacing: 2) {
           Text(verbatim: exercise.primaryName)
             .font(DS.TextStyle.body.weight(.semibold))
@@ -174,10 +162,13 @@ struct SwapExerciseSheet: View {
             .font(DS.TextStyle.footnote)
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
             .fixedSize(horizontal: false, vertical: true)
-          Text(verbatim: compatibilityLine(plan))
-            .font(DS.TextStyle.footnote)
-            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-            .fixedSize(horizontal: false, vertical: true)
+          // Câu chung cho mọi bài (gần nhất / nên xem lại set, reps) thì thẻ đầu tấm đã nói; hàng chỉ nói khi có gì riêng (23/12).
+          if plan.compatibility != .compatible, plan.compatibility != .unknownKind {
+            Text(verbatim: compatibilityLine(plan))
+              .font(DS.TextStyle.footnote)
+              .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+              .fixedSize(horizontal: false, vertical: true)
+          }
         }
         Spacer(minLength: 0)
         Image(systemName: "arrow.left.arrow.right")
@@ -185,7 +176,6 @@ struct SwapExerciseSheet: View {
           .foregroundStyle(WorkoutsHomeView.accent)
           .accessibilityHidden(true)
       }
-      .frame(minHeight: 56)
       .contentShape(Rectangle())
     }
     .buttonStyle(.plain)

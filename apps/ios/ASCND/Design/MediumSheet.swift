@@ -88,6 +88,13 @@ extension View {
       .presentationBackground(DS.Color.background.swiftUI)
   }
 
+  /// A page sheet that is only as tall as what it holds, up to the full page: for reading and choosing. Forms that open
+  /// the keyboard keep `pageSheet`, so the sheet does not grow and shrink while typing.
+  ///
+  /// Tấm trang cao vừa nội dung, dài quá thì cả trang rồi cuộn. Dùng cho tấm để đọc, để chọn (23/12: tấm RPE, tấm giải
+  /// thích kế hoạch mở hết màn mà trống nửa dưới). Tấm có ô gõ thì giữ `pageSheet`, kẻo bàn phím lên xuống làm tấm giật.
+  func fittedPageSheet() -> some View { modifier(FittedPageSheet()) }
+
   /// A sheet with exactly one height, which it keeps when the screen folds, turns or its window is resized.
   ///
   /// Tấm phủ chỉ có MỘT cỡ, và giữ đúng cỡ ấy khi gập máy, xoay hay kéo cửa sổ (xem `OneSheetHeight`).
@@ -119,5 +126,28 @@ private struct OneSheetHeight: ViewModifier {
         again ? [height, .fraction(0.99)] : [height],
         // Chỉ một cỡ nên cỡ đang chọn luôn là nó; hệ thống có ghi `.large` vào cũng bỏ qua.
         selection: Binding(get: { height }, set: { _ in }))
+  }
+}
+
+private struct FittedPageSheet: ViewModifier {
+  @State private var need: CGFloat = 0
+  /// Vùng gạch Home: đã nằm trong lề dưới của trang cuộn, mà hệ thống còn cộng thêm một lần vào cỡ của tấm.
+  @State private var strip: CGFloat = 0
+  @Environment(\.dynamicTypeSize) private var typeSize
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+  func body(content: Content) -> some View {
+    content
+      .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { strip = $0 }
+      // Cao của nội dung cộng thanh tiêu đề và thanh nút.
+      .onScrollGeometryChange(for: CGFloat.self) { g in
+        (g.contentSize.height + g.contentInsets.top + g.contentInsets.bottom).rounded(.up)
+      } action: { _, new in
+        guard abs(new - need) >= 1 else { return }
+        withAnimation(need == 0 ? nil : DSMotion.animation(DSMotion.modal, reduceMotion: reduceMotion)) { need = new }
+      }
+      .oneSheetHeight(need > 0 && !typeSize.isAccessibilitySize ? .height(need - strip) : .large)
+      .fullSheet()
+      .presentationBackground(DS.Color.background.swiftUI)
   }
 }

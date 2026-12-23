@@ -49,7 +49,7 @@ struct PlanEvidenceSheet: View {
         }
       }
     }
-    .pageSheet([.medium, .large])
+    .fittedPageSheet()
   }
 
   static func kind(_ k: PlanEvidence.Kind) -> String {
