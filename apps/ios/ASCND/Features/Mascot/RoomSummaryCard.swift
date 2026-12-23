@@ -25,9 +25,18 @@ struct RoomSummaryCard<Trailing: View>: View {
       // Chữ trợ năng (soát 01/11): tiêu đề và chữ góc chung một hàng thì tiêu đề còn
       // "N…" — xếp dọc, tiêu đề xuống dòng được.
       if typeSize.isAccessibilitySize {
-        VStack(alignment: .leading, spacing: 4) {
-          titleLabel
-          cornerRow
+        // Không có chữ góc thì mũi tên đứng cạnh tiêu đề, không chiếm riêng một dòng (22/12).
+        if corner == nil {
+          HStack(spacing: 6) {
+            titleLabel
+            Spacer(minLength: 4)
+            cornerRow
+          }
+        } else {
+          VStack(alignment: .leading, spacing: 4) {
+            titleLabel
+            cornerRow
+          }
         }
       } else {
         HStack(spacing: 6) {
