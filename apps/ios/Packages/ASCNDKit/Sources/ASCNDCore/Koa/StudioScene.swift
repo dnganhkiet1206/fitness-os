@@ -136,6 +136,13 @@ public enum StudioScene {
     ///
     /// 21/12: bóng vẽ chết trong tranh nằm lại giữa bục khi Koa đi dạo hay đi sửa đồ.
     public var cast = true
+    /// Paint the room with the complete colour theme of its skin (`RoomLook`). Off for the scenes ported from RN, whose
+    /// colours are locked by golden files.
+    ///
+    /// Phòng của app: đồ đạc, tường, bục lấy màu theo chủ đề đang dùng (23/12).
+    public var look = false
+    /// Đang vẽ cảnh ngoài cửa sổ đã mua: màu của cảnh, không phải của đồ đạc (`RoomLook.scenery`).
+    var scenery = false
 
     public init() {}
   }
@@ -283,8 +290,7 @@ public enum StudioScene {
     _ template: [JSONValue], _ o: Options, decor: Bool = false, only: Set<Int>? = nil, mask: Bool = false
   ) -> [KoaRender.Element] {
     func hiddenCast(_ v: JSONValue) -> Bool { !o.cast && v["p"]?["fill"]?.stringValue == "url(#studioCast)" }
-    let table = o.light ? lightSkins : skins
-    let skin = table[o.skin] ?? table["default"]!
+    let skin = skin(o)
     var out: [KoaRender.Element] = []
     // Đồ phòng: bỏ phần tử gốc của chỗ có món, chèn biến thể ở chỗ phần tử đầu tiên.
     var skip = Set<Int>()
@@ -396,7 +402,8 @@ public enum StudioScene {
   public static let boardShift = -16.0
   /// Bảng số nhích lên gần bậu cửa sổ (đơn vị phòng; âm = lên) — Kiệt 23/11 khoanh chỗ mới trên ảnh simulator.
   /// Cũng như `boardShift`: mọi thứ gắn với bảng dời theo; dây điện dài ra, ổ cắm đứng yên trên ván ốp.
-  public static let boardLift = -20.0
+  /// 23/12: nhích thêm 12 để tai Koa đứng giữa bục không che hàng chấm.
+  public static let boardLift = -32.0
 
   /// Một phần tử (bụi) nằm trên bảng: dời theo bảng.
   public static func boardDust(_ e: KoaRender.Element) -> KoaRender.Element {
@@ -419,6 +426,16 @@ public enum StudioScene {
   /// Đèn báo của nút nguồn khi bảng có điện.
   public static let buttonLED = "#7CF5A0"
 
+  /// Wall and glow colours of the scene: the theme's own set in the app's room, the RN skin otherwise.
+  static func skin(_ o: Options) -> Skin {
+    if o.look {
+      let t = RoomLook.theme(o)
+      return Skin(wall: t.wall, glow: t.rim)
+    }
+    let table = o.light ? lightSkins : skins
+    return table[o.skin] ?? table["default"]!
+  }
+
   static func element(_ v: JSONValue, _ o: Options, _ skin: Skin) -> KoaRender.Element? {
     guard let tag = v["t"]?.stringValue else { return nil }
     var props: [String: KoaScene.Value] = [:]
@@ -427,7 +444,7 @@ public enum StudioScene {
         switch x {
         case .number(let d): props[k] = .number(d)
         case .string(let s):
-          props[k] = s.hasPrefix("$") ? resolve(s, o, skin) : .string(o.light ? dayColors[s] ?? s : s)
+          props[k] = s.hasPrefix("$") ? resolve(s, o, skin) : .string(o.look ? (o.scenery ? RoomLook.scenery(s, light: o.light) : RoomLook.prop(s, o)) : o.light ? dayColors[s] ?? s : s)
         default: break
         }
       }

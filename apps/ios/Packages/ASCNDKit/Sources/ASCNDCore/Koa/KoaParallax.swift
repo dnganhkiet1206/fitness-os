@@ -236,8 +236,7 @@ extension StudioScene {
   public static func tree(_ o: Options, layer: Layer) -> [KoaRender.Element] {
     var flat = o
     flat.depth = false
-    let table = o.light ? lightSkins : skins
-    let skin = table[o.skin] ?? table["default"]!
+    let skin = skin(o)
     var out: [KoaRender.Element] = []
     for part in layer.parts {
       switch part {

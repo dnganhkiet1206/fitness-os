@@ -63,7 +63,7 @@ public enum KoaWalk {
     public var earLeft = 0.0
     public var earRight = 0.0
     /// Tay giơ quá `KoaRender.armFlipDeg` thì lật hình tay cho bàn tay đúng chiều (cảnh phản ứng, 06/11). Tắt mặc
-    /// định: đi trong phòng và nhảy kéo thẻ (`KoaPull`, tay đánh tới ±40°) giữ nguyên như đã duyệt.
+    /// định: đi trong phòng (tay đánh tới ±40°) giữ nguyên như đã duyệt.
     public var flipRaisedArms = false
     public init() {}
   }

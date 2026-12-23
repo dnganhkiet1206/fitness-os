@@ -1059,6 +1059,7 @@ struct RoomThumb: View {
 
   private var options: StudioScene.Options {
     var o = StudioScene.Options()
+    o.look = true
     o.skin = StudioScene.skinKey(equipped: Set(equipped))
     o.decor = MascotShop.decorChoice(equipped: Set(equipped))
     o.energy = 0.8
