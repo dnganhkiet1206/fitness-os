@@ -36,6 +36,8 @@ public struct DSButton: View {
     Button(action: action) {
       Text(title)
         .font(DS.TextStyle.headline)
+        // Chữ dài thì nút cao thêm, không cắt "…" (23/12: "Thêm thực phẩm bổ…" ở chữ rất lớn).
+        .fixedSize(horizontal: false, vertical: true)
         // Chữ lớn (AX): chữ + đệm dọc cao hơn 50 thì viên thuốc giãn theo, không còn sát mép (audit UI 18/12).
         .padding(.vertical, 12)
         // Chữ xuống hai dòng: canh giữa, và chừa hai đầu viên thuốc để chữ không tràn mép cong (22/12).

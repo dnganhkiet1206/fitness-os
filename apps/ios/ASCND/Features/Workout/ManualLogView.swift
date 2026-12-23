@@ -213,16 +213,25 @@ struct ManualLogView: View {
         .foregroundStyle(DS.Color.foreground.swiftUI)
         .accessibilityHidden(true)
       Spacer(minLength: DS.Spacing.xs)
-      Picker(selection: Binding(get: { log.day }, set: { d in Task { await log.setDay(d) } })) {
-        ForEach(log.dayChoices, id: \.self) { d in
-          Text(verbatim: DiaryView.dayLabel(d, today: log.date)).tag(d)
+      // Nhãn tự vẽ một dòng: nhãn của `Picker` kiểu menu gãy "Hôm / nay" và tràn thẻ khi chữ rất lớn (23/12).
+      Menu {
+        Picker(String(localized: "manualLog.day"), selection: Binding(get: { log.day }, set: { d in Task { await log.setDay(d) } })) {
+          ForEach(log.dayChoices, id: \.self) { d in
+            Text(verbatim: DiaryView.dayLabel(d, today: log.date)).tag(d)
+          }
         }
       } label: {
-        Text(String(localized: "manualLog.day"))
+        HStack(spacing: 4) {
+          Text(verbatim: DiaryView.dayLabel(log.day, today: log.date)).font(DS.TextStyle.body).lineLimit(1)
+          Image(systemName: "chevron.up.chevron.down").font(.footnote.weight(.semibold)).accessibilityHidden(true)
+        }
+        .foregroundStyle(Self.rose)
+        .padding(.trailing, 12)
+        .frame(minHeight: 44)
+        .contentShape(Rectangle())
       }
-      .pickerStyle(.menu)
-      .labelsHidden()
-      .tint(Self.rose)
+      .accessibilityLabel(Text(String(localized: "manualLog.day")))
+      .accessibilityValue(Text(verbatim: DiaryView.dayLabel(log.day, today: log.date)))
     }
     .padding(.leading, DS.Spacing.md)
     .padding(.trailing, DS.Spacing.xs)

@@ -79,11 +79,11 @@ struct RemindersView: View {
 
       if let userId = services.session.session?.userId {
         Section {
-          HStack(spacing: DS.Spacing.sm) {
+          AdaptiveRow {
             RowTitle(
               title: String(localized: "cue.after.q"), subtitle: String(localized: "cue.desc"),
               systemImage: "figure.strengthtraining.traditional", color: DS.Color.metricRose)
-            Spacer(minLength: 0)
+              .frame(maxWidth: .infinity, alignment: .leading)
             Picker(selection: Binding(
               get: { services.trainingCue(userId: userId)?.anchor },
               set: { a in

@@ -52,10 +52,17 @@ struct LogMeasurementView: View {
       ScrollView {
         VStack(alignment: .leading, spacing: DS.Spacing.md) {
           FormGroup {
-            DatePicker(selection: $date, in: ...Date(), displayedComponents: .date) {
+            AdaptiveRow {
               FormLabel(text: String(localized: "measureLog.date"))
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityHidden(true)
+              DatePicker(selection: $date, in: ...Date(), displayedComponents: .date) {
+                Text(String(localized: "measureLog.date"))
+              }
+              .labelsHidden()
             }
             .padding(.horizontal, DS.Spacing.md)
+            .padding(.vertical, 6)
             .frame(minHeight: 48)
           }
           if let note = prefill?.note {
