@@ -5735,19 +5735,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "See your progress"
+            "value": "How much stronger are you?"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Xem tiến bộ"
+            "value": "Bạn mạnh thêm bao nhiêu?"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mira tu progreso"
+            "value": "¿Cuánto más fuerte estás?"
           }
         }
       }

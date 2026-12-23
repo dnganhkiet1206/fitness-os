@@ -143,30 +143,19 @@ struct LogBiometricsView: View {
   private var sorenessScale: some View {
     VStack(alignment: .leading, spacing: 6) {
       FormLabel(text: String(localized: "bioLog.soreness"))
-      HStack(spacing: 4) {
-        ForEach(1...10, id: \.self) { n in
-          let on = soreness == n
-          Button {
-            soreness = on ? nil : n
-          } label: {
-            Text(verbatim: "\(n)")
-              .font(DS.TextStyle.footnote.weight(on ? .bold : .regular))
-              .foregroundStyle(on ? DS.Color.primaryForeground.swiftUI : DS.Color.foreground.swiftUI)
-              .frame(maxWidth: .infinity, minHeight: 44)
-              .background(
-                on ? DS.Color.primary.swiftUI : DS.Color.secondary.swiftUI.opacity(0.6),
-                in: RoundedRectangle(cornerRadius: DS.Radius.sm))
-              // Viền như ô chọn của màn ghi giấc ngủ: không viền thì mười số trông như chữ, không ra nút (22/12).
-              .overlay(
-                RoundedRectangle(cornerRadius: DS.Radius.sm)
-                  .strokeBorder(on ? Color.clear : DS.Color.controlOutline.swiftUI.opacity(0.5), lineWidth: 1))
+      // Hai hàng năm số, chip chung với mức gắng sức của buổi tập (23/12: trước là mười ô 33 pt một hàng, khó chạm trúng).
+      ForEach([1...5, 6...10], id: \.self) { row in
+        HStack(spacing: 6) {
+          ForEach(row, id: \.self) { n in
+            let on = soreness == n
+            ChoiceChip(title: "\(n)", on: on, tint: MascotRoomView.signalColor(.workout), fills: true) {
+              soreness = on ? nil : n
+            }
+            .accessibilityLabel(Text(verbatim: "\(String(localized: "bioLog.soreness")), \(n)"))
           }
-          .buttonStyle(.plain)
-          .accessibilityLabel(Text(verbatim: "\(String(localized: "bioLog.soreness")), \(n)"))
-          .accessibilityAddTraits(on ? .isSelected : [])
         }
       }
-      // Một lần rung cho cả hàng: gắn ở từng ô thì mười ô cùng rung khi đổi số.
+      // Một lần rung cho cả thang: gắn ở từng chip thì mười chip cùng rung khi đổi số.
       .dsHaptic(.selection, trigger: soreness)
       Text(String(localized: "bioLog.sorenessHint"))
         .font(DS.TextStyle.caption)

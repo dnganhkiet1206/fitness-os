@@ -60,18 +60,9 @@ struct StarterWeekCard: View {
       edit { $0.toggle(day: d) }
     } label: {
       Text(verbatim: OnboardingStepsView.dayShort(d))
-        .font(DS.TextStyle.footnote.weight(.semibold))
-        .lineLimit(1)
-        .minimumScaleFactor(0.6)
-        .padding(.horizontal, 4)
-        // Bảy ô chia đều bề ngang: chữ to hơn nữa thì tràn mép ô; VoiceOver đọc tên đủ.
+        .choiceChip(on: on, tint: WorkoutsHomeView.accent, fills: true)
+        // Bảy chip chia đều bề ngang: chữ to hơn nữa thì tràn mép; VoiceOver đọc tên đủ.
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-        .foregroundStyle(on ? Color.white : DS.Color.foreground.swiftUI)
-        .frame(maxWidth: .infinity, minHeight: 44)
-        .background(
-          on ? WorkoutsHomeView.accent : DS.Color.foreground.swiftUI.opacity(0.06),
-          in: RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous))
-        .contentShape(Rectangle())
     }
     .buttonStyle(TodayPressStyle())
     .accessibilityLabel(Text(verbatim: Self.fullDay(d)))
