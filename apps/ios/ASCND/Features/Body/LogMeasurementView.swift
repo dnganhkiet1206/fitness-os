@@ -60,6 +60,8 @@ struct LogMeasurementView: View {
                 Text(String(localized: "measureLog.date"))
               }
               .labelsHidden()
+              // Ô ngày của hệ thống không xuống dòng: chữ lớn nhất thì nó rộng hơn màn và đẩy cả trang tràn ngang.
+              .dynamicTypeSize(...DynamicTypeSize.accessibility1)
             }
             .padding(.horizontal, DS.Spacing.md)
             .padding(.vertical, 6)

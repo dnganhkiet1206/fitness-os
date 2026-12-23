@@ -139,12 +139,13 @@ struct MenuRow<Value: Hashable>: View {
   let name: (Value) -> String
 
   var body: some View {
-    HStack(spacing: DS.Spacing.sm) {
+    // Chữ rất lớn: tên và giá trị xếp hai dòng, giá trị không bị cắt "Hôm n…".
+    AdaptiveRow(spacing: DS.Spacing.sm, stackedSpacing: 0) {
       Text(verbatim: title)
         .font(DS.TextStyle.body)
         .foregroundStyle(DS.Color.foreground.swiftUI)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityHidden(true)
-      Spacer(minLength: DS.Spacing.xs)
       // Nhãn tự vẽ một dòng: nhãn của `Picker` kiểu menu gãy "Hôm / nay" và tràn thẻ khi chữ rất lớn (23/12).
       Menu {
         Picker(title, selection: $value) {
@@ -165,6 +166,7 @@ struct MenuRow<Value: Hashable>: View {
     }
     .padding(.leading, DS.Spacing.md)
     .padding(.trailing, DS.Spacing.xs)
+    .padding(.vertical, 4)
     .frame(minHeight: 52)
     .dsCard(radius: DS.Radius.lg)
   }

@@ -179,6 +179,7 @@ struct ManualLogView: View {
           .foregroundStyle(Self.rose)
       }
       .padding(.horizontal, DS.Spacing.md)
+      .padding(.vertical, DS.Spacing.sm)
       .frame(minHeight: 56)
       .dsCard(radius: DS.Radius.lg)
     }

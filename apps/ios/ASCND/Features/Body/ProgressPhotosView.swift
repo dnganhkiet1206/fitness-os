@@ -523,6 +523,8 @@ private struct AddProgressPhotoSheet: View {
         .clipShape(RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous))
         .accessibilityHidden(true)
       DatePicker("photos.date", selection: $date, in: ...today.calendarDate, displayedComponents: .date)
+        // Ô ngày của hệ thống không xuống dòng: chữ lớn nhất thì nó rộng hơn màn và đẩy cả trang tràn ngang.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     } footer: {
       Text(LocalizedStringKey(review.dated ? "photos.date.fromPhoto" : "photos.date.unknown")).foregroundStyle(DS.Color.mutedForeground.swiftUI)
     }

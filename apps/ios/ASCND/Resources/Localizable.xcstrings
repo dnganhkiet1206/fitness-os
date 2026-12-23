@@ -17815,19 +17815,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Once you have 7 days of readings within 28 days, both count toward your readiness score. Entering them by hand works the same as Apple Health."
+            "value": "Resting heart rate and HRV count toward readiness once you have 7 days of readings within 28 days."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Có đủ 7 ngày đo trong 28 ngày thì hai số này được tính vào điểm sẵn sàng. Nhập tay hay lấy từ Apple Health đều như nhau."
+            "value": "Nhịp tim nghỉ và HRV được tính vào điểm sẵn sàng khi có đủ 7 ngày đo trong 28 ngày."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Con 7 días de lecturas en 28 días, ambas cuentan para tu puntuación. Anotarlas a mano vale lo mismo que Apple Health."
+            "value": "La frecuencia en reposo y la HRV cuentan para tu preparación con 7 días de medidas en 28 días."
           }
         }
       }
