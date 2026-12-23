@@ -53,7 +53,8 @@ struct ExerciseProgressRow: View {
     switch trend {
     case .improving: "arrow.up.right"
     case .declining: "arrow.down.right"
-    case .plateau, .stable, .insufficientData: "minus"
+    // Chưa lên chưa xuống thì là biểu đồ, không phải dấu gạch: một gạch "–" đứng một mình không ai biết để chạm.
+    case .plateau, .stable, .insufficientData: "chart.xyaxis.line"
     }
   }
 
@@ -89,8 +90,7 @@ struct ExerciseProgressRow: View {
                 Text(verbatim: "\(pct > 0 ? "+" : "")\(pct)%")
                   .font(DS.TextStyle.footnote.weight(.bold).monospacedDigit())
               }
-              // Chưa lên chưa xuống thì là biểu đồ, không phải dấu gạch: một gạch "–" đứng một mình không ai biết để chạm.
-              Image(systemName: icon == "minus" ? "chart.xyaxis.line" : icon)
+              Image(systemName: icon)
                 .font(.footnote.weight(.semibold))
             }
             .foregroundStyle(tint)

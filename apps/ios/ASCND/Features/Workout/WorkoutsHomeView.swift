@@ -276,7 +276,7 @@ struct WorkoutsHomeView: View {
           if !highlighted, flow.plan != nil {
             Button { showsPicker = true } label: {
               Image(systemName: "arrow.left.arrow.right")
-                .font(.footnote.weight(.semibold))
+                .font(.system(size: 13, weight: .semibold))  // vòng 32 pt cố định: biểu tượng lớn theo chữ thì tràn ra ngoài
                 .foregroundStyle(DS.Color.mutedForeground.swiftUI)
                 .frame(width: 32, height: 32)
                 .background(Circle().fill(DS.Color.foreground.swiftUI.opacity(0.05)))

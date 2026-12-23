@@ -137,9 +137,12 @@ struct CommunityUserView: View {
 
   var body: some View {
     ScrollView {
-      LazyVStack(alignment: .leading, spacing: DS.Spacing.md) {
+      // Không dùng `LazyVStack` (23/12): trang chỉ vài thẻ cao thấp khác nhau, trên iPhone nhỏ cuộn xuống là danh sách
+      // lười đoán lại chiều cao mãi không dừng, app đứng cứng. Lưới bài đăng bên dưới vẫn lười.
+      VStack(alignment: .leading, spacing: DS.Spacing.md) {
         content
       }
+      .frame(maxWidth: .infinity, alignment: .leading)
       .padding(DS.Spacing.md)
     }
     // Nền như feed; tiêu đề trống (handle đã nằm trong thẻ).
