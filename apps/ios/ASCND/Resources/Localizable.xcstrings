@@ -37685,19 +37685,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "About"
+            "value": "Help and about"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Giới thiệu"
+            "value": "Trợ giúp và thông tin"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Acerca de"
+            "value": "Ayuda e información"
           }
         }
       }
@@ -100059,6 +100059,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "Entrenamiento, comidas, agua y Koa"
+          }
+        }
+      }
+    },
+    "settings.section.koa": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reminders and Koa"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhắc nhở và Koa"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recordatorios y Koa"
+          }
+        }
+      }
+    },
+    "settings.section.health": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Health"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sức khoẻ"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salud"
           }
         }
       }
