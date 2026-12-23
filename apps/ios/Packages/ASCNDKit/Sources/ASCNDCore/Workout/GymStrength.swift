@@ -91,6 +91,13 @@ public enum GymStrength {
     return pct.isEmpty ? nil : pct.reduce(0, +) / Double(pct.count)
   }
 
+  /// The lift worth telling about: the one that grew most, and by at least `pct` percent.
+  ///
+  /// Bài đáng kể ra: tiến bộ nhiều nhất và ít nhất `pct` phần trăm, để Koa không khen một dao động nhỏ.
+  public static func grown(_ lifts: [Lift], by pct: Double = 5) -> Lift? {
+    lifts.filter { ($0.changePct ?? 0) >= pct }.max { ($0.changePct ?? 0) < ($1.changePct ?? 0) }
+  }
+
   public struct Pair: Sendable, Hashable, Identifiable {
     public let key: String
     public let name: String

@@ -81,7 +81,18 @@ private struct CelebrationCard: View {
         .scaleEffect(shown ? 1 : 0.9)
         .padding(DS.Spacing.xl)
         .phoneColumn(480)
+      if item.rank != nil {
+        // Màn lên hạng không có thẻ nên nút đóng nằm ở góc màn, như mọi màn phủ kín khác.
+        closeButton(.white)
+          .background(.white.opacity(0.14), in: Circle())
+          .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+          .padding(.horizontal, DS.Spacing.md)
+          .padding(.top, DS.Spacing.sm)
+          .opacity(shown ? 1 : 0)
+      }
     }
+    // nền tối kín: đồng hồ và pin màu đen của bản sáng nằm chìm trong nền
+    .statusBarHidden(item.rank != nil)
     // Mở khóa thành tựu: mốc hoàn thành thật → `.achievement` (`.success` +
     // animation emphasis ở thẻ), không phải `.success` viết tay ngoài bảng.
     .dsHaptic(.achievement, trigger: shown)
@@ -190,18 +201,21 @@ private struct CelebrationCard: View {
     }
     .environment(\.colorScheme, item.rank == nil ? scheme : .dark)
     .overlay(alignment: .topTrailing) {
-      Button(action: dismiss) {
-        Image(systemName: "xmark")
-          .font(.system(size: 14, weight: .semibold))
-          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-          .frame(width: 44, height: 44)
-          .contentShape(Rectangle())
-      }
-      .accessibilityLabel(Text(String(localized: "ce.dismiss.a11y")))
-      .padding(DS.Spacing.xs)
+      if item.rank == nil { closeButton(DS.Color.mutedForeground.swiftUI).padding(DS.Spacing.xs) }
     }
     .accessibilityElement(children: .contain)
     .accessibilityAddTraits(.isModal)
+  }
+
+  private func closeButton(_ color: Color) -> some View {
+    Button(action: dismiss) {
+      Image(systemName: "xmark")
+        .font(.system(size: 14, weight: .semibold))
+        .foregroundStyle(color)
+        .frame(width: 44, height: 44)
+        .contentShape(Rectangle())
+    }
+    .accessibilityLabel(Text(String(localized: "ce.dismiss.a11y")))
   }
 
   private var kicker: String { String(localized: item.rank == nil ? "ce.kicker" : "ce.kicker.rank") }

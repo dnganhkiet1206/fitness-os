@@ -192,6 +192,11 @@ struct StudioSceneTests {
     #expect(vi.contains("MẠNH HƠN") && vi.contains("CHUỖI") && !vi.contains("STRONGER") && !vi.contains("STREAK"))
   }
 
+  private static func first(_ tree: [KoaRender.Element], where ok: (KoaRender.Element) -> Bool) -> KoaRender.Element? {
+    for e in tree { if ok(e) { return e } else if let k = first(e.kids, where: ok) { return k } }
+    return nil
+  }
+
   /// Bảng trên tường thay chuỗi (29/10): chữ, số, biểu tượng, số chấm theo `Board`.
   @Test func boardReplacesStreak() {
     var o = StudioScene.Options()
@@ -206,10 +211,17 @@ struct StudioSceneTests {
     #expect(StudioScene.resolve("$dot2:off:on", o, skin) == .string("on"))
     #expect(StudioScene.resolve("$dot3:off:on", o, skin) == .string("off"))
     #expect(StudioScene.resolve("$dot6:off:on", o, skin) == .string("none"))
-    o.board = .init(word: "KỶ LỤC · KG", value: "102", icon: .trophy, dots: 0, lit: 0)
-    #expect(StudioScene.resolve("$countSize", o, skin) == .number(19))
+    o.board = .init(word: "KỶ LỤC · KG", value: "82", icon: .trophy, dots: 0, lit: 0)
     #expect(StudioScene.resolve("$dot0:off:on", o, skin) == .string("none"))
     #expect(String(describing: StudioScene.tree(o)).contains(StudioScene.boardIcons[.trophy]!))
+    // 23/12: từ ba ký tự thì số đè lên biểu tượng, nên số đứng một mình ở giữa và vẫn lọt bảng
+    for (value, size) in [("102", 26.0), ("102,5", 26), ("1.102,5", 21)] {
+      o.board = .init(word: "KỶ LỤC · KG", value: value, icon: .trophy, dots: 0, lit: 0)
+      let tree = StudioScene.tree(o)
+      #expect(!String(describing: tree).contains(StudioScene.boardIcons[.trophy]!), "\(value)")
+      let number = Self.first(tree) { $0.props["text"] == .string(value) }
+      #expect(number?.props["x"] == .number(321) && number?.props["fontSize"] == .number(size), "\(value)")
+    }
   }
 
   /// Đồ phòng (29/10): mỗi món của cửa hàng có biến thể; bật món thì phần tử gốc của chỗ

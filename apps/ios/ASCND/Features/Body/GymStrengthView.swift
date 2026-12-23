@@ -26,37 +26,44 @@ struct GymStrengthRow: View {
   let insights: InsightBook
   let today: LocalDate
   @Environment(\.weightUnit) private var unit
+  @Environment(\.dynamicTypeSize) private var typeSize
 
   var body: some View {
     let lifts = GymStrength.lifts(insights.performances, on: today)
     if !lifts.isEmpty {
       NavigationLink { GymStrengthView(insights: insights, today: today) } label: {
         HStack(spacing: 12) {
-          IconTile("dumbbell.fill", tint: DS.Color.metricRose.swiftUI)
+          if !typeSize.isAccessibilitySize { IconTile("dumbbell.fill", tint: DS.Color.metricRose.swiftUI) }
           VStack(alignment: .leading, spacing: 2) {
             Text("strength.title").font(DS.TextStyle.body.weight(.semibold)).foregroundStyle(DS.Color.foreground.swiftUI)
             Text(verbatim: lifts.prefix(2).map { "\($0.name) \(GymStrengthText.weight($0.best, unit))" }.joined(separator: " · "))
               .font(DS.TextStyle.caption)
               .foregroundStyle(DS.Color.mutedForeground.swiftUI)
               .multilineTextAlignment(.leading)
+            if typeSize.isAccessibilitySize { percent(lifts) }
           }
           Spacer(minLength: 0)
-          if let change = GymStrength.change(lifts) {
-            Text(verbatim: GymStrengthText.percent(change))
-              .font(DS.TextStyle.footnote.weight(.semibold).monospacedDigit())
-              .foregroundStyle(GymStrengthText.tint(change))
-          }
+          if !typeSize.isAccessibilitySize { percent(lifts) }
           Image(systemName: "chevron.right")
             .font(.footnote.weight(.semibold))
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
             .accessibilityHidden(true)
         }
-        .padding(DS.Spacing.md)
+        .padding(.vertical, DS.Spacing.md)
+        .padding(.horizontal, DS.Spacing.card)
         .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
       .dsCard()
       .accessibilityElement(children: .combine)
+    }
+  }
+
+  @ViewBuilder private func percent(_ lifts: [GymStrength.Lift]) -> some View {
+    if let change = GymStrength.change(lifts) {
+      Text(verbatim: GymStrengthText.percent(change))
+        .font(DS.TextStyle.footnote.weight(.semibold).monospacedDigit())
+        .foregroundStyle(GymStrengthText.tint(change))
     }
   }
 }
@@ -93,11 +100,11 @@ struct GymStrengthView: View {
                 NavigationLink {
                   ExerciseCompareDetail(item: item, insight: insights.insight(for: l.name))
                 } label: {
-                  row(l)
+                  row(l, opens: true)
                 }
                 .buttonStyle(.plain)
               } else {
-                row(l)
+                row(l, opens: false)
               }
             }
           }
@@ -136,7 +143,8 @@ struct GymStrengthView: View {
     .accessibilityElement(children: .combine)
   }
 
-  private func row(_ l: GymStrength.Lift) -> some View {
+  /// `opens`: bài chưa đủ buổi thì chưa có trang so sánh, nên không vẽ mũi tên.
+  private func row(_ l: GymStrength.Lift, opens: Bool) -> some View {
     HStack(spacing: DS.Spacing.sm) {
       VStack(alignment: .leading, spacing: 2) {
         Text(verbatim: l.name).font(DS.TextStyle.body.weight(.semibold)).multilineTextAlignment(.leading)
@@ -145,26 +153,21 @@ struct GymStrengthView: View {
             .font(DS.TextStyle.caption)
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
         }
+        if typeSize.isAccessibilitySize { numbers(l, .leading) }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
       if !typeSize.isAccessibilitySize {
         StrengthLine(values: insights.history(for: l.name).compactMap(\.bestE1rmKg))
           .frame(width: 64, height: 28)
           .accessibilityHidden(true)
+        numbers(l, .trailing)
+          .fixedSize()
+          .frame(minWidth: 76, alignment: .trailing)
       }
-      VStack(alignment: .trailing, spacing: 2) {
-        Text(verbatim: GymStrengthText.weight(l.best, unit)).font(DS.TextStyle.body.weight(.semibold).monospacedDigit())
-        if let pct = l.changePct {
-          Text(verbatim: GymStrengthText.percent(pct))
-            .font(DS.TextStyle.footnote.weight(.semibold).monospacedDigit())
-            .foregroundStyle(GymStrengthText.tint(pct))
-        }
-      }
-      .fixedSize()
-      .frame(minWidth: 76, alignment: .trailing)
       Image(systemName: "chevron.right")
         .font(.footnote.weight(.semibold))
         .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        .opacity(opens ? 1 : 0)
         .accessibilityHidden(true)
     }
     .padding(.horizontal, DS.Spacing.md)
@@ -172,6 +175,17 @@ struct GymStrengthView: View {
     .frame(minHeight: 60)
     .contentShape(Rectangle())
     .accessibilityElement(children: .combine)
+  }
+
+  private func numbers(_ l: GymStrength.Lift, _ side: HorizontalAlignment) -> some View {
+    VStack(alignment: side, spacing: 2) {
+      Text(verbatim: GymStrengthText.weight(l.best, unit)).font(DS.TextStyle.body.weight(.semibold).monospacedDigit())
+      if let pct = l.changePct {
+        Text(verbatim: GymStrengthText.percent(pct))
+          .font(DS.TextStyle.footnote.weight(.semibold).monospacedDigit())
+          .foregroundStyle(GymStrengthText.tint(pct))
+      }
+    }
   }
 }
 

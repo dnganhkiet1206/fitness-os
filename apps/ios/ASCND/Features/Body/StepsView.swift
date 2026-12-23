@@ -199,7 +199,7 @@ struct StepsView: View {
           AxisMarks(values: s.last7.map { $0.date.description }) { v in
             AxisValueLabel {
               if let text = v.as(String.self), let day = LocalDate(text) {
-                Text(day.calendarDate, format: .dateTime.weekday(.abbreviated).locale(.app))
+                Text(day.calendarDate, format: .dateTime.weekday(.short).locale(.app))
                   .font(DS.TextStyle.caption)
               }
             }

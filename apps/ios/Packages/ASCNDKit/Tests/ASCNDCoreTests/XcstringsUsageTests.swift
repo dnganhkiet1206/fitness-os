@@ -94,4 +94,35 @@ struct XcstringsUsageTests {
       Issue.record("khoá '\(k)' dùng trong \(names.sorted().joined(separator: ", ")) nhưng không có trong Localizable.xcstrings")
     }
   }
+
+  /// "không ước tính % mỡ. %@" hiện ra thành "không ước tính  mỡ. …": chuỗi có tham số thì dấu phần trăm phải viết `%%`
+  /// (23/12). Dấu cách sau `%` là cờ hợp lệ của printf nên bản dịch vẫn biên dịch được, chỉ mất chữ khi chạy.
+  static func hasBarePercent(_ value: String) throws -> Bool {
+    let spec = try NSRegularExpression(pattern: #"%(?:\d+\$)?(?:#@\w+@|[-+0#]*\d*(?:\.\d+)?(?:ll|l|h|q|z)?[@dDiuxXfgeEcCsS])"#)
+    let plain = value.replacingOccurrences(of: "%%", with: "")
+    let all = NSRange(plain.startIndex..., in: plain)
+    guard spec.firstMatch(in: plain, range: all) != nil else { return false }
+    return spec.stringByReplacingMatches(in: plain, range: all, withTemplate: "").contains("%")
+  }
+
+  private static func values(_ node: Any) -> [String] {
+    guard let d = node as? [String: Any] else { return [] }
+    let own = ((d["stringUnit"] as? [String: Any])?["value"] as? String).map { [$0] } ?? []
+    return own + d.filter { $0.key != "stringUnit" }.values.flatMap(values)
+  }
+
+  @Test func percentSignsAreEscapedWhereTheStringTakesArguments() throws {
+    #expect(try Self.hasBarePercent("ước tính % mỡ. %@"))
+    #expect(try !Self.hasBarePercent("giảm %lld%% so với %@"))
+    #expect(try !Self.hasBarePercent("ước tính % mỡ"))
+    let url = iosDir().appendingPathComponent("ASCND/Resources/Localizable.xcstrings")
+    let root = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+    let strings = try #require(root["strings"] as? [String: Any])
+    for (key, entry) in strings {
+      for v in Self.values((entry as? [String: Any])?["localizations"] ?? [:])
+      where try Self.hasBarePercent(v) {
+        Issue.record("khoá '\(key)': dấu phần trăm phải viết %% trong \"\(v)\"")
+      }
+    }
+  }
 }

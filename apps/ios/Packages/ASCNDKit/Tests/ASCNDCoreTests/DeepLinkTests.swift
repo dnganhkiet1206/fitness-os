@@ -69,6 +69,9 @@ struct DeepLinkTests {
     #expect(Self.target("ascnd://mascot-room") == .screen(.koaRoom))
     #expect(DeepLink.Target.screen(.koaRoom).tab == .today)
     #expect(Self.target("ascnd://shop") == .tab(.today))
+    // 23/12: nhiệm vụ khám phá trong phòng Koa dẫn thẳng tới hai màn này
+    #expect(Self.target("ascnd://progress-photos") == .screen(.progressPhotos))
+    #expect(Self.target("ascnd://weekly-review") == .screen(.weeklyReview))
     #expect(Self.target("ascnd://settings") == .tab(.today))
     #expect(Self.target("ascnd://exercises?group=chest") == .tab(.workouts))
     #expect(Self.target("ascnd://grocery") == .tab(.nutrition))

@@ -3964,19 +3964,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Each group is compared with your own goals. Training counts sessions done against your plan over the last 7 days, today included; Body looks at your 4-week weight trend; the rest average the 7 days before today. \"Almost there\" means a small shortfall, and \"New week\" means no session is due yet. Missing data is shown as missing, Koa doesn't guess."
+            "value": "Each group is compared with your own goals. Training counts sessions over the last 7 days, today included. Body looks at your 4-week weight trend. The rest average the 7 days before today. Missing data is shown as missing, Koa doesn't guess."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mỗi nhóm so với mục tiêu của chính bạn. Tập luyện đếm buổi đã tập so với lịch trong 7 ngày gần nhất, gồm hôm nay; Cơ thể xem xu hướng cân 4 tuần; các nhóm còn lại lấy trung bình 7 ngày trước hôm nay. \"Gần đạt\" là hụt ít, \"Tuần mới\" là chưa tới buổi nào. Thiếu dữ liệu thì ghi là thiếu, Koa không đoán."
+            "value": "Mỗi nhóm so với mục tiêu của chính bạn. Tập luyện đếm số buổi trong 7 ngày gần nhất, gồm hôm nay. Cơ thể xem xu hướng cân 4 tuần. Các nhóm còn lại lấy trung bình 7 ngày trước hôm nay. Thiếu dữ liệu thì Koa ghi là thiếu, không đoán."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cada grupo se compara con tus propias metas. Entrenamiento cuenta las sesiones hechas frente al plan de los últimos 7 días, hoy incluido; Cuerpo mira la tendencia de peso de 4 semanas; el resto promedia los 7 días antes de hoy. \"Casi lo logras\" significa que falta poco y \"Semana nueva\" que aún no toca ninguna sesión. Si faltan datos, se indica: Koa no adivina."
+            "value": "Cada grupo se compara con tus propias metas. Entrenamiento cuenta las sesiones de los últimos 7 días, hoy incluido. Cuerpo mira la tendencia de peso de 4 semanas. El resto promedia los 7 días antes de hoy. Si faltan datos, se indica: Koa no adivina."
           }
         }
       }
@@ -4171,19 +4171,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Keeps you training steadily on your own plan: every real session turns a day green. Finish the week and Koa grows (+Gains) and you earn coins for Koa's outfits."
+            "value": "Every real session marks a day. Finish the week and Koa grows, and you earn coins for Koa's outfits."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Giúp bạn tập đều theo đúng lịch của mình: mỗi buổi tập thật tô xanh một ngày. Đủ tuần thì Koa lớn thêm (+Gains) và bạn có xu mua đồ cho Koa."
+            "value": "Mỗi buổi tập thật đánh dấu một ngày. Đủ tuần thì Koa lớn thêm, bạn có xu mua đồ cho Koa."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Te ayuda a entrenar con constancia según tu propio plan: cada sesión real pinta un día de verde. Completa la semana y Koa crece (+Gains) y ganas monedas para la ropa de Koa."
+            "value": "Cada sesión real marca un día. Completa la semana: Koa crece y ganas monedas para su ropa."
           }
         }
       }
@@ -4355,19 +4355,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Planned rest days don't count. Missing one keeps the sessions you did. Moved sessions still count."
+            "value": "Rest days don't count, moved sessions do. Missing one keeps the sessions you did."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ngày nghỉ đã đặt không tính. Lỡ một buổi vẫn giữ các buổi đã tập. Dời buổi vẫn tính."
+            "value": "Ngày nghỉ không tính, buổi dời vẫn tính. Lỡ một buổi thì các buổi đã tập vẫn giữ."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los días de descanso planificados no cuentan. Saltarte una sesión no borra las que hiciste. Las sesiones movidas cuentan."
+            "value": "Los descansos no cuentan, las sesiones movidas sí. Saltarte una no borra las que hiciste."
           }
         }
       }
@@ -14087,19 +14087,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Running on empty — log a meal or a workout to wake me up."
+            "value": "Nothing logged yet today. Log one thing to perk me up."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đang cạn năng lượng. Ghi bữa ăn hoặc buổi tập để đánh thức mình nhé."
+            "value": "Hôm nay chưa có mục nào. Ghi một việc để mình tỉnh táo hơn nhé."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En reserva — registra una comida o un entrenamiento para despertarme."
+            "value": "Hoy aún no hay nada. Registra una cosa y me animo."
           }
         }
       }
@@ -36745,19 +36745,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your goal comes from your weight: about 1.2 oz per kg (0.54 oz per lb; above a BMI of 30, your weight at BMI 30 is used), or 85 oz until your profile has a weight. You can change it in Personal Info."
+            "value": "Your goal is about 0.54 oz per lb of body weight (1.2 oz per kg), or 85 oz until you add a weight. Change it in Personal Info."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tu objetivo sale de tu peso: unas 1,2 oz por kg (0,54 oz por lb; con un IMC superior a 30 se usa tu peso con IMC 30), o 85 oz mientras tu perfil no tenga peso. Puedes cambiarlo en Información personal."
+            "value": "Tu objetivo es de unas 0,54 oz por lb de peso (1,2 oz por kg), o 85 oz mientras no añadas tu peso. Cámbialo en Información personal."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mục tiêu tính từ cân nặng: khoảng 1,2 oz cho mỗi kg (0,54 oz cho mỗi lb; BMI trên 30 thì tính theo cân nặng ở BMI 30), hoặc 85 oz khi hồ sơ chưa có cân nặng. Đổi được trong Thông tin cá nhân."
+            "value": "Mục tiêu khoảng 1,2 oz cho mỗi kg cân nặng (0,54 oz mỗi lb), hoặc 85 oz khi chưa có cân nặng. Đổi được trong Thông tin cá nhân."
           }
         }
       }
@@ -36768,19 +36768,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your goal comes from your weight: 35 ml per kg (above a BMI of 30, your weight at BMI 30 is used), or 2.5 L until your profile has a weight. You can change it in Personal Info."
+            "value": "Your goal is about 35 ml per kg of body weight, or 2.5 L until you add a weight. Change it in Personal Info."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tu objetivo sale de tu peso: 35 ml por kg (con un IMC superior a 30 se usa tu peso con IMC 30), o 2,5 L mientras tu perfil no tenga peso. Puedes cambiarlo en Información personal."
+            "value": "Tu objetivo es de unos 35 ml por kg de peso, o 2,5 L mientras no añadas tu peso. Cámbialo en Información personal."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mục tiêu tính từ cân nặng: 35 ml cho mỗi kg (BMI trên 30 thì tính theo cân nặng ở BMI 30), hoặc 2,5 L khi hồ sơ chưa có cân nặng. Đổi được trong Thông tin cá nhân."
+            "value": "Mục tiêu khoảng 35 ml cho mỗi kg cân nặng, hoặc 2,5 L khi chưa có cân nặng. Đổi được trong Thông tin cá nhân."
           }
         }
       }
@@ -42748,19 +42748,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Protein is 1.8–2.4 g per kg of body weight, depending on your goal (above a BMI of 30 it uses your weight at BMI 30). Fat is 25% of calories. Carbs are the rest. Those three add up to the calorie target. Fibre is 14 g per 1,000 kcal, the IOM adequate intake."
+            "value": "Protein is 1.8–2.4 g per kg of body weight, depending on your goal. Fat is 25% of calories, carbs are the rest. Fibre is 14 g per 1,000 kcal. Above a BMI of 30, protein uses your weight at BMI 30 so it does not run too high."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đạm 1,8–2,4 g cho mỗi kg cân nặng, tuỳ mục tiêu (BMI trên 30 thì tính theo cân nặng ở BMI 30). Béo 25% lượng calo. Bột là phần còn lại. Ba phần này cộng lại bằng mục tiêu calo. Chất xơ 14 g cho mỗi 1.000 kcal, theo khuyến nghị của IOM."
+            "value": "Đạm 1,8–2,4 g cho mỗi kg cân nặng, tuỳ mục tiêu. Béo 25% lượng calo, bột là phần còn lại. Chất xơ 14 g cho mỗi 1.000 kcal. Nếu BMI trên 30, đạm tính theo mức cân ở BMI 30 để không quá cao."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La proteína es de 1,8–2,4 g por kg de peso, según el objetivo (con un IMC superior a 30 se usa tu peso con IMC 30). La grasa es el 25% de las calorías. Los carbohidratos, el resto. Las tres suman el objetivo de calorías. La fibra son 14 g por cada 1000 kcal, la ingesta adecuada del IOM."
+            "value": "La proteína es de 1,8–2,4 g por kg de peso, según tu objetivo. La grasa es el 25% de las calorías y los carbohidratos, el resto. La fibra, 14 g por cada 1000 kcal. Con un IMC superior a 30, la proteína usa tu peso con IMC 30 para no pasarse."
           }
         }
       }
@@ -68290,7 +68290,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đã xong"
+            "value": "Đã tập"
           }
         }
       }
@@ -68301,19 +68301,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Planned"
+            "value": "To do"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Planificado"
+            "value": "Por hacer"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Có kế hoạch"
+            "value": "Chờ tập"
           }
         }
       }
@@ -91509,19 +91509,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "today not counted yet"
+            "value": "Today not counted yet"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "chưa tính hôm nay"
+            "value": "Chưa tính hôm nay"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "hoy aún no cuenta"
+            "value": "Hoy aún no cuenta"
           }
         }
       }
@@ -92918,7 +92918,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vẫn lưu được ảnh này, nhưng AI sẽ không ước tính % mỡ. %@"
+            "value": "Vẫn lưu được ảnh này, nhưng AI sẽ không ước tính mỡ cơ thể. %@"
           }
         },
         "es": {
@@ -93178,6 +93178,121 @@
           "stringUnit": {
             "state": "translated",
             "value": "Registra una sesión con peso y repeticiones y tu fuerza aparecerá aquí."
+          }
+        }
+      }
+    },
+    "koa.talk.trained.stronger %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your %@ is up %@. Showing up pays off!"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ của bạn tăng %@ rồi đó. Tập đều có khác!"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu %@ ha subido un %@. ¡La constancia se nota!"
+          }
+        }
+      }
+    },
+    "koa.talk.calm.stronger %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I checked: your %@ is up %@."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mình xem lại rồi, %@ của bạn đã tăng %@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo he mirado: tu %@ ha subido un %@."
+          }
+        }
+      }
+    },
+    "week.meal.done": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meals logged"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã ghi bữa"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comidas registradas"
+          }
+        }
+      }
+    },
+    "week.meal.planned": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In your meal plan"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Có trong kế hoạch ăn"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En tu plan de comidas"
+          }
+        }
+      }
+    },
+    "week.meal.missed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No meals logged"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa ghi bữa"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin comidas registradas"
           }
         }
       }

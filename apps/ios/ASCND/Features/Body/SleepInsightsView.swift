@@ -110,7 +110,7 @@ struct SleepInsightsView: View {
     // Giờ viết "7h26" như mọi màn khác (22/12, trước là "7,4h"); chất lượng là thang 10, số theo ngôn ngữ của app.
     let m = (
       // Chỉ đêm có điểm thật (05/12): đêm chưa trả lời ba câu không kéo trung bình xuống 0.
-      quality: s.avgRated.map { Self.n($0, 1) } ?? "—", deep: s.avgDeep.map(SleepInsights.clock) ?? "—", debt: SleepInsights.clock(s.debt))
+      quality: s.avgRated.map { Self.n($0, 1) }, deep: s.avgDeep.map(SleepInsights.clock), debt: SleepInsights.clock(s.debt))
     return DSCard {
       VStack(alignment: .leading, spacing: DS.Spacing.md) {
         Label("sleep.last7", systemImage: "moon.fill")
@@ -126,7 +126,8 @@ struct SleepInsightsView: View {
         }
         .accessibilityElement(children: .combine)
         Divider().opacity(0.6)
-        HStack {
+        // Theo dòng chữ đầu: nhãn dài hai dòng không đẩy số của cột ấy lên cao hơn hai cột bên (23/12).
+        HStack(alignment: .firstTextBaseline) {
           column("sleep.avgQuality", m.quality, tint: nil)
           column("sleep.avgDeep", m.deep, tint: s.avgDeep == nil ? nil : DS.Color.metricPurple.swiftUI)
           column("sleep.debt", m.debt, tint: nil)
@@ -173,11 +174,11 @@ struct SleepInsightsView: View {
     }
   }
 
-  private func column(_ label: LocalizedStringKey, _ value: String, tint: Color?) -> some View {
+  private func column(_ label: LocalizedStringKey, _ value: String?, tint: Color?) -> some View {
     VStack(alignment: .leading, spacing: 2) {
-      Text(verbatim: value)
-        .font(DS.TextStyle.headline.monospacedDigit())
-        .foregroundStyle(tint ?? DS.Color.foreground.swiftUI)
+      Text(verbatim: value ?? String(localized: "metric.note.noData"))
+        .font(value == nil ? DS.TextStyle.body : DS.TextStyle.headline.monospacedDigit())
+        .foregroundStyle(value == nil ? DS.Color.mutedForeground.swiftUI : tint ?? DS.Color.foreground.swiftUI)
       Text(label)
         .font(DS.TextStyle.caption)
         .foregroundStyle(DS.Color.mutedForeground.swiftUI)
@@ -280,7 +281,7 @@ struct SleepInsightsView: View {
       AxisMarks(values: nights.map(\.id)) { v in
         AxisValueLabel {
           if let id = v.as(String.self), let d = weekday[id] ?? nil {
-            Text(d, format: .dateTime.weekday(.abbreviated).locale(.app)).font(DS.TextStyle.caption)
+            Text(d, format: .dateTime.weekday(.short).locale(.app)).font(DS.TextStyle.caption)
           }
         }
       }

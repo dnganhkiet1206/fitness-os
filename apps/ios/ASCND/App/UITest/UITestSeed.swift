@@ -258,9 +258,11 @@
         ]
       }
 
+      // `-uiTestCoins 5000`: đủ xu cho món đang để dành (lời báo trong phòng, nút "Mua").
+      let coins = max(0, UserDefaults.standard.object(forKey: "uiTestCoins") == nil ? 250 : UserDefaults.standard.integer(forKey: "uiTestCoins"))
       // Koa: ví có xu, một món đồ thật của tiệm đang mặc (nón: khoá phải có trong `MascotShop`, trước "headband" không khớp món nào).
       t["mascot_transactions"] = [
-        ["id": id(12, 1), "user_id": user, "amount": 250, "reason": "seed", "ref_key": "e2e:seed",
+        ["id": id(12, 1), "user_id": user, "amount": JSONValue.number(Double(coins)), "reason": "seed", "ref_key": "e2e:seed",
          "created_at": created],
       ]
       t["mascot_inventory"] = [

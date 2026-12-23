@@ -53,6 +53,8 @@ struct KoaQuestsTests {
     #expect(ExploreQuest.photo.refKey == "x:photo")
     // khớp migration koa_quests_v2 (Q1 của supabase/tests/core/rpc_koa_quests.test.sql)
     #expect(ExploreQuest.allCases.map(\.coins).reduce(0, +) == 195)
+    // không mời việc không còn chỗ làm trong app
+    #expect(ExploreQuest.allCases.filter(\.isOffered) == [.photo, .mealcam, .barcode, .reminder, .review])
   }
 
   @Test func overloadDayAddsThreeGains() {

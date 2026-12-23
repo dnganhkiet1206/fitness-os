@@ -26,29 +26,35 @@ struct WeekDay: Hashable, Identifiable {
     case none
   }
 
+  /// Dải nói về việc gì: cùng một bộ dấu, nhưng VoiceOver phải đọc "Đã tập" ở Tập luyện và "Đã ghi bữa" ở bữa ăn (23/12).
+  enum Kind { case training, meals }
+
   /// Bảy ngày (T2 → CN) của tuần chứa `today`.
   static func week(of today: LocalDate) -> [LocalDate] { WeekPlanning.weekDates(today: today, offset: 0) }
 
   /// Cả tuần trong một câu cho VoiceOver, gộp theo trạng thái: "Đã xong: Thứ Hai. Có kế hoạch: Thứ Ba, Thứ Tư".
   /// Dùng khi cả dải là MỘT nút: gộp tự động đọc hết bảy ngày rồi mới tới bảy trạng thái (22/12).
-  static func spoken(_ days: [WeekDay]) -> String {
+  static func spoken(_ days: [WeekDay], of kind: Kind = .training) -> String {
     [Mark.done, .missed, .planned, .rest].compactMap { mark in
       let names = days.filter { $0.mark == mark }.map {
         $0.date.calendarDate.formatted(Date.FormatStyle().weekday(.wide).locale(.app))
       }
-      return names.isEmpty ? nil : "\(mark.name): \(names.joined(separator: ", "))"
+      return names.isEmpty ? nil : "\(mark.name(kind)): \(names.joined(separator: ", "))"
     }.joined(separator: ". ")
   }
 }
 
 extension WeekDay.Mark {
-  var name: String {
-    switch self {
-    case .done: String(localized: "week.mark.done")
-    case .planned: String(localized: "week.mark.planned")
-    case .missed: String(localized: "week.mark.missed")
-    case .rest: String(localized: "week.mark.rest")
-    case .none: ""
+  func name(_ kind: WeekDay.Kind) -> String {
+    switch (self, kind) {
+    case (.done, .training): String(localized: "week.mark.done")
+    case (.planned, .training): String(localized: "week.mark.planned")
+    case (.missed, .training): String(localized: "week.mark.missed")
+    case (.done, .meals): String(localized: "week.meal.done")
+    case (.planned, .meals): String(localized: "week.meal.planned")
+    case (.missed, .meals): String(localized: "week.meal.missed")
+    case (.rest, _): String(localized: "week.mark.rest")
+    case (.none, _): ""
     }
   }
 }
@@ -99,6 +105,7 @@ struct WeekDayCell: View {
   /// Dấu kiểu Kế hoạch tuần (`PlanDayMark`) thay cho chấm — trang Tập luyện (Kiệt 28/11:
   /// "sửa lại cho giống nhau", chọn bộ dấu của Kế hoạch tuần). Dinh dưỡng giữ chấm.
   @Environment(\.weekDayPlanMarks) private var planMarks
+  @Environment(\.weekDayKind) private var kind
 
   var body: some View {
     VStack(spacing: 4) {
@@ -131,12 +138,13 @@ struct WeekDayCell: View {
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(Text(verbatim: day.date.calendarDate.formatted(
       Date.FormatStyle().weekday(.wide).day().month(.wide).locale(.app))))
-    .accessibilityValue(Text(verbatim: day.mark.name))
+    .accessibilityValue(Text(verbatim: day.mark.name(kind)))
     .accessibilityAddTraits(isSelected ? .isSelected : [])
   }
 
+  /// "T2"…"CN", cùng chữ với Kế hoạch tuần và Tổng kết tuần (trước 23/12 là "Thứ 2").
   private var weekday: String {
-    let style = Date.FormatStyle().weekday(typeSize.isAccessibilitySize ? .narrow : .abbreviated).locale(.app)
+    let style = Date.FormatStyle().weekday(typeSize.isAccessibilitySize ? .narrow : .short).locale(.app)
     return day.date.calendarDate.formatted(style)
   }
 
@@ -180,4 +188,6 @@ struct WeekDayCell: View {
 extension EnvironmentValues {
   /// `WeekDayCell` vẽ dấu kiểu Kế hoạch tuần (`PlanDayMark`) thay cho chấm.
   @Entry var weekDayPlanMarks = false
+  /// Dải ngày nói về buổi tập hay bữa ăn, để VoiceOver đọc đúng chữ.
+  @Entry var weekDayKind = WeekDay.Kind.training
 }

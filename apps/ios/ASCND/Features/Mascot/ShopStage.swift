@@ -90,7 +90,7 @@ struct ShopStage: View {
     GeometryReader { g in
       let k = g.size.width / StudioScene.width
       let shot = Self.camera(spot, size: g.size, top: top, bottom: bottom)
-      let out = !(spot == nil || spot == "theme" || spot == "podium")
+      let out = Self.away(spot)
       ZStack(alignment: .topLeading) {
         RoomPicture(options: options, rect: Self.world)
           .equatable()
@@ -127,8 +127,13 @@ struct ShopStage: View {
     var o = RoomPicture.options(equipped: equipped, light: daytime, lang: String(locale.identifier.prefix(2)), rank: rank)
     // ban ngày đèn tắt; đang xem đèn thì bật để thấy món sẽ mua
     if spot == "lamp" { o.lamp = true }
+    // Koa bước ra ngoài thì bóng trên bục cũng đi theo (23/12: bục trống mà bóng còn nguyên)
+    o.cast = !Self.away(spot)
     return o
   }
+
+  /// Koa nhường chỗ cho món đồ, trừ khi xem chủ đề và bục.
+  private static func away(_ spot: String?) -> Bool { !(spot == nil || spot == "theme" || spot == "podium") }
 
   /// Khung hình của một chỗ: vừa phần còn thấy, không lộ ra ngoài phần phòng đã vẽ. `zoom` so với phòng vừa bề ngang.
   static func camera(_ spot: String?, size: CGSize, top: CGFloat, bottom: CGFloat) -> (zoom: CGFloat, offset: CGSize) {
@@ -143,6 +148,8 @@ struct ShopStage: View {
     let s = k * zoom
     var x = size.width / 2 - r.midX * s
     var y = top + room / 2 - (r.midY - world.minY) * s
+    // Koa đứng trên mép bảng chọn: chỗ thừa dồn lên trên đầu, dưới thanh điều hướng
+    if spot == nil { y = max(y, size.height - bottom - (452 - world.minY) * s) }
     // cửa sổ cao hơn khung: nhìn nửa dưới, nơi có cảnh
     if r.height * s > room { y = size.height - bottom - (r.maxY - world.minY) * s - 10 }
     x = min(-9 * s, max(size.width - (world.width - 9) * s, x))
@@ -196,6 +203,7 @@ struct ShopThumb: View {
     var o = RoomPicture.options(
       equipped: item.map { [$0.key] } ?? [], light: scheme == .light, lang: String(locale.identifier.prefix(2)), rank: 2)
     if place == "lamp" { o.lamp = true }
+    o.cast = false
     return o
   }
 }
@@ -212,7 +220,7 @@ struct ShopBackdrop: View {
   }
 }
 
-/// Ảnh Koa trong phòng để gửi đi: Koa mặc đồ đang mặc, biển logo sáng trên tường. Vẽ lúc bấm chia sẻ.
+/// Ảnh Koa trong phòng để gửi đi: Koa mặc đồ đang mặc, logo app ở góc. Vẽ lúc bấm chia sẻ.
 struct KoaRoomPhoto: Transferable {
   let equipped: [String]
   let rank: Int
@@ -231,12 +239,13 @@ struct KoaRoomPhoto: Transferable {
   }
 }
 
-/// 1080 × 1350 ở scale 3, cùng khuôn với các ảnh chia sẻ khác.
+/// 1080 × 1350 ở scale 3, cùng khuôn với các ảnh chia sẻ khác. Khung bắt đầu ngay dưới biển logo treo tường (23/12:
+/// khung cũ cắt ngang tấm biển và Koa chỉ chiếm hơn một phần ba bề ngang), nên logo đặt ở góc ảnh.
 struct KoaRoomPhotoCard: View {
   let photo: KoaRoomPhoto
 
   var body: some View {
-    let rect = CGRect(x: 0, y: 10, width: 390, height: 487.5)
+    let rect = CGRect(x: 44, y: 64, width: 330, height: 412.5)
     let k = 360 / rect.width
     ZStack(alignment: .topLeading) {
       RoomPicture(
@@ -245,7 +254,10 @@ struct KoaRoomPhotoCard: View {
       KoaFigureView(
         expression: .happy, worn: KoaEmotion.worn(photo.equipped), size: 152 * k, animated: false, paper: photo.daytime,
         build: photo.rank)
-        .position(x: 195 * k, y: (418 - rect.minY) * k - 152 * k * KoaMath.aspect / 2)
+        .position(x: (195 - rect.minX) * k, y: (418 - rect.minY) * k - 152 * k * KoaMath.aspect / 2)
+      Image("BrandMark").resizable().renderingMode(.template).scaledToFit().frame(height: 30)
+        .foregroundStyle(photo.daytime ? Color.black.opacity(0.7) : .white.opacity(0.9))
+        .padding(18)
     }
     .frame(width: 360, height: 450)
     .clipped()

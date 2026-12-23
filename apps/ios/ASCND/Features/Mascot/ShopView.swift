@@ -73,7 +73,7 @@ struct ShopView: View {
       } else {
         VStack(spacing: -Self.lap) {
           stage(top: g.safeAreaInsets.top, bottom: Self.lap)
-            .frame(height: height * stageShare)
+            .frame(height: height * stageShare(height))
           panel
             .padding(.top, DS.Spacing.md)
             .frame(maxWidth: 680)
@@ -83,7 +83,7 @@ struct ShopView: View {
               in: UnevenRoundedRectangle(topLeadingRadius: 30, topTrailingRadius: 30, style: .continuous))
         }
         .ignoresSafeArea(edges: .top)
-        .animation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion), value: stageShare)
+        .animation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion), value: stageShare(height))
       }
     }
     .onGeometryChange(for: PageWidth.self) { PageWidth($0.size.width) } action: { page = $0 }
@@ -109,7 +109,11 @@ struct ShopView: View {
   }
 
   /// Phần màn của sân khấu. Đồ phòng mỗi chỗ chỉ ba, bốn món nên căn phòng được cao hơn, không để trống nửa dưới.
-  private var stageShare: CGFloat { tab == .room && !typeSize.isAccessibilitySize ? 0.58 : 0.45 }
+  /// Máy cao thì tab Trang phục cũng nhích lên một chút, để viên xu ở góc không che bảng số trên tường.
+  private func stageShare(_ height: CGFloat) -> CGFloat {
+    if tab == .room && !typeSize.isAccessibilitySize { return 0.58 }
+    return height > 750 && !typeSize.isAccessibilitySize ? 0.48 : 0.45
+  }
 
   /// Mở thẳng một món: đúng tab, đúng ô, Koa thử sẵn.
   private func open(_ key: String?) {
@@ -180,7 +184,7 @@ struct ShopView: View {
   private var tools: some View {
     VStack(spacing: DS.Spacing.sm) {
       if tab != .room {
-        if ownedClothes > 1 {
+        if KoaCloset.canShuffle(owned: book.owned) {
           tool("shuffle", String(localized: "wd.shuffle"), action: shuffle)
             .accessibilityIdentifier("shop.shuffle")
         }
@@ -212,8 +216,6 @@ struct ShopView: View {
       .modifier(KoaRoomGlass(radius: 23))
       .contentShape(Circle())
   }
-
-  private var ownedClothes: Int { book.owned.filter { MascotShop.item($0)?.kind == .outfit && !MascotShop.retired.contains($0) }.count }
 
   private func shuffle() {
     var rng = SystemRandomNumberGenerator()
@@ -336,7 +338,8 @@ struct ShopView: View {
       .buttonStyle(TodayPressStyle())
       .accessibilityLabel(Text("wd.try.clear"))
       VStack(alignment: .leading, spacing: 1) {
-        Text(verbatim: changes.map(changeName).joined(separator: ", "))
+        // từ hai món thì tên bị cắt giữa chừng trên máy hẹp: nói số món, tên từng món đã có dưới ô của nó
+        Text(verbatim: changes.count > 1 ? String(localized: "wd.try.count \(changes.count)") : changes.map(changeName).joined())
           .font(DS.TextStyle.footnote.weight(.semibold))
           .foregroundStyle(DS.Color.foreground.swiftUI)
           .lineLimit(1)
@@ -350,8 +353,8 @@ struct ShopView: View {
               .font(DS.TextStyle.caption)
               .foregroundStyle(DS.Color.mutedForeground.swiftUI)
           }
-        } else {
-          Text(String(localized: "wd.try.count \(changes.count)"))
+        } else if changes.count > 1 || changes.first?.key != nil {
+          Text(verbatim: changes.count > 1 ? changes.map(changeName).joined(separator: ", ") : String(localized: "wd.state.owned"))
             .font(DS.TextStyle.caption)
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
         }
@@ -375,6 +378,8 @@ struct ShopView: View {
           notice = saving ? nil : Notice(text: String(localized: "wd.goal.set"), good: true)
         } label: {
           Label(String(localized: saving ? "wd.goal.on" : "wd.goal.save"), systemImage: saving ? "star.fill" : "star")
+            .lineLimit(1)
+            .fixedSize(horizontal: !typeSize.isAccessibilitySize, vertical: false)
         }
         .buttonStyle(DSPillButtonStyle(saving ? .secondary : .primary))
         .accessibilityIdentifier("shop.goal")
@@ -545,8 +550,11 @@ struct ShopView: View {
       .sorted { ($0.rarity.order, $0.price) < ($1.rarity.order, $1.price) }
   }
 
+  /// SF Symbols không có hình cái quần (trước là hình người đi bộ).
+  private static let shortsIcon = "koa.shorts"
+
   private static let slotIcon: [KoaFlags.Slot: String] = [
-    .head: "hat.cap", .face: "eyeglasses", .top: "tshirt", .bottom: "figure.walk", .shoes: "shoe",
+    .head: "hat.cap", .face: "eyeglasses", .top: "tshirt", .bottom: shortsIcon, .shoes: "shoe",
     .back: "backpack", .hand: "hand.raised",
   ]
 
@@ -578,8 +586,13 @@ struct ShopView: View {
       withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion), action)
     } label: {
       VStack(spacing: 5) {
-        Image(systemName: symbol)
-          .font(.system(size: 17, weight: .semibold))
+        Group {
+          if symbol == Self.shortsIcon {
+            ShortsShape().stroke(style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round)).frame(width: 20, height: 16)
+          } else {
+            Image(systemName: symbol).font(.system(size: 17, weight: .semibold))
+          }
+        }
           .foregroundStyle(on ? DS.Color.background.swiftUI : DS.Color.foreground.swiftUI)
           .frame(width: 44, height: 44)
           .background(on ? DS.Color.foreground.swiftUI : DS.Color.foreground.swiftUI.opacity(0.07), in: Circle())
@@ -590,12 +603,16 @@ struct ShopView: View {
           .minimumScaleFactor(0.7)
       }
       .frame(maxWidth: .infinity)
+      // nhãn co được nên từng bị ép nhỏ mỗi khi thanh mua hiện lên; phần nhường chỗ phải là lưới bên dưới
+      .fixedSize(horizontal: false, vertical: true)
       .contentShape(Rectangle())
     }
     .buttonStyle(TodayPressStyle())
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(Text(verbatim: name))
     .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
+    // bảy ô trên một hàng nên nhãn không lớn theo cỡ chữ: giữ tay thì hệ thống phóng to
+    .accessibilityShowsLargeContentViewer { Text(verbatim: name) }
   }
 
   private static let spotIcon: [String: String] = [
@@ -988,7 +1005,14 @@ struct ShopView: View {
     return Button {
       wear(outfit)
     } label: {
-      outfitArt(outfit, on: on, ratio: 1)
+      VStack(alignment: .leading, spacing: DS.Spacing.xs) {
+        outfitArt(outfit, on: on, ratio: 1)
+        Text(verbatim: names)
+          .font(DS.TextStyle.caption)
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+          .multilineTextAlignment(.leading)
+          .lineLimit(2)
+      }
     }
     .buttonStyle(TodayPressStyle())
     .accessibilityLabel(Text(verbatim: names))
@@ -1122,5 +1146,24 @@ struct WardrobeThumb: View {
     let made = (plan: plan, box: item.slot == "hand" ? wrap : KoaPaint.extent(plan) ?? whole)
     cache[key] = made
     return made
+  }
+}
+
+/// Quần short nhìn thẳng: cạp, hai ống, đường đáy.
+private struct ShortsShape: Shape {
+  func path(in r: CGRect) -> Path {
+    func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: r.minX + x * r.width, y: r.minY + y * r.height) }
+    var s = Path()
+    s.move(to: p(0.12, 0))
+    s.addLine(to: p(0.88, 0))
+    s.addLine(to: p(1, 1))
+    s.addLine(to: p(0.6, 1))
+    s.addLine(to: p(0.5, 0.52))
+    s.addLine(to: p(0.4, 1))
+    s.addLine(to: p(0, 1))
+    s.closeSubpath()
+    s.move(to: p(0.1, 0.22))
+    s.addLine(to: p(0.9, 0.22))
+    return s
   }
 }

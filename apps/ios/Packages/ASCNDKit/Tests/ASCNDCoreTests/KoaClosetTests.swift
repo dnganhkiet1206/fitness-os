@@ -38,6 +38,15 @@ struct KoaClosetTests {
     #expect(c.outfits.count == KoaCloset.limit)
   }
 
+  @Test func shuffleNeedsAChoiceForOnePart() throws {
+    let tops = MascotShop.onSale.filter { $0.kind == .outfit && $0.slot == "top" }.map(\.key)
+    let bottom = try #require(MascotShop.onSale.first { $0.kind == .outfit && $0.slot == "bottom" }?.key)
+    try #require(tops.count > 1)
+    #expect(!KoaCloset.canShuffle(owned: []))
+    #expect(!KoaCloset.canShuffle(owned: [tops[0], bottom]))
+    #expect(KoaCloset.canShuffle(owned: [tops[0], tops[1], bottom]))
+  }
+
   @Test func shuffleUsesOwnedPiecesAndChangesSomething() throws {
     let owned: Set<String> = ["head_cap", "top_tee", "top_tank", "bottom_short", "decor_lamp_ring"]
     var rng = Dice(s: 7)

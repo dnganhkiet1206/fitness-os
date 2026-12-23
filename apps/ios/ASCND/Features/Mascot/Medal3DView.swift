@@ -16,6 +16,8 @@ struct Medal3DView: View {
     /// `nil` khi chưa đạt.
     let day: String?
     let earned: Bool
+    /// Chưa đạt thì kèm số đã làm: "Chưa đạt, 1 / 3".
+    var status = ""
     var id: String { key }
   }
 
@@ -56,7 +58,7 @@ struct Medal3DView: View {
         Text(verbatim: item.desc)
           .font(DS.TextStyle.body)
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-        Text(verbatim: item.day ?? String(localized: "aw.locked"))
+        Text(verbatim: item.day ?? (item.status.isEmpty ? String(localized: "aw.locked") : item.status))
           .font(DS.TextStyle.footnote.weight(.semibold))
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
       }

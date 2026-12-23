@@ -49,6 +49,10 @@ public enum DeepLink {
     case communityUser(id: String)
     /// `mascot-room`: phòng Koa, đẩy trên Hôm nay như khi chạm Koa ở đó (không phải sheet).
     case koaRoom
+    /// `progress-photos`: Ảnh tiến trình (23/12).
+    case progressPhotos
+    /// `weekly-review`: Tổng kết tuần (23/12).
+    case weeklyReview
 
     /// Whether the screen holds something the person is typing in, so a later link must not close it.
     ///
@@ -57,7 +61,7 @@ public enum DeepLink {
       switch self {
       case .logMeal, .photoMeal, .logWeight, .logMeasurement, .logSleep, .logBiometrics, .logWorkout, .communityPost: true
       case .water, .supplements, .diary, .foods, .nutritionInsights, .mealPlans, .mealPlan, .history, .reminders, .templates,
-        .communityUser, .koaRoom: false
+        .communityUser, .koaRoom, .progressPhotos, .weeklyReview: false
       }
     }
   }
@@ -73,7 +77,8 @@ public enum DeepLink {
       case .screen(let s):
         switch s {
         case .water, .supplements, .diary, .logMeal, .photoMeal, .foods, .nutritionInsights, .mealPlans, .mealPlan: .nutrition
-        case .history, .logWorkout, .templates: .workouts
+        case .history, .logWorkout, .templates, .weeklyReview: .workouts
+        case .progressPhotos: .assistant
         case .logWeight, .logMeasurement, .logSleep, .logBiometrics, .reminders, .koaRoom: .today
         case .communityPost, .communityUser: .community
         }
@@ -130,8 +135,10 @@ public enum DeepLink {
     case "exercises", "exercise-guide", "exercise-insight", "media-viewer": return .tab(.workouts)
     case "ai-coach", "coach-memory": return .tab(.assistant)
     case "mascot-room", "koa-sheet": return .screen(.koaRoom)
-    case "shop", "awards", "challenges", "biometrics", "weekly-review",
-      "steps", "sleep-insights", "smart-goals", "measurements-trend", "progress-photos", "settings",
+    case "progress-photos": return .screen(.progressPhotos)
+    case "weekly-review": return .screen(.weeklyReview)
+    case "shop", "awards", "challenges", "biometrics",
+      "steps", "sleep-insights", "smart-goals", "measurements-trend", "settings",
       "edit-profile", "change-password", "legal":
       return .tab(.today)
     default:

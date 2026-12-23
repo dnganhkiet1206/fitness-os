@@ -158,6 +158,9 @@ public enum StudioScene {
     public var dots: Int
     public var lit: Int
 
+    /// Từ ba ký tự trở lên thì số đứng một mình giữa bảng.
+    var isWide: Bool { value.count > 2 }
+
     public init(word: String, value: String, icon: Icon, dots: Int, lit: Int) {
       self.word = word
       self.value = value
@@ -452,8 +455,13 @@ public enum StudioScene {
     if let board = o.board, tag == "Text", props["text"] == .string("STREAK") {
       props["text"] = .string(board.word)
     } else if let board = o.board, tag == "Path", case .string(let d)? = props["d"], d.hasPrefix("M 330 289") {
-      // ngọn lửa của chuỗi → biểu tượng của số đang hiện
+      // ngọn lửa của chuỗi → biểu tượng của số đang hiện; số dài ("82,5", "~117") cần cả bề ngang nên không có biểu tượng
+      if board.isWide { return nil }
       props["d"] = .string(boardIcons[board.icon] ?? dumbbell)
+    } else if let board = o.board, board.isWide, tag == "Text", props["text"] == .string(board.value) {
+      props["x"] = .number(321)
+      // bảng rộng 102; chữ số đậm rộng khoảng 0,62 cỡ chữ
+      props["fontSize"] = .number(min(26, (92 / (0.62 * Double(board.value.count))).rounded(.down)))
     } else if tag == "Text", case .string(let t)? = props["text"], let swap = signText[o.lang]?[t] {
       props["text"] = .string(swap.text)
       if let x = swap.x { props["x"] = .number(x) }

@@ -112,6 +112,7 @@ struct DiaryView: View {
         .disabled(!open)
         .opacity(open ? 1 : 0.4)
     }
+    .environment(\.weekDayKind, .meals)
   }
 
   static func distance(from a: LocalDate, to b: LocalDate) -> Int { b.daysSinceEpoch - a.daysSinceEpoch }

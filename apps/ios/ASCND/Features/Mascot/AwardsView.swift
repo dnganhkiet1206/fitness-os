@@ -199,7 +199,7 @@ private struct MedalCard: View {
         onOpen(
           .init(
             key: award.key, tier: award.tier, title: title, desc: desc, day: earned?.earnedAt.map { Self.day($0) },
-            earned: earned != nil))
+            earned: earned != nil, status: status(progress: progress)))
       } label: {
         VStack(spacing: DS.Spacing.sm) {
           KoaMedal(award: award, earned: earned != nil)
@@ -219,21 +219,24 @@ private struct MedalCard: View {
             // Phần dưới (tiến độ, ngày đạt) dồn về đáy thẻ, nên hai thẻ cạnh nhau thẳng hàng dù mô tả một hay hai dòng.
             .frame(maxHeight: .infinity, alignment: .top)
         }
+        // Trong nhãn của nút, không phủ ngoài nút: phủ ngoài thì VoiceOver vẫn đọc ra "rotate.3d" (23/12).
+        .overlay(alignment: .topTrailing) {
+          Image(systemName: "rotate.3d")
+            .font(.footnote)
+            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+            .accessibilityHidden(true)
+        }
         .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
-      .overlay(alignment: .topTrailing) {
-        Image(systemName: "rotate.3d")
-          .font(.footnote)
-          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-          .accessibilityHidden(true)
-      }
       .accessibilityHint(Text(String(localized: "aw.3d.open")))
       .accessibilityIdentifier("award.\(award.key)")
       if let progress, let current, let need = award.requirement {
         VStack(spacing: 2) {
-          ProgressView(value: Swift.max(0.02, progress))
+          // chưa làm gì thì thanh trống; số bên dưới đã nói đủ, VoiceOver khỏi đọc hai lần
+          ProgressView(value: progress)
             .tint(MedalDisc.onSurface(award.tier, dark: scheme == .dark))
+            .accessibilityHidden(true)
           Text(
             verbatim:
               "\(current.formatted(.number.locale(.app))) / \(need.formatted(.number.locale(.app)))"
@@ -254,7 +257,7 @@ private struct MedalCard: View {
           let picture = AwardShareImage(
             award: award, title: title, desc: desc, day: earned.earnedAt.map { Self.day($0) })
           ShareLink(
-            item: picture, message: Text(verbatim: "\(title) — \(desc)"),
+            item: picture, message: Text(verbatim: "\(title): \(desc)"),
             preview: SharePreview(Text(verbatim: title), image: picture)
           ) {
             Image(systemName: "square.and.arrow.up")
@@ -274,10 +277,10 @@ private struct MedalCard: View {
     .dsCard(radius: 20)
     .accessibilityElement(children: .contain)
     .accessibilityLabel(Text(verbatim: "\(title). \(desc)"))
-    .accessibilityValue(Text(a11yValue(progress: progress)))
+    .accessibilityValue(Text(status(progress: progress)))
   }
 
-  private func a11yValue(progress: Double?) -> String {
+  private func status(progress: Double?) -> String {
     if let at = earned?.earnedAt {
       return String(localized: "aw.earnedOn \(at.date.formatted(.dateTime.day().month(.wide).year().locale(.app)))")
     }

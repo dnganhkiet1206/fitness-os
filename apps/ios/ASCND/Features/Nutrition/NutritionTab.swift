@@ -304,7 +304,7 @@ struct NutritionTab: View {
       .padding(.top, DS.Spacing.sm)
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(Text("logday.plan.title"))
-      .accessibilityValue(Text(verbatim: WeekDay.spoken(days)))
+      .accessibilityValue(Text(verbatim: WeekDay.spoken(days, of: .meals)))
     }
     .buttonStyle(.plain)
     .accessibilityHint(Text("nutrition.plan.open"))

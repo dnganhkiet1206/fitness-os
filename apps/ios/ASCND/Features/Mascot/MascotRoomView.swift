@@ -285,8 +285,9 @@ struct MascotRoomView: View {
         // mở bảng: cả phòng dời lên, Koa vẫn đứng đủ người trên bục ở phần màn còn thấy. Màn rộng thì bảng nằm giữa màn,
         // không che đáy nên phòng đứng yên.
         .background(alignment: .bottom) { Color(hex: RoomLook.live(lens.options).floor).frame(height: height * 0.5).offset(y: height * 0.35) }
-        .offset(y: panel && frame.side == 0 ? -height * 0.33 : 0)
+        .offset(y: panel && frame.side == 0 ? -height * 0.33 : lifted && height < 750 ? -52 : 0)
         .animation(DSMotion.animation(DSMotion.modal, reduceMotion: reduceMotion), value: panel)
+        .animation(DSMotion.animation(DSMotion.modal, reduceMotion: reduceMotion), value: lifted)
         // phòng sáng tối theo giờ trên máy, bảng nhiệm vụ vẫn theo giao diện của app
         .environment(\.colorScheme, daytime ? .light : .dark)
         .ignoresSafeArea()
@@ -348,6 +349,12 @@ struct MascotRoomView: View {
       queuedRepair = nil
       repair = queued.restarted()
     }
+  }
+
+  /// Có lời báo nằm trên thanh dưới (hỏng đồ, bụi, đủ xu). Máy thấp thì lời báo đè lên chân Koa, nên phòng nhích lên một
+  /// hàng. Lời báo thoáng qua (`notice`) không tính: phòng nhích lên rồi xuống trong vài giây sẽ rối mắt.
+  private var lifted: Bool {
+    repair == nil && (brokenNow != nil || (dust?.level ?? 0) > 0 || savingGoal?.reached == true)
   }
 
   /// Thanh dưới phòng: lời Koa nhờ (nếu có), nhiệm vụ, bốn lối tắt.
@@ -594,7 +601,10 @@ struct MascotRoomView: View {
         // việc của đạo diễn (`KoaDirector`, một lần cho mỗi chuyện thật), có câu nói đi kèm.
         board: board,
         onBoard: {
-          boardStat = (RoomBoard.Stat(rawValue: boardStat) ?? .rank).next.rawValue
+          var next = (RoomBoard.Stat(rawValue: boardStat) ?? .rank).next
+          // chưa có bài tạ chính nào thì không dừng ở "Sức mạnh"
+          if next == .strength, RoomBoard.strength(lifts, unit: unit) == nil { next = next.next }
+          boardStat = next.rawValue
         },
         dust: roomDust, walks: true, news: news, onNews: { news = nil },
         // sự kiện thật cho ký ức của Koa; Gains chưa tải xong thì chưa có gì để nói
@@ -636,6 +646,7 @@ struct MascotRoomView: View {
     if let r = services.koaShelfRecords, r.userId == room.userId, let record = r.records[day] {
       k.record = KoaTalkLine.short(record, unit: unit)
     }
+    k.stronger = GymStrength.grown(lifts).flatMap { l in l.changePct.map { (l.name, "\(Int($0.rounded()))%") } }
     k.weekSessions = services.widgetWeek(userId: room.userId)?.done ?? 0
     guard let today = flow?.today, today.userId == room.userId, today.today == day else { return k }
     if let plan = today.plan, let name = plan.template?.name {
@@ -890,12 +901,17 @@ struct MascotRoomView: View {
     let l = String(locale.identifier.prefix(2))
     switch RoomBoard.Stat(rawValue: boardStat) ?? .rank {
     case .rank: return RoomBoard.rank(room.gains.rank, of: MascotRules.ranks.count, lang: l)
+    case .strength:
+      return RoomBoard.strength(lifts, unit: unit) ?? RoomBoard.rank(room.gains.rank, of: MascotRules.ranks.count, lang: l)
     case .week:
       return RoomBoard.week(done: koaWeekState?.done ?? 0, target: koaWeekState?.target ?? 0, lang: l)
     case .record:
       return RoomBoard.record(RoomBoard.latestRecord(flow?.insights?.performances ?? []), unit: unit, lang: l)
     }
   }
+
+  /// Sức mạnh từng bài (23/12), cùng số với trang Sức mạnh.
+  private var lifts: [GymStrength.Lift] { GymStrength.lifts(flow?.insights?.performances ?? [], on: room.today) }
 
   /// Nét mặt của ngày (Koa đợt 1) — CÙNG bộ máy với Koa ở Hôm nay.
   private var mood: KoaEmotion.Emotion { moodRead.emotion }
@@ -1086,12 +1102,12 @@ struct MascotRoomView: View {
 
   static func exploreLook(_ q: ExploreQuest) -> (symbol: String, screen: DeepLink.Screen?) {
     switch q {
-    case .photo: ("person.crop.rectangle", nil)
+    case .photo: ("person.crop.rectangle", .progressPhotos)
     case .voice: ("waveform", .logMeal(date: nil, meal: nil))
     case .mealcam: ("camera.fill", .photoMeal)
     case .barcode: ("barcode.viewfinder", .logMeal(date: nil, meal: nil))
     case .reminder: ("bell.fill", .reminders)
-    case .review: ("doc.text.magnifyingglass", nil)
+    case .review: ("doc.text.magnifyingglass", .weeklyReview)
     case .askkoa: ("bubble.left.fill", nil)
     }
   }
@@ -1135,7 +1151,15 @@ struct MascotRoomView: View {
 
   /// Việc khám phá còn lại — xong (đã có trong sổ) thì không hiện nữa.
   private var exploreRows: [QuestRow] {
-    ExploreQuest.allCases.filter { !room.isClaimed($0.refKey) }.map { q in
+    ExploreQuest.allCases.filter { q in
+      // việc cần AI chỉ mời khi AI ấy có trên máy chủ, như chính nút của nó
+      let ready = switch q {
+      case .review: services.isAIDeployed(.weeklyReview)
+      case .mealcam: services.isAIDeployed(.scanFood)
+      default: true
+      }
+      return q.isOffered && ready && !room.isClaimed(q.refKey)
+    }.map { q in
       QuestRow(
         id: q.rawValue, title: Self.exploreTitle(q), hint: Self.exploreHint(q), coins: q.coins, done: false,
         claimed: false, symbol: Self.exploreLook(q).symbol, tint: DS.Color.metricPurple.swiftUI, screen: Self.exploreLook(q).screen)

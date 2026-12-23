@@ -6,7 +6,7 @@ import Foundation
 /// hạng Gains (mặc định), số buổi tuần này, hay kỷ lục gần nhất. Chạm bảng để đổi.
 public enum RoomBoard {
   public enum Stat: String, Sendable, Hashable, CaseIterable {
-    case rank, week, record
+    case rank, week, record, strength
 
     /// Lựa chọn kế tiếp khi chạm bảng.
     public var next: Stat {
@@ -20,6 +20,7 @@ public enum RoomBoard {
     .rank: ["vi": "HẠNG", "en": "RANK", "es": "RANGO"],
     .week: ["vi": "TUẦN NÀY", "en": "THIS WEEK", "es": "ESTA SEMANA"],
     .record: ["vi": "KỶ LỤC", "en": "BEST", "es": "RÉCORD"],
+    .strength: ["vi": "SỨC MẠNH", "en": "STRENGTH", "es": "FUERZA"],
   ]
 
   public static func word(_ s: Stat, lang: String) -> String { words[s]?[lang] ?? words[s]?["en"] ?? "" }
@@ -36,6 +37,19 @@ public enum RoomBoard {
     return .init(
       word: word(.week, lang: lang), value: "\(done)", icon: .check, dots: min(7, max(0, target)),
       lit: min(done, 7))
+  }
+
+  /// The main lift that grew the most, as an estimate ("~93"), so the wall answers "am I getting stronger?".
+  ///
+  /// Sức mạnh (23/12): bài tạ đòn chính tiến bộ nhiều nhất. Có dấu "~" vì là mức ước tính, không phải số đã nâng.
+  /// `nil` khi chưa có bài chính nào: bảng bỏ qua lựa chọn này.
+  public static func strength(_ lifts: [GymStrength.Lift], unit: WeightUnit) -> StudioScene.Board? {
+    let names: [GymStrength.Main: String] = [.squat: "SQUAT", .bench: "BENCH", .deadlift: "DEADLIFT", .press: "PRESS"]
+    guard let l = lifts.filter({ $0.main != nil }).max(by: { ($0.changePct ?? 0, $0.sessions) < ($1.changePct ?? 0, $1.sessions) }),
+      let main = l.main, let name = names[main]
+    else { return nil }
+    return .init(
+      word: "\(name) · \(unit.label.uppercased())", value: "~\(Int(unit.convert(l.best).rounded()))", icon: .dumbbell, dots: 0, lit: 0)
   }
 
   /// Kỷ lục gần nhất trong cửa sổ phân tích: buổi mới nhất có kỷ lục, kỷ lục đứng đầu

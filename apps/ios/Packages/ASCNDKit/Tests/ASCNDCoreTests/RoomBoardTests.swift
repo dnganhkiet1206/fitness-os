@@ -38,6 +38,6 @@ struct RoomBoardTests {
   }
 
   @Test func tappingCyclesThroughTheThreeStats() {
-    #expect(RoomBoard.Stat.rank.next == .week && RoomBoard.Stat.week.next == .record && RoomBoard.Stat.record.next == .rank)
+    #expect(RoomBoard.Stat.rank.next == .week && RoomBoard.Stat.week.next == .record && RoomBoard.Stat.record.next == .strength && RoomBoard.Stat.strength.next == .rank)
   }
 }
