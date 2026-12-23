@@ -150,17 +150,11 @@ struct DetailSheet<Icon: View, Tag: View, Content: View>: View {
         let tint = a.destructive ? DS.Color.destructive.swiftUI : DS.Color.primary.swiftUI
         Button(action: a.run) {
           Label(a.title, systemImage: a.symbol)
-            .font(DS.TextStyle.body.weight(.semibold))
             .lineLimit(1)
             .minimumScaleFactor(0.75)
-            .foregroundStyle(tint)
-            .frame(maxWidth: .infinity, minHeight: 50)
-            .background(tint.opacity(0.12), in: RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous))
-            .contentShape(Rectangle())
         }
-        .buttonStyle(TodayPressStyle(scale: 0.97))
+        .buttonStyle(.wideSoft(tint))
         .disabled(a.disabled)
-        .opacity(a.disabled ? 0.5 : 1)
         .accessibilityLabel(Text(verbatim: a.a11y ?? a.title))
       }
     }

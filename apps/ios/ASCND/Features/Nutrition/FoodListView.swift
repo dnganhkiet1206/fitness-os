@@ -514,9 +514,13 @@ struct FoodRow<Trailing: View>: View {
           .lineLimit(1)
       }
       Spacer(minLength: 0)
-      Text(verbatim: DiaryView.whole(kcal))
-        .font(DS.TextStyle.number(14, .body))
-        .accessibilityLabel(Text(verbatim: "\(DiaryView.whole(kcal)) kcal"))
+      // Số trên, đơn vị dưới như hàng món ở Ghi bữa ăn (23/12: trước chỉ có số trơ).
+      VStack(alignment: .trailing, spacing: 0) {
+        Text(verbatim: DiaryView.whole(kcal)).font(DS.TextStyle.headline.monospacedDigit())
+        Text(verbatim: "kcal").font(DS.TextStyle.caption).foregroundStyle(DS.Color.mutedForeground.swiftUI)
+      }
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel(Text(verbatim: "\(DiaryView.whole(kcal)) kcal"))
       trailing()
     }
     .padding(.leading, DS.Spacing.md)

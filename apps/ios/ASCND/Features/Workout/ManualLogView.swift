@@ -293,12 +293,8 @@ struct ManualLogView: View {
         Task { await log.addSet(toGroup: group.id) }
       } label: {
         Label(String(localized: "manualLog.addSet"), systemImage: "plus")
-          .font(DS.TextStyle.footnote.weight(.semibold))
-          .foregroundStyle(Self.rose)
-          .frame(maxWidth: .infinity, minHeight: 44)
-          .background(Self.rose.opacity(0.10), in: RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous))
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.wideSoft(Self.rose))
     }
     .padding(DS.Spacing.md)
     .dsCard(radius: DS.Radius.lg)

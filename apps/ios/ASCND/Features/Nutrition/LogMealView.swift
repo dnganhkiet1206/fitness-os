@@ -1387,13 +1387,9 @@ struct LogMealView: View {
       }
       Button { editingId = nil } label: {
         Text(String(localized: "logMeal.edit.done"))
-          .font(DS.TextStyle.footnote.weight(.semibold))
-          .frame(maxWidth: .infinity, minHeight: 44)
-          .background(DS.Color.muted.swiftUI, in: RoundedRectangle(cornerRadius: DS.Radius.sm))
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.wideSoft(MascotRoomView.signalColor(.meal)))
       .disabled(bad)
-      .opacity(bad ? 0.5 : 1)
     }
     .padding(.vertical, DS.Spacing.sm)
     .onChange(of: draft) {

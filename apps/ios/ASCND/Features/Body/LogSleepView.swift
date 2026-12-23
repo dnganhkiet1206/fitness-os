@@ -332,12 +332,8 @@ struct LogSleepView: View {
           Label(
             String(localized: "sleepLog.likeYesterday \(ClockText.text(y.bed)) \(ClockText.text(y.wake))"),
             systemImage: "arrow.counterclockwise")
-            .font(DS.TextStyle.footnote.weight(.semibold).monospacedDigit())
-            .foregroundStyle(DS.Color.primary.swiftUI)
-            .frame(maxWidth: .infinity, minHeight: 44)
-            .background(DS.Color.secondary.swiftUI, in: Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.wideSoft(DS.Color.metricPurple.swiftUI))
         .accessibilityIdentifier("sleepLog.likeYesterday")
       }
     }

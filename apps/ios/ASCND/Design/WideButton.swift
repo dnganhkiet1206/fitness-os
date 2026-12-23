@@ -2,7 +2,8 @@ import ASCNDDesignSystem
 import SwiftUI
 
 /// A button that spans the width of a card or sheet. `.wideFilled` is the one main action, `.wideTinted` the main
-/// action painted in the colour of its area, `.wideOutline` the quiet alternative next to or under them, and
+/// action painted in the colour of its area, `.wideOutline` the quiet alternative next to or under them,
+/// `.wideSoft` a side action washed in the colour of its area, and
 /// `.wideAdd` the dashed "add one more" row at the end of a list, and `.wideRemove` the red words that delete what the
 /// page shows, never louder than the action above it. For a small button inside a row use `.dsPill` /
 /// `.dsPillSecondary`.
@@ -13,6 +14,7 @@ struct WideButtonStyle: ButtonStyle {
   enum Look {
     case filled(Color, ink: Color)
     case outline
+    case soft(Color)
     case add(Color)
     case remove
   }
@@ -33,6 +35,7 @@ struct WideButtonStyle: ButtonStyle {
       .background {
         switch look {
         case .filled(let color, _): Capsule().fill(color)
+        case .soft(let color): Capsule().fill(color.opacity(0.12))
         case .outline: Capsule().strokeBorder(DS.Color.foreground.swiftUI.opacity(0.18), lineWidth: 1)
         case .add(let color):
           Capsule().strokeBorder(color.opacity(0.4), style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
@@ -51,7 +54,7 @@ struct WideButtonStyle: ButtonStyle {
     switch look {
     case .filled(_, let ink): ink
     case .outline: DS.Color.foreground.swiftUI
-    case .add(let color): color
+    case .soft(let color), .add(let color): color
     case .remove: DS.Color.destructive.swiftUI
     }
   }
@@ -75,6 +78,7 @@ extension ButtonStyle where Self == WideButtonStyle {
   }
   static var wideOutline: WideButtonStyle { WideButtonStyle(look: .outline) }
   static func wideTinted(_ color: Color) -> WideButtonStyle { WideButtonStyle(look: .filled(color, ink: .white)) }
+  static func wideSoft(_ color: Color) -> WideButtonStyle { WideButtonStyle(look: .soft(color)) }
   static var wideRemove: WideButtonStyle { WideButtonStyle(look: .remove) }
   static func wideAdd(_ color: Color) -> WideButtonStyle { WideButtonStyle(look: .add(color)) }
 }
