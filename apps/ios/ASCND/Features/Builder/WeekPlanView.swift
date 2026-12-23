@@ -230,7 +230,7 @@ struct WeekPlanView: View {
   private var legend: some View {
     HStack(spacing: 10) {
       legendItem(.done, "wp.status.done")
-      legendItem(.todo, "wp.legend.planned")
+      legendItem(.todo, "wp.status.todo")
       legendItem(.missed, "wp.status.missed")
       legendItem(.rest, "wp.status.rest")
     }
@@ -331,9 +331,10 @@ struct WeekPlanView: View {
           Button {
             Task { await open(d) }
           } label: {
-            HStack(spacing: 6) {
-              if opening == d { ProgressView() } else { Image(systemName: "list.bullet.rectangle") }
+            Label {
               Text("wp.openBoard")
+            } icon: {
+              if opening == d { ProgressView() } else { Image(systemName: "list.bullet.rectangle") }
             }
           }
           .buttonStyle(.wideFilled)

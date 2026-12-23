@@ -62,11 +62,17 @@ struct WideButtonStyle: ButtonStyle {
 
 /// Inside a `List` the system label keeps a wide column for its icon, so the same button looked different there.
 ///
-/// Biểu tượng luôn cách chữ một khoảng như nhau, kể cả khi nút nằm trong `List`.
+/// The icon steps aside when the words would otherwise wrap, so two buttons side by side keep one height.
+///
+/// Biểu tượng luôn cách chữ một khoảng như nhau, kể cả khi nút nằm trong `List`; thiếu chỗ thì bỏ biểu tượng trước
+/// khi phải xuống dòng.
 private struct WideLabelStyle: LabelStyle {
   func makeBody(configuration: Configuration) -> some View {
-    HStack(spacing: DS.Spacing.sm) {
-      configuration.icon
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: DS.Spacing.sm) {
+        configuration.icon
+        configuration.title
+      }
       configuration.title
     }
   }

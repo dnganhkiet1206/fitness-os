@@ -14348,7 +14348,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mở bảng tập"
+            "value": "Mở buổi"
           }
         },
         "es": {
@@ -57347,29 +57347,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cambiar el entrenamiento de hoy"
-          }
-        }
-      }
-    },
-    "wp.legend.planned": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Planned"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Có buổi"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Planificado"
           }
         }
       }
