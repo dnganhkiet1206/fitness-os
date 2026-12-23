@@ -270,9 +270,7 @@ public struct SettingsView: View {
 
         // Nhắc nhở — thông báo cục bộ (`settings.tsx:604`, `nav.push('/reminders')`).
         Section {
-          NavigationLink {
-            RemindersView()
-          } label: {
+          NavigationLink(value: SettingsPage.reminders) {
             Label {
               VStack(alignment: .leading, spacing: 2) {
                 Text(String(localized: "reminders.title"))
@@ -326,11 +324,9 @@ public struct SettingsView: View {
         }
 
         // Đổi mật khẩu (`settings.tsx:658`, `nav.push('/change-password')`).
-        if account != nil, let makePasswordChange {
+        if account != nil, makePasswordChange != nil {
           Section {
-            NavigationLink {
-              ChangePasswordView(controller: makePasswordChange()) { passwordChanged = true }
-            } label: {
+            NavigationLink(value: SettingsPage.password) {
               Label(String(localized: "settings.changePassword"), systemImage: "key")
             }
             .accessibilityIdentifier("settings.changePassword")
@@ -375,24 +371,18 @@ public struct SettingsView: View {
           }
           if let inbox = feedbackInbox, inbox.role?.isStaff == true {
             Section {
-              if let moderation {
-                NavigationLink {
-                  ModerationDashboardScreen(book: moderation)
-                } label: {
+              if moderation != nil {
+                NavigationLink(value: SettingsPage.moderation) {
                   Label(String(localized: "community.mod.title"), systemImage: "shield")
                 }
                 .accessibilityIdentifier("settings.moderation")
               }
               if inbox.role == .admin {
-                NavigationLink {
-                  AdminOpsHealthScreen()
-                } label: {
+                NavigationLink(value: SettingsPage.adminHealth) {
                   Label(String(localized: "admin.ops.health.title"), systemImage: "waveform.path.ecg")
                 }
                 .accessibilityIdentifier("settings.adminHealth")
-                NavigationLink {
-                  FeedbackInboxScreen(book: inbox)
-                } label: {
+                NavigationLink(value: SettingsPage.feedbackInbox) {
                   HStack {
                     Label(String(localized: "feedback.admin.inbox"), systemImage: "tray.full")
                     Spacer(minLength: DS.Spacing.sm)
@@ -421,10 +411,8 @@ public struct SettingsView: View {
               .monospacedDigit()
           }
           // Pháp lý (`settings.tsx:739`, `nav.push('/legal')`): đủ bốn tab.
-          if let legalLang {
-            NavigationLink {
-              LegalView(lang: legalLang)
-            } label: {
+          if legalLang != nil {
+            NavigationLink(value: SettingsPage.legal) {
               Label(String(localized: "settings.legal"), systemImage: "checkmark.shield")
             }
             .accessibilityIdentifier("settings.legal")
@@ -455,6 +443,7 @@ public struct SettingsView: View {
       }
       .toggleStyle(InkAccentSwitch())
       .navigationTitle(Text("settings.title"))
+      .navigationDestination(for: SettingsPage.self) { page($0) }
       // Nút Đóng (Kiệt 01/11) — như trang Hồ sơ phía dưới.
       .toolbar {
         ToolbarItem(placement: .topBarLeading) {
@@ -492,6 +481,35 @@ public struct PhoneSteps {
   }
 }
 
+/// The pages Settings can push. The list pushes a value and the destination sits on the list itself: a link that
+/// carries its own destination dies with its row, so when a bigger text size, a fold or a rotation moved the row off
+/// screen, the open page closed by itself.
+///
+/// Các trang con của Cài đặt (22/12). Hàng chỉ gửi tên trang, còn trang gắn ở cấp danh sách: hàng tự mang trang con thì
+/// trôi khỏi màn (đổi cỡ chữ, gập máy, xoay) là trang đang mở bị đóng theo.
+private enum SettingsPage: Hashable {
+  case reminders, password, moderation, adminHealth, feedbackInbox, legal
+  case export(String), aiData(String)
+}
+
+extension SettingsView {
+  @ViewBuilder private func page(_ p: SettingsPage) -> some View {
+    switch p {
+    case .reminders: RemindersView()
+    case .password:
+      if let makePasswordChange {
+        ChangePasswordView(controller: makePasswordChange()) { passwordChanged = true }
+      }
+    case .moderation: if let moderation { ModerationDashboardScreen(book: moderation) }
+    case .adminHealth: AdminOpsHealthScreen()
+    case .feedbackInbox: if let feedbackInbox { FeedbackInboxScreen(book: feedbackInbox) }
+    case .legal: if let legalLang { LegalView(lang: legalLang) }
+    case .export(let userId): DataExportView(userId: userId)
+    case .aiData(let userId): AIDataView(userId: userId, makeMemory: { services?.makeCoachMemory(userId: userId) })
+    }
+  }
+}
+
 extension SettingsView {
   /// Riêng tư (#527 mục 7, Kiệt duyệt mock v2 01/11): khoá Face ID, lúc khoá lại,
   /// tải dữ liệu. Câu đầu nói rõ dữ liệu là của người dùng.
@@ -526,9 +544,7 @@ extension SettingsView {
           }
         }
         if account != nil, let userId = services?.session.session?.userId {
-          NavigationLink {
-            DataExportView(userId: userId)
-          } label: {
+          NavigationLink(value: SettingsPage.export(userId)) {
             Label {
               VStack(alignment: .leading, spacing: 2) {
                 Text("export.row")
@@ -542,9 +558,7 @@ extension SettingsView {
           }
           .accessibilityIdentifier("settings.export")
           // Dữ liệu AI (M6, 04/12): chat đã ngừng — xem / xoá trí nhớ Koa, tải dữ liệu AI.
-          NavigationLink {
-            AIDataView(userId: userId, makeMemory: { services?.makeCoachMemory(userId: userId) })
-          } label: {
+          NavigationLink(value: SettingsPage.aiData(userId)) {
             Label {
               VStack(alignment: .leading, spacing: 2) {
                 Text("aidata.row")
