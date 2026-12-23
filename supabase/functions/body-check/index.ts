@@ -1,21 +1,22 @@
 import { callAI } from "../_shared/ai.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
-import { clampBody, num } from "./clamp.ts";
+import { clampBody, COVERAGES, num, QUALITIES, rejection, SUBJECTS, TORSOS } from "./clamp.ts";
 import { aiGate, aiPayload, corsHeaders, json, opaque, postOnly, featurePausedResponse, quotaExceeded, readJsonBody, readResponseTextCapped, markProviderOutcome, providerAttemptRecorder, releaseHandlerFailure, releaseProviderFailure, requireUser, toolArgs } from "../_shared/guard.ts";
 import { duplicateResponse, keepResult } from "../_shared/result_store.ts";
 
 /**
  * AI body-fat ESTIMATE from one of the caller's own progress photos, written to `body_checks` (one
- * result per photo). Always a low–high range with confidence; not a diagnosis. Non-body or
- * unusable photos write nothing and return `not_body`.
+ * result per photo). Always a low–high range with confidence; not a diagnosis. Only a real, single person whose torso is
+ * fully in the frame and not hidden by clothes gets an estimate; any other photo writes nothing, clears an older
+ * estimate of the same photo, and returns `not_body` with the reason in `why` (see `rejection`).
  *
  * Đo cơ thể bằng AI trong Ảnh tiến trình (Kiệt duyệt 04/11): ước tính tỉ lệ mỡ từ MỘT ảnh tiến trình
  * của chính người gọi, ghi vào `body_checks` (một kết quả mỗi ảnh, đo lại thì thay).
  *
  * Là ƯỚC TÍNH từ ảnh: luôn kèm khoảng thấp–cao và độ tin; ánh sáng, góc chụp, quần áo đều làm lệch.
- * Không phải chẩn đoán, không nhận xét ngoại hình. Ảnh không phải người / quá tối / không thấy thân
- * thì không ghi gì và trả `not_body` — app mời chụp lại.
+ * Không phải chẩn đoán, không nhận xét ngoại hình. Chỉ đo cơ thể thật, một người, thấy trọn thân, không bị quần áo che
+ * (Kiệt 23/12); ảnh khác thì không ghi gì, bỏ ước tính cũ của chính ảnh ấy và trả `not_body` kèm lý do.
  *
  * Ảnh do app gửi lên (đã có ở máy), không đọc từ bucket: hàm chỉ thấy đúng ảnh người dùng bấm đo.
  */
@@ -73,8 +74,14 @@ serve(async (req) => {
     const system = `You estimate body fat percentage from a single progress photo for a fitness app.
 Rules:
 - This is a rough visual ESTIMATE, not a measurement or a diagnosis. Give a central value and an honest range (low–high); widen the range when lighting, clothing, angle or distance make it hard.
-- Confidence: "high" only for a well-lit, front-facing, torso-visible photo; otherwise "medium" or "low".
-- If the image is not a person's body, the torso is not visible, or it is too dark/blurred to judge, set is_body_photo=false.
+- First answer the questions about the photo exactly as you see it. Do not be generous: a wrong estimate destroys the user's trust, a refusal does not.
+  - subject: "real_person" ONLY for a photograph of a living human body. Drawings, cartoons, anime, comics, mascots → "drawing_or_cartoon". 3D renders, game characters, AI-generated or avatar-like figures → "rendered_or_game". Statues, mannequins, dolls, action figures → "statue_or_doll". A photo of a screen, poster or page showing one of these counts as what is shown.
+  - people: how many people are clearly in the photo, not counting blurred passers-by.
+  - torso: "shoulders_to_hips" only if the whole trunk from shoulders to hips is inside the frame and not hidden by arms, objects or furniture; a face, a single limb or a cropped trunk is not enough.
+  - coverage: "skin_or_fitted" only if the waist and belly are bare or under tight-fitting clothing that shows their outline. T-shirts, hoodies and dresses that hang loose → "loose". Coats, layers, blankets, towels → "heavy".
+  - quality: "poor" if it is too dark, blurred, tiny, heavily filtered or taken from an extreme angle.
+- If any answer is not the first option of its list, or people is not 1, set body_fat_pct, body_fat_low and body_fat_high to 0. Never guess a number for such a photo.
+- Confidence: "high" only for a well-lit, front-facing photo; "medium" when you can still judge; "low" when you would be guessing.
 - Never comment on attractiveness, never shame, never give medical advice. The note is one short, kind, practical sentence in ${language} (e.g. how to take a more comparable photo next time, or a neutral observation).
 ${hints ? `Context from the user's profile (may help calibrate): ${hints}.` : ""}
 Respond only by calling "estimate_body".`;
@@ -101,14 +108,18 @@ Respond only by calling "estimate_body".`;
               parameters: {
                 type: "object",
                 properties: {
-                  is_body_photo: { type: "boolean" },
+                  subject: { type: "string", enum: SUBJECTS },
+                  people: { type: "integer" },
+                  torso: { type: "string", enum: TORSOS },
+                  coverage: { type: "string", enum: COVERAGES },
+                  quality: { type: "string", enum: QUALITIES },
                   body_fat_pct: { type: "number", description: "Central estimate, percent" },
                   body_fat_low: { type: "number" },
                   body_fat_high: { type: "number" },
                   confidence: { type: "string", enum: ["low", "medium", "high"] },
                   note: { type: "string" },
                 },
-                required: ["is_body_photo", "body_fat_pct", "body_fat_low", "body_fat_high", "confidence", "note"],
+                required: ["subject", "people", "torso", "coverage", "quality", "body_fat_pct", "body_fat_low", "body_fat_high", "confidence", "note"],
                 additionalProperties: false,
               },
             },
@@ -137,7 +148,12 @@ Respond only by calling "estimate_body".`;
     if (!parsed) return opaque(new Error("model returned no usable tool call"), "ai_incomplete", 502);
 
     const result = clampBody(parsed);
-    if (!result) return await keepResult(gate, json({ ok: false, reason: "not_body" }));
+    if (!result) {
+      // Ước tính cũ của chính ảnh này (đo trước khi có luật 23/12) không còn đúng: bỏ, kẻo app vẫn hiện con số đoán.
+      const { error } = await supabase.from("body_checks").delete().eq("photo_id", photo_id).eq("user_id", userId);
+      if (error) console.error("body-check: could not clear the old estimate", error.message);
+      return await keepResult(gate, json({ ok: false, reason: "not_body", why: rejection(parsed) }));
+    }
 
     const { data: row, error } = await supabase
       .from("body_checks")

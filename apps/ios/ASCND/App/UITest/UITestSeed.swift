@@ -292,6 +292,18 @@
             ] as Row
           ]
         ] as Row)
+      case EdgeFunction.Name.bodyCheck.rawValue:
+        // `-uiTestPhotoReject covered`: xem trang ảnh khi máy chủ từ chối. Không có cờ thì trả một ước tính mẫu.
+        if let why = UserDefaults.standard.string(forKey: "uiTestPhotoReject") {
+          return json(["ok": false, "reason": "not_body", "why": JSONValue.string(why)] as Row)
+        }
+        return json([
+          "ok": true,
+          "check": [
+            "photo_id": body?["photo_id"] ?? .null, "date": "2026-12-21", "body_fat_pct": 17.0,
+            "body_fat_low": 15.0, "body_fat_high": 19.0, "confidence": JSONValue.string("medium"), "note": "",
+          ] as Row,
+        ] as Row)
       default:
         return nil
       }

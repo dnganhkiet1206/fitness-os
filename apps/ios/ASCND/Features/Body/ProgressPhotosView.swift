@@ -131,6 +131,7 @@ struct ProgressPhotosView: View {
       if checks == nil { checks = services?.makeBodyChecks(userId: book.userId) }
       await checks?.load()
     }
+    .loadTask(id: [book.photos.count, checks?.results.count ?? 0]) { await screenOldEstimates() }
     .refreshable { await book.load() }
     .sheet(isPresented: $adding) {
       AddProgressPhotoSheet(today: book.today) { jpeg, pose, date in
@@ -271,6 +272,22 @@ struct ProgressPhotosView: View {
     .accessibilityElement(children: .combine)
   }
 
+  /// Cỡ ảnh cho bộ nhận diện trên máy: đúng ảnh của lưới, đã có sẵn trong bộ nhớ.
+  private static let screenPixels = 800
+
+  /// Ảnh đã ước tính từ trước khi có luật 23/12: máy xem lại, ảnh không đạt thì giấu con số (lưới, biểu đồ, so sánh).
+  private func screenOldEstimates() async {
+    guard let checks else { return }
+    for p in book.photos where checks.result(for: p.id) != nil {
+      guard !Task.isCancelled else { return }
+      if let image = await ProgressPhotoImages.shared.image(p, in: book, pixels: Self.screenPixels),
+        let why = await BodyPhotoScreener.rejection(image)
+      {
+        checks.hide(p.id, why)
+      }
+    }
+  }
+
   /// Tải đúng ảnh ấy rồi gửi đi đo, kèm giới tính / cao / cân của hồ sơ làm gợi ý.
   /// `nil` = đo xong (kết quả vào `checks`); chuỗi = lý do chưa đo được, màn chi tiết hiện tại chỗ.
   private func measure(_ p: ProgressPhotos.Photo) async -> String? {
@@ -284,6 +301,13 @@ struct ProgressPhotosView: View {
     }
     guard let checks, let data = await ProgressPhotoImages.shared.data(p, in: book) else {
       return String(localized: "photos.ai.failed")
+    }
+    // Sai rõ ràng thì máy nói ngay, không gửi đi và không mất lượt.
+    if let image = await ProgressPhotoImages.shared.image(p, in: book, pixels: Self.screenPixels),
+      let why = await BodyPhotoScreener.rejection(image)
+    {
+      checks.hide(p.id, why)
+      return nil
     }
     var profile: Profile?
     if let services {
@@ -299,9 +323,10 @@ struct ProgressPhotosView: View {
     case .measured:
       PlanAccess.shared.recordUse(.bodyCheck)
       return nil
-    case .notBody:
+    case .rejected(let why):
       PlanAccess.shared.recordUse(.bodyCheck)
-      return String(localized: "photos.ai.notBody")
+      checks.hide(p.id, why)
+      return nil
     case .failed(let f): return WeeklyReviewView.failureText(f)
     }
   }
@@ -428,6 +453,8 @@ private struct AddProgressPhotoSheet: View {
     let dated: Bool
   }
   @State private var review: Review?
+  /// Ảnh vừa chọn không ước tính được % mỡ: nói trước khi lưu, vẫn cho lưu.
+  @State private var refused: BodyCheck.Rejection?
   @State private var date = Date()
 
   @Environment(\.dismiss) private var dismiss
@@ -512,7 +539,9 @@ private struct AddProgressPhotoSheet: View {
           if let data, let image = UIImage(data: data), let jpeg = Self.jpeg(image) {
             let taken = ProgressPhotos.captureDate(exif: Self.exifDate(data), today: today)
             date = (taken ?? today).calendarDate
+            refused = nil
             review = Review(jpeg: jpeg, image: image, dated: taken != nil)
+            refused = await BodyPhotoScreener.rejection(image)
           } else {
             loadFailed = true
           }
@@ -543,6 +572,14 @@ private struct AddProgressPhotoSheet: View {
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     } footer: {
       Text(LocalizedStringKey(review.dated ? "photos.date.fromPhoto" : "photos.date.unknown")).foregroundStyle(DS.Color.mutedForeground.swiftUI)
+    }
+    if let refused {
+      Label {
+        Text("photos.reject.keep \(BodyPhotoRules.reason(refused))").fixedSize(horizontal: false, vertical: true)
+      } icon: {
+        Image(systemName: "info.circle").foregroundStyle(DS.Color.mutedForeground.swiftUI)
+      }
+      .font(DS.TextStyle.footnote)
     }
   }
 
@@ -750,7 +787,9 @@ private struct PhotoDetailSheet: View {
   @State private var confirmDelete = false
 
   private var result: BodyCheck.Result? { checks?.result(for: photo.id) }
-  private var busy: Bool { checks?.measuring.contains(photo.id.lowercased()) == true }
+  /// Từ lúc bấm: tải ảnh gốc, máy xem ảnh, rồi mới tới lượt AI.
+  @State private var working = false
+  private var busy: Bool { working || checks?.measuring.contains(photo.id.lowercased()) == true }
 
   var body: some View {
     NavigationStack {
@@ -793,6 +832,15 @@ private struct PhotoDetailSheet: View {
     }
   }
 
+  private func run() {
+    problem = nil
+    working = true
+    Task {
+      problem = await measure()
+      working = false
+    }
+  }
+
   @ViewBuilder private var estimate: some View {
     VStack(alignment: .leading, spacing: DS.Spacing.sm) {
       HStack {
@@ -825,28 +873,48 @@ private struct PhotoDetailSheet: View {
           Text("photos.ai.log")
         }
         .buttonStyle(.wideFilled)
+        if let problem {
+          Text(verbatim: problem).font(DS.TextStyle.footnote).foregroundStyle(DS.Color.destructive.swiftUI)
+        }
+        Button(action: run) {
+          HStack(spacing: 8) {
+            if busy { ProgressView() }
+            Text(busy ? "photos.ai.measuring" : "photos.ai.again")
+          }
+        }
+        .buttonStyle(.wideOutline)
+        .disabled(busy)
       } else {
-        Text("photos.ai.intro")
-          .font(DS.TextStyle.body)
-          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-          .fixedSize(horizontal: false, vertical: true)
+        let refused = checks?.hidden[photo.id.lowercased()]
+        if let refused {
+          Text("photos.reject.title").font(DS.TextStyle.title2)
+          Text(verbatim: BodyPhotoRules.reason(refused))
+            .font(DS.TextStyle.body)
+            .fixedSize(horizontal: false, vertical: true)
+        } else {
+          Text("photos.ai.intro")
+            .font(DS.TextStyle.footnote)
+            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        BodyPhotoRules(broken: refused).padding(.vertical, DS.Spacing.xs)
         if let problem {
           Label(problem, systemImage: "exclamationmark.circle")
             .font(DS.TextStyle.footnote)
             .foregroundStyle(DS.Color.destructive.swiftUI)
             .fixedSize(horizontal: false, vertical: true)
         }
-        Button {
-          problem = nil
-          Task { problem = await measure() }
-        } label: {
-          HStack(spacing: 8) {
-            if busy { ProgressView().tint(DS.Color.primaryForeground.swiftUI) }
-            Text(busy ? "photos.ai.measuring" : "photos.ai.measure")
+        // Ảnh đã bị từ chối thì không mời bấm lại: cùng ảnh ấy vẫn ra cùng câu trả lời, mà mỗi lần tốn một lượt.
+        if refused == nil {
+          Button(action: run) {
+            HStack(spacing: 8) {
+              if busy { ProgressView().tint(DS.Color.primaryForeground.swiftUI) }
+              Text(busy ? "photos.ai.measuring" : "photos.ai.measure")
+            }
           }
+          .buttonStyle(.wideFilled)
+          .disabled(busy)
         }
-        .buttonStyle(.wideFilled)
-        .disabled(busy)
       }
     }
     .padding(DS.Spacing.card)

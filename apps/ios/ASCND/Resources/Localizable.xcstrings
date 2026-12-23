@@ -1290,29 +1290,6 @@
         }
       }
     },
-    "photos.ai.notBody": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Couldn't see your body clearly. Try a front-facing photo in good light."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No se ve bien el cuerpo. Prueba una foto de frente con buena luz."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ảnh chưa thấy rõ thân người. Thử chụp chính diện, đủ sáng nhé."
-          }
-        }
-      }
-    },
     "photos.ai.failed": {
       "extractionState": "manual",
       "localizations": {
@@ -79548,19 +79525,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Estimate body fat from this photo. Works best front-on, in fitted clothes and good light."
+            "value": "The AI estimates body fat only when the photo meets all four. Otherwise it gives no number, because it would be a guess."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ước tính % mỡ từ ảnh này. Chính xác hơn khi đứng thẳng, mặc đồ ôm, đủ sáng."
+            "value": "AI chỉ ước tính % mỡ khi ảnh đủ bốn điều sau. Thiếu một điều thì không đưa số, vì khi đó chỉ là đoán."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Estima tu % de grasa con esta foto. Funciona mejor de frente, con ropa ajustada y buena luz."
+            "value": "La IA estima la grasa solo si la foto cumple los cuatro puntos. Si no, no da ningún número, porque sería una suposición."
           }
         }
       }
@@ -92672,6 +92649,305 @@
           "stringUnit": {
             "state": "translated",
             "value": "El mismo lugar, la misma luz y ropa ajustada cada vez hacen que los cambios se vean."
+          }
+        }
+      }
+    },
+    "photos.rule.person": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A real photo of you, alone"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ảnh chụp người thật, chỉ một mình bạn"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una foto real de ti, sin nadie más"
+          }
+        }
+      }
+    },
+    "photos.rule.torso": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your whole torso, shoulders to hips"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thấy trọn thân, từ vai tới hông"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todo el torso, de hombros a caderas"
+          }
+        }
+      }
+    },
+    "photos.rule.clothes": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bare waist or fitted clothes"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Để lộ bụng hoặc mặc đồ ôm"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cintura descubierta o ropa ajustada"
+          }
+        }
+      }
+    },
+    "photos.rule.light": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bright, sharp, taken at body height"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đủ sáng, rõ nét, chụp ngang người"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con luz, nítida y a la altura del cuerpo"
+          }
+        }
+      }
+    },
+    "photos.reject.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No estimate for this photo"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không ước tính ảnh này"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin estimación para esta foto"
+          }
+        }
+      }
+    },
+    "photos.reject.notReal": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This looks like a drawing, a render or a statue, not a photo of a real person."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đây có vẻ là tranh vẽ, hình dựng hoặc tượng, không phải ảnh chụp người thật."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parece un dibujo, una imagen generada o una estatua, no la foto de una persona real."
+          }
+        }
+      }
+    },
+    "photos.reject.noPerson": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is no person in the photo."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không thấy người trong ảnh."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay ninguna persona en la foto."
+          }
+        }
+      }
+    },
+    "photos.reject.manyPeople": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There is more than one person, so it is unclear who to estimate."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trong ảnh có nhiều người nên không biết đo ai."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hay varias personas y no se sabe a quién estimar."
+          }
+        }
+      }
+    },
+    "photos.reject.partial": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The torso is not fully in view, from shoulders to hips."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa thấy trọn thân từ vai tới hông."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se ve el torso completo, de hombros a caderas."
+          }
+        }
+      }
+    },
+    "photos.reject.covered": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clothes hide your shape, so any number would be a guess."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quần áo che mất dáng người, có số cũng chỉ là đoán."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La ropa oculta tu figura; cualquier número sería una suposición."
+          }
+        }
+      }
+    },
+    "photos.reject.unclear": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The photo is not clear enough, so any number would be a guess."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ảnh chưa đủ rõ, có số cũng chỉ là đoán."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La foto no es lo bastante clara; cualquier número sería una suposición."
+          }
+        }
+      }
+    },
+    "photos.reject.keep %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can still save this photo, but the AI will not estimate body fat. %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vẫn lưu được ảnh này, nhưng AI sẽ không ước tính % mỡ. %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puedes guardar esta foto, pero la IA no estimará la grasa. %@"
+          }
+        }
+      }
+    },
+    "photos.ai.again": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estimate again"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ước tính lại"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estimar de nuevo"
           }
         }
       }

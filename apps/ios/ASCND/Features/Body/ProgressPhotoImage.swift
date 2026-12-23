@@ -31,6 +31,9 @@ final class ProgressPhotoImages {
 
   /// Dữ liệu JPEG gốc; `nil` = chưa tải được. Máy chủ từ chối đường dẫn thì ký lại rồi thử thêm MỘT lần.
   func data(_ p: ProgressPhotos.Photo, in book: ProgressPhotosBook) async -> Data? {
+    #if DEBUG
+    if let demo = UITestMode.photo(at: book.photos.firstIndex(of: p) ?? 0) { return demo }
+    #endif
     for force in [false, true] {
       guard let url = await book.freshURL(p, force: force) else { return nil }
       do {
