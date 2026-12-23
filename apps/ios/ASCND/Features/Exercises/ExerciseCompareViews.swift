@@ -188,16 +188,8 @@ struct ExerciseCompareDetail: View {
         latest
         if (item.metric == .weight ? item.sessions.filter { $0.kg > 0 } : item.sessions).count > 1 { chart }
         sessions
-        if let next = ExerciseCompare.next(item) {
-          Text(verbatim: text.next(next))
-            .font(DS.TextStyle.body)
-            .padding(DS.Spacing.md)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(DS.Color.statusGood.swiftUI.opacity(0.08), in: RoundedRectangle(cornerRadius: DS.Radius.lg))
-        }
         if let insight {
-          Text("xp.more")
-            .groupTitle()
+          SectionHeading(String(localized: "xp.more"))
           InsightCard(insight: insight, unit: unit, locale: locale)
           Text("xi.footnote")
             .font(DS.TextStyle.caption)
@@ -239,6 +231,13 @@ struct ExerciseCompareDetail: View {
             .font(DS.TextStyle.footnote)
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
         }
+        // Việc cần làm lần tới đứng ngay dưới con số nó dựa vào (23/12: trước nằm dưới cả danh sách buổi).
+        if let next = ExerciseCompare.next(item) {
+          Divider().opacity(0.6)
+          Text(verbatim: text.next(next))
+            .font(DS.TextStyle.body.weight(.semibold))
+            .fixedSize(horizontal: false, vertical: true)
+        }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -271,10 +270,10 @@ struct ExerciseCompareDetail: View {
         Chart(Array(points.enumerated()), id: \.offset) { pair in
           let t = pair.element
           LineMark(x: .value("date", t.date.calendarDate), y: .value("v", plotted(t)))
-            .foregroundStyle(DS.Color.statusGood.swiftUI)
+            .foregroundStyle(DS.Color.metricRose.swiftUI)
             .interpolationMethod(.linear)
           PointMark(x: .value("date", t.date.calendarDate), y: .value("v", plotted(t)))
-            .foregroundStyle(DS.Color.statusGood.swiftUI)
+            .foregroundStyle(DS.Color.metricRose.swiftUI)
             .annotation(position: .top, spacing: 4) {
               // Nhiều buổi thì chỉ ghi số ở buổi đầu, buổi nặng nhất và buổi cuối, không thì chữ đè lên nhau.
               if labelled.contains(pair.offset) {

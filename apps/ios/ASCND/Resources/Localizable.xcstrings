@@ -13068,98 +13068,6 @@
         }
       }
     },
-    "xi.sessions.one": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "1 session"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "1 buổi"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "1 sesión"
-          }
-        }
-      }
-    },
-    "xi.sessions.other %lld": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld sessions"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld buổi"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld sesiones"
-          }
-        }
-      }
-    },
-    "xi.lastToday": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trained today"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tập hôm nay"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Entrenado hoy"
-          }
-        }
-      }
-    },
-    "xi.agoShort %lld": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lldd ago"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld ngày trước"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "hace %lld d"
-          }
-        }
-      }
-    },
     "xi.volatile %lld": {
       "extractionState": "manual",
       "localizations": {
@@ -13202,29 +13110,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Desfasado respecto a tu frecuencia habitual — la lectura siguiente es de un bloque que dejaste"
-          }
-        }
-      }
-    },
-    "xi.evidence": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Recent comparable sessions"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Các buổi so sánh được gần đây"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sesiones comparables recientes"
           }
         }
       }
@@ -13482,48 +13367,25 @@
         }
       }
     },
-    "xi.conf %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Confidence: %@"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Độ tin cậy: %@"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Confianza: %@"
-          }
-        }
-      }
-    },
     "xi.conf.none": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "none"
+            "value": "None"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "không có"
+            "value": "Không có"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "ninguna"
+            "value": "Ninguna"
           }
         }
       }
@@ -13534,19 +13396,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "low"
+            "value": "Low"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "thấp"
+            "value": "Thấp"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "baja"
+            "value": "Baja"
           }
         }
       }
@@ -13557,19 +13419,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "medium"
+            "value": "Medium"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "vừa"
+            "value": "Vừa"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "media"
+            "value": "Media"
           }
         }
       }
@@ -13580,19 +13442,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "high"
+            "value": "High"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "cao"
+            "value": "Cao"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "alta"
+            "value": "Alta"
           }
         }
       }
@@ -13708,75 +13570,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aún insuficiente"
-          }
-        }
-      }
-    },
-    "xi.ready.notReady": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Not yet"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chưa nên"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aún no"
-          }
-        }
-      }
-    },
-    "xi.ready.maintain": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Keep as is"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Giữ nguyên"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mantener igual"
-          }
-        }
-      }
-    },
-    "xi.ready.progress": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ready for more"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sẵn sàng tăng"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Listo para más"
           }
         }
       }
@@ -100128,6 +99921,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "Última vez"
+          }
+        }
+      }
+    },
+    "xi.row.trend": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trend"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xu hướng"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tendencia"
+          }
+        }
+      }
+    },
+    "xi.row.conf": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confidence"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Độ tin cậy"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confianza"
           }
         }
       }
