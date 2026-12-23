@@ -246,10 +246,15 @@ struct WaterQuickAddRow: View {
   let unit: Water.Unit
   let feedback: WaterFeedback
   @Environment(AppServices.self) private var services
+  @Environment(\.dynamicTypeSize) private var typeSize
   @State private var added = 0
 
   var body: some View {
-    HStack(spacing: DS.Spacing.sm) {
+    // Chữ rất lớn: hai cột, không thì "+ 250" thành "+ 2…" và không biết mình đang bấm bao nhiêu (22/12).
+    let large = typeSize.isAccessibilitySize
+    let row = large
+      ? AnyLayout(TwoColumns(spacing: DS.Spacing.sm)) : AnyLayout(HStackLayout(spacing: DS.Spacing.sm))
+    row {
       // Nhãn nói đúng việc nó làm — bớt lần uống gần nhất, đối của "+250" —
       // chứ không phải "Xoá" (#125): một bước lùi mà "+" lấy lại được.
       Button {
@@ -257,7 +262,7 @@ struct WaterQuickAddRow: View {
       } label: {
         Image(systemName: "minus")
           .font(.body.weight(.semibold))
-          .frame(minWidth: 46, minHeight: 46)
+          .frame(minWidth: 46, maxWidth: large ? .infinity : nil, minHeight: 46)
           .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
@@ -562,6 +567,7 @@ struct WaterWeekCups: View {
               Text(verbatim: WaterWeekCups.weekday(d.date))
                 .font(DS.TextStyle.caption.weight(isToday ? .bold : .regular))
                 .lineLimit(1)
+                .minimumScaleFactor(0.5)
                 .foregroundStyle(isToday ? DS.Color.foreground.swiftUI : DS.Color.mutedForeground.swiftUI)
             }
             .frame(maxWidth: .infinity, minHeight: 56)

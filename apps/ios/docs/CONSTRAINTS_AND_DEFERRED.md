@@ -1683,6 +1683,7 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
   - `DSButton`: chữ hai dòng canh giữa, không tràn mép viên thuốc ở chữ lớn.
   - Thư viện bài tập: thêm bài xong thì màn đưa thẳng tới bài ấy, kể cả khi lọc thiết bị hay nhóm cơ đang ẩn nó (trước đây bài mới biến mất khỏi danh sách).
   - Thẻ Bữa ăn ở Hôm nay: ba nút giữ biểu tượng trên iPhone 390 điểm (bản bố cục rộng 22/12 làm mất ở tiếng Anh; ảnh mẫu trên CI bắt được); chật thì cả hàng nhỏ đi cùng một nấc, không còn "Mã v…" ở máy 375 điểm. Dòng "Tuần này: …" nhường chỗ cho tên tuần ở máy hẹp.
+  - Cỡ chữ rất lớn: trang Giấc ngủ không còn tràn khỏi hai mép; nút nước hiện đủ "+ 250 / 500 / 750".
   - Trang gói: cỡ chữ rất lớn không còn cắt chữ trên nút mua hay gãy "COMPARAR"; hai liên kết cuối trang xếp dọc khi không vừa một hàng.
   - Huy chương: ngày đạt và nút chia sẻ của các thẻ cạnh nhau thẳng hàng, tên nhóm dài nằm một dòng; chữ neon "GANA HOY" về giữa bảng.
   - Phòng thay đồ: tên đồ tới hai dòng, không còn "Camiseta de en…". Trang Hạng: Koa vừa cột ở máy 375 điểm. Tiếng Tây Ban Nha gọi thống nhất "Apple Health".
