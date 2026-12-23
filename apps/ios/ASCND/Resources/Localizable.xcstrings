@@ -18712,19 +18712,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A number from 0 to 100 answering one question: how much your body can take today. It combines four sources, each with its own weight."
+            "value": "A score from 0 to 100 for how much your body can take today."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Một số từ 0 đến 100 trả lời đúng một câu hỏi: hôm nay cơ thể bạn chịu được bao nhiêu. Nó ghép bốn nguồn lại, mỗi nguồn một trọng số."
+            "value": "Điểm từ 0 đến 100 cho biết hôm nay cơ thể bạn chịu được bao nhiêu."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un número del 0 al 100 que responde una sola pregunta: cuánto puede soportar tu cuerpo hoy. Combina cuatro fuentes, cada una con su propio peso."
+            "value": "Una puntuación de 0 a 100: cuánto aguanta hoy tu cuerpo."
           }
         }
       }
@@ -18735,19 +18735,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Heart-rate variability"
+            "value": "Heart rate variability (HRV)"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Biến thiên nhịp tim"
+            "value": "Biến thiên nhịp tim (HRV)"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Variabilidad de la frecuencia cardíaca"
+            "value": "Variabilidad cardiaca (HRV)"
           }
         }
       }
@@ -18758,19 +18758,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The spacing between resting heartbeats. More variation usually means a recovered nervous system; less means you are still under strain. Enter it yourself, or it fills in from Apple Health if you've connected it — without it the weight is redistributed across the other three."
+            "value": "The gap between heartbeats at rest. More variation usually means you have recovered; less means your body is still under strain."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Khoảng cách giữa các nhịp tim khi nghỉ. Dao động nhiều thường là dấu hiệu hệ thần kinh đã hồi phục; dao động ít là dấu hiệu còn căng. Bạn nhập tay, hoặc tự điền từ Apple Health nếu đã kết nối — không có thì trọng số được chia lại cho ba phần còn lại."
+            "value": "Khoảng cách giữa các nhịp tim khi nghỉ. Dao động nhiều thường là đã hồi phục, dao động ít là cơ thể còn căng."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El espacio entre latidos en reposo. Más variación suele indicar un sistema nervioso recuperado; menos, que aún estás bajo tensión. Introdúcelo tú, o se rellena desde Apple Health si lo conectaste — sin él, el peso se reparte entre las otras tres."
+            "value": "El intervalo entre latidos en reposo. Más variación suele indicar que te has recuperado; menos, que el cuerpo sigue en tensión."
           }
         }
       }
@@ -18827,19 +18827,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Compared against you, not against anyone else: the app takes your own 28-day baseline and measures how far today sits from it. Above the baseline usually travels with fatigue, short sleep, or an illness starting."
+            "value": "Compared with your own last 28 days. Higher than usual often comes with fatigue, short sleep or an illness on the way."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "So với chính bạn, không so với người khác: app lấy nền 28 ngày gần nhất và tính hôm nay lệch bao nhiêu. Cao hơn nền thường đi kèm mệt, thiếu ngủ hoặc sắp ốm."
+            "value": "So với chính bạn trong 28 ngày qua. Cao hơn thường lệ hay đi kèm mệt, thiếu ngủ hoặc sắp ốm."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Comparada contigo, no con nadie más: la app toma tu propia base de 28 días y mide cuánto se aleja hoy de ella. Por encima de la base suele ir de la mano de cansancio, poco sueño o una enfermedad que empieza."
+            "value": "Comparada con tus propios últimos 28 días. Más alta de lo normal suele acompañar al cansancio, la falta de sueño o una enfermedad que empieza."
           }
         }
       }
@@ -18896,19 +18896,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Last night against your own target, plus the debt accumulated over seven days. Under four hours caps the whole score at 40 however good everything else looks — that is a hard ceiling, not a deduction.\n\nOnly DURATION is scored. The quality face you pick adds and subtracts nothing — it is used to compare how you felt against the hours measured, and that comparison appears as a remark under the tiles."
+            "value": "Last night’s hours against your goal, plus what you have missed over the last 7 days. Under 4 hours, the score cannot go above 40. The quality you rate yourself does not change it."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đêm qua so với mục tiêu của bạn, cộng thêm phần nợ tích lại trong 7 ngày. Ngủ dưới 4 tiếng thì điểm tổng bị chặn ở 40 dù mọi thứ khác đều tốt — đó là một mức trần cứng, không phải trừ điểm.\n\nChỉ THỜI LƯỢNG được chấm. Mức chất lượng bạn tự chọn (mặt cười) không cộng hay trừ một điểm nào — nó dùng để đối chiếu cảm giác của bạn với số giờ đo được, và kết quả đối chiếu đó hiện thành một dòng nhận xét ngay dưới hàng ô."
+            "value": "Số giờ ngủ đêm qua so với mục tiêu, cùng phần thiếu trong 7 ngày qua. Ngủ dưới 4 tiếng thì điểm không vượt quá 40. Mức chất lượng bạn tự chọn không làm đổi điểm."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Anoche frente a tu propio objetivo, más la deuda acumulada en siete días. Dormir menos de cuatro horas limita toda la puntuación a 40 por bien que se vea lo demás — es un techo fijo, no una resta.\n\nSolo se puntúa la DURACIÓN. La carita de calidad que eliges no suma ni resta nada — sirve para comparar cómo te sentiste con las horas medidas, y esa comparación aparece como un comentario bajo las casillas."
+            "value": "Las horas de anoche frente a tu objetivo, más lo que te faltó en los últimos 7 días. Con menos de 4 horas, la puntuación no pasa de 40. La calidad que valoras tú no la cambia."
           }
         }
       }
@@ -18965,65 +18965,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Derived from the ACWR below. Inside the safe band it scores 80; training too *little* (under 0.65) costs points too, not only training too much. Soreness you report is counted separately, not in this load score."
+            "value": "Your last 7 days against your 28-day habit: 1 means the same as usual. Ramping up too fast and resting too long both lower the score. Only sessions you rated for effort (RPE) count, and at least one must be more than a week old."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tính từ ACWR bên dưới. Trong vùng an toàn được 80 điểm; tập quá ít (dưới 0.65) cũng bị trừ chứ không phải chỉ tập quá nhiều mới bị. Đau nhức bạn tự báo được tính riêng, không nằm trong điểm tải này."
+            "value": "So 7 ngày qua với thói quen 28 ngày của bạn: 1 là bằng thói quen. Tập dồn quá nhanh hay nghỉ quá lâu đều làm giảm điểm. Chỉ tính buổi bạn tự chấm gắng sức (RPE), và cần ít nhất một buổi như vậy từ hơn một tuần trước."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se deriva del ACWR de abajo. Dentro de la franja segura puntúa 80; entrenar demasiado *poco* (menos de 0.65) también resta, no solo entrenar demasiado. El dolor muscular que registras se cuenta por separado, no en esta puntuación de carga."
-          }
-        }
-      }
-    },
-    "rx.acwr.title": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Acute-to-chronic ratio"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tải cấp tính / mãn tính"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Relación aguda/crónica"
-          }
-        }
-      }
-    },
-    "rx.acwr.body": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your average daily training load over the last 7 days, divided by your daily average over the last 28 (counted from your first reported-RPE session if the history is shorter). Only sessions with RPE you reported count; planned or legacy RPE is excluded. While every reported session falls inside the last 7 days both sides are the same, so the app does not score it yet — ACWR stays empty until the history spans more than a week."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tải tập trung bình mỗi ngày trong 7 ngày qua, chia cho trung bình mỗi ngày của 28 ngày qua (lịch sử ngắn hơn thì tính từ buổi có RPE đầu tiên). Chỉ buổi có RPE bạn tự ghi mới được tính; RPE kế hoạch hoặc dữ liệu cũ bị loại. Khi mọi buổi có RPE đều nằm trong 7 ngày qua thì hai vế là một, nên app chưa chấm — ACWR để trống tới khi lịch sử dài hơn một tuần."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tu carga media diaria de los últimos 7 días, dividida entre tu media diaria de los últimos 28 (desde tu primera sesión con RPE reportado si el historial es más corto). Solo cuentan las sesiones con RPE que registraste; el RPE planificado o antiguo se excluye. Mientras todas las sesiones con RPE caen en los últimos 7 días ambos lados son iguales, así que la app aún no puntúa — el ACWR queda vacío hasta que el historial abarque más de una semana."
+            "value": "Tus últimos 7 días frente a tu hábito de 28: 1 es lo mismo de siempre. Subir demasiado rápido o parar demasiado tiempo bajan la puntuación. Solo cuentan las sesiones cuyo esfuerzo (RPE) puntuaste, y al menos una debe tener más de una semana."
           }
         }
       }
@@ -19149,19 +19103,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "What this score does NOT use"
+            "value": "Not part of the score"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Những gì KHÔNG tính vào điểm này"
+            "value": "Không tính vào điểm"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lo que esta puntuación NO usa"
+            "value": "No cuenta para la puntuación"
           }
         }
       }
@@ -19172,19 +19126,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Meals, calories and macros play no part in readiness — logging food does not move this number by a single point. Nor do weight, water or step count. This score reads the four sources above, plus two things you report yourself on Today: marking \"Feeling ill\" caps the score at 35, and soreness above 4 lowers the score directly — even with no training load measured.\n\nA workout imported from a watch with no sets in it (a run, say) counts toward your session count but not toward training load: load is the effort you report times reps, and that session has neither."
+            "value": "Meals, water, weight, steps, and runs or rides with no sets."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bữa ăn, calo và macro không tham gia tính điểm sẵn sàng — ghi ăn uống không làm điểm tăng hay giảm một đơn vị nào. Cân nặng, nước uống và số bước cũng vậy. Điểm này đọc bốn nguồn ở trên, cộng hai điều bạn tự báo ngay trên Hôm nay: đánh dấu \"Đang ốm\" thì điểm bị chặn ở 35, và đau nhức trên 4 trừ thẳng vào điểm — kể cả khi chưa đo được tải tập.\n\nMột buổi tập nhập từ đồng hồ mà không có set nào (ví dụ một lần chạy bộ) được đếm vào số buổi tập, nhưng không vào tải tập — tải bằng mức gắng sức bạn tự ghi nhân số rep, mà buổi ấy không có cả hai."
+            "value": "Bữa ăn, nước uống, cân nặng, số bước và các buổi chạy hay đạp xe không có set."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Las comidas, las calorías y los macros no intervienen en la preparación — registrar lo que comes no mueve este número ni un punto. Tampoco el peso, el agua ni los pasos. Esta puntuación lee las cuatro fuentes de arriba, más dos cosas que reportas tú en Hoy: marcar \"Me siento enfermo\" limita la puntuación a 35, y un dolor muscular por encima de 4 baja la puntuación directamente, incluso sin carga medida.\n\nUn entrenamiento importado de un reloj sin series (una carrera, por ejemplo) cuenta en tu número de sesiones pero no en la carga: la carga es el esfuerzo que registras por las repeticiones, y esa sesión no tiene ninguno."
+            "value": "Comidas, agua, peso, pasos y las carreras o salidas en bici sin series."
           }
         }
       }
@@ -19195,19 +19149,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "When only one source exists"
+            "value": "When a source is missing"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Khi mới chỉ có một nguồn"
+            "value": "Khi thiếu nguồn"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cuando solo hay una fuente"
+            "value": "Cuando falta una fuente"
           }
         }
       }
@@ -19218,42 +19172,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "When a source is missing its weight is shared out among the ones that remain, so the score still comes out as a full 0–100 even when only one thing was measured. The chip under the ring says how many it rests on — read it together with the number.\n\nThe common case: your FIRST workout always scores exactly 80, heavy or light. ACWR compares your 7-day average against your 28-day average, and with one day of history those are the same number — ratio 1.0, safe band, 80 points. That says \"you cannot spike above a baseline that does not exist yet\", not \"your body is 80% ready\"."
+            "value": "Its share is split among the others, so the score still runs from 0 to 100. The more sources, the more you can trust it."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Thiếu nguồn nào thì trọng số của nguồn đó được chia lại cho những nguồn còn lại, nên điểm vẫn ra một con số đầy đủ 0–100 dù mới đo được một thứ. Viên chữ dưới vòng tròn nói bạn đang đứng trên mấy chỉ số — hãy đọc nó cùng với con số.\n\nCa hay gặp nhất: buổi tập ĐẦU TIÊN luôn ra đúng 80 điểm, dù nặng hay nhẹ. ACWR so trung bình 7 ngày với trung bình 28 ngày; khi lịch sử mới có một ngày thì hai vế là cùng một con số, tỉ số bằng 1.0, rơi vào vùng an toàn và được 80. Đó là câu \"chưa thể vọt lên trên một cái nền chưa tồn tại\", không phải câu \"cơ thể bạn đã sẵn sàng 80%\"."
+            "value": "Phần của nguồn thiếu được chia cho các nguồn còn lại, nên điểm vẫn đủ thang 0–100. Càng nhiều nguồn, điểm càng đáng tin."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cuando falta una fuente, su peso se reparte entre las que quedan, así que la puntuación sigue saliendo como un 0–100 completo aunque solo se haya medido una cosa. La etiqueta bajo el anillo dice en cuántas se apoya — léela junto con el número.\n\nEl caso más común: tu PRIMER entrenamiento siempre puntúa exactamente 80, sea duro o ligero. El ACWR compara tu media de 7 días con la de 28, y con un solo día de historial son el mismo número — relación 1.0, franja segura, 80 puntos. Eso dice \"no puedes dispararte sobre una base que aún no existe\", no \"tu cuerpo está listo al 80%\"."
-          }
-        }
-      }
-    },
-    "rx.zones.title": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The three zones"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ba vùng màu"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Las tres zonas"
+            "value": "Su parte se reparte entre las demás, así que la puntuación sigue yendo de 0 a 100. Cuantas más fuentes, más fiable es."
           }
         }
       }
@@ -47001,29 +46932,6 @@
         }
       }
     },
-    "nc.seg.today": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Today"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hôm nay"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hoy"
-          }
-        }
-      }
-    },
     "nc.searchFood": {
       "extractionState": "manual",
       "localizations": {
@@ -47145,19 +47053,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The big ring is today’s calories against your own target. Here is how that number is worked out."
+            "value": "The big ring is how many calories you have left today against your own target."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vòng lớn là calo hôm nay so với mục tiêu của riêng bạn. Đây là cách con số đó được tính."
+            "value": "Vòng lớn là lượng calo còn lại hôm nay so với mục tiêu của riêng bạn."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El anillo grande son las calorías de hoy frente a tu propio objetivo. Así se calcula ese número."
+            "value": "El anillo grande son las calorías que te quedan hoy frente a tu propio objetivo."
           }
         }
       }
@@ -47168,19 +47076,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Where the calorie target comes from"
+            "value": "Calorie target"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mục tiêu calo đến từ đâu"
+            "value": "Mục tiêu calo"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "De dónde sale el objetivo de calorías"
+            "value": "Objetivo de calorías"
           }
         }
       }
@@ -47191,19 +47099,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your basal metabolic rate (Mifflin-St Jeor, from weight, height, age and sex) times the activity level you picked at sign-up, then adjusted for your goal — 20% off to cut, 10% on to gain, 5% on for strength or endurance. The target never drops below 1,200 kcal (female) or 1,500 kcal (male)."
+            "value": "What your body burns at rest (Mifflin-St Jeor) times the activity level you chose, adjusted for your goal: 20% less to cut, 10% more to gain, 5% more for strength or endurance. Never below 1,200 kcal (female) or 1,500 kcal (male)."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chuyển hoá cơ bản của bạn (theo công thức Mifflin-St Jeor, từ cân nặng, chiều cao, tuổi, giới) nhân với mức vận động bạn chọn lúc đăng ký, rồi điều chỉnh theo mục tiêu — giảm cân trừ 20%, tăng cân cộng 10%, sức mạnh hoặc sức bền cộng 5%. Mục tiêu không bao giờ xuống dưới 1.200 kcal (nữ) hoặc 1.500 kcal (nam)."
+            "value": "Năng lượng cơ thể đốt khi nghỉ (công thức Mifflin-St Jeor) nhân với mức vận động bạn đã chọn, rồi chỉnh theo mục tiêu: giảm cân bớt 20%, tăng cân thêm 10%, sức mạnh hoặc sức bền thêm 5%. Không bao giờ dưới 1.200 kcal (nữ) hoặc 1.500 kcal (nam)."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tu metabolismo basal (Mifflin-St Jeor, a partir de peso, altura, edad y sexo) por el nivel de actividad que elegiste al registrarte, ajustado a tu objetivo: un 20% menos para perder, un 10% más para ganar, un 5% más para fuerza o resistencia. El objetivo nunca baja de 1.200 kcal (mujer) o 1.500 kcal (hombre)."
+            "value": "Lo que tu cuerpo gasta en reposo (Mifflin-St Jeor) por el nivel de actividad que elegiste, ajustado a tu objetivo: un 20% menos para perder, un 10% más para ganar, un 5% más para fuerza o resistencia. Nunca menos de 1200 kcal (mujer) o 1500 kcal (hombre)."
           }
         }
       }
@@ -47214,19 +47122,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Training does not add calories back"
+            "value": "Do workouts add calories?"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tập xong, số này KHÔNG tăng lên"
+            "value": "Tập xong có được ăn thêm không?"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Entrenar no te devuelve calorías"
+            "value": "¿Entrenar suma calorías?"
           }
         }
       }
@@ -47237,19 +47145,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Some apps hand calories back after a workout. This one does not, because the activity level you chose already includes your training — adding a session on top counts the same hour twice. That is how somebody eats several hundred calories over while believing they are on plan."
+            "value": "No. The activity level you chose already counts your training, so adding it again would count it twice."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Một số app trả lại calo cho bạn sau mỗi buổi tập. App này thì không, vì mức vận động bạn chọn ĐÃ bao gồm việc tập rồi — cộng thêm buổi tập vào nữa là tính cùng một giờ đó hai lần. Đó là cách ăn vượt vài trăm calo mỗi ngày mà vẫn tưởng mình đúng kế hoạch."
+            "value": "Không. Mức vận động bạn chọn đã tính sẵn các buổi tập, cộng nữa là tính hai lần."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Algunas apps te devuelven calorías después de entrenar. Esta no, porque el nivel de actividad que elegiste ya incluye tu entrenamiento: sumar la sesión cuenta la misma hora dos veces. Así se comen cientos de calorías de más creyendo que se sigue el plan."
+            "value": "No. El nivel de actividad que elegiste ya incluye tus entrenos; sumarlos otra vez sería contarlos dos veces."
           }
         }
       }
@@ -47260,19 +47168,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "If the activity level is wrong"
+            "value": "Picked the wrong activity level?"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nếu mức vận động chọn sai"
+            "value": "Chọn sai mức vận động?"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Si el nivel de actividad no es correcto"
+            "value": "¿Elegiste mal el nivel de actividad?"
           }
         }
       }
@@ -47283,19 +47191,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Then the target is wrong with it, and the fix is to change it rather than to credit sessions one by one. After about two weeks of logged food and regular weigh-ins, the app can measure what you actually burn from your intake and what the scale did, and suggest a better number."
+            "value": "Change it in your profile and the target is worked out again. After about two weeks of logged meals and regular weigh-ins, the app can measure what you really burn and suggest a closer number."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Thì mục tiêu sai theo, và cách sửa là sửa nó chứ không phải cộng bù từng buổi. Sau khoảng hai tuần có ghi ăn và cân đều, app có thể ĐO tiêu hao thật của bạn từ lượng ăn và biến động cân nặng, rồi đề xuất con số đúng hơn."
+            "value": "Sửa lại trong hồ sơ, mục tiêu sẽ tính lại. Sau khoảng hai tuần ghi bữa và cân đều, app đo được mức tiêu hao thật của bạn và gợi ý con số sát hơn."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Entonces el objetivo también lo es, y la solución es cambiarlo, no sumar sesión por sesión. Tras unas dos semanas registrando comidas y pesándote con regularidad, la app puede medir lo que realmente gastas a partir de lo que comes y lo que marca la báscula, y sugerir un número mejor."
+            "value": "Cámbialo en tu perfil y el objetivo se recalcula. Tras unas dos semanas registrando comidas y pesándote con regularidad, la app puede medir lo que gastas de verdad y sugerir un número más ajustado."
           }
         }
       }
@@ -47306,19 +47214,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The four macro tiles"
+            "value": "Protein, carbs, fat and fibre"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bốn ô macro"
+            "value": "Đạm, bột, béo và chất xơ"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Las cuatro casillas de macros"
+            "value": "Proteína, carbohidratos, grasa y fibra"
           }
         }
       }
@@ -47329,19 +47237,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Protein from body weight (1.8–2.4 g/kg depending on goal; above a BMI of 30 it uses your weight at BMI 30), fat at 25% of calories, carbohydrate as the remainder, and fibre at 14 g per 1,000 kcal — the IOM adequate intake. The first three add up to the calorie target (within a few kcal of rounding), so filling every macro ring cannot put you over the calorie ring."
+            "value": "Protein is 1.8–2.4 g per kg of body weight, depending on your goal (above a BMI of 30 it uses your weight at BMI 30). Fat is 25% of calories. Carbs are the rest. Those three add up to the calorie target. Fibre is 14 g per 1,000 kcal, the IOM adequate intake."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đạm tính theo cân nặng (1,8–2,4 g/kg tuỳ mục tiêu; nếu BMI trên 30 thì tính theo cân nặng ở BMI 30), béo 25% calo, tinh bột là phần còn lại, và chất xơ 14g cho mỗi 1.000 kcal theo khuyến nghị của IOM. Ba cái đầu cộng lại bằng mục tiêu calo (lệch vài kcal do làm tròn) — no đủ ba vòng macro thì không thể vượt vòng calo."
+            "value": "Đạm 1,8–2,4 g cho mỗi kg cân nặng, tuỳ mục tiêu (BMI trên 30 thì tính theo cân nặng ở BMI 30). Béo 25% lượng calo. Bột là phần còn lại. Ba phần này cộng lại bằng mục tiêu calo. Chất xơ 14 g cho mỗi 1.000 kcal, theo khuyến nghị của IOM."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Proteína según el peso corporal (1,8–2,4 g/kg según el objetivo; con un IMC superior a 30 se usa tu peso con IMC 30), grasa al 25% de las calorías, carbohidratos lo que queda y fibra a 14 g por cada 1.000 kcal (ingesta adecuada del IOM). Las tres primeras suman el objetivo de calorías (salvo unas kcal por redondeo), así que completar los macros no puede pasarte del anillo de calorías."
+            "value": "La proteína es de 1,8–2,4 g por kg de peso, según el objetivo (con un IMC superior a 30 se usa tu peso con IMC 30). La grasa es el 25% de las calorías. Los carbohidratos, el resto. Las tres suman el objetivo de calorías. La fibra son 14 g por cada 1000 kcal, la ingesta adecuada del IOM."
           }
         }
       }
@@ -100151,6 +100059,282 @@
           "stringUnit": {
             "state": "translated",
             "value": "esfuerzo sin puntuar"
+          }
+        }
+      }
+    },
+    "rx.sources.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Four sources make the score"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Điểm đến từ bốn nguồn"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuatro fuentes forman la puntuación"
+          }
+        }
+      }
+    },
+    "rx.selfReport.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two things you report"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hai điều bạn tự báo"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dos cosas que indicas tú"
+          }
+        }
+      }
+    },
+    "rx.selfReport.body": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marking \"Feeling ill\" keeps the score at 35 or below. Soreness above 4 lowers it directly."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đánh dấu \"Đang ốm\" thì điểm không vượt quá 35. Đau nhức trên 4 thì trừ thẳng vào điểm."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marcar \"Me siento enfermo\" deja la puntuación en 35 como máximo. Un dolor muscular superior a 4 la baja directamente."
+          }
+        }
+      }
+    },
+    "rd.advice.green_no_load": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your load can’t be compared with your habit yet, so add volume gradually."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa so được tải với thói quen, nên tăng khối lượng từ từ."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no se puede comparar tu carga con tu hábito, así que sube el volumen poco a poco."
+          }
+        }
+      }
+    },
+    "rd.advice.green_optimal": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Train as planned; you can push your top set."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tập theo kế hoạch, có thể đẩy nặng ở set chính."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entrena según lo planeado; puedes apretar en la serie principal."
+          }
+        }
+      }
+    },
+    "rd.advice.green_watch": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can train, but your load is above your habit. Don’t add more volume."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tập được, nhưng tải đang cao hơn thói quen. Đừng thêm khối lượng."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puedes entrenar, pero tu carga supera tu hábito. No añadas más volumen."
+          }
+        }
+      }
+    },
+    "rd.advice.listen": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listen to your body and move lightly if you feel up to it."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lắng nghe cơ thể, vận động nhẹ nếu thấy ổn."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escucha a tu cuerpo y muévete con suavidad si te sientes con ganas."
+          }
+        }
+      }
+    },
+    "rd.advice.red_load_only": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The score is low because of training load, not poor recovery. Bring volume back toward your habit, and log sleep for a firmer score."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Điểm thấp vì tải tập, không phải vì hồi phục kém. Đưa khối lượng về gần thói quen, và ghi giấc ngủ để điểm chắc hơn."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La puntuación es baja por la carga, no por una mala recuperación. Acerca el volumen a tu hábito y registra el sueño para una puntuación más fiable."
+          }
+        }
+      }
+    },
+    "rd.advice.red_recover": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recovery only today: an easy walk, mobility work, slow breathing."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hôm nay chỉ nên hồi phục: đi bộ nhẹ, tập linh hoạt khớp, thở chậm."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoy solo recuperación: un paseo suave, movilidad y respiración lenta."
+          }
+        }
+      }
+    },
+    "rd.advice.red_rest": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Better to rest. If you want to move, keep it to 20–30 minutes of light cardio."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nên nghỉ. Nếu muốn vận động thì cardio nhẹ, tối đa 20–30 phút."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mejor descansar. Si quieres moverte, cardio ligero de 20–30 minutos como máximo."
+          }
+        }
+      }
+    },
+    "rd.advice.yellow_reduce": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cut volume by 5–10% and focus on technique and recovery."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giảm khối lượng 5–10%, tập trung vào kỹ thuật và hồi phục."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reduce el volumen un 5–10% y céntrate en la técnica y la recuperación."
+          }
+        }
+      }
+    },
+    "rd.advice.yellow_sleep": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep the weight, drop about 15% of your sets. Put sleep first tonight."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giữ mức tạ, bớt khoảng 15% số set. Tối nay ưu tiên ngủ."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantén el peso y quita un 15% de las series. Esta noche, prioriza el sueño."
           }
         }
       }

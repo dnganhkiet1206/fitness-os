@@ -153,7 +153,7 @@ struct ReadinessCardView: View {
     // liệu để chấm"), và không cần thang điểm.
     let advice = provisional
       ? String(localized: "rd.provisional.reason")
-      : Self.withoutStatus(copy.map { ReadinessCard.recoText(day.recommendation, lang: lang, copy: $0) } ?? "", day.status)
+      : Self.advice(day.recommendation)
     return VStack(alignment: .leading, spacing: DS.Spacing.md) {
       HStack {
         Text("rd.title").groupTitle()
@@ -278,11 +278,22 @@ struct ReadinessCardView: View {
 
   // MARK: - Chữ, màu
 
-  /// Lời khuyên hay mở đầu bằng chính tên trạng thái ("Sẵn sàng tập. …"), mà tên ấy đã là dòng lớn ngay trên.
-  static func withoutStatus(_ advice: String, _ status: ReadinessResult.Status) -> String {
-    let head = statusLabel(status) + ". "
-    guard advice.lowercased().hasPrefix(head.lowercased()), advice.count > head.count else { return advice }
-    return String(advice.dropFirst(head.count))
+  /// Lời khuyên theo khoá engine lưu (`recommendationKey`). Chữ của app, không lấy từ `readiness-copy.json` (bản RN
+  /// dùng "ACWR", "top set + backoff", "zone 2" và nói "chưa có buổi tập nào" khi chỉ là chưa chấm RPE, 23/12).
+  /// Khoá lạ = văn xuôi cũ đã lưu: giữ nguyên.
+  static func advice(_ key: String?) -> String {
+    switch key {
+    case "green_no_load": String(localized: "rd.advice.green_no_load")
+    case "green_optimal": String(localized: "rd.advice.green_optimal")
+    case "green_watch": String(localized: "rd.advice.green_watch")
+    case "listen": String(localized: "rd.advice.listen")
+    case "red_load_only": String(localized: "rd.advice.red_load_only")
+    case "red_recover": String(localized: "rd.advice.red_recover")
+    case "red_rest": String(localized: "rd.advice.red_rest")
+    case "yellow_reduce": String(localized: "rd.advice.yellow_reduce")
+    case "yellow_sleep": String(localized: "rd.advice.yellow_sleep")
+    default: key ?? ""
+    }
   }
 
   static func statusLabel(_ s: ReadinessResult.Status) -> String {
