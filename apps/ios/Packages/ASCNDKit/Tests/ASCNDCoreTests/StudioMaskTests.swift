@@ -140,12 +140,14 @@ struct StudioTallDecorTests {
     // đèn hải đăng (ô 4 × 4) và tia sáng (tam giác) cùng màu vàng vẫn còn
     #expect(left.contains { $0["t"]?.stringValue == "Rect" && $0["p"]?["width"]?.doubleValue == 4 && $0["p"]?["fill"]?.stringValue == "#FFC24D" })
     #expect(left.contains { $0["t"]?.stringValue == "Path" && $0["p"]?["fill"]?.stringValue == "#FFC24D" })
-    // ban ngày: số phần tử của cảnh = số đã lọc (lọc trước khi đổi màu)
+    // ban ngày bỏ thêm sao và trăng (23/12); mọi thứ khác của cảnh còn đủ
+    let night = left.count { $0["p"]?["fill"]?.stringValue == "#FFFFFF" || $0["p"]?["d"]?.stringValue?.hasPrefix("$moon") == true }
+    #expect(night > 1)
     for light in [false, true] {
       var o = Self.night(["window": "ocean"])
       o.light = light
       let inner = try #require(StudioTall.boughtWindow(o)?.last?.kids.first)
-      #expect(inner.kids.count == left.count, "light \(light)")
+      #expect(inner.kids.count == left.count - (light ? night : 0), "light \(light)")
     }
     let mountain = try #require(StudioTall.boughtWindow(Self.night(["window": "mountain"]))?.last?.kids.first)
     let rawMountain = try #require(StudioScene.decorData.variants["window.mountain"]?.first { $0["t"]?.stringValue == "G" && $0["p"]?["clipPath"] != nil })

@@ -109,10 +109,10 @@ public enum StudioTall {
       if t == "Rect", (n["p"]?["fill"]?.stringValue ?? "").hasPrefix("url(#decor"), glass == nil { glass = StudioScene.element(n, o, skin) }
       // biển (thời tiết, Kiệt duyệt 23/11): vệt trăng và gợn sóng vẽ động theo phối cảnh (`StudioWeather`), bỏ bản
       // tĩnh của tranh — lọc trên dữ liệu gốc, TRƯỚC khi đổi màu ban ngày (Devin #1005)
-      if t == "G", n["p"]?["clipPath"] != nil { 
+      if t == "G", n["p"]?["clipPath"] != nil {
         let view = id == "ocean" ? Self.withoutSeaGlint(n) : n
         inner = StudioScene.element(o.light ? Self.byDay(view) : view, o, skin)
-       }
+      }
     }
     guard var glass, let inner else { return nil }
     glass.props["rx"] = .number(0)
@@ -120,7 +120,10 @@ public enum StudioTall {
     let sx = 162.0 / 83, sy = 311.0 / 105
     let u = 162.0 / 83
     // ban ngày: mặt trời thay trăng lưỡi liềm (cùng chỗ)
-    let sun = o.light ? [KoaBedroom.ellipse(oceanMoonX, id == "ocean" ? 0 : -8, 34, 34, c.moon, opacity: 0.3), KoaBedroom.ellipse(oceanMoonX, id == "ocean" ? 0 : -8, 17, 17, c.moon)] : []
+    let sunY = id == "ocean" ? 0.0 : -8.0
+    let sun = !o.light ? [] : [
+      KoaBedroom.ellipse(oceanMoonX, sunY, 34, 34, c.moon, opacity: 0.3), KoaBedroom.ellipse(oceanMoonX, sunY, 17, 17, c.moon),
+    ]
     // trời của tranh có đoạn trong suốt: trời của chủ đề phòng ở dưới nên cảnh hợp với phòng
     return [Element("Defs", kids: [KoaBedroom.linear("tallSky", c.sky)]), KoaBedroom.rect(170, -180, 240, 360, "url(#tallSky)")] + defs + [
       Element("G", matrix: [sx, 0, 0, sy, 206 - 278 * sx, -151 - 101 * sy], kids: [glass]),

@@ -5223,29 +5223,6 @@
         }
       }
     },
-    "shop.lockedRank.left %lld": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld Gains to go"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "còn %lld Gains"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "faltan %lld Gains"
-          }
-        }
-      }
-    },
     "onboarding.plan.gains": {
       "extractionState": "manual",
       "localizations": {
@@ -16889,75 +16866,6 @@
         }
       }
     },
-    "mr.level %lld": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Level %lld"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cấp %lld"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nivel %lld"
-          }
-        }
-      }
-    },
-    "mr.levelHint %lld": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld XP to the next level"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Còn %lld XP tới cấp tiếp theo"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld XP para el siguiente nivel"
-          }
-        }
-      }
-    },
-    "mr.levelUp %lld": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Level up! Your buddy reached level %lld"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lên cấp! Bạn đồng hành đạt cấp %lld"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "¡Subida de nivel! Tu compañero alcanzó el nivel %lld"
-          }
-        }
-      }
-    },
     "mr.rankUp %@": {
       "extractionState": "manual",
       "localizations": {
@@ -17000,75 +16908,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Trayectoria"
-          }
-        }
-      }
-    },
-    "mr.levelsToRank.one %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "1 level to %@"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Còn 1 cấp tới %@"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "1 nivel para %@"
-          }
-        }
-      }
-    },
-    "mr.levelsToRank.other %lld %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$lld levels to %2$@"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Còn %1$lld cấp tới %2$@"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$lld niveles para %2$@"
-          }
-        }
-      }
-    },
-    "mr.maxRank": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Top rank reached — legendary!"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Đã đạt danh hiệu cao nhất — huyền thoại!"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "¡Rango máximo alcanzado — legendario!"
           }
         }
       }
@@ -17184,52 +17023,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Reclamado"
-          }
-        }
-      }
-    },
-    "mr.weekly": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Weekly challenge bonus"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Thưởng thử thách tuần"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bonus del reto semanal"
-          }
-        }
-      }
-    },
-    "mr.challenges": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Challenges"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Thử thách"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Retos"
           }
         }
       }
@@ -25445,29 +25238,6 @@
         }
       }
     },
-    "shop.tab.stage": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Stages"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sân khấu"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Escenarios"
-          }
-        }
-      }
-    },
     "shop.tab.outfit": {
       "extractionState": "manual",
       "localizations": {
@@ -25487,29 +25257,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Atuendos"
-          }
-        }
-      }
-    },
-    "shop.tab.closet": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Closet"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tủ đồ"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Armario"
           }
         }
       }
@@ -25560,29 +25307,6 @@
         }
       }
     },
-    "shop.gotooutfits": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Browse outfits"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Xem trang phục"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Explorar atuendos"
-          }
-        }
-      }
-    },
     "shop.empty.category": {
       "extractionState": "manual",
       "localizations": {
@@ -25625,29 +25349,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Colecciones"
-          }
-        }
-      }
-    },
-    "shop.collections.hint": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Collect a full set for a special reward!"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Thu thập đủ bộ để nhận thưởng đặc biệt!"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "¡Colecciona un set completo para una recompensa especial!"
           }
         }
       }
@@ -25767,29 +25468,6 @@
         }
       }
     },
-    "shop.use": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Use"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dùng"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Usar"
-          }
-        }
-      }
-    },
     "shop.using": {
       "extractionState": "manual",
       "localizations": {
@@ -25901,29 +25579,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Se desbloquea en el nivel %@"
-          }
-        }
-      }
-    },
-    "shop.buy %@ %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Buy %1$@, %2$@ coins"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mua %1$@, %2$@ xu"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Comprar %1$@, %2$@ monedas"
           }
         }
       }
@@ -26062,29 +25717,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "El último cambio aún se está guardando. Inténtalo de nuevo en un momento."
-          }
-        }
-      }
-    },
-    "shop.close": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Close"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Đóng"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cerrar"
           }
         }
       }
@@ -35055,52 +34687,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Este entrenamiento solo tiene ejercicios personalizados — nada que copiar"
-          }
-        }
-      }
-    },
-    "shop.tab.overview": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Room"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Toàn cảnh"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sala"
-          }
-        }
-      }
-    },
-    "shop.overview.hint": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pick a corner of the room above."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chọn một góc phòng ở trên."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Elige una esquina de la sala de arriba."
           }
         }
       }

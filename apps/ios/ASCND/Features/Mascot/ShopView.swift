@@ -192,7 +192,7 @@ struct ShopView: View {
         }
       }
       let photo = KoaRoomPhoto(equipped: wornWithTheme, rank: book.gains.rank, daytime: daytime, lang: String(Locale.app.identifier.prefix(2)))
-      ShareLink(item: photo, preview: SharePreview(Text(verbatim: "Koa"), image: photo)) { toolFace("square.and.arrow.up") }
+      ShareLink(item: photo, preview: SharePreview(Text("wd.photo"), image: photo)) { toolFace("square.and.arrow.up") }
         .buttonStyle(TodayPressStyle())
         .accessibilityLabel(Text("wd.photo"))
     }
@@ -469,6 +469,8 @@ struct ShopView: View {
           Spacer()
           filterMenu
         }
+        // nút lọc cao 44 để dễ bấm; kéo hàng lên cho gần hàng ô
+        .padding(.top, -10)
         if shown.isEmpty {
           Text(filter == .mine ? "shop.empty.closet" : "shop.empty.category")
             .font(DS.TextStyle.footnote)
@@ -789,21 +791,31 @@ struct ShopView: View {
         .foregroundStyle(DS.Color.foreground.swiftUI)
       VStack(spacing: 0) {
         ForEach(list) { it in
-          HStack {
+          HStack(spacing: 12) {
+            // hình của món, để biết đang mua gì mà không phải nhìn ra sau tấm
+            ShopThumb(item: it, spot: it.kind == .decor ? it.slot : "theme")
+              .frame(width: 52, height: 52)
+              .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
+              .accessibilityHidden(true)
             Text(verbatim: it.name(lang))
             Spacer()
-            Text(verbatim: it.price.formatted(.number.locale(.app))).monospacedDigit()
+            price(it.price)
           }
           .font(DS.TextStyle.body)
-          .frame(minHeight: 40)
-          Divider().opacity(0.4)
+          .padding(.vertical, 6)
+          if it.key != list.last?.key { Divider().opacity(0.4) }
         }
-        HStack {
-          Text("wd.confirm.total").font(DS.TextStyle.headline)
-          Spacer()
-          Text(verbatim: total.formatted(.number.locale(.app))).font(DS.TextStyle.headline).monospacedDigit()
+        // một món thì tổng bằng giá món, không nhắc lại
+        if list.count > 1 {
+          Divider()
+          HStack {
+            Text("wd.confirm.total")
+            Spacer()
+            price(total)
+          }
+          .font(DS.TextStyle.headline)
+          .frame(minHeight: 48)
         }
-        .frame(minHeight: 44)
       }
       .foregroundStyle(DS.Color.foreground.swiftUI)
       if book.balance < total {
@@ -828,6 +840,15 @@ struct ShopView: View {
     }
     .padding(DS.Spacing.lg)
     .mediumSheet()
+  }
+
+  private func price(_ value: Int) -> some View {
+    HStack(spacing: 5) {
+      Image(systemName: "circle.circle.fill")
+        .foregroundStyle(DS.Color.readinessYellowGraphic.swiftUI)
+        .accessibilityHidden(true)
+      Text(verbatim: value.formatted(.number.locale(.app))).monospacedDigit()
+    }
   }
 
   /// Mua món chưa có (lần lượt, hỏng thì dừng), rồi mặc / cởi đúng như đang thử.
