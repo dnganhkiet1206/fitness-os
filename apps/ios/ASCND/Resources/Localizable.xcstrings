@@ -65677,29 +65677,6 @@
         }
       }
     },
-    "wb.minutes %lld": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "~%lld min"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "~%lld phút"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "~%lld min"
-          }
-        }
-      }
-    },
     "wb.restEffort %@ %lld": {
       "extractionState": "manual",
       "localizations": {

@@ -700,12 +700,8 @@ private struct PhotoDetailSheet: View {
             confirmDelete = true
           } label: {
             Label("photos.delete.action", systemImage: "trash")
-              .font(DS.TextStyle.body)
-              .frame(maxWidth: .infinity, minHeight: 44)
-              .contentShape(Rectangle())
           }
-          .buttonStyle(.plain)
-          .foregroundStyle(DS.Color.destructive.swiftUI)
+          .buttonStyle(.wideRemove)
         }
         .padding(DS.Spacing.md)
       }

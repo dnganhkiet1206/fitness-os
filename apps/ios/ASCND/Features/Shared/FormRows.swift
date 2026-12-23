@@ -133,3 +133,46 @@ struct FormCaption: View {
       .padding(.horizontal, DS.Spacing.xs)
   }
 }
+
+/// One choice out of a list, as a card with the question on the left and the current answer on the right; the list
+/// opens as a system menu. Use `ChoiceChip`s instead when there are few answers and seeing them all helps to choose.
+///
+/// Hàng chọn một trong nhiều (ngày tập, kiểu buổi): thẻ một dòng, chạm vào đáp án mở menu hệ thống.
+struct MenuRow<Value: Hashable>: View {
+  let title: String
+  let choices: [Value]
+  let tint: Color
+  @Binding var value: Value
+  let name: (Value) -> String
+
+  var body: some View {
+    HStack(spacing: DS.Spacing.sm) {
+      Text(verbatim: title)
+        .font(DS.TextStyle.body)
+        .foregroundStyle(DS.Color.foreground.swiftUI)
+        .accessibilityHidden(true)
+      Spacer(minLength: DS.Spacing.xs)
+      // Nhãn tự vẽ một dòng: nhãn của `Picker` kiểu menu gãy "Hôm / nay" và tràn thẻ khi chữ rất lớn (23/12).
+      Menu {
+        Picker(title, selection: $value) {
+          ForEach(choices, id: \.self) { Text(verbatim: name($0)).tag($0) }
+        }
+      } label: {
+        HStack(spacing: 4) {
+          Text(verbatim: name(value)).font(DS.TextStyle.body).lineLimit(1)
+          Image(systemName: "chevron.up.chevron.down").font(.footnote.weight(.semibold)).accessibilityHidden(true)
+        }
+        .foregroundStyle(tint)
+        .padding(.trailing, 12)
+        .frame(minHeight: 44)
+        .contentShape(Rectangle())
+      }
+      .accessibilityLabel(Text(verbatim: title))
+      .accessibilityValue(Text(verbatim: name(value)))
+    }
+    .padding(.leading, DS.Spacing.md)
+    .padding(.trailing, DS.Spacing.xs)
+    .frame(minHeight: 52)
+    .dsCard(radius: DS.Radius.lg)
+  }
+}

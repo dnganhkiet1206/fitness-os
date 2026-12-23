@@ -200,36 +200,10 @@ struct ManualLogView: View {
   /// Ngày tập (22/12): quên ghi hôm qua thì ghi bù ở đây, không phải tìm đúng ngày trong Kế hoạch tuần (mà ngày
   /// không có buổi thì ở đó cũng không ghi được).
   private func dayRow(_ log: ManualLogController) -> some View {
-    HStack(spacing: DS.Spacing.sm) {
-      Text(String(localized: "manualLog.day"))
-        .font(DS.TextStyle.body)
-        .foregroundStyle(DS.Color.foreground.swiftUI)
-        .accessibilityHidden(true)
-      Spacer(minLength: DS.Spacing.xs)
-      // Nhãn tự vẽ một dòng: nhãn của `Picker` kiểu menu gãy "Hôm / nay" và tràn thẻ khi chữ rất lớn (23/12).
-      Menu {
-        Picker(String(localized: "manualLog.day"), selection: Binding(get: { log.day }, set: { d in Task { await log.setDay(d) } })) {
-          ForEach(log.dayChoices, id: \.self) { d in
-            Text(verbatim: DiaryView.dayLabel(d, today: log.date)).tag(d)
-          }
-        }
-      } label: {
-        HStack(spacing: 4) {
-          Text(verbatim: DiaryView.dayLabel(log.day, today: log.date)).font(DS.TextStyle.body).lineLimit(1)
-          Image(systemName: "chevron.up.chevron.down").font(.footnote.weight(.semibold)).accessibilityHidden(true)
-        }
-        .foregroundStyle(Self.rose)
-        .padding(.trailing, 12)
-        .frame(minHeight: 44)
-        .contentShape(Rectangle())
-      }
-      .accessibilityLabel(Text(String(localized: "manualLog.day")))
-      .accessibilityValue(Text(verbatim: DiaryView.dayLabel(log.day, today: log.date)))
-    }
-    .padding(.leading, DS.Spacing.md)
-    .padding(.trailing, DS.Spacing.xs)
-    .frame(minHeight: 52)
-    .dsCard(radius: DS.Radius.lg)
+    MenuRow(
+      title: String(localized: "manualLog.day"), choices: log.dayChoices, tint: Self.rose,
+      value: Binding(get: { log.day }, set: { d in Task { await log.setDay(d) } }),
+      name: { DiaryView.dayLabel($0, today: log.date) })
   }
 
   // MARK: Thẻ bài

@@ -122,27 +122,17 @@ struct TemplateListView: View {
           editing = t
         } label: {
           Label(String(localized: "wb.list.editThis"), systemImage: "pencil")
-            .font(DS.TextStyle.footnote.weight(.semibold))
-            .frame(maxWidth: .infinity, minHeight: 44)
-            .background(DS.Color.foreground.swiftUI.opacity(0.07), in: RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous))
-            .foregroundStyle(DS.Color.foreground.swiftUI)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.wideOutline)
         .disabled(flow.plan == nil)
         .padding(.top, DS.Spacing.sm)
         Button(role: .destructive) {
           pendingDelete = t
         } label: {
           Label(String(localized: "wb.list.deleteThis"), systemImage: "trash")
-            .font(DS.TextStyle.footnote.weight(.semibold))
-            .frame(maxWidth: .infinity, minHeight: 44)
-            .background(DS.Color.destructive.swiftUI.opacity(0.12), in: RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous))
-            .foregroundStyle(DS.Color.destructive.swiftUI)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.wideRemove)
         .disabled(flow.plan == nil)
-        .padding(.top, DS.Spacing.sm)
-        .padding(.bottom, DS.Spacing.xs)
       }
     } label: {
       VStack(alignment: .leading, spacing: 3) {

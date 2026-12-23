@@ -286,13 +286,9 @@ struct FoodEditorView: View {
           }
           if food != nil {
             Button(role: .destructive) { confirmDelete = true } label: {
-              Text(String(localized: "foods.delete"))
-                .font(DS.TextStyle.footnote.weight(.semibold))
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .contentShape(Rectangle())
+              Label(String(localized: "foods.delete"), systemImage: "trash")
             }
-            .buttonStyle(.plain)
-            .foregroundStyle(DS.Color.destructive.swiftUI)
+            .buttonStyle(.wideRemove)
             .disabled(book.busy)
             .padding(.top, DS.Spacing.sm)
           }
