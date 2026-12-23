@@ -72,6 +72,8 @@ struct KoaWeekCard: View {
 
 /// Chú thích ký hiệu của dải (Kiệt 21/10: dải ở Today không tự giải thích).
 struct KoaWeekLegend: View {
+  @ScaledMetric(relativeTo: .caption) private var dot = 9.0
+
   var body: some View {
     ViewThatFits(in: .horizontal) {
       HStack(spacing: 10) { items }
@@ -90,12 +92,12 @@ struct KoaWeekLegend: View {
     item("wp.status.rest") { mark(.rest) }
     item("kw.legend.today") {
       RoundedRectangle(cornerRadius: 3, style: .continuous).stroke(DS.Color.primary.swiftUI, lineWidth: 1.5)
-        .frame(width: 10, height: 10)
+        .frame(width: dot + 1, height: dot + 1)
     }
   }
 
   private func mark(_ status: DayStatus) -> some View {
-    PlanDayMark(status: status, tint: DS.Color.metricRose.swiftUI, muted: DS.Color.mutedForeground.swiftUI, size: 9)
+    PlanDayMark(status: status, tint: DS.Color.metricRose.swiftUI, muted: DS.Color.mutedForeground.swiftUI, size: dot)
   }
 
   private func item(_ key: LocalizedStringKey, @ViewBuilder mark: () -> some View) -> some View {
