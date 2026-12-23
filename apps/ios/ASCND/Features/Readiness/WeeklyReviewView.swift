@@ -85,29 +85,17 @@ struct WeeklyReviewView: View {
     let start = book.weekStart
     let style = Date.FormatStyle().day().month(.abbreviated).locale(.app)
     let label = "\(start.calendarDate.formatted(style)) – \(start.adding(days: 6).calendarDate.formatted(style))"
-    return HStack(spacing: 0) {
-      Button {
-        Task { await book.step(-1) }
-      } label: {
-        Image(systemName: "chevron.left").frame(width: 36, height: 44).contentShape(Rectangle())
-      }
-      .foregroundStyle(DS.Color.foreground.swiftUI)
-      .accessibilityLabel(Text(String(localized: "wr.prevWeek.a11y")))
-      Text(verbatim: label)
-        .font(DS.TextStyle.body.monospacedDigit())
-        .foregroundStyle(muted)
-      Button {
+    return PeriodStepper(
+      title: running ? String(localized: "wp.thisWeek") : label, detail: running ? label : nil,
+      reset: running
+        ? nil
+        : .init(title: String(localized: "period.backToWeek"), tint: MascotRoomView.signalColor(.workout)) {
+          Task { await book.step(-book.weekOffset) }
+        },
+      back: .init(label: String(localized: "wr.prevWeek.a11y"), enabled: true) { Task { await book.step(-1) } },
+      forward: .init(label: String(localized: "wr.nextWeek.a11y"), enabled: book.canGoForward) {
         Task { await book.step(1) }
-      } label: {
-        Image(systemName: "chevron.right").frame(width: 36, height: 44).contentShape(Rectangle())
-      }
-      .foregroundStyle(book.canGoForward ? DS.Color.foreground.swiftUI : muted.opacity(0.35))
-      .disabled(!book.canGoForward)
-      .accessibilityLabel(Text(String(localized: "wr.nextWeek.a11y")))
-      Spacer(minLength: 0)
-    }
-    .padding(.leading, -10)
-    .padding(.top, -DS.Spacing.sm)
+      })
   }
 
   // MARK: - Theo lịch (GĐ2)

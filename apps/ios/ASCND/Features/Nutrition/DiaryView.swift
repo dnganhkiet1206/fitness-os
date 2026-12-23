@@ -79,33 +79,16 @@ struct DiaryView: View {
   /// ‹ Hôm nay / Thứ Hai, 12 thg 10 › — không thẻ (thiết kế lại 13/10); nút
   /// "Hôm nay" chỉ khi đang ở ngày khác.
   private var dayBar: some View {
-    HStack(spacing: DS.Spacing.sm) {
-      arrow("chevron.left", label: String(localized: "diary.prevDay"), enabled: canGo(-1)) { move(-1) }
-      VStack(spacing: 1) {
-        Text(verbatim: Self.dayLabel(book.date, today: book.today))
-          .font(DS.TextStyle.headline)
-          .lineLimit(1)
-          .accessibilityAddTraits(.isHeader)
-        if let sub = Self.daySub(book.date, today: book.today) {
-          Text(verbatim: sub)
-            .font(DS.TextStyle.caption)
-            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-            .lineLimit(1)
-        } else {
-          Button { move(Self.distance(from: book.date, to: book.today)) } label: {
-            Text(String(localized: "diary.today"))
-              .font(DS.TextStyle.caption.weight(.semibold))
-              .foregroundStyle(MascotRoomView.signalColor(.meal))
-          }
-          .buttonStyle(TapTargetStyle())
-          // Vùng chạm 44 pt nhưng hàng ngày không cao thêm.
-          .padding(.vertical, -11)
-        }
-      }
-      .frame(maxWidth: .infinity)
-      // Không gộp: nút "Hôm nay" bên trong phải bấm được bằng VoiceOver.
-      arrow("chevron.right", label: String(localized: "diary.nextDay"), enabled: !book.isToday) { move(1) }
-    }
+    let sub = Self.daySub(book.date, today: book.today)
+    return PeriodStepper(
+      title: Self.dayLabel(book.date, today: book.today), detail: sub,
+      reset: sub != nil
+        ? nil
+        : .init(title: String(localized: "period.backToToday"), tint: MascotRoomView.signalColor(.meal)) {
+          move(Self.distance(from: book.date, to: book.today))
+        },
+      back: .init(label: String(localized: "diary.prevDay"), enabled: canGo(-1)) { move(-1) },
+      forward: .init(label: String(localized: "diary.nextDay"), enabled: !book.isToday) { move(1) })
   }
 
   /// Dải ngày chung (13/11): tuần T2→CN của ngày đang xem, ngày đang xem tô màu Bữa ăn, chấm = đã ghi
@@ -168,22 +151,6 @@ struct DiaryView: View {
       .padding(.horizontal, 4)
       .accessibilityElement(children: .combine)
     }
-  }
-
-  private func arrow(_ icon: String, label: String, enabled: Bool, action: @escaping () -> Void) -> some View {
-    Button(action: action) {
-      Image(systemName: icon)
-        .font(.body.weight(.semibold))
-        .foregroundStyle(DS.Color.foreground.swiftUI)
-        .frame(width: 44, height: 44)
-        .background(Circle().fill(.thinMaterial))
-        .overlay(Circle().strokeBorder(DS.Color.foreground.swiftUI.opacity(0.1)))
-    }
-    .buttonStyle(TodayPressStyle())
-    .disabled(!enabled)
-    .opacity(enabled ? 1 : 0.35)
-    .accessibilityLabel(Text(verbatim: label))
-    .dsHaptic(.selection, trigger: book.date)
   }
 
   // MARK: - Chữ

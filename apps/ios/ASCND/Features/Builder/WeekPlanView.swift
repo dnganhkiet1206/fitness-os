@@ -248,56 +248,20 @@ struct WeekPlanView: View {
   }
 
   private var weekHeader: some View {
-    HStack {
-      Button {
+    PeriodStepper(
+      title: offset == 0 ? String(localized: "wp.thisWeek") : rangeLabel, detail: offset == 0 ? rangeLabel : nil,
+      reset: offset == 0 ? nil : .init(title: String(localized: "period.backToWeek"), tint: Self.accent) { offset = 0 },
+      back: .init(label: String(localized: "wp.prevWeek"), enabled: offset > -WeekPlanning.weeksBack) {
         offset = WeekPlanning.clamp(offset: offset - 1)
-      } label: {
-        Image(systemName: "chevron.left")
-          .font(.body.weight(.semibold))
-          .frame(minWidth: 44, minHeight: 44)
-          // Vòng 36pt vẽ BÊN TRONG vùng chạm 44pt.
-          .background(Circle().fill(DS.Color.foreground.swiftUI.opacity(0.05)).padding(4))
-      }
-      .buttonStyle(.plain)
-      .foregroundStyle(offset <= -WeekPlanning.weeksBack ? DS.Color.mutedForeground.swiftUI.opacity(0.4) : DS.Color.foreground.swiftUI)
-      .disabled(offset <= -WeekPlanning.weeksBack)
-      .accessibilityLabel(Text("wp.prevWeek"))
-      Spacer()
-      VStack(spacing: 2) {
-        Text(verbatim: rangeLabel)
-          .font(DS.TextStyle.headline)
-        if offset != 0 {
-          Button(String(localized: "wp.thisWeek")) { offset = 0 }
-            .font(DS.TextStyle.caption.weight(.semibold))
-            .foregroundStyle(Self.accent)
-            // Vùng chạm 44 pt mà hàng tiêu đề không cao thêm (như "Hôm nay" ở Nhật ký bữa ăn).
-            .buttonStyle(TapTargetStyle())
-            .padding(.vertical, -11)
-        }
-      }
-      Spacer()
-      Button {
+      },
+      forward: .init(label: String(localized: "wp.nextWeek"), enabled: offset < WeekPlanning.weeksForward) {
         offset = WeekPlanning.clamp(offset: offset + 1)
-      } label: {
-        Image(systemName: "chevron.right")
-          .font(.body.weight(.semibold))
-          .frame(minWidth: 44, minHeight: 44)
-          // Vòng 36pt vẽ BÊN TRONG vùng chạm 44pt.
-          .background(Circle().fill(DS.Color.foreground.swiftUI.opacity(0.05)).padding(4))
-      }
-      .buttonStyle(.plain)
-      .foregroundStyle(offset >= WeekPlanning.weeksForward ? DS.Color.mutedForeground.swiftUI.opacity(0.4) : DS.Color.foreground.swiftUI)
-      .disabled(offset >= WeekPlanning.weeksForward)
-      .accessibilityLabel(Text("wp.nextWeek"))
-    }
-    .dsHaptic(.selection, trigger: offset)
+      })
   }
 
-  /// "Tuần này", hay ngày đầu – cuối tuần theo locale (`rangeLabel`).
+  /// Ngày đầu – cuối tuần theo ngôn ngữ của app.
   private var rangeLabel: String {
-    guard offset != 0, let first = dates.first, let last = dates.last else {
-      return String(localized: "wp.thisWeek")
-    }
+    guard let first = dates.first, let last = dates.last else { return "" }
     let style = Date.FormatStyle.dateTime.day().month(.abbreviated).locale(.app)
     return "\(Self.date(first).formatted(style)) – \(Self.date(last).formatted(style))"
   }
