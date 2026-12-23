@@ -1011,6 +1011,12 @@ final class AppServices {
   var mealLogRequest = 0
   /// Màn của link mở NGAY TRÊN màn tập (22/12): đang tập mà bấm widget Ghi bữa thì ghi xong là về đúng set đang làm.
   var linkOverWorkout: DeepLink.Screen?
+  /// Goes up each time a screen opened by a link closes; the pages underneath read their numbers again.
+  ///
+  /// 23/12 (thử thật): ghi bữa hay chỉ số qua widget, lời nhắc thì trang bên dưới không biết. Bữa còn chờ gửi không
+  /// hiện (vòng calo vẫn 0), chỉ số sinh trắc và cân nặng thì cũ tới lần mở app sau.
+  private(set) var linkClosed = 0
+  func noteLinkClosed() { linkClosed += 1 }
   /// Link hay widget xin mở phòng Koa; Hôm nay mở khi dữ liệu của phòng đã có, rồi hạ cờ.
   var koaRoomRequested = false
   func requestMealLog() { mealLogRequest += 1 }

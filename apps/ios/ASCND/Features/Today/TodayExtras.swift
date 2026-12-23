@@ -328,6 +328,10 @@ struct TodayExtras<Plan: View>: View {
         }
       }
     }
+    // Ghi qua link (widget, lời nhắc): màn ấy nằm trên cây tab nên trang này không tự biết nó đã đóng.
+    .onChange(of: services.linkClosed) { _, _ in
+      Task { await together({ await weight?.load() }, { await reloadDay() }) }
+    }
     // "Ghi hôm nay" (19/10): một màn cho cả nói, gõ và chip "như thường lệ".
     .sheet(item: $comeback) { c in
       KoaComebackView(comeback: c, planName: planName) {

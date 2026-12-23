@@ -233,10 +233,27 @@ public final class NutritionTodayBook {
     } while again && !closed
   }
 
+  /// Adds meals that just entered the queue to the totals on screen before asking the server.
+  ///
+  /// Mạng yếu: lượt đọc thử lại vài giây mới chịu thua, trong lúc đó bữa vừa ghi (nằm sẵn trên máy) không có trong tổng
+  /// (23/12, đo được khoảng 7 giây). Chỉ cộng khi đã biết số của server hôm nay.
+  private func addQueued(_ today: LocalDate) async {
+    guard let pendingWrites, server?.day == today else { return }
+    let queued = (try? await pendingWrites.pending(userId: userId)) ?? []
+    guard !closed, let server, server.day == today else { return }
+    let known = Set(counted.map(\.id))
+    let fresh = MealLog.pendingTotals(queued, userId: userId, window: DailyLog.dayRange(today, in: timeZone))
+      .filter { !known.contains($0.id) }
+    guard !fresh.isEmpty else { return }
+    counted += fresh
+    phase = .ready(NutritionToday.adding(server.totals, pending: counted))
+  }
+
   private func loadOnce() async {
     let today = LocalDate(clock.nowMillis(), in: timeZone)
     let q = NutritionToday.query(userId: userId, today: today)
     let store = self.store, userId = self.userId, pendingWrites = self.pendingWrites
+    await addQueued(today)
     var failure: TodayController.RefreshFailure?
     do {
       let rows = try await store.select(q)

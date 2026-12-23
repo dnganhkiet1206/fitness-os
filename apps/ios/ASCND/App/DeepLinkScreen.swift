@@ -53,7 +53,8 @@ extension View {
   /// widget Ghi bữa giữa buổi tập thì mất màn tập mà cũng không thấy màn ghi bữa.
   func linksOverWorkout(_ services: AppServices?) -> some View {
     sheet(
-      isPresented: Binding(get: { services?.linkOverWorkout != nil }, set: { if !$0 { services?.linkOverWorkout = nil } })
+      isPresented: Binding(get: { services?.linkOverWorkout != nil }, set: { if !$0 { services?.linkOverWorkout = nil } }),
+      onDismiss: { services?.noteLinkClosed() }
     ) {
       if let screen = services?.linkOverWorkout { DeepLinkScreen(screen: screen) }
     }

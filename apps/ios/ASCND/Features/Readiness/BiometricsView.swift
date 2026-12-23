@@ -25,6 +25,7 @@ struct BiometricsView: View {
 
   @Environment(AppServices.self) private var services
   @State private var logging = false
+  @State private var showsAllReadings = false
 
   @State private var pendingDelete: Biometrics.Sample?
   @State private var outcome: BiometricsBook.DeleteOutcome?
@@ -88,10 +89,13 @@ struct BiometricsView: View {
       }
     case .ready(let samples):
       ScrollView {
-        LazyVStack(spacing: DS.Spacing.md) {
-          ForEach(Biometrics.metrics(samples), id: \.self) { metric in
+        // Nhiều nhất bảy thẻ cao thấp khác nhau: `LazyVStack` đoán lại chiều cao mãi khi cuộn trên iPhone nhỏ (trang Hồ sơ
+        // đứng cứng vì thế, 23/12), nên xếp thường.
+        VStack(spacing: DS.Spacing.md) {
+          ForEach(Biometrics.metrics(samples).filter { !Biometrics.series($0, samples).isEmpty }, id: \.self) { metric in
             card(metric, samples)
           }
+          unmeasured(samples)
           readings
           Text(String(localized: "bio.disclaimer"))
             .font(DS.TextStyle.caption)
@@ -151,43 +155,88 @@ struct BiometricsView: View {
     }
   }
 
-  // MARK: - Danh sách lần đo
-
-  private var readings: some View {
-    VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-      Text(String(localized: "bio.readings"))
-        .font(DS.TextStyle.caption)
-        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-      ForEach(book.newestFirst) { s in
-        DSCard {
-          HStack(spacing: DS.Spacing.md) {
-            VStack(alignment: .leading, spacing: 2) {
-              // Ngày giờ theo ngôn ngữ của app ("17 thg 10, 18:58"), không phải "2026-10-17 18:58".
-              Text(s.at.date, format: .dateTime.day().month(.abbreviated).hour().minute().locale(.app))
-                .font(DS.TextStyle.footnote)
-              Text(Self.summary(s))
-                .font(DS.TextStyle.caption)
-                .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-                .lineLimit(1)
-            }
-            .accessibilityElement(children: .combine)
-            Spacer()
-            Button {
-              pendingDelete = s
-            } label: {
-              Image(systemName: "trash")
-                .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-                .frame(width: 44, height: 44)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .disabled(book.deleting)
-            .accessibilityLabel(Text(String(localized: "bio.delete.a11y")))
+  /// Chỉ số chưa đo lần nào: mỗi chỉ số một hàng trong MỘT thẻ (23/12: trước mỗi chỉ số một thẻ to chỉ có "— %",
+  /// bốn thẻ trống chiếm cả màn iPhone nhỏ và đẩy các lần đo xuống dưới).
+  @ViewBuilder private func unmeasured(_ samples: [Biometrics.Sample]) -> some View {
+    let empty = Biometrics.metrics(samples).filter { Biometrics.series($0, samples).isEmpty }
+    if !empty.isEmpty {
+      VStack(spacing: 0) {
+        ForEach(Array(empty.enumerated()), id: \.element) { i, m in
+          if i > 0 { RowDivider() }
+          HStack {
+            Text(verbatim: Self.label(m, qualified: Biometrics.rmssdQualified(samples)))
+            Spacer(minLength: DS.Spacing.sm)
+            Text(String(localized: "metric.note.noData")).foregroundStyle(DS.Color.mutedForeground.swiftUI)
           }
+          .font(DS.TextStyle.body)
+          .padding(.horizontal, DS.Spacing.md)
+          .frame(minHeight: 48)
+          .accessibilityElement(children: .combine)
         }
       }
+      .dsCard()
+    }
+  }
+
+  // MARK: - Danh sách lần đo
+
+  /// Mười lần gần nhất; Apple Health ghi mỗi mẫu một lần đo nên danh sách có thể dài cả trăm hàng.
+  private static let recentReadings = 10
+
+  private var readings: some View {
+    let all = book.newestFirst
+    let shown = showsAllReadings ? all : Array(all.prefix(Self.recentReadings))
+    return VStack(alignment: .leading, spacing: DS.Spacing.sm) {
+      SectionHeading(String(localized: "bio.readings"))
+      VStack(spacing: 0) {
+        ForEach(Array(shown.enumerated()), id: \.element.id) { i, s in
+          if i > 0 { RowDivider() }
+          reading(s)
+        }
+        if all.count > shown.count {
+          RowDivider()
+          Button { showsAllReadings = true } label: {
+            Text(String(localized: "wt.log.all \(all.count)"))
+              .font(DS.TextStyle.footnote.weight(.semibold))
+              .frame(maxWidth: .infinity, minHeight: 48)
+              .contentShape(Rectangle())
+          }
+          .buttonStyle(.plain)
+        }
+      }
+      .dsCard()
     }
     .padding(.top, DS.Spacing.xs)
+  }
+
+  private func reading(_ s: Biometrics.Sample) -> some View {
+    HStack(spacing: DS.Spacing.md) {
+      VStack(alignment: .leading, spacing: 2) {
+        // Số đo là điều người ta tìm nên đứng trước và đậm; ngày giờ ở dưới.
+        Text(Self.summary(s)).font(DS.TextStyle.body)
+        // Ngày giờ theo ngôn ngữ của app ("17 thg 10, 18:58"), không phải "2026-10-17 18:58".
+        Text(s.at.date, format: .dateTime.day().month(.abbreviated).hour().minute().locale(.app))
+          .font(DS.TextStyle.footnote)
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+      }
+      .fixedSize(horizontal: false, vertical: true)
+      .accessibilityElement(children: .combine)
+      Spacer(minLength: 0)
+      Button {
+        pendingDelete = s
+      } label: {
+        Image(systemName: "trash")
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+          .frame(width: 44, height: 44)
+          .contentShape(Rectangle())
+      }
+      .buttonStyle(.plain)
+      .disabled(book.deleting)
+      .accessibilityLabel(Text(String(localized: "bio.delete.a11y")))
+    }
+    .padding(.leading, DS.Spacing.md)
+    .padding(.trailing, DS.Spacing.sm)
+    .padding(.vertical, 10)
   }
 
   private func delete(_ s: Biometrics.Sample) async {
@@ -271,8 +320,8 @@ struct BiometricsView: View {
   static func partText(_ p: Biometrics.Part) -> String {
     switch p {
     case .rhr(let v): String(localized: "bio.part.rhr \(number(v))")
-    case .sdnn(let v): "SDNN \(number(v))ms"
-    case .rmssd(let v): "RMSSD \(number(v))ms"
+    case .sdnn(let v): "HRV (SDNN) \(number(v)) ms"
+    case .rmssd(let v): "HRV \(number(v)) ms"
     case .spo2(let v): "SpO₂ \(number(v))%"
     case .resp(let v): String(localized: "bio.part.resp \(number(v))")
     case .vo2max(let v): "VO₂max \(number(v))"

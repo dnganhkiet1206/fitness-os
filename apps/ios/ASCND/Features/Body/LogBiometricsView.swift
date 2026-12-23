@@ -60,7 +60,7 @@ struct LogBiometricsView: View {
             RowDivider()
             field(.vo2, "bioLog.vo2", placeholder: "44", unit: "mL/kg/min")
             RowDivider()
-            field(.resp, "bioLog.resp", placeholder: "14", unit: "rpm")
+            field(.resp, "bioLog.resp", placeholder: "14", unit: String(localized: "bio.resp.unit"))
           }
           FormGroup {
             sorenessScale.padding(DS.Spacing.md)

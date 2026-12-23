@@ -124,6 +124,40 @@ struct PendingMealsBookTests {
     #expect(b.meals.map { $0.id } == ["m1", "m2"])
   }
 
+  /// 23/12: bữa vừa ghi hiện trong nhật ký trước khi server trả lời.
+  @Test func diaryShowsQueuedMealBeforeTheServerAnswers() async {
+    let s = PeekSource(), q = Queue([])
+    let b = MealDiaryBook(
+      userId: "u1", source: s, store: MealDiaryBookTests.FakeStore(), pending: q,
+      clock: MealDiaryBookTests.Clock(at: MealDiaryBookTests.noon), timeZone: MealDiaryBookTests.utc)
+    var seen: [[String]] = []
+    s.onRead = { seen.append(b.meals.map { $0.id }) }
+    await b.load()
+    await q.set([PendingMealsRuleTests.entry("m1", at: "2026-10-09T05:00:00.000Z")])
+    await b.load()
+    #expect(seen == [[], ["m1"]])
+    #expect(b.meals.map { $0.id } == ["m1"])
+  }
+
+  @MainActor
+  private final class PeekSource: MealDiarySource {
+    var onRead: () -> Void = {}
+    func entries(userId: String, start: String, end: String) async throws -> [JSONValue] {
+      onRead()
+      return []
+    }
+    func items(entryIds: [String]) async throws -> [JSONValue] { [] }
+    func item(id: String) async throws -> JSONValue? { nil }
+    func entry(id: String, userId: String) async throws -> JSONValue? { nil }
+    func deleteItem(id: String) async throws -> Int { 0 }
+    func updateItem(id: String, _ row: [String: JSONValue]) async throws -> Int { 0 }
+    func remainingItems(entryId: String) async throws -> [JSONValue] { [] }
+    func deleteEntry(id: String) async throws -> Int { 0 }
+    func updateEntry(id: String, _ row: [String: JSONValue]) async throws -> Int { 0 }
+    func restore(entry: JSONValue) async throws {  }
+    func restore(item: JSONValue) async throws {  }
+  }
+
   /// Kế hoạch ăn: "Ghi vào hôm nay" lúc mất mạng → ngay lập tức "Có trong hôm nay";
   /// đọc lại khi server chưa có / server hỏng vẫn thấy qua outbox.
   @Test func plannedMealCountsOnceQueued() async {
