@@ -303,11 +303,7 @@ struct ExerciseQueue: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-      Text(String(localized: "ws.queue"))
-        .font(DS.TextStyle.footnote.weight(.semibold))
-        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-        .padding(.horizontal, 4)
-        .accessibilityAddTraits(.isHeader)
+      SectionHeading(String(localized: "ws.queue"))
       VStack(spacing: 0) {
         ForEach(Array(exercises.enumerated()), id: \.element.id) { i, ex in
           if i > 0 { Divider().padding(.leading, 48).opacity(0.5) }

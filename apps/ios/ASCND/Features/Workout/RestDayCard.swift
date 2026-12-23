@@ -103,11 +103,7 @@ struct RestDayCard<Actions: View>: View {
   // MARK: - Phần
 
   private func sectionTitle(_ text: String) -> some View {
-    Text(verbatim: text)
-      .font(DS.TextStyle.footnote.weight(.semibold))
-      .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-      .frame(maxWidth: .infinity, alignment: .leading)
-      .accessibilityAddTraits(.isHeader)
+    SectionHeading(text)
   }
 
   private func suggestion(

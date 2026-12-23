@@ -455,11 +455,7 @@ struct ScanFoodView: View {
   /// đây là gì (mở ô nhập). Chụp lại là nút chính ở đáy.
   private func emptyResult(_ img: UIImage) -> some View {
     VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-      Text(String(localized: "sf.empty.next"))
-        .font(DS.TextStyle.footnote.weight(.semibold))
-        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-        .padding(.horizontal, 4)
-        .accessibilityAddTraits(.isHeader)
+      SectionHeading(String(localized: "sf.empty.next"))
       VStack(spacing: 0) {
         if mode == .food {
           emptyAction(

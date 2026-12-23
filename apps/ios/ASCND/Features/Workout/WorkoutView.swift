@@ -461,8 +461,7 @@ public struct WorkoutView: View {
                 }
               }
             } label: {
-              Image(systemName: "ellipsis")
-                .frame(minWidth: 44, minHeight: 44)
+              Image(systemName: "ellipsis").barIcon()
             }
             .accessibilityLabel(Text("ws.more"))
           }
