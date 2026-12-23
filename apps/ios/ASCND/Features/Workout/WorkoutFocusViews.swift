@@ -118,6 +118,7 @@ struct FocusStepper: View {
           .font(.system(size: compact ? 22 : 34, weight: .semibold, design: .rounded))
           .minimumScaleFactor(0.6)
           .lineLimit(1)
+          .frame(height: compact ? 28 : nil)  // số bị thu nhỏ thì "kg" và "reps" vẫn thẳng hàng
           .focused(focus, equals: field)
           .disabled(!editable)
           .accessibilityLabel(Text(verbatim: name))
@@ -127,6 +128,9 @@ struct FocusStepper: View {
           .accessibilityHidden(true)
       }
       .frame(maxWidth: .infinity)
+      // Vòng của nút nhỏ hơn vùng chạm 6pt mỗi bên: số lấn vào khoảng trống ấy, để "82,5" không bị thu nhỏ hơn ô reps
+      // bên cạnh trên máy hẹp.
+      .padding(.horizontal, compact ? -5 : 0)
       roundButton("plus", String(localized: "ws.step.inc \(name)")) { text = step(text, 1) }
     }
     .padding(compact ? 4 : DS.Spacing.sm)

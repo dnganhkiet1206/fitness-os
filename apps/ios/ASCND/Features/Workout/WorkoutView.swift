@@ -819,7 +819,6 @@ public struct WorkoutView: View {
       }
       .buttonStyle(.wideTinted(WorkoutsHomeView.accent))
       .disabled(!ready || !editable)
-      .opacity(ready && editable ? 1 : 0.45)
       .accessibilityLabel(Text(tickLabel(row, performed: controller.performed(row), done: false, ready: ready)))
       .accessibilityIdentifier("workout.doneSet")
     }
@@ -1134,11 +1133,14 @@ public struct WorkoutView: View {
     let open = holdsNext || editing != nil || openGroups.contains(group.key) || controller.isLogged
     let editor = editing ?? (holdsNext && !controller.isLogged ? next : nil)
     return VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-      HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.sm) {
-        exerciseTitle(group)
-        Spacer(minLength: DS.Spacing.sm)
+      HStack(spacing: DS.Spacing.sm) {
+        // Thẻ thu gọn không có nút 3D (23/12): chen chung với "0/2" và mũi tên thì "Bench Press" bị ép xuống dòng.
+        exerciseTitle(group, demo: open)
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .layoutPriority(1)
         Text(verbatim: "\(done)/\(work.count)")
           .font(DS.TextStyle.mono(.footnote))
+          .fixedSize()
           .foregroundStyle(done == work.count ? WorkoutsHomeView.accent : DS.Color.mutedForeground.swiftUI)
         if !holdsNext, !controller.isLogged {
           Button {
@@ -1385,7 +1387,6 @@ public struct WorkoutView: View {
         }
         .buttonStyle(.wideTinted(WorkoutsHomeView.accent))
         .disabled(!ready || !editable)
-        .opacity(ready && editable ? 1 : 0.45)
         .accessibilityLabel(Text(tickLabel(row, performed: controller.performed(row), done: false, ready: ready)))
       }
     }
@@ -1423,7 +1424,9 @@ public struct WorkoutView: View {
   /// án duyệt phương án A). Ảnh và tên cùng là MỘT nút mở hướng dẫn; dấu ▶
   /// khi bài có video. Bài thêm tay / không có hướng dẫn: chữ cái đầu, không
   /// bấm được — tên chưa có trong thư viện thì không có hướng dẫn.
-  @ViewBuilder private func exerciseTitle(_ group: (key: String, name: String, rows: [PlannedSet])) -> some View {
+  @ViewBuilder private func exerciseTitle(
+    _ group: (key: String, name: String, rows: [PlannedSet]), demo: Bool = true
+  ) -> some View {
     let first = group.rows.first
     let lang = MuscleGroup.Language(locale: locale)
     // Bài thêm hay bài thay chọn từ thư viện (có id) thì đầu thẻ như bài trong lịch: nhóm cơ, hướng dẫn, 3D. Trước 23/12
@@ -1466,7 +1469,7 @@ public struct WorkoutView: View {
         .accessibilityLabel(Text(String(localized: "eg.open.a11y \(group.name)")))
         .accessibilityAddTraits(.isHeader)
         Spacer(minLength: 0)
-        if has3DDemo(group.name) {
+        if demo, has3DDemo(group.name) {
           demoEntry { demoTarget = GuideTarget(key: group.key, exerciseId: first.exerciseId, name: group.name) }
         }
       }
@@ -1999,7 +2002,6 @@ public struct WorkoutView: View {
       ) { requestFinish() }
       .accessibilityIdentifier("workout.finish")
       .disabled(!controller.canFinish || isFinishing)
-      .opacity(controller.canFinish && !isFinishing ? 1 : 0.5)
     }
   }
 

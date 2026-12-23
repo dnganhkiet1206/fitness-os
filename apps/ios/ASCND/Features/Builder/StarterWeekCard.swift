@@ -43,7 +43,6 @@ struct StarterWeekCard: View {
       if c.isValid { preview(c) }
       DSButton(String(localized: "wp.starter.build"), style: .primary) { Task { await build(c) } }
         .disabled(!c.isValid || building)
-        .opacity(c.isValid ? 1 : 0.4)
     }
     .padding(DS.Spacing.card)
     .frame(maxWidth: .infinity, alignment: .leading)

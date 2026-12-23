@@ -932,7 +932,6 @@ struct ScanFoodView: View {
         }
         .buttonStyle(.wideTinted(MascotRoomView.signalColor(.meal)))
         .disabled(kept.isEmpty)
-        .opacity(kept.isEmpty ? 0.4 : 1)
         // `.success` chỉ khi bấm "Thêm" xong (món đã vào bữa) — không rung
         // khi mới chọn/bỏ chọn món ở danh sách xem lại. Không có sự kiện
         // đặt tên cho "thêm món đã quét" trong bảng §3 nên dùng dạng chọn-rung.
