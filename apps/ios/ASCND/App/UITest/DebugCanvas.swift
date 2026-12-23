@@ -10,7 +10,8 @@
   /// Chỉ thử được bố cục: không thử được camera, bản lề, hay cách iPad tự đặt thanh tab.
   ///
   /// `-uiTestCanvas 466x678` (Duo gập), `669x951` (Duo mở, dọc), `951x669` (Duo mở, ngang). Nhiều cỡ cách nhau bằng dấu
-  /// phẩy thì đổi lần lượt mỗi `-uiTestCanvasEvery` giây (mặc định 6): thử gập, mở, xoay lúc đang dùng dở.
+  /// phẩy thì đổi lần lượt mỗi `-uiTestCanvasEvery` giây (0 = chỉ đổi khi được gọi), hay đổi ngay bằng
+  /// `xcrun simctl spawn <máy> notifyutil -p com.ascnd.canvas.next`: thử gập, mở, xoay lúc đang dùng dở.
   @MainActor enum DebugCanvas {
     private static let sizes: [CGSize] = {
       let args = ProcessInfo.processInfo.arguments
@@ -27,18 +28,26 @@
       return Double(args[i + 1]) ?? 6
     }()
     private static var turn = 0
-    private static var timer: Timer?
+    private static var watching = false
 
     static func apply() {
       guard !sizes.isEmpty else { return }
       resize()
-      guard sizes.count > 1, timer == nil else { return }
-      timer = Timer.scheduledTimer(withTimeInterval: every, repeats: true) { _ in
-        MainActor.assumeIsolated {
-          turn += 1
-          resize()
-        }
+      guard sizes.count > 1, !watching else { return }
+      watching = true
+      CFNotificationCenterAddObserver(
+        CFNotificationCenterGetDarwinNotifyCenter(), nil,
+        { _, _, _, _, _ in DispatchQueue.main.async { DebugCanvas.next() } },
+        "com.ascnd.canvas.next" as CFString, nil, .deliverImmediately)
+      guard every > 0 else { return }
+      Timer.scheduledTimer(withTimeInterval: every, repeats: true) { _ in
+        MainActor.assumeIsolated { next() }
       }
+    }
+
+    private static func next() {
+      turn += 1
+      resize()
     }
 
     private static func resize() {

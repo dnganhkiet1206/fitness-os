@@ -104,6 +104,7 @@ struct CommunityPostView: View {
       }
       .padding(DS.Spacing.md)
     }
+    .readableColumn()
     .background(inSheet ? Color.clear : DS.Color.background.swiftUI)
     .scrollDismissesKeyboard(.interactively)
     .safeAreaInset(edge: .bottom) { if book.post != nil { composer } }

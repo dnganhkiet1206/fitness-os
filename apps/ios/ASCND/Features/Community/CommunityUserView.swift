@@ -143,6 +143,7 @@ struct CommunityUserView: View {
       .padding(DS.Spacing.md)
     }
     // Nền như feed; tiêu đề trống (handle đã nằm trong thẻ).
+    .readableColumn()
     .background { TodayAmbient(accent: nil) }
     .modifier(OptionalStatusScrim(on: statusScrim))
     .navigationTitle(Text(verbatim: ""))

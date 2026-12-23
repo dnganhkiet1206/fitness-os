@@ -72,7 +72,8 @@ struct KoaPullScene<Content: View>: View {
             hands(screen, top: top, grip: shot.stretchY)
           }
           if t >= KoaPull.tugTwoEnd, !quiet, leaving == nil {
-            bubble.position(x: screen / 2 + 92, y: top - 118)
+            // màn thấp (màn ngoài iPhone Duo): giữ bóng thoại dưới hàng nút trên cùng, không để nút che chữ
+            bubble.position(x: screen / 2 + 92, y: max(top - 118, Double(g.safeAreaInsets.top) + 32))
               .transition(.scale(scale: 0.6, anchor: .bottom).combined(with: .opacity))
           }
         }

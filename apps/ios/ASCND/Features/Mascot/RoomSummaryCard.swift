@@ -147,6 +147,7 @@ struct RoomDetailPage<Content: View>: View {
     }
     .navigationTitle(Text(verbatim: ""))
     .navigationBarTitleDisplayMode(.inline)
+    .readableColumn()
     .background { TodayAmbient(accent: nil) }
   }
 }

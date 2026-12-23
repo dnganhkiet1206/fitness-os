@@ -58,6 +58,7 @@ struct CommunityShareRecipeView: View {
       .padding(DS.Spacing.md)
     }
     .scrollDismissesKeyboard(.interactively)
+    .readableColumn()
     .background(DS.Color.background.swiftUI)
     .navigationTitle(Text("community.sharerecipe.title"))
     .navigationBarTitleDisplayMode(.inline)

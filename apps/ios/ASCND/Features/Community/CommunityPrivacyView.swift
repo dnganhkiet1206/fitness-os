@@ -108,6 +108,7 @@ struct CommunityPrivacyView: View {
       }
       .padding(DS.Spacing.md)
     }
+    .readableColumn()
     .background(DS.Color.background.swiftUI)
     .task { await book.load() }
     .refreshable { await book.load() }

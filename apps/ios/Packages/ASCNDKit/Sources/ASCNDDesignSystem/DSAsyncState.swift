@@ -48,6 +48,9 @@ extension Notification.Name {
   public static let connectionReturned = Notification.Name("ascnd.connectionReturned")
 }
 
+/// Widest the retry button gets. Every iPhone is narrower, so only iPad and an unfolded iPhone Duo see a difference.
+private let retryWidth: CGFloat = 400
+
 public struct DSErrorView: View {
   let message: String
   let onRetry: () -> Void
@@ -72,6 +75,7 @@ public struct DSErrorView: View {
         style: .secondary,
         action: onRetry
       )
+      .frame(maxWidth: retryWidth)
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .padding(DS.Spacing.lg)
@@ -102,6 +106,7 @@ public struct DSOfflineView: View {
           style: .secondary,
           action: onRetry
         )
+        .frame(maxWidth: retryWidth)
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
