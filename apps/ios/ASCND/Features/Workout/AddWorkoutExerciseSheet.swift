@@ -414,16 +414,6 @@ struct AddWorkoutExerciseSheet: View {
   }
 
   private func chip(_ label: String, selected: Bool, action: @escaping () -> Void) -> some View {
-    Button(action: action) {
-      Text(verbatim: label)
-        .font(DS.TextStyle.body.weight(.semibold).monospacedDigit())
-        .lineLimit(1)
-        .minimumScaleFactor(0.8)
-        .frame(maxWidth: .infinity, minHeight: 44)
-        .background(selected ? WorkoutsHomeView.accent : DS.Color.secondary.swiftUI, in: Capsule())
-        .foregroundStyle(selected ? Color.white : DS.Color.foreground.swiftUI)
-    }
-    .buttonStyle(.plain)
-    .accessibilityAddTraits(selected ? .isSelected : [])
+    ChoiceChip(title: label, on: selected, tint: WorkoutsHomeView.accent, fills: true, action: action)
   }
 }

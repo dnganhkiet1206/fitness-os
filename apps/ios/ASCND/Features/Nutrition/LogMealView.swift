@@ -297,11 +297,7 @@ struct LogMealView: View {
               }
             } label: {
               Label(DiaryView.mealName(key), systemImage: MealSlotGlyph.symbol(key))
-                .font(DS.TextStyle.footnote.weight(.semibold))
-                .lineLimit(1).minimumScaleFactor(0.8)
-                .foregroundStyle(on ? DS.Color.background.swiftUI : accent)
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .background(on ? accent : accent.opacity(0.12), in: Capsule())
+                .choiceChip(on: on, tint: accent, ink: DS.Color.background.swiftUI, fills: true)
             }
             .buttonStyle(TodayPressStyle())
             .accessibilityAddTraits(on ? .isSelected : [])

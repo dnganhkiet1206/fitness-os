@@ -79,20 +79,10 @@ struct StarterWeekCard: View {
   }
 
   private func placeButton(_ p: StarterPrograms.Place, on: Bool) -> some View {
-    Button {
+    ChoiceChip(title: OnboardingStepsView.placeShort(p), on: on, tint: WorkoutsHomeView.accent) {
       edit { $0.place = p }
-    } label: {
-      Text(verbatim: OnboardingStepsView.placeShort(p))
-        .font(DS.TextStyle.footnote.weight(.semibold))
-        .foregroundStyle(on ? DS.Color.background.swiftUI : DS.Color.foreground.swiftUI)
-        .padding(.horizontal, 16)
-        .frame(minHeight: 44)
-        .background(on ? DS.Color.foreground.swiftUI : DS.Color.foreground.swiftUI.opacity(0.06), in: Capsule())
-        .contentShape(Capsule())
     }
-    .buttonStyle(TodayPressStyle())
     .accessibilityHint(Text(verbatim: OnboardingStepsView.placeDesc(p)))
-    .accessibilityAddTraits(on ? .isSelected : [])
   }
 
   private func preview(_ c: StarterPrograms.Choice) -> some View {

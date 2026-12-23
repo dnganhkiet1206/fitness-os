@@ -305,21 +305,7 @@ struct SupplementsView: View {
           FormCaption(text: String(localized: "supplements.timing"))
           FlowRows(spacing: DS.Spacing.xs, centered: false) {
             ForEach(Supplements.timings, id: \.self) { key in
-              let on = timing == key
-              Button {
-                timing = key
-              } label: {
-                Text(verbatim: Self.timingLabel(key) ?? key)
-                  .font(DS.TextStyle.footnote.weight(on ? .bold : .medium))
-                  .foregroundStyle(on ? Color.white : DS.Color.foreground.swiftUI)
-                  .padding(.horizontal, DS.Spacing.md)
-                  .frame(minHeight: 40)
-                  .background(on ? AnyShapeStyle(accent) : AnyShapeStyle(DS.Color.muted.swiftUI), in: Capsule())
-                  .frame(minHeight: 44)
-                  .contentShape(Rectangle())
-              }
-              .buttonStyle(.plain)
-              .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
+              ChoiceChip(title: Self.timingLabel(key) ?? key, on: timing == key, tint: accent) { timing = key }
             }
           }
         }

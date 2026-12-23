@@ -206,26 +206,14 @@ public struct WorkoutHistoryView: View {
           chip(Self.shortName(n), on: filter == n) { filter = filter == n ? nil : n }
         }
       }
-      .padding(.horizontal, DS.Spacing.md)
     }
     .dsHaptic(.selection, trigger: filter)
   }
 
   private func chip(_ title: String, on: Bool, action: @escaping () -> Void) -> some View {
-    Button {
+    ChoiceChip(title: title, on: on, tint: WorkoutsHomeView.accent) {
       withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { action() }
-    } label: {
-      Text(verbatim: title)
-        .font(DS.TextStyle.footnote.weight(.semibold))
-        .lineLimit(1)
-        .foregroundStyle(on ? Color.white : DS.Color.foreground.swiftUI)
-        .padding(.horizontal, 14)
-        .frame(minHeight: 36)
-        .background(on ? WorkoutsHomeView.accent : DS.Color.foreground.swiftUI.opacity(0.06), in: Capsule())
     }
-    .buttonStyle(.plain)
-    .frame(minHeight: 44)
-    .accessibilityAddTraits(on ? .isSelected : [])
   }
 
   // MARK: - Đầu tháng

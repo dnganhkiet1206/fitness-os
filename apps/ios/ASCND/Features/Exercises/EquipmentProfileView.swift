@@ -63,15 +63,8 @@ struct EquipmentFilterChip: View {
           Image(systemName: profile.isTemporaryActive(now: book.now) ? "suitcase" : "dumbbell")
             .imageScale(.small)
         }
-        .font(DS.TextStyle.footnote.weight(on ? .bold : .medium))
-        .foregroundStyle(on ? Color.white : DS.Color.foreground.swiftUI)
-        .padding(.horizontal, 14)
-        .frame(minHeight: 34)
-        .background(
-          Capsule().fill(on ? AnyShapeStyle(MascotRoomView.signalColor(.workout)) : AnyShapeStyle(.regularMaterial)))
-        .overlay(Capsule().strokeBorder(on ? Color.clear : DS.Color.border.swiftUI, lineWidth: 1))
-        .frame(minHeight: 44)
-        .contentShape(Rectangle())
+        .labelStyle(ChipLabelStyle())
+        .choiceChip(on: on, tint: MascotRoomView.signalColor(.workout))
       }
       .buttonStyle(.plain)
       .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
@@ -83,9 +76,9 @@ struct EquipmentFilterChip: View {
           Image(systemName: "pencil")
             .font(.footnote.weight(.semibold))
             .foregroundStyle(DS.Color.foreground.swiftUI)
-            .frame(width: 34, height: 34)
-            .background(Capsule().fill(.regularMaterial))
-            .overlay(Capsule().strokeBorder(DS.Color.border.swiftUI, lineWidth: 1))
+            .frame(width: 36, height: 36)
+            .background(DS.Color.card.swiftUI, in: Circle())
+            .overlay(Circle().strokeBorder(DS.Color.border.swiftUI, lineWidth: 1))
             .frame(minWidth: 44, minHeight: 44)
             .contentShape(Rectangle())
         }

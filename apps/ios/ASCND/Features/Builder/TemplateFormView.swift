@@ -378,26 +378,8 @@ struct TemplateFormView: View {
     .buttonStyle(.plain)
   }
 
-  /// Chip chọn: đang chọn tô màu Tập luyện, chữ trắng; chưa chọn kính + viền.
   private func chip(_ title: String, icon: String? = nil, on: Bool, action: @escaping () -> Void) -> some View {
-    Button(action: action) {
-      Label {
-        Text(verbatim: title)
-      } icon: {
-        if let icon { Image(systemName: icon).imageScale(.small) }
-      }
-        .labelStyle(ChipLabelStyle())
-        .font(DS.TextStyle.footnote.weight(on ? .bold : .medium))
-        .foregroundStyle(on ? Color.white : DS.Color.foreground.swiftUI)
-        .padding(.horizontal, DS.Spacing.md)
-        .frame(minHeight: 40)
-        .background(Capsule().fill(on ? AnyShapeStyle(Self.rose) : AnyShapeStyle(.regularMaterial)))
-        .overlay(Capsule().strokeBorder(on ? Color.clear : DS.Color.border.swiftUI, lineWidth: 1))
-        .frame(minHeight: 44)
-        .contentShape(Rectangle())
-    }
-    .buttonStyle(.plain)
-    .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
+    ChoiceChip(title: title, symbol: icon, on: on, tint: Self.rose, action: action)
   }
 
   // MARK: - Bước 2: tên, loại, các bài

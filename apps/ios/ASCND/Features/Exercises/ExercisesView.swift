@@ -356,29 +356,10 @@ struct ExercisesView: View {
     }
   }
 
-  /// Chip đang chọn: nền màu Tập luyện, chữ trắng; chưa chọn: nền kính + viền.
   private func chip(
     _ title: String, icon: String? = nil, on: Bool, action: @escaping () -> Void
   ) -> some View {
-    let rose = MascotRoomView.signalColor(.workout)
-    return Button(action: action) {
-      Label {
-        Text(verbatim: title)
-      } icon: {
-        if let icon { Image(systemName: icon).imageScale(.small) }
-      }
-        .labelStyle(ChipLabelStyle())
-        .font(DS.TextStyle.footnote.weight(on ? .bold : .medium))
-        .foregroundStyle(on ? Color.white : DS.Color.foreground.swiftUI)
-        .padding(.horizontal, 14)
-        .frame(minHeight: 34)
-        .background(Capsule().fill(on ? AnyShapeStyle(rose) : AnyShapeStyle(.regularMaterial)))
-        .overlay(Capsule().strokeBorder(on ? Color.clear : DS.Color.border.swiftUI, lineWidth: 1))
-        .frame(minHeight: 44)
-        .contentShape(Rectangle())
-    }
-    .buttonStyle(.plain)
-    .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
+    ChoiceChip(title: title, symbol: icon, on: on, tint: MascotRoomView.signalColor(.workout), action: action)
   }
 
   @ViewBuilder private var content: some View {
@@ -864,25 +845,9 @@ struct AddExerciseSheet: View {
   private func chips<T: Hashable>(
     _ all: [T], selected: @escaping (T) -> Bool, title: @escaping (T) -> String, pick: @escaping (T) -> Void
   ) -> some View {
-    let rose = MascotRoomView.signalColor(.workout)
-    return FlowRows(spacing: 8, centered: false) {
+    FlowRows(spacing: 8, centered: false) {
       ForEach(all, id: \.self) { item in
-        let on = selected(item)
-        Button {
-          pick(item)
-        } label: {
-          Text(verbatim: title(item))
-            .font(.subheadline.weight(on ? .semibold : .regular))
-            .foregroundStyle(on ? Color.white : DS.Color.foreground.swiftUI)
-            .padding(.horizontal, 14)
-            .frame(minHeight: 40)
-            .background(Capsule().fill(on ? AnyShapeStyle(rose) : AnyShapeStyle(DS.Color.card.swiftUI)))
-            .overlay(Capsule().strokeBorder(on ? Color.clear : DS.Color.border.swiftUI, lineWidth: 1))
-            .frame(minHeight: 44)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
+        ChoiceChip(title: title(item), on: selected(item), tint: MascotRoomView.signalColor(.workout)) { pick(item) }
       }
     }
     .dsHaptic(.selection, trigger: form)

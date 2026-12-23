@@ -145,24 +145,11 @@ struct TodaySorenessChip: View {
   }
 
   private func chip(label: String, selected: Bool, tint: Color, action: @escaping () -> Void) -> some View {
-    Button(action: action) {
-      Text(verbatim: label)
-        .font(DS.TextStyle.footnote.weight(selected ? .bold : .semibold))
-        .foregroundStyle(selected ? DS.Color.primaryForeground.swiftUI : DS.Color.foreground.swiftUI)
-        .lineLimit(1)
-        .minimumScaleFactor(0.8)
-        .frame(maxWidth: .infinity, minHeight: 44)
-        .background(
-          selected ? tint : DS.Color.foreground.swiftUI.opacity(0.05),
-          in: Capsule()
-        )
-        .overlay(Capsule().strokeBorder(selected ? tint : DS.Color.border.swiftUI))
-        .contentShape(Capsule())
-    }
-    .buttonStyle(TodayPressStyle(scale: 0.97))
+    ChoiceChip(
+      title: label, on: selected, tint: tint, ink: DS.Color.primaryForeground.swiftUI, fills: true, action: action
+    )
     .disabled(busy)
     .opacity(busy ? 0.5 : 1)
-    .accessibilityAddTraits(selected ? .isSelected : [])
   }
 
   private var summaryText: String {

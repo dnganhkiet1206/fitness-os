@@ -404,21 +404,7 @@ struct PlanWizardView: View {
   }
 
   private func chip(_ text: String, on: Bool, symbol: String? = nil, action: @escaping () -> Void) -> some View {
-    Button(action: action) {
-      HStack(spacing: 6) {
-        if let symbol { Image(systemName: symbol).font(.footnote.weight(.semibold)) }
-        Text(verbatim: text).font(DS.TextStyle.footnote.weight(.semibold))
-      }
-      .foregroundStyle(on ? Color.white : DS.Color.foreground.swiftUI)
-      .padding(.horizontal, 12)
-      .frame(minHeight: 36)
-      .background(Capsule().fill(on ? meal : Color.clear))
-      .overlay(Capsule().strokeBorder(on ? Color.clear : DS.Color.foreground.swiftUI.opacity(0.18), lineWidth: 1))
-      .frame(minHeight: 44)
-      .contentShape(Capsule())
-    }
-    .buttonStyle(TodayPressStyle())
-    .accessibilityAddTraits(on ? .isSelected : [])
+    ChoiceChip(title: text, symbol: symbol, on: on, tint: meal, action: action)
   }
 
   private func primary(_ text: String, enabled: Bool, busy: Bool = false, action: @escaping () -> Void) -> some View {
