@@ -477,9 +477,8 @@ struct TrainingExplainerSheet: View {
 
   private func section(_ text: String) -> some View {
     Text(verbatim: text)
-      .eyebrow()
+      .groupTitle()
       .padding(.top, DS.Spacing.sm)
-      .accessibilityAddTraits(.isHeader)
   }
 
   private func para(_ text: String) -> some View {

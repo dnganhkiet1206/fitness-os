@@ -795,9 +795,8 @@ struct LogMealView: View {
 
   private func sectionTitle(_ text: String) -> some View {
     Text(verbatim: text)
-      .eyebrow()
+      .groupTitle()
       .padding(.horizontal, DS.Spacing.xs)
-      .accessibilityAddTraits(.isHeader)
   }
 
   /// Thẻ danh sách chung của màn (cùng kiểu thẻ với tab Dinh dưỡng).

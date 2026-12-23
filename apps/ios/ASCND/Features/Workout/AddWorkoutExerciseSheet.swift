@@ -391,7 +391,7 @@ struct AddWorkoutExerciseSheet: View {
   private func field(_ title: String, @ViewBuilder content: () -> some View) -> some View {
     VStack(alignment: .leading, spacing: DS.Spacing.sm) {
       Text(verbatim: title)
-        .eyebrow()
+        .groupTitle()
       content()
     }
   }

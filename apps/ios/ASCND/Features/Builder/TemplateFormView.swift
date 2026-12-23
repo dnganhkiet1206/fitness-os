@@ -508,7 +508,7 @@ struct TemplateFormView: View {
 
   private func sectionTitle(_ text: String) -> some View {
     Text(verbatim: text)
-      .eyebrow()
+      .groupTitle()
       .padding(.horizontal, DS.Spacing.xs)
   }
 

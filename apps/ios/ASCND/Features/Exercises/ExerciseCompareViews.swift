@@ -195,8 +195,7 @@ struct ExerciseCompareDetail: View {
         }
         if let insight {
           Text("xp.more")
-            .eyebrow()
-            .accessibilityAddTraits(.isHeader)
+            .groupTitle()
           InsightCard(insight: insight, unit: unit, locale: locale)
           Text("xi.footnote")
             .font(DS.TextStyle.caption)
@@ -305,7 +304,7 @@ struct ExerciseCompareDetail: View {
     DSCard {
       VStack(alignment: .leading, spacing: 0) {
         Text("xp.sessions")
-          .eyebrow()
+          .groupTitle()
           .padding(.bottom, DS.Spacing.xs)
         let rows = Array(item.sessions.enumerated()).reversed()
         ForEach(Array(rows), id: \.offset) { pair in

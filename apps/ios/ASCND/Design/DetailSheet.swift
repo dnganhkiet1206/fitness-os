@@ -47,9 +47,8 @@ struct DetailSheet<Icon: View, Tag: View, Content: View>: View {
         VStack(alignment: .leading, spacing: DS.Spacing.sm) {
           if let sectionTitle {
             Text(verbatim: sectionTitle)
-              .eyebrow()
+              .groupTitle()
               .padding(.horizontal, 4)
-              .accessibilityAddTraits(.isHeader)
           }
           VStack(spacing: 0) { content }
             .todayCard()

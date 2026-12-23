@@ -56,6 +56,18 @@ struct SeeAllLabel: View {
 }
 
 extension View {
+  /// The name of a group or list on a sheet, or of a list inside a card. `eyebrow` is only for the small line that
+  /// introduces a large number or sentence right below it.
+  ///
+  /// Tên một nhóm trên tấm, hay tên một danh sách trong thẻ (23/12: trước đó nơi chữ hoa nhỏ, nơi chữ đậm).
+  func groupTitle() -> some View {
+    font(DS.TextStyle.headline)
+      .foregroundStyle(DS.Color.foreground.swiftUI)
+      .accessibilityAddTraits(.isHeader)
+  }
+}
+
+extension View {
   /// Nhãn nhỏ viết hoa trên đầu thẻ hay đầu một nhóm hàng: một cỡ, một độ giãn chữ ở mọi nơi.
   func eyebrow(_ color: Color = DS.Color.mutedForeground.swiftUI) -> some View {
     font(DS.TextStyle.caption.weight(.semibold))

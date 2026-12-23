@@ -128,9 +128,8 @@ struct FormCaption: View {
 
   var body: some View {
     Text(verbatim: text)
-      .eyebrow()
+      .groupTitle()
       .frame(maxWidth: .infinity, alignment: .leading)
       .padding(.horizontal, DS.Spacing.xs)
-      .accessibilityAddTraits(.isHeader)
   }
 }

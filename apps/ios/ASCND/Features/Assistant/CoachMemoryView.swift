@@ -87,8 +87,7 @@ struct CoachMemoryView: View {
           HStack(spacing: DS.Spacing.sm) {
             Circle().fill(Self.tint(group.kind)).frame(width: 8, height: 8).accessibilityHidden(true)
             Text(Self.title(group.kind))
-              .eyebrow()
-              .accessibilityAddTraits(.isHeader)
+              .groupTitle()
           }
           ForEach(group.facts) { fact in
             row(fact)
