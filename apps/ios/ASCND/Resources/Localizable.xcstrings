@@ -38139,29 +38139,6 @@
         }
       }
     },
-    "reminders.desc": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Daily nudges to keep your rhythm"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nhắc mỗi ngày để giữ nhịp tập"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Avisos diarios para mantener tu ritmo"
-          }
-        }
-      }
-    },
     "reminders.denied": {
       "extractionState": "manual",
       "localizations": {
