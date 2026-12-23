@@ -155,7 +155,7 @@ struct WeightTrendCard: View {
       .padding(.top, DS.Spacing.sm)
       VStack(spacing: 0) {
         ForEach(Array(shown.enumerated()), id: \.element.id) { i, e in
-          if i > 0 { Divider().padding(.leading, 58).opacity(0.6) }
+          if i > 0 { Divider().padding(.leading, DS.Spacing.md).opacity(0.6) }
           // Chạm để sửa (22/12): cân nhầm một ngày cũ từng làm sai biểu đồ mãi vì không có chỗ sửa.
           Button { correcting = e } label: { logRow(e) }
             .buttonStyle(.plain)
@@ -182,7 +182,7 @@ struct WeightTrendCard: View {
 
   private func logRow(_ e: WeightTrend.Entry) -> some View {
     HStack(spacing: 12) {
-      IconTile("scalemass.fill", tint: Self.tint)
+      // không có biểu tượng đầu hàng: hàng nào cũng cùng một cái, và trên máy hẹp nó làm ngày gãy hai dòng (23/12)
       Text(verbatim: e.date.dayMonth(weekday: true))
         .font(DS.TextStyle.body)
       Spacer(minLength: DS.Spacing.sm)

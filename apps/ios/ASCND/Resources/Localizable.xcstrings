@@ -86544,19 +86544,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "POPULAR"
+            "value": "SUGGESTED"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "POPULAR"
+            "value": "SUGERIDO"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "PHỔ BIẾN"
+            "value": "GỢI Ý"
           }
         }
       }
@@ -99967,6 +99967,144 @@
           "stringUnit": {
             "state": "translated",
             "value": "Confianza"
+          }
+        }
+      }
+    },
+    "locked.koa.monday": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New uses on Monday!"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thứ Hai lại có lượt mới!"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¡El lunes hay usos nuevos!"
+          }
+        }
+      }
+    },
+    "locked.koa.weekly": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your whole week in a few lines!"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cả tuần gói trong vài câu!"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¡Toda tu semana en unas líneas!"
+          }
+        }
+      }
+    },
+    "locked.koa.trends": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You’ve come far. Take a look back!"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đi xa rồi, ngoái lại xem nào!"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Has llegado lejos. ¡Mira atrás!"
+          }
+        }
+      }
+    },
+    "locked.trends.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Look back beyond 90 days"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xem xa hơn 90 ngày"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mira más allá de 90 días"
+          }
+        }
+      }
+    },
+    "locked.trends.detail %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your weight line for the whole year, or since day one. Included in %@. Every weigh-in is still saved and free to export."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đường cân nặng của cả năm, hay từ ngày đầu tiên. Có trong gói %@. Mọi lần cân vẫn được lưu và tải về miễn phí."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu línea de peso de todo el año o desde el primer día. Incluido en %@. Cada pesaje se guarda y se exporta gratis."
+          }
+        }
+      }
+    },
+    "locked.weekly.detail %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koa reads your training, meals and sleep for the week and writes it up in a few lines. Included in %@. The review in numbers stays free."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koa đọc buổi tập, bữa ăn và giấc ngủ của tuần rồi viết lại thành vài câu. Có trong gói %@. Bản tổng kết bằng số vẫn miễn phí."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koa lee tus entrenamientos, comidas y sueño de la semana y lo resume en unas líneas. Incluido en %@. El resumen en números sigue siendo gratis."
           }
         }
       }
