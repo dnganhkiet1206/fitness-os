@@ -280,7 +280,7 @@ struct SleepInsightsView: View {
       AxisMarks(values: nights.map(\.id)) { v in
         AxisValueLabel {
           if let id = v.as(String.self), let d = weekday[id] ?? nil {
-            Text(d, format: .dateTime.weekday(.abbreviated).locale(.app)).font(DS.TextStyle.caption)
+            Text(d, format: .dateTime.weekday(.short).locale(.app)).font(DS.TextStyle.caption)
           }
         }
       }
