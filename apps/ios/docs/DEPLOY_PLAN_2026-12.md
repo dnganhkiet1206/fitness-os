@@ -87,6 +87,15 @@ bước kiểm trên Postgres tạm phải xanh trước.
 - **NOT RUN:** gọi AI thật bằng tài khoản đăng nhập (Coach, chụp món, đo mỡ, gợi ý bữa, tổng kết tuần
   bị khoá với Free) — cần Kiệt thử trên iPhone; `admin-art` chưa deploy (không ai gọi).
 
+### `body-check` v8 — ĐÃ DEPLOY 23/12/2026 (Kiệt duyệt trong chat: "Đưa lên")
+
+- Nguồn: merge commit `fb8e35dc` (PR #1210 + #1211). Chỉ một function, không migration.
+- 20:26:22 UTC: `supabase functions deploy body-check --use-api`, v7 → v8. Đổi: luật chấm ảnh (`rejection`), và
+  `guard.ts` từ chối ngày không có thật (30/02).
+- Kiểm: `OPTIONS` 200, `POST {}` không token 401, `GET` 405; tải mã trên server về so, 6 tệp trùng repo; log khởi động
+  bình thường, 0 lỗi; test của function 32/32.
+- **NOT RUN:** gọi AI thật bằng tài khoản đăng nhập (ảnh thật, tranh vẽ, ảnh mặc áo khoác).
+
 ## Đợt 2 — Billing Apple + giới hạn gói (CHỜ — chưa đủ điều kiện)
 
 **Migration (7):** `20261208184500`, `20261208221500`, `20261208230000`, `20261209010500`
