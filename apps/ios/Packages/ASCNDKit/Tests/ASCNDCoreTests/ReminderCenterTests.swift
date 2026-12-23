@@ -218,6 +218,25 @@ struct ReminderCenterTests {
     #expect(await os.pending.count == 3, "Thứ Hai, Tư, Sáu")
   }
 
+  /// New words (the app language changed) replace what is pending even though no time moved (22/12).
+  @Test func newLanguageReschedulesTheSamePlan() async {
+    let os = FakeCenter(granted: true)
+    let store = MemoryStore()
+    let c = center(store, os)
+    await c.refreshPermission()
+    await c.setEnabled(.workout, true)
+    #expect(await os.writes == 1)
+    let english = copy.mapValues { ReminderText(title: "en-\($0.title)", body: $0.body) }
+    let next = ReminderCenter(
+      store: store, scheduler: os, copy: english, clock: FixedClock(date: monday6am), calendar: hcm)
+    await next.refreshPermission()
+    await next.sync(ReminderContext())
+    #expect(await os.writes == 2)
+    #expect(await os.pending.allSatisfy { $0.text.title.hasPrefix("en-") })
+    await next.sync(ReminderContext())
+    #expect(await os.writes == 2)
+  }
+
   /// Đặt hụt (OS từ chối từ yêu cầu thứ 5) không ghi chữ ký → lần đồng bộ
   /// sau thử lại. RN từng ghi trước: một lần từ chối là không bao giờ đặt lại.
   @Test func partialWriteIsRetried() async {

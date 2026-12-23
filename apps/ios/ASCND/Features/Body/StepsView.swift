@@ -208,7 +208,9 @@ struct StepsView: View {
         .frame(height: 130)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("steps.last7"))
-        .accessibilityValue(Text(verbatim: s.last7.map { Self.n($0.steps) }.joined(separator: ", ")))
+        .accessibilityValue(Text(verbatim: s.last7.map {
+          $0.date.calendarDate.formatted(.dateTime.weekday(.wide).locale(.app)) + " " + Self.n($0.steps)
+        }.joined(separator: ", ")))
       }
     }
   }

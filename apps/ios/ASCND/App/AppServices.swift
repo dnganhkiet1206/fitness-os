@@ -637,10 +637,11 @@ final class AppServices {
     // Lịch sử buổi tập (#400): xoá từ lịch sử đi qua cùng outbox.
     let history = HistoryBook(
       userId: userId, source: historySource, cache: historyCache, store: workouts,
-      onEnqueued: { entry in
+      onEnqueued: { [weak self] entry in
         HealthSyncCoordinator.dismiss(entry)
+        self?.forgetKoaShelf(after: entry)
         sync.kick()
-      }, pending: outbox)
+      }, pending: outbox, outbox: outbox)
     // Phân tích bài tập (#419): cùng nguồn 90 ngày với "lần trước".
     let insights = InsightBook(userId: userId, source: performanceSource, cache: insightCache, pending: outbox)
     let flow = WorkoutFlow(
@@ -655,6 +656,7 @@ final class AppServices {
       onRest: { event, target in rest.handle(event, target: target) },
       onEnqueued: { [weak self] entry in
         sync.kick()
+        self?.forgetKoaShelf(after: entry)
         // Buổi vừa bền trên máy: Koa biết ngay, không chờ server (1.4, 22/12).
         if entry.kind == WorkoutSessionRecord.outboxKind,
           let at = entry.payload["date_time"]?.stringValue.flatMap({ EpochMillis(iso8601: $0) })
@@ -895,11 +897,11 @@ final class AppServices {
 
   /// Ghi cân nặng (#527 Phase 4): có mạng ghi thẳng `weight_logs` (+ hồ sơ),
   /// mất mạng xếp hàng outbox kind `weight`. `nil` khi thiếu cấu hình Supabase.
-  func makeWeightLogger(userId: String) -> WeightLogger? {
+  func makeWeightLogger(userId: String, correcting: LocalDate? = nil) -> WeightLogger? {
     guard let backend else { return nil }
     let sync = self.sync
     return WeightLogger(
-      userId: userId, source: SupabaseWeightLog(backend: backend), store: outbox,
+      userId: userId, source: SupabaseWeightLog(backend: backend), store: outbox, correcting: correcting,
       onEnqueued: { _ in sync.kick() },
       onSaved: { [weak self] _ in self?.weightSaved += 1 })
   }
@@ -1341,7 +1343,18 @@ final class AppServices {
     guard let records = await KoaShelfSync.load(userId: userId, store: rows, in: .current),
       session.session?.userId == userId
     else { return }
-    koaShelfRecords = (userId, h.days.count, records)
+    // Còn lần sửa / xoá buổi chưa lên server thì số vừa đọc có thể cũ: dùng tạm, lần mở sau đọc lại.
+    let settled = !sync.outbox.unsent(for: userId).contains { Self.rewritesSession($0.kind) }
+    koaShelfRecords = (userId, settled ? h.days.count : -1, records)
+  }
+
+  /// Sửa hay xoá một buổi: kỷ lục trên kệ có thể không còn đúng (sửa 100 kg thành 10 mà Koa vẫn kể 100, 22/12).
+  private func forgetKoaShelf(after entry: OutboxEntry) {
+    if Self.rewritesSession(entry.kind) { koaShelfRecords = nil }
+  }
+
+  private static func rewritesSession(_ kind: String) -> Bool {
+    kind == WorkoutSessionRecord.revisionKind || kind == WorkoutSessionRecord.deleteKind
   }
 
   /// Câu ngắn của Daily Plan cho widget "Buổi tập hôm nay" (GĐ1); `nil` = câu mặc
@@ -1573,9 +1586,9 @@ final class AppServices {
     return NutritionTodayBook(userId: userId, store: rows, pending: outbox)
   }
 
-  func makeNutritionInsights(userId: String) -> NutritionInsightsBook? {
+  func makeNutritionInsights(userId: String, back: Int = AverageWindow.length) -> NutritionInsightsBook? {
     guard let rows else { return nil }
-    return NutritionInsightsBook(userId: userId, store: rows)
+    return NutritionInsightsBook(userId: userId, store: rows, back: back)
   }
 
   /// Kế hoạch ăn (#527 Phase 3 · 3.4): danh sách + tạo, chỉ khi có mạng.

@@ -536,7 +536,6 @@ struct WorkoutsHomeView: View {
 /// - dưới là một hàng thẻ vuốt ngang (không lẻ ô, không cần nút mở rộng): nhóm có bài, nghỉ lâu nhất
 ///   trước, kèm "N ngày chưa tập"; nhóm chưa có bài nằm cuối, mờ.
 struct MuscleGrid: View {
-  @Environment(\.dynamicTypeSize) private var typeSize
   let library: ExerciseLibrary
   var insights: InsightBook?
   var guides: ExerciseGuideBook?
@@ -603,19 +602,28 @@ struct MuscleGrid: View {
           .frame(maxWidth: .infinity)
         }
       }
-      // Chữ lớn (AX): số set, số nhóm và chú giải Ít → Nhiều xếp dọc — cùng hàng thì "Nhiều" gãy dòng, chữ bị cắt.
-      let footer = typeSize.isAccessibilitySize
-        ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
-        : AnyLayout(HStackLayout(spacing: 6))
-      footer {
-        Text(String(localized: "lib.week.sets \(total)"))
-          .font(DS.TextStyle.footnote.weight(.semibold).monospacedDigit())
-          .foregroundStyle(DS.Color.foreground.swiftUI)
-        Text(String(localized: "lib.week.groups \(trained)"))
-          .font(DS.TextStyle.footnote.monospacedDigit())
-          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-        if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
-        legend
+      // Một hàng khi đủ chỗ; không đủ (chữ lớn, tiếng Tây Ban Nha trên iPhone nhỏ) thì chú giải Ít → Nhiều
+      // xuống dòng riêng — cùng hàng thì "Más" gãy thành "Má / s" (22/12).
+      ViewThatFits(in: .horizontal) {
+        HStack(spacing: 6) {
+          setsLine(total)
+          groupsLine(trained, joined: true)
+          Spacer(minLength: 6)
+          legend
+        }
+        VStack(alignment: .leading, spacing: 6) {
+          HStack(spacing: 6) {
+            setsLine(total)
+            groupsLine(trained, joined: true)
+          }
+          .fixedSize()
+          legend
+        }
+        VStack(alignment: .leading, spacing: 6) {
+          setsLine(total)
+          groupsLine(trained, joined: false)
+          legend
+        }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -624,6 +632,20 @@ struct MuscleGrid: View {
     .todayCard()
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(String(localized: "lib.week.sets \(total)") + " " + String(localized: "lib.week.groups \(trained)"))
+  }
+
+  private func setsLine(_ total: Int) -> some View {
+    Text(String(localized: "lib.week.sets \(total)"))
+      .font(DS.TextStyle.footnote.weight(.semibold).monospacedDigit())
+      .foregroundStyle(DS.Color.foreground.swiftUI)
+  }
+
+  /// Đứng riêng một dòng thì bỏ dấu "·" nối ở đầu.
+  private func groupsLine(_ trained: Int, joined: Bool) -> some View {
+    let groups = String(localized: "lib.week.groups \(trained)")
+    return Text(verbatim: joined ? groups : groups.trimmingCharacters(in: CharacterSet(charactersIn: "· ")))
+      .font(DS.TextStyle.footnote.monospacedDigit())
+      .foregroundStyle(DS.Color.mutedForeground.swiftUI)
   }
 
   private var legend: some View {

@@ -284,6 +284,37 @@ struct SleepLoggerTests {
     #expect(row["quality"] == .number(8))
   }
 
+  /// Ghi bù (22/12): chọn đêm cũ thì đọc đúng đêm ấy, giờ rơi đúng ngày ấy, và dựng lại ngày ấy.
+  @Test func aForgottenNightIsLoggedOnItsOwnDay() async {
+    let rows = Rows()
+    let l = Self.make(rows)
+    #expect(l.pastDays.first == LocalDate("2026-10-09") && l.pastDays.count == 7)
+    await l.choose(LocalDate("2026-10-07"))
+    let span = l.span(bed: .init(hour: 23, minute: 0), wake: .init(hour: 7, minute: 0))
+    #expect(span.bed == EpochMillis(iso8601: "2026-10-06T16:00:00.000Z"))
+    #expect(span.wake == EpochMillis(iso8601: "2026-10-07T00:00:00.000Z"))
+    #expect(await l.submit(span: span, quality: nil, stages: [], online: true) == .saved)
+    #expect(rows.rebuilt.contains("2026-10-07"))
+  }
+
+  /// Ngày ngoài bảy đêm gần nhất, hay hôm nay: về đêm qua.
+  @Test func onlyRecentNightsCanBeChosen() async {
+    let l = Self.make(Rows())
+    await l.choose(LocalDate("2026-10-07"))
+    await l.choose(LocalDate("2026-10-10"))
+    #expect(l.pastDay == nil)
+    await l.choose(LocalDate("2026-09-01"))
+    #expect(l.pastDay == nil)
+  }
+
+  @Test func missingNightsAreTheUnloggedOnes() {
+    let wakes = ["2026-10-10T00:00:00.000Z", "2026-10-08T00:00:00.000Z"].compactMap { EpochMillis(iso8601: $0) }
+    let missing = SleepLog.missingNights(wakes: wakes, today: LocalDate("2026-10-10")!, in: Self.hanoi)
+    #expect(missing.map(\.description) == [
+      "2026-10-09", "2026-10-07", "2026-10-06", "2026-10-05", "2026-10-04", "2026-10-03",
+    ])
+  }
+
   /// Ghi lúc nửa đêm cho giấc của hôm qua: dựng lại cả ngày thức dậy.
   @Test func rebuildsTheDayOfWaking() async {
     let rows = Rows()

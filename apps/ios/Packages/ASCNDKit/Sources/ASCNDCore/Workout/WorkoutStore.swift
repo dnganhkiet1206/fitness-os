@@ -34,12 +34,18 @@ public struct DayState: Sendable, Hashable, Codable {
   /// Hàng do một buổi KHÁC (cũ hơn, cùng ngày, ghi ở máy khác) chứng minh: đã
   /// tích, khoá, không phải hàng mới để nối (#523). `nil` (blob cũ) = không có.
   public var provenElsewhere: [String]?
+  /// The planned rows this day was trained with. Row keys are positions ("exercise-set"), so once the template can be
+  /// edited, ticks read against the new template would land on other exercises. `nil` (older blob) = today's template.
+  ///
+  /// Các hàng kế hoạch của chính ngày này. Khoá hàng là vị trí, nên sửa mẫu mà không giữ bản cũ thì dấu tích của bài
+  /// này hiện thành của bài khác.
+  public var planned: [PlannedSet]?
 
   public init(
     progress: DayProgress = DayProgress(), loggedSessionId: String? = nil,
     loggedKeys: [String]? = nil, loggedAt: EpochMillis? = nil, loggedPR: Bool? = nil,
     loggedRevision: Int? = nil, loggedRpe: Int? = nil, loggedRpeSource: String? = nil, manual: ManualDraft? = nil,
-    provenElsewhere: [String]? = nil
+    provenElsewhere: [String]? = nil, planned: [PlannedSet]? = nil
   ) {
     self.progress = progress
     self.loggedSessionId = loggedSessionId
@@ -51,6 +57,29 @@ public struct DayState: Sendable, Hashable, Codable {
     self.loggedRpeSource = loggedRpeSource
     self.manual = manual
     self.provenElsewhere = provenElsewhere
+    self.planned = planned
+  }
+
+  /// Does this day hold work: a ticked set, or sets already in a logged session?
+  ///
+  /// Ngày đã có việc làm: có set đã tích, hay buổi đã ghi còn set.
+  var isTouched: Bool {
+    progress.done.values.contains(true) || (loggedSessionId != nil && loggedKeys?.isEmpty != true)
+  }
+
+  /// The rows to show for this day when the template now says `current`: the ones it was trained with if it holds work,
+  /// else the template's. An untouched day drops numbers typed for a row that is now another exercise.
+  ///
+  /// Hàng để mở lại ngày này khi mẫu đang là `current`.
+  func reopened(on current: [PlannedSet]) -> (rows: [PlannedSet], progress: DayProgress) {
+    guard let planned, planned != current else { return (current, progress) }
+    if isTouched { return (planned, progress) }
+    let now = Dictionary(current.map { ($0.key, $0) }, uniquingKeysWith: { a, _ in a })
+    var kept = progress
+    for old in planned where now[old.key].map(WorkoutFocus.exerciseKey) != WorkoutFocus.exerciseKey(old) {
+      kept.forget(row: old.key)
+    }
+    return (current, kept)
   }
 }
 

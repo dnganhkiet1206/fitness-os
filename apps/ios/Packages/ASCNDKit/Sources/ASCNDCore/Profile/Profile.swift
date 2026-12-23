@@ -228,6 +228,39 @@ public struct ProfileForm: Sendable, Hashable {
   /// Ô nào ngoài cận — nút Lưu khoá.
   public var statsBad: Bool { height == .outOfRange || weight == .outOfRange }
 
+  /// A daily target the user can type by hand.
+  /// Một mục tiêu mỗi ngày gõ tay được.
+  public enum Target: Sendable, Hashable, CaseIterable {
+    case kcal, protein, carbs, fat, fiber, water, sleep
+
+    /// Accepted values, wide enough for any real plan; they only stop typing slips such as 22,000 kcal.
+    /// Cận rộng hơn mọi kế hoạch có thật: chỉ chặn gõ nhầm (22.000 kcal, 80 giờ ngủ).
+    public var bounds: ClosedRange<Double> {
+      switch self {
+      case .kcal: MealLog.kcalBounds
+      case .protein, .carbs, .fat: MealLog.macroBounds
+      case .fiber: 0...200
+      case .water: 0...10_000
+      case .sleep: 3...14
+      }
+    }
+  }
+
+  /// Targets whose typed value is outside its bounds. Blank and 0 both mean "not set", so they pass.
+  ///
+  /// Mục tiêu gõ ngoài cận (22/12): trước đây lưu được mọi con số, vòng calo, nhắc nước và điểm ngủ theo đó mà sai.
+  /// Trống hay 0 là chưa đặt.
+  public var badTargets: Set<Target> {
+    let texts: [(Target, String)] = [
+      (.kcal, tdeeTargetKcal), (.protein, macroProteinG), (.carbs, macroCarbsG), (.fat, macroFatG),
+      (.fiber, macroFiberG), (.water, waterTargetMl), (.sleep, sleepTargetHours),
+    ]
+    return Set(texts.compactMap { target, text in
+      guard case .number(let v) = Self.numberOrNull(text), !target.bounds.contains(v) else { return nil }
+      return target
+    })
+  }
+
   /// Đổi ngày sinh thành dưới tuổi tối thiểu: khoá Lưu. Ngày đã lưu từ trước thì không khoá, để người
   /// dùng vẫn sửa được các ô khác.
   public func dobTooYoung(saved: LocalDate?, today: LocalDate) -> Bool {
@@ -316,7 +349,7 @@ public struct ProfileForm: Sendable, Hashable {
   /// Hàng `update` của `save` (`edit-profile.tsx:275`). `nil` khi số đo ngoài
   /// cận (nút Lưu khoá — đây là chốt thứ hai).
   public func updateRow() -> JSONValue? {
-    guard !statsBad else { return nil }
+    guard !statsBad, badTargets.isEmpty else { return nil }
     func stat(_ r: StatReading) -> JSONValue {
       if case .value(let v) = r { return .number(v) }
       return .null

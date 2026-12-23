@@ -508,7 +508,7 @@ struct ManualLogView: View {
   }
 
   private func loadHintText(_ h: LoadHint.Hint) -> String {
-    let aim = Units.text(h.aim)
+    let aim = NumberInput.display(Units.text(h.aim), decimalSeparator: Locale.app.decimalSeparator ?? ".")
     return h.up
       ? String(localized: "manualLog.loadHint.up \(h.name) \(aim) \(h.percent)")
       : String(localized: "manualLog.loadHint.down \(h.name) \(aim) \(h.percent)")

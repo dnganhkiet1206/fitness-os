@@ -13,15 +13,24 @@ import SwiftUI
 /// mục tiêu; thẻ nhận xét; sổ các đêm mới → cũ (giờ ngủ thật — `asleepMinutes`
 /// — chứ không phải giờ nằm), xoá hỏi lại rồi dựng lại điểm.
 ///
-/// Khác RN: nợ ngủ trên số đêm đã ghi; trống thì không có nút "Ghi giấc ngủ"
-/// (`log-sleep` chưa port); màu tầng theo bảng DS (`metricPurple` / `metricBlue`).
+/// Khác RN: nợ ngủ trên số đêm đã ghi; màu tầng theo bảng DS (`metricPurple` / `metricBlue`).
 struct SleepInsightsView: View {
   let book: SleepInsightsBook
   let lang: AppPreferences.Lang
   /// Khối trên cùng khi mở từ hàng Kết quả của Tiến bộ (trạng thái + lời khuyên); `nil` ở lối khác.
   var top: AnyView? = nil
+  /// Vừa ghi hay xoá một đêm: trạng thái ở đầu màn và tab Tiến bộ đọc lại (trước đây giữ số cũ).
+  var onChanged: () -> Void = {}
 
+  @Environment(AppServices.self) private var services
   @State private var confirm: SleepInsights.Night?
+  @State private var logging: Logging?
+
+  /// Tấm ghi giấc ngủ; `night` nil là đêm qua.
+  private struct Logging: Identifiable {
+    let night: LocalDate?
+    var id: String { night?.description ?? "last" }
+  }
   @State private var outcome: SleepInsightsBook.DeleteOutcome?
 
   var body: some View {
@@ -51,6 +60,7 @@ struct SleepInsightsView: View {
             DSEmptyState(
               systemImage: "moon.zzz", title: String(localized: "sleep.empty.title"),
               message: String(localized: "sleep.empty.message"))
+            BodyLogButton(title: String(localized: "today.do.sleep")) { logging = Logging(night: nil) }
           }
         }
       }
@@ -58,6 +68,14 @@ struct SleepInsightsView: View {
     }
     .navigationTitle(Text("sleep.title"))
     .ascndPage()
+    .toolbar {
+      BodyLogToolbarButton(label: String(localized: "today.do.sleep")) { logging = Logging(night: nil) }
+    }
+    .sheet(item: $logging) { target in
+      LogSleepView(
+        makeLogger: { services.makeSleepLogger(userId: book.userId) }, onDone: { Task { await book.load(); onChanged() } },
+        night: target.night)
+    }
     .task { if case .loading = book.phase { await book.load() } }
     .refreshable { await book.load() }
     // Xoá xong rung `.success`, xoá hỏng rung `.error` — cả hai đều là kết
@@ -75,7 +93,10 @@ struct SleepInsightsView: View {
     ) { night in
       Button("common.cancel", role: .cancel) {}
       Button("sleep.delete.confirm", role: .destructive) {
-        Task { outcome = await book.delete(night) }
+        Task {
+          outcome = await book.delete(night)
+          onChanged()
+        }
       }
     } message: { _ in
       Text("sleep.delete.message")
@@ -110,7 +131,7 @@ struct SleepInsightsView: View {
           column("sleep.debt", m.debt, tint: nil)
         }
         VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-          ChartHeader(goal: ChartGoalKey(value: "\(Self.n(target, 0))h")) {
+          ChartHeader(goal: ChartGoalKey(value: SleepInsights.goal(target))) {
             Text("sleep.chart.head").font(DS.TextStyle.caption).foregroundStyle(DS.Color.mutedForeground.swiftUI)
           }
           // Chú giải tầng chỉ khi có ít nhất một đêm đo tầng — trước 29/10 luôn hiện, nên
@@ -120,13 +141,34 @@ struct SleepInsightsView: View {
           let notes = [
             nights.contains(where: \.stagesKnown) && nights.contains(where: { !$0.stagesKnown })
               ? String(localized: "sleep.chart.unstaged") : nil,
-            nights.count < 7 ? String(localized: "sleep.chart.missing \(7 - nights.count)") : nil,
           ].compactMap { $0 }
           ForEach(notes, id: \.self) { t in
             Text(verbatim: t).font(DS.TextStyle.caption).foregroundStyle(DS.Color.mutedForeground.swiftUI)
           }
+          missingNights(book.missing(nights))
         }
       }
+    }
+  }
+
+  /// Còn đêm chưa ghi trong bảy đêm của trung bình: bấm để ghi bù đêm gần nhất (22/12, trước chỉ có câu báo).
+  @ViewBuilder private func missingNights(_ days: [LocalDate]) -> some View {
+    if let latest = days.first {
+      Button {
+        logging = Logging(night: latest)
+      } label: {
+        HStack(spacing: DS.Spacing.sm) {
+          Text("sleep.chart.missing \(days.count)")
+            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+          Spacer(minLength: 0)
+          Text("sleep.backfill").fontWeight(.semibold).foregroundStyle(DS.Color.primary.swiftUI)
+        }
+        .font(DS.TextStyle.footnote)
+        .frame(minHeight: 44)
+        .contentShape(Rectangle())
+      }
+      .buttonStyle(.plain)
+      .accessibilityIdentifier("sleep.backfill")
     }
   }
 
@@ -245,7 +287,10 @@ struct SleepInsightsView: View {
     .frame(height: 150)
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(Text("sleep.last7"))
-    .accessibilityValue(Text(verbatim: nights.map { SleepInsights.duration($0.minutes) }.joined(separator: ", ")))
+    .accessibilityValue(Text(verbatim: nights.map { n in
+      let day = (weekday[n.id] ?? nil).map { $0.formatted(.dateTime.weekday(.wide).locale(.app)) + " " } ?? ""
+      return day + SleepInsights.duration(n.minutes)
+    }.joined(separator: ", ")))
   }
 
   // MARK: - Nhận xét

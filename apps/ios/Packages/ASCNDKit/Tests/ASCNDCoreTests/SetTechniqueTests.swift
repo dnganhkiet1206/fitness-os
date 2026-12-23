@@ -80,6 +80,21 @@ struct SetTechniqueTests {
     #expect(PersonalRecords.bests(from: [drop]).isEmpty)
   }
 
+  /// The Vietnamese and Spanish decimal pads type a comma; the drop must keep its weight.
+  @Test func dropWeightTypedWithACommaIsKept() async throws {
+    let c = await controller()
+    await c.setWeightText("20", for: "c1")
+    #expect(await c.addDrop(to: "c1"))
+    #expect(await c.updateDrop(0, of: "c1", weightText: "12,5"))
+    #expect(c.progress.drops["c1"]?.first?.weightText == "12.5")
+    #expect(await c.toggle("c1"))
+    #expect(WorkoutDay.sessionSets(c.rows, c.progress).map(\.weightKg) == [20, 12.5])
+    // Bản cũ đã lưu chữ có dấu phẩy trên máy: vẫn đọc đúng số.
+    var old = c.progress
+    old.drops["c1"] = [DropEntry(weightText: "12,5", repsText: "8")]
+    #expect(WorkoutDay.sessionSets(c.rows, old).map(\.weightKg) == [20, 12.5])
+  }
+
   @Test func dropsAreCappedAndRemovable() async {
     let c = await controller()
     for _ in 0..<SetTechniques.maxDrops { #expect(await c.addDrop(to: "c1")) }

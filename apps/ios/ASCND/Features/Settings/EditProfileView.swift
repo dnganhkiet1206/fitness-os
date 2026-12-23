@@ -76,7 +76,7 @@ struct EditProfileView: View {
               Text(String(localized: "common.save")).bold()
             }
           }
-          .disabled(book.saving || saved || form.statsBad || dobTooYoung)
+          .disabled(book.saving || saved || form.statsBad || !form.badTargets.isEmpty || dobTooYoung)
           .accessibilityLabel(Text(String(localized: "common.save")))
         }
       }
@@ -292,6 +292,7 @@ struct EditProfileView: View {
             recalcNote == .done ? DS.Color.readinessGreen.swiftUI : DS.Color.destructive.swiftUI)
       }
       integer(String(localized: "ep.kcal"), \.tdeeTargetKcal)
+      targetError(.kcal)
       // Dưới sàn an toàn: nhắc, vẫn cho lưu (Kiệt 18/12 — có thể đang theo chỉ dẫn của bác sĩ).
       if let floor = form.calorieBelowFloor {
         Text(String(localized: "ep.kcal.belowFloor \(floor.formatted(.number.locale(.app)))"))
@@ -300,12 +301,17 @@ struct EditProfileView: View {
           .accessibilityIdentifier("ep.kcal.belowFloor")
       }
       integer(String(localized: "ep.protein"), \.macroProteinG)
+      targetError(.protein)
       integer(String(localized: "ep.carbs"), \.macroCarbsG)
+      targetError(.carbs)
       integer(String(localized: "ep.fat"), \.macroFatG)
+      targetError(.fat)
       integer(String(localized: "ep.fiber"), \.macroFiberG)
+      targetError(.fiber)
       measure(
         .water, label: String(localized: "ep.water \(volumeUnit.rawValue)"), text: $waterText,
-        unit: volumeUnit.rawValue, invalid: false)
+        unit: volumeUnit.rawValue, invalid: form.badTargets.contains(.water))
+      targetError(.water)
       unitPicker(
         String(localized: "ep.waterUnit"), options: AppPreferences.VolumeUnit.allCases.map(\.rawValue),
         selection: Binding(
@@ -323,8 +329,27 @@ struct EditProfileView: View {
     }
   }
 
+  /// Số gõ nhầm (22.000 kcal): nói cận ngay dưới ô, theo đơn vị đang gõ.
+  @ViewBuilder private func targetError(_ target: ProfileForm.Target) -> some View {
+    if form.badTargets.contains(target) {
+      let ounces = target == .water && volumeUnit == .oz
+      let scale = ounces ? 1 / OnboardingRuler.mlPerFloz : 1
+      let unit = switch target {
+      case .kcal: "kcal"
+      case .water: volumeUnit.rawValue
+      case .sleep: "h"
+      default: "g"
+      }
+      Text(
+        "onboarding.outOfRange \(Int((target.bounds.lowerBound * scale).rounded(.up))) \(Int((target.bounds.upperBound * scale).rounded(.down))) \(unit)"
+      )
+      .font(DS.TextStyle.footnote)
+      .foregroundStyle(DS.Color.destructive.swiftUI)
+    }
+  }
+
   private func integer(_ label: String, _ key: WritableKeyPath<ProfileForm, String>) -> some View {
-    LabeledContent(label) {
+    LabeledContent {
       TextField(
         label,
         text: Binding(
@@ -335,6 +360,8 @@ struct EditProfileView: View {
       .multilineTextAlignment(.trailing)
       .monospacedDigit()
       .accessibilityLabel(Text(verbatim: label))
+    } label: {
+      Text(verbatim: label).accessibilityHidden(true)
     }
     .frame(minHeight: 44)
   }
@@ -345,7 +372,7 @@ struct EditProfileView: View {
 
   private var sleep: some View {
     Section {
-      LabeledContent(String(localized: "ep.sleepHours")) {
+      LabeledContent {
         TextField(
           String(localized: "ep.sleepHours"),
           text: Binding(
@@ -356,8 +383,11 @@ struct EditProfileView: View {
         .multilineTextAlignment(.trailing)
         .monospacedDigit()
         .accessibilityLabel(Text(String(localized: "ep.sleepHours")))
+      } label: {
+        Text(String(localized: "ep.sleepHours")).accessibilityHidden(true)
       }
       .frame(minHeight: 44)
+      targetError(.sleep)
       time(String(localized: "ep.bedtime"), \.sleepTargetBedtime)
       time(String(localized: "ep.waketime"), \.sleepTargetWaketime)
     } header: {

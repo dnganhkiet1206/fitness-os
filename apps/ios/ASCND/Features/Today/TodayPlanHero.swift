@@ -347,9 +347,10 @@ struct TodayPlanHero: View {
     }
   }
 
-  /// "5 giờ 10" — giờ + phút theo đơn vị của máy.
+  /// "5 giờ 10" — giờ + phút theo ngôn ngữ của app.
   static func duration(_ minutes: Int) -> String {
-    Duration.seconds(minutes * 60).formatted(.units(allowed: [.hours, .minutes], width: .abbreviated))
+    Duration.seconds(minutes * 60).formatted(
+      .units(allowed: [.hours, .minutes], width: .abbreviated).locale(.app))
   }
 
   static func weekday(_ d: LocalDate) -> String {

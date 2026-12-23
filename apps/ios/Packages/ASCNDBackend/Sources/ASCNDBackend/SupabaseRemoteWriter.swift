@@ -23,6 +23,8 @@ public struct SupabaseRemoteWriter: RemoteWriter {
     WorkoutSessionRecord.revisionKind: "workout_sessions",
     WorkoutSessionRecord.deleteKind: "workout_sessions",
     PlanEdit.templateKind: "workout_templates",
+    // Sửa buổi đã lưu (22/12): `update` theo `id` + `user_id`, không `upsert` — mẫu đã xoá ở máy khác không sống lại.
+    PlanEdit.templateUpdateKind: "workout_templates",
     PlanEdit.templateDeleteKind: "workout_templates",
     PlanEdit.routineDayKind: "routine_days",
     // Đổi lịch của riêng một ngày (GĐ1): upsert theo `(user_id, date)`, ghi đè.
@@ -64,7 +66,7 @@ public struct SupabaseRemoteWriter: RemoteWriter {
   /// Bản ghi nói về một hàng ĐÃ có (ghi lại / xoá): id hàng outbox là
   /// `"<buổi>@…"`, không phải chính id buổi.
   static func revises(_ kind: String) -> Bool {
-    overwrites(kind) || deletes(kind)
+    overwrites(kind) || deletes(kind) || kind == PlanEdit.templateUpdateKind
   }
 
   /// Xoá theo `id` + `user_id` (`use-library.ts:335`, `use-fitness-data.ts:746`).
@@ -76,7 +78,7 @@ public struct SupabaseRemoteWriter: RemoteWriter {
   /// Hàng mang `user_id` phải là của chủ bản ghi — không thì một bản ghi hỏng
   /// chèn bài / template vào tài khoản khác (RLS cũng chặn, đây chặn sớm).
   static let ownedRows: Set<String> = [
-    PlanEdit.templateKind, ExerciseEdit.createKind, Water.addKind, Feedback.outboxKind,
+    PlanEdit.templateKind, PlanEdit.templateUpdateKind, ExerciseEdit.createKind, Water.addKind, Feedback.outboxKind,
   ]
 
   /// Entry đã gửi thành trong MỘT lượt, chờ việc cuối lượt (AUD-50,
@@ -162,6 +164,12 @@ public struct SupabaseRemoteWriter: RemoteWriter {
       } else if entry.kind == MealLog.retypeKind {
         try await client.table(table)
           .update(["meal_type": entry.payload["meal_type"]?.stringValue ?? ""])
+          .eq("id", value: entry.payload["id"]?.stringValue ?? "")
+          .eq("user_id", value: entry.userId)
+          .execute()
+      } else if entry.kind == PlanEdit.templateUpdateKind {
+        try await client.table(table)
+          .update(Self.templateChanges(entry.payload))
           .eq("id", value: entry.payload["id"]?.stringValue ?? "")
           .eq("user_id", value: entry.userId)
           .execute()
@@ -325,6 +333,14 @@ public struct SupabaseRemoteWriter: RemoteWriter {
     default:
       return row
     }
+  }
+
+  /// The columns an edited template changes; never its id or owner.
+  ///
+  /// Các cột đổi khi sửa buổi đã lưu.
+  static func templateChanges(_ payload: JSONValue) -> JSONValue {
+    guard case .object(let o) = payload else { return .object([:]) }
+    return .object(o.filter { ["name", "type", "exercises"].contains($0.key) })
   }
 
   static func withColumnFallback(

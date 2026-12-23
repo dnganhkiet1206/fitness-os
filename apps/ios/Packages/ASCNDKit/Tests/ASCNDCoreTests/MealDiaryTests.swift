@@ -495,4 +495,35 @@ struct MealHistoryTests {
     #expect(s.ranges.first?.0.hasPrefix("2026-09-10") == true)
     #expect(s.ranges.first?.1.hasPrefix("2026-10-10") == true)
   }
+
+  /// Hôm nay ăn dở không kéo trung bình xuống (22/12); chỉ có hôm nay thì không có trung bình.
+  @Test func averageLeavesOutToday() {
+    let meals = MealDiary.meals(entries: [
+      Self.entry("t", at: "2026-10-09T07:00:00.000Z", kcal: 380),
+      Self.entry("y", at: "2026-10-08T07:00:00.000Z", kcal: 1800),
+      Self.entry("z", at: "2026-10-06T07:00:00.000Z", kcal: 2200),
+    ], items: [])
+    let today = LocalDate("2026-10-09")!
+    let days = MealHistory.days(meals, from: today.adding(days: -6), through: today, in: MealDiaryBookTests.utc)
+    #expect(MealHistory.averageKcal(days, today: today) == 2000)
+    #expect(MealHistory.averageKcal(Array(days.prefix(1)), today: today) == nil)
+  }
+
+  /// Bữa ghi bù cùng dấu 12:00: xếp sáng → trưa → tối, và nhận ra để không hiện "12:00" như giờ thật.
+  @Test func backfilledMealsKeepMealOrderAndAreRecognised() {
+    func entry(_ id: String, _ type: String) -> JSONValue {
+      .object([
+        "id": .string(id), "meal_type": .string(type), "date_time": .string("2026-10-08T05:00:00.000Z"),
+        "total_kcal": .number(500),
+      ])
+    }
+    let hcm = TimeZone(identifier: "Asia/Ho_Chi_Minh")!
+    let day = LocalDate("2026-10-08")!
+    let meals = MealDiary.meals(entries: [entry("d", "dinner"), entry("l", "lunch"), entry("b", "breakfast")], items: [])
+    let days = MealHistory.days(meals, from: day, through: day, in: hcm)
+    #expect(days[0].meals.map(\.type) == ["breakfast", "lunch", "dinner"])
+    #expect(MealHistory.isBackfillStamp(EpochMillis(iso8601: "2026-10-08T05:00:00Z")!, in: hcm))
+    #expect(!MealHistory.isBackfillStamp(EpochMillis(iso8601: "2026-10-08T05:00:01Z")!, in: hcm))
+    #expect(!MealHistory.isBackfillStamp(EpochMillis(iso8601: "2026-10-08T12:00:00Z")!, in: hcm))
+  }
 }

@@ -18,7 +18,10 @@ struct WeightTrendCard: View {
   /// Trạng thái Cơ thể ở Tiến bộ. "Cần chú ý" thì số thay đổi không tô xanh
   /// (Kiệt 28/10: "+4.5 kg" xanh lá ngay dưới "Cần chú ý" là mâu thuẫn).
   var status: ProgressStatus.Level? = nil
+  /// Vừa sửa một lần cân: trạng thái ở Tiến bộ đọc lại.
+  var onChanged: () async -> Void = {}
 
+  @Environment(AppServices.self) private var services
   @Environment(\.weightUnit) private var unit
   @Environment(ProfileBook.self) private var profile: ProfileBook?
   @State private var range: WeightTrend.Range = .all
@@ -26,6 +29,8 @@ struct WeightTrendCard: View {
   @State private var lockedLongTrends = false
   @State private var editingGoal = false
   @State private var showsAll = false
+  /// Lần cân đang sửa.
+  @State private var correcting: WeightTrend.Entry?
   /// Số lần cân hiện khi thu gọn.
   static let collapsed = 3
   /// Ngày ngón tay đang chỉ trên biểu đồ (kéo để đọc số, 14/10).
@@ -79,6 +84,11 @@ struct WeightTrendCard: View {
       WeightGoalSheet(goalKg: book.goalKg, currentKg: book.summary?.currentKg, unit: unit) { book.setGoal($0) }
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
+    }
+    .sheet(item: $correcting) { e in
+      LogWeightView(
+        makeLogger: { services.makeWeightLogger(userId: book.userId, correcting: e.date) },
+        onDone: { Task { await book.load(); await onChanged() } }, presetKg: e.kg)
     }
     .sheet(isPresented: $lockedLongTrends) { LockedFeatureView(feature: .longTrends) }
 
@@ -154,7 +164,10 @@ struct WeightTrendCard: View {
       VStack(spacing: 0) {
         ForEach(Array(shown.enumerated()), id: \.element.id) { i, e in
           if i > 0 { Divider().padding(.leading, 58).opacity(0.6) }
-          logRow(e)
+          // Chạm để sửa (22/12): cân nhầm một ngày cũ từng làm sai biểu đồ mãi vì không có chỗ sửa.
+          Button { correcting = e } label: { logRow(e) }
+            .buttonStyle(.plain)
+            .accessibilityHint(Text(String(localized: "wt.log.editHint")))
         }
         if entries.count > Self.collapsed {
           Divider().opacity(0.6)
@@ -198,9 +211,14 @@ struct WeightTrendCard: View {
         .font(DS.TextStyle.number(16, .body).weight(.semibold))
         + Text(verbatim: " " + unit.label).font(DS.TextStyle.caption).foregroundColor(DS.Color.mutedForeground.swiftUI))
         .frame(minWidth: 76, alignment: .trailing)
+      Image(systemName: "chevron.right")
+        .font(.caption.weight(.semibold))
+        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        .accessibilityHidden(true)
     }
     .padding(.horizontal, DS.Spacing.md)
     .frame(minHeight: 52)
+    .contentShape(Rectangle())
     .accessibilityElement(children: .combine)
   }
 

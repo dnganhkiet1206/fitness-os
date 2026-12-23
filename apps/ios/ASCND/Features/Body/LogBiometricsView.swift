@@ -51,11 +51,11 @@ struct LogBiometricsView: View {
         VStack(alignment: .leading, spacing: DS.Spacing.md) {
           note("bioLog.baselineNote")
           if logger?.healthRow != nil { note("sleepLog.healthNote") }
-          field(.hr, "bioLog.hr", placeholder: "60", unit: "bpm")
+          field(.hr, "bioLog.hr", placeholder: "60", unit: String(localized: "unit.bpm"))
           field(.hrv, "bioLog.hrv", placeholder: "62", unit: "ms")
           AdaptiveRow(alignment: .top, spacing: DS.Spacing.sm, stackedSpacing: DS.Spacing.md) {
             field(.spo2, "bioLog.spo2", placeholder: "97", unit: "%")
-            field(.vo2, "bioLog.vo2", placeholder: "44", unit: "ml/kg/min")
+            field(.vo2, "bioLog.vo2", placeholder: "44", unit: "mL/kg/min")
           }
           field(.resp, "bioLog.resp", placeholder: "14", unit: "rpm")
           sorenessScale
@@ -121,8 +121,8 @@ struct LogBiometricsView: View {
   /// Câu lỗi của ô — `outOfRangeMessage` với cận của nó.
   private func error(_ f: BiometricLog.Field) -> String? {
     guard BiometricLog.bad(f, texts[f] ?? "") else { return nil }
-    let unit = f == .resp ? String(localized: "bioLog.breathUnit") : f == .vo2 ? "mL/kg/min" : f == .spo2 ? "%" : f == .hr ? "bpm" : "ms"
-    return String(localized: "weight.outOfRange \(Units.text(f.bounds.lowerBound)) \(Units.text(f.bounds.upperBound)) \(unit)")
+    let unit = f == .resp ? String(localized: "bioLog.breathUnit") : f == .vo2 ? "mL/kg/min" : f == .spo2 ? "%" : f == .hr ? String(localized: "unit.bpm") : "ms"
+    return String(localized: "weight.outOfRange \(BiometricsView.number(Units.text(f.bounds.lowerBound))) \(BiometricsView.number(Units.text(f.bounds.upperBound))) \(unit)")
   }
 
   private func field(_ f: BiometricLog.Field, _ key: String.LocalizationValue, placeholder: String, unit: String) -> some View {

@@ -39,6 +39,13 @@ struct NutritionInsightsTests {
     #expect(q.filters.contains(.eq("user_id", .string("u1"))))
   }
 
+  /// Dải ngày của Nhật ký xem được 30 ngày thì phải đọc dấu của cả 30 ngày (22/12: tuần cũ trông như chưa ghi).
+  @Test func queryCanReachBackForTheDiaryStrip() throws {
+    let q = NutritionInsights.query(
+      userId: "u1", today: try #require(LocalDate("2026-10-31")), back: MealHistory.windowDays)
+    #expect(q.filters.contains(.gte("date", .string("2026-10-01"))))
+  }
+
   /// Ô hỏng / trống là 0; hàng không có ngày bị bỏ.
   @Test func rowsParse() {
     let r = NutritionInsights.rows([

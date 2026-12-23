@@ -121,6 +121,15 @@ private actor SupplementServer: SupplementSource {
     return true
   }
 
+  func update(id: String, userId: String, _ patch: JSONValue) async throws -> Int {
+    writes += 1
+    if let e = failWrite { throw e }
+    guard let i = items.firstIndex(where: { $0.id == id && $0.user == userId }) else { return 0 }
+    items[i].name = patch["name"]?.stringValue ?? items[i].name
+    items[i].timing = patch["timing"]?.stringValue ?? items[i].timing
+    return 1
+  }
+
   func delete(id: String, userId: String) async throws -> Int {
     writes += 1
     if let e = failWrite { throw e }
@@ -255,6 +264,33 @@ struct SupplementBookTests {
     await h.server.setFailWrite(URLError(.badServerResponse))
     #expect(await book.add(name: "Creatine", dose: "", timing: "morning", online: true) == .failed)
     #expect(book.items.isEmpty && !book.adding)
+  }
+
+  /// Sửa giữ nguyên mục và dấu đã uống; mất mạng không gửi; mục đã xoá ở máy khác thì báo.
+  @Test func editKeepsTheItemAndItsIntake() async {
+    let h = SupplementHarness()
+    await h.server.put(.init(id: "a", user: "u1", name: "Creatin", timing: "morning"))
+    await h.server.take(user: "u1", id: "a", at: "2026-10-08T01:00:00.000Z")
+    let book = h.book()
+    await book.load()
+    #expect(await book.edit(id: "a", name: " ", dose: "", timing: "morning", online: true) == .emptyName)
+    #expect(await book.edit(id: "a", name: "Creatine", dose: "", timing: "morning", online: false) == .onlineOnly)
+    #expect(await h.server.writes == 0)
+    #expect(await book.edit(id: "A", name: " Creatine ", dose: "5 g", timing: "before bed", online: true) == .added)
+    #expect(book.items.map(\.name) == ["Creatine"] && book.items.map(\.taken) == [true])
+    #expect(book.items.first?.timing == "before bed" && !book.adding)
+    await h.server.setFailWrite(URLError(.badServerResponse))
+    #expect(await book.edit(id: "a", name: "X", dose: "", timing: "morning", online: true) == .failed)
+    await h.server.setFailWrite(nil)
+    #expect(await book.edit(id: "zz", name: "X", dose: "", timing: "morning", online: true) == .gone)
+  }
+
+  /// Hàng sửa chỉ có ba cột: không đụng chủ, loại hay ghi chú.
+  @Test func editWritesOnlyThreeColumns() {
+    #expect(Supplements.patch(name: " Zinc ", dose: " 10 mg ", timing: "morning") == .object([
+      "name": .string("Zinc"), "dose_text": .string("10 mg"), "timing": .string("morning"),
+    ]))
+    #expect(Supplements.patch(name: "  ", dose: "1", timing: "morning") == nil)
   }
 
   @Test func deleteIsOnlineOnlyAndConfirmed() async {

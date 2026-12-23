@@ -186,7 +186,9 @@ struct KoaRestScreen: View {
           KoaShowStage.Figure(frame: f, size: geo.size, reduceMotion: reduceMotion, date: ctx.date)
             .position(x: geo.size.width / 2, y: geo.size.height * KoaShowStage.koaY)
           VStack(spacing: 8) {
-            topBar
+            // Máy không tai thỏ, thanh trạng thái ẩn: mép an toàn = 0, nút dính sát mép kính (22/12). Dùng `offset`
+            // để thẻ số bên dưới không bị đẩy xuống mũ Koa.
+            topBar.offset(y: geo.safeAreaInsets.top < 8 ? 10 : 0)
             title(cues: cues, b: b)
             cardsRow(b: b, elapsed: elapsed)
             Spacer(minLength: 0)

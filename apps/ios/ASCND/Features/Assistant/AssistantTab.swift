@@ -256,7 +256,7 @@ struct AssistantTab: View {
               .todayZoom(ifFrom: moreSource == .biometrics ? "more.biometrics" : nil, in: heroZoom)
           }
         case .sleep:
-          if let sleep { SleepInsightsView(book: sleep, lang: lang) }
+          if let sleep { SleepInsightsView(book: sleep, lang: lang, onChanged: { Task { await refreshAll() } }) }
         case .nutrition:
           InsightsScreen(userId: flow.today.userId)
         case .goals:
@@ -418,7 +418,7 @@ struct AssistantTab: View {
     case .steps where steps != nil:
       StepsView(book: steps!, top: AnyView(head))
     case .sleep where sleep != nil:
-      SleepInsightsView(book: sleep!, lang: lang, top: AnyView(head))
+      SleepInsightsView(book: sleep!, lang: lang, top: AnyView(head), onChanged: { Task { await refreshAll() } })
     case .recovery where metrics != nil:
       trendsScreen(metrics!, top: AnyView(head))
     case .nutrition:

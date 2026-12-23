@@ -12,6 +12,7 @@ struct BodySection: View {
   let today: LocalDate
   /// Trạng thái Cơ thể ở Tiến bộ (nếu mở từ đó) — số thay đổi cân theo màu này.
   var status: ProgressStatus.Level? = nil
+  var onChanged: () async -> Void = {}
 
   @Environment(AppServices.self) private var services
   @State private var measure: MeasurementsBook?
@@ -25,7 +26,7 @@ struct BodySection: View {
   var body: some View {
     VStack(alignment: .leading, spacing: DS.Spacing.md) {
       if let weight {
-        WeightTrendCard(book: weight, status: status)
+        WeightTrendCard(book: weight, status: status, onChanged: onChanged)
       }
       VStack(spacing: 0) {
         if let measure {

@@ -101,6 +101,9 @@ struct LogMealView: View {
   @State private var error: String?
   @State private var editingId: String?
   @State private var draft = Draft()
+  /// Món lúc mở khung sửa: số gõ vào áp NGAY lên khay (22/12). Trước đây chỉ áp khi bấm "Xong", nên
+  /// sửa kcal rồi bấm thẳng "Lưu bữa" thì số sửa mất mà không báo.
+  @State private var editBase: MealLog.Item?
   /// Máy quét mã vạch (`/scan-barcode`): mở từ nút cạnh ô tìm, hoặc ngay khi
   /// màn mở bằng `.scan` (nút mã vạch của tab — RN `nav.replace('/log-meal')`).
   @State private var scanning = false
@@ -448,12 +451,20 @@ struct LogMealView: View {
   /// thay thẻ "Tổng dinh dưỡng" nằm lệch trái giữa trang.
   private func saveBar(_ logger: MealLogger) -> some View {
     let t = logger.totals
+    // Khung sửa còn số ngoài dải (đỏ) thì chưa lưu được: lưu lúc này sẽ ghi số cũ.
+    let badEdit = editingId != nil
+      && MealLog.customBad(kcal: draft.kcal, protein: draft.protein, carbs: draft.carbs, fat: draft.fat)
+    let canSave = logger.canSave && !badEdit
     return VStack(spacing: 6) {
       if logger.items.isEmpty {
         // Nút tắt phải nói vì sao (19/10).
         Text(String(localized: "logMeal.noItems"))
           .font(DS.TextStyle.caption)
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+      } else if badEdit {
+        Text(String(localized: "logMeal.custom.outOfRange"))
+          .font(DS.TextStyle.caption)
+          .foregroundStyle(DS.Color.destructive.swiftUI)
       } else {
         Text(verbatim: DiaryView.macros(t.protein, t.carbs, t.fat))
           .font(DS.TextStyle.caption.monospacedDigit())
@@ -473,10 +484,10 @@ struct LogMealView: View {
         .padding(.horizontal, 22)
         .frame(maxWidth: .infinity, minHeight: 52)
         .background(Capsule().fill(DS.Color.foreground.swiftUI))
-        .opacity(logger.canSave ? 1 : 0.4)
+        .opacity(canSave ? 1 : 0.4)
       }
       .buttonStyle(TodayPressStyle())
-      .disabled(!logger.canSave)
+      .disabled(!canSave)
       .accessibilityValue(Text(verbatim: logger.items.isEmpty ? "" : "\(DiaryView.whole(t.kcal)) kcal"))
       .accessibilityIdentifier("logMeal.save")
     }
@@ -516,6 +527,7 @@ struct LogMealView: View {
       TextField(text: $query, prompt: Text(String(localized: "logMeal.search"))) {
         Text(String(localized: "logMeal.search"))
       }
+      .accessibilityLabel(Text(String(localized: "logMeal.search")))
       .focused($searchFocused)
       .textInputAutocapitalization(.never)
       .autocorrectionDisabled()
@@ -945,7 +957,8 @@ struct LogMealView: View {
       cSaving = false
       if let problem {
         cSaveError = problem
-      } else {
+      } else if customOpen {
+        // Đã bấm Huỷ trong lúc chờ mạng thì không thêm vào bữa nữa.
         finishCustom(logger)
       }
     }
@@ -1079,7 +1092,8 @@ struct LogMealView: View {
           TextField(text: $cName, prompt: Text(String(localized: "logMeal.custom.namePlaceholder")), axis: .vertical) {
             Text(String(localized: "logMeal.custom.name"))
           }
-            .autocorrectionDisabled()
+          .accessibilityLabel(Text(String(localized: "logMeal.custom.name")))
+          .autocorrectionDisabled()
           .lineLimit(1...3)
           // Gõ lại mô tả thì lời "cần miêu tả kỹ hơn" / lỗi cũ không còn đúng nữa.
           .onChange(of: cName) {
@@ -1145,7 +1159,9 @@ struct LogMealView: View {
 
   /// Bàn phím số tiếng Việt và tiếng Tây Ban Nha gõ dấu phẩy: "12,5" phải là 12.5, không phải số đỏ.
   private static func decimal(_ text: Binding<String>) -> Binding<String> {
-    Binding(get: { text.wrappedValue }, set: { text.wrappedValue = NumberInput.decimal($0) })
+    Binding(
+      get: { NumberInput.display(text.wrappedValue, decimalSeparator: Locale.app.decimalSeparator ?? ".") },
+      set: { text.wrappedValue = NumberInput.decimal($0) })
   }
 
   /// Hàng số kiểu Health: nhãn trái, số + đơn vị phải; ngoài dải thì số đỏ.
@@ -1153,8 +1169,10 @@ struct LogMealView: View {
     let bad = MealLog.field(text.wrappedValue, bounds) == .bad
     return HStack {
       Text(verbatim: label)
+        .accessibilityHidden(true)
       Spacer()
       TextField(text: Self.decimal(text), prompt: Text(verbatim: "0")) { Text(verbatim: label) }
+        .accessibilityLabel(Text(verbatim: label))
         .keyboardType(.decimalPad)
         .multilineTextAlignment(.trailing)
         .foregroundStyle(bad ? DS.Color.destructive.swiftUI : DS.Color.foreground.swiftUI)
@@ -1173,6 +1191,7 @@ struct LogMealView: View {
         .foregroundStyle(DS.Color.mutedForeground.swiftUI)
         .accessibilityHidden(true)
       TextField(text: Self.decimal(text), prompt: Text(verbatim: "0")) { Text(verbatim: label) }
+        .accessibilityLabel(Text(verbatim: label))
         .keyboardType(.decimalPad)
         .padding(DS.Spacing.sm)
         .frame(minHeight: 44)
@@ -1359,6 +1378,7 @@ struct LogMealView: View {
     draft = Draft(
       kcal: MealLog.draftText(it.kcal), protein: MealLog.draftText(it.protein),
       carbs: MealLog.draftText(it.carbs), fat: MealLog.draftText(it.fat))
+    editBase = it
     editingId = it.id
   }
 
@@ -1378,11 +1398,7 @@ struct LogMealView: View {
           .font(DS.TextStyle.footnote)
           .foregroundStyle(DS.Color.destructive.swiftUI)
       }
-      Button {
-        if logger.edit(it.id, kcal: draft.kcal, protein: draft.protein, carbs: draft.carbs, fat: draft.fat) {
-          editingId = nil
-        }
-      } label: {
+      Button { editingId = nil } label: {
         Text(String(localized: "logMeal.edit.done"))
           .font(DS.TextStyle.footnote.weight(.semibold))
           .frame(maxWidth: .infinity, minHeight: 44)
@@ -1392,7 +1408,11 @@ struct LogMealView: View {
       .disabled(bad)
       .opacity(bad ? 0.5 : 1)
     }
-    .padding(.bottom, DS.Spacing.sm)
+    .padding(.vertical, DS.Spacing.sm)
+    .onChange(of: draft) {
+      guard editingId == it.id, let base = editBase, base.id == it.id else { return }
+      logger.edit(it.id, kcal: draft.kcal, protein: draft.protein, carbs: draft.carbs, fat: draft.fat, from: base)
+    }
   }
 
   private func itemLine(_ logger: MealLogger, _ it: MealLog.Item) -> some View {

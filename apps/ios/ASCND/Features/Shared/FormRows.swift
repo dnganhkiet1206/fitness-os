@@ -53,6 +53,8 @@ struct FormTextRow: View {
       FormLabel(text: label)
         .accessibilityHidden(true)
       TextField(text: $text, prompt: Text(verbatim: prompt)) { Text(verbatim: label) }
+        // Có `prompt` thì iOS không lấy nhãn trong khối trên cho VoiceOver: ô chỉ đọc chữ gợi ý (22/12).
+        .accessibilityLabel(Text(verbatim: label))
         .autocorrectionDisabled()  // tên riêng: "Creatine" không bị sửa thành "Creative"
         .font(DS.TextStyle.body.weight(.semibold))
         .multilineTextAlignment(.trailing)
@@ -77,6 +79,7 @@ struct FormNumberRow: View {
       FormLabel(text: label, tint: tint)
         .accessibilityHidden(true)
       TextField(text: $text, prompt: Text(verbatim: "0")) { Text(verbatim: label) }
+        .accessibilityLabel(Text(verbatim: label))
         .keyboardType(keyboard)
         .font(DS.TextStyle.body.weight(.semibold).monospacedDigit())
         .multilineTextAlignment(.trailing)

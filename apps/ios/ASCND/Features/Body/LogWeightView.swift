@@ -44,7 +44,7 @@ struct LogWeightView: View {
 
   /// "−0,3 kg so với lần cân gần nhất"; lần cân đầu tiên thì không có viên chữ.
   private var deltaLine: String? {
-    guard let ref = referenceKg, value > 0 else { return nil }
+    guard logger?.correcting == nil, let ref = referenceKg, value > 0 else { return nil }
     let d = unit.convert(kg) - unit.convert(ref)
     if abs(d) < 0.05 { return String(localized: "weight.delta.same") }
     let sign = d > 0 ? "+" : "−"
@@ -60,7 +60,7 @@ struct LogWeightView: View {
           WeightContextChip(text: deltaLine)
           WeightDial(
             unit: unit, rangeKg: FitnessCalc.weightBounds, seedKg: seedKg,
-            label: String(localized: "weight.title"), value: $value)
+            label: String(localized: logger?.correcting == nil ? "weight.title" : "wh.body.weight"), value: $value)
         } else {
           ProgressView().frame(maxWidth: .infinity, minHeight: 300)
         }
@@ -83,7 +83,7 @@ struct LogWeightView: View {
       .padding(.horizontal, DS.Spacing.md)
       .padding(.bottom, DS.Spacing.md)
       .ascndPage()
-      .navigationTitle(Text(String(localized: "weight.title")))
+      .navigationTitle(Text(verbatim: logger?.correcting.map { $0.dayMonth(weekday: true) } ?? String(localized: "weight.title")))
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {

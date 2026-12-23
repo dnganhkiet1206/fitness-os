@@ -104,6 +104,7 @@ public final class WorkoutFlow {
     self.onEnqueued = onEnqueued
     self.makeId = makeId
     history?.onDeleted = { [weak self] id, at in await self?.sessionDeleted(id, at: at) }
+    history?.onCorrected = { [weak self] entry in await self?.sessionCorrected(entry) }
     if let planStore {
       plan = PlanEditor(
         userId: today.userId, store: planStore, current: { [weak today] in today?.library }, clock: clock,
@@ -153,6 +154,27 @@ public final class WorkoutFlow {
     // có lại "lần trước" từ buổi trước đó, và bảng kỷ lục bỏ mức của buổi này.
     await records.refresh()
     await performance.refresh()
+  }
+
+  /// Numbers of a logged session were corrected from the history: records are rebuilt, "last time" and the analysis take
+  /// the new version, and the workout board of that day (today's, or one kept on this device) shows the same numbers.
+  ///
+  /// Buổi đã ghi được sửa số từ Lịch sử.
+  func sessionCorrected(_ entry: OutboxEntry) async {
+    guard !closed, let id = entry.payload["id"]?.stringValue,
+      let at = entry.payload["date_time"]?.stringValue.flatMap({ EpochMillis(iso8601: $0) })
+    else { return }
+    let date = LocalDate(at, in: timeZone)
+    if let session, session.loggedSessionId == id {
+      await session.adoptCorrection(entry.payload["sets"])
+    } else if date != today.today, date > today.today.adding(days: -DayProgressStore.keepDays),
+      let board = await daySession(on: date), board.loggedSessionId == id
+    {
+      await board.adoptCorrection(entry.payload["sets"])
+    }
+    await performance.absorb(row: entry.payload)
+    await insights?.absorb(row: entry.payload)
+    await records.replace(row: entry.payload)
   }
 
   /// Mở màn: kế hoạch trước (cache rồi server) để màn tập có ngay; hai bảng
@@ -464,6 +486,9 @@ public final class WorkoutFlow {
         }
         await self.today.markTrained(date, row: entry.payload)
         await self.records.absorb(row: entry.payload)
+        // Sửa hay gỡ set trong buổi đã lưu có thể làm số tốt nhất GIẢM (22/12): gõ nhầm 100, sửa thành 10 mà bảng
+        // vẫn giữ 100 thì không còn kỷ lục nào nổ được nữa.
+        if entry.kind == WorkoutSessionRecord.revisionKind { await self.records.replace(row: entry.payload) }
         await self.performance.absorb(row: entry.payload)
         await self.insights?.absorb(row: entry.payload)
         self.onSessionAbsorbed?(date)

@@ -49,6 +49,16 @@ public struct TemplateDraft: Sendable, Hashable {
     self.items = items
   }
 
+  /// A draft of a saved template, to edit it. A type the builder has no chip for (`community`) leaves `pickedType` empty.
+  ///
+  /// Bản nháp để sửa một buổi đã lưu.
+  public init(editing t: WorkoutTemplate) {
+    items = t.exercises
+    name = t.name
+    nameTouched = true
+    pickedType = t.type.flatMap(Kind.init(rawValue:))
+  }
+
   // MARK: - Sửa
 
   /// `toggle` (`:376`): có rồi thì bỏ, chưa có thì thêm cuối với mặc định.

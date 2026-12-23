@@ -138,14 +138,20 @@ public final class HistoryBook {
   /// Buổi vừa xoá (id, thời điểm) — `WorkoutFlow` nối vào để Today, "lần
   /// trước" và buổi tập đang mở theo ngay.
   @ObservationIgnored public var onDeleted: (@MainActor (String, EpochMillis) async -> Void)?
+  /// Buổi vừa được sửa số (`correct`): bảng kỷ lục, "lần trước", phân tích và bảng tập của ngày ấy theo.
+  @ObservationIgnored public var onCorrected: (@MainActor (OutboxEntry) async -> Void)?
+  /// Chỗ ghi bản sửa; `nil` = màn không mời sửa.
+  @ObservationIgnored let outbox: (any PlanWriteStore)?
+  public var canCorrect: Bool { outbox != nil }
 
   public init(
     userId: String, source: any HistorySource, cache: any HistoryCache, store: any WorkoutStore,
     clock: any WallClock = SystemWallClock(),
     makeId: @escaping @Sendable () -> String = { UUID().uuidString.lowercased() },
     onEnqueued: @escaping @MainActor (OutboxEntry) -> Void = { _ in },
-    pending: (any PendingWrites)? = nil
+    pending: (any PendingWrites)? = nil, outbox: (any PlanWriteStore)? = nil
   ) {
+    self.outbox = outbox
     self.pending = pending
     self.userId = userId
     self.source = source
@@ -202,6 +208,13 @@ public final class HistoryBook {
     }
     loaded = true
     try? await cache.save(userId: userId, entries)
+  }
+
+  func newOperationId() -> String { makeId() }
+  func now() -> EpochMillis { clock.nowMillis() }
+  func corrected(_ entry: OutboxEntry) async {
+    onEnqueued(entry)
+    await onCorrected?(entry)
   }
 
   public enum DeleteRefusal: Error, Sendable, Hashable {

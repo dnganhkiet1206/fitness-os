@@ -28,8 +28,8 @@ import SwiftUI
 /// - xoá cả bữa là nút trong thẻ đã mở + hành động VoiceOver, không phải vuốt.
 struct DiaryView: View {
   let book: MealDiaryBook
-  /// kcal 7 ngày gần nhất cho dải ngày (`NutritionInsightsBook`, cùng truy vấn
-  /// với màn xu hướng). `nil` / hỏng: dải vẫn chuyển ngày, chỉ không tô đậm nhạt.
+  /// Ngày nào đã ghi, trong 30 ngày xem được (`NutritionInsightsBook(back:)`), cho chấm của dải ngày.
+  /// `nil` / hỏng: dải vẫn chuyển ngày, chỉ không có chấm.
   var week: NutritionInsightsBook?
   /// `false` (màn sửa ngày từ sổ lịch sử, 14/12): không có hàng gợi ý bữa quen / bữa kế hoạch —
   /// khung trống chỉ là "Chưa ghi", để không trông như đã ăn.
@@ -50,7 +50,7 @@ struct DiaryView: View {
         // Đổi ngày (‹ ›, dải ngày, "Hôm nay"): tổng và các bữa của ngày mới trượt vào từ phía ngày ấy.
         VStack(alignment: .leading, spacing: DS.Spacing.md) {
           dayTotal
-          DayMealsSection(book: book, slots: true, suggest: suggest)
+          DayMealsSection(book: book, slots: true, suggest: suggest) { Task { await week?.load() } }
         }
         .id(shownDate ?? book.date)
         // Khối cũ đi ngay: nó đọc chung `book` nên đã mang số của ngày mới, trượt / mờ ra sẽ thấy hai bản.
@@ -114,13 +114,20 @@ struct DiaryView: View {
     let today = book.today
     var logged: Set<LocalDate> = []
     if case .ready(let rows)? = week?.phase { for r in rows { logged.insert(r.date) } }
-    if case .ready(let meals) = book.phase, !meals.isEmpty { logged.insert(book.date) }
+    // Ngày đang xem theo chính danh sách bữa (vừa ghi / vừa xoá hết), không đợi `daily_logs`.
+    if case .ready(let meals) = book.phase {
+      if meals.isEmpty { logged.remove(book.date) } else { logged.insert(book.date) }
+    }
     return WeekDayStrip(
       days: WeekDay.week(of: book.date).map { WeekDay(date: $0, mark: logged.contains($0) ? .done : .none) },
       today: today, selected: book.date, accent: MascotRoomView.signalColor(.meal)
     ) { d, cell in
+      // Ngày ngoài 30 ngày mờ đi và không chạm: trước 22/12 chạm vào mà không có gì xảy ra.
+      let open = d.date == book.date || canGo(Self.distance(from: book.date, to: d.date))
       Button { move(Self.distance(from: book.date, to: d.date)) } label: { cell }
         .buttonStyle(TodayPressStyle(scale: 0.94))
+        .disabled(!open)
+        .opacity(open ? 1 : 0.4)
     }
   }
 

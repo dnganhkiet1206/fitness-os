@@ -27,6 +27,19 @@ struct TemplateFormView: View {
   var scheduleOn: Int?
   /// Đúng ngày đang xem: ngày ấy đã đổi riêng (nghỉ, dời buổi) thì buổi mới cũng vào ngày ấy.
   var date: LocalDate?
+  /// Buổi đã lưu đang sửa (22/12); `nil` = dựng buổi mới. Mở thẳng bước xem lại.
+  let original: WorkoutTemplate?
+
+  init(flow: WorkoutFlow, scheduleOn: Int? = nil, date: LocalDate? = nil, editing original: WorkoutTemplate? = nil) {
+    self.flow = flow
+    self.scheduleOn = scheduleOn
+    self.date = date
+    self.original = original
+    if let original {
+      _draft = State(initialValue: TemplateDraft(editing: original))
+      _step = State(initialValue: 2)
+    }
+  }
 
   @Environment(\.dismiss) private var dismiss
   @Environment(\.weightUnit) private var unit
@@ -55,7 +68,7 @@ struct TemplateFormView: View {
       Group {
         if step == 1 { pickStep } else { reviewStep }
       }
-      .navigationTitle(Text("wb.title"))
+      .navigationTitle(Text(title))
       .ascndPage()
       .alert(
         duplicate.map(duplicateTitle) ?? "",
@@ -79,19 +92,20 @@ struct TemplateFormView: View {
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
-          if step == 1 {
-            Button(String(localized: "common.cancel")) { UnsavedInput.close(dirty: !draft.items.isEmpty) { dismiss() } }
+          // Dựng mới: chọn bài → xem lại. Sửa: xem lại trước, chọn bài là trang con của nó.
+          if step == (original == nil ? 1 : 2) {
+            Button(String(localized: "common.cancel")) { UnsavedInput.close(dirty: dirty) { dismiss() } }
           } else {
             Button {
-              step = 1
+              step = original == nil ? 1 : 2
             } label: {
-              Label(String(localized: "wb.step.pick"), systemImage: "chevron.left")
+              Label(String(localized: original == nil ? "wb.step.pick" : "wb.step.review"), systemImage: "chevron.left")
             }
           }
         }
         ToolbarItem(placement: .principal) {
           VStack(spacing: 0) {
-            Text("wb.title").font(DS.TextStyle.headline)
+            Text(title).font(DS.TextStyle.headline)
             Text(String(localized: step == 1 ? "wb.step.pick" : "wb.step.review"))
               .font(DS.TextStyle.caption)
               .foregroundStyle(DS.Color.mutedForeground.swiftUI)
@@ -120,7 +134,7 @@ struct TemplateFormView: View {
         }
       }
     }
-    .keepsUnsaved(!draft.items.isEmpty)
+    .keepsUnsaved(dirty)
     .task {
       if templateId == nil { templateId = flow.plan?.newTemplateId() }
       if let library = flow.library, !library.loaded { await library.load() }
@@ -133,6 +147,18 @@ struct TemplateFormView: View {
     .onChange(of: failure) { _, message in
       if let message { announceForVoiceOver(message) }
     }
+  }
+
+  private var title: String { String(localized: original == nil ? "wb.title" : "wb.edit.title") }
+
+  private var dirty: Bool {
+    original.map { draft != TemplateDraft(editing: $0) } ?? !draft.items.isEmpty
+  }
+
+  /// Buổi hôm nay đang tập dở bằng chính mẫu này: nói trước là hôm nay không đổi.
+  private var editingRunningWorkout: Bool {
+    guard let original, let s = flow.session, s.phase == .active else { return false }
+    return s.plan.templateId == original.id
   }
 
   private func announceForVoiceOver(_ message: String) {
@@ -411,6 +437,12 @@ struct TemplateFormView: View {
     // (19/10): nhấn giữ một thẻ rồi kéo; mọi hàng khác là "hàng trơn".
     return List {
       Group {
+        if editingRunningWorkout {
+          Label(String(localized: "wb.edit.inProgress"), systemImage: "figure.strengthtraining.traditional")
+            .font(DS.TextStyle.footnote)
+            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+            .padding(.horizontal, DS.Spacing.xs)
+        }
         VStack(alignment: .leading, spacing: DS.Spacing.xs) {
           TextField(
             String(localized: "wb.name.placeholder"),
@@ -422,10 +454,12 @@ struct TemplateFormView: View {
             .padding(.horizontal, DS.Spacing.md)
             .frame(minHeight: 56)
             .dsCard(radius: DS.Radius.lg)
-          Text(String(localized: "wb.name.hint"))
-            .font(DS.TextStyle.caption)
-            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-            .padding(.horizontal, DS.Spacing.xs)
+          if original == nil {
+            Text(String(localized: "wb.name.hint"))
+              .font(DS.TextStyle.caption)
+              .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+              .padding(.horizontal, DS.Spacing.xs)
+          }
         }
         // Tóm tắt nổi bật: bài · set · phút.
         HStack(spacing: DS.Spacing.sm) {
@@ -455,8 +489,14 @@ struct TemplateFormView: View {
         .padding(.top, DS.Spacing.xs)
       }
       .plainRow()
-      ForEach(Array(draft.items.enumerated()), id: \.element.exerciseId) { i, e in
-        exerciseCard(i, e).plainRow(vertical: DS.Spacing.xs)
+      ForEach(Array(draft.items.enumerated()), id: \.element.rowId) { i, e in
+        exerciseCard(i, e)
+          // Kéo thả không dùng được với VoiceOver: hai hành động thay cho nó (22/12).
+          .accessibilityActions {
+            if i > 0 { Button(String(localized: "wb.moveUp")) { move(i, to: i - 1) } }
+            if i < draft.items.count - 1 { Button(String(localized: "wb.moveDown")) { move(i, to: i + 2) } }
+          }
+          .plainRow(vertical: DS.Spacing.xs)
       }
       .onMove { from, to in
         withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { draft.move(fromOffsets: from, toOffset: to) }
@@ -487,21 +527,41 @@ struct TemplateFormView: View {
             .font(DS.TextStyle.footnote)
             .foregroundStyle(DS.Color.destructive.swiftUI)
         }
-        DSButton(saving ? String(localized: "wb.saving") : String(localized: "wb.save"), style: .primary) {
+        DSButton(saving ? String(localized: "wb.saving") : saveLabel, style: .primary) {
           let name = draft.finalName(suggested: suggested)
-          if let dup = TemplateDraft.duplicate(name: name, exercises: draft.items, in: flow.today.library?.templates ?? []) {
+          if let dup = TemplateDraft.duplicate(name: name, exercises: draft.items, in: others), original == nil || changedIdentity(name) {
             duplicate = PendingDuplicate(kind: kind, name: name, found: dup)
           } else {
             Task { await save(name: name, kind: kind) }
           }
         }
-        .disabled(draft.items.isEmpty || saving || flow.plan == nil)
-        .accessibilityLabel(Text(String(localized: "wb.save")))
+        .disabled(draft.items.isEmpty || saving || flow.plan == nil || (original != nil && !dirty))
+        .accessibilityLabel(Text(saveLabel))
       }
       .padding(.horizontal, DS.Spacing.md)
       .padding(.top, DS.Spacing.sm)
       .padding(.bottom, DS.Spacing.xs)
       .ascndBottomBar()
+    }
+  }
+
+  private var saveLabel: String { String(localized: original == nil ? "wb.save" : "wb.edit.save") }
+
+  /// Các buổi khác để so trùng: không so với chính nó.
+  private var others: [WorkoutTemplate] {
+    (flow.today.library?.templates ?? []).filter { $0.id != original?.id }
+  }
+
+  /// Sửa số set hay tạ của một buổi vốn đã trùng thì không hỏi lại; chỉ hỏi khi tên hay danh sách bài vừa đổi.
+  private func changedIdentity(_ name: String) -> Bool {
+    guard let original else { return true }
+    return TemplateDraft.nameKey(name) != TemplateDraft.nameKey(original.name)
+      || TemplateDraft.exerciseKeys(draft.items) != TemplateDraft.exerciseKeys(original.exercises)
+  }
+
+  private func move(_ from: Int, to: Int) {
+    withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) {
+      draft.move(fromOffsets: IndexSet(integer: from), toOffset: to)
     }
   }
 
@@ -686,19 +746,21 @@ struct TemplateFormView: View {
         }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
-      roundButton("minus", label: "\(label) −", enabled: minus) { step(-1) }
+      roundButton("minus", label: "\(label) −", value: value, enabled: minus) { step(-1) }
       Text(verbatim: value)
         .font(DS.TextStyle.headline.monospacedDigit())
         .frame(minWidth: 52)
         .multilineTextAlignment(.center)
         .contentTransition(.numericText())
-      roundButton("plus", label: "\(label) +", enabled: plus) { step(1) }
+        .accessibilityHidden(true)
+      roundButton("plus", label: "\(label) +", value: value, enabled: plus) { step(1) }
     }
     .frame(minHeight: 60)
     .accessibilityElement(children: .contain)
   }
 
-  private func roundButton(_ symbol: String, label: String, enabled: Bool, action: @escaping () -> Void) -> some View {
+  /// `value`: VoiceOver đọc số mới ngay sau mỗi lần chạm (22/12).
+  private func roundButton(_ symbol: String, label: String, value: String, enabled: Bool, action: @escaping () -> Void) -> some View {
     Button(action: action) {
       Image(systemName: symbol)
         .font(.system(size: 14, weight: .bold))
@@ -711,6 +773,7 @@ struct TemplateFormView: View {
     .buttonStyle(.plain)
     .disabled(!enabled)
     .accessibilityLabel(Text(verbatim: label))
+    .accessibilityValue(Text(verbatim: value))
   }
 
   // MARK: - Chữ
@@ -789,13 +852,21 @@ struct TemplateFormView: View {
   }
 
   private func save(name: String, kind: TemplateDraft.Kind) async {
-    guard let plan = flow.plan, let id = templateId, !saving else { return }
+    guard let plan = flow.plan, !saving else { return }
     saving = true
     defer { saving = false }
     failure = nil
     do throws(PlanEditor.Refusal) {
-      try await plan.create(id: id, name: name, type: kind.rawValue, exercises: draft.items, scheduleOn: scheduleOn, date: date)
-      announceForVoiceOver(String(localized: "wb.saved"))
+      if let original {
+        // Loại không có trong các chip (buổi chép từ cộng đồng) giữ nguyên khi người dùng không chọn loại khác.
+        try await plan.update(
+          templateId: original.id, name: name, type: draft.pickedType?.rawValue ?? original.type, exercises: draft.items)
+        announceForVoiceOver(String(localized: "wb.edit.saved"))
+      } else {
+        guard let id = templateId else { return }
+        try await plan.create(id: id, name: name, type: kind.rawValue, exercises: draft.items, scheduleOn: scheduleOn, date: date)
+        announceForVoiceOver(String(localized: "wb.saved"))
+      }
       dismiss()
     } catch {
       failure = String(localized: "workout.finishError.generic")
@@ -818,6 +889,11 @@ private enum Glyph {
   static let badge: CGFloat = 30
   static let order: CGFloat = 32
   static let round: CGFloat = 36
+}
+
+private extension TemplateExercise {
+  /// Buổi cũ có thể có bài không mang id thư viện: hàng nhận theo tên.
+  var rowId: String { exerciseId ?? "n:" + exerciseName }
 }
 
 private struct EditTarget: Identifiable {

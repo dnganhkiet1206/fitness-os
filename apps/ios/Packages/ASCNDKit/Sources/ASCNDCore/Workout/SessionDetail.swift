@@ -22,10 +22,13 @@ import Foundation
 ///
 /// Dữ liệu thiếu không thành số bịa: `volume_load` trống → `nil` (không hiện
 /// "0 kg"), RPE ngoài 1…10 → `nil`, set không đọc được tạ / rep → `nil` ở ô ấy.
-public struct SessionDetail: Sendable, Hashable {
+public struct SessionDetail: Sendable, Hashable, Identifiable {
   public struct SetLine: Sendable, Hashable {
     /// Thứ tự trong buổi (1…), theo vị trí trong `sets`.
     public let position: Int
+    /// Number of the working set WITHIN its exercise (1…); `nil` for a warm-up or a drop step.
+    /// Số thứ tự set làm việc trong bài (22/12: trước đây bài thứ hai bắt đầu từ "3"); khởi động / lần hạ tạ không có số.
+    public let number: Int?
     public let weightKg: Double?
     public let reps: Int?
     public let rpe: Int?
@@ -104,8 +107,9 @@ extension SessionDetail {
     for (i, r) in raw.enumerated() {
       let name = r.name.isEmpty ? "?" : r.name
       let key = r.exerciseId.map { $0 } ?? "name:\(name)"
+      let counts = !r.warmup && r.technique != .drop
       let line = SetLine(
-        position: i + 1, weightKg: r.weight, reps: r.reps, rpe: r.rpe,
+        position: i + 1, number: counts ? (groups[key]?.sets.compactMap(\.number).last ?? 0) + 1 : nil, weightKg: r.weight, reps: r.reps, rpe: r.rpe,
         rpeSource: r.rpeActual.map { $0 ? "actual" : "planned" } ?? "unknown",
         warmup: r.warmup, durationSec: r.durationSec, technique: r.technique, dropStep: r.dropStep)
       if groups[key] == nil {

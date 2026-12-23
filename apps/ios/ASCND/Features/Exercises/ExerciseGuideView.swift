@@ -60,6 +60,9 @@ struct ExerciseGuideView: View {
   @Environment(\.weightUnit) private var unit
   @Environment(\.dismiss) private var dismiss
   @Environment(\.locale) private var locale
+  /// Thẻ "Bài tương tự" lớn theo cỡ chữ, tên bài không bị cắt.
+  @ScaledMetric(relativeTo: .footnote) private var similarWidth: CGFloat = 140
+  @ScaledMetric(relativeTo: .footnote) private var similarHeight: CGFloat = 64
   @State private var page = 0
   @State private var viewer: ViewerTarget?
 
@@ -272,12 +275,12 @@ struct ExerciseGuideView: View {
   private func chip(_ text: String, symbol: String?, tint: Color, a11y: String) -> some View {
     HStack(spacing: 4) {
       if let symbol { Image(systemName: symbol).font(.caption2.weight(.semibold)).accessibilityHidden(true) }
-      Text(verbatim: text).font(DS.TextStyle.caption.weight(.semibold)).lineLimit(1)
+      Text(verbatim: text).font(DS.TextStyle.caption.weight(.semibold)).multilineTextAlignment(.leading)
     }
     .foregroundStyle(tint)
     .padding(.horizontal, 10)
     .padding(.vertical, 6)
-    .background(tint.opacity(0.12), in: Capsule())
+    .background(tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(Text(verbatim: a11y))
   }
@@ -524,7 +527,7 @@ struct ExerciseGuideView: View {
                     .lineLimit(1)
                 }
                 .padding(DS.Spacing.sm)
-                .frame(width: 140, height: 64, alignment: .topLeading)
+                .frame(width: similarWidth, height: similarHeight, alignment: .topLeading)
                 .todayCard()
                 .accessibilityElement(children: .combine)
               }
@@ -555,11 +558,17 @@ struct ExerciseGuideView: View {
 private struct GuideChipFlow: Layout {
   var spacing: CGFloat = 6
 
+  /// Nhãn dài hơn cả hàng (nhiều cơ phụ, cỡ chữ lớn) thì xuống dòng trong khung, không tràn khỏi màn.
+  private func size(_ v: LayoutSubview, within width: CGFloat) -> CGSize {
+    let ideal = v.sizeThatFits(.unspecified)
+    return ideal.width > width ? v.sizeThatFits(ProposedViewSize(width: width, height: nil)) : ideal
+  }
+
   func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
     let width = proposal.width ?? .infinity
     var x: CGFloat = 0, y: CGFloat = 0, line: CGFloat = 0, maxX: CGFloat = 0
     for v in subviews {
-      let s = v.sizeThatFits(.unspecified)
+      let s = size(v, within: width)
       if x > 0, x + s.width > width { x = 0; y += line + spacing; line = 0 }
       x += s.width + spacing
       maxX = max(maxX, x - spacing)
@@ -571,7 +580,7 @@ private struct GuideChipFlow: Layout {
   func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
     var x = bounds.minX, y = bounds.minY, line: CGFloat = 0
     for v in subviews {
-      let s = v.sizeThatFits(.unspecified)
+      let s = size(v, within: bounds.width)
       if x > bounds.minX, x + s.width > bounds.maxX { x = bounds.minX; y += line + spacing; line = 0 }
       v.place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(s))
       x += s.width + spacing

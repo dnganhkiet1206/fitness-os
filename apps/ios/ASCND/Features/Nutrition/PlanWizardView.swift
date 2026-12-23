@@ -111,6 +111,7 @@ struct PlanWizardView: View {
         TextField(text: $name, prompt: Text(String(localized: "plans.name.placeholder"))) {
           Text(String(localized: "plans.name"))
         }
+        .accessibilityLabel(Text(String(localized: "plans.name")))
         .font(.system(size: 17))
         .padding(.horizontal, DS.Spacing.md)
         .frame(minHeight: 50)
@@ -284,6 +285,7 @@ struct PlanWizardView: View {
           TextField(text: $query, prompt: Text(String(localized: "logMeal.search"))) {
             Text(String(localized: "logMeal.search"))
           }
+          .accessibilityLabel(Text(String(localized: "logMeal.search")))
           .autocorrectionDisabled()
           .textInputAutocapitalization(.never)
         }

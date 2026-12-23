@@ -26,6 +26,7 @@ struct SessionDetailView: View {
   @Environment(\.weightUnit) private var unit
   @Environment(\.locale) private var locale
   @State private var confirmingDelete = false
+  @State private var correcting: SessionDetail?
   @State private var deleteFailed = false
 
   var body: some View {
@@ -34,7 +35,12 @@ struct SessionDetailView: View {
       .ascndPage()
       .navigationBarTitleDisplayMode(.large)
       .toolbar {
-        if case .ready = book.detail(id) {
+        if case .ready(let d) = book.detail(id) {
+          if book.canCorrect, !d.exercises.isEmpty {
+            ToolbarItem(placement: .primaryAction) {
+              Button(String(localized: "sd.correct")) { correcting = d }
+            }
+          }
           ToolbarItem(placement: .primaryAction) {
             Button(role: .destructive) {
               confirmingDelete = true
@@ -45,6 +51,7 @@ struct SessionDetailView: View {
           }
         }
       }
+      .sheet(item: $correcting) { CorrectSessionSheet(book: book, detail: $0) }
       .alert(
         String(localized: "history.delete.title"), isPresented: $confirmingDelete
       ) {
@@ -245,7 +252,12 @@ struct SessionDetailView: View {
       e.workingSets == 1 ? String(localized: "sd.sets.one") : String(localized: "sd.sets.other \(e.workingSets)"),
     ]
     if let w = e.topWeightKg, let r = e.topReps {
-      parts.append(String(localized: "sd.top \(load(w)) \(r)"))
+      // Bài tay không: "nặng nhất 0 kg × 10" đọc sai, nên nói số rep. Bài giữ tư thế (0 rep) thì từng hàng đã có giây.
+      if w > 0 {
+        parts.append(String(localized: "sd.top \(load(w)) \(r)"))
+      } else if r > 0 {
+        parts.append(String(localized: "sd.top.reps \(r)"))
+      }
     }
     if e.volumeKg > 0 { parts.append("\(unit.volume(Double(e.volumeKg)).formatted(.number.locale(.app))) \(unit.label)") }
     return parts.joined(separator: "  ·  ")
@@ -260,11 +272,18 @@ struct SessionDetailView: View {
           .foregroundStyle(WorkoutsHomeView.accent)
           .frame(minWidth: 24, alignment: .leading)
           .accessibilityHidden(true)
-      } else {
-        Text(verbatim: "\(s.position)")
+      } else if let n = s.number {
+        Text(verbatim: "\(n)")
           .font(DS.TextStyle.caption.monospacedDigit())
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
           .frame(minWidth: 24, alignment: .leading)
+      } else {
+        // Khởi động: ngọn lửa như màn ghi buổi; chữ "Khởi động" ở cuối hàng nói phần còn lại.
+        Image(systemName: "flame.fill")
+          .font(DS.TextStyle.caption)
+          .foregroundStyle(WorkoutsHomeView.accent)
+          .frame(minWidth: 24, alignment: .leading)
+          .accessibilityHidden(true)
       }
       Text(verbatim: setText(s)).font(DS.TextStyle.body.monospacedDigit())
       if s.technique == .drop {
@@ -291,7 +310,7 @@ struct SessionDetailView: View {
 
   /// Set giữ tư thế theo giây; tạ / rep không đọc được thì "—" ở ô ấy.
   private func setText(_ s: SessionDetail.SetLine) -> String {
-    if let d = s.durationSec, s.reps == nil { return "\(d)s" }
+    if let d = s.durationSec, (s.reps ?? 0) == 0 { return "\(d)s" }
     let reps = s.reps.map(String.init) ?? "—"
     guard let w = s.weightKg else { return "— × \(reps)" }
     return w > 0 ? "\(load(w)) × \(reps)" : reps

@@ -124,7 +124,9 @@ public final class WorkoutSessionController {
   /// Cửa sổ hoàn tác: `ACTION_HIDE_MS` của baseline (`day-plan.tsx:1236`).
   public static let undoWindowMillis: Int64 = 8_000
 
-  public let plan: Plan
+  /// What this day is trained with. Changes only while loading, when the saved day was started on an earlier version of
+  /// the template (`DayState.planned`).
+  public private(set) var plan: Plan
   public let userId: String
   public private(set) var progress = DayProgress()
   public private(set) var loggedSessionId: String?
@@ -324,7 +326,11 @@ public final class WorkoutSessionController {
   public func load() async {
     do {
       if let s = try await store.loadDay(key) {
-        progress = s.progress
+        let reopened = s.reopened(on: plan.rows)
+        if reopened.rows != plan.rows {
+          plan = Plan(date: plan.date, templateId: plan.templateId, templateName: plan.templateName, rows: reopened.rows)
+        }
+        progress = reopened.progress
         // Older drafts could store an RPE before a set was completed. Such a value
         // is not evidence of perceived effort and must not become an actual RPE later.
         for key in Array(progress.rpe.keys) {
@@ -699,7 +705,7 @@ public final class WorkoutSessionController {
       progress: anchored, loggedSessionId: id, loggedKeys: keys, loggedAt: record.dateTime,
       loggedPR: record.prDetected, loggedRevision: 0, loggedRpe: record.sessionRpe,
       loggedRpeSource: record.sessionRpeSource,
-      provenElsewhere: olderProven.isEmpty ? nil : olderProven.sorted())
+      provenElsewhere: olderProven.isEmpty ? nil : olderProven.sorted(), planned: plannedToSave)
     let store = self.store, key = self.key
     if let failure = await write({ _ = try await store.commitFinish(key, state, entry) }) {
       if let logged = failure as? DayAlreadyLogged {
@@ -1111,7 +1117,7 @@ public final class WorkoutSessionController {
     let p = performed(r)
     let previous = list.last.map(\.weightText) ?? (p.weightKg > 0 ? weightUnit.seed(p.weightKg) : "")
     let weight = SetTechniques.nextDropWeight(
-      from: Double(previous.trimmingCharacters(in: .whitespaces)) ?? 0, unit: weightUnit)
+      from: Double(NumberInput.decimal(previous)) ?? 0, unit: weightUnit)
     let reps = list.last?.repsText ?? (p.durationSec.map { "\($0)s" } ?? String(p.reps))
     list.append(DropEntry(weightText: weight, repsText: reps))
     progress.drops[key] = list
@@ -1121,7 +1127,7 @@ public final class WorkoutSessionController {
   @discardableResult
   public func updateDrop(_ index: Int, of key: String, weightText: String? = nil, repsText: String? = nil) async -> Bool {
     guard editable(key), var list = progress.drops[key], list.indices.contains(index) else { return false }
-    if let weightText { list[index].weightText = weightText }
+    if let weightText { list[index].weightText = NumberInput.decimal(weightText) }
     if let repsText { list[index].repsText = repsText }
     progress.drops[key] = list
     return await persist()
@@ -1372,6 +1378,53 @@ public final class WorkoutSessionController {
     return true
   }
 
+  /// This session was corrected from the history: copies the new weights and reps onto the rows of this board and saves
+  /// them. Writes nothing to the outbox, the history already did.
+  ///
+  /// Buổi này vừa được sửa số ở Lịch sử: bảng của ngày hiện đúng số mới.
+  func adoptCorrection(_ sets: JSONValue?) async {
+    guard loaded, !finishing, loggedSessionId != nil, case .array(let all)? = sets else { return }
+    var main: [JSONValue] = []
+    var dropsOf: [Int: [DropEntry]] = [:]
+    for s in all {
+      if s["technique"]?.stringValue == SetTechnique.drop.rawValue, !main.isEmpty {
+        let reps = s["durationSec"]?.intValue.flatMap { $0 > 0 ? "\($0)s" : nil } ?? String(s["reps"]?.intValue ?? 0)
+        dropsOf[main.count - 1, default: []].append(
+          DropEntry(weightText: weightUnit.text(s["weight"]?.doubleValue ?? 0), repsText: reps))
+      } else {
+        main.append(s)
+      }
+    }
+    let logged = rows.filter { loggedKeys.contains($0.key) }
+    let assigned = TodayRules.sessionAssignment(
+      rows: logged.map { ($0.key, $0.exerciseName) }, setNames: main.map { $0["exerciseName"]?.stringValue })
+    var changed = false
+    for row in logged {
+      guard let i = assigned[row.key] else { continue }
+      let kg = main[i]["weight"]?.doubleValue ?? 0
+      let reps = main[i]["reps"]?.intValue ?? 0
+      let hold = main[i]["durationSec"]?.intValue.flatMap { $0 > 0 ? $0 : nil }
+      let was = performed(row)
+      if WorkoutMath.round2(was.weightKg) != kg {
+        let text = weightUnit.text(kg)
+        progress.weightText[row.key] = text
+        progress.remoteWeight[row.key] = RemoteWeight(text: text, kg: kg)
+        changed = true
+      }
+      if was.reps != reps || was.durationSec != hold {
+        progress.repsText[row.key] = hold.map { "\($0)s" } ?? String(reps)
+        changed = true
+      }
+      if let drops = dropsOf[i], progress.drops[row.key] != nil, progress.drops[row.key] != drops {
+        progress.drops[row.key] = drops
+        changed = true
+      }
+    }
+    guard changed else { return }
+    summary = nil
+    _ = await persist()
+  }
+
   /// Hoàn tác một lần gỡ trong cửa sổ 8 giây: set trở lại buổi, hàng được ghi
   /// lại (dựng lại nếu đã bị xoá).
   public func undo(_ removal: Removal, toKg: ((Double) -> Double)? = nil) async throws(RemoveRefusal) {
@@ -1454,7 +1507,7 @@ public final class WorkoutSessionController {
       progress: anchored, loggedSessionId: sessionId, loggedKeys: keys.sorted(), loggedAt: stamp,
       loggedPR: pr, loggedRevision: revision, loggedRpe: rpe,
       loggedRpeSource: record?.sessionRpeSource ?? loggedRpeSource,
-      provenElsewhere: olderProven.isEmpty ? nil : olderProven.sorted())
+      provenElsewhere: olderProven.isEmpty ? nil : olderProven.sorted(), planned: plannedToSave)
     finishing = true
     defer { finishing = false }
     let store = self.store, key = self.key
@@ -1511,6 +1564,9 @@ public final class WorkoutSessionController {
 
   private func row(_ key: String) -> PlannedSet? { rows.first { $0.key == key } }
 
+  /// Free workouts have no plan to keep.
+  private var plannedToSave: [PlannedSet]? { plan.rows.isEmpty ? nil : plan.rows }
+
   private var dayState: DayState {
     DayState(
       progress: progress, loggedSessionId: loggedSessionId,
@@ -1518,7 +1574,7 @@ public final class WorkoutSessionController {
       loggedPR: loggedSessionId == nil ? nil : loggedPR,
       loggedRevision: loggedSessionId == nil ? nil : loggedRevision, loggedRpe: loggedRpe,
       loggedRpeSource: loggedSessionId == nil ? nil : loggedRpeSource,
-      provenElsewhere: olderProven.isEmpty ? nil : olderProven.sorted())
+      provenElsewhere: olderProven.isEmpty ? nil : olderProven.sorted(), planned: plannedToSave)
   }
 
   private func persist() async -> Bool {

@@ -439,25 +439,25 @@
         }
       }
     },
-    "ev.fact.sleep %lld %lld %lld": {
+    "ev.fact.sleep %lld %lld %@": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Slept %1$lld h %2$lld min (goal %3$lld h)"
+            "value": "Slept %1$lld h %2$lld min (goal %3$@)"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ngủ %1$lld giờ %2$lld phút (mục tiêu %3$lld giờ)"
+            "value": "Ngủ %1$lld giờ %2$lld phút (mục tiêu %3$@)"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dormiste %1$lld h %2$lld min (meta %3$lld h)"
+            "value": "Dormiste %1$lld h %2$lld min (meta %3$@)"
           }
         }
       }
@@ -10832,7 +10832,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lista de entrenamientos"
+            "value": "Entrenamientos"
           }
         }
       }
@@ -12856,7 +12856,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Progreso del ejercicio"
+            "value": "Avance por ejercicio"
           }
         }
       }
@@ -14540,7 +14540,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Previous session (%1$@): %2$@ · %3$lld working sets"
+            "value": "Previous session (%1$@): %2$@ · working sets: %3$lld"
           }
         },
         "vi": {
@@ -14552,7 +14552,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sesión anterior (%1$@): %2$@ · %3$lld series de trabajo"
+            "value": "Sesión anterior (%1$@): %2$@ · series de trabajo: %3$lld"
           }
         }
       }
@@ -15101,7 +15101,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Compared with %lld earlier sessions from the last %lld days."
+            "value": "Earlier sessions compared: %1$lld, from the last %2$lld days."
           }
         },
         "vi": {
@@ -15113,7 +15113,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Comparado con %lld sesiones anteriores de los últimos %lld días."
+            "value": "Sesiones anteriores comparadas: %1$lld, de los últimos %2$lld días."
           }
         }
       }
@@ -16711,19 +16711,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Height or weight is out of range — fix it before saving."
+            "value": "A number is out of range. Fix it before saving."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chiều cao hoặc cân nặng ngoài khoảng cho phép — sửa lại trước khi lưu."
+            "value": "Có số ngoài khoảng cho phép. Sửa lại trước khi lưu."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La estatura o el peso están fuera de rango — corrígelos antes de guardar."
+            "value": "Hay un número fuera de rango. Corrígelo antes de guardar."
           }
         }
       }
@@ -18827,19 +18827,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "VO₂max (ml/kg/min) — estimate"
+            "value": "VO₂max (estimate)"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "VO₂max (ml/kg/min) — ước tính"
+            "value": "VO₂max (ước tính)"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "VO₂max (ml/kg/min) — estimado"
+            "value": "VO₂max (estimado)"
           }
         }
       }
@@ -24497,7 +24497,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Calibración de objetivos"
+            "value": "Ajuste de objetivos"
           }
         }
       }
@@ -35847,7 +35847,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld exercises hidden — they need %@, which you don't have. Tap the equipment chip to see everything."
+            "value": "Hidden exercises: %1$lld. They need %2$@, which you don't have. Tap the equipment chip to see everything."
           }
         },
         "vi": {
@@ -35859,7 +35859,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld ejercicios ocultos: necesitan %@, que no tienes. Toca el chip de equipo para ver todo."
+            "value": "Ejercicios ocultos: %1$lld. Necesitan %2$@, que no tienes. Toca el chip de equipo para ver todo."
           }
         }
       }
@@ -35870,7 +35870,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld exercises hidden until %3$@ — they need %2$@, which you don't have right now. Tap the equipment chip to see everything."
+            "value": "Hidden until %3$@: %1$lld (exercises that need %2$@). Tap the equipment chip to see everything."
           }
         },
         "vi": {
@@ -35882,7 +35882,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld ejercicios ocultos hasta el %3$@: necesitan %2$@, que ahora no tienes. Toca el chip de equipo para ver todo."
+            "value": "Ocultos hasta el %3$@: %1$lld (ejercicios que necesitan %2$@). Toca el chip de equipo para ver todo."
           }
         }
       }
@@ -35985,7 +35985,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Showing everything, including %lld exercises that need %@, which you don't have."
+            "value": "Showing everything. Exercises that need %2$@, which you don't have: %1$lld."
           }
         },
         "vi": {
@@ -35997,7 +35997,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mostrando todo, incluidos %lld ejercicios que necesitan %@, que no tienes."
+            "value": "Mostrando todo. Ejercicios que necesitan %2$@, que no tienes: %1$lld."
           }
         }
       }
@@ -45432,7 +45432,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carbohidratos"
+            "value": "Carbos"
           }
         }
       }
@@ -47812,19 +47812,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your recent “%1$@” sessions felt easier than %2$@ — you could try about %3$lld%% more"
+            "value": "Your recent “%1$@” sessions felt easier than RPE %2$@ — you could try about %3$lld%% more"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mấy buổi “%1$@” gần đây bạn thấy nhẹ hơn mức %2$@ — có thể thử tăng ~%3$lld%%"
+            "value": "Mấy buổi “%1$@” gần đây bạn thấy nhẹ hơn mức RPE %2$@ — có thể thử tăng ~%3$lld%%"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tus sesiones recientes de “%1$@” se sintieron más fáciles que %2$@: podrías probar con un %3$lld%% más"
+            "value": "Tus sesiones recientes de “%1$@” se sintieron más fáciles que RPE %2$@: podrías probar con un %3$lld%% más"
           }
         }
       }
@@ -47835,19 +47835,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your recent “%1$@” sessions felt harder than %2$@ — easing off about %3$lld%% is fine"
+            "value": "Your recent “%1$@” sessions felt harder than RPE %2$@ — easing off about %3$lld%% is fine"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mấy buổi “%1$@” gần đây bạn thấy nặng hơn mức %2$@ — có thể giảm ~%3$lld%%"
+            "value": "Mấy buổi “%1$@” gần đây bạn thấy nặng hơn mức RPE %2$@ — có thể giảm ~%3$lld%%"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tus sesiones recientes de “%1$@” se sintieron más duras que %2$@: bajar un %3$lld%% está bien"
+            "value": "Tus sesiones recientes de “%1$@” se sintieron más duras que RPE %2$@: bajar un %3$lld%% está bien"
           }
         }
       }
@@ -50572,19 +50572,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your first session is for learning. Pick a weight you could lift 12 times with energy left — tap ○ after each set."
+            "value": "Your first session is for learning. Pick a weight you could lift 12 times with energy left. Tap \"Log set\" after each set."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Buổi đầu là để làm quen. Chọn mức tạ nâng được 12 lần mà vẫn còn sức — xong một set thì chạm ○."
+            "value": "Buổi đầu là để làm quen. Chọn mức tạ nâng được 12 lần mà vẫn còn sức. Tập xong một set thì chạm \"Xong set\"."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La primera sesión es para aprender. Elige un peso que puedas levantar 12 veces con energía de sobra; toca ○ tras cada serie."
+            "value": "La primera sesión es para aprender. Elige un peso que puedas levantar 12 veces con energía de sobra. Toca \"Registrar serie\" tras cada serie."
           }
         }
       }
@@ -50595,19 +50595,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Koa is timing your rest — check the Dynamic Island. Next set when it's done."
+            "value": "Koa times your rest for you. Start the next set when it's done."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Koa đang đếm giờ nghỉ — xem trên Đảo động. Nghỉ xong làm set kế."
+            "value": "Koa đếm giờ nghỉ giúp bạn. Hết giờ thì làm set kế."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Koa cuenta tu descanso; míralo en la Dynamic Island. Siguiente serie al terminar."
+            "value": "Koa cronometra tu descanso. Cuando termine, haz la siguiente serie."
           }
         }
       }
@@ -50618,19 +50618,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No need to do it all: 2 sets per exercise is plenty today. Finish whenever you're ready."
+            "value": "No need to do it all: 2 sets per exercise is plenty today. Tap \"Finish now\" whenever you are ready."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Không cần làm hết: 2 set mỗi bài là đủ cho buổi đầu. Chốt buổi khi bạn thấy đủ."
+            "value": "Không cần làm hết: 2 set mỗi bài là đủ cho buổi đầu. Thấy đủ thì chạm \"Kết thúc buổi\"."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No hace falta todo: 2 series por ejercicio bastan hoy. Termina cuando quieras."
+            "value": "No hace falta hacerlo todo: 2 series por ejercicio bastan hoy. Toca \"Terminar ya\" cuando quieras."
           }
         }
       }
@@ -57794,19 +57794,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Swipe left on an item to delete it."
+            "value": "Swipe left on an item to edit or delete it."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vuốt sang trái trên một mục để xoá."
+            "value": "Vuốt sang trái trên một mục để sửa hoặc xoá."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Desliza a la izquierda sobre un elemento para borrarlo."
+            "value": "Desliza a la izquierda sobre un elemento para editarlo o borrarlo."
           }
         }
       }
@@ -58300,7 +58300,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld recent sessions"
+            "value": "Recent sessions: %lld"
           }
         },
         "vi": {
@@ -58312,7 +58312,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld sesiones recientes"
+            "value": "Sesiones recientes: %lld"
           }
         }
       }
@@ -60347,13 +60347,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld exercises"
+            "value": "Exercises: %lld"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld ejercicios"
+            "value": "Ejercicios: %lld"
           }
         },
         "vi": {
@@ -65580,7 +65580,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Carbohidratos"
+            "value": "Carbos"
           }
         }
       }
@@ -69662,13 +69662,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Total volume %1$@ %2$@ · %3$lld sets · %4$lld exercises"
+            "value": "Total volume %1$@ %2$@ · sets: %3$lld · exercises: %4$lld"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Volumen total %1$@ %2$@ · %3$lld series · %4$lld ejercicios"
+            "value": "Volumen total %1$@ %2$@ · series: %3$lld · ejercicios: %4$lld"
           }
         },
         "vi": {
@@ -72675,7 +72675,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "of %lld planned days"
+            "value": "planned days: %lld"
           }
         },
         "vi": {
@@ -72687,7 +72687,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "de %lld días planificados"
+            "value": "días planificados: %lld"
           }
         }
       }
@@ -80024,7 +80024,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mẫu buổi tập & lịch sử"
+            "value": "Mẫu buổi & lịch sử"
           }
         }
       }
@@ -85601,13 +85601,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Keep %lld sessions / week"
+            "value": "Keep %lld× a week"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mantener %lld sesiones / semana"
+            "value": "Mantener %lld× por semana"
           }
         },
         "vi": {
@@ -89270,7 +89270,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đêm qua của bạn"
+            "value": "Giấc ngủ của bạn"
           }
         }
       }
@@ -89316,7 +89316,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Trả lời 3 câu ở trên để biết đêm qua bạn ngủ thế nào và điều gì ảnh hưởng."
+            "value": "Trả lời 3 câu ở trên để biết bạn ngủ thế nào và điều gì ảnh hưởng."
           }
         }
       }
@@ -89385,7 +89385,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đêm qua ngủ khá ngon."
+            "value": "Ngủ khá ngon."
           }
         }
       }
@@ -89396,19 +89396,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A great night's sleep. You're ready for today."
+            "value": "A great night's sleep. Your body got proper rest."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una noche excelente. Listo para hoy."
+            "value": "Una noche excelente. Tu cuerpo descansó bien."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ngủ rất ngon, sẵn sàng cho hôm nay."
+            "value": "Ngủ rất ngon, cơ thể được nghỉ đầy đủ."
           }
         }
       }
@@ -89569,7 +89569,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đêm qua bạn ngủ chưa tới 6 tiếng. Người trưởng thành thường cần khoảng 7–9 tiếng."
+            "value": "Bạn ngủ chưa tới 6 tiếng. Người trưởng thành thường cần khoảng 7–9 tiếng."
           }
         }
       }
@@ -99990,6 +99990,627 @@
           "stringUnit": {
             "state": "translated",
             "value": "Día del entrenamiento"
+          }
+        }
+      }
+    },
+    "wb.moveUp": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move up"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đưa lên"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subir"
+          }
+        }
+      }
+    },
+    "wb.moveDown": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move down"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đưa xuống"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bajar"
+          }
+        }
+      }
+    },
+    "sleepLog.night": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other night"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đêm khác"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otra noche"
+          }
+        }
+      }
+    },
+    "sleepLog.relogPast.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This night is already logged"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đêm này đã ghi rồi"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta noche ya está registrada"
+          }
+        }
+      }
+    },
+    "sleepLog.relogPast.message %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You logged %@ for this night. Logging again replaces it."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bạn đã ghi %@ cho đêm này. Ghi lại sẽ thay bản cũ."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Registraste %@ para esta noche. Registrar de nuevo lo reemplaza."
+          }
+        }
+      }
+    },
+    "sleep.backfill": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log it"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ghi bù"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Registrar"
+          }
+        }
+      }
+    },
+    "sleepLog.wokeOn %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Woke %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dậy %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desperté: %@"
+          }
+        }
+      }
+    },
+    "sleepLog.survey.past": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How was that night?"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đêm đó thế nào?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Qué tal esa noche?"
+          }
+        }
+      }
+    },
+    "wt.log.editHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit this weigh-in"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sửa lần cân này"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Editar este pesaje"
+          }
+        }
+      }
+    },
+    "supplements.edit": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sửa"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Editar"
+          }
+        }
+      }
+    },
+    "supplements.edit.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit Supplement"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sửa thực phẩm bổ sung"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Editar suplemento"
+          }
+        }
+      }
+    },
+    "supplements.a11y.edit %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sửa %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Editar %@"
+          }
+        }
+      }
+    },
+    "wb.edit.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit workout"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sửa buổi tập"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Editar entrenamiento"
+          }
+        }
+      }
+    },
+    "wb.edit.save": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save changes"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lưu thay đổi"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardar cambios"
+          }
+        }
+      }
+    },
+    "wb.edit.saved": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changes saved"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã lưu thay đổi"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambios guardados"
+          }
+        }
+      }
+    },
+    "wb.edit.inProgress": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You are in the middle of this workout. Today stays as it is; changes apply next time."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bạn đang tập dở buổi này. Buổi hôm nay giữ nguyên, thay đổi dùng từ lần sau."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estás a mitad de este entrenamiento. Hoy sigue igual; los cambios se aplican la próxima vez."
+          }
+        }
+      }
+    },
+    "wb.list.editThis": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit this workout"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sửa buổi này"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Editar este entrenamiento"
+          }
+        }
+      }
+    },
+    "wb.edit.short": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sửa"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Editar"
+          }
+        }
+      }
+    },
+    "wb.edit.a11y %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit workout %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sửa buổi %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Editar el entrenamiento %@"
+          }
+        }
+      }
+    },
+    "sd.correct": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sửa"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Editar"
+          }
+        }
+      }
+    },
+    "sd.correct.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edit logged sets"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sửa số đã ghi"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Editar series"
+          }
+        }
+      }
+    },
+    "sd.correct.hint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fix a weight or reps you typed wrong. Records and charts follow the new numbers."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sửa tạ hoặc số rep gõ nhầm. Kỷ lục và biểu đồ tính lại theo số mới."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Corrige un peso o unas repeticiones mal escritas. Los récords y gráficos usarán los números nuevos."
+          }
+        }
+      }
+    },
+    "sd.correct.needReps": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every set needs reps, or seconds like 45s."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mỗi set cần có số rep, hoặc số giây như 45s."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cada serie necesita repeticiones, o segundos como 45s."
+          }
+        }
+      }
+    },
+    "sd.top.reps %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "top × %lld"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nhiều nhất %lld rep"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "máx. × %lld"
+          }
+        }
+      }
+    },
+    "mr.week.of.one": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "/ 1 session"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "/ 1 buổi"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "/ 1 sesión"
+          }
+        }
+      }
+    },
+    "tab.workouts.short": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Workouts"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tập luyện"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entreno"
+          }
+        }
+      }
+    },
+    "unit.bpm": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "bpm"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "bpm"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "lpm"
           }
         }
       }

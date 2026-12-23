@@ -962,12 +962,19 @@ public final class MealLogger {
     }
   }
 
+  /// Changes the per-serving numbers of one item; `false` when a field is out of range.
+  /// `base` is the item as it was when editing started: edits applied while typing keep its
+  /// "source never reported" flags even if a field is typed into and then cleared again.
+  ///
   /// Sửa số một khẩu phần của một món; `false` khi có ô ngoài dải.
   @discardableResult
-  public func edit(_ id: String, kcal: String, protein: String, carbs: String, fat: String) -> Bool {
+  public func edit(
+    _ id: String, kcal: String, protein: String, carbs: String, fat: String, from base: MealLog.Item? = nil
+  ) -> Bool {
     guard !saved, let i = items.firstIndex(where: { $0.id == id }),
-      let it = MealLog.edited(items[i], kcal: kcal, protein: protein, carbs: carbs, fat: fat)
+      var it = MealLog.edited(base ?? items[i], kcal: kcal, protein: protein, carbs: carbs, fat: fat)
     else { return false }
+    it.servings = items[i].servings
     items[i] = it
     return true
   }

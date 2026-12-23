@@ -502,7 +502,17 @@ final class HealthSyncCoordinator {
     guard let store, pedometer.isAvailable, pedometer.authorized, let steps = await pedometer.todaySteps() else {
       return
     }
-    try? await HealthSync.phoneSteps(steps, userId: userId, store: store, now: SystemWallClock().nowMillis(), in: .current)
+    let now = SystemWallClock().nowMillis()
+    try? await HealthSync.phoneSteps(steps, userId: userId, store: store, now: now, in: .current)
+    // Mỗi ngày một lần: bù phần bước đi sau lần mở app cuối của các ngày trước. Hỏng (mất mạng) thì lần mở sau thử lại.
+    let today = LocalDate(now, in: .current).description
+    let key = "steps:phoneCatchUp:\(userId.lowercased())"
+    if UserDefaults.standard.string(forKey: key) != today {
+      let past = await pedometer.pastDays()
+      if (try? await HealthSync.phoneStepsCatchUp(past, userId: userId, store: store, now: now, in: .current)) != nil {
+        UserDefaults.standard.set(today, forKey: key)
+      }
+    }
     NotificationCenter.default.post(name: .healthSynced, object: nil)
   }
 

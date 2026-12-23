@@ -56,6 +56,14 @@ public enum Supplements {
     ])
   }
 
+  /// The columns an edit writes; `nil` when the name is blank. Owner, category and notes stay as they are.
+  ///
+  /// Cột của một lần sửa (22/12); tên rỗng thì `nil`.
+  public static func patch(name: String, dose: String, timing: String) -> JSONValue? {
+    guard case .object(let row)? = newRow(userId: "", name: name, dose: dose, timing: timing) else { return nil }
+    return .object(row.filter { ["name", "dose_text", "timing"].contains($0.key) })
+  }
+
   /// Dòng phụ của một mục: `[dose_text, timingLabel(timing)].filter(Boolean).join(' · ')`.
   public static func detail(dose: String?, timingLabel: String?) -> String {
     [dose, timingLabel].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
@@ -95,6 +103,8 @@ public protocol SupplementSource: Sendable {
   /// có dòng `taken = true`.
   func takenIds(userId: String, start: String, end: String) async throws -> Set<String>
   func insert(_ row: JSONValue) async throws
+  /// Updates one item of its owner and returns the number of rows written (0 = deleted elsewhere).
+  func update(id: String, userId: String, _ patch: JSONValue) async throws -> Int
   /// `delete().eq(id).eq(user_id)` + `confirmWrite`: số hàng đã xoá.
   func delete(id: String, userId: String) async throws -> Int
   /// "Đã uống" (#161): số dòng `taken = true` của mục trong `[start, end)`.
@@ -149,6 +159,8 @@ public final class SupplementBook {
     case emptyName
     /// Mất mạng: không gửi, không giữ lại (`errOnlineOnly`).
     case onlineOnly
+    /// Sửa mà không hàng nào được ghi: mục đã xoá ở máy khác.
+    case gone
     case failed
   }
 
@@ -267,6 +279,26 @@ public final class SupplementBook {
     guard !closed else { return .added }
     await refresh()
     return .added
+  }
+
+  /// Edits an item in place, so its intake history survives a corrected name or dose. Online only, like `add`.
+  ///
+  /// Sửa tại chỗ (22/12): trước đây gõ sai thì chỉ có cách xoá, mất luôn lịch sử đã uống.
+  public func edit(id: String, name: String, dose: String, timing: String, online: Bool) async -> AddOutcome {
+    guard !closed, !adding else { return .failed }
+    guard let patch = Supplements.patch(name: name, dose: dose, timing: timing) else { return .emptyName }
+    guard online else { return .onlineOnly }
+    adding = true
+    defer { if !closed { adding = false } }
+    let written: Int
+    do {
+      written = try await source.update(id: id.lowercased(), userId: userId, patch)
+    } catch {
+      return NetworkFailure.isOffline(error) ? .onlineOnly : .failed
+    }
+    guard !closed else { return .added }
+    await refresh()
+    return written > 0 ? .added : .gone
   }
 
   /// `useDeleteSupplement` — chỉ online; intake của mục đi theo (`ON DELETE CASCADE`).

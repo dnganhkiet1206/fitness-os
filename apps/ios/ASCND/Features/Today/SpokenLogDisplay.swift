@@ -3,9 +3,6 @@ import Foundation
 
 /// Chữ hiện của bữa / nước / ngủ / tập — dùng chung ở Hôm nay (tách khỏi "Kể cho Koa" khi màn ấy gỡ, M7 04/12/2026).
 enum SpokenLogDisplay {
-  /// "22:30" from a sleep clock. Giờ ngủ / dậy dạng "22:30".
-  static func hhmm(_ c: SleepLog.Clock) -> String { String(format: "%d:%02d", c.hour, c.minute) }
-
   static func slot(_ s: String, lang: AppPreferences.Lang) -> String {
     switch (s, lang) {
     case ("breakfast", .vi): "Bữa sáng"

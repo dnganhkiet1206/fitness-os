@@ -292,7 +292,8 @@ struct TrainingCardView: View {
   /// Buổi gần nhất — sự kiện bên dưới lời diễn giải, và lối sang các buổi khác.
   private func latest(_ l: TrainingCard.Latest) -> some View {
     let sets = l.sets == 1 ? String(localized: "tc.sets.one") : String(localized: "tc.sets \(l.sets)")
-    var meta = "\(sets) · \(kg(l.volume))"
+    // Buổi tay không: không có tạ thì không ghi "0 kg".
+    var meta = l.volume > 0 ? "\(sets) · \(kg(l.volume))" : sets
     if let rpe = l.rpe {
       meta += " · " + String(localized: "tc.effort \(Self.plain(rpe))")
       let sourceLabel = switch l.rpeSource {
@@ -309,7 +310,7 @@ struct TrainingCardView: View {
       HStack(spacing: DS.Spacing.sm) {
         VStack(alignment: .leading, spacing: 2) {
           HStack {
-            Text(verbatim: l.name ?? String(localized: "tc.latest.workout"))
+            Text(verbatim: l.name.map(WorkoutHistoryView.fullName) ?? String(localized: "tc.latest.workout"))
               .font(DS.TextStyle.body.weight(.semibold))
               .foregroundStyle(DS.Color.foreground.swiftUI)
               .lineLimit(1)

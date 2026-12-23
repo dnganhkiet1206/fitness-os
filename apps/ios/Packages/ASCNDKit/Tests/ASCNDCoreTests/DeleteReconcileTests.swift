@@ -112,7 +112,7 @@ private final class Harness {
     return WorkoutFlow(
       today: today, records: RecordBook(userId: "u1", history: reads, cache: disk, pending: store),
       performance: PerformanceBook(userId: "u1", source: reads, cache: disk, clock: clock, timeZone: saigon, pending: store),
-      history: HistoryBook(userId: "u1", source: reads, cache: disk, store: store, clock: clock, pending: store),
+      history: HistoryBook(userId: "u1", source: reads, cache: disk, store: store, clock: clock, pending: store, outbox: store),
       insights: InsightBook(userId: "u1", source: reads, cache: disk, clock: clock, timeZone: saigon, pending: store),
       store: store, clock: clock, timeZone: saigon)
   }
@@ -155,6 +155,67 @@ struct DeleteReconcileTests {
     #expect(h.flow.records.bests?["bench"]?.topWeight == 60, "bảng kỷ lục dựng lại không có buổi đã xoá")
     #expect(h.flow.today.plan?.status != .done)
     #expect(await h.store.outbox.count == 1, "một hàng xoá, chưa gửi")
+  }
+
+  /// 22/12: sửa số của buổi ghi nhầm (100 → 10) thay vì xoá cả buổi. Mọi model theo ngay, kỷ lục GIẢM về đúng mức,
+  /// server nhận đúng số mới, và mở lại app không sống lại số cũ.
+  @Test func correctionReconcilesEveryReadModel() async throws {
+    let h = Harness(rest: false)
+    try await h.seed()
+    await h.flow.start()
+    await h.flow.settled()
+    #expect(h.flow.records.bests?["bench"]?.topWeight == 100)
+    #expect(try await h.history.correct("s-bad", [1: .init(weightKg: 10)]))
+    await h.flow.settled()
+    #expect(h.history.entries.map(\.id) == ["s-bad", "s-good"], "buổi vẫn còn, đúng chỗ")
+    #expect(h.history.entries.first?.volumeKg == 50)
+    #expect(h.flow.records.bests?["bench"]?.topWeight == 60, "100 kg không còn chặn kỷ lục")
+    #expect(h.flow.insights!.history(for: "Bench").count == 2)
+    #expect(h.flow.today.plan?.status == .done, "hôm nay vẫn đã tập")
+    h.reopen()
+    await h.flow.start()
+    await h.flow.settled()
+    #expect(h.history.entries.first?.volumeKg == 50, "chưa gửi mà mở lại: vẫn số mới")
+    _ = await h.sync()
+    let sent = await h.server.table["s-bad"]?["sets"]
+    guard case .array(let sets)? = sent else { Issue.record("server không có set"); return }
+    #expect(sets.first?["weight"] == .number(10))
+    #expect(sets.first?["reps"] == .number(5), "số không sửa thì giữ")
+  }
+
+  /// Không đổi gì thì không ghi; buổi không có thì từ chối; trường app không sửa được giữ nguyên.
+  @Test func correctionTouchesOnlyWhatChanged() async throws {
+    let h = Harness()
+    try await h.seed()
+    await h.flow.start()
+    #expect(try await h.history.correct("s-bad", [1: .init(weightKg: 100, entry: .parse("5"))]) == false)
+    #expect(try await h.history.correct("s-bad", [9: .init(weightKg: 1)]) == false)
+    await #expect(throws: HistoryBook.CorrectRefusal.notFound) { try await h.history.correct("khong-co", [1: .init(weightKg: 1)]) }
+    #expect(await h.store.outbox.isEmpty)
+    let sets = JSONValue.array([.object([
+      "exerciseName": .string("Plank"), "weight": .number(0), "reps": .number(0), "durationSec": .number(45),
+      "restSeconds": .number(75), "note": .string("chậm"),
+    ])])
+    let out = try #require(SessionCorrection.apply([1: .init(entry: .parse("60s"))], to: sets))
+    #expect(out[0]["durationSec"] == .number(60) && out[0]["restSeconds"] == .number(75) && out[0]["note"] == .string("chậm"))
+    #expect(SessionCorrection.apply([1: .init(weightKg: -5, entry: .parse("abc"))], to: sets) == nil, "số hỏng thì bỏ qua")
+  }
+
+  /// Cúp của buổi chỉ mất khi chính con số làm nên nó bị sửa.
+  @Test func falseRecordLosesItsTrophy() async throws {
+    let h = Harness()
+    try await h.server.send(session("s-good", "2026-09-28T03:00:00.000Z", kg: 60))
+    guard case .object(var o) = session("s-bad", "2026-10-05T00:00:00.000Z", kg: 100).payload else { return }
+    o["pr_detected"] = .bool(true)
+    try await h.server.send(OutboxEntry(
+      id: "s-bad", userId: "u1", kind: WorkoutSessionRecord.outboxKind, payload: .object(o), createdAt: EpochMillis(0)))
+    await h.flow.start()
+    try await h.history.correct("s-bad", [1: .init(weightKg: 70)])
+    #expect(h.history.entries.first?.prDetected == true, "70 vẫn hơn 60")
+    try await h.history.correct("s-bad", [1: .init(weightKg: 10)])
+    #expect(h.history.entries.first?.prDetected == false)
+    _ = await h.sync()
+    #expect(await h.server.table["s-bad"]?["pr_detected"] == .bool(false))
   }
 
   /// Kill trước khi kịp gửi, mở lại (server vẫn còn buổi): không model nào

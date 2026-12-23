@@ -132,6 +132,12 @@ struct RemoteWriterClassifyTests {
     #expect(SupabaseRemoteWriter.isRow(e("t1@del-x", PlanEdit.templateDeleteKind, .object(["id": .string("t1")]))))
     #expect(!SupabaseRemoteWriter.isRow(e("t1", PlanEdit.templateDeleteKind, .object(["id": .string("t1")]))))
     #expect(SupabaseRemoteWriter.deletes(PlanEdit.templateDeleteKind))
+    let edit = JSONValue.object(["id": .string("t1"), "user_id": .string("u1"), "name": .string("A")])
+    #expect(SupabaseRemoteWriter.tables[PlanEdit.templateUpdateKind] == "workout_templates")
+    #expect(SupabaseRemoteWriter.isRow(e("t1@edit-x", PlanEdit.templateUpdateKind, edit)))
+    #expect(!SupabaseRemoteWriter.isRow(e("t1", PlanEdit.templateUpdateKind, edit)))
+    #expect(!SupabaseRemoteWriter.deletes(PlanEdit.templateUpdateKind))
+    #expect(SupabaseRemoteWriter.templateChanges(edit) == .object(["name": .string("A")]))
     let day = { (d: Double, user: String) in
       e("day0@x", PlanEdit.routineDayKind, .object(["day_of_week": .number(d), "user_id": .string(user)]))
     }

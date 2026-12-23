@@ -125,6 +125,7 @@ struct ProgressPhotosBookTests {
     var removeFailures = 0
     var removeCalls = 0
     var pageCalls: [Int] = []
+    var signCalls = 0
 
     func rows(userId: String, from: Int) async throws -> [JSONValue] {
       pageCalls.append(from)
@@ -133,6 +134,7 @@ struct ProgressPhotosBookTests {
       return Array(mine.dropFirst(from).prefix(ProgressPhotos.page))
     }
     func sign(paths: [String], expiresIn: Int) async throws -> [String: URL] {
+      signCalls += 1
       if failSign { throw ProgressPhotosFailure.server }
       return Dictionary(uniqueKeysWithValues: paths.map { ($0, URL(string: "https://s/\($0)")!) })
     }
@@ -199,6 +201,42 @@ struct ProgressPhotosBookTests {
     r.failRead = true
     await b.load()
     #expect(b.photos.count == 1)  // đọc lại hỏng: giữ ảnh
+  }
+
+  final class MovingClock: WallClock, @unchecked Sendable {
+    var at = Date(timeIntervalSince1970: 1_791_600_000)
+    func now() -> Date { at }
+  }
+
+  /// Đường dẫn ký sống một giờ, sổ sống theo app: quá hạn thì ký lại, nhiều ảnh hỏi cùng lúc chỉ ký một lượt.
+  @Test func linksAreSignedAgainBeforeTheyExpire() async {
+    let r = Remote()
+    r.table = (0..<3).map { r.row(id: "p\($0)", user: "u", date: "2026-01-01", path: "u/\($0).jpg") }
+    let clock = MovingClock()
+    let b = ProgressPhotosBook(userId: "u", remote: r, clock: clock, timeZone: TimeZone(identifier: "UTC")!)
+    await b.load()
+    #expect(await b.freshURL(b.photos[0]) != nil)
+    #expect(r.signCalls == 1, "còn hạn thì dùng luôn")
+    clock.at += 3600
+    async let one = b.freshURL(b.photos[0])
+    async let two = b.freshURL(b.photos[1])
+    async let three = b.freshURL(b.photos[2])
+    _ = await (one, two, three)
+    #expect(r.signCalls == 2)
+    _ = await b.freshURL(b.photos[0], force: true)
+    #expect(r.signCalls == 3, "máy chủ từ chối thì ký lại ngay")
+  }
+
+  /// Ký hỏng lúc đọc (mạng chập): lần hỏi sau ký lại, không để ô xám.
+  @Test func aFailedSigningIsRetriedWhenThePhotoIsShown() async {
+    let r = Remote()
+    r.table = [r.row(id: "a", user: "u", date: "2026-01-02", path: "u/a.jpg")]
+    r.failSign = true
+    let b = Self.book(r)
+    await b.load()
+    #expect(await b.freshURL(b.photos[0]) == nil)
+    r.failSign = false
+    #expect(await b.freshURL(b.photos[0]) != nil)
   }
 
   @Test func uploadWritesTodayUnderTheUserFolder() async {

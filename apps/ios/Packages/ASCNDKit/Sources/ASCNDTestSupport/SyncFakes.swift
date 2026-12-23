@@ -100,6 +100,10 @@ public actor FakeServer: RemoteWriter {
     case PlanEdit.templateKind:
       if let id = entry.payload["id"]?.stringValue, templates[id] == nil { templates[id] = entry.payload }
       return
+    case PlanEdit.templateUpdateKind:
+      // `update … eq(id)`: hàng đã mất thì không dựng lại.
+      if let id = entry.payload["id"]?.stringValue, templates[id] != nil { templates[id] = entry.payload }
+      return
     case PlanEdit.templateDeleteKind:
       guard let id = entry.payload["id"]?.stringValue, templates.removeValue(forKey: id) != nil else { return }
       deletedTemplates.insert(id)

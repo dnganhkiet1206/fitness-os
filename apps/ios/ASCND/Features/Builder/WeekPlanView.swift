@@ -273,6 +273,9 @@ struct WeekPlanView: View {
           Button(String(localized: "wp.thisWeek")) { offset = 0 }
             .font(DS.TextStyle.caption.weight(.semibold))
             .foregroundStyle(Self.accent)
+            // Vùng chạm 44 pt mà hàng tiêu đề không cao thêm (như "Hôm nay" ở Nhật ký bữa ăn).
+            .buttonStyle(TapTargetStyle())
+            .padding(.vertical, -11)
         }
       }
       Spacer()

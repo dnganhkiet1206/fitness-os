@@ -102,7 +102,8 @@ struct ASCNDApp: App {
       }
         // `Text("key")` của SwiftUI tra theo `\.locale`; ngày giờ / số cũng
         // định dạng theo ngôn ngữ đã chọn.
-        .environment(\.locale, Locale(identifier: services.preferences.lang.rawValue))
+        // `Locale.app`: thêm giờ 24 khi máy đặt 24 giờ (22/12), không thì mọi bánh xe giờ tiếng Anh đều là AM/PM.
+        .environment(\.locale, Locale.app)
         // Theme đã chọn cho CẢ CỬA SỔ (16/10, lỗi chủ dự án báo: đổi sáng ↔ tối thì
         // Cài đặt / Hồ sơ — đang mở dạng sheet — không đổi theo). `preferredColorScheme`
         // ở gốc không đẩy xuống sheet đang mở, nhất là khi về "Theo máy" (`nil`);

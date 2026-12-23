@@ -117,5 +117,14 @@
       AppLanguage.shared.set("en")
       #expect(changed.value)
     }
+
+    /// Máy đặt 24 giờ: tiếng Anh theo 24 giờ; máy vùng Mỹ không kéo tiếng Việt về AM/PM.
+    @Test func theClockFollowsAPhoneSetTo24Hours() {
+      #expect(AppLanguage.displayLocale(code: "en", deviceClock: .zeroToTwentyThree).hourCycle == .zeroToTwentyThree)
+      #expect(AppLanguage.displayLocale(code: "en", deviceClock: .oneToTwelve).hourCycle == .oneToTwelve)
+      #expect(AppLanguage.displayLocale(code: "vi", deviceClock: .oneToTwelve).hourCycle == .zeroToTwentyThree)
+      let en = AppLanguage.displayLocale(code: "en", deviceClock: .zeroToTwentyThree)
+      #expect(en.language.languageCode?.identifier == "en" && 1234.5.formatted(.number.locale(en)) == "1,234.5")
+    }
   }
 #endif

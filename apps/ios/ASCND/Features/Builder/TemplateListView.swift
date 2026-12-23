@@ -18,6 +18,7 @@ struct TemplateListView: View {
   @State private var search = ""
   @State private var pendingDelete: WorkoutTemplate?
   @State private var showsBuilder = false
+  @State private var editing: WorkoutTemplate?
   @State private var deleteFailed = false
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -39,6 +40,9 @@ struct TemplateListView: View {
       .refreshable { await flow.refresh() }
       .sheet(isPresented: $showsBuilder) {
         TemplateFormView(flow: flow)
+      }
+      .sheet(item: $editing) { t in
+        TemplateFormView(flow: flow, editing: t)
       }
       .alert(
         String(localized: "wb.delete.title"),
@@ -106,6 +110,18 @@ struct TemplateListView: View {
           .padding(.vertical, 7)
           .accessibilityElement(children: .combine)
         }
+        Button {
+          editing = t
+        } label: {
+          Label(String(localized: "wb.list.editThis"), systemImage: "pencil")
+            .font(DS.TextStyle.footnote.weight(.semibold))
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .background(DS.Color.foreground.swiftUI.opacity(0.07), in: RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous))
+            .foregroundStyle(DS.Color.foreground.swiftUI)
+        }
+        .buttonStyle(.plain)
+        .disabled(flow.plan == nil)
+        .padding(.top, DS.Spacing.sm)
         Button(role: .destructive) {
           pendingDelete = t
         } label: {
@@ -149,6 +165,9 @@ struct TemplateListView: View {
       .frame(maxWidth: .infinity, alignment: .leading)
     }
     .disclosureGroupStyle(TemplateRowDisclosure(reduceMotion: reduceMotion))
+    .accessibilityAction(named: Text(String(localized: "wb.edit.a11y \(t.name)"))) {
+      if flow.plan != nil { editing = t }
+    }
     .accessibilityAction(named: Text(String(localized: "wb.delete.a11y \(t.name)"))) {
       if flow.plan != nil { pendingDelete = t }
     }
@@ -158,10 +177,17 @@ struct TemplateListView: View {
           Label(String(localized: "wb.delete.short"), systemImage: "trash")
         }
         .tint(DS.Color.destructive.swiftUI)  // iOS 26: không đặt thì nút vuốt theo màu nhấn chung (xám)
+        Button { editing = t } label: {
+          Label(String(localized: "wb.edit.short"), systemImage: "pencil")
+        }
+        .tint(DS.Color.metricSteel.swiftUI)
       }
     }
     .contextMenu {
       if flow.plan != nil {
+        Button { editing = t } label: {
+          Label(String(localized: "wb.edit.short"), systemImage: "pencil")
+        }
         Button(role: .destructive) { pendingDelete = t } label: {
           Label(String(localized: "wb.delete.short"), systemImage: "trash")
         }

@@ -73,7 +73,7 @@ struct PlanEvidenceSheet: View {
   static func fact(_ f: PlanEvidence.Fact) -> String {
     switch f {
     case .sleep(let m, let t):
-      String(localized: "ev.fact.sleep \(m / 60) \(m % 60) \(Int((Double(t) / 60).rounded()))")
+      String(localized: "ev.fact.sleep \(m / 60) \(m % 60) \(SleepInsights.goal(Double(t) / 60))")
     case .hrvBelow(let p): String(localized: "ev.fact.hrv \(p)")
     case .restingHRAbove(let b): String(localized: "ev.fact.rhr \(b)")
     case .ill: String(localized: "ev.fact.ill")

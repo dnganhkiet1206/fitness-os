@@ -25,8 +25,7 @@ public struct SharedWorkoutLine: Sendable, Hashable {
 ///
 /// "Thử workout" (#430) — `workoutFromPost` + `tryIt` (`workout-post-card.tsx`)
 /// @ fac9ac2: hành động sao chép template DUY NHẤT của RN. RN không có "nhân
-/// bản template" hay "sửa template": builder chỉ tạo mới
-/// (`workout-builder.tsx`, `useAddWorkoutTemplate`), nên native không bịa ra.
+/// bản template" hay "sửa template". Native có sửa từ 22/12 (`PlanEditor.update`).
 ///
 /// RN behavior (giữ nguyên):
 /// - chép CẤU TRÚC, không chép mức tạ của người đăng: tạ về 0 (app tự gợi ý

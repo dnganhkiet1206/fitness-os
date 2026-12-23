@@ -123,7 +123,7 @@ struct BiometricsView: View {
           HStack(alignment: .firstTextBaseline, spacing: 4) {
             // Số màu chữ thường: tình trạng do chấm bên trái nói (trước 29/10 nhịp tim 58 tô đỏ
             // cạnh chấm xanh "bình thường" — trông như báo động). "—" xám, không mang màu chỉ số.
-            Text(verbatim: latest.map(Biometrics.display) ?? "—")
+            Text(verbatim: latest.map { Self.number(Biometrics.display($0)) } ?? "—")
               .font(DS.TextStyle.title.monospacedDigit())
               .foregroundStyle(latest == nil ? DS.Color.mutedForeground.swiftUI : DS.Color.foreground.swiftUI)
             Text(verbatim: Self.unit(m))
@@ -213,7 +213,7 @@ struct BiometricsView: View {
   /// Đơn vị — ký hiệu quốc tế giữ nguyên; nhịp thở không có ký hiệu nên dịch.
   static func unit(_ m: Biometrics.Metric) -> String {
     switch m {
-    case .hr: "bpm"
+    case .hr: String(localized: "unit.bpm")
     case .hrvSdnn, .hrv: "ms"
     case .spo2: "%"
     case .vo2max: "mL/kg/min"
@@ -251,7 +251,7 @@ struct BiometricsView: View {
   /// VoiceOver: giá trị + đơn vị, rồi trạng thái mà chấm màu chỉ nói bằng màu.
   static func a11yValue(_ latest: Double?, unit: String, status: Biometrics.Status?) -> String {
     guard let latest else { return "—" }
-    let value = "\(Biometrics.display(latest)) \(unit)"
+    let value = "\(number(Biometrics.display(latest))) \(unit)"
     return status.map { "\(value), \(statusText($0))" } ?? value
   }
 
@@ -261,14 +261,19 @@ struct BiometricsView: View {
     return bits.isEmpty ? String(localized: "bio.noValues") : bits.joined(separator: " · ")
   }
 
+  /// Dấu thập phân theo ngôn ngữ của app: "14,5", không phải "14.5".
+  static func number(_ text: String) -> String {
+    NumberInput.display(text, decimalSeparator: Locale.app.decimalSeparator ?? ".")
+  }
+
   static func partText(_ p: Biometrics.Part) -> String {
     switch p {
-    case .rhr(let v): String(localized: "bio.part.rhr \(v)")
-    case .sdnn(let v): "SDNN \(v)ms"
-    case .rmssd(let v): "RMSSD \(v)ms"
-    case .spo2(let v): "SpO₂ \(v)%"
-    case .resp(let v): String(localized: "bio.part.resp \(v)")
-    case .vo2max(let v): "VO₂max \(v)"
+    case .rhr(let v): String(localized: "bio.part.rhr \(number(v))")
+    case .sdnn(let v): "SDNN \(number(v))ms"
+    case .rmssd(let v): "RMSSD \(number(v))ms"
+    case .spo2(let v): "SpO₂ \(number(v))%"
+    case .resp(let v): String(localized: "bio.part.resp \(number(v))")
+    case .vo2max(let v): "VO₂max \(number(v))"
     }
   }
 

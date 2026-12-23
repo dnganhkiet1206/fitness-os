@@ -119,7 +119,8 @@ public enum SetTechniques {
     _ row: PlannedSet, _ progress: DayProgress, toKg: (Double) -> Double
   ) -> [PerformedSet] {
     (progress.drops[row.key] ?? []).compactMap { d in
-      let v = Double(d.weightText.trimmingCharacters(in: .whitespaces))
+      // Bàn phím số tiếng Việt gõ "12,5": đọc thẳng `Double` ra nil và lần hạ bị lưu 0 kg (22/12).
+      let v = Double(NumberInput.decimal(d.weightText))
       let kg = v.map { $0.isFinite && $0 > 0 ? toKg($0) : 0 } ?? 0
       let entry = RepEntry.parse(d.repsText)
       guard entry.isEntered, entry.reps > 0 || (entry.durationSec ?? 0) > 0 else { return nil }
