@@ -115,18 +115,19 @@ struct SwapExerciseSheet: View {
         .frame(width: 44, height: 50)
         .accessibilityHidden(true)
       VStack(alignment: .leading, spacing: 4) {
-        Text(String(localized: "ws.swap.notice"))
-          .font(DS.TextStyle.footnote)
-          .foregroundStyle(DS.Color.foreground.swiftUI)
-          .fixedSize(horizontal: false, vertical: true)
+        // Việc cần làm lên trước, lưu ý xuống sau (23/12).
         Text(
           doneCount > 0
             ? String(localized: "ws.swap.doneStay \(doneCount) \(remaining.count)")
             : String(localized: "ws.swap.remaining \(remaining.count)")
         )
         .font(DS.TextStyle.footnote.weight(.semibold))
-        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        .foregroundStyle(DS.Color.foreground.swiftUI)
         .fixedSize(horizontal: false, vertical: true)
+        Text(String(localized: "ws.swap.notice"))
+          .font(DS.TextStyle.footnote)
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+          .fixedSize(horizontal: false, vertical: true)
       }
     }
     .padding(.vertical, DS.Spacing.xs)

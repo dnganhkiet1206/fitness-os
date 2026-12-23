@@ -1414,7 +1414,7 @@ public struct WorkoutView: View {
     }
   }
 
-  /// Chạm tên bài để biết về bài ấy: tên + glyph ⓘ là MỘT control. Bài thêm
+  /// Chạm tên bài để biết về bài ấy: tên + glyph ⓘ là MỘT control. Bài gõ
   /// tay không có lối này — tên chưa có trong thư viện thì không có hướng dẫn.
   /// Id lấy từ hàng đầu của khối; thiếu (template cũ) thì lõi lùi về tên.
   /// Đầu một bài: ẢNH của bài + tên + "Tay trước · Tạ đơn" (14/10, chủ dự
@@ -1424,9 +1424,11 @@ public struct WorkoutView: View {
   @ViewBuilder private func exerciseTitle(_ group: (key: String, name: String, rows: [PlannedSet])) -> some View {
     let first = group.rows.first
     let lang = MuscleGroup.Language(locale: locale)
-    if let id = first?.adHoc {
+    // Bài thêm hay bài thay chọn từ thư viện (có id) thì đầu thẻ như bài trong lịch: nhóm cơ, hướng dẫn, 3D. Trước 23/12
+    // nó rơi vào ô gõ tên, đúng lúc người dùng đổi sang một bài lạ thì mất luôn lối xem cách tập.
+    if let id = first?.adHoc, first?.exerciseId == nil || flow?.guides == nil {
       adHocHeader(id, name: group.name)
-    } else if let guides = flow?.guides, let first, first.adHoc == nil {
+    } else if let guides = flow?.guides, let first {
       let thumb = guides.thumbnail(exerciseId: first.exerciseId, name: group.name, lang: lang)
       // Nút 3D nhỏ cạnh tên bài thay cho hàng "Xem kỹ thuật 3D" (Kiệt 17/12: gộp cho gọn).
       HStack(alignment: .center, spacing: DS.Spacing.sm) {

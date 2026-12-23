@@ -164,22 +164,17 @@ struct EquipmentProfileSheet: View {
           Text(String(localized: "eqp.subtitle"))
             .font(DS.TextStyle.footnote)
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+            .listRowSeparator(.hidden, edges: .bottom)
           if profile.isSetUp || profile.isTemporaryActive(now: book.now) {
             Toggle(String(localized: "eqp.filter"), isOn: Binding(
               get: { profile.filterOn }, set: { book.setFilterOn($0) }))
               .accessibilityIdentifier("eqp.filterToggle")
           }
-          HStack(spacing: DS.Spacing.sm) {
-            Button(String(localized: "eqp.preset.gym")) {
-              book.setAvailable(Set(Equipment.allCases))
-            }
-            .buttonStyle(.bordered)
-            Button(String(localized: "eqp.preset.bodyweight")) {
-              book.setAvailable([.bodyweight])
-            }
-            .buttonStyle(.bordered)
+          // Hai lựa chọn nhanh: chip chung của app, sáng lên khi danh sách bên dưới đang đúng như vậy.
+          FlowRows(spacing: DS.Spacing.sm, centered: false) {
+            preset(String(localized: "eqp.preset.gym"), Set(Equipment.allCases))
+            preset(String(localized: "eqp.preset.bodyweight"), [.bodyweight])
           }
-          .rowTap()
         }
 
         Section {
@@ -206,6 +201,12 @@ struct EquipmentProfileSheet: View {
       .dsHaptic(.selection, trigger: profile)
     }
     .pageSheet()
+  }
+
+  private func preset(_ title: String, _ gear: Set<Equipment>) -> some View {
+    ChoiceChip(title: title, on: profile.available == gear, tint: WorkoutsHomeView.accent) {
+      withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { book.setAvailable(gear) }
+    }
   }
 
   private func gearRow(_ gear: Equipment) -> some View {

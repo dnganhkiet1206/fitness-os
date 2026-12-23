@@ -34542,7 +34542,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chỉ không tạ"
+            "value": "Chỉ tập không tạ"
           }
         },
         "es": {
@@ -34703,7 +34703,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chỉ không tạ"
+            "value": "Chỉ tập không tạ"
           }
         },
         "es": {
@@ -93169,19 +93169,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld done set(s) stay under the original exercise; only the remaining %lld swap."
+            "value": "Tap an exercise to take over the remaining %2$lld. Your %1$lld done set(s) keep the old name."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld set đã xong giữ nguyên dưới tên bài cũ; chỉ thay %lld set còn lại."
+            "value": "Chạm một bài để thay %2$lld set còn lại. %1$lld set đã xong vẫn giữ tên bài cũ."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld serie(s) hecha(s) se quedan con el ejercicio original; solo cambian las %lld restantes."
+            "value": "Toca un ejercicio para las %2$lld restantes. Tus %1$lld serie(s) hecha(s) conservan el nombre anterior."
           }
         }
       }
@@ -93192,19 +93192,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Load is not comparable with the original — not equivalent"
+            "value": "The weight does not compare with the old exercise"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mức tải không so được với bài cũ — không tương đương"
+            "value": "Mức tạ không so được với bài cũ"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La carga no es comparable con el original: no es equivalente"
+            "value": "El peso no es comparable con el ejercicio anterior"
           }
         }
       }
@@ -93261,19 +93261,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "no history yet — load left blank"
+            "value": "not done yet, weight left blank"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "chưa có lịch sử — tạ để trống"
+            "value": "chưa tập lần nào, để trống tạ"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "sin historial: carga en blanco"
+            "value": "sin historial, peso en blanco"
           }
         }
       }
@@ -93284,19 +93284,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No suggestions yet — use the search above for any exercise."
+            "value": "No suggestions yet. Use the search above for any exercise."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chưa có gợi ý — dùng ô tìm kiếm phía trên để chọn bài bất kỳ."
+            "value": "Chưa có gợi ý. Dùng ô tìm kiếm phía trên để chọn bài bất kỳ."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aún no hay sugerencias: usa el buscador de arriba para elegir cualquier ejercicio."
+            "value": "Aún no hay sugerencias. Usa el buscador de arriba para elegir cualquier ejercicio."
           }
         }
       }
@@ -93307,19 +93307,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A replacement is not fully equivalent: muscles and stimulus can differ. Load is never copied from the original exercise."
+            "value": "The new exercise may work slightly different muscles. Its weight comes from your own history with it, not from the old one."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bài thay thế không tương đương hoàn toàn: nhóm cơ và kích thích có thể khác. Tạ không bao giờ chép từ bài cũ."
+            "value": "Bài mới có thể tác động nhóm cơ hơi khác. Mức tạ lấy từ lần bạn tập bài mới, không lấy từ bài cũ."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un reemplazo no es totalmente equivalente: los músculos y el estímulo pueden diferir. La carga nunca se copia del ejercicio original."
+            "value": "El nuevo ejercicio puede trabajar músculos algo distintos. El peso sale de tu historial con él, no del anterior."
           }
         }
       }
@@ -93445,19 +93445,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Swapping all %lld set(s) — tap one suggestion and you're done."
+            "value": "Tap an exercise to take over your %lld set(s)."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Thay cả %lld set — chạm một gợi ý là xong."
+            "value": "Chạm một bài để thay cả %lld set."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se cambian las %lld serie(s): toca una sugerencia y listo."
+            "value": "Toca un ejercicio para que ocupe tus %lld serie(s)."
           }
         }
       }
@@ -93560,19 +93560,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Different stimulus (compound ↔ isolation) — not equivalent"
+            "value": "A different type of lift (multi-joint and single-joint), so it will feel different"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kích thích khác (compound ↔ isolation) — không tương đương"
+            "value": "Khác kiểu bài (nhiều khớp và một khớp), cảm giác tập sẽ khác"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Estímulo diferente (compuesto ↔ aislamiento): no es equivalente"
+            "value": "Otro tipo de ejercicio (multiarticular y monoarticular), se sentirá distinto"
           }
         }
       }
@@ -93606,19 +93606,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hold ↔ rep-counted: reps/duration are not carried over"
+            "value": "One is timed, the other counts reps, so reps are not carried over"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bài giữ ↔ bài đếm rep: reps/thời gian không mang sang"
+            "value": "Một bài tính giây, một bài đếm rep: số rep không chuyển sang"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Isométrico ↔ repeticiones: no se trasladan reps ni duración"
+            "value": "Uno va por tiempo y el otro por repeticiones: no se trasladan"
           }
         }
       }
