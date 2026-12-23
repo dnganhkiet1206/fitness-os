@@ -56,6 +56,7 @@ function swiftFiles(dir) {
   if (!existsSync(dir)) return [];
   const out = [];
   for (const name of readdirSync(dir)) {
+    if (name === '.build') continue; // thư viện tải về khi chạy `swift test` ở máy
     const p = join(dir, name);
     if (statSync(p).isDirectory()) out.push(...swiftFiles(p));
     else if (name.endsWith('.swift')) out.push(p);

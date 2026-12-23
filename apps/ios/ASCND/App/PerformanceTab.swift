@@ -427,7 +427,8 @@ struct PerformanceSwitcher: View {
           .id(p)
           .transition(reduceMotion ? .opacity : .push(from: leading ? .trailing : .leading))
       }
-      .padding(.horizontal, 6)
+      // 3 pt: iPhone 375 pt đủ chỗ cho "Dinh dưỡng" (6 pt thì thành "Dinh dưỡ…", 22/12).
+      .padding(.horizontal, 3)
       .frame(maxWidth: segmentWidth, minHeight: height)
       .clipShape(Capsule())
       .contentShape(Capsule())
@@ -448,7 +449,7 @@ struct PerformanceSwitcher: View {
 
   /// Huy hiệu tròn màu trang + tên trang. Đang chọn: huy hiệu đặc, biểu tượng trắng, chữ đậm.
   private func segmentLabel(_ p: PerformancePage, on: Bool) -> some View {
-    HStack(spacing: 7) {
+    HStack(spacing: 5) {
       Self.badge(p, on: on, reduceMotion: reduceMotion)
       Text(p.shortTitle)
         .font(.subheadline.weight(on ? .semibold : .medium))
