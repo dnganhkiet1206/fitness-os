@@ -82,14 +82,8 @@ struct TodayReadinessRow: View {
     if let onLogSleep {
       Button(action: onLogSleep) {
         Label(String(localized: "today.do.sleep"), systemImage: "moon.fill")
-          .font(DS.TextStyle.footnote.weight(.semibold))
-          .foregroundStyle(DS.Color.foreground.swiftUI)
-          .padding(.horizontal, DS.Spacing.md)
-          .frame(minHeight: 44)
-          .overlay(Capsule().strokeBorder(DS.Color.border.swiftUI))
-          .contentShape(Capsule())
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.dsPillSecondary)
     }
   }
 

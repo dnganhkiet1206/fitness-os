@@ -38,14 +38,6 @@ struct RemindersView: View {
   var body: some View {
     PaperList {
       Section {
-        Label {
-          Text(String(localized: "reminders.desc"))
-            .font(DS.TextStyle.footnote)
-            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-        } icon: {
-          Image(systemName: "bell")
-            .foregroundStyle(DS.Color.primary.swiftUI)
-        }
         if center.needsPermissionHint || (restAlert && denied) {
           Text(String(localized: "reminders.denied"))
             .font(DS.TextStyle.footnote)
@@ -55,6 +47,9 @@ struct RemindersView: View {
           }
           .accessibilityIdentifier("reminders.openSettings")
         }
+      } footer: {
+        Text(String(localized: "reminders.desc"))
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
       }
 
       Section {
@@ -356,15 +351,14 @@ struct RemindersView: View {
 
   static func tint(_ key: ReminderKey) -> DSColor {
     switch key {
-    case .meal, .bedtime, .challengeClaim, .streak: DS.Color.metricOrangeGraphic
+    case .meal, .challengeClaim, .streak: DS.Color.metricOrangeGraphic
     case .supplements: DS.Color.metricPurple
-    case .workout: DS.Color.primary
-    case .koaTraining: DS.Color.metricRose
+    case .workout, .koaTraining: DS.Color.metricRose
+    case .sleepLog, .bedtime: DS.Color.metricPurple
     // Cân = xám thép, nước = màu ống nước ở Hôm nay (14/10).
     case .weighIn: DS.Color.metricSteel
     case .water: DS.Color.metricCyan
     case .biometrics: DS.Color.readinessRed
-    case .sleepLog: DS.Color.metricCyan
     }
   }
 }

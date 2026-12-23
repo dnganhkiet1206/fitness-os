@@ -243,17 +243,7 @@ public struct WorkoutSummaryView: View {
               rating = nil
             }
           } label: {
-            Text(verbatim: "\(v)")
-              .font(DS.TextStyle.body.weight(.semibold).monospacedDigit())
-              .foregroundStyle(on ? accent : DS.Color.foreground.swiftUI)
-              .frame(maxWidth: .infinity, minHeight: 44)
-              .background(
-                RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous)
-                  .fill(on ? accent.opacity(0.16) : DS.Color.secondary.swiftUI))
-              .overlay(
-                RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous)
-                  .strokeBorder(on ? accent : DS.Color.border.swiftUI, lineWidth: 1))
-              .contentShape(Rectangle())
+            Text(verbatim: "\(v)").choiceChip(on: on, tint: accent, fills: true)
           }
           .buttonStyle(TodayPressStyle(scale: 0.95))
           .accessibilityLabel(Text(String(localized: "summary.effort.a11y \(v)")))

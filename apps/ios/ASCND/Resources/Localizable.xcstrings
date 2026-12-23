@@ -38375,19 +38375,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Train today"
+            "value": "Workout at a set time"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tập hôm nay"
+            "value": "Tập vào giờ cố định"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Entrena hoy"
+            "value": "Entreno a una hora fija"
           }
         }
       }

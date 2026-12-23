@@ -749,25 +749,22 @@ struct AddExerciseSheet: View {
           useExisting(first.exercise)
         } label: {
           Text(String(localized: "ex.dup.use \(first.exercise.primaryName)"))
-            .font(DS.TextStyle.footnote.weight(.bold))
+            .font(.system(size: 15, weight: .semibold))
             .foregroundStyle(.white)
             .lineLimit(1)
             .padding(.horizontal, DS.Spacing.md)
-            .frame(minHeight: 44)
+            .frame(minHeight: 40)
             .background(Capsule().fill(rose))
+            .frame(minHeight: 44)
+            .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TodayPressStyle())
         Button {
           Task { await save() }
         } label: {
           Text("ex.dup.createAnyway")
-            .font(DS.TextStyle.footnote.weight(.bold))
-            .foregroundStyle(DS.Color.foreground.swiftUI)
-            .padding(.horizontal, DS.Spacing.md)
-            .frame(minHeight: 44)
-            .background(Capsule().strokeBorder(DS.Color.border.swiftUI, lineWidth: 1))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.dsPillSecondary)
         .disabled(!canSave)
       }
       Text(same == nil ? "ex.dup.why" : "ex.dup.sameWhy")

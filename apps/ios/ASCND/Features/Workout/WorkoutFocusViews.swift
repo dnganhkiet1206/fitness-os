@@ -252,13 +252,8 @@ struct FocusRestCard: View {
 
         Button { tapTick += 1; onSkip() } label: {
           Text(String(localized: "ws.rest.skip"))
-            .font(DS.TextStyle.headline)
-            .foregroundStyle(DS.Color.foreground.swiftUI)
-            .frame(maxWidth: .infinity, minHeight: 50)
-            .overlay(Capsule().strokeBorder(DS.Color.foreground.swiftUI.opacity(0.15)))
-            .contentShape(Capsule())
         }
-        .buttonStyle(TodayPressStyle())
+        .buttonStyle(.wideOutline)
         .accessibilityIdentifier("workout.rest.skip")
       }
       .padding(DS.Spacing.card)
@@ -438,13 +433,8 @@ struct WorkoutPreviewView: View {
       if let onChange {
         Button(action: onChange) {
           Label(String(localized: "ws.preview.change"), systemImage: "arrow.left.arrow.right")
-            .font(DS.TextStyle.headline)
-            .foregroundStyle(DS.Color.foreground.swiftUI)
-            .frame(maxWidth: .infinity, minHeight: 50)
-            .overlay(Capsule().strokeBorder(DS.Color.foreground.swiftUI.opacity(0.15)))
-            .contentShape(Capsule())
         }
-        .buttonStyle(TodayPressStyle())
+        .buttonStyle(.wideOutline)
       }
     }
   }

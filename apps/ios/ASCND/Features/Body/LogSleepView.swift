@@ -289,14 +289,17 @@ struct LogSleepView: View {
     Button {
       dismiss()
     } label: {
-      Image(systemName: "xmark")
-        .font(DS.TextStyle.sized(14, .bold))
+      // Chữ như mọi tấm khác, trong bong bóng kính như "Đêm khác" ở góc kia.
+      Text("common.cancel")
+        .font(DS.TextStyle.footnote.weight(.semibold))
         .foregroundStyle(.white)
-        .frame(width: 36, height: 36)
-        .glassBubble(circle: true)
-        .frame(width: 44, height: 44)
+        .padding(.horizontal, 14)
+        .frame(minHeight: 36)
+        .glassBubble()
+        .frame(minHeight: 44)
+        .contentShape(Rectangle())
     }
-    .padding(.leading, 10)
+    .padding(.leading, 14)
     .padding(.top, 10)
     .accessibilityLabel(Text("common.cancel"))
     .accessibilityIdentifier("sleepLog.close")
@@ -454,24 +457,9 @@ struct LogSleepView: View {
       row {
         ForEach(Array(options.enumerated()), id: \.offset) { i, option in
           let on = selection.wrappedValue == option
-          let shape = RoundedRectangle(cornerRadius: 13, style: .continuous)
-          Button {
+          ChoiceChip(title: label(option), on: on, tint: DS.Color.metricPurple.swiftUI, fills: true) {
             selection.wrappedValue = on ? nil : option
-          } label: {
-            Text(verbatim: label(option))
-              .font(DS.TextStyle.sized(13.5, on ? .semibold : .medium))
-              .lineLimit(1)
-              .minimumScaleFactor(0.75)
-              .foregroundStyle(on ? Color.white : DS.Color.foreground.swiftUI)
-              .padding(.horizontal, 4)
-              .frame(maxWidth: .infinity, minHeight: 44)
-              .background(on ? DS.Color.metricPurple.swiftUI : DS.Color.secondary.swiftUI.opacity(0.55), in: shape)
-              .overlay(shape.strokeBorder(on ? Color.clear : DS.Color.border.swiftUI.opacity(0.8), lineWidth: 0.75))
-              .shadow(color: on ? DS.Color.metricPurple.swiftUI.opacity(0.3) : .clear, radius: 5, y: 2)
-              .contentShape(shape)
           }
-          .buttonStyle(.plain)
-          .accessibilityAddTraits(on ? .isSelected : [])
           .accessibilityIdentifier("sleepLog.\(id).\(i)")
         }
       }

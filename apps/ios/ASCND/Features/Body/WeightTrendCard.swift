@@ -471,12 +471,8 @@ struct WeightGoalSheet: View {
               dismiss()
             } label: {
               Text(String(localized: "wt.goal.clear"))
-                .font(DS.TextStyle.headline)
-                .foregroundStyle(DS.Color.foreground.swiftUI)
-                .frame(maxWidth: .infinity, minHeight: 52)
-                .background(Capsule().strokeBorder(DS.Color.foreground.swiftUI.opacity(0.18), lineWidth: 1))
             }
-            .buttonStyle(TodayPressStyle())
+            .buttonStyle(.wideOutline)
           }
           DSButton(String(localized: "common.save")) {
             onSave(unit.toKg(value))

@@ -318,12 +318,8 @@ struct WeekPlanView: View {
           picking = DayTarget(day: day)
         } label: {
           Label(String(localized: "wp.chooseWorkout"), systemImage: "arrow.left.arrow.right")
-            .font(DS.TextStyle.headline)
-            .foregroundStyle(DS.Color.foreground.swiftUI)
-            .frame(maxWidth: .infinity, minHeight: 48)
-            .background(Capsule().strokeBorder(DS.Color.foreground.swiftUI.opacity(0.18), lineWidth: 1))
         }
-        .buttonStyle(TodayPressStyle())
+        .buttonStyle(.wideOutline)
         .disabled(flow.plan == nil)
       }
     } else {
@@ -375,30 +371,16 @@ struct WeekPlanView: View {
               if opening == d { ProgressView() } else { Image(systemName: "list.bullet.rectangle") }
               Text("wp.openBoard")
             }
-            .font(DS.TextStyle.headline)
-            .foregroundStyle(DS.Color.background.swiftUI)
-            .frame(maxWidth: .infinity, minHeight: 48)
-            .background(Capsule().fill(DS.Color.foreground.swiftUI))
           }
-          .buttonStyle(TodayPressStyle())
+          .buttonStyle(.wideFilled)
           .disabled(opening != nil)
         }
         Button {
           picking = DayTarget(day: day)
         } label: {
           Label(String(localized: p.template == nil ? "wp.chooseWorkout" : "wp.change"), systemImage: "arrow.left.arrow.right")
-            .font(DS.TextStyle.headline)
-            .foregroundStyle(p.template == nil ? DS.Color.background.swiftUI : DS.Color.foreground.swiftUI)
-            .frame(maxWidth: .infinity, minHeight: 48)
-            .background {
-              if p.template == nil {
-                Capsule().fill(DS.Color.foreground.swiftUI)
-              } else {
-                Capsule().strokeBorder(DS.Color.foreground.swiftUI.opacity(0.18), lineWidth: 1)
-              }
-            }
         }
-        .buttonStyle(TodayPressStyle())
+        .buttonStyle(WideButtonStyle(filled: p.template == nil))
         .disabled(flow.plan == nil)
       }
       if p.template != nil, let editor = flow.plan {
@@ -455,12 +437,9 @@ struct WeekPlanView: View {
         .accessibilityLabel(Text("wp.time.clear"))
       } else {
         Button { Task { await setTime(editor, Int(DayTileOrder.defaultWorkoutHour * 60)) } } label: {
-          Text("wp.time.set").font(DS.TextStyle.body.weight(.semibold))
-            .padding(.horizontal, 14).frame(minHeight: 36)
-            .background(Capsule().strokeBorder(DS.Color.foreground.swiftUI.opacity(0.18), lineWidth: 1))
+          Text("wp.time.set")
         }
-        .buttonStyle(TodayPressStyle())
-        .foregroundStyle(DS.Color.foreground.swiftUI)
+        .buttonStyle(.dsPillSecondary)
       }
     }
     .frame(minHeight: 44)

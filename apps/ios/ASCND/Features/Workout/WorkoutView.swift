@@ -1062,15 +1062,8 @@ public struct WorkoutView: View {
   }
 
   private func outlineButton(_ title: String, action: @escaping () -> Void) -> some View {
-    Button(action: action) {
-      Text(verbatim: title)
-        .font(DS.TextStyle.headline)
-        .foregroundStyle(DS.Color.foreground.swiftUI)
-        .frame(maxWidth: .infinity, minHeight: 50)
-        .overlay(Capsule().strokeBorder(DS.Color.foreground.swiftUI.opacity(0.15)))
-        .contentShape(Capsule())
-    }
-    .buttonStyle(TodayPressStyle())
+    Button(action: action) { Text(verbatim: title) }
+      .buttonStyle(.wideOutline)
   }
 
   /// Gom set theo bài, giữ đúng thứ tự kế hoạch (baseline `day-plan.tsx`).
