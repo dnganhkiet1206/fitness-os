@@ -100039,6 +100039,29 @@
           }
         }
       }
+    },
+    "reminders.desc": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Training, meals, water and Koa"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tập luyện, bữa ăn, uống nước và Koa"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entrenamiento, comidas, agua y Koa"
+          }
+        }
+      }
     }
   }
 }

@@ -73,7 +73,7 @@ struct LogMeasurementView: View {
           ForEach(Self.groups, id: \.self) { group in
             FormGroup {
               ForEach(group, id: \.self) { f in
-                if f != group.first { FormDivider() }
+                if f != group.first { RowDivider() }
                 field(f)
               }
             }

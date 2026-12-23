@@ -79,7 +79,7 @@ struct StarterWeekCard: View {
   private func preview(_ c: StarterPrograms.Choice) -> some View {
     VStack(spacing: 0) {
       ForEach(Array(StarterPrograms.schedule(c).enumerated()), id: \.element.day) { i, row in
-        if i > 0 { Divider().opacity(0.5) }
+        if i > 0 { Divider().opacity(0.6) }
         HStack {
           Text(verbatim: "\(OnboardingStepsView.dayShort(row.day)) · \(StarterPlan.sessionName(row.session))")
           Spacer()

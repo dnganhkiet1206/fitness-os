@@ -601,7 +601,7 @@ struct LogMealView: View {
           }
           listCard {
             ForEach(Array(results.enumerated()), id: \.element.id) { i, food in
-              if i > 0 { Divider().padding(.leading, DS.Spacing.md).opacity(0.6) }
+              if i > 0 { RowDivider() }
               // 14/12 (Kiệt, "như Apple Music"): vuốt phải để ghim món vào "Thêm nhanh".
               let pinned = logger.favorites.contains { FoodSearch.nameKey($0.name) == FoodSearch.nameKey(food.name) }
               SwipeRow(leading: pinned ? nil : pinAction(logger, food), trailing: nil) {
@@ -611,7 +611,7 @@ struct LogMealView: View {
                 }
               }
             }
-            if !results.isEmpty { Divider().padding(.leading, DS.Spacing.md).opacity(0.6) }
+            if !results.isEmpty { RowDivider() }
             notFoundRow
           }
           if !results.isEmpty {
@@ -751,7 +751,7 @@ struct LogMealView: View {
       let shown = foldable && !quickExpanded ? Array(all.prefix(Self.quickAddCollapsed)) : all
       let rows = VStack(spacing: 0) {
         ForEach(Array(shown.enumerated()), id: \.element.id) { i, q in
-          if i > 0 { Divider().padding(.leading, DS.Spacing.md).opacity(0.6) }
+          if i > 0 { RowDivider() }
           // 14/12 (Kiệt, "như Apple Music"): vuốt phải ghim (món gần đây), vuốt trái bỏ.
           SwipeRow(leading: q.favorite ? nil : pinAction(logger, q.food), trailing: removeAction(logger, q)) {
             foodRow(q.food, favorite: q.favorite) { logger.add(q.food) }
@@ -768,7 +768,7 @@ struct LogMealView: View {
           rows
         }
         if foldable {
-          Divider().padding(.leading, DS.Spacing.md).opacity(0.6)
+          RowDivider()
           Button {
             withAnimation(DSMotion.animation(DSMotion.fastState, reduceMotion: reduceMotion)) { quickExpanded.toggle() }
           } label: {
@@ -1098,7 +1098,7 @@ struct LogMealView: View {
                 default: break
                 }
               }
-              FormDivider()
+              RowDivider()
               estimateRow
             }
             estimateFooter
@@ -1109,12 +1109,12 @@ struct LogMealView: View {
           }
           FormGroup {
             numberRow("kcal", "kcal", $cKcal, bounds: MealLog.kcalBounds)
-            FormDivider()
+            RowDivider()
             numberRow(String(localized: "logMeal.protein"), "g", $cProtein, bounds: MealLog.macroBounds)
-            FormDivider()
+            RowDivider()
             if cMore {
               numberRow(String(localized: "logMeal.carbs"), "g", $cCarbs, bounds: MealLog.macroBounds)
-              FormDivider()
+              RowDivider()
               numberRow(String(localized: "logMeal.fat"), "g", $cFat, bounds: MealLog.macroBounds)
             } else {
               Button {
@@ -1215,7 +1215,7 @@ struct LogMealView: View {
         // trước là nền cam nhạt + viền cam, nặng mắt và lạc tông với phần còn lại của màn.
         listCard {
           ForEach(Array(logger.items.enumerated()), id: \.element.id) { i, it in
-            if i > 0 { Divider().padding(.leading, DS.Spacing.md).opacity(0.6) }
+            if i > 0 { RowDivider() }
             itemRow(logger, it)
           }
           comboFooter(logger)
@@ -1241,7 +1241,7 @@ struct LogMealView: View {
   @ViewBuilder private func comboFooter(_ logger: MealLogger) -> some View {
     let accent = MascotRoomView.signalColor(.meal)
     if let saved = comboSaved {
-      Divider().padding(.leading, DS.Spacing.md).opacity(0.6)
+      RowDivider()
       Label {
         Text(verbatim: String(localized: "logMeal.combo.saved \(saved)"))
           .font(DS.TextStyle.footnote.weight(.medium))
@@ -1255,7 +1255,7 @@ struct LogMealView: View {
       .background(accent.opacity(0.06))
       .transition(.opacity)
     } else if logger.items.count >= MealLog.comboMinItems {
-      Divider().padding(.leading, DS.Spacing.md).opacity(0.6)
+      RowDivider()
       Button {
         comboName = MealLog.comboName(logger.items)
         comboNaming = true

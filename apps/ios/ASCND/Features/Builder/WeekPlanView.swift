@@ -349,7 +349,7 @@ struct WeekPlanView: View {
         .disabled(flow.plan == nil)
       }
       if p.template != nil, let editor = flow.plan {
-        Divider().opacity(0.5).padding(.top, 4)
+        Divider().opacity(0.6).padding(.top, 4)
         Toggle(isOn: Binding(
           get: { snapshot?.day(day)?.isDeload ?? false },
           set: { on in Task { await setDeload(editor, on) } })
@@ -458,7 +458,7 @@ struct WeekPlanView: View {
         .padding(.top, DS.Spacing.sm)
       VStack(spacing: 0) {
         ForEach(Array(picks.enumerated()), id: \.element.id) { i, t in
-          if i > 0 { Divider().padding(.leading, 58).opacity(0.6) }
+          if i > 0 { RowDivider(58) }
           Button {
             Task { await assign(editor, t.id) }
           } label: {

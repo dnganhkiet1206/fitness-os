@@ -130,7 +130,7 @@ struct FoodListView: View {
     } else {
       listCard {
         ForEach(Array(shown.enumerated()), id: \.element.id) { i, f in
-          if i > 0 { Divider().padding(.leading, DS.Spacing.md).opacity(0.6) }
+          if i > 0 { RowDivider() }
           if book.canFavorite {
             let writer = services.stateWriter
             StarredFoodRow(
@@ -175,7 +175,7 @@ struct FoodListView: View {
     } else {
       listCard {
         ForEach(Array(shown.enumerated()), id: \.element.id) { i, r in
-          if i > 0 { Divider().padding(.leading, DS.Spacing.md).opacity(0.6) }
+          if i > 0 { RowDivider() }
           FoodRow(
             name: r.name, brand: nil, kcal: r.kcal, p: r.protein, c: r.carbs, fat: r.fat
           ) {
@@ -267,9 +267,9 @@ struct FoodEditorView: View {
         VStack(alignment: .leading, spacing: DS.Spacing.md) {
           FormGroup {
             FormTextRow(label: String(localized: "foods.name"), text: $form.name, prompt: String(localized: "foods.name.placeholder"))
-            FormDivider()
+            RowDivider()
             FormTextRow(label: String(localized: "foods.brand"), text: $form.brand, prompt: String(localized: "foods.brand.placeholder"))
-            FormDivider()
+            RowDivider()
             FormNumberRow(label: String(localized: "foods.serving"), text: digits($form.serving), unit: "g")
           }
           if let duplicate { duplicateBox(duplicate) }

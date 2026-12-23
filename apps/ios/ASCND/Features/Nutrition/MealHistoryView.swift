@@ -140,7 +140,7 @@ struct MealHistoryView: View {
       }
       VStack(spacing: 0) {
         ForEach(Array(w.days.enumerated()), id: \.element.id) { i, d in
-          if i > 0 { Divider().overlay(DS.Color.foreground.swiftUI.opacity(0.08)).padding(.leading, DS.Spacing.md) }
+          if i > 0 { RowDivider() }
           if d.isEmpty { missedRow(d.date) } else { dayRow(d) }
         }
       }

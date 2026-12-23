@@ -1156,7 +1156,7 @@ struct MascotRoomView: View {
       VStack(spacing: 0) {
         ForEach(sorted) { r in
           KoaQuestRow(row: r, act: r.screen.map { screen in { fixing = FixSheet(screen: screen) } })
-          if r.id != sorted.last?.id { Divider().padding(.leading, 66) }
+          if r.id != sorted.last?.id { RowDivider(66) }
         }
       }
       .dsCard(radius: 22)

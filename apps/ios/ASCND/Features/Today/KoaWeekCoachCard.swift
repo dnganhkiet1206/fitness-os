@@ -62,7 +62,7 @@ struct KoaWeekCoachCard: View {
         .font(DS.TextStyle.body)
         .foregroundStyle(DS.Color.foreground.swiftUI)
         .fixedSize(horizontal: false, vertical: true)
-      if !compact { Divider() }
+      if !compact { Divider().opacity(0.6) }
       Text(verbatim: title)
         .font(DS.TextStyle.title2.weight(.bold))
         .foregroundStyle(DS.Color.foreground.swiftUI)

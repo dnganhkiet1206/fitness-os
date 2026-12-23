@@ -54,9 +54,9 @@ struct RestDayCard<Actions: View>: View {
           sectionTitle(String(localized: "rest.recover.title"))
           VStack(spacing: 0) {
             recoverRow(MascotRoomView.signalColor(.sleep), "moon.fill", "rest.recover.sleep")
-            Divider().padding(.leading, 44).opacity(0.5)
+            Divider().padding(.leading, 44).opacity(0.6)
             recoverRow(MascotRoomView.signalColor(.water), "drop.fill", "rest.recover.water")
-            Divider().padding(.leading, 44).opacity(0.5)
+            Divider().padding(.leading, 44).opacity(0.6)
             recoverRow(MascotRoomView.signalColor(.meal), "fork.knife", "rest.recover.protein")
           }
           .padding(.horizontal, DS.Spacing.sm)

@@ -301,7 +301,7 @@ struct WorkoutsHomeView: View {
       if !lines.isEmpty {
         VStack(spacing: 0) {
           ForEach(Array(lines.prefix(4).enumerated()), id: \.element.id) { i, l in
-            if i > 0 { Divider().opacity(0.5) }
+            if i > 0 { Divider().opacity(0.6) }
             HStack {
               Text(verbatim: l.name).font(DS.TextStyle.body).lineLimit(1)
               Spacer(minLength: DS.Spacing.sm)
@@ -448,7 +448,7 @@ struct WorkoutsHomeView: View {
         .matchedTransitionSource(id: "tool.templates", in: zoom)
       }
       if let insights = flow.insights {
-        Divider().padding(.leading, 58).opacity(0.6)
+        RowDivider(58)
         NavigationLink {
           ExerciseInsightView(insights: insights, today: flow.today).todayZoom("tool.insight", in: zoom)
         } label: {

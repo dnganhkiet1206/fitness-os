@@ -108,7 +108,7 @@ struct ExerciseInsightView: View {
           DSCard {
             VStack(spacing: 0) {
               ForEach(Array(items.enumerated()), id: \.element.id) { pair in
-                if pair.offset > 0 { Divider() }
+                if pair.offset > 0 { Divider().opacity(0.6) }
                 NavigationLink {
                   ExerciseCompareDetail(
                     item: pair.element, insight: shown.first { $0.exerciseKey == pair.element.key })

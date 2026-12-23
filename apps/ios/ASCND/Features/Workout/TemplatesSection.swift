@@ -63,11 +63,11 @@ struct TemplatesSection: View {
               .frame(maxWidth: .infinity, minHeight: 52)
           }
           ForEach(Array(templates.prefix(3).enumerated()), id: \.element.id) { i, t in
-            if i > 0 { Divider().padding(.leading, 58).opacity(0.6) }
+            if i > 0 { RowDivider(58) }
             templateRow(t)
           }
           if flow.plan != nil {
-            if !templates.isEmpty { Divider().padding(.leading, 58).opacity(0.6) }
+            if !templates.isEmpty { RowDivider(58) }
             Button {
               showsBuilder = true
             } label: {

@@ -125,7 +125,7 @@ struct SleepInsightsView: View {
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
         }
         .accessibilityElement(children: .combine)
-        Divider()
+        Divider().opacity(0.6)
         HStack {
           column("sleep.avgQuality", m.quality, tint: nil)
           column("sleep.avgDeep", m.deep, tint: s.avgDeep == nil ? nil : DS.Color.metricPurple.swiftUI)
@@ -325,7 +325,7 @@ struct SleepInsightsView: View {
       }
       VStack(spacing: 0) {
         ForEach(Array(nights.reversed().enumerated()), id: \.element.id) { i, n in
-          if i > 0 { Divider() }
+          if i > 0 { Divider().opacity(0.6) }
           row(n)
         }
       }

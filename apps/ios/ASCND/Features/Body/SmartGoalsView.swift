@@ -493,11 +493,11 @@ struct ConfirmCalorieSheet: View {
         .fixedSize(horizontal: false, vertical: true)
         VStack(spacing: 0) {
           row("smartgoals.confirm.kcal", "\(SmartGoalsView.kcal(c.from)) → \(SmartGoalsView.kcal(c.to))")
-          Divider()
+          Divider().opacity(0.6)
           row(
             "smartgoals.confirm.protein",
             String(localized: "smartgoals.confirm.proteinKeep \(Int(proteinG.rounded()).formatted(.number.locale(.app)))"))
-          Divider()
+          Divider().opacity(0.6)
           row("smartgoals.confirm.from", String(localized: "smartgoals.confirm.today"))
         }
         .todayCard()

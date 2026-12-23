@@ -63,7 +63,7 @@ struct MealPlansView: View {
     case .ready(let plans):
       VStack(spacing: 0) {
         ForEach(Array(plans.enumerated()), id: \.element.id) { i, p in
-          if i > 0 { Divider().padding(.leading, DS.Spacing.md).opacity(0.6) }
+          if i > 0 { RowDivider() }
           NavigationLink(value: MealPlanRoute(userId: book.userId, planId: p.id, plan: p)) {
             PlanRowView(plan: p, fill: book.fillKnown ? book.fill[p.id] ?? [:] : nil)
           }
@@ -333,7 +333,7 @@ struct MealPlanView: View {
     let rows = MealPlans.rows(mealsPerDay: plan?.mealsPerDay, items: items)
     return VStack(spacing: 0) {
       ForEach(Array(rows.enumerated()), id: \.element) { i, meal in
-        if i > 0 { Divider().padding(.leading, 58).opacity(0.6) }
+        if i > 0 { RowDivider(58) }
         mealRow(meal, items.filter { $0.day == day && $0.mealType == meal })
       }
     }

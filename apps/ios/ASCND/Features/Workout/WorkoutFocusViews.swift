@@ -301,7 +301,7 @@ struct ExerciseQueue: View {
       SectionHeading(String(localized: "ws.queue"))
       VStack(spacing: 0) {
         ForEach(Array(exercises.enumerated()), id: \.element.id) { i, ex in
-          if i > 0 { Divider().padding(.leading, 48).opacity(0.5) }
+          if i > 0 { RowDivider(48) }
           row(i, ex)
         }
       }
@@ -409,7 +409,7 @@ struct WorkoutPreviewView: View {
 
       VStack(spacing: 0) {
         ForEach(Array(lines.enumerated()), id: \.element.id) { i, line in
-          if i > 0 { Divider().padding(.leading, 56).opacity(0.5) }
+          if i > 0 { RowDivider(56) }
           row(i, line)
         }
       }

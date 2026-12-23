@@ -135,19 +135,29 @@ struct DiaryView: View {
     if case .ready(let meals) = book.phase {
       let total = MealDiary.dayTotal(meals)
       let target = NutritionToday.calorieTarget(profile?.profile)
-      HStack(alignment: .firstTextBaseline, spacing: 6) {
+      let number = HStack(alignment: .firstTextBaseline, spacing: 6) {
         Text(verbatim: DiaryView.whole(total.kcal))
           .font(DS.TextStyle.number(26, .title).weight(.bold))
         Text(verbatim: target > 0 ? "/ \(DiaryView.whole(target)) kcal" : "kcal")
           .font(DS.TextStyle.footnote)
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-        Spacer(minLength: 0)
-        if total.kcal > 0 {
-          Text(verbatim: DiaryView.macros(total.protein, total.carbs, total.fat))
-            .font(DS.TextStyle.caption.monospacedDigit())
-            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+      }
+      let macros = Text(verbatim: total.kcal > 0 ? DiaryView.macros(total.protein, total.carbs, total.fat) : "")
+        .font(DS.TextStyle.footnote.monospacedDigit())
+        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+      // Máy hẹp: ba chất xuống dòng riêng, không ngắt "Béo / 54 g" giữa chừng.
+      ViewThatFits(in: .horizontal) {
+        HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.sm) {
+          number
+          Spacer(minLength: 0)
+          macros
+        }
+        VStack(alignment: .leading, spacing: 0) {
+          number
+          macros
         }
       }
+      .frame(maxWidth: .infinity, alignment: .leading)
       .padding(.horizontal, 4)
       .accessibilityElement(children: .combine)
     }
@@ -457,7 +467,7 @@ struct DayMealsSection: View {
     let types = Self.standardSlots + extra
     return VStack(spacing: 0) {
       ForEach(Array(types.enumerated()), id: \.element) { i, type in
-        if i > 0 { Divider().padding(.leading, 60).opacity(0.6) }
+        if i > 0 { RowDivider(60) }
         if let g = byType[type] {
           MealGroupCard(
             group: g, busy: book.busy, plain: true,
@@ -737,7 +747,7 @@ private struct MealGroupCard: View {
       tag: { if fromPlan { PlanTag() } }
     ) {
       ForEach(Array(group.items.enumerated()), id: \.element.id) { i, it in
-        if i > 0 { Divider().padding(.leading, DS.Spacing.md).opacity(0.6) }
+        if i > 0 { RowDivider() }
         DetailSheetRow(
           title: it.foodName,
           badge: MealDiary.servingsBadge(it.servings).map { "×\($0)" },

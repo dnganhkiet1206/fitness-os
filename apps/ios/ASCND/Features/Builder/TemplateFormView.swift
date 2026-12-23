@@ -228,7 +228,7 @@ struct TemplateFormView: View {
           ForEach(visible) { ex in
             pickRow(ex)
             if ex.id != visible.last?.id {
-              Divider().padding(.leading, DS.Spacing.md)
+              RowDivider()
             }
           }
         }
@@ -564,15 +564,15 @@ struct TemplateFormView: View {
             VStack(spacing: 0) {
               counter(String(localized: "wb.sets"), value: "\(e.sets)",
                       minus: e.sets > 1, plus: e.sets < 20) { draft.patch(index, sets: e.sets + $0) }
-              Divider()
+              Divider().opacity(0.6)
               counter(String(localized: "wb.reps"), value: "\(e.reps)",
                       minus: e.reps > 1, plus: e.reps < 100) { draft.patch(index, reps: e.reps + $0) }
-              Divider()
+              Divider().opacity(0.6)
               counter(
                 String(localized: "wb.load \(unit.label)"), value: Units.text(unit.display(e.weightKg)),
                 hint: e.weightKg > 0 ? nil : String(localized: "wb.bodyweight"), minus: e.weightKg > 0, plus: true
               ) { draft.patch(index, weightKg: TemplateDraft.stepLoad(e.weightKg, unit: unit, up: $0 > 0)) }
-              Divider()
+              Divider().opacity(0.6)
               counter(String(localized: "wb.rest"), value: RestTimer.label(seconds: e.restSeconds),
                       minus: e.restSeconds > 0, plus: e.restSeconds < 600) {
                 draft.patch(index, restSeconds: min(600, max(0, e.restSeconds + 15 * $0)))

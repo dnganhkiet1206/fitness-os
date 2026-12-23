@@ -66,7 +66,7 @@ struct WorkoutPickerSheet: View {
             section(String(localized: "wp.suggested"))
             card {
               ForEach(Array(suggestions.enumerated()), id: \.element.id) { i, t in
-                if i > 0 { Divider().padding(.leading, 58).opacity(0.6) }
+                if i > 0 { RowDivider(58) }
                 templateRow(t)
               }
             }
@@ -74,10 +74,10 @@ struct WorkoutPickerSheet: View {
           section(String(localized: "wpk.yours"))
           card {
             ForEach(Array(templates.enumerated()), id: \.element.id) { i, t in
-              if i > 0 { Divider().padding(.leading, 58).opacity(0.6) }
+              if i > 0 { RowDivider(58) }
               templateRow(t)
             }
-            if !templates.isEmpty { Divider().padding(.leading, 58).opacity(0.6) }
+            if !templates.isEmpty { RowDivider(58) }
             row(
               symbol: "plus", tint: WorkoutsHomeView.accent, title: String(localized: "wpk.createNew"), sub: nil,
               selected: false, titleTint: WorkoutsHomeView.accent

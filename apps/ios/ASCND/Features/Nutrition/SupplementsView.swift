@@ -299,7 +299,7 @@ struct SupplementsView: View {
             FormTextRow(
               label: String(localized: "supplements.name"), text: $name,
               prompt: String(localized: "supplements.name.placeholder"))
-            FormDivider()
+            RowDivider()
             FormTextRow(label: String(localized: "supplements.dose"), text: $dose, prompt: "5 g")
           }
           FormCaption(text: String(localized: "supplements.timing"))

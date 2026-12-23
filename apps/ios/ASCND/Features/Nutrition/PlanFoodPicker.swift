@@ -56,7 +56,7 @@ struct PlanFoodPicker: View {
     let here = MealPlans.alreadyHere(book.items, day: day, mealType: meal)
     return VStack(spacing: 0) {
       ForEach(Array(foods.enumerated()), id: \.element.id) { i, f in
-        if i > 0 { Divider().padding(.leading, DS.Spacing.md).opacity(0.6) }
+        if i > 0 { RowDivider() }
         row(f, inMeal: here.contains(f.name.trimmingCharacters(in: .whitespaces).lowercased()))
       }
     }

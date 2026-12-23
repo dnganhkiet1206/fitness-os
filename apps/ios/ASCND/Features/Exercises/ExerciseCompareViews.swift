@@ -330,7 +330,7 @@ struct ExerciseCompareDetail: View {
           }
           .padding(.vertical, 10)
           .accessibilityElement(children: .combine)
-          if i > 0 { Divider() }
+          if i > 0 { Divider().opacity(0.6) }
         }
       }
     }

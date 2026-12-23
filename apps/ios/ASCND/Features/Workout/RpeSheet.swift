@@ -153,7 +153,7 @@ struct RpeSheet: View {
         .padding(.horizontal, DS.Spacing.md)
         .padding(.vertical, DS.Spacing.sm)
         ForEach(Array(groupRows.enumerated()), id: \.element.key) { i, r in
-          Divider().opacity(0.5)
+          Divider().opacity(0.6)
           HStack {
             Text(verbatim: "\(i + 1)")
               .fontWeight(r.key == key ? .bold : .regular)

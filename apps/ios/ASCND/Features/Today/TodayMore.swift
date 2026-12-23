@@ -28,7 +28,7 @@ struct TodayMore: View {
       SectionHeading(String(localized: "today.more.title"))
       VStack(spacing: 0) {
         ForEach(Array(rows.enumerated()), id: \.element.id) { i, row in
-          if i > 0 { Divider().padding(.leading, DS.Spacing.md).opacity(0.6) }
+          if i > 0 { RowDivider() }
           Button(action: row.action) {
             HStack(spacing: DS.Spacing.sm) {
               // Tiêu đề theo `.body` (17 ở cỡ mặc định) để lớn cùng số đo Menlo;

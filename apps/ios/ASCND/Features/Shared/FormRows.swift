@@ -17,13 +17,6 @@ struct FormGroup<Content: View>: View {
   }
 }
 
-/// Kẻ giữa hai hàng của `FormGroup`.
-struct FormDivider: View {
-  var body: some View {
-    Divider().padding(.leading, DS.Spacing.md)
-  }
-}
-
 /// Nhãn của một hàng: chấm màu (tuỳ chọn) + chữ.
 struct FormLabel: View {
   let text: String

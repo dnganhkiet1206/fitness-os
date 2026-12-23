@@ -82,7 +82,7 @@ struct DataExportView: View {
   private func groups(_ b: DataExport.Bundle) -> some View {
     VStack(spacing: 0) {
       ForEach(Array(Self.rows.enumerated()), id: \.offset) { i, r in
-        if i > 0 { Divider().padding(.leading, 60) }
+        if i > 0 { RowDivider(60) }
         HStack(spacing: 12) {
           IconTile(r.symbol, tint: r.tint)
           Text(r.label).font(DS.TextStyle.body).foregroundStyle(DS.Color.foreground.swiftUI)

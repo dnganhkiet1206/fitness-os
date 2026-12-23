@@ -264,7 +264,7 @@ struct KoaYearView: View {
           label: String(localized: "year.volume"),
           value: "\(KoaYearText.number(Double(weightUnit.volume(metrics.volumeLoad)))) \(weightUnit.label)",
           detail: nil)
-        Divider().padding(.leading, DS.Spacing.md)
+        RowDivider()
       }
       metricRow(
         label: String(localized: "year.readiness"),
@@ -272,7 +272,7 @@ struct KoaYearView: View {
         detail: metrics.readinessAverage == nil
           ? String(localized: "year.readiness.need \(metrics.readinessDays) \(KoaYearRecap.minReadinessDays)")
           : String(localized: "year.readiness.days \(metrics.readinessDays)"))
-      Divider().padding(.leading, DS.Spacing.md)
+      RowDivider()
       metricRow(
         label: String(localized: "year.sleep"),
         value: metrics.sleepAverageMinutes.map { SleepInsights.duration($0.rounded()) },

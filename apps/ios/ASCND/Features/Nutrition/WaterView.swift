@@ -184,7 +184,7 @@ struct WaterView: View {
       if logsOpen {
         VStack(spacing: 0) {
           ForEach(Array(book.logs.enumerated()), id: \.element.id) { i, log in
-            if i > 0 { Divider().padding(.leading, 62).opacity(0.6) }
+            if i > 0 { RowDivider(62) }
             WaterLogRow(log: log, unit: unit)
           }
         }

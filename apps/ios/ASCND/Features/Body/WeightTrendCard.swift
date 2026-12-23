@@ -132,7 +132,7 @@ struct WeightTrendCard: View {
       .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
-    .overlay(alignment: .top) { Divider().opacity(0.5) }
+    .overlay(alignment: .top) { Divider().opacity(0.6) }
   }
 
   /// "Còn 2,8 kg" / "Đã đạt mục tiêu" (`nWeightGoalToGo` / `nWeightGoalReached`).
@@ -155,7 +155,7 @@ struct WeightTrendCard: View {
       .padding(.top, DS.Spacing.sm)
       VStack(spacing: 0) {
         ForEach(Array(shown.enumerated()), id: \.element.id) { i, e in
-          if i > 0 { Divider().padding(.leading, DS.Spacing.md).opacity(0.6) }
+          if i > 0 { RowDivider() }
           // Chạm để sửa (22/12): cân nhầm một ngày cũ từng làm sai biểu đồ mãi vì không có chỗ sửa.
           Button { correcting = e } label: { logRow(e) }
             .buttonStyle(.plain)

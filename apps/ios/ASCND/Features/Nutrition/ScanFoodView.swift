@@ -426,7 +426,7 @@ struct ScanFoodView: View {
             .padding(.bottom, -DS.Spacing.sm)
             VStack(spacing: 0) {
               ForEach($rows) { $row in
-                if row.id != rows.first?.id { Divider().padding(.leading, 58).opacity(0.6) }
+                if row.id != rows.first?.id { RowDivider(58) }
                 rowView($row)
                   .background(spotlight == row.id ? MascotRoomView.signalColor(.meal).opacity(0.14) : .clear)
                   .id(row.id)
@@ -465,7 +465,7 @@ struct ScanFoodView: View {
             mode = .label
             analyze(img)
           }
-          Divider().padding(.leading, 60).opacity(0.6)
+          RowDivider(60)
         }
         emptyAction(
           icon: "text.bubble", title: String(localized: "sf.empty.tell"),

@@ -51,7 +51,7 @@ struct EditExerciseSetsSheet: View {
           VStack(spacing: 0) {
             header
             ForEach(Array(doneRows.enumerated()), id: \.element.key) { i, row in
-              Divider().opacity(0.5)
+              Divider().opacity(0.6)
               setRow(i + 1, row)
             }
           }

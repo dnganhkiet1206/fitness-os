@@ -53,18 +53,18 @@ struct LogBiometricsView: View {
           if logger?.healthRow != nil { note("sleepLog.healthNote") }
           FormGroup {
             field(.hr, "bioLog.hr", placeholder: "60", unit: String(localized: "unit.bpm"))
-            FormDivider()
+            RowDivider()
             field(.hrv, "bioLog.hrv", placeholder: "62", unit: "ms")
-            FormDivider()
+            RowDivider()
             field(.spo2, "bioLog.spo2", placeholder: "97", unit: "%")
-            FormDivider()
+            RowDivider()
             field(.vo2, "bioLog.vo2", placeholder: "44", unit: "mL/kg/min")
-            FormDivider()
+            RowDivider()
             field(.resp, "bioLog.resp", placeholder: "14", unit: "rpm")
           }
           FormGroup {
             sorenessScale.padding(DS.Spacing.md)
-            FormDivider()
+            RowDivider()
             Toggle(isOn: $ill) { FormLabel(text: String(localized: "bioLog.ill")) }
               .tint(DS.Color.readinessGreen.swiftUI)
               .padding(.horizontal, DS.Spacing.md)

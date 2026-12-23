@@ -219,7 +219,7 @@ struct ProgressResultsList: View {
     let loud = Set(rows.filter { $0.level == .attention }.prefix(2).map(\.group))
     VStack(spacing: 0) {
       ForEach(Array(rows.enumerated()), id: \.element.group) { i, r in
-        if i > 0 { Divider().padding(.leading, DS.Spacing.md).opacity(0.6) }
+        if i > 0 { RowDivider() }
         ProgressResultCard(result: r, loud: loud.contains(r.group)) { open(r) }
       }
     }
@@ -322,7 +322,7 @@ struct ProgressMissingCard: View {
   var body: some View {
     VStack(spacing: 0) {
       ForEach(Array(results.enumerated()), id: \.element.group) { i, r in
-        if i > 0 { Divider().padding(.leading, 60).opacity(0.6) }
+        if i > 0 { RowDivider(60) }
         HStack(spacing: 12) {
           IconTile(ProgressStyle.symbol(r.group), tint: ProgressStyle.color(r.group))
           VStack(alignment: .leading, spacing: 2) {

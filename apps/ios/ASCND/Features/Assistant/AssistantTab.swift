@@ -171,7 +171,7 @@ struct AssistantTab: View {
         }
         .buttonStyle(.plain)
         .matchedTransitionSource(id: "more.awards", in: heroZoom)
-        Divider().padding(.leading, 58).opacity(0.6)
+        RowDivider(58)
       }
       // Tổng kết tuần chuyển sang nút tròn của tab Performance (Kiệt 03/12).
       if CommunityGate.isOpen {

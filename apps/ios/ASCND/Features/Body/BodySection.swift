@@ -36,7 +36,7 @@ struct BodySection: View {
           .buttonStyle(.plain)
         }
         if let photos {
-          Divider().padding(.leading, 58).opacity(0.6)
+          RowDivider(58)
           NavigationLink { ProgressPhotosView(book: photos) } label: {
             WorkoutsHomeView.toolRow(
               "photo.on.rectangle", String(localized: "assistant.tool.photos"), sub: nil, tint: Self.tint)
@@ -44,7 +44,7 @@ struct BodySection: View {
           .buttonStyle(.plain)
         }
         if let goals {
-          Divider().padding(.leading, 58).opacity(0.6)
+          RowDivider(58)
           NavigationLink { SmartGoalsView(book: goals) } label: {
             WorkoutsHomeView.toolRow("target", String(localized: "assistant.tool.goals"), sub: nil, tint: Self.tint)
           }
