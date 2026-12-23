@@ -29,6 +29,7 @@ struct ProgressPhotosView: View {
   private var lengthUnit: MeasurementLog.LengthUnit {
     .init(profile: profile?.profile?.unitsHeight)
   }
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var comparing = false
   @State private var selected: [String] = []
   @State private var adding = false
@@ -60,7 +61,8 @@ struct ProgressPhotosView: View {
       VStack(alignment: .leading, spacing: DS.Spacing.md) {
         // Lỗi tải/xoá phải thấy cả khi chưa có ảnh nào (ảnh đầu tiên tải
         // hỏng) hay lúc đọc lỗi — trước đây `notice` chỉ hiện ở nhánh có ảnh.
-        if let notice, book.phase != .loading {
+        // Ảnh tải hỏng đã có thẻ riêng: lý do nằm ngay trong thẻ ấy (23/12), không đứng thành một dòng đỏ lặp lại ở trên.
+        if let notice, book.phase != .loading, book.pending == nil {
           Text(verbatim: notice)
             .font(DS.TextStyle.footnote)
             .foregroundStyle(DS.Color.destructive.swiftUI)
@@ -81,7 +83,8 @@ struct ProgressPhotosView: View {
               .font(DS.TextStyle.footnote)
               .foregroundStyle(DS.Color.mutedForeground.swiftUI)
           }
-          if let trend = checks?.trend { trendCard(trend) }
+          // Đang chọn hai ảnh thì biểu đồ tránh chỗ: trên iPhone nhỏ nó đẩy hết ảnh xuống dưới màn (23/12).
+          if let trend = checks?.trend, !comparing { trendCard(trend) }
           CollectionGrid {
             ForEach(book.photos) { cell($0) }
           }
@@ -94,13 +97,15 @@ struct ProgressPhotosView: View {
     .navigationBarTitleDisplayMode(.large)
     .ascndPage(column: false)
     .toolbar {
-      if !book.photos.isEmpty {
+      if book.photos.count > 1 {
         ToolbarItem(placement: .topBarTrailing) {
           Button {
-            comparing.toggle()
-            selected = []
+            withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) {
+              comparing.toggle()
+              selected = []
+            }
           } label: {
-            Image(systemName: "rectangle.split.2x1")
+            Image(systemName: comparing ? "rectangle.split.2x1.fill" : "rectangle.split.2x1")
               .barIcon()
           }
           .accessibilityLabel(Text("photos.compare"))
@@ -133,7 +138,7 @@ struct ProgressPhotosView: View {
         Task { report(await book.upload(jpeg: jpeg, pose: pose, date: date)) }
       }
     }
-    .sheet(item: $pair) { CompareSheet(book: book, pair: $0, unit: unit, lengthUnit: lengthUnit) }
+    .sheet(item: $pair) { CompareSheet(book: book, pair: $0, checks: checks, unit: unit, lengthUnit: lengthUnit) }
     .sheet(item: $detail) { p in
       PhotoDetailSheet(
         book: book, photo: p, pose: poseName(p.pose), checks: checks,
@@ -343,6 +348,11 @@ struct ProgressPhotosView: View {
         Text(verbatim: "\(poseName(p.pose.rawValue)) · \(Self.day(p.date))")
           .font(DS.TextStyle.footnote)
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        if let notice, !book.uploading {
+          Text(verbatim: notice)
+            .font(DS.TextStyle.footnote)
+            .foregroundStyle(DS.Color.destructive.swiftUI)
+        }
         if !book.uploading {
           HStack(spacing: DS.Spacing.lg) {
             Button(String(localized: "onboarding.gate.retry")) {
@@ -442,23 +452,27 @@ private struct AddProgressPhotoSheet: View {
         }
         .pickerStyle(.segmented)
         if let review { reviewRows(review) }
-        if review == nil, UIImagePickerController.isSourceTypeAvailable(.camera) {
-          Button {
-            Task { await openCamera() }
-          } label: {
-            Label("photos.take", systemImage: "camera")
-          }
-        }
-        PhotosPicker(selection: $item, matching: .images) {
-          HStack {
-            Label(review == nil ? "photos.library" : "photos.library.other", systemImage: "photo.on.rectangle")
-            if loading {
-              Spacer()
-              ProgressView()
+        Section {
+          if review == nil, UIImagePickerController.isSourceTypeAvailable(.camera) {
+            Button {
+              Task { await openCamera() }
+            } label: {
+              Label("photos.take", systemImage: "camera")
             }
           }
+          PhotosPicker(selection: $item, matching: .images) {
+            HStack {
+              Label(review == nil ? "photos.library" : "photos.library.other", systemImage: "photo.on.rectangle")
+              if loading {
+                Spacer()
+                ProgressView()
+              }
+            }
+          }
+          .disabled(loading)
+        } footer: {
+          if review == nil { Text("photos.add.tip").foregroundStyle(DS.Color.mutedForeground.swiftUI) }
         }
-        .disabled(loading)
         if loadFailed {
           Text("photos.load.failed").font(DS.TextStyle.footnote).foregroundStyle(DS.Color.destructive.swiftUI)
         }
@@ -512,6 +526,8 @@ private struct AddProgressPhotoSheet: View {
         .ignoresSafeArea()
       }
     }
+    // Lúc đầu chỉ có ba lựa chọn: tấm cao vừa chúng (23/12: trước mở hết màn, trống hơn nửa); có ảnh thì tự cao lên.
+    .fittedPageSheet()
   }
 
   @ViewBuilder private func reviewRows(_ review: Review) -> some View {
@@ -600,6 +616,7 @@ private struct CameraPicker: UIViewControllerRepresentable {
 private struct CompareSheet: View {
   let book: ProgressPhotosBook
   let pair: ProgressPhotosView.Pair
+  let checks: BodyChecksBook?
   let unit: WeightUnit
   let lengthUnit: MeasurementLog.LengthUnit
 
@@ -614,18 +631,14 @@ private struct CompareSheet: View {
             column(pair.before)
             column(pair.after)
           }
-          DSCard {
-            VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-              row(
-                "photos.compare.weight", before: result?.weightBefore.map { ProgressPhotos.weightText($0, unit: unit) },
-                after: result?.weightAfter.map { ProgressPhotos.weightText($0, unit: unit) },
-                delta: ProgressPhotos.weightDeltaText(result?.weightDelta, unit: unit))
-              row(
-                "photos.compare.waist",
-                before: result?.waistBefore.map { ProgressPhotos.waistText($0, unit: lengthUnit) },
-                after: result?.waistAfter.map { ProgressPhotos.waistText($0, unit: lengthUnit) },
-                delta: ProgressPhotos.waistDeltaText(result?.waistDelta, unit: lengthUnit))
+          if !rows.isEmpty {
+            VStack(spacing: 0) {
+              ForEach(Array(rows.enumerated()), id: \.element.id) { i, r in
+                if i > 0 { RowDivider() }
+                row(r)
+              }
             }
+            .dsCard()
           }
         }
         .padding(DS.Spacing.md)
@@ -638,6 +651,7 @@ private struct CompareSheet: View {
       }
       .loadTask { result = await book.comparison(pair.before, pair.after) }
     }
+    .fittedPageSheet()
   }
 
   private func column(_ p: ProgressPhotos.Photo) -> some View {
@@ -656,15 +670,63 @@ private struct CompareSheet: View {
     .frame(maxWidth: .infinity)
   }
 
-  private func row(_ label: LocalizedStringKey, before: String?, after: String?, delta: String) -> some View {
-    HStack {
-      Text(label).font(DS.TextStyle.footnote).foregroundStyle(DS.Color.mutedForeground.swiftUI)
-      Spacer()
-      Text(verbatim: "\(before ?? "—") → \(after ?? "—") (\(delta))")
-        .font(DS.TextStyle.footnote.monospacedDigit())
-        .foregroundStyle(DS.Color.foreground.swiftUI)
+  private struct Row: Identifiable {
+    let id: String
+    let label: String
+    let before: String?
+    let after: String?
+    let change: String?
+  }
+
+  /// Chỉ những số có ở ít nhất một ảnh. Mức thay đổi là hiệu của hai số ĐANG HIỆN.
+  private var rows: [Row] {
+    func make(_ id: String, _ label: String, _ a: Double?, _ b: Double?, _ unit: String, approx: Bool = false) -> Row? {
+      guard a != nil || b != nil else { return nil }
+      func shown(_ x: Double) -> Double { (x * 10).rounded(.toNearestOrEven) / 10 }
+      func text(_ x: Double) -> String { (approx ? "~" : "") + WeightTrendCard.number(x) + unit }
+      var change: String?
+      if let a, let b { change = WeightTrendCard.signed(shown(b) - shown(a)) + (approx ? " " + String(localized: "photos.ai.points") : unit) }
+      return Row(id: id, label: label, before: a.map(text), after: b.map(text), change: change)
     }
+    func length(_ cm: Double?) -> Double? { cm.map { lengthUnit == .inches ? $0 / Units.cmPerIn : $0 } }
+    // Mỡ ước tính từ ảnh chỉ đáng tin đến phần trăm, như nhãn "~19%" trên ảnh.
+    func fat(_ p: ProgressPhotos.Photo) -> Double? { checks?.result(for: p.id).map { $0.pct.rounded() } }
+    return [
+      make(
+        "weight", String(localized: "photos.compare.weight"), result?.weightBefore.map { unit.convert($0) },
+        result?.weightAfter.map { unit.convert($0) }, " " + unit.label),
+      make(
+        "waist", String(localized: "photos.compare.waist"), length(result?.waistBefore), length(result?.waistAfter),
+        " " + lengthUnit.label),
+      make("fat", String(localized: "photos.ai.trend"), fat(pair.before), fat(pair.after), "%", approx: true),
+    ].compactMap { $0 }
+  }
+
+  /// Số nằm thẳng dưới ảnh của nó, tên và mức thay đổi ở giữa (23/12: trước là "— → 75.9kg (—)" trên một dòng).
+  private func row(_ r: Row) -> some View {
+    HStack(spacing: DS.Spacing.sm) {
+      value(r.before)
+      VStack(spacing: 2) {
+        Text(verbatim: r.label).font(DS.TextStyle.caption).foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        if let change = r.change {
+          Text(verbatim: change).font(DS.TextStyle.footnote.weight(.semibold).monospacedDigit())
+        }
+      }
+      .multilineTextAlignment(.center)
+      .frame(maxWidth: .infinity)
+      value(r.after)
+    }
+    .padding(.horizontal, DS.Spacing.md)
+    .padding(.vertical, 12)
     .accessibilityElement(children: .combine)
+  }
+
+  private func value(_ text: String?) -> some View {
+    Text(verbatim: text ?? String(localized: "metric.note.noData"))
+      .font(text == nil ? DS.TextStyle.footnote : DS.TextStyle.body.weight(.semibold).monospacedDigit())
+      .foregroundStyle(text == nil ? DS.Color.mutedForeground.swiftUI : DS.Color.foreground.swiftUI)
+      .multilineTextAlignment(.center)
+      .frame(maxWidth: .infinity)
   }
 }
 

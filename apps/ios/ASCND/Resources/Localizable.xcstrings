@@ -92652,6 +92652,29 @@
           }
         }
       }
+    },
+    "photos.add.tip": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Same spot, same light and fitted clothes each time make changes easy to see."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mỗi lần chụp cùng chỗ, cùng ánh sáng và mặc đồ ôm thì so mới thấy rõ."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El mismo lugar, la misma luz y ropa ajustada cada vez hacen que los cambios se vean."
+          }
+        }
+      }
     }
   }
 }

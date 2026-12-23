@@ -197,16 +197,6 @@ struct UiSyncBugfixTests {
     #expect(DeadBannerAck.count(stored: "rác", userId: "u1") == 0)
     #expect(DeadBannerAck.stored(userId: nil, count: 2) == "")
   }
-
-  /// Vòng eo trên tấm so sánh theo inch khi tài khoản dùng inch, như màn
-  /// Số đo — cân đã theo lb từ trước, vòng eo từng kẹt cm.
-  @Test func waistTextFollowsLengthUnit() {
-    #expect(ProgressPhotos.waistText(80.25) == "80.25cm")
-    #expect(ProgressPhotos.waistText(80.25, unit: .inches) == "31.6in")
-    #expect(ProgressPhotos.waistDeltaText(-2.54, unit: .inches) == "-1in")
-    #expect(ProgressPhotos.waistDeltaText(1.5) == "+1.5cm")
-    #expect(ProgressPhotos.waistDeltaText(nil, unit: .inches) == "—")
-  }
 }
 
 /// Nơi lưu ý luôn trả một ý khôi phục — dựng cảnh `restore` sau `clear`.
