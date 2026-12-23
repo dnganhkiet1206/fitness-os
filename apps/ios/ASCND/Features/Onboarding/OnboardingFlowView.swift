@@ -1235,7 +1235,7 @@ private struct DobSheet: View {
           }
         }
     }
-    .presentationDetents([.medium])
+    .oneSheetHeight(.medium)
     .halfSheet()
     .presentationBackground(AuthHero.sheet)
     .environment(\.colorScheme, .dark)
@@ -1264,7 +1264,7 @@ private struct RulerSheet: View {
           }
         }
     }
-    .presentationDetents([.medium])
+    .oneSheetHeight(.medium)
     .halfSheet()
     .presentationBackground(AuthHero.sheet)
     .environment(\.colorScheme, .dark)

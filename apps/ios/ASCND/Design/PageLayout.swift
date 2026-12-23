@@ -68,12 +68,29 @@ extension View {
   /// Size of a short sheet on a wide screen: as tall as its content.
   ///
   /// Cỡ tấm phủ ngắn trên màn rộng: cao đúng nội dung (`mediumSheet()` gọi sẵn).
-  func shortSheet() -> some View { presentationSizing(ShortSheetSizing()) }
+  func shortSheet(width: CGFloat = SheetSize.short) -> some View { presentationSizing(ShortSheetSizing(width: width)) }
 
   /// Size of a sheet that fills whatever height it is given (a wheel, a ruler): half a phone screen.
   ///
   /// Cỡ tấm phủ tự giãn theo khung (bánh xe ngày, thước): cỡ nửa màn điện thoại, vì đo nội dung thì không ra số nào.
   func halfSheet() -> some View { presentationSizing(HalfSheetSizing()) }
+
+  /// Room under a row of buttons pinned to the bottom edge. The strip of the home indicator already is that room; a
+  /// sheet in the middle of an iPad, or an iPhone with a home button, has no strip, so the buttons keep 16 points.
+  ///
+  /// Chỗ thở dưới hàng nút ghim ở đáy: có vạch home thì vạch ấy đã là chỗ thở; tấm phủ đứng giữa iPad (hay iPhone có
+  /// nút Home) không có vạch, nút sẽ sát mép nên chừa 16 điểm.
+  func barBottomRoom() -> some View { modifier(BarBottomRoom()) }
+}
+
+private struct BarBottomRoom: ViewModifier {
+  @State private var strip: CGFloat = 0
+
+  func body(content: Content) -> some View {
+    content
+      .padding(.bottom, strip > 0 ? DS.Spacing.sm : DS.Spacing.md)
+      .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { strip = $0 }
+  }
 }
 
 /// Số đo tấm phủ trên màn rộng.
@@ -96,9 +113,10 @@ private struct HalfSheetSizing: PresentationSizing {
 }
 
 private struct ShortSheetSizing: PresentationSizing {
+  let width: CGFloat
+
   func proposedSize(for root: PresentationSizingRoot, context: PresentationSizingContext) -> ProposedViewSize {
-    let width = SheetSize.short
-    return ProposedViewSize(width: width, height: root.sizeThatFits(ProposedViewSize(width: width, height: nil)).height)
+    ProposedViewSize(width: width, height: root.sizeThatFits(ProposedViewSize(width: width, height: nil)).height)
   }
 }
 

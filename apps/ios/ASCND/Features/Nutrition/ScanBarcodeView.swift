@@ -88,7 +88,7 @@ struct ScanBarcodeView: View {
     .onDisappear { lookup?.cancel() }
     .sheet(item: $pending) { pending in
       confirmSheet(pending)
-        .presentationDetents([.medium])
+        .oneSheetHeight(.medium)
         .halfSheet()
         .presentationBackground(DS.Color.background.swiftUI)
     }

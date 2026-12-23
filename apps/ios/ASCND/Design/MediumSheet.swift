@@ -14,9 +14,6 @@ struct MediumSheet: ViewModifier {
   @Environment(\.dynamicTypeSize) private var typeSize
   /// Chiều cao nội dung đã đo; 0 = chưa đo (lần dựng đầu).
   @State private var contentHeight: CGFloat = 0
-  /// Detent đang chọn. Đổi tập detent mà bỏ mất detent đang dùng thì sheet tự đóng, nên mỗi lần đo
-  /// xong chọn luôn detent mới (`fitted`) trong cùng lần cập nhật.
-  @State private var selected: PresentationDetent = .medium
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   func body(content: Content) -> some View {
@@ -32,15 +29,16 @@ struct MediumSheet: ViewModifier {
           let first = contentHeight == 0
           withAnimation(first ? nil : DSMotion.animation(DSMotion.modal, reduceMotion: reduceMotion)) {
             contentHeight = height
-            selected = current
           }
         }
     }
     .scrollBounceBehavior(.basedOnSize)
-    .presentationDetents([current], selection: $selected)
+    .oneSheetHeight(current)
     // iPad, iPhone Duo mở: tấm phủ đứng giữa màn và bỏ qua detent, nên phải nói riêng là cao vừa nội dung (22/12).
     .shortSheet()
-    .onChange(of: typeSize) { selected = current }
+    // Nền đặc màu trang cho MỌI tấm ngắn (Kiệt 16/10: thẻ trên bảng kính khó nhìn). Trước 22/12 mỗi nơi
+    // tự đặt nên Tạm nghỉ và Khẩu phần còn là kính, tranh Koa phía sau lộ qua chữ.
+    .presentationBackground(DS.Color.background.swiftUI)
   }
 
   /// Detent theo chiều cao đã đo.
@@ -54,4 +52,37 @@ struct MediumSheet: ViewModifier {
 extension View {
   /// Sheet cao vừa nội dung; chữ cỡ trợ năng thì cả màn và cuộn được (xem `MediumSheet`).
   func mediumSheet() -> some View { modifier(MediumSheet()) }
+
+  /// A sheet with exactly one height, which it keeps when the screen folds, turns or its window is resized.
+  ///
+  /// Tấm phủ chỉ có MỘT cỡ, và giữ đúng cỡ ấy khi gập máy, xoay hay kéo cửa sổ (xem `OneSheetHeight`).
+  func oneSheetHeight(_ height: PresentationDetent) -> some View { modifier(OneSheetHeight(height: height)) }
+}
+
+/// On a wide screen SwiftUI swaps a sheet's heights for `.large`, and puts the real ones back only when they change. So
+/// a sheet opened on the inner screen of an iPhone Duo and still open when it folds would jump to full height. Changing
+/// the set for one pass whenever the sheet's width changes makes SwiftUI apply it again.
+///
+/// Trên màn rộng (iPad, iPhone Duo mở) SwiftUI thay cỡ của tấm bằng `.large` và chỉ đặt lại khi cỡ ta khai báo THAY ĐỔI.
+/// Mở tấm ở màn trong rồi gập máy: nội dung vẫn vậy, cỡ khai báo vẫn vậy, nên tấm bật cao hết màn (22/12). Mỗi lần bề
+/// ngang của tấm đổi, thêm một cỡ tạm trong đúng một nhịp để SwiftUI đặt lại.
+private struct OneSheetHeight: ViewModifier {
+  let height: PresentationDetent
+  @State private var width: CGFloat = 0
+  @State private var again = false
+
+  func body(content: Content) -> some View {
+    content
+      .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { new in
+        let old = width
+        width = new
+        guard old > 0, old != new else { return }
+        again = true
+        Task { again = false }
+      }
+      .presentationDetents(
+        again ? [height, .fraction(0.99)] : [height],
+        // Chỉ một cỡ nên cỡ đang chọn luôn là nó; hệ thống có ghi `.large` vào cũng bỏ qua.
+        selection: Binding(get: { height }, set: { _ in }))
+  }
 }

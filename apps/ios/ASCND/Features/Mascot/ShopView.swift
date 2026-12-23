@@ -757,7 +757,6 @@ struct ShopView: View {
     }
     .padding(DS.Spacing.lg)
     .mediumSheet()
-    .presentationBackground(DS.Color.background.swiftUI)
   }
 
   /// Mua món chưa có (lần lượt, hỏng thì dừng), rồi mặc / cởi đúng như đang thử.
