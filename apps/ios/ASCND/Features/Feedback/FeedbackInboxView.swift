@@ -145,18 +145,8 @@ private struct FeedbackChip: View {
   let action: () -> Void
 
   var body: some View {
-    Button(action: action) {
-      Text(verbatim: title)
-        .font(DS.TextStyle.footnote.weight(.semibold))
-        .lineLimit(1)
-        .padding(.horizontal, DS.Spacing.md)
-        .padding(.vertical, DS.Spacing.sm)
-        .foregroundStyle(on ? DS.Color.primaryForeground.swiftUI : DS.Color.foreground.swiftUI)
-        .background(
-          Capsule().fill(on ? DS.Color.primary.swiftUI : DS.Color.secondary.swiftUI))
-    }
-    .buttonStyle(.plain)
-    .accessibilityAddTraits(on ? .isSelected : [])
+    ChoiceChip(
+      title: title, on: on, tint: DS.Color.primary.swiftUI, ink: DS.Color.primaryForeground.swiftUI, action: action)
   }
 }
 

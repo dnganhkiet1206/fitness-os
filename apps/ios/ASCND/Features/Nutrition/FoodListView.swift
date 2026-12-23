@@ -130,7 +130,7 @@ struct FoodListView: View {
     } else {
       listCard {
         ForEach(Array(shown.enumerated()), id: \.element.id) { i, f in
-          if i > 0 { Divider().padding(.leading, DS.Spacing.md).opacity(0.6) }
+          if i > 0 { RowDivider() }
           if book.canFavorite {
             let writer = services.stateWriter
             StarredFoodRow(
@@ -175,7 +175,7 @@ struct FoodListView: View {
     } else {
       listCard {
         ForEach(Array(shown.enumerated()), id: \.element.id) { i, r in
-          if i > 0 { Divider().padding(.leading, DS.Spacing.md).opacity(0.6) }
+          if i > 0 { RowDivider() }
           FoodRow(
             name: r.name, brand: nil, kcal: r.kcal, p: r.protein, c: r.carbs, fat: r.fat
           ) {
@@ -263,13 +263,13 @@ struct FoodEditorView: View {
       ScrollView {
         // Kiệt duyệt mock 14/12: hàng iOS (nhãn trái, số phải), calo to ở đầu thẻ, ba macro một
         // hàng có thanh % theo màu macro của app (đạm hồng, tinh bột cam, béo vàng, xơ xanh lá);
-        // Lưu ở thanh trên; Xoá là chữ đỏ ở cuối, xa nút Lưu.
+        // Lưu ghim dưới đáy như mọi biểu mẫu (23/12); Xoá là hàng riêng ở cuối trang.
         VStack(alignment: .leading, spacing: DS.Spacing.md) {
           FormGroup {
             FormTextRow(label: String(localized: "foods.name"), text: $form.name, prompt: String(localized: "foods.name.placeholder"))
-            FormDivider()
+            RowDivider()
             FormTextRow(label: String(localized: "foods.brand"), text: $form.brand, prompt: String(localized: "foods.brand.placeholder"))
-            FormDivider()
+            RowDivider()
             FormNumberRow(label: String(localized: "foods.serving"), text: digits($form.serving), unit: "g")
           }
           if let duplicate { duplicateBox(duplicate) }
@@ -279,20 +279,11 @@ struct FoodEditorView: View {
               label: String(localized: "foods.fiber"), text: digits($form.fiber), unit: "g",
               tint: NutritionTodayCard.Macro.fiber.tint, bad: out(form.fiber, MealLog.macroBounds))
           }
-          if form.hasFieldErrors {
-            Text(String(localized: "foods.outOfRange"))
-              .font(DS.TextStyle.footnote)
-              .foregroundStyle(DS.Color.destructive.swiftUI)
-          }
           if food != nil {
             Button(role: .destructive) { confirmDelete = true } label: {
-              Text(String(localized: "foods.delete"))
-                .font(DS.TextStyle.footnote.weight(.semibold))
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .contentShape(Rectangle())
+              Label(String(localized: "foods.delete"), systemImage: "trash")
             }
-            .buttonStyle(.plain)
-            .foregroundStyle(DS.Color.destructive.swiftUI)
+            .buttonStyle(.wideRemove)
             .disabled(book.busy)
             .padding(.top, DS.Spacing.sm)
           }
@@ -307,15 +298,14 @@ struct FoodEditorView: View {
         ToolbarItem(placement: .cancellationAction) {
           Button(String(localized: "common.cancel")) { UnsavedInput.close(dirty: dirty) { dismiss() } }
         }
-        ToolbarItem(placement: .confirmationAction) {
-          if let same = duplicate, same.identical {
-            // Đã có món này: nút chính mở món có sẵn, không lưu bản thứ hai.
-            Button(String(localized: "foods.dup.open")) { openExisting(same.item) }
-          } else {
-            Button(String(localized: "common.save")) { Task { await save() } }
-              .fontWeight(.semibold)
-              .disabled(!form.canSave || book.busy)
-          }
+      }
+      .formBar(error: form.hasFieldErrors ? String(localized: "foods.outOfRange") : nil) {
+        if let same = duplicate, same.identical {
+          // Đã có món này: nút chính mở món có sẵn, không lưu bản thứ hai.
+          DSButton(String(localized: "foods.dup.open")) { openExisting(same.item) }
+        } else {
+          DSButton(String(localized: "common.save")) { Task { await save() } }
+            .disabled(!form.canSave || book.busy)
         }
       }
       .alert(
@@ -506,27 +496,44 @@ struct FoodRow<Trailing: View>: View {
   let c: Double
   let fat: Double
   @ViewBuilder let trailing: () -> Trailing
+  @Environment(\.dynamicTypeSize) private var typeSize
 
   var body: some View {
     HStack(spacing: DS.Spacing.sm) {
       VStack(alignment: .leading, spacing: 2) {
-        Text(verbatim: name).font(DS.TextStyle.body).lineLimit(1)
+        Text(verbatim: name).font(DS.TextStyle.body).lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
         let sub = DiaryView.macros(p, c, fat)
         Text(verbatim: (brand?.isEmpty == false ? "\(brand!) · " : "") + sub)
           .font(DS.TextStyle.caption.monospacedDigit())
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-          .lineLimit(1)
+          .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
       }
       Spacer(minLength: 0)
-      Text(verbatim: DiaryView.whole(kcal))
-        .font(DS.TextStyle.number(14, .body))
-        .accessibilityLabel(Text(verbatim: "\(DiaryView.whole(kcal)) kcal"))
+      KcalStack(kcal: kcal)
       trailing()
     }
     .padding(.leading, DS.Spacing.md)
     .frame(minHeight: 56)
     .contentShape(Rectangle())
     .accessibilityElement(children: .combine)
+  }
+}
+
+/// The energy at the end of a food or meal row: the number, with its unit below it, so the numbers of a list line up.
+///
+/// Số kcal ở cuối hàng món, hàng bữa: số trên, đơn vị dưới (23/12: trước có nơi chỉ ghi số trơ).
+struct KcalStack: View {
+  let kcal: Double
+
+  var body: some View {
+    VStack(alignment: .trailing, spacing: 0) {
+      Text(verbatim: DiaryView.whole(kcal))
+        .font(DS.TextStyle.headline.monospacedDigit())
+        .foregroundStyle(DS.Color.foreground.swiftUI)
+      Text(String(localized: "nc.kcal")).font(DS.TextStyle.caption).foregroundStyle(DS.Color.mutedForeground.swiftUI)
+    }
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(Text(verbatim: "\(DiaryView.whole(kcal)) kcal"))
   }
 }
 

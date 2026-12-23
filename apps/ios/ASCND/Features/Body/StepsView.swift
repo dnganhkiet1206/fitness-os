@@ -38,7 +38,8 @@ struct StepsView: View {
       }
       .padding(DS.Spacing.md)
     }
-    .navigationTitle(Text("steps.title"))
+    // Vào từ hàng "Vận động" của Tiến bộ thì tên trang theo hàng ấy, như các nhóm khác.
+    .navigationTitle(Text(top == nil ? "steps.title" : "ps.g.steps"))
     .navigationBarTitleDisplayMode(.large)
     .ascndPage()
     .loadTask { if case .loading = book.phase { await book.load() } }
@@ -63,7 +64,7 @@ struct StepsView: View {
             Text(verbatim: Self.n(s.today))
               .font(DS.TextStyle.largeTitle.monospacedDigit())
               .foregroundStyle(DS.Color.foreground.swiftUI)
-            Text(verbatim: String(localized: "steps.today") + " · " + String(localized: "steps.goal \(book.goal.formatted(.number.locale(.app)))"))
+            Text("steps.today")
               .font(DS.TextStyle.footnote)
               .foregroundStyle(DS.Color.mutedForeground.swiftUI)
           }
@@ -74,34 +75,32 @@ struct StepsView: View {
         }
         .accessibilityElement(children: .combine)
         ProgressView(value: pct, total: 100)
-          .tint(DS.Color.primary.swiftUI)
+          .tint(DS.Color.readinessGreen.swiftUI)
           .accessibilityHidden(true)
-        HStack(spacing: DS.Spacing.md) {
-          Spacer()
-          goalButton("minus", label: "steps.goal.decrease", delta: -Steps.goalStep)
-          Text(verbatim: book.goal.formatted(.number.locale(.app)))
-            .font(DS.TextStyle.headline.monospacedDigit())
-            .frame(minWidth: 64)
-            .accessibilityHidden(true)
-          goalButton("plus", label: "steps.goal.increase", delta: Steps.goalStep)
-          Spacer()
+        AdaptiveRow {
+          Text("steps.goal.daily")
+            .font(DS.TextStyle.body)
+            .foregroundStyle(DS.Color.foreground.swiftUI)
+            .frame(maxWidth: .infinity, alignment: .leading)
+          HStack(spacing: DS.Spacing.sm) {
+            goalButton(.minus, String(localized: "steps.goal.decrease"), by: -Steps.goalStep)
+            Text(verbatim: goalText)
+              .font(DS.TextStyle.headline.monospacedDigit())
+              .lineLimit(1)
+              .fixedSize()
+              .frame(minWidth: 72)
+              .accessibilityHidden(true)
+            goalButton(.plus, String(localized: "steps.goal.increase"), by: Steps.goalStep)
+          }
         }
       }
     }
   }
 
-  private func goalButton(_ symbol: String, label: LocalizedStringKey, delta: Int) -> some View {
-    Button {
-      book.adjustGoal(by: delta)
-    } label: {
-      Image(systemName: symbol)
-        .font(.body.weight(.semibold))
-        .frame(width: 44, height: 44)
-        .background(DS.Color.secondary.swiftUI, in: RoundedRectangle(cornerRadius: 10))
-    }
-    .buttonStyle(.plain)
-    .accessibilityLabel(Text(label))
-    .accessibilityValue(Text(verbatim: book.goal.formatted(.number.locale(.app))))
+  private var goalText: String { book.goal.formatted(.number.locale(.app)) }
+
+  private func goalButton(_ kind: StepButton.Kind, _ label: String, by delta: Int) -> some View {
+    StepButton(kind: kind, label: label, value: goalText) { book.adjustGoal(by: delta) }
   }
 
   // MARK: - Ô số

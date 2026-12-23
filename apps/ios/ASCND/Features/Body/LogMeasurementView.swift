@@ -60,6 +60,8 @@ struct LogMeasurementView: View {
                 Text(String(localized: "measureLog.date"))
               }
               .labelsHidden()
+              // Ô ngày của hệ thống không xuống dòng: chữ lớn nhất thì nó rộng hơn màn và đẩy cả trang tràn ngang.
+              .dynamicTypeSize(...DynamicTypeSize.accessibility1)
             }
             .padding(.horizontal, DS.Spacing.md)
             .padding(.vertical, 6)
@@ -73,7 +75,7 @@ struct LogMeasurementView: View {
           ForEach(Self.groups, id: \.self) { group in
             FormGroup {
               ForEach(group, id: \.self) { f in
-                if f != group.first { FormDivider() }
+                if f != group.first { RowDivider() }
                 field(f)
               }
             }
@@ -107,7 +109,8 @@ struct LogMeasurementView: View {
     .onDisappear { logger?.close() }
   }
 
-  /// `measure.*` của màn xu hướng — cùng nhãn; "(cm)" → "(in)" như RN `lbl`.
+  /// `measure.*` dùng chung với màn xu hướng. Tên không mang đơn vị (23/12): "Eo (cm)" vừa lặp với con số, vừa sai khi
+  /// hồ sơ dùng inch.
   private func label(_ f: MeasurementLog.Field) -> String {
     let key: String.LocalizationValue =
       switch f {
@@ -124,8 +127,7 @@ struct LogMeasurementView: View {
       case .calfRight: "measure.calfr"
       case .bodyFat: "measure.bodyfat"
       }
-    let text = String(localized: key)
-    return unit == .inches ? text.replacingOccurrences(of: "(cm)", with: "(in)") : text
+    return String(localized: key)
   }
 
   /// Thân, tay, chân, mỡ cơ thể: mỗi vùng một thẻ, đi từ trên xuống như lúc cầm thước đo.
@@ -137,12 +139,10 @@ struct LogMeasurementView: View {
   @ViewBuilder private func field(_ f: MeasurementLog.Field) -> some View {
     let problem = MeasurementLog.problem(f, fields[f] ?? "", unit: unit)
     let error = problem.map { String(localized: "weight.outOfRange \($0.min) \($0.max) \($0.unit)") }
-    // nhãn trong bảng chữ mang luôn đơn vị: "Cổ (cm)"
-    let parts = label(f).split(separator: "(")
     FormNumberRow(
-      label: parts.first.map { $0.trimmingCharacters(in: .whitespaces) } ?? "",
+      label: label(f),
       text: Binding(get: { fields[f] ?? "" }, set: { fields[f] = NumberInput.decimal($0) }),
-      unit: parts.count > 1 ? parts[1].replacingOccurrences(of: ")", with: "") : "",
+      unit: f == .bodyFat ? "%" : unit.label,
       bad: error != nil, keyboard: .decimalPad, prompt: "—", problem: error)
     if let error { FormProblem(text: error) }
   }

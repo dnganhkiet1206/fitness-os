@@ -746,7 +746,7 @@ struct PlanShortcuts: View {
     VStack(spacing: 0) {
       if let grocery {
         GroceryRow(book: grocery, plain: true)
-        Divider().padding(.leading, 58).opacity(0.6)
+        RowDivider(58)
       }
       NavigationLink(value: FoodsRoute(userId: userId)) {
         HStack(spacing: 12) {
@@ -777,7 +777,7 @@ struct PlanShortcuts: View {
       }
       .buttonStyle(TodayPressStyle(scale: 0.98))
       if let supplements {
-        Divider().padding(.leading, 58).opacity(0.6)
+        RowDivider(58)
         NavigationLink(value: SupplementsRoute()) {
           shortcut(
             "pills.fill", tint: DS.Color.metricPurple.swiftUI, title: String(localized: "supplements.title"),

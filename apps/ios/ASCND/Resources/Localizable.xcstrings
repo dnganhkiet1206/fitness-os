@@ -186,29 +186,6 @@
         }
       }
     },
-    "ev.done": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Done"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Xong"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Listo"
-          }
-        }
-      }
-    },
     "ev.fact.daysOff %lld": {
       "extractionState": "manual",
       "localizations": {
@@ -1463,7 +1440,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chưa xác nhận được tài khoản đã xoá hay chưa. Kiểm tra mạng rồi bấm Xoá tài khoản lần nữa để hoàn tất — bấm lại không sao."
+            "value": "Chưa rõ tài khoản đã xoá xong hay chưa. Kiểm tra mạng rồi bấm Xoá tài khoản lần nữa, bấm lại không sao."
           }
         },
         "es": {
@@ -3924,7 +3901,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Có số bước %1$lld / %2$lld ngày, tính tới hôm qua"
+            "value": "Có số bước %1$lld/%2$lld ngày tới hôm qua"
           }
         },
         "es": {
@@ -3947,7 +3924,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Có ghi bữa %1$lld / %2$lld ngày, tính tới hôm qua"
+            "value": "Có ghi bữa %1$lld/%2$lld ngày tới hôm qua"
           }
         },
         "es": {
@@ -3970,7 +3947,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Có giấc ngủ %1$lld / %2$lld đêm, tính tới hôm qua"
+            "value": "Có giấc ngủ %1$lld/%2$lld đêm tới hôm qua"
           }
         },
         "es": {
@@ -3993,7 +3970,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đo được hồi phục %1$lld / %2$lld ngày, tính tới hôm qua"
+            "value": "Có số đo %1$lld/%2$lld ngày tới hôm qua"
           }
         },
         "es": {
@@ -4171,19 +4148,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld sessions behind plan in the last 7 days. Every session you fit in counts."
+            "value": "%lld sessions behind plan as of yesterday. Every session you fit in counts."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "7 ngày qua còn thiếu %lld buổi so với lịch. Tập được buổi nào, tính buổi đó."
+            "value": "Tới hôm qua còn thiếu %lld buổi so với lịch. Tập được buổi nào, tính buổi đó."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld sesiones por detrás del plan en los últimos 7 días. Cada sesión cuenta."
+            "value": "%lld sesiones por detrás del plan hasta ayer. Cada sesión cuenta."
           }
         }
       }
@@ -4309,19 +4286,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ · needs at least %2$lld to judge"
+            "value": "%1$@ · needs at least %2$lld"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ · cần ít nhất %2$lld để đánh giá"
+            "value": "%1$@ · cần ít nhất %2$lld"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ · hacen falta al menos %2$lld para valorar"
+            "value": "%1$@ · hacen falta al menos %2$lld"
           }
         }
       }
@@ -5735,19 +5712,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "See your progress"
+            "value": "How much stronger are you?"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Xem tiến bộ"
+            "value": "Bạn mạnh thêm bao nhiêu?"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mira tu progreso"
+            "value": "¿Cuánto más fuerte estás?"
           }
         }
       }
@@ -7392,19 +7369,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Couldn't save to this device yet — your sets are visible but not durable. They'll save when the device write succeeds."
+            "value": "Not saved to your phone yet. Your sets are still on screen and the app will keep trying."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chưa lưu được xuống máy — các set vẫn hiện nhưng chưa bền. Sẽ lưu khi lần ghi máy thành công."
+            "value": "Chưa lưu được xuống máy. Các set vẫn còn trên màn hình và app sẽ tự thử lưu lại."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aún no se pudo guardar en el dispositivo — las series se ven pero no son duraderas. Se guardarán cuando la escritura tenga éxito."
+            "value": "Aún no se guardó en el teléfono. Tus series siguen en pantalla y la app lo volverá a intentar."
           }
         }
       }
@@ -12045,7 +12022,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "RPE = còn bao nhiêu rep nữa thì thất bại: 10 là không thêm được rep nào, 8 là còn khoảng 2. Không phải mức đau — đau khớp hay nhói thì dừng lại."
+            "value": "RPE là mức gắng sức: 10 là không thêm được rep nào, 8 là còn khoảng 2 rep nữa. Đây không phải mức đau; đau khớp hay nhói thì dừng lại."
           }
         },
         "es": {
@@ -13068,117 +13045,25 @@
         }
       }
     },
-    "xi.sessions.one": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "1 session"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "1 buổi"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "1 sesión"
-          }
-        }
-      }
-    },
-    "xi.sessions.other %lld": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld sessions"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld buổi"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld sesiones"
-          }
-        }
-      }
-    },
-    "xi.lastToday": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trained today"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tập hôm nay"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Entrenado hoy"
-          }
-        }
-      }
-    },
-    "xi.agoShort %lld": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lldd ago"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld ngày trước"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "hace %lld d"
-          }
-        }
-      }
-    },
     "xi.volatile %lld": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your worst session sat %lld%% under your best — something outside the programme is moving these"
+            "value": "Your weakest session is %lld%% below your best. Sleep, food or fatigue may be playing a part."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Buổi kém nhất thấp hơn buổi tốt nhất %lld%% — có thứ ngoài giáo án đang chi phối những con số này"
+            "value": "Buổi kém nhất thấp hơn buổi tốt nhất %lld%%. Giấc ngủ, ăn uống hay mệt mỏi có thể đang ảnh hưởng."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tu peor sesión quedó un %lld %% por debajo de la mejor — algo fuera del programa está moviendo estas cifras"
+            "value": "Tu peor sesión está un %lld%% por debajo de la mejor. El sueño, la comida o el cansancio pueden influir."
           }
         }
       }
@@ -13189,42 +13074,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Out of step with how often you usually train this — the reading below is about a block you've left"
+            "value": "You haven’t done this exercise in a while, so the numbers below are from an earlier phase."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lệch so với nhịp bạn thường tập bài này — các số dưới đây nói về một khối tập bạn đã rời khỏi"
+            "value": "Lâu rồi bạn chưa tập bài này, nên các số dưới đây là của giai đoạn trước."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Desfasado respecto a tu frecuencia habitual — la lectura siguiente es de un bloque que dejaste"
-          }
-        }
-      }
-    },
-    "xi.evidence": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Recent comparable sessions"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Các buổi so sánh được gần đây"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sesiones comparables recientes"
+            "value": "Hace tiempo que no haces este ejercicio, así que estos números son de una etapa anterior."
           }
         }
       }
@@ -13482,48 +13344,25 @@
         }
       }
     },
-    "xi.conf %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Confidence: %@"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Độ tin cậy: %@"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Confianza: %@"
-          }
-        }
-      }
-    },
     "xi.conf.none": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "none"
+            "value": "None"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "không có"
+            "value": "Không có"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "ninguna"
+            "value": "Ninguna"
           }
         }
       }
@@ -13534,19 +13373,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "low"
+            "value": "Low"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "thấp"
+            "value": "Thấp"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "baja"
+            "value": "Baja"
           }
         }
       }
@@ -13557,19 +13396,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "medium"
+            "value": "Medium"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "vừa"
+            "value": "Vừa"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "media"
+            "value": "Media"
           }
         }
       }
@@ -13580,19 +13419,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "high"
+            "value": "High"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "cao"
+            "value": "Cao"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "alta"
+            "value": "Alta"
           }
         }
       }
@@ -13708,75 +13547,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aún insuficiente"
-          }
-        }
-      }
-    },
-    "xi.ready.notReady": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Not yet"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chưa nên"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aún no"
-          }
-        }
-      }
-    },
-    "xi.ready.maintain": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Keep as is"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Giữ nguyên"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mantener igual"
-          }
-        }
-      }
-    },
-    "xi.ready.progress": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ready for more"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sẵn sàng tăng"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Listo para más"
           }
         }
       }
@@ -14578,7 +14348,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mở bảng tập"
+            "value": "Mở buổi"
           }
         },
         "es": {
@@ -15348,52 +15118,6 @@
         }
       }
     },
-    "ep.height %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Height (%@)"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chiều cao (%@)"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Estatura (%@)"
-          }
-        }
-      }
-    },
-    "ep.weight %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Weight (%@)"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cân nặng (%@)"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Peso (%@)"
-          }
-        }
-      }
-    },
     "ep.heightName": {
       "extractionState": "manual",
       "localizations": {
@@ -15538,19 +15262,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This already includes your training, so the app does not add calories back after a session — doing that would count the same hour twice."
+            "value": "Your activity level already includes training, so the app adds no extra calories after a workout."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mức này đã tính cả việc tập, nên app không cộng thêm calo sau mỗi buổi tập — cộng nữa là tính một giờ hai lần."
+            "value": "Mức hoạt động đã tính cả việc tập, nên app không cộng thêm calo sau mỗi buổi."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esto ya incluye tu entrenamiento, así que la app no suma calorías después de una sesión — hacerlo contaría la misma hora dos veces."
+            "value": "Tu nivel de actividad ya incluye el entrenamiento, así que la app no suma calorías después de cada sesión."
           }
         }
       }
@@ -16113,19 +15837,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Daily target (kcal)"
+            "value": "Calories"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mục tiêu ngày (kcal)"
+            "value": "Calo"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Objetivo diario (kcal)"
+            "value": "Calorías"
           }
         }
       }
@@ -16264,29 +15988,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Estos cuatro suman %1$@ kcal — %2$@ por debajo de tu objetivo diario."
-          }
-        }
-      }
-    },
-    "ep.water %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Water Target (%@)"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mục tiêu nước uống (%@)"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Objetivo de agua (%@)"
           }
         }
       }
@@ -17286,19 +16987,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "READY TO TRAIN"
+            "value": "Ready to train"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "SẴN SÀNG TẬP"
+            "value": "Sẵn sàng tập"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "LISTO PARA ENTRENAR"
+            "value": "Listo para entrenar"
           }
         }
       }
@@ -17309,19 +17010,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "TRAIN MODERATELY"
+            "value": "Train moderately"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "TẬP VỪA PHẢI"
+            "value": "Tập vừa phải"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "ENTRENA MODERADO"
+            "value": "Entrena moderado"
           }
         }
       }
@@ -17332,19 +17033,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "RECOVER TODAY"
+            "value": "Recover today"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "NÊN PHỤC HỒI"
+            "value": "Nên hồi phục"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "RECUPERA HOY"
+            "value": "Recupera hoy"
           }
         }
       }
@@ -17361,7 +17062,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sẵn Sàng"
+            "value": "Sẵn sàng"
           }
         },
         "es": {
@@ -17378,19 +17079,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Not enough data for today's score yet. Any one of these is enough: last night's sleep, 7 days with resting-HR/HRV readings within 28 days, or workouts with effort (RPE) you reported spanning more than a week. Meals and calories are not part of this score."
+            "value": "Any one of these three is enough for a score. Meals and calories are not part of it."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chưa đủ dữ liệu để tính điểm sẵn sàng hôm nay. Chỉ cần một trong ba: giấc ngủ đêm qua, 7 ngày có đo nhịp tim nghỉ/HRV trong 28 ngày, hoặc các buổi tập có mức gắng sức (RPE) bạn tự ghi trải dài hơn một tuần. Bữa ăn và calo không được tính vào điểm này."
+            "value": "Có một trong ba điều dưới đây là Koa chấm được. Bữa ăn và calo không tính vào điểm này."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aún no hay datos para la puntuación de hoy. Basta con una de estas tres cosas: el sueño de anoche, 7 días con lecturas de FC en reposo/HRV en 28 días, o entrenamientos con esfuerzo (RPE) que registraste durante más de una semana. Las comidas y las calorías no forman parte de esta puntuación."
+            "value": "Basta con una de estas tres cosas para tener puntuación. Las comidas y las calorías no cuentan."
           }
         }
       }
@@ -17414,29 +17115,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Toca para ver detalles"
-          }
-        }
-      }
-    },
-    "rd.hint.close": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tap to close"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Thu gọn"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Toca para cerrar"
           }
         }
       }
@@ -17470,19 +17148,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "needs 7 days of readings"
+            "value": "Needs 7 days of readings"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "cần 7 ngày đo"
+            "value": "Cần 7 ngày có đo"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "necesita 7 días de lecturas"
+            "value": "Necesita 7 días de lecturas"
           }
         }
       }
@@ -17493,19 +17171,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "no night logged"
+            "value": "No night logged"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "chưa ghi đêm qua"
+            "value": "Chưa ghi đêm qua"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "sin noche registrada"
+            "value": "Sin noche registrada"
           }
         }
       }
@@ -17516,19 +17194,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "needs RPE over 1 week"
+            "value": "Needs workouts with an effort rating, over more than a week"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "cần RPE hơn 1 tuần"
+            "value": "Cần buổi có chấm gắng sức, trải hơn một tuần"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "falta RPE de +1 semana"
+            "value": "Necesita entrenos con esfuerzo anotado durante más de una semana"
           }
         }
       }
@@ -17552,29 +17230,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Xem tải tập luyện"
-          }
-        }
-      }
-    },
-    "rd.unit.ratio": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ratio"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "tỉ số"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ratio"
           }
         }
       }
@@ -17844,7 +17499,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Không tìm thấy dữ liệu sức khoẻ — mở ứng dụng Sức khoẻ để kiểm tra đã có dữ liệu."
+            "value": "Không thấy dữ liệu nào. Mở app Sức khoẻ để xem đã có số liệu chưa."
           }
         },
         "es": {
@@ -18160,19 +17815,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Resting HR and HRV are scored against your own baseline, so it takes at least 7 days with a reading within 28 days before they appear on the readiness card. Entering them by hand counts exactly like Apple Health — no watch needed."
+            "value": "Resting heart rate and HRV count toward readiness once you have 7 days of readings within 28 days."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nhịp tim nghỉ và HRV được chấm so với nền của chính bạn, nên cần ít nhất 7 ngày có đo trong 28 ngày mới hiện lên thẻ điểm sẵn sàng. Nhập tay tính y như Apple Health — không cần đồng hồ."
+            "value": "Nhịp tim nghỉ và HRV được tính vào điểm sẵn sàng khi có đủ 7 ngày đo trong 28 ngày."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La FC en reposo y la HRV se puntúan contra tu propia base, así que se necesitan al menos 7 días con lectura en 28 días antes de que aparezcan en la tarjeta de preparación. Ingresarlas a mano cuenta igual que Apple Health — no necesitas reloj."
+            "value": "La frecuencia en reposo y la HRV cuentan para tu preparación con 7 días de medidas en 28 días."
           }
         }
       }
@@ -19057,19 +18712,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A number from 0 to 100 answering one question: how much your body can take today. It combines four sources, each with its own weight."
+            "value": "A score from 0 to 100 for how much your body can take today."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Một số từ 0 đến 100 trả lời đúng một câu hỏi: hôm nay cơ thể bạn chịu được bao nhiêu. Nó ghép bốn nguồn lại, mỗi nguồn một trọng số."
+            "value": "Điểm từ 0 đến 100 cho biết hôm nay cơ thể bạn chịu được bao nhiêu."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un número del 0 al 100 que responde una sola pregunta: cuánto puede soportar tu cuerpo hoy. Combina cuatro fuentes, cada una con su propio peso."
+            "value": "Una puntuación de 0 a 100: cuánto aguanta hoy tu cuerpo."
           }
         }
       }
@@ -19080,19 +18735,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Heart-rate variability"
+            "value": "Heart rate variability (HRV)"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Biến thiên nhịp tim"
+            "value": "Biến thiên nhịp tim (HRV)"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Variabilidad de la frecuencia cardíaca"
+            "value": "Variabilidad cardiaca (HRV)"
           }
         }
       }
@@ -19103,19 +18758,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The spacing between resting heartbeats. More variation usually means a recovered nervous system; less means you are still under strain. Enter it yourself, or it fills in from Apple Health if you've connected it — without it the weight is redistributed across the other three."
+            "value": "The gap between heartbeats at rest. More variation usually means you have recovered; less means your body is still under strain."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Khoảng cách giữa các nhịp tim khi nghỉ. Dao động nhiều thường là dấu hiệu hệ thần kinh đã hồi phục; dao động ít là dấu hiệu còn căng. Bạn nhập tay, hoặc tự điền từ Apple Health nếu đã kết nối — không có thì trọng số được chia lại cho ba phần còn lại."
+            "value": "Khoảng cách giữa các nhịp tim khi nghỉ. Dao động nhiều thường là đã hồi phục, dao động ít là cơ thể còn căng."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El espacio entre latidos en reposo. Más variación suele indicar un sistema nervioso recuperado; menos, que aún estás bajo tensión. Introdúcelo tú, o se rellena desde Apple Health si lo conectaste — sin él, el peso se reparte entre las otras tres."
+            "value": "El intervalo entre latidos en reposo. Más variación suele indicar que te has recuperado; menos, que el cuerpo sigue en tensión."
           }
         }
       }
@@ -19172,19 +18827,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Compared against you, not against anyone else: the app takes your own 28-day baseline and measures how far today sits from it. Above the baseline usually travels with fatigue, short sleep, or an illness starting."
+            "value": "Compared with your own last 28 days. Higher than usual often comes with fatigue, short sleep or an illness on the way."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "So với chính bạn, không so với người khác: app lấy nền 28 ngày gần nhất và tính hôm nay lệch bao nhiêu. Cao hơn nền thường đi kèm mệt, thiếu ngủ hoặc sắp ốm."
+            "value": "So với chính bạn trong 28 ngày qua. Cao hơn thường lệ hay đi kèm mệt, thiếu ngủ hoặc sắp ốm."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Comparada contigo, no con nadie más: la app toma tu propia base de 28 días y mide cuánto se aleja hoy de ella. Por encima de la base suele ir de la mano de cansancio, poco sueño o una enfermedad que empieza."
+            "value": "Comparada con tus propios últimos 28 días. Más alta de lo normal suele acompañar al cansancio, la falta de sueño o una enfermedad que empieza."
           }
         }
       }
@@ -19241,19 +18896,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Last night against your own target, plus the debt accumulated over seven days. Under four hours caps the whole score at 40 however good everything else looks — that is a hard ceiling, not a deduction.\n\nOnly DURATION is scored. The quality face you pick adds and subtracts nothing — it is used to compare how you felt against the hours measured, and that comparison appears as a remark under the tiles."
+            "value": "Last night’s hours against your goal, plus what you have missed over the last 7 days. Under 4 hours, the score cannot go above 40. The quality you rate yourself does not change it."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đêm qua so với mục tiêu của bạn, cộng thêm phần nợ tích lại trong 7 ngày. Ngủ dưới 4 tiếng thì điểm tổng bị chặn ở 40 dù mọi thứ khác đều tốt — đó là một mức trần cứng, không phải trừ điểm.\n\nChỉ THỜI LƯỢNG được chấm. Mức chất lượng bạn tự chọn (mặt cười) không cộng hay trừ một điểm nào — nó dùng để đối chiếu cảm giác của bạn với số giờ đo được, và kết quả đối chiếu đó hiện thành một dòng nhận xét ngay dưới hàng ô."
+            "value": "Số giờ ngủ đêm qua so với mục tiêu, cùng phần thiếu trong 7 ngày qua. Ngủ dưới 4 tiếng thì điểm không vượt quá 40. Mức chất lượng bạn tự chọn không làm đổi điểm."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Anoche frente a tu propio objetivo, más la deuda acumulada en siete días. Dormir menos de cuatro horas limita toda la puntuación a 40 por bien que se vea lo demás — es un techo fijo, no una resta.\n\nSolo se puntúa la DURACIÓN. La carita de calidad que eliges no suma ni resta nada — sirve para comparar cómo te sentiste con las horas medidas, y esa comparación aparece como un comentario bajo las casillas."
+            "value": "Las horas de anoche frente a tu objetivo, más lo que te faltó en los últimos 7 días. Con menos de 4 horas, la puntuación no pasa de 40. La calidad que valoras tú no la cambia."
           }
         }
       }
@@ -19310,180 +18965,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Derived from the ACWR below. Inside the safe band it scores 80; training too *little* (under 0.65) costs points too, not only training too much. Soreness you report is counted separately, not in this load score."
+            "value": "Your last 7 days against your 28-day habit: 1 means the same as usual. Ramping up too fast and resting too long both lower the score. Only sessions you rated for effort (RPE) count, and at least one must be more than a week old."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tính từ ACWR bên dưới. Trong vùng an toàn được 80 điểm; tập quá ít (dưới 0.65) cũng bị trừ chứ không phải chỉ tập quá nhiều mới bị. Đau nhức bạn tự báo được tính riêng, không nằm trong điểm tải này."
+            "value": "So 7 ngày qua với thói quen 28 ngày của bạn: 1 là bằng thói quen. Tập dồn quá nhanh hay nghỉ quá lâu đều làm giảm điểm. Chỉ tính buổi bạn tự chấm gắng sức (RPE), và cần ít nhất một buổi như vậy từ hơn một tuần trước."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se deriva del ACWR de abajo. Dentro de la franja segura puntúa 80; entrenar demasiado *poco* (menos de 0.65) también resta, no solo entrenar demasiado. El dolor muscular que registras se cuenta por separado, no en esta puntuación de carga."
-          }
-        }
-      }
-    },
-    "rx.acwr.title": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Acute-to-chronic ratio"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tải cấp tính / mãn tính"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Relación aguda/crónica"
-          }
-        }
-      }
-    },
-    "rx.acwr.body": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your average daily training load over the last 7 days, divided by your daily average over the last 28 (counted from your first reported-RPE session if the history is shorter). Only sessions with RPE you reported count; planned or legacy RPE is excluded. While every reported session falls inside the last 7 days both sides are the same, so the app does not score it yet — ACWR stays empty until the history spans more than a week."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tải tập trung bình mỗi ngày trong 7 ngày qua, chia cho trung bình mỗi ngày của 28 ngày qua (lịch sử ngắn hơn thì tính từ buổi có RPE đầu tiên). Chỉ buổi có RPE bạn tự ghi mới được tính; RPE kế hoạch hoặc dữ liệu cũ bị loại. Khi mọi buổi có RPE đều nằm trong 7 ngày qua thì hai vế là một, nên app chưa chấm — ACWR để trống tới khi lịch sử dài hơn một tuần."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tu carga media diaria de los últimos 7 días, dividida entre tu media diaria de los últimos 28 (desde tu primera sesión con RPE reportado si el historial es más corto). Solo cuentan las sesiones con RPE que registraste; el RPE planificado o antiguo se excluye. Mientras todas las sesiones con RPE caen en los últimos 7 días ambos lados son iguales, así que la app aún no puntúa — el ACWR queda vacío hasta que el historial abarque más de una semana."
-          }
-        }
-      }
-    },
-    "rx.zone.detraining": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "undertrained"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "tập quá thưa"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "poco entrenamiento"
-          }
-        }
-      }
-    },
-    "rx.zone.low": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "lighter than usual"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "nhẹ hơn thường lệ"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "más ligero de lo habitual"
-          }
-        }
-      }
-    },
-    "rx.zone.optimal": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "safe band"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "vùng an toàn"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "franja segura"
-          }
-        }
-      }
-    },
-    "rx.zone.elevated": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ramping fast"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "tăng hơi nhanh"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "subiendo rápido"
-          }
-        }
-      }
-    },
-    "rx.zone.spike": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "overreaching risk"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "nguy cơ quá tải"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "riesgo de sobrecarga"
+            "value": "Tus últimos 7 días frente a tu hábito de 28: 1 es lo mismo de siempre. Subir demasiado rápido o parar demasiado tiempo bajan la puntuación. Solo cuentan las sesiones cuyo esfuerzo (RPE) puntuaste, y al menos una debe tener más de una semana."
           }
         }
       }
@@ -19494,19 +18988,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "What this score does NOT use"
+            "value": "Not part of the score"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Những gì KHÔNG tính vào điểm này"
+            "value": "Không tính vào điểm"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lo que esta puntuación NO usa"
+            "value": "No cuenta para la puntuación"
           }
         }
       }
@@ -19517,19 +19011,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Meals, calories and macros play no part in readiness — logging food does not move this number by a single point. Nor do weight, water or step count. This score reads the four sources above, plus two things you report yourself on Today: marking \"Feeling ill\" caps the score at 35, and soreness above 4 lowers the score directly — even with no training load measured.\n\nA workout imported from a watch with no sets in it (a run, say) counts toward your session count but not toward training load: load is the effort you report times reps, and that session has neither."
+            "value": "Meals, water, weight, steps, and runs or rides with no sets."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bữa ăn, calo và macro không tham gia tính điểm sẵn sàng — ghi ăn uống không làm điểm tăng hay giảm một đơn vị nào. Cân nặng, nước uống và số bước cũng vậy. Điểm này đọc bốn nguồn ở trên, cộng hai điều bạn tự báo ngay trên Hôm nay: đánh dấu \"Đang ốm\" thì điểm bị chặn ở 35, và đau nhức trên 4 trừ thẳng vào điểm — kể cả khi chưa đo được tải tập.\n\nMột buổi tập nhập từ đồng hồ mà không có set nào (ví dụ một lần chạy bộ) được đếm vào số buổi tập, nhưng không vào tải tập — tải bằng mức gắng sức bạn tự ghi nhân số rep, mà buổi ấy không có cả hai."
+            "value": "Bữa ăn, nước uống, cân nặng, số bước và các buổi chạy hay đạp xe không có set."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Las comidas, las calorías y los macros no intervienen en la preparación — registrar lo que comes no mueve este número ni un punto. Tampoco el peso, el agua ni los pasos. Esta puntuación lee las cuatro fuentes de arriba, más dos cosas que reportas tú en Hoy: marcar \"Me siento enfermo\" limita la puntuación a 35, y un dolor muscular por encima de 4 baja la puntuación directamente, incluso sin carga medida.\n\nUn entrenamiento importado de un reloj sin series (una carrera, por ejemplo) cuenta en tu número de sesiones pero no en la carga: la carga es el esfuerzo que registras por las repeticiones, y esa sesión no tiene ninguno."
+            "value": "Comidas, agua, peso, pasos y las carreras o salidas en bici sin series."
           }
         }
       }
@@ -19540,19 +19034,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "When only one source exists"
+            "value": "When a source is missing"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Khi mới chỉ có một nguồn"
+            "value": "Khi thiếu nguồn"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cuando solo hay una fuente"
+            "value": "Cuando falta una fuente"
           }
         }
       }
@@ -19563,42 +19057,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "When a source is missing its weight is shared out among the ones that remain, so the score still comes out as a full 0–100 even when only one thing was measured. The chip under the ring says how many it rests on — read it together with the number.\n\nThe common case: your FIRST workout always scores exactly 80, heavy or light. ACWR compares your 7-day average against your 28-day average, and with one day of history those are the same number — ratio 1.0, safe band, 80 points. That says \"you cannot spike above a baseline that does not exist yet\", not \"your body is 80% ready\"."
+            "value": "Its share is split among the others, so the score still runs from 0 to 100. The more sources, the more you can trust it."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Thiếu nguồn nào thì trọng số của nguồn đó được chia lại cho những nguồn còn lại, nên điểm vẫn ra một con số đầy đủ 0–100 dù mới đo được một thứ. Viên chữ dưới vòng tròn nói bạn đang đứng trên mấy chỉ số — hãy đọc nó cùng với con số.\n\nCa hay gặp nhất: buổi tập ĐẦU TIÊN luôn ra đúng 80 điểm, dù nặng hay nhẹ. ACWR so trung bình 7 ngày với trung bình 28 ngày; khi lịch sử mới có một ngày thì hai vế là cùng một con số, tỉ số bằng 1.0, rơi vào vùng an toàn và được 80. Đó là câu \"chưa thể vọt lên trên một cái nền chưa tồn tại\", không phải câu \"cơ thể bạn đã sẵn sàng 80%\"."
+            "value": "Phần của nguồn thiếu được chia cho các nguồn còn lại, nên điểm vẫn đủ thang 0–100. Càng nhiều nguồn, điểm càng đáng tin."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cuando falta una fuente, su peso se reparte entre las que quedan, así que la puntuación sigue saliendo como un 0–100 completo aunque solo se haya medido una cosa. La etiqueta bajo el anillo dice en cuántas se apoya — léela junto con el número.\n\nEl caso más común: tu PRIMER entrenamiento siempre puntúa exactamente 80, sea duro o ligero. El ACWR compara tu media de 7 días con la de 28, y con un solo día de historial son el mismo número — relación 1.0, franja segura, 80 puntos. Eso dice \"no puedes dispararte sobre una base que aún no existe\", no \"tu cuerpo está listo al 80%\"."
-          }
-        }
-      }
-    },
-    "rx.zones.title": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The three zones"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ba vùng màu"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Las tres zonas"
+            "value": "Su parte se reparte entre las demás, así que la puntuación sigue yendo de 0 a 100. Cuantas más fuentes, más fiable es."
           }
         }
       }
@@ -19799,7 +19270,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đạt ngày %@"
+            "value": "Đạt %@"
           }
         },
         "es": {
@@ -20627,7 +20098,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Giấc Ngủ"
+            "value": "Giấc ngủ"
           }
         },
         "es": {
@@ -21869,13 +21340,13 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Koa nhớ gì"
+            "value": "Những điều Koa nhớ"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lo que recuerda Koa"
+            "value": "Lo que Koa recuerda"
           }
         }
       }
@@ -21886,19 +21357,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Things you mentioned in past conversations, so Koa does not ask again. Daily numbers are not here — the app already has those."
+            "value": "Things you mentioned in past conversations. Daily numbers are not here."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Những điều bạn đã kể trong các cuộc trò chuyện, để Koa không hỏi lại. Số liệu hằng ngày không nằm ở đây — app đã có sẵn."
+            "value": "Những điều bạn đã kể trong các cuộc trò chuyện cũ. Số liệu hằng ngày không nằm ở đây."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lo que mencionaste en conversaciones anteriores, para que Koa no vuelva a preguntar. Los datos diarios no están aquí: la app ya los tiene."
+            "value": "Lo que mencionaste en conversaciones anteriores. Los datos diarios no están aquí."
           }
         }
       }
@@ -21955,19 +21426,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Koa remembers durable things — an injury, a food you avoid, when you train, what you are working towards. It skips anything that changes day to day."
+            "value": "Koa kept nothing from your past conversations."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Koa sẽ ghi nhớ khi bạn kể những điều bền lâu — chấn thương, món không ăn được, lịch tập, mục tiêu. Koa bỏ qua những thứ đổi theo ngày."
+            "value": "Koa chưa ghi lại điều gì từ các cuộc trò chuyện cũ của bạn."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Koa recuerda cosas duraderas: una lesión, un alimento que evitas, cuándo entrenas, hacia qué trabajas. Ignora lo que cambia de un día a otro."
+            "value": "Koa no guardó nada de tus conversaciones anteriores."
           }
         }
       }
@@ -22961,29 +22432,6 @@
         }
       }
     },
-    "steps.goal %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Goal %@"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mục tiêu %@"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Objetivo: %@"
-          }
-        }
-      }
-    },
     "steps.dailyAvg": {
       "extractionState": "manual",
       "localizations": {
@@ -23226,7 +22674,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Không sửa được đêm này — có thể nó đã bị xoá ở thiết bị khác. Hãy đóng rồi ghi lại."
+            "value": "Không sửa được đêm này, có thể nó đã bị xoá ở thiết bị khác. Hãy đóng rồi ghi lại."
           }
         },
         "es": {
@@ -24169,7 +23617,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mục tiêu/ngày"
+            "value": "mỗi ngày"
           }
         },
         "es": {
@@ -24192,7 +23640,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "/ bữa"
+            "value": "mỗi bữa"
           }
         },
         "es": {
@@ -24232,19 +23680,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Suggested protein per meal"
+            "value": "Spreading it evenly over breakfast, lunch, a snack and dinner is the easiest way to get there."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gợi ý chia đạm theo bữa"
+            "value": "Chia đều cho bốn bữa sáng, trưa, phụ, tối là dễ đủ nhất."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Proteína sugerida por comida"
+            "value": "Repartirla por igual entre desayuno, comida, merienda y cena es lo más fácil."
           }
         }
       }
@@ -24383,98 +23831,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ kcal → %2$@ kcal"
-          }
-        }
-      }
-    },
-    "smartgoals.meal.breakfast": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Breakfast"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bữa sáng"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Desayuno"
-          }
-        }
-      }
-    },
-    "smartgoals.meal.lunch": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lunch"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bữa trưa"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Almuerzo"
-          }
-        }
-      }
-    },
-    "smartgoals.meal.snack": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Snack"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bữa phụ"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tentempié"
-          }
-        }
-      }
-    },
-    "smartgoals.meal.dinner": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dinner"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bữa tối"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cena"
           }
         }
       }
@@ -24646,19 +24002,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Neck (cm)"
+            "value": "Neck"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cổ (cm)"
+            "value": "Cổ"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cuello (cm)"
+            "value": "Cuello"
           }
         }
       }
@@ -24669,19 +24025,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Shoulders (cm)"
+            "value": "Shoulders"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vai (cm)"
+            "value": "Vai"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hombros (cm)"
+            "value": "Hombros"
           }
         }
       }
@@ -24692,19 +24048,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chest (cm)"
+            "value": "Chest"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ngực (cm)"
+            "value": "Ngực"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pecho (cm)"
+            "value": "Pecho"
           }
         }
       }
@@ -24715,19 +24071,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Waist (cm)"
+            "value": "Waist"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eo (cm)"
+            "value": "Eo"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cintura (cm)"
+            "value": "Cintura"
           }
         }
       }
@@ -24807,19 +24163,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hips (cm)"
+            "value": "Hips"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hông (cm)"
+            "value": "Hông"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cadera (cm)"
+            "value": "Cadera"
           }
         }
       }
@@ -24830,19 +24186,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Left bicep (cm)"
+            "value": "Left bicep"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bắp tay trái (cm)"
+            "value": "Bắp tay trái"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bíceps izq. (cm)"
+            "value": "Bíceps izq."
           }
         }
       }
@@ -24853,19 +24209,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Right bicep (cm)"
+            "value": "Right bicep"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bắp tay phải (cm)"
+            "value": "Bắp tay phải"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bíceps der. (cm)"
+            "value": "Bíceps der."
           }
         }
       }
@@ -24876,19 +24232,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Left thigh (cm)"
+            "value": "Left thigh"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đùi trái (cm)"
+            "value": "Đùi trái"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Muslo izq. (cm)"
+            "value": "Muslo izq."
           }
         }
       }
@@ -24899,19 +24255,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Right thigh (cm)"
+            "value": "Right thigh"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đùi phải (cm)"
+            "value": "Đùi phải"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Muslo der. (cm)"
+            "value": "Muslo der."
           }
         }
       }
@@ -24922,19 +24278,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Left calf (cm)"
+            "value": "Left calf"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bắp chân trái (cm)"
+            "value": "Bắp chân trái"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pantorrilla izq. (cm)"
+            "value": "Pantorrilla izq."
           }
         }
       }
@@ -24945,19 +24301,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Right calf (cm)"
+            "value": "Right calf"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bắp chân phải (cm)"
+            "value": "Bắp chân phải"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pantorrilla der. (cm)"
+            "value": "Pantorrilla der."
           }
         }
       }
@@ -24968,19 +24324,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Body fat (%)"
+            "value": "Body fat"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mỡ cơ thể (%)"
+            "value": "Mỡ cơ thể"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Grasa corporal (%)"
+            "value": "Grasa corporal"
           }
         }
       }
@@ -25871,7 +25227,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Trước"
+            "value": "Mặt trước"
           }
         },
         "es": {
@@ -25894,7 +25250,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nghiêng"
+            "value": "Bên hông"
           }
         },
         "es": {
@@ -25917,7 +25273,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sau"
+            "value": "Sau lưng"
           }
         },
         "es": {
@@ -28799,29 +28155,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "sueles registrar entrenamientos alrededor de las %@"
-          }
-        }
-      }
-    },
-    "rd.nudge.text": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Not sure what RHR, LOAD or ACWR mean? Tap here."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chưa rõ RHR, LOAD hay ACWR là gì? Bấm vào đây."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "¿No sabes qué significan RHR, LOAD o ACWR? Toca aquí."
           }
         }
       }
@@ -35117,7 +34450,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ẩn %lld bài — cần %@ mà bạn không có. Chạm chip Thiết bị để xem tất cả."
+            "value": "Ẩn %lld bài vì cần %@ mà bạn không có. Chạm Thiết bị để xem tất cả."
           }
         },
         "es": {
@@ -35140,7 +34473,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ẩn %lld bài tới %3$@ — cần %2$@ mà hiện bạn không có. Chạm chip Thiết bị để xem tất cả."
+            "value": "Ẩn %1$lld bài tới %3$@ vì cần %2$@ mà hiện bạn không có. Chạm Thiết bị để xem tất cả."
           }
         },
         "es": {
@@ -35180,19 +34513,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Star = prefer. Preference only ranks exercises higher — it never hides others and never brings back exercises that need equipment you don't have."
+            "value": "Star the equipment you like. Exercises that use it come first; the others stay in the list."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sao = thích dùng. Thích chỉ đẩy bài lên trước — không ẩn bài khác và không đưa lại bài cần thiết bị bạn không có."
+            "value": "Gắn sao cho thiết bị bạn thích. Bài dùng thiết bị ấy được đưa lên trước, các bài khác vẫn còn nguyên."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Estrella = preferido. La preferencia solo sube ejercicios en la lista: nunca oculta otros ni recupera ejercicios que necesitan equipo que no tienes."
+            "value": "Marca con estrella el equipo que te gusta. Sus ejercicios salen primero; los demás siguen en la lista."
           }
         }
       }
@@ -35209,7 +34542,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chỉ không tạ"
+            "value": "Chỉ tập không tạ"
           }
         },
         "es": {
@@ -35370,7 +34703,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chỉ không tạ"
+            "value": "Chỉ tập không tạ"
           }
         },
         "es": {
@@ -35502,19 +34835,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Away from home? Use a temporary set — it expires on its own and your usual equipment comes back untouched."
+            "value": "Away from home? Set temporary equipment. When it ends, the app goes back to your usual set."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Xa nhà? Dùng tập thiết bị tạm thời — hết hạn tự quay về thiết bị thường ngày, không phải nhớ tắt."
+            "value": "Đang xa nhà? Đặt thiết bị tạm thời. Hết hạn thì app tự quay về thiết bị thường ngày."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿Fuera de casa? Usa un equipo temporal: caduca solo y tu equipo habitual vuelve intacto."
+            "value": "¿Fuera de casa? Pon un equipo temporal. Al terminar, la app vuelve al habitual."
           }
         }
       }
@@ -38145,19 +37478,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "About"
+            "value": "Help and about"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Giới thiệu"
+            "value": "Trợ giúp và thông tin"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Acerca de"
+            "value": "Ayuda e información"
           }
         }
       }
@@ -38300,48 +37633,25 @@
         }
       }
     },
-    "reminders.desc": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Daily nudges to keep your rhythm"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nhắc mỗi ngày để giữ nhịp tập"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Avisos diarios para mantener tu ritmo"
-          }
-        }
-      }
-    },
     "reminders.denied": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Notifications are off. Enable them in iOS Settings › ASCND."
+            "value": "Notifications are off"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Thông báo đang tắt. Bật trong Cài đặt iOS › ASCND."
+            "value": "Thông báo đang tắt"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Las notificaciones están desactivadas. Actívalas en Ajustes de iOS › ASCND."
+            "value": "Las notificaciones están desactivadas"
           }
         }
       }
@@ -38467,19 +37777,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Train today"
+            "value": "Workout at a set time"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tập hôm nay"
+            "value": "Tập vào giờ cố định"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Entrena hoy"
+            "value": "Entreno a una hora fija"
           }
         }
       }
@@ -41441,19 +40751,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quick add  ·  %@"
+            "value": "Quick add · %@"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Thêm nhanh  ·  %@"
+            "value": "Thêm nhanh · %@"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Añadido rápido  ·  %@"
+            "value": "Añadido rápido · %@"
           }
         }
       }
@@ -41585,7 +40895,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nhiều hơn %@ trong một lần — kiểm tra lại số nhé"
+            "value": "Hơn %@ một lần uống. Bạn xem lại số nhé."
           }
         },
         "es": {
@@ -43868,7 +43178,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Buscar alimentos…"
+            "value": "Buscar…"
           }
         }
       }
@@ -46656,29 +45966,6 @@
         }
       }
     },
-    "plans.step.dayHint": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Which day of the week this food is for."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Món này cho ngày nào trong tuần."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Para qué día de la semana es este alimento."
-          }
-        }
-      }
-    },
     "plans.step.meal": {
       "extractionState": "manual",
       "localizations": {
@@ -46698,75 +45985,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Comida"
-          }
-        }
-      }
-    },
-    "plans.step.mealHint": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Which meal of that day."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bữa nào của ngày đó."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Qué comida de ese día."
-          }
-        }
-      }
-    },
-    "plans.step.food": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Food"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Món"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Alimento"
-          }
-        }
-      }
-    },
-    "plans.step.foodHint": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Search, or pick from your list. Tap as many as you like."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tìm, hoặc chọn từ danh sách của bạn. Chạm bao nhiêu món cũng được."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Busca o elige de tu lista. Toca tantos como quieras."
           }
         }
       }
@@ -46967,7 +46185,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mấy buổi “%1$@” gần đây bạn thấy nhẹ hơn mức RPE %2$@ — có thể thử tăng ~%3$lld%%"
+            "value": "Mấy buổi “%1$@” gần đây bạn thấy nhẹ hơn mức RPE %2$@. Có thể thử tăng khoảng %3$lld%%."
           }
         },
         "es": {
@@ -46990,7 +46208,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mấy buổi “%1$@” gần đây bạn thấy nặng hơn mức RPE %2$@ — có thể giảm ~%3$lld%%"
+            "value": "Mấy buổi “%1$@” gần đây bạn thấy nặng hơn mức RPE %2$@. Có thể giảm khoảng %3$lld%%."
           }
         },
         "es": {
@@ -47576,29 +46794,6 @@
         }
       }
     },
-    "nc.seg.today": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Today"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hôm nay"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hoy"
-          }
-        }
-      }
-    },
     "nc.searchFood": {
       "extractionState": "manual",
       "localizations": {
@@ -47720,19 +46915,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The big ring is today’s calories against your own target. Here is how that number is worked out."
+            "value": "The big ring is how many calories you have left today against your own target."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vòng lớn là calo hôm nay so với mục tiêu của riêng bạn. Đây là cách con số đó được tính."
+            "value": "Vòng lớn là lượng calo còn lại hôm nay so với mục tiêu của riêng bạn."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El anillo grande son las calorías de hoy frente a tu propio objetivo. Así se calcula ese número."
+            "value": "El anillo grande son las calorías que te quedan hoy frente a tu propio objetivo."
           }
         }
       }
@@ -47743,19 +46938,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Where the calorie target comes from"
+            "value": "Calorie target"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mục tiêu calo đến từ đâu"
+            "value": "Mục tiêu calo"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "De dónde sale el objetivo de calorías"
+            "value": "Objetivo de calorías"
           }
         }
       }
@@ -47766,19 +46961,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your basal metabolic rate (Mifflin-St Jeor, from weight, height, age and sex) times the activity level you picked at sign-up, then adjusted for your goal — 20% off to cut, 10% on to gain, 5% on for strength or endurance. The target never drops below 1,200 kcal (female) or 1,500 kcal (male)."
+            "value": "What your body burns at rest (Mifflin-St Jeor) times the activity level you chose, adjusted for your goal: 20% less to cut, 10% more to gain, 5% more for strength or endurance. Never below 1,200 kcal (female) or 1,500 kcal (male)."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chuyển hoá cơ bản của bạn (theo công thức Mifflin-St Jeor, từ cân nặng, chiều cao, tuổi, giới) nhân với mức vận động bạn chọn lúc đăng ký, rồi điều chỉnh theo mục tiêu — giảm cân trừ 20%, tăng cân cộng 10%, sức mạnh hoặc sức bền cộng 5%. Mục tiêu không bao giờ xuống dưới 1.200 kcal (nữ) hoặc 1.500 kcal (nam)."
+            "value": "Năng lượng cơ thể đốt khi nghỉ (công thức Mifflin-St Jeor) nhân với mức vận động bạn đã chọn, rồi chỉnh theo mục tiêu: giảm cân bớt 20%, tăng cân thêm 10%, sức mạnh hoặc sức bền thêm 5%. Không bao giờ dưới 1.200 kcal (nữ) hoặc 1.500 kcal (nam)."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tu metabolismo basal (Mifflin-St Jeor, a partir de peso, altura, edad y sexo) por el nivel de actividad que elegiste al registrarte, ajustado a tu objetivo: un 20% menos para perder, un 10% más para ganar, un 5% más para fuerza o resistencia. El objetivo nunca baja de 1.200 kcal (mujer) o 1.500 kcal (hombre)."
+            "value": "Lo que tu cuerpo gasta en reposo (Mifflin-St Jeor) por el nivel de actividad que elegiste, ajustado a tu objetivo: un 20% menos para perder, un 10% más para ganar, un 5% más para fuerza o resistencia. Nunca menos de 1200 kcal (mujer) o 1500 kcal (hombre)."
           }
         }
       }
@@ -47789,19 +46984,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Training does not add calories back"
+            "value": "Do workouts add calories?"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tập xong, số này KHÔNG tăng lên"
+            "value": "Tập xong có được ăn thêm không?"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Entrenar no te devuelve calorías"
+            "value": "¿Entrenar suma calorías?"
           }
         }
       }
@@ -47812,19 +47007,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Some apps hand calories back after a workout. This one does not, because the activity level you chose already includes your training — adding a session on top counts the same hour twice. That is how somebody eats several hundred calories over while believing they are on plan."
+            "value": "No. The activity level you chose already counts your training, so adding it again would count it twice."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Một số app trả lại calo cho bạn sau mỗi buổi tập. App này thì không, vì mức vận động bạn chọn ĐÃ bao gồm việc tập rồi — cộng thêm buổi tập vào nữa là tính cùng một giờ đó hai lần. Đó là cách ăn vượt vài trăm calo mỗi ngày mà vẫn tưởng mình đúng kế hoạch."
+            "value": "Không. Mức vận động bạn chọn đã tính sẵn các buổi tập, cộng nữa là tính hai lần."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Algunas apps te devuelven calorías después de entrenar. Esta no, porque el nivel de actividad que elegiste ya incluye tu entrenamiento: sumar la sesión cuenta la misma hora dos veces. Así se comen cientos de calorías de más creyendo que se sigue el plan."
+            "value": "No. El nivel de actividad que elegiste ya incluye tus entrenos; sumarlos otra vez sería contarlos dos veces."
           }
         }
       }
@@ -47835,19 +47030,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "If the activity level is wrong"
+            "value": "Picked the wrong activity level?"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nếu mức vận động chọn sai"
+            "value": "Chọn sai mức vận động?"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Si el nivel de actividad no es correcto"
+            "value": "¿Elegiste mal el nivel de actividad?"
           }
         }
       }
@@ -47858,19 +47053,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Then the target is wrong with it, and the fix is to change it rather than to credit sessions one by one. After about two weeks of logged food and regular weigh-ins, the app can measure what you actually burn from your intake and what the scale did, and suggest a better number."
+            "value": "Change it in your profile and the target is worked out again. After about two weeks of logged meals and regular weigh-ins, the app can measure what you really burn and suggest a closer number."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Thì mục tiêu sai theo, và cách sửa là sửa nó chứ không phải cộng bù từng buổi. Sau khoảng hai tuần có ghi ăn và cân đều, app có thể ĐO tiêu hao thật của bạn từ lượng ăn và biến động cân nặng, rồi đề xuất con số đúng hơn."
+            "value": "Sửa lại trong hồ sơ, mục tiêu sẽ tính lại. Sau khoảng hai tuần ghi bữa và cân đều, app đo được mức tiêu hao thật của bạn và gợi ý con số sát hơn."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Entonces el objetivo también lo es, y la solución es cambiarlo, no sumar sesión por sesión. Tras unas dos semanas registrando comidas y pesándote con regularidad, la app puede medir lo que realmente gastas a partir de lo que comes y lo que marca la báscula, y sugerir un número mejor."
+            "value": "Cámbialo en tu perfil y el objetivo se recalcula. Tras unas dos semanas registrando comidas y pesándote con regularidad, la app puede medir lo que gastas de verdad y sugerir un número más ajustado."
           }
         }
       }
@@ -47881,19 +47076,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The four macro tiles"
+            "value": "Protein, carbs, fat and fibre"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bốn ô macro"
+            "value": "Đạm, bột, béo và chất xơ"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Las cuatro casillas de macros"
+            "value": "Proteína, carbohidratos, grasa y fibra"
           }
         }
       }
@@ -47904,19 +47099,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Protein from body weight (1.8–2.4 g/kg depending on goal; above a BMI of 30 it uses your weight at BMI 30), fat at 25% of calories, carbohydrate as the remainder, and fibre at 14 g per 1,000 kcal — the IOM adequate intake. The first three add up to the calorie target (within a few kcal of rounding), so filling every macro ring cannot put you over the calorie ring."
+            "value": "Protein is 1.8–2.4 g per kg of body weight, depending on your goal (above a BMI of 30 it uses your weight at BMI 30). Fat is 25% of calories. Carbs are the rest. Those three add up to the calorie target. Fibre is 14 g per 1,000 kcal, the IOM adequate intake."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đạm tính theo cân nặng (1,8–2,4 g/kg tuỳ mục tiêu; nếu BMI trên 30 thì tính theo cân nặng ở BMI 30), béo 25% calo, tinh bột là phần còn lại, và chất xơ 14g cho mỗi 1.000 kcal theo khuyến nghị của IOM. Ba cái đầu cộng lại bằng mục tiêu calo (lệch vài kcal do làm tròn) — no đủ ba vòng macro thì không thể vượt vòng calo."
+            "value": "Đạm 1,8–2,4 g cho mỗi kg cân nặng, tuỳ mục tiêu (BMI trên 30 thì tính theo cân nặng ở BMI 30). Béo 25% lượng calo. Bột là phần còn lại. Ba phần này cộng lại bằng mục tiêu calo. Chất xơ 14 g cho mỗi 1.000 kcal, theo khuyến nghị của IOM."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Proteína según el peso corporal (1,8–2,4 g/kg según el objetivo; con un IMC superior a 30 se usa tu peso con IMC 30), grasa al 25% de las calorías, carbohidratos lo que queda y fibra a 14 g por cada 1.000 kcal (ingesta adecuada del IOM). Las tres primeras suman el objetivo de calorías (salvo unas kcal por redondeo), así que completar los macros no puede pasarte del anillo de calorías."
+            "value": "La proteína es de 1,8–2,4 g por kg de peso, según el objetivo (con un IMC superior a 30 se usa tu peso con IMC 30). La grasa es el 25% de las calorías. Los carbohidratos, el resto. Las tres suman el objetivo de calorías. La fibra son 14 g por cada 1000 kcal, la ingesta adecuada del IOM."
           }
         }
       }
@@ -48761,7 +47956,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Không cần cả buổi — 3 bài đầu, mỗi bài 2 set là đủ lấy lại pump. Chốt buổi lúc nào cũng được."
+            "value": "Không cần cả buổi: 3 bài đầu, mỗi bài 2 set là đủ lấy lại pump. Chốt buổi lúc nào cũng được."
           }
         },
         "es": {
@@ -48899,7 +48094,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Koa lên lịch tuần cho bạn. Mới tập thì 3 buổi là vừa — đủ để Koa lớn mà vẫn kịp hồi phục."
+            "value": "Koa lên lịch tuần cho bạn. Mới tập thì 3 buổi là vừa: đủ để Koa lớn mà vẫn kịp hồi phục."
           }
         },
         "es": {
@@ -51153,7 +50348,7 @@
           "vi": {
             "stringUnit": {
               "state": "translated",
-              "value": "Hôm nay bạn đau cơ thế nào?"
+              "value": "Hôm nay bạn có đau cơ không?"
             }
           },
           "es": {
@@ -51377,19 +50572,19 @@
           "en": {
             "stringUnit": {
               "state": "translated",
-              "value": "Very sore: today's plan eases off. Rest or move it if you need to."
+              "value": "Koa suggests a lighter version above. Resting or moving it is fine too."
             }
           },
           "vi": {
             "stringUnit": {
               "state": "translated",
-              "value": "Đau nhiều: kế hoạch hôm nay nhẹ đi. Nghỉ hoặc dời buổi nếu cần."
+              "value": "Koa đã gợi ý bản nhẹ hơn ở trên. Nghỉ hoặc dời buổi cũng được."
             }
           },
           "es": {
             "stringUnit": {
               "state": "translated",
-              "value": "Mucho dolor: el plan de hoy se suaviza. Descansa o muévelo si lo necesitas."
+              "value": "Koa sugiere una versión más ligera arriba. Descansar o moverla también está bien."
             }
           }
         }
@@ -51400,19 +50595,19 @@
           "en": {
             "stringUnit": {
               "state": "translated",
-              "value": "Rest is today's plan — no workout nudges. Get well soon."
+              "value": "Rest today; the app won’t nudge you to train. Get well soon."
             }
           },
           "vi": {
             "stringUnit": {
               "state": "translated",
-              "value": "Nghỉ là kế hoạch hôm nay — không nhắc tập. Mau khoẻ nhé."
+              "value": "Hôm nay cứ nghỉ, app sẽ không nhắc tập. Mau khoẻ nhé."
             }
           },
           "es": {
             "stringUnit": {
               "state": "translated",
-              "value": "Descansar es el plan de hoy: sin recordatorios de entrenamiento. Que te mejores."
+              "value": "Descansa hoy; la app no te recordará entrenar. Que te mejores."
             }
           }
         }
@@ -52596,19 +51791,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A long gap costs you your base. Come back gradually — do not try to make up the missed weeks."
+            "value": "You’ve been away a while. Ease back in; don’t try to make up the missed weeks."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nghỉ lâu làm mất nền thể lực. Quay lại từ từ — đừng tập bù cho những tuần đã nghỉ."
+            "value": "Bạn nghỉ hơi lâu. Quay lại từ từ, đừng tập bù cho những tuần đã nghỉ."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un parón largo te hace perder la base. Vuelve poco a poco: no intentes recuperar las semanas perdidas."
+            "value": "Llevas un tiempo parado. Vuelve poco a poco y no intentes recuperar las semanas perdidas."
           }
         }
       }
@@ -52711,19 +51906,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Can't compare load yet: your recent sessions have no effort (RPE) you reported. Log RPE while training so this card can count it — the kg below still counts every session."
+            "value": "Your load can’t be compared yet because your recent sessions have no effort (RPE) you rated. The kg below still count every session."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aún no se puede comparar la carga: tus sesiones recientes no tienen esfuerzo (RPE) registrado por ti. Registra el RPE al entrenar — los kg de abajo cuentan todas las sesiones."
+            "value": "Aún no se puede comparar tu carga porque tus sesiones recientes no tienen un esfuerzo (RPE) puntuado por ti. Los kg de abajo cuentan todas las sesiones."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chưa so được tải: các buổi gần đây chưa có mức gắng sức (RPE) do bạn tự ghi. Ghi RPE khi tập để thẻ tính được — số kg bên dưới vẫn tính mọi buổi."
+            "value": "Chưa so được tải vì các buổi gần đây chưa có mức gắng sức (RPE) bạn tự chấm. Số kg bên dưới vẫn tính mọi buổi."
           }
         }
       }
@@ -52987,19 +52182,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No RPE"
+            "value": "No effort rated"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sin RPE"
+            "value": "Sin esfuerzo anotado"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Thiếu RPE"
+            "value": "Chưa chấm gắng sức"
           }
         }
       }
@@ -53539,13 +52734,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Detraining — losing your base"
+            "value": "Too little, losing your base"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tập quá thưa — đang mất nền"
+            "value": "Tập quá thưa, đang mất nền"
           }
         },
         "es": {
@@ -53585,13 +52780,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Optimal — steady progression"
+            "value": "Just right, steady progress"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vừa sức — tăng đều"
+            "value": "Vừa sức, tăng đều"
           }
         },
         "es": {
@@ -53631,13 +52826,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Spiking — injury risk"
+            "value": "Spiking, injury risk"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nhảy vọt — nguy cơ chấn thương"
+            "value": "Tăng vọt, dễ chấn thương"
           }
         },
         "es": {
@@ -54028,7 +53223,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vận Động"
+            "value": "Vận động"
           }
         },
         "es": {
@@ -54051,7 +53246,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tập Luyện"
+            "value": "Tập luyện"
           }
         },
         "es": {
@@ -54074,7 +53269,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bước Chân"
+            "value": "Bước chân"
           }
         },
         "es": {
@@ -54183,19 +53378,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "~ Numbers with a tilde are estimated from workouts you logged — from the workout’s timed length (rests included) when the app tracked it, otherwise from your sets. Not measured by a device."
+            "value": "Numbers with ~ are estimated from the workouts you logged, not measured by a device."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "~ Số có dấu ngã là ước tính từ buổi tập bạn đã ghi — theo thời gian buổi tập (gồm cả lúc nghỉ) khi app đo được, không thì theo số set. Không phải số đo từ thiết bị."
+            "value": "Số có dấu ~ là ước tính từ buổi tập bạn đã ghi, không phải số đo từ thiết bị."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "~ Los números con tilde se estiman a partir de los entrenamientos que registraste: con la duración medida del entreno (descansos incluidos) cuando la app la registró; si no, con tus series. No los mide un dispositivo."
+            "value": "Los números con ~ se estiman a partir de los entrenos que anotaste, no los mide un dispositivo."
           }
         }
       }
@@ -54344,19 +53539,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your target: %@ steps, which you can change in Settings. Steps come from Apple Health."
+            "value": "Your goal: %@ steps. Change it in Progress, under Movement. Steps come from Apple Health or the iPhone’s own sensor."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mục tiêu của bạn: %@ bước, đổi được trong Cài đặt. Số bước lấy từ Apple Health."
+            "value": "Mục tiêu của bạn: %@ bước, đổi được ở Tiến bộ, phần Vận động. Số bước lấy từ Apple Health hoặc cảm biến của iPhone."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tu objetivo: %@ pasos, que puedes cambiar en Ajustes. Los pasos vienen de Apple Health."
+            "value": "Tu objetivo: %@ pasos. Cámbialo en Progreso, en Movimiento. Los pasos vienen de Apple Health o del sensor del iPhone."
           }
         }
       }
@@ -54390,19 +53585,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Move and Steps need Apple Health. Until it is connected those two rings stay empty; it does not mean you did not move."
+            "value": "The app can only read calories and steps once you allow it. Until then these two rings stay empty; it doesn’t mean you haven’t moved."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vận động và Bước chân cần Apple Health. Chưa kết nối thì hai vòng này trống, không có nghĩa là bạn không vận động."
+            "value": "App chỉ đọc được calo và số bước khi bạn cho phép. Chưa kết nối thì hai vòng này trống, không có nghĩa là bạn không vận động."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Moverse y Pasos necesitan Apple Health. Hasta que lo conectes, esos dos anillos quedan vacíos; no significa que no te movieras."
+            "value": "La app solo puede leer las calorías y los pasos si lo permites. Hasta entonces estos dos anillos quedan vacíos; no significa que no te hayas movido."
           }
         }
       }
@@ -57926,29 +57121,6 @@
         }
       }
     },
-    "wp.legend.planned": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Planned"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Có buổi"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Planificado"
-          }
-        }
-      }
-    },
     "wp.change": {
       "extractionState": "manual",
       "localizations": {
@@ -58007,7 +57179,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cơ bắp phục hồi và lớn lên trong lúc nghỉ — ngày nghỉ cũng là một phần của kế hoạch."
+            "value": "Cơ bắp phục hồi và lớn lên trong lúc nghỉ. Ngày nghỉ cũng là một phần của kế hoạch."
           }
         },
         "es": {
@@ -59140,7 +58312,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bài tập khác"
+            "value": "Thêm bài tập"
           }
         }
       }
@@ -61992,7 +61164,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "ASCND đọc những thứ này để ngày của bạn tự đầy — không phải gõ."
+            "value": "Nối Apple Health thì ngày của bạn tự điền, đỡ phải gõ."
           }
         }
       }
@@ -63510,7 +62682,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mọi dữ liệu sẽ bị xoá vĩnh viễn — bữa ăn, buổi tập, giấc ngủ, ảnh tiến trình, bài đăng cộng đồng, tin nhắn và những gì Koa nhớ. Không thể hoàn tác."
+            "value": "Bữa ăn, buổi tập, giấc ngủ, ảnh tiến trình, bài đăng cộng đồng, tin nhắn và những gì Koa nhớ sẽ bị xoá vĩnh viễn. Không thể hoàn tác."
           }
         }
       }
@@ -65834,29 +65006,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Muy fácil — te sobra mucho"
-          }
-        }
-      }
-    },
-    "wb.minutes %lld": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "~%lld min"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "~%lld phút"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "~%lld min"
           }
         }
       }
@@ -70329,19 +69478,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Different meal? Tap to change (optional)"
+            "value": "Different meal? Tap to change"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿Otra comida? Toca para cambiar (opcional)"
+            "value": "¿Otra comida? Toca para cambiar"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bữa khác? Chạm để đổi (không bắt buộc)"
+            "value": "Bữa khác? Chạm để đổi"
           }
         }
       }
@@ -70450,7 +69599,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đang tăng khoảng %@ mỗi tuần — nhanh hơn ~1%% cân nặng. Tăng chậm hơn thường giữ được nhiều cơ hơn. Hướng dẫn chung, không phải lời khuyên y tế."
+            "value": "Đang tăng khoảng %@ mỗi tuần, hơn 1%% cân nặng. Tăng chậm lại thường được nhiều cơ và ít mỡ hơn. Đây là hướng dẫn chung, không phải lời khuyên y tế."
           }
         },
         "es": {
@@ -70473,7 +69622,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đang giảm khoảng %@ mỗi tuần — nhanh hơn ~1%% cân nặng. Giảm chậm hơn thường giữ được cơ và sức. Hướng dẫn chung, không phải lời khuyên y tế."
+            "value": "Đang giảm khoảng %@ mỗi tuần, hơn 1%% cân nặng. Giảm chậm lại thường giữ được cơ và sức. Đây là hướng dẫn chung, không phải lời khuyên y tế."
           }
         },
         "es": {
@@ -70641,29 +69790,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Promedios diarios"
-          }
-        }
-      }
-    },
-    "wr.avg.running": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Daily averages · today not counted yet"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trung bình mỗi ngày · chưa tính hôm nay"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Promedios diarios · hoy aún no cuenta"
           }
         }
       }
@@ -74038,7 +73164,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dữ liệu tập luyện của bạn là của bạn. Khoá app, và mang toàn bộ dữ liệu đi bất cứ lúc nào."
+            "value": "Dữ liệu này là của bạn: khoá app lại, hay mang hết đi lúc nào cũng được."
           }
         },
         "es": {
@@ -74095,71 +73221,25 @@
         }
       }
     },
-    "export.eyebrow": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "YOUR DATA"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "DỮ LIỆU CỦA BẠN"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "TUS DATOS"
-          }
-        }
-      }
-    },
     "export.title": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Take everything with you"
+            "value": "Your data"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mang theo mọi thứ"
+            "value": "Dữ liệu của bạn"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Llévate todo"
-          }
-        }
-      }
-    },
-    "export.ready.eyebrow": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "READY"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ĐÃ SẴN SÀNG"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "LISTO"
+            "value": "Tus datos"
           }
         }
       }
@@ -84808,7 +83888,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "So %1$lld ngày có với %2$lld ngày không, theo lịch Koa đặt sẵn — đây là thử có kiểm soát, chắc hơn \"đi kèm\"."
+            "value": "So %1$lld ngày có với %2$lld ngày không, theo lịch Koa đặt sẵn. Cách này chắc hơn là chỉ thấy hai việc đi kèm nhau."
           }
         }
       }
@@ -85607,7 +84687,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ngày tập: %lld"
+            "value": "%lld ngày tập"
           }
         },
         "es": {
@@ -87027,19 +86107,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "POPULAR"
+            "value": "SUGGESTED"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "POPULAR"
+            "value": "SUGERIDO"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "PHỔ BIẾN"
+            "value": "GỢI Ý"
           }
         }
       }
@@ -91972,19 +91052,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "In this workout"
+            "value": "Add sets to a current exercise"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đang có trong buổi"
+            "value": "Thêm set cho bài đang có"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En este entrenamiento"
+            "value": "Añadir series a un ejercicio actual"
           }
         }
       }
@@ -92110,19 +91190,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Target RPE"
+            "value": "Target effort (RPE)"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "RPE mục tiêu"
+            "value": "Gắng sức mục tiêu (RPE)"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "RPE objetivo"
+            "value": "Esfuerzo objetivo (RPE)"
           }
         }
       }
@@ -94066,19 +93146,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Closest match, not identical — load comes from this exercise's own history"
+            "value": "The closest match. The weight comes from your own history with it."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gần nhất, không giống hệt — tạ lấy từ lịch sử của chính bài này"
+            "value": "Gần giống nhất. Mức tạ lấy từ lịch sử của chính bài này."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La opción más parecida, no idéntica: la carga viene del historial de este ejercicio"
+            "value": "Lo más parecido. El peso sale de tu propio historial con este ejercicio."
           }
         }
       }
@@ -94089,19 +93169,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld done set(s) stay under the original exercise; only the remaining %lld swap."
+            "value": "Tap an exercise to take over the remaining %2$lld. Your %1$lld done set(s) keep the old name."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld set đã xong giữ nguyên dưới tên bài cũ; chỉ thay %lld set còn lại."
+            "value": "Chạm một bài để thay %2$lld set còn lại. %1$lld set đã xong vẫn giữ tên bài cũ."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld serie(s) hecha(s) se quedan con el ejercicio original; solo cambian las %lld restantes."
+            "value": "Toca un ejercicio para las %2$lld restantes. Tus %1$lld serie(s) hecha(s) conservan el nombre anterior."
           }
         }
       }
@@ -94112,19 +93192,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Load is not comparable with the original — not equivalent"
+            "value": "The weight does not compare with the old exercise"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mức tải không so được với bài cũ — không tương đương"
+            "value": "Mức tạ không so được với bài cũ"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La carga no es comparable con el original: no es equivalente"
+            "value": "El peso no es comparable con el ejercicio anterior"
           }
         }
       }
@@ -94181,19 +93261,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "no history yet — load left blank"
+            "value": "not done yet, weight left blank"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "chưa có lịch sử — tạ để trống"
+            "value": "chưa tập lần nào, để trống tạ"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "sin historial: carga en blanco"
+            "value": "sin historial, peso en blanco"
           }
         }
       }
@@ -94204,19 +93284,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No suggestions yet — use the search above for any exercise."
+            "value": "No suggestions yet. Use the search above for any exercise."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chưa có gợi ý — dùng ô tìm kiếm phía trên để chọn bài bất kỳ."
+            "value": "Chưa có gợi ý. Dùng ô tìm kiếm phía trên để chọn bài bất kỳ."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aún no hay sugerencias: usa el buscador de arriba para elegir cualquier ejercicio."
+            "value": "Aún no hay sugerencias. Usa el buscador de arriba para elegir cualquier ejercicio."
           }
         }
       }
@@ -94227,19 +93307,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A replacement is not fully equivalent: muscles and stimulus can differ. Load is never copied from the original exercise."
+            "value": "The new exercise may work slightly different muscles. Its weight comes from your own history with it, not from the old one."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bài thay thế không tương đương hoàn toàn: nhóm cơ và kích thích có thể khác. Tạ không bao giờ chép từ bài cũ."
+            "value": "Bài mới có thể tác động nhóm cơ hơi khác. Mức tạ lấy từ lần bạn tập bài mới, không lấy từ bài cũ."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un reemplazo no es totalmente equivalente: los músculos y el estímulo pueden diferir. La carga nunca se copia del ejercicio original."
+            "value": "El nuevo ejercicio puede trabajar músculos algo distintos. El peso sale de tu historial con él, no del anterior."
           }
         }
       }
@@ -94365,19 +93445,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Swapping all %lld set(s) — tap one suggestion and you're done."
+            "value": "Tap an exercise to take over your %lld set(s)."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Thay cả %lld set — chạm một gợi ý là xong."
+            "value": "Chạm một bài để thay cả %lld set."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se cambian las %lld serie(s): toca una sugerencia y listo."
+            "value": "Toca un ejercicio para que ocupe tus %lld serie(s)."
           }
         }
       }
@@ -94480,19 +93560,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Different stimulus (compound ↔ isolation) — not equivalent"
+            "value": "A different type of lift (multi-joint and single-joint), so it will feel different"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kích thích khác (compound ↔ isolation) — không tương đương"
+            "value": "Khác kiểu bài (nhiều khớp và một khớp), cảm giác tập sẽ khác"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Estímulo diferente (compuesto ↔ aislamiento): no es equivalente"
+            "value": "Otro tipo de ejercicio (multiarticular y monoarticular), se sentirá distinto"
           }
         }
       }
@@ -94526,19 +93606,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hold ↔ rep-counted: reps/duration are not carried over"
+            "value": "One is timed, the other counts reps, so reps are not carried over"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bài giữ ↔ bài đếm rep: reps/thời gian không mang sang"
+            "value": "Một bài tính giây, một bài đếm rep: số rep không chuyển sang"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Isométrico ↔ repeticiones: no se trasladan reps ni duración"
+            "value": "Uno va por tiempo y el otro por repeticiones: no se trasladan"
           }
         }
       }
@@ -97092,29 +96172,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "1 plantilla"
-          }
-        }
-      }
-    },
-    "ws.add.tapMore": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "tap to add more"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "chạm để thêm set"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "toca para añadir más"
           }
         }
       }
@@ -100128,6 +99185,1110 @@
           "stringUnit": {
             "state": "translated",
             "value": "Compartir foto de Koa"
+          }
+        }
+      }
+    },
+    "wr.avg.excluded": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "today not counted yet"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "chưa tính hôm nay"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hoy aún no cuenta"
+          }
+        }
+      }
+    },
+    "rd.need.sleep": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last night's sleep"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giấc ngủ đêm qua"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El sueño de anoche"
+          }
+        }
+      }
+    },
+    "rd.need.sleep.sub": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The quickest way: log when you slept and woke"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cách nhanh nhất: ghi giờ ngủ, giờ dậy"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo más rápido: anota cuándo dormiste y despertaste"
+          }
+        }
+      }
+    },
+    "rd.need.heart": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resting heart rate or HRV"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhịp tim nghỉ hoặc HRV"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FC en reposo o HRV"
+          }
+        }
+      }
+    },
+    "rd.need.heart.sub": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Readings on 7 days within the last 28"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Có đo trong 7 ngày, tính trong 28 ngày gần nhất"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lecturas de 7 días en los últimos 28"
+          }
+        }
+      }
+    },
+    "rd.need.load": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Workouts with an effort rating"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buổi tập có ghi mức gắng sức"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entrenos con nivel de esfuerzo"
+          }
+        }
+      }
+    },
+    "rd.need.load.sub": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You rate it when you finish, over more than a week"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bạn tự chấm khi xong buổi, trải hơn một tuần"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo anotas al terminar, durante más de una semana"
+          }
+        }
+      }
+    },
+    "rd.tile.rhr": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resting heart rate"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhịp tim nghỉ"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FC en reposo"
+          }
+        }
+      }
+    },
+    "rd.tile.acwr": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This week's load vs your base"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tải tuần này so với nền"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carga de esta semana frente a tu base"
+          }
+        }
+      }
+    },
+    "rd.tile.acwr.sub": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ACWR, steady at about 0.8 – 1.3"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ACWR, vừa sức quanh 0,8 – 1,3"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ACWR, estable entre 0,8 y 1,3"
+          }
+        }
+      }
+    },
+    "rd.tile.hrv.sub": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heart rate variability"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Biến thiên nhịp tim"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Variabilidad de la frecuencia cardíaca"
+          }
+        }
+      }
+    },
+    "xp.latest": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last time"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lần gần nhất"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Última vez"
+          }
+        }
+      }
+    },
+    "xi.row.trend": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trend"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xu hướng"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tendencia"
+          }
+        }
+      }
+    },
+    "xi.row.conf": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confidence"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Độ tin cậy"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confianza"
+          }
+        }
+      }
+    },
+    "locked.koa.monday": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New uses on Monday!"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thứ Hai lại có lượt mới!"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¡El lunes hay usos nuevos!"
+          }
+        }
+      }
+    },
+    "locked.koa.weekly": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your whole week in a few lines!"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cả tuần gói trong vài câu!"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¡Toda tu semana en unas líneas!"
+          }
+        }
+      }
+    },
+    "locked.koa.trends": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You’ve come far. Take a look back!"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đi xa rồi, ngoái lại xem nào!"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Has llegado lejos. ¡Mira atrás!"
+          }
+        }
+      }
+    },
+    "locked.trends.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Look back beyond 90 days"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xem xa hơn 90 ngày"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mira más allá de 90 días"
+          }
+        }
+      }
+    },
+    "locked.trends.detail %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your weight line for the whole year, or since day one. Included in %@. Every weigh-in is still saved and free to export."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đường cân nặng của cả năm, hay từ ngày đầu tiên. Có trong gói %@. Mọi lần cân vẫn được lưu và tải về miễn phí."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu línea de peso de todo el año o desde el primer día. Incluido en %@. Cada pesaje se guarda y se exporta gratis."
+          }
+        }
+      }
+    },
+    "locked.weekly.detail %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koa reads your training, meals and sleep for the week and writes it up in a few lines. Included in %@. The review in numbers stays free."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koa đọc buổi tập, bữa ăn và giấc ngủ của tuần rồi viết lại thành vài câu. Có trong gói %@. Bản tổng kết bằng số vẫn miễn phí."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koa lee tus entrenamientos, comidas y sueño de la semana y lo resume en unas líneas. Incluido en %@. El resumen en números sigue siendo gratis."
+          }
+        }
+      }
+    },
+    "ep.section.body": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Body"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cơ thể"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuerpo"
+          }
+        }
+      }
+    },
+    "ep.section.habits": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activity and diet"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vận động và ăn uống"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actividad y dieta"
+          }
+        }
+      }
+    },
+    "ep.section.targets": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daily targets"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mục tiêu mỗi ngày"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Objetivos diarios"
+          }
+        }
+      }
+    },
+    "ep.waterName": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Water"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nước"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agua"
+          }
+        }
+      }
+    },
+    "period.backToWeek": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to this week"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Về tuần này"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volver a esta semana"
+          }
+        }
+      }
+    },
+    "period.backToToday": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to today"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Về hôm nay"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volver a hoy"
+          }
+        }
+      }
+    },
+    "reminders.desc": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Training, meals, water and Koa"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tập luyện, bữa ăn, uống nước và Koa"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entrenamiento, comidas, agua y Koa"
+          }
+        }
+      }
+    },
+    "settings.section.koa": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reminders and Koa"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhắc nhở và Koa"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recordatorios y Koa"
+          }
+        }
+      }
+    },
+    "settings.section.health": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Health"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sức khoẻ"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salud"
+          }
+        }
+      }
+    },
+    "ws.technique.section": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Advanced techniques"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kỹ thuật nâng cao"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Técnicas avanzadas"
+          }
+        }
+      }
+    },
+    "tc.effort.none": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "effort not rated"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "chưa tự chấm gắng sức"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "esfuerzo sin puntuar"
+          }
+        }
+      }
+    },
+    "rx.sources.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Four sources make the score"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Điểm đến từ bốn nguồn"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuatro fuentes forman la puntuación"
+          }
+        }
+      }
+    },
+    "rx.selfReport.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two things you report"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hai điều bạn tự báo"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dos cosas que indicas tú"
+          }
+        }
+      }
+    },
+    "rx.selfReport.body": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marking \"Feeling ill\" keeps the score at 35 or below. Soreness above 4 lowers it directly."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đánh dấu \"Đang ốm\" thì điểm không vượt quá 35. Đau nhức trên 4 thì trừ thẳng vào điểm."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marcar \"Me siento enfermo\" deja la puntuación en 35 como máximo. Un dolor muscular superior a 4 la baja directamente."
+          }
+        }
+      }
+    },
+    "rd.advice.green_no_load": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your load can’t be compared with your habit yet, so add volume gradually."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa so được tải với thói quen, nên tăng khối lượng từ từ."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no se puede comparar tu carga con tu hábito, así que sube el volumen poco a poco."
+          }
+        }
+      }
+    },
+    "rd.advice.green_optimal": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Train as planned; you can push your top set."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tập theo kế hoạch, có thể đẩy nặng ở set chính."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entrena según lo planeado; puedes apretar en la serie principal."
+          }
+        }
+      }
+    },
+    "rd.advice.green_watch": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can train, but your load is above your habit. Don’t add more volume."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tập được, nhưng tải đang cao hơn thói quen. Đừng thêm khối lượng."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puedes entrenar, pero tu carga supera tu hábito. No añadas más volumen."
+          }
+        }
+      }
+    },
+    "rd.advice.listen": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listen to your body and move lightly if you feel up to it."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lắng nghe cơ thể, vận động nhẹ nếu thấy ổn."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escucha a tu cuerpo y muévete con suavidad si te sientes con ganas."
+          }
+        }
+      }
+    },
+    "rd.advice.red_load_only": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The score is low because of training load, not poor recovery. Bring volume back toward your habit, and log sleep for a firmer score."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Điểm thấp vì tải tập, không phải vì hồi phục kém. Đưa khối lượng về gần thói quen, và ghi giấc ngủ để điểm chắc hơn."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La puntuación es baja por la carga, no por una mala recuperación. Acerca el volumen a tu hábito y registra el sueño para una puntuación más fiable."
+          }
+        }
+      }
+    },
+    "rd.advice.red_recover": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recovery only today: an easy walk, mobility work, slow breathing."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hôm nay chỉ nên hồi phục: đi bộ nhẹ, tập linh hoạt khớp, thở chậm."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoy solo recuperación: un paseo suave, movilidad y respiración lenta."
+          }
+        }
+      }
+    },
+    "rd.advice.red_rest": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Better to rest. If you want to move, keep it to 20–30 minutes of light cardio."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nên nghỉ. Nếu muốn vận động thì cardio nhẹ, tối đa 20–30 phút."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mejor descansar. Si quieres moverte, cardio ligero de 20–30 minutos como máximo."
+          }
+        }
+      }
+    },
+    "rd.advice.yellow_reduce": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cut volume by 5–10% and focus on technique and recovery."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giảm khối lượng 5–10%, tập trung vào kỹ thuật và hồi phục."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reduce el volumen un 5–10% y céntrate en la técnica y la recuperación."
+          }
+        }
+      }
+    },
+    "rd.advice.yellow_sleep": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep the weight, drop about 15% of your sets. Put sleep first tonight."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giữ mức tạ, bớt khoảng 15% số set. Tối nay ưu tiên ngủ."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantén el peso y quita un 15% de las series. Esta noche, prioriza el sueño."
+          }
+        }
+      }
+    },
+    "today.sore.fine": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nada"
+          }
+        }
+      }
+    },
+    "today.sore.fineDone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No soreness today"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hôm nay không đau cơ"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoy sin dolor muscular"
+          }
+        }
+      }
+    },
+    "steps.goal.daily": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daily goal"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mục tiêu mỗi ngày"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Objetivo diario"
+          }
+        }
+      }
+    },
+    "reminders.denied.body": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn them on in Settings so the reminders below can reach you."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bật lại trong Cài đặt thì các lời nhắc dưới đây mới tới được bạn."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actívalas en Ajustes para que te lleguen los recordatorios de abajo."
+          }
+        }
+      }
+    },
+    "form.example %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "e.g. %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VD: %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ej.: %@"
           }
         }
       }

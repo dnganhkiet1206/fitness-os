@@ -176,6 +176,7 @@ struct SmartInsightCard: View {
   }
 
   var body: some View {
+    // empty-group: hiện ngay từ đầu; đã ẩn thì không cần đọc
     Group {
       if !allOutdated {
         VStack(alignment: .leading, spacing: DS.Spacing.md) {

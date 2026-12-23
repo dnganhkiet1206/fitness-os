@@ -230,7 +230,7 @@ struct WeekPlanView: View {
   private var legend: some View {
     HStack(spacing: 10) {
       legendItem(.done, "wp.status.done")
-      legendItem(.todo, "wp.legend.planned")
+      legendItem(.todo, "wp.status.todo")
       legendItem(.missed, "wp.status.missed")
       legendItem(.rest, "wp.status.rest")
     }
@@ -248,56 +248,20 @@ struct WeekPlanView: View {
   }
 
   private var weekHeader: some View {
-    HStack {
-      Button {
+    PeriodStepper(
+      title: offset == 0 ? String(localized: "wp.thisWeek") : rangeLabel, detail: offset == 0 ? rangeLabel : nil,
+      reset: offset == 0 ? nil : .init(title: String(localized: "period.backToWeek"), tint: Self.accent) { offset = 0 },
+      back: .init(label: String(localized: "wp.prevWeek"), enabled: offset > -WeekPlanning.weeksBack) {
         offset = WeekPlanning.clamp(offset: offset - 1)
-      } label: {
-        Image(systemName: "chevron.left")
-          .font(.body.weight(.semibold))
-          .frame(minWidth: 44, minHeight: 44)
-          // Vòng 36pt vẽ BÊN TRONG vùng chạm 44pt.
-          .background(Circle().fill(DS.Color.foreground.swiftUI.opacity(0.05)).padding(4))
-      }
-      .buttonStyle(.plain)
-      .foregroundStyle(offset <= -WeekPlanning.weeksBack ? DS.Color.mutedForeground.swiftUI.opacity(0.4) : DS.Color.foreground.swiftUI)
-      .disabled(offset <= -WeekPlanning.weeksBack)
-      .accessibilityLabel(Text("wp.prevWeek"))
-      Spacer()
-      VStack(spacing: 2) {
-        Text(verbatim: rangeLabel)
-          .font(DS.TextStyle.headline)
-        if offset != 0 {
-          Button(String(localized: "wp.thisWeek")) { offset = 0 }
-            .font(DS.TextStyle.caption.weight(.semibold))
-            .foregroundStyle(Self.accent)
-            // Vùng chạm 44 pt mà hàng tiêu đề không cao thêm (như "Hôm nay" ở Nhật ký bữa ăn).
-            .buttonStyle(TapTargetStyle())
-            .padding(.vertical, -11)
-        }
-      }
-      Spacer()
-      Button {
+      },
+      forward: .init(label: String(localized: "wp.nextWeek"), enabled: offset < WeekPlanning.weeksForward) {
         offset = WeekPlanning.clamp(offset: offset + 1)
-      } label: {
-        Image(systemName: "chevron.right")
-          .font(.body.weight(.semibold))
-          .frame(minWidth: 44, minHeight: 44)
-          // Vòng 36pt vẽ BÊN TRONG vùng chạm 44pt.
-          .background(Circle().fill(DS.Color.foreground.swiftUI.opacity(0.05)).padding(4))
-      }
-      .buttonStyle(.plain)
-      .foregroundStyle(offset >= WeekPlanning.weeksForward ? DS.Color.mutedForeground.swiftUI.opacity(0.4) : DS.Color.foreground.swiftUI)
-      .disabled(offset >= WeekPlanning.weeksForward)
-      .accessibilityLabel(Text("wp.nextWeek"))
-    }
-    .dsHaptic(.selection, trigger: offset)
+      })
   }
 
-  /// "Tuần này", hay ngày đầu – cuối tuần theo locale (`rangeLabel`).
+  /// Ngày đầu – cuối tuần theo ngôn ngữ của app.
   private var rangeLabel: String {
-    guard offset != 0, let first = dates.first, let last = dates.last else {
-      return String(localized: "wp.thisWeek")
-    }
+    guard let first = dates.first, let last = dates.last else { return "" }
     let style = Date.FormatStyle.dateTime.day().month(.abbreviated).locale(.app)
     return "\(Self.date(first).formatted(style)) – \(Self.date(last).formatted(style))"
   }
@@ -318,12 +282,8 @@ struct WeekPlanView: View {
           picking = DayTarget(day: day)
         } label: {
           Label(String(localized: "wp.chooseWorkout"), systemImage: "arrow.left.arrow.right")
-            .font(DS.TextStyle.headline)
-            .foregroundStyle(DS.Color.foreground.swiftUI)
-            .frame(maxWidth: .infinity, minHeight: 48)
-            .background(Capsule().strokeBorder(DS.Color.foreground.swiftUI.opacity(0.18), lineWidth: 1))
         }
-        .buttonStyle(TodayPressStyle())
+        .buttonStyle(.wideOutline)
         .disabled(flow.plan == nil)
       }
     } else {
@@ -371,38 +331,25 @@ struct WeekPlanView: View {
           Button {
             Task { await open(d) }
           } label: {
-            HStack(spacing: 6) {
-              if opening == d { ProgressView() } else { Image(systemName: "list.bullet.rectangle") }
+            Label {
               Text("wp.openBoard")
+            } icon: {
+              if opening == d { ProgressView() } else { Image(systemName: "list.bullet.rectangle") }
             }
-            .font(DS.TextStyle.headline)
-            .foregroundStyle(DS.Color.background.swiftUI)
-            .frame(maxWidth: .infinity, minHeight: 48)
-            .background(Capsule().fill(DS.Color.foreground.swiftUI))
           }
-          .buttonStyle(TodayPressStyle())
+          .buttonStyle(.wideFilled)
           .disabled(opening != nil)
         }
         Button {
           picking = DayTarget(day: day)
         } label: {
           Label(String(localized: p.template == nil ? "wp.chooseWorkout" : "wp.change"), systemImage: "arrow.left.arrow.right")
-            .font(DS.TextStyle.headline)
-            .foregroundStyle(p.template == nil ? DS.Color.background.swiftUI : DS.Color.foreground.swiftUI)
-            .frame(maxWidth: .infinity, minHeight: 48)
-            .background {
-              if p.template == nil {
-                Capsule().fill(DS.Color.foreground.swiftUI)
-              } else {
-                Capsule().strokeBorder(DS.Color.foreground.swiftUI.opacity(0.18), lineWidth: 1)
-              }
-            }
         }
-        .buttonStyle(TodayPressStyle())
+        .buttonStyle(p.template == nil ? .wideFilled : .wideOutline)
         .disabled(flow.plan == nil)
       }
       if p.template != nil, let editor = flow.plan {
-        Divider().opacity(0.5).padding(.top, 4)
+        Divider().opacity(0.6).padding(.top, 4)
         Toggle(isOn: Binding(
           get: { snapshot?.day(day)?.isDeload ?? false },
           set: { on in Task { await setDeload(editor, on) } })
@@ -455,12 +402,9 @@ struct WeekPlanView: View {
         .accessibilityLabel(Text("wp.time.clear"))
       } else {
         Button { Task { await setTime(editor, Int(DayTileOrder.defaultWorkoutHour * 60)) } } label: {
-          Text("wp.time.set").font(DS.TextStyle.body.weight(.semibold))
-            .padding(.horizontal, 14).frame(minHeight: 36)
-            .background(Capsule().strokeBorder(DS.Color.foreground.swiftUI.opacity(0.18), lineWidth: 1))
+          Text("wp.time.set")
         }
-        .buttonStyle(TodayPressStyle())
-        .foregroundStyle(DS.Color.foreground.swiftUI)
+        .buttonStyle(.dsPillSecondary)
       }
     }
     .frame(minHeight: 44)
@@ -514,7 +458,7 @@ struct WeekPlanView: View {
         .padding(.top, DS.Spacing.sm)
       VStack(spacing: 0) {
         ForEach(Array(picks.enumerated()), id: \.element.id) { i, t in
-          if i > 0 { Divider().padding(.leading, 58).opacity(0.6) }
+          if i > 0 { RowDivider(58) }
           Button {
             Task { await assign(editor, t.id) }
           } label: {

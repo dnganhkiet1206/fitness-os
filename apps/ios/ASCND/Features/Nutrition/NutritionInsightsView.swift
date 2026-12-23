@@ -21,6 +21,8 @@ struct NutritionInsightsView: View {
   var top: AnyView? = nil
   @Environment(ProfileBook.self) private var profile: ProfileBook?
   @Environment(\.dynamicTypeSize) private var typeSize
+  /// Mở màn ghi bữa từ trang trống (23/12): trước đó trang bảo "ghi bữa ăn" mà không có chỗ nào để ghi.
+  @State private var logging = false
 
   private var targets: MacroTargets.Grams {
     let p = profile?.profile
@@ -45,6 +47,9 @@ struct NutritionInsightsView: View {
     }
     .loadTask { await book.load() }
     .loadTask { await book.loadMeals() }
+    .sheet(isPresented: $logging) {
+      LogMealView(userId: book.userId, start: .search) { reload() }
+    }
   }
 
   /// Cả hai lượt đọc: "Đạm theo bữa" hỏng cùng lúc thì cũng phải đọc lại, không thì thẻ ấy mất hẳn.
@@ -64,7 +69,8 @@ struct NutritionInsightsView: View {
     case .ready(let days) where days.isEmpty:
       KoaEmptyCard(
         spot: .nutrition, title: String(localized: "insights.empty"),
-        message: String(localized: "insights.empty.hint"))
+        message: String(localized: "insights.empty.hint"),
+        actionTitle: String(localized: "diary.history.logToday")) { logging = true }
     case .ready(let days):
       let t = targets
       let today = LocalDate(SystemWallClock().nowMillis(), in: .current)
@@ -77,11 +83,11 @@ struct NutritionInsightsView: View {
           ? AnyLayout(VStackLayout(spacing: DS.Spacing.sm)) : AnyLayout(HStackLayout(spacing: DS.Spacing.sm))
         pair {
           tile(String(localized: "insights.avgProtein"), stats.avgProtein.map(DiaryView.whole) ?? "—",
-               unit: " / " + DiaryView.whole(t.protein) + " g")
+               unit: "/ " + DiaryView.whole(t.protein) + " g")
           // Có mục tiêu đi kèm như ô đạm bên cạnh (trước 29/10 chỉ "782" trơ trọi).
           tile(String(localized: "insights.avgKcal"),
                NutritionInsights.avgKcal(averaged).map(DiaryView.whole) ?? "—",
-               unit: " / " + DiaryView.whole(NutritionToday.calorieTarget(profile?.profile)) + " kcal")
+               unit: "/ " + DiaryView.whole(NutritionToday.calorieTarget(profile?.profile)) + " kcal")
         }
       }
       VStack(alignment: .leading, spacing: DS.Spacing.md) {
@@ -134,11 +140,14 @@ struct NutritionInsightsView: View {
       Text(verbatim: label)
         .font(DS.TextStyle.caption)
         .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-      (Text(verbatim: value).font(DS.TextStyle.number(24, .title2).weight(.semibold))
-        + Text(verbatim: unit).font(DS.TextStyle.number(13, .footnote))
-        .foregroundColor(DS.Color.mutedForeground.swiftUI))
-        .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+      // Mục tiêu xuống dòng riêng: "1.750 / 2.600 kcal" chung một dòng thì ô kcal phải co chữ, lùn hơn ô đạm bên cạnh.
+      Text(verbatim: value)
+        .font(DS.TextStyle.number(24, .title2).weight(.semibold))
+        .lineLimit(1)
         .minimumScaleFactor(0.7)
+      Text(verbatim: unit)
+        .font(DS.TextStyle.number(13, .footnote))
+        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
     .padding(DS.Spacing.md)

@@ -29,7 +29,8 @@ struct MetricPanelView: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
-    panel
+    // Khung luôn có: `Group` rỗng thì `.loadTask` không chạy.
+    VStack(spacing: 0) { panel }
       // Chỉ còn điểm sẵn sàng 7 ngày (Kiệt 20/12): sổ dùng chung, lần trước có thể đã chọn loại khác.
       .loadTask { if book.kind != .readiness { await book.select(.readiness, kcalTarget: kcalTarget) } }
   }
@@ -46,6 +47,9 @@ struct MetricPanelView: View {
       DSErrorView(message: String(localized: "metric.loadFailed")) {
         Task { await book.load(kcalTarget: kcalTarget) }
       }
+    // Cả tuần chưa có số: thẻ điểm ở trên đã nói cần gì, không thêm một thẻ chỉ có câu "chưa có ngày nào" (23/12).
+    case .ready(let a) where !a.bars.contains(where: { !$0.missing }):
+      EmptyView()
     case .ready(let a):
       DSCard {
         VStack(alignment: .leading, spacing: DS.Spacing.md) {
@@ -68,8 +72,7 @@ struct MetricPanelView: View {
               }
             }
           }
-          // Cả tuần chưa có số: chỉ câu nói vậy, không để một khung biểu đồ trống 140 điểm (23/12).
-          if a.bars.contains(where: { !$0.missing }) { chart(a) }
+          chart(a)
           if let onAsk {
           Button {
             onAsk(a.ask(lang))

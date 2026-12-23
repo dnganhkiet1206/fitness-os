@@ -60,18 +60,9 @@ struct StarterWeekCard: View {
       edit { $0.toggle(day: d) }
     } label: {
       Text(verbatim: OnboardingStepsView.dayShort(d))
-        .font(DS.TextStyle.footnote.weight(.semibold))
-        .lineLimit(1)
-        .minimumScaleFactor(0.6)
-        .padding(.horizontal, 4)
-        // Bảy ô chia đều bề ngang: chữ to hơn nữa thì tràn mép ô; VoiceOver đọc tên đủ.
+        .choiceChip(on: on, tint: WorkoutsHomeView.accent, fills: true)
+        // Bảy chip chia đều bề ngang: chữ to hơn nữa thì tràn mép; VoiceOver đọc tên đủ.
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-        .foregroundStyle(on ? Color.white : DS.Color.foreground.swiftUI)
-        .frame(maxWidth: .infinity, minHeight: 44)
-        .background(
-          on ? WorkoutsHomeView.accent : DS.Color.foreground.swiftUI.opacity(0.06),
-          in: RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous))
-        .contentShape(Rectangle())
     }
     .buttonStyle(TodayPressStyle())
     .accessibilityLabel(Text(verbatim: Self.fullDay(d)))
@@ -79,26 +70,16 @@ struct StarterWeekCard: View {
   }
 
   private func placeButton(_ p: StarterPrograms.Place, on: Bool) -> some View {
-    Button {
+    ChoiceChip(title: OnboardingStepsView.placeShort(p), on: on, tint: WorkoutsHomeView.accent) {
       edit { $0.place = p }
-    } label: {
-      Text(verbatim: OnboardingStepsView.placeShort(p))
-        .font(DS.TextStyle.footnote.weight(.semibold))
-        .foregroundStyle(on ? DS.Color.background.swiftUI : DS.Color.foreground.swiftUI)
-        .padding(.horizontal, 16)
-        .frame(minHeight: 44)
-        .background(on ? DS.Color.foreground.swiftUI : DS.Color.foreground.swiftUI.opacity(0.06), in: Capsule())
-        .contentShape(Capsule())
     }
-    .buttonStyle(TodayPressStyle())
     .accessibilityHint(Text(verbatim: OnboardingStepsView.placeDesc(p)))
-    .accessibilityAddTraits(on ? .isSelected : [])
   }
 
   private func preview(_ c: StarterPrograms.Choice) -> some View {
     VStack(spacing: 0) {
       ForEach(Array(StarterPrograms.schedule(c).enumerated()), id: \.element.day) { i, row in
-        if i > 0 { Divider().opacity(0.5) }
+        if i > 0 { Divider().opacity(0.6) }
         HStack {
           Text(verbatim: "\(OnboardingStepsView.dayShort(row.day)) · \(StarterPlan.sessionName(row.session))")
           Spacer()

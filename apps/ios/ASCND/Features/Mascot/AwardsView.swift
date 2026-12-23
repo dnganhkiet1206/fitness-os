@@ -152,26 +152,7 @@ struct AwardsView: View {
     // Mọi type trong một nhóm đọc cùng một nguồn — lấy type đầu là đủ.
     let current = Awards.current(d.types[0], book.sources)
     return VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-      HStack(spacing: DS.Spacing.sm) {
-        Image(systemName: MedalDisc.symbol(list.first?.icon ?? "trophy"))
-          .font(.caption)
-          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-          .accessibilityHidden(true)
-        // `tierTitle`: 13 đậm, chữ hoa giãn 2, màu chữ chính
-        Text(Self.domainName(d))
-          .font(DS.TextStyle.footnote.weight(.bold))
-          .textCase(.uppercase)
-          .tracking(2)
-          .foregroundStyle(DS.Color.foreground.swiftUI)
-          .layoutPriority(1)  // vạch kẻ nhường chỗ: "RÉCORDS PERSONALES" nằm một dòng
-        Rectangle().fill(DS.Color.border.swiftUI.opacity(0.4)).frame(height: 1)
-        Text(verbatim: "\(done)/\(list.count)")
-          .font(DS.TextStyle.mono(.caption2))
-          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-          .fixedSize()
-      }
-      .accessibilityElement(children: .combine)
-      .accessibilityAddTraits(.isHeader)
+      SectionHeading(Self.domainName(d)) { Text(verbatim: "\(done)/\(list.count)").monospacedDigit() }
       CollectionGrid(spacing: 12) {
         ForEach(list) { award in
           MedalCard(award: award, earned: book.earned[award.key], current: current, lang: lang, zoom: medalZoom) { held = $0 }
@@ -264,8 +245,9 @@ private struct MedalCard: View {
       if let earned {
         HStack {
           if let at = earned.earnedAt {
-            Text(verbatim: Self.day(at))
-              .font(DS.TextStyle.mono(.caption2))
+            // Ngày bằng số: "24 thg 10, 2026" gãy làm đôi trên máy hẹp.
+            Text(verbatim: at.date.formatted(.dateTime.day().month(.defaultDigits).year().locale(.app)))
+              .font(DS.TextStyle.caption.monospacedDigit())
               .foregroundStyle(DS.Color.mutedForeground.swiftUI)
           }
           Spacer()

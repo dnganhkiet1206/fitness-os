@@ -208,7 +208,11 @@ struct ScanBarcodeView: View {
 
   private var manualEntry: some View {
     HStack(spacing: DS.Spacing.sm) {
-      TextField(String(localized: "scan.manual.placeholder"), text: $manual)
+      // chữ gợi phải sáng: trang luôn nền đen, còn màu mặc định theo chế độ sáng của app là xám đậm (23/12)
+      TextField(
+        "", text: $manual,
+        prompt: Text(String(localized: "scan.manual.placeholder")).foregroundStyle(.white.opacity(0.65)))
+        .accessibilityLabel(Text(String(localized: "scan.manual.placeholder")))
         .keyboardType(.numberPad)
         .focused($manualFocused)
         .font(DS.TextStyle.body.monospacedDigit())
@@ -348,12 +352,8 @@ struct ScanBarcodeView: View {
         accept(food)
       } label: {
         Text(String(localized: "scan.confirm.add"))
-          .font(DS.TextStyle.headline)
-          .foregroundStyle(.white)
-          .frame(maxWidth: .infinity, minHeight: 52)
-          .background(MascotRoomView.signalColor(.meal), in: Capsule())
       }
-      .buttonStyle(TodayPressStyle())
+      .buttonStyle(.wideTinted(MascotRoomView.signalColor(.meal)))
       Button(String(localized: "scan.confirm.rescan")) {
         withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) {
           self.pending = nil

@@ -86,6 +86,7 @@ struct ActivityRingsView: View {
           }
           .frame(maxWidth: .infinity, alignment: .leading)
         }
+        if !model.hasAny { ConnectHealthButton { await book.load() } }
       }
     }
     .onAppear {
@@ -190,53 +191,17 @@ struct ActivityRingsView: View {
 /// bước là của người dùng, cùng phép rơi về 10.000 với `ActivityRings.model`.
 struct ActivityExplainerSheet: View {
   let stepsTarget: Int
-  @Environment(\.dismiss) private var dismiss
 
-  private struct Row: Identifiable {
-    let term: String
-    let body: String
-    var id: String { term }
-  }
-
-  private var rows: [Row] {
+  var body: some View {
     let move = Int(ActivityRings.moveTargetKcal)
     let exercise = Int(ActivityRings.exerciseTargetMin)
     let steps = (stepsTarget > 0 ? stepsTarget : Int(ActivityRings.defaultStepsTarget)).formatted(.number.locale(.app))
-    return [
-      Row(term: String(localized: "ax.move.term"), body: String(localized: "ax.move.body \(move)")),
-      Row(term: String(localized: "ax.exercise.term"), body: String(localized: "ax.exercise.body \(exercise)")),
-      Row(term: String(localized: "ax.steps.term"), body: String(localized: "ax.steps.body \(steps)")),
-      Row(term: String(localized: "ax.zero.term"), body: String(localized: "ax.zero.body")),
-      Row(term: String(localized: "ax.readiness.term"), body: String(localized: "ax.readiness.body")),
-    ]
-  }
-
-  var body: some View {
-    NavigationStack {
-      ScrollView {
-        VStack(alignment: .leading, spacing: DS.Spacing.md) {
-          Text(String(localized: "ax.lede")).font(DS.TextStyle.body)
-          ForEach(rows) { r in
-            VStack(alignment: .leading, spacing: 3) {
-              Text(verbatim: r.term).font(DS.TextStyle.footnote.weight(.bold))
-              Text(verbatim: r.body)
-                .font(DS.TextStyle.footnote)
-                .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-            }
-            .accessibilityElement(children: .combine)
-          }
-        }
-        .padding(DS.Spacing.md)
-      }
-      .ascndPage()
-      .navigationTitle(Text(String(localized: "ar.title")))
-      .navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
-          Button(String(localized: "common.close")) { dismiss() }
-        }
-      }
+    ExplainerPage(title: String(localized: "ar.title"), lede: String(localized: "ax.lede")) {
+      ExplainerTerm(String(localized: "ax.move.term"), String(localized: "ax.move.body \(move)"))
+      ExplainerTerm(String(localized: "ax.exercise.term"), String(localized: "ax.exercise.body \(exercise)"))
+      ExplainerTerm(String(localized: "ax.steps.term"), String(localized: "ax.steps.body \(steps)"))
+      ExplainerTerm(String(localized: "ax.zero.term"), String(localized: "ax.zero.body"))
+      ExplainerTerm(String(localized: "ax.readiness.term"), String(localized: "ax.readiness.body"))
     }
-    .fittedPageSheet()
   }
 }

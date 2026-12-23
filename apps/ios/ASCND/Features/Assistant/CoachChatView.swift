@@ -221,8 +221,7 @@ struct CoachChatView: View {
             Label("coach.history", systemImage: "clock.arrow.circlepath")
           }
         } label: {
-          Image(systemName: "ellipsis")
-            .frame(minWidth: 44, minHeight: 44)
+          Image(systemName: "ellipsis").barIcon()
         }
         .accessibilityLabel(Text("coach.menu.a11y"))
       }

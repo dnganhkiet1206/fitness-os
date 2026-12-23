@@ -461,8 +461,7 @@ public struct WorkoutView: View {
                 }
               }
             } label: {
-              Image(systemName: "ellipsis")
-                .frame(minWidth: 44, minHeight: 44)
+              Image(systemName: "ellipsis").barIcon()
             }
             .accessibilityLabel(Text("ws.more"))
           }
@@ -815,12 +814,8 @@ public struct WorkoutView: View {
         }
       } label: {
         Label(String(localized: "ws.doneSet"), systemImage: "checkmark")
-          .font(DS.TextStyle.headline)
-          .foregroundStyle(.white)
-          .frame(maxWidth: .infinity, minHeight: 54)
-          .background(WorkoutsHomeView.accent, in: Capsule())
       }
-      .buttonStyle(TodayPressStyle())
+      .buttonStyle(.wideTinted(WorkoutsHomeView.accent))
       .disabled(!ready || !editable)
       .opacity(ready && editable ? 1 : 0.45)
       .accessibilityLabel(Text(tickLabel(row, performed: controller.performed(row), done: false, ready: ready)))
@@ -911,11 +906,14 @@ public struct WorkoutView: View {
           String(localized: hasNote ? "ws.note.edit" : "ws.note.add"),
           systemImage: hasNote ? "note.text" : "square.and.pencil")
       }
-      Section(String(localized: "ws.drop.hint")) {
+      Section(String(localized: "ws.technique.section")) {
         Button {
           Task { await controller.addDrop(to: row.key) }
         } label: {
-          Label(String(localized: "ws.drop.add"), systemImage: "arrow.turn.down.right")
+          // Dòng thứ hai của mục trong menu: lời giải thích chỉ nói về drop set, không phải cả nhóm.
+          Text(String(localized: "ws.drop.add"))
+          Text(String(localized: "ws.drop.hint"))
+          Image(systemName: "arrow.turn.down.right")
         }
         .disabled(warm || drops >= SetTechniques.maxDrops)
         // Nút, không phải Toggle: Toggle trong Menu của iOS 26 hiện mờ như bị tắt (Kiệt 17/12).
@@ -932,7 +930,7 @@ public struct WorkoutView: View {
               Button(e.name) { Task { await controller.makeSuperset(group, with: e.key) } }
             }
           } label: {
-            Label(String(localized: "ws.superset.with"), systemImage: "arrow.left.arrow.right")
+            Label(String(localized: "ws.superset.with"), systemImage: "link")
           }
         }
         if members != nil {
@@ -1054,24 +1052,13 @@ public struct WorkoutView: View {
   private func accentButton(_ title: String, action: @escaping () -> Void) -> some View {
     Button(action: action) {
       Text(verbatim: title)
-        .font(DS.TextStyle.headline)
-        .foregroundStyle(.white)
-        .frame(maxWidth: .infinity, minHeight: 54)
-        .background(WorkoutsHomeView.accent, in: Capsule())
     }
-    .buttonStyle(TodayPressStyle())
+    .buttonStyle(.wideTinted(WorkoutsHomeView.accent))
   }
 
   private func outlineButton(_ title: String, action: @escaping () -> Void) -> some View {
-    Button(action: action) {
-      Text(verbatim: title)
-        .font(DS.TextStyle.headline)
-        .foregroundStyle(DS.Color.foreground.swiftUI)
-        .frame(maxWidth: .infinity, minHeight: 50)
-        .overlay(Capsule().strokeBorder(DS.Color.foreground.swiftUI.opacity(0.15)))
-        .contentShape(Capsule())
-    }
-    .buttonStyle(TodayPressStyle())
+    Button(action: action) { Text(verbatim: title) }
+      .buttonStyle(.wideOutline)
   }
 
   /// Gom set theo bài, giữ đúng thứ tự kế hoạch (baseline `day-plan.tsx`).
@@ -1303,7 +1290,7 @@ public struct WorkoutView: View {
             .font(DS.TextStyle.caption)
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
           if restingRowKey == row.key {
-            Image(systemName: "hourglass").font(.caption).foregroundStyle(DS.Color.metricBlue.swiftUI)
+            Image(systemName: "hourglass").font(.caption).foregroundStyle(DS.Color.metricRose.swiftUI)
           }
         }
         .frame(minHeight: 44)
@@ -1393,12 +1380,8 @@ public struct WorkoutView: View {
           }
         } label: {
           Label(doneLabel(row), systemImage: "checkmark")
-            .font(DS.TextStyle.headline)
-            .foregroundStyle(.white)
-            .frame(maxWidth: .infinity, minHeight: 50)
-            .background(WorkoutsHomeView.accent, in: Capsule())
         }
-        .buttonStyle(TodayPressStyle())
+        .buttonStyle(.wideTinted(WorkoutsHomeView.accent))
         .disabled(!ready || !editable)
         .opacity(ready && editable ? 1 : 0.45)
         .accessibilityLabel(Text(tickLabel(row, performed: controller.performed(row), done: false, ready: ready)))
@@ -1431,7 +1414,7 @@ public struct WorkoutView: View {
     }
   }
 
-  /// Chạm tên bài để biết về bài ấy: tên + glyph ⓘ là MỘT control. Bài thêm
+  /// Chạm tên bài để biết về bài ấy: tên + glyph ⓘ là MỘT control. Bài gõ
   /// tay không có lối này — tên chưa có trong thư viện thì không có hướng dẫn.
   /// Id lấy từ hàng đầu của khối; thiếu (template cũ) thì lõi lùi về tên.
   /// Đầu một bài: ẢNH của bài + tên + "Tay trước · Tạ đơn" (14/10, chủ dự
@@ -1441,9 +1424,11 @@ public struct WorkoutView: View {
   @ViewBuilder private func exerciseTitle(_ group: (key: String, name: String, rows: [PlannedSet])) -> some View {
     let first = group.rows.first
     let lang = MuscleGroup.Language(locale: locale)
-    if let id = first?.adHoc {
+    // Bài thêm hay bài thay chọn từ thư viện (có id) thì đầu thẻ như bài trong lịch: nhóm cơ, hướng dẫn, 3D. Trước 23/12
+    // nó rơi vào ô gõ tên, đúng lúc người dùng đổi sang một bài lạ thì mất luôn lối xem cách tập.
+    if let id = first?.adHoc, first?.exerciseId == nil || flow?.guides == nil {
       adHocHeader(id, name: group.name)
-    } else if let guides = flow?.guides, let first, first.adHoc == nil {
+    } else if let guides = flow?.guides, let first {
       let thumb = guides.thumbnail(exerciseId: first.exerciseId, name: group.name, lang: lang)
       // Nút 3D nhỏ cạnh tên bài thay cho hàng "Xem kỹ thuật 3D" (Kiệt 17/12: gộp cho gọn).
       HStack(alignment: .center, spacing: DS.Spacing.sm) {
@@ -1595,14 +1580,8 @@ public struct WorkoutView: View {
         }
       } label: {
         Label(String(localized: "ws.addExercise"), systemImage: "plus")
-          .font(DS.TextStyle.headline)
-          .foregroundStyle(WorkoutsHomeView.accent)
-          .frame(maxWidth: .infinity, minHeight: 50)
-          .overlay(
-            Capsule().strokeBorder(WorkoutsHomeView.accent.opacity(0.35), style: StrokeStyle(lineWidth: 1.5, dash: [5, 4])))
-          .contentShape(Capsule())
       }
-      .buttonStyle(TodayPressStyle())
+      .buttonStyle(.wideAdd(WorkoutsHomeView.accent))
     }
   }
 
@@ -2380,7 +2359,7 @@ struct ExerciseOrderSheet: View {
             keys.forEach(remove)
           }
         } footer: {
-          Text(String(localized: "ws.editList.hint"))
+          Text(String(localized: "ws.editList.hint")).foregroundStyle(DS.Color.mutedForeground.swiftUI)
         }
       }
       // Tay nắm luôn hiện, như hàng đợi của Apple Music.

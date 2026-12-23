@@ -16,7 +16,7 @@ struct KoaLabCard: View {
   var body: some View {
     VStack(alignment: .leading, spacing: DS.Spacing.sm) {
       Text("koa.lab.title")
-        .eyebrow()
+        .groupTitle()
       Button {
         withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { expanded.toggle() }
       } label: {

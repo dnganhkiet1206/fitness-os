@@ -106,11 +106,13 @@ struct MeasurementsView: View {
       case .down: "arrow.down.right"
       case .flat: "arrow.right"
       }
+    // đọc cho VoiceOver: chiều đã nằm trong chữ nên con số không mang dấu ("Giảm 2,5 cm", trước là "Giảm -2.5cm")
+    let amount = "\(Self.n(abs(s.delta))) \(s.unit)"
     let word: LocalizedStringKey =
       switch s.direction {
-      case .up: "measure.dir.up \(s.deltaText)"
-      case .down: "measure.dir.down \(s.deltaText)"
-      case .flat: "measure.dir.flat \(s.deltaText)"
+      case .up: "measure.dir.up \(amount)"
+      case .down: "measure.dir.down \(amount)"
+      case .flat: "measure.dir.flat \(amount)"
       }
     // Nói rõ so với lúc nào: "−12 cm" trơ trọi không cho biết là từ lần đo nào (29/10).
     let since = s.points.first?.date.map {

@@ -43,6 +43,10 @@ struct ReadinessFactors: View {
   var onOpenTraining: (() -> Void)? = nil
   /// HRV / RHR → Sinh trắc học.
   var onOpenBiometrics: (() -> Void)? = nil
+  /// Ghi giấc ngủ khi thẻ còn trống.
+  var onLogSleep: (() -> Void)? = nil
+  /// Đổi số này là đọc lại điểm (vừa ghi giấc ngủ xong).
+  var stamp = 0
   @State private var book: ReadinessBook?
 
   var body: some View {
@@ -51,7 +55,7 @@ struct ReadinessFactors: View {
       if let book {
         ReadinessCardView(
           book: book, lang: lang, onOpenBiometrics: onOpenBiometrics, onOpenTraining: onOpenTraining,
-          startExpanded: true)
+          onLogSleep: onLogSleep)
           .todayCard()
       } else {
         Color.clear.frame(height: 1)
@@ -62,5 +66,6 @@ struct ReadinessFactors: View {
       book = b
       await b.load()
     }
+    .onChange(of: stamp) { Task { await book?.load() } }
   }
 }

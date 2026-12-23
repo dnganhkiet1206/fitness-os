@@ -80,6 +80,8 @@ struct AssistantTab: View {
   @State private var built = false
   /// Ghi nhanh từ thẻ (15/10): ngủ / bữa.
   @State private var logging: AssistantLog?
+  /// Tăng sau mỗi lần ghi để thẻ điểm sẵn sàng đọc lại.
+  @State private var logged = 0
   enum AssistantLog: String, Identifiable {
     case sleep, meal, weight, plan
     var id: String { rawValue }
@@ -169,7 +171,7 @@ struct AssistantTab: View {
         }
         .buttonStyle(.plain)
         .matchedTransitionSource(id: "more.awards", in: heroZoom)
-        Divider().padding(.leading, 58).opacity(0.6)
+        RowDivider(58)
       }
       // Tổng kết tuần chuyển sang nút tròn của tab Performance (Kiệt 03/12).
       if CommunityGate.isOpen {
@@ -218,6 +220,7 @@ struct AssistantTab: View {
           await signal?.load()
           await metrics?.load(kcalTarget: kcalTarget)
           await progress?.load()
+          logged += 1
         }
       }) { item in
         switch item {
@@ -389,7 +392,8 @@ struct AssistantTab: View {
         ReadinessFactors(
           makeBook: { services.makeReadinessBook(userId: flow.today.userId, date: readinessDate) }, lang: lang,
           onOpenTraining: training == nil ? nil : { path.append(.training) },
-          onOpenBiometrics: biometrics == nil ? nil : { path.append(.biometrics) })
+          onOpenBiometrics: biometrics == nil ? nil : { path.append(.biometrics) },
+          onLogSleep: { logging = .sleep }, stamp: logged)
         // D6 (04/12): trò chuyện chung đã ngừng — không còn nút "Hỏi Koa" từ biểu đồ.
         MetricPanelView(book: metrics, signal: signal, lang: lang, onAsk: nil)
       }

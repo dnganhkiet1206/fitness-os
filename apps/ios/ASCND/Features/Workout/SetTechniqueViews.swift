@@ -49,7 +49,7 @@ struct SetNoteSheet: View {
               }
           }
           .padding(DS.Spacing.sm)
-          .background(DS.Color.secondary.swiftUI, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+          .dsCard(radius: DS.Radius.lg)
           Text(verbatim: "\(text.count)/\(SetTechniques.maxNoteLength)")
             .font(DS.TextStyle.caption.monospacedDigit())
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
@@ -75,19 +75,19 @@ struct SetNoteSheet: View {
         ToolbarItem(placement: .cancellationAction) {
           Button(String(localized: "common.cancel")) { UnsavedInput.close(dirty: text != initial) { dismiss() } }
         }
-        ToolbarItem(placement: .confirmationAction) {
-          Button(String(localized: "common.save")) {
-            Task {
-              if await save(text) { dismiss() }
-            }
+      }
+      .formBar {
+        DSButton(String(localized: "common.save")) {
+          Task {
+            if await save(text) { dismiss() }
           }
-          .disabled(text == initial)
         }
+        .disabled(text == initial)
       }
       .onAppear { focused = true }
     }
     .keepsUnsaved(text != initial)
-    .pageSheet([.medium, .large])
+    .pageSheet()
   }
 }
 

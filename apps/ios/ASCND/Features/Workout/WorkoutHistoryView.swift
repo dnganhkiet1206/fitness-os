@@ -206,26 +206,14 @@ public struct WorkoutHistoryView: View {
           chip(Self.shortName(n), on: filter == n) { filter = filter == n ? nil : n }
         }
       }
-      .padding(.horizontal, DS.Spacing.md)
     }
     .dsHaptic(.selection, trigger: filter)
   }
 
   private func chip(_ title: String, on: Bool, action: @escaping () -> Void) -> some View {
-    Button {
+    ChoiceChip(title: title, on: on, tint: WorkoutsHomeView.accent) {
       withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { action() }
-    } label: {
-      Text(verbatim: title)
-        .font(DS.TextStyle.footnote.weight(.semibold))
-        .lineLimit(1)
-        .foregroundStyle(on ? Color.white : DS.Color.foreground.swiftUI)
-        .padding(.horizontal, 14)
-        .frame(minHeight: 36)
-        .background(on ? WorkoutsHomeView.accent : DS.Color.foreground.swiftUI.opacity(0.06), in: Capsule())
     }
-    .buttonStyle(.plain)
-    .frame(minHeight: 44)
-    .accessibilityAddTraits(on ? .isSelected : [])
   }
 
   // MARK: - Đầu tháng
@@ -233,7 +221,6 @@ public struct WorkoutHistoryView: View {
   private func monthHeader(_ m: HistoryMonth) -> some View {
     VStack(alignment: .leading, spacing: 2) {
       Text(monthLabel(m))
-        .eyebrow()
         .accessibilityAddTraits(.isHeader)
       if let change = m.changePercent, change != 0 {
           // Xanh CHỈ khi tăng; giảm là màu chìm — một tháng nhẹ hơn là deload
@@ -256,7 +243,9 @@ public struct WorkoutHistoryView: View {
     var cal = Calendar(identifier: .gregorian)
     cal.timeZone = .current
     let date = cal.date(from: DateComponents(year: m.year, month: m.month, day: 15)) ?? Date()
-    return date.formatted(.dateTime.month(.wide).year().locale(.app))
+    let label = date.formatted(.dateTime.month(.wide).year().locale(.app))
+    // tiếng Việt và Tây Ban Nha viết thường tên tháng; đây là tiêu đề
+    return label.prefix(1).uppercased(with: .app) + label.dropFirst()
   }
 
   /// Short display name: the part before an em dash ("Full Body B — Back & Shoulders"

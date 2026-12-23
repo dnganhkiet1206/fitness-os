@@ -51,17 +51,11 @@ struct EditExerciseSetsSheet: View {
           VStack(spacing: 0) {
             header
             ForEach(Array(doneRows.enumerated()), id: \.element.key) { i, row in
-              Divider().opacity(0.5)
+              Divider().opacity(0.6)
               setRow(i + 1, row)
             }
           }
           .todayCard()
-          if hasBlankReps {
-            Text("manualLog.needReps")
-              .font(DS.TextStyle.footnote)
-              .foregroundStyle(DS.Color.destructive.swiftUI)
-              .padding(.horizontal, 4)
-          }
           let open = rows.count - doneRows.count
           if open > 0 {
             Text(open == 1 ? String(localized: "ws.edit.openSets.one") : String(localized: "ws.edit.openSets \(open)"))
@@ -74,15 +68,8 @@ struct EditExerciseSetsSheet: View {
               Task { await addSet() }
             } label: {
               Label(String(localized: "ws.edit.addSet"), systemImage: "plus")
-                .font(DS.TextStyle.headline)
-                .foregroundStyle(WorkoutsHomeView.accent)
-                .frame(maxWidth: .infinity, minHeight: 50)
-                .overlay(
-                  Capsule().strokeBorder(
-                    WorkoutsHomeView.accent.opacity(0.35), style: StrokeStyle(lineWidth: 1.5, dash: [5, 4])))
-                .contentShape(Capsule())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.wideAdd(WorkoutsHomeView.accent))
             .disabled(working)
             Text(String(localized: "ws.edit.addSetHint"))
               .font(DS.TextStyle.footnote)
@@ -90,20 +77,19 @@ struct EditExerciseSetsSheet: View {
               .frame(maxWidth: .infinity)
           }
         }
-        .padding(DS.Spacing.card)
+        .padding(DS.Spacing.md)
       }
       .scrollDismissesKeyboard(.interactively)
+      .formBar(error: hasBlankReps ? String(localized: "manualLog.needReps") : nil) {
+        DSButton(String(localized: "ws.edit.save")) { Task { await save() } }
+          .disabled(working || !changed || hasBlankReps)
+      }
       .navigationTitle(name)
       .ascndPage()
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .topBarLeading) {
           Button(String(localized: "ws.add.cancel")) { UnsavedInput.close(dirty: changed) { dismiss() } }
-        }
-        ToolbarItem(placement: .topBarTrailing) {
-          Button(String(localized: "ws.edit.save")) { Task { await save() } }
-            .fontWeight(.semibold)
-            .disabled(working || !changed || hasBlankReps)
         }
       }
     }

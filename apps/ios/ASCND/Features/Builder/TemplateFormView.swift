@@ -228,7 +228,7 @@ struct TemplateFormView: View {
           ForEach(visible) { ex in
             pickRow(ex)
             if ex.id != visible.last?.id {
-              Divider().padding(.leading, DS.Spacing.md)
+              RowDivider()
             }
           }
         }
@@ -367,37 +367,12 @@ struct TemplateFormView: View {
       creating = true
     } label: {
       Label(title, systemImage: "plus")
-        .font(DS.TextStyle.footnote.weight(.semibold))
-        .foregroundStyle(Self.rose)
-        .frame(maxWidth: .infinity, minHeight: 48)
-        .background(
-          RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous)
-            .strokeBorder(Self.rose.opacity(0.5), style: StrokeStyle(lineWidth: 1.5, dash: [6, 4])))
-        .contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.wideAdd(Self.rose))
   }
 
-  /// Chip chọn: đang chọn tô màu Tập luyện, chữ trắng; chưa chọn kính + viền.
   private func chip(_ title: String, icon: String? = nil, on: Bool, action: @escaping () -> Void) -> some View {
-    Button(action: action) {
-      Label {
-        Text(verbatim: title)
-      } icon: {
-        if let icon { Image(systemName: icon).imageScale(.small) }
-      }
-        .labelStyle(ChipLabelStyle())
-        .font(DS.TextStyle.footnote.weight(on ? .bold : .medium))
-        .foregroundStyle(on ? Color.white : DS.Color.foreground.swiftUI)
-        .padding(.horizontal, DS.Spacing.md)
-        .frame(minHeight: 40)
-        .background(Capsule().fill(on ? AnyShapeStyle(Self.rose) : AnyShapeStyle(.regularMaterial)))
-        .overlay(Capsule().strokeBorder(on ? Color.clear : DS.Color.border.swiftUI, lineWidth: 1))
-        .frame(minHeight: 44)
-        .contentShape(Rectangle())
-    }
-    .buttonStyle(.plain)
-    .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
+    ChoiceChip(title: title, symbol: icon, on: on, tint: Self.rose, action: action)
   }
 
   // MARK: - Bước 2: tên, loại, các bài
@@ -434,22 +409,18 @@ struct TemplateFormView: View {
               .padding(.horizontal, DS.Spacing.xs)
           }
         }
-        // Tóm tắt nổi bật: bài · set · phút.
-        HStack(spacing: DS.Spacing.sm) {
-          stat(exerciseCount, systemImage: "dumbbell.fill")
-          stat(setCount, systemImage: "square.stack.3d.up.fill")
-          stat(String(localized: "wb.minutes \(draft.estimatedMinutes)"), systemImage: "clock.fill")
-        }
-        VStack(alignment: .leading, spacing: DS.Spacing.xs) {
-          sectionTitle(String(localized: "wb.type"))
-          ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: DS.Spacing.xs) {
-              ForEach(TemplateDraft.Kind.allCases, id: \.self) { k in
-                chip(Self.kindName(k), on: kind == k) { draft.pickedType = k }
-              }
-            }
-          }
-        }
+        // Cùng dải số, cùng thứ tự với trang buổi tập đã ghi.
+        StatStrip(items: [
+          .init(value: "\(draft.totalSets)", label: String(localized: "summary.sets")),
+          .init(value: "\(draft.items.count)", label: String(localized: "summary.exercises")),
+          .init(
+            value: "~\(draft.estimatedMinutes)", label: String(localized: "sd.minutes.short"),
+            spoken: String(localized: "sd.minutes")),
+        ])
+        // Một hàng: mười kiểu xếp chip chiếm ba dòng, đẩy các bài (thứ cần sửa) xuống dưới.
+        MenuRow(
+          title: String(localized: "wb.type"), choices: TemplateDraft.Kind.allCases, tint: Self.rose,
+          value: Binding(get: { kind }, set: { draft.pickedType = $0 }), name: Self.kindName)
         HStack {
           sectionTitle(String(localized: "wb.added"))
           Spacer()
@@ -478,15 +449,8 @@ struct TemplateFormView: View {
         step = 1
       } label: {
         Label(String(localized: "wb.addMore"), systemImage: "plus")
-          .font(DS.TextStyle.body.weight(.semibold))
-          .foregroundStyle(Self.rose)
-          .frame(maxWidth: .infinity, minHeight: 52)
-          .background(
-            RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous)
-              .strokeBorder(Self.rose.opacity(0.5), style: StrokeStyle(lineWidth: 1.5, dash: [6, 4])))
-          .contentShape(Rectangle())
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.wideAdd(Self.rose))
       .plainRow()
     }
     .listStyle(.plain)
@@ -540,23 +504,8 @@ struct TemplateFormView: View {
 
   private func sectionTitle(_ text: String) -> some View {
     Text(verbatim: text)
-      .eyebrow()
+      .groupTitle()
       .padding(.horizontal, DS.Spacing.xs)
-  }
-
-  private func stat(_ text: String, systemImage: String) -> some View {
-    HStack(spacing: 6) {
-      Image(systemName: systemImage)
-        .font(.system(size: 12, weight: .semibold))
-        .foregroundStyle(Self.rose)
-        .accessibilityHidden(true)
-      Text(verbatim: text)
-        .font(DS.TextStyle.footnote.weight(.semibold).monospacedDigit())
-        .lineLimit(1)
-        .minimumScaleFactor(0.8)
-    }
-    .frame(maxWidth: .infinity, minHeight: 40)
-    .background(Self.rose.opacity(0.10), in: RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous))
   }
 
   /// Một bài trong buổi: số thứ tự, tên, công thức "2 khởi động + 3 × 10 · 20 kg",
@@ -612,26 +561,18 @@ struct TemplateFormView: View {
       NavigationStack {
         ScrollView {
           VStack(alignment: .leading, spacing: DS.Spacing.md) {
-            VStack(alignment: .leading, spacing: 2) {
-              Text(String(localized: "wb.exerciseOf \(index + 1) \(draft.items.count)"))
-                .eyebrow(Self.rose)
-              Text(verbatim: displayName(e))
-                .font(DS.TextStyle.title2)
-            }
-            .accessibilityElement(children: .combine)
-
             VStack(spacing: 0) {
               counter(String(localized: "wb.sets"), value: "\(e.sets)",
                       minus: e.sets > 1, plus: e.sets < 20) { draft.patch(index, sets: e.sets + $0) }
-              Divider()
+              Divider().opacity(0.6)
               counter(String(localized: "wb.reps"), value: "\(e.reps)",
                       minus: e.reps > 1, plus: e.reps < 100) { draft.patch(index, reps: e.reps + $0) }
-              Divider()
+              Divider().opacity(0.6)
               counter(
                 String(localized: "wb.load \(unit.label)"), value: Units.text(unit.display(e.weightKg)),
                 hint: e.weightKg > 0 ? nil : String(localized: "wb.bodyweight"), minus: e.weightKg > 0, plus: true
               ) { draft.patch(index, weightKg: TemplateDraft.stepLoad(e.weightKg, unit: unit, up: $0 > 0)) }
-              Divider()
+              Divider().opacity(0.6)
               counter(String(localized: "wb.rest"), value: RestTimer.label(seconds: e.restSeconds),
                       minus: e.restSeconds > 0, plus: e.restSeconds < 600) {
                 draft.patch(index, restSeconds: min(600, max(0, e.restSeconds + 15 * $0)))
@@ -671,18 +612,24 @@ struct TemplateFormView: View {
               editing = nil
             } label: {
               Label(String(localized: "wb.remove"), systemImage: "trash")
-                .font(DS.TextStyle.footnote.weight(.semibold))
-                .foregroundStyle(DS.Color.destructive.swiftUI)
-                .frame(maxWidth: .infinity, minHeight: 48)
-                .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.wideRemove)
           }
           .padding(DS.Spacing.md)
         }
         .ascndPage()
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+          // Tên bài nằm trên thanh như tấm mẹ, không để trống một dải bên trái nút Xong.
+          ToolbarItem(placement: .principal) {
+            VStack(spacing: 0) {
+              Text(verbatim: displayName(e)).font(DS.TextStyle.headline).lineLimit(1).minimumScaleFactor(0.75)
+              Text(String(localized: "wb.exerciseOf \(index + 1) \(draft.items.count)"))
+                .font(DS.TextStyle.caption)
+                .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+            }
+            .accessibilityElement(children: .combine)
+          }
           ToolbarItem(placement: .confirmationAction) {
             Button(String(localized: "wb.done")) { editing = nil }
           }
@@ -722,6 +669,7 @@ struct TemplateFormView: View {
         .accessibilityHidden(true)
       roundButton("plus", label: "\(label) +", value: value, enabled: plus) { step(1) }
     }
+    .padding(.vertical, DS.Spacing.sm)
     .frame(minHeight: 60)
     .accessibilityElement(children: .contain)
   }
@@ -753,16 +701,6 @@ struct TemplateFormView: View {
     case .one(let g): String(localized: "wb.name.one \(Self.muscleName(g))")
     case .two(let a, let b): String(localized: "wb.name.two \(Self.muscleName(a)) \(Self.muscleName(b))")
     }
-  }
-
-  /// `nWbSummary` có số nhiều (`{n:exercise|exercises}`): khoá một / nhiều
-  /// riêng, như `history.month.sessions.*` — xcstrings không dùng biến thể.
-  private var exerciseCount: String {
-    CountText.exercises(draft.items.count)
-  }
-
-  private var setCount: String {
-    CountText.sets(draft.totalSets)
   }
 
   private func prescription(_ e: TemplateExercise) -> String {

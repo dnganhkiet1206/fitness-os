@@ -76,6 +76,7 @@ struct LogMealView: View {
   }
   @State private var query = ""
   @State private var customOpen = false
+  @FocusState private var customNameFocused: Bool
   @State private var cName = ""
   @State private var cKcal = ""
   @State private var cProtein = ""
@@ -155,8 +156,11 @@ struct LogMealView: View {
       .navigationTitle(String(localized: "logMeal.title"))
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
-          Button(String(localized: "common.cancel")) { UnsavedInput.close(dirty: dirty) { dismiss() } }
+        // đã lưu rồi thì không còn gì để huỷ: nút "Huỷ" ở đó khiến người dùng tưởng bỏ được bữa vừa ghi (23/12)
+        if savedText == nil {
+          ToolbarItem(placement: .cancellationAction) {
+            Button(String(localized: "common.cancel")) { UnsavedInput.close(dirty: dirty) { dismiss() } }
+          }
         }
         // Ghi bù (Kiệt 20/12): ngày đã qua thì tiêu đề nói rõ đang ghi cho ngày nào.
         if let past = pastDay {
@@ -297,11 +301,7 @@ struct LogMealView: View {
               }
             } label: {
               Label(DiaryView.mealName(key), systemImage: MealSlotGlyph.symbol(key))
-                .font(DS.TextStyle.footnote.weight(.semibold))
-                .lineLimit(1).minimumScaleFactor(0.8)
-                .foregroundStyle(on ? DS.Color.background.swiftUI : accent)
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .background(on ? accent : accent.opacity(0.12), in: Capsule())
+                .choiceChip(on: on, tint: accent, ink: DS.Color.background.swiftUI, fills: true)
             }
             .buttonStyle(TodayPressStyle())
             .accessibilityAddTraits(on ? .isSelected : [])
@@ -344,7 +344,7 @@ struct LogMealView: View {
       .accessibilityIdentifier("logMeal.ok")
       .opacity(panelIn ? 1 : 0)
     }
-    .padding(DS.Spacing.lg)
+    .padding(DS.Spacing.md)
     .onAppear {
       if reduceMotion {
         panelIn = true
@@ -552,26 +552,26 @@ struct LogMealView: View {
         .buttonStyle(.plain)
         .accessibilityLabel(Text(String(localized: "sf.a11y")))
       }
-      // Kiệt 14/12: "Tự nhập món" ngay trên thanh, cạnh chụp ảnh / quét mã.
-      Button { customOpen = true } label: {
-        Image(systemName: "square.and.pencil")
+      Button { scanning = true } label: {
+        Image(systemName: "barcode.viewfinder")
           .font(.body.weight(.semibold))
           .foregroundStyle(DS.Color.foreground.swiftUI)
           .frame(minWidth: 40, minHeight: 44)
           .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
-      .accessibilityLabel(Text(String(localized: "logMeal.custom")))
-      .accessibilityIdentifier("logMeal.search.custom")
-      Button { scanning = true } label: {
-        Image(systemName: "barcode.viewfinder")
+      .accessibilityLabel(Text(String(localized: "scan.a11y")))
+      // Kiệt 14/12: "Tự nhập món" ngay trên thanh, cạnh chụp ảnh / quét mã; cùng thứ tự với tab Dinh dưỡng và Hôm nay (23/12).
+      Button { customOpen = true } label: {
+        Image(systemName: "square.and.pencil")
           .font(.body.weight(.semibold))
           .foregroundStyle(DS.Color.foreground.swiftUI)
           .frame(minWidth: 44, minHeight: 44)
           .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
-      .accessibilityLabel(Text(String(localized: "scan.a11y")))
+      .accessibilityLabel(Text(String(localized: "logMeal.custom")))
+      .accessibilityIdentifier("logMeal.search.custom")
     }
     .padding(.leading, 18)
     .padding(.trailing, 6)
@@ -601,7 +601,7 @@ struct LogMealView: View {
           }
           listCard {
             ForEach(Array(results.enumerated()), id: \.element.id) { i, food in
-              if i > 0 { Divider().padding(.leading, DS.Spacing.md).opacity(0.6) }
+              if i > 0 { RowDivider() }
               // 14/12 (Kiệt, "như Apple Music"): vuốt phải để ghim món vào "Thêm nhanh".
               let pinned = logger.favorites.contains { FoodSearch.nameKey($0.name) == FoodSearch.nameKey(food.name) }
               SwipeRow(leading: pinned ? nil : pinAction(logger, food), trailing: nil) {
@@ -611,7 +611,7 @@ struct LogMealView: View {
                 }
               }
             }
-            if !results.isEmpty { Divider().padding(.leading, DS.Spacing.md).opacity(0.6) }
+            if !results.isEmpty { RowDivider() }
             notFoundRow
           }
           if !results.isEmpty {
@@ -681,12 +681,7 @@ struct LogMealView: View {
         if ai { estimateCustom() }
       } label: {
         HStack(spacing: DS.Spacing.sm) {
-          Image(systemName: ai ? "sparkles" : "square.and.pencil")
-            .font(.system(size: 15, weight: .semibold))
-            .foregroundStyle(MascotRoomView.signalColor(.meal))
-            .frame(width: 32, height: 32)
-            .background(MascotRoomView.signalColor(.meal).opacity(0.14), in: Circle())
-            .accessibilityHidden(true)
+          IconTile(ai ? "sparkles" : "square.and.pencil", tint: MascotRoomView.signalColor(.meal))
           VStack(alignment: .leading, spacing: 2) {
             Text(String(localized: "logMeal.notFound.title"))
               .font(DS.TextStyle.body.weight(.semibold))
@@ -756,7 +751,7 @@ struct LogMealView: View {
       let shown = foldable && !quickExpanded ? Array(all.prefix(Self.quickAddCollapsed)) : all
       let rows = VStack(spacing: 0) {
         ForEach(Array(shown.enumerated()), id: \.element.id) { i, q in
-          if i > 0 { Divider().padding(.leading, DS.Spacing.md).opacity(0.6) }
+          if i > 0 { RowDivider() }
           // 14/12 (Kiệt, "như Apple Music"): vuốt phải ghim (món gần đây), vuốt trái bỏ.
           SwipeRow(leading: q.favorite ? nil : pinAction(logger, q.food), trailing: removeAction(logger, q)) {
             foodRow(q.food, favorite: q.favorite) { logger.add(q.food) }
@@ -773,7 +768,7 @@ struct LogMealView: View {
           rows
         }
         if foldable {
-          Divider().padding(.leading, DS.Spacing.md).opacity(0.6)
+          RowDivider()
           Button {
             withAnimation(DSMotion.animation(DSMotion.fastState, reduceMotion: reduceMotion)) { quickExpanded.toggle() }
           } label: {
@@ -799,9 +794,8 @@ struct LogMealView: View {
 
   private func sectionTitle(_ text: String) -> some View {
     Text(verbatim: text)
-      .eyebrow()
+      .groupTitle()
       .padding(.horizontal, DS.Spacing.xs)
-      .accessibilityAddTraits(.isHeader)
   }
 
   /// Thẻ danh sách chung của màn (cùng kiểu thẻ với tab Dinh dưỡng).
@@ -889,15 +883,16 @@ struct LogMealView: View {
     return Button(action: add) {
       HStack(spacing: DS.Spacing.sm) {
         VStack(alignment: .leading, spacing: 3) {
-          HStack(spacing: 4) {
-            if favorite {
-              Image(systemName: "star.fill")
-                .font(.caption)
-                .foregroundStyle(DS.Color.metricOrange.swiftUI)
-                .accessibilityLabel(Text(String(localized: "logMeal.a11y.favorite")))
-            }
-            Text(verbatim: food.name).font(DS.TextStyle.body.weight(.medium)).lineLimit(2)
-          }
+          // sao nằm trong dòng chữ, sau tên: đứng trước thì tên lệch khỏi hàng, đứng riêng thì chữ rất lớn bị cắt (23/12)
+          (Text(verbatim: food.name)
+            + (favorite
+              ? Text(verbatim: "\u{00A0}") + Text(Image(systemName: "star.fill")).font(.caption)
+                .foregroundStyle(DS.Color.metricOrange.swiftUI) : Text(verbatim: "")))
+            .font(DS.TextStyle.body.weight(.medium))
+            .lineLimit(typeSize.isAccessibilitySize ? 3 : 2)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityLabel(
+              Text(verbatim: favorite ? "\(food.name), \(String(localized: "logMeal.a11y.favorite"))" : food.name))
           Text(verbatim: Self.rowDetail(food))
             .font(DS.TextStyle.caption.monospacedDigit())
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
@@ -1052,9 +1047,11 @@ struct LogMealView: View {
           Text(String(localized: "logMeal.custom.ai"))
         }
       }
-      .font(DS.TextStyle.body.weight(.semibold))
+      .modifier(FormActionLabel())
     }
+    .buttonStyle(.plain)
     .disabled(!canAsk)
+    .opacity(canAsk || cEstimating ? 1 : 0.45)
   }
 
   @ViewBuilder private var estimateFooter: some View {
@@ -1073,63 +1070,82 @@ struct LogMealView: View {
     }
   }
 
-  /// Tấm "Tự nhập món": danh sách nhóm như Health — tên; kcal, đạm (V1 chỉ theo hai
-  /// số này), tinh bột / béo sau "Thêm tinh bột, béo"; "Thêm vào bữa" ở góc phải.
+  /// Tấm "Tự nhập món", cùng khung với các biểu mẫu khác (23/12): mô tả + nút AI trong một thẻ; kcal, đạm (V1 chỉ theo
+  /// hai số này), tinh bột / béo sau "Thêm tinh bột, béo"; "Thêm vào bữa" ghim dưới đáy.
   func customSheet(_ logger: MealLogger) -> some View {
     let bad = MealLog.customBad(kcal: cKcal, protein: cProtein, carbs: cCarbs, fat: cFat)
     let ready = MealLog.customItem(id: "_", name: cName, kcal: cKcal, protein: cProtein, carbs: cCarbs, fat: cFat) != nil
     return NavigationStack {
-      PaperForm {
-        Section {
-          TextField(text: $cName, prompt: Text(String(localized: "logMeal.custom.namePlaceholder")), axis: .vertical) {
-            Text(String(localized: "logMeal.custom.name"))
+      ScrollView {
+        VStack(alignment: .leading, spacing: DS.Spacing.md) {
+          VStack(alignment: .leading, spacing: DS.Spacing.sm) {
+            FormGroup {
+              TextField(text: $cName, prompt: Text(String(localized: "logMeal.custom.namePlaceholder")), axis: .vertical) {
+                Text(String(localized: "logMeal.custom.name"))
+              }
+              .accessibilityLabel(Text(String(localized: "logMeal.custom.name")))
+              .autocorrectionDisabled()
+              .font(DS.TextStyle.body)
+              .lineLimit(1...3)
+              .focused($customNameFocused)
+              .padding(.horizontal, DS.Spacing.md)
+              .padding(.vertical, 12)
+              .frame(minHeight: 52)
+              // Gõ lại mô tả thì lời "cần miêu tả kỹ hơn" / lỗi cũ không còn đúng nữa.
+              .onChange(of: cName) {
+                switch cEstimateNote {
+                case .unclear, .failed: cEstimateNote = nil
+                default: break
+                }
+              }
+              RowDivider()
+              estimateRow
+            }
+            estimateFooter
+              .font(DS.TextStyle.footnote)
+              .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+              .padding(.horizontal, DS.Spacing.md)
+              .animation(DSMotion.animation(DSMotion.fastState, reduceMotion: reduceMotion), value: cEstimateNote)
           }
-          .accessibilityLabel(Text(String(localized: "logMeal.custom.name")))
-          .autocorrectionDisabled()
-          .lineLimit(1...3)
-          // Gõ lại mô tả thì lời "cần miêu tả kỹ hơn" / lỗi cũ không còn đúng nữa.
-          .onChange(of: cName) {
-            switch cEstimateNote {
-            case .unclear, .failed: cEstimateNote = nil
-            default: break
+          FormGroup {
+            numberRow("kcal", "kcal", $cKcal, bounds: MealLog.kcalBounds)
+            RowDivider()
+            numberRow(String(localized: "logMeal.protein"), "g", $cProtein, bounds: MealLog.macroBounds)
+            RowDivider()
+            if cMore {
+              numberRow(String(localized: "logMeal.carbs"), "g", $cCarbs, bounds: MealLog.macroBounds)
+              RowDivider()
+              numberRow(String(localized: "logMeal.fat"), "g", $cFat, bounds: MealLog.macroBounds)
+            } else {
+              Button {
+                withAnimation(DSMotion.animation(DSMotion.fastState, reduceMotion: reduceMotion)) { cMore = true }
+              } label: {
+                Label(String(localized: "logMeal.custom.more"), systemImage: "plus")
+                  .modifier(FormActionLabel())
+              }
+              .buttonStyle(.plain)
             }
           }
-          estimateRow
-        } footer: {
-          estimateFooter
-            .animation(DSMotion.animation(DSMotion.fastState, reduceMotion: reduceMotion), value: cEstimateNote)
-        }
-        Section {
-          numberRow("kcal", "kcal", $cKcal, bounds: MealLog.kcalBounds)
-          numberRow(String(localized: "logMeal.protein"), "g", $cProtein, bounds: MealLog.macroBounds)
-          if cMore {
-            numberRow(String(localized: "logMeal.carbs"), "g", $cCarbs, bounds: MealLog.macroBounds)
-            numberRow(String(localized: "logMeal.fat"), "g", $cFat, bounds: MealLog.macroBounds)
-          } else {
-            Button(String(localized: "logMeal.custom.more")) {
-              withAnimation(DSMotion.animation(DSMotion.fastState, reduceMotion: reduceMotion)) { cMore = true }
+          VStack(alignment: .leading, spacing: DS.Spacing.sm) {
+            FormGroup {
+              Toggle(String(localized: "logMeal.custom.saveToMine"), isOn: $cSaveToMine)
+                .accessibilityIdentifier("logMeal.custom.saveToMine")
+                .onChange(of: cSaveToMine) { cSaveError = nil }
+                .font(DS.TextStyle.body)
+                .padding(.horizontal, DS.Spacing.md)
+                .frame(minHeight: 52)
             }
-          }
-        } footer: {
-          if bad {
-            Text(String(localized: "logMeal.custom.outOfRange"))
-              .foregroundStyle(DS.Color.destructive.swiftUI)
-          }
-        }
-        Section {
-          Toggle(String(localized: "logMeal.custom.saveToMine"), isOn: $cSaveToMine)
-            .accessibilityIdentifier("logMeal.custom.saveToMine")
-            .onChange(of: cSaveToMine) { cSaveError = nil }
-        } footer: {
-          if let cSaveError {
-            Text(verbatim: cSaveError).foregroundStyle(DS.Color.destructive.swiftUI)
-          } else {
             Text(String(localized: "logMeal.custom.saveToMine.hint"))
+              .font(DS.TextStyle.footnote)
+              .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+              .padding(.horizontal, DS.Spacing.md)
           }
         }
+        .padding(DS.Spacing.md)
       }
-      .navigationTitle(Text(String(localized: "logMeal.custom")))
+      .scrollDismissesKeyboard(.interactively)
       .ascndPage()
+      .navigationTitle(Text(String(localized: "logMeal.custom")))
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
@@ -1138,15 +1154,14 @@ struct LogMealView: View {
             customOpen = false
           }
         }
-        ToolbarItem(placement: .confirmationAction) {
-          Button(String(localized: "logMeal.custom.add")) { addCustom(logger) }
-            .disabled(!ready || cSaving)
-        }
+      }
+      .formBar(error: cSaveError ?? (bad ? String(localized: "logMeal.custom.outOfRange") : nil)) {
+        DSButton(String(localized: "logMeal.custom.add")) { addCustom(logger) }
+          .disabled(!ready || cSaving)
       }
     }
-    // Màu bữa như nút "+" của món; nền đặc — màn ghi bữa không lộ qua tấm.
-    .tint(DS.Color.metricOrangeGraphic.swiftUI)
-    .pageSheet([.medium, .large])
+    .onAppear { customNameFocused = cName.isEmpty }
+    .pageSheet()
   }
 
   /// Bàn phím số tiếng Việt và tiếng Tây Ban Nha gõ dấu phẩy: "12,5" phải là 12.5, không phải số đỏ.
@@ -1156,23 +1171,11 @@ struct LogMealView: View {
       set: { text.wrappedValue = NumberInput.decimal($0) })
   }
 
-  /// Hàng số kiểu Health: nhãn trái, số + đơn vị phải; ngoài dải thì số đỏ.
+  /// Hàng số chung của biểu mẫu; ngoài dải thì số đỏ.
   private func numberRow(_ label: String, _ unit: String, _ text: Binding<String>, bounds: ClosedRange<Double>) -> some View {
-    let bad = MealLog.field(text.wrappedValue, bounds) == .bad
-    return HStack {
-      Text(verbatim: label)
-        .accessibilityHidden(true)
-      Spacer()
-      TextField(text: Self.decimal(text), prompt: Text(verbatim: "0")) { Text(verbatim: label) }
-        .accessibilityLabel(Text(verbatim: label))
-        .keyboardType(.decimalPad)
-        .multilineTextAlignment(.trailing)
-        .foregroundStyle(bad ? DS.Color.destructive.swiftUI : DS.Color.foreground.swiftUI)
-        .frame(maxWidth: 120)
-      Text(verbatim: unit)
-        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-        .accessibilityHidden(true)
-    }
+    FormNumberRow(
+      label: label, text: Self.decimal(text), unit: unit, bad: MealLog.field(text.wrappedValue, bounds) == .bad,
+      keyboard: .decimalPad)
   }
 
   private func numberField(_ label: String, _ text: Binding<String>, bounds: ClosedRange<Double>) -> some View {
@@ -1212,7 +1215,7 @@ struct LogMealView: View {
         // trước là nền cam nhạt + viền cam, nặng mắt và lạc tông với phần còn lại của màn.
         listCard {
           ForEach(Array(logger.items.enumerated()), id: \.element.id) { i, it in
-            if i > 0 { Divider().padding(.leading, DS.Spacing.md).opacity(0.6) }
+            if i > 0 { RowDivider() }
             itemRow(logger, it)
           }
           comboFooter(logger)
@@ -1238,7 +1241,7 @@ struct LogMealView: View {
   @ViewBuilder private func comboFooter(_ logger: MealLogger) -> some View {
     let accent = MascotRoomView.signalColor(.meal)
     if let saved = comboSaved {
-      Divider().padding(.leading, DS.Spacing.md).opacity(0.6)
+      RowDivider()
       Label {
         Text(verbatim: String(localized: "logMeal.combo.saved \(saved)"))
           .font(DS.TextStyle.footnote.weight(.medium))
@@ -1252,7 +1255,7 @@ struct LogMealView: View {
       .background(accent.opacity(0.06))
       .transition(.opacity)
     } else if logger.items.count >= MealLog.comboMinItems {
-      Divider().padding(.leading, DS.Spacing.md).opacity(0.6)
+      RowDivider()
       Button {
         comboName = MealLog.comboName(logger.items)
         comboNaming = true
@@ -1392,15 +1395,13 @@ struct LogMealView: View {
       }
       Button { editingId = nil } label: {
         Text(String(localized: "logMeal.edit.done"))
-          .font(DS.TextStyle.footnote.weight(.semibold))
-          .frame(maxWidth: .infinity, minHeight: 44)
-          .background(DS.Color.muted.swiftUI, in: RoundedRectangle(cornerRadius: DS.Radius.sm))
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.wideSoft(MascotRoomView.signalColor(.meal)))
       .disabled(bad)
-      .opacity(bad ? 0.5 : 1)
     }
     .padding(.vertical, DS.Spacing.sm)
+    // hàng món chừa lề phải hẹp cho nút khẩu phần; khung sửa thì hai lề bằng nhau
+    .padding(.trailing, DS.Spacing.md - DS.Spacing.sm)
     .onChange(of: draft) {
       guard editingId == it.id, let base = editBase, base.id == it.id else { return }
       logger.edit(it.id, kcal: draft.kcal, protein: draft.protein, carbs: draft.carbs, fat: draft.fat, from: base)
@@ -1618,4 +1619,17 @@ struct SwipeAction {
   let systemImage: String
   let tint: Color
   let run: () -> Void
+}
+
+/// Hàng bấm nằm trong thẻ biểu mẫu ("Phân tích bằng AI", "Thêm tinh bột, béo"): chữ màu bữa, bấm được cả hàng.
+private struct FormActionLabel: ViewModifier {
+  func body(content: Content) -> some View {
+    content
+      .font(DS.TextStyle.body.weight(.semibold))
+      .foregroundStyle(MascotRoomView.signalColor(.meal))
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .padding(.horizontal, DS.Spacing.md)
+      .frame(minHeight: 48)
+      .contentShape(Rectangle())
+  }
 }

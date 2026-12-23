@@ -102,7 +102,9 @@ struct MealHistoryView: View {
       DSErrorView(message: String(localized: "async.loadFailed")) { Task { await book.load() } }
     case .ready:
       summary
-      ForEach(Self.weeks(book.days)) { week in weekSection(week) }
+      // Chưa có bữa nào: chỉ hai tuần gần nhất, không phải ba mươi hàng "Ghi bù" (23/12). Ghi bữa đầu là hiện đủ.
+      let weeks = Self.weeks(book.days)
+      ForEach(book.days.allSatisfy(\.isEmpty) ? Array(weeks.prefix(2)) : weeks) { week in weekSection(week) }
     }
   }
 
@@ -134,22 +136,13 @@ struct MealHistoryView: View {
   }
 
   private func weekSection(_ w: Week) -> some View {
-    VStack(alignment: .leading, spacing: DS.Spacing.xs) {
-      HStack(alignment: .firstTextBaseline) {
-        Text(verbatim: weekTitle(w))
-          .font(DS.TextStyle.headline)
-          .accessibilityAddTraits(.isHeader)
-        Spacer(minLength: 8)
-        if let avg = avgText(w.logged) {
-          Text(verbatim: avg)
-            .font(DS.TextStyle.footnote.monospacedDigit())
-            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-        }
+    VStack(alignment: .leading, spacing: DS.Spacing.sm) {
+      SectionHeading(weekTitle(w)) {
+        if let avg = avgText(w.logged) { Text(verbatim: avg).monospacedDigit() }
       }
-      .padding(.horizontal, 4)
       VStack(spacing: 0) {
         ForEach(Array(w.days.enumerated()), id: \.element.id) { i, d in
-          if i > 0 { Divider().overlay(DS.Color.foreground.swiftUI.opacity(0.08)).padding(.leading, DS.Spacing.md) }
+          if i > 0 { RowDivider() }
           if d.isEmpty { missedRow(d.date) } else { dayRow(d) }
         }
       }
@@ -233,7 +226,7 @@ struct MealHistoryView: View {
             }
             .font(DS.TextStyle.footnote.weight(.semibold))
             .foregroundStyle(color)
-            .frame(minHeight: 32)
+            .frame(minHeight: 44)
             .contentShape(Rectangle())
           }
           .buttonStyle(TodayPressStyle(scale: 0.97))
@@ -263,7 +256,9 @@ struct MealHistoryView: View {
         .fixedSize()
         .hidden()
         .overlay(alignment: .leading) {
-          Text(verbatim: Self.time(meal)).fixedSize()
+          let time = Self.time(meal)
+          Text(verbatim: time).fixedSize()
+            .accessibilityHidden(time == "—")  // dấu gạch chỉ để giữ cột, không đọc lên
         }
         .font(DS.TextStyle.footnote.monospacedDigit())
         .foregroundStyle(DS.Color.mutedForeground.swiftUI)

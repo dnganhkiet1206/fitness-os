@@ -805,11 +805,11 @@ struct ShopView: View {
           }
           .font(DS.TextStyle.body)
           .padding(.vertical, 6)
-          if it.key != list.last?.key { Divider().opacity(0.4) }
+          if it.key != list.last?.key { Divider().opacity(0.6) }
         }
         // một món thì tổng bằng giá món, không nhắc lại
         if list.count > 1 {
-          Divider()
+          Divider().opacity(0.6)
           HStack {
             Text("wd.confirm.total")
             Spacer()

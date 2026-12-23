@@ -289,14 +289,17 @@ struct LogSleepView: View {
     Button {
       dismiss()
     } label: {
-      Image(systemName: "xmark")
-        .font(DS.TextStyle.sized(14, .bold))
+      // Chữ như mọi tấm khác, trong bong bóng kính như "Đêm khác" ở góc kia.
+      Text("common.cancel")
+        .font(DS.TextStyle.footnote.weight(.semibold))
         .foregroundStyle(.white)
-        .frame(width: 36, height: 36)
-        .glassBubble(circle: true)
-        .frame(width: 44, height: 44)
+        .padding(.horizontal, 14)
+        .frame(minHeight: 36)
+        .glassBubble()
+        .frame(minHeight: 44)
+        .contentShape(Rectangle())
     }
-    .padding(.leading, 10)
+    .padding(.leading, 14)
     .padding(.top, 10)
     .accessibilityLabel(Text("common.cancel"))
     .accessibilityIdentifier("sleepLog.close")
@@ -329,12 +332,8 @@ struct LogSleepView: View {
           Label(
             String(localized: "sleepLog.likeYesterday \(ClockText.text(y.bed)) \(ClockText.text(y.wake))"),
             systemImage: "arrow.counterclockwise")
-            .font(DS.TextStyle.footnote.weight(.semibold).monospacedDigit())
-            .foregroundStyle(DS.Color.primary.swiftUI)
-            .frame(maxWidth: .infinity, minHeight: 44)
-            .background(DS.Color.secondary.swiftUI, in: Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.wideSoft(DS.Color.metricPurple.swiftUI))
         .accessibilityIdentifier("sleepLog.likeYesterday")
       }
     }
@@ -454,24 +453,9 @@ struct LogSleepView: View {
       row {
         ForEach(Array(options.enumerated()), id: \.offset) { i, option in
           let on = selection.wrappedValue == option
-          let shape = RoundedRectangle(cornerRadius: 13, style: .continuous)
-          Button {
+          ChoiceChip(title: label(option), on: on, tint: DS.Color.metricPurple.swiftUI, fills: true) {
             selection.wrappedValue = on ? nil : option
-          } label: {
-            Text(verbatim: label(option))
-              .font(DS.TextStyle.sized(13.5, on ? .semibold : .medium))
-              .lineLimit(1)
-              .minimumScaleFactor(0.75)
-              .foregroundStyle(on ? Color.white : DS.Color.foreground.swiftUI)
-              .padding(.horizontal, 4)
-              .frame(maxWidth: .infinity, minHeight: 44)
-              .background(on ? DS.Color.metricPurple.swiftUI : DS.Color.secondary.swiftUI.opacity(0.55), in: shape)
-              .overlay(shape.strokeBorder(on ? Color.clear : DS.Color.border.swiftUI.opacity(0.8), lineWidth: 0.75))
-              .shadow(color: on ? DS.Color.metricPurple.swiftUI.opacity(0.3) : .clear, radius: 5, y: 2)
-              .contentShape(shape)
           }
-          .buttonStyle(.plain)
-          .accessibilityAddTraits(on ? .isSelected : [])
           .accessibilityIdentifier("sleepLog.\(id).\(i)")
         }
       }
@@ -487,17 +471,9 @@ struct LogSleepView: View {
       requestSave()
     } label: {
       Text(score == nil ? "sleepv2.saveTimes" : "sleepLog.save")
-        .font(DS.TextStyle.sized(17, .semibold))
-        .lineLimit(1)
-        .minimumScaleFactor(0.6)
-        .foregroundStyle(DS.Color.primaryForeground.swiftUI)
-        .padding(.horizontal, DS.Spacing.md)
-        .frame(maxWidth: .infinity, minHeight: 54)
-        .background(DS.Color.primary.swiftUI, in: Capsule())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.wideFilled)
     .disabled(!canSave)
-    .opacity(canSave ? 1 : 0.5)
     .padding(.horizontal, DS.Spacing.md)
     .padding(.top, 10)
     .barBottomRoom()
@@ -750,44 +726,13 @@ private struct ScoreScale: View {
   ]
 
   var body: some View {
-    GeometryReader { geo in
-      let bands = SleepSurvey.Band.allCases
-      let gap: CGFloat = 3
-      let unit = (geo.size.width - gap * CGFloat(bands.count - 1)) / 10
-      let current = score.map { SleepSurvey.Band(score: $0) }
-      VStack(alignment: .leading, spacing: 6) {
-        ZStack(alignment: .leading) {
-          HStack(spacing: gap) {
-            ForEach(Array(bands.enumerated()), id: \.offset) { i, band in
-              Capsule()
-                .fill(Self.colors[i].opacity(current == nil || current == band ? 0.9 : 0.28))
-                .frame(width: unit * CGFloat(band.range.count), height: 8)
-            }
-          }
-          if let score {
-            let x = geo.size.width * (CGFloat(score) - 0.5) / 10
-            Circle()
-              .fill(Color.white)
-              .frame(width: 18, height: 18)
-              .overlay(Circle().strokeBorder(DS.Color.foreground.swiftUI, lineWidth: 3))
-              .shadow(color: .black.opacity(0.18), radius: 2, y: 1)
-              .offset(x: x - 9)
-          }
-        }
-        .frame(height: 18)
-        HStack(spacing: gap) {
-          ForEach(bands, id: \.self) { band in
-            Text(ScoreExplainer.bandShort(band))
-              .font(DS.TextStyle.sized(11.5, current == band ? .bold : .medium))
-              .foregroundStyle(current == band ? DS.Color.foreground.swiftUI : DS.Color.mutedForeground.swiftUI)
-              .lineLimit(1)
-              .frame(width: unit * CGFloat(band.range.count))
-          }
-        }
-      }
-    }
-    .frame(height: 40)
-    .accessibilityHidden(true)
+    let all = Array(SleepSurvey.Band.allCases)
+    BandScale(
+      bands: all.enumerated().map { i, b in
+        .init(share: Double(b.range.count) / 10, color: Self.colors[i], label: ScoreExplainer.bandShort(b))
+      },
+      current: score.flatMap { all.firstIndex(of: SleepSurvey.Band(score: $0)) },
+      position: score.map { (Double($0) - 0.5) / 10 })
   }
 }
 

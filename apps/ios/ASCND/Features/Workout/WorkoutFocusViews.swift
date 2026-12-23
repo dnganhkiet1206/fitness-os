@@ -252,13 +252,8 @@ struct FocusRestCard: View {
 
         Button { tapTick += 1; onSkip() } label: {
           Text(String(localized: "ws.rest.skip"))
-            .font(DS.TextStyle.headline)
-            .foregroundStyle(DS.Color.foreground.swiftUI)
-            .frame(maxWidth: .infinity, minHeight: 50)
-            .overlay(Capsule().strokeBorder(DS.Color.foreground.swiftUI.opacity(0.15)))
-            .contentShape(Capsule())
         }
-        .buttonStyle(TodayPressStyle())
+        .buttonStyle(.wideOutline)
         .accessibilityIdentifier("workout.rest.skip")
       }
       .padding(DS.Spacing.card)
@@ -303,14 +298,10 @@ struct ExerciseQueue: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-      Text(String(localized: "ws.queue"))
-        .font(DS.TextStyle.footnote.weight(.semibold))
-        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-        .padding(.horizontal, 4)
-        .accessibilityAddTraits(.isHeader)
+      SectionHeading(String(localized: "ws.queue"))
       VStack(spacing: 0) {
         ForEach(Array(exercises.enumerated()), id: \.element.id) { i, ex in
-          if i > 0 { Divider().padding(.leading, 48).opacity(0.5) }
+          if i > 0 { RowDivider(48) }
           row(i, ex)
         }
       }
@@ -326,13 +317,14 @@ struct ExerciseQueue: View {
     } label: {
       HStack(spacing: 12) {
         ZStack {
-          Circle().fill(ex.isComplete ? accent : accent.opacity(isCurrent ? 0.16 : 0.08))
+          // Bài đang tập: số trên nền đặc (23/12: trước là dấu ◀ cuối hàng, trông như mũi tên quay lại).
+          Circle().fill(ex.isComplete || isCurrent ? accent : accent.opacity(0.12))
           if ex.isComplete {
             Image(systemName: "checkmark").font(.caption.weight(.bold)).foregroundStyle(.white)
           } else {
             Text(verbatim: "\(i + 1)")
               .font(DS.TextStyle.mono(.caption).weight(.semibold))
-              .foregroundStyle(accent)
+              .foregroundStyle(isCurrent ? .white : accent)
           }
         }
         .frame(width: 28, height: 28)
@@ -345,12 +337,7 @@ struct ExerciseQueue: View {
         Text(verbatim: "\(ex.done)/\(ex.total)")
           .font(DS.TextStyle.mono(.footnote))
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-        if isCurrent {
-          Image(systemName: "arrowtriangle.left.fill")
-            .font(.caption2)
-            .foregroundStyle(accent)
-            .accessibilityHidden(true)
-        } else if edits {
+        if edits {
           Image(systemName: "pencil")
             .font(.caption.weight(.semibold))
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
@@ -422,7 +409,7 @@ struct WorkoutPreviewView: View {
 
       VStack(spacing: 0) {
         ForEach(Array(lines.enumerated()), id: \.element.id) { i, line in
-          if i > 0 { Divider().padding(.leading, 56).opacity(0.5) }
+          if i > 0 { RowDivider(56) }
           row(i, line)
         }
       }
@@ -442,13 +429,8 @@ struct WorkoutPreviewView: View {
       if let onChange {
         Button(action: onChange) {
           Label(String(localized: "ws.preview.change"), systemImage: "arrow.left.arrow.right")
-            .font(DS.TextStyle.headline)
-            .foregroundStyle(DS.Color.foreground.swiftUI)
-            .frame(maxWidth: .infinity, minHeight: 50)
-            .overlay(Capsule().strokeBorder(DS.Color.foreground.swiftUI.opacity(0.15)))
-            .contentShape(Capsule())
         }
-        .buttonStyle(TodayPressStyle())
+        .buttonStyle(.wideOutline)
       }
     }
   }
@@ -482,8 +464,8 @@ struct WorkoutPreviewView: View {
 
 // MARK: - Dải nghỉ gọn (dạng bảng)
 
-/// Nghỉ trong dạng bảng: một dải xanh — vòng nhỏ, thời gian, −15 / tạm dừng /
-/// +15, Bỏ qua. Thẻ nghỉ lớn chỉ hợp với màn từng set.
+/// Nghỉ trong dạng bảng: một thẻ hẹp — vòng nhỏ, thời gian, −15 / tạm dừng /
+/// +15, Bỏ qua, cùng màu Tập luyện với màn nghỉ của Koa (23/12: trước là xanh, lạc giữa trang). Thẻ nghỉ lớn chỉ hợp với màn từng set.
 struct RestStrip: View {
   let timer: RestTimer
   var onAdjust: (Int) -> Void
@@ -494,7 +476,7 @@ struct RestStrip: View {
   /// qua `.toggle` theo `paused`, không đếm vào đây (kẻo rung đôi một chạm).
   @State private var tapTick = 0
 
-  private var tint: Color { DS.Color.metricBlue.swiftUI }
+  private var tint: Color { DS.Color.metricRose.swiftUI }
 
   var body: some View {
     TimelineView(.periodic(from: .now, by: 0.25)) { context in
@@ -535,7 +517,7 @@ struct RestStrip: View {
       }
       .padding(.horizontal, DS.Spacing.md)
       .padding(.vertical, DS.Spacing.xs)
-      .background(tint.opacity(0.10), in: RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous))
+      .todayCard()
       .dsHaptic(.button, trigger: tapTick)
       .dsHaptic(.toggle, trigger: paused)
     }

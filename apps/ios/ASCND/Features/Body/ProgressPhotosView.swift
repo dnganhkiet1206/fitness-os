@@ -476,10 +476,14 @@ private struct AddProgressPhotoSheet: View {
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) { Button("common.cancel") { dismiss() } }
+      }
+      .safeAreaInset(edge: .bottom, spacing: 0) {
         if let review {
-          ToolbarItem(placement: .confirmationAction) {
-            Button("common.save") { onPicked(review.jpeg, pose, LocalDate(calendarDate: date)) }
-          }
+          DSButton(String(localized: "common.save")) { onPicked(review.jpeg, pose, LocalDate(calendarDate: date)) }
+            .padding(.horizontal, DS.Spacing.md)
+            .padding(.top, DS.Spacing.sm)
+            .barBottomRoom()
+            .ascndBottomBar()
         }
       }
       .onChange(of: item) { _, new in
@@ -519,8 +523,10 @@ private struct AddProgressPhotoSheet: View {
         .clipShape(RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous))
         .accessibilityHidden(true)
       DatePicker("photos.date", selection: $date, in: ...today.calendarDate, displayedComponents: .date)
+        // Ô ngày của hệ thống không xuống dòng: chữ lớn nhất thì nó rộng hơn màn và đẩy cả trang tràn ngang.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     } footer: {
-      Text(LocalizedStringKey(review.dated ? "photos.date.fromPhoto" : "photos.date.unknown"))
+      Text(LocalizedStringKey(review.dated ? "photos.date.fromPhoto" : "photos.date.unknown")).foregroundStyle(DS.Color.mutedForeground.swiftUI)
     }
   }
 
@@ -700,12 +706,8 @@ private struct PhotoDetailSheet: View {
             confirmDelete = true
           } label: {
             Label("photos.delete.action", systemImage: "trash")
-              .font(DS.TextStyle.body)
-              .frame(maxWidth: .infinity, minHeight: 44)
-              .contentShape(Rectangle())
           }
-          .buttonStyle(.plain)
-          .foregroundStyle(DS.Color.destructive.swiftUI)
+          .buttonStyle(.wideRemove)
         }
         .padding(DS.Spacing.md)
       }
@@ -727,7 +729,6 @@ private struct PhotoDetailSheet: View {
         }
       }
     }
-    .presentationDragIndicator(.visible)
   }
 
   @ViewBuilder private var estimate: some View {
@@ -760,12 +761,8 @@ private struct PhotoDetailSheet: View {
           log(r)
         } label: {
           Text("photos.ai.log")
-            .font(DS.TextStyle.headline)
-            .frame(maxWidth: .infinity, minHeight: 48)
         }
-        .buttonStyle(.borderedProminent)
-        .buttonBorderShape(.capsule)
-        .tint(DS.Color.primary.swiftUI)
+        .buttonStyle(.wideFilled)
       } else {
         Text("photos.ai.intro")
           .font(DS.TextStyle.body)
@@ -785,12 +782,8 @@ private struct PhotoDetailSheet: View {
             if busy { ProgressView().tint(DS.Color.primaryForeground.swiftUI) }
             Text(busy ? "photos.ai.measuring" : "photos.ai.measure")
           }
-          .font(DS.TextStyle.headline)
-          .frame(maxWidth: .infinity, minHeight: 48)
         }
-        .buttonStyle(.borderedProminent)
-        .buttonBorderShape(.capsule)
-        .tint(DS.Color.primary.swiftUI)
+        .buttonStyle(.wideFilled)
         .disabled(busy)
       }
     }

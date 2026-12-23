@@ -383,7 +383,7 @@ struct TodayOverloadCard: View {
         VStack(spacing: 0) {
           ForEach(items) { item in
             row(item)
-            if item.id != items.last?.id { Divider().opacity(0.5) }
+            if item.id != items.last?.id { Divider().opacity(0.6) }
           }
         }
         .padding(.bottom, DS.Spacing.sm)

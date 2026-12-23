@@ -7,7 +7,7 @@ import SwiftUI
 /// năng — không bao giờ bật lên như quảng cáo.
 struct LockedFeatureView: View {
   let feature: PremiumFeature
-  /// Chữ của lối miễn phí ("Ghi món bằng tay · miễn phí"); `nil` thì chỉ có nút đóng.
+  /// Chữ của lối miễn phí ("Ghi món bằng tay · miễn phí"); `nil` thì đóng bằng "Đóng" ở đầu tấm.
   var freeTitle: String?
   var onFree: () -> Void = {}
 
@@ -18,86 +18,108 @@ struct LockedFeatureView: View {
 
   var body: some View {
     NavigationStack {
-      GeometryReader { geo in
       ScrollView {
-        VStack(spacing: 14) {
-          // Ảnh cao theo màn: ở màn toàn phần (chụp món) không để nửa dưới trống.
-          Color.clear
-            .frame(height: max(210, geo.size.height * 0.48))
-            .overlay {
-              Image(feature == .scanFood ? "DayMealScene" : "AskKoaScene").resizable().scaledToFill()
-                .accessibilityHidden(true)
-            }
-            .overlay {
-              LinearGradient(
-                colors: [DS.Color.background.swiftUI.opacity(0), DS.Color.background.swiftUI],
-                startPoint: .init(x: 0.5, y: 0.55), endPoint: .bottom)
-            }
-            .clipped()
-          VStack(spacing: 12) {
-            Label {
-              Text(verbatim: feature.requiredTier.localizedName.uppercased())
-            } icon: {
-              Image(systemName: "sparkle")
-            }
-            .font(DS.TextStyle.sized(11, .heavy)).tracking(1.1)
-            .foregroundStyle(Color(red: 0.35, green: 0.28, blue: 0.09))
-            .padding(.horizontal, 11).padding(.vertical, 5)
-            .background(
-              LinearGradient(
-                colors: [Color(red: 0.96, green: 0.90, blue: 0.72), Color(red: 0.89, green: 0.78, blue: 0.49)],
-                startPoint: .leading, endPoint: .trailing),
-              in: Capsule())
-            Text(title)
-              .font(DS.TextStyle.sized(23, .bold))
-              .tracking(-0.5)
-              .multilineTextAlignment(.center)
+        VStack(alignment: .leading, spacing: DS.Spacing.md) {
+          KoaSpotScene(spot: spot, line: line)
+            .clipShape(RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous))
+          VStack(alignment: .leading, spacing: DS.Spacing.sm) {
+            badge
+            Text(verbatim: title)
+              .font(DS.TextStyle.title)
               .accessibilityAddTraits(.isHeader)
-            Text(detail)
-              .font(DS.TextStyle.sized(14))
+            Text(verbatim: detail)
+              .font(DS.TextStyle.body)
               .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-              .multilineTextAlignment(.center)
-              .fixedSize(horizontal: false, vertical: true)
-            if feature.usesFreeAIAllowance, access.tier == .free { meter }
           }
-          .padding(.horizontal, 22)
+          .fixedSize(horizontal: false, vertical: true)
+          .padding(.horizontal, 4)
+          if spent { meter }
         }
+        .padding(DS.Spacing.md)
+        .phoneColumn()
       }
-      .scrollIndicators(.hidden)
-      }
-      .ignoresSafeArea(edges: .top)
-      .background(DS.Color.background.swiftUI)
-      .safeAreaInset(edge: .bottom) { buttons }
+      // màn chụp món mở hết màn: nội dung đứng giữa, không dồn lên trên để trống nửa dưới
+      .defaultScrollAnchor(.center, for: .alignment)
+      .scrollBounceBehavior(.basedOnSize)
+      .safeAreaInset(edge: .bottom, spacing: 0) { buttons }
       .toolbar {
         ToolbarItem(placement: .topBarLeading) {
-          Button { dismiss() } label: {
-            Image(systemName: "xmark").barIcon()
-          }
-          .accessibilityLabel(Text(String(localized: "common.close")))
+          Button(String(localized: "common.close")) { dismiss() }
         }
       }
-      .toolbarBackground(.hidden, for: .navigationBar)
-      .navigationDestination(isPresented: Binding(get: { paywall != nil }, set: { if !$0 { paywall = nil } })) {
-        if let paywall { PaywallView(controller: paywall, legalLang: services?.preferences.lang, initial: feature.requiredTier) }
+      .navigationBarTitleDisplayMode(.inline)
+      .ascndPage()
+    }
+    .fittedPageSheet()
+    .sheet(isPresented: Binding(get: { paywall != nil }, set: { if !$0 { paywall = nil } })) {
+      if let paywall {
+        NavigationStack {
+          PaywallView(controller: paywall, legalLang: services?.preferences.lang, initial: feature.requiredTier)
+            .toolbar {
+              ToolbarItem(placement: .topBarLeading) {
+                Button(String(localized: "common.close")) { self.paywall = nil }
+              }
+            }
+        }
+        .pageSheet()
       }
     }
-    .fullSheet()
     .accessibilityIdentifier("locked.\(feature.rawValue)")
   }
 
-  private var title: String {
-    if feature.usesFreeAIAllowance, access.tier == .free {
-      return feature == .scanFood
-        ? String(localized: "locked.out.scanFood") : String(localized: "locked.out.bodyCheck")
+  /// Gói Free đã dùng hết lượt AI của tuần (chụp món, đo mỡ), khác với tính năng chỉ có ở gói trả phí.
+  private var spent: Bool { feature.usesFreeAIAllowance && access.tier == .free }
+
+  private var badge: some View {
+    Label {
+      Text(verbatim: feature.requiredTier.localizedName.uppercased())
+    } icon: {
+      Image(systemName: "sparkle")
     }
-    return String(localized: "locked.title \(feature.requiredTier.localizedName)")
+    .font(DS.TextStyle.sized(11, .heavy)).tracking(1.1)
+    .foregroundStyle(Color(red: 0.35, green: 0.28, blue: 0.09))
+    .padding(.horizontal, 11).padding(.vertical, 5)
+    .background(
+      LinearGradient(
+        colors: [Color(red: 0.96, green: 0.90, blue: 0.72), Color(red: 0.89, green: 0.78, blue: 0.49)],
+        startPoint: .leading, endPoint: .trailing),
+      in: Capsule())
+  }
+
+  /// Koa đứng cạnh đúng thứ người dùng vừa chạm vào (23/12: trước là một ảnh cắt nửa người, nói về trò chuyện).
+  private var spot: KoaSpot {
+    switch feature {
+    case .scanFood: .nutrition
+    case .bodyCheck: .photos
+    case .weeklyAISummary: .weekSome
+    case .longTrends, .full3DLibrary: .journey
+    }
+  }
+
+  private var line: String {
+    if spent { return String(localized: "locked.koa.monday") }
+    return feature == .weeklyAISummary ? String(localized: "locked.koa.weekly") : String(localized: "locked.koa.trends")
+  }
+
+  /// Tên của thứ mở ra được, không phải "Đây là tính năng Plus".
+  private var title: String {
+    switch feature {
+    case .scanFood where spent: String(localized: "locked.out.scanFood")
+    case .bodyCheck where spent: String(localized: "locked.out.bodyCheck")
+    case .weeklyAISummary: String(localized: "paywall.v2.f.weekly")
+    case .longTrends: String(localized: "locked.trends.title")
+    default: String(localized: "locked.title \(feature.requiredTier.localizedName)")
+    }
   }
 
   private var detail: String {
-    if feature.usesFreeAIAllowance, access.tier == .free {
-      return String(localized: "locked.detail.allowance \(TierPlan.freeWeeklyAI) \(feature.requiredTier.localizedName)")
+    let tier = feature.requiredTier.localizedName
+    if spent { return String(localized: "locked.detail.allowance \(TierPlan.freeWeeklyAI) \(tier)") }
+    return switch feature {
+    case .weeklyAISummary: String(localized: "locked.weekly.detail \(tier)")
+    case .longTrends: String(localized: "locked.trends.detail \(tier)")
+    default: String(localized: "locked.detail.tier \(tier)")
     }
-    return String(localized: "locked.detail.tier \(feature.requiredTier.localizedName)")
   }
 
   private var meter: some View {
@@ -129,28 +151,18 @@ struct LockedFeatureView: View {
         paywall = services?.makePurchaseController()
       } label: {
         Text("locked.seePlan \(feature.requiredTier.localizedName)")
-          .font(DS.TextStyle.sized(16, .semibold))
-          .foregroundStyle(DS.Color.primaryForeground.swiftUI)
-          .frame(maxWidth: .infinity, minHeight: 50)
-          .background(DS.Color.primary.swiftUI, in: Capsule())
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.wideFilled)
       .accessibilityIdentifier("locked.seePlan")
-      Button {
-        if freeTitle != nil { onFree() } else { dismiss() }
-      } label: {
-        Text(verbatim: freeTitle ?? String(localized: "common.close"))
-          .font(DS.TextStyle.sized(16, .semibold))
-          .foregroundStyle(DS.Color.foreground.swiftUI)
-          .frame(maxWidth: .infinity, minHeight: 50)
-          .background(DS.Color.secondary.swiftUI, in: Capsule())
+      if let freeTitle {
+        Button { onFree() } label: { Text(verbatim: freeTitle) }
+          .buttonStyle(.wideOutline)
+          .accessibilityIdentifier("locked.free")
       }
-      .buttonStyle(.plain)
-      .accessibilityIdentifier("locked.free")
     }
-    .padding(.horizontal, 20)
-    .padding(.top, 10)
-    .padding(.bottom, 6)
-    .background(DS.Color.background.swiftUI.ignoresSafeArea(edges: .bottom))
+    .padding(.horizontal, DS.Spacing.md)
+    .padding(.top, DS.Spacing.sm)
+    .barBottomRoom()
+    .ascndBottomBar()
   }
 }

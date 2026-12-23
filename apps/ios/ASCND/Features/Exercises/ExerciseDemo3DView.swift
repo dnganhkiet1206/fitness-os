@@ -510,7 +510,8 @@
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityAddTraits(hideSecondary ? [.isButton, .isSelected] : .isButton)
+            // Chữ của nút đã đổi theo trạng thái; thêm "đã chọn" thì VoiceOver đọc "Hiện cơ phụ, đã chọn" khi đang ẩn.
+            .accessibilityAddTraits(.isButton)
           }
           Button {
             withAnimation(collapseAnimation) { legendCollapsed.toggle() }

@@ -132,7 +132,7 @@ struct WeightTrendCard: View {
       .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
-    .overlay(alignment: .top) { Divider().opacity(0.5) }
+    .overlay(alignment: .top) { Divider().opacity(0.6) }
   }
 
   /// "Còn 2,8 kg" / "Đã đạt mục tiêu" (`nWeightGoalToGo` / `nWeightGoalReached`).
@@ -155,7 +155,7 @@ struct WeightTrendCard: View {
       .padding(.top, DS.Spacing.sm)
       VStack(spacing: 0) {
         ForEach(Array(shown.enumerated()), id: \.element.id) { i, e in
-          if i > 0 { Divider().padding(.leading, 58).opacity(0.6) }
+          if i > 0 { RowDivider() }
           // Chạm để sửa (22/12): cân nhầm một ngày cũ từng làm sai biểu đồ mãi vì không có chỗ sửa.
           Button { correcting = e } label: { logRow(e) }
             .buttonStyle(.plain)
@@ -182,12 +182,7 @@ struct WeightTrendCard: View {
 
   private func logRow(_ e: WeightTrend.Entry) -> some View {
     HStack(spacing: 12) {
-      Image(systemName: "scalemass.fill")
-        .font(.footnote)
-        .foregroundStyle(Self.tint)
-        .frame(width: 32, height: 32)
-        .background(Self.tint.opacity(0.12), in: Circle())
-        .accessibilityHidden(true)
+      // không có biểu tượng đầu hàng: hàng nào cũng cùng một cái, và trên máy hẹp nó làm ngày gãy hai dòng (23/12)
       Text(verbatim: e.date.dayMonth(weekday: true))
         .font(DS.TextStyle.body)
       Spacer(minLength: DS.Spacing.sm)
@@ -471,12 +466,8 @@ struct WeightGoalSheet: View {
               dismiss()
             } label: {
               Text(String(localized: "wt.goal.clear"))
-                .font(DS.TextStyle.headline)
-                .foregroundStyle(DS.Color.foreground.swiftUI)
-                .frame(maxWidth: .infinity, minHeight: 52)
-                .background(Capsule().strokeBorder(DS.Color.foreground.swiftUI.opacity(0.18), lineWidth: 1))
             }
-            .buttonStyle(TodayPressStyle())
+            .buttonStyle(.wideOutline)
           }
           DSButton(String(localized: "common.save")) {
             onSave(unit.toKg(value))

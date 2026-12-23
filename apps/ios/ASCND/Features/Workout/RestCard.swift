@@ -105,7 +105,7 @@ public struct RestCard: View {
             onSkip()
           }
           .font(DS.TextStyle.footnote)
-          .foregroundStyle(DS.Color.metricBlue.swiftUI)
+          .foregroundStyle(DS.Color.metricRose.swiftUI)
           .buttonStyle(TapTargetStyle())
           .accessibilityAddTraits(.isButton)
         }

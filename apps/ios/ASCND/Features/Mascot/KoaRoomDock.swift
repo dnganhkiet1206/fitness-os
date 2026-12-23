@@ -101,7 +101,12 @@ struct KoaRoomShortcut: View {
     .frame(maxWidth: .infinity, minHeight: 50)
     .contentShape(Rectangle())
     .accessibilityElement(children: .combine)
-    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+    // Bốn tên cùng một cỡ và không tên nào bị cắt ("Huy chươ…"); cỡ chữ trợ năng thì chạm giữ để xem tên thật to.
+    .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+    .accessibilityShowsLargeContentViewer {
+      Image(systemName: symbol)
+      Text(verbatim: title)
+    }
   }
 }
 

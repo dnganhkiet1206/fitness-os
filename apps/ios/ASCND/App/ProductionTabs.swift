@@ -104,7 +104,7 @@ struct WorkoutsTab: View {
       services.workoutOnScreen = open
       if !open { services.linkOverWorkout = nil }
     }
-    .fullScreenCover(isPresented: $showsSession) {
+    .fullScreenCover(isPresented: $showsSession) { [sessionFromCard] in
       sessionScreen
         .todayZoom(ifFrom: sessionFromCard ? "session" : nil, in: sessionZoom)
         // Zoom thêm cử chỉ kéo xuống để đóng — dễ thu nhỏ nhầm khi cuộn danh sách set; thu nhỏ chỉ bằng nút.
@@ -272,7 +272,6 @@ private struct MyProfileSheet: View {
         }
     }
     .fullSheet()
-    .presentationDragIndicator(.visible)
   }
 }
 
@@ -333,7 +332,6 @@ struct SettingsSheet: View {
       healthPause: HealthPause(
         isPaused: { services.health.paused }, setPaused: { services.health.setPaused($0) })
     )
-    .presentationDragIndicator(.visible)
   }
 
   /// Đóng mọi bảng đang mở (Hồ sơ → Cài đặt chồng nhau) rồi đăng xuất — để màn

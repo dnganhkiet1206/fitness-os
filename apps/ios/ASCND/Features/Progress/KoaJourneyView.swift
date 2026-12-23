@@ -108,7 +108,7 @@ struct KoaRhythmCard: View {
         .font(DS.TextStyle.footnote)
         .foregroundStyle(DS.Color.mutedForeground.swiftUI)
       if let projection {
-        Divider().opacity(0.4)
+        Divider().opacity(0.6)
         GainsProjectionLine(projection: projection)
       }
     }

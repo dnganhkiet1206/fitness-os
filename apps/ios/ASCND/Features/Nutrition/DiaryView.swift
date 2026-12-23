@@ -79,33 +79,16 @@ struct DiaryView: View {
   /// ‹ Hôm nay / Thứ Hai, 12 thg 10 › — không thẻ (thiết kế lại 13/10); nút
   /// "Hôm nay" chỉ khi đang ở ngày khác.
   private var dayBar: some View {
-    HStack(spacing: DS.Spacing.sm) {
-      arrow("chevron.left", label: String(localized: "diary.prevDay"), enabled: canGo(-1)) { move(-1) }
-      VStack(spacing: 1) {
-        Text(verbatim: Self.dayLabel(book.date, today: book.today))
-          .font(DS.TextStyle.headline)
-          .lineLimit(1)
-          .accessibilityAddTraits(.isHeader)
-        if let sub = Self.daySub(book.date, today: book.today) {
-          Text(verbatim: sub)
-            .font(DS.TextStyle.caption)
-            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-            .lineLimit(1)
-        } else {
-          Button { move(Self.distance(from: book.date, to: book.today)) } label: {
-            Text(String(localized: "diary.today"))
-              .font(DS.TextStyle.caption.weight(.semibold))
-              .foregroundStyle(MascotRoomView.signalColor(.meal))
-          }
-          .buttonStyle(TapTargetStyle())
-          // Vùng chạm 44 pt nhưng hàng ngày không cao thêm.
-          .padding(.vertical, -11)
-        }
-      }
-      .frame(maxWidth: .infinity)
-      // Không gộp: nút "Hôm nay" bên trong phải bấm được bằng VoiceOver.
-      arrow("chevron.right", label: String(localized: "diary.nextDay"), enabled: !book.isToday) { move(1) }
-    }
+    let sub = Self.daySub(book.date, today: book.today)
+    return PeriodStepper(
+      title: Self.dayLabel(book.date, today: book.today), detail: sub,
+      reset: sub != nil
+        ? nil
+        : .init(title: String(localized: "period.backToToday"), tint: MascotRoomView.signalColor(.meal)) {
+          move(Self.distance(from: book.date, to: book.today))
+        },
+      back: .init(label: String(localized: "diary.prevDay"), enabled: canGo(-1)) { move(-1) },
+      forward: .init(label: String(localized: "diary.nextDay"), enabled: !book.isToday) { move(1) })
   }
 
   /// Dải ngày chung (13/11): tuần T2→CN của ngày đang xem, ngày đang xem tô màu Bữa ăn, chấm = đã ghi
@@ -152,38 +135,32 @@ struct DiaryView: View {
     if case .ready(let meals) = book.phase {
       let total = MealDiary.dayTotal(meals)
       let target = NutritionToday.calorieTarget(profile?.profile)
-      HStack(alignment: .firstTextBaseline, spacing: 6) {
+      let number = HStack(alignment: .firstTextBaseline, spacing: 6) {
         Text(verbatim: DiaryView.whole(total.kcal))
           .font(DS.TextStyle.number(26, .title).weight(.bold))
         Text(verbatim: target > 0 ? "/ \(DiaryView.whole(target)) kcal" : "kcal")
           .font(DS.TextStyle.footnote)
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-        Spacer(minLength: 0)
-        if total.kcal > 0 {
-          Text(verbatim: DiaryView.macros(total.protein, total.carbs, total.fat))
-            .font(DS.TextStyle.caption.monospacedDigit())
-            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+      }
+      let macros = Text(verbatim: total.kcal > 0 ? DiaryView.macros(total.protein, total.carbs, total.fat) : "")
+        .font(DS.TextStyle.footnote.monospacedDigit())
+        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+      // Máy hẹp: ba chất xuống dòng riêng, không ngắt "Béo / 54 g" giữa chừng.
+      ViewThatFits(in: .horizontal) {
+        HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.sm) {
+          number
+          Spacer(minLength: 0)
+          macros
+        }
+        VStack(alignment: .leading, spacing: 0) {
+          number
+          macros
         }
       }
+      .frame(maxWidth: .infinity, alignment: .leading)
       .padding(.horizontal, 4)
       .accessibilityElement(children: .combine)
     }
-  }
-
-  private func arrow(_ icon: String, label: String, enabled: Bool, action: @escaping () -> Void) -> some View {
-    Button(action: action) {
-      Image(systemName: icon)
-        .font(.body.weight(.semibold))
-        .foregroundStyle(DS.Color.foreground.swiftUI)
-        .frame(width: 44, height: 44)
-        .background(Circle().fill(.thinMaterial))
-        .overlay(Circle().strokeBorder(DS.Color.foreground.swiftUI.opacity(0.1)))
-    }
-    .buttonStyle(TodayPressStyle())
-    .disabled(!enabled)
-    .opacity(enabled ? 1 : 0.35)
-    .accessibilityLabel(Text(verbatim: label))
-    .dsHaptic(.selection, trigger: book.date)
   }
 
   // MARK: - Chữ
@@ -490,7 +467,7 @@ struct DayMealsSection: View {
     let types = Self.standardSlots + extra
     return VStack(spacing: 0) {
       ForEach(Array(types.enumerated()), id: \.element) { i, type in
-        if i > 0 { Divider().padding(.leading, 60).opacity(0.6) }
+        if i > 0 { RowDivider(60) }
         if let g = byType[type] {
           MealGroupCard(
             group: g, busy: book.busy, plain: true,
@@ -770,7 +747,7 @@ private struct MealGroupCard: View {
       tag: { if fromPlan { PlanTag() } }
     ) {
       ForEach(Array(group.items.enumerated()), id: \.element.id) { i, it in
-        if i > 0 { Divider().padding(.leading, DS.Spacing.md).opacity(0.6) }
+        if i > 0 { RowDivider() }
         DetailSheetRow(
           title: it.foodName,
           badge: MealDiary.servingsBadge(it.servings).map { "×\($0)" },
@@ -894,11 +871,11 @@ private struct ServingsSheet: View {
         .font(DS.TextStyle.caption)
         .foregroundStyle(DS.Color.mutedForeground.swiftUI)
       HStack(spacing: DS.Spacing.lg) {
-        stepButton("minus", label: String(localized: "diary.servings.less"), by: -1)
+        servingsButton(.minus, String(localized: "diary.servings.less"), by: -1)
         Text(verbatim: MealDiary.servingsText(servings))
           .font(DS.TextStyle.title.monospacedDigit())
           .frame(minWidth: 64)
-        stepButton("plus", label: String(localized: "diary.servings.more"), by: 1)
+        servingsButton(.plus, String(localized: "diary.servings.more"), by: 1)
       }
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(Text(String(localized: "diary.servings")))
@@ -922,20 +899,10 @@ private struct ServingsSheet: View {
     .mediumSheet()
   }
 
-  private func stepButton(_ icon: String, label: String, by dir: Int) -> some View {
+  private func servingsButton(_ kind: StepButton.Kind, _ label: String, by dir: Int) -> some View {
     let next = MealDiary.step(servings, by: dir)
-    return Button {
-      servings = next
-    } label: {
-      Image(systemName: icon)
-        .font(.body.weight(.semibold))
-        .frame(width: 44, height: 44)
-        .background(SheetSurface.inset, in: Circle())
-    }
-    .buttonStyle(.plain)
-    .disabled(next == servings)
-    .accessibilityLabel(Text(verbatim: label))
-    .dsHaptic(.selection, trigger: servings)
+    return StepButton(kind: kind, label: label, disabled: next == servings) { servings = next }
+      .dsHaptic(.selection, trigger: servings)
   }
 }
 

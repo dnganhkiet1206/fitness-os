@@ -86,6 +86,14 @@ public struct SettingsView: View {
     ("vi", "Tiếng Việt"), ("en", "English"), ("es", "Español"),
   ]
 
+  /// Hàng của nhân viên chỉ hiện khi máy chủ nói tài khoản này là admin / moderator.
+  private func loadStaffTools() async {
+    guard account != nil, let services, let userId = services.session.session?.userId else { return }
+    if feedbackInbox == nil { feedbackInbox = services.makeFeedbackInbox(userId: userId) }
+    await feedbackInbox?.loadBadge()
+    if moderation == nil, feedbackInbox?.role?.isStaff == true { moderation = services.makeModeration(userId: userId) }
+  }
+
   private func runDelete(appleAuthorizationCode: String?) {
     guard let deleteAccount else { return }
     let flow = deletion
@@ -136,7 +144,7 @@ public struct SettingsView: View {
           .font(DS.TextStyle.footnote)
           .foregroundStyle(DS.Color.destructive.swiftUI)
       }
-      Text(String(localized: "settings.delete.footer"))
+      Text(String(localized: "settings.delete.footer")).foregroundStyle(DS.Color.mutedForeground.swiftUI)
     }
     .padding(.top, 4)
   }
@@ -218,8 +226,20 @@ public struct SettingsView: View {
             Text(String(localized: "settings.notSignedIn"))
               .foregroundStyle(DS.Color.mutedForeground.swiftUI)
           }
+          // Đổi mật khẩu (`settings.tsx:658`, `nav.push('/change-password')`).
+          if account != nil, makePasswordChange != nil {
+            NavigationLink(value: SettingsPage.password) {
+              Label(String(localized: "settings.changePassword"), systemImage: "key")
+            }
+            .accessibilityIdentifier("settings.changePassword")
+          }
         } header: {
           Text(String(localized: "settings.account"))
+        } footer: {
+          if passwordChanged {
+            Label(String(localized: "settings.passwordChanged"), systemImage: "checkmark.circle.fill")
+              .foregroundStyle(DS.Color.readinessGreen.swiftUI)
+          }
         }
 
         // Giao diện — NGAY TRÊN ngôn ngữ như RN: hai tuỳ chọn của MÁY đứng cạnh nhau.
@@ -233,14 +253,8 @@ public struct SettingsView: View {
           .onChange(of: selectedTheme) { _, new in
             onThemeChange(new)
           }
-        } header: {
-          Text(String(localized: "settings.appearance"))
-        }
-
-        // Language
         // Ngôn ngữ theo iPhone (Kiệt 23/10): không còn bộ chọn trong app — hàng này mở
         // Cài đặt của iPhone (ASCND → Ngôn ngữ), bên phải là ngôn ngữ đang dùng.
-        Section {
           Button {
             if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
           } label: {
@@ -257,18 +271,11 @@ public struct SettingsView: View {
             }
           }
           .accessibilityHint(Text(String(localized: "settings.language.hint")))
+        } header: {
+          Text(String(localized: "settings.appearance"))
         }
 
-        // Apple Health chỉ ở đây (18/10, chủ dự án): chưa kết nối → "Kết nối";
-        // đã kết nối → "Đã kết nối". Đồng bộ tự chạy (mở app + nền), không có nút.
-        if let healthSync, healthAvailable {
-          HealthSettingsSection(
-            sync: healthSync, isConnected: healthConnected ?? { false }, phoneSteps: phoneSteps, pause: healthPause)
-        }
-
-        privacySection
-
-        // Nhắc nhở — thông báo cục bộ (`settings.tsx:604`, `nav.push('/reminders')`).
+        // Nhắc nhở (`settings.tsx:604`) và những lúc Koa lên tiếng: đều là chuyện app chủ động gọi bạn.
         Section {
           NavigationLink(value: SettingsPage.reminders) {
             Label {
@@ -283,11 +290,8 @@ public struct SettingsView: View {
             }
           }
           .accessibilityIdentifier("settings.reminders")
-        }
-
-        // Koa ló lên ở mọi tab (đợt 2A, 19/10): mặc định bật, tắt được ở đây.
-        if let services {
-          Section {
+          // Koa hiện ra ở mọi tab (đợt 2A, 19/10): mặc định bật, tắt được ở đây.
+          if let services {
             Toggle(isOn: Binding(
               get: { services.preferences.mascotCompanion },
               set: { services.preferences.setMascotCompanion($0) })
@@ -321,26 +325,23 @@ public struct SettingsView: View {
             .onChange(of: koaSoundOff) { _, off in if off { KoaSound.stopRoom(); KoaSound.hush() } }
             .dsHaptic(.toggle, trigger: koaSoundOff)
           }
+        } header: {
+          Text(String(localized: "settings.section.koa"))
         }
 
-        // Đổi mật khẩu (`settings.tsx:658`, `nav.push('/change-password')`).
-        if account != nil, makePasswordChange != nil {
-          Section {
-            NavigationLink(value: SettingsPage.password) {
-              Label(String(localized: "settings.changePassword"), systemImage: "key")
-            }
-            .accessibilityIdentifier("settings.changePassword")
-          } footer: {
-            if passwordChanged {
-              Label(String(localized: "settings.passwordChanged"), systemImage: "checkmark.circle.fill")
-                .foregroundStyle(DS.Color.readinessGreen.swiftUI)
-            }
-          }
+        // Apple Health chỉ ở đây (18/10, chủ dự án): chưa kết nối → "Kết nối";
+        // đã kết nối → "Đã kết nối". Đồng bộ tự chạy (mở app + nền), không có nút.
+        if let healthSync, healthAvailable {
+          HealthSettingsSection(
+            sync: healthSync, isConnected: healthConnected ?? { false }, phoneSteps: phoneSteps, pause: healthPause)
         }
 
-        // Góp ý (Kiệt 13/12, mock ④): một hàng mở form (không ảnh — đang ở Cài đặt) và công tắc lắc máy.
-        if account != nil, let services {
-          Section {
+        privacySection
+
+        // Góp ý (Kiệt 13/12, mock ④): một hàng mở form (không ảnh, vì đang ở Cài đặt) và công tắc lắc máy; rồi pháp lý
+        // và phiên bản.
+        Section {
+          if account != nil, let services {
             Button {
               services.feedback.open(services: services, screen: "settings", screenshot: false)
             } label: {
@@ -354,62 +355,6 @@ public struct SettingsView: View {
             .accessibilityIdentifier("settings.feedbackShake")
             .dsHaptic(.toggle, trigger: feedbackShakeOff)
           }
-          .loadTask {
-            if let inbox = feedbackInbox {
-              await inbox.loadBadge()
-            } else if let userId = services.session.session?.userId,
-              let inbox = services.makeFeedbackInbox(userId: userId)
-            {
-              feedbackInbox = inbox
-              await inbox.loadBadge()
-            }
-            if moderation == nil, feedbackInbox?.role?.isStaff == true,
-              let userId = services.session.session?.userId
-            {
-              moderation = services.makeModeration(userId: userId)
-            }
-          }
-          if let inbox = feedbackInbox, inbox.role?.isStaff == true {
-            Section {
-              if moderation != nil {
-                NavigationLink(value: SettingsPage.moderation) {
-                  Label(String(localized: "community.mod.title"), systemImage: "shield")
-                }
-                .accessibilityIdentifier("settings.moderation")
-              }
-              if inbox.role == .admin {
-                NavigationLink(value: SettingsPage.adminHealth) {
-                  Label(String(localized: "admin.ops.health.title"), systemImage: "waveform.path.ecg")
-                }
-                .accessibilityIdentifier("settings.adminHealth")
-                NavigationLink(value: SettingsPage.feedbackInbox) {
-                  HStack {
-                    Label(String(localized: "feedback.admin.inbox"), systemImage: "tray.full")
-                    Spacer(minLength: DS.Spacing.sm)
-                    if inbox.counts[.new] > 0 {
-                      Text(String(localized: "feedback.admin.badge \(inbox.counts[.new])"))
-                        .font(DS.TextStyle.footnote.weight(.semibold))
-                        .foregroundStyle(DS.Color.metricOrange.swiftUI)
-                    }
-                  }
-                }
-                .accessibilityIdentifier("settings.feedbackInbox")
-              }
-            } header: {
-              Text("feedback.admin.section")
-            }
-          }
-        }
-
-        // About
-        Section {
-          HStack {
-            Label(String(localized: "settings.version"), systemImage: "info.circle")
-            Spacer()
-            Text(appVersion)
-              .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-              .monospacedDigit()
-          }
           // Pháp lý (`settings.tsx:739`, `nav.push('/legal')`): đủ bốn tab.
           if legalLang != nil {
             NavigationLink(value: SettingsPage.legal) {
@@ -417,8 +362,45 @@ public struct SettingsView: View {
             }
             .accessibilityIdentifier("settings.legal")
           }
+          HStack {
+            Label(String(localized: "settings.version"), systemImage: "info.circle")
+            Spacer()
+            Text(appVersion)
+              .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+              .monospacedDigit()
+          }
         } header: {
           Text(String(localized: "settings.about"))
+        }
+        if let inbox = feedbackInbox, inbox.role?.isStaff == true {
+          Section {
+            if moderation != nil {
+              NavigationLink(value: SettingsPage.moderation) {
+                Label(String(localized: "community.mod.title"), systemImage: "shield")
+              }
+              .accessibilityIdentifier("settings.moderation")
+            }
+            if inbox.role == .admin {
+              NavigationLink(value: SettingsPage.adminHealth) {
+                Label(String(localized: "admin.ops.health.title"), systemImage: "waveform.path.ecg")
+              }
+              .accessibilityIdentifier("settings.adminHealth")
+              NavigationLink(value: SettingsPage.feedbackInbox) {
+                HStack {
+                  Label(String(localized: "feedback.admin.inbox"), systemImage: "tray.full")
+                  Spacer(minLength: DS.Spacing.sm)
+                  if inbox.counts[.new] > 0 {
+                    Text(String(localized: "feedback.admin.badge \(inbox.counts[.new])"))
+                      .font(DS.TextStyle.footnote.weight(.semibold))
+                      .foregroundStyle(DS.Color.metricOrange.swiftUI)
+                  }
+                }
+              }
+              .accessibilityIdentifier("settings.feedbackInbox")
+            }
+          } header: {
+            Text("feedback.admin.section")
+          }
         }
 
         // Đăng xuất + xoá tài khoản.
@@ -442,6 +424,7 @@ public struct SettingsView: View {
           }
         }
       }
+      .loadTask { await loadStaffTools() }
       .toggleStyle(InkAccentSwitch())
       .navigationTitle(Text("settings.title"))
       .navigationDestination(for: SettingsPage.self) { page($0) }
@@ -576,7 +559,7 @@ extension SettingsView {
       } header: {
         Text("privacy.header")
       } footer: {
-        Text("privacy.footer")
+        Text("privacy.footer").foregroundStyle(DS.Color.mutedForeground.swiftUI)
       }
     }
   }
@@ -613,15 +596,13 @@ private struct HealthSettingsSection: View {
         get: { connected == true && !paused },
         set: { on in Task { await set(on) } })
       ) {
-        HStack(spacing: 12) {
-          Image(systemName: "heart.fill")
-            .font(.system(size: 14, weight: .semibold))
-            .foregroundStyle(.white)
-            .frame(width: 28, height: 28)
-            .background(DS.Color.destructive.swiftUI, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
-            .accessibilityHidden(true)
-          Text(String(localized: "hs.title"))
-          if running { ProgressView() }
+        Label {
+          HStack {
+            Text(String(localized: "hs.title"))
+            if running { ProgressView() }
+          }
+        } icon: {
+          Image(systemName: "heart")
         }
       }
       .disabled(running || connected == nil)
@@ -634,15 +615,7 @@ private struct HealthSettingsSection: View {
           get: { stepsOn },
           set: { on in if on { Task { stepsOn = await phoneSteps.enable() } } })
         ) {
-          HStack(spacing: 12) {
-            Image(systemName: "figure.walk")
-              .font(.system(size: 14, weight: .semibold))
-              .foregroundStyle(.white)
-              .frame(width: 28, height: 28)
-              .background(DS.Color.readinessGreen.swiftUI, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
-              .accessibilityHidden(true)
-            Text(String(localized: "steps.phone"))
-          }
+          Label(String(localized: "steps.phone"), systemImage: "figure.walk")
         }
         // Đã bật thì tắt ở Cài đặt của iPhone (quyền Chuyển động) — không tắt được ở đây.
         .disabled(stepsOn)
@@ -654,6 +627,8 @@ private struct HealthSettingsSection: View {
           .font(DS.TextStyle.caption)
           .foregroundStyle(DS.Color.destructive.swiftUI)
       }
+    } header: {
+      Text(String(localized: "settings.section.health"))
     }
     .task {
       connected = await isConnected()

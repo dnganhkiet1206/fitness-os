@@ -63,7 +63,7 @@ struct MealPlansView: View {
     case .ready(let plans):
       VStack(spacing: 0) {
         ForEach(Array(plans.enumerated()), id: \.element.id) { i, p in
-          if i > 0 { Divider().padding(.leading, DS.Spacing.md).opacity(0.6) }
+          if i > 0 { RowDivider() }
           NavigationLink(value: MealPlanRoute(userId: book.userId, planId: p.id, plan: p)) {
             PlanRowView(plan: p, fill: book.fillKnown ? book.fill[p.id] ?? [:] : nil)
           }
@@ -102,7 +102,7 @@ struct PlanRowView: View {
     let meta = [
       MealPlansView.goalLabel(plan.goal),
       plan.mealsPerDay.map { String(localized: "plans.mealsPerDay \($0)") },
-    ].compactMap { $0 }.joined(separator: "  ·  ")
+    ].compactMap { $0 }.joined(separator: " · ")
     HStack(spacing: DS.Spacing.sm) {
       VStack(alignment: .leading, spacing: 4) {
         Text(verbatim: plan.name).font(DS.TextStyle.body.weight(.semibold)).lineLimit(1)
@@ -212,7 +212,9 @@ struct MealPlanView: View {
     }
     .refreshable { await book.load() }
     .loadTask { await book.load() }
-    .sheet(isPresented: $adding) {
+    // `[addMeal]`: đọc bữa ngay trong thân màn. Chỉ đọc bên trong tấm thì lần mở đầu nhận giá trị cũ, bấm "+" ở Bữa trưa
+    // mà tấm chọn sẵn Bữa sáng (23/12).
+    .sheet(isPresented: $adding) { [addMeal] in
       AddPlanFoodSheet(
         book: book, slots: MealPlans.rows(mealsPerDay: plan?.mealsPerDay, items: book.items), startDay: day,
         startMeal: addMeal)
@@ -268,14 +270,13 @@ struct MealPlanView: View {
               .font(DS.TextStyle.number(10, .caption2))
               .lineLimit(1)
               .minimumScaleFactor(0.6)
-              .opacity(on ? 0.75 : 1)
-              .foregroundStyle(on ? DS.Color.background.swiftUI : DS.Color.mutedForeground.swiftUI)
+              .foregroundStyle(on ? Color.white : DS.Color.mutedForeground.swiftUI)
           }
-          .foregroundStyle(on ? DS.Color.background.swiftUI : DS.Color.foreground.swiftUI)
+          .foregroundStyle(on ? Color.white : DS.Color.foreground.swiftUI)
           .frame(maxWidth: .infinity, minHeight: 52)
           .background(
             RoundedRectangle(cornerRadius: 14, style: .continuous)
-              .fill(on ? DS.Color.foreground.swiftUI : DS.Color.foreground.swiftUI.opacity(0.06)))
+              .fill(on ? MascotRoomView.signalColor(.meal) : DS.Color.foreground.swiftUI.opacity(0.06)))
           .contentShape(Rectangle())
         }
         .buttonStyle(TodayPressStyle(scale: 0.94))
@@ -332,7 +333,7 @@ struct MealPlanView: View {
     let rows = MealPlans.rows(mealsPerDay: plan?.mealsPerDay, items: items)
     return VStack(spacing: 0) {
       ForEach(Array(rows.enumerated()), id: \.element) { i, meal in
-        if i > 0 { Divider().padding(.leading, 58).opacity(0.6) }
+        if i > 0 { RowDivider(58) }
         mealRow(meal, items.filter { $0.day == day && $0.mealType == meal })
       }
     }
@@ -358,7 +359,7 @@ struct MealPlanView: View {
             MealSlotGlyph(type: meal, filled: !foods.isEmpty)
             VStack(alignment: .leading, spacing: 2) {
               Text(verbatim: DiaryView.mealName(meal))
-                .font(.system(size: 17, weight: .semibold))
+                .font(DS.TextStyle.headline)
                 .foregroundStyle(DS.Color.foreground.swiftUI)
               Text(verbatim: foods.isEmpty
                 ? String(localized: "plans.slot.empty")
@@ -369,9 +370,7 @@ struct MealPlanView: View {
             }
             Spacer(minLength: 0)
             if !foods.isEmpty {
-              Text(verbatim: DiaryView.whole(foods.reduce(0.0) { $0 + $1.kcal.rounded() }))
-                .font(DS.TextStyle.number(14, .body))
-                .foregroundStyle(DS.Color.foreground.swiftUI)
+              KcalStack(kcal: foods.reduce(0.0) { $0 + $1.kcal.rounded() })
             }
           }
           .contentShape(Rectangle())
@@ -424,7 +423,7 @@ struct MealPlanView: View {
           HStack {
             Text(verbatim: it.name).font(DS.TextStyle.body).lineLimit(1)
             Spacer()
-            Text(verbatim: DiaryView.whole(it.kcal))
+            Text(verbatim: "\(DiaryView.whole(it.kcal)) kcal")
               .font(DS.TextStyle.number(13, .footnote))
               .foregroundStyle(DS.Color.mutedForeground.swiftUI)
             Button { Task { await deleteItem(it) } } label: {
@@ -510,36 +509,32 @@ private struct AddPlanFoodSheet: View {
   @State private var query = ""
   @State private var added = 0
   @State private var message: String?
+  private let tint = MascotRoomView.signalColor(.meal)
 
   var body: some View {
     NavigationStack {
       ScrollView {
         VStack(alignment: .leading, spacing: DS.Spacing.md) {
-          step(String(localized: "plans.step.day"), String(localized: "plans.step.dayHint"))
-          Picker(selection: $day) {
-            ForEach(MealPlans.days, id: \.self) { d in Text(verbatim: "\(d + 1)").tag(d) }
-          } label: {
-            Text(String(localized: "plans.step.day"))
+          SearchPill(prompt: String(localized: "logMeal.search"), text: $query, tint: tint)
+            .padding(.horizontal, -DS.Spacing.md)
+          VStack(alignment: .leading, spacing: DS.Spacing.xs) {
+            FormCaption(text: String(localized: "plans.step.day"))
+            HStack(spacing: 4) {
+              ForEach(MealPlans.days, id: \.self) { d in
+                ChoiceChip(title: "\(d + 1)", on: d == day, tint: tint, fills: true) { day = d }
+                  .accessibilityLabel(Text(String(localized: "plans.day \(d + 1)")))
+              }
+            }
           }
-          .pickerStyle(.segmented)
-          step(String(localized: "plans.step.meal"), String(localized: "plans.step.mealHint"))
-          Picker(selection: $meal) {
-            ForEach(slots, id: \.self) { m in Text(verbatim: DiaryView.mealName(m)).tag(m) }
-          } label: {
-            Text(String(localized: "plans.step.meal"))
+          VStack(alignment: .leading, spacing: DS.Spacing.xs) {
+            FormCaption(text: String(localized: "plans.step.meal"))
+            FlowRows(spacing: DS.Spacing.xs, centered: false) {
+              ForEach(slots, id: \.self) { m in
+                ChoiceChip(title: DiaryView.mealName(m), symbol: MealSlotGlyph.symbol(m), on: m == meal, tint: tint) { meal = m }
+              }
+            }
           }
-          .pickerStyle(.menu)
-          .frame(minHeight: 44)
-          step(String(localized: "plans.step.food"), String(localized: "plans.step.foodHint"))
-          TextField(text: $query, prompt: Text(String(localized: "logMeal.search"))) {
-            Text(String(localized: "logMeal.search"))
-          }
-          .accessibilityLabel(Text(String(localized: "logMeal.search")))
-          .autocorrectionDisabled()
-          .padding(DS.Spacing.sm)
-          .frame(minHeight: 44)
-          .background(DS.Color.input.swiftUI, in: RoundedRectangle(cornerRadius: DS.Radius.sm))
-          foods
+          PlanFoodPicker(book: book, query: $query, day: day, meal: meal) { await add($0) }
         }
         .padding(DS.Spacing.md)
       }
@@ -548,9 +543,7 @@ private struct AddPlanFoodSheet: View {
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .confirmationAction) {
-          Button(added > 0 ? String(localized: "plans.doneAdded \(added)") : String(localized: "plans.done")) {
-            dismiss()
-          }
+          Button(String(localized: "plans.done")) { dismiss() }
         }
       }
       .loadTask {
@@ -558,80 +551,11 @@ private struct AddPlanFoodSheet: View {
         meal = startMeal.flatMap { slots.contains($0) ? $0 : nil } ?? slots.first ?? "breakfast"
         await book.loadMyFoods()
       }
-      .task(id: query) {
-        try? await Task.sleep(for: .milliseconds(250))
-        guard !Task.isCancelled else { return }
-        await book.search(query)
-      }
+      .dsHaptic(.selection, trigger: [day, slots.firstIndex(of: meal) ?? 0])
       .alert(message ?? "", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
         Button(String(localized: "plans.ok"), role: .cancel) {}
       }
     }
-  }
-
-  private func step(_ title: String, _ hint: String) -> some View {
-    VStack(alignment: .leading, spacing: 2) {
-      Text(verbatim: title).font(DS.TextStyle.headline).accessibilityAddTraits(.isHeader)
-      Text(verbatim: hint).font(DS.TextStyle.caption).foregroundStyle(DS.Color.mutedForeground.swiftUI)
-    }
-  }
-
-  @ViewBuilder private var foods: some View {
-    let here = MealPlans.alreadyHere(book.items, day: day, mealType: meal)
-    let q = query.trimmingCharacters(in: .whitespaces)
-    if q.count >= MealLog.searchMinLength {
-      if let results = book.results {
-        if results.isEmpty {
-          Text(String(localized: "plans.noMatch \(q)"))
-            .font(DS.TextStyle.footnote)
-            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-        } else {
-          ForEach(results) { f in row(f, here: here) }
-        }
-      } else if book.searchFailed {
-        VStack(alignment: .leading, spacing: 0) {
-          Text(String(localized: "async.error.generic"))
-            .font(DS.TextStyle.footnote)
-            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-          Button(String(localized: "common.retry")) { Task { await book.search(query) } }
-            .font(DS.TextStyle.footnote.weight(.semibold))
-            .buttonStyle(TapTargetStyle())
-        }
-      } else {
-        ProgressView()
-      }
-    } else if !book.myFoods.isEmpty {
-      Text(String(localized: "plans.fromList"))
-        .font(DS.TextStyle.caption.weight(.semibold))
-        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-      ForEach(book.myFoods) { f in row(f, here: here) }
-    }
-  }
-
-  private func row(_ f: FoodLibrary.Food, here: Set<String>) -> some View {
-    let inMeal = here.contains(f.name.trimmingCharacters(in: .whitespaces).lowercased())
-    return Button { Task { await add(f) } } label: {
-      HStack {
-        VStack(alignment: .leading, spacing: 2) {
-          Text(verbatim: f.name).font(DS.TextStyle.body).lineLimit(1)
-          Text(verbatim: "\(DiaryView.whole(f.kcal)) kcal · " + DiaryView.macros(f.protein, f.carbs, f.fat))
-            .font(DS.TextStyle.caption.monospacedDigit())
-            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-        }
-        Spacer()
-        Image(systemName: inMeal ? "checkmark.circle.fill" : "plus.circle.fill")
-          .foregroundStyle(inMeal ? DS.Color.readinessGreen.swiftUI : DS.Color.primary.swiftUI)
-          .accessibilityHidden(true)
-      }
-      .padding(.horizontal, DS.Spacing.md)
-      .frame(minHeight: 52)
-      .todayCard(radius: DS.Radius.md)
-      .contentShape(Rectangle())
-    }
-    .buttonStyle(.plain)
-    .disabled(book.busy)
-    .accessibilityElement(children: .combine)
-    .accessibilityValue(inMeal ? Text(String(localized: "plans.a11y.inMeal")) : Text(verbatim: ""))
   }
 
   private func add(_ f: FoodLibrary.Food) async {

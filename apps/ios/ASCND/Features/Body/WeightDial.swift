@@ -58,9 +58,9 @@ struct WeightDial: View {
       .accessibilityAdjustableAction { dir in step(dir == .increment ? 1 : -1) }
 
       HStack(spacing: DS.Spacing.sm) {
-        stepButton("minus", -1)
+        StepButton(kind: .minus, label: String(localized: "wt.goal.down")) { step(-1) }
         ruler
-        stepButton("plus", 1)
+        StepButton(kind: .plus, label: String(localized: "wt.goal.up")) { step(1) }
       }
       .padding(.top, DS.Spacing.md)
     }
@@ -82,18 +82,6 @@ struct WeightDial: View {
   private func step(_ by: Int) {
     let next = min(maxTick, max(minTick, current + by))
     withAnimation(DSMotion.animation(DSMotion.fastState, reduceMotion: reduceMotion)) { tick = next }
-  }
-
-  private func stepButton(_ symbol: String, _ by: Int) -> some View {
-    Button { step(by) } label: {
-      Image(systemName: symbol)
-        .font(.body.weight(.semibold))
-        .foregroundStyle(DS.Color.foreground.swiftUI)
-        .frame(width: 44, height: 44)
-        .background(Circle().fill(DS.Color.foreground.swiftUI.opacity(0.06)))
-    }
-    .buttonStyle(.plain)
-    .accessibilityLabel(Text(symbol == "plus" ? String(localized: "wt.goal.up") : String(localized: "wt.goal.down")))
   }
 
   /// Thước kéo: vạch 0,1; dài ở đơn vị nguyên (kèm số), vừa ở nửa đơn vị; kim có quầng; hai đầu

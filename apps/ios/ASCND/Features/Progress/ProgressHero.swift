@@ -337,8 +337,9 @@ enum ProgressStyle {
   static func tint(_ l: ProgressStatus.Level) -> Color {
     switch l {
     case .good: DS.Color.statusGood.swiftUI
-    // Gần đạt (Kiệt 11/12): cùng họ bạc hà với Tốt, nhạt hơn — khích lệ, không nhắc nặng.
-    case .near: DS.Color.statusGood.swiftUI.opacity(0.8)
+    // Gần đạt (Kiệt 11/12): cùng họ bạc hà với Tốt — khích lệ, không nhắc nặng. Bỏ độ mờ 0,8 (23/12): chữ nhỏ chỉ còn
+    // tương phản 3,4 : 1 trên nền sáng, dưới mức 4,5 : 1; phân biệt với Tốt bằng chữ và biểu tượng.
+    case .near: DS.Color.statusGood.swiftUI
     case .attention: DS.Color.statusAttention.swiftUI
     case .insufficient: DS.Color.mutedForeground.swiftUI
     }

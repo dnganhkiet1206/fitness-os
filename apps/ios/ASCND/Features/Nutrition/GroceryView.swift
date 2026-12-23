@@ -169,7 +169,7 @@ struct GroceryView: View {
   @ViewBuilder private func rows(_ list: [GroceryItem]) -> some View {
     ForEach(list) { item in
       row(item)
-      if item.id != list.last?.id { FormDivider() }
+      if item.id != list.last?.id { RowDivider() }
     }
   }
 

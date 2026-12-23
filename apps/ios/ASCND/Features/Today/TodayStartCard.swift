@@ -51,6 +51,7 @@ struct TodayStartCard: View {
   }
 
   var body: some View {
+    // empty-group: hiện ngay từ đầu; đã ẩn hay đủ ba việc thì không cần hỏi
     Group {
       if !hidden, fresh, !allDone {
         card

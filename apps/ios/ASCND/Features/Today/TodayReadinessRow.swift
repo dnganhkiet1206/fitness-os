@@ -82,14 +82,8 @@ struct TodayReadinessRow: View {
     if let onLogSleep {
       Button(action: onLogSleep) {
         Label(String(localized: "today.do.sleep"), systemImage: "moon.fill")
-          .font(DS.TextStyle.footnote.weight(.semibold))
-          .foregroundStyle(DS.Color.foreground.swiftUI)
-          .padding(.horizontal, DS.Spacing.md)
-          .frame(minHeight: 44)
-          .overlay(Capsule().strokeBorder(DS.Color.border.swiftUI))
-          .contentShape(Capsule())
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.dsPillSecondary)
     }
   }
 
@@ -123,7 +117,7 @@ struct TodayReadinessRow: View {
     .buttonStyle(TodayPressStyle(scale: 0.98))
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(Text(verbatim: [
-      String(localized: "rd.empty.title"), score.map(String.init) ?? "—", title, reason,
+      String(localized: "rd.empty.title"), score.map(String.init) ?? "", title, reason,
     ].filter { !$0.isEmpty }.joined(separator: ", ")))
     .accessibilityHint(Text(String(localized: "rd.hint.open")))
     .accessibilityAddTraits(.isButton)

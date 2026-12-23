@@ -63,15 +63,8 @@ struct EquipmentFilterChip: View {
           Image(systemName: profile.isTemporaryActive(now: book.now) ? "suitcase" : "dumbbell")
             .imageScale(.small)
         }
-        .font(DS.TextStyle.footnote.weight(on ? .bold : .medium))
-        .foregroundStyle(on ? Color.white : DS.Color.foreground.swiftUI)
-        .padding(.horizontal, 14)
-        .frame(minHeight: 34)
-        .background(
-          Capsule().fill(on ? AnyShapeStyle(MascotRoomView.signalColor(.workout)) : AnyShapeStyle(.regularMaterial)))
-        .overlay(Capsule().strokeBorder(on ? Color.clear : DS.Color.border.swiftUI, lineWidth: 1))
-        .frame(minHeight: 44)
-        .contentShape(Rectangle())
+        .labelStyle(ChipLabelStyle())
+        .choiceChip(on: on, tint: MascotRoomView.signalColor(.workout))
       }
       .buttonStyle(.plain)
       .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
@@ -83,9 +76,9 @@ struct EquipmentFilterChip: View {
           Image(systemName: "pencil")
             .font(.footnote.weight(.semibold))
             .foregroundStyle(DS.Color.foreground.swiftUI)
-            .frame(width: 34, height: 34)
-            .background(Capsule().fill(.regularMaterial))
-            .overlay(Capsule().strokeBorder(DS.Color.border.swiftUI, lineWidth: 1))
+            .frame(width: 36, height: 36)
+            .background(DS.Color.card.swiftUI, in: Circle())
+            .overlay(Circle().strokeBorder(DS.Color.border.swiftUI, lineWidth: 1))
             .frame(minWidth: 44, minHeight: 44)
             .contentShape(Rectangle())
         }
@@ -171,22 +164,17 @@ struct EquipmentProfileSheet: View {
           Text(String(localized: "eqp.subtitle"))
             .font(DS.TextStyle.footnote)
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+            .listRowSeparator(.hidden, edges: .bottom)
           if profile.isSetUp || profile.isTemporaryActive(now: book.now) {
             Toggle(String(localized: "eqp.filter"), isOn: Binding(
               get: { profile.filterOn }, set: { book.setFilterOn($0) }))
               .accessibilityIdentifier("eqp.filterToggle")
           }
-          HStack(spacing: DS.Spacing.sm) {
-            Button(String(localized: "eqp.preset.gym")) {
-              book.setAvailable(Set(Equipment.allCases))
-            }
-            .buttonStyle(.bordered)
-            Button(String(localized: "eqp.preset.bodyweight")) {
-              book.setAvailable([.bodyweight])
-            }
-            .buttonStyle(.bordered)
+          // Hai lựa chọn nhanh: chip chung của app, sáng lên khi danh sách bên dưới đang đúng như vậy.
+          FlowRows(spacing: DS.Spacing.sm, centered: false) {
+            preset(String(localized: "eqp.preset.gym"), Set(Equipment.allCases))
+            preset(String(localized: "eqp.preset.bodyweight"), [.bodyweight])
           }
-          .rowTap()
         }
 
         Section {
@@ -196,7 +184,7 @@ struct EquipmentProfileSheet: View {
         } header: {
           Text(String(localized: "eqp.available"))
         } footer: {
-          Text(String(localized: "eqp.preferred.hint"))
+          Text(String(localized: "eqp.preferred.hint")).foregroundStyle(DS.Color.mutedForeground.swiftUI)
         }
 
         temporarySection
@@ -213,6 +201,12 @@ struct EquipmentProfileSheet: View {
       .dsHaptic(.selection, trigger: profile)
     }
     .pageSheet()
+  }
+
+  private func preset(_ title: String, _ gear: Set<Equipment>) -> some View {
+    ChoiceChip(title: title, on: profile.available == gear, tint: WorkoutsHomeView.accent) {
+      withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { book.setAvailable(gear) }
+    }
   }
 
   private func gearRow(_ gear: Equipment) -> some View {
@@ -250,7 +244,7 @@ struct EquipmentProfileSheet: View {
         }
       } label: {
         Image(systemName: preferred ? "star.fill" : "star")
-          .foregroundStyle(preferred ? MascotRoomView.signalColor(.workout) : DS.Color.mutedForeground.swiftUI)
+          .foregroundStyle(preferred ? DS.Color.metricOrange.swiftUI : DS.Color.mutedForeground.swiftUI)
           .rowIconTap()
       }
       .buttonStyle(.plain)
@@ -292,7 +286,7 @@ struct EquipmentProfileSheet: View {
     } header: {
       Text(String(localized: "eqp.temporary"))
     } footer: {
-      Text(String(localized: "eqp.temporary.hint"))
+      Text(String(localized: "eqp.temporary.hint")).foregroundStyle(DS.Color.mutedForeground.swiftUI)
     }
   }
 

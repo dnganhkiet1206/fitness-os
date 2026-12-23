@@ -45,21 +45,9 @@ struct MealSuggestCard: View {
   private var compactButton: some View {
     let meal = MascotRoomView.signalColor(.meal)
     return Button { load() } label: {
-      HStack(spacing: DS.Spacing.xs) {
-        Image(systemName: "sparkles")
-          .font(.system(size: 15, weight: .semibold))
-          .accessibilityHidden(true)
-        Text(String(localized: "ms.compact"))
-          .font(DS.TextStyle.body.weight(.semibold))
-      }
-      .foregroundStyle(meal)
-      .padding(.horizontal, DS.Spacing.md)
-      .padding(.vertical, DS.Spacing.xs)
-      .frame(maxWidth: .infinity, minHeight: 50)
-      .background(meal.opacity(0.12), in: Capsule())
-      .contentShape(Capsule())
+      Label(String(localized: "ms.compact"), systemImage: "sparkles")
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.wideSoft(meal))
     .accessibilityHint(Text(String(localized: "ms.hint")))
     .accessibilityIdentifier("logMeal.suggest")
   }

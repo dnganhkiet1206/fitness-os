@@ -108,7 +108,7 @@ struct ExerciseInsightView: View {
           DSCard {
             VStack(spacing: 0) {
               ForEach(Array(items.enumerated()), id: \.element.id) { pair in
-                if pair.offset > 0 { Divider() }
+                if pair.offset > 0 { Divider().opacity(0.6) }
                 NavigationLink {
                   ExerciseCompareDetail(
                     item: pair.element, insight: shown.first { $0.exerciseKey == pair.element.key })
@@ -138,7 +138,7 @@ struct ExerciseInsightView: View {
     if !items.isEmpty {
       VStack(alignment: .leading, spacing: 6) {
         Text("xp.summary.title")
-          .eyebrow()
+          .groupTitle()
         // Một hàng nếu vừa; không thì 2×2, rồi một cột (AX5 28/10 cắt thành "0…").
         let counts = Group {
           Text(String(localized: "xp.summary.weightUp \(s.weightUp)")).foregroundStyle(DS.Color.statusGood.swiftUI)
@@ -193,15 +193,13 @@ struct ExerciseInsightView: View {
   }
 }
 
-/// Một thẻ: chạm để mở / đóng phần bằng chứng.
+/// Phân tích của một bài trên trang của chính bài ấy: xu hướng, 1RM ước lượng, độ tin cậy, rồi vì sao.
+/// 23/12: trước là thẻ đóng / mở nhắc lại tên bài, con số và danh sách buổi đã có ngay phía trên, kèm một đường nhỏ
+/// chỉ còn là một chấm khi mọi buổi bằng nhau.
 struct InsightCard: View {
   let insight: ExerciseInsight
   let unit: WeightUnit
   let locale: Locale
-  @State private var open = false
-  /// Cỡ chữ trợ năng (kiểm AX5 28/10): hai cột cắt tên / xu hướng / số thành "Deadl…",
-  /// "Plat…", "10…" — xếp dọc, cho xuống dòng.
-  @Environment(\.dynamicTypeSize) private var typeSize
 
   private var i: ExerciseInsight { insight }
 
@@ -229,98 +227,48 @@ struct InsightCard: View {
     }
   }
 
+  /// "Đang lên · 5%": phần trăm chỉ ghi khi có đổi.
+  private var trendText: String {
+    let name = Self.trendName(i.trend)
+    guard let pct = InsightScreen.changePercent(i), pct != 0 else { return name }
+    return "\(name) · \(pct > 0 ? "+" : "−")\(abs(pct))%"
+  }
+
   var body: some View {
-    Button {
-      open.toggle()
-    } label: {
-      DSCard {
-        VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-          head
-          figures
-          if let warn { Text(verbatim: warn).font(DS.TextStyle.footnote).foregroundStyle(DS.Color.readinessYellow.swiftUI) }
-          if open { detail }
-          Image(systemName: "chevron.down")
-            .font(.caption)
-            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-            .rotationEffect(.degrees(open ? 180 : 0))
-            .frame(maxWidth: .infinity)
-            .accessibilityHidden(true)
+    DSCard {
+      VStack(alignment: .leading, spacing: 0) {
+        row("xi.row.trend") {
+          Label(trendText, systemImage: trendIcon).foregroundStyle(tint)
         }
+        if let e1 = i.bestE1rmKg {
+          Divider().opacity(0.6)
+          row("xi.e1rm") { Text(verbatim: "\(unit.volume(e1)) \(unit.label)").monospacedDigit() }
+        }
+        Divider().opacity(0.6)
+        row("xi.row.conf") { Text(verbatim: Self.confidenceName(i.confidence)) }
+        if let warn { note(warn, color: DS.Color.readinessYellow.swiftUI) }
+        if let windowBest { note(windowBest, color: DS.Color.foreground.swiftUI) }
+        ForEach(notes, id: \.self) { note($0, color: DS.Color.mutedForeground.swiftUI) }
       }
-    }
-    .buttonStyle(.plain)
-    .accessibilityLabel(Text(verbatim: "\(i.exerciseName) — \(Self.trendName(i.trend))"))
-    .accessibilityValue(Text(open ? LocalizedStringKey("xi.a11y.expanded") : LocalizedStringKey("xi.a11y.collapsed")))
-    .dsHaptic(.selection, trigger: open)
-  }
-
-  private var head: some View {
-    let big = typeSize.isAccessibilitySize
-    let layout = big ? AnyLayout(VStackLayout(alignment: .leading, spacing: DS.Spacing.xs)) : AnyLayout(HStackLayout(alignment: .top))
-    return layout {
-      VStack(alignment: .leading, spacing: 2) {
-        Text(verbatim: i.exerciseName).font(DS.TextStyle.headline).lineLimit(big ? nil : 1)
-        Text(verbatim: meta)
-          .font(DS.TextStyle.caption)
-          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-          .lineLimit(big ? nil : 1)
-      }
-      if !big { Spacer() }
-      Label(Self.trendName(i.trend), systemImage: trendIcon)
-        .font(DS.TextStyle.caption)
-        .foregroundStyle(tint)
-        .padding(.horizontal, DS.Spacing.sm)
-        .padding(.vertical, 2)
-        .overlay(Capsule().stroke(tint))
     }
   }
 
-  /// Loại · số buổi · lần gần nhất (dạng ngắn — con số là phần đổi).
-  private var meta: String {
-    var parts = [Self.kindName(i.kind)]
-    parts.append(i.sessions == 1 ? String(localized: "xi.sessions.one") : String(localized: "xi.sessions.other \(i.sessions)"))
-    for e in i.evidence {
-      if case .lastTrained(let days, _) = e {
-        parts.append(days == 0 ? String(localized: "xi.lastToday") : String(localized: "xi.agoShort \(days)"))
-      }
+  private func row(_ title: LocalizedStringKey, @ViewBuilder value: () -> some View) -> some View {
+    let value = value()
+    return AdaptiveRow {
+      Text(title).font(DS.TextStyle.body).frame(maxWidth: .infinity, alignment: .leading)
+      value.font(DS.TextStyle.body.weight(.semibold))
     }
-    return parts.joined(separator: "  ·  ")
+    .frame(minHeight: 44)
+    .accessibilityElement(children: .combine)
   }
 
-  private var figures: some View {
-    let big = typeSize.isAccessibilitySize
-    return HStack(alignment: .center, spacing: DS.Spacing.md) {
-      (big ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
-        : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: DS.Spacing.xs))) {
-        Text(verbatim: InsightScreen.headline(i, load: load))
-          .font(DS.TextStyle.title2.monospacedDigit())
-          .lineLimit(big ? nil : 1)
-        if let pct = InsightScreen.changePercent(i) {
-          Label {
-            Text(verbatim: "\(abs(pct))%")
-          } icon: {
-            Image(systemName: pct > 0 ? "arrow.up" : pct < 0 ? "arrow.down" : "minus")
-          }
-          .font(DS.TextStyle.caption.monospacedDigit())
-          .foregroundStyle(pct == 0 ? DS.Color.mutedForeground.swiftUI : tint)
-        }
-      }
-      Spacer(minLength: 0)
-      let spark = InsightScreen.spark(i)
-      // Cỡ chữ trợ năng: bỏ đường nhỏ 96 pt — nó lấy chỗ của con số.
-      if spark.count >= 2, !big {
-        // Theo ngày thật: ba buổi trong một tuần rồi một buổi sáu tuần sau là một hình dạng.
-        Chart(Array(spark.enumerated()), id: \.offset) { item in
-          LineMark(x: .value("d", item.element.date.daysSinceEpoch), y: .value("v", item.element.value))
-            .foregroundStyle(tint)
-        }
-        .chartXAxis(.hidden)
-        .chartYAxis(.hidden)
-        .chartYScale(domain: .automatic(includesZero: false))
-        .frame(width: 96, height: 46)
-        .accessibilityHidden(true)
-      }
-    }
+  private func note(_ text: String, color: Color) -> some View {
+    Text(verbatim: text)
+      .font(DS.TextStyle.footnote)
+      .foregroundStyle(color)
+      .fixedSize(horizontal: false, vertical: true)
+      .padding(.top, DS.Spacing.sm)
   }
 
   /// Dòng duy nhất đổi việc người ta nên làm với thẻ này.
@@ -335,41 +283,6 @@ struct InsightCard: View {
       if case .lastTrained(_, let stale) = e, stale { return String(localized: "xi.stale") }
     }
     return nil
-  }
-
-  @ViewBuilder private var detail: some View {
-    VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-      if let sets = InsightScreen.bestSets(of: i) {
-        let s = InsightScreen.seriesText(sets, load: load)
-        if !s.parts.isEmpty {
-          VStack(alignment: .leading, spacing: 2) {
-            Text("xi.evidence").font(DS.TextStyle.caption).foregroundStyle(DS.Color.mutedForeground.swiftUI)
-            Text(verbatim: (s.prefix.map { "\($0)  →  " } ?? "") + s.parts.joined(separator: "  ·  "))
-              .font(DS.TextStyle.footnote.monospacedDigit())
-          }
-        }
-      }
-      if let best = windowBest {
-        Text(verbatim: best).font(DS.TextStyle.footnote)
-      }
-      ForEach(Array(notes.enumerated()), id: \.offset) { _, n in
-        Text(verbatim: n).font(DS.TextStyle.footnote).foregroundStyle(DS.Color.mutedForeground.swiftUI)
-      }
-      HStack(alignment: .firstTextBaseline) {
-        Text(verbatim: Self.readinessName(i.readiness)).font(DS.TextStyle.footnote.weight(.semibold))
-        Spacer()
-        VStack(alignment: .trailing, spacing: 2) {
-          if let e1 = i.bestE1rmKg {
-            Text(verbatim: "\(String(localized: "xi.e1rm")) \(unit.volume(e1)) \(unit.label)")
-              .font(DS.TextStyle.caption.monospacedDigit())
-              .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-          }
-          Text(String(localized: "xi.conf \(Self.confidenceName(i.confidence))"))
-            .font(DS.TextStyle.caption)
-            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-        }
-      }
-    }
   }
 
   /// Kỷ lục 90 ngày: tải, hay rep ở một mức tải, hay rep trần.
@@ -393,7 +306,7 @@ struct InsightCard: View {
         }
       }
       if let days = daysAgo {
-        text += "  ·  " + (days == 1 ? String(localized: "xi.window.ago.one") : String(localized: "xi.window.ago.other \(days)"))
+        text += " · " + (days == 1 ? String(localized: "xi.window.ago.one") : String(localized: "xi.window.ago.other \(days)"))
       }
       return text
     }
@@ -420,23 +333,6 @@ struct InsightCard: View {
     case .plateau: String(localized: "xi.trend.plateau")
     case .declining: String(localized: "xi.trend.declining")
     case .insufficientData: String(localized: "xi.trend.insufficient")
-    }
-  }
-
-  static func kindName(_ k: ExerciseKind) -> String {
-    switch k {
-    case .compound: String(localized: "ex.kind.compound")
-    case .isolation: String(localized: "ex.kind.isolation")
-    case .bodyweight: String(localized: "ex.kind.bodyweight")
-    case .timed: String(localized: "ex.kind.timed")
-    }
-  }
-
-  static func readinessName(_ r: ExerciseTrend.Readiness) -> String {
-    switch r {
-    case .notReady: String(localized: "xi.ready.notReady")
-    case .maintain: String(localized: "xi.ready.maintain")
-    case .readyToProgress: String(localized: "xi.ready.progress")
     }
   }
 

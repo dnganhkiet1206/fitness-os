@@ -24,6 +24,7 @@ struct EditProfileView: View {
 
   @Environment(AppServices.self) private var services
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.dynamicTypeSize) private var typeSize
 
   @State private var form = ProfileForm()
   @State private var heightText = ""
@@ -57,28 +58,12 @@ struct EditProfileView: View {
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
-          Button {
-            UnsavedInput.close(dirty: edited && !saved) { dismiss() }
-          } label: {
-            Image(systemName: "xmark")
-          }
-          .accessibilityLabel(Text(String(localized: "common.cancel")))
+          Button(String(localized: "common.cancel")) { UnsavedInput.close(dirty: edited && !saved) { dismiss() } }
         }
-        ToolbarItem(placement: .confirmationAction) {
-          Button {
-            Task { await save() }
-          } label: {
-            if saved {
-              Image(systemName: "checkmark")
-            } else if book.saving {
-              ProgressView()
-            } else {
-              Text(String(localized: "common.save")).bold()
-            }
-          }
+      }
+      .formBar {
+        DSButton(String(localized: saved ? "ep.saved" : "common.save")) { Task { await save() } }
           .disabled(book.saving || saved || form.statsBad || !form.badTargets.isEmpty || dobTooYoung)
-          .accessibilityLabel(Text(String(localized: "common.save")))
-        }
       }
       .alert(
         String(localized: "ep.error.title"),
@@ -153,13 +138,19 @@ struct EditProfileView: View {
   private var measurements: some View {
     Section {
       measure(
-        .height, label: String(localized: "ep.height \(form.unitsHeight)"), text: $heightText,
-        unit: form.unitsHeight, invalid: form.height == .outOfRange, detail: feet)
-      unitPicker(String(localized: "ep.heightUnit"), options: ["cm", "in"], selection: heightUnit)
+        .height, label: String(localized: "ep.heightName"), text: $heightText,
+        unit: form.unitsHeight, invalid: form.height == .outOfRange, detail: feet
+      ) {
+        unitPicker(String(localized: "ep.heightUnit"), options: ["cm", "in"], selection: heightUnit)
+      }
       measure(
-        .weight, label: String(localized: "ep.weight \(form.unitsWeight)"), text: $weightText,
-        unit: form.unitsWeight, invalid: form.weight == .outOfRange)
-      unitPicker(String(localized: "ep.weightUnit"), options: ["kg", "lbs"], selection: weightUnit)
+        .weight, label: String(localized: "ep.weightName"), text: $weightText,
+        unit: form.unitsWeight, invalid: form.weight == .outOfRange
+      ) {
+        unitPicker(String(localized: "ep.weightUnit"), options: ["kg", "lbs"], selection: weightUnit)
+      }
+    } header: {
+      Text(String(localized: "ep.section.body"))
     } footer: {
       // Cận nói theo đơn vị đang gõ (22/12).
       if form.height == .outOfRange || form.weight == .outOfRange { VStack(alignment: .leading, spacing: 2) {
@@ -171,9 +162,20 @@ struct EditProfileView: View {
 
   private func measure(
     _ field: ProfileEntry.Field, label: String, text: Binding<String>, unit: String, invalid: Bool,
-    detail: String? = nil
+    detail: String? = nil, @ViewBuilder units: () -> some View
   ) -> some View {
-    LabeledContent {
+    // Đơn vị nằm cùng hàng với con số nó nói tới (23/12: trước mỗi số đo chiếm hai hàng). Chữ rất lớn thì xuống dòng.
+    let row = typeSize.isAccessibilitySize
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: DS.Spacing.xs)) : AnyLayout(HStackLayout(spacing: DS.Spacing.sm))
+    return row {
+      // Ô đã mang nhãn này; để cả hai thì VoiceOver đọc hai lần.
+      VStack(alignment: .leading, spacing: 2) {
+        Text(verbatim: label)
+        if let detail {
+          Text(verbatim: detail).font(DS.TextStyle.footnote).foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        }
+      }
+      .accessibilityHidden(true)
       TextField(
         label,
         text: Binding(
@@ -195,18 +197,9 @@ struct EditProfileView: View {
       .multilineTextAlignment(.trailing)
       .monospacedDigit()
       .foregroundStyle(invalid ? DS.Color.destructive.swiftUI : DS.Color.foreground.swiftUI)
-      .accessibilityLabel(Text(verbatim: [label, detail].compactMap { $0 }.joined(separator: ", ")))
-    } label: {
-      // Ô đã mang nhãn này; để cả hai thì VoiceOver đọc hai lần.
-      VStack(alignment: .leading, spacing: 2) {
-        Text(verbatim: label)
-        if let detail {
-          Text(verbatim: detail).font(DS.TextStyle.footnote).foregroundStyle(DS.Color.mutedForeground.swiftUI)
-        }
-      }
-      .accessibilityHidden(true)
+      .accessibilityLabel(Text(verbatim: ["\(label) (\(unit))", detail].compactMap { $0 }.joined(separator: ", ")))
+      units()
     }
-    .rowTap()
   }
 
   /// Chiều cao inch kèm "5'11\"" (22/12): không ai nhớ mình cao 71 inch.
@@ -220,6 +213,7 @@ struct EditProfileView: View {
       ForEach(options, id: \.self) { Text(verbatim: $0).tag($0) }
     }
     .pickerStyle(.segmented)
+    .frame(width: 104)
     .accessibilityLabel(Text(verbatim: label))
   }
 
@@ -270,8 +264,10 @@ struct EditProfileView: View {
       Picker(String(localized: "ep.diet"), selection: edit(\.dietaryPreference)) {
         ForEach(Self.diets) { Text(String(localized: $0.label)).tag($0.id) }
       }
+    } header: {
+      Text(String(localized: "ep.section.habits"))
     } footer: {
-      Text(String(localized: "ep.activity.note"))
+      Text(String(localized: "ep.activity.note")).foregroundStyle(DS.Color.mutedForeground.swiftUI)
     }
   }
 
@@ -291,7 +287,7 @@ struct EditProfileView: View {
           .foregroundStyle(
             recalcNote == .done ? DS.Color.readinessGreen.swiftUI : DS.Color.destructive.swiftUI)
       }
-      integer(String(localized: "ep.kcal"), \.tdeeTargetKcal)
+      integer(String(localized: "ep.kcal"), \.tdeeTargetKcal, unit: "kcal")
       targetError(.kcal)
       // Dưới sàn an toàn: nhắc, vẫn cho lưu (Kiệt 18/12 — có thể đang theo chỉ dẫn của bác sĩ).
       if let floor = form.calorieBelowFloor {
@@ -309,22 +305,26 @@ struct EditProfileView: View {
       integer(String(localized: "ep.fiber"), \.macroFiberG)
       targetError(.fiber)
       measure(
-        .water, label: String(localized: "ep.water \(volumeUnit.rawValue)"), text: $waterText,
-        unit: volumeUnit.rawValue, invalid: form.badTargets.contains(.water))
+        .water, label: String(localized: "ep.waterName"), text: $waterText,
+        unit: volumeUnit.rawValue, invalid: form.badTargets.contains(.water)
+      ) {
+        unitPicker(
+          String(localized: "ep.waterUnit"), options: AppPreferences.VolumeUnit.allCases.map(\.rawValue),
+          selection: Binding(
+            get: { volumeUnit.rawValue },
+            set: { raw in
+              guard let u = AppPreferences.VolumeUnit(rawValue: raw) else { return }
+              services.preferences.setVolumeUnit(u)
+              waterText = ProfileEntry.flip(.water, metric: form.waterTargetMl, unit: u.rawValue)
+            }))
+      }
       targetError(.water)
-      unitPicker(
-        String(localized: "ep.waterUnit"), options: AppPreferences.VolumeUnit.allCases.map(\.rawValue),
-        selection: Binding(
-          get: { volumeUnit.rawValue },
-          set: { raw in
-            guard let u = AppPreferences.VolumeUnit(rawValue: raw) else { return }
-            services.preferences.setVolumeUnit(u)
-            waterText = ProfileEntry.flip(.water, metric: form.waterTargetMl, unit: u.rawValue)
-          }))
+    } header: {
+      Text(String(localized: "ep.section.targets"))
     } footer: {
       // Chỉ nói ra con số — một tỉ lệ macro khác là quyền của người dùng.
       if let d = form.macroDrift {
-        Text(Self.driftText(d))
+        Text(Self.driftText(d)).foregroundStyle(DS.Color.mutedForeground.swiftUI)
       }
     }
   }
@@ -348,22 +348,34 @@ struct EditProfileView: View {
     }
   }
 
-  private func integer(_ label: String, _ key: WritableKeyPath<ProfileForm, String>) -> some View {
+  private func integer(_ label: String, _ key: WritableKeyPath<ProfileForm, String>, unit: String = "g") -> some View {
     LabeledContent {
-      TextField(
-        label,
-        text: Binding(
-          get: { form[keyPath: key] },
-          set: { raw in update { $0[keyPath: key] = NumberInput.integer(raw) } })
-      )
-      .keyboardType(.numberPad)
-      .multilineTextAlignment(.trailing)
-      .monospacedDigit()
-      .accessibilityLabel(Text(verbatim: label))
+      HStack(spacing: 6) {
+        TextField(
+          label,
+          text: Binding(
+            get: { form[keyPath: key] },
+            set: { raw in update { $0[keyPath: key] = NumberInput.integer(raw) } })
+        )
+        .keyboardType(.numberPad)
+        .multilineTextAlignment(.trailing)
+        .monospacedDigit()
+        .accessibilityLabel(Text(verbatim: "\(label) (\(unit))"))
+        unitText(unit)
+      }
     } label: {
       Text(verbatim: label).accessibilityHidden(true)
     }
     .rowTap()
+  }
+
+  /// Đơn vị cuối hàng số: rộng bằng nhau để các con số thẳng cột.
+  private func unitText(_ unit: String) -> some View {
+    Text(verbatim: unit)
+      .font(DS.TextStyle.footnote)
+      .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+      .frame(minWidth: 30, alignment: .leading)
+      .accessibilityHidden(true)
   }
 
   private var volumeUnit: AppPreferences.VolumeUnit { services.preferences.volumeUnit }
@@ -416,25 +428,27 @@ struct EditProfileView: View {
 
   // MARK: - Dị ứng, món không ăn
 
-  private var food: some View {
+  @ViewBuilder private var food: some View {
     Section {
-      ForEach(allergyRows, id: \.self) { value in
-        let on = form.allergies.contains(value)
-        Button {
-          update { f in
-            if on { f.allergies.removeAll { $0 == value } } else { f.allergies.append(value) }
+      // Chip như mọi chỗ chọn nhiều khác; trước là tám hàng dài (23/12).
+      FlowRows(spacing: DS.Spacing.xs, centered: false) {
+        ForEach(allergyRows, id: \.self) { value in
+          let on = form.allergies.contains(value)
+          ChoiceChip(
+            title: FoodPreferences.allergyLabel(value, lang: services.preferences.lang), on: on,
+            tint: MascotRoomView.signalColor(.meal)
+          ) {
+            update { f in
+              if on { f.allergies.removeAll { $0 == value } } else { f.allergies.append(value) }
+            }
           }
-        } label: {
-          HStack {
-            Text(verbatim: FoodPreferences.allergyLabel(value, lang: services.preferences.lang))
-              .foregroundStyle(DS.Color.foreground.swiftUI)
-            Spacer()
-            if on { Image(systemName: "checkmark").foregroundStyle(DS.Color.primary.swiftUI) }
-          }
-          .rowTap()
         }
-        .accessibilityAddTraits(on ? .isSelected : [])
       }
+      .dsHaptic(.selection, trigger: form.allergies)
+    } header: {
+      Text(String(localized: "ep.allergies"))
+    }
+    Section {
       TextField(
         String(localized: "ep.dislikes"), text: edit(\.dislikes),
         prompt: Text(String(localized: "ep.dislikes.placeholder"))
@@ -442,7 +456,7 @@ struct EditProfileView: View {
       .rowTap()
       .accessibilityLabel(Text(String(localized: "ep.dislikes")))
     } header: {
-      Text(String(localized: "ep.allergies"))
+      Text(String(localized: "ep.dislikes"))
     }
   }
 

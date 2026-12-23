@@ -36,7 +36,7 @@ struct AIDataView: View {
         }
         .accessibilityIdentifier("settings.aiData.export")
       } footer: {
-        Text("aidata.footer")
+        Text("aidata.footer").foregroundStyle(DS.Color.mutedForeground.swiftUI)
       }
     }
     .scrollContentBackground(.hidden)

@@ -296,15 +296,11 @@ struct TrainingCardView: View {
     let sets = l.sets == 1 ? String(localized: "tc.sets.one") : String(localized: "tc.sets \(l.sets)")
     // Buổi tay không: không có tạ thì không ghi "0 kg".
     var meta = l.volume > 0 ? "\(sets) · \(kg(l.volume))" : sets
+    // Chỉ số người dùng TỰ chấm mới vào phép tính tải; số theo kế hoạch / mặc định thì nói là chưa chấm,
+    // để dòng này không cãi lại câu "chưa có gắng sức do bạn tự ghi" ngay phía trên (23/12).
     if let rpe = l.rpe {
-      meta += " · " + String(localized: "tc.effort \(Self.plain(rpe))")
-      let sourceLabel = switch l.rpeSource {
-      case "actual": String(localized: "rpe.source.actual")
-      case "self_reported": String(localized: "rpe.source.self_reported")
-      case "planned": String(localized: "rpe.source.planned")
-      default: String(localized: "rpe.source.unknown")
-      }
-      meta += " · " + sourceLabel
+      let own = l.rpeSource == "actual" || l.rpeSource == "self_reported"
+      meta += " · " + (own ? String(localized: "tc.effort \(Self.plain(rpe))") : String(localized: "tc.effort.none"))
     }
     return Button {
       showsHistory = flow?.history != nil
@@ -402,100 +398,36 @@ private struct DashedRule: View {
 struct TrainingExplainerSheet: View {
   /// Số tải của chính người dùng (hai ô "gắng sức × rep"), đặt đầu tấm — dời từ thẻ ra (20/12).
   var numbers: AnyView? = nil
-  @Environment(\.dismiss) private var dismiss
-
-  private struct Row: Identifiable {
-    let term: String
-    let body: String
-    var id: String { term }
-  }
-
-  private let latestRows: [Row] = [
-    Row(term: String(localized: "tx.latest.effort.term"), body: String(localized: "tx.latest.effort.body")),
-    Row(term: String(localized: "tx.latest.volume.term"), body: String(localized: "tx.latest.volume.body")),
-    Row(term: String(localized: "tx.latest.load.term"), body: String(localized: "tx.latest.load.body")),
-    Row(term: String(localized: "tx.latest.noload.term"), body: String(localized: "tx.latest.noload.body")),
-    Row(term: String(localized: "tx.latest.strength.term"), body: String(localized: "tx.latest.strength.body")),
-  ]
 
   var body: some View {
-    NavigationStack {
-      ScrollView {
-        VStack(alignment: .leading, spacing: DS.Spacing.md) {
-          Text(String(localized: "tx.lede")).font(DS.TextStyle.body)
-          if let numbers {
-            section(String(localized: "tx.yours.title"))
-            numbers
-            para(String(localized: "tx.yours.rpe"))
-          }
-          section(String(localized: "tx.top.title"))
-          para(String(localized: "tx.top.body1"))
-          section(String(localized: "tx.levels.title"))
-          VStack(alignment: .leading, spacing: 6) {
-            ForEach(ReadinessCard.AcwrZone.allCases, id: \.self) { z in
-              HStack(spacing: DS.Spacing.sm) {
-                Circle().fill(ReadinessCardView.toneColor(z.tone)).frame(width: 7, height: 7)
-                  .accessibilityHidden(true)
-                Text(verbatim: z.band.replacingOccurrences(of: ".", with: Locale.app.decimalSeparator ?? "."))
-                  .font(DS.TextStyle.number(12, .caption))
-                  .frame(width: 84, alignment: .leading)
-                Text(Self.zoneWhat(z))
-                  .font(DS.TextStyle.caption)
-                  .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-              }
-              .accessibilityElement(children: .combine)
-            }
-          }
-          Text(String(localized: "tx.bothEnds"))
-            .font(DS.TextStyle.caption)
-            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-          section(String(localized: "tx.chart.title"))
-          para(String(localized: "tx.chart.body1"))
-          section(String(localized: "tx.latest.title"))
-          ForEach(latestRows) { r in term(r.term, r.body) }
-          term(String(localized: "tc.pr"), String(localized: "tx.pr.body"))
-          Text(String(localized: "tx.caveat"))
-            .font(DS.TextStyle.caption)
-            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-            .padding(DS.Spacing.sm + 2)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 12).fill(DS.Color.secondary.swiftUI))
-        }
-        .padding(DS.Spacing.md)
+    ExplainerPage(title: String(localized: "tc.title"), lede: String(localized: "tx.lede")) {
+      if let numbers {
+        ExplainerSection(String(localized: "tx.yours.title"))
+        numbers
+        ExplainerText(String(localized: "tx.yours.rpe"))
       }
-      .ascndPage()
-      .navigationTitle(Text(String(localized: "tc.title")))
-      .navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
-          Button(String(localized: "common.close")) { dismiss() }
+      ExplainerSection(String(localized: "tx.top.title"))
+      ExplainerText(String(localized: "tx.top.body1"))
+      ExplainerSection(String(localized: "tx.levels.title"))
+      VStack(alignment: .leading, spacing: 6) {
+        ForEach(ReadinessCard.AcwrZone.allCases, id: \.self) { z in
+          ExplainerBand(
+            color: ReadinessCardView.toneColor(z.tone),
+            range: z.band.replacingOccurrences(of: ".", with: Locale.app.decimalSeparator ?? "."), what: Self.zoneWhat(z))
         }
       }
+      ExplainerText(String(localized: "tx.bothEnds"))
+      ExplainerSection(String(localized: "tx.chart.title"))
+      ExplainerText(String(localized: "tx.chart.body1"))
+      ExplainerSection(String(localized: "tx.latest.title"))
+      ExplainerTerm(String(localized: "tx.latest.effort.term"), String(localized: "tx.latest.effort.body"))
+      ExplainerTerm(String(localized: "tx.latest.volume.term"), String(localized: "tx.latest.volume.body"))
+      ExplainerTerm(String(localized: "tx.latest.load.term"), String(localized: "tx.latest.load.body"))
+      ExplainerTerm(String(localized: "tx.latest.noload.term"), String(localized: "tx.latest.noload.body"))
+      ExplainerTerm(String(localized: "tx.latest.strength.term"), String(localized: "tx.latest.strength.body"))
+      ExplainerTerm(String(localized: "tc.pr"), String(localized: "tx.pr.body"))
+      ExplainerCaveat(String(localized: "tx.caveat"))
     }
-    .fittedPageSheet()
-  }
-
-  private func section(_ text: String) -> some View {
-    Text(verbatim: text)
-      .eyebrow()
-      .padding(.top, DS.Spacing.sm)
-      .accessibilityAddTraits(.isHeader)
-  }
-
-  private func para(_ text: String) -> some View {
-    Text(verbatim: text)
-      .font(DS.TextStyle.footnote)
-      .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-  }
-
-  private func term(_ term: String, _ body: String) -> some View {
-    VStack(alignment: .leading, spacing: 3) {
-      Text(verbatim: term).font(DS.TextStyle.footnote.weight(.bold).monospacedDigit())
-      Text(verbatim: body)
-        .font(DS.TextStyle.footnote)
-        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-    }
-    .accessibilityElement(children: .combine)
   }
 
   static func zoneWhat(_ z: ReadinessCard.AcwrZone) -> String {

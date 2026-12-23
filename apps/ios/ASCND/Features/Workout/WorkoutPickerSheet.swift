@@ -61,11 +61,12 @@ struct WorkoutPickerSheet: View {
               sub: String(localized: "today.rest.message"), selected: chosen.isRest
             ) { pick(nil) }
           }
-          if suggestions.count > 1 {
+          // Chỉ khi danh sách bên dưới dài hơn mục gợi ý; bằng nhau thì hai mục y hệt nhau (23/12).
+          if suggestions.count > 1, templates.count > suggestions.count {
             section(String(localized: "wp.suggested"))
             card {
               ForEach(Array(suggestions.enumerated()), id: \.element.id) { i, t in
-                if i > 0 { Divider().padding(.leading, 58).opacity(0.6) }
+                if i > 0 { RowDivider(58) }
                 templateRow(t)
               }
             }
@@ -73,10 +74,10 @@ struct WorkoutPickerSheet: View {
           section(String(localized: "wpk.yours"))
           card {
             ForEach(Array(templates.enumerated()), id: \.element.id) { i, t in
-              if i > 0 { Divider().padding(.leading, 58).opacity(0.6) }
+              if i > 0 { RowDivider(58) }
               templateRow(t)
             }
-            if !templates.isEmpty { Divider().padding(.leading, 58).opacity(0.6) }
+            if !templates.isEmpty { RowDivider(58) }
             row(
               symbol: "plus", tint: WorkoutsHomeView.accent, title: String(localized: "wpk.createNew"), sub: nil,
               selected: false, titleTint: WorkoutsHomeView.accent
@@ -106,6 +107,7 @@ struct WorkoutPickerSheet: View {
         TemplateFormView(flow: flow, scheduleOn: weekday, date: date)
       }
     }
+    .fittedPageSheet()
   }
 
   private func templateRow(_ t: WorkoutTemplate) -> some View {
@@ -124,17 +126,13 @@ struct WorkoutPickerSheet: View {
   ) -> some View {
     Button(action: action) {
       HStack(spacing: 12) {
-        Image(systemName: symbol)
-          .font(.footnote.weight(.semibold))
-          .foregroundStyle(tint)
-          .frame(width: 32, height: 32)
-          .background(tint.opacity(0.12), in: Circle())
-          .accessibilityHidden(true)
+        IconTile(symbol, tint: tint)
         VStack(alignment: .leading, spacing: 2) {
           Text(verbatim: title)
             .font(DS.TextStyle.body.weight(.semibold))
             .foregroundStyle(titleTint ?? DS.Color.foreground.swiftUI)
-            .lineLimit(1)
+            .lineLimit(2)
+            .multilineTextAlignment(.leading)
           if let sub {
             Text(verbatim: sub)
               .font(DS.TextStyle.caption.monospacedDigit())
@@ -150,6 +148,7 @@ struct WorkoutPickerSheet: View {
         }
       }
       .padding(.horizontal, DS.Spacing.md)
+      .padding(.vertical, DS.Spacing.sm)
       .frame(minHeight: 60)
       .contentShape(Rectangle())
     }
@@ -164,10 +163,7 @@ struct WorkoutPickerSheet: View {
   }
 
   private func section(_ title: String) -> some View {
-    Text(verbatim: title)
-      .font(DS.TextStyle.headline)
-      .accessibilityAddTraits(.isHeader)
-      .padding(.horizontal, 4)
+    SectionHeading(title)
       .padding(.top, DS.Spacing.xs)
   }
 

@@ -9,11 +9,7 @@ struct WaterLogRow: View {
 
   var body: some View {
     HStack(spacing: DS.Spacing.md) {
-      Image(systemName: "drop.fill")
-        .foregroundStyle(WaterView.blue)
-        .frame(width: 32, height: 32)
-        .background(WaterView.blue.opacity(0.14), in: Circle())
-        .accessibilityHidden(true)
+      IconTile("drop.fill", tint: WaterView.blue)
       HStack(alignment: .firstTextBaseline, spacing: 4) {
         Text(verbatim: Water.entryAmount(log.amountMl, unit, locale: .app)).font(DS.TextStyle.headline.monospacedDigit())
         Text(verbatim: Water.unitLabel(unit))
@@ -188,7 +184,7 @@ struct WaterView: View {
       if logsOpen {
         VStack(spacing: 0) {
           ForEach(Array(book.logs.enumerated()), id: \.element.id) { i, log in
-            if i > 0 { Divider().padding(.leading, 62).opacity(0.6) }
+            if i > 0 { RowDivider(62) }
             WaterLogRow(log: log, unit: unit)
           }
         }
@@ -538,7 +534,7 @@ struct WaterWeekCups: View {
             .font(DS.TextStyle.caption)
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
           // Cùng chữ với Tiến bộ / Dinh dưỡng ("64 oz", "1,9 L"), không phải "64,5 oz" của RN.
-          Text(verbatim: average.map { Water.shortLabel(ml: $0.value, unit, locale: .app) } ?? "–")
+          Text(verbatim: average.map { Water.shortLabel(ml: $0.value, unit, locale: .app) } ?? String(localized: "metric.note.noData"))
             .font(DS.TextStyle.number(20, .title3).weight(.bold))
           // Trung bình chia cho ngày CÓ ghi — nói rõ mẫu số. 17/12 (Kiệt, gọn màn): chỉ khi có ngày chưa ghi;
           // đủ 7/7 thì bảy cốc bên dưới đã nói.
@@ -678,24 +674,18 @@ struct WaterManualSheet: View {
         }
       }
 
-      HStack {
-        stepButton("minus", delta: -step)
-        Spacer()
-        Text(String(localized: "water.custom.step \(Int(step)) \(Water.unitLabel(unit))"))
+      // Vượt mức một lần uống: câu cảnh báo thay chỗ câu gợi ý ở giữa, tấm không nhảy cao và không phải chừa chỗ trống.
+      HStack(spacing: DS.Spacing.sm) {
+        amountButton(.minus, delta: -step)
+        Text(check.tooMuch
+          ? String(localized: "water.tooMuch \(Water.limitLabel(unit, locale: .app))")
+          : String(localized: "water.custom.step \(Int(step)) \(Water.unitLabel(unit))"))
           .font(DS.TextStyle.footnote)
-          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-        Spacer()
-        stepButton("plus", delta: step)
+          .foregroundStyle(check.tooMuch ? DS.Color.destructive.swiftUI : DS.Color.mutedForeground.swiftUI)
+          .multilineTextAlignment(.center)
+          .frame(maxWidth: .infinity)
+        amountButton(.plus, delta: step)
       }
-
-      // Chỗ của câu cảnh báo giữ sẵn dù có hiện hay không — tấm không nhảy cao
-      // lên lúc số vượt rào.
-      Text(String(localized: "water.tooMuch \(Water.limitLabel(unit, locale: .app))"))
-        .font(DS.TextStyle.footnote)
-        .foregroundStyle(DS.Color.destructive.swiftUI)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .opacity(check.tooMuch ? 1 : 0)
-        .accessibilityHidden(!check.tooMuch)
 
       Button {
         if check.valid, let amount = check.amount { onSave(amount) }
@@ -703,12 +693,8 @@ struct WaterManualSheet: View {
         Text(check.valid
           ? String(localized: "water.custom.add \(Water.amountNumber(amount, locale: .app)) \(Water.unitLabel(unit))")
           : String(localized: "common.save"))
-          .font(DS.TextStyle.headline)
-          .foregroundStyle(check.valid ? Color.white : DS.Color.secondaryForeground.swiftUI)
-          .frame(maxWidth: .infinity, minHeight: 52)
-          .background(check.valid ? WaterView.blue : SheetSurface.inset, in: Capsule())
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.wideTinted(WaterView.blue))
       .disabled(!check.valid)
     }
     .padding(DS.Spacing.lg)
@@ -717,19 +703,11 @@ struct WaterManualSheet: View {
     .onAppear { focused = true }
   }
 
-  private func stepButton(_ icon: String, delta: Double) -> some View {
-    Button {
+  private func amountButton(_ kind: StepButton.Kind, delta: Double) -> some View {
+    StepButton(kind: kind, label: kind == .plus ? "+\(Int(delta))" : "\(Int(delta))", tint: WaterView.ink) {
       let now = Water.check(text, unit).amount ?? 0
       let next = max(0, min(Water.maxOneGo(unit), now + delta))
       text = next == 0 ? "" : (next.rounded() == next ? String(Int(next)) : String(next))
-    } label: {
-      Image(systemName: icon)
-        .font(.body.weight(.semibold))
-        .foregroundStyle(WaterView.ink)
-        .frame(width: 52, height: 44)
-        .background(WaterView.blue.opacity(0.14), in: Capsule())
     }
-    .buttonStyle(.plain)
-    .accessibilityLabel(Text(verbatim: icon == "plus" ? "+\(Int(delta))" : "\(Int(delta))"))
   }
 }

@@ -82,6 +82,7 @@ extension View {
   ///
   /// Tấm là một trang (danh sách, biểu mẫu, bài đọc): nền đặc màu trang. Tấm ngắn (hỏi, chọn, xác nhận) thì dùng
   /// `mediumSheet()`. Cả app chỉ có hai kiểu này (23/12: "các sheet đã cùng chất liệu chưa").
+  /// Thanh nắm trên đầu chỉ có ở tấm kéo được nhiều cỡ (bảng Koa, tấm chi tiết); tấm một cỡ thì có nút Đóng / Huỷ.
   func pageSheet(_ heights: Set<PresentationDetent> = [.large]) -> some View {
     presentationDetents(heights)
       .fullSheet()

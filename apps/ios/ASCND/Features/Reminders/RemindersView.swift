@@ -31,104 +31,34 @@ struct RemindersView: View {
 
   private var center: ReminderCenter { services.reminders }
 
-  /// Bảy khoá có giờ, đúng thứ tự `timed` của màn RN.
-  static let timed: [ReminderKey] = [.meal, .supplements, .workout, .weighIn, .biometrics, .sleepLog, .bedtime]
   static let waterIntervals: [Double] = [1, 2, 3, 4]
 
   var body: some View {
     PaperList {
-      Section {
-        Label {
-          Text(String(localized: "reminders.desc"))
-            .font(DS.TextStyle.footnote)
-            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-        } icon: {
-          Image(systemName: "bell")
-            .foregroundStyle(DS.Color.primary.swiftUI)
-        }
-        if center.needsPermissionHint || (restAlert && denied) {
-          Text(String(localized: "reminders.denied"))
-            .font(DS.TextStyle.footnote)
-            .foregroundStyle(DS.Color.readinessYellow.swiftUI)
-          Button("photos.camera.settings") {
+      if center.needsPermissionHint || (restAlert && denied) {
+        Section {
+          RowTitle(
+            title: String(localized: "reminders.denied"), subtitle: String(localized: "reminders.denied.body"),
+            systemImage: "bell.slash.fill", color: DS.Color.readinessYellow)
+          Button {
             if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
+          } label: {
+            HStack {
+              Text("photos.camera.settings").foregroundStyle(DS.Color.foreground.swiftUI)
+              Spacer()
+              Image(systemName: "arrow.up.forward.app")
+                .font(.footnote)
+                .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+                .accessibilityHidden(true)
+            }
+            .rowTap()
           }
           .accessibilityIdentifier("reminders.openSettings")
         }
       }
 
-      Section {
-        Toggle(isOn: binding(.water)) {
-          RowTitle(title: String(localized: "reminders.water"), systemImage: "drop.fill", color: DS.Color.metricCyan)
-        }
-        if center.prefs.water.enabled {
-          Picker(selection: Binding(
-            get: { center.prefs.water.everyHours },
-            set: { n in Task { await center.setWaterInterval(n) } }
-          )) {
-            ForEach(Self.waterIntervals, id: \.self) { n in
-              Text(String(localized: "reminders.everyHours \(Int(n))")).tag(n)
-            }
-          } label: {
-            Text(String(localized: "reminders.water"))
-          }
-          .pickerStyle(.segmented)
-          .frame(minHeight: 44)
-        }
-      }
-
-      if let userId = services.session.session?.userId {
-        Section {
-          AdaptiveRow {
-            RowTitle(
-              title: String(localized: "cue.after.q"), subtitle: String(localized: "cue.desc"),
-              systemImage: "figure.strengthtraining.traditional", color: DS.Color.metricRose)
-              .frame(maxWidth: .infinity, alignment: .leading)
-            Picker(selection: Binding(
-              get: { services.trainingCue(userId: userId)?.anchor },
-              set: { a in
-                services.setTrainingCue(a.map { TrainingCue(anchor: $0, busy: services.trainingCue(userId: userId)?.busy) }, userId: userId)
-              })
-            ) {
-              Text("cue.none").tag(TrainingCue.Anchor?.none)
-              ForEach(TrainingCue.Anchor.allCases, id: \.self) { a in
-                Text(verbatim: a.label).tag(Optional(a))
-              }
-            } label: {
-              Text("cue.after.q")
-            }
-            .labelsHidden()
-            .fixedSize()
-          }
-          .accessibilityIdentifier("reminders.cue")
-          if var cue = services.trainingCue(userId: userId) {
-            DatePicker(
-              String(localized: "cue.time"),
-              selection: Binding(
-                get: { Calendar.current.date(from: DateComponents(hour: cue.clock.hour, minute: cue.clock.minute)) ?? .now },
-                set: { d in
-                  let c = Calendar.current.dateComponents([.hour, .minute], from: d)
-                  cue.clock = ReminderClock(hour: c.hour ?? 18, minute: c.minute ?? 0)
-                  services.setTrainingCue(cue, userId: userId)
-                }),
-              displayedComponents: .hourAndMinute)
-            Picker(String(localized: "cue.busy.q"), selection: Binding(
-              get: { cue.busy },
-              set: { b in
-                cue.busy = b
-                services.setTrainingCue(cue, userId: userId)
-              })
-            ) {
-              Text("cue.none").tag(TrainingCue.Busy?.none)
-              ForEach(TrainingCue.Busy.allCases, id: \.self) { b in
-                Text(verbatim: b.label).tag(Optional(b))
-              }
-            }
-          }
-        }
-      }
-
-      Section {
+      // 23/12: bốn nhóm theo việc, như thứ tự tab Tiến bộ. Trước là mười thẻ rời, hai lời nhắc về buổi tập nằm cách nhau.
+      Section(String(localized: "ps.g.training")) {
         // Bỏ nhắc "giữ chuỗi" và "thưởng sắp hết hạn" (Koa Ecosystem V2, 02/11): không nhắc bằng sợ mất.
         // Koa đợt 2: một lời nhắc mỗi ngày có buổi trong lịch, đúng giờ quen tập.
         Toggle(isOn: binding(.koaTraining)) {
@@ -137,6 +67,8 @@ struct RemindersView: View {
             subtitle: String(localized: "reminders.koaTraining.desc"),
             systemImage: "dumbbell.fill", color: DS.Color.metricRose)
         }
+        timedBlock(.workout)
+        cueRows
         Toggle(isOn: $restAlert) {
           RowTitle(
             title: String(localized: "reminders.restEnd.title"), subtitle: String(localized: "reminders.restEnd.desc"),
@@ -144,20 +76,18 @@ struct RemindersView: View {
         }
         .accessibilityIdentifier("reminders.restEnd")
       }
-
-      ForEach(Self.timed, id: \.self) { key in
-        Section {
-          timedRow(key)
-          if key == .meal, center.prefs.meal.enabled { mealTimes }
-          if let habit = koaHabit(key) {
-            Text(String(localized: "reminders.koa.habit \(ClockText.text(habit))"))
-              .font(DS.TextStyle.caption)
-              .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-          }
-          if let offer = ReminderTiming.offer(key, prefs: center.prefs, known: known), let source = Self.source(key, known) {
-            offerRow(key, offer: offer, source: source)
-          }
-        }
+      Section(String(localized: "ps.g.nutrition")) {
+        timedBlock(.meal)
+        waterRows
+        timedBlock(.supplements)
+      }
+      Section(String(localized: "ps.g.sleep")) {
+        timedBlock(.bedtime)
+        timedBlock(.sleepLog)
+      }
+      Section(String(localized: "ps.g.body")) {
+        timedBlock(.weighIn)
+        timedBlock(.biometrics)
       }
     }
     .toggleStyle(InkAccentSwitch())
@@ -184,6 +114,92 @@ struct RemindersView: View {
   }
 
   // MARK: - Hàng
+
+  @ViewBuilder private var waterRows: some View {
+    Toggle(isOn: binding(.water)) {
+      RowTitle(title: String(localized: "reminders.water"), systemImage: "drop.fill", color: DS.Color.metricCyan)
+    }
+    if center.prefs.water.enabled {
+      Picker(selection: Binding(
+        get: { center.prefs.water.everyHours },
+        set: { n in Task { await center.setWaterInterval(n) } }
+      )) {
+        ForEach(Self.waterIntervals, id: \.self) { n in
+          Text(String(localized: "reminders.everyHours \(Int(n))")).tag(n)
+        }
+      } label: {
+        Text(String(localized: "reminders.water"))
+      }
+      .pickerStyle(.segmented)
+      .frame(minHeight: 44)
+    }
+  }
+
+  /// "Mình sẽ tập sau khi…": mốc trong ngày kéo theo buổi tập, và giờ của mốc ấy.
+  @ViewBuilder private var cueRows: some View {
+    if let userId = services.session.session?.userId {
+        AdaptiveRow {
+          RowTitle(
+            title: String(localized: "cue.after.q"), subtitle: String(localized: "cue.desc"),
+            systemImage: "figure.strengthtraining.traditional", color: DS.Color.metricRose)
+            .frame(maxWidth: .infinity, alignment: .leading)
+          Picker(selection: Binding(
+            get: { services.trainingCue(userId: userId)?.anchor },
+            set: { a in
+              services.setTrainingCue(a.map { TrainingCue(anchor: $0, busy: services.trainingCue(userId: userId)?.busy) }, userId: userId)
+            })
+          ) {
+            Text("cue.none").tag(TrainingCue.Anchor?.none)
+            ForEach(TrainingCue.Anchor.allCases, id: \.self) { a in
+              Text(verbatim: a.label).tag(Optional(a))
+            }
+          } label: {
+            Text("cue.after.q")
+          }
+          .labelsHidden()
+          .fixedSize()
+        }
+        .accessibilityIdentifier("reminders.cue")
+        if var cue = services.trainingCue(userId: userId) {
+          DatePicker(
+            String(localized: "cue.time"),
+            selection: Binding(
+              get: { Calendar.current.date(from: DateComponents(hour: cue.clock.hour, minute: cue.clock.minute)) ?? .now },
+              set: { d in
+                let c = Calendar.current.dateComponents([.hour, .minute], from: d)
+                cue.clock = ReminderClock(hour: c.hour ?? 18, minute: c.minute ?? 0)
+                services.setTrainingCue(cue, userId: userId)
+              }),
+            displayedComponents: .hourAndMinute)
+          Picker(String(localized: "cue.busy.q"), selection: Binding(
+            get: { cue.busy },
+            set: { b in
+              cue.busy = b
+              services.setTrainingCue(cue, userId: userId)
+            })
+          ) {
+            Text("cue.none").tag(TrainingCue.Busy?.none)
+            ForEach(TrainingCue.Busy.allCases, id: \.self) { b in
+              Text(verbatim: b.label).tag(Optional(b))
+            }
+          }
+        }
+    }
+  }
+
+  /// Một lời nhắc có giờ và những dòng đi kèm: giờ bữa thêm, giờ quen Koa đang dùng, gợi ý dời giờ.
+  @ViewBuilder private func timedBlock(_ key: ReminderKey) -> some View {
+    timedRow(key)
+    if key == .meal, center.prefs.meal.enabled { mealTimes }
+    if let habit = koaHabit(key) {
+      Text(String(localized: "reminders.koa.habit \(ClockText.text(habit))"))
+        .font(DS.TextStyle.caption)
+        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+    }
+    if let offer = ReminderTiming.offer(key, prefs: center.prefs, known: known), let source = Self.source(key, known) {
+      offerRow(key, offer: offer, source: source)
+    }
+  }
 
   private func timedRow(_ key: ReminderKey) -> some View {
     let row = center.prefs[timed: key]
@@ -245,8 +261,10 @@ struct RemindersView: View {
       Button {
         Task { await center.addMealTime() }
       } label: {
-        Label(String(localized: "reminders.meal.add"), systemImage: "plus.circle.fill")
-          .foregroundStyle(DS.Color.metricOrangeGraphic.swiftUI)
+        HStack(spacing: DS.Spacing.sm) {
+          IconTile("plus", tint: DS.Color.metricOrangeGraphic.swiftUI)
+          Text(String(localized: "reminders.meal.add")).foregroundStyle(DS.Color.metricOrange.swiftUI)
+        }
       }
       .rowTap()
       .accessibilityIdentifier("reminders.meal.add")
@@ -356,15 +374,14 @@ struct RemindersView: View {
 
   static func tint(_ key: ReminderKey) -> DSColor {
     switch key {
-    case .meal, .bedtime, .challengeClaim, .streak: DS.Color.metricOrangeGraphic
+    case .meal, .challengeClaim, .streak: DS.Color.metricOrangeGraphic
     case .supplements: DS.Color.metricPurple
-    case .workout: DS.Color.primary
-    case .koaTraining: DS.Color.metricRose
+    case .workout, .koaTraining: DS.Color.metricRose
+    case .sleepLog, .bedtime: DS.Color.metricPurple
     // Cân = xám thép, nước = màu ống nước ở Hôm nay (14/10).
     case .weighIn: DS.Color.metricSteel
     case .water: DS.Color.metricCyan
     case .biometrics: DS.Color.readinessRed
-    case .sleepLog: DS.Color.metricCyan
     }
   }
 }
@@ -378,12 +395,7 @@ private struct RowTitle: View {
 
   var body: some View {
     HStack(spacing: DS.Spacing.sm) {
-      Image(systemName: systemImage)
-        .font(.footnote)
-        .foregroundStyle(color.swiftUI)
-        .frame(width: 32, height: 32)
-        .background(color.swiftUI.opacity(0.14), in: Circle())
-        .accessibilityHidden(true)
+      IconTile(systemImage, tint: color.swiftUI)
       VStack(alignment: .leading, spacing: 2) {
         Text(title)
           .font(DS.TextStyle.headline)

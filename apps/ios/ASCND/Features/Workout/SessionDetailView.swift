@@ -31,7 +31,7 @@ struct SessionDetailView: View {
 
   var body: some View {
     content
-      .navigationTitle(Text(title))
+      .navigationTitle(Text(shortTitle))
       .ascndPage()
       .navigationBarTitleDisplayMode(.large)
       .toolbar {
@@ -72,6 +72,18 @@ struct SessionDetailView: View {
     return String(localized: "sd.title.fallback")
   }
 
+  /// Tên lớn trên trang chỉ một dòng nên lấy phần đầu ("Full Body B"), như ở danh sách; phần sau dấu gạch nằm trong thẻ (23/12).
+  private var shortTitle: String {
+    if case .ready(let d) = book.detail(id), let t = d.title { return WorkoutHistoryView.shortName(t) }
+    return title
+  }
+
+  private var titleRest: String? {
+    guard title.hasPrefix(shortTitle) else { return nil }
+    let rest = title.dropFirst(shortTitle.count).trimmingCharacters(in: CharacterSet(charactersIn: " —"))
+    return rest.isEmpty ? nil : rest
+  }
+
   @ViewBuilder private var content: some View {
     switch book.detail(id) {
     case .loading:
@@ -86,7 +98,7 @@ struct SessionDetailView: View {
         ForEach(Array(d.exercises.enumerated()), id: \.offset) { _, e in
           Section {
             ForEach(Array(e.sets.enumerated()), id: \.offset) { _, s in
-              setRow(s)
+              setRow(s, sessionSource: d.sessionRpe == nil ? nil : d.sessionRpeSource)
             }
           } header: {
             exerciseHeader(e)
@@ -101,7 +113,7 @@ struct SessionDetailView: View {
             Text("sd.records")
           } footer: {
             // Cửa sổ so sánh phải được nói ra: lúc chốt RN so với 400 buổi.
-            Text(String(localized: "sd.records.window \(d.comparedSessions) \(HistoryBook.windowDays)"))
+            Text(String(localized: "sd.records.window \(d.comparedSessions) \(HistoryBook.windowDays)")).foregroundStyle(DS.Color.mutedForeground.swiftUI)
           }
         }
       }
@@ -115,6 +127,9 @@ struct SessionDetailView: View {
   /// RPE / set khởi động — trước đây là bốn số lệch cột cộng một hàng nhãn rời.
   private func summary(_ d: SessionDetail) -> some View {
     VStack(alignment: .leading, spacing: DS.Spacing.md) {
+      if let rest = titleRest {
+        Text(verbatim: rest).font(DS.TextStyle.headline).fixedSize(horizontal: false, vertical: true)
+      }
       HStack(alignment: .firstTextBaseline) {
         Text(verbatim: Self.when(d.at.date))
           .font(DS.TextStyle.footnote)
@@ -149,18 +164,14 @@ struct SessionDetailView: View {
         .accessibilityElement(children: .combine)
       }
 
-      HStack(spacing: 0) {
-        stat(String(localized: "summary.sets"), "\(d.completedSets)")
-        statDivider
-        stat(String(localized: "summary.exercises"), "\(d.exercises.count)")
-        if let m = d.estimatedMinutes {
-          statDivider
-          // Dấu ~: ƯỚC LƯỢNG từ set, không phải số đo.
-          stat(String(localized: "sd.minutes.short"), "~\(m)", a11y: String(localized: "sd.minutes"))
-        }
-      }
-      .padding(.vertical, DS.Spacing.sm)
-      .background(DS.Color.secondary.swiftUI.opacity(0.6), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+      // Dấu ~: ƯỚC LƯỢNG từ set, không phải số đo.
+      StatStrip(
+        items: [
+          .init(value: "\(d.completedSets)", label: String(localized: "summary.sets")),
+          .init(value: "\(d.exercises.count)", label: String(localized: "summary.exercises")),
+        ] + (d.estimatedMinutes.map {
+          [.init(value: "~\($0)", label: String(localized: "sd.minutes.short"), spoken: String(localized: "sd.minutes"))]
+        } ?? []))
 
       if let line = footnote(d) {
         Label {
@@ -194,13 +205,6 @@ struct SessionDetailView: View {
     return date.formatted(c.hour == 12 && c.minute == 0 && c.second == 0 ? day : day.hour().minute())
   }
 
-  private var statDivider: some View {
-    Rectangle()
-      .fill(DS.Color.mutedForeground.swiftUI.opacity(0.25))
-      .frame(width: 1, height: 28)
-      .accessibilityHidden(true)
-  }
-
   private func rpeSourceLabel(_ source: String) -> String {
     switch source {
     case "actual": String(localized: "rpe.source.actual")
@@ -208,25 +212,6 @@ struct SessionDetailView: View {
     case "planned": String(localized: "rpe.source.planned")
     default: String(localized: "rpe.source.unknown")
     }
-  }
-
-  /// Một ô số trong hàng ba cột đều nhau.
-  private func stat(_ label: String, _ value: String, a11y: String? = nil) -> some View {
-    VStack(spacing: 2) {
-      Text(verbatim: value)
-        .font(DS.TextStyle.title2.monospacedDigit())
-        .foregroundStyle(DS.Color.foreground.swiftUI)
-        .lineLimit(1)
-        .minimumScaleFactor(0.7)
-      Text(verbatim: label)
-        .font(DS.TextStyle.caption)
-        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-        .lineLimit(1)
-        .minimumScaleFactor(0.8)
-    }
-    .frame(maxWidth: .infinity)
-    .accessibilityElement(children: .ignore)
-    .accessibilityLabel(Text(verbatim: "\(value) \(a11y ?? label)"))
   }
 
   // MARK: - Bài
@@ -240,6 +225,7 @@ struct SessionDetailView: View {
       }
       Text(verbatim: exerciseMeta(e))
         .font(DS.TextStyle.caption)
+        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
         .textCase(nil)
     }
     .accessibilityElement(children: .combine)
@@ -260,10 +246,11 @@ struct SessionDetailView: View {
       }
     }
     if e.volumeKg > 0 { parts.append("\(unit.volume(Double(e.volumeKg)).formatted(.number.locale(.app))) \(unit.label)") }
-    return parts.joined(separator: "  ·  ")
+    return parts.joined(separator: " · ")
   }
 
-  private func setRow(_ s: SessionDetail.SetLine) -> some View {
+  /// `sessionSource`: nguồn RPE đã ghi trong thẻ trên cùng. Set nào cùng nguồn thì không nhắc lại ở từng hàng (23/12).
+  private func setRow(_ s: SessionDetail.SetLine, sessionSource: String?) -> some View {
     HStack {
       if s.technique == .drop {
         // Lần hạ tạ: thụt vào dưới set chính, mũi tên + "Drop 1".
@@ -299,8 +286,10 @@ struct SessionDetailView: View {
         VStack(alignment: .trailing, spacing: 1) {
           Text(verbatim: "RPE \(rpe)")
             .font(DS.TextStyle.caption.monospacedDigit())
-          Text(rpeSourceLabel(s.rpeSource))
-            .font(DS.TextStyle.caption)
+          if s.rpeSource != sessionSource {
+            Text(rpeSourceLabel(s.rpeSource))
+              .font(DS.TextStyle.caption)
+          }
         }
         .foregroundStyle(DS.Color.mutedForeground.swiftUI)
       }

@@ -34,6 +34,8 @@ extension ProgressStyle {
     case .training:
       // Đầu tuần: "tới hôm qua lẽ ra đã có 0 buổi" không nói gì (Kiệt 14/12).
       guard r.of > 0, !r.isNewWeek, let due = r.today else { return nil }
+      // Thiếu từ hai buổi: lời khuyên ngay dưới đã nói thiếu mấy buổi, không nói lại (23/12).
+      guard Int(due) - r.have <= 1 else { return nil }
       return Int(due) == 1 ? String(localized: "ps.n.training.one") : String(localized: "ps.n.training \(Int(due))")
     case .steps:
       guard let avg = r.average else { return nil }
@@ -217,7 +219,7 @@ struct ProgressResultsList: View {
     let loud = Set(rows.filter { $0.level == .attention }.prefix(2).map(\.group))
     VStack(spacing: 0) {
       ForEach(Array(rows.enumerated()), id: \.element.group) { i, r in
-        if i > 0 { Divider().padding(.leading, DS.Spacing.md).opacity(0.6) }
+        if i > 0 { RowDivider() }
         ProgressResultCard(result: r, loud: loud.contains(r.group)) { open(r) }
       }
     }
@@ -320,14 +322,9 @@ struct ProgressMissingCard: View {
   var body: some View {
     VStack(spacing: 0) {
       ForEach(Array(results.enumerated()), id: \.element.group) { i, r in
-        if i > 0 { Divider().padding(.leading, 60).opacity(0.6) }
+        if i > 0 { RowDivider(60) }
         HStack(spacing: 12) {
-          Image(systemName: ProgressStyle.symbol(r.group))
-            .font(.footnote.weight(.semibold))
-            .foregroundStyle(ProgressStyle.color(r.group))
-            .frame(width: 32, height: 32)
-            .background(ProgressStyle.color(r.group).opacity(0.12), in: Circle())
-            .accessibilityHidden(true)
+          IconTile(ProgressStyle.symbol(r.group), tint: ProgressStyle.color(r.group))
           VStack(alignment: .leading, spacing: 2) {
             Text(verbatim: ProgressStyle.name(r.group)).font(DS.TextStyle.body.weight(.semibold))
             Text(verbatim: ProgressStyle.missing(r)).font(DS.TextStyle.caption)
@@ -466,7 +463,8 @@ struct ProgressGroupView: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: DS.Spacing.md) {
-        ProgressStatusHeader(result: result)
+        // Cơ thể: thẻ cân nặng ngay dưới đã nói cùng hai con số ấy.
+        ProgressStatusHeader(result: result, numbers: result.group != .body)
         content
         Text("ps.about.short")
           .font(DS.TextStyle.caption)

@@ -37,15 +37,15 @@ struct PlanEvidenceSheet: View {
         } header: {
           Text("ev.rule")
         } footer: {
-          Text("ev.footer")
+          Text("ev.footer").foregroundStyle(DS.Color.mutedForeground.swiftUI)
         }
       }
       .navigationTitle(Text("ev.title"))
       .ascndPage()
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .confirmationAction) {
-          Button(String(localized: "ev.done")) { dismiss() }
+        ToolbarItem(placement: .cancellationAction) {
+          Button(String(localized: "common.close")) { dismiss() }
         }
       }
     }

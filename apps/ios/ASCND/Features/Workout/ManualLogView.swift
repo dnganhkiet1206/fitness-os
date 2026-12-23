@@ -120,15 +120,8 @@ struct ManualLogView: View {
           Task { await log.addExercise() }
         } label: {
           Label(String(localized: "manualLog.addExercise"), systemImage: "plus")
-            .font(DS.TextStyle.body.weight(.semibold))
-            .foregroundStyle(Self.rose)
-            .frame(maxWidth: .infinity, minHeight: 52)
-            .background(
-              RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous)
-                .strokeBorder(Self.rose.opacity(0.5), style: StrokeStyle(lineWidth: 1.5, dash: [6, 4])))
-            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.wideAdd(Self.rose))
         VStack(alignment: .leading, spacing: 2) {
           Text(String(localized: "manualLog.hint.bodyweight"))
           Text(String(localized: "manualLog.hint.hold"))
@@ -186,6 +179,7 @@ struct ManualLogView: View {
           .foregroundStyle(Self.rose)
       }
       .padding(.horizontal, DS.Spacing.md)
+      .padding(.vertical, DS.Spacing.sm)
       .frame(minHeight: 56)
       .dsCard(radius: DS.Radius.lg)
     }
@@ -207,36 +201,10 @@ struct ManualLogView: View {
   /// Ngày tập (22/12): quên ghi hôm qua thì ghi bù ở đây, không phải tìm đúng ngày trong Kế hoạch tuần (mà ngày
   /// không có buổi thì ở đó cũng không ghi được).
   private func dayRow(_ log: ManualLogController) -> some View {
-    HStack(spacing: DS.Spacing.sm) {
-      Text(String(localized: "manualLog.day"))
-        .font(DS.TextStyle.body)
-        .foregroundStyle(DS.Color.foreground.swiftUI)
-        .accessibilityHidden(true)
-      Spacer(minLength: DS.Spacing.xs)
-      // Nhãn tự vẽ một dòng: nhãn của `Picker` kiểu menu gãy "Hôm / nay" và tràn thẻ khi chữ rất lớn (23/12).
-      Menu {
-        Picker(String(localized: "manualLog.day"), selection: Binding(get: { log.day }, set: { d in Task { await log.setDay(d) } })) {
-          ForEach(log.dayChoices, id: \.self) { d in
-            Text(verbatim: DiaryView.dayLabel(d, today: log.date)).tag(d)
-          }
-        }
-      } label: {
-        HStack(spacing: 4) {
-          Text(verbatim: DiaryView.dayLabel(log.day, today: log.date)).font(DS.TextStyle.body).lineLimit(1)
-          Image(systemName: "chevron.up.chevron.down").font(.footnote.weight(.semibold)).accessibilityHidden(true)
-        }
-        .foregroundStyle(Self.rose)
-        .padding(.trailing, 12)
-        .frame(minHeight: 44)
-        .contentShape(Rectangle())
-      }
-      .accessibilityLabel(Text(String(localized: "manualLog.day")))
-      .accessibilityValue(Text(verbatim: DiaryView.dayLabel(log.day, today: log.date)))
-    }
-    .padding(.leading, DS.Spacing.md)
-    .padding(.trailing, DS.Spacing.xs)
-    .frame(minHeight: 52)
-    .dsCard(radius: DS.Radius.lg)
+    MenuRow(
+      title: String(localized: "manualLog.day"), choices: log.dayChoices, tint: Self.rose,
+      value: Binding(get: { log.day }, set: { d in Task { await log.setDay(d) } }),
+      name: { DiaryView.dayLabel($0, today: log.date) })
   }
 
   // MARK: Thẻ bài
@@ -272,7 +240,7 @@ struct ManualLogView: View {
             .frame(width: 44, height: 44)
             .contentShape(Rectangle())
         }
-        .accessibilityLabel(Text(String(localized: "manualLog.removeExercise")))
+        .accessibilityLabel(Text(String(localized: "ws.more")))
       }
       if suggesting == group.id, let library = flow.library {
         let picks = ManualLogController.suggestions(
@@ -326,12 +294,8 @@ struct ManualLogView: View {
         Task { await log.addSet(toGroup: group.id) }
       } label: {
         Label(String(localized: "manualLog.addSet"), systemImage: "plus")
-          .font(DS.TextStyle.footnote.weight(.semibold))
-          .foregroundStyle(Self.rose)
-          .frame(maxWidth: .infinity, minHeight: 44)
-          .background(Self.rose.opacity(0.10), in: RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous))
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.wideSoft(Self.rose))
     }
     .padding(DS.Spacing.md)
     .dsCard(radius: DS.Radius.lg)
@@ -425,7 +389,9 @@ struct ManualLogView: View {
       }
       .buttonStyle(.plain)
       .disabled(log.rows.count <= 1)
-      .opacity(log.rows.count <= 1 ? 0.3 : 1)
+      // Còn một set thì không có gì để bỏ: ẩn hẳn dấu ×, giữ chỗ để cột số không nhảy.
+      .opacity(log.rows.count <= 1 ? 0 : 1)
+      .accessibilityHidden(log.rows.count <= 1)
       .accessibilityLabel(Text(String(localized: "manualLog.remove")))
     }
   }

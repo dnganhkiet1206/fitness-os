@@ -196,17 +196,9 @@ struct AddWorkoutExerciseSheet: View {
           }
         }
       }
-      if !workoutHits.isEmpty {
-        Section(String(localized: "ws.add.inWorkout")) {
-          ForEach(workoutHits, id: \.key) { e in
-            Button {
-              pick(name: e.name, exerciseId: e.exerciseId, joining: e)
-            } label: {
-              row(e.name, detail: CountText.sets(e.sets) + " · " + String(localized: "ws.add.tapMore"))
-            }
-          }
-        }
-      }
+      // Đang tìm thì bài trùng tên trong buổi lên trước (tránh thêm hai lần); chưa gõ gì thì người dùng vào để thêm
+      // bài mới, nên các bài đã có nằm cuối.
+      if !trimmed.isEmpty { inWorkoutSection }
       if !libraryHits.isEmpty {
         Section(trimmed.isEmpty ? String(localized: "ws.add.popular") : String(localized: "ws.add.library")) {
           ForEach(libraryHits) { e in
@@ -224,8 +216,23 @@ struct AddWorkoutExerciseSheet: View {
       } else if library?.loaded == false {
         Section { ProgressView().frame(maxWidth: .infinity) }
       }
+      if trimmed.isEmpty { inWorkoutSection }
     }
     .scrollDismissesKeyboard(.interactively)
+  }
+
+  @ViewBuilder private var inWorkoutSection: some View {
+    if !workoutHits.isEmpty {
+      Section(String(localized: "ws.add.inWorkout")) {
+        ForEach(workoutHits, id: \.key) { e in
+          Button {
+            pick(name: e.name, exerciseId: e.exerciseId, joining: e)
+          } label: {
+            row(e.name, detail: CountText.sets(e.sets))
+          }
+        }
+      }
+    }
   }
 
   private func row(_ name: String, detail: String?) -> some View {
@@ -326,13 +333,13 @@ struct AddWorkoutExerciseSheet: View {
 
         field(String(localized: "ws.add.sets")) {
           HStack(spacing: DS.Spacing.md) {
-            stepButton("minus", disabled: sets <= 1) { sets -= 1 }
+            setsButton(.minus, disabled: sets <= 1, by: -1)
             Text(verbatim: "\(sets)")
               .font(.system(size: 34, weight: .bold, design: .rounded).monospacedDigit())
               .frame(minWidth: 56)
               .contentTransition(.numericText())
               .accessibilityLabel(Text(verbatim: CountText.sets(sets)))
-            stepButton("plus", disabled: sets >= room) { sets += 1 }
+            setsButton(.plus, disabled: sets >= room, by: 1)
           }
           .frame(maxWidth: .infinity)
         }
@@ -359,18 +366,17 @@ struct AddWorkoutExerciseSheet: View {
           }
         }
       }
-      .padding(DS.Spacing.card)
+      .padding(DS.Spacing.md)
     }
     .safeAreaInset(edge: .bottom) {
       Button {
         Task { await confirm(p) }
       } label: {
         Text(p.joining == nil ? String(localized: "ws.add.confirm \(CountText.sets(sets))") : String(localized: "ws.add.confirmJoin \(CountText.sets(sets))"))
-          .frame(maxWidth: .infinity, minHeight: 50)
       }
-      .buttonStyle(.dsPill)
+      .buttonStyle(.wideFilled)
       .disabled(saving || room <= 0)
-      .padding(.horizontal, DS.Spacing.card)
+      .padding(.horizontal, DS.Spacing.md)
       .barBottomRoom()
       .ascndBottomBar()
     }
@@ -392,38 +398,18 @@ struct AddWorkoutExerciseSheet: View {
   private func field(_ title: String, @ViewBuilder content: () -> some View) -> some View {
     VStack(alignment: .leading, spacing: DS.Spacing.sm) {
       Text(verbatim: title)
-        .eyebrow()
+        .groupTitle()
       content()
     }
   }
 
-  private func stepButton(_ symbol: String, disabled: Bool, action: @escaping () -> Void) -> some View {
-    Button {
-      withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { action() }
-    } label: {
-      Image(systemName: symbol)
-        .font(.title3.weight(.semibold))
-        .frame(width: 52, height: 52)
-        .background(DS.Color.secondary.swiftUI, in: Circle())
-        .foregroundStyle(DS.Color.foreground.swiftUI)
+  private func setsButton(_ kind: StepButton.Kind, disabled: Bool, by delta: Int) -> some View {
+    StepButton(kind: kind, label: String(localized: kind == .plus ? "ws.add.sets.more" : "ws.add.sets.fewer"), disabled: disabled) {
+      withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { sets += delta }
     }
-    .buttonStyle(.plain)
-    .disabled(disabled)
-    .opacity(disabled ? 0.4 : 1)
-    .accessibilityLabel(Text(symbol == "plus" ? "ws.add.sets.more" : "ws.add.sets.fewer"))
   }
 
   private func chip(_ label: String, selected: Bool, action: @escaping () -> Void) -> some View {
-    Button(action: action) {
-      Text(verbatim: label)
-        .font(DS.TextStyle.body.weight(.semibold).monospacedDigit())
-        .lineLimit(1)
-        .minimumScaleFactor(0.8)
-        .frame(maxWidth: .infinity, minHeight: 44)
-        .background(selected ? WorkoutsHomeView.accent : DS.Color.secondary.swiftUI, in: Capsule())
-        .foregroundStyle(selected ? Color.white : DS.Color.foreground.swiftUI)
-    }
-    .buttonStyle(.plain)
-    .accessibilityAddTraits(selected ? .isSelected : [])
+    ChoiceChip(title: label, on: selected, tint: WorkoutsHomeView.accent, fills: true, action: action)
   }
 }

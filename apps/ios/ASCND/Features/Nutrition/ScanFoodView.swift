@@ -426,7 +426,7 @@ struct ScanFoodView: View {
             .padding(.bottom, -DS.Spacing.sm)
             VStack(spacing: 0) {
               ForEach($rows) { $row in
-                if row.id != rows.first?.id { Divider().padding(.leading, 58).opacity(0.6) }
+                if row.id != rows.first?.id { RowDivider(58) }
                 rowView($row)
                   .background(spotlight == row.id ? MascotRoomView.signalColor(.meal).opacity(0.14) : .clear)
                   .id(row.id)
@@ -455,11 +455,7 @@ struct ScanFoodView: View {
   /// đây là gì (mở ô nhập). Chụp lại là nút chính ở đáy.
   private func emptyResult(_ img: UIImage) -> some View {
     VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-      Text(String(localized: "sf.empty.next"))
-        .font(DS.TextStyle.footnote.weight(.semibold))
-        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-        .padding(.horizontal, 4)
-        .accessibilityAddTraits(.isHeader)
+      SectionHeading(String(localized: "sf.empty.next"))
       VStack(spacing: 0) {
         if mode == .food {
           emptyAction(
@@ -469,7 +465,7 @@ struct ScanFoodView: View {
             mode = .label
             analyze(img)
           }
-          Divider().padding(.leading, 60).opacity(0.6)
+          RowDivider(60)
         }
         emptyAction(
           icon: "text.bubble", title: String(localized: "sf.empty.tell"),
@@ -933,12 +929,8 @@ struct ScanFoodView: View {
           dismiss()
         } label: {
           Text(String(localized: "sf.add \(DiaryView.whole(total))"))
-            .font(DS.TextStyle.headline)
-            .foregroundStyle(.white)
-            .frame(maxWidth: .infinity, minHeight: 52)
-            .background(MascotRoomView.signalColor(.meal), in: Capsule())
         }
-        .buttonStyle(TodayPressStyle())
+        .buttonStyle(.wideTinted(MascotRoomView.signalColor(.meal)))
         .disabled(kept.isEmpty)
         .opacity(kept.isEmpty ? 0.4 : 1)
         // `.success` chỉ khi bấm "Thêm" xong (món đã vào bữa) — không rung
@@ -950,12 +942,8 @@ struct ScanFoodView: View {
         // Không có món nào để thêm: Chụp lại là việc chính, nên là nút đặc (trước: chữ trơn trên thanh trống).
         Button { retake() } label: {
           Label(String(localized: "sf.retake"), systemImage: "camera.fill")
-            .font(DS.TextStyle.headline)
-            .foregroundStyle(.white)
-            .frame(maxWidth: .infinity, minHeight: 52)
-            .background(MascotRoomView.signalColor(.meal), in: Capsule())
         }
-        .buttonStyle(TodayPressStyle())
+        .buttonStyle(.wideTinted(MascotRoomView.signalColor(.meal)))
       } else {
         Button(String(localized: "sf.retake")) { retake() }
           .font(DS.TextStyle.headline)
@@ -982,16 +970,10 @@ struct ScanFoodView: View {
         .multilineTextAlignment(.center)
       HStack(spacing: DS.Spacing.sm) {
         Button(String(localized: "sf.retake")) { retake() }
-          .font(DS.TextStyle.headline)
-          .frame(maxWidth: .infinity, minHeight: 48)
-          .background(DS.Color.muted.swiftUI, in: Capsule())
+          .buttonStyle(.wideOutline)
         Button(String(localized: "common.retry")) { analyze(img) }
-          .font(DS.TextStyle.headline)
-          .foregroundStyle(.white)
-          .frame(maxWidth: .infinity, minHeight: 48)
-          .background(MascotRoomView.signalColor(.meal), in: Capsule())
+          .buttonStyle(.wideTinted(MascotRoomView.signalColor(.meal)))
       }
-      .buttonStyle(.plain)
       Spacer()
     }
     .padding(DS.Spacing.md)
