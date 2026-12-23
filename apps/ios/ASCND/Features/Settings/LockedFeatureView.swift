@@ -148,7 +148,7 @@ struct LockedFeatureView: View {
       .buttonStyle(.plain)
       .accessibilityIdentifier("locked.free")
     }
-    .padding(.horizontal, 20)
+    .padding(.horizontal, DS.Spacing.md)
     .padding(.top, 10)
     .padding(.bottom, 6)
     .background(DS.Color.background.swiftUI.ignoresSafeArea(edges: .bottom))

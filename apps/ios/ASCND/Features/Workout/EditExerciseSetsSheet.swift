@@ -90,7 +90,7 @@ struct EditExerciseSetsSheet: View {
               .frame(maxWidth: .infinity)
           }
         }
-        .padding(DS.Spacing.card)
+        .padding(DS.Spacing.md)
       }
       .scrollDismissesKeyboard(.interactively)
       .navigationTitle(name)

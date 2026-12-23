@@ -34,7 +34,7 @@ struct CorrectSessionSheet: View {
               .foregroundStyle(DS.Color.destructive.swiftUI)
           }
         }
-        .padding(DS.Spacing.card)
+        .padding(DS.Spacing.md)
       }
       .scrollDismissesKeyboard(.interactively)
       .navigationTitle(Text("sd.correct.title"))

@@ -359,7 +359,7 @@ struct AddWorkoutExerciseSheet: View {
           }
         }
       }
-      .padding(DS.Spacing.card)
+      .padding(DS.Spacing.md)
     }
     .safeAreaInset(edge: .bottom) {
       Button {
@@ -370,7 +370,7 @@ struct AddWorkoutExerciseSheet: View {
       }
       .buttonStyle(.dsPill)
       .disabled(saving || room <= 0)
-      .padding(.horizontal, DS.Spacing.card)
+      .padding(.horizontal, DS.Spacing.md)
       .barBottomRoom()
       .ascndBottomBar()
     }

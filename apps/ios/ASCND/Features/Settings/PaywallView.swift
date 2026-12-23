@@ -166,7 +166,7 @@ struct PaywallView: View {
             .accessibilityAddTraits(.isHeader)
         }
         .foregroundStyle(DS.Color.foreground.swiftUI)
-        .padding(.horizontal, 20)
+        .padding(.horizontal, DS.Spacing.md)
         .padding(.bottom, 8)
         .phoneColumn(680, alignment: .leading)
       }

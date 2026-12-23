@@ -31,7 +31,7 @@ struct SessionDetailView: View {
 
   var body: some View {
     content
-      .navigationTitle(Text(title))
+      .navigationTitle(Text(shortTitle))
       .ascndPage()
       .navigationBarTitleDisplayMode(.large)
       .toolbar {
@@ -72,6 +72,18 @@ struct SessionDetailView: View {
     return String(localized: "sd.title.fallback")
   }
 
+  /// Tên lớn trên trang chỉ một dòng nên lấy phần đầu ("Full Body B"), như ở danh sách; phần sau dấu gạch nằm trong thẻ (23/12).
+  private var shortTitle: String {
+    if case .ready(let d) = book.detail(id), let t = d.title { return WorkoutHistoryView.shortName(t) }
+    return title
+  }
+
+  private var titleRest: String? {
+    guard title.hasPrefix(shortTitle) else { return nil }
+    let rest = title.dropFirst(shortTitle.count).trimmingCharacters(in: CharacterSet(charactersIn: " —"))
+    return rest.isEmpty ? nil : rest
+  }
+
   @ViewBuilder private var content: some View {
     switch book.detail(id) {
     case .loading:
@@ -86,7 +98,7 @@ struct SessionDetailView: View {
         ForEach(Array(d.exercises.enumerated()), id: \.offset) { _, e in
           Section {
             ForEach(Array(e.sets.enumerated()), id: \.offset) { _, s in
-              setRow(s)
+              setRow(s, sessionSource: d.sessionRpe == nil ? nil : d.sessionRpeSource)
             }
           } header: {
             exerciseHeader(e)
@@ -115,6 +127,9 @@ struct SessionDetailView: View {
   /// RPE / set khởi động — trước đây là bốn số lệch cột cộng một hàng nhãn rời.
   private func summary(_ d: SessionDetail) -> some View {
     VStack(alignment: .leading, spacing: DS.Spacing.md) {
+      if let rest = titleRest {
+        Text(verbatim: rest).font(DS.TextStyle.headline).fixedSize(horizontal: false, vertical: true)
+      }
       HStack(alignment: .firstTextBaseline) {
         Text(verbatim: Self.when(d.at.date))
           .font(DS.TextStyle.footnote)
@@ -240,6 +255,7 @@ struct SessionDetailView: View {
       }
       Text(verbatim: exerciseMeta(e))
         .font(DS.TextStyle.caption)
+        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
         .textCase(nil)
     }
     .accessibilityElement(children: .combine)
@@ -263,7 +279,8 @@ struct SessionDetailView: View {
     return parts.joined(separator: " · ")
   }
 
-  private func setRow(_ s: SessionDetail.SetLine) -> some View {
+  /// `sessionSource`: nguồn RPE đã ghi trong thẻ trên cùng. Set nào cùng nguồn thì không nhắc lại ở từng hàng (23/12).
+  private func setRow(_ s: SessionDetail.SetLine, sessionSource: String?) -> some View {
     HStack {
       if s.technique == .drop {
         // Lần hạ tạ: thụt vào dưới set chính, mũi tên + "Drop 1".
@@ -299,8 +316,10 @@ struct SessionDetailView: View {
         VStack(alignment: .trailing, spacing: 1) {
           Text(verbatim: "RPE \(rpe)")
             .font(DS.TextStyle.caption.monospacedDigit())
-          Text(rpeSourceLabel(s.rpeSource))
-            .font(DS.TextStyle.caption)
+          if s.rpeSource != sessionSource {
+            Text(rpeSourceLabel(s.rpeSource))
+              .font(DS.TextStyle.caption)
+          }
         }
         .foregroundStyle(DS.Color.mutedForeground.swiftUI)
       }

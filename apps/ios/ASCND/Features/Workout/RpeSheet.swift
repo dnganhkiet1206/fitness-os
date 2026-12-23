@@ -72,7 +72,7 @@ struct RpeSheet: View {
           }
           .tint(WorkoutsHomeView.accent)
         }
-        .padding(DS.Spacing.card)
+        .padding(DS.Spacing.md)
       }
       .navigationTitle(row?.exerciseName ?? "")
       .ascndPage()
