@@ -61,6 +61,8 @@ public struct WorkoutSummaryView: View {
   /// Mức vừa chấm (đã ghi xong) / đang ghi.
   @State private var rated: Int?
   @State private var rating: Int?
+  /// Cú chạm "bỏ qua" cảnh Koa đúng lúc cảnh hết từng rơi trúng nút của trang này: đợi trang trượt lên xong mới nhận chạm.
+  @State private var takesTaps = false
 
   public init(
     summary: WorkoutSummary,
@@ -313,21 +315,30 @@ public struct WorkoutSummaryView: View {
           DSButton(String(localized: "summary.share"), style: .secondary, action: onShare)
             .padding(.top, DS.Spacing.md)
         }
-
-        // CTA về Today (#305).
-        if let onDone {
-          DSButton(
-            String(localized: "summary.backToToday"),
-            style: .primary,
-            action: onDone
-          )
-          .accessibilityIdentifier("summary.backToToday")
-          .padding(.top, DS.Spacing.md)
-        }
       }
       .padding(DS.Spacing.md)
     }
+    // Việc chính luôn thấy, không phải cuộn (23/12: trước nằm cuối trang, bị cắt ở đáy).
+    .safeAreaInset(edge: .bottom, spacing: 0) {
+      if let onDone {
+        DSButton(String(localized: "summary.backToToday"), style: .primary, action: onDone)
+          .accessibilityIdentifier("summary.backToToday")
+          .padding(.horizontal, DS.Spacing.md)
+          .padding(.top, DS.Spacing.sm)
+          .barBottomRoom()
+          .ascndBottomBar()
+      }
+    }
+    .allowsHitTesting(takesTaps)
+    .onAppear {
+      guard !takesTaps else { return }
+      Task {
+        try? await Task.sleep(for: .milliseconds(700))
+        takesTaps = true
+      }
+    }
     .navigationTitle(Text(verbatim: WorkoutHistoryView.fullName(summary.templateName)))
+    .navigationBarTitleDisplayMode(.inline)
     .ascndPage()
     .loadTask { await services?.ensureKoaGainsHistory() }
 

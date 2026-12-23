@@ -1287,7 +1287,7 @@ public struct WorkoutView: View {
             .font(DS.TextStyle.caption)
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
           if restingRowKey == row.key {
-            Image(systemName: "hourglass").font(.caption).foregroundStyle(DS.Color.metricBlue.swiftUI)
+            Image(systemName: "hourglass").font(.caption).foregroundStyle(DS.Color.metricRose.swiftUI)
           }
         }
         .frame(minHeight: 44)
