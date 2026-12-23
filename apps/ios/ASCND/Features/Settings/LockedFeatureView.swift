@@ -129,23 +129,15 @@ struct LockedFeatureView: View {
         paywall = services?.makePurchaseController()
       } label: {
         Text("locked.seePlan \(feature.requiredTier.localizedName)")
-          .font(DS.TextStyle.sized(16, .semibold))
-          .foregroundStyle(DS.Color.primaryForeground.swiftUI)
-          .frame(maxWidth: .infinity, minHeight: 50)
-          .background(DS.Color.primary.swiftUI, in: Capsule())
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.wideFilled)
       .accessibilityIdentifier("locked.seePlan")
       Button {
         if freeTitle != nil { onFree() } else { dismiss() }
       } label: {
         Text(verbatim: freeTitle ?? String(localized: "common.close"))
-          .font(DS.TextStyle.sized(16, .semibold))
-          .foregroundStyle(DS.Color.foreground.swiftUI)
-          .frame(maxWidth: .infinity, minHeight: 50)
-          .background(DS.Color.secondary.swiftUI, in: Capsule())
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.wideOutline)
       .accessibilityIdentifier("locked.free")
     }
     .padding(.horizontal, DS.Spacing.md)

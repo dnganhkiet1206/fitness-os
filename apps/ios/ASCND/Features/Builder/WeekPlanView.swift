@@ -380,7 +380,7 @@ struct WeekPlanView: View {
         } label: {
           Label(String(localized: p.template == nil ? "wp.chooseWorkout" : "wp.change"), systemImage: "arrow.left.arrow.right")
         }
-        .buttonStyle(WideButtonStyle(filled: p.template == nil))
+        .buttonStyle(p.template == nil ? .wideFilled : .wideOutline)
         .disabled(flow.plan == nil)
       }
       if p.template != nil, let editor = flow.plan {

@@ -475,17 +475,9 @@ struct LogSleepView: View {
       requestSave()
     } label: {
       Text(score == nil ? "sleepv2.saveTimes" : "sleepLog.save")
-        .font(DS.TextStyle.sized(17, .semibold))
-        .lineLimit(1)
-        .minimumScaleFactor(0.6)
-        .foregroundStyle(DS.Color.primaryForeground.swiftUI)
-        .padding(.horizontal, DS.Spacing.md)
-        .frame(maxWidth: .infinity, minHeight: 54)
-        .background(DS.Color.primary.swiftUI, in: Capsule())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.wideFilled)
     .disabled(!canSave)
-    .opacity(canSave ? 1 : 0.5)
     .padding(.horizontal, DS.Spacing.md)
     .padding(.top, 10)
     .barBottomRoom()

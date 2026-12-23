@@ -388,9 +388,8 @@ struct FeedbackSheet: View {
   private var sendButton: some View {
     Button { submit() } label: {
       Text(String(localized: "feedback.send"))
-        .frame(maxWidth: .infinity, minHeight: 50)
     }
-    .buttonStyle(.dsPill)
+    .buttonStyle(.wideFilled)
     .disabled(!Feedback.canSend(text) || sending)
     .accessibilityIdentifier("feedback.send")
   }

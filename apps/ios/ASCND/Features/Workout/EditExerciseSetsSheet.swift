@@ -74,15 +74,8 @@ struct EditExerciseSetsSheet: View {
               Task { await addSet() }
             } label: {
               Label(String(localized: "ws.edit.addSet"), systemImage: "plus")
-                .font(DS.TextStyle.headline)
-                .foregroundStyle(WorkoutsHomeView.accent)
-                .frame(maxWidth: .infinity, minHeight: 50)
-                .overlay(
-                  Capsule().strokeBorder(
-                    WorkoutsHomeView.accent.opacity(0.35), style: StrokeStyle(lineWidth: 1.5, dash: [5, 4])))
-                .contentShape(Capsule())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.wideAdd(WorkoutsHomeView.accent))
             .disabled(working)
             Text(String(localized: "ws.edit.addSetHint"))
               .font(DS.TextStyle.footnote)

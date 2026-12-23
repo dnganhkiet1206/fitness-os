@@ -120,15 +120,8 @@ struct ManualLogView: View {
           Task { await log.addExercise() }
         } label: {
           Label(String(localized: "manualLog.addExercise"), systemImage: "plus")
-            .font(DS.TextStyle.body.weight(.semibold))
-            .foregroundStyle(Self.rose)
-            .frame(maxWidth: .infinity, minHeight: 52)
-            .background(
-              RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous)
-                .strokeBorder(Self.rose.opacity(0.5), style: StrokeStyle(lineWidth: 1.5, dash: [6, 4])))
-            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.wideAdd(Self.rose))
         VStack(alignment: .leading, spacing: 2) {
           Text(String(localized: "manualLog.hint.bodyweight"))
           Text(String(localized: "manualLog.hint.hold"))

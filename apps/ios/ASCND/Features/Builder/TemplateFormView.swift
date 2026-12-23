@@ -367,15 +367,8 @@ struct TemplateFormView: View {
       creating = true
     } label: {
       Label(title, systemImage: "plus")
-        .font(DS.TextStyle.footnote.weight(.semibold))
-        .foregroundStyle(Self.rose)
-        .frame(maxWidth: .infinity, minHeight: 48)
-        .background(
-          RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous)
-            .strokeBorder(Self.rose.opacity(0.5), style: StrokeStyle(lineWidth: 1.5, dash: [6, 4])))
-        .contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.wideAdd(Self.rose))
   }
 
   private func chip(_ title: String, icon: String? = nil, on: Bool, action: @escaping () -> Void) -> some View {
@@ -460,15 +453,8 @@ struct TemplateFormView: View {
         step = 1
       } label: {
         Label(String(localized: "wb.addMore"), systemImage: "plus")
-          .font(DS.TextStyle.body.weight(.semibold))
-          .foregroundStyle(Self.rose)
-          .frame(maxWidth: .infinity, minHeight: 52)
-          .background(
-            RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous)
-              .strokeBorder(Self.rose.opacity(0.5), style: StrokeStyle(lineWidth: 1.5, dash: [6, 4])))
-          .contentShape(Rectangle())
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.wideAdd(Self.rose))
       .plainRow()
     }
     .listStyle(.plain)

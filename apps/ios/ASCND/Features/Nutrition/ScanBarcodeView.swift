@@ -348,12 +348,8 @@ struct ScanBarcodeView: View {
         accept(food)
       } label: {
         Text(String(localized: "scan.confirm.add"))
-          .font(DS.TextStyle.headline)
-          .foregroundStyle(.white)
-          .frame(maxWidth: .infinity, minHeight: 52)
-          .background(MascotRoomView.signalColor(.meal), in: Capsule())
       }
-      .buttonStyle(TodayPressStyle())
+      .buttonStyle(.wideTinted(MascotRoomView.signalColor(.meal)))
       Button(String(localized: "scan.confirm.rescan")) {
         withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) {
           self.pending = nil

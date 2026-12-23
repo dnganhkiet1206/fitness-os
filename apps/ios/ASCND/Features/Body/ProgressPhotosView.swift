@@ -759,12 +759,8 @@ private struct PhotoDetailSheet: View {
           log(r)
         } label: {
           Text("photos.ai.log")
-            .font(DS.TextStyle.headline)
-            .frame(maxWidth: .infinity, minHeight: 48)
         }
-        .buttonStyle(.borderedProminent)
-        .buttonBorderShape(.capsule)
-        .tint(DS.Color.primary.swiftUI)
+        .buttonStyle(.wideFilled)
       } else {
         Text("photos.ai.intro")
           .font(DS.TextStyle.body)
@@ -784,12 +780,8 @@ private struct PhotoDetailSheet: View {
             if busy { ProgressView().tint(DS.Color.primaryForeground.swiftUI) }
             Text(busy ? "photos.ai.measuring" : "photos.ai.measure")
           }
-          .font(DS.TextStyle.headline)
-          .frame(maxWidth: .infinity, minHeight: 48)
         }
-        .buttonStyle(.borderedProminent)
-        .buttonBorderShape(.capsule)
-        .tint(DS.Color.primary.swiftUI)
+        .buttonStyle(.wideFilled)
         .disabled(busy)
       }
     }

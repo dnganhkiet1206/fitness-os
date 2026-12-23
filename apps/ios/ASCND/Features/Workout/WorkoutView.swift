@@ -814,12 +814,8 @@ public struct WorkoutView: View {
         }
       } label: {
         Label(String(localized: "ws.doneSet"), systemImage: "checkmark")
-          .font(DS.TextStyle.headline)
-          .foregroundStyle(.white)
-          .frame(maxWidth: .infinity, minHeight: 54)
-          .background(WorkoutsHomeView.accent, in: Capsule())
       }
-      .buttonStyle(TodayPressStyle())
+      .buttonStyle(.wideTinted(WorkoutsHomeView.accent))
       .disabled(!ready || !editable)
       .opacity(ready && editable ? 1 : 0.45)
       .accessibilityLabel(Text(tickLabel(row, performed: controller.performed(row), done: false, ready: ready)))
@@ -1053,12 +1049,8 @@ public struct WorkoutView: View {
   private func accentButton(_ title: String, action: @escaping () -> Void) -> some View {
     Button(action: action) {
       Text(verbatim: title)
-        .font(DS.TextStyle.headline)
-        .foregroundStyle(.white)
-        .frame(maxWidth: .infinity, minHeight: 54)
-        .background(WorkoutsHomeView.accent, in: Capsule())
     }
-    .buttonStyle(TodayPressStyle())
+    .buttonStyle(.wideTinted(WorkoutsHomeView.accent))
   }
 
   private func outlineButton(_ title: String, action: @escaping () -> Void) -> some View {
@@ -1385,12 +1377,8 @@ public struct WorkoutView: View {
           }
         } label: {
           Label(doneLabel(row), systemImage: "checkmark")
-            .font(DS.TextStyle.headline)
-            .foregroundStyle(.white)
-            .frame(maxWidth: .infinity, minHeight: 50)
-            .background(WorkoutsHomeView.accent, in: Capsule())
         }
-        .buttonStyle(TodayPressStyle())
+        .buttonStyle(.wideTinted(WorkoutsHomeView.accent))
         .disabled(!ready || !editable)
         .opacity(ready && editable ? 1 : 0.45)
         .accessibilityLabel(Text(tickLabel(row, performed: controller.performed(row), done: false, ready: ready)))
@@ -1587,14 +1575,8 @@ public struct WorkoutView: View {
         }
       } label: {
         Label(String(localized: "ws.addExercise"), systemImage: "plus")
-          .font(DS.TextStyle.headline)
-          .foregroundStyle(WorkoutsHomeView.accent)
-          .frame(maxWidth: .infinity, minHeight: 50)
-          .overlay(
-            Capsule().strokeBorder(WorkoutsHomeView.accent.opacity(0.35), style: StrokeStyle(lineWidth: 1.5, dash: [5, 4])))
-          .contentShape(Capsule())
       }
-      .buttonStyle(TodayPressStyle())
+      .buttonStyle(.wideAdd(WorkoutsHomeView.accent))
     }
   }
 

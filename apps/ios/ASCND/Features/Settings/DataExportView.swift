@@ -136,19 +136,18 @@ struct DataExportView: View {
             if case .packing = phase { ProgressView().tint(DS.Color.background.swiftUI) }
             Text("export.make")
           }
-          .frame(maxWidth: .infinity).frame(minHeight: 50)
         }
-        .buttonStyle(.dsPill)
+        .buttonStyle(.wideFilled)
         .disabled(isPacking)
       case .packed(_, let url, _):
         ShareLink(item: url) {
-          Label("export.share", systemImage: "square.and.arrow.up").frame(maxWidth: .infinity).frame(minHeight: 50)
+          Label("export.share", systemImage: "square.and.arrow.up")
         }
-        .buttonStyle(.dsPill)
+        .buttonStyle(.wideFilled)
         Button { savingToFiles = true } label: {
-          Text("export.saveFiles").frame(maxWidth: .infinity).frame(minHeight: 46)
+          Text("export.saveFiles")
         }
-        .buttonStyle(.dsPillSecondary)
+        .buttonStyle(.wideOutline)
       default:
         EmptyView()
       }

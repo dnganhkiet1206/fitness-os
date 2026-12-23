@@ -153,9 +153,9 @@ struct AppLockScreen: View {
             Button {
               Task { await lock.unlock() }
             } label: {
-              Text("lock.unlock").frame(maxWidth: .infinity).frame(minHeight: 50)
+              Text("lock.unlock")
             }
-            .buttonStyle(.dsPill)
+            .buttonStyle(.wideFilled)
             .disabled(lock.authenticating)
             Text("lock.passcode.note")
               .font(DS.TextStyle.footnote)

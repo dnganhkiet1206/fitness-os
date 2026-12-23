@@ -366,9 +366,8 @@ struct AddWorkoutExerciseSheet: View {
         Task { await confirm(p) }
       } label: {
         Text(p.joining == nil ? String(localized: "ws.add.confirm \(CountText.sets(sets))") : String(localized: "ws.add.confirmJoin \(CountText.sets(sets))"))
-          .frame(maxWidth: .infinity, minHeight: 50)
       }
-      .buttonStyle(.dsPill)
+      .buttonStyle(.wideFilled)
       .disabled(saving || room <= 0)
       .padding(.horizontal, DS.Spacing.md)
       .barBottomRoom()
