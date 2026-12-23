@@ -27,6 +27,7 @@ struct AdminOpsHealthScreen: View {
     .toggleStyle(InkAccentSwitch())
     .navigationTitle(Text("admin.ops.health.title"))
     .navigationBarTitleDisplayMode(.inline)
+    .ascndPage()
     .loadTask {
       if book == nil, let id = services.session.session?.userId { book = services.makeAdminOps(userId: id) }
       await book?.loadHealth()
@@ -82,7 +83,7 @@ struct AdminOpsHealthScreen: View {
   }
 
   private func list(_ h: AdminOpsHealth, book: AdminOpsBook) -> some View {
-    List {
+    PaperList {
       Section {
         AdminOpsNumberRow(label: "admin.ops.uncertain", value: h.uncertainOpen, warn: true)
         AdminOpsNumberRow(label: "admin.ops.stuck", value: h.stuckReserved, warn: true)
@@ -185,6 +186,7 @@ struct AdminUserAIScreen: View {
     }
     .navigationTitle(Text("admin.ops.account.title"))
     .navigationBarTitleDisplayMode(.inline)
+    .ascndPage()
     .loadTask {
       if book == nil, let id = services.session.session?.userId { book = services.makeAdminOps(userId: id) }
       await book?.loadAccount(id: userId)
@@ -235,7 +237,7 @@ struct AdminUserAIScreen: View {
   }
 
   private func list(_ a: AdminAIAccount, book: AdminOpsBook) -> some View {
-    List {
+    PaperList {
       Section {
         LabeledContent {
           if let tier = a.tier { Text(verbatim: tier) } else { Text("admin.ops.account.free") }
