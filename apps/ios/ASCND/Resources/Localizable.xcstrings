@@ -4286,19 +4286,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ · needs at least %2$lld to judge"
+            "value": "%1$@ · needs at least %2$lld"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ · cần ít nhất %2$lld để đánh giá"
+            "value": "%1$@ · cần ít nhất %2$lld"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ · hacen falta al menos %2$lld para valorar"
+            "value": "%1$@ · hacen falta al menos %2$lld"
           }
         }
       }
