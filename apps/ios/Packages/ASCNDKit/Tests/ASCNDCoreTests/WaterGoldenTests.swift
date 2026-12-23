@@ -34,6 +34,7 @@ struct WaterGoldenTests {
 
   static let golden: Golden = {
     let url = Bundle.module.url(forResource: "water-golden", withExtension: "json", subdirectory: "Fixtures")!
+    // swiftlint:disable:next force_try
     return try! JSONDecoder().decode(Golden.self, from: Data(contentsOf: url))
   }()
 
