@@ -84,7 +84,7 @@ struct SupplementsView: View {
             adding = true
           } label: {
             Image(systemName: "plus")
-              .frame(minWidth: 44, minHeight: 44)
+              .barIcon()
           }
           .accessibilityLabel(Text(String(localized: "supplements.a11y.add")))
           .dsHaptic(.selection, trigger: adding)

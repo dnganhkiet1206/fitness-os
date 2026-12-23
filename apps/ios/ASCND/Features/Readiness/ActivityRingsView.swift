@@ -42,10 +42,11 @@ struct ActivityRingsView: View {
     }
     .ascndPage()
     .navigationTitle(Text(String(localized: "ar.title")))
+    .navigationBarTitleDisplayMode(.large)
     .toolbar {
       ToolbarItem(placement: .topBarTrailing) {
         Button { showsHelp = true } label: {
-          Image(systemName: "info.circle").frame(minWidth: 44, minHeight: 44)
+          Image(systemName: "info.circle").barIcon()
         }
         .accessibilityLabel(Text(String(localized: "ar.help.a11y")))
       }

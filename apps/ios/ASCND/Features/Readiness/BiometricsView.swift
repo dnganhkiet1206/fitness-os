@@ -32,6 +32,7 @@ struct BiometricsView: View {
   var body: some View {
     content
       .navigationTitle(String(localized: "bio.title"))
+      .navigationBarTitleDisplayMode(.large)
       .ascndPage()
       .loadTask { if case .loading = book.phase { await book.load() } }
       .refreshable { await book.load() }

@@ -3993,7 +3993,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Đo được phục hồi %1$lld / %2$lld ngày, tính tới hôm qua"
+            "value": "Đo được hồi phục %1$lld / %2$lld ngày, tính tới hôm qua"
           }
         },
         "es": {
@@ -5833,7 +5833,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Phục hồi: %@. Koa gợi ý tập nhẹ hơn, bạn chọn."
+            "value": "Hồi phục: %@. Koa gợi ý tập nhẹ hơn, bạn chọn."
           }
         },
         "es": {
@@ -17378,19 +17378,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Not enough data for today's score yet. Any ONE of these is enough: last night's sleep, 7 days with resting-HR/HRV readings within 28 days, or workouts with effort (RPE) you reported spanning more than a week. Meals and calories are not part of this score."
+            "value": "Not enough data for today's score yet. Any one of these is enough: last night's sleep, 7 days with resting-HR/HRV readings within 28 days, or workouts with effort (RPE) you reported spanning more than a week. Meals and calories are not part of this score."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chưa đủ dữ liệu để tính điểm sẵn sàng hôm nay. Chỉ cần MỘT trong ba: giấc ngủ đêm qua, 7 ngày có đo nhịp tim nghỉ/HRV trong 28 ngày, hoặc các buổi tập có mức gắng sức (RPE) bạn tự ghi trải dài hơn một tuần. Bữa ăn và calo không được tính vào điểm này."
+            "value": "Chưa đủ dữ liệu để tính điểm sẵn sàng hôm nay. Chỉ cần một trong ba: giấc ngủ đêm qua, 7 ngày có đo nhịp tim nghỉ/HRV trong 28 ngày, hoặc các buổi tập có mức gắng sức (RPE) bạn tự ghi trải dài hơn một tuần. Bữa ăn và calo không được tính vào điểm này."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aún no hay datos para la puntuación de hoy. Basta con UNA de estas tres cosas: el sueño de anoche, 7 días con lecturas de FC en reposo/HRV en 28 días, o entrenamientos con esfuerzo (RPE) que registraste durante más de una semana. Las comidas y las calorías no forman parte de esta puntuación."
+            "value": "Aún no hay datos para la puntuación de hoy. Basta con una de estas tres cosas: el sueño de anoche, 7 días con lecturas de FC en reposo/HRV en 28 días, o entrenamientos con esfuerzo (RPE) que registraste durante más de una semana. Las comidas y las calorías no forman parte de esta puntuación."
           }
         }
       }
@@ -70979,7 +70979,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chưa đủ ngày đo được phục hồi."
+            "value": "Chưa đủ ngày đo được hồi phục."
           }
         },
         "es": {

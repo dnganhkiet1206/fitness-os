@@ -64,6 +64,7 @@ struct SmartGoalsView: View {
     }
     .ascndPage()
     .navigationTitle(Text("smartgoals.title"))
+    .navigationBarTitleDisplayMode(.large)
     .loadTask { if case .loading = book.phase { await book.load() } }
     .refreshable { await book.load() }
     .sheet(item: $confirming) { c in

@@ -204,6 +204,7 @@ struct KoaMonthView: View {
       .padding(DS.Spacing.md)
     }
     .navigationTitle(Text(verbatim: String(localized: "month.title \(KoaMonthText.monthName(key))")))
+    .navigationBarTitleDisplayMode(.large)
     .ascndPage()
     .task(id: scheme) { shareImage = render(r, rank: rank) }
     // Tên bài lập kỷ lục: trước đây chỉ có sau khi đã vào phòng Koa.

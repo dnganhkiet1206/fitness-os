@@ -118,6 +118,7 @@ struct KoaYearView: View {
       .padding(DS.Spacing.md)
     }
     .navigationTitle(Text(String(localized: "year.title \(String(KoaYearRecap.year(on: today)))")))
+    .navigationBarTitleDisplayMode(.large)
     .ascndPage()
     .loadTask {
       guard book == nil, let services, let userId = services.session.session?.userId,
@@ -196,8 +197,7 @@ struct KoaYearView: View {
 
   private func months(_ recap: KoaYearRecap.Recap) -> some View {
     VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-      Text("year.months")
-        .eyebrow()
+      SectionHeading(String(localized: "year.months"))
       LazyVGrid(
         columns: Array(repeating: GridItem(.flexible(), spacing: DS.Spacing.sm), count: typeSize.isAccessibilitySize ? 2 : 4),
         spacing: DS.Spacing.sm

@@ -67,6 +67,7 @@ struct SleepInsightsView: View {
       .padding(DS.Spacing.md)
     }
     .navigationTitle(Text("sleep.title"))
+    .navigationBarTitleDisplayMode(.large)
     .ascndPage()
     .toolbar {
       BodyLogToolbarButton(label: String(localized: "today.do.sleep")) { logging = Logging(night: nil) }
@@ -316,9 +317,7 @@ struct SleepInsightsView: View {
 
   private func log(_ nights: [SleepInsights.Night]) -> some View {
     VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-      Text("sleep.logged")
-        .font(DS.TextStyle.footnote)
-        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+      SectionHeading(String(localized: "sleep.logged"))
       if outcome == .failed || outcome == .nothingWritten || outcome == .rebuildFailed {
         Text(outcome == .rebuildFailed ? LocalizedStringKey("sleep.delete.rebuildFailed") : LocalizedStringKey("sleep.delete.failed"))
           .font(DS.TextStyle.footnote)

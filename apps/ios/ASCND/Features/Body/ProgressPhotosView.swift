@@ -91,6 +91,7 @@ struct ProgressPhotosView: View {
     }
     .mainPage()
     .navigationTitle(Text("photos.title"))
+    .navigationBarTitleDisplayMode(.large)
     .ascndPage(column: false)
     .toolbar {
       if !book.photos.isEmpty {
@@ -100,7 +101,7 @@ struct ProgressPhotosView: View {
             selected = []
           } label: {
             Image(systemName: "rectangle.split.2x1")
-              .frame(minWidth: 44, minHeight: 44)
+              .barIcon()
           }
           .accessibilityLabel(Text("photos.compare"))
           .accessibilityAddTraits(comparing ? .isSelected : [])
@@ -113,7 +114,7 @@ struct ProgressPhotosView: View {
           if book.uploading {
             ProgressView()
           } else {
-            Image(systemName: "plus").frame(minWidth: 44, minHeight: 44)
+            Image(systemName: "plus").barIcon()
           }
         }
         .disabled(book.uploading)

@@ -31,7 +31,7 @@ struct MealPlansView: View {
     .toolbar {
       ToolbarItem(placement: .primaryAction) {
         Button { creating = true } label: {
-          Image(systemName: "plus").frame(minWidth: 44, minHeight: 44)
+          Image(systemName: "plus").barIcon()
         }
         .accessibilityLabel(Text(String(localized: "plans.create")))
       }
@@ -204,7 +204,7 @@ struct MealPlanView: View {
     .toolbar {
       ToolbarItem(placement: .primaryAction) {
         Button { confirmDelete = true } label: {
-          Image(systemName: "trash").frame(minWidth: 44, minHeight: 44)
+          Image(systemName: "trash").barIcon()
         }
         .accessibilityLabel(Text(String(localized: "plans.delete")))
         .disabled(book.busy)

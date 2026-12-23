@@ -353,7 +353,7 @@
               Button(action: onFullGuide) {
                 Image(systemName: "book")
                   .foregroundStyle(DS.Color.foreground.swiftUI)
-                  .frame(minWidth: 44, minHeight: 44)
+                  .barIcon()
               }
               .accessibilityLabel(Text("eg.demo3d.fullGuide"))
             }
@@ -368,7 +368,7 @@
               } label: {
                 Image(systemName: showTips ? "lightbulb.fill" : "lightbulb")
                   .foregroundStyle(showTips ? Color(red: 0.91, green: 0.33, blue: 0.17) : DS.Color.foreground.swiftUI)
-                  .frame(minWidth: 44, minHeight: 44)
+                  .barIcon()
               }
               .accessibilityLabel(Text("eg.demo3d.tips"))
             }
@@ -398,7 +398,7 @@
             } label: {
               Image(systemName: "xmark")
                 .foregroundStyle(DS.Color.foreground.swiftUI)
-                .frame(minWidth: 44, minHeight: 44)
+                .barIcon()
             }
             .accessibilityLabel(Text("eg.close"))
           }

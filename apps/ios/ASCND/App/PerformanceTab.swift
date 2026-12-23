@@ -242,6 +242,8 @@ struct PerformanceTitle: View {
       // Một dòng, co chữ thay vì ngắt giữa từ ("Performan / ce" ở cỡ AX3 — soát 03/12).
       .lineLimit(1)
       .minimumScaleFactor(0.5)
+      // thẳng cột với tên các phần bên dưới (`SectionHeading`)
+      .padding(.leading, 4)
       .accessibilityAddTraits(.isHeader)
   }
 }

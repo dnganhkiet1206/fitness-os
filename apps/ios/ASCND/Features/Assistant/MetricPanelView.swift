@@ -68,7 +68,8 @@ struct MetricPanelView: View {
               }
             }
           }
-          chart(a)
+          // Cả tuần chưa có số: chỉ câu nói vậy, không để một khung biểu đồ trống 140 điểm (23/12).
+          if a.bars.contains(where: { !$0.missing }) { chart(a) }
           if let onAsk {
           Button {
             onAsk(a.ask(lang))

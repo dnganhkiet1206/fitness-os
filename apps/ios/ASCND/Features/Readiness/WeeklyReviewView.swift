@@ -54,6 +54,7 @@ struct WeeklyReviewView: View {
       .padding(DS.Spacing.md)
     }
     .navigationTitle(String(localized: "wr.title"))
+    .navigationBarTitleDisplayMode(.large)
     .sheet(isPresented: $lockedWeeklyAI) { LockedFeatureView(feature: .weeklyAISummary) }
     .ascndPage()
     .loadTask { if case .loading = book.phase { await book.load() } }

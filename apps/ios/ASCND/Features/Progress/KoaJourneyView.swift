@@ -217,6 +217,7 @@ struct KoaJourneyView: View {
   var body: some View {
     KoaJourneyContent(history: services.koaGainsHistory, today: LocalDate(SystemWallClock().nowMillis(), in: .current))
       .navigationTitle(Text("journey.title"))
+      .navigationBarTitleDisplayMode(.large)
       .ascndPage()
       .loadTask { await services.ensureKoaGainsHistory() }
       // Mỗi lần mở màn hành trình (màn này không đẩy màn con, nên xuất hiện = mở).

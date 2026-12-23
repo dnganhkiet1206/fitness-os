@@ -87,7 +87,7 @@ public struct TodayView: View {
             ToolbarItem(placement: .topBarTrailing) {
               Button(action: onOpenSettings) {
                 Image(systemName: "person.crop.circle")
-                  .frame(minWidth: 44, minHeight: 44)
+                  .barIcon()
               }
               .accessibilityLabel(Text("community.user.heading"))
             }

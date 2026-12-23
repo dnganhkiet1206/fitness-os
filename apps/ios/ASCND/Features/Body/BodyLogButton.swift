@@ -10,7 +10,7 @@ struct BodyLogToolbarButton: ToolbarContent {
   var body: some ToolbarContent {
     ToolbarItem(placement: .topBarTrailing) {
       Button(action: action) {
-        Image(systemName: "plus").frame(minWidth: 44, minHeight: 44)
+        Image(systemName: "plus").barIcon()
       }
       .accessibilityLabel(Text(label))
     }

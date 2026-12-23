@@ -452,19 +452,11 @@ struct TodayWeekStrip: View {
     }
   }
 
-  private func dot(_ d: Day) -> some View { Self.marker(trained: d.trained, planned: d.planned) }
-
-  /// Ký hiệu một ngày — dùng chung cho dải và cho chú thích ở thẻ Tuần của Koa.
-  @ViewBuilder static func marker(trained: Bool, planned: Bool) -> some View {
-    if trained {
-      // Ngày đã tập: hồng của Tập luyện ở mọi nơi (23/12: chỗ xanh lá, chỗ vàng, chỗ hồng).
-      Circle().fill(DS.Color.metricRose.swiftUI).frame(width: 8, height: 8)
-    } else if planned {
-      Circle().stroke(DS.Color.foreground.swiftUI, lineWidth: 1.5).frame(width: 8, height: 8)
-    } else {
-      Circle().stroke(DS.Color.mutedForeground.swiftUI.opacity(0.5), style: StrokeStyle(lineWidth: 1, dash: [2, 2]))
-        .frame(width: 8, height: 8)
-    }
+  /// Cùng bộ dấu với Kế hoạch tuần và dải tuần của Tập luyện (23/12: ở đây từng là chấm đặc và vòng đen riêng).
+  private func dot(_ d: Day) -> some View {
+    PlanDayMark(
+      status: d.trained ? .done : d.planned ? (d.date < today ? .missed : .todo) : d.rest ? .rest : .unplanned,
+      tint: DS.Color.metricRose.swiftUI, muted: DS.Color.mutedForeground.swiftUI, size: 10)
   }
 
   /// VoiceOver: dải này là bảy NGÀY, nên không dùng chữ của riêng hôm nay (22/12: ngày nào cũng đọc "Hôm nay" /

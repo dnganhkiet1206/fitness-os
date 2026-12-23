@@ -79,7 +79,7 @@ struct AddWorkoutExerciseSheet: View {
             Button {
               withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { picked = nil }
             } label: {
-              Image(systemName: "chevron.left").frame(minWidth: 44, minHeight: 44)
+              Image(systemName: "chevron.left").barIcon()
             }
             .accessibilityLabel(Text("ws.add.back"))
           } else {

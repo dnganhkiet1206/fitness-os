@@ -39,6 +39,7 @@ struct StepsView: View {
       .padding(DS.Spacing.md)
     }
     .navigationTitle(Text("steps.title"))
+    .navigationBarTitleDisplayMode(.large)
     .ascndPage()
     .loadTask { if case .loading = book.phase { await book.load() } }
     .refreshable { await book.load() }

@@ -42,7 +42,7 @@ struct AIDataView: View {
     .scrollContentBackground(.hidden)
     .ascndPage()
     .navigationTitle(Text("aidata.title"))
-    .navigationBarTitleDisplayMode(.inline)
+    .navigationBarTitleDisplayMode(.large)
     .task { if memory == nil { memory = makeMemory() } }
   }
 }

@@ -108,45 +108,30 @@ struct ReadinessCardView: View {
 
   // MARK: - Chưa có điểm (`EmptyHero`)
 
-  /// Vòng chỉ có rãnh, giữa là trái tim và "—" (không bao giờ "0": chưa đo
-  /// được không phải điểm tệ nhất); mũi tên mở câu giải thích.
+  /// Vòng rãnh nhỏ với trái tim (không bao giờ "0": chưa đo được không phải điểm tệ nhất), cạnh nó là
+  /// cần gì để có điểm. 23/12: trước là vòng 264 trống nửa màn hình, câu hữu ích phải bấm mới thấy.
   private var empty: some View {
-    VStack(spacing: DS.Spacing.md) {
-      Text("rd.empty.title").eyebrow()
-      ZStack {
-        Circle().stroke(ThinBar.track, lineWidth: Self.stroke)
-        VStack(spacing: DS.Spacing.sm) {
+    VStack(alignment: .leading, spacing: DS.Spacing.md) {
+      AdaptiveRow {
+        ZStack {
+          Circle().stroke(ThinBar.track, lineWidth: 6)
           Image(systemName: "heart")
-            .font(.system(size: 20))
+            .font(.system(size: 20, weight: .semibold))
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-          Text(verbatim: "—")
-            .font(.system(size: 28, weight: .bold))
-            .tracking(-0.4)
-            .foregroundStyle(DS.Color.foreground.swiftUI)
         }
+        .frame(width: 58, height: 58)
+        .padding(3)
+        .accessibilityHidden(true)
+        Text("rd.empty.title").eyebrow()
       }
-      .frame(width: Self.ring - Self.stroke, height: Self.ring - Self.stroke)
-      .accessibilityHidden(true)
-      Button(action: toggle) {
-        chevron(expanded: expanded)
-          .frame(width: 44, height: 44)
-          .contentShape(Rectangle())
-      }
-      .buttonStyle(.plain)
-      .accessibilityLabel(Text(String(localized: "today.hero.details \(String(localized: "rd.empty.title"))")))
-      .accessibilityValue(Text(Self.hint(expanded: expanded)))
-      if expanded {
-        VStack(spacing: DS.Spacing.sm) {
-          Text(String(localized: "rd.empty.message"))
-            .font(DS.TextStyle.footnote)
-            .lineSpacing(3)
-            .multilineTextAlignment(.center)
-            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-          if let onOpenBiometrics { detailRow(String(localized: "rd.biometrics.open"), action: onOpenBiometrics) }
-        }
-      }
+      Text(String(localized: "rd.empty.message"))
+        .font(DS.TextStyle.body)
+        .foregroundStyle(DS.Color.foreground.swiftUI)
+        .fixedSize(horizontal: false, vertical: true)
+      if let onOpenBiometrics { detailRow(String(localized: "rd.biometrics.open"), action: onOpenBiometrics) }
     }
-    .frame(maxWidth: .infinity)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .padding(.bottom, DS.Spacing.sm)
   }
 
   /// Hàng dẫn sâu trong phần chi tiết (`detailRow`: nền mực 4,5%, bo 12).

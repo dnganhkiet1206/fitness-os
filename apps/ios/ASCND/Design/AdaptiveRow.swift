@@ -21,6 +21,15 @@ struct AdaptiveRow<Content: View>: View {
 }
 
 extension View {
+  /// An icon in the navigation bar. On iOS 26 the system draws its glass circle at 44 pt by itself; a fixed frame made
+  /// it an oval next to the round back button. Older systems still need the frame for a full touch target.
+  ///
+  /// Biểu tượng trên thanh điều hướng: iOS 26 tự vẽ nút kính tròn 44 pt, tự đặt khung thì nút thành bầu dục cạnh nút
+  /// Quay lại hình tròn. Bản iOS cũ vẫn cần khung để đủ vùng chạm.
+  @ViewBuilder func barIcon() -> some View {
+    if #available(iOS 26, *) { self } else { frame(minWidth: 44, minHeight: 44) }
+  }
+
   /// One background for every pinned bottom bar: the page colour with a short fade above it. The system material turns
   /// into a grey slab on the dark page.
   ///

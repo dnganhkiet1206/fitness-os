@@ -44,10 +44,11 @@ struct TrainingCardView: View {
     }
     .ascndPage()
     .navigationTitle(Text(String(localized: "tc.title")))
+    .navigationBarTitleDisplayMode(.large)
     .toolbar {
       ToolbarItem(placement: .topBarTrailing) {
         Button { showsHelp = true } label: {
-          Image(systemName: "info.circle").frame(minWidth: 44, minHeight: 44)
+          Image(systemName: "info.circle").barIcon()
         }
         .accessibilityLabel(Text(String(localized: "tc.help.a11y")))
       }
@@ -263,7 +264,8 @@ struct TrainingCardView: View {
             .fill(
               w.volume == 0
                 ? DS.Color.foreground.swiftUI.opacity(0.10)
-                : last ? tint(card) : DS.Color.foreground.swiftUI.opacity(0.20)
+                // cột tạ mang màu Tập luyện như mọi biểu đồ tạ khác; màu mức tải chỉ ở ô kết luận (23/12)
+                : DS.Color.metricRose.swiftUI.opacity(last ? 1 : 0.35)
             )
             .frame(height: card.barHeight(i))
             .frame(maxWidth: .infinity)

@@ -427,7 +427,7 @@ public struct WorkoutView: View {
           ToolbarItem(placement: .topBarLeading) {
             Button(action: onClose) {
               Image(systemName: isPreview ? "xmark" : "chevron.down")
-                .frame(minWidth: 44, minHeight: 44)
+                .barIcon()
             }
             .accessibilityLabel(Text(isPreview ? "common.close" : "workout.minimize"))
           }

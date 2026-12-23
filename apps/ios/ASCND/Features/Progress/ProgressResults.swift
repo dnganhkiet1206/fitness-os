@@ -320,12 +320,13 @@ struct ProgressMissingCard: View {
   var body: some View {
     VStack(spacing: 0) {
       ForEach(Array(results.enumerated()), id: \.element.group) { i, r in
-        if i > 0 { Divider().padding(.leading, 48).opacity(0.6) }
+        if i > 0 { Divider().padding(.leading, 60).opacity(0.6) }
         HStack(spacing: 12) {
           Image(systemName: ProgressStyle.symbol(r.group))
             .font(.footnote.weight(.semibold))
             .foregroundStyle(ProgressStyle.color(r.group))
-            .frame(width: 24)
+            .frame(width: 32, height: 32)
+            .background(ProgressStyle.color(r.group).opacity(0.12), in: Circle())
             .accessibilityHidden(true)
           VStack(alignment: .leading, spacing: 2) {
             Text(verbatim: ProgressStyle.name(r.group)).font(DS.TextStyle.body.weight(.semibold))
@@ -383,6 +384,8 @@ struct ProgressStatusHeader: View {
         .foregroundStyle(DS.Color.foreground.swiftUI.opacity(0.85))
         .fixedSize(horizontal: false, vertical: true)
     }
+    // thẳng cột với tên trang và tên mục (`SectionHeading`)
+    .padding(.horizontal, 4)
     .frame(maxWidth: .infinity, alignment: .leading)
   }
 }
@@ -468,12 +471,14 @@ struct ProgressGroupView: View {
         Text("ps.about.short")
           .font(DS.TextStyle.caption)
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+          .padding(.horizontal, 4)
       }
       .padding(DS.Spacing.md)
     }
     .refreshable { await refresh() }
     .loadTask { if result.group == .training { await services.ensureKoaGainsHistory() } }
     .navigationTitle(Text(verbatim: ProgressStyle.name(result.group)))
+    .navigationBarTitleDisplayMode(.large)
     .ascndPage()
   }
 

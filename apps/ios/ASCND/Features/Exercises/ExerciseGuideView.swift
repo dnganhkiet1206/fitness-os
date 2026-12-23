@@ -133,7 +133,7 @@ struct ExerciseGuideView: View {
             Button { trail.removeLast() } label: {
               Label(String(localized: "common.back"), systemImage: "arrow.uturn.backward")
                 .labelStyle(.iconOnly)
-                .frame(minWidth: 44, minHeight: 44)
+                .barIcon()
             }
           }
         }
@@ -142,7 +142,7 @@ struct ExerciseGuideView: View {
             dismiss()
           } label: {
             Image(systemName: "xmark")
-              .frame(minWidth: 44, minHeight: 44)
+              .barIcon()
           }
           .accessibilityLabel(Text("eg.close"))
         }

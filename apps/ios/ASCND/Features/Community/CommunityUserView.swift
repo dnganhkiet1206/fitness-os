@@ -153,7 +153,7 @@ struct CommunityUserView: View {
         ToolbarItem(placement: .topBarTrailing) {
           Button { showsSettings = true } label: {
             Image(systemName: "gearshape")
-              .frame(minWidth: 44, minHeight: 44)
+              .barIcon()
           }
           .accessibilityLabel(Text("settings.title"))
           .accessibilityIdentifier("profile.settings")
@@ -166,7 +166,7 @@ struct CommunityUserView: View {
             menuOpen = true
           } label: {
             Image(systemName: "ellipsis")
-              .frame(minWidth: 44, minHeight: 44)
+              .barIcon()
           }
           .accessibilityLabel(Text("community.post.more"))
         }
