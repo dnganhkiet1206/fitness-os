@@ -300,7 +300,7 @@ public struct SettingsView: View {
                     .foregroundStyle(DS.Color.mutedForeground.swiftUI)
                 }
               } icon: {
-                Image(systemName: "sparkles")
+                Image(systemName: "party.popper")
               }
             }
             .dsHaptic(.toggle, trigger: services.preferences.mascotCompanion)
@@ -433,6 +433,7 @@ public struct SettingsView: View {
                 action: onSignOut)
             } label: {
               Text(String(localized: "settings.signOut"))
+                .foregroundStyle(DS.Color.destructive.swiftUI)
                 .frame(maxWidth: .infinity)
                 .rowTap()
             }

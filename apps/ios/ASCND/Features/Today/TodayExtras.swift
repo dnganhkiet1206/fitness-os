@@ -1551,7 +1551,6 @@ struct RecentAwardsCard: View {
   let book: AwardsBook
   let lang: AppPreferences.Lang
   let openAll: () -> Void
-  @Environment(\.dynamicTypeSize) private var typeSize
   /// Màu hạng đọc trên nền: tối thì dùng màu sáng (trước đây luôn màu nền sáng, "Bạch kim" tím gần chìm trên thẻ tối).
   @Environment(\.colorScheme) private var colorScheme
 
@@ -1562,48 +1561,32 @@ struct RecentAwardsCard: View {
   var body: some View {
     if case .ready = book.phase {
       VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-        Button(action: openAll) {
-          // Chữ lớn (AX): tiêu đề, số huy chương và "Xem tất cả" cùng hàng thì "CHƯƠNG" gãy "CHƯƠN / G".
-          // Xếp tiêu đề một dòng, phần còn lại một dòng dưới (audit UI 18/12).
-          let row = typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: 6))
-          row {
-            HStack(spacing: 6) {
-              Image(systemName: "trophy.fill").font(.caption).foregroundStyle(DS.Color.readinessYellow.swiftUI)
-                .accessibilityHidden(true)
-              Text(String(localized: "aw.recent"))
-                .eyebrow()
-            }
-            if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
+        SectionHeading(String(localized: "aw.recent")) {
+          Button(action: openAll) {
             HStack(spacing: 6) {
               Text(verbatim: "\(book.earnedCount)/\(Awards.catalogue.count)")
                 .font(DS.TextStyle.mono(.caption))
                 .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-              Text(String(localized: "aw.viewAll"))
-                .font(DS.TextStyle.footnote.weight(.semibold))
-                .foregroundStyle(DS.Color.foreground.swiftUI)
-              Image(systemName: "chevron.right").font(.caption.weight(.semibold))
-                .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-                .accessibilityHidden(true)
+              SeeAllLabel()
             }
           }
-          .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-          .contentShape(Rectangle())
+          .buttonStyle(.plain)
+          .accessibilityIdentifier("profile.awards.all")
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Text(String(localized: "aw.recent")))
-        .accessibilityValue(Text(verbatim: "\(book.earnedCount)/\(Awards.catalogue.count)"))
-        if recent.isEmpty {
-          Text(String(localized: "aw.none"))
-            .font(DS.TextStyle.footnote)
-            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-        } else {
-          ForEach(recent, id: \.key) { row($0) }
+        VStack(alignment: .leading, spacing: DS.Spacing.sm) {
+          if recent.isEmpty {
+            Text(String(localized: "aw.none"))
+              .font(DS.TextStyle.footnote)
+              .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+          } else {
+            ForEach(recent, id: \.key) { row($0) }
+          }
         }
+        .padding(DS.Spacing.md)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .todayCard()
       }
-      .padding(DS.Spacing.card)
-      .frame(maxWidth: .infinity, alignment: .leading)
-      .todayCard()
+      .padding(.top, DS.Spacing.sm)
     }
   }
 

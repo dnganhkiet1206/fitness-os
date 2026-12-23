@@ -13,14 +13,21 @@ struct SectionHeading<Trailing: View>: View {
     self.trailing = trailing()
   }
 
+  @Environment(\.dynamicTypeSize) private var typeSize
+
   var body: some View {
-    HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.sm) {
+    // chữ rất lớn: chữ phụ xuống dòng dưới, không ép tên nhóm gãy từng chữ
+    let big = typeSize.isAccessibilitySize
+    let layout = big
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: DS.Spacing.xs))
+      : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: DS.Spacing.sm))
+    layout {
       Text(verbatim: title)
         .font(DS.TextStyle.title)
         .foregroundStyle(DS.Color.foreground.swiftUI)
         .fixedSize(horizontal: false, vertical: true)
         .accessibilityAddTraits(.isHeader)
-      Spacer(minLength: 0)
+      if !big { Spacer(minLength: 0) }
       trailing
         .font(DS.TextStyle.footnote)
         .foregroundStyle(DS.Color.mutedForeground.swiftUI)

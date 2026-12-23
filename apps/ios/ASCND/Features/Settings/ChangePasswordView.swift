@@ -30,73 +30,27 @@ struct ChangePasswordView: View {
 
   var body: some View {
     PaperForm {
+      // Chữ mờ trong ô đã nói ô nào là gì; hai ô một thẻ, lỗi ngay dưới thẻ (23/12: nhãn, chữ mờ và nút lặp cùng một câu).
       Section {
-        SecureField(String(localized: "settings.newPassword"), text: $controller.newPassword)
-          .textContentType(.newPassword)
-          .textInputAutocapitalization(.never)
-          .autocorrectionDisabled()
-          .focused($focus, equals: .new)
+        field("settings.newPassword", text: $controller.newPassword, focus: .new)
           .submitLabel(.next)
           .onSubmit { focus = .confirm }
-          .rowTap()
-          .accessibilityLabel(Text(String(localized: "settings.newPassword")))
-      } header: {
-        Text(String(localized: "settings.newPassword"))
+        field("settings.confirmPassword", text: $controller.confirmation, focus: .confirm)
+          .submitLabel(.done)
+          .onSubmit { Task { await submit() } }
       } footer: {
         if controller.tooShort {
           Text(String(localized: "auth.error.passwordShort")).foregroundStyle(DS.Color.destructive.swiftUI)
-        }
-      }
-
-      Section {
-        SecureField(String(localized: "settings.confirmPassword"), text: $controller.confirmation)
-          .textContentType(.newPassword)
-          .textInputAutocapitalization(.never)
-          .autocorrectionDisabled()
-          .focused($focus, equals: .confirm)
-          .submitLabel(.done)
-          .onSubmit { Task { await submit() } }
-          .rowTap()
-          .accessibilityLabel(Text(String(localized: "settings.confirmPassword")))
-      } header: {
-        Text(String(localized: "settings.confirmPassword"))
-      } footer: {
-        if controller.mismatch {
+        } else if controller.mismatch {
           Text(String(localized: "settings.passwordMismatch")).foregroundStyle(DS.Color.destructive.swiftUI)
         }
       }
-
-      if let failure = controller.failure {
-        Section {
-          Label {
-            Text(Self.message(failure))
-          } icon: {
-            Image(systemName: "exclamationmark.triangle.fill")
-          }
-          .foregroundStyle(DS.Color.destructive.swiftUI)
-          .font(DS.TextStyle.footnote)
-        }
-      }
-
-      Section {
-        Button {
-          Task { await submit() }
-        } label: {
-          HStack {
-            Spacer()
-            if controller.saved {
-              Image(systemName: "checkmark").accessibilityLabel(Text(String(localized: "settings.passwordChanged")))
-            } else if controller.saving {
-              ProgressView()
-            } else {
-              Text(String(localized: "settings.changePassword")).font(DS.TextStyle.headline)
-            }
-            Spacer()
-          }
-          .rowTap()
-        }
+    }
+    .formBar(error: controller.failure.map(Self.message)) {
+      DSButton(String(localized: "settings.changePassword")) { Task { await submit() } }
         .disabled(!controller.canSave)
-      }
+        .opacity(controller.saving ? 0 : 1)
+        .overlay { if controller.saving { ProgressView() } }
     }
     .navigationTitle(Text(String(localized: "settings.changePassword")))
     .ascndPage()
@@ -106,6 +60,16 @@ struct ChangePasswordView: View {
         AccessibilityNotification.Announcement(Self.message(failure)).post()
       }
     }
+  }
+
+  private func field(_ key: String.LocalizationValue, text: Binding<String>, focus which: Field) -> some View {
+    SecureField(String(localized: key), text: text)
+      .textContentType(.newPassword)
+      .textInputAutocapitalization(.never)
+      .autocorrectionDisabled()
+      .focused($focus, equals: which)
+      .rowTap()
+      .accessibilityLabel(Text(String(localized: key)))
   }
 
   private func submit() async {
