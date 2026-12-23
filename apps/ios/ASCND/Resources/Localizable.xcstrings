@@ -21616,13 +21616,13 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Koa nhớ gì"
+            "value": "Những điều Koa nhớ"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lo que recuerda Koa"
+            "value": "Lo que Koa recuerda"
           }
         }
       }
@@ -21633,19 +21633,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Things you mentioned in past conversations, so Koa does not ask again. Daily numbers are not here — the app already has those."
+            "value": "Things you mentioned in past conversations. Daily numbers are not here."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Những điều bạn đã kể trong các cuộc trò chuyện, để Koa không hỏi lại. Số liệu hằng ngày không nằm ở đây — app đã có sẵn."
+            "value": "Những điều bạn đã kể trong các cuộc trò chuyện cũ. Số liệu hằng ngày không nằm ở đây."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lo que mencionaste en conversaciones anteriores, para que Koa no vuelva a preguntar. Los datos diarios no están aquí: la app ya los tiene."
+            "value": "Lo que mencionaste en conversaciones anteriores. Los datos diarios no están aquí."
           }
         }
       }
@@ -21702,19 +21702,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Koa remembers durable things — an injury, a food you avoid, when you train, what you are working towards. It skips anything that changes day to day."
+            "value": "Koa kept nothing from your past conversations."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Koa sẽ ghi nhớ khi bạn kể những điều bền lâu — chấn thương, món không ăn được, lịch tập, mục tiêu. Koa bỏ qua những thứ đổi theo ngày."
+            "value": "Koa chưa ghi lại điều gì từ các cuộc trò chuyện cũ của bạn."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Koa recuerda cosas duraderas: una lesión, un alimento que evitas, cuándo entrenas, hacia qué trabajas. Ignora lo que cambia de un día a otro."
+            "value": "Koa no guardó nada de tus conversaciones anteriores."
           }
         }
       }

@@ -136,7 +136,7 @@ public struct SettingsView: View {
           .font(DS.TextStyle.footnote)
           .foregroundStyle(DS.Color.destructive.swiftUI)
       }
-      Text(String(localized: "settings.delete.footer"))
+      Text(String(localized: "settings.delete.footer")).foregroundStyle(DS.Color.mutedForeground.swiftUI)
     }
     .padding(.top, 4)
   }
