@@ -1,0 +1,253 @@
+import ASCNDCore
+import ASCNDDesignSystem
+import SwiftUI
+
+/// Căn phòng của Koa vẽ đứng yên: đúng tranh của phòng thật (`StudioTall` + `StudioScene`), nhìn qua khung `rect`
+/// (toạ độ phòng, 390 ngang). Phòng thay đồ, ô đồ phòng và ảnh chia sẻ dùng chung, nên món thấy ở đây là món sẽ treo
+/// trong phòng.
+struct RoomPicture: View, Equatable {
+  let options: StudioScene.Options
+  let rect: CGRect
+
+  static func options(equipped: [String], light: Bool, lang: String, rank: Int) -> StudioScene.Options {
+    var o = StudioScene.Options()
+    let on = Set(equipped)
+    o.look = true
+    o.skin = StudioScene.skinKey(equipped: on)
+    o.decor = MascotShop.decorChoice(equipped: on)
+    o.energy = 0.8
+    o.light = light
+    o.lamp = !light
+    o.lang = lang
+    o.board = RoomBoard.rank(rank, of: MascotRules.ranks.count, lang: lang)
+    o.label = "Koa"
+    return o
+  }
+
+  var body: some View {
+    var props = options
+    props.omit = StudioTall.omit(options)
+    let behind = StudioTall.layers.map { ($0.id == "cone", StudioPlans.tall(options, $0.id)) }
+    let front = StudioPlans.room(props)
+    return Canvas { ctx, size in
+      let k = max(size.width / rect.width, size.height / rect.height)
+      var c = ctx
+      c.translateBy(x: (size.width - rect.width * k) / 2 - rect.minX * k, y: (size.height - rect.height * k) / 2 - rect.minY * k)
+      c.scaleBy(x: k, y: k)
+      for (soft, plan) in behind {
+        if soft {
+          c.drawLayer { l in
+            l.addFilter(.blur(radius: StudioTall.coneBlur * k))
+            KoaCanvas.draw(plan, in: &l)
+          }
+        } else {
+          KoaCanvas.draw(plan, in: &c)
+        }
+      }
+      KoaCanvas.draw(front, in: &c)
+    }
+    .accessibilityHidden(true)
+  }
+}
+
+/// Sân khấu của phòng thay đồ (23/12): chính căn phòng của Koa, một máy quay. Tab Trang phục nhìn cả người Koa trên
+/// bục; tab Đồ phòng máy quay tới đúng chỗ đang chọn và Koa bước ra ngoài, trừ chủ đề và bục. Thay cho phòng thử đồ
+/// vẽ riêng (khác màu, khác nét với phòng thật).
+struct ShopStage: View {
+  /// Đồ đang mặc + đang thử, kể cả đồ phòng và chủ đề.
+  let equipped: [String]
+  /// `nil` = Koa; còn lại là một chỗ của `StudioScene.decorSpots`.
+  var spot: String?
+  var dress = false
+  var rank = 0
+  var daytime = false
+  /// Phần trên bị thanh điều hướng che, phần dưới bị bảng chọn đè.
+  var top: CGFloat = 0
+  var bottom: CGFloat = 0
+  /// Chạm vào đồ vật trong phòng để chọn chỗ của nó; `nil` = không nhận chạm.
+  var pick: ((String) -> Void)?
+
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.locale) private var locale
+
+  /// Phần phòng vẽ sẵn cho máy quay.
+  private static let world = CGRect(x: 0, y: -210, width: 390, height: 760)
+  private static let koaWidth = 152.0
+  /// Cả người Koa và mép bục, có chừa lề.
+  static let koaRect = CGRect(x: 98, y: 215, width: 194, height: 250)
+
+  /// Khung ôm món đồ của từng chỗ: máy quay nhắm vào đây, chạm vào đây thì chọn chỗ ấy.
+  static let spots: [String: CGRect] = [
+    "shelf": CGRect(x: 0, y: 226, width: 146, height: 182),
+    "board": CGRect(x: 258 + StudioScene.boardShift, y: 234 + StudioScene.boardLift, width: 126, height: 86),
+    "window": CGRect(x: 206, y: -151, width: 162, height: 311),
+    "plants": CGRect(x: 270, y: 308, width: 120, height: 134),
+    "lamp": CGRect(x: 130, y: -150, width: 130, height: 140),
+    "podium": CGRect(x: 50, y: 376, width: 290, height: 78),
+  ]
+
+  var body: some View {
+    GeometryReader { g in
+      let k = g.size.width / StudioScene.width
+      let shot = Self.camera(spot, size: g.size, top: top, bottom: bottom)
+      let out = !(spot == nil || spot == "theme" || spot == "podium")
+      ZStack(alignment: .topLeading) {
+        RoomPicture(options: options, rect: Self.world)
+          .equatable()
+          .frame(width: Self.world.width * k, height: Self.world.height * k)
+          .id(options)
+          .transition(.opacity)
+        MascotFigureView(emotion: .idle, equipped: equipped, size: (Self.koaWidth * k * 1.3).rounded(), dress: dress)
+          .scaleEffect(1 / 1.3, anchor: .bottom)
+          .offset(y: 6 * k)
+          .position(
+            x: 195 * k,
+            y: (412 - Self.world.minY) * k - Self.koaWidth * k * 1.3 * KoaMath.aspect / 2)
+          .opacity(out ? 0 : 1)
+          .accessibilityHidden(true)
+        if let pick {
+          ForEach(["window", "shelf", "board", "plants", "podium", "lamp"], id: \.self) { s in
+            if let r = Self.spots[s] { hit(s, r, k: k, pick) }
+          }
+        }
+      }
+      .frame(width: Self.world.width * k, height: Self.world.height * k, alignment: .topLeading)
+      .scaleEffect(shot.zoom, anchor: .topLeading)
+      .offset(x: shot.offset.width, y: shot.offset.height)
+      .animation(reduceMotion ? nil : .smooth(duration: 0.55), value: spot)
+      .animation(reduceMotion ? nil : .easeOut(duration: 0.3), value: options)
+      .frame(width: g.size.width, height: g.size.height, alignment: .topLeading)
+    }
+    .clipped()
+    // Cắt hình không cắt vùng chạm: không có dòng này thì chạm ngoài khung vẫn đổi chỗ đang chọn.
+    .contentShape(Rectangle())
+  }
+
+  private var options: StudioScene.Options {
+    var o = RoomPicture.options(equipped: equipped, light: daytime, lang: String(locale.identifier.prefix(2)), rank: rank)
+    // ban ngày đèn tắt; đang xem đèn thì bật để thấy món sẽ mua
+    if spot == "lamp" { o.lamp = true }
+    return o
+  }
+
+  /// Khung hình của một chỗ: vừa phần còn thấy, không lộ ra ngoài phần phòng đã vẽ. `zoom` so với phòng vừa bề ngang.
+  static func camera(_ spot: String?, size: CGSize, top: CGFloat, bottom: CGFloat) -> (zoom: CGFloat, offset: CGSize) {
+    let k = size.width / StudioScene.width
+    let room = max(80, size.height - top - bottom)
+    let koa = spot == nil || spot == "theme" || spot == "podium"
+    let r = koa ? koaRect : spots[spot ?? ""] ?? koaRect
+    let pad = koa ? 0.0 : 26.0
+    let fit = min(size.width / (r.width + 2 * pad), room / (r.height + 2 * pad)) / k
+    // hai mép tranh có viền tối: luôn nhìn vào trong một chút, như phòng thật
+    let zoom = min(max(1.05, fit), spot == "theme" || spot == "podium" ? 1.08 : koa ? 1.4 : 1.7)
+    let s = k * zoom
+    var x = size.width / 2 - r.midX * s
+    var y = top + room / 2 - (r.midY - world.minY) * s
+    // cửa sổ cao hơn khung: nhìn nửa dưới, nơi có cảnh
+    if r.height * s > room { y = size.height - bottom - (r.maxY - world.minY) * s - 10 }
+    x = min(-9 * s, max(size.width - (world.width - 9) * s, x))
+    y = min(0, max(size.height - world.height * s, y))
+    return (zoom, CGSize(width: x, height: y))
+  }
+
+  private func hit(_ s: String, _ r: CGRect, k: CGFloat, _ pick: @escaping (String) -> Void) -> some View {
+    Button {
+      pick(s)
+    } label: {
+      Color.clear.contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .frame(width: r.width * k, height: r.height * k)
+    .offset(x: r.minX * k, y: (r.minY - Self.world.minY) * k)
+    .accessibilityLabel(Text(verbatim: ShopView.spotName(s)))
+    .accessibilityAddTraits(spot == s ? .isSelected : [])
+  }
+}
+
+/// Một món của tủ đồ trong ô vuông: đồ mặc là chính món ấy trên phông sáng (món đen vẫn rõ), đồ phòng là góc phòng có
+/// món ấy, chủ đề là một góc phòng rộng.
+struct ShopThumb: View {
+  let item: MascotShop.Item?
+  /// Chỗ của món gốc (`item == nil`).
+  var spot: String?
+  @Environment(\.colorScheme) private var scheme
+  @Environment(\.locale) private var locale
+
+  static let frames: [String: CGRect] = [
+    "theme": CGRect(x: 0, y: -75, width: 390, height: 390),
+    "shelf": CGRect(x: -6, y: 222, width: 180, height: 190),
+    "board": CGRect(x: 250 + StudioScene.boardShift, y: 206 + StudioScene.boardLift, width: 142, height: 142),
+    "window": CGRect(x: 186, y: -52, width: 204, height: 204),
+    "plants": CGRect(x: 248, y: 300, width: 142, height: 146),
+    "lamp": CGRect(x: 110, y: -160, width: 170, height: 170),
+    "podium": CGRect(x: 60, y: 296, width: 270, height: 180),
+  ]
+
+  var body: some View {
+    if let item, item.kind == .outfit {
+      WardrobeThumb(item: item).background { ShopBackdrop() }
+    } else {
+      let place = item == nil ? spot ?? "theme" : item?.kind == .stage ? "theme" : item?.slot ?? "theme"
+      RoomPicture(options: room(place), rect: Self.frames[place] ?? .zero).equatable()
+    }
+  }
+
+  private func room(_ place: String) -> StudioScene.Options {
+    var o = RoomPicture.options(
+      equipped: item.map { [$0.key] } ?? [], light: scheme == .light, lang: String(locale.identifier.prefix(2)), rank: 2)
+    if place == "lamp" { o.lamp = true }
+    return o
+  }
+}
+
+/// Phông của ô đồ mặc: sáng dần từ trên xuống như có đèn rọi, đủ sáng để nón và giày đen không chìm.
+struct ShopBackdrop: View {
+  @Environment(\.colorScheme) private var scheme
+
+  var body: some View {
+    let dark = scheme == .dark
+    RadialGradient(
+      colors: dark ? [Color(hex: "#8A7B6E"), Color(hex: "#4A403A")] : [Color(hex: "#FFFDF9"), Color(hex: "#E9DECF")],
+      center: UnitPoint(x: 0.5, y: 0.3), startRadius: 4, endRadius: 110)
+  }
+}
+
+/// Ảnh Koa trong phòng để gửi đi: Koa mặc đồ đang mặc, biển logo sáng trên tường. Vẽ lúc bấm chia sẻ.
+struct KoaRoomPhoto: Transferable {
+  let equipped: [String]
+  let rank: Int
+  let daytime: Bool
+  let lang: String
+
+  static var transferRepresentation: some TransferRepresentation {
+    DataRepresentation(exportedContentType: .png) { item in try await item.png() }
+  }
+
+  @MainActor func png() throws -> Data {
+    let renderer = ImageRenderer(content: KoaRoomPhotoCard(photo: self).environment(\.locale, Locale.app))
+    renderer.scale = 3
+    guard let data = renderer.uiImage?.pngData() else { throw CocoaError(.fileWriteUnknown) }
+    return data
+  }
+}
+
+/// 1080 × 1350 ở scale 3, cùng khuôn với các ảnh chia sẻ khác.
+struct KoaRoomPhotoCard: View {
+  let photo: KoaRoomPhoto
+
+  var body: some View {
+    let rect = CGRect(x: 0, y: -26, width: 390, height: 487.5)
+    let k = 360 / rect.width
+    ZStack(alignment: .topLeading) {
+      RoomPicture(
+        options: RoomPicture.options(equipped: photo.equipped, light: photo.daytime, lang: photo.lang, rank: photo.rank),
+        rect: rect)
+      KoaFigureView(
+        expression: .happy, worn: KoaEmotion.worn(photo.equipped), size: 152 * k, animated: false, paper: photo.daytime,
+        build: photo.rank)
+        .position(x: 195 * k, y: (418 - rect.minY) * k - 152 * k * KoaMath.aspect / 2)
+    }
+    .frame(width: 360, height: 450)
+    .clipped()
+  }
+}

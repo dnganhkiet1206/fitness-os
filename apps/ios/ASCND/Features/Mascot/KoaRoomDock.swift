@@ -211,3 +211,49 @@ struct KoaQuestRow: View {
     }
   }
 }
+
+/// The piece the person is saving coins for, at the top of the quest list: quests pay coins, this is what they add up to.
+///
+/// Món đang để dành: hình, tên, thanh xu và còn thiếu bao nhiêu. Chạm thì mở phòng thay đồ, Koa thử sẵn món ấy.
+struct KoaGoalCard: View {
+  let goal: KoaCloset.Goal
+  let lang: AppPreferences.Lang
+  let open: () -> Void
+
+  var body: some View {
+    let left = goal.left.formatted(.number.locale(.app))
+    Button(action: open) {
+      HStack(spacing: DS.Spacing.md) {
+        ShopThumb(item: goal.item)
+          .frame(width: 60, height: 60)
+          .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
+        VStack(alignment: .leading, spacing: 7) {
+          Text(verbatim: goal.item.name(lang))
+            .font(DS.TextStyle.body.weight(.semibold))
+            .foregroundStyle(DS.Color.foreground.swiftUI)
+            .lineLimit(1)
+          GeometryReader { g in
+            ZStack(alignment: .leading) {
+              Capsule().fill(DS.Color.foreground.swiftUI.opacity(0.12))
+              Capsule().fill(DS.Color.readinessYellowGraphic.swiftUI).frame(width: max(6, g.size.width * goal.fraction))
+            }
+          }
+          .frame(height: 6)
+          Text(goal.reached ? String(localized: "wd.goal.ready") : String(localized: "wd.goal.left \(left)"))
+            .font(DS.TextStyle.caption.monospacedDigit())
+            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        }
+        Image(systemName: "chevron.right")
+          .font(.system(size: 13, weight: .semibold))
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+          .accessibilityHidden(true)
+      }
+      .padding(DS.Spacing.md)
+      .dsCard(radius: 20)
+      .contentShape(RoundedRectangle(cornerRadius: 20))
+    }
+    .buttonStyle(TodayPressStyle())
+    .accessibilityElement(children: .combine)
+    .accessibilityIdentifier("koa.goal")
+  }
+}

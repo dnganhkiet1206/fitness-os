@@ -2,27 +2,26 @@ import ASCNDCore
 import ASCNDDesignSystem
 import SwiftUI
 
-/// Tủ đồ của Koa (#527) trên `MascotShopBook` — thiết kế lại 29/10 (Kiệt duyệt mock
-/// "Phòng của Koa", phần 1).
+/// Phòng thay đồ của Koa trên `MascotShopBook` — thiết kế lại 23/12 (Kiệt: "cải thiện lại toàn bộ UI UX").
 ///
-/// - Sân khấu GHIM ở trên, lưới đồ cuộn bên dưới: đổi món nào cũng thấy trên Koa
-///   (bản cũ: chọn đồ là Koa cuộn mất khỏi màn).
-/// - Hai tab thay bốn: Trang phục (7 ô của bộ vẽ) và Đồ phòng — chủ đề phòng (sân khấu
-///   cũ) + 6 chỗ đổi được (phần 3, 29/10); xem trước trên chính căn phòng của Koa, máy
-///   quay trượt tới chỗ đang chọn. "Tủ đồ"
-///   cũ thành bộ lọc "Của tôi".
-/// - Thẻ có hình (Koa mặc đúng món ấy, cắt theo ô) thay danh sách chữ.
-/// - Thử nhiều món một lúc (mỗi ô một món), rồi một nút: Mặc (đồ đã có) hay Mua · tổng
-///   (bảng xác nhận, mua lần lượt, hỏng thì dừng và nói rõ — server định giá, trừ xu).
+/// - Trên: chính căn phòng của Koa (`ShopStage`), tràn mép; máy quay đi giữa Koa và từng chỗ trong phòng.
+/// - Dưới: một bảng ba phần Trang phục / Đồ phòng / Bộ đồ. Ô chỉ có hình, tên và giá; không khung trong khung.
+/// - Thử nhiều món một lúc (mỗi ô một món), rồi một thanh ở đáy màn, ngay tầm ngón cái: Mặc (đồ đã có), Mua (có bảng
+///   xác nhận, hỏng thì dừng và nói rõ — server định giá, trừ xu), hay Để dành khi chưa đủ xu.
+/// - Phối ngẫu nhiên từ đồ đã có, lưu bộ tự phối, gửi ảnh Koa (`KoaCloset`, giữ trên máy).
 struct ShopView: View {
   let book: MascotShopBook
   let lang: AppPreferences.Lang
+  /// Phòng đang ban ngày hay ban đêm, để cảnh ở đây nối liền với phòng.
+  var daytime = false
+  /// Món thử sẵn khi mở (chạm "Đang để dành" ở phòng).
+  var start: String?
   /// Sổ xu đổi (mua / nhận thưởng) — phòng linh vật đọc lại.
   var onWalletChange: () -> Void = {}
   /// Những món vừa mua được, để Koa ở phòng nói một câu khi quay lại.
   var onBought: ([MascotShop.Item]) -> Void = { _ in }
 
-  enum Tab: Hashable { case outfits, room }
+  enum Tab: Hashable { case outfits, room, sets }
   enum Filter: Hashable { case all, mine, buyable }
 
   @State private var retrying = false
@@ -37,21 +36,18 @@ struct ShopView: View {
   @State private var wearTick = 0
   @State private var dressing = false
   @State private var notice: Notice?
-  /// Nhận thưởng bộ sưu tập hỏng; hiện trong tấm Bộ sưu tập.
-  @State private var claimProblem: String?
-  @State private var collectionsOpen = false
   @State private var confirming = false
   @State private var applying = false
   @State private var bought = 0
-  /// Đã cuộn lưới: tiêu đề + số xu lên hàng nút back, sân khấu giữ nguyên (Kiệt 29/10:
-  /// "thay vì crop phòng thay đồ… đẩy chữ và xu lên cùng vị trí với nút back").
-  @State private var compact = false
+  @State private var store: KoaClosetStore?
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.dynamicTypeSize) private var typeSize
+  @Environment(\.colorScheme) private var scheme
 
   /// `DRESS_HOLD` = 4,2 giây.
   private static let dressHold = Duration.milliseconds(4200)
-  /// Trang rộng (iPad, iPhone Duo mở) thì khung cao thêm: phòng phóng theo bề ngang, giữ 260 thì chỉ còn thấy nửa Koa.
-  private var stageHeight: CGFloat { page == .compact ? 260 : 380 }
+  /// Bảng chọn bo góc đè lên chân sân khấu chừng này.
+  private static let lap: CGFloat = 26
   /// Bề rộng trang; từ 900 điểm sân khấu đứng cạnh kệ đồ thay vì nằm trên.
   @State private var page = PageWidth.compact
   private var wide: Bool { page == .wide }
@@ -62,84 +58,71 @@ struct ShopView: View {
   }
 
   var body: some View {
-    let layout = wide
-      ? AnyLayout(HStackLayout(alignment: .top, spacing: DS.Spacing.sm)) : AnyLayout(VStackLayout(spacing: 0))
-    layout {
-      VStack(spacing: DS.Spacing.sm) {
-        if !compact || wide { header.transition(.move(edge: .top).combined(with: .opacity)) }
-        if case .ready = book.phase {
-          stage
-          // dưới sân khấu, không đè lên Koa
-          if !changes.isEmpty { tryBar.transition(.move(edge: .top).combined(with: .opacity)) }
-          // Ngay dưới nút vừa bấm (22/12): trước nằm dưới hàng bộ lọc trong khung cuộn, đã cuộn xuống thì không thấy.
-          if let notice { noticeLine(notice).transition(.opacity) }
+    GeometryReader { g in
+      let height = g.size.height + g.safeAreaInsets.top + g.safeAreaInsets.bottom
+      if wide {
+        HStack(alignment: .top, spacing: DS.Spacing.lg) {
+          stage(top: 0, bottom: 0)
+            .frame(width: 440)
+            .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+            .padding(.bottom, DS.Spacing.md)
+          panel
         }
-      }
-      .padding(.horizontal, DS.Spacing.md)
-      .padding(.bottom, DS.Spacing.sm)
-      .frame(maxWidth: wide ? 440 : 680)
-      ScrollView {
-        VStack(alignment: .leading, spacing: DS.Spacing.md) {
-          switch book.phase {
-          case .loading:
-            ProgressView().frame(maxWidth: .infinity).padding(.vertical, DS.Spacing.xl)
-          case .failed:
-            // KOA-T57 (24/11): màn lỗi có nút thử lại (trước chỉ có kéo-làm-mới, khó thấy).
-            VStack(spacing: DS.Spacing.sm) {
-              Text("shop.loadfailed")
-                .font(DS.TextStyle.body)
-                .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-                .multilineTextAlignment(.center)
-              Button {
-                Task { retrying = true; await book.load(); retrying = false }
-              } label: {
-                if retrying { ProgressView() } else { Text("common.retry") }
-              }
-                .buttonStyle(.bordered)
-                .disabled(retrying)
-                .accessibilityIdentifier("shop.retry")
-            }
+        .padding(.horizontal, DS.Spacing.lg)
+        .frame(maxWidth: 1100)
+        .frame(maxWidth: .infinity)
+      } else {
+        VStack(spacing: -Self.lap) {
+          stage(top: g.safeAreaInsets.top, bottom: Self.lap)
+            .frame(height: height * stageShare)
+          panel
+            .padding(.top, DS.Spacing.md)
+            .frame(maxWidth: 680)
             .frame(maxWidth: .infinity)
-            .padding(.vertical, DS.Spacing.xl)
-          case .ready:
-            shelf
-          }
+            .background(
+              DS.Color.background.swiftUI,
+              in: UnevenRoundedRectangle(topLeadingRadius: 30, topTrailingRadius: 30, style: .continuous))
         }
-        .padding(.horizontal, DS.Spacing.md)
-        // thanh Ghi nhanh + thanh tab nổi trên trang
-        .padding(.bottom, 150)
-      }
-      .refreshable { await book.load() }
-      .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, y in
-        // trễ hai ngưỡng: tiêu đề rời đi làm khung cuộn cao thêm, không nhảy qua lại
-        let next = compact ? y > 4 : y > 24
-        if next != compact { withAnimation(reduceMotion ? nil : .snappy) { compact = next } }
+        .ignoresSafeArea(edges: .top)
+        .animation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion), value: stageShare)
       }
     }
-    .readableColumn(!wide)
-    .frame(maxWidth: wide ? 1100 : .infinity)
-    .frame(maxWidth: .infinity)
     .onGeometryChange(for: PageWidth.self) { PageWidth($0.size.width) } action: { page = $0 }
-    .background { TodayAmbient(accent: nil) }
+    .background(DS.Color.background.swiftUI)
+    .safeAreaInset(edge: .bottom, spacing: 0) { bottomBar }
     .navigationTitle(Text(verbatim: ""))
     .navigationBarTitleDisplayMode(.inline)
-    .toolbar {
-      if compact, !wide {
-        ToolbarItem(placement: .principal) {
-          Text("shop.title")
-            .font(DS.TextStyle.headline)
-            .foregroundStyle(DS.Color.foreground.swiftUI)
-        }
-        ToolbarItem(placement: .topBarTrailing) { coins }
-      }
+    .toolbar(.hidden, for: .tabBar)
+    // Giờ và pin đọc được trên tranh, bất kể máy để chế độ nào.
+    .toolbarColorScheme(wide ? nil : daytime ? .light : .dark, for: .navigationBar)
+    .toolbar { ToolbarItem(placement: .topBarTrailing) { coins.padding(.horizontal, 6) } }
+    .loadTask {
+      if store == nil { store = KoaClosetStore(userId: book.userId) }
+      if case .loading = book.phase { await book.load() }
+      open(start)
     }
-    .loadTask { if case .loading = book.phase { await book.load() } }
     .sensoryFeedback(.success, trigger: bought)
+    .sensoryFeedback(.selection, trigger: wearTick)
     .onChange(of: notice) { _, new in
       if let new { AccessibilityNotification.Announcement(new.text).post() }
     }
-    .sheet(isPresented: $collectionsOpen) { collections }
     .sheet(isPresented: $confirming) { confirmSheet }
+  }
+
+  /// Phần màn của sân khấu. Đồ phòng mỗi chỗ chỉ ba, bốn món nên căn phòng được cao hơn, không để trống nửa dưới.
+  private var stageShare: CGFloat { typeSize.isAccessibilitySize ? 0.34 : tab == .room ? 0.58 : 0.45 }
+
+  /// Mở thẳng một món: đúng tab, đúng ô, Koa thử sẵn.
+  private func open(_ key: String?) {
+    guard let key, trying.isEmpty, let it = MascotShop.item(key), !book.owned.contains(key) else { return }
+    if it.kind == .outfit {
+      tab = .outfits
+      slot = it.slot.flatMap(KoaFlags.Slot.init)
+    } else {
+      tab = .room
+      spot = it.kind == .stage ? "theme" : it.slot ?? "theme"
+    }
+    trying[MascotShop.wearGroup(key)] = .some(key)
   }
 
   private func noticeLine(_ notice: Notice) -> some View {
@@ -149,20 +132,6 @@ struct ShopView: View {
       .fixedSize(horizontal: false, vertical: true)
       .frame(maxWidth: .infinity, alignment: .leading)
       .padding(.horizontal, 4)
-  }
-
-  private var header: some View {
-    HStack(alignment: .center) {
-      Text("shop.title")
-        .font(.title2.bold())
-        .foregroundStyle(DS.Color.foreground.swiftUI)
-        .accessibilityAddTraits(.isHeader)
-      Spacer(minLength: DS.Spacing.sm)
-      coins
-        .padding(.horizontal, 14)
-        .frame(height: 40)
-        .dsCard(radius: 20)
-    }
   }
 
   private var coins: some View {
@@ -190,29 +159,89 @@ struct ShopView: View {
     return on
   }
 
-  private var roomSkin: String {
-    if let tried = trying["stage"] {
-      return tried.map { StudioScene.skinKey(stage: $0) } ?? "default"
-    }
-    return StudioScene.skinKey(equipped: book.equipped)
+  private func stage(top: CGFloat, bottom: CGFloat) -> some View {
+    ShopStage(
+      equipped: wornWithTheme, spot: tab == .room ? spot : nil, dress: dressing, rank: book.gains.rank, daytime: daytime,
+      top: top, bottom: bottom,
+      pick: tab == .room ? { s in spot = s; notice = nil } : nil)
+      .task(id: wearTick) {
+        guard wearTick > 0 else { return }
+        dressing = true
+        try? await Task.sleep(for: Self.dressHold)
+        if !Task.isCancelled { dressing = false }
+      }
+      .overlay(alignment: .bottomTrailing) {
+        if case .ready = book.phase {
+          tools.padding(DS.Spacing.md).padding(.bottom, bottom).environment(\.colorScheme, daytime ? .light : .dark)
+        }
+      }
   }
 
-  @ViewBuilder private var stage: some View {
-    if tab == .room {
-      roomPreview
-    } else {
-      outfitStage
+  /// Ba việc với bộ đang đứng trên bục: phối ngẫu nhiên, giữ lại, gửi ảnh.
+  private var tools: some View {
+    VStack(spacing: DS.Spacing.sm) {
+      if tab != .room {
+        if ownedClothes > 1 {
+          tool("shuffle", String(localized: "wd.shuffle"), action: shuffle)
+            .accessibilityIdentifier("shop.shuffle")
+        }
+        if !KoaCloset.clothes(worn).isEmpty {
+          let kept = store?.closet.keeps(worn) == true
+          tool(kept ? "bookmark.fill" : "bookmark", String(localized: kept ? "wd.outfit.kept" : "wd.outfit.keep")) { keepOutfit() }
+            .accessibilityIdentifier("shop.keep")
+        }
+      }
+      let photo = KoaRoomPhoto(equipped: wornWithTheme, rank: book.gains.rank, daytime: daytime, lang: String(Locale.app.identifier.prefix(2)))
+      ShareLink(item: photo, preview: SharePreview(Text(verbatim: "Koa"), image: photo)) { toolFace("square.and.arrow.up") }
+        .buttonStyle(TodayPressStyle())
+        .accessibilityLabel(Text("wd.photo"))
     }
   }
 
-  private var outfitStage: some View {
-    ShopSceneView(shot: .stage, equipped: worn, skin: roomSkin, dress: dressing, height: stageHeight)
-    .task(id: wearTick) {
-      guard wearTick > 0 else { return }
-      dressing = true
-      try? await Task.sleep(for: Self.dressHold)
-      if !Task.isCancelled { dressing = false }
+  private func tool(_ symbol: String, _ label: String, action: @escaping () -> Void) -> some View {
+    Button(action: action) { toolFace(symbol) }
+      .buttonStyle(TodayPressStyle())
+      .accessibilityLabel(Text(verbatim: label))
+  }
+
+  private func toolFace(_ symbol: String) -> some View {
+    Image(systemName: symbol)
+      .font(.system(size: 17, weight: .semibold))
+      .foregroundStyle(DS.Color.foreground.swiftUI)
+      .contentTransition(.symbolEffect(.replace))
+      .frame(width: 46, height: 46)
+      .modifier(KoaRoomGlass(radius: 23))
+      .contentShape(Circle())
+  }
+
+  private var ownedClothes: Int { book.owned.filter { MascotShop.item($0)?.kind == .outfit && !MascotShop.retired.contains($0) }.count }
+
+  private func shuffle() {
+    var rng = SystemRandomNumberGenerator()
+    guard let pick = KoaCloset.shuffle(owned: book.owned, wearing: worn, using: &rng) else { return }
+    wear(pick)
+  }
+
+  /// Koa mặc thử đúng bộ này, ô nào bộ không có thì để trống.
+  private func wear(_ outfit: [String]) {
+    notice = nil
+    withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) {
+      for s in KoaFlags.Slot.allCases {
+        let group = "outfit:\(s.rawValue)"
+        let key = outfit.first { MascotShop.wearGroup($0) == group }
+        let current = book.inventory.first { $0.equipped && MascotShop.wearGroup($0.itemKey) == group }?.itemKey
+        if key == current { trying[group] = nil } else { trying[group] = .some(key) }
+      }
     }
+    wearTick += 1
+  }
+
+  private func keepOutfit() {
+    let kept = store?.closet.keeps(worn) == true
+    store?.change { c in
+      if kept { c.outfits.removeAll { $0 == KoaCloset.clothes(worn) } } else { c.keep(worn) }
+    }
+    notice = Notice(text: String(localized: kept ? "wd.outfit.removed" : "wd.outfit.saved"), good: true)
   }
 
   /// Đồ đang dùng + đang thử, kể cả chủ đề phòng (nhóm `stage`).
@@ -224,71 +253,6 @@ struct ShopView: View {
       on.append(current)
     }
     return on
-  }
-
-  /// Căn phòng thật của Koa với đồ đang thử, phủ kín bề ngang khung (Kiệt 29/10: bản
-  /// thu theo chiều cao thành một dải hẹp giữa hai mép mờ "nhìn kỳ"). Khung chỉ cao 260
-  /// nên máy quay trượt dọc tới chỗ đang chọn (kệ / đèn / bục có viền vàng). Chạm vào đồ vật
-  /// trong phòng để chọn chỗ của nó.
-  private var roomPreview: some View {
-    let eq = wornWithTheme
-    return GeometryReader { g in
-      let k = g.size.width / StudioScene.width
-      let top = Self.roomTop(spot: spot, visible: g.size.height / k)
-      ZStack(alignment: .topLeading) {
-        MascotStage(level: 1, build: book.gains.rank, energy: 0.8, equipped: eq)
-          .frame(width: g.size.width, height: StudioScene.sceneBottom * k)
-          // Cảnh cao hơn khung: phần tràn đè lên nút Quay lại với VoiceOver (22/12). Các chỗ trong phòng vẫn là nút.
-          .accessibilityHidden(true)
-        // khung vàng chỉ ở kệ / đèn / bục — cây, bảng số, cửa sổ đã có khung riêng (Kiệt 29/10)
-        if !Self.unframed.contains(spot), let r = RoomThumb.outlines[spot] {
-          RoundedRectangle(cornerRadius: 10 * k, style: .continuous)
-            .strokeBorder(Color(hex: "#FFC24D").opacity(0.85), lineWidth: 2)
-            .frame(width: r.width * k, height: r.height * k)
-            .offset(x: r.minX * k, y: r.minY * k)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
-        }
-        ForEach(StudioScene.decorSpots, id: \.self) { s in
-          if let r = RoomThumb.outlines[s] { spotHit(s, r, k: k) }
-        }
-      }
-      .offset(y: -top * k)
-      .animation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion), value: spot)
-    }
-    .frame(height: stageHeight)
-    .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
-    // Cắt hình không cắt vùng chạm: không có dòng này thì chạm ngoài khung vẫn đổi chỗ đang chọn.
-    .contentShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
-    .overlay {
-      RoundedRectangle(cornerRadius: 28, style: .continuous)
-        .strokeBorder(DS.Color.foreground.swiftUI.opacity(0.08), lineWidth: 0.75)
-    }
-  }
-
-  /// Chỗ không vẽ khung vàng khi chọn (Kiệt 29/10: bỏ khung ở cây, bảng số, cửa sổ).
-  static let unframed: Set<String> = ["plants", "board", "window"]
-
-  /// Đỉnh của khung nhìn (toạ độ phòng): giữa chỗ đang chọn, kẹp trong phòng. Chủ đề
-  /// nhìn phần dưới — Koa, bục, kệ và bảng, nơi màu phòng đổi rõ nhất.
-  static func roomTop(spot: String, visible: CGFloat) -> CGFloat {
-    let bottom = CGFloat(StudioScene.sceneBottom)
-    let focus = RoomThumb.outlines[spot]?.midY ?? bottom
-    return min(max(focus - visible / 2, 0), max(0, bottom - visible))
-  }
-
-  /// Vùng chạm vô hình trên một chỗ của phòng.
-  private func spotHit(_ s: String, _ r: CGRect, k: CGFloat) -> some View {
-    Button {
-      withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { spot = s }
-    } label: {
-      Color.clear.contentShape(Rectangle())
-    }
-    .buttonStyle(.plain)
-    .frame(width: r.width * k, height: max(r.height * k, 44))
-    .offset(x: r.minX * k, y: r.minY * k)
-    .accessibilityLabel(Text(verbatim: Self.spotName(s)))
-    .accessibilityAddTraits(spot == s ? .isSelected : [])
   }
 
   /// Món đổi so với đang mặc: (nhóm, món mới hay `nil` = cởi).
@@ -330,25 +294,72 @@ struct ShopView: View {
     return outfit.contains { $0.key != nil } ? String(localized: "shop.wear") : String(localized: "shop.takeoff")
   }
 
-  private var tryBar: some View {
-    let total = toBuy.reduce(0) { $0 + $1.price }
-    return HStack(spacing: DS.Spacing.sm) {
-      VStack(alignment: .leading, spacing: 1) {
-        Text(String(localized: "wd.try.count \(changes.count)"))
-          .font(DS.TextStyle.caption)
-          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-        Text(verbatim: changes.map(changeName).joined(separator: " · "))
-          .font(DS.TextStyle.footnote.weight(.semibold))
-          .foregroundStyle(DS.Color.foreground.swiftUI)
-          .lineLimit(1)
+  private var total: Int { toBuy.reduce(0) { $0 + $1.price } }
+
+  /// Món nên để dành khi chưa đủ xu: món đắt nhất trong các món đang thử mà chưa có.
+  private var savingFor: MascotShop.Item? { toBuy.max { $0.price < $1.price } }
+
+  /// Thanh ở đáy màn: câu báo (nếu có) và việc làm được với những món đang thử.
+  @ViewBuilder private var bottomBar: some View {
+    VStack(spacing: DS.Spacing.sm) {
+      if let notice {
+        noticeLine(notice)
+          .padding(.horizontal, DS.Spacing.md)
+          .padding(.vertical, 10)
+          .modifier(KoaRoomGlass(radius: 20))
+          .transition(.opacity)
+          .task(id: notice) {
+            guard notice.good else { return }
+            try? await Task.sleep(for: .seconds(3))
+            if !Task.isCancelled { withAnimation(reduceMotion ? nil : .easeOut(duration: 0.25)) { self.notice = nil } }
+          }
       }
-      Spacer(minLength: 4)
+      if case .ready = book.phase, !changes.isEmpty { tryBar.transition(.move(edge: .bottom).combined(with: .opacity)) }
+    }
+    .frame(maxWidth: 560)
+    .padding(.horizontal, 12)
+    .padding(.bottom, DS.Spacing.sm)
+    .animation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion), value: changes.isEmpty)
+  }
+
+  private var tryBar: some View {
+    let short = total - book.balance
+    return HStack(spacing: DS.Spacing.sm) {
       Button {
         withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { trying = [:] }
       } label: {
-        Text("wd.try.clear")
+        Image(systemName: "xmark")
+          .font(.system(size: 15, weight: .bold))
+          .foregroundStyle(DS.Color.foreground.swiftUI)
+          .frame(width: 44, height: 44)
+          .background(DS.Color.foreground.swiftUI.opacity(0.1), in: Circle())
       }
-      .buttonStyle(.dsPillSecondary)
+      .buttonStyle(TodayPressStyle())
+      .accessibilityLabel(Text("wd.try.clear"))
+      VStack(alignment: .leading, spacing: 1) {
+        Text(verbatim: changes.map(changeName).joined(separator: ", "))
+          .font(DS.TextStyle.footnote.weight(.semibold))
+          .foregroundStyle(DS.Color.foreground.swiftUI)
+          .lineLimit(1)
+        if lockedTry == nil, !toBuy.isEmpty {
+          if short > 0 {
+            Text("wd.short \(short.formatted(.number.locale(.app)))")
+              .font(DS.TextStyle.caption)
+              .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+          } else {
+            Text(String(localized: "wd.confirm.left \((book.balance - total).formatted(.number.locale(.app)))"))
+              .font(DS.TextStyle.caption)
+              .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+          }
+        } else {
+          Text(String(localized: "wd.try.count \(changes.count)"))
+            .font(DS.TextStyle.caption)
+            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        }
+      }
+      .lineLimit(1)
+      .minimumScaleFactor(0.85)
+      Spacer(minLength: 4)
       if let locked = lockedTry {
         let need = locked.unlockRank ?? 0
         Label(MascotRules.ranks[min(need, MascotRules.ranks.count - 1)].name(lang), systemImage: "lock.fill")
@@ -356,7 +367,18 @@ struct ShopView: View {
           .foregroundStyle(DS.Color.foreground.swiftUI)
           .padding(.horizontal, 12)
           .frame(minHeight: 44)
-          .background(DS.Color.secondary.swiftUI, in: Capsule())
+          .background(DS.Color.foreground.swiftUI.opacity(0.1), in: Capsule())
+      } else if short > 0, !toBuy.isEmpty {
+        let saving = savingFor.map { $0.key == store?.closet.goal } ?? false
+        Button {
+          let key = saving ? nil : savingFor?.key
+          store?.change { $0.goal = key }
+          notice = saving ? nil : Notice(text: String(localized: "wd.goal.set"), good: true)
+        } label: {
+          Label(String(localized: saving ? "wd.goal.on" : "wd.goal.save"), systemImage: saving ? "star.fill" : "star")
+        }
+        .buttonStyle(DSPillButtonStyle(saving ? .secondary : .primary))
+        .accessibilityIdentifier("shop.goal")
       } else {
         Button {
           if toBuy.isEmpty { Task { await apply() } } else { confirming = true }
@@ -371,49 +393,131 @@ struct ShopView: View {
         }
         .buttonStyle(DSPillButtonStyle(.primary))
         .disabled(applying)
+        .accessibilityIdentifier("shop.apply")
       }
     }
-    .padding(.leading, DS.Spacing.md)
-    .padding(.trailing, 6)
-    .padding(.vertical, 6)
-    .dsCard(radius: 22)
+    .padding(8)
+    .modifier(KoaRoomGlass(radius: 30))
   }
 
   // MARK: - Kệ
 
-  @ViewBuilder private var shelf: some View {
-    Picker(selection: $tab) {
-      Text("shop.tab.outfit").tag(Tab.outfits)
-      Text("wd.tab.room").tag(Tab.room)
-    } label: {
-      Text("shop.title")
+  /// Bảng chọn: ba phần, hàng ô, rồi lưới.
+  private var panel: some View {
+    VStack(spacing: DS.Spacing.md) {
+      switch book.phase {
+      case .loading:
+        ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+      case .failed:
+        // KOA-T57 (24/11): màn lỗi có nút thử lại (trước chỉ có kéo-làm-mới, khó thấy).
+        VStack(spacing: DS.Spacing.sm) {
+          Text("shop.loadfailed")
+            .font(DS.TextStyle.body)
+            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+            .multilineTextAlignment(.center)
+          Button {
+            Task { retrying = true; await book.load(); retrying = false }
+          } label: {
+            if retrying { ProgressView() } else { Text("common.retry") }
+          }
+          .buttonStyle(.bordered)
+          .disabled(retrying)
+          .accessibilityIdentifier("shop.retry")
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+      case .ready:
+        VStack(spacing: DS.Spacing.md) {
+          Picker(selection: $tab) {
+            Text("shop.tab.outfit").tag(Tab.outfits)
+            Text("wd.tab.room").tag(Tab.room)
+            Text(verbatim: book.setsReady > 0 ? "\(String(localized: "wd.tab.sets")) (\(book.setsReady))" : String(localized: "wd.tab.sets"))
+              .tag(Tab.sets)
+          } label: {
+            Text("shop.title")
+          }
+          .pickerStyle(.segmented)
+          .onChange(of: tab) { _, _ in notice = nil }
+          if tab == .outfits { slots } else if tab == .room { spots }
+        }
+        .padding(.horizontal, DS.Spacing.md)
+        ScrollView {
+          grid
+            .padding(.horizontal, DS.Spacing.md)
+            .padding(.bottom, DS.Spacing.lg)
+        }
+        .refreshable { await book.load() }
+        // đổi ô thì về đầu lưới
+        .id("\(tab)\(slot?.rawValue ?? "")\(spot)")
+        .transition(.identity)
+      }
     }
-    .pickerStyle(.segmented)
-    .onChange(of: tab) { _, _ in notice = nil }
+  }
 
-    if tab == .outfits {
-      slots
-      filters
-    } else {
-      spots
-    }
-    let shown = items
-    if tab == .room {
-      LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: DS.Spacing.sm), count: 3), spacing: DS.Spacing.sm) {
+  private var columns: [GridItem] {
+    Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .top), count: typeSize.isAccessibilitySize ? 2 : wide ? 4 : 3)
+  }
+
+  @ViewBuilder private var grid: some View {
+    switch tab {
+    case .outfits:
+      let shown = items
+      VStack(spacing: 2) {
+        HStack {
+          Text("wd.count \(shown.count)")
+            .font(DS.TextStyle.footnote)
+            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+          Spacer()
+          filterMenu
+        }
+        if shown.isEmpty {
+          Text(filter == .mine ? "shop.empty.closet" : "shop.empty.category")
+            .font(DS.TextStyle.footnote)
+            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, DS.Spacing.lg)
+        } else {
+          LazyVGrid(columns: columns, spacing: DS.Spacing.md) { ForEach(shown) { tile($0) } }
+        }
+      }
+    case .room:
+      LazyVGrid(columns: spot == "theme" && !typeSize.isAccessibilitySize ? Array(repeating: GridItem(.flexible(), spacing: 10, alignment: .top), count: 4) : columns, spacing: DS.Spacing.md) {
         defaultTile
-        ForEach(shown) { tile($0) }
+        ForEach(items) { tile($0) }
       }
-    } else if shown.isEmpty {
-      Text(filter == .mine ? "shop.empty.closet" : "shop.empty.category")
-        .font(DS.TextStyle.footnote)
-        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-        .multilineTextAlignment(.center)
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, DS.Spacing.lg)
-    } else {
-      LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: DS.Spacing.sm), count: 3), spacing: DS.Spacing.sm) {
-        ForEach(shown) { tile($0) }
+      .padding(.top, 2)
+    case .sets:
+      sets
+    }
+  }
+
+  private var filterMenu: some View {
+    Menu {
+      Picker(selection: $filter) {
+        Text("shop.cat.all").tag(Filter.all)
+        Text("wd.filter.mine \(book.owned.count)").tag(Filter.mine)
+        Text("wd.filter.buyable").tag(Filter.buyable)
+      } label: {
+        Text("wd.filter")
       }
+    } label: {
+      HStack(spacing: 5) {
+        Image(systemName: filter == .all ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
+        Text(filterName)
+      }
+      .font(DS.TextStyle.footnote.weight(.semibold))
+      .foregroundStyle(DS.Color.foreground.swiftUI)
+      .frame(minHeight: 44)
+      .contentShape(Rectangle())
+    }
+    .accessibilityIdentifier("shop.filter")
+  }
+
+  private var filterName: String {
+    switch filter {
+    case .all: String(localized: "shop.cat.all")
+    case .mine: String(localized: "wd.filter.mine \(book.owned.count)")
+    case .buyable: String(localized: "wd.filter.buyable")
     }
   }
 
@@ -457,31 +561,38 @@ struct ShopView: View {
 
   private var slots: some View {
     HStack(spacing: 0) {
+      choice("square.grid.2x2", String(localized: "shop.cat.all"), on: slot == nil) { slot = nil }
       ForEach(MascotShop.liveSlots, id: \.self) { s in
-        let on = slot == s
-        Button {
-          slot = on ? nil : s
-        } label: {
-          VStack(spacing: 4) {
-            Image(systemName: Self.slotIcon[s] ?? "circle")
-              .font(.system(size: 17, weight: .medium))
-              .frame(width: 42, height: 42)
-              .background(
-                on ? DS.Color.foreground.swiftUI.opacity(0.18) : DS.Color.foreground.swiftUI.opacity(0.06),
-                in: RoundedRectangle(cornerRadius: 13, style: .continuous))
-            Text(verbatim: Self.slotName(s))
-              .font(.system(size: 11, weight: on ? .semibold : .regular))
-              .lineLimit(1)
-              .minimumScaleFactor(0.8)
-          }
-          .foregroundStyle(on ? DS.Color.foreground.swiftUI : DS.Color.mutedForeground.swiftUI)
-          .frame(maxWidth: .infinity)
-          .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(on ? .isSelected : [])
+        choice(Self.slotIcon[s] ?? "circle", Self.slotName(s), on: slot == s) { slot = s }
       }
     }
+  }
+
+  /// Một ô chọn của hàng trên lưới; dùng chung cho đồ mặc và đồ phòng.
+  private func choice(_ symbol: String, _ name: String, on: Bool, action: @escaping () -> Void) -> some View {
+    Button {
+      notice = nil
+      withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion), action)
+    } label: {
+      VStack(spacing: 5) {
+        Image(systemName: symbol)
+          .font(.system(size: 17, weight: .semibold))
+          .foregroundStyle(on ? DS.Color.background.swiftUI : DS.Color.foreground.swiftUI)
+          .frame(width: 44, height: 44)
+          .background(on ? DS.Color.foreground.swiftUI : DS.Color.foreground.swiftUI.opacity(0.07), in: Circle())
+        Text(verbatim: name)
+          .font(.system(size: 11, weight: on ? .semibold : .regular))
+          .foregroundStyle(on ? DS.Color.foreground.swiftUI : DS.Color.mutedForeground.swiftUI)
+          .lineLimit(1)
+          .minimumScaleFactor(0.7)
+      }
+      .frame(maxWidth: .infinity)
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(TodayPressStyle())
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(Text(verbatim: name))
+    .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
   }
 
   private static let spotIcon: [String: String] = [
@@ -501,81 +612,13 @@ struct ShopView: View {
     }
   }
 
-  /// Chủ đề + 6 chỗ, cùng kiểu với 7 ô trang phục.
+  /// Chủ đề + 6 chỗ, cùng kiểu với hàng ô trang phục.
   private var spots: some View {
     HStack(spacing: 0) {
       ForEach(["theme"] + StudioScene.decorSpots, id: \.self) { s in
-        let on = spot == s
-        Button {
-          withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { spot = s }
-        } label: {
-          VStack(spacing: 4) {
-            Image(systemName: Self.spotIcon[s] ?? "circle")
-              .font(.system(size: 17, weight: .medium))
-              .frame(width: 42, height: 42)
-              .background(
-                on ? DS.Color.foreground.swiftUI.opacity(0.18) : DS.Color.foreground.swiftUI.opacity(0.06),
-                in: RoundedRectangle(cornerRadius: 13, style: .continuous))
-            Text(verbatim: Self.spotName(s))
-              .font(.system(size: 11, weight: on ? .semibold : .regular))
-              .lineLimit(1)
-              .minimumScaleFactor(0.7)
-          }
-          .foregroundStyle(on ? DS.Color.foreground.swiftUI : DS.Color.mutedForeground.swiftUI)
-          .frame(maxWidth: .infinity)
-          .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(on ? .isSelected : [])
+        choice(Self.spotIcon[s] ?? "circle", Self.spotName(s), on: spot == s) { spot = s }
       }
     }
-  }
-
-  private var filters: some View {
-    ScrollView(.horizontal, showsIndicators: false) {
-      HStack(spacing: DS.Spacing.xs) {
-        chip(.all, title: String(localized: "shop.cat.all"))
-        chip(.mine, title: String(localized: "wd.filter.mine \(book.owned.count)"))
-        chip(.buyable, title: String(localized: "wd.filter.buyable"))
-        Button {
-          collectionsOpen = true
-        } label: {
-          HStack(spacing: 4) {
-            Image(systemName: "sparkles").foregroundStyle(DS.Color.readinessYellow.swiftUI)
-            Text("shop.collections")
-            if book.setsReady > 0 {
-              Text(verbatim: book.setsReady.formatted(.number.locale(.app)))
-                .font(DS.TextStyle.caption.weight(.bold).monospacedDigit())
-                .padding(.horizontal, 6)
-                .background(DS.Color.readinessYellow.swiftUI, in: Capsule())
-                .foregroundStyle(DS.Color.background.swiftUI)
-            }
-          }
-          .font(DS.TextStyle.footnote.weight(.semibold))
-          .padding(.horizontal, DS.Spacing.md)
-          .frame(minHeight: 36)
-          .background(DS.Color.secondary.swiftUI, in: Capsule())
-          .foregroundStyle(DS.Color.foreground.swiftUI)
-        }
-        .buttonStyle(.plain)
-      }
-    }
-  }
-
-  private func chip(_ f: Filter, title: String) -> some View {
-    let on = filter == f
-    return Button {
-      filter = f
-    } label: {
-      Text(verbatim: title)
-        .font(DS.TextStyle.footnote.weight(.semibold))
-        .padding(.horizontal, DS.Spacing.md)
-        .frame(minHeight: 36)
-        .background(on ? DS.Color.primary.swiftUI : DS.Color.secondary.swiftUI, in: Capsule())
-        .foregroundStyle(on ? DS.Color.primaryForeground.swiftUI : DS.Color.foreground.swiftUI)
-    }
-    .buttonStyle(.plain)
-    .accessibilityAddTraits(on ? .isSelected : [])
   }
 
   // MARK: - Thẻ món
@@ -623,52 +666,61 @@ struct ShopView: View {
         if current != nil, !on { trying[group] = .some(nil) }
       }
     } label: {
-      VStack(alignment: .leading, spacing: 4) {
-        RoomThumb(equipped: [], crop: spot == "theme" ? nil : spot)
-          .frame(height: 96)
-          .frame(maxWidth: .infinity)
-          .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-        tileText(String(localized: "wd.default")) {
-          Text(on ? (current == nil ? "shop.using" : "wd.state.trying") : "wd.state.free")
-            .font(DS.TextStyle.caption)
-            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-            .lineLimit(1)
-        }
+      tileFace(nil, name: String(localized: "wd.default"), on: on) {
+        Text(on ? (current == nil ? "shop.using" : "wd.state.trying") : "wd.state.free")
       }
-      .padding(6)
-      .dsCard(radius: 16)
-      .overlay {
-        if on {
-          RoundedRectangle(cornerRadius: 16, style: .continuous)
-            .strokeBorder(DS.Color.foreground.swiftUI.opacity(0.85), lineWidth: 1.5)
-        }
-      }
-      .contentShape(RoundedRectangle(cornerRadius: 16))
     }
-    .buttonStyle(.plain)
+    .buttonStyle(TodayPressStyle())
     .accessibilityElement(children: .combine)
     .accessibilityAddTraits(on ? .isSelected : [])
     .accessibilityHint(Text("shop.preview"))
   }
 
-  /// Tên và dòng trạng thái của một ô. Tên tối đa hai dòng: "Quần bó giữ nhiệt", "Camiseta de entrenamiento" không
-  /// vừa một dòng ở lưới ba cột. Khung ẩn hai dòng giữ mọi ô cao bằng nhau; tên một dòng thì chỗ thừa nằm ở đáy (22/12).
-  private func tileText<Status: View>(_ name: String, @ViewBuilder status: () -> Status) -> some View {
-    ZStack(alignment: .topLeading) {
-      VStack(alignment: .leading, spacing: 4) {
-        Text(verbatim: " ").font(DS.TextStyle.caption.weight(.semibold)).lineLimit(2, reservesSpace: true)
-        Text(verbatim: " ").font(DS.TextStyle.caption)
-      }
-      .hidden()
-      VStack(alignment: .leading, spacing: 4) {
+  /// Hình của ô: vuông, bo góc; đang ở trên Koa thì có viền, đang mặc thì thêm dấu tích, đang để dành thì có sao.
+  private func tileFace<Status: View>(
+    _ it: MascotShop.Item?, name: String, on: Bool, worn: Bool = false, locked: Bool = false, @ViewBuilder status: () -> Status
+  ) -> some View {
+    let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
+    return VStack(alignment: .leading, spacing: 7) {
+      Color.clear
+        .aspectRatio(1, contentMode: .fit)
+        .overlay { ShopThumb(item: it, spot: spot) }
+        .clipShape(shape)
+        .overlay { shape.strokeBorder(DS.Color.foreground.swiftUI.opacity(on ? 1 : 0.08), lineWidth: on ? 2.5 : 0.75) }
+        .overlay(alignment: .topTrailing) {
+          if worn {
+            badge("checkmark")
+          } else if let it, it.key == store?.closet.goal {
+            badge("star.fill")
+          } else if locked {
+            badge("lock.fill")
+          }
+        }
+      // Tên tối đa hai dòng, chữ trạng thái ngay dưới tên; hàng cao theo ô dài nhất.
+      VStack(alignment: .leading, spacing: 2) {
         Text(verbatim: name)
-          .font(DS.TextStyle.caption.weight(.semibold))
+          .font(DS.TextStyle.footnote.weight(.semibold))
           .foregroundStyle(DS.Color.foreground.swiftUI)
           .lineLimit(2)
           .multilineTextAlignment(.leading)
         status()
+          .font(DS.TextStyle.caption)
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+          .lineLimit(1)
       }
+      .padding(.horizontal, 2)
     }
+    .contentShape(Rectangle())
+  }
+
+  private func badge(_ symbol: String) -> some View {
+    Image(systemName: symbol)
+      .font(.system(size: 11, weight: .heavy))
+      .foregroundStyle(DS.Color.background.swiftUI)
+      .frame(width: 24, height: 24)
+      .background(DS.Color.foreground.swiftUI, in: Circle())
+      .padding(8)
+      .accessibilityHidden(true)
   }
 
   private func tile(_ it: MascotShop.Item) -> some View {
@@ -677,50 +729,29 @@ struct ShopView: View {
     let equipped = book.equipped.contains(it.key)
     let need = it.unlockRank ?? 0
     let locked = !owned && need > book.gains.rank
+    let saving = it.key == store?.closet.goal
     return Button {
       tap(it)
     } label: {
-      VStack(alignment: .leading, spacing: 4) {
-        ZStack(alignment: .topTrailing) {
-          Group {
-            if it.kind == .stage {
-              RoomThumb(equipped: [it.key], crop: nil)
-            } else if it.kind == .decor {
-              RoomThumb(equipped: [it.key], crop: it.slot)
-            } else {
-              WardrobeThumb(item: it)
-            }
-          }
-          .frame(height: 96)
-          .frame(maxWidth: .infinity)
-          .background(DS.Color.foreground.swiftUI.opacity(0.05))
-          .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-          .saturation(locked ? 0.2 : 1)
-          .opacity(locked ? 0.6 : 1)
-          if equipped && on {
-            Image(systemName: "checkmark.circle.fill")
-              .font(.system(size: 18))
-              .symbolRenderingMode(.palette)
-              .foregroundStyle(DS.Color.background.swiftUI, DS.Color.foreground.swiftUI)
-              .padding(5)
-          }
-        }
-        tileText(it.name(lang)) { status(it, owned: owned, equipped: equipped, on: on, locked: locked) }
+      tileFace(it, name: it.name(lang), on: on, worn: equipped, locked: locked) {
+        status(it, owned: owned, equipped: equipped, on: on, locked: locked)
       }
-      .padding(6)
-      .dsCard(radius: 16)
-      .overlay {
-        if on {
-          RoundedRectangle(cornerRadius: 16, style: .continuous)
-            .strokeBorder(DS.Color.foreground.swiftUI.opacity(0.85), lineWidth: 1.5)
-        }
-      }
-      .contentShape(RoundedRectangle(cornerRadius: 16))
     }
-    .buttonStyle(.plain)
+    .buttonStyle(TodayPressStyle())
     .accessibilityElement(children: .combine)
     .accessibilityAddTraits(on ? .isSelected : [])
     .accessibilityHint(Text("shop.preview"))
+    .accessibilityIdentifier("shop.item.\(it.key)")
+    .contextMenu {
+      if !owned, !locked {
+        Button {
+          store?.change { $0.goal = saving ? nil : it.key }
+          notice = saving ? nil : Notice(text: String(localized: "wd.goal.set"), good: true)
+        } label: {
+          Label(String(localized: saving ? "wd.goal.stop" : "wd.goal.save"), systemImage: saving ? "star.slash" : "star")
+        }
+      }
+    }
   }
 
   @ViewBuilder private func status(
@@ -743,12 +774,8 @@ struct ShopView: View {
             .accessibilityHidden(true)
           Text(verbatim: it.price.formatted(.number.locale(.app))).monospacedDigit()
         }
-        .opacity(book.balance < it.price ? 0.5 : 1)
       }
     }
-    .font(DS.TextStyle.caption)
-    .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-    .lineLimit(1)
   }
 
   // MARK: - Mua / mặc
@@ -887,91 +914,132 @@ struct ShopView: View {
 
   // MARK: - Bộ sưu tập
 
-  private var collections: some View {
-    NavigationStack {
-      // Nhận thưởng hỏng thì nói ngay trong tấm (22/12): trước câu báo hiện ở trang phía sau, tấm che mất.
-      List {
-        if let claimProblem {
-          noticeLine(Notice(text: claimProblem, good: false)).listRowSeparator(.hidden)
+  private var sets: some View {
+    let two = Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .top), count: wide ? 3 : 2)
+    return VStack(alignment: .leading, spacing: DS.Spacing.lg) {
+      if let kept = store?.closet.outfits, !kept.isEmpty {
+        VStack(alignment: .leading, spacing: DS.Spacing.sm) {
+          setsTitle("wd.sets.mine")
+          LazyVGrid(columns: columns, spacing: 12) {
+            ForEach(kept, id: \.self) { outfit in keptTile(outfit) }
+          }
         }
-        ForEach(MascotShop.liveCollections) { c in collectionRow(c) }
       }
-      .navigationTitle(Text("shop.collections"))
-      .navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
-          Button("shop.close") { collectionsOpen = false }
+      VStack(alignment: .leading, spacing: DS.Spacing.sm) {
+        setsTitle("shop.collections")
+        LazyVGrid(columns: two, spacing: DS.Spacing.lg) {
+          ForEach(MascotShop.liveCollections) { c in setTile(c) }
         }
       }
     }
-    .onDisappear { claimProblem = nil }
-    .presentationDetents([.medium, .large])
-    .fullSheet()
-    // Nền đặc màu trang (16/10, chủ dự án: thẻ trên bảng kính khó nhìn — như Ghi nhanh).
-    .presentationBackground(DS.Color.background.swiftUI)
   }
 
-  private func collectionRow(_ c: MascotShop.Collection) -> some View {
-    let p = MascotShop.progress(c, owned: book.owned)
-    return HStack(spacing: DS.Spacing.md) {
-      // Chỉ bộ đồ (22/12: một màn một Koa); "Thử cả bộ" thì Koa trên sân khấu mặc.
-      KoaFigureView(itemsOnly: true, worn: KoaEmotion.worn(c.itemKeys), size: 76, animated: false)
-        .frame(width: 76, height: 76 * KoaMath.aspect)
-        .accessibilityHidden(true)
-      VStack(alignment: .leading, spacing: 2) {
-        Text(verbatim: c.name(lang)).font(DS.TextStyle.headline).lineLimit(1).minimumScaleFactor(0.8)
-        Text(
-          "shop.set.progress \(p.have.formatted(.number.locale(.app))) \(p.total.formatted(.number.locale(.app)))"
-        )
-        .font(DS.TextStyle.caption)
-        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-        Button {
-          tryOn(c)
-        } label: {
-          Text("wd.set.try").font(DS.TextStyle.footnote.weight(.semibold)).frame(minHeight: 44).contentShape(Rectangle())
+  private func setsTitle(_ key: LocalizedStringKey) -> some View {
+    Text(key)
+      .font(DS.TextStyle.headline)
+      .foregroundStyle(DS.Color.foreground.swiftUI)
+      .accessibilityAddTraits(.isHeader)
+  }
+
+  /// Chỉ bộ đồ, không có người (một màn một Koa); chạm thì Koa trên sân khấu mặc.
+  private func outfitArt(_ keys: [String], on: Bool, ratio: CGFloat) -> some View {
+    let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
+    return Color.clear
+      .aspectRatio(ratio, contentMode: .fit)
+      .overlay {
+        GeometryReader { g in
+          let w = min(g.size.width, g.size.height / KoaMath.aspect) * 0.94
+          KoaFigureView(itemsOnly: true, worn: KoaEmotion.worn(keys), size: w, animated: false)
+            .frame(width: g.size.width, height: g.size.height)
         }
-        .buttonStyle(.borderless)
-        .tint(DS.Color.primary.swiftUI)
-        .accessibilityLabel(Text(verbatim: "\(String(localized: "wd.set.try")), \(c.name(lang))"))
+        .background { ShopBackdrop() }
       }
-      Spacer(minLength: 0)
+      .clipShape(shape)
+      .overlay { shape.strokeBorder(DS.Color.foreground.swiftUI.opacity(on ? 1 : 0.08), lineWidth: on ? 2.5 : 0.75) }
+      .accessibilityHidden(true)
+  }
+
+  private func keptTile(_ outfit: [String]) -> some View {
+    let on = KoaCloset.clothes(worn) == outfit
+    let names = outfit.compactMap { MascotShop.item($0)?.name(lang) }.joined(separator: ", ")
+    return Button {
+      wear(outfit)
+    } label: {
+      outfitArt(outfit, on: on, ratio: 1)
+    }
+    .buttonStyle(TodayPressStyle())
+    .accessibilityLabel(Text(verbatim: names))
+    .accessibilityAddTraits(on ? .isSelected : [])
+    .contextMenu {
+      Button(role: .destructive) {
+        store?.change { $0.outfits.removeAll { $0 == outfit } }
+      } label: {
+        Label(String(localized: "wd.outfit.remove"), systemImage: "bookmark.slash")
+      }
+    }
+  }
+
+  private func setTile(_ c: MascotShop.Collection) -> some View {
+    let p = MascotShop.progress(c, owned: book.owned)
+    let on = Set(c.itemKeys).isSubset(of: worn)
+    let coins = c.rewardCoins.formatted(.number.locale(.app))
+    return VStack(alignment: .leading, spacing: DS.Spacing.sm) {
+      Button {
+        tryOn(c)
+      } label: {
+        VStack(alignment: .leading, spacing: DS.Spacing.sm) {
+          outfitArt(c.itemKeys, on: on, ratio: 0.92)
+          Text(verbatim: c.name(lang))
+            .font(DS.TextStyle.footnote.weight(.semibold))
+            .foregroundStyle(DS.Color.foreground.swiftUI)
+            .lineLimit(1)
+          HStack(spacing: 4) {
+            ForEach(c.itemKeys, id: \.self) { key in
+              Capsule()
+                .fill(book.owned.contains(key) ? DS.Color.readinessGreen.swiftUI : DS.Color.foreground.swiftUI.opacity(0.14))
+                .frame(height: 5)
+            }
+          }
+          .accessibilityHidden(true)
+        }
+        .contentShape(Rectangle())
+      }
+      .buttonStyle(TodayPressStyle())
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel(
+        Text(verbatim: "\(c.name(lang)), \(String(localized: "shop.set.progress \(p.have.formatted(.number.locale(.app))) \(p.total.formatted(.number.locale(.app)))"))"))
+      .accessibilityHint(Text("wd.set.try"))
+      .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
       if book.isClaimed(c) {
-        Text("shop.set.claimed")
-          .font(DS.TextStyle.footnote)
+        Label(String(localized: "shop.set.claimed"), systemImage: "checkmark")
+          .font(DS.TextStyle.caption)
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
       } else if p.complete {
         Button {
           Task { await claim(c) }
         } label: {
-          Text("shop.claim \(c.rewardCoins.formatted(.number.locale(.app)))")
-            .lineLimit(1)
-            .minimumScaleFactor(0.8)
-            .frame(minHeight: 44)
+          Text("shop.claim \(coins)").lineLimit(1).minimumScaleFactor(0.8).frame(maxWidth: .infinity, minHeight: 28)
         }
-        .buttonStyle(.dsPill)
+        .buttonStyle(DSPillButtonStyle(.primary))
         .disabled(book.claiming)
       } else {
-        // Chưa đủ món thì chỉ nói phần thưởng (22/12): trước là một nút xám "Nhận 80 xu" bị cắt chữ,
-        // bấm không được mà cũng không nói vì sao.
-        Label {
-          Text(verbatim: "+\(c.rewardCoins.formatted(.number.locale(.app)))").monospacedDigit()
-        } icon: {
+        // Chưa đủ món thì chỉ nói phần thưởng (22/12), không có nút xám bấm không được.
+        HStack(spacing: 4) {
+          Text(verbatim: "\(p.have)/\(p.total)")
+          Spacer(minLength: 0)
           Image(systemName: "circle.circle.fill").foregroundStyle(DS.Color.readinessYellowGraphic.swiftUI)
+          Text(verbatim: "+\(coins)")
         }
-        .labelStyle(.titleAndIcon)
-        .font(DS.TextStyle.footnote.weight(.semibold))
+        .font(DS.TextStyle.caption.monospacedDigit())
         .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-        .fixedSize()
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("shop.set.reward \(c.rewardCoins.formatted(.number.locale(.app)))"))
+        .accessibilityLabel(Text("shop.set.reward \(coins)"))
       }
     }
   }
 
   /// Koa mặc thử cả bộ trên sân khấu; món nào chưa có thì thanh dưới tính tổng tiền như khi thử từng món.
   private func tryOn(_ c: MascotShop.Collection) {
-    collectionsOpen = false
-    tab = .outfits
     notice = nil
     withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) {
       for key in c.itemKeys { trying[MascotShop.wearGroup(key)] = .some(key) }
@@ -980,107 +1048,56 @@ struct ShopView: View {
   }
 
   private func claim(_ c: MascotShop.Collection) async {
-    claimProblem = nil
+    notice = nil
     switch await book.claim(c) {
     case .claimed:
       bought += 1
       onWalletChange()
     case .notReady, .busy: break
     case .failed(let f):
-      let problem = f == .offline ? String(localized: "shop.claim.offline") : Self.message(f)
-      claimProblem = problem
-      AccessibilityNotification.Announcement(problem).post()
+      notice = Notice(text: f == .offline ? String(localized: "shop.claim.offline") : Self.message(f), good: false)
     }
   }
 }
 
-/// Ảnh thu nhỏ của một món: chính món ấy, cắt theo ô (đầu → nửa trên, giày → chân…) — cùng bộ vẽ với sân khấu,
-/// không có ảnh rời nào để lệch. 22/12: không vẽ Koa ở từng ô nữa, Koa duy nhất của trang đứng trên sân khấu.
+/// Ảnh của một món: chính món ấy, cùng bộ vẽ với sân khấu, đặt giữa ô theo khung thật của nó (23/12; trước cắt theo ô
+/// đồ nên nón nằm lệch lên, quần tụt xuống). 22/12: không vẽ Koa ở từng ô, Koa duy nhất của trang đứng trên sân khấu.
 struct WardrobeThumb: View {
   let item: MascotShop.Item
-
-  /// Khung cắt theo phần cao của Koa: (đỉnh, cao, điểm giữa ngang theo bề rộng HÌNH).
-  /// Băng cổ tay (21/12): cắt sát quanh cánh tay phải để món chiếm giữa ô.
-  static func window(_ slot: String?) -> (top: CGFloat, height: CGFloat, focusX: CGFloat) {
-    switch slot {
-    case "head": (0.0, 0.56, 0.5)
-    case "face": (0.08, 0.48, 0.5)
-    case "top": (0.34, 0.56, 0.5)
-    case "bottom": (0.60, 0.40, 0.5)
-    case "shoes": (0.64, 0.36, 0.5)
-    case "back": (0.04, 0.92, 0.5)
-    case "hand": (0.58, 0.42, 0.80)
-    default: (0, 1, 0.5)
-    }
-  }
-
-  var body: some View {
-    GeometryReader { g in
-      let w = Self.window(item.slot)
-      let figH = g.size.height / w.height
-      let figW = figH / KoaMath.aspect
-      KoaFigureView(itemsOnly: true, worn: KoaEmotion.worn([item.key]), size: figW, animated: false)
-        .frame(width: figW, height: figH)
-        .offset(x: g.size.width / 2 - w.focusX * figW, y: -w.top * figH)
-    }
-    .clipped()
-    .accessibilityHidden(true)
-  }
-}
-
-/// Căn phòng của Koa thu nhỏ (thẻ đồ phòng, nền xem trước): cả phòng, hay cắt quanh một
-/// chỗ để thấy rõ món. Cùng bộ vẽ với phòng thật.
-struct RoomThumb: View {
-  let equipped: [String]
-  /// Chỗ cần cắt (`StudioScene.decorSpots`); `nil` = cả phòng.
-  let crop: String?
   @Environment(\.colorScheme) private var scheme
-  @Environment(\.locale) private var locale
-
-  /// Khung cắt của từng chỗ, theo toạ độ phòng 390 × 476.
-  static let frames: [String: CGRect] = [
-    "shelf": CGRect(x: 0, y: 228, width: 150, height: 172),
-    "board": CGRect(x: 258 + StudioScene.boardShift, y: 236 + StudioScene.boardLift, width: 126, height: 84),
-    "window": CGRect(x: 258, y: 88, width: 126, height: 138),
-    "plants": CGRect(x: 262, y: 300, width: 128, height: 140),
-    "lamp": CGRect(x: 120, y: 0, width: 150, height: 130),
-    "podium": CGRect(x: 40, y: 360, width: 310, height: 116),
-  ]
-
-  /// Khung ôm sát đồ vật của từng chỗ (viền chọn + vùng chạm trên phòng xem trước).
-  static let outlines: [String: CGRect] = [
-    "shelf": CGRect(x: 4, y: 232, width: 136, height: 166),
-    "board": CGRect(x: 264 + StudioScene.boardShift, y: 240 + StudioScene.boardLift, width: 114, height: 74),
-    "window": CGRect(x: 264, y: 90, width: 110, height: 130),
-    "plants": CGRect(x: 278, y: 322, width: 106, height: 114),
-    "lamp": CGRect(x: 150, y: 30, width: 90, height: 64),
-    "podium": CGRect(x: 54, y: 380, width: 282, height: 66),
-  ]
-
-  private var options: StudioScene.Options {
-    var o = StudioScene.Options()
-    o.look = true
-    o.skin = StudioScene.skinKey(equipped: Set(equipped))
-    o.decor = MascotShop.decorChoice(equipped: Set(equipped))
-    o.energy = 0.8
-    o.light = scheme == .light
-    // ban ngày phòng không treo đèn; thẻ của chỗ Đèn vẫn bật để thấy món sẽ mua
-    o.lamp = scheme == .dark || crop == "lamp"
-    o.depth = true
-    o.lang = String(locale.identifier.prefix(2))
-    o.board = RoomBoard.rank(2, of: MascotRules.ranks.count, lang: o.lang)
-    return o
-  }
 
   var body: some View {
-    GeometryReader { g in
-      let r = crop.flatMap { Self.frames[$0] } ?? CGRect(x: 0, y: 0, width: StudioScene.width, height: StudioScene.sceneBottom)
-      let k = max(g.size.width / r.width, g.size.height / r.height)
-      StudioBackdrop(options: options)
-        .frame(width: StudioScene.width * k, height: StudioScene.sceneBottom * k)
-        .offset(x: -r.minX * k + (g.size.width - r.width * k) / 2, y: -r.minY * k + (g.size.height - r.height * k) / 2)
+    let art = Self.art(item, paper: scheme == .light)
+    Canvas { ctx, size in
+      let r = art.box
+      // món nhỏ (băng cổ tay) không phóng tới mức thô nét
+      let k = min(size.width / max(r.width, 48), size.height / max(r.height, 48)) * 0.8
+      var c = ctx
+      c.translateBy(x: size.width / 2 - (r.x + r.width / 2) * k, y: size.height / 2 - (r.y + r.height / 2) * k)
+      c.scaleBy(x: k, y: k)
+      KoaCanvas.draw(art.plan, in: &c)
     }
-    .clipped()
     .accessibilityHidden(true)
+  }
+
+  private struct Key: Hashable { let item: String, paper: Bool }
+  @MainActor private static var cache: [Key: (plan: [KoaPaint.Op], box: KoaPaint.Rect)] = [:]
+
+  @MainActor private static func art(_ item: MascotShop.Item, paper: Bool) -> (plan: [KoaPaint.Op], box: KoaPaint.Rect) {
+    let key = Key(item: item.key, paper: paper)
+    if let hit = cache[key] { return hit }
+    var o = KoaRender.Options()
+    o.itemsOnly = true
+    o.live = false
+    o.paper = paper
+    o.flat = paper
+    o.worn = KoaEmotion.worn([item.key])
+    let plan = KoaPaint.plan(KoaRender.figure(o))
+    let whole = KoaPaint.bounds([.move(.init(0, 0)), .line(.init(KoaMath.width, KoaMath.height))])
+    // Băng cổ tay có hai chiếc ở hai bên người, mỗi chiếc cắt trong khung cánh tay xoay: lấy chiếc bên phải.
+    let wrap = KoaPaint.bounds([.move(.init(164, 212)), .line(.init(197, 242))])
+    let made = (plan: plan, box: item.slot == "hand" ? wrap : KoaPaint.extent(plan) ?? whole)
+    cache[key] = made
+    return made
   }
 }

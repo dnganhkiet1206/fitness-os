@@ -65,6 +65,10 @@ struct MascotRoomView: View {
   }
   /// Đoạn diễn chờ bảng nhiệm vụ đóng: cảnh sửa / dọn chiếm cả phòng nên bảng hạ xuống trước rồi mới diễn.
   @State private var queuedRepair: RepairRun?
+  @State private var wardrobe: Wardrobe?
+  /// Phòng thay đồ chờ bảng nhiệm vụ đóng rồi mới mở (chạm "Đang để dành" trong bảng).
+  @State private var queuedWardrobe: Wardrobe?
+  @State private var closet: KoaClosetStore?
   /// Đang tính khung của cảnh sửa / dọn ở nền: phòng vẫn vẽ món còn hỏng, bụi còn nguyên cho tới khi cảnh bắt đầu.
   @State private var preparing: Preparing?
   enum Preparing: Hashable { case repair(KoaBreakage.Item), dust(level: Int) }
@@ -100,6 +104,9 @@ struct MascotRoomView: View {
       .navigationTitle(Text(verbatim: ""))
       .navigationBarTitleDisplayMode(.inline)
       .toolbar(.hidden, for: .tabBar)
+      .pushes($wardrobe) { wardrobePage($0) }
+      // quay lại từ phòng thay đồ: món để dành có thể vừa đổi
+      .onChange(of: wardrobe == nil, initial: true) { _, back in if back { closet = KoaClosetStore(userId: room.userId) } }
       // Giờ và pin trắng trên phòng tối, đen trên phòng sáng, bất kể máy để chế độ nào (22/12).
       .toolbarColorScheme(room.phase == .ready ? (daytime ? .light : .dark) : nil, for: .navigationBar)
       .toolbar {
@@ -333,6 +340,10 @@ struct MascotRoomView: View {
 
   private func panelClosed() {
     panelDetent = .fraction(Self.panelShare)
+    if let queued = queuedWardrobe {
+      queuedWardrobe = nil
+      wardrobe = queued
+    }
     if let queued = queuedRepair {
       queuedRepair = nil
       repair = queued.restarted()
@@ -355,6 +366,10 @@ struct MascotRoomView: View {
           text: Bundle.main.localizedString(forKey: "mr.broken.\(x.item.rawValue)", value: nil, table: nil)) { panel = true }
       } else if let d = dust, d.level > 0 {
         KoaRoomAlert(symbol: "sparkles", text: String(localized: "mr.dust.title \(d.idle)")) { panel = true }
+      } else if let goal = savingGoal, goal.reached {
+        KoaRoomAlert(symbol: "star.fill", text: String(localized: "wd.goal.ready.item \(goal.item.name(lang))")) {
+          wardrobe = Wardrobe(item: goal.item.key)
+        }
       }
       KoaRoomDock(segments: questSegments, done: questsDone, total: room.activeQuests.count, next: nextQuest) {
         panel = true
@@ -372,17 +387,30 @@ struct MascotRoomView: View {
     room.activeQuests.first { !room.questDone($0.key) }.map { ($0.name(lang, stepsGoal: room.stepsGoal), $0.coins) }
   }
 
-  @ViewBuilder private var shortcuts: some View {
+  /// Phòng thay đồ, có thể mở thẳng một món.
+  struct Wardrobe { var item: String? }
+
+  @ViewBuilder private func wardrobePage(_ w: Wardrobe) -> some View {
     if let shop {
-      NavigationLink {
-        ShopView(
-          book: shop, lang: lang, onWalletChange: { Task { await room.load() } },
-          onBought: { items in
-            // Có đồ mặc thì khoe đồ mặc; chỉ mua đồ phòng thì nói về phòng.
-            news = items.contains { $0.kind == .outfit }
-              ? String(localized: "koa.new.outfit") : String(localized: "koa.new.room")
-          })
-      } label: {
+      ShopView(
+        book: shop, lang: lang, daytime: daytime, start: w.item, onWalletChange: { Task { await room.load() } },
+        onBought: { items in
+          // Có đồ mặc thì khoe đồ mặc; chỉ mua đồ phòng thì nói về phòng.
+          news = items.contains { $0.kind == .outfit }
+            ? String(localized: "koa.new.outfit") : String(localized: "koa.new.room")
+        })
+    }
+  }
+
+  /// Món đang để dành xu; chỉ tính khi tủ đồ đã đọc xong (chưa đọc thì chưa biết món ấy có rồi hay chưa).
+  private var savingGoal: KoaCloset.Goal? {
+    guard let shop, case .ready = shop.phase else { return nil }
+    return closet?.closet.progress(balance: room.balance, owned: shop.owned)
+  }
+
+  @ViewBuilder private var shortcuts: some View {
+    if shop != nil {
+      Button { wardrobe = Wardrobe() } label: {
         KoaRoomShortcut(symbol: "tshirt.fill", title: String(localized: "mr.dock.wardrobe"))
       }
       .buttonStyle(TodayPressStyle())
@@ -436,6 +464,12 @@ struct MascotRoomView: View {
         #endif
         brokenCard
         dustCard
+        if let goal = savingGoal {
+          KoaGoalCard(goal: goal, lang: lang) {
+            queuedWardrobe = Wardrobe(item: goal.item.key)
+            panel = false
+          }
+        }
         questsCard
       }
       .padding(.horizontal, DS.Spacing.md)
