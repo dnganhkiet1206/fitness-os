@@ -6,7 +6,7 @@ import SwiftUI
 /// @ fac9ac2 trên `ActivityRingsBook`, mở từ hàng "Hoạt động" của Hôm nay (bản
 /// thiết kế Today bỏ bộ trang hero, nên thẻ là một màn riêng như thẻ tập luyện).
 ///
-/// Như RN: ba vòng đồng tâm Move / Exercise / Steps, cùng cặp màu gradient,
+/// Như RN: ba vòng đồng tâm Move / Exercise / Steps, màu của từng nhóm trong app,
 /// đầu bo tròn, bắt đầu ở 12 giờ; ba vòng ở 0 vẫn vẽ (hình
 /// dạng thật của "hôm nay chưa vận động") và câu giải thích đi kèm; số ước
 /// lượng có `~` và một dòng nói nó từ đâu; "?" mở tấm giải thích.
@@ -45,7 +45,7 @@ struct ActivityRingsView: View {
     .toolbar {
       ToolbarItem(placement: .topBarTrailing) {
         Button { showsHelp = true } label: {
-          Image(systemName: "questionmark.circle").frame(minWidth: 44, minHeight: 44)
+          Image(systemName: "info.circle").frame(minWidth: 44, minHeight: 44)
         }
         .accessibilityLabel(Text(String(localized: "ar.help.a11y")))
       }
@@ -102,20 +102,18 @@ struct ActivityRingsView: View {
       ZStack {
         ForEach(Array(model.rings.enumerated()), id: \.element.key) { i, r in
           let inset = stroke / 2 + 1 + Double(i) * gap
-          let colors = Self.colors(r.key)
+          let color = Self.color(r.key)
           // Rãnh tô nhạt chính màu của vòng (như Fitness của Apple và ống rỗng
           // của Hôm nay), không phải ba khối `ringTrack` xám giống nhau: ở 0, ba
           // vòng vẫn đọc ra là ba thứ khác nhau.
           ZStack {
             Circle().inset(by: inset).stroke(DS.Color.foreground.swiftUI.opacity(0.05), lineWidth: stroke)
-            Circle().inset(by: inset).stroke(colors[0].opacity(0.22), lineWidth: stroke)
+            Circle().inset(by: inset).stroke(color.opacity(0.22), lineWidth: stroke)
           }
           Circle()
             .inset(by: inset)
             .trim(from: 0, to: drawn ? Swift.min(Swift.max(r.pct.isFinite ? r.pct : 0, 0), 1) : 0)
-            .stroke(
-              LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing),
-              style: StrokeStyle(lineWidth: stroke, lineCap: .round))
+            .stroke(color, style: StrokeStyle(lineWidth: stroke, lineCap: .round))
             .rotationEffect(.degrees(-90))
         }
       }
@@ -129,12 +127,10 @@ struct ActivityRingsView: View {
       // ~1,6:1 — đọc không nổi ở chế độ sáng.
       HStack(spacing: 6) {
         Circle()
-          .fill(LinearGradient(colors: Self.colors(r.key), startPoint: .topLeading, endPoint: .bottomTrailing))
+          .fill(Self.color(r.key))
           .frame(width: 8, height: 8)
         Text(Self.label(r.key))
-          .font(DS.TextStyle.caption.weight(.semibold))
-          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-          .textCase(.uppercase)
+          .eyebrow()
           .lineLimit(1)
           .minimumScaleFactor(0.8)
       }
@@ -163,13 +159,12 @@ struct ActivityRingsView: View {
     "\(ActivityRings.valueText(r, locale: .app)) \(ActivityRings.targetText(r, unit: Self.unit(r.key), locale: .app))"
   }
 
-  /// `RING_COLORS` của RN.
-  static func colors(_ key: ActivityRings.Key) -> [Color] {
+  /// Cùng màu với các nhóm ở Tiến bộ và Hôm nay (23/12: vòng Tập luyện từng xanh lá, Bước chân từng xanh dương).
+  static func color(_ key: ActivityRings.Key) -> Color {
     switch key {
-    case .move: [Color(red: 1, green: 0xC5 / 255, blue: 0x3D / 255), Color(red: 1, green: 0x91 / 255, blue: 0x30 / 255)]
-    case .exercise:
-      [Color(red: 0x2B / 255, green: 0xF5 / 255, blue: 0xA8 / 255), Color(red: 0x3D / 255, green: 1, blue: 0x7A / 255)]
-    case .steps: [Color(red: 0x3B / 255, green: 0xA6 / 255, blue: 1), Color(red: 0x22 / 255, green: 0xE3 / 255, blue: 1)]
+    case .move: DS.Color.metricOrangeGraphic.swiftUI
+    case .exercise: DS.Color.metricRose.swiftUI
+    case .steps: DS.Color.readinessGreen.swiftUI
     }
   }
 
@@ -241,6 +236,6 @@ struct ActivityExplainerSheet: View {
         }
       }
     }
-    .pageSheet()
+    .fittedPageSheet()
   }
 }

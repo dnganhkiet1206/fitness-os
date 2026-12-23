@@ -86,10 +86,7 @@ struct KoaMonthSection: View {
     HStack(alignment: .center, spacing: DS.Spacing.sm) {
       VStack(alignment: .leading, spacing: 4) {
         Text(String(localized: "journey.month \(KoaMonthText.monthName(r.key))"))
-          .font(DS.TextStyle.caption.weight(.semibold))
-          .textCase(.uppercase)
-          .tracking(0.8)
-          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+          .eyebrow()
         Text(String(localized: "journey.month.sessions \(r.sessions)"))
           .font(.system(size: sessionsSize, weight: .bold).monospacedDigit())
           .foregroundStyle(DS.Color.foreground.swiftUI)
@@ -143,9 +140,7 @@ struct KoaMonthSection: View {
   private func tile(_ r: KoaMonthRecap.Recap) -> some View {
     VStack(alignment: .leading, spacing: 3) {
       Text(verbatim: KoaMonthText.monthName(r.key, style: .abbreviated))
-        .font(DS.TextStyle.caption.weight(.semibold))
-        .textCase(.uppercase)
-        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        .eyebrow()
         .lineLimit(1)
       Label { Text(verbatim: "\(r.sessions)") } icon: { Image(systemName: "dumbbell.fill") }
         .font(DS.TextStyle.footnote.weight(.semibold).monospacedDigit())
@@ -263,10 +258,7 @@ struct KoaMonthShareCard: View {
       Spacer(minLength: 0)
       MascotFigureView(emotion: .proud, wearsOwn: true, size: 150, animated: false, build: rank)
       Text(verbatim: KoaMonthText.monthYear(recap.key))
-        .font(DS.TextStyle.caption.weight(.semibold))
-        .textCase(.uppercase)
-        .tracking(1)
-        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        .eyebrow()
       Text(String(localized: "journey.month.sessions \(recap.sessions)"))
         // thẻ vẽ thành ẢNH để chia sẻ: cỡ cố định có chủ đích (Dynamic Type làm vỡ bố cục của ảnh) — KOA-T45
         .font(.system(size: 44, weight: .bold).monospacedDigit())

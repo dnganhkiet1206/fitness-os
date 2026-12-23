@@ -136,21 +136,19 @@ struct FoodListView: View {
             StarredFoodRow(
               on: book.shownFavorite(f, writer: writer), pending: book.favoritePending(f, writer: writer),
               toggle: { star(f) }
-            ) { mineRow(f, chrome: false) }
+            ) { mineRow(f) }
           } else {
-            mineRow(f, chrome: false)
+            mineRow(f)
           }
         }
       }
     }
   }
 
-  private func mineRow(_ f: FoodLibrary.Food, chrome: Bool) -> some View {
+  private func mineRow(_ f: FoodLibrary.Food) -> some View {
     Button { editing = EditorRequest(food: f) } label: {
       FoodRow(
-        name: f.name, brand: f.brand, kcal: f.kcal, p: f.protein, c: f.carbs, fat: f.fat, favorite: f.isFavorite,
-        chrome: chrome
-      ) {
+        name: f.name, brand: f.brand, kcal: f.kcal, p: f.protein, c: f.carbs, fat: f.fat) {
         if !book.canFavorite {
           Image(systemName: "chevron.right")
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
@@ -179,7 +177,7 @@ struct FoodListView: View {
         ForEach(Array(shown.enumerated()), id: \.element.id) { i, r in
           if i > 0 { Divider().padding(.leading, DS.Spacing.md).opacity(0.6) }
           FoodRow(
-            name: r.name, brand: nil, kcal: r.kcal, p: r.protein, c: r.carbs, fat: r.fat, favorite: false, chrome: false
+            name: r.name, brand: nil, kcal: r.kcal, p: r.protein, c: r.carbs, fat: r.fat
           ) {
             // Ô cố định dù có nút hay không — cột kcal không xô lệch.
             Group {
@@ -451,15 +449,7 @@ struct FoodEditorView: View {
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
           .accessibilityHidden(true)
       }
-      Capsule()
-        .fill(DS.Color.ringTrack.swiftUI.opacity(0.5))
-        .frame(height: 4)
-        .overlay(alignment: .leading) {
-          GeometryReader { g in
-            Capsule().fill(m.tint).frame(width: g.size.width * min(1, max(0, pct / 100)))
-          }
-        }
-        .accessibilityHidden(true)
+      ThinBar(fraction: pct / 100, tint: m.tint)
     }
     .padding(DS.Spacing.sm)
     .frame(maxWidth: .infinity, alignment: .leading)
@@ -506,7 +496,7 @@ struct FoodEditorView: View {
   }
 }
 
-/// Một món trong danh sách: tên (sao khi yêu thích), thương hiệu · P/C/F, kcal,
+/// Một món trong danh sách (hàng của một thẻ, không nền riêng): tên, thương hiệu · P/C/F, kcal,
 /// ô bên phải tuỳ chỗ dùng. Dùng ở màn Thực phẩm và khối Thực phẩm của tab.
 struct FoodRow<Trailing: View>: View {
   let name: String
@@ -515,23 +505,12 @@ struct FoodRow<Trailing: View>: View {
   let p: Double
   let c: Double
   let fat: Double
-  let favorite: Bool
-  /// `false`: không nền / đệm phải — hàng nằm trong `StarredFoodRow`.
-  var chrome = true
   @ViewBuilder let trailing: () -> Trailing
 
   var body: some View {
     HStack(spacing: DS.Spacing.sm) {
       VStack(alignment: .leading, spacing: 2) {
-        HStack(spacing: 4) {
-          if favorite, chrome {
-            Image(systemName: "star.fill")
-              .font(.caption)
-              .foregroundStyle(DS.Color.primary.swiftUI)
-              .accessibilityLabel(Text(String(localized: "logMeal.a11y.favorite")))
-          }
-          Text(verbatim: name).font(DS.TextStyle.body).lineLimit(1)
-        }
+        Text(verbatim: name).font(DS.TextStyle.body).lineLimit(1)
         let sub = DiaryView.macros(p, c, fat)
         Text(verbatim: (brand?.isEmpty == false ? "\(brand!) · " : "") + sub)
           .font(DS.TextStyle.caption.monospacedDigit())
@@ -545,10 +524,8 @@ struct FoodRow<Trailing: View>: View {
       trailing()
     }
     .padding(.leading, DS.Spacing.md)
-    .padding(.trailing, chrome ? DS.Spacing.md : 0)
     .frame(minHeight: 56)
     .contentShape(Rectangle())
-    .background(chrome ? DS.Color.card.swiftUI : .clear, in: RoundedRectangle(cornerRadius: DS.Radius.md))
     .accessibilityElement(children: .combine)
   }
 }

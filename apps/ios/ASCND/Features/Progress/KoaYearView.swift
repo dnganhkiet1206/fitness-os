@@ -58,10 +58,7 @@ struct KoaYearSection: View {
     HStack(alignment: .center, spacing: DS.Spacing.sm) {
       VStack(alignment: .leading, spacing: 4) {
         Text(String(localized: "year.card.title \(String(recap.year))"))
-          .font(DS.TextStyle.caption.weight(.semibold))
-          .textCase(.uppercase)
-          .tracking(0.8)
-          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+          .eyebrow()
         Text(String(localized: recap.sessions > 0 ? "year.trainingDays \(recap.sessions)" : "logrhythm.days \(recap.logged)"))
           .font(.system(size: sessionsSize, weight: .bold).monospacedDigit())
           .foregroundStyle(DS.Color.foreground.swiftUI)
@@ -200,10 +197,7 @@ struct KoaYearView: View {
   private func months(_ recap: KoaYearRecap.Recap) -> some View {
     VStack(alignment: .leading, spacing: DS.Spacing.sm) {
       Text("year.months")
-        .font(DS.TextStyle.caption.weight(.semibold))
-        .textCase(.uppercase)
-        .tracking(0.8)
-        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        .eyebrow()
       LazyVGrid(
         columns: Array(repeating: GridItem(.flexible(), spacing: DS.Spacing.sm), count: typeSize.isAccessibilitySize ? 2 : 4),
         spacing: DS.Spacing.sm
@@ -234,9 +228,7 @@ struct KoaYearView: View {
   private func monthTile(_ month: KoaYearRecap.Month) -> some View {
     VStack(alignment: .leading, spacing: 3) {
       Text(verbatim: KoaMonthText.monthName(month.key, style: .abbreviated))
-        .font(DS.TextStyle.caption.weight(.semibold))
-        .textCase(.uppercase)
-        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        .eyebrow()
         .lineLimit(1)
       // Một dòng số: buổi tập, chưa có buổi thì ngày ghi. Tháng chưa có gì (thường là trước khi có app) để gạch mờ:
       // 11 ô "0 0" đọc như bảng điểm kém (22/12), ô trống thì hàng cao hàng thấp (23/12).

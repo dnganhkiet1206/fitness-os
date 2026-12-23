@@ -27,10 +27,7 @@ struct SessionProgressHeader: View {
     VStack(alignment: .leading, spacing: DS.Spacing.sm) {
       HStack(alignment: .firstTextBaseline) {
         Text(verbatim: eyebrow)
-          .font(DS.TextStyle.caption.weight(.semibold))
-          .textCase(.uppercase)
-          .tracking(0.6)
-          .foregroundStyle(accent)
+          .eyebrow(accent)
         Spacer(minLength: DS.Spacing.sm)
         if let startedAt { WorkoutClock(startedAt: startedAt) }
         Text(String(localized: "ws.sets.progress \(done) \(total)"))
@@ -47,7 +44,7 @@ struct SessionProgressHeader: View {
           ForEach(exercises) { ex in
             let w = total > 0 ? width * CGFloat(ex.total) / CGFloat(total) : 0
             ZStack(alignment: .leading) {
-              Capsule().fill(DS.Color.foreground.swiftUI.opacity(0.08))
+              Capsule().fill(ThinBar.track)
               Capsule()
                 .fill(accent.opacity(ex.isComplete || ex.key != current ? 1 : 0.85))
                 .frame(width: ex.total > 0 ? w * CGFloat(ex.done) / CGFloat(ex.total) : 0)
@@ -413,10 +410,7 @@ struct WorkoutPreviewView: View {
     VStack(alignment: .leading, spacing: DS.Spacing.md) {
       VStack(alignment: .leading, spacing: 4) {
         Text(verbatim: eyebrow)
-          .font(DS.TextStyle.caption.weight(.semibold))
-          .textCase(.uppercase)
-          .tracking(0.6)
-          .foregroundStyle(accent)
+          .eyebrow(accent)
         Text(verbatim: name)
           .font(DS.TextStyle.largeTitle.weight(.bold))
           .accessibilityAddTraits(.isHeader)

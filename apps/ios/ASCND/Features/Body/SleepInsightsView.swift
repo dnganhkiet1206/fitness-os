@@ -330,7 +330,7 @@ struct SleepInsightsView: View {
           row(n)
         }
       }
-      .background(DS.Color.card.swiftUI, in: RoundedRectangle(cornerRadius: DS.Radius.md))
+      .todayCard()
     }
   }
 

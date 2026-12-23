@@ -233,9 +233,7 @@ public struct WorkoutHistoryView: View {
   private func monthHeader(_ m: HistoryMonth) -> some View {
     VStack(alignment: .leading, spacing: 2) {
       Text(monthLabel(m))
-        .font(DS.TextStyle.footnote.weight(.semibold))
-        .textCase(.uppercase)
-        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        .eyebrow()
         .accessibilityAddTraits(.isHeader)
       if let change = m.changePercent, change != 0 {
           // Xanh CHỈ khi tăng; giảm là màu chìm — một tháng nhẹ hơn là deload

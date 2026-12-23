@@ -799,10 +799,7 @@ struct LogMealView: View {
 
   private func sectionTitle(_ text: String) -> some View {
     Text(verbatim: text)
-      .font(DS.TextStyle.footnote.weight(.semibold))
-      .textCase(.uppercase)
-      .tracking(0.5)
-      .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+      .eyebrow()
       .padding(.horizontal, DS.Spacing.xs)
       .accessibilityAddTraits(.isHeader)
   }

@@ -50,10 +50,7 @@ struct KoaTrialTodayCard: View {
     if day != nil || ask != nil {
       VStack(alignment: .leading, spacing: DS.Spacing.sm) {
         Text(verbatim: String(localized: "koa.trial.title \(day ?? state.days) \(state.days)"))
-          .font(DS.TextStyle.caption.weight(.semibold))
-          .textCase(.uppercase)
-          .tracking(0.8)
-          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+          .eyebrow()
         if let day, let a = state.plan.assigned(today) {
           Text(verbatim: a ? String(localized: "koa.trial.today.do \(KoaTrialStore.doIt(state.pair))") : String(localized: "koa.trial.today.normal"))
             .font(DS.TextStyle.body)
@@ -90,10 +87,7 @@ struct KoaTrialResultCard: View {
   var body: some View {
     VStack(alignment: .leading, spacing: DS.Spacing.sm) {
       Text("koa.trial.result.title")
-        .font(DS.TextStyle.caption.weight(.semibold))
-        .textCase(.uppercase)
-        .tracking(0.8)
-        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        .eyebrow()
       Text(verbatim: Self.line(pair, verdict))
         .font(DS.TextStyle.body)
         .foregroundStyle(DS.Color.foreground.swiftUI)

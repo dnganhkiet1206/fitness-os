@@ -49,32 +49,20 @@ struct MealPlansPreview: View {
       ) { creating = true }
     case .ready(let plans):
       VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-        HStack(alignment: .firstTextBaseline) {
-          Text(String(localized: "nc.plans \(plans.count)"))
-            .font(DS.TextStyle.title)
-            .accessibilityAddTraits(.isHeader)
-          Spacer()
+        SectionHeading(String(localized: "nc.plans \(plans.count)")) {
           if plans.count > Self.preview {
             NavigationLink(value: MealPlansRoute(userId: book.userId)) {
-              HStack(spacing: 2) {
-                Text(String(localized: "nc.seeAll"))
-                Image(systemName: "chevron.right").font(.caption.weight(.semibold)).accessibilityHidden(true)
-              }
-              .font(DS.TextStyle.footnote.weight(.semibold))
-              .foregroundStyle(DS.Color.foreground.swiftUI)
-              .frame(minHeight: 44)
-              .contentShape(Rectangle())
+              SeeAllLabel()
             }
             .buttonStyle(.plain)
           }
         }
-        .padding(.horizontal, 4)
         // Một thẻ danh sách (thiết kế lại 13/10): mỗi kế hoạch một hàng, "+ Tạo"
         // là hàng cuối — không còn một thẻ trắng to cho mỗi tên.
         VStack(spacing: 0) {
           ForEach(plans.prefix(Self.preview)) { p in
             NavigationLink(value: MealPlanRoute(userId: book.userId, planId: p.id, plan: p)) {
-              PlanRowView(plan: p, fill: book.fill[p.id] ?? [:], plain: true)
+              PlanRowView(plan: p, fill: book.fill[p.id] ?? [:])
             }
             .buttonStyle(TodayPressStyle(scale: 0.98))
             Divider().padding(.leading, DS.Spacing.md).opacity(0.6)

@@ -119,8 +119,7 @@ struct LockedFeatureView: View {
       .accessibilityHidden(true)
     }
     .padding(14)
-    .background(DS.Color.card.swiftUI, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-    .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(DS.Color.border.swiftUI.opacity(0.6), lineWidth: 0.5))
+    .todayCard()
     .accessibilityElement(children: .combine)
   }
 

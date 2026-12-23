@@ -390,10 +390,7 @@ public struct WorkoutSummaryView: View {
         .foregroundStyle(DS.Color.foreground.swiftUI)
       }
       Text(items == nil ? LocalizedStringKey("summary.sets.title") : LocalizedStringKey("summary.compare.title"))
-        .font(DS.TextStyle.caption.weight(.semibold))
-        .textCase(.uppercase)
-        .tracking(0.8)
-        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        .eyebrow()
       ForEach(exerciseGroups, id: \.name) { group in
         exerciseRow(group, item: byName[group.name], text: text)
       }

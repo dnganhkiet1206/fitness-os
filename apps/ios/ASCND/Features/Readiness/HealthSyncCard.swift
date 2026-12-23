@@ -112,7 +112,7 @@ struct HealthSyncCard: View {
         }
       }
       .padding(DS.Spacing.md)
-      .background(DS.Color.card.swiftUI, in: RoundedRectangle(cornerRadius: DS.Radius.md))
+      .todayCard()
     }
   }
 

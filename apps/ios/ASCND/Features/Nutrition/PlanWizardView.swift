@@ -85,7 +85,7 @@ struct PlanWizardView: View {
     VStack(alignment: .leading, spacing: 6) {
       HStack(spacing: 4) {
         ForEach(1...3, id: \.self) { i in
-          Capsule().fill(i <= step ? meal : DS.Color.foreground.swiftUI.opacity(0.12)).frame(height: 4)
+          Capsule().fill(i <= step ? meal : ThinBar.track).frame(height: ThinBar.height)
         }
       }
       .accessibilityHidden(true)

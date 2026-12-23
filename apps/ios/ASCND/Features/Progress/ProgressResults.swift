@@ -262,7 +262,7 @@ struct ProgressResultCard: View {
             }
             reasonLine(reason)
           }
-          ProgressBarThin(fraction: fraction, tint: tint)
+          ThinBar(fraction: fraction, tint: tint)
             .accessibilityHidden(true)
         }
         .padding(.vertical, 10)
@@ -304,22 +304,6 @@ struct ProgressResultCard: View {
       .foregroundStyle(DS.Color.foreground.swiftUI)
       .lineLimit(1)
       .fixedSize()
-  }
-}
-
-/// Thanh mảnh tỉ lệ đạt mục tiêu (thay vòng nhỏ, Kiệt 11/12). Không chuyển động.
-private struct ProgressBarThin: View {
-  let fraction: Double
-  let tint: Color
-
-  var body: some View {
-    GeometryReader { geo in
-      ZStack(alignment: .leading) {
-        Capsule().fill(DS.Color.ringTrack.swiftUI)
-        Capsule().fill(tint).frame(width: geo.size.width * max(0, min(1, fraction)))
-      }
-    }
-    .frame(height: 4)
   }
 }
 

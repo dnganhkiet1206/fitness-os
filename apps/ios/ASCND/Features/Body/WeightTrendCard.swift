@@ -149,16 +149,9 @@ struct WeightTrendCard: View {
     // 3 lần gần nhất cho gọn (Kiệt 21/10, GĐ3); "Xem tất cả" mở đủ.
     let shown = showsAll ? entries : Array(entries.prefix(Self.collapsed))
     return VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-      HStack {
-        Text(String(localized: "wt.log.title"))
-          .font(DS.TextStyle.title)
-          .accessibilityAddTraits(.isHeader)
-        Spacer()
-        Text(String(localized: "wt.log.count \(entries.count)"))
-          .font(DS.TextStyle.footnote.monospacedDigit())
-          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+      SectionHeading(String(localized: "wt.log.title")) {
+        Text(String(localized: "wt.log.count \(entries.count)")).monospacedDigit()
       }
-      .padding(.horizontal, 4)
       .padding(.top, DS.Spacing.sm)
       VStack(spacing: 0) {
         ForEach(Array(shown.enumerated()), id: \.element.id) { i, e in

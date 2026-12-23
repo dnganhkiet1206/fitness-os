@@ -128,8 +128,7 @@ struct FormCaption: View {
 
   var body: some View {
     Text(verbatim: text)
-      .font(DS.TextStyle.footnote.weight(.semibold))
-      .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+      .eyebrow()
       .frame(maxWidth: .infinity, alignment: .leading)
       .padding(.horizontal, DS.Spacing.xs)
       .accessibilityAddTraits(.isHeader)

@@ -91,10 +91,7 @@ struct KoaRhythmCard: View {
   var body: some View {
     VStack(alignment: .leading, spacing: DS.Spacing.sm) {
       Text("rhythm.title")
-        .font(DS.TextStyle.caption.weight(.semibold))
-        .textCase(.uppercase)
-        .tracking(0.8)
-        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        .eyebrow()
       Text(String(localized: "rhythm.sessions \(state.sessions)"))
         .font(.system(size: sessionsSize, weight: .bold).monospacedDigit())
         .foregroundStyle(DS.Color.foreground.swiftUI)
@@ -170,10 +167,7 @@ struct KoaLogRhythmCard: View {
   var body: some View {
     VStack(alignment: .leading, spacing: DS.Spacing.sm) {
       Text("logrhythm.title")
-        .font(DS.TextStyle.caption.weight(.semibold))
-        .textCase(.uppercase)
-        .tracking(0.8)
-        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        .eyebrow()
       Text(String(localized: "logrhythm.days \(state.logged)"))
         .font(.system(size: countSize, weight: .bold).monospacedDigit())
         .foregroundStyle(DS.Color.foreground.swiftUI)

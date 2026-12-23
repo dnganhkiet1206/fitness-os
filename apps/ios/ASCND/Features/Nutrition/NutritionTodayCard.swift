@@ -70,7 +70,7 @@ struct NutritionTodayCard: View {
     HStack(spacing: DS.Spacing.sm) {
       Button { openHelp() } label: {
         HStack(spacing: DS.Spacing.sm) {
-          Image(systemName: "questionmark.circle")
+          Image(systemName: "info.circle")
             .font(.caption)
             .foregroundStyle(DS.Color.metricBlue.swiftUI)
             .accessibilityHidden(true)
@@ -197,14 +197,7 @@ struct NutritionTodayCard: View {
       }
       .lineLimit(1)
       .minimumScaleFactor(0.7)
-      GeometryReader { geo in
-        ZStack(alignment: .leading) {
-          Capsule().fill(DS.Color.foreground.swiftUI.opacity(0.08))
-          Capsule().fill(color)
-            .frame(width: geo.size.width * (appeared ? min(100, tile.fill) : 0) / 100)
-        }
-      }
-      .frame(height: 3)
+      ThinBar(fraction: appeared ? tile.fill / 100 : 0, tint: color)
     }
     .frame(maxWidth: .infinity, alignment: .leading)
   }
@@ -217,7 +210,7 @@ struct NutritionTodayCard: View {
   private var footer: some View {
     HStack(alignment: .center, spacing: DS.Spacing.xs) {
       Button { openHelp() } label: {
-        Label(String(localized: "nc.howTarget"), systemImage: "questionmark.circle")
+        Label(String(localized: "nc.howTarget"), systemImage: "info.circle")
           .font(DS.TextStyle.footnote)
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
           .lineLimit(1)

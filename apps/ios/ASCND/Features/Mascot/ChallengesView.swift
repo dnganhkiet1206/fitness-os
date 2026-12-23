@@ -108,14 +108,7 @@ struct ChallengesView: View {
           }
           Spacer(minLength: 0)
         }
-        GeometryReader { g in
-          ZStack(alignment: .leading) {
-            Capsule().fill(DS.Color.foreground.swiftUI.opacity(0.07))
-            Capsule().fill(tint).frame(width: g.size.width * min(1, max(0, Double(d.percent) / 100)))
-          }
-        }
-        .frame(height: 8)
-        .accessibilityHidden(true)
+        ThinBar(fraction: Double(d.percent) / 100, tint: tint)
         Text(ch.completed ? String(localized: "ch.completed") : "\(d.current) / \(d.target)")
           .font(DS.TextStyle.caption.monospacedDigit())
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)

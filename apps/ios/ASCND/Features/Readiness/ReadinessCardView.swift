@@ -94,15 +94,6 @@ struct ReadinessCardView: View {
   static let ring: CGFloat = 264
   static let stroke: CGFloat = 13.2
 
-  /// Nhãn trên vòng: chữ hoa 12, giãn chữ, mờ.
-  private func eyebrow(_ text: String, tracking: CGFloat) -> some View {
-    Text(text)
-      .font(.system(size: 12, weight: .semibold))
-      .textCase(.uppercase)
-      .tracking(tracking)
-      .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-  }
-
   /// Nút mũi tên mở / đóng phần chi tiết (xoay 180° khi mở).
   private func chevron(expanded: Bool) -> some View {
     Image(systemName: "chevron.down")
@@ -121,9 +112,9 @@ struct ReadinessCardView: View {
   /// được không phải điểm tệ nhất); mũi tên mở câu giải thích.
   private var empty: some View {
     VStack(spacing: DS.Spacing.md) {
-      eyebrow(String(localized: "rd.empty.title"), tracking: 1.6)
+      Text("rd.empty.title").eyebrow()
       ZStack {
-        Circle().stroke(DS.Color.ringTrack.swiftUI, lineWidth: Self.stroke)
+        Circle().stroke(ThinBar.track, lineWidth: Self.stroke)
         VStack(spacing: DS.Spacing.sm) {
           Image(systemName: "heart")
             .font(.system(size: 20))
@@ -209,10 +200,10 @@ struct ReadinessCardView: View {
         VStack(spacing: DS.Spacing.md) {
           HStack(spacing: DS.Spacing.sm) {
             Circle().fill(provisional ? DS.Color.ringTrack.swiftUI : Self.statusGraphic(day.status)).frame(width: 10, height: 10)
-            eyebrow(String(localized: "rd.title"), tracking: 2.4)
+            Text("rd.title").eyebrow()
           }
           ZStack {
-            Circle().stroke(DS.Color.ringTrack.swiftUI, lineWidth: Self.stroke)
+            Circle().stroke(ThinBar.track, lineWidth: Self.stroke)
             Circle()
               .trim(from: 0, to: provisional ? 0 : min(max(Double(score) / 100, 0), 1))
               .stroke(
@@ -284,7 +275,7 @@ struct ReadinessCardView: View {
         Button {
           openHelp()
         } label: {
-          Image(systemName: "questionmark.circle")
+          Image(systemName: "info.circle")
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
             .frame(width: 44, height: 44)
             .contentShape(Rectangle())
@@ -352,7 +343,7 @@ struct ReadinessCardView: View {
         openHelp()
       } label: {
         HStack(spacing: DS.Spacing.sm) {
-          Image(systemName: "questionmark.circle")
+          Image(systemName: "info.circle")
             .font(.caption)
             .foregroundStyle(DS.Color.metricBlue.swiftUI)
             .accessibilityHidden(true)

@@ -539,12 +539,12 @@ struct AssistantTab: View {
       String(localized: "ps.focus.good")
     }
     VStack(alignment: .leading, spacing: 4) {
-      Text("ps.week").font(DS.TextStyle.sized(22, .bold)).tracking(-0.3)
-        .accessibilityAddTraits(.isHeader)
+      SectionHeading(String(localized: "ps.week"))
       Text(verbatim: text)
         .font(DS.TextStyle.body)
         .foregroundStyle(DS.Color.mutedForeground.swiftUI)
         .fixedSize(horizontal: false, vertical: true)
+        .padding(.horizontal, 4)
     }
     .padding(.top, DS.Spacing.xs)
   }
@@ -569,9 +569,8 @@ struct AssistantTab: View {
     .fixedSize(horizontal: false, vertical: true)
   }
 
-  private func sectionHeader(_ key: LocalizedStringKey, trailing: String?, info: Bool = false) -> some View {
-    HStack(alignment: .firstTextBaseline) {
-      sectionTitle(key)
+  private func sectionHeader(_ key: String.LocalizationValue, trailing: String?, info: Bool = false) -> some View {
+    SectionHeading(String(localized: key)) {
       // "Về các kết quả này" thu vào nút ⓘ (Kiệt 11/12) thay vì đoạn dài cuối trang.
       if info {
         Button { showAbout = true } label: {
@@ -591,11 +590,9 @@ struct AssistantTab: View {
             .mediumSheet()
         }
       }
-      Spacer(minLength: 0)
-      if let trailing {
-        Text(verbatim: trailing).font(DS.TextStyle.caption).foregroundStyle(DS.Color.mutedForeground.swiftUI)
-      }
+      if let trailing { Text(verbatim: trailing) }
     }
+    .padding(.top, DS.Spacing.sm)
   }
 
   /// Ngày của bảng yếu tố: hôm nay nếu có điểm, không thì ngày gần nhất có điểm.
@@ -614,12 +611,8 @@ struct AssistantTab: View {
     path.append(route)
   }
 
-  private func sectionTitle(_ key: LocalizedStringKey) -> some View {
-    Text(key)
-      .font(DS.TextStyle.sized(20, .bold)).tracking(-0.3)
-      .foregroundStyle(DS.Color.foreground.swiftUI)
-      .padding(.top, DS.Spacing.sm)
-      .accessibilityAddTraits(.isHeader)
+  private func sectionTitle(_ key: String.LocalizationValue) -> some View {
+    SectionHeading(String(localized: key)).padding(.top, DS.Spacing.sm)
   }
 
   // MARK: - Công cụ
@@ -703,7 +696,7 @@ struct AssistantTab: View {
               .padding(DS.Spacing.md)
               // Mọi ô cùng cao (15/10, audit: tên dài xuống dòng làm lưới lệch).
               .frame(maxWidth: .infinity, minHeight: 124, alignment: .topLeading)
-              .background(DS.Color.card.swiftUI, in: RoundedRectangle(cornerRadius: DS.Radius.md))
+              .todayCard()
               .contentShape(Rectangle())
             }
             .buttonStyle(.plain)

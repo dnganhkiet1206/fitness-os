@@ -47,15 +47,12 @@ struct DetailSheet<Icon: View, Tag: View, Content: View>: View {
         VStack(alignment: .leading, spacing: DS.Spacing.sm) {
           if let sectionTitle {
             Text(verbatim: sectionTitle)
-              .font(DS.TextStyle.footnote.weight(.semibold))
-              .textCase(.uppercase)
-              .tracking(0.6)
-              .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+              .eyebrow()
               .padding(.horizontal, 4)
               .accessibilityAddTraits(.isHeader)
           }
           VStack(spacing: 0) { content }
-            .background(DS.Color.card.swiftUI, in: RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous))
+            .todayCard()
         }
       }
       .padding(.horizontal, DS.Spacing.lg)
@@ -140,7 +137,7 @@ struct DetailSheet<Icon: View, Tag: View, Content: View>: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 10)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(DS.Color.card.swiftUI, in: RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous))
+            .todayCard(radius: DS.Radius.md)
             .accessibilityElement(children: .combine)
           }
         }

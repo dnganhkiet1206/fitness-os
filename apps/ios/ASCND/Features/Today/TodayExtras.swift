@@ -1572,10 +1572,7 @@ struct RecentAwardsCard: View {
               Image(systemName: "trophy.fill").font(.caption).foregroundStyle(DS.Color.readinessYellow.swiftUI)
                 .accessibilityHidden(true)
               Text(String(localized: "aw.recent"))
-                .font(DS.TextStyle.caption.weight(.semibold))
-                .textCase(.uppercase)
-                .tracking(1.2)
-                .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+                .eyebrow()
             }
             if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
             HStack(spacing: 6) {

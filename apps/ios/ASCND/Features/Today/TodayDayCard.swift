@@ -65,19 +65,13 @@ struct TodayDayCard: View {
     let progress = DayCheckIn.progress(states)
     let pending = progress.done < progress.total
     VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-      HStack(alignment: .firstTextBaseline) {
-        Text("day.card.title")
-          .font(DS.TextStyle.title)
-          .foregroundStyle(DS.Color.foreground.swiftUI)
-          .accessibilityAddTraits(.isHeader)
-        Spacer()
+      SectionHeading(String(localized: "day.card.title")) {
         Text(verbatim: String(localized: "day.card.progress \("\(progress.done)/\(progress.total)")"))
           .font(.system(size: pt13, weight: pending ? .regular : .bold))
           .contentTransition(.numericText(value: Double(progress.done)))
           .animation(DSMotion.animation(DSMotion.count, reduceMotion: reduceMotion), value: progress.done)
           .foregroundStyle(pending ? DS.Color.mutedForeground.swiftUI : DS.Color.readinessGreen.swiftUI)
       }
-      .padding(.horizontal, 4)
       if page == .compact {
         // Dải thẻ vuốt ngang như "Đánh giá" của Apple Health (Kiệt 22/10): mỗi việc một
         // thẻ lớn, thẻ sau ló ở mép phải; không gộp trong một khung.
@@ -322,12 +316,12 @@ struct TodayDayCard: View {
             .background(DS.Color.foreground.swiftUI, in: Circle())
         }
       }
-      .padding(.horizontal, 12)
-      .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+      .padding(.horizontal, DS.Spacing.md)
+      .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+      .todayCard()
       .contentShape(Rectangle())
     }
     .buttonStyle(TodayPressStyle(scale: 0.98))
-    .glassComposer(radius: 26)
     .accessibilityElement(children: .combine)
     .accessibilityIdentifier("today.weight")
     // Ô phóng thành màn ghi cân, như các ô của dải thẻ (03/12).

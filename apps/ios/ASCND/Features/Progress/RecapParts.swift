@@ -118,10 +118,7 @@ struct RecapWeekdays: View {
     let top = counts.max() ?? 0
     VStack(alignment: .leading, spacing: DS.Spacing.sm) {
       Text("month.weekdays")
-        .font(DS.TextStyle.caption.weight(.semibold))
-        .textCase(.uppercase)
-        .tracking(0.8)
-        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        .eyebrow()
       HStack(alignment: .bottom, spacing: 6) {
         ForEach(0..<7, id: \.self) { i in
           VStack(spacing: 4) {

@@ -35,8 +35,6 @@ struct TodayPlanHero: View {
   /// Đêm qua ngủ ít: buổi quay lại cũng có nút bản nhẹ (2.1).
   var sleptShort = false
   @State private var showsWhy = false
-  /// Dòng đầu thẻ lớn theo Dynamic Type (#795 đợt 2b); cỡ mặc định như cũ.
-  @ScaledMetric(relativeTo: .caption2) private var eyebrowSize: CGFloat = 11
   /// Vùng chạm tối thiểu của Apple (44 điểm). Bộ kiểm accessibility 03/11 báo "Hit area is too
   /// small" cho "Make it a rest day" (36) và "Take a few days off…" (32).
   ///
@@ -49,10 +47,7 @@ struct TodayPlanHero: View {
   var body: some View {
     VStack(alignment: .leading, spacing: DS.Spacing.sm) {
       Text(verbatim: eyebrow)
-        .font(.system(size: eyebrowSize, weight: .semibold))
-        .tracking(1.2)
-        .textCase(.uppercase)
-        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        .eyebrow()
       if let title {
         Text(verbatim: title)
           .font(DS.TextStyle.title)
@@ -399,9 +394,8 @@ struct TodayWeekStrip: View {
   let target: Int?
   /// Dòng "Tuần của Koa · x/y" phía trên (thẻ ở phòng Koa đã có tiêu đề riêng).
   var showsHeader = true
-  /// Cỡ chữ lớn theo Dynamic Type, ở cỡ mặc định đúng như cũ (11 / 10,5 pt). Kiểm accessibility
+  /// Tên thứ lớn theo Dynamic Type, ở cỡ mặc định 10,5 pt. Kiểm accessibility
   /// 03/11 (#795 đợt 2b): "Dynamic Type font sizes are unsupported" cho "KOA'S WEEK" và tên thứ.
-  @ScaledMetric(relativeTo: .caption2) private var headerSize: CGFloat = 11
   @ScaledMetric(relativeTo: .caption2) private var daySize: CGFloat = 10.5
   @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -420,10 +414,7 @@ struct TodayWeekStrip: View {
             count
           }
         }
-        .font(.system(size: headerSize, weight: .semibold))
-        .tracking(0.6)
-        .textCase(.uppercase)
-        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        .eyebrow()
       }
       HStack(spacing: 4) {
         ForEach(days, id: \.self) { d in

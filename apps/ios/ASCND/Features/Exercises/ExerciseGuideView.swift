@@ -541,10 +541,8 @@ struct ExerciseGuideView: View {
     }
   }
 
-  private func sectionTitle(_ key: LocalizedStringKey) -> some View {
-    Text(key)
-      .font(DS.TextStyle.headline)
-      .accessibilityAddTraits(.isHeader)
+  private func sectionTitle(_ key: String.LocalizationValue) -> some View {
+    SectionHeading(String(localized: key))
   }
 
   private func hint(_ key: LocalizedStringKey) -> some View {

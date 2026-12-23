@@ -392,9 +392,7 @@ struct AddWorkoutExerciseSheet: View {
   private func field(_ title: String, @ViewBuilder content: () -> some View) -> some View {
     VStack(alignment: .leading, spacing: DS.Spacing.sm) {
       Text(verbatim: title)
-        .font(DS.TextStyle.footnote.weight(.semibold))
-        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-        .textCase(.uppercase)
+        .eyebrow()
       content()
     }
   }

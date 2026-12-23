@@ -251,7 +251,7 @@ struct SmartInsightCard: View {
         .foregroundStyle(DS.Color.mutedForeground.swiftUI)
         .padding(DS.Spacing.md)
         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-        .background(DS.Color.card.swiftUI, in: RoundedRectangle(cornerRadius: DS.Radius.lg))
+        .todayCard()
         .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
@@ -368,7 +368,7 @@ struct SmartInsightCard: View {
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
-    .background(DS.Color.card.swiftUI, in: RoundedRectangle(cornerRadius: DS.Radius.lg))
+    .todayCard()
   }
 
   private var divider: some View { Divider().opacity(0.6).padding(.horizontal, DS.Spacing.md) }

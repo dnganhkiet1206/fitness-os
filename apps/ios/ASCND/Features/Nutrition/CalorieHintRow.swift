@@ -27,8 +27,7 @@ struct CalorieHintRow: View {
         }
         .padding(.horizontal, DS.Spacing.md)
         .frame(minHeight: 44)
-        .background(DS.Color.card.swiftUI, in: RoundedRectangle(cornerRadius: DS.Radius.md))
-        .overlay(RoundedRectangle(cornerRadius: DS.Radius.md).strokeBorder(DS.Color.border.swiftUI, lineWidth: 0.5))
+        .todayCard(radius: DS.Radius.md)
       }
       .buttonStyle(.plain)
     }
@@ -86,8 +85,7 @@ struct LowIntakeRow: View {
       .padding(.horizontal, DS.Spacing.md)
       .padding(.top, DS.Spacing.sm)
       .frame(maxWidth: .infinity, alignment: .leading)
-      .background(DS.Color.card.swiftUI, in: RoundedRectangle(cornerRadius: DS.Radius.md))
-      .overlay(RoundedRectangle(cornerRadius: DS.Radius.md).strokeBorder(DS.Color.border.swiftUI, lineWidth: 0.5))
+      .todayCard()
       .accessibilityElement(children: .contain)
     }
   }

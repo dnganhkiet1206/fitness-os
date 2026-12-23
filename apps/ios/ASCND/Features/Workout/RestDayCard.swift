@@ -29,10 +29,7 @@ struct RestDayCard<Actions: View>: View {
       illustration
       VStack(spacing: 4) {
         Text(verbatim: eyebrow)
-          .font(DS.TextStyle.caption.weight(.semibold))
-          .textCase(.uppercase)
-          .tracking(0.6)
-          .foregroundStyle(Self.tint)
+          .eyebrow(Self.tint)
         Text(String(localized: "today.status.rest"))
           .font(DS.TextStyle.title.weight(.bold))
           .accessibilityAddTraits(.isHeader)

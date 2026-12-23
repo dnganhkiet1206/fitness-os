@@ -339,9 +339,7 @@ struct ManualLogView: View {
       // Cột khởi động / bỏ: nút tự nói, không cần tên cột.
       Color.clear.frame(width: 44 + DS.Spacing.sm + 32)
     }
-    .font(DS.TextStyle.caption.weight(.semibold))
-    .textCase(.uppercase)
-    .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+    .eyebrow()
     .accessibilityHidden(true)
   }
 

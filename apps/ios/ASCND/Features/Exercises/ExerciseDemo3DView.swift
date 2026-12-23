@@ -490,10 +490,7 @@
               .transition(.opacity)
           } else {
             Text("eg.demo3d.legend.title")
-              .font(DS.TextStyle.caption.weight(.semibold))
-              .textCase(.uppercase)
-              .tracking(0.8)
-              .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+              .eyebrow()
               .accessibilityAddTraits(.isHeader)
               .transition(.opacity)
           }

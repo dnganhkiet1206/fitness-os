@@ -62,14 +62,16 @@ struct MealPlansView: View {
         message: String(localized: "plans.what"), actionTitle: String(localized: "plans.create")
       ) { creating = true }
     case .ready(let plans):
-      VStack(spacing: DS.Spacing.xs) {
-        ForEach(plans) { p in
+      VStack(spacing: 0) {
+        ForEach(Array(plans.enumerated()), id: \.element.id) { i, p in
+          if i > 0 { Divider().padding(.leading, DS.Spacing.md).opacity(0.6) }
           NavigationLink(value: MealPlanRoute(userId: book.userId, planId: p.id, plan: p)) {
             PlanRowView(plan: p, fill: book.fillKnown ? book.fill[p.id] ?? [:] : nil)
           }
-          .buttonStyle(.plain)
+          .buttonStyle(TodayPressStyle(scale: 0.98))
         }
       }
+      .todayCard()
     }
   }
 
@@ -96,9 +98,6 @@ struct PlanRowView: View {
   let plan: MealPlans.Plan
   /// Số món theo ngày; `nil` = chưa đọc được, không vẽ dãy chấm.
   let fill: [Int: Int]?
-  /// Hàng trong thẻ danh sách (phân đoạn Kế hoạch ăn, thiết kế lại 13/10):
-  /// không nền riêng, chấm ngày màu bữa.
-  var plain = false
 
   var body: some View {
     let meta = [
@@ -122,7 +121,6 @@ struct PlanRowView: View {
     }
     .padding(DS.Spacing.md)
     .frame(minHeight: 62)
-    .background(plain ? Color.clear : DS.Color.card.swiftUI, in: RoundedRectangle(cornerRadius: DS.Radius.md))
     .contentShape(Rectangle())
     .accessibilityElement(children: .combine)
     .accessibilityValue(Text(verbatim: fill.map {
@@ -135,8 +133,8 @@ struct PlanRowView: View {
       ForEach(MealPlans.days, id: \.self) { d in
         Circle()
           .fill((fill[d] ?? 0) > 0
-            ? (plain ? MascotRoomView.signalColor(.meal) : DS.Color.primary.swiftUI)
-            : (plain ? DS.Color.foreground.swiftUI.opacity(0.1) : DS.Color.muted.swiftUI))
+            ? MascotRoomView.signalColor(.meal)
+            : DS.Color.foreground.swiftUI.opacity(0.1))
           .frame(width: 6, height: 6)
       }
       // Chú thích cho dãy chấm (15/10, audit: chấm không nhãn khó hiểu).
@@ -628,7 +626,7 @@ private struct AddPlanFoodSheet: View {
       }
       .padding(.horizontal, DS.Spacing.md)
       .frame(minHeight: 52)
-      .background(DS.Color.card.swiftUI, in: RoundedRectangle(cornerRadius: DS.Radius.md))
+      .todayCard(radius: DS.Radius.md)
       .contentShape(Rectangle())
     }
     .buttonStyle(.plain)

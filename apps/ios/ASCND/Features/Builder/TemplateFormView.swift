@@ -540,10 +540,7 @@ struct TemplateFormView: View {
 
   private func sectionTitle(_ text: String) -> some View {
     Text(verbatim: text)
-      .font(DS.TextStyle.footnote.weight(.semibold))
-      .textCase(.uppercase)
-      .tracking(0.5)
-      .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+      .eyebrow()
       .padding(.horizontal, DS.Spacing.xs)
   }
 
@@ -617,10 +614,7 @@ struct TemplateFormView: View {
           VStack(alignment: .leading, spacing: DS.Spacing.md) {
             VStack(alignment: .leading, spacing: 2) {
               Text(String(localized: "wb.exerciseOf \(index + 1) \(draft.items.count)"))
-                .font(DS.TextStyle.caption.weight(.semibold))
-                .textCase(.uppercase)
-                .tracking(0.5)
-                .foregroundStyle(Self.rose)
+                .eyebrow(Self.rose)
               Text(verbatim: displayName(e))
                 .font(DS.TextStyle.title2)
             }
@@ -694,7 +688,7 @@ struct TemplateFormView: View {
           }
         }
       }
-      .pageSheet()
+      .fittedPageSheet()
     }
   }
 

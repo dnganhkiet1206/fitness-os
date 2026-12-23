@@ -78,7 +78,7 @@ struct ReadinessFactors: View {
         ReadinessCardView(
           book: book, lang: lang, onOpenBiometrics: onOpenBiometrics, onOpenTraining: onOpenTraining,
           startExpanded: true)
-          .background(DS.Color.card.swiftUI, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+          .todayCard()
       } else {
         Color.clear.frame(height: 1)
       }

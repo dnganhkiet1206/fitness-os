@@ -150,7 +150,7 @@ struct StepsView: View {
     }
     .padding(DS.Spacing.md)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-    .background(DS.Color.card.swiftUI, in: RoundedRectangle(cornerRadius: DS.Radius.md))
+    .todayCard()
     .accessibilityElement(children: .combine)
   }
 

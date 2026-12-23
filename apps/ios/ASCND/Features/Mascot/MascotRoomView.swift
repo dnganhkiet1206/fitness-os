@@ -1009,13 +1009,7 @@ struct MascotRoomView: View {
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
           Spacer(minLength: 0)
         }
-        GeometryReader { g in
-          ZStack(alignment: .leading) {
-            Capsule().fill(DS.Color.secondary.swiftUI)
-            Capsule().fill(rankColor).frame(width: g.size.width * min(1, max(0, pct)))
-          }
-        }
-        .frame(height: 6)
+        ThinBar(fraction: pct, tint: rankColor)
         .accessibilityElement()
         .accessibilityLabel(Text(verbatim: rank.name(lang)))
         .accessibilityValue(Text(verbatim: "\(Int((pct * 100).rounded()))%"))
@@ -1294,7 +1288,7 @@ struct EnergyRing: View {
   /// Nét và khe (độ) — phòng linh vật 10 / 6; vòng nhỏ trên Today 8 / 8 (RN `size 64, stroke 8`).
   var lineWidth: CGFloat = 10
   var gap = 6.0
-  var track = DS.Color.ringTrack.swiftUI.opacity(0.4)
+  var track = ThinBar.track
 
   var body: some View {
     Canvas { ctx, size in

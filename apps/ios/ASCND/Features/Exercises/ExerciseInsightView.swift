@@ -138,9 +138,7 @@ struct ExerciseInsightView: View {
     if !items.isEmpty {
       VStack(alignment: .leading, spacing: 6) {
         Text("xp.summary.title")
-          .font(DS.TextStyle.caption.weight(.semibold))
-          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-          .textCase(.uppercase)
+          .eyebrow()
         // Một hàng nếu vừa; không thì 2×2, rồi một cột (AX5 28/10 cắt thành "0…").
         let counts = Group {
           Text(String(localized: "xp.summary.weightUp \(s.weightUp)")).foregroundStyle(DS.Color.statusGood.swiftUI)

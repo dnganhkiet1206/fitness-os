@@ -56,10 +56,7 @@ struct KoaWeekCoachCard: View {
   private func info(compact: Bool) -> some View {
     VStack(alignment: .leading, spacing: compact ? DS.Spacing.xs : DS.Spacing.sm) {
       Text("coach.eyebrow")
-        .font(DS.TextStyle.caption.weight(.semibold))
-        .textCase(.uppercase)
-        .tracking(0.8)
-        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        .eyebrow()
       // Không vẽ Koa ở đây: Hôm nay đã có Koa ở thẻ ảnh (22/12: một màn một Koa).
       Text(verbatim: recap(text))
         .font(DS.TextStyle.body)

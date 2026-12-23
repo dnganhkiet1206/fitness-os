@@ -366,10 +366,7 @@ struct TodayOverloadCard: View {
     VStack(alignment: .leading, spacing: DS.Spacing.sm) {
       HStack(alignment: .firstTextBaseline) {
         Text("ov.eyebrow")
-          .font(DS.TextStyle.sized(11, .semibold))
-          .tracking(1.2)
-          .textCase(.uppercase)
-          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+          .eyebrow()
           .accessibilityAddTraits(.isHeader)
         Spacer(minLength: 4)
         Text("ov.vsLast")

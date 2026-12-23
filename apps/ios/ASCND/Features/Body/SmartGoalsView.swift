@@ -537,7 +537,7 @@ struct ConfirmCalorieSheet: View {
           Divider()
           row("smartgoals.confirm.from", String(localized: "smartgoals.confirm.today"))
         }
-        .background(DS.Color.card.swiftUI, in: RoundedRectangle(cornerRadius: DS.Radius.md))
+        .todayCard()
         Text("smartgoals.confirm.note")
           .font(DS.TextStyle.caption)
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
