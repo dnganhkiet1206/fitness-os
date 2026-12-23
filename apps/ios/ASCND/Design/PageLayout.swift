@@ -73,7 +73,9 @@ extension View {
   /// Size of a sheet that fills whatever height it is given (a wheel, a ruler): half a phone screen.
   ///
   /// Cỡ tấm phủ tự giãn theo khung (bánh xe ngày, thước): cỡ nửa màn điện thoại, vì đo nội dung thì không ra số nào.
-  func halfSheet() -> some View { presentationSizing(HalfSheetSizing()) }
+  func halfSheet(height: CGFloat = SheetSize.half.height) -> some View {
+    presentationSizing(HalfSheetSizing(height: height))
+  }
 
   /// Room under a row of buttons pinned to the bottom edge. The strip of the home indicator already is that room; a
   /// sheet in the middle of an iPad, or an iPhone with a home button, has no strip, so the buttons keep 16 points.
@@ -107,8 +109,10 @@ private struct FullSheetSizing: PresentationSizing {
 }
 
 private struct HalfSheetSizing: PresentationSizing {
+  let height: CGFloat
+
   func proposedSize(for root: PresentationSizingRoot, context: PresentationSizingContext) -> ProposedViewSize {
-    ProposedViewSize(SheetSize.half)
+    ProposedViewSize(width: SheetSize.half.width, height: height)
   }
 }
 

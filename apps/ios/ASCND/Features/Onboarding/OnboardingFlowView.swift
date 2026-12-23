@@ -1243,29 +1243,46 @@ private struct DobSheet: View {
 }
 
 /// Thước chiều cao / cân nặng cũ trong một tấm của màn Về bạn.
+///
+/// Cao đúng nội dung (22/12): nửa màn của iPhone SE hay màn ngoài iPhone Duo chỉ chừng 335 điểm, thước bị cắt ngang và
+/// mất dòng "Kéo để chỉnh". Chữ lớn hơn chỗ có thì cuộn.
 private struct RulerSheet: View {
   let flow: OnboardingController
   let quantity: OnboardingRuler.Quantity
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.dynamicTypeSize) private var typeSize
+  /// Chiều cao thước và thanh trên, đo lúc dựng; 0 = chưa đo.
+  @State private var content: CGFloat = 0
+  @State private var bar: CGFloat = 0
+
+  private var height: PresentationDetent {
+    if typeSize.isAccessibilitySize { return .large }
+    return content > 0 ? .height(content + bar) : .medium
+  }
 
   var body: some View {
     NavigationStack {
-      RulerScreen(flow: flow, quantity: quantity)
-        .id("\(quantity == .height ? flow.heightUnit : flow.weightUnit)")
-        .padding(.horizontal, DS.Spacing.lg)
-        .padding(.top, DS.Spacing.md)
-        .toolbar {
-          ToolbarItem(placement: .confirmationAction) {
-            Button(String(localized: "common.ok")) {
-              // Giữ nguyên vạch đang đứng cũng là một câu trả lời.
-              flow.commitRuler(quantity, index: flow.rulerIndex(quantity))
-              dismiss()
-            }
+      ScrollView {
+        RulerScreen(flow: flow, quantity: quantity)
+          .id("\(quantity == .height ? flow.heightUnit : flow.weightUnit)")
+          .padding(.horizontal, DS.Spacing.lg)
+          .padding(.top, DS.Spacing.md)
+          .onGeometryChange(for: CGFloat.self) { $0.size.height.rounded(.up) } action: { content = $0 }
+      }
+      .scrollBounceBehavior(.basedOnSize)
+      .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top.rounded(.up) } action: { bar = $0 }
+      .toolbar {
+        ToolbarItem(placement: .confirmationAction) {
+          Button(String(localized: "common.ok")) {
+            // Giữ nguyên vạch đang đứng cũng là một câu trả lời.
+            flow.commitRuler(quantity, index: flow.rulerIndex(quantity))
+            dismiss()
           }
         }
+      }
     }
-    .oneSheetHeight(.medium)
-    .halfSheet()
+    .oneSheetHeight(height)
+    .halfSheet(height: content > 0 ? content + bar : SheetSize.half.height)
     .presentationBackground(AuthHero.sheet)
     .environment(\.colorScheme, .dark)
   }

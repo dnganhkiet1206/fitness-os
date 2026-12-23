@@ -87,10 +87,8 @@ struct ScanBarcodeView: View {
     }
     .onDisappear { lookup?.cancel() }
     .sheet(item: $pending) { pending in
-      confirmSheet(pending)
-        .oneSheetHeight(.medium)
-        .halfSheet()
-        .presentationBackground(DS.Color.background.swiftUI)
+      // Cao vừa nội dung như mọi tấm ngắn: nửa màn của máy nhỏ không đủ chỗ cho hai nút.
+      confirmSheet(pending).mediumSheet()
     }
     // `.success` chỉ khi tìm thấy món thật (không có sự kiện đặt tên cho
     // "quét trúng" trong bảng §3 nên dùng dạng chọn-rung với `.success`).
