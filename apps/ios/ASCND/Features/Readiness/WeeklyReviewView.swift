@@ -212,21 +212,17 @@ struct WeeklyReviewView: View {
     let water: (String, String) = oz
       ? (Self.n(Water.displayVolume(s.avgWaterMl, .oz), 0), "/ \(Self.n(Water.displayVolume(s.waterTargetMl, .oz), 0)) oz")
       : (Self.n(s.avgWaterMl / 1000, 1), "/ \(Self.n(s.waterTargetMl / 1000, 1)) L")
-    Text(String(localized: running ? "wr.avg.running" : "wr.avg.header"))
-      .font(DS.TextStyle.footnote)
-      .foregroundStyle(muted)
-      .padding(.horizontal, DS.Spacing.xs)
-      .padding(.bottom, -DS.Spacing.sm)
-      .accessibilityAddTraits(.isHeader)
+    SectionHeading(String(localized: "wr.avg.header")) { if running { Text("wr.avg.excluded") } }
+      .padding(.top, DS.Spacing.sm)
     DSCard {
       VStack(spacing: 0) {
         metricRow(
-          icon: "flame.fill", tint: DS.Color.metricOrange.swiftUI, label: String(localized: "wr.metric.kcal"),
+          icon: "flame.fill", tint: DS.Color.metricOrangeGraphic.swiftUI, label: String(localized: "wr.metric.kcal"),
           value: Self.n(s.avgKcal, 0, days: s.kcalDays), sub: "/ \(Self.n(s.kcalTarget, 0))", fraction: s.avgKcal / s.kcalTarget,
           delta: c.kcal.delta, order: 0)
         rule
         metricRow(
-          icon: "fork.knife", tint: DS.Color.readinessYellowGraphic.swiftUI,
+          icon: "fork.knife", tint: DS.Color.metricOrangeGraphic.swiftUI,
           label: String(localized: "wr.metric.protein"), value: Self.n(s.avgProtein, 0, days: s.proteinDays),
           sub: "/ \(Self.n(s.proteinTarget, 0)) g", fraction: s.avgProtein / s.proteinTarget, delta: c.protein.delta, order: 1)
         rule
@@ -271,7 +267,7 @@ struct WeeklyReviewView: View {
   }
 
   private var rule: some View {
-    Rectangle().fill(DS.Color.border.swiftUI).frame(height: 0.5).padding(.leading, 40)
+    Rectangle().fill(DS.Color.border.swiftUI).frame(height: 0.5).padding(.leading, 44)
   }
 
   /// Một hàng kiểu Sức khoẻ: ô biểu tượng màu, tên + thanh tới mục tiêu, số + mục tiêu.
@@ -289,8 +285,8 @@ struct WeeklyReviewView: View {
           Image(systemName: icon)
             .font(.system(size: 13, weight: .semibold))
             .foregroundStyle(tint)
-            .frame(width: 28, height: 28)
-            .background(tint.opacity(0.18), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .frame(width: 32, height: 32)
+            .background(tint.opacity(0.12), in: Circle())
           Text(label)
             .font(DS.TextStyle.body)
             .foregroundStyle(DS.Color.foreground.swiftUI)
@@ -300,12 +296,12 @@ struct WeeklyReviewView: View {
         (Text(verbatim: value).font(DS.TextStyle.title2.monospacedDigit()).foregroundStyle(DS.Color.foreground.swiftUI)
           + Text(verbatim: " \(sub)").font(DS.TextStyle.footnote.monospacedDigit()).foregroundStyle(muted))
           .lineLimit(big ? nil : 1)
-          .padding(.leading, big ? 40 : 0)
+          .padding(.leading, big ? 44 : 0)
           .contentTransition(.numericText())
           .animation(motion, value: value)
       }
       if let fraction, fraction.isFinite {
-        ProgressLine(fraction: fraction, tint: tint, order: order).padding(.leading, 40)
+        ProgressLine(fraction: fraction, tint: tint, order: order).padding(.leading, 44)
       }
     }
     .padding(.vertical, 10)
@@ -371,7 +367,7 @@ struct WeeklyReviewView: View {
   /// Cột của Calo / Ngủ và chiều cao chung của vùng biểu đồ (cột + nhãn ngày, hay cột thấp
   /// + đường 12 tuần, hay đường sẵn sàng) — để đổi tab không đổi chiều cao thẻ.
   static let barHeight: CGFloat = 128
-  static let chartArea: CGFloat = 190
+  static let chartArea: CGFloat = 194
 
   private func chartCard(_ s: WeeklyReview.Summary) -> some View {
     let partial = running ? s.days.firstIndex { $0.date == flow?.today.today } : nil
@@ -413,7 +409,7 @@ struct WeeklyReviewView: View {
           switch chart {
           case .kcal:
             WeekBars(
-              days: s.days, values: s.days.map(\.kcal), tint: DS.Color.metricOrange.swiftUI,
+              days: s.days, values: s.days.map(\.kcal), tint: DS.Color.metricOrangeGraphic.swiftUI,
               target: s.kcalTarget, targetLabel: Self.n(s.kcalTarget, 0), partial: partial,
               reached: { GoalStyle.kcalReached($0, target: s.kcalTarget) })
               .accessibilityLabel(Text(String(localized: "wr.chart.nutrition")))
@@ -439,9 +435,10 @@ struct WeeklyReviewView: View {
         .transition(.asymmetric(
           insertion: .opacity.combined(with: .scale(scale: 0.97, anchor: .top)).animation(tabMotion?.delay(0.08)),
           removal: .opacity.animation(DSMotion.animation(.easeOut(duration: 0.12), reduceMotion: reduceMotion))))
-        // Dòng chú thích luôn giữ chỗ (ẩn bằng độ trong) để thẻ cao bằng nhau ở mọi tab.
+        // Dòng chú thích luôn giữ chỗ (ẩn bằng độ trong) để thẻ cao bằng nhau ở mọi tab. Hôm nay chưa ghi gì ở cả ba
+        // loại thì không tab nào có nó, khỏi chừa chỗ (23/12).
         let caption = todayValue > 0
-        if partial != nil {
+        if let i = partial, s.days[i].kcal > 0 || s.days[i].sleepHours > 0 || s.days[i].volume > 0 {
           Text("wr.chart.partial")
             .font(DS.TextStyle.footnote)
             .foregroundStyle(muted)
@@ -805,8 +802,9 @@ private struct ProgressLine: View {
   }
 }
 
-/// Bảy vòng như vòng ngày của Fitness: đặc = đã tập, viền = có buổi theo lịch, xám = không.
-/// Vòng đã tập nảy vào lần lượt; Giảm chuyển động thì hiện ngay.
+/// Bảy ngày của tuần, cùng bộ dấu với dải tuần ở Tập luyện và Kế hoạch tuần (`PlanDayMark`). 23/12: trước là vòng
+/// riêng của trang này, ngày lỡ trông y như ngày còn ở phía trước.
+/// Dấu nảy vào lần lượt; Giảm chuyển động thì hiện ngay.
 private struct DayRing: View {
   let days: [KoaWeek.Day]
   let today: LocalDate
@@ -814,33 +812,22 @@ private struct DayRing: View {
   @State private var shown = false
 
   var body: some View {
-    let tint = DS.Color.metricRose.swiftUI
     let on = shown || reduceMotion
     HStack(spacing: 0) {
       ForEach(Array(days.enumerated()), id: \.element.date) { i, d in
-        VStack(spacing: 4) {
-          ZStack {
-            Circle().strokeBorder(d.planned ? tint.opacity(0.6) : DS.Color.border.swiftUI, lineWidth: 1.5)
-            if d.trained {
-              Circle().fill(tint)
-                .overlay {
-                  Image(systemName: "checkmark")
-                    .font(.system(size: 12, weight: .bold))
-                    .foregroundStyle(.white)
-                }
-                .scaleEffect(on ? 1 : 0.3)
-                .opacity(on ? 1 : 0)
-                .animation(
-                  DSMotion.animation(DSMotion.emphasis.delay(0.1 + 0.06 * Double(i)), reduceMotion: reduceMotion),
-                  value: on)
-            }
-          }
-          .frame(width: 28, height: 28)
+        VStack(spacing: 6) {
           Text(verbatim: WeeklyReviewView.shortWeekday(d.date))
             .font(DS.TextStyle.caption.weight(d.date == today ? .bold : .medium))
             .foregroundStyle(d.date == today ? DS.Color.foreground.swiftUI : DS.Color.mutedForeground.swiftUI)
             .lineLimit(1)
             .minimumScaleFactor(0.5)
+          PlanDayMark(
+            status: d.trained ? .done : d.planned ? (d.date < today ? .missed : .todo) : d.rest ? .rest : .unplanned,
+            tint: DS.Color.metricRose.swiftUI, muted: DS.Color.mutedForeground.swiftUI, size: 20)
+            .scaleEffect(on ? 1 : 0.3)
+            .opacity(on ? 1 : 0)
+            .animation(
+              DSMotion.animation(DSMotion.emphasis.delay(0.1 + 0.06 * Double(i)), reduceMotion: reduceMotion), value: on)
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .ignore)
@@ -948,7 +935,7 @@ private struct WeekBars: View {
               .lineLimit(1)
               .minimumScaleFactor(0.5)
             Text(verbatim: values[i] > 0 ? format(values[i]) : "·")
-              .font(.system(size: 9).monospacedDigit())
+              .font(.caption2.monospacedDigit())
               .foregroundStyle(DS.Color.mutedForeground.swiftUI)
               .lineLimit(1)
               .minimumScaleFactor(0.6)

@@ -70645,29 +70645,6 @@
         }
       }
     },
-    "wr.avg.running": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Daily averages · today not counted yet"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trung bình mỗi ngày · chưa tính hôm nay"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Promedios diarios · hoy aún no cuenta"
-          }
-        }
-      }
-    },
     "wr.metric.kcal": {
       "extractionState": "manual",
       "localizations": {
@@ -100128,6 +100105,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Compartir foto de Koa"
+          }
+        }
+      }
+    },
+    "wr.avg.excluded": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "today not counted yet"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "chưa tính hôm nay"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hoy aún no cuenta"
           }
         }
       }
