@@ -247,11 +247,22 @@ struct TodayOverloadStack<Hero: View>: View {
           .font(DS.TextStyle.footnote.weight(.semibold))
           .foregroundStyle(DS.Color.foreground.swiftUI)
           .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+          .layoutPriority(1)
         if !typeSize.isAccessibilitySize { Spacer(minLength: 4) }
-        Text(verbatim: "\(String(localized: "coach.peek")) ›")
-          .font(DS.TextStyle.footnote)
-          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-          .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+        // Máy hẹp, tiếng dài: "Koa gợi ý" nhường chỗ, còn mũi tên, để tên tuần không bị cắt (22/12).
+        Group {
+          let peek = "\(String(localized: "coach.peek")) ›"
+          if typeSize.isAccessibilitySize {
+            Text(verbatim: peek)
+          } else {
+            ViewThatFits(in: .horizontal) {
+              Text(verbatim: peek).lineLimit(1)
+              Text(verbatim: "›")
+            }
+          }
+        }
+        .font(DS.TextStyle.footnote)
+        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
       }
       .frame(maxHeight: .infinity)
       .contentShape(Rectangle())
