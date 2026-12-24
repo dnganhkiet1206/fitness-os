@@ -2200,7 +2200,7 @@ struct MascotStage: View {
       // phòng: Koa theo đồng hồ của sân khấu (một đồng hồ, không vẽ hai lần)
       date: walks ? date : nil, onTouch: walks ? { director.boost() } : nil,
       idleClock: walks ? director.frame?.idleClock : nil,
-      lift: lifts.frame(at: date, on: walks && !reduceMotion && shownEmotion == .curl))
+      lift: lifts.frame(at: date, on: walks && !reduceMotion && shownEmotion == .curl, sound: onScreen && scenePhase == .active))
       .scaleEffect(levelScale * scale, anchor: .bottom)
       .scaleEffect(x: walks ? director.squash.x : 1, y: walks ? director.squash.y : 1, anchor: .bottom)
       // KOA-T48: bỏ cú gật `celebrateSignal` — bộ đếm của phòng không tăng từ 29/10 (bỏ thưởng chuỗi,
@@ -2216,7 +2216,7 @@ final class KoaLiftClock {
   private var t = 0.0
   private var last: Date?
 
-  func frame(at date: Date?, on: Bool) -> KoaLift.Frame? {
+  func frame(at date: Date?, on: Bool, sound: Bool = false) -> KoaLift.Frame? {
     guard on, let date else {
       t = 0
       last = nil
@@ -2230,7 +2230,11 @@ final class KoaLiftClock {
         t = Double(KoaLift.Move.allCases.firstIndex(of: m)!) * KoaLift.turn
       }
     #endif
-    if let last { t += min(0.1, max(0, date.timeIntervalSince(last))) }
+    if let last {
+      let was = t
+      t += min(0.1, max(0, date.timeIntervalSince(last)))
+      if sound { KoaLift.sounds(from: was, to: t).forEach(KoaSound.lift) }
+    }
     last = date
     return KoaLift.frame(at: t)
   }

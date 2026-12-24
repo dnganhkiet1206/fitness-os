@@ -1730,3 +1730,9 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
   - **Đăng nhập:** `AuthScene`, Koa nhún gối gánh đòn tạ khi mặt trời mọc (Kiệt duyệt động tác 24/12). Bàn chân đứng yên, thân không bị ép. Giảm chuyển động: đứng yên.
   - **Sức mạnh:** thẻ có số ở tab Tiến bộ, trên "Kết quả" (`GymStrengthCard`). Hàng cũ ở Cơ thể và Ảnh tiến trình giữ nguyên.
   - **Tạm nghỉ:** từ tuần 28/12/2026 (`KoaGains.pauseRuleFrom`), tuần có nghỉ một phần phải tập ít nhất nửa số buổi trong lịch mới được thưởng tuần đủ buổi; tuần nghỉ một phần thứ ba liên tiếp giữ nguyên mục tiêu. Tuần cũ tính như trước nên Gains đã có không giảm. Hạn chế: luật tính ở máy, chưa có ở server.
+  - **Vai và cổ:** mũ vai (`KoaArm.shoulderCap`) nối cổ, vai và tay liền một khối ở mọi cấp cơ; áo có tay thì mảng cổ và vai lấy màu vải.
+  - **Bốn bài trong phòng** (`KoaLift`: squat, cuốn tay, deadlift, nâng vai): mặt đi theo sức (tập trung, nhắm mắt gồng, phồng má thở ra, thở dốc, vui), hơi thở và bụi chỗ bánh tạ chạm bục (`KoaLiftAir`), bốn tiếng tự tổng hợp (`tools/koa-sound/lift.py`), chỉ kêu khi phòng đang mở và chưa tắt tiếng. Mặt nghiến răng đã thử và bỏ vì trông giận.
+  - **Đồ theo trang:** Koa ở từng trang mặc trọn bộ hợp ngữ cảnh, không bán trong cửa hàng.
+  - **Phòng ngủ vẽ lại** (`KoaBedroom`): vách nan gỗ có đèn, cửa sổ vòm với trăng đúng pha trong ngày, rèm dài, giường bọc nệm, chăn chần, kệ đồ tập. Vị trí giường, chỗ chạm đèn và cảnh đi ngủ / thức dậy giữ nguyên.
+  - **Nút trên của phòng:** theo sáng tối của app như thẻ dưới (`KoaRoomGlass` đặt kính sau nội dung).
+  - **NOT RUN:** nghe bốn tiếng tạ bằng tai, iPhone thật (khung hình lúc Koa tập), iPad và iPhone Duo với phòng ngủ mới, VoiceOver thật, chữ lớn ở màn đăng nhập.

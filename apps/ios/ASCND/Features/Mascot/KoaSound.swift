@@ -34,6 +34,10 @@ enum KoaSound {
     case buzz = "koa-buzz"
     case tick = "koa-tick"
     case bird = "koa-bird"
+    case liftGrip = "koa-lift-grip"
+    case liftBreath = "koa-lift-breath"
+    case liftPlates = "koa-lift-set"
+    case liftDown = "koa-lift-down"
 
     /// Độ to riêng: bước chân và tiếng lẻ của phòng nhỏ hơn hẳn giọng Koa.
     var volume: Float {
@@ -42,6 +46,8 @@ enum KoaSound {
       case .car, .creak, .buzz, .tick, .bird: 0.16
       case .rustle: 0.14
       case .hop: 0.25
+      case .liftGrip, .liftBreath: 0.12
+      case .liftPlates, .liftDown: 0.2
       default: 0.4
       }
     }
@@ -65,6 +71,17 @@ enum KoaSound {
     let cue = pool.filter { $0 != lastStep }.randomElement() ?? pool[0]
     lastStep = cue
     play(cue, gain: gain * Float.random(in: 0.8...1))
+  }
+
+  /// Koa đang tập: tiếng rất nhỏ, mỗi lần lệch nhau một chút cho khỏi nghe như máy.
+  static func lift(_ sound: KoaLift.Sound) {
+    let cue: Cue = switch sound {
+    case .grip: .liftGrip
+    case .breath: .liftBreath
+    case .plates: .liftPlates
+    case .down: .liftDown
+    }
+    play(cue, gain: Float.random(in: 0.75...1))
   }
 
   nonisolated static let offKey = "koa.sound.off"

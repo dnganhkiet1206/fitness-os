@@ -106,6 +106,8 @@ public enum KoaDirector {
     public var expression: KoaFlags.Expression?
     /// Khẩu hình lúc nói — chỉ miệng, mắt giữ theo `expression` (app gán khi có bóng thoại).
     public var mouth: KoaFlags.Expression? = nil
+    /// Đang có câu thoại: nét mặt của câu thắng nét mặt của bài tập (app gán).
+    public var speaking = false
     public var gesture: KoaGesture?
     public var gestureAmount: Double
     /// Độ hiện của dáng của ngày (`gesture` truyền từ phòng, vd. hờn dỗi), 0…1: nhường dần

@@ -310,6 +310,7 @@ struct KoaFigureView: View {
           // kéo tạ từ sàn: đòn tạ nằm trước đùi, dưới hai bàn tay
           if i == 0, let bar, bar.move == .deadlift { barbell(bar, in: layer, canvas: canvas, unit: height / 300) }
         }
+        if let lift { KoaLiftAir.draw(lift, in: layer, canvas: canvas, top: top, unit: height / 300, light: paper) }
         guard paper else { return }
         // Ban ngày: MỘT dải nắng trên cả hình (`sourceAtop` — chỉ dính chỗ đã có Koa),
         // không phủ từng mảnh nên chỗ các mảnh chồng nhau không lộ (15/10, chủ dự án).
@@ -379,7 +380,8 @@ struct MascotFigureView: View {
       let state = KoaEmotion.state(emotion)
       // hành vi có mặt riêng → thay nét mặt của ngày; dáng: của hành vi khi nó đang hiện, không
       // thì dáng của ngày, cả hai hiện / tắt dần theo đạo diễn (không bật tắt một khung)
-      let face = direct?.expression ?? lift?.expression ?? state.expression
+      // đang tập thì mặt theo động tác; Koa nói hay phản ứng với cú chạm thì mặt của câu nói ấy thắng
+      let face = (direct?.speaking != true ? lift?.expression : nil) ?? direct?.expression ?? state.expression
       let own = direct.flatMap { d in d.gesture.map { ($0, d.gestureAmount) } }
       let (pose, amount): (KoaGesture?, Double) =
         // tay đang giữ tạ thì không buông ra để làm dáng khác

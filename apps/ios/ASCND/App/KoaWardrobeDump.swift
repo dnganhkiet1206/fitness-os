@@ -200,6 +200,22 @@
         try? "ok".write(to: dir.appending(path: "DONE"), atomically: true, encoding: .utf8)
         return
       }
+      // Vai và cổ ở cả sáu cấp vóc dáng × mọi dáng tay (24/12): `ASCND_DEBUG_NECK=1`.
+      if ProcessInfo.processInfo.environment["ASCND_DEBUG_NECK"] == "1" {
+        let looks: [(String, KoaFlags.Worn)] = [("trần", [:]), ("ba lỗ", [.top: "tank"]), ("tee", [.top: "tee"])]
+        for (name, worn) in looks {
+          write(
+            "neck_\(name.count)",
+            (0...5).flatMap { b in
+              [Cell(label: "\(name) c\(b)", view: KoaFigureView(expression: .happy, worn: worn, size: 215, animated: false, paper: true, build: b))]
+                + KoaGesture.allCases.map { g in
+                  Cell(label: "\(g.rawValue) c\(b)", view: KoaFigureView(expression: .happy, gesture: g, gestureFace: false, worn: worn, size: 215, animated: false, paper: true, build: b))
+                }
+            }, columns: KoaGesture.allCases.count + 1, scale: 1.5, to: dir)
+        }
+        try? "ok".write(to: dir.appending(path: "DONE"), atomically: true, encoding: .utf8)
+        return
+      }
       // Từng khung của bốn bài tập trong phòng (24/12): `ASCND_DEBUG_LIFTS=1`.
       if ProcessInfo.processInfo.environment["ASCND_DEBUG_LIFTS"] == "1" {
         let looks: [(KoaFlags.Worn, Int)] = [([:], 0), (KoaEmotion.worn(["top_tank", "bottom_squat", "shoes_lifter", "hand_wrap"]), 3), (KoaEmotion.worn(["top_hoodie", "bottom_jogger"]), 5)]
@@ -207,7 +223,7 @@
           "lifts",
           KoaLift.Move.allCases.enumerated().flatMap { n, m in
             looks.flatMap { worn, build in
-              [0.3, 0.7, 1.05, 1.4, 1.8, 2.2, 2.7, 14.75, 17.5].map { s in
+              [0.3, 1.2, 2.2, 3.78, 8.0, 9.3, 10.25, 14.9, 17.6].map { s in
                 let f = KoaLift.frame(at: Double(n) * KoaLift.turn + s)
                 return Cell(
                   label: "\(m.rawValue) \(s)",
@@ -217,6 +233,11 @@
               }
             }
           }, columns: 9, scale: 1.5, to: dir)
+        write(
+          "faces",
+          KoaFlags.Expression.allCases.map { e in
+            Cell(label: e.rawValue, view: KoaFigureView(expression: e, size: 200, animated: false, build: 2))
+          }, columns: 8, scale: 1.5, to: dir)
         try? "ok".write(to: dir.appending(path: "DONE"), atomically: true, encoding: .utf8)
         return
       }

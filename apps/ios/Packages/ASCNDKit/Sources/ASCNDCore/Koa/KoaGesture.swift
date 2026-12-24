@@ -215,6 +215,12 @@ public enum KoaGesture: String, Sendable, Hashable, CaseIterable {
   public static let curiousFill =
     "M132 156 C 147 153 160 157 167 166 C 169 170 169 174 167 178 C 155 176 143 175 132 174 Z"
 
+  /// Cấp cao nghiêng đầu: dốc từ má xuống bắp tay phải, che nấc giữa cầu vai và đỉnh tay (24/12).
+  static func curiousSlope(_ t: Double) -> String {
+    let x = 170 + 11 * t + 12 * (1 + 0.28 * t)
+    return "M 150 150 L \(160 + 10 * t) \(150 - 6 * t) L \(x) 181 L 160 190 Z"
+  }
+
   /// Tư thế đứng gốc hở một khe tối nhỏ giữa đỉnh tay và cằm (Kiệt khoanh 25/10) —
   /// nhấc tay lên 4 đơn vị thay vì vẽ che.
   public static let idleArmLift: KoaMath.Mat = [1, 0, 0, 1, 0, -4]

@@ -25,9 +25,11 @@ public struct KoaArm: Sendable, Hashable {
   /// Khuỷu bo bao xa về mỗi phía, so với khúc tay ngắn hơn.
   private static let bend = 0.3
 
-  /// Khuỷu gập quá vuông góc: cẳng tay chạm lại bắp tay.
-  var folded: Bool {
-    (elbow.x - Self.shoulder.x) * (hand.x - elbow.x) + (elbow.y - Self.shoulder.y) * (hand.y - elbow.y) < 0
+  /// Khuỷu gập gắt bao nhiêu 0…1, liền mạch để gấu áo ngắn tay rút lên từ từ khi tay đang co.
+  var tightness: Double {
+    let ax = elbow.x - Self.shoulder.x, ay = elbow.y - Self.shoulder.y, bx = hand.x - elbow.x, by = hand.y - elbow.y
+    let c = (ax * bx + ay * by) / max(0.001, hypot(ax, ay) * hypot(bx, by))
+    return min(1, max(0, (0.2 - c) / 0.5))
   }
 
   /// `u` ngay sau khuỷu, nơi cẳng tay bắt đầu thẳng: lớp trên đầu cắt ở đây để vết cắt không nằm giữa chỗ gập.
@@ -135,6 +137,39 @@ public struct KoaArm: Sendable, Hashable {
     return Self.path(ends, mirrored: mirrored, closed: false)
   }
 
+  /// The shoulder muscle: one smooth slope from under the chin to the upper arm. Without it the wide shoulders of the
+  /// higher ranks stick out as a step next to the cheek whenever the arm is bent or raised.
+  ///
+  /// Khối vai: một dốc liền từ dưới cằm tới bắp tay (Kiệt 24/12, soi vai và cổ ở mọi cấp). `build` 0…1 như
+  /// `KoaRender.rankBuild`; cầu vai của thân lấy đúng số của `rank_torso` trong `tools/koa-wardrobe/build.py`.
+  func shoulderCap(build: Double, thick: Double, to: Double, grow: Double = 0, mirrored: Bool) -> String {
+    let half = build == 0 ? 38 : 40 + 20 * build
+    var pts = [Point(104, 156 - grow), Point(104, 186), Point(120 - half + 4 - grow, 160 - 3 * build - grow * 1.6), Point(120 - half - grow * 1.2, 167 - grow)]
+    for i in 0...8 {
+      let s = sample(to * Double(i) / 8, thick: thick), w = s.w + grow
+      pts += [Point(s.p.x + s.n.x * w, s.p.y + s.n.y * w), Point(s.p.x - s.n.x * w, s.p.y - s.n.y * w)]
+    }
+    return Self.path(Self.hull(pts), mirrored: mirrored, closed: true)
+  }
+
+  /// Bao lồi (Andrew).
+  static func hull(_ pts: [Point]) -> [Point] {
+    let p = pts.sorted { ($0.x, $0.y) < ($1.x, $1.y) }
+    func half(_ ps: [Point]) -> [Point] {
+      var out: [Point] = []
+      for q in ps {
+        while out.count > 1 {
+          let a = out[out.count - 2], b = out[out.count - 1]
+          guard (b.x - a.x) * (q.y - a.y) - (b.y - a.y) * (q.x - a.x) <= 0 else { break }
+          out.removeLast()
+        }
+        out.append(q)
+      }
+      return Array(out.dropLast())
+    }
+    return half(p) + half(p.reversed())
+  }
+
   private static func cap(_ s: Sample, round: Bool, grow: Double) -> [Point] {
     // chiều đi tới của tay: pháp tuyến quay ngược 90°
     let f = Point(s.n.y, -s.n.x), w = s.w + grow, deep = round ? w : w * 0.22
@@ -208,6 +243,25 @@ extension KoaRender {
     "it_hand_wrap": (0.6, 0.84, [0.66, 0.72, 0.78]),
   ]
 
+  /// Màu vải của món áo có tay đang mặc, để cầu vai dưới cằm cũng là vải.
+  static func yoke(_ flags: KoaFlags.Flags) -> String? {
+    yokes.first { flags[$0.key]?.truthy == true }?.value
+  }
+  private static let yokes: [String: String] = {
+    func fill(_ n: KoaScene.Node) -> String? {
+      if n.t == "rect", case .string(let hex)? = n.a?["fill"], KoaLight.isHex(hex) { return hex }
+      for k in n.kids ?? [] { if let hex = fill(k) { return hex } }
+      return nil
+    }
+    var out: [String: String] = [:]
+    func walk(_ n: KoaScene.Node) {
+      if let cond = n.cond, cond.hasPrefix("it_top_"), armCovers[cond] != nil, out[cond] == nil { out[cond] = fill(n) }
+      n.kids?.forEach(walk)
+    }
+    KoaScene.wardrobePayload.nodes.forEach(walk)
+    return out
+  }()
+
   /// The bent arm in place of the hanging one. `front` draws only the forearm and hand, for the layer above the head.
   ///
   /// Dùng đúng sơn và đèn của tay gốc (`fur`) và của từng món đồ; chỉ hình là mới.
@@ -220,6 +274,8 @@ extension KoaRender {
     // áo ba lỗ và gáy vẫn thấy.
     let from = c.arms == .only ? arm.forearmStart : layer == .overTop ? 0.2 : 0.0
     let to = layer == .shoulder ? 0.3 : 1.0
+    // khối vai nằm sau thân, chỉ vẽ một lần ở lớp dưới
+    let joint = c.arms != .only && layer != .overTop, jointTo = 0.44 - 0.2 * arm.tightness
     func props(_ lit: KoaLight.Lit) -> [String: KoaScene.Value] {
       let raw = attrs(lit.node.a, dropOpacity: false)
       return c.flat ? raw : KoaLight.litProps(lit, raw)
@@ -240,7 +296,7 @@ extension KoaRender {
     // vẽ trước, sơn sau nên nét chỉ còn ở mép ngoài.
     let line = c.arms == .only || layer == .overTop ? edge : nil
     var out = [
-      shape(arm.ribbon(max(from, 0.1), to, thick: thick, mirrored: !left, closed: false), fill: nil, stroke: line, width: 2.4, opacity: 0.38),
+      shape(arm.ribbon(layer == .overTop ? 0.36 : from + 0.08, to, thick: thick, mirrored: !left, closed: false), fill: nil, stroke: line, width: 2.4, opacity: 0.38),
       shape(arm.ribbon(from, to, thick: thick, mirrored: !left, roundStart: layer == .overTop), fill: props(fur)["fill"]),
     ]
     // đầu bàn tay, cho đồ cảnh vẽ vào tay (`paws`)
@@ -248,6 +304,7 @@ extension KoaRender {
     out[1].props[pawKey] = .string(left ? "L" : "R")
     out[1].props["cx"] = .number(left ? tip.p.x + tip.n.y * reach : 240 - tip.p.x - tip.n.y * reach)
     out[1].props["cy"] = .number(tip.p.y - tip.n.x * reach)
+    if joint { out.append(shape(arm.shoulderCap(build: build, thick: thick, to: jointTo, mirrored: !left), fill: props(fur)["fill"])) }
     for part in parts {
       guard let cond = part.node.cond, c.flags[cond]?.truthy == true, let cover = armCovers[cond], cover.to > from, cover.from < to else { continue }
       var cloth: KoaScene.Value?, trims: [KoaScene.Value] = [], fills: [KoaScene.Value] = []
@@ -264,12 +321,15 @@ extension KoaRender {
       gather(part)
       guard let cloth, let seam = trims.first else { continue }
       // khuỷu gập gắt: gấu áo ngắn tay rút lên một chút, kẻo chìa ra khỏi cẳng tay đang áp vào
-      let up = cover.to < 0.5 && arm.folded ? 0.12 : 0.0
+      let up = cover.to < 0.5 ? 0.2 * arm.tightness : 0.0
       let a = max(from, cover.from), b = min(to, cover.to - up)
       if layer != .shoulder {
         out.append(shape(arm.ribbon(max(a, 0.1), b, thick: thick, grow: 1.4, mirrored: !left, closed: false), fill: nil, stroke: seam, width: 2.6))
       }
       out.append(shape(arm.ribbon(a, b, thick: thick, grow: 1.4, mirrored: !left, roundStart: layer == .overTop && a == from), fill: cloth))
+      if joint, cover.from == 0 {
+        out.append(shape(arm.shoulderCap(build: build, thick: thick, to: min(jointTo, b), grow: 1.4, mirrored: !left), fill: cloth))
+      }
       if layer == .shoulder { continue }
       // cổ tay áo dài: khúc bo riêng màu
       if cover.to > 0.8, cover.from == 0, let cuff = fills.first {

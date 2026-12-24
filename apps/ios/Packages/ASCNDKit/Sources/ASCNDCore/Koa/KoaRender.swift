@@ -390,8 +390,14 @@ public enum KoaRender {
       // 23/12 (Kiệt khoanh cổ): cảnh app LUÔN có mảng này. Trước chỉ vẽ khi đầu nghiêng quá 1° hay tay giơ, nên lúc đi,
       // lúc hạ tay vẫn hở ở vai, và mảng bật tắt giữa chừng.
       if n.id == "torso_front", !KoaScene.rn || c.gesture?.tiltsHead == true {
+        // mặc áo có tay thì cầu vai là vải: trước đây hở hai mẩu lông giữa cổ áo và tay áo (24/12)
+        var raw = raw
+        if !KoaScene.rn, let cloth = yoke(c.flags) { raw["fill"] = .string(cloth) }
         passes.insert(patch(KoaGesture.neckFill, raw, own, flat: c.flat || c.paper), at: 0)
         if c.gesture == .curious { passes.insert(patch(KoaGesture.curiousFill, raw, own, flat: c.flat || c.paper), at: 0) }
+        if c.gesture == .curious, let r = (1...5).first(where: { c.flags["rkE\($0)"]?.truthy == true }) {
+          passes.insert(patch(KoaGesture.curiousSlope(rankBuild[r]), raw, own, flat: c.flat || c.paper), at: 0)
+        }
       }
       // `flat` (ban ngày): không lượt nào tô theo từng mảnh — tô từng mảnh làm lộ
       // chỗ các mảnh chồng nhau (15/10, chủ dự án). Khối do một dải nắng phủ cả hình.

@@ -36,6 +36,7 @@ struct KoaBedroomView: View {
     let cover = KoaBedroomLayer(plan: Self.plan(KoaBedroom.cover(light: light)))
     let moon = KoaBedroomLayer(plan: Self.plan(KoaBedroom.moonlight(light: light)))
     let shade = KoaBedroomLayer(plan: Self.plan(KoaBedroom.shade(light: light, reach: reach)), side: side)
+    let moonPhase = StudioScene.moonPhase(Calendar.current.startOfDay(for: .now))
     return GeometryReader { g in
       let width = g.size.width - 2 * side, k = width / StudioScene.width
       TimelineView(.animation(paused: reduceMotion || !onScreen || scenePhase != .active)) { tl in
@@ -49,14 +50,14 @@ struct KoaBedroomView: View {
         let s = reduceMotion ? 0 : sin(phase) * sigh * cover01
         ZStack(alignment: .topLeading) {
           back.equatable().roomBleed(side, width: width, height: g.size.height)
-          KoaBedroomLayer(plan: Self.plan(KoaBedroom.live(t: reduceMotion ? 0 : now, light: light, zzz: !reduceMotion && t >= KoaBedtime.end && up == nil, lamp: !lampOff)))
+          KoaBedroomLayer(plan: Self.plan(KoaBedroom.live(t: reduceMotion ? 0 : now, light: light, zzz: !reduceMotion && t >= KoaBedtime.end && up == nil, lamp: !lampOff, moon: moonPhase)))
           if t >= KoaBedtime.land, (up ?? 0) < KoaWakeUp.blanket {
             sleeper(light: light, ms: reduceMotion ? 0 : now * 1000, breath: s, standing: cover01 < 0.85)
           }
           // chăn gập ở chân giường, Koa nằm xuống thì kéo lên
           duvet.equatable()
             .scaleEffect(
-              x: 0.34 + 0.66 * cover01, y: 1 + 0.006 * s,
+              x: 0.34 + 0.66 * cover01, y: 0.52 + 0.48 * cover01 + 0.006 * s,
               anchor: UnitPoint(x: 304 / StudioScene.width, y: KoaBedroom.coverBottom / KoaBedroom.height))
           cover.equatable()
           moon.equatable().blur(radius: 3.5 * k).opacity(cover01)
