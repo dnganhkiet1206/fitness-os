@@ -75,7 +75,7 @@ struct KoaRankBuildTests {
     #expect(gymRat["rkE1"] == .bool(true) && gymRat["rk1"] == .bool(true) && gymRat["rk2"] == .bool(false))
     let monster = KoaRender.rankFlags(rank: 5, pose: .idle)
     #expect(monster["rkE5"] == .bool(true) && monster["rk5"] == .bool(true))
-    #expect(monster["armRankR"]?.text.contains("scale(1.22,1.05)") == true)
+    #expect(monster["armRankR"]?.text.contains("scale(1.28,1.05)") == true)
     // tay chỉ dang theo vai ở tư thế đứng; đồ cầm tay theo cùng
     #expect(KoaRender.rankFlags(rank: 5, pose: .lifting)["handRank"] == .text(""))
     #expect(monster["handRank"] == monster["armRankR"])

@@ -81,7 +81,8 @@ struct MascotShopGoldenTests {
     #expect(conflicts.count == 41)
     for (key, want) in conflicts {
       // đồ tập vẽ riêng cho app (21/12) không có ở RN: cùng ô thì cũng phải cởi, kiểm ở `KoaRetiredItemsTests`
-      let gear = Set(MascotShop.gear.map(\.key))
+      // hai bục của đồ phòng nay cùng nhóm sân khấu (23/12), RN không có: kiểm ở `KoaPlatformTests`
+      let gear = Set((MascotShop.gear + MascotShop.decor).map(\.key))
       #expect(MascotShop.conflictingKeys(key).filter { !gear.contains($0) } == Self.strings(want), "\(key)")
       #expect(MascotShop.wearGroup(key) == groups[key]?.stringValue, "\(key)")
     }

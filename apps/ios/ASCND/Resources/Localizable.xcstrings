@@ -63810,29 +63810,6 @@
         }
       }
     },
-    "wd.spot.theme": {
-      "extractionState": "manual",
-      "localizations": {
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chủ đề"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Theme"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tema"
-          }
-        }
-      }
-    },
     "wd.spot.shelf": {
       "extractionState": "manual",
       "localizations": {
@@ -63954,19 +63931,19 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bục"
+            "value": "Sân khấu"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Podium"
+            "value": "Stage"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Podio"
+            "value": "Escenario"
           }
         }
       }

@@ -185,17 +185,37 @@ extension KoaPerformanceFixTests {
     }
     // lấy đà vẫn đọc ra: cả hình nén xuống
     #expect(KoaPerformance.frame(.record, at: 1750).sy < 0.95)
-    // đầu nghiêng thì có mảng vai / gáy lấp khe
-    var w = KoaWalk.Pose()
-    w.headLag = 3
-    #expect(KoaRender.neckShows(w) && !KoaRender.neckShows(KoaWalk.Pose()))
-    var up = KoaWalk.Pose()
-    up.flipRaisedArms = true
-    up.armLeft = 50
-    #expect(KoaRender.neckShows(up), "tay giơ: lấp khe vai")
-    up.flipRaisedArms = false
-    #expect(!KoaRender.neckShows(up), "chạy kéo thẻ: không đổi")
-    #expect(KoaScene.$rn.withValue(true) { !KoaRender.neckShows(w) })
+  }
+
+  /// The neck patch is part of the app's Koa in every standing pose, not only when the head leans or an arm is up.
+  ///
+  /// 23/12 (Kiệt khoanh cổ): đứng, đi hay hạ tay đều có mảng lấp vai / gáy; cảnh RN giữ nguyên.
+  @Test func neckIsAlwaysFilled() {
+    func patches(_ o: KoaRender.Options) -> Int {
+      String(describing: KoaRender.figure(o)).components(separatedBy: KoaGesture.neckFill).count - 1
+    }
+    var still = KoaRender.Options(), walk = still, lift = still
+    walk.walk = KoaWalk.Pose()
+    lift.pose = .lifting
+    still.t = 0
+    for o in [still, walk, lift] {
+      #expect(patches(o) == 1)
+      #expect(KoaScene.$rn.withValue(true) { patches(o) } == 0)
+    }
+  }
+
+  /// Lifting dumbbells: the arms only turn at the shoulder, and the loop closes without a jump.
+  ///
+  /// 23/12: trước đó cả cánh tay trượt xuống 14 đơn vị lúc nghỉ nên vai rời khỏi cằm, tay tuột khỏi ống áo.
+  @Test(arguments: ["koaCurlA14", "koaCurlB14"])
+  func curlNeverSlidesTheArm(_ name: String) throws {
+    let track = try #require(KoaScene.keyframes[name]?.tf)
+    let start = KoaMath.sampleMat(track, 0, "io", 0, 0)
+    for i in 0...200 {
+      let m = KoaMath.sampleMat(track, Double(i) / 200, "io", 0, 0)
+      #expect(abs(m[4]) < 1e-9 && abs(m[5]) < 1e-9 && abs(m[0] * m[3] - m[1] * m[2] - 1) < 1e-9)
+      if i == 200 { for (a, b) in zip(m, start) { #expect(abs(a - b) < 1e-9) } }
+    }
   }
 }
 

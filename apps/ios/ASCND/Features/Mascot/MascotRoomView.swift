@@ -1492,14 +1492,14 @@ struct MascotStage: View {
   private var studio: StudioScene.Options {
     var o = StudioScene.Options()
     o.look = true
-    o.skin = StudioScene.skinKey(equipped: Set(equipped))
+    o.stage = KoaPlatform.active(equipped: Set(equipped))
     o.energy = energy
     o.board = board ?? RoomBoard.rank(build, of: MascotRules.ranks.count, lang: lang)
     o.decor = MascotShop.decorChoice(equipped: Set(equipped))
     #if DEBUG
-      // `-koaSkin sunset`: thử chủ đề phòng mà không cần mua.
-      if let i = ProcessInfo.processInfo.arguments.firstIndex(of: "-koaSkin"), i + 1 < ProcessInfo.processInfo.arguments.count {
-        o.skin = ProcessInfo.processInfo.arguments[i + 1]
+      // `-koaStage sunset`: thử sân khấu mà không cần mua.
+      if let i = ProcessInfo.processInfo.arguments.firstIndex(of: "-koaStage"), i + 1 < ProcessInfo.processInfo.arguments.count {
+        o.stage = KoaPlatform(rawValue: ProcessInfo.processInfo.arguments[i + 1]) ?? .oak
       }
       // `-koaDecor window=mountain`: thử cửa sổ / đồ đã mua mà không cần mua trong tiệm.
       let args = ProcessInfo.processInfo.arguments

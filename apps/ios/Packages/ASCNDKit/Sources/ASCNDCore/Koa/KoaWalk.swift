@@ -65,6 +65,11 @@ public enum KoaWalk {
     /// Tay giơ quá `KoaRender.armFlipDeg` thì lật hình tay cho bàn tay đúng chiều (cảnh phản ứng, 06/11). Tắt mặc
     /// định: đi trong phòng (tay đánh tới ±40°) giữ nguyên như đã duyệt.
     public var flipRaisedArms = false
+    /// An arm swung in towards the body pulls its shoulder up under the chin (`KoaRender.shoulderHug`). Off in the repair
+    /// scenes, which solve where the hand must be to hold a tool.
+    ///
+    /// Vai khép theo tay khi tay vung vào thân (23/12). Cảnh sửa đồ tắt: ở đó vị trí bàn tay được tính sẵn theo dụng cụ.
+    public var hugsShoulders = false
     public init() {}
   }
 
@@ -536,6 +541,7 @@ public enum KoaWalk {
 
     public var pose: Pose {
       var p = Pose()
+      p.hugsShoulders = true
       let st = tuning.style
       func foot(_ i: Int) -> Foot {
         var f = Foot()
