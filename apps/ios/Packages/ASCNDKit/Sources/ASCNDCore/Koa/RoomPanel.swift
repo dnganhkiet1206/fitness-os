@@ -24,18 +24,19 @@ public enum RoomPanel {
     var brass = false
   }
 
-  static func ink(_ style: String?) -> Ink {
+  static func ink(_ style: String?, scene: RoomScene? = nil) -> Ink {
+    if style == nil, let scene { return scene.board }
     switch style {
     case "neon":
-      Ink(
+      return Ink(
         plate: "#141014", edge: "#3A2A24", value: "#FFF1E4", title: "#FFB27A", text: "#E9CDB8", meter: "#FF9A52", track: "#3B2A24",
         good: "#8BE3A8", tube: "#FF9A52")
     case "gold":
-      Ink(
+      return Ink(
         plate: "#1A1613", edge: "#C79A4B", value: "#FFF3DA", title: "#E9C27A", text: "#DCCBB0", meter: "#E3B45C", track: "#3A3024",
         good: "#A5D6A0", brass: true)
     default:
-      Ink(
+      return Ink(
         plate: "#17171B", edge: "#4A4A52", value: "#F7F7F5", title: "#FFB27A", text: "#C9C8C6", meter: "#FF9A52", track: "#34343B",
         good: "#7FD79B")
     }
@@ -69,12 +70,12 @@ public enum RoomPanel {
   /// Hình khối của bảng (vỏ và hộp nút): bụi chỉ bám trong hình này.
   static func silhouette(_ o: StudioScene.Options) -> [Element] {
     let r = rect
-    return [KoaBedroom.rect(r.x, r.y, r.w, r.h, "#000000", r: 7)] + keys(o, ink(o.decor["board"]))
+    return [KoaBedroom.rect(r.x, r.y, r.w, r.h, "#000000", r: 7)] + keys(o, ink(o.decor["board"], scene: RoomScene.of(o)))
   }
 
   static func tree(_ o: StudioScene.Options) -> [Element] {
     guard let board = o.board else { return [] }
-    let c = ink(o.decor["board"]), r = rect
+    let c = ink(o.decor["board"], scene: RoomScene.of(o)), r = rect
     var out: [Element] = [
       // hai pát treo bám tường, bóng đổ, vỏ
       KoaBedroom.rect(r.x + 26, r.y - 5, 10, 8, "#26262B", r: 1.5), KoaBedroom.rect(r.x + r.w - 36, r.y - 5, 10, 8, "#26262B", r: 1.5),

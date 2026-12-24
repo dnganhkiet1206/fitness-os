@@ -55,7 +55,7 @@ public enum StudioTall {
     /// Các ô cửa thêm: dời bao nhiêu so với ô chính. Chỉ ô nào nằm trọn trong tường. Cửa sổ đã mua là một ô riêng của
     /// Koa nên không nhân lên (hai mặt trăng cạnh nhau).
     public static func bays(_ o: StudioScene.Options, reach: Double) -> [Double] {
-      guard o.decor["window"] == nil else { return [] }
+      guard o.decor["window"] == nil, RoomScene.of(o) == nil else { return [] }
       let left = -reach + 24, right = StudioScene.width + reach - 24
       return [-3.0, -2, 1, 2, 3].map { $0 * bay }.filter { arch.x + $0 >= left && arch.x + arch.w + $0 <= right }
     }
@@ -82,6 +82,7 @@ public enum StudioTall {
   /// Cây phần tử của một lớp. `reach`: xem `Wide`.
   public static func tree(_ o: StudioScene.Options, layer id: String, reach: Double = 0) -> [KoaRender.Element] {
     let c = RoomLook.theme(o)
+    if let own = RoomScene.of(o).flatMap({ $0.layer(id, o, c, reach: reach) }) { return own }
     switch id {
     case "sky": return boughtWindow(o) ?? sky(c, bays: Wide.bays(o, reach: reach))
     case "city": return o.decor["window"] != nil ? [] : city(c, bays: Wide.bays(o, reach: reach))
@@ -321,14 +322,14 @@ public enum StudioTall {
   ///
   /// Bảng hiệu (23/12): logo app bằng ống neon thay ba dòng chữ. Tấm bảng giữ đúng chỗ và cỡ cũ vì cảnh hỏng / sửa bảng
   /// (`KoaRepairScene.Neon`) vẽ theo nó.
-  static func sign(_ o: StudioScene.Options, _ c: Ink) -> [Element] {
+  static func sign(_ o: StudioScene.Options, _ c: Ink, cables: Bool = true) -> [Element] {
     let cx = sign.x + sign.w / 2, cy = sign.y + sign.h / 2, s = 1.02
     func tube(_ props: [String: KoaScene.Value]) -> Element {
       Element("G", matrix: [s, 0, 0, s, cx, cy + 3], kids: [Element("Path", props.merging(["d": .string(RoomLook.logo), "fillRule": .string("evenodd"), "strokeLinejoin": .string("round")]) { $1 })])
     }
     return [
       Element("Defs", kids: [KoaBedroom.glow("tallNeon", c.neon, o.light ? 0.3 : 0.42)]),
-      KoaBedroom.line("M46 -360V\(sign.y)M134 -360V\(sign.y)", c.frame, width: 2),
+      KoaBedroom.line(cables ? "M46 -360V\(sign.y)M134 -360V\(sign.y)" : "", c.frame, width: 2),
       KoaBedroom.rect(sign.x + 1, sign.y + 6, sign.w, sign.h, "#000000", r: 18, opacity: o.light ? 0.16 : 0.34),
       KoaBedroom.rect(sign.x, sign.y, sign.w, sign.h, c.plate, r: 16),
       Element(
@@ -359,7 +360,8 @@ public enum StudioTall {
     ]
     out += RoomGround.surface(o, c, left: left, wide: wide, reach: reach)
     // ánh cửa sổ đổ xuống sàn, chia theo song cửa
-    for (x0, x1) in [(214.0, 256.0), (266, 308), (318, 360)] {
+    let open = RoomScene.of(o)
+    for (x0, x1) in open == nil ? [(214.0, 256.0), (266, 308), (318, 360)] : [] {
       out.append(KoaBedroom.path("M\(x0 - 6) 362H\(x1 - 6)L\(x1 - 74) 560H\(x0 - 98)Z", "url(#tallBeam)"))
     }
     // tối dần ở chân tường: tường và sàn tách nhau; đồ có bóng đổ nên đứng hẳn trên sàn
@@ -370,6 +372,7 @@ public enum StudioTall {
       KoaBedroom.ellipse(354, 405, 40, 9, "#000000", opacity: shade),
     ]
     out += RoomGround.mat(o, shade: shade)
+    if let open { out += open.sunlight(o, c, reach: reach) }
     out.append(KoaBedroom.ellipse(195, 440, 240, 104, "url(#tallPool)"))
     return out
   }
@@ -453,7 +456,7 @@ public enum StudioTall {
           Element(
             "LinearGradient", ["id": .string("tallCone"), "x1": .number(0), "y1": .number(0), "x2": .number(0), "y2": .number(1)],
             kids: [
-              Element("Stop", ["offset": .number(0), "stopColor": .string(c.cone), "stopOpacity": .number(0.24)]),
+              Element("Stop", ["offset": .number(0), "stopColor": .string(c.cone), "stopOpacity": .number(RoomScene.of(o) == .rooftop ? 0.1 : 0.24)]),
               Element("Stop", ["offset": .number(1), "stopColor": .string(c.cone), "stopOpacity": .number(0)]),
             ])
         ]),

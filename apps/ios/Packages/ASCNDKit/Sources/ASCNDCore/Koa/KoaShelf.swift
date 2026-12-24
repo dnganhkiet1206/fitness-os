@@ -134,8 +134,10 @@ public enum KoaShelf {
   /// - kệ gốc và kệ chrome (đồ ở cùng chỗ, cả sau khi kệ gốc vẽ lại 04/11, #799): tầng trên, bên phải
   ///   bình nước (92…116) và giữa chậu cây với bình nước (55…76); tầng dưới, giữa ấm tạ với con lăn (53…78);
   /// - giá olympic không có tầng: ba cúp đứng trên xà ngang trên cùng (y 232).
-  public static func cupSpots(shelf variant: String?) -> [Spot] {
-    switch variant {
+  /// - lò sưởi của nhà gỗ: cả ba cúp trên mặt lò, vì bậc dưới nằm ngay trước lửa.
+  public static func cupSpots(shelf variant: String?, scene: String? = nil) -> [Spot] {
+    if variant == nil, scene == RoomScene.cabin.rawValue { return [Spot(x: 126, y: 250), Spot(x: 100, y: 250), Spot(x: 74, y: 250)] }
+    return switch variant {
     case "olympic": [Spot(x: 72, y: 232), Spot(x: 44, y: 232), Spot(x: 100, y: 232)]
     default: [Spot(x: 104, y: 250), Spot(x: 65.5, y: 250), Spot(x: 65, y: 350)]
     }
@@ -151,8 +153,8 @@ public enum KoaShelf {
   }
 
   /// Khung chữ nhật của cúp thứ `index` (để app đặt vùng chạm).
-  public static func cupRect(_ index: Int, shelf variant: String?) -> (x: Double, y: Double, width: Double, height: Double)? {
-    let spots = cupSpots(shelf: variant)
+  public static func cupRect(_ index: Int, shelf variant: String?, scene: String? = nil) -> (x: Double, y: Double, width: Double, height: Double)? {
+    let spots = cupSpots(shelf: variant, scene: scene)
     guard spots.indices.contains(index) else { return nil }
     let s = spots[index]
     return (s.x - cupSize.width / 2, s.y - cupSize.height, cupSize.width, cupSize.height)
@@ -204,7 +206,7 @@ public enum KoaShelf {
   static func cupTree(_ o: StudioScene.Options) -> [KoaRender.Element] {
     let n = min(max(0, o.shelf.cups), maxCups)
     guard n > 0 else { return [] }
-    return [defs(light: o.light)] + cupSpots(shelf: o.decor["shelf"]).prefix(n).map { cup($0, light: o.light) }
+    return [defs(light: o.light)] + cupSpots(shelf: o.decor["shelf"], scene: o.look ? o.decor["scene"] : nil).prefix(n).map { cup($0, light: o.light) }
   }
 
   /// Một cúp, đáy ở `s`: quầng sáng, quai, thân, chân, đế gỗ có biển tên.
@@ -230,7 +232,9 @@ public enum KoaShelf {
   static func frameTree(_ o: StudioScene.Options) -> [KoaRender.Element] {
     let kinds = FrameKind.allCases.filter { o.shelf.frames.contains($0) }
     guard !kinds.isEmpty else { return [] }
-    return [defs(light: o.light)] + kinds.map { frame($0, light: o.light, mat: o.look ? RoomLook.theme(o).plate : nil) }
+    // hiên và sân thượng không có tường: khung bắt vào một tấm bảng treo dưới thanh ngang
+    let mount = o.look ? RoomScene.of(o)?.mount(o, empty: FrameKind.allCases.filter { !kinds.contains($0) }) ?? [] : []
+    return [defs(light: o.light)] + mount + kinds.map { frame($0, light: o.light, mat: o.look ? RoomLook.theme(o).plate : nil) }
   }
 
   /// Khung vàng, nền thẫm (sáng ở phòng ban ngày), biểu tượng của mốc: cờ, lịch có dấu tích, mũi tên lên.

@@ -11,11 +11,11 @@ public enum RoomGround {
   /// Hai chỗ mới của tab Đồ phòng, ngoài sáu chỗ của tranh gốc (`StudioScene.decorSpots`).
   public static let spots = ["floor", "rug"]
 
-  public enum Floor: String, Sendable, CaseIterable { case smoke, herringbone, rubber, concrete }
-  public enum Rug: String, Sendable, CaseIterable { case wool, jute, charcoal, none }
+  public enum Floor: String, Sendable, CaseIterable { case smoke, herringbone, rubber, concrete, timber, paver }
+  public enum Rug: String, Sendable, CaseIterable { case wool, jute, charcoal, none, kilim, turf }
 
-  public static func floor(_ o: StudioScene.Options) -> Floor { o.decor["floor"].flatMap(Floor.init) ?? .smoke }
-  public static func rug(_ o: StudioScene.Options) -> Rug { o.decor["rug"].flatMap(Rug.init) ?? .wool }
+  public static func floor(_ o: StudioScene.Options) -> Floor { o.decor["floor"].flatMap(Floor.init) ?? RoomScene.of(o)?.floor ?? .smoke }
+  public static func rug(_ o: StudioScene.Options) -> Rug { o.decor["rug"].flatMap(Rug.init) ?? RoomScene.of(o)?.rug ?? .wool }
 
   /// Màu tấm sàn bật lên khi sàn hỏng (`StudioBroken.plank`): cùng vật liệu với sàn đang dùng.
   public static func panel(_ o: StudioScene.Options) -> (face: String, edge: String, line: String) {
@@ -28,6 +28,10 @@ public enum RoomGround {
     case (.rubber, true): ("#6E6F76", "#4A4B51", "#8B8C94")
     case (.concrete, false): ("#67645F", "#3B3936", "#7C7973")
     case (.concrete, true): ("#CFCBC4", "#9B978F", "#B4B0A8")
+    case (.timber, false): ("#855E3E", "#3E2818", "#5F4029")
+    case (.timber, true): ("#D8B081", "#8F6339", "#B4875A")
+    case (.paver, false): ("#4A4E60", "#24273A", "#666B82")
+    case (.paver, true): ("#C6C9D4", "#8C91A3", "#A9AEBD")
     }
   }
 
@@ -73,6 +77,9 @@ public enum RoomGround {
     let half = 195 + reach + 60
     switch floor(o) {
     case .smoke: return planks(o, c, left: left, wide: wide, reach: reach)
+    case .timber: return planks(o, c, left: left, wide: wide, reach: reach, board: 130)
+    case .paver: return tiles(o, half: half, left: left, wide: wide, size: 230, base: o.light ? ("#D3D6DF", "#AEB2C0") : ("#34385A", "#14172E"), seam: o.light ? "#7C8194" : "#0A0C1C", fleck: false)
+        + RooftopRoom.wet(o, left: left, wide: wide)
     case .herringbone: return herringbone(o, half: half, left: left, wide: wide)
     case .rubber: return tiles(o, half: half, left: left, wide: wide, size: 190, base: o.light ? ("#7D7E85", "#5F6067") : ("#3A3A40", "#1E1E22"), seam: o.light ? "#45464C" : "#0F0F12", fleck: true)
     case .concrete: return tiles(o, half: half, left: left, wide: wide, size: 330, base: o.light ? ("#D8D4CD", "#B7B2A9") : ("#615E5A", "#34322F"), seam: o.light ? "#8F8A81" : "#1F1D1B", fleck: false)
@@ -80,18 +87,18 @@ public enum RoomGround {
   }
 
   /// Ván dài chạy ra phía người xem.
-  static func planks(_ o: StudioScene.Options, _ c: RoomLook.Theme, left: Double, wide: Double, reach: Double) -> [Element] {
+  static func planks(_ o: StudioScene.Options, _ c: RoomLook.Theme, left: Double, wide: Double, reach: Double, board: Double = 70) -> [Element] {
     var out: [Element] = [
       Element("Defs", kids: [KoaBedroom.linear("tallFloor", [(0, c.floor.0), (1, c.floor.1)])]), KoaBedroom.rect(left, 360, wide, 420, "url(#tallFloor)"),
     ]
     // màn rộng thì cần thêm ván hai bên cho kín hàng sát tường
-    let planks = (reach / 0.34 / 70).rounded(.up) * 70
+    let planks = (reach / 0.34 / board).rounded(.up) * board
     func onFloor(_ x: Double, _ v: Double) -> (Double, Double) {
       let top = 195 + (x - 195) * 0.34
       return (top + (x - top) * v, 362 + 418 * v)
     }
-    for (i, x) in stride(from: -420.0 - planks, to: 820 + planks, by: 70).enumerated() {
-      let a = onFloor(x, 0), b = onFloor(x, 1), c1 = onFloor(x + 70, 0), d = onFloor(x + 70, 1)
+    for (i, x) in stride(from: (board == 70 ? -420.0 : -455) - planks, to: 820 + planks, by: board).enumerated() {
+      let a = onFloor(x, 0), b = onFloor(x, 1), c1 = onFloor(x + board, 0), d = onFloor(x + board, 1)
       // ván đậm nhạt xen nhau và mối nối so le: sàn gỗ thật, không phải mặt phẳng kẻ sọc
       if i % 3 != 0 {
         out.append(KoaBedroom.path("M\(a.0) \(a.1)L\(b.0) \(b.1)H\(d.0)L\(c1.0) \(c1.1)Z", i % 3 == 1 ? "#FFFFFF" : "#000000", opacity: i % 3 == 1 ? 0.04 : 0.06))
@@ -100,14 +107,14 @@ public enum RoomGround {
       // mép vát bắt sáng và hai vân gỗ
       let e0 = onFloor(x + 1.6, 0), e1 = onFloor(x + 1.6, 1)
       out.append(KoaBedroom.line("M\(e0.0) \(e0.1)L\(e1.0) \(e1.1)", "#FFFFFF", width: 0.7, opacity: o.light ? 0.3 : 0.08))
-      let grain: [Double] = [22 + Double(i % 3) * 5, 48 - Double(i % 2) * 6]
+      let grain: [Double] = board == 70 ? [22 + Double(i % 3) * 5, 48 - Double(i % 2) * 6] : [18, 41 + Double(i % 3) * 5, 74, 104 - Double(i % 2) * 8]
       for k in grain {
         let g0 = onFloor(x + k, 0), g1 = onFloor(x + k + 3, 0.5), g2 = onFloor(x + k, 1)
         out.append(KoaBedroom.line("M\(g0.0) \(g0.1)Q\(g1.0) \(g1.1) \(g2.0) \(g2.1)", c.plank, width: 0.7, opacity: 0.16))
       }
       let joints: [Double] = [0.12 + 0.07 * Double(i % 4), 0.42 + 0.1 * Double((i + 2) % 4)]
       for v in joints {
-        let p = onFloor(x, v), q = onFloor(x + 70, v)
+        let p = onFloor(x, v), q = onFloor(x + board, v)
         out.append(KoaBedroom.line("M\(p.0) \(p.1)H\(q.0)", c.plank, width: 1, opacity: 0.34))
       }
     }
@@ -197,6 +204,10 @@ public enum RoomGround {
     case (.jute, true): ("#CDB68F", "#96805D", "#EFE0C2")
     case (.charcoal, false): ("#56524E", "#2A2725", "#BDB6AC")
     case (.charcoal, true): ("#85807B", "#55514D", "#EBE7E1")
+    case (.kilim, false): ("#7C4433", "#3A2019", "#D9C3A0")
+    case (.kilim, true): ("#B5674A", "#7A4230", "#F3E4C8")
+    case (.turf, false): ("#2F5A48", "#182E27", "#D5E6DC")
+    case (.turf, true): ("#5F9A78", "#3C6A50", "#FFFFFF")
     case (_, false): ("#8B8178", "#4C4540", "#D8CDBF")
     case (_, true): ("#C9C0B4", "#938A7E", "#FBF7F0")
     }
@@ -205,6 +216,8 @@ public enum RoomGround {
   static func mat(_ o: StudioScene.Options, shade: Double) -> [Element] {
     let kind = rug(o), light = o.light
     if kind == .none { return [] }
+    if kind == .kilim { return kilim(o, shade: shade) }
+    if kind == .turf { return turf(o, shade: shade) }
     let ink = ink(o)
     var out: [Element] = [
       KoaBedroom.ellipse(cx, cy + 6, rx + 5, ry + 3, "#000000", opacity: shade * 0.7),
@@ -238,6 +251,67 @@ public enum RoomGround {
       for i in 0..<9 { out.append(ring(0.93 - Double(i) * 0.034, i % 2 == 0 ? "#000000" : "#FFFFFF", 1.2, i % 2 == 0 ? 0.07 : 0.1)) }
       out += [ring(0.97, ink.rim, 1.6, 0.8), ring(0.997, "#FFFFFF", 0.8, light ? 0.6 : 0.22)]
     }
+    return out
+  }
+
+  /// Hình chữ nhật nằm trên sàn, đúng phối cảnh. Mép trên khuất sau bục, hai đầu vừa khung điện thoại.
+  private static let sheet = (half: 372.0, from: 352.0, to: 690.0)
+
+  /// Thảm dệt: dải ngang, hàng thoi, tua ở hai đầu.
+  private static func kilim(_ o: StudioScene.Options, shade: Double) -> [Element] {
+    let ink = ink(o), s = sheet, w = s.half, d = s.to - s.from
+    func slab(_ a: Double, _ b: Double, _ colour: String, _ alpha: Double = 1) -> Element {
+      KoaBedroom.path(quad((-w, s.from + d * a), (w, s.from + d * a), (w, s.from + d * b), (-w, s.from + d * b)), colour, opacity: alpha)
+    }
+    let green = o.light ? "#6F8C78" : "#46604F", navy = o.light ? "#5B4A44" : "#2B2220"
+    var fringe = ""
+    for i in 0...34 {
+      let z = s.from + d * Double(i) / 34, a = at(-w, z), b = at(w, z)
+      fringe += "M\(short(a.0)) \(short(a.1))h-7M\(short(b.0)) \(short(b.1))h7"
+    }
+    var out: [Element] = [
+      KoaBedroom.path(quad((-w - 6, s.from), (w + 6, s.from), (w + 6, s.to + 12), (-w - 6, s.to + 12)), "#000000", opacity: shade * 0.7),
+      KoaBedroom.line(fringe, ink.rim, width: 1.3, opacity: 0.85), slab(0, 1, ink.body),
+    ]
+    func diamonds(_ a: Double, _ b: Double, _ n: Int, _ colour: String, inner: String?) {
+      var p = "", q = ""
+      for i in 0..<n {
+        let step = 2 * w / Double(n), x = -w + (Double(i) + 0.5) * step, z0 = s.from + d * a, z1 = s.from + d * b, m = (z0 + z1) / 2
+        func rhomb(_ k: Double) -> String {
+          let v = [at(x, m - (m - z0) * k), at(x + step / 2 * k, m), at(x, m + (z1 - m) * k), at(x - step / 2 * k, m)]
+          return "M" + v.map { "\(short($0.0)) \(short($0.1))" }.joined(separator: "L") + "Z"
+        }
+        p += rhomb(0.92); q += rhomb(0.42)
+      }
+      out.append(KoaBedroom.path(p, colour)); if let inner { out.append(KoaBedroom.path(q, inner)) }
+    }
+    for (a, b, colour) in [(0.0, 0.05, navy), (0.09, 0.12, ink.rim), (0.4, 0.44, navy), (0.46, 0.49, ink.rim), (0.76, 0.79, ink.rim), (0.8, 0.84, navy), (0.95, 1.0, navy)] { out.append(slab(a, b, colour, 0.92)) }
+    diamonds(0.51, 0.74, 9, ink.rim, inner: ink.body); diamonds(0.14, 0.38, 9, green, inner: ink.rim); diamonds(0.855, 0.94, 18, green, inner: nil)
+    // sợi dệt ngang rất mảnh, mép trước bắt sáng
+    var weave = ""
+    for i in 1..<26 { let z = s.from + d * Double(i) / 26, a = at(-w, z), b = at(w, z); weave += "M\(short(a.0)) \(short(a.1))H\(short(b.0))" }
+    out.append(KoaBedroom.line(weave, "#000000", width: 0.6, opacity: 0.12))
+    return out
+  }
+
+  /// Cỏ nhân tạo phòng tập: sân chạy đà có hai vạch dọc và vạch chia mét.
+  private static func turf(_ o: StudioScene.Options, shade: Double) -> [Element] {
+    let ink = ink(o), s = sheet, w = s.half, d = s.to - s.from
+    var out: [Element] = [
+      KoaBedroom.path(quad((-w - 6, s.from), (w + 6, s.from), (w + 6, s.to + 14), (-w - 6, s.to + 14)), "#000000", opacity: shade * 0.7),
+      KoaBedroom.path(quad((-w, s.from), (w, s.from), (w, s.to + 5), (-w, s.to + 5)), ink.side), KoaBedroom.path(quad((-w, s.from), (w, s.from), (w, s.to), (-w, s.to)), ink.body),
+    ]
+    var blades = ["", ""]
+    for i in 0..<620 {
+      let u = (Double(i) * 0.6180339887).truncatingRemainder(dividingBy: 1), v = (Double(i) * 0.7548776662).truncatingRemainder(dividingBy: 1)
+      let p = at(-w + 2 * w * u, s.from + d * v)
+      blades[i % 2] += "M\(short(p.0)) \(short(p.1))l\(i % 3 == 0 ? 0.8 : -0.6) \(short(-1.4 - 1.4 * v))"
+    }
+    out += [KoaBedroom.line(blades[0], "#FFFFFF", width: 0.7, opacity: o.light ? 0.3 : 0.14), KoaBedroom.line(blades[1], "#000000", width: 0.7, opacity: 0.2)]
+    func mark(_ x0: Double, _ x1: Double, _ z0: Double, _ z1: Double) -> String { quad((x0, z0), (x1, z0), (x1, z1), (x0, z1)) }
+    var lines = mark(-w + 26, -w + 34, s.from, s.to) + mark(w - 34, w - 26, s.from, s.to) + mark(-w + 34, w - 34, s.to - 40, s.to - 31)
+    for i in 0..<9 { let x = -w + 34 + (2 * w - 68) * (Double(i) + 1) / 10; lines += mark(x - 2.4, x + 2.4, s.to - 70, s.to - 40) }
+    out.append(KoaBedroom.path(lines, ink.rim, opacity: 0.8))
     return out
   }
 }

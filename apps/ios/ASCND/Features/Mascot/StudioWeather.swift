@@ -46,7 +46,14 @@ enum StudioWeather {
   }
 
   /// Đưa `c` về toạ độ ô cửa và cắt theo vòm.
-  static func enter(_ c: inout GraphicsContext) {
+  static func enter(_ c: inout GraphicsContext, _ pane: RoomScene.Pane? = nil) {
+    // bối cảnh có khung trời riêng: đặt lại, phóng theo và cắt theo khung ấy
+    if let pane {
+      c.clip(to: Path { p in p.addLines(pane.clip.map { CGPoint(x: $0.x, y: $0.y) }); p.closeSubpath() })
+      c.translateBy(x: pane.x, y: pane.y)
+      c.scaleBy(x: pane.k, y: pane.k)
+      return
+    }
     c.translateBy(x: StudioTall.arch.x, y: StudioTall.arch.y)
     c.clip(to: archPath())
   }
@@ -57,8 +64,8 @@ enum StudioWeather {
 
   // MARK: tầng trời (sau thành phố): trời xám + mây
 
-  static func sky(_ c: inout GraphicsContext, t: Double, weather: KoaWeather, night: Bool, bought: Bool) {
-    enter(&c)
+  static func sky(_ c: inout GraphicsContext, t: Double, weather: KoaWeather, night: Bool, bought: Bool, pane: RoomScene.Pane? = nil) {
+    enter(&c, pane)
     if weather.overcast > 0 {
       c.fill(Path(CGRect(x: 0, y: 0, width: w, height: h)),
              with: .color(night ? rgb(34, 34, 56, weather.overcast) : rgb(150, 160, 174, weather.overcast)))
@@ -72,7 +79,7 @@ enum StudioWeather {
         let span = w + 170
         let x = -85 + wrap(t * l.sp + Double(j) * span / 2 + Double(i) * 53, span)
         c.opacity = l.a
-        cloud(&c, x: x, y: l.y + Double(j) * 8, s: l.s, dark: weather.denseClouds, night: night)
+        cloud(&c, x: x, y: l.y + Double(j) * 8, s: l.s, dark: weather.denseClouds, night: night, rim: (pane?.k ?? 1) < 1.3)
       }
     }
     c.opacity = 1
@@ -80,7 +87,7 @@ enum StudioWeather {
 
   /// Một cụm mây: mặt trên sáng, viền sáng phía trên, đáy bo tròn và tan dần. Đáy đặc cắt mất một góc
   /// vuông của trăng khi mây trôi ngang qua (22/12).
-  static func cloud(_ c: inout GraphicsContext, x: Double, y: Double, s: Double, dark: Bool, night: Bool) {
+  static func cloud(_ c: inout GraphicsContext, x: Double, y: Double, s: Double, dark: Bool, night: Bool, rim: Bool = true) {
     let puffs: [(Double, Double, Double)] = [(-30, 0, 16), (-12, -10, 20), (8, -14, 22), (28, -6, 17), (44, 2, 12)]
     let top = night ? (dark ? rgb(74, 74, 114) : rgb(93, 92, 142)) : (dark ? rgb(227, 231, 236) : .white)
     let bot = night ? (dark ? rgb(37, 37, 63) : rgb(48, 48, 90)) : (dark ? rgb(154, 166, 180) : rgb(201, 211, 224))
@@ -92,6 +99,8 @@ enum StudioWeather {
     c.fill(placed, with: .linearGradient(
       Gradient(stops: [.init(color: top, location: 0), .init(color: top, location: 0.5), .init(color: bot.opacity(0.85), location: 0.78), .init(color: bot.opacity(0.12), location: 1)]),
       startPoint: CGPoint(x: 0, y: y - 36 * s), endPoint: CGPoint(x: 0, y: y + 14 * s)))
+    // trời lớn (sân thượng) phóng mây to lên: nét viền cũng to theo và lộ ra như nét rời
+    guard rim else { return }
     var open = Path()
     for (dx, dy, r) in puffs.prefix(4) {
       open.move(to: CGPoint(x: dx + r * cos(.pi * 1.1), y: dy + r * sin(.pi * 1.1)))
@@ -102,24 +111,27 @@ enum StudioWeather {
 
   // MARK: tầng ngoài trời (trên thành phố / cảnh): sương, mưa, tuyết, biển
 
-  static func outside(_ c: inout GraphicsContext, t: Double, weather: KoaWeather, night: Bool, window: String?) {
-    enter(&c)
+  /// Bối cảnh ngoài trời vẽ sương trên một tấm lớn còn mưa tuyết trên nhiều tấm nhỏ, để hạt không to theo.
+  enum Part { case all, air, falling }
+
+  static func outside(_ c: inout GraphicsContext, t: Double, weather: KoaWeather, night: Bool, window: String?, pane: RoomScene.Pane? = nil, part: Part = .all, glass: Bool = true) {
+    enter(&c, pane)
     let haze: Double = [.cloudy: 0.08, .rain: 0.2, .fog: 0.28, .snow: 0.12][weather] ?? 0
-    if haze > 0 {
+    if haze > 0, part != .falling {
       c.fill(Path(CGRect(x: 0, y: 0, width: w, height: h)), with: .color(night ? rgb(70, 68, 100, haze) : rgb(226, 230, 236, haze)))
     }
     if window == "ocean" {
       sea(&c, t: t, weather: weather, horizon: StudioTall.oceanHorizon - StudioTall.arch.y, moonX: StudioTall.oceanMoonX - StudioTall.arch.x)
     }
     switch weather {
-    case .rain: rain(&c, t: t, night: night)
-    case .snow: snow(&c, t: t, night: night)
-    case .fog: fog(&c, t: t, night: night, top: window == "mountain" ? 0.66 : 0.45, dense: window == "mountain" ? 0.75 : 1)
-    case .clear, .cloudy: break
+    case .rain where part != .air: rain(&c, t: t, night: night, glass: glass)
+    case .snow where part != .air: snow(&c, t: t, night: night)
+    case .fog where part != .falling: fog(&c, t: t, night: night, top: window == "mountain" ? 0.66 : 0.45, dense: window == "mountain" ? 0.75 : 1)
+    default: break
     }
   }
 
-  static func rain(_ c: inout GraphicsContext, t: Double, night: Bool) {
+  static func rain(_ c: inout GraphicsContext, t: Double, night: Bool, glass: Bool = true) {
     let gust = KoaWeather.Wind.rainGust(t), drift = KoaWeather.Wind.rainDrift(t)
     let layers: [(n: Int, fall: Double, len: Double, lw: Double, a: Double, k: Double)] = [
       (90, 140, 0.08, 0.55, night ? 0.3 : 0.28, 0.6), (55, 200, 0.09, 0.85, night ? 0.42 : 0.38, 0.85),
@@ -153,6 +165,7 @@ enum StudioWeather {
       p.addQuadCurve(to: CGPoint(x: x, y: h - 6), control: CGPoint(x: x + s * 0.4, y: h - 6 - s * 1.3))
       c.stroke(p, with: .color(rgb(ink.0, ink.1, ink.2, 0.55 * (1 - k))), lineWidth: 0.7)
     }
+    guard glass else { return }
     // giọt bám kính trượt từng nấc, để lại vệt ướt ngắn
     var rd = Seq(31)
     for _ in 0..<7 {
