@@ -1741,3 +1741,6 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
   - **Thẻ đồ hỏng:** nhờ tập thì có nút "Bắt đầu buổi tập" và "Hôm nay mình nghỉ" (đổi lịch hôm nay thành ngày nghỉ, như ở Hôm nay).
   - **Phòng ngủ:** đầu hồi là vách kính nhìn ra đỉnh núi cắm cờ (`KoaVista`): đêm có cực quang, trăng đúng pha, lối đèn lên đỉnh; ngày có nắng, mây, hồ. Trời động vẽ 20 khung mỗi giây. Giường, đèn, cảnh đi ngủ và thức dậy giữ nguyên.
   - **Hạn chế:** trạng thái đồ hỏng lưu ở máy, không ở server (như trước).
+- 24/12/2026: **Vẽ lại sàn và giường phòng ngủ** (Kiệt: "wow đẹp nhưng tổng thể căn phòng có 1 vài chỗ chưa hợp như sàn và giường"; nhánh `claude/san-va-giuong-koa`).
+  - **Sàn:** một hàm `KoaBedroom.floor` cho cả hai lớp tranh, điểm tụ trùng mép hồ sau kính, ván nhỏ so le, ánh trời đổ qua cửa kính. Thảm dệt chữ nhật thay thảm tròn; bỏ rương đồ.
+  - **Giường:** giường bục nhìn ngang, đầu giường có đệm tựa, đèn hắt gầm ban đêm, chăn xanh lam theo màu núi, mép chăn lật dọc vai Koa. Vị trí Koa nằm, chỗ chạm đèn và cảnh đi ngủ / thức dậy giữ nguyên.
