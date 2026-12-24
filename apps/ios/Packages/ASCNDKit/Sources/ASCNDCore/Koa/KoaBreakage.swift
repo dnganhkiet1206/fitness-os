@@ -17,9 +17,14 @@ public import Foundation
 /// đang làm đúng việc quan trọng nhất là tập.
 /// - 7 ngày qua tập đủ số buổi trong lịch → không hỏng, dù không ghi nước, bữa, ngủ;
 /// - chỉ tính thói quen người này thật sự dùng (có ghi ít nhất một lần gần đây);
-/// - ngày tạm nghỉ và ngày ốm không tính, không hỏng, và Koa tự sửa món đang hỏng;
+/// - ngày tạm nghỉ và ngày ốm không tính, không có gì hỏng thêm;
 /// - không bao giờ nhờ "tập một buổi" vào ngày không có lịch tập;
 /// - hỏng quá `selfRepairDays` ngày thì Koa tự sửa, không treo lời nhờ mãi.
+///
+/// Sửa 24/12/2026 (Kiệt: quên đổi sang ngày nghỉ nên không biết sửa sao, bật Tạm nghỉ thì Koa sửa luôn mà không mất gì):
+/// - Tạm nghỉ, ốm hay đổi thành ngày nghỉ KHÔNG sửa đồ. Món hỏng nằm chờ, những ngày ấy không tính vào
+///   `selfRepairDays`;
+/// - đang nhờ tập mà hôm nay nghỉ thì Koa đổi sang một việc ghi nhẹ, để lúc nào cũng có cách sửa ngay.
 ///
 /// Tất định: cùng lịch sử + cùng người dùng → cùng kết quả (hạt giống từ `userId` và ngày), nên tính lại lúc nào
 /// cũng được, không cần server.
@@ -42,7 +47,10 @@ public enum KoaBreakage {
     public let habit: Habit
     /// Việc đã ghi trong ngày hỏng TRƯỚC lúc hỏng — không tính là đã sửa.
     public let already: Set<Habit>
-    public init(item: Item, day: LocalDate, habit: Habit, already: Set<Habit> = []) {
+    /// The day Koa swapped "do a workout" for a light habit because the user rests; `nil` = the first ask still stands.
+    public let swapped: LocalDate?
+    public init(item: Item, day: LocalDate, habit: Habit, already: Set<Habit> = [], swapped: LocalDate? = nil) {
+      self.swapped = swapped
       self.item = item
       self.day = day
       self.habit = habit
@@ -150,14 +158,45 @@ public enum KoaBreakage {
 
   /// Món đã hỏng có được sửa chưa: đã ghi đúng thói quen được nhờ sau lúc hỏng — ngay trong ngày hỏng (nếu lúc
   /// hỏng chưa ghi việc ấy) hoặc một ngày sau đó.
+  ///
+  /// Đã đổi sang việc nhẹ (`swapped`) thì tính từ hôm đổi, và đi tập vẫn sửa được như lời nhờ đầu.
   public static func isFixed(_ b: Broken, history: [LocalDate: Set<Habit>], today: LocalDate) -> Bool {
-    if history[b.day]?.contains(b.habit) == true, !b.already.contains(b.habit) { return true }
-    var d = b.day.adding(days: 1)
+    let from = b.swapped ?? b.day
+    let accepted: Set<Habit> = b.swapped == nil ? [b.habit] : [b.habit, .workout]
+    if !accepted.subtracting(b.already).isDisjoint(with: history[from] ?? []) { return true }
+    var d = from.adding(days: 1)
     while d <= today {
-      if history[d]?.contains(b.habit) == true { return true }
+      if !accepted.isDisjoint(with: history[d] ?? []) { return true }
       d = d.adding(days: 1)
     }
     return false
+  }
+
+  /// Days the item has waited, not counting paused and sick days: resting never repairs anything by itself.
+  static func waited(_ b: Broken, today: LocalDate, excused: (LocalDate) -> Bool) -> Int {
+    var n = 0, d = b.day.adding(days: 1)
+    while d <= today {
+      if !excused(d) { n += 1 }
+      d = d.adding(days: 1)
+    }
+    return n
+  }
+
+  /// The user rests today, so Koa asks for a light habit instead of a workout: the most missed one not logged yet
+  /// today. `nil` = everything light is already logged today, which is good enough to repair it.
+  ///
+  /// Người chưa dùng thói quen ghi nào thì nhờ một ly nước, việc ai cũng làm được ngay.
+  static func lighter(
+    _ b: Broken, history: [LocalDate: Set<Habit>], today: LocalDate, excused: (LocalDate) -> Bool
+  ) -> Broken? {
+    let done = history[today] ?? []
+    let usual = used(history, before: today)
+    let open = (usual.isEmpty ? [.water] : usual).subtracting(done)
+    guard !open.isEmpty else { return nil }
+    let days = (1...window).map { today.adding(days: -$0) }.filter { !excused($0) }
+    func logged(_ h: Habit) -> Int { days.filter { history[$0]?.contains(h) == true }.count }
+    let habit = Habit.allCases.filter(open.contains).min { logged($0) < logged($1) } ?? .water
+    return Broken(item: b.item, day: b.day, habit: habit, already: done, swapped: today)
   }
 
   /// Kết quả một lần xét.
@@ -168,9 +207,9 @@ public enum KoaBreakage {
     case broken(Broken)
     /// Vừa được sửa (người dùng đã làm việc được nhờ) — app phát đoạn diễn sửa đồ một lần.
     case fixed(Broken)
-    /// Koa repaired it himself (it waited too long, or the user is ill, paused, or resting today). No thanks, no ask.
+    /// Koa repaired it himself because it waited too long. No thanks, no ask.
     ///
-    /// Koa tự sửa: để quá lâu, hay hôm nay người dùng ốm / tạm nghỉ / không có lịch tập.
+    /// Koa tự sửa vì để quá lâu. Tạm nghỉ, ốm hay ngày nghỉ không sửa đồ (24/12).
     case selfRepaired(Broken, on: LocalDate)
   }
 
@@ -184,9 +223,9 @@ public enum KoaBreakage {
   ) -> Outcome {
     if let b = current {
       if isFixed(b, history: history, today: today) { return .fixed(b) }
-      let tooLong = b.day.adding(days: selfRepairDays) <= today
-      return tooLong || excused(today) || (b.habit == .workout && !trainingDay(today))
-        ? .selfRepaired(b, on: today) : .broken(b)
+      if waited(b, today: today, excused: excused) >= selfRepairDays { return .selfRepaired(b, on: today) }
+      guard b.habit == .workout, excused(today) || !trainingDay(today) else { return .broken(b) }
+      return lighter(b, history: history, today: today, excused: excused).map(Outcome.broken) ?? .fixed(b)
     }
     guard !asleep, !excused(today),
       !trainedAsPlanned(history: history, trainingDay: trainingDay, today: today, excused: excused),

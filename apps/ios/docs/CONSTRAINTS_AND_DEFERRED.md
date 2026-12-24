@@ -1736,3 +1736,8 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
   - **Phòng ngủ vẽ lại** (`KoaBedroom`): vách nan gỗ có đèn, cửa sổ vòm với trăng đúng pha trong ngày, rèm dài, giường bọc nệm, chăn chần, kệ đồ tập. Vị trí giường, chỗ chạm đèn và cảnh đi ngủ / thức dậy giữ nguyên.
   - **Nút trên của phòng:** theo sáng tối của app như thẻ dưới (`KoaRoomGlass` đặt kính sau nội dung).
   - **NOT RUN:** nghe bốn tiếng tạ bằng tai, iPhone thật (khung hình lúc Koa tập), iPad và iPhone Duo với phòng ngủ mới, VoiceOver thật, chữ lớn ở màn đăng nhập.
+- 24/12/2026: **Tạm nghỉ thôi sửa đồ miễn phí, thẻ nhờ tập có lối ra, phòng ngủ nhìn ra núi** (Kiệt: "phòng ngủ koa ổn hơn rồi nhưng chưa đủ ấn tượng, đồ hỏng koa đòi tập 1 buổi để sửa nhưng hôm đó tôi quên chuyển sang ngày nghỉ nên k bt làm như nào tôi cài chế độ tạm nghỉ koa tự sửa luôn mà k mất gì"; nhánh `claude/do-hong-va-phong-ngu`).
+  - **Luật đồ hỏng (`KoaBreakage.decide`):** ~~tạm nghỉ, ốm hay hôm nay không có lịch tập thì Koa tự sửa ngay (22/12)~~ (bỏ 24/12, test `pausedAndSickDaysBreakNothingAndFixNothing`). Món hỏng nằm chờ; ngày nghỉ và ngày ốm không tính vào ba ngày chờ. Đang nhờ tập mà hôm nay nghỉ thì Koa đổi sang một việc ghi nhẹ (nước, bữa ăn hay ngủ, việc nào thiếu nhiều nhất), đi tập vẫn sửa được.
+  - **Thẻ đồ hỏng:** nhờ tập thì có nút "Bắt đầu buổi tập" và "Hôm nay mình nghỉ" (đổi lịch hôm nay thành ngày nghỉ, như ở Hôm nay).
+  - **Phòng ngủ:** đầu hồi là vách kính nhìn ra đỉnh núi cắm cờ (`KoaVista`): đêm có cực quang, trăng đúng pha, lối đèn lên đỉnh; ngày có nắng, mây, hồ. Trời động vẽ 20 khung mỗi giây. Giường, đèn, cảnh đi ngủ và thức dậy giữ nguyên.
+  - **Hạn chế:** trạng thái đồ hỏng lưu ở máy, không ở server (như trước).

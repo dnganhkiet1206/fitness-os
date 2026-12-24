@@ -418,7 +418,8 @@ struct TodayExtras<Plan: View>: View {
     #endif
     .navigationDestination(isPresented: $showsRoom) {
       if let mascot {
-        MascotRoomView(room: mascot, awards: awards, sharedShop: shop)
+        MascotRoomView(
+          room: mascot, awards: awards, sharedShop: shop, onStartWorkout: onStartWorkout, onRestToday: { await restFromRoom() })
           .todayZoom(roomSource, in: zoom)
       }
     }
@@ -1170,6 +1171,15 @@ struct TodayExtras<Plan: View>: View {
         onStartWorkout?()
       }
     }
+  }
+
+  /// Đổi hôm nay thành ngày nghỉ từ phòng Koa, rồi đọc lại lịch để phòng và Hôm nay cùng biết.
+  private func restFromRoom() async -> Bool {
+    guard let flow, let plan = flow.plan else { return false }
+    do { try await plan.makeRest(date: flow.today.today) } catch { return false }
+    dailyPlan?.recompute(services: services, flow: flow)
+    await loadGains()
+    return true
   }
 
   private func runPlanEdit(_ edit: @escaping () async throws -> Void) {

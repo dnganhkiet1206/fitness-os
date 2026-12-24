@@ -27,6 +27,10 @@ struct MascotRoomView: View {
   var awards: AwardsBook? = nil
   /// Tủ đồ dùng chung với Hôm nay (thay đồ ở đây, Koa ngoài kia đổi theo).
   var sharedShop: MascotShopBook? = nil
+  /// Mở buổi tập hôm nay (cùng đường với nút ở Hôm nay); `nil` thì thẻ đồ hỏng không có nút tập.
+  var onStartWorkout: (() -> Void)? = nil
+  /// Đổi hôm nay thành ngày nghỉ, như lựa chọn ở Hôm nay. `false` = chưa lưu được.
+  var onRestToday: (() async -> Bool)? = nil
   @Environment(ProfileBook.self) private var profile: ProfileBook?
 
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -256,13 +260,13 @@ struct MascotRoomView: View {
                          neonRepair: repair.flatMap { $0.item == .neon ? ($0.start, $0.shots) : nil })
             .koaDustFilm(roomDust)
           stage(frame)
-            // hai mép tranh tan vào tường cao và sàn, không lộ đường nối
+            // mép dưới tan vào sàn; mép trên của phòng tập tự tan (`MascotStage.scene`), còn phòng ngủ vẽ thẳng lên nóc
             .mask {
               VStack(spacing: 0) {
-                LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: 70)
                 Color.black
                 LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom).frame(height: 28)
               }
+              .padding(.top, -KoaVista.rise * k)
             }
             .offset(y: drop)
           // đoạn diễn: trên sân khấu nhưng ngoài mặt nạ của nó, phủ cả màn (21/12)
@@ -376,6 +380,10 @@ struct MascotRoomView: View {
     if let queued = queuedRepair {
       queuedRepair = nil
       repair = queued.restarted()
+    }
+    if startsWorkout {
+      startsWorkout = false
+      onStartWorkout?()
     }
   }
 
@@ -744,11 +752,14 @@ struct MascotRoomView: View {
   @State private var news: String?
   /// Màn ghi mở từ thẻ đồ hỏng.
   @State private var fixing: FixSheet?
+  /// Bấm "Bắt đầu buổi tập" ở thẻ đồ hỏng: bảng đóng xong mới chuyển sang màn tập.
+  @State private var startsWorkout = false
+  @State private var resting = false
 
   /// Món đang hỏng kèm việc Koa nhờ (thanh DEV ép thì nhờ uống nước).
   private var brokenNow: KoaBreakage.Broken? {
     #if DEBUG
-      if let devBroken { return KoaBreakage.Broken(item: devBroken, day: LocalDate(SystemWallClock().nowMillis(), in: .current), habit: .water) }
+      if let devBroken { return KoaBreakage.Broken(item: devBroken, day: LocalDate(SystemWallClock().nowMillis(), in: .current), habit: ProcessInfo.processInfo.environment["KOA_BROKEN_ASK"].flatMap(KoaBreakage.Habit.init) ?? .water) }
     #endif
     guard let b = services.koaBreakage, b.userId == room.userId, case .broken(let x) = b.outcome else { return nil }
     return x
@@ -789,7 +800,7 @@ struct MascotRoomView: View {
       services.koaBreakage = (room.userId, .fine)
       if !startRepair(x.item) { say(String(localized: "mr.broken.fixed")) }
     case .selfRepaired(let x, _):
-      // Koa tự sửa (1.8): diễn cảnh sửa, không cảm ơn — người dùng chưa phải làm gì cả
+      // Koa tự sửa vì chờ lâu (1.8): diễn cảnh sửa, không cảm ơn — người dùng chưa phải làm gì cả
       services.koaBreakage = (room.userId, .fine)
       startRepair(x.item)
     case .fine, .broken: break
@@ -901,23 +912,68 @@ struct MascotRoomView: View {
           Label(Bundle.main.localizedString(forKey: "mr.broken.\(x.item.rawValue)", value: nil, table: nil), systemImage: "wrench.and.screwdriver")
             .font(DS.TextStyle.headline)
             .foregroundStyle(DS.Color.foreground.swiftUI)
+          if x.swapped != nil { Text("mr.broken.rested").font(DS.TextStyle.footnote.weight(.semibold)) }
           Text(Bundle.main.localizedString(forKey: "mr.broken.ask.\(x.habit.rawValue)", value: nil, table: nil))
             .font(DS.TextStyle.footnote)
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
             .fixedSize(horizontal: false, vertical: true)
-          // Làm ngay tại chỗ (22/12, đề xuất 5.5): trước đây thẻ nhờ ghi mà không có nút ghi. Buổi tập thì bắt
-          // đầu từ Hôm nay như thường.
+          // Làm ngay tại chỗ (22/12, đề xuất 5.5): trước đây thẻ nhờ ghi mà không có nút ghi.
           if let screen = Self.fixScreen(x.habit) {
             Button(Bundle.main.localizedString(forKey: "mr.broken.do.\(x.habit.rawValue)", value: nil, table: nil)) {
               fixing = FixSheet(screen: screen)
             }
             .buttonStyle(.dsPillSecondary)
             .accessibilityIdentifier("koa.room.broken.log")
+          } else if case .planned = boardSession {
+            workoutOrRest
           }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
       }
       .accessibilityIdentifier("koa.room.broken")
+    }
+  }
+
+  /// Koa nhờ tập: tập luôn, hay nói thật là hôm nay nghỉ để Koa nhờ việc nhẹ hơn (Kiệt 24/12: quên đổi sang ngày nghỉ
+  /// nên không biết phải làm gì).
+  private var workoutOrRest: some View {
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: DS.Spacing.sm) { workoutOrRestButtons }
+      VStack(alignment: .leading, spacing: DS.Spacing.sm) { workoutOrRestButtons }
+    }
+  }
+
+  @ViewBuilder private var workoutOrRestButtons: some View {
+    if onStartWorkout != nil {
+      Button("mr.broken.do.workout") {
+        startsWorkout = true
+        panel = false
+      }
+      .buttonStyle(.dsPillSecondary)
+      .fixedSize()
+      .accessibilityIdentifier("koa.room.broken.workout")
+    }
+    if let onRestToday {
+      Button {
+        Task {
+          resting = true
+          defer { resting = false }
+          if await onRestToday() { await loadBreakage() } else { say(String(localized: "dp.failed")) }
+        }
+      } label: {
+        HStack(spacing: 6) {
+          if resting { ProgressView().controlSize(.small) }
+          Text("mr.broken.do.rest").fixedSize()
+        }
+        .padding(.horizontal, 6)
+        .frame(minHeight: 44)
+        .contentShape(Rectangle())
+      }
+      .buttonStyle(.plain)
+      .font(DS.TextStyle.footnote.weight(.semibold))
+      .foregroundStyle(DS.Color.primary.swiftUI)
+      .disabled(resting)
+      .accessibilityIdentifier("koa.room.broken.rest")
     }
   }
 
@@ -1713,6 +1769,13 @@ struct MascotStage: View {
             .offset(x: side)
           }
         }
+        // mép trên tan vào tường cao của phòng tập, không lộ đường nối
+        .mask {
+          VStack(spacing: 0) {
+            LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: 70)
+            Color.black
+          }
+        }
         // phòng phóng sẵn nên tràn hai bên: cắt đúng bề ngang, không thì lúc lia đồ ở mép phải (quả bóng) đè sang phòng ngủ
         .clipped()
         // lia ngang: Koa đi sang phải, phòng trôi sang trái
@@ -1741,7 +1804,8 @@ struct MascotStage: View {
         .allowsHitTesting(false)
       }
     }
-    .clipped()
+    // cắt hai bên; phía trên chừa phần kính của phòng ngủ
+    .clipShape(KoaStageClip())
     .animation(bedroomPan, value: asleep)
     .onChange(of: bedShown, initial: true) { _, shown in
       lens?.bedroom = shown
@@ -2391,5 +2455,13 @@ extension Color {
     let v = UInt32(s, radix: 16) ?? 0x8b93a4
     self.init(
       red: Double((v >> 16) & 0xff) / 255, green: Double((v >> 8) & 0xff) / 255, blue: Double(v & 0xff) / 255)
+  }
+}
+
+/// Khung cắt của sân khấu: đúng bề ngang, cao thêm phần kính phòng ngủ vẽ trên mép tranh (`KoaVista.rise`).
+private struct KoaStageClip: Shape {
+  func path(in rect: CGRect) -> Path {
+    let extra = rect.width / StudioScene.width * KoaVista.rise
+    return Path(CGRect(x: rect.minX, y: rect.minY - extra, width: rect.width, height: rect.height + extra))
   }
 }
