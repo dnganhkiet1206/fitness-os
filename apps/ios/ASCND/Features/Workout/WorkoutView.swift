@@ -277,7 +277,7 @@ public struct WorkoutView: View {
           // ghi để gỡ nó (có hoàn tác), tích thêm hàng để nối vào buổi.
           // Bản trước thay cả màn bằng một ô "Đã chốt", nên hai việc ấy chỉ
           // làm được trong Lab.
-          workoutContent
+          OwnStep { workoutContent }
         }
       }
       // kỷ lục ngay lúc tick: lên thẻ nghỉ và màn khoá
@@ -553,7 +553,7 @@ public struct WorkoutView: View {
               .transition(.move(edge: .top).combined(with: .opacity))
           }
           ForEach(exerciseGroups, id: \.key) { group in
-            exerciseCard(group, next: next)
+            OwnStep { exerciseCard(group, next: next) }
           }
           addExerciseButton
           finishButton
@@ -590,11 +590,11 @@ public struct WorkoutView: View {
 
   @ViewBuilder private var sessionContent: some View {
     if isPreview {
-      previewContent
+      OwnStep { previewContent }
     } else if showsTable {
-      workoutContent
+      OwnStep { workoutContent }
     } else {
-      focusContent
+      OwnStep { focusContent }
     }
   }
 
@@ -662,7 +662,7 @@ public struct WorkoutView: View {
             justDone(last)
           }
         } else if let next {
-          focusCard(next, exercises: exercises)
+          OwnStep { focusCard(next, exercises: exercises) }
             .id(next.key)
             .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity), removal: .opacity))
         } else {
@@ -799,11 +799,13 @@ public struct WorkoutView: View {
 
       // Một hàng chip (Kiệt 17/12: gộp cho gọn): nghỉ · RPE · + Set · ⋯ (khởi động, ghi chú,
       // drop set, FST-7, superset). Cái đang bật hiện thành nhãn ở dòng trên cùng.
-      metaRow { swap in
-        restMenu(row)
-        rpeMenu(row)
-        techniqueRow(row, group: key, exercises: exercises, editable: editable, setCount: group.rows.count,
-          swap: swap)
+      OwnStep {
+        metaRow { swap in
+          restMenu(row)
+          rpeMenu(row)
+          techniqueRow(row, group: key, exercises: exercises, editable: editable, setCount: group.rows.count,
+            swap: swap)
+        }
       }
 
       Button {
@@ -1366,13 +1368,15 @@ public struct WorkoutView: View {
           onRemove: { i in Task { await controller.removeDrop(i, of: row.key) } })
       }
       // Như thẻ từng set (17/12): nghỉ · RPE · + Set · ⋯ (khởi động, ghi chú, drop set, FST-7, superset).
-      metaRow { swap in
-        restMenu(row)
-        rpeMenu(row)
-        techniqueRow(
-          row, group: group.key, exercises: WorkoutFocus.exercises(controller.rows, controller.progress),
-          editable: editable, setCount: group.rows.count,
-          swap: swap)
+      OwnStep {
+        metaRow { swap in
+          restMenu(row)
+          rpeMenu(row)
+          techniqueRow(
+            row, group: group.key, exercises: WorkoutFocus.exercises(controller.rows, controller.progress),
+            editable: editable, setCount: group.rows.count,
+            swap: swap)
+        }
       }
       if !done {
         Button {

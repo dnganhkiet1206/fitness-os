@@ -225,17 +225,17 @@ struct TodayExtras<Plan: View>: View {
       // (04/11, Kiệt: "gộp lại như thẻ progressive overload"), rồi "Tăng tải hôm nay".
       let backs = stackBacks(dailyPlan, flow)
       if backs.isEmpty {
-        planHero(dailyPlan, flow, hint: nil)
+        planHero(dailyPlan, flow)
           .todayEntrance(2)
       } else {
-        let hero = planHero(dailyPlan, flow, hint: nil)
+        let hero = planHero(dailyPlan, flow)
         TodayOverloadStack(
           backs: backs, mainPeek: hero.title ?? "", mainAction: hero.primary ?? "",
           onMainAction: { primary(dailyPlan.result.action) },
           onOpenLoad: flow.insights == nil ? nil : { showsOverload = true },
           zoom: zoom
-        ) { withHint in
-          planHero(dailyPlan, flow, hint: withHint ? stackHint(backs) : nil)
+        ) {
+          planHero(dailyPlan, flow)
         }
         .todayEntrance(2)
       }
@@ -980,15 +980,6 @@ struct TodayExtras<Plan: View>: View {
     return backs
   }
 
-  /// Dòng "vuốt để xem" của bản đo khung — thẻ trên không vẽ nó, dải của thẻ sau nằm vào chỗ ấy.
-  private func stackHint(_ backs: [TodayOverloadStack<TodayPlanHero>.Back]) -> (text: String, up: Bool) {
-    for case .load(let items) in backs {
-      let ups = items.filter(\.advice.isUp).count
-      if ups > 0 { return (String(localized: "ov.hint.ready \(ups)"), true) }
-    }
-    return (String(localized: "ov.hint.none"), false)
-  }
-
   private func weekCoach(_ flow: WorkoutFlow) -> WeekCoach? {
     _ = weekCoachAnswers
     let today = flow.today.today
@@ -1386,14 +1377,12 @@ struct TodayExtras<Plan: View>: View {
     planNext = String(localized: "day.plan.next \(DiaryView.mealName(meal)) \(foods)")
   }
 
-  private func planHero(
-    _ dailyPlan: DailyPlanSource, _ flow: WorkoutFlow, hint: (text: String, up: Bool)?
-  ) -> TodayPlanHero {
+  private func planHero(_ dailyPlan: DailyPlanSource, _ flow: WorkoutFlow) -> TodayPlanHero {
     TodayPlanHero(
       result: dailyPlan.result, lighterOn: flow.today.lighterToday, lighterLoad: flow.today.loadFactorToday,
       shortOn: flow.today.shortToday, builtMinutes: Self.builtMinutes(flow),
       lastSession: services.koaGainsNow?.state.lastSession, busy: planBusy, failed: planFailed,
-      overloadHint: hint, onPrimary: { primary(dailyPlan.result.action) }, onAlternative: { alternative($0, flow) },
+      onPrimary: { primary(dailyPlan.result.action) }, onAlternative: { alternative($0, flow) },
       onPause: dailyPlan.result.action.session == nil ? nil : { showsPause = true },
       evidence: dailyPlan.input.flatMap { PlanEvidence.explain(dailyPlan.result, input: $0) },
       sleep: KoaMood.SleepWindow(profile: profile?.profile),

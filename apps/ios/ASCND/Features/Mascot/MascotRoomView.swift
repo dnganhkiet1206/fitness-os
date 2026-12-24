@@ -125,6 +125,7 @@ struct MascotRoomView: View {
       // Nút của phòng tự vẽ: cùng chất liệu với thanh dưới, và không mất theo thanh hệ thống (Kiệt 23/12: có lúc trên
       // iPhone iOS 27 phòng mở ra không có nút quay lại).
       .toolbar(.hidden, for: .navigationBar)
+      .background { RootSwipeGuard() }
       .safeAreaInset(edge: .top, spacing: 0) {
         KoaRoomTopBar {
           Button {

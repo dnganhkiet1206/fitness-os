@@ -54,6 +54,8 @@ struct TodaySorenessChip: View {
     // Không `close()` khi đổi tab: quay lại Hôm nay chip phải đọc/ghi tiếp được.
   }
 
+  private var oneRow: Bool { answered && !editing && !unknown && !failed && !ill && level == .fine }
+
   private var card: some View {
     VStack(alignment: .leading, spacing: DS.Spacing.sm) {
       if unknown {
@@ -82,7 +84,9 @@ struct TodaySorenessChip: View {
           .foregroundStyle(DS.Color.destructive.swiftUI)
       }
     }
-    .padding(DS.Spacing.md)
+    .padding(.horizontal, DS.Spacing.card)
+    // Đã trả lời "không đau" thì chỉ còn một hàng: nút 44 điểm tự đủ chỗ thở, thẻ không cao gấp đôi dòng chữ (23/12).
+    .padding(.vertical, oneRow ? DS.Spacing.xs : DS.Spacing.md)
     .frame(maxWidth: .infinity, alignment: .leading)
     .todayCard()
     .animation(DSMotion.animation(DSMotion.fastState, reduceMotion: reduceMotion), value: editing)
@@ -135,7 +139,8 @@ struct TodaySorenessChip: View {
         FlowRows(spacing: DS.Spacing.sm, centered: false) { levels(fills: false) }
         illButton
       } else {
-        HStack(spacing: DS.Spacing.sm) { prompt; illButton }
+        // lề âm: nút 44 điểm không đẩy hàng câu hỏi cao hơn chữ của nó
+        HStack(spacing: DS.Spacing.sm) { prompt; illButton }.padding(.top, -10).padding(.bottom, -6)
         HStack(spacing: DS.Spacing.sm) { levels(fills: true) }
       }
     }

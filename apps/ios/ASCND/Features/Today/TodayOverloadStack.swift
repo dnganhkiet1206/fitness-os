@@ -35,8 +35,8 @@ struct TodayOverloadStack<Hero: View>: View {
   var onOpenLoad: (() -> Void)? = nil
   /// Không gian zoom của Hôm nay: thẻ tăng tải phóng thành trang Tiến bộ từng bài (03/12).
   var zoom: Namespace.ID? = nil
-  /// Thẻ việc chính; `true` = kèm dòng "vuốt để xem" (chỉ để đo khung cũ).
-  @ViewBuilder var hero: (_ withHint: Bool) -> Hero
+  /// Thẻ việc chính.
+  @ViewBuilder var hero: () -> Hero
 
   /// Thẻ đang ở trên: 0 = việc chính, i ≥ 1 = `backs[i - 1]`.
   @State private var top = 0
@@ -50,18 +50,20 @@ struct TodayOverloadStack<Hero: View>: View {
   @Environment(\.weightUnit) private var unit
   @Environment(\.locale) private var locale
   @Environment(\.dynamicTypeSize) private var typeSize
+  @Environment(\.colorScheme) private var scheme
 
-  /// Dải tối thiểu khi chữ lớn làm thẻ trên cao gần bằng khung.
-  static var minPeek: CGFloat { 28 }
+  /// How much of the card behind shows: a full finger-sized row (44 points), as it is a button.
+  ///
+  /// Trước 23/12 dải cao đúng một dòng chữ (~28 điểm): chữ dính mép thẻ trên và khó chạm.
+  static var minPeek: CGFloat { 44 }
 
   /// Thẻ đang ở trên, kẹp lại khi một thẻ sau vừa biến mất (đã trả lời thẻ đầu tuần).
   private var shown: Int { top <= backs.count ? top : 0 }
   /// Thẻ kế — thẻ có dải lộ ra.
   private var next: Int { (shown + 1) % (backs.count + 1) }
 
-  /// Cả chồng nằm GỌN trong khung cũ của thẻ việc chính (Kiệt 28/10): khung = thẻ
-  /// việc chính kèm dòng "vuốt để xem"; thẻ trên bỏ dòng ấy, dải của thẻ sau nằm đúng
-  /// vào khoảng trống — trang bên dưới không xê dịch.
+  /// Khung cả chồng = thẻ việc chính + dải của thẻ sau, không đổi khi vuốt qua lại, nên trang bên dưới không xê dịch
+  /// (Kiệt 28/10).
   var body: some View {
     Group {
       if typeSize.isAccessibilitySize { accessibleBody } else { stackedBody }
@@ -86,7 +88,8 @@ struct TodayOverloadStack<Hero: View>: View {
   }
 
   private var stackedBody: some View {
-    hero(true)
+    hero()
+      .padding(.bottom, Self.minPeek)
       .hidden()
       .accessibilityHidden(true)
       .overlay(alignment: .top) {
@@ -159,7 +162,7 @@ struct TodayOverloadStack<Hero: View>: View {
   /// đổi kích thước ban đầu"): việc chính luôn được dựng để giữ chiều cao, thẻ sau phủ
   /// đúng khung ấy và cuộn bên trong khi dài.
   private var front: some View {
-    hero(false)
+    hero()
       .opacity(shown == 0 ? 1 : 0)
       .allowsHitTesting(shown == 0)
       .accessibilityHidden(shown != 0)
@@ -185,7 +188,11 @@ struct TodayOverloadStack<Hero: View>: View {
     }
     .padding(.horizontal, DS.Spacing.md)
     .frame(maxWidth: .infinity)
-    .todayCard()
+    .background {
+      // Thẻ nằm sau tối hơn thẻ trước một bậc, để đọc ra hai lớp chứ không phải một thẻ có vạch ngang (23/12).
+      let shape = RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous)
+      Color.clear.todayCard().overlay { shape.fill(.black.opacity(scheme == .dark ? 0.32 : 0.05)) }
+    }
   }
 
   /// Dải của thẻ kế — nút đổi thẻ, và là chỗ của hành động có tên cho VoiceOver.

@@ -21,8 +21,6 @@ struct TodayPlanHero: View {
   /// Đang ghi một phương án (dời / nghỉ) — khoá nút để không bấm hai lần.
   var busy = false
   var failed = false
-  /// Dòng mời vuốt sang thẻ nằm sau (`TodayOverloadStack`); `up` = có bài nên tăng.
-  var overloadHint: (text: String, up: Bool)?
   let onPrimary: () -> Void
   let onAlternative: (DailyPlan.Alternative) -> Void
   /// Mở sheet tạm nghỉ; `nil` = không có lối (đang tạm nghỉ, hay chưa có lịch).
@@ -46,8 +44,14 @@ struct TodayPlanHero: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-      Text(verbatim: eyebrow)
-        .eyebrow()
+      HStack(alignment: .center, spacing: DS.Spacing.sm) {
+        Text(verbatim: eyebrow)
+          .eyebrow()
+        if let evidence {
+          Spacer(minLength: 0)
+          whyButton(evidence)
+        }
+      }
       if let title {
         Text(verbatim: title)
           .font(DS.TextStyle.title)
@@ -60,18 +64,6 @@ struct TodayPlanHero: View {
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
           .fixedSize(horizontal: false, vertical: true)
       }
-      if let evidence {
-        Button { showsWhy = true } label: {
-          Label(String(localized: "dp.why.button"), systemImage: "info.circle")
-            .font(DS.TextStyle.footnote.weight(.semibold))
-            .frame(minHeight: Self.minTap, alignment: .leading)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .foregroundStyle(DS.Color.primary.swiftUI)
-        .accessibilityIdentifier("today.plan.why")
-        .sheet(isPresented: $showsWhy) { PlanEvidenceSheet(evidence: evidence) }
-      }
       if case .comeback = result.action, let lastSession {
         Text(verbatim: String(localized: "dp.comeback.last \(Self.weekday(lastSession)) \(Self.day(lastSession))"))
           .font(DS.TextStyle.footnote)
@@ -79,12 +71,8 @@ struct TodayPlanHero: View {
       }
       if let tip = comebackTip {
         Text(verbatim: tip)
-          .font(DS.TextStyle.footnote.weight(.semibold))
-          .foregroundStyle(DS.Color.metricOrangeGraphic.swiftUI)
-          .padding(.horizontal, 10)
-          .padding(.vertical, 8)
-          .frame(maxWidth: .infinity, alignment: .leading)
-          .background(DS.Color.metricOrangeGraphic.swiftUI.opacity(0.12), in: RoundedRectangle(cornerRadius: 10))
+          .font(DS.TextStyle.body)
+          .foregroundStyle(DS.Color.foreground.swiftUI)
           .fixedSize(horizontal: false, vertical: true)
       }
       if shortOn, result.action.session != nil {
@@ -100,12 +88,6 @@ struct TodayPlanHero: View {
           .font(DS.TextStyle.footnote)
           .foregroundStyle(DS.Color.foreground.swiftUI)
       }
-      if let overloadHint {
-        Label(overloadHint.text, systemImage: overloadHint.up ? "arrow.up.right" : "chevron.left.2")
-          .font(DS.TextStyle.footnote.weight(.semibold))
-          .foregroundStyle(overloadHint.up ? DS.Color.readinessGreen.swiftUI : DS.Color.mutedForeground.swiftUI)
-          .fixedSize(horizontal: false, vertical: true)
-      }
       // Mỗi phút xem lại: giờ cuối trước giờ ngủ thì "Dời sang mai" lên cạnh nút bắt đầu (2.2, 22/12).
       TimelineView(.periodic(from: .now, by: 60)) { context in actions(lead: lead(at: context.date)) }
       if failed {
@@ -114,11 +96,33 @@ struct TodayPlanHero: View {
           .foregroundStyle(DS.Color.destructive.swiftUI)
       }
     }
-    .padding(DS.Spacing.card)
+    .padding([.horizontal, .top], DS.Spacing.card)
+    .padding(.bottom, endsWithLink ? DS.Spacing.xs : DS.Spacing.card)
     .frame(maxWidth: .infinity, alignment: .leading)
     .todayCard()
     .redacted(reason: result.action == .loading ? .placeholder : [])
     .accessibilityElement(children: .contain)
+  }
+
+  /// The card ends in a text link whose 44-point tap area already leaves its own space, so the card adds little below it.
+  private var endsWithLink: Bool { !failed && (!shownAlternatives.isEmpty || onPause != nil) }
+
+  /// "Vì sao?" nằm cùng hàng với nhãn (23/12): trước nó chiếm riêng một hàng 44 điểm giữa hai câu chữ. Vùng chạm vẫn 44 điểm,
+  /// lề âm để hàng nhãn không cao lên theo.
+  private func whyButton(_ evidence: PlanEvidence.Explanation) -> some View {
+    Button { showsWhy = true } label: {
+      Label(String(localized: "dp.why.button"), systemImage: "info.circle")
+        .font(DS.TextStyle.footnote.weight(.semibold))
+        .lineLimit(1)
+        .fixedSize()
+        .frame(minWidth: Self.minTap, minHeight: Self.minTap, alignment: .trailing)
+        .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+    .padding(.vertical, -14)
+    .accessibilityIdentifier("today.plan.why")
+    .sheet(isPresented: $showsWhy) { PlanEvidenceSheet(evidence: evidence) }
   }
 
   /// Nút chính, nút đi cùng lời Koa (nhiều nhất một), rồi các lựa chọn khác.
@@ -370,7 +374,7 @@ struct TodayPlanHero: View {
   static func day(_ d: LocalDate) -> String {
     // Nửa đêm UTC của ngày ấy, định dạng theo UTC — không lệch ngày theo múi giờ máy.
     let utc = Date(timeIntervalSince1970: TimeInterval(d.daysSinceEpoch) * 86_400)
-    var style = Date.FormatStyle.dateTime.day().month(.abbreviated)
+    var style = Date.FormatStyle.dateTime.day().month(.abbreviated).locale(.app)
     style.timeZone = TimeZone(identifier: "UTC")!
     return utc.formatted(style)
   }
