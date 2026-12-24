@@ -42,6 +42,12 @@ struct MascotRoomView: View {
   @State private var clock = Date.now
   /// Bảng nhiệm vụ đang mở.
   @State private var panel = false
+  /// Thanh dưới đang hiện đủ; `false` là đã thu thành một nút nhỏ để thấy cả căn phòng.
+  @State private var dockOpen = true
+  /// Lần cuối thanh được mở; đổi là đếm lại từ đầu.
+  @State private var dockShownAt = Date.now
+  @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+  @Environment(\.accessibilitySwitchControlEnabled) private var switchControl
   @State private var lens = KoaLens()
   /// Số trên bảng tường (29/10, Kiệt: người dùng chọn) — lưu trên máy.
   @AppStorage("koa.roomBoard") private var boardStat = RoomBoard.Stat.rank.rawValue
@@ -109,16 +115,23 @@ struct MascotRoomView: View {
       .onChange(of: wardrobe == nil, initial: true) { _, back in if back { closet = KoaClosetStore(userId: room.userId) } }
       // Giờ và pin trắng trên phòng tối, đen trên phòng sáng, bất kể máy để chế độ nào (22/12).
       .toolbarColorScheme(room.phase == .ready ? (daytime ? .light : .dark) : nil, for: .navigationBar)
-      .toolbar {
-        ToolbarItem(placement: .topBarTrailing) {
+      // Nút của phòng tự vẽ: cùng chất liệu với thanh dưới, và không mất theo thanh hệ thống (Kiệt 23/12: có lúc trên
+      // iPhone iOS 27 phòng mở ra không có nút quay lại).
+      .toolbar(.hidden, for: .navigationBar)
+      .safeAreaInset(edge: .top, spacing: 0) {
+        KoaRoomTopBar {
           Button {
             soundOff.toggle()
           } label: {
             Image(systemName: soundOff ? "speaker.slash" : "speaker.wave.2")
+              .font(.system(size: 16, weight: .semibold))
+              .frame(width: 44, height: 44)
+              .contentShape(Rectangle())
           }
+          .buttonStyle(TodayPressStyle())
           .accessibilityLabel(Text(soundOff ? "mr.sound.on.a11y" : "mr.sound.off.a11y"))
+          coinPill.padding(.trailing, 14)
         }
-        ToolbarItem(placement: .topBarTrailing) { coinPill.padding(.horizontal, 6) }
       }
       // load-task: rời phòng thì thôi các lượt đọc SAU (KOA-T48); lượt đang đọc bọc trong `finishing`.
       .task {
@@ -294,9 +307,16 @@ struct MascotRoomView: View {
       }
       .ignoresSafeArea()
       .overlay(alignment: .bottom) {
-        // thanh nằm trên tranh nên sáng tối theo phòng, như thanh trên cùng
-        if !panel, repair == nil { roomBar.environment(\.colorScheme, daytime ? .light : .dark).transition(.opacity) }
+        // sáng tối theo giao diện của app như bảng nhiệm vụ, không theo giờ của phòng (Kiệt 23/12)
+        if !panel, repair == nil { roomBar.transition(.opacity) }
       }
+      .animation(DSMotion.animation(DSMotion.modal, reduceMotion: reduceMotion), value: dockOpen)
+      // mỗi lần vào phòng, đóng bảng hay quay lại từ trang con: thanh hiện đủ một lúc rồi tự thu
+      .onAppear { showDock() }
+      .onChange(of: panel) { _, open in if !open { showDock() } }
+      .task(id: dockShownAt) { await foldDockLater() }
+      // chạm bất cứ đâu trong phòng thì đếm lại từ đầu
+      .simultaneousGesture(DragGesture(minimumDistance: 0).onEnded { _ in if dockOpen { dockShownAt = .now } })
       .animation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion), value: panel)
       .animation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion), value: repair == nil)
       .sheet(isPresented: $panel, onDismiss: panelClosed) {
@@ -357,6 +377,28 @@ struct MascotRoomView: View {
     repair == nil && (brokenNow != nil || (dust?.level ?? 0) > 0 || savingGoal?.reached == true)
   }
 
+  private func showDock() {
+    dockOpen = true
+    dockShownAt = .now
+  }
+
+  /// Folds the bottom bar after 30 seconds without a touch so the whole room can be seen. It never folds on its own for people who
+  /// move through the screen with VoiceOver or Switch Control.
+  ///
+  /// Kiệt 23/12: "thẻ này tự động thu gọn lại để có thể nhìn được tổng thể của căn phòng"; "tự động thu gọn sau 30 giây không chạm" (trước là 4 giây).
+  private func foldDockLater() async {
+    guard !voiceOver, !switchControl else { return }
+    var wait = 30.0
+    #if DEBUG
+      if ProcessInfo.processInfo.arguments.contains("-koaDockOpen") { return }
+      let asked = UserDefaults.standard.double(forKey: "koaDockFold")
+      if asked > 0 { wait = asked }
+    #endif
+    try? await Task.sleep(for: .seconds(wait))
+    guard !Task.isCancelled, !panel else { return }
+    dockOpen = false
+  }
+
   /// Thanh dưới phòng: lời Koa nhờ (nếu có), nhiệm vụ, bốn lối tắt.
   private var roomBar: some View {
     VStack(spacing: DS.Spacing.sm) {
@@ -378,10 +420,19 @@ struct MascotRoomView: View {
           wardrobe = Wardrobe(item: goal.item.key)
         }
       }
-      KoaRoomDock(segments: questSegments, done: questsDone, total: room.activeQuests.count, next: nextQuest) {
-        panel = true
-      } shortcuts: {
-        shortcuts
+      if dockOpen {
+        KoaRoomDock(segments: questSegments, done: questsDone, total: room.activeQuests.count, next: nextQuest) {
+          panel = true
+        } shortcuts: {
+          shortcuts
+        }
+        // giành trước nút bên trong, để vuốt xuống ngay trên dòng nhiệm vụ không mở bảng
+        .highPriorityGesture(DragGesture(minimumDistance: 16).onEnded { if $0.translation.height > 24 { dockOpen = false } })
+        .transition(.scale(scale: 0.5, anchor: .bottom).combined(with: .opacity))
+      } else {
+        KoaRoomPill(segments: questSegments, done: questsDone, total: room.activeQuests.count, open: showDock)
+          .highPriorityGesture(DragGesture(minimumDistance: 16).onEnded { if $0.translation.height < -24 { showDock() } })
+          .transition(.scale(scale: 0.8, anchor: .bottom).combined(with: .opacity))
       }
     }
     .frame(maxWidth: 480)
@@ -461,6 +512,27 @@ struct MascotRoomView: View {
 
   /// Bảng nhiệm vụ: Koa nhờ gì, hôm nay còn gì, chạm một việc là mở đúng chỗ làm việc ấy.
   private var questSheet: some View {
+    NavigationStack {
+      questList
+        .navigationTitle(Text("mr.quests"))
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+          ToolbarItem(placement: .cancellationAction) {
+            Button("common.close") { panel = false }.accessibilityIdentifier("koa.quests.close")
+          }
+        }
+    }
+    // Mở bảng là đọc lại ngay. Không còn kéo để tải lại: kéo xuống ở đây là để đóng bảng (Kiệt 23/12).
+    .loadTask {
+      await room.load()
+      await shop?.load()
+      await loadDust()
+      await loadBreakage()
+    }
+    .sheet(item: $fixing) { DeepLinkScreen(screen: $0.screen) }
+  }
+
+  private var questList: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: DS.Spacing.lg) {
         questHeader
@@ -480,30 +552,17 @@ struct MascotRoomView: View {
         questsCard
       }
       .padding(.horizontal, DS.Spacing.md)
-      .padding(.top, DS.Spacing.lg)
+      .padding(.top, DS.Spacing.sm)
       .padding(.bottom, DS.Spacing.lg)
     }
-    .refreshable {
-      await room.load()
-      await shop?.load()
-      await loadDust()
-      await loadBreakage()
-    }
-    .sheet(item: $fixing) { DeepLinkScreen(screen: $0.screen) }
   }
 
   private var questHeader: some View {
     HStack(spacing: DS.Spacing.md) {
-      VStack(alignment: .leading, spacing: 4) {
-        Text("mr.quests")
-          .font(DS.TextStyle.title2)
-          .foregroundStyle(DS.Color.foreground.swiftUI)
-          .accessibilityAddTraits(.isHeader)
-        Text(Self.headline(room.energyHeadline))
-          .font(DS.TextStyle.footnote)
-          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-          .fixedSize(horizontal: false, vertical: true)
-      }
+      Text(Self.headline(room.energyHeadline))
+        .font(DS.TextStyle.body)
+        .foregroundStyle(DS.Color.foreground.swiftUI)
+        .fixedSize(horizontal: false, vertical: true)
       Spacer(minLength: 0)
       EnergyRing(segments: questSegments, lineWidth: 7, gap: 10)
         .frame(width: 64, height: 64)

@@ -19,12 +19,14 @@ struct KoaFigureView: View {
   var gestureFace = true
   /// Chỉ vẽ món đồ, không có Koa (ô cửa hàng).
   var itemsOnly = false
-  /// Thử đồ — tư thế riêng của app, chồng lên `pose`.
-  var dress = false
+  /// Đang thay đồ (phòng thay đồ): đồ trên người, tư thế và ánh nhìn theo `KoaDressing` cho tới khi xong.
+  var dressing: KoaDressing?
   var worn: KoaFlags.Worn = [:]
   /// Bề rộng; cao = rộng × 1,25.
   var size: CGFloat = 160
   var animated = true
+  /// Vẽ đúng một khung của `dressing` rồi đứng yên (bảng soi khung hình); ms từ đầu lượt.
+  var still: Double?
   /// `nil` → theo theme: giấy trên nền sáng, đèn trên nền tối.
   var paper: Bool?
   /// Hạng vóc dáng 0…5 (Gains).
@@ -101,7 +103,7 @@ struct KoaFigureView: View {
       } else {
         // đứng thở, chớp mắt: 30 khung là đủ mượt (như trong phòng); vừa chạm thì đủ tốc độ màn.
         // Dáng tay ở các thẻ là dáng giữ, không phải đang diễn
-        TimelineView(.animation(minimumInterval: touched ? nil : 1.0 / 30, paused: !running)) { timeline in
+        TimelineView(.animation(minimumInterval: touched || dressing != nil ? nil : 1.0 / 30, paused: !running)) { timeline in
           frame(timeline.date, paper: isPaper, reacts: reacts, running: running)
         }
       }
@@ -139,23 +141,31 @@ struct KoaFigureView: View {
     let ms = date.timeIntervalSinceReferenceDate * 1000
     let t = animated ? idleClock ?? clock.tick(ms, running: running) : 0
     // Koa V2: ngoài phòng (không ai đưa ánh nhìn vào) Koa tự nhìn người xem, liếc đi, chớp lúc
-    // không đều; ở tư thế đứng thường, không dáng, không thử đồ
+    // không đều; ở tư thế đứng thường, không dáng, không đang mặc đồ
     let ownGaze =
-      running && headLook == nil && eyes == nil && blink == nil && walk == nil && idleClock == nil && !dress
+      running && headLook == nil && eyes == nil && blink == nil && walk == nil && idleClock == nil
       && gesture == nil && pose == .idle
     let idle = ownGaze ? life.idle.step(at: ms) : nil
     if !ownGaze { life.idle.pause() }
     let face = KoaRender.Options.Face(expression: shownExpression, gesture: gesture)
     if running { life.face.update(face, at: ms) } else { life.face = KoaFaceTween() }
     let tw = running ? life.face : KoaFaceTween()
+    let act = dressing.flatMap { d in
+      if let still { return d.frame(at: still) }
+      return running && ms < d.end ? d.frame(at: ms) : nil
+    }
     return canvas(
       t: t, paper: paper, react: reacts ? touch.frame(ms) : nil, running: running, idle: idle,
       faceFrom: tw.from(at: ms), faceMix: tw.mix(at: ms), faceEyesNew: tw.eyesNew(at: ms),
-      faceBlink: tw.blink(at: ms).map { ($0, tw.blinkRight(at: ms) ?? $0) })
+      faceBlink: tw.blink(at: ms).map { ($0, tw.blinkRight(at: ms) ?? $0) }, act: act)
       // vẽ rộng hơn khung hai bên (hình vẫn đúng chỗ, đúng cỡ — `viewport` theo chiều cao):
       // đầu quay / nghiêng khi đi không bị cắt tai ở mép khung
-      .frame(width: size * (bleeds ? Self.bleed : 1), height: size * KoaMath.aspect)
+      .frame(width: size * (bleeds || dressing != nil ? Self.bleed : 1), height: size * KoaMath.aspect * (1 + headroom), alignment: .bottom)
+      .frame(height: size * KoaMath.aspect, alignment: .bottom)
   }
+
+  /// Khoảng vẽ thêm trên đầu khi đang thay đồ: nón rơi từ trên xuống không bị cắt ở mép khung.
+  private var headroom: Double { dressing == nil ? 0 : 0.3 }
 
   private func wake() {
     touched = true
@@ -202,7 +212,7 @@ struct KoaFigureView: View {
   private func canvas(
     t: Double, paper: Bool, react: KoaTouch.Frame?, running: Bool, idle: KoaGaze.Output? = nil,
     faceFrom: KoaRender.Options.Face? = nil, faceMix: Double = 1, faceEyesNew: Bool = true,
-    faceBlink: (Double, Double)? = nil
+    faceBlink: (Double, Double)? = nil, act: KoaDressing.Frame? = nil
   ) -> some View {
     Canvas { ctx, canvas in
       var o = KoaRender.Options()
@@ -211,8 +221,8 @@ struct KoaFigureView: View {
       o.itemsOnly = itemsOnly
       o.pose = gesture == nil ? pose : .idle
       o.gesture = gesture
-      o.dress = dress
-      o.worn = worn
+      o.worn = act?.worn ?? worn
+      o.fits = act?.fits ?? [:]
       o.build = build
       o.live = animated
       o.paper = paper
@@ -240,6 +250,17 @@ struct KoaFigureView: View {
       if idleClock != nil { o.poke?.twitches = false }
       o.walk = running ? walk : nil
       o.groundShadow = groundShadow
+      if let act {
+        o.walk = act.pose
+        let rest = 1 - act.presence
+        func toward(_ g: KoaMath.Gaze?) -> KoaMath.Gaze {
+          KoaMath.Gaze(x: act.look.x + (g?.x ?? 0) * (g?.k ?? 0) * rest, y: act.look.y + (g?.y ?? 0) * (g?.k ?? 0) * rest, k: 1)
+        }
+        o.eyes = toward(o.eyes)
+        o.look = toward(o.look)
+        o.blink = max(o.blink ?? 0, act.blink)
+        o.blinkRight = max(o.blinkRight ?? 0, act.blink)
+      }
       if onTapZone != nil { drawn.options = o }
       let sp = KoaSignpost.poster.beginInterval("figure")
       defer { KoaSignpost.poster.endInterval("figure", sp) }
@@ -256,14 +277,16 @@ struct KoaFigureView: View {
       }
       ctx.drawLayer { layer in
         var c = layer
-        c.concatenate(KoaCanvas.affine(KoaPaint.viewport(width: canvas.width, height: canvas.height)))
+        let top = canvas.height * headroom / (1 + headroom), height = canvas.height - top
+        c.translateBy(x: 0, y: top)
+        c.concatenate(KoaCanvas.affine(KoaPaint.viewport(width: canvas.width, height: height)))
         for plan in plans { KoaCanvas.draw(plan, in: &c) }
         guard paper else { return }
         // Ban ngày: MỘT dải nắng trên cả hình (`sourceAtop` — chỉ dính chỗ đã có Koa),
         // không phủ từng mảnh nên chỗ các mảnh chồng nhau không lộ (15/10, chủ dự án).
         layer.blendMode = .sourceAtop
         // dải nắng theo khung của hình (không theo phần vẽ tràn `bleed`) — như trước
-        let w = canvas.height / KoaMath.aspect, x0 = (canvas.width - w) / 2
+        let w = height / KoaMath.aspect, x0 = (canvas.width - w) / 2
         layer.fill(
           Path(CGRect(origin: .zero, size: canvas)),
           with: .linearGradient(
@@ -272,7 +295,7 @@ struct KoaFigureView: View {
               .init(color: .clear, location: 0.38),
               .init(color: .clear, location: 0.55),
               .init(color: Color(red: 0.29, green: 0.23, blue: 0.17).opacity(0.2), location: 1),
-            ]), startPoint: CGPoint(x: x0 + w, y: 0), endPoint: CGPoint(x: x0, y: canvas.height)))
+            ]), startPoint: CGPoint(x: x0 + w, y: top), endPoint: CGPoint(x: x0, y: canvas.height)))
       }
     }
   }
@@ -280,7 +303,7 @@ struct KoaFigureView: View {
 
 /// Linh vật theo cảm xúc (#527, K4 + V1) — `MascotFigure` của RN: Koa →
 /// `KoaFigureView` (cảm xúc → biểu cảm / tư thế qua `koaStateFor`, đồ trong tủ
-/// qua `wornFrom` với đồ của cảm xúc chồng lên; thử đồ thì luôn `happy` +
+/// qua `wornFrom` với đồ của cảm xúc chồng lên; trong phòng thay đồ thì luôn `happy` +
 /// `idle`); linh vật khác → `VectorMascotView` (khung đứng yên).
 struct MascotFigureView: View {
   /// `mascot.id` (`koa`, `blaze`, `swift`, `titan`, `drago`, `nova`).
@@ -291,11 +314,11 @@ struct MascotFigureView: View {
   /// Koa của chính người dùng: mặc đồ họ đang mặc (`AppServices.koaEquipped`) thay cho `equipped`. Để `false` ở chỗ
   /// vẽ linh vật của người khác (Cộng đồng) hay thử một món (tiệm).
   var wearsOwn = false
-  /// Dáng biểu cảm mới (25/10) — thắng tư thế / nét mặt của cảm xúc (không khi thử đồ).
+  /// Dáng biểu cảm mới (25/10) — thắng tư thế / nét mặt của cảm xúc.
   var gesture: KoaGesture?
   var size: CGFloat = 160
   var animated = true
-  var dress = false
+  var dressing: KoaDressing?
   var paper: Bool?
   /// Hạng vóc dáng của chủ linh vật; `nil` = người đang dùng (`AppServices.koaBuild`).
   var build: Int?
@@ -330,15 +353,14 @@ struct MascotFigureView: View {
       let (pose, amount): (KoaGesture?, Double) =
         if let own, own.1 > 0.01 { own } else { (gesture, direct?.dayAmount ?? 1) }
       KoaFigureView(
-        expression: dress ? .happy : face, pose: dress ? .idle : state.pose,
-        gesture: dress || amount < 0.02 ? nil : pose, dress: dress,
+        expression: face, pose: state.pose, gesture: amount < 0.02 ? nil : pose, dressing: dressing,
         worn: KoaEmotion.worn(outfits, emotion: emotion, awake: walks)
           .merging(state.outfit) { _, new in new }, size: size, animated: animated,
         paper: paper, build: build ?? services?.koaBuild ?? 0, interactive: interactive, stage: stage,
-        greet: greet, onTap: onTap, onTapZone: onTapZone, mouth: dress ? nil : direct?.mouth,
-        walk: dress ? nil : walk ?? direct?.walk, bleeds: walks,
+        greet: greet, onTap: onTap, onTapZone: onTapZone, mouth: direct?.mouth,
+        walk: walk ?? direct?.walk, bleeds: walks,
         headLook: direct?.gaze.head, eyes: direct?.gaze.eyes, blink: direct?.gaze.blink,
-        blinkRight: direct?.gaze.blinkRight, gestureAmount: dress ? 1 : amount, date: date, onTouch: onTouch, idleClock: idleClock)
+        blinkRight: direct?.gaze.blinkRight, gestureAmount: amount, date: date, onTouch: onTouch, idleClock: idleClock)
     } else {
       VectorMascotView(id: mascotId, size: size, mood: VectorMascot.Mood(emotion), equipped: Set(outfits))
     }

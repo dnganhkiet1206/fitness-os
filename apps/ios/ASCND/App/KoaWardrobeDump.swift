@@ -103,7 +103,6 @@
         sets.flatMap { id, worn in
           [
             fig("\(id) nhảy", .grin, .idle, worn, .cheer), fig("\(id) ta-da", .grin, .idle, worn, .taDa),
-            Cell(label: "\(id) thử đồ", view: KoaFigureView(dress: true, worn: worn, size: 210, animated: false, build: 2)),
             fig("\(id) b0", .content, .idle, worn, nil, 0), fig("\(id) b3", .content, .idle, worn, nil, 3),
             fig("\(id) b5", .content, .idle, worn, nil, 5),
           ]
@@ -133,12 +132,54 @@
         }, columns: 6, to: dir)
     }
 
+    /// Mỗi món một dải phim: 15 khung từ lúc chạm tới lúc Koa đứng yên.
+    @MainActor private func dressing(_ dir: URL) async {
+      typealias W = KoaFlags.Worn
+      let full: W = [.head: "beanie", .top: "hoodie", .bottom: "jogger", .shoes: "runner"]
+      var acts: [(String, W, W, Int)] = []
+      for (slot, id) in [
+        (KoaFlags.Slot.head, "cap"), (.top, "tee"), (.top, "tank"), (.bottom, "short"), (.shoes, "sneaker"), (.back, "hydro"), (.hand, "wrap"),
+      ] {
+        acts.append(("on_\(slot.rawValue)_\(id)", [:], [slot: id], 0))
+        acts.append(("off_\(slot.rawValue)_\(id)", [slot: id], [:], 0))
+      }
+      acts.append(("swap_head", [.head: "cap"], [.head: "beanie"], 0))
+      acts.append(("set_on", [:], full, 0))
+      acts.append(("set_b5", [:], full, 5))
+      acts.append(("set_off", full, [:], 0))
+      for (name, from, to, build) in acts {
+        var act = KoaDressing(worn: from, at: 0)
+        act.change(to: to, at: 0)
+        let count = 16, end = act.end
+        let strip = HStack(spacing: 2) {
+          ForEach(0..<count, id: \.self) { i in
+            let ms = end * Double(i) / Double(count - 1)
+            VStack(spacing: 0) {
+              KoaFigureView(dressing: act, worn: to, size: 150, still: ms, build: build).frame(width: 168, height: 200)
+              Text(verbatim: "\(Int(ms))").font(.system(size: 13)).foregroundStyle(.black)
+            }
+            .background(Color(red: 0.93, green: 0.88, blue: 0.8))
+          }
+        }
+        let r = ImageRenderer(content: strip.environment(\.colorScheme, .light))
+        r.scale = 1
+        try? r.uiImage?.pngData()?.write(to: dir.appending(path: "\(name).png"))
+        await Task.yield()
+      }
+    }
+
     @MainActor private func dump() async {
       let dir = URL.documentsDirectory.appending(path: "wardrobe")
       try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
       // Bảng soi bằng mắt (21/12): mọi món đang bán, mọi nét mặt, dáng, cảm xúc — mỗi bảng một ảnh có nhãn.
       if ProcessInfo.processInfo.environment["ASCND_DEBUG_WARDROBE_SHEETS"] == "1" {
         await sheets(dir)
+        try? "ok".write(to: dir.appending(path: "DONE"), atomically: true, encoding: .utf8)
+        return
+      }
+      // Từng khung của động tác mặc / tháo (23/12): `ASCND_DEBUG_DRESSING=1`.
+      if ProcessInfo.processInfo.environment["ASCND_DEBUG_DRESSING"] == "1" {
+        await dressing(dir)
         try? "ok".write(to: dir.appending(path: "DONE"), atomically: true, encoding: .utf8)
         return
       }
@@ -195,19 +236,6 @@
           let r = ImageRenderer(content: view)
           r.scale = 1
           try? r.uiImage?.pngData()?.write(to: dir.appending(path: "_bare_\(pose.rawValue)_b\(build).png"))
-        }
-      }
-      // Tư thế thử đồ (dang tay): áo / băng cổ tay ở cả ba hạng (Kiệt 29/10: tay áo trái).
-      for slot in [KoaFlags.Slot.top, .hand, .back] {
-        for id in MascotShop.onSale.filter({ $0.slot == slot.rawValue }).compactMap(\.koaId) {
-          for build in builds {
-            let view = KoaFigureView(dress: true, worn: [slot: id], size: 220, animated: false, build: build)
-              .frame(width: 240, height: 300).background(Color(white: 0.12))
-            let r = ImageRenderer(content: view)
-            r.scale = 1
-            try? r.uiImage?.pngData()?.write(to: dir.appending(path: "\(slot.rawValue)_\(id)_dress_b\(build).png"))
-            await Task.yield()
-          }
         }
       }
       // Bộ phối cho mock (nền trong suốt, lớn).

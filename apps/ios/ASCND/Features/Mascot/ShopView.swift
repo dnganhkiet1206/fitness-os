@@ -6,8 +6,10 @@ import SwiftUI
 ///
 /// - Trên: chính căn phòng của Koa (`ShopStage`), tràn mép; máy quay đi giữa Koa và từng chỗ trong phòng.
 /// - Dưới: một bảng ba phần Trang phục / Đồ phòng / Bộ đồ. Ô chỉ có hình, tên và giá; không khung trong khung.
-/// - Thử nhiều món một lúc (mỗi ô một món), rồi một thanh ở đáy màn, ngay tầm ngón cái: Mặc (đồ đã có), Mua (có bảng
-///   xác nhận, hỏng thì dừng và nói rõ — server định giá, trừ xu), hay Để dành khi chưa đủ xu.
+/// - Đồ đã có: chạm là Koa mặc và lưu luôn, chạm lại hay "Không mặc" là tháo, có nút hoàn tác (Kiệt 23/12: "UI UX lúc mặc
+///   và thử và tháo đồ"; trước phải bấm thêm "Mặc" / "Cởi" ở thanh dưới).
+/// - Đồ chưa có: chạm là thử, và chỉ lúc ấy mới có thanh ở đáy màn: Mua (có bảng xác nhận, hỏng thì dừng và nói rõ;
+///   server định giá, trừ xu), hay Để dành khi chưa đủ xu.
 /// - Phối ngẫu nhiên từ đồ đã có, lưu bộ tự phối, gửi ảnh Koa (`KoaCloset`, giữ trên máy).
 struct ShopView: View {
   let book: MascotShopBook
@@ -32,9 +34,12 @@ struct ShopView: View {
   @State private var filter: Filter = .all
   /// Đang thử: nhóm mặc (`MascotShop.wearGroup`) → món, `nil` = cởi món đang mặc ở nhóm ấy.
   @State private var trying: [String: String?] = [:]
-  /// Bộ đếm lượt mặc thử — Koa cúi nhìn đồ mỗi lần một món lên người.
-  @State private var wearTick = 0
-  @State private var dressing = false
+  /// Nhóm đang thử chung với một món chưa mua (thử cả bộ): chờ mua xong mới lưu, bỏ thử thì về nguyên như cũ.
+  @State private var held: Set<String> = []
+  @State private var saving = false
+  /// Các bộ vừa mặc trước đây, mới nhất ở cuối, để hoàn tác.
+  @State private var past: [[String]] = []
+  @State private var taps = 0
   @State private var notice: Notice?
   @State private var confirming = false
   @State private var applying = false
@@ -43,8 +48,6 @@ struct ShopView: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.dynamicTypeSize) private var typeSize
 
-  /// `DRESS_HOLD` = 4,2 giây.
-  private static let dressHold = Duration.milliseconds(4200)
   /// Bảng chọn bo góc đè lên chân sân khấu chừng này.
   private static let lap: CGFloat = 26
   /// Bề rộng trang; từ 900 điểm sân khấu đứng cạnh kệ đồ thay vì nằm trên.
@@ -94,14 +97,18 @@ struct ShopView: View {
     .toolbar(.hidden, for: .tabBar)
     // Giờ và pin đọc được trên tranh, bất kể máy để chế độ nào.
     .toolbarColorScheme(wide ? nil : daytime ? .light : .dark, for: .navigationBar)
-    .toolbar { ToolbarItem(placement: .topBarTrailing) { coins.padding(.horizontal, 6) } }
+    // cùng hàng nút với phòng Koa, sáng tối theo giao diện app (Kiệt 23/12)
+    .toolbar(.hidden, for: .navigationBar)
+    .safeAreaInset(edge: .top, spacing: 0) { KoaRoomTopBar { coins.padding(.horizontal, 14) } }
+    .keepsSwipeBack()
     .loadTask {
       if store == nil { store = KoaClosetStore(userId: book.userId) }
       if case .loading = book.phase { await book.load() }
       open(start)
     }
     .sensoryFeedback(.success, trigger: bought)
-    .sensoryFeedback(.selection, trigger: wearTick)
+    .sensoryFeedback(.selection, trigger: taps)
+    .onChange(of: free.map { "\($0.group)=\($0.key ?? "")" }) { _, _ in save() }
     .onChange(of: notice) { _, new in
       if let new { AccessibilityNotification.Announcement(new.text).post() }
     }
@@ -164,18 +171,24 @@ struct ShopView: View {
 
   private func stage(top: CGFloat, bottom: CGFloat) -> some View {
     ShopStage(
-      equipped: wornWithTheme, spot: tab == .room ? spot : nil, dress: dressing, rank: book.gains.rank, daytime: daytime,
-      top: top, bottom: bottom,
-      pick: tab == .room ? { s in spot = s; notice = nil } : nil)
-      .task(id: wearTick) {
-        guard wearTick > 0 else { return }
-        dressing = true
-        try? await Task.sleep(for: Self.dressHold)
-        if !Task.isCancelled { dressing = false }
+      equipped: wornWithTheme, spot: tab == .room ? spot : nil, ready: book.phase == .ready, cheers: bought,
+      rank: book.gains.rank, daytime: daytime, top: top, bottom: bottom,
+      pick: tab == .room ? { s in spot = s; notice = nil } : nil,
+      pickSlot: tab == .outfits && book.phase == .ready ? { s in choose { slot = s } } : nil)
+      .overlay(alignment: .bottomLeading) {
+        // đang thử món chưa mua thì nút ✕ ở thanh dưới đã là lối quay lại
+        if tab != .room, toBuy.isEmpty, let back = undoable {
+          tool("arrow.uturn.backward", String(localized: "wd.undo")) { undo(to: back) }
+            .accessibilityIdentifier("shop.undo")
+            .padding(DS.Spacing.md)
+            .padding(.bottom, bottom)
+            .transition(.scale(scale: 0.6).combined(with: .opacity))
+        }
       }
+      .animation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion), value: toBuy.isEmpty && undoable != nil)
       .overlay(alignment: .bottomTrailing) {
         if case .ready = book.phase {
-          tools.padding(DS.Spacing.md).padding(.bottom, bottom).environment(\.colorScheme, daytime ? .light : .dark)
+          tools.padding(DS.Spacing.md).padding(.bottom, bottom)
         }
       }
   }
@@ -225,7 +238,13 @@ struct ShopView: View {
 
   /// Koa mặc thử đúng bộ này, ô nào bộ không có thì để trống.
   private func wear(_ outfit: [String]) {
+    remember()
+    put(on: outfit)
+  }
+
+  private func put(on outfit: [String]) {
     notice = nil
+    taps += 1
     withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) {
       for s in KoaFlags.Slot.allCases {
         let group = "outfit:\(s.rawValue)"
@@ -233,8 +252,32 @@ struct ShopView: View {
         let current = book.inventory.first { $0.equipped && MascotShop.wearGroup($0.itemKey) == group }?.itemKey
         if key == current { trying[group] = nil } else { trying[group] = .some(key) }
       }
+      hold()
     }
-    wearTick += 1
+  }
+
+  /// Cả bộ có món chưa mua thì những món đã có trong bộ cũng chỉ là đang thử.
+  private func hold() {
+    held = toBuy.isEmpty ? [] : Set(changes.map(\.group))
+  }
+
+  /// Nhớ bộ đang mặc trước khi đổi.
+  private func remember() {
+    let now = KoaCloset.clothes(worn)
+    guard past.last != now else { return }
+    past.append(now)
+    if past.count > 12 { past.removeFirst() }
+  }
+
+  /// Bộ gần nhất khác bộ đang đứng trên bục.
+  private var undoable: [String]? {
+    let now = KoaCloset.clothes(worn)
+    return past.last { $0 != now }
+  }
+
+  private func undo(to outfit: [String]) {
+    if let i = past.lastIndex(of: outfit) { past.removeSubrange(i...) }
+    put(on: outfit)
   }
 
   private func keepOutfit() {
@@ -274,25 +317,54 @@ struct ShopView: View {
     toBuy.first { ($0.unlockRank ?? 0) > book.gains.rank }
   }
 
-  private static func isRoom(_ group: String) -> Bool { group == "stage" || group.hasPrefix("decor:") }
-
-  /// Tên của một thay đổi. Cởi đồ thì nói "Cởi"; chỗ trong phòng thì là trở về món gốc.
-  private func changeName(_ change: (group: String, key: String?)) -> String {
-    if let item = change.key.flatMap(MascotShop.item) { return item.name(lang) }
-    guard Self.isRoom(change.group) else {
-      let off = book.inventory.first { $0.equipped && MascotShop.wearGroup($0.itemKey) == change.group }
-      guard let item = off.flatMap({ MascotShop.item($0.itemKey) }) else { return String(localized: "shop.takeoff") }
-      return String(localized: "shop.takeoff.item \(item.name(lang))")
+  /// Thay đổi không phải mua gì: lưu ngay.
+  private var free: [(group: String, key: String?)] {
+    changes.filter { c in
+      guard c.key.map(book.owned.contains) ?? true else { return false }
+      return toBuy.isEmpty || !held.contains(c.group)
     }
-    let spot = change.group == "stage" ? "theme" : String(change.group.dropFirst("decor:".count))
-    return "\(Self.spotName(spot)): \(String(localized: "wd.default"))"
   }
 
-  /// Chữ trên nút khi không phải mua gì (22/12): đúng việc sắp làm. Trước đây luôn là "Mặc", kể cả khi cởi nón hay đổi đèn.
-  private var applyTitle: String {
-    let outfit = changes.filter { !Self.isRoom($0.group) }
-    if outfit.isEmpty { return String(localized: "wd.use") }
-    return outfit.contains { $0.key != nil } ? String(localized: "shop.wear") : String(localized: "shop.takeoff")
+  /// Lưu lần lượt những gì vừa đổi. Hình trên Koa đã đổi từ lúc chạm; server từ chối thì trả về như cũ và nói lý do.
+  private func save() {
+    guard !saving, !free.isEmpty else { return }
+    saving = true
+    Task {
+      defer { saving = false }
+      var waits = 0
+      while let change = free.first {
+        let result: MascotShopBook.WearOutcome
+        if let key = change.key {
+          result = await book.setWorn(key, on: true)
+        } else if let current = book.inventory.first(where: { $0.equipped && MascotShop.wearGroup($0.itemKey) == change.group })?.itemKey {
+          result = await book.setWorn(current, on: false)
+        } else {
+          drop(change)
+          continue
+        }
+        switch result {
+        case .done: drop(change)
+        case .busy:
+          waits += 1
+          guard waits < 20 else { return }
+          try? await Task.sleep(for: .milliseconds(150))
+        case .gone:
+          drop(change)
+          notice = Notice(text: String(localized: "shop.error.gone"), good: false)
+        case .failed(let f):
+          drop(change)
+          // Đổi món đã có thì không trừ xu nào: câu "xu được trừ ở máy chủ" của lúc mua không hợp ở đây.
+          notice = Notice(text: f == .offline ? String(localized: "shop.wear.offline") : Self.message(f), good: false)
+        }
+      }
+    }
+  }
+
+  /// Xong một thay đổi, trừ khi trong lúc chờ người dùng đã đổi ý lần nữa.
+  private func drop(_ change: (group: String, key: String?)) {
+    guard let now = trying[change.group], now == change.key else { return }
+    trying[change.group] = nil
+    held.remove(change.group)
   }
 
   private var total: Int { toBuy.reduce(0) { $0 + $1.price } }
@@ -315,19 +387,22 @@ struct ShopView: View {
             if !Task.isCancelled { withAnimation(reduceMotion ? nil : .easeOut(duration: 0.25)) { self.notice = nil } }
           }
       }
-      if case .ready = book.phase, !changes.isEmpty { tryBar.transition(.move(edge: .bottom).combined(with: .opacity)) }
+      if case .ready = book.phase, !toBuy.isEmpty { tryBar.transition(.move(edge: .bottom).combined(with: .opacity)) }
     }
     .frame(maxWidth: 560)
     .padding(.horizontal, 12)
     .padding(.bottom, DS.Spacing.sm)
-    .animation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion), value: changes.isEmpty)
+    .animation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion), value: toBuy.isEmpty)
   }
 
   private var tryBar: some View {
     let short = total - book.balance
     return HStack(spacing: DS.Spacing.sm) {
       Button {
-        withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { trying = [:] }
+        withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) {
+          trying = [:]
+          held = []
+        }
       } label: {
         Image(systemName: "xmark")
           .font(.system(size: 15, weight: .bold))
@@ -339,11 +414,11 @@ struct ShopView: View {
       .accessibilityLabel(Text("wd.try.clear"))
       VStack(alignment: .leading, spacing: 1) {
         // từ hai món thì tên bị cắt giữa chừng trên máy hẹp: nói số món, tên từng món đã có dưới ô của nó
-        Text(verbatim: changes.count > 1 ? String(localized: "wd.try.count \(changes.count)") : changes.map(changeName).joined())
+        Text(verbatim: toBuy.count > 1 ? String(localized: "wd.try.count \(toBuy.count)") : toBuy.map { $0.name(lang) }.joined())
           .font(DS.TextStyle.footnote.weight(.semibold))
           .foregroundStyle(DS.Color.foreground.swiftUI)
           .lineLimit(1)
-        if lockedTry == nil, !toBuy.isEmpty {
+        if lockedTry == nil {
           if short > 0 {
             Text("wd.short \(short.formatted(.number.locale(.app)))")
               .font(DS.TextStyle.caption)
@@ -353,8 +428,8 @@ struct ShopView: View {
               .font(DS.TextStyle.caption)
               .foregroundStyle(DS.Color.mutedForeground.swiftUI)
           }
-        } else if changes.count > 1 || changes.first?.key != nil {
-          Text(verbatim: changes.count > 1 ? changes.map(changeName).joined(separator: ", ") : String(localized: "wd.state.owned"))
+        } else {
+          Text("wd.state.trying")
             .font(DS.TextStyle.caption)
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
         }
@@ -370,7 +445,7 @@ struct ShopView: View {
           .padding(.horizontal, 12)
           .frame(minHeight: 44)
           .background(DS.Color.foreground.swiftUI.opacity(0.1), in: Capsule())
-      } else if short > 0, !toBuy.isEmpty {
+      } else if short > 0 {
         let saving = savingFor.map { $0.key == store?.closet.goal } ?? false
         Button {
           let key = saving ? nil : savingFor?.key
@@ -385,14 +460,11 @@ struct ShopView: View {
         .accessibilityIdentifier("shop.goal")
       } else {
         Button {
-          if toBuy.isEmpty { Task { await apply() } } else { confirming = true }
+          confirming = true
         } label: {
           HStack(spacing: 4) {
             if applying { ProgressView().controlSize(.small) }
-            Text(
-              toBuy.isEmpty
-                ? applyTitle
-                : String(localized: "wd.try.buy \(total.formatted(.number.locale(.app)))"))
+            Text("wd.try.buy \(total.formatted(.number.locale(.app)))")
           }
         }
         .buttonStyle(DSPillButtonStyle(.primary))
@@ -485,7 +557,10 @@ struct ShopView: View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, DS.Spacing.lg)
         } else {
-          LazyVGrid(columns: columns, spacing: DS.Spacing.md) { ForEach(shown) { tile($0) } }
+          LazyVGrid(columns: columns, spacing: DS.Spacing.md) {
+            if let slot, filter != .buyable { bareTile(slot) }
+            ForEach(shown) { tile($0) }
+          }
         }
       }
     case .room:
@@ -579,11 +654,15 @@ struct ShopView: View {
     }
   }
 
+  private func choose(_ action: @escaping () -> Void) {
+    notice = nil
+    withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion), action)
+  }
+
   /// Một ô chọn của hàng trên lưới; dùng chung cho đồ mặc và đồ phòng.
   private func choice(_ symbol: String, _ name: String, on: Bool, action: @escaping () -> Void) -> some View {
     Button {
-      notice = nil
-      withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion), action)
+      choose(action)
     } label: {
       VStack(spacing: 5) {
         Group {
@@ -653,16 +732,18 @@ struct ShopView: View {
   private func tap(_ it: MascotShop.Item) {
     let group = MascotShop.wearGroup(it.key)
     notice = nil
+    taps += 1
+    if it.kind == .outfit { remember() }
+    held.remove(group)
     withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) {
       if let tried = trying[group], tried == it.key {
         // chạm lại món đang thử → bỏ thử, về đồ đang mặc
         trying[group] = nil
       } else if trying[group] == nil, book.equipped.contains(it.key) {
-        // chạm món đang mặc → thử cởi
+        // chạm món đang mặc → tháo
         trying[group] = .some(nil)
       } else {
         trying[group] = .some(it.key)
-        if it.kind == .outfit { wearTick += 1 }
       }
     }
   }
@@ -680,6 +761,8 @@ struct ShopView: View {
     }()
     return Button {
       notice = nil
+      taps += 1
+      held.remove(group)
       withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) {
         // về gốc = cởi món đang dùng; đang thử gốc mà chạm lại thì bỏ thử
         if trying[group] != nil { trying[group] = nil }
@@ -696,15 +779,46 @@ struct ShopView: View {
     .accessibilityHint(Text("shop.preview"))
   }
 
+  /// Ô đầu của một chỗ trên người: không mặc gì ở đó. Lối tháo đồ nhìn thấy được, cạnh việc chạm lại món đang mặc.
+  private func bareTile(_ slot: KoaFlags.Slot) -> some View {
+    let group = "outfit:\(slot.rawValue)"
+    let on = !worn.contains { MascotShop.wearGroup($0) == group }
+    return Button {
+      guard !on else { return }
+      notice = nil
+      taps += 1
+      remember()
+      held.remove(group)
+      let current = book.inventory.contains { $0.equipped && MascotShop.wearGroup($0.itemKey) == group }
+      withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) {
+        trying[group] = current ? .some(nil) : nil
+      }
+    } label: {
+      tileFace(nil, name: String(localized: "wd.none"), on: on, bare: true) { Text(on ? "wd.none.on" : "shop.takeoff") }
+    }
+    .buttonStyle(TodayPressStyle())
+    .accessibilityElement(children: .combine)
+    .accessibilityAddTraits(on ? .isSelected : [])
+    .accessibilityIdentifier("shop.none.\(slot.rawValue)")
+  }
+
   /// Hình của ô: vuông, bo góc; đang ở trên Koa thì có viền, đang mặc thì thêm dấu tích, đang để dành thì có sao.
   private func tileFace<Status: View>(
-    _ it: MascotShop.Item?, name: String, on: Bool, worn: Bool = false, locked: Bool = false, @ViewBuilder status: () -> Status
+    _ it: MascotShop.Item?, name: String, on: Bool, worn: Bool = false, locked: Bool = false, bare: Bool = false, @ViewBuilder status: () -> Status
   ) -> some View {
     let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
     return VStack(alignment: .leading, spacing: 7) {
       Color.clear
         .aspectRatio(1, contentMode: .fit)
-        .overlay { ShopThumb(item: it, spot: spot) }
+        .overlay {
+          if bare {
+            ShopBackdrop().overlay {
+              Image(systemName: "nosign").font(.system(size: 34, weight: .light)).foregroundStyle(DS.Color.foreground.swiftUI.opacity(0.55))
+            }
+          } else {
+            ShopThumb(item: it, spot: spot)
+          }
+        }
         .clipShape(shape)
         .overlay { shape.strokeBorder(DS.Color.foreground.swiftUI.opacity(on ? 1 : 0.08), lineWidth: on ? 2.5 : 0.75) }
         .overlay(alignment: .topTrailing) {
@@ -870,7 +984,7 @@ struct ShopView: View {
     }
   }
 
-  /// Mua món chưa có (lần lượt, hỏng thì dừng), rồi mặc / cởi đúng như đang thử.
+  /// Mua món chưa có (lần lượt, hỏng thì dừng). Mua xong thì mọi thứ đang thử là của mình, `save` lưu tiếp.
   private func apply() async {
     guard !applying else { return }
     applying = true
@@ -896,41 +1010,9 @@ struct ShopView: View {
       }
     }
     noteBought(got, of: buying)
-    // KOA-T19: gom kết quả của mọi chỗ mặc thành MỘT thông báo (trước đây cái sau đè cái
-    // trước, chỗ đang bận thì im lặng bỏ qua); chỗ chưa mặc được giữ lại để thử lại.
-    var unfinished: Set<String> = []
-    var firstProblem: String?
-    for change in changes {
-      let result: MascotShopBook.WearOutcome
-      if let key = change.key {
-        result = await book.setWorn(key, on: true)
-      } else if let current = book.inventory.first(where: {
-        $0.equipped && MascotShop.wearGroup($0.itemKey) == change.group
-      })?.itemKey {
-        result = await book.setWorn(current, on: false)
-      } else {
-        continue
-      }
-      switch result {
-      case .done: break
-      case .busy:
-        unfinished.insert(change.group)
-      case .gone:
-        unfinished.insert(change.group)
-        firstProblem = firstProblem ?? String(localized: "shop.error.gone")
-      case .failed(let f):
-        unfinished.insert(change.group)
-        // Đổi món đã có thì không trừ xu nào: câu "xu được trừ ở máy chủ" của lúc mua không hợp ở đây.
-        firstProblem = firstProblem ?? (f == .offline ? String(localized: "shop.wear.offline") : Self.message(f))
-      }
-    }
-    withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { trying = trying.filter { unfinished.contains($0.key) } }
-    if !unfinished.isEmpty {
-      let reason = firstProblem ?? String(localized: "shop.wear.busy")
-      notice = Notice(text: String(localized: "shop.wear.partial \(unfinished.count) \(reason)"), good: false)
-    } else if notice == nil, got > 0 {
-      notice = Notice(text: String(localized: "shop.bought"), good: true)
-    }
+    held = []
+    if notice == nil { notice = Notice(text: String(localized: "shop.bought"), good: true) }
+    save()
   }
 
   private func noteBought(_ got: Int, of buying: [MascotShop.Item]) {
@@ -1088,10 +1170,12 @@ struct ShopView: View {
   /// Koa mặc thử cả bộ trên sân khấu; món nào chưa có thì thanh dưới tính tổng tiền như khi thử từng món.
   private func tryOn(_ c: MascotShop.Collection) {
     notice = nil
+    taps += 1
+    remember()
     withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) {
       for key in c.itemKeys { trying[MascotShop.wearGroup(key)] = .some(key) }
+      hold()
     }
-    wearTick += 1
   }
 
   private func claim(_ c: MascotShop.Collection) async {

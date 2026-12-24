@@ -110,6 +110,10 @@ public enum KoaRender {
     ///
     /// Chỉ vẽ món đồ, không có Koa: ô cửa hàng cho thấy chính món ấy (22/12).
     public var itemsOnly = false
+    /// Pieces on their way on or off the body (`KoaDressing`), measured from where they belong.
+    ///
+    /// Món đang được mặc / tháo: lệch chỗ của nó bao nhiêu, mờ bao nhiêu.
+    public var fits: [KoaFlags.Slot: KoaDressing.Fit] = [:]
 
     public init() {}
   }
@@ -196,6 +200,16 @@ public enum KoaRender {
     var groundShadow = true
     var itemsOnly = false
     var inItem = false
+    var fits: [KoaFlags.Slot: KoaDressing.Fit] = [:]
+    /// Đang vẽ bên trong tay / chân nào: −1 trái, 1 phải, 0 là thân và đầu.
+    var side = 0
+  }
+
+  /// `it_<slot>_<id>` → slot.
+  static func itemSlot(_ cond: String) -> KoaFlags.Slot? {
+    guard cond.hasPrefix("it_") else { return nil }
+    let rest = cond.dropFirst(3)
+    return rest.firstIndex(of: "_").flatMap { KoaFlags.Slot(rawValue: String(rest[..<$0])) }
   }
 
   static func isEyeGroup(_ n: KoaScene.Node) -> Bool { n.kids?.contains { $0.id == "pupil_left" } ?? false }
@@ -268,8 +282,24 @@ public enum KoaRender {
     }
     if let cond = n.cond, !(c.flags[cond]?.truthy ?? false) { return [] }
     if armHidden { return [] }
+    // món đồ đang trên đường lên / rời người
+    if !c.fits.isEmpty, let slot = n.cond.flatMap(itemSlot), let fit = c.fits[slot] {
+      let g = c.side < 0 ? fit.left : c.side > 0 ? fit.right : fit.main
+      guard g.opacity > 0.002 else { return [] }
+      var one = c
+      one.fits = [:]
+      let drawn = node(l, one, armPart: armPart, armHidden: armHidden)
+      var m = KoaMath.mul(KoaGesture.move(g.x, g.y), KoaGesture.rot(g.turn, 120, 60))
+      // vải nằm bẹp: thấp lại quanh gấu quần
+      if g.flat > 0.001 { m = KoaMath.mul(m, KoaMath.opsMat([KoaScene.Op("s", [1 + 0.12 * g.flat, 1 - 0.58 * g.flat])], 120, 277)) }
+      return [Element("G", g.opacity < 0.998 ? ["opacity": .number(g.opacity)] : [:], matrix: m, kids: drawn)]
+    }
     // lớp tay của dáng giơ tay: bỏ tay khỏi hình chính, hoặc chỉ vẽ tay
     var c = c
+    if !c.fits.isEmpty {
+      if n.id == "FOOT_L" || n.bind == "armRankL" { c.side = -1 }
+      if n.id == "FOOT_R" || n.bind == "armRankR" { c.side = 1 }
+    }
     if n.id == "FACE" { c.inFace = true }
     if c.itemsOnly {
       if n.cond?.hasPrefix("it_") == true { c.inItem = true }
@@ -736,6 +766,7 @@ public enum KoaRender {
     // bố cục, không phải hoạt ảnh: áp cả cho khung đứng yên
     c.groundShadow = o.groundShadow
     c.itemsOnly = o.itemsOnly
+    c.fits = o.fits
     guard o.live, !KoaScene.rn else { return c }
     c.blinkRight = o.blink == nil ? nil : o.blinkRight
     if let from = o.faceFrom, o.faceMix < 1, !o.dress {

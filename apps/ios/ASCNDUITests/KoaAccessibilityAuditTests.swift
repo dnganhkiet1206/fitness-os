@@ -151,7 +151,7 @@ final class KoaAccessibilityAuditTests: XCTestCase {
     continueAfterFailure = false
     let app = XCUIApplication()
     app.launchArguments += [
-      "-uiTestFakeBackend", "YES", "-koaBench", "live", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+      "-uiTestFakeBackend", "YES", "-koaBench", "live", "-koaDockOpen", "YES", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
     ]
     app.launch()
     guard element(app, "koa.stage.stage").waitForExistence(timeout: 90) else { throw NotOpened(screen: "room") }

@@ -58,7 +58,10 @@ struct ShopStage: View {
   let equipped: [String]
   /// `nil` = Koa; còn lại là một chỗ của `StudioScene.decorSpots`.
   var spot: String?
-  var dress = false
+  /// Tủ đồ đã đọc xong. Trước đó đồ hiện sẵn trên người, không diễn cảnh mặc.
+  var ready = true
+  /// Tăng mỗi lần mua xong: Koa nhún mừng.
+  var cheers = 0
   var rank = 0
   var daytime = false
   /// Phần trên bị thanh điều hướng che, phần dưới bị bảng chọn đè.
@@ -66,7 +69,14 @@ struct ShopStage: View {
   var bottom: CGFloat = 0
   /// Chạm vào đồ vật trong phòng để chọn chỗ của nó; `nil` = không nhận chạm.
   var pick: ((String) -> Void)?
+  /// Chạm vào một chỗ trên người Koa để mở đúng ô đồ ấy; `nil` = không nhận chạm.
+  var pickSlot: ((KoaFlags.Slot) -> Void)?
 
+  /// Lượt thay đồ đang diễn; giữ lại sau khi xong để lượt sau nối tiếp.
+  @State private var act: KoaDressing?
+  @State private var playing = false
+  @State private var turn = 0
+  @State private var landed = 0
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.locale) private var locale
 
@@ -97,7 +107,10 @@ struct ShopStage: View {
           .frame(width: Self.world.width * k, height: Self.world.height * k)
           .id(options)
           .transition(.opacity)
-        MascotFigureView(emotion: .idle, equipped: equipped, size: (Self.koaWidth * k * 1.3).rounded(), dress: dress)
+        MascotFigureView(
+          emotion: .idle, equipped: equipped, size: (Self.koaWidth * k * 1.3).rounded(), dressing: playing ? act : nil)
+          .id(reduceMotion ? outfit : [:])
+          .transition(.opacity)
           .scaleEffect(1 / 1.3, anchor: .bottom)
           .offset(y: 6 * k)
           .position(
@@ -110,6 +123,20 @@ struct ShopStage: View {
             if let r = Self.spots[s] { hit(s, r, k: k, pick) }
           }
         }
+        if let pickSlot {
+          ForEach(Self.parts, id: \.slot) { part in
+            Button {
+              pickSlot(part.slot)
+            } label: {
+              Color.clear.contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .frame(width: part.rect.width * k, height: part.rect.height * k)
+            .offset(x: part.rect.minX * k, y: (part.rect.minY - Self.world.minY) * k)
+          }
+          // hàng ô dưới bảng đã đọc đủ các chỗ này
+          .accessibilityHidden(true)
+        }
       }
       .frame(width: Self.world.width * k, height: Self.world.height * k, alignment: .topLeading)
       .scaleEffect(shot.zoom, anchor: .topLeading)
@@ -121,7 +148,65 @@ struct ShopStage: View {
     .clipped()
     // Cắt hình không cắt vùng chạm: không có dòng này thì chạm ngoài khung vẫn đổi chỗ đang chọn.
     .contentShape(Rectangle())
+    .onChange(of: outfit, initial: true) { old, new in change(from: old, to: new) }
+    .onChange(of: cheers) { _, _ in
+      guard !reduceMotion, var a = act else { return }
+      a.cheer(at: Self.now)
+      play(a)
+    }
+    .task(id: turn) { await follow() }  // load-task: chỉ hẹn giờ cho tiếng và rung, không đọc dữ liệu
+    .dsHaptic(.button, trigger: landed)
   }
+
+  private var outfit: KoaFlags.Worn { KoaEmotion.worn(equipped, emotion: .idle) }
+
+  private static var now: Double { Date.now.timeIntervalSinceReferenceDate * 1000 }
+
+  /// Đồ trên người đổi: diễn cảnh mặc / tháo. Lúc mới mở trang hay khi tắt chuyển động thì chỉ thay hình.
+  private func change(from old: KoaFlags.Worn, to new: KoaFlags.Worn) {
+    guard ready, old != new, !reduceMotion else {
+      if act == nil || old != new { act = KoaDressing(worn: new, at: Self.now) }
+      playing = false
+      return
+    }
+    var a = act ?? KoaDressing(worn: old, at: Self.now)
+    a.change(to: new, at: Self.now)
+    play(a)
+  }
+
+  private func play(_ a: KoaDressing) {
+    act = a
+    playing = true
+    turn += 1
+  }
+
+  /// Tiếng và rung đúng lúc món đồ chuyển động và yên chỗ.
+  private func follow() async {
+    guard playing, let act else { return }
+    let from = Self.now
+    for cue in act.cues where cue.at >= from - 30 {
+      if cue.at > Self.now { try? await Task.sleep(for: .milliseconds(cue.at - Self.now)) }
+      guard !Task.isCancelled else { return }
+      switch cue.kind {
+      case .cloth: KoaSound.play(.rustle, gain: 0.8)
+      case .land:
+        KoaSound.play(.click, gain: 0.7)
+        landed += 1
+      case .hop: KoaSound.play(.hop, gain: 0.5)
+      }
+    }
+    if act.end > Self.now { try? await Task.sleep(for: .milliseconds(act.end - Self.now)) }
+    if !Task.isCancelled { playing = false }
+  }
+
+  /// Từng chỗ trên người Koa trong toạ độ phòng.
+  private static let parts: [(slot: KoaFlags.Slot, rect: CGRect)] = [
+    (.head, CGRect(x: 138, y: 215, width: 114, height: 116)),
+    (.hand, CGRect(x: 134, y: 336, width: 122, height: 36)),
+    (.top, CGRect(x: 162, y: 331, width: 66, height: 37)),
+    (.bottom, CGRect(x: 158, y: 368, width: 74, height: 22)),
+    (.shoes, CGRect(x: 152, y: 390, width: 86, height: 28)),
+  ].filter { MascotShop.liveSlots.contains($0.slot) }
 
   private var options: StudioScene.Options {
     var o = RoomPicture.options(equipped: equipped, light: daytime, lang: String(locale.identifier.prefix(2)), rank: rank)
