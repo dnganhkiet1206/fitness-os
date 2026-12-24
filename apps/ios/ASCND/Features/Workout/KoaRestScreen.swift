@@ -148,6 +148,7 @@ struct KoaRestScreen: View {
     if let s = b.scene { return KoaPerformance.frame(s, at: b.t) }
     var f = KoaPerformance.Frame()
     f.walk.flipRaisedArms = true
+    f.walk.hugsShoulders = true
     let k = 0.5 - 0.5 * cos(b.t / 4200 * 2 * .pi)
     f.walk.bob = 1.4 * k
     f.walk.armLeft = 4 + 3 * k

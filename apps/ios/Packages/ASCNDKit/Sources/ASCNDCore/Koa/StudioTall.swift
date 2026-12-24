@@ -124,7 +124,7 @@ public enum StudioTall {
     let sun = !o.light ? [] : [
       KoaBedroom.ellipse(oceanMoonX, sunY, 34, 34, c.moon, opacity: 0.3), KoaBedroom.ellipse(oceanMoonX, sunY, 17, 17, c.moon),
     ]
-    // trời của tranh có đoạn trong suốt: trời của chủ đề phòng ở dưới nên cảnh hợp với phòng
+    // trời của tranh có đoạn trong suốt: trời của phòng ở dưới nên cảnh hợp với phòng
     return [Element("Defs", kids: [KoaBedroom.linear("tallSky", c.sky)]), KoaBedroom.rect(170, -180, 240, 360, "url(#tallSky)")] + defs + [
       Element("G", matrix: [sx, 0, 0, sy, 206 - 278 * sx, -151 - 101 * sy], kids: [glass]),
     ] + sun + [

@@ -199,6 +199,7 @@ public struct KoaDressing: Sendable, Hashable {
     pose.armLeft = min(most, b[Body.arms] + b[Body.armL])
     pose.armRight = -min(most, b[Body.arms] + b[Body.armR])
     pose.flipRaisedArms = true
+    pose.hugsShoulders = true
     pose.earLeft = b[Body.ears]
     pose.earRight = b[Body.ears]
     let inn = Ease.smooth((ms - began) / 160), out = 1 - Ease.smooth((ms - end + 220) / 220)

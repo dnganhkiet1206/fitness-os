@@ -925,28 +925,41 @@ LINE, SH = "#A3ACB6", "#C8CFD6"
 # Thân "B" (23/10, Kiệt chọn): hẹp ngay dưới đầu rồi phình dần xuống bụng, như bản vẽ
 # mẫu (`native/assets/mascots/koa-construction-manual.png`); thân export cũ rộng ~108 ngay
 # ở vai nên trông thẳng. Hạng cao vẫn nở vai, gọn eo như 20/10, trên dáng mới.
+#
+# VẼ LẠI 23/12 (Kiệt: "vẽ lại koa ở các cấp độ cho đẹp hơn hiện tại nhìn hơi kì"). Trước đó cấp cao là nét gạch trên
+# tay (như vết xước), múi bụng hình nút bấm, vệt phấn trắng ở bàn tay và đai trễ xuống chân. Nay DÁNG nói trước: vai và
+# lưng xô rộng dần, eo thon, tay dày; cơ chỉ là mảng bóng mềm cùng màu lông (không nét, không đường viền; không vẽ ngực — Kiệt 23/12): tay từ cấp
+# 2, bốn múi ở cấp 4, sáu múi từ cấp 5, cấp 6 to và nét nhất.
 def rank_torso(t):
-    sh = 38 + 20 * t; ww = 53 - 7 * t
     L = lambda x: f"{120 - x:g}"; R_ = lambda x: f"{120 + x:g}"
-    return (f"M120 140 C {L(19 + 4 * t)} 140 {L(34 + 10 * t)} 150 {L(sh)} 167 C {L(sh + 4)} 184 {L(56 + 8 * t)} 202 {L(55 - 4 * t)} 226 "
-            f"C {L(55 - 4 * t)} 234 {L(54 - 6 * t)} 240 {L(ww)} 244 "
-            f"C {L(ww - 4)} 264 92 279 120 279 C 148 279 {R_(ww - 4)} 264 {R_(ww)} 244 "
-            f"C {R_(54 - 6 * t)} 240 {R_(55 - 4 * t)} 234 {R_(55 - 4 * t)} 226 C {R_(56 + 8 * t)} 202 {R_(sh + 4)} 184 {R_(sh)} 167 "
-            f"C {R_(34 + 10 * t)} 150 {R_(19 + 4 * t)} 140 120 140 Z")
+    if t == 0:
+        return (f"M120 140 C {L(19)} 140 {L(34)} 150 {L(38)} 167 C {L(42)} 184 {L(56)} 202 {L(55)} 226 "
+                f"C {L(55)} 234 {L(54)} 240 {L(53)} 244 C {L(49)} 264 92 279 120 279 C 148 279 {R_(49)} 264 {R_(53)} 244 "
+                f"C {R_(54)} 240 {R_(55)} 234 {R_(55)} 226 C {R_(56)} 202 {R_(42)} 184 {R_(38)} 167 "
+                f"C {R_(34)} 150 {R_(19)} 140 120 140 Z")
+    # vai (y 167) → xô (y 200, chỗ rộng nhất) → eo (y 240) → hông nối vào chân; một đường cong trơn, không gãy;
+    # cầu vai nâng theo cấp để lấp khía giữa đỉnh tay và má
+    sh, lat, waist = 40 + 20 * t, 54 + 9 * t, 52 - 6.5 * t
+    half = lambda X: (f"{X(sh + 7)} 178 {X(lat)} 186 {X(lat)} 200 ", f"{X(lat)} 218 {X(waist)} 228 {X(waist)} 244 ")
+    a, b = half(L), half(R_)
+    back = lambda X: (f"C {X(waist)} 228 {X(lat)} 218 {X(lat)} 200 C {X(lat)} 186 {X(sh + 7)} 178 {X(sh)} 167 ")
+    return (f"M120 140 C {L(19 + 4 * t)} 140 {L(36 + 17 * t)} {150 - 9 * t:g} {L(sh)} 167 C {a[0]}C {a[1]}"
+            f"C {L(waist - 2)} 264 92 279 120 279 C 148 279 {R_(waist - 2)} 264 {R_(waist)} 244 "
+            f"{back(R_)}C {R_(36 + 17 * t)} {150 - 9 * t:g} {R_(19 + 4 * t)} 140 120 140 Z")
 def stroke(dd, w=2.4, c=LINE, o=1):
     a = dict(stroke=c, stroke_width=w, stroke_linecap="round", fill="none")
     if o != 1: a['opacity'] = o
     return P(dd, **a)
 def mx(dd):
     return re.sub(r'(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)', lambda m: f"{240 - float(m.group(1)):g} {m.group(2)}", dd)
+SOFT = "#98A3AF"
+def soft(dd, o=.4, c=SOFT): return P(dd, fill=c, opacity=o)
 def arm_marks(left):
+    """Đáy bắp tay: một mảng bóng thuôn đi từ mép ngoài vào, tắt trước khi chạm thân (thân che lên tay nên mảng nào chạm
+    thân sẽ bị cắt vuông). Một mảng là đủ: hai mảng song song trông như sọc áo."""
     f = (lambda d: d) if left else mx
-    out = [G([stroke(f("M57 188 C 48 198 44 207 45 215")), stroke(f("M65 181 C 61 186 58 191 57 196"), w=3, c="#FFFFFF", o=0.35)], **{"if": "rk1"}),
-           G([stroke(f("M69 172 C 62 175 57 181 55 188"), w=2.2)], **{"if": "rk2"}),
-           G([stroke(f("M50 214 C 52 222 56 228 58 233"), w=2)], **{"if": "rk3"})]
-    chalk = [(48, 238, 5, .55), (55, 242, 3.5, .45), (44, 232, 3, .4)]
-    out.append(G([C(x if left else 240 - x, y, r, fill="#FFFFFF", opacity=o) for x, y, r, o in chalk], **{"if": "rk4"}))
-    return out
+    d_ = f("M40 213 C 48 214 56 209 61 200 C 60 211 51 220 38 219 Z")
+    return [G([soft(d_, .3)], **{"if": "rk1"}), G([soft(d_, .16)], **{"if": "rk4"})]
 
 # ---- Nét mặt vẽ thêm (01/11, Kiệt: "bạn đc phép vẽ thêm"): miệng nghỉ và ba khẩu hình nói.
 # Cùng màu, cùng nét với miệng gốc; chỉ hiện khi cờ bật nên các nét mặt cũ không đổi.
@@ -1027,6 +1040,16 @@ d['keyframes']['koaSweat'] = {"tf": [{"o": 0, "ops": [["t", 0, -4], ["s", 0.7, 0
 d['keyframes']['koaPantTongue'] = {"tf": [{"o": 0, "ops": [["s", 1, 0.9]], "to": [["s", 1, 1.1]]},
                                           {"o": 0.5, "ops": [["s", 1, 1.1]], "to": [["s", 1, 0.9]]}, {"o": 1, "ops": [["s", 1, 0.9]]}]}
 
+# Dáng cầm tạ: tay CHỈ xoay ở vai (23/12, Kiệt khoanh: "hạ vai thì bị hở 1 khúc ở cổ"). Bản RN cho cả cánh tay trượt
+# xuống 14 đơn vị lúc nghỉ: vai rời khỏi cằm, tay tuột khỏi ống áo, rồi bật lên khi hết vòng. Ba lần nâng, rồi nghỉ ở
+# góc thấp nhất; góc nghỉ 16° khép vào thân nên cũng không còn khe giữa tạ và hông.
+CURL_REST, CURL_UP = 16, 28
+for name, side in (("koaCurlA14", -1), ("koaCurlB14", 1)):
+    low, high = [["r", side * CURL_REST]], [["r", side * CURL_UP]]
+    d['keyframes'][name] = {"tf": [
+        *({"o": i / 10, "ops": low if i % 2 == 0 else high, "to": high if i % 2 == 0 else low} for i in range(6)),
+        {"o": 0.6, "ops": low, "to": low}, {"o": 1, "ops": low}]}
+
 # 1. Thân: torso_front đứng → 6 biến thể theo hạng (hạng 0 = nguyên bản).
 torso_stand = next(n for n in walk(rig) if n.get('if') == 'torsoStand' and any(k.get('id') == 'torso_front' for k in n.get('kids', [])))
 ti = next(i for i, k in enumerate(torso_stand['kids']) if k.get('id') == 'torso_front')
@@ -1042,17 +1065,19 @@ torso_stand['kids'][ti:ti + 1] = variants
 # 2. Cơ bụng + đường chữ V: trong TORSO, ngay sau bụng; chỉ khi thân đứng.
 torso = next(n for n in walk(rig) if n.get('id') == 'TORSO')
 bi_ = next(i for i, k in enumerate(torso['kids']) if k.get('id') == 'belly')
-def pads(rows):
-    out = []
-    for y, h in rows:
-        for x in (100.5, 121.5):
-            out += [R(x, y, 18, h, 7, fill=SH), stroke(f"M{x + 4:g} {y + 3} L{x + 14:g} {y + 3}", w=2, c="#FFFFFF", o=0.45)]
-    return out
-torso['kids'].insert(bi_ + 1, G([
-    G(pads([(200, 22), (225, 22)]), **{"if": "rkE3"}),
-    G(pads([(198, 19), (220, 19), (242, 19)]), **{"if": "rk4"}),
-    G([stroke("M74 212 C 78 234 88 252 101 262", w=2.2), stroke(mx("M74 212 C 78 234 88 252 101 262"), w=2.2)], **{"if": "rk4"}),
-], **{"if": "torsoStand"}))
+def crease(y, w, o):
+    """Một ngấn bụng: hai cung thuôn, cong xuống như đáy của múi cơ."""
+    left = f"M117.4 {y} C 112 {y + 3.4:g} {120 - w + 5:g} {y + 3.6:g} {120 - w:g} {y - 2:g} C {120 - w + 5:g} {y + 6.6:g} 112 {y + 6.4:g} 117.4 {y} Z"
+    return [soft(left, o), soft(mx(left), o)]
+def abs_(rows, bottom, o):
+    top = rows[0] - 12
+    groove = soft(f"M120 {top} Q122 {(top + bottom) / 2:g} 120 {bottom} Q118 {(top + bottom) / 2:g} 120 {top} Z", o + .1)
+    return [groove] + [x for y, w in zip(rows, (24, 23, 19)) for x in crease(y, w, o)]
+torso['kids'].insert(bi_ + 1, G([G([
+    G(abs_([216, 235], 252, .3), **{"if": "rkE3"}),
+    G(abs_([213, 231, 249], 262, .36), **{"if": "rkE4"}),
+    G(abs_([213, 231, 249], 262, .44), **{"if": "rkE5"}),
+], bind="bellyTurn")], **{"if": "torsoStand"}))
 
 # 3. Tay đứng: mỗi cánh tay + nét của nó vào MỘT nhóm hoạt ảnh (nét đi theo tay),
 #    rồi cả bên vào nhóm biến đổi hạng.
@@ -1092,15 +1117,7 @@ hand_free = next(n for n in walk(rig) if n.get('if') == 'handFree')
 hp = next((pn, i) for pn in walk(rig) for i, k in enumerate(pn.get('kids', [])) if k is hand_free)
 hp[0]['kids'][hp[1]] = G([G([hand_free], bind="handFit")], bind="handRank")
 
-# 6. Đai lưng tập tạ (hạng 5): sau quần, trước tay; thở theo thân.
-last_bottom = max(i for i, k in enumerate(body['kids']) if k.get('if', '').startswith('it_bottom_'))
-body['kids'].insert(last_bottom + 1, G([G([
-    P("M70 258 Q120 270 170 258 L169 272 Q120 284 71 272 Z", fill="#2B2F36"),
-    P("M71 261 Q120 273 169 261", stroke="#454B54", stroke_width=1.2, fill="none"),
-    P("M71 269 Q120 281 169 269", stroke="#454B54", stroke_width=1.2, fill="none"),
-    R(110, 266, 20, 14, 3, fill="none", stroke="#C9CED4", stroke_width=2.6),
-    P("M120 267 L120 279", stroke="#C9CED4", stroke_width=2.2, stroke_linecap="round"),
-], **{"if": "rk5"})], **{"if": "torsoStand"}))
+# 6. (Đai lưng tập tạ của hạng 5 đã bỏ — Kiệt 23/12: "bỏ đai lưng đi".)
 
 # ── ĐỒ GYM ÔM DÁNG (20/10, Kiệt duyệt `docs/design/mocks/koa-gym-fits.html`): áo / quần /
 #    giày vẽ BẰNG CHÍNH ĐƯỜNG VIỀN của Koa — vải = bộ phận ∩ vùng (gấu, cổ tay, cổ chân),
@@ -1253,15 +1270,11 @@ SHOES = {
     "wing": (272, "#F4F6F8", "#C9CED4", [P("M76 280 C 80 272 88 270 96 274 C 90 276 86 280 84 284 Z", fill="#E8B23A"), ln("M60 289 L 120 289", "#E8B23A", 3)]),
 }
 
-# hông quần → áo → (đai) sau TORSO; ống quần / giày trên chân đứng; tay áo trong nhóm cánh tay
+# hông quần → áo sau TORSO; ống quần / giày trên chân đứng; tay áo trong nhóm cánh tay
 ti_ = next(i for i, k in enumerate(body['kids']) if k.get('id') == 'TORSO')
 fit_bottoms = [G(torso_cloth(below(waist), c, e, det, op), **{"if": f"it_bottom_{k}"}) for k, (waist, c, e, det, _, _, op) in BOTTOMS.items()]
 fit_tops = [G(torso_cloth(reg, c, e, det), **{"if": f"it_top_{k}"}) for k, (reg, c, e, det, _, _) in TOPS.items()]
 body['kids'][ti_ + 1:ti_ + 1] = fit_bottoms + fit_tops
-belt_g = next(k for k in body['kids'] if any(x.get('if') == 'rk5' and any(y.get('t') == 'rect' for y in walk(x)) for x in walk(k)) and k.get('if') == 'torsoStand')
-body['kids'].remove(belt_g)
-body['kids'].insert(body['kids'].index(fit_tops[-1]) + 1, belt_g)
-
 legs_g = next(n for n in walk(rig) if n.get('id') == 'LEGS' and any(k.get('id') == 'leg_left_lower' for k in n.get('kids', [])))
 for k, (_, c, e, _, cuty, det_l, op) in BOTTOMS.items():
     legs_g['kids'].append(G([cloth(LEG_D['left'], cut(cuty), c, e, det_l, shade=False, opacity=op),

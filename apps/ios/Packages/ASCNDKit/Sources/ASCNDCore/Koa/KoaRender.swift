@@ -371,13 +371,11 @@ public enum KoaRender {
       var passes = [Element(shape, own)]
       // dáng mới nghiêng đầu: vẽ thêm vai / gáy cùng sơn với thân, nằm sau đầu — đầu
       // nghiêng không lộ khe giữa đầu và thân (Kiệt 25/10)
-      if let g = c.gesture, g.tiltsHead, n.id == "torso_front" {
+      // 23/12 (Kiệt khoanh cổ): cảnh app LUÔN có mảng này. Trước chỉ vẽ khi đầu nghiêng quá 1° hay tay giơ, nên lúc đi,
+      // lúc hạ tay vẫn hở ở vai, và mảng bật tắt giữa chừng.
+      if n.id == "torso_front", !KoaScene.rn || c.gesture?.tiltsHead == true {
         passes.insert(patch(KoaGesture.neckFill, raw, own, flat: c.flat || c.paper), at: 0)
-        if g == .curious { passes.insert(patch(KoaGesture.curiousFill, raw, own, flat: c.flat || c.paper), at: 0) }
-      } else if n.id == "torso_front", KoaRender.neckShows(c.walk) {
-        // đầu nghiêng theo đà khi đi / nhảy (rig liên tục): cùng mảng vai / gáy, kẻo lộ khe giữa cằm và vai
-        // (Kiệt 06/11, cảnh phản ứng)
-        passes.insert(patch(KoaGesture.neckFill, raw, own, flat: c.flat || c.paper), at: 0)
+        if c.gesture == .curious { passes.insert(patch(KoaGesture.curiousFill, raw, own, flat: c.flat || c.paper), at: 0) }
       }
       // `flat` (ban ngày): không lượt nào tô theo từng mảnh — tô từng mảnh làm lộ
       // chỗ các mảnh chồng nhau (15/10, chủ dự án). Khối do một dải nắng phủ cả hình.
@@ -646,31 +644,22 @@ public enum KoaRender {
     if n.id == "ear_right", w.earLag != 0 || w.earRight != 0 { return KoaGesture.rot(w.earLag + w.earRight, 178, 92) }
     if n.bind == "armRankL" {
       let r = KoaGesture.rot(w.armLeft, KoaGesture.shoulderL.0, KoaGesture.shoulderL.1)
-      guard w.flipRaisedArms, armFlips(w.armLeft) else { return r }
+      guard w.flipRaisedArms, armFlips(w.armLeft) else { return w.hugsShoulders ? KoaMath.mul(shoulderHug(w.armLeft, left: true), r) : r }
       return KoaMath.mul(KoaMath.mul(shoulderTuck(w.armLeft), r), KoaGesture.flip(left: true))
     }
     // tay phải và đồ cầm trên tay phải đánh cùng nhau
     if n.bind == "armRankR" || n.animBind == "handAnim" {
       let r = KoaGesture.rot(w.armRight, KoaGesture.shoulderR.0, KoaGesture.shoulderR.1)
-      guard w.flipRaisedArms, armFlips(-w.armRight) else { return r }
+      guard w.flipRaisedArms, armFlips(-w.armRight) else { return w.hugsShoulders ? KoaMath.mul(shoulderHug(-w.armRight, left: false), r) : r }
       return KoaMath.mul(KoaMath.mul(shoulderTuck(-w.armRight), r), KoaGesture.flip(left: false))
     }
     return nil
   }
 
-  /// Đầu nghiêng theo đà quá 1° thì lấp khe cổ. Chỉ native; dáng đứng yên / đi thường (đầu thẳng) không đổi.
   /// Tay giơ: nhấc cả cánh tay lên (tối đa 6 đơn vị, đủ cao ở 45°) để gốc vai giấu dưới cằm — mép trên cánh tay
   /// nằm thấp hơn cằm để lộ một mũi tối giữa tay và cằm (Kiệt khoanh, 06/11).
   static func shoulderTuck(_ raise: Double) -> KoaMath.Mat {
     KoaMath.opMat(KoaScene.Op("t", [0, -6 * min(1, max(0, raise) / 45)]))
-  }
-
-  /// 06/11 (lần 2): cả khi tay rig đang giơ (đã lật) — mép trên cánh tay gặp cằm để lộ khe tối mảnh ở vai
-  /// (Kiệt khoanh); cùng mảng vai / gáy đó lấp được.
-  static func neckShows(_ w: KoaWalk.Pose?) -> Bool {
-    guard !KoaScene.rn, let w else { return false }
-    let raised = w.flipRaisedArms && (armFlips(w.armLeft) || armFlips(-w.armRight))
-    return abs(w.headLag) > 1 || raised
   }
 
   /// Tay giơ lên quá ngưỡng này (độ) thì LẬT hình tay theo trục vai → bàn tay, như dáng `cheer` / `taDa`: tay của
@@ -680,6 +669,16 @@ public enum KoaRender {
   /// tạ) ở TRÊN ngưỡng nên luôn lật đúng chiều; tay vung từ buông lên qua 25° rất nhanh. Đi trong phòng tay đánh ~±20°.
   public static let armFlipDeg = 25.0
   static func armFlips(_ raise: Double) -> Bool { !KoaScene.rn && raise >= armFlipDeg
+  }
+
+  /// Arm swung in towards the body: the shoulder follows it up and in, so its corner stays under the chin.
+  ///
+  /// Tay khép vào thân (nửa sau của nhịp đi, lúc hạ tay): xoay quanh khớp làm góc vai tụt xuống, để lộ một khấc giữa
+  /// má và vai (23/12, Kiệt: "khi di chuyển hoặc hạ vai thì bị hở 1 khúc ở cổ"). Vai nhấc lên và khép vào theo góc.
+  static func shoulderHug(_ raise: Double, left: Bool) -> KoaMath.Mat {
+    guard !KoaScene.rn, raise < 0 else { return KoaMath.identity }
+    let u = min(1, -raise / 20)
+    return KoaMath.opMat(KoaScene.Op("t", [(left ? 5 : -5) * u, -11 * u]))
   }
 
   /// Mức vóc dáng của từng hạng, 0 → 1 (20/10, Kiệt duyệt `koa-rank-evolution.html`).
@@ -695,7 +694,7 @@ public enum KoaRender {
     for n in 1...5 { f["rk\(n)"] = .bool(r >= n) }
     for n in 0...5 { f["rkE\(n)"] = .bool(r == n) }
     func num(_ v: Double) -> String { String(format: "%g", v) }
-    let dx = 11 * t, sx = 1 + 0.22 * t, sy = 1 + 0.05 * t
+    let dx = 11 * t, sx = 1 + 0.28 * t, sy = 1 + 0.05 * t
     let armL = "translate(\(num(-dx)),0) translate(70,176) scale(\(num(sx)),\(num(sy))) translate(-70,-176)"
     let armR = "translate(\(num(dx)),0) translate(170,176) scale(\(num(sx)),\(num(sy))) translate(-170,-176)"
     let standing = pose == .idle

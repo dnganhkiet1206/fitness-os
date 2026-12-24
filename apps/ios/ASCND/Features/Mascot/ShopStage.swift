@@ -13,7 +13,7 @@ struct RoomPicture: View, Equatable {
     var o = StudioScene.Options()
     let on = Set(equipped)
     o.look = true
-    o.skin = StudioScene.skinKey(equipped: on)
+    o.stage = KoaPlatform.active(equipped: on)
     o.decor = MascotShop.decorChoice(equipped: on)
     o.energy = 0.8
     o.light = light
@@ -51,10 +51,10 @@ struct RoomPicture: View, Equatable {
 }
 
 /// Sân khấu của phòng thay đồ (23/12): chính căn phòng của Koa, một máy quay. Tab Trang phục nhìn cả người Koa trên
-/// bục; tab Đồ phòng máy quay tới đúng chỗ đang chọn và Koa bước ra ngoài, trừ chủ đề và bục. Thay cho phòng thử đồ
+/// bục; tab Đồ phòng máy quay tới đúng chỗ đang chọn và Koa bước ra ngoài, trừ sân khấu. Thay cho phòng thử đồ
 /// vẽ riêng (khác màu, khác nét với phòng thật).
 struct ShopStage: View {
-  /// Đồ đang mặc + đang thử, kể cả đồ phòng và chủ đề.
+  /// Đồ đang mặc + đang thử, kể cả đồ phòng và sân khấu.
   let equipped: [String]
   /// `nil` = Koa; còn lại là một chỗ của `StudioScene.decorSpots`.
   var spot: String?
@@ -217,19 +217,19 @@ struct ShopStage: View {
     return o
   }
 
-  /// Koa nhường chỗ cho món đồ, trừ khi xem chủ đề và bục.
-  private static func away(_ spot: String?) -> Bool { !(spot == nil || spot == "theme" || spot == "podium") }
+  /// Koa nhường chỗ cho món đồ, trừ khi xem sân khấu.
+  private static func away(_ spot: String?) -> Bool { !(spot == nil || spot == "podium") }
 
   /// Khung hình của một chỗ: vừa phần còn thấy, không lộ ra ngoài phần phòng đã vẽ. `zoom` so với phòng vừa bề ngang.
   static func camera(_ spot: String?, size: CGSize, top: CGFloat, bottom: CGFloat) -> (zoom: CGFloat, offset: CGSize) {
     let k = size.width / StudioScene.width
     let room = max(80, size.height - top - bottom)
-    let koa = spot == nil || spot == "theme" || spot == "podium"
+    let koa = spot == nil || spot == "podium"
     let r = koa ? koaRect : spots[spot ?? ""] ?? koaRect
     let pad = koa ? 0.0 : 26.0
     let fit = min(size.width / (r.width + 2 * pad), room / (r.height + 2 * pad)) / k
     // hai mép tranh có viền tối: luôn nhìn vào trong một chút, như phòng thật
-    let zoom = min(max(1.05, fit), spot == "theme" || spot == "podium" ? 1.08 : koa ? 1.4 : 1.7)
+    let zoom = min(max(1.05, fit), spot == "podium" ? 1.08 : koa ? 1.4 : 1.7)
     let s = k * zoom
     var x = size.width / 2 - r.midX * s
     var y = top + room / 2 - (r.midY - world.minY) * s
@@ -257,7 +257,7 @@ struct ShopStage: View {
 }
 
 /// Một món của tủ đồ trong ô vuông: đồ mặc là chính món ấy trên phông sáng (món đen vẫn rõ), đồ phòng là góc phòng có
-/// món ấy, chủ đề là một góc phòng rộng.
+/// món ấy.
 struct ShopThumb: View {
   let item: MascotShop.Item?
   /// Chỗ của món gốc (`item == nil`).
@@ -266,20 +266,19 @@ struct ShopThumb: View {
   @Environment(\.locale) private var locale
 
   static let frames: [String: CGRect] = [
-    "theme": CGRect(x: 0, y: -75, width: 390, height: 390),
     "shelf": CGRect(x: -6, y: 222, width: 180, height: 190),
     "board": CGRect(x: 250 + StudioScene.boardShift, y: 206 + StudioScene.boardLift, width: 142, height: 142),
     "window": CGRect(x: 186, y: -52, width: 204, height: 204),
     "plants": CGRect(x: 248, y: 300, width: 142, height: 146),
     "lamp": CGRect(x: 110, y: -160, width: 170, height: 170),
-    "podium": CGRect(x: 60, y: 296, width: 270, height: 180),
+    "podium": CGRect(x: 28, y: 261, width: 334, height: 334),
   ]
 
   var body: some View {
     if let item, item.kind == .outfit {
       WardrobeThumb(item: item).background { ShopBackdrop() }
     } else {
-      let place = item == nil ? spot ?? "theme" : item?.kind == .stage ? "theme" : item?.slot ?? "theme"
+      let place = item.map { MascotShop.isStage($0) ? "podium" : $0.slot ?? "podium" } ?? spot ?? "podium"
       RoomPicture(options: room(place), rect: Self.frames[place] ?? .zero).equatable()
     }
   }

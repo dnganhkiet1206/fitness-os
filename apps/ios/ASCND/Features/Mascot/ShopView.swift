@@ -29,8 +29,8 @@ struct ShopView: View {
   @State private var retrying = false
   @State private var tab: Tab = .outfits
   @State private var slot: KoaFlags.Slot?
-  /// Chỗ đang chọn ở tab Đồ phòng: `theme` (chủ đề) hay một chỗ của `StudioScene.decorSpots`.
-  @State private var spot = "theme"
+  /// Chỗ đang chọn ở tab Đồ phòng: `podium` là sân khấu, còn lại theo `StudioScene.decorSpots`.
+  @State private var spot = "podium"
   @State private var filter: Filter = .all
   /// Đang thử: nhóm mặc (`MascotShop.wearGroup`) → món, `nil` = cởi món đang mặc ở nhóm ấy.
   @State private var trying: [String: String?] = [:]
@@ -130,7 +130,7 @@ struct ShopView: View {
       slot = it.slot.flatMap(KoaFlags.Slot.init)
     } else {
       tab = .room
-      spot = it.kind == .stage ? "theme" : it.slot ?? "theme"
+      spot = MascotShop.isStage(it) ? "podium" : it.slot ?? "podium"
     }
     trying[MascotShop.wearGroup(key)] = .some(key)
   }
@@ -171,7 +171,7 @@ struct ShopView: View {
 
   private func stage(top: CGFloat, bottom: CGFloat) -> some View {
     ShopStage(
-      equipped: wornWithTheme, spot: tab == .room ? spot : nil, ready: book.phase == .ready, cheers: bought,
+      equipped: wornWithStage, spot: tab == .room ? spot : nil, ready: book.phase == .ready, cheers: bought,
       rank: book.gains.rank, daytime: daytime, top: top, bottom: bottom,
       pick: tab == .room ? { s in spot = s; notice = nil } : nil,
       pickSlot: tab == .outfits && book.phase == .ready ? { s in choose { slot = s } } : nil)
@@ -207,7 +207,7 @@ struct ShopView: View {
             .accessibilityIdentifier("shop.keep")
         }
       }
-      let photo = KoaRoomPhoto(equipped: wornWithTheme, rank: book.gains.rank, daytime: daytime, lang: String(Locale.app.identifier.prefix(2)))
+      let photo = KoaRoomPhoto(equipped: wornWithStage, rank: book.gains.rank, daytime: daytime, lang: String(Locale.app.identifier.prefix(2)))
       ShareLink(item: photo, preview: SharePreview(Text("wd.photo"), image: photo)) { toolFace("square.and.arrow.up") }
         .buttonStyle(TodayPressStyle())
         .accessibilityLabel(Text("wd.photo"))
@@ -288,9 +288,9 @@ struct ShopView: View {
     notice = Notice(text: String(localized: kept ? "wd.outfit.removed" : "wd.outfit.saved"), good: true)
   }
 
-  /// Đồ đang dùng + đang thử, kể cả chủ đề phòng (nhóm `stage`).
-  private var wornWithTheme: [String] {
-    var on = worn.filter { MascotShop.item($0)?.kind != .stage }
+  /// Đồ đang dùng + đang thử, kể cả sân khấu (nhóm `stage`).
+  private var wornWithStage: [String] {
+    var on = worn.filter { MascotShop.wearGroup($0) != "stage" }
     if let tried = trying["stage"] {
       if let tried { on.append(tried) }
     } else if let current = MascotShop.activeStageKey(book.equipped) {
@@ -564,7 +564,7 @@ struct ShopView: View {
         }
       }
     case .room:
-      LazyVGrid(columns: spot == "theme" && !typeSize.isAccessibilitySize ? Array(repeating: GridItem(.flexible(), spacing: 10, alignment: .top), count: 4) : columns, spacing: DS.Spacing.md) {
+      LazyVGrid(columns: columns, spacing: DS.Spacing.md) {
         defaultTile
         ForEach(items) { tile($0) }
       }
@@ -604,11 +604,11 @@ struct ShopView: View {
     }
   }
 
-  /// Món theo tab / ô / bộ lọc, độ hiếm rồi giá (như lưới cũ). Tab Đồ phòng: chủ đề
-  /// (sân khấu) hay món của chỗ đang chọn, không lọc.
+  /// Món theo tab / ô / bộ lọc, độ hiếm rồi giá (như lưới cũ). Tab Đồ phòng: sáu sân
+  /// khấu hay món của chỗ đang chọn, không lọc.
   private var items: [MascotShop.Item] {
     if tab == .room {
-      let list = spot == "theme" ? MascotShop.items.filter { $0.kind == .stage } : MascotShop.decor.filter { $0.slot == spot }
+      let list = spot == "podium" ? MascotShop.stages : MascotShop.decor.filter { $0.slot == spot }
       return list.sorted { $0.price < $1.price }
     }
     return MascotShop.onSale
@@ -695,7 +695,7 @@ struct ShopView: View {
   }
 
   private static let spotIcon: [String: String] = [
-    "theme": "paintpalette", "shelf": "dumbbell", "board": "number.square", "window": "window.casement",
+    "shelf": "dumbbell", "board": "number.square", "window": "window.casement",
     "plants": "leaf", "lamp": "lamp.ceiling", "podium": "circle.bottomhalf.filled",
   ]
 
@@ -706,15 +706,14 @@ struct ShopView: View {
     case "window": String(localized: "wd.spot.window")
     case "plants": String(localized: "wd.spot.plants")
     case "lamp": String(localized: "wd.spot.lamp")
-    case "podium": String(localized: "wd.spot.podium")
-    default: String(localized: "wd.spot.theme")
+    default: String(localized: "wd.spot.podium")
     }
   }
 
-  /// Chủ đề + 6 chỗ, cùng kiểu với hàng ô trang phục.
+  /// Sân khấu + 5 chỗ, cùng kiểu với hàng ô trang phục.
   private var spots: some View {
     HStack(spacing: 0) {
-      ForEach(["theme"] + StudioScene.decorSpots, id: \.self) { s in
+      ForEach(["podium"] + StudioScene.decorSpots.filter { $0 != "podium" }, id: \.self) { s in
         choice(Self.spotIcon[s] ?? "circle", Self.spotName(s), on: spot == s) { spot = s }
       }
     }
@@ -749,7 +748,7 @@ struct ShopView: View {
   }
 
   /// Nhóm mặc của chỗ đang chọn ở tab Đồ phòng.
-  private var spotGroup: String { spot == "theme" ? "stage" : "decor:\(spot)" }
+  private var spotGroup: String { spot == "podium" ? "stage" : "decor:\(spot)" }
 
   /// Món gốc của chỗ (miễn phí, luôn có): đang hiện khi nhóm không có món nào.
   private var defaultTile: some View {
@@ -926,7 +925,7 @@ struct ShopView: View {
         ForEach(list) { it in
           HStack(spacing: 12) {
             // hình của món, để biết đang mua gì mà không phải nhìn ra sau tấm
-            ShopThumb(item: it, spot: it.kind == .decor ? it.slot : "theme")
+            ShopThumb(item: it)
               .frame(width: 52, height: 52)
               .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
               .accessibilityHidden(true)
@@ -960,7 +959,7 @@ struct ShopView: View {
           .font(DS.TextStyle.footnote)
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
       }
-      // đồ phòng / chủ đề thì "dùng", có đồ mặc thì "mặc"
+      // đồ phòng / sân khấu thì "dùng", có đồ mặc thì "mặc"
       let wearing = list.contains { $0.kind == .outfit }
       DSButton(wearing ? String(localized: "wd.confirm.buy") : String(localized: "wd.confirm.buyUse"), style: .primary) {
         confirming = false

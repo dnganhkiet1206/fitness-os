@@ -141,6 +141,8 @@ public enum StudioScene {
     ///
     /// Phòng của app: đồ đạc, tường, bục lấy màu theo chủ đề đang dùng (23/12).
     public var look = false
+    /// Sân khấu đang dùng (`KoaPlatform`). Chỉ phòng của app (`look`); cảnh RN giữ bục của tranh gốc.
+    public var stage = KoaPlatform.oak
     /// Đang vẽ cảnh ngoài cửa sổ đã mua: màu của cảnh, không phải của đồ đạc (`RoomLook.scenery`).
     var scenery = false
 
@@ -301,8 +303,9 @@ public enum StudioScene {
     // Phần tử không vẽ mà bụi nằm trên thì bụi cũng không vẽ: khung dọc bỏ cửa sổ / bảng neon cũ
     // (`omit`), đồ mua không có mặt đỡ của đồ gốc (`bare`).
     var gone = o.omit
+    let podium = decorData.spots["podium"] ?? []
     if decor {
-      for (spot, id) in o.decor {
+      for (spot, id) in o.decor where !(o.look && spot == "podium") {
         guard let idx = decorData.spots[spot], let first = idx.min(), let v = decorData.variants["\(spot).\(id)"]
         else { continue }
         skip.formUnion(idx)
@@ -334,7 +337,13 @@ public enum StudioScene {
     func dustTree(_ ns: [JSONValue]) -> [KoaRender.Element] {
       ns.compactMap { n in element(n, o, skin).map { onBoard(n) ? shiftedOne($0) : $0 } }
     }
+    /// Sân khấu của app thay trọn bục của tranh: vẽ ở chỗ phần tử đầu tiên, bỏ phần còn lại (cả chữ, `Defs` của bục).
+    let stage = o.look && decor ? podium.min().map { $0...(template.count - 1) } : nil
     func step(_ i: Int, _ v: JSONValue, _ cur: inout [KoaRender.Element]) {
+      if let stage, stage.contains(i) {
+        if i == stage.lowerBound, !mask, only.map({ $0.contains(i) }) ?? true { cur += KoaPlatform.tree(o) }
+        return
+      }
       if mask, !o.omit.contains(i), let extra = swap[i] {
         cur += extra.filter(masked).compactMap { element($0, o, skin) }
       }

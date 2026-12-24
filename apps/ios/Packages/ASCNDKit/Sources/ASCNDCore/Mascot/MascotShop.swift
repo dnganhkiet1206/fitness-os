@@ -204,8 +204,8 @@ public enum MascotShop {
     d("plants", "bonsai", .rare, 200, "Bonsai và ấm tạ vàng", "Bonsai & Gold Kettlebell", "Bonsái y pesa rusa"),
     d("lamp", "ring", .rare, 250, "Đèn vòng LED", "LED Ring Light", "Aro de luz LED"),
     d("lamp", "chandelier", .legendary, 800, "Đèn chùm Vô địch", "Champion Chandelier", "Candelabro campeón"),
-    d("podium", "rubber", .rare, 200, "Bục sàn tạ", "Lifting Platform", "Plataforma de pesas"),
-    d("podium", "marble", .epic, 500, "Bục cẩm thạch", "Marble Podium", "Podio de mármol"),
+    d("podium", "rubber", .rare, 200, "Đĩa tạ", "Bumper Plate", "Disco de pesas"),
+    d("podium", "marble", .epic, 500, "Cẩm thạch", "Marble Steps", "Gradas de mármol"),
   ]
 
   /// Món đồ phòng đang dùng → chỗ → biến thể (`StudioScene.Options.decor`).
@@ -251,19 +251,26 @@ public enum MascotShop {
   public static func conflictingKeys(_ key: String) -> [String] {
     guard let it = item(key) else { return [] }
     switch it.kind {
-    case .stage: return items.filter { $0.kind == .stage && $0.key != key }.map(\.key)
+    case .stage: return stages.filter { $0.key != key }.map(\.key)
     case .outfit:
       guard let slot = it.slot else { return [] }
       return (items + gear).filter { $0.kind == .outfit && $0.slot == slot && $0.key != key }.map(\.key)
-    case .decor: return decor.filter { $0.slot == it.slot && $0.key != key }.map(\.key)
+    case .decor: return (isStage(it) ? stages : decor.filter { $0.slot == it.slot }).filter { $0.key != key }.map(\.key)
     case .consumable: return []
     }
   }
 
+  /// Every platform on sale. The two "podiums" of the room decor and the three older "stages" are the same thing to the
+  /// person: what Koa stands on, one at a time. Keys, prices and purchases are unchanged.
+  ///
+  /// Sân khấu (23/12): gộp "Chủ đề" và "Bục" làm một nhóm, mỗi lúc một món.
+  public static let stages: [Item] = items.filter { $0.kind == .stage } + decor.filter { $0.slot == "podium" }
+  public static func isStage(_ it: Item) -> Bool { it.kind == .stage || (it.kind == .decor && it.slot == "podium") }
+
   /// Nhóm "mặc một món một lúc": `stage`, `outfit:<slot>`, hay `item:<key>`.
   public static func wearGroup(_ key: String) -> String {
     let it = item(key)
-    if it?.kind == .stage { return "stage" }
+    if let it, isStage(it) { return "stage" }
     if it?.kind == .outfit, let slot = it?.slot { return "outfit:\(slot)" }
     if it?.kind == .decor, let spot = it?.slot { return "decor:\(spot)" }
     return "item:\(key)"
@@ -272,9 +279,9 @@ public enum MascotShop {
   /// Sân khấu đang dùng: đắt nhất trong các sân khấu đang bật; `nil` = mặc định.
   /// Cùng giá thì món đứng trước giữ chỗ (`reduce` với `>`).
   public static func activeStageKey(_ equipped: Set<String>) -> String? {
-    let stages = items.filter { $0.kind == .stage && equipped.contains($0.key) }
-    guard var best = stages.first else { return nil }
-    for s in stages.dropFirst() where s.price > best.price { best = s }
+    let on = stages.filter { equipped.contains($0.key) }
+    guard var best = on.first else { return nil }
+    for s in on.dropFirst() where s.price > best.price { best = s }
     return best.key
   }
 
