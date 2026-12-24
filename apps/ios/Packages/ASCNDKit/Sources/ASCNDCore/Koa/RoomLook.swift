@@ -36,7 +36,11 @@ public enum RoomLook {
   static let logo = "M42.6 32.5L41.7 32.5L36.8 31.6L29.3 29.9L26.5 28.5L24.3 26.7L22.6 24.4L2.0 -10.9L1.2 -11.7L0.0 -12.1L-1.3 -11.8L-2.1 -10.9L-22.8 24.3L-24.6 26.8L-27.5 29.0L-30.9 30.3L-42.0 32.6L-42.8 32.5L-43.1 31.9L-40.8 27.5L-7.8 -30.3L-6.4 -31.7L-4.4 -32.6L2.9 -32.7L4.5 -32.5L6.1 -31.8L7.2 -30.8L8.1 -29.6L42.0 29.7L43.0 31.6L42.9 32.2ZM1.2 30.6L-0.7 30.7L-2.6 30.3L-5.1 29.0L-6.5 27.5L-7.4 25.9L-7.8 24.2L-7.8 22.3L-8.1 22.2L-9.3 22.4L-10.6 22.0L-11.4 21.5L-12.2 20.7L-12.6 19.9L-12.8 19.0L-12.5 17.2L-12.8 16.2L-12.7 15.4L-12.1 13.9L-10.9 12.6L-9.0 12.0L-7.0 12.1L-5.4 13.2L-4.2 14.8L-1.7 14.1L-0.1 13.9L1.4 14.1L3.9 14.8L4.8 13.5L5.8 12.6L6.8 12.1L8.4 11.9L9.6 12.1L10.5 12.6L11.9 14.1L12.4 15.1L12.5 16.1L12.2 17.2L12.5 18.1L12.5 19.3L12.0 20.6L11.2 21.5L10.3 22.0L9.0 22.4L7.6 22.3L7.6 23.9L7.3 25.5L6.8 26.7L5.9 28.0L4.9 28.9L3.6 29.8ZM-3.7 23.5L-3.3 22.9L-3.3 22.2L-3.8 21.7L-4.5 21.7L-4.9 22.3L-4.8 23.2L-4.2 23.6ZM0.0 27.8L0.9 27.6L1.7 26.8L1.9 25.9L1.9 23.6L1.4 22.3L0.7 21.7L-0.1 21.5L-1.0 21.8L-1.8 22.6L-2.1 23.5L-2.1 25.9L-1.5 27.2L-0.9 27.7ZM4.3 23.5L4.8 22.9L4.7 22.0L4.2 21.6L3.6 21.6L3.1 22.3L3.1 23.0L3.8 23.6Z"
 
   static func theme(_ o: StudioScene.Options) -> Theme {
-    o.light ? day : night
+    switch RoomScene.of(o) {
+    case .cabin: o.light ? CabinRoom.day : CabinRoom.night
+    case .rooftop: o.light ? RooftopRoom.day : RooftopRoom.night
+    case nil: o.light ? day : night
+    }
   }
 
   /// Colours the app needs for the live effects it draws over the room: the neon's halo, lit city windows, the haze in

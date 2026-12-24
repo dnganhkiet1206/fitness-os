@@ -94,6 +94,7 @@ struct ShopStage: View {
     "plants": CGRect(x: 270, y: 308, width: 120, height: 134),
     "lamp": CGRect(x: 130, y: -150, width: 130, height: 140),
     "podium": CGRect(x: 50, y: 376, width: 290, height: 78),
+    RoomScene.spot: CGRect(x: 0, y: -60, width: 390, height: 510),
     "rug": CGRect(x: 0, y: 454, width: 390, height: 52),
     "floor": CGRect(x: 0, y: 506, width: 390, height: 44),
   ]
@@ -222,14 +223,14 @@ struct ShopStage: View {
   /// Koa nhường chỗ cho món đồ, trừ khi xem sân khấu.
   private static func away(_ spot: String?) -> Bool { spot.map { !underfoot.contains($0) } ?? false }
   /// Thứ nằm dưới chân Koa: xem cùng Koa, một góc máy, để thấy sân khấu, thảm và sàn hợp nhau thế nào.
-  private static let underfoot: Set<String> = ["podium", "rug", "floor"]
+  private static let underfoot: Set<String> = ["podium", "rug", "floor", RoomScene.spot]
 
   /// Khung hình của một chỗ: vừa phần còn thấy, không lộ ra ngoài phần phòng đã vẽ. `zoom` so với phòng vừa bề ngang.
   static func camera(_ spot: String?, size: CGSize, top: CGFloat, bottom: CGFloat) -> (zoom: CGFloat, offset: CGSize) {
     let k = size.width / StudioScene.width
     let room = max(80, size.height - top - bottom)
     let koa = !away(spot)
-    let r = koa ? koaRect : spots[spot ?? ""] ?? koaRect
+    let r = koa && spot != RoomScene.spot ? koaRect : spots[spot ?? ""] ?? koaRect
     let pad = koa ? 0.0 : 26.0
     let fit = min(size.width / (r.width + 2 * pad), room / (r.height + 2 * pad)) / k
     // hai mép tranh có viền tối: luôn nhìn vào trong một chút, như phòng thật
@@ -266,6 +267,8 @@ struct ShopThumb: View {
   let item: MascotShop.Item?
   /// Chỗ của món gốc (`item == nil`).
   var spot: String?
+  /// Bối cảnh mà món được xem trong đó.
+  var scene: RoomScene?
   @Environment(\.colorScheme) private var scheme
   @Environment(\.locale) private var locale
 
@@ -276,6 +279,7 @@ struct ShopThumb: View {
     "plants": CGRect(x: 248, y: 300, width: 142, height: 146),
     "lamp": CGRect(x: 110, y: -160, width: 170, height: 170),
     "podium": CGRect(x: 28, y: 261, width: 334, height: 334),
+    RoomScene.spot: CGRect(x: 0, y: -165, width: 390, height: 390),
     "rug": CGRect(x: -6, y: 352, width: 186, height: 186),
     "floor": CGRect(x: 100, y: 366, width: 186, height: 186),
   ]
@@ -291,7 +295,7 @@ struct ShopThumb: View {
 
   private func room(_ place: String) -> StudioScene.Options {
     var o = RoomPicture.options(
-      equipped: item.map { [$0.key] } ?? [], light: scheme == .light, lang: String(locale.identifier.prefix(2)), rank: 2)
+      equipped: [item?.key, scene?.itemKey].compactMap(\.self), light: scheme == .light, lang: String(locale.identifier.prefix(2)), rank: 2)
     if place == "lamp" { o.lamp = true }
     // ô sàn / thảm: cất bục đi để thấy trọn chất liệu
     if place == "floor" || place == "rug" { o.bareStage = true }

@@ -9,6 +9,11 @@ public struct KoaCloset: Sendable, Hashable, Codable {
   public var goal: String?
   /// Outfits the person saved, newest first. Each one is a list of item keys, at most one per slot.
   public var outfits: [[String]] = []
+  /// What the person put in each bought backdrop: backdrop, then wear group, then item key. Optional so that closets saved
+  /// before backdrops existed still decode.
+  ///
+  /// Đồ tự chọn cho từng bối cảnh (`RoomScene.dressed`); giữ trên máy, không đụng tới cách bày phòng thành phố trên server.
+  public var rooms: [String: [String: String]]?
 
   /// Số bộ giữ được; bộ thứ mười đẩy bộ cũ nhất ra.
   public static let limit = 9

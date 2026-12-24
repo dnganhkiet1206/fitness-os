@@ -145,6 +145,14 @@ public enum StudioScene {
     public var stage = KoaPlatform.oak
     /// Không vẽ bục (ô xem trước của sàn và thảm trong tiệm).
     public var bareStage = false
+    /// Include the moored canoe of the cabin in the still view. The live room turns it off and draws the canoe drifting.
+    ///
+    /// Phòng đang chạy tự vẽ xuồng trôi nên bỏ xuồng khỏi lớp tĩnh.
+    public var boat = true
+    /// How much of the sun or moon reaches the floor of an open room, 0…1; lower in bad weather.
+    ///
+    /// Nắng trên sàn của hiên và sân thượng: trời quang 1, có mưa / tuyết / sương thì gần như không còn.
+    public var sun = 1.0
     /// Đang vẽ cảnh ngoài cửa sổ đã mua: màu của cảnh, không phải của đồ đạc (`RoomLook.scenery`).
     var scenery = false
 
@@ -352,6 +360,14 @@ public enum StudioScene {
     if decor, o.dust > 0 {
       for k in 1...min(3, o.dust) { dust += decorData.dust["\(k)"] ?? [] }
       dust = dust.filter { n in n["at"]?.intValue.map { !gone.contains($0) } ?? true }
+      // lò sưởi không có tầng giữa của kệ: bụi ở đó sẽ nằm vắt ngang miệng lò
+      if RoomScene.of(o) == .cabin, o.decor["shelf"] == nil {
+        dust = dust.filter { n in
+          guard n["at"]?.intValue == 80 else { return true }
+          let p = n["p"], y = p?["cy"]?.doubleValue ?? p?["d"]?.stringValue.flatMap { $0.split(separator: " ").dropFirst(2).first.flatMap { Double($0) } }
+          return y.map { !(262...346).contains($0) } ?? true
+        }
+      }
     }
     // mặt nạ: đồ mua / bụi vào khi thứ nó thay / nằm trên thuộc mặt nạ; `Defs` của đồ mua luôn có
     func masked(_ n: JSONValue) -> Bool {
@@ -375,6 +391,7 @@ public enum StudioScene {
     }
     /// Sân khấu của app thay trọn bục của tranh: vẽ ở chỗ phần tử đầu tiên, bỏ phần còn lại (cả chữ, `Defs` của bục).
     let stage = o.look && decor ? podium.min().map { $0...(template.count - 1) } : nil
+    let own = o.look && decor ? RoomScene.of(o) : nil
     func step(_ i: Int, _ v: JSONValue, _ cur: inout [KoaRender.Element]) {
       if let stage, stage.contains(i) {
         if i == stage.lowerBound, !mask, !o.bareStage, only.map({ $0.contains(i) }) ?? true { cur += KoaPlatform.tree(o) }
@@ -391,6 +408,12 @@ public enum StudioScene {
       if decor, i == KoaShelf.cupsAt { cur += KoaShelf.cupTree(o) }
       if decor, i == KoaShelf.framesAt { out += KoaShelf.frameTree(o) }
       if panel, boardSpot.contains(i) { return }
+      // đồ tặng kèm bối cảnh thay trọn kệ và cây của tranh gốc
+      if let own, let spot = own.spot(i, o) {
+        if i == spot.first { cur += spot.draw }
+        if !mask, i == decorData.dustAfter { cur += dustTree(dust) }
+        return
+      }
       if skip.contains(i) {
         // bụi vẫn nằm sau chỗ này khi nó là đồ mua (cây mua thay cả quả bóng; trước đây mất hết bụi)
         if !mask, i == decorData.dustAfter { cur += dustTree(dust) }

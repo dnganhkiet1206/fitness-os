@@ -15,11 +15,13 @@ import Foundation
 /// chung, không cần sửa theo từng món.
 public enum KoaPlatform: String, Sendable, Hashable, CaseIterable {
   case oak, rubber, marble, night, sunset, champion
+  /// Sân khấu tặng kèm bối cảnh (`RoomScene`): không phải món trong tiệm.
+  case trunk, deck
 
   /// Mã món trong tiệm; sân khấu gốc không phải mua.
   public var itemKey: String? {
     switch self {
-    case .oak: nil
+    case .oak, .trunk, .deck: nil
     case .rubber: "decor_podium_rubber"
     case .marble: "decor_podium_marble"
     case .night: "stage_night"
@@ -31,7 +33,11 @@ public enum KoaPlatform: String, Sendable, Hashable, CaseIterable {
   public init(itemKey: String?) { self = Self.allCases.first { $0.itemKey == itemKey } ?? .oak }
 
   /// The stage in use: one at a time, the dearest when an older version left several switched on.
-  public static func active(equipped: Set<String>) -> KoaPlatform { KoaPlatform(itemKey: MascotShop.activeStageKey(equipped)) }
+  public static func active(equipped: Set<String>) -> KoaPlatform {
+    let scene = RoomScene.active(equipped)
+    let key = MascotShop.activeStageKey(equipped).flatMap { scene?.fits($0) == false ? nil : $0 }
+    return key == nil ? scene?.stage ?? .oak : KoaPlatform(itemKey: key)
+  }
 
   static let x = 195.0, y = 412.0, rx = 137.0, ry = 31.0
   static let squash: Double = 31.0 / 137.0
@@ -49,6 +55,8 @@ public enum KoaPlatform: String, Sendable, Hashable, CaseIterable {
     case .night: out += d.night()
     case .sunset: out += d.sunset()
     case .champion: out += d.champion()
+    case .trunk: out += d.trunk()
+    case .deck: out += d.deck()
     }
     if o.cast { out.append(KoaBedroom.ellipse(x, y + 3, 64, 13, "url(#stageCast)", opacity: 0.5)) }
     return out

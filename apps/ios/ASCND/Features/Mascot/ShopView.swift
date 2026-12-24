@@ -29,8 +29,8 @@ struct ShopView: View {
   @State private var retrying = false
   @State private var tab: Tab = .outfits
   @State private var slot: KoaFlags.Slot?
-  /// Chỗ đang chọn ở tab Đồ phòng: `podium` là sân khấu, còn lại theo `StudioScene.decorSpots`.
-  @State private var spot = "podium"
+  /// Chỗ đang chọn ở tab Đồ phòng: `scene` là bối cảnh, `podium` là sân khấu, còn lại theo `StudioScene.decorSpots`.
+  @State private var spot = RoomScene.spot
   @State private var filter: Filter = .all
   /// Đang thử: nhóm mặc (`MascotShop.wearGroup`) → món, `nil` = cởi món đang mặc ở nhóm ấy.
   @State private var trying: [String: String?] = [:]
@@ -124,6 +124,18 @@ struct ShopView: View {
 
   /// Mở thẳng một món: đúng tab, đúng ô, Koa thử sẵn.
   private func open(_ key: String?) {
+    #if DEBUG
+      // chụp soát: nhiều món cách nhau dấu phẩy, `@chỗ` để xem một chỗ của phòng
+      if let key, key.contains(",") {
+        for part in key.split(separator: ",").map(String.init) {
+          if part.hasPrefix("@") { spot = String(part.dropFirst()) } else if let it = MascotShop.item(part) {
+            tab = .room
+            trying[MascotShop.wearGroup(it.key)] = .some(it.key)
+          }
+        }
+        return
+      }
+    #endif
     guard let key, trying.isEmpty, let it = MascotShop.item(key), !book.owned.contains(key) else { return }
     if it.kind == .outfit {
       tab = .outfits
@@ -288,13 +300,46 @@ struct ShopView: View {
     notice = Notice(text: String(localized: kept ? "wd.outfit.removed" : "wd.outfit.saved"), good: true)
   }
 
+  // MARK: - Bối cảnh
+
+  private static let sceneGroup = "decor:\(RoomScene.spot)"
+
+  /// Bối cảnh đang hiện (đang dùng hoặc đang thử); `nil` = phòng thành phố.
+  private var scene: RoomScene? {
+    if let tried = trying[Self.sceneGroup] { return tried.flatMap { key in RoomScene.allCases.first { $0.itemKey == key } } }
+    return RoomScene.active(book.equipped)
+  }
+
+  /// Món đang dùng ở một nhóm. Trong một bối cảnh thì đồ phòng là món tự chọn cho riêng nơi ấy, không phải món đang bày ở
+  /// phòng thành phố.
+  private func current(_ group: String) -> String? {
+    if RoomScene.groups.contains(group) {
+      if let scene { return scene.chosen(store?.closet.rooms ?? [:], owned: book.owned)[group] }
+      if group == "stage" { return MascotShop.activeStageKey(book.equipped) }
+    }
+    return book.inventory.first { $0.equipped && MascotShop.wearGroup($0.itemKey) == group }?.itemKey
+  }
+
+  /// Đổi bối cảnh thì những món phòng đang thử dở ở nơi cũ không còn nghĩa.
+  private func leaveScene() {
+    for g in RoomScene.groups { trying[g] = nil }
+  }
+
+  private func isLockedHere(_ it: MascotShop.Item) -> Bool { scene?.fits(it.key) == false }
+
+  private func sceneName(_ s: RoomScene?) -> String {
+    s.flatMap { MascotShop.item($0.itemKey)?.name(lang) } ?? String(localized: "wd.scene.city")
+  }
+
   /// Đồ đang dùng + đang thử, kể cả sân khấu (nhóm `stage`).
   private var wornWithStage: [String] {
-    var on = worn.filter { MascotShop.wearGroup($0) != "stage" }
-    if let tried = trying["stage"] {
-      if let tried { on.append(tried) }
-    } else if let current = MascotShop.activeStageKey(book.equipped) {
-      on.append(current)
+    var on = KoaCloset.clothes(worn)
+    for group in [Self.sceneGroup] + RoomScene.groups {
+      if let tried = trying[group] {
+        if let tried { on.append(tried) }
+      } else if let now = current(group) {
+        on.append(now)
+      }
     }
     return on
   }
@@ -302,8 +347,7 @@ struct ShopView: View {
   /// Món đổi so với đang mặc: (nhóm, món mới hay `nil` = cởi).
   private var changes: [(group: String, key: String?)] {
     trying.compactMap { group, key in
-      let current = book.inventory.first { $0.equipped && MascotShop.wearGroup($0.itemKey) == group }?.itemKey
-      return key == current ? nil : (group, key)
+      return key == current(group) ? nil : (group, key)
     }
     .sorted { $0.group < $1.group }
   }
@@ -334,6 +378,16 @@ struct ShopView: View {
       var waits = 0
       while let change = free.first {
         let result: MascotShopBook.WearOutcome
+        if let scene, RoomScene.groups.contains(change.group) {
+          // đồ của một bối cảnh giữ trên máy: phòng thành phố trên server còn nguyên cách bày
+          store?.change { c in
+            var rooms = c.rooms ?? [:]
+            rooms[scene.rawValue, default: [:]][change.group] = change.key
+            c.rooms = rooms
+          }
+          drop(change)
+          continue
+        }
         if let key = change.key {
           result = await book.setWorn(key, on: true)
         } else if let current = book.inventory.first(where: { $0.equipped && MascotShop.wearGroup($0.itemKey) == change.group })?.itemKey {
@@ -564,13 +618,63 @@ struct ShopView: View {
         }
       }
     case .room:
-      LazyVGrid(columns: columns, spacing: DS.Spacing.md) {
-        defaultTile
-        ForEach(items) { tile($0) }
+      VStack(alignment: .leading, spacing: DS.Spacing.lg) {
+        LazyVGrid(columns: columns, spacing: DS.Spacing.md) {
+          defaultTile
+          ForEach(items) { tile($0) }
+        }
+        if spot == RoomScene.spot {
+          if let scene { gifts(scene) }
+        } else if let scene, items.contains(where: isLockedHere) {
+          Text("wd.scene.note \(sceneName(scene))")
+            .font(DS.TextStyle.footnote)
+            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+            .fixedSize(horizontal: false, vertical: true)
+        }
       }
       .padding(.top, 2)
     case .sets:
       sets
+    }
+  }
+
+  /// Tám món đi cùng bối cảnh: chạm thì máy quay tới đúng chỗ của món.
+  private func gifts(_ scene: RoomScene) -> some View {
+    VStack(alignment: .leading, spacing: DS.Spacing.sm) {
+      VStack(alignment: .leading, spacing: 2) {
+        setsTitle("wd.scene.gifts \(scene.gifts.count)")
+        Text("wd.scene.keep")
+          .font(DS.TextStyle.footnote)
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+          .fixedSize(horizontal: false, vertical: true)
+      }
+      LazyVGrid(columns: columns, spacing: DS.Spacing.md) {
+        ForEach(scene.gifts, id: \.spot) { gift in
+          Button {
+            choose { spot = gift.spot }
+          } label: {
+            VStack(alignment: .leading, spacing: 7) {
+              Color.clear
+                .aspectRatio(1, contentMode: .fit)
+                .overlay { ShopThumb(item: nil, spot: gift.spot, scene: scene) }
+                .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .overlay { RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(DS.Color.foreground.swiftUI.opacity(0.08), lineWidth: 0.75) }
+              Text(verbatim: gift.name(lang))
+                .font(DS.TextStyle.footnote.weight(.semibold))
+                .foregroundStyle(DS.Color.foreground.swiftUI)
+                .lineLimit(2)
+                .minimumScaleFactor(0.8)
+                .multilineTextAlignment(.leading)
+                .padding(.horizontal, 2)
+            }
+            .contentShape(Rectangle())
+          }
+          .buttonStyle(TodayPressStyle())
+          .accessibilityElement(children: .ignore)
+          .accessibilityLabel(Text(verbatim: gift.name(lang)))
+          .accessibilityHint(Text("shop.preview"))
+        }
+      }
     }
   }
 
@@ -609,7 +713,7 @@ struct ShopView: View {
   private var items: [MascotShop.Item] {
     if tab == .room {
       let list = spot == "podium" ? MascotShop.stages : MascotShop.decor.filter { $0.slot == spot }
-      return list.sorted { $0.price < $1.price }
+      return list.sorted { (isLockedHere($0) ? 1 : 0, $0.price) < (isLockedHere($1) ? 1 : 0, $1.price) }
     }
     return MascotShop.onSale
       .filter { $0.kind == .outfit }
@@ -695,12 +799,14 @@ struct ShopView: View {
   }
 
   private static let spotIcon: [String: String] = [
+    RoomScene.spot: "photo.artframe",
     "shelf": "dumbbell", "board": "number.square", "window": "window.casement",
     "plants": "leaf", "lamp": "lamp.ceiling", "podium": "circle.bottomhalf.filled", "floor": "square.grid.3x3", "rug": "circle.circle",
   ]
 
   static func spotName(_ s: String) -> String {
     switch s {
+    case RoomScene.spot: String(localized: "wd.spot.scene")
     case "shelf": String(localized: "wd.spot.shelf")
     case "board": String(localized: "wd.spot.board")
     case "window": String(localized: "wd.spot.window")
@@ -712,11 +818,11 @@ struct ShopView: View {
     }
   }
 
-  /// Sân khấu, thảm, sàn rồi 5 chỗ còn lại, cùng kiểu với hàng ô trang phục. Tám ô: máy hẹp thì lướt ngang.
+  /// Bối cảnh, sân khấu, thảm, sàn rồi 5 chỗ còn lại, cùng kiểu với hàng ô trang phục. Chín ô: máy hẹp thì lướt ngang.
   private var spots: some View {
     ScrollView(.horizontal) {
       HStack(spacing: 0) {
-        ForEach(["podium", "rug", "floor"] + StudioScene.decorSpots.filter { $0 != "podium" }, id: \.self) { s in
+        ForEach([RoomScene.spot, "podium", "rug", "floor"] + StudioScene.decorSpots.filter { $0 != "podium" }, id: \.self) { s in
           choice(Self.spotIcon[s] ?? "circle", Self.spotName(s), on: spot == s) { spot = s }
             .containerRelativeFrame(.horizontal) { w, _ in Self.tileWidth(w) }
         }
@@ -726,10 +832,10 @@ struct ShopView: View {
     .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
   }
 
-  /// Đủ chỗ thì tám ô chia đều; không đủ thì ô cuối luôn ló một nửa, để biết hàng còn lướt được.
+  /// Đủ chỗ thì chín ô chia đều; không đủ thì ô cuối luôn ló một nửa, để biết hàng còn lướt được.
   private static func tileWidth(_ w: CGFloat) -> CGFloat {
     let fit = w / 56
-    return fit >= 8 ? w / 8 : w / ((fit - 0.5).rounded(.down) + 0.5)
+    return fit >= 9 ? w / 9 : w / ((fit - 0.5).rounded(.down) + 0.5)
   }
 
   // MARK: - Thẻ món
@@ -738,20 +844,27 @@ struct ShopView: View {
   private func shown(_ it: MascotShop.Item) -> Bool {
     let group = MascotShop.wearGroup(it.key)
     if let tried = trying[group] { return tried == it.key }
-    return book.equipped.contains(it.key)
+    return current(group) == it.key
   }
 
   private func tap(_ it: MascotShop.Item) {
     let group = MascotShop.wearGroup(it.key)
     notice = nil
     taps += 1
+    if isLockedHere(it) {
+      notice = Notice(text: String(localized: "wd.scene.locked \(it.name(lang)) \(sceneName(scene))"), good: false)
+      return
+    }
     if it.kind == .outfit { remember() }
     held.remove(group)
     withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) {
+      if group == Self.sceneGroup { leaveScene() }
       if let tried = trying[group], tried == it.key {
         // chạm lại món đang thử → bỏ thử, về đồ đang mặc
         trying[group] = nil
-      } else if trying[group] == nil, book.equipped.contains(it.key) {
+      } else if trying[group] == nil, current(group) == it.key {
+        // chạm bối cảnh đang dùng thì giữ nguyên: về thành phố bằng ô của thành phố
+        guard group != Self.sceneGroup else { return }
         // chạm món đang mặc → tháo
         trying[group] = .some(nil)
       } else {
@@ -763,10 +876,16 @@ struct ShopView: View {
   /// Nhóm mặc của chỗ đang chọn ở tab Đồ phòng.
   private var spotGroup: String { spot == "podium" ? "stage" : "decor:\(spot)" }
 
+  /// Tên món gốc của chỗ đang chọn: thành phố gọi là "Gốc", bối cảnh gọi đúng tên món tặng kèm.
+  private var defaultName: String {
+    if spot == RoomScene.spot { return sceneName(nil) }
+    return scene?.gifts.first { $0.spot == spot }?.name(lang) ?? String(localized: "wd.default")
+  }
+
   /// Món gốc của chỗ (miễn phí, luôn có): đang hiện khi nhóm không có món nào.
   private var defaultTile: some View {
     let group = spotGroup
-    let current = book.inventory.first { $0.equipped && MascotShop.wearGroup($0.itemKey) == group }?.itemKey
+    let current = current(group)
     let on: Bool = {
       if let tried = trying[group] { return tried == nil }
       return current == nil
@@ -777,12 +896,13 @@ struct ShopView: View {
       held.remove(group)
       withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) {
         // về gốc = cởi món đang dùng; đang thử gốc mà chạm lại thì bỏ thử
+        if group == Self.sceneGroup { leaveScene() }
         if trying[group] != nil { trying[group] = nil }
         if current != nil, !on { trying[group] = .some(nil) }
       }
     } label: {
-      tileFace(nil, name: String(localized: "wd.default"), on: on) {
-        Text(on ? (current == nil ? "shop.using" : "wd.state.trying") : "wd.state.free")
+      tileFace(nil, name: defaultName, on: on) {
+        Text(on ? (current == nil ? "shop.using" : "wd.state.trying") : scene != nil && spot != RoomScene.spot ? "wd.scene.gift" : "wd.state.free")
       }
     }
     .buttonStyle(TodayPressStyle())
@@ -828,7 +948,7 @@ struct ShopView: View {
               Image(systemName: "nosign").font(.system(size: 34, weight: .light)).foregroundStyle(DS.Color.foreground.swiftUI.opacity(0.55))
             }
           } else {
-            ShopThumb(item: it, spot: spot)
+            ShopThumb(item: it, spot: spot, scene: spot == RoomScene.spot || it.map(isLockedHere) == true ? nil : scene)
           }
         }
         .clipShape(shape)
@@ -873,9 +993,10 @@ struct ShopView: View {
   private func tile(_ it: MascotShop.Item) -> some View {
     let on = shown(it)
     let owned = book.owned.contains(it.key)
-    let equipped = book.equipped.contains(it.key)
+    let equipped = current(MascotShop.wearGroup(it.key)) == it.key
     let need = it.unlockRank ?? 0
-    let locked = !owned && need > book.gains.rank
+    let misfit = isLockedHere(it)
+    let locked = misfit || (!owned && need > book.gains.rank)
     let saving = it.key == store?.closet.goal
     return Button {
       tap(it)
@@ -883,6 +1004,7 @@ struct ShopView: View {
       tileFace(it, name: it.name(lang), on: on, worn: equipped, locked: locked) {
         status(it, owned: owned, equipped: equipped, on: on, locked: locked)
       }
+      .opacity(misfit ? 0.5 : 1)
     }
     .buttonStyle(TodayPressStyle())
     .accessibilityElement(children: .combine)
@@ -905,7 +1027,9 @@ struct ShopView: View {
     _ it: MascotShop.Item, owned: Bool, equipped: Bool, on: Bool, locked: Bool
   ) -> some View {
     Group {
-      if equipped && on {
+      if isLockedHere(it) {
+        Text("wd.scene.unfit")
+      } else if equipped && on {
         Text(it.kind == .stage || it.kind == .decor ? "shop.using" : "wd.state.wearing")
       } else if on {
         Text("wd.state.trying")
@@ -942,7 +1066,12 @@ struct ShopView: View {
               .frame(width: 52, height: 52)
               .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
               .accessibilityHidden(true)
-            Text(verbatim: it.name(lang))
+            VStack(alignment: .leading, spacing: 2) {
+              Text(verbatim: it.name(lang))
+              if let s = RoomScene.allCases.first(where: { $0.itemKey == it.key }) {
+                Text("wd.scene.gifts \(s.gifts.count)").font(DS.TextStyle.footnote).foregroundStyle(DS.Color.mutedForeground.swiftUI)
+              }
+            }
             Spacer()
             price(it.price)
           }
@@ -1007,6 +1136,15 @@ struct ShopView: View {
       switch await book.buy(it) {
       case .bought:
         got += 1
+        // mua lúc đang ở một bối cảnh: món cũng được bày ngay ở đây
+        let group = MascotShop.wearGroup(it.key)
+        if let scene, RoomScene.groups.contains(group) {
+          store?.change { c in
+            var rooms = c.rooms ?? [:]
+            rooms[scene.rawValue, default: [:]][group] = it.key
+            c.rooms = rooms
+          }
+        }
       case .locked(let need):
         let name = MascotRules.ranks[min(need, MascotRules.ranks.count - 1)].name(lang)
         return stop(got, of: buying, String(localized: "shop.lockedRank \(name)"))

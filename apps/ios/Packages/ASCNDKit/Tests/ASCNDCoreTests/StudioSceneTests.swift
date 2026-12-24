@@ -229,8 +229,8 @@ struct StudioSceneTests {
   @Test func decorVariantsReplaceTheirSpot() throws {
     let base = StudioScene.tree(StudioScene.Options())
     #expect(Set(StudioScene.decorData.spots.keys) == Set(StudioScene.decorSpots))
-    // sàn và thảm vẽ ở `RoomGround`, không có trong tranh gốc (`RoomPanelTests`)
-    for it in MascotShop.decor where !RoomGround.spots.contains(it.slot ?? "") {
+    // sàn và thảm vẽ ở `RoomGround`, không có trong tranh gốc (`RoomPanelTests`); bối cảnh ở `RoomSceneTests`
+    for it in MascotShop.decor where !RoomGround.spots.contains(it.slot ?? "") && it.slot != RoomScene.spot {
       let spot = try #require(it.slot)
       let id = try #require(it.koaId)
       #expect(StudioScene.decorData.variants["\(spot).\(id)"] != nil, "\(it.key)")

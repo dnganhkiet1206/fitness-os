@@ -531,11 +531,11 @@ struct KoaDustHighAngle: View {
           lines.move(to: at(u, y + a)); lines.addLine(to: at(u + 1, y + b))
         }
         lines.move(to: at(u, 300)); lines.addLine(to: at(u, 2936))
-      case .smoke:
+      case .smoke, .timber:
         if (i + 48) % 3 == 0 { pale.addLines([at(u, 300), at(u + 1, 300), at(u + 1, 2936), at(u, 2936)]); pale.closeSubpath() }
         lines.move(to: at(u, 300)); lines.addLine(to: at(u, 2936))
         for (j, y) in rows.enumerated() where (j + i * 2 + 96) % 4 == 0 { lines.move(to: at(u, y)); lines.addLine(to: at(u + 1, y)) }
-      case .rubber, .concrete:
+      case .rubber, .concrete, .paver:
         // tấm vuông lớn: hai cột một tấm
         guard i.isMultiple(of: 2) else { continue }
         lines.move(to: at(u, 300)); lines.addLine(to: at(u, 2936))

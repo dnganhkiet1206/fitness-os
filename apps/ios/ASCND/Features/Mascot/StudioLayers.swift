@@ -261,7 +261,8 @@ struct StudioTallRoom: View {
       let args = ProcessInfo.processInfo.arguments
       if let i = args.firstIndex(of: "-koaWeather"), i + 1 < args.count, let w = KoaWeather(rawValue: args[i + 1]) { return w }
     #endif
-    return KoaWeather.of(Date.now, window: lens.options.decor["window"])
+    // núi thì mưa mùa đông thành tuyết
+    return KoaWeather.of(Date.now, window: RoomScene.of(lens.options) == .cabin ? "mountain" : lens.options.decor["window"])
   }
 
   /// Cùng đường lia với sân khấu; không lia khi Giảm chuyển động hay phòng ngủ hiện ngay (`KoaLens.instant`).
@@ -311,6 +312,8 @@ struct StudioTallRoom: View {
       let shot = lens.shot
       // truyền giờ vào: view con đọc đồng hồ tự nó thì SwiftUI thấy tham số không đổi, không vẽ lại
       let t = timeline.date.timeIntervalSinceReferenceDate
+      // bối cảnh có nhiều thứ động hơn: 30 khung/giây là đủ mượt, tham số không đổi thì SwiftUI bỏ qua khung ấy
+      let beat = RoomScene.of(options) == nil ? t : (t * 30).rounded(.down) / 30
       ZStack(alignment: .topLeading) {
         // đèn chỉ lắc khi bị chạm / máy nghiêng mạnh (`KoaLens.lamp`); chùm sáng lắc cùng, bụi trong chùm thì
         // KHÔNG (Kiệt 23/11: "bụi bị lắc lư theo đèn" — bụi lơ lửng trong phòng, không treo vào đèn)
@@ -320,7 +323,7 @@ struct StudioTallRoom: View {
           y: (Double(drop) + StudioTall.lampPivot.y * k) / Double(size.height))
         ForEach(StudioTall.layers) { layer in
           let swings = layer.id == "cone" || layer.id == "lamp"
-          StudioTallImage(options: options, layer: layer.id, drop: Double(drop), side: room.side, reach: room.reach).equatable()
+          StudioTallImage(options: options, layer: layer.id, drop: Double(drop), side: room.side, reach: room.reach, sun: weather == .clear ? 1 : 0.15).equatable()
             .frame(width: size.width, height: size.height)
             .rotationEffect(swings ? swing : .zero, anchor: pivot)
             .offset(x: shot.shift(layer.plane.amp) * k)
@@ -330,9 +333,9 @@ struct StudioTallRoom: View {
           let outside = layer.id == "sky" || layer.id == "city"
           if outside || (!reduceMotion && layer.id == "lamp") {
             StudioLive(
-              t: reduceMotion && outside ? 12 : t, layer: layer.id, night: !options.light, drop: Double(drop), k: k, side: room.side,
+              t: reduceMotion && outside ? 12 : beat, layer: layer.id, night: !options.light, drop: Double(drop), k: k, side: room.side,
               bays: bays, lamp: options.lamp, dust: options.dust, weather: weather, window: options.decor["window"],
-              lit: Color(hex: live.lit), box: motes)
+              lit: Color(hex: live.lit), room: options, reach: room.reach, still: reduceMotion, box: motes)
               .frame(width: size.width, height: size.height)
               .offset(x: shot.shift(layer.plane.amp) * k)
           }
@@ -381,6 +384,11 @@ private struct StudioLive: View {
   var window: String?
   /// Màu đèn nhà của chủ đề.
   var lit = Color(red: 1, green: 0.8, blue: 0.45)
+  /// Căn phòng đang vẽ: bối cảnh khác có khung trời khác (`RoomScene.panes`).
+  var room = StudioScene.Options()
+  var reach = 0.0
+  /// Giảm chuyển động: trời đứng yên một khung, không có tàu chạy.
+  var still = false
   let box: StudioMotes
 
   var body: some View {
@@ -396,6 +404,10 @@ private struct StudioLive: View {
           w.translateBy(x: dx, y: 0)
           draw(&w, t + 37 * Double(i + 1))
         }
+      }
+      if let scene = RoomScene.of(room), layer != "lamp" {
+        backdrop(&c, scene)
+        return
       }
       switch layer {
       case "sky":
@@ -416,6 +428,7 @@ private struct StudioLive: View {
         StudioWeather.outside(&w, t: t, weather: weather, night: night, window: window)
         eachBay { StudioWeather.outside(&$0, t: $1, weather: weather, night: night, window: nil) }
       default:
+        if RoomScene.of(room) == .cabin { KoaCanvas.draw(LivePlans.fire(t: t, light: !night), in: &c) }
         // trong chùm đèn hạt bắt sáng nên rõ, ngoài chùm chỉ thoáng thấy
         for m in motes {
           let spread = 30 + (m.y + 54) * 0.2
@@ -430,6 +443,158 @@ private struct StudioLive: View {
         }
       }
     }
+  }
+}
+
+extension StudioLive {
+  /// Phần động ngoài trời của một bối cảnh: mây, mưa, tuyết, sương trong khung trời của nó; cực quang trên hồ; tàu và đèn
+  /// báo của thành phố.
+  private func backdrop(_ c: inout GraphicsContext, _ scene: RoomScene) {
+    let air = scene.panes(room, reach: reach, falling: false)
+    if layer == "sky" {
+      if scene == .cabin, night, weather == .clear {
+        let plan = LivePlans.aurora(t: t, reach: 110 + reach)
+        for pane in air {
+          var soft = c
+          soft.clip(to: Path { p in p.addLines(pane.clip.map { CGPoint(x: $0.x, y: $0.y) }); p.closeSubpath() })
+          soft.addFilter(.blur(radius: 4 * k))
+          let m = RoomScene.vista
+          soft.concatenate(CGAffineTransform(a: m[0], b: m[1], c: m[2], d: m[3], tx: m[4], ty: m[5]))
+          soft.drawLayer { KoaCanvas.draw(plan, in: &$0) }
+        }
+      }
+      for (i, pane) in air.enumerated() {
+        var w = c
+        StudioWeather.sky(&w, t: t + 37 * Double(i), weather: weather, night: night, bought: false, pane: pane)
+      }
+      return
+    }
+    if scene == .rooftop { street(&c) } else { lake(&c) }
+    let window = scene == .cabin ? "mountain" : nil
+    for (i, pane) in air.enumerated() {
+      var w = c
+      StudioWeather.outside(&w, t: t + 37 * Double(i), weather: weather, night: night, window: window, pane: pane, part: .air)
+    }
+    for (i, pane) in scene.panes(room, reach: reach, falling: true).enumerated() {
+      var w = c
+      StudioWeather.outside(&w, t: t + 37 * Double(i), weather: weather, night: night, window: window, pane: pane, part: .falling, glass: false)
+    }
+  }
+
+  /// Xe trên cầu: đèn pha đi tới, đèn hậu đi ra, mỗi xe một tốc độ và khoảng cách nên có lúc dồn lúc thưa. Trên trời thỉnh
+  /// thoảng có trực thăng bay ngang, xa hơn là máy bay nháy đèn.
+  private func traffic(_ c: inout GraphicsContext) {
+    func h(_ i: Int, _ k: Double) -> Double { let v = sin(Double(i) * 127.1 + k * 311.7) * 43758.5453; return v - v.rounded(.down) }
+    let from = -60 - reach, span = 510 + 2 * reach, y = RoomScene.trainY - 1.2
+    for i in 0..<Int(20 * span / 510) {
+      let coming = h(i, 2) < 0.5, speed = (7 + 8 * h(i, 3)) * (coming ? -1 : 1)
+      var x = (h(i, 4) * span + speed * (still ? 0 : t)).truncatingRemainder(dividingBy: span)
+      if x < 0 { x += span }
+      let at = CGRect(x: from + x - 1.1, y: y - (coming ? 0 : 0.9), width: 2.2, height: 1.5)
+      let lamp = !night ? Color(red: 0.36, green: 0.4, blue: 0.48) : coming ? Color(red: 1, green: 0.95, blue: 0.82) : Color(red: 0.95, green: 0.32, blue: 0.28)
+      c.fill(Path(ellipseIn: at), with: .color(lamp))
+    }
+    guard !still else { return }
+    // máy bay: chấm nháy, bay chếch lên rất chậm
+    let fly = (t / 70).truncatingRemainder(dividingBy: 1), px = from + span * fly, py = -70 - 60 * fly
+    c.fill(Path(ellipseIn: CGRect(x: px - 0.8, y: py - 0.8, width: 1.6, height: 1.6)), with: .color(.white.opacity(night ? 0.85 : 0.6)))
+    if night, sin(t * 5) > 0.75 { c.fill(Path(ellipseIn: CGRect(x: px - 2.2, y: py - 0.9, width: 1.8, height: 1.8)), with: .color(Color(red: 1, green: 0.35, blue: 0.35))) }
+    // trực thăng
+    let turn = t.truncatingRemainder(dividingBy: 46)
+    guard turn < 26 else { return }
+    let u = turn / 26, x = from + span * (1 - u), hy = 34 + 10 * sin(u * 5) - 16 * u
+    var d = c
+    d.translateBy(x: x, y: hy)
+    d.rotate(by: .degrees(-4))
+    let body = night ? Color(red: 0.08, green: 0.09, blue: 0.18) : Color(red: 0.3, green: 0.34, blue: 0.42)
+    var hull = Path()
+    hull.move(to: CGPoint(x: -7, y: 0))
+    hull.addCurve(to: CGPoint(x: 2, y: -2.6), control1: CGPoint(x: -7, y: -2.4), control2: CGPoint(x: -3, y: -3.4))
+    hull.addLine(to: CGPoint(x: 13, y: -1.6))
+    hull.addLine(to: CGPoint(x: 15, y: -5))
+    hull.addLine(to: CGPoint(x: 16, y: -0.6))
+    hull.addLine(to: CGPoint(x: 3, y: 1.6))
+    hull.addCurve(to: CGPoint(x: -7, y: 0), control1: CGPoint(x: -1, y: 3), control2: CGPoint(x: -6.6, y: 2.6))
+    d.fill(hull, with: .color(body))
+    d.fill(Path(ellipseIn: CGRect(x: -6.2, y: -1.8, width: 4, height: 2.6)), with: .color(night ? Color(red: 1, green: 0.86, blue: 0.6) : Color(red: 0.75, green: 0.87, blue: 0.95)))
+    let blade = 9 + 2.4 * sin(t * 37)
+    d.fill(Path(ellipseIn: CGRect(x: -blade, y: -5, width: 2 * blade, height: 1.1)), with: .color(body.opacity(0.7)))
+    if sin(t * 6) > 0.5 { d.fill(Path(ellipseIn: CGRect(x: 15, y: -1.4, width: 2, height: 2)), with: .color(Color(red: 1, green: 0.35, blue: 0.35))) }
+  }
+
+  /// Xuồng trôi: bóng và gợn nước, thân (hình tính sẵn), dây buộc vào cầu.
+  private func boat(_ c: inout GraphicsContext) {
+    let r = RoomScene.ride(t: t), m = r.matrix
+    c.fill(Path(ellipseIn: CGRect(x: r.middle - 30, y: 154, width: 60, height: 12)), with: .color(.black.opacity(night ? 0.3 : 0.14)))
+    var ripple = Path()
+    for (x, y, w) in [(-36.0, 157.6 + r.lift * 0.4, 12.0), (22, 158.4 - r.lift * 0.4, 15), (-14, 163, 20)] {
+      ripple.move(to: CGPoint(x: r.middle + x, y: y))
+      ripple.addLine(to: CGPoint(x: r.middle + x + w, y: y))
+    }
+    c.stroke(ripple, with: .color(.white.opacity(night ? 0.26 : 0.6)), lineWidth: 1)
+    var hull = c
+    hull.concatenate(CGAffineTransform(a: m[0], b: m[1], c: m[2], d: m[3], tx: m[4], ty: m[5]))
+    KoaCanvas.draw(LivePlans.hull(light: !night), in: &hull)
+    var rope = Path()
+    rope.move(to: CGPoint(x: r.bow.x, y: r.bow.y))
+    rope.addQuadCurve(to: CGPoint(x: r.post.x, y: r.post.y), control: CGPoint(x: (r.bow.x + r.post.x) / 2, y: (r.bow.y + r.post.y) / 2 + r.sag))
+    c.stroke(rope, with: .color(night ? Color(hex: "#A89484") : Color(hex: "#EAD9BC")), lineWidth: 1)
+  }
+
+  /// Biển quảng cáo trên nóc nhà: ba áp phích thay nhau chậm rãi, hoà vào nhau chứ không trượt. Sau này gói miễn phí thấy
+  /// quảng cáo ở đây, gói trả phí giữ áp phích.
+  private func signs(_ c: inout GraphicsContext) {
+    let f = RoomScene.posterFrame, face = CGRect(x: f.x, y: f.y, width: f.w, height: f.h)
+    let turn = still ? 0 : t / 9, n = Int(turn.rounded(.down)) % RoomScene.posters, u = (turn - turn.rounded(.down)) * 9
+    var m = c
+    m.clip(to: Path(face))
+    KoaCanvas.draw(LivePlans.poster(n, light: !night), in: &m)
+    let mix = min(1, max(0, (u - 7.4) / 1.6))
+    guard mix > 0 else { return }
+    m.opacity = mix * mix * (3 - 2 * mix)
+    m.drawLayer { KoaCanvas.draw(LivePlans.poster((n + 1) % RoomScene.posters, light: !night), in: &$0) }
+  }
+
+  /// Vệt trăng hay nắng lấp lánh trên hồ, và đom đóm ở bìa rừng ban đêm.
+  private func lake(_ c: inout GraphicsContext) {
+    let at = RoomScene.glimmer, bright = (weather == .clear ? 1.0 : 0.4) * (night ? RoomScene.moonlight(room) : 1)
+    for i in 0..<16 {
+      let u = Double(i) / 15, y = at.y + 5 + 120 * u * u, wide = 5 + 26 * u
+      let x = at.x + sin(t * 0.9 + Double(i) * 1.7) * wide * 0.35, w = wide * (0.45 + 0.4 * sin(t * 1.3 + Double(i) * 2.3))
+      let tint = night ? Color(red: 1, green: 0.93, blue: 0.74) : Color.white
+      c.fill(Path(roundedRect: CGRect(x: x - w / 2, y: y, width: max(1, w), height: 0.9 + 1.2 * u), cornerRadius: 1), with: .color(tint.opacity(bright * (0.75 - 0.4 * u))))
+    }
+    boat(&c)
+    guard night, weather != .rain, weather != .snow else { return }
+    for i in 0..<9 {
+      let s = Double(i), blink = max(0, sin(t * (0.7 + 0.09 * s) + s * 2.4))
+      let x = 20 + (s * 47).truncatingRemainder(dividingBy: 150) + 9 * sin(t * 0.3 + s), y = 125 + (s * 31).truncatingRemainder(dividingBy: 90) + 6 * sin(t * 0.5 + s * 1.3)
+      for (r, a) in [(4.5, 0.18), (1.3, 0.95)] {
+        c.fill(Path(ellipseIn: CGRect(x: x - r, y: y - r, width: 2 * r, height: 2 * r)), with: .color(Color(red: 0.95, green: 1, blue: 0.6).opacity(a * blink)))
+      }
+    }
+  }
+
+  /// Tàu trên cao chạy ngang rồi nghỉ, đổi chiều mỗi lượt; đèn báo trên nóc hai toà cao nhấp nháy chậm.
+  private func street(_ c: inout GraphicsContext) {
+    for (i, b) in RoomScene.beacons.enumerated() {
+      let on = still ? 1 : max(0, sin(t * 1.5 + Double(i) * 1.7))
+      c.fill(Path(ellipseIn: CGRect(x: b.x - 1.6, y: b.y - 1.6, width: 3.2, height: 3.2)), with: .color(Color(red: 1, green: 0.42, blue: 0.4).opacity(0.25 + 0.75 * on)))
+    }
+    signs(&c)
+    traffic(&c)
+    guard !still else { return }
+    let period = 24.0, run = 8.0, turn = t.truncatingRemainder(dividingBy: period), long = 132.0
+    guard turn < run else { return }
+    let from = -20 - reach - long, span = 430 + 2 * reach + long
+    let ahead = (t / period).rounded(.down).truncatingRemainder(dividingBy: 2) == 0
+    let u = turn / run, x = from + span * (ahead ? u : 1 - u), y = RoomScene.trainY - 12
+    let body = Path(roundedRect: CGRect(x: x, y: y, width: long, height: 12), cornerRadius: 4)
+    c.fill(body, with: .color(night ? Color(red: 0.2, green: 0.23, blue: 0.42) : Color(red: 0.93, green: 0.95, blue: 0.98)))
+    var glass = Path()
+    for i in 0..<14 { glass.addRoundedRect(in: CGRect(x: x + 5 + Double(i) * 9, y: y + 3, width: 6.6, height: 4), cornerSize: CGSize(width: 1, height: 1)) }
+    c.fill(glass, with: .color(night ? Color(red: 1, green: 0.86, blue: 0.62) : Color(red: 0.45, green: 0.62, blue: 0.75)))
+    c.fill(Path(CGRect(x: x + 4, y: y + 9, width: long - 8, height: 1)), with: .color(Color(red: 1, green: 0.6, blue: 0.32)))
   }
 }
 
@@ -640,9 +805,17 @@ private struct StudioTallImage: View, Equatable {
   let drop: Double
   var side: CGFloat = 0
   var reach = 0.0
+  var sun = 1.0
 
   var body: some View {
-    let plan = StudioPlans.tall(options, layer, reach: reach)
+    // xuồng nhà gỗ trôi ở lớp động (`StudioLive.lake`)
+    var still = options
+    still.boat = false
+    if layer == "floor" { still.sun = sun }
+    return picture(StudioPlans.tall(still, layer, reach: reach))
+  }
+
+  private func picture(_ plan: [KoaPaint.Op]) -> some View {
     Canvas { ctx, canvas in
       var c = ctx
       if layer == "cone" { c.addFilter(.blur(radius: StudioTall.coneBlur * Double(canvas.width - 2 * side) / StudioScene.width)) }
@@ -677,5 +850,104 @@ extension View {
   func koaDustFilm(_ level: Int) -> some View {
     let n = Double(min(max(level, 0), 3))
     return saturation(1 - 0.1 * n).contrast(1 - 0.03 * n)
+  }
+}
+
+/// Hình đã tính sẵn của phần động: thân xuồng, một vòng lửa (15 hình mỗi giây), cực quang (12 hình mỗi giây, vốn nhoè và
+/// chậm). Phân tích lại đường vẽ mỗi khung làm phòng nhà gỗ tốn gấp năm phòng thường.
+@MainActor private enum LivePlans {
+  private static var hulls: [Bool: [KoaPaint.Op]] = [:]
+  private static var posters: [Int: [KoaPaint.Op]] = [:]
+  private static var flames: [Int: [KoaPaint.Op]] = [:]
+  private static var sky: (key: String, plan: [KoaPaint.Op])?
+
+  private static func plan(_ kids: [KoaRender.Element]) -> [KoaPaint.Op] { KoaPaint.plan(KoaRender.Element("Svg", kids: kids)) }
+
+  static func hull(light: Bool) -> [KoaPaint.Op] {
+    if let p = hulls[light] { return p }
+    let p = plan(RoomScene.hull(light: light))
+    hulls[light] = p
+    return p
+  }
+
+  static func poster(_ n: Int, light: Bool) -> [KoaPaint.Op] {
+    let key = n * 2 + (light ? 1 : 0)
+    if let p = posters[key] { return p }
+    let p = plan(RoomScene.poster(n, light: light))
+    posters[key] = p
+    return p
+  }
+
+  static func fire(t: Double, light: Bool) -> [KoaPaint.Op] {
+    let i = Int((t * 15).rounded(.down)) % Int(RoomScene.fireLoop * 15)
+    if let p = flames[i] { return p }
+    let p = plan(RoomScene.fire(t: Double(i) / 15, light: light))
+    flames[i] = p
+    return p
+  }
+
+  static func aurora(t: Double, reach: Double) -> [KoaPaint.Op] {
+    let i = Int((t * 12).rounded(.down)), key = "\(i).\(reach)"
+    if let sky, sky.key == key { return sky.plan }
+    let p = plan(KoaVista.aurora(t: Double(i) / 12, light: false, reach: reach))
+    sky = (key, p)
+    return p
+  }
+}
+
+/// Những thứ động ngay quanh Koa của một bối cảnh, vẽ trên đồ đạc và dưới bóng Koa. Sân thượng: loa khẽ đập nhịp, ánh đèn
+/// xe lướt trên sàn ướt; vành bục và đèn kệ đứng yên (Kiệt 24/12). Nhà gỗ: ánh lửa bập bùng hắt lên bục, tàn lửa bay.
+struct RoomNearLife: View {
+  let t: Double
+  let k: Double
+  let room: StudioScene.Options
+
+  var body: some View {
+    Canvas { ctx, _ in
+      var c = ctx
+      c.scaleBy(x: k, y: k)
+      switch RoomScene.of(room) {
+      case .rooftop: rooftop(&c)
+      case .cabin: cabin(&c)
+      case nil: break
+      }
+    }
+    .allowsHitTesting(false)
+    .accessibilityHidden(true)
+  }
+
+  private func soft(_ c: inout GraphicsContext, _ x: Double, _ y: Double, _ rx: Double, _ ry: Double, _ tint: Color) {
+    var g = c
+    g.translateBy(x: x, y: y)
+    g.scaleBy(x: rx, y: ry)
+    g.fill(Path(ellipseIn: CGRect(x: -1, y: -1, width: 2, height: 2)), with: .radialGradient(Gradient(colors: [tint, tint.opacity(0)]), center: .zero, startRadius: 0, endRadius: 1))
+  }
+
+  private func rooftop(_ c: inout GraphicsContext) {
+    let night = !room.light
+    // ánh đèn xe lướt rất nhẹ trên sàn ướt trước bục
+    for i in 0..<2 {
+      let s = Double(i), wide = 620.0
+      var x = (t * (15 + 8 * s) * (i == 1 ? -1 : 1) + 260 * s).truncatingRemainder(dividingBy: wide)
+      if x < 0 { x += wide }
+      soft(&c, x - 115, 590 + 14 * s, 24 + 7 * s, 120, Color(red: 1, green: 0.84, blue: 0.62).opacity(night ? 0.14 : 0.08))
+    }
+    // màng loa khẽ đập theo nhạc
+    guard room.decor["shelf"] == nil else { return }
+    let beat = t * 1.6, r = 3 + 0.9 * exp(-5 * (beat - beat.rounded(.down)))
+    c.fill(Path(ellipseIn: CGRect(x: 40 - r, y: 240 - r, width: 2 * r, height: 2 * r)), with: .color(night ? Color(red: 0.42, green: 0.45, blue: 0.58) : Color(red: 0.5, green: 0.54, blue: 0.66)))
+  }
+
+  private func cabin(_ c: inout GraphicsContext) {
+    guard room.decor["shelf"] == nil else { return }
+    let flick = 0.72 + 0.16 * sin(t * 7.3) + 0.12 * sin(t * 12.7 + 1), fire = Color(red: 1, green: 0.55, blue: 0.22)
+    soft(&c, 112, 408, 96, 26, fire.opacity((room.light ? 0.12 : 0.34) * flick))
+    soft(&c, 74, 440, 100, 34, fire.opacity((room.light ? 0.07 : 0.2) * flick))
+    // tàn lửa thoát ra, bay lượn lên rồi tắt
+    for i in 0..<7 {
+      let s = Double(i), life = (t * (0.13 + 0.02 * s) + s * 0.37).truncatingRemainder(dividingBy: 1)
+      let x = 60 + 7 * s + 26 * life + 7 * sin(t * 1.4 + s * 2), y = 338 - 150 * life, r = 1.3 * (1 - 0.5 * life)
+      c.fill(Path(ellipseIn: CGRect(x: x - r, y: y - r, width: 2 * r, height: 2 * r)), with: .color(Color(red: 1, green: 0.78, blue: 0.42).opacity(0.95 * sin(.pi * min(1, life * 1.15 + 0.02)) * (room.light ? 0.6 : 1))))
+    }
   }
 }

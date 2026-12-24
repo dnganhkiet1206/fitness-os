@@ -206,7 +206,13 @@ struct MascotRoomView: View {
         }
         // soát cảnh kéo thẻ từng khung: tự bấm nút sau vài giây
         .task {
-          guard ProcessInfo.processInfo.arguments.contains("-koaAutoPull") else { return }
+          let args = ProcessInfo.processInfo.arguments
+          // `-koaShop decor_scene_cabin,@lamp`: mở thẳng phòng thay đồ, thử món ấy và xem chỗ ấy
+          if let i = args.firstIndex(of: "-koaShop"), i + 1 < args.count {
+            while shop == nil { try? await Task.sleep(for: .seconds(0.3)); guard !Task.isCancelled else { return } }
+            wardrobe = Wardrobe(item: args[i + 1])
+          }
+          guard args.contains("-koaAutoPull") else { return }
           try? await Task.sleep(for: .seconds(9))
           panel = true
         }
@@ -674,12 +680,18 @@ struct MascotRoomView: View {
     }
   #endif
 
+  /// Đồ đang mặc và đang bày, theo bối cảnh đang dùng (`RoomScene.dressed`).
+  private var shown: [String] {
+    guard let shop else { return [] }
+    return RoomScene.dressed(shop.inventory.filter(\.equipped).map(\.itemKey), owned: shop.owned, picks: closet?.closet.rooms ?? [:])
+  }
+
   private func stage(_ frame: KoaRoomFrame) -> some View {
       MascotStage(
         level: room.level, build: room.gains.rank,
         energy: Double(room.energyCount) / Double(MascotRules.energySignals.count),
         emotion: devEmotion ?? benchEmotion ?? mood,
-        equipped: shop?.inventory.filter(\.equipped).map(\.itemKey) ?? [],
+        equipped: shown,
         // Không còn "dáng của ngày" (21/12): dang tay, lơ lửng giữa cú nhảy hay tròn mắt giữ cả ngày. Ăn mừng là
         // việc của đạo diễn (`KoaDirector`, một lần cho mỗi chuyện thật), có câu nói đi kèm.
         board: board,
@@ -1640,6 +1652,7 @@ struct MascotStage: View {
           let kv = pair.split(separator: "=")
           if kv.count == 2 { o.decor[String(kv[0])] = String(kv[1]) }
         }
+        if let scene = RoomScene.of(o) { o.stage = KoaPlatform.active(equipped: [scene.itemKey]) }
       }
     #endif
     o.boardButton = !boardRepair
@@ -2047,7 +2060,7 @@ struct MascotStage: View {
     let variant = studio.decor["shelf"]
     ZStack(alignment: .topLeading) {
       ForEach(shelf) { item in
-        if case .cup(let i) = item.place, let r = KoaShelf.cupRect(i, shelf: variant) {
+        if case .cup(let i) = item.place, let r = KoaShelf.cupRect(i, shelf: variant, scene: studio.decor["scene"]) {
           // ba cúp cách nhau ~38 điểm: vùng chạm không lấn sang cúp bên cạnh
           shelfButton(item, r, k: k, minWidth: 38)
         }
@@ -2155,6 +2168,11 @@ struct MascotStage: View {
             options: backdrop, plantSway: sceneSway?(tl.date) ?? (director.swaying ? f?.plantSway ?? 0 : 0), shot: shot,
             size: CGSize(width: width, height: height), light: scheme == .light, showsHaze: false, side: side)
           .koaDustFilm(dust)
+          if !reduceMotion, !away, RoomScene.of(backdrop) != nil {
+            RoomNearLife(t: tl.date.timeIntervalSinceReferenceDate, k: width / StudioScene.width, room: backdrop)
+              .frame(width: width, height: height)
+              .parallax(.stage, shot, k: width / StudioScene.width, anchor: anchor)
+          }
           if let broken, broken != .neon {
             StudioBroken(item: broken, t: reduceMotion ? 0 : tl.date.timeIntervalSinceReferenceDate, drop: 0, k: width / StudioScene.width, room: backdrop)
               .frame(width: width, height: height)

@@ -212,12 +212,16 @@ public enum MascotShop {
     d("floor", "concrete", .epic, 420, "Bê tông mài", "Polished Concrete", "Hormigón pulido"),
     d("rug", "jute", .common, 130, "Thảm cói bện", "Braided Jute Rug", "Alfombra de yute"),
     d("rug", "charcoal", .rare, 220, "Thảm len than", "Charcoal Wool Rug", "Alfombra gris carbón"),
+    // bối cảnh (Kiệt 24/12): cả căn phòng đổi chỗ, tám món đi kèm không tính thêm xu (`RoomScene`)
+    d("scene", "cabin", .legendary, 1500, "Nhà gỗ bên hồ", "Lakeside Cabin", "Cabaña junto al lago"),
+    d("scene", "rooftop", .legendary, 1500, "Sân thượng thành phố", "City Rooftop", "Azotea en la ciudad"),
   ]
 
   /// Món đồ phòng đang dùng → chỗ → biến thể (`StudioScene.Options.decor`).
   public static func decorChoice(equipped: Set<String>) -> [String: String] {
     var out: [String: String] = [:]
-    for it in decor where equipped.contains(it.key) {
+    let scene = RoomScene.active(equipped)
+    for it in decor where equipped.contains(it.key) && scene?.fits(it.key) != false {
       if let spot = it.slot, let id = it.koaId { out[spot] = id }
     }
     return out
