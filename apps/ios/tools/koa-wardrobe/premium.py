@@ -220,12 +220,16 @@ back_item("it_back_hydro",[P("M60 172 C 60 164 70 160 80 160 L 160 160 C 170 160
     [G(both(FL)+[ln("M97 200 L 143 200",INKL,3),R(115,197,10,6,1.8,fill=CLAYL),ln("M97 224 L 143 224",INKL,3),R(115,221,10,6,1.8,fill=CLAYL)],bind="bellyTurn")])  # theo bụng khi quay nghiêng
 
 
+# ── ĐỒ THEO TRANG (24/12): thêm vào các bảng trên trước khi ghép ──
+exec(compile((Path(__file__).parent / "costume.py").read_text(), "costume.py", "exec"), globals())
+
 # ── GHÉP VÀO KOA ───────────────────────────────────────────────────────────────────────────────────────
 # Thân: quần rồi áo ngay sau TORSO (đai hạng 5 và quai áo khoác nước nằm trên áo).
 at_ = next(i for i, k in enumerate(body["kids"]) if k.get("id") == "TORSO") + 1
 body["kids"][at_:at_] = (
     [G(ptorso(below(w_), c, e, det, op), **{"if": f"it_bottom_{k}"}) for k, (w_, c, e, det, _, _, op) in P_BOT.items()]
-    + [G(ptorso(reg, c, e, det) + TOP_EXTRA.get(k, []), **{"if": f"it_top_{k}"}) for k, (reg, c, e, det, _, _) in P_TOPS.items()])
+    + [G(ptorso(reg, c, e, det) + TOP_EXTRA.get(k, []), **{"if": f"it_top_{k}"}) for k, (reg, c, e, det, _, _) in P_TOPS.items()]
+    + [G([G(v, bind="bellyTurn")], **{"if": f"it_back_{k}"}) for k, v in NECK.items()])
 
 # Chân đứng (`LEGS`, bàn chân có `bind` nên đồ đi theo từng chân).
 for k, (_, c, e, _, cuty, det_l, op) in P_BOT.items():
@@ -242,7 +246,7 @@ crease = next(k for k in sit["kids"] if (k.get("a") or {}).get("d", "").startswi
 sit["kids"].remove(crease); sit["kids"].insert(1, crease)
 SHORT_SIT = "M40 236 H200 V287 C 178 285 172 274 146 271 Q120 268 94 271 C 68 274 62 285 40 287 Z"
 HEM_SIT = "M196 287 C 178 285 172 274 146 271 Q120 268 94 271 C 68 274 62 285 44 287"
-SIT_HEM = {"short": INKL, "squat": CLAYD, "split": BONE, "tet": GOLD}
+SIT_HEM = {"short": INKL, "squat": CLAYD, "split": BONE, "tet": GOLD} | COSTUME_SIT_HEM
 for k, (_, c, e, _, _, _, op) in P_BOT.items():
     short_ = k in SIT_HEM
     more = [ln(HEM_SIT, SIT_HEM[k], 2.2)] if short_ else [ln("M74 272 C 96 288 144 288 166 272", e, 2.6, 0.9)]
@@ -252,7 +256,7 @@ for k, (_, c, e, _, _, _, op) in P_BOT.items():
                             **{"if": f"it_bottom_{k}"}))
 # đế giày nhìn từ dưới lên khi ngồi: (đế, lớp giữa, vân)
 SOLES = {"sneaker": (GUM, "#D2A878", BONE), "lifter": ("#2A2622", "#CFA06A", CLAY), "runner": (NAVYD, CLAYL, WHITE),
-         "slide": (INK, INKL, GRAPHL), "trail": (INKE, FOREST, CLAYL), "tet": (GOLDD, CRIM, GOLD)}
+         "slide": (INK, INKL, GRAPHL), "trail": (INKE, FOREST, CLAYL), "tet": (GOLDD, CRIM, GOLD)} | COSTUME_SOLES
 for k, (out_, mid_, tread) in SOLES.items():
     one = [E(92, 284, 17.5, 11, fill=out_), E(92, 283.4, 13.6, 7.8, fill=mid_),
            ln("M84 281.4 C 89 279.6 95 279.6 100 281.4", tread, 1.8, 0.9), ln("M84 286 C 89 287.8 95 287.8 100 286", tread, 1.8, 0.9)]
@@ -299,7 +303,7 @@ LIMB = {  # áo: (màu, viền, tới đâu trên cánh tay, dải gấu)
     "tet": (CRIM, CRIMD, 0.46, [(0.41, 0.44, GOLD, 1)]),
     "hoodie": (BONE, BONED, 0.84, [(0.72, 0.84, "#DED4C2", 1), (0.715, 0.73, "#A89C87", 0.7)]),
     "halfzip": (FOREST, FORESTD, 0.84, [(0.73, 0.84, FORESTD, 1), (0.725, 0.74, FORESTL, 0.8)]),
-}
+} | COSTUME_LIMB
 def on_limb(draw):
     """(nhóm cha, vị trí chèn trước bàn tay, hình) cho từng cánh tay dạng nét."""
     hand_at = lambda g_, x: next(i for i, k in enumerate(g_["kids"]) if k["t"] == "circle" and k["a"]["cx"] == x)

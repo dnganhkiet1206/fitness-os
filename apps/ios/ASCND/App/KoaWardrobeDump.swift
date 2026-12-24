@@ -192,6 +192,34 @@
         try? "ok".write(to: dir.appending(path: "DONE"), atomically: true, encoding: .utf8)
         return
       }
+      // Đồ theo trang ở cỡ lớn, vóc nhỏ nhất và to nhất (24/12): `ASCND_DEBUG_SPOTS=1`. Soi cổ, tay áo, khuỷu.
+      if ProcessInfo.processInfo.environment["ASCND_DEBUG_SPOTS"] == "1" {
+        for build in [1, 5] {
+          write("spots_b\(build)", KoaSpot.allCases.map { s in Cell(label: s.rawValue, view: KoaFigureView(expression: s.look.expression, pose: s.look.pose, gesture: s.look.gesture, gestureFace: false, worn: s.costume.pieces, size: 215, animated: false, paper: true, build: build)) }, columns: 6, scale: 2, to: dir)
+        }
+        try? "ok".write(to: dir.appending(path: "DONE"), atomically: true, encoding: .utf8)
+        return
+      }
+      // Từng khung của bốn bài tập trong phòng (24/12): `ASCND_DEBUG_LIFTS=1`.
+      if ProcessInfo.processInfo.environment["ASCND_DEBUG_LIFTS"] == "1" {
+        let looks: [(KoaFlags.Worn, Int)] = [([:], 0), (KoaEmotion.worn(["top_tank", "bottom_squat", "shoes_lifter", "hand_wrap"]), 3), (KoaEmotion.worn(["top_hoodie", "bottom_jogger"]), 5)]
+        write(
+          "lifts",
+          KoaLift.Move.allCases.enumerated().flatMap { n, m in
+            looks.flatMap { worn, build in
+              [0.3, 0.7, 1.05, 1.4, 1.8, 2.2, 2.7, 14.75, 17.5].map { s in
+                let f = KoaLift.frame(at: Double(n) * KoaLift.turn + s)
+                return Cell(
+                  label: "\(m.rawValue) \(s)",
+                  view: KoaFigureView(
+                    expression: f.expression, gesture: f.gesture, gestureFace: false, worn: worn, size: 130, build: build, walk: KoaWalk.Pose(),
+                    bleeds: true, gestureAmount: f.amount, date: .now, lift: f))
+              }
+            }
+          }, columns: 9, scale: 1.5, to: dir)
+        try? "ok".write(to: dir.appending(path: "DONE"), atomically: true, encoding: .utf8)
+        return
+      }
       // Từng khung của động tác mặc / tháo (23/12): `ASCND_DEBUG_DRESSING=1`.
       if ProcessInfo.processInfo.environment["ASCND_DEBUG_DRESSING"] == "1" {
         await dressing(dir)

@@ -29,6 +29,18 @@ public enum KoaGesture: String, Sendable, Hashable, CaseIterable {
   ///
   /// Hai tay nắm đòn tạ gánh trên vai; đòn tạ do cảnh vẽ (`AuthScene`).
   case rack
+  /// Both dumbbells curled to the shoulders; the elbows stay at the sides.
+  ///
+  /// Cuốn hai tạ đơn lên vai, khuỷu ép bên sườn (24/12, `KoaLift`).
+  case curl
+  /// Arms straight down in front of the thighs, closed on a bar.
+  ///
+  /// Hai tay duỗi thẳng trước đùi, nắm đòn tạ kéo từ sàn.
+  case pull
+  /// Dumbbells lifted out to the sides, no higher than the shoulders.
+  ///
+  /// Nâng hai tạ đơn sang ngang, không cao quá vai.
+  case raise
   // Đã bỏ (24/12, Kiệt: "mỗi kiểu dáng phải có ý nghĩa và đảm bảo thẩm mỹ, nếu k đạt bỏ ngay"): gồng hai bắp tay (đầu Koa
   // to nên ra ôm má), giơ nắm đấm (không khác vẫy tay), khoanh tay (không mặc áo thì tay lẫn vào bụng), chống cằm (tay
   // Koa ngắn, không với tới cằm).
@@ -44,8 +56,12 @@ public enum KoaGesture: String, Sendable, Hashable, CaseIterable {
     case .show: .happy
     case .hips: .gymFocus
     case .rack: .grit
+    case .curl, .pull, .raise: .gymFocus
     }
   }
+
+  /// Hai tay cầm tạ đơn, vẽ cùng bàn tay.
+  var holdsDumbbells: Bool { self == .curl || self == .raise }
 
   /// Nét mặt riêng của dáng — đúng tổ hợp mắt / mí / lông mày / miệng của mock Kiệt duyệt
   /// (biểu cảm có sẵn gần nhất lệch: "mệt" ra cười khẩy, "giận" ra quát).
@@ -110,6 +126,9 @@ public enum KoaGesture: String, Sendable, Hashable, CaseIterable {
     case .show: (.hip, KoaArm(elbow: P(52, 194), hand: P(19, 180)))
     case .hips: (.hip, .hip)
     case .rack: (grip, grip)
+    case .curl: (KoaArm(elbow: P(53, 208), hand: P(46, 180)), KoaArm(elbow: P(53, 208), hand: P(46, 180)))
+    case .pull: (KoaArm(elbow: P(56, 207), hand: P(68, 235)), KoaArm(elbow: P(56, 207), hand: P(68, 235)))
+    case .raise: (KoaArm(elbow: P(54, 187), hand: P(23, 180)), KoaArm(elbow: P(54, 187), hand: P(23, 180)))
     }
   }
 
@@ -141,7 +160,7 @@ public enum KoaGesture: String, Sendable, Hashable, CaseIterable {
     case .hey: 4
     case .show: -4
     case .hips: -3
-    case .curious, .cheer, .rack: 0
+    case .curious, .cheer, .rack, .curl, .pull, .raise: 0
     }
   }
 
@@ -166,7 +185,7 @@ public enum KoaGesture: String, Sendable, Hashable, CaseIterable {
     case .curious: Self.rot(-9, Self.neck.0, Self.neck.1)
     case .hey: Self.rot(5, Self.neck.0, Self.neck.1)
     case .show: Self.rot(4, Self.neck.0, Self.neck.1)
-    case .cheer, .rack: nil
+    case .cheer, .rack, .curl, .pull, .raise: nil
     case .hips: headMat(1)
     }
   }

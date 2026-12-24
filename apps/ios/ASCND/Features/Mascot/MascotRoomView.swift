@@ -1524,6 +1524,7 @@ struct MascotStage: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.scenePhase) private var scenePhase
   @State private var director = KoaDirectorDriver()
+  @State private var lifts = KoaLiftClock()
   /// Câu Koa đang kể về một món trên kệ (#792): bóng thoại của chủ đề `.shelf` đọc ở đây.
   @State private var shelfLine: String?
   #if DEBUG
@@ -2198,13 +2199,40 @@ struct MascotStage: View {
       onTapZone: walks ? { zone in director.tapped(zone) } : nil,
       // phòng: Koa theo đồng hồ của sân khấu (một đồng hồ, không vẽ hai lần)
       date: walks ? date : nil, onTouch: walks ? { director.boost() } : nil,
-      idleClock: walks ? director.frame?.idleClock : nil)
+      idleClock: walks ? director.frame?.idleClock : nil,
+      lift: lifts.frame(at: date, on: walks && !reduceMotion && shownEmotion == .curl))
       .scaleEffect(levelScale * scale, anchor: .bottom)
       .scaleEffect(x: walks ? director.squash.x : 1, y: walks ? director.squash.y : 1, anchor: .bottom)
       // KOA-T48: bỏ cú gật `celebrateSignal` — bộ đếm của phòng không tăng từ 29/10 (bỏ thưởng chuỗi,
       // 2a883637) nên gật không bao giờ chạy; phòng mừng qua đạo diễn (`KoaDirector`).
       .offset(x: left, y: top)
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+  }
+}
+
+/// Đồng hồ của các bài tập trong phòng: chỉ chạy khi Koa đang tập và màn đang vẽ, nên mở lại phòng thì tập tiếp đúng chỗ.
+@MainActor
+final class KoaLiftClock {
+  private var t = 0.0
+  private var last: Date?
+
+  func frame(at date: Date?, on: Bool) -> KoaLift.Frame? {
+    guard on, let date else {
+      t = 0
+      last = nil
+      return nil
+    }
+    #if DEBUG
+      // `-koaLift deadlift`: bắt đầu từ bài này
+      if last == nil, let i = ProcessInfo.processInfo.arguments.firstIndex(of: "-koaLift"),
+        let m = KoaLift.Move(rawValue: ProcessInfo.processInfo.arguments.dropFirst(i + 1).first ?? "")
+      {
+        t = Double(KoaLift.Move.allCases.firstIndex(of: m)!) * KoaLift.turn
+      }
+    #endif
+    if let last { t += min(0.1, max(0, date.timeIntervalSince(last))) }
+    last = date
+    return KoaLift.frame(at: t)
   }
 }
 

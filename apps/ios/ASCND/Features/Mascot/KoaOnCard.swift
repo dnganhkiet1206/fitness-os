@@ -5,7 +5,7 @@ import SwiftUI
 /// Koa at one place in the app, wearing the user's clothes. Face, pose and gesture come from `KoaSpot`, so every place
 /// has its own Koa.
 ///
-/// Koa của một nơi trong app (22/12), mặc đồ của người dùng. Dáng và nét mặt lấy từ `KoaSpot`.
+/// Koa của một nơi trong app (22/12), mặc đồ của trang (`KoaCostume`, 24/12). Dáng và nét mặt lấy từ `KoaSpot`.
 struct KoaSpotFigure: View {
   let spot: KoaSpot
   var size: CGFloat = 160
@@ -24,7 +24,7 @@ struct KoaSpotFigure: View {
     let look = spot.look, rack = look.gesture == .rack
     KoaFigureView(
       expression: look.expression, pose: look.pose, gesture: look.gesture, gestureFace: false,
-      worn: KoaEmotion.worn(services?.koaEquipped ?? [], emotion: .idle), size: size, animated: animated,
+      worn: spot.costume.pieces, size: size, animated: animated,
       build: build ?? services?.koaBuild ?? 0, interactive: interactive && !rack, stage: stage, greet: greet && !rack)
       .background(alignment: .bottom) {
         if rack {

@@ -5,7 +5,7 @@ import Testing
 struct KoaGestureTests {
   /// 21/12: không còn dáng của ngày; hai dáng cau có (`flop`, `pout`) đã bỏ. 24/12: tay có khuỷu; thêm chống hông, gánh tạ.
   @Test func gesturesAreTheApprovedOnes() {
-    #expect(KoaGesture.allCases == [.taDa, .cheer, .curious, .hey, .show, .hips, .rack])
+    #expect(KoaGesture.allCases == [.taDa, .cheer, .curious, .hey, .show, .hips, .rack, .curl, .pull, .raise])
     #expect(KoaGesture.taDa.face == ["eyesArc", "browArc", "mouthGrin"], "ta-da cười thật")
     for g in KoaGesture.allCases where g != .curious { #expect(g.limbs != nil, "\(g): giơ tay phải có khuỷu") }
   }

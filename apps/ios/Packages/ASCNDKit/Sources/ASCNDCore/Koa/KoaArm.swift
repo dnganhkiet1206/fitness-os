@@ -202,6 +202,9 @@ extension KoaRender {
   static let armCovers: [String: (from: Double, to: Double, hems: [Double])] = [
     "it_top_tee": (0, 0.47, [0.43]), "it_top_tet": (0, 0.47, [0.42]),
     "it_top_hoodie": (0, 0.84, [0.72]), "it_top_halfzip": (0, 0.84, [0.72]),
+    "it_top_polo": (0, 0.47, [0.42]), "it_top_pajama": (0, 0.84, [0.72]), "it_top_coat": (0, 0.84, [0.74]),
+    "it_top_chef": (0, 0.84, [0.72]), "it_top_track": (0, 0.84, [0.72]), "it_top_podium": (0, 0.84, [0.72]),
+    "it_top_suit": (0, 0.84, [0.78]), "it_top_knit": (0, 0.84, [0.72]), "it_top_train": (0, 0.47, [0.42]),
     "it_hand_wrap": (0.6, 0.84, [0.66, 0.72, 0.78]),
   ]
 
@@ -277,6 +280,33 @@ extension KoaRender {
         out.append(shape(arm.hem(u, thick: thick, grow: 1.2, mirrored: !left), fill: nil, stroke: cover.from > 0 ? seam : hem, width: 1.5, opacity: hem == .string("#FFFFFF") ? 0.2 : 0.9))
       }
     }
+    if let g = c.gesture, g.holdsDumbbells, c.load > 0 { out.append(dumbbell(g, at: tip.p, left: left, load: c.load)) }
     return out
+  }
+
+  /// A dumbbell in the fist: end-on when the arm is out to the side, lying across the hand when it is curled.
+  ///
+  /// Tạ đơn trong nắm tay. Nâng sang ngang thì nhìn thấy đầu tạ tròn; cuốn tạ thì hai đầu tạ ở hai bên bàn tay.
+  private static func dumbbell(_ g: KoaGesture, at p: KoaArm.Point, left: Bool, load: Double) -> Element {
+    let x = left ? p.x : 240 - p.x, y = p.y
+    func rect(_ cx: Double, _ w: Double, _ h: Double, _ r: Double, _ fill: String, _ o: Double = 1) -> Element {
+      Element("Rect", [
+        "x": .number(cx - w / 2), "y": .number(y - h / 2), "width": .number(w), "height": .number(h), "rx": .number(r),
+        "fill": .string(fill), "fillOpacity": .number(o),
+      ])
+    }
+    func disc(_ r: Double, _ fill: String, _ o: Double = 1) -> Element {
+      Element("Circle", ["cx": .number(x), "cy": .number(y), "r": .number(r), "fill": .string(fill), "fillOpacity": .number(o)])
+    }
+    let kids: [Element]
+    if g == .raise {
+      kids = [disc(16.5, "#16181C"), disc(14.6, "#33373F"), disc(9.6, "#9E3A22"), disc(8, "#33373F"), disc(3.6, "#C4C9D0")]
+    } else {
+      kids = [-1.0, 1].flatMap { s -> [Element] in
+        [rect(x + s * 14.5, 4, 8, 1, "#C4C9D0"), rect(x + s * 18.5, 8, 27, 3, "#33373F"), rect(x + s * 25, 6.4, 21, 2.6, "#16181C"),
+         rect(x + s * 18.5 - 2.4, 1.6, 22, 0.8, "#FFFFFF", 0.22)]
+      }
+    }
+    return Element("G", ["opacity": .number(load)], kids: kids)
   }
 }

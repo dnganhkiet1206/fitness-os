@@ -73,6 +73,8 @@ public enum KoaRender {
     public var blink: Double?
     /// Độ hiện của dáng biểu cảm 0…1 (dáng chuyển dần, không bật tắt).
     public var gestureAmount = 1.0
+    /// Tạ đơn trong tay hiện bao nhiêu (`KoaGesture.holdsDumbbells`).
+    public var load = 1.0
     /// Mắt phải khép bao nhiêu khi khác mắt trái (Koa V2, 05/11): hai mắt không khép đúng cùng
     /// một khung. `nil` = như `blink`.
     public var blinkRight: Double?
@@ -185,6 +187,7 @@ public enum KoaRender {
     var eyes: KoaMath.Gaze?
     var blink: Double?
     var gestureAmount = 1.0
+    var load = 1.0
     /// Dò chỗ chạm (`anchors`): thêm điểm mốc vô hình vào vài bộ phận.
     var probe = false
     var blinkRight: Double?
@@ -764,6 +767,7 @@ public enum KoaRender {
       flat: o.flat, poke: o.live ? o.poke : nil, gesture: o.gesture, arms: o.arms, walk: walking(o) ? o.walk : nil,
       eyes: o.live ? o.eyes : nil, blink: o.live ? o.blink : nil, gestureAmount: o.gestureAmount)
     // bố cục, không phải hoạt ảnh: áp cả cho khung đứng yên
+    c.load = o.load
     c.groundShadow = o.groundShadow
     c.itemsOnly = o.itemsOnly
     c.fits = o.fits
