@@ -11,6 +11,8 @@ enum AssistantRoute: Hashable {
   case awards, community
   /// Hành trình của Koa, từ dòng Koa ở đầu tab (22/12).
   case journey
+  /// Sức mạnh, từ thẻ ở trên "Kết quả" (24/12).
+  case strength
   /// Tiến bộ theo trạng thái (mock bản 10): chi tiết một nhóm. Cân nặng & số đo mở từ hàng
   /// "Cơ thể" của Kết quả (Kiệt 12/11 bỏ hàng trùng ở mục Thêm).
   case group(ProgressStatus.Group)
@@ -140,6 +142,11 @@ struct AssistantTab: View {
   /// "Kết quả", việc còn thiếu dữ liệu, rồi "Thêm".
   @ViewBuilder private var resultBlocks: some View {
     if let results = progressResults {
+      // Đọc xong mới hiện, kẻo người đã tập thấy "Chưa có bài nào" trong lúc chờ.
+      if let insights = flow.insights, insights.loaded {
+        sectionTitle("strength.title")
+        GymStrengthCard(lifts: GymStrength.lifts(insights.performances, on: Self.today())) { path.append(.strength) }
+      }
       let shown = ProgressStatus.ordered(results).filter { $0.level != .insufficient }
       if !shown.isEmpty {
         sectionHeader("ps.results", trailing: attentionLine(results), info: true)
@@ -268,6 +275,7 @@ struct AssistantTab: View {
         case .trends:
           if let metrics { trendsScreen(metrics, top: nil) }
         case .journey: KoaJourneyView()
+        case .strength: if let insights = flow.insights { GymStrengthView(insights: insights, today: Self.today()) }
         case .awards:
           if let awards {
             AwardsView(book: awards, lang: lang).todayZoom(ifFrom: moreSource == .awards ? "more.awards" : nil, in: heroZoom)
@@ -306,6 +314,7 @@ struct AssistantTab: View {
       built = true
       Task { await awards?.load() }
       Task { await progress?.load() }
+      if let insights = flow.insights, !insights.loaded { Task { await insights.load() } }
       Task {
         koaTrial = KoaTrialStore.load(userId: userId)
         guard let data = await services.loadKoaLabData(userId: userId, today: today, profile: profileBook?.profile) else { return }
@@ -435,6 +444,7 @@ struct AssistantTab: View {
     await progress?.load()
     await signal?.load()
     await metrics?.load(kcalTarget: kcalTarget)
+    await flow.insights?.refresh()
   }
 
   private func reloadAfterLogging() async {

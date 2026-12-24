@@ -44,10 +44,10 @@ public enum KoaSpot: String, Sendable, Hashable, CaseIterable {
 
   public var look: Look {
     switch self {
-    // Chăm chú như đang đọc vạch thước.
-    case .measurements: Look(.focus)
-    // Tạo dáng trước ống kính.
-    case .photos: Look(.tease, .idle, .taDa)
+    // Chống hông, chăm chú đọc vạch thước.
+    case .measurements: Look(.focus, .idle, .hips)
+    // Chống hông, nhướng mày tạo dáng trước ống kính.
+    case .photos: Look(.smug, .idle, .hips)
     // Buồn ngủ, ngồi thụp.
     case .sleep: Look(.sleepy, .relaxing)
     // Ngồi yên, hít thở: nhịp tim đo lúc nghỉ.
@@ -57,34 +57,36 @@ public enum KoaSpot: String, Sendable, Hashable, CaseIterable {
     // Đang đọc danh sách, chìa tay về phía nó.
     case .grocery: Look(.say1, .idle, .show)
     // Mắt sao trước bữa ngon.
-    case .mealPlans: Look(.delighted)
+    case .mealPlans: Look(.delighted, .idle, .cheer)
     // Điềm nhiên giới thiệu lọ của mình.
     case .supplements: Look(.content, .idle, .show)
     // Buổi đầu tiên sẽ nằm ở đây.
     case .history: Look(.happy, .lifting)
     // Nói chuyện với người dùng: cùng soạn bài nào.
-    case .templates: Look(.happy)
-    case .weekDone: Look(.roar, .idle, .cheer)
-    case .weekSome: Look(.grin, .idle, .show)
+    case .templates: Look(.happy, .idle, .hips)
+    case .weekDone: Look(.roar, .idle, .taDa)
+    case .weekSome: Look(.grin, .idle, .hips)
     case .weekFresh: Look(.surprised, .idle, .curious)
-    case .journey: Look(.grin, .idle, .taDa)
+    // Gánh đòn tạ: hành trình là sức nâng lên theo thời gian.
+    case .journey: Look(.roar, .idle, .rack)
     case .monthDone: Look(.happy, .idle, .cheer)
-    case .monthQuiet: Look(.content)
+    case .monthQuiet: Look(.content, .idle, .hips)
     case .yearDone: Look(.delighted, .idle, .taDa)
     case .yearQuiet: Look(.warm, .relaxing)
-    case .progress: Look(.warm)
-    case .rank: Look(.happytired, .idle, .taDa)
-    // Vừa xong buổi: còn thở.
-    case .summary: Look(.pant)
-    case .summaryRankUp: Look(.roar)
-    case .record: Look(.grin, .lifting)
+    case .progress: Look(.warm, .idle, .hips)
+    case .rank: Look(.confident, .idle, .taDa)
+    // Vừa xong buổi: chống hông thở.
+    case .summary: Look(.pant, .idle, .hips)
+    case .summaryRankUp: Look(.roar, .idle, .cheer)
+    // Gánh đúng mức tạ vừa lập kỷ lục.
+    case .record: Look(.grin, .idle, .rack)
     case .firstSession: Look(.say2, .idle, .hey)
-    case .swapExercise: Look(.say1)
+    case .swapExercise: Look(.say1, .idle, .curious)
     case .welcome: Look(.happy, .idle, .hey)
     // Không dùng mặt gồng sức ở đây: cỡ 60 điểm trông như cau mày (#802, 04/11).
-    case .planReady: Look(.grin)
+    case .planReady: Look(.grin, .idle, .taDa)
     case .comeback: Look(.warm, .idle, .hey)
-    case .rankUp: Look(.smug)
+    case .rankUp: Look(.smug, .idle, .taDa)
     }
   }
 

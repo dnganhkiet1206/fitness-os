@@ -20,7 +20,7 @@
       let view: KoaFigureView
     }
 
-    @MainActor private func write(_ name: String, _ cells: [Cell], columns: Int, to dir: URL) {
+    @MainActor private func write(_ name: String, _ cells: [Cell], columns: Int, scale: CGFloat = 1, to dir: URL) {
       let rows = stride(from: 0, to: cells.count, by: columns).map { Array(cells[$0..<min($0 + columns, cells.count)]) }
       let grid = Grid(horizontalSpacing: 6, verticalSpacing: 6) {
         ForEach(rows.indices, id: \.self) { r in
@@ -36,7 +36,7 @@
         }
       }
       let renderer = ImageRenderer(content: grid.padding(6).background(Color.black))
-      renderer.scale = 1
+      renderer.scale = scale
       try? renderer.uiImage?.pngData()?.write(to: dir.appending(path: "sheet_\(name).png"))
     }
 
@@ -174,6 +174,21 @@
       // Bảng soi bằng mắt (21/12): mọi món đang bán, mọi nét mặt, dáng, cảm xúc — mỗi bảng một ảnh có nhãn.
       if ProcessInfo.processInfo.environment["ASCND_DEBUG_WARDROBE_SHEETS"] == "1" {
         await sheets(dir)
+        try? "ok".write(to: dir.appending(path: "DONE"), atomically: true, encoding: .utf8)
+        return
+      }
+      // Mọi dáng tay × trần / từng bộ đồ (24/12): `ASCND_DEBUG_GESTURES=1`. Tay phủ áo hỏng là lỗi dễ sót nhất.
+      if ProcessInfo.processInfo.environment["ASCND_DEBUG_GESTURES"] == "1" {
+        let sets: [(String, KoaFlags.Worn, Int)] = [("trần b0", [:], 0), ("trần b5", [:], 5)]
+          + MascotShop.liveCollections.map { ($0.id, KoaEmotion.worn($0.itemKeys), 2) }
+        write(
+          "gestures",
+          sets.flatMap { name, worn, build in
+            // cột đầu là bản vẽ gốc, để so ngôn ngữ thiết kế
+            [Cell(label: "gốc \(name)", view: KoaFigureView(expression: .happy, worn: worn, size: 210, animated: false, build: build))] + KoaGesture.allCases.map { g in
+              Cell(label: "\(g.rawValue) \(name)", view: KoaFigureView(gesture: g, worn: worn, size: 210, animated: false, build: build))
+            }
+          }, columns: KoaGesture.allCases.count + 1, scale: 2, to: dir)
         try? "ok".write(to: dir.appending(path: "DONE"), atomically: true, encoding: .utf8)
         return
       }
