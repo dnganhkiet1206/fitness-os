@@ -131,7 +131,7 @@ struct KoaTruthTests {
     #expect(broken(h) > 0, "thiếu một buổi và không ghi gì thì vẫn có thể hỏng")
   }
 
-  @Test func pausedAndSickDaysBreakNothingAndKoaFixesIt() {
+  @Test func pausedAndSickDaysBreakNothingAndFixNothing() {
     let h = KoaBreakageTests.history(7, from: Self.today) { $0 == 7 ? [.water, .meal] : [] }
     let b = B.Broken(item: .neon, day: Self.today.adding(days: -1), habit: .water)
     for u in 0..<40 {
@@ -141,7 +141,49 @@ struct KoaTruthTests {
     }
     #expect(B.decide(
       userId: "u", today: Self.today, history: h, trainingDay: { _ in true }, current: b, lastEvent: b.day, lastItem: .neon,
-      asleep: false, excused: { $0 == Self.today }) == .selfRepaired(b, on: Self.today))
+      asleep: false, excused: { $0 == Self.today }) == .broken(b), "tạm nghỉ không sửa đồ miễn phí")
+    // cả đợt nghỉ dài cũng không tính vào ba ngày chờ
+    let old = B.Broken(item: .neon, day: Self.today.adding(days: -9), habit: .water)
+    #expect(B.decide(
+      userId: "u", today: Self.today, history: [:], trainingDay: { _ in true }, current: old, lastEvent: old.day,
+      lastItem: .neon, asleep: false, excused: { $0 > old.day }) == .broken(old))
+  }
+
+  /// Koa nhờ tập mà hôm nay nghỉ (tạm nghỉ, hay vừa đổi thành ngày nghỉ): đổi sang việc nhẹ, làm xong là sửa.
+  @Test func aRestDayGetsALighterAskInsteadOfAFreeRepair() {
+    let y = Self.today.adding(days: -1)
+    let b = B.Broken(item: .floor, day: y, habit: .workout)
+    var h = KoaBreakageTests.history(7, from: Self.today) { $0 <= 3 ? [.water] : [.water, .meal] }
+    func ask(_ current: B.Broken, rest: Bool, paused: Bool = false) -> B.Outcome {
+      B.decide(
+        userId: "u", today: Self.today, history: h, trainingDay: { _ in !rest }, current: current, lastEvent: y,
+        lastItem: .floor, asleep: false, excused: { paused && $0 == Self.today })
+    }
+    let light = B.Broken(item: .floor, day: y, habit: .meal, swapped: Self.today)
+    #expect(ask(b, rest: true) == .broken(light), "bữa ăn thiếu nhiều hơn nước")
+    #expect(ask(b, rest: false, paused: true) == .broken(light))
+    #expect(ask(light, rest: true) == .broken(light), "hỏi lại vẫn một lời nhờ")
+    // việc đã ghi trước lúc đổi không tính, và không được nhờ lại
+    h[Self.today] = [.meal]
+    #expect(ask(b, rest: true) == .broken(.init(item: .floor, day: y, habit: .water, already: [.meal], swapped: Self.today)))
+    #expect(ask(light, rest: true) == .fixed(light))
+    // đổi ý đi tập thì vẫn sửa được
+    h[Self.today] = [.workout]
+    #expect(ask(light, rest: true) == .fixed(light))
+    // hôm nay ghi đủ hết rồi thì coi như đã giúp
+    h[Self.today] = [.water, .meal]
+    #expect(ask(b, rest: true) == .fixed(b))
+    // chưa dùng thói quen ghi nào: nhờ một ly nước
+    h = [Self.today.adding(days: -4): [.workout]]
+    #expect(ask(b, rest: true) == .broken(.init(item: .floor, day: y, habit: .water, swapped: Self.today)))
+  }
+
+  /// Trạng thái lưu từ bản cũ (chưa có `swapped`) vẫn đọc được.
+  @Test func anOldMemoStillReads() throws {
+    let b = B.Broken(item: .neon, day: Self.today, habit: .workout)
+    let data = try JSONEncoder().encode(B.Memo(current: b, lastEvent: b.day, lastItem: .neon))
+    #expect(!String(decoding: data, as: UTF8.self).contains("swapped"))
+    #expect(try JSONDecoder().decode(B.Memo.self, from: data).current == b)
   }
 
   @Test func koaRepairsItHimselfAfterThreeDays() {
@@ -156,7 +198,8 @@ struct KoaTruthTests {
     guard case .selfRepaired(let b, let on) = after(3) else { Issue.record("phải tự sửa"); return }
     #expect(on == Self.today)
     // không bao giờ nhờ "tập một buổi" vào ngày không có lịch
-    guard case .selfRepaired = after(1, habit: .workout, training: false) else { Issue.record("phải tự sửa"); return }
+    guard case .broken(let light) = after(1, habit: .workout, training: false) else { Issue.record("phải đổi việc nhẹ"); return }
+    #expect(light.habit == .meal && light.swapped == Self.today)
     #expect(after(1, habit: .workout) == .broken(.init(item: .stage, day: Self.today.adding(days: -1), habit: .workout)))
     // khoảng cách tới lần hỏng sau tính từ hôm Koa sửa
     let memo = B.step(.init(current: b, lastEvent: b.day, lastItem: .stage), .selfRepaired(b, on: on))

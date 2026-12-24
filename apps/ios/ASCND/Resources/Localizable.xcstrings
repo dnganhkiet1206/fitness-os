@@ -66553,19 +66553,19 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Koa đi lấy đồ nghề rồi. Bạn tập một buổi giúp Koa nha, tập xong là Koa sửa ngay."
+            "value": "Koa đi lấy đồ nghề rồi. Bạn tập buổi hôm nay là Koa sửa ngay. Hôm nay nghỉ thì bấm nút nghỉ, Koa nhờ việc nhẹ hơn."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Koa's grabbing the tools. Do one workout for Koa and Koa fixes it."
+            "value": "Koa's grabbing the tools. Do today's workout and Koa fixes it. Resting today? Say so and Koa asks for something lighter."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Koa va por las herramientas. Haz un entrenamiento y Koa lo arregla."
+            "value": "Koa va por las herramientas. Haz el entrenamiento de hoy y Koa lo arregla. ¿Hoy descansas? Dilo y Koa te pide algo más ligero."
           }
         }
       }
@@ -87984,6 +87984,29 @@
         }
       }
     },
+    "mr.broken.do.rest": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I'm resting today"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hôm nay mình nghỉ"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoy descanso"
+          }
+        }
+      }
+    },
     "mr.broken.do.sleep": {
       "extractionState": "manual",
       "localizations": {
@@ -88003,6 +88026,52 @@
           "stringUnit": {
             "state": "translated",
             "value": "Registrar sueño"
+          }
+        }
+      }
+    },
+    "mr.broken.do.workout": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start workout"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bắt đầu buổi tập"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empezar entrenamiento"
+          }
+        }
+      }
+    },
+    "mr.broken.rested": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You're resting today, so here's something lighter."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hôm nay bạn nghỉ, nên Koa nhờ việc nhẹ hơn."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoy descansas, así que Koa te pide algo más ligero."
           }
         }
       }

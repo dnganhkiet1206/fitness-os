@@ -470,6 +470,17 @@ import Testing
     #expect(KoaBedroom.lampOffDim(light: light) > 0)
   }
 
+  /// Trời sau vách kính: đêm có cực quang và trăng động, ngày có mây; dựng được ở mọi bề rộng, và luôn nằm trong khung kính.
+  @Test(arguments: [false, true]) func theSkyMovesBehindTheGlass(light: Bool) {
+    for reach in [0.0, 160, 400] {
+      let sky = KoaVista.sky(t: 1, light: light, reach: reach)
+      #expect(sky != KoaVista.sky(t: 9, light: light, reach: reach))
+      #expect(sky.count == 2 && sky[1].props["clipPath"] == .string("url(#vistaGlass)"))
+      #expect(KoaVista.aurora(t: 1, light: light, reach: reach).isEmpty == light)
+      #expect(sky[1].kids.count >= (light ? 5 : 11) && !KoaPaint.plan(KoaRender.Element("Svg", kids: sky)).isEmpty)
+    }
+  }
+
   /// Sao băng (đêm) chỉ thoáng qua, không sáng mãi.
   @Test func shootingStarIsBrief() {
     #expect(KoaBedroom.flyby(KoaBedroom.night, 0.4).count == 1)

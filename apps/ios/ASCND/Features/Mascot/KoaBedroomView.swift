@@ -37,6 +37,7 @@ struct KoaBedroomView: View {
     let moon = KoaBedroomLayer(plan: Self.plan(KoaBedroom.moonlight(light: light)))
     let shade = KoaBedroomLayer(plan: Self.plan(KoaBedroom.shade(light: light, reach: reach)), side: side)
     let moonPhase = StudioScene.moonPhase(Calendar.current.startOfDay(for: .now))
+    let rise = KoaVista.rise
     return GeometryReader { g in
       let width = g.size.width - 2 * side, k = width / StudioScene.width
       TimelineView(.animation(paused: reduceMotion || !onScreen || scenePhase != .active)) { tl in
@@ -49,8 +50,31 @@ struct KoaBedroomView: View {
         let sigh = 1 + 0.9 * pow(max(0, sin(now * 2 * .pi / 23)), 24)
         let s = reduceMotion ? 0 : sin(phase) * sigh * cover01
         ZStack(alignment: .topLeading) {
+          // trời động nằm dưới núi, và cao hơn tranh tới nóc vách kính
+          // trôi rất chậm nên 20 khung mỗi giây là đủ, đỡ tốn máy
+          TimelineView(.animation(minimumInterval: 0.05, paused: reduceMotion || !onScreen || scenePhase != .active)) { sky in
+            let at = reduceMotion ? 6 : sky.date.timeIntervalSinceReferenceDate
+            Canvas { ctx, canvas in
+              var c = ctx
+              let k = c.enterRoom(canvas, side: side)
+              c.translateBy(x: 0, y: rise)
+              if !light {
+                var soft = c
+                soft.clip(to: Path { p in p.addLines(KoaVista.glass(reach: reach).map { CGPoint(x: $0.x, y: $0.y) }); p.closeSubpath() })
+                soft.addFilter(.blur(radius: 4 * k))
+                soft.drawLayer { KoaCanvas.draw(Self.plan(KoaVista.aurora(t: at, light: light, reach: reach)), in: &$0) }
+              }
+              KoaCanvas.draw(Self.plan(KoaVista.sky(t: at, light: light, moon: moonPhase, reach: reach)), in: &c)
+            }
+          }
+            .frame(width: width + 2 * side, height: g.size.height + rise * k)
+            .offset(x: -side, y: -rise * k)
+            .frame(width: width, height: g.size.height, alignment: .topLeading)
           back.equatable().roomBleed(side, width: width, height: g.size.height)
-          KoaBedroomLayer(plan: Self.plan(KoaBedroom.live(t: reduceMotion ? 0 : now, light: light, zzz: !reduceMotion && t >= KoaBedtime.end && up == nil, lamp: !lampOff, moon: moonPhase)))
+          KoaBedroomLayer(plan: Self.plan(KoaBedroom.live(t: reduceMotion ? 0 : now, light: light, zzz: !reduceMotion && t >= KoaBedtime.end && up == nil, lamp: !lampOff)), rise: rise)
+            .frame(width: width, height: g.size.height + rise * k)
+            .offset(y: -rise * k)
+            .frame(width: width, height: g.size.height, alignment: .topLeading)
           if t >= KoaBedtime.land, (up ?? 0) < KoaWakeUp.blanket {
             sleeper(light: light, ms: reduceMotion ? 0 : now * 1000, breath: s, standing: cover01 < 0.85)
           }
@@ -208,11 +232,14 @@ struct KoaBedroomLayer: View, Equatable {
   let plan: [KoaPaint.Op]
   /// Màn rộng: ảnh thừa `side` điểm mỗi bên tranh.
   var side: CGFloat = 0
+  /// Phần vẽ cao hơn tranh (đơn vị tranh): khung ảnh cũng phải cao thêm ngần ấy.
+  var rise = 0.0
 
   var body: some View {
     Canvas { ctx, canvas in
       var c = ctx
       c.enterRoom(canvas, side: side)
+      c.translateBy(x: 0, y: rise)
       KoaCanvas.draw(plan, in: &c)
     }
   }
