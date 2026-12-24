@@ -276,12 +276,19 @@ extension View {
 /// lại (chủ dự án quay được). Ngăn xếp lúc ấy chỉ có 1 màn, nên ở gốc ta tắt hai
 /// cử chỉ vuốt-về; rời gốc (đã đẩy màn mới) thì bật lại. Không tắt giữa một lần
 /// vuốt-về đang chạy: chờ chuyển cảnh xong mới tắt, kẻo huỷ chính cú vuốt ấy.
+///
+/// Đặt ở mọi trang giấu thanh hệ thống mà có mở trang con (cả trang không phải gốc): iOS 27 làm mất thanh của trang con khi
+/// vuốt về nửa chừng rồi thả, xem `restoreChildBar`.
 struct RootSwipeGuard: UIViewRepresentable {
   func makeUIView(context: Context) -> GuardView { GuardView() }
   func updateUIView(_ view: GuardView, context: Context) {}
 
   final class GuardView: UIView {
     private weak var nav: UINavigationController?
+    /// Trang chứa view này, để biết trên nó còn trang con không.
+    private weak var page: UIViewController?
+    /// Trang con vừa mở có thanh hệ thống hay không, đọc lúc nó đã phủ kín trang này.
+    private var childShowsBar = false
 
     override init(frame: CGRect) {
       super.init(frame: frame)
@@ -292,17 +299,35 @@ struct RootSwipeGuard: UIViewRepresentable {
     override func didMoveToWindow() {
       super.didMoveToWindow()
       if window == nil {
+        // Chỉ khi trang con thật sự nằm trên: vuốt về bị huỷ cũng đi qua đây, lúc ngăn xếp còn đang tính trang này là trên cùng.
+        if let nav, hasChild { childShowsBar = !nav.isNavigationBarHidden }
         setPopEnabled(true)
         return
       }
       guard let nav = findNav() else { return }
       self.nav = nav
       if let coordinator = nav.transitionCoordinator {
-        coordinator.animate(alongsideTransition: nil) { [weak self] _ in self?.lockIfRoot() }
+        coordinator.animate(alongsideTransition: nil) { [weak self] c in
+          if c.isCancelled { self?.restoreChildBar() }
+          self?.lockIfRoot()
+        }
       } else {
         lockIfRoot()
       }
     }
+
+    /// iOS 27 leaves a pushed page without its navigation bar when a swipe back is started and let go: the page below, which
+    /// hides the bar, already asked for that, and nothing asks for the bar again. This does.
+    ///
+    /// Kiệt quay được 23/12 trên iOS 27.3: vuốt về nửa chừng rồi thả thì nút Quay lại biến mất, kẹt trong trang. iOS 26 tự trả
+    /// thanh lại. Tắt rồi bật vì `isNavigationBarHidden` có thể vẫn ghi là đang hiện.
+    private func restoreChildBar() {
+      guard childShowsBar, let nav, hasChild else { return }
+      nav.setNavigationBarHidden(true, animated: false)
+      nav.setNavigationBarHidden(false, animated: false)
+    }
+
+    private var hasChild: Bool { page != nil && nav?.topViewController !== page }
 
     private func lockIfRoot() {
       guard window != nil, let nav, nav.viewControllers.count <= 1 else { return }
@@ -317,7 +342,13 @@ struct RootSwipeGuard: UIViewRepresentable {
     private func findNav() -> UINavigationController? {
       var r: UIResponder? = self
       while let next = r?.next {
-        if let vc = next as? UIViewController { return vc.navigationController ?? (vc as? UINavigationController) }
+        if let vc = next as? UIViewController {
+          let nav = vc.navigationController ?? (vc as? UINavigationController)
+          var top = vc
+          while let parent = top.parent, parent !== nav { top = parent }
+          page = top
+          return nav
+        }
         r = next
       }
       return nil

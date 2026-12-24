@@ -35,12 +35,27 @@ enum Medal3DModel {
     wall.metallic = 1.0
     wall.baseColor = .init(tint: UIColor(cgColor: metal(tier, earned: earned)))
     wall.roughness = 0.3
+    if !earned {
+      // Chưa đạt: than mờ, không phải kim loại. Trước 23/12 nó chỉ mất màu mà vẫn bóng, nên dưới đèn nhìn hệt huy chương bạc.
+      face = matte(face)
+      back = matte(back)
+      wall = matte(wall)
+    }
 
     let medal = Entity()
     for (part, material) in [(made.mesh.front, face), (made.mesh.wall, wall), (made.mesh.back, back)] {
       medal.addChild(ModelEntity(mesh: try await mesh(part), materials: [material]))
     }
     return medal
+  }
+
+  /// The same material with its shine taken away, for a medal that is not earned yet.
+  private static func matte(_ material: PhysicallyBasedMaterial) -> PhysicallyBasedMaterial {
+    var m = material
+    m.metallic = 0.0
+    m.roughness = 0.95
+    m.specular = 0.15
+    return m
   }
 
   /// A studio made of soft boxes, drawn here so no photo is needed. Polished metal is only as good as what it reflects.
@@ -108,9 +123,9 @@ enum Medal3DModel {
     return image
   }
 
-  /// Màu kim loại chính của hạng (như `tools/koa-medals/paint.py`); chưa đạt thì là sắt mộc.
+  /// Màu kim loại chính của hạng (như `tools/koa-medals/paint.py`); chưa đạt thì là than mờ.
   private static func metal(_ tier: Awards.Tier, earned: Bool) -> CGColor {
-    guard earned else { return CGColor(red: 0.36, green: 0.36, blue: 0.38, alpha: 1) }
+    guard earned else { return CGColor(red: 0.15, green: 0.15, blue: 0.16, alpha: 1) }
     return switch tier {
     case .bronze: CGColor(red: 0.81, green: 0.58, blue: 0.42, alpha: 1)
     case .silver: CGColor(red: 0.83, green: 0.84, blue: 0.85, alpha: 1)
@@ -119,7 +134,7 @@ enum Medal3DModel {
     }
   }
 
-  /// Bản chưa đạt: cùng hình, rút hết màu và tối đi.
+  /// Bản chưa đạt: cùng hình, rút hết màu, còn một dải xám than hẹp để hình nổi vẫn đọc được.
   private static func dull(_ image: CGImage) throws -> CGImage {
     let (w, h) = (image.width, image.height)
     guard
@@ -128,7 +143,7 @@ enum Medal3DModel {
         bitmapInfo: CGImageAlphaInfo.none.rawValue)
     else { throw Failure.missing("dull") }
     c.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
-    c.setFillColor(gray: 0.16, alpha: 0.45)
+    c.setFillColor(gray: 0.12, alpha: 0.78)
     c.fill(CGRect(x: 0, y: 0, width: w, height: h))
     guard let out = c.makeImage() else { throw Failure.missing("dull") }
     return out

@@ -139,6 +139,7 @@ struct CommunityFeedView: View {
     .sensoryFeedback(.selection, trigger: released)
     // Đầu trang trong nội dung như Hôm nay / Tập luyện (thiết kế lại 14/10).
     .toolbar(.hidden, for: .navigationBar)
+    .background { RootSwipeGuard() }
     .statusBarScrim()
     .readableColumn()
     .background { TodayAmbient(accent: nil) }

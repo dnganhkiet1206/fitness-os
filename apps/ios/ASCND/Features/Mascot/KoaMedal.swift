@@ -38,7 +38,7 @@ struct KoaMedal: View {
     }
     .saturation(earned ? 1 : 0)
     .contrast(earned ? 1 : 0.55)
-    .brightness(earned ? 0 : (scheme == .dark ? -0.08 : 0.18))
+    .brightness(earned ? 0 : (scheme == .dark ? -0.17 : 0.18))
     .opacity(earned ? 1 : 0.7)
     .shadow(color: .black.opacity(scheme == .dark ? 0.45 : 0.22), radius: earned ? 3 : 0, y: earned ? 2 : 0)
     .frame(maxWidth: .infinity, maxHeight: .infinity)

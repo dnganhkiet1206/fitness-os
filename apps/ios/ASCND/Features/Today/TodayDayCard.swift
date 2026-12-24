@@ -259,16 +259,12 @@ struct TodayDayCard: View {
     .accessibilityHidden(true)
   }
 
-  /// Ảnh của thẻ; ngày nghỉ là cảnh nghỉ, không phải Koa nâng tạ (22/12).
-  @ViewBuilder private func picture(_ t: Tile) -> some View {
-    if t.item == .workout, t.state == .rest {
-      RestDayScene()
-    } else {
-      Image(Self.scene(t.item))
-        .resizable()
-        .scaledToFill()
-        .accessibilityHidden(true)
-    }
+  /// Ảnh của thẻ; ngày nghỉ là cảnh nghỉ, không phải Koa nâng tạ (22/12). Ảnh nghỉ do Kiệt đưa 23/12, thay cảnh vẽ bằng mã.
+  private func picture(_ t: Tile) -> some View {
+    Image(t.item == .workout && t.state == .rest ? "DayRestScene" : Self.scene(t.item))
+      .resizable()
+      .scaledToFill()
+      .accessibilityHidden(true)
   }
 
   static func scene(_ i: DayCheckIn.Item) -> String {

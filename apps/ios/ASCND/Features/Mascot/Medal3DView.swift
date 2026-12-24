@@ -34,6 +34,12 @@ struct Medal3DView: View {
   @State private var lastDrag: CGSize = .zero
   @State private var zoom: CGFloat = 1
   @GestureState private var pinch: CGFloat = 1
+  /// Khung chừa cho huy chương và khung cả màn: khối 3D vẽ trên cả màn nhưng đứng đúng giữa khung ấy.
+  @State private var slot: CGRect = .zero
+  @State private var page: CGRect = .zero
+
+  /// Đang phóng to thì chữ và nút dưới nhường chỗ cho huy chương.
+  private var closeUp: Bool { zoom * pinch > 1.05 }
 
   var body: some View {
     VStack(spacing: DS.Spacing.lg) {
@@ -58,11 +64,16 @@ struct Medal3DView: View {
         Text(verbatim: item.desc)
           .font(DS.TextStyle.body)
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-        Text(verbatim: item.day ?? (item.status.isEmpty ? String(localized: "aw.locked") : item.status))
-          .font(DS.TextStyle.footnote.weight(.semibold))
-          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        HStack(spacing: 6) {
+          if !item.earned { Image(systemName: "lock.fill").accessibilityHidden(true) }
+          Text(verbatim: item.day ?? (item.status.isEmpty ? String(localized: "aw.locked") : item.status))
+        }
+        .font(DS.TextStyle.footnote.weight(.semibold))
+        .foregroundStyle(DS.Color.mutedForeground.swiftUI)
       }
       .multilineTextAlignment(.center)
+      .opacity(closeUp ? 0 : 1)
+      .allowsHitTesting(false)
       Button(action: flip) {
         Label(
           showsBack ? String(localized: "aw.3d.front") : String(localized: "aw.3d.back"),
@@ -74,14 +85,52 @@ struct Medal3DView: View {
         .frame(minHeight: 48)
         .background(DS.Color.card.swiftUI, in: Capsule())
       }
-      .opacity(phase == .ready ? 1 : 0)
-      .disabled(phase != .ready)
+      .opacity(phase == .ready && !closeUp ? 1 : 0)
+      .disabled(phase != .ready || closeUp)
       .accessibilityIdentifier("medal3d.flip")
     }
     .padding(DS.Spacing.md)
     .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .background { medal.ignoresSafeArea() }
     .background { DS.Color.background.swiftUI.ignoresSafeArea() }
+    .animation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion), value: closeUp)
+    .onChange(of: slot) { _, _ in place() }
+    .onChange(of: page) { _, _ in place() }
     .task(id: item.id) { await load() }  // load-task: tệp trong app, không gọi mạng
+  }
+
+  /// The medal is drawn over the whole screen, behind the words, so a close look is never cut off by a box.
+  ///
+  /// Trước 23/12 khối 3D nằm trong khung giữa trang: phóng to là bị cắt vuông bốn cạnh (Kiệt báo).
+  private var medal: some View {
+    RealityView { content in
+      content.camera = .virtual
+      content.add(spin.camera)
+      content.add(spin.lamp)
+      content.add(spin.root)
+      spin.follow = content.subscribe(to: SceneEvents.Update.self) { [spin] event in
+        MainActor.assumeIsolated { spin.tick(Float(event.deltaTime)) }
+      }
+    }
+    .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { page = $0 }
+    .opacity(phase == .ready ? 1 : 0)
+    .contentShape(Rectangle())
+    .gesture(drag.simultaneously(with: magnify))
+    .simultaneousGesture(TapGesture(count: 2).onEnded { zoomTo(zoom > 1 ? 1 : 1.8) })
+    .onChange(of: zoom * pinch) { _, z in spin.scale = Float(min(max(z, 0.8), Self.maxZoom)) }
+    .accessibilityHidden(true)
+  }
+
+  private static let maxZoom: CGFloat = 2.2
+
+  private func zoomTo(_ z: CGFloat) {
+    touched = true
+    zoom = z
+  }
+
+  private func place() {
+    guard slot.width > 0, page.height > 0 else { return }
+    spin.fit(slot: slot, page: page)
   }
 
   private var stage: some View {
@@ -90,28 +139,18 @@ struct Medal3DView: View {
       KoaMedal(key: item.key, earned: item.earned)
         .padding(DS.Spacing.lg)
         .opacity(phase == .ready ? 0 : 1)
-      RealityView { content in
-        content.camera = .virtual
-        content.add(spin.camera)
-        content.add(spin.lamp)
-        content.add(spin.root)
-        spin.follow = content.subscribe(to: SceneEvents.Update.self) { [spin] event in
-          MainActor.assumeIsolated { spin.tick(Float(event.deltaTime)) }
-        }
-      }
-      .onGeometryChange(for: CGFloat.self) { $0.size.width / max($0.size.height, 1) } action: { spin.fit(aspect: Float($0)) }
-      .opacity(phase == .ready ? 1 : 0)
-      .gesture(drag.simultaneously(with: magnify))
-      .onChange(of: zoom * pinch) { _, z in spin.scale = Float(min(max(z, 0.8), 2.2)) }
-      .accessibilityElement()
-      .accessibilityLabel(Text(verbatim: "\(item.title). \(item.desc)"))
-      .accessibilityValue(Text(showsBack ? String(localized: "aw.3d.back") : String(localized: "aw.3d.front")))
-      .accessibilityAdjustableAction { _ in flip() }
-      .accessibilityIdentifier("medal3d.stage")
+      Color.clear
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { slot = $0 }
+        .accessibilityElement()
+        .accessibilityLabel(Text(verbatim: "\(item.title). \(item.desc)"))
+        .accessibilityValue(Text(showsBack ? String(localized: "aw.3d.back") : String(localized: "aw.3d.front")))
+        .accessibilityAdjustableAction { _ in flip() }
+        .accessibilityIdentifier("medal3d.stage")
     }
+    .allowsHitTesting(false)
     .frame(maxWidth: 620, maxHeight: .infinity)
     .overlay(alignment: .bottom) {
-      if phase == .ready, !touched {
+      if phase == .ready, !touched, !closeUp {
         Label(String(localized: "aw.3d.hint"), systemImage: "hand.draw")
           .font(DS.TextStyle.footnote)
           .foregroundStyle(DS.Color.mutedForeground.swiftUI)
@@ -140,7 +179,7 @@ struct Medal3DView: View {
   private var magnify: some Gesture {
     MagnifyGesture()
       .updating($pinch) { g, state, _ in state = g.magnification }
-      .onEnded { g in zoom = min(max(zoom * g.magnification, 1), 2.2) }
+      .onEnded { g in zoomTo(min(max(zoom * g.magnification, 1), Self.maxZoom)) }
   }
 
   private func flip() {
@@ -178,6 +217,7 @@ struct Medal3DView: View {
   }()
   var follow: EventSubscription?
   var scale: Float = 1
+  private var shownScale: Float = 1
 
   private var yaw: Float = -0.5, pitch: Float = 0.12
   private var speed: Float = 0
@@ -187,9 +227,15 @@ struct Medal3DView: View {
   private var sways = false
   private var clock: Float = 0
 
-  /// Góc nhìn 24° là theo chiều dọc, nên khung hẹp thì lùi máy ra cho đủ bề ngang.
-  func fit(aspect: Float) {
-    camera.position = [0, 0, 1.12 / tan(12 * .pi / 180) / min(1, max(aspect, 0.2)) + 0.2]
+  /// Places the camera so the medal just fills `slot` while the picture covers the whole `page`.
+  ///
+  /// Góc nhìn 24° là theo chiều dọc của cả màn: lùi máy cho huy chương vừa khung, rồi dời máy để nó đứng giữa khung.
+  func fit(slot: CGRect, page: CGRect) {
+    let room = Float(max(min(slot.width, slot.height), 80) / page.height)
+    let half: Float = tan(12 * .pi / 180)
+    let distance = 1.12 / half / room
+    let down = Float((slot.midY - page.midY) / page.height), right = Float((slot.midX - page.midX) / page.height)
+    camera.position = [-right * 2 * distance * half, down * 2 * distance * half, distance + 0.2]
   }
 
   func hold(_ medal: Entity, light: EnvironmentResource, sways: Bool) {
@@ -239,8 +285,9 @@ struct Medal3DView: View {
   }
 
   func tick(_ dt: Float) {
-    guard !held else { return }
     let dt = min(dt, 1 / 20)
+    shownScale += (scale - shownScale) * (1 - exp(-16 * dt))
+    guard !held else { return pose() }
     clock += dt
     if coasting {
       yaw += speed * dt
@@ -258,6 +305,6 @@ struct Medal3DView: View {
 
   private func pose() {
     root.orientation = simd_quatf(angle: pitch, axis: [1, 0, 0]) * simd_quatf(angle: yaw, axis: [0, 1, 0])
-    root.scale = .init(repeating: scale)
+    root.scale = .init(repeating: shownScale)
   }
 }

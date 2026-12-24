@@ -1089,19 +1089,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Welcome back! Let's start easy."
+            "value": "Welcome back! Let's pick it up again."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mừng bạn quay lại! Mình bắt đầu nhẹ thôi."
+            "value": "Mừng bạn quay lại! Mình tập tiếp nhé."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¡Qué bueno verte de nuevo! Empecemos suave."
+            "value": "¡Qué bueno verte de nuevo! Sigamos."
           }
         }
       }
@@ -4999,19 +4999,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "You took %lld days off. Everything Koa earned is still there — an easy start is fine."
+            "value": "You took %lld days off. Everything Koa earned is still there."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bạn nghỉ %lld ngày. Thành tích của Koa giữ nguyên. Bắt đầu nhẹ cũng được."
+            "value": "Bạn nghỉ %lld ngày. Thành tích của Koa giữ nguyên."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Descansaste %lld días. Todo lo que Koa ganó sigue ahí; empezar suave está bien."
+            "value": "Descansaste %lld días. Todo lo que Koa ganó sigue ahí."
           }
         }
       }
@@ -63139,52 +63139,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sin registros aún"
-          }
-        }
-      }
-    },
-    "ov.hint.ready %lld": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld ready to progress, swipe to see"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld bài sẵn sàng tăng tải, vuốt để xem"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld listos para subir, desliza para ver"
-          }
-        }
-      }
-    },
-    "ov.hint.none": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Last time's numbers, swipe to see"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mức lần trước, vuốt để xem"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cifras de la última vez, desliza"
           }
         }
       }
