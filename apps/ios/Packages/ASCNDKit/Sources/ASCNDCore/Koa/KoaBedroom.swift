@@ -37,7 +37,7 @@ public enum KoaBedroom {
   public static let wallEdge = 7.0
 
   /// Phần gác mái khung dọc (02/11, theo mock đã duyệt): hai mái dốc của tranh gốc đi tiếp lên tới
-  /// nóc nhà; sàn gỗ đi tiếp xuống đáy màn, có rương đồ.
+  /// nóc nhà; sàn gỗ đi tiếp xuống đáy màn.
   /// Cùng toạ độ với `back`: y âm là phần trên tranh, y lớn hơn `height` là phần dưới tranh.
   /// `reach`: màn rộng (`StudioTall.Wide`) thì hai mái đi tiếp xuống tận sàn, như một gác mái chữ A.
   public static func tall(light: Bool, reach: Double = 0) -> [KoaRender.Element] {
@@ -49,8 +49,8 @@ public enum KoaBedroom {
     var out: [Element] = [
       Element(
         "Defs",
-        kids: [
-          linear("tallBedFloor", [(0, c.floorBottom), (1, c.floorTop)]), KoaVista.skyGradient(light: light),
+        kids: floorGradients(c, light: light) + [
+          KoaVista.skyGradient(light: light),
           Element(
             "LinearGradient", ["id": .string("tallBedEdge"), "x1": .number(0), "y1": .number(0), "x2": .number(1), "y2": .number(0)],
             kids: [
@@ -78,27 +78,9 @@ public enum KoaBedroom {
       ]
     }
     out.append(line("M\(apex.x) -440V\(apex.y)", c.beam, width: 9))
-    // sàn đi tiếp từ đúng màu cuối của sàn tranh, ván hội tụ cùng điểm với tranh
-    out += [rect(left, 360, wide, height - 359, c.floorBottom), rect(left, height, wide, 444, "url(#tallBedFloor)")]
-    let planks = (reach / 1.26 / 62).rounded(.up) * 62
-    let first = -160 - (reach / 0.62 / 62).rounded(.up) * 62
-    func top(_ x: Double) -> Double { 195 + (x - 195) * 1.26 }
-    func low(_ x: Double) -> Double { 195 + (x - 195) * 1.9 }
-    for x in stride(from: -408.0 - planks, to: 820 + planks, by: 62) {
-      // cùng mạch và cùng sắc đậm nhạt với ván của `floor`
-      let i = Int(((x - first) / 62).rounded()), tone = ((i % 3) + 3) % 3
-      if tone != 0 {
-        out.append(
-          path("M\(top(x)) \(height)H\(top(x + 62))L\(low(x + 62)) 900H\(low(x))Z", tone == 1 ? "#FFFFFF" : "#000000", opacity: tone == 1 ? 0.035 : 0.06))
-      }
-      out.append(line("M\(top(x)) \(height)L\(low(x)) 900", "#000000", width: 1.2, opacity: 0.16))
-    }
-    // rương đồ ở góc phải, nằm trọn trong màn
+    // cùng một sàn với tranh (`floor`), nên chỗ hai lớp tan vào nhau không lộ
+    out += floor(c, left: left, right: right, wide: wide) + floorLight()
     out += [
-      ellipse(322, height + 52, 58, 6, "#000000", opacity: 0.28), rect(274, height + 14, 96, 38, c.wood, r: 4),
-      rect(274, height + 17, 96, 5, "#000000", opacity: 0.16), rect(270, height + 2, 104, 16, c.wood, r: 5),
-      rect(270, height + 2, 104, 1.6, "#FFFFFF", r: 0.8, opacity: 0.18), rect(288, height + 2, 7, 50, c.woodDark), rect(349, height + 2, 7, 50, c.woodDark),
-      rect(315, height + 13, 14, 10, c.brass, r: 2), rect(320.6, height + 16, 2.8, 4.4, c.woodDark, r: 1.2),
       // tối dần ra hai mép đúng như `shade`, để phần mới liền với tranh
       rect(-rim, -420, 390 + 2 * rim, height + 864, "url(#tallBedEdge)"),
     ]
@@ -109,24 +91,24 @@ public enum KoaBedroom {
   static func brim(_ reach: Double) -> Double { reach > 0 ? reach + 12 : 0 }
 
   static let night = Palette(
-    wallTop: "#33304A", wallBottom: "#29263A", panel: "#2C2433", beam: "#5A3E2E", roof: "#4A3227", floorTop: "#4C3326",
-    floorBottom: "#33221B", skyTop: "#17224E", skyBottom: "#3B3A73", moon: "#F2E3B3", hill: "#141A38",
+    wallTop: "#33304A", wallBottom: "#29263A", panel: "#2C2433", beam: "#5A3E2E", roof: "#4A3227", floorTop: "#574036",
+    floorBottom: "#372823", skyTop: "#17224E", skyBottom: "#3B3A73", moon: "#F2E3B3", hill: "#141A38",
     curtainEdge: "#7A5A58", curtainMid: "#94716C", stem: "#7E9C86", leafA: "#7FA890", leafB: "#5F8A74", vase: "#C9B8A0",
     bulb: "#FFE2AD", picture: "#2B2533", bookA: "#7E5E8E", bookB: "#C08A52", bookC: "#5F8A74", rug: "#8A7466",
     rugStripe: "#5E463B", wood: "#6B4A35", woodDark: "#55392A", mattress: "#D9CDBB", pillow: "#EFE6D6",
-    duvetTop: "#5C8A76", duvetBottom: "#3D6556", fold: "#E6DAC4", dumbbell: "#3A3F52", shoe: "#A4553A",
+    duvetTop: "#526590", duvetBottom: "#303E66", fold: "#E6DAC4", dumbbell: "#3A3F52", shoe: "#A4553A",
     moonlight: "#CFD6FF", slat: "#5B3F30", slatGap: "#2B1C18", led: "#FFC98A", brass: "#C79A56", throwA: "#A4553A",
-    throwB: "#E3C9A4", star: 0.85, bulbGlow: 0.55, sconceGlow: 0.42, vignette: 0.5, moonlightAlpha: 0.2)
+    throwB: "#E3C9A4", star: 0.85, bulbGlow: 0.55, sconceGlow: 0.42, vignette: 0.5, moonlightAlpha: 0.13)
 
   static let day = Palette(
-    wallTop: "#F3E6D2", wallBottom: "#EAD9C0", panel: "#E2CFB1", beam: "#B58D66", roof: "#D8B88F", floorTop: "#CFA679",
-    floorBottom: "#B98D62", skyTop: "#8FB7DC", skyBottom: "#F7D9B0", moon: "#FFF3CF", hill: "#A7B89A",
+    wallTop: "#F3E6D2", wallBottom: "#EAD9C0", panel: "#E2CFB1", beam: "#B58D66", roof: "#D8B88F", floorTop: "#DDC09A",
+    floorBottom: "#C9A47A", skyTop: "#8FB7DC", skyBottom: "#F7D9B0", moon: "#FFF3CF", hill: "#A7B89A",
     curtainEdge: "#E9DFD0", curtainMid: "#F8F1E5", stem: "#6F8C78", leafA: "#7FA890", leafB: "#5F8A74", vase: "#FFFFFF",
     bulb: "#FFD58A", picture: "#F9F3E8", bookA: "#9C7BB0", bookB: "#D29A5C", bookC: "#6F9C85", rug: "#E6D2B5",
     rugStripe: "#C7A27C", wood: "#A9794F", woodDark: "#8F6440", mattress: "#FBF5EA", pillow: "#FFFFFF",
-    duvetTop: "#7FAE98", duvetBottom: "#5E8E79", fold: "#F5ECDD", dumbbell: "#4A5166", shoe: "#C46C4A",
+    duvetTop: "#95ABCA", duvetBottom: "#6680A6", fold: "#F5ECDD", dumbbell: "#4A5166", shoe: "#C46C4A",
     moonlight: "#FFF6DC", slat: "#C79C72", slatGap: "#9A7049", led: "#FFF1D2", brass: "#C99A4E", throwA: "#C46C4A",
-    throwB: "#F6E6CB", star: 0, bulbGlow: 0.4, sconceGlow: 0.3, vignette: 0.16, moonlightAlpha: 0.45)
+    throwB: "#F6E6CB", star: 0, bulbGlow: 0.4, sconceGlow: 0.3, vignette: 0.16, moonlightAlpha: 0.28)
 
   // MARK: - Mảnh vẽ
 
@@ -198,10 +180,11 @@ public enum KoaBedroom {
     let defs = Element(
       "Defs",
       kids: [
-        linear("bedFloor", [(0, c.floorTop), (1, c.floorBottom)]), linear("bedSlat", [(0, c.slat), (1, c.woodDark)]),
+        linear("bedSlat", [(0, c.slat), (1, c.woodDark)]),
         glow("bedLed", c.led, light ? 0.5 : 0.4), linear("bedHead", [(0, c.duvetTop), (1, c.duvetBottom)]),
         linear("bedPillow", [(0, c.pillow), (1, c.fold)]),
-      ] + KoaVista.gradients(light: light))
+              glow("bedShadow", "#000000", light ? 0.42 : 0.75, from: 0.35), glow("bedUnder", c.led, light ? 0 : 0.55),
+      ] + floorGradients(c, light: light) + KoaVista.gradients(light: light))
     var out: [Element] = [defs] + KoaVista.mountains(light: light, left: left, right: right)
     // vệt kính rất nhạt
     out += [path("M86 297L150 70H176L112 297Z", "#FFFFFF", opacity: 0.035), path("M214 297L262 126H272L224 297Z", "#FFFFFF", opacity: 0.03)]
@@ -234,10 +217,10 @@ public enum KoaBedroom {
       }
     }
     out += [line("M\(left) \(eave)L78 0", c.beam, width: 10), line("M\(right) \(eave)L312 0", c.beam, width: 10)]
-    out += floor(c, left: left, right: right, wide: wide, reach: reach)
-    // ánh trời hắt qua kính xuống sàn
-    out.append(path("M196 376H\(right)V446H150Z", c.moonlight, opacity: light ? 0.16 : 0.07))
-    out += rug(c) + bed(c)
+    out += floor(c, left: left, right: right, wide: wide) + rug(c) + floorLight()
+    // chân tường, và bóng của nó trên sàn
+    out += [rect(left, 360, wide, 7, c.beam), rect(left, 360, wide, 1.3, "#FFFFFF", opacity: 0.12), rect(left, 367, wide, 6, "#000000", opacity: 0.14)]
+    out += bed(c)
     return out
   }
 
@@ -256,23 +239,61 @@ public enum KoaBedroom {
     return out
   }
 
-  /// Sàn gỗ hội tụ, ván đậm nhạt xen nhau và có mạch nối.
-  static func floor(_ c: Palette, left: Double, right: Double, wide: Double, reach: Double) -> [Element] {
-    var out: [Element] = [rect(left, 364, wide, height - 364, "url(#bedFloor)")]
-    let planks = (reach / 0.62 / 62).rounded(.up) * 62
-    func at(_ x: Double, _ v: Double) -> Double { 195 + (x - 195) * (0.62 + 0.64 * v) }
-    for (i, x) in stride(from: -160.0 - planks, to: 560 + planks, by: 62).enumerated() {
-      if i % 3 != 0 {
-        out.append(
-          path("M\(at(x, 0)) 366H\(at(x + 62, 0))L\(at(x + 62, 1)) \(height)H\(at(x, 1))Z", i % 3 == 1 ? "#FFFFFF" : "#000000", opacity: i % 3 == 1 ? 0.035 : 0.06))
+  /// Điểm tụ của sàn trùng mép xa của hồ sau kính, nên sàn và cảnh ngoài cùng một góc nhìn.
+  static let horizon = 232.0
+  /// Bề ngang ở độ sâu `y` so với bề ngang gốc (1 = tại y 451).
+  static func spread(_ y: Double) -> Double { (y - horizon) / 219 }
+
+  /// Floorboards from the wall to far below the scene, in one perspective. `tall` and `back` both draw this same floor, so
+  /// the seam where one fades into the other cannot show.
+  ///
+  /// Trước 24/12 hai lớp có hai độ chụm khác nhau nên đường ván gãy ngay dưới giường.
+  static func floor(_ c: Palette, left: Double, right: Double, wide: Double) -> [Element] {
+    var out: [Element] = [rect(left, 364, wide, 536, "url(#bedFloor)")]
+    let lane = 27.0, near = 1 / (900 - horizon), far = 1 / (364 - horizon), long = 0.0019
+    let reach = max(195 - left, right - 195) / spread(364)
+    let count = Int((reach / lane).rounded(.up))
+    func x(_ i: Int, _ y: Double) -> Double { 195 + (Double(i) * lane - lane / 2) * spread(y) }
+    func hash(_ a: Int, _ b: Int) -> Int { abs((a &* 73_856_093) ^ (b &* 19_349_663)) % 7 }
+    for i in -count...count {
+      out.append(line("M\(x(i, 364)) 364L\(x(i, 900)) 900", "#000000", width: 0.9, opacity: 0.2))
+      // mỗi tấm ván dài bằng nhau ngoài đời, nên càng gần máy càng dài
+      var z = far + long * Double(hash(i, 3)) / 7, n = 0
+      while z > near {
+        let a = max(364, horizon + 1 / z), b = min(900, horizon + 1 / max(z - long, near))
+        let tone = hash(i, n + 11)
+        if tone < 5 {
+          let d = "M\(x(i, a)) \(a)H\(x(i + 1, a))L\(x(i + 1, b)) \(b)H\(x(i, b))Z"
+          out.append(path(d, tone < 2 ? "#FFFFFF" : "#000000", opacity: [0.05, 0.025, 0.03, 0.05, 0.075][tone]))
+        }
+        if a > 366 { out.append(line("M\(x(i, a)) \(a)H\(x(i + 1, a))", "#000000", width: 0.9, opacity: 0.22)) }
+        z -= long
+        n += 1
       }
-      out.append(line("M\(at(x, 0)) 366L\(at(x, 1)) \(height)", "#000000", width: 1, opacity: 0.18))
-      let v = [0.2, 0.62, 0.36, 0.84][i % 4], y = 366 + (height - 366) * v
-      out.append(line("M\(at(x, v)) \(y)H\(at(x + 62, v))", "#000000", width: 0.9, opacity: 0.16))
     }
-    // chân tường, và bóng của nó trên sàn
-    out += [rect(left, 360, wide, 7, c.beam), rect(left, 360, wide, 1.3, "#FFFFFF", opacity: 0.12), rect(left, 367, wide, 9, "#000000", opacity: 0.14)]
     return out
+  }
+
+  static func floorGradients(_ c: Palette, light: Bool) -> [Element] {
+    [
+      linear("bedFloor", [(0, c.floorTop), (0.3, c.floorBottom), (1, c.floorBottom)]),
+      Element(
+        "LinearGradient", ["id": .string("bedFloorLight"), "x1": .number(0), "y1": .number(0), "x2": .number(0), "y2": .number(1)],
+        kids: [(0.0, light ? 0.15 : 0.085), (0.4, light ? 0.09 : 0.05), (1, 0)].map {
+          Element("Stop", ["offset": .number($0.0), "stopColor": .string(c.moonlight), "stopOpacity": .number($0.1)])
+        }),
+    ]
+  }
+
+  /// Ánh trời đổ qua hai ô kính xuống sàn, theo đúng độ chụm của sàn.
+  static func floorLight() -> [Element] {
+    func at(_ x: Double, _ y: Double) -> Double { 195 + (x - 195) * spread(y) }
+    // mỗi ô bốn lớp hẹp dần nên mép vệt sáng mềm, không cần làm nhoè
+    return [(-70.0, 56.0), (204, 338), (350, 470)].flatMap { a, b in
+      stride(from: 0.0, to: 28, by: 7).map { inset in
+        path("M\(at(a + inset, 370)) 370H\(at(b - inset, 370))L\(at(b - inset * 1.6 - 34, 640)) 640H\(at(a + inset * 1.6 - 34, 640))Z", "url(#bedFloorLight)")
+      }
+    }
   }
 
   /// The moving parts inside the room: frame of the glass wall, curtains, plant, lights, lamp, dust, "z".
@@ -416,34 +437,52 @@ public enum KoaBedroom {
     ]
   }
 
+  /// Thảm dệt hình chữ nhật nằm theo độ chụm của sàn, sọc cùng màu khăn phủ giường.
   static func rug(_ c: Palette) -> [Element] {
-    // thảm len tròn dưới giường, hai vòng viền
-    [
-      ellipse(196, 449, 186, 34, "#000000", opacity: 0.2), ellipse(196, 446, 184, 33, c.rug), ellipse(196, 446, 172, 29.6, c.rugStripe, opacity: 0.55),
-      ellipse(196, 446, 166, 28, c.rug), ellipse(196, 446, 150, 24, c.rugStripe, opacity: 0.3), ellipse(196, 446, 147, 23.2, c.rug),
+    func x(_ v: Double, _ y: Double) -> Double { 195 + v * spread(y) }
+    func band(_ a: Double, _ b: Double, _ fill: String, _ alpha: Double? = nil, half: Double = 166) -> Element {
+      path("M\(x(-half, a)) \(a)H\(x(half, a))L\(x(half, b)) \(b)H\(x(-half, b))Z", fill, opacity: alpha)
+    }
+    var out: [Element] = [band(410, 475, "#000000", 0.22, half: 168)]
+    // tua hai đầu
+    for y in stride(from: 411.0, to: 471, by: 4) {
+      out.append(line("M\(x(-166, y)) \(y)L\(x(-173, y)) \(y + 1)M\(x(166, y)) \(y)L\(x(173, y)) \(y + 1)", c.rug, width: 1.5))
+    }
+    out += [
+      band(408, 472, c.rug), band(456, 460, c.throwA, 0.75), band(462, 463.6, c.rugStripe, 0.7), band(451, 452.4, c.rugStripe, 0.7), band(470, 472.6, "#000000", 0.2),
     ]
+    // hai dải đầu thảm
+    for (a, b, fill, alpha) in [(-156.0, -150.0, c.rugStripe, 0.55), (-146, -143, c.throwA, 0.6), (143, 146, c.throwA, 0.6), (150, 156, c.rugStripe, 0.55)] {
+      out.append(path("M\(x(a, 408)) 408H\(x(b, 408))L\(x(b, 472)) 472H\(x(a, 472))Z", fill, opacity: alpha))
+    }
+    return out
   }
 
+  /// A low oak platform bed seen from the side: padded headboard in profile, thick mattress, recessed base with a warm
+  /// light strip like the headwall's.
+  ///
+  /// Giường bục nhìn ngang. Trước 24/12 đầu và chân giường vẽ như nhìn thẳng (hai tấm vòm) nên lạc với phần còn lại.
   static func bed(_ c: Palette) -> [Element] {
     [
-      ellipse(172, 434, 156, 9, "#000000", opacity: 0.36),
-      // thân giường gỗ có ngăn kéo, chân thấp
-      rect(34, 420, 12, 14, c.woodDark, r: 2), rect(292, 420, 12, 14, c.woodDark, r: 2), rect(26, 388, 286, 36, c.wood, r: 5),
-      rect(26, 388, 286, 2, "#FFFFFF", r: 1, opacity: 0.16), rect(26, 416, 286, 8, "#000000", r: 4, opacity: 0.16),
-      rect(56, 395, 58, 22, c.woodDark, r: 3), rect(57.5, 396.5, 55, 19, c.wood, r: 2), rect(78, 404.6, 14, 2.6, c.brass, r: 1.3),
-      // đầu giường bọc nệm, chân giường thấp
-      path("M20 318C20 300 28 290 41 290C54 290 62 300 62 318V424H20Z", c.woodDark),
-      path("M25 319C25 304 31 296 41 296C51 296 57 304 57 319V398H25Z", "url(#bedHead)"),
-      line("M41 298V396", "#000000", width: 1.4, opacity: 0.16), line("M27 326H55M27 360H55", "#000000", width: 1.4, opacity: 0.12),
-      ellipse(41, 326, 1.8, 1.8, c.brass), ellipse(41, 360, 1.8, 1.8, c.brass), line("M29 312C31 304 35 300 41 299.6", "#FFFFFF", width: 1.6, opacity: 0.24),
-      path("M290 360C290 348 296 342 305 342C314 342 320 348 320 360V424H290Z", c.woodDark),
-      path("M294 361C294 352 298 347 305 347C312 347 316 352 316 361V398H294Z", "url(#bedHead)"),
-      // nệm dày
-      rect(48, 362, 252, 30, c.mattress, r: 11), line("M58 378H292", "#000000", width: 1, opacity: 0.08),
+      ellipse(170, 432, 176, 17, "url(#bedShadow)"),
+      // chân bục lùi vào trong, đèn hắt xuống thảm
+      rect(44, 418, 250, 14, c.woodDark, r: 2), rect(44, 418, 250, 14, "#000000", r: 2, opacity: 0.35), ellipse(166, 432, 142, 9, "url(#bedUnder)"),
+      // thành giường
+      rect(26, 396, 284, 26, c.wood, r: 3), rect(28, 396, 280, 2, "#FFFFFF", r: 1, opacity: 0.18), rect(28, 415, 278, 7, "#000000", r: 3, opacity: 0.16),
+      line("M60 406H118M150 410H232M250 404H300", "#000000", width: 0.8, opacity: 0.1),
+      // chân giường thấp
+      rect(303, 374, 13, 50, c.wood, r: 4), rect(303, 374, 3, 50, "#000000", r: 1.5, opacity: 0.12), rect(304.5, 374, 10, 2, "#FFFFFF", r: 1, opacity: 0.18),
+      // đầu giường nhìn nghiêng: ván gỗ hơi ngả, đệm tựa liền một tấm
+      path("M18 306C17 299 21 295 27 295C33 295 36 299 36.6 305L42 424H22Z", c.wood), path("M18 306C17 299 21 295 27 295L26 424H22Z", "#FFFFFF", opacity: 0.07),
+      path("M36 309C36 303 40 300.6 44 301.6C49 303 50.6 306 51 311L56.6 384H42.4Z", "url(#bedHead)"),
+      line("M42.4 305.6C46 304.6 48 307 48.4 311L50 334", "#FFFFFF", width: 1.5, opacity: 0.26),
+      line("M38.2 332C43 334 48 334 52.4 332M40.4 358C45 360 50 360 54.4 358", "#000000", width: 1.3, opacity: 0.22),
+      // nệm dày, viền chỉ hai mép
+      rect(46, 364, 258, 34, c.mattress, r: 11), line("M54 372H298M54 390H298", "#000000", width: 1, opacity: 0.1), rect(50, 388, 250, 9, "#000000", r: 4, opacity: 0.08),
       // hai gối, có viền chỉ
-      path("M52 346C48 334 58 326 76 328H104C122 326 132 332 129 346C131 360 122 366 104 364H76C58 366 49 360 52 346Z", c.fold),
-      path("M50 356C46 342 58 335 80 337H112C134 335 144 342 141 356C143 369 132 375 112 373H80C58 375 47 369 50 356Z", "url(#bedPillow)"),
-      line("M56 357C54 347 63 341 80 342H112C128 341 137 346 136 356", "#000000", width: 1, opacity: 0.07),
+      path("M54 348C50 336 60 328 78 330H106C124 328 134 334 131 348C133 362 124 368 106 366H78C60 368 51 362 54 348Z", c.fold),
+      path("M52 358C48 344 60 337 82 339H114C136 337 146 344 143 358C145 371 134 377 114 375H82C60 377 49 371 52 358Z", "url(#bedPillow)"),
+      line("M58 359C56 349 65 343 82 344H114C130 343 139 348 138 358", "#000000", width: 1, opacity: 0.07),
       // cần đèn tường
       rect(49, 280, 8, 14, c.brass, r: 2.5), line("M53 282V274", c.brass, width: 2.4),
     ]
@@ -465,11 +504,11 @@ public enum KoaBedroom {
     ]
     // đường chần theo dáng người nằm dưới chăn; mỗi ô phồng sáng ở mép trên
     var quilt: [Element] = []
-    for (y, k) in [(0.0, 0.16), (26, 0.14), (50, 0.12), (72, 0.1)] {
+    for (y, k) in [(4.0, 0.13), (36, 0.11), (66, 0.09)] {
       quilt.append(line("M124 \(406 + y * 0.3)C140 \(368 + y * 0.72) 152 \(342 + y) 174 \(337 + y)C200 \(333 + y) 220 \(354 + y * 0.8) 246 \(363 + y * 0.72)C276 \(371 + y * 0.6) 296 \(376 + y * 0.6) 310 \(388 + y * 0.5)", "#000000", width: 1.5, opacity: k))
       quilt.append(line("M126 \(409 + y * 0.3)C142 \(371 + y * 0.72) 153 \(345 + y) 175 \(340 + y)C200 \(336 + y) 220 \(357 + y * 0.8) 246 \(366 + y * 0.72)C276 \(374 + y * 0.6) 296 \(379 + y * 0.6) 310 \(391 + y * 0.5)", "#FFFFFF", width: 1.6, opacity: 0.09))
     }
-    for (a, b) in [(160.0, 152.0), (186, 184), (212, 215), (238, 244)] {
+    for (a, b) in [(178.0, 172.0), (216, 218)] {
       quilt.append(line("M\(a) 312Q\(a + (b - a) * 0.4 + 5) 372 \(b) 428", "#000000", width: 1.5, opacity: 0.12))
     }
     quilt.append(path("M112 404H312V430H112Z", "#000000", opacity: 0.1))
@@ -481,10 +520,12 @@ public enum KoaBedroom {
     ]
     out += [Element("G", ["clipPath": .string("url(#bedCover)")], kids: quilt), line(top, "#FFFFFF", width: 1.8, opacity: 0.2)]
     for x in stride(from: 260.0, to: 300, by: 5) { out.append(line("M\(x) 424.5L\(x - 0.6) 430.5", c.throwB, width: 1.3, opacity: 0.8)) }
-    // mép chăn lật ra, viền chỉ màu khăn
+    // mép chăn lật ra chạy dọc từ vai Koa xuống cạnh giường, viền chỉ màu khăn
     out += [
-      path("M116 402C118 392 126 392 130 384C136 377 149 379 149 390C149 402 143 412 141 424H128C120 424 116 418 116 410Z", c.fold),
-      line("M144 389C145 400 139 411 137 423", c.throwA, width: 1.6, opacity: 0.8), line("M149 391C149 402 143 412 141 424", "#000000", width: 1.4, opacity: 0.12),
+      path("M170 316.4C147 322 137 352 131 383C127 391 116 392 116 401V417C116 422 120 424 127 424C133 425 138 425 143 424C141 412 143 401 148 390C153 360 163 334 186 321C181 317 176 315.4 170 316.4Z", c.fold),
+      line("M181 322.6C160 335 149 361 144 390C139 401 137 412 138.6 424", c.throwA, width: 1.5, opacity: 0.8),
+      line("M187 321.6C164 334 154 360 149 390C144 401 142 412 144 424", "#000000", width: 1.6, opacity: 0.14),
+      line("M126 394C122 404 122 414 124 422M133 388C129 400 129 412 131 422", "#000000", width: 1, opacity: 0.08),
     ]
     return out
   }
@@ -515,11 +556,11 @@ public enum KoaBedroom {
       line("M339 312V306.8M339 312L342.6 313.6", "#3A2F2A", width: 1.3), ellipse(333, 303, 3, 2.4, c.brass), ellipse(345, 303, 3, 2.4, c.brass),
       rect(363, 299, 12, 23, c.duvetTop, r: 3), rect(365.4, 293.4, 7.2, 6, c.dumbbell, r: 1.6), rect(364.6, 301.5, 2, 17, "#FFFFFF", r: 1, opacity: 0.25), rect(363, 308, 12, 5, c.fold, opacity: 0.85),
       // huy chương treo ở đầu giường
-      path("M31 288H37L43 312H38Z", c.throwA), path("M51 288H45L39 312H44Z", c.throwA), path("M36.4 288H37L43 312H42Z", "#000000", opacity: 0.15),
-      ellipse(41, 317, 7, 7, c.brass), ellipse(41, 317, 5, 5, "#F2D28C"), path("M41 313L44 320.4H42.4L41 316.6L39.6 320.4H38Z", c.woodDark),
+      line("M24 296L27.4 313M33 296L30.6 313", c.throwA, width: 3.6), path("M22 297C22 292 35 292 35 297Z", c.throwA),
+      ellipse(29, 318, 7, 7, c.brass), ellipse(29, 318, 5, 5, "#F2D28C"), path("M29 314L32 321.4H30.4L29 317.6L27.6 321.4H26Z", c.woodDark),
     ]
     // đôi dép cạnh giường
-    for (x, y) in [(318.0, 452.0), (343, 456)] {
+    for (x, y) in [(262.0, 446.0), (287, 450)] {
       out += [
         ellipse(x + 13, y + 5.4, 15, 2.6, "#000000", opacity: 0.28), path("M\(x) \(y + 2)C\(x) \(y - 2) \(x + 26) \(y - 2) \(x + 27) \(y + 2)C\(x + 27) \(y + 5) \(x) \(y + 5) \(x) \(y + 2)Z", c.fold),
         path("M\(x + 10) \(y + 2.6)C\(x + 10) \(y - 7) \(x + 24) \(y - 8) \(x + 27) \(y + 1.4)C\(x + 27) \(y + 4) \(x + 14) \(y + 4.6) \(x + 10) \(y + 2.6)Z", c.shoe),
@@ -532,9 +573,13 @@ public enum KoaBedroom {
   /// Ánh trăng in ô kính trên chăn: app làm nhoè cả lớp cho mềm.
   public static func moonlight(light: Bool) -> [KoaRender.Element] {
     let c = light ? day : night
+    let fade = Element(
+      "LinearGradient", ["id": .string("bedMoon"), "x1": .number(0), "y1": .number(0), "x2": .number(0), "y2": .number(1)],
+      kids: [(0.0, 0.0), (0.3, c.moonlightAlpha), (1, 0)].map {
+        Element("Stop", ["offset": .number($0.0), "stopColor": .string(c.moonlight), "stopOpacity": .number($0.1)])
+      })
     return [
-      path("M214 368H258L232 420H186Z", c.moonlight, opacity: c.moonlightAlpha),
-      path("M264 368H308L282 420H238Z", c.moonlight, opacity: c.moonlightAlpha),
+      Element("Defs", kids: [fade]), path("M206 350H244L222 414H184Z", "url(#bedMoon)"), path("M252 356H290L268 414H230Z", "url(#bedMoon)"),
     ]
   }
 
