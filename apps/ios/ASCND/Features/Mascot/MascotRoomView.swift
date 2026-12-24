@@ -1742,6 +1742,13 @@ struct MascotStage: View {
     return .timingCurve(0.42, 0, 0.58, 1, duration: KoaBedtime.pan)
   }
 
+  /// Đổi phòng cho sân khấu và phần phòng cao (`StudioTallRoom` đọc `lens`) trong cùng một lượt cập nhật. Để `lens`
+  /// đổi sau qua `onChange` thì nửa trên lia trễ một khung hình, mảng tường và nóc nhà gãy ngang (24/12).
+  private func showBedroom(_ shown: Bool) {
+    lens?.bedroom = shown
+    bedShown = shown
+  }
+
   // `body` tách hai nửa (21/12/2026): một chuỗi modifier dài quá thì Xcode 26.3 trên CI báo "unable to
   // type-check this expression in reasonable time" (Xcode 26.6 thì qua) — cảnh ở `scene`, vòng đời ở `lifecycle`.
   var body: some View {
@@ -1830,7 +1837,7 @@ struct MascotStage: View {
           }
           return
         }
-        bedShown = true
+        showBedroom(true)
         // chỉ lúc Koa vừa tự đi tới; mở phòng giữa giờ ngủ thì Koa đã nằm sẵn
         guard old != now, !reduceMotion else { return }
         bedClock = KoaSceneClock(stageWidth: Self.heroWidth * levelScale)
@@ -1840,7 +1847,7 @@ struct MascotStage: View {
         bedClock = nil
         lens?.instant = false
         guard !reduceMotion else {
-          bedShown = false
+          showBedroom(false)
           return
         }
         wakeClock = KoaSceneClock(waking: true, stageWidth: Self.heroWidth * levelScale)
@@ -1861,7 +1868,7 @@ struct MascotStage: View {
       // Koa xuống giường xong khung hình mới lia về, Koa đi cùng
       try? await Task.sleep(for: .seconds(KoaWakeUp.lead))
       guard !Task.isCancelled else { return }
-      bedShown = false
+      showBedroom(false)
       try? await Task.sleep(for: .seconds(KoaBedtime.pan))
       guard !Task.isCancelled else { return }
       wakeScene = nil
