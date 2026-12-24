@@ -28,3 +28,7 @@ không lặp nốt liền nhau — như Animalese, cao độ đổi có quy lu�
 **Soát và làm sạch** (21/12/2026): tạo lại tiếng nào thì chạy `python3 tools/koa-sound/master.py` (bỏ lệch DC,
 fade 1,5 ms / 12 ms ở đầu / cuối để hết tiếng tách, đỉnh ≤ -1 dBFS; vòng lặp nền không fade). Test app
 `KoaSoundAssetsTests.everySoundIsClean` chặn tệp chưa làm sạch.
+
+**Tiếng tập tạ** (24/12/2026): `lift.py` tạo `koa-lift-grip` (nắm tạ), `koa-lift-breath` (thở ra), `koa-lift-set`
+(bánh tạ chạm bục), `koa-lift-down` (đặt tạ xuống). Tổng hợp bằng numpy, không bản ghi, không giấy phép. Thời điểm kêu
+ở `KoaLift.sounds(from:to:)` (ASCNDCore), độ to ở `KoaSound.Cue.volume`.

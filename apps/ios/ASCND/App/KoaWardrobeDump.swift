@@ -20,7 +20,7 @@
       let view: KoaFigureView
     }
 
-    @MainActor private func write(_ name: String, _ cells: [Cell], columns: Int, to dir: URL) {
+    @MainActor private func write(_ name: String, _ cells: [Cell], columns: Int, scale: CGFloat = 1, to dir: URL) {
       let rows = stride(from: 0, to: cells.count, by: columns).map { Array(cells[$0..<min($0 + columns, cells.count)]) }
       let grid = Grid(horizontalSpacing: 6, verticalSpacing: 6) {
         ForEach(rows.indices, id: \.self) { r in
@@ -36,7 +36,7 @@
         }
       }
       let renderer = ImageRenderer(content: grid.padding(6).background(Color.black))
-      renderer.scale = 1
+      renderer.scale = scale
       try? renderer.uiImage?.pngData()?.write(to: dir.appending(path: "sheet_\(name).png"))
     }
 
@@ -174,6 +174,70 @@
       // Bảng soi bằng mắt (21/12): mọi món đang bán, mọi nét mặt, dáng, cảm xúc — mỗi bảng một ảnh có nhãn.
       if ProcessInfo.processInfo.environment["ASCND_DEBUG_WARDROBE_SHEETS"] == "1" {
         await sheets(dir)
+        try? "ok".write(to: dir.appending(path: "DONE"), atomically: true, encoding: .utf8)
+        return
+      }
+      // Mọi dáng tay × trần / từng bộ đồ (24/12): `ASCND_DEBUG_GESTURES=1`. Tay phủ áo hỏng là lỗi dễ sót nhất.
+      if ProcessInfo.processInfo.environment["ASCND_DEBUG_GESTURES"] == "1" {
+        let sets: [(String, KoaFlags.Worn, Int)] = [("trần b0", [:], 0), ("trần b5", [:], 5)]
+          + MascotShop.liveCollections.map { ($0.id, KoaEmotion.worn($0.itemKeys), 2) }
+        write(
+          "gestures",
+          sets.flatMap { name, worn, build in
+            // cột đầu là bản vẽ gốc, để so ngôn ngữ thiết kế
+            [Cell(label: "gốc \(name)", view: KoaFigureView(expression: .happy, worn: worn, size: 210, animated: false, build: build))] + KoaGesture.allCases.map { g in
+              Cell(label: "\(g.rawValue) \(name)", view: KoaFigureView(gesture: g, worn: worn, size: 210, animated: false, build: build))
+            }
+          }, columns: KoaGesture.allCases.count + 1, scale: 2, to: dir)
+        try? "ok".write(to: dir.appending(path: "DONE"), atomically: true, encoding: .utf8)
+        return
+      }
+      // Đồ theo trang ở cỡ lớn, vóc nhỏ nhất và to nhất (24/12): `ASCND_DEBUG_SPOTS=1`. Soi cổ, tay áo, khuỷu.
+      if ProcessInfo.processInfo.environment["ASCND_DEBUG_SPOTS"] == "1" {
+        for build in [1, 5] {
+          write("spots_b\(build)", KoaSpot.allCases.map { s in Cell(label: s.rawValue, view: KoaFigureView(expression: s.look.expression, pose: s.look.pose, gesture: s.look.gesture, gestureFace: false, worn: s.costume.pieces, size: 215, animated: false, paper: true, build: build)) }, columns: 6, scale: 2, to: dir)
+        }
+        try? "ok".write(to: dir.appending(path: "DONE"), atomically: true, encoding: .utf8)
+        return
+      }
+      // Vai và cổ ở cả sáu cấp vóc dáng × mọi dáng tay (24/12): `ASCND_DEBUG_NECK=1`.
+      if ProcessInfo.processInfo.environment["ASCND_DEBUG_NECK"] == "1" {
+        let looks: [(String, KoaFlags.Worn)] = [("trần", [:]), ("ba lỗ", [.top: "tank"]), ("tee", [.top: "tee"])]
+        for (name, worn) in looks {
+          write(
+            "neck_\(name.count)",
+            (0...5).flatMap { b in
+              [Cell(label: "\(name) c\(b)", view: KoaFigureView(expression: .happy, worn: worn, size: 215, animated: false, paper: true, build: b))]
+                + KoaGesture.allCases.map { g in
+                  Cell(label: "\(g.rawValue) c\(b)", view: KoaFigureView(expression: .happy, gesture: g, gestureFace: false, worn: worn, size: 215, animated: false, paper: true, build: b))
+                }
+            }, columns: KoaGesture.allCases.count + 1, scale: 1.5, to: dir)
+        }
+        try? "ok".write(to: dir.appending(path: "DONE"), atomically: true, encoding: .utf8)
+        return
+      }
+      // Từng khung của bốn bài tập trong phòng (24/12): `ASCND_DEBUG_LIFTS=1`.
+      if ProcessInfo.processInfo.environment["ASCND_DEBUG_LIFTS"] == "1" {
+        let looks: [(KoaFlags.Worn, Int)] = [([:], 0), (KoaEmotion.worn(["top_tank", "bottom_squat", "shoes_lifter", "hand_wrap"]), 3), (KoaEmotion.worn(["top_hoodie", "bottom_jogger"]), 5)]
+        write(
+          "lifts",
+          KoaLift.Move.allCases.enumerated().flatMap { n, m in
+            looks.flatMap { worn, build in
+              [0.3, 1.2, 2.2, 3.78, 8.0, 9.3, 10.25, 14.9, 17.6].map { s in
+                let f = KoaLift.frame(at: Double(n) * KoaLift.turn + s)
+                return Cell(
+                  label: "\(m.rawValue) \(s)",
+                  view: KoaFigureView(
+                    expression: f.expression, gesture: f.gesture, gestureFace: false, worn: worn, size: 130, build: build, walk: KoaWalk.Pose(),
+                    bleeds: true, gestureAmount: f.amount, date: .now, lift: f))
+              }
+            }
+          }, columns: 9, scale: 1.5, to: dir)
+        write(
+          "faces",
+          KoaFlags.Expression.allCases.map { e in
+            Cell(label: e.rawValue, view: KoaFigureView(expression: e, size: 200, animated: false, build: 2))
+          }, columns: 8, scale: 1.5, to: dir)
         try? "ok".write(to: dir.appending(path: "DONE"), atomically: true, encoding: .utf8)
         return
       }

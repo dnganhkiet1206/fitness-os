@@ -55,8 +55,7 @@ public enum KoaWeek {
     guard !week.planned.isEmpty || !library.overrides.isEmpty else { return nil }
     let start = WeeklyChallenges.weekStart(today)
     let days = days(weekStart: start, today: today, library: library, trained: trained)
-    let pausedPlanned = days.filter { $0.planned && !$0.trained && paused($0.date) }.count
-    let target = max(0, week.target - pausedPlanned)
+    let target = week.target(week: start, paused: paused, active: trained.contains)
     guard target > 0, days.contains(where: \.planned) || days.contains(where: \.trained) else { return nil }
     return State(weekStart: start, days: days, target: target, done: days.filter(\.trained).count)
   }
@@ -114,13 +113,11 @@ extension KoaWeek {
     let inWeek = library.overrides.filter { $0.date >= weekStart && $0.date <= end }
     // KOA-T20: "đã tập" = ngày có buổi nặng / cardio — ngày chỉ đi bộ không tính (cùng luật với Gains).
     let trained = Set(history.filter { $0.kind != .walk }.map(\.date).filter { $0 >= weekStart && $0 <= min(end, today) })
-    let pausedPlanned = days(weekStart: weekStart, today: today, library: library, trained: trained)
-      .filter { $0.planned && !$0.trained && paused($0.date) }.count
     let last = min(end, today)
     let after = KoaGains.compute(history, week: week, today: last).points
     let before = KoaGains.compute(history, week: week, today: weekStart.adding(days: -1)).points
     return Summary(
-      target: max(0, week.target - pausedPlanned), done: trained.count, moved: inWeek.filter { $0.movedFrom != nil }.count,
+      target: week.target(week: weekStart, paused: paused, active: trained.contains), done: trained.count, moved: inWeek.filter { $0.movedFrom != nil }.count,
       chosenRest: inWeek.filter { $0.isRest && $0.movedTo == nil }.count, gains: max(0, after - before))
   }
 }

@@ -69,6 +69,8 @@ public enum KoaGains {
   /// Kiệt 18/12 bật cho mọi người (chưa có người dùng thật nên chia nhóm chưa đo được gì). Khi
   /// `Experiments.missedBonus` được bật lại thành A/B thì nhóm đối chứng không có thưởng.
   public static let comebackBonusLaunch = LocalDate("2026-12-18")!
+  /// First week (a Monday) in which pauses can no longer turn one session into a full week, see `Week.target(week:paused:active:)`.
+  public static let pauseRuleFrom = LocalDate("2026-12-28")!
 
   /// Từ ngày nào người này có thưởng quay lại: theo thí nghiệm nếu đang chạy, không thì `comebackBonusLaunch`.
   public static func comebackBonusFrom(userId: String?, experiment e: Experiments.Experiment = Experiments.missedBonus) -> LocalDate? {
@@ -173,8 +175,38 @@ public enum KoaGains {
     /// buổi nặng / cardio (`active`). Có thể về 0 — tuần nghỉ trọn thì không có thưởng đủ tuần.
     public func target(week monday: LocalDate, active: (LocalDate) -> Bool) -> Int {
       guard !pauses.spells.isEmpty else { return target }
-      let paused = (0..<7).map { monday.adding(days: $0) }.filter { isPlanned($0) && pauses.contains($0) && !active($0) }
-      return max(0, target - paused.count)
+      return target(week: monday, paused: { pauses.contains($0) }, active: active)
+    }
+
+    /// The week's goal once paused days are taken out. Every screen and both rewards (Gains and coins) use this one rule.
+    ///
+    /// A pause protects someone who is ill or away; it must not turn one session into a full week, every week. So from
+    /// `pauseRuleFrom` a partly paused week still asks for at least half of the schedule, and from the third partly paused
+    /// week in a row the goal is no longer lowered. A fully paused week keeps a goal of 0: no reward, nothing lost.
+    ///
+    /// Kiệt 23/12: "kiểm lại việc nếu người liên tục sử dụng tạm nghỉ để cheat". Trước đó tập 1 buổi rồi tạm nghỉ phần còn lại
+    /// là đủ tuần (+15 Gains, +50 xu), tuần nào cũng làm được. Tuần trước ngày áp dụng giữ luật cũ, nên Gains đã có không tụt.
+    public func target(week monday: LocalDate, paused: (LocalDate) -> Bool, active: (LocalDate) -> Bool) -> Int {
+      let excused = plannedDays(monday).filter { paused($0) && !active($0) }.count
+      let lowered = max(0, target - excused)
+      guard excused > 0, lowered > 0, monday >= KoaGains.pauseRuleFrom else { return lowered }
+      if usesUpPauses(before: monday, paused: paused) { return target }
+      return max(lowered, (target + 1) / 2)
+    }
+
+    /// The two weeks before `monday` were both partly paused, so another partly paused week does not lower the goal.
+    ///
+    /// Tuần nghỉ trọn không tính: ốm hai tuần rồi quay lại giữa tuần thứ ba vẫn được hạ đích.
+    public func usesUpPauses(before monday: LocalDate, paused: (LocalDate) -> Bool) -> Bool {
+      [-7, -14].allSatisfy { back in
+        let days = plannedDays(monday.adding(days: back))
+        let off = days.filter(paused).count
+        return off > 0 && off < days.count
+      }
+    }
+
+    private func plannedDays(_ monday: LocalDate) -> [LocalDate] {
+      (0..<7).map { monday.adding(days: $0) }.filter(isPlanned)
     }
 
     public func isPlanned(_ date: LocalDate) -> Bool {

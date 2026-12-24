@@ -68,7 +68,7 @@ struct KoaSpotScene: View {
   }
 
   private func koa(_ moves: Bool) -> some View {
-    KoaSpotFigure(spot: spot, size: Self.koaWidth, animated: moves, build: build, interactive: moves, greet: moves)
+    KoaSpotFigure(spot: spot, size: spot.look.gesture == .rack ? 122 : Self.koaWidth, animated: moves, build: build, interactive: moves, greet: moves)
       .layoutPriority(1)
   }
 

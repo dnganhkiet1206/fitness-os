@@ -5,7 +5,7 @@ import SwiftUI
 /// Koa at one place in the app, wearing the user's clothes. Face, pose and gesture come from `KoaSpot`, so every place
 /// has its own Koa.
 ///
-/// Koa của một nơi trong app (22/12), mặc đồ của người dùng. Dáng và nét mặt lấy từ `KoaSpot`.
+/// Koa của một nơi trong app (22/12), mặc đồ của trang (`KoaCostume`, 24/12). Dáng và nét mặt lấy từ `KoaSpot`.
 struct KoaSpotFigure: View {
   let spot: KoaSpot
   var size: CGFloat = 160
@@ -17,12 +17,26 @@ struct KoaSpotFigure: View {
   var greet = false
   @Environment(AppServices.self) private var services: AppServices?
 
+  /// Bề ngang đòn tạ so với Koa.
+  private static let barSpan: CGFloat = 1.44
+
   var body: some View {
-    let look = spot.look
+    let look = spot.look, rack = look.gesture == .rack
     KoaFigureView(
       expression: look.expression, pose: look.pose, gesture: look.gesture, gestureFace: false,
-      worn: KoaEmotion.worn(services?.koaEquipped ?? [], emotion: .idle), size: size, animated: animated,
-      build: build ?? services?.koaBuild ?? 0, interactive: interactive, stage: stage, greet: greet)
+      worn: spot.costume.pieces, size: size, animated: animated,
+      build: build ?? services?.koaBuild ?? 0, interactive: interactive && !rack, stage: stage, greet: greet && !rack)
+      .background(alignment: .bottom) {
+        if rack {
+          // Đòn tạ nằm đúng hai bàn tay. Chạm / chào làm tay rời đòn, nên dáng này không nhận chạm.
+          let tall = size * KoaMath.aspect
+          KoaBarbell(plate: size * 0.5, sag: size * 0.02)
+            .frame(width: size * Self.barSpan, height: size * 0.5)
+            .offset(y: size * 0.25 - tall * (300 - KoaBarbell.hand.y) / 300)
+        }
+      }
+      // giữ chỗ cho hai đầu đòn tạ
+      .padding(.horizontal, rack ? size * (Self.barSpan - 1) / 2 : 0)
       .accessibilityHidden(true)
   }
 }

@@ -59400,19 +59400,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sick, travelling or recovering, any reason is fine. While you rest: no workout reminders, Koa's room stays clean, and Koa's week skips these days. You lose nothing."
+            "value": "Sick, travelling or recovering, any reason is fine. While you rest: no workout reminders, Koa's room stays clean, and Koa's week skips these days. You lose nothing. The full-week reward still needs at least half of your sessions."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enfermedad, viaje o recuperación: cualquier motivo vale. Mientras descansas: sin recordatorios de entreno, la sala de Koa no acumula polvo y la semana de Koa no cuenta estos días. No pierdes nada."
+            "value": "Enfermedad, viaje o recuperación: cualquier motivo vale. Mientras descansas: sin recordatorios de entreno, la sala de Koa no acumula polvo y la semana de Koa no cuenta estos días. No pierdes nada. Para el premio de semana completa hace falta al menos la mitad de tus sesiones."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ốm, đi xa hay cần hồi phục đều được. Trong lúc nghỉ: không nhắc tập, phòng Koa không bám bụi, Tuần của Koa không tính những ngày này. Không mất gì cả."
+            "value": "Ốm, đi xa hay cần hồi phục đều được. Trong lúc nghỉ: không nhắc tập, phòng Koa không bám bụi, Tuần của Koa không tính những ngày này. Không mất gì cả. Thưởng đủ tuần cần tập ít nhất nửa số buổi trong lịch."
           }
         }
       }

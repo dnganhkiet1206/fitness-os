@@ -185,9 +185,12 @@ struct KoaRoomGlass: ViewModifier {
   func body(content: Content) -> some View {
     let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
     if #available(iOS 26, *) {
-      content
-        .background(DS.Color.background.swiftUI.opacity(0.72), in: shape)
-        .glassEffect(.regular, in: shape)
+      // kính nằm SAU nội dung: kính nhỏ tự đổi mọi thứ bên trong nó sang tối khi cảnh phía sau tối, kính to thì không,
+      // nên đêm mà app để sáng thì nút đen, thanh dưới trắng (Kiệt 24/12)
+      content.background {
+        shape.fill(DS.Color.background.swiftUI.opacity(0.92))
+          .background { Color.clear.glassEffect(.regular, in: shape) }
+      }
     } else {
       content.background(.regularMaterial, in: shape)
     }

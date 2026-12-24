@@ -40,6 +40,8 @@ struct KoaFigureView: View {
   var greet = false
   /// Canvas rộng hơn khung bao nhiêu lần khi `bleeds` (tai không bị cắt khi đầu quay).
   static let bleed = 1.3
+  /// Đủ chỗ cho hai đầu đòn tạ.
+  static let liftBleed = 1.7
   /// Chạm vào Koa (thay cho `Button` bọc ngoài — nút không nhận chạm khi Koa đang
   /// theo ngón tay). Vẫn gọi khi Reduce Motion.
   var onTap: (() -> Void)?
@@ -70,6 +72,8 @@ struct KoaFigureView: View {
   /// Đồng hồ của các nhịp nghỉ do đạo diễn đưa vào (ms): thở theo gắng sức, không đều nhẹ.
   /// Giữ nguyên khi đồng hồ dừng, nên nhịp thở không nhảy lúc chạy lại.
   var idleClock: Double?
+  /// Bài tập đang làm trong phòng (`KoaLift`): thân nhún và tạ trong tay, vẽ chung một khung với Koa.
+  var lift: KoaLift.Frame?
 
   @Environment(\.colorScheme) private var scheme
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -160,7 +164,7 @@ struct KoaFigureView: View {
       faceBlink: tw.blink(at: ms).map { ($0, tw.blinkRight(at: ms) ?? $0) }, act: act)
       // vẽ rộng hơn khung hai bên (hình vẫn đúng chỗ, đúng cỡ — `viewport` theo chiều cao):
       // đầu quay / nghiêng khi đi không bị cắt tai ở mép khung
-      .frame(width: size * (bleeds || dressing != nil ? Self.bleed : 1), height: size * KoaMath.aspect * (1 + headroom), alignment: .bottom)
+      .frame(width: size * (lift != nil ? Self.liftBleed : bleeds || dressing != nil ? Self.bleed : 1), height: size * KoaMath.aspect * (1 + headroom), alignment: .bottom)
       .frame(height: size * KoaMath.aspect, alignment: .bottom)
   }
 
@@ -209,6 +213,19 @@ struct KoaFigureView: View {
       }
   }
 
+  /// Đòn tạ ở đúng hai bàn tay. Kéo từ sàn: bánh tạ vừa chạm đất khi thân ở thấp nhất.
+  private func barbell(_ f: KoaLift.Frame, in c: GraphicsContext, canvas: CGSize, unit u: Double) {
+    let squat = f.move == .squat, hand = squat ? KoaBarbell.hand.y : KoaBarbell.low.y
+    let plate = squat ? 120.0 : 2 * (Self.floor - hand - KoaLift.dip), span = 374.0
+    var b = c
+    b.opacity = f.load
+    b.translateBy(x: canvas.width / 2 - span * u / 2, y: canvas.height - (300 - hand - f.barDrop) * u - plate * u / 2)
+    KoaBarbell.draw(b, size: CGSize(width: span * u, height: plate * u), plate: plate * u, sag: 240 * u * (squat ? 0.02 : 0.004) * (1 + 1.5 * f.whip))
+  }
+
+  /// Mặt sàn dưới bàn chân, trong khung 240 × 300.
+  private static let floor = 297.0
+
   private func canvas(
     t: Double, paper: Bool, react: KoaTouch.Frame?, running: Bool, idle: KoaGaze.Output? = nil,
     faceFrom: KoaRender.Options.Face? = nil, faceMix: Double = 1, faceEyesNew: Bool = true,
@@ -250,6 +267,12 @@ struct KoaFigureView: View {
       if idleClock != nil { o.poke?.twitches = false }
       o.walk = running ? walk : nil
       o.groundShadow = groundShadow
+      if let lift {
+        var body = KoaWalk.Pose()
+        body.bob = -lift.drop
+        o.walk = body
+        o.load = lift.load
+      }
       if let act {
         o.walk = act.pose
         let rest = 1 - act.presence
@@ -280,7 +303,14 @@ struct KoaFigureView: View {
         let top = canvas.height * headroom / (1 + headroom), height = canvas.height - top
         c.translateBy(x: 0, y: top)
         c.concatenate(KoaCanvas.affine(KoaPaint.viewport(width: canvas.width, height: height)))
-        for plan in plans { KoaCanvas.draw(plan, in: &c) }
+        let bar = lift.flatMap { $0.load > 0 && !$0.resting && $0.move.usesBarbell ? $0 : nil }
+        if let bar, bar.move == .squat { barbell(bar, in: layer, canvas: canvas, unit: height / 300) }
+        for (i, plan) in plans.enumerated() {
+          KoaCanvas.draw(plan, in: &c)
+          // kéo tạ từ sàn: đòn tạ nằm trước đùi, dưới hai bàn tay
+          if i == 0, let bar, bar.move == .deadlift { barbell(bar, in: layer, canvas: canvas, unit: height / 300) }
+        }
+        if let lift { KoaLiftAir.draw(lift, in: layer, canvas: canvas, top: top, unit: height / 300, light: paper) }
         guard paper else { return }
         // Ban ngày: MỘT dải nắng trên cả hình (`sourceAtop` — chỉ dính chỗ đã có Koa),
         // không phủ từng mảnh nên chỗ các mảnh chồng nhau không lộ (15/10, chủ dự án).
@@ -339,6 +369,8 @@ struct MascotFigureView: View {
   var date: Date?
   var onTouch: (() -> Void)?
   var idleClock: Double?
+  /// Bài tập đang làm (`KoaLift`): thắng tư thế cầm tạ của cảm xúc.
+  var lift: KoaLift.Frame?
   @Environment(AppServices.self) private var services: AppServices?
 
   private var outfits: [String] { wearsOwn ? services?.koaEquipped ?? [] : equipped }
@@ -348,19 +380,25 @@ struct MascotFigureView: View {
       let state = KoaEmotion.state(emotion)
       // hành vi có mặt riêng → thay nét mặt của ngày; dáng: của hành vi khi nó đang hiện, không
       // thì dáng của ngày, cả hai hiện / tắt dần theo đạo diễn (không bật tắt một khung)
-      let face = direct?.expression ?? state.expression
+      // đang tập thì mặt theo động tác; Koa nói hay phản ứng với cú chạm thì mặt của câu nói ấy thắng
+      let face = (direct?.speaking != true ? lift?.expression : nil) ?? direct?.expression ?? state.expression
       let own = direct.flatMap { d in d.gesture.map { ($0, d.gestureAmount) } }
       let (pose, amount): (KoaGesture?, Double) =
-        if let own, own.1 > 0.01 { own } else { (gesture, direct?.dayAmount ?? 1) }
+        // tay đang giữ tạ thì không buông ra để làm dáng khác
+        if let lift, !lift.resting { (lift.gesture, lift.amount) }
+        else if let own, own.1 > 0.01 { own }
+        else if let lift { (lift.gesture, lift.amount) }
+        else { (gesture, direct?.dayAmount ?? 1) }
       KoaFigureView(
-        expression: face, pose: state.pose, gesture: amount < 0.02 ? nil : pose, dressing: dressing,
+        expression: face, pose: lift == nil ? state.pose : .idle, gesture: amount < 0.02 && lift?.resting != false ? nil : pose,
+        gestureFace: lift == nil, dressing: dressing,
         worn: KoaEmotion.worn(outfits, emotion: emotion, awake: walks)
           .merging(state.outfit) { _, new in new }, size: size, animated: animated,
         paper: paper, build: build ?? services?.koaBuild ?? 0, interactive: interactive, stage: stage,
         greet: greet, onTap: onTap, onTapZone: onTapZone, mouth: direct?.mouth,
         walk: walk ?? direct?.walk, bleeds: walks,
         headLook: direct?.gaze.head, eyes: direct?.gaze.eyes, blink: direct?.gaze.blink,
-        blinkRight: direct?.gaze.blinkRight, gestureAmount: amount, date: date, onTouch: onTouch, idleClock: idleClock)
+        blinkRight: direct?.gaze.blinkRight, gestureAmount: amount, date: date, onTouch: onTouch, idleClock: idleClock, lift: lift)
     } else {
       VectorMascotView(id: mascotId, size: size, mood: VectorMascot.Mood(emotion), equipped: Set(outfits))
     }

@@ -22,7 +22,24 @@ struct KoaWardrobeTests {
   /// Cảnh app có hình đúng bằng số món đang bán (`LIVE` trong build.py = `MascotShop.onSale`).
   @Test func theSceneDrawsExactlyWhatIsOnSale() {
     let drawn = Set(Self.flagsUsed(KoaScene.wardrobePayload.nodes).keys.filter { $0.hasPrefix("it_") })
-    #expect(drawn == Set(MascotShop.onSale.filter { $0.kind == .outfit }.map { "it_\($0.key)" }))
+    let sold = Set(MascotShop.onSale.filter { $0.kind == .outfit }.map { "it_\($0.key)" })
+    let costumes = Set(KoaCostume.allCases.flatMap { c in c.pieces.map { "it_\($0.key.rawValue)_\($0.value)" } })
+    #expect(drawn == sold.union(costumes))
+  }
+
+  /// Đồ theo trang không bán, không mặc được trong phòng, và mỗi bộ có ít nhất một món riêng (Kiệt 24/12).
+  @Test func costumesAreOnlyForPages() {
+    let sold = Set(MascotShop.items.map(\.key)).union(MascotShop.gear.map(\.key)).union(MascotShop.onSale.map(\.key))
+    for c in KoaCostume.allCases {
+      let own = c.pieces.map { "\($0.key.rawValue)_\($0.value)" }.filter { !sold.contains($0) }
+      #expect(!own.isEmpty, "\(c)")
+      #expect(KoaEmotion.worn(own).isEmpty, "\(c)")
+    }
+  }
+
+  /// Không trang nào để Koa trần: luôn đủ áo, quần, giày (Kiệt 24/12).
+  @Test(arguments: KoaSpot.allCases) func everyPageDressesKoaFully(_ spot: KoaSpot) {
+    for slot in [KoaFlags.Slot.top, .bottom, .shoes] { #expect(spot.costume.pieces[slot] != nil, "\(spot) \(slot)") }
   }
 
   /// Running and stretching (Kiệt 21/12/2026) and the three-quarter view (23/12/2026, broken ear) are gone from the

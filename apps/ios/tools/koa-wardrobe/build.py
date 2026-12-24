@@ -1323,7 +1323,8 @@ for side in ('left', 'right'):
 
 # ── TỦ ĐỒ TẬP CAO CẤP (21/12, Kiệt duyệt mock 6 bộ): `premium.py` vẽ lại các món cũ và thêm món mới. Chạy trong một
 #    bản sao của tên ở đây (tên màu của nó không đè tên của tệp này); cây `d` là chung nên thay đổi ở lại.
-exec(compile((Path(__file__).parent / "premium.py").read_text(), "premium.py", "exec"), dict(globals()))
+premium = dict(globals())
+exec(compile((Path(__file__).parent / "premium.py").read_text(), "premium.py", "exec"), premium)
 
 # ── TAY SAU THÂN + NÉT BÁM VIỀN (20/10, Kiệt: ở hạng cao nét trên tay lòi ra ngoài người,
 #    tay trên nên nằm sau thân). (a) Mọi nét / vệt bóng / phấn trên cánh tay bị cắt theo
@@ -1493,7 +1494,7 @@ assert not missing, f"thiếu bản vẽ mới: {missing}"
 LIVE = {f"it_{slot}_{i}" for slot, ids in {
     "head": "band cap runcap beanie phones tet", "top": "tank tee jersey hoodie halfzip tet",
     "bottom": "short squat split jogger legging tet", "shoes": "sneaker lifter runner slide trail tet",
-    "back": "hydro", "hand": "wrap"}.items() for i in ids.split()}
+    "back": "hydro", "hand": "wrap"}.items() for i in ids.split()} | premium["COSTUMES"]   # + đồ theo trang, không bán
 missing = sorted(LIVE - flags_in)
 assert not missing, f"món đang bán chưa có hình: {missing}"
 def only_live(n):
@@ -1538,4 +1539,4 @@ extension KoaScene {{
   static let wardrobeJSON = ##"{out}"##
 }}
 """)
-print(f"ok: {DST.name}, {len(LIVE)} món đang bán, {len(out) // 1024} KB")
+print(f"ok: {DST.name}, {len(LIVE)} món, {len(out) // 1024} KB")

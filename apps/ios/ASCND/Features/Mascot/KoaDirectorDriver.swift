@@ -364,6 +364,7 @@ final class KoaDirectorDriver {
         // mặt giữ nét của câu, miệng mấp máy theo chữ (Kiệt 04/11: có bóng thoại là miệng cử động)
         f.expression = beat.face(at: t)
         f.mouth = beat.mouth(at: t)
+        f.speaking = true
         // phản ứng khi bị chạm: nét mặt của chỗ chạm thắng dáng của ngày (dáng mệt đè mắt, miệng)
         if KoaTap.Zone.allCases.contains(where: { $0.topic == beat.topic }) || beat.topic == .pokeNose {
           f.dayAmount = 0

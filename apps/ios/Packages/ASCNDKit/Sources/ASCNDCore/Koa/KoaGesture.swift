@@ -1,3 +1,5 @@
+import Foundation
+
 /// Koa's expressive gestures: extra rotations / offsets per body part.
 ///
 /// Dáng biểu cảm mới của Koa (24/10, Kiệt duyệt hướng mock "dáng hài hước như
@@ -19,6 +21,29 @@ public enum KoaGesture: String, Sendable, Hashable, CaseIterable {
   ///
   /// Chìa một tay sang bên, giới thiệu thứ ở cạnh Koa (22/12): góc tay của `taDa`.
   case show
+  /// Both hands on the hips, chest out.
+  ///
+  /// Chống hông, ưỡn ngực (24/12).
+  case hips
+  /// Hands closed on a barbell across the shoulders. The bar itself belongs to the scene.
+  ///
+  /// Hai tay nắm đòn tạ gánh trên vai; đòn tạ do cảnh vẽ (`AuthScene`).
+  case rack
+  /// Both dumbbells curled to the shoulders; the elbows stay at the sides.
+  ///
+  /// Cuốn hai tạ đơn lên vai, khuỷu ép bên sườn (24/12, `KoaLift`).
+  case curl
+  /// Arms straight down in front of the thighs, closed on a bar.
+  ///
+  /// Hai tay duỗi thẳng trước đùi, nắm đòn tạ kéo từ sàn.
+  case pull
+  /// Dumbbells lifted out to the sides, no higher than the shoulders.
+  ///
+  /// Nâng hai tạ đơn sang ngang, không cao quá vai.
+  case raise
+  // Đã bỏ (24/12, Kiệt: "mỗi kiểu dáng phải có ý nghĩa và đảm bảo thẩm mỹ, nếu k đạt bỏ ngay"): gồng hai bắp tay (đầu Koa
+  // to nên ra ôm má), giơ nắm đấm (không khác vẫy tay), khoanh tay (không mặc áo thì tay lẫn vào bụng), chống cằm (tay
+  // Koa ngắn, không với tới cằm).
   // Đã bỏ (21/12, Kiệt: "dáng koa lỗi bỏ luôn"): `flop` (mệt lả) và `pout` (hờn dỗi) — mí sụp, mày chùng, giữ cả
   // ngày mà không nói gì, đọc ra Koa chán ghét người dùng.
 
@@ -29,8 +54,14 @@ public enum KoaGesture: String, Sendable, Hashable, CaseIterable {
     case .curious: .surprised
     case .hey: .grin
     case .show: .happy
+    case .hips: .gymFocus
+    case .rack: .grit
+    case .curl, .pull, .raise: .gymFocus
     }
   }
+
+  /// Hai tay cầm tạ đơn, vẽ cùng bàn tay.
+  var holdsDumbbells: Bool { self == .curl || self == .raise }
 
   /// Nét mặt riêng của dáng — đúng tổ hợp mắt / mí / lông mày / miệng của mock Kiệt duyệt
   /// (biểu cảm có sẵn gần nhất lệch: "mệt" ra cười khẩy, "giận" ra quát).
@@ -43,6 +74,7 @@ public enum KoaGesture: String, Sendable, Hashable, CaseIterable {
     case .curious: ["eyesWide", "browRaised", "mouthO"]
     case .hey: ["eyesArc", "browArc", "mouthGrin"]
     case .show: ["eyesOpen", "browArc", "mouthSmile"]
+    default: Self.ownFace(expression)
     }
   }
 
@@ -50,10 +82,90 @@ public enum KoaGesture: String, Sendable, Hashable, CaseIterable {
   static let facePrefixes = ["eyes", "lids", "brow", "mouth", "show", "faceGym"]
 
   /// Tay giơ lên đè lên má: vẽ tay SAU đầu trong cây sẽ bị che — vẽ một lớp tay riêng ở trên.
-  public var armsFront: Bool { flipsArms }
+  public var armsFront: Bool { limbs != nil && (overHead(left: true) || overHead(left: false)) }
 
-  /// Nét mờ quanh nửa bàn tay khi tay đè lên mặt / bụng (Kiệt: tay liền thân, chỉ nét mờ).
-  public var pawOutline: Bool { flipsArms }
+  /// This arm lies across the clothes: on the hip or over the chest.
+  ///
+  /// Tay này nằm trên áo: chống hông hay vắt trước ngực.
+  func overTop(left: Bool) -> Bool {
+    switch self {
+    case .hips: true
+    case .hey: !left
+    case .show: left
+    default: false
+    }
+  }
+
+  /// This hand can touch the cheek, so it is drawn above the head.
+  ///
+  /// Bàn tay này có thể chạm má / cằm: vẽ trên đầu.
+  func overHead(left: Bool) -> Bool {
+    switch self {
+    case .hips, .curious: false
+    default: !overTop(left: left)
+    }
+  }
+
+  /// The faces of the newer gestures are the ones of an existing expression.
+  static func ownFace(_ e: KoaFlags.Expression) -> Set<String> {
+    Set(KoaFlags.flags(e, .idle, worn: [:]).filter { k, v in v.truthy && facePrefixes.contains { k.hasPrefix($0) } }.keys)
+  }
+
+  /// Bent arms of the pose, both written for the left side of the screen; `nil` keeps the arm as drawn.
+  ///
+  /// Tay có khuỷu của từng dáng (`KoaArm`), cả hai ghi theo bên trái màn hình; `nil`: tay buông của bản vẽ.
+  public var limbs: (left: KoaArm?, right: KoaArm?)? {
+    typealias P = KoaArm.Point
+    let open = KoaArm(elbow: P(52, 188), hand: P(22, 168)), up = KoaArm(elbow: P(50, 172), hand: P(35, 137))
+    let grip = KoaArm(elbow: P(50, 198), hand: P(34, 168))
+    return switch self {
+    case .taDa: (open, open)
+    case .cheer: (up, up)
+    case .curious: nil
+    case .hey: (KoaArm(elbow: P(47, 184), hand: P(29, 150)), .hip)
+    case .show: (.hip, KoaArm(elbow: P(52, 194), hand: P(19, 180)))
+    case .hips: (.hip, .hip)
+    case .rack: (grip, grip)
+    case .curl: (KoaArm(elbow: P(53, 208), hand: P(46, 180)), KoaArm(elbow: P(53, 208), hand: P(46, 180)))
+    case .pull: (KoaArm(elbow: P(56, 207), hand: P(68, 235)), KoaArm(elbow: P(56, 207), hand: P(68, 235)))
+    case .raise: (KoaArm(elbow: P(54, 187), hand: P(23, 180)), KoaArm(elbow: P(54, 187), hand: P(23, 180)))
+    }
+  }
+
+  /// The arm at this instant: fades in with `amount` and keeps moving a little while the clock runs.
+  ///
+  /// Tay ở khung này: hiện dần theo `amount`, và có nhịp riêng khi đồng hồ chạy (vẫy).
+  func limb(left: Bool, amount: Double, t: Double) -> KoaArm? {
+    guard let pair = limbs, var arm = left ? pair.left : pair.right else { return nil }
+    let s = t / 1000
+    switch self {
+    case .hey where left:
+      // vẫy ba cái rồi nghỉ
+      let u = s.truncatingRemainder(dividingBy: 4.2)
+      if u < 1.8 {
+        let fade = sin(u / 1.8 * Double.pi), beat = sin(u / 0.6 * 2 * Double.pi)
+        arm = arm.swung(13 * beat * fade)
+      }
+    default: break
+    }
+    return arm.mixed(from: .rest, max(0, min(1, amount)))
+  }
+
+  /// Whole-body lean around the feet, in degrees. A straight, symmetric stance reads as a blank mannequin.
+  ///
+  /// Thân ngả quanh hai bàn chân: đứng thẳng đối xứng trông như hình nộm.
+  var lean: Double {
+    switch self {
+    case .taDa: -3
+    case .hey: 4
+    case .show: -4
+    case .hips: -3
+    case .curious, .cheer, .rack, .curl, .pull, .raise: 0
+    }
+  }
+
+  /// Áo có ống tay: lúc mặc đồ tay mở vừa phải (`KoaDressing`).
+  static let sleevedTops: Set<String> = ["tee", "hoodie", "halfzip", "tet"]
 
   static func rot(_ deg: Double, _ cx: Double, _ cy: Double) -> KoaMath.Mat {
     KoaMath.opMat(KoaScene.Op("r", [deg, cx, cy]))
@@ -67,32 +179,24 @@ public enum KoaGesture: String, Sendable, Hashable, CaseIterable {
   /// Chỗ đầu tiếp thân.
   static let neck = (120.0, 166.0)
 
-  var arms: (left: Double, right: Double)? {
-    switch self {
-    case .taDa: (90, -90)
-    case .cheer: (108, -108)
-    case .curious: (6, 0)
-    case .hey: (108, 0)
-    case .show: (0, -90)
-    }
-  }
-
   var head: KoaMath.Mat? {
     switch self {
     case .taDa: Self.rot(-4, Self.neck.0, Self.neck.1)
     case .curious: Self.rot(-9, Self.neck.0, Self.neck.1)
     case .hey: Self.rot(5, Self.neck.0, Self.neck.1)
     case .show: Self.rot(4, Self.neck.0, Self.neck.1)
-    case .cheer: nil
+    case .cheer, .rack, .curl, .pull, .raise: nil
+    case .hips: headMat(1)
     }
   }
 
-  /// Tay giơ lên: LẬT tay theo chính trục vai → bàn tay (Kiệt 24/10: tay giơ bị ngược
-  /// chiều) để đường cong của bàn tay quay đúng hướng khi đã xoay lên.
-  var flipsArms: Bool { self != .curious }
-
-  static let sleevedArms: (left: Double, right: Double) = (46, -46)
-  static let sleevedTops: Set<String> = ["tee", "hoodie", "halfzip", "tet"]
+  /// Độ nghiêng đầu của các dáng 24/12.
+  private var headTilt: Double {
+    switch self {
+    case .hips: 5
+    default: 0
+    }
+  }
 
   /// Phép đối xứng qua trục vai → bàn tay của tay gốc.
   static func flip(left: Bool) -> KoaMath.Mat {
@@ -110,6 +214,12 @@ public enum KoaGesture: String, Sendable, Hashable, CaseIterable {
   /// riêng phía phải, nằm sau đầu (Kiệt 25/10).
   public static let curiousFill =
     "M132 156 C 147 153 160 157 167 166 C 169 170 169 174 167 178 C 155 176 143 175 132 174 Z"
+
+  /// Cấp cao nghiêng đầu: dốc từ má xuống bắp tay phải, che nấc giữa cầu vai và đỉnh tay (24/12).
+  static func curiousSlope(_ t: Double) -> String {
+    let x = 170 + 11 * t + 12 * (1 + 0.28 * t)
+    return "M 150 150 L \(160 + 10 * t) \(150 - 6 * t) L \(x) 181 L 160 190 Z"
+  }
 
   /// Tư thế đứng gốc hở một khe tối nhỏ giữa đỉnh tay và cằm (Kiệt khoanh 25/10) —
   /// nhấc tay lên 4 đơn vị thay vì vẽ che.
@@ -129,30 +239,13 @@ public enum KoaGesture: String, Sendable, Hashable, CaseIterable {
   /// cho dáng đi — chân phải chạm sàn.
   ///
   /// `amount` < 1: dáng hiện dần (Koa có ý định, 29/10) — mọi góc / độ dời nhân với `amount`,
-  /// nên dáng chuyển mượt chứ không bật tắt. Tay lật (ta-da, ăn mừng) chỉ lật khi đã quá nửa.
-  ///
-  /// `sleeved`: Koa wears a top with sleeves. The sleeve is drawn for a hanging arm; turned above the shoulder and
-  /// mirrored, its hem became a sharp torn corner (21/12). With sleeves the arms open wide and lower instead.
-  /// Áo có tay: dang rộng và thấp hơn, không lật tay — ống tay không còn chìa góc nhọn như bị rách.
+  /// nên dáng chuyển mượt chứ không bật tắt. Tay có khuỷu (`limbs`) do `KoaRender.limb` vẽ, không qua đây.
   public func matrix(
-    id: String?, bind: String?, d: String?, ground: Double = 1, amount: Double = 1, sleeved: Bool = false
+    id: String?, bind: String?, d: String?, ground: Double = 1, amount: Double = 1
   ) -> KoaMath.Mat? {
     let a = max(0, min(1, amount))
-    let flipsArms = self.flipsArms && !sleeved
-    // tay buông (góc 0) giữ nguyên bản vẽ: không lật, không dang theo ống tay
-    if let own = arms, bind == "armRankL" && own.left == 0 || bind == "armRankR" && own.right == 0 { return nil }
-    if let arms = sleeved && self.flipsArms ? Self.sleevedArms : arms {
-      if bind == "armRankL" {
-        // tò mò: tay trái nhích lên gần cổ (Kiệt 25/10)
-        let lift = self == .curious ? Self.move(a, a) : KoaMath.identity
-        let r = KoaMath.mul(lift, Self.rot(arms.left * a, Self.shoulderL.0, Self.shoulderL.1))
-        return flipsArms && a >= 0.5 ? KoaMath.mul(r, Self.flip(left: true)) : r
-      }
-      if bind == "armRankR" {
-        let r = Self.rot(arms.right * a, Self.shoulderR.0, Self.shoulderR.1)
-        return flipsArms && a >= 0.5 ? KoaMath.mul(r, Self.flip(left: false)) : r
-      }
-    }
+    // tò mò: hai tay vẫn buông, tay trái nhích lên gần cổ (Kiệt 25/10)
+    if self == .curious, bind == "armRankL" { return KoaMath.mul(Self.move(a, a), Self.rot(6 * a, Self.shoulderL.0, Self.shoulderL.1)) }
     switch id {
     case "HEADRIG": return headMat(a)
     case "FACE":
@@ -160,7 +253,9 @@ public enum KoaGesture: String, Sendable, Hashable, CaseIterable {
       case .curious: return Self.move(-5 * a, 0)
       default: return nil
       }
-    case "POSERIG": return self == .cheer ? Self.move(0, -26 * ground * a) : nil
+    case "POSERIG":
+      if self == .cheer { return Self.move(0, -26 * ground * a) }
+      return lean == 0 ? nil : Self.rot(lean * ground * a, 120, 293)
     // cả bàn chân (bóng, nếp, ống quần, giày) cùng xoay; trước chỉ xoay mảng chân nên bóng và vạch nằm lại dưới
     // chân như vết lỗi (21/12)
     case "FOOT_L": return self == .cheer ? Self.rot(14 * ground * a, 104, 256) : nil
@@ -174,6 +269,7 @@ public enum KoaGesture: String, Sendable, Hashable, CaseIterable {
 
   /// Đầu ở độ hiện `a` (a = 1 đúng `head`).
   func headMat(_ a: Double) -> KoaMath.Mat? {
+    if headTilt != 0 { return Self.rot(headTilt * a, Self.neck.0, Self.neck.1) }
     guard head != nil else { return nil }
     if a >= 1 { return head }
     switch self {
@@ -181,23 +277,7 @@ public enum KoaGesture: String, Sendable, Hashable, CaseIterable {
     case .curious: return Self.rot(-9 * a, Self.neck.0, Self.neck.1)
     case .hey: return Self.rot(5 * a, Self.neck.0, Self.neck.1)
     case .show: return Self.rot(4 * a, Self.neck.0, Self.neck.1)
-    case .cheer: return nil
+    default: return nil
     }
-  }
-
-  /// Vùng nửa bàn tay (phía ngoài khuỷu) trong toạ độ của chính tay — nét mờ chỉ ở đây,
-  /// vai vẫn liền thân.
-  public static func pawClip(left: Bool) -> String {
-    let sx = left ? 80.0 : 160.0, ex = left ? 62.0 : 178.0, px = left ? 50.0 : 190.0
-    let sy = 182.0, ey = 212.0, py = 240.0
-    var vx = px - sx, vy = py - sy
-    let l = (vx * vx + vy * vy).squareRoot()
-    vx /= l
-    vy /= l
-    let nx = -vy, ny = vx
-    let a = (ex + nx * 200, ey + ny * 200), b = (ex - nx * 200, ey - ny * 200)
-    let c = (b.0 + vx * 200, b.1 + vy * 200), d = (a.0 + vx * 200, a.1 + vy * 200)
-    func p(_ q: (Double, Double)) -> String { "\(q.0) \(q.1)" }
-    return "M\(p(a)) L\(p(b)) L\(p(c)) L\(p(d)) Z"
   }
 }

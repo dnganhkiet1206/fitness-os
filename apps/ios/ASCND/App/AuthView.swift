@@ -46,22 +46,20 @@ struct AuthView: View {
 
   // MARK: - Màn chào (16/10, chủ dự án chọn kiểu app gym cao cấp, kết hợp mock 1 + 2)
 
-  /// Nền đen ấm; logo ASCND trắng cỡ lớn với quầng lửa cam "thở" phía sau (mock 2);
-  /// một đường nhịp tim cam chạy ngang qua, slogan lớn ba dòng (mock 1); nút trắng
-  /// nổi bật + nút viền ở đáy. Luôn tối, không theo giao diện sáng / tối.
+  /// Nền đen ấm, luôn tối; logo nhỏ ở góc, cảnh Koa trước mặt trời mọc (`AuthScene`, 23/12, thay quầng sáng cam trống
+  /// ở giữa), khẩu hiệu ba dòng, nút trắng nổi bật + nút viền ở đáy.
   private var hero: some View {
     ZStack {
       AuthHero.ink.ignoresSafeArea()
-      AuthHeroBackdrop(reduceMotion: reduceMotion)
-        .ignoresSafeArea()
-        .accessibilityHidden(true)
       VStack(alignment: .leading, spacing: 0) {
         // Logo + tên app, nhỏ, ở góc trên trái (16/10, chủ dự án: thay logo lớn giữa màn).
         AuthLockup(alternates: true)
           .padding(.top, 8)
-        Spacer(minLength: 0)
+        AuthScene(reduceMotion: reduceMotion)
+          .padding(.horizontal, -24)
+          .padding(.bottom, 14)
         Text("auth.hero.slogan")
-          .font(.system(size: 46, weight: .black))
+          .font(.system(size: 42, weight: .black))
           .textCase(.uppercase)
           .tracking(-1)
           .lineSpacing(-6)

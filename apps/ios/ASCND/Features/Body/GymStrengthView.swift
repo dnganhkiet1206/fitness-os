@@ -68,6 +68,82 @@ struct GymStrengthRow: View {
   }
 }
 
+/// Thẻ "Sức mạnh" ở tab Tiến bộ (Kiệt 24/12: "đưa vào chỗ phù hợp và dễ biết hơn"). Đây là câu trả lời thẳng nhất cho
+/// "mình có mạnh lên không", nên hiện số ngay ở trang chính: thay đổi chung, rồi ba bài đứng đầu.
+struct GymStrengthCard: View {
+  let lifts: [GymStrength.Lift]
+  let open: () -> Void
+  @Environment(\.weightUnit) private var unit
+  @Environment(\.dynamicTypeSize) private var typeSize
+
+  var body: some View {
+    Button(action: open) {
+      VStack(alignment: .leading, spacing: DS.Spacing.sm) {
+        HStack(alignment: .center, spacing: 12) {
+          if !typeSize.isAccessibilitySize { IconTile("dumbbell.fill", tint: DS.Color.metricRose.swiftUI) }
+          summary.frame(maxWidth: .infinity, alignment: .leading)
+          Image(systemName: "chevron.right")
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+            .accessibilityHidden(true)
+        }
+        ForEach(lifts.prefix(3)) { l in
+          RowDivider()
+          lift(l)
+        }
+      }
+      .padding(DS.Spacing.md)
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(TodayPressStyle())
+    .todayCard()
+    .accessibilityElement(children: .combine)
+    .accessibilityAddTraits(.isButton)
+    .accessibilityIdentifier("progress.strength")
+  }
+
+  @ViewBuilder private var summary: some View {
+    VStack(alignment: .leading, spacing: 2) {
+      if lifts.isEmpty {
+        Text("strength.empty").font(DS.TextStyle.headline)
+        note("strength.empty.hint")
+      } else if let change = GymStrength.change(lifts) {
+        Text(verbatim: GymStrengthText.percent(change))
+          .font(DS.TextStyle.number(28, .title).weight(.bold))
+          .foregroundStyle(change.rounded() > 0 ? DS.Color.readinessGreen.swiftUI : DS.Color.foreground.swiftUI)
+        note("strength.change")
+      } else {
+        Text("strength.soon").font(DS.TextStyle.headline)
+        note("strength.soon.hint")
+      }
+    }
+    .multilineTextAlignment(.leading)
+    .fixedSize(horizontal: false, vertical: true)
+  }
+
+  private func note(_ key: LocalizedStringKey) -> some View {
+    Text(key).font(DS.TextStyle.caption).foregroundStyle(DS.Color.mutedForeground.swiftUI)
+  }
+
+  private func lift(_ l: GymStrength.Lift) -> some View {
+    let row = typeSize.isAccessibilitySize
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout(spacing: DS.Spacing.sm))
+    return row {
+      Text(verbatim: l.name)
+        .font(DS.TextStyle.body)
+        .multilineTextAlignment(.leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
+      Text(verbatim: GymStrengthText.weight(l.best, unit)).font(DS.TextStyle.body.weight(.semibold).monospacedDigit())
+      if let pct = l.changePct {
+        Text(verbatim: GymStrengthText.percent(pct))
+          .font(DS.TextStyle.footnote.weight(.semibold).monospacedDigit())
+          .foregroundStyle(GymStrengthText.tint(pct))
+      }
+    }
+    .foregroundStyle(DS.Color.foreground.swiftUI)
+  }
+}
+
 /// "Sức mạnh" (Kiệt 23/12): mức nâng tối đa ước tính của từng bài, tính từ chính các set đã ghi trong 90 ngày.
 ///
 /// Chỉ so bạn với chính bạn. Không có bậc "người mới / nâng cao": app không có số liệu làm căn cứ, có cũng chỉ là đoán.

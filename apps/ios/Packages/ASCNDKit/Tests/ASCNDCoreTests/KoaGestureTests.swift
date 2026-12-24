@@ -3,29 +3,11 @@ import Testing
 
 /// Dáng mới của Koa (25/10).
 struct KoaGestureTests {
-  /// 21/12: không còn dáng của ngày; hai dáng cau có (`flop`, `pout`) đã bỏ.
-  /// 22/12: thêm hai dáng một tay (`hey` chào, `show` chìa tay), cùng góc vai đã duyệt.
+  /// 21/12: không còn dáng của ngày; hai dáng cau có (`flop`, `pout`) đã bỏ. 24/12: tay có khuỷu; thêm chống hông, gánh tạ.
   @Test func gesturesAreTheApprovedOnes() {
-    #expect(KoaGesture.allCases == [.taDa, .cheer, .curious, .hey, .show])
-    #expect(KoaGesture.hey.arms?.left == KoaGesture.cheer.arms?.left && KoaGesture.hey.arms?.right == 0)
-    #expect(KoaGesture.show.arms?.right == KoaGesture.taDa.arms?.right && KoaGesture.show.arms?.left == 0)
-    for sleeved in [false, true] {
-      #expect(KoaGesture.hey.matrix(id: nil, bind: "armRankR", d: nil, sleeved: sleeved) == nil, "tay buông giữ bản vẽ")
-      #expect(KoaGesture.show.matrix(id: nil, bind: "armRankL", d: nil, sleeved: sleeved) == nil)
-    }
+    #expect(KoaGesture.allCases == [.taDa, .cheer, .curious, .hey, .show, .hips, .rack, .curl, .pull, .raise])
     #expect(KoaGesture.taDa.face == ["eyesArc", "browArc", "mouthGrin"], "ta-da cười thật")
-  }
-
-  /// Áo có tay: dang tay thấp hơn, không lật — ống tay không chìa góc nhọn.
-  @Test func sleevedTopsOpenTheArmsLower() {
-    for g in [KoaGesture.taDa, .cheer] {
-      let bare = g.matrix(id: nil, bind: "armRankL", d: nil)
-      let sleeved = g.matrix(id: nil, bind: "armRankL", d: nil, sleeved: true)
-      #expect(bare != sleeved)
-      #expect(sleeved == KoaGesture.rot(46, KoaGesture.shoulderL.0, KoaGesture.shoulderL.1))
-    }
-    #expect(KoaGesture.curious.matrix(id: nil, bind: "armRankL", d: nil)
-      == KoaGesture.curious.matrix(id: nil, bind: "armRankL", d: nil, sleeved: true))
+    for g in KoaGesture.allCases where g != .curious { #expect(g.limbs != nil, "\(g): giơ tay phải có khuỷu") }
   }
 
   /// Nhảy: cả bàn chân (bóng, ống quần, giày) xoay cùng nhau.
