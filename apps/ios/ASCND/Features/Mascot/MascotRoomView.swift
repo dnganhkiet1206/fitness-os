@@ -315,6 +315,8 @@ struct MascotRoomView: View {
       .onAppear { showDock() }
       .onChange(of: panel) { _, open in if !open { showDock() } }
       .task(id: dockShownAt) { await foldDockLater() }
+      // chạm bất cứ đâu trong phòng thì đếm lại từ đầu
+      .simultaneousGesture(DragGesture(minimumDistance: 0).onEnded { _ in if dockOpen { dockShownAt = .now } })
       .animation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion), value: panel)
       .animation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion), value: repair == nil)
       .sheet(isPresented: $panel, onDismiss: panelClosed) {
@@ -380,16 +382,19 @@ struct MascotRoomView: View {
     dockShownAt = .now
   }
 
-  /// Folds the bottom bar after a few seconds so the whole room can be seen. It never folds on its own for people who
+  /// Folds the bottom bar after 30 seconds without a touch so the whole room can be seen. It never folds on its own for people who
   /// move through the screen with VoiceOver or Switch Control.
   ///
-  /// Kiệt 23/12: "thẻ này tự động thu gọn lại để có thể nhìn được tổng thể của căn phòng".
+  /// Kiệt 23/12: "thẻ này tự động thu gọn lại để có thể nhìn được tổng thể của căn phòng"; "tự động thu gọn sau 30 giây không chạm" (trước là 4 giây).
   private func foldDockLater() async {
     guard !voiceOver, !switchControl else { return }
+    var wait = 30.0
     #if DEBUG
       if ProcessInfo.processInfo.arguments.contains("-koaDockOpen") { return }
+      let asked = UserDefaults.standard.double(forKey: "koaDockFold")
+      if asked > 0 { wait = asked }
     #endif
-    try? await Task.sleep(for: .seconds(4))
+    try? await Task.sleep(for: .seconds(wait))
     guard !Task.isCancelled, !panel else { return }
     dockOpen = false
   }
@@ -421,11 +426,12 @@ struct MascotRoomView: View {
         } shortcuts: {
           shortcuts
         }
-        .gesture(DragGesture(minimumDistance: 16).onEnded { if $0.translation.height > 24 { dockOpen = false } })
+        // giành trước nút bên trong, để vuốt xuống ngay trên dòng nhiệm vụ không mở bảng
+        .highPriorityGesture(DragGesture(minimumDistance: 16).onEnded { if $0.translation.height > 24 { dockOpen = false } })
         .transition(.scale(scale: 0.5, anchor: .bottom).combined(with: .opacity))
       } else {
         KoaRoomPill(segments: questSegments, done: questsDone, total: room.activeQuests.count, open: showDock)
-          .gesture(DragGesture(minimumDistance: 16).onEnded { if $0.translation.height < -24 { showDock() } })
+          .highPriorityGesture(DragGesture(minimumDistance: 16).onEnded { if $0.translation.height < -24 { showDock() } })
           .transition(.scale(scale: 0.8, anchor: .bottom).combined(with: .opacity))
       }
     }

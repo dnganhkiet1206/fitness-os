@@ -22062,29 +22062,6 @@
         }
       }
     },
-    "shop.wear": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wear"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mặc"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Poner"
-          }
-        }
-      }
-    },
     "shop.takeoff": {
       "extractionState": "manual",
       "localizations": {
@@ -22288,52 +22265,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Este artículo ya no está en tu armario."
-          }
-        }
-      }
-    },
-    "shop.wear.partial %lld %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Not changed yet: %1$lld. %2$@"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chưa đổi được %1$lld món. %2$@"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sin cambiar: %1$lld. %2$@"
-          }
-        }
-      }
-    },
-    "shop.wear.busy": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The last change is still saving. Try again in a moment."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lượt trước còn đang lưu, thử lại sau giây lát."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El último cambio aún se está guardando. Inténtalo de nuevo en un momento."
           }
         }
       }
@@ -90445,29 +90376,6 @@
         }
       }
     },
-    "wd.use": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Use"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dùng"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Usar"
-          }
-        }
-      }
-    },
     "shop.wear.offline": {
       "extractionState": "manual",
       "localizations": {
@@ -90487,29 +90395,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cambiar artículos necesita conexión."
-          }
-        }
-      }
-    },
-    "shop.takeoff.item %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Take off %@"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cởi %@"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Quitar %@"
           }
         }
       }
@@ -93293,6 +93178,75 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sin comidas registradas"
+          }
+        }
+      }
+    },
+    "wd.undo": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoàn tác"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deshacer"
+          }
+        }
+      }
+    },
+    "wd.none": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không mặc"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nada"
+          }
+        }
+      }
+    },
+    "wd.none.on": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Left off"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang để trống"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin nada"
           }
         }
       }
