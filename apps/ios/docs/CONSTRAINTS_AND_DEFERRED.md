@@ -1723,5 +1723,5 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
 - **Phòng Koa hợp sân khấu, bảng tường mới, sàn và thảm là hai món riêng (23/12/2026, Kiệt yêu cầu, nhánh `claude/phong-hop-san-khau`):**
   - **Bảng tường** treo dưới bậu cửa, năm trang (Hôm nay, Tuần này, Hạng, Kỷ lục mới nhất, Sức mạnh); chạm màn hình mở trang chi tiết, hai nút dưới là nguồn và sang trang. Không có số thì ghi rõ phải làm gì.
   - **Sàn** (gốc, cao su, gỗ xương cá, bê tông) và **thảm** (gốc, cói bện, len than) mua riêng ở tab Đồ phòng.
-  - **Migration `20261224090000_koa_room_floor_rug` CHƯA áp production, chờ Kiệt duyệt trong chat.** Chỉ thêm năm giá vào `shop_prices`. Chưa áp thì năm món mới báo "Món này chưa mở bán"; phần còn lại dùng bình thường.
-  - **NOT RUN:** mua thật sàn / thảm (chờ migration), VoiceOver thật, iPad và iPhone Duo với phòng mới, CPU trên iPhone thật với phòng mới.
+  - ~~Migration `20261224090000_koa_room_floor_rug` CHƯA áp production, chờ Kiệt duyệt trong chat.~~ **Đã áp 23/12/2026** (Kiệt duyệt trong chat: "Thêm giá luôn"): thêm năm giá vào `shop_prices`, 64 → 69 dòng, đọc lại khớp `MascotShop.decor`.
+  - **NOT RUN:** mua thật sàn / thảm, VoiceOver thật, iPad và iPhone Duo với phòng mới, CPU trên iPhone thật với phòng mới.
