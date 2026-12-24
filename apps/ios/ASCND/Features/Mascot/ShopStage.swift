@@ -19,7 +19,7 @@ struct RoomPicture: View, Equatable {
     o.light = light
     o.lamp = !light
     o.lang = lang
-    o.board = RoomBoard.rank(rank, of: MascotRules.ranks.count, lang: lang)
+    o.board = RoomBoard.rankOnly(rank, lang: lang)
     o.label = "Koa"
     return o
   }
@@ -89,11 +89,13 @@ struct ShopStage: View {
   /// Khung ôm món đồ của từng chỗ: máy quay nhắm vào đây, chạm vào đây thì chọn chỗ ấy.
   static let spots: [String: CGRect] = [
     "shelf": CGRect(x: 0, y: 226, width: 146, height: 182),
-    "board": CGRect(x: 258 + StudioScene.boardShift, y: 234 + StudioScene.boardLift, width: 126, height: 86),
+    "board": CGRect(x: RoomPanel.rect.x - 6, y: RoomPanel.rect.y - 8, width: RoomPanel.rect.w + 12, height: 78),
     "window": CGRect(x: 206, y: -151, width: 162, height: 311),
     "plants": CGRect(x: 270, y: 308, width: 120, height: 134),
     "lamp": CGRect(x: 130, y: -150, width: 130, height: 140),
     "podium": CGRect(x: 50, y: 376, width: 290, height: 78),
+    "rug": CGRect(x: 0, y: 454, width: 390, height: 52),
+    "floor": CGRect(x: 0, y: 506, width: 390, height: 44),
   ]
 
   var body: some View {
@@ -119,7 +121,7 @@ struct ShopStage: View {
           .opacity(out ? 0 : 1)
           .accessibilityHidden(true)
         if let pick {
-          ForEach(["window", "shelf", "board", "plants", "podium", "lamp"], id: \.self) { s in
+          ForEach(["window", "shelf", "board", "plants", "floor", "rug", "podium", "lamp"], id: \.self) { s in
             if let r = Self.spots[s] { hit(s, r, k: k, pick) }
           }
         }
@@ -218,18 +220,20 @@ struct ShopStage: View {
   }
 
   /// Koa nhường chỗ cho món đồ, trừ khi xem sân khấu.
-  private static func away(_ spot: String?) -> Bool { !(spot == nil || spot == "podium") }
+  private static func away(_ spot: String?) -> Bool { spot.map { !underfoot.contains($0) } ?? false }
+  /// Thứ nằm dưới chân Koa: xem cùng Koa, một góc máy, để thấy sân khấu, thảm và sàn hợp nhau thế nào.
+  private static let underfoot: Set<String> = ["podium", "rug", "floor"]
 
   /// Khung hình của một chỗ: vừa phần còn thấy, không lộ ra ngoài phần phòng đã vẽ. `zoom` so với phòng vừa bề ngang.
   static func camera(_ spot: String?, size: CGSize, top: CGFloat, bottom: CGFloat) -> (zoom: CGFloat, offset: CGSize) {
     let k = size.width / StudioScene.width
     let room = max(80, size.height - top - bottom)
-    let koa = spot == nil || spot == "podium"
+    let koa = !away(spot)
     let r = koa ? koaRect : spots[spot ?? ""] ?? koaRect
     let pad = koa ? 0.0 : 26.0
     let fit = min(size.width / (r.width + 2 * pad), room / (r.height + 2 * pad)) / k
     // hai mép tranh có viền tối: luôn nhìn vào trong một chút, như phòng thật
-    let zoom = min(max(1.05, fit), spot == "podium" ? 1.08 : koa ? 1.4 : 1.7)
+    let zoom = min(max(1.05, fit), spot != nil && koa ? 1.08 : koa ? 1.4 : 1.7)
     let s = k * zoom
     var x = size.width / 2 - r.midX * s
     var y = top + room / 2 - (r.midY - world.minY) * s
@@ -267,11 +271,13 @@ struct ShopThumb: View {
 
   static let frames: [String: CGRect] = [
     "shelf": CGRect(x: -6, y: 222, width: 180, height: 190),
-    "board": CGRect(x: 250 + StudioScene.boardShift, y: 206 + StudioScene.boardLift, width: 142, height: 142),
+    "board": CGRect(x: RoomPanel.rect.x - 6, y: RoomPanel.rect.y - 46, width: RoomPanel.rect.w + 12, height: RoomPanel.rect.w + 12),
     "window": CGRect(x: 186, y: -52, width: 204, height: 204),
     "plants": CGRect(x: 248, y: 300, width: 142, height: 146),
     "lamp": CGRect(x: 110, y: -160, width: 170, height: 170),
     "podium": CGRect(x: 28, y: 261, width: 334, height: 334),
+    "rug": CGRect(x: -6, y: 352, width: 186, height: 186),
+    "floor": CGRect(x: 100, y: 366, width: 186, height: 186),
   ]
 
   var body: some View {
@@ -287,6 +293,9 @@ struct ShopThumb: View {
     var o = RoomPicture.options(
       equipped: item.map { [$0.key] } ?? [], light: scheme == .light, lang: String(locale.identifier.prefix(2)), rank: 2)
     if place == "lamp" { o.lamp = true }
+    // ô sàn / thảm: cất bục đi để thấy trọn chất liệu
+    if place == "floor" || place == "rug" { o.bareStage = true }
+    if place == "floor" { o.decor["rug"] = RoomGround.Rug.none.rawValue }
     o.cast = false
     return o
   }

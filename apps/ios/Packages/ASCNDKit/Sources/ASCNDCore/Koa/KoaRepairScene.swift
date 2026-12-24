@@ -55,6 +55,9 @@ public enum KoaRepairScene {
   /// Koa của storyboard lệch Koa của phòng một chút (vẽ tay cho khớp ảnh): bù khi Koa đứng trên bục
   /// (không có chỗ chạm nào ở đó) để vào / ra cảnh không giật; trên sàn dùng đúng toạ độ đo.
   static let koaShift = (x: 195 - roomX(616), y: 412 - (roomY(2010) - 6))
+  /// Phòng → ảnh px (ngược của `roomX` / `roomY`).
+  static func pxX(_ x: Double) -> Double { (anchor.x + (x - nudge.x - anchor.x) * zoom) * k * 3 }
+  static func pxY(_ y: Double) -> Double { ((anchor.y + (y - nudge.y - anchor.y) * zoom) * k + drop) * 3 }
   /// Ảnh px → phòng (dùng cho đồ vật vẽ thêm).
   public static func room(_ px: Double, _ py: Double) -> (x: Double, y: Double) { (roomX(px), roomY(py)) }
   /// Koa trên bục rộng 614 px; trên sàn sát tường 426 px.
@@ -260,20 +263,24 @@ extension KoaRepairScene {
     /// Bảng nhích lên `StudioScene.boardLift` (Kiệt 23/11): mọi toạ độ dọc của bảng dời theo (px ảnh, âm = lên).
     public static let liftPx = StudioScene.boardLift * pxPerUnit
     /// Màn bảng trong ảnh phòng (px) — app quy về toạ độ phòng.
-    public static let screenPx = (x: 912.0 + shiftPx, y: 1432.0 + liftPx, w: 338.0, h: 208.0)
-    public static let numberPx = (x: 978.0 + shiftPx, y: 1516.0 + liftPx, w: 92.0, h: 62.0)
-    /// Koa đứng gõ (tay khi gõ cách tâm +132 px → chạm mép trái bảng, đo).
-    static let kx = 786.0 + shiftPx
+    public static let screenPx = (
+      x: pxX(RoomPanel.rect.x), y: pxY(RoomPanel.rect.y), w: RoomPanel.rect.w * pxPerUnit, h: RoomPanel.rect.h * pxPerUnit
+    )
+    /// Chỗ số lớn của bảng (`RoomPanel.page`).
+    public static let numberPx = (x: pxX(RoomPanel.rect.x + 9), y: pxY(RoomPanel.rect.y + 16), w: 112 * pxPerUnit, h: 15 * pxPerUnit)
+    /// Koa đứng gõ (tay khi gõ cách tâm +132 px): gõ vào đáy hộp nút, chỗ thấp nhất của bảng, nên chỉ cần nhún chân và
+    /// đầu Koa không che chữ.
+    static let kx = pxX((RoomPanel.power.x + RoomPanel.next.x) / 2) - 132
     /// Nút nguồn ở mép dưới bảng, phía trái (Kiệt 23/11: gỡ dây điện + ổ cắm cho gọn — Koa nhảy lên bấm nút
     /// "tắt đi… bật lại…" thay cho rút phích). Tâm nút (px ảnh), bán kính `buttonRPx`.
-    public static let buttonPx = (x: screenPx.x + 64, y: screenPx.y + screenPx.h + 6)
-    public static let buttonRPx = 21.0
+    public static let buttonPx = (x: pxX(RoomPanel.power.x), y: pxY(RoomPanel.power.y))
+    public static let buttonRPx = RoomPanel.buttonR * pxPerUnit
     /// Koa đứng dưới nút: tay giơ lên (cách tâm +132 px như lúc gõ) đúng tâm nút; nhảy vừa chạm nút.
     static let pressX = buttonPx.x - 132
     static let pressJumpPx = max(0, 1593 - buttonPx.y + 10)
     /// Bảng cao hơn tầm tay Koa đứng sàn (tay gõ ở y 1593 px khi bảng chưa nhích): Koa bật nhảy để gõ —
     /// mỗi cú gõ là một cú nhún, đỉnh nhảy đúng lúc tay chạm bảng.
-    static let knockJumpPx = max(0, -liftPx + 24)
+    static let knockJumpPx = max(0, 1593 - pxY(RoomPanel.bottom) - 22)   // bàn tay to 14 đơn vị: tâm tay dưới đáy hộp một chút là đã chạm
 
     static let yay = Line("Để mình xem!", key: "koa.repair.board.yay", at: T("yay") + 0.3)
     static let wait = Line("Tắt đi… bật lại…", key: "koa.repair.board.wait", at: T("wait") + 0.1, rate: 0.16)

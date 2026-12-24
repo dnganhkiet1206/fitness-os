@@ -307,27 +307,18 @@ struct KoaRepairLayer: View {
       }
       if let n = b.count {
         let q = r(B.numberPx.x, B.numberPx.y)
-        c.fill(Path(CGRect(x: q.x - len(6), y: q.y - len(4), width: len(B.numberPx.w + 14), height: len(B.numberPx.h + 10))),
-               with: .color(Color(red: 0.04, green: 0.05, blue: 0.1)))
-        c.draw(Text(verbatim: "\(n)").font(.system(size: len(80), weight: .black)).foregroundStyle(Color(red: 1, green: 0.9, blue: 0.94)),
-               at: CGPoint(x: q.x + len(B.numberPx.w), y: q.y + len(B.numberPx.h)), anchor: .bottomTrailing)
+        c.fill(Path(CGRect(x: q.x - len(6), y: q.y - len(4), width: len(B.numberPx.w + 14), height: len(B.numberPx.h + 4 * KoaRepairScene.pxPerUnit))),
+               with: .color(Color(red: 0.09, green: 0.09, blue: 0.11)))
+        c.draw(Text(verbatim: "\(n)").font(.system(size: len(B.numberPx.h) * 1.15, weight: .heavy)).foregroundStyle(Color(red: 0.97, green: 0.97, blue: 0.96)),
+               at: CGPoint(x: q.x, y: q.y + len(B.numberPx.h) + len(8)), anchor: .bottomLeading)
       }
       if b.glow > 0 {
         c.stroke(Path(roundedRect: rect.insetBy(dx: -len(16), dy: -len(16)), cornerRadius: len(34)),
-                 with: .color(Color(red: 1, green: 0.44, blue: 0.66).opacity(0.8 * b.glow)), lineWidth: len(18 * b.glow))
+                 with: .color(Color(red: 1, green: 0.6, blue: 0.32).opacity(0.7 * b.glow)), lineWidth: len(18 * b.glow))
       }
-      // nút nguồn dưới mép bảng (cùng hình `StudioScene.boardButton`): lún khi Koa bấm, đèn tắt khi mất điện
-      let bc = r(B.buttonPx.x, B.buttonPx.y), br = len(B.buttonRPx)
-      let dark = Color(red: 0.17, green: 0.17, blue: 0.2)
-      c.fill(Path(roundedRect: CGRect(x: bc.x - br * 1.5, y: bc.y - br * 1.25, width: br * 3, height: br * 1.25), cornerRadius: br * 0.4), with: .color(dark))
-      c.fill(Path(ellipseIn: CGRect(x: bc.x - br * 1.25, y: bc.y - br * 1.25, width: br * 2.5, height: br * 2.5)), with: .color(dark))
-      let face = br * (1 - 0.18 * b.press), dy = br * 0.3 * b.press
-      c.fill(Path(ellipseIn: CGRect(x: bc.x - face, y: bc.y - face - dy, width: face * 2, height: face * 2)), with: .color(Color(red: 0.29, green: 0.29, blue: 0.34)))
-      if b.powered {
-        let led = br * 0.36
-        c.fill(Path(ellipseIn: CGRect(x: bc.x - led, y: bc.y - br * 0.15 - dy - led, width: led * 2, height: led * 2)),
-               with: .color(Color(red: 0.49, green: 0.96, blue: 0.63)))
-      }
+      // nút nguồn dưới mép bảng (chính hình của phòng, `RoomPanel`): lún khi Koa bấm, đèn tắt khi mất điện
+      let bc = r(B.buttonPx.x, B.buttonPx.y)
+      KoaCanvas.draw(KoaPaint.plan(KoaRender.Element("Svg", kids: RoomPanel.powerKey(on: b.powered, press: b.press))), in: &c)
       if b.spark > 0 { drawSpark(&c, at: bc, r: len(34) * b.spark) }
     }
   }
@@ -492,7 +483,7 @@ struct KoaRepairLayer: View {
         g.scaleBy(x: 0.7 / KoaRepairScene.pxPerUnit, y: 0.7 / KoaRepairScene.pxPerUnit)
         Self.drawHammer(&g)
       }
-      StudioBroken.plank(&c, angle: f.angle)
+      StudioBroken.plank(&c, angle: f.angle, room: room)
       return
     }
     let nailY = r(0, F.pivotPx.y - 6).y

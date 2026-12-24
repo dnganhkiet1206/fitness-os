@@ -462,9 +462,11 @@ struct StudioBroken: View {
   let drop: Double
   let k: Double
   var side: CGFloat = 0
+  /// Căn phòng đang vẽ: tấm sàn bật lên cùng vật liệu với sàn đang dùng.
+  var room = StudioScene.Options()
 
   /// Khung các món trong toạ độ phòng.
-  static let board = CGRect(x: 272 + StudioScene.boardShift, y: 248 + StudioScene.boardLift, width: 98, height: 58)
+  static let board = CGRect(x: RoomPanel.rect.x + 2, y: RoomPanel.rect.y + 2, width: RoomPanel.rect.w - 4, height: RoomPanel.rect.h - 4)
   static let stage = (x: 195.0, y: 411.5, rx: 137.0, ry: 30.5)
 
   var body: some View {
@@ -501,7 +503,7 @@ struct StudioBroken: View {
         Self.stageCrack(&c, opacity: 1)
         Self.darkRim(&c, opacity: 1)
       case .floor:
-        Self.plank(&c, angle: KoaRepairScene.Floor.plankPx.raise)
+        Self.plank(&c, angle: KoaRepairScene.Floor.plankPx.raise, room: room)
       }
     }
   }
@@ -526,14 +528,15 @@ struct StudioBroken: View {
 
   /// Tấm ván sau bục (storyboard E): cùng màu sàn (lấy mẫu ảnh phòng). Bật: lộ cạnh ván + khe tối; nằm phẳng:
   /// chỉ còn đường ráp mảnh liền với sàn. Đầu phải dính sàn, đầu trái nhấc lên `angle` độ.
-  static func plank(_ c: inout GraphicsContext, angle: Double) {
+  static func plank(_ c: inout GraphicsContext, angle: Double, room: StudioScene.Options) {
+    let tone = RoomGround.panel(room)
     let F = KoaRepairScene.Floor.self, u = KoaRepairScene.pxPerUnit
     let pv = KoaRepairScene.room(F.pivotPx.x, F.pivotPx.y)
     let len = F.plankPx.length / u, h = 14 / u, top = pv.y - 10 / u, x0 = pv.x - len
     let face = CGRect(x: x0, y: top, width: len, height: h)
-    let dark = Color(red: 0.54, green: 0.42, blue: 0.3)
+    let dark = Color(hex: tone.edge)
     guard angle >= 0.3 else {
-      c.stroke(Path(face), with: .color(Color(red: 0.56, green: 0.45, blue: 0.34).opacity(0.55)), lineWidth: 1.6 / u)
+      c.stroke(Path(face), with: .color(Color(hex: tone.edge).opacity(0.55)), lineWidth: 1.6 / u)
       return
     }
     c.fill(Path(face), with: .color(Color(red: 0.23, green: 0.16, blue: 0.11).opacity(0.85 * min(1, angle / 6))))   // khe tối
@@ -542,12 +545,12 @@ struct StudioBroken: View {
     g.rotate(by: .degrees(angle))
     g.translateBy(x: -pv.x, y: -(top + h))
     g.fill(Path(CGRect(x: x0, y: top + h, width: len, height: 9 / u)), with: .color(dark))                          // cạnh ván
-    g.fill(Path(face), with: .color(Color(red: 0.76, green: 0.65, blue: 0.52)))
+    g.fill(Path(face), with: .color(Color(hex: tone.face)))
     g.stroke(Path(face), with: .color(dark), lineWidth: 2 / u)
     var grain = Path()
     grain.move(to: CGPoint(x: x0 + 20 / u, y: top + 7 / u))
     grain.addLine(to: CGPoint(x: pv.x - 30 / u, y: top + 7 / u))
-    g.stroke(grain, with: .color(Color(red: 0.66, green: 0.54, blue: 0.42).opacity(0.7)), lineWidth: 1.5 / u)
+    g.stroke(grain, with: .color(Color(hex: tone.line).opacity(0.7)), lineWidth: 1.5 / u)
     g.fill(Path(ellipseIn: CGRect(x: x0 + 4 / u, y: top + h + 6 / u, width: 20 / u, height: 6 / u)), with: .color(Color(red: 0.16, green: 0.11, blue: 0.07).opacity(0.4)))
   }
 

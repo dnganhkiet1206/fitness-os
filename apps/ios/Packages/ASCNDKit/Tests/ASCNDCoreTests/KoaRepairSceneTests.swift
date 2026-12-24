@@ -42,7 +42,7 @@ struct KoaRepairSceneTests {
     // bảng đã dời `boardShift` (#799-B): cảnh sửa bảng dời theo, vẫn rơi đúng khung bảng của phòng
     #expect(abs((a.x + b.x) / 2 - (321 + StudioScene.boardShift)) < 1.5)
     // bảng nhích lên `boardLift` (Kiệt 23/11): cảnh sửa bảng nhích theo
-    #expect(abs((a.y + b.y) / 2 - (277 + StudioScene.boardLift)) < 1.5)
+    #expect(abs((a.y + b.y) / 2 - (276 + StudioScene.boardLift)) < 1.5)
   }
 
   /// Bảng nhích lên gần bậu cửa sổ (Kiệt 23/11) nhưng không chạm bậu (y 160…172).
@@ -50,7 +50,7 @@ struct KoaRepairSceneTests {
     let p = KoaRepairScene.Board.screenPx
     let top = KoaRepairScene.room(p.x, p.y).y
     #expect(StudioScene.boardLift < 0)
-    #expect(top > 172 + 16, "\(top)")
+    #expect(top > 172 + 8, "\(top)")
     #expect(top < 248, "\(top)")
   }
 
@@ -58,7 +58,8 @@ struct KoaRepairSceneTests {
   @Test func koaJumpsToKnockTheLiftedBoard() {
     let B = KoaRepairScene.Board.self, fps = 30.0
     let p = B.screenPx
-    let a = KoaRepairScene.room(p.x, p.y), b = KoaRepairScene.room(p.x + p.w, p.y + p.h)
+    // khung bảng tính cả hộp nút ở dưới (23/12): Koa gõ vào đáy hộp
+    let a = KoaRepairScene.room(p.x, p.y), b = (x: RoomPanel.rect.x + RoomPanel.rect.w, y: RoomPanel.bottom)
     for h in B.hits {
       let s = B.shot(at: h - B.start + 0.01)
       #expect(s.lift > 0, "nhảy khi gõ \(h)")
@@ -96,7 +97,8 @@ struct KoaRepairSceneTests {
     #expect(B.shot(at: B.T("wait") + 0.2 - B.start).lift < 0.01, "đứng chờ trên sàn")
     // nút nằm ngay dưới mép bảng, không đè vào màn bảng
     let p = B.screenPx
-    #expect(B.buttonPx.y - B.buttonRPx > p.y + p.h - B.buttonRPx && B.buttonPx.x > p.x && B.buttonPx.x < p.x + p.w / 2)
+    #expect(B.buttonPx.y - B.buttonRPx > p.y + p.h - B.buttonRPx && B.buttonPx.x > p.x && B.buttonPx.x < p.x + p.w)
+    #expect(KoaRepairScene.roomY(B.buttonPx.y) < RoomPanel.bottom)
   }
 }
 

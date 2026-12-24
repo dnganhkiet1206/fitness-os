@@ -249,7 +249,7 @@ struct StudioBoardCordTests {
 
   /// Mép phải bảng, sau phép phóng sẵn của phòng, còn trong khung 390 với lề ≥ 16.
   @Test func boardFitsTheFrame() {
-    let right = 370 + StudioScene.boardShift
+    let right = RoomPanel.rect.x + RoomPanel.rect.w
     let shown = 195 + KoaParallax.overscan * (right - 195)
     #expect(shown <= 390 - 16, "\(shown)")
   }

@@ -37,7 +37,9 @@ struct RoomBoardTests {
     #expect(RoomBoard.record(nil, unit: .kg, lang: "en").value == "–")
   }
 
-  @Test func tappingCyclesThroughTheThreeStats() {
-    #expect(RoomBoard.Stat.rank.next == .week && RoomBoard.Stat.week.next == .record && RoomBoard.Stat.record.next == .strength && RoomBoard.Stat.strength.next == .rank)
+  @Test func theNextButtonVisitsEveryPageOnce() {
+    var seen: [RoomBoard.Stat] = [], s = RoomBoard.Stat.today
+    repeat { seen.append(s); s = s.next } while s != .today
+    #expect(seen == [.today, .week, .rank, .record, .strength])
   }
 }

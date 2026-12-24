@@ -50,7 +50,12 @@ struct MascotRoomView: View {
   @Environment(\.accessibilitySwitchControlEnabled) private var switchControl
   @State private var lens = KoaLens()
   /// Số trên bảng tường (29/10, Kiệt: người dùng chọn) — lưu trên máy.
-  @AppStorage("koa.roomBoard") private var boardStat = RoomBoard.Stat.rank.rawValue
+  @AppStorage("koa.roomBoard") private var boardStat = RoomBoard.Stat.today.rawValue
+  /// Người dùng tắt bảng bằng nút nguồn.
+  @AppStorage("koa.roomBoard.off") private var boardOff = false
+  /// Trang chi tiết mở từ bảng, và màn mở dạng tờ (ghi buổi tập, lịch sử).
+  @State private var boardPage: RoomBoard.Stat?
+  @State private var boardSheet: FixSheet?
   @Environment(\.weightUnit) private var unit
   /// Thanh DEV: ép mức bụi (hình và thẻ dọn) để soát phần 5, chỉ bản Debug. Nút "Dọn
   /// ngay" vẫn gọi `clean_koa_room` thật.
@@ -111,6 +116,8 @@ struct MascotRoomView: View {
       .navigationBarTitleDisplayMode(.inline)
       .toolbar(.hidden, for: .tabBar)
       .pushes($wardrobe) { wardrobePage($0) }
+      .pushes($boardPage) { boardDetail($0) }
+      .sheet(item: $boardSheet) { DeepLinkScreen(screen: $0.screen) }
       // quay lại từ phòng thay đồ: món để dành có thể vừa đổi
       .onChange(of: wardrobe == nil, initial: true) { _, back in if back { closet = KoaClosetStore(userId: room.userId) } }
       // Giờ và pin trắng trên phòng tối, đen trên phòng sáng, bất kể máy để chế độ nào (22/12).
@@ -277,7 +284,7 @@ struct MascotRoomView: View {
           // dọn bụi: góc 3/4 từ trên cao phủ cả màn lúc Koa trượt khăn trên bục
           if let run = repair, run.item == nil, let s = KoaRepairLayer.shot(run.shots, at: tl.date, start: run.start), s.dust.high != nil {
             KoaDustHighAngle(shots: run.shots, index: max(0, min(run.shots.count - 1, Int(tl.date.timeIntervalSince(run.start) * KoaRepairLayer.fps))),
-                             worn: sceneWorn, build: room.gains.rank, daytime: daytime, frame: frame)
+                             worn: sceneWorn, build: room.gains.rank, room: lens.options, frame: frame)
           }
           // lỗ tròn đóng màn cuối cảnh dọn bụi: phủ cả màn, nằm ngoài mặt nạ mờ của sân khấu (04/12)
           if let run = repair, run.item == nil, let s = KoaRepairLayer.shot(run.shots, at: tl.date, start: run.start),
@@ -484,10 +491,7 @@ struct MascotRoomView: View {
       .accessibilityIdentifier("room.link.awards")
     }
     NavigationLink {
-      RoomDetailPage(title: String(localized: "mr.sec.rank")) {
-        rankCard
-        if !gainsPending { KoaLineup(ranks: MascotRules.ranks, current: room.gains.rank, lang: lang) }
-      }
+      rankPage
     } label: {
       KoaRoomShortcut(symbol: "shield.lefthalf.filled", title: String(localized: "mr.sec.rank"))
     }
@@ -495,18 +499,29 @@ struct MascotRoomView: View {
     .accessibilityIdentifier("room.link.rank")
     if let state = koaWeekState {
       NavigationLink {
-        RoomDetailPage(title: String(localized: "dp.week")) {
-          VStack(spacing: DS.Spacing.md) {
-            KoaSpotScene(spot: .week(state))
-              .clipShape(RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous))
-            weeklyCard
-          }
-        }
+        weekPage(state)
       } label: {
         KoaRoomShortcut(symbol: "calendar", title: String(localized: "mr.dock.week \(min(state.done, state.target)) \(state.target)"))
       }
       .buttonStyle(TodayPressStyle())
       .accessibilityIdentifier("room.link.week")
+    }
+  }
+
+  private var rankPage: some View {
+    RoomDetailPage(title: String(localized: "mr.sec.rank")) {
+      rankCard
+      if !gainsPending { KoaLineup(ranks: MascotRules.ranks, current: room.gains.rank, lang: lang) }
+    }
+  }
+
+  private func weekPage(_ state: KoaWeek.State) -> some View {
+    RoomDetailPage(title: String(localized: "dp.week")) {
+      VStack(spacing: DS.Spacing.md) {
+        KoaSpotScene(spot: .week(state))
+          .clipShape(RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous))
+        weeklyCard
+      }
     }
   }
 
@@ -659,12 +674,7 @@ struct MascotRoomView: View {
         // Không còn "dáng của ngày" (21/12): dang tay, lơ lửng giữa cú nhảy hay tròn mắt giữ cả ngày. Ăn mừng là
         // việc của đạo diễn (`KoaDirector`, một lần cho mỗi chuyện thật), có câu nói đi kèm.
         board: board,
-        onBoard: {
-          var next = (RoomBoard.Stat(rawValue: boardStat) ?? .rank).next
-          // chưa có bài tạ chính nào thì không dừng ở "Sức mạnh"
-          if next == .strength, RoomBoard.strength(lifts, unit: unit) == nil { next = next.next }
-          boardStat = next.rawValue
-        },
+        onBoard: tapBoard,
         dust: roomDust, walks: true, news: news, onNews: { news = nil },
         // sự kiện thật cho ký ức của Koa; Gains chưa tải xong thì chưa có gì để nói
         // Người mới chưa có Gains vẫn được Koa trò chuyện (21/12; trước số 0 bị coi là "chưa tải" nên Koa im mãi)
@@ -694,6 +704,7 @@ struct MascotRoomView: View {
         frame: frame)
         // Đổi số liệu trên bảng là chọn trong danh sách → `.selection` qua bảng §3.
         .dsHaptic(.selection, trigger: boardStat)
+        .dsHaptic(.toggle, trigger: boardOff)
         // kệ cúp (#792): tính lại kỷ lục khi lịch sử tập đổi (buổi mới, buổi bị xoá)
         .loadTask(id: services.koaGainsHistory?.days.count) { await services.ensureKoaShelf() }
   }
@@ -955,17 +966,78 @@ struct MascotRoomView: View {
     }
   }
 
-  /// Bảng tường theo lựa chọn: hạng Gains, buổi tuần này, kỷ lục gần nhất.
+  /// Bảng tường: trang đang chọn trong các trang đang có số liệu (`RoomPanel`, 23/12).
   private var board: StudioScene.Board {
-    let l = String(locale.identifier.prefix(2))
-    switch RoomBoard.Stat(rawValue: boardStat) ?? .rank {
-    case .rank: return RoomBoard.rank(room.gains.rank, of: MascotRules.ranks.count, lang: l)
-    case .strength:
-      return RoomBoard.strength(lifts, unit: unit) ?? RoomBoard.rank(room.gains.rank, of: MascotRules.ranks.count, lang: l)
-    case .week:
-      return RoomBoard.week(done: koaWeekState?.done ?? 0, target: koaWeekState?.target ?? 0, lang: l)
-    case .record:
-      return RoomBoard.record(RoomBoard.latestRecord(flow?.insights?.performances ?? []), unit: unit, lang: l)
+    let l = String(locale.identifier.prefix(2)), pages = boardPages, stat = shownStat
+    var b: StudioScene.Board =
+      switch stat {
+      case .today: RoomBoard.today(boardSession, lang: l)
+      case .week: RoomBoard.week(koaWeekState, today: room.today, lang: l)
+      case .rank: rankBoard(l)
+      case .record: RoomBoard.recordPage(RoomBoard.latestRecord(flow?.insights?.performances ?? []), unit: unit, lang: l)
+      case .strength: RoomBoard.strengthPage(lifts, unit: unit, lang: l) ?? RoomBoard.today(boardSession, lang: l)
+      }
+    b = RoomBoard.placed(b, stat, in: pages)
+    b.off = boardOff
+    return b
+  }
+
+  /// Chưa có bài tạ chính nào thì không có trang "Sức mạnh".
+  private var boardPages: [RoomBoard.Stat] {
+    RoomBoard.Stat.allCases.filter { $0 != .strength || RoomBoard.strength(lifts, unit: unit) != nil }
+  }
+
+  private var shownStat: RoomBoard.Stat {
+    let s = RoomBoard.Stat(rawValue: boardStat) ?? .today
+    return boardPages.contains(s) ? s : .today
+  }
+
+  /// Gains chưa về thì chưa có hạng để nói: không hiện "Newbie" như số thật (cùng luật với thẻ hạng).
+  private func rankBoard(_ l: String) -> StudioScene.Board {
+    let tier = KoaGains.tier(room.gains.points)
+    guard !gainsPending else {
+      return RoomBoard.rank(points: 0, name: "…", caption: String(localized: "mr.board.loading"), lang: l)
+    }
+    return RoomBoard.rank(
+      points: room.gains.points, name: KoaTierText.name(tier, lang: lang),
+      caption: String(localized: "koa.gains.toRank \(tier.remaining) \(KoaTierText.nextName(tier, lang: lang))"), lang: l)
+  }
+
+  /// Buổi của hôm nay theo đúng lịch của màn Hôm nay.
+  private var boardSession: RoomBoard.Session {
+    guard let today = flow?.today, let library = today.library else { return .free }
+    let plan = library.plan(for: today.today, today: today.today, trained: today.trained)
+    if plan.status == .done || today.trained.contains(today.today) { return .done(plan.template?.name) }
+    if let name = plan.template?.name { return .planned(name) }
+    return plan.status == .rest ? .rest : .free
+  }
+
+  private func tapBoard(_ tap: MascotStage.BoardTap) {
+    switch tap {
+    case .power: boardOff.toggle()
+    case .next:
+      // bảng đang tắt thì bấm nút nào cũng là bật lại
+      if boardOff { boardOff = false; return }
+      let pages = boardPages
+      boardStat = pages[((pages.firstIndex(of: shownStat) ?? 0) + 1) % pages.count].rawValue
+    case .open:
+      if boardOff { boardOff = false; return }
+      switch shownStat {
+      case .today:
+        let trained = if case .done = boardSession { true } else { false }
+        boardSheet = FixSheet(screen: trained ? .history : .logWorkout)
+      case .week where koaWeekState == nil: boardSheet = FixSheet(screen: .logWorkout)
+      case .record where flow?.insights == nil, .strength where flow?.insights == nil: boardSheet = FixSheet(screen: .history)
+      case let page: boardPage = page
+      }
+    }
+  }
+
+  @ViewBuilder private func boardDetail(_ page: RoomBoard.Stat) -> some View {
+    switch page {
+    case .week: if let state = koaWeekState { weekPage(state) }
+    case .record, .strength: if let insights = flow?.insights { GymStrengthView(insights: insights, today: room.today) }
+    case .today, .rank: rankPage
     }
   }
 
@@ -1408,8 +1480,10 @@ struct MascotStage: View {
   var gesture: KoaGesture?
   /// Bảng số trên tường (29/10); `nil` = bảng hạng.
   var board: StudioScene.Board?
-  /// Chạm bảng để đổi số hiện; `nil` = bảng chỉ để xem.
-  var onBoard: (() -> Void)?
+  /// Chạm bảng; `nil` = bảng chỉ để xem.
+  var onBoard: ((BoardTap) -> Void)?
+  /// Màn hình mở trang chi tiết; hai nút dưới mép là nguồn và sang trang.
+  enum BoardTap { case open, next, power }
   /// Mức bụi 0…3 (phần 5).
   var dust = 0
   /// Koa sống trong phòng (29/10): đạo diễn hành vi (`KoaDirector`) — chào người xem, ghé
@@ -1494,7 +1568,7 @@ struct MascotStage: View {
     o.look = true
     o.stage = KoaPlatform.active(equipped: Set(equipped))
     o.energy = energy
-    o.board = board ?? RoomBoard.rank(build, of: MascotRules.ranks.count, lang: lang)
+    o.board = board ?? RoomBoard.rankOnly(build, lang: lang)
     o.decor = MascotShop.decorChoice(equipped: Set(equipped))
     #if DEBUG
       // `-koaStage sunset`: thử sân khấu mà không cần mua.
@@ -1827,7 +1901,7 @@ struct MascotStage: View {
     }
     .overlay {
       if let onBoard, !inBedroom {
-        GeometryReader { g in boardButton(g.size.width - 2 * side, action: onBoard).offset(x: side) }
+        GeometryReader { g in boardButtons(g.size.width - 2 * side, act: onBoard).offset(x: side) }
       }
     }
   }
@@ -1853,23 +1927,43 @@ struct MascotStage: View {
     KoaPaint.plan(KoaRender.Element("Svg", kids: KoaBedroom.wall(light: light)))
   }
 
-  /// Vùng chạm đúng khung bảng số (`270, 245`, 102 × 62 trong toạ độ phòng).
-  private func boardButton(_ width: CGFloat, action: @escaping () -> Void) -> some View {
-    let k = width / StudioScene.width
-    let b = studio.board
-    return Button {
-      action()
+  /// Vùng chạm của bảng: màn hình mở chi tiết, hai nút dưới mép là nguồn và sang trang (mỗi nút cao ≥ 44 điểm).
+  private func boardButtons(_ width: CGFloat, act: @escaping (BoardTap) -> Void) -> some View {
+    // phòng luôn phóng sẵn `overscan` quanh (giữa, anchorY): vùng chạm theo đúng chỗ hình đang hiện
+    let zoom = KoaParallax.overscan, k = width / StudioScene.width * zoom, mid = StudioScene.width / 2
+    let left = mid - mid / zoom, top = KoaParallax.anchorY - KoaParallax.anchorY / zoom
+    let r = (x: RoomPanel.rect.x - left, y: RoomPanel.rect.y - top, w: RoomPanel.rect.w, h: RoomPanel.rect.h)
+    let b = studio.board, off = b?.off == true
+    let gap = RoomPanel.next.x - RoomPanel.power.x
+    let spoken = [b?.word, b?.value, b?.detail?.aside, b?.detail?.caption].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ")
+    return ZStack(alignment: .topLeading) {
+      boardTap(.open, x: r.x * k, y: r.y * k, width: r.w * k, height: r.h * k, act)
+        .accessibilityLabel(off ? Text("mr.board.off") : Text(verbatim: spoken))
+        .accessibilityHint(Text(off ? "mr.board.turnOn" : "mr.board.hint"))
+        .accessibilityIdentifier("room.board")
+      boardTap(.power, x: (RoomPanel.power.x - left - gap / 2) * k, y: (r.y + r.h) * k, width: gap * k, height: 44, act)
+        .accessibilityLabel(Text(off ? "mr.board.turnOn" : "mr.board.turnOff"))
+        .accessibilityIdentifier("room.board.power")
+      boardTap(.next, x: (RoomPanel.next.x - left - gap / 2) * k, y: (r.y + r.h) * k, width: gap * k, height: 44, act)
+        .accessibilityLabel(Text("mr.board.next"))
+        .accessibilityIdentifier("room.board.next")
+    }
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+  }
+
+  private func boardTap(
+    _ tap: BoardTap, x: CGFloat, y: CGFloat, width: CGFloat, height: CGFloat, _ act: @escaping (BoardTap) -> Void
+  ) -> some View {
+    Button {
+      act(tap)
       // số trên bảng vừa đổi: Koa ngoái nhìn
-      if !reduceMotion { director.request(.look("board")) }
+      if tap != .open, !reduceMotion { director.request(.look("board")) }
     } label: {
       Color.clear.contentShape(Rectangle())
     }
     .buttonStyle(.plain)
-    .frame(width: 102 * k, height: max(62 * k, 44))
-    .offset(x: (270 + StudioScene.boardShift) * k, y: (245 + StudioScene.boardLift) * k)
-    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-    .accessibilityLabel(Text(verbatim: "\(b?.word ?? "") \(b?.value ?? "")"))
-    .accessibilityHint(Text("mr.board.hint"))
+    .frame(width: width, height: height)
+    .offset(x: x, y: y)
   }
 
   /// Vùng chạm cúp và khung mốc (#792), theo đúng tầng máy quay của kệ (`props`) và của tường để
@@ -1989,7 +2083,7 @@ struct MascotStage: View {
             size: CGSize(width: width, height: height), light: scheme == .light, showsHaze: false, side: side)
           .koaDustFilm(dust)
           if let broken, broken != .neon {
-            StudioBroken(item: broken, t: reduceMotion ? 0 : tl.date.timeIntervalSinceReferenceDate, drop: 0, k: width / StudioScene.width)
+            StudioBroken(item: broken, t: reduceMotion ? 0 : tl.date.timeIntervalSinceReferenceDate, drop: 0, k: width / StudioScene.width, room: backdrop)
               .frame(width: width, height: height)
               .parallax(broken == .board ? .props : .stage, shot, k: width / StudioScene.width, anchor: anchor)
               .allowsHitTesting(false)
@@ -2161,6 +2255,11 @@ enum StudioPlans {
 
   static func room(_ o: StudioScene.Options) -> [KoaPaint.Op] {
     plan(Key(options: o, only: nil)) { StudioScene.tree(o) }
+  }
+
+  /// Riêng sân khấu đang dùng (góc nhìn từ trên lúc dọn bụi).
+  static func stage(_ o: StudioScene.Options) -> [KoaPaint.Op] {
+    plan(Key(options: o, only: nil, layer: "stage")) { RoomGround.stage(o) }
   }
 
   static func objects(_ o: StudioScene.Options, _ indices: Set<Int>) -> [KoaPaint.Op] {

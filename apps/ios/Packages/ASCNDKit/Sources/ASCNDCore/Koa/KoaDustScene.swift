@@ -67,17 +67,17 @@ extension KoaRepairScene {
     /// Tầng kệ đang lau: (từ, đến, tầng) — trên (có cận cảnh) → giữa → dưới.
     static let rows: [(Double, Double, Int)] = [(8.95, 9.95, 0), (9.95, 10.5, 1), (10.5, 11.0, 2)]
     /// Chỗ Koa đứng trên sàn (px ảnh phòng).
-    static let shelfX = 520.0, boardFromX = 780.0 + shiftPx, boardX = 900.0 + shiftPx, plantX = 1000.0, webX = 960.0 + shiftPx
+    static let shelfX = 520.0, boardFromX = Board.screenPx.x - 60, boardX = Board.screenPx.x + 230, plantX = 1000.0, webX = 960.0 + shiftPx
     /// Bảng số đã dời (`StudioScene.boardShift` / `boardLift`, 23/11): bụi, mạng nhện, chỗ đứng và góc máy của bảng dời theo.
     /// Trước 21/12 cảnh này còn theo chỗ cũ: màng bụi lệch khỏi bảng, mạng nhện treo giữa tường.
     static let shiftPx = Board.shiftPx, liftPx = Board.liftPx
     /// Đồ vật (px ảnh phòng): tâm tán lá, mạng nhện ở góc bảng kỷ lục, xô.
     public static let plantPx = (x: 1060.0, y: 1735.0)
-    public static let webPx = (x: 1258.0 + shiftPx, y: 1400.0 + liftPx)
+    public static let webPx = (x: Board.screenPx.x + Board.screenPx.w + 8, y: Board.screenPx.y - 32)
     public static let bucketPx = (x: 800.0, y: 1996.0)
     /// Vùng bụi bám (px ảnh): kệ, bảng kỷ lục; mặt bục là elip quanh (616, 2010).
     public static let shelfRegionPx = (x: 8.0, y: 1425.0, w: 400.0, h: 470.0)
-    public static let boardRegionPx = (x: 900.0 + shiftPx, y: 1425.0 + liftPx, w: 350.0, h: 215.0)
+    public static let boardRegionPx = (x: Board.screenPx.x - 6, y: Board.screenPx.y - 6, w: Board.screenPx.w + 12, h: Board.screenPx.h + 12)
     /// Góc 3/4 trên cao: tâm mặt bục, bán trục, độ dày thành (px khung màn 1260 × 2736).
     public static let high = (cx: 640.0, cy: 1560.0, rx: 600.0, ry: 270.0, th: 95.0)
     public static func highPos(_ fx: Double, _ fy: Double) -> (x: Double, y: Double) {
@@ -131,7 +131,15 @@ extension KoaRepairScene {
         var s = out[i]
         switch s.dust.wipe {
         case .shelf?, .board?:
-          if let p = paw(s, t: t) { s.dust.paw = local(s, p.x, p.y) }
+          if var p = paw(s, t: t) {
+            // cầm chổi: chỗ sạch là đầu chổi, không phải bàn tay (cùng phép đặt với `KoaRepairLayer`)
+            if case .duster(let angle, let scale, let length)? = s.prop {
+              let a = angle * .pi / 180, reach = 0.5 * scale * length
+              p.x += sin(a) * reach
+              p.y += 3 - cos(a) * reach
+            }
+            s.dust.paw = local(s, p.x, p.y)
+          }
         case .plant?: s.dust.paw = Pt(roomX(plantPx.x + 60 * sin(t * 9)), roomY(plantPx.y - 30))
         case .web?: s.dust.paw = Pt(roomX(webPx.x - 70), roomY(webPx.y + 55))
         case .stage?: s.dust.paw = Pt(s.x, s.feet + 6 + 4 / pxPerUnit)
@@ -219,12 +227,12 @@ extension KoaRepairScene {
           let beat = (t - T("board")) * 1.5, hopU = beat - beat.rounded(.down)
           let air = min(1, hopU / 0.62), up = hopU < 0.62 ? sin(.pi * air) : 0
           px = lerp(boardFromX, boardX, min(1, (beat.rounded(.down) + ease(air)) / 2))
-          lift = (44 - liftPx) * up                       // bảng cao hơn tầm tay: nhún lên lau
+          lift = 100 * up                                 // bảng treo cao (23/12): chổi cán dài, nhún nhẹ là tới
           let v = beat * 2 * .pi
           p.armRight = -128 - 16 * up + 5 * sin(v * 2); p.armLeft = -8; p.turn = 0.32; p.sway = 2 * sin(v)
           p.left.lift = 4 * up; p.right.lift = p.left.lift
           s.gaze = .init(x: 0.5, y: -0.7, k: 1)
-          s.prop = .cloth(angle: -10, scale: 1); d.wipe = .board
+          s.prop = .duster(angle: 10 * sin(v * 2), scale: 1, length: 230); d.wipe = .board
         }
       } else if t < T("web") {                            // bước sang chậu cây, phủi lá bằng chổi lông
         exprs = [(0, .happy), (T("plant") + 0.35, .focus)]

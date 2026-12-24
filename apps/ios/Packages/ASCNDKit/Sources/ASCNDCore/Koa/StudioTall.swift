@@ -175,10 +175,11 @@ public enum StudioTall {
     }
     out += [
       KoaBedroom.rect(170, -180, 240, 360, "url(#tallSky)"),
-      KoaBedroom.ellipse(248, -28, 22, 22, c.moon),
+      // giữa ô kính bên phải: chỗ cũ (248) nằm ngay trong chùm đèn
+      KoaBedroom.ellipse(341, -32, 17, 17, c.moon),
     ]
     if c.stars {
-      for (x, y, r) in [(236.0, -96.0, 1.6), (262, -44, 1.2), (352, -14, 1.5), (226, -8, 1.1), (290, -128, 1.3), (346, 26, 1.1)] {
+      for (x, y, r) in [(236.0, -96.0, 1.6), (262, -44, 1.2), (284, -30, 1.5), (226, -8, 1.1), (290, -128, 1.3), (346, 26, 1.1)] {
         out.append(KoaBedroom.ellipse(x, y, r, r, "#FFFFFF", opacity: 0.85))
       }
     }
@@ -272,11 +273,14 @@ public enum StudioTall {
   static func slats(_ o: StudioScene.Options, _ c: Ink) -> [Element] {
     let from = -32.0, to = 178.0
     var out = [KoaBedroom.rect(from, -340, to - from, 640, c.gap)]
-    for x in stride(from: from, to: to - 4, by: 14) {
+    for (i, x) in stride(from: from, to: to - 4, by: 14).enumerated() {
       out += [
         KoaBedroom.rect(x, -340, 10, 640, c.slat),
         KoaBedroom.rect(x, -340, 1.6, 640, "#FFFFFF", opacity: o.light ? 0.4 : 0.1),
         KoaBedroom.rect(x + 7.4, -340, 2.6, 640, "#000000", opacity: o.light ? 0.08 : 0.2),
+        // mỗi nan một sắc gỗ, một vân mảnh
+        KoaBedroom.rect(x, -340, 10, 640, i % 3 == 0 ? "#FFFFFF" : "#000000", opacity: [0.05, 0.05, 0.0, 0.07, 0.03][i % 5]),
+        KoaBedroom.line("M\(x + 3.6 + Double(i % 3)) -340V300", c.gap, width: 0.5, opacity: 0.4),
       ]
     }
     out += [
@@ -349,29 +353,11 @@ public enum StudioTall {
       Element(
         "Defs",
         kids: [
-          KoaBedroom.linear("tallFloor", [(0, c.floor.0), (1, c.floor.1)]), KoaBedroom.glow("tallPool", c.cone, o.light ? 0.4 : 0.5),
-          fade("tallFoot", "#000000", o.light ? 0.2 : 0.42, 0), fade("tallBeam", c.beam, c.beamAlpha * 2.6, 0),
-        ]),
-      KoaBedroom.rect(left, 360, wide, 420, "url(#tallFloor)"),
+          KoaBedroom.glow("tallPool", c.cone, o.light ? 0.3 : 0.32), fade("tallFoot", "#000000", o.light ? 0.2 : 0.42, 0),
+          fade("tallBeam", c.beam, c.beamAlpha * 2.6, 0),
+        ])
     ]
-    // ván hội tụ: màn rộng thì cần thêm ván hai bên cho kín hàng sát tường
-    let planks = (reach / 0.34 / 70).rounded(.up) * 70
-    func onFloor(_ x: Double, _ v: Double) -> (Double, Double) {
-      let top = 195 + (x - 195) * 0.34
-      return (top + (x - top) * v, 362 + 418 * v)
-    }
-    for (i, x) in stride(from: -420.0 - planks, to: 820 + planks, by: 70).enumerated() {
-      let a = onFloor(x, 0), b = onFloor(x, 1), c1 = onFloor(x + 70, 0), d = onFloor(x + 70, 1)
-      // ván đậm nhạt xen nhau và mối nối so le: sàn gỗ thật, không phải mặt phẳng kẻ sọc
-      if i % 3 != 0 {
-        out.append(KoaBedroom.path("M\(a.0) \(a.1)L\(b.0) \(b.1)H\(d.0)L\(c1.0) \(c1.1)Z", i % 3 == 1 ? "#FFFFFF" : "#000000", opacity: i % 3 == 1 ? 0.035 : 0.05))
-      }
-      out.append(KoaBedroom.line("M\(a.0) \(a.1)L\(b.0) \(b.1)", c.plank, width: 1.2, opacity: 0.4))
-      for v in [0.12 + 0.07 * Double(i % 4), 0.42 + 0.1 * Double((i + 2) % 4)] {
-        let p = onFloor(x, v), q = onFloor(x + 70, v)
-        out.append(KoaBedroom.line("M\(p.0) \(p.1)H\(q.0)", c.plank, width: 1, opacity: 0.34))
-      }
-    }
+    out += RoomGround.surface(o, c, left: left, wide: wide, reach: reach)
     // ánh cửa sổ đổ xuống sàn, chia theo song cửa
     for (x0, x1) in [(214.0, 256.0), (266, 308), (318, 360)] {
       out.append(KoaBedroom.path("M\(x0 - 6) 362H\(x1 - 6)L\(x1 - 74) 560H\(x0 - 98)Z", "url(#tallBeam)"))
@@ -382,15 +368,13 @@ public enum StudioTall {
       KoaBedroom.rect(left, 358, wide, 5, c.rail), KoaBedroom.rect(left, 363, wide, 30, "url(#tallFoot)"),
       KoaBedroom.ellipse(74, 398, 82, 11, "#000000", opacity: shade), KoaBedroom.ellipse(314, 402, 34, 8, "#000000", opacity: shade),
       KoaBedroom.ellipse(354, 405, 40, 9, "#000000", opacity: shade),
-      // thảm tròn: bóng, thân, hai đường viền dệt
-      KoaBedroom.ellipse(195, 449, 200, 65, "#000000", opacity: shade * 0.7), KoaBedroom.ellipse(195, 445, 198, 63, c.rug),
-      ring(195, 445, 188, 59, c.trim, 2.4, 0.75), ring(195, 445, 178, 55, c.trim, 1, 0.45),
-      KoaBedroom.ellipse(195, 440, 240, 104, "url(#tallPool)"),
     ]
+    out += RoomGround.mat(o, shade: shade)
+    out.append(KoaBedroom.ellipse(195, 440, 240, 104, "url(#tallPool)"))
     return out
   }
 
-  private static func ring(_ x: Double, _ y: Double, _ rx: Double, _ ry: Double, _ colour: String, _ width: Double, _ opacity: Double) -> Element {
+  static func ring(_ x: Double, _ y: Double, _ rx: Double, _ ry: Double, _ colour: String, _ width: Double, _ opacity: Double) -> Element {
     Element(
       "Ellipse",
       [
@@ -469,11 +453,12 @@ public enum StudioTall {
           Element(
             "LinearGradient", ["id": .string("tallCone"), "x1": .number(0), "y1": .number(0), "x2": .number(0), "y2": .number(1)],
             kids: [
-              Element("Stop", ["offset": .number(0), "stopColor": .string(c.cone), "stopOpacity": .number(0.55)]),
+              Element("Stop", ["offset": .number(0), "stopColor": .string(c.cone), "stopOpacity": .number(0.24)]),
               Element("Stop", ["offset": .number(1), "stopColor": .string(c.cone), "stopOpacity": .number(0)]),
             ])
         ]),
-      KoaBedroom.path("M158 -54L58 430H332L232 -54Z", "url(#tallCone)"),
+      // hai lớp lồng nhau: lõi sáng, rìa nhạt; một lớp đậm thì phủ xám lên cửa sổ và lộ mép
+      KoaBedroom.path("M156 -54L66 430H324L234 -54Z", "url(#tallCone)"), KoaBedroom.path("M168 -54L118 430H272L222 -54Z", "url(#tallCone)"),
     ]
   }
 
@@ -515,7 +500,9 @@ public enum StudioTall {
       Element("Defs", kids: [KoaBedroom.linear("tallShade", [(0, c.shade.1), (0.45, c.shade.0), (1, c.shade.1)], horizontal: true)]),
       KoaBedroom.line("M195 -360V-116", c.frame, width: 2.6), KoaBedroom.rect(188, -122, 14, 14, c.frame, r: 3),
       KoaBedroom.path(dome, "url(#tallShade)"),
-      KoaBedroom.path("M158 -62C161 -84 172 -98 184 -103C176 -92 170 -78 169 -62Z", "#FFFFFF", opacity: 0.28),
+      KoaBedroom.path("M158 -62C161 -84 172 -98 184 -103C176 -92 170 -78 169 -62Z", "#FFFFFF", opacity: 0.16),
+      // viền đồng quanh miệng chao
+      KoaBedroom.line("M143.6 -57.5C152 -47.5 238 -47.5 246.4 -57.5", "#D9AE62", width: 2, opacity: 0.9),
       KoaBedroom.ellipse(195, -56, 52, 8.5, c.shade.1), KoaBedroom.ellipse(195, -55.4, 47, 6.6, o.lamp ? c.cone : c.frame),
     ]
     if o.lamp { out.append(KoaBedroom.ellipse(195, -53, 15, 9, "#FFFFFF", opacity: 0.95)) }
