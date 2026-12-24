@@ -183,7 +183,7 @@ public enum KoaPlatform: String, Sendable, Hashable, CaseIterable {
     func oak() -> [Element] {
       let seam = c("#9A6A3A", "#54331E"), grain = c("#B98650", "#7F5130"), walnut = c("#6E452A", "#42271A")
       let base = side(423, 124, 28, 13)
-      var out = [ground(434, 128, 29), KoaBedroom.path(base, c("#4A382C", "#1F1613")), KoaBedroom.path(base, "url(#stageTurn)")]
+      var out: [Element] = [ground(434, 128, 29), KoaBedroom.path(base, c("#4A382C", "#1F1613")), KoaBedroom.path(base, "url(#stageTurn)")]
       out.append(flutes(423, 124, 28, 13, "#000000", every: 5, width: 1.1, opacity: 0.28))
       out += [arc(430.4, 123, 28.4, c("#FFE2AE", "#FFBE6E"), 5, opacity: 0.2 + 0.2 * energy), arc(429.6, 123, 28.4, c("#FFF3D6", "#FFD79C"), 1.5, opacity: 0.95)]
       out += tier(y, rx, ry, 13, side: c("#CB9B64", "#85532F"), top: c("#E3BA84", "#A9744A"))
@@ -207,13 +207,16 @@ public enum KoaPlatform: String, Sendable, Hashable, CaseIterable {
         let v: Double = 386 + Double((i * 23) % 50)
         wood.append(KoaBedroom.line("M\(n(across(v, 0))) \(n(v))H\(n(across(v, 1)))", seam, width: 1, opacity: 0.6))
       }
-      return out + [onTop(wood), band(0.93, 0.885, walnut), lit, sheen(light ? 0.12 : 0.05)] + bevel(y, rx, ry, c("#FFF3DC", "#F0C08C"), 0.85)
+      out += [onTop(wood), band(0.93, 0.885, walnut), lit, sheen(light ? 0.12 : 0.05)]
+      out += bevel(y, rx, ry, c("#FFF3DC", "#F0C08C"), 0.85)
+      return out
     }
 
     /// Sàn tạ: một đĩa tạ bumper nằm phẳng. Vành cao su khía, vạch cam, moay-ơ thép.
     func rubber() -> [Element] {
       let body = c("#3A3D44", "#24262C"), rim = c("#4A4E57", "#31343B"), steel = c("#C9CED6", "#9AA0AB"), accent = c("#F07A3C", "#EC7434")
-      var out = [ground(432, 137, 31)] + tier(y, rx, ry, 19, side: c("#33363D", "#1D1F24"), top: rim)
+      var out: [Element] = [ground(432, 137, 31)]
+      out += tier(y, rx, ry, 19, side: c("#33363D", "#1D1F24"), top: rim)
       // thành: hai gờ cao su ôm một rãnh khía
       out += [
         KoaBedroom.path(side(y + 6, rx, ry, 7), "#000000", opacity: 0.34), flutes(y + 6.4, rx, ry, 6.2, c("#6A6F7A", "#4C5059"), every: 2.5, width: 0.9, opacity: 0.75),
@@ -230,7 +233,9 @@ public enum KoaPlatform: String, Sendable, Hashable, CaseIterable {
         let p = KoaPlatform.at(30 + 60 * Double(i), 0.435)
         out += [KoaBedroom.ellipse(p.x, p.y, 2.2, 1, "#000000", opacity: 0.5), KoaBedroom.ellipse(p.x, p.y + 0.3, 1.5, 0.6, "#FFFFFF", opacity: 0.35)]
       }
-      return out + [lit, sheen(light ? 0.09 : 0.05)] + bevel(y, rx, ry, "#FFFFFF", 0.45)
+      out += [lit, sheen(light ? 0.09 : 0.05)]
+      out += bevel(y, rx, ry, "#FFFFFF", 0.45)
+      return out
     }
 
     /// Đá trắng: hai bậc, vân xám tự nhiên, một chỉ đồng dưới bậc trên, mặt bóng.
@@ -245,16 +250,26 @@ public enum KoaPlatform: String, Sendable, Hashable, CaseIterable {
         ("M84 432C98 426 112 428 126 424", 0.6),
       ])
       let edge = veins([("M88 444C92 448 90 452 94 458", 0.7), ("M262 454C266 458 264 462 268 468", 0.7), ("M150 452C148 458 152 462 150 468", 0.6)])
-      return [ground(434, 156, 35)] + tier(425, 156, 35, 10, side: riser, top: top)
-        + [KoaBedroom.ellipse(x, 426.6, 144, 32.6, "#000000", opacity: light ? 0.12 : 0.26)] + edge + bevel(425, 156, 35, "#FFFFFF", light ? 1 : 0.5)
-        + tier(y, rx, ry, 13, side: riser, top: top) + [arc(y + 11.4, rx, ry, brass, 2.2)]
-        + [onTop(face), lit, sheen(light ? 0.5 : 0.1)] + bevel(y, rx, ry, "#FFFFFF", light ? 1 : 0.55)
+      // từng bước một: cộng nhiều mảng trong một biểu thức thì trình biên dịch trên CI không xử lý kịp
+      let shade: Double = light ? 0.12 : 0.26
+      var out: [Element] = [ground(434, 156, 35)]
+      out += tier(425, 156, 35, 10, side: riser, top: top)
+      out.append(KoaBedroom.ellipse(x, 426.6, 144, 32.6, "#000000", opacity: shade))
+      out += edge
+      out += bevel(425, 156, 35, "#FFFFFF", light ? 1 : 0.5)
+      out += tier(y, rx, ry, 13, side: riser, top: top)
+      out.append(arc(y + 11.4, rx, ry, brass, 2.2))
+      out.append(onTop(face))
+      out.append(lit)
+      out.append(sheen(light ? 0.5 : 0.1))
+      out += bevel(y, rx, ry, "#FFFFFF", light ? 1 : 0.55)
+      return out
     }
 
     /// Đêm: đen xanh nhám, thành khía mảnh; điểm nhấn là vòng LED chìm trên mặt và khe sáng dưới mép.
     func night() -> [Element] {
       let led = c("#DCE9FF", "#CFE3FF"), base = side(424, 122, 27.6, 12)
-      var out = [ground(434, 130, 30), KoaBedroom.path(base, c("#232936", "#0F131A")), KoaBedroom.path(base, "url(#stageTurn)")]
+      var out: [Element] = [ground(434, 130, 30), KoaBedroom.path(base, c("#232936", "#0F131A")), KoaBedroom.path(base, "url(#stageTurn)")]
       out += [arc(431, 121, 28, led, 6, opacity: 0.16 + 0.22 * energy), arc(430.2, 121, 28, "#F4F8FF", 1.5, opacity: 0.95)]
       out += tier(y, rx, ry, 13, side: c("#363F50", "#1C2330"), top: c("#434D60", "#262E3C"))
       out += [flutes(y + 3.4, rx, ry, 7, "#000000", every: 2.5, width: 1, opacity: 0.32), arc(y + 3, rx, ry, "#FFFFFF", 0.6, opacity: 0.16)]
@@ -262,13 +277,16 @@ public enum KoaPlatform: String, Sendable, Hashable, CaseIterable {
         band(0.95, 0.94, "#000000", opacity: 0.35), band(0.87, 0.77, led, opacity: 0.1 + 0.12 * energy), band(0.832, 0.808, "#F4F8FF", opacity: 0.95),
         band(0.56, 0.55, "#FFFFFF", opacity: 0.1), ticks(0.9, 0.925, "#FFFFFF", every: 15, width: 0.9, opacity: 0.3),
       ]
-      return out + [lit, sheen(light ? 0.08 : 0.045)] + bevel(y, rx, ry, "#FFFFFF", light ? 0.45 : 0.3)
+      out += [lit, sheen(light ? 0.08 : 0.045)]
+      out += bevel(y, rx, ry, "#FFFFFF", light ? 0.45 : 0.3)
+      return out
     }
 
     /// Hoàng hôn: một khoanh đường chạy. Hạt cao su đất nung, ba vạch làn, vạch xuất phát; thành lộ lớp nhựa đường.
     func sunset() -> [Element] {
       let paint = c("#FFF8F0", "#F0DDCF"), clay = c("#C9643C", "#954A30"), asphalt = c("#3D3937", "#1E1B1A")
-      var out = [ground(432, 137, 31)] + tier(y, rx, ry, 18, side: asphalt, top: clay)
+      var out: [Element] = [ground(432, 137, 31)]
+      out += tier(y, rx, ry, 18, side: asphalt, top: clay)
       let layer = side(y, rx, ry, 6.5)
       out += [KoaBedroom.path(layer, c("#A84E2C", "#743824")), KoaBedroom.path(layer, "url(#stageTurn)"), arc(y + 6.5, rx, ry, "#000000", 0.9, opacity: 0.45)]
       // đá dăm trong lớp nhựa đường
@@ -284,14 +302,17 @@ public enum KoaPlatform: String, Sendable, Hashable, CaseIterable {
         return KoaBedroom.path("M\(n(a.x)) \(n(a.y))L\(n(b.x)) \(n(b.y))L\(n(d.x)) \(n(d.y))L\(n(e.x)) \(n(e.y))Z", paint, opacity: 0.95)
       }
       out += [mark(126, 0.575, 0.935, 3), mark(38, 0.756, 0.935, 1.8), mark(28, 0.576, 0.756, 1.8)]
-      return out + [lit] + bevel(y, rx, ry, c("#FFE3D0", "#E9A98A"), 0.55)
+      out += [lit]
+      out += bevel(y, rx, ry, c("#FFE3D0", "#E9A98A"), 0.55)
+      return out
     }
 
     /// Vô địch: đá đen hai bậc, thành trên khía như trụ đài, viền đồng ở mép và một vành đồng khảm trên mặt.
     func champion() -> [Element] {
       let top = c("#38393E", "#222328"), riser = c("#2A2B30", "#17181C"), brass = c("#D0A455", "#DDB263"), dim = c("#8F6D34", "#8A6930")
       func veins(_ d: String) -> Element { KoaBedroom.line(d, "#FFFFFF", width: 0.8, opacity: 0.13) }
-      var out = [ground(434, 156, 35)] + tier(426, 156, 35, 10, side: riser, top: top)
+      var out: [Element] = [ground(434, 156, 35)]
+      out += tier(426, 156, 35, 10, side: riser, top: top)
       out += [KoaBedroom.ellipse(x, 427.6, 144, 32.6, "#000000", opacity: 0.34), arc(426.4, 156, 35, dim, 1.4)]
       out += tier(y, rx, ry, 14, side: riser, top: top)
       out += [

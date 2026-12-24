@@ -359,7 +359,7 @@ public enum KoaRender {
     if !drivesTf { base += ownTf(n, c.flags) }
     let over = drivesTf ? ownTf(n, c.flags) : []
 
-    var raw = attrs(n.a, dropOpacity: drivesOp)
+    let raw = attrs(n.a, dropOpacity: drivesOp)
     let own = c.flat ? raw : KoaLight.litProps(l, raw)
     let ownOpacity = drivesOp && n.a?["opacity"] != nil ? (n.a?["opacity"]?.number ?? .nan) : 1
     let shape = shapes[n.t]
