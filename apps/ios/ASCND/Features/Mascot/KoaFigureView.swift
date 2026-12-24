@@ -74,6 +74,8 @@ struct KoaFigureView: View {
   var idleClock: Double?
   /// Bài tập đang làm trong phòng (`KoaLift`): thân nhún và tạ trong tay, vẽ chung một khung với Koa.
   var lift: KoaLift.Frame?
+  /// Hai tay do cảnh diễn đặt theo khớp (`KoaPlay`).
+  var limbs: KoaLimbs?
 
   @Environment(\.colorScheme) private var scheme
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -260,6 +262,7 @@ struct KoaFigureView: View {
       o.faceMix = faceMix
       o.faceEyesNew = faceEyesNew
       o.gestureAmount = gestureAmount
+      o.limbs = limbs
       o.poke = react?.poke
       if onTapZone != nil { o.poke?.jumps = false }
       o.mouth = mouth
@@ -290,7 +293,7 @@ struct KoaFigureView: View {
       // Dáng giơ tay đè má: hình đủ (vai sau đầu), rồi một lớp chỉ nửa bàn tay ở trên.
       // Kế hoạch đệm theo `Options` (KOA-T10): khung giống hệt khung trước không dựng lại.
       var plans: [[KoaPaint.Op]] = []
-      if gesture?.armsFront == true {
+      if limbs?.inFront ?? (gesture?.armsFront == true) {
         o.arms = .all
         plans.append(KoaFigurePlans.plan(o, cache: !running))
         o.arms = .only
@@ -398,7 +401,8 @@ struct MascotFigureView: View {
         greet: greet, onTap: onTap, onTapZone: onTapZone, mouth: direct?.mouth,
         walk: walk ?? direct?.walk, bleeds: walks,
         headLook: direct?.gaze.head, eyes: direct?.gaze.eyes, blink: direct?.gaze.blink,
-        blinkRight: direct?.gaze.blinkRight, gestureAmount: amount, date: date, onTouch: onTouch, idleClock: idleClock, lift: lift)
+        blinkRight: direct?.gaze.blinkRight, gestureAmount: amount, date: date, onTouch: onTouch, idleClock: idleClock, lift: lift,
+        limbs: direct?.play?.limbs)
     } else {
       VectorMascotView(id: mascotId, size: size, mood: VectorMascot.Mood(emotion), equipped: Set(outfits))
     }

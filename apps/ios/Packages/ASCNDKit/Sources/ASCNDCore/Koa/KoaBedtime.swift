@@ -74,6 +74,14 @@ public struct KoaBedtime: Sendable {
     walker.walk(to: Self.hurry.maxSpeed * (Self.arrive - 0.55), KoaRoomMap.stageMark.d)
   }
 
+  /// Bước khỏi mép bục: phòng trôi thì mép bục tới chân Koa quãng này (giây), Koa nhún xuống sàn.
+  static let drop = (at: 1.05, air: 0.45, hop: 13.0)
+  /// Chân Koa ở phòng tập sau `t` giây: trên mặt bục, nhún qua mép, rồi trên sàn.
+  static func gymFeet(_ t: Double) -> Double {
+    let u = min(1, max(0, (t - drop.at) / drop.air))
+    return fromFeet + KoaRoomMap.stageHeight * KoaParallax.overscan * u * u - drop.hop * 4 * u * (1 - u)
+  }
+
   static func smooth(_ u: Double) -> Double {
     let v = min(1, max(0, u))
     return v * v * (3 - 2 * v)
@@ -89,7 +97,7 @@ public struct KoaBedtime: Sendable {
     }
     // đổi độ sâu trong lúc mảng tường che
     let m = Self.smooth((t / Self.pan - 0.42) / 0.16)
-    let feet = Self.fromFeet + (Self.bedroomY - Self.fromFeet) * m
+    let gym = Self.gymFeet(t), feet = gym + (Self.bedroomY - gym) * m
     let depth = KoaRoomMap.scale(Self.from.d) + (Self.bedroomScale - KoaRoomMap.scale(Self.from.d)) * m
     let shown = stageWidth * KoaParallax.overscan
     let s = (shown + (Self.heroWidth - shown) * m) * depth / 240
@@ -164,7 +172,8 @@ public struct KoaWakeUp: Sendable {
     let b = KoaBedtime.self
     let p = (t - Self.lead) / b.pan
     let m = 1 - b.smooth((p - 0.42) / 0.16)
-    let feet = b.fromFeet + (b.bedroomY - b.fromFeet) * m
+    // lên bục: đúng cú nhún xuống lúc đi ngủ, chạy ngược
+    let gym = b.gymFeet(b.pan * (1 - p)), feet = gym + (b.bedroomY - gym) * m
     let depth = KoaRoomMap.scale(b.from.d) + (b.bedroomScale - KoaRoomMap.scale(b.from.d)) * m
     let shown = stageWidth * KoaParallax.overscan
     let s = (shown + (b.heroWidth - shown) * m) * depth / 240

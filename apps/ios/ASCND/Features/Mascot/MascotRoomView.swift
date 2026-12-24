@@ -2162,11 +2162,13 @@ struct MascotStage: View {
       let y = still.map(KoaRoomMap.screenY) ?? f?.screenY ?? StudioScene.stageMark.y
       let _ = (lens?.koa = (x: x, y: y, scale: still.map { KoaRoomMap.scale($0.d) } ?? f?.scale ?? 1))
       let koaAmp = KoaParallax.amp(koa: still?.plane ?? f?.plane ?? .stage, y: y)
+      let play = running && !away ? f?.play : nil
+      let ballOut = if case .ball = play?.prop { true } else { false }
       ZStack(alignment: .topLeading) {
         if layered {
           StudioLayers(
             options: backdrop, plantSway: sceneSway?(tl.date) ?? (director.swaying ? f?.plantSway ?? 0 : 0), shot: shot,
-            size: CGSize(width: width, height: height), light: scheme == .light, showsHaze: false, side: side)
+            size: CGSize(width: width, height: height), light: scheme == .light, showsHaze: false, ballOut: ballOut, side: side)
           .koaDustFilm(dust)
           if !reduceMotion, !away, RoomScene.of(backdrop) != nil {
             RoomNearLife(t: tl.date.timeIntervalSinceReferenceDate, k: width / StudioScene.width, room: backdrop)
@@ -2193,13 +2195,17 @@ struct MascotStage: View {
         if !away {
           let spot = still ?? f.map { KoaRoomMap.Spot($0.plane, $0.x, $0.depth) } ?? KoaRoomMap.stageMark
           KoaCastShadow(
-            x: spot.x + shot.shift(koaAmp), ground: spot.d - KoaRoomMap.stageHeight, scale: KoaRoomMap.scale(spot.d),
-            k: Double(width) / StudioScene.width)
+            x: spot.x + shot.shift(koaAmp) + (play?.x ?? 0) * playUnit, ground: spot.d - KoaRoomMap.stageHeight,
+            scale: KoaRoomMap.scale(spot.d), k: Double(width) / StudioScene.width, lift: (play?.air ?? 0) * playUnit)
             .frame(width: width, height: height, alignment: .topLeading)
             .scaleEffect(shot.scale(koaAmp), anchor: anchor)
         }
         if !shelf.isEmpty, !away { shelfTaps(width, height: height, shot: shot, anchor: anchor) }
         if !away { plantTap(width, height: height, shot: shot, anchor: anchor) }
+        if let play {
+          playProps(play, front: false, width, height: height, x: x + shot.shift(koaAmp), y: y)
+            .scaleEffect(shot.scale(koaAmp), anchor: anchor)
+        }
         hero(
           width, x: x + shot.shift(koaAmp), y: y,
           scale: still.map { KoaRoomMap.scale($0.d) } ?? f?.scale ?? 1,
@@ -2208,6 +2214,10 @@ struct MascotStage: View {
         .scaleEffect(shot.scale(koaAmp), anchor: anchor)
         .opacity(away ? 0 : 1)
         .animation(nil, value: away)
+        if let play {
+          playProps(play, front: true, width, height: height, x: x + shot.shift(koaAmp), y: y)
+            .scaleEffect(shot.scale(koaAmp), anchor: anchor)
+        }
         if !away, let beat = director.speech, let line = beat.topic.toldByRoom ? shelfLine : talkLine?(beat) {
           KoaBubble(
             line: line, width: width, x: x, headY: y - Self.heroWidth * KoaMath.aspect * levelScale * (f?.scale ?? 1)
@@ -2233,11 +2243,33 @@ struct MascotStage: View {
     }
   }
 
+  /// Một đơn vị của khung Koa (240 bề ngang) là bao nhiêu đơn vị phòng, lúc Koa đứng ở chỗ gốc trên bục.
+  private var playUnit: Double { Self.heroWidth * levelScale / 240 }
+  /// Mặt sàn dưới chân Koa trong tranh phòng, theo cách `hero` đặt hình.
+  private func playFloor(_ y: Double) -> Double { y + 6 - (KoaMath.aspect * 240 - KoaPlay.Frame.floor) * playUnit }
+
+  /// Đồ của cảnh diễn, trước hay sau Koa.
+  private func playProps(_ f: KoaPlay.Frame, front: Bool, _ width: CGFloat, height: CGFloat, x: Double, y: Double) -> some View {
+    let k = Double(width) / StudioScene.width
+    return KoaPlayProps(
+      frame: f, front: front, foot: CGPoint(x: Double(side) + x * k, y: playFloor(y) * k), unit: playUnit * k, light: scheme == .light, room: studio)
+      // màn rộng: đồ của cảnh ra tới tận mép màn
+      .frame(width: width + 2 * side, height: height)
+      .offset(x: -side)
+      .frame(width: width, height: height, alignment: .topLeading)
+  }
+
   private func step(_ date: Date) -> KoaDirector.Frame {
     director.context.canWalk = canWalk
     let hour = Calendar.current.component(.hour, from: date)
     director.context.night = sleep.winding(hour: hour, minute: Calendar.current.component(.minute, from: date))
     director.framed = !bedtime
+    let mark = KoaRoomMap.stageMark
+    // bóng thuộc lớp đồ đạc, Koa thuộc lớp bục: bù độ lệch của máy quay để bóng rời chỗ và về chỗ không giật
+    let drift = layered ? director.shot.shift(KoaParallax.Plane.props.amp) - director.shot.shift(KoaParallax.Plane.stage.amp) : 0
+    director.context.ball = KoaPlayBall.home(studio, foot: (mark.x - drift, playFloor(KoaRoomMap.screenY(mark))), unit: playUnit)
+    director.context.guest = .suited(
+      StudioTallRoom.weather(studio), night: scheme == .dark, outdoors: RoomScene.of(studio) == .rooftop)
     director.dayFace = KoaEmotion.state(emotion).expression
     director.lineOf = talkLine
     return director.step(date, heroWidth: Self.heroWidth * levelScale)
@@ -2291,6 +2323,7 @@ struct MascotStage: View {
       idleClock: walks ? director.frame?.idleClock : nil,
       lift: lifts.frame(at: date, on: walks && !reduceMotion && shownEmotion == .curl, sound: onScreen && scenePhase == .active))
       .scaleEffect(levelScale * scale, anchor: .bottom)
+      .modifier(KoaPlayMotion(frame: direct?.play, unit: playUnit * k))
       .scaleEffect(x: walks ? director.squash.x : 1, y: walks ? director.squash.y : 1, anchor: .bottom)
       // KOA-T48: bỏ cú gật `celebrateSignal` — bộ đếm của phòng không tăng từ 29/10 (bỏ thưởng chuỗi,
       // 2a883637) nên gật không bao giờ chạy; phòng mừng qua đạo diễn (`KoaDirector`).

@@ -38,6 +38,12 @@ enum KoaSound {
     case liftBreath = "koa-lift-breath"
     case liftPlates = "koa-lift-set"
     case liftDown = "koa-lift-down"
+    case playRope = "koa-play-rope"
+    case playRoll = "koa-play-roll"
+    case playBounce = "koa-play-bounce"
+    case playSneeze = "koa-play-sneeze"
+    case playSniff = "koa-play-sniff"
+    case playGroove = "koa-play-groove"
 
     /// Độ to riêng: bước chân và tiếng lẻ của phòng nhỏ hơn hẳn giọng Koa.
     var volume: Float {
@@ -48,6 +54,9 @@ enum KoaSound {
       case .hop: 0.25
       case .liftGrip, .liftBreath: 0.12
       case .liftPlates, .liftDown: 0.2
+      case .playRope, .playSniff: 0.13
+      case .playRoll, .playBounce, .playSneeze: 0.2
+      case .playGroove: 0.26
       default: 0.4
       }
     }
@@ -82,6 +91,35 @@ enum KoaSound {
     case .down: .liftDown
     }
     play(cue, gain: Float.random(in: 0.75...1))
+  }
+
+  /// Tiếng của cảnh Koa diễn trên bục (`KoaPlay`).
+  static func scene(_ sound: KoaPlay.Sound, on ball: Bool) {
+    switch sound {
+    case .hop: play(.hop, gain: 0.8)
+    case .land: ball ? play(.playBounce, gain: 0.7) : step(wood: true, gain: 1.2)
+    case .thud: play(.land, gain: 0.7)
+    case .whoosh: reaction("koa-rx-whoosh", gain: 0.6)
+    case .tick: play(.playRope, gain: Float.random(in: 0.8...1))
+    case .roll: play(.playRoll)
+    case .sneeze: play(.playSneeze)
+    case .sniff: play(.playSniff)
+    case .sparkle: reaction("koa-rx-sparkle", gain: 0.45)
+    case .music: play(.playGroove)
+    }
+  }
+
+  /// Cảnh bị ngắt: nhạc và tiếng lăn nhỏ dần rồi tắt.
+  static func endScene() {
+    for cue in [Cue.playGroove, .playRoll, .playSniff] {
+      guard let p = players[cue], p.isPlaying else { continue }
+      p.setVolume(0, fadeDuration: 0.35)
+      Task {
+        try? await Task.sleep(for: .seconds(0.4))
+        // vừa phát lại thì `play` đã đặt lại độ to: để yên
+        if p.volume == 0 { p.stop() }
+      }
+    }
   }
 
   nonisolated static let offKey = "koa.sound.off"

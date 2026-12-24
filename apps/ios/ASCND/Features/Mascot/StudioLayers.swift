@@ -58,6 +58,7 @@ struct StudioLayers: View {
   let light: Bool
   /// Sương xa của tranh gốc; khung dọc tự vẽ tường nên không cần.
   var showsHaze = true
+  var ballOut = false
   /// Màn rộng: vẽ tràn ra hai bên tranh (`KoaRoomFrame.side`), để đồ sát mép (quả bóng) không bị cắt.
   var side: CGFloat = 0
 
@@ -73,6 +74,14 @@ struct StudioLayers: View {
     .frame(width: size.width, height: size.height, alignment: .topLeading)
     .allowsHitTesting(false)
     .accessibilityHidden(true)
+  }
+
+  /// Quả bóng đang ở trong cảnh diễn của Koa: lớp đồ đạc bỏ nó ra.
+  private func props(_ o: StudioScene.Options) -> StudioScene.Options {
+    guard ballOut, o.decor["plants"] == nil else { return o }
+    var o = o
+    o.omit.formUnion(StudioScene.ballElements)
+    return o
   }
 
   @ViewBuilder private func canvas(_ layer: StudioScene.Layer) -> some View {
@@ -95,7 +104,7 @@ struct StudioLayers: View {
   }
 
   private func image(_ layer: StudioScene.Layer, plantSway: Double = 0) -> some View {
-    var o = options
+    var o = layer.kind == .props ? props(options) : options
     o.plantSway = plantSway
     return StudioLayerImage(options: o, layer: layer.id, side: side).equatable()
       .roomBleed(side, width: size.width, height: size.height)
@@ -256,13 +265,15 @@ struct StudioTallRoom: View {
   @State private var motes = StudioMotes()
 
   /// Thời tiết ngoài cửa sổ hôm nay (Kiệt chọn A 23/11: theo mùa, cố định theo ngày). DEBUG: `-koaWeather rain`.
-  private var weather: KoaWeather {
+  private var weather: KoaWeather { Self.weather(lens.options) }
+
+  static func weather(_ room: StudioScene.Options) -> KoaWeather {
     #if DEBUG
       let args = ProcessInfo.processInfo.arguments
       if let i = args.firstIndex(of: "-koaWeather"), i + 1 < args.count, let w = KoaWeather(rawValue: args[i + 1]) { return w }
     #endif
     // núi thì mưa mùa đông thành tuyết
-    return KoaWeather.of(Date.now, window: RoomScene.of(lens.options) == .cabin ? "mountain" : lens.options.decor["window"])
+    return KoaWeather.of(Date.now, window: RoomScene.of(room) == .cabin ? "mountain" : room.decor["window"])
   }
 
   /// Cùng đường lia với sân khấu; không lia khi Giảm chuyển động hay phòng ngủ hiện ngay (`KoaLens.instant`).

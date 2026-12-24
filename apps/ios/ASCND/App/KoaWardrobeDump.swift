@@ -17,7 +17,11 @@
 
     private struct Cell {
       let label: String
-      let view: KoaFigureView
+      let view: AnyView
+      init(label: String, view: some View) {
+        self.label = label
+        self.view = AnyView(view)
+      }
     }
 
     @MainActor private func write(_ name: String, _ cells: [Cell], columns: Int, scale: CGFloat = 1, to dir: URL) {
@@ -216,6 +220,25 @@
         try? "ok".write(to: dir.appending(path: "DONE"), atomically: true, encoding: .utf8)
         return
       }
+      // Storyboard các cảnh diễn trong phòng (`KoaPlay`): `ASCND_DEBUG_PLAY=1`, từng cảnh một tấm.
+      if ProcessInfo.processInfo.environment["ASCND_DEBUG_PLAY"] == "1" {
+        let looks: [(String, KoaFlags.Worn, Int)] = [
+          ("tran", [:], 0), ("bo", KoaEmotion.worn(["head_band", "top_tee", "bottom_jogger", "shoes_lifter", "hand_wrap"]), 2),
+          ("hoodie", KoaEmotion.worn(["head_cap", "top_hoodie", "bottom_jogger"]), 5),
+        ]
+        for scene in KoaPlay.Scene.allCases {
+          for (n, look) in looks.enumerated() {
+            let step = Double(ProcessInfo.processInfo.environment["ASCND_DEBUG_PLAY_STEP"] ?? "") ?? 0.3
+            write(
+              "play_\(scene.rawValue)_\(look.0)",
+              stride(from: 0.0, to: scene.length, by: step).map { t in
+                Cell(label: String(format: "%.2f", t), view: KoaPlayCell(scene: scene, t: t, worn: look.1, build: look.2, guest: KoaPlay.Visitor.allCases[n]))
+              }, columns: 10, scale: 1.2, to: dir)
+          }
+        }
+        try? "ok".write(to: dir.appending(path: "DONE"), atomically: true, encoding: .utf8)
+        return
+      }
       // Từng khung của bốn bài tập trong phòng (24/12): `ASCND_DEBUG_LIFTS=1`.
       if ProcessInfo.processInfo.environment["ASCND_DEBUG_LIFTS"] == "1" {
         let looks: [(KoaFlags.Worn, Int)] = [([:], 0), (KoaEmotion.worn(["top_tank", "bottom_squat", "shoes_lifter", "hand_wrap"]), 3), (KoaEmotion.worn(["top_hoodie", "bottom_jogger"]), 5)]
@@ -320,6 +343,35 @@
         }
       }
       try? "ok".write(to: dir.appending(path: "DONE"), atomically: true, encoding: .utf8)
+    }
+  }
+
+  /// Một ô storyboard: Koa của cảnh ở giây `t`, có mặt sàn và bóng.
+  private struct KoaPlayCell: View {
+    let scene: KoaPlay.Scene
+    let t: Double
+    let worn: KoaFlags.Worn
+    let build: Int
+    let guest: KoaPlay.Visitor
+
+    var body: some View {
+      let size = 112.0, unit = size / 240, foot = CGPoint(x: 115, y: 252)
+      let f = KoaPlay.frame(scene, at: t, ball: KoaPlay.Ball(x: 200, y: 58, r: 42), guest: guest)
+      let room = StudioScene.Options()
+      ZStack(alignment: .topLeading) {
+        Rectangle().fill(Color(red: 0.24, green: 0.21, blue: 0.38)).frame(height: 40).offset(y: 240)
+        Ellipse().fill(.black.opacity(0.35 / (1 + f.air / 60))).frame(width: 90 / (1 + f.air / 160), height: 12)
+          .position(x: foot.x + f.x * unit, y: foot.y)
+        KoaPlayProps(frame: f, front: false, foot: foot, unit: unit, light: false, room: room)
+        KoaFigureView(
+          expression: f.expression, worn: worn, size: size, paper: false, build: build, walk: f.pose, bleeds: true,
+          headLook: f.look, eyes: f.look, blink: 0, groundShadow: false, date: .now, limbs: f.limbs)
+          .modifier(KoaPlayMotion(frame: f, unit: unit))
+          .offset(x: foot.x - size / 2, y: foot.y - size * KoaMath.aspect + 3 * unit)
+        KoaPlayProps(frame: f, front: true, foot: foot, unit: unit, light: false, room: room)
+      }
+      .frame(width: 230, height: 280, alignment: .topLeading)
+      .clipped()
     }
   }
 #endif

@@ -124,7 +124,7 @@ import Testing
       px = f.x
       py = f.depth
       if f.behavior == "rest" { rest += 1.0 / 30 }
-      if f.why != last, f.behavior == "explore" { visits.append(f.why) }
+      if f.why != last, f.behavior == "play" { visits.append(f.why) }
       last = f.why
       t += 1.0 / 30
     }
@@ -138,8 +138,8 @@ import Testing
     for s in Self.seeds {
       let a = Self.tally(Affect(energy: 0.3), seed: s)
       let b = Self.tally(Affect(energy: 0.9), seed: s)
-      low += a.walked
-      high += b.walked
+      low += Double(a.visits.count)
+      high += Double(b.visits.count)
       restLow += a.rest
       restHigh += b.rest
     }
@@ -157,21 +157,18 @@ import Testing
     #expect(d.interest(board, proud) > d.interest(board, calm))
   }
 
-  /// Ngày nghỉ: phần lớn thời gian Koa ở phía cửa sổ, ít ra kệ tạ.
-  @Test func restDayStaysByTheWindow() {
-    let window = KoaRoomMap.anchor("window")!.stand, shelf = KoaRoomMap.anchor("shelf")!.stand
-    var near = 0, gym = 0
-    for s in Self.seeds {
-      var d = KoaDirector.Director(seed: s)
-      var ctx = KoaDirector.Context()
-      ctx.affect = Affect(energy: 0.55, calm: true)
-      for _ in 0..<(30 * 900) {
-        let f = d.step(1.0 / 30, ctx: ctx)
-        if f.plane == .floor, hypot(f.x - window.x, f.depth - window.d) < 30 { near += 1 }
-        if f.plane == .floor, hypot(f.x - shelf.x, f.depth - shelf.d) < 30 { gym += 1 }
+  /// Ngày nghỉ và lúc ít sức: có diễn, nhưng không cảnh nào tốn sức.
+  @Test func restDayScenesAreGentle() {
+    for affect in [Affect(energy: 0.8, calm: true), Affect(energy: 0.3)] {
+      var scenes = Set<KoaPlay.Scene>()
+      for s in Self.seeds {
+        var d = KoaDirector.Director(seed: s)
+        var ctx = KoaDirector.Context()
+        ctx.affect = affect
+        for _ in 0..<(30 * 900) { if let now = d.step(1.0 / 30, ctx: ctx).scene { scenes.insert(now) } }
       }
+      #expect(!scenes.isEmpty && scenes.allSatisfy { !$0.isIntense }, "\(scenes)")
     }
-    #expect(near > gym * 2)
   }
 
   /// Không có vòng lặp cố định: chuỗi việc không tự lặp theo chu kỳ ngắn (30/10: từng là 6
@@ -190,7 +187,7 @@ import Testing
         let same = zip(seq, seq.dropFirst(period)).filter { $0 == $1 }.count
         #expect(Double(same) / Double(seq.count - period) < 0.7, "chu kỳ \(period), hạt \(s)")
       }
-      #expect(Set(seq.filter { $0.contains("tò mò") }).count == KoaRoomMap.anchors.count)
+      #expect(Set(seq.filter { $0.contains("diễn cảnh") }).count == KoaPlay.Scene.allCases.count)
     }
   }
 
@@ -428,7 +425,7 @@ import Testing
       }
     }
     #expect(arrived)
-    #expect(d.plane == .floor)
+    #expect(d.plane == .stage)
     #expect(hypot(d.walker.x - KoaRoomMap.door.x, d.walker.y - KoaRoomMap.door.d) <= 12)
   }
 
@@ -588,6 +585,20 @@ import Testing
     #expect(left >= KoaRoomMap.stageMark.x - 2)
     var b = KoaBedtime()
     #expect((b.shot(at: 0).walk?.turn ?? 0) > 0.9)
+  }
+
+  /// Koa không lơ lửng: chân ở mặt bục, nhún qua mép đúng lúc mép bục trôi tới, rồi ở mặt sàn trước khi sang phòng ngủ.
+  @Test func stepsOffThePodiumAtItsEdge() {
+    let z = KoaParallax.overscan, top = KoaBedtime.fromFeet, floor = top + KoaRoomMap.stageHeight * z
+    #expect(KoaBedtime.gymFeet(0) == top)
+    #expect(abs(KoaBedtime.gymFeet(KoaBedtime.pan * 0.42) - floor) < 1e-9)
+    let edge = 195 + (KoaRoomMap.stageCenter.x + KoaRoomMap.stageRadius.x - 195) * z
+    var b = KoaBedtime()
+    for (t, on) in [(KoaBedtime.drop.at, true), (KoaBedtime.drop.at + KoaBedtime.drop.air, false)] {
+      // phòng trôi một bề ngang màn, theo đường cong êm hai đầu
+      let x = b.shot(at: t).x + StudioScene.width * KoaBedtime.smooth(t / KoaBedtime.pan)
+      #expect(on ? x + 12 < edge : x - 12 > edge, "\(t): \(x) / \(edge)")
+    }
   }
 
   @Test func blanketFoldsBackOnWaking() {

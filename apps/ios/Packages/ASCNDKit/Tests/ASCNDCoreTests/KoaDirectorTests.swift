@@ -176,7 +176,7 @@ struct KoaDirectorTests {
     #expect(proud == 1)
   }
 
-  /// Không lặp lại: 20 phút, không ghé cùng một đồ vật hai lần liền, có nhiều loại việc,
+  /// Không lặp lại: 20 phút, không diễn cùng một cảnh hai lần liền, có nhiều loại việc,
   /// và phần lớn thời gian là đứng yên / tại chỗ (không thành game chạy loăng quăng).
   @Test func variedAndCalm() {
     var d = KoaDirector.Director(seed: 21)
@@ -190,7 +190,7 @@ struct KoaDirectorTests {
       total += 1
       if f.walk == nil || (f.walk?.weight ?? 0) < 0.05 { still += 1 }
       kinds.insert(f.behavior)
-      if f.behavior != lastKind, f.behavior == "explore", let w = f.why.split(separator: " ").last {
+      if f.behavior != lastKind, f.behavior == "play", let w = f.why.split(separator: " ").last {
         visits.append(String(w))
       }
       lastKind = f.behavior
@@ -199,7 +199,7 @@ struct KoaDirectorTests {
     #expect(invalid == 0)
     for (a, b) in zip(visits, visits.dropFirst()) { #expect(a != b, "\(visits)") }
     #expect(Set(visits).count >= 3)
-    #expect(kinds.isSuperset(of: ["rest", "explore", "lookAround"]))
+    #expect(kinds.isSuperset(of: ["rest", "play", "lookAround"]))
     #expect(still / total > 0.6)
   }
 

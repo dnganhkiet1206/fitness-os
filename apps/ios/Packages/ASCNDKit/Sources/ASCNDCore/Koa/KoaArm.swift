@@ -222,7 +222,14 @@ extension KoaRender {
 
   /// Tay trên áo, vẽ ngay trước đầu.
   static func armsOverTop(_ c: Context) -> [Element] {
-    guard !KoaScene.rn, !c.dress, !c.itemsOnly, c.arms != .only, let g = c.gesture else { return [] }
+    guard !KoaScene.rn, !c.dress, !c.itemsOnly, c.arms != .only else { return [] }
+    if let free = c.limbs {
+      return [true, false].flatMap { left -> [Element] in
+        guard free.over(left: left), let l = armLits[left ? "armRankL" : "armRankR"] else { return [] }
+        return limb(l, left ? free.left : free.right, left: left, c, layer: .overTop)
+      }
+    }
+    guard let g = c.gesture else { return [] }
     return [true, false].flatMap { left -> [Element] in
       guard g.overTop(left: left), let l = armLits[left ? "armRankL" : "armRankR"],
         let arm = g.limb(left: left, amount: c.gestureAmount, t: c.live ? c.t : 0)

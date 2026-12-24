@@ -51,21 +51,24 @@ struct KoaScenarioTests {
     }
   }
 
-  // 4. Khám phá: qua đủ các hạt, mọi đồ vật đều được ghé; không ghé một món hai lần liền.
-  @Test func exploresEveryObject() {
-    var seen = Set<String>()
+  // 4. Cảnh diễn: qua đủ các hạt, cảnh nào cũng được diễn; không diễn một cảnh hai lần liền, và diễn ngay trên bục.
+  @Test func performsEveryScene() {
+    var seen = Set<KoaPlay.Scene>()
     for seed in Self.seeds {
       var d = KoaDirector.Director(seed: seed)
-      var last = ""
-      var visits: [String] = []
-      Self.run(&d, 600) { f in
-        if f.behavior == "explore", last != "explore" { visits.append(f.why) }
-        last = f.behavior
+      var last: KoaPlay.Scene?
+      var shows: [KoaPlay.Scene] = []
+      var strayed = 0
+      Self.run(&d, 900) { f in
+        if let s = f.scene, last == nil { shows.append(s) }
+        last = f.scene
+        if f.plane != .stage || hypot(f.x - KoaRoomMap.stageMark.x, f.depth - KoaRoomMap.stageMark.d) > 20 { strayed += 1 }
       }
-      seen.formUnion(visits.compactMap { $0.split(separator: " ").last.map(String.init) })
-      for (a, b) in zip(visits, visits.dropFirst()) { #expect(a != b) }
+      seen.formUnion(shows)
+      #expect(strayed == 0, "tự đi khỏi chỗ đứng")
+      for (a, b) in zip(shows, shows.dropFirst()) { #expect(a != b) }
     }
-    #expect(seen == Set(KoaRoomMap.anchors.map(\.name)))
+    #expect(seen == Set(KoaPlay.Scene.allCases))
   }
 
   // 5. Tương tác: chạm khi Koa đang nghỉ → Koa làm theo ngay ở điểm an toàn đầu tiên.
@@ -161,7 +164,7 @@ struct KoaScenarioTests {
     }
     #expect(nan == 0)
     #expect(invalid == 0)
-    #expect(kinds.isSuperset(of: ["rest", "explore", "lookAround", "home"]))
+    #expect(kinds.isSuperset(of: ["rest", "play", "lookAround"]))
     #expect(stuck < 120, "kẹt một việc \(stuck) giây")
     #expect(d.history.count <= 8 && d.visited.count <= 6)
     #expect(worstScale < 0.05)
@@ -237,9 +240,9 @@ struct KoaScenarioTests {
     let x = d.walker.x, y = d.walker.y
     Self.run(&d, 600, ctx: ctx)
     #expect(d.walker.x == x && d.walker.y == y)
-    var moved = false
-    Self.run(&d, 300) { f in if hypot(f.x - x, f.depth - y) > 5 { moved = true } }
-    #expect(moved)
+    var played = false
+    Self.run(&d, 300) { f in if f.scene != nil { played = true } }
+    #expect(played)
   }
 
   // Người xem đặt Koa ở đâu thì Koa ở yên đó một lúc.
@@ -253,7 +256,7 @@ struct KoaScenarioTests {
     #expect(hypot(d.walker.x - s.x, d.walker.y - s.d) < 1.5)
   }
 
-  // Khuya: đi lại ít hơn hẳn ban ngày.
+  // Khuya: diễn ít hơn hẳn ban ngày, và không cảnh nào tốn sức.
   @Test func quieterAtNight() {
     func trips(_ night: Bool) -> Int {
       var n = 0
@@ -263,7 +266,8 @@ struct KoaScenarioTests {
         ctx.night = night
         var last = ""
         Self.run(&d, 900, ctx: ctx) { f in
-          if f.behavior != last, f.behavior == "explore" || f.behavior == "home" { n += 1 }
+          if f.behavior != last, f.behavior == "play" { n += 1 }
+          if night, f.scene?.isIntense == true { Issue.record("khuya mà diễn \(String(describing: f.scene))") }
           last = f.behavior
         }
       }

@@ -32,3 +32,7 @@ fade 1,5 ms / 12 ms ở đầu / cuối để hết tiếng tách, đỉnh ≤ -
 **Tiếng tập tạ** (24/12/2026): `lift.py` tạo `koa-lift-grip` (nắm tạ), `koa-lift-breath` (thở ra), `koa-lift-set`
 (bánh tạ chạm bục), `koa-lift-down` (đặt tạ xuống). Tổng hợp bằng numpy, không bản ghi, không giấy phép. Thời điểm kêu
 ở `KoaLift.sounds(from:to:)` (ASCNDCore), độ to ở `KoaSound.Cue.volume`.
+
+**Tiếng các cảnh diễn** (24/12/2026): `play.py` tạo `koa-play-rope` (dây lướt sàn), `koa-play-roll` (bóng lăn), `koa-play-bounce`
+(bóng nảy), `koa-play-sniff` / `koa-play-sneeze` (khịt mũi, hắt hơi) và `koa-play-groove.m4a` (nhạc nhún nhảy, 100 nhịp / phút, 24
+phách, khớp `KoaPlay.beat`). Tổng hợp bằng numpy, không bản ghi, không giấy phép. Thời điểm kêu ở `KoaPlay.marks` (ASCNDCore).

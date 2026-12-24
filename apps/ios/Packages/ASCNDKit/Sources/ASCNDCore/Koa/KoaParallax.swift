@@ -13,7 +13,7 @@ public enum KoaParallax {
   /// `zoom`: phòng đang phóng sẵn thì quy chỗ chạm về toạ độ gốc.
   public static func floorTap(x: Double, y: Double, scale: Double, top: Double, zoom: Double) -> KoaRoomMap.Spot {
     let cx = StudioScene.width / 2
-    return KoaRoomMap.spot(
+    return KoaRoomMap.stageSpot(
       screenX: cx + (x / scale - cx) / zoom,
       y: anchorY + (y / scale + top - anchorY) / zoom)
   }
