@@ -116,10 +116,17 @@ struct KoaBubble: View {
   let headY: Double
 
   private var k: Double { Double(width) / StudioScene.width }
-  private var centerX: Double { min(Double(width) - 96, max(96, x * k)) }
+  /// Koa đứng bên trái bảng (kể cả giữa bục): bong bóng dừng ở mép trái bảng để không che số (Kiệt 23/12).
+  private var besideBoard: Bool { x < RoomPanel.rect.x + 10 }
+  private var centerX: Double {
+    let free = min(Double(width) - 96, max(96, x * k))
+    return besideBoard ? max(96, min(free, (RoomPanel.rect.x - 5) * k - 95)) : free
+  }
+  /// Bong bóng bị đẩy khỏi đầu Koa: dồn chữ về phía Koa để đuôi còn chỉ đúng.
+  private var pushed: Bool { besideBoard && x * k - centerX > 20 }
 
   var body: some View {
-    VStack(spacing: 0) {
+    VStack(alignment: pushed ? .trailing : .center, spacing: 0) {
       Text(verbatim: line)
         // KOA-T45: cỡ chữ theo Dynamic Type (subheadline = 15 pt ở cỡ mặc định); trước là 15 pt cố định nên
         // trần `xxLarge` bên dưới không có tác dụng.
@@ -134,11 +141,11 @@ struct KoaBubble: View {
       BubbleTail()
         .fill(Color(red: 0.98, green: 0.96, blue: 0.92))
         .frame(width: 16, height: 9)
-        .offset(x: (x * k - centerX) * 0.5, y: -1)
+        .offset(x: pushed ? -16 : (x * k - centerX) * 0.5, y: -1)
     }
     .frame(maxWidth: 190)
     .shadow(color: .black.opacity(0.25), radius: 8, y: 3)
-    .frame(width: 190, height: 110, alignment: .bottom)
+    .frame(width: 190, height: 110, alignment: pushed ? .bottomTrailing : .bottom)
     .position(x: centerX, y: headY * k - 52)
     .allowsHitTesting(false)
     .accessibilityElement(children: .ignore)

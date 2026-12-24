@@ -1720,3 +1720,8 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
   - **Phòng thay đồ:** mua xong mà mất mạng thì món vẫn được giữ; câu báo nằm cạnh nút.
   - **Cần trước khi nộp App Store:** ảnh chụp iPad (app khai báo chạy trên iPad). **iPhone Duo tràn viền** cần Xcode 27.1 (SDK iOS 27.1); bản dựng bằng SDK hiện tại chạy trong khung cỡ quen thuộc trên màn trong.
   - **NOT RUN:** iPad và iPhone Duo, cả thật lẫn mô phỏng: mới thử bằng khung giả 466×678, 669×951, 951×669, 834×1210, 1210×834 trên mô phỏng iPhone, gồm gập / mở / xoay giữa lúc gõ tìm món, sửa số tạ và đang nghỉ. Camera thật ở mọi chiều; widget trên iPad; thẻ xác nhận mã vạch, ảnh tiến trình và hộp thư góp ý ở cỡ rộng.
+- **Phòng Koa hợp sân khấu, bảng tường mới, sàn và thảm là hai món riêng (23/12/2026, Kiệt yêu cầu, nhánh `claude/phong-hop-san-khau`):**
+  - **Bảng tường** treo dưới bậu cửa, năm trang (Hôm nay, Tuần này, Hạng, Kỷ lục mới nhất, Sức mạnh); chạm màn hình mở trang chi tiết, hai nút dưới là nguồn và sang trang. Không có số thì ghi rõ phải làm gì.
+  - **Sàn** (gốc, cao su, gỗ xương cá, bê tông) và **thảm** (gốc, cói bện, len than) mua riêng ở tab Đồ phòng.
+  - **Migration `20261224090000_koa_room_floor_rug` CHƯA áp production, chờ Kiệt duyệt trong chat.** Chỉ thêm năm giá vào `shop_prices`. Chưa áp thì năm món mới báo "Món này chưa mở bán"; phần còn lại dùng bình thường.
+  - **NOT RUN:** mua thật sàn / thảm (chờ migration), VoiceOver thật, iPad và iPhone Duo với phòng mới, CPU trên iPhone thật với phòng mới.

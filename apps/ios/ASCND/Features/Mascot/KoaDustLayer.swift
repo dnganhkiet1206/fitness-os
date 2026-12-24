@@ -396,20 +396,10 @@ struct KoaDustHighAngle: View {
   /// Đồ Koa đang mặc, đúng như Koa của sân khấu (`MascotRoomView.sceneWorn`).
   var worn: KoaFlags.Worn = [:]
   var build = 0
-  /// Màu theo phòng đang hiện: ban đêm phòng tím, đèn vàng — trước 21/12 góc này luôn vẽ phòng ban ngày.
-  var daytime = true
+  /// Căn phòng đang hiện: góc này dùng đúng sàn, thảm và sân khấu của phòng (23/12; trước đó vẽ riêng một phòng tím).
+  var room = StudioScene.Options()
   /// Khung phòng trên màn; màn rộng thì sàn và tường vẽ tiếp hai bên, bục vẫn trọn trong khung.
   var frame: KoaRoomFrame?
-
-  private struct Ink {
-    let floor, seam, wall, skirt, shelf, shelfEdge, itemA, itemB, leaf, pot, ball, side, label, top, rim, dust, grain: UInt32
-  }
-  private static let day = Ink(
-    floor: 0xC99A6A, seam: 0xB5855A, wall: 0xF1E3CC, skirt: 0xD9C2A0, shelf: 0xB9864F, shelfEdge: 0x8A5F33, itemA: 0xE9B43C, itemB: 0x5A6C8C,
-    leaf: 0x4E9A55, pot: 0xC46A3C, ball: 0xE07B4F, side: 0x6E5236, label: 0xF5A623, top: 0xA07E5C, rim: 0xF5A623, dust: 0x8F8574, grain: 0x8E8270)
-  private static let night = Ink(
-    floor: 0x40304F, seam: 0x2F2340, wall: 0x2B2450, skirt: 0x4A3F8C, shelf: 0x4C3763, shelfEdge: 0x2B1F3D, itemA: 0xFFC24D, itemB: 0x6D5BD0,
-    leaf: 0x3D8254, pot: 0x5A3F7A, ball: 0x7B61FF, side: 0x151A33, label: 0xFFB020, top: 0x3A2E40, rim: 0xFFB020, dust: 0x8F8574, grain: 0x9D927F)
 
   var body: some View {
     Canvas { ctx, size in
@@ -419,7 +409,7 @@ struct KoaDustHighAngle: View {
       // màn rộng: khung hẹp theo chiều cao nên lại gần thêm một phần ba, bục không quá nhỏ giữa màn
       let wide = (frame?.side ?? 0) > 0
       let k = wide ? Double(frame?.scene ?? size.width) / 1260 * 1.32 : Double(size.width) / 1260
-      let ink = daytime ? Self.day : Self.night
+      let ink = RoomGround.overhead(room)
       var c = ctx
       c.translateBy(x: (Double(size.width) - 1260 * k) / 2, y: 0)
       c.scaleBy(x: k, y: k)
@@ -429,49 +419,34 @@ struct KoaDustHighAngle: View {
       let u = KoaRepairScene.seg(d.t, 18.65, 20.75), rot = 2.5 - 5 * u, z = 1.22 + 0.06 * sin(.pi * u)
       let px = KoaRepairScene.lerp(640, me.x, 0.6), py = KoaRepairScene.lerp(1500, me.y - 200, 0.25)
       c.translateBy(x: 630, y: 1368); c.rotate(by: .degrees(rot)); c.scaleBy(x: z, y: z); c.translateBy(x: -px, y: -py)
-      let col = KoaRepairLayer.col
+      func col(_ hex: UInt32, _ o: Double = 1) -> Color { KoaRepairLayer.col(hex, o) }
       let out = wide ? 1200.0 : 0   // vẽ thêm ra hai bên (đơn vị storyboard)
-      c.fill(Path(CGRect(x: -400 - out, y: -400, width: 2060 + 2 * out, height: 3536)), with: .color(col(ink.floor, 1)))
-      var planks = Path()
-      for i in wide ? -24...24 : -8...8 { planks.move(to: CGPoint(x: 640 + i * 70, y: -200)); planks.addLine(to: CGPoint(x: 640 + i * 260, y: 2936)) }
-      c.stroke(planks, with: .color(col(ink.seam, 0.55)), lineWidth: 5)
-      var seams = Path()
-      for y in [300.0, 620, 980, 1380, 1830, 2330] { seams.move(to: CGPoint(x: -50 - out, y: y)); seams.addLine(to: CGPoint(x: 1310 + out, y: y)) }
-      c.stroke(seams, with: .color(col(ink.seam, 0.35)), lineWidth: 3)
-      c.fill(Path(CGRect(x: -60 - out, y: -60 - out, width: 1380 + 2 * out, height: 380 + out)), with: .color(col(ink.wall, 1)))
-      c.fill(Path(CGRect(x: -60 - out, y: 300, width: 1380 + 2 * out, height: 26)), with: .color(col(ink.skirt, 1)))
-      var shelf = Path()
-      shelf.addLines([CGPoint(x: -20, y: 330), CGPoint(x: 380, y: 330), CGPoint(x: 330, y: 560), CGPoint(x: -20, y: 560)]); shelf.closeSubpath()
-      c.fill(shelf, with: .color(col(ink.shelf, 1))); c.stroke(shelf, with: .color(col(ink.shelfEdge, 1)), lineWidth: 5)
-      for (x, y, r, h) in [(60.0, 420.0, 26.0, ink.itemA), (170, 450, 24, ink.itemB), (270, 420, 26, ink.itemA)] {
-        c.fill(KoaRepairLayer.circle(CGPoint(x: x, y: y), r), with: .color(col(h, 1)))
+      floor(&c, ink, out: out)
+      furniture(&c, ink, out: out)
+      // thảm rồi sân khấu: chính hình sân khấu của phòng, kéo dọc cho hợp góc nhìn từ trên
+      if let rug = ink.rug {
+        func mat(_ k: Double, _ dy: Double = 0) -> Path {
+          Path(ellipseIn: CGRect(x: H.cx - 860 * k, y: H.cy + 120 + dy - 470 * k, width: 1720 * k, height: 940 * k))
+        }
+        c.fill(mat(1, 20), with: .color(Color(hex: rug.side)))
+        c.fill(mat(1), with: .color(Color(hex: rug.body)))
+        for i in 0..<9 { c.stroke(mat(0.94 - Double(i) * 0.03), with: .color((i % 2 == 0 ? Color.black : .white).opacity(0.1)), lineWidth: 6) }
+        c.stroke(mat(0.975), with: .color(Color(hex: rug.rim).opacity(0.75)), lineWidth: 7)
       }
-      for a in stride(from: -70.0, through: 70, by: 28) {
-        var g = c
-        g.translateBy(x: 1120, y: 600); g.rotate(by: .degrees(a)); g.translateBy(x: -1120, y: -600)
-        g.fill(Path(ellipseIn: CGRect(x: 1102, y: 465, width: 36, height: 190)), with: .color(col(ink.leaf, 1)))
-      }
-      c.fill(Path(ellipseIn: CGRect(x: 1066, y: 612, width: 108, height: 56)), with: .color(col(ink.pot, 1)))
-      c.fill(KoaRepairLayer.circle(CGPoint(x: 1190, y: 760), 80), with: .color(col(ink.ball, 1)))
-      // bục: thành bên + mặt trên
-      var side = Path(CGRect(x: H.cx - H.rx, y: H.cy, width: 2 * H.rx, height: H.th))
-      side.addEllipse(in: CGRect(x: H.cx - H.rx, y: H.cy + H.th - H.ry, width: 2 * H.rx, height: 2 * H.ry))
-      c.fill(side, with: .color(col(ink.side, 1)))
-      c.draw(Text(verbatim: "K O A").font(.system(size: 44, weight: .heavy)).foregroundStyle(col(ink.label, 1)),
-             at: CGPoint(x: H.cx, y: H.cy + H.ry + H.th - 40))
-      let top = Path(ellipseIn: CGRect(x: H.cx - H.rx, y: H.cy - H.ry, width: 2 * H.rx, height: 2 * H.ry))
-      c.fill(top, with: .color(col(ink.top, 1))); c.stroke(top, with: .color(col(ink.rim, 1)), lineWidth: 22)
-      c.stroke(Path(ellipseIn: CGRect(x: H.cx - H.rx + 50, y: H.cy - H.ry + 24, width: 2 * H.rx - 100, height: 2 * H.ry - 48)),
-               with: .color(col(ink.rim, 0.45)), lineWidth: 5)
+      var g = c
+      g.translateBy(x: H.cx, y: H.cy)
+      g.scaleBy(x: H.rx / 137, y: H.ry / 31)
+      g.translateBy(x: -195, y: -412)
+      KoaCanvas.draw(StudioPlans.stage(room), in: &g)
       // bụi trên mặt bục, vệt sạch theo đường trượt
       var dc = c
       dc.clip(to: Path(ellipseIn: CGRect(x: H.cx - H.rx + 12, y: H.cy - H.ry + 10, width: 2 * H.rx - 24, height: 2 * H.ry - 20)))
       dc.drawLayer { g in
-        g.fill(Path(CGRect(x: -200, y: -200, width: 1660, height: 3136)), with: .color(col(ink.dust, 0.55)))
+        g.fill(Path(CGRect(x: -200, y: -200, width: 1660, height: 3136)), with: .color(col(0x8F8574, 0.5)))
         var r = SplitMix(seed: 3)
         for _ in 0..<110 {
           let x = H.cx - 560 + 1120 * r.unit(), y = H.cy - 250 + 500 * r.unit(), rx = 7 + 9 * r.unit(), ry = 4 + 4 * r.unit()
-          g.fill(Path(ellipseIn: CGRect(x: x - rx, y: y - ry, width: 2 * rx, height: 2 * ry)), with: .color(col(ink.grain, 0.7)))
+          g.fill(Path(ellipseIn: CGRect(x: x - rx, y: y - ry, width: 2 * rx, height: 2 * ry)), with: .color(col(0x9D927F, 0.7)))
         }
         g.blendMode = .destinationOut
         for j in 0...index where shots[j].dust.high != nil {
@@ -488,7 +463,7 @@ struct KoaDustHighAngle: View {
       }
       var o = KoaRender.Options()
       o.size = 240; o.live = true; o.t = d.t * 1000; o.build = build; o.worn = worn
-      o.paper = daytime; o.flat = daytime
+      o.paper = room.light; o.flat = room.light
       o.expression = s.expression; o.mouth = s.mouth; o.gaze = s.gaze; o.walk = s.pose
       var f = c
       f.translateBy(x: me.x, y: me.y)
@@ -502,5 +477,77 @@ struct KoaDustHighAngle: View {
     .ignoresSafeArea()
     .allowsHitTesting(false)
     .accessibilityHidden(true)
+  }
+
+  /// Tường, kệ tạ, chậu cây và bóng nhìn từ trên.
+  private func furniture(_ c: inout GraphicsContext, _ ink: RoomGround.Overhead, out: Double) {
+    func col(_ hex: UInt32, _ o: Double = 1) -> Color { KoaRepairLayer.col(hex, o) }
+    let wall = Path(CGRect(x: -60 - out, y: -400 - out, width: 1380 + 2 * out, height: 720 + out))
+    c.fill(wall, with: .color(Color(hex: ink.wall)))
+    c.fill(Path(CGRect(x: -60 - out, y: 306, width: 1380 + 2 * out, height: 16)), with: .color(Color(hex: ink.rail)))
+    // kệ nhìn từ trên: mặt gỗ, hai cặp tạ
+    let shelf = Path(roundedRect: CGRect(x: -40, y: 334, width: 400, height: 200), cornerRadius: 10)
+    c.fill(shelf.offsetBy(dx: 10, dy: 22), with: .color(.black.opacity(0.28)))
+    c.fill(shelf, with: .color(Color(hex: ink.shelf))); c.stroke(shelf, with: .color(Color(hex: ink.shelfEdge)), lineWidth: 6)
+    for x: Double in [50, 220] {
+      c.fill(Path(roundedRect: CGRect(x: x - 40, y: 428, width: 80, height: 12), cornerRadius: 6), with: .color(Color(hex: ink.ball)))
+      for dx: Double in [-52, 52] {
+        c.fill(Path(roundedRect: CGRect(x: x + dx - 15, y: 404, width: 30, height: 60), cornerRadius: 9), with: .color(col(0x24242A)))
+        c.fill(Path(roundedRect: CGRect(x: x + dx * 1.42 - 6, y: 412, width: 12, height: 44), cornerRadius: 5), with: .color(Color(hex: ink.accent)))
+      }
+    }
+    c.fill(Path(ellipseIn: CGRect(x: 1060, y: 520, width: 190, height: 170)), with: .color(.black.opacity(0.25)))
+    c.fill(KoaRepairLayer.circle(CGPoint(x: 1130, y: 600), 62), with: .color(col(0xE8D9C4)))
+    for a in stride(from: 0.0, to: 360, by: 40) {
+      var g = c
+      g.translateBy(x: 1130, y: 600); g.rotate(by: .degrees(a))
+      g.fill(Path(ellipseIn: CGRect(x: -20, y: -152, width: 40, height: 150)), with: .color(col(Int(a) % 80 == 0 ? 0x3E8A54 : 0x2F7045)))
+    }
+    let ball = CGPoint(x: 1230, y: 830)
+    c.fill(KoaRepairLayer.circle(CGPoint(x: ball.x + 8, y: ball.y + 18), 92), with: .color(.black.opacity(0.25)))
+    c.fill(KoaRepairLayer.circle(ball, 90), with: .color(Color(hex: ink.ball)))
+    for r: Double in [30, 60] { c.stroke(KoaRepairLayer.circle(ball, r), with: .color(.white.opacity(0.22)), lineWidth: 4) }
+  }
+
+  /// Mặt sàn đúng vật liệu đang dùng: ván dài, xương cá, tấm cao su hay bê tông. Cột toả ra phía người xem.
+  private func floor(_ c: inout GraphicsContext, _ ink: RoomGround.Overhead, out: Double) {
+    func at(_ u: Double, _ y: Double) -> CGPoint { CGPoint(x: 640 + u * (70 + 190 * (y + 200) / 3136), y: y) }
+    let kind = RoomGround.floor(room), seam = Color(hex: ink.seam), n = out > 0 ? 24 : 9
+    c.fill(Path(CGRect(x: -400 - out, y: -400, width: 2060 + 2 * out, height: 3536)), with: .color(Color(hex: ink.floor)))
+    var pale = Path(), lines = Path()
+    // hàng ngang thưa dần về phía người xem
+    var rows = [320.0]
+    while rows.last! < 2936 { rows.append(rows.last! + (kind == .herringbone ? 60 : 190) * (0.75 + rows.last! / 2600)) }
+    for i in -n..<n {
+      let u = Double(i)
+      switch kind {
+      case .herringbone:
+        let up = i.isMultiple(of: 2)
+        for (j, y) in rows.enumerated() where j + 1 < rows.count {
+          let h = rows[j + 1] - y, a = up ? 2 * h : 0, b = up ? 0 : 2 * h
+          if (j + i + 48) % 3 == 0 {
+            pale.addLines([at(u, y + a), at(u + 1, y + b), at(u + 1, y + b + h), at(u, y + a + h)]); pale.closeSubpath()
+          }
+          lines.move(to: at(u, y + a)); lines.addLine(to: at(u + 1, y + b))
+        }
+        lines.move(to: at(u, 300)); lines.addLine(to: at(u, 2936))
+      case .smoke:
+        if (i + 48) % 3 == 0 { pale.addLines([at(u, 300), at(u + 1, 300), at(u + 1, 2936), at(u, 2936)]); pale.closeSubpath() }
+        lines.move(to: at(u, 300)); lines.addLine(to: at(u, 2936))
+        for (j, y) in rows.enumerated() where (j + i * 2 + 96) % 4 == 0 { lines.move(to: at(u, y)); lines.addLine(to: at(u + 1, y)) }
+      case .rubber, .concrete:
+        // tấm vuông lớn: hai cột một tấm
+        guard i.isMultiple(of: 2) else { continue }
+        lines.move(to: at(u, 300)); lines.addLine(to: at(u, 2936))
+        for (j, y) in rows.enumerated() where j.isMultiple(of: 2) {
+          lines.move(to: at(u, y)); lines.addLine(to: at(u + 2, y))
+          if (j / 2 + i / 2 + 48) % 3 == 0, j + 2 < rows.count {
+            pale.addLines([at(u, y), at(u + 2, y), at(u + 2, rows[j + 2]), at(u, rows[j + 2])]); pale.closeSubpath()
+          }
+        }
+      }
+    }
+    c.fill(pale, with: .color(Color(hex: ink.pale).opacity(0.35)))
+    c.stroke(lines, with: .color(seam.opacity(0.7)), lineWidth: 5)
   }
 }

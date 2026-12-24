@@ -81,27 +81,29 @@ public enum RoomLook {
     ]
   }
 
-  // Đêm: gym riêng lúc chạng vạng. Gỗ óc chó, gốm kem, cam than hồng của app, trời xanh sâu làm nền đối.
+  // Kiệt 23/12: "phòng cần cải thiện để hợp với các sân khấu hơn". Sân khấu là thứ được nhìn, phòng là nền: gỗ khói,
+  // tường xám ấm, thảm màu xám be (sân đen, trắng hay đỏ gạch đều tách ra được), đèn đen nhám. Cam của app chỉ còn là
+  // màu nhấn: logo, đầu tạ, con lăn.
   static let night = Theme(
-    wall: ("#43303A", "#2C2029"), slat: "#6B4436", gap: "#2B1B1C", led: "#FFB066", panel: "#3A2830", rail: "#6B4A40",
-    frame: "#17131A", sill: "#8A5A3E",
+    wall: ("#40393A", "#2B2627"), slat: "#5C463A", gap: "#382C29", led: "#FFC58A", panel: "#352E2F", rail: "#5B4A42",
+    frame: "#17151A", sill: "#7A5A45",
     sky: [(0, "#0D1C38"), (0.5, "#28466F"), (0.8, "#96607A"), (1, "#F79A62")], moon: "#FFF1D6", far: "#3C5880",
-    city: "#16223F", lit: "#FFCB80", stars: true, floor: ("#8A5A3F", "#3B2320"), plank: "#24130F", rug: "#B4502F",
-    trim: "#F6C98A", shade: ("#F4BE68", "#8F5A22"), cone: "#FFDDA6", glow: "#FFB15C", beam: "#9DBBE8", beamAlpha: 0.1,
+    city: "#16223F", lit: "#FFCB80", stars: true, floor: ("#6A5447", "#2E2524"), plank: "#1C1413", rug: "#8B8178",
+    trim: "#D8CDBF", shade: ("#5C5759", "#242224"), cone: "#FFDDA6", glow: "#FFB15C", beam: "#9DBBE8", beamAlpha: 0.1,
     plate: "#1B1418", neon: "#FF9A52", rim: "#FFB45A",
     props: furniture(
-      wood: ("#E3B184", "#B07A50", "#744A34", "#432820"), iron: ("#3B3B46", "#74747F", "#1D1D24"), accent: ("#FFAD7A", "#F2763A"),
-      grip: ("#D9D3CB", "#8D8782"), pot: ("#F3E6D3", "#D9C3A7", "#93795F"), ball: ("#FFC7A0", "#F07C42", "#9C421B", "#FFEBDD"),
+      wood: ("#D6AF84", "#A27A55", "#6A4E3A", "#3B2B23"), iron: ("#3B3B46", "#74747F", "#1D1D24"), accent: ("#FFAD7A", "#F2763A"),
+      grip: ("#D9D3CB", "#8D8782"), pot: ("#F3E6D3", "#D9C3A7", "#93795F"), ball: ("#C9C4BD", "#918B85", "#56514E", "#F1EDE7"),
       bottle: ("#23222B", "#45434F"), panel: "#1F191E", gear: "#40373C", podium: "#35272B", label: "#FFC98F"))
 
   static let day = Theme(
-    wall: ("#FBF4E9", "#F0E2CE"), slat: "#E6C49B", gap: "#C99F73", led: "#FFF3DC", panel: "#EAD6BB", rail: "#D1AC82",
-    frame: "#5A4A40", sill: "#C08F63", sky: [(0, "#7FC0F5"), (0.6, "#C2E2FA"), (1, "#FFEBC2")], moon: "#FFF6D6", far: "#C3D8EE",
-    city: "#9DB8D8", lit: "#F4FAFF", stars: false, floor: ("#E6BE92", "#C08C60"), plank: "#7A4C2C", rug: "#E37B4B", trim: "#FFF1DE",
-    shade: ("#F0A25E", "#B8622E"), cone: "#FFF0C9", glow: "#FFE3A8", beam: "#FFF3C8", beamAlpha: 0.5, plate: "#33272C",
+    wall: ("#F8F4EE", "#ECE5DB"), slat: "#E0C8A8", gap: "#BFA17C", led: "#FFF6E6", panel: "#E4DACD", rail: "#CBB59A",
+    frame: "#4A4442", sill: "#C6A27C", sky: [(0, "#7FC0F5"), (0.6, "#C2E2FA"), (1, "#FFEBC2")], moon: "#FFF6D6", far: "#C3D8EE",
+    city: "#9DB8D8", lit: "#F4FAFF", stars: false, floor: ("#DCC5A8", "#B79A7B"), plank: "#7D6149", rug: "#C9C0B4", trim: "#F7F1E8",
+    shade: ("#77716F", "#3B3837"), cone: "#FFF0C9", glow: "#FFE3A8", beam: "#FFF3C8", beamAlpha: 0.5, plate: "#33272C",
     neon: "#FF9A52", rim: "#FFB020",
     props: furniture(
       wood: ("#F5DDBA", "#DDB284", "#BC8A5C", "#94683F"), iron: ("#5E6274", "#9AA0B5", "#3E4152"), accent: ("#F6A67C", "#E0703C"),
-      grip: ("#C4C8D4", "#7E8496"), pot: ("#FFFFFF", "#F0E4D4", "#C3AE95"), ball: ("#FFD0B0", "#EE8450", "#B55425", "#FFFFFF"),
+      grip: ("#C4C8D4", "#7E8496"), pot: ("#FFFFFF", "#F0E4D4", "#C3AE95"), ball: ("#EDEAE5", "#B9B3AC", "#827C76", "#FFFFFF"),
       bottle: ("#3A3F5C", "#5A608A"), panel: "#4A3B38", gear: "#7A675C", podium: "#C39C74", label: "#FFD9B0"))
 }

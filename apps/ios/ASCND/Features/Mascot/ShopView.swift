@@ -696,7 +696,7 @@ struct ShopView: View {
 
   private static let spotIcon: [String: String] = [
     "shelf": "dumbbell", "board": "number.square", "window": "window.casement",
-    "plants": "leaf", "lamp": "lamp.ceiling", "podium": "circle.bottomhalf.filled",
+    "plants": "leaf", "lamp": "lamp.ceiling", "podium": "circle.bottomhalf.filled", "floor": "square.grid.3x3", "rug": "circle.circle",
   ]
 
   static func spotName(_ s: String) -> String {
@@ -706,17 +706,30 @@ struct ShopView: View {
     case "window": String(localized: "wd.spot.window")
     case "plants": String(localized: "wd.spot.plants")
     case "lamp": String(localized: "wd.spot.lamp")
+    case "floor": String(localized: "wd.spot.floor")
+    case "rug": String(localized: "wd.spot.rug")
     default: String(localized: "wd.spot.podium")
     }
   }
 
-  /// Sân khấu + 5 chỗ, cùng kiểu với hàng ô trang phục.
+  /// Sân khấu, thảm, sàn rồi 5 chỗ còn lại, cùng kiểu với hàng ô trang phục. Tám ô: máy hẹp thì lướt ngang.
   private var spots: some View {
-    HStack(spacing: 0) {
-      ForEach(["podium"] + StudioScene.decorSpots.filter { $0 != "podium" }, id: \.self) { s in
-        choice(Self.spotIcon[s] ?? "circle", Self.spotName(s), on: spot == s) { spot = s }
+    ScrollView(.horizontal) {
+      HStack(spacing: 0) {
+        ForEach(["podium", "rug", "floor"] + StudioScene.decorSpots.filter { $0 != "podium" }, id: \.self) { s in
+          choice(Self.spotIcon[s] ?? "circle", Self.spotName(s), on: spot == s) { spot = s }
+            .containerRelativeFrame(.horizontal) { w, _ in Self.tileWidth(w) }
+        }
       }
     }
+    .scrollIndicators(.hidden)
+    .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+  }
+
+  /// Đủ chỗ thì tám ô chia đều; không đủ thì ô cuối luôn ló một nửa, để biết hàng còn lướt được.
+  private static func tileWidth(_ w: CGFloat) -> CGFloat {
+    let fit = w / 56
+    return fit >= 8 ? w / 8 : w / ((fit - 0.5).rounded(.down) + 0.5)
   }
 
   // MARK: - Thẻ món

@@ -143,6 +143,8 @@ public enum StudioScene {
     public var look = false
     /// Sân khấu đang dùng (`KoaPlatform`). Chỉ phòng của app (`look`); cảnh RN giữ bục của tranh gốc.
     public var stage = KoaPlatform.oak
+    /// Không vẽ bục (ô xem trước của sàn và thảm trong tiệm).
+    public var bareStage = false
     /// Đang vẽ cảnh ngoài cửa sổ đã mua: màu của cảnh, không phải của đồ đạc (`RoomLook.scenery`).
     var scenery = false
 
@@ -159,6 +161,38 @@ public enum StudioScene {
     /// Số chấm hiện (0…7) và số chấm sáng.
     public var dots: Int
     public var lit: Int
+
+    /// What the app's wall display shows besides the number (`RoomPanel`). `nil` for the board ported from RN.
+    ///
+    /// Phần thêm của bảng trong phòng (23/12): câu giải thích, thanh tiến độ, bảy ngày, trang mấy trên mấy.
+    public var detail: Detail?
+    /// Người dùng đã tắt bảng bằng nút nguồn.
+    public var off = false
+
+    public enum Symbol: String, Sendable, Hashable { case today, week, rank, record, strength }
+    public enum Mark: Sendable, Hashable { case trained, planned, rest }
+    public struct Day: Sendable, Hashable {
+      public var letter: String
+      public var mark: Mark
+      public var today: Bool
+      public init(letter: String, mark: Mark, today: Bool) {
+        self.letter = letter
+        self.mark = mark
+        self.today = today
+      }
+    }
+    public struct Detail: Sendable, Hashable {
+      public var symbol: Symbol
+      public var caption: String
+      /// Số phụ bên phải ("+5 kg", "Hạng 3/6").
+      public var aside = ""
+      /// Số phụ là một mức tăng: màu xanh và mũi tên lên.
+      public var good = false
+      public var progress: Double?
+      public var days: [Day] = []
+      public var page = 0
+      public var pages = 1
+    }
 
     /// Từ ba ký tự trở lên thì số đứng một mình giữa bảng.
     var isWide: Bool { value.count > 2 }
@@ -305,7 +339,7 @@ public enum StudioScene {
     var gone = o.omit
     let podium = decorData.spots["podium"] ?? []
     if decor {
-      for (spot, id) in o.decor where !(o.look && spot == "podium") {
+      for (spot, id) in o.decor where !(o.look && (spot == "podium" || spot == "board")) {
         guard let idx = decorData.spots[spot], let first = idx.min(), let v = decorData.variants["\(spot).\(id)"]
         else { continue }
         skip.formUnion(idx)
@@ -331,8 +365,10 @@ public enum StudioScene {
     func onBoard(_ n: JSONValue) -> Bool { n["at"]?.intValue.map { boardSpot.contains($0) } == true }
     func shiftedOne(_ e: KoaRender.Element) -> KoaRender.Element { boardDust(e) }
     func shifted(_ es: [KoaRender.Element]) -> [KoaRender.Element] {
-      es.isEmpty || (boardShift == 0 && boardLift == 0) ? es : [KoaRender.Element("G", matrix: [1, 0, 0, 1, boardShift, boardLift], kids: es)]
+      es.isEmpty ? es : [KoaRender.Element("G", matrix: boardMatrix, kids: es)]
     }
+    /// Phòng của app: bảng mới (`RoomPanel`) thay trọn bảng của tranh gốc.
+    let panel = o.look && decor
     // bụi: từng hạt một (giữ thứ tự, số phần tử như cũ), hạt nằm trên bảng dời theo bảng
     func dustTree(_ ns: [JSONValue]) -> [KoaRender.Element] {
       ns.compactMap { n in element(n, o, skin).map { onBoard(n) ? shiftedOne($0) : $0 } }
@@ -341,7 +377,7 @@ public enum StudioScene {
     let stage = o.look && decor ? podium.min().map { $0...(template.count - 1) } : nil
     func step(_ i: Int, _ v: JSONValue, _ cur: inout [KoaRender.Element]) {
       if let stage, stage.contains(i) {
-        if i == stage.lowerBound, !mask, only.map({ $0.contains(i) }) ?? true { cur += KoaPlatform.tree(o) }
+        if i == stage.lowerBound, !mask, !o.bareStage, only.map({ $0.contains(i) }) ?? true { cur += KoaPlatform.tree(o) }
         return
       }
       if mask, !o.omit.contains(i), let extra = swap[i] {
@@ -354,6 +390,7 @@ public enum StudioScene {
       // và vẫn có khi kệ / bảng là đồ đã mua (phần tử gốc khi ấy bị bỏ qua ngay dưới)
       if decor, i == KoaShelf.cupsAt { cur += KoaShelf.cupTree(o) }
       if decor, i == KoaShelf.framesAt { out += KoaShelf.frameTree(o) }
+      if panel, boardSpot.contains(i) { return }
       if skip.contains(i) {
         // bụi vẫn nằm sau chỗ này khi nó là đồ mua (cây mua thay cả quả bóng; trước đây mất hết bụi)
         if !mask, i == decorData.dustAfter { cur += dustTree(dust) }
@@ -386,7 +423,11 @@ public enum StudioScene {
       var cur: [KoaRender.Element] = []
       step(i, v, &cur)
       out += boardSpot.contains(i) ? shifted(cur) : cur
-      if decor, !mask, o.boardButton, let last = boardSpot.max(), i == last, only.map({ $0.contains(last) }) ?? true {
+      if panel {
+        if let last = boardSpot.max(), i == last, only.map({ $0.contains(last) }) ?? true {
+          out += mask ? RoomPanel.silhouette(o) : RoomPanel.tree(o)
+        }
+      } else if decor, !mask, o.boardButton, let last = boardSpot.max(), i == last, only.map({ $0.contains(last) }) ?? true {
         out += boardButton()
       }
     }
@@ -408,35 +449,24 @@ public enum StudioScene {
   /// Màu bóng của phòng (tranh ngày thay đen bằng nâu ấm).
   public static func castColor(light: Bool) -> String { light ? dayColors["#000000"] ?? "#000000" : "#000000" }
 
-  /// Bảng số dời sang trái (đơn vị phòng) cho gọn trong khung dọc: phòng phóng sẵn ×`overscan` quanh giữa nên mép
-  /// phải bảng (x 370) hiện ở 386 / 390 và lòi khỏi màn khi máy lia (Kiệt 23/11). Mọi thứ gắn với bảng dời theo:
-  /// đồ mua, bụi, vết nứt, đoạn diễn sửa bảng, chỗ Koa nhìn, vùng chạm.
-  public static let boardShift = -16.0
-  /// Bảng số nhích lên gần bậu cửa sổ (đơn vị phòng; âm = lên) — Kiệt 23/11 khoanh chỗ mới trên ảnh simulator.
-  /// Cũng như `boardShift`: mọi thứ gắn với bảng dời theo; dây điện dài ra, ổ cắm đứng yên trên ván ốp.
-  /// 23/12: nhích thêm 12 để tai Koa đứng giữa bục không che hàng chấm.
-  public static let boardLift = -32.0
+  /// How far the wall display hangs from the board of the original drawing (centre 321, 276). Everything tied to the
+  /// board follows: dust, cracks, the repair scene, where Koa looks, the tap area.
+  ///
+  /// Bảng dời bao xa so với tranh gốc, tính từ `RoomPanel.rect` (23/12: treo dưới ô cửa, trên tầm tai Koa).
+  public static let boardShift = RoomPanel.rect.x + RoomPanel.rect.w / 2 - 321
+  public static let boardLift = RoomPanel.rect.y + RoomPanel.rect.h / 2 - 276
+  /// Bảng gốc 102 × 62 → khung mới: bụi vẽ theo bảng gốc giãn vừa khung.
+  static let boardMatrix: KoaMath.Mat = {
+    let sx = RoomPanel.rect.w / 102, sy = RoomPanel.rect.h / 62
+    return [sx, 0, 0, sy, 321 + boardShift - 321 * sx, 276 + boardLift - 276 * sy]
+  }()
 
   /// Một phần tử (bụi) nằm trên bảng: dời theo bảng.
-  public static func boardDust(_ e: KoaRender.Element) -> KoaRender.Element {
-    boardShift == 0 && boardLift == 0 ? e : KoaRender.Element("G", matrix: [1, 0, 0, 1, boardShift, boardLift], kids: [e])
-  }
+  public static func boardDust(_ e: KoaRender.Element) -> KoaRender.Element { KoaRender.Element("G", matrix: boardMatrix, kids: [e]) }
 
-  /// Nút nguồn nhỏ dưới mép bảng (toạ độ `KoaRepairScene.Board.buttonPx`, đã gồm `boardShift` / `boardLift`):
-  /// vỏ tối, mặt nút, đèn báo xanh. Đoạn diễn sửa bảng vẽ cùng hình (`KoaRepairLayer`) nên vào / ra cảnh không giật.
-  public static func boardButton() -> [KoaRender.Element] {
-    let B = KoaRepairScene.Board.self, u = KoaRepairScene.pxPerUnit
-    let c = KoaRepairScene.room(B.buttonPx.x, B.buttonPx.y), r = B.buttonRPx / u
-    return [
-      KoaBedroom.rect(c.x - r * 1.5, c.y - r * 1.25, r * 3, r * 1.25, "#2B2B33", r: r * 0.4),
-      KoaBedroom.ellipse(c.x, c.y, r * 1.25, r * 1.25, "#2B2B33"),
-      KoaBedroom.ellipse(c.x, c.y, r, r, "#4A4A57"),
-      KoaBedroom.ellipse(c.x, c.y - r * 0.15, r * 0.36, r * 0.36, buttonLED),
-    ]
-  }
-
-  /// Đèn báo của nút nguồn khi bảng có điện.
-  public static let buttonLED = "#7CF5A0"
+  /// Nút nguồn dưới mép bảng (`RoomPanel.power`). Đoạn diễn sửa bảng vẽ cùng hình (`KoaRepairLayer`) nên vào / ra cảnh
+  /// không giật.
+  public static func boardButton() -> [KoaRender.Element] { RoomPanel.powerKey(on: true) }
 
   /// Wall and glow colours of the scene: the theme's own set in the app's room, the RN skin otherwise.
   static func skin(_ o: Options) -> Skin {

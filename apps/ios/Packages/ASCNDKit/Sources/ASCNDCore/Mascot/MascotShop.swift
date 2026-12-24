@@ -206,6 +206,12 @@ public enum MascotShop {
     d("lamp", "chandelier", .legendary, 800, "Đèn chùm Vô địch", "Champion Chandelier", "Candelabro campeón"),
     d("podium", "rubber", .rare, 200, "Đĩa tạ", "Bumper Plate", "Disco de pesas"),
     d("podium", "marble", .epic, 500, "Cẩm thạch", "Marble Steps", "Gradas de mármol"),
+    // sàn và thảm (Kiệt 23/12): hai món riêng, màu trung tính nên hợp mọi sân khấu (`RoomGround`)
+    d("floor", "rubber", .rare, 220, "Sàn cao su", "Rubber Floor", "Suelo de caucho"),
+    d("floor", "herringbone", .rare, 280, "Gỗ xương cá", "Herringbone Oak", "Roble en espiga"),
+    d("floor", "concrete", .epic, 420, "Bê tông mài", "Polished Concrete", "Hormigón pulido"),
+    d("rug", "jute", .common, 130, "Thảm cói bện", "Braided Jute Rug", "Alfombra de yute"),
+    d("rug", "charcoal", .rare, 220, "Thảm len than", "Charcoal Wool Rug", "Alfombra gris carbón"),
   ]
 
   /// Món đồ phòng đang dùng → chỗ → biến thể (`StudioScene.Options.decor`).
