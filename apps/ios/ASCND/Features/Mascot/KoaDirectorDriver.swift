@@ -151,7 +151,7 @@ final class KoaDirectorDriver {
 
   /// Khung này có chuyển động thấy được không.
   static func lively(_ f: KoaDirector.Frame, prev: KoaGaze.Output?) -> Bool {
-    if f.moving || f.gaze.blink > 0 || f.gaze.settling || f.plantSway != 0 { return true }
+    if f.play != nil || f.moving || f.gaze.blink > 0 || f.gaze.settling || f.plantSway != 0 { return true }
     if f.dayAmount > 0.02 && f.dayAmount < 0.98 { return true }
     if f.gestureAmount > 0.01 && f.gestureAmount < 0.99 { return true }
     guard let p = prev else { return true }
@@ -181,6 +181,12 @@ final class KoaDirectorDriver {
       let a = ProcessInfo.processInfo.arguments
       guard let i = a.firstIndex(of: "-koaMoment"), i + 1 < a.count else { return nil }
       return KoaCompanion.Moment(rawValue: a[i + 1])
+    }()
+    /// Soát cảnh diễn (`-koaPlay rope`, `-koaPlay all`): cứ xong một cảnh là diễn tiếp.
+    @ObservationIgnored private var showcase: [KoaPlay.Scene] = {
+      let a = ProcessInfo.processInfo.arguments
+      guard let i = a.firstIndex(of: "-koaPlay"), i + 1 < a.count else { return [] }
+      return KoaPlay.Scene(rawValue: a[i + 1]).map { [$0] } ?? KoaPlay.Scene.allCases
     }()
     @ObservationIgnored private var benchLeg = false
     @ObservationIgnored private var benchAsked = false
@@ -212,6 +218,12 @@ final class KoaDirectorDriver {
         }
       }
     #endif
+    #if DEBUG
+      if let next = showcase.first, director.current == .rest {
+        showcase = showcase.dropFirst() + [next]
+        director.request(.play(next))
+      }
+    #endif
     // cỡ hình thật trên màn (gồm phóng theo cấp) — để bước chân tính đúng đơn vị, không trượt
     director.walker.tuning.heroWidth = heroWidth
     let now = date.timeIntervalSinceReferenceDate
@@ -231,6 +243,7 @@ final class KoaDirectorDriver {
     #if DEBUG
       if f.reacted != nil, forcedMoment != nil { return f }
     #endif
+    if f.play?.landed.map({ $0.force > 0.9 && $0.since < 0.03 }) == true { camera.push() }
     if let m = f.reacted, let facts {
       if m == .rankUp || m == .record { KoaSound.react("yay") }
       camera.push()
@@ -260,6 +273,7 @@ final class KoaDirectorDriver {
   /// Đồng hồ dừng (Giảm chuyển động, rời màn): lần chạy sau bắt đầu lại từ mốc mới.
   func pause() {
     last = nil
+    KoaSound.endScene()
     tiltSensor.stop()
     tilt = 0
   }
@@ -281,11 +295,13 @@ final class KoaDirectorDriver {
 
   /// Chạm vào một chỗ trên người Koa (Kiệt 04/11): chọc xong (giật mình tại chỗ) là nét mặt của
   /// chỗ ấy kèm tiếng koala kiểu mèo Tom, rồi câu nói. Chạm lại khi đang nói: thay câu.
-  func tapped(_ zone: KoaTap.Zone) {
+  func tapped(_ zone: KoaTap.Zone, left: Bool = false) {
     let now = Date.timeIntervalSinceReferenceDate
     tapStreak = now - lastTap < 12 ? tapStreak + 1 : 0
     lastTap = now
     let (topic, voice) = KoaTap.reaction(zone, streak: tapStreak)
+    touchAct = (zone, left, tapStreak, 0)
+    boostUntil = max(boostUntil, now + KoaTapAct.length(zone) + 0.3)
     let probe = KoaTalk.Beat(topic: topic, variant: Int.random(in: 0..<KoaTalk.variants(topic)))
     let beat = KoaTalk.Beat(topic: topic, variant: probe.variant, line: lineOf?(probe) ?? "")
     // chuyển mặt tự nhiên: giật mình nhẹ, chớp mắt, đổi nét mặt lúc mắt đang khép (kỹ thuật chớp của
@@ -308,6 +324,8 @@ final class KoaDirectorDriver {
   /// Câu đang chờ nói sau cú chạm (KOA-T48).
   @ObservationIgnored private var pendingTalk: Task<Void, Never>?
   @ObservationIgnored private var tapStreak = 0
+  /// Phản ứng của thân đang diễn (`KoaTapAct`).
+  @ObservationIgnored private var touchAct: (zone: KoaTap.Zone, left: Bool, streak: Int, t: Double)?
   @ObservationIgnored private var lastTap = 0.0
 
   /// Người xem chạm cúp / khung mốc trong phòng (#792): Koa kể ngay, thay câu đang nói (người xem
@@ -333,6 +351,14 @@ final class KoaDirectorDriver {
     let swaying = f.plantSway != 0
     if swaying, !lastSway { KoaSound.play(.rustle) }
     lastSway = swaying
+    var ball = false
+    if case .ball = f.play?.prop { ball = true }
+    for s in f.sounds {
+      KoaSound.scene(s, on: ball)
+      // cú tiếp đất nặng của vòng lộn: đèn trần khẽ đu
+      if s == .thud { lampJolt = (0.5, 1) }
+    }
+    if f.cut { KoaSound.endScene() }
   }
 
   /// `now` là đồng hồ của nhịp gọi tới (`step` / `quietTick`), cùng đồng hồ mà nhịp sau dùng để
@@ -346,8 +372,27 @@ final class KoaDirectorDriver {
     KoaSound.talk(beat)
   }
 
+  /// Thân đáp lại cú chạm. Đang giữa một cảnh thì đợi cảnh rời đi xong (chưa tới một giây) rồi mới đáp.
+  private func answer(_ f: inout KoaDirector.Frame, dt: Double) {
+    guard var act = touchAct, f.play == nil else { return }
+    act.t += dt
+    touchAct = act.t < KoaTapAct.length(act.zone) ? act : nil
+    // tay chân chỉ rảnh khi Koa đứng yên và không ngồi, không cầm tạ
+    let a = KoaTapAct.frame(act.zone, left: act.left, streak: act.streak, at: act.t, free: !f.moving && !context.settle)
+    f.walk = (f.walk ?? KoaWalk.Pose()).adding(a.pose)
+    f.touchLimbs = a.limbs
+    if let look = a.look {
+      func mix(_ g: KoaMath.Gaze, _ far: Double) -> KoaMath.Gaze {
+        KoaMath.Gaze(x: g.x + (look.x * far - g.x) * look.k, y: g.y + (look.y * far - g.y) * look.k, k: max(g.k, look.k))
+      }
+      f.gaze.eyes = mix(f.gaze.eyes, 1)
+      f.gaze.head = mix(f.gaze.head, 0.6)
+    }
+  }
+
   /// Phần sống của mỗi khung: nói, mặt có nhịp, co giãn. Đạo diễn lo đi đâu, đây lo mặt và thân.
   private func alive(_ f: inout KoaDirector.Frame, dt: Double, at now: Double) {
+    answer(&f, dt: dt)
     let hop = f.depth - f.screenY - (f.plane == .stage ? KoaRoomMap.stageHeight : 0)
     squash.step(dt, hop: hop)
     #if DEBUG
@@ -375,6 +420,11 @@ final class KoaDirectorDriver {
         if f.mouth != nil { f.gaze.head.y += 0.012 * sin(t * 3.4) }
         return
       }
+    }
+    // đang diễn: mặt và mắt theo cảnh, không chen câu nói
+    if f.scene != nil, f.play != nil {
+      rest.speaking(dt, raw: f.expression, face: f.expression ?? .content)
+      return
     }
     // Đã ngồi xuống / cầm tạ rồi thì nói được (21/12; trước cả hai dáng ấy bị cấm nói nên Koa mệt hay đợi tập mà im)
     if let plan = talkPlan, plan.due(at: now), !f.moving, f.settled || !context.settle, !context.bedtime, let facts {

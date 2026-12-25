@@ -828,6 +828,7 @@ struct ShopView: View {
         }
       }
     }
+    .noPullRefresh()
     .scrollIndicators(.hidden)
     .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
   }

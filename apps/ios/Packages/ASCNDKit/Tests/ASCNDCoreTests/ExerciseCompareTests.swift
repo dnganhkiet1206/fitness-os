@@ -26,6 +26,11 @@ struct ExerciseCompareTests {
     #expect(ExerciseCompare.labelledPoints([60, 61, 62, 63, 64, 70, 66]) == [0, 6])
     // Cao nhất ngay cạnh buổi đầu thì thay cho buổi đầu.
     #expect(ExerciseCompare.labelledPoints([60, 90, 62, 63, 64, 65, 66]) == [1, 6])
+    // ảnh của Kiệt 24/12: 16/10 và 23/10 sát nhau, 1/12 và 11/12 vừa đủ chỗ
+    let days = [0, 7, 46, 56].map { $0 / 56.0 }
+    #expect(ExerciseCompare.labelledPoints([130, 130, 130, 130], at: days, gap: 0.17) == [0, 2, 3])
+    #expect(ExerciseCompare.labelledPoints([130, 130, 130, 130], at: days, gap: 0.2) == [0, 3])
+    #expect(ExerciseCompare.labelledPoints([60, 60, 80], at: [0, 0, 0], gap: 0.1) == [2])
   }
 
   /// Set đỉnh lấy reps của CHÍNH set nặng nhất, không phải số reps nhiều nhất của buổi.

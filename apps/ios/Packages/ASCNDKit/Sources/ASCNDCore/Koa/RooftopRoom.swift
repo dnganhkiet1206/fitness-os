@@ -114,7 +114,7 @@ enum RooftopRoom {
     out += empire(o) + chrysler(o)
     // gần: đặt tay quanh khung cửa, hai bên lặp theo hạt
     var near: [Tower] = [
-      Tower(x: 228, top: 104, w: 44, crown: .tank, tone: 1), Tower(x: 326, top: 112, w: 50, crown: .tank, tone: 2), Tower(x: -26, top: 34, w: 48, crown: .setback, tone: 0),
+      Tower(x: 228, top: 104, w: 44, crown: .tank, tone: 1), Tower(x: 326, top: 112, w: 50, crown: .flat, tone: 2), Tower(x: -26, top: 34, w: 48, crown: .setback, tone: 0),
       Tower(x: 30, top: 124, w: 44, crown: .tank, tone: 1), Tower(x: 128, top: 78, w: 48, crown: .setback, tone: 2),
     ]
     var a = 390.0, b = -34.0
@@ -129,14 +129,14 @@ enum RooftopRoom {
       let cut = t.crown == .setback ? 40.0 : 0, r = t.x + t.w
       dark += "M\(r - t.w * 0.2) 330V\(t.top + cut)H\(r)V330Z"
       windows(t, seed: n + 60, share: 0.3, lit: &lit, off: &off)
-      if t.crown == .tank, n != 1 { out += tank(t.x + t.w * 0.62, t.top - 3, 0.95, l ? "#94694A" : "#4A3140", l ? "#5E4636" : "#1B1530") }
+      if t.crown == .tank { out += tank(t.x + t.w * 0.62, t.top - 3, 0.95, l ? "#94694A" : "#4A3140", l ? "#5E4636" : "#1B1530") }
     }
     out += [
       B.path(dark, "#000000", opacity: l ? 0.08 : 0.2), B.path(off, l ? "#53657C" : "#0E1230", opacity: l ? 0.26 : 0.34), B.path(lit, l ? "#FFFFFF" : "#FFD9A0", opacity: l ? 0.62 : 0.86),
     ]
-    out += billboard(o) + bridge(left: left, right: right, l)
+    out += bridge(left: left, right: right, l)
     // sương sông dâng: dưới mặt cầu chỉ còn bóng nhà, cho Koa và bảng số nổi lên
-    return out + [B.rect(left, 112, wide, 92, "url(#roofFog)"), B.rect(left, 204, wide, 130, fog, opacity: 0.86)]
+    return out + [B.rect(left, 112, wide, 92, "url(#roofFog)"), B.rect(left, 204, wide, 130, fog, opacity: 0.86)] + host(l, fog: fog) + billboard(o)
   }
 
   /// Tháp giật cấp kiểu Empire State: gờ dọc chạy suốt thân, đỉnh được rọi đèn trắng ấm, cột ăng-ten.
@@ -188,46 +188,68 @@ enum RooftopRoom {
     ]
   }
 
-  /// Khung áp phích trên nóc nhà bên phải.
-  static let poster = (x: 329.0, y: 44.0, w: 43.0, h: 54.0)
+  /// Nóc nhà đỡ biển: mặt sân thượng ở `roof` (mép sau) tới `roof + 6` (mép trước), chân giàn đứng giữa mặt ấy.
+  private static let roof = 106.0
 
-  /// Biển quảng cáo dựng trên giàn thép ở nóc nhà, đèn rọi từ dưới lên. App đổi áp phích trong khung (`RoomScene.poster`).
+  /// The building that carries the billboard. It stands in front of the bridge and the river mist, so its roof, its parapet
+  /// and the feet of the steel frame can all be seen.
+  ///
+  /// Toà nhà gạch đỡ biển quảng cáo (Kiệt 24/12: "biển quảng cáo k giống như đang đứng trên toà nhà"): đứng trước cầu và
+  /// sương, rộng hơn biển, có mặt sân thượng, tường chắn mái, gờ mái, bồn nước đứng cạnh biển trên cùng mặt nóc.
+  private static func host(_ l: Bool, fog: String) -> [Element] {
+    let x = 308.0, w = 78.0, r = x + w, side = 11.0, back = roof, front = roof + 6, cap = front + 5
+    let brick = l ? "#B98468" : "#5A3A4E", low = l ? "#C9A08A" : "#4A3554", trim = l ? "#E9DCCB" : "#8A6A78", deck = l ? "#8D857D" : "#2C2338"
+    var on = "", off = "", sill = ""
+    for row in 0..<13 {
+      let y = cap + 11 + Double(row) * 11
+      for col in 0..<6 {
+        let wx = x + 6 + Double(col) * 10.2
+        if CabinRoom.noise(col + 210, row + 40) < 0.36 { on += "M\(wx) \(y)h5.4v6.6h-5.4Z" } else { off += "M\(wx) \(y)h5.4v6.6h-5.4Z" }
+        sill += "M\(wx - 0.6) \(y + 7.2)h6.6"
+      }
+    }
+    return [
+      Element("Defs", kids: [B.linear("hostFace", [(0, brick), (0.6, low), (1, fog)])]),
+      // mặt sân thượng nhìn chếch từ trên xuống
+      B.path("M\(x + 3) \(back)H\(r - 3)L\(r) \(front)H\(x)Z", deck), B.line("M\(x + 3) \(back)H\(r - 3)", l ? "#C9BFB4" : "#6A5468", width: 1.2),
+      B.path("M\(x) \(front)H\(r)V330H\(x)Z", "url(#hostFace)"), B.path("M\(r - side) \(front)H\(r)V330H\(r - side)Z", "#000000", opacity: l ? 0.14 : 0.26),
+      B.path(off, l ? "#5E5A66" : "#1C1632", opacity: l ? 0.55 : 0.8), B.path(on, l ? "#FBF3E4" : "#FFD08A", opacity: l ? 0.75 : 0.92), B.line(sill, trim, width: 0.8, opacity: 0.5),
+      // gờ mái nhô ra, bóng của nó đổ xuống tường
+      B.rect(x, cap, w, 3.4, "#000000", opacity: 0.22), B.rect(x - 2, front - 0.4, w + 4, 3, trim), B.rect(x - 1, front + 2.6, w + 2, 2.4, trim, opacity: 0.7),
+    ] + tank(r - 10, back + 4.2, 0.86, l ? "#94694A" : "#6A4650", l ? "#5E4636" : "#241A34")
+  }
+
+  /// Khung áp phích trên nóc nhà bên phải.
+  static let poster = (x: 321.0, y: 44.0, w: 43.0, h: 54.0)
+
+  /// Biển quảng cáo dựng trên giàn thép ở nóc nhà, đèn rọi từ dưới lên. App vẽ các tấm động đè lên trong khung (`RoofSign`).
   private static func billboard(_ o: StudioScene.Options) -> [Element] {
     let p = poster, l = o.light, iron = l ? "#4C5361" : "#12142C", b = p.y + p.h
     var out: [Element] = [Element("Defs", kids: [B.glow("posterGlow", "#FFD6A0", l ? 0 : 0.34)]), B.ellipse(p.x + p.w / 2, p.y + p.h / 2, 48, 52, "url(#posterGlow)")]
+    // hai hàng chân: hàng trước đứng gần mép trước của mặt nóc, hàng sau chống chéo ở mép sau
+    let near = roof + 4.6, far = roof + 1, feet = [5.0, 16, 27, 38]
+    let front = feet.map { "M\(p.x + $0) \(b)V\(near)" }.joined(), brace = feet.map { "M\(p.x + $0) \(b)L\(p.x + $0 + 4) \(far)" }.joined()
+    let plates = feet.map { "M\(p.x + $0 - 2) \(near)h4" }.joined()
     out += [
-      B.line("M\(p.x + 5) \(b)V111M\(p.x + 16) \(b)V111M\(p.x + 28) \(b)V111M\(p.x + 39) \(b)V111M\(p.x + 5) \(b + 2)L\(p.x + 16) 111L\(p.x + 28) \(b + 2)L\(p.x + 39) 111", iron, width: 1.3),
+      B.ellipse(p.x + p.w / 2 + 2, near + 0.4, 25, 1.5, "#000000", opacity: 0.3),
+      B.line(brace, iron, width: 0.9, opacity: 0.8), B.line(front, iron, width: 1.6), B.line(plates, iron, width: 1.6),
       B.rect(p.x - 2, p.y - 2, p.w + 4, p.h + 4, iron, r: 0.8), B.rect(p.x - 4, b + 3, p.w + 8, 1.6, iron),
     ]
-    out += art(0, light: l)
+    out += art(light: l)
     for x in [p.x + 8, p.x + 22, p.x + 36] { out += [B.line("M\(x) \(b + 3)L\(x) \(b + 7)", iron, width: 1), B.rect(x - 2.4, b + 0.6, 4.8, 2.2, l ? "#D9DDE4" : "#FFE9C8", r: 1)] }
     return out
   }
 
-  /// Ba áp phích của nhà ASCND, kiểu in lụa ít màu: logo, đỉnh núi lúc bình minh, bánh tạ.
-  ///
-  /// Chỗ này để dành cho quảng cáo của người dùng gói miễn phí sau này (Kiệt 24/12); gói trả phí luôn thấy áp phích.
-  static let arts = 3
-  static func art(_ n: Int, light l: Bool) -> [Element] {
-    let p = poster, cx = p.x + p.w / 2, r = p.x + p.w, b = p.y + p.h
-    var out: [Element] = []
-    switch n {
-    case 0:
-      out = [B.rect(p.x, p.y, p.w, p.h, "#F1E6D3"), B.ellipse(cx, p.y + 24, 16.5, 16.5, "#E2673A"), Element("G", matrix: [0.25, 0, 0, 0.25, cx, p.y + 24.4], kids: [Element("Path", ["d": .string(RoomLook.logo), "fill": .string("#F1E6D3"), "fillRule": .string("evenodd")])]), B.rect(p.x + 7, b - 9, p.w - 14, 1.6, "#23304A"), B.rect(p.x + 7, b - 6, 14, 1.6, "#23304A")]
-    case 1:
-      out = [
-        B.rect(p.x, p.y, p.w, p.h, "#F3B56B"), B.rect(p.x, p.y + 14, p.w, p.h - 14, "#EE9152"), B.rect(p.x, p.y + 27, p.w, p.h - 27, "#DD6A48"), B.ellipse(cx + 5, p.y + 24, 10.5, 10.5, "#FBE9C6"),
-        B.path("M\(p.x) \(b)V\(b - 17)L\(p.x + 9) \(b - 24)L\(p.x + 21) \(b - 38)L\(p.x + 30) \(b - 25)L\(r) \(b - 15)V\(b)Z", "#2B3557"), B.path("M\(p.x + 21) \(b - 38)L\(p.x + 26) \(b - 30.6)L\(p.x + 22.4) \(b - 32)L\(p.x + 19) \(b - 29)L\(p.x + 14.8) \(b - 30.8)Z", "#F7EEDD"),
-        B.line("M\(p.x + 21) \(b - 38)v-8", "#F7EEDD", width: 1), B.path("M\(p.x + 21.4) \(b - 46)l6 2.1l-6 2.1Z", "#F7EEDD"), B.path("M\(p.x) \(b)V\(b - 8)Q\(cx) \(b - 15) \(r) \(b - 6)V\(b)Z", "#18203C"),
-      ]
-    default:
-      func ring(_ k: Double, _ tone: String) -> Element { B.path("M\(r - k) \(b)A\(k) \(k) 0 0 1 \(r) \(b - k)V\(b)Z", tone) }
-      out = [
-        B.rect(p.x, p.y, p.w, p.h, "#1F4B4A"), ring(41, "#F1E6D3"), ring(38, "#17302F"), ring(27, "#F1E6D3"), ring(25.4, "#17302F"), ring(13, "#E2A23A"), ring(6, "#17302F"),
-        B.rect(p.x + 5, p.y + 6, 16, 1.6, "#F1E6D3"), B.rect(p.x + 5, p.y + 9.4, 10, 1.6, "#E2A23A"),
-      ]
-    }
-    return out + [B.rect(p.x, p.y, p.w, p.h, l ? "#FFFFFF" : "#0B1030", opacity: l ? 0.06 : 0.12)]
+  /// Logo ASCND in trên áp phích, gốc toạ độ ở giữa logo.
+  static let mark = Element("G", matrix: [0.25, 0, 0, 0.25, 0, 0], kids: [Element("Path", ["d": .string(RoomLook.logo), "fill": .string("#F1E6D3"), "fillRule": .string("evenodd")])])
+
+  /// Tấm áp phích trong ảnh tĩnh (thẻ cửa hàng, ảnh chia sẻ): logo trên nền kem.
+  private static func art(light l: Bool) -> [Element] {
+    let p = poster, cx = p.x + p.w / 2, b = p.y + p.h
+    return [
+      B.rect(p.x, p.y, p.w, p.h, "#F1E6D3"), B.ellipse(cx, p.y + 23, 15.5, 15.5, "#E2673A"), Element("G", matrix: [1, 0, 0, 1, cx, p.y + 23.4], kids: [mark]),
+      B.rect(p.x + 7, b - 9, 29, 1.8, "#23304A"), B.rect(p.x + 7, b - 5.8, 15, 1.8, "#E2673A"), B.rect(p.x, p.y, p.w, p.h, l ? "#FFFFFF" : "#0B1030", opacity: l ? 0.05 : 0.1),
+    ]
   }
 
   /// Cầu treo bắc qua sông: trụ đá có hai vòm nhọn, dây võng mắc bóng đèn, tàu và xe chạy trên mặt cầu.

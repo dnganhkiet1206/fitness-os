@@ -589,6 +589,7 @@ struct CommunityUserView: View {
         }
       }
     }
+    .noPullRefresh()
     .scrollClipDisabled()
   }
 

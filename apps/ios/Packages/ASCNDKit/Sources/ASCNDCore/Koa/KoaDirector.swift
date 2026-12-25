@@ -19,8 +19,8 @@ public enum KoaDirector {
   public enum Kind: String, Sendable, Hashable, CaseIterable {
     /// (a) Mở phòng / chạm Koa: nhìn người xem trước, đi tới chỗ gần người xem, vui, ở lại.
     case greet
-    /// (b) Tò mò một đồ vật có sẵn trong tranh.
-    case explore
+    /// (b) Diễn một cảnh ngắn trên bục (`KoaPlay`). Thay cho đi ra cây / sau kệ (Kiệt 24/12).
+    case play
     /// (c) Tự hào — CHỈ khi có buổi tập hoàn thành thật hôm nay.
     case proud
     /// Người dùng chạm sàn: đi tới đó.
@@ -39,7 +39,7 @@ public enum KoaDirector {
 
   public enum Action: Sendable, Hashable {
     case none
-    case object(KoaRoomMap.Anchor.Action)
+    case perform(KoaPlay.Scene, KoaPlay.Visitor)
     /// Đứng trước người xem, vui.
     case friendly
     /// Tạo dáng tự hào (ta-da), rồi liếc bảng hạng.
@@ -79,6 +79,11 @@ public enum KoaDirector {
     public var quiet = false
     /// Khuya (22–6 giờ): Koa trầm hơn, nghỉ lâu hơn, ít đi lại.
     public var night = false
+    /// The exercise ball in the room as seen from the podium, and which small visitor suits the weather and the hour.
+    ///
+    /// Quả bóng của phòng nhìn từ chỗ Koa đứng, và vị khách hợp trời lúc này (`KoaPlay.Visitor.suited`).
+    public var ball = KoaPlay.Ball.offstage
+    public var guest = KoaPlay.Visitor.butterfly
     public init() {}
   }
 
@@ -91,6 +96,8 @@ public enum KoaDirector {
     case walkTo(KoaRoomMap.Spot)
     /// Có gì đổi ở đồ vật này (đổi số trên bảng, vừa dọn kệ): Koa ngoái nhìn.
     case look(String)
+    /// Diễn ngay một cảnh (nút soát của bản Debug, test).
+    case play(KoaPlay.Scene)
   }
 
   /// Một khung cho app vẽ.
@@ -124,6 +131,19 @@ public enum KoaDirector {
     public var reacted: KoaCompanion.Moment?
     /// Đồng hồ của các nhịp nghỉ (thở, lắc tai gốc), ms: nhanh lên sau khi đi, không đều nhẹ.
     public var idleClock: Double
+    /// The scene being performed: body motion, arms and props. Its face and gaze are already in `expression` and `gaze`.
+    ///
+    /// Cảnh đang diễn: thân, tay và đồ của cảnh; nét mặt và ánh nhìn đã nằm sẵn trong `expression`, `gaze`.
+    public var play: KoaPlay.Frame? = nil
+    public var scene: KoaPlay.Scene? = nil
+    /// Arms of the answer to a touch; the scene's own arms win.
+    ///
+    /// Tay của phản ứng khi bị chạm (`KoaTapAct`).
+    public var touchLimbs: KoaLimbs? = nil
+    public var limbs: KoaLimbs? { play == nil ? touchLimbs : play?.limbs }
+    /// Tiếng của cảnh trong khung này; cảnh bị ngắt thì `cut` để app tắt nhạc.
+    public var sounds: [KoaPlay.Sound] = []
+    public var cut = false
     // debug
     public var behavior: String
     public var why: String
@@ -148,6 +168,19 @@ public enum KoaDirector {
     var expressionOn = false
   }
 
+  /// A scene under way. `left` counts the seconds since it was cut short, from the frame it was cut at.
+  ///
+  /// Cảnh đang diễn; `left` là số giây kể từ lúc bị ngắt, tính từ khung `from`.
+  struct Playing: Sendable {
+    let scene: KoaPlay.Scene
+    let guest: KoaPlay.Visitor
+    var t = 0.0
+    var left: Double?
+    var at = KoaPlay.Frame()
+    /// Khung lúc bị ngắt.
+    var from = KoaPlay.Frame()
+  }
+
   /// Giữa hai lần chào đầy đủ (giây đồng hồ đạo diễn).
   static let greetCooldown = 45.0
   /// Sau khi người xem đặt Koa ở đâu: ở yên đó ít nhất chừng này giây.
@@ -157,7 +190,7 @@ public enum KoaDirector {
   static let attentive = 12.0
 
   /// Cooldown riêng (giây).
-  static let cooldowns: [Kind: Double] = [.explore: 75, .lookAround: 18, .home: 20, .greet: 40, .rest: 0]
+  static let cooldowns: [Kind: Double] = [.play: 40, .lookAround: 18, .home: 20, .greet: 40, .rest: 0]
 
   /// Một cú giật tai: bật ra rồi rung nhẹ về chỗ (độ theo giây).
   enum KoaFlick {
@@ -205,6 +238,10 @@ public enum KoaDirector {
     var idleClock = 0.0
     var nextFlick = 5.0
     var flick: (left: Bool, t: Double)?
+    var playing: Playing?
+    /// Lần cuối diễn từng cảnh (đồng hồ đạo diễn), để cảnh lâu chưa diễn được ưu tiên.
+    var playedAt: [KoaPlay.Scene: Double] = [:]
+    var cutNow = false
 
     public init(seed: UInt64 = 7) {
       walker = KoaWalk.Walker(
@@ -214,6 +251,19 @@ public enum KoaDirector {
     }
 
     public var current: Kind? { running?.b.kind }
+    /// Cảnh đang diễn (không tính lúc đang thu dọn vì bị ngắt).
+    public var scene: KoaPlay.Scene? { playing.flatMap { $0.left == nil ? $0.scene : nil } }
+
+    /// Hai chân trên sàn, và cảnh đang diễn dừng được ở khung này.
+    var free: Bool { walker.atSafePoint && (playing.map { $0.left != nil || KoaPlay.canLeave($0.scene, $0.at) } ?? true) }
+
+    /// Ngắt cảnh: từ đây chân hạ về bục, đồ của cảnh tự rời đi.
+    mutating func cutScene() {
+      guard playing != nil, playing!.left == nil else { return }
+      playing!.left = 0
+      playing!.from = playing!.at
+      cutNow = true
+    }
 
     /// Yêu cầu từ người dùng / sự kiện thật. Việc đang làm chỉ nhường ở điểm an toàn.
     public mutating func request(_ r: Request) {
@@ -257,6 +307,8 @@ public enum KoaDirector {
       walker.place(at: p.x, p.d, elevation: p.plane == .stage ? KoaRoomMap.stageHeight : 0)
       running = nil
       pending = nil
+      cutNow = playing != nil
+      playing = nil
     }
 
     // MARK: Lập lịch
@@ -305,27 +357,34 @@ public enum KoaDirector {
       }
     }
 
-    /// Điểm của một đồ vật cho việc đi tới (`walking`) hay chỉ nhìn: độ mới, đi xa tốn sức.
-    func score(_ a: KoaRoomMap.Anchor, walking: Bool, _ ctx: Context) -> Double {
-      var v = interest(a, ctx) * novelty(a)
-      guard walking else { return v }
-      // đang đứng ngay đó thì không "đi khám phá" nó nữa
-      let here = spot()
-      if a.stand.plane == plane, hypot(a.stand.x - here.x, a.stand.d - here.d) < 20 { return 0 }
-      let far = (a.stand.plane == plane ? hypot(a.stand.x - here.x, a.stand.d - here.d) : 120) / 200
-      v *= 1 - min(0.7, far * (1.2 - ctx.affect.energy))
-      // đang đứng gần thì tiện ghé luôn, khỏi về rồi lại đi
-      return far < 0.3 ? v * 1.5 : v
+    /// Điểm của một đồ vật để ngoái nhìn.
+    func score(_ a: KoaRoomMap.Anchor, _ ctx: Context) -> Double { interest(a, ctx) * novelty(a) }
+
+    /// How much Koa feels like performing a scene now: nothing strenuous when it is late, on a rest day or when energy is
+    /// low, and the scene seen longest ago comes first.
+    ///
+    /// Muốn diễn cảnh này cỡ nào: khuya, ngày nghỉ hay ít sức thì không diễn cảnh tốn sức; cảnh lâu chưa diễn được ưu tiên.
+    func score(_ s: KoaPlay.Scene, _ ctx: Context) -> Double {
+      let e = ctx.affect
+      if s.isIntense, ctx.night || e.calm || e.energy < 0.4 { return 0 }
+      if s == .groove, ctx.night || e.energy < 0.25 { return 0 }
+      let fresh = playedAt[s].map { min(1, 0.1 + (clock - $0) / 300) } ?? 1
+      switch s {
+      case .rope, .ball: return fresh * (0.7 + 0.5 * e.energy)
+      case .flip: return fresh * (0.6 + 0.4 * e.energy + 0.6 * e.pride)
+      case .groove: return fresh * (0.8 + 0.4 * e.warmth)
+      case .visitor: return fresh * (0.8 + (e.calm ? 0.4 : 0))
+      }
     }
 
-    mutating func make(_ k: Kind, ctx: Context, anchor: KoaRoomMap.Anchor? = nil) -> Behavior? {
+    mutating func make(_ k: Kind, ctx: Context, anchor: KoaRoomMap.Anchor? = nil, scene: KoaPlay.Scene? = nil) -> Behavior? {
       let here = spot()
       switch k {
       case .greet:
         return Behavior(
           kind: .greet, why: "người xem vừa mở phòng / chạm Koa", target: KoaRoomMap.user, anchor: nil, gaze: .user,
           expression: .grin, gesture: nil, style: .friendly, action: .friendly, duration: rng.range(6, 10),
-          next: [.rest, .explore])
+          next: [.rest, .play])
       case .notice:
         return Behavior(
           kind: .notice, why: "người xem ghé lại", target: nil, anchor: nil, gaze: .user, expression: nil,
@@ -344,16 +403,11 @@ public enum KoaDirector {
           kind: .welcome, why: "người dùng quay lại sau mấy ngày", target: KoaRoomMap.user, anchor: nil, gaze: .user,
           expression: .happy, gesture: nil, style: .friendly, action: .friendly, duration: rng.range(5, 8),
           next: [.rest])
-      case .explore:
-        guard let a = anchor else { return nil }
-        let e = ctx.affect
+      case .play:
+        guard let scene else { return nil }
         return Behavior(
-          kind: .explore, why: "tò mò về \(a.name)", target: a.stand, anchor: a, gaze: .point(x: a.look.x, y: a.look.y),
-          // ngắm đồ vật bằng mắt và đầu, mặt giữ thường ngày. Trước Koa tròn mắt há miệng trước cái kệ mà không nói
-          // gì — trông như gặp chuyện (Kiệt 21/12)
-          expression: nil, gesture: nil,
-          style: e.energy < 0.5 || e.calm ? .relaxed : e.pride > 0.5 ? .purposeful : .curious,
-          action: .object(a.action), duration: rng.range(2.5, 4.5), next: [.home])
+          kind: .play, why: "diễn cảnh \(scene.rawValue)", target: KoaRoomMap.stageMark, anchor: nil, gaze: .user,
+          expression: nil, gesture: nil, style: .friendly, action: .perform(scene, ctx.guest), duration: 0.4, next: [.rest])
       case .home:
         let t = restSpot(ctx)
         guard hypot(here.x - t.x, here.d - t.d) > 12 || plane != t.plane else { return nil }
@@ -372,7 +426,7 @@ public enum KoaDirector {
         return Behavior(
           kind: .rest, why: "đứng nghỉ", target: nil, anchor: nil, gaze: g,
           expression: nil, gesture: nil, style: .casual, action: .none, duration: rng.range(16, 34) * calmer,
-          next: [.rest, .explore, .lookAround, .home])
+          next: [.rest, .play, .lookAround, .home])
       case .lookAround:
         guard let a = anchor else { return nil }
         return Behavior(
@@ -384,17 +438,18 @@ public enum KoaDirector {
     }
 
     mutating func pick(ctx: Context, after: Behavior?) -> Behavior? {
-      var kinds = (after?.next ?? [.rest, .explore]).filter { !onCooldown($0) }
+      var kinds = (after?.next ?? [.rest, .play]).filter { !onCooldown($0) }
       if !ctx.canWalk || ctx.quiet { kinds = kinds.filter { $0 == .rest || $0 == .lookAround } }
       // sân khấu khuất / vừa được đặt chỗ / vừa được chạm: ở yên, không tự đi
       if ctx.quiet || clock - lastUser < settleAfterUser || clock - lastTouch < attentive { kinds = [.rest] }
       if kinds.isEmpty { kinds = [.rest] }
-      // Nghỉ thì nghỉ trên bục (Kiệt 23/12: "sao koa đứng lủi thủi 1 góc vậy"): ghé kệ / cửa sổ xong là về, không đứng
-      // lại dưới sàn kể cả lúc khuya hay vừa được chạm. Chỗ người dùng vừa đặt Koa thì ở lại hết `settleAfterUser`.
+      // Nghỉ thì nghỉ trên bục (Kiệt 23/12: "sao koa đứng lủi thủi 1 góc vậy"): lỡ đứng dưới sàn thì
+      // về, kể cả lúc khuya hay vừa được chạm. Chỗ người dùng vừa đặt Koa thì ở lại hết `settleAfterUser`.
       if ctx.canWalk, !ctx.quiet, !ctx.settle, plane == .floor, clock - lastUser >= settleAfterUser { kinds = [.home] }
       let e = ctx.affect
       let night = ctx.night ? 0.4 : 1.0
       var best: (Kind, KoaRoomMap.Anchor?, Double)?
+      var show: KoaPlay.Scene?
       func consider(_ k: Kind, _ a: KoaRoomMap.Anchor?, _ v: Double, _ noise: Double) {
         let w = v * Self.penalty(k, in: history) * noise
         if w > (best?.2 ?? 0) { best = (k, a, w) }
@@ -405,13 +460,15 @@ public enum KoaDirector {
           // nghỉ nối nghỉ được, nhưng lâu quá thì cũng muốn nhúc nhích (trừ khi rất ít sức)
           let long = history.suffix(3) == [.rest, .rest, .rest] && e.energy > 0.4 ? 0.5 : 1
           consider(k, nil, (1.0 + 1.2 * (1 - e.energy) + (e.calm ? 0.4 : 0)) * long, rng.range(0.55, 1.45))
-        case .explore:
-          for a in KoaRoomMap.anchors {
-            consider(k, a, score(a, walking: true, ctx) * (0.35 + e.energy) * night, rng.range(0.55, 1.45))
+        case .play:
+          for s in KoaPlay.Scene.allCases {
+            let was = best?.2
+            consider(k, nil, score(s, ctx) * (0.6 + e.energy) * night, rng.range(0.55, 1.45))
+            if best?.2 != was { show = s }
           }
         case .lookAround:
           for a in KoaRoomMap.anchors {
-            consider(k, a, score(a, walking: false, ctx) * 0.5 * night, rng.range(0.55, 1.45))
+            consider(k, a, score(a, ctx) * 0.5 * night, rng.range(0.55, 1.45))
           }
         case .home:
           let t = restSpot(ctx), here = spot()
@@ -420,10 +477,11 @@ public enum KoaDirector {
         default: break
         }
       }
-      return best.flatMap { make($0.0, ctx: ctx, anchor: $0.1) } ?? make(.rest, ctx: ctx)
+      return best.flatMap { make($0.0, ctx: ctx, anchor: $0.1, scene: show) } ?? make(.rest, ctx: ctx)
     }
 
     mutating func start(_ b: Behavior) {
+      cutScene()
       var legs: [KoaRoomMap.Leg] = []
       if let t = b.target {
         let here = spot()
@@ -441,7 +499,7 @@ public enum KoaDirector {
       if history.count > 8 { history.removeFirst(history.count - 8) }
       if let a = b.anchor {
         seenAt[a.name] = clock
-        if b.kind == .explore {
+        if b.kind == .lookAround {
           visited.append(a.name)
           if visited.count > 6 { visited.removeFirst(visited.count - 6) }
         }
@@ -457,10 +515,11 @@ public enum KoaDirector {
     public mutating func step(_ dt: Double, ctx: Context) -> Frame {
       clock += dt
       fresh = nil
+      cutNow = false
       if ctx.moment == nil { reacted = [] }
       // chuyện thật vừa xảy ra: ngắt việc đang làm ở điểm an toàn, một lần. Sân khấu khuất thì
       // đợi người xem quay lại, ăn mừng cho không ai xem là vô nghĩa
-      if let m = ctx.moment, !reacted.contains(m), ctx.canWalk, !ctx.quiet, walker.atSafePoint {
+      if let m = ctx.moment, !reacted.contains(m), ctx.canWalk, !ctx.quiet, free {
         if let b = make(m == .comeback ? .welcome : .proud, ctx: ctx) {
           pending = nil
           reacted.insert(m)
@@ -473,19 +532,26 @@ public enum KoaDirector {
       // đang ngồi trên bục mà tới giờ ngủ: chỗ nghỉ đã đổi, phải đứng dậy đi tới đó
       if ctx.bedtime != seatedForBed { seated = false }
       seatedForBed = ctx.bedtime
-      seated = ctx.settle && (seated || (atSpot(rest) && !walker.isMoving))
-      if ctx.settle, !atSpot(rest), !ctx.quiet, walker.atSafePoint, running?.b.kind != .home, let b = make(.home, ctx: ctx) {
+      seated = ctx.settle && (seated || (atSpot(rest) && !walker.isMoving && playing == nil))
+      if ctx.settle, !atSpot(rest), !ctx.quiet, free, running?.b.kind != .home, let b = make(.home, ctx: ctx) {
         pending = nil
         start(b)
       }
+      // người xem chạm Koa, sân khấu khuất, hay tới giờ ngồi: thôi diễn
+      if scene != nil, clock - lastTouch < 0.5 || ctx.quiet || !ctx.canWalk || ctx.settle, free {
+        cutScene()
+        running = nil
+      }
       // yêu cầu: chỉ nhận ở điểm an toàn
-      if let r = pending, walker.atSafePoint {
+      if let r = pending, free {
         pending = nil
         switch r {
         case .greet: if let b = make(.greet, ctx: ctx), ctx.canWalk { start(b) } else { gaze.look(.user, from: (walker.x, walker.y), turn: 0) }
         case .notice: if let b = make(.notice, ctx: ctx) { start(b) }
         case .look(let name):
           if let a = KoaRoomMap.anchor(name), let b = make(.lookAround, ctx: ctx, anchor: a) { start(b) }
+        case .play(let s):
+          if ctx.canWalk, let b = make(.play, ctx: ctx, scene: s) { start(b) }
         case .walkTo(let s):
           if ctx.canWalk {
             lastUser = clock
@@ -511,7 +577,7 @@ public enum KoaDirector {
       idleClock += dt * 1000 * (0.9 + 0.2 * ctx.affect.energy + 0.5 * exertion + drift)
       // gesture hiện dần / tắt dần
       // dáng của ngày tắt hẳn rồi dáng của hành vi mới hiện — hai dáng không chồng nhau
-      let acting = expression != nil || gesture != nil
+      let acting = expression != nil || gesture != nil || playing != nil
       let dayWant = acting ? 0 : 1 - walker.weight * 0.85
       dayAmount += (dayWant - dayAmount) * min(1, 8 * dt)
       let want = dayAmount < 0.05 ? gestureWant : min(gestureWant, gestureAmount)
@@ -549,6 +615,8 @@ public enum KoaDirector {
         if f.left { p.earLeft += a } else { p.earRight += a }
         flick = f.t < KoaFlick.length ? f : nil
       }
+      let sounds = perform(dt, ctx: ctx)
+      if let play = playing?.at { p = p.adding(play.pose) }
       var path: [KoaRoomMap.Spot] = []
       for leg in running?.legs ?? [] {
         switch leg {
@@ -556,7 +624,7 @@ public enum KoaDirector {
         case .hop(let a, let b): path += [a, b]
         }
       }
-      return Frame(
+      var out = Frame(
         // còn quay một bên thì vẫn đưa dáng xuống: bỏ dáng ngay lúc dừng quay làm mặt / tai /
         // bụng bật về giữa một khung, rồi bật lại khi quay về (Kiệt 30/10: "bị giật")
         walk: p, x: walker.x, screenY: walker.y - walker.elevation, depth: walker.y,
@@ -565,6 +633,40 @@ public enum KoaDirector {
         settled: seated || (!ctx.settle && atSpot(KoaRoomMap.stageMark)),
         reacted: fresh, idleClock: idleClock, behavior: running?.b.kind.rawValue ?? "-",
         why: running?.b.why ?? "", style: walker.tuning.style.name, target: running?.b.target, path: path)
+      out.sounds = sounds
+      out.cut = cutNow
+      if let now = playing {
+        out.play = now.at
+        out.scene = now.scene
+        // vào cảnh thì ánh nhìn chuyển dần sang việc đang làm, ra thì trả dần
+        let k = now.left.map { 1 - KoaPlay.ease($0 / 0.42) } ?? KoaPlay.ease(now.t / 0.35)
+        if let look = now.at.look {
+          func mix(_ a: KoaMath.Gaze, _ far: Double) -> KoaMath.Gaze {
+            KoaMath.Gaze(x: a.x + (look.x * far - a.x) * k, y: a.y + (look.y * far - a.y) * k, k: a.k)
+          }
+          out.gaze.eyes = mix(g.eyes, 1)
+          out.gaze.head = mix(g.head, 0.8)
+        }
+        if now.left == nil, !seated { out.expression = now.at.expression }
+      }
+      return out
+    }
+
+    /// Một khung của cảnh đang diễn; trả tiếng vừa tới lượt.
+    mutating func perform(_ dt: Double, ctx: Context) -> [KoaPlay.Sound] {
+      guard var now = playing else { return [] }
+      if let s = now.left {
+        now.left = s + dt
+        now.at = KoaPlay.leave(now.from, after: s + dt, ball: ctx.ball)
+        playing = s + dt >= KoaPlay.leaving ? nil : now
+        return []
+      }
+      let was = now.t
+      now.t += dt
+      now.at = KoaPlay.frame(now.scene, at: min(now.t, now.scene.length), ball: ctx.ball, guest: now.guest)
+      if now.scene.isIntense { exertion = min(1, exertion + dt * 0.11) }
+      playing = now.t >= now.scene.length ? nil : now
+      return KoaPlay.sounds(now.scene, from: was, to: now.t)
     }
 
     mutating func advance(_ r: inout Running, _ dt: Double, ctx: Context) {
@@ -595,16 +697,14 @@ public enum KoaDirector {
             r.phase = .act(0)
             // tới nơi: quay về phía đích nhìn
             walker.faceTurn = turnToward(b)
-            if let a = b.anchor, a.name == "plant" {
-              plantKick = clock
-              plantSide = walker.x < 300 ? 1 : -1
-            }
           } else {
             startLeg(&r)
           }
         }
       case .act(let t0):
         let t = t0 + dt
+        // cảnh vừa bị ngắt còn đang thu dọn: đợi xong mới diễn cảnh mới
+        if case .perform = b.action, t0 == 0, playing != nil { break }
         act(b, t0, t)
         r.phase = t >= actLength(b) ? .dwell(0) : .act(t)
       case .dwell(let t0):
@@ -634,13 +734,7 @@ public enum KoaDirector {
       case .none: return 0.3
       case .friendly: return 1.2
       case .proudPose: return 1.6
-      case .object(let a):
-        switch a {
-        case .inspect: return 3.2
-        case .sniff: return 2.2
-        case .gaze: return 2.6
-        case .read: return 2.0
-        }
+      case .perform(let scene, _): return scene.length
       }
     }
 
@@ -666,30 +760,11 @@ public enum KoaDirector {
         }
         // liếc bảng hạng rồi về người xem
         if at(1.0) { gaze.glance(at: .point(x: 321 + StudioScene.boardShift, y: 276 + StudioScene.boardLift), koa: koa, turn: turn, for: 0.6) }
-      case .object(let a):
-        guard let anchor = b.anchor else { return }
-        let lx = anchor.look.x, ly = anchor.look.y
-        switch a {
-        case .inspect:
-          // ngắm từng tầng kệ, nghiêng đầu, rồi ngoái nhìn người xem
-          if at(0.1) {
-            gaze.look(.point(x: lx, y: ly - 30), from: koa, turn: turn)
-          }
-          if at(1.0) { gaze.look(.point(x: lx + 20, y: ly + 28), from: koa, turn: turn) }
-          if at(1.9) { gaze.look(.point(x: lx - 10, y: ly), from: koa, turn: turn) }
-          if at(2.6) { gaze.glance(at: .user, koa: koa, turn: turn, for: 0.7) }
-        case .sniff:
-          if at(0.2) {
-            plantKick = clock
-            plantSide = walker.x < 300 ? 1 : -1
-          }
-          if at(1.3) { expression = .happy }
-          if at(1.6) { gaze.glance(at: .user, koa: koa, turn: turn, for: 0.6) }
-        case .gaze:
-          if at(1.4) { expression = .happy }
-          if at(2.0) { gaze.glance(at: .user, koa: koa, turn: turn, for: 0.6) }
-        case .read:
-          if at(1.2) { expression = .happy }
+      case .perform(let scene, let guest):
+        if t0 == 0 {
+          walker.faceTurn = 0
+          playing = Playing(scene: scene, guest: guest)
+          playedAt[scene] = clock
         }
       }
     }

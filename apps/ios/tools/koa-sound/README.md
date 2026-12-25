@@ -29,6 +29,13 @@ không lặp nốt liền nhau — như Animalese, cao độ đổi có quy lu�
 fade 1,5 ms / 12 ms ở đầu / cuối để hết tiếng tách, đỉnh ≤ -1 dBFS; vòng lặp nền không fade). Test app
 `KoaSoundAssetsTests.everySoundIsClean` chặn tệp chưa làm sạch.
 
-**Tiếng tập tạ** (24/12/2026): `lift.py` tạo `koa-lift-grip` (nắm tạ), `koa-lift-breath` (thở ra), `koa-lift-set`
+Vòng nền không có con vật nào (24/12/2026): dế và chim lặp mỗi 30 giây nghe như một con kêu mãi.
+
+**Tiếng tập tạ** (24/12/2026): `lift.py` tạo `koa-lift-grip` (nắm tạ), `koa-lift-bar` (đòn tạ xê ở đáy động tác gánh),
+`koa-lift-bell` (tạ đơn về tới đùi), `koa-lift-breath` (thở ra), `koa-lift-set`
 (bánh tạ chạm bục), `koa-lift-down` (đặt tạ xuống). Tổng hợp bằng numpy, không bản ghi, không giấy phép. Thời điểm kêu
 ở `KoaLift.sounds(from:to:)` (ASCNDCore), độ to ở `KoaSound.Cue.volume`.
+
+**Tiếng các cảnh diễn** (24/12/2026): `play.py` tạo `koa-play-rope` (dây lướt sàn), `koa-play-roll` (bóng lăn), `koa-play-bounce`
+(bóng nảy), `koa-play-sniff` / `koa-play-sneeze` (khịt mũi, hắt hơi) và `koa-play-groove.m4a` (nhạc nhún nhảy, 100 nhịp / phút, 24
+phách, khớp `KoaPlay.beat`). Tổng hợp bằng numpy, không bản ghi, không giấy phép. Thời điểm kêu ở `KoaPlay.marks` (ASCNDCore).

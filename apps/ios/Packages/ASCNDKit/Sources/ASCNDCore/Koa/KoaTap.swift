@@ -61,7 +61,7 @@ public enum KoaTap {
   }
 
   public enum Zone: String, Sendable, Hashable, CaseIterable {
-    case head, ear, nose, face, belly, feet, body
+    case head, ear, nose, face, belly, feet, arm, body
 
     /// Câu của chỗ này (`KoaTalk.face` cho nét mặt).
     public var topic: KoaTalk.Topic {
@@ -72,6 +72,7 @@ public enum KoaTap {
       case .face: .pokeFace
       case .belly: .pokeBelly
       case .feet: .pokeFeet
+      case .arm: .pokeArm
       case .body: .poke
       }
     }
@@ -85,6 +86,7 @@ public enum KoaTap {
       case .face: "hehe"
       case .belly: "giggle"
       case .feet: "ui"
+      case .arm: "yay"
       case .body: "hm"
       }
     }
@@ -112,7 +114,8 @@ public enum KoaTap {
   /// Chỗ chạm theo vị trí THẬT của các bộ phận ở dáng đang vẽ (`KoaRender.anchors`) — đúng cả khi Koa
   /// ngồi, nghiêng đầu, quay người, đang đi (Kiệt 04/11: chạm ở tư thế khác bị nhận sai). Vùng co giãn
   /// theo cỡ đầu; tai trái lấy đối xứng tai phải qua trục đỉnh đầu — mũi.
-  public static func zone(x: Double, y: Double, anchors a: [String: (x: Double, y: Double)]) -> Zone {
+  /// `paws`: tâm hai bàn tay đang vẽ (`KoaRender.paws`), để chạm tay là chạm tay dù tay đang giơ hay buông.
+  public static func zone(x: Double, y: Double, anchors a: [String: (x: Double, y: Double)], paws: [(x: Double, y: Double)] = []) -> Zone {
     guard let nose = a["nose"], let head = a["head_front"], let ear = a["ear_right"], let top = a["head_top_fur"] else {
       return zone(x: x, y: y)
     }
@@ -127,9 +130,35 @@ public enum KoaTap {
     if min(d(ear), d(left)) < 34 * s { return .ear }
     if d(top) < 30 * s { return .head }
     if d(head) < 64 * s { return .face }
-    if let belly = a["belly"], d(belly) < 44 * s { return .belly }
+    if let belly = a["belly"] {
+      if d(belly) < 22 * s { return .belly }
+      // vai đi theo thân: cùng độ dời với bụng của dáng đứng
+      for p in paws {
+        let left = p.x < belly.x
+        let from = (x: belly.x + (left ? -34 : 34) * s, y: belly.y - 40 * s)
+        let vx = p.x - from.x, vy = p.y - from.y, k = min(1, max(0, ((x - from.x) * vx + (y - from.y) * vy) / max(1, vx * vx + vy * vy)))
+        if d((x: from.x + vx * k, y: from.y + vy * k)) < 15 * s { return .arm }
+      }
+      if d(belly) < 44 * s { return .belly }
+    }
     if let feet = a["LEGS"], y > feet.y - 18 * s { return .feet }
     return .body
+  }
+
+  /// Where a touch landed on the drawn Koa, and on which side of the screen; `nil` when it missed him.
+  ///
+  /// Chạm trúng chỗ nào của Koa đang vẽ và ở nửa nào của màn; trượt ra ngoài hình thì `nil`.
+  public static func hit(x: Double, y: Double, on o: KoaRender.Options) -> (zone: Zone, left: Bool)? {
+    guard KoaSilhouette(o).contains(x: x, y: y) else { return nil }
+    return part(x: x, y: y, on: o)
+  }
+
+  /// Như `hit` khi đã biết ngón tay nằm trên Koa.
+  public static func part(x: Double, y: Double, on o: KoaRender.Options) -> (zone: Zone, left: Bool) {
+    var o = o
+    o.size = 240
+    let a = KoaRender.anchors(o), p = KoaRender.paws(o)
+    return (zone(x: x, y: y, anchors: a, paws: [p.left, p.right].compactMap { $0 }), x < (a["nose"]?.x ?? 120))
   }
 
   /// Chỗ chạm theo điểm trong khung hình rộng `width` (cao `width × 1,25`, như `KoaMath.aspect`).

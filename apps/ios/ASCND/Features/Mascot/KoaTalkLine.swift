@@ -96,6 +96,7 @@ enum KoaTalkLine {
     case .pokeBelly: return v == 0 ? String(localized: "koa.talk.pokeBelly.0") : String(localized: "koa.talk.pokeBelly.1")
     case .pokeFeet: return v == 0 ? String(localized: "koa.talk.pokeFeet.0") : String(localized: "koa.talk.pokeFeet.1")
     case .pokeFace: return v == 0 ? String(localized: "koa.talk.pokeFace.0") : String(localized: "koa.talk.pokeFace.1")
+    case .pokeArm: return v == 0 ? String(localized: "koa.talk.pokeArm.0") : String(localized: "koa.talk.pokeArm.1")
     case .poke:
       switch v {
       case 0: return String(localized: "koa.talk.poke.0")

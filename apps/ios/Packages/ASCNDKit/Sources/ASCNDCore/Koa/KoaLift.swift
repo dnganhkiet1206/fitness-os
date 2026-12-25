@@ -45,8 +45,11 @@ public enum KoaLift {
     public var breath: Double?
   }
 
-  /// Tiếng của một nhịp tập; app phát khi đồng hồ đi qua mốc.
-  public enum Sound: Sendable, Hashable, CaseIterable { case grip, breath, plates, down }
+  /// What is heard during a set; the app plays each one when the clock passes its mark. Every rep makes one sound of its
+  /// own weight: the bar shifts at the bottom of a squat, plates meet the podium, a dumbbell settles in the hand.
+  ///
+  /// Tiếng của một nhịp tập (Kiệt 24/12: "k có hiệu ứng âm thanh hả"): mỗi lần nâng đúng một tiếng của tạ đang cầm.
+  public enum Sound: Sendable, Hashable, CaseIterable { case grip, breath, bar, dumbbell, plates, down }
 
   /// Mỗi lần nâng: lúc gắng sức, rồi lúc thở ra ở đỉnh (giây, tính từ đầu lần).
   static func effort(_ m: Move) -> (from: Double, to: Double) {
@@ -86,12 +89,18 @@ public enum KoaLift {
     for r in 0..<reps {
       let start = grip + Double(r) * rep
       if r >= reps - 2 { marks.append((start + effort(move).to, .breath)) }
-      if move == .deadlift { marks.append((start + touchdown, .plates)) }
+      switch move {
+      case .squat: marks.append((start + bottom, .bar))
+      case .deadlift: marks.append((start + touchdown, .plates))
+      case .curl, .raise: marks.append((start + settled, .dumbbell))
+      }
     }
     return marks.filter { n * turn + $0.0 > a && n * turn + $0.0 <= b }.map(\.1)
   }
   /// Lúc bánh tạ chạm bục trong một lần kéo.
   static let touchdown = 2.94
+  /// Đáy của một lần gánh, và lúc tạ đơn về tới đùi.
+  static let bottom = 1.2, settled = 2.45
 
   /// Thân hạ sâu nhất; chân Koa ngắn nên chỉ chừng này (cùng số với màn đăng nhập).
   public static let dip = 15.0

@@ -161,11 +161,13 @@ struct KoaParallaxTests {
   }
 
   @Test(arguments: [1, KoaParallax.overscan])
-  func tappingBehindThePodiumStaysOnTheFloor(zoom: Double) {
-    let s = tap(222, 372, zoom: zoom)
-    #expect(s.plane == .floor)
-    #expect(abs(s.x - 222) < 1)
-    #expect(abs(s.d - 372) < 1)
+  func tappingTheFloorStaysOnThePodium(zoom: Double) {
+    // chạm cạnh cây, sau kệ, hay sau bục: Koa tới chỗ gần nhất trên bục (Kiệt 24/12)
+    for (x, y) in [(222.0, 372.0), (330.0, 380.0), (60.0, 380.0), (380.0, 460.0)] {
+      let s = tap(x, y, zoom: zoom)
+      #expect(s.plane == .stage && KoaRoomMap.valid(s))
+      #expect((x < 195) == (s.x < 195))
+    }
   }
 
   @Test func tiltForgetsTheWayThePhoneIsHeld() {

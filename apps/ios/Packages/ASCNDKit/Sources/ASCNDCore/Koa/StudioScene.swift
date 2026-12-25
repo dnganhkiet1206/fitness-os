@@ -293,6 +293,33 @@ public enum StudioScene {
     build(template, o, decor: true, only: indices, mask: true)
   }
 
+  /// The exercise ball of the room in use, split into its skin and its seams, with its centre and radius.
+  ///
+  /// Quả bóng tập của phòng đang dùng (`KoaPlay.Scene.ball`): vỏ và đường múi tách riêng, không kèm bóng đổ.
+  public static func ball(_ o: Options) -> (skin: [KoaRender.Element], seams: [KoaRender.Element], x: Double, y: Double, r: Double) {
+    var plain = o
+    plain.decor["plants"] = nil
+    plain.dust = 0
+    plain.omit = []
+    var skin: [KoaRender.Element] = [], seams: [KoaRender.Element] = []
+    func sort(_ e: KoaRender.Element, _ m: KoaMath.Mat) {
+      let here = e.matrix.map { KoaMath.mul(m, $0) } ?? m
+      if e.tag == "Defs" { skin.append(e); return }
+      if e.tag == "G" { return e.kids.forEach { sort($0, here) } }
+      if e.props["fill"] == .string("#000000") { return }
+      let line = e.props["stroke"].map { $0 != .string("none") } ?? false
+      let placed = KoaRender.Element("G", matrix: here, kids: [e])
+      if line { seams.append(placed) } else { skin.append(placed) }
+    }
+    objects(plain, [94]).forEach { sort($0, KoaMath.identity) }
+    let at: (Double, Double, Double) = switch RoomScene.of(plain) {
+    case .cabin: (355, 380, 22)
+    case .rooftop: (358, 377, 25)
+    default: (352, 370, 30)
+    }
+    return (skin, seams, at.0, at.1, at.2)
+  }
+
   /// Bảng hiệu trên tường của tranh gốc, để khung dọc đặt lại cỡ lớn.
   static func poster(_ o: Options) -> [KoaRender.Element] {
     var flat = o
@@ -303,6 +330,8 @@ public enum StudioScene {
   /// Chậu cây bên phải (phần tử 92): lá là các nhóm con 1…8, toả từ ngọn thân (0, −28) của chậu
   /// (vẽ lại 04/11, #799; cây RN cũ có gốc lá ở (0, −12)).
   public static let plantIndex = 92
+  /// Bóng đổ và quả bóng tập.
+  public static let ballElements: Set<Int> = [93, 94]
   /// Phần tử của bảng số (gốc hay đồ mua nằm đúng chỗ ấy).
   public static let boardElements = Set(65...76)
   /// Lá rung quanh ngọn thân, nơi cả tám lá mọc ra.

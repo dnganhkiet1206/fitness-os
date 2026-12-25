@@ -221,10 +221,17 @@ import Testing
     var d = KoaDirector.Director(seed: seed), r = KoaTalk.Rest()
     let ctx = KoaDirector.Context()
     d.request(.greet)
-    var closed = 0.0, changes = 0
+    var closed = 0.0, changes = 0, shown = 0.0
     var last: KoaFlags.Expression?
     for i in 0..<(600 * 30) {
       let f = d.step(1.0 / 30, ctx: ctx)
+      // cảnh diễn có cớ của nó (nhảy, hắt hơi, thở): mặt đi theo việc; ở đây chỉ xét lúc Koa đứng không
+      if f.scene != nil, f.play != nil {
+        r.speaking(1.0 / 30, raw: f.expression, face: f.expression ?? .content)
+        if i > 15 * 30 { shown += 1.0 / 30 }
+        last = nil
+        continue
+      }
       let face = r.step(1.0 / 30, raw: f.expression, day: .happy)
       guard i > 15 * 30 else { continue }
       if KoaFlags.eyesClosed(face) { closed += 1.0 / 30 }
@@ -232,6 +239,7 @@ import Testing
     }
     #expect(closed == 0, "\(closed) s with closed eyes and no cause")
     #expect(changes <= 40, "\(changes) face changes in ten minutes")
+    #expect(shown > 20 && shown < 240, "\(shown) s of scenes in ten minutes")
   }
 
   /// Câu nói xong thì mắt mở lại: không chủ đề nào kết bằng mặt nhắm mắt cười, trừ lúc bị chọc nhiều lần.

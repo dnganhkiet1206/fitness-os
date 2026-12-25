@@ -77,6 +77,7 @@ struct FeedbackInboxScreen: View {
           }
         }
       }
+      .noPullRefresh()
       ScrollView(.horizontal, showsIndicators: false) {
         HStack(spacing: DS.Spacing.sm) {
           FeedbackChip(title: String(localized: "feedback.admin.all"), on: book.kind == nil) {
@@ -89,6 +90,7 @@ struct FeedbackInboxScreen: View {
           }
         }
       }
+      .noPullRefresh()
     }
     .dsHaptic(.selection, trigger: book.status)
     .dsHaptic(.selection, trigger: book.kind)

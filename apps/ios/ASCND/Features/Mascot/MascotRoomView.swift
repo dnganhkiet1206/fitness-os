@@ -115,6 +115,8 @@ struct MascotRoomView: View {
 
   var body: some View {
     content
+      // mở từ trang Hôm nay: không mang theo kéo-làm-mới của trang ấy
+      .noPullRefresh()
       // Phòng chiếm cả màn (01/11, Kiệt), thanh tab nhường chỗ.
       .navigationTitle(Text(verbatim: ""))
       .navigationBarTitleDisplayMode(.inline)
@@ -263,8 +265,10 @@ struct MascotRoomView: View {
         TimelineView(.animation(paused: repair == nil || reduceMotion)) { tl in
         ZStack(alignment: .top) {
           StudioTallRoom(drop: drop, room: frame, lens: lens, broken: repair == nil ? brokenItem : nil,
-                         neonRepair: repair.flatMap { $0.item == .neon ? ($0.start, $0.shots) : nil })
+                         neonRepair: repair.flatMap { $0.item == .neon ? ($0.start, $0.shots) : nil }, posters: roofPosters)
             .koaDustFilm(roomDust)
+            // sàn vẽ dài hơn màn, để lúc phòng nhích lên không hở một dải màu ở đáy
+            .padding(.bottom, repair == nil && height < 750 ? -Self.lift : 0)
           stage(frame)
             // mép dưới tan vào sàn; mép trên của phòng tập tự tan (`MascotStage.scene`), còn phòng ngủ vẽ thẳng lên nóc
             .mask {
@@ -316,7 +320,7 @@ struct MascotRoomView: View {
         // mở bảng: cả phòng dời lên, Koa vẫn đứng đủ người trên bục ở phần màn còn thấy. Màn rộng thì bảng nằm giữa màn,
         // không che đáy nên phòng đứng yên.
         .background(alignment: .bottom) { Color(hex: RoomLook.live(lens.options).floor).frame(height: height * 0.5).offset(y: height * 0.35) }
-        .offset(y: panel && frame.side == 0 ? -height * 0.33 : lifted && height < 750 ? -52 : 0)
+        .offset(y: panel && g.size.width < 600 ? -height * 0.33 : lifted && height < 750 ? -Self.lift : 0)
         .animation(DSMotion.animation(DSMotion.modal, reduceMotion: reduceMotion), value: panel)
         .animation(DSMotion.animation(DSMotion.modal, reduceMotion: reduceMotion), value: lifted)
         // phòng sáng tối theo giờ trên máy, bảng nhiệm vụ vẫn theo giao diện của app
@@ -393,10 +397,12 @@ struct MascotRoomView: View {
     }
   }
 
-  /// Có lời báo nằm trên thanh dưới (hỏng đồ, bụi, đủ xu). Máy thấp thì lời báo đè lên chân Koa, nên phòng nhích lên một
-  /// hàng. Lời báo thoáng qua (`notice`) không tính: phòng nhích lên rồi xuống trong vài giây sẽ rối mắt.
+  /// Có lời báo nằm trên thanh dưới (hỏng đồ, bụi, đủ xu). Máy thấp mà thanh dưới đang mở đủ thì lời báo đè lên chân Koa, nên
+  /// phòng nhích lên một hàng; thanh thu lại thì phòng về chỗ. Lời báo thoáng qua (`notice`) không tính: phòng nhích lên rồi xuống trong vài giây sẽ rối mắt.
+  private static let lift: CGFloat = 52
+
   private var lifted: Bool {
-    repair == nil && (brokenNow != nil || (dust?.level ?? 0) > 0 || savingGoal?.reached == true)
+    repair == nil && dockOpen && (brokenNow != nil || (dust?.level ?? 0) > 0 || savingGoal?.reached == true)
   }
 
   private func showDock() {
@@ -1049,6 +1055,15 @@ struct MascotRoomView: View {
     b = RoomBoard.placed(b, stat, in: pages)
     b.off = boardOff
     return b
+  }
+
+  /// Các tấm trên biển quảng cáo của sân thượng; phòng khác không có biển.
+  private var roofPosters: [RoofSign] {
+    guard RoomScene.of(lens.options) == .rooftop else { return [] }
+    let l = String(locale.identifier.prefix(2)), record = RoomBoard.latestRecord(flow?.insights?.performances ?? [])
+    return RoofSign.posters(
+      lang: l, date: Date.now.formatted(.dateTime.weekday(.abbreviated).day().month(.defaultDigits).locale(locale)).uppercased(with: locale),
+      week: koaWeekState, record: record.map { RoomBoard.recordPage($0, unit: unit, lang: l) }, weather: StudioTallRoom.weather(lens.options))
   }
 
   /// Chưa có bài tạ chính nào thì không có trang "Sức mạnh".
@@ -2162,11 +2177,13 @@ struct MascotStage: View {
       let y = still.map(KoaRoomMap.screenY) ?? f?.screenY ?? StudioScene.stageMark.y
       let _ = (lens?.koa = (x: x, y: y, scale: still.map { KoaRoomMap.scale($0.d) } ?? f?.scale ?? 1))
       let koaAmp = KoaParallax.amp(koa: still?.plane ?? f?.plane ?? .stage, y: y)
+      let play = running && !away ? f?.play : nil
+      let ballOut = if case .ball = play?.prop { true } else { false }
       ZStack(alignment: .topLeading) {
         if layered {
           StudioLayers(
             options: backdrop, plantSway: sceneSway?(tl.date) ?? (director.swaying ? f?.plantSway ?? 0 : 0), shot: shot,
-            size: CGSize(width: width, height: height), light: scheme == .light, showsHaze: false, side: side)
+            size: CGSize(width: width, height: height), light: scheme == .light, showsHaze: false, ballOut: ballOut, side: side)
           .koaDustFilm(dust)
           if !reduceMotion, !away, RoomScene.of(backdrop) != nil {
             RoomNearLife(t: tl.date.timeIntervalSinceReferenceDate, k: width / StudioScene.width, room: backdrop)
@@ -2193,13 +2210,17 @@ struct MascotStage: View {
         if !away {
           let spot = still ?? f.map { KoaRoomMap.Spot($0.plane, $0.x, $0.depth) } ?? KoaRoomMap.stageMark
           KoaCastShadow(
-            x: spot.x + shot.shift(koaAmp), ground: spot.d - KoaRoomMap.stageHeight, scale: KoaRoomMap.scale(spot.d),
-            k: Double(width) / StudioScene.width)
+            x: spot.x + shot.shift(koaAmp) + (play?.x ?? 0) * playUnit, ground: spot.d - KoaRoomMap.stageHeight,
+            scale: KoaRoomMap.scale(spot.d), k: Double(width) / StudioScene.width, lift: (play?.air ?? 0) * playUnit)
             .frame(width: width, height: height, alignment: .topLeading)
             .scaleEffect(shot.scale(koaAmp), anchor: anchor)
         }
         if !shelf.isEmpty, !away { shelfTaps(width, height: height, shot: shot, anchor: anchor) }
         if !away { plantTap(width, height: height, shot: shot, anchor: anchor) }
+        if let play {
+          playProps(play, front: false, width, height: height, x: x + shot.shift(koaAmp), y: y)
+            .scaleEffect(shot.scale(koaAmp), anchor: anchor)
+        }
         hero(
           width, x: x + shot.shift(koaAmp), y: y,
           scale: still.map { KoaRoomMap.scale($0.d) } ?? f?.scale ?? 1,
@@ -2208,6 +2229,10 @@ struct MascotStage: View {
         .scaleEffect(shot.scale(koaAmp), anchor: anchor)
         .opacity(away ? 0 : 1)
         .animation(nil, value: away)
+        if let play {
+          playProps(play, front: true, width, height: height, x: x + shot.shift(koaAmp), y: y)
+            .scaleEffect(shot.scale(koaAmp), anchor: anchor)
+        }
         if !away, let beat = director.speech, let line = beat.topic.toldByRoom ? shelfLine : talkLine?(beat) {
           KoaBubble(
             line: line, width: width, x: x, headY: y - Self.heroWidth * KoaMath.aspect * levelScale * (f?.scale ?? 1)
@@ -2233,11 +2258,33 @@ struct MascotStage: View {
     }
   }
 
+  /// Một đơn vị của khung Koa (240 bề ngang) là bao nhiêu đơn vị phòng, lúc Koa đứng ở chỗ gốc trên bục.
+  private var playUnit: Double { Self.heroWidth * levelScale / 240 }
+  /// Mặt sàn dưới chân Koa trong tranh phòng, theo cách `hero` đặt hình.
+  private func playFloor(_ y: Double) -> Double { y + 6 - (KoaMath.aspect * 240 - KoaPlay.Frame.floor) * playUnit }
+
+  /// Đồ của cảnh diễn, trước hay sau Koa.
+  private func playProps(_ f: KoaPlay.Frame, front: Bool, _ width: CGFloat, height: CGFloat, x: Double, y: Double) -> some View {
+    let k = Double(width) / StudioScene.width
+    return KoaPlayProps(
+      frame: f, front: front, foot: CGPoint(x: Double(side) + x * k, y: playFloor(y) * k), unit: playUnit * k, light: scheme == .light, room: studio)
+      // màn rộng: đồ của cảnh ra tới tận mép màn
+      .frame(width: width + 2 * side, height: height)
+      .offset(x: -side)
+      .frame(width: width, height: height, alignment: .topLeading)
+  }
+
   private func step(_ date: Date) -> KoaDirector.Frame {
     director.context.canWalk = canWalk
     let hour = Calendar.current.component(.hour, from: date)
     director.context.night = sleep.winding(hour: hour, minute: Calendar.current.component(.minute, from: date))
     director.framed = !bedtime
+    let mark = KoaRoomMap.stageMark
+    // bóng thuộc lớp đồ đạc, Koa thuộc lớp bục: bù độ lệch của máy quay để bóng rời chỗ và về chỗ không giật
+    let drift = layered ? director.shot.shift(KoaParallax.Plane.props.amp) - director.shot.shift(KoaParallax.Plane.stage.amp) : 0
+    director.context.ball = KoaPlayBall.home(studio, foot: (mark.x - drift, playFloor(KoaRoomMap.screenY(mark))), unit: playUnit)
+    director.context.guest = .suited(
+      StudioTallRoom.weather(studio), night: scheme == .dark, outdoors: RoomScene.of(studio) == .rooftop)
     director.dayFace = KoaEmotion.state(emotion).expression
     director.lineOf = talkLine
     return director.step(date, heroWidth: Self.heroWidth * levelScale)
@@ -2285,12 +2332,13 @@ struct MascotStage: View {
           director.touched()
           visit.poked()
         } : nil,
-      onTapZone: walks ? { zone in director.tapped(zone) } : nil,
+      onTapZone: walks ? { zone, left in director.tapped(zone, left: left) } : nil,
       // phòng: Koa theo đồng hồ của sân khấu (một đồng hồ, không vẽ hai lần)
       date: walks ? date : nil, onTouch: walks ? { director.boost() } : nil,
       idleClock: walks ? director.frame?.idleClock : nil,
       lift: lifts.frame(at: date, on: walks && !reduceMotion && shownEmotion == .curl, sound: onScreen && scenePhase == .active))
       .scaleEffect(levelScale * scale, anchor: .bottom)
+      .modifier(KoaPlayMotion(frame: direct?.play, unit: playUnit * k))
       .scaleEffect(x: walks ? director.squash.x : 1, y: walks ? director.squash.y : 1, anchor: .bottom)
       // KOA-T48: bỏ cú gật `celebrateSignal` — bộ đếm của phòng không tăng từ 29/10 (bỏ thưởng chuỗi,
       // 2a883637) nên gật không bao giờ chạy; phòng mừng qua đạo diễn (`KoaDirector`).

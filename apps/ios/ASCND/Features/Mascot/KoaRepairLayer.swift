@@ -635,6 +635,8 @@ struct DustMolds {
 /// Bóng mềm của Koa trên mặt bục, đi theo Koa (`StudioScene.castShadow`).
 struct KoaCastShadow: View {
   let x: Double, ground: Double, scale: Double, k: Double
+  /// Koa rời mặt bục bao xa (đơn vị phòng): bóng nhỏ và nhạt dần.
+  var lift = 0.0
   @Environment(\.colorScheme) private var scheme
 
   var body: some View {
@@ -645,7 +647,8 @@ struct KoaCastShadow: View {
         stops: StudioScene.castStops.map { Gradient.Stop(color: ink.opacity($0.opacity), location: $0.at) },
         center: .center, startRadiusFraction: 0, endRadiusFraction: 0.5))
       .frame(width: 2 * q.rx * k, height: 2 * q.ry * k)
-      .opacity(q.opacity)
+      .scaleEffect(1 / (1 + lift / 90))
+      .opacity(q.opacity / (1 + lift / 34))
       .offset(x: (q.x - q.rx) * k, y: (q.y - q.ry) * k)
       .allowsHitTesting(false)
       .accessibilityHidden(true)

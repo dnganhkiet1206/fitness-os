@@ -42,9 +42,12 @@ public enum KoaRoomMap {
   /// Chỗ đứng gần người xem: giữa, mép trước bục, không sát mép màn (dải mờ dưới cảnh).
   public static let user = Spot(.stage, 195, 450)
 
-  /// Tới giờ ngủ Koa đi tới đây rồi bắt đầu cảnh đi ngủ (`KoaBedtime`) sang phải. Ở bên phải bục
-  /// để Koa đi một chiều, không vòng sang trái trước (Kiệt 31/10).
-  public static let door = Spot(.floor, 222, 368)
+  /// Where the bedtime scene (`KoaBedtime`) picks Koa up: on the podium, a step to the right, so Koa only ever walks one
+  /// way.
+  ///
+  /// Tới giờ ngủ Koa bước tới đây rồi cảnh đi ngủ bắt đầu, sang phải một chiều (Kiệt 31/10). Trên mặt bục: trước 24/12 là
+  /// dải sàn sau bục, nên cảnh đi ngủ cho Koa đi lơ lửng ngang phía sau bục.
+  public static let door = Spot(.stage, 222, 438)
 
   /// Hai bậc lên / xuống bục ở phía sau, hai bên: điểm trên sàn ↔ điểm trên bục. Đặt đủ xa
   /// chân kệ và lá cây: Koa đổi lớp với đồ vật giữa cú nhảy, lúc ấy người không chồng lên đồ.
@@ -223,6 +226,11 @@ public enum KoaRoomMap {
     if inPodium(x, y) { return clamp(Spot(.stage, x, min(y + stageHeight, stageCenter.d + stageInner.d))) }
     return clamp(Spot(.floor, x, y))
   }
+
+  /// A tap on the floor: Koa goes to the nearest place on the podium, never behind the shelf or the plant.
+  ///
+  /// Chạm sàn: tới chỗ gần nhất TRÊN bục (Kiệt 24/12: không đi ra cây hay ra sau kệ nữa).
+  public static func stageSpot(screenX x: Double, y: Double) -> Spot { clamp(Spot(.stage, x, y + stageHeight)) }
 
   /// Điểm trên màn nằm trong hình bục: mặt trên (elip) hoặc mặt trước (xuống tới y 466).
   public static func inPodium(_ x: Double, _ y: Double) -> Bool {

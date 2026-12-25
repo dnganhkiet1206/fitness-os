@@ -28,6 +28,19 @@ public enum ExerciseCompare {
     return out
   }
 
+  /// The labelled points that really have room: `at` is where each point sits along the chart (0…1) and `gap` how much of
+  /// the chart one written value takes. The latest session always keeps its number, then the best, then the first.
+  ///
+  /// Hai buổi sát ngày nhau thì hai số đè lên nhau dù chỉ có bốn buổi (Kiệt 24/12): bỏ bớt số theo khoảng cách thật.
+  public static func labelledPoints(_ values: [Double], at x: [Double], gap: Double) -> Set<Int> {
+    let want = labelledPoints(values)
+    guard x.count == values.count, let last = values.indices.last else { return want }
+    let best = values.indices.max { (values[$0], $0) < (values[$1], $1) } ?? last
+    var out: Set<Int> = []
+    for i in [last, best, 0] + want.sorted(by: >) where want.contains(i) && out.allSatisfy({ $0 == i || abs(x[$0] - x[i]) >= gap }) { out.insert(i) }
+    return out
+  }
+
   /// Một buổi của một bài, ở dạng so được.
   public struct Top: Sendable, Hashable {
     public let date: LocalDate

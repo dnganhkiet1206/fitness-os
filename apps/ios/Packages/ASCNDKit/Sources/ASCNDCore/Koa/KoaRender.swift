@@ -73,6 +73,10 @@ public enum KoaRender {
     public var blink: Double?
     /// Độ hiện của dáng biểu cảm 0…1 (dáng chuyển dần, không bật tắt).
     public var gestureAmount = 1.0
+    /// Arms placed joint by joint by a scene (`KoaPlay`); wins over the arms of `gesture`.
+    ///
+    /// Tay do cảnh diễn đặt theo từng khớp, thắng tay của `gesture`.
+    public var limbs: KoaLimbs?
     /// Tạ đơn trong tay hiện bao nhiêu (`KoaGesture.holdsDumbbells`).
     public var load = 1.0
     /// Mắt phải khép bao nhiêu khi khác mắt trái (Koa V2, 05/11): hai mắt không khép đúng cùng
@@ -91,6 +95,10 @@ public enum KoaRender {
     /// Bóng dưới chân của bản vẽ. Tắt khi bên ngoài tự vẽ bóng nằm yên trên sàn (Koa nhảy dời cả hình lên,
     /// bóng của hình mà đi theo thì như dính vào chân — cảnh phản ứng, 06/11).
     public var groundShadow = true
+    /// Volume and fur (`KoaPlush`), a look that waits for the owner's approval.
+    ///
+    /// Có khối và lông: mẫu chờ Kiệt duyệt, mặc định tắt.
+    public var plush = false
 
     /// Một nét mặt: biểu cảm + dáng (dáng có mặt riêng).
     public struct Face: Sendable, Hashable {
@@ -179,6 +187,7 @@ public enum KoaRender {
     let blend: Double
     let paper: Bool
     var flat = false
+    var plush = false
     var poke: KoaMath.Poke?
     var gesture: KoaGesture?
     var arms: Options.ArmsLayer = .all
@@ -187,6 +196,7 @@ public enum KoaRender {
     var eyes: KoaMath.Gaze?
     var blink: Double?
     var gestureAmount = 1.0
+    var limbs: KoaLimbs?
     var load = 1.0
     /// Dò chỗ chạm (`anchors`): thêm điểm mốc vô hình vào vài bộ phận.
     var probe = false
@@ -314,6 +324,11 @@ public enum KoaRender {
     }
     if c.arms == .only, !c.inArms, shapes[n.t] != nil { return [] }
     // dáng có khuỷu: vẽ tay theo vai / khuỷu / bàn tay thay cho tay buông của bản vẽ
+    if !KoaScene.rn, !c.dress, !c.itemsOnly, let free = c.limbs, n.bind == "armRankL" || n.bind == "armRankR" {
+      let left = n.bind == "armRankL"
+      if c.arms == .only, !free.head(left: left) { return [] }
+      return limb(l, left ? free.left : free.right, left: left, c, layer: free.over(left: left) && c.arms != .only ? .shoulder : .behind)
+    }
     if !KoaScene.rn, !c.dress, !c.itemsOnly, let g = c.gesture, g.limbs != nil, n.bind == "armRankL" || n.bind == "armRankR" {
       let left = n.bind == "armRankL"
       if let arm = g.limb(left: left, amount: c.gestureAmount, t: c.live ? c.t : 0) { 
@@ -419,6 +434,9 @@ public enum KoaRender {
         p["stroke"] = .string("url(#\(KoaLight.rimGradient))")
         p["strokeWidth"] = .number(KoaLight.rimWidth)
         passes.append(Element(shape, p))
+      }
+      if c.plush, let id = l.glow != nil && n.id != "head_front" ? "crown" : n.id {
+        passes += KoaPlush.coat(id, shape: shape, props: own, flat: c.flat)
       }
       body = passes
     } else {
@@ -774,9 +792,11 @@ public enum KoaRender {
       eyes: o.live ? o.eyes : nil, blink: o.live ? o.blink : nil, gestureAmount: o.gestureAmount)
     // bố cục, không phải hoạt ảnh: áp cả cho khung đứng yên
     c.load = o.load
+    c.limbs = o.limbs
     c.groundShadow = o.groundShadow
     c.itemsOnly = o.itemsOnly
     c.fits = o.fits
+    c.plush = o.plush && !KoaScene.rn
     guard o.live, !KoaScene.rn else { return c }
     c.blinkRight = o.blink == nil ? nil : o.blinkRight
     if let from = o.faceFrom, o.faceMix < 1, !o.dress {

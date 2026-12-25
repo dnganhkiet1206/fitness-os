@@ -58,7 +58,7 @@ struct KoaLiftTests {
       if step.contains(.plates) { #expect(KoaLift.frame(at: t + 1.0 / 30).barDrop > KoaLift.dip * 0.98) }
       t += 1.0 / 30
     }
-    #expect(heard == [.grip: 4, .down: 4, .breath: 8, .plates: KoaLift.reps])
+    #expect(heard == [.grip: 4, .down: 4, .breath: 8, .bar: KoaLift.reps, .dumbbell: 2 * KoaLift.reps, .plates: KoaLift.reps])
     #expect(KoaLift.sounds(from: 5, to: 5).isEmpty)
   }
 }

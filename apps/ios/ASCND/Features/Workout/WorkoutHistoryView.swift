@@ -207,6 +207,7 @@ public struct WorkoutHistoryView: View {
         }
       }
     }
+    .noPullRefresh()
     .dsHaptic(.selection, trigger: filter)
   }
 

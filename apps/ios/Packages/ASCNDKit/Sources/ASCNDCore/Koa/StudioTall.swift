@@ -21,28 +21,23 @@ public enum StudioTall {
     Layer(id: "lamp", plane: .lamp),
   ]
 
-  /// The room on screens wider than a phone (iPad, an open iPhone Duo).
+  /// The room on screens wider than a phone (iPad, an open iPhone Duo, iPhone SE).
   ///
   /// The picture was drawn for a tall phone, so it keeps that shape in the middle and the wall, the windows and the
-  /// floor are drawn on for `reach` more room units on each side. A phone always gets `reach` 0 and the very same room.
+  /// floor are drawn on for `reach` more room units on each side. A tall phone always gets `reach` 0 and the very same room.
   ///
   /// Phòng trên màn rộng hơn điện thoại (Kiệt 22/12/2026: "làm luôn cho ipad và iphone duo"). Tranh vẽ cho khung dọc nên
-  /// giữ nguyên tỉ lệ ở giữa; tường, cửa sổ, sàn vẽ tiếp `reach` đơn vị phòng ra mỗi bên. Điện thoại luôn là 0.
+  /// giữ nguyên tỉ lệ ở giữa; tường, cửa sổ, sàn vẽ tiếp `reach` đơn vị phòng ra mỗi bên. iPhone cao luôn là 0.
   public enum Wide {
-    /// Bề ngang so với chiều cao của chiếc iPhone "bè" nhất (SE phóng to màn hình, 320 × 568): tới đây tranh luôn rộng bằng màn.
-    public static let phone = 0.564
-    /// Màn rộng hẳn: tranh thu lại một chút để thấy trọn bảng hiệu, chụp đèn và vòm cửa sổ.
+    /// Tranh không bao giờ rộng quá nửa chiều cao màn, để luôn thấy trọn bảng hiệu, chụp đèn và vòm cửa sổ. iPhone cao (0,46)
+    /// không chạm mức này; iPhone SE (0,56) thì có: trước 24/12 tranh rộng bằng màn nên SE mất nửa bảng hiệu và đỉnh cửa sổ.
     public static let roomy = 0.5
-    /// Từ `phone` tới `phone + blend` tỉ lệ đổi dần, để kéo cỡ cửa sổ trên iPad không có bước nhảy.
-    static let blend = 0.1
     /// Khoảng cách giữa hai ô cửa (ô 162 + mảng tường 60). Bảng hiệu treo đúng chỗ của ô bên trái liền kề.
     static let bay = 222.0
 
     /// Bề ngang của tranh trên màn `width` × `height`.
     public static func scene(width: Double, height: Double) -> Double {
-      guard height > 0, width > height * phone else { return width }
-      let t = min(1, (width / height - phone) / blend)
-      return height * (phone + (roomy - phone) * t)
+      height > 0 ? min(width, height * roomy) : width
     }
 
     /// Phần vẽ thêm mỗi bên (đơn vị phòng), làm tròn xuống bậc 10 để đổi cỡ cửa sổ không dựng lại tranh ở từng điểm.
@@ -85,7 +80,7 @@ public enum StudioTall {
     if let own = RoomScene.of(o).flatMap({ $0.layer(id, o, c, reach: reach) }) { return own }
     switch id {
     case "sky": return boughtWindow(o) ?? sky(c, bays: Wide.bays(o, reach: reach))
-    case "city": return o.decor["window"] != nil ? [] : city(c, bays: Wide.bays(o, reach: reach))
+    case "city": return o.decor["window"] != nil ? [] : WindowCity.scene(light: o.light, theme: c, bays: Wide.bays(o, reach: reach))
     case "wall": return wall(o, c, reach: reach)
     case "floor": return floor(o, c, reach: reach)
     case "sides": return sides(o, reach: reach)
@@ -93,6 +88,29 @@ public enum StudioTall {
     case "lamp": return lamp(o, c)
     default: return []
     }
+  }
+
+  /// The places in the window's city that the app brings to life, in room units.
+  ///
+  /// Chỗ sống của thành phố ngoài cửa sổ: ô đèn tắt bật, thang máy kính, đèn báo trên đỉnh.
+  public struct CityLife: Sendable {
+    public let windows: [(x: Double, y: Double, w: Double, h: Double)]
+    public let lift: (x: Double, top: Double, bottom: Double)?
+    public let beacons: [(x: Double, y: Double)]
+  }
+
+  /// `variant` 0 is the main window; 1, 2… are the extra windows of a wide screen, in the order of `Wide.bays`. Positions
+  /// are those of the main window, before the extra one is moved.
+  ///
+  /// `variant` 0 là ô chính, 1, 2… là các ô thêm theo thứ tự `Wide.bays`.
+  public static func cityLife(variant n: Int) -> CityLife {
+    let tower = WindowCity.tubesX(n), sail = WindowCity.sailX(n)
+    var beacons = [(x: WindowCity.pylonX(n), y: 70.6)]
+    if let tower { beacons.append((tower, -140)) }
+    if let sail { beacons.append((sail + 4, -32)) }
+    return CityLife(
+      windows: WindowCity.blinks(n).map { ($0.x, $0.y, 1.9, 2.6) },
+      lift: tower.map { ($0, -98, 108) }, beacons: beacons)
   }
 
   /// Cửa sổ đã mua (#799-B): CẢNH của món (trời, trăng, núi / biển…) thay trời + toà nhà trong ô cửa vòm. Trời giãn
@@ -183,32 +201,6 @@ public enum StudioTall {
       for (x, y, r) in [(236.0, -96.0, 1.6), (262, -44, 1.2), (284, -30, 1.5), (226, -8, 1.1), (290, -128, 1.3), (346, 26, 1.1)] {
         out.append(KoaBedroom.ellipse(x, y, r, r, "#FFFFFF", opacity: 0.85))
       }
-    }
-    return out
-  }
-
-  static func city(_ c: Ink, bays: [Double] = []) -> [Element] {
-    var out: [Element] = []
-    // dãy nhà xa, mờ trong sương: cửa sổ có hai lớp chiều sâu thay vì một dải bóng đen
-    func ridge(_ dx: Double) {
-      for (x, h, w) in [(190.0, 96.0, 26.0), (214, 138, 20), (240, 104, 30), (272, 176, 22), (300, 128, 26), (330, 160, 20), (352, 112, 30)] {
-        out.append(KoaBedroom.rect(x + dx, 160 - h, w, h + 20, c.far, opacity: 0.55))
-      }
-    }
-    for dx in [0] + bays { ridge(dx) }
-    func block(_ x: Double, _ h: Double, _ w: Double) {
-      out.append(KoaBedroom.rect(x, 160 - h, w, h + 20, c.city))
-      for i in 0..<Int(h / 22) where (abs(Int(x)) + i) % 3 != 0 {
-        out.append(KoaBedroom.rect(x + 6 + Double(i % 2) * 11, 160 - h + 10 + Double(i) * 20, 5, 7, c.lit, opacity: 0.9))
-      }
-    }
-    for (x, h, w) in [(196.0, 74.0, 30.0), (228, 120, 28), (258, 60, 24), (284, 150, 34), (320, 88, 26), (348, 118, 34)] { block(x, h, w) }
-    // các ô thêm: cùng thành phố nhưng khác nhà, không lặp lại ô chính
-    for (i, dx) in bays.enumerated() {
-      let homes = i.isMultiple(of: 2)
-        ? [(198.0, 104.0, 28.0), (230, 66, 26), (258, 138, 32), (294, 82, 24), (322, 52, 22), (346, 96, 34)]
-        : [(194.0, 58.0, 26.0), (224, 92, 30), (258, 168, 30), (292, 110, 28), (324, 70, 28), (354, 134, 30)]
-      for (x, h, w) in homes { block(x + dx, h, w) }
     }
     return out
   }

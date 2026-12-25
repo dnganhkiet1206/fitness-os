@@ -36,8 +36,16 @@ enum KoaSound {
     case bird = "koa-bird"
     case liftGrip = "koa-lift-grip"
     case liftBreath = "koa-lift-breath"
+    case liftBar = "koa-lift-bar"
+    case liftBell = "koa-lift-bell"
     case liftPlates = "koa-lift-set"
     case liftDown = "koa-lift-down"
+    case playRope = "koa-play-rope"
+    case playRoll = "koa-play-roll"
+    case playBounce = "koa-play-bounce"
+    case playSneeze = "koa-play-sneeze"
+    case playSniff = "koa-play-sniff"
+    case playGroove = "koa-play-groove"
 
     /// Độ to riêng: bước chân và tiếng lẻ của phòng nhỏ hơn hẳn giọng Koa.
     var volume: Float {
@@ -46,8 +54,12 @@ enum KoaSound {
       case .car, .creak, .buzz, .tick, .bird: 0.16
       case .rustle: 0.14
       case .hop: 0.25
-      case .liftGrip, .liftBreath: 0.12
-      case .liftPlates, .liftDown: 0.2
+      case .liftGrip, .liftBar, .liftBell: 0.26
+      case .liftBreath: 0.24
+      case .liftPlates, .liftDown: 0.36
+      case .playRope, .playSniff: 0.13
+      case .playRoll, .playBounce, .playSneeze: 0.2
+      case .playGroove: 0.26
       default: 0.4
       }
     }
@@ -73,15 +85,46 @@ enum KoaSound {
     play(cue, gain: gain * Float.random(in: 0.8...1))
   }
 
-  /// Koa đang tập: tiếng rất nhỏ, mỗi lần lệch nhau một chút cho khỏi nghe như máy.
+  /// Koa đang tập: tiếng vừa đủ nghe trên loa điện thoại, mỗi lần lệch nhau một chút cho khỏi nghe như máy.
   static func lift(_ sound: KoaLift.Sound) {
     let cue: Cue = switch sound {
     case .grip: .liftGrip
     case .breath: .liftBreath
+    case .bar: .liftBar
+    case .dumbbell: .liftBell
     case .plates: .liftPlates
     case .down: .liftDown
     }
     play(cue, gain: Float.random(in: 0.75...1))
+  }
+
+  /// Tiếng của cảnh Koa diễn trên bục (`KoaPlay`).
+  static func scene(_ sound: KoaPlay.Sound, on ball: Bool) {
+    switch sound {
+    case .hop: play(.hop, gain: 0.8)
+    case .land: ball ? play(.playBounce, gain: 0.7) : step(wood: true, gain: 1.2)
+    case .thud: play(.land, gain: 0.7)
+    case .whoosh: reaction("koa-rx-whoosh", gain: 0.6)
+    case .tick: play(.playRope, gain: Float.random(in: 0.8...1))
+    case .roll: play(.playRoll)
+    case .sneeze: play(.playSneeze)
+    case .sniff: play(.playSniff)
+    case .sparkle: reaction("koa-rx-sparkle", gain: 0.45)
+    case .music: play(.playGroove)
+    }
+  }
+
+  /// Cảnh bị ngắt: nhạc và tiếng lăn nhỏ dần rồi tắt.
+  static func endScene() {
+    for cue in [Cue.playGroove, .playRoll, .playSniff] {
+      guard let p = players[cue], p.isPlaying else { continue }
+      p.setVolume(0, fadeDuration: 0.35)
+      Task {
+        try? await Task.sleep(for: .seconds(0.4))
+        // vừa phát lại thì `play` đã đặt lại độ to: để yên
+        if p.volume == 0 { p.stop() }
+      }
+    }
   }
 
   nonisolated static let offKey = "koa.sound.off"
@@ -273,7 +316,7 @@ enum KoaSound {
     guard !warmed else { return }
     warmed = true
     Task {
-      for cue in [Cue.hop, .step1, .step2, .step3, .stepWood1, .stepWood2, .rustle, .land, .coin, .click]
+      for cue in [Cue.hop, .step1, .step2, .step3, .stepWood1, .stepWood2, .rustle, .land, .coin, .click, .liftGrip, .liftBar, .liftBell, .liftPlates, .liftDown, .liftBreath]
       where players[cue] == nil {
         if let p = await loadInBackground(cue.rawValue, priority: .utility), players[cue] == nil { players[cue] = p }
       }
@@ -416,11 +459,11 @@ enum KoaSound {
     if oddments == nil {
       oddments = Task {
         while !Task.isCancelled {
-          // thưa: tiếng phụ chỉ thỉnh thoảng (Kiệt 04/11: dồn dập thì phiền)
-          try? await Task.sleep(for: .seconds(Double.random(in: 40...90)))
+          // thưa: vài phút một tiếng, không con nào kêu đi kêu lại (Kiệt 04/11: dồn dập thì phiền; 24/12: "spam nhiều quá")
+          try? await Task.sleep(for: .seconds(Double.random(in: 90...180)))
           guard !Task.isCancelled else { return }
           let night = !(ambience?.day ?? false)
-          let pool: [Cue] = night ? [.car, .creak, .tick, .car] : [.bird, .bird, .creak, .tick]
+          let pool: [Cue] = night ? [.car, .creak, .tick, .car] : [.bird, .creak, .tick]
           if let cue = pool.randomElement() { play(cue, gain: Float.random(in: 0.6...1)) }
         }
       }
