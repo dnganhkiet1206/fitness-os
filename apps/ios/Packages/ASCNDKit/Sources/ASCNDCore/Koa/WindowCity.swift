@@ -74,15 +74,21 @@ enum WindowCity {
         House(x: 303, top: 93, w: 16, skin: .grid, tone: 2, roof: 0), House(x: 320, top: 58, w: 24, skin: .bands, tone: 3, roof: 3), House(x: 346, top: 81, w: 17, skin: .grid, tone: 0, roof: 2),
         House(x: 364, top: 64, w: 34, skin: .balcony, tone: 1, roof: 1),
       ]
-      : (0..<7).map { i in
-        House(
-          x: 174 + Double(i) * 32 + 4 * CabinRoom.noise(seed + i, 80), top: 56 + 38 * CabinRoom.noise(seed + i, 81), w: 22 + 9 * CabinRoom.noise(seed + i, 82),
-          skin: [.grid, .balcony, .bands][(i + n) % 3], tone: (i * 3 + n) % 4, roof: (i + n) % 4)
-      }
+      : others(n, seed: seed)
     for (i, h) in homes.enumerated() { out += house(h, l, c, seed: seed + i * 17) }
     if let x = sailX(n) { out += sail(x, l, seed) }
     out += river(l, seed, pylon: pylonX(n)) + shoreline(l, seed)
     return out
+  }
+
+  /// Dãy nhà của một ô thêm.
+  private static func others(_ n: Int, seed: Int) -> [House] {
+    let skins: [Skin] = [.grid, .balcony, .bands]
+    return (0..<7).map { i -> House in
+      let x: Double = 174 + Double(i) * 32 + 4 * CabinRoom.noise(seed + i, 80)
+      let top: Double = 56 + 38 * CabinRoom.noise(seed + i, 81), w: Double = 22 + 9 * CabinRoom.noise(seed + i, 82)
+      return House(x: x, top: top, w: w, skin: skins[(i + n) % 3], tone: (i * 3 + n) % 4, roof: (i + n) % 4)
+    }
   }
 
   // MARK: - Nhà
