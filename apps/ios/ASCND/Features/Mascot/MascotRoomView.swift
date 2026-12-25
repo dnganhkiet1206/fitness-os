@@ -115,6 +115,8 @@ struct MascotRoomView: View {
 
   var body: some View {
     content
+      // mở từ trang Hôm nay: không mang theo kéo-làm-mới của trang ấy
+      .noPullRefresh()
       // Phòng chiếm cả màn (01/11, Kiệt), thanh tab nhường chỗ.
       .navigationTitle(Text(verbatim: ""))
       .navigationBarTitleDisplayMode(.inline)
@@ -263,8 +265,10 @@ struct MascotRoomView: View {
         TimelineView(.animation(paused: repair == nil || reduceMotion)) { tl in
         ZStack(alignment: .top) {
           StudioTallRoom(drop: drop, room: frame, lens: lens, broken: repair == nil ? brokenItem : nil,
-                         neonRepair: repair.flatMap { $0.item == .neon ? ($0.start, $0.shots) : nil })
+                         neonRepair: repair.flatMap { $0.item == .neon ? ($0.start, $0.shots) : nil }, posters: roofPosters)
             .koaDustFilm(roomDust)
+            // sàn vẽ dài hơn màn, để lúc phòng nhích lên không hở một dải màu ở đáy
+            .padding(.bottom, repair == nil && height < 750 ? -Self.lift : 0)
           stage(frame)
             // mép dưới tan vào sàn; mép trên của phòng tập tự tan (`MascotStage.scene`), còn phòng ngủ vẽ thẳng lên nóc
             .mask {
@@ -316,7 +320,7 @@ struct MascotRoomView: View {
         // mở bảng: cả phòng dời lên, Koa vẫn đứng đủ người trên bục ở phần màn còn thấy. Màn rộng thì bảng nằm giữa màn,
         // không che đáy nên phòng đứng yên.
         .background(alignment: .bottom) { Color(hex: RoomLook.live(lens.options).floor).frame(height: height * 0.5).offset(y: height * 0.35) }
-        .offset(y: panel && frame.side == 0 ? -height * 0.33 : lifted && height < 750 ? -52 : 0)
+        .offset(y: panel && g.size.width < 600 ? -height * 0.33 : lifted && height < 750 ? -Self.lift : 0)
         .animation(DSMotion.animation(DSMotion.modal, reduceMotion: reduceMotion), value: panel)
         .animation(DSMotion.animation(DSMotion.modal, reduceMotion: reduceMotion), value: lifted)
         // phòng sáng tối theo giờ trên máy, bảng nhiệm vụ vẫn theo giao diện của app
@@ -393,10 +397,12 @@ struct MascotRoomView: View {
     }
   }
 
-  /// Có lời báo nằm trên thanh dưới (hỏng đồ, bụi, đủ xu). Máy thấp thì lời báo đè lên chân Koa, nên phòng nhích lên một
-  /// hàng. Lời báo thoáng qua (`notice`) không tính: phòng nhích lên rồi xuống trong vài giây sẽ rối mắt.
+  /// Có lời báo nằm trên thanh dưới (hỏng đồ, bụi, đủ xu). Máy thấp mà thanh dưới đang mở đủ thì lời báo đè lên chân Koa, nên
+  /// phòng nhích lên một hàng; thanh thu lại thì phòng về chỗ. Lời báo thoáng qua (`notice`) không tính: phòng nhích lên rồi xuống trong vài giây sẽ rối mắt.
+  private static let lift: CGFloat = 52
+
   private var lifted: Bool {
-    repair == nil && (brokenNow != nil || (dust?.level ?? 0) > 0 || savingGoal?.reached == true)
+    repair == nil && dockOpen && (brokenNow != nil || (dust?.level ?? 0) > 0 || savingGoal?.reached == true)
   }
 
   private func showDock() {
@@ -1049,6 +1055,15 @@ struct MascotRoomView: View {
     b = RoomBoard.placed(b, stat, in: pages)
     b.off = boardOff
     return b
+  }
+
+  /// Các tấm trên biển quảng cáo của sân thượng; phòng khác không có biển.
+  private var roofPosters: [RoofSign] {
+    guard RoomScene.of(lens.options) == .rooftop else { return [] }
+    let l = String(locale.identifier.prefix(2)), record = RoomBoard.latestRecord(flow?.insights?.performances ?? [])
+    return RoofSign.posters(
+      lang: l, date: Date.now.formatted(.dateTime.weekday(.abbreviated).day().month(.defaultDigits).locale(locale)).uppercased(with: locale),
+      week: koaWeekState, record: record.map { RoomBoard.recordPage($0, unit: unit, lang: l) }, weather: StudioTallRoom.weather(lens.options))
   }
 
   /// Chưa có bài tạ chính nào thì không có trang "Sức mạnh".
@@ -2317,7 +2332,7 @@ struct MascotStage: View {
           director.touched()
           visit.poked()
         } : nil,
-      onTapZone: walks ? { zone in director.tapped(zone) } : nil,
+      onTapZone: walks ? { zone, left in director.tapped(zone, left: left) } : nil,
       // phòng: Koa theo đồng hồ của sân khấu (một đồng hồ, không vẽ hai lần)
       date: walks ? date : nil, onTouch: walks ? { director.boost() } : nil,
       idleClock: walks ? director.frame?.idleClock : nil,

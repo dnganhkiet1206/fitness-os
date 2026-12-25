@@ -295,11 +295,13 @@ final class KoaDirectorDriver {
 
   /// Chạm vào một chỗ trên người Koa (Kiệt 04/11): chọc xong (giật mình tại chỗ) là nét mặt của
   /// chỗ ấy kèm tiếng koala kiểu mèo Tom, rồi câu nói. Chạm lại khi đang nói: thay câu.
-  func tapped(_ zone: KoaTap.Zone) {
+  func tapped(_ zone: KoaTap.Zone, left: Bool = false) {
     let now = Date.timeIntervalSinceReferenceDate
     tapStreak = now - lastTap < 12 ? tapStreak + 1 : 0
     lastTap = now
     let (topic, voice) = KoaTap.reaction(zone, streak: tapStreak)
+    touchAct = (zone, left, tapStreak, 0)
+    boostUntil = max(boostUntil, now + KoaTapAct.length(zone) + 0.3)
     let probe = KoaTalk.Beat(topic: topic, variant: Int.random(in: 0..<KoaTalk.variants(topic)))
     let beat = KoaTalk.Beat(topic: topic, variant: probe.variant, line: lineOf?(probe) ?? "")
     // chuyển mặt tự nhiên: giật mình nhẹ, chớp mắt, đổi nét mặt lúc mắt đang khép (kỹ thuật chớp của
@@ -322,6 +324,8 @@ final class KoaDirectorDriver {
   /// Câu đang chờ nói sau cú chạm (KOA-T48).
   @ObservationIgnored private var pendingTalk: Task<Void, Never>?
   @ObservationIgnored private var tapStreak = 0
+  /// Phản ứng của thân đang diễn (`KoaTapAct`).
+  @ObservationIgnored private var touchAct: (zone: KoaTap.Zone, left: Bool, streak: Int, t: Double)?
   @ObservationIgnored private var lastTap = 0.0
 
   /// Người xem chạm cúp / khung mốc trong phòng (#792): Koa kể ngay, thay câu đang nói (người xem
@@ -368,8 +372,27 @@ final class KoaDirectorDriver {
     KoaSound.talk(beat)
   }
 
+  /// Thân đáp lại cú chạm. Đang giữa một cảnh thì đợi cảnh rời đi xong (chưa tới một giây) rồi mới đáp.
+  private func answer(_ f: inout KoaDirector.Frame, dt: Double) {
+    guard var act = touchAct, f.play == nil else { return }
+    act.t += dt
+    touchAct = act.t < KoaTapAct.length(act.zone) ? act : nil
+    // tay chân chỉ rảnh khi Koa đứng yên và không ngồi, không cầm tạ
+    let a = KoaTapAct.frame(act.zone, left: act.left, streak: act.streak, at: act.t, free: !f.moving && !context.settle)
+    f.walk = (f.walk ?? KoaWalk.Pose()).adding(a.pose)
+    f.touchLimbs = a.limbs
+    if let look = a.look {
+      func mix(_ g: KoaMath.Gaze, _ far: Double) -> KoaMath.Gaze {
+        KoaMath.Gaze(x: g.x + (look.x * far - g.x) * look.k, y: g.y + (look.y * far - g.y) * look.k, k: max(g.k, look.k))
+      }
+      f.gaze.eyes = mix(f.gaze.eyes, 1)
+      f.gaze.head = mix(f.gaze.head, 0.6)
+    }
+  }
+
   /// Phần sống của mỗi khung: nói, mặt có nhịp, co giãn. Đạo diễn lo đi đâu, đây lo mặt và thân.
   private func alive(_ f: inout KoaDirector.Frame, dt: Double, at now: Double) {
+    answer(&f, dt: dt)
     let hop = f.depth - f.screenY - (f.plane == .stage ? KoaRoomMap.stageHeight : 0)
     squash.step(dt, hop: hop)
     #if DEBUG

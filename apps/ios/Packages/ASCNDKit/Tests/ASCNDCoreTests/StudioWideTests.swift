@@ -9,13 +9,13 @@ import Testing
 /// Phòng Koa trên màn rộng (22/12/2026).
 @Suite("StudioTall.Wide")
 struct StudioWideTests {
-  static let phones = [(440.0, 956.0), (402, 874), (420, 912), (375, 667), (320, 568), (430, 932), (375, 812)]
-  /// Duo gập, mở dọc, mở ngang; iPad mini / 11 / 13 hai chiều; iPad chia đôi màn.
+  static let phones = [(440.0, 956.0), (402, 874), (420, 912), (430, 932), (375, 812)]
+  /// iPhone SE, SE phóng to, 8 Plus; Duo gập, mở dọc, mở ngang; iPad mini / 11 / 13 hai chiều; iPad chia đôi màn.
   static let wide = [
-    (466.0, 678.0), (669, 951), (951, 669), (744, 1133), (1133, 744), (834, 1210), (1210, 834), (1032, 1376), (1376, 1032), (683, 1024),
+    (375.0, 667.0), (320, 568), (414, 736), (466, 678), (669, 951), (951, 669), (744, 1133), (1133, 744), (834, 1210), (1210, 834), (1032, 1376), (1376, 1032), (683, 1024),
   ]
 
-  @Test("mọi iPhone: tranh rộng bằng màn, không vẽ thêm gì")
+  @Test("iPhone cao: tranh rộng bằng màn, không vẽ thêm gì")
   func phonesAreUnchanged() {
     for (w, h) in Self.phones {
       #expect(StudioTall.Wide.scene(width: w, height: h) == w, "\(w)×\(h)")

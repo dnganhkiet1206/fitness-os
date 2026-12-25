@@ -550,6 +550,7 @@ struct MuscleGrid: View {
         }
         .padding(.vertical, 2)
       }
+      .noPullRefresh()
       .scrollClipDisabled()
     }
     .pushes($opened) { g in

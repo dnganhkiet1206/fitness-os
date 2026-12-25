@@ -136,6 +136,11 @@ public enum KoaDirector {
     /// Cảnh đang diễn: thân, tay và đồ của cảnh; nét mặt và ánh nhìn đã nằm sẵn trong `expression`, `gaze`.
     public var play: KoaPlay.Frame? = nil
     public var scene: KoaPlay.Scene? = nil
+    /// Arms of the answer to a touch; the scene's own arms win.
+    ///
+    /// Tay của phản ứng khi bị chạm (`KoaTapAct`).
+    public var touchLimbs: KoaLimbs? = nil
+    public var limbs: KoaLimbs? { play == nil ? touchLimbs : play?.limbs }
     /// Tiếng của cảnh trong khung này; cảnh bị ngắt thì `cut` để app tắt nhạc.
     public var sounds: [KoaPlay.Sound] = []
     public var cut = false

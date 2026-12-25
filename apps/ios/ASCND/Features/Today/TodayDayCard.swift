@@ -86,6 +86,7 @@ struct TodayDayCard: View {
           .fixedSize(horizontal: false, vertical: true)
           .scrollTargetLayout()
         }
+        .noPullRefresh()
         .scrollTargetBehavior(.viewAligned)
         .scrollIndicators(.hidden)
         .scrollClipDisabled()

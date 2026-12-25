@@ -354,6 +354,7 @@ struct ExercisesView: View {
       .padding(.horizontal, DS.Spacing.md)
       .padding(.bottom, DS.Spacing.xs)
     }
+    .noPullRefresh()
   }
 
   private func chip(

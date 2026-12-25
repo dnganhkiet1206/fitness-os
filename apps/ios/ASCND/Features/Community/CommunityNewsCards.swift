@@ -983,6 +983,7 @@ struct ChipPicker<Value: Hashable>: View {
         }
       }
     }
+    .noPullRefresh()
     .scrollClipDisabled()
     .sensoryFeedback(.selection, trigger: taps)
   }

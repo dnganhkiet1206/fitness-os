@@ -95,6 +95,10 @@ public enum KoaRender {
     /// Bóng dưới chân của bản vẽ. Tắt khi bên ngoài tự vẽ bóng nằm yên trên sàn (Koa nhảy dời cả hình lên,
     /// bóng của hình mà đi theo thì như dính vào chân — cảnh phản ứng, 06/11).
     public var groundShadow = true
+    /// Volume and fur (`KoaPlush`), a look that waits for the owner's approval.
+    ///
+    /// Có khối và lông: mẫu chờ Kiệt duyệt, mặc định tắt.
+    public var plush = false
 
     /// Một nét mặt: biểu cảm + dáng (dáng có mặt riêng).
     public struct Face: Sendable, Hashable {
@@ -183,6 +187,7 @@ public enum KoaRender {
     let blend: Double
     let paper: Bool
     var flat = false
+    var plush = false
     var poke: KoaMath.Poke?
     var gesture: KoaGesture?
     var arms: Options.ArmsLayer = .all
@@ -429,6 +434,9 @@ public enum KoaRender {
         p["stroke"] = .string("url(#\(KoaLight.rimGradient))")
         p["strokeWidth"] = .number(KoaLight.rimWidth)
         passes.append(Element(shape, p))
+      }
+      if c.plush, let id = l.glow != nil && n.id != "head_front" ? "crown" : n.id {
+        passes += KoaPlush.coat(id, shape: shape, props: own, flat: c.flat)
       }
       body = passes
     } else {
@@ -788,6 +796,7 @@ public enum KoaRender {
     c.groundShadow = o.groundShadow
     c.itemsOnly = o.itemsOnly
     c.fits = o.fits
+    c.plush = o.plush && !KoaScene.rn
     guard o.live, !KoaScene.rn else { return c }
     c.blinkRight = o.blink == nil ? nil : o.blinkRight
     if let from = o.faceFrom, o.faceMix < 1, !o.dress {

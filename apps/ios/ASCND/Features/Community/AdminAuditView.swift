@@ -66,6 +66,7 @@ struct AdminAuditScreen: View {
             }
           }
         }
+        .noPullRefresh()
         if book.audit.isEmpty {
           DSEmptyState(
             systemImage: "list.clipboard", title: String(localized: "community.admin.audit.title"),

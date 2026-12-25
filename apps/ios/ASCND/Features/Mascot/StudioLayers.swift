@@ -259,6 +259,8 @@ struct StudioTallRoom: View {
   var broken: KoaBreakage.Item?
   /// Đoạn diễn sửa bảng neon đang chạy: bảng tối / sáng lại, tia lửa, lấp lánh vẽ ở tầng tường.
   var neonRepair: (start: Date, shots: [KoaRepairScene.Shot])?
+  /// Các tấm trên biển quảng cáo ở nóc nhà (chỉ sân thượng dùng).
+  var posters: [RoofSign] = [.logo]
   @Environment(\.colorScheme) private var scheme
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @AppStorage(KoaBedroomView.lampKey) private var lampOff = false
@@ -346,7 +348,7 @@ struct StudioTallRoom: View {
             StudioLive(
               t: reduceMotion && outside ? 12 : beat, layer: layer.id, night: !options.light, drop: Double(drop), k: k, side: room.side,
               bays: bays, lamp: options.lamp, dust: options.dust, weather: weather, window: options.decor["window"],
-              lit: Color(hex: live.lit), room: options, reach: room.reach, still: reduceMotion, box: motes)
+              lit: Color(hex: live.lit), room: options, reach: room.reach, still: reduceMotion, posters: posters, box: motes)
               .frame(width: size.width, height: size.height)
               .offset(x: shot.shift(layer.plane.amp) * k)
           }
@@ -400,6 +402,7 @@ private struct StudioLive: View {
   var reach = 0.0
   /// Giảm chuyển động: trời đứng yên một khung, không có tàu chạy.
   var still = false
+  var posters: [RoofSign] = []
   let box: StudioMotes
 
   var body: some View {
@@ -426,13 +429,11 @@ private struct StudioLive: View {
         StudioWeather.sky(&w, t: t, weather: weather, night: night, bought: window != nil)
         eachBay { StudioWeather.sky(&$0, t: $1, weather: weather, night: night, bought: false) }
       case "city":
-        // từng ô đèn tắt bật theo nhịp riêng, không đồng loạt (chỉ thành phố, ban đêm)
-        if night, window == nil {
-          var l = c
-          for (i, w) in [(236.0, 70.0), (292, 30), (298, 74), (330, 100), (358, 60), (204, 110)].enumerated() {
-            let on = sin(t * (0.21 + Double(i) * 0.07) + Double(i) * 1.9) > -0.2
-            l.opacity = on ? 0.95 : 0
-            l.fill(Path(CGRect(x: w.0, y: w.1, width: 5, height: 7)), with: .color(lit))
+        if window == nil {
+          for (i, dx) in ([0] + bays).enumerated() {
+            var l = c
+            l.translateBy(x: dx, y: 0)
+            WindowCityLive.draw(&l, t: t, variant: i, night: night, weather: weather, lit: lit)
           }
         }
         var w = c
@@ -552,18 +553,12 @@ extension StudioLive {
     c.stroke(rope, with: .color(night ? Color(hex: "#A89484") : Color(hex: "#EAD9BC")), lineWidth: 1)
   }
 
-  /// Biển quảng cáo trên nóc nhà: ba áp phích thay nhau chậm rãi, hoà vào nhau chứ không trượt. Sau này gói miễn phí thấy
-  /// quảng cáo ở đây, gói trả phí giữ áp phích.
+  /// Biển quảng cáo trên nóc nhà (`StudioBillboard`). Sau này gói miễn phí thấy quảng cáo ở đây, gói trả phí giữ áp phích.
   private func signs(_ c: inout GraphicsContext) {
-    let f = RoomScene.posterFrame, face = CGRect(x: f.x, y: f.y, width: f.w, height: f.h)
-    let turn = still ? 0 : t / 9, n = Int(turn.rounded(.down)) % RoomScene.posters, u = (turn - turn.rounded(.down)) * 9
+    let f = RoomScene.posterFrame
     var m = c
-    m.clip(to: Path(face))
-    KoaCanvas.draw(LivePlans.poster(n, light: !night), in: &m)
-    let mix = min(1, max(0, (u - 7.4) / 1.6))
-    guard mix > 0 else { return }
-    m.opacity = mix * mix * (3 - 2 * mix)
-    m.drawLayer { KoaCanvas.draw(LivePlans.poster((n + 1) % RoomScene.posters, light: !night), in: &$0) }
+    m.translateBy(x: f.x, y: f.y)
+    StudioBillboard.draw(&m, posters: posters, t: t, light: !night, still: still)
   }
 
   /// Vệt trăng hay nắng lấp lánh trên hồ, và đom đóm ở bìa rừng ban đêm.
@@ -866,9 +861,9 @@ extension View {
 
 /// Hình đã tính sẵn của phần động: thân xuồng, một vòng lửa (15 hình mỗi giây), cực quang (12 hình mỗi giây, vốn nhoè và
 /// chậm). Phân tích lại đường vẽ mỗi khung làm phòng nhà gỗ tốn gấp năm phòng thường.
-@MainActor private enum LivePlans {
+@MainActor enum LivePlans {
   private static var hulls: [Bool: [KoaPaint.Op]] = [:]
-  private static var posters: [Int: [KoaPaint.Op]] = [:]
+  private static var logo: [KoaPaint.Op]?
   private static var flames: [Int: [KoaPaint.Op]] = [:]
   private static var sky: (key: String, plan: [KoaPaint.Op])?
 
@@ -881,11 +876,11 @@ extension View {
     return p
   }
 
-  static func poster(_ n: Int, light: Bool) -> [KoaPaint.Op] {
-    let key = n * 2 + (light ? 1 : 0)
-    if let p = posters[key] { return p }
-    let p = plan(RoomScene.poster(n, light: light))
-    posters[key] = p
+  /// Logo trên biển quảng cáo.
+  static func mark() -> [KoaPaint.Op] {
+    if let logo { return logo }
+    let p = plan(RoomScene.posterMark())
+    logo = p
     return p
   }
 

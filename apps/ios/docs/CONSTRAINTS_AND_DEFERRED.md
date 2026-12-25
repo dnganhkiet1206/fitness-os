@@ -1757,3 +1757,13 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
   - **Chạm sàn cạnh kệ / cây:** Koa tới chỗ gần nhất trên bục, không xuống sàn sau bục nữa.
   - **Đi ngủ:** Koa nhún xuống khỏi mép bục khi phòng lia, không còn lơ lửng cao bằng mặt bục; dậy thì ngược lại.
   - **Hạn chế:** dây nhảy là dụng cụ tập, vẽ theo vị trí bàn tay; ngoài lúc nhảy Koa vẫn không cầm gì. Chậu cây đã thay bằng món khác thì bóng của cảnh vẫn là bóng gốc. Chưa đo khung hình trên iPhone thật.
+- 24/12/2026: **Phòng Koa: thành phố sống, chạm đúng hình, tiếng tạ, khung iPhone SE** (nhánh `claude/koa-man-dien`, cùng PR với năm cảnh diễn).
+  - **Thành phố ngoài cửa sổ vẽ lại (`WindowCity`, `WindowCityLive`)** (Kiệt: "chưa đủ ấn tượng và đẹp", "chưa đủ sinh động"): hai toà tháp, dãy nhà ven sông, cầu dây văng; xe, tàu, thuyền buồm, thang máy kính, đèn báo, nước lấp lánh, chim ban ngày, máy bay ban đêm.
+  - **Khung phòng trên màn lùn (`StudioTall.Wide`):** tranh không rộng quá nửa chiều cao màn. iPhone SE và 8 Plus thấy trọn bảng logo, vòm cửa sổ và sàn; iPhone cao không đổi.
+  - **Biển quảng cáo sân thượng (`RoofSign`)** đứng trên nóc nhà, nhiều loại tin, ba thứ tiếng theo ngôn ngữ app. Chưa phải quảng cáo thật (vẫn hoãn, xem mục hai bối cảnh).
+  - **Chạm Koa (`KoaSilhouette`, `KoaTapAct`):** chỉ nhận khi ngón tay đặt đúng hình Koa đang vẽ; mỗi chỗ một phản ứng.
+  - **Tiếng:** tạ và tạ đơn nghe được trên loa điện thoại, mỗi lần nâng một tiếng; bỏ tiếng dế và chim lặp trong nền.
+  - **Kéo để tải lại** chỉ gắn cho trang chính, không lọt sang thanh trượt ngang bên trong (`noPullRefresh`).
+  - **Biểu đồ bài tập:** nhãn số không chồng nhau; trả lại chữ `xp.chip.reps` / `xp.chip.seconds` bị xoá nhầm, thêm luật gác vào `native-xcstrings-contract`.
+  - **Chờ Kiệt duyệt: Koa có khối và lông (`KoaPlush`)**, mặc định TẮT, chỉ xem được ở bản Debug với `-koaPlush 1`. Hạn chế của mẫu: tay giơ / gập và thân lúc đứng trong phòng chưa có lông, chưa đo khung hình.
+  - **NOT RUN:** nghe tiếng bằng tai, khung hình trên iPhone thật, iPad và iPhone Duo với thành phố mới, VoiceOver, biểu đồ đã sửa trên máy có đủ buổi tập.

@@ -47,7 +47,7 @@ struct KoaFigureView: View {
   var onTap: (() -> Void)?
   /// Chạm theo chỗ (`KoaTap`, Kiệt 04/11): phòng đưa vào để Koa có cảm xúc theo chỗ chạm, và chọc
   /// thì giật mình tại chỗ thay vì nhảy (`KoaMath.Poke.jumps`).
-  var onTapZone: ((KoaTap.Zone) -> Void)?
+  var onTapZone: ((KoaTap.Zone, _ left: Bool) -> Void)?
   /// Khẩu hình lúc nói (chỉ miệng, `KoaRender.Options.mouth`).
   var mouth: KoaFlags.Expression?
   /// Đang đi trong phòng (`KoaWalk`, 29/10): bàn chân, nhún, đánh tay, quay mặt.
@@ -119,7 +119,7 @@ struct KoaFigureView: View {
     // trong phòng đạo diễn tự lo mặt: miệng đổi liên tục lúc nói, nảy theo là Koa nhảy không ngừng
     .modifier(KoaPop(on: live && !bleeds, expression: expression))
     .modifier(KoaStage(on: lit, glow: KoaStage.colour(build), solid: reduceTransparency, size: size))
-    .contentShape(Rectangle())
+    .contentShape(KoaTouchShape(drawn: onTapZone == nil ? nil : drawn))
     .simultaneousGesture(touchGesture(live: live), including: live || onTap != nil ? .all : .subviews)
     // Chọc Koa là một lần chạm (nhấn) → `.button` (light 0.5) theo bảng
     // §3, không phải impact light 1.0 viết tay. Không có nhịp
@@ -178,9 +178,20 @@ struct KoaFigureView: View {
     settle += 1
   }
 
-  private func zone(at p: CGPoint) -> KoaTap.Zone {
+  private func zone(at p: CGPoint) -> (zone: KoaTap.Zone, left: Bool) {
     let x = Double(p.x) / Double(size) * 240, y = Double(p.y) / (Double(size) * KoaMath.aspect) * 300
-    return drawn.options.map { KoaTap.zone(x: x, y: y, anchors: KoaRender.anchors($0)) } ?? KoaTap.zone(x: x, y: y)
+    return drawn.options.map { KoaTap.part(x: x, y: y, on: $0) } ?? (KoaTap.zone(x: x, y: y), x < 120)
+  }
+
+  /// SwiftUI nới vùng chạm thêm chừng 15 điểm quanh `contentShape`, nên phải kiểm lại đúng điểm đặt ngón tay: đặt ngoài hình
+  /// thì cả lượt chạm ấy không phải của Koa. Tính một lần lúc đặt xuống, vì Koa còn cử động.
+  private func onKoa(_ p: CGPoint) -> Bool {
+    guard onTapZone != nil else { return true }
+    if let started = drawn.started, started.at == p { return started.hit }
+    let u = Double(size) / 240
+    let hit = drawn.silhouette()?.contains(x: Double(p.x) / u, y: Double(p.y) / u) ?? true
+    drawn.started = (p, hit)
+    return hit
   }
 
   /// Ngón tay đặt / kê gần Koa: đầu và mắt nhìn theo, lông mày nhướn; nhấc lên nhanh
@@ -188,26 +199,32 @@ struct KoaFigureView: View {
   private func touchGesture(live: Bool) -> some Gesture {
     DragGesture(minimumDistance: 0, coordinateSpace: .local)
       .onChanged { v in
-        guard live else { return }
+        guard live, onKoa(v.startLocation) else { return }
         if !touched { wake() }
         onTouch?()
         let w = size, h = size * KoaMath.aspect
         if let onTapZone {
-          let zone = zone(at: v.location)
+          let (zone, left) = zone(at: v.location)
           if drawn.stroke.move(x: Double(v.location.x / w) * 240, zone: zone, at: v.time.timeIntervalSinceReferenceDate) {
-            onTapZone(.head)
+            onTapZone(.head, left)
           }
         }
         touch.aim(x: (v.location.x - w / 2) / (w / 2), y: (v.location.y - h * 0.35) / (h / 2))
       }
       .onEnded { v in
+        let hit = onKoa(v.startLocation)
+        drawn.started = nil
+        guard hit else { return }
         let now = Date.now.timeIntervalSinceReferenceDate * 1000
         let moved = hypot(v.translation.width, v.translation.height)
         let petted = drawn.stroke.petted
         drawn.stroke = KoaTap.Stroke()
         if moved < 12, !petted {
           onTap?()
-          onTapZone?(zone(at: v.location))
+          if let onTapZone {
+            let hit = zone(at: v.location)
+            onTapZone(hit.zone, hit.left)
+          }
           if live, touch.poke(at: now) { pokes += 1 }
         }
         if live { wake() }
@@ -248,6 +265,10 @@ struct KoaFigureView: View {
       // Ban ngày: Koa đúng màu bản vẽ, không phủ đèn / hạ sáng; bản tối giữ Koa có
       // đèn như cũ (15/10, chủ dự án).
       o.flat = paper
+      #if DEBUG
+        // mẫu Koa có khối và lông, chờ Kiệt duyệt (24/12)
+        o.plush = KoaPlushTrial.on
+      #endif
       o.t = t
       o.look = react?.look ?? (running ? headLook ?? idle?.head : nil)
       o.eyes = react?.look == nil && running ? eyes ?? idle?.eyes : nil
@@ -367,7 +388,7 @@ struct MascotFigureView: View {
   /// Khung của đạo diễn (phòng): ánh nhìn, chớp mắt, mặt / dáng của hành vi.
   var direct: KoaDirector.Frame?
   var onTap: (() -> Void)?
-  var onTapZone: ((KoaTap.Zone) -> Void)?
+  var onTapZone: ((KoaTap.Zone, _ left: Bool) -> Void)?
   /// Đồng hồ ngoài của sân khấu (xem `KoaFigureView.date`).
   var date: Date?
   var onTouch: (() -> Void)?
@@ -402,7 +423,7 @@ struct MascotFigureView: View {
         walk: walk ?? direct?.walk, bleeds: walks,
         headLook: direct?.gaze.head, eyes: direct?.gaze.eyes, blink: direct?.gaze.blink,
         blinkRight: direct?.gaze.blinkRight, gestureAmount: amount, date: date, onTouch: onTouch, idleClock: idleClock, lift: lift,
-        limbs: direct?.play?.limbs)
+        limbs: direct?.limbs)
     } else {
       VectorMascotView(id: mascotId, size: size, mood: VectorMascot.Mood(emotion), equipped: Set(outfits))
     }
@@ -647,8 +668,48 @@ enum KoaCanvas {
 }
 
 /// Tuỳ chọn của khung Koa vừa vẽ (ô nhớ, không phải trạng thái của view: đổi nó không vẽ lại).
-final class KoaDrawn {
+/// Chỉ đọc và ghi trên luồng chính (lúc vẽ và lúc dò chạm).
+final class KoaDrawn: @unchecked Sendable {
   var options: KoaRender.Options?
   /// Lượt đặt tay đang diễn ra, để nhận ra xoa đầu.
   var stroke = KoaTap.Stroke()
+
+  /// Điểm đặt ngón tay của lượt chạm đang diễn ra và có trúng Koa không.
+  var started: (at: CGPoint, hit: Bool)?
+
+  private var outline: (options: KoaRender.Options, shape: KoaSilhouette)?
+  /// Hình bóng của khung vừa vẽ; chỉ tính lúc có ngón tay đặt xuống.
+  func silhouette() -> KoaSilhouette? {
+    guard let options else { return nil }
+    if let outline, outline.options == options { return outline.shape }
+    let shape = KoaSilhouette(options)
+    outline = (options, shape)
+    return shape
+  }
 }
+
+/// Vùng nhận chạm đúng bằng hình Koa đang vẽ, cộng bề rộng một đầu ngón tay. SwiftUI chỉ hỏi hình này lúc đặt ngón tay, nên không
+/// tốn gì ở mỗi khung; ngoài hình thì cú chạm đi xuống sàn, cây, kệ, bảng phía sau.
+struct KoaTouchShape: Shape {
+  let drawn: KoaDrawn?
+
+  func path(in rect: CGRect) -> Path {
+    guard let drawn, Thread.isMainThread, let shape = drawn.silhouette() else { return Path(rect) }
+    let u = rect.width / 240, reach = KoaSilhouette.reach
+    return Path { p in
+      for s in shape.strips {
+        p.addRect(
+          CGRect(
+            x: rect.minX + (s.from - reach) * u, y: rect.minY + (s.y - KoaSilhouette.step / 2 - reach) * u,
+            width: (s.to - s.from + 2 * reach) * u, height: (KoaSilhouette.step + 2 * reach) * u))
+      }
+    }
+  }
+}
+
+#if DEBUG
+  /// `-koaPlush 1`: xem thử Koa có khối và lông trong app.
+  enum KoaPlushTrial {
+    static let on = UserDefaults.standard.bool(forKey: "koaPlush")
+  }
+#endif

@@ -16,7 +16,7 @@ public enum KoaTalk {
     case greet, trained, record, comeback, restDay, allDone, rested, shortSleep, overate
     case emptyLate, fed, nudge, birthday, calm, poke
     /// Chạm vào một chỗ trên người Koa (Kiệt 04/11, `KoaTap`): mỗi chỗ một cảm xúc, một câu.
-    case pokeHead, pokeEar, pokeNose, pokeBelly, pokeFeet, pokeFace
+    case pokeHead, pokeEar, pokeNose, pokeBelly, pokeFeet, pokeFace, pokeArm
     /// Phòng có bụi: Koa ngượng ngùng nhờ người dùng giúp dọn (Kiệt 04/11), không trách.
     case dusty
     /// Mốc mới của hành trình (`KoaMomentFeed`): câu do app lấy từ mốc, không theo bảng dịch.
@@ -122,6 +122,7 @@ public enum KoaTalk {
     case .pokeBelly: Face(peak: .grin, settle: .happy, flaps: true)
     case .pokeFeet: Face(peak: .sheepish, settle: .content, flaps: true)
     case .pokeFace: Face(peak: .happy, settle: .content, flaps: true)
+    case .pokeArm: Face(peak: .delighted, settle: .happy, flaps: true)
     case .dusty: Face(peak: .sheepish, settle: .content, flaps: true)
     case .milestone: Face(peak: .grin, settle: .happy, flaps: true)
     case .shelf: Face(peak: .delighted, settle: .happy, flaps: true)

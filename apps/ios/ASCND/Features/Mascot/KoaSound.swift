@@ -36,6 +36,8 @@ enum KoaSound {
     case bird = "koa-bird"
     case liftGrip = "koa-lift-grip"
     case liftBreath = "koa-lift-breath"
+    case liftBar = "koa-lift-bar"
+    case liftBell = "koa-lift-bell"
     case liftPlates = "koa-lift-set"
     case liftDown = "koa-lift-down"
     case playRope = "koa-play-rope"
@@ -52,8 +54,9 @@ enum KoaSound {
       case .car, .creak, .buzz, .tick, .bird: 0.16
       case .rustle: 0.14
       case .hop: 0.25
-      case .liftGrip, .liftBreath: 0.12
-      case .liftPlates, .liftDown: 0.2
+      case .liftGrip, .liftBar, .liftBell: 0.26
+      case .liftBreath: 0.24
+      case .liftPlates, .liftDown: 0.36
       case .playRope, .playSniff: 0.13
       case .playRoll, .playBounce, .playSneeze: 0.2
       case .playGroove: 0.26
@@ -82,11 +85,13 @@ enum KoaSound {
     play(cue, gain: gain * Float.random(in: 0.8...1))
   }
 
-  /// Koa đang tập: tiếng rất nhỏ, mỗi lần lệch nhau một chút cho khỏi nghe như máy.
+  /// Koa đang tập: tiếng vừa đủ nghe trên loa điện thoại, mỗi lần lệch nhau một chút cho khỏi nghe như máy.
   static func lift(_ sound: KoaLift.Sound) {
     let cue: Cue = switch sound {
     case .grip: .liftGrip
     case .breath: .liftBreath
+    case .bar: .liftBar
+    case .dumbbell: .liftBell
     case .plates: .liftPlates
     case .down: .liftDown
     }
@@ -311,7 +316,7 @@ enum KoaSound {
     guard !warmed else { return }
     warmed = true
     Task {
-      for cue in [Cue.hop, .step1, .step2, .step3, .stepWood1, .stepWood2, .rustle, .land, .coin, .click]
+      for cue in [Cue.hop, .step1, .step2, .step3, .stepWood1, .stepWood2, .rustle, .land, .coin, .click, .liftGrip, .liftBar, .liftBell, .liftPlates, .liftDown, .liftBreath]
       where players[cue] == nil {
         if let p = await loadInBackground(cue.rawValue, priority: .utility), players[cue] == nil { players[cue] = p }
       }
@@ -454,11 +459,11 @@ enum KoaSound {
     if oddments == nil {
       oddments = Task {
         while !Task.isCancelled {
-          // thưa: tiếng phụ chỉ thỉnh thoảng (Kiệt 04/11: dồn dập thì phiền)
-          try? await Task.sleep(for: .seconds(Double.random(in: 40...90)))
+          // thưa: vài phút một tiếng, không con nào kêu đi kêu lại (Kiệt 04/11: dồn dập thì phiền; 24/12: "spam nhiều quá")
+          try? await Task.sleep(for: .seconds(Double.random(in: 90...180)))
           guard !Task.isCancelled else { return }
           let night = !(ambience?.day ?? false)
-          let pool: [Cue] = night ? [.car, .creak, .tick, .car] : [.bird, .bird, .creak, .tick]
+          let pool: [Cue] = night ? [.car, .creak, .tick, .car] : [.bird, .creak, .tick]
           if let cue = pool.randomElement() { play(cue, gain: Float.random(in: 0.6...1)) }
         }
       }

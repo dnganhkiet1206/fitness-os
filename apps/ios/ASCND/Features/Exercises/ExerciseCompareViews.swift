@@ -172,6 +172,9 @@ struct ExerciseCompareRow: View {
 /// Màn chi tiết một bài: set đỉnh mới nhất, biểu đồ set đỉnh mỗi buổi, các buổi,
 /// gợi ý lần tới, rồi phân tích cũ (xu hướng, kỷ lục, 1RM) ở cuối.
 struct ExerciseCompareDetail: View {
+  @State private var chartWidth: CGFloat = 320
+  /// Bề ngang trung bình một ký tự của số trên chấm.
+  @ScaledMetric(relativeTo: .caption) private var digit: CGFloat = 7.4
   let item: ExerciseCompare.Item
   let insight: ExerciseInsight?
 
@@ -260,13 +263,31 @@ struct ExerciseCompareDetail: View {
     }
   }
 
+  private func pointLabel(_ t: ExerciseCompare.Top) -> String {
+    item.metric == .weight ? "\(text.load(t.kg).replacingOccurrences(of: " \(unit.label)", with: "")) × \(t.reps)" : text.value(t, item.metric)
+  }
+
+  /// Chỗ của từng buổi trên trục ngày, 0…1.
+  private func places(_ points: [ExerciseCompare.Top]) -> [Double] {
+    let days = points.map { $0.date.calendarDate.timeIntervalSinceReferenceDate }
+    guard let a = days.first, let b = days.last, b > a else { return days.map { _ in 0 } }
+    return days.map { ($0 - a) / (b - a) }
+  }
+
+  /// Một số chiếm bao nhiêu bề ngang của biểu đồ (28 điểm lề mỗi bên, trục số bên phải khoảng 30).
+  private func labelGap(_ labels: [String]) -> Double {
+    let plot = max(60, chartWidth - 56 - 30)
+    return Double((CGFloat(labels.map(\.count).max() ?? 0) * digit + 10) / plot)
+  }
+
   private var chart: some View {
     DSCard {
       VStack(alignment: .leading, spacing: DS.Spacing.sm) {
         Text(chartTitle).font(DS.TextStyle.headline)
         // Buổi 0 kg của bài có tạ không mang thông tin mức tạ — không vẽ.
         let points = item.metric == .weight ? item.sessions.filter { $0.kg > 0 } : item.sessions
-        let labelled = ExerciseCompare.labelledPoints(points.map(plotted))
+        let labels = points.map(pointLabel)
+        let labelled = ExerciseCompare.labelledPoints(points.map(plotted), at: places(points), gap: labelGap(labels))
         Chart(Array(points.enumerated()), id: \.offset) { pair in
           let t = pair.element
           LineMark(x: .value("date", t.date.calendarDate), y: .value("v", plotted(t)))
@@ -277,7 +298,8 @@ struct ExerciseCompareDetail: View {
             .annotation(position: .top, spacing: 4) {
               // Nhiều buổi thì chỉ ghi số ở buổi đầu, buổi nặng nhất và buổi cuối, không thì chữ đè lên nhau.
               if labelled.contains(pair.offset) {
-                Text(verbatim: item.metric == .weight ? "\(text.load(t.kg).replacingOccurrences(of: " \(unit.label)", with: "")) × \(t.reps)" : text.value(t, item.metric))
+                Text(verbatim: labels[pair.offset])
+                  .fixedSize()
                   .font(DS.TextStyle.caption.weight(.semibold))
                   .monospacedDigit()
                   .foregroundStyle(DS.Color.foreground.swiftUI)
@@ -295,6 +317,7 @@ struct ExerciseCompareDetail: View {
           }
         }
         .frame(height: 180)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { chartWidth = $0 }
         .accessibilityLabel(Text(chartTitle))
         .accessibilityValue(Text(verbatim: item.sessions.map { "\(text.date($0.date)): \(text.value($0, item.metric))" }.joined(separator: ", ")))
       }

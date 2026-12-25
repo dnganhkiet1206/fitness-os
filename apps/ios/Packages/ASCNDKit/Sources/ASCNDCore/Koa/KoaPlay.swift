@@ -612,7 +612,7 @@ extension KoaWalk.Pose {
   /// This pose with `k` of another laid on top: a scene moves the body on top of breathing and standing.
   ///
   /// Cộng thêm dáng của cảnh lên dáng đứng của Koa (thở, dịch trọng tâm vẫn còn).
-  func adding(_ o: KoaWalk.Pose, _ k: Double = 1) -> KoaWalk.Pose {
+  public func adding(_ o: KoaWalk.Pose, _ k: Double = 1) -> KoaWalk.Pose {
     var p = self
     for f in [\KoaWalk.Pose.left, \.right] {
       p[keyPath: f].x += o[keyPath: f].x * k

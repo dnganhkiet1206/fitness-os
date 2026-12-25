@@ -1251,6 +1251,7 @@ private struct TodayFaces: View {
         .padding(.horizontal, 4)
         .padding(.vertical, 2)
       }
+      .noPullRefresh()
       .scrollClipDisabled()
     }
   }

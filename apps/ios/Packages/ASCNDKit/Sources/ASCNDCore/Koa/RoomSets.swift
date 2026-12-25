@@ -146,9 +146,10 @@ extension RoomScene {
   /// Bóng trăng trên hồ: giữa vệt, mép nước xa.
   public static let glimmer = (x: CabinRoom.sun.x, y: CabinRoom.shore)
 
-  /// Áp phích thứ `n` trên biển quảng cáo của sân thượng, và khung của nó.
-  public static func poster(_ n: Int, light: Bool) -> [KoaRender.Element] { RooftopRoom.art(n, light: light) }
-  public static let posters = RooftopRoom.arts
+  /// The ASCND mark as printed on the rooftop billboard, centred on the origin; `posterFrame` is where the billboard is.
+  ///
+  /// Logo in trên biển quảng cáo của sân thượng, gốc ở giữa, và khung của biển.
+  public static func posterMark() -> [KoaRender.Element] { [RooftopRoom.mark] }
   public static let posterFrame = RooftopRoom.poster
   /// Phần trăng sáng hôm nay, để vệt trăng trên hồ theo pha.
   public static func moonlight(_ o: StudioScene.Options) -> Double { RooftopRoom.lit(o) }

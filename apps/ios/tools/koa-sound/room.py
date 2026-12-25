@@ -98,35 +98,23 @@ def snore():
     return buf, rate
 
 
-# ── Tiếng nền đêm: dế xa, thành phố ù rất trầm.
+# ── Tiếng nền: chỉ là không khí, KHÔNG có con vật nào trong vòng lặp. Vòng 30 giây trước đây có 26 lượt dế (đêm) và 9 lượt
+# chim (ngày), nghe thành một con kêu mãi (Kiệt 24/12: "có tiếng con gì cứ spam nhiều ở background quá").
+
 def night():
-    rate = LOOP_RATE
-    n = int(30 * rate)
-    buf = shaped_noise(n, rate, 40, 260, tilt=1.5, seed=11) * 0.18  # thành phố
-    r = np.random.default_rng(12)
-    for _ in range(26):
-        f = r.uniform(3900, 4700)
-        pulses = r.integers(3, 6)
-        at = int(r.uniform(0, 30) * rate)
-        for p in range(pulses):
-            nt = int(0.035 * rate)
-            tt = np.arange(nt) / rate
-            chirp = np.sin(2 * np.pi * f * tt) * np.sin(np.pi * tt / tt[-1]) ** 2
-            place(buf, chirp * r.uniform(0.05, 0.12), at + int(p * 0.06 * rate))
-    return buf, rate
-
-
-# ── Tiếng nền ngày: gió nhẹ ngoài cửa sổ, chim hót xa thưa thớt.
-def day():
+    """Thành phố ù rất trầm, xa."""
     rate = LOOP_RATE
     n = int(30 * rate)
     t = np.arange(n) / rate
-    breeze = shaped_noise(n, rate, 180, 1400, tilt=1.0, seed=21) * (0.6 + 0.4 * np.sin(2 * np.pi * t / 15) ** 2) * 0.12
-    buf = breeze
-    r = np.random.default_rng(22)
-    for _ in range(9):
-        place(buf, bird(r) * r.uniform(0.04, 0.08), int(r.uniform(0, 30) * rate))
-    return buf, rate
+    return shaped_noise(n, rate, 40, 260, tilt=1.5, seed=11) * (0.8 + 0.2 * np.sin(2 * np.pi * t / 15)), rate
+
+
+def day():
+    """Gió nhẹ ngoài cửa sổ."""
+    rate = LOOP_RATE
+    n = int(30 * rate)
+    t = np.arange(n) / rate
+    return shaped_noise(n, rate, 180, 1400, tilt=1.0, seed=21) * (0.6 + 0.4 * np.sin(2 * np.pi * t / 15) ** 2), rate
 
 
 def bird(r, rate=LOOP_RATE):
@@ -221,9 +209,9 @@ if __name__ == "__main__":
     x, r = snore()
     write("koa-snore", x, r, peak=0.35)
     x, r = night()
-    write("koa-amb-night", x, r, peak=0.4)
+    write("koa-amb-night", x, r, peak=0.314)
     x, r = day()
-    write("koa-amb-day", x, r, peak=0.4)
+    write("koa-amb-day", x, r, peak=0.334)
     write("koa-rustle", rustle(), peak=0.3)
     write("koa-coin", coin(), peak=0.5)
     write("koa-sweep", sweep(), peak=0.45)
