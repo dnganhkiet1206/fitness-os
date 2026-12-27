@@ -8,19 +8,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Use Google’s AI?"
+            "value": "Turn on AI features?"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿Usar la IA de Google?"
+            "value": "¿Activar las funciones de IA?"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dùng AI của Google?"
+            "value": "Bật tính năng AI?"
           }
         }
       }
@@ -31,19 +31,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "ASCND will send photos you choose, your goals, and your food, sleep and training logs to Google Gemini to recognize meals, make estimates and write insights."
+            "value": "ASCND uses AI to recognize meals, make estimates and write insights. To do this, photos you choose, your goals, and your food, sleep and training logs are sent to Google Gemini."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "ASCND enviará las fotos que elijas, tus objetivos y tus registros de comida, sueño y entrenamiento a Google Gemini para reconocer platos, hacer estimaciones y escribir comentarios."
+            "value": "ASCND usa IA para reconocer platos, hacer estimaciones y escribir comentarios. Para ello, las fotos que elijas, tus objetivos y tus registros de comida, sueño y entrenamiento se envían a Google Gemini."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "ASCND sẽ gửi ảnh bạn chọn, mục tiêu và nhật ký ăn, ngủ, tập của bạn tới Google Gemini để nhận diện món, ước tính và viết nhận xét."
+            "value": "ASCND dùng AI để nhận diện món, ước tính và viết nhận xét. Để làm việc này, ảnh bạn chọn, mục tiêu và nhật ký ăn, ngủ, tập của bạn được gửi tới Google Gemini."
           }
         }
       }
@@ -422,19 +422,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Allow Google’s AI"
+            "value": "AI features"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Permitir la IA de Google"
+            "value": "Funciones de IA"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cho phép dùng AI của Google"
+            "value": "Tính năng AI"
           }
         }
       }
@@ -606,19 +606,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Google’s AI on or off, what Koa remembers, old chats"
+            "value": "AI features on or off, what Koa remembers, old chats"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bật tắt AI của Google, những điều Koa nhớ, trò chuyện cũ"
+            "value": "Bật tắt tính năng AI, những điều Koa nhớ, trò chuyện cũ"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "IA de Google, lo que Koa recuerda y chats anteriores"
+            "value": "Funciones de IA, lo que Koa recuerda y chats anteriores"
           }
         }
       }
