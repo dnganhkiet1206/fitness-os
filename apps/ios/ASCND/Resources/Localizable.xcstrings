@@ -31,19 +31,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "ASCND uses AI to recognize meals, make estimates and write insights. To do this, photos you choose, your goals, and your food, sleep and training logs are sent to Google Gemini."
+            "value": "ASCND uses AI to recognize meals, make estimates and write insights. To do this, photos you choose, your goals, and your food, sleep and training logs are sent to Google's AI."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "ASCND usa IA para reconocer platos, hacer estimaciones y escribir comentarios. Para ello, las fotos que elijas, tus objetivos y tus registros de comida, sueño y entrenamiento se envían a Google Gemini."
+            "value": "ASCND usa IA para reconocer platos, hacer estimaciones y escribir comentarios. Para ello, las fotos que elijas, tus objetivos y tus registros de comida, sueño y entrenamiento se envían a la IA de Google."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "ASCND dùng AI để nhận diện món, ước tính và viết nhận xét. Để làm việc này, ảnh bạn chọn, mục tiêu và nhật ký ăn, ngủ, tập của bạn được gửi tới Google Gemini."
+            "value": "ASCND dùng AI để nhận diện món, ước tính và viết nhận xét. Để làm việc này, ảnh bạn chọn, mục tiêu và nhật ký ăn, ngủ, tập của bạn được gửi tới AI của Google."
           }
         }
       }
@@ -399,19 +399,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This photo will be sent to Google Gemini, with the sex, height and weight in your profile."
+            "value": "This photo will be sent to Google's AI, with the sex, height and weight in your profile."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esta foto se enviará a Google Gemini, junto con el sexo, la altura y el peso de tu perfil."
+            "value": "Esta foto se enviará a la IA de Google, junto con el sexo, la altura y el peso de tu perfil."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ảnh này sẽ được gửi tới Google Gemini, kèm giới tính, chiều cao và cân nặng trong hồ sơ."
+            "value": "Ảnh này sẽ được gửi tới AI của Google, kèm giới tính, chiều cao và cân nặng trong hồ sơ."
           }
         }
       }
@@ -445,19 +445,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "When off, the app stops sending data to Google Gemini right away. Existing results stay in your account, and you can still log by hand or scan barcodes."
+            "value": "When off, the app stops sending data to Google's AI right away. Existing results stay in your account, and you can still log by hand or scan barcodes."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Si lo desactivas, la app deja de enviar datos a Google Gemini al instante. Los resultados existentes siguen en tu cuenta y puedes registrar a mano o escanear códigos de barras."
+            "value": "Si lo desactivas, la app deja de enviar datos a la IA de Google al instante. Los resultados existentes siguen en tu cuenta y puedes registrar a mano o escanear códigos de barras."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tắt thì app ngừng gửi dữ liệu tới Google Gemini ngay. Kết quả đã có vẫn giữ trong tài khoản, và bạn vẫn ghi món bằng tay hoặc quét mã vạch."
+            "value": "Tắt thì app ngừng gửi dữ liệu tới AI của Google ngay. Kết quả đã có vẫn giữ trong tài khoản, và bạn vẫn ghi món bằng tay hoặc quét mã vạch."
           }
         }
       }
