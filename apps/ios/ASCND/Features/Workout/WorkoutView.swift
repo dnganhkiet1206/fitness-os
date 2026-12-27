@@ -426,8 +426,12 @@ public struct WorkoutView: View {
         if let onClose {
           ToolbarItem(placement: .topBarLeading) {
             Button(action: onClose) {
-              Image(systemName: isPreview ? "xmark" : "chevron.down")
-                .barIcon()
+              if isPreview {
+                Text("common.close")
+              } else {
+                Image(systemName: "chevron.down")
+                  .barIcon()
+              }
             }
             .accessibilityLabel(Text(isPreview ? "common.close" : "workout.minimize"))
           }

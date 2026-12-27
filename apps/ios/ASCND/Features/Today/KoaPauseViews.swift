@@ -50,6 +50,9 @@ struct KoaPauseSheet: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: DS.Spacing.md) {
+      // Lối ra không nghỉ: chip "Huỷ" góc trên như mọi tấm (Kiệt duyệt mock 27/12), thay chữ mờ ở đáy.
+      SheetChip(title: String(localized: "common.cancel")) { dismiss() }
+        .accessibilityIdentifier("pause.cancel")
       Text("pause.sheet.title")
         .font(DS.TextStyle.title2.weight(.bold))
       Text("pause.sheet.body")
@@ -66,16 +69,6 @@ struct KoaPauseSheet: View {
         dismiss()
       }
       .accessibilityIdentifier("pause.start")
-      // Lối ra không nghỉ (04/12): trước chỉ có nút "Bắt đầu nghỉ".
-      Button { dismiss() } label: {
-        Text("common.cancel")
-          .frame(maxWidth: .infinity, minHeight: 44)
-          .contentShape(Rectangle())
-      }
-      .buttonStyle(.plain)
-      .font(DS.TextStyle.body)
-      .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-      .accessibilityIdentifier("pause.cancel")
     }
     .padding(DS.Spacing.lg)
     .mediumSheet()

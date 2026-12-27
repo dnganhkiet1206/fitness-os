@@ -393,14 +393,8 @@
             }
           }
           ToolbarItem(placement: .cancellationAction) {
-            Button {
-              dismiss()
-            } label: {
-              Image(systemName: "xmark")
-                .foregroundStyle(DS.Color.foreground.swiftUI)
-                .barIcon()
-            }
-            .accessibilityLabel(Text("eg.close"))
+            Button(String(localized: "common.close")) { dismiss() }
+              .foregroundStyle(DS.Color.foreground.swiftUI)
           }
         }
       }
