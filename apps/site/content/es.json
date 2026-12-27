@@ -201,7 +201,7 @@
       ],
       [
         "Tus datos son tuyos",
-        "Sin anuncios, sin vender datos, sin rastreo. Elimínalo todo desde Ajustes."
+        "Sin anuncios, sin vender datos, sin rastrearte en otras apps. Elimínalo todo desde Ajustes."
       ]
     ],
     "statusTitle": "Estado",
@@ -240,7 +240,7 @@
       "Constancia.",
       "Fuerza."
     ],
-    "lead": "La app de entrenamiento para quien quiere durar, no solo empezar.",
+    "lead": "Sabe qué toca hoy, guarda cada serie y mira cómo ganas fuerza.",
     "soon": "Próximamente en el App Store para iPhone y iPad",
     "beats": [
       "No hace falta ser perfecto.",
@@ -253,19 +253,34 @@
       "alt": "Figura 3D haciendo press de hombros con mancuernas, con hombros y tríceps iluminados en naranja"
     },
     "today": {
+      "label": "Un día con ASCND",
       "steps": [
         [
-          "Abre. Entrena.",
-          "El peso de la última vez ya está puesto."
+          "Plan",
+          "Abre. Ya sabes qué toca.",
+          "La sesión de hoy está lista. ¿Agujetas o poco tiempo? Hay otra opción."
         ],
         [
+          "Entreno",
+          "Olvida los números.",
+          "El peso y las reps de la última vez ya están puestos. Tú solo levanta."
+        ],
+        [
+          "Descanso",
           "Serie hecha. Respira.",
           "Un toque y empieza el descanso."
+        ],
+        [
+          "Progreso",
+          "Mira cómo ganas fuerza.",
+          "Cada ejercicio, frente a tu primera sesión de los últimos 90 días."
         ]
       ],
       "alts": [
-        "Pantalla de entrenamiento de ASCND: sentadilla, 80 kg, 5 repeticiones",
-        "Pantalla de descanso de ASCND: Koa recupera el aliento mientras corre el tiempo"
+        "Pantalla Hoy de ASCND: sesión Full Body A y botón para empezar",
+        "Pantalla de entreno de ASCND: Squat, 80 kg, 5 reps",
+        "Pantalla de descanso de ASCND: Koa respira mientras corre el reloj",
+        "Pantalla Progreso de ASCND: fuerza por ejercicio frente a la primera sesión"
       ]
     },
     "koa": {
@@ -302,7 +317,25 @@
       ],
       "link": "Leer la Política de privacidad",
       "alt": "Aviso en la app: ¿Activar las funciones de IA? Aceptar o Ahora no"
-    }
+    },
+    "speak": {
+      "title": "Habla tu idioma.",
+      "body": "Toda la app, de cada botón a lo que dice Koa. Toca un teléfono para cambiar esta página."
+    },
+    "facts": [
+      [
+        "Cuándo subir peso",
+        "Según las sesiones que registras, sin adivinar."
+      ],
+      [
+        "Descansar no te quita nada",
+        "¿Unos días sin entrenar? Tu progreso sigue donde estaba."
+      ],
+      [
+        "¿Sin cobertura? Da igual.",
+        "Las series se guardan en el iPhone y se envían al volver la red."
+      ]
+    ]
   },
   "notFound": {
     "title": "Koa no encuentra esta página.",

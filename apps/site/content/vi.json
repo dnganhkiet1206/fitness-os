@@ -201,7 +201,7 @@
       ],
       [
         "Dữ liệu là của bạn",
-        "Không quảng cáo, không bán dữ liệu, không theo dõi. Xoá tất cả từ Cài đặt."
+        "Không quảng cáo, không bán dữ liệu, không theo dõi bạn qua app khác. Xoá tất cả từ Cài đặt."
       ]
     ],
     "statusTitle": "Tình trạng",
@@ -240,7 +240,7 @@
       "Tập đều.",
       "Mạnh lên."
     ],
-    "lead": "Ứng dụng tập luyện cho người muốn bền, không chỉ muốn nhanh.",
+    "lead": "Biết hôm nay tập gì, nhớ từng set, và thấy mình mạnh lên.",
     "soon": "Sắp có trên App Store cho iPhone và iPad",
     "beats": [
       "Không cần hoàn hảo.",
@@ -253,19 +253,34 @@
       "alt": "Người mẫu 3D tập đẩy vai với tạ đơn, cơ vai và tay sau sáng màu cam"
     },
     "today": {
+      "label": "Một ngày với ASCND",
       "steps": [
         [
-          "Mở app. Tập luôn.",
-          "Mức tạ lần trước đã điền sẵn."
+          "Kế hoạch",
+          "Mở app. Biết tập gì.",
+          "Buổi hôm nay đã xếp sẵn. Đau cơ hay bận thì có phương án khác."
         ],
         [
+          "Tập",
+          "Khỏi nhớ mức tạ.",
+          "Số kg và số reps lần trước đã điền sẵn. Bạn chỉ việc nâng."
+        ],
+        [
+          "Nghỉ",
           "Xong set. Thở đi.",
           "Chạm một lần, đồng hồ nghỉ tự chạy."
+        ],
+        [
+          "Tiến bộ",
+          "Thấy mình mạnh lên.",
+          "Từng bài, so với buổi đầu trong 90 ngày qua."
         ]
       ],
       "alts": [
+        "Màn Hôm nay của ASCND: buổi Full Body A và nút bắt đầu",
         "Màn đang tập của ASCND: Squat, 80 kg, 5 reps",
-        "Màn nghỉ giữa set của ASCND: Koa đứng thở, đồng hồ đang đếm ngược"
+        "Màn nghỉ giữa set của ASCND: Koa đứng thở, đồng hồ đang đếm ngược",
+        "Màn Tiến bộ của ASCND: sức mạnh từng bài tập so với buổi đầu"
       ]
     },
     "koa": {
@@ -302,7 +317,25 @@
       ],
       "link": "Đọc chính sách quyền riêng tư",
       "alt": "Bảng xin phép trong app: Bật tính năng AI? Đồng ý hoặc Để sau"
-    }
+    },
+    "speak": {
+      "title": "Nói tiếng của bạn.",
+      "body": "Cả app, từ từng nút bấm tới lời của Koa. Chạm một chiếc máy để đổi ngôn ngữ trang này."
+    },
+    "facts": [
+      [
+        "Gợi ý tăng tạ",
+        "Dựa trên những buổi bạn đã ghi, không đoán mò."
+      ],
+      [
+        "Nghỉ không mất gì",
+        "Bận hay ốm vài hôm, tiến bộ của bạn vẫn còn nguyên."
+      ],
+      [
+        "Phòng tập mất sóng? Kệ.",
+        "Set nằm sẵn trong máy, có mạng thì tự gửi."
+      ]
+    ]
   },
   "notFound": {
     "title": "Koa tìm không thấy trang này.",

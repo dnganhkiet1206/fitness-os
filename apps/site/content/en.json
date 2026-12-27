@@ -201,7 +201,7 @@
       ],
       [
         "Your data is yours",
-        "No ads, no selling data, no tracking. Delete everything from Settings."
+        "No ads, no selling data, no tracking across other apps. Delete everything from Settings."
       ]
     ],
     "statusTitle": "Status",
@@ -240,7 +240,7 @@
       "Show up.",
       "Get strong."
     ],
-    "lead": "The training app for people who want it to last, not just to start.",
+    "lead": "Know what to lift today, keep every set, and see yourself get stronger.",
     "soon": "Coming to the App Store for iPhone and iPad",
     "beats": [
       "No need to be perfect.",
@@ -253,19 +253,34 @@
       "alt": "3D figure doing a dumbbell shoulder press, with the shoulders and triceps lit in orange"
     },
     "today": {
+      "label": "A day with ASCND",
       "steps": [
         [
-          "Open it. Lift.",
-          "The weight from last time is already filled in."
+          "Plan",
+          "Open it. Know what to lift.",
+          "Today's session is already set. Sore or short on time? There's another option."
         ],
         [
+          "Lift",
+          "Forget the numbers.",
+          "The weight and reps from last time are already filled in. You just lift."
+        ],
+        [
+          "Rest",
           "Set done. Breathe.",
           "One tap and the rest timer starts."
+        ],
+        [
+          "Progress",
+          "See yourself get stronger.",
+          "Every lift, against your first session in the last 90 days."
         ]
       ],
       "alts": [
-        "ASCND workout screen: squat, 80 kg, 5 reps",
-        "ASCND rest screen: Koa catching its breath while the timer counts down"
+        "ASCND Today screen: Full Body A session and the start button",
+        "ASCND workout screen: Squat, 80 kg, 5 reps",
+        "ASCND rest screen: Koa breathing while the timer counts down",
+        "ASCND Progress screen: strength per lift compared with the first session"
       ]
     },
     "koa": {
@@ -302,7 +317,25 @@
       ],
       "link": "Read the Privacy Policy",
       "alt": "The in-app request: Turn on AI features? Agree or Not now"
-    }
+    },
+    "speak": {
+      "title": "It speaks your language.",
+      "body": "The whole app, from every button to what Koa says. Tap a phone to switch this page."
+    },
+    "facts": [
+      [
+        "When to add weight",
+        "Suggested from the sessions you logged, not from guesswork."
+      ],
+      [
+        "Rest costs you nothing",
+        "Busy or ill for a few days? Your progress stays where it is."
+      ],
+      [
+        "No signal? No problem.",
+        "Sets are kept on your phone and sync when you're back online."
+      ]
+    ]
   },
   "notFound": {
     "title": "Koa can't find this page.",

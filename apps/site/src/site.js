@@ -79,38 +79,77 @@
     return 'matrix3d(' + [(x1 - x0 + g * x1) / w, (y1 - y0 + g * y1) / w, 0, g / w, (x3 - x0 + k * x3) / h, (y3 - y0 + k * y3) / h, 0, k / h, 0, 0, 1, 0, x0, y0, 0, 1].join(',') + ')';
   }
 
-  // iPhone: xoay từ cạnh ra mặt trước, màn hình sáng lên, xong set thì chuyển sang màn nghỉ.
+  // iPhone: xoay từ cạnh ra mặt trước rồi đi qua từng màn của app. `u` là số chương: âm là đang xoay ra, 0…3 là bốn màn.
   function phoneScene(el, tall) {
+    var LEAD = 0.6;
     var count = +el.getAttribute('data-count'), set = reel(el.getAttribute('data-frames'), count);
     var quads = el.getAttribute('data-quad').split(',').map(function (q) { return q.split(' ').map(Number); });
     var rig = el.querySelector('.now__rig'), glass = el.querySelector('.glass'), shots = glass.querySelectorAll('img');
-    var pen = painter(rig.querySelector('canvas')), texts = el.querySelectorAll('.now__text'), cur = null;
+    var texts = el.querySelectorAll('.now__text'), tabs = el.querySelectorAll('.rail button'), rail = el.querySelector('.rail');
+    var pen = painter(rig.querySelector('canvas')), cur = null, N = shots.length, asked = false;
+    // bắt đầu xoay từ lúc phần này vừa ló lên
+    var reach = function (r) { return r.height - innerHeight * 0.45; };
+    tabs.forEach(function (b, k) {
+      b.addEventListener('click', function () {
+        var r = el.getBoundingClientRect();
+        go(scrollY + r.top - innerHeight * 0.55 + (k + 0.45 + LEAD) / (N + LEAD) * reach(r));
+      });
+    });
     return function (dt, turn) {
       var r = el.getBoundingClientRect();
       if (r.top > innerHeight * 2 || r.bottom < 0) return;
       set.start();
+      if (!asked) { asked = true; shots.forEach(function (x) { x.loading = 'eager'; }); }
       if (r.top > innerHeight) return;
-      // bắt đầu xoay từ lúc phần này vừa ló lên
-      var want = clamp((innerHeight * 0.55 - r.top) / (r.height - innerHeight * 0.45), 0, 1);
+      var want = clamp((innerHeight * 0.55 - r.top) / reach(r), 0, 1);
       if (cur === null) cur = want;
-      cur += (want - cur) * (1 - Math.exp(-dt * 9));
-      var spin = cur < 0.5 ? 0.68 * ease(cur / 0.5) : 0.68 + 0.32 * ease((cur - 0.62) / 0.36);
-      var n = Math.round(spin * (count - 1)), img = set.at(n), size = rig.offsetWidth;
+      cur += (want - cur) * (1 - Math.exp(-dt * pace));
+      var u = cur * (N + LEAD) - LEAD;
+      // khung 38 là thẳng mặt; qua mỗi chương máy nghiêng nhẹ sang khung cuối rồi về
+      var sway = 0.5 - 0.5 * Math.cos(Math.PI * Math.max(0, u));
+      var n = Math.round(38 * ease((u + LEAD) / (LEAD + 0.1)) + (count - 1 - 38) * sway), img = set.at(n), size = rig.offsetWidth;
       pen.fit(); pen.clear(); pen.put(img, 1, 1, false);
       var got = img ? +img.src.slice(-8, -5) : n; // khung gần nhất đã tải: góc màn hình phải theo đúng khung đó
       glass.style.transform = warp(quads[got], 400, 869.65, size);
-      glass.style.opacity = span(cur, 0.2, 0.3) * (got > 6 ? 1 : 0);
-      shots[1].style.opacity = span(cur, 0.575, 0.625);
-      var side = tall.matches ? 0 : 1, go = span(cur, 0.12, 0.34) - 2 * span(cur, 0.54, 0.72);
-      var tap = Math.exp(-Math.pow((cur - 0.57) / 0.02, 2)); // cú chạm "Xong set"
-      rig.style.transform = 'translate(-50%,-50%) translateX(' + (go * 19 * side + turn * 0.6) + 'vw) scale(' + (1 - 0.025 * tap) + ')';
-      [[0.24, 0.34, 0.5, 0.56], [0.64, 0.74, 2, 3]].forEach(function (b, k) {
-        var a = span(cur, b[0], b[1]), z = span(cur, b[2], b[3]);
-        texts[k].style.opacity = a * (1 - z);
-        texts[k].style.transform = 'translateY(' + (side ? 'calc(-50% + ' + ((1 - a) * 3 - z * 3) + 'rem)' : ((1 - a) * 3 - z * 2) + 'rem') + ')';
+      glass.style.opacity = span(u, -0.42, -0.2) * (got > 6 ? 1 : 0);
+      shots.forEach(function (x, k) {
+        // Màn nghỉ hiện ngay tại chỗ sau cú chạm "Xong set"; các màn khác trượt lên.
+        var a = k ? span(u, k - 0.13, k + 0.07) : 1, b = k + 1 < N ? span(u, k + 0.87, k + 1.07) : 0, fade = k === 2;
+        x.style.visibility = a > 0 && b < 1 ? 'visible' : 'hidden';
+        x.style.opacity = fade ? a : 1 - (k === 1 ? 0 : 0.55 * b);
+        x.style.transform = 'translateY(' + (fade ? -28 * b : (1 - a) * 100 - (k === 1 ? 0 : 28 * b)) + '%)';
+      });
+      var side = tall.matches ? 0 : 1, tap = Math.exp(-Math.pow((u - 1.86) / 0.05, 2));
+      rig.style.transform = 'translate(-50%,-50%) translateX(' + (span(u, -0.35, 0.05) * 20 * side + turn * 0.6) + 'vw) scale(' + (1 - 0.025 * tap) + ')';
+      texts.forEach(function (x, k) {
+        var a = span(u, k - 0.02, k + 0.14), z = k + 1 < N ? span(u, k + 0.8, k + 0.92) : 0;
+        x.style.opacity = a * (1 - z);
+        x.style.visibility = a > 0 && z < 1 ? 'visible' : 'hidden';
+        x.style.transform = 'translateY(' + ((1 - a) * 2.5 - z * 2) + 'rem)';
+      });
+      rail.style.opacity = span(u, -0.2, 0.05);
+      tabs.forEach(function (x, k) {
+        var on = clamp(Math.floor(u + 0.05), 0, N - 1) === k;
+        x.firstChild.style.transform = 'scaleX(' + clamp(u + 0.05 - k, 0, 1) + ')';
+        if (on) x.setAttribute('aria-current', 'step'); else x.removeAttribute('aria-current');
       });
     };
   }
+
+  // Máy đứng yên (phần ngôn ngữ): ghép ảnh màn hình vào khung máy đã quay.
+  var stills = document.querySelectorAll('[data-warp]');
+  var seat = function () {
+    stills.forEach(function (a) {
+      a.querySelector('.glass').style.transform = warp(a.getAttribute('data-warp').split(' ').map(Number), 400, 869.65, a.querySelector('.phone__rig').offsetWidth);
+      a.classList.add('is-seated');
+    });
+  };
+  if (stills.length) { seat(); addEventListener('resize', seat); }
+
+  // Cuộn chuột mượt bằng Lenis (MIT). Màn cảm ứng và Giảm chuyển động thì cuộn như thường.
+  var glide = moves && window.Lenis && matchMedia('(hover: hover) and (pointer: fine)').matches ? new window.Lenis({ autoRaf: true, lerp: 0.13, anchors: true }) : null;
+  var pace = glide ? 20 : 9; // đã có Lenis làm mượt thì cảnh bám sát hơn, không trễ hai lần
+  var go = function (y) { if (glide) glide.scrollTo(y); else scrollTo({ top: y, behavior: moves ? 'smooth' : 'auto' }); };
 
   var film = document.querySelector('[data-film]');
   if (film && moves) {
@@ -133,6 +172,7 @@
     var endPen = painter(end.querySelector('canvas'));
     var phone = phoneScene(document.querySelector('[data-phone]'), tall);
 
+
     var born = 0, last = 0, cur = null, turn = 0;
     var seen = function (r) { return r.bottom > 0 && r.top < innerHeight; };
     // Đèn trái, đèn phải rồi đèn trần. Mỗi đèn chớp một nhịp trước khi đứng, như đèn thật.
@@ -147,7 +187,7 @@
       var r = film.getBoundingClientRect();
       var want = clamp(-r.top / (r.height - innerHeight), 0, 1);
       if (cur === null) cur = want;
-      cur += (want - cur) * (1 - Math.exp(-dt * 9)); // cuộn giật vẫn ra chuyển động liền
+      cur += (want - cur) * (1 - Math.exp(-dt * pace)); // cuộn giật vẫn ra chuyển động liền
       if (Math.abs(want - cur) < 0.0002) cur = want;
 
       if (seen(r)) {
@@ -157,7 +197,7 @@
         pen.fit(); pen.clear();
         var intro = 1 + 0.1 * Math.pow(1 - clamp(age / 2.6, 0, 1), 3);
         var into = span(cur, 0.004, 0.05);
-        if (into < 1) shine(pen, lights, [strike(age - 0.2), strike(age - 0.65), ease((age - 0.9) / 1.4)], now, intro, turn);
+        if (into < 1) shine(pen, lights, [strike(age - 0.05), strike(age - 0.35), ease((age - 0.55) / 1.2)], now, intro, turn);
         // 0…0,86 là trọn một rep; phần còn lại lao vào tâm bánh tạ.
         var gate = clamp((cur - 0.86) / 0.13, 0, 1);
         if (into > 0) pen.put(real.at(clamp(cur / 0.86, 0, 1) * (+film.getAttribute('data-' + kind) - 1)), into * (1 - span(gate, 0.72, 1)), 1 + 6 * gate * gate * gate, false);
@@ -184,7 +224,7 @@
       }
     };
     requestAnimationFrame(draw);
-    setTimeout(function () { film.classList.add('is-lit'); }, 1500);
+    setTimeout(function () { film.classList.add('is-lit'); }, 700);
   }
 
   // Kéo để xoay bài tập. Chưa ai chạm thì tự xoay chậm khi đang trên màn hình.
@@ -206,9 +246,9 @@
       pos = ((pos % total) + total) % total;
       var n = Math.round(pos) % total, img = set.at(n);
       if (!img || (img === drawn && !held)) return;
+      spin.classList.add('is-live'); // canvas phải hiện rồi mới đo được cỡ
       brush.fit(); brush.clear(); brush.put(img, 1, 1, false);
       drawn = img;
-      spin.classList.add('is-live');
       spin.setAttribute('aria-valuenow', Math.round(n / total * 360));
     };
     new IntersectionObserver(function (es) {

@@ -92,12 +92,26 @@ Trang này thêm: `Referrer-Policy: no-referrer`, `noindex`, `no-store`; token b
 
 - Mỗi cảnh là một chuỗi ảnh quay sẵn, vẽ lên canvas theo vị trí cuộn (`src/site.js`). Tải thưa trước rồi lấp dần, nên mạng chậm vẫn cuộn được.
 - Màn hình trên iPhone là ảnh chụp app thật, ghép vào đúng bốn góc của kính ở từng khung (`film/phone/quad.json`), nằm dưới lớp phản chiếu. Đổi ngôn ngữ chỉ đổi ảnh màn hình, không phải quay lại.
+- Cuộn chuột mượt bằng [Lenis](https://github.com/darkroomengineering/lenis) 1.3.32 (MIT, `src/vendor/`, chép vào repo nên không tải gì từ ngoài). Màn cảm ứng cuộn như thường. Không dùng GSAP: giấy phép của nó không phải mã nguồn mở.
+- Đổi ngôn ngữ (nút trên đầu trang hay ba chiếc máy ở phần "Nói tiếng của bạn") thì ở nguyên chỗ đang đọc.
 - Bật Giảm chuyển động, hay không có JavaScript: trang hiện ảnh tĩnh, đủ nội dung.
+
+## Cái gì lên trang, cái gì không
+
+Trang chủ chỉ nói về tập luyện, tiến bộ và Koa (Kiệt 27/12/2026: không đưa toàn bộ app lên).
+
+| Lên trang | Không lên trang | Vì sao |
+|---|---|---|
+| Kế hoạch hôm nay, ghi set, nghỉ, tiến bộ | Bữa ăn, giấc ngủ, nước, cân nặng | Phần hỗ trợ; để người dùng tự gặp trong app |
+| Gợi ý tăng tạ, nghỉ không mất tiến bộ, ghi khi mất mạng | Chụp món, đo mỡ, tóm tắt tuần bằng AI | Có giới hạn theo gói; Apple 2.3.2 đòi ghi rõ phần phải mua, mà gói chưa chốt |
+| Koa gánh tạ | Xu, nhiệm vụ, cửa hàng, phòng Koa | Nhìn giống game |
+| Ba thứ tiếng, quyền riêng tư | Apple Watch, Live Activity, push | Chưa kiểm trên máy thật |
+| | Trình xem 3D, Koa Coach, Cộng đồng | Chỉ có ở bản Debug, hoặc đang ẩn |
 
 ## Ảnh
 
 - **Cảnh tập và iPhone** (`src/img/film/{wide,tall,turn,phone}/`): quay bằng Blender từ Motion Kit của ASCND; quay lại bằng `apps/site/tools/render-film.sh [wide|tall|turn|phone]`. Bản xem 3D trong app chỉ có ở bản Debug, nên lời trên trang **không** được hứa tính năng đó.
 - **Koa** (`src/img/film/koa/`, `src/img/scene/koa-bedtime.webp`): xuất thẳng từ `ASCNDCore`, không vẽ lại; đổi Koa trong app thì chạy `apps/site/tools/export-koa.sh`.
-- **Màn hình app** (`src/img/app/{vi,en,es}-{set,done,consent}.webp`): chụp thật trên simulator bằng backend giả, giao diện tối; chụp lại bằng `apps/site/tools/capture-app-screens.sh <UDID>`. Nút "3D" (chỉ có ở bản Debug) được xoá khỏi ảnh.
+- **Màn hình app** (`src/img/app/{vi,en,es}-{plan,set,done,gains,consent}.webp`): chụp thật trên simulator bằng backend giả, giao diện tối; chụp lại bằng `apps/site/tools/capture-app-screens.sh <UDID>`. Nút "3D" (chỉ có ở bản Debug) được xoá khỏi ảnh.
 - **Ảnh khi chia sẻ link** (`src/img/og.jpg`, 1200 × 630): chụp phần mở đầu của trang tiếng Anh.
 - **Chữ:** Mona Sans (giấy phép OFL, `src/font/OFL.txt`), bản rút gọn có đủ dấu tiếng Việt, đặt ngay trên trang.

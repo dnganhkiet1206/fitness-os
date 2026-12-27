@@ -113,8 +113,6 @@ const lazy = 'alt="" loading="lazy"';
 const size = (p) => { const b = readFileSync(join(here, 'src', p)); return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff]; };
 const screen = (l, n, alt, [w, h] = size(`img/app/${l}-${n}.webp`)) => `<img src="${asset(`img/app/${l}-${n}.webp`)}" width="${w}" height="${h}" alt="${esc(alt)}" loading="lazy" decoding="async">`;
 const count = (n) => readdirSync(join(here, 'src/img/film', n)).filter((f) => /^\d+\.webp$/.test(f)).length;
-// Koa đứng: ảnh mở mắt, ảnh nhắm mắt chồng lên (site.js chớp mắt).
-const koa = (n, attrs = 'alt=""') => `${art(`koa-${n}`, 'koa__open', attrs)}${art(`koa-${n}-shut`, 'koa__shut', attrs)}`;
 
 // Văn bản pháp lý trên web là đúng bản trong app (legal-content.json) — nói rõ cho người đọc.
 const sameAsApp = (t) =>
@@ -130,6 +128,7 @@ const render = {
     const halves = ([a, b]) => `<span class="half"><span>${esc(a)}</span></span> <span class="half half--end"><span>${esc(b)}</span></span>`;
     const lines = (x) => x.split(/(?<=\.) /).map((y) => `<span>${esc(y)}</span>`).join(' ');
     const quad = JSON.parse(readFileSync(join(here, 'src/img/film/phone/quad.json'), 'utf8')).map((q) => q.join(' ')).join(',');
+    const story = ['plan', 'set', 'done', 'gains'];
     const still = (attrs) => `<picture class="still"><source media="(max-aspect-ratio: 9/10)" srcset="${asset('img/film/tall/000.webp')}"><img src="${asset('img/film/wide/000.webp')}" width="1920" height="1080" alt="" ${attrs}></picture>`;
     return `
       <section class="film" data-film data-frames="${asset('img/film/')}" data-wide="${count('wide')}" data-tall="${count('tall')}">
@@ -145,6 +144,19 @@ const render = {
         </div>
       </section>
 
+      <section class="now" aria-label="${esc(h.today.label)}" data-phone data-frames="${asset('img/film/phone/')}" data-count="${count('phone')}" data-quad="${quad}">
+        <div class="now__stage">
+          <div class="now__rig">
+            <div class="glass">${story.map((n, k) => `<img src="${asset(`img/app/${l}-${n}.webp`)}" width="800" height="1739" alt="${esc(h.today.alts[k])}" loading="lazy" decoding="async">`).join('')}</div>
+            <canvas aria-hidden="true"></canvas>
+          </div>
+          <div class="now__texts">${h.today.steps.map(([, x, y]) => `<div class="now__text"><h2>${lines(x)}</h2><p class="lead">${esc(y)}</p></div>`).join('')}</div>
+          <div class="rail">${h.today.steps.map(([x]) => `<button type="button" aria-label="${esc(x)}"><i></i><span>${esc(x)}</span></button>`).join('')}</div>
+        </div>
+      </section>
+
+      <dl class="facts">${h.facts.map(([x, y]) => `<div><dt>${esc(x)}</dt><dd>${esc(y)}</dd></div>`).join('')}</dl>
+
       <section class="move" aria-labelledby="move">
         <div class="move__text"><h2 id="move">${esc(h.move.title)}</h2><p class="lead">${esc(h.move.body)}</p></div>
         <div class="turn" data-turn data-frames="${asset('img/film/turn/')}" data-count="${count('turn') - 1}" data-label="${esc(h.move.hint)}">
@@ -154,20 +166,18 @@ const render = {
         </div>
       </section>
 
-      <section class="now" aria-label="${esc(h.today.steps[0][0])}" data-phone data-frames="${asset('img/film/phone/')}" data-count="${count('phone')}" data-quad="${quad}">
-        <div class="now__stage">
-          <div class="now__rig">
-            <div class="glass">${['set', 'done'].map((n, k) => `<img src="${asset(`img/app/${l}-${n}.webp`)}" width="800" height="1739" alt="${esc(h.today.alts[k])}" ${lazy}>`).join('')}</div>
-            <canvas aria-hidden="true"></canvas>
-          </div>
-          ${h.today.steps.map(([x, y], k) => `<div class="now__text now__text--${k + 1}"><h2>${lines(x)}</h2><p class="lead">${esc(y)}</p></div>`).join('')}
-        </div>
-      </section>
-
       <section class="mate" aria-labelledby="mate" data-koa data-frames="${asset('img/film/koa/')}" data-count="${count('koa')}">
         <h2 id="mate">${esc(h.koa.title)}</h2>
         <div class="mate__koa"><img src="${asset('img/film/koa/000.webp')}" width="1200" height="960" alt="${esc(h.koa.alt)}" ${lazy}><canvas width="1200" height="960" aria-hidden="true"></canvas></div>
         <p class="lead">${esc(h.koa.body)}</p>
+      </section>
+
+      <section class="speak" aria-labelledby="speak">
+        <h2 id="speak">${esc(h.speak.title)}</h2>
+        <p class="lead">${esc(h.speak.body)}</p>
+        <div class="speak__row">${[['en', 30], ['vi', 38], ['es', 60]].map(([x, n]) => `<a class="phone" href="${href(x, 'home')}" hreflang="${x}" lang="${x}" data-lang="${x}"${x === l ? ' aria-current="true"' : ''} data-warp="${JSON.parse(readFileSync(join(here, 'src/img/film/phone/quad.json'), 'utf8'))[n].join(' ')}">
+          <span class="phone__rig"><span class="glass"><img src="${asset(`img/app/${x}-plan.webp`)}" width="800" height="1739" ${lazy}></span><img class="phone__light" src="${asset(`img/film/phone/0${n}.webp`)}" ${lazy}></span>
+          <span class="phone__name">${esc(content[x].name)}</span></a>`).join('')}</div>
       </section>
 
       <section class="trust" aria-labelledby="trust">
@@ -323,7 +333,7 @@ function layout(l, page, body) {
   const desc = t[page.id].lead;
   const link = (id) => `<a href="${href(l, id)}"${id === page.id ? ' aria-current="page"' : ''}>${esc(t.nav[id])}</a>`;
   const langLinks = langs
-    .map((x) => `<a href="${href(x, at)}" hreflang="${x}" lang="${x}" data-lang="${x}"${x === l ? ' aria-current="true"' : ''}><abbr title="${esc(content[x].name)}">${x.toUpperCase()}</abbr></a>`)
+    .map((x) => `<a href="${href(x, at)}" hreflang="${x}" lang="${x}" data-lang="${x}"${x === l ? ' aria-current="true"' : ''}>${esc(content[x].name)}</a>`)
     .join('');
   const url = `${siteUrl}${prefix(l)}${page.path}`;
   const index = !isReset && !lost && !config.draft;
@@ -346,7 +356,7 @@ ${isReset || lost ? '' : `<meta property="og:type" content="website"><meta prope
 <link rel="preload" href="${asset('font/mona-sans.woff2')}" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${asset('style.css')}">
 <script src="${asset('lang.js')}" data-base="${base}" data-lang="${l}"></script>
-<script src="${asset(isReset ? 'reset.js' : 'site.js')}" defer></script>
+${page.id === 'home' ? `<script src="${asset('vendor/lenis.js')}" defer></script>\n` : ''}<script src="${asset(isReset ? 'reset.js' : 'site.js')}" defer></script>
 </head>
 <body class="page-${page.id}">
 <a class="skip" href="#main">${esc(t.common.skip)}</a>
