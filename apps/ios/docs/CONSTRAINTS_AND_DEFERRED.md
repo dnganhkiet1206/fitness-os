@@ -1777,3 +1777,8 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
   - **`KoaPlush`:** bật cho mọi màn. Không vẽ lông, giữ viền gốc; khối chỉ bằng ánh sáng. Cảnh RN (`KoaScene.rn`) và golden không đổi.
   - **`KoaAmbience`:** phòng tập, nhà gỗ, sân thượng, phòng ngủ, màn đăng nhập và trang thường mỗi nơi một ánh sáng; đổi theo ngày đêm, thời tiết và sân khấu. Lửa lò sưởi chập chờn cùng nhịp với ngọn lửa.
   - **Hạn chế:** ánh sáng là các dải màu phủ cả hình, không đổ bóng thật của đồ vật; chậu nến hay đèn mua thêm chưa tự hắt sáng. Koa trong widget dùng ánh sáng trang thường. Chưa đo khung hình trên iPhone thật.
+- 27/12/2026: **Hỏi trước khi gửi dữ liệu cho AI của Google** (Kiệt chọn bản gọn: "làm bản gọn vào app đi"; nhánh `claude/xin-phep-ai`).
+  - Màn hỏi một lần, ở lần đầu chạm một tính năng AI. "Để sau" thì không gửi gì, lần sau chạm AI mới hỏi lại; ghi tay và quét mã vạch vẫn dùng được.
+  - Chốt nằm ở đường gọi chung (`ConsentingEdgeCaller`): chưa đồng ý thì không lời gọi AI nào rời máy, kể cả khi một màn quên hỏi.
+  - **Hạn chế:** câu trả lời giữ theo tài khoản trên từng máy, không đồng bộ; đổi máy thì hỏi lại. Máy chủ không tự kiểm quyền này.
+  - **Cần tiền, làm lúc phát hành:** khoá Gemini trả phí (xem checklist trong `APPLE_DEVELOPER_PROGRAM.md`).

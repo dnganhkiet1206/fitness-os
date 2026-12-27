@@ -67,8 +67,12 @@ khác chạy được với Personal Team miễn phí, nên **không ẩn**.
 - [ ] **Sign in with Apple:** ~~bật theo mục trên nếu bản phát hành có nút này (RN có nút).~~ **27/12/2026: bắt buộc** khi
   bản phát hành có nút Google (đang bật): App Store Review 4.8 đòi một cách đăng nhập tương đương, giữ kín email. Hoặc bật
   Apple, hoặc đặt `ASCND_SIGN_IN_WITH_GOOGLE: "NO"`.
-- [ ] **Xin phép trước khi gửi dữ liệu cho AI:** App Store Review 5.1.2(i) đòi nói rõ và xin phép trước khi chia sẻ dữ liệu cá
-  nhân với AI của bên thứ ba. Hiện chỉ có chữ trong trang Pháp lý, chưa có bước đồng ý. Cần mock + Kiệt duyệt.
+- [x] **Xin phép trước khi gửi dữ liệu cho AI:** App Store Review 5.1.2(i) đòi nói rõ và xin phép trước khi chia sẻ dữ liệu cá
+  nhân với AI của bên thứ ba. ~~Hiện chỉ có chữ trong trang Pháp lý, chưa có bước đồng ý. Cần mock + Kiệt duyệt.~~
+  **27/12/2026:** hỏi một lần ở lần đầu dùng AI (`AIConsent`), tắt được trong Cài đặt › Dữ liệu AI. Đổi loại dữ liệu gửi hay
+  đổi nhà cung cấp thì tăng `AIConsent.version` và sửa `AIDataSentList`.
+- [ ] **Khoá Gemini trả phí:** với khoá miễn phí đang dùng, điều khoản của Google cho người của họ đọc dữ liệu gửi lên, và yêu
+  cầu không gửi thông tin cá nhân. Phải đổi sang khoá trả phí trước khi có người dùng thật.
 - [ ] **Email hỗ trợ:** `legal-content.json` còn chữ "[email hỗ trợ]" (hiện ra trong app), `apps/site/site.config.json` còn
   `supportEmail`, `operatorName` trống và `draft: true`.
 - [ ] **Màn Gói:** bản Release tự giấu thẻ Gói khi chưa có product (27/12). Muốn bán: tạo product, deploy

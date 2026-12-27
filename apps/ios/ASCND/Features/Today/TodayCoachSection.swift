@@ -62,7 +62,13 @@ struct TodayCoachSection: View {
             dismiss: {
               withAnimation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion)) { dismissed = dismissKey }
             }
-          ) { Task { await loadInsight(force: true) } }
+          ) {
+            Task {
+              // Chạm dòng nguồn khi chưa đồng ý gửi dữ liệu: đây là lúc duy nhất thẻ này hỏi.
+              guard await services.aiConsent.ask() else { return }
+              await loadInsight(force: true)
+            }
+          }
           .transition(.opacity)
         }
       }
@@ -90,6 +96,10 @@ struct TodayCoachSection: View {
         hour = Calendar.current.component(.hour, from: Date())
       }
       .onChange(of: part) { _, _ in Task { await loadInsight() } }
+      // Vừa đồng ý ở một tính năng khác: thẻ này đọc luôn, không đợi mở lại app.
+      .onChange(of: services.aiConsent.isAllowed) { _, allowed in
+        if allowed { Task { await loadInsight(force: true) } }
+      }
       // Đổi đơn vị nước: câu AI viết bằng đơn vị cũ — đọc câu theo đơn vị mới (27/10).
       .onChange(of: services.preferences.volumeUnit) { _, _ in Task { await loadInsight() } }
       .onReceive(NotificationCenter.default.publisher(for: .healthSynced)) { _ in
@@ -240,13 +250,17 @@ struct SmartInsightCard: View {
     case .failed(let failure):
       Button(action: retry) {
         Label {
-          VStack(alignment: .leading, spacing: 2) {
-            Text("insight.failed")
-            Text(verbatim: WeeklyReviewView.failureText(failure))
-              .font(DS.TextStyle.caption)
+          if failure == .consentNeeded {
+            Text("insight.consent")
+          } else {
+            VStack(alignment: .leading, spacing: 2) {
+              Text("insight.failed")
+              Text(verbatim: WeeklyReviewView.failureText(failure))
+                .font(DS.TextStyle.caption)
+            }
           }
         } icon: {
-          Image(systemName: "exclamationmark.triangle")
+          Image(systemName: failure == .consentNeeded ? "sparkles" : "exclamationmark.triangle")
         }
         .font(DS.TextStyle.footnote)
         .foregroundStyle(DS.Color.mutedForeground.swiftUI)
@@ -358,7 +372,7 @@ struct SmartInsightCard: View {
       if source {
         if topic != nil || !rest.isEmpty { divider }
         Button(action: retry) {
-          Label(fallbackLine, systemImage: "arrow.clockwise")
+          Label(fallbackLine, systemImage: needsConsent ? "sparkles" : "arrow.clockwise")
             .font(DS.TextStyle.caption)
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
             .padding(.horizontal, DS.Spacing.md)
@@ -374,8 +388,12 @@ struct SmartInsightCard: View {
 
   private var divider: some View { Divider().opacity(0.6).padding(.horizontal, DS.Spacing.md) }
 
+  /// Chưa đồng ý gửi dữ liệu cho AI (`AIConsent`): thẻ chỉ dùng số trên máy.
+  private var needsConsent: Bool { if case .failed(.consentNeeded) = book.phase { true } else { false } }
+
   /// Dòng nguồn khi AI hỏng: quá tải / hết lượt thì nói thẳng (24/10).
   private var fallbackLine: String {
+    if needsConsent { return String(localized: "insight.consent") }
     if case .failed(let f) = book.phase, f.isBusy {
       return String(localized: "insight.fallback.busy \(WeeklyReviewView.failureText(f))")
     }

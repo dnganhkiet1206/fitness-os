@@ -547,7 +547,10 @@ struct WeeklyReviewView: View {
             if case .locked = PlanAccess.shared.access(.weeklyAISummary) {
               lockedWeeklyAI = true
             } else {
-              Task { await book.analyze(lang: lang.rawValue) }
+              Task {
+                guard await services?.aiConsent.ask() ?? true else { return }
+                await book.analyze(lang: lang.rawValue)
+              }
             }
           }
           .disabled(state == .loading)
@@ -670,6 +673,7 @@ struct WeeklyReviewView: View {
     case .timedOut: String(localized: "ai.failure.timedOut")
     case .incomplete: String(localized: "ai.failure.incomplete")
     case .paused: String(localized: "ai.failure.paused")
+    case .consentNeeded: String(localized: "ai.failure.consent")
     case .rejected, .unknown: String(localized: "ai.failure.unknown")
     }
   }
