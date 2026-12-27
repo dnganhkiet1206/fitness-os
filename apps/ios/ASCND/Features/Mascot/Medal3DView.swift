@@ -44,16 +44,9 @@ struct Medal3DView: View {
   var body: some View {
     VStack(spacing: DS.Spacing.lg) {
       HStack {
+        SheetChip(title: String(localized: "common.close")) { dismiss() }
+          .accessibilityIdentifier("medal3d.close")
         Spacer()
-        Button { dismiss() } label: {
-          Image(systemName: "xmark")
-            .font(.system(size: 15, weight: .bold))
-            .foregroundStyle(DS.Color.foreground.swiftUI)
-            .frame(width: 44, height: 44)
-            .background(DS.Color.card.swiftUI, in: Circle())
-        }
-        .accessibilityLabel(Text(String(localized: "common.close")))
-        .accessibilityIdentifier("medal3d.close")
       }
       stage
       VStack(spacing: DS.Spacing.sm) {

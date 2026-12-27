@@ -4,7 +4,7 @@ import SwiftUI
 /// Bảng nổi chi tiết dùng chung (Kiệt 11/12: "thẻ pop up làm lại cho dễ nhìn dễ đọc dễ bấm, các thẻ
 /// tương tự dùng chung kiểu"). Thẻ trên trang chỉ tóm tắt; chạm thì mở bảng này:
 ///
-/// - Đầu bảng: biểu tượng, tên lớn, nhãn phụ, nút đóng 44pt.
+/// - Đầu bảng: chip "Đóng" góc trái (`SheetChip`), rồi biểu tượng, tên lớn, nhãn phụ.
 /// - Tổng: một số lớn + đơn vị, dưới là các ô số phụ (vd. đạm / tinh bột / béo).
 /// - Nội dung: danh sách hàng `DetailSheet.Row` (≥ 56pt, chạm cả hàng), có tiêu đề nhỏ.
 /// - Hàng việc ghim ở đáy (luôn với tới bằng ngón cái), mỗi nút 50pt chia đều.
@@ -42,6 +42,7 @@ struct DetailSheet<Icon: View, Tag: View, Content: View>: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: DS.Spacing.lg) {
+        SheetChip(title: String(localized: "common.close"), action: close)
         header
         if let total { summary(total) }
         VStack(alignment: .leading, spacing: DS.Spacing.sm) {
@@ -55,7 +56,7 @@ struct DetailSheet<Icon: View, Tag: View, Content: View>: View {
         }
       }
       .padding(.horizontal, DS.Spacing.lg)
-      .padding(.top, DS.Spacing.lg)
+      .padding(.top, DS.Spacing.md)
       .padding(.bottom, DS.Spacing.md)
       .onGeometryChange(for: CGFloat.self) { $0.size.height.rounded(.up) } action: { tall = $0 }
     }
@@ -89,17 +90,6 @@ struct DetailSheet<Icon: View, Tag: View, Content: View>: View {
         }
       }
       Spacer(minLength: 0)
-      Button(action: close) {
-        Image(systemName: "xmark")
-          .font(.system(size: 14, weight: .bold))
-          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-          .frame(width: 32, height: 32)
-          .background(DS.Color.foreground.swiftUI.opacity(0.08), in: Circle())
-          .frame(width: 44, height: 44)
-          .contentShape(Rectangle())
-      }
-      .buttonStyle(.plain)
-      .accessibilityLabel(Text(String(localized: "common.close")))
     }
   }
 

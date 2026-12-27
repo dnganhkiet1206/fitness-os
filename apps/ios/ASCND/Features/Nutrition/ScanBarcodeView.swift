@@ -68,10 +68,7 @@ struct ScanBarcodeView: View {
       .safeAreaInset(edge: .bottom) { manualEntry }
       .toolbar {
         ToolbarItem(placement: .topBarLeading) {
-          Button { dismiss() } label: {
-            Image(systemName: "xmark").barIcon()
-          }
-          .accessibilityLabel(Text(String(localized: "common.close")))
+          Button(String(localized: "common.close")) { dismiss() }
         }
       }
       .navigationTitle(Text(String(localized: "scan.title")))

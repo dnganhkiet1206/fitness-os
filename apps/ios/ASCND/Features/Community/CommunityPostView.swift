@@ -55,13 +55,8 @@ struct CommunityCommentsSheet: View {
           .accessibilityElement(children: .combine)
           .accessibilityAddTraits(.isHeader)
         }
-        ToolbarItem(placement: .topBarTrailing) {
-          Button {
-            dismiss()
-          } label: {
-            Image(systemName: "xmark")
-          }
-          .accessibilityLabel(Text("common.close"))
+        ToolbarItem(placement: .cancellationAction) {
+          Button(String(localized: "common.close")) { dismiss() }
         }
       }
       .navigationBarTitleDisplayMode(.inline)

@@ -669,12 +669,8 @@ struct GuideMediaViewer: View {
       .background(Color.black)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
-          Button {
-            dismiss()
-          } label: {
-            Image(systemName: "xmark").foregroundStyle(.white)
-          }
-          .accessibilityLabel(Text("eg.close"))
+          Button(String(localized: "common.close")) { dismiss() }
+            .foregroundStyle(.white)
         }
       }
     }
