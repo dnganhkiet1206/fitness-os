@@ -99,6 +99,12 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
 
 ## 4. Hạn chế đã biết (lỗi, chỗ lệch, chỗ chưa kiểm)
 
+**27/12/2026 — Rà trước App Store** (Kiệt: "rà soát lỗi để chuẩn bị cho đợt tiếp theo trước khi đưa lên App Store"; nhánh `claude/ra-soat-truoc-store`)
+  - Sửa: bảng chia sẻ thiếu "Lưu hình ảnh" với ảnh Koa, huy chương, tổng kết tháng (thiếu `NSPhotoLibraryAddUsageDescription`; tái hiện trên iPhone SE mô phỏng). App Watch thiếu privacy manifest dù dùng UserDefaults. Cờ mở mọi linh vật tự tắt ở Release. Thẻ Gói (giá giả định, không mua được) tự giấu ở Release khi chưa có product; Debug không đổi.
+  - Đối chiếu 28 mục của lượt soi dữ liệu 22/12: đã sửa hết trong `caa7aa62`.
+  - **Còn chặn App Store, cần Kiệt** (danh sách ở `APPLE_DEVELOPER_PROGRAM.md`): bước xin phép gửi dữ liệu cho AI; email hỗ trợ; Sign in with Apple đi cùng nút Google; tài khoản Apple Developer.
+  - **NOT RUN:** App Store Connect kiểm gói thật; app Watch trên máy thật; độ mượt của Koa mới trên iPhone.
+
 **18/12/2026 — Hiệu chỉnh mục tiêu bị khoá với mọi tài khoản** (Kiệt: "tài khoản test này trên 18 tuổi mà vẫn k dùng đc"; nhánh `claude/dob-confirm`)
   - Nguyên nhân: `SmartGoals.isAdult` cần `profiles.dob_confirmed = true` (migration 09/12, mặc định `false`), nhưng app không có chỗ nào ghi cột này.
   - Sửa: đăng ký ghi `true` (người dùng chọn ngày sinh ở bước Ngày sinh); lưu Thông tin cá nhân ghi `true` khi có ngày sinh, `false` khi để trống. Thẻ khoá có nút "Xác nhận ngày sinh" mở Thông tin cá nhân, đóng lại thì tải lại. Người dưới 18 vẫn bị chặn (tuổi tính từ ngày sinh như cũ).

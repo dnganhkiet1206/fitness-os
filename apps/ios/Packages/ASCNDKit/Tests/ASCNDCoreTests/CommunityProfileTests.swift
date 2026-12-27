@@ -64,12 +64,16 @@ struct CommunityProfileGoldenTests {
   }
 
   /// Giai đoạn test (Kiệt, #527 6093754296): mọi linh vật mở, kể cả trả phí.
-  /// Lật thành `false` trước release là một thay đổi có chủ đích — sửa cả test
-  /// này (checklist `docs/APPLE_DEVELOPER_PROGRAM.md`).
-  @Test func testModeIsOnUntilRelease() {
-    #expect(CommunityMascots.testUnlockAll)
+  /// Chỉ ở bản Debug; bản Release luôn theo luật thật (27/12).
+  @Test func testModeIsOnInDebugOnly() {
     let open = CommunityMascots.all.filter { CommunityMascots.isUnlocked($0, stats: .zero) }.map(\.id)
-    #expect(open == ["koa", "blaze", "swift", "titan", "drago", "nova"])
+    #if DEBUG
+      #expect(CommunityMascots.testUnlockAll)
+      #expect(open == ["koa", "blaze", "swift", "titan", "drago", "nova"])
+    #else
+      #expect(!CommunityMascots.testUnlockAll)
+      #expect(!open.contains("drago") && !open.contains("nova"))
+    #endif
   }
 
   /// Luật phát hành (cờ tắt) vẫn đúng `isUnlocked` của RN.

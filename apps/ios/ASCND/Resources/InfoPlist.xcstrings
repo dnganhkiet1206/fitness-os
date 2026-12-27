@@ -93,6 +93,29 @@
      }
     }
    }
+  },
+  "NSPhotoLibraryAddUsageDescription": {
+   "extractionState": "manual",
+   "localizations": {
+    "en": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ASCND saves a picture to your photo library only when you choose Save Image while sharing it."
+     }
+    },
+    "vi": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ASCND chỉ lưu ảnh vào thư viện ảnh khi bạn chọn Lưu hình ảnh lúc chia sẻ."
+     }
+    },
+    "es": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ASCND guarda una imagen en tu fototeca solo cuando eliges Guardar imagen al compartirla."
+     }
+    }
+   }
   }
  }
 }
