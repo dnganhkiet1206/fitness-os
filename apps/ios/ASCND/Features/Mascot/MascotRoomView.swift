@@ -2337,6 +2337,7 @@ struct MascotStage: View {
       date: walks ? date : nil, onTouch: walks ? { director.boost() } : nil,
       idleClock: walks ? director.frame?.idleClock : nil,
       lift: lifts.frame(at: date, on: walks && !reduceMotion && shownEmotion == .curl, sound: onScreen && scenePhase == .active))
+      .environment(\.koaAmbience, .room(studio, weather: StudioTallRoom.weather(studio)))
       .scaleEffect(levelScale * scale, anchor: .bottom)
       .modifier(KoaPlayMotion(frame: direct?.play, unit: playUnit * k))
       .scaleEffect(x: walks ? director.squash.x : 1, y: walks ? director.squash.y : 1, anchor: .bottom)

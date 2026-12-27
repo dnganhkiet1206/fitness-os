@@ -112,6 +112,7 @@ struct ShopStage: View {
           .transition(.opacity)
         MascotFigureView(
           emotion: .idle, equipped: equipped, size: (Self.koaWidth * k * 1.3).rounded(), dressing: playing ? act : nil)
+          .environment(\.koaAmbience, .room(options, weather: .clear))
           .id(reduceMotion ? outfit : [:])
           .transition(.opacity)
           .scaleEffect(1 / 1.3, anchor: .bottom)
@@ -351,6 +352,7 @@ struct KoaRoomPhotoCard: View {
       KoaFigureView(
         expression: .happy, worn: KoaEmotion.worn(photo.equipped), size: 152 * k, animated: false, paper: photo.daytime,
         build: photo.rank)
+        .environment(\.koaAmbience, .room(RoomPicture.options(equipped: photo.equipped, light: photo.daytime, lang: photo.lang, rank: photo.rank), weather: .clear))
         .position(x: (195 - rect.minX) * k, y: (418 - rect.minY) * k - 152 * k * KoaMath.aspect / 2)
       Image("BrandMark").resizable().renderingMode(.template).scaledToFit().frame(height: 30)
         .foregroundStyle(photo.daytime ? Color.black.opacity(0.7) : .white.opacity(0.9))

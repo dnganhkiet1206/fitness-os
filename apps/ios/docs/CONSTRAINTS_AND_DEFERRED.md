@@ -1765,5 +1765,9 @@ Mỗi dòng có lý do, và điều kiện để được làm lại. **Không l
   - **Tiếng:** tạ và tạ đơn nghe được trên loa điện thoại, mỗi lần nâng một tiếng; bỏ tiếng dế và chim lặp trong nền.
   - **Kéo để tải lại** chỉ gắn cho trang chính, không lọt sang thanh trượt ngang bên trong (`noPullRefresh`).
   - **Biểu đồ bài tập:** nhãn số không chồng nhau; trả lại chữ `xp.chip.reps` / `xp.chip.seconds` bị xoá nhầm, thêm luật gác vào `native-xcstrings-contract`.
-  - **Chờ Kiệt duyệt: Koa có khối và lông (`KoaPlush`)**, mặc định TẮT, chỉ xem được ở bản Debug với `-koaPlush 1`. Hạn chế của mẫu: tay giơ / gập và thân lúc đứng trong phòng chưa có lông, chưa đo khung hình.
+  - ~~**Chờ Kiệt duyệt: Koa có khối và lông (`KoaPlush`)**, mặc định TẮT, chỉ xem được ở bản Debug với `-koaPlush 1`. Hạn chế của mẫu: tay giơ / gập và thân lúc đứng trong phòng chưa có lông, chưa đo khung hình.~~ Kiệt duyệt mẫu không vẽ lông 26/12, xem dòng dưới.
   - **NOT RUN:** nghe tiếng bằng tai, khung hình trên iPhone thật, iPad và iPhone Duo với thành phố mới, VoiceOver, biểu đồ đã sửa trên máy có đủ buổi tập.
+- 26/12/2026: **Koa có khối, nhận ánh sáng của nơi nó đứng** (nhánh `claude/koa-co-khoi`; Kiệt: "koa phải nhận đc ánh sáng từ bối cảnh xung quanh, mẫu này tôi duyệt").
+  - **`KoaPlush`:** bật cho mọi màn. Không vẽ lông, giữ viền gốc; khối chỉ bằng ánh sáng. Cảnh RN (`KoaScene.rn`) và golden không đổi.
+  - **`KoaAmbience`:** phòng tập, nhà gỗ, sân thượng, phòng ngủ, màn đăng nhập và trang thường mỗi nơi một ánh sáng; đổi theo ngày đêm, thời tiết và sân khấu. Lửa lò sưởi chập chờn cùng nhịp với ngọn lửa.
+  - **Hạn chế:** ánh sáng là các dải màu phủ cả hình, không đổ bóng thật của đồ vật; chậu nến hay đèn mua thêm chưa tự hắt sáng. Koa trong widget dùng ánh sáng trang thường. Chưa đo khung hình trên iPhone thật.

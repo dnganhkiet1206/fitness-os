@@ -11,6 +11,8 @@ import SwiftUI
 /// khung đang có, không nhảy về t=0, như `reduceMotionSV` của RN. `animated: false` là khung
 /// t=0 đứng yên (lưới, ô chọn).
 struct KoaFigureView: View {
+  /// Ánh sáng của nơi Koa đứng (phòng, phòng ngủ, màn đăng nhập); không có thì là trang thường.
+  @Environment(\.koaAmbience) private var ambience
   var expression: KoaFlags.Expression = .happy
   var pose: KoaFlags.Pose = .idle
   /// Dáng biểu cảm mới (24/10) — thắng `expression` (mỗi dáng có nét mặt riêng).
@@ -265,10 +267,7 @@ struct KoaFigureView: View {
       // Ban ngày: Koa đúng màu bản vẽ, không phủ đèn / hạ sáng; bản tối giữ Koa có
       // đèn như cũ (15/10, chủ dự án).
       o.flat = paper
-      #if DEBUG
-        // mẫu Koa có khối và lông, chờ Kiệt duyệt (24/12)
-        o.plush = KoaPlushTrial.on
-      #endif
+      o.ambience = ambience
       o.t = t
       o.look = react?.look ?? (running ? headLook ?? idle?.head : nil)
       o.eyes = react?.look == nil && running ? eyes ?? idle?.eyes : nil
@@ -335,24 +334,17 @@ struct KoaFigureView: View {
           if i == 0, let bar, bar.move == .deadlift { barbell(bar, in: layer, canvas: canvas, unit: height / 300) }
         }
         if let lift { KoaLiftAir.draw(lift, in: layer, canvas: canvas, top: top, unit: height / 300, light: paper) }
-        guard paper else { return }
-        // Ban ngày: MỘT dải nắng trên cả hình (`sourceAtop` — chỉ dính chỗ đã có Koa),
-        // không phủ từng mảnh nên chỗ các mảnh chồng nhau không lộ (15/10, chủ dự án).
-        layer.blendMode = .sourceAtop
-        // dải nắng theo khung của hình (không theo phần vẽ tràn `bleed`) — như trước
-        let w = height / KoaMath.aspect, x0 = (canvas.width - w) / 2
-        layer.fill(
-          Path(CGRect(origin: .zero, size: canvas)),
-          with: .linearGradient(
-            Gradient(stops: [
-              .init(color: Color(red: 1, green: 0.97, blue: 0.9).opacity(0.22), location: 0),
-              .init(color: .clear, location: 0.38),
-              .init(color: .clear, location: 0.55),
-              .init(color: Color(red: 0.29, green: 0.23, blue: 0.17).opacity(0.2), location: 1),
-            ]), startPoint: CGPoint(x: x0 + w, y: top), endPoint: CGPoint(x: x0, y: canvas.height)))
+        // MỘT lượt sáng trên cả hình, không phủ từng mảnh nên chỗ các mảnh chồng nhau không lộ (15/10, chủ dự án); từ
+        // 26/12 là ánh sáng của nơi Koa đứng.
+        KoaCanvas.light(ambience ?? .page(light: paper), in: c, at: running ? t / 1000 : nil)
       }
     }
   }
+}
+
+extension EnvironmentValues {
+  /// The light of the place every Koa below this view stands in (`KoaAmbience`).
+  @Entry var koaAmbience: KoaAmbience?
 }
 
 /// Linh vật theo cảm xúc (#527, K4 + V1) — `MascotFigure` của RN: Koa →
@@ -484,6 +476,31 @@ final class KoaClock {
 enum KoaCanvas {
   static func affine(_ m: KoaMath.Mat) -> CGAffineTransform {
     CGAffineTransform(a: m[0], b: m[1], c: m[2], d: m[3], tx: m[4], ty: m[5])
+  }
+
+  /// Koa in the light of a place: draws the plan, then the light over it, only where Koa is.
+  ///
+  /// Koa cùng ánh sáng của nơi nó đứng. `at` là giây của đồng hồ, cho ngọn lửa; `nil` thì sáng đều.
+  static func koa(_ o: KoaRender.Options, in c: inout GraphicsContext, at t: Double?) {
+    c.drawLayer { layer in
+      var body = layer
+      draw(KoaFigurePlans.plan(o), in: &body)
+      light(o.ambience ?? .page(light: o.flat), in: layer, at: t)
+    }
+  }
+
+  /// `c` is in the 240 × 300 frame of the figure, inside a layer that holds Koa alone.
+  static func light(_ a: KoaAmbience, in c: GraphicsContext, at t: Double?) {
+    var c = c
+    c.blendMode = .sourceAtop
+    for b in a.beams {
+      let k = b.opacity * (b.flickers ? t.map(KoaAmbience.flicker) ?? 0.85 : 1), colour = Color(hex: b.colour)
+      c.fill(
+        Path(CGRect(x: -300, y: -300, width: 840, height: 900)),
+        with: .linearGradient(
+          Gradient(stops: KoaAmbience.falloff.map { .init(color: colour.opacity(k * $0.k), location: $0.at) }),
+          startPoint: CGPoint(x: b.fromX, y: b.fromY), endPoint: CGPoint(x: b.toX, y: b.toY)))
+    }
   }
 
   static func point(_ p: KoaPaint.Point) -> CGPoint { CGPoint(x: p.x, y: p.y) }
@@ -706,10 +723,3 @@ struct KoaTouchShape: Shape {
     }
   }
 }
-
-#if DEBUG
-  /// `-koaPlush 1`: xem thử Koa có khối và lông trong app.
-  enum KoaPlushTrial {
-    static let on = UserDefaults.standard.bool(forKey: "koaPlush")
-  }
-#endif
