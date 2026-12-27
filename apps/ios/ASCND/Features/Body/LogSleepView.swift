@@ -291,7 +291,7 @@ struct LogSleepView: View {
     } label: {
       // Chữ như mọi tấm khác, trong bong bóng kính như "Đêm khác" ở góc kia.
       Text("common.cancel")
-        .font(DS.TextStyle.sized(16, .medium))
+        .font(DS.TextStyle.body.weight(.medium))
         .foregroundStyle(.white)
         .padding(.horizontal, 16)
         .frame(minHeight: 40)

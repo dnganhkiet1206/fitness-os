@@ -24,7 +24,7 @@ struct SheetChip: View {
 
   @ViewBuilder private var label: some View {
     let text = Text(verbatim: title)
-      .font(DS.TextStyle.sized(16, .medium))
+      .font(DS.TextStyle.body.weight(.medium))
       .foregroundStyle(DS.Color.foreground.swiftUI)
       .lineLimit(1)
       .padding(.horizontal, 16)
