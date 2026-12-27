@@ -12,7 +12,6 @@
 import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { loadScene, koaSvg, keyframesCss } from './tools/koa-svg.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = join(here, '..', '..');
@@ -24,12 +23,14 @@ const base = new URL(siteUrl).pathname.replace(/\/+$/, ''); // '' hoặc '/fitne
 const legal = JSON.parse(readFileSync(join(repo, 'apps/ios/ASCND/Resources/legal-content.json'), 'utf8'));
 const xcconfig = readFileSync(join(repo, 'apps/ios/Config/Backend.xcconfig'), 'utf8');
 const xc = (key) => xcconfig.match(new RegExp(`^${key}\\s*=\\s*(\\S+)`, 'm'))?.[1] ?? '';
-// Koa: cảnh app vẽ (KoaWardrobeData.swift), dựng thành SVG ở build — xem tools/koa-svg.mjs.
-const koaScene = loadScene(repo);
-let koaUid = 0;
-const koa = (o = {}) => koaSvg(koaScene, { ...o, uid: `k${koaUid++}` });
-// Sân khấu: đèn chiếu + sàn sáng; `data-look` = mắt nhìn theo con trỏ (fancy.js).
-const koaStage = (inner, cls = '') => `<div class="koa-stage ${cls}" data-look aria-hidden="true">${inner}</div>`;
+// Logo và mốc hạng đọc thẳng từ mã nguồn app, để web không bao giờ nói khác app.
+const core = (p) => readFileSync(join(repo, 'apps/ios/Packages/ASCNDKit/Sources/ASCNDCore', p), 'utf8');
+const need = (m, what) => { if (!m) throw new Error(`Không đọc được ${what} từ mã nguồn app`); return m; };
+const logoPath = need(core('Koa/RoomLook.swift').match(/static let logo = "([^"]+)"/), 'logo')[1];
+const thresholds = need(core('Koa/KoaGains.swift').match(/static let thresholds = \[([\d, ]+)\]/), 'mốc Gains')[1].split(',').map(Number);
+const rankNames = [...core('Mascot/MascotRules.swift').matchAll(/Rank\(key: "\w+", minLevel: \d+, colorHex: "[^"]+", names: \["([^"]+)"/g)].map((m) => m[1]);
+if (rankNames.length !== thresholds.length) throw new Error('Số hạng và số mốc Gains lệch nhau');
+const logo = `<svg class="logo" viewBox="-46 -40 92 80" aria-hidden="true"><path d="${logoPath}" /></svg>`;
 const supabase = { url: `https://${xc('ASCND_SUPABASE_HOST')}`, key: xc('ASCND_SUPABASE_KEY') };
 
 const langs = ['en', 'vi', 'es'];
@@ -66,9 +67,10 @@ function legalBlocks(blocks, t, idPrefix) {
   return blocks
     .map((b) => {
       const id = `${idPrefix}-${slug(b.title)}`;
+      const lead = b.intro ? `<p>${fillLegal(b.intro, t)}</p>` : '';
       const body = b.body ? `<p>${fillLegal(b.body, t)}</p>` : '';
       const list = b.bullets ? `<ul>${b.bullets.map((x) => `<li>${fillLegal(x, t)}</li>`).join('')}</ul>` : '';
-      return `<section class="block" id="${id}"><h3>${esc(b.title)}</h3>${body}${list}</section>`;
+      return `<section class="block" id="${id}"><h3>${esc(b.title)}</h3>${lead}${body}${list}</section>`;
     })
     .join('');
 }
@@ -106,115 +108,16 @@ function mailButton(t, subject, label) {
   return `<a class="button" href="mailto:${esc(config.supportEmail)}?subject=${encodeURIComponent(subject)}">${icon('mail')}${esc(label)}</a>`;
 }
 
-// ---- Cảnh cuộn dùng chung (fancy.js đặt --p, style.css biến thành chuyển động) ----
-
-// Mở đầu: Koa + tiêu đề lớn; cuộn thì thu nhỏ, mờ và nhoè dần như trang sản phẩm Apple.
-function intro(title, lead, hint, extra = '') {
-  return `
-      <section class="intro" data-scene>
-        <div class="sticky intro__stage">
-          ${koaStage(koa({ expression: 'happy' }), 'koa-stage--intro')}
-          <h1 class="intro__title shine">${esc(title)}</h1>
-          <p class="intro__lead">${esc(lead)}</p>${extra}
-          <p class="intro__hint" aria-hidden="true"><span></span>${esc(hint)}</p>
-        </div>
-      </section>`;
-}
-
-// Mở đầu của trang chủ (23/10, Kiệt đưa ảnh Koa 3D: "làm landing premium hơn"): cảnh phòng gym
-// tràn màn hình, chữ ở vùng tối bên phải; cuộn thì ảnh lùi xa, chữ mờ dần.
-function heroScene(title, lead, hint, extra = '') {
-  return `
-      <section class="hero" data-scene>
-        <div class="sticky hero__stage">
-          <img class="hero__img" src="${asset('img/koa3d/gym.jpg')}" alt="" width="1672" height="941" fetchpriority="high">
-          <div class="hero__text">
-            <h1 class="hero__title shine">${esc(title)}</h1>
-            <p class="hero__lead">${esc(lead)}</p>${extra}
-          </div>
-          <p class="intro__hint" aria-hidden="true"><span></span>${esc(hint)}</p>
-        </div>
-      </section>`;
-}
-
-// Koa 3D (ảnh của Kiệt, tách nền): cạnh điện thoại ở từng bước, và một ngày với Koa.
-const koa3d = (name, cls = '', w = 300, h = 320) =>
-  `<img class="${cls}" src="${asset(`img/koa3d/${name}.webp`)}" alt="" width="${w}" height="${h}" loading="lazy">`;
-
-function daySection(d) {
-  const pics = ['bowl', 'drink', 'lift', 'sleep', 'laptop'];
-  return `
-      <section class="day" aria-labelledby="day-title">
-        <p class="eyebrow">${esc(d.eyebrow)}</p>
-        <h2 id="day-title" class="day__title">${esc(d.title)}</h2>
-        <div class="day__row">${d.items
-          .map(([label, body], k) => `<article class="day__card"><div class="day__pic">${koa3d(pics[k])}</div><h3>${esc(label)}</h3><p>${esc(body)}</p></article>`)
-          .join('')}</div>
-      </section>`;
-}
-
-// Câu tuyên ngôn sáng dần từng chữ theo cuộn.
-function statement(text) {
-  const words = text.split(/\s+/);
-  return `
-      <section class="statement" data-scene style="--n:${words.length}">
-        <div class="sticky statement__stage"><p class="statement__text">${words
-          .map((w, i) => `<span style="--i:${i}">${esc(w)}</span>`)
-          .join(' ')}</p></div>
-      </section>`;
-}
-
-// Sáu hạng của Koa (MascotRules.ranks + KoaGains.thresholds): Koa đổi vóc dáng theo cuộn.
-const ranks = [
-  ['Newbie', 0, '139 147 164'], ['Gym Rat', 40, '43 245 168'], ['Lifter', 120, '59 166 255'],
-  ['Swole', 260, '176 125 224'], ['Beast', 450, '224 138 58'], ['Mass Monster', 700, '255 217 61'],
-];
-// Nét mặt theo hạng: càng lên càng tự tin (chỉ trang web chọn; app đổi nét mặt theo ngày).
-const rankFaces = ['happy', 'happy', 'grin', 'confident', 'confident', 'delighted'];
-function rankMorph(gains) {
-  return `<div class="morph" data-morph>${ranks
-    .map(([name, min, rgb], r) => `<div class="morph__layer" style="--glow:${rgb}">${koaStage(koa({ expression: rankFaces[r], rank: r }), 'koa-stage--frame')}<p class="morph__label"><b>${esc(name)}</b><small>${min} ${esc(gains)}</small></p></div>`)
-    .join('')}</div>`;
-}
-
-// Câu tuyên ngôn từng vế, Koa đổi nét mặt theo vế đang sáng.
-function koaStatement(phrases, faces) {
-  return `
-      <section class="kstate" data-scene data-steps="${phrases.length}">
-        <div class="sticky kstate__stage">
-          ${koaStage(faces.map((e, k) => `<div class="koa-layer" data-step="${k}">${koa({ expression: e })}</div>`).join(''), 'koa-stage--state')}
-          <p class="kstate__text">${phrases.map((p, k) => `<span data-step="${k}">${esc(p)}</span>`).join(' ')}</p>
-        </div>
-      </section>`;
-}
-
-// Koa đọc ngày của bạn (KoaMood + KoaEmotion.states): chạm để đổi; tự đổi khi chưa chạm.
-const moodFaces = [
-  { expression: 'grin' }, { expression: 'confident' }, { expression: 'strain', pose: 'lifting', rank: 2 },
-  { expression: 'delighted' }, { expression: 'happytired', worn: { head: 'beanie' } }, { expression: 'meditate', pose: 'relaxing' },
-];
-function moodSection(h) {
-  return `
-      <section class="mood" aria-labelledby="mood-title" data-mood>
-        ${koaStage(moodFaces.map((o, k) => `<div class="koa-layer${k === 0 ? ' is-current' : ''}" data-mood-face="${k}">${koa(o)}</div>`).join(''), 'koa-stage--mood')}
-        <div class="mood__text">
-          <p class="eyebrow">${esc(h.moodEyebrow)}</p>
-          <h2 id="mood-title" class="mood__title">${esc(h.moodTitle)}</h2>
-          <p class="lead">${esc(h.moodLead)}</p>
-          <div class="mood__chips" role="group" aria-labelledby="mood-title">${h.moods
-            .map(([label], k) => `<button type="button" class="chip" data-mood-pick="${k}" aria-pressed="${k === 0}">${esc(label)}</button>`)
-            .join('')}</div>
-          <p class="mood__why" aria-live="polite">${h.moods.map(([, why], k) => `<span data-mood-why="${k}"${k ? ' hidden' : ''}>${esc(why)}</span>`).join('')}</p>
-        </div>
-      </section>`;
-}
-
-// Màn hình thật của app (chụp trên simulator, tài khoản test, đúng ngôn ngữ của trang) trong khung
-// iPhone. Chụp lại: xem apps/site/README.md, mục "Ảnh màn hình app".
-// Koa thật của app (vector, sống) đứng cạnh điện thoại — Koa 3D cắt nền dán vào trông như sticker
-// (Kiệt, 23/10).
-const phone = (l, screen, mate) =>
-  `<div class="phone"><img src="${asset(`img/app/${l}-${screen}.jpg`)}" alt="" width="900" height="1954" loading="lazy"></div>${mate ? koaStage(koa(mate), 'koa-stage--mate') : ''}`;
+// ---- Tranh ----
+// Mọi tranh xuất từ chính app bằng tools/export-room-art.sh; màn hình app chụp bằng tools/capture-app-screens.sh.
+const art = (n, cls = '', attrs = 'alt=""') => `<img class="${cls}" src="${asset(`img/scene/${n}.webp`)}" ${attrs} decoding="async">`;
+const lazy = 'alt="" loading="lazy"';
+// Kích thước đọc từ chính tệp (WebP VP8), để chụp lại màn hình không phải sửa số ở đây.
+const size = (p) => { const b = readFileSync(join(here, 'src', p)); return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff]; };
+const screen = (l, n, alt, [w, h] = size(`img/app/${l}-${n}.webp`)) => `<img src="${asset(`img/app/${l}-${n}.webp`)}" width="${w}" height="${h}" alt="${esc(alt)}" loading="lazy" decoding="async">`;
+const phone = (l, n, alt) => `<div class="phone">${screen(l, n, alt)}</div>`;
+// Koa đứng: ảnh mở mắt, ảnh nhắm mắt chồng lên (site.js chớp mắt).
+const koa = (n, attrs = 'alt=""') => `${art(`koa-${n}`, 'koa__open', attrs)}${art(`koa-${n}-shut`, 'koa__shut', attrs)}`;
 
 // Văn bản pháp lý trên web là đúng bản trong app (legal-content.json) — nói rõ cho người đọc.
 const sameAsApp = (t) =>
@@ -223,94 +126,106 @@ const sameAsApp = (t) =>
 // ---- Nội dung từng trang ----
 
 const render = {
-  // Landing (trang chủ): mở đầu có Koa + "Sắp có trên App Store" → câu tuyên ngôn → bốn bước ghim
-  // (kế hoạch, ghi, Koa lớn lên, chữ A) → tranh Hỏi Koa phóng to → điều chúng tôi giữ → sắp ra mắt.
-  // App chưa phát hành: không có nút tải, không thu email, không đo lường.
+  // Trang chủ: một ngày. Mở đầu là đêm trên sân thượng, cuộn thì trời sáng, kết lại bằng đêm.
+  // App chưa phát hành: không có nút tải, không huy hiệu App Store, không thu email, không đo lường.
   home(t, l) {
     const h = t.home;
-    const soon = `<span class="soon">${icon('phone')}${esc(h.soon)}</span>`;
-    const visuals = [
-      phone(l, 'today', { expression: 'happy' }),
-      phone(l, 'nutrition', { expression: 'grin' }),
-      rankMorph(h.gains),
-      phone(l, 'progress', { expression: 'delighted' }),
-    ];
+    const num = new Intl.NumberFormat(l);
+    const scenes = ['gym', 'cabin', 'rooftop'];
     return `
-      ${heroScene(h.title, h.lead, t.help.scrollHint, `<div class="intro__actions">${soon}<a class="button button--ghost" href="#how">${esc(h.how)}</a></div>`)}
-      ${koaStatement(h.phrases, ['plead', 'confident', 'delighted'])}
-      <section class="story" id="how" data-scene data-steps="${h.steps.length}" style="--n:${h.steps.length}" aria-labelledby="how-title">
-        <div class="sticky story__stage">
-          <div class="story__text">
-            <p class="eyebrow" id="how-title">${esc(h.storyTitle)}</p>
-            <div class="story__steps">${h.steps
-              .map(([title, body], k) => `<article class="story__step" data-step="${k}"><p class="story__num">0${k + 1}</p><h2>${esc(title)}</h2><p class="story__body">${esc(body)}</p></article>`)
-              .join('')}</div>
-            <div class="story__dots" aria-hidden="true">${h.steps.map((_, k) => `<span data-dot="${k}"></span>`).join('')}</div>
+      <section class="dawn" data-dawn>
+        <div class="dawn__stage">
+          <div class="dawn__scene">
+            ${art('sky-night', 'dawn__sky', 'alt="" fetchpriority="high"')}
+            ${art('sky-day', 'dawn__sky is-day')}
+            <div class="dawn__one">
+              <h1>${esc(h.title)}</h1>
+              <p>${esc(h.lead)}</p>
+              <p class="soon">${esc(h.soon)}</p>
+            </div>
+            ${art('city-night', 'dawn__city', 'alt="" fetchpriority="high"')}
+            ${art('city-day', 'dawn__city is-day')}
+            <div class="dawn__mist"></div>
+            <div class="dawn__koa" data-blink>
+              ${art('stage-night', 'dawn__podium')}${art('stage-day', 'dawn__podium is-day')}
+              <div class="koa">${koa('rooftop-night', 'alt="" fetchpriority="high"')}</div>
+              <div class="koa is-day">${koa('rooftop-day')}</div>
+            </div>
           </div>
-          <div class="story__visual" aria-hidden="true">
-            <div class="story__frame">${visuals.map((v, k) => `<div class="story__layer${v.startsWith('<div class="phone"') ? ' story__layer--phone' : ''}" data-step="${k}">${v}</div>`).join('')}</div>
+          <p class="dawn__two">${h.second.split(/(?<=\.) /).map((x) => `<span>${esc(x)}</span>`).join(' ')}</p>
+        </div>
+      </section>
+
+      <section class="today" aria-labelledby="today">
+        <div class="today__text">
+          <h2 id="today">${esc(h.today.title)}</h2>
+          <p class="lead">${esc(h.today.body)}</p>
+          <dl class="lines">${h.today.points.map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>
+        </div>
+        <div class="today__phone">${phone(l, 'today', h.today.alt)}</div>
+      </section>
+
+      <section class="meal" aria-labelledby="meal">
+        <div class="meal__phone">${phone(l, 'meal', h.meal.alt)}</div>
+        <div class="meal__text">
+          <h2 id="meal">${esc(h.meal.title)}</h2>
+          <p class="lead">${esc(h.meal.body)}</p>
+          <ul class="ways">${h.meal.ways.map(([a, b]) => `<li><strong>${esc(a)}</strong> <span>${esc(b)}</span></li>`).join('')}</ul>
+          <p class="note">${esc(h.meal.note)}</p>
+        </div>
+      </section>
+
+      <section class="rank" aria-labelledby="rank" data-ranks>
+        <div class="rank__head"><h2 id="rank">${esc(h.rank.title)}</h2><p class="lead">${esc(h.rank.body)}</p></div>
+        <div class="rank__stage">
+          ${rankNames.map((n, k) => `<div class="rank__step${k === 2 ? ' is-on' : ''}" data-rank="${k}">
+            <p class="rank__name">${esc(n)}</p>${art(`rank-${k}`, 'rank__koa', lazy)}
+            <p class="rank__from">${esc(n)}<span>${esc(h.rank.from.replace('{n}', num.format(thresholds[k])))}</span></p></div>`).join('')}
+        </div>
+        <input class="slider" type="range" min="0" max="${rankNames.length - 1}" step="1" value="2" aria-label="${esc(h.rank.label)}" aria-valuetext="${esc(rankNames[2])}">
+        <p class="rank__hint" aria-hidden="true">${esc(h.rank.label)}</p>
+      </section>
+
+      <section class="rooms" aria-labelledby="rooms" data-rooms data-scene="gym" data-time="day">
+        <div class="rooms__view" aria-hidden="true">
+          <div class="rooms__pan">${scenes.map((s) => ['day', 'night'].map((d) => `<div class="room" data-room="${s}-${d}">${art(`room-${s}-${d}`, 'room__bg', lazy)}<div class="koa room__koa" data-blink>${koa(`${s}-${d}`, lazy)}</div></div>`).join('')).join('')}</div>
+        </div>
+        <div class="rooms__bar">
+          <div class="rooms__text"><h2 id="rooms">${esc(h.rooms.title)}</h2><p>${esc(h.rooms.body)}</p></div>
+          <div class="rooms__picks">
+            <div class="seg" role="group" aria-label="${esc(h.rooms.pick)}">${scenes.map((s, k) => `<button type="button" data-pick="${s}" aria-pressed="${k === 0}">${esc(h.rooms.names[k])}</button>`).join('')}</div>
+            <div class="seg" role="group" aria-label="${esc(h.rooms.light)}">${['day', 'night'].map((d) => `<button type="button" data-light="${d}" aria-pressed="${d === 'day'}">${esc(h.rooms[d])}</button>`).join('')}</div>
           </div>
         </div>
       </section>
-      ${moodSection(h)}
-      ${daySection(h.day)}
-      <section class="coach" aria-labelledby="coach-title">
-        ${koaStage(koa({ expression: 'confident' }), 'koa-stage--coach')}
-        <div class="coach__text">
-          <p class="eyebrow">Koa Coach</p>
-          <h2 id="coach-title" class="coach__title">${esc(h.zoom)}</h2>
-          <div class="chat" aria-label="${esc(h.coach.label)}">
-            <p class="bubble bubble--me">${esc(h.coach.q)}</p>
-            <p class="bubble bubble--koa">${esc(h.coach.a)}</p>
-          </div>
-          <p class="coach__note">${esc(h.zoomNote)}</p>
+
+      <section class="trust" aria-labelledby="trust">
+        <h2 id="trust">${esc(h.trust.title)}</h2>
+        <div class="trust__body">
+          <dl class="lines lines--big">${h.trust.items.map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>
+          <div class="sheet">${screen(l, 'consent', h.trust.alt)}</div>
         </div>
+        <p><a class="more" href="${href(l, 'privacy')}">${esc(h.trust.link)}</a></p>
       </section>
-      <section class="after" aria-labelledby="principles"><h2 id="principles">${esc(t.about.principlesTitle)}</h2>
-        <div class="cards cards--three">${t.about.principles.map(([a, b], i) => `<article class="card"><p class="story__num">0${i + 1}</p><h3>${esc(a)}</h3><p>${esc(b)}</p></article>`).join('')}</div>
-      </section>
-      <section class="finale" aria-labelledby="finale">
-        <div class="finale__koa">${koa3d('thumbs', '', 609, 900)}</div>
-        <h2 id="finale" class="finale__title">${esc(h.finalTitle)}</h2>
-        <p class="lead">${esc(h.finalBody)}</p>
-        <div class="intro__actions">${soon}<a class="button button--ghost" href="${href(l, 'help')}">${esc(t.nav.help)}</a></div>
+
+      <section class="sleep" aria-labelledby="sleep">
+        ${art('sky-night', 'sleep__sky', lazy)}${art('city-night', 'sleep__city', lazy)}
+        <div class="sleep__text"><h2 id="sleep">${esc(h.end.title)}</h2><p>${esc(h.end.body)}</p><p class="soon">${esc(h.soon)}</p></div>
+        <div class="sleep__koa">${art('stage-night', 'dawn__podium', lazy)}<div class="koa">${art('koa-bedtime', 'koa__open', lazy)}</div></div>
       </section>`;
   },
 
-  // Trợ giúp: trang cuộn kiểu trang sản phẩm Apple — mở đầu thu nhỏ dần, cảnh ghim ba bước
-  // (chữ + tranh Koa đổi theo cuộn), câu tuyên ngôn sáng dần từng chữ, rồi câu hỏi và liên hệ.
-  help(t, l) {
+  help(t) {
     const h = t.help;
-    const visuals = [
-      phone(l, 'nutrition'),
-      `<img class="story__img" src="${asset('img/scene-workout.jpg')}" alt="" width="638" height="384">`,
-      phone(l, 'progress'),
-    ];
     return `
-      ${intro(h.title, h.lead, h.scrollHint)}
-      <section class="story" data-scene data-steps="${h.guides.length}" aria-labelledby="guides">
-        <div class="sticky story__stage">
-          <div class="story__text">
-            <p class="eyebrow" id="guides">${esc(h.guidesTitle)}</p>
-            <div class="story__steps">${h.guides
-              .map((g, k) => `<article class="story__step" data-step="${k}"><p class="story__num">${esc(h.stepLabel)} 0${k + 1}</p><h2>${esc(g.title)}</h2><ul>${g.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ul></article>`)
-              .join('')}</div>
-            <div class="story__dots" aria-hidden="true">${h.guides.map((_, k) => `<span data-dot="${k}"></span>`).join('')}</div>
-          </div>
-          <div class="story__visual" aria-hidden="true">
-            <div class="story__frame">${visuals.map((v, k) => `<div class="story__layer${v.startsWith('<div class="phone"') ? ' story__layer--phone' : ''}" data-step="${k}">${v}</div>`).join('')}</div>
-          </div>
-        </div>
-      </section>
-      ${statement(h.statement)}
-      <section class="after" aria-labelledby="faq"><h2 id="faq">${esc(h.faqTitle)}</h2>
+      <header class="page-head"><h1>${esc(h.title)}</h1><p class="lead">${esc(h.lead)}</p></header>
+      <section aria-labelledby="faq"><h2 id="faq">${esc(h.faqTitle)}</h2>
         <div class="faq">${h.faq.map((f) => `<details><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`).join('')}</div>
       </section>
-      <section class="card card--contact card--scene" aria-labelledby="contact">
-        <img class="card__scene" src="${asset('img/scene-askkoa.jpg')}" alt="" width="902" height="568" loading="lazy">
-        <div class="card__body"><h2 id="contact">${esc(h.contactTitle)}</h2><p>${esc(h.contactBody)}</p>
-        ${mailButton(t, 'ASCND', h.contactButton)}</div>
-      </section>`;
+      <section aria-labelledby="guides"><h2 id="guides">${esc(h.guidesTitle)}</h2>
+        <div class="guides">${h.guides.map((g) => `<div><h3>${esc(g.title)}</h3>${g.steps.map((s) => `<p>${esc(s)}</p>`).join('')}</div>`).join('')}</div>
+      </section>
+      <section class="contact" id="contact" aria-labelledby="contact-title"><h2 id="contact-title">${esc(h.contactTitle)}</h2><p>${esc(h.contactBody)}</p>${mailButton(t, 'ASCND', h.contactButton)}</section>`;
   },
 
   privacy(t, l) {
@@ -323,7 +238,7 @@ const render = {
     const operator = esc(p.operator).replace('{operator}', operatorHTML(t)).replace('{email}', emailHTML(t));
     return `
       <header class="page-head"><h1>${esc(p.title)}</h1><p class="lead">${esc(p.lead)}</p><p class="meta">${operator}</p>${sameAsApp(t)}</header>
-      <section class="card glance" aria-labelledby="glance"><h2 id="glance">${esc(p.glanceTitle)}</h2>
+      <section class="glance" aria-labelledby="glance"><h2 id="glance">${esc(p.glanceTitle)}</h2>
         <div class="table-wrap"><table><thead><tr>${p.glanceHead.map((x) => `<th scope="col">${esc(x)}</th>`).join('')}</tr></thead>
         <tbody>${p.glance.map((r) => `<tr><th scope="row">${esc(r[0])}</th><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('')}</tbody></table></div>
         <p class="note">${esc(p.glanceNote)}</p>
@@ -348,17 +263,17 @@ const render = {
     const a = t.account;
     return `
       <header class="page-head"><h1>${esc(a.title)}</h1><p class="lead">${esc(a.lead)}</p></header>
-      <section class="card card--accent" aria-labelledby="in-app"><h2 id="in-app">${esc(a.inAppTitle)}</h2>
+      <section class="panel" aria-labelledby="in-app"><h2 id="in-app">${esc(a.inAppTitle)}</h2>
         <ol class="steps">${a.inAppSteps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>
         <p class="note">${esc(a.inAppNote)}</p>
       </section>
       <div class="split">
-        <section class="card" aria-labelledby="removed"><h2 id="removed">${esc(a.removedTitle)}</h2>
+        <section aria-labelledby="removed"><h2 id="removed">${esc(a.removedTitle)}</h2>
           <ul class="ticks">${a.removed.map((s) => `<li>${icon('check')}<span>${esc(s)}</span></li>`).join('')}</ul></section>
-        <section class="card" aria-labelledby="kept"><h2 id="kept">${esc(a.keptTitle)}</h2>
+        <section aria-labelledby="kept"><h2 id="kept">${esc(a.keptTitle)}</h2>
           <ul class="ticks ticks--muted">${a.kept.map((s) => `<li>${icon('minus')}<span>${esc(s)}</span></li>`).join('')}</ul></section>
       </div>
-      <section class="card card--contact" aria-labelledby="by-email">
+      <section class="contact" aria-labelledby="by-email">
         <div><h2 id="by-email">${esc(a.emailTitle)}</h2><p>${esc(a.emailBody)}</p></div>
         ${mailButton(t, a.emailSubject, a.emailButton)}
       </section>`;
@@ -366,21 +281,19 @@ const render = {
 
   about(t) {
     const a = t.about;
-    // Giới thiệu: mở đầu → câu tuyên ngôn → tranh Koa tập phóng to dần ra tràn màn hình, chữ
-    // hiện lên trên tranh → ba điều chúng tôi giữ → tình trạng.
     return `
-      ${intro(a.title, a.lead, t.help.scrollHint)}
-      ${statement(a.body[0])}
-      <section class="zoom" data-scene>
-        <div class="sticky zoom__stage">
-          <figure class="zoom__frame"><img src="${asset('img/scene-workout.jpg')}" alt="Koa" width="638" height="384"></figure>
-          <p class="zoom__caption">${esc(a.body[1])}</p>
-        </div>
-      </section>
-      <section class="after" aria-labelledby="principles"><h2 id="principles">${esc(a.principlesTitle)}</h2>
-        <div class="cards cards--three">${a.principles.map(([h, b], i) => `<article class="card"><p class="story__num">0${i + 1}</p><h3>${esc(h)}</h3><p>${esc(b)}</p></article>`).join('')}</div>
-      </section>
-      <section class="card card--accent" aria-labelledby="status"><h2 id="status">${esc(a.statusTitle)}</h2><p>${esc(a.status)}</p></section>`;
+      <header class="page-head"><h1>${esc(a.title)}</h1><p class="lead">${esc(a.lead)}</p></header>
+      <div class="prose">${a.body.map((x) => `<p>${esc(x)}</p>`).join('')}</div>
+      <section aria-labelledby="principles"><h2 id="principles">${esc(a.principlesTitle)}</h2>
+        <dl class="lines lines--big">${a.principles.map(([h, b]) => `<div><dt>${esc(h)}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl></section>
+      <section aria-labelledby="status"><h2 id="status">${esc(a.statusTitle)}</h2><p class="prose">${esc(a.status)}</p></section>`;
+  },
+
+  notFound(t, l) {
+    const n = t.notFound;
+    return `
+      <div class="lost"><div class="koa lost__koa">${art('koa-bedtime', 'koa__open')}</div>
+        <h1>${esc(n.title)}</h1><p class="lead">${esc(n.lead)}</p><a class="button" href="${href(l, 'home')}">${esc(n.button)}</a></div>`;
   },
 
   // Đặt lại mật khẩu: HTML có đủ mọi trạng thái, `reset.js` chỉ bật một. Không JS thì hiện
@@ -389,7 +302,7 @@ const render = {
     const r = t.reset;
     const openApp = (state) => `<a class="button" data-open-app="${state}" href="${config.appScheme}:///">${esc(t.common.openApp)}</a>`;
     return `
-      <div class="reset card card--glass" data-reset data-supabase-url="${esc(supabase.url)}" data-supabase-key="${esc(supabase.key)}" data-scheme="${esc(config.appScheme)}">
+      <div class="reset panel" data-reset data-supabase-url="${esc(supabase.url)}" data-supabase-key="${esc(supabase.key)}" data-scheme="${esc(config.appScheme)}">
         <section data-state="checking" hidden><h1>${esc(r.title)}</h1><p class="lead" role="status">${esc(r.checking)}</p></section>
         <section data-state="form" hidden>
           <h1>${esc(r.title)}</h1><p class="lead">${esc(r.lead)}</p>
@@ -419,59 +332,62 @@ const render = {
 
 // ---- Khung trang ----
 
+// Một chính sách cho mọi trang: không script / style viết liền, không tải gì từ bên thứ ba. Chỉ trang đặt lại mật khẩu
+// được gọi mạng, và chỉ tới Supabase. `frame-ancestors` chỉ có hiệu lực ở header nên nằm riêng trong _headers.
+const csp = (id) =>
+  [`default-src 'none'`, `script-src 'self'`, `style-src 'self'`, `img-src 'self'`, `font-src 'self'`,
+    `connect-src ${id === 'reset' ? supabase.url : `'none'`}`, `form-action 'none'`, `base-uri 'none'`].join('; ');
+
 function layout(l, page, body) {
   const t = content[l];
-  const title = page.id === 'home' ? `ASCND · ${t.home.title}` : page.id === 'help' ? t.common.home : `${page.id === 'reset' ? t.reset.title : t[page.id].title} · ASCND`;
+  const lost = page.id === 'notFound';
   const isReset = page.id === 'reset';
-  const navLinks = pages
-    .filter((p) => p.nav)
-    .map((p) => `<a href="${href(l, p.id)}"${p.id === page.id ? ' aria-current="page"' : ''}>${esc(t.nav[p.id])}</a>`)
-    .join('');
+  const at = lost ? 'home' : page.id;
+  const heading = lost ? t.notFound.title : page.id === 'help' ? t.common.home : t[page.id].title;
+  const title = page.id === 'home' ? `ASCND · ${heading}` : page.id === 'help' ? heading : `${heading} · ASCND`;
+  const desc = t[page.id].lead;
+  const link = (id) => `<a href="${href(l, id)}"${id === page.id ? ' aria-current="page"' : ''}>${esc(t.nav[id])}</a>`;
   const langLinks = langs
-    .map((x) => `<a href="${href(x, page.id)}" hreflang="${x}" lang="${x}" data-lang="${x}"${x === l ? ' aria-current="true"' : ''}>${x.toUpperCase()}</a>`)
+    .map((x) => `<a href="${href(x, at)}" hreflang="${x}" lang="${x}" data-lang="${x}"${x === l ? ' aria-current="true"' : ''}><abbr title="${esc(content[x].name)}">${x.toUpperCase()}</abbr></a>`)
     .join('');
-  const alternates = langs.map((x) => `<link rel="alternate" hreflang="${x}" href="${siteUrl}${prefix(x)}${page.path}">`).join('');
-  // Trang đặt lại mật khẩu mang token trong URL: không gửi Referer, không lập chỉ mục,
-  // chỉ nói chuyện với Supabase.
-  const csp = isReset
-    ? `<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src ${supabase.url}; img-src 'self'; style-src 'self'; script-src 'self'; form-action 'none'; base-uri 'none'">`
-    : '';
+  const url = `${siteUrl}${prefix(l)}${page.path}`;
+  const index = !isReset && !lost && !config.draft;
   return `<!doctype html>
 <html lang="${l}">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="${csp(page.id)}">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${esc(title)}</title>
-<meta name="description" content="${esc(isReset ? t.reset.lead : t[page.id].lead)}">
-<meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#0d0c0b">
+<meta name="description" content="${esc(desc)}">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="${page.id === 'home' ? '#0f1440' : '#f3f5f9'}">
 <meta name="referrer" content="${isReset ? 'no-referrer' : 'strict-origin-when-cross-origin'}">
-${isReset ? '<meta name="robots" content="noindex">' : ''}${csp}
-${alternates}
+${index ? '' : '<meta name="robots" content="noindex">'}
+${lost ? '' : `<link rel="canonical" href="${url}">${langs.map((x) => `<link rel="alternate" hreflang="${x}" href="${siteUrl}${prefix(x)}${page.path}">`).join('')}<link rel="alternate" hreflang="x-default" href="${siteUrl}${page.path}">`}
+${isReset || lost ? '' : `<meta property="og:type" content="website"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${url}"><meta property="og:image" content="${siteUrl}/assets/img/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">`}
 <link rel="icon" href="${asset('img/favicon.png')}">
 <link rel="apple-touch-icon" href="${asset('img/icon.png')}">
+<link rel="preload" href="${asset('font/mona-sans.woff2')}" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${asset('style.css')}">
-<link rel="stylesheet" href="${asset('koa.css')}">
 <script src="${asset('lang.js')}" data-base="${base}" data-lang="${l}"></script>
-<script src="${asset('fancy.js')}" defer></script>
-${isReset ? `<script src="${asset('reset.js')}" defer></script>` : ''}
+<script src="${asset(isReset ? 'reset.js' : 'site.js')}" defer></script>
 </head>
 <body class="page-${page.id}">
-<div class="aura" aria-hidden="true"><span></span><span></span></div>
-<canvas class="dust" aria-hidden="true"></canvas>
-${page.id === 'privacy' || page.id === 'terms' ? '<div class="progress" aria-hidden="true"></div>' : ''}
 <a class="skip" href="#main">${esc(t.common.skip)}</a>
-${config.draft ? `<div class="draft" role="note">${esc(t.common.draft)}</div>` : ''}
 <header class="top">
-  <a class="brand" href="${href(l, 'home')}">ASCND</a>
+  <a class="brand" href="${href(l, 'home')}" aria-label="ASCND">${logo}<span>ASCND</span></a>
+  <nav class="top__nav" aria-label="ASCND">${['help', 'privacy', 'about'].map(link).join('')}</nav>
   <nav class="langs" aria-label="${esc(t.common.language)}">${langLinks}</nav>
 </header>
 <main id="main" class="main main--${page.id}">
+${config.draft && page.id !== 'home' && !lost ? `<p class="draft" role="note">${esc(t.common.draft)}</p>` : ''}
 ${body}
 </main>
 <footer class="foot">
-  <nav aria-label="ASCND">${navLinks}</nav>
-  <p>${esc(t.common.status)} ${esc(t.common.updated)}: ${esc(config.updated)}.</p>
+  <nav aria-label="ASCND">${pages.filter((p) => p.nav).map((p) => link(p.id)).join('')}</nav>
+  <p>${esc(t.common.status)} ${esc(t.common.updated)}: <time datetime="${esc(config.updated)}">${new Intl.DateTimeFormat(l, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(config.updated))}</time>.</p>
+  <p>${esc(t.common.trademarks)}</p>
 </footer>
 </body>
 </html>
@@ -483,8 +399,6 @@ ${body}
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 cpSync(join(here, 'src'), join(out, 'assets'), { recursive: true });
-// Hoạt ảnh gốc của Koa (chớp mắt, thở, tai, tim…) — một tệp cho mọi trang.
-writeFileSync(join(out, 'assets', 'koa.css'), keyframesCss(koaScene));
 
 for (const l of langs) {
   for (const page of pages) {
@@ -492,9 +406,33 @@ for (const l of langs) {
     mkdirSync(dir, { recursive: true });
     writeFileSync(join(dir, 'index.html'), layout(l, page, render[page.id](content[l], l)));
   }
+  // Cloudflare Pages lấy 404.html gần nhất, nên /vi/… và /es/… có trang lạc đường đúng tiếng.
+  writeFileSync(join(out, prefix(l).slice(1), '404.html'), layout(l, { id: 'notFound', path: '/404.html' }, render.notFound(content[l], l)));
 }
-// 404: về trang trợ giúp (GitHub Pages / Cloudflare Pages đều đọc 404.html).
-writeFileSync(join(out, '404.html'), layout('en', pages[0], render.home(content.en, 'en')));
+
+// Header bảo mật (Cloudflare Pages / Netlify đọc _headers; Vercel và GitHub Pages thì không, xem README).
+const resetPaths = langs.map((l) => `${base}${prefix(l)}/reset-password/*`);
+const common = [
+  'Strict-Transport-Security: max-age=31536000; includeSubDomains',
+  'X-Content-Type-Options: nosniff',
+  'X-Frame-Options: DENY',
+  "Content-Security-Policy: frame-ancestors 'none'",
+  'Cross-Origin-Opener-Policy: same-origin',
+  'Cross-Origin-Resource-Policy: same-origin',
+  'Permissions-Policy: accelerometer=(), camera=(), geolocation=(), gyroscope=(), microphone=(), payment=(), usb=()',
+];
+const rule = (path, lines) => `${path}\n${lines.map((x) => `  ${x}`).join('\n')}\n`;
+writeFileSync(join(out, '_headers'), [
+  rule(`${base}/*`, common),
+  rule(`${base}/assets/font/*`, ['Cache-Control: public, max-age=31536000, immutable']),
+  // Ảnh xem trước khi chia sẻ link được trang khác tải.
+  rule(`${base}/assets/img/og.jpg`, ['! Cross-Origin-Resource-Policy', 'Cross-Origin-Resource-Policy: cross-origin']),
+  ...resetPaths.map((p) => rule(p, ['Cache-Control: no-store', 'Referrer-Policy: no-referrer', 'X-Robots-Tag: noindex'])),
+].join('\n'));
+const listed = pages.filter((p) => p.id !== 'reset');
+writeFileSync(join(out, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${langs
+  .flatMap((l) => listed.map((p) => `<url><loc>${siteUrl}${prefix(l)}${p.path}</loc><lastmod>${config.updated}</lastmod></url>`)).join('')}</urlset>\n`);
+writeFileSync(join(out, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${siteUrl}/sitemap.xml\n`);
 // GitHub Pages: tắt Jekyll để thư mục assets/ được phục vụ nguyên.
 writeFileSync(join(out, '.nojekyll'), '');
 console.log(`ASCND site → ${out} (${langs.length * pages.length} trang, base "${base || '/'}")`);

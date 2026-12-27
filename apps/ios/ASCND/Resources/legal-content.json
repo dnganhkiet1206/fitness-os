@@ -265,7 +265,7 @@
     {
      "title": "1. AI hoạt động thế nào",
      "bullets": [
-      "Khi bạn dùng Koa Coach, Insight, gợi ý bữa, Phân tích tuần hay quét món, máy chủ của chúng tôi gửi tới nhà cung cấp AI (xem tab Riêng tư, mục 5) câu hỏi của bạn cùng phần dữ liệu cần để trả lời: tên hồ sơ, mục tiêu, nhật ký gần đây (thường 7–14 ngày: bữa ăn, giấc ngủ, buổi tập, cân nặng, chỉ số sinh trắc), các điều Koa ghi nhớ, hoặc ảnh món ăn.",
+      "Khi bạn dùng Koa Coach, Insight, gợi ý bữa, Phân tích tuần hay quét món, máy chủ của chúng tôi gửi tới nhà cung cấp AI (xem tab Riêng tư, mục 5) câu hỏi của bạn cùng phần dữ liệu cần để trả lời: mục tiêu, nhật ký gần đây (thường 7–14 ngày: bữa ăn, giấc ngủ, buổi tập, cân nặng, chỉ số sinh trắc), hoặc ảnh món ăn. Riêng Koa Coach, khi có trong ứng dụng, nhận thêm tên hồ sơ và các điều Koa ghi nhớ.",
       "Không gửi email hay mật khẩu của bạn.",
       "Các nhà cung cấp này xử lý nội dung theo điều khoản của họ và có thể lưu tạm để giám sát lạm dụng. Chúng tôi không dùng dữ liệu của bạn cho quảng cáo.",
       "Ứng dụng hỏi bạn trước lần đầu gửi dữ liệu cho AI. Chưa đồng ý thì không có dữ liệu nào được gửi. Sau khi đồng ý, tính năng AI chỉ chạy khi bạn dùng chúng (ví dụ chụp món hay bấm phân tích tuần); phần lớn ứng dụng dùng được mà không cần AI."
@@ -580,7 +580,7 @@
     {
      "title": "1. How the AI works",
      "bullets": [
-      "When you use Koa Coach, Insight, meal suggestions, the Weekly review or food scanning, our server sends an AI provider (see Privacy, section 5) your question plus the data needed to answer it: your profile name, goals, recent logs (usually 7–14 days: meals, sleep, workouts, weight, biometrics), the facts Koa remembers, or the food photo.",
+      "When you use Koa Coach, Insight, meal suggestions, the Weekly review or food scanning, our server sends an AI provider (see Privacy, section 5) your question plus the data needed to answer it: your goals, recent logs (usually 7–14 days: meals, sleep, workouts, weight, biometrics), or the food photo. Only Koa Coach, where available in the app, also receives your profile name and the facts Koa remembers.",
       "Your email and password are never sent.",
       "These providers process the content under their own terms and may retain it temporarily for abuse monitoring. We do not use your data for advertising.",
       "The app asks you before it first sends data to the AI. Nothing is sent until you agree. After that, AI features run only when you use them (for example, photographing a meal or tapping weekly analysis); most of the app works without AI."
@@ -895,7 +895,7 @@
     {
      "title": "1. Cómo funciona la IA",
      "bullets": [
-      "Cuando usas Koa Coach, Insight, sugerencias de comidas, el Resumen semanal o el escaneo de comida, nuestro servidor envía a un proveedor de IA (consulta Privacidad, sección 5) tu pregunta junto con los datos necesarios para responder: el nombre de tu perfil, tus objetivos, los registros recientes (normalmente 7–14 días: comidas, sueño, entrenamientos, peso, biometría), lo que Koa recuerda o la foto de la comida.",
+      "Cuando usas Koa Coach, Insight, sugerencias de comidas, el Resumen semanal o el escaneo de comida, nuestro servidor envía a un proveedor de IA (consulta Privacidad, sección 5) tu pregunta junto con los datos necesarios para responder: tus objetivos, los registros recientes (normalmente 7–14 días: comidas, sueño, entrenamientos, peso, biometría) o la foto de la comida. Solo Koa Coach, cuando está disponible en la app, recibe además el nombre de tu perfil y lo que Koa recuerda.",
       "Nunca se envían tu correo ni tu contraseña.",
       "Estos proveedores procesan el contenido según sus propias condiciones y pueden conservarlo temporalmente para vigilar abusos. No usamos tus datos para publicidad.",
       "La app te pregunta antes de enviar datos a la IA por primera vez. No se envía nada hasta que aceptes. Después, las funciones de IA solo se ejecutan cuando las usas (por ejemplo, fotografiar una comida o pulsar el análisis semanal); la mayor parte de la app funciona sin IA."

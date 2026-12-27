@@ -1,0 +1,66 @@
+import Foundation
+import Testing
+@testable import ASCNDCore
+
+// Copied into ASCNDCoreTests by tools/export-room-art.sh, run once, then removed. Not part of the app.
+@Suite struct RoomArtExport {
+  static func svg(_ e: KoaRender.Element) -> String {
+    let keep: Set<String> = ["gradientUnits", "clipPathUnits", "gradientTransform", "viewBox", "preserveAspectRatio"]
+    var a = "", body = ""
+    for (k, v) in e.props.sorted(by: { $0.key < $1.key }) {
+      let s: String
+      switch v { case .number(let d): s = "\(d)"; case .string(let t): s = t; default: continue }
+      if k == "text" { body = s; continue }
+      let name = keep.contains(k) ? k : k.replacing(/[A-Z]/) { "-" + $0.output.lowercased() }
+      a += " \(name)=\"\(s)\""
+    }
+    if let m = e.matrix { a += " transform=\"matrix(\(m.map { "\($0)" }.joined(separator: " ")))\"" }
+    let tag = ["Defs": "defs", "G": "g", "LinearGradient": "linearGradient", "RadialGradient": "radialGradient", "ClipPath": "clipPath"][e.tag] ?? e.tag.lowercased()
+    return "<\(tag)\(a)>\(body)\(e.kids.map(svg).joined())</\(tag)>"
+  }
+  static func write(_ name: String, _ g: [KoaRender.Element], _ box: String) throws {
+    let dir = ProcessInfo.processInfo.environment["ROOM_ART"]!
+    try "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"\(box)\">\(g.map(svg).joined())</svg>"
+      .write(toFile: "\(dir)/\(name).svg", atomically: true, encoding: .utf8)
+  }
+  static func room(_ scene: String, _ light: Bool) -> StudioScene.Options {
+    var o = StudioScene.Options()
+    o.look = true; o.light = light; o.lamp = !light; o.energy = 0.8; o.moon = 0.4; o.boardButton = false
+    if scene != "gym" { o.decor = ["scene": scene]; o.stage = RoomScene(rawValue: scene)!.stage }
+    o.shelf = KoaShelf.Display(cups: 3, frames: [.first, .rank])
+    o.board = RoomBoard.rankOnly(3, lang: "en")
+    return o
+  }
+  static func koa(_ o: StudioScene.Options, _ worn: KoaFlags.Worn, _ e: KoaFlags.Expression, build: Int = 2, shut: Bool = false) -> [KoaRender.Element] {
+    var k = KoaRender.Options()
+    k.size = 240; k.live = true; k.flat = o.light; k.expression = e; k.build = build; k.groundShadow = false
+    k.worn = worn; k.ambience = .room(o, weather: .clear)
+    k.blink = shut ? 1 : 0
+    return [KoaRender.figure(k)]
+  }
+  @Test func exportRoomArt() throws {
+    guard ProcessInfo.processInfo.environment["ROOM_ART"] != nil else { return }
+    let wide = "-505 -260 1400 860", body = "0 0 240 300"
+    for scene in ["gym", "cabin", "rooftop"] {
+      for light in [true, false] {
+        let o = Self.room(scene, light), n = "\(scene)-\(light ? "day" : "night")"
+        for l in StudioTall.layers { try Self.write("\(n)-\(l.id)", StudioTall.tree(o, layer: l.id, reach: 520), wide) }
+        var f = o
+        // the wall display carries text in one language: the web leaves it out
+        f.omit = StudioTall.omit(o).union(StudioScene.decorData.spots["board"] ?? []).union(StudioScene.boardElements)
+        let panel = Set(RoomPanel.tree(f).map(Self.svg))
+        try Self.write("\(n)-props", StudioScene.tree(f).filter { !panel.contains(Self.svg($0)) }, wide)
+        try Self.write("\(n)-stage", RoomGround.stage(o), "35 380 320 130")
+        let worn = (scene == "cabin" ? KoaCostume.cosy : .training).pieces
+        try Self.write("koa-\(n)", Self.koa(o, worn, .happy), body)
+        try Self.write("koa-\(n)-shut", Self.koa(o, worn, .happy, shut: true), body)
+      }
+    }
+    try Self.write("koa-bedtime", Self.koa(Self.room("rooftop", false), KoaCostume.bedtime.pieces, .meditate), body)
+    let gym = Self.room("gym", true)
+    for r in 0...5 {
+      let face: KoaFlags.Expression = [.happy, .happy, .grin, .confident, .confident, .confident][r]
+      try Self.write("rank-\(r)", Self.koa(gym, [.top: "lifter", .bottom: "lifter", .shoes: "lifter"], face, build: r), body)
+    }
+  }
+}
