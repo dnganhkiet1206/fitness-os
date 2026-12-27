@@ -9,7 +9,7 @@
 //
 // Ra: dist/ — tiếng Anh ở gốc, tiếng Việt ở /vi/, tiếng Tây Ban Nha ở /es/.
 // SITE_URL=… đè siteUrl (vd. bản xem thử trên máy: SITE_URL=http://localhost:4321).
-import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -23,13 +23,10 @@ const base = new URL(siteUrl).pathname.replace(/\/+$/, ''); // '' hoặc '/fitne
 const legal = JSON.parse(readFileSync(join(repo, 'apps/ios/ASCND/Resources/legal-content.json'), 'utf8'));
 const xcconfig = readFileSync(join(repo, 'apps/ios/Config/Backend.xcconfig'), 'utf8');
 const xc = (key) => xcconfig.match(new RegExp(`^${key}\\s*=\\s*(\\S+)`, 'm'))?.[1] ?? '';
-// Logo và mốc hạng đọc thẳng từ mã nguồn app, để web không bao giờ nói khác app.
+// Logo đọc thẳng từ mã nguồn app.
 const core = (p) => readFileSync(join(repo, 'apps/ios/Packages/ASCNDKit/Sources/ASCNDCore', p), 'utf8');
 const need = (m, what) => { if (!m) throw new Error(`Không đọc được ${what} từ mã nguồn app`); return m; };
 const logoPath = need(core('Koa/RoomLook.swift').match(/static let logo = "([^"]+)"/), 'logo')[1];
-const thresholds = need(core('Koa/KoaGains.swift').match(/static let thresholds = \[([\d, ]+)\]/), 'mốc Gains')[1].split(',').map(Number);
-const rankNames = [...core('Mascot/MascotRules.swift').matchAll(/Rank\(key: "\w+", minLevel: \d+, colorHex: "[^"]+", names: \["([^"]+)"/g)].map((m) => m[1]);
-if (rankNames.length !== thresholds.length) throw new Error('Số hạng và số mốc Gains lệch nhau');
 const logo = `<svg class="logo" viewBox="-46 -40 92 80" aria-hidden="true"><path d="${logoPath}" /></svg>`;
 const supabase = { url: `https://${xc('ASCND_SUPABASE_HOST')}`, key: xc('ASCND_SUPABASE_KEY') };
 
@@ -109,13 +106,13 @@ function mailButton(t, subject, label) {
 }
 
 // ---- Tranh ----
-// Mọi tranh xuất từ chính app bằng tools/export-room-art.sh; màn hình app chụp bằng tools/capture-app-screens.sh.
+// Koa xuất từ chính app bằng tools/export-koa.sh; cảnh tập quay từ Motion Kit bằng tools/render-film.sh; màn hình app chụp bằng tools/capture-app-screens.sh.
 const art = (n, cls = '', attrs = 'alt=""') => `<img class="${cls}" src="${asset(`img/scene/${n}.webp`)}" ${attrs} decoding="async">`;
 const lazy = 'alt="" loading="lazy"';
 // Kích thước đọc từ chính tệp (WebP VP8), để chụp lại màn hình không phải sửa số ở đây.
 const size = (p) => { const b = readFileSync(join(here, 'src', p)); return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff]; };
 const screen = (l, n, alt, [w, h] = size(`img/app/${l}-${n}.webp`)) => `<img src="${asset(`img/app/${l}-${n}.webp`)}" width="${w}" height="${h}" alt="${esc(alt)}" loading="lazy" decoding="async">`;
-const phone = (l, n, alt) => `<div class="phone">${screen(l, n, alt)}</div>`;
+const count = (n) => readdirSync(join(here, 'src/img/film', n)).filter((f) => /^\d+\.webp$/.test(f)).length;
 // Koa đứng: ảnh mở mắt, ảnh nhắm mắt chồng lên (site.js chớp mắt).
 const koa = (n, attrs = 'alt=""') => `${art(`koa-${n}`, 'koa__open', attrs)}${art(`koa-${n}-shut`, 'koa__shut', attrs)}`;
 
@@ -126,92 +123,70 @@ const sameAsApp = (t) =>
 // ---- Nội dung từng trang ----
 
 const render = {
-  // Trang chủ: một ngày. Mở đầu là đêm trên sân thượng, cuộn thì trời sáng, kết lại bằng đêm.
-  // App chưa phát hành: không có nút tải, không huy hiệu App Store, không thu email, không đo lường.
+  // Trang chủ là một buổi tập: đèn studio bật lên, cuộn là làm trọn một rep squat, rồi mới tới app.
+  // Cảnh tập quay từ Motion Kit của ASCND (tools/render-film.sh). App chưa phát hành: không nút tải, không thu email, không đo lường.
   home(t, l) {
     const h = t.home;
-    const num = new Intl.NumberFormat(l);
-    const scenes = ['gym', 'cabin', 'rooftop'];
+    const halves = ([a, b]) => `<span class="half"><span>${esc(a)}</span></span> <span class="half half--end"><span>${esc(b)}</span></span>`;
+    const lines = (x) => x.split(/(?<=\.) /).map((y) => `<span>${esc(y)}</span>`).join(' ');
+    const quad = JSON.parse(readFileSync(join(here, 'src/img/film/phone/quad.json'), 'utf8')).map((q) => q.join(' ')).join(',');
+    const still = (attrs) => `<picture class="still"><source media="(max-aspect-ratio: 9/10)" srcset="${asset('img/film/tall/000.webp')}"><img src="${asset('img/film/wide/000.webp')}" width="1920" height="1080" alt="" ${attrs}></picture>`;
     return `
-      <section class="dawn" data-dawn>
-        <div class="dawn__stage">
-          <div class="dawn__scene">
-            ${art('sky-night', 'dawn__sky', 'alt="" fetchpriority="high"')}
-            ${art('sky-day', 'dawn__sky is-day')}
-            <div class="dawn__one">
-              <h1>${esc(h.title)}</h1>
-              <p>${esc(h.lead)}</p>
-              <p class="soon">${esc(h.soon)}</p>
-            </div>
-            ${art('city-night', 'dawn__city', 'alt="" fetchpriority="high"')}
-            ${art('city-day', 'dawn__city is-day')}
-            <div class="dawn__mist"></div>
-            <div class="dawn__koa" data-blink>
-              ${art('stage-night', 'dawn__podium')}${art('stage-day', 'dawn__podium is-day')}
-              <div class="koa">${koa('rooftop-night', 'alt="" fetchpriority="high"')}</div>
-              <div class="koa is-day">${koa('rooftop-day')}</div>
-            </div>
+      <section class="film" data-film data-frames="${asset('img/film/')}" data-wide="${count('wide')}" data-tall="${count('tall')}">
+        <div class="film__stage">
+          ${still('fetchpriority="high"')}
+          <canvas class="film__canvas" aria-hidden="true"></canvas>
+          <div class="hero">
+            <h1 class="split">${halves(h.title)}</h1>
+            <p class="hero__lead">${esc(h.lead)}</p>
+            <p class="hero__soon soon">${esc(h.soon)}</p>
           </div>
-          <p class="dawn__two">${h.second.split(/(?<=\.) /).map((x) => `<span>${esc(x)}</span>`).join(' ')}</p>
+          ${h.beats.map((b, k) => `<p class="beat beat--${k + 1}" data-beat><span>${esc(b)}</span></p>`).join('')}
         </div>
       </section>
 
-      <section class="today" aria-labelledby="today">
-        <div class="today__text">
-          <h2 id="today">${esc(h.today.title)}</h2>
-          <p class="lead">${esc(h.today.body)}</p>
-          <dl class="lines">${h.today.points.map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>
-        </div>
-        <div class="today__phone">${phone(l, 'today', h.today.alt)}</div>
-      </section>
-
-      <section class="meal" aria-labelledby="meal">
-        <div class="meal__phone">${phone(l, 'meal', h.meal.alt)}</div>
-        <div class="meal__text">
-          <h2 id="meal">${esc(h.meal.title)}</h2>
-          <p class="lead">${esc(h.meal.body)}</p>
-          <ul class="ways">${h.meal.ways.map(([a, b]) => `<li><strong>${esc(a)}</strong> <span>${esc(b)}</span></li>`).join('')}</ul>
-          <p class="note">${esc(h.meal.note)}</p>
+      <section class="move" aria-labelledby="move">
+        <div class="move__text"><h2 id="move">${esc(h.move.title)}</h2><p class="lead">${esc(h.move.body)}</p></div>
+        <div class="turn" data-turn data-frames="${asset('img/film/turn/')}" data-count="${count('turn') - 1}" data-label="${esc(h.move.hint)}">
+          <img src="${asset('img/film/turn/006.webp')}" width="1200" height="1200" alt="${esc(h.move.alt)}" loading="lazy" decoding="async">
+          <canvas width="1200" height="1200" aria-hidden="true"></canvas>
+          <p class="turn__hint" aria-hidden="true"><svg viewBox="0 0 48 16"><path d="M8 3 3 8l5 5M40 3l5 5-5 5M3 8h42" /></svg>${esc(h.move.hint)}</p>
         </div>
       </section>
 
-      <section class="rank" aria-labelledby="rank" data-ranks>
-        <div class="rank__head"><h2 id="rank">${esc(h.rank.title)}</h2><p class="lead">${esc(h.rank.body)}</p></div>
-        <div class="rank__stage">
-          ${rankNames.map((n, k) => `<div class="rank__step${k === 2 ? ' is-on' : ''}" data-rank="${k}">
-            <p class="rank__name">${esc(n)}</p>${art(`rank-${k}`, 'rank__koa', lazy)}
-            <p class="rank__from">${esc(n)}<span>${esc(h.rank.from.replace('{n}', num.format(thresholds[k])))}</span></p></div>`).join('')}
-        </div>
-        <input class="slider" type="range" min="0" max="${rankNames.length - 1}" step="1" value="2" aria-label="${esc(h.rank.label)}" aria-valuetext="${esc(rankNames[2])}">
-        <p class="rank__hint" aria-hidden="true">${esc(h.rank.label)}</p>
-      </section>
-
-      <section class="rooms" aria-labelledby="rooms" data-rooms data-scene="gym" data-time="day">
-        <div class="rooms__view" aria-hidden="true">
-          <div class="rooms__pan">${scenes.map((s) => ['day', 'night'].map((d) => `<div class="room" data-room="${s}-${d}">${art(`room-${s}-${d}`, 'room__bg', lazy)}<div class="koa room__koa" data-blink>${koa(`${s}-${d}`, lazy)}</div></div>`).join('')).join('')}</div>
-        </div>
-        <div class="rooms__bar">
-          <div class="rooms__text"><h2 id="rooms">${esc(h.rooms.title)}</h2><p>${esc(h.rooms.body)}</p></div>
-          <div class="rooms__picks">
-            <div class="seg" role="group" aria-label="${esc(h.rooms.pick)}">${scenes.map((s, k) => `<button type="button" data-pick="${s}" aria-pressed="${k === 0}">${esc(h.rooms.names[k])}</button>`).join('')}</div>
-            <div class="seg" role="group" aria-label="${esc(h.rooms.light)}">${['day', 'night'].map((d) => `<button type="button" data-light="${d}" aria-pressed="${d === 'day'}">${esc(h.rooms[d])}</button>`).join('')}</div>
+      <section class="now" aria-label="${esc(h.today.steps[0][0])}" data-phone data-frames="${asset('img/film/phone/')}" data-count="${count('phone')}" data-quad="${quad}">
+        <div class="now__stage">
+          <div class="now__rig">
+            <div class="glass">${['set', 'done'].map((n, k) => `<img src="${asset(`img/app/${l}-${n}.webp`)}" width="800" height="1739" alt="${esc(h.today.alts[k])}" ${lazy}>`).join('')}</div>
+            <canvas aria-hidden="true"></canvas>
           </div>
+          ${h.today.steps.map(([x, y], k) => `<div class="now__text now__text--${k + 1}"><h2>${lines(x)}</h2><p class="lead">${esc(y)}</p></div>`).join('')}
         </div>
+      </section>
+
+      <section class="mate" aria-labelledby="mate" data-koa data-frames="${asset('img/film/koa/')}" data-count="${count('koa')}">
+        <h2 id="mate">${esc(h.koa.title)}</h2>
+        <div class="mate__koa"><img src="${asset('img/film/koa/000.webp')}" width="1200" height="960" alt="${esc(h.koa.alt)}" ${lazy}><canvas width="1200" height="960" aria-hidden="true"></canvas></div>
+        <p class="lead">${esc(h.koa.body)}</p>
       </section>
 
       <section class="trust" aria-labelledby="trust">
         <h2 id="trust">${esc(h.trust.title)}</h2>
         <div class="trust__body">
-          <dl class="lines lines--big">${h.trust.items.map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>
+          <dl class="lines">${h.trust.items.map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>
           <div class="sheet">${screen(l, 'consent', h.trust.alt)}</div>
         </div>
         <p><a class="more" href="${href(l, 'privacy')}">${esc(h.trust.link)}</a></p>
       </section>
 
-      <section class="sleep" aria-labelledby="sleep">
-        ${art('sky-night', 'sleep__sky', lazy)}${art('city-night', 'sleep__city', lazy)}
-        <div class="sleep__text"><h2 id="sleep">${esc(h.end.title)}</h2><p>${esc(h.end.body)}</p><p class="soon">${esc(h.soon)}</p></div>
-        <div class="sleep__koa">${art('stage-night', 'dawn__podium', lazy)}<div class="koa">${art('koa-bedtime', 'koa__open', lazy)}</div></div>
+      <section class="end" aria-labelledby="end" data-end>
+        ${still('loading="lazy"')}
+        <canvas class="film__canvas" aria-hidden="true"></canvas>
+        <div class="hero">
+          <h2 id="end" class="split">${halves(h.end.title)}</h2>
+          <p class="hero__lead">${esc(h.end.body)}</p>
+          <p class="hero__soon soon">${esc(h.soon)}</p>
+        </div>
       </section>`;
   },
 
@@ -285,7 +260,7 @@ const render = {
       <header class="page-head"><h1>${esc(a.title)}</h1><p class="lead">${esc(a.lead)}</p></header>
       <div class="prose">${a.body.map((x) => `<p>${esc(x)}</p>`).join('')}</div>
       <section aria-labelledby="principles"><h2 id="principles">${esc(a.principlesTitle)}</h2>
-        <dl class="lines lines--big">${a.principles.map(([h, b]) => `<div><dt>${esc(h)}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl></section>
+        <dl class="lines">${a.principles.map(([h, b]) => `<div><dt>${esc(h)}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl></section>
       <section aria-labelledby="status"><h2 id="status">${esc(a.statusTitle)}</h2><p class="prose">${esc(a.status)}</p></section>`;
   },
 
@@ -343,7 +318,7 @@ function layout(l, page, body) {
   const lost = page.id === 'notFound';
   const isReset = page.id === 'reset';
   const at = lost ? 'home' : page.id;
-  const heading = lost ? t.notFound.title : page.id === 'help' ? t.common.home : t[page.id].title;
+  const heading = lost ? t.notFound.title : page.id === 'help' ? t.common.home : [t[page.id].title].flat().join(' ');
   const title = page.id === 'home' ? `ASCND · ${heading}` : page.id === 'help' ? heading : `${heading} · ASCND`;
   const desc = t[page.id].lead;
   const link = (id) => `<a href="${href(l, id)}"${id === page.id ? ' aria-current="page"' : ''}>${esc(t.nav[id])}</a>`;
@@ -361,7 +336,7 @@ function layout(l, page, body) {
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">
 <meta name="color-scheme" content="light">
-<meta name="theme-color" content="${page.id === 'home' ? '#0f1440' : '#f3f5f9'}">
+<meta name="theme-color" content="${page.id === 'home' ? '#000000' : '#f4f4f2'}">
 <meta name="referrer" content="${isReset ? 'no-referrer' : 'strict-origin-when-cross-origin'}">
 ${index ? '' : '<meta name="robots" content="noindex">'}
 ${lost ? '' : `<link rel="canonical" href="${url}">${langs.map((x) => `<link rel="alternate" hreflang="${x}" href="${siteUrl}${prefix(x)}${page.path}">`).join('')}<link rel="alternate" hreflang="x-default" href="${siteUrl}${page.path}">`}

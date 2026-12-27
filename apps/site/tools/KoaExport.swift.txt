@@ -1,0 +1,96 @@
+import Foundation
+import Testing
+@testable import ASCNDCore
+
+// Copied into ASCNDCoreTests by tools/export-koa.sh, run once, then removed. Not part of the app.
+@Suite struct KoaExport {
+  static func svg(_ e: KoaRender.Element) -> String {
+    let keep: Set<String> = ["gradientUnits", "clipPathUnits", "gradientTransform", "viewBox", "preserveAspectRatio"]
+    var a = "", body = ""
+    for (k, v) in e.props.sorted(by: { $0.key < $1.key }) {
+      let s: String
+      switch v { case .number(let d): s = "\(d)"; case .string(let t): s = t; default: continue }
+      if k == "text" { body = s; continue }
+      let name = keep.contains(k) ? k : k.replacing(/[A-Z]/) { "-" + $0.output.lowercased() }
+      a += " \(name)=\"\(s)\""
+    }
+    if let m = e.matrix { a += " transform=\"matrix(\(m.map { "\($0)" }.joined(separator: " ")))\"" }
+    let tag = ["Defs": "defs", "G": "g", "LinearGradient": "linearGradient", "RadialGradient": "radialGradient", "ClipPath": "clipPath"][e.tag] ?? e.tag.lowercased()
+    return "<\(tag)\(a)>\(body)\(e.kids.map(svg).joined())</\(tag)>"
+  }
+  static func write(_ name: String, _ g: [KoaRender.Element], _ box: String) throws {
+    let dir = ProcessInfo.processInfo.environment["KOA_ART"]!
+    try "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"\(box)\">\(g.map(svg).joined())</svg>"
+      .write(toFile: "\(dir)/\(name).svg", atomically: true, encoding: .utf8)
+  }
+  static func koa(_ worn: KoaFlags.Worn, _ e: KoaFlags.Expression, day: Bool, shut: Bool = false) -> [KoaRender.Element] {
+    var o = StudioScene.Options()
+    o.look = true; o.light = day; o.lamp = !day; o.energy = 0.8; o.moon = 0.4
+    var k = KoaRender.Options()
+    k.size = 240; k.live = true; k.flat = day; k.expression = e; k.build = 2; k.groundShadow = false
+    k.worn = worn; k.ambience = .room(o, weather: .clear); k.blink = shut ? 1 : 0
+    return [KoaRender.figure(k)]
+  }
+  @Test func exportKoa() throws {
+    guard ProcessInfo.processInfo.environment["KOA_ART"] != nil else { return }
+    try Self.write("koa-bedtime", Self.koa(KoaCostume.bedtime.pieces, .meditate, day: false), "0 0 240 300")
+    try Self.squat()
+  }
+
+  // MARK: - Koa gánh tạ dưới đèn studio của trang chủ
+
+  /// Khung hình rộng hơn thân Koa để chứa cả đòn tạ.
+  static let stage = "-80 -14 400 320", steps = 20
+  /// Thân tối dần xuống dưới và ra hai bên; viền sáng hai bên do export-koa.sh thêm theo đúng đường thân.
+  static let studio = KoaAmbience(
+    tone: .init(shade: "#0C0A0C", lamp: "#FFE9D2", wash: "#1B1512", washed: 0.12),
+    beams: [
+      .init("#050404", 0.6, from: (236, 170), to: (150, 150)), .init("#050404", 0.6, from: (4, 170), to: (90, 150)),
+      .init("#050404", 0.94, from: (120, 312), to: (120, 150)), .init("#FFF1DE", 0.22, from: (120, 20), to: (120, 110)),
+    ])
+
+  /// Mỗi mức hạ người ba lớp: đòn tạ, thân, hai tay trước đòn. Nhịp lên xuống do trang chạy.
+  static func squat() throws {
+    for n in 0...steps {
+      let drop = KoaLift.dip * Double(n) / Double(steps)
+      var k = KoaRender.Options()
+      k.size = 240; k.live = true; k.build = 3; k.groundShadow = false; k.gestureFace = false
+      k.gesture = .rack; k.expression = .content; k.worn = [.head: "cap"]; k.ambience = studio; k.load = 1
+      var body = KoaWalk.Pose(); body.bob = -drop; k.walk = body
+      let id = String(format: "%02d", n)
+      try bar(drop, "squat-\(id)-a")
+      for (part, arms) in [("b", KoaRender.Options.ArmsLayer.all), ("c", .only)] { k.arms = arms; try write("squat-\(id)-\(part)", [KoaRender.figure(k)], stage) }
+    }
+    let fall = KoaAmbience.falloff
+    let grads = studio.beams.enumerated().map { i, b in
+      "<linearGradient id=\"b\(i)\" gradientUnits=\"userSpaceOnUse\" x1=\"\(b.fromX)\" y1=\"\(b.fromY)\" x2=\"\(b.toX)\" y2=\"\(b.toY)\">"
+        + fall.map { "<stop offset=\"\($0.at)\" stop-color=\"\(b.colour)\" stop-opacity=\"\($0.k * b.opacity)\"/>" }.joined() + "</linearGradient>"
+    }.joined()
+    try raw("beams", "<defs>\(grads)</defs>" + studio.beams.indices.map { "<rect x=\"-80\" y=\"-14\" width=\"400\" height=\"320\" fill=\"url(#b\($0))\"/>" }.joined())
+  }
+  static func raw(_ name: String, _ body: String) throws {
+    let dir = ProcessInfo.processInfo.environment["KOA_ART"]!
+    try "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"\(stage)\">\(body)</svg>".write(toFile: "\(dir)/\(name).svg", atomically: true, encoding: .utf8)
+  }
+  /// `KoaBarbell.draw` của app, viết ra SVG. Cùng số đo; viền cam của bánh tạ lấy theo tạ của Motion Kit.
+  static func bar(_ drop: Double, _ name: String) throws {
+    var o = KoaRender.Options()
+    o.gesture = .rack; o.live = false; o.build = 4
+    let y = (KoaRender.paws(o).right ?? (208, 164)).y + 7 + drop, plate = 120.0, w = 374.0, x0 = 120 - w / 2, t = 6.0
+    let sag = 240 * 0.02 * (1 + 1.5 * (0.25 + 0.6 * drop / KoaLift.dip))
+    let rod = "M\(x0 + 6) \(y + sag)Q120 \(y - sag * 1.6) \(x0 + w - 6) \(y + sag)"
+    func box(_ x: Double, _ width: Double, _ h: Double, _ fill: String, _ r: Double, _ edge: String = "") -> String {
+      "<rect x=\"\(x)\" y=\"\(-h / 2)\" width=\"\(width)\" height=\"\(h)\" rx=\"\(width * r)\" fill=\"url(#\(fill))\" \(edge)/>"
+    }
+    func grad(_ id: String, _ c: [String]) -> String {
+      "<linearGradient id=\"\(id)\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">" + c.enumerated().map { "<stop offset=\"\(Double($0) / 2)\" stop-color=\"\($1)\"/>" }.joined() + "</linearGradient>"
+    }
+    let d = plate * 0.13, line = "stroke=\"#fff\" stroke-opacity=\".2\" stroke-width=\".75\""
+    let side = box(0, d * 0.8, plate * 0.12, "s", 0.25) + box(d * 0.85, d * 0.85, plate * 0.62, "k", 0.32, line) + box(d * 1.85, d, plate * 0.98, "k", 0.32, line)
+      + box(d * 3, d, plate * 0.98, "k", 0.32, line) + box(d * 3.1, d * 0.16, plate * 0.8, "o", 0.5) + box(d * 4.1, d * 0.4, plate * 0.18, "s", 0.25)
+    let tilt = sag / w * 3 * 180 / .pi
+    try raw(name, "<defs>\(grad("s", ["#dbdbdb", "#808080", "#4d4d4d"]))\(grad("k", ["#58585b", "#1c1c1e", "#08080a"]))\(grad("o", ["#ff8a3c", "#f0600f", "#5a1e02"]))</defs>"
+      + "<path d=\"\(rod)\" fill=\"none\" stroke=\"#575757\" stroke-width=\"\(t)\" stroke-linecap=\"round\"/><path d=\"\(rod)\" transform=\"translate(0 -1.3)\" fill=\"none\" stroke=\"#d1d1d1\" stroke-width=\"2.4\" stroke-linecap=\"round\"/>"
+      + "<g transform=\"translate(\(x0) \(y + sag)) rotate(\(-tilt))\">\(side)</g><g transform=\"translate(\(x0 + w) \(y + sag)) scale(-1 1) rotate(\(-tilt))\">\(side)</g>")
+  }
+}

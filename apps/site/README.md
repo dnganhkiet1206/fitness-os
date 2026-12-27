@@ -6,7 +6,7 @@ Site tĩnh cho những gì App Store và luồng tài khoản cần (#527, 23/10
 |---|---|---|
 | Chính sách quyền riêng tư | `/privacy/` · `/vi/privacy/` · `/es/privacy/` | App Store Connect bắt buộc (`TESTFLIGHT-CHECKLIST.md` bước 3–4) |
 | Điều khoản sử dụng | `/terms/` … | Đi cùng chính sách; gồm miễn trừ sức khoẻ |
-| Landing (trang gốc) | `/` · `/vi/` · `/es/` | Giới thiệu sản phẩm: một ngày với Koa, đêm → sáng → đêm |
+| Landing (trang gốc) | `/` · `/vi/` · `/es/` | Giới thiệu thương hiệu: một rep squat trong studio tối, app trên iPhone, Koa gánh tạ |
 | Trợ giúp | `/help/` … | Support URL của App Store |
 | Đặt lại mật khẩu | `/reset-password/` … | Link "Quên mật khẩu?" dùng được cả khi không mở trên iPhone có app |
 | Xoá tài khoản | `/delete-account/` … | Apple yêu cầu lối xoá tài khoản xem được từ ngoài app |
@@ -23,7 +23,7 @@ node apps/site/tools/check.mjs                        # link, ảnh, CSP, ba th�
 Nguồn dữ liệu — **một nguồn duy nhất cho mỗi thứ**:
 - Văn bản pháp lý: `apps/ios/ASCND/Resources/legal-content.json` (đúng bản app hiện ở Cài đặt → Chính sách & Pháp lý). Sửa luật ở RN `legal-content.ts` rồi chạy `apps/ios/tools/legal-content/gen.mjs`; web tự theo.
 - Supabase host + key publishable: `apps/ios/Config/Backend.xcconfig`.
-- Logo, tên hạng, mốc Gains: đọc từ mã nguồn `ASCNDCore` lúc dựng (`RoomLook.logo`, `MascotRules.ranks`, `KoaGains.thresholds`).
+- Logo: đọc từ mã nguồn `ASCNDCore` lúc dựng (`RoomLook.logo`).
 - Chữ riêng của site: `content/{en,vi,es}.json`. Tên miền, email hỗ trợ, tên đơn vị vận hành: `site.config.json`.
 
 ## Đổi tên miền
@@ -88,9 +88,16 @@ Trang này thêm: `Referrer-Policy: no-referrer`, `noindex`, `no-store`; token b
 - [ ] `supportEmail` và `operatorName` trong `site.config.json` (đang trống → trang hiện ô "chưa đặt").
 - [ ] `draft: false`.
 
+## Trang chủ chuyển động thế nào
+
+- Mỗi cảnh là một chuỗi ảnh quay sẵn, vẽ lên canvas theo vị trí cuộn (`src/site.js`). Tải thưa trước rồi lấp dần, nên mạng chậm vẫn cuộn được.
+- Màn hình trên iPhone là ảnh chụp app thật, ghép vào đúng bốn góc của kính ở từng khung (`film/phone/quad.json`), nằm dưới lớp phản chiếu. Đổi ngôn ngữ chỉ đổi ảnh màn hình, không phải quay lại.
+- Bật Giảm chuyển động, hay không có JavaScript: trang hiện ảnh tĩnh, đủ nội dung.
+
 ## Ảnh
 
-- **Tranh** (`src/img/scene/`): trời, thành phố, bục, ba căn phòng ngày / đêm, Koa, sáu vóc dáng. Xuất thẳng từ `ASCNDCore`, không vẽ lại: đổi tranh trong app thì chạy `apps/site/tools/export-room-art.sh` (~2 phút).
-- **Màn hình app** (`src/img/app/{vi,en,es}-{today,meal,consent}.webp`): chụp thật trên simulator bằng backend giả; chụp lại bằng `apps/site/tools/capture-app-screens.sh <UDID>`.
+- **Cảnh tập và iPhone** (`src/img/film/{wide,tall,turn,phone}/`): quay bằng Blender từ Motion Kit của ASCND; quay lại bằng `apps/site/tools/render-film.sh [wide|tall|turn|phone]`. Bản xem 3D trong app chỉ có ở bản Debug, nên lời trên trang **không** được hứa tính năng đó.
+- **Koa** (`src/img/film/koa/`, `src/img/scene/koa-bedtime.webp`): xuất thẳng từ `ASCNDCore`, không vẽ lại; đổi Koa trong app thì chạy `apps/site/tools/export-koa.sh`.
+- **Màn hình app** (`src/img/app/{vi,en,es}-{set,done,consent}.webp`): chụp thật trên simulator bằng backend giả, giao diện tối; chụp lại bằng `apps/site/tools/capture-app-screens.sh <UDID>`. Nút "3D" (chỉ có ở bản Debug) được xoá khỏi ảnh.
 - **Ảnh khi chia sẻ link** (`src/img/og.jpg`, 1200 × 630): chụp phần mở đầu của trang tiếng Anh.
 - **Chữ:** Mona Sans (giấy phép OFL, `src/font/OFL.txt`), bản rút gọn có đủ dấu tiếng Việt, đặt ngay trên trang.

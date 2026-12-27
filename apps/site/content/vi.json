@@ -236,71 +236,49 @@
     "signedInNote": "Đang đăng nhập? Bạn cũng có thể đổi mật khẩu trong app: Cài đặt → Đổi mật khẩu."
   },
   "home": {
-    "title": "Tập đều. Koa lớn.",
-    "lead": "Kế hoạch cho hôm nay, ghi bữa ăn thật nhanh, và một chú koala mạnh lên cùng bạn.",
+    "title": [
+      "Tập đều.",
+      "Mạnh lên."
+    ],
+    "lead": "Ứng dụng tập luyện cho người muốn bền, không chỉ muốn nhanh.",
     "soon": "Sắp có trên App Store cho iPhone và iPad",
-    "second": "Không cần hoàn hảo. Chỉ cần có mặt.",
+    "beats": [
+      "Không cần hoàn hảo.",
+      "Chỉ cần có mặt."
+    ],
+    "move": {
+      "title": "Đúng kỹ thuật trước đã.",
+      "body": "Tạ nặng tính sau. Kéo để xem cú đẩy vai từ mọi góc.",
+      "hint": "Kéo để xoay",
+      "alt": "Người mẫu 3D tập đẩy vai với tạ đơn, cơ vai và tay sau sáng màu cam"
+    },
     "today": {
-      "title": "Mở app là biết hôm nay làm gì.",
-      "body": "Một việc chính, đặt lên đầu. Bấm một nút là vào buổi tập.",
-      "points": [
+      "steps": [
         [
-          "Đang đau cơ?",
-          "Báo cho Koa, buổi tập nhẹ lại."
+          "Mở app. Tập luôn.",
+          "Mức tạ lần trước đã điền sẵn."
         ],
         [
-          "Hôm nay bận?",
-          "Có lựa chọn khác ngay dưới nút bắt đầu."
-        ],
-        [
-          "Vừa nghỉ vài hôm?",
-          "Quay lại bằng một buổi nhẹ hơn, không mất gì cả."
+          "Xong set. Thở đi.",
+          "Chạm một lần, đồng hồ nghỉ tự chạy."
         ]
       ],
-      "alt": "Màn Hôm nay của ASCND với buổi tập Full Body A"
+      "alts": [
+        "Màn đang tập của ASCND: Squat, 80 kg, 5 reps",
+        "Màn nghỉ giữa set của ASCND: Koa đứng thở, đồng hồ đang đếm ngược"
+      ]
     },
-    "meal": {
-      "title": "Bạn vừa ăn gì?",
-      "body": "Bốn cách ghi một bữa, chọn cách nhanh nhất lúc đó.",
-      "ways": [
-        [
-          "Chụp món",
-          "AI ước tính calo và đạm, bạn xem lại rồi mới lưu."
-        ],
-        [
-          "Quét mã vạch",
-          "Cho đồ đóng gói."
-        ],
-        [
-          "Tìm theo tên",
-          "Gõ vài chữ, chọn khẩu phần."
-        ],
-        [
-          "Nhập tay",
-          "Khi bạn đã biết con số."
-        ]
+    "koa": {
+      "title": "Koa cũng tập.",
+      "body": "Bạn tập, Koa khoẻ lên cùng. Bạn nghỉ vài hôm, Koa vẫn ở đó.",
+      "alt": "Koa gánh đòn tạ và squat"
+    },
+    "end": {
+      "title": [
+        "Hẹn bạn",
+        "ở buổi tới."
       ],
-      "note": "Số liệu dinh dưỡng từ ảnh là ước tính.",
-      "alt": "Màn Dinh dưỡng của ASCND: còn 850 kcal, danh sách bữa ăn hôm nay"
-    },
-    "rank": {
-      "title": "Koa mạnh lên theo từng buổi bạn tập.",
-      "body": "Mỗi buổi được ghi cho Koa thêm Gains. Nghỉ bao lâu, Gains vẫn còn nguyên.",
-      "label": "Kéo để xem Koa ở từng hạng",
-      "from": "Từ {n} Gains"
-    },
-    "rooms": {
-      "title": "Mỗi căn phòng một góc trời.",
-      "body": "Phòng của Koa sáng tối theo giờ thật nơi bạn ở.",
-      "names": [
-        "Phòng gym",
-        "Nhà gỗ",
-        "Sân thượng"
-      ],
-      "pick": "Chọn phòng",
-      "day": "Ban ngày",
-      "night": "Ban đêm",
-      "light": "Đổi ngày và đêm"
+      "body": "ASCND đang được hoàn thiện, có tiếng Việt, tiếng Anh và tiếng Tây Ban Nha."
     },
     "trust": {
       "title": "Dữ liệu sức khoẻ là chuyện riêng của bạn.",
@@ -324,10 +302,6 @@
       ],
       "link": "Đọc chính sách quyền riêng tư",
       "alt": "Bảng xin phép trong app: Bật tính năng AI? Đồng ý hoặc Để sau"
-    },
-    "end": {
-      "title": "Ngủ ngon. Mai tập tiếp.",
-      "body": "ASCND đang được hoàn thiện, có tiếng Việt, tiếng Anh và tiếng Tây Ban Nha."
     }
   },
   "notFound": {

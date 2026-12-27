@@ -236,71 +236,49 @@
     "signedInNote": "¿Con la sesión iniciada? También puedes cambiar tu contraseña en la app: Ajustes → Cambiar contraseña."
   },
   "home": {
-    "title": "Tú entrenas. Koa crece.",
-    "lead": "Un plan para hoy, comidas registradas en segundos y un koala que se hace fuerte contigo.",
+    "title": [
+      "Constancia.",
+      "Fuerza."
+    ],
+    "lead": "La app de entrenamiento para quien quiere durar, no solo empezar.",
     "soon": "Próximamente en el App Store para iPhone y iPad",
-    "second": "No hace falta ser perfecto. Basta con estar.",
+    "beats": [
+      "No hace falta ser perfecto.",
+      "Basta con estar."
+    ],
+    "move": {
+      "title": "Primero, la técnica.",
+      "body": "El peso puede esperar. Arrastra para ver el press de hombros desde todos los ángulos.",
+      "hint": "Arrastra para girar",
+      "alt": "Figura 3D haciendo press de hombros con mancuernas, con hombros y tríceps iluminados en naranja"
+    },
     "today": {
-      "title": "Abre la app y sabrás qué hacer hoy.",
-      "body": "Lo principal, arriba del todo. Un toque y empieza el entrenamiento.",
-      "points": [
+      "steps": [
         [
-          "¿Te duelen los músculos?",
-          "Díselo a Koa y la sesión será más suave."
+          "Abre. Entrena.",
+          "El peso de la última vez ya está puesto."
         ],
         [
-          "¿Poco tiempo?",
-          "Hay más opciones justo debajo del botón."
-        ],
-        [
-          "¿Llevas días sin entrenar?",
-          "Vuelve con una sesión más fácil. No has perdido nada."
+          "Serie hecha. Respira.",
+          "Un toque y empieza el descanso."
         ]
       ],
-      "alt": "Pantalla Hoy de ASCND con el entrenamiento Full Body A"
+      "alts": [
+        "Pantalla de entrenamiento de ASCND: sentadilla, 80 kg, 5 repeticiones",
+        "Pantalla de descanso de ASCND: Koa recupera el aliento mientras corre el tiempo"
+      ]
     },
-    "meal": {
-      "title": "¿Qué comiste?",
-      "body": "Cuatro formas de registrar una comida. Usa la más rápida en cada momento.",
-      "ways": [
-        [
-          "Haz una foto",
-          "La IA estima calorías y proteína. Tú revisas antes de guardar."
-        ],
-        [
-          "Escanea el código",
-          "Para productos envasados."
-        ],
-        [
-          "Busca por nombre",
-          "Escribe unas letras y elige la porción."
-        ],
-        [
-          "Escríbelo tú",
-          "Cuando ya sabes los números."
-        ]
+    "koa": {
+      "title": "Koa también entrena.",
+      "body": "Si entrenas, Koa también se hace fuerte. Si descansas unos días, Koa sigue ahí.",
+      "alt": "Koa hace sentadillas con barra"
+    },
+    "end": {
+      "title": [
+        "Nos vemos",
+        "en la próxima."
       ],
-      "note": "Los datos a partir de fotos son una estimación.",
-      "alt": "Pantalla Nutrición de ASCND: quedan 850 kcal y las comidas de hoy"
-    },
-    "rank": {
-      "title": "Koa se hace más fuerte con cada entrenamiento tuyo.",
-      "body": "Cada sesión registrada le da Gains. Descansa lo que necesites, los Gains se quedan.",
-      "label": "Desliza para ver a Koa en cada rango",
-      "from": "Desde {n} Gains"
-    },
-    "rooms": {
-      "title": "Cada sala tiene su propio cielo.",
-      "body": "La sala de Koa se ilumina y oscurece con la hora real de donde estás.",
-      "names": [
-        "Gimnasio",
-        "Cabaña",
-        "Azotea"
-      ],
-      "pick": "Elige una sala",
-      "day": "Día",
-      "night": "Noche",
-      "light": "Cambiar entre día y noche"
+      "body": "Estamos terminando ASCND en español, inglés y vietnamita."
     },
     "trust": {
       "title": "Tus datos de salud son cosa tuya.",
@@ -324,10 +302,6 @@
       ],
       "link": "Leer la Política de privacidad",
       "alt": "Aviso en la app: ¿Activar las funciones de IA? Aceptar o Ahora no"
-    },
-    "end": {
-      "title": "Descansa. Mañana, más.",
-      "body": "Estamos terminando ASCND en español, inglés y vietnamita."
     }
   },
   "notFound": {

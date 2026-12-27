@@ -236,71 +236,49 @@
     "signedInNote": "Signed in? You can also change your password in the app: Settings → Change password."
   },
   "home": {
-    "title": "Show up. Koa grows.",
-    "lead": "A plan for today, quick meal logging, and a koala who gets stronger with you.",
+    "title": [
+      "Show up.",
+      "Get strong."
+    ],
+    "lead": "The training app for people who want it to last, not just to start.",
     "soon": "Coming to the App Store for iPhone and iPad",
-    "second": "No need to be perfect. Just be there.",
+    "beats": [
+      "No need to be perfect.",
+      "Just be there."
+    ],
+    "move": {
+      "title": "Form comes first.",
+      "body": "Weight can wait. Drag to see a shoulder press from every side.",
+      "hint": "Drag to turn",
+      "alt": "3D figure doing a dumbbell shoulder press, with the shoulders and triceps lit in orange"
+    },
     "today": {
-      "title": "Open the app and know what to do today.",
-      "body": "One main thing, right at the top. One tap and your workout starts.",
-      "points": [
+      "steps": [
         [
-          "Sore today?",
-          "Tell Koa and the session gets lighter."
+          "Open it. Lift.",
+          "The weight from last time is already filled in."
         ],
         [
-          "Short on time?",
-          "Other options sit right under the start button."
-        ],
-        [
-          "Been away?",
-          "Come back with an easier session. Nothing was lost."
+          "Set done. Breathe.",
+          "One tap and the rest timer starts."
         ]
       ],
-      "alt": "The ASCND Today screen with a Full Body A workout"
+      "alts": [
+        "ASCND workout screen: squat, 80 kg, 5 reps",
+        "ASCND rest screen: Koa catching its breath while the timer counts down"
+      ]
     },
-    "meal": {
-      "title": "What did you eat?",
-      "body": "Four ways to log a meal. Use whichever is fastest right now.",
-      "ways": [
-        [
-          "Snap a photo",
-          "AI estimates calories and protein. You check before saving."
-        ],
-        [
-          "Scan a barcode",
-          "For anything in a package."
-        ],
-        [
-          "Search by name",
-          "Type a few letters, pick a portion."
-        ],
-        [
-          "Enter it yourself",
-          "When you already know the numbers."
-        ]
+    "koa": {
+      "title": "Koa lifts too.",
+      "body": "When you train, Koa gets stronger too. When you take a few days off, Koa is still there.",
+      "alt": "Koa squatting with a barbell"
+    },
+    "end": {
+      "title": [
+        "See you",
+        "next session."
       ],
-      "note": "Nutrition from photos is an estimate.",
-      "alt": "The ASCND Nutrition screen: 850 kcal left and today's meals"
-    },
-    "rank": {
-      "title": "Koa gets stronger with every workout you do.",
-      "body": "Each logged session earns Koa Gains. Take a break as long as you like, the Gains stay.",
-      "label": "Drag to see Koa at each rank",
-      "from": "From {n} Gains"
-    },
-    "rooms": {
-      "title": "Every room has its own sky.",
-      "body": "Koa's room gets light and dark with the real time where you are.",
-      "names": [
-        "Gym",
-        "Cabin",
-        "Rooftop"
-      ],
-      "pick": "Choose a room",
-      "day": "Day",
-      "night": "Night",
-      "light": "Switch between day and night"
+      "body": "ASCND is being finished in English, Vietnamese and Spanish."
     },
     "trust": {
       "title": "Your health data is your business.",
@@ -324,10 +302,6 @@
       ],
       "link": "Read the Privacy Policy",
       "alt": "The in-app request: Turn on AI features? Agree or Not now"
-    },
-    "end": {
-      "title": "Sleep well. Train tomorrow.",
-      "body": "ASCND is being finished in English, Vietnamese and Spanish."
     }
   },
   "notFound": {
