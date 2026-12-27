@@ -178,7 +178,7 @@ struct AssistantTab: View {
           }
           .buttonStyle(.plain)
           .matchedTransitionSource(id: "more.journey", in: heroZoom)
-          .accessibilityIdentifier("progress.journey")
+          .accessibilityIdentifier("progress.koa")
         }
         if awards != nil {
           if tier != nil { RowDivider(58) }
