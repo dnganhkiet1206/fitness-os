@@ -303,40 +303,69 @@ public enum KoaRender {
     return KoaMath.parseOps(flags[b]?.text ?? "")
   }
 
+  /// Đang chuyển nét mặt (Koa V2): lớp chỉ có ở nét cũ thì vẽ theo cờ cũ và mờ dần; lớp chỉ có ở nét mới thì hiện dần. Lớp có ở
+  /// cả hai trả `nil`: vẽ một lần, như thường.
+  private static func crossfade(_ l: KoaLight.Lit, _ c: Context, armPart: KoaMath.DressPart?, armHidden: Bool) -> [Element]? {
+    guard c.inFace, let from = c.from, let cond = l.node.cond else { return nil }
+    let now = c.flags[cond]?.truthy ?? false, was = from[cond]?.truthy ?? false
+    guard now != was else { return nil }
+    var one = c
+    one.from = nil
+    if was { one.flags = from }
+    let k = KoaMath.isEyeCond(cond) ? (was != c.eyesNew ? 1 : 0) : was ? 1 - c.mix : c.mix
+    guard k > 0.001 else { return [] }
+    let drawn = node(l, one, armPart: armPart, armHidden: armHidden)
+    return k >= 0.999 ? drawn : [Element("G", ["opacity": .number(k)], kids: drawn)]
+  }
+
+  /// Món đồ đang trên đường lên / rời người; `nil` nếu lớp này không phải món ấy.
+  private static func fitted(_ l: KoaLight.Lit, _ c: Context, armPart: KoaMath.DressPart?, armHidden: Bool) -> [Element]? {
+    guard !c.fits.isEmpty, let slot = l.node.cond.flatMap(itemSlot), let fit = c.fits[slot] else { return nil }
+    let g = c.side < 0 ? fit.left : c.side > 0 ? fit.right : fit.main
+    guard g.opacity > 0.002 else { return [] }
+    var one = c
+    one.fits = [:]
+    let drawn = node(l, one, armPart: armPart, armHidden: armHidden)
+    var m = KoaMath.mul(KoaGesture.move(g.x, g.y), KoaGesture.rot(g.turn, 120, 60))
+    // vải nằm bẹp: thấp lại quanh gấu quần
+    if g.flat > 0.001 { m = KoaMath.mul(m, KoaMath.opsMat([KoaScene.Op("s", [1 + 0.12 * g.flat, 1 - 0.58 * g.flat])], 120, 277)) }
+    return [Element("G", g.opacity < 0.998 ? ["opacity": .number(g.opacity)] : [:], matrix: m, kids: drawn)]
+  }
+
+  /// Tay vẽ theo khuỷu thay cho tay buông của bản vẽ; `nil` nếu lớp này không phải tay hoặc tay đang buông.
+  private static func bentArm(_ l: KoaLight.Lit, _ c: Context) -> [Element]? {
+    let n = l.node
+    // dáng có khuỷu: vẽ tay theo vai / khuỷu / bàn tay thay cho tay buông của bản vẽ
+    if !KoaScene.rn, !c.dress, !c.itemsOnly, let free = c.limbs, n.bind == "armRankL" || n.bind == "armRankR" {
+      let left = n.bind == "armRankL"
+      if c.arms == .only, !free.head(left: left) { return [] }
+      return limb(l, left ? free.left : free.right, left: left, c, layer: free.over(left: left) && c.arms != .only ? .shoulder : .behind)
+    }
+    if !KoaScene.rn, !c.dress, !c.itemsOnly, let g = c.gesture, g.limbs != nil, n.bind == "armRankL" || n.bind == "armRankR" {
+      let left = n.bind == "armRankL"
+      if let arm = g.limb(left: left, amount: c.gestureAmount, t: c.live ? c.t : 0) { 
+        if c.arms == .only, !g.overHead(left: left) { return [] }
+        return limb(l, arm, left: left, c, layer: g.overTop(left: left) && c.arms != .only ? .shoulder : .behind)
+      }
+    }
+    // cảnh diễn giơ tay quá ngưỡng: cũng là tay có khuỷu, không xoay tay buông
+    if !c.dress, !c.itemsOnly, c.gesture == nil, let w = c.walk, w.flipRaisedArms, n.bind == "armRankL" || n.bind == "armRankR" {
+      let left = n.bind == "armRankL", raise = left ? w.armLeft : -w.armRight
+      if armFlips(raise) { return [Element("G", matrix: shoulderTuck(raise), kids: limb(l, .raised(raise), left: left, c))] }
+    }
+    return nil
+  }
+
   /// `RenderNode` — một lớp và mọi lớp con, thành 0, 1 hay nhiều phần tử
   /// (Fragment của RN trải phẳng vào cha).
   static func node(_ l: KoaLight.Lit, _ c: Context, armPart: KoaMath.DressPart? = nil, armHidden: Bool = false)
     -> [Element]
   {
     let n = l.node
-    // Đang chuyển nét mặt (Koa V2): lớp chỉ có ở nét cũ thì vẽ theo cờ cũ và mờ dần; lớp chỉ có ở
-    // nét mới thì hiện dần. Lớp có ở cả hai vẽ một lần, như thường.
-    if c.inFace, let from = c.from, let cond = n.cond {
-      let now = c.flags[cond]?.truthy ?? false, was = from[cond]?.truthy ?? false
-      if now != was {
-        var one = c
-        one.from = nil
-        if was { one.flags = from }
-        let k = KoaMath.isEyeCond(cond) ? (was != c.eyesNew ? 1 : 0) : was ? 1 - c.mix : c.mix
-        guard k > 0.001 else { return [] }
-        let drawn = node(l, one, armPart: armPart, armHidden: armHidden)
-        return k >= 0.999 ? drawn : [Element("G", ["opacity": .number(k)], kids: drawn)]
-      }
-    }
+    if let mixed = crossfade(l, c, armPart: armPart, armHidden: armHidden) { return mixed }
     if let cond = n.cond, !(c.flags[cond]?.truthy ?? false) { return [] }
     if armHidden { return [] }
-    // món đồ đang trên đường lên / rời người
-    if !c.fits.isEmpty, let slot = n.cond.flatMap(itemSlot), let fit = c.fits[slot] {
-      let g = c.side < 0 ? fit.left : c.side > 0 ? fit.right : fit.main
-      guard g.opacity > 0.002 else { return [] }
-      var one = c
-      one.fits = [:]
-      let drawn = node(l, one, armPart: armPart, armHidden: armHidden)
-      var m = KoaMath.mul(KoaGesture.move(g.x, g.y), KoaGesture.rot(g.turn, 120, 60))
-      // vải nằm bẹp: thấp lại quanh gấu quần
-      if g.flat > 0.001 { m = KoaMath.mul(m, KoaMath.opsMat([KoaScene.Op("s", [1 + 0.12 * g.flat, 1 - 0.58 * g.flat])], 120, 277)) }
-      return [Element("G", g.opacity < 0.998 ? ["opacity": .number(g.opacity)] : [:], matrix: m, kids: drawn)]
-    }
+    if let moving = fitted(l, c, armPart: armPart, armHidden: armHidden) { return moving }
     // lớp tay của dáng giơ tay: bỏ tay khỏi hình chính, hoặc chỉ vẽ tay
     var c = c
     if !c.fits.isEmpty {
@@ -356,24 +385,7 @@ public enum KoaRender {
       c.inArms = true
     }
     if c.arms == .only, !c.inArms, shapes[n.t] != nil { return [] }
-    // dáng có khuỷu: vẽ tay theo vai / khuỷu / bàn tay thay cho tay buông của bản vẽ
-    if !KoaScene.rn, !c.dress, !c.itemsOnly, let free = c.limbs, n.bind == "armRankL" || n.bind == "armRankR" {
-      let left = n.bind == "armRankL"
-      if c.arms == .only, !free.head(left: left) { return [] }
-      return limb(l, left ? free.left : free.right, left: left, c, layer: free.over(left: left) && c.arms != .only ? .shoulder : .behind)
-    }
-    if !KoaScene.rn, !c.dress, !c.itemsOnly, let g = c.gesture, g.limbs != nil, n.bind == "armRankL" || n.bind == "armRankR" {
-      let left = n.bind == "armRankL"
-      if let arm = g.limb(left: left, amount: c.gestureAmount, t: c.live ? c.t : 0) { 
-        if c.arms == .only, !g.overHead(left: left) { return [] }
-        return limb(l, arm, left: left, c, layer: g.overTop(left: left) && c.arms != .only ? .shoulder : .behind)
-      }
-    }
-    // cảnh diễn giơ tay quá ngưỡng: cũng là tay có khuỷu, không xoay tay buông
-    if !c.dress, !c.itemsOnly, c.gesture == nil, let w = c.walk, w.flipRaisedArms, n.bind == "armRankL" || n.bind == "armRankR" {
-      let left = n.bind == "armRankL", raise = left ? w.armLeft : -w.armRight
-      if armFlips(raise) { return [Element("G", matrix: shoulderTuck(raise), kids: limb(l, .raised(raise), left: left, c))] }
-    }
+    if let arm = bentArm(l, c) { return arm }
 
     let arms = c.dress && n.id == "ARMS"
     var kids: [Element] = []
@@ -396,6 +408,18 @@ public enum KoaRender {
       kids += lidSwap.isEmpty ? drawn : drawn.map { KoaLid.swap($0, lidSwap) }
       if kids.count > start { spans.append(start..<kids.count) }
     }
+    return assemble(l, c, kids: kids, spans: spans, armPart: armPart)
+  }
+
+  /// One layer from its finished children: paint, resting transform and animation.
+  ///
+  /// Kept out of `node` on purpose. `node` calls itself once per level of the drawing, and in a debug build every local of this part
+  /// used to stay on the stack at each level: one figure needed 460 KB of the 512 KB a background thread has (26/12/2026).
+  ///
+  /// Dựng một lớp từ các con đã vẽ xong. Tách khỏi `node` để hàm gọi lồng nhau chỉ giữ ít biến trên ngăn xếp.
+  private static func assemble(_ l: KoaLight.Lit, _ c: Context, kids drawn: [Element], spans: [Range<Int>], armPart: KoaMath.DressPart?) -> [Element] {
+    let n = l.node
+    var kids = drawn
     // nụ cười đóng của cái liếc nằm TRONG `#FACE`, theo mọi thứ cái liếc làm
     if let g = c.gaze, c.swapMouth, n.id == "FACE", n.kids != nil { kids.append(smile(g.k)) }
 

@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 
 @testable import ASCNDCore
@@ -64,5 +65,24 @@ import Testing
     let o = KoaRender.Options()
     #expect(count(KoaRender.figure(o), "plush-") > 0)
     #expect(KoaScene.$rn.withValue(true) { count(KoaRender.figure(o), "plush-") } == 0)
+  }
+
+  /// Vẽ Koa phải còn xa giới hạn 512 KB của một luồng nền. 26/12/2026 bản Debug cần 460 KB và bộ kiểm trên CI văng (tín hiệu 10);
+  /// sau khi tách `KoaRender.assemble` còn 172 KB. Bài này hỏng thì cả tiến trình kiểm dừng với tín hiệu 10, không có dòng báo lỗi.
+  @Test func figureFitsASmallStack() async {
+    await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+      let thread = Thread {
+        for gesture: KoaGesture? in [nil, .curious] {
+          var o = KoaRender.Options()
+          o.live = true
+          o.gesture = gesture
+          o.build = 5
+          _ = KoaPaint.plan(KoaRender.figure(o))
+        }
+        done.resume()
+      }
+      thread.stackSize = 320 * 1024
+      thread.start()
+    }
   }
 }
