@@ -62,10 +62,15 @@ khác chạy được với Personal Team miễn phí, nên **không ẩn**.
 
 ## Checklist trước khi phát hành (bắt buộc)
 
-- [ ] **Tắt chế độ test linh vật:**
-  - Đổi `CommunityMascots.testUnlockAll` thành `false` (`Packages/ASCNDKit/Sources/ASCNDCore/Community/CommunityProfile.swift`).
-  - Sửa test `testModeIsOnUntilRelease` theo. Test đó cố ý ghim giá trị hiện tại để việc lật là có chủ đích.
-  - Hiện cờ đang `true` theo quyết định của Kiệt (#527 6093754296): mọi linh vật, kể cả Drago / Nova trả phí,
-    chọn được trong giai đoạn test. Server, xu và quyền mua không đổi.
-- [ ] **Sign in with Apple:** bật theo mục trên nếu bản phát hành có nút này (RN có nút).
+- [x] ~~**Tắt chế độ test linh vật:** đổi `CommunityMascots.testUnlockAll` thành `false`.~~ **27/12/2026:** cờ tự tắt ở
+  bản Release (`#if DEBUG`), không còn phải lật tay. Bản Debug vẫn mở mọi linh vật như Kiệt quyết (#527 6093754296).
+- [ ] **Sign in with Apple:** ~~bật theo mục trên nếu bản phát hành có nút này (RN có nút).~~ **27/12/2026: bắt buộc** khi
+  bản phát hành có nút Google (đang bật): App Store Review 4.8 đòi một cách đăng nhập tương đương, giữ kín email. Hoặc bật
+  Apple, hoặc đặt `ASCND_SIGN_IN_WITH_GOOGLE: "NO"`.
+- [ ] **Xin phép trước khi gửi dữ liệu cho AI:** App Store Review 5.1.2(i) đòi nói rõ và xin phép trước khi chia sẻ dữ liệu cá
+  nhân với AI của bên thứ ba. Hiện chỉ có chữ trong trang Pháp lý, chưa có bước đồng ý. Cần mock + Kiệt duyệt.
+- [ ] **Email hỗ trợ:** `legal-content.json` còn chữ "[email hỗ trợ]" (hiện ra trong app), `apps/site/site.config.json` còn
+  `supportEmail`, `operatorName` trống và `draft: true`.
+- [ ] **Màn Gói:** bản Release tự giấu thẻ Gói khi chưa có product (27/12). Muốn bán: tạo product, deploy
+  `verify-purchase` / `store-webhook`, Kiệt chốt giá.
 - [ ] **Ký và phát hành:** cần ADP (TestFlight / App Store).

@@ -205,7 +205,7 @@ public struct SettingsView: View {
       PaperList {
         // Gói trả phí: thẻ thành viên ở đầu Cài đặt (05/12, Kiệt: hàng "Gói" chìm giữa danh
         // sách dễ bị bỏ quên). Chỉ khi đã đăng nhập và dựng được controller.
-        if account != nil, let makePurchase, let controller = makePurchase() {
+        if account != nil, let makePurchase, let controller = makePurchase(), controller.showsPlanEntry {
           Section {
             PlanSettingsRow(controller: controller, legalLang: legalLang)
               .listRowInsets(EdgeInsets())

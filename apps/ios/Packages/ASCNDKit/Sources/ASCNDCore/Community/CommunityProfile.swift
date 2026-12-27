@@ -98,16 +98,20 @@ public enum CommunityMascots {
 
   public static let defaultId = "koa"
 
+  /// Test mode: every community mascot can be picked, including the paid ones. On in Debug builds only;
+  /// a Release build always follows the real unlock rules, so nobody has to remember to flip a flag
+  /// before shipping (27/12/2026).
+  ///
   /// CHẾ ĐỘ TEST — mọi linh vật (kể cả Drago / Nova trả phí) chọn được, như
   /// `TEST_UNLOCK_ALL = true` của RN @ fac9ac2 (`lib/dev-flags.ts`). Kiệt chốt
   /// giữ mở trong giai đoạn chưa phát hành (#527, 6093754296).
   ///
-  /// ⚠️ PHẢI đổi thành `false` TRƯỚC KHI PHÁT HÀNH — mục 1 của
-  /// `apps/ios/docs/APPLE_DEVELOPER_PROGRAM.md` (checklist trước release).
-  /// Test `testModeIsOnUntilRelease` ghim giá trị này để việc lật là một thay
-  /// đổi có chủ đích, không lặng lẽ. Chỉ áp cho bộ chọn linh vật hồ sơ cộng
-  /// đồng — không đụng server, xu hay quyền mua.
-  public static let testUnlockAll = true
+  /// Chỉ áp cho bộ chọn linh vật hồ sơ cộng đồng — không đụng server, xu hay quyền mua.
+  #if DEBUG
+    public static let testUnlockAll = true
+  #else
+    public static let testUnlockAll = false
+  #endif
 
   public struct Stats: Sendable, Hashable {
     public let workouts: Int

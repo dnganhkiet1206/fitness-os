@@ -42,6 +42,16 @@ public final class PurchaseController {
     self.userId = userId
   }
 
+  /// Có lối vào màn Gói hay không. Bản Release chưa cấu hình product thì giấu: màn ấy khi đó hiện giá
+  /// GIẢ ĐỊNH và không mua được, App Store từ chối nội dung mẫu (2.1). Debug luôn hiện để xem thiết kế.
+  var showsPlanEntry: Bool {
+    #if DEBUG
+      true
+    #else
+      config.isConfigured
+    #endif
+  }
+
   /// Gói của một product — cùng ánh xạ config/server. `nil` thì product ấy
   /// không được bán (load đã loại, đây là phòng thủ).
   func tier(for product: StoreProduct) -> PurchaseTier? { config.tier(for: product.id) }
