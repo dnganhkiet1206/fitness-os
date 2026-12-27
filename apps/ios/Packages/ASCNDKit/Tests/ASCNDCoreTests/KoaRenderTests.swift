@@ -127,7 +127,8 @@ struct KoaLazyEyesTests {
     }
     guard e.tag == "G", !e.kids.isEmpty else { return nil }
     var out: Set<Double> = []
-    for k in e.kids {
+    // khai báo màu (`Defs`, Koa có khối) không vẽ gì
+    for k in e.kids where k.tag != "Defs" {
       guard let c = coverCentres(k) else { return nil }
       out.formUnion(c)
     }

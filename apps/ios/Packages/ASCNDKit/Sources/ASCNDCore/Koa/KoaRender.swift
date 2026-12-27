@@ -95,10 +95,14 @@ public enum KoaRender {
     /// Bóng dưới chân của bản vẽ. Tắt khi bên ngoài tự vẽ bóng nằm yên trên sàn (Koa nhảy dời cả hình lên,
     /// bóng của hình mà đi theo thì như dính vào chân — cảnh phản ứng, 06/11).
     public var groundShadow = true
-    /// Volume and fur (`KoaPlush`), a look that waits for the owner's approval.
+    /// Volume (`KoaPlush`), approved by the owner on 26/12/2026. The React Native scene never has it.
     ///
-    /// Có khối và lông: mẫu chờ Kiệt duyệt, mặc định tắt.
-    public var plush = false
+    /// Có khối (Kiệt duyệt 26/12). Cảnh RN không bao giờ có.
+    public var plush = true
+    /// The light of the place Koa stands in; `nil` is a plain page (`KoaAmbience.page`).
+    ///
+    /// Ánh sáng của nơi Koa đứng; `nil` là trang thường.
+    public var ambience: KoaAmbience?
 
     /// Một nét mặt: biểu cảm + dáng (dáng có mặt riêng).
     public struct Face: Sendable, Hashable {
@@ -188,6 +192,7 @@ public enum KoaRender {
     let paper: Bool
     var flat = false
     var plush = false
+    var tone = KoaAmbience.day
     var poke: KoaMath.Poke?
     var gesture: KoaGesture?
     var arms: Options.ArmsLayer = .all
@@ -206,6 +211,8 @@ public enum KoaRender {
     var mix = 1.0
     var eyesNew = true
     var inFace = false
+    /// Trong tay của dáng ngồi / cầm tạ (`KoaPlush`: tay là một nét dày).
+    var posed = false
     /// Nhịp nghỉ có đà (`Options.settle`), và độ dồn trọng tâm (độ) lúc này.
     var settle = false
     var weightShift = 0.0
@@ -265,6 +272,30 @@ public enum KoaRender {
     return Element("Path", p)
   }
 
+  /// The coat of `KoaPlush` over one drawn part; the few flat marks that read as dirt on a round body go away or fade.
+  ///
+  /// Phủ lông và khối lên một mảnh; vệt bẹt ở mũi bàn chân bỏ hẳn, nét cong trên bắp tay mờ đi.
+  static func furred(_ passes: [Element], _ l: KoaLight.Lit, _ c: Context, shape: String, own: [String: KoaScene.Value]) -> [Element] {
+    let tone = c.tone, n = l.node
+    if n.id != "shadow", n.t == "ellipse", KoaLight.isShadow(n) { return [] }
+    if let kind = KoaPlush.kind(l, inArms: c.inArms, posed: c.posed) {
+      if kind == "blush" { return KoaPlush.blush(own) }
+      var passes = passes
+      if kind == "paw" { passes[0].props["strokeOpacity"] = .number(0.45) }
+      return passes + KoaPlush.coat(kind, shape: shape, props: own, tone: tone)
+    }
+    if c.posed, n.t == "path", case .string(let s)? = n.a?["stroke"] {
+      if s.uppercased() == KoaLight.furHex { return passes + KoaPlush.line(own, tone: tone) }
+      if s.uppercased() == "#A9B2BC", case .number(let w)? = n.a?["stroke-width"], w > 20 {
+        var p = own
+        p["strokeOpacity"] = .number(0.55)
+        return [Element(shape, p)]
+      }
+    }
+    if c.inArms, case .string(let f)? = n.a?["fill"], f.uppercased() == "#98A3AF" { return [Element("G", ["opacity": .number(0.4)], kids: passes)] }
+    return passes
+  }
+
   /// `own_tf`: kiểu nội tuyến thắng thuộc tính trình bày mà `bind` đưa xuống.
   static func ownTf(_ n: KoaScene.Node, _ flags: KoaFlags.Flags) -> [KoaMath.Op] {
     if let tf = n.tf { return tf }
@@ -272,57 +303,38 @@ public enum KoaRender {
     return KoaMath.parseOps(flags[b]?.text ?? "")
   }
 
-  /// `RenderNode` — một lớp và mọi lớp con, thành 0, 1 hay nhiều phần tử
-  /// (Fragment của RN trải phẳng vào cha).
-  static func node(_ l: KoaLight.Lit, _ c: Context, armPart: KoaMath.DressPart? = nil, armHidden: Bool = false)
-    -> [Element]
-  {
+  /// Đang chuyển nét mặt (Koa V2): lớp chỉ có ở nét cũ thì vẽ theo cờ cũ và mờ dần; lớp chỉ có ở nét mới thì hiện dần. Lớp có ở
+  /// cả hai trả `nil`: vẽ một lần, như thường.
+  private static func crossfade(_ l: KoaLight.Lit, _ c: Context, armPart: KoaMath.DressPart?, armHidden: Bool) -> [Element]? {
+    guard c.inFace, let from = c.from, let cond = l.node.cond else { return nil }
+    let now = c.flags[cond]?.truthy ?? false, was = from[cond]?.truthy ?? false
+    guard now != was else { return nil }
+    var one = c
+    one.from = nil
+    if was { one.flags = from }
+    let k = KoaMath.isEyeCond(cond) ? (was != c.eyesNew ? 1 : 0) : was ? 1 - c.mix : c.mix
+    guard k > 0.001 else { return [] }
+    let drawn = node(l, one, armPart: armPart, armHidden: armHidden)
+    return k >= 0.999 ? drawn : [Element("G", ["opacity": .number(k)], kids: drawn)]
+  }
+
+  /// Món đồ đang trên đường lên / rời người; `nil` nếu lớp này không phải món ấy.
+  private static func fitted(_ l: KoaLight.Lit, _ c: Context, armPart: KoaMath.DressPart?, armHidden: Bool) -> [Element]? {
+    guard !c.fits.isEmpty, let slot = l.node.cond.flatMap(itemSlot), let fit = c.fits[slot] else { return nil }
+    let g = c.side < 0 ? fit.left : c.side > 0 ? fit.right : fit.main
+    guard g.opacity > 0.002 else { return [] }
+    var one = c
+    one.fits = [:]
+    let drawn = node(l, one, armPart: armPart, armHidden: armHidden)
+    var m = KoaMath.mul(KoaGesture.move(g.x, g.y), KoaGesture.rot(g.turn, 120, 60))
+    // vải nằm bẹp: thấp lại quanh gấu quần
+    if g.flat > 0.001 { m = KoaMath.mul(m, KoaMath.opsMat([KoaScene.Op("s", [1 + 0.12 * g.flat, 1 - 0.58 * g.flat])], 120, 277)) }
+    return [Element("G", g.opacity < 0.998 ? ["opacity": .number(g.opacity)] : [:], matrix: m, kids: drawn)]
+  }
+
+  /// Tay vẽ theo khuỷu thay cho tay buông của bản vẽ; `nil` nếu lớp này không phải tay hoặc tay đang buông.
+  private static func bentArm(_ l: KoaLight.Lit, _ c: Context) -> [Element]? {
     let n = l.node
-    // Đang chuyển nét mặt (Koa V2): lớp chỉ có ở nét cũ thì vẽ theo cờ cũ và mờ dần; lớp chỉ có ở
-    // nét mới thì hiện dần. Lớp có ở cả hai vẽ một lần, như thường.
-    if c.inFace, let from = c.from, let cond = n.cond {
-      let now = c.flags[cond]?.truthy ?? false, was = from[cond]?.truthy ?? false
-      if now != was {
-        var one = c
-        one.from = nil
-        if was { one.flags = from }
-        let k = KoaMath.isEyeCond(cond) ? (was != c.eyesNew ? 1 : 0) : was ? 1 - c.mix : c.mix
-        guard k > 0.001 else { return [] }
-        let drawn = node(l, one, armPart: armPart, armHidden: armHidden)
-        return k >= 0.999 ? drawn : [Element("G", ["opacity": .number(k)], kids: drawn)]
-      }
-    }
-    if let cond = n.cond, !(c.flags[cond]?.truthy ?? false) { return [] }
-    if armHidden { return [] }
-    // món đồ đang trên đường lên / rời người
-    if !c.fits.isEmpty, let slot = n.cond.flatMap(itemSlot), let fit = c.fits[slot] {
-      let g = c.side < 0 ? fit.left : c.side > 0 ? fit.right : fit.main
-      guard g.opacity > 0.002 else { return [] }
-      var one = c
-      one.fits = [:]
-      let drawn = node(l, one, armPart: armPart, armHidden: armHidden)
-      var m = KoaMath.mul(KoaGesture.move(g.x, g.y), KoaGesture.rot(g.turn, 120, 60))
-      // vải nằm bẹp: thấp lại quanh gấu quần
-      if g.flat > 0.001 { m = KoaMath.mul(m, KoaMath.opsMat([KoaScene.Op("s", [1 + 0.12 * g.flat, 1 - 0.58 * g.flat])], 120, 277)) }
-      return [Element("G", g.opacity < 0.998 ? ["opacity": .number(g.opacity)] : [:], matrix: m, kids: drawn)]
-    }
-    // lớp tay của dáng giơ tay: bỏ tay khỏi hình chính, hoặc chỉ vẽ tay
-    var c = c
-    if !c.fits.isEmpty {
-      if n.id == "FOOT_L" || n.bind == "armRankL" { c.side = -1 }
-      if n.id == "FOOT_R" || n.bind == "armRankR" { c.side = 1 }
-    }
-    if n.id == "FACE" { c.inFace = true }
-    if c.itemsOnly {
-      if n.cond?.hasPrefix("it_") == true { c.inItem = true }
-      if !c.inItem, shapes[n.t] != nil { return [] }
-    }
-    if !c.groundShadow, n.id == "shadow" { return [] }
-    if n.id == "ARMS" {
-      if c.arms == .without { return [] }
-      c.inArms = true
-    }
-    if c.arms == .only, !c.inArms, shapes[n.t] != nil { return [] }
     // dáng có khuỷu: vẽ tay theo vai / khuỷu / bàn tay thay cho tay buông của bản vẽ
     if !KoaScene.rn, !c.dress, !c.itemsOnly, let free = c.limbs, n.bind == "armRankL" || n.bind == "armRankR" {
       let left = n.bind == "armRankL"
@@ -341,6 +353,39 @@ public enum KoaRender {
       let left = n.bind == "armRankL", raise = left ? w.armLeft : -w.armRight
       if armFlips(raise) { return [Element("G", matrix: shoulderTuck(raise), kids: limb(l, .raised(raise), left: left, c))] }
     }
+    return nil
+  }
+
+  /// `RenderNode` — một lớp và mọi lớp con, thành 0, 1 hay nhiều phần tử
+  /// (Fragment của RN trải phẳng vào cha).
+  static func node(_ l: KoaLight.Lit, _ c: Context, armPart: KoaMath.DressPart? = nil, armHidden: Bool = false)
+    -> [Element]
+  {
+    let n = l.node
+    if let mixed = crossfade(l, c, armPart: armPart, armHidden: armHidden) { return mixed }
+    if let cond = n.cond, !(c.flags[cond]?.truthy ?? false) { return [] }
+    if armHidden { return [] }
+    if let moving = fitted(l, c, armPart: armPart, armHidden: armHidden) { return moving }
+    // lớp tay của dáng giơ tay: bỏ tay khỏi hình chính, hoặc chỉ vẽ tay
+    var c = c
+    if !c.fits.isEmpty {
+      if n.id == "FOOT_L" || n.bind == "armRankL" { c.side = -1 }
+      if n.id == "FOOT_R" || n.bind == "armRankR" { c.side = 1 }
+    }
+    if n.id == "FACE" { c.inFace = true }
+    if n.cond == "poseRelax" || n.cond == "poseLift" { c.posed = true }
+    if n.cond?.hasPrefix("it_") == true { c.posed = false }
+    if c.itemsOnly {
+      if n.cond?.hasPrefix("it_") == true { c.inItem = true }
+      if !c.inItem, shapes[n.t] != nil { return [] }
+    }
+    if !c.groundShadow, n.id == "shadow" { return [] }
+    if n.id == "ARMS" {
+      if c.arms == .without { return [] }
+      c.inArms = true
+    }
+    if c.arms == .only, !c.inArms, shapes[n.t] != nil { return [] }
+    if let arm = bentArm(l, c) { return arm }
 
     let arms = c.dress && n.id == "ARMS"
     var kids: [Element] = []
@@ -357,11 +402,24 @@ public enum KoaRender {
     for (i, k) in order {
       let start = kids.count
       if k.node.bind == "headTilt" { kids += armsOverTop(c) }
+      if c.plush, k.node.id == "HEADRIG", c.arms != .only, !c.itemsOnly { kids += KoaPlush.chinShadow(c.tone) }
       let drawn = node(
         k, c, armPart: arms ? KoaMath.dressArmAt[i] : nil, armHidden: arms && KoaMath.dressArmHide.contains(i))
       kids += lidSwap.isEmpty ? drawn : drawn.map { KoaLid.swap($0, lidSwap) }
       if kids.count > start { spans.append(start..<kids.count) }
     }
+    return assemble(l, c, kids: kids, spans: spans, armPart: armPart)
+  }
+
+  /// One layer from its finished children: paint, resting transform and animation.
+  ///
+  /// Kept out of `node` on purpose. `node` calls itself once per level of the drawing, and in a debug build every local of this part
+  /// used to stay on the stack at each level: one figure needed 460 KB of the 512 KB a background thread has (26/12/2026).
+  ///
+  /// Dựng một lớp từ các con đã vẽ xong. Tách khỏi `node` để hàm gọi lồng nhau chỉ giữ ít biến trên ngăn xếp.
+  private static func assemble(_ l: KoaLight.Lit, _ c: Context, kids drawn: [Element], spans: [Range<Int>], armPart: KoaMath.DressPart?) -> [Element] {
+    let n = l.node
+    var kids = drawn
     // nụ cười đóng của cái liếc nằm TRONG `#FACE`, theo mọi thứ cái liếc làm
     if let g = c.gaze, c.swapMouth, n.id == "FACE", n.kids != nil { kids.append(smile(g.k)) }
 
@@ -391,7 +449,8 @@ public enum KoaRender {
     let over = drivesTf ? ownTf(n, c.flags) : []
 
     let raw = attrs(n.a, dropOpacity: drivesOp)
-    let own = c.flat ? raw : KoaLight.litProps(l, raw)
+    // có khối thì ban ngày bóng dưới chân cũng mềm như ban đêm, không phải một mảng phẳng
+    let own = c.flat && !(c.plush && n.id == "shadow") ? raw : KoaLight.litProps(l, raw)
     let ownOpacity = drivesOp && n.a?["opacity"] != nil ? (n.a?["opacity"]?.number ?? .nan) : 1
     let shape = shapes[n.t]
     let gProps = shape == nil ? own : [:]
@@ -408,10 +467,16 @@ public enum KoaRender {
         // mặc áo có tay thì cầu vai là vải: trước đây hở hai mẩu lông giữa cổ áo và tay áo (24/12)
         var raw = raw
         if !KoaScene.rn, let cloth = yoke(c.flags) { raw["fill"] = .string(cloth) }
+        let bare = passes.count
         passes.insert(patch(KoaGesture.neckFill, raw, own, flat: c.flat || c.paper), at: 0)
         if c.gesture == .curious { passes.insert(patch(KoaGesture.curiousFill, raw, own, flat: c.flat || c.paper), at: 0) }
         if c.gesture == .curious, let r = (1...5).first(where: { c.flags["rkE\($0)"]?.truthy == true }) {
           passes.insert(patch(KoaGesture.curiousSlope(rankBuild[r]), raw, own, flat: c.flat || c.paper), at: 0)
+        }
+        if c.plush, yoke(c.flags) == nil {
+          for i in 0..<(passes.count - bare) {
+            if case .string(let hex)? = passes[i].props["fill"], KoaLight.isHex(hex) { passes[i].props["fill"] = .string(KoaPlush.warmed(hex, c.tone)) }
+          }
         }
       }
       // `flat` (ban ngày): không lượt nào tô theo từng mảnh — tô từng mảnh làm lộ
@@ -435,9 +500,7 @@ public enum KoaRender {
         p["strokeWidth"] = .number(KoaLight.rimWidth)
         passes.append(Element(shape, p))
       }
-      if c.plush, let id = l.glow != nil && n.id != "head_front" ? "crown" : n.id {
-        passes += KoaPlush.coat(id, shape: shape, props: own, flat: c.flat)
-      }
+      if c.plush { passes = furred(passes, l, c, shape: shape, own: own) }
       body = passes
     } else {
       body = kids
@@ -797,6 +860,7 @@ public enum KoaRender {
     c.itemsOnly = o.itemsOnly
     c.fits = o.fits
     c.plush = o.plush && !KoaScene.rn
+    c.tone = (o.ambience ?? .page(light: o.flat)).tone
     guard o.live, !KoaScene.rn else { return c }
     c.blinkRight = o.blink == nil ? nil : o.blinkRight
     if let from = o.faceFrom, o.faceMix < 1, !o.dress {

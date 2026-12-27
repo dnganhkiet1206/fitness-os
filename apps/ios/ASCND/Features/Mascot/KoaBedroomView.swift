@@ -136,13 +136,14 @@ struct KoaBedroomView: View {
     o.flat = light
     o.build = build
     o.worn = KoaEmotion.worn(equipped, emotion: .sleep)
-    return KoaBedroomSleeper(plan: KoaFigurePlans.plan(o), breath: breath)
+    o.ambience = .bedroom(light: light)
+    return KoaBedroomSleeper(options: o, breath: breath)
   }
 }
 
 /// Koa nằm cuộn trên gối; thở thì ngực nở theo chiều ngang của hình (đang xoay nằm nên thành lên xuống).
 private struct KoaBedroomSleeper: View {
-  let plan: [KoaPaint.Op]
+  let options: KoaRender.Options
   var breath = 0.0
 
   var body: some View {
@@ -155,7 +156,7 @@ private struct KoaBedroomSleeper: View {
       c.rotate(by: .degrees(h.angle))
       c.scaleBy(x: h.scale * (1 + 0.012 * breath), y: h.scale)
       c.translateBy(x: -h.anchorX, y: -h.anchorY)
-      KoaCanvas.draw(plan, in: &c)
+      KoaCanvas.koa(options, in: &c, at: nil)
     }
   }
 }
@@ -201,7 +202,8 @@ struct KoaBedtimeActor: View {
         o.build = build
         // mũ, kính, giày… cởi trong lúc mảng tường che (`KoaBedtime.Shot.bedroom`)
         o.worn = KoaEmotion.worn(equipped, emotion: .sleep, awake: !shot.bedroom)
-        KoaCanvas.draw(KoaFigurePlans.plan(o), in: &c)
+        o.ambience = .bedroom(light: light)
+        KoaCanvas.koa(o, in: &c, at: nil)
       }
     }
     .allowsHitTesting(false)

@@ -130,6 +130,9 @@ struct KoaRepairLayer: View {
     o.gestureAmount = s.gestureAmount
     o.blink = s.blink
     o.walk = s.pose
+    // hình lật ngang thì lật ánh sáng lại, để lửa và cửa sổ vẫn ở đúng bên của chúng
+    let light = KoaAmbience.room(room, weather: StudioTallRoom.weather(room))
+    o.ambience = s.flip ? light.mirrored : light
     return o
   }
 
@@ -179,7 +182,7 @@ struct KoaRepairLayer: View {
     f.translateBy(x: foot.x, y: foot.y)
     f.scaleBy(x: sc * s.stretchX * flip, y: sc * s.stretchY)
     f.translateBy(x: -120, y: -240 * KoaMath.aspect)
-    KoaCanvas.draw(KoaFigurePlans.plan(o), in: &f)
+    KoaCanvas.koa(o, in: &f, at: t)
     var mouth: CGPoint?
     func toRoom(_ q: (x: Double, y: Double)) -> CGPoint {
       CGPoint(x: foot.x + sc * s.stretchX * flip * (q.x - 120), y: foot.y + sc * s.stretchY * (q.y - 240 * KoaMath.aspect))

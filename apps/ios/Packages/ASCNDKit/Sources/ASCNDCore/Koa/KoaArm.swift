@@ -298,20 +298,22 @@ extension KoaRender {
       }
       return Element("Path", p)
     }
+    let skin = c.plush ? KoaScene.Value.string(KoaPlush.limbFur(flat: c.flat, c.tone)) : props(fur)["fill"]
     let edge = KoaScene.Value.string("#8D98A4")
     // Koa không có viền. Chỉ khi tay đè lên thân / má (cùng màu lông) mới có một nét bóng rất nhẹ để tách khối;
     // vẽ trước, sơn sau nên nét chỉ còn ở mép ngoài.
     let line = c.arms == .only || layer == .overTop ? edge : nil
     var out = [
       shape(arm.ribbon(layer == .overTop ? 0.36 : from + 0.08, to, thick: thick, mirrored: !left, closed: false), fill: nil, stroke: line, width: 2.4, opacity: 0.38),
-      shape(arm.ribbon(from, to, thick: thick, mirrored: !left, roundStart: layer == .overTop), fill: props(fur)["fill"]),
+      shape(arm.ribbon(from, to, thick: thick, mirrored: !left, roundStart: layer == .overTop), fill: skin),
     ]
     // đầu bàn tay, cho đồ cảnh vẽ vào tay (`paws`)
     let tip = arm.sample(1, thick: thick), reach = 9.0
     out[1].props[pawKey] = .string(left ? "L" : "R")
     out[1].props["cx"] = .number(left ? tip.p.x + tip.n.y * reach : 240 - tip.p.x - tip.n.y * reach)
     out[1].props["cy"] = .number(tip.p.y - tip.n.x * reach)
-    if joint { out.append(shape(arm.shoulderCap(build: build, thick: thick, to: jointTo, mirrored: !left), fill: props(fur)["fill"])) }
+    if joint { out.append(shape(arm.shoulderCap(build: build, thick: thick, to: jointTo, mirrored: !left), fill: skin)) }
+    if c.plush { out += KoaPlush.limb(arm, from: joint ? jointTo * 0.6 : from, to: to, thick: thick, mirrored: !left, tone: c.tone) }
     for part in parts {
       guard let cond = part.node.cond, c.flags[cond]?.truthy == true, let cover = armCovers[cond], cover.to > from, cover.from < to else { continue }
       var cloth: KoaScene.Value?, trims: [KoaScene.Value] = [], fills: [KoaScene.Value] = []

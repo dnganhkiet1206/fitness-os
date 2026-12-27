@@ -47,6 +47,7 @@ struct AuthScene: View {
         expression: now.face, gesture: .rack, gestureFace: false, worn: Self.kit, size: koa, animated: !reduceMotion,
         paper: false, build: 4, walk: body, bleeds: true, groundShadow: false, date: date
       )
+      .environment(\.koaAmbience, .sunrise)
       .position(x: mid, y: floor + koa * 0.03 - koa * KoaMath.aspect / 2)
     }
   }
