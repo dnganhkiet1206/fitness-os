@@ -424,6 +424,8 @@
       guard let p = await Task.detached(priority: .userInitiated, operation: { FigurePack.load(id) }).value else { failed = true; return }
       pack = p
       player.still = reduceMotion
+      player.center = [0, 0, p.guide.center ?? 0]
+      if let h = p.guide.steps.first?.height { player.now.height = h; player.goal.height = h }
       if reduceMotion { play(false); player.time = p.guide.steps.compactMap(\.pause).first ?? 0 }
       await rebuild()
     }
@@ -437,7 +439,7 @@
 
     private func face(_ v: FigureGuide.View, height: Float? = nil) {
       facing = v
-      player.turn(to: v, height: height)
+      player.turn(to: v, height: height ?? pack?.guide.heights?[v.rawValue])
     }
 
     private func go(_ i: Int) {

@@ -123,4 +123,13 @@ Bộ mã ở `artifacts/exercise-visual-system/figure/`. Da được tính theo 
 2. `python3 cook.py figure.blend squat <thư mục nhớ>`: tự tìm và tính lại các vùng đã cũ, rồi ghép. Thêm `--only knee` khi đang thử (giữ nguyên phần còn lại), `--redo knee` để ép tính lại.
 3. Lỗi riêng của một vùng thì vá trong `regions.py` (`fix_knee`, `fix_shorts`…): chỉ mất vài giây.
 4. Trước khi xuất, chạy lại bước 2 không kèm `--only` tới khi báo `to do: nothing`.
-5. `Blender -b figure.blend -P export_app.py -- <ExerciseDemos> back_squat <thư mục nhớ>/squat.npz`, rồi xem trong simulator ở cả bốn góc.
+5. `Blender -b figure.blend -P export_app.py -- <ExerciseDemos> back_squat squat <thư mục nhớ>/squat.npz` (id bài, rồi tên module), rồi xem trong simulator ở cả bốn góc.
+
+### Thêm một bài mới
+
+1. Viết `figure/<bài>.py` theo mẫu `bench.py`: `timeline(fps)` (các pha) và `frame(i)` (tư thế). Đặt nhịp nhanh chậm ngay trong `frame()` để tay và tạ luôn khớp nhau.
+2. Đo góc khớp ở đáy và ở đỉnh, so với nguồn; đo khoảng hở ở mọi chỗ chạm (tay với đòn, đòn với ngực, lưng với ghế).
+3. `cook.py` với tên module mới, rồi `export_app.py` như trên.
+4. Có ghế hay giá đứng yên: `Blender -b <tệp thiết bị>.blend -P export_stand.py -- <ExerciseDemos> <tên> <vật thể,vật thể>`, rồi ghi `"stand": "<tên>"` trong `<bài>_guide.json`.
+5. Người nằm hay lệch tâm: đặt `center` (mét, tâm xoay trước–sau) và `heights` (khung hình từng góc) trong cùng tệp.
+6. Thêm tệp mới thì phải chạy lại `xcodegen generate`; quên bước này app vẫn mở bản cũ mà không báo lỗi.

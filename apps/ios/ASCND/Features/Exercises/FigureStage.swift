@@ -29,6 +29,7 @@
     private var held = 0.0
     var secondary: Float = 0
     var equipment: Float = 1
+    var center: SIMD3<Float> = .zero
     var secondaryGoal: Float = 0
     var equipmentGoal: Float = 1
     var now = preset(.angle)
@@ -93,7 +94,7 @@
 
     /// Điểm trên người → điểm trên màn.
     func project(_ p: SIMD3<Float>) -> CGPoint? {
-      let q = simd_quatf(angle: now.yaw, axis: [0, 1, 0]).act(p), l = lens
+      let q = simd_quatf(angle: now.yaw, axis: [0, 1, 0]).act(p - center), l = lens
       return PinholeCamera(position: l.position, target: l.target, verticalFOVDegrees: Self.fov, size: size).project(q)
     }
   }
@@ -105,6 +106,7 @@
   final class FigureStage {
     let root = Entity()
     let turntable = Entity()
+    private let content = Entity()
     private let camera = PerspectiveCamera()
     private let backdrop: ModelEntity
     private let figure: ModelEntity
@@ -141,8 +143,14 @@
       figure = ModelEntity(mesh: resource, materials: materials)
       backdrop = ModelEntity(mesh: .generatePlane(width: 1, height: 1), materials: [Self.wall(dark: dark)])
       root.addChild(turntable)
-      turntable.addChild(figure)
-      if let shadow = Self.floorShadow(dark: dark) { turntable.addChild(shadow) }
+      turntable.addChild(content)
+      content.position.z = -(pack.guide.center ?? 0)
+      content.addChild(figure)
+      if let shadow = Self.floorShadow(dark: dark) {
+        if pack.guide.stand != nil { shadow.scale = [1.35, 1, 2.1] }  // người nằm trên ghế: bóng dài theo ghế
+        shadow.position.z = pack.guide.center ?? 0
+        content.addChild(shadow)
+      }
       camera.camera.fieldOfViewInDegrees = FigurePlayer.fov
       camera.camera.fieldOfViewOrientation = .vertical
       backdrop.position = [0, 0, -30]
@@ -150,9 +158,13 @@
       root.addChild(camera)
       await light(dark: dark)
       if let tool = await Self.tool(pack.guide.equipment) {
-        turntable.addChild(tool)
+        content.addChild(tool)
         equipment = tool
         lit(tool)
+      }
+      if let key = pack.guide.stand, let still = await Self.tool(key) {
+        content.addChild(still)
+        lit(still)
       }
       pose(weights: pack.weights(at: 0))
     }

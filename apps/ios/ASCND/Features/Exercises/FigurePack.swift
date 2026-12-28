@@ -83,14 +83,22 @@
 
     func weights(at t: Double) -> [Float] {
       let (a, b, u) = frames(at: t), k = motion.shapes
-      return (0..<k).map { weights[a * k + $0] * (1 - u) + weights[b * k + $0] * u }
+      // tách từng bước: gộp một dòng thì trình biên dịch trên CI hết giờ suy luận kiểu (PR 1232)
+      return (0..<k).map { (i: Int) -> Float in
+        let from: Float = weights[a * k + i]
+        let to: Float = weights[b * k + i]
+        return from + (to - from) * u
+      }
     }
 
     /// Vị trí khớp trái (và tâm thanh đòn) theo tên, trong hệ của người mẫu.
     func joint(_ name: String, at t: Double) -> SIMD3<Float>? {
       guard let j = motion.joints.firstIndex(of: name) else { return nil }
       let (a, b, u) = frames(at: t), n = motion.joints.count * 3
-      func p(_ f: Int) -> SIMD3<Float> { [track[f * n + j * 3], track[f * n + j * 3 + 1], track[f * n + j * 3 + 2]] }
+      func p(_ f: Int) -> SIMD3<Float> {
+        let o: Int = f * n + j * 3
+        return SIMD3<Float>(track[o], track[o + 1], track[o + 2])
+      }
       return simd_mix(p(a), p(b), SIMD3(repeating: u))
     }
 
@@ -143,6 +151,12 @@
     let primary: [String]
     let secondary: [String]
     let equipment: String
+    /// Vật đứng yên trên sàn (ghế, giá), xoay cùng người; không có thì bỏ trống.
+    let stand: String?
+    /// Chiều cao khung nhìn riêng cho từng góc, khi người nằm hay dụng cụ dài hơn mức chung.
+    let heights: [String: Float]?
+    /// Tâm xoay theo chiều trước–sau (mét, + về phía chân người nằm); bỏ trống thì xoay quanh bàn chân người đứng.
+    let center: Float?
     let steps: [Step]
   }
 #endif

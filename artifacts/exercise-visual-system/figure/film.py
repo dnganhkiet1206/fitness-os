@@ -32,6 +32,9 @@ if C.get('cache'):
     for ob in t.objects:
         s.collection.objects.link(ob) if ob.name not in s.collection.objects else None; ob.animation_data_clear(); ob.constraints.clear(); ob.parent = bar; ob.matrix_parent_inverse = M(); x = {'Barbell_Plate_L1': .705, 'Barbell_Plate_R1': -.705}.get(ob.name.split('.')[0], 0); ob.matrix_basis = M.Translation((x, 0, 0))
     bpy.context.view_layer.update(); logo.brand(MARK)
+if C.get('set'):                                  # things that stand still: {"blend": path from this folder, "objects": [...]}
+    with bpy.data.libraries.load(os.path.join(HERE, C['set']['blend'])) as (a, t): t.objects = C['set']['objects']
+    for ob in t.objects: s.collection.objects.link(ob)
 def put(f):
     i = np.clip(np.searchsorted(fr, f), 1, len(fr) - 1); t = (f - fr[i - 1]) / (fr[i] - fr[i - 1]); a0, a1, a2, a3 = max(i - 2, 0), i - 1, i, min(i + 1, len(fr) - 1)
     cr = lambda X: .5 * (2 * X[a1] + (X[a2] - X[a0]) * t + (2 * X[a0] - 5 * X[a1] + 4 * X[a2] - X[a3]) * t ** 2 + (3 * X[a1] - X[a0] - 3 * X[a2] + X[a3]) * t ** 3)

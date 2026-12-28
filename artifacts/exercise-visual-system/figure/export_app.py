@@ -1,17 +1,17 @@
 """Export the figure and one exercise for the iOS app.
-Blender -b figure.blend -P export_app.py -- <outdir> <exercise id> <cache.npz ...>
+Blender -b figure.blend -P export_app.py -- <outdir> <exercise id> <exercise module> <cache.npz>
 
 figure_mesh.bin      triangles, muscle groups per vertex, logo UV: shared by every exercise
 <id>_figure.bin      this exercise: K shapes per vertex (int16 position, int8 normal), K weights per frame,
                      joints for the guide lines, bar position, phases. vertex(t) = sum of weight_k(t) * shape_k
 Both files: LZFSE of  b'AFG1' | uint32 header length | JSON header | data. Axes: y up, front +z, left +x, metres."""
-import bpy, sys, os, json, subprocess, struct, hashlib
+import bpy, sys, os, importlib, json, subprocess, struct, hashlib
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); sys.dont_write_bytecode = True
 import numpy as np
 from mathutils.kdtree import KDTree
-av = sys.argv[sys.argv.index('--') + 1:]; out, ex, caches = av[0], av[1], av[2:]
-import squat as SQ
-FPS, TOP, DOWN, HOLD, UP, START = 24, .5, 2.0, .3, 1.6, 14.4; BODY, ENDS, CLOTH, TOL = 29000, 12000, 5500, 5.5e-3      # 1 vertex in 1000 may be 5.5 mm off; the median error is about .1 mm
+av = sys.argv[sys.argv.index('--') + 1:]; out, ex, mod, caches = av[0], av[1], av[2], av[3:]
+SQ = importlib.import_module(mod)
+FPS = 24; BODY, ENDS, CLOTH, TOL = 29000, 12000, 5500, 5.5e-3      # 1 vertex in 1000 may be 5.5 mm off; the median error is about .1 mm
 yup = lambda a: np.stack([a[..., 0], a[..., 2], -a[..., 1]], -1)
 
 
@@ -70,11 +70,11 @@ for K in range(2, len(s) + 1):
     if np.percentile(err, 99.9) < TOL: break
 W = np.concatenate([np.ones((len(fr), 1)), U[:, :K] * s[:K]], 1); B_ = np.concatenate([mean[None], Vt[:K]]); m = np.abs(W).max(0); W, B_ = W / m, B_ * m[:, None]
 bp, bn = B_[:, :n * 3], B_[:, n * 3:] / .06; sp, sn = np.abs(bp).max(1), np.abs(bn).max(1)
-total = TOP + DOWN + HOLD + UP; N = round(total * FPS); f = START + 24 * np.maximum(np.arange(N) / FPS - TOP, 0); w = curve(fr, W, f).astype(np.float32)
+phases, f = SQ.timeline(FPS); N = len(f); w = curve(fr, W, f).astype(np.float32)
 J = []
-for q in f: i = int(q); a, b = (SQ.frame(j) for j in (i, i + 1)); t = q - i; r, H = SQ.rest, SQ.J; g = lambda M: [SQ.pt(M[b_], p) for b_, p in (('pelvis', H['hip']), ('thigh', H['knee']), ('calf', H['ankle']), ('ball', r['ball'][1]), ('spine_01', r['spine_01'][0]), ('spine_03', r['spine_03'][0]), ('neck_01', r['neck_01'][0]))]; J.append((np.array(g(a[0]) + [a[1]])) * (1 - t) + np.array(g(b[0]) + [b[1]]) * t)
+for q in f: i = int(q); a, b = (SQ.frame(j) for j in (i, i + 1)); t = q - i; r, H = SQ.rest, SQ.J; g = lambda M: [SQ.pt(M[b_], p) for b_, p in (('pelvis', H['hip']), ('thigh', H['knee']), ('calf', H['ankle']), ('ball', r['ball'][1]), ('spine_01', r['spine_01'][0]), ('spine_03', r['spine_03'][0]), ('neck_01', r['neck_01'][0]), ('clavicle', H['shoulder']), ('upperarm', H['elbow']), ('lowerarm', H['wrist']))]; J.append((np.array(g(a[0]) + [a[1]])) * (1 - t) + np.array(g(b[0]) + [b[1]]) * t)
 J = yup(np.array(J)).astype(np.float32)
 nq = np.zeros((K + 1, n, 4), np.int8); nq[..., :3] = np.round(bn.reshape(K + 1, n, 3) / sn[:, None, None] * 127)
-save(ex + '_figure.bin', dict(schema=1, exercise=ex, mesh=key, vertices=n, shapes=K + 1, fps=FPS, frames=N, joints=['hip', 'knee', 'ankle', 'toe', 'low', 'mid', 'neck', 'bar'], phases=[['top', TOP], ['down', DOWN], ['bottom', HOLD], ['up', UP]], position_scale=(sp / 32767).tolist(), normal_scale=(sn / 127).tolist()),
+save(ex + '_figure.bin', dict(schema=1, exercise=ex, mesh=key, vertices=n, shapes=K + 1, fps=FPS, frames=N, joints=['hip', 'knee', 'ankle', 'toe', 'low', 'mid', 'neck', 'shoulder', 'elbow', 'wrist', 'bar'], phases=phases, position_scale=(sp / 32767).tolist(), normal_scale=(sn / 127).tolist()),
      dict(positions=np.round(bp / sp[:, None] * 32767).astype(np.int16), normals=nq, weights=w, joint_track=J))
 print('EXPORT shapes', K + 1, 'vertices', n, 'error mm p99.9 %.2f max %.2f' % (np.percentile(err, 99.9) * 1000, err.max() * 1000))

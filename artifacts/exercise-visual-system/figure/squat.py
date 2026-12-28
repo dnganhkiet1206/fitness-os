@@ -62,6 +62,11 @@ def frame(i):
     return M, bar, Rs
 
 
+def timeline(fps, top=.5, down=2.0, hold=.3, up=1.6):
+    """Phases with their seconds, and the pose number at every frame of the loop."""
+    return [['top', top], ['down', down], ['bottom', hold], ['up', up]], 14.4 + 24 * np.maximum(np.arange(round((top + down + hold + up) * fps)) / fps - top, 0)
+
+
 def mirror(M): F = np.diag([-1, 1, 1, 1]); return {k: F @ v @ F for k, v in M.items()}
 def both(M): return {'l': M, 'r': mirror(M)}
 def between(M, t):

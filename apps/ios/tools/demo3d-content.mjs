@@ -39,7 +39,7 @@ const KINDS = new Set(['ready', 'concentric', 'eccentric', 'top_hold', 'bottom_h
 const ID = /^[a-z0-9_]+$/;
 // Nhân vật mới: FigureGuide (FigurePack.swift) và export_app.py.
 const VIEWS = new Set(['angle', 'front', 'side', 'back']);
-const FIGURE_JOINTS = new Set(['hip', 'knee', 'ankle', 'toe', 'low', 'mid', 'neck', 'bar']);
+const FIGURE_JOINTS = new Set(['hip', 'knee', 'ankle', 'toe', 'low', 'mid', 'neck', 'shoulder', 'elbow', 'wrist', 'bar']);
 const OWNED = /^[a-z0-9_]+_(demo|tips|tempo|mistakes)\.json$/;
 // Chữ khung của app dùng chung tiền tố với chữ từng mẹo / lỗi sai: mã nội dung không được trùng.
 const RESERVED_TIP = new Set(['how', 'why', 'unverified']);
@@ -138,6 +138,9 @@ function checkGuide(data, has, bad) {
   if (!Array.isArray(data.primary) || !data.primary.length || !data.primary.every(isText)) bad('thiếu cơ chính (primary)');
   if (!Array.isArray(data.secondary) || !data.secondary.every(isText)) bad('thiếu cơ phụ (secondary)');
   if (!isText(data.equipment) || !has(`equipment_${data.equipment}`, 'usdz')) bad(`dụng cụ equipment_${data.equipment}.usdz không có trong bundle`);
+  if (data.stand != null && (!isText(data.stand) || !has(`equipment_${data.stand}`, 'usdz'))) bad(`vật đứng yên equipment_${data.stand}.usdz không có trong bundle`);
+  if (data.center !== undefined && !(Math.abs(data.center) < 2)) bad(`center = ${data.center} lạ (mét)`);
+  for (const [v, h] of Object.entries(data.heights ?? {})) if (!VIEWS.has(v) || !(h > 0)) bad(`heights: "${v}" = ${h} lạ`);
   if (!Array.isArray(data.steps) || !data.steps.length) return bad('không có bước nào');
   const ids = new Set();
   for (const s of data.steps) {
@@ -327,6 +330,10 @@ const CASES = [
   ['hướng dẫn mới thiếu tiếng Việt', 'ngôn ngữ', (dir) => {
     const name = `${guided(dir)}_guide`; const f = json(dir, name);
     delete f.steps[0].text.vi; writeFileSync(join(dir, `${name}.json`), dump(f));
+  }],
+  ['ghế đứng yên không có tệp', 'vật đứng yên', (dir) => {
+    const name = `${guided(dir)}_guide`; const f = json(dir, name);
+    f.stand = 'khong_co'; writeFileSync(join(dir, `${name}.json`), dump(f));
   }],
   ['đường kẻ nối khớp không có', 'điểm nối', (dir) => {
     const name = `${guided(dir)}_guide`; const f = json(dir, name);
