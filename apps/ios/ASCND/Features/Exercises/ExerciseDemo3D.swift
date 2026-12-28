@@ -11,6 +11,8 @@
   /// `Resources/ExerciseDemos` và các khối `#if DEBUG` trong `ExerciseGuideView`.
   enum ExerciseDemo3D {
     struct Demo {
+      /// Mã bài (`back_squat`): tên gốc của mọi tệp của bài.
+      var id = ""
       /// USDZ hoạt hình (`Resources/ExerciseDemos`), không đuôi file.
       var usdzFile: String
       /// Clip vòng lặp của góc 45°: chỉ làm nền cho tấm ảnh đại diện ở đầu
@@ -137,6 +139,7 @@
         legend: f.legend.map { LegendEntry(hex: $0.hex, nameKey: $0.name_key, roleKey: $0.role_key) })
       if let p = vector(f.camera.position) { d.cameraPosition = p }
       if let t = vector(f.camera.target) { d.cameraTarget = t }
+      d.id = f.id
       d.focusTexturePrefix = f.focus_prefix
       d.motionFile = f.motion
       d.fullTexturePrefix = f.full_prefix

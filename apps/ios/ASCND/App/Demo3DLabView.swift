@@ -30,7 +30,7 @@ struct Demo3DLabView: View {
       .navigationTitle(Text(verbatim: "Bài đã có 3D"))
     }
     .fullScreenCover(item: $target) { t in
-      ExerciseDemo3DView(name: t.key)
+      ExerciseDemoScreen(name: t.key)
     }
   }
 
