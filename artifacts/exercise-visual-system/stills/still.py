@@ -13,10 +13,13 @@ def mat(n,c,r,m=0,spec=.5):
   b=nt.nodes.new('ShaderNodeBsdfPrincipled'); u=nt.nodes.new('ShaderNodeOutputMaterial'); nt.links.new(b.outputs[0],u.inputs[0])
   b.inputs['Base Color'].default_value=(*c,1); b.inputs['Roughness'].default_value=r; b.inputs['Metallic'].default_value=m
 
+# Màu da mô hình: than chì mặc định; `skin` trong shots.json để thử màu khác.
+import json
+SKIN=(*json.load(open(a[1])).get('skin',(.1,.1,.11)),1)
 def body():
   M=bpy.data.materials['EVS_Body']; nt=M.node_tree; im={n.name:n.image for n in nt.nodes if n.type=='TEX_IMAGE'}; nt.nodes.clear(); N=nt.nodes.new; L=nt.links.new
   b=N('ShaderNodeBsdfPrincipled'); L(b.outputs[0],N('ShaderNodeOutputMaterial').inputs[0])
-  b.inputs['Base Color'].default_value=(.1,.1,.11,1); b.inputs['Roughness'].default_value=.4
+  b.inputs['Base Color'].default_value=SKIN; b.inputs['Roughness'].default_value=.4
   t=N('ShaderNodeTexImage'); t.image=im['EVS Muscle Sculpt Normal']; t.image.colorspace_settings.name='Non-Color'; nm=N('ShaderNodeNormalMap'); nm.inputs[0].default_value=1.6; L(t.outputs[0],nm.inputs[1]); L(nm.outputs[0],b.inputs['Normal'])
   h=N('ShaderNodeTexImage'); h.image=im['EVS Highlight Map']; h.image.colorspace_settings.name='Non-Color'; sp=N('ShaderNodeSeparateColor'); L(h.outputs[0],sp.inputs[0])
   g=N('ShaderNodeMath'); g.operation='MULTIPLY_ADD'; L(sp.outputs[1],g.inputs[0]); g.inputs[1].default_value=.3; L(sp.outputs[0],g.inputs[2])
@@ -24,7 +27,7 @@ def body():
   L(nm.outputs[0],f.inputs[1])
   e=N('ShaderNodeMath'); e.operation='MULTIPLY'; L(g.outputs[0],e.inputs[0]); L(inv.outputs[0],e.inputs[1])
   v=N('ShaderNodeMath'); v.operation='MULTIPLY'; L(e.outputs[0],v.inputs[0]); v.name='effort'; v.use_clamp=False; v.inputs[1].default_value=0
-  mx=N('ShaderNodeMix'); mx.data_type='RGBA'; mx.inputs[6].default_value=(.1,.1,.11,1); mx.inputs[7].default_value=(.85,.1,.008,1); k_=N('ShaderNodeMath'); k_.operation='MULTIPLY'; k_.use_clamp=True; k_.inputs[1].default_value=1.7; L(g.outputs[0],k_.inputs[0]); L(k_.outputs[0],mx.inputs[0]); L(mx.outputs[2],b.inputs['Base Color'])
+  mx=N('ShaderNodeMix'); mx.data_type='RGBA'; mx.inputs[6].default_value=SKIN; mx.inputs[7].default_value=(.85,.1,.008,1); k_=N('ShaderNodeMath'); k_.operation='MULTIPLY'; k_.use_clamp=True; k_.inputs[1].default_value=1.7; L(g.outputs[0],k_.inputs[0]); L(k_.outputs[0],mx.inputs[0]); L(mx.outputs[2],b.inputs['Base Color'])
   b.inputs['Emission Color'].default_value=(1,.13,.012,1); L(v.outputs[0],b.inputs['Emission Strength']); return v
 effort=body()
 mat('EVS_Apparel',(.012,.012,.014),.8)

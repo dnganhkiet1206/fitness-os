@@ -51,33 +51,21 @@ struct FocusArtView: View {
 }
 
 /// Soft ambient light coming down from the top right corner of the card and fading out across it. No beam, no edge and no
-/// pool on the floor, so it never reads as a stage. It breathes slowly and gets a little warmer as sets are finished; still
-/// when Reduce Motion is on.
+/// pool on the floor, so it never reads as a stage. It does not move; it only gets a little warmer as sets are finished.
 ///
-/// Ánh sáng nền toả từ góc trên phải xuống (Kiệt 27/12: "ambient rọi từ một góc xuống", "đừng làm như sân khấu"). Chỉ dùng
-/// dải màu, không làm nhoè: chạy cả buổi tập mà không tốn pin.
+/// Ánh sáng nền toả từ góc trên phải xuống (Kiệt 27/12: "ambient rọi từ một góc xuống", "đừng làm như sân khấu", "không làm
+/// ambient di chuyển"). Chỉ dùng dải màu, không làm nhoè: để cả buổi tập mà không tốn pin.
 struct AmbientLight: View {
   /// Bề cao khối đầu thẻ: ánh sáng tắt hẳn ở khoảng hai lần bề cao này.
   let reach: CGFloat
   var warmth: Double = 0
 
   @Environment(\.colorScheme) private var scheme
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
-    // kích thước lấy ở NGOÀI nhịp sáng: để bên trong thì lúc mở màn, bề rộng cũng bị kéo theo 5 giây
-    GeometryReader { geo in
-      if reduceMotion {
-        light.frame(width: geo.size.width, height: geo.size.height)
-      } else {
-        PhaseAnimator([1, 0.8]) { light.frame(width: geo.size.width, height: geo.size.height).opacity($0) } animation: { _ in
-          .easeInOut(duration: 5)
-        }
-        .id(geo.size.width)
-      }
-    }
-    .allowsHitTesting(false)
-    .accessibilityHidden(true)
+    light
+      .allowsHitTesting(false)
+      .accessibilityHidden(true)
   }
 
   private var light: some View {
@@ -253,11 +241,6 @@ struct FocusNumber: View {
 }
 
 extension View {
-  /// Cuộn xuống thì thẻ mờ dần dưới thanh tiêu đề, không bị cắt ngang.
-  @ViewBuilder func softTopEdge() -> some View {
-    if #available(iOS 26, *) { scrollEdgeEffectStyle(.soft, for: .top) } else { self }
-  }
-
   /// Khối đầu thẻ đang tập: chữ bên trái, hình lớn tràn ra mép phải. Chữ rất lớn hay bài gõ tay thì hình xuống dưới chữ.
   @ViewBuilder func focusHero(_ figure: FocusArtView, stacked: Bool) -> some View {
     if stacked {

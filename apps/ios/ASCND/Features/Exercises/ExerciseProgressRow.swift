@@ -24,6 +24,7 @@ struct ExerciseProgressRow: View {
 
   @Environment(\.weightUnit) private var unit
   @Environment(\.locale) private var locale
+  @Environment(\.dynamicTypeSize) private var typeSize
   @State private var opening = false
 
   private var insight: ExerciseInsight? { insights.insight(for: name) }
@@ -60,7 +61,10 @@ struct ExerciseProgressRow: View {
 
   var body: some View {
     if let text, let onUse, let last {
-      HStack(spacing: DS.Spacing.sm) {
+      // chữ rất lớn: phần trăm xuống dòng dưới, để số tạ × rep của lần trước không bị cắt
+      let row = typeSize.isAccessibilitySize
+        ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(spacing: DS.Spacing.sm))
+      row {
         Button {
           onUse(last.bestWeightKg, last.bestReps)
         } label: {
@@ -72,7 +76,7 @@ struct ExerciseProgressRow: View {
             Text(String(localized: "xi.lastTime \(text)"))
               .font(DS.TextStyle.footnote.weight(.semibold).monospacedDigit())
               .foregroundStyle(DS.Color.foreground.swiftUI)
-              .lineLimit(2)
+              .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
               .multilineTextAlignment(.leading)
             Spacer(minLength: 0)
           }

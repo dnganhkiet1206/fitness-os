@@ -715,7 +715,6 @@ public struct WorkoutView: View {
       .animation(DSMotion.animation(DSMotion.standard, reduceMotion: reduceMotion), value: restTimer == nil)
     }
     .scrollDismissesKeyboard(.interactively)
-    .softTopEdge()
     // Cộng vùng an toàn dưới: bàn phím lên thì chiều cao này không đổi, hình của bài không co lại.
     .onGeometryChange(for: CGFloat.self) { $0.size.height + $0.safeAreaInsets.bottom } action: { pageHeight = $0 }
     // Chạm vào số là bôi đen số cũ: gõ là thay luôn, không phải xoá (Kiệt 27/12: "cho nhập tay").
