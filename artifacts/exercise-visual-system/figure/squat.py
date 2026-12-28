@@ -8,7 +8,7 @@ src, out, fr = sys.argv[sys.argv.index('--') + 1:][:3]; D = json.load(open(src))
 A = np.array; U = K.unit; J = K.J; d, d2, f, o = K.d, K.d2, K.f, K.o
 rig = bpy.data.objects['Rig']; rest = {(b.name[:-2] if b.name.endswith('_l') else b.name): (A(b.head_local), A(b.tail_local)) for b in rig.data.bones if not b.name.endswith('_r')}
 parent = {(b.name[:-2] if b.name.endswith('_l') else b.name): (b.parent.name.removesuffix('_l') if b.parent else None) for b in rig.data.bones if not b.name.endswith('_r')}
-fx = flex.Flex(rest); BAR0 = A([0, .128, 1.462]); STANCE = .215; ANKLE = J['ankle'][2]; FLOOR_Y = J['ankle'][1]
+fx = flex.Flex(rest); BAR0 = A([0, .128, 1.462]); DEEPER = .085; TOP, BOTTOM = (g(A(D[i]['thigh_l'][0])[2] for i in range(0, 113)) for g in (max, min)); STANCE = .215; ANKLE = J['ankle'][2]; FLOOR_Y = J['ankle'][1]
 
 
 def turn(a0, b0, a1, b1):
@@ -36,6 +36,7 @@ def frame(i):
     # hip height from the checked motion, scaled to this figure's legs; the bar decides forward / back
     old = np.linalg.norm(A(X['thigh_l'][1]) - A(X['thigh_l'][0])) + np.linalg.norm(A(X['calf_l'][1]) - A(X['calf_l'][0])); new = np.linalg.norm(J['knee'] - J['hip']) + np.linalg.norm(J['ankle'] - J['knee'])
     hip = ank + (A(X['thigh_l'][0]) - A(X['calf_l'][1])) * new / old
+    hip[2] -= DEEPER * np.clip((TOP - A(X['thigh_l'][0])[2]) / (TOP - BOTTOM), 0, 1) ** 2      # to parallel: hip joint level with the knee joint
     Hp = rest['pelvis'][0]; Rp = R['pelvis']; base = hip[1:] - (Rp @ (J['hip'] - Hp))[1:]; pel = A([0, base[0], base[1]]); M['pelvis'] = at(Rp, Hp, pel)
     for b in ('spine_01', 'spine_02', 'spine_03', 'neck_01', 'head'): M[b] = at(R[b], rest[b][0], pt(M[parent[b]], rest[b][0]))
     bar = pt(M['spine_03'], BAR0); mid = FLOOR_Y - .055; sh = A([0, mid - bar[1], 0]) * .85      # the bar stays over the middle of the foot
