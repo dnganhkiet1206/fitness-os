@@ -19,16 +19,16 @@ fx = flex.Flex({n.name[:-2] if n.name.endswith('_l') else n.name: (np.array(n.he
 def refit(ob, goal, stages=7):
     """A copy of ob whose skin lies over the muscles in the pose `goal` (bone -> rotation), reached from rest in small stages."""
     n = len(ob.data.vertices); a = np.empty(n * 3); ob.data.vertices.foreach_get('co', a); P0 = a.reshape(-1, 3).copy()
-    E = np.empty(len(ob.data.edges) * 2, int); ob.data.edges.foreach_get('vertices', E); E = E.reshape(-1, 2); q, last = P0.copy(), P0
+    E = np.empty(len(ob.data.edges) * 2, int); ob.data.edges.foreach_get('vertices', E); E = E.reshape(-1, 2); q = P0.copy(); last = {sd: {(b_.name[:-2] if b_.name[-2:] in ('_l', '_r') else b_.name): np.eye(4) for b_ in r.pose.bones} for sd in 'lr'}
     for i in range(1, stages + 1):
         for p in r.pose.bones: p.matrix_basis = Quaternion().slerp(goal[p.name], i / stages).to_matrix().to_4x4()
-        bpy.context.view_layer.update(); ev = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()); me = ev.to_mesh(); me.vertices.foreach_get('co', a); PL = a.reshape(-1, 3).copy(); ev.to_mesh_clear(); M = {}
+        bpy.context.view_layer.update(); M = {}
         for sd in 'lr':
             M[sd] = {}
             for b_ in r.pose.bones:
                 if b_.name.endswith('_' + ('r' if sd == 'l' else 'l')): continue
                 M[sd][b_.name[:-2] if b_.name.endswith('_' + sd) else b_.name] = np.array(b_.matrix @ b_.bone.matrix_local.inverted())
-        q = flex.settle(fx, P0, q + PL - last, M, E, 5 if i == stages else 3); last = PL
+        q = flex.settle(fx, P0, (q, last), M, E, 5 if i == stages else 3); last = M
     c = ob.copy(); c.data = ob.data.copy(); c.modifiers.clear(); c.parent = None; s.collection.objects.link(c); c.data.vertices.foreach_set('co', q.ravel()); c.data.update(); return c
 for S in json.load(open(js)):
     for p in r.pose.bones: p.matrix_basis = M()

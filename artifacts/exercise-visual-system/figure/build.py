@@ -104,6 +104,16 @@ for n in lit:
     v = (lab == labels.index(n)).astype(float)
     for _ in range(round((.007 / h) ** 2 * 2)): v = .5 * v + .5 * (np.bincount(E[:, 0], v[E[:, 1]], len(P)) + np.bincount(E[:, 1], v[E[:, 0]], len(P))) / deg
     at = body.data.attributes.new('lit_' + n, 'FLOAT', 'POINT'); at.data.foreach_set('value', v.astype(np.float32))
+# the same muscles under the cloth, so a covered muscle still glows through the shorts
+SP = np.empty(len(shorts.data.vertices) * 3); shorts.data.vertices.foreach_get('co', SP); SP = SP.reshape(-1, 3); _, sl = K.groups_at(SP)
+E2 = np.empty(len(shorts.data.edges) * 2, int); shorts.data.edges.foreach_get('vertices', E2); E2 = E2.reshape(-1, 2); dg2 = np.bincount(E2.ravel(), minlength=len(SP))
+for n in lit:
+    v = (sl == labels.index(n)).astype(float)
+    for _ in range(round((.014 / h) ** 2 * 2)): v = .5 * v + .5 * (np.bincount(E2[:, 0], v[E2[:, 1]], len(SP)) + np.bincount(E2[:, 1], v[E2[:, 0]], len(SP))) / dg2
+    if v.max() > .05: shorts.data.attributes.new('lit_' + n, 'FLOAT', 'POINT').data.foreach_set('value', v.astype(np.float32))
+# one printed logo, front of the left thigh above the hem: flat projection, stored so it moves with the cloth
+cx, cz, wd = .158, .738, .040; t = np.radians(-28); u = ((SP[:, 0] - cx) * np.cos(t) - (SP[:, 1] + .095) * np.sin(t)) / wd + .5; v = (SP[:, 2] - cz) / wd + .5
+front = (SP[:, 1] < -.01) & (SP[:, 0] > .05); uv = np.stack([np.where(front, u, 9), v, np.zeros(len(SP))], 1); shorts.data.attributes.new('logo', 'FLOAT_VECTOR', 'POINT').data.foreach_set('vector', uv.astype(np.float32).ravel())
 co = P; hid = (co[:, 2] < 1.045 + .05 * co[:, 1] - .025) & (co[:, 2] > .700 - .10 * (np.abs(co[:, 0]) - .12) + .025) & (np.abs(co[:, 0]) < .225)
 bm = bmesh.new(); bm.from_mesh(body.data); bm.verts.ensure_lookup_table(); bmesh.ops.delete(bm, geom=[bm.verts[i] for i in np.nonzero(hid)[0]], context='VERTS'); bm.to_mesh(body.data); bm.free()
 print('BUILT', len(P), 'verts', len(shorts.data.vertices), 'shorts; lit:', lit)
