@@ -1,10 +1,11 @@
 """Back squat on the hand-made figure. The joint angles come from the back squat already checked against
 video (back-squat/); hips, knees, elbows and wrists are solved again for this figure's own lengths.
-Blender -b figure.blend -P squat.py -- <motion.json> <out.npz> <frames: a,b,c>"""
+The skin is worked out region by region by cook.py, which reads frame() and KEYS from here."""
 import bpy, sys, os, json, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); sys.dont_write_bytecode = True
 import numpy as np, sculpt as K, flex
-src, out, fr = sys.argv[sys.argv.index('--') + 1:][:3]; D = json.load(open(src)); fr = [int(x) for x in fr.split(',')]
+D = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'squat_motion.json')))
+KEYS = ([16, 24, 30, 35, 39, 43, 47, 51, 55, 59, 63], [104, 99, 95, 91, 87, 83, 79, 75, 71, 67])      # two walks, both starting from standing
 A = np.array; U = K.unit; J = K.J; d, d2, f, o = K.d, K.d2, K.f, K.o
 rig = bpy.data.objects['Rig']; rest = {(b.name[:-2] if b.name.endswith('_l') else b.name): (A(b.head_local), A(b.tail_local)) for b in rig.data.bones if not b.name.endswith('_r')}
 parent = {(b.name[:-2] if b.name.endswith('_l') else b.name): (b.parent.name.removesuffix('_l') if b.parent else None) for b in rig.data.bones if not b.name.endswith('_r')}
@@ -71,19 +72,3 @@ def between(M, t):
         p = parent[b]; L = M[b] if p is None else np.linalg.inv(M[p]) @ M[b]; R = A(Q().slerp(Matrix(L[:3, :3].tolist()).to_quaternion(), t).to_matrix()); h = rest[b][0]; mv = pt(L, h) - h
         N = at(R, h, h + mv * t); O[b] = N if p is None else O[p] @ N
     return O
-
-
-if __name__ == '__main__':
-    t0 = time.time(); obs = [bpy.data.objects[n] for n in ('Figure', 'Shorts')]; st = []
-    for ob in obs:
-        n = len(ob.data.vertices); a = np.empty(n * 3); ob.data.vertices.foreach_get('co', a); E = np.empty(len(ob.data.edges) * 2, int); ob.data.edges.foreach_get('vertices', E); P0 = a.reshape(-1, 3); st.append([P0, E.reshape(-1, 2), P0.copy()])
-    I = {b: np.eye(4) for b in rest}; last = both(I); M0 = frame(fr[0])[0]; res = [[], []]; bars = []
-    for k in range(1, 7):
-        M = both(between(M0, k / 6))
-        for s_ in st: s_[2] = flex.settle(fx, s_[0], (s_[2], last), M, s_[1], 3)
-        last = M
-    for i in fr:
-        m, bar, Rs = frame(i); M = both(m)
-        for q, s_ in enumerate(st): s_[2] = flex.settle(fx, s_[0], (s_[2], last), M, s_[1], 4); res[q].append(s_[2].astype(np.float32))
-        last = M; bars.append(bar)
-    np.savez(out, body=A(res[0]), shorts=A(res[1]), bar=A(bars), frames=A(fr)); print('SQUAT', fr, round(time.time() - t0, 1), 's bar', bars[0].round(3), bars[-1].round(3))

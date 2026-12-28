@@ -1,5 +1,5 @@
 """Export the figure and one exercise for the iOS app.
-Blender -b figure.blend -P export_app.py -- <motion.json> <outdir> <exercise id> <cache.npz ...>
+Blender -b figure.blend -P export_app.py -- <outdir> <exercise id> <cache.npz ...>
 
 figure_mesh.bin      triangles, muscle groups per vertex, logo UV: shared by every exercise
 <id>_figure.bin      this exercise: K shapes per vertex (int16 position, int8 normal), K weights per frame,
@@ -9,9 +9,9 @@ import bpy, sys, os, json, subprocess, struct, hashlib
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); sys.dont_write_bytecode = True
 import numpy as np
 from mathutils.kdtree import KDTree
-av = sys.argv[sys.argv.index('--') + 1:]; src, out, ex, caches = av[0], av[1], av[2], av[3:]
-sys.argv = ['x', '--', src, 'x', '16']; import squat as SQ
-FPS, TOP, DOWN, HOLD, UP, START = 24, .5, 2.0, .3, 1.6, 14.4; BODY, CLOTH, TOL = 23000, 5500, 5.5e-3      # 1 vertex in 1000 may be 5.5 mm off; the median error is about .1 mm
+av = sys.argv[sys.argv.index('--') + 1:]; out, ex, caches = av[0], av[1], av[2:]
+import squat as SQ
+FPS, TOP, DOWN, HOLD, UP, START = 24, .5, 2.0, .3, 1.6, 14.4; BODY, ENDS, CLOTH, TOL = 29000, 12000, 5500, 5.5e-3      # 1 vertex in 1000 may be 5.5 mm off; the median error is about .1 mm
 yup = lambda a: np.stack([a[..., 0], a[..., 2], -a[..., 1]], -1)
 
 
@@ -26,12 +26,18 @@ def save(name, head, parts):
 def pick(name, target):
     """Fewer triangles: which original vertices to keep, and the new triangles."""
     o = bpy.data.objects[name]; n = len(o.data.vertices); a = np.empty(n * 3); o.data.vertices.foreach_get('co', a); P = a.reshape(-1, 3)
-    c = o.copy(); c.data = o.data.copy(); c.modifiers.clear(); c.parent = None; bpy.context.scene.collection.objects.link(c); m = c.modifiers.new('d', 'DECIMATE'); m.ratio = target / n; m.use_collapse_triangulate = True
-    if name == 'Figure':
-        g = c.vertex_groups.new(name='keep'); g.add(np.nonzero((np.abs(P[:, 0]) > .5) | (P[:, 2] > 1.55) | (P[:, 2] < .05))[0].tolist(), 1, 'REPLACE'); m.vertex_group = 'keep'; m.invert_vertex_group = True; m.vertex_group_factor = .6
+    c = o.copy(); c.data = o.data.copy(); c.modifiers.clear(); c.parent = None; bpy.context.scene.collection.objects.link(c); ends = (np.abs(P[:, 0]) > .5) | (P[:, 2] > 1.55) | (P[:, 2] < .06)
+    steps = [(np.ones(n, bool), target, n)]
+    if name == 'Figure': mid = n - ends.sum() + ENDS; steps = [(ends, mid, n), (~ends, target, mid)]      # hands, feet and head have their own budget, so fine fingers never cost the trunk
+    for k_, (who, to, of) in enumerate(steps):
+        g = c.vertex_groups.new(name=f'g{k_}'); g.add(np.nonzero(who)[0].tolist(), 1, 'REPLACE'); m = c.modifiers.new('d', 'DECIMATE'); m.ratio = to / of; m.use_collapse_triangulate = True; m.vertex_group = g.name; m.vertex_group_factor = 1000
     e = c.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); q = np.empty(len(e.vertices) * 3); e.vertices.foreach_get('co', q); T = np.array([t.vertices[:] for t in e.polygons])
-    k = KDTree(n); [k.insert(p, i) for i, p in enumerate(P)]; k.balance(); ix = np.array([k.find(p)[1] for p in q.reshape(-1, 3)]); T = ix[T]; T = T[(T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2])]; u, inv = np.unique(T, return_inverse=True)
-    F = np.array([f.vertices[:] if len(f.vertices) == 4 else (*f.vertices[:], f.vertices[2]) for f in o.data.polygons]); return o, u, inv.reshape(-1, 3), F
+    k = KDTree(n); [k.insert(p, i) for i, p in enumerate(P)]; k.balance(); ix = np.array([k.find(p)[1] for p in q.reshape(-1, 3)]); T = ix[T]; T = T[(T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2])]; u, inv = np.unique(T, return_inverse=True); print('EXPORT', name, 'ends', int(ends[u].sum()), 'rest', int((~ends)[u].sum()))
+    if name == 'Figure' and (~ends)[u].sum() < 14000: sys.exit('EXPORT stopped: too few points left on the trunk and limbs')
+    F = []
+    for f in o.data.polygons:                      # quads as they are, larger faces as a fan
+        v = f.vertices[:]; F += [(v[0], v[i], v[i + 1], v[min(i + 2, len(v) - 1)]) for i in range(1, max(len(v) - 1, 2), 2) if i + 1 < len(v)]
+    F = np.array(F); return o, u, inv.reshape(-1, 3), F
 
 
 def normals(X, F):

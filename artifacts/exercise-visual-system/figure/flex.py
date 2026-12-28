@@ -11,7 +11,7 @@ CARRY = dict(neck=['spine_03', 'neck_01', 'head'], head=['head'], bone=['spine_0
              delt_front=['clavicle', 'upperarm'], delt_side=['clavicle', 'upperarm'], delt_rear=['clavicle', 'upperarm'], traps=['spine_02', 'spine_03', 'neck_01', 'clavicle'],
              rear_cuff=['spine_03', 'clavicle', 'upperarm'], lats=['spine_01', 'spine_02', 'spine_03', 'upperarm'], lower_back=SPINE, serratus=['spine_02', 'spine_03'], abs=SPINE, obliques=SPINE,
              glutes=['pelvis', 'thigh'], glute_med=['pelvis', 'thigh'], thigh=['thigh'], quads=['pelvis', 'thigh', 'calf'], adductors=['pelvis', 'thigh'], hams=['pelvis', 'thigh', 'calf'],
-             knee=['thigh', 'calf'], shin=['calf'], calves=['thigh', 'calf', 'foot'], shin_front=['calf', 'foot'], foot=['foot', 'ball'], arm=['upperarm'], biceps=['clavicle', 'upperarm', 'lowerarm'],
+             knee=['thigh', 'calf'], tendon=['calf'], shin=['calf'], calves=['thigh', 'calf', 'foot'], shin_front=['calf', 'foot'], foot=['foot', 'ball'], arm=['upperarm'], biceps=['clavicle', 'upperarm', 'lowerarm'],
              triceps=['clavicle', 'upperarm', 'lowerarm'], brachialis=['upperarm', 'lowerarm'], elbow=['upperarm', 'lowerarm'], forearm_core=['lowerarm'], forearms=['upperarm', 'lowerarm', 'hand'],
              hand=['hand'] + [f'{n}_0{i}' for n in ('thumb', 'index', 'middle', 'ring', 'pinky') for i in (1, 2, 3)])
 # Muscles that cross the shoulder: only the stretch between these two points of their length (0 = origin,
@@ -101,7 +101,7 @@ class Flex:
         for m, d_, sh, use, tg in found:
             g0 = np.exp(-(d_ - near[m]) / .006); tight[m] += g0 * tg; tot[m] += g0; g = g0[:, None] * sh
             for c, n in enumerate(use): W[m, names.index(n)] += g[:, c]
-        W /= W.sum(1, keepdims=True) + 1e-12; deg = np.maximum(np.bincount(E.ravel(), minlength=len(P)), 1); L = np.linalg.norm(P[E[:, 0]] - P[E[:, 1]], axis=1).mean()
+        W /= W.sum(1, keepdims=True) + 1e-12; deg = np.maximum(np.bincount(E.ravel(), minlength=len(P)), 1); L = .0045      # fixed, so a region on its own gives the same result as the whole body
         fine = P[:, 2] < .06 if len(P) else None; fine = fine | (np.linalg.norm(P - K.J['wrist'], axis=1) > .1) & (P[:, 0] > .5)
         for it in range(int((.022 / L) ** 2)):
             A_ = np.stack([np.bincount(E[:, 0], W[E[:, 1], c], len(P)) + np.bincount(E[:, 1], W[E[:, 0], c], len(P)) for c in range(len(names))], 1) / deg[:, None]
@@ -140,6 +140,51 @@ def poly(p, P):
         ww, tt = w[i] + (w[i + 1] - w[i]) * k, t[i] + (t[i + 1] - t[i]) * k
         best = np.minimum(best, K._ell(np.stack([q @ s, q @ u, over], -1), np.stack([ww, tt, np.minimum(ww, tt) * cap * 1.2], -1)))
     return best
+
+
+def ease(P0, P, E, at, size, times, strength=.6):
+    """Let the skin span a fold instead of falling into it, inside one soft ellipsoid of the rest pose (both sides)."""
+    q = P0.copy(); q[:, 0] = np.abs(q[:, 0]); w = np.clip(1.5 - np.linalg.norm((q - at) / size, axis=1), 0, 1); w = (w * w * (3 - 2 * w))[:, None] * strength; full = P.copy(); hit = (w[E, 0] > 0).any(1); use = np.unique(E[hit]); loc = np.full(len(P), -1); loc[use] = np.arange(len(use)); e = loc[E[hit]]
+    if not len(use): return full
+    P, w, n = P[use].copy(), w[use], len(use); dg = np.maximum(np.bincount(e.ravel(), minlength=n), 1)[:, None]
+    for _ in range(times): P += w * (np.stack([np.bincount(e[:, 0], P[e[:, 1], c], n) + np.bincount(e[:, 1], P[e[:, 0], c], n) for c in range(3)], 1) / dg - P)
+    full[use] = P; return full
+
+
+def press(P0, P, rest, M, amount, H=.060):
+    """Close the fold of a deeply bent knee: hamstrings and calf lie flat on each other up to the joint,
+    with no pocket left between them. Works in the plane halfway between thigh and calf
+    (the skin meets about 1 cm on the calf's side of it)."""
+    P = P.copy()
+    for s, sg in (('l', 1), ('r', -1)):
+        f = np.array([sg, 1, 1]); at = lambda b, q: M[s][b][:3, :3] @ (q * f) + M[s][b][:3, 3]; h, k, n = at('thigh', rest['thigh'][0]), at('calf', rest['calf'][0]), at('calf', rest['calf'][1]); u, v = K.unit(h - k), K.unit(n - k); b, c = K.unit(u + v), K.unit(u - v)
+        m = np.nonzero((P0[:, 0] * sg > 0) & (P0[:, 2] > .20) & (P0[:, 2] < .85))[0]; q = P[m] - k; l = q @ b; t = np.minimum(np.clip((l - .015) / .045, 0, 1), np.clip((.150 - l) / .050, 0, 1)); t = t * t * (3 - 2 * t) * np.clip((P0[m, 1] + .018) / .024, 0, 1); y = q @ c + .012 * np.clip(l / .08, 0, 1); a = np.minimum(np.abs(y) / H, 1)
+        up = P0[m, 2] > rest['calf'][0][2]; to = np.sign(y) * np.where(a < 1, a ** 3 * (3 - 2 * a) * H, np.abs(y)); to = np.where(up, np.maximum(to, 4e-4), np.minimum(to, -4e-4))      # thigh and calf never pass through each other
+        P[m] += ((to - y) * t * amount)[:, None] * c
+    return P
+
+
+def taut(P0, P, E, times=110):
+    """Cloth between the legs is stretched, not poured: relax the gusset of the shorts so it spans
+    the hollows instead of folding into them. P0 = rest, P = posed, E = edges."""
+    w = np.clip(1.5 - np.sqrt((P0[:, 0] / .085) ** 2 + ((P0[:, 1] - .005) / .16) ** 2 + ((P0[:, 2] - .865) / .085) ** 2), 0, 1); w = (w * w * (3 - 2 * w))[:, None]
+    ix = np.nonzero(w[:, 0])[0]; loc = np.full(len(P), -1); hit = (w[E, 0] > 0).any(1); use = np.unique(E[hit]); loc[use] = np.arange(len(use)); e = loc[E[hit]]; q = P[use].copy(); m = w[use] * .6; dg = np.maximum(np.bincount(e.ravel(), minlength=len(use)), 1)[:, None]
+    for _ in range(times): q += m * (np.stack([np.bincount(e[:, 0], q[e[:, 1], c], len(use)) + np.bincount(e[:, 1], q[e[:, 0], c], len(use)) for c in range(3)], 1) / dg - q)
+    out = P.copy(); out[use] = q; return out
+
+
+def mend(P0, P, E, rounds=5):
+    """Find skin that has crumpled (a point stands off its neighbours far more than it did at rest)
+    in the folds of a pose, and smooth only there."""
+    n = len(P); dg = np.maximum(np.bincount(E.ravel(), minlength=n), 1).astype(float); a, b = E[:, 0], E[:, 1]; avg = lambda x: (np.bincount(a, x[b], n) + np.bincount(b, x[a], n)) / dg
+    rx = lambda X: np.stack([avg(X[:, c]) for c in range(3)], 1); L = (np.bincount(a, np.linalg.norm(P0[a] - P0[b], axis=1), n) + np.bincount(b, np.linalg.norm(P0[a] - P0[b], axis=1), n)) / dg
+    r0 = np.linalg.norm(rx(P0) - P0, axis=1) / L; P = P.copy(); seen = 0
+    for _ in range(rounds):
+        m = np.clip((np.linalg.norm(rx(P) - P, axis=1) / L - r0 * 1.4 - .10) / .12, 0, 1); seen = max(seen, int((m > .5).sum()))
+        for _ in range(4): m = np.maximum(m, np.minimum(1, avg(m) * 1.35))
+        m = m[:, None] * .6
+        for _ in range(6): P += m * (rx(P) - P)
+    return P, seen, int((np.linalg.norm(rx(P) - P, axis=1) / L - r0 * 1.4 > .16).sum())
 
 
 def settle(fx, P0, prev, M, E, steps=4):

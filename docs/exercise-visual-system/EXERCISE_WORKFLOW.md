@@ -114,3 +114,13 @@ Dạng khối (từ 16–17/11, chi tiết ở `MODULAR_3D_PLAN.md`):
 - Không dùng `--auto`, không squash.
 - Báo lên #527 theo **thấy / đổi / kiểm / NOT RUN**: ghi các video và trang đã xem, kết quả QA, simulator.
 - Có chạm tới hạn chế hay việc hoãn thì cập nhật `apps/ios/docs/CONSTRAINTS_AND_DEFERRED.md`.
+
+## Nhân vật tự nặn: sửa từng vùng (28/12/2026)
+
+Bộ mã ở `artifacts/exercise-visual-system/figure/`. Da được tính theo 12 vùng (đầu, ngực, bụng, vai, khuỷu, bàn tay, hông, đùi, gối, cẳng chân, bàn chân, quần), mỗi vùng một tệp nhớ. Sửa vùng nào chỉ tính lại vùng đó.
+
+1. `Blender -b -P build.py -- figure.blend .005`: dựng lại hình (khoảng 25 giây), chỉ cần khi sửa `sculpt.py` hay `build.py`.
+2. `python3 cook.py figure.blend squat <thư mục nhớ>`: tự tìm và tính lại các vùng đã cũ, rồi ghép. Thêm `--only knee` khi đang thử (giữ nguyên phần còn lại), `--redo knee` để ép tính lại.
+3. Lỗi riêng của một vùng thì vá trong `regions.py` (`fix_knee`, `fix_shorts`…): chỉ mất vài giây.
+4. Trước khi xuất, chạy lại bước 2 không kèm `--only` tới khi báo `to do: nothing`.
+5. `Blender -b figure.blend -P export_app.py -- <ExerciseDemos> back_squat <thư mục nhớ>/squat.npz`, rồi xem trong simulator ở cả bốn góc.
