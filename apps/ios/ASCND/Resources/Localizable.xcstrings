@@ -4211,52 +4211,6 @@
         }
       }
     },
-    "ps.results": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Results"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kết quả"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Resultados"
-          }
-        }
-      }
-    },
-    "ps.missing": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Needs more data"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cần thêm dữ liệu"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Faltan datos"
-          }
-        }
-      }
-    },
     "ps.failed": {
       "extractionState": "manual",
       "localizations": {
@@ -4276,29 +4230,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "No se pudieron cargar los últimos 7 días. Desliza para reintentar."
-          }
-        }
-      }
-    },
-    "ps.attentionCount %lld": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld need attention"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld cần chú ý"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld requieren atención"
           }
         }
       }
@@ -46215,29 +46146,6 @@
         }
       }
     },
-    "today.more.title": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "More about today"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Thêm về hôm nay"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Más sobre hoy"
-          }
-        }
-      }
-    },
     "today.minutes %lld": {
       "extractionState": "manual",
       "localizations": {
@@ -47269,29 +47177,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hơi ít"
-          }
-        }
-      }
-    },
-    "tc.short.needEffort": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No effort rated"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sin esfuerzo anotado"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chưa chấm gắng sức"
           }
         }
       }
@@ -69882,29 +69767,6 @@
         }
       }
     },
-    "ps.legend.fill": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fill = % of 7-day goal"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Relleno = % de la meta de 7 días"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mức tô = % mục tiêu 7 ngày"
-          }
-        }
-      }
-    },
     "eg.demo3d.unverified": {
       "extractionState": "manual",
       "localizations": {
@@ -77261,29 +77123,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nổi bật"
-          }
-        }
-      }
-    },
-    "community.locked.sub": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "In development"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "En desarrollo"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Đang phát triển"
           }
         }
       }
@@ -89130,29 +88969,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aún queda 1 serie. El entrenamiento se guardará con lo que has hecho."
-          }
-        }
-      }
-    },
-    "ps.attentionCount.one": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "1 needs attention"
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "1 cần chú ý"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "1 requiere atención"
           }
         }
       }

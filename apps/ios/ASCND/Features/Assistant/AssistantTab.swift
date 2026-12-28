@@ -89,7 +89,7 @@ struct AssistantTab: View {
     var id: String { rawValue }
   }
 
-  /// Chữ A của logo, tóm tắt 7 ngày, Koa.
+  /// Chữ A của logo đứng đầu trang (Kiệt 27/12: "vì nó là logo của app"), tóm tắt 7 ngày, sáu nhóm.
   @ViewBuilder private var heroBlocks: some View {
     // Mock bản 10 (Kiệt duyệt 22/10): chữ A của logo, 6 nhóm, mỗi nhóm một chữ
     // trạng thái; thẻ cân nặng đầy đủ chuyển vào "Thêm → Cân nặng & số đo".
@@ -102,11 +102,33 @@ struct AssistantTab: View {
         .frame(maxWidth: 260)
         .frame(maxWidth: .infinity)
         .padding(.top, DS.Spacing.sm)
-      ProgressLegend()
       focusBlock(results)
-      // Chỉ khi Gains của đúng tài khoản này đã về: không bao giờ hiện hạng của người khác hay số 0 giả.
-      if let g = services.koaGainsNow, g.userId == flow.today.userId {
-        ProgressKoaRow(state: g.state, lang: lang) { path.append(.journey) }
+      // Chữ A và các hàng là một khối (Kiệt duyệt mock 27/12): chữ A đã là thanh tiến độ, hàng nói con số.
+      ProgressResultsList(results: results, canPlan: flow.plan != nil) { r in
+        zoomGroup = nil
+        path.append(.group(r.group))
+      } log: { g in
+        switch g {
+        case .training: logging = .plan
+        case .nutrition: logging = .meal
+        case .body: logging = .weight
+        default: logging = .sleep
+        }
+      }
+    } else if case .failed = progress?.phase {
+      Text("ps.failed").font(DS.TextStyle.footnote).foregroundStyle(DS.Color.mutedForeground.swiftUI)
+    } else {
+      ProgressView().frame(maxWidth: .infinity, minHeight: 200)
+    }
+  }
+
+  /// Sức mạnh, thẻ thí nghiệm nếu có, rồi "Thêm".
+  @ViewBuilder private var resultBlocks: some View {
+    if progressResults != nil {
+      // Đọc xong mới hiện, kẻo người đã tập thấy "Chưa có bài nào" trong lúc chờ.
+      if let insights = flow.insights, insights.loaded {
+        sectionTitle("strength.title")
+        GymStrengthCard(lifts: GymStrength.lifts(insights.performances, on: Self.today())) { path.append(.strength) }
       }
       if let trial = koaTrial, let verdict = koaTrialVerdict {
         KoaTrialResultCard(pair: trial.pair, verdict: verdict) {
@@ -132,75 +154,58 @@ struct AssistantTab: View {
             koaTrial = s
           })
       }
-    } else if case .failed = progress?.phase {
-      Text("ps.failed").font(DS.TextStyle.footnote).foregroundStyle(DS.Color.mutedForeground.swiftUI)
-    } else {
-      ProgressView().frame(maxWidth: .infinity, minHeight: 200)
     }
+    moreBlock
   }
 
-  /// "Kết quả", việc còn thiếu dữ liệu, rồi "Thêm".
-  @ViewBuilder private var resultBlocks: some View {
-    if let results = progressResults {
-      // Đọc xong mới hiện, kẻo người đã tập thấy "Chưa có bài nào" trong lúc chờ.
-      if let insights = flow.insights, insights.loaded {
-        sectionTitle("strength.title")
-        GymStrengthCard(lifts: GymStrength.lifts(insights.performances, on: Self.today())) { path.append(.strength) }
-      }
-      let shown = ProgressStatus.ordered(results).filter { $0.level != .insufficient }
-      if !shown.isEmpty {
-        sectionHeader("ps.results", trailing: attentionLine(results), info: true)
-        ProgressResultsList(results: shown) { r in
-          zoomGroup = nil
-          path.append(.group(r.group))
-        }
-      }
-      let missing = results.filter { $0.level == .insufficient }
-      if !missing.isEmpty {
-        sectionTitle("ps.missing")
-        // Chưa có lịch tập là việc đầu tiên của người mới: có nút như các hàng khác (22/12).
-        ProgressMissingCard(results: missing, canPlan: flow.plan != nil) { g in
-          switch g {
-          case .training: logging = .plan
-          case .nutrition: logging = .meal
-          case .body: logging = .weight
-          default: logging = .sleep
+  /// Bậc của Koa. Chỉ khi Gains của đúng tài khoản này đã về: không bao giờ hiện hạng của người khác.
+  private var koaTierName: String? {
+    guard let g = services.koaGainsNow, g.userId == flow.today.userId else { return nil }
+    return KoaTierText.name(KoaGains.tier(g.state.points), lang: lang)
+  }
+
+  /// "Thêm". Không còn hàng nào thì không để tiêu đề đứng một mình.
+  @ViewBuilder private var moreBlock: some View {
+    let tier = koaTierName
+    if tier != nil || awards != nil || CommunityGate.isOpen {
+      sectionTitle("progress.more")
+      VStack(spacing: 0) {
+        if let tier {
+          // Số Gains chỉ ở đầu Hôm nay (Kiệt duyệt mock 27/12); đây là lối vào Hành trình.
+          Button { openMore(.journey) } label: {
+            WorkoutsHomeView.toolRow(
+              "flag.fill", String(localized: "journey.title"), sub: tier, tint: DS.Color.metricSteel.swiftUI)
           }
+          .buttonStyle(.plain)
+          .matchedTransitionSource(id: "more.journey", in: heroZoom)
+          .accessibilityIdentifier("progress.koa")
+        }
+        if awards != nil {
+          if tier != nil { RowDivider(58) }
+          Button { openMore(.awards) } label: {
+            WorkoutsHomeView.toolRow(
+              "trophy", String(localized: "aw.title"), sub: awardsLine, tint: DS.Color.readinessYellow.swiftUI)
+          }
+          .buttonStyle(.plain)
+          .matchedTransitionSource(id: "more.awards", in: heroZoom)
+        }
+        // Tổng kết tuần chuyển sang nút tròn của tab Performance (Kiệt 03/12).
+        // Bản phát hành không có hàng này: dòng "đang phát triển" bỏ 27/12 (Kiệt duyệt mock; App Store không nhận phần dở).
+        if CommunityGate.isOpen {
+          if tier != nil || awards != nil { RowDivider(58) }
+          Button { openMore(.community) } label: {
+            WorkoutsHomeView.toolRow(
+              "person.2", String(localized: "tab.community"), sub: nil, tint: DS.Color.metricRose.swiftUI)
+          }
+          .buttonStyle(.plain)
+          .matchedTransitionSource(id: "more.community", in: heroZoom)
         }
       }
+      .clipShape(RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous))
+      .todayCard()
+      // Apple Health chỉ ở Cài đặt (15/10, chủ dự án: "chỉ để apple health trong
+      // cài đặt các tab khác gỡ").
     }
-    sectionTitle("progress.more")
-    VStack(spacing: 0) {
-      if awards != nil {
-        Button { openMore(.awards) } label: {
-          WorkoutsHomeView.toolRow(
-            "trophy", String(localized: "aw.title"), sub: awardsLine, tint: DS.Color.readinessYellow.swiftUI)
-        }
-        .buttonStyle(.plain)
-        .matchedTransitionSource(id: "more.awards", in: heroZoom)
-        RowDivider(58)
-      }
-      // Tổng kết tuần chuyển sang nút tròn của tab Performance (Kiệt 03/12).
-      if CommunityGate.isOpen {
-        Button { openMore(.community) } label: {
-          WorkoutsHomeView.toolRow(
-            "person.2", String(localized: "tab.community"), sub: nil, tint: DS.Color.metricRose.swiftUI)
-        }
-        .buttonStyle(.plain)
-        .matchedTransitionSource(id: "more.community", in: heroZoom)
-      } else {
-        // Khoá (30/11): chỉ báo đang phát triển, không bấm được.
-        WorkoutsHomeView.toolRow(
-          "hammer", String(localized: "tab.community"), sub: String(localized: "community.locked.sub"),
-          tint: DS.Color.mutedForeground.swiftUI)
-          .opacity(0.6)
-          .accessibilityIdentifier("progress.community.locked")
-      }
-    }
-    .clipShape(RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous))
-    .todayCard()
-    // Apple Health chỉ ở Cài đặt (15/10, chủ dự án: "chỉ để apple health trong
-    // cài đặt các tab khác gỡ").
   }
 
   var body: some View {
@@ -274,7 +279,7 @@ struct AssistantTab: View {
           if let memory { CoachMemoryView(book: memory) }
         case .trends:
           if let metrics { trendsScreen(metrics, top: nil) }
-        case .journey: KoaJourneyView()
+        case .journey: KoaJourneyView().todayZoom(ifFrom: moreSource == .journey ? "more.journey" : nil, in: heroZoom)
         case .strength: if let insights = flow.insights { GymStrengthView(insights: insights, today: Self.today()) }
         case .awards:
           if let awards {
@@ -509,12 +514,6 @@ struct AssistantTab: View {
     return progress?.results(training: ProgressStatus.training(trainingWindow, today: flow.today.today), stepsGoal: goal)
   }
 
-  private func attentionLine(_ results: [ProgressStatus.Result]) -> String? {
-    let n = results.filter { $0.level == .attention }.count
-    guard n > 0 else { return nil }
-    return n == 1 ? String(localized: "ps.attentionCount.one") : String(localized: "ps.attentionCount \(n)")
-  }
-
   /// "7 ngày qua" (trước 17/12: "Tuần này"): nhóm cần chú ý quan trọng nhất (luật, không AI).
   @ViewBuilder private func focusBlock(_ results: [ProgressStatus.Result]) -> some View {
     // Hụt nhất trước (cùng thứ tự với hàng Kết quả, Kiệt 11/12); có nhóm "Tốt" thì nói cả phần ổn.
@@ -536,7 +535,7 @@ struct AssistantTab: View {
       String(localized: "ps.focus.good")
     }
     VStack(alignment: .leading, spacing: 4) {
-      SectionHeading(String(localized: "ps.week"))
+      sectionHeader("ps.week")
       Text(verbatim: text)
         .font(DS.TextStyle.body)
         .foregroundStyle(DS.Color.mutedForeground.swiftUI)
@@ -566,28 +565,25 @@ struct AssistantTab: View {
     .fixedSize(horizontal: false, vertical: true)
   }
 
-  private func sectionHeader(_ key: String.LocalizationValue, trailing: String?, info: Bool = false) -> some View {
+  private func sectionHeader(_ key: String.LocalizationValue) -> some View {
     SectionHeading(String(localized: key)) {
       // "Về các kết quả này" thu vào nút ⓘ (Kiệt 11/12) thay vì đoạn dài cuối trang.
-      if info {
-        Button { showAbout = true } label: {
-          Image(systemName: "info.circle")
-            .font(.body.weight(.medium))
-            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-            .frame(minWidth: 44, minHeight: 44)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .frame(height: 24)
-        .accessibilityLabel(Text("ps.about.title"))
-        .sheet(isPresented: $showAbout) {
-          about
-            .padding(DS.Spacing.lg)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .mediumSheet()
-        }
+      Button { showAbout = true } label: {
+        Image(systemName: "info.circle")
+          .font(.body.weight(.medium))
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+          .frame(minWidth: 44, minHeight: 44)
+          .contentShape(Rectangle())
       }
-      if let trailing { Text(verbatim: trailing) }
+      .buttonStyle(.plain)
+      .frame(height: 24)
+      .accessibilityLabel(Text("ps.about.title"))
+      .sheet(isPresented: $showAbout) {
+        about
+          .padding(DS.Spacing.lg)
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .mediumSheet()
+      }
     }
     .padding(.top, DS.Spacing.sm)
   }

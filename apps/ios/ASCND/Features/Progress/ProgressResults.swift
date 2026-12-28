@@ -194,11 +194,14 @@ extension ProgressStyle {
   }
 }
 
-/// Kết quả liếc được: một thẻ, mỗi nhóm một hàng (vòng nhỏ màu nhóm + tên + chữ
-/// trạng thái ngắn + số chính). Câu giải thích và dòng số đầy đủ ở trang chi tiết.
+/// Kết quả liếc được: một thẻ, đủ sáu nhóm, mỗi nhóm một hàng mang đúng biểu tượng của mảng ấy trên chữ A.
+/// Nhóm chưa đủ dữ liệu nằm cuối, có nút Ghi thay cho số (27/12, trước là mục "Cần thêm dữ liệu" riêng).
 struct ProgressResultsList: View {
   let results: [ProgressStatus.Result]
+  /// Có kế hoạch tuần để mở: hàng Tập luyện chưa có lịch hiện nút "Lên lịch".
+  var canPlan = false
   let open: (ProgressStatus.Result) -> Void
+  let log: (ProgressStatus.Group) -> Void
 
   /// Thiếu nhiều nhất trước (Kiệt 11/12): "Cần chú ý", rồi "Gần đạt" — mỗi mức theo tỉ lệ đạt
   /// tăng dần — rồi "Tốt", "Chưa đủ dữ liệu".
@@ -210,7 +213,7 @@ struct ProgressResultsList: View {
           return fa != fb ? fa < fb : a.offset < b.offset
         }.map(\.element)
     }
-    return byFraction(.attention) + byFraction(.near) + rs.filter { $0.level != .attention && $0.level != .near }
+    return byFraction(.attention) + byFraction(.near) + rs.filter { $0.level == .good } + rs.filter { $0.level == .insufficient }
   }
 
   var body: some View {
@@ -219,8 +222,12 @@ struct ProgressResultsList: View {
     let loud = Set(rows.filter { $0.level == .attention }.prefix(2).map(\.group))
     VStack(spacing: 0) {
       ForEach(Array(rows.enumerated()), id: \.element.group) { i, r in
-        if i > 0 { RowDivider() }
-        ProgressResultCard(result: r, loud: loud.contains(r.group)) { open(r) }
+        if i > 0 { RowDivider(60) }
+        if r.level == .insufficient {
+          ProgressMissingRow(result: r, canPlan: canPlan) { log(r.group) }
+        } else {
+          ProgressResultCard(result: r, loud: loud.contains(r.group)) { open(r) }
+        }
       }
     }
     .clipShape(RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous))
@@ -230,8 +237,8 @@ struct ProgressResultsList: View {
   }
 }
 
-/// Một hàng kết quả (Kiệt 11/12; vạch màu dọc bỏ 23/12 vì trùng thanh bên dưới): tên, lý do cụ thể ("Thiếu 46 g đạm mỗi ngày"),
-/// thanh mảnh tỉ lệ đạt mục tiêu, số kèm mục tiêu. Câu "nên làm gì" ở chi tiết.
+/// Một hàng kết quả (Kiệt 11/12): biểu tượng nhóm, tên, lý do cụ thể ("Thiếu 46 g đạm mỗi ngày"), số kèm mục tiêu.
+/// Thanh tỉ lệ bỏ 27/12: chữ A ngay trên đã tô đúng tỉ lệ ấy. Câu "nên làm gì" ở chi tiết.
 struct ProgressResultCard: View {
   let result: ProgressStatus.Result
   /// Lý do mang màu "Cần chú ý" — chỉ hai nhóm hụt nhất.
@@ -243,30 +250,26 @@ struct ProgressResultCard: View {
     let name = ProgressStyle.name(result.group)
     let reason = ProgressStyle.reason(result, unit: unit)
     let glance = ProgressStyle.glance(result, unit: unit)
-    let tint = ProgressStyle.color(result.group)
-    let fraction = ProgressStyle.ringFraction(result)
     Button(action: open) {
       HStack(spacing: 12) {
-        VStack(alignment: .leading, spacing: 5) {
-          // Số đứng cùng dòng với tên, câu nhận xét có cả chiều ngang bên dưới: câu dài (tiếng Tây Ban Nha,
-          // iPhone nhỏ) không còn đẩy số xuống dưới và làm tên nhỏ lại, khác các hàng cạnh (22/12).
-          VStack(alignment: .leading, spacing: 1) {
-            ViewThatFits(in: .horizontal) {
-              HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.sm) {
-                title(name)
-                Spacer(minLength: DS.Spacing.sm)
-                number(glance)
-              }
-              VStack(alignment: .leading, spacing: 2) {
-                title(name)
-                number(glance)
-              }
+        IconTile(ProgressStyle.symbol(result.group), tint: ProgressStyle.color(result.group))
+        // Số đứng cùng dòng với tên, câu nhận xét có cả chiều ngang bên dưới: câu dài (tiếng Tây Ban Nha,
+        // iPhone nhỏ) không còn đẩy số xuống dưới và làm tên nhỏ lại, khác các hàng cạnh (22/12).
+        VStack(alignment: .leading, spacing: 1) {
+          ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.sm) {
+              title(name)
+              Spacer(minLength: DS.Spacing.sm)
+              number(glance)
             }
-            reasonLine(reason)
+            VStack(alignment: .leading, spacing: 2) {
+              title(name)
+              number(glance)
+            }
           }
-          ThinBar(fraction: fraction, tint: tint)
-            .accessibilityHidden(true)
+          reasonLine(reason)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, 10)
         Image(systemName: "chevron.right")
           .font(.caption.weight(.semibold))
@@ -294,7 +297,7 @@ struct ProgressResultCard: View {
 
   private func reasonLine(_ reason: String) -> some View {
     Text(verbatim: reason)
-      .font(DS.TextStyle.caption)
+      .font(.subheadline)
       .foregroundStyle((result.level == .attention && !loud) || result.isNewWeek
         ? DS.Color.mutedForeground.swiftUI : ProgressStyle.tint(result.level))
       .fixedSize(horizontal: false, vertical: true)
@@ -309,45 +312,37 @@ struct ProgressResultCard: View {
   }
 }
 
-/// "Cần thêm dữ liệu": mỗi nhóm một dòng (icon, tên, còn thiếu bao nhiêu) + nút Ghi khi
-/// có màn ghi cho nhóm ấy.
-struct ProgressMissingCard: View {
-  let results: [ProgressStatus.Result]
-  /// Có kế hoạch tuần để mở: hàng Tập luyện chưa có lịch hiện nút "Lên lịch".
+/// Nhóm chưa đủ dữ liệu: biểu tượng, tên, còn thiếu bao nhiêu, và nút Ghi khi có màn ghi cho nhóm ấy.
+struct ProgressMissingRow: View {
+  let result: ProgressStatus.Result
   var canPlan = false
-  let log: (ProgressStatus.Group) -> Void
+  let log: () -> Void
 
   static func canLog(_ g: ProgressStatus.Group) -> Bool { [.sleep, .nutrition, .recovery, .body].contains(g) }
 
   var body: some View {
-    VStack(spacing: 0) {
-      ForEach(Array(results.enumerated()), id: \.element.group) { i, r in
-        if i > 0 { RowDivider(60) }
-        HStack(spacing: 12) {
-          IconTile(ProgressStyle.symbol(r.group), tint: ProgressStyle.color(r.group))
-          VStack(alignment: .leading, spacing: 2) {
-            Text(verbatim: ProgressStyle.name(r.group)).font(DS.TextStyle.body.weight(.semibold))
-            Text(verbatim: ProgressStyle.missing(r)).font(DS.TextStyle.caption)
-              .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-          }
-          Spacer(minLength: 0)
-          if r.group == .training, r.of == 0, canPlan {
-            Button { log(.training) } label: { Text("ps.plan") }
-              .buttonStyle(.dsPillSecondary)
-          } else if Self.canLog(r.group) {
-            Button { log(r.group) } label: { Text("ps.log") }
-              // họ nút chung (Kiệt 12/11 bỏ xanh dương ngoài số liệu): viên viền mảnh
-              .buttonStyle(.dsPillSecondary)
-            .accessibilityLabel(Text("ps.log.a11y \(ProgressStyle.name(r.group))"))
-          }
-        }
-        .padding(.horizontal, DS.Spacing.md)
-        .padding(.vertical, 10)
-        .frame(minHeight: 60)
+    HStack(spacing: 12) {
+      IconTile(ProgressStyle.symbol(result.group), tint: ProgressStyle.color(result.group))
+      VStack(alignment: .leading, spacing: 1) {
+        Text(verbatim: ProgressStyle.name(result.group)).font(DS.TextStyle.headline)
+        Text(verbatim: ProgressStyle.missing(result)).font(.subheadline)
+          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+          .fixedSize(horizontal: false, vertical: true)
+      }
+      Spacer(minLength: 0)
+      // họ nút chung (Kiệt 12/11 bỏ xanh dương ngoài số liệu): viên viền mảnh
+      if result.group == .training, result.of == 0, canPlan {
+        Button(action: log) { Text("ps.plan") }
+          .buttonStyle(.dsPillSecondary)
+      } else if Self.canLog(result.group) {
+        Button(action: log) { Text("ps.log") }
+          .buttonStyle(.dsPillSecondary)
+          .accessibilityLabel(Text("ps.log.a11y \(ProgressStyle.name(result.group))"))
       }
     }
-    .clipShape(RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous))
-    .todayCard()
+    .padding(.horizontal, DS.Spacing.md)
+    .padding(.vertical, 10)
+    .frame(minHeight: 64)
   }
 }
 

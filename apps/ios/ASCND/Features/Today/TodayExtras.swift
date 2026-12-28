@@ -269,7 +269,7 @@ struct TodayExtras<Plan: View>: View {
     if page == .wide { moreBlock }
   }
 
-  /// "Hôm nay của bạn" và "Thêm về hôm nay".
+  /// "Hôm nay của bạn" và thẻ cân nặng, hoạt động, phòng Koa.
   @ViewBuilder private var dayBlocks: some View {
     if let mascot, case .ready = mascot.phase {
       // "Hôm nay của bạn" (18/10, mock A): thay danh sách "Ngày của bạn".
@@ -290,8 +290,7 @@ struct TodayExtras<Plan: View>: View {
           default: logging = q
           }
         },
-        weighIn: weighInRow,
-        onTap: tapItem, onWeight: { showsWeight = true }, zoom: zoom)
+        onTap: tapItem, zoom: zoom)
         .todayEntrance(3)
         .onAppear { settleDayOrder() }
         .onDisappear { settleDayOrder() }
@@ -302,10 +301,12 @@ struct TodayExtras<Plan: View>: View {
 
   /// Apple Health chỉ ở Cài đặt (18/10, chủ dự án): Hôm nay không có thẻ Health —
   /// đồng bộ tự chạy (mở app + nền), người dùng không phải nghĩ tới nó.
-  /// Không còn hàng nào thì không để tiêu đề "Thêm về hôm nay" đứng một mình (05/12).
+  /// Một thẻ, không tiêu đề (Kiệt duyệt mock 27/12): cân nặng rồi các hàng có số.
   @ViewBuilder private var moreBlock: some View {
-    if !moreRows.isEmpty {
-      TodayMore(rows: moreRows, zoom: zoom)
+    let rows = moreRows
+    let weigh = weighIn
+    if !rows.isEmpty || weigh != nil {
+      TodayMore(weighIn: weigh, rows: rows, zoom: zoom)
         .todayEntrance(4)
     }
   }
@@ -644,19 +645,21 @@ struct TodayExtras<Plan: View>: View {
     }
     // Phòng Koa (buddy room): D4 (04/12) gỡ hàng này vì chạm Koa ở dải đầu trang cũng mở phòng — nhưng lối
     // chạm-vào-Koa không ai thấy, phòng coi như mất (Kiệt 05/12: "fix lỗi bị mất thẻ buddy room"). Trả lại hàng.
+    // Số Gains đã ở đầu trang nên hàng không lặp lại (Kiệt duyệt mock 27/12).
     if let mascot, case .ready = mascot.phase {
       rows.append(.init(
         id: "room", title: String(localized: "mr.title"),
-        value: String(localized: "mr.gains.points \(mascot.gains.points)"),
+        value: nil,
         action: { roomSource = "room"; showsRoom = true }))
     }
-    // Tải tập luyện và Sinh trắc học: chuyển từ lưới công cụ của Tiến bộ sang đây (Kiệt 11/12).
-    if training != nil {
+    // Tải tập luyện và Sinh trắc học: chuyển từ lưới công cụ của Tiến bộ sang đây (Kiệt 11/12); chưa có số thì
+    // không chiếm chỗ (Kiệt duyệt mock 27/12). Ghi sinh trắc vẫn ở nút +.
+    if let value = trainingValue {
       rows.append(.init(
-        id: "training", title: String(localized: "assistant.tool.training"), value: trainingValue.text,
-        tint: trainingValue.tint, action: { showsTraining = true }))
+        id: "training", title: String(localized: "assistant.tool.training"), value: value.text,
+        tint: value.tint, action: { showsTraining = true }))
     }
-    if biometrics != nil {
+    if let biometricsValue {
       rows.append(.init(
         id: "bio", title: String(localized: "assistant.tool.bio"), value: biometricsValue,
         action: { biometricsSource = "bio"; showsBiometrics = true }))
@@ -670,26 +673,22 @@ struct TodayExtras<Plan: View>: View {
   }
 
   /// Kết luận của thẻ Tập luyện, có màu vùng (Kiệt duyệt mock 20/12): "Ổn định" / "Tăng nhanh" /
-  /// "Hơi ít"…; chưa có buổi nào có gắng sức tự ghi → "Thiếu RPE" (vàng: cần làm gì đó); còn thiếu
-  /// lịch sử → số buổi 7 ngày, không màu. Chưa đọc xong → "—"; chưa tập → "Chưa có".
-  private var trainingValue: (text: String, tint: Color?) {
+  /// "Hơi ít"…; còn thiếu
+  /// lịch sử → số buổi 7 ngày, không màu. Chưa đọc xong, chưa tập, chưa buổi nào ghi gắng sức → không có hàng.
+  private var trainingValue: (text: String, tint: Color?)? {
     let goal: TrainingCard.Goal = profile?.loaded == true ? .loaded(profile?.profile?.goal) : .unloaded
-    guard let card = training?.card(acwr: todayAcwr, goal: goal) else { return ("—", nil) }
-    guard card.weekSessions > 0 else { return (String(localized: "metric.note.noData"), nil) }
+    guard let card = training?.card(acwr: todayAcwr, goal: goal), card.weekSessions > 0 else { return nil }
     if card.judged { return (TrainingCardView.zoneShort(card.zone), ReadinessCardView.toneColor(card.zone.tone)) }
-    if card.monthSessions > 0, card.monthRated == 0 {
-      return (String(localized: "tc.short.needEffort"), nil)
-    }
+    if card.monthSessions > 0, card.monthRated == 0 { return nil }
     return (card.weekSessions == 1 ? String(localized: "tc.sessions.one") : String(localized: "tc.sessions \(card.weekSessions)"), nil)
   }
 
-  /// Lần đo mới nhất: nhịp tim (bpm), không có thì HRV (ms); chưa đo thì "Chưa có".
-  private var biometricsValue: String {
-    if case .empty? = biometrics?.phase { return String(localized: "metric.note.noData") }
-    guard case .ready(let samples) = biometrics?.phase else { return "—" }
+  /// Lần đo mới nhất: nhịp tim (bpm), không có thì HRV (ms); chưa đo thì không có hàng.
+  private var biometricsValue: String? {
+    guard case .ready(let samples) = biometrics?.phase else { return nil }
     if let hr = samples.last(where: { $0.hr != nil })?.hr { return "\(Int(hr.rounded())) \(String(localized: "unit.bpm"))" }
     if let hrv = samples.last(where: { $0.hrvRmssd != nil })?.hrvRmssd { return "\(Int(hrv.rounded())) ms" }
-    return String(localized: "metric.note.noData")
+    return nil
   }
 
   /// Nước trên máy của ĐÚNG ngày phòng Koa đang đọc: qua nửa đêm sổ nước và phòng sang ngày mới không cùng lúc,
@@ -1357,12 +1356,14 @@ struct TodayExtras<Plan: View>: View {
   }
 
   /// Ô ghi cân trong thẻ: luôn hiện (Kiệt 03/12, thay thanh "Kể cho Koa…").
-  private var weighInRow: (detail: String, done: Bool)? {
+  /// Hàng cân nặng, hiện cùng lúc với "Hôm nay của bạn".
+  private var weighIn: TodayMore.WeighIn? {
+    guard let mascot, case .ready = mascot.phase else { return nil }
     let kg = weight?.todayKg
     let weighed = todo?.signals.weighed ?? (kg != nil)
     let line = kg.map { "\(OnboardingRuler.fixed1(unit.display($0), locale: .app)) \(unit.label)" }
       ?? (weighed ? String(localized: "today.tube.done") : String(localized: "today.d.weight.none"))
-    return (line, weighed)
+    return .init(detail: line, done: weighed) { showsWeight = true }
   }
 
   private func tapItem(_ item: DayCheckIn.Item) {
