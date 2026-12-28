@@ -39,9 +39,7 @@ struct TodayDayCard: View {
   var mealQuick: ((TodayTodo) -> Void)?
   /// Ô ghi cân, luôn hiện dưới dải thẻ (Kiệt 03/12: thay thanh "Kể cho Koa…", ghi cân ở
   /// đây thay vì ở Tiến bộ); `nil` = ẩn.
-  var weighIn: (detail: String, done: Bool)?
   let onTap: (DayCheckIn.Item) -> Void
-  var onWeight: () -> Void = {}
   /// Không gian zoom của Hôm nay: ô và ô cân phóng thành màn ghi của chúng (03/12).
   var zoom: Namespace.ID?
 
@@ -53,7 +51,6 @@ struct TodayDayCard: View {
   @ScaledMetric(relativeTo: .caption2) private var pt11: CGFloat = 11
   @ScaledMetric(relativeTo: .caption) private var pt12: CGFloat = 12
   @ScaledMetric(relativeTo: .footnote) private var pt13: CGFloat = 13
-  @ScaledMetric(relativeTo: .subheadline) private var pt14: CGFloat = 14
   @ScaledMetric(relativeTo: .subheadline) private var pt15: CGFloat = 15
   @ScaledMetric(relativeTo: .title2) private var pt22: CGFloat = 22
 
@@ -67,7 +64,7 @@ struct TodayDayCard: View {
     VStack(alignment: .leading, spacing: DS.Spacing.sm) {
       SectionHeading(String(localized: "day.card.title")) {
         Text(verbatim: String(localized: "day.card.progress \("\(progress.done)/\(progress.total)")"))
-          .font(.system(size: pt13, weight: pending ? .regular : .bold))
+          .font(.system(size: pt15, weight: pending ? .regular : .bold))
           .contentTransition(.numericText(value: Double(progress.done)))
           .animation(DSMotion.animation(DSMotion.count, reduceMotion: reduceMotion), value: progress.done)
           .foregroundStyle(pending ? DS.Color.mutedForeground.swiftUI : DS.Color.readinessGreen.swiftUI)
@@ -93,9 +90,6 @@ struct TodayDayCard: View {
       } else {
         // iPad, iPhone Duo mở: đủ chỗ cho cả bốn việc cùng lúc, không phải vuốt (22/12).
         TwoColumns(spacing: 12) { ForEach(tiles) { tile($0) } }
-      }
-      if let weighIn {
-        weightRow(weighIn)
       }
     }
   }
@@ -256,7 +250,7 @@ struct TodayDayCard: View {
       Text(verbatim: (Self.badgeText(t) ?? "").prefix(1).uppercased() + (Self.badgeText(t) ?? "").dropFirst())
         .foregroundStyle(t.state == .done ? DS.Color.readinessGreen.swiftUI : DS.Color.mutedForeground.swiftUI)
     }
-    .font(.system(size: pt14, weight: .semibold))
+    .font(.system(size: pt15, weight: .semibold))
     .accessibilityHidden(true)
   }
 
@@ -275,54 +269,6 @@ struct TodayDayCard: View {
     case .water: "DayWaterScene"
     case .workout: "DayWorkoutScene"
     }
-  }
-
-  /// Ô ghi cân (Kiệt 03/12): cùng viên kính, cùng cỡ với thanh "Kể cho Koa…" cũ, nằm đúng
-  /// chỗ ấy. Chạm mở màn ghi cân; đã cân hôm nay thì hiện số và dấu xong.
-  private func weightRow(_ w: (detail: String, done: Bool)) -> some View {
-    Button(action: onWeight) {
-      HStack(spacing: 10) {
-        Image(systemName: "scalemass.fill")
-          .font(.system(size: pt13, weight: .semibold))
-          .foregroundStyle(DS.Color.foreground.swiftUI)
-          .frame(width: 28, height: 28)
-          .background(DS.Color.foreground.swiftUI.opacity(0.08), in: Circle())
-          .accessibilityHidden(true)
-        // Chữ lớn (AX): tên và chi tiết xếp hai dòng — cùng hàng thì chi tiết bị cắt "…".
-        let stack = typeSize.isAccessibilitySize
-          ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout(spacing: 10))
-        stack {
-          Text("today.todo.weight")
-            .font(.system(size: pt15, weight: .semibold))
-            .foregroundStyle(DS.Color.foreground.swiftUI)
-          Text(verbatim: w.detail)
-            .font(.system(size: pt15).monospacedDigit())
-            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-            .lineLimit(typeSize.isAccessibilitySize ? 3 : 1)
-            .fixedSize(horizontal: false, vertical: typeSize.isAccessibilitySize)
-        }
-        Spacer(minLength: 0)
-        if w.done {
-          Image(systemName: "checkmark.circle.fill")
-            .foregroundStyle(.white, DS.Color.readinessGreen.swiftUI)
-        } else {
-          Image(systemName: "plus")
-            .font(.system(size: pt13, weight: .bold))
-            .foregroundStyle(DS.Color.background.swiftUI)
-            .frame(width: 28, height: 28)
-            .background(DS.Color.foreground.swiftUI, in: Circle())
-        }
-      }
-      .padding(.horizontal, DS.Spacing.md)
-      .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
-      .todayCard()
-      .contentShape(Rectangle())
-    }
-    .buttonStyle(TodayPressStyle(scale: 0.98))
-    .accessibilityElement(children: .combine)
-    .accessibilityIdentifier("today.weight")
-    // Ô phóng thành màn ghi cân, như các ô của dải thẻ (03/12).
-    .modifier(ZoomSource(id: "weight", space: zoom))
   }
 
   // MARK: - Bảng
