@@ -233,10 +233,10 @@ private struct PerformanceVisibility: ViewModifier {
 /// hàng nút. Ngoài Performance (preview, test) chỉ là tiêu đề cũ của trang.
 struct PerformanceTitle: View {
   let fallback: LocalizedStringResource
-  @Environment(PerformanceNav.self) private var nav: PerformanceNav?
 
   var body: some View {
-    Text(nav == nil ? fallback : "tab.performance")
+    // 27/12 (mock Kiệt duyệt): tên trang đang xem, ~~"Performance"~~ cho cả hai trang.
+    Text(fallback)
       .font(.largeTitle.bold())
       .foregroundStyle(DS.Color.foreground.swiftUI)
       // Một dòng, co chữ thay vì ngắt giữa từ ("Performan / ce" ở cỡ AX3 — soát 03/12).

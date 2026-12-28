@@ -73,6 +73,8 @@ public enum WorkoutHome {
     public let reps: Int
     /// Nghỉ của set đầu (giây) — cho số phút ước tính.
     public let rest: Int
+    /// Tạ của set làm việc đầu (kg); 0 = không tạ.
+    public var weightKg: Double = 0
     public var id: String { name }
   }
 
@@ -81,15 +83,17 @@ public enum WorkoutHome {
     var sets: [String: Int] = [:]
     var reps: [String: Int] = [:]
     var rest: [String: Int] = [:]
+    var load: [String: Double] = [:]
     for r in rows where !r.warmup {
       if sets[r.exerciseName] == nil {
         order.append(r.exerciseName)
         reps[r.exerciseName] = r.reps
         rest[r.exerciseName] = r.plannedRest
+        load[r.exerciseName] = r.weightKg
       }
       sets[r.exerciseName, default: 0] += 1
     }
-    return order.map { Line(name: $0, sets: sets[$0] ?? 0, reps: reps[$0] ?? 0, rest: rest[$0] ?? 0) }
+    return order.map { Line(name: $0, sets: sets[$0] ?? 0, reps: reps[$0] ?? 0, rest: rest[$0] ?? 0, weightKg: load[$0] ?? 0) }
   }
 
   /// Số phút ước tính của buổi (`estimatedMinutes`, như thẻ ở Hôm nay).
