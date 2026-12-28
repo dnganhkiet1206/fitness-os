@@ -39,6 +39,19 @@ def fix_knee(P0, P, E, M, rest):
     P = flex.ease(P0, fold(P0, P, E, M, rest), E, A([.124, .036, .500]), A([.084, .050, .062]), 160, .6 * np.clip((bent(M) - 45) / 35, 0, 1)); return fold(P0, P, E, M, rest)
 
 
+def fix_foot(P0, P, E, M, rest):
+    """Toes bent up, as in a push-up: the skin rolls round the ball of the foot in one arc, so the sole keeps a
+    round pad instead of a sharp ridge. Nothing changes while the toes are straight (squat, bench)."""
+    P = P.copy(); j = rest['ball'][0]; ss = lambda t: (lambda t: t * t * (3 - 2 * t))(np.clip(t, 0, 1))
+    for sd, sg in (('l', 1), ('r', -1)):
+        Fo, Ba = M[sd]['foot'], M[sd]['ball']; R = Ba[:3, :3] @ Fo[:3, :3].T; th = np.arccos(np.clip((np.trace(R) - 1) / 2, -1, 1))
+        if th < .05: continue
+        ax = A([R[2, 1] - R[1, 2], R[0, 2] - R[2, 0], R[1, 0] - R[0, 1]]) / (2 * np.sin(th)); jj = j * A([sg, 1, 1]); m = np.nonzero((P0[:, 0] * sg > 0) & (P0[:, 1] < j[1] + .075) & (P0[:, 2] < .10))[0]
+        q = (P0[m] - jj) @ Fo[:3, :3].T; g = (th * ss((j[1] + .022 - P0[m, 1]) / .044))[:, None]; c, s = np.cos(g), np.sin(g); q = q * c + np.cross(ax, q) * s + ax * (q @ ax)[:, None] * (1 - c)
+        w = (ss((j[1] + .075 - P0[m, 1]) / .040) * ss((.10 - P0[m, 2]) / .025))[:, None]; P[m] = P[m] * (1 - w) + (q + Fo[:3, :3] @ jj + Fo[:3, 3]) * w
+    return P
+
+
 def finish(name, P0, P, E, M, rest):
     fix = globals().get('fix_' + name); return flex.mend(P0, fix(P0, P, E, M, rest) if fix else P, E)
 
@@ -53,7 +66,7 @@ def stamp(name, P0, fx, frames):
         if (b < lo).any() or (a > hi).any(): continue
         bones |= set(flex.CARRY[p[1]]); [h.update(np.round(np.asarray(x, float), 6).tobytes() if isinstance(x, np.ndarray) else str(x).encode()) for x in p]
     for i, M in frames: h.update(str(i).encode()); [h.update(np.round(M[b], 6).tobytes()) for b in sorted(bones)]
-    own = dict(shorts=(flex.taut, fix_shorts), knee=(flex.ease, flex.press, fold, bent, fix_knee), thigh=(flex.press, fold, bent), shin=(flex.press, fold, bent)).get(name, ())
+    own = dict(shorts=(flex.taut, fix_shorts), knee=(flex.ease, flex.press, fold, bent, fix_knee), thigh=(flex.press, fold, bent), shin=(flex.press, fold, bent), foot=(fix_foot,)).get(name, ())
     for o in (flex.Flex, flex.settle, flex.poly, flex.carry, flex.share): h.update(inspect.getsource(o).encode())
     r = hashlib.sha256(); [r.update(inspect.getsource(o).encode()) for o in (flex.mend, *own)]
     return h.hexdigest()[:16], r.hexdigest()[:16]

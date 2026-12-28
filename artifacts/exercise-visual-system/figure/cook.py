@@ -54,6 +54,7 @@ def inside(a):
     body, shorts = mesh['Figure'][0], load('shorts'); T, W = np.zeros((len(order), len(body), 3)), np.zeros(len(body)); gap = {}
     for n in G.NAMES[:-1]:
         ix, w = cut(n)[2:]; s = load(n); both = (W[ix] > .2) & (w > .2); gap[n] = np.linalg.norm(T[:, ix[both]] / W[ix[both]][None, :, None] - s[:, both], axis=2).max() * 1000 if both.any() else 0; T[:, ix] += s * w[None, :, None]; W[ix] += w
+    if np.isnan(T).any() or np.isnan(shorts).any(): sys.exit('COOK stopped: points without a position')
     np.savez(os.path.join(out, a[0] + '.npz'), body=(T / W[None, :, None]).astype(np.float32), shorts=shorts, bar=np.array([F[i][1] for i in order]), frames=np.array(order))
     print('COOK joined; largest difference where regions meet (mm):', json.dumps({k: round(float(v), 1) for k, v in gap.items()}))
 

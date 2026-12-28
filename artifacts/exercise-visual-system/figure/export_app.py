@@ -63,7 +63,7 @@ save('figure_mesh.bin', dict(schema=1, vertices=n, body_vertices=nb, body_indice
 
 Z = [np.load(c) for c in caches]; fr = np.concatenate([z['frames'] for z in Z]); od = np.argsort(fr); fr = fr[od].astype(float); X = [np.concatenate([z[k] for z in Z])[od].astype(float) for k in ('body', 'shorts')]
 pos = np.concatenate([yup(X[0][:, body[1]]), yup(X[1][:, cloth[1]])], 1); nor = np.stack([np.concatenate([yup(normals(X[0][i], body[3]))[body[1]], yup(normals(X[1][i], cloth[3]))[cloth[1]]]) for i in range(len(fr))])
-pos[-1], nor[-1] = pos[0], nor[0]                                                            # the loop closes
+if not getattr(SQ, 'RETURNS', False): pos[-1], nor[-1] = pos[0], nor[0]                                                            # the loop closes
 A = np.concatenate([pos.reshape(len(fr), -1), nor.reshape(len(fr), -1) * .06], 1); mean = A.mean(0); U, s, Vt = np.linalg.svd(A - mean, full_matrices=False)
 for K in range(2, len(s) + 1):
     e = (U[:, :K] * s[:K]) @ Vt[:K] + mean - A; err = np.linalg.norm(e[:, :n * 3].reshape(len(fr), -1, 3), axis=-1)

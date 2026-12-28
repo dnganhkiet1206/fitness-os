@@ -177,7 +177,7 @@ def mend(P0, P, E, rounds=5):
     """Find skin that has crumpled (a point stands off its neighbours far more than it did at rest)
     in the folds of a pose, and smooth only there."""
     n = len(P); dg = np.maximum(np.bincount(E.ravel(), minlength=n), 1).astype(float); a, b = E[:, 0], E[:, 1]; avg = lambda x: (np.bincount(a, x[b], n) + np.bincount(b, x[a], n)) / dg
-    rx = lambda X: np.stack([avg(X[:, c]) for c in range(3)], 1); L = (np.bincount(a, np.linalg.norm(P0[a] - P0[b], axis=1), n) + np.bincount(b, np.linalg.norm(P0[a] - P0[b], axis=1), n)) / dg
+    rx = lambda X: np.stack([avg(X[:, c]) for c in range(3)], 1); L = (np.bincount(a, np.linalg.norm(P0[a] - P0[b], axis=1), n) + np.bincount(b, np.linalg.norm(P0[a] - P0[b], axis=1), n)) / dg; L = np.where(L > 0, L, 1.)      # a point cut off from its neighbours at the edge of a region
     r0 = np.linalg.norm(rx(P0) - P0, axis=1) / L; P = P.copy(); seen = 0
     for _ in range(rounds):
         m = np.clip((np.linalg.norm(rx(P) - P, axis=1) / L - r0 * 1.4 - .10) / .12, 0, 1); seen = max(seen, int((m > .5).sum()))
