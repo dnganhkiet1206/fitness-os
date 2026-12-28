@@ -44,8 +44,9 @@ def brand(path):
     if o.name.startswith('Barbell_Plate'):
       # Mỗi mặt đĩa đúng một logo, ở nửa trên (Kiệt 27/12: "logo in 1 cái thôi").
       for x in (1,-1):
-        l,n=hit(o,(0,0,.122),(x,0,0))
-        if l: cast(LG,o,l,(x,0,0),(0,0,1),.088,ST); print('PLATE',x,l,n)
+        # Khoảng trống giữa trụ (bán kính 0,102) và vòng cam (0,177): logo nằm gọn, không bị trụ che.
+        l,n=hit(o,(0,0,.1395),(x,0,0))
+        if l: cast(LG,o,l,(x,0,0),(0,0,1),.082,ST); print('PLATE',x,l,n)
     if o.name.startswith('Dumbbell'):
       for x in (1,-1):
         l,n=hit(o,(0,0,0),(x,0,0)); print('DB',l,n)

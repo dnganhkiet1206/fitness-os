@@ -81,6 +81,12 @@ for q in C['shots']:
   bpy.context.view_layer.update(); logo.upright(cam)
   D=(-u).copy(); D.z=0; D.normalize(); side=V((D.y,-D.x,0)); B=V((T.x,T.y,(lo.z+hi.z)/2+.1)); effort.inputs[1].default_value=q.get('ef',.35 if q.get('m')=='light' else 1.3)
   rig=[area('L%d'%i,tuple(B+D*r[0]+side*r[1]+V((0,0,r[2]))),B,r[3],r[4],r[5],r[6]) for i,r in enumerate(RIG[q.get('m','dark')])]
+  if q.get('plate'):
+    # Đèn riêng cho mặt đĩa tạ và logo ở nền tối (light linking), không chạm vào người tập.
+    pc=bpy.data.collections.get('PlateOnly') or bpy.data.collections.new('PlateOnly')
+    for o in s.objects:
+      if (o.name.startswith('Barbell_Plate') or (o.parent and o.parent.name.startswith('Barbell_Plate'))) and o.name not in pc.objects: pc.objects.link(o)
+    pl=area('LP',tuple(T-D*2.2+V((0,0,1.0))),T,2.2,2.2,q['plate'],(1,.97,.93)); pl.light_linking.receiver_collection=pc; rig.append(pl)
   s.render.filepath=out+'/'+q['n']+'.png'; bpy.ops.render.render(write_still=True)
   for r in rig: bpy.data.objects.remove(r)
 print('RANGE',F0,F1,[ (o.name) for o in s.objects if o.type=='MESH' and not o.hide_render][:12])
