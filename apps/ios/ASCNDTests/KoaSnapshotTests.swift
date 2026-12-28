@@ -184,12 +184,12 @@ import UIKit
         quickWater: (label: "+ 8 oz", add: {}, custom: {}), mealQuick: { _ in }, onTap: { _ in }))
   }
 
-  /// Thẻ Nước đứng đầu (hai nút nhanh) và dòng cân nặng.
+  /// Thẻ Nước đứng đầu (hai nút nhanh).
   @Test func todayDayCardWater() {
     check(
       TodayDayCard(
         tiles: Self.dayTiles([.water, .meal, .sleep, .workout]), quickWater: (label: "+ 8 oz", add: {}, custom: {}),
-        weighIn: (detail: "Last weigh-in 3 weeks ago", done: false), onTap: { _ in }))
+        onTap: { _ in }))
   }
 
   /// Bốn ô mẫu của "Hôm nay của bạn", theo thứ tự cho trước.

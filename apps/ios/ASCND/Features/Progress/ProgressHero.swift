@@ -259,38 +259,6 @@ private struct StatusWordLabelStyle: LabelStyle {
   }
 }
 
-/// Chú thích dưới hình (11/12): mức tô = % mục tiêu 7 ngày, xám = chưa đủ dữ liệu.
-struct ProgressLegend: View {
-  @Environment(\.colorScheme) private var scheme
-
-  var body: some View {
-    ViewThatFits(in: .horizontal) {
-      HStack(spacing: DS.Spacing.md) { items }
-      VStack(alignment: .leading, spacing: 4) { items }
-    }
-    .font(DS.TextStyle.caption)
-    .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-    .frame(maxWidth: .infinity)
-    .accessibilityHidden(true)
-  }
-
-  @ViewBuilder private var items: some View {
-    HStack(spacing: 5) {
-      ZStack(alignment: .bottom) {
-        RoundedRectangle(cornerRadius: 3).fill(DS.Color.foreground.swiftUI.opacity(0.2))
-        RoundedRectangle(cornerRadius: 3).fill(DS.Color.foreground.swiftUI.opacity(0.8)).frame(height: 6)
-      }
-      .frame(width: 10, height: 10)
-      Text("ps.legend.fill").fixedSize()
-    }
-    HStack(spacing: 5) {
-      RoundedRectangle(cornerRadius: 3).fill(scheme == .dark ? Color(white: 0.17) : Color(white: 0.86))
-        .frame(width: 10, height: 10)
-      Text(verbatim: ProgressStyle.word(.insufficient)).fixedSize()
-    }
-  }
-}
-
 /// Tên, màu, icon, chữ trạng thái của từng nhóm — một chỗ cho hình, thẻ và chi tiết.
 enum ProgressStyle {
   /// Màu của chính nhóm trong app (Hôm nay / Vận động / Sẵn sàng / Cơ thể).
