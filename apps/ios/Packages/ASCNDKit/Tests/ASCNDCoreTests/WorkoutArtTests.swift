@@ -25,4 +25,36 @@ struct WorkoutArtTests {
     #expect(WorkoutArt.image(exercises: [("Plank", [.abs])], day: day).hasPrefix("workout-art-"))
     #expect(WorkoutArt.image(exercises: [], day: day).hasPrefix("workout-art-"))
   }
+
+  @Test func sessionShowsOnlyTheExactMovement() {
+    for (name, key) in [
+      ("Squat", "squat"), ("Barbell Back Squat", "squat"), ("Bench Press", "bench"), ("Hammer Curl", "hammer"),
+      ("Bent Over Two-Dumbbell Row", "row"), ("Dumbbell Shoulder Press", "press"), ("Side Lateral Raise", "raise"),
+      ("Stiff-Legged Dumbbell Deadlift", "sldl"),
+    ] {
+      #expect(WorkoutArt.sessionImage(name: name, day: day)?.hasPrefix("workout-art-\(key)-") == true, "\(name)")
+    }
+    for name in [
+      "Goblet Squat", "Bulgarian Split Squat", "Incline Bench Press", "Dumbbell Bench Press", "Barbell Row", "Cable Curl",
+      "Overhead Press", "Deadlift", "Romanian Deadlift", "Push-up", "Band Pull-apart", "",
+    ] {
+      #expect(WorkoutArt.sessionImage(name: name, day: day) == nil, "\(name)")
+    }
+  }
+
+  @Test func squatStaysOffTheTrainingCard() {
+    for d in 0..<30 {
+      #expect(!WorkoutArt.image(exercises: [("Squat", [.legs])], day: day.adding(days: d)).contains("squat"))
+      #expect(!WorkoutArt.image(exercises: [], day: day.adding(days: d)).contains("squat"))
+    }
+  }
+
+  @Test func otherExercisesGetThePoseOfTheirMuscle() {
+    #expect(WorkoutArt.poseImage(muscles: [.chest, .triceps]) == "workout-pose-chest")
+    #expect(WorkoutArt.poseImage(muscles: [.cardio, .legs]) == "workout-pose-legs")
+    #expect(WorkoutArt.poseImage(muscles: [.cardio]) == "workout-pose-plain")
+    #expect(WorkoutArt.poseImage(muscles: []) == "workout-pose-plain")
+    #expect(WorkoutArt.poseIsFullBody("workout-pose-calves"))
+    #expect(!WorkoutArt.poseIsFullBody("workout-pose-chest"))
+  }
 }

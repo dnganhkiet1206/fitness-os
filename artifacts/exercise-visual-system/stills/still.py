@@ -60,11 +60,60 @@ def points(skip='~'):
     e=o.evaluated_get(dg); m=e.to_mesh(); W=e.matrix_world; vs=m.vertices; st=max(1,len(vs)//600)
     P+=[W@vs[i].co for i in range(0,len(vs),st)]; e.to_mesh_clear()
   return P
-import os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); import logo; logo.brand(os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../../apps/ios/ASCND/Resources/Assets.xcassets/BrandMark.imageset/brand-mark-light.png'))
+import os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); import logo
+if not C.get('hide'): logo.brand(os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../../apps/ios/ASCND/Resources/Assets.xcassets/BrandMark.imageset/brand-mark-light.png'))
+for o in s.objects:
+  if C.get('hide') and any(o.name.startswith(h) for h in C['hide']): o.hide_render=True
+if C.get('primary') is not None:
+  # Người tạo dáng (bài chưa có hình 3D riêng): tô nhóm cơ theo tên thay cho bản đồ của bài gốc.
+  root=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..'); sys.path.insert(0,root)
+  from pathlib import Path; from evs import muscles as MU
+  MAPS={}
+  def light_up(names):
+    k='-'.join(names)
+    if k not in MAPS:
+      f=Path(bpy.app.tempdir)/('hl%d.png'%len(MAPS)); MU.write_highlight_map(Path(root)/'characters/master_character_003/muscle_atlas',f,names,[],[],size=2048,fibers=True); MAPS[k]=bpy.data.images.load(str(f)); MAPS[k].colorspace_settings.name='Non-Color'
+    for n in bpy.data.materials['EVS_Body'].node_tree.nodes:
+      if n.type=='TEX_IMAGE' and ('HighlightMap' in n.image.name or n.image.name.startswith('hl')): n.image=MAPS[k]
+if C.get('primary') is not None:
+  # Quần che cơ mông: nhóm mông thì vải sáng lên đúng chỗ ấy (phía sau, giữa hông và đùi).
+  sm=bpy.data.materials['EVS_Apparel'].node_tree; N=sm.nodes.new; L=sm.links.new; pr=[n for n in sm.nodes if n.type=='BSDF_PRINCIPLED'][0]
+  def rng(src,a,b):
+    m=N('ShaderNodeMapRange'); m.interpolation_type='SMOOTHSTEP'; m.inputs[1].default_value=a; m.inputs[2].default_value=b; L(src,m.inputs[0]); return m.outputs[0]
+  def mul(a,b):
+    m=N('ShaderNodeMath'); m.operation='MULTIPLY'; L(a,m.inputs[0]); L(b,m.inputs[1]) if b else None; return m
+  gp=N('ShaderNodeSeparateXYZ'); L(N('ShaderNodeNewGeometry').outputs['Position'],gp.inputs[0])
+  ax=N('ShaderNodeMath'); ax.operation='ABSOLUTE'; L(gp.outputs[0],ax.inputs[0])
+  k=mul(mul(rng(gp.outputs[1],.04,.09),rng(gp.outputs[2],.80,.86)).outputs[0],mul(rng(gp.outputs[2],1.04,.98),rng(ax.outputs[0],.004,.03)).outputs[0])
+  SG=mul(k.outputs[0],None); sx_=N('ShaderNodeMix'); sx_.data_type='RGBA'; sx_.inputs[6].default_value=(.012,.012,.014,1); sx_.inputs[7].default_value=(.85,.1,.008,1); L(SG.outputs[0],sx_.inputs[0]); L(sx_.outputs[2],pr.inputs['Base Color'])
+  pr.inputs['Emission Color'].default_value=(1,.13,.012,1); se=N('ShaderNodeMath'); se.operation='MULTIPLY'; se.inputs[1].default_value=.35; L(SG.outputs[0],se.inputs[0]); L(se.outputs[0],pr.inputs['Emission Strength'])
+def strike(pose):
+  # Dáng đứng không tập động tác nào: đặt tay / khuỷu / chân (toạ độ thế giới, bên trái; bên phải đối xứng), xoay thêm vài khớp (độ).
+  if not pose: return
+  from mathutils import Euler,Matrix
+  r=bpy.data.objects['MasterRig']; r.animation_data.action=None
+  for n in ('l','r'):
+    # tay thôi bám theo tạ; bàn tay nối thẳng cẳng tay
+    for b in (r.pose.bones['ctl_hand_'+n],r.pose.bones['ctl_elbow_'+n]):
+      for c in list(b.constraints): b.constraints.remove(c)
+    h=r.pose.bones['hand_'+n]
+    for c in list(h.constraints): h.constraints.remove(c)
+  bpy.context.view_layer.update()
+  sx=1 if (r.matrix_world@r.pose.bones['ctl_hand_l'].head).x>0 else -1
+  for k,v in pose.items():
+    if k in ('hand','elbow','foot','knee'):
+      for side,m in (('l',sx),('r',-sx)):
+        b=r.pose.bones['ctl_%s_%s'%(k,side)]; M=(r.matrix_world@b.matrix).copy(); w=v.get(side,v['at']) if isinstance(v,dict) else v
+        M.translation=Vector((w[0]*m,w[1],w[2])); b.matrix=r.matrix_world.inverted()@M; bpy.context.view_layer.update()
+    else:
+      b=r.pose.bones[k]; q=Euler([math.radians(x) for x in v]).to_quaternion()
+      if b.rotation_mode=='QUATERNION': b.rotation_quaternion=b.rotation_quaternion@q
+      else: b.rotation_euler=(b.rotation_euler.to_quaternion()@q).to_euler(b.rotation_mode)
+      bpy.context.view_layer.update()
 RIG={'dark':[(1.3,1.9,.7,.35,2.4,170,(1,.93,.86)),(1.2,-1.9,.6,.35,2.4,140,(.8,.89,1)),(.3,0,2.2,1.4,.5,45,(1,.96,.92)),(-1.6,-1.6,1.2,1.2,1.2,26,(1,1,1))],
      'light':[(1.2,1.9,.9,.5,2.4,120,(1,.95,.9)),(1.1,-1.9,.8,.5,2.4,105,(.9,.95,1)),(.1,0,2.3,2.4,1.6,95,(1,1,1)),(-1.9,-1.3,1.2,2,2,60,(1,.98,.95)),(-1.9,1.3,.6,2,2,30,(.95,.97,1))]}
 for q in C['shots']:
-  f=F0+(F1-F0)*q['t']; s.frame_set(int(f)); bpy.context.view_layer.update(); P=points(q.get('skip','~'))
+  f=F0+(F1-F0)*q['t']; s.frame_set(int(f)); strike(C.get('poses',{}).get(q.get('pose'))); bpy.context.view_layer.update(); P=points(q.get('skip','~'))
   A=math.radians(q['az']); el=math.radians(q.get('el',6)); P=[p for p in P if p.z>=q.get('zmin',-1)]; u=V((math.cos(A)*math.cos(el),math.sin(A)*math.cos(el),math.sin(el)))
   lo=V([min(p[i] for p in P) for i in range(3)]); hi=V([max(p[i] for p in P) for i in range(3)]); T=(lo+hi)/2
   cam.data.lens=q.get('lens',75); cam.rotation_euler=(-u).to_track_quat('-Z','Y').to_euler(); cam.location=T+u*6; bpy.context.view_layer.update()
@@ -77,8 +126,10 @@ for q in C['shots']:
       r=p-c; z=-r.dot(u); xs.append(r.dot(X)/z/tx); ys.append(r.dot(Y)/z/ty)
     k=max((max(xs)-min(xs))/2,(max(ys)-min(ys))/2)/.95
     T+=X*((max(xs)+min(xs))/2*tx*d)+Y*((max(ys)+min(ys))/2*ty*d); d*=k
+  if C.get('primary') is not None:
+    light_up(q['primary']); SG.inputs[1].default_value=1 if q.get('glutes') else 0
   z=q.get('zoom',1); d/=z; cam.location=T+u*d+Y*q.get('dy',0)+X*q.get('dx',0)
-  bpy.context.view_layer.update(); logo.upright(cam)
+  bpy.context.view_layer.update(); (None if C.get('hide') else logo.upright(cam))
   D=(-u).copy(); D.z=0; D.normalize(); side=V((D.y,-D.x,0)); B=V((T.x,T.y,(lo.z+hi.z)/2+.1)); effort.inputs[1].default_value=q.get('ef',.35 if q.get('m')=='light' else 1.3)
   rig=[area('L%d'%i,tuple(B+D*r[0]+side*r[1]+V((0,0,r[2]))),B,r[3],r[4],r[5],r[6]) for i,r in enumerate(RIG[q.get('m','dark')])]
   if q.get('plate'):

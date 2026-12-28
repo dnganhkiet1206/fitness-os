@@ -67,11 +67,11 @@ struct ExerciseProgressRow: View {
           HStack(spacing: 6) {
             Image(systemName: "arrow.uturn.backward")
               .font(.caption.weight(.semibold))
-              .foregroundStyle(WorkoutsHomeView.accent)
+              .foregroundStyle(DS.Color.mutedForeground.swiftUI)
               .accessibilityHidden(true)
             Text(String(localized: "xi.lastTime \(text)"))
               .font(DS.TextStyle.footnote.weight(.semibold).monospacedDigit())
-              .foregroundStyle(WorkoutsHomeView.accent)
+              .foregroundStyle(DS.Color.foreground.swiftUI)
               .lineLimit(2)
               .multilineTextAlignment(.leading)
             Spacer(minLength: 0)
