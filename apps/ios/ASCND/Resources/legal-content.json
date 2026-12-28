@@ -11,7 +11,7 @@
    "blocks": [
     {
      "title": "Hiệu lực",
-     "body": "Cập nhật lần cuối: 28/10/2026."
+     "body": "Cập nhật lần cuối: 27/12/2026."
     },
     {
      "title": "1. Chấp nhận Điều khoản",
@@ -107,7 +107,7 @@
    "blocks": [
     {
      "title": "Tóm tắt",
-     "body": "Cập nhật lần cuối: 28/10/2026. Chúng tôi thu thập dữ liệu để vận hành ASCND, KHÔNG bán dữ liệu, KHÔNG dùng dữ liệu sức khoẻ cho quảng cáo, và bạn có thể xoá tài khoản cùng toàn bộ dữ liệu ngay trong ứng dụng."
+     "body": "Cập nhật lần cuối: 27/12/2026. Chúng tôi thu thập dữ liệu để vận hành ASCND, KHÔNG bán dữ liệu, KHÔNG dùng dữ liệu sức khoẻ cho quảng cáo, và bạn có thể xoá tài khoản cùng toàn bộ dữ liệu ngay trong ứng dụng."
     },
     {
      "title": "1. Dữ liệu bạn cung cấp",
@@ -268,7 +268,7 @@
       "Khi bạn dùng Koa Coach, Insight, gợi ý bữa, Phân tích tuần hay quét món, máy chủ của chúng tôi gửi tới nhà cung cấp AI (xem tab Riêng tư, mục 5) câu hỏi của bạn cùng phần dữ liệu cần để trả lời: tên hồ sơ, mục tiêu, nhật ký gần đây (thường 7–14 ngày: bữa ăn, giấc ngủ, buổi tập, cân nặng, chỉ số sinh trắc), các điều Koa ghi nhớ, hoặc ảnh món ăn.",
       "Không gửi email hay mật khẩu của bạn.",
       "Các nhà cung cấp này xử lý nội dung theo điều khoản của họ và có thể lưu tạm để giám sát lạm dụng. Chúng tôi không dùng dữ liệu của bạn cho quảng cáo.",
-      "Tính năng AI chạy khi bạn mở hoặc dùng chúng (ví dụ mở tab Trợ lý sẽ tạo gợi ý); phần lớn ứng dụng dùng được mà không cần AI."
+      "Ứng dụng hỏi bạn trước lần đầu gửi dữ liệu cho AI. Chưa đồng ý thì không có dữ liệu nào được gửi. Sau khi đồng ý, tính năng AI chỉ chạy khi bạn dùng chúng (ví dụ chụp món hay bấm phân tích tuần); phần lớn ứng dụng dùng được mà không cần AI."
      ]
     },
     {
@@ -301,6 +301,7 @@
     {
      "title": "5. Quyền kiểm soát",
      "bullets": [
+      "Tắt việc gửi dữ liệu cho AI trong Cài đặt → Dữ liệu AI.",
       "Xoá trò chuyện AI và trí nhớ của Koa bất kỳ lúc nào.",
       "Thu hồi quyền Apple Health trong Cài đặt của iPhone.",
       "Tắt nhắc nhở và thông báo trong Cài đặt → Nhắc nhở hoặc Cài đặt của iPhone.",
@@ -325,7 +326,7 @@
    "blocks": [
     {
      "title": "Effective date",
-     "body": "Last updated: October 28, 2026."
+     "body": "Last updated: December 27, 2026."
     },
     {
      "title": "1. Acceptance",
@@ -421,7 +422,7 @@
    "blocks": [
     {
      "title": "Summary",
-     "body": "Last updated: October 28, 2026. We collect data to run ASCND. We do NOT sell your data, we do NOT use health data for advertising, and you can delete your account and all of its data from inside the app."
+     "body": "Last updated: December 27, 2026. We collect data to run ASCND. We do NOT sell your data, we do NOT use health data for advertising, and you can delete your account and all of its data from inside the app."
     },
     {
      "title": "1. Data you provide",
@@ -582,7 +583,7 @@
       "When you use Koa Coach, Insight, meal suggestions, the Weekly review or food scanning, our server sends an AI provider (see Privacy, section 5) your question plus the data needed to answer it: your profile name, goals, recent logs (usually 7–14 days: meals, sleep, workouts, weight, biometrics), the facts Koa remembers, or the food photo.",
       "Your email and password are never sent.",
       "These providers process the content under their own terms and may retain it temporarily for abuse monitoring. We do not use your data for advertising.",
-      "AI features run when you open or use them (for example, opening the Assistant tab generates suggestions); most of the app works without AI."
+      "The app asks you before it first sends data to the AI. Nothing is sent until you agree. After that, AI features run only when you use them (for example, photographing a meal or tapping weekly analysis); most of the app works without AI."
      ]
     },
     {
@@ -615,6 +616,7 @@
     {
      "title": "5. Your controls",
      "bullets": [
+      "Turn off sending data to the AI in Settings → AI data.",
       "Delete AI conversations and Koa’s memory at any time.",
       "Revoke Apple Health access in iPhone Settings.",
       "Turn off reminders and notifications in Settings → Reminders or in iPhone Settings.",
@@ -639,7 +641,7 @@
    "blocks": [
     {
      "title": "Fecha de vigencia",
-     "body": "Última actualización: 28 de octubre de 2026."
+     "body": "Última actualización: 27 de diciembre de 2026."
     },
     {
      "title": "1. Aceptación",
@@ -735,7 +737,7 @@
    "blocks": [
     {
      "title": "Resumen",
-     "body": "Última actualización: 28 de octubre de 2026. Recopilamos datos para que ASCND funcione. NO vendemos tus datos, NO usamos datos de salud para publicidad y puedes eliminar tu cuenta y todos sus datos desde la app."
+     "body": "Última actualización: 27 de diciembre de 2026. Recopilamos datos para que ASCND funcione. NO vendemos tus datos, NO usamos datos de salud para publicidad y puedes eliminar tu cuenta y todos sus datos desde la app."
     },
     {
      "title": "1. Datos que proporcionas",
@@ -896,7 +898,7 @@
       "Cuando usas Koa Coach, Insight, sugerencias de comidas, el Resumen semanal o el escaneo de comida, nuestro servidor envía a un proveedor de IA (consulta Privacidad, sección 5) tu pregunta junto con los datos necesarios para responder: el nombre de tu perfil, tus objetivos, los registros recientes (normalmente 7–14 días: comidas, sueño, entrenamientos, peso, biometría), lo que Koa recuerda o la foto de la comida.",
       "Nunca se envían tu correo ni tu contraseña.",
       "Estos proveedores procesan el contenido según sus propias condiciones y pueden conservarlo temporalmente para vigilar abusos. No usamos tus datos para publicidad.",
-      "Las funciones de IA se ejecutan cuando las abres o las usas (por ejemplo, abrir la pestaña Asistente genera sugerencias); la mayor parte de la app funciona sin IA."
+      "La app te pregunta antes de enviar datos a la IA por primera vez. No se envía nada hasta que aceptes. Después, las funciones de IA solo se ejecutan cuando las usas (por ejemplo, fotografiar una comida o pulsar el análisis semanal); la mayor parte de la app funciona sin IA."
      ]
     },
     {
@@ -929,6 +931,7 @@
     {
      "title": "5. Tus controles",
      "bullets": [
+      "Desactiva el envío de datos a la IA en Ajustes → Datos de IA.",
       "Elimina las conversaciones de IA y la memoria de Koa cuando quieras.",
       "Retira el acceso a Apple Salud en los Ajustes del iPhone.",
       "Desactiva recordatorios y notificaciones en Ajustes → Recordatorios o en los Ajustes del iPhone.",

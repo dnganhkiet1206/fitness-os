@@ -11,9 +11,33 @@ struct AIDataView: View {
   let userId: String
   let makeMemory: () -> CoachMemoryBook?
   @State private var memory: CoachMemoryBook?
+  @Environment(AppServices.self) private var services: AppServices?
 
   var body: some View {
     PaperForm {
+      if let consent = services?.aiConsent {
+        Section {
+          Toggle(
+            isOn: Binding(
+              get: { consent.isAllowed },
+              // Bật thì qua đúng màn hỏi, tắt thì ngừng gửi ngay.
+              set: { on in if on { Task { _ = await consent.ask() } } else { consent.revoke() } })
+          ) {
+            Label("aidata.toggle", systemImage: "sparkles")
+          }
+          .accessibilityIdentifier("settings.aiData.allow")
+          .dsHaptic(.toggle, trigger: consent.isAllowed)
+        } footer: {
+          Text("aidata.toggle.footer").foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        }
+        Section {
+          AIDataSentList().padding(.vertical, DS.Spacing.xs)
+        } header: {
+          Text("aidata.sent.header")
+        } footer: {
+          Text("aiconsent.never").foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        }
+      }
       Section {
         Text("aidata.intro")
           .font(DS.TextStyle.footnote)

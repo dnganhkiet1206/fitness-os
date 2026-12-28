@@ -218,13 +218,14 @@ struct MealSuggestCard: View {
       state = .failed(WeeklyReviewView.failureText(.notDeployed))
       return
     }
-    state = .loading
-    added = [:]
-    open = nil
     let body = AIFood.suggestBody(
       mealType: logger.mealType, lang: AppServices.appLang, date: logger.date,
       tzOffsetMinutes: -TimeZone.current.secondsFromGMT() / 60)
     work = Task {
+      guard await services.aiConsent.ask(), !Task.isCancelled else { return }
+      state = .loading
+      added = [:]
+      open = nil
       do throws(EdgeFunction.Failure) {
         let reply = try await edge.call(.mealSuggest, body: body, operationID: suggestOperation.begin(body))
         suggestOperation.succeeded()

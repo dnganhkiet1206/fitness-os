@@ -20,6 +20,8 @@ import WidgetKit
 @Observable
 final class AppServices {
   let session: SessionStore
+  /// Quyền gửi dữ liệu cho AI của Google (27/12): mọi lời gọi AI đi qua `consenting(_:)`.
+  let aiConsent: AIConsentController
   /// Cầu sang Apple Watch. Không thuộc đồ thị quan sát của màn — chỉ đẩy ảnh buổi tập.
   @ObservationIgnored let watch = WatchPhoneBridge()
   /// Trạng thái luồng xoá tài khoản (hỏi lại → đăng nhập lại → xoá → kết quả). Sống ở đây,
@@ -340,6 +342,7 @@ final class AppServices {
     waterCache = GRDBWaterCache(database)
     supplementCache = GRDBSupplementCache(database)
     session = SessionStore(api: Self.uiTestAuth ?? backend.map { SupabaseAuthAPI(backend: $0) as any AuthAPI } ?? UnconfiguredAuth())
+    aiConsent = AIConsentController { [session] in session.session?.userId }
     let rows = backend.map { SupabaseRowStore(backend: $0) }
     self.backend = backend
     self.rows = rows
@@ -1539,7 +1542,12 @@ final class AppServices {
   /// Ghi bữa ăn (#527 Phase 3 · 3.2): tìm món / món gần đây đọc server; LƯU
   /// luôn qua outbox kind `meal` (như RN `RECORD`), gửi ngay khi có mạng.
   /// Gọi edge function (19/10: "Ghi hôm nay" nhờ AI hiểu câu kể).
-  var edge: (any EdgeCaller)? { backend.map(SupabaseEdgeCaller.init(backend:)) }
+  var edge: (any EdgeCaller)? { backend.map { consenting(SupabaseEdgeCaller(backend: $0)) } }
+
+  /// Đường gọi edge function duy nhất của các tính năng AI: chưa đồng ý thì không gửi (`AIConsent`).
+  private func consenting(_ base: any EdgeCaller) -> any EdgeCaller {
+    ConsentingEdgeCaller(base: base) { [aiConsent] in await aiConsent.isAllowed }
+  }
 
   func makeMealLogger(userId: String, date: LocalDate?, mealType: String?) -> MealLogger? {
     guard let backend else { return nil }
@@ -1633,7 +1641,7 @@ final class AppServices {
   func makeWeeklyReview(userId: String, today: LocalDate) -> WeeklyReviewBook? {
     guard let rows, let copy = ReadinessCopyStore.copy else { return nil }
     return WeeklyReviewBook(
-      userId: userId, today: today, store: rows, edge: backend.map(SupabaseEdgeCaller.init(backend:)), copy: copy,
+      userId: userId, today: today, store: rows, edge: edge, copy: copy,
       in: .current)
   }
 
@@ -1668,8 +1676,8 @@ final class AppServices {
 
   /// "Insight hôm nay" của tab Trợ lý (#527): `ai-smart-nudges`, nhớ bền một ô.
   func makeSmartNudges(userId: String) -> SmartNudgesBook? {
-    guard let backend else { return nil }
-    return SmartNudgesBook(userId: userId, edge: SupabaseEdgeCaller(backend: backend), cache: SmartNudgesDefaultsCache())
+    guard let edge else { return nil }
+    return SmartNudgesBook(userId: userId, edge: edge, cache: SmartNudgesDefaultsCache())
   }
 
   /// Edge function của Supabase (chụp ảnh món, gợi ý món — #527). Thiếu cấu
@@ -1678,9 +1686,9 @@ final class AppServices {
     #if DEBUG
       // Thử giao diện AI khi server chưa deploy hàm: mở app với
       // `SIMCTL_CHILD_ASCND_FAKE_AI=1`. Chỉ bản Debug.
-      if ProcessInfo.processInfo.environment["ASCND_FAKE_AI"] == "1" { return FakeAIEdgeCaller() }
+      if ProcessInfo.processInfo.environment["ASCND_FAKE_AI"] == "1" { return consenting(FakeAIEdgeCaller()) }
     #endif
-    return backend.map { SupabaseEdgeCaller(backend: $0) }
+    return edge
   }
 
   /// Nhắn tin (15/10): server chưa có (`MESSAGING-PLAN.md`) → `nil`, app không hiện
@@ -1705,8 +1713,9 @@ final class AppServices {
   func makeCoachChat(userId: String) -> CoachChat? {
     guard let backend else { return nil }
     return CoachChat(
-      userId: userId, stream: SupabaseCoachStream(backend: backend), store: SupabaseCoachStore(backend: backend),
-      edge: SupabaseEdgeCaller(backend: backend))
+      userId: userId,
+      stream: ConsentingCoachStream(base: SupabaseCoachStream(backend: backend)) { [aiConsent] in await aiConsent.isAllowed },
+      store: SupabaseCoachStore(backend: backend), edge: edge)
   }
 
   /// Thử thách tuần: gieo + đo qua kho hàng chung, thưởng qua RPC của server.

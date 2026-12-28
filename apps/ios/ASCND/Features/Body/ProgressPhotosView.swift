@@ -302,6 +302,7 @@ struct ProgressPhotosView: View {
       lockedBodyCheck = true
       return nil
     }
+    guard await services?.aiConsent.ask() ?? false else { return nil }
     guard let checks, let data = await ProgressPhotoImages.shared.data(p, in: book) else {
       return String(localized: "photos.ai.failed")
     }
@@ -879,6 +880,14 @@ private struct PhotoDetailSheet: View {
     }
   }
 
+  /// Nói ngay cạnh nút gửi, mỗi lần: ảnh cơ thể riêng tư hơn mọi thứ khác app gửi (27/12).
+  private var sentNote: some View {
+    Text("photos.ai.google")
+      .font(DS.TextStyle.footnote)
+      .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+      .fixedSize(horizontal: false, vertical: true)
+  }
+
   @ViewBuilder private var estimate: some View {
     VStack(alignment: .leading, spacing: DS.Spacing.sm) {
       HStack {
@@ -922,6 +931,7 @@ private struct PhotoDetailSheet: View {
         }
         .buttonStyle(.wideOutline)
         .disabled(busy)
+        sentNote
       } else {
         let refused = checks?.hidden[photo.id.lowercased()]
         if let refused {
@@ -952,6 +962,7 @@ private struct PhotoDetailSheet: View {
           }
           .buttonStyle(.wideFilled)
           .disabled(busy)
+          sentNote
         }
       }
     }
