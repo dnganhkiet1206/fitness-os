@@ -209,7 +209,7 @@ struct WorkoutsHomeView: View {
         .accessibilityLabel(Text("workout.loading"))
     case .start:
       planCard(eyebrow: eyebrow, title: templateName) {
-        primaryButton(String(localized: "today.start"), systemImage: "play.fill", fill: Self.ink, inkText: true) {
+        primaryButton(String(localized: "today.start"), fill: Self.ink, inkText: true) {
           onOpenSession()
         }
       }
@@ -228,7 +228,7 @@ struct WorkoutsHomeView: View {
             }
           }
         }
-        primaryButton(String(localized: "wh.continue"), systemImage: "arrow.right", fill: Self.accent) { onOpenSession() }
+        primaryButton(String(localized: "wh.continue"), fill: Self.accent) { onOpenSession() }
       }
     case .done:
       statusCard(
@@ -425,8 +425,12 @@ struct WorkoutsHomeView: View {
   /// phải là màu nền, không phải trắng cố định (14/10, rà chế độ tối).
   static let ink = DS.Color.foreground.swiftUI
 
-  private func buttonLabel(_ title: String, systemImage: String, fill: Color?, inkText: Bool = false) -> some View {
-    Label(title, systemImage: systemImage)
+  /// Nút bắt đầu và tiếp tục chỉ có chữ như trang Hôm nay: hình tam giác làm nút trông như mở video (Kiệt 27/12).
+  private func buttonLabel(_ title: String, systemImage: String?, fill: Color?, inkText: Bool = false) -> some View {
+    HStack(spacing: 8) {
+      if let systemImage { Image(systemName: systemImage).accessibilityHidden(true) }
+      Text(title)
+    }
       .font(DS.TextStyle.headline)
       .foregroundStyle(fill == nil ? DS.Color.foreground.swiftUI : inkText ? DS.Color.background.swiftUI : Color.white)
       .frame(maxWidth: .infinity, minHeight: 50)
@@ -440,7 +444,7 @@ struct WorkoutsHomeView: View {
       .contentShape(Capsule())
   }
 
-  private func primaryButton(_ title: String, systemImage: String, fill: Color, inkText: Bool = false, action: @escaping () -> Void) -> some View {
+  private func primaryButton(_ title: String, systemImage: String? = nil, fill: Color, inkText: Bool = false, action: @escaping () -> Void) -> some View {
     Button(action: action) { buttonLabel(title, systemImage: systemImage, fill: fill, inkText: inkText) }
       .buttonStyle(TodayPressStyle())
       // Chỉ rung khi buổi THẬT SỰ bắt đầu (pha → `.active`): pha đổi vì các
