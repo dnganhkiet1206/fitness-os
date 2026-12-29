@@ -37,7 +37,17 @@ if C.get('cache'):
 if C.get('set'):                                  # things that stand still: {"blend": path from this folder, "objects": [...]}
     with bpy.data.libraries.load(os.path.join(HERE, C['set']['blend'])) as (a, t): t.objects = C['set']['objects']
     for ob in t.objects: s.collection.objects.link(ob)
+band = None
+if C.get('band'):                                 # the exercise's own band, drawn from its strip(): {"band": "pullapart"}
+    import importlib; EX = importlib.import_module(C['band']); band = bpy.data.objects.new('Band', bpy.data.meshes.new('Band')); s.collection.objects.link(band); BM = mat('band', (.62, .60, .56), .55)
+def draw(f):
+    _, P, Q = EX.grip(f); X, Wd, wi, th = EX.strip(P, Q); N = np.cross(np.gradient(X, axis=0), Wd); N /= np.linalg.norm(N, axis=1, keepdims=True); n = len(X); k = 12; a = np.arange(k) / k * 2 * np.pi
+    c, d_ = (np.sign(g(a)) * np.abs(g(a)) ** .5 for g in (np.cos, np.sin)); R = X[:, None] + Wd[:, None] * (wi[:, None] / 2 * c)[..., None] + N[:, None] * (th[:, None] / 2 * d_)[..., None]; V_, F_ = [], []
+    for sg in (1, -1):
+        o = len(V_); V_ += [(x * sg, y, z) for x, y, z in R.reshape(-1, 3)]; F_ += [(o + i * k + j, o + i * k + (j + 1) % k, o + (i + 1) * k + (j + 1) % k, o + (i + 1) * k + j)[::sg] for i in range(n - 1) for j in range(k)] + [tuple(range(o + (n - 1) * k, o + n * k))]
+    me = bpy.data.meshes.new('Band'); me.from_pydata(V_, [], F_); me.materials.append(BM); me.shade_smooth(); band.data = me
 def put(f):
+    if band: draw(f)
     i = np.clip(np.searchsorted(fr, f), 1, len(fr) - 1); t = (f - fr[i - 1]) / (fr[i] - fr[i - 1]); a0, a1, a2, a3 = max(i - 2, 0), i - 1, i, min(i + 1, len(fr) - 1)
     cr = lambda X: .5 * (2 * X[a1] + (X[a2] - X[a0]) * t + (2 * X[a0] - 5 * X[a1] + 4 * X[a2] - X[a3]) * t ** 2 + (3 * X[a1] - X[a0] - 3 * X[a2] + X[a3]) * t ** 3)
     for ob, X in ((b, BO), (sh, SH)): ob.data.vertices.foreach_set('co', cr(X).astype(np.float32).ravel()); ob.data.update()

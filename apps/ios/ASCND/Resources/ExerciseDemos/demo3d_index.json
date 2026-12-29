@@ -9,11 +9,13 @@
     "stiff_leg_dumbbell_deadlift",
     "bent_over_two_dumbbell_row",
     "dumbbell_shoulder_press",
-    "push_up"
+    "push_up",
+    "band_pull_apart"
   ],
   "files": {
     "back_squat_demo": "8e0c4baf31cae9cf",
     "back_squat_tempo": "7c04d6125b12b98f",
+    "band_pull_apart_demo": "017466cbd6f1453c",
     "bench_press_demo": "558c37f5a85dab69",
     "bench_press_tips": "69c769cf443055a0",
     "bent_over_two_dumbbell_row_demo": "59af927036a4976a",

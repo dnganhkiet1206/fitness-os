@@ -136,3 +136,5 @@ Bộ mã ở `artifacts/exercise-visual-system/figure/`. Da được tính theo 
 7. Bài chỉ có trên nhân vật tự nặn (không có tệp USDZ cũ, như Push-up): `"figure_only": true` trong `app_demo` của `exercise.json`; bỏ `equipment` trong tệp hướng dẫn nếu không cầm gì.
 8. Bài nằm: `rise` nâng sàn lên giữa khung (phần chiều cao màn), `shadow` kéo bóng dài theo thân (lần, so với bóng người đứng), `contacts` là bóng nhỏ ở chỗ tay chân chạm sàn (`[x, z, rộng, dài]`, mét).
 9. Đi rồi về cùng một đường (Push-up): đặt `RETURNS = True` trong module, chỉ cần giải nửa đường đi.
+10. Bài dùng dây kháng lực (Band Pull-apart): module có `grip(i)` trả `(M, P, Q)`, tệp hướng dẫn đặt `"band": true` và bỏ `equipment`; app tự vẽ dây (`FigureBand.swift`, cùng số với `strip()` trong module). Muốn nhìn gần một chỗ thì thêm `focus` (độ cao, mét) vào bước.
+11. Màn 3D chỉ có một phòng tối, dùng cho cả chế độ sáng và tối (Kiệt 28/12). Chỉ cần soi một nền; ảnh đại diện chụp từ phòng này.

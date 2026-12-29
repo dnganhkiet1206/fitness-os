@@ -39,7 +39,7 @@ const KINDS = new Set(['ready', 'concentric', 'eccentric', 'top_hold', 'bottom_h
 const ID = /^[a-z0-9_]+$/;
 // Nhân vật mới: FigureGuide (FigurePack.swift) và export_app.py.
 const VIEWS = new Set(['angle', 'front', 'side', 'back']);
-const FIGURE_JOINTS = new Set(['hip', 'knee', 'ankle', 'toe', 'low', 'mid', 'neck', 'shoulder', 'elbow', 'wrist', 'bar']);
+const FIGURE_JOINTS = new Set(['hip', 'knee', 'ankle', 'toe', 'low', 'mid', 'neck', 'shoulder', 'elbow', 'wrist', 'bar', 'tail']);
 const OWNED = /^[a-z0-9_]+_(demo|tips|tempo|mistakes)\.json$/;
 // Chữ khung của app dùng chung tiền tố với chữ từng mẹo / lỗi sai: mã nội dung không được trùng.
 const RESERVED_TIP = new Set(['how', 'why', 'unverified']);
@@ -142,12 +142,14 @@ function checkGuide(data, has, bad) {
   if (data.rise !== undefined && !(data.rise > 0 && data.rise < 0.4)) bad(`rise = ${data.rise} lạ (phần chiều cao màn)`);
   if (data.contacts !== undefined && !(Array.isArray(data.contacts) && data.contacts.every((c) => Array.isArray(c) && c.length === 4 && c.every(Number.isFinite) && c[2] > 0 && c[3] > 0))) bad('contacts: mỗi chỗ chạm là [x, z, rộng, dài]');
   if (data.equipment != null && (!isText(data.equipment) || !has(`equipment_${data.equipment}`, 'usdz'))) bad(`dụng cụ equipment_${data.equipment}.usdz không có trong bundle`);
+  if (data.band !== undefined && (data.band !== true || data.equipment != null)) bad('band chỉ nhận true và không đi cùng equipment');
   if (data.stand != null && (!isText(data.stand) || !has(`equipment_${data.stand}`, 'usdz'))) bad(`vật đứng yên equipment_${data.stand}.usdz không có trong bundle`);
   if (data.center !== undefined && !(Math.abs(data.center) < 2)) bad(`center = ${data.center} lạ (mét)`);
   for (const [v, h] of Object.entries(data.heights ?? {})) if (!VIEWS.has(v) || !(h > 0)) bad(`heights: "${v}" = ${h} lạ`);
   if (!Array.isArray(data.steps) || !data.steps.length) return bad('không có bước nào');
   const ids = new Set();
   for (const s of data.steps) {
+    if (s.focus !== undefined && !(s.focus > 0 && s.focus < 2)) bad(`bước ${s.id}: focus = ${s.focus} lạ (mét)`);
     const where = `bước "${s.id}"`;
     if (!ID.test(s.id ?? '') || ids.has(s.id)) bad(`${where}: mã lạ hoặc trùng`);
     ids.add(s.id);

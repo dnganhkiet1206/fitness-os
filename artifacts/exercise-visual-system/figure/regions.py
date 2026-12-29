@@ -52,6 +52,17 @@ def fix_foot(P0, P, E, M, rest):
     return P
 
 
+def spread(M):
+    """0..1: straight arms out to the sides, where the skin of the chest is pulled towards the shoulder."""
+    u, v = M['l']['upperarm'][:3, :3] @ d, M['l']['lowerarm'][:3, :3] @ d2; return np.clip((u[0] - .60) / .25, 0, 1) * np.clip((u @ v - .85) / .08, 0, 1)
+
+
+def fix_chest(P0, P, E, M, rest):
+    """The pulled skin lies smooth instead of standing in small ridges. Nothing changes with the arms elsewhere."""
+    k = spread(M); return flex.ease(P0, P, E, A([.150, -.045, 1.425]), A([.062, .062, .085]), 45, .6 * k) if k > 0 else P
+fix_shoulder = fix_chest
+
+
 def finish(name, P0, P, E, M, rest):
     fix = globals().get('fix_' + name); return flex.mend(P0, fix(P0, P, E, M, rest) if fix else P, E)
 
@@ -66,7 +77,7 @@ def stamp(name, P0, fx, frames):
         if (b < lo).any() or (a > hi).any(): continue
         bones |= set(flex.CARRY[p[1]]); [h.update(np.round(np.asarray(x, float), 6).tobytes() if isinstance(x, np.ndarray) else str(x).encode()) for x in p]
     for i, M in frames: h.update(str(i).encode()); [h.update(np.round(M[b], 6).tobytes()) for b in sorted(bones)]
-    own = dict(shorts=(flex.taut, fix_shorts), knee=(flex.ease, flex.press, fold, bent, fix_knee), thigh=(flex.press, fold, bent), shin=(flex.press, fold, bent), foot=(fix_foot,)).get(name, ())
+    own = dict(shorts=(flex.taut, fix_shorts), knee=(flex.ease, flex.press, fold, bent, fix_knee), thigh=(flex.press, fold, bent), shin=(flex.press, fold, bent), foot=(fix_foot,), chest=(flex.ease, spread, fix_chest), shoulder=(flex.ease, spread, fix_chest)).get(name, ())
     for o in (flex.Flex, flex.settle, flex.poly, flex.carry, flex.share): h.update(inspect.getsource(o).encode())
     r = hashlib.sha256(); [r.update(inspect.getsource(o).encode()) for o in (flex.mend, *own)]
     return h.hexdigest()[:16], r.hexdigest()[:16]

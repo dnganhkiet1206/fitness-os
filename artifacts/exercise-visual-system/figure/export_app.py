@@ -67,14 +67,17 @@ if not getattr(SQ, 'RETURNS', False): pos[-1], nor[-1] = pos[0], nor[0]         
 A = np.concatenate([pos.reshape(len(fr), -1), nor.reshape(len(fr), -1) * .06], 1); mean = A.mean(0); U, s, Vt = np.linalg.svd(A - mean, full_matrices=False)
 for K in range(2, len(s) + 1):
     e = (U[:, :K] * s[:K]) @ Vt[:K] + mean - A; err = np.linalg.norm(e[:, :n * 3].reshape(len(fr), -1, 3), axis=-1)
-    if np.percentile(err, 99.9) < TOL: break
+    if np.percentile(err, 99.9) < getattr(SQ, 'TOL', TOL): break
 W = np.concatenate([np.ones((len(fr), 1)), U[:, :K] * s[:K]], 1); B_ = np.concatenate([mean[None], Vt[:K]]); m = np.abs(W).max(0); W, B_ = W / m, B_ * m[:, None]
 bp, bn = B_[:, :n * 3], B_[:, n * 3:] / .06; sp, sn = np.abs(bp).max(1), np.abs(bn).max(1)
 phases, f = SQ.timeline(FPS); N = len(f); w = curve(fr, W, f).astype(np.float32)
 J = []
 for q in f: i = int(q); a, b = (SQ.frame(j) for j in (i, i + 1)); t = q - i; r, H = SQ.rest, SQ.J; g = lambda M: [SQ.pt(M[b_], p) for b_, p in (('pelvis', H['hip']), ('thigh', H['knee']), ('calf', H['ankle']), ('ball', r['ball'][1]), ('spine_01', r['spine_01'][0]), ('spine_03', r['spine_03'][0]), ('neck_01', r['neck_01'][0]), ('clavicle', H['shoulder']), ('upperarm', H['elbow']), ('lowerarm', H['wrist']))]; J.append((np.array(g(a[0]) + [a[1]])) * (1 - t) + np.array(g(b[0]) + [b[1]]) * t)
+names = ['hip', 'knee', 'ankle', 'toe', 'low', 'mid', 'neck', 'shoulder', 'elbow', 'wrist', 'bar']
+if hasattr(SQ, 'grip'):                            # a band: 'bar' is its exit on the thumb side of the left fist, 'tail' the other side
+    names.append('tail'); T_ = lambda i: np.array(SQ.grip(i)[2]); J = [np.concatenate([x, [T_(int(q)) * (1 - q % 1) + T_(int(q) + 1) * (q % 1)]]) for x, q in zip(J, f)]
 J = yup(np.array(J)).astype(np.float32)
 nq = np.zeros((K + 1, n, 4), np.int8); nq[..., :3] = np.round(bn.reshape(K + 1, n, 3) / sn[:, None, None] * 127)
-save(ex + '_figure.bin', dict(schema=1, exercise=ex, mesh=key, vertices=n, shapes=K + 1, fps=FPS, frames=N, joints=['hip', 'knee', 'ankle', 'toe', 'low', 'mid', 'neck', 'shoulder', 'elbow', 'wrist', 'bar'], phases=phases, position_scale=(sp / 32767).tolist(), normal_scale=(sn / 127).tolist()),
+save(ex + '_figure.bin', dict(schema=1, exercise=ex, mesh=key, vertices=n, shapes=K + 1, fps=FPS, frames=N, joints=names, phases=phases, position_scale=(sp / 32767).tolist(), normal_scale=(sn / 127).tolist()),
      dict(positions=np.round(bp / sp[:, None] * 32767).astype(np.int16), normals=nq, weights=w, joint_track=J))
 print('EXPORT shapes', K + 1, 'vertices', n, 'error mm p99.9 %.2f max %.2f' % (np.percentile(err, 99.9) * 1000, err.max() * 1000))

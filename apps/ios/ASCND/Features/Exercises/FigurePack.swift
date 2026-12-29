@@ -22,7 +22,7 @@
     }
     /// `["down", 2.0]`: tên pha và số giây.
     struct Phase: Decodable, Equatable {
-      enum Kind: String, Decodable { case top, down, bottom, up }
+      enum Kind: String, Decodable { case top, down, bottom, up, ready, open, squeeze, close }
       let kind: Kind
       let seconds: Double
       init(from decoder: Decoder) throws {
@@ -140,6 +140,8 @@
       let view: View
       /// Chiều cao khung nhìn (mét); nhỏ hơn = lại gần hơn.
       let height: Float
+      /// Cần nhìn gần một chỗ (vd. bả vai): độ cao chỗ đó, mét. Bỏ trống thì khung neo ở bàn chân.
+      let focus: Float?
       /// Giây dừng lại để nhìn rõ.
       let pause: Double?
       /// Làm mờ dụng cụ khi nó che điều cần nhìn.
@@ -152,6 +154,8 @@
     let secondary: [String]
     /// Dụng cụ đi theo tay; bỏ trống cho bài chỉ dùng thân người.
     let equipment: String?
+    /// Dây kháng lực nối hai nắm tay (khớp `bar` và `tail`), giãn theo tay.
+    let band: Bool?
     /// Bóng dưới sàn to hơn bóng người đứng bao nhiêu lần (ngang, dọc).
     let shadow: [Float]?
     /// Bóng nhỏ ở chỗ chạm sàn: x, z, rộng, dài (mét).
