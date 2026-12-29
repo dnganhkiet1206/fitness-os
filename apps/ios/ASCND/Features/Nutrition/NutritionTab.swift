@@ -480,7 +480,7 @@ struct MealLogBar: View {
             .font(.system(size: 16, weight: .semibold))
             .foregroundStyle(meal)
           Text(String(localized: "nc.log.prompt"))
-            .font(.system(size: 17))
+            .font(DS.TextStyle.sized(17))
             .foregroundStyle(DS.Color.mutedForeground.swiftUI)
             .lineLimit(1)
           Spacer(minLength: 0)
@@ -691,7 +691,7 @@ struct DayExtrasList: View {
           Task { await feedback.add(Water.toMl(Double(step), unit), to: book, online: services.sync.online) }
         } label: {
           Text(verbatim: "+\(step) \(Water.unitLabel(unit))")
-            .font(.system(size: 14, weight: .semibold).monospacedDigit())
+            .font(DS.TextStyle.sized(14, .semibold).monospacedDigit())
             .foregroundStyle(tint)
             .frame(maxWidth: .infinity, minHeight: 36)
             .background(Capsule().fill(tint.opacity(0.14)))
@@ -760,7 +760,7 @@ struct PlanShortcuts: View {
             .accessibilityHidden(true)
           VStack(alignment: .leading, spacing: 2) {
             Text(String(localized: "nc.myFoods"))
-              .font(.system(size: 17, weight: .semibold))
+              .font(DS.TextStyle.sized(17, .semibold))
               .foregroundStyle(DS.Color.foreground.swiftUI)
             Text(String(localized: "nc.myFoods.sub"))
               .font(DS.TextStyle.caption)
@@ -805,7 +805,7 @@ struct PlanShortcuts: View {
         .accessibilityHidden(true)
       VStack(alignment: .leading, spacing: 2) {
         Text(verbatim: title)
-          .font(.system(size: 17, weight: .semibold))
+          .font(DS.TextStyle.sized(17, .semibold))
           .foregroundStyle(DS.Color.foreground.swiftUI)
         Text(verbatim: sub)
           .font(DS.TextStyle.caption)

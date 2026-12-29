@@ -75,11 +75,12 @@ final class KoaAccessibilityAuditTests: XCTestCase {
     try audit(app, "room-panel")
   }
 
-  /// KOA-T47: Phòng thay đồ (cửa hàng), mở từ thẻ của phòng.
+  /// KOA-T47: Phòng thay đồ (cửa hàng), mở từ lối tắt ở thanh dưới phòng (`-koaDockOpen` giữ thanh mở).
   @MainActor func testShop() throws {
     let app = try openRoom()
-    try openRoomPanel(app)
-    try scrollTo(app, "room.link.shop").tap()
+    let shop = element(app, "room.link.shop")
+    guard shop.waitForExistence(timeout: 30) else { throw NotOpened(screen: "shop") }
+    shop.tap()
     // Tiêu đề lớn của Phòng thay đồ là chữ tĩnh, thanh điều hướng không mang tên màn.
     guard app.staticTexts["Dressing Room"].waitForExistence(timeout: 20) else { throw NotOpened(screen: "shop") }
     try audit(app, "shop")
@@ -162,7 +163,8 @@ final class KoaAccessibilityAuditTests: XCTestCase {
     let open = element(app, "koa.room.panel")
     guard open.waitForExistence(timeout: 30) else { throw NotOpened(screen: "room-panel") }
     open.tap()
-    guard element(app, "room.link.shop").waitForExistence(timeout: 20) else { throw NotOpened(screen: "room-panel") }
+    // 23/12: bảng nhiệm vụ là sheet riêng có nút Đóng; lối tắt Phòng thay đồ nằm ở thanh dưới phòng, thanh ấy ẩn khi bảng mở.
+    guard element(app, "koa.quests.close").waitForExistence(timeout: 20) else { throw NotOpened(screen: "room-panel") }
   }
 
   private struct NotOpened: Error, CustomStringConvertible {
@@ -257,7 +259,8 @@ final class KoaAccessibilityAuditTests: XCTestCase {
   @MainActor private static func detail(_ screen: String, _ issue: XCUIAccessibilityAuditIssue) -> String? {
     let full = clean(issue.detailedDescription)
     guard !full.isEmpty, full != clean(issue.compactDescription) else { return nil }
-    let wantsShape = issue.auditType == .hitRegion || issue.auditType == .textClipped
+    // elementDetection (29/12): phần tử bị báo thường không có nhãn lẫn định danh, nên chỉ khung mới chỉ ra nó ở đâu.
+    let wantsShape = issue.auditType == .hitRegion || issue.auditType == .textClipped || issue.auditType == .elementDetection
     return ["A11YD", screen, name(issue.auditType), clean(who(issue)), full + (wantsShape ? shape(issue) : "")]
       .joined(separator: "|")
   }
