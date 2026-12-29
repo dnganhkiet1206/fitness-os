@@ -206,6 +206,7 @@
           pair.forEach { both.addChild($0) }
           equipment = both
         } else {
+          if pack.joint("bar_axis", at: 0) != nil { pair = [tool] }  // một quả tạ, hai tay cùng giữ: cũng đặt theo hướng của bài
           equipment = tool
         }
         if let equipment { content.addChild(equipment); lit(equipment) }
