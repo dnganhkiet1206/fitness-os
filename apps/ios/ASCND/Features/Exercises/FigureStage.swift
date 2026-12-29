@@ -159,7 +159,13 @@
       turntable.addChild(content)
       content.position.z = -(pack.guide.center ?? 0)
       content.addChild(figure)
+      let layers = ModelSortGroup(depthPass: nil)
+      if let ground = Self.ground() {
+        ground.components.set(ModelSortGroupComponent(group: layers, order: 0))
+        root.addChild(ground)  // đứng yên với phòng, không xoay theo người
+      }
       if let shadow = Self.floorShadow(pack.guide) {
+        shadow.components.set(ModelSortGroupComponent(group: layers, order: 1))
         shadow.position.z = pack.guide.center ?? 0
         content.addChild(shadow)
       }
@@ -299,7 +305,7 @@
         return m
       }
       let body = try make(UIColor(red: 0.37, green: 0.375, blue: 0.40, alpha: 1), 0.42, cloth: 0)
-      var shorts = try make(UIColor(red: 0.115, green: 0.115, blue: 0.125, alpha: 1), 0.8, cloth: 1)
+      var shorts = try make(UIColor(red: 0.165, green: 0.165, blue: 0.18, alpha: 1), 0.72, cloth: 1)
       if let mark = await brandMark() { shorts.custom.texture = .init(mark) }
       return [body, shorts]
     }
@@ -373,6 +379,30 @@
       return CGImage(width: w, height: h, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: w * 4,
         space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
         provider: p, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
+    }
+
+    /// Mặt sàn mờ: sáng hơn tường một chút, trải hết chiều ngang và chỉ tan dần ra xa. Không thành hình tròn,
+    /// để không giống vòng sáng sân khấu (Kiệt 27/12, 28/12).
+    private static func ground() -> Entity? {
+      let w = 256, h = 512, near = 4.0, far = -11.0, strength = 0.045
+      var noise = SystemRandomNumberGenerator()
+      var px = [UInt8](repeating: 0, count: w * h * 4)
+      for y in 0..<h {
+        let z = far + (near - far) * (Double(y) + 0.5) / Double(h)
+        let u = min(max((z - far) / (2.0 - far), 0), 1)
+        let fade: Double = u * u * (3 - 2 * u) * strength * 255
+        for x in 0..<w {
+          let a = UInt8(min(max(fade + Double.random(in: 0..<1, using: &noise), 0), 255))
+          for k in 0..<4 { px[(y * w + x) * 4 + k] = a }  // trắng, nhân sẵn độ trong
+        }
+      }
+      guard let image = image(px, w, h), let t = try? TextureResource(image: image, options: .init(semantic: .color)) else { return nil }
+      var m = UnlitMaterial(applyPostProcessToneMap: false)
+      m.color = .init(tint: .white, texture: .init(t))
+      m.blending = .transparent(opacity: .init(floatLiteral: 1))
+      let e = ModelEntity(mesh: .generatePlane(width: 24, depth: Float(near - far)), materials: [m])
+      e.position = [0, 0, Float(near + far) / 2]
+      return e
     }
 
     /// Bóng tiếp xúc mềm dưới người, không có vòng sáng trên sàn. Bóng nhỏ ở chỗ tay chân chạm sàn, vẽ chung một tấm: nhiều tấm trong suốt đè nhau thì
