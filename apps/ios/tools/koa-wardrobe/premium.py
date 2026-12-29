@@ -263,16 +263,45 @@ for k, (out_, mid_, tread) in SOLES.items():
     sit["kids"].append(G(both(one), **{"if": f"it_shoes_{k}"}))
 
 # Cánh tay. Đứng: tay áo cắt theo đúng cánh tay, trong nhóm hoạt ảnh của tay; băng cổ tay nằm dưới tay áo dài.
-WRAP = "M-10 187 L 130 257 L 130 277 L -10 207 Z"
-WRAP_LINES = [aline(y_, CLAYD, 1.5, 0.9) for y_ in (224.6, 229.4, 234.2)] + [ln("M47 214 L 42 226", BONE, 2.6)]
+def on_curve(p, t):
+    q = [(1 - t) ** 3, 3 * t * (1 - t) ** 2, 3 * t * t * (1 - t), t ** 3]
+    return sum(k * u[0] for k, u in zip(q, p)), sum(k * u[1] for k, u in zip(q, p))
+def wrist_wrap(y0, y1, grow=1.1, sag=3.6):
+    """Băng cổ tay của tay buông (Kiệt 28/12: bản cũ trùm bàn tay, hai góc nhọn chìa ra ngoài). Nằm trên bàn tay, hai
+    mép ngoài đi theo viền cánh tay, hai mép ngang võng về phía bàn tay như một vòng tròn nhìn hơi từ trên xuống."""
+    outer = ((68, 171), (51, 188), (40, 208), (37, 228)); inner = ((89, 199), (79, 209), (72, 220), (65, 234))   # hai cạnh của ARM_D
+    ts = [i / 400 for i in range(401)]
+    def across(y):                                       # đường vuông góc với tay, bắt đầu ở cạnh ngoài tại độ cao y
+        a = min((on_curve(outer, t) + (t,) for t in ts), key=lambda u: abs(u[1] - y))
+        b = min((on_curve(inner, t) + (t,) for t in ts), key=lambda u: abs(u[1] - a[1] - 0.5 * (u[0] - a[0])))
+        return a, b
+    push = lambda u, s_: (u[0] + s_ * grow * 0.9, u[1] + s_ * grow * 0.45)
+    dot = lambda u: f"{u[0]:.1f} {u[1]:.1f}"
+    def band(y):                                         # một vòng ngang: đầu, điểm võng, cuối
+        a, b = across(y); a_, b_ = push(a, -1), push(b, 1)
+        return a_, ((a_[0] + b_[0]) / 2 - 0.45 * sag * 2, (a_[1] + b_[1]) / 2 + 0.9 * sag * 2), b_, a[2], b[2]
+    top, low = band(y0), band(y1); steps = [i / 5 for i in range(1, 5)]
+    side = lambda c, t0, t1, s_: " ".join("L " + dot(push(on_curve(c, t0 + (t1 - t0) * k), s_)) for k in steps)
+    d_ = (f"M{dot(top[0])} Q {dot(top[1])} {dot(top[2])} {side(inner, top[4], low[4], 1)} L {dot(low[2])} "
+          f"Q {dot(low[1])} {dot(low[0])} {side(outer, low[3], top[3], -1)} Z")
+    ring = lambda y: (lambda r: f"M{dot(r[0])} Q {dot(r[1])} {dot(r[2])}")(band(y))
+    def at(y, k):
+        a, m, b = band(y)[:3]; return tuple((1 - k) ** 2 * a[i] + 2 * k * (1 - k) * m[i] + k * k * b[i] for i in (0, 1))
+    return d_, [ln(ring(y0 + (y1 - y0) * k), CLAYD, 1.4, 0.8) for k in (0.27, 0.5, 0.73)], [ln(f"M{dot(at(y0 + 2.6, 0.24))} L {dot(at(y1 - 2.6, 0.24))}", BONE, 2.6)]
+WRAP_D, WRAP_RINGS, WRAP_TAB = wrist_wrap(204, 219)
+def wrap_hang(side):
+    d_ = WRAP_D if side == "left" else mir(WRAP_D); id_ = f"wrap_{side}"
+    return G([{"t": "clipPath", "id": id_, "kids": [P(d_)]},
+              G([R(-10, -10, 260, 340, 0, fill=CLAY)] + flat(WRAP_RINGS + WRAP_TAB, side), a={"clip-path": f"url(#{id_})"}),
+              P(d_, fill="none", stroke=CLAYD, stroke_width=1.8, stroke_linejoin="round")], **{"if": "it_hand_wrap"})
 def flat(ns, side): return list(ns) if side == "left" else [mnode(x) for x in ns]
 def arm_cloth(shape, side, reg, c, e, det): return cloth(shape, reg if side == "left" else mir(reg), c, e, flat(det, side), shade=False, outline=True)
-SLEEVES = [(f"it_hand_wrap", WRAP, CLAY, CLAYD, WRAP_LINES)] + [
+SLEEVES = [
     (f"it_top_{k}", acut(cy), c, e, det) for k, (_, c, e, _, cy, det) in P_TOPS.items() if cy is not None]
 for side in ("left", "right"):
     grp = next(n for n in walk(rig) if (n.get("anim") or {}).get("k") == ("koaArmL" if side == "left" else "koaArmR")
                and any(k.get("id") == f"arm_{side}_upper" for k in n.get("kids", [])))
-    grp["kids"] += [G([arm_cloth(ARM_D[side], side, reg, c, e, det)], **{"if": f}) for f, reg, c, e, det in SLEEVES]
+    grp["kids"] += [wrap_hang(side)] + [G([arm_cloth(ARM_D[side], side, reg, c, e, det)], **{"if": f}) for f, reg, c, e, det in SLEEVES]
 
 # Tập tạ / ngồi: cánh tay là một nét cong 26pt → tay áo là đoạn đầu của CHÍNH đường cong ấy, cắt vuông ở gấu.
 def sub(p, a, b):
@@ -293,11 +322,12 @@ def limb_sleeve(p, c, e, t, bands):
     x, y_ = p[0]
     return [flat_ln(sub(p, 0.12, t), e, 33), C(x, y_, 15, fill=c), flat_ln(sub(p, 0, t), c, 30)] + [flat_ln(sub(p, a, b), k, 30.4, o) for a, b, k, o in bands]
 def wrap_on(p):
+    # chỉ rộng hơn cánh tay (26) một chút, kẻo hai đầu vuông chìa ra ngoài (28/12)
     # tay ngồi dài gấp đôi tay cầm tạ → băng chiếm phần ngắn hơn của đường cong, bề rộng thật như nhau
     a, b = (0.68, 0.86) if p in (SITARM, flipx(SITARM)) else (0.56, 0.86)
     at = lambda t: a + (b - a) * t
-    return [flat_ln(sub(p, a, b), CLAYD, 31.6), flat_ln(sub(p, at(0.05), at(0.95)), CLAY, 29.4)] + [
-        flat_ln(sub(p, at(t), at(t + 0.07)), CLAYD, 29.4, 0.9) for t in (0.27, 0.5, 0.73)]
+    return [flat_ln(sub(p, a, b), CLAYD, 28.8), flat_ln(sub(p, at(0.07), at(0.93)), CLAY, 27)] + [
+        flat_ln(sub(p, at(t), at(t + 0.07)), CLAYD, 27, 0.8) for t in (0.27, 0.5, 0.73)]
 LIMB = {  # áo: (màu, viền, tới đâu trên cánh tay, dải gấu)
     "tee": (INK, INKE, 0.46, [(0.40, 0.415, "#FFFFFF", 0.2)]),
     "tet": (CRIM, CRIMD, 0.46, [(0.41, 0.44, GOLD, 1)]),

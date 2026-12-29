@@ -60,6 +60,12 @@ struct RoomPanelTests {
     #expect(RoomBoard.strengthPage([flat], unit: .kg, lang: "en")?.detail?.aside == "")
   }
 
+  /// "+2%" has two wide signs: the arrow stands in front of the figure, never on top of it (Kiệt 28/12).
+  @Test func theArrowLeavesRoomForTheWideSigns() {
+    #expect(RoomPanel.width("+2%", 10) > 21)
+    #expect(RoomPanel.width("+12%", 9.4) + 10.8 < 46)
+  }
+
   @Test func switchedOffTheBoardShowsNothing() {
     var b = RoomBoard.today(.rest, lang: "en")
     b.off = true

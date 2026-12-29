@@ -128,6 +128,7 @@ struct KoaRepairLayer: View {
     o.gaze = s.gaze
     o.gesture = s.gesture
     o.gestureAmount = s.gestureAmount
+    o.gestureFace = s.gestureFace
     o.blink = s.blink
     o.walk = s.pose
     // hình lật ngang thì lật ánh sáng lại, để lửa và cửa sổ vẫn ở đúng bên của chúng
@@ -428,6 +429,7 @@ struct KoaRepairLayer: View {
   private func drawLadder(_ c: inout GraphicsContext, _ l: KoaRepairScene.Ladder) {
     let N = KoaRepairScene.Neon.self
     var g = c
+    g.opacity *= l.alpha
     g.translateBy(x: l.hinge.x, y: l.hinge.y)
     g.rotate(by: .degrees(l.angle))
     g.scaleBy(x: 1 / KoaRepairScene.pxPerUnit, y: 1 / KoaRepairScene.pxPerUnit)
@@ -592,15 +594,13 @@ struct KoaRepairCamera: ViewModifier {
   }
 
   func body(content: Content) -> some View {
-    if let cam = camera {
-      let f = Self.frame(cam, size: size, drop: drop, scene: scene)
-      content
-        .scaleEffect(f.z, anchor: UnitPoint(x: f.fx / Double(size.width), y: f.fy / Double(size.height)))
-        .offset(x: f.dx, y: f.dy)
-        .rotationEffect(.degrees(cam.roll))
-    } else {
-      content
-    }
+    // luôn cùng một chuỗi phép biến đổi, không `if`: đổi nhánh là SwiftUI dựng lại cả phòng, Koa và máy quay chạy lại
+    // từ lúc mới mở phòng, nên hết cảnh thì khung hình giật (Kiệt 28/12)
+    let f = camera.map { Self.frame($0, size: size, drop: drop, scene: scene) }
+    content
+      .scaleEffect(f?.z ?? 1, anchor: f.map { UnitPoint(x: $0.fx / Double(size.width), y: $0.fy / Double(size.height)) } ?? .center)
+      .offset(x: f?.dx ?? 0, y: f?.dy ?? 0)
+      .rotationEffect(.degrees(camera?.roll ?? 0))
   }
 }
 
