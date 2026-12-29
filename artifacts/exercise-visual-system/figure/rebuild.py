@@ -13,7 +13,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); sys
 from cook import BLENDER
 EXERCISES = {'back_squat': 'squat', 'bench_press': 'bench', 'push_up': 'pushup', 'band_pull_apart': 'pullapart',
              'dumbbell_curl': 'curl', 'hammer_curl': 'hammer', 'side_lateral_raise': 'lateral', 'stiff_leg_dumbbell_deadlift': 'deadlift', 'bent_over_two_dumbbell_row': 'row', 'dumbbell_shoulder_press': 'press',
-             'dumbbell_bench_press': 'dbbench', 'barbell_deadlift': 'bardeadlift', 'romanian_deadlift': 'rdl', 'bent_over_barbell_row': 'barrow', 'standing_military_press': 'ohp', 'pullups': 'pullup'}
+             'dumbbell_bench_press': 'dbbench', 'barbell_deadlift': 'bardeadlift', 'romanian_deadlift': 'rdl', 'bent_over_barbell_row': 'barrow', 'standing_military_press': 'ohp', 'pullups': 'pullup', 'barbell_curl': 'bbcurl', 'lying_triceps_press': 'skull'}
 WORK = os.environ.get('ASCND_FIGURE_WORK') or os.path.expanduser('~/.cache/ascnd-figure')
 APP = os.path.normpath(os.path.join(HERE, '../../../apps/ios/ASCND/Resources/ExerciseDemos'))
 BLEND = os.path.join(WORK, 'figure.blend'); STAMPS = os.path.join(WORK, 'stamps.json')

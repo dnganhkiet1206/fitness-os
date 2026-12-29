@@ -80,6 +80,7 @@ def tipped(M):
 def fix_waist(P0, P, E, M, rest):
     """Arms lifted: the front edge of the back muscle slides over the ribs without a pit between them."""
     arm, hip = np.clip((turned(M, 'upperarm', d) - 18) / 28, 0, 1), np.clip((tipped(M) - 25) / 35, 0, 1)
+    arm = max(arm, np.clip((sideways(M) - .50) / .15, 0, 1))                                     # lying with the elbows half out: the angle to the resting arm is small, yet the back muscle's edge slides all the same
     if arm > 0: P = flex.ease(P0, P, E, A([.158, .018, 1.235]), A([.045, .055, .078]), 90, .7 * arm)
     return flex.ease(P0, P, E, A([.122, .040, 1.065]), A([.050, .060, .060]), 90, .75 * hip) if hip > 0 else P      # bent at the hips: loin and side stay one smooth form
 
@@ -104,7 +105,14 @@ def fix_chest(P0, P, E, M, rest):
         q = P0.copy(); q[:, 0] = np.abs(q[:, 0]); w = np.clip(1 - np.linalg.norm((q - A([.088, -.118, 1.325])) / A([.105, .075, .085]), axis=1) ** 2, 0, 1) ** 2 * (P0[:, 1] < 0)
         long = np.clip((turned(M, 'upperarm', d) - 45) / 95, 0, 1); P = P + (w * long)[:, None] * (M['l']['spine_03'][:3, :3] @ A([0, .021, .010])); P = flex.ease(P0, P, E, A([.088, -.110, 1.335]), A([.095, .060, .080]), 45, .55 * long)
     if arm > 0: P = flex.ease(P0, P, E, A([.120, -.085, 1.400]), A([.080, .055, .070]), 40, .6 * arm)
+    drawn = max(arm, np.clip((turned(M, 'clavicle', A([1., 0, 0])) - 1) / 2, 0, 1))              # arm lifted or shoulder blade in: the edges between the three parts of the pectoral do not show as fine lines
+    if drawn > 0: P = flex.ease(P0, P, E, A([.065, -.100, 1.388]), A([.085, .070, .062]), 24, .6 * drawn)
+    u = M['l']['spine_03'][:3, :3].T @ M['l']['upperarm'][:3, :3] @ d; ahead = np.clip((-u[1] - .55) / .30, 0, 1)      # arm straight out in front: the outer edge of the pectoral rolls into the arm as one soft form, not as a lip with notches
+    if ahead > 0: P = flex.ease(P0, P, E, A([.165, -.085, 1.335]), A([.058, .058, .068]), 120, .75 * ahead)
+    if arm > 0: P = flex.ease(P0, P, E, A([.083, .117, 1.306]), A([.034, .034, .036]), 60, .75 * arm)          # the lower corner of the shoulder blade: a soft bump, not a point
     out = np.clip((sideways(M) - .50) / .25, 0, 1)                                               # arm out to the side: the outer edge of the chest runs into the shoulder in a shallow groove, not a cut
+    half = np.clip((sideways(M) - .50) / .15, 0, 1) * np.clip((130 - turned(M, 'upperarm', d)) / 30, 0, 1); out = max(out, half)      # half way out, half way forward (pressing with tucked elbows) the armpit folds just the same
+    if half > 0: P = flex.ease(P0, P, E, A([.194, -.014, 1.346]), A([.040, .046, .042]), 160, .85 * half)
     if out > 0: P = flex.ease(P0, P, E, A([.180, -.070, 1.335]), A([.040, .056, .075]), 60, .7 * out); P = flex.ease(P0, P, E, A([.190, -.010, 1.360]), A([.036, .040, .044]), 110, .8 * out)
     return flex.ease(P0, P, E, A([.150, -.045, 1.425]), A([.062, .062, .085]), 45, .6 * k) if k > 0 else P
 fix_shoulder = fix_head = fix_chest

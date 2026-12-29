@@ -5,8 +5,8 @@ from rebuild import APP, BLENDER, BLEND, EXERCISES, HERE, WORK
 # frame, camera direction (degrees, -90 = front, 0 = left side, 90 = behind), distance, height above the target, target
 SHOT = dict(squat=(50, -48, 4.6, .5, (0, .05, .86)), bench=(60, -38, 5.0, .75, (0, -.12, .70)), pushup=(20, -48, 5.6, .7, (0, -.72, .36)), pullapart=(100, 60, 5.0, .3, (0, 0, 1.30)),
     curl=(70, -58, 4.4, .3, (0, -.05, 1.34)), hammer=(70, -40, 4.4, .3, (0, -.05, 1.34)), lateral=(95, -68, 4.6, .3, (0, 0, 1.30)), deadlift=(85, 22, 5.0, .5, (0, -.02, .78)), row=(95, 40, 5.0, .6, (0, -.08, .92)), press=(35, -58, 4.4, .3, (0, -.1, .98)),
-    dbbench=(70, -42, 4.9, .75, (0, -.1, .62)), bardeadlift=(12, 34, 5.6, .6, (0, -.02, .64)), rdl=(80, 28, 5.6, .55, (0, -.02, .74)), barrow=(95, 38, 5.4, .7, (0, -.05, .88)), ohp=(62, -62, 5.6, .3, (0, 0, 1.45)), pullup=(82, 140, 5.6, .2, (0, 0, 1.75)))
-PAIR, STAND = {'curl', 'hammer', 'lateral', 'deadlift', 'row', 'press', 'dbbench'}, {'press': 'shoulder_bench', 'bench': 'flat_bench', 'dbbench': 'plain_bench', 'pullup': 'pullup_bar'}
+    dbbench=(70, -42, 4.9, .75, (0, -.1, .62)), bardeadlift=(12, 34, 5.6, .6, (0, -.02, .64)), rdl=(80, 28, 5.6, .55, (0, -.02, .74)), barrow=(95, 38, 5.7, .7, (0, -.05, .92)), ohp=(62, -62, 6.0, .3, (0, 0, 1.56)), skull=(80, -42, 4.9, .75, (0, -.1, .66)), bbcurl=(75, -50, 4.9, .3, (0, -.1, 1.28)), pullup=(82, 140, 5.6, .2, (0, 0, 1.75)))
+PAIR, STAND = {'curl', 'hammer', 'lateral', 'deadlift', 'row', 'press', 'dbbench'}, {'press': 'shoulder_bench', 'bench': 'flat_bench', 'dbbench': 'plain_bench', 'skull': 'plain_bench', 'pullup': 'pullup_bar'}
 
 
 def make(ex):
@@ -18,7 +18,7 @@ def make(ex):
     json.dump(c, open(d + '/c.json', 'w')); r = subprocess.run([BLENDER, '-b', BLEND, '--python-exit-code', '1', '-P', os.path.join(HERE, 'film.py'), '--', d + '/c.json'], capture_output=True, text=True)
     png = [x for x in os.listdir(d) if x.endswith('.png')]
     if not png: sys.exit(ex + ': ' + r.stdout[-800:] + r.stderr[-400:])
-    subprocess.run(['magick', os.path.join(d, png[0]), '-quality', '86', os.path.join(APP, ex + '_poster.jpg')], check=True); print(ex, 'poster', flush=True)
+    subprocess.run(['magick', os.path.join(d, png[0]), '-quality', '86', os.path.join(APP, json.load(open(os.path.join(APP, ex + '_demo.json')))['poster'] + '.jpg')], check=True); print(ex, 'poster', flush=True)
 
 
 if __name__ == '__main__':

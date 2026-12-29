@@ -12,7 +12,7 @@ timeline = rep(1.6, .4, 2.0, .6, ('bottom', 'up', 'top', 'down'))
 _LEG = lambda M: np.concatenate([carried(M, 'thigh', THIGH), carried(M, 'calf', SHIN)])
 
 
-def grip(c, s):
+def hands(c, s):
     v = U(c - s); palm = U(A([0, 1., 0]) - v * v[1]); t = np.radians(TILT); return U(U(np.cross(-X, palm)) * np.cos(t) - X * np.sin(t)), palm
 
 
@@ -21,7 +21,7 @@ def hang(p, k, load, mid=None, grip_=None):
     GRIP, MID = grip_ or globals()['GRIP'], globals()['MID'] if mid is None else mid
     M = stand(p, k, look=.24 * p, back=2., load=load); s = pt(M['clavicle'], J['shoulder']); L = _LEG(M)
     def put(y):
-        def far(z): c = A([GRIP, y, z]); hd, palm = grip(c, s); return (la + lb) * .997 - np.linalg.norm(c - hd * ALONG - palm * OFF - s)
+        def far(z): c = A([GRIP, y, z]); hd, palm = hands(c, s); return (la + lb) * .997 - np.linalg.norm(c - hd * ALONG - palm * OFF - s)
         return A([GRIP, y, solve(far, -.6, s[2])])
     c = put(MID)
     for _ in range(3): c = put(front_of(L, c, MID))
@@ -46,7 +46,7 @@ def pose(u):
     if u >= 1: M, s, c = hang(0, 0, load)
     else:
         for _ in range(3): p = solve(lambda q: h - hang(q, k, load)[2][2], 0, 100); M, s, c = hang(p, k, load); load = J['ankle'][1] - c[1]
-    hd, palm = grip(c, s); up, fore, hd = reach(M, c, -X, palm, A([.55, .8, 0])); r = arm(M, up, fore, palm, A([.2, -1., 0]), hd); return (M, A([0, r[0][1], r[0][2]]), r)
+    hd, palm = hands(c, s); up, fore, hd = reach(M, c, -X, palm, A([.55, .8, 0])); r = arm(M, up, fore, palm, A([.2, -1., 0]), hd); return (M, A([0, r[0][1], r[0][2]]), r)
 
 
 def held(i): return pose(smooth(min(max(i, 0), 100) / 100))[2]

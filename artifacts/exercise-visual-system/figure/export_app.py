@@ -10,7 +10,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); sys
 import numpy as np
 from mathutils.kdtree import KDTree
 av = sys.argv[sys.argv.index('--') + 1:]; out, ex, mod, caches = av[0], av[1], av[2], av[3:]
-SQ = importlib.import_module(mod)
+SQ = importlib.import_module(mod); import functools; SQ.frame = functools.lru_cache(None)(SQ.frame)      # each frame is asked for up to four times
 FPS = 24; BODY, ENDS, CLOTH, TOL = 29000, 12000, 5500, 5.5e-3      # 1 vertex in 1000 may be 5.5 mm off; the median error is about .1 mm
 yup = lambda a: np.stack([a[..., 0], a[..., 2], -a[..., 1]], -1)
 

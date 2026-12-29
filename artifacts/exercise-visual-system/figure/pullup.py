@@ -9,6 +9,7 @@ LEAN, RISE = (2, 13), (25, 3)                    # trunk back from upright; shou
 KNEE, HIP, TOES = 62, 6, 32                      # legs: knees bent back so that the feet stay clear of the floor
 CHIN = 1.575                                     # height of the chin, standing
 timeline = rep(1.4, .4, 2.1, .6)
+KEYS = (list(range(100, -1, -10)),)               # the skin is worked out from the top down to the hang: the shoulders are closer to standing there, so no fold stays behind on the chest
 _f = SKIN[(np.abs(SKIN[:, 0]) < .14) & (SKIN[:, 2] > 1.12) & (SKIN[:, 1] < .06)]
 
 

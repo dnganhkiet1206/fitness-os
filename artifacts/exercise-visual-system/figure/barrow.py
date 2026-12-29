@@ -11,11 +11,11 @@ _y = SKIN[(np.abs(SKIN[:, 0]) < .13) & (np.abs(SKIN[:, 2] - TOUCH) < .03)][:, 1]
 
 def pose(u):
     y0 = min(hang(PITCH, BEND, .10, mid=.0, grip_=HOLD)[2][1], 0.); lie = lambda b: stand(PITCH, BEND, look=18, back=b, load=.10); s0 = pt(lie(-3)['clavicle'], J['shoulder'])
-    def far(z): c = A([HOLD, y0, z]); hd, palm = grip(c, s0); return (la + lb) * .995 - np.linalg.norm(c - hd * ALONG - palm * OFF - s0)
+    def far(z): c = A([HOLD, y0, z]); hd, palm = hands(c, s0); return (la + lb) * .995 - np.linalg.norm(c - hd * ALONG - palm * OFF - s0)
     c0 = A([HOLD, y0, solve(far, -.2, s0[2])]); M = lie(-3 + 11 * u); s = pt(M['clavicle'], J['shoulder']); c1 = pt(M['spine_02'], A([0, _y, TOUCH])) * [0, 1, 1] + [HOLD, 0, 0]
     c = c0 + (c1 - c0) * [0, u ** 1.15, u]; pole = A([FLARE, .9, .55]); el = s
     for _ in range(12):                                                  # the hand stays in line with the forearm
-        hd, palm = grip(c, el); up, fore, hd = reach(M, c, -X, palm, pole); el = s + up * la
+        hd, palm = hands(c, el); up, fore, hd = reach(M, c, -X, palm, pole); el = s + up * la
     r = arm(M, up, fore, palm, A([.1, -1., 0]), hd); return (M, A([0, r[0][1], r[0][2]]), r)
 
 

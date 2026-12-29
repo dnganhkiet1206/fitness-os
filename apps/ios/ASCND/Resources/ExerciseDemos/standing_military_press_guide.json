@@ -11,9 +11,9 @@
   "equipment": "barbell_60kg",
   "heights": {
     "angle": 5.2,
-    "front": 5.2,
-    "side": 4.8,
-    "back": 5.2
+    "front": 5.6,
+    "side": 5.4,
+    "back": 5.6
   },
   "steps": [
     {
@@ -39,7 +39,7 @@
     {
       "id": "rack",
       "view": "front",
-      "height": 4.2,
+      "height": 5.6,
       "pause": 0.2,
       "lines": [
         {
@@ -75,7 +75,7 @@
     {
       "id": "path",
       "view": "side",
-      "height": 4.8,
+      "height": 5.4,
       "pause": 1.1,
       "fade_equipment": true,
       "lines": [
@@ -111,7 +111,7 @@
     {
       "id": "legs",
       "view": "side",
-      "height": 5.0,
+      "height": 5.4,
       "fade_equipment": true,
       "lines": [
         {
@@ -146,7 +146,7 @@
     {
       "id": "top",
       "view": "side",
-      "height": 5.0,
+      "height": 5.4,
       "pause": 2.2,
       "fade_equipment": true,
       "lines": [
