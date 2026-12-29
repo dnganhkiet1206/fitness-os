@@ -125,6 +125,22 @@ Bộ mã ở `artifacts/exercise-visual-system/figure/`. Da được tính theo 
 4. Trước khi xuất, chạy lại bước 2 không kèm `--only` tới khi báo `to do: nothing`.
 5. `Blender -b figure.blend -P export_app.py -- <ExerciseDemos> back_squat squat <thư mục nhớ>/squat.npz` (id bài, rồi tên module), rồi xem trong simulator ở cả bốn góc.
 
+### Nâng cấp sau này mà không dựng lại tất cả (Kiệt 28/12)
+
+`python3 rebuild.py` cập nhật mọi bài, chỉ làm lại phần đã đổi; `--check` chỉ liệt kê phần đã cũ. Mỗi lớp đứng riêng:
+
+| Đổi gì | Phải làm lại |
+|---|---|
+| Phòng, ánh sáng, sàn, màu cơ, màu quần, chữ | Không có gì, chỉ build app |
+| Tạ, ghế, giá | Riêng thiết bị đó (`export_stand.py`) |
+| Động tác một bài | Da và tệp của bài đó |
+| Hình một chỗ trên người (ví dụ xương bánh chè) | Vùng đó và vùng kề ở mọi bài (đã thử: 3 trên 12 vùng), rồi xuất lại tệp |
+| Cách tính da (`flex.py`) hoặc đổi hẳn nhân vật | Tất cả, nhưng động tác, thiết bị, chữ và phòng giữ nguyên |
+
+- Bộ nhớ đệm ở `~/.cache/ascnd-figure` (khoảng 110 MB mỗi bài), không để trong `/tmp`. Mất thì chạy lại lệnh là có.
+- Bài mới phải thêm vào `EXERCISES` trong `rebuild.py`.
+- Dựng hình hai lần phải ra cùng thứ tự điểm. Đừng dùng `set` của Python khi đưa điểm cho Blender: thứ tự xáo trộn làm mọi tệp của app đổi theo.
+
 ### Thêm một bài mới
 
 1. Viết `figure/<bài>.py` theo mẫu `bench.py`: `timeline(fps)` (các pha) và `frame(i)` (tư thế). Đặt nhịp nhanh chậm ngay trong `frame()` để tay và tạ luôn khớp nhau.
