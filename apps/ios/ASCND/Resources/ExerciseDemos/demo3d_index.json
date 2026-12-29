@@ -34,7 +34,8 @@
     "good_morning",
     "barbell_incline_bench_press",
     "barbell_glute_bridge",
-    "sumo_deadlift"
+    "sumo_deadlift",
+    "standing_dumbbell_press"
   ],
   "files": {
     "back_squat_demo": "8e0c4baf31cae9cf",
@@ -76,6 +77,7 @@
     "romanian_deadlift_demo": "3bdabceb15e39558",
     "side_lateral_raise_demo": "53578047f1d58089",
     "side_lateral_raise_tempo": "ed08a76899c16572",
+    "standing_dumbbell_press_demo": "f01cc66f70c14794",
     "standing_military_press_demo": "e7b6f076565f6b6e",
     "stiff_leg_dumbbell_deadlift_demo": "38b14140af35003c",
     "stiff_leg_dumbbell_deadlift_tempo": "353a00506d692c50",
