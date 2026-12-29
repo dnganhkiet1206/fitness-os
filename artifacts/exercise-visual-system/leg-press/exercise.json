@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "exercise_id": "leg_press",
+  "exercise_name": "Leg Press",
+  "exercise_category": "lower_body_squat",
+  "equipment": [
+    "leg_press_machine"
+  ],
+  "primary_muscles": [
+    "quadriceps",
+    "gluteus_maximus"
+  ],
+  "secondary_muscles": [
+    "adductors"
+  ],
+  "stabilizing_muscles": [
+    "hamstrings"
+  ],
+  "motion_source_id": "solved_figure_pose_v1",
+  "motion_source_type": "MANUAL_KEYFRAME",
+  "motion_source_license": "Original motion solved by figure/legpress.py in this repository. No third-party motion data, no motion capture, no generated video.",
+  "motion_source_verification": "UNVERIFIED — NOT APPROVED FOR PRODUCTION",
+  "app_demo": {
+    "title": "Leg Press",
+    "family_label": "leg_press (nhân vật tự nặn)",
+    "figure_only": true,
+    "note": "29/12: bản chuẩn trên máy đạp đùi nghiêng 45 độ, hai chân rộng bằng vai; chưa có huấn luyện viên duyệt",
+    "review": null,
+    "aliases": [
+      "leg press",
+      "45 degree leg press",
+      "incline leg press",
+      "sled leg press"
+    ],
+    "catalog_order": 47,
+    "duration_s": 4.6
+  },
+  "motion_provenance": [
+    {
+      "what": "motion",
+      "source": "figure/legpress.py (this repository): every pose is solved from the lengths of the hand-made figure",
+      "license": "original work of this repository"
+    },
+    {
+      "what": "lying back on the pad, hands on the grips beside the hips, feet about shoulder-width in the middle of the plate, sled down until the knees are near a right angle with hips and lower back on the pad, push up without locking the knees",
+      "source": "YouTube q4W4_VJbKW0 (PureGym, How To Do A 45 Degree Leg Press); puregym.com, issaonline.com, masterclass.com and gymgeek.com leg press guides (search summaries)",
+      "license": "facts (read or watched only, nothing downloaded or copied)"
+    }
+  ]
+}

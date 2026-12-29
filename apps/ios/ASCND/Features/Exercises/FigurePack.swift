@@ -188,6 +188,8 @@
     let heights: [String: Float]?
     /// Tâm xoay theo chiều trước–sau (mét, + về phía chân người nằm); bỏ trống thì xoay quanh bàn chân người đứng.
     let center: Float?
+    /// Hướng riêng của góc "chéo" (độ, 0 = chính diện), khi máy tập che người nhìn từ trước.
+    let yaw: Float?
     let steps: [Step]
   }
 #endif

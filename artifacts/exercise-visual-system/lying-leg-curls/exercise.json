@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "exercise_id": "lying_leg_curls",
+  "exercise_name": "Lying Leg Curls",
+  "exercise_category": "lower_body_flexion",
+  "equipment": [
+    "leg_curl_machine"
+  ],
+  "primary_muscles": [
+    "hamstrings"
+  ],
+  "secondary_muscles": [
+    "gastrocnemius"
+  ],
+  "stabilizing_muscles": [],
+  "motion_source_id": "solved_figure_pose_v1",
+  "motion_source_type": "MANUAL_KEYFRAME",
+  "motion_source_license": "Original motion solved by figure/legcurl.py in this repository. No third-party motion data, no motion capture, no generated video.",
+  "motion_source_verification": "UNVERIFIED — NOT APPROVED FOR PRODUCTION",
+  "app_demo": {
+    "title": "Lying Leg Curls",
+    "family_label": "lying_leg_curls (nhân vật tự nặn)",
+    "figure_only": true,
+    "note": "29/12: bản chuẩn trên máy cuốn đùi sau nằm sấp, hai chân cùng lúc; chưa có huấn luyện viên duyệt",
+    "review": null,
+    "aliases": [
+      "lying leg curl",
+      "lying leg curls",
+      "prone leg curl",
+      "hamstring curl",
+      "leg curl"
+    ],
+    "catalog_order": 48,
+    "duration_s": 4.4
+  },
+  "motion_provenance": [
+    {
+      "what": "motion",
+      "source": "figure/legcurl.py (this repository): every pose is solved from the lengths of the hand-made figure",
+      "license": "original work of this repository"
+    },
+    {
+      "what": "face down with the hips over the bend of the pad, forearms on the rests and hands on the grips, knees just past the pad and level with the pivot, roller just above the heels, from almost straight to a little past upright, hips down, slow return",
+      "source": "YouTube SbSNUXPRkc8 (PureGym, How To Do A Lying Leg Curl); nasm.org, fitnessvolt.com, barbend.com, fitbod.me and liftosaur.com lying leg curl (search summaries)",
+      "license": "facts (read or watched only, nothing downloaded or copied)"
+    }
+  ]
+}

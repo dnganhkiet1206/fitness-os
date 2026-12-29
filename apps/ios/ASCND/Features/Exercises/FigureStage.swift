@@ -50,13 +50,22 @@
     var floorY: CGFloat = 480
     /// Bài nằm: sàn dâng lên bao nhiêu phần chiều cao màn, để người ở giữa khung. 0 = bài đứng.
     var rise: Float = 0
+    /// Hướng riêng của góc "chéo" (radian); bỏ trống thì theo góc chung.
+    var angle: Float?
 
     static func near(_ a: Float, _ b: Float) -> Float {
       a + remainder(b - a, 2 * .pi)
     }
 
+    /// Góc chuẩn của bài này: góc "chéo" có thể riêng, khi máy tập che người nhìn từ trước.
+    func view(_ v: FigureGuide.View) -> Camera {
+      var c = Self.preset(v)
+      if v == .angle, let angle { c.yaw = angle }
+      return c
+    }
+
     func turn(to v: FigureGuide.View, height: Float? = nil) {
-      let p = Self.preset(v)
+      let p = view(v)
       goal = Camera(yaw: Self.near(now.yaw, p.yaw), pitch: p.pitch, height: height ?? p.height)
     }
 
@@ -81,7 +90,7 @@
     func release(velocity: Float) -> FigureGuide.View? {
       goal.yaw += velocity
       for v in FigureGuide.View.allCases {
-        let y = Self.near(goal.yaw, Self.preset(v).yaw)
+        let y = Self.near(goal.yaw, view(v).yaw)
         if abs(y - goal.yaw) < 14 * .pi / 180 { goal.yaw = y; return v }
       }
       return nil

@@ -154,6 +154,7 @@ function checkGuide(data, has, bad) {
     if (!(c.top > 0 && c.top < 2.5)) bad(`máy cáp: top = ${c.top} lạ (mét)`);
   }
   if (data.center !== undefined && !(Math.abs(data.center) < 2)) bad(`center = ${data.center} lạ (mét)`);
+  if (data.yaw !== undefined && !(Math.abs(data.yaw) <= 180)) bad(`yaw = ${data.yaw} lạ (độ)`);
   for (const [v, h] of Object.entries(data.heights ?? {})) if (!VIEWS.has(v) || !(h > 0)) bad(`heights: "${v}" = ${h} lạ`);
   if (!Array.isArray(data.steps) || !data.steps.length) return bad('không có bước nào');
   const ids = new Set();
@@ -349,6 +350,10 @@ const CASES = [
   ['ghế đứng yên không có tệp', 'vật đứng yên', (dir) => {
     const name = `${guided(dir)}_guide`; const f = json(dir, name);
     f.stand = 'khong_co'; writeFileSync(join(dir, `${name}.json`), dump(f));
+  }],
+  ['góc chéo riêng sai đơn vị', 'yaw = ', (dir) => {
+    const name = `${guided(dir)}_guide`; const f = json(dir, name);
+    f.yaw = 400; writeFileSync(join(dir, `${name}.json`), dump(f));
   }],
   ['máy cáp thiếu tệp', 'máy cáp', (dir) => {
     const name = `${guided(dir)}_guide`; const f = json(dir, name);

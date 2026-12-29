@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "exercise_id": "leg_extensions",
+  "exercise_name": "Leg Extensions",
+  "exercise_category": "lower_body_extension",
+  "equipment": [
+    "leg_extension_machine"
+  ],
+  "primary_muscles": [
+    "quadriceps"
+  ],
+  "secondary_muscles": [],
+  "stabilizing_muscles": [],
+  "motion_source_id": "solved_figure_pose_v1",
+  "motion_source_type": "MANUAL_KEYFRAME",
+  "motion_source_license": "Original motion solved by figure/legext.py in this repository. No third-party motion data, no motion capture, no generated video.",
+  "motion_source_verification": "UNVERIFIED — NOT APPROVED FOR PRODUCTION",
+  "app_demo": {
+    "title": "Leg Extensions",
+    "family_label": "leg_extensions (nhân vật tự nặn)",
+    "figure_only": true,
+    "note": "29/12: bản chuẩn trên máy đá đùi, hai chân cùng lúc; chưa có huấn luyện viên duyệt",
+    "review": null,
+    "aliases": [
+      "leg extension",
+      "leg extensions",
+      "quad extension",
+      "knee extension"
+    ],
+    "catalog_order": 46,
+    "duration_s": 4.5
+  },
+  "motion_provenance": [
+    {
+      "what": "motion",
+      "source": "figure/legext.py (this repository): every pose is solved from the lengths of the hand-made figure",
+      "license": "original work of this repository"
+    },
+    {
+      "what": "back and hips on the pads, hands on the side grips, knees at the pivot of the machine, roller just above the feet, from about a right angle to almost straight, short pause, slow return",
+      "source": "YouTube swZQC689o9U (David Duncan) and 4ZDm5EbiFI8 (PureGym, How To Do A Leg Extension); mayoclinic.org, artofmanliness.com and bodybuilding.com leg extension guides (search summaries)",
+      "license": "facts (read or watched only, nothing downloaded or copied)"
+    }
+  ]
+}

@@ -77,8 +77,12 @@ def draw(f):
     me = bpy.data.meshes.new('Band'); me.from_pydata(V_, [], F_); me.materials.append(BM); me.shade_smooth(); band.data = me
 pair = []
 if C.get('dumbbells'):                            # the exercise's own pair, placed by its marks(): {"dumbbells": "curl"}
-    import importlib; EX = importlib.import_module(C['dumbbells']); had = set(bpy.data.objects); bpy.ops.wm.usd_import(filepath=HERE + '/../../../apps/ios/ASCND/Resources/ExerciseDemos/equipment_dumbbell_12kg.usdz')
-    src = [x for x in bpy.data.objects if x not in had and x.type == 'MESH'][0]; src.data.transform(src.matrix_world)
+    import importlib; EX = importlib.import_module(C['dumbbells']); had = set(bpy.data.objects); bpy.ops.wm.usd_import(filepath=HERE + '/../../../apps/ios/ASCND/Resources/ExerciseDemos/equipment_%s.usdz' % getattr(EX, 'TOOL', 'dumbbell_12kg'))
+    new = [x for x in bpy.data.objects if x not in had and x.type == 'MESH']; src = new[0]
+    bpy.context.view_layer.update(); ms = [x.matrix_world.copy() for x in new]
+    for x, m in zip(new, ms): x.data = x.data.copy(); x.data.transform(m); x.data.transform(M([[1, 0, 0, 0], [0, 0, -1, 0], [0, 1, 0, 0], [0, 0, 0, 1]])); x.parent = None; x.matrix_basis.identity()   # the file is y-up
+    bpy.context.view_layer.update()
+    if len(new) > 1: bpy.ops.object.select_all(action='DESELECT'); [x.select_set(True) for x in new]; bpy.context.view_layer.objects.active = src; bpy.ops.object.join()
     for g in (1, -1)[:1 if getattr(EX, "ONE", False) else 2]: x = bpy.data.objects.new("Dumbbell", src.data); s.collection.objects.link(x); pair.append((g, x))
     for x in set(bpy.data.objects) - had - {x for _, x in pair}: bpy.data.objects.remove(x)
 def hold(f):

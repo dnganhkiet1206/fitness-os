@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "exercise_id": "machine_shoulder_military_press",
+  "exercise_name": "Machine Shoulder (Military) Press",
+  "exercise_category": "upper_body_vertical_push",
+  "equipment": [
+    "shoulder_press_machine"
+  ],
+  "primary_muscles": [
+    "anterior_deltoid",
+    "lateral_deltoid"
+  ],
+  "secondary_muscles": [
+    "triceps_brachii",
+    "upper_trapezius"
+  ],
+  "stabilizing_muscles": [],
+  "motion_source_id": "solved_figure_pose_v1",
+  "motion_source_type": "MANUAL_KEYFRAME",
+  "motion_source_license": "Original motion solved by figure/shouldermach.py in this repository. No third-party motion data, no motion capture, no generated video.",
+  "motion_source_verification": "UNVERIFIED — NOT APPROVED FOR PRODUCTION",
+  "app_demo": {
+    "title": "Machine Shoulder (Military) Press",
+    "family_label": "machine_shoulder_military_press (nhân vật tự nặn)",
+    "figure_only": true,
+    "note": "29/12: bản chuẩn trên máy đẩy vai ngồi, lòng bàn tay hướng ra trước; chưa có huấn luyện viên duyệt",
+    "review": null,
+    "aliases": [
+      "machine shoulder press",
+      "shoulder press machine",
+      "machine military press",
+      "seated machine press"
+    ],
+    "catalog_order": 51,
+    "duration_s": 5.2
+  },
+  "motion_provenance": [
+    {
+      "what": "motion",
+      "source": "figure/shouldermach.py (this repository): every pose is solved from the lengths of the hand-made figure",
+      "license": "original work of this repository"
+    },
+    {
+      "what": "sitting with back and hips on the pad, palms forward, handles start just above the shoulders because of this figure own arm lengths, forearms upright, press until the arms are almost straight, slow return",
+      "source": "YouTube TnhIyp4kmO8 (PureGym, How To Use The Shoulder Press Machine)",
+      "license": "facts (read or watched only, nothing downloaded or copied)"
+    }
+  ]
+}
