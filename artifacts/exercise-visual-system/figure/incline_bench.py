@@ -1,11 +1,11 @@
 """An incline bench: a flat seat and a long back pad on a simple welded frame. The pad stands 45 degrees from upright for the
-dumbbell work and 60 degrees (30 from level) for the barbell press.
-Blender -b --factory-startup -P incline_bench.py -- <out.blend> [60] ; then export_stand.py <out folder> incline_bench|low_incline_bench IPad,IFrame"""
+dumbbell presses and flyes, 60 degrees (30 from level) for the barbell press and 30 degrees (60 from level) for the curl.
+Blender -b --factory-startup -P incline_bench.py -- <out.blend> [60|30] ; then export_stand.py <out folder> incline_bench|low_incline_bench|steep_incline_bench IPad,IFrame"""
 import bpy, sys, math, bmesh
 from mathutils import Matrix, Vector
 out = sys.argv[sys.argv.index('--') + 1]; s = bpy.context.scene
 for o in list(bpy.data.objects): bpy.data.objects.remove(o)
-DEG = int((sys.argv[sys.argv.index('--') + 2:] or ['45'])[0]); BACK, LOW, TOP, PROP, END = {45: (-.295, .345, 1.300, .80, .86), 60: (-.388, .224, 1.178, .70, .90)}[DEG]      # ends of the back pad, along `up`; where the strut holds it; end of the floor beam
+DEG = int((sys.argv[sys.argv.index('--') + 2:] or ['45'])[0]); BACK, LOW, TOP, PROP, END = {45: (-.295, .345, 1.300, .80, .86), 60: (-.388, .224, 1.178, .70, .90), 30: (-.173, .415, 1.390, .86, .78)}[DEG]      # ends of the back pad, along `up`; where the strut holds it; end of the floor beam
 LEAN = math.radians(DEG); SEAT = .430                        # pad from upright; top of the seat; where the front of the back pad lies along its own normal, measured so that this figure rests on it
 T = .072                                                                  # thickness of the pads
 up, nrm = Vector((0, math.sin(LEAN), math.cos(LEAN))), Vector((0, math.cos(LEAN), -math.sin(LEAN)))      # up the pad; out of its back

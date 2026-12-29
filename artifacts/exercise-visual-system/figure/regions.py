@@ -80,6 +80,11 @@ def sideways(M):
     return (M['l']['spine_03'][:3, :3].T @ M['l']['upperarm'][:3, :3] @ d)[0]
 
 
+def trailing(M):
+    """0..1: the upper arm hangs close to the body but well behind the trunk, as on a leaned-back bench."""
+    u = M['l']['spine_03'][:3, :3].T @ M['l']['upperarm'][:3, :3] @ d; return np.clip((u[1] - .385) / .035, 0, 1) * np.clip((.45 - u[0]) / .12, 0, 1)
+
+
 def turned(M, bone, v):
     """The angle, in degrees, between a direction of a bone now and at rest, seen from the trunk."""
     u = M['l']['spine_03'][:3, :3].T @ M['l'][bone][:3, :3] @ v; return np.degrees(np.arccos(np.clip(u @ v, -1, 1)))
@@ -119,6 +124,7 @@ def fix_chest(P0, P, E, M, rest):
     if arm > 0: P = flex.ease(P0, P, E, A([.135, .080, 1.395]), A([.078, .055, .070]), 100, .75 * arm)            # over the shoulder blade
     if arm > 0: P = flex.ease(P0, P, E, A([.195, .025, 1.415]), A([.080, .095, .095]), 60, .7 * arm)
     if arm > 0: P = flex.ease(P0, P, E, A([.212, .042, 1.385]), A([.070, .070, .100]), 160, .75 * arm)            # back of the shoulder
+    if (tail := trailing(M)) > 0: P = flex.ease(P0, P, E, A([.140, -.060, 1.300]), A([.050, .050, .036]), 80, .7 * tail)      # arm behind the trunk: the lower edge of the chest rolls into the ribs, no sharp fold beside the armpit
     over = np.clip((turned(M, 'upperarm', d) - 45) / 55, 0, 1)                                   # towards overhead: the chest is drawn long and flat, the fold in front of the armpit is one soft edge
     if over > 0: P = flex.ease(P0, P, E, A([.095, -.085, 1.395]), A([.085, .060, .070]), 90, .6 * over); P = flex.ease(P0, P, E, A([.180, -.040, 1.385]), A([.050, .055, .095]), 110, .6 * over)
     if over > 0:                                                                                 # a pectoral pulled up by the arm gets longer and flatter: its lower part sinks towards the ribs, its lower edge becomes a soft line
@@ -200,7 +206,7 @@ def stamp(name, P0, fx, frames):
         if (b < lo).any() or (a > hi).any(): continue
         bones |= set(flex.CARRY[p[1]]); [h.update(np.round(np.asarray(x, float), 6).tobytes() if isinstance(x, np.ndarray) else str(x).encode()) for x in p]
     for i, M in frames: h.update(str(i).encode()); [h.update(np.round(M[b], 6).tobytes()) for b in sorted(bones)]
-    own = dict(shorts=(flex.taut, flex.ease, tipped, fix_shorts), knee=(flex.ease, flex.press, fold, bent, plump, fix_knee), thigh=(flex.press, fold, bent), shin=(flex.press, fold, bent), foot=(fix_foot,), elbow=(flex.ease, clasp, fix_elbow, cocked, fix_hand), hand=(flex.ease, cocked, fix_hand), waist=(flex.ease, turned, tipped, fix_waist), **{n: (flex.ease, spread, sideways, turned, rolled, tipped, fix_waist, fix_chest) for n in ('chest', 'shoulder', 'head')}).get(name, ())
+    own = dict(shorts=(flex.taut, flex.ease, tipped, fix_shorts), knee=(flex.ease, flex.press, fold, bent, plump, fix_knee), thigh=(flex.press, fold, bent), shin=(flex.press, fold, bent), foot=(fix_foot,), elbow=(flex.ease, clasp, fix_elbow, cocked, fix_hand), hand=(flex.ease, cocked, fix_hand), waist=(flex.ease, turned, tipped, fix_waist), **{n: (flex.ease, spread, trailing, sideways, turned, rolled, tipped, fix_waist, fix_chest) for n in ('chest', 'shoulder', 'head')}).get(name, ())
     for o in (flex.Flex, flex.settle, flex.poly, flex.carry, flex.share): h.update(inspect.getsource(o).encode())
     r = hashlib.sha256(); [r.update(inspect.getsource(o).encode()) for o in (flex.mend, *own)]
     return h.hexdigest()[:16], r.hexdigest()[:16]

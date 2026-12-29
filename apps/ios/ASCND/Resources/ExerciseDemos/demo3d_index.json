@@ -39,7 +39,8 @@
     "arnold_dumbbell_press",
     "reverse_flyes",
     "standing_dumbbell_calf_raise",
-    "standing_barbell_calf_raise"
+    "standing_barbell_calf_raise",
+    "incline_dumbbell_curl"
   ],
   "files": {
     "arnold_dumbbell_press_demo": "b938341d70b4cbf4",
@@ -73,6 +74,7 @@
     "good_morning_demo": "2947972afe8939dd",
     "hammer_curl_demo": "a0ca2f61fe8bdbf0",
     "hammer_curl_tempo": "08d2e5839becb313",
+    "incline_dumbbell_curl_demo": "7be38d20374c945b",
     "incline_dumbbell_flyes_demo": "a2f8e761924052f3",
     "incline_dumbbell_press_demo": "8381cc7fc1fa264a",
     "lying_triceps_press_demo": "97c23d4cfc6745b5",
