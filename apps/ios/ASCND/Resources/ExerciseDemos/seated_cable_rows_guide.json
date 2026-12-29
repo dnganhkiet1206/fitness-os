@@ -1,0 +1,213 @@
+{
+  "schema": 1,
+  "primary": [
+    "traps",
+    "lats"
+  ],
+  "secondary": [
+    "delt_rear",
+    "biceps"
+  ],
+  "equipment": "v_handle",
+  "stand": "row_seat",
+  "cable": {
+    "tower": "row_tower",
+    "load": "cable_load",
+    "pulley": [
+      0,
+      0.655,
+      0.83
+    ],
+    "drop": [
+      0,
+      1.6,
+      0.95
+    ],
+    "hook": [
+      0,
+      0,
+      0.088
+    ],
+    "top": 0.615,
+    "at": [
+      0,
+      0,
+      0.32
+    ]
+  },
+  "center": 0.48,
+  "shadow": [
+    1.1,
+    2.2
+  ],
+  "heights": {
+    "angle": 4.6,
+    "front": 4.3,
+    "side": 4.7,
+    "back": 4.3
+  },
+  "steps": [
+    {
+      "id": "whole",
+      "view": "angle",
+      "height": 4.6,
+      "lines": [],
+      "text": {
+        "en": {
+          "title": "Watch the whole rep",
+          "body": "Feel the middle of your back. Pull the handle to your belly firmly, let it go slowly."
+        },
+        "es": {
+          "title": "Mira la repetición completa",
+          "body": "Siente el centro de la espalda. Lleva el agarre al abdomen con decisión y vuelve despacio."
+        },
+        "vi": {
+          "title": "Xem trọn động tác",
+          "body": "Tập trung vào giữa lưng. Kéo tay cầm về bụng dứt khoát, trả ra chậm."
+        }
+      }
+    },
+    {
+      "id": "sit",
+      "view": "side",
+      "height": 4.7,
+      "pause": 0.2,
+      "lines": [
+        {
+          "from": {
+            "joint": "hip"
+          },
+          "to": {
+            "joint": "shoulder"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Sit tall, knees soft",
+          "body": "Feet firm on the plates, knees slightly bent. Back straight, arms long."
+        },
+        "es": {
+          "title": "Siéntate erguido, rodillas sueltas",
+          "body": "Pies firmes en las plataformas, rodillas algo dobladas. Espalda recta, brazos largos."
+        },
+        "vi": {
+          "title": "Ngồi thẳng, gối mềm",
+          "body": "Hai bàn chân đặt vững trên bàn đạp, gối hơi gập. Lưng thẳng, tay duỗi hết."
+        }
+      }
+    },
+    {
+      "id": "blades",
+      "view": "back",
+      "height": 4.3,
+      "pause": 0.8,
+      "lines": [
+        {
+          "from": {
+            "joint": "neck"
+          },
+          "to": {
+            "joint": "shoulder"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Shoulder blades first",
+          "body": "Draw your shoulder blades towards your spine, then bend your elbows."
+        },
+        "es": {
+          "title": "Primero las escápulas",
+          "body": "Junta las escápulas hacia la columna y luego dobla los codos."
+        },
+        "vi": {
+          "title": "Khép bả vai trước",
+          "body": "Kéo hai bả vai về phía cột sống rồi mới gập khuỷu."
+        }
+      }
+    },
+    {
+      "id": "elbows",
+      "view": "back",
+      "height": 4.3,
+      "pause": 1.6,
+      "lines": [
+        {
+          "from": {
+            "joint": "shoulder"
+          },
+          "to": {
+            "joint": "elbow"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Elbows close to your ribs",
+          "body": "Drive your elbows straight back. Do not let them flare out."
+        },
+        "es": {
+          "title": "Codos pegados a las costillas",
+          "body": "Lleva los codos directo hacia atrás, sin abrirlos."
+        },
+        "vi": {
+          "title": "Khuỷu đi sát sườn",
+          "body": "Đưa khuỷu thẳng ra sau, đừng xoè sang hai bên."
+        }
+      }
+    },
+    {
+      "id": "belly",
+      "view": "side",
+      "height": 4.7,
+      "pause": 1.95,
+      "lines": [
+        {
+          "from": {
+            "joint": "hip"
+          },
+          "to": {
+            "joint": "shoulder"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Stop at your navel",
+          "body": "Bring the handle to your belly and squeeze your mid-back. Do not lean back for momentum."
+        },
+        "es": {
+          "title": "Para en el ombligo",
+          "body": "Lleva el agarre al abdomen y aprieta el centro de la espalda. No te eches atrás para impulsarte."
+        },
+        "vi": {
+          "title": "Dừng trước rốn",
+          "body": "Tay cầm tới bụng, siết giữa lưng. Đừng ngả người ra sau để lấy đà."
+        }
+      }
+    }
+  ]
+}

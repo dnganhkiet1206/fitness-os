@@ -1,7 +1,8 @@
 """The cable machine for the figure screen, hand-made: a tower with a weight stack and an arm that carries the cable over two wheels, a seat with
 thigh pads, and the bars that hang on the cable. The upper part of the stack is a model of its own: the app lifts it as the cable is pulled.
 Blender -b -P cable_tower.py -- <out.blend> ; then export_stand.py <out folder> <key> <objects>:
-  cable_tower TFrame,TMetal,TStack | cable_load LStack,LMetal | lat_seat SPad,SFrame | lat_bar BBar,BGrip | cable_bar CBar,CGrip"""
+  cable_tower TFrame,TMetal,TStack | cable_load LStack,LMetal | lat_seat SPad,SFrame | lat_bar BBar,BGrip | cable_bar CBar,CGrip
+  row_tower RFrame,RMetal,RStack | row_seat GPad,GPlate,GFrame | v_handle VBar,VGrip"""
 import bpy, sys, bmesh, math
 from mathutils import Matrix, Vector as V
 out = sys.argv[sys.argv.index('--') + 1]; s = bpy.context.scene
@@ -51,6 +52,35 @@ def short(b):
     for x in (-1, 1): rod(b, (x * .290, 0, 0), (x * .298, 0, 0), .019)
 def short_grip(b):
     for x in (-1, 1): rod(b, (x * .155, 0, 0), (x * .286, 0, 0), .0148)
+RTOP, LOWY, LOWZ, HIGHY = 1.60, -.830, .710, -.9175          # the low cable for rowing: top of the fall, the low wheel, the small wheel on top
+def row_tower(b):
+    for x in (-.19, .19): box(b, (x, COL, RTOP / 2), (.05, .07, RTOP))
+    box(b, (0, COL, RTOP + .03), (.43, .09, .06)); box(b, (0, COL, .03), (.62, .09, .06)); box(b, (0, COL + .045, LOWZ), (.43, .02, .05))
+    for x in (-.018, .018): box(b, (x, LOWY - .040, LOWZ), (.006, .125, .045))
+def row_metal(b):
+    for x in (-.075, .075): rod(b, (x, COL, .05), (x, COL, RTOP + .01), .0095)
+    rod(b, (-.012, LOWY, LOWZ), (.012, LOWY, LOWZ), WHEEL - .003, 48); rod(b, (-.027, LOWY, LOWZ), (.027, LOWY, LOWZ), .010); rod(b, (-.010, HIGHY, RTOP), (.010, HIGHY, RTOP), .0295, 40)
+    rod(b, (0, LOWY - WHEEL, LOWZ), (0, HIGHY + .0325, RTOP), .0032, 12)
+ANK, SLOPE, SOLE = V((.125, -.738, .290)), math.radians(62), .088                                      # the foot plates lie under the soles of cablerow.py
+def row_pad(b): box(b, (0, .09, .390), (.30, .56, .060))
+def row_plates(b):
+    toe, up = V((0, -math.cos(SLOPE), math.sin(SLOPE))), V((0, math.sin(SLOPE), math.cos(SLOPE)))
+    for x in (-1, 1):
+        r = bmesh.ops.create_cube(b, size=1.); c = V((x * (ANK.x + .012), ANK.y, ANK.z)) - up * (SOLE + .011) + toe * .055; bmesh.ops.transform(b, verts=r['verts'], matrix=Matrix.Translation(c) @ Matrix((( 1, 0, 0), (0, -toe.y, up.y), (0, -toe.z, up.z))).to_4x4() @ Matrix.Diagonal((.135, .300, .022, 1)))
+def row_frame(b):
+    toe, up = V((0, -math.cos(SLOPE), math.sin(SLOPE))), V((0, math.sin(SLOPE), math.cos(SLOPE))); c = V((0, ANK.y, ANK.z)) - up * (SOLE + .036) + toe * .03
+    box(b, (0, .09, .350), (.18, .46, .022)); box(b, (0, .22, .18), (.07, .07, .33)); box(b, (0, .22, .025), (.46, .07, .05)); box(b, (0, -.10, .18), (.06, .06, .33)); box(b, (0, -.49, .025), (.07, 1.45, .05))
+    box(b, (0, c.y, c.z), (.36, .035, .035)); box(b, (0, c.y - .01, c.z / 2), (.055, .055, c.z))
+def v_bar(b):
+    t = math.radians(20); a = V((0, -math.sin(t), math.cos(t))); eye = V((0, -.070, 0))
+    for x in (-1, 1):
+        for q in (-1, 1): p = V((x * .082, 0, 0)) + a * q * .066; rod(b, eye, p, .0062, 20); bmesh.ops.create_uvsphere(b, u_segments=24, v_segments=14, radius=.0128, matrix=Matrix.Translation(p))
+        rod(b, V((x * .082, 0, 0)) - a * .066, V((x * .082, 0, 0)) + a * .066, .0125)
+    rod(b, (0, -.060, 0), (0, -.088, 0), .011)
+def v_grip(b):
+    t = math.radians(20); a = V((0, -math.sin(t), math.cos(t)))
+    for x in (-1, 1): rod(b, V((x * .082, 0, 0)) - a * .058, V((x * .082, 0, 0)) + a * .058, .0148)
+mesh('RFrame', row_tower, 'EVS_Frame', .006); mesh('RMetal', row_metal, 'EVS_Metal'); mesh('RStack', plates(0, N - LIFT), 'EVS_Pad', .004); mesh('GPad', row_pad, 'EVS_Pad', .016); mesh('GPlate', row_plates, 'EVS_Pad', .004); mesh('GFrame', row_frame, 'EVS_Frame', .005); mesh('VBar', v_bar, 'EVS_Metal'); mesh('VGrip', v_grip, 'EVS_Pad', .002)
 mesh('TFrame', tower, 'EVS_Frame', .006); mesh('TMetal', tower_metal, 'EVS_Metal'); mesh('TStack', plates(0, N - LIFT), 'EVS_Pad', .004)
 mesh('LStack', plates(N - LIFT, N), 'EVS_Pad', .004); mesh('LMetal', load_metal, 'EVS_Metal')
 mesh('SPad', seat_pad, 'EVS_Pad', .016); mesh('SFrame', seat_frame, 'EVS_Frame', .005)
