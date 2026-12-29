@@ -55,7 +55,6 @@ struct LogMeasurementView: View {
             AdaptiveRow {
               FormLabel(text: String(localized: "measureLog.date"))
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityHidden(true)
               DatePicker(selection: $date, in: ...Date(), displayedComponents: .date) {
                 Text(String(localized: "measureLog.date"))
               }

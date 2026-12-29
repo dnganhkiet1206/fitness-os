@@ -134,7 +134,12 @@ struct WeightDial: View {
       }
     }
     .frame(height: 60)
-    .accessibilityHidden(true)
+    // Thước là một điều khiển: VoiceOver đọc nó như con số phía trên và vuốt lên / xuống để chỉnh. Giấu đi thì số
+    // trên thước (75, 76, 77) là chữ nhìn thấy mà không đọc được — bộ kiểm trợ năng báo 3 mục (29/12).
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(Text(verbatim: label))
+    .accessibilityValue(Text(verbatim: WeightTrendCard.number(shown) + " " + unit.label))
+    .accessibilityAdjustableAction { dir in step(dir == .increment ? 1 : -1) }
   }
 }
 
