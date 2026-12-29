@@ -28,7 +28,10 @@
     "front_two_dumbbell_raise",
     "dumbbell_squat",
     "barbell_hip_thrust",
-    "upright_barbell_row"
+    "upright_barbell_row",
+    "chin_up",
+    "reverse_barbell_curl",
+    "good_morning"
   ],
   "files": {
     "back_squat_demo": "8e0c4baf31cae9cf",
@@ -43,6 +46,7 @@
     "bent_over_barbell_row_demo": "2730fc9ca8f398b2",
     "bent_over_two_dumbbell_row_demo": "0ffffb1564225d48",
     "bent_over_two_dumbbell_row_tempo": "ff557905dcce5165",
+    "chin_up_demo": "ff09774de0807aac",
     "close_grip_barbell_bench_press_demo": "c92e717bb07b1f44",
     "dumbbell_bench_press_demo": "32a5566ec3a573fa",
     "dumbbell_curl_demo": "576460ba2cc37bae",
@@ -55,6 +59,7 @@
     "dumbbell_shrug_demo": "a589dba868f4bfdc",
     "dumbbell_squat_demo": "055c05f6e9b9a87e",
     "front_two_dumbbell_raise_demo": "db8984ca2b69c844",
+    "good_morning_demo": "2947972afe8939dd",
     "hammer_curl_demo": "a0ca2f61fe8bdbf0",
     "hammer_curl_tempo": "08d2e5839becb313",
     "incline_dumbbell_flyes_demo": "a2f8e761924052f3",
@@ -62,6 +67,7 @@
     "lying_triceps_press_demo": "97c23d4cfc6745b5",
     "pullups_demo": "1a72653ccf822705",
     "push_up_demo": "b3503e66b2bbb0e0",
+    "reverse_barbell_curl_demo": "49cc331a23b68d46",
     "romanian_deadlift_demo": "3bdabceb15e39558",
     "side_lateral_raise_demo": "53578047f1d58089",
     "side_lateral_raise_tempo": "ed08a76899c16572",

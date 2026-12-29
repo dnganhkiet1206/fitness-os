@@ -1,0 +1,142 @@
+{
+  "schema": 1,
+  "primary": [
+    "hams",
+    "glutes"
+  ],
+  "secondary": [
+    "lower_back"
+  ],
+  "equipment": "barbell_60kg",
+  "heights": {
+    "side": 4.4
+  },
+  "steps": [
+    {
+      "id": "whole",
+      "view": "angle",
+      "height": 4.6,
+      "lines": [],
+      "text": {
+        "en": {
+          "title": "Watch the whole rep",
+          "body": "Feel the back of your thighs and your glutes. Use a light bar, push your hips back, then stand tall."
+        },
+        "es": {
+          "title": "Mira la repetición completa",
+          "body": "Siente la parte trasera de los muslos y los glúteos. Usa poco peso, lleva la cadera atrás y vuelve a subir."
+        },
+        "vi": {
+          "title": "Xem trọn động tác",
+          "body": "Tập trung vào mặt sau đùi và mông. Dùng tạ nhẹ, đẩy hông ra sau rồi đứng thẳng lên."
+        }
+      }
+    },
+    {
+      "id": "bar",
+      "view": "back",
+      "height": 4.0,
+      "pause": 0.2,
+      "lines": [
+        {
+          "from": {
+            "joint": "neck"
+          },
+          "to": {
+            "joint": "shoulder"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Bar on your upper traps",
+          "body": "Place it as in a squat, never on your neck. Hold it firmly with both hands."
+        },
+        "es": {
+          "title": "Barra sobre los trapecios",
+          "body": "Colócala como en la sentadilla, nunca sobre el cuello. Sujétala firme con ambas manos."
+        },
+        "vi": {
+          "title": "Thanh nằm trên cơ cầu vai",
+          "body": "Đặt như khi Squat, không đè lên cổ. Hai tay giữ chặt thanh."
+        }
+      }
+    },
+    {
+      "id": "hips",
+      "view": "side",
+      "height": 4.4,
+      "pause": 1.6,
+      "lines": [
+        {
+          "from": {
+            "joint": "hip"
+          },
+          "to": {
+            "joint": "knee"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Hips go back",
+          "body": "Hinge at the hips, do not squat. Knees softly bent and almost still."
+        },
+        "es": {
+          "title": "La cadera va atrás",
+          "body": "Flexiona en la cadera, no en cuclillas. Rodillas algo flexionadas y casi quietas."
+        },
+        "vi": {
+          "title": "Hông đi ra sau",
+          "body": "Gập ở hông, không ngồi xuống. Gối chỉ hơi cong và gần như đứng yên."
+        }
+      }
+    },
+    {
+      "id": "back",
+      "view": "side",
+      "height": 4.4,
+      "pause": 2.6,
+      "lines": [
+        {
+          "from": {
+            "joint": "hip"
+          },
+          "to": {
+            "joint": "shoulder"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Keep your back flat",
+          "body": "Chest open, belly braced. Stop before your back rounds or when your hamstrings feel tight."
+        },
+        "es": {
+          "title": "Espalda siempre recta",
+          "body": "Pecho abierto, abdomen firme. Para antes de encorvarte o cuando sientas tensos los isquios."
+        },
+        "vi": {
+          "title": "Lưng luôn thẳng",
+          "body": "Ngực mở, siết bụng. Dừng trước khi lưng cong hoặc khi đùi sau đã căng."
+        }
+      }
+    }
+  ]
+}
