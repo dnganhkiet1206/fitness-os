@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "exercise_id": "goblet_squat",
+  "exercise_name": "Goblet Squat",
+  "exercise_category": "lower_body_squat",
+  "equipment": [
+    "dumbbell"
+  ],
+  "primary_muscles": [
+    "quadriceps",
+    "gluteus_maximus"
+  ],
+  "secondary_muscles": [
+    "adductors"
+  ],
+  "stabilizing_muscles": [
+    "rectus_abdominis",
+    "erector_spinae"
+  ],
+  "motion_source_id": "solved_figure_pose_v1",
+  "motion_source_type": "MANUAL_KEYFRAME",
+  "motion_source_license": "Original motion solved by figure/goblet.py in this repository. No third-party motion data, no motion capture, no generated video.",
+  "motion_source_verification": "UNVERIFIED — NOT APPROVED FOR PRODUCTION",
+  "app_demo": {
+    "title": "Goblet Squat",
+    "family_label": "goblet_squat (nhân vật tự nặn)",
+    "figure_only": true,
+    "note": "29/12: biến thể với một quả tạ đơn (danh mục là tạ ấm), hai tay đỡ đầu tạ trước ngực; chưa có huấn luyện viên duyệt",
+    "review": null,
+    "aliases": [
+      "goblet squat",
+      "dumbbell goblet squat",
+      "goblet squats"
+    ],
+    "catalog_order": 41,
+    "duration_s": 4.4
+  },
+  "motion_provenance": [
+    {
+      "what": "motion",
+      "source": "figure/goblet.py (this repository): every pose is solved from the lengths of the hand-made figure",
+      "license": "original work of this repository"
+    },
+    {
+      "what": "one dumbbell upright at the chest, both hands cupped under and around its upper head, elbows down, feet about shoulder-wide with the toes out, thighs to about level, knees over the toes, trunk upright",
+      "source": "YouTube nfX7IFK9UNI (NASM, Goblet Squat) and CkFzgR55gho (Physique Development, Dumbbell Goblet Squat); humankinetics.com, healthline.com, gymshark.com and nasm.org goblet squat (search summaries)",
+      "license": "facts (read or watched only, nothing downloaded or copied)"
+    }
+  ]
+}

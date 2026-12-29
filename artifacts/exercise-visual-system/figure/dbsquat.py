@@ -19,21 +19,22 @@ def legs(M, ank, toe):
     return M
 
 
-def body(i):
-    """Trunk and legs between two poses of the back squat, then the trunk turned at the hip joints."""
+def body(i, stance=STANCE, toes=TOES, ahead=0.):
+    """Trunk and legs between two poses of the back squat, then the trunk turned at the hip joints.
+    ahead: how far in front of its usual place the shoulder ends up at the bottom, metres (less than 0 = trunk more upright)."""
     j = FIRST + (LAST - FIRST) * min(max(i, 0), 100) / 100; k = min(int(j), LAST - 1); a, b = squat.frame(k)[0], squat.frame(k + 1)[0]; M = {}
     for n in a:
         if n.startswith(ARMS): continue
         m = a[n] + (b[n] - a[n]) * (j - k); u, _, v = np.linalg.svd(m[:3, :3]); m[:3, :3] = u @ v; M[n] = m
-    toe = np.radians(TOES); deep = np.clip((TALL - pt(M['pelvis'], J['hip'])[2]) / .25, 0, 1); hj = pt(M['pelvis'], J['hip']); hj = A([0, hj[1], hj[2]]); chest = M['spine_03']
+    toe = np.radians(toes); deep = np.clip((TALL - pt(M['pelvis'], J['hip'])[2]) / .25, 0, 1); hj = pt(M['pelvis'], J['hip']); hj = A([0, hj[1], hj[2]]); chest = M['spine_03']
     def turned(g): R = about(X, g); T = np.eye(4); T[:3, :3] = R; T[:3, 3] = hj - R @ hj; return T
     sh = lambda g: pt(turned(g) @ chest, J['shoulder'])[1]
-    g = solve(lambda g: REST + (FOOT - .01 - REST) * smooth(deep) - sh(g), -40, 25); T = turned(g)
+    g = solve(lambda g: REST + (FOOT - .01 - ahead - REST) * smooth(deep) - sh(g), -40, 25); T = turned(g)
     for n in M:
         if n not in LEGS: M[n] = T @ M[n]
     f = M['spine_03'][:3, :3] @ A([0, -1., 0]); tip = np.degrees(np.arctan2(-f[2], -f[1]))
     for b, k in (('neck_01', .6), ('head', .3)): M[b] = at(about(X, tip * k), rest[b][0], pt(M[parent[b]], rest[b][0]))      # eyes ahead
-    M['clavicle'] = at(M['spine_03'][:3, :3] @ about(UP, 2.), rest['clavicle'][0], pt(M['spine_03'], rest['clavicle'][0])); return legs(M, A([STANCE, J['ankle'][1], J['ankle'][2]]), A([np.sin(toe), -np.cos(toe), 0])), g
+    M['clavicle'] = at(M['spine_03'][:3, :3] @ about(UP, 2.), rest['clavicle'][0], pt(M['spine_03'], rest['clavicle'][0])); return legs(M, A([stance, J['ankle'][1], J['ankle'][2]]), A([np.sin(toe), -np.cos(toe), 0])), g
 
 
 def pose(i, out):

@@ -56,7 +56,7 @@ pair = []
 if C.get('dumbbells'):                            # the exercise's own pair, placed by its marks(): {"dumbbells": "curl"}
     import importlib; EX = importlib.import_module(C['dumbbells']); had = set(bpy.data.objects); bpy.ops.wm.usd_import(filepath=HERE + '/../../../apps/ios/ASCND/Resources/ExerciseDemos/equipment_dumbbell_12kg.usdz')
     src = [x for x in bpy.data.objects if x not in had and x.type == 'MESH'][0]; src.data.transform(src.matrix_world)
-    for g in (1, -1): x = bpy.data.objects.new('Dumbbell', src.data); s.collection.objects.link(x); pair.append((g, x))
+    for g in (1, -1)[:1 if getattr(EX, "ONE", False) else 2]: x = bpy.data.objects.new("Dumbbell", src.data); s.collection.objects.link(x); pair.append((g, x))
     for x in set(bpy.data.objects) - had - {x for _, x in pair}: bpy.data.objects.remove(x)
 def hold(f):
     c, a, p = EX.marks(f)

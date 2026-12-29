@@ -41,7 +41,8 @@
     "standing_dumbbell_calf_raise",
     "standing_barbell_calf_raise",
     "incline_dumbbell_curl",
-    "seated_barbell_military_press"
+    "seated_barbell_military_press",
+    "goblet_squat"
   ],
   "files": {
     "arnold_dumbbell_press_demo": "b938341d70b4cbf4",
@@ -72,6 +73,7 @@
     "dumbbell_shrug_demo": "a589dba868f4bfdc",
     "dumbbell_squat_demo": "055c05f6e9b9a87e",
     "front_two_dumbbell_raise_demo": "db8984ca2b69c844",
+    "goblet_squat_demo": "193a5b1e3286a468",
     "good_morning_demo": "2947972afe8939dd",
     "hammer_curl_demo": "a0ca2f61fe8bdbf0",
     "hammer_curl_tempo": "08d2e5839becb313",
