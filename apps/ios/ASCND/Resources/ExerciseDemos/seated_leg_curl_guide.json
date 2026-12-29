@@ -16,7 +16,7 @@
   "heights": {
     "angle": 4.0,
     "front": 3.9,
-    "side": 4.2,
+    "side": 4.9,
     "back": 4.0
   },
   "steps": [
@@ -43,7 +43,7 @@
     {
       "id": "knee",
       "view": "side",
-      "height": 4.2,
+      "height": 4.9,
       "pause": 0.2,
       "lines": [
         {
@@ -113,7 +113,7 @@
     {
       "id": "back",
       "view": "side",
-      "height": 4.2,
+      "height": 4.9,
       "pause": 1.3,
       "lines": [
         {
@@ -148,7 +148,7 @@
     {
       "id": "end",
       "view": "side",
-      "height": 4.2,
+      "height": 4.9,
       "pause": 1.95,
       "lines": [
         {
