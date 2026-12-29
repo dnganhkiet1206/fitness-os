@@ -17,7 +17,9 @@
  *   trùng, không trùng mã với chữ khung của app, chữ không còn nằm song song trong
  *   Localizable.xcstrings (một nguồn duy nhất);
  * - nhịp: pha hợp lệ, tăng dần, không chồng nhau, nằm trong clip, rep nào cũng có pha;
- * - lỗi sai: tệp chuyển động sai có trong bundle.
+ * - lỗi sai: tệp chuyển động sai có trong bundle;
+ * - nhân vật mới (27/12): `<bài>_guide.json` + `<bài>_figure.bin` đi cùng nhau, bài có trong mục
+ *   lục, có dụng cụ và lưới người, đủ ba ngôn ngữ, góc nhìn / khớp / cơ là tên app biết.
  *
  *   node apps/ios/tools/demo3d-content.mjs
  *   node apps/ios/tools/demo3d-content.mjs --self-test   # từng dạng lỗi phải đỏ, bản thật phải xanh
@@ -35,6 +37,9 @@ const APP_SCHEMA = 1; // ExerciseDemoContent.schema
 const MODULES = ['tips', 'tempo', 'mistakes'];
 const KINDS = new Set(['ready', 'concentric', 'eccentric', 'top_hold', 'bottom_hold', 'rest']);
 const ID = /^[a-z0-9_]+$/;
+// Nhân vật mới: FigureGuide (FigurePack.swift) và export_app.py.
+const VIEWS = new Set(['angle', 'front', 'side', 'back']);
+const FIGURE_JOINTS = new Set(['hip', 'knee', 'ankle', 'toe', 'low', 'mid', 'neck', 'shoulder', 'elbow', 'wrist', 'bar']);
 const OWNED = /^[a-z0-9_]+_(demo|tips|tempo|mistakes)\.json$/;
 // Chữ khung của app dùng chung tiền tố với chữ từng mẹo / lỗi sai: mã nội dung không được trùng.
 const RESERVED_TIP = new Set(['how', 'why', 'unverified']);
@@ -92,7 +97,8 @@ export function check(dir, strings) {
     if (d.id !== id) bad(at, `id "${d.id}" khác tên tệp`);
     if (!Array.isArray(d.aliases) || !d.aliases.length || !d.aliases.every(isText)) bad(at, 'thiếu tên gọi (aliases)');
     const model = d.motion ?? d.usdz;
-    if (!isText(model) || !has(model, 'usdz')) bad(at, `tệp 3D ${model}.usdz không có trong bundle`);
+    // bài chỉ có trên nhân vật mới: thay tệp USDZ bằng <id>_figure.bin (+ hướng dẫn, kiểm ở dưới)
+    if (model == null ? !has(`${id}_figure`, 'bin') : !isText(model) || !has(model, 'usdz')) bad(at, `tệp 3D ${model}.usdz không có trong bundle`);
     if (!isText(d.poster) || !has(d.poster, 'jpg')) bad(at, `poster ${d.poster}.jpg không có trong bundle`);
     const modules = d.modules ?? {};
     for (const [kind, name] of Object.entries(modules)) {
@@ -112,7 +118,50 @@ export function check(dir, strings) {
     const mistakes = mod('mistakes');
     if (mistakes) checkMistakes(mistakes.data, id, strings, has, (m) => bad(`${id}_mistakes.json`, m));
   }
+  for (const file of readdirSync(dir)) {
+    const [, id, kind] = /^([a-z0-9_]+)_(guide\.json|figure\.bin)$/.exec(file) ?? [];
+    if (!id) continue;
+    if (!demos.includes(id)) bad(file, `bài "${id}" không có trong mục lục`);
+    if (kind === 'figure.bin') {
+      if (!has(`${id}_guide`, 'json')) bad(file, `thiếu ${id}_guide.json đi cùng`);
+      continue;
+    }
+    if (!has(`${id}_figure`, 'bin')) bad(file, `thiếu ${id}_figure.bin đi cùng`);
+    if (!has('figure_mesh', 'bin')) bad(file, 'thiếu figure_mesh.bin');
+    const g = read(`${id}_guide`);
+    if (g) checkGuide(g.data, has, (m) => bad(file, m));
+  }
   return errors;
+}
+
+function checkGuide(data, has, bad) {
+  if (data.schema !== APP_SCHEMA) bad(`schema ${data.schema}, app đọc ${APP_SCHEMA}`);
+  if (!Array.isArray(data.primary) || !data.primary.length || !data.primary.every(isText)) bad('thiếu cơ chính (primary)');
+  if (!Array.isArray(data.secondary) || !data.secondary.every(isText)) bad('thiếu cơ phụ (secondary)');
+  if (data.shadow !== undefined && !(Array.isArray(data.shadow) && data.shadow.length === 2 && data.shadow.every((x) => x > 0))) bad('shadow phải là 2 số dương');
+  if (data.rise !== undefined && !(data.rise > 0 && data.rise < 0.4)) bad(`rise = ${data.rise} lạ (phần chiều cao màn)`);
+  if (data.contacts !== undefined && !(Array.isArray(data.contacts) && data.contacts.every((c) => Array.isArray(c) && c.length === 4 && c.every(Number.isFinite) && c[2] > 0 && c[3] > 0))) bad('contacts: mỗi chỗ chạm là [x, z, rộng, dài]');
+  if (data.equipment != null && (!isText(data.equipment) || !has(`equipment_${data.equipment}`, 'usdz'))) bad(`dụng cụ equipment_${data.equipment}.usdz không có trong bundle`);
+  if (data.stand != null && (!isText(data.stand) || !has(`equipment_${data.stand}`, 'usdz'))) bad(`vật đứng yên equipment_${data.stand}.usdz không có trong bundle`);
+  if (data.center !== undefined && !(Math.abs(data.center) < 2)) bad(`center = ${data.center} lạ (mét)`);
+  for (const [v, h] of Object.entries(data.heights ?? {})) if (!VIEWS.has(v) || !(h > 0)) bad(`heights: "${v}" = ${h} lạ`);
+  if (!Array.isArray(data.steps) || !data.steps.length) return bad('không có bước nào');
+  const ids = new Set();
+  for (const s of data.steps) {
+    const where = `bước "${s.id}"`;
+    if (!ID.test(s.id ?? '') || ids.has(s.id)) bad(`${where}: mã lạ hoặc trùng`);
+    ids.add(s.id);
+    if (!VIEWS.has(s.view)) bad(`${where}: góc nhìn "${s.view}" lạ`);
+    if (!(s.height > 0)) bad(`${where}: height phải > 0`);
+    checkText(s.text, ['title', 'body'], where, bad);
+    if (!Array.isArray(s.lines)) bad(`${where}: thiếu lines`);
+    for (const l of s.lines ?? []) {
+      if (!['solid', 'dotted'].includes(l.style)) bad(`${where}: kiểu đường "${l.style}" lạ`);
+      for (const p of [l.from, l.to]) {
+        if (p?.joint != null ? !FIGURE_JOINTS.has(p.joint) : !isVec3(p?.at)) bad(`${where}: điểm nối "${p?.joint ?? p?.at}" lạ`);
+      }
+    }
+  }
 }
 
 function header(data, id, bad) {
@@ -227,6 +276,8 @@ function firstWith(dir, kind) {
   throw new Error(`không bài nào có khối ${kind}`);
 }
 
+const guided = (dir) => readdirSync(dir).find((f) => f.endsWith('_guide.json')).replace('_guide.json', '');
+
 const CASES = [
   ['mẹo thiếu tiếng Việt', 'ngôn ngữ', (dir) => {
     const id = firstWith(dir, 'tips'); const f = json(dir, `${id}_tips`);
@@ -278,6 +329,19 @@ const CASES = [
   ['thiếu tệp 3D', '.usdz không có trong bundle', (dir) => {
     const id = firstWith(dir, 'tempo'); const d = json(dir, `${id}_demo`);
     rmSync(join(dir, `${d.motion ?? d.usdz}.usdz`));
+  }],
+  ['nhân vật mới thiếu tệp chuyển động', '_figure.bin đi cùng', (dir) => rmSync(join(dir, `${guided(dir)}_figure.bin`))],
+  ['hướng dẫn mới thiếu tiếng Việt', 'ngôn ngữ', (dir) => {
+    const name = `${guided(dir)}_guide`; const f = json(dir, name);
+    delete f.steps[0].text.vi; writeFileSync(join(dir, `${name}.json`), dump(f));
+  }],
+  ['ghế đứng yên không có tệp', 'vật đứng yên', (dir) => {
+    const name = `${guided(dir)}_guide`; const f = json(dir, name);
+    f.stand = 'khong_co'; writeFileSync(join(dir, `${name}.json`), dump(f));
+  }],
+  ['đường kẻ nối khớp không có', 'điểm nối', (dir) => {
+    const name = `${guided(dir)}_guide`; const f = json(dir, name);
+    f.steps.find((s) => s.lines.length).lines[0].from = { joint: 'khong_co' }; writeFileSync(join(dir, `${name}.json`), dump(f));
   }],
 ];
 

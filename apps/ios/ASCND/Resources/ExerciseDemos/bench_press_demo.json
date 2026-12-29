@@ -60,7 +60,7 @@
   "motion": null,
   "full_prefix": null,
   "review": null,
-  "note": "Chưa kiểm lại: bản trong app là bản cũ; dựng lại trên nhân vật 003 đang chờ chọn phương án đáy A/B",
+  "note": "28/12: dựng lại trên nhân vật tự nặn, soi đủ 4 góc trong simulator; chưa có huấn luyện viên duyệt",
   "modules": {
     "tips": "bench_press_tips"
   }

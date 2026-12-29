@@ -61,6 +61,9 @@ public enum EdgeFunction {
     /// user's quota — the feature is off for a while.
     /// Admin đã tắt tạm tính năng AI này (14/12/2026): không phải quá tải, không phải hết lượt.
     case paused
+    /// The user has not agreed to send data to the AI provider (`AIConsent`): nothing was sent.
+    /// Chưa đồng ý gửi dữ liệu cho AI: không có gì rời máy.
+    case consentNeeded = "consent-needed"
     case unknown
 
     /// AI quá tải / hết lượt ở máy chủ (24/10, Kiệt: "AI quá tải mà app không hề báo

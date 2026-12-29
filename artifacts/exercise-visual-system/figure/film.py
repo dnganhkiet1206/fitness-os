@@ -1,0 +1,58 @@
+"""Render cached frames with the bar. Blender -b figure.blend -P film.py -- shots.json"""
+import bpy, sys, os, json, math
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, HERE + '/../stills']; sys.dont_write_bytecode = True
+import numpy as np, logo
+from mathutils import Vector as V, Matrix as M
+C = json.load(open(sys.argv[-1])); s = bpy.context.scene; b, sh = bpy.data.objects['Figure'], bpy.data.objects['Shorts']
+MARK = HERE + '/../../../apps/ios/ASCND/Resources/Assets.xcassets/BrandMark.imageset/brand-mark-light.png'
+for ob in (b, sh): ob.modifiers.clear(); ob.parent = None
+def mat(name, c, ro, lit=(), glow=.35, hot=(.85, .13, .02), mark=False):
+    m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; p = [x for x in nt.nodes if x.type == 'BSDF_PRINCIPLED'][0]; p.inputs['Base Color'].default_value = (*c, 1); p.inputs['Roughness'].default_value = ro; add = None; col = None
+    for n in lit:
+        a = nt.nodes.new('ShaderNodeAttribute'); a.attribute_name = 'lit_' + n
+        if add is None: add = a.outputs['Fac']
+        else: q = nt.nodes.new('ShaderNodeMath'); q.operation = 'MAXIMUM'; nt.links.new(add, q.inputs[0]); nt.links.new(a.outputs['Fac'], q.inputs[1]); add = q.outputs[0]
+    if add is not None:
+        ra = nt.nodes.new('ShaderNodeMapRange'); ra.inputs[1].default_value = .3; ra.inputs[2].default_value = .72; ra.interpolation_type = 'SMOOTHSTEP'; nt.links.new(add, ra.inputs[0])
+        mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; nt.links.new(ra.outputs[0], mx.inputs[0]); mx.inputs[6].default_value = (*c, 1); mx.inputs[7].default_value = (*hot, 1); col = mx.outputs[2]
+        e = nt.nodes.new('ShaderNodeMath'); e.operation = 'MULTIPLY'; e.inputs[1].default_value = glow; nt.links.new(ra.outputs[0], e.inputs[0]); p.inputs['Emission Color'].default_value = (1, .16, .02, 1); nt.links.new(e.outputs[0], p.inputs['Emission Strength'])
+    if mark:
+        a = nt.nodes.new('ShaderNodeAttribute'); a.attribute_name = 'logo'; t = nt.nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(MARK); t.extension = 'CLIP'; nt.links.new(a.outputs['Vector'], t.inputs['Vector'])
+        mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; nt.links.new(t.outputs['Alpha'], mx.inputs[0]); mx.inputs[6].default_value = (*c, 1); mx.inputs[7].default_value = (.72, .72, .74, 1)
+        if col is not None: nt.links.new(col, mx.inputs[6])
+        col = mx.outputs[2]
+    if col is not None: nt.links.new(col, p.inputs['Base Color'])
+    return m
+b.data.materials.clear(); b.data.materials.append(mat('skin', (.075, .076, .082), .42, C.get('lit', ()))); sh.data.materials.clear(); sh.data.materials.append(mat('cloth', (.012, .012, .014), .82, [n for n in C.get('lit', ()) if 'lit_' + n in sh.data.attributes], .10, (.30, .045, .01), True))
+bar = None
+if C.get('cache'):
+    Z = [np.load(x) for x in C['cache']]; fr = np.concatenate([z['frames'] for z in Z]); od = np.argsort(fr); fr = fr[od]; BO, SH, BR = (np.concatenate([z[k] for z in Z])[od] for k in ('body', 'shorts', 'bar'))
+    with bpy.data.libraries.load(HERE + '/../back-squat/back_squat_master.blend') as (a, t): t.objects = [n for n in a.objects if n.startswith('Barbell')]
+    bar = bpy.data.objects.new('BarRoot', None); s.collection.objects.link(bar)
+    for ob in t.objects:
+        s.collection.objects.link(ob) if ob.name not in s.collection.objects else None; ob.animation_data_clear(); ob.constraints.clear(); ob.parent = bar; ob.matrix_parent_inverse = M(); x = {'Barbell_Plate_L1': .705, 'Barbell_Plate_R1': -.705}.get(ob.name.split('.')[0], 0); ob.matrix_basis = M.Translation((x, 0, 0))
+    bpy.context.view_layer.update(); logo.brand(MARK)
+    if not C.get('bar', True):
+        for ob in bar.children_recursive: ob.hide_render = True
+if C.get('set'):                                  # things that stand still: {"blend": path from this folder, "objects": [...]}
+    with bpy.data.libraries.load(os.path.join(HERE, C['set']['blend'])) as (a, t): t.objects = C['set']['objects']
+    for ob in t.objects: s.collection.objects.link(ob)
+def put(f):
+    i = np.clip(np.searchsorted(fr, f), 1, len(fr) - 1); t = (f - fr[i - 1]) / (fr[i] - fr[i - 1]); a0, a1, a2, a3 = max(i - 2, 0), i - 1, i, min(i + 1, len(fr) - 1)
+    cr = lambda X: .5 * (2 * X[a1] + (X[a2] - X[a0]) * t + (2 * X[a0] - 5 * X[a1] + 4 * X[a2] - X[a3]) * t ** 2 + (3 * X[a1] - X[a0] - 3 * X[a2] + X[a3]) * t ** 3)
+    for ob, X in ((b, BO), (sh, SH)): ob.data.vertices.foreach_set('co', cr(X).astype(np.float32).ravel()); ob.data.update()
+    bar.location = cr(BR)
+s.render.engine = 'BLENDER_EEVEE'; s.eevee.taa_render_samples = C.get('samples', 24); s.view_settings.view_transform = 'AgX'; w = bpy.data.worlds.new('w'); s.world = w; w.use_nodes = True
+bg = [n for n in w.node_tree.nodes if n.type == 'BACKGROUND'][0]; bg.inputs[0].default_value = (.02, .02, .021, 1)
+fl = bpy.data.meshes.new('floor'); fl.from_pydata([(-9, -9, 0), (9, -9, 0), (9, 9, 0), (-9, 9, 0)], [], [(0, 1, 2, 3)]); fo = bpy.data.objects.new('floor', fl); s.collection.objects.link(fo); fm = mat('floor', (.0035, .0035, .0037), 1); fl.materials.append(fm); nt = fm.node_tree; [x for x in nt.nodes if x.type == 'BSDF_PRINCIPLED'][0].inputs['Specular IOR Level'].default_value = 0        # only a soft contact shadow: no lit disc, no horizon (Kiệt: not like a stage)
+fm.surface_render_method = 'BLENDED'; g_ = nt.nodes.new('ShaderNodeNewGeometry'); ln = nt.nodes.new('ShaderNodeVectorMath'); ln.operation = 'LENGTH'; nt.links.new(g_.outputs['Position'], ln.inputs[0]); rg = nt.nodes.new('ShaderNodeMapRange'); rg.interpolation_type = 'SMOOTHSTEP'; rg.inputs[1].default_value = .3; rg.inputs[2].default_value = 1.7; rg.inputs[3].default_value = .8; rg.inputs[4].default_value = 0; nt.links.new(ln.outputs['Value'], rg.inputs[0]); nt.links.new(rg.outputs[0], [x for x in nt.nodes if x.type == 'BSDF_PRINCIPLED'][0].inputs['Alpha'])
+def area(loc, tgt, x, y, e, c):
+    l = bpy.data.lights.new('a', 'AREA'); l.shape = 'RECTANGLE'; l.size = x; l.size_y = y; l.energy = e; l.color = c; o = bpy.data.objects.new('a', l); s.collection.objects.link(o); o.location = loc; o.rotation_euler = (V(tgt) - V(loc)).to_track_quat('-Z', 'Y').to_euler(); return o
+cam = bpy.data.objects.new('c', bpy.data.cameras.new('c')); s.collection.objects.link(cam); s.camera = cam; cam.data.lens = 85; s.render.resolution_x, s.render.resolution_y = C['size']
+for S in C['shots']:
+    A = math.radians(S['az']); u = V((math.cos(A), math.sin(A), 0)); sd = V((-u.y, u.x, 0)); T = V(S.get('at', (0, 0, .85))); Bc = V((0, 0, .9)); cam.location = T + u * S.get('dist', 7) + V((0, 0, S.get('up', .25))); cam.rotation_euler = (T - cam.location).to_track_quat('-Z', 'Y').to_euler()
+    L = [area(Bc + u * 1.6 + sd * 2.4 + V((0, 0, 1.7)), Bc, 1, 1.6, 230, (1, .95, .9)), area(Bc - u * 1.6 - sd * 2.1 + V((0, 0, .8)), Bc, .5, 2.4, 230, (.85, .92, 1)), area(Bc - u * 1.6 + sd * 2.1 + V((0, 0, .8)), Bc, .4, 2.2, 110, (1, .9, .8)), area(Bc + V((0, 0, 1.9)), Bc, 1.2, .8, 50, (1, 1, 1)), area(Bc + u * 2 - sd * 2.4, Bc, 1, 2, 30, (1, 1, 1))]
+    for k, f in enumerate(S['frames']):
+        if bar: put(f)
+        s.render.filepath = f"{C['out']}/{S['name']}-{k:03d}.png"; bpy.ops.render.render(write_still=True)
+    for l in L: bpy.data.objects.remove(l)

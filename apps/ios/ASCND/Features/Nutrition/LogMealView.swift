@@ -1003,9 +1003,10 @@ struct LogMealView: View {
       return
     }
     cEstimateWork?.cancel()
-    cEstimating = true
     cEstimateNote = nil
     cEstimateWork = Task {
+      guard await services.aiConsent.ask(), !Task.isCancelled else { return }
+      cEstimating = true
       do throws(EdgeFunction.Failure) {
         let reply = try await edge.call(.logParse, body: body, operationID: cEstimateOperation.begin(body))
         cEstimateOperation.succeeded()

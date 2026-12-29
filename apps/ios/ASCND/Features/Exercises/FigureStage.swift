@@ -1,0 +1,459 @@
+#if DEBUG
+  import Metal
+  import RealityKit
+  import SwiftUI
+  import UIKit
+
+  /// Clock and turntable of the figure screen. The room, the light and the camera direction stay still; only the
+  /// figure turns. Not observable on purpose: it changes every frame and is read by `TimelineView`s.
+  ///
+  /// Đồng hồ và bàn xoay: phòng và ánh sáng đứng yên, chỉ người xoay (Kiệt duyệt 27/12).
+  @MainActor
+  final class FigurePlayer {
+    struct Camera { var yaw: Float; var pitch: Float; var height: Float }
+    static let fov: Float = 26
+    static let heights: ClosedRange<Float> = 1.5...4.8
+    static func preset(_ v: FigureGuide.View) -> Camera {
+      switch v {
+      case .angle: Camera(yaw: -38 * .pi / 180, pitch: 9 * .pi / 180, height: 4.3)
+      case .front: Camera(yaw: 0, pitch: 6 * .pi / 180, height: 4.3)
+      case .side: Camera(yaw: -.pi / 2, pitch: 4 * .pi / 180, height: 3.4)
+      case .back: Camera(yaw: .pi, pitch: 8 * .pi / 180, height: 4.3)
+      }
+    }
+
+    var time = 0.0
+    var running = true
+    var speed = 0.5
+    var pause: Double?
+    private var held = 0.0
+    var secondary: Float = 0
+    var equipment: Float = 1
+    var center: SIMD3<Float> = .zero
+    var secondaryGoal: Float = 0
+    var equipmentGoal: Float = 1
+    var now = preset(.angle)
+    var goal = preset(.angle)
+    var still = false  // Giảm chuyển động: góc nhìn đổi ngay, không trượt
+    /// Khung màn hình (pt): cỡ, mép dưới thanh tiêu đề, chỗ đặt bàn chân.
+    var size = CGSize(width: 390, height: 844)
+    var headY: CGFloat = 110
+    var floorY: CGFloat = 480
+    /// Bài nằm: sàn dâng lên bao nhiêu phần chiều cao màn, để người ở giữa khung. 0 = bài đứng.
+    var rise: Float = 0
+
+    static func near(_ a: Float, _ b: Float) -> Float {
+      a + remainder(b - a, 2 * .pi)
+    }
+
+    func turn(to v: FigureGuide.View, height: Float? = nil) {
+      let p = Self.preset(v)
+      goal = Camera(yaw: Self.near(now.yaw, p.yaw), pitch: p.pitch, height: height ?? p.height)
+    }
+
+    /// Thả tay gần một góc chuẩn thì về đúng góc đó; trả góc vừa bắt được.
+    func release(velocity: Float) -> FigureGuide.View? {
+      goal.yaw += velocity
+      for v in FigureGuide.View.allCases {
+        let y = Self.near(goal.yaw, Self.preset(v).yaw)
+        if abs(y - goal.yaw) < 14 * .pi / 180 { goal.yaw = y; return v }
+      }
+      return nil
+    }
+
+    func restart(pause: Double?) { time = 0; held = 0; self.pause = pause }
+
+    func tick(_ dt: Double, duration: Double) {
+      if running {
+        let before = time
+        if let pause, before <= pause, before + dt * speed >= pause, held < 2.2 {
+          time = pause
+          held += dt
+        } else {
+          time += dt * speed
+          if time >= duration { time -= duration; held = 0 }
+        }
+      }
+      let k = still ? 1 : Float(1 - exp(-dt * 7))
+      // Người đứng thẳng phải nằm gọn giữa tiêu đề và hàng nút, trừ khi người dùng tự phóng to.
+      let room = Float(max(floorY - headY, 120) / max(size.height, 1))
+      var height = goal.height >= 3.3 && rise == 0 ? max(goal.height, 1.9 / room) : goal.height
+      // Bài nằm vừa khung theo chiều ngang: màn rộng hơn iPhone thì lại gần thêm.
+      if rise > 0 { height *= min(max(0.46 * Float(size.height / max(size.width, 1)), 0.7), 1) }
+      now.yaw += (goal.yaw - now.yaw) * k
+      now.pitch += (goal.pitch - now.pitch) * k
+      now.height += (height - now.height) * k
+      secondary += (secondaryGoal - secondary) * k
+      equipment += (equipmentGoal - equipment) * k
+    }
+
+    /// Bàn chân luôn đứng ở `floorY`; phóng to thì chuyển dần về giữa thân.
+    var lens: (position: SIMD3<Float>, target: SIMD3<Float>) {
+      let d = now.height / 2 / tan(Self.fov * .pi / 360)
+      let w = rise > 0 ? 1 : min(max((now.height - 1.9) / 0.9, 0), 1)
+      let feet = Float((floorY - size.height / 2) / max(size.height, 1) - CGFloat(rise)) * now.height
+      let y = w * feet + (1 - w) * (0.80 - now.height * 0.115)
+      return ([0, y + sin(now.pitch) * d, cos(now.pitch) * d], [0, y, 0])
+    }
+
+    /// Điểm trên người → điểm trên màn.
+    func project(_ p: SIMD3<Float>) -> CGPoint? {
+      let q = simd_quatf(angle: now.yaw, axis: [0, 1, 0]).act(p - center), l = lens
+      return PinholeCamera(position: l.position, target: l.target, verticalFOVDegrees: Self.fov, size: size).project(q)
+    }
+  }
+
+  /// The figure as RealityKit entities: a `LowLevelMesh` whose vertices a compute pass rewrites for each pose.
+  ///
+  /// Người mẫu trong RealityKit: lưới được GPU tính lại theo từng tư thế, CPU chỉ gửi vài trọng số.
+  @MainActor
+  final class FigureStage {
+    let root = Entity()
+    let turntable = Entity()
+    private let content = Entity()
+    private let camera = PerspectiveCamera()
+    private let backdrop: ModelEntity
+    private let figure: ModelEntity
+    private var equipment: Entity?
+    private let pack: FigurePack
+    private let mesh: LowLevelMesh
+    private let queue: any MTLCommandQueue
+    private let pipeline: any MTLComputePipelineState
+    private let positions: any MTLBuffer
+    private let normals: any MTLBuffer
+    private var shownTime = -1.0
+    private var shownSecondary: Float = -1
+    private var shownEquipment: Float = -1
+    private var shownSize = CGSize.zero
+
+    init?(pack: FigurePack, dark: Bool) async {
+      guard let device = MTLCreateSystemDefaultDevice(), let queue = device.makeCommandQueue(),
+        let library = device.makeDefaultLibrary(), let kernel = library.makeFunction(name: "ascndFigurePose"),
+        let pipeline = try? await device.makeComputePipelineState(function: kernel)
+      else { return nil }
+      func buffer(_ span: [Int], _ bytes: Int) -> (any MTLBuffer)? {
+        pack.motionData.withUnsafeBytes { device.makeBuffer(bytes: $0.baseAddress! + span[0], length: span[1] * bytes, options: .storageModeShared) }
+      }
+      guard let positions = buffer(pack.motion.positions, 2), let normals = buffer(pack.motion.normals, 1),
+        let mesh = try? Self.makeMesh(pack), let resource = try? await MeshResource(from: mesh),
+        let materials = try? await Self.skin(library: library)
+      else { return nil }
+      self.pack = pack
+      self.queue = queue
+      self.pipeline = pipeline
+      self.positions = positions
+      self.normals = normals
+      self.mesh = mesh
+      figure = ModelEntity(mesh: resource, materials: materials)
+      backdrop = ModelEntity(mesh: .generatePlane(width: 1, height: 1), materials: [Self.wall(dark: dark)])
+      root.addChild(turntable)
+      turntable.addChild(content)
+      content.position.z = -(pack.guide.center ?? 0)
+      content.addChild(figure)
+      if let shadow = Self.floorShadow(pack.guide, dark: dark) {
+        shadow.position.z = pack.guide.center ?? 0
+        content.addChild(shadow)
+      }
+      camera.camera.fieldOfViewInDegrees = FigurePlayer.fov
+      camera.camera.fieldOfViewOrientation = .vertical
+      backdrop.position = [0, 0, -30]
+      camera.addChild(backdrop)
+      root.addChild(camera)
+      await light(dark: dark)
+      if let key = pack.guide.equipment, let tool = await Self.tool(key) {
+        content.addChild(tool)
+        equipment = tool
+        lit(tool)
+      }
+      if let key = pack.guide.stand, let still = await Self.tool(key) {
+        content.addChild(still)
+        lit(still)
+      }
+      pose(weights: pack.weights(at: 0))
+    }
+
+    private var studio: Entity?
+    private func lit(_ e: Entity) {
+      if let studio { e.components.set(ImageBasedLightReceiverComponent(imageBasedLight: studio)) }
+      for c in e.children { lit(c) }
+    }
+
+    // MARK: mỗi khung
+
+    func update(_ player: FigurePlayer) {
+      if shownTime != player.time {
+        shownTime = player.time
+        pose(weights: pack.weights(at: player.time))
+        if let bar = pack.joint("bar", at: player.time) { equipment?.position = bar }
+      }
+      turntable.orientation = simd_quatf(angle: player.now.yaw, axis: [0, 1, 0])
+      let l = player.lens
+      camera.look(at: l.target, from: l.position, relativeTo: nil)
+      if shownSize != player.size {
+        shownSize = player.size
+        let h = 2 * 30 * tan(FigurePlayer.fov * .pi / 360) * 1.02
+        backdrop.scale = [h * Float(player.size.width / max(player.size.height, 1)), h, 1]
+      }
+      if abs(shownSecondary - player.secondary) > 0.002 {
+        shownSecondary = player.secondary
+        figure.model?.materials = (figure.model?.materials ?? []).enumerated().map { i, m in
+          guard var c = m as? CustomMaterial else { return m }
+          c.custom.value = [player.secondary, i == 1 ? 1 : 0, 0, 0]
+          return c
+        }
+      }
+      if abs(shownEquipment - player.equipment) > 0.004 {
+        shownEquipment = player.equipment
+        if player.equipment > 0.985 { equipment?.components.remove(OpacityComponent.self) }
+        else { equipment?.components.set(OpacityComponent(opacity: player.equipment)) }
+      }
+    }
+
+    private func pose(weights: [Float]) {
+      guard let commands = queue.makeCommandBuffer(), let pass = commands.makeComputeCommandEncoder() else { return }
+      let shapes = weights.enumerated().map { SIMD2<Float>($1 * pack.motion.position_scale[$0], $1 * pack.motion.normal_scale[$0]) }
+      var size = SIMD2<UInt32>(UInt32(pack.motion.vertices), UInt32(pack.motion.shapes))
+      pass.setComputePipelineState(pipeline)
+      pass.setBuffer(mesh.replace(bufferIndex: 0, using: commands), offset: 0, index: 0)
+      pass.setBuffer(positions, offset: 0, index: 1)
+      pass.setBuffer(normals, offset: 0, index: 2)
+      pass.setBytes(shapes, length: MemoryLayout<SIMD2<Float>>.stride * shapes.count, index: 3)
+      pass.setBytes(&size, length: MemoryLayout<SIMD2<UInt32>>.stride, index: 4)
+      pass.dispatchThreads(
+        MTLSize(width: pack.motion.vertices, height: 1, depth: 1),
+        threadsPerThreadgroup: MTLSize(width: pipeline.threadExecutionWidth, height: 1, depth: 1))
+      pass.endEncoding()
+      commands.commit()
+    }
+
+    // MARK: dựng một lần
+
+    private static func makeMesh(_ pack: FigurePack) throws -> LowLevelMesh {
+      let h = pack.mesh, n = h.vertices
+      var d = LowLevelMesh.Descriptor()
+      d.vertexCapacity = n
+      d.vertexAttributes = [
+        .init(semantic: .position, format: .float3, layoutIndex: 0, offset: 0),
+        .init(semantic: .normal, format: .float3, layoutIndex: 0, offset: 12),
+        .init(semantic: .uv0, format: .float2, layoutIndex: 1, offset: 0),
+        .init(semantic: .uv1, format: .float2, layoutIndex: 1, offset: 8),
+      ]
+      d.vertexLayouts = [.init(bufferIndex: 0, bufferStride: 24), .init(bufferIndex: 1, bufferStride: 16)]
+      d.indexCapacity = h.indices
+      d.indexType = .uint16
+      let mesh = try LowLevelMesh(descriptor: d)
+      let data = pack.meshData
+      mesh.withUnsafeMutableIndices { out in
+        data.withUnsafeBytes { out.copyMemory(from: UnsafeRawBufferPointer(rebasing: $0[h.triangles[0]..<h.triangles[0] + h.indices * 2])) }
+      }
+      func strongest(_ names: [String], _ v: Int, _ b: UnsafeRawBufferPointer) -> Float {
+        names.reduce(0) { m, g in
+          guard let i = h.groups.firstIndex(of: g) else { return m }
+          return max(m, Float(b[h.lit[0] + i * n + v]) / 255)
+        }
+      }
+      let logo = FigurePack.floats(data, h.logo_uv)
+      mesh.withUnsafeMutableBytes(bufferIndex: 1) { out in
+        let f = out.bindMemory(to: Float.self)
+        data.withUnsafeBytes { b in
+          for v in 0..<n {
+            f[v * 4] = strongest(pack.guide.primary, v, b)
+            f[v * 4 + 1] = strongest(pack.guide.secondary, v, b)
+            f[v * 4 + 2] = logo[v * 2]
+            f[v * 4 + 3] = logo[v * 2 + 1]
+          }
+        }
+      }
+      let box = BoundingBox(min: [-1.2, -0.1, -1.9], max: [1.2, 2.4, 1.9])
+      mesh.parts.replaceAll([
+        .init(indexOffset: 0, indexCount: h.body_indices, topology: .triangle, materialIndex: 0, bounds: box),
+        .init(indexOffset: h.body_indices * 2, indexCount: h.indices - h.body_indices, topology: .triangle, materialIndex: 1, bounds: box),
+      ])
+      return mesh
+    }
+
+    private static func skin(library: any MTLLibrary) async throws -> [any RealityKit.Material] {
+      let shader = CustomMaterial.SurfaceShader(named: "ascndFigureSurface", in: library)
+      func make(_ color: UIColor, _ roughness: Float, cloth: Float) throws -> CustomMaterial {
+        var m = try CustomMaterial(surfaceShader: shader, lightingModel: .lit)
+        m.baseColor = .init(tint: color)
+        m.roughness = .init(scale: roughness)
+        m.custom.value = [0, cloth, 0, 0]
+        return m
+      }
+      let body = try make(UIColor(red: 0.37, green: 0.375, blue: 0.40, alpha: 1), 0.42, cloth: 0)
+      var shorts = try make(UIColor(red: 0.115, green: 0.115, blue: 0.125, alpha: 1), 0.8, cloth: 1)
+      if let mark = await brandMark() { shorts.custom.texture = .init(mark) }
+      return [body, shorts]
+    }
+
+    /// Ánh sáng mềm từ góc trên phải, đứng yên. Không phải đèn sân khấu (Kiệt 27/12).
+    private func light(dark: Bool) async {
+      if let map = Self.softboxes(), let env = try? await EnvironmentResource(equirectangular: map) {
+        let e = Entity()
+        e.components.set(ImageBasedLightComponent(source: .single(env), intensityExponent: dark ? 2.75 : 2.2))
+        root.addChild(e)
+        studio = e
+        lit(figure)
+      }
+      let key = DirectionalLight()
+      key.light.color = UIColor(red: 1, green: 0.98, blue: 0.96, alpha: 1)
+      key.light.intensity = dark ? 2600 : 1900
+      key.shadow = .init(maximumDistance: 9, depthBias: 1.5)
+      key.look(at: [0, 0.8, 0], from: [1.5, 5.6, 2.3], relativeTo: nil)
+      root.addChild(key)
+    }
+
+    /// Bầu trời ảo: nền tối, các hộp sáng mềm ở trên phải, hai viền sau lưng.
+    private static func softboxes() -> CGImage? {
+      let w = 512, h = 256
+      guard let c = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0,
+        space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)
+      else { return nil }
+      c.setFillColor(gray: 0.17, alpha: 1)
+      c.fill(CGRect(x: 0, y: 0, width: w, height: h))
+      // Tâm ảnh = hướng −z (sau lưng người khi đứng thẳng); mép = phía máy quay.
+      func glow(_ u: CGFloat, _ v: CGFloat, _ r: CGFloat, _ g: CGFloat) {
+        for shift in [-1.0, 0, 1.0] {
+          let p = CGPoint(x: (u + shift) * CGFloat(w), y: v * CGFloat(h))
+          let colors = [CGColor(gray: 1, alpha: g), CGColor(gray: 1, alpha: g * 0.8), CGColor(gray: 1, alpha: 0)] as CFArray
+          guard let ramp = CGGradient(colorsSpace: nil, colors: colors, locations: [0, 0.55, 1]) else { return }
+          c.drawRadialGradient(ramp, startCenter: p, startRadius: 0, endCenter: p, endRadius: r * CGFloat(w), options: [])
+        }
+      }
+      glow(0.86, 0.74, 0.13, 1)
+      glow(0.36, 0.62, 0.09, 0.95)
+      glow(0.63, 0.58, 0.08, 0.8)
+      glow(0.10, 0.60, 0.10, 0.25)
+      return c.makeImage()
+    }
+
+    /// Nền trơn: tường và sàn một mảng, sáng nhẹ từ góc trên phải; nhiễu nhỏ để không bị vệt.
+    static func wall(dark: Bool) -> UnlitMaterial {
+      let w = 390, h = 844
+      var px = [UInt8](repeating: 255, count: w * h * 4)
+      let stops: [(Double, SIMD3<Double>)] = dark
+        ? [(0, [112, 111, 113]), (0.42, [78, 77, 79]), (1, [54, 54, 56])]
+        : [(0, [251, 250, 248]), (0.48, [227, 225, 221]), (1, [207, 204, 199])]
+      var noise = SystemRandomNumberGenerator()
+      for y in 0..<h {
+        for x in 0..<w {
+          let dx = Double(w - x) / Double(w) / 1.2, dy = Double(y) / Double(h) / 0.8
+          let r = min((dx * dx + dy * dy).squareRoot(), 1)
+          let i = r < stops[1].0 ? 0 : 1
+          let u = (r - stops[i].0) / (stops[i + 1].0 - stops[i].0)
+          let c = stops[i].1 + (stops[i + 1].1 - stops[i].1) * u + Double.random(in: 0..<1, using: &noise)
+          for k in 0..<3 { px[(y * w + x) * 4 + k] = UInt8(min(max(c[k], 0), 255)) }
+        }
+      }
+      var m = UnlitMaterial(applyPostProcessToneMap: false)
+      if let image = Self.image(px, w, h), let t = try? TextureResource(image: image, options: .init(semantic: .color)) {
+        m.color = .init(tint: .white, texture: .init(t))
+      }
+      return m
+    }
+
+    private static func image(_ px: [UInt8], _ w: Int, _ h: Int) -> CGImage? {
+      guard let p = CGDataProvider(data: Data(px) as CFData) else { return nil }
+      return CGImage(width: w, height: h, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: w * 4,
+        space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
+        provider: p, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
+    }
+
+    /// Bóng tiếp xúc mềm dưới người, không có vòng sáng trên sàn. Bóng nhỏ ở chỗ tay chân chạm sàn, vẽ chung một tấm: nhiều tấm trong suốt đè nhau thì
+    /// tấm vẽ trước che mất tấm sau.
+    private static func floorShadow(_ guide: FigureGuide, dark: Bool) -> Entity? {
+      let n = 256
+      let scale = guide.shadow.flatMap { $0.count == 2 ? $0 : nil } ?? [1, 1]
+      let wide = 1.7 * scale[0], deep = 1.3 * scale[1]
+      let spots = (guide.contacts ?? []).filter { $0.count == 4 }.map { c -> SIMD4<Double> in
+        let u = Double(c[0] / wide * 2), v = Double((c[1] - (guide.center ?? 0)) / deep * 2)
+        return SIMD4(u, v, Double(c[2] / wide), Double(c[3] / deep))
+      }
+      func soft(_ dx: Double, _ dy: Double) -> Double {
+        let r = max(0, 1 - (dx * dx + dy * dy).squareRoot())
+        return r * r * (3 - 2 * r)
+      }
+      var px = [UInt8](repeating: 0, count: n * n * 4)
+      for y in 0..<n {
+        for x in 0..<n {
+          let dx = (Double(x) + 0.5) / Double(n) * 2 - 1, dy = (Double(y) + 0.5) / Double(n) * 2 - 1
+          var clear: Double = 1 - (dark ? 0.62 : 0.42) * soft(dx, dy)
+          for s in spots { clear *= 1 - 0.55 * soft((dx - s.x) / s.z, (dy - s.y) / s.w) }
+          px[(y * n + x) * 4 + 3] = UInt8(255 * (1 - clear))
+        }
+      }
+      guard let image = image(px, n, n), let t = try? TextureResource(image: image, options: .init(semantic: .color)) else { return nil }
+      var m = UnlitMaterial(applyPostProcessToneMap: false)
+      m.color = .init(tint: .white, texture: .init(t))
+      m.blending = .transparent(opacity: .init(floatLiteral: 1))
+      let e = ModelEntity(mesh: .generatePlane(width: wide, depth: deep), materials: [m])
+      e.position.y = 0.002
+      return e
+    }
+
+    private static func brandMark() async -> TextureResource? {
+      guard let image = UIImage(named: "BrandMark", in: .main, compatibleWith: .init(userInterfaceStyle: .light))?.cgImage else { return nil }
+      return try? await TextureResource(image: image, options: .init(semantic: .raw))
+    }
+
+    /// Logo trắng trên nền đen: độ trong của vật liệu PBR đọc kênh màu, không đọc alpha.
+    private static func brandMask() async -> TextureResource? {
+      let n = 256, box = CGRect(x: 0, y: 0, width: n, height: n)
+      guard let mark = UIImage(named: "BrandMark", in: .main, compatibleWith: .init(userInterfaceStyle: .light))?.cgImage,
+        let c = CGContext(data: nil, width: n, height: n, bitsPerComponent: 8, bytesPerRow: 0,
+          space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+      else { return nil }
+      c.draw(mark, in: box.insetBy(dx: 6, dy: 6))
+      c.setBlendMode(.sourceIn)
+      c.setFillColor(gray: 1, alpha: 1)
+      c.fill(box)
+      c.setBlendMode(.destinationOver)
+      c.setFillColor(gray: 0, alpha: 1)
+      c.fill(box)
+      guard let image = c.makeImage() else { return nil }
+      return try? await TextureResource(image: image, options: .init(semantic: .raw))
+    }
+
+    /// Mặt ngoài của bánh tạ (m từ tâm đòn): đo trên khối có bán kính lớn nhất, không ghi cứng.
+    private static func plateFace(_ model: Entity) -> Float {
+      var face: Float = 0.735
+      func walk(_ e: Entity) {
+        if e is ModelEntity || e.components.has(ModelComponent.self) {
+          let b = e.visualBounds(recursive: false, relativeTo: model)
+          if b.extents.y > 0.4, b.extents.x < 0.2 { face = max(abs(b.max.x), abs(b.min.x)) + 0.0015 }
+        }
+        for c in e.children { walk(c) }
+      }
+      walk(model)
+      return face
+    }
+
+    /// Dụng cụ dùng chung của app, cộng một logo đúc ở mặt ngoài mỗi bánh tạ.
+    private static func tool(_ key: String) async -> Entity? {
+      guard let file = try? await Entity(named: "equipment_\(key)", in: .main), let model = file.findEntity(named: "EQ_\(key)") else { return nil }
+      model.removeFromParent()
+      model.transform = .identity
+      let holder = Entity()
+      holder.addChild(model)
+      if key.hasPrefix("barbell"), let mark = await brandMask() {
+        // Một logo mỗi bánh, chỉ ở mặt ngoài (Kiệt 27/12).
+        var m = PhysicallyBasedMaterial()
+        m.baseColor = .init(tint: UIColor(white: 0.86, alpha: 1))
+        m.roughness = 0.45
+        m.metallic = 0.2
+        m.emissiveColor = .init(color: UIColor(white: 0.5, alpha: 1))
+        m.emissiveIntensity = 0.25
+        m.blending = .transparent(opacity: .init(scale: 1, texture: .init(mark)))
+        m.opacityThreshold = 0.5  // cắt theo nét: phần trong suốt không còn bắt sáng thành khung vuông
+        for side in [Float(1), -1] {
+          let e = ModelEntity(mesh: .generatePlane(width: 0.066, height: 0.066), materials: [m])
+          e.orientation = simd_quatf(angle: side * .pi / 2, axis: [0, 1, 0])
+          e.position = [side * plateFace(model), 0.130, 0]
+          holder.addChild(e)
+        }
+      }
+      return holder
+    }
+  }
+#endif

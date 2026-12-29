@@ -30,14 +30,14 @@ struct Demo3DLabView: View {
       .navigationTitle(Text(verbatim: "Bài đã có 3D"))
     }
     .fullScreenCover(item: $target) { t in
-      ExerciseDemo3DView(name: t.key)
+      ExerciseDemoScreen(name: t.key)
     }
   }
 
   @ViewBuilder
   private func row(_ item: ExerciseDemo3D.CatalogEntry) -> some View {
     let demo = ExerciseDemo3D.demo(for: item.key)
-    let hasUSDZ = demo.flatMap { Bundle.main.url(forResource: $0.bundledFile, withExtension: "usdz") } != nil
+    let hasUSDZ = demo?.isBundled == true
     VStack(alignment: .leading, spacing: 8) {
       Button {
         if hasUSDZ { target = Target(key: item.key) }
@@ -59,7 +59,7 @@ struct Demo3DLabView: View {
             Text(verbatim: item.title).font(.body.weight(.semibold))
             Text(verbatim: item.family).font(.caption.monospaced()).foregroundStyle(.secondary)
             if let demo {
-              Text(verbatim: hasUSDZ ? String(format: "%.1f s", demo.durationS) : "thiếu USDZ trong bundle")
+              Text(verbatim: hasUSDZ ? String(format: "%.1f s", demo.durationS) : "thiếu tệp 3D trong bundle")
                 .font(.caption2)
                 .foregroundStyle(hasUSDZ ? Color.secondary : Color.red)
             }
@@ -67,6 +67,7 @@ struct Demo3DLabView: View {
           Spacer()
           Image(systemName: "cube.transparent").foregroundStyle(.secondary)
         }
+        .contentShape(Rectangle())  // khoảng trống giữa dòng cũng nhận chạm (iPad)
       }
       .buttonStyle(.plain)
       if let r = item.review {
