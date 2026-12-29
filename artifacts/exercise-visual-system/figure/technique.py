@@ -25,6 +25,12 @@ LIMITS = {
     'deadlift': dict(knee=[(155, 180)] * 5, elbow=[(165, 180)] * 5, trunk=[(0, 6), None, None, None, (60, 90)]),
     'row': dict(trunk=[(45, 75)] * 5, forearm_in=[(-15, 15)] * 5, forearm_fwd=[(-20, 20)] * 5, elbow=[(150, 180), None, None, None, (70, 110)]),
     'bench': dict(forearm_in=[None, (-12, 14), (-12, 12), (-12, 14), None], forearm_fwd=[(-14, 14)] * 5, elbow=[None, None, None, None, None]),
+    'dbbench': dict(forearm_in=[(-5, 15), (-8, 14), (-10, 12), (-10, 10), (-10, 8)], forearm_fwd=[(-14, 14)] * 5, elbow=[(150, 178), None, None, None, (65, 105)], arm_trunk=[None, None, None, None, (45, 65)]),
+    'bardeadlift': dict(elbow=[(168, 180)] * 5, trunk=[(50, 78), None, None, None, (0, 5)], knee=[(95, 135), None, None, (150, 180), (168, 180)], arm=[(0, 25)] * 5),
+    'rdl': dict(elbow=[(168, 180)] * 5, trunk=[(0, 5), None, None, None, (60, 80)], knee=[(168, 180), None, None, None, (145, 168)], arm=[(0, 25)] * 5),
+    'barrow': dict(elbow=[(160, 180), None, None, None, (55, 110)], trunk=[(45, 65)] * 5, knee=[(140, 165)] * 5),
+    'ohp': dict(elbow=[(30, 75), None, None, None, (165, 180)], trunk=[(-10, 10)] * 5, knee=[(168, 180)] * 5, forearm_in=[(-12, 20)] * 5),
+    'pullup': dict(elbow=[(165, 180), None, None, None, (30, 75)], trunk=[(0, 5), None, None, None, (5, 20)], forearm_in=[None, None, None, None, (-20, 25)]),
     'squat': {}, 'pushup': {}, 'pullapart': {},
 }
 if __name__ == '__main__':

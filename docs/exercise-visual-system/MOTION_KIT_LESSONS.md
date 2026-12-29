@@ -90,4 +90,6 @@
 | 29/12 | Mép ngoài bàn chân nhọn, ngón chân dài như ngón tay | Gốc ngón út lồi ra sau; cạnh ngoài bàn chân hổng khỏi sàn; kẽ ngón ăn quá sâu | `sculpt.py`: thêm cạnh ngoài tựa sàn, hai đệm ức bàn chân, phần da nối các ngón | Render riêng bàn chân từ 5 phía (10 giây) trước khi tính lại cả người |
 | 29/12 | Giơ tay ngang hay qua đầu: lỗ sâu sau xương đòn, gợn sọc ở vai, gờ ngang ở ngực | Da theo hai xương quay khác nhau nhiều | `fix_chest` trong `regions.py`, chạy theo góc tay và góc xương đòn; tay buông thì không đổi gì | Soi cận vai trước, chéo, sau ở đầu, giữa, cuối pha |
 | 29/12 | Bench: ngón tay vòng hờ trên đòn | Góc ngón đặt bằng mắt | Giải góc từng đốt cho da vừa chạm đòn 28 mm (tạ đơn: tay cầm 32 mm) | Khoảng hở từng đốt, ảnh cận bàn tay |
+| 29/12 | Shoulder Press: cẳng tay đổ vào trong giữa đường đẩy (Kiệt phát hiện) | Chỉ soi đầu và cuối pha, bỏ qua khoảng giữa | So với video ở 0, 25, 50, 75, 100 % và đo góc cả đường (`technique.py`) | `REVIEW_CHECKLIST.md` mục A |
+| 29/12 | Deadlift: đứng thẳng rồi mà giữa cạp quần vẫn trễ xuống | Da tính từ tư thế gập sâu trước, nếp gập còn sót khi hông mở ra | `KEYS` đi từ tư thế đứng xuống sàn | Soi trước bụng ở khung đứng thẳng |
 | 29/12 | Tính lại da hỏng giữa chừng | Ổ đĩa đầy | Để trống ít nhất 2 GB trước khi chạy `rebuild.py` cho nhiều bài | `df -h` |

@@ -56,11 +56,18 @@ def curve(x, Y, q):
     h = (x[i + 1] - x[i])[:, None]; t = ((q - x[i])[:, None]) / h; return (2 * t ** 3 - 3 * t ** 2 + 1) * Y[i] + (t ** 3 - 2 * t ** 2 + t) * h * d[i] + (3 * t ** 2 - 2 * t ** 3) * Y[i + 1] + (t ** 3 - t ** 2) * h * d[i + 1]
 
 
+def soft(o, v):
+    """The edge of a lit muscle drawn as one clean line: the labels step from point to point, which shows as teeth when zoomed in."""
+    E = np.empty(len(o.data.edges) * 2, int); o.data.edges.foreach_get('vertices', E); a, b = E.reshape(-1, 2).T; n = len(v); d = np.bincount(E, minlength=n); v = v.astype(float); top = v.max()
+    for _ in range(18): v = .5 * v + .5 * (np.bincount(a, v[b], n) + np.bincount(b, v[a], n)) / d
+    return v * top / max(v.max(), 1e-6)
+
+
 body, cloth = pick('Figure', BODY), pick('Shorts', CLOTH); nb = len(body[1]); n = nb + len(cloth[1])
 groups = [a.name[4:] for a in body[0].data.attributes if a.name.startswith('lit_')]; lit = np.zeros((len(groups), n), np.uint8); uv = np.full((n, 2), -1, np.float32)
 for o, u, lo in ((body[0], body[1], 0), (cloth[0], cloth[1], nb)):
     for i, g in enumerate(groups):
-        if 'lit_' + g in o.data.attributes: v = np.empty(len(o.data.vertices), np.float32); o.data.attributes['lit_' + g].data.foreach_get('value', v); lit[i, lo:lo + len(u)] = np.clip(v[u] * 255, 0, 255)
+        if 'lit_' + g in o.data.attributes: v = np.empty(len(o.data.vertices), np.float32); o.data.attributes['lit_' + g].data.foreach_get('value', v); v = soft(o, v); lit[i, lo:lo + len(u)] = np.clip(v[u] * 255, 0, 255)
 v = np.empty(len(cloth[0].data.vertices) * 3, np.float32); cloth[0].data.attributes['logo'].data.foreach_get('vector', v); uv[nb:] = v.reshape(-1, 3)[cloth[1], :2]
 tri = np.concatenate([body[2], cloth[2] + nb]).astype(np.uint16); key = hashlib.sha256(tri.tobytes()).hexdigest()[:16]
 save('figure_mesh.bin', dict(schema=1, vertices=n, body_vertices=nb, body_indices=int(body[2].size), indices=int(tri.size), groups=groups, mesh=key), dict(triangles=tri, lit=lit, logo_uv=uv))

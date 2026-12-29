@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "exercise_id": "bent_over_barbell_row",
+  "exercise_name": "Bent Over Barbell Row",
+  "exercise_category": "upper_body_pull",
+  "equipment": [
+    "barbell"
+  ],
+  "primary_muscles": [
+    "latissimus_dorsi",
+    "trapezius_middle"
+  ],
+  "secondary_muscles": [
+    "deltoid_posterior",
+    "biceps_brachii"
+  ],
+  "stabilizing_muscles": [
+    "erector_spinae"
+  ],
+  "motion_source_id": "solved_figure_pose_v1",
+  "motion_source_type": "MANUAL_KEYFRAME",
+  "motion_source_license": "Original motion solved by figure/barrow.py in this repository. No third-party motion data, no motion capture, no generated video.",
+  "motion_source_verification": "UNVERIFIED — NOT APPROVED FOR PRODUCTION",
+  "app_demo": {
+    "title": "Bent Over Barbell Row",
+    "family_label": "bent_over_barbell_row (nhân vật tự nặn)",
+    "figure_only": true,
+    "note": "29/12: bản nắm sấp, thân gập khoảng 50 độ, thanh treo giữa các lần (không phải Pendlay chạm sàn); chưa có huấn luyện viên duyệt",
+    "review": null,
+    "aliases": [
+      "bent over barbell row",
+      "barbell row",
+      "barbell bent over row"
+    ],
+    "catalog_order": 13,
+    "duration_s": 4.0
+  },
+  "motion_provenance": [
+    {
+      "what": "motion",
+      "source": "figure/barrow.py (this repository): every pose is solved from the lengths of the hand-made figure",
+      "license": "original work of this repository"
+    },
+    {
+      "what": "flat back, trunk still, bar to the lower ribs, elbows end behind the trunk, shoulder blades together",
+      "source": "YouTube bm0_q9bR_HA (NASM, trunk about 45 deg); stronglifts.com/barbell-row (that page starts every rep on the floor with a level trunk; this is the hanging variant)",
+      "license": "facts (read or watched only, nothing downloaded or copied)"
+    }
+  ]
+}

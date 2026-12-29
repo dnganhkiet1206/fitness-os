@@ -33,7 +33,7 @@ Lập 28/12/2026, sau khi Kiệt thấy ngay Dumbbell Shoulder Press sai mà lư
 | Bài | Phải soi thêm |
 |---|---|
 | Dumbbell Shoulder Press | cẳng tay đứng trên khuỷu cả đường đẩy; khuỷu hơi trước thân; vai không rụt lên tai; lưng dưới không rời ghế; ngực không trễ khi tay cao; ống quần cạnh ghế |
-| Dumbbell Biceps Curl | khuỷu giữ yên cạnh sườn; xoay cẳng tay dần, không giật; cổ tay không gập vào; hai quả tạ không chạm ngực, vai |
+| Dumbbell Biceps Curl | khuỷu giữ yên cạnh sườn; lòng bàn tay hướng trước từ lúc bắt đầu, cổ tay không gập vào; hai quả tạ không chạm ngực, vai |
 | Hammer Curl | lòng bàn tay hướng vào nhau suốt đường; cẳng tay cạnh; tạ không quệt đùi lúc đầu |
 | Side Lateral Raise | khuỷu dẫn, cao ngang hoặc hơn cổ tay; dừng ngang vai; không nhún cơ thang; vai không lõm ở đỉnh |
 | Stiff-Legged Dumbbell Deadlift | lưng thẳng suốt; hông đẩy ra sau; gối mềm, giữ gần như một góc; tay thẳng; tạ sát chân; cổ theo lưng |
@@ -47,4 +47,14 @@ Lập 28/12/2026, sau khi Kiệt thấy ngay Dumbbell Shoulder Press sai mà lư
 
 | Bài | A | B | C | Ngày, ghi chú |
 |---|---|---|---|---|
-| (cả 10 bài) | chưa | chưa | chưa | 28/12: mở lại từ đầu theo danh sách này |
+| Dumbbell Shoulder Press | đạt | đạt | đạt | 29/12: sửa cẳng tay đổ vào trong, ngực trễ, rãnh đùi khi ngồi, hố ở nếp khuỷu; soi lại trên bản cuối |
+| Dumbbell Biceps Curl | đạt | đạt | đạt | 29/12: sửa nếp khuỷu bị rách, gối phẳng, gờ lưng dưới, ngón chân lõm; 5 thời điểm × 3 góc và 8 ảnh cận |
+| Hammer Curl | đạt | đạt | đạt | 29/12: sửa gợn ở mu bàn tay và cổ tay |
+| Side Lateral Raise | đạt | đạt | đạt | 29/12: sửa lõm ở sườn khi tay giơ ngang |
+| Stiff-Legged Dumbbell Deadlift | đạt | đạt | đạt | 29/12: sửa sóng đều trên quần ở mông, gợn trên bả vai và thắt lưng |
+| Bent Over Two-Dumbbell Row | đạt | đạt | đạt | 29/12: sửa gợn trên bả vai và vai ngoài khi kéo hết |
+| Barbell Bench Press | đạt | đạt | đạt | 29/12: sửa rãnh sắc giữa ngực và vai, lỗ nhỏ trước nách |
+| Barbell Squat | đạt | đạt | đạt | 29/12: làm mềm đầu nếp gấp sau gối |
+| Push-Up | đạt | đạt | đạt | 29/12: tay rộng hơn, khuỷu không loe; sửa mép gãy ở mu cổ tay, nhăn trên đỉnh vai |
+| Band Pull-Apart | đạt | đạt | đạt | 29/12: không phải sửa thêm |
+| Dumbbell Bench Press | đạt | đạt | đạt | 29/12: bài mới; so với video ở 5 thời điểm |

@@ -37,6 +37,12 @@ if C.get('cache'):
 if C.get('set'):                                  # things that stand still: {"blend": path from this folder, "objects": [...]}
     with bpy.data.libraries.load(os.path.join(HERE, C['set']['blend'])) as (a, t): t.objects = C['set']['objects']
     for ob in t.objects: s.collection.objects.link(ob)
+if C.get('stand'):                                # a bench of the app: {"stand": path of its usdz}
+    had = set(bpy.data.objects); bpy.ops.wm.usd_import(filepath=C['stand']); bpy.context.view_layer.update()
+    for ob in [x for x in bpy.data.objects if x not in had]:
+        if ob.type != 'MESH': continue
+        q = M(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1))) @ ob.matrix_world; ob.parent = None; ob.matrix_world = q; ob.name not in s.collection.objects and s.collection.objects.link(ob)
+    for ob in [x for x in bpy.data.objects if x not in had and x.type != 'MESH']: bpy.data.objects.remove(ob)
 band = None
 if C.get('band'):                                 # the exercise's own band, drawn from its strip(): {"band": "pullapart"}
     import importlib; EX = importlib.import_module(C['band']); band = bpy.data.objects.new('Band', bpy.data.meshes.new('Band')); s.collection.objects.link(band); BM = mat('band', (.62, .60, .56), .55)

@@ -156,6 +156,8 @@ Bộ mã ở `artifacts/exercise-visual-system/figure/`. Da được tính theo 
 10. Bài dùng dây kháng lực (Band Pull-apart): module có `grip(i)` trả `(M, P, Q)`, tệp hướng dẫn đặt `"band": true` và bỏ `equipment`; app tự vẽ dây (`FigureBand.swift`, cùng số với `strip()` trong module). Muốn nhìn gần một chỗ thì thêm `focus` (độ cao, mét) vào bước.
 11. Màn 3D chỉ có một phòng tối, dùng cho cả chế độ sáng và tối (Kiệt 28/12). Chỉ cần soi một nền; ảnh đại diện chụp từ phòng này.
 12. Bài tạ đơn: dùng khung chung `figure/db.py` (tay nắm, thân, chân) và viết `marks(i)` trả về tâm tay cầm, trục về phía ngón cái, hướng lòng bàn tay; tệp hướng dẫn đặt `"equipment": "dumbbell_12kg", "pair": true`.
+    Bài tạ đòn thì không viết `marks`: `frame(i)` trả luôn vị trí đòn. Pha gập sâu thì xếp `KEYS` bắt đầu từ tư thế đứng.
+    Ảnh bìa: `python3 poster.py <bài>`, thêm góc máy của bài vào `SHOT`.
 13. Trước khi báo xong, soi cận khuỷu, từng ngón tay, gối, ngón chân, vai, lưng, hông ở đầu, giữa, cuối pha. Hài hoà quan trọng hơn cơ to (Kiệt 28/12).
 14. **Làm từng bài một theo `REVIEW_CHECKLIST.md`** (Kiệt 28/12): soi ở 0, 25, 50, 75, 100 % bằng ảnh lớn, sửa xong thì soi lại từ đầu,
     chưa đạt hết thì không sang bài khác, không kết luận vội. Mọi con số (góc, thông số trong tài liệu) chỉ để tham khảo; quyết định bằng cách

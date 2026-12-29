@@ -1,0 +1,159 @@
+{
+  "schema": 1,
+  "primary": [
+    "hams",
+    "glutes"
+  ],
+  "secondary": [
+    "lower_back"
+  ],
+  "equipment": "barbell_60kg",
+  "heights": {
+    "side": 3.8
+  },
+  "steps": [
+    {
+      "id": "whole",
+      "view": "angle",
+      "height": 4.5,
+      "lines": [],
+      "text": {
+        "en": {
+          "title": "Watch the whole rep",
+          "body": "Feel the back of your thighs. Push your hips back, then stand tall."
+        },
+        "es": {
+          "title": "Mira la repetición completa",
+          "body": "Siente la parte trasera de los muslos. Lleva la cadera atrás y vuelve a subir."
+        },
+        "vi": {
+          "title": "Xem trọn động tác",
+          "body": "Tập trung vào mặt sau đùi. Đẩy hông ra sau, rồi đứng thẳng lên."
+        }
+      }
+    },
+    {
+      "id": "hips",
+      "view": "side",
+      "height": 3.8,
+      "pause": 2.9,
+      "fade_equipment": true,
+      "lines": [
+        {
+          "from": {
+            "joint": "shoulder"
+          },
+          "to": {
+            "joint": "hip"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        },
+        {
+          "from": {
+            "joint": "hip"
+          },
+          "to": {
+            "joint": "knee"
+          },
+          "style": "solid",
+          "dots": [
+            false,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Hips go back",
+          "body": "Hinge at the hips, do not squat. Knees only softly bent."
+        },
+        "es": {
+          "title": "La cadera va atrás",
+          "body": "Flexiona en la cadera, sin sentarte. Rodillas apenas dobladas."
+        },
+        "vi": {
+          "title": "Hông đi ra sau",
+          "body": "Gập ở hông, không ngồi xuống. Gối chỉ hơi cong."
+        }
+      }
+    },
+    {
+      "id": "close",
+      "view": "side",
+      "height": 3.8,
+      "fade_equipment": true,
+      "lines": [
+        {
+          "from": {
+            "joint": "bar"
+          },
+          "to": {
+            "joint": "bar",
+            "axis": {
+              "y": 0
+            }
+          },
+          "style": "dotted",
+          "dots": [
+            true,
+            false
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Bar slides along your legs",
+          "body": "From your thighs to below your knees, the bar almost touches your legs."
+        },
+        "es": {
+          "title": "La barra roza las piernas",
+          "body": "De los muslos hasta debajo de las rodillas, casi tocando las piernas."
+        },
+        "vi": {
+          "title": "Thanh trượt sát chân",
+          "body": "Từ đùi xuống dưới gối, thanh luôn gần như chạm chân."
+        }
+      }
+    },
+    {
+      "id": "back",
+      "view": "side",
+      "height": 3.4,
+      "pause": 2.9,
+      "fade_equipment": true,
+      "lines": [
+        {
+          "from": {
+            "joint": "low"
+          },
+          "to": {
+            "joint": "neck"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Stop before your back rounds",
+          "body": "Go down until the back of your thighs feels tight, then come up. No need to touch the floor."
+        },
+        "es": {
+          "title": "Para antes de redondear la espalda",
+          "body": "Baja hasta notar tensión detrás del muslo y sube. No hace falta tocar el suelo."
+        },
+        "vi": {
+          "title": "Dừng trước khi lưng cong",
+          "body": "Xuống tới khi mặt sau đùi căng thì đi lên. Không cần chạm sàn."
+        }
+      }
+    }
+  ]
+}
