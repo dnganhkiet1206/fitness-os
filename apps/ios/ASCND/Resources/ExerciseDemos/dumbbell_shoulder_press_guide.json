@@ -1,0 +1,148 @@
+{
+  "schema": 1,
+  "primary": [
+    "delt_front",
+    "delt_side"
+  ],
+  "secondary": [
+    "triceps",
+    "traps"
+  ],
+  "equipment": "dumbbell_12kg",
+  "pair": true,
+  "stand": "shoulder_bench",
+  "center": -0.12,
+  "shadow": [
+    1.2,
+    1.5
+  ],
+  "steps": [
+    {
+      "id": "whole",
+      "view": "angle",
+      "height": 4.4,
+      "lines": [],
+      "text": {
+        "en": {
+          "title": "Watch the whole rep",
+          "body": "Feel your shoulders. Press up firmly, lower slowly."
+        },
+        "es": {
+          "title": "Mira la repetición completa",
+          "body": "Siente los hombros. Empuja con decisión y baja despacio."
+        },
+        "vi": {
+          "title": "Xem trọn động tác",
+          "body": "Tập trung vào vai. Đẩy lên dứt khoát, hạ xuống chậm."
+        }
+      }
+    },
+    {
+      "id": "bench",
+      "view": "side",
+      "height": 3.8,
+      "pause": 0.2,
+      "lines": [
+        {
+          "from": {
+            "joint": "hip"
+          },
+          "to": {
+            "joint": "shoulder"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Back on the pad",
+          "body": "Set the bench to about 70 degrees. Hips, back and head on the pad, feet flat."
+        },
+        "es": {
+          "title": "Espalda en el respaldo",
+          "body": "Banco a unos 70 grados. Cadera, espalda y cabeza apoyadas, pies planos."
+        },
+        "vi": {
+          "title": "Lưng tựa ghế",
+          "body": "Ghế dựng khoảng 70 độ. Hông, lưng và đầu tựa đệm, bàn chân bẹt trên sàn."
+        }
+      }
+    },
+    {
+      "id": "elbows",
+      "view": "angle",
+      "height": 3.4,
+      "pause": 0.2,
+      "lines": [
+        {
+          "from": {
+            "joint": "elbow"
+          },
+          "to": {
+            "joint": "wrist"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Elbows a little in front",
+          "body": "Keep them under your wrists and slightly ahead of your body, not flared out."
+        },
+        "es": {
+          "title": "Codos algo adelante",
+          "body": "Bajo las muñecas y un poco por delante del cuerpo, sin abrirlos."
+        },
+        "vi": {
+          "title": "Khuỷu hơi ra trước",
+          "body": "Khuỷu ở dưới cổ tay, chếch ra trước thân một chút, không banh ngang."
+        }
+      }
+    },
+    {
+      "id": "top",
+      "view": "front",
+      "height": 4.2,
+      "pause": 2.1,
+      "lines": [
+        {
+          "from": {
+            "joint": "shoulder"
+          },
+          "to": {
+            "joint": "wrist"
+          },
+          "style": "dotted",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Finish over your shoulders",
+          "body": "The dumbbells come close without touching. Arms straight, no shrugging."
+        },
+        "es": {
+          "title": "Termina sobre los hombros",
+          "body": "Las mancuernas se acercan sin tocarse. Brazos rectos, sin encoger los hombros."
+        },
+        "vi": {
+          "title": "Đẩy lên trên vai",
+          "body": "Hai tạ lại gần nhau nhưng không chạm. Tay thẳng, vai không nhún."
+        }
+      }
+    }
+  ]
+}

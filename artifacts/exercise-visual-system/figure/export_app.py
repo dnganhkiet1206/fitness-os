@@ -80,6 +80,8 @@ for q in f: i = int(q); a, b = (SQ.frame(j) for j in (i, i + 1)); t = q - i; r, 
 names = ['hip', 'knee', 'ankle', 'toe', 'low', 'mid', 'neck', 'shoulder', 'elbow', 'wrist', 'bar']
 if hasattr(SQ, 'grip'):                            # a band: 'bar' is its exit on the thumb side of the left fist, 'tail' the other side
     names.append('tail'); T_ = lambda i: np.array(SQ.grip(i)[2]); J = [np.concatenate([x, [T_(int(q)) * (1 - q % 1) + T_(int(q) + 1) * (q % 1)]]) for x, q in zip(J, f)]
+if hasattr(SQ, 'marks'):                           # a pair of dumbbells: two points .1 m from the middle of the left handle, towards the thumb and out of the palm
+    names += ['bar_axis', 'bar_palm']; T_ = lambda i: np.array([SQ.marks(i)[0] + .1 * v for v in SQ.marks(i)[1:]]); J = [np.concatenate([x, T_(int(q)) * (1 - q % 1) + T_(int(q) + 1) * (q % 1)]) for x, q in zip(J, f)]
 J = yup(np.array(J)).astype(np.float32)
 nq = np.zeros((K + 1, n, 4), np.int8); nq[..., :3] = np.round(bn.reshape(K + 1, n, 3) / sn[:, None, None] * 127)
 save(ex + '_figure.bin', dict(schema=1, exercise=ex, mesh=key, vertices=n, shapes=K + 1, fps=FPS, frames=N, joints=names, phases=phases, position_scale=(sp / 32767).tolist(), normal_scale=(sn / 127).tolist()),

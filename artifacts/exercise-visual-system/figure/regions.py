@@ -3,7 +3,7 @@ does not cost the hands, the head and the shorts again. Neighbours overlap and a
 import numpy as np, hashlib, inspect
 import sculpt as K, flex
 A = np.array; S, E, W, d, d2 = K.S, K.E, K.W, K.d, K.d2
-SEG = dict(head=((0, .01, 1.60), (0, .01, 1.79), .09), chest=((0, .01, 1.36), (.11, .01, 1.36), .13), waist=((0, .01, 1.10), (.08, .01, 1.10), .12), shoulder=(S, S + d * .12, .07), elbow=(E - d * .10, E + d2 * .10, .05),
+SEG = dict(head=((0, .01, 1.60), (0, .01, 1.79), .09), chest=((0, .01, 1.36), (.11, .01, 1.36), .13), waist=((0, .01, 1.10), (.08, .01, 1.10), .12), shoulder=(S, S + d * .12, .085), elbow=(E - d * .10, E + d2 * .10, .05),
            hand=(W - d2 * .04, W + d2 * .18, .045), hip=((0, .02, .95), (.10, .02, .86), .11), thigh=((.112, 0, .74), (.116, 0, .66), .08), knee=((.12, 0, .56), (.125, 0, .42), .065), shin=((.13, .01, .36), (.145, .02, .20), .05), foot=((.146, .024, .10), (.165, -.16, .02), .045))
 NAMES = list(SEG) + ['shorts']; FADE, HALO = .022, .050
 
@@ -57,10 +57,26 @@ def spread(M):
     u, v = M['l']['upperarm'][:3, :3] @ d, M['l']['lowerarm'][:3, :3] @ d2; return np.clip((u[0] - .60) / .25, 0, 1) * np.clip((u @ v - .85) / .08, 0, 1)
 
 
+def turned(M, bone, v):
+    """The angle, in degrees, between a direction of a bone now and at rest, seen from the trunk."""
+    u = M['l']['spine_03'][:3, :3].T @ M['l'][bone][:3, :3] @ v; return np.degrees(np.arccos(np.clip(u @ v, -1, 1)))
+
+
 def fix_chest(P0, P, E, M, rest):
-    """The pulled skin lies smooth instead of standing in small ridges. Nothing changes with the arms elsewhere."""
-    k = spread(M); return flex.ease(P0, P, E, A([.150, -.045, 1.425]), A([.062, .062, .085]), 45, .6 * k) if k > 0 else P
-fix_shoulder = fix_chest
+    """Arms lifted. The hollow behind the collar bone stays a shallow dip instead of a hole, the pulled skin of the
+    chest and of the shoulder lies smooth instead of standing in small ridges. Nothing changes with the arms down."""
+    up = np.clip((turned(M, 'clavicle', A([1., 0, 0])) - 4) / 9, 0, 1); arm = np.clip((turned(M, 'upperarm', d) - 18) / 28, 0, 1); k = spread(M)
+    if up > 0: P = flex.ease(P0, P, E, A([.105, .000, 1.490]), A([.058, .046, .046]), 130, .75 * up)
+    if arm > 0: P = flex.ease(P0, P, E, A([.195, .025, 1.415]), A([.080, .095, .095]), 60, .7 * arm)
+    if arm > 0: P = flex.ease(P0, P, E, A([.212, .042, 1.385]), A([.070, .070, .100]), 160, .75 * arm)            # back of the shoulder
+    over = np.clip((turned(M, 'upperarm', d) - 45) / 55, 0, 1)                                   # towards overhead: the chest is drawn long and flat, the fold in front of the armpit is one soft edge
+    if over > 0: P = flex.ease(P0, P, E, A([.095, -.085, 1.395]), A([.085, .060, .070]), 90, .6 * over); P = flex.ease(P0, P, E, A([.180, -.040, 1.385]), A([.050, .055, .095]), 110, .6 * over)
+    if over > 0:                                                                                 # a pectoral pulled up by the arm gets longer and flatter: its lower part sinks towards the ribs, its lower edge becomes a soft line
+        q = P0.copy(); q[:, 0] = np.abs(q[:, 0]); w = np.clip(1 - np.linalg.norm((q - A([.088, -.118, 1.325])) / A([.105, .075, .085]), axis=1) ** 2, 0, 1) ** 2 * (P0[:, 1] < 0)
+        long = np.clip((turned(M, 'upperarm', d) - 45) / 95, 0, 1); P = P + (w * long)[:, None] * (M['l']['spine_03'][:3, :3] @ A([0, .013, .007])); P = flex.ease(P0, P, E, A([.088, -.110, 1.335]), A([.095, .060, .080]), 45, .55 * long)
+    if arm > 0: P = flex.ease(P0, P, E, A([.120, -.085, 1.400]), A([.080, .055, .070]), 40, .6 * arm)
+    return flex.ease(P0, P, E, A([.150, -.045, 1.425]), A([.062, .062, .085]), 45, .6 * k) if k > 0 else P
+fix_shoulder = fix_head = fix_chest
 
 
 def finish(name, P0, P, E, M, rest):

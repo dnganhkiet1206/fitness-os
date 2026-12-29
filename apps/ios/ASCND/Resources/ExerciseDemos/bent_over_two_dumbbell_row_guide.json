@@ -1,0 +1,158 @@
+{
+  "schema": 1,
+  "primary": [
+    "lats",
+    "traps"
+  ],
+  "secondary": [
+    "delt_rear",
+    "rear_cuff",
+    "biceps"
+  ],
+  "equipment": "dumbbell_12kg",
+  "pair": true,
+  "heights": {
+    "side": 3.6
+  },
+  "steps": [
+    {
+      "id": "whole",
+      "view": "angle",
+      "height": 4.3,
+      "lines": [],
+      "text": {
+        "en": {
+          "title": "Watch the whole rep",
+          "body": "Feel your back. Drive your elbows back, then lower slowly."
+        },
+        "es": {
+          "title": "Mira la repetición completa",
+          "body": "Siente la espalda. Lleva los codos atrás y baja despacio."
+        },
+        "vi": {
+          "title": "Xem trọn động tác",
+          "body": "Tập trung vào lưng. Kéo khuỷu ra sau, rồi hạ xuống chậm."
+        }
+      }
+    },
+    {
+      "id": "hinge",
+      "view": "side",
+      "height": 3.4,
+      "pause": 0.2,
+      "lines": [
+        {
+          "from": {
+            "joint": "low"
+          },
+          "to": {
+            "joint": "neck"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Hold the hinge",
+          "body": "Bend at the hips with a flat back. Your trunk does not rise as you pull."
+        },
+        "es": {
+          "title": "Mantén la inclinación",
+          "body": "Flexiona en la cadera con la espalda recta. El tronco no sube al tirar."
+        },
+        "vi": {
+          "title": "Giữ nguyên độ gập",
+          "body": "Gập ở hông, lưng thẳng. Thân không nhấc lên khi kéo."
+        }
+      }
+    },
+    {
+      "id": "elbows",
+      "view": "side",
+      "height": 3.0,
+      "pause": 1.9,
+      "lines": [
+        {
+          "from": {
+            "joint": "shoulder"
+          },
+          "to": {
+            "joint": "elbow"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        },
+        {
+          "from": {
+            "joint": "elbow"
+          },
+          "to": {
+            "joint": "wrist"
+          },
+          "style": "solid",
+          "dots": [
+            false,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Elbows to your hips",
+          "body": "Pull the dumbbells beside your waist. Your forearms keep hanging straight down."
+        },
+        "es": {
+          "title": "Codos hacia la cadera",
+          "body": "Lleva las mancuernas junto a la cintura. Los antebrazos cuelgan rectos."
+        },
+        "vi": {
+          "title": "Khuỷu kéo về hông",
+          "body": "Kéo tạ tới cạnh eo. Cẳng tay luôn buông thẳng xuống."
+        }
+      }
+    },
+    {
+      "id": "blades",
+      "view": "back",
+      "height": 3.0,
+      "pause": 1.9,
+      "lines": [
+        {
+          "from": {
+            "joint": "neck"
+          },
+          "to": {
+            "joint": "shoulder"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Squeeze at the top",
+          "body": "Pause a moment with your shoulder blades together. Do not shrug."
+        },
+        "es": {
+          "title": "Aprieta arriba",
+          "body": "Haz una pausa con las escápulas juntas. No encojas los hombros."
+        },
+        "vi": {
+          "title": "Ép bả vai ở đỉnh",
+          "body": "Dừng một nhịp, hai bả vai lại gần nhau. Vai không nhún lên tai."
+        }
+      }
+    }
+  ]
+}

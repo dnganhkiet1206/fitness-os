@@ -1,0 +1,152 @@
+{
+  "schema": 1,
+  "primary": [
+    "biceps"
+  ],
+  "secondary": [
+    "brachialis",
+    "forearms"
+  ],
+  "equipment": "dumbbell_12kg",
+  "pair": true,
+  "steps": [
+    {
+      "id": "whole",
+      "view": "angle",
+      "height": 4.3,
+      "lines": [],
+      "text": {
+        "en": {
+          "title": "Watch the whole rep",
+          "body": "Feel the front of your upper arms. Curl up, then lower more slowly."
+        },
+        "es": {
+          "title": "Mira la repetición completa",
+          "body": "Siente la parte delantera del brazo. Sube y baja más despacio."
+        },
+        "vi": {
+          "title": "Xem trọn động tác",
+          "body": "Tập trung vào mặt trước cánh tay. Cuốn lên, rồi hạ xuống chậm hơn."
+        }
+      }
+    },
+    {
+      "id": "elbows",
+      "view": "side",
+      "height": 3.0,
+      "pause": 1.25,
+      "lines": [
+        {
+          "from": {
+            "joint": "shoulder"
+          },
+          "to": {
+            "joint": "elbow"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        },
+        {
+          "from": {
+            "joint": "elbow"
+          },
+          "to": {
+            "joint": "wrist"
+          },
+          "style": "solid",
+          "dots": [
+            false,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Elbows stay put",
+          "body": "Keep your elbows by your ribs. Only your forearms move."
+        },
+        "es": {
+          "title": "Codos quietos",
+          "body": "Mantén los codos junto a las costillas. Solo se mueven los antebrazos."
+        },
+        "vi": {
+          "title": "Khuỷu đứng yên",
+          "body": "Giữ khuỷu sát sườn. Chỉ cẳng tay di chuyển."
+        }
+      }
+    },
+    {
+      "id": "wrists",
+      "view": "angle",
+      "height": 3.0,
+      "pause": 2.2,
+      "lines": [
+        {
+          "from": {
+            "joint": "elbow"
+          },
+          "to": {
+            "joint": "wrist"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Palms up, wrists straight",
+          "body": "Keep the back of your hand in line with your forearm. Stop with the dumbbells in front of your shoulders."
+        },
+        "es": {
+          "title": "Palmas arriba, muñecas rectas",
+          "body": "El dorso de la mano sigue la línea del antebrazo. Para con las mancuernas frente a los hombros."
+        },
+        "vi": {
+          "title": "Lòng bàn tay ngửa, cổ tay thẳng",
+          "body": "Mu bàn tay thẳng hàng với cẳng tay. Dừng khi tạ tới trước vai."
+        }
+      }
+    },
+    {
+      "id": "body",
+      "view": "side",
+      "height": 3.4,
+      "lines": [
+        {
+          "from": {
+            "joint": "low"
+          },
+          "to": {
+            "joint": "neck"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Stand still, no swinging",
+          "body": "Do not lean back to lift. If you have to, use a lighter weight."
+        },
+        "es": {
+          "title": "Firme, sin balanceo",
+          "body": "No te eches atrás para subir. Si lo necesitas, baja el peso."
+        },
+        "vi": {
+          "title": "Đứng vững, không đung đưa",
+          "body": "Không ngả lưng để lấy đà. Phải ngả thì chọn tạ nhẹ hơn."
+        }
+      }
+    }
+  ]
+}

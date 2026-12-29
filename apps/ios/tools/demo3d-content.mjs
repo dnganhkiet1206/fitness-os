@@ -39,7 +39,7 @@ const KINDS = new Set(['ready', 'concentric', 'eccentric', 'top_hold', 'bottom_h
 const ID = /^[a-z0-9_]+$/;
 // Nhân vật mới: FigureGuide (FigurePack.swift) và export_app.py.
 const VIEWS = new Set(['angle', 'front', 'side', 'back']);
-const FIGURE_JOINTS = new Set(['hip', 'knee', 'ankle', 'toe', 'low', 'mid', 'neck', 'shoulder', 'elbow', 'wrist', 'bar', 'tail']);
+const FIGURE_JOINTS = new Set(['hip', 'knee', 'ankle', 'toe', 'low', 'mid', 'neck', 'shoulder', 'elbow', 'wrist', 'bar', 'tail', 'bar_axis', 'bar_palm']);
 const OWNED = /^[a-z0-9_]+_(demo|tips|tempo|mistakes)\.json$/;
 // Chữ khung của app dùng chung tiền tố với chữ từng mẹo / lỗi sai: mã nội dung không được trùng.
 const RESERVED_TIP = new Set(['how', 'why', 'unverified']);
@@ -143,6 +143,7 @@ function checkGuide(data, has, bad) {
   if (data.contacts !== undefined && !(Array.isArray(data.contacts) && data.contacts.every((c) => Array.isArray(c) && c.length === 4 && c.every(Number.isFinite) && c[2] > 0 && c[3] > 0))) bad('contacts: mỗi chỗ chạm là [x, z, rộng, dài]');
   if (data.equipment != null && (!isText(data.equipment) || !has(`equipment_${data.equipment}`, 'usdz'))) bad(`dụng cụ equipment_${data.equipment}.usdz không có trong bundle`);
   if (data.band !== undefined && (data.band !== true || data.equipment != null)) bad('band chỉ nhận true và không đi cùng equipment');
+  if (data.pair !== undefined && (data.pair !== true || data.equipment == null)) bad('pair chỉ nhận true và phải có equipment');
   if (data.stand != null && (!isText(data.stand) || !has(`equipment_${data.stand}`, 'usdz'))) bad(`vật đứng yên equipment_${data.stand}.usdz không có trong bundle`);
   if (data.center !== undefined && !(Math.abs(data.center) < 2)) bad(`center = ${data.center} lạ (mét)`);
   for (const [v, h] of Object.entries(data.heights ?? {})) if (!VIEWS.has(v) || !(h > 0)) bad(`heights: "${v}" = ${h} lạ`);

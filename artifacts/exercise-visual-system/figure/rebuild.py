@@ -11,7 +11,8 @@ import sys, os, re, json, hashlib, subprocess, time
 from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); sys.dont_write_bytecode = True
 from cook import BLENDER
-EXERCISES = {'back_squat': 'squat', 'bench_press': 'bench', 'push_up': 'pushup', 'band_pull_apart': 'pullapart'}
+EXERCISES = {'back_squat': 'squat', 'bench_press': 'bench', 'push_up': 'pushup', 'band_pull_apart': 'pullapart',
+             'dumbbell_curl': 'curl', 'hammer_curl': 'hammer', 'side_lateral_raise': 'lateral', 'stiff_leg_dumbbell_deadlift': 'deadlift', 'bent_over_two_dumbbell_row': 'row', 'dumbbell_shoulder_press': 'press'}
 WORK = os.environ.get('ASCND_FIGURE_WORK') or os.path.expanduser('~/.cache/ascnd-figure')
 APP = os.path.normpath(os.path.join(HERE, '../../../apps/ios/ASCND/Resources/ExerciseDemos'))
 BLEND = os.path.join(WORK, 'figure.blend'); STAMPS = os.path.join(WORK, 'stamps.json')

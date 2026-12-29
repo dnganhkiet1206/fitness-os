@@ -135,10 +135,10 @@
     private var zoom: some Gesture {
       MagnifyGesture()
         .onChanged { v in
-          player.goal.height = min(max(player.goal.height * Float(pinched / v.magnification), FigurePlayer.heights.lowerBound), FigurePlayer.heights.upperBound)
+          player.zoom(by: Float(v.magnification / pinched), at: v.startLocation)
           pinched = v.magnification
         }
-        .onEnded { _ in pinched = 1 }
+        .onEnded { _ in pinched = 1; player.endZoom() }
     }
 
     /// Đường hướng dẫn vẽ trên người, đi theo khớp; ẩn khi người dùng xoay sang góc khác.
@@ -438,6 +438,7 @@
 
     private func face(_ v: FigureGuide.View, height: Float? = nil, focus: Float? = nil) {
       facing = v
+      player.panGoal = .zero
       player.focus = focus ?? player.focus
       player.focusGoal = focus == nil ? 0 : 1
       player.turn(to: v, height: height ?? pack?.guide.heights?[v.rawValue])

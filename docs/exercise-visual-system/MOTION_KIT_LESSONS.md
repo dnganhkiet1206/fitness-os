@@ -87,3 +87,7 @@
 | 28/12 | Dang tay ngang: gờ dọc ở ngực gần nách | Da ngực đi theo hai xương gặp nhau ở góc gắt | `fix_chest` trong `regions.py`, chỉ chạy khi tay duỗi thẳng ra hai bên | Bài cũ giữ nguyên; soi góc trước và chéo |
 | 28/12 | Dây kháng lực màu xám chìm vào người than chì; bước ép bả vai bị cắt đầu | Màu trùng người; khung hình chỉ neo ở bàn chân | Dây xanh thép; `focus` (mét) trong bước hướng dẫn để nhìn gần một chỗ | Xem trong simulator |
 | 28/12 | Chế độ sáng: người than chì trên tường gần trắng, tương phản quá mạnh (Kiệt) | Người sẫm đặt trên nền rất sáng | Bỏ phòng sáng, dùng một phòng tối cho cả hai chế độ | Mở màn 3D khi app ở chế độ sáng; đóng lại danh sách vẫn sáng |
+| 29/12 | Mép ngoài bàn chân nhọn, ngón chân dài như ngón tay | Gốc ngón út lồi ra sau; cạnh ngoài bàn chân hổng khỏi sàn; kẽ ngón ăn quá sâu | `sculpt.py`: thêm cạnh ngoài tựa sàn, hai đệm ức bàn chân, phần da nối các ngón | Render riêng bàn chân từ 5 phía (10 giây) trước khi tính lại cả người |
+| 29/12 | Giơ tay ngang hay qua đầu: lỗ sâu sau xương đòn, gợn sọc ở vai, gờ ngang ở ngực | Da theo hai xương quay khác nhau nhiều | `fix_chest` trong `regions.py`, chạy theo góc tay và góc xương đòn; tay buông thì không đổi gì | Soi cận vai trước, chéo, sau ở đầu, giữa, cuối pha |
+| 29/12 | Bench: ngón tay vòng hờ trên đòn | Góc ngón đặt bằng mắt | Giải góc từng đốt cho da vừa chạm đòn 28 mm (tạ đơn: tay cầm 32 mm) | Khoảng hở từng đốt, ảnh cận bàn tay |
+| 29/12 | Tính lại da hỏng giữa chừng | Ổ đĩa đầy | Để trống ít nhất 2 GB trước khi chạy `rebuild.py` cho nhiều bài | `df -h` |
