@@ -2,7 +2,7 @@
 thigh pads, and the bars that hang on the cable. The upper part of the stack is a model of its own: the app lifts it as the cable is pulled.
 Blender -b -P cable_tower.py -- <out.blend> ; then export_stand.py <out folder> <key> <objects>:
   cable_tower TFrame,TMetal,TStack | cable_load LStack,LMetal | lat_seat SPad,SFrame | lat_bar BBar,BGrip | cable_bar CBar,CGrip
-  row_tower RFrame,RMetal,RStack | row_seat GPad,GPlate,GFrame | v_handle VBar,VGrip"""
+  row_tower RFrame,RMetal,RStack | row_seat GPad,GPlate,GFrame | v_handle VBar,VGrip | v_bar WBar,WGrip | low_tower QFrame,QMetal,QStack | curl_bar UBar,UGrip"""
 import bpy, sys, bmesh, math
 from mathutils import Matrix, Vector as V
 out = sys.argv[sys.argv.index('--') + 1]; s = bpy.context.scene
@@ -52,6 +52,12 @@ def short(b):
     for x in (-1, 1): rod(b, (x * .290, 0, 0), (x * .298, 0, 0), .019)
 def short_grip(b):
     for x in (-1, 1): rod(b, (x * .155, 0, 0), (x * .286, 0, 0), .0148)
+def slope(b, x, p, q, r): t = math.radians(22); rod(b, (x * p * math.cos(t), 0, -p * math.sin(t)), (x * q * math.cos(t), 0, -q * math.sin(t)), r)      # vpush.py: the arms of the V bar slope down and outwards
+def wbar(b):
+    for x in (-1, 1): slope(b, x, 0, .226, .0135); slope(b, x, .226, .234, .020); slope(b, x, .088, .095, .019)
+    bmesh.ops.create_uvsphere(b, u_segments=28, v_segments=16, radius=.0205, matrix=Matrix.Translation((0, 0, 0))); rod(b, (0, 0, 0), (0, 0, .050), .010)
+def wbar_grip(b):
+    for x in (-1, 1): slope(b, x, .095, .226, .0148)
 RTOP, LOWY, LOWZ, HIGHY = 1.60, -.830, .710, -.9175          # the low cable for rowing: top of the fall, the low wheel, the small wheel on top
 def row_tower(b):
     for x in (-.19, .19): box(b, (x, COL, RTOP / 2), (.05, .07, RTOP))
@@ -81,9 +87,15 @@ def v_grip(b):
     t = math.radians(20); a = V((0, -math.sin(t), math.cos(t)))
     for x in (-1, 1): rod(b, V((x * .082, 0, 0)) - a * .058, V((x * .082, 0, 0)) + a * .058, .0148)
 mesh('RFrame', row_tower, 'EVS_Frame', .006); mesh('RMetal', row_metal, 'EVS_Metal'); mesh('RStack', plates(0, N - LIFT), 'EVS_Pad', .004); mesh('GPad', row_pad, 'EVS_Pad', .016); mesh('GPlate', row_plates, 'EVS_Pad', .004); mesh('GFrame', row_frame, 'EVS_Frame', .005); mesh('VBar', v_bar, 'EVS_Metal'); mesh('VGrip', v_grip, 'EVS_Pad', .002)
+def curl_bar(b):
+    rod(b, (-.290, 0, 0), (.290, 0, 0), .0135); rod(b, (0, 0, 0), (0, 0, -.050), .010); rod(b, (-.022, 0, 0), (.022, 0, 0), .020)      # the short bar with its eye below
+    for x in (-1, 1): rod(b, (x * .290, 0, 0), (x * .298, 0, 0), .019)
+mesh('UBar', curl_bar, 'EVS_Metal'); mesh('UGrip', short_grip, 'EVS_Pad', .002)
+LOWZ = .160; mesh('QFrame', row_tower, 'EVS_Frame', .006); mesh('QMetal', row_metal, 'EVS_Metal'); mesh('QStack', plates(0, N - LIFT), 'EVS_Pad', .004)      # the rowing tower with its wheel just above the floor
 mesh('TFrame', tower, 'EVS_Frame', .006); mesh('TMetal', tower_metal, 'EVS_Metal'); mesh('TStack', plates(0, N - LIFT), 'EVS_Pad', .004)
 mesh('LStack', plates(N - LIFT, N), 'EVS_Pad', .004); mesh('LMetal', load_metal, 'EVS_Metal')
 mesh('SPad', seat_pad, 'EVS_Pad', .016); mesh('SFrame', seat_frame, 'EVS_Frame', .005)
+mesh('WBar', wbar, 'EVS_Metal', .001); mesh('WGrip', wbar_grip, 'EVS_Pad', .001)
 mesh('CBar', short, 'EVS_Metal'); mesh('CGrip', short_grip, 'EVS_Pad', .002)
 mesh('BBar', bar, 'EVS_Metal'); mesh('BGrip', bar_grip, 'EVS_Pad', .002)
 print('TOWER load top', round(top + .05, 3)); bpy.ops.wm.save_as_mainfile(filepath=out)

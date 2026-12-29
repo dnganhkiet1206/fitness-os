@@ -57,7 +57,10 @@
     "underhand_cable_pulldowns",
     "smith_machine_squat",
     "seated_leg_curl",
-    "close_grip_front_lat_pulldown"
+    "close_grip_front_lat_pulldown",
+    "triceps_pushdown_v_bar_attachment",
+    "standing_biceps_cable_curl",
+    "smith_machine_bench_press"
   ],
   "files": {
     "arnold_dumbbell_press_demo": "9bee940adc45f809",
@@ -115,8 +118,10 @@
     "seated_leg_curl_demo": "896d6f0b0bcab1ff",
     "side_lateral_raise_demo": "53578047f1d58089",
     "side_lateral_raise_tempo": "ed08a76899c16572",
+    "smith_machine_bench_press_demo": "1a34ee8785f53460",
     "smith_machine_squat_demo": "8060d5851087d4f2",
     "standing_barbell_calf_raise_demo": "1b3e45b051d8c4cd",
+    "standing_biceps_cable_curl_demo": "0a7a7763314140da",
     "standing_dumbbell_calf_raise_demo": "25d7d4fc705a7919",
     "standing_dumbbell_press_demo": "8abd13bc039102bc",
     "standing_military_press_demo": "e7b6f076565f6b6e",
@@ -125,6 +130,7 @@
     "straight_arm_pulldown_demo": "89c46798d8775cda",
     "sumo_deadlift_demo": "3b247e3b3e59f95a",
     "triceps_pushdown_demo": "983b0cd641bf95e6",
+    "triceps_pushdown_v_bar_attachment_demo": "ab43efa8c26b2f86",
     "underhand_cable_pulldowns_demo": "abfd2246379355f2",
     "upright_barbell_row_demo": "ed8ad2d69cfef22c"
   }

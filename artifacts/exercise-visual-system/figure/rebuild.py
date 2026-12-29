@@ -15,7 +15,7 @@ EXERCISES = {'back_squat': 'squat', 'bench_press': 'bench', 'push_up': 'pushup',
              'dumbbell_curl': 'curl', 'hammer_curl': 'hammer', 'side_lateral_raise': 'lateral', 'stiff_leg_dumbbell_deadlift': 'deadlift', 'bent_over_two_dumbbell_row': 'row', 'dumbbell_shoulder_press': 'press',
              'dumbbell_bench_press': 'dbbench', 'barbell_deadlift': 'bardeadlift', 'romanian_deadlift': 'rdl', 'bent_over_barbell_row': 'barrow', 'standing_military_press': 'ohp', 'pullups': 'pullup', 'barbell_curl': 'bbcurl', 'lying_triceps_press': 'skull', 'barbell_shrug': 'shrug', 'dumbbell_flyes': 'fly', 'incline_dumbbell_press': 'incline', 'close_grip_barbell_bench_press': 'closegrip',
              'dumbbell_shrug': 'dbshrug', 'incline_dumbbell_flyes': 'incfly', 'front_two_dumbbell_raise': 'frontraise', 'dumbbell_squat': 'dbsquat', 'barbell_hip_thrust': 'thrust', 'upright_barbell_row': 'uprow', 'chin_up': 'chinup', 'reverse_barbell_curl': 'revcurl', 'good_morning': 'goodmorning', 'barbell_incline_bench_press': 'inclbar', 'barbell_glute_bridge': 'bridge', 'sumo_deadlift': 'sumo', 'standing_dumbbell_press': 'dbohp', 'arnold_dumbbell_press': 'arnold', 'reverse_flyes': 'revfly', 'standing_dumbbell_calf_raise': 'calfraise', 'standing_barbell_calf_raise': 'barcalf', 'incline_dumbbell_curl': 'inccurl', 'seated_barbell_military_press': 'seatohp', 'goblet_squat': 'goblet', 'dips_triceps_version': 'dip', 'lat_pulldown': 'pulldown', 'triceps_pushdown': 'pushdown', 'seated_cable_rows': 'cablerow', 'leg_extensions': 'legext', 'leg_press': 'legpress', 'lying_leg_curls': 'legcurl', 'butterfly': 'pecfly', 'machine_bench_press': 'chestpress', 'machine_shoulder_military_press': 'shouldermach',
-             'straight_arm_pulldown': 'straightarm', 'underhand_cable_pulldowns': 'underpull', 'smith_machine_squat': 'smithsquat', 'seated_leg_curl': 'seatcurl', 'close_grip_front_lat_pulldown': 'closepull'}
+             'straight_arm_pulldown': 'straightarm', 'underhand_cable_pulldowns': 'underpull', 'smith_machine_squat': 'smithsquat', 'seated_leg_curl': 'seatcurl', 'close_grip_front_lat_pulldown': 'closepull', 'triceps_pushdown_v_bar_attachment': 'vpush', 'standing_biceps_cable_curl': 'cablecurl', 'smith_machine_bench_press': 'smithbench'}
 WORK = os.environ.get('ASCND_FIGURE_WORK') or os.path.expanduser('~/.cache/ascnd-figure')
 APP = os.path.normpath(os.path.join(HERE, '../../../apps/ios/ASCND/Resources/ExerciseDemos'))
 BLEND = os.path.join(WORK, 'figure.blend'); STAMPS = os.path.join(WORK, 'stamps.json')
@@ -44,6 +44,18 @@ def code(*names):
     return py + [os.path.join(HERE, d) for d in sorted(data) if os.path.exists(os.path.join(HERE, d))]
 
 
+def returns(name):
+    """Whether the module, or one it takes everything from, says that the rep runs its keys forwards and back."""
+    p = os.path.join(HERE, name + '.py')
+    if not os.path.exists(p): return False
+    text = open(p).read(); return bool(re.search(r'\bRETURNS\b', text)) or any(returns(m) for m in re.findall(r'^from (\w+) import \*', text, re.M))
+
+
+def one_way(name):
+    """A module with one row of keys and no RETURNS: export_app.py would put the first pose in place of the last one, and the hands would leave the bar."""
+    text = open(os.path.join(HERE, name + '.py')).read(); return bool(re.search(r'\bKEYS = \(\[[^\]]*\],\)', text)) and not returns(name)
+
+
 def run(*cmd):
     p = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     if p.returncode: sys.exit(p.stdout[-3000:])
@@ -53,6 +65,8 @@ def run(*cmd):
 def main(a):
     check = '--check' in a; ids = [x for x in a if not x.startswith('--')] or list(EXERCISES)
     if set(ids) - set(EXERCISES): sys.exit('unknown exercise: ' + ', '.join(set(ids) - set(EXERCISES)))
+    bad = [EXERCISES[x] for x in ids if one_way(EXERCISES[x])]
+    if bad: sys.exit('RETURNS is missing in: ' + ', '.join(bad))
     os.makedirs(WORK, exist_ok=True); stamps = json.load(open(STAMPS)) if os.path.exists(STAMPS) else {}; t = time.time()
     def keep(k, v): stamps[k] = v; json.dump(stamps, open(STAMPS + '~', 'w'), indent=1); os.replace(STAMPS + '~', STAMPS)
     body = digest(*code('build', 'logo')); stale = stamps.get('body') != body or not os.path.exists(BLEND)

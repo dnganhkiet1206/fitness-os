@@ -1,0 +1,210 @@
+{
+  "schema": 1,
+  "primary": [
+    "biceps"
+  ],
+  "secondary": [
+    "brachialis",
+    "forearms"
+  ],
+  "equipment": "curl_bar",
+  "cable": {
+    "tower": "low_tower",
+    "load": "cable_load",
+    "pulley": [
+      0,
+      0.134,
+      0.785
+    ],
+    "drop": [
+      0,
+      1.6,
+      0.95
+    ],
+    "hook": [
+      0,
+      -0.05,
+      0
+    ],
+    "top": 0.615,
+    "at": [
+      0,
+      0,
+      -0.195
+    ]
+  },
+  "center": 0.32,
+  "shadow": [
+    1.0,
+    1.5
+  ],
+  "heights": {
+    "angle": 4.8,
+    "front": 4.6,
+    "side": 4.7,
+    "back": 4.6
+  },
+  "steps": [
+    {
+      "id": "whole",
+      "view": "angle",
+      "height": 4.8,
+      "lines": [],
+      "text": {
+        "en": {
+          "title": "Watch the whole rep",
+          "body": "Feel the front of your upper arms. The cable pulls all the way, so lower slowly."
+        },
+        "es": {
+          "title": "Mira la repetición completa",
+          "body": "Siente la parte delantera de los brazos. El cable tira todo el recorrido: baja despacio."
+        },
+        "vi": {
+          "title": "Xem trọn động tác",
+          "body": "Tập trung vào bắp tay trước. Dây kéo suốt đường đi, nên hạ xuống thật chậm."
+        }
+      }
+    },
+    {
+      "id": "stand",
+      "view": "side",
+      "height": 4.7,
+      "pause": 0.2,
+      "lines": [
+        {
+          "from": {
+            "joint": "knee"
+          },
+          "to": {
+            "joint": "ankle"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Stand half a step back",
+          "body": "Set the pulley at its lowest. Feet firm, knees soft."
+        },
+        "es": {
+          "title": "A medio paso de la máquina",
+          "body": "Polea en la posición más baja. Pies firmes, rodillas sueltas."
+        },
+        "vi": {
+          "title": "Đứng cách máy nửa bước",
+          "body": "Ròng rọc ở vị trí thấp nhất. Hai chân vững, gối mềm."
+        }
+      }
+    },
+    {
+      "id": "elbows",
+      "view": "side",
+      "height": 4.7,
+      "pause": 1.2,
+      "lines": [
+        {
+          "from": {
+            "joint": "shoulder"
+          },
+          "to": {
+            "joint": "elbow"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Elbows stay by your ribs",
+          "body": "Only your forearms move. Do not let the cable pull your elbows forward."
+        },
+        "es": {
+          "title": "Codos junto a las costillas",
+          "body": "Solo se mueven los antebrazos. No dejes que el cable adelante los codos."
+        },
+        "vi": {
+          "title": "Khuỷu ở yên bên sườn",
+          "body": "Chỉ cẳng tay di chuyển. Đừng để dây kéo khuỷu ra trước."
+        }
+      }
+    },
+    {
+      "id": "top",
+      "view": "angle",
+      "height": 4.8,
+      "pause": 1.75,
+      "lines": [
+        {
+          "from": {
+            "joint": "elbow"
+          },
+          "to": {
+            "joint": "wrist"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Curl up, then squeeze",
+          "body": "Palms up, wrists straight. Squeeze for a beat at the top."
+        },
+        "es": {
+          "title": "Sube y aprieta",
+          "body": "Palmas hacia arriba, muñecas rectas. Aprieta un instante arriba."
+        },
+        "vi": {
+          "title": "Cuốn lên rồi siết",
+          "body": "Lòng bàn tay hướng lên, cổ tay thẳng. Siết một nhịp ở trên."
+        }
+      }
+    },
+    {
+      "id": "still",
+      "view": "side",
+      "height": 4.7,
+      "pause": 3.2,
+      "lines": [
+        {
+          "from": {
+            "joint": "hip"
+          },
+          "to": {
+            "joint": "shoulder"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Keep your body still",
+          "body": "Do not lean back to pull. Lower until your arms are almost straight."
+        },
+        "es": {
+          "title": "Cuerpo quieto",
+          "body": "No te eches atrás para tirar. Baja hasta casi estirar los brazos."
+        },
+        "vi": {
+          "title": "Thân đứng yên",
+          "body": "Không ngả lưng để kéo. Hạ tới khi tay gần thẳng."
+        }
+      }
+    }
+  ]
+}
