@@ -32,6 +32,10 @@
     var center: SIMD3<Float> = .zero
     var secondaryGoal: Float = 0
     var equipmentGoal: Float = 1
+    /// Độ cao chỗ đang nhìn gần, và phần đã chuyển tới đó (0 = neo ở bàn chân).
+    var focus: Float = 1.3
+    var focusGoal: Float = 0
+    private var focused: Float = 0
     var now = preset(.angle)
     var goal = preset(.angle)
     var still = false  // Giảm chuyển động: góc nhìn đổi ngay, không trượt
@@ -77,7 +81,7 @@
       let k = still ? 1 : Float(1 - exp(-dt * 7))
       // Người đứng thẳng phải nằm gọn giữa tiêu đề và hàng nút, trừ khi người dùng tự phóng to.
       let room = Float(max(floorY - headY, 120) / max(size.height, 1))
-      var height = goal.height >= 3.3 && rise == 0 ? max(goal.height, 1.9 / room) : goal.height
+      var height = goal.height >= 3.3 && rise == 0 && focusGoal == 0 ? max(goal.height, 1.9 / room) : goal.height
       // Bài nằm vừa khung theo chiều ngang: màn rộng hơn iPhone thì lại gần thêm.
       if rise > 0 { height *= min(max(0.46 * Float(size.height / max(size.width, 1)), 0.7), 1) }
       now.yaw += (goal.yaw - now.yaw) * k
@@ -85,6 +89,7 @@
       now.height += (height - now.height) * k
       secondary += (secondaryGoal - secondary) * k
       equipment += (equipmentGoal - equipment) * k
+      focused += (focusGoal - focused) * k
     }
 
     /// Bàn chân luôn đứng ở `floorY`; phóng to thì chuyển dần về giữa thân.
@@ -92,7 +97,10 @@
       let d = now.height / 2 / tan(Self.fov * .pi / 360)
       let w = rise > 0 ? 1 : min(max((now.height - 1.9) / 0.9, 0), 1)
       let feet = Float((floorY - size.height / 2) / max(size.height, 1) - CGFloat(rise)) * now.height
-      let y = w * feet + (1 - w) * (0.80 - now.height * 0.115)
+      let base = w * feet + (1 - w) * (0.80 - now.height * 0.115)
+      // Chỗ cần nhìn nằm giữa thanh tiêu đề và hàng nút góc nhìn.
+      let middle = Float(((headY + floorY) / 2 - size.height / 2) / max(size.height, 1)) * now.height
+      let y = base + (focus + middle - base) * focused
       return ([0, y + sin(now.pitch) * d, cos(now.pitch) * d], [0, y, 0])
     }
 
@@ -115,6 +123,7 @@
     private let backdrop: ModelEntity
     private let figure: ModelEntity
     private var equipment: Entity?
+    private var band: FigureBand?
     private let pack: FigurePack
     private let mesh: LowLevelMesh
     private let queue: any MTLCommandQueue
@@ -126,7 +135,7 @@
     private var shownEquipment: Float = -1
     private var shownSize = CGSize.zero
 
-    init?(pack: FigurePack, dark: Bool) async {
+    init?(pack: FigurePack) async {
       guard let device = MTLCreateSystemDefaultDevice(), let queue = device.makeCommandQueue(),
         let library = device.makeDefaultLibrary(), let kernel = library.makeFunction(name: "ascndFigurePose"),
         let pipeline = try? await device.makeComputePipelineState(function: kernel)
@@ -145,12 +154,12 @@
       self.normals = normals
       self.mesh = mesh
       figure = ModelEntity(mesh: resource, materials: materials)
-      backdrop = ModelEntity(mesh: .generatePlane(width: 1, height: 1), materials: [Self.wall(dark: dark)])
+      backdrop = ModelEntity(mesh: .generatePlane(width: 1, height: 1), materials: [Self.wall()])
       root.addChild(turntable)
       turntable.addChild(content)
       content.position.z = -(pack.guide.center ?? 0)
       content.addChild(figure)
-      if let shadow = Self.floorShadow(pack.guide, dark: dark) {
+      if let shadow = Self.floorShadow(pack.guide) {
         shadow.position.z = pack.guide.center ?? 0
         content.addChild(shadow)
       }
@@ -159,11 +168,18 @@
       backdrop.position = [0, 0, -30]
       camera.addChild(backdrop)
       root.addChild(camera)
-      await light(dark: dark)
+      await light()
       if let key = pack.guide.equipment, let tool = await Self.tool(key) {
         content.addChild(tool)
         equipment = tool
         lit(tool)
+      }
+      if pack.guide.band == true, let strip = await FigureBand(rest: pack.joint("bar", at: 0)?.x ?? 0.2) {
+        content.addChild(strip.entity)
+        lit(strip.entity)
+        band = strip
+        equipment = strip.entity  // mờ đi như dụng cụ khác khi bước hướng dẫn cần
+        strip.draw(pack, at: 0)
       }
       if let key = pack.guide.stand, let still = await Self.tool(key) {
         content.addChild(still)
@@ -184,7 +200,8 @@
       if shownTime != player.time {
         shownTime = player.time
         pose(weights: pack.weights(at: player.time))
-        if let bar = pack.joint("bar", at: player.time) { equipment?.position = bar }
+        if let band { band.draw(pack, at: player.time) }
+        else if let bar = pack.joint("bar", at: player.time) { equipment?.position = bar }
       }
       turntable.orientation = simd_quatf(angle: player.now.yaw, axis: [0, 1, 0])
       let l = player.lens
@@ -288,17 +305,17 @@
     }
 
     /// Ánh sáng mềm từ góc trên phải, đứng yên. Không phải đèn sân khấu (Kiệt 27/12).
-    private func light(dark: Bool) async {
+    private func light() async {
       if let map = Self.softboxes(), let env = try? await EnvironmentResource(equirectangular: map) {
         let e = Entity()
-        e.components.set(ImageBasedLightComponent(source: .single(env), intensityExponent: dark ? 2.75 : 2.2))
+        e.components.set(ImageBasedLightComponent(source: .single(env), intensityExponent: 2.75))
         root.addChild(e)
         studio = e
         lit(figure)
       }
       let key = DirectionalLight()
       key.light.color = UIColor(red: 1, green: 0.98, blue: 0.96, alpha: 1)
-      key.light.intensity = dark ? 2600 : 1900
+      key.light.intensity = 2600
       key.shadow = .init(maximumDistance: 9, depthBias: 1.5)
       key.look(at: [0, 0.8, 0], from: [1.5, 5.6, 2.3], relativeTo: nil)
       root.addChild(key)
@@ -329,12 +346,10 @@
     }
 
     /// Nền trơn: tường và sàn một mảng, sáng nhẹ từ góc trên phải; nhiễu nhỏ để không bị vệt.
-    static func wall(dark: Bool) -> UnlitMaterial {
+    static func wall() -> UnlitMaterial {
       let w = 390, h = 844
       var px = [UInt8](repeating: 255, count: w * h * 4)
-      let stops: [(Double, SIMD3<Double>)] = dark
-        ? [(0, [112, 111, 113]), (0.42, [78, 77, 79]), (1, [54, 54, 56])]
-        : [(0, [251, 250, 248]), (0.48, [227, 225, 221]), (1, [207, 204, 199])]
+      let stops: [(Double, SIMD3<Double>)] = [(0, [112, 111, 113]), (0.42, [78, 77, 79]), (1, [54, 54, 56])]
       var noise = SystemRandomNumberGenerator()
       for y in 0..<h {
         for x in 0..<w {
@@ -362,7 +377,7 @@
 
     /// Bóng tiếp xúc mềm dưới người, không có vòng sáng trên sàn. Bóng nhỏ ở chỗ tay chân chạm sàn, vẽ chung một tấm: nhiều tấm trong suốt đè nhau thì
     /// tấm vẽ trước che mất tấm sau.
-    private static func floorShadow(_ guide: FigureGuide, dark: Bool) -> Entity? {
+    private static func floorShadow(_ guide: FigureGuide) -> Entity? {
       let n = 256
       let scale = guide.shadow.flatMap { $0.count == 2 ? $0 : nil } ?? [1, 1]
       let wide = 1.7 * scale[0], deep = 1.3 * scale[1]
@@ -378,7 +393,7 @@
       for y in 0..<n {
         for x in 0..<n {
           let dx = (Double(x) + 0.5) / Double(n) * 2 - 1, dy = (Double(y) + 0.5) / Double(n) * 2 - 1
-          var clear: Double = 1 - (dark ? 0.62 : 0.42) * soft(dx, dy)
+          var clear: Double = 1 - 0.62 * soft(dx, dy)
           for s in spots { clear *= 1 - 0.55 * soft((dx - s.x) / s.z, (dy - s.y) / s.w) }
           px[(y * n + x) * 4 + 3] = UInt8(255 * (1 - clear))
         }

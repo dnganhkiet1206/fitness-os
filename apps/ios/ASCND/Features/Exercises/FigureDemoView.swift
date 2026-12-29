@@ -31,7 +31,6 @@
     var onFullGuide: (() -> Void)?
 
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.colorScheme) private var scheme
     @Environment(\.locale) private var locale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var player = FigurePlayer()
@@ -67,7 +66,9 @@
         .coordinateSpace(.named("figure"))
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .loadTask { await load() }
-        .onChange(of: scheme) { _, _ in Task { await rebuild() } }
+        // Một phòng tối cho cả hai chế độ (Kiệt 28/12): nền sáng làm người than chì tương phản quá mạnh.
+        .environment(\.colorScheme, .dark)
+        .preferredColorScheme(.dark)
       }
     }
 
@@ -77,9 +78,7 @@
     // MARK: phòng
 
     private var backdrop: some View {
-      let c: [Color] = scheme == .dark
-        ? [Color(white: 0.44), Color(white: 0.305), Color(white: 0.215)]
-        : [Color(red: 0.98, green: 0.98, blue: 0.97), Color(red: 0.89, green: 0.88, blue: 0.865), Color(red: 0.81, green: 0.80, blue: 0.78)]
+      let c = [Color(white: 0.44), Color(white: 0.305), Color(white: 0.215)]
       return LinearGradient(colors: c, startPoint: .topTrailing, endPoint: .bottomLeading).ignoresSafeArea()
     }
 
@@ -109,7 +108,7 @@
       .onGeometryChange(for: CGSize.self) { $0.size } action: { player.size = $0 }
       .ignoresSafeArea()
       .gesture(turn.simultaneously(with: zoom))
-      .simultaneousGesture(TapGesture(count: 2).onEnded { if let current { face(current.view, height: current.height) } })
+      .simultaneousGesture(TapGesture(count: 2).onEnded { if let current { face(current.view, height: current.height, focus: current.focus) } })
       .accessibilityElement()
       .accessibilityLabel(Text(verbatim: "\(name), \(String(localized: "eg.demo3d.alt"))"))
       .accessibilityAdjustableAction { d in
@@ -148,14 +147,13 @@
       TimelineView(.animation(paused: current?.lines.isEmpty != false || facing != current?.view)) { _ in
         // Tính điểm ở đây (main actor); Canvas chỉ vẽ.
         let marks = marks()
-        let dark = scheme == .dark
         Canvas { g, _ in
           for m in marks {
             let path = Path { $0.move(to: m.a); $0.addLine(to: m.b) }
             if m.dotted {
               let style = { (w: CGFloat) in StrokeStyle(lineWidth: w, lineCap: .round, dash: [0.5, 7]) }
-              g.stroke(path, with: .color((dark ? Color.black : .white).opacity(0.55)), style: style(5))
-              g.stroke(path, with: .color(dark ? .white : .black), style: style(2.4))
+              g.stroke(path, with: .color(Color.black.opacity(0.55)), style: style(5))
+              g.stroke(path, with: .color(.white), style: style(2.4))
             } else {
               g.stroke(path, with: .color(.white), style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
             }
@@ -261,7 +259,7 @@
         .frame(maxWidth: .infinity)
         .background {
           UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28, style: .continuous)
-            .fill(scheme == .dark ? Color(white: 0.115) : .white)
+            .fill(Color(white: 0.115))
             .ignoresSafeArea()
         }
       }
@@ -317,10 +315,10 @@
 
     private static func breath(_ k: FigurePack.Phase.Kind) -> String {
       switch k {
-      case .top: "eg.figure.brace"
-      case .down: "eg.demo3d.tempo.inhale"
+      case .top, .ready: "eg.figure.brace"
+      case .down, .close: "eg.demo3d.tempo.inhale"
       case .bottom: "eg.demo3d.tempo.holdBreath"
-      case .up: "eg.demo3d.tempo.exhale"
+      case .up, .open, .squeeze: "eg.demo3d.tempo.exhale"
       }
     }
 
@@ -433,13 +431,15 @@
 
     private func rebuild() async {
       guard let pack else { return }
-      if let s = await FigureStage(pack: pack, dark: scheme == .dark) { stage = s } else { failed = true }
+      if let s = await FigureStage(pack: pack) { stage = s } else { failed = true }
     }
 
     private func play(_ on: Bool) { running = on; player.running = on }
 
-    private func face(_ v: FigureGuide.View, height: Float? = nil) {
+    private func face(_ v: FigureGuide.View, height: Float? = nil, focus: Float? = nil) {
       facing = v
+      player.focus = focus ?? player.focus
+      player.focusGoal = focus == nil ? 0 : 1
       player.turn(to: v, height: height ?? pack?.guide.heights?[v.rawValue])
     }
 
@@ -447,7 +447,7 @@
       guard let pack, pack.guide.steps.indices.contains(i) else { return }
       withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { step = i }
       let s = pack.guide.steps[i]
-      face(s.view, height: s.height)
+      face(s.view, height: s.height, focus: s.focus)
       player.equipmentGoal = s.fade_equipment == true ? 0.13 : 1
       if reduceMotion { player.time = s.pause ?? player.time } else {
         player.restart(pause: s.pause)
