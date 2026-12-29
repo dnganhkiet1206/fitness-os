@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "exercise_id": "standing_dumbbell_calf_raise",
+  "exercise_name": "Standing Dumbbell Calf Raise",
+  "exercise_category": "lower_body_isolation",
+  "equipment": [
+    "dumbbell",
+    "step"
+  ],
+  "primary_muscles": [
+    "gastrocnemius_medial",
+    "gastrocnemius_lateral"
+  ],
+  "secondary_muscles": [
+    "soleus",
+    "forearm_muscles"
+  ],
+  "stabilizing_muscles": [
+    "quadriceps",
+    "rectus_abdominis"
+  ],
+  "motion_source_id": "solved_figure_pose_v1",
+  "motion_source_type": "MANUAL_KEYFRAME",
+  "motion_source_license": "Original motion solved by figure/calfraise.py in this repository. No third-party motion data, no motion capture, no generated video.",
+  "motion_source_verification": "UNVERIFIED — NOT APPROVED FOR PRODUCTION",
+  "app_demo": {
+    "title": "Standing Dumbbell Calf Raise",
+    "family_label": "standing_dumbbell_calf_raise (nhân vật tự nặn)",
+    "figure_only": true,
+    "note": "29/12: bản chuẩn, mũi chân trên bục 4,5 cm, gối gần thẳng, gót từ sát sàn tới nhón cao; chưa có huấn luyện viên duyệt",
+    "review": null,
+    "aliases": [
+      "standing dumbbell calf raise",
+      "dumbbell calf raise",
+      "db calf raise"
+    ],
+    "catalog_order": 37,
+    "duration_s": 4.8
+  },
+  "motion_provenance": [
+    {
+      "what": "motion",
+      "source": "figure/calfraise.py (this repository): every pose is solved from the lengths of the hand-made figure",
+      "license": "original work of this repository"
+    },
+    {
+      "what": "balls of the feet on a low board, heels lowered to the floor and raised as high as possible, knees almost straight, dumbbells at the sides, short pause at the top",
+      "source": "YouTube wxwY7GXxL4k (Bodybuilding.com, Standing Dumbbell Calf Raises); setforset.com, generationiron.com, workoutlabs.com and repfitness.com calf raise (search summaries)",
+      "license": "facts (read or watched only, nothing downloaded or copied)"
+    }
+  ]
+}

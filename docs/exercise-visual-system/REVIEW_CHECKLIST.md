@@ -84,6 +84,7 @@ Lập 28/12/2026, sau khi Kiệt thấy ngay Dumbbell Shoulder Press sai mà lư
 | Standing Dumbbell Press | đạt | đạt | đạt | 29/12: bài mới; cẳng tay dựng thẳng suốt đường (lệch tối đa 9 độ), hai tạ cách nhau 8 cm ở đỉnh |
 | Arnold Dumbbell Press | đạt | đạt | đạt | 29/12: bài mới; bàn tay xoay 160 độ nên thêm khung khoá và rải đều; sửa hai tạ nghiêng chữ V lúc bắt đầu |
 | Reverse Flyes (biến thể) | đạt | đạt | đạt | 29/12: bài mới; biến thể đứng cúi người (danh mục là nằm sấp ghế nghiêng), ghi rõ ở bước đầu; khuỷu giữ 18 độ, tay dừng ngang vai |
+| Standing Dumbbell Calf Raise | đạt | đạt | đạt | 29/12: bài mới, bục thấp 4,5 cm; mép bục dời sát ụ bàn chân để bàn chân không lún; độ nhón 40 xuống 35 độ cho nếp mu bàn chân mềm |
 
 Soi lại ngày 29/12 sau khi sửa ngực và nách ở thân: Bench Press, Dumbbell Bench Press, Push-Up, Dumbbell Shoulder Press, Standing Military Press, hai bài Row, Band Pull-Apart, đầu, giữa và cuối pha. Bắt thêm nếp gấp ở nách Dumbbell Bench Press và gợn ngực Barbell Row, **chỉ có ở giữa đường**: điều kiện bật bước vuốt da phải thử ở tư thế lưng chừng, không chỉ ở hai đầu.
 Cùng ngày: góc dưới bả vai lồi nhọn khi tay giơ cao (Lateral Raise, Military Press, Pullups), làm mềm ở `fix_chest`. Đã xem trong simulator: chín bài mở được, tám bài mới lật hết các bước; sửa khung Lying Triceps Press (đầu thanh bị cắt), Pullups và Military Press (đè tiêu đề), Pullups nhìn ngang (cột che thân).
