@@ -1,0 +1,198 @@
+{
+  "schema": 1,
+  "primary": [
+    "chest"
+  ],
+  "secondary": [
+    "delt_front",
+    "triceps"
+  ],
+  "equipment": "chest_lever",
+  "stand": "chest_seat",
+  "center": 0.05,
+  "shadow": [
+    1.4,
+    1.6
+  ],
+  "heights": {
+    "angle": 4.6,
+    "front": 4.6,
+    "side": 4.6,
+    "back": 4.6
+  },
+  "steps": [
+    {
+      "id": "whole",
+      "view": "angle",
+      "height": 4.6,
+      "lines": [],
+      "text": {
+        "en": {
+          "title": "Watch the whole rep",
+          "body": "Feel your chest. Press out firmly, return slowly."
+        },
+        "es": {
+          "title": "Mira la repetición completa",
+          "body": "Siente el pecho. Empuja con decisión y vuelve despacio."
+        },
+        "vi": {
+          "title": "Xem trọn động tác",
+          "body": "Tập trung vào ngực. Đẩy ra dứt khoát, đưa về chậm."
+        }
+      }
+    },
+    {
+      "id": "seat",
+      "view": "side",
+      "height": 4.4,
+      "pause": 0.2,
+      "lines": [
+        {
+          "from": {
+            "joint": "shoulder"
+          },
+          "to": {
+            "joint": "wrist"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Handles at mid-chest",
+          "body": "Set the seat so the handles are level with mid-chest. Back on the pad, feet flat."
+        },
+        "es": {
+          "title": "Asas a media altura del pecho",
+          "body": "Ajusta el asiento para que las asas queden a media altura del pecho. Espalda apoyada, pies planos."
+        },
+        "vi": {
+          "title": "Tay nắm ngang giữa ngực",
+          "body": "Chỉnh ghế để tay nắm ngang giữa ngực. Lưng tựa đệm, hai bàn chân bẹt."
+        }
+      }
+    },
+    {
+      "id": "elbows",
+      "view": "front",
+      "height": 4.4,
+      "pause": 0.2,
+      "lines": [
+        {
+          "from": {
+            "joint": "shoulder"
+          },
+          "to": {
+            "joint": "elbow"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        },
+        {
+          "from": {
+            "joint": "elbow"
+          },
+          "to": {
+            "joint": "wrist"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Elbows below your shoulders",
+          "body": "Keep them angled down from your body, not flared. Forearms follow the press."
+        },
+        "es": {
+          "title": "Codos por debajo de los hombros",
+          "body": "Mantenlos algo bajados, sin abrirlos del todo. Los antebrazos siguen el empuje."
+        },
+        "vi": {
+          "title": "Khuỷu thấp hơn vai",
+          "body": "Hạ khuỷu xuống chếch thân, không bè ngang vai. Cẳng tay hướng theo đường đẩy."
+        }
+      }
+    },
+    {
+      "id": "press",
+      "view": "side",
+      "height": 4.4,
+      "pause": 1.8,
+      "lines": [
+        {
+          "from": {
+            "joint": "elbow"
+          },
+          "to": {
+            "joint": "wrist"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Press out, do not lock",
+          "body": "Stop with your arms almost straight and squeeze your chest. Shoulders stay on the pad."
+        },
+        "es": {
+          "title": "Empuja sin bloquear",
+          "body": "Detente con los brazos casi rectos y aprieta el pecho. Los hombros siguen en el respaldo."
+        },
+        "vi": {
+          "title": "Đẩy ra, không khoá khuỷu",
+          "body": "Tay gần thẳng thì dừng, siết ngực. Vai vẫn tựa đệm, không rướn ra trước."
+        }
+      }
+    },
+    {
+      "id": "back",
+      "view": "angle",
+      "height": 4.4,
+      "pause": 3.2,
+      "lines": [
+        {
+          "from": {
+            "joint": "shoulder"
+          },
+          "to": {
+            "joint": "elbow"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Return slowly",
+          "body": "Take about two seconds, until your chest feels a gentle stretch. Do not let the weights slam."
+        },
+        "es": {
+          "title": "Vuelve despacio",
+          "body": "Tarda unos dos segundos, hasta sentir un estiramiento suave. No dejes caer las placas."
+        },
+        "vi": {
+          "title": "Đưa về chậm",
+          "body": "Khoảng hai giây, tới khi ngực căng vừa. Đừng để chồng tạ đập xuống."
+        }
+      }
+    }
+  ]
+}

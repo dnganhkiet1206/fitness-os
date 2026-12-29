@@ -1,0 +1,182 @@
+{
+  "schema": 1,
+  "primary": [
+    "quads"
+  ],
+  "secondary": [],
+  "equipment": "ext_lever",
+  "stand": "ext_seat",
+  "center": 0.44,
+  "shadow": [
+    1.2,
+    2.0
+  ],
+  "heights": {
+    "angle": 4.0,
+    "front": 3.9,
+    "side": 4.2,
+    "back": 4.0
+  },
+  "steps": [
+    {
+      "id": "whole",
+      "view": "angle",
+      "height": 4.0,
+      "lines": [],
+      "text": {
+        "en": {
+          "title": "Watch the whole rep",
+          "body": "Feel the front of your thighs. Straighten your knees with control, lower slowly."
+        },
+        "es": {
+          "title": "Mira la repetición completa",
+          "body": "Siente la parte delantera del muslo. Extiende las rodillas con control y baja despacio."
+        },
+        "vi": {
+          "title": "Xem trọn động tác",
+          "body": "Tập trung vào mặt trước đùi. Duỗi gối lên gọn, hạ xuống chậm."
+        }
+      }
+    },
+    {
+      "id": "knee",
+      "view": "side",
+      "height": 4.2,
+      "pause": 0.2,
+      "lines": [
+        {
+          "from": {
+            "joint": "hip"
+          },
+          "to": {
+            "joint": "knee"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Knees level with the pivot",
+          "body": "Set the backrest so your knees line up with the pivot of the machine."
+        },
+        "es": {
+          "title": "Rodillas a la altura del eje",
+          "body": "Ajusta el respaldo para que las rodillas queden alineadas con el eje de la máquina."
+        },
+        "vi": {
+          "title": "Gối ngang trục máy",
+          "body": "Chỉnh tựa lưng để khớp gối nằm ngang trục quay của máy."
+        }
+      }
+    },
+    {
+      "id": "roller",
+      "view": "side",
+      "height": 4.2,
+      "pause": 0.8,
+      "lines": [
+        {
+          "from": {
+            "joint": "knee"
+          },
+          "to": {
+            "joint": "ankle"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Roller above the ankles",
+          "body": "Rest the roller just above your ankles, toes up."
+        },
+        "es": {
+          "title": "Rodillo sobre los tobillos",
+          "body": "Apoya el rodillo justo encima de los tobillos, puntas hacia arriba."
+        },
+        "vi": {
+          "title": "Con lăn trên cổ chân",
+          "body": "Đặt con lăn ngay trên cổ chân, mũi chân hướng lên."
+        }
+      }
+    },
+    {
+      "id": "back",
+      "view": "side",
+      "height": 4.2,
+      "pause": 1.6,
+      "lines": [
+        {
+          "from": {
+            "joint": "hip"
+          },
+          "to": {
+            "joint": "shoulder"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Back on the pad, hold the grips",
+          "body": "Keep your hips and back on the seat. Use the grips to stay still."
+        },
+        "es": {
+          "title": "Espalda en el respaldo",
+          "body": "No despegues la cadera ni la espalda. Usa las asas para no moverte."
+        },
+        "vi": {
+          "title": "Lưng áp tựa, giữ tay cầm",
+          "body": "Mông và lưng không rời ghế. Tay giữ tay cầm cho người đứng yên."
+        }
+      }
+    },
+    {
+      "id": "top",
+      "view": "angle",
+      "height": 4.0,
+      "pause": 1.95,
+      "lines": [
+        {
+          "from": {
+            "joint": "knee"
+          },
+          "to": {
+            "joint": "ankle"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Almost straight, then squeeze",
+          "body": "Pause at the top. Do not snap your knees straight or let the weight drop."
+        },
+        "es": {
+          "title": "Casi recto y aprieta",
+          "body": "Haz una pausa arriba. No bloquees las rodillas de golpe ni dejes caer el peso."
+        },
+        "vi": {
+          "title": "Duỗi gần thẳng rồi siết",
+          "body": "Dừng một nhịp ở trên. Đừng khoá gối mạnh, đừng thả rơi tạ."
+        }
+      }
+    }
+  ]
+}

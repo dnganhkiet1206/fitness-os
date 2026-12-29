@@ -1,0 +1,199 @@
+{
+  "schema": 1,
+  "primary": [
+    "quads",
+    "glutes"
+  ],
+  "secondary": [
+    "adductors"
+  ],
+  "equipment": "press_sled",
+  "stand": "press_seat",
+  "yaw": 130,
+  "center": -0.08,
+  "shadow": [
+    1.6,
+    2.6
+  ],
+  "heights": {
+    "angle": 5.4,
+    "front": 5.2,
+    "side": 4.9,
+    "back": 4.6
+  },
+  "steps": [
+    {
+      "id": "whole",
+      "view": "angle",
+      "height": 5.4,
+      "lines": [],
+      "text": {
+        "en": {
+          "title": "Watch the whole rep",
+          "body": "Feel your thighs and glutes. Let the sled down slowly, push with the whole foot."
+        },
+        "es": {
+          "title": "Mira la repetición completa",
+          "body": "Siente muslos y glúteos. Baja la plataforma despacio y empuja con todo el pie."
+        },
+        "vi": {
+          "title": "Xem trọn động tác",
+          "body": "Tập trung vào đùi và mông. Hạ bàn đạp chậm, đẩy bằng cả bàn chân."
+        }
+      }
+    },
+    {
+      "id": "feet",
+      "view": "angle",
+      "height": 5.4,
+      "pause": 0.3,
+      "lines": [
+        {
+          "from": {
+            "joint": "knee"
+          },
+          "to": {
+            "joint": "ankle"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Feet shoulder-width",
+          "body": "Set your feet in the middle of the plate, shoulder-width apart, toes slightly out."
+        },
+        "es": {
+          "title": "Pies al ancho de hombros",
+          "body": "Pon los pies en el centro de la plataforma, al ancho de hombros, puntas algo abiertas."
+        },
+        "vi": {
+          "title": "Chân rộng bằng vai",
+          "body": "Đặt hai bàn chân giữa bàn đạp, rộng bằng vai, mũi chân hơi xoay ra."
+        }
+      }
+    },
+    {
+      "id": "hips",
+      "view": "side",
+      "height": 4.9,
+      "pause": 1.8,
+      "lines": [
+        {
+          "from": {
+            "joint": "hip"
+          },
+          "to": {
+            "joint": "shoulder"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Hips and lower back stay down",
+          "body": "If your hips lift off the pad, you have gone too deep."
+        },
+        "es": {
+          "title": "Cadera y zona lumbar pegadas",
+          "body": "Si la cadera se despega, has bajado demasiado."
+        },
+        "vi": {
+          "title": "Mông và lưng dưới dính ghế",
+          "body": "Nếu mông nhấc lên thì bạn đã hạ quá sâu."
+        }
+      }
+    },
+    {
+      "id": "depth",
+      "view": "side",
+      "height": 4.9,
+      "pause": 2.4,
+      "lines": [
+        {
+          "from": {
+            "joint": "hip"
+          },
+          "to": {
+            "joint": "knee"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        },
+        {
+          "from": {
+            "joint": "knee"
+          },
+          "to": {
+            "joint": "ankle"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Knees to about 90 degrees",
+          "body": "Lower until your knees are near a right angle, tracking over your toes."
+        },
+        "es": {
+          "title": "Rodillas a unos 90 grados",
+          "body": "Baja hasta casi un ángulo recto, con las rodillas en la línea de los pies."
+        },
+        "vi": {
+          "title": "Gối gập khoảng 90 độ",
+          "body": "Hạ tới khi gối gần vuông góc, gối đi theo hướng mũi chân."
+        }
+      }
+    },
+    {
+      "id": "push",
+      "view": "side",
+      "height": 4.9,
+      "pause": 3.7,
+      "lines": [
+        {
+          "from": {
+            "joint": "knee"
+          },
+          "to": {
+            "joint": "ankle"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Push up, do not lock out",
+          "body": "Push evenly through the whole foot and stop with your knees slightly bent."
+        },
+        "es": {
+          "title": "Empuja sin bloquear",
+          "body": "Empuja con todo el pie y para con las rodillas algo dobladas."
+        },
+        "vi": {
+          "title": "Đẩy lên, không khoá gối",
+          "body": "Đẩy đều cả bàn chân, dừng khi gối còn hơi gập."
+        }
+      }
+    }
+  ]
+}

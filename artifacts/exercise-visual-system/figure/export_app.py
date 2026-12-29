@@ -81,7 +81,10 @@ for K in range(2, len(s) + 1):
     if np.percentile(err, 99.9) < getattr(SQ, 'TOL', TOL): break
 W = np.concatenate([np.ones((len(fr), 1)), U[:, :K] * s[:K]], 1); B_ = np.concatenate([mean[None], Vt[:K]]); m = np.abs(W).max(0); W, B_ = W / m, B_ * m[:, None]
 bp, bn = B_[:, :n * 3], B_[:, n * 3:] / .06; sp, sn = np.abs(bp).max(1), np.abs(bn).max(1)
-phases, f = SQ.timeline(FPS); N = len(f); w = curve(fr, W, f).astype(np.float32)
+phases, f = SQ.timeline(FPS)
+KINDS = {'top', 'down', 'bottom', 'up', 'ready', 'open', 'pull', 'push', 'squeeze', 'close', 'together'}      # FigurePack.Phase.Kind in the app: with any other name it cannot read the file and falls back to the old viewer
+assert {p[0] for p in phases} <= KINDS, f'{ex}: phase names unknown to the app: {sorted({p[0] for p in phases} - KINDS)}'
+N = len(f); w = curve(fr, W, f).astype(np.float32)
 J = []
 for q in f: i = int(q); a, b = (SQ.frame(j) for j in (i, i + 1)); t = q - i; r, H = SQ.rest, SQ.J; g = lambda M: [SQ.pt(M[b_], p) for b_, p in (('pelvis', H['hip']), ('thigh', H['knee']), ('calf', H['ankle']), ('ball', r['ball'][1]), ('spine_01', r['spine_01'][0]), ('spine_03', r['spine_03'][0]), ('neck_01', r['neck_01'][0]), ('clavicle', H['shoulder']), ('upperarm', H['elbow']), ('lowerarm', H['wrist']))]; J.append((np.array(g(a[0]) + [a[1]])) * (1 - t) + np.array(g(b[0]) + [b[1]]) * t)
 names = ['hip', 'knee', 'ankle', 'toe', 'low', 'mid', 'neck', 'shoulder', 'elbow', 'wrist', 'bar']

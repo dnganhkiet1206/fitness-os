@@ -1,0 +1,185 @@
+{
+  "schema": 1,
+  "primary": [
+    "hams"
+  ],
+  "secondary": [
+    "calves"
+  ],
+  "equipment": "curl_lever",
+  "stand": "curl_bench",
+  "yaw": -135,
+  "center": 0.0,
+  "shadow": [
+    1.3,
+    2.6
+  ],
+  "heights": {
+    "angle": 4.4,
+    "front": 4.2,
+    "side": 4.6,
+    "back": 4.2
+  },
+  "steps": [
+    {
+      "id": "whole",
+      "view": "angle",
+      "height": 4.4,
+      "lines": [],
+      "text": {
+        "en": {
+          "title": "Watch the whole rep",
+          "body": "Feel the back of your thighs. Curl your heels towards your glutes, lower slowly."
+        },
+        "es": {
+          "title": "Mira la repetición completa",
+          "body": "Siente la parte trasera del muslo. Lleva los talones hacia los glúteos y baja despacio."
+        },
+        "vi": {
+          "title": "Xem trọn động tác",
+          "body": "Tập trung vào mặt sau đùi. Cuốn gót về mông, hạ xuống chậm."
+        }
+      }
+    },
+    {
+      "id": "knee",
+      "view": "side",
+      "height": 4.6,
+      "pause": 0.2,
+      "lines": [
+        {
+          "from": {
+            "joint": "hip"
+          },
+          "to": {
+            "joint": "knee"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Knees just past the pad",
+          "body": "Line your knees up with the pivot and keep the kneecaps off the pad."
+        },
+        "es": {
+          "title": "Rodillas justo fuera del banco",
+          "body": "Alinea las rodillas con el eje y no apoyes las rótulas en el banco."
+        },
+        "vi": {
+          "title": "Gối vừa qua mép ghế",
+          "body": "Khớp gối nằm ngang trục quay của máy, xương bánh chè không đè lên đệm."
+        }
+      }
+    },
+    {
+      "id": "roller",
+      "view": "angle",
+      "height": 4.4,
+      "pause": 0.6,
+      "lines": [
+        {
+          "from": {
+            "joint": "knee"
+          },
+          "to": {
+            "joint": "ankle"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Roller above the heels",
+          "body": "Rest the roller just above your heels. Hold the grips to stay still."
+        },
+        "es": {
+          "title": "Rodillo sobre los talones",
+          "body": "Apoya el rodillo justo encima de los talones. Sujeta las asas para no moverte."
+        },
+        "vi": {
+          "title": "Con lăn trên gót chân",
+          "body": "Con lăn tì ngay trên gót. Hai tay nắm tay cầm cho người đứng yên."
+        }
+      }
+    },
+    {
+      "id": "hips",
+      "view": "side",
+      "height": 4.6,
+      "pause": 1.3,
+      "lines": [
+        {
+          "from": {
+            "joint": "hip"
+          },
+          "to": {
+            "joint": "shoulder"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Hips pressed down",
+          "body": "Do not lift your hips for momentum. If they rise, use less weight."
+        },
+        "es": {
+          "title": "Cadera pegada al banco",
+          "body": "No levantes la cadera para impulsarte. Si se eleva, baja el peso."
+        },
+        "vi": {
+          "title": "Hông ép xuống ghế",
+          "body": "Đừng nhấc mông để lấy đà. Nếu mông nhấc lên thì giảm tạ."
+        }
+      }
+    },
+    {
+      "id": "top",
+      "view": "side",
+      "height": 4.6,
+      "pause": 1.95,
+      "lines": [
+        {
+          "from": {
+            "joint": "knee"
+          },
+          "to": {
+            "joint": "ankle"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Curl all the way and squeeze",
+          "body": "Bring your shins just past upright, squeeze, then lower slowly."
+        },
+        "es": {
+          "title": "Sube del todo y aprieta",
+          "body": "Lleva las espinillas algo más allá de la vertical, aprieta y baja despacio."
+        },
+        "vi": {
+          "title": "Cuốn hết tầm rồi siết",
+          "body": "Cẳng chân qua phương thẳng đứng một chút, siết một nhịp rồi hạ chậm."
+        }
+      }
+    }
+  ]
+}

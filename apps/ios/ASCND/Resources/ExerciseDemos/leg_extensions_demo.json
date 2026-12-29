@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "id": "leg_extensions",
+  "title": "Leg Extensions",
+  "family_label": "leg_extensions (nhân vật tự nặn)",
+  "aliases": [
+    "leg extension",
+    "leg extensions",
+    "quad extension",
+    "knee extension"
+  ],
+  "usdz": null,
+  "loop": null,
+  "poster": "leg_extensions_poster",
+  "duration_s": 4.5,
+  "camera": {
+    "position": null,
+    "target": null
+  },
+  "legend": [
+    {
+      "hex": "#E8552B",
+      "name_key": "eg.demo3d.legend.quadriceps",
+      "role_key": "eg.demo3d.legend.primary"
+    }
+  ],
+  "roles": {
+    "primary": [
+      "quadriceps"
+    ],
+    "secondary": [],
+    "stabilizing": []
+  },
+  "focus_prefix": null,
+  "motion": null,
+  "full_prefix": null,
+  "review": null,
+  "note": "29/12: bản chuẩn trên máy đá đùi, hai chân cùng lúc; chưa có huấn luyện viên duyệt",
+  "modules": {}
+}

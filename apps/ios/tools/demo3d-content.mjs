@@ -96,10 +96,15 @@ export function check(dir, strings) {
     if (d.schema !== APP_SCHEMA) bad(at, `schema ${d.schema}, app đọc ${APP_SCHEMA}`);
     if (d.id !== id) bad(at, `id "${d.id}" khác tên tệp`);
     if (!Array.isArray(d.aliases) || !d.aliases.length || !d.aliases.every(isText)) bad(at, 'thiếu tên gọi (aliases)');
+    // app tra bài theo aliases (ExerciseDemo3D.demo(for:)): thiếu tên chuẩn thì lùi về màn cũ
+    else if (!d.aliases.includes(String(d.title).toLowerCase().trim().split(/\s+/).join(' '))) bad(at, `tên chuẩn "${d.title}" không có trong aliases`);
     const model = d.motion ?? d.usdz;
     // bài chỉ có trên nhân vật mới: thay tệp USDZ bằng <id>_figure.bin (+ hướng dẫn, kiểm ở dưới)
     if (model == null ? !has(`${id}_figure`, 'bin') : !isText(model) || !has(model, 'usdz')) bad(at, `tệp 3D ${model}.usdz không có trong bundle`);
     if (!isText(d.poster) || !has(d.poster, 'jpg')) bad(at, `poster ${d.poster}.jpg không có trong bundle`);
+    for (const l of d.legend ?? []) {
+      for (const k of [l.name_key, l.role_key]) if (!strings.has(k)) bad(at, `tên cơ ${k} không có trong Localizable.xcstrings`);
+    }
     const modules = d.modules ?? {};
     for (const [kind, name] of Object.entries(modules)) {
       if (!MODULES.includes(kind)) bad(at, `khối lạ "${kind}"`);
@@ -154,6 +159,7 @@ function checkGuide(data, has, bad) {
     if (!(c.top > 0 && c.top < 2.5)) bad(`máy cáp: top = ${c.top} lạ (mét)`);
   }
   if (data.center !== undefined && !(Math.abs(data.center) < 2)) bad(`center = ${data.center} lạ (mét)`);
+  if (data.yaw !== undefined && !(Math.abs(data.yaw) <= 180)) bad(`yaw = ${data.yaw} lạ (độ)`);
   for (const [v, h] of Object.entries(data.heights ?? {})) if (!VIEWS.has(v) || !(h > 0)) bad(`heights: "${v}" = ${h} lạ`);
   if (!Array.isArray(data.steps) || !data.steps.length) return bad('không có bước nào');
   const ids = new Set();
@@ -349,6 +355,18 @@ const CASES = [
   ['ghế đứng yên không có tệp', 'vật đứng yên', (dir) => {
     const name = `${guided(dir)}_guide`; const f = json(dir, name);
     f.stand = 'khong_co'; writeFileSync(join(dir, `${name}.json`), dump(f));
+  }],
+  ['tên chuẩn thiếu trong tên gọi', 'tên chuẩn', (dir) => {
+    const name = `${guided(dir)}_demo`; const f = json(dir, name);
+    f.aliases = ['ten khac']; writeFileSync(join(dir, `${name}.json`), dump(f));
+  }],
+  ['tên cơ app không biết', 'tên cơ', (dir) => {
+    const name = `${guided(dir)}_demo`; const f = json(dir, name);
+    f.legend[0].name_key = 'eg.demo3d.legend.khongCo'; writeFileSync(join(dir, `${name}.json`), dump(f));
+  }],
+  ['góc chéo riêng sai đơn vị', 'yaw = ', (dir) => {
+    const name = `${guided(dir)}_guide`; const f = json(dir, name);
+    f.yaw = 400; writeFileSync(join(dir, `${name}.json`), dump(f));
   }],
   ['máy cáp thiếu tệp', 'máy cáp', (dir) => {
     const name = `${guided(dir)}_guide`; const f = json(dir, name);

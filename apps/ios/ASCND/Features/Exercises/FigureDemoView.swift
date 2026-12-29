@@ -318,7 +318,7 @@
       case .top, .ready: "eg.figure.brace"
       case .down, .close: "eg.demo3d.tempo.inhale"
       case .bottom: "eg.demo3d.tempo.holdBreath"
-      case .up, .open, .pull, .push, .squeeze: "eg.demo3d.tempo.exhale"
+      case .up, .open, .pull, .push, .squeeze, .together: "eg.demo3d.tempo.exhale"
       }
     }
 
@@ -424,6 +424,11 @@
       player.still = reduceMotion
       player.center = [0, 0, p.guide.center ?? 0]
       player.rise = p.guide.rise ?? 0
+      if let yaw = p.guide.yaw {
+        player.angle = yaw * .pi / 180
+        player.now = player.view(.angle)
+        player.goal = player.now
+      }
       if let h = p.guide.steps.first?.height { player.now.height = h; player.goal.height = h }
       if reduceMotion { play(false); player.time = p.guide.steps.compactMap(\.pause).first ?? 0 }
       await rebuild()
