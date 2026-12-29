@@ -30,7 +30,7 @@
     },
     {
       "hex": "#F2A33A",
-      "name_key": "eg.demo3d.legend.triceps",
+      "name_key": "eg.demo3d.legend.tricepsBrachii",
       "role_key": "eg.demo3d.legend.secondary"
     },
     {
@@ -45,7 +45,7 @@
       "deltoid_lateral"
     ],
     "secondary": [
-      "triceps",
+      "triceps_brachii",
       "trapezius_upper"
     ],
     "stabilizing": [

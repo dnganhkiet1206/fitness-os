@@ -20,12 +20,12 @@
   "legend": [
     {
       "hex": "#E8552B",
-      "name_key": "eg.demo3d.legend.anteriorDeltoid",
+      "name_key": "eg.demo3d.legend.deltoidAnterior",
       "role_key": "eg.demo3d.legend.primary"
     },
     {
       "hex": "#E8552B",
-      "name_key": "eg.demo3d.legend.lateralDeltoid",
+      "name_key": "eg.demo3d.legend.deltoidLateral",
       "role_key": "eg.demo3d.legend.primary"
     },
     {
@@ -35,18 +35,18 @@
     },
     {
       "hex": "#F2A33A",
-      "name_key": "eg.demo3d.legend.upperTrapezius",
+      "name_key": "eg.demo3d.legend.trapeziusUpper",
       "role_key": "eg.demo3d.legend.secondary"
     }
   ],
   "roles": {
     "primary": [
-      "anterior_deltoid",
-      "lateral_deltoid"
+      "deltoid_anterior",
+      "deltoid_lateral"
     ],
     "secondary": [
       "triceps_brachii",
-      "upper_trapezius"
+      "trapezius_upper"
     ],
     "stabilizing": []
   },

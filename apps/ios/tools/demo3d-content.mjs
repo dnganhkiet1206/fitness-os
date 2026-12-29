@@ -100,6 +100,9 @@ export function check(dir, strings) {
     // bài chỉ có trên nhân vật mới: thay tệp USDZ bằng <id>_figure.bin (+ hướng dẫn, kiểm ở dưới)
     if (model == null ? !has(`${id}_figure`, 'bin') : !isText(model) || !has(model, 'usdz')) bad(at, `tệp 3D ${model}.usdz không có trong bundle`);
     if (!isText(d.poster) || !has(d.poster, 'jpg')) bad(at, `poster ${d.poster}.jpg không có trong bundle`);
+    for (const l of d.legend ?? []) {
+      for (const k of [l.name_key, l.role_key]) if (!strings.has(k)) bad(at, `tên cơ ${k} không có trong Localizable.xcstrings`);
+    }
     const modules = d.modules ?? {};
     for (const [kind, name] of Object.entries(modules)) {
       if (!MODULES.includes(kind)) bad(at, `khối lạ "${kind}"`);
@@ -350,6 +353,10 @@ const CASES = [
   ['ghế đứng yên không có tệp', 'vật đứng yên', (dir) => {
     const name = `${guided(dir)}_guide`; const f = json(dir, name);
     f.stand = 'khong_co'; writeFileSync(join(dir, `${name}.json`), dump(f));
+  }],
+  ['tên cơ app không biết', 'tên cơ', (dir) => {
+    const name = `${guided(dir)}_demo`; const f = json(dir, name);
+    f.legend[0].name_key = 'eg.demo3d.legend.khongCo'; writeFileSync(join(dir, `${name}.json`), dump(f));
   }],
   ['góc chéo riêng sai đơn vị', 'yaw = ', (dir) => {
     const name = `${guided(dir)}_guide`; const f = json(dir, name);

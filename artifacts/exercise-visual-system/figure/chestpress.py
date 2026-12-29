@@ -8,7 +8,7 @@ WIDE, HIGH = .355, .945                           # middle of the hands from the
 NEAR, FAR = -.188, -.535                          # handles at the start, in front of the chest, and with the arms almost straight
 AXLE, BACK = .130, (46, 26)                          # height of the lever's axle; the hand laid back from the way of the push, degrees
 ONE, TOOL = True, 'chest_lever'                   # one lever in place of a pair of dumbbells
-timeline = rep(1.2, .3, 2.2, .5, ('ready', 'press', 'squeeze', 'back'))
+timeline = rep(1.2, .3, 2.2, .5, ('ready', 'push', 'squeeze', 'close'))
 PIVOT = A([0, (NEAR + FAR) / 2, AXLE]); ARM = ((NEAR - PIVOT[1]) ** 2 + (HIGH - AXLE) ** 2) ** .5; SWING = np.degrees(np.arcsin((NEAR - PIVOT[1]) / ARM))
 
 

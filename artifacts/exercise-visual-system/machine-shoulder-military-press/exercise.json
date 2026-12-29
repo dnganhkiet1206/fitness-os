@@ -7,12 +7,12 @@
     "shoulder_press_machine"
   ],
   "primary_muscles": [
-    "anterior_deltoid",
-    "lateral_deltoid"
+    "deltoid_anterior",
+    "deltoid_lateral"
   ],
   "secondary_muscles": [
     "triceps_brachii",
-    "upper_trapezius"
+    "trapezius_upper"
   ],
   "stabilizing_muscles": [],
   "motion_source_id": "solved_figure_pose_v1",

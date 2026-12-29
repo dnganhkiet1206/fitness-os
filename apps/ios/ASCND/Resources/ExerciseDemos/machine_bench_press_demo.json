@@ -25,7 +25,7 @@
     },
     {
       "hex": "#F2A33A",
-      "name_key": "eg.demo3d.legend.anteriorDeltoid",
+      "name_key": "eg.demo3d.legend.deltoidAnterior",
       "role_key": "eg.demo3d.legend.secondary"
     },
     {
@@ -39,7 +39,7 @@
       "pectoralis_major"
     ],
     "secondary": [
-      "anterior_deltoid",
+      "deltoid_anterior",
       "triceps_brachii"
     ],
     "stabilizing": []

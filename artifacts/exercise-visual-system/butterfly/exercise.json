@@ -10,7 +10,7 @@
     "pectoralis_major"
   ],
   "secondary_muscles": [
-    "anterior_deltoid"
+    "deltoid_anterior"
   ],
   "stabilizing_muscles": [],
   "motion_source_id": "solved_figure_pose_v1",

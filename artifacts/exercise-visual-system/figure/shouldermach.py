@@ -9,7 +9,7 @@ LOW, HIGH = 1.215, 1.665                          # height of the handles at the
 PIVOT, ARM = A([0, .52, 1.445]), .580              # the lever's axle, and the handles from it
 BACK = (16, 12)                                   # the hand laid back from the way of the push, degrees
 ONE, TOOL = True, 'shoulder_lever'                # one lever in place of a pair of dumbbells
-timeline = rep(1.2, .3, 2.2, .5, ('ready', 'press', 'top', 'down'))
+timeline = rep(1.2, .3, 2.2, .5, ('ready', 'up', 'squeeze', 'down'))
 SWING = [np.arcsin((z - PIVOT[2]) / ARM) for z in (LOW, HIGH)]
 
 
