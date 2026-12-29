@@ -100,6 +100,8 @@ Lập 28/12/2026, sau khi Kiệt thấy ngay Dumbbell Shoulder Press sai mà lư
 | Butterfly | đạt | đạt | đạt | 29/12: bài mới, bản chuẩn trên máy ép ngực; khuỷu cong nhẹ giữ nguyên, tay chỉ xoay quanh vai. Gợn mặt sau cẳng tay khi tay nằm ngang, sửa ở `fix_elbow` |
 | Machine Bench Press | đạt | đạt | đạt | 29/12: bài mới, bản chuẩn trên máy đẩy ngực ngồi; khuỷu thấp hơn vai, dừng khi tay gần thẳng. Còn lại: soi rất sát từ phía sau ở đầu pha vẫn thấy khe mảnh ở nếp khuỷu |
 | Machine Shoulder (Military) Press | đạt | đạt | đạt | 29/12: bài mới, bản chuẩn trên máy đẩy vai ngồi; cẳng tay gần thẳng đứng, khuỷu hơi trước thân. Còn lại: khe mảnh ở nếp khuỷu khi soi sát từ phía sau lúc bắt đầu |
+| Straight-Arm Pulldown | đạt | đạt | đạt | 29/12: bài mới, bản chuẩn trên máy cáp với thanh thẳng; khuỷu giữ khoảng 22 độ suốt đường, tay chỉ xoay ở vai, từ ngang mắt tới sát đùi |
+| Underhand Cable Pulldowns | đạt | đạt | đạt | 29/12: bài mới, bản chuẩn, nắm ngửa rộng bằng vai; khuỷu đi trước người rồi về sát sườn, thanh dừng trước ngực trên, thân chỉ hơi ngả (9 tới 17 độ) |
 
 Soi lại ngày 29/12 sau khi sửa ngực và nách ở thân: Bench Press, Dumbbell Bench Press, Push-Up, Dumbbell Shoulder Press, Standing Military Press, hai bài Row, Band Pull-Apart, đầu, giữa và cuối pha. Bắt thêm nếp gấp ở nách Dumbbell Bench Press và gợn ngực Barbell Row, **chỉ có ở giữa đường**: điều kiện bật bước vuốt da phải thử ở tư thế lưng chừng, không chỉ ở hai đầu.
 Cùng ngày: góc dưới bả vai lồi nhọn khi tay giơ cao (Lateral Raise, Military Press, Pullups), làm mềm ở `fix_chest`. Đã xem trong simulator: chín bài mở được, tám bài mới lật hết các bước; sửa khung Lying Triceps Press (đầu thanh bị cắt), Pullups và Military Press (đè tiêu đề), Pullups nhìn ngang (cột che thân).

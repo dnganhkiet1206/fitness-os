@@ -1,0 +1,226 @@
+{
+  "schema": 1,
+  "primary": [
+    "lats"
+  ],
+  "secondary": [
+    "triceps",
+    "delt_rear"
+  ],
+  "equipment": "cable_bar",
+  "cable": {
+    "tower": "cable_tower",
+    "load": "cable_load",
+    "pulley": [
+      0,
+      2.11,
+      0
+    ],
+    "drop": [
+      0,
+      2.11,
+      0.95
+    ],
+    "hook": [
+      0,
+      0.05,
+      0
+    ],
+    "top": 0.615,
+    "at": [
+      0,
+      0,
+      0.72
+    ]
+  },
+  "center": 0.66,
+  "shadow": [
+    1.0,
+    1.5
+  ],
+  "heights": {
+    "angle": 5.8,
+    "front": 5.1,
+    "side": 5.9,
+    "back": 5.3
+  },
+  "steps": [
+    {
+      "id": "whole",
+      "view": "angle",
+      "height": 5.8,
+      "lines": [],
+      "text": {
+        "en": {
+          "title": "Watch the whole rep",
+          "body": "Feel the sides of your back. Sweep the bar down to your thighs, let it rise slowly."
+        },
+        "es": {
+          "title": "Mira la repetición completa",
+          "body": "Siente los lados de la espalda. Lleva la barra en arco hasta los muslos y súbela despacio."
+        },
+        "vi": {
+          "title": "Xem trọn động tác",
+          "body": "Tập trung vào hai bên lưng. Kéo thanh theo vòng cung xuống đùi, trả lên chậm."
+        }
+      }
+    },
+    {
+      "id": "stand",
+      "view": "side",
+      "height": 5.9,
+      "pause": 0.2,
+      "lines": [
+        {
+          "from": {
+            "joint": "hip"
+          },
+          "to": {
+            "joint": "shoulder"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Stand an arm's length away",
+          "body": "Knees soft, lean in a little from the hips. Brace and keep your body still."
+        },
+        "es": {
+          "title": "Ponte a un brazo de distancia",
+          "body": "Rodillas sueltas, inclínate un poco desde la cadera. Abdomen firme y cuerpo quieto."
+        },
+        "vi": {
+          "title": "Đứng xa máy một sải tay",
+          "body": "Gối mềm, thân hơi nghiêng tới từ hông. Siết bụng, giữ thân yên suốt bài."
+        }
+      }
+    },
+    {
+      "id": "arms",
+      "view": "side",
+      "height": 5.9,
+      "pause": 1.1,
+      "lines": [
+        {
+          "from": {
+            "joint": "shoulder"
+          },
+          "to": {
+            "joint": "elbow"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        },
+        {
+          "from": {
+            "joint": "elbow"
+          },
+          "to": {
+            "joint": "wrist"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Keep one soft elbow bend",
+          "body": "Your arms move only at the shoulders. If your elbows bend more, it turns into a triceps pushdown."
+        },
+        "es": {
+          "title": "Codos algo flexionados y fijos",
+          "body": "Los brazos giran solo en los hombros. Si doblas más los codos, se vuelve un ejercicio de tríceps."
+        },
+        "vi": {
+          "title": "Khuỷu cong nhẹ, giữ nguyên",
+          "body": "Tay chỉ xoay ở vai. Khuỷu gập thêm là thành bài đẩy tay sau."
+        }
+      }
+    },
+    {
+      "id": "thighs",
+      "view": "angle",
+      "height": 5.8,
+      "pause": 2.0,
+      "lines": [
+        {
+          "from": {
+            "joint": "shoulder"
+          },
+          "to": {
+            "joint": "elbow"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Bring the bar to your thighs",
+          "body": "Keep your shoulders away from your ears and squeeze your lats for a beat."
+        },
+        "es": {
+          "title": "Lleva la barra a los muslos",
+          "body": "Hombros lejos de las orejas; aprieta los dorsales un instante."
+        },
+        "vi": {
+          "title": "Đưa thanh tới sát đùi",
+          "body": "Hạ vai xa tai, siết hai bên lưng một nhịp ở dưới."
+        }
+      }
+    },
+    {
+      "id": "return",
+      "view": "side",
+      "height": 5.9,
+      "pause": 3.4,
+      "lines": [
+        {
+          "from": {
+            "joint": "shoulder"
+          },
+          "to": {
+            "joint": "wrist"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Control the way up",
+          "body": "Stop when your hands reach eye level and you feel a light stretch. Do not let the weight pull you forward."
+        },
+        "es": {
+          "title": "Controla la subida",
+          "body": "Para cuando las manos lleguen a la altura de los ojos y sientas un estiramiento suave. No dejes que el peso te arrastre."
+        },
+        "vi": {
+          "title": "Trả lên có kiểm soát",
+          "body": "Dừng khi tay ngang mắt và lưng căng nhẹ. Đừng để tạ kéo người theo."
+        }
+      }
+    }
+  ]
+}

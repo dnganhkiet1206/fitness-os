@@ -52,7 +52,9 @@
     "lying_leg_curls",
     "butterfly",
     "machine_bench_press",
-    "machine_shoulder_military_press"
+    "machine_shoulder_military_press",
+    "straight_arm_pulldown",
+    "underhand_cable_pulldowns"
   ],
   "files": {
     "arnold_dumbbell_press_demo": "9bee940adc45f809",
@@ -114,8 +116,10 @@
     "standing_military_press_demo": "e7b6f076565f6b6e",
     "stiff_leg_dumbbell_deadlift_demo": "38b14140af35003c",
     "stiff_leg_dumbbell_deadlift_tempo": "353a00506d692c50",
+    "straight_arm_pulldown_demo": "89c46798d8775cda",
     "sumo_deadlift_demo": "3b247e3b3e59f95a",
     "triceps_pushdown_demo": "983b0cd641bf95e6",
+    "underhand_cable_pulldowns_demo": "abfd2246379355f2",
     "upright_barbell_row_demo": "ed8ad2d69cfef22c"
   }
 }
