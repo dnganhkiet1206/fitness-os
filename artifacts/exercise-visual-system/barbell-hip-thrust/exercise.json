@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "exercise_id": "barbell_hip_thrust",
+  "exercise_name": "Barbell Hip Thrust",
+  "exercise_category": "lower_body_hinge",
+  "equipment": [
+    "barbell",
+    "bench"
+  ],
+  "primary_muscles": [
+    "gluteus_maximus"
+  ],
+  "secondary_muscles": [
+    "hamstrings",
+    "quadriceps"
+  ],
+  "stabilizing_muscles": [
+    "rectus_abdominis",
+    "erector_spinae"
+  ],
+  "motion_source_id": "solved_figure_pose_v1",
+  "motion_source_type": "MANUAL_KEYFRAME",
+  "motion_source_license": "Original motion solved by figure/thrust.py in this repository. No third-party motion data, no motion capture, no generated video.",
+  "motion_source_verification": "UNVERIFIED — NOT APPROVED FOR PRODUCTION",
+  "app_demo": {
+    "title": "Barbell Hip Thrust",
+    "family_label": "barbell_hip_thrust (nhân vật tự nặn)",
+    "figure_only": true,
+    "note": "29/12: bản chuẩn, lưng trên tựa mép ghế, gối vuông góc ở đỉnh; chưa có huấn luyện viên duyệt",
+    "review": null,
+    "aliases": [
+      "barbell hip thrust",
+      "hip thrust",
+      "barbell hip thrusts"
+    ],
+    "catalog_order": 26,
+    "duration_s": 4.5
+  },
+  "motion_provenance": [
+    {
+      "what": "motion",
+      "source": "figure/thrust.py (this repository): every pose is solved from the lengths of the hand-made figure",
+      "license": "original work of this repository"
+    },
+    {
+      "what": "upper back on the bench, bar in the hip crease, shins upright and trunk level at the top, one or two seconds hold",
+      "source": "YouTube EF7jXP17DPE (Renaissance Periodization); barbend.com, healthline.com and gymshark.com hip thrust (search summaries)",
+      "license": "facts (read or watched only, nothing downloaded or copied)"
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "exercise_id": "incline_dumbbell_flyes",
+  "exercise_name": "Incline Dumbbell Flyes",
+  "exercise_category": "upper_body_push",
+  "equipment": [
+    "dumbbell",
+    "bench"
+  ],
+  "primary_muscles": [
+    "pectoralis_major"
+  ],
+  "secondary_muscles": [
+    "deltoid_anterior"
+  ],
+  "stabilizing_muscles": [
+    "rectus_abdominis"
+  ],
+  "motion_source_id": "solved_figure_pose_v1",
+  "motion_source_type": "MANUAL_KEYFRAME",
+  "motion_source_license": "Original motion solved by figure/incfly.py in this repository. No third-party motion data, no motion capture, no generated video.",
+  "motion_source_verification": "UNVERIFIED — NOT APPROVED FOR PRODUCTION",
+  "app_demo": {
+    "title": "Incline Dumbbell Flyes",
+    "family_label": "incline_dumbbell_flyes (nhân vật tự nặn)",
+    "figure_only": true,
+    "note": "29/12: bản chuẩn, ghế nghiêng 45 độ, hạ tới khi bắp tay ngang vai; chưa có huấn luyện viên duyệt",
+    "review": null,
+    "aliases": [
+      "incline dumbbell flyes",
+      "incline dumbbell fly",
+      "incline dumbbell flye",
+      "incline fly"
+    ],
+    "catalog_order": 23,
+    "duration_s": 5.0
+  },
+  "motion_provenance": [
+    {
+      "what": "motion",
+      "source": "figure/incfly.py (this repository): every pose is solved from the lengths of the hand-made figure",
+      "license": "original work of this repository"
+    },
+    {
+      "what": "soft elbows that hardly change, wide arc, upper arms about level with the shoulders at the bottom, dumbbells close above the shoulders",
+      "source": "YouTube 8oR5hBwbIBc (Renaissance Periodization); YouTube JSDpq14vCZ8 (PureGym)",
+      "license": "facts (read or watched only, nothing downloaded or copied)"
+    }
+  ]
+}

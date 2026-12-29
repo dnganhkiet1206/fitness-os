@@ -1,0 +1,148 @@
+{
+  "schema": 1,
+  "primary": [
+    "delt_side",
+    "traps"
+  ],
+  "secondary": [
+    "delt_front",
+    "biceps"
+  ],
+  "equipment": "barbell_60kg",
+  "heights": {
+    "angle": 4.8,
+    "front": 4.8,
+    "side": 4.6,
+    "back": 4.8
+  },
+  "steps": [
+    {
+      "id": "whole",
+      "view": "angle",
+      "height": 4.8,
+      "lines": [],
+      "text": {
+        "en": {
+          "title": "Watch the whole rep",
+          "body": "Feel the sides of your shoulders and your traps. Lead with the elbows, lower slowly."
+        },
+        "es": {
+          "title": "Mira la repetición completa",
+          "body": "Siente los lados de los hombros y los trapecios. Suben los codos primero, baja despacio."
+        },
+        "vi": {
+          "title": "Xem trọn động tác",
+          "body": "Tập trung vào cạnh vai và cơ thang. Khuỷu dẫn lên, hạ chậm."
+        }
+      }
+    },
+    {
+      "id": "grip",
+      "view": "front",
+      "height": 4.2,
+      "pause": 0.2,
+      "lines": [
+        {
+          "from": {
+            "joint": "elbow"
+          },
+          "to": {
+            "joint": "wrist"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Hands just wider than your shoulders",
+          "body": "Palms face you. A narrow grip can pinch your shoulders."
+        },
+        "es": {
+          "title": "Manos algo más anchas que los hombros",
+          "body": "Palmas hacia ti. Un agarre estrecho puede pinzar el hombro."
+        },
+        "vi": {
+          "title": "Tay rộng hơn vai một chút",
+          "body": "Lòng bàn tay hướng vào người. Nắm hẹp dễ kẹt vai."
+        }
+      }
+    },
+    {
+      "id": "close",
+      "view": "side",
+      "height": 4.2,
+      "pause": 1.2,
+      "fade_equipment": true,
+      "lines": [
+        {
+          "from": {
+            "joint": "hip"
+          },
+          "to": {
+            "joint": "shoulder"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Bar stays close to your body",
+          "body": "Pull straight up along your body. Do not lean back for momentum."
+        },
+        "es": {
+          "title": "La barra va pegada al cuerpo",
+          "body": "Tira recto hacia arriba. No te eches atrás para coger impulso."
+        },
+        "vi": {
+          "title": "Thanh đi sát thân",
+          "body": "Kéo thẳng lên dọc theo người. Không ngả lưng lấy đà."
+        }
+      }
+    },
+    {
+      "id": "stop",
+      "view": "front",
+      "height": 4.2,
+      "pause": 2.1,
+      "lines": [
+        {
+          "from": {
+            "joint": "shoulder"
+          },
+          "to": {
+            "joint": "elbow"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Stop with elbows at shoulder height",
+          "body": "Do not pull your elbows above your shoulders. If your shoulder hurts, pick another exercise."
+        },
+        "es": {
+          "title": "Para con los codos a la altura del hombro",
+          "body": "No subas los codos por encima. Si duele el hombro, elige otro ejercicio."
+        },
+        "vi": {
+          "title": "Dừng khi khuỷu ngang vai",
+          "body": "Không kéo khuỷu cao hơn vai. Nếu đau vai thì đổi bài khác."
+        }
+      }
+    }
+  ]
+}

@@ -10,7 +10,7 @@ PAD, BACK = .440, .564                         # top of the pad; height of the h
 PITCH = dict(pelvis=9, spine_01=8, spine_02=3, spine_03=-27, neck_01=2, head=2)      # a moderate arch: hips, upper back and head stay down
 GRIP, TOUCH, CHEST, WRIST = .400, .142, .748, 20      # half grip, bar towards the feet from the shoulder, bar height on the chest, wrist bent back
 FOOT = A([.290, -.800, J['ankle'][2]]); OUT = 24                     # foot flat beside the bench, toes a little out
-THUMB = A([-.0836, .604, -1.237]), A([.7722, -.0589, .5919]), (60, 45.1)       # solved so that the skin of the closed hand touches the 28 mm bar
+THUMB = A([.1492, .4156, -.9984]), A([.8943, -.0432, .4453]), (47.1, 27.8)       # solved on the flesh itself: closes over the 28 mm bar and the index finger
 LAY = A([[1., 0, 0], [0, 0, 1], [0, -1, 0]])                         # standing -> lying face up, head towards +y
 
 
@@ -39,11 +39,11 @@ def timeline(fps, top=.5, down=2.0, hold=.3, up=1.6):
     t = np.arange(round((top + down + hold + up) * fps)) / fps - top; return [['top', top], ['down', down], ['bottom', hold], ['up', up]], 100 * np.clip(t / down, 0, 1) + 100 * np.clip((t - down - hold) / up, 0, 1)
 
 
-def frame(i):
+def frame(i, GRIP=GRIP, TOUCH=TOUCH, CHEST=CHEST, pole=None, lean=0.):
     M = trunk(); s = pt(M['clavicle'], J['shoulder']); hj = pt(M['pelvis'], J['hip']); la, lb = np.linalg.norm(J['elbow'] - J['shoulder']), np.linalg.norm(J['wrist'] - J['elbow'])
-    i = min(max(i, 0), 200); u = i / 100 if i <= 100 else 2 - i / 100; u = u * u * (3 - 2 * u); e = np.radians(WRIST); hd = U(A([-.05, np.sin(e), np.cos(e)])); palm = U(np.cross(A([1., 0, 0]), hd)); palm = palm if palm[1] < 0 else -palm; off = hd * .075 + palm * .0265
+    i = min(max(i, 0), 200); u = i / 100 if i <= 100 else 2 - i / 100; u = u * u * (3 - 2 * u); e = np.radians(WRIST); hd = U(A([-.05 - lean * u, np.sin(e), np.cos(e)])); palm = U(np.cross(A([1., 0, 0]), hd)); palm = palm if palm[1] < 0 else -palm; off = hd * .075 + palm * .0265
     top = s[2] + ((.9985 * (la + lb)) ** 2 - (GRIP - off[0] - s[0]) ** 2) ** .5 + off[2]                       # straight, not locked
-    bar = A([0, -TOUCH * (u if i <= 100 else u ** 1.7), top + (CHEST - top) * u]); w = bar + A([GRIP, 0, 0]) - off; el = elbow(s, w, la, lb)
+    bar = A([0, -TOUCH * (u if i <= 100 else u ** 1.7), top + (CHEST - top) * u]); w = bar + A([GRIP, 0, 0]) - off; el = elbow(s, w, la, lb) if pole is None else two(s, w, la, lb, pole)
     Rh = turn(d2, -o, hd, palm); M['hand'] = at(Rh, J['wrist'], w); fd = U(w - el); M['lowerarm'] = at(turn(d2, -o, fd, palm + A([-.4, 0, 0])), J['elbow'], el); M['upperarm'] = at(turn(d, f, U(el - s), fd), J['shoulder'], s)
     toe = A([np.sin(np.radians(OUT)), -np.cos(np.radians(OUT)), 0]); lt, lc = np.linalg.norm(J['knee'] - J['hip']), np.linalg.norm(J['ankle'] - J['knee']); knee = two(hj, FOOT, lt, lc, A([.12, -.6, 1.]))
     for b, a0, b0, p0, p1 in (('thigh', J['hip'], J['knee'], hj, knee), ('calf', J['knee'], J['ankle'], knee, FOOT)):

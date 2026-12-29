@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "id": "barbell_hip_thrust",
+  "title": "Barbell Hip Thrust",
+  "family_label": "barbell_hip_thrust (nhân vật tự nặn)",
+  "aliases": [
+    "barbell hip thrust",
+    "hip thrust",
+    "barbell hip thrusts"
+  ],
+  "usdz": null,
+  "loop": null,
+  "poster": "barbell_hip_thrust_poster",
+  "duration_s": 4.5,
+  "camera": {
+    "position": null,
+    "target": null
+  },
+  "legend": [
+    {
+      "hex": "#E8552B",
+      "name_key": "eg.demo3d.legend.gluteusMaximus",
+      "role_key": "eg.demo3d.legend.primary"
+    },
+    {
+      "hex": "#F2A33A",
+      "name_key": "eg.demo3d.legend.hamstrings",
+      "role_key": "eg.demo3d.legend.secondary"
+    },
+    {
+      "hex": "#F2A33A",
+      "name_key": "eg.demo3d.legend.quadriceps",
+      "role_key": "eg.demo3d.legend.secondary"
+    }
+  ],
+  "roles": {
+    "primary": [
+      "gluteus_maximus"
+    ],
+    "secondary": [
+      "hamstrings",
+      "quadriceps"
+    ],
+    "stabilizing": [
+      "rectus_abdominis",
+      "erector_spinae"
+    ]
+  },
+  "focus_prefix": null,
+  "motion": null,
+  "full_prefix": null,
+  "review": null,
+  "note": "29/12: bản chuẩn, lưng trên tựa mép ghế, gối vuông góc ở đỉnh; chưa có huấn luyện viên duyệt",
+  "modules": {}
+}

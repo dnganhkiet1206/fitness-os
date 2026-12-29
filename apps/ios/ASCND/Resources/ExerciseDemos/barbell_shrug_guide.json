@@ -1,0 +1,146 @@
+{
+  "schema": 1,
+  "primary": [
+    "traps"
+  ],
+  "secondary": [
+    "forearms"
+  ],
+  "equipment": "barbell_60kg",
+  "heights": {
+    "angle": 4.6,
+    "front": 5.0,
+    "side": 4.2,
+    "back": 5.0
+  },
+  "steps": [
+    {
+      "id": "whole",
+      "view": "angle",
+      "height": 4.6,
+      "lines": [],
+      "text": {
+        "en": {
+          "title": "Watch the whole rep",
+          "body": "Feel the muscles beside your neck. Lift your shoulders, hold a moment, lower slowly."
+        },
+        "es": {
+          "title": "Mira la repetición completa",
+          "body": "Siente los músculos junto al cuello. Sube los hombros, mantén un momento y baja despacio."
+        },
+        "vi": {
+          "title": "Xem trọn động tác",
+          "body": "Tập trung vào cơ thang, hai bên cổ. Nhấc vai lên, giữ một nhịp, hạ xuống chậm."
+        }
+      }
+    },
+    {
+      "id": "grip",
+      "view": "front",
+      "height": 5.0,
+      "pause": 0.3,
+      "lines": [
+        {
+          "from": {
+            "joint": "shoulder"
+          },
+          "to": {
+            "joint": "wrist"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Grip just outside your hips",
+          "body": "Palms face you. Let your arms hang straight, bar close to your thighs."
+        },
+        "es": {
+          "title": "Agarra justo fuera de las caderas",
+          "body": "Palmas hacia ti. Brazos rectos, barra cerca de los muslos."
+        },
+        "vi": {
+          "title": "Nắm ngay ngoài hông",
+          "body": "Lòng bàn tay hướng vào người. Tay buông thẳng, thanh sát trước đùi."
+        }
+      }
+    },
+    {
+      "id": "up",
+      "view": "back",
+      "height": 5.0,
+      "pause": 2.0,
+      "lines": [
+        {
+          "from": {
+            "joint": "neck"
+          },
+          "to": {
+            "joint": "shoulder"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Shoulders straight up to your ears",
+          "body": "Lift as high as you can and hold for a second. Do not roll your shoulders."
+        },
+        "es": {
+          "title": "Hombros rectos hacia las orejas",
+          "body": "Sube todo lo que puedas y mantén un segundo. No gires los hombros."
+        },
+        "vi": {
+          "title": "Vai đi thẳng lên tai",
+          "body": "Nhấc càng cao càng tốt, giữ một giây. Không xoay vai."
+        }
+      }
+    },
+    {
+      "id": "arms",
+      "view": "side",
+      "height": 4.2,
+      "pause": 2.0,
+      "fade_equipment": true,
+      "lines": [
+        {
+          "from": {
+            "joint": "hip"
+          },
+          "to": {
+            "joint": "shoulder"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Your arms are just hooks",
+          "body": "Elbows stay straight, knees and back stay still. If you need to swing, use less weight."
+        },
+        "es": {
+          "title": "Los brazos solo sujetan",
+          "body": "Codos rectos, rodillas y espalda quietas. Si necesitas impulso, usa menos peso."
+        },
+        "vi": {
+          "title": "Tay chỉ là dây treo",
+          "body": "Khuỷu không gập, gối và lưng đứng yên. Phải lấy đà thì bớt tạ."
+        }
+      }
+    }
+  ]
+}
