@@ -3,7 +3,7 @@ bar on one upright line over the middle of the chest, so it does not drift towar
 import bench
 from bench import *
 from bench import trunk, tilt, elbow
-from db import rep, X
+from db import rep, X, RETURNS
 ONE, TOOL = True, 'smith_bar'
 LINE, CHEST = .125, .743                         # the rail line from the shoulders towards the feet; bar height on the chest
 KEYS = ([0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100],)

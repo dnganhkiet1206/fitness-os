@@ -44,6 +44,18 @@ def code(*names):
     return py + [os.path.join(HERE, d) for d in sorted(data) if os.path.exists(os.path.join(HERE, d))]
 
 
+def returns(name):
+    """Whether the module, or one it takes everything from, says that the rep runs its keys forwards and back."""
+    p = os.path.join(HERE, name + '.py')
+    if not os.path.exists(p): return False
+    text = open(p).read(); return bool(re.search(r'\bRETURNS\b', text)) or any(returns(m) for m in re.findall(r'^from (\w+) import \*', text, re.M))
+
+
+def one_way(name):
+    """A module with one row of keys and no RETURNS: export_app.py would put the first pose in place of the last one, and the hands would leave the bar."""
+    text = open(os.path.join(HERE, name + '.py')).read(); return bool(re.search(r'\bKEYS = \(\[[^\]]*\],\)', text)) and not returns(name)
+
+
 def run(*cmd):
     p = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     if p.returncode: sys.exit(p.stdout[-3000:])
@@ -53,6 +65,8 @@ def run(*cmd):
 def main(a):
     check = '--check' in a; ids = [x for x in a if not x.startswith('--')] or list(EXERCISES)
     if set(ids) - set(EXERCISES): sys.exit('unknown exercise: ' + ', '.join(set(ids) - set(EXERCISES)))
+    bad = [EXERCISES[x] for x in ids if one_way(EXERCISES[x])]
+    if bad: sys.exit('RETURNS is missing in: ' + ', '.join(bad))
     os.makedirs(WORK, exist_ok=True); stamps = json.load(open(STAMPS)) if os.path.exists(STAMPS) else {}; t = time.time()
     def keep(k, v): stamps[k] = v; json.dump(stamps, open(STAMPS + '~', 'w'), indent=1); os.replace(STAMPS + '~', STAMPS)
     body = digest(*code('build', 'logo')); stale = stamps.get('body') != body or not os.path.exists(BLEND)
