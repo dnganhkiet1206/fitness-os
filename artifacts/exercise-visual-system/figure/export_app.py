@@ -14,6 +14,10 @@ SQ = importlib.import_module(mod)
 FPS = 24; BODY, ENDS, CLOTH, TOL = 29000, 12000, 5500, 5.5e-3      # 1 vertex in 1000 may be 5.5 mm off; the median error is about .1 mm
 yup = lambda a: np.stack([a[..., 0], a[..., 2], -a[..., 1]], -1)
 
+Z = [np.load(c) for c in caches]; here = []
+for o in ('Figure', 'Shorts'): v = np.empty(len(bpy.data.objects[o].data.vertices) * 3); bpy.data.objects[o].data.vertices.foreach_get('co', v); here.append(v.reshape(-1, 3))
+if not all('rest' in z and np.array_equal(z['rest'], np.concatenate(here)) for z in Z): sys.exit('EXPORT stopped: the skin was worked out for another build of the body; run rebuild.py')
+
 
 def save(name, head, parts):
     blob = b''
@@ -61,7 +65,7 @@ v = np.empty(len(cloth[0].data.vertices) * 3, np.float32); cloth[0].data.attribu
 tri = np.concatenate([body[2], cloth[2] + nb]).astype(np.uint16); key = hashlib.sha256(tri.tobytes()).hexdigest()[:16]
 save('figure_mesh.bin', dict(schema=1, vertices=n, body_vertices=nb, body_indices=int(body[2].size), indices=int(tri.size), groups=groups, mesh=key), dict(triangles=tri, lit=lit, logo_uv=uv))
 
-Z = [np.load(c) for c in caches]; fr = np.concatenate([z['frames'] for z in Z]); od = np.argsort(fr); fr = fr[od].astype(float); X = [np.concatenate([z[k] for z in Z])[od].astype(float) for k in ('body', 'shorts')]
+fr = np.concatenate([z['frames'] for z in Z]); od = np.argsort(fr); fr = fr[od].astype(float); X = [np.concatenate([z[k] for z in Z])[od].astype(float) for k in ('body', 'shorts')]
 pos = np.concatenate([yup(X[0][:, body[1]]), yup(X[1][:, cloth[1]])], 1); nor = np.stack([np.concatenate([yup(normals(X[0][i], body[3]))[body[1]], yup(normals(X[1][i], cloth[3]))[cloth[1]]]) for i in range(len(fr))])
 if not getattr(SQ, 'RETURNS', False): pos[-1], nor[-1] = pos[0], nor[0]                                                            # the loop closes
 A = np.concatenate([pos.reshape(len(fr), -1), nor.reshape(len(fr), -1) * .06], 1); mean = A.mean(0); U, s, Vt = np.linalg.svd(A - mean, full_matrices=False)

@@ -138,6 +138,7 @@ Bộ mã ở `artifacts/exercise-visual-system/figure/`. Da được tính theo 
 | Cách tính da (`flex.py`) hoặc đổi hẳn nhân vật | Tất cả, nhưng động tác, thiết bị, chữ và phòng giữ nguyên |
 
 - Bộ nhớ đệm ở `~/.cache/ascnd-figure` (khoảng 110 MB mỗi bài), không để trong `/tmp`. Mất thì chạy lại lệnh là có.
+- Sau khi chạy phải mở từng bài trên simulator nhìn bằng mắt: ngày 28/12 mọi bước kiểm đều xanh mà da vẫn bị kéo thành sợi. `export_app.py` giờ từ chối da tính cho một bản thân khác.
 - Bài mới phải thêm vào `EXERCISES` trong `rebuild.py`.
 - Dựng hình hai lần phải ra cùng thứ tự điểm. Đừng dùng `set` của Python khi đưa điểm cho Blender: thứ tự xáo trộn làm mọi tệp của app đổi theo.
 
