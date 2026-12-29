@@ -30,22 +30,22 @@
       0.5
     ]
   },
-  "center": 0.25,
+  "center": 0.52,
   "shadow": [
     1.0,
     1.5
   ],
   "heights": {
-    "angle": 5.2,
+    "angle": 5.4,
     "front": 5.1,
-    "side": 5.1,
-    "back": 5.1
+    "side": 5.4,
+    "back": 5.2
   },
   "steps": [
     {
       "id": "whole",
       "view": "angle",
-      "height": 5.2,
+      "height": 5.4,
       "lines": [],
       "text": {
         "en": {
@@ -65,7 +65,7 @@
     {
       "id": "stand",
       "view": "side",
-      "height": 5.1,
+      "height": 5.4,
       "pause": 0.2,
       "lines": [
         {
@@ -100,7 +100,7 @@
     {
       "id": "pin",
       "view": "side",
-      "height": 5.1,
+      "height": 5.4,
       "pause": 1.0,
       "lines": [
         {
@@ -136,7 +136,7 @@
     {
       "id": "extend",
       "view": "angle",
-      "height": 5.2,
+      "height": 5.4,
       "pause": 1.75,
       "lines": [
         {
@@ -172,7 +172,7 @@
     {
       "id": "return",
       "view": "side",
-      "height": 5.1,
+      "height": 5.4,
       "pause": 3.4,
       "lines": [
         {
