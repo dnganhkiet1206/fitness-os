@@ -268,6 +268,49 @@ extension View {
   }
 }
 
+extension View {
+  /// For a sheet that opens with a zoom: a sideways swipe no longer closes it, a pull down still does.
+  ///
+  /// Thẻ (sheet) mở bằng zoom: iOS cho kéo ngang cũng đóng thẻ, nên vuốt hụt cây thước của "Cân hôm nay" là mất số
+  /// đang chọn (Kiệt 28/12). Cú kéo ngang bị giữ lại; kéo xuống vẫn đóng, thẻ vẫn phóng ra từ ô vừa chạm.
+  func sheetZoom(ifFrom id: String?, in space: Namespace.ID) -> some View {
+    gesture(SidewaysHold()).todayZoom(ifFrom: id, in: space)
+  }
+}
+
+private struct SidewaysHold: UIGestureRecognizerRepresentable {
+  func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
+
+  func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
+    let pan = UIPanGestureRecognizer()
+    pan.cancelsTouchesInView = false
+    pan.delegate = context.coordinator
+    return pan
+  }
+
+  final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+    func gestureRecognizerShouldBegin(_ g: UIGestureRecognizer) -> Bool {
+      guard let pan = g as? UIPanGestureRecognizer else { return false }
+      let v = pan.velocity(in: pan.view)
+      return abs(v.x) > abs(v.y)
+    }
+
+    /// Cú kéo đóng thẻ của hệ thống: nằm ở lớp bọc ngoài nội dung. Thước, dải cuộn và nút bên trong không đụng tới.
+    private func closesSheet(_ other: UIGestureRecognizer, _ g: UIGestureRecognizer) -> Bool {
+      guard other is UIPanGestureRecognizer, let inside = g.view, let v = other.view, !(v is UIScrollView) else { return false }
+      return inside.isDescendant(of: v)
+    }
+
+    func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
+      !closesSheet(other, g)
+    }
+
+    func gestureRecognizer(_ g: UIGestureRecognizer, shouldBeRequiredToFailBy other: UIGestureRecognizer) -> Bool {
+      closesSheet(other, g)
+    }
+  }
+}
+
 /// Khoá cử chỉ "vuốt về" khi Hôm nay đang là trang gốc (#527, 20/10).
 ///
 /// iOS 26: sau một lần mở rồi đóng màn zoom (`todayZoom`), cử chỉ vuốt-về toàn

@@ -35,11 +35,21 @@ import Testing
     #expect(a.mirrored.mirrored == a)
   }
 
-  @Test func weatherAndStageChangeTheLight() {
+  @Test func weatherChangesTheLight() {
     let clear = KoaAmbience.room(room(light: true), weather: .clear)
     #expect(KoaAmbience.room(room(light: true), weather: .rain) != clear)
-    let floors = KoaPlatform.allCases.map { KoaAmbience.room(room(light: false, stage: $0), weather: .clear).beams.last?.colour }
-    #expect(Set(floors).count == KoaPlatform.allCases.count)
+  }
+
+  /// Koa's feet keep the colour of the fur; only a lamp set into the stage reaches them from below (Kiệt 28/12).
+  @Test func onlyALampInTheStageLightsTheFeet() {
+    func fromBelow(_ a: KoaAmbience) -> Bool { a.beams.contains { $0.fromY > 240 } }
+    for light in [true, false] {
+      for s in KoaPlatform.allCases {
+        #expect(fromBelow(.room(room(light: light, stage: s), weather: .clear)) == (s == .night))
+      }
+      #expect(!fromBelow(.page(light: light)) && !fromBelow(.bedroom(light: light)))
+    }
+    #expect(!fromBelow(.sunrise))
   }
 
   @Test func everyPlaceStaysReadable() {
