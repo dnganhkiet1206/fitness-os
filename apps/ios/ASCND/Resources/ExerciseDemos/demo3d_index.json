@@ -36,7 +36,8 @@
     "barbell_glute_bridge",
     "sumo_deadlift",
     "standing_dumbbell_press",
-    "arnold_dumbbell_press"
+    "arnold_dumbbell_press",
+    "reverse_flyes"
   ],
   "files": {
     "arnold_dumbbell_press_demo": "b938341d70b4cbf4",
@@ -76,6 +77,7 @@
     "pullups_demo": "1a72653ccf822705",
     "push_up_demo": "b3503e66b2bbb0e0",
     "reverse_barbell_curl_demo": "49cc331a23b68d46",
+    "reverse_flyes_demo": "0db043034ebae25f",
     "romanian_deadlift_demo": "3bdabceb15e39558",
     "side_lateral_raise_demo": "53578047f1d58089",
     "side_lateral_raise_tempo": "ed08a76899c16572",

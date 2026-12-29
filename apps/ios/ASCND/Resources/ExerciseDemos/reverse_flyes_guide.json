@@ -1,0 +1,160 @@
+{
+  "schema": 1,
+  "primary": [
+    "delt_rear"
+  ],
+  "secondary": [
+    "traps"
+  ],
+  "equipment": "dumbbell_12kg",
+  "pair": true,
+  "heights": {
+    "angle": 4.8,
+    "front": 5.0,
+    "side": 4.2,
+    "back": 5.0
+  },
+  "steps": [
+    {
+      "id": "whole",
+      "view": "angle",
+      "height": 4.8,
+      "lines": [],
+      "text": {
+        "en": {
+          "title": "Watch the whole rep",
+          "body": "Standing bent-over variation, no bench needed. Feel the back of your shoulders. Go light and open slowly."
+        },
+        "es": {
+          "title": "Mira la repetición completa",
+          "body": "Variante de pie e inclinado, sin banco. Siente la parte posterior del hombro. Usa poco peso y abre despacio."
+        },
+        "vi": {
+          "title": "Xem trọn động tác",
+          "body": "Biến thể đứng cúi người, không cần ghế. Tập trung vào vai sau. Chọn tạ nhẹ, mở tay chậm."
+        }
+      }
+    },
+    {
+      "id": "hinge",
+      "view": "side",
+      "height": 4.0,
+      "pause": 0.2,
+      "lines": [
+        {
+          "from": {
+            "joint": "hip"
+          },
+          "to": {
+            "joint": "shoulder"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Hinge with a flat back",
+          "body": "Hips back, knees soft. Keep your body still for the whole set, no bouncing."
+        },
+        "es": {
+          "title": "Inclínate con la espalda recta",
+          "body": "Cadera atrás, rodillas algo flexionadas. Mantén el cuerpo quieto, sin rebotes."
+        },
+        "vi": {
+          "title": "Cúi người, lưng thẳng",
+          "body": "Đẩy hông ra sau, gối hơi chùng. Giữ nguyên thân suốt hiệp, không nhún."
+        }
+      }
+    },
+    {
+      "id": "elbow",
+      "view": "front",
+      "height": 5.0,
+      "pause": 0.9,
+      "lines": [
+        {
+          "from": {
+            "joint": "shoulder"
+          },
+          "to": {
+            "joint": "elbow"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        },
+        {
+          "from": {
+            "joint": "elbow"
+          },
+          "to": {
+            "joint": "wrist"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Soft elbows, held",
+          "body": "Open your arms out to the sides like wings. The bend in your elbows does not change."
+        },
+        "es": {
+          "title": "Codos algo flexionados, fijos",
+          "body": "Abre los brazos a los lados como alas. La flexión del codo no cambia."
+        },
+        "vi": {
+          "title": "Khuỷu hơi cong, giữ nguyên",
+          "body": "Mở hai tay sang hai bên như dang cánh. Độ cong của khuỷu không đổi."
+        }
+      }
+    },
+    {
+      "id": "top",
+      "view": "back",
+      "height": 5.0,
+      "pause": 1.5,
+      "lines": [
+        {
+          "from": {
+            "joint": "shoulder"
+          },
+          "to": {
+            "joint": "elbow"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Stop at shoulder height",
+          "body": "Draw your shoulder blades together gently, no shrugging. Lower slowly."
+        },
+        "es": {
+          "title": "Detente a la altura del hombro",
+          "body": "Junta suavemente las escápulas, sin encoger los hombros. Baja despacio."
+        },
+        "vi": {
+          "title": "Dừng khi tay ngang vai",
+          "body": "Khép nhẹ hai bả vai, không nhún vai lên tai. Hạ chậm về dưới ngực."
+        }
+      }
+    }
+  ]
+}
