@@ -125,6 +125,10 @@ def fix_chest(P0, P, E, M, rest):
         q = P0.copy(); q[:, 0] = np.abs(q[:, 0]); w = np.clip(1 - np.linalg.norm((q - A([.088, -.118, 1.325])) / A([.105, .075, .085]), axis=1) ** 2, 0, 1) ** 2 * (P0[:, 1] < 0)
         long = np.clip((turned(M, 'upperarm', d) - 45) / 95, 0, 1); P = P + (w * long)[:, None] * (M['l']['spine_03'][:3, :3] @ A([0, .021, .010])); P = flex.ease(P0, P, E, A([.088, -.110, 1.335]), A([.095, .060, .080]), 45, .55 * long)
     if arm > 0: P = flex.ease(P0, P, E, A([.120, -.085, 1.400]), A([.080, .055, .070]), 40, .6 * arm)
+    high = np.clip((turned(M, 'upperarm', d) - 105) / 25, 0, 1)                                   # arm straight up: the cap of the shoulder bunches in one soft fold instead of a cut across it
+    if high > 0: P = flex.ease(P0, P, E, A([.250, -.010, 1.455]), A([.075, .080, .075]), 420, .95 * high)
+    if high > 0:                                                                                 # hanging with the palms towards the face: the outer edge of the pectoral runs up into the arm as a rounded fold, not as a thin sheet
+        web = high * np.clip((-rolled(M) - 55) / 30, 0, 1); P = flex.ease(P0, P, E, A([.170, -.062, 1.370]), A([.062, .062, .105]), 420, .95 * web) if web > 0 else P
     T = M['l']['spine_03'][:3, :3]; lift = np.degrees(np.arcsin(np.clip((T.T @ M['l']['clavicle'][:3, :3] @ A([1., 0, 0]))[2], -1, 1))); bunch = np.clip((lift - 5) / 18, 0, 1) * np.clip((-(T.T @ M['l']['upperarm'][:3, :3] @ d)[2] - .86) / .08, 0, 1)
     if bunch > 0:                                                                                # shoulders shrugged, arms hanging: the upper trapezius gets short and thick and fills the space between neck and shoulder
         at_, r, rise = A([.098, .045, 1.525]), A([.105, .085, .100]), A([0, .004, .046]); q = P0.copy(); q[:, 0] = np.abs(q[:, 0]); w = np.clip(1 - np.linalg.norm((q - at_) / r, axis=1) ** 2, 0, 1) ** 2
@@ -165,7 +169,7 @@ def fix_elbow(P0, P, E_, M, rest):
     if k > 0:
         for side, r in ((.026, .040), (-.028, .032)): P = flex.ease(P0, P, E_, E + K.f * .032 + K.o * side, A([r, r, r]), 90, .8 * k)
         P = flex.ease(P0, P, E_, E - d * .034 + K.o * .034 + K.f * .020, A([.042, .038, .046]), 110, .8 * k)      # the outer end, above the bone
-    ax = np.cross(u, v); over = M['l']['lowerarm'][:3, :3] @ K.o @ np.cross(ax / (np.linalg.norm(ax) + 1e-9), v); P = clasp(P0, P, M, np.clip((b - 105) / 17, 0, 1) * np.clip((over - .35) / .25, 0, 1))      # only with the palm turned away: palm up, the forearm fills the fold by itself
+    ax = np.cross(u, v); over = M['l']['lowerarm'][:3, :3] @ K.o @ np.cross(ax / (np.linalg.norm(ax) + 1e-9), v); low = np.clip((-u[2] - .85) / .1, 0, 1); P = clasp(P0, P, M, np.clip((b - 105 + 10 * low) / 17, 0, 1) * np.clip((over - .35) / .25, 0, 1), .045 + .020 * low)      # only with the palm turned away: palm up, the forearm fills the fold by itself
     P = clasp(P0, P, M, np.clip((b - 88) / 16, 0, 1) * np.clip((over + .55) / .15, 0, 1) * np.clip((-.05 - over) / .10, 0, 1))      # elbow high, hand hanging below it: the forearm lies half across the fold and would leave a hole at its front end
     return fix_hand(P0, P, E_, M, rest)
 

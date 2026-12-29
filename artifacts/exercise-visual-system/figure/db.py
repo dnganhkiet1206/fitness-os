@@ -2,14 +2,12 @@
 that hinges at the hips and stays balanced over the middle of the feet, and a measure of how near the dumbbell comes to
 the skin. Nothing is copied from a video: every pose is solved from this figure's own lengths."""
 import numpy as np, sculpt as K
-from squat import rest, parent, turn, about, two, at, pt, mirror, both, between
+from squat import rest, parent, turn, about, two, at, pt, mirror, both, between, FIST, THUMB
 import bpy
 A = np.array; U = K.unit; J = K.J; d, d2, f, o = K.d, K.d2, K.f, K.o; X, UP = A([1., 0, 0]), A([0, 0, 1.])
 KEYS = ([0, 9, 18, 27, 36, 45, 54, 63, 72, 81, 90, 100],); RETURNS = True; TOL = 3e-3
 la, lb, lt, lc = (np.linalg.norm(J[b] - J[a]) for a, b in (('shoulder', 'elbow'), ('elbow', 'wrist'), ('hip', 'knee'), ('knee', 'ankle')))
 ALONG, OFF, TILT, HEAD, HALF, NECK = .073, .0283, 10, .068, .150, .058   # middle of the handle from the wrist: along the hand and out of the palm; the handle lies across the palm at a slight slant, thumb end further out; the dumbbell: radius, half length, where a head begins
-FIST = dict(index=(65, 75, 30), middle=(82, 84, 28), ring=(78, 77, 24), pinky=(62, 53, 30))                      # solved so that the skin of every finger bone rests on a 32 mm handle
-THUMB = A([.1254, .4707, -.8461]), A([.7919, -.0087, .6106]), (45.2, 24.6)                                          # solved on the flesh itself: closes over the handle and the index finger, its tip between index and middle finger
 FOOT = J['ankle'][1] - .055                                              # middle of the foot
 _m = bpy.data.objects['Figure'].data; SKIN = np.empty(len(_m.vertices) * 3); _m.vertices.foreach_get('co', SKIN); SKIN = SKIN.reshape(-1, 3)
 smooth = lambda u: u * u * (3 - 2 * u)

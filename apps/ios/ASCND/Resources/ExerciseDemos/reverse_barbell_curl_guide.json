@@ -1,0 +1,143 @@
+{
+  "schema": 1,
+  "primary": [
+    "forearms",
+    "brachialis"
+  ],
+  "secondary": [
+    "biceps"
+  ],
+  "equipment": "barbell_60kg",
+  "heights": {
+    "angle": 4.6,
+    "side": 4.2
+  },
+  "steps": [
+    {
+      "id": "whole",
+      "view": "angle",
+      "height": 4.6,
+      "lines": [],
+      "text": {
+        "en": {
+          "title": "Watch the whole rep",
+          "body": "Feel your forearms and the outside of your upper arms. Lift smoothly, lower slowly."
+        },
+        "es": {
+          "title": "Mira la repetición completa",
+          "body": "Siente los antebrazos y la parte externa del brazo. Sube suave, baja despacio."
+        },
+        "vi": {
+          "title": "Xem trọn động tác",
+          "body": "Tập trung vào cẳng tay và mặt ngoài bắp tay. Lên đều, hạ xuống chậm."
+        }
+      }
+    },
+    {
+      "id": "grip",
+      "view": "front",
+      "height": 4.2,
+      "pause": 0.2,
+      "lines": [
+        {
+          "from": {
+            "joint": "elbow"
+          },
+          "to": {
+            "joint": "wrist"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Palms face down",
+          "body": "Hands shoulder-width apart. Use less weight than with your palms up."
+        },
+        "es": {
+          "title": "Palmas hacia abajo",
+          "body": "Manos al ancho de los hombros. Usa menos peso que con las palmas arriba."
+        },
+        "vi": {
+          "title": "Lòng bàn tay úp xuống",
+          "body": "Tay nắm rộng bằng vai. Dùng tạ nhẹ hơn khi nắm ngửa."
+        }
+      }
+    },
+    {
+      "id": "elbows",
+      "view": "side",
+      "height": 4.2,
+      "pause": 1.3,
+      "lines": [
+        {
+          "from": {
+            "joint": "shoulder"
+          },
+          "to": {
+            "joint": "elbow"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Elbows by your sides",
+          "body": "Only your forearms move. Keep your upper arms still and do not swing."
+        },
+        "es": {
+          "title": "Codos junto a los costados",
+          "body": "Solo se mueven los antebrazos. Brazos quietos, sin balancearte."
+        },
+        "vi": {
+          "title": "Khuỷu ở cạnh sườn",
+          "body": "Chỉ cẳng tay di chuyển. Bắp tay đứng yên, không đung đưa người."
+        }
+      }
+    },
+    {
+      "id": "wrist",
+      "view": "angle",
+      "height": 3.8,
+      "pause": 1.9,
+      "lines": [
+        {
+          "from": {
+            "joint": "elbow"
+          },
+          "to": {
+            "joint": "wrist"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Keep your wrists straight",
+          "body": "The back of your hand stays in line with your forearm. Do not let it drop."
+        },
+        "es": {
+          "title": "Muñecas rectas",
+          "body": "El dorso de la mano sigue la línea del antebrazo. No la dejes caer."
+        },
+        "vi": {
+          "title": "Cổ tay giữ thẳng",
+          "body": "Mu bàn tay thẳng hàng với cẳng tay từ dưới lên trên, không gập xuống."
+        }
+      }
+    }
+  ]
+}
