@@ -11,6 +11,8 @@
   /// `Resources/ExerciseDemos` và các khối `#if DEBUG` trong `ExerciseGuideView`.
   enum ExerciseDemo3D {
     struct Demo {
+      /// Mã bài (`back_squat`): tên gốc của mọi tệp của bài.
+      var id = ""
       /// USDZ hoạt hình (`Resources/ExerciseDemos`), không đuôi file.
       var usdzFile: String
       /// Clip vòng lặp của góc 45°: chỉ làm nền cho tấm ảnh đại diện ở đầu
@@ -56,6 +58,10 @@
       /// File 3D phải có trong bundle để mở bài: file chuyển động (dạng khối)
       /// hoặc USDZ đầy đủ (bài cũ).
       var bundledFile: String { motionFile ?? usdzFile }
+      /// Bài mở được: có nhân vật mới, hoặc có tệp 3D cũ trong bundle.
+      var isBundled: Bool {
+        FigurePack.exists(id) || (!bundledFile.isEmpty && Bundle.main.url(forResource: bundledFile, withExtension: "usdz") != nil)
+      }
     }
 
     /// Nhân vật dùng chung cho mọi bài dạng khối (`characters/master_character_003/usdz`).
@@ -88,7 +94,8 @@
       let title: String
       let family_label: String
       let aliases: [String]
-      let usdz: String
+      /// Trống khi bài chỉ có trên nhân vật mới (`FigurePack`).
+      let usdz: String?
       let loop: String?
       let poster: String
       let duration_s: Double
@@ -133,10 +140,11 @@
 
     private static func makeDemo(_ f: DemoFile) -> Demo {
       var d = Demo(
-        usdzFile: f.usdz, loopFile: f.loop, posterFile: f.poster, durationS: f.duration_s,
+        usdzFile: f.usdz ?? "", loopFile: f.loop, posterFile: f.poster, durationS: f.duration_s,
         legend: f.legend.map { LegendEntry(hex: $0.hex, nameKey: $0.name_key, roleKey: $0.role_key) })
       if let p = vector(f.camera.position) { d.cameraPosition = p }
       if let t = vector(f.camera.target) { d.cameraTarget = t }
+      d.id = f.id
       d.focusTexturePrefix = f.focus_prefix
       d.motionFile = f.motion
       d.fullTexturePrefix = f.full_prefix
@@ -200,7 +208,7 @@
     /// bản 3D hay thiếu USDZ trong bundle.
     static func posterURL(for name: String) -> URL? {
       guard let demo = demo(for: name),
-        Bundle.main.url(forResource: demo.bundledFile, withExtension: "usdz") != nil
+        demo.isBundled
       else { return nil }
       return Bundle.main.url(forResource: demo.posterFile, withExtension: "jpg")
     }
@@ -209,7 +217,7 @@
     /// mở trình xem 3D, không phát clip này. Trả nil khi thiếu USDZ.
     static func media(for name: String, alt: String?) -> MediaState? {
       guard let demo = demo(for: name),
-        Bundle.main.url(forResource: demo.bundledFile, withExtension: "usdz") != nil,
+        demo.isBundled,
         let loop = demo.loopFile,
         let video = Bundle.main.url(forResource: loop, withExtension: "mp4"),
         let poster = Bundle.main.url(forResource: demo.posterFile, withExtension: "jpg")

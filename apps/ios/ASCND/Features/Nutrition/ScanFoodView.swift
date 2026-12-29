@@ -126,6 +126,8 @@ struct ScanFoodView: View {
       .toolbarColorScheme(phase == .capture ? .dark : nil, for: .navigationBar)
     }
     .task {
+      // Hỏi trước khi chụp: chụp xong mới biết không gửi được thì phí công. "Để sau" thì về lại màn ghi món.
+      guard await services.aiConsent.ask() else { return dismiss() }
       if Self.hasCamera, permission == .notDetermined {
         let granted = await AVCaptureDevice.requestAccess(for: .video)
         permission = granted ? .authorized : .denied

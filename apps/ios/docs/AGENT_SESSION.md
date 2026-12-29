@@ -128,6 +128,13 @@ xcrun simctl launch booted com.ascnd.fitnessos.dev
 xcrun simctl io booted screenshot /tmp/ascnd.png   # rồi XEM ảnh
 ```
 
+Xcode báo "watchOS … must be installed" (máy không có watchOS Simulator): sinh project riêng không kèm app Watch, không commit. CI vẫn dựng đủ cả Watch.
+
+```sh
+sed -e '/- target: ASCNDWatch$/,/embed: true/d' project.yml > project-local.yml
+xcodegen generate --spec project-local.yml; rm project-local.yml
+```
+
 - Bản Debug có tên **ASCND Dev**, bundle `com.ascnd.fitnessos.dev`.
 - Chế độ tối: `xcrun simctl ui booted appearance dark`, trả lại bằng `light`.
 - Chữ lớn: `xcrun simctl ui booted content_size extra-extra-large`.

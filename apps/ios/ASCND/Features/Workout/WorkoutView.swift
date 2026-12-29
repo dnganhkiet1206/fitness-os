@@ -2553,7 +2553,7 @@ private struct GuideSheets: ViewModifier {
         )) { t in
           // Nút sách chỉ khi trang hướng dẫn có nội dung thật.
           let hasGuide = guides.thumbnail(exerciseId: t.exerciseId, name: t.name, lang: lang)?.hasContent == true
-          ExerciseDemo3DView(name: t.name, onFullGuide: hasGuide ? {
+          ExerciseDemoScreen(name: t.name, onFullGuide: hasGuide ? {
             // Đóng 3D rồi mở trang hướng dẫn đầy đủ.
             demoTarget = nil
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { guideTarget = t }

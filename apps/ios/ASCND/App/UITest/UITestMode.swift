@@ -103,6 +103,10 @@
     /// `-uiTestLongBreak`: mọi buổi tập lùi 30 ngày, coi như nghỉ dài (KOA-T04: thẻ tuần nhẹ → buổi nhẹ giảm tạ).
     static var longBreak: Bool { flag("uiTestLongBreak") }
 
+    /// `-uiTestAskAI`: màn hỏi gửi dữ liệu cho AI hiện như với người dùng thật. Mặc định bộ kiểm coi như đã đồng ý,
+    /// vì máy chủ giả không gửi gì đi.
+    static var askAI: Bool { flag("uiTestAskAI") }
+
     /// `-uiTestNewAccount`: tài khoản vừa làm quen xong, chưa ghi gì (chỉ có hồ sơ và thư viện bài tập): xem màn
     /// trống mà người dùng nào cũng gặp đầu tiên.
     static var newAccount: Bool { flag("uiTestNewAccount") }

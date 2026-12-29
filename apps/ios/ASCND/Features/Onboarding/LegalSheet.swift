@@ -93,7 +93,13 @@ struct LegalDocumentView: View {
 
   let content: LegalContent?
   let tabs: [Tab]
-  @State private var tab: Tab = .terms
+  @State private var tab: Tab
+
+  init(content: LegalContent?, tabs: [Tab]) {
+    self.content = content
+    self.tabs = tabs
+    _tab = State(initialValue: tabs.first ?? .terms)
+  }
 
   var body: some View {
     VStack(spacing: 0) {
