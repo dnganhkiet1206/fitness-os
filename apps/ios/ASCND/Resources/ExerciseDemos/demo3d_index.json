@@ -34,9 +34,13 @@
     "good_morning",
     "barbell_incline_bench_press",
     "barbell_glute_bridge",
-    "sumo_deadlift"
+    "sumo_deadlift",
+    "standing_dumbbell_press",
+    "arnold_dumbbell_press",
+    "reverse_flyes"
   ],
   "files": {
+    "arnold_dumbbell_press_demo": "b938341d70b4cbf4",
     "back_squat_demo": "8e0c4baf31cae9cf",
     "back_squat_tempo": "7c04d6125b12b98f",
     "band_pull_apart_demo": "017466cbd6f1453c",
@@ -73,9 +77,11 @@
     "pullups_demo": "1a72653ccf822705",
     "push_up_demo": "b3503e66b2bbb0e0",
     "reverse_barbell_curl_demo": "49cc331a23b68d46",
+    "reverse_flyes_demo": "0db043034ebae25f",
     "romanian_deadlift_demo": "3bdabceb15e39558",
     "side_lateral_raise_demo": "53578047f1d58089",
     "side_lateral_raise_tempo": "ed08a76899c16572",
+    "standing_dumbbell_press_demo": "f01cc66f70c14794",
     "standing_military_press_demo": "e7b6f076565f6b6e",
     "stiff_leg_dumbbell_deadlift_demo": "38b14140af35003c",
     "stiff_leg_dumbbell_deadlift_tempo": "353a00506d692c50",

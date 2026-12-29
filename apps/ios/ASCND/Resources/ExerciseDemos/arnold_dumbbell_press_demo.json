@@ -1,0 +1,60 @@
+{
+  "schema": 1,
+  "id": "arnold_dumbbell_press",
+  "title": "Arnold Dumbbell Press",
+  "family_label": "arnold_dumbbell_press (nhân vật tự nặn)",
+  "aliases": [
+    "arnold dumbbell press",
+    "arnold press",
+    "seated arnold press"
+  ],
+  "usdz": null,
+  "loop": null,
+  "poster": "arnold_dumbbell_press_poster",
+  "duration_s": 4.4,
+  "camera": {
+    "position": null,
+    "target": null
+  },
+  "legend": [
+    {
+      "hex": "#E8552B",
+      "name_key": "eg.demo3d.legend.deltoidAnterior",
+      "role_key": "eg.demo3d.legend.primary"
+    },
+    {
+      "hex": "#E8552B",
+      "name_key": "eg.demo3d.legend.deltoidLateral",
+      "role_key": "eg.demo3d.legend.primary"
+    },
+    {
+      "hex": "#F2A33A",
+      "name_key": "eg.demo3d.legend.triceps",
+      "role_key": "eg.demo3d.legend.secondary"
+    },
+    {
+      "hex": "#F2A33A",
+      "name_key": "eg.demo3d.legend.trapeziusUpper",
+      "role_key": "eg.demo3d.legend.secondary"
+    }
+  ],
+  "roles": {
+    "primary": [
+      "deltoid_anterior",
+      "deltoid_lateral"
+    ],
+    "secondary": [
+      "triceps",
+      "trapezius_upper"
+    ],
+    "stabilizing": [
+      "rectus_abdominis"
+    ]
+  },
+  "focus_prefix": null,
+  "motion": null,
+  "full_prefix": null,
+  "review": null,
+  "note": "29/12: bản chuẩn, ngồi tựa ghế 70 độ, xoay từ lòng bàn tay quay vào mặt tới hướng ra trước; chưa có huấn luyện viên duyệt",
+  "modules": {}
+}

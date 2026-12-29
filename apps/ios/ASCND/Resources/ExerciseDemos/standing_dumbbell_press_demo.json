@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "id": "standing_dumbbell_press",
+  "title": "Standing Dumbbell Press",
+  "family_label": "standing_dumbbell_press (nhân vật tự nặn)",
+  "aliases": [
+    "standing dumbbell press",
+    "standing dumbbell shoulder press",
+    "standing db press"
+  ],
+  "usdz": null,
+  "loop": null,
+  "poster": "standing_dumbbell_press_poster",
+  "duration_s": 5.2,
+  "camera": {
+    "position": null,
+    "target": null
+  },
+  "legend": [
+    {
+      "hex": "#E8552B",
+      "name_key": "eg.demo3d.legend.deltoidAnterior",
+      "role_key": "eg.demo3d.legend.primary"
+    },
+    {
+      "hex": "#E8552B",
+      "name_key": "eg.demo3d.legend.deltoidLateral",
+      "role_key": "eg.demo3d.legend.primary"
+    },
+    {
+      "hex": "#F2A33A",
+      "name_key": "eg.demo3d.legend.triceps",
+      "role_key": "eg.demo3d.legend.secondary"
+    },
+    {
+      "hex": "#F2A33A",
+      "name_key": "eg.demo3d.legend.trapeziusUpper",
+      "role_key": "eg.demo3d.legend.secondary"
+    }
+  ],
+  "roles": {
+    "primary": [
+      "deltoid_anterior",
+      "deltoid_lateral"
+    ],
+    "secondary": [
+      "triceps",
+      "trapezius_upper"
+    ],
+    "stabilizing": [
+      "rectus_abdominis",
+      "gluteus_maximus"
+    ]
+  },
+  "focus_prefix": null,
+  "motion": null,
+  "full_prefix": null,
+  "review": null,
+  "note": "29/12: bản chuẩn, đứng, khuỷu hơi ra trước, lòng bàn tay hướng ra trước chếch vào trong; chưa có huấn luyện viên duyệt",
+  "modules": {}
+}
