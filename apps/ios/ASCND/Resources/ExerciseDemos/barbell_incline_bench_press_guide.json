@@ -1,0 +1,155 @@
+{
+  "schema": 1,
+  "primary": [
+    "chest"
+  ],
+  "secondary": [
+    "delt_front",
+    "triceps"
+  ],
+  "equipment": "barbell_60kg",
+  "stand": "low_incline_bench",
+  "center": -0.05,
+  "shadow": [
+    1.3,
+    1.9
+  ],
+  "heights": {
+    "angle": 5.2,
+    "front": 5.2,
+    "side": 4.6,
+    "back": 5.2
+  },
+  "steps": [
+    {
+      "id": "whole",
+      "view": "angle",
+      "height": 5.2,
+      "lines": [],
+      "text": {
+        "en": {
+          "title": "Watch the whole rep",
+          "body": "Feel your upper chest. Lower the bar slowly to it, then press up over your shoulders."
+        },
+        "es": {
+          "title": "Mira la repetición completa",
+          "body": "Siente el pecho superior. Baja la barra despacio hasta él y empuja sobre los hombros."
+        },
+        "vi": {
+          "title": "Xem trọn động tác",
+          "body": "Tập trung vào ngực trên. Hạ thanh chậm tới ngực trên, đẩy thẳng lên trên vai."
+        }
+      }
+    },
+    {
+      "id": "bench",
+      "view": "side",
+      "height": 4.6,
+      "pause": 0.2,
+      "lines": [
+        {
+          "from": {
+            "joint": "hip"
+          },
+          "to": {
+            "joint": "shoulder"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Bench at about 30 degrees",
+          "body": "Steeper shifts the work to your shoulders. Back, hips and head on the pad, feet planted."
+        },
+        "es": {
+          "title": "Banco a unos 30 grados",
+          "body": "Más inclinado trabaja más el hombro. Espalda, cadera y cabeza apoyadas, pies firmes."
+        },
+        "vi": {
+          "title": "Ghế nghiêng khoảng 30 độ",
+          "body": "Dốc hơn thì vai làm nhiều hơn. Lưng, mông và đầu tựa ghế, chân đặt vững."
+        }
+      }
+    },
+    {
+      "id": "forearm",
+      "view": "front",
+      "height": 4.8,
+      "pause": 2.4,
+      "lines": [
+        {
+          "from": {
+            "joint": "elbow"
+          },
+          "to": {
+            "joint": "wrist"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Forearms upright under the bar",
+          "body": "Hands a little wider than your shoulders. Elbows under the bar, not flared out."
+        },
+        "es": {
+          "title": "Antebrazos verticales bajo la barra",
+          "body": "Manos algo más anchas que los hombros. Codos bajo la barra, sin abrirlos."
+        },
+        "vi": {
+          "title": "Cẳng tay dựng đứng dưới thanh",
+          "body": "Tay rộng hơn vai một chút. Khuỷu nằm dưới thanh, không bè ngang."
+        }
+      }
+    },
+    {
+      "id": "touch",
+      "view": "side",
+      "height": 4.4,
+      "pause": 2.4,
+      "fade_equipment": true,
+      "lines": [
+        {
+          "from": {
+            "joint": "bar"
+          },
+          "to": {
+            "joint": "bar",
+            "axis": {
+              "y": 0
+            }
+          },
+          "style": "dotted",
+          "dots": [
+            true,
+            false
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Touch your upper chest lightly",
+          "body": "Touch, then press back up over your shoulders. Do not bounce the bar."
+        },
+        "es": {
+          "title": "Toca suave el pecho superior",
+          "body": "Toca y empuja de nuevo sobre los hombros. No rebotes la barra."
+        },
+        "vi": {
+          "title": "Chạm nhẹ ngực trên",
+          "body": "Thanh chạm nhẹ rồi đẩy lên trên vai. Không nảy thanh trên ngực."
+        }
+      }
+    }
+  ]
+}
