@@ -4,7 +4,7 @@ from bardeadlift import *
 from db import KEYS
 
 PITCH, BEND, HOLD = 50, 26, .285                 # trunk from upright; knee bend; hand from the middle: a little wider than the shoulders
-TOUCH, FLARE = 1.165, .62                        # height, standing, of the place on the trunk the bar comes to; how far the elbows leave the body
+TOUCH, FLARE = 1.130, .62                        # height, standing, of the place on the trunk the bar comes to; how far the elbows leave the body
 timeline = rep(1.2, .4, 1.9)
 _y = SKIN[(np.abs(SKIN[:, 0]) < .13) & (np.abs(SKIN[:, 2] - TOUCH) < .03)][:, 1].min() - BAR - .004
 

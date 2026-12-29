@@ -8,7 +8,7 @@ from ohp import under, _face
 
 HOLD, BAR, NEAR = .360, .014, .020               # hand from the middle: a hand's width outside the shoulders; radius of the bar; bar to face
 START = (-.078, 1.095)                           # bar at the bottom: in front of the collarbones, just under the chin
-FLARE = (10, 4)                                  # forearm: elbows this much inside the hands at the bottom, outside half-way, degrees
+FLARE = (8, 14)                                 # forearm: elbows this much inside the hands at the bottom, outside half-way, degrees
 BACK = .43                                       # part of the way at which the bar, now past the face, begins to move back over the shoulders
 timeline = rep(1.5, .4, 2.0)
 

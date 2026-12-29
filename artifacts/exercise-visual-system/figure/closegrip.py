@@ -3,8 +3,8 @@ joints, the bar a little lower on the chest, elbows close to the trunk. frame(i)
 import bench
 from bench import *
 from bench import trunk, tilt, elbow, timeline
-GRIP, TOUCH, CHEST = .240, .200, .745                                    # half grip, bar towards the feet from the shoulder, bar height on the chest
-POLE = A([.65, -.75, -.30])                                              # elbows go halfway out and towards the feet, so that upper arm and trunk stay about 40 degrees apart at the bottom
+GRIP, TOUCH, CHEST = .270, .200, .745                                    # half grip, bar towards the feet from the shoulder, bar height on the chest
+POLE = A([.50, -.75, -.40])                                              # elbows go halfway out and towards the feet, so that upper arm and trunk stay about 30 degrees apart at the bottom
 
 
-def frame(i): return bench.frame(i, GRIP, TOUCH, CHEST, POLE, .16)      # the hands lean a little with the forearms, so the wrists hardly bend sideways
+def frame(i): return bench.frame(i, GRIP, TOUCH, CHEST, POLE, .16, SLANT=(.65, .75))      # the hands lean a little with the forearms, so the wrists hardly bend sideways
