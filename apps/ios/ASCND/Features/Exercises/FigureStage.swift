@@ -12,7 +12,8 @@
   final class FigurePlayer {
     struct Camera { var yaw: Float; var pitch: Float; var height: Float }
     static let fov: Float = 26
-    static let heights: ClosedRange<Float> = 1.5...4.8
+    /// Gần nhất còn thấy khoảng nửa người: gần hơn nữa thì mất ngữ cảnh của động tác.
+    static let heights: ClosedRange<Float> = 1.4...4.8
     static func preset(_ v: FigureGuide.View) -> Camera {
       switch v {
       case .angle: Camera(yaw: -38 * .pi / 180, pitch: 9 * .pi / 180, height: 4.3)
@@ -36,6 +37,10 @@
     var focus: Float = 1.3
     var focusGoal: Float = 0
     private var focused: Float = 0
+    /// Khung nhìn lệch sang chỗ hai ngón chụm (mét, ngang và dọc).
+    var pan: SIMD2<Float> = .zero
+    var panGoal: SIMD2<Float> = .zero
+    private var anchor: SIMD2<Float>?
     var now = preset(.angle)
     var goal = preset(.angle)
     var still = false  // Giảm chuyển động: góc nhìn đổi ngay, không trượt
@@ -54,6 +59,23 @@
       let p = Self.preset(v)
       goal = Camera(yaw: Self.near(now.yaw, p.yaw), pitch: p.pitch, height: height ?? p.height)
     }
+
+    /// Phóng to vào đúng chỗ hai ngón chụm: điểm đó đứng yên dưới tay. Thu về cỡ thường thì khung tự về giữa.
+    func zoom(by scale: Float, at p: CGPoint) {
+      let x = Float((p.x - size.width / 2) / max(size.height, 1)), y = Float((p.y - size.height / 2) / max(size.height, 1))
+      let from = lens.target
+      let spot = anchor ?? [from.x + x * now.height, from.y - y * now.height]
+      anchor = spot
+      goal.height = min(max(now.height / scale, Self.heights.lowerBound), Self.heights.upperBound)
+      now.height = goal.height
+      pan = .zero
+      let middle = lens.target.y, free = min(max((3.4 - now.height) / 0.7, 0), 1)
+      let reach = SIMD2<Float>(min(max(spot.x - x * now.height, -0.8), 0.8), min(max(spot.y + y * now.height, 0.2), 1.9) - middle)
+      pan = reach * free
+      panGoal = pan
+    }
+
+    func endZoom() { anchor = nil }
 
     /// Thả tay gần một góc chuẩn thì về đúng góc đó; trả góc vừa bắt được.
     func release(velocity: Float) -> FigureGuide.View? {
@@ -90,6 +112,7 @@
       secondary += (secondaryGoal - secondary) * k
       equipment += (equipmentGoal - equipment) * k
       focused += (focusGoal - focused) * k
+      pan += (panGoal - pan) * k
     }
 
     /// Bàn chân luôn đứng ở `floorY`; phóng to thì chuyển dần về giữa thân.
@@ -100,8 +123,8 @@
       let base = w * feet + (1 - w) * (0.80 - now.height * 0.115)
       // Chỗ cần nhìn nằm giữa thanh tiêu đề và hàng nút góc nhìn.
       let middle = Float(((headY + floorY) / 2 - size.height / 2) / max(size.height, 1)) * now.height
-      let y = base + (focus + middle - base) * focused
-      return ([0, y + sin(now.pitch) * d, cos(now.pitch) * d], [0, y, 0])
+      let y = base + (focus + middle - base) * focused + pan.y
+      return ([pan.x, y + sin(now.pitch) * d, cos(now.pitch) * d], [pan.x, y, 0])
     }
 
     /// Điểm trên người → điểm trên màn.
@@ -123,6 +146,7 @@
     private let backdrop: ModelEntity
     private let figure: ModelEntity
     private var equipment: Entity?
+    private var pair: [Entity] = []
     private var band: FigureBand?
     private let pack: FigurePack
     private let mesh: LowLevelMesh
@@ -159,7 +183,13 @@
       turntable.addChild(content)
       content.position.z = -(pack.guide.center ?? 0)
       content.addChild(figure)
+      let layers = ModelSortGroup(depthPass: nil)
+      if let ground = Self.ground() {
+        ground.components.set(ModelSortGroupComponent(group: layers, order: 0))
+        root.addChild(ground)  // đứng yên với phòng, không xoay theo người
+      }
       if let shadow = Self.floorShadow(pack.guide) {
+        shadow.components.set(ModelSortGroupComponent(group: layers, order: 1))
         shadow.position.z = pack.guide.center ?? 0
         content.addChild(shadow)
       }
@@ -170,9 +200,15 @@
       root.addChild(camera)
       await light()
       if let key = pack.guide.equipment, let tool = await Self.tool(key) {
-        content.addChild(tool)
-        equipment = tool
-        lit(tool)
+        if pack.guide.pair == true {
+          let both = Entity()  // một nút cha để mờ cùng lúc
+          pair = [tool, tool.clone(recursive: true)]
+          pair.forEach { both.addChild($0) }
+          equipment = both
+        } else {
+          equipment = tool
+        }
+        if let equipment { content.addChild(equipment); lit(equipment) }
       }
       if pack.guide.band == true, let strip = await FigureBand(rest: pack.joint("bar", at: 0)?.x ?? 0.2) {
         content.addChild(strip.entity)
@@ -201,6 +237,7 @@
         shownTime = player.time
         pose(weights: pack.weights(at: player.time))
         if let band { band.draw(pack, at: player.time) }
+        else if !pair.isEmpty { hold(at: player.time) }
         else if let bar = pack.joint("bar", at: player.time) { equipment?.position = bar }
       }
       turntable.orientation = simd_quatf(angle: player.now.yaw, axis: [0, 1, 0])
@@ -223,6 +260,18 @@
         shownEquipment = player.equipment
         if player.equipment > 0.985 { equipment?.components.remove(OpacityComponent.self) }
         else { equipment?.components.set(OpacityComponent(opacity: player.equipment)) }
+      }
+    }
+
+    /// Tạ đơn trong tay trái theo ba điểm của bài; tay phải là ảnh gương.
+    private func hold(at t: Double) {
+      guard let c = pack.joint("bar", at: t), let a = pack.joint("bar_axis", at: t), let p = pack.joint("bar_palm", at: t) else { return }
+      for (e, side) in zip(pair, [Float(1), -1]) {
+        let flip = SIMD3<Float>(side, 1, 1)
+        let x = simd_normalize((a - c) * flip), out = (p - c) * flip
+        let y = simd_normalize(out - x * simd_dot(out, x))
+        e.position = c * flip
+        e.orientation = simd_quatf(simd_float3x3(x, y, simd_cross(x, y)))
       }
     }
 
@@ -299,7 +348,7 @@
         return m
       }
       let body = try make(UIColor(red: 0.37, green: 0.375, blue: 0.40, alpha: 1), 0.42, cloth: 0)
-      var shorts = try make(UIColor(red: 0.115, green: 0.115, blue: 0.125, alpha: 1), 0.8, cloth: 1)
+      var shorts = try make(UIColor(red: 0.165, green: 0.165, blue: 0.18, alpha: 1), 0.72, cloth: 1)
       if let mark = await brandMark() { shorts.custom.texture = .init(mark) }
       return [body, shorts]
     }
@@ -373,6 +422,30 @@
       return CGImage(width: w, height: h, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: w * 4,
         space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
         provider: p, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
+    }
+
+    /// Mặt sàn mờ: sáng hơn tường một chút, trải hết chiều ngang và chỉ tan dần ra xa. Không thành hình tròn,
+    /// để không giống vòng sáng sân khấu (Kiệt 27/12, 28/12).
+    private static func ground() -> Entity? {
+      let w = 256, h = 512, near = 4.0, far = -11.0, strength = 0.045
+      var noise = SystemRandomNumberGenerator()
+      var px = [UInt8](repeating: 0, count: w * h * 4)
+      for y in 0..<h {
+        let z = far + (near - far) * (Double(y) + 0.5) / Double(h)
+        let u = min(max((z - far) / (2.0 - far), 0), 1)
+        let fade: Double = u * u * (3 - 2 * u) * strength * 255
+        for x in 0..<w {
+          let a = UInt8(min(max(fade + Double.random(in: 0..<1, using: &noise), 0), 255))
+          for k in 0..<4 { px[(y * w + x) * 4 + k] = a }  // trắng, nhân sẵn độ trong
+        }
+      }
+      guard let image = image(px, w, h), let t = try? TextureResource(image: image, options: .init(semantic: .color)) else { return nil }
+      var m = UnlitMaterial(applyPostProcessToneMap: false)
+      m.color = .init(tint: .white, texture: .init(t))
+      m.blending = .transparent(opacity: .init(floatLiteral: 1))
+      let e = ModelEntity(mesh: .generatePlane(width: 24, depth: Float(near - far)), materials: [m])
+      e.position = [0, 0, Float(near + far) / 2]
+      return e
     }
 
     /// Bóng tiếp xúc mềm dưới người, không có vòng sáng trên sàn. Bóng nhỏ ở chỗ tay chân chạm sàn, vẽ chung một tấm: nhiều tấm trong suốt đè nhau thì

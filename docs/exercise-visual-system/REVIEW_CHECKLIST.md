@@ -1,0 +1,70 @@
+# Danh sách soi bài tập 3D
+
+Lập 28/12/2026, sau khi Kiệt thấy ngay Dumbbell Shoulder Press sai mà lượt soi trước bỏ sót (cẳng tay đổ vào trong ở **giữa** động tác, cơ vai bị nuốt ở trên cùng). Sai kỹ thuật là người dùng tập sai theo.
+
+## Luật
+
+1. **Từng bài một.** Chưa đạt hết danh sách thì không chuyển bài.
+2. **Mọi con số chỉ để tham khảo.** `figure/technique.py` đo góc và chỉ ra chỗ cần nhìn; người soi quyết định bằng mắt theo tỷ lệ và giới hạn của chính nhân vật này. Số đạt mà nhìn gượng thì vẫn là chưa đạt; số lệch mà nhìn đúng, đúng cơ học thì được giữ, có ghi lý do.
+3. **Ảnh phải lớn.** Cả người cao ít nhất 400 px mỗi khung; cận cảnh ít nhất 500 px. Ảnh thu nhỏ không tính là đã soi.
+4. **Năm thời điểm:** 0, 25, 50, 75, 100 %. Lỗi thường nằm ở giữa, không nằm ở đầu và cuối.
+5. **Sửa một chỗ thì soi lại toàn bộ danh sách** của bài đó, vì sửa vai có thể làm hỏng ngực.
+6. Chỉ ghi "đạt" cho mục đã nhìn trên **da thật sau lần sửa cuối**.
+
+## A. Cả người (mọi bài, 5 thời điểm, 4 hướng: trước, chéo, bên, sau)
+
+- A1 So với video người thật ở cùng thời điểm: đường tạ, khuỷu, gối, hông, thân
+- A2 Tạ nằm trên khớp đỡ nó; trọng tâm trên giữa bàn chân (hoặc trên ghế)
+- A3 Tạ, ghế, đòn không xuyên vào người; chỗ tì có chạm thật
+- A4 Tư thế không gồng cứng: khuỷu và gối không khoá chết, cổ theo thân
+- A5 Dáng hài hoà, không có khối cơ nào phồng quá so với thân
+- A6 Chuyển động đều, không giật; lúc xuống chậm hơn lúc lên
+
+## B. Từng phần (cận cảnh ở đầu, giữa, cuối)
+
+- B1 Ngón tay ôm sát, đốt gập tự nhiên, ngón cái khoá đúng · B2 Cổ tay thẳng, không gãy
+- B3 Khuỷu: mỏm khuỷu, nếp gập · B4 Bắp tay trước và sau · B5 Vai: ba phần cơ vai còn thấy rõ
+- B6 Nách trước và sau, không rách, không gờ · B7 Xương đòn, cơ thang, cổ · B8 Ngực: căng khi tay lên, không trễ
+- B9 Lưng, bả vai · B10 Bụng, sườn · B11 Hông, nếp quần, ống quần · B12 Đùi trước và sau, mông
+- B13 Gối: xương bánh chè, khoeo · B14 Bắp chân, cổ chân · B15 Bàn chân, ngón chân chạm sàn
+
+## C. Lỗi riêng dễ mắc ở từng bài
+
+| Bài | Phải soi thêm |
+|---|---|
+| Dumbbell Shoulder Press | cẳng tay đứng trên khuỷu cả đường đẩy; khuỷu hơi trước thân; vai không rụt lên tai; lưng dưới không rời ghế; ngực không trễ khi tay cao; ống quần cạnh ghế |
+| Dumbbell Biceps Curl | khuỷu giữ yên cạnh sườn; lòng bàn tay hướng trước từ lúc bắt đầu, cổ tay không gập vào; hai quả tạ không chạm ngực, vai |
+| Hammer Curl | lòng bàn tay hướng vào nhau suốt đường; cẳng tay cạnh; tạ không quệt đùi lúc đầu |
+| Side Lateral Raise | khuỷu dẫn, cao ngang hoặc hơn cổ tay; dừng ngang vai; không nhún cơ thang; vai không lõm ở đỉnh |
+| Stiff-Legged Dumbbell Deadlift | lưng thẳng suốt; hông đẩy ra sau; gối mềm, giữ gần như một góc; tay thẳng; tạ sát chân; cổ theo lưng |
+| Bent Over Two-Dumbbell Row | góc thân không đổi; khuỷu sát sườn, ra sau lưng; bả vai khép; tạ không quệt đùi; cổ theo lưng |
+| Barbell Bench Press | đòn chạm ngực dưới, khoá trên vai; cẳng tay đứng khi đòn ở đáy; khuỷu không vuông góc với thân; mông và vai chạm ghế |
+| Barbell Squat | đòn trên giữa bàn chân; gối theo mũi chân; gót chạm sàn; lưng không tròn ở đáy; nếp quần ở hông |
+| Push-Up | thân một đường thẳng, hông không võng; khuỷu chéo khoảng nửa vuông góc với thân; khuỷu không loe quá bàn tay; đầu theo thân |
+| Band Pull-Apart | tay thẳng ngang vai; bả vai khép ở cuối; không ưỡn lưng; dây ngang ngực, căng thật |
+
+## Sổ kết quả
+
+| Bài | A | B | C | Ngày, ghi chú |
+|---|---|---|---|---|
+| Dumbbell Shoulder Press | đạt | đạt | đạt | 29/12: sửa cẳng tay đổ vào trong, ngực trễ, rãnh đùi khi ngồi, hố ở nếp khuỷu; soi lại trên bản cuối |
+| Dumbbell Biceps Curl | đạt | đạt | đạt | 29/12: sửa nếp khuỷu bị rách, gối phẳng, gờ lưng dưới, ngón chân lõm; 5 thời điểm × 3 góc và 8 ảnh cận |
+| Hammer Curl | đạt | đạt | đạt | 29/12: sửa gợn ở mu bàn tay và cổ tay |
+| Side Lateral Raise | đạt | đạt | đạt | 29/12: sửa lõm ở sườn khi tay giơ ngang |
+| Stiff-Legged Dumbbell Deadlift | đạt | đạt | đạt | 29/12: sửa sóng đều trên quần ở mông, gợn trên bả vai và thắt lưng |
+| Bent Over Two-Dumbbell Row | đạt | đạt | đạt | 29/12: sửa gợn trên bả vai và vai ngoài khi kéo hết |
+| Barbell Bench Press | đạt | đạt | đạt | 29/12: sửa rãnh sắc giữa ngực và vai, lỗ nhỏ trước nách |
+| Barbell Squat | đạt | đạt | đạt | 29/12: làm mềm đầu nếp gấp sau gối |
+| Push-Up | đạt | đạt | đạt | 29/12: tay rộng hơn, khuỷu không loe; sửa mép gãy ở mu cổ tay, nhăn trên đỉnh vai |
+| Band Pull-Apart | đạt | đạt | đạt | 29/12: không phải sửa thêm |
+| Dumbbell Bench Press | đạt | đạt | đạt | 29/12: bài mới; so với video ở 5 thời điểm |
+| Barbell Deadlift | đạt | đạt | đạt | 29/12: bài mới; sửa cạp quần trễ ở giữa khi đứng thẳng |
+| Romanian Deadlift | đạt | đạt | đạt | 29/12: bài mới; so với video ở 5 thời điểm, không phải sửa thêm |
+| Bent Over Barbell Row | đạt | đạt | đạt | 29/12: bài mới; thân hạ từ 55 xuống 50 độ cho gần video; đòn chạm bụng trên, đo cách da 4 mm |
+| Standing Military Press | đạt | đạt | đạt | 29/12: bài mới; khuỷu không loe, đòn sát mặt, khoá trên đỉnh đầu |
+| Barbell Curl | đạt | đạt | đạt | 29/12: bài mới; khuỷu cạnh sườn, thân không ngả, đòn lên ngực trên |
+| Pullups | đạt | đạt | đạt | 29/12: bài mới; nếp nhăn mảnh ở ngực trên khi lên đỉnh do mép giữa ba bó cơ ngực, sửa ở `fix_chest`, soi lại sạch |
+| Lying Triceps Press | đạt | đạt | đạt | 29/12: bài mới; khuỷu đưa nhẹ về phía chân để đòn dừng trên trán; mép ngoài cơ ngực vểnh khi tay giơ thẳng ra trước, đã sửa, soi lại sạch |
+
+Soi lại ngày 29/12 sau khi sửa ngực và nách ở thân: Bench Press, Dumbbell Bench Press, Push-Up, Dumbbell Shoulder Press, Standing Military Press, hai bài Row, Band Pull-Apart, đầu, giữa và cuối pha. Bắt thêm nếp gấp ở nách Dumbbell Bench Press và gợn ngực Barbell Row, **chỉ có ở giữa đường**: điều kiện bật bước vuốt da phải thử ở tư thế lưng chừng, không chỉ ở hai đầu.
+Cùng ngày: góc dưới bả vai lồi nhọn khi tay giơ cao (Lateral Raise, Military Press, Pullups), làm mềm ở `fix_chest`. Đã xem trong simulator: chín bài mở được, tám bài mới lật hết các bước; sửa khung Lying Triceps Press (đầu thanh bị cắt), Pullups và Military Press (đè tiêu đề), Pullups nhìn ngang (cột che thân).

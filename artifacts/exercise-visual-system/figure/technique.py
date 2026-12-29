@@ -1,0 +1,43 @@
+"""Technique check: measures every exercise from its solved bones at 0, 25, 50, 75 and 100 % of the way and compares with limits
+taken from the written technique sources. Run: Blender -b <figure.blend> -P technique.py -- [module ...]. Exit code 1 on a miss.
+Angles in degrees, distances in millimetres. Looking at pictures of the start and the end is not enough: a path can be wrong only in between."""
+import sys, os, importlib
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); sys.dont_write_bytecode = True
+import numpy as np
+A = np.array; U = lambda v: v / np.linalg.norm(v); deg = lambda a, b: float(np.degrees(np.arccos(np.clip(U(a) @ U(b), -1, 1)))); UP = A([0, 0, 1.])
+
+
+def measure(X, J, pt, i):
+    M, c, _ = X.frame(i)[:3]; g = lambda b, k: pt(M[b], J[k]); s, e, w = g('clavicle', 'shoulder'), g('upperarm', 'elbow'), g('lowerarm', 'wrist'); h, k, a = g('pelvis', 'hip'), g('thigh', 'knee'), g('calf', 'ankle')
+    f, q = w - e, c - e; T = M['spine_03'][:3, :3] @ UP
+    return dict(forearm_in=float(np.degrees(np.arctan2(-f[0], abs(f[2])))),      # seen from the front: + = the hand lies inside the elbow
+                forearm_fwd=float(np.degrees(np.arctan2(-f[1], abs(f[2])))),     # seen from the side: + = the hand lies in front of the elbow
+                elbow=180 - deg(e - s, f), arm=deg(e - s, -UP), arm_trunk=deg(e - s, -T), trunk=deg(T, UP), trunk_floor=90 - deg(T, UP),
+                knee=180 - deg(k - h, a - k), hip=180 - deg(k - h, -T), load_mid=float((X.FOOT - c[1]) * 1000) if np.ndim(getattr(X, 'FOOT', A([0]))) == 0 else 0., hand_x=float(c[0] * 1000), hand_z=float(c[2] * 1000), hip_z=float(h[2] * 1000), hip_y=float(h[1] * 1000))
+
+
+# module: {measure: [(lowest, highest) at 0, 25, 50, 75, 100 %]} ; None = not judged
+LIMITS = {
+    'press': dict(forearm_in=[(-10, 5), (-10, 5), (-8, 6), (-5, 12), (0, 16)], forearm_fwd=[(-10, 15)] * 5, elbow=[(55, 105), None, None, None, (150, 178)], arm=[(45, 80), None, None, None, (155, 176)]),
+    'curl': dict(arm=[(0, 20)] * 5, elbow=[(150, 178), None, None, None, (35, 70)], trunk=[(0, 6)] * 5),
+    'hammer': dict(arm=[(0, 20)] * 5, elbow=[(150, 178), None, None, None, (35, 75)], trunk=[(0, 6)] * 5),
+    'lateral': dict(elbow=[(145, 178)] * 5, arm=[(0, 22), None, None, None, (75, 95)], trunk=[(0, 12)] * 5),
+    'deadlift': dict(knee=[(155, 180)] * 5, elbow=[(165, 180)] * 5, trunk=[(0, 6), None, None, None, (60, 90)]),
+    'row': dict(trunk=[(45, 75)] * 5, forearm_in=[(-15, 15)] * 5, forearm_fwd=[(-20, 20)] * 5, elbow=[(150, 180), None, None, None, (70, 110)]),
+    'bench': dict(forearm_in=[None, (-12, 14), (-12, 12), (-12, 14), None], forearm_fwd=[(-14, 14)] * 5, elbow=[None, None, None, None, None]),
+    'dbbench': dict(forearm_in=[(-5, 15), (-8, 14), (-10, 12), (-10, 10), (-10, 8)], forearm_fwd=[(-14, 14)] * 5, elbow=[(150, 178), None, None, None, (65, 105)], arm_trunk=[None, None, None, None, (45, 65)]),
+    'bardeadlift': dict(elbow=[(168, 180)] * 5, trunk=[(50, 78), None, None, None, (0, 5)], knee=[(95, 135), None, None, (150, 180), (168, 180)], arm=[(0, 25)] * 5),
+    'rdl': dict(elbow=[(168, 180)] * 5, trunk=[(0, 5), None, None, None, (60, 80)], knee=[(168, 180), None, None, None, (145, 168)], arm=[(0, 25)] * 5),
+    'barrow': dict(elbow=[(160, 180), None, None, None, (55, 110)], trunk=[(45, 65)] * 5, knee=[(140, 165)] * 5),
+    'ohp': dict(elbow=[(30, 75), None, None, None, (165, 180)], trunk=[(-10, 10)] * 5, knee=[(168, 180)] * 5, forearm_in=[(-12, 20)] * 5),
+    'pullup': dict(elbow=[(165, 180), None, None, None, (30, 75)], trunk=[(0, 5), None, None, None, (5, 20)], forearm_in=[None, None, None, None, (-20, 25)]),
+    'squat': {}, 'pushup': {}, 'pullapart': {},
+}
+if __name__ == '__main__':
+    a = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []; bad = 0
+    from squat import J, pt
+    for m in a or LIMITS:
+        X = importlib.import_module(m); keys = sorted({i for w in X.KEYS for i in w}); lo, hi = keys[0], keys[-1]; R = [measure(X, J, pt, round(lo + (hi - lo) * t / 4)) for t in range(5)]; print('TECH', m)
+        for k in R[0]:
+            L = LIMITS.get(m, {}).get(k, [None] * 5); miss = [l is not None and not l[0] <= r[k] <= l[1] for l, r in zip(L, R)]; bad += sum(miss); print('TECH   %-12s' % k, ' '.join('%7.0f%s' % (r[k], '!' if x else ' ') for r, x in zip(R, miss)))
+    print('TECH misses', bad); sys.stdout.flush(); os._exit(1 if bad else 0)

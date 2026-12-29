@@ -1,0 +1,188 @@
+{
+  "schema": 1,
+  "primary": [
+    "chest"
+  ],
+  "secondary": [
+    "delt_front",
+    "triceps"
+  ],
+  "equipment": "dumbbell_12kg",
+  "pair": true,
+  "stand": "plain_bench",
+  "center": 0.16,
+  "shadow": [
+    1.35,
+    2.1
+  ],
+  "heights": {
+    "angle": 4.4,
+    "front": 4.4,
+    "side": 4.2,
+    "back": 4.4
+  },
+  "steps": [
+    {
+      "id": "whole",
+      "view": "angle",
+      "height": 4.4,
+      "lines": [],
+      "text": {
+        "en": {
+          "title": "Watch the whole rep",
+          "body": "Feel your chest. Lower the dumbbells slowly, press up firmly."
+        },
+        "es": {
+          "title": "Mira la repetición completa",
+          "body": "Siente el pecho. Baja las mancuernas despacio y empuja con decisión."
+        },
+        "vi": {
+          "title": "Xem trọn động tác",
+          "body": "Tập trung vào ngực. Hạ hai tạ chậm, đẩy lên dứt khoát."
+        }
+      }
+    },
+    {
+      "id": "base",
+      "view": "side",
+      "height": 4.0,
+      "fade_equipment": true,
+      "lines": [
+        {
+          "from": {
+            "joint": "hip"
+          },
+          "to": {
+            "joint": "shoulder"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Set your base",
+          "body": "Head, upper back and glutes stay on the bench. Both feet flat on the floor."
+        },
+        "es": {
+          "title": "Prepara tu base",
+          "body": "Cabeza, espalda alta y glúteos en el banco. Los dos pies planos en el suelo."
+        },
+        "vi": {
+          "title": "Nằm vững trước đã",
+          "body": "Đầu, lưng trên và mông luôn chạm ghế. Hai bàn chân bẹt trên sàn."
+        }
+      }
+    },
+    {
+      "id": "forearm",
+      "view": "front",
+      "height": 3.4,
+      "pause": 2.5,
+      "lines": [
+        {
+          "from": {
+            "joint": "elbow"
+          },
+          "to": {
+            "joint": "wrist"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Elbows under the dumbbells",
+          "body": "Lower until your upper arms are level with your body. Forearms straight up, wrists over elbows."
+        },
+        "es": {
+          "title": "Codos bajo las mancuernas",
+          "body": "Baja hasta que los brazos queden a la altura del tronco. Antebrazos verticales, muñecas sobre los codos."
+        },
+        "vi": {
+          "title": "Khuỷu nằm dưới tạ",
+          "body": "Xuống tới khi bắp tay ngang thân. Cẳng tay dựng thẳng, cổ tay ngay trên khuỷu."
+        }
+      }
+    },
+    {
+      "id": "elbows",
+      "view": "angle",
+      "height": 3.7,
+      "pause": 2.5,
+      "lines": [
+        {
+          "from": {
+            "joint": "shoulder"
+          },
+          "to": {
+            "joint": "elbow"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Do not flare your elbows",
+          "body": "Keep them a little closer to your body, not straight out to the sides."
+        },
+        "es": {
+          "title": "No abras los codos",
+          "body": "Llévalos un poco hacia el cuerpo, no rectos hacia los lados."
+        },
+        "vi": {
+          "title": "Đừng bè khuỷu ngang vai",
+          "body": "Khép khuỷu lại một chút về phía thân, không dang thẳng sang hai bên."
+        }
+      }
+    },
+    {
+      "id": "top",
+      "view": "front",
+      "height": 4.2,
+      "pause": 0.2,
+      "lines": [
+        {
+          "from": {
+            "joint": "shoulder"
+          },
+          "to": {
+            "joint": "wrist"
+          },
+          "style": "dotted",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Finish over your shoulders",
+          "body": "The dumbbells come close without touching. Keep your shoulder blades on the bench."
+        },
+        "es": {
+          "title": "Termina sobre los hombros",
+          "body": "Las mancuernas se acercan sin tocarse. Las escápulas siguen en el banco."
+        },
+        "vi": {
+          "title": "Đẩy lên trên vai",
+          "body": "Hai tạ lại gần nhau nhưng không chạm. Bả vai vẫn ép xuống ghế."
+        }
+      }
+    }
+  ]
+}

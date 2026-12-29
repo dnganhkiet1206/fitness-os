@@ -1,0 +1,60 @@
+{
+  "schema": 1,
+  "id": "bent_over_barbell_row",
+  "title": "Bent Over Barbell Row",
+  "family_label": "bent_over_barbell_row (nhân vật tự nặn)",
+  "aliases": [
+    "bent over barbell row",
+    "barbell row",
+    "barbell bent over row"
+  ],
+  "usdz": null,
+  "loop": null,
+  "poster": "bent_over_barbell_row_poster",
+  "duration_s": 4.0,
+  "camera": {
+    "position": null,
+    "target": null
+  },
+  "legend": [
+    {
+      "hex": "#E8552B",
+      "name_key": "eg.demo3d.legend.latissimusDorsi",
+      "role_key": "eg.demo3d.legend.primary"
+    },
+    {
+      "hex": "#E8552B",
+      "name_key": "eg.demo3d.legend.trapezius",
+      "role_key": "eg.demo3d.legend.primary"
+    },
+    {
+      "hex": "#F2A33A",
+      "name_key": "eg.demo3d.legend.deltoidPosterior",
+      "role_key": "eg.demo3d.legend.secondary"
+    },
+    {
+      "hex": "#F2A33A",
+      "name_key": "eg.demo3d.legend.bicepsBrachii",
+      "role_key": "eg.demo3d.legend.secondary"
+    }
+  ],
+  "roles": {
+    "primary": [
+      "latissimus_dorsi",
+      "trapezius_middle"
+    ],
+    "secondary": [
+      "deltoid_posterior",
+      "biceps_brachii"
+    ],
+    "stabilizing": [
+      "erector_spinae"
+    ]
+  },
+  "focus_prefix": null,
+  "motion": null,
+  "full_prefix": null,
+  "review": null,
+  "note": "29/12: bản nắm sấp, thân gập khoảng 50 độ, thanh treo giữa các lần (không phải Pendlay chạm sàn); chưa có huấn luyện viên duyệt",
+  "modules": {}
+}

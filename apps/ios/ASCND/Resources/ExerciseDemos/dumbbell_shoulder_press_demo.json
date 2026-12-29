@@ -100,7 +100,7 @@
     ],
     "remaining": []
   },
-  "note": "Kiệt duyệt động tác 15/11. Bấm nút Mẹo (bóng đèn) trong trình xem để xem 5 mẹo kỹ thuật",
+  "note": "28/12: dựng lại trên nhân vật tự nặn, bản chuẩn (không phải biến thể); chưa có huấn luyện viên duyệt",
   "modules": {
     "tips": "dumbbell_shoulder_press_tips",
     "tempo": "dumbbell_shoulder_press_tempo"

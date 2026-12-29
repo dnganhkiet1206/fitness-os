@@ -10,7 +10,7 @@ PAD, BACK = .440, .564                         # top of the pad; height of the h
 PITCH = dict(pelvis=9, spine_01=8, spine_02=3, spine_03=-27, neck_01=2, head=2)      # a moderate arch: hips, upper back and head stay down
 GRIP, TOUCH, CHEST, WRIST = .400, .142, .748, 20      # half grip, bar towards the feet from the shoulder, bar height on the chest, wrist bent back
 FOOT = A([.290, -.800, J['ankle'][2]]); OUT = 24                     # foot flat beside the bench, toes a little out
-THUMB = A([-.197, .057, -.863]), A([.8366, .51, .2001]), (42, 50)       # solved so that the thumb lies on the bar
+THUMB = A([-.0836, .604, -1.237]), A([.7722, -.0589, .5919]), (60, 45.1)       # solved so that the skin of the closed hand touches the 28 mm bar
 LAY = A([[1., 0, 0], [0, 0, 1], [0, -1, 0]])                         # standing -> lying face up, head towards +y
 
 
@@ -41,7 +41,7 @@ def timeline(fps, top=.5, down=2.0, hold=.3, up=1.6):
 
 def frame(i):
     M = trunk(); s = pt(M['clavicle'], J['shoulder']); hj = pt(M['pelvis'], J['hip']); la, lb = np.linalg.norm(J['elbow'] - J['shoulder']), np.linalg.norm(J['wrist'] - J['elbow'])
-    i = min(max(i, 0), 200); u = i / 100 if i <= 100 else 2 - i / 100; u = u * u * (3 - 2 * u); e = np.radians(WRIST); hd = U(A([-.05, np.sin(e), np.cos(e)])); palm = U(np.cross(A([1., 0, 0]), hd)); palm = palm if palm[1] < 0 else -palm; off = hd * .078 + palm * .030
+    i = min(max(i, 0), 200); u = i / 100 if i <= 100 else 2 - i / 100; u = u * u * (3 - 2 * u); e = np.radians(WRIST); hd = U(A([-.05, np.sin(e), np.cos(e)])); palm = U(np.cross(A([1., 0, 0]), hd)); palm = palm if palm[1] < 0 else -palm; off = hd * .075 + palm * .0265
     top = s[2] + ((.9985 * (la + lb)) ** 2 - (GRIP - off[0] - s[0]) ** 2) ** .5 + off[2]                       # straight, not locked
     bar = A([0, -TOUCH * (u if i <= 100 else u ** 1.7), top + (CHEST - top) * u]); w = bar + A([GRIP, 0, 0]) - off; el = elbow(s, w, la, lb)
     Rh = turn(d2, -o, hd, palm); M['hand'] = at(Rh, J['wrist'], w); fd = U(w - el); M['lowerarm'] = at(turn(d2, -o, fd, palm + A([-.4, 0, 0])), J['elbow'], el); M['upperarm'] = at(turn(d, f, U(el - s), fd), J['shoulder'], s)
@@ -50,7 +50,7 @@ def frame(i):
         v = U(p1 - p0); q = U(knee - .5 * (hj + FOOT)); M[b] = at(turn(b0 - a0, f, v, q), a0, p0)
     t0 = rest['foot'][1] - rest['foot'][0]; Rf = turn(A([t0[0], t0[1], 0]), A([0, 0, 1.]), toe, A([0, 0, 1.])); M['foot'] = at(Rf, J['ankle'], FOOT); M['ball'] = at(Rf, rest['ball'][0], pt(M['foot'], rest['ball'][0]))
     ax = np.cross(d2, -o)
-    for nme, deg in (('index', (48, 74, 46)), ('middle', (52, 78, 48)), ('ring', (54, 78, 48)), ('pinky', (54, 72, 44))):
+    for nme, deg in (('index', (78, 74, 28)), ('middle', (90, 86, 31)), ('ring', (84, 84, 24)), ('pinky', (56, 62, 30))):
         acc = np.eye(3)
         for q, g in enumerate(deg): b = f'{nme}_0{q+1}'; acc = acc @ about(ax, g); M[b] = at(Rh @ acc, rest[b][0], pt(M[parent[b]], rest[b][0]))
     acc = about(THUMB[0], np.degrees(np.linalg.norm(THUMB[0])))                # thumb closed round the bar, its tip beside the index finger

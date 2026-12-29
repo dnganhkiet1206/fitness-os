@@ -37,6 +37,12 @@ if C.get('cache'):
 if C.get('set'):                                  # things that stand still: {"blend": path from this folder, "objects": [...]}
     with bpy.data.libraries.load(os.path.join(HERE, C['set']['blend'])) as (a, t): t.objects = C['set']['objects']
     for ob in t.objects: s.collection.objects.link(ob)
+if C.get('stand'):                                # a bench of the app: {"stand": path of its usdz}
+    had = set(bpy.data.objects); bpy.ops.wm.usd_import(filepath=C['stand']); bpy.context.view_layer.update()
+    for ob in [x for x in bpy.data.objects if x not in had]:
+        if ob.type != 'MESH': continue
+        q = M(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1))) @ ob.matrix_world; ob.parent = None; ob.matrix_world = q; ob.name not in s.collection.objects and s.collection.objects.link(ob)
+    for ob in [x for x in bpy.data.objects if x not in had and x.type != 'MESH']: bpy.data.objects.remove(ob)
 band = None
 if C.get('band'):                                 # the exercise's own band, drawn from its strip(): {"band": "pullapart"}
     import importlib; EX = importlib.import_module(C['band']); band = bpy.data.objects.new('Band', bpy.data.meshes.new('Band')); s.collection.objects.link(band); BM = mat('band', (.62, .60, .56), .55)
@@ -46,8 +52,18 @@ def draw(f):
     for sg in (1, -1):
         o = len(V_); V_ += [(x * sg, y, z) for x, y, z in R.reshape(-1, 3)]; F_ += [(o + i * k + j, o + i * k + (j + 1) % k, o + (i + 1) * k + (j + 1) % k, o + (i + 1) * k + j)[::sg] for i in range(n - 1) for j in range(k)] + [tuple(range(o + (n - 1) * k, o + n * k))]
     me = bpy.data.meshes.new('Band'); me.from_pydata(V_, [], F_); me.materials.append(BM); me.shade_smooth(); band.data = me
+pair = []
+if C.get('dumbbells'):                            # the exercise's own pair, placed by its marks(): {"dumbbells": "curl"}
+    import importlib; EX = importlib.import_module(C['dumbbells']); had = set(bpy.data.objects); bpy.ops.wm.usd_import(filepath=HERE + '/../../../apps/ios/ASCND/Resources/ExerciseDemos/equipment_dumbbell_12kg.usdz')
+    src = [x for x in bpy.data.objects if x not in had and x.type == 'MESH'][0]; src.data.transform(src.matrix_world)
+    for g in (1, -1): x = bpy.data.objects.new('Dumbbell', src.data); s.collection.objects.link(x); pair.append((g, x))
+    for x in set(bpy.data.objects) - had - {x for _, x in pair}: bpy.data.objects.remove(x)
+def hold(f):
+    c, a, p = EX.marks(f)
+    for g, x in pair: q = np.array([g, 1, 1]); a_, p_ = a * q, p * q; m = np.eye(4); m[:3, 0], m[:3, 1], m[:3, 2], m[:3, 3] = a_, np.cross(p_, a_), p_, c * q; x.matrix_world = M(m.tolist())
 def put(f):
     if band: draw(f)
+    if pair: hold(f)
     i = np.clip(np.searchsorted(fr, f), 1, len(fr) - 1); t = (f - fr[i - 1]) / (fr[i] - fr[i - 1]); a0, a1, a2, a3 = max(i - 2, 0), i - 1, i, min(i + 1, len(fr) - 1)
     cr = lambda X: .5 * (2 * X[a1] + (X[a2] - X[a0]) * t + (2 * X[a0] - 5 * X[a1] + 4 * X[a2] - X[a3]) * t ** 2 + (3 * X[a1] - X[a0] - 3 * X[a2] + X[a3]) * t ** 3)
     for ob, X in ((b, BO), (sh, SH)): ob.data.vertices.foreach_set('co', cr(X).astype(np.float32).ravel()); ob.data.update()

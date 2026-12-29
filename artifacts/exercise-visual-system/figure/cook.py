@@ -14,7 +14,7 @@ def drive(a):
         o = p.communicate()[0]
         if p.returncode: sys.exit(o[-3000:])
         return [l[5:] for l in o.splitlines() if l.startswith('COOK')]
-    only = opt('--only', ''); todo = only.split(',') if only else end(go('plan', opt('--redo', '-')))[-1].split(); print('to do:', ' '.join(todo) or 'nothing', flush=True); run = []; jobs = int(opt('--jobs', 4))
+    only = opt('--only', ''); todo = only.split(',') if only else [n for n in end(go('plan', opt('--redo', '-')))[-1].split() if n != 'join']; print('to do:', ' '.join(todo) or 'nothing', flush=True); run = []; jobs = int(opt('--jobs', 4))
     while todo or run:
         while todo and len(run) < jobs: run.append(go('region', todo.pop(0)))
         for p in run[:]:
@@ -38,7 +38,11 @@ def inside(a):
         if not os.path.exists(file(n)): return None
         z = np.load(file(n)); k = key(n); ok = what == 'join' and a[3] == 'draft' or str(z['key']) == k[0] and (part == 'raw' or str(z['repair']) == k[1]); r = G.match(z['rest'], cut(n)[0]) if ok else None; return None if r is None else z[part][:, r]
     if what == 'plan':
-        redo = a[3].split(','); print('COOK', *[n for n in G.NAMES if n in redo or 'all' in redo or load(n) is None]); return
+        redo = a[3].split(','); todo = [n for n in G.NAMES if n in redo or 'all' in redo or load(n) is None]; done = os.path.join(out, a[0] + '.npz')
+        def joined():                              # put together from these very regions, for this very body (same points, same order)
+            if not os.path.exists(done) or any(os.path.getmtime(file(n)) > os.path.getmtime(done) for n in G.NAMES): return False
+            z = np.load(done); return 'rest' in z and not z['draft'] and np.array_equal(z['rest'], np.concatenate([mesh[o][0] for o in ('Figure', 'Shorts')]))
+        print('COOK', *todo, *([] if todo or joined() else ['join'])); return
     if what == 'region':
         t = time.time(); n = a[3]; P, e, ix, w = cut(n); worst = 0; I = {b: np.eye(4) for b in X.rest}; raw = load(n, 'raw'); k_ = key(n); old = raw is not None
         if old: raw = dict(zip(order, raw.astype(float)))
@@ -55,7 +59,8 @@ def inside(a):
     for n in G.NAMES[:-1]:
         ix, w = cut(n)[2:]; s = load(n); both = (W[ix] > .2) & (w > .2); gap[n] = np.linalg.norm(T[:, ix[both]] / W[ix[both]][None, :, None] - s[:, both], axis=2).max() * 1000 if both.any() else 0; T[:, ix] += s * w[None, :, None]; W[ix] += w
     if np.isnan(T).any() or np.isnan(shorts).any(): sys.exit('COOK stopped: points without a position')
-    np.savez(os.path.join(out, a[0] + '.npz'), body=(T / W[None, :, None]).astype(np.float32), shorts=shorts, bar=np.array([F[i][1] for i in order]), frames=np.array(order))
+    np.savez(os.path.join(out, a[0] + '.npz'), body=(T / W[None, :, None]).astype(np.float32), shorts=shorts, bar=np.array([F[i][1] for i in order]), frames=np.array(order),
+             rest=np.concatenate([body, mesh['Shorts'][0]]), draft=a[3] == 'draft')
     print('COOK joined; largest difference where regions meet (mm):', json.dumps({k: round(float(v), 1) for k, v in gap.items()}))
 
 

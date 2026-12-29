@@ -1,0 +1,150 @@
+{
+  "schema": 1,
+  "primary": [
+    "triceps"
+  ],
+  "secondary": [],
+  "equipment": "barbell_60kg",
+  "stand": "plain_bench",
+  "center": 0.42,
+  "shadow": [
+    1.35,
+    2.1
+  ],
+  "heights": {
+    "angle": 5.3,
+    "front": 4.9,
+    "side": 4.2,
+    "back": 4.9
+  },
+  "steps": [
+    {
+      "id": "whole",
+      "view": "angle",
+      "height": 5.3,
+      "lines": [],
+      "text": {
+        "en": {
+          "title": "Watch the whole rep",
+          "body": "Straight-bar variation; an EZ bar works the same way. Feel the back of your upper arms. Lower the bar slowly toward your forehead, then straighten firmly."
+        },
+        "es": {
+          "title": "Mira la repetición completa",
+          "body": "Variante con barra recta; con barra EZ se hace igual. Siente la parte trasera de los brazos. Baja la barra despacio hacia la frente y extiende con decisión."
+        },
+        "vi": {
+          "title": "Xem trọn động tác",
+          "body": "Biến thể dùng thanh thẳng, thanh EZ tập y như vậy. Tập trung vào mặt sau bắp tay. Hạ thanh chậm về phía trán, duỗi tay dứt khoát."
+        }
+      }
+    },
+    {
+      "id": "still",
+      "view": "side",
+      "height": 4.0,
+      "pause": 2.6,
+      "fade_equipment": true,
+      "lines": [
+        {
+          "from": {
+            "joint": "shoulder"
+          },
+          "to": {
+            "joint": "elbow"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Upper arms almost still",
+          "body": "Bend only at the elbows. Your upper arms tip slightly toward your feet as you lower."
+        },
+        "es": {
+          "title": "Brazos casi quietos",
+          "body": "Dobla solo los codos. Los brazos se inclinan un poco hacia los pies al bajar."
+        },
+        "vi": {
+          "title": "Bắp tay gần như đứng yên",
+          "body": "Chỉ gập ở khuỷu. Bắp tay chỉ nghiêng nhẹ về phía chân khi hạ."
+        }
+      }
+    },
+    {
+      "id": "elbows",
+      "view": "front",
+      "height": 3.8,
+      "pause": 2.6,
+      "lines": [
+        {
+          "from": {
+            "joint": "shoulder"
+          },
+          "to": {
+            "joint": "elbow"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Do not let your elbows flare",
+          "body": "Elbows point at the ceiling, shoulder-width apart all the way."
+        },
+        "es": {
+          "title": "No abras los codos",
+          "body": "Los codos apuntan al techo, al ancho de los hombros todo el camino."
+        },
+        "vi": {
+          "title": "Khuỷu không bè ra",
+          "body": "Hai khuỷu chỉ lên trần, rộng bằng vai suốt đường."
+        }
+      }
+    },
+    {
+      "id": "brow",
+      "view": "side",
+      "height": 3.8,
+      "pause": 2.6,
+      "fade_equipment": true,
+      "lines": [
+        {
+          "from": {
+            "joint": "elbow"
+          },
+          "to": {
+            "joint": "wrist"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Stop just above your forehead",
+          "body": "Lower under control, never let the bar drop. Use a spotter for heavy sets."
+        },
+        "es": {
+          "title": "Para justo sobre la frente",
+          "body": "Baja con control, sin dejar caer la barra. Con mucho peso, pide ayuda."
+        },
+        "vi": {
+          "title": "Dừng ngay trên trán",
+          "body": "Hạ có kiểm soát, đừng để thanh rơi. Nên có người đỡ khi tập nặng."
+        }
+      }
+    }
+  ]
+}

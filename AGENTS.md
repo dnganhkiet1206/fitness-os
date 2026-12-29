@@ -14,7 +14,7 @@ Repo `fitness-os` của ASCND. Sản phẩm đang phát triển là **app iOS na
 
 ## Làm bài tập 3D (Motion Kit)
 
-Mọi bài 3D đi theo **`docs/exercise-visual-system/EXERCISE_WORKFLOW.md`**: xem video YouTube người thật → tìm kiếm kiểm lại → mô phỏng → soi bằng mắt → simulator → Kiệt duyệt → mẹo → PR. Bài mẫu: Dumbbell Shoulder Press.
+Mọi bài 3D đi theo **`docs/exercise-visual-system/EXERCISE_WORKFLOW.md`**: xem video YouTube người thật → tìm kiếm kiểm lại → mô phỏng → soi bằng mắt → simulator → Kiệt duyệt → mẹo → PR. Bài mẫu: Dumbbell Shoulder Press. Soi theo **`docs/exercise-visual-system/REVIEW_CHECKLIST.md`**, từng bài một, tới khi đạt mới chuyển bài.
 
 ## Tóm tắt luật
 

@@ -154,6 +154,8 @@
     let secondary: [String]
     /// Dụng cụ đi theo tay; bỏ trống cho bài chỉ dùng thân người.
     let equipment: String?
+    /// Mỗi tay một cái (tạ đơn): đặt theo khớp `bar`, `bar_axis`, `bar_palm` của tay trái, tay phải là ảnh gương.
+    let pair: Bool?
     /// Dây kháng lực nối hai nắm tay (khớp `bar` và `tail`), giãn theo tay.
     let band: Bool?
     /// Bóng dưới sàn to hơn bóng người đứng bao nhiêu lần (ngang, dọc).

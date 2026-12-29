@@ -124,6 +124,11 @@
       "what": "muscle roles (target -> primary, synergists -> secondary, stabilizers -> stabilizing)",
       "source": "ExRx https://exrx.net/WeightExercises/DeltoidAnterior/DBShoulderPress",
       "license": "facts"
+    },
+    {
+      "what": "figure version (28/12/2026): bench at 70 degrees, elbows a little ahead of the body, dumbbells close but not touching at the top",
+      "source": "figure/press.py (this repository), solved from the figure's own lengths; technique checked against YouTube E9ShwbwZ1zw, k6tzKisR3NY, FghebqCF_o8, hOTABpGvhBc (watched only, nothing downloaded or copied)",
+      "license": "original work of this repository; facts"
     }
   ],
   "phase_cues": {
@@ -355,7 +360,7 @@
   "app_demo": {
     "title": "Dumbbell Shoulder Press",
     "family_label": "press_vertical (ngồi)",
-    "note": "Kiệt duyệt động tác 15/11. Bấm nút Mẹo (bóng đèn) trong trình xem để xem 5 mẹo kỹ thuật",
+    "note": "28/12: dựng lại trên nhân vật tự nặn, bản chuẩn (không phải biến thể); chưa có huấn luyện viên duyệt",
     "review": {
       "date": "16/11",
       "checked": [

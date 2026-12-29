@@ -1,0 +1,156 @@
+{
+  "schema": 1,
+  "primary": [
+    "delt_side"
+  ],
+  "secondary": [
+    "delt_front",
+    "traps"
+  ],
+  "equipment": "dumbbell_12kg",
+  "pair": true,
+  "steps": [
+    {
+      "id": "whole",
+      "view": "angle",
+      "height": 4.3,
+      "lines": [],
+      "text": {
+        "en": {
+          "title": "Watch the whole rep",
+          "body": "Feel the outside of your shoulders. Raise smoothly, lower slowly."
+        },
+        "es": {
+          "title": "Mira la repetición completa",
+          "body": "Siente la parte externa de los hombros. Sube suave, baja despacio."
+        },
+        "vi": {
+          "title": "Xem trọn động tác",
+          "body": "Tập trung vào cạnh ngoài vai. Nâng nhẹ nhàng, hạ chậm."
+        }
+      }
+    },
+    {
+      "id": "height",
+      "view": "front",
+      "height": 3.8,
+      "pause": 2.0,
+      "lines": [
+        {
+          "from": {
+            "joint": "shoulder"
+          },
+          "to": {
+            "joint": "elbow"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Stop at shoulder height",
+          "body": "Lift until your elbows are level with your shoulders. No need to go higher."
+        },
+        "es": {
+          "title": "Para a la altura del hombro",
+          "body": "Sube hasta que los codos lleguen al nivel de los hombros. No hace falta más."
+        },
+        "vi": {
+          "title": "Dừng ở ngang vai",
+          "body": "Nâng khuỷu tới ngang vai rồi dừng. Không cần cao hơn."
+        }
+      }
+    },
+    {
+      "id": "elbow",
+      "view": "angle",
+      "height": 3.6,
+      "pause": 1.3,
+      "lines": [
+        {
+          "from": {
+            "joint": "shoulder"
+          },
+          "to": {
+            "joint": "elbow"
+          },
+          "style": "solid",
+          "dots": [
+            false,
+            true
+          ],
+          "mirror": true
+        },
+        {
+          "from": {
+            "joint": "elbow"
+          },
+          "to": {
+            "joint": "wrist"
+          },
+          "style": "solid",
+          "dots": [
+            false,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Soft elbows, held still",
+          "body": "Lead with your elbows and let your hands follow. Arms a little in front of your body."
+        },
+        "es": {
+          "title": "Codos algo flexionados y fijos",
+          "body": "Guía con los codos y deja que sigan las manos. Los brazos, un poco por delante del cuerpo."
+        },
+        "vi": {
+          "title": "Khuỷu hơi cong, giữ nguyên",
+          "body": "Khuỷu dẫn đường, bàn tay đi theo. Tay hơi chếch ra trước thân."
+        }
+      }
+    },
+    {
+      "id": "neck",
+      "view": "back",
+      "height": 3.0,
+      "pause": 2.0,
+      "lines": [
+        {
+          "from": {
+            "joint": "neck"
+          },
+          "to": {
+            "joint": "shoulder"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Shoulders away from ears",
+          "body": "Keep your neck long. If you shrug, the weight is too heavy."
+        },
+        "es": {
+          "title": "Hombros lejos de las orejas",
+          "body": "Cuello largo. Si encoges los hombros, pesa demasiado."
+        },
+        "vi": {
+          "title": "Vai xa tai",
+          "body": "Giữ cổ dài. Vai nhún lên tai là tạ quá nặng."
+        }
+      }
+    }
+  ]
+}
