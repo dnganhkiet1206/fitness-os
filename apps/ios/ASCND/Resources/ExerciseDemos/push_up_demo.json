@@ -1,0 +1,57 @@
+{
+  "schema": 1,
+  "id": "push_up",
+  "title": "Push-Up",
+  "family_label": "push_up (nhân vật tự nặn)",
+  "aliases": [
+    "push-up",
+    "push up",
+    "pushup",
+    "push-ups",
+    "push ups",
+    "pushups"
+  ],
+  "usdz": null,
+  "loop": null,
+  "poster": "push_up_poster",
+  "duration_s": 3.8,
+  "camera": {
+    "position": null,
+    "target": null
+  },
+  "legend": [
+    {
+      "hex": "#E8552B",
+      "name_key": "eg.demo3d.legend.pectoralisMajor",
+      "role_key": "eg.demo3d.legend.primary"
+    },
+    {
+      "hex": "#F2A33A",
+      "name_key": "eg.demo3d.legend.deltoidAnterior",
+      "role_key": "eg.demo3d.legend.secondary"
+    },
+    {
+      "hex": "#F2A33A",
+      "name_key": "eg.demo3d.legend.tricepsBrachii",
+      "role_key": "eg.demo3d.legend.secondary"
+    }
+  ],
+  "roles": {
+    "primary": [
+      "pectoralis_major"
+    ],
+    "secondary": [
+      "deltoid_anterior",
+      "triceps_brachii"
+    ],
+    "stabilizing": [
+      "rectus_abdominis"
+    ]
+  },
+  "focus_prefix": null,
+  "motion": null,
+  "full_prefix": null,
+  "review": null,
+  "note": "28/12: bản chuẩn, tay rộng hơn vai một chút; chưa có huấn luyện viên duyệt",
+  "modules": {}
+}

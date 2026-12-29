@@ -133,3 +133,6 @@ Bộ mã ở `artifacts/exercise-visual-system/figure/`. Da được tính theo 
 4. Có ghế hay giá đứng yên: `Blender -b <tệp thiết bị>.blend -P export_stand.py -- <ExerciseDemos> <tên> <vật thể,vật thể>`, rồi ghi `"stand": "<tên>"` trong `<bài>_guide.json`.
 5. Người nằm hay lệch tâm: đặt `center` (mét, tâm xoay trước–sau) và `heights` (khung hình từng góc) trong cùng tệp.
 6. Thêm tệp mới thì phải chạy lại `xcodegen generate`; quên bước này app vẫn mở bản cũ mà không báo lỗi.
+7. Bài chỉ có trên nhân vật tự nặn (không có tệp USDZ cũ, như Push-up): `"figure_only": true` trong `app_demo` của `exercise.json`; bỏ `equipment` trong tệp hướng dẫn nếu không cầm gì.
+8. Bài nằm: `rise` nâng sàn lên giữa khung (phần chiều cao màn), `shadow` kéo bóng dài theo thân (lần, so với bóng người đứng), `contacts` là bóng nhỏ ở chỗ tay chân chạm sàn (`[x, z, rộng, dài]`, mét).
+9. Đi rồi về cùng một đường (Push-up): đặt `RETURNS = True` trong module, chỉ cần giải nửa đường đi.

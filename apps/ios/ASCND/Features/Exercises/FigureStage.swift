@@ -39,6 +39,8 @@
     var size = CGSize(width: 390, height: 844)
     var headY: CGFloat = 110
     var floorY: CGFloat = 480
+    /// Bài nằm: sàn dâng lên bao nhiêu phần chiều cao màn, để người ở giữa khung. 0 = bài đứng.
+    var rise: Float = 0
 
     static func near(_ a: Float, _ b: Float) -> Float {
       a + remainder(b - a, 2 * .pi)
@@ -75,7 +77,9 @@
       let k = still ? 1 : Float(1 - exp(-dt * 7))
       // Người đứng thẳng phải nằm gọn giữa tiêu đề và hàng nút, trừ khi người dùng tự phóng to.
       let room = Float(max(floorY - headY, 120) / max(size.height, 1))
-      let height = goal.height >= 3.3 ? max(goal.height, 1.9 / room) : goal.height
+      var height = goal.height >= 3.3 && rise == 0 ? max(goal.height, 1.9 / room) : goal.height
+      // Bài nằm vừa khung theo chiều ngang: màn rộng hơn iPhone thì lại gần thêm.
+      if rise > 0 { height *= min(max(0.46 * Float(size.height / max(size.width, 1)), 0.7), 1) }
       now.yaw += (goal.yaw - now.yaw) * k
       now.pitch += (goal.pitch - now.pitch) * k
       now.height += (height - now.height) * k
@@ -86,8 +90,8 @@
     /// Bàn chân luôn đứng ở `floorY`; phóng to thì chuyển dần về giữa thân.
     var lens: (position: SIMD3<Float>, target: SIMD3<Float>) {
       let d = now.height / 2 / tan(Self.fov * .pi / 360)
-      let w = min(max((now.height - 1.9) / 0.9, 0), 1)
-      let feet = Float((floorY - size.height / 2) / max(size.height, 1)) * now.height
+      let w = rise > 0 ? 1 : min(max((now.height - 1.9) / 0.9, 0), 1)
+      let feet = Float((floorY - size.height / 2) / max(size.height, 1) - CGFloat(rise)) * now.height
       let y = w * feet + (1 - w) * (0.80 - now.height * 0.115)
       return ([0, y + sin(now.pitch) * d, cos(now.pitch) * d], [0, y, 0])
     }
@@ -146,8 +150,7 @@
       turntable.addChild(content)
       content.position.z = -(pack.guide.center ?? 0)
       content.addChild(figure)
-      if let shadow = Self.floorShadow(dark: dark) {
-        if pack.guide.stand != nil { shadow.scale = [1.35, 1, 2.1] }  // người nằm trên ghế: bóng dài theo ghế
+      if let shadow = Self.floorShadow(pack.guide, dark: dark) {
         shadow.position.z = pack.guide.center ?? 0
         content.addChild(shadow)
       }
@@ -157,7 +160,7 @@
       camera.addChild(backdrop)
       root.addChild(camera)
       await light(dark: dark)
-      if let tool = await Self.tool(pack.guide.equipment) {
+      if let key = pack.guide.equipment, let tool = await Self.tool(key) {
         content.addChild(tool)
         equipment = tool
         lit(tool)
@@ -358,21 +361,34 @@
     }
 
     /// Bóng tiếp xúc mềm dưới chân; không có vòng sáng trên sàn.
-    private static func floorShadow(dark: Bool) -> Entity? {
-      let n = 128
+    /// Bóng dưới người và bóng nhỏ ở chỗ tay chân chạm sàn, vẽ chung một tấm: nhiều tấm trong suốt đè nhau thì
+    /// tấm vẽ trước che mất tấm sau.
+    private static func floorShadow(_ guide: FigureGuide, dark: Bool) -> Entity? {
+      let n = 256
+      let scale = guide.shadow.flatMap { $0.count == 2 ? $0 : nil } ?? [1, 1]
+      let wide = 1.7 * scale[0], deep = 1.3 * scale[1]
+      let spots = (guide.contacts ?? []).filter { $0.count == 4 }.map { c -> SIMD4<Double> in
+        let u = Double(c[0] / wide * 2), v = Double((c[1] - (guide.center ?? 0)) / deep * 2)
+        return SIMD4(u, v, Double(c[2] / wide), Double(c[3] / deep))
+      }
+      func soft(_ dx: Double, _ dy: Double) -> Double {
+        let r = max(0, 1 - (dx * dx + dy * dy).squareRoot())
+        return r * r * (3 - 2 * r)
+      }
       var px = [UInt8](repeating: 0, count: n * n * 4)
       for y in 0..<n {
         for x in 0..<n {
           let dx = (Double(x) + 0.5) / Double(n) * 2 - 1, dy = (Double(y) + 0.5) / Double(n) * 2 - 1
-          let r = max(0, 1 - (dx * dx + dy * dy).squareRoot())
-          px[(y * n + x) * 4 + 3] = UInt8(255 * (dark ? 0.62 : 0.42) * r * r * (3 - 2 * r))
+          var clear: Double = 1 - (dark ? 0.62 : 0.42) * soft(dx, dy)
+          for s in spots { clear *= 1 - 0.55 * soft((dx - s.x) / s.z, (dy - s.y) / s.w) }
+          px[(y * n + x) * 4 + 3] = UInt8(255 * (1 - clear))
         }
       }
       guard let image = image(px, n, n), let t = try? TextureResource(image: image, options: .init(semantic: .color)) else { return nil }
       var m = UnlitMaterial(applyPostProcessToneMap: false)
       m.color = .init(tint: .white, texture: .init(t))
       m.blending = .transparent(opacity: .init(floatLiteral: 1))
-      let e = ModelEntity(mesh: .generatePlane(width: 1.7, depth: 1.3), materials: [m])
+      let e = ModelEntity(mesh: .generatePlane(width: wide, depth: deep), materials: [m])
       e.position.y = 0.002
       return e
     }

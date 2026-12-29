@@ -97,7 +97,8 @@ export function check(dir, strings) {
     if (d.id !== id) bad(at, `id "${d.id}" khác tên tệp`);
     if (!Array.isArray(d.aliases) || !d.aliases.length || !d.aliases.every(isText)) bad(at, 'thiếu tên gọi (aliases)');
     const model = d.motion ?? d.usdz;
-    if (!isText(model) || !has(model, 'usdz')) bad(at, `tệp 3D ${model}.usdz không có trong bundle`);
+    // bài chỉ có trên nhân vật mới: thay tệp USDZ bằng <id>_figure.bin (+ hướng dẫn, kiểm ở dưới)
+    if (model == null ? !has(`${id}_figure`, 'bin') : !isText(model) || !has(model, 'usdz')) bad(at, `tệp 3D ${model}.usdz không có trong bundle`);
     if (!isText(d.poster) || !has(d.poster, 'jpg')) bad(at, `poster ${d.poster}.jpg không có trong bundle`);
     const modules = d.modules ?? {};
     for (const [kind, name] of Object.entries(modules)) {
@@ -137,7 +138,10 @@ function checkGuide(data, has, bad) {
   if (data.schema !== APP_SCHEMA) bad(`schema ${data.schema}, app đọc ${APP_SCHEMA}`);
   if (!Array.isArray(data.primary) || !data.primary.length || !data.primary.every(isText)) bad('thiếu cơ chính (primary)');
   if (!Array.isArray(data.secondary) || !data.secondary.every(isText)) bad('thiếu cơ phụ (secondary)');
-  if (!isText(data.equipment) || !has(`equipment_${data.equipment}`, 'usdz')) bad(`dụng cụ equipment_${data.equipment}.usdz không có trong bundle`);
+  if (data.shadow !== undefined && !(Array.isArray(data.shadow) && data.shadow.length === 2 && data.shadow.every((x) => x > 0))) bad('shadow phải là 2 số dương');
+  if (data.rise !== undefined && !(data.rise > 0 && data.rise < 0.4)) bad(`rise = ${data.rise} lạ (phần chiều cao màn)`);
+  if (data.contacts !== undefined && !(Array.isArray(data.contacts) && data.contacts.every((c) => Array.isArray(c) && c.length === 4 && c.every(Number.isFinite) && c[2] > 0 && c[3] > 0))) bad('contacts: mỗi chỗ chạm là [x, z, rộng, dài]');
+  if (data.equipment != null && (!isText(data.equipment) || !has(`equipment_${data.equipment}`, 'usdz'))) bad(`dụng cụ equipment_${data.equipment}.usdz không có trong bundle`);
   if (data.stand != null && (!isText(data.stand) || !has(`equipment_${data.stand}`, 'usdz'))) bad(`vật đứng yên equipment_${data.stand}.usdz không có trong bundle`);
   if (data.center !== undefined && !(Math.abs(data.center) < 2)) bad(`center = ${data.center} lạ (mét)`);
   for (const [v, h] of Object.entries(data.heights ?? {})) if (!VIEWS.has(v) || !(h > 0)) bad(`heights: "${v}" = ${h} lạ`);

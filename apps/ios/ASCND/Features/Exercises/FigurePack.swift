@@ -150,7 +150,14 @@
     let schema: Int
     let primary: [String]
     let secondary: [String]
-    let equipment: String
+    /// Dụng cụ đi theo tay; bỏ trống cho bài chỉ dùng thân người.
+    let equipment: String?
+    /// Bóng dưới sàn to hơn bóng người đứng bao nhiêu lần (ngang, dọc).
+    let shadow: [Float]?
+    /// Bóng nhỏ ở chỗ chạm sàn: x, z, rộng, dài (mét).
+    let contacts: [[Float]]?
+    /// Bài nằm: nâng sàn lên bao nhiêu phần chiều cao màn.
+    let rise: Float?
     /// Vật đứng yên trên sàn (ghế, giá), xoay cùng người; không có thì bỏ trống.
     let stand: String?
     /// Chiều cao khung nhìn riêng cho từng góc, khi người nằm hay dụng cụ dài hơn mức chung.

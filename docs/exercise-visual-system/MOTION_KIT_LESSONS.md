@@ -80,3 +80,6 @@
 | 28/12 | Ghế tập đứng dựng lên trong app dù ảnh Blender đúng | App bỏ phép xoay gốc của tệp USDZ | `export_stand.py` xoay thẳng vào lưới, không để ở vật thể | Xem trong simulator |
 | 28/12 | Góc ngang cắt mất mũi chân người nằm | Bàn xoay lấy tâm là bàn chân người đứng | `center` trong tệp hướng dẫn, dời cả người, ghế và bóng | Xem trong simulator |
 | 28/12 | CI đỏ: trình biên dịch hết giờ suy luận kiểu ở một dòng tính nội suy, trên máy thì qua | Nhiều phép tính và chỉ số trong một closure không ghi kiểu | Tách từng bước, ghi rõ `Float`, `Int` | Log `app-macos` của PR 1232 |
+| 28/12 | Push-up: ngón chân gập làm da dưới ức bàn chân nhọn như lưỡi dao, ngón quạt lên khỏi sàn | Da đi theo hai xương gặp nhau ở một góc gắt | `fix_foot` trong `regions.py`: da cuốn quanh ức bàn chân theo một cung tròn | Đo khoảng hở với sàn: ngón chân 0, ức bàn chân 2 mm; soi ảnh |
+| 28/12 | Vài điểm da ở hông ra NaN, nằm khuất dưới cạp quần | Điểm không có hàng xóm nên chia cho 0 khi làm mịn | Chặn chia 0 trong `flex.py`; `cook.py` dừng nếu còn NaN | Chạy lại cả bài |
+| 28/12 | Bóng nhỏ ở tay chân hiện thành ô trắng trong app | Nhiều tấm trong suốt đè nhau, tấm vẽ trước che tấm sau | Vẽ mọi bóng vào chung một tấm | Xem trong simulator |

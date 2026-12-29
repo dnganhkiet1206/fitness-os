@@ -145,7 +145,8 @@ def demo(ex_dir: Path, keys: dict, colors: dict) -> tuple[str, dict[str, dict], 
         "title": app["title"],
         "family_label": app["family_label"],
         "aliases": app["aliases"],
-        "usdz": app.get("usdz", f"{prefix}_animation"),
+        # figure_only: the exercise exists only on the hand-made figure (<id>_figure.bin + <id>_guide.json)
+        "usdz": None if app.get("figure_only") else app.get("usdz", f"{prefix}_animation"),
         "loop": app.get("loop"),
         "poster": app.get("poster", f"{prefix}_poster"),
         "duration_s": app.get("duration_s") or round(report["expectations"]["animation_duration_s"], 1),
@@ -155,7 +156,7 @@ def demo(ex_dir: Path, keys: dict, colors: dict) -> tuple[str, dict[str, dict], 
         # the app builds a 64-entry colour table from these, aggregates expanded with
         # muscle_parts.json. Same three roles as the legend.
         "roles": {r: list(exercise.get(f"{r}_muscles") or []) for r in ("primary", "secondary", "stabilizing")},
-        "focus_prefix": f"{prefix}_focus",
+        "focus_prefix": None if app.get("figure_only") else f"{prefix}_focus",
         "motion": f"{prefix}_motion" if modular else None,
         "full_prefix": f"{prefix}_full" if modular else None,
         "review": app.get("review"),
@@ -232,7 +233,7 @@ def main() -> None:
         files.update(parts)
         core = parts[f"{prefix}_demo"]
         print(f"[evs] app demo {prefix}: {len(core['legend'])} legend rows, "
-              f"{'modular' if core['motion'] else 'full usdz'}, modules {sorted(core['modules']) or '-'}")
+              f"{'modular' if core['motion'] else 'full usdz' if core['usdz'] else 'figure only'}, modules {sorted(core['modules']) or '-'}")
     texts = {name: dump(data) for name, data in files.items()}
     index = {"schema": 2, "demos": [p for p, _, _ in demos],
              "files": {name: digest(texts[name]) for name in sorted(texts)}}

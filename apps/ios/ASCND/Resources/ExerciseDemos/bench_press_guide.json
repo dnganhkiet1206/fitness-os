@@ -10,6 +10,10 @@
   "equipment": "barbell_60kg",
   "stand": "flat_bench",
   "center": 0.16,
+  "shadow": [
+    1.35,
+    2.1
+  ],
   "heights": {
     "angle": 4.6,
     "front": 4.8,

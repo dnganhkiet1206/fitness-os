@@ -1,0 +1,226 @@
+{
+  "schema": 1,
+  "primary": [
+    "chest"
+  ],
+  "secondary": [
+    "delt_front",
+    "triceps"
+  ],
+  "center": 0.8,
+  "shadow": [
+    1.2,
+    3.0
+  ],
+  "rise": 0.11,
+  "contacts": [
+    [
+      0.294,
+      1.38,
+      0.24,
+      0.34
+    ],
+    [
+      -0.294,
+      1.38,
+      0.24,
+      0.34
+    ],
+    [
+      0.105,
+      0.03,
+      0.2,
+      0.22
+    ],
+    [
+      -0.105,
+      0.03,
+      0.2,
+      0.22
+    ]
+  ],
+  "heights": {
+    "angle": 4.3,
+    "front": 3.6,
+    "side": 4.6,
+    "back": 3.9
+  },
+  "steps": [
+    {
+      "id": "whole",
+      "view": "angle",
+      "height": 4.3,
+      "lines": [],
+      "text": {
+        "en": {
+          "title": "Watch the whole rep",
+          "body": "Feel your chest. Go down slowly, push the floor away firmly."
+        },
+        "es": {
+          "title": "Mira la repetición completa",
+          "body": "Siente el pecho. Baja despacio y empuja el suelo con decisión."
+        },
+        "vi": {
+          "title": "Xem trọn động tác",
+          "body": "Tập trung vào ngực. Hạ người chậm, đẩy sàn dứt khoát."
+        }
+      }
+    },
+    {
+      "id": "line",
+      "view": "side",
+      "height": 4.6,
+      "lines": [
+        {
+          "from": {
+            "joint": "neck"
+          },
+          "to": {
+            "joint": "ankle"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "One straight line",
+          "body": "Head to heels stay in line. Squeeze your glutes and abs so your back does not sag."
+        },
+        "es": {
+          "title": "Una línea recta",
+          "body": "De la cabeza a los talones, en línea. Aprieta glúteos y abdomen para no hundir la espalda."
+        },
+        "vi": {
+          "title": "Thân thẳng một đường",
+          "body": "Từ đầu tới gót luôn thẳng hàng. Siết mông và bụng để lưng không võng."
+        }
+      }
+    },
+    {
+      "id": "hands",
+      "view": "front",
+      "height": 3.0,
+      "pause": 0.1,
+      "lines": [
+        {
+          "from": {
+            "joint": "shoulder"
+          },
+          "to": {
+            "joint": "shoulder",
+            "axis": {
+              "y": 0.0
+            }
+          },
+          "style": "dotted",
+          "mirror": true
+        },
+        {
+          "from": {
+            "joint": "elbow"
+          },
+          "to": {
+            "joint": "wrist"
+          },
+          "style": "solid",
+          "dots": [
+            false,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Hands just outside the shoulders",
+          "body": "Place your hands a little wider than your shoulders, fingers forward."
+        },
+        "es": {
+          "title": "Manos algo más abiertas que los hombros",
+          "body": "Coloca las manos un poco más abiertas que los hombros, con los dedos al frente."
+        },
+        "vi": {
+          "title": "Tay rộng hơn vai một chút",
+          "body": "Đặt hai bàn tay ngoài vai một chút, ngón tay hướng về trước."
+        }
+      }
+    },
+    {
+      "id": "elbows",
+      "view": "angle",
+      "height": 3.4,
+      "pause": 2.35,
+      "lines": [
+        {
+          "from": {
+            "joint": "shoulder"
+          },
+          "to": {
+            "joint": "elbow"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Elbows angled back",
+          "body": "Keep your elbows about 45 degrees from your body, not straight out to the sides."
+        },
+        "es": {
+          "title": "Codos hacia atrás",
+          "body": "Mantén los codos a unos 45 grados del cuerpo, no rectos hacia los lados."
+        },
+        "vi": {
+          "title": "Khuỷu chếch về sau",
+          "body": "Giữ khuỷu cách thân khoảng 45 độ, không bè thẳng sang hai bên."
+        }
+      }
+    },
+    {
+      "id": "depth",
+      "view": "side",
+      "height": 4.6,
+      "pause": 2.35,
+      "lines": [
+        {
+          "from": {
+            "joint": "shoulder"
+          },
+          "to": {
+            "joint": "shoulder",
+            "axis": {
+              "y": 0.0
+            }
+          },
+          "style": "dotted",
+          "dots": [
+            true,
+            false
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Chest close to the floor",
+          "body": "Go down until your chest is just above the floor, then push your whole body up together."
+        },
+        "es": {
+          "title": "Pecho cerca del suelo",
+          "body": "Baja hasta que el pecho quede justo sobre el suelo y sube todo el cuerpo a la vez."
+        },
+        "vi": {
+          "title": "Ngực xuống gần sàn",
+          "body": "Hạ tới khi ngực gần chạm sàn, rồi đẩy cả người lên cùng lúc."
+        }
+      }
+    }
+  ]
+}
