@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "id": "standing_barbell_calf_raise",
+  "title": "Standing Barbell Calf Raise",
+  "family_label": "standing_barbell_calf_raise (nhân vật tự nặn)",
+  "aliases": [
+    "standing barbell calf raise",
+    "barbell calf raise",
+    "barbell standing calf raise"
+  ],
+  "usdz": null,
+  "loop": null,
+  "poster": "standing_barbell_calf_raise_poster",
+  "duration_s": 5.0,
+  "camera": {
+    "position": null,
+    "target": null
+  },
+  "legend": [
+    {
+      "hex": "#E8552B",
+      "name_key": "eg.demo3d.legend.gastrocnemiusMedial",
+      "role_key": "eg.demo3d.legend.primary"
+    },
+    {
+      "hex": "#E8552B",
+      "name_key": "eg.demo3d.legend.gastrocnemiusLateral",
+      "role_key": "eg.demo3d.legend.primary"
+    },
+    {
+      "hex": "#F2A33A",
+      "name_key": "eg.demo3d.legend.soleus",
+      "role_key": "eg.demo3d.legend.secondary"
+    }
+  ],
+  "roles": {
+    "primary": [
+      "gastrocnemius_medial",
+      "gastrocnemius_lateral"
+    ],
+    "secondary": [
+      "soleus"
+    ],
+    "stabilizing": [
+      "erector_spinae",
+      "rectus_abdominis"
+    ]
+  },
+  "focus_prefix": null,
+  "motion": null,
+  "full_prefix": null,
+  "review": null,
+  "note": "29/12: bản chuẩn, thanh trên cơ cầu vai, mũi chân trên bục 4,5 cm; không vẽ giá đỡ; chưa có huấn luyện viên duyệt",
+  "modules": {}
+}
