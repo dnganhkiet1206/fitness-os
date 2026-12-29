@@ -45,7 +45,8 @@
     "goblet_squat",
     "dips_triceps_version",
     "lat_pulldown",
-    "triceps_pushdown"
+    "triceps_pushdown",
+    "seated_cable_rows"
   ],
   "files": {
     "arnold_dumbbell_press_demo": "b938341d70b4cbf4",
@@ -92,6 +93,7 @@
     "reverse_flyes_demo": "0db043034ebae25f",
     "romanian_deadlift_demo": "3bdabceb15e39558",
     "seated_barbell_military_press_demo": "6018b78bfc30d71a",
+    "seated_cable_rows_demo": "a828d44cf81d001e",
     "side_lateral_raise_demo": "53578047f1d58089",
     "side_lateral_raise_tempo": "ed08a76899c16572",
     "standing_barbell_calf_raise_demo": "1b3e45b051d8c4cd",
