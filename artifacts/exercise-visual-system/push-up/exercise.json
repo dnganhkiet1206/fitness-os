@@ -34,5 +34,22 @@
     ],
     "catalog_order": 8,
     "duration_s": 3.8
-  }
+  },
+  "motion_provenance": [
+    {
+      "what": "motion",
+      "source": "figure/pushup.py (this repository): the body turns about the balls of the feet as one rigid line, the arms are solved to fixed hands",
+      "license": "original work of this repository"
+    },
+    {
+      "what": "hands slightly wider than the shoulders, straight body, elbows angled back, chest close to the floor",
+      "source": "YouTube 'NASM push-up' (WDIpL0pjun0) and Calisthenicmovement 'The Perfect Push Up' (IODxDxX7oi4)",
+      "license": "facts (watched only, nothing downloaded or copied)"
+    },
+    {
+      "what": "upper arm about 45 deg from the trunk at the bottom; effect of hand position",
+      "source": "NASM Guide to Push-Ups; review of push-up hand positions, PMC4738879 (search summaries only, pages not opened)",
+      "license": "facts"
+    }
+  ]
 }
