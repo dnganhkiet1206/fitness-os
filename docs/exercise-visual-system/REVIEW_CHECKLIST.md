@@ -79,6 +79,7 @@ Lập 28/12/2026, sau khi Kiệt thấy ngay Dumbbell Shoulder Press sai mà lư
 | Reverse Barbell Curl | đạt | đạt | đạt | 29/12: bài mới; lòng bàn tay úp, bắp tay gần như đứng yên; khe hở ở nếp ngoài khuỷu, sửa bằng `clasp` sâu hơn, chỉ áp dụng khi bắp tay buông xuống |
 | Good Morning | đạt | đạt | đạt | 29/12: bài mới; hông ra sau, gối cong nhẹ, thân dừng khoảng 20 độ trên phương ngang. **Ngón cái của Back Squat chìa ngang khỏi thanh mà lần soi trước bỏ sót**, nay ôm sát ở cả hai bài |
 | Barbell Incline Bench Press | đạt | đạt | đạt | 29/12: bài mới, ghế nghiêng 30 độ (mẫu ghế mới); bản đầu tay hẹp nên cẳng tay đổ vào trong 25 độ giữa pha, nới tay rộng ra còn 18 độ (Bench Press là 12), 6 độ ở 25 % và 75 % |
+| Barbell Glute Bridge | đạt | đạt | đạt | 29/12: bài mới, nằm sàn; ở đỉnh vai, hông, gối thẳng hàng; bản đầu gối gập quá sâu làm nếp khoeo hở, đặt chân xa thêm 4,5 cm |
 
 Soi lại ngày 29/12 sau khi sửa ngực và nách ở thân: Bench Press, Dumbbell Bench Press, Push-Up, Dumbbell Shoulder Press, Standing Military Press, hai bài Row, Band Pull-Apart, đầu, giữa và cuối pha. Bắt thêm nếp gấp ở nách Dumbbell Bench Press và gợn ngực Barbell Row, **chỉ có ở giữa đường**: điều kiện bật bước vuốt da phải thử ở tư thế lưng chừng, không chỉ ở hai đầu.
 Cùng ngày: góc dưới bả vai lồi nhọn khi tay giơ cao (Lateral Raise, Military Press, Pullups), làm mềm ở `fix_chest`. Đã xem trong simulator: chín bài mở được, tám bài mới lật hết các bước; sửa khung Lying Triceps Press (đầu thanh bị cắt), Pullups và Military Press (đè tiêu đề), Pullups nhìn ngang (cột che thân).

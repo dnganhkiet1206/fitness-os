@@ -32,7 +32,8 @@
     "chin_up",
     "reverse_barbell_curl",
     "good_morning",
-    "barbell_incline_bench_press"
+    "barbell_incline_bench_press",
+    "barbell_glute_bridge"
   ],
   "files": {
     "back_squat_demo": "8e0c4baf31cae9cf",
@@ -40,6 +41,7 @@
     "band_pull_apart_demo": "017466cbd6f1453c",
     "barbell_curl_demo": "20d44941d4e79c13",
     "barbell_deadlift_demo": "5408526ff4907271",
+    "barbell_glute_bridge_demo": "a65c57264afa4849",
     "barbell_hip_thrust_demo": "ec6ae6db74762673",
     "barbell_incline_bench_press_demo": "43c1caed304c5faa",
     "barbell_shrug_demo": "cbf837fc75dff131",

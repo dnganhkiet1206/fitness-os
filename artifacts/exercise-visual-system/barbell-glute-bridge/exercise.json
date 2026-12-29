@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "exercise_id": "barbell_glute_bridge",
+  "exercise_name": "Barbell Glute Bridge",
+  "exercise_category": "lower_body_hinge",
+  "equipment": [
+    "barbell"
+  ],
+  "primary_muscles": [
+    "gluteus_maximus"
+  ],
+  "secondary_muscles": [
+    "hamstrings"
+  ],
+  "stabilizing_muscles": [
+    "rectus_abdominis",
+    "erector_spinae"
+  ],
+  "motion_source_id": "solved_figure_pose_v1",
+  "motion_source_type": "MANUAL_KEYFRAME",
+  "motion_source_license": "Original motion solved by figure/bridge.py in this repository. No third-party motion data, no motion capture, no generated video.",
+  "motion_source_verification": "UNVERIFIED — NOT APPROVED FOR PRODUCTION",
+  "app_demo": {
+    "title": "Barbell Glute Bridge",
+    "family_label": "barbell_glute_bridge (nhân vật tự nặn)",
+    "figure_only": true,
+    "note": "29/12: bản chuẩn, nằm sàn, thanh ở nếp hông, đỉnh là một đường vai, hông, gối; chưa có huấn luyện viên duyệt",
+    "review": null,
+    "aliases": [
+      "barbell glute bridge",
+      "glute bridge barbell"
+    ],
+    "catalog_order": 32,
+    "duration_s": 4.5
+  },
+  "motion_provenance": [
+    {
+      "what": "motion",
+      "source": "figure/bridge.py (this repository): every pose is solved from the lengths of the hand-made figure",
+      "license": "original work of this repository"
+    },
+    {
+      "what": "lying on the floor, bar over the hips, feet flat, hips up until shoulders, hips and knees line up; shorter range than the hip thrust",
+      "source": "YouTube ylpfCk3i-0Y (ScottHermanFitness); goodrx.com, livestrong.com and wellandgood.com glute bridge vs hip thrust (search summaries)",
+      "license": "facts (read or watched only, nothing downloaded or copied)"
+    }
+  ]
+}

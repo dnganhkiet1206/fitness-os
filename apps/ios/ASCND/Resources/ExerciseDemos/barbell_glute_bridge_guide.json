@@ -1,0 +1,151 @@
+{
+  "schema": 1,
+  "primary": [
+    "glutes"
+  ],
+  "secondary": [
+    "hams"
+  ],
+  "equipment": "barbell_60kg",
+  "center": 0.25,
+  "shadow": [
+    1.6,
+    2.0
+  ],
+  "heights": {
+    "angle": 4.2,
+    "front": 4.4,
+    "side": 3.8,
+    "back": 4.4
+  },
+  "steps": [
+    {
+      "id": "whole",
+      "view": "angle",
+      "height": 4.2,
+      "lines": [],
+      "text": {
+        "en": {
+          "title": "Watch the whole rep",
+          "body": "Feel your glutes. Drive your hips up, squeeze for a moment, lower slowly to the floor."
+        },
+        "es": {
+          "title": "Mira la repetición completa",
+          "body": "Siente los glúteos. Empuja la cadera arriba, aprieta un momento y baja despacio al suelo."
+        },
+        "vi": {
+          "title": "Xem trọn động tác",
+          "body": "Tập trung vào mông. Đẩy hông lên, siết một nhịp, hạ chậm về sàn."
+        }
+      }
+    },
+    {
+      "id": "setup",
+      "view": "side",
+      "height": 3.6,
+      "pause": 0.2,
+      "fade_equipment": true,
+      "lines": [
+        {
+          "from": {
+            "joint": "hip"
+          },
+          "to": {
+            "joint": "shoulder"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Lie down, bar in your hip crease",
+          "body": "Shoulders and head stay on the floor. Pad the bar and hold it still with both hands."
+        },
+        "es": {
+          "title": "Túmbate, barra en el pliegue de la cadera",
+          "body": "Hombros y cabeza en el suelo. Usa almohadilla y sujeta la barra con ambas manos."
+        },
+        "vi": {
+          "title": "Nằm sàn, thanh ở nếp hông",
+          "body": "Vai và đầu tựa sàn. Lót đệm cho thanh, hai tay giữ thanh đứng yên."
+        }
+      }
+    },
+    {
+      "id": "feet",
+      "view": "angle",
+      "height": 3.9,
+      "pause": 1.4,
+      "lines": [
+        {
+          "from": {
+            "joint": "knee"
+          },
+          "to": {
+            "joint": "ankle"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Feet flat on the floor",
+          "body": "Hip-width and close to your glutes. Push through your heels, knees follow your toes."
+        },
+        "es": {
+          "title": "Pies planos en el suelo",
+          "body": "Al ancho de la cadera, cerca de los glúteos. Empuja con los talones, rodillas hacia las puntas."
+        },
+        "vi": {
+          "title": "Bàn chân đặt bẹt",
+          "body": "Rộng bằng hông, gần mông. Đạp bằng gót, gối theo hướng mũi chân."
+        }
+      }
+    },
+    {
+      "id": "top",
+      "view": "side",
+      "height": 3.6,
+      "pause": 2.2,
+      "fade_equipment": true,
+      "lines": [
+        {
+          "from": {
+            "joint": "shoulder"
+          },
+          "to": {
+            "joint": "knee"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Shoulders, hips and knees in line",
+          "body": "Stop when they line up and squeeze your glutes. Do not arch your back to go higher."
+        },
+        "es": {
+          "title": "Hombros, cadera y rodillas en línea",
+          "body": "Para al alinearse y aprieta los glúteos. No arquees la espalda para subir más."
+        },
+        "vi": {
+          "title": "Vai, hông, gối thành một đường",
+          "body": "Dừng khi thẳng hàng và siết mông. Đừng ưỡn lưng để lên cao hơn."
+        }
+      }
+    }
+  ]
+}
