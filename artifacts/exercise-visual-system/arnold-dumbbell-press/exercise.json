@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "exercise_id": "arnold_dumbbell_press",
+  "exercise_name": "Arnold Dumbbell Press",
+  "exercise_category": "upper_body_push",
+  "equipment": [
+    "dumbbell"
+  ],
+  "primary_muscles": [
+    "deltoid_anterior",
+    "deltoid_lateral"
+  ],
+  "secondary_muscles": [
+    "triceps",
+    "trapezius_upper"
+  ],
+  "stabilizing_muscles": [
+    "rectus_abdominis"
+  ],
+  "motion_source_id": "solved_figure_pose_v1",
+  "motion_source_type": "MANUAL_KEYFRAME",
+  "motion_source_license": "Original motion solved by figure/arnold.py in this repository. No third-party motion data, no motion capture, no generated video.",
+  "motion_source_verification": "UNVERIFIED — NOT APPROVED FOR PRODUCTION",
+  "app_demo": {
+    "title": "Arnold Dumbbell Press",
+    "family_label": "arnold_dumbbell_press (nhân vật tự nặn)",
+    "figure_only": true,
+    "note": "29/12: bản chuẩn, ngồi tựa ghế 70 độ, xoay từ lòng bàn tay quay vào mặt tới hướng ra trước; chưa có huấn luyện viên duyệt",
+    "review": null,
+    "aliases": [
+      "arnold dumbbell press",
+      "arnold press",
+      "seated arnold press"
+    ],
+    "catalog_order": 35,
+    "duration_s": 4.4
+  },
+  "motion_provenance": [
+    {
+      "what": "motion",
+      "source": "figure/arnold.py (this repository): every pose is solved from the lengths of the hand-made figure",
+      "license": "original work of this repository"
+    },
+    {
+      "what": "seated, dumbbells start in front of the chin with the palms facing the lifter and the elbows ahead of the body; the elbows open and the palms turn forward during the press; same path back",
+      "source": "YouTube mXRhpXwW-gs (Dumbbell Seated Arnold Press); garagegymreviews.com, barbend.com, fitnessvolt.com and webmd.com Arnold press (search summaries)",
+      "license": "facts (read or watched only, nothing downloaded or copied)"
+    }
+  ]
+}

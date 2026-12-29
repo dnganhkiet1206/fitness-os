@@ -35,9 +35,11 @@
     "barbell_incline_bench_press",
     "barbell_glute_bridge",
     "sumo_deadlift",
-    "standing_dumbbell_press"
+    "standing_dumbbell_press",
+    "arnold_dumbbell_press"
   ],
   "files": {
+    "arnold_dumbbell_press_demo": "b938341d70b4cbf4",
     "back_squat_demo": "8e0c4baf31cae9cf",
     "back_squat_tempo": "7c04d6125b12b98f",
     "band_pull_apart_demo": "017466cbd6f1453c",
