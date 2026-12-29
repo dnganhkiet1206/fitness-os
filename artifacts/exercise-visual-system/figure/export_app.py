@@ -82,7 +82,7 @@ for K in range(2, len(s) + 1):
 W = np.concatenate([np.ones((len(fr), 1)), U[:, :K] * s[:K]], 1); B_ = np.concatenate([mean[None], Vt[:K]]); m = np.abs(W).max(0); W, B_ = W / m, B_ * m[:, None]
 bp, bn = B_[:, :n * 3], B_[:, n * 3:] / .06; sp, sn = np.abs(bp).max(1), np.abs(bn).max(1)
 phases, f = SQ.timeline(FPS)
-KINDS = {'top', 'down', 'bottom', 'up', 'ready', 'open', 'pull', 'push', 'squeeze', 'close'}      # FigurePack.Phase.Kind in the app: with any other name it cannot read the file and falls back to the old viewer
+KINDS = {'top', 'down', 'bottom', 'up', 'ready', 'open', 'pull', 'push', 'squeeze', 'close', 'together'}      # FigurePack.Phase.Kind in the app: with any other name it cannot read the file and falls back to the old viewer
 assert {p[0] for p in phases} <= KINDS, f'{ex}: phase names unknown to the app: {sorted({p[0] for p in phases} - KINDS)}'
 N = len(f); w = curve(fr, W, f).astype(np.float32)
 J = []

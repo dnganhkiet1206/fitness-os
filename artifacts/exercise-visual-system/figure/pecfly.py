@@ -9,7 +9,7 @@ LEAN, FEET, TOES = 6, .190, 14                    # trunk back from upright; ank
 WIDTH = (84, 0)                                   # the arms from straight ahead, open and closed: degrees; closed is set by CLOSE
 CLOSE, LOW, SOFT = .062, .075, .932               # handle from the middle when closed; handle below the shoulder joint; how straight the arm is
 HANDLE, TOOL = UP, 'fly_arm'                      # the handles stand upright; one arm for each side
-timeline = rep(1.4, .5, 2.2, .5, ('ready', 'push', 'squeeze', 'close'))
+timeline = rep(1.4, .5, 2.2, .5, ('ready', 'together', 'squeeze', 'close'))
 
 
 def body(u):

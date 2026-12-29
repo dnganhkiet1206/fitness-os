@@ -22,7 +22,7 @@
     }
     /// `["down", 2.0]`: tên pha và số giây.
     struct Phase: Decodable, Equatable {
-      enum Kind: String, Decodable { case top, down, bottom, up, ready, open, pull, push, squeeze, close }
+      enum Kind: String, Decodable { case top, down, bottom, up, ready, open, pull, push, squeeze, close, together }
       let kind: Kind
       let seconds: Double
       init(from decoder: Decoder) throws {

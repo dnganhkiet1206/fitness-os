@@ -96,6 +96,8 @@ export function check(dir, strings) {
     if (d.schema !== APP_SCHEMA) bad(at, `schema ${d.schema}, app đọc ${APP_SCHEMA}`);
     if (d.id !== id) bad(at, `id "${d.id}" khác tên tệp`);
     if (!Array.isArray(d.aliases) || !d.aliases.length || !d.aliases.every(isText)) bad(at, 'thiếu tên gọi (aliases)');
+    // app tra bài theo aliases (ExerciseDemo3D.demo(for:)): thiếu tên chuẩn thì lùi về màn cũ
+    else if (!d.aliases.includes(String(d.title).toLowerCase().trim().split(/\s+/).join(' '))) bad(at, `tên chuẩn "${d.title}" không có trong aliases`);
     const model = d.motion ?? d.usdz;
     // bài chỉ có trên nhân vật mới: thay tệp USDZ bằng <id>_figure.bin (+ hướng dẫn, kiểm ở dưới)
     if (model == null ? !has(`${id}_figure`, 'bin') : !isText(model) || !has(model, 'usdz')) bad(at, `tệp 3D ${model}.usdz không có trong bundle`);
@@ -353,6 +355,10 @@ const CASES = [
   ['ghế đứng yên không có tệp', 'vật đứng yên', (dir) => {
     const name = `${guided(dir)}_guide`; const f = json(dir, name);
     f.stand = 'khong_co'; writeFileSync(join(dir, `${name}.json`), dump(f));
+  }],
+  ['tên chuẩn thiếu trong tên gọi', 'tên chuẩn', (dir) => {
+    const name = `${guided(dir)}_demo`; const f = json(dir, name);
+    f.aliases = ['ten khac']; writeFileSync(join(dir, `${name}.json`), dump(f));
   }],
   ['tên cơ app không biết', 'tên cơ', (dir) => {
     const name = `${guided(dir)}_demo`; const f = json(dir, name);

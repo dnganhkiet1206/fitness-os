@@ -70158,6 +70158,29 @@
         }
       }
     },
+    "eg.figure.phase.together": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bring together"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khép"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Junta"
+          }
+        }
+      }
+    },
     "eg.figure.phase.up": {
       "extractionState": "manual",
       "localizations": {
