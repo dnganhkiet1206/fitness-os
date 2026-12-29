@@ -81,8 +81,8 @@ final class KoaAccessibilityAuditTests: XCTestCase {
     let shop = element(app, "room.link.shop")
     guard shop.waitForExistence(timeout: 30) else { throw NotOpened(screen: "shop") }
     shop.tap()
-    // Tiêu đề lớn của Phòng thay đồ là chữ tĩnh, thanh điều hướng không mang tên màn.
-    guard app.staticTexts["Dressing Room"].waitForExistence(timeout: 20) else { throw NotOpened(screen: "shop") }
+    // Phòng thay đồ không còn tiêu đề lớn (tên màn để trống); nút lọc chỉ có khi tủ đồ đã đọc xong.
+    guard element(app, "shop.filter").waitForExistence(timeout: 20) else { throw NotOpened(screen: "shop") }
     try audit(app, "shop")
   }
 
