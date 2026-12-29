@@ -37,7 +37,9 @@
     "sumo_deadlift",
     "standing_dumbbell_press",
     "arnold_dumbbell_press",
-    "reverse_flyes"
+    "reverse_flyes",
+    "standing_dumbbell_calf_raise",
+    "standing_barbell_calf_raise"
   ],
   "files": {
     "arnold_dumbbell_press_demo": "b938341d70b4cbf4",
@@ -81,6 +83,8 @@
     "romanian_deadlift_demo": "3bdabceb15e39558",
     "side_lateral_raise_demo": "53578047f1d58089",
     "side_lateral_raise_tempo": "ed08a76899c16572",
+    "standing_barbell_calf_raise_demo": "1b3e45b051d8c4cd",
+    "standing_dumbbell_calf_raise_demo": "25d7d4fc705a7919",
     "standing_dumbbell_press_demo": "f01cc66f70c14794",
     "standing_military_press_demo": "e7b6f076565f6b6e",
     "stiff_leg_dumbbell_deadlift_demo": "38b14140af35003c",

@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "id": "standing_dumbbell_calf_raise",
+  "title": "Standing Dumbbell Calf Raise",
+  "family_label": "standing_dumbbell_calf_raise (nhân vật tự nặn)",
+  "aliases": [
+    "standing dumbbell calf raise",
+    "dumbbell calf raise",
+    "db calf raise"
+  ],
+  "usdz": null,
+  "loop": null,
+  "poster": "standing_dumbbell_calf_raise_poster",
+  "duration_s": 4.8,
+  "camera": {
+    "position": null,
+    "target": null
+  },
+  "legend": [
+    {
+      "hex": "#E8552B",
+      "name_key": "eg.demo3d.legend.gastrocnemiusMedial",
+      "role_key": "eg.demo3d.legend.primary"
+    },
+    {
+      "hex": "#E8552B",
+      "name_key": "eg.demo3d.legend.gastrocnemiusLateral",
+      "role_key": "eg.demo3d.legend.primary"
+    },
+    {
+      "hex": "#F2A33A",
+      "name_key": "eg.demo3d.legend.soleus",
+      "role_key": "eg.demo3d.legend.secondary"
+    },
+    {
+      "hex": "#F2A33A",
+      "name_key": "eg.demo3d.legend.forearms",
+      "role_key": "eg.demo3d.legend.secondary"
+    }
+  ],
+  "roles": {
+    "primary": [
+      "gastrocnemius_medial",
+      "gastrocnemius_lateral"
+    ],
+    "secondary": [
+      "soleus",
+      "forearm_muscles"
+    ],
+    "stabilizing": [
+      "quadriceps",
+      "rectus_abdominis"
+    ]
+  },
+  "focus_prefix": null,
+  "motion": null,
+  "full_prefix": null,
+  "review": null,
+  "note": "29/12: bản chuẩn, mũi chân trên bục 4,5 cm, gối gần thẳng, gót từ sát sàn tới nhón cao; chưa có huấn luyện viên duyệt",
+  "modules": {}
+}

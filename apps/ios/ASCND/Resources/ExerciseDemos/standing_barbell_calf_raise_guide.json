@@ -1,0 +1,131 @@
+{
+  "schema": 1,
+  "primary": [
+    "calves"
+  ],
+  "secondary": [
+    "lower_back"
+  ],
+  "equipment": "barbell_60kg",
+  "stand": "calf_block",
+  "heights": {
+    "angle": 4.8,
+    "front": 5.2,
+    "side": 4.8,
+    "back": 4.8
+  },
+  "steps": [
+    {
+      "id": "whole",
+      "view": "angle",
+      "height": 5.0,
+      "lines": [],
+      "text": {
+        "en": {
+          "title": "Watch the whole rep",
+          "body": "Feel your calves. Rise as high as you can, hold a beat, lower slowly."
+        },
+        "es": {
+          "title": "Mira la repetición completa",
+          "body": "Siente las pantorrillas. Sube todo lo que puedas, aguanta un momento y baja despacio."
+        },
+        "vi": {
+          "title": "Xem trọn động tác",
+          "body": "Tập trung vào bắp chân. Nhón lên hết cỡ, giữ một nhịp, hạ chậm."
+        }
+      }
+    },
+    {
+      "id": "bar",
+      "view": "back",
+      "height": 4.6,
+      "pause": 0.2,
+      "lines": [],
+      "text": {
+        "en": {
+          "title": "Bar on your upper back",
+          "body": "Rest it on your upper traps, not on your neck. Firm grip, abs tight."
+        },
+        "es": {
+          "title": "Barra en la espalda alta",
+          "body": "Apóyala en los trapecios, no en el cuello. Agarre firme, abdomen apretado."
+        },
+        "vi": {
+          "title": "Thanh nằm trên lưng trên",
+          "body": "Đặt thanh trên cơ cầu vai, không đè lên cổ. Tay nắm chắc, siết bụng."
+        }
+      }
+    },
+    {
+      "id": "knee",
+      "view": "angle",
+      "height": 4.4,
+      "pause": 0.4,
+      "lines": [
+        {
+          "from": {
+            "joint": "hip"
+          },
+          "to": {
+            "joint": "knee"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        },
+        {
+          "from": {
+            "joint": "knee"
+          },
+          "to": {
+            "joint": "ankle"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Knees almost straight, still",
+          "body": "Front of your feet on the block, lower until your calves stretch. Only your ankles work, no knee dip."
+        },
+        "es": {
+          "title": "Rodillas casi rectas y quietas",
+          "body": "Punta de los pies en el bloque, baja hasta estirar. Solo trabajan los tobillos, sin flexionar las rodillas."
+        },
+        "vi": {
+          "title": "Gối gần thẳng, giữ yên",
+          "body": "Mũi chân trên bục, hạ gót tới khi bắp chân căng. Chỉ cổ chân làm việc, không nhún gối."
+        }
+      }
+    },
+    {
+      "id": "top",
+      "view": "back",
+      "height": 4.4,
+      "pause": 1.5,
+      "lines": [],
+      "text": {
+        "en": {
+          "title": "Rise as high as you can",
+          "body": "Press evenly through your big and little toes, heels in line. Squeeze a beat, then lower."
+        },
+        "es": {
+          "title": "Sube al máximo",
+          "body": "Empuja parejo con el dedo gordo y el pequeño, talones alineados. Aprieta un momento y baja."
+        },
+        "vi": {
+          "title": "Nhón cao hết cỡ",
+          "body": "Dồn lực đều lên ngón cái và ngón út, gót không đổ ra ngoài. Siết một nhịp rồi hạ."
+        }
+      }
+    }
+  ]
+}
