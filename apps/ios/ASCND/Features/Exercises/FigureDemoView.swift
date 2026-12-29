@@ -318,7 +318,7 @@
       case .top, .ready: "eg.figure.brace"
       case .down, .close: "eg.demo3d.tempo.inhale"
       case .bottom: "eg.demo3d.tempo.holdBreath"
-      case .up, .open, .squeeze: "eg.demo3d.tempo.exhale"
+      case .up, .open, .pull, .push, .squeeze: "eg.demo3d.tempo.exhale"
       }
     }
 

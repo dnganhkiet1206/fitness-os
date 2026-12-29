@@ -1,0 +1,209 @@
+{
+  "schema": 1,
+  "primary": [
+    "triceps"
+  ],
+  "secondary": [],
+  "equipment": "cable_bar",
+  "cable": {
+    "tower": "cable_tower",
+    "load": "cable_load",
+    "pulley": [
+      0,
+      2.11,
+      0
+    ],
+    "drop": [
+      0,
+      2.11,
+      0.95
+    ],
+    "hook": [
+      0,
+      0.05,
+      0
+    ],
+    "top": 0.615,
+    "at": [
+      0,
+      0,
+      0.5
+    ]
+  },
+  "center": 0.25,
+  "shadow": [
+    1.0,
+    1.5
+  ],
+  "heights": {
+    "angle": 5.2,
+    "front": 5.1,
+    "side": 5.1,
+    "back": 5.1
+  },
+  "steps": [
+    {
+      "id": "whole",
+      "view": "angle",
+      "height": 5.2,
+      "lines": [],
+      "text": {
+        "en": {
+          "title": "Watch the whole rep",
+          "body": "Feel the back of your upper arms. Push the bar down firmly, let it rise slowly."
+        },
+        "es": {
+          "title": "Mira la repetición completa",
+          "body": "Siente la parte de atrás del brazo. Baja la barra con decisión y súbela despacio."
+        },
+        "vi": {
+          "title": "Xem trọn động tác",
+          "body": "Tập trung vào mặt sau bắp tay. Đẩy thanh xuống dứt khoát, trả lên chậm."
+        }
+      }
+    },
+    {
+      "id": "stand",
+      "view": "side",
+      "height": 5.1,
+      "pause": 0.2,
+      "lines": [
+        {
+          "from": {
+            "joint": "hip"
+          },
+          "to": {
+            "joint": "shoulder"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Stand firm, lean in slightly",
+          "body": "Feet hip-width, knees soft. Keep your back straight and lean only a little from the hips."
+        },
+        "es": {
+          "title": "De pie, un poco inclinado",
+          "body": "Pies al ancho de la cadera, rodillas sueltas. Espalda recta, inclínate solo un poco desde la cadera."
+        },
+        "vi": {
+          "title": "Đứng vững, hơi nghiêng tới",
+          "body": "Hai chân rộng bằng hông, gối mềm. Lưng thẳng, thân chỉ nghiêng nhẹ từ hông."
+        }
+      }
+    },
+    {
+      "id": "pin",
+      "view": "side",
+      "height": 5.1,
+      "pause": 1.0,
+      "lines": [
+        {
+          "from": {
+            "joint": "shoulder"
+          },
+          "to": {
+            "joint": "elbow"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Pin your elbows to your sides",
+          "body": "Your upper arms stay still the whole time. Only your forearms move."
+        },
+        "es": {
+          "title": "Codos pegados al cuerpo",
+          "body": "Los brazos quedan quietos todo el tiempo. Solo se mueven los antebrazos."
+        },
+        "vi": {
+          "title": "Ghim khuỷu sát sườn",
+          "body": "Bắp tay đứng yên suốt bài, chỉ cẳng tay chuyển động."
+        }
+      }
+    },
+    {
+      "id": "extend",
+      "view": "angle",
+      "height": 5.2,
+      "pause": 1.75,
+      "lines": [
+        {
+          "from": {
+            "joint": "elbow"
+          },
+          "to": {
+            "joint": "wrist"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Straighten your arms",
+          "body": "Push until your arms are straight in front of your thighs and squeeze your triceps. Keep your wrists straight."
+        },
+        "es": {
+          "title": "Estira los brazos",
+          "body": "Empuja hasta estirar los brazos delante de los muslos y aprieta los tríceps. Muñecas rectas."
+        },
+        "vi": {
+          "title": "Duỗi thẳng tay",
+          "body": "Đẩy tới khi tay thẳng trước đùi, siết bắp tay sau. Cổ tay giữ thẳng."
+        }
+      }
+    },
+    {
+      "id": "return",
+      "view": "side",
+      "height": 5.1,
+      "pause": 3.4,
+      "lines": [
+        {
+          "from": {
+            "joint": "elbow"
+          },
+          "to": {
+            "joint": "wrist"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Control the way up",
+          "body": "Stop just after your forearms pass level. Do not let the bar pull your elbows up."
+        },
+        "es": {
+          "title": "Controla la subida",
+          "body": "Para cuando los antebrazos pasen la horizontal. No dejes que la barra levante los codos."
+        },
+        "vi": {
+          "title": "Trả lên có kiểm soát",
+          "body": "Dừng khi cẳng tay vừa quá ngang sàn. Đừng để thanh kéo khuỷu lên."
+        }
+      }
+    }
+  ]
+}

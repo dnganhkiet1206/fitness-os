@@ -43,6 +43,29 @@ if C.get('stand'):                                # a bench of the app: {"stand"
         if ob.type != 'MESH': continue
         q = M(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1))) @ ob.matrix_world; ob.parent = None; ob.matrix_world = q; ob.name not in s.collection.objects and s.collection.objects.link(ob)
     for ob in [x for x in bpy.data.objects if x not in had and x.type != 'MESH']: bpy.data.objects.remove(ob)
+def app_model(path):
+    """The meshes of one of the app's models, z up again."""
+    had = set(bpy.data.objects); bpy.ops.wm.usd_import(filepath=path); bpy.context.view_layer.update(); new = [x for x in bpy.data.objects if x not in had]; keep = []
+    for ob in new:
+        if ob.type == 'MESH': q = M(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1))) @ ob.matrix_world; ob.parent = None; ob.matrix_world = q; ob.name not in s.collection.objects and s.collection.objects.link(ob); keep.append(ob)
+    for ob in new:
+        if ob.type != 'MESH': bpy.data.objects.remove(ob)
+    return keep
+cable = None
+if C.get('cable'):                                # the exercise's cable machine, from its CABLE: {"cable": "pulldown"}; same rule as the app: the load rises by as much as the cable is pulled out
+    import importlib; EX = importlib.import_module(C['cable']); cable = EX.CABLE; root = HERE + '/../../../apps/ios/ASCND/Resources/ExerciseDemos/equipment_'; at_ = V(cable.get('at', (0, 0, 0)))
+    if not C.get('no_tower'):
+        for ob in app_model(root + cable['tower'] + '.usdz'): ob.location += at_
+    LOAD = [] if C.get('no_tower') else app_model(root + cable['load'] + '.usdz'); TOOL = app_model(root + cable['bar'] + '.usdz'); steel = mat('steel', (.35, .35, .36), .35); WIRE = []
+    for ob in LOAD: ob.location += at_
+    L0, T0 = [ob.location.copy() for ob in LOAD], [ob.location.copy() for ob in TOOL]
+    for k in (0, 1): c_ = bpy.data.meshes.new('wire'); bm_ = __import__('bmesh').new(); __import__('bmesh').ops.create_cone(bm_, cap_ends=True, segments=16, radius1=.0032, radius2=.0032, depth=1.); bm_.to_mesh(c_); c_.materials.append(steel); w_ = bpy.data.objects.new('wire', c_); s.collection.objects.link(w_); WIRE.append(w_)
+def pull(f):
+    hook = lambda i: V(EX.frame(i)[1]) + V(cable['hook']); out = V(cable['pulley']) + at_; c = V(EX.frame(f)[1]); h = hook(f); up = max((out - h).length - (out - hook(0)).length, 0); load = V(cable['drop']) + at_; low = V((load.x, load.y, cable['top'] + up))
+    for ob, q in zip(TOOL, T0): ob.location = q + c
+    for ob, q in zip(LOAD, L0): ob.location = q + V((0, 0, up))
+    for w_, p_, q_ in ((WIRE[0], h, out), (WIRE[1], low, load)): w_.matrix_world = M.Translation((p_ + q_) / 2) @ (q_ - p_).to_track_quat('Z', 'Y').to_matrix().to_4x4() @ M.Diagonal((1, 1, (q_ - p_).length, 1))
+    WIRE[1].hide_render = bool(C.get('no_tower'))
 band = None
 if C.get('band'):                                 # the exercise's own band, drawn from its strip(): {"band": "pullapart"}
     import importlib; EX = importlib.import_module(C['band']); band = bpy.data.objects.new('Band', bpy.data.meshes.new('Band')); s.collection.objects.link(band); BM = mat('band', (.62, .60, .56), .55)
@@ -63,6 +86,7 @@ def hold(f):
     for g, x in pair: q = np.array([g, 1, 1]); a_, p_ = a * q, p * q; m = np.eye(4); m[:3, 0], m[:3, 1], m[:3, 2], m[:3, 3] = a_, np.cross(p_, a_), p_, c * q; x.matrix_world = M(m.tolist())
 def put(f):
     if band: draw(f)
+    if cable: pull(f)
     if pair: hold(f)
     i = np.clip(np.searchsorted(fr, f), 1, len(fr) - 1); t = (f - fr[i - 1]) / (fr[i] - fr[i - 1]); a0, a1, a2, a3 = max(i - 2, 0), i - 1, i, min(i + 1, len(fr) - 1)
     cr = lambda X: .5 * (2 * X[a1] + (X[a2] - X[a0]) * t + (2 * X[a0] - 5 * X[a1] + 4 * X[a2] - X[a3]) * t ** 2 + (3 * X[a1] - X[a0] - 3 * X[a2] + X[a3]) * t ** 3)

@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "exercise_id": "lat_pulldown",
+  "exercise_name": "Lat Pulldown",
+  "exercise_category": "upper_body_pull",
+  "equipment": [
+    "cable_machine"
+  ],
+  "primary_muscles": [
+    "latissimus_dorsi"
+  ],
+  "secondary_muscles": [
+    "biceps_brachii",
+    "trapezius_middle",
+    "deltoid_posterior"
+  ],
+  "stabilizing_muscles": [
+    "rectus_abdominis"
+  ],
+  "motion_source_id": "solved_figure_pose_v1",
+  "motion_source_type": "MANUAL_KEYFRAME",
+  "motion_source_license": "Original motion solved by figure/pulldown.py in this repository. No third-party motion data, no motion capture, no generated video.",
+  "motion_source_verification": "UNVERIFIED — NOT APPROVED FOR PRODUCTION",
+  "app_demo": {
+    "title": "Lat Pulldown",
+    "family_label": "lat_pulldown (nhân vật tự nặn)",
+    "figure_only": true,
+    "note": "29/12: bản chuẩn trên máy cáp, nắm sấp rộng hơn vai một chút; dây và khối tạ chạy theo tay; chưa có huấn luyện viên duyệt",
+    "review": null,
+    "aliases": [
+      "lat pulldown",
+      "lat pull down",
+      "lat pulldowns",
+      "pulldown"
+    ],
+    "catalog_order": 43,
+    "duration_s": 4.3
+  },
+  "motion_provenance": [
+    {
+      "what": "motion",
+      "source": "figure/pulldown.py (this repository): every pose is solved from the lengths of the hand-made figure",
+      "license": "original work of this repository"
+    },
+    {
+      "what": "seated with the thighs under the pads and the feet flat, overhand grip a little outside the shoulders, shoulder blades down first, elbows down towards the ribs, bar to the upper chest, only a slight lean back, slow return to straight arms",
+      "source": "YouTube AOpi-p0cJkc (SilverSneakers, Beginner's Guide: Lat Pulldown); repfitness.com, nasm.org, gymshark.com and tomsguide.com lat pulldown (search summaries)",
+      "license": "facts (read or watched only, nothing downloaded or copied)"
+    }
+  ]
+}

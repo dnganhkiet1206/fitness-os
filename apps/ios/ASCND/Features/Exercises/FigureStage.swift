@@ -148,6 +148,7 @@
     private var equipment: Entity?
     private var pair: [Entity] = []
     private var band: FigureBand?
+    private var cable: FigureCable?
     private let pack: FigurePack
     private let mesh: LowLevelMesh
     private let queue: any MTLCommandQueue
@@ -222,6 +223,11 @@
         content.addChild(still)
         lit(still)
       }
+      if let c = pack.guide.cable, let bar = pack.joint("bar", at: 0), let tower = await Self.tool(c.tower), let load = await Self.tool(c.load) {
+        let machine = FigureCable(c, tower: tower, load: load, bar: bar)
+        for e in [machine.machine, machine.line] { content.addChild(e); lit(e) }
+        cable = machine
+      }
       pose(weights: pack.weights(at: 0))
     }
 
@@ -239,8 +245,12 @@
         pose(weights: pack.weights(at: player.time))
         if let band { band.draw(pack, at: player.time) }
         else if !pair.isEmpty { hold(at: player.time) }
-        else if let bar = pack.joint("bar", at: player.time) { equipment?.position = bar }
+        else if let bar = pack.joint("bar", at: player.time) {
+          equipment?.position = bar
+          cable?.draw(bar: bar)
+        }
       }
+      cable?.face(yaw: player.now.yaw)
       turntable.orientation = simd_quatf(angle: player.now.yaw, axis: [0, 1, 0])
       let l = player.lens
       camera.look(at: l.target, from: l.position, relativeTo: nil)
