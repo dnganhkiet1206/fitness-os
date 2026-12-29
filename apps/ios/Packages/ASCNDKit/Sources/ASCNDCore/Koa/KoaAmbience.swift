@@ -55,7 +55,7 @@ public struct KoaAmbience: Sendable, Hashable {
   public static func page(light: Bool) -> KoaAmbience {
     light
       ? KoaAmbience(
-        tone: day, beams: [Beam("#FFF7E6", 0.24, from: (240, 0), to: (125, 150)), Beam("#4A3B2B", 0.18, from: (0, 300), to: (115, 150))])
+        tone: day, beams: [Beam("#FFF7E6", 0.24, from: (240, 0), to: (125, 150))])
       : KoaAmbience(tone: Tone(shade: "#2A2433", lamp: "#FFF3E2"), beams: [Beam("#FFF3E2", 0.12, from: (210, 0), to: (120, 150))])
   }
 
@@ -64,13 +64,12 @@ public struct KoaAmbience: Sendable, Hashable {
     tone: Tone(shade: "#3A1D18", lamp: "#FFD9A8", wash: "#A0521E", washed: 0.1),
     beams: [
       Beam("#FF9A45", 0.42, from: (4, 110), to: (112, 130)), Beam("#FF9A45", 0.42, from: (236, 110), to: (128, 130)),
-      Beam("#2A120A", 0.16, from: (120, 300), to: (120, 190)),
     ])
 
   /// The bedroom: morning light from the window by day; by night the moon, or the bedside lamp's warm air.
   public static func bedroom(light: Bool) -> KoaAmbience {
     light
-      ? KoaAmbience(tone: day, beams: [Beam("#FFF3D6", 0.26, from: (240, 0), to: (120, 150)), Beam("#5A4636", 0.14, from: (0, 300), to: (115, 150))])
+      ? KoaAmbience(tone: day, beams: [Beam("#FFF3D6", 0.26, from: (240, 0), to: (120, 150))])
       : KoaAmbience(
         tone: Tone(shade: "#1C1D38", lamp: "#DCE4FF", wash: "#4C5590", washed: 0.12), beams: [Beam("#A9C2F2", 0.2, from: (236, 10), to: (115, 140))])
   }
@@ -109,9 +108,8 @@ public struct KoaAmbience: Sendable, Hashable {
         beams.append(Beam(c.beam, clear ? 0.28 : 0.12, from: (238, 40), to: (128, 140)))
       }
     }
-    // mặt sân khấu hắt màu của nó lên chân và gấu quần
-    let floor = o.stage.bounce(light: o.light)
-    beams.append(Beam(floor.colour, floor.opacity, from: (120, 300), to: (120, 214)))
+    // chân chỉ nhuộm màu khi mặt sân khấu có đèn dọi lên (Kiệt 28/12); gỗ, cao su, đá thì chân giữ màu lông
+    if let lamp = o.stage.uplight(light: o.light) { beams.append(Beam(lamp.colour, lamp.opacity, from: (120, 300), to: (120, 214))) }
     return KoaAmbience(tone: tone, beams: beams)
   }
 
@@ -120,19 +118,14 @@ public struct KoaAmbience: Sendable, Hashable {
 }
 
 extension KoaPlatform {
-  /// What the top of the stage sends back up: its own colour, or the light set into its edge.
+  /// The lamp set into the top of the stage, shining up at Koa's feet; `nil` when the top has none. The strip under the
+  /// edge of the oak stage lights the floor, not Koa.
   ///
-  /// Màu mặt bục hắt lên Koa; bục có dải đèn thì hắt màu đèn.
-  func bounce(light: Bool) -> (colour: String, opacity: Double) {
+  /// Đèn trên mặt bục dọi lên chân Koa; mặt bục không có đèn thì không có gì.
+  func uplight(light: Bool) -> (colour: String, opacity: Double)? {
     switch self {
-    case .oak: (light ? "#E3BA84" : "#D08A4E", light ? 0.34 : 0.38)
-    case .trunk: (light ? "#DDA367" : "#D8843F", light ? 0.34 : 0.4)
-    case .rubber: (light ? "#4A4E57" : "#1B1C20", light ? 0.24 : 0.34)
-    case .marble: (light ? "#FFFFFF" : "#D2CDCB", light ? 0.4 : 0.26)
     case .night: (light ? "#C3D6F5" : "#A9C8FF", light ? 0.24 : 0.34)
-    case .sunset: (light ? "#C9643C" : "#C4602F", light ? 0.32 : 0.36)
-    case .champion: (light ? "#D0A455" : "#DDB263", light ? 0.26 : 0.3)
-    case .deck: (light ? "#9FD9E4" : "#5CD6E8", light ? 0.24 : 0.28)
+    case .oak, .trunk, .rubber, .marble, .sunset, .champion, .deck: nil
     }
   }
 }

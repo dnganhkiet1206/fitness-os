@@ -41,6 +41,7 @@ struct MascotRoomView: View {
   @State private var shop: MascotShopBook?
   @State private var notice: String?
   @AppStorage(KoaSound.offKey) private var soundOff = false
+  @AppStorage(KoaTiltSensor.offKey) private var spatialOff = false
   @Environment(\.scenePhase) private var roomPhase
   /// Giờ hiện tại, đổi mỗi phút: tới giờ ngủ khi đang mở phòng thì Koa đi ngủ ngay.
   @State private var clock = Date.now
@@ -144,6 +145,21 @@ struct MascotRoomView: View {
           }
           .buttonStyle(TodayPressStyle())
           .accessibilityLabel(Text(soundOff ? "mr.sound.on.a11y" : "mr.sound.off.a11y"))
+          Button {
+            spatialOff.toggle()
+          } label: {
+            Image(systemName: "move.3d")
+              .font(.system(size: 16, weight: .semibold))
+              .opacity(spatialOff ? 0.35 : 1)
+              .overlay { if spatialOff { Capsule().frame(width: 24, height: 2).rotationEffect(.degrees(45)) } }
+              .frame(width: 44, height: 44)
+              .contentShape(Rectangle())
+          }
+          .buttonStyle(TodayPressStyle())
+          .dsHaptic(.selection, trigger: spatialOff)
+          .accessibilityLabel(Text("mr.spatial.a11y"))
+          .accessibilityValue(Text(spatialOff ? "mr.spatial.off" : "mr.spatial.on"))
+          .accessibilityIdentifier("koa.room.spatial")
           coinPill.padding(.trailing, 14)
         }
       }
@@ -160,9 +176,7 @@ struct MascotRoomView: View {
         guard !Task.isCancelled else { return }
         if let shop, case .loading = shop.phase { await finishing { await shop.load() } }
         guard !Task.isCancelled else { return }
-        await loadDust()
-        guard !Task.isCancelled else { return }
-        await loadBreakage()
+        await settleRoom()
       }
       .task(id: dayDone) { if dayDone { KoaDoneMark.note(userId: room.userId, today: room.today) } }
       #if DEBUG
@@ -285,6 +299,8 @@ struct MascotRoomView: View {
               item: run.item, start: run.start, shots: run.shots, cues: run.cues, worn: sceneWorn, build: room.gains.rank,
               daytime: daytime, drop: Double(drop), frame: frame, room: lens.options, done: finishRepair)
               .frame(width: g.size.width, height: height)
+              // thay chỗ Koa của phòng trong đúng một khung, không hiện dần (Koa mờ đi rồi hiện lại)
+              .transition(.identity)
           }
           // chạm vào đèn trần: đèn lắc rồi tắt dần (Kiệt 23/11). Chỉ khi đèn đang treo và có chuyển động.
           if !reduceMotion, !lens.bedroom, repair == nil, lens.options.lamp || lens.options.decor["lamp"] == nil {
@@ -389,6 +405,7 @@ struct MascotRoomView: View {
     }
     if let queued = queuedRepair {
       queuedRepair = nil
+      preparing = nil
       repair = queued.restarted()
     }
     if startsWorkout {
@@ -562,10 +579,10 @@ struct MascotRoomView: View {
     .loadTask {
       await room.load()
       await shop?.load()
-      await loadDust()
-      await loadBreakage()
+      await settleRoom()
     }
-    .sheet(item: $fixing) { DeepLinkScreen(screen: $0.screen) }
+    // ghi xong rồi đóng: xét lại ngay để Koa sửa luôn, không đợi mở lại bảng (Kiệt 28/12)
+    .sheet(item: $fixing, onDismiss: { Task { await settleRoom(); await room.load() } }) { DeepLinkScreen(screen: $0.screen) }
   }
 
   private var questList: some View {
@@ -808,6 +825,13 @@ struct MascotRoomView: View {
     return d.state
   }
 
+  /// Đồ hỏng trước, bụi sau: mỗi lúc chỉ diễn được một cảnh, và cảnh sửa đồ là việc người dùng vừa làm xong.
+  private func settleRoom() async {
+    await loadBreakage()
+    guard !Task.isCancelled else { return }
+    await loadDust()
+  }
+
   /// Phòng bám bụi: vì sao, dọn miễn phí thế nào, hay dọn ngay bằng 30 xu.
   /// Xét đồ hỏng; vừa được sửa (người dùng đã làm việc Koa nhờ) thì Koa cảm ơn một lần.
   private func loadBreakage() async {
@@ -857,6 +881,8 @@ struct MascotRoomView: View {
       guard canPlayScene else { return }
       let item: KoaBreakage.Item? = if case .repair(let x) = what { x } else { nil }
       play(RepairRun(item: item, start: .now, shots: shots, cues: cues))
+      // còn chờ bảng xuống: đồ vẫn hỏng, bụi vẫn còn tới lúc cảnh mở, không sáng lên một thoáng rồi hỏng lại
+      if queuedRepair != nil { preparing = what }
     }
   }
 
@@ -1605,6 +1631,7 @@ struct MascotStage: View {
   private var side: CGFloat { frame?.side ?? 0 }
 
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @AppStorage(KoaTiltSensor.offKey) private var spatialOff = false
   @Environment(\.scenePhase) private var scenePhase
   @State private var director = KoaDirectorDriver()
   @State private var lifts = KoaLiftClock()
@@ -1847,6 +1874,8 @@ struct MascotStage: View {
       KoaSound.setAsleep(shown, day: scheme == .light, settled: lens?.instant == true)
     }
     .onChange(of: studio, initial: true) { _, o in lens?.options = o }
+    // đang diễn: Koa của phòng (đang ẩn) chờ ở giữa bục, đúng chỗ cảnh diễn trả Koa về
+    .onChange(of: frozen) { _, on in if on { director.place(KoaRoomMap.stageMark) } }
     .onChange(of: inBedroom, initial: true) { old, now in
       if now {
         wakeScene = nil
@@ -2167,7 +2196,7 @@ struct MascotStage: View {
       // đồng hồ dừng và Koa vừa được đặt chỗ mới (Giảm chuyển động): đứng ở đó
       let still = running ? nil : director.placed
       // đoạn diễn sửa đồ: giữ khung phóng sẵn như lúc đứng yên (không lia, không đẩy) để đồ vật của cảnh trùng khít
-      let shot = !layered ? KoaParallax.Shot(framing: 0) : frozen || reduceMotion ? KoaParallax.Shot() : director.shot
+      let shot = !layered ? KoaParallax.Shot(framing: 0) : frozen || reduceMotion || spatialOff ? KoaParallax.Shot() : director.shot
       let _ = (lens?.shot = shot)
       // nghiêng máy mạnh: đèn trần lắc (Kiệt 23/11)
       let _ = director.takeLampJolt().map { j in
@@ -2275,13 +2304,15 @@ struct MascotStage: View {
   }
 
   private func step(_ date: Date) -> KoaDirector.Frame {
-    director.context.canWalk = canWalk
+    director.context.canWalk = canWalk && !frozen
     let hour = Calendar.current.component(.hour, from: date)
     director.context.night = sleep.winding(hour: hour, minute: Calendar.current.component(.minute, from: date))
     director.framed = !bedtime
+    director.spatial = !spatialOff
+    director.held = frozen
     let mark = KoaRoomMap.stageMark
     // bóng thuộc lớp đồ đạc, Koa thuộc lớp bục: bù độ lệch của máy quay để bóng rời chỗ và về chỗ không giật
-    let drift = layered ? director.shot.shift(KoaParallax.Plane.props.amp) - director.shot.shift(KoaParallax.Plane.stage.amp) : 0
+    let drift = layered && !spatialOff ? director.shot.shift(KoaParallax.Plane.props.amp) - director.shot.shift(KoaParallax.Plane.stage.amp) : 0
     director.context.ball = KoaPlayBall.home(studio, foot: (mark.x - drift, playFloor(KoaRoomMap.screenY(mark))), unit: playUnit)
     director.context.guest = .suited(
       StudioTallRoom.weather(studio), night: scheme == .dark, outdoors: RoomScene.of(studio) == .rooftop)
