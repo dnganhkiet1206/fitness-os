@@ -1,0 +1,160 @@
+{
+  "schema": 1,
+  "primary": [
+    "quads",
+    "glutes"
+  ],
+  "secondary": [
+    "adductors",
+    "forearms"
+  ],
+  "equipment": "dumbbell_12kg",
+  "pair": true,
+  "heights": {
+    "angle": 4.4,
+    "front": 4.6,
+    "side": 4.4,
+    "back": 4.6
+  },
+  "steps": [
+    {
+      "id": "whole",
+      "view": "angle",
+      "height": 4.4,
+      "lines": [],
+      "text": {
+        "en": {
+          "title": "Watch the whole rep",
+          "body": "Feel your thighs and glutes. Go down slowly, drive up firmly."
+        },
+        "es": {
+          "title": "Mira la repetición completa",
+          "body": "Siente muslos y glúteos. Baja despacio y sube con decisión."
+        },
+        "vi": {
+          "title": "Xem trọn động tác",
+          "body": "Tập trung đùi trước và mông. Xuống chậm, lên dứt khoát."
+        }
+      }
+    },
+    {
+      "id": "hang",
+      "view": "side",
+      "height": 4.2,
+      "lines": [
+        {
+          "from": {
+            "joint": "shoulder"
+          },
+          "to": {
+            "joint": "wrist"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Your arms only hold",
+          "body": "The dumbbells hang straight under your shoulders, over mid-foot. Do not let them drift forward."
+        },
+        "es": {
+          "title": "Los brazos solo sujetan",
+          "body": "Las mancuernas cuelgan bajo los hombros, sobre el medio del pie. Que no se vayan adelante."
+        },
+        "vi": {
+          "title": "Hai tay chỉ giữ tạ",
+          "body": "Tạ treo thẳng dưới vai, trên giữa bàn chân. Không để tạ đưa ra trước."
+        }
+      }
+    },
+    {
+      "id": "knees",
+      "view": "front",
+      "height": 4.2,
+      "pause": 2.6,
+      "lines": [
+        {
+          "from": {
+            "joint": "hip"
+          },
+          "to": {
+            "joint": "knee"
+          },
+          "style": "solid",
+          "dots": [
+            false,
+            true
+          ],
+          "mirror": true
+        },
+        {
+          "from": {
+            "joint": "knee"
+          },
+          "to": {
+            "joint": "toe"
+          },
+          "style": "solid",
+          "dots": [
+            false,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Knees follow your toes",
+          "body": "Feet shoulder-width, toes slightly out. Do not let your knees cave in."
+        },
+        "es": {
+          "title": "Rodillas hacia las puntas",
+          "body": "Pies al ancho de los hombros, puntas algo afuera. Que las rodillas no se junten."
+        },
+        "vi": {
+          "title": "Gối theo hướng mũi chân",
+          "body": "Chân rộng bằng vai, mũi chân hơi xoay ra. Gối không chụm vào trong."
+        }
+      }
+    },
+    {
+      "id": "depth",
+      "view": "side",
+      "height": 4.0,
+      "pause": 2.65,
+      "lines": [
+        {
+          "from": {
+            "joint": "hip"
+          },
+          "to": {
+            "joint": "knee"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Thighs level with the floor",
+          "body": "Back straight, whole foot on the floor. Push the floor away to stand up."
+        },
+        "es": {
+          "title": "Muslos paralelos al suelo",
+          "body": "Espalda recta, todo el pie en el suelo. Empuja el suelo para subir."
+        },
+        "vi": {
+          "title": "Đùi song song sàn",
+          "body": "Lưng thẳng, cả bàn chân bám sàn. Đạp sàn để đứng lên."
+        }
+      }
+    }
+  ]
+}

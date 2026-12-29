@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "exercise_id": "front_two_dumbbell_raise",
+  "exercise_name": "Front Two-Dumbbell Raise",
+  "exercise_category": "upper_body_push",
+  "equipment": [
+    "dumbbell"
+  ],
+  "primary_muscles": [
+    "deltoid_anterior"
+  ],
+  "secondary_muscles": [
+    "deltoid_lateral",
+    "trapezius_upper"
+  ],
+  "stabilizing_muscles": [
+    "rectus_abdominis"
+  ],
+  "motion_source_id": "solved_figure_pose_v1",
+  "motion_source_type": "MANUAL_KEYFRAME",
+  "motion_source_license": "Original motion solved by figure/frontraise.py in this repository. No third-party motion data, no motion capture, no generated video.",
+  "motion_source_verification": "UNVERIFIED — NOT APPROVED FOR PRODUCTION",
+  "app_demo": {
+    "title": "Front Two-Dumbbell Raise",
+    "family_label": "front_two_dumbbell_raise (nhân vật tự nặn)",
+    "figure_only": true,
+    "note": "29/12: bản chuẩn, hai tay cùng lúc, lòng bàn tay úp, dừng ngang vai; chưa có huấn luyện viên duyệt",
+    "review": null,
+    "aliases": [
+      "front two-dumbbell raise",
+      "two dumbbell front raise",
+      "two arm dumbbell front raise"
+    ],
+    "catalog_order": 24,
+    "duration_s": 4.2
+  },
+  "motion_provenance": [
+    {
+      "what": "motion",
+      "source": "figure/frontraise.py (this repository): every pose is solved from the lengths of the hand-made figure",
+      "license": "original work of this repository"
+    },
+    {
+      "what": "palms down, soft elbows held, both arms to about shoulder height, no swing",
+      "source": "YouTube hRJ6tR5-if0 (Renaissance Periodization); liftosaur.com and livestrong.com front raise (search summaries)",
+      "license": "facts (read or watched only, nothing downloaded or copied)"
+    }
+  ]
+}

@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "id": "upright_barbell_row",
+  "title": "Upright Barbell Row",
+  "family_label": "upright_barbell_row (nhân vật tự nặn)",
+  "aliases": [
+    "upright barbell row",
+    "barbell upright row",
+    "upright row"
+  ],
+  "usdz": null,
+  "loop": null,
+  "poster": "upright_barbell_row_poster",
+  "duration_s": 4.4,
+  "camera": {
+    "position": null,
+    "target": null
+  },
+  "legend": [
+    {
+      "hex": "#E8552B",
+      "name_key": "eg.demo3d.legend.deltoidLateral",
+      "role_key": "eg.demo3d.legend.primary"
+    },
+    {
+      "hex": "#E8552B",
+      "name_key": "eg.demo3d.legend.trapeziusUpper",
+      "role_key": "eg.demo3d.legend.primary"
+    },
+    {
+      "hex": "#F2A33A",
+      "name_key": "eg.demo3d.legend.deltoidAnterior",
+      "role_key": "eg.demo3d.legend.secondary"
+    },
+    {
+      "hex": "#F2A33A",
+      "name_key": "eg.demo3d.legend.bicepsBrachii",
+      "role_key": "eg.demo3d.legend.secondary"
+    }
+  ],
+  "roles": {
+    "primary": [
+      "deltoid_lateral",
+      "trapezius_upper"
+    ],
+    "secondary": [
+      "deltoid_anterior",
+      "biceps_brachii"
+    ],
+    "stabilizing": [
+      "rectus_abdominis",
+      "erector_spinae"
+    ]
+  },
+  "focus_prefix": null,
+  "motion": null,
+  "full_prefix": null,
+  "review": null,
+  "note": "29/12: bản chuẩn, tay rộng hơn vai một chút, dừng khi khuỷu ngang vai; chưa có huấn luyện viên duyệt",
+  "modules": {}
+}

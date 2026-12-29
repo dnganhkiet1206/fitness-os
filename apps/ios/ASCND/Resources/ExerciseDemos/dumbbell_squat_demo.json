@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "id": "dumbbell_squat",
+  "title": "Dumbbell Squat",
+  "family_label": "dumbbell_squat (nhân vật tự nặn)",
+  "aliases": [
+    "dumbbell squat",
+    "db squat",
+    "dumbbell squats"
+  ],
+  "usdz": null,
+  "loop": null,
+  "poster": "dumbbell_squat_poster",
+  "duration_s": 4.4,
+  "camera": {
+    "position": null,
+    "target": null
+  },
+  "legend": [
+    {
+      "hex": "#E8552B",
+      "name_key": "eg.demo3d.legend.quadriceps",
+      "role_key": "eg.demo3d.legend.primary"
+    },
+    {
+      "hex": "#E8552B",
+      "name_key": "eg.demo3d.legend.gluteusMaximus",
+      "role_key": "eg.demo3d.legend.primary"
+    },
+    {
+      "hex": "#F2A33A",
+      "name_key": "eg.demo3d.legend.adductors",
+      "role_key": "eg.demo3d.legend.secondary"
+    },
+    {
+      "hex": "#F2A33A",
+      "name_key": "eg.demo3d.legend.forearms",
+      "role_key": "eg.demo3d.legend.secondary"
+    }
+  ],
+  "roles": {
+    "primary": [
+      "quadriceps",
+      "gluteus_maximus"
+    ],
+    "secondary": [
+      "adductors",
+      "forearm_muscles"
+    ],
+    "stabilizing": [
+      "rectus_abdominis",
+      "erector_spinae"
+    ]
+  },
+  "focus_prefix": null,
+  "motion": null,
+  "full_prefix": null,
+  "review": null,
+  "note": "29/12: bản chuẩn, tạ hai bên người, đùi song song sàn; chưa có huấn luyện viên duyệt",
+  "modules": {}
+}

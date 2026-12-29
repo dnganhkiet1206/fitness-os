@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "exercise_id": "upright_barbell_row",
+  "exercise_name": "Upright Barbell Row",
+  "exercise_category": "upper_body_pull",
+  "equipment": [
+    "barbell"
+  ],
+  "primary_muscles": [
+    "deltoid_lateral",
+    "trapezius_upper"
+  ],
+  "secondary_muscles": [
+    "deltoid_anterior",
+    "biceps_brachii"
+  ],
+  "stabilizing_muscles": [
+    "rectus_abdominis",
+    "erector_spinae"
+  ],
+  "motion_source_id": "solved_figure_pose_v1",
+  "motion_source_type": "MANUAL_KEYFRAME",
+  "motion_source_license": "Original motion solved by figure/uprow.py in this repository. No third-party motion data, no motion capture, no generated video.",
+  "motion_source_verification": "UNVERIFIED — NOT APPROVED FOR PRODUCTION",
+  "app_demo": {
+    "title": "Upright Barbell Row",
+    "family_label": "upright_barbell_row (nhân vật tự nặn)",
+    "figure_only": true,
+    "note": "29/12: bản chuẩn, tay rộng hơn vai một chút, dừng khi khuỷu ngang vai; chưa có huấn luyện viên duyệt",
+    "review": null,
+    "aliases": [
+      "upright barbell row",
+      "barbell upright row",
+      "upright row"
+    ],
+    "catalog_order": 27,
+    "duration_s": 4.4
+  },
+  "motion_provenance": [
+    {
+      "what": "motion",
+      "source": "figure/uprow.py (this repository): every pose is solved from the lengths of the hand-made figure",
+      "license": "original work of this repository"
+    },
+    {
+      "what": "bar close to the body, elbows lead, elbows not above the shoulders, grip about shoulder width",
+      "source": "YouTube amCU-ziHITM (ScottHermanFitness); puregym.com and lesmills.com upright row (search summaries)",
+      "license": "facts (read or watched only, nothing downloaded or copied)"
+    }
+  ]
+}

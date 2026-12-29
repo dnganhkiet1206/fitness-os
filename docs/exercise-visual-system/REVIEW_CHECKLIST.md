@@ -71,6 +71,10 @@ Lập 28/12/2026, sau khi Kiệt thấy ngay Dumbbell Shoulder Press sai mà lư
 | Close-Grip Barbell Bench Press | đạt | đạt | đạt | 29/12: bài mới; bản đầu cẳng tay đổ ngang 53 độ, giải lại theo hướng khuỷu ép gần thân; khe ở nếp gấp khuỷu, sửa ở `clasp` |
 | Dumbbell Shrug | đạt | đạt | đạt | 29/12: bài mới; vai lên 8 cm, tay buông sát đùi, tạ không chạm quần suốt đường |
 | Incline Dumbbell Flyes | đạt | đạt | đạt | 29/12: bài mới; cùng ghế 45 độ, dừng khi bắp tay ngang vai, khuỷu gần như không đổi |
+| Front Two-Dumbbell Raise | đạt | đạt | đạt | 29/12: bài mới; dừng ngang vai, khuỷu cong nhẹ giữ nguyên, hai tạ cách nhau 2,4 cm suốt đường |
+| Dumbbell Squat | đạt | đạt | đạt | 29/12: bài mới; tạ treo dưới vai trên giữa bàn chân, đùi song song sàn; vá hố 12 mm ở nếp khoeo (cũng có ở Back Squat, lần soi trước bỏ sót), còn khoảng 3 mm |
+| Barbell Hip Thrust | đạt | đạt | đạt | 29/12: bài mới; ở đỉnh gối 90°, cẳng chân dựng thẳng, thân ngang; thanh nằm sát nếp hông; làm mượt gợn ở vai khi khuỷu gập cạnh thân. Trong simulator thấy bị cắt chân ở góc ngang (tâm khung hình ngược dấu), đã sửa |
+| Upright Barbell Row | đạt | đạt | đạt | 29/12: bài mới; tay rộng hơn vai một chút, thanh sát thân, dừng khi bắp tay ngang vai; hố ở đầu nếp khuỷu, sửa bằng `clasp` |
 
 Soi lại ngày 29/12 sau khi sửa ngực và nách ở thân: Bench Press, Dumbbell Bench Press, Push-Up, Dumbbell Shoulder Press, Standing Military Press, hai bài Row, Band Pull-Apart, đầu, giữa và cuối pha. Bắt thêm nếp gấp ở nách Dumbbell Bench Press và gợn ngực Barbell Row, **chỉ có ở giữa đường**: điều kiện bật bước vuốt da phải thử ở tư thế lưng chừng, không chỉ ở hai đầu.
 Cùng ngày: góc dưới bả vai lồi nhọn khi tay giơ cao (Lateral Raise, Military Press, Pullups), làm mềm ở `fix_chest`. Đã xem trong simulator: chín bài mở được, tám bài mới lật hết các bước; sửa khung Lying Triceps Press (đầu thanh bị cắt), Pullups và Military Press (đè tiêu đề), Pullups nhìn ngang (cột che thân).

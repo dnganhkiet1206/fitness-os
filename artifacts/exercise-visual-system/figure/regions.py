@@ -36,11 +36,24 @@ def fold(P0, P, E, M, rest): return flex.press(P0, P, rest, M, np.clip((bent(M) 
 fix_thigh = fix_shin = fold                                                                     # the fold runs over all three
 
 
+def plump(P0, P, M, rest, amount, DEEP=.012):
+    """Where the crease of a deeply bent knee begins, the flesh squeezed out from the fold fills it almost to the skin around:
+    what lies less than DEEP under that level comes up to a quarter of it, what lies deeper follows less and less."""
+    P = P.copy(); ss = lambda t: (lambda t: t * t * (3 - 2 * t))(np.clip(t, 0, 1))
+    for s, sg in (('l', 1), ('r', -1)):
+        f = A([sg, 1, 1]); at = lambda n, q: M[s][n][:3, :3] @ (q * f) + M[s][n][:3, 3]; k = at('thigh', rest['calf'][0]); u, v = K.unit(at('thigh', rest['thigh'][0]) - k), K.unit(at('calf', rest['calf'][1]) - k); b, c = K.unit(u + v), K.unit(u - v); o = np.cross(b, c); o = o * np.sign(o[0] * sg)
+        m = np.nonzero((P0[:, 0] * sg > 0) & (P0[:, 2] > .38) & (P0[:, 2] < .66))[0]; q = P[m] - k; l, y, w = q @ b, q @ c, q @ o
+        for side, level in ((1, .0555), (-1, .0520)):
+            dep = level - w * side; new = np.where(dep < DEEP, dep * .25, np.where(dep < 2 * DEEP, dep * 1.75 - 1.5 * DEEP, dep)); lift = np.where(dep > 0, dep - new, 0) * ss((l - .004) / .022) * ss((.100 - l) / .040) * ss((.030 - np.abs(y)) / .020); P[m] += (lift * side * amount)[:, None] * o
+    return P
+
+
 def fix_knee(P0, P, E, M, rest):
     P = flex.ease(P0, P, E, A([.124, -.036, .450]), A([.056, .036, .046]), 30, .6 * min(bent(M) / 60, 1))      # under the kneecap
     P = flex.ease(P0, fold(P0, P, E, M, rest), E, A([.124, .036, .500]), A([.084, .050, .062]), 160, .6 * np.clip((bent(M) - 45) / 35, 0, 1)); P = fold(P0, P, E, M, rest); k = np.clip((bent(M) - 95) / 20, 0, 1)
     if k > 0:                                                                                    # where the deep crease begins on either side it runs out softly
         for at_ in (A([.176, .024, .510]), A([.074, .012, .470])): P = flex.ease(P0, P, E, at_, A([.026, .026, .034]), 40, .6 * k)
+        P = plump(P0, P, M, rest, k)
     return P
 
 
@@ -70,6 +83,13 @@ def sideways(M):
 def turned(M, bone, v):
     """The angle, in degrees, between a direction of a bone now and at rest, seen from the trunk."""
     u = M['l']['spine_03'][:3, :3].T @ M['l'][bone][:3, :3] @ v; return np.degrees(np.arccos(np.clip(u @ v, -1, 1)))
+
+
+def rolled(M):
+    """How far the upper arm is rolled inwards about its own length, in degrees, on top of the shortest way there from rest."""
+    R = M['l']['spine_03'][:3, :3].T @ M['l']['upperarm'][:3, :3]; v = R @ d; ax = np.cross(d, v); s, c = np.linalg.norm(ax), d @ v
+    if s < 1e-6: return 0.
+    n = ax / s; k = A([[0, -n[2], n[1]], [n[2], 0, -n[0]], [-n[1], n[0], 0]]); Q = (np.eye(3) + s * k + (1 - c) * k @ k).T @ R; q = Q @ K.f; return np.degrees(np.arctan2(np.cross(K.f, q) @ d, K.f @ q))
 
 
 def tipped(M):
@@ -119,6 +139,8 @@ def fix_chest(P0, P, E, M, rest):
     if half > 0: P = flex.ease(P0, P, E, A([.194, -.014, 1.346]), A([.040, .046, .042]), 160, .85 * half)
     if out > 0: P = flex.ease(P0, P, E, A([.180, -.070, 1.335]), A([.040, .056, .075]), 60, .7 * out); P = flex.ease(P0, P, E, A([.190, -.010, 1.360]), A([.036, .040, .044]), 110, .8 * out)
     under = np.clip((sideways(M) - .30) / .35, 0, 1)                                             # arm opening to the side: the groove under the pectoral stays one soft line, without small gathers
+    roll = np.clip((rolled(M) - 10) / 14, 0, 1) * np.clip((.68 - sideways(M)) / .10, 0, 1) * np.clip((40 - np.degrees(np.arcsin(np.clip((M['l']['upperarm'][:3, :3] @ d) @ (M['l']['lowerarm'][:3, :3] @ d2), -1, 1)))) / 20, 0, 1)      # elbow bent beside the body with the palm down: the front of the shoulder turns inwards, without fine ripples across it
+    if roll > 0: P = flex.ease(P0, P, E, A([.225, -.040, 1.415]), A([.060, .065, .080]), 90, .75 * roll)
     if under > 0: P = flex.ease(P0, P, E, A([.116, -.094, 1.280]), A([.052, .044, .036]), 60, .75 * under)
     return flex.ease(P0, P, E, A([.150, -.045, 1.425]), A([.062, .062, .085]), 45, .6 * k) if k > 0 else P
 fix_shoulder = fix_head = fix_chest
@@ -144,6 +166,7 @@ def fix_elbow(P0, P, E_, M, rest):
         for side, r in ((.026, .040), (-.028, .032)): P = flex.ease(P0, P, E_, E + K.f * .032 + K.o * side, A([r, r, r]), 90, .8 * k)
         P = flex.ease(P0, P, E_, E - d * .034 + K.o * .034 + K.f * .020, A([.042, .038, .046]), 110, .8 * k)      # the outer end, above the bone
     ax = np.cross(u, v); over = M['l']['lowerarm'][:3, :3] @ K.o @ np.cross(ax / (np.linalg.norm(ax) + 1e-9), v); P = clasp(P0, P, M, np.clip((b - 105) / 17, 0, 1) * np.clip((over - .35) / .25, 0, 1))      # only with the palm turned away: palm up, the forearm fills the fold by itself
+    P = clasp(P0, P, M, np.clip((b - 88) / 16, 0, 1) * np.clip((over + .55) / .15, 0, 1) * np.clip((-.05 - over) / .10, 0, 1))      # elbow high, hand hanging below it: the forearm lies half across the fold and would leave a hole at its front end
     return fix_hand(P0, P, E_, M, rest)
 
 
@@ -173,7 +196,7 @@ def stamp(name, P0, fx, frames):
         if (b < lo).any() or (a > hi).any(): continue
         bones |= set(flex.CARRY[p[1]]); [h.update(np.round(np.asarray(x, float), 6).tobytes() if isinstance(x, np.ndarray) else str(x).encode()) for x in p]
     for i, M in frames: h.update(str(i).encode()); [h.update(np.round(M[b], 6).tobytes()) for b in sorted(bones)]
-    own = dict(shorts=(flex.taut, flex.ease, tipped, fix_shorts), knee=(flex.ease, flex.press, fold, bent, fix_knee), thigh=(flex.press, fold, bent), shin=(flex.press, fold, bent), foot=(fix_foot,), elbow=(flex.ease, clasp, fix_elbow, cocked, fix_hand), hand=(flex.ease, cocked, fix_hand), waist=(flex.ease, turned, tipped, fix_waist), **{n: (flex.ease, spread, sideways, turned, tipped, fix_waist, fix_chest) for n in ('chest', 'shoulder', 'head')}).get(name, ())
+    own = dict(shorts=(flex.taut, flex.ease, tipped, fix_shorts), knee=(flex.ease, flex.press, fold, bent, plump, fix_knee), thigh=(flex.press, fold, bent), shin=(flex.press, fold, bent), foot=(fix_foot,), elbow=(flex.ease, clasp, fix_elbow, cocked, fix_hand), hand=(flex.ease, cocked, fix_hand), waist=(flex.ease, turned, tipped, fix_waist), **{n: (flex.ease, spread, sideways, turned, rolled, tipped, fix_waist, fix_chest) for n in ('chest', 'shoulder', 'head')}).get(name, ())
     for o in (flex.Flex, flex.settle, flex.poly, flex.carry, flex.share): h.update(inspect.getsource(o).encode())
     r = hashlib.sha256(); [r.update(inspect.getsource(o).encode()) for o in (flex.mend, *own)]
     return h.hexdigest()[:16], r.hexdigest()[:16]
