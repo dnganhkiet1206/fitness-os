@@ -78,7 +78,7 @@
 
     private var backdrop: some View {
       let c: [Color] = scheme == .dark
-        ? [Color(white: 0.24), Color(white: 0.145), Color(white: 0.09)]
+        ? [Color(white: 0.44), Color(white: 0.305), Color(white: 0.215)]
         : [Color(red: 0.98, green: 0.98, blue: 0.97), Color(red: 0.89, green: 0.88, blue: 0.865), Color(red: 0.81, green: 0.80, blue: 0.78)]
       return LinearGradient(colors: c, startPoint: .topTrailing, endPoint: .bottomLeading).ignoresSafeArea()
     }

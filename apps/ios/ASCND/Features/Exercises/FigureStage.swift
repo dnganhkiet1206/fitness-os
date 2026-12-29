@@ -264,7 +264,7 @@
           }
         }
       }
-      let box = BoundingBox(min: [-1.2, -0.1, -1.2], max: [1.2, 2.4, 1.2])
+      let box = BoundingBox(min: [-1.2, -0.1, -1.9], max: [1.2, 2.4, 1.9])
       mesh.parts.replaceAll([
         .init(indexOffset: 0, indexCount: h.body_indices, topology: .triangle, materialIndex: 0, bounds: box),
         .init(indexOffset: h.body_indices * 2, indexCount: h.indices - h.body_indices, topology: .triangle, materialIndex: 1, bounds: box),
@@ -291,14 +291,14 @@
     private func light(dark: Bool) async {
       if let map = Self.softboxes(), let env = try? await EnvironmentResource(equirectangular: map) {
         let e = Entity()
-        e.components.set(ImageBasedLightComponent(source: .single(env), intensityExponent: dark ? 2.1 : 2.2))
+        e.components.set(ImageBasedLightComponent(source: .single(env), intensityExponent: dark ? 2.75 : 2.2))
         root.addChild(e)
         studio = e
         lit(figure)
       }
       let key = DirectionalLight()
       key.light.color = UIColor(red: 1, green: 0.98, blue: 0.96, alpha: 1)
-      key.light.intensity = dark ? 1700 : 1900
+      key.light.intensity = dark ? 2600 : 1900
       key.shadow = .init(maximumDistance: 9, depthBias: 1.5)
       key.look(at: [0, 0.8, 0], from: [1.5, 5.6, 2.3], relativeTo: nil)
       root.addChild(key)
@@ -333,7 +333,7 @@
       let w = 390, h = 844
       var px = [UInt8](repeating: 255, count: w * h * 4)
       let stops: [(Double, SIMD3<Double>)] = dark
-        ? [(0, [61, 61, 65]), (0.42, [36, 36, 38]), (1, [23, 23, 24])]
+        ? [(0, [112, 111, 113]), (0.42, [78, 77, 79]), (1, [54, 54, 56])]
         : [(0, [251, 250, 248]), (0.48, [227, 225, 221]), (1, [207, 204, 199])]
       var noise = SystemRandomNumberGenerator()
       for y in 0..<h {
@@ -360,8 +360,7 @@
         provider: p, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
     }
 
-    /// Bóng tiếp xúc mềm dưới chân; không có vòng sáng trên sàn.
-    /// Bóng dưới người và bóng nhỏ ở chỗ tay chân chạm sàn, vẽ chung một tấm: nhiều tấm trong suốt đè nhau thì
+    /// Bóng tiếp xúc mềm dưới người, không có vòng sáng trên sàn. Bóng nhỏ ở chỗ tay chân chạm sàn, vẽ chung một tấm: nhiều tấm trong suốt đè nhau thì
     /// tấm vẽ trước che mất tấm sau.
     private static func floorShadow(_ guide: FigureGuide, dark: Bool) -> Entity? {
       let n = 256
