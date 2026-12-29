@@ -33,7 +33,8 @@
     "reverse_barbell_curl",
     "good_morning",
     "barbell_incline_bench_press",
-    "barbell_glute_bridge"
+    "barbell_glute_bridge",
+    "sumo_deadlift"
   ],
   "files": {
     "back_squat_demo": "8e0c4baf31cae9cf",
@@ -78,6 +79,7 @@
     "standing_military_press_demo": "e7b6f076565f6b6e",
     "stiff_leg_dumbbell_deadlift_demo": "38b14140af35003c",
     "stiff_leg_dumbbell_deadlift_tempo": "353a00506d692c50",
+    "sumo_deadlift_demo": "3b247e3b3e59f95a",
     "upright_barbell_row_demo": "ed8ad2d69cfef22c"
   }
 }
