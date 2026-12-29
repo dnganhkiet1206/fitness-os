@@ -36,21 +36,25 @@ struct WeightDial: View {
 
   var body: some View {
     VStack(spacing: 0) {
-      BathroomScale(value: shown, unit: unit.label)
-        .frame(width: scaleSize, height: scaleSize)
-        .animation(DSMotion.animation(DSMotion.emphasis, reduceMotion: reduceMotion), value: shown)
-        .padding(.vertical, DS.Spacing.sm)
-        .accessibilityHidden(true)
+      // Mặt cân và con số là MỘT phần tử: mặt cân cũng hiện số, giấu riêng nó thì bộ kiểm trợ năng báo chữ không
+      // đọc được (29/12).
+      VStack(spacing: 0) {
+        BathroomScale(value: shown, unit: unit.label)
+          .frame(width: scaleSize, height: scaleSize)
+          .animation(DSMotion.animation(DSMotion.emphasis, reduceMotion: reduceMotion), value: shown)
+          .padding(.vertical, DS.Spacing.sm)
+          .accessibilityHidden(true)
 
-      HStack(alignment: .firstTextBaseline, spacing: 6) {
-        Text(verbatim: shown.formatted(.number.precision(.fractionLength(1)).locale(.app)))
-          .font(DS.TextStyle.number(48, .largeTitle).weight(.bold))
-          .monospacedDigit()
-          .contentTransition(.numericText(value: shown))
-          .animation(DSMotion.animation(DSMotion.count, reduceMotion: reduceMotion), value: shown)
-        Text(verbatim: unit.label)
-          .font(DS.TextStyle.number(18, .title3))
-          .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+          Text(verbatim: shown.formatted(.number.precision(.fractionLength(1)).locale(.app)))
+            .font(DS.TextStyle.number(48, .largeTitle).weight(.bold))
+            .monospacedDigit()
+            .contentTransition(.numericText(value: shown))
+            .animation(DSMotion.animation(DSMotion.count, reduceMotion: reduceMotion), value: shown)
+          Text(verbatim: unit.label)
+            .font(DS.TextStyle.number(18, .title3))
+            .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        }
       }
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(Text(verbatim: label))
