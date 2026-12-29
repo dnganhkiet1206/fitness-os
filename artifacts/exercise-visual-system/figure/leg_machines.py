@@ -1,6 +1,7 @@
 """Leg machines for the figure screen, hand-made: seats that stand still, and the part that turns or slides with the legs.
 Blender -b -P leg_machines.py -- <out.blend> ; then export_stand.py <out folder> <key> <objects>:
   ext_seat XPad,XGrip,XFrame,XMetal | ext_lever LPad,LFrame,LMetal,LPlate   (the lever at its pivot: z along the shins, y towards their front)
+  scurl_seat XPad,XGrip,XFrame,XMetal,TPad,TFrame   (seated leg curl: the same seat with a pad over the thighs; its lever is curl_lever)
   press_seat PPad,PGrip,PFrame,PMetal | press_sled SBoard,SFrame,SMetal,SPlates   (the sled at the middle of its foot plate: z up the rails)
   curl_bench CPad,CGrip,CFrame,CMetal | curl_lever KPad,KFrame,KMetal,KPlate   (as ext_lever, the roller behind the shins)"""
 import bpy, sys, bmesh, math
@@ -38,6 +39,12 @@ def ext_metal(b):
         low = V((x * GRIP.x, GRIP.y, GRIP.z)) - AX * .070; rod(b, low, V((x * GRIP.x, GRIP.y, GRIP.z)) + AX * .070, .0125); rod(b, low, (low.x, low.y, .478), .0125); bmesh.ops.create_uvsphere(b, u_segments=24, v_segments=14, radius=.0125, matrix=Matrix.Translation(low))
         bmesh.ops.create_uvsphere(b, u_segments=24, v_segments=14, radius=.0125, matrix=Matrix.Translation((low.x, low.y, .478))); rod(b, (low.x, low.y, .478), (x * .13, low.y, .478), .0125)
     rod(b, (-.228, PIV.y, PIV.z), (-.290, PIV.y, PIV.z), .018)
+TY, TZ = -.275, .757                                   # seated leg curl: the roller that holds the thighs down
+def thigh_pad(b): rod(b, (-.222, TY, TZ), (.222, TY, TZ), .048, 48)
+def thigh_frame(b):
+    box(b, (.195, -.07, .478), (.10, .06, .026)); box(b, (.236, -.190, .525), (.014, .29, .10))
+    for x in (-1, 1): box(b, (x * .240, TY, .655), (.018, .046, .240)); rod(b, (x * .229, TY, TZ), (x * .254, TY, TZ), .030, 40)
+mesh('TPad', thigh_pad, 'EVS_Pad', .010); mesh('TFrame', thigh_frame, 'EVS_Frame', .004)
 FAR, OUT, PEG = .325, .096, .215                       # the roller along the shins and in front of them; the plate's peg
 def lever_pad(b): rod(b, (-.205, OUT, FAR), (.205, OUT, FAR), .046, 48)
 def lever_frame(b):

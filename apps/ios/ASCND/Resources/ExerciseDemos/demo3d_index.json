@@ -55,7 +55,8 @@
     "machine_shoulder_military_press",
     "straight_arm_pulldown",
     "underhand_cable_pulldowns",
-    "smith_machine_squat"
+    "smith_machine_squat",
+    "seated_leg_curl"
   ],
   "files": {
     "arnold_dumbbell_press_demo": "9bee940adc45f809",
@@ -109,6 +110,7 @@
     "romanian_deadlift_demo": "3bdabceb15e39558",
     "seated_barbell_military_press_demo": "a09a5f0b46538c0d",
     "seated_cable_rows_demo": "a828d44cf81d001e",
+    "seated_leg_curl_demo": "896d6f0b0bcab1ff",
     "side_lateral_raise_demo": "53578047f1d58089",
     "side_lateral_raise_tempo": "ed08a76899c16572",
     "smith_machine_squat_demo": "8060d5851087d4f2",

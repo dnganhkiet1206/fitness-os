@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "exercise_id": "seated_leg_curl",
+  "exercise_name": "Seated Leg Curl",
+  "exercise_category": "lower_body_flexion",
+  "equipment": [
+    "leg_curl_machine"
+  ],
+  "primary_muscles": [
+    "hamstrings"
+  ],
+  "secondary_muscles": [
+    "gastrocnemius"
+  ],
+  "stabilizing_muscles": [],
+  "motion_source_id": "solved_figure_pose_v1",
+  "motion_source_type": "MANUAL_KEYFRAME",
+  "motion_source_license": "Original motion solved by figure/seatcurl.py in this repository. No third-party motion data, no motion capture, no generated video.",
+  "motion_source_verification": "UNVERIFIED — NOT APPROVED FOR PRODUCTION",
+  "app_demo": {
+    "title": "Seated Leg Curl",
+    "family_label": "seated_leg_curl (nhân vật tự nặn)",
+    "figure_only": true,
+    "note": "29/12: bản chuẩn trên máy cuốn đùi sau ngồi, hai chân cùng lúc; chưa có huấn luyện viên duyệt",
+    "review": null,
+    "aliases": [
+      "seated leg curl",
+      "seated leg curls",
+      "seated hamstring curl"
+    ],
+    "catalog_order": 55,
+    "duration_s": 4.5
+  },
+  "motion_provenance": [
+    {
+      "what": "motion",
+      "source": "figure/seatcurl.py (this repository): every pose is solved from the lengths of the hand-made figure",
+      "license": "original work of this repository"
+    },
+    {
+      "what": "back and hips on the pads, hands on the side grips, knees at the pivot, thigh pad just above the knees, roller behind the ankles, from almost straight to past a right angle, short squeeze, slow return",
+      "source": "YouTube oFxEDkppbSQ (Physique Development, How to Seated Hamstring Machine Leg Curl); nasm.org, fitbod.me and repfitness.com seated leg curl (search summaries)",
+      "license": "facts (read or watched only, nothing downloaded or copied)"
+    }
+  ]
+}
