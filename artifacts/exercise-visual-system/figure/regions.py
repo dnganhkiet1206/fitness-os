@@ -124,12 +124,26 @@ def fix_chest(P0, P, E, M, rest):
 fix_shoulder = fix_head = fix_chest
 
 
+def clasp(P0, P, M, amount, H=.045):
+    """Close the fold of an elbow bent right up: forearm and upper arm lie on each other from the crease on, with no
+    pocket left open at its ends. Works on both sides of the plane halfway between the two."""
+    if amount <= 0: return P
+    P = P.copy()
+    for s, sg in (('l', 1), ('r', -1)):
+        f = A([sg, 1, 1]); at = lambda n, q: M[s][n][:3, :3] @ (q * f) + M[s][n][:3, 3]; k = at('upperarm', E); u, v = K.unit(at('upperarm', E - d * .2) - k), K.unit(at('lowerarm', E + d2 * .2) - k); mid, c = K.unit(u + v), K.unit(u - v)
+        m = np.nonzero((P0[:, 0] * sg > 0) & (np.linalg.norm(P0 * f - E, axis=1) < .17))[0]; q = P[m] - k; l = q @ mid; t = np.minimum(np.clip((l - .022) / .025, 0, 1), np.clip((.125 - l) / .040, 0, 1)); t = t * t * (3 - 2 * t)
+        y = q @ c; a = np.minimum(np.abs(y) / H, 1); up = (P0[m] * f - E) @ (d + d2) < 0; to = np.sign(y) * np.where(a < 1, a ** 3 * (3 - 2 * a) * H, np.abs(y)); to = np.where(up, np.maximum(to, 2e-4), np.minimum(to, -2e-4))      # they never pass through each other
+        P[m] += ((to - y) * t * amount)[:, None] * c
+    return P
+
+
 def fix_elbow(P0, P, E_, M, rest):
     """A closed elbow: forearm and upper arm meet in one soft crease; its outer and inner ends run out instead of tearing open."""
     u, v = M['l']['upperarm'][:3, :3] @ d, M['l']['lowerarm'][:3, :3] @ d2; b = np.degrees(np.arccos(np.clip(u @ v, -1, 1))); k = np.clip((b - 55) / 55, 0, 1)
     if k > 0:
         for side, r in ((.026, .040), (-.028, .032)): P = flex.ease(P0, P, E_, E + K.f * .032 + K.o * side, A([r, r, r]), 90, .8 * k)
         P = flex.ease(P0, P, E_, E - d * .034 + K.o * .034 + K.f * .020, A([.042, .038, .046]), 110, .8 * k)      # the outer end, above the bone
+    ax = np.cross(u, v); over = M['l']['lowerarm'][:3, :3] @ K.o @ np.cross(ax / (np.linalg.norm(ax) + 1e-9), v); P = clasp(P0, P, M, np.clip((b - 105) / 17, 0, 1) * np.clip((over - .35) / .25, 0, 1))      # only with the palm turned away: palm up, the forearm fills the fold by itself
     return fix_hand(P0, P, E_, M, rest)
 
 
@@ -159,7 +173,7 @@ def stamp(name, P0, fx, frames):
         if (b < lo).any() or (a > hi).any(): continue
         bones |= set(flex.CARRY[p[1]]); [h.update(np.round(np.asarray(x, float), 6).tobytes() if isinstance(x, np.ndarray) else str(x).encode()) for x in p]
     for i, M in frames: h.update(str(i).encode()); [h.update(np.round(M[b], 6).tobytes()) for b in sorted(bones)]
-    own = dict(shorts=(flex.taut, flex.ease, tipped, fix_shorts), knee=(flex.ease, flex.press, fold, bent, fix_knee), thigh=(flex.press, fold, bent), shin=(flex.press, fold, bent), foot=(fix_foot,), elbow=(flex.ease, fix_elbow, cocked, fix_hand), hand=(flex.ease, cocked, fix_hand), waist=(flex.ease, turned, tipped, fix_waist), **{n: (flex.ease, spread, sideways, turned, tipped, fix_waist, fix_chest) for n in ('chest', 'shoulder', 'head')}).get(name, ())
+    own = dict(shorts=(flex.taut, flex.ease, tipped, fix_shorts), knee=(flex.ease, flex.press, fold, bent, fix_knee), thigh=(flex.press, fold, bent), shin=(flex.press, fold, bent), foot=(fix_foot,), elbow=(flex.ease, clasp, fix_elbow, cocked, fix_hand), hand=(flex.ease, cocked, fix_hand), waist=(flex.ease, turned, tipped, fix_waist), **{n: (flex.ease, spread, sideways, turned, tipped, fix_waist, fix_chest) for n in ('chest', 'shoulder', 'head')}).get(name, ())
     for o in (flex.Flex, flex.settle, flex.poly, flex.carry, flex.share): h.update(inspect.getsource(o).encode())
     r = hashlib.sha256(); [r.update(inspect.getsource(o).encode()) for o in (flex.mend, *own)]
     return h.hexdigest()[:16], r.hexdigest()[:16]

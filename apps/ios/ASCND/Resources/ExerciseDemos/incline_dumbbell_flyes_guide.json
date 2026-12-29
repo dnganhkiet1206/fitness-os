@@ -1,0 +1,167 @@
+{
+  "schema": 1,
+  "primary": [
+    "chest"
+  ],
+  "secondary": [
+    "delt_front"
+  ],
+  "equipment": "dumbbell_12kg",
+  "pair": true,
+  "stand": "incline_bench",
+  "center": -0.05,
+  "shadow": [
+    1.5,
+    1.9
+  ],
+  "heights": {
+    "angle": 5.1,
+    "front": 5.0,
+    "side": 4.9,
+    "back": 5.0
+  },
+  "steps": [
+    {
+      "id": "whole",
+      "view": "angle",
+      "height": 5.1,
+      "lines": [],
+      "text": {
+        "en": {
+          "title": "Watch the whole rep",
+          "body": "Feel your upper chest. Open your arms slowly in a wide arc, close them like a hug."
+        },
+        "es": {
+          "title": "Mira la repetición completa",
+          "body": "Siente la parte alta del pecho. Abre los brazos despacio en un arco amplio y ciérralos como en un abrazo."
+        },
+        "vi": {
+          "title": "Xem trọn động tác",
+          "body": "Tập trung vào ngực trên. Mở tay chậm thành vòng cung rộng, khép lại như đang ôm."
+        }
+      }
+    },
+    {
+      "id": "elbows",
+      "view": "front",
+      "height": 5.0,
+      "pause": 1.4,
+      "lines": [
+        {
+          "from": {
+            "joint": "shoulder"
+          },
+          "to": {
+            "joint": "elbow"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        },
+        {
+          "from": {
+            "joint": "elbow"
+          },
+          "to": {
+            "joint": "wrist"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Soft elbows, keep the angle",
+          "body": "Your elbows hardly change all the way. Bend them more and it becomes a press."
+        },
+        "es": {
+          "title": "Codos algo flexionados, fijos",
+          "body": "El ángulo casi no cambia en todo el recorrido. Si doblas más, se vuelve un press."
+        },
+        "vi": {
+          "title": "Khuỷu gập nhẹ, giữ nguyên",
+          "body": "Góc khuỷu gần như không đổi suốt đường. Gập thêm là thành bài đẩy."
+        }
+      }
+    },
+    {
+      "id": "depth",
+      "view": "front",
+      "height": 5.0,
+      "pause": 3.0,
+      "lines": [
+        {
+          "from": {
+            "joint": "shoulder"
+          },
+          "to": {
+            "joint": "elbow"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Stop level with your shoulders",
+          "body": "Lower until you feel a light stretch in your chest. Deeper can hurt your shoulders."
+        },
+        "es": {
+          "title": "Para a la altura de los hombros",
+          "body": "Baja hasta notar un estiramiento suave en el pecho. Más abajo puede dañar los hombros."
+        },
+        "vi": {
+          "title": "Dừng khi tay ngang vai",
+          "body": "Xuống tới khi ngực căng nhẹ. Sâu hơn dễ đau vai."
+        }
+      }
+    },
+    {
+      "id": "top",
+      "view": "side",
+      "height": 4.9,
+      "pause": 0.3,
+      "fade_equipment": true,
+      "lines": [
+        {
+          "from": {
+            "joint": "shoulder"
+          },
+          "to": {
+            "joint": "wrist"
+          },
+          "style": "dotted",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Close above your shoulders",
+          "body": "Bring the dumbbells up to the ceiling, not forward. Keep your back on the pad."
+        },
+        "es": {
+          "title": "Cierra sobre los hombros",
+          "body": "Lleva las mancuernas hacia el techo, no adelante. La espalda sigue en el respaldo."
+        },
+        "vi": {
+          "title": "Khép lại ngay trên vai",
+          "body": "Đưa tạ thẳng lên trần, không đưa ra trước. Lưng luôn chạm ghế."
+        }
+      }
+    }
+  ]
+}

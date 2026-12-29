@@ -64,9 +64,13 @@ Lập 28/12/2026, sau khi Kiệt thấy ngay Dumbbell Shoulder Press sai mà lư
 | Standing Military Press | đạt | đạt | đạt | 29/12: bài mới; khuỷu không loe, đòn sát mặt, khoá trên đỉnh đầu |
 | Barbell Curl | đạt | đạt | đạt | 29/12: bài mới; khuỷu cạnh sườn, thân không ngả, đòn lên ngực trên |
 | Pullups | đạt | đạt | đạt | 29/12: bài mới; nếp nhăn mảnh ở ngực trên khi lên đỉnh do mép giữa ba bó cơ ngực, sửa ở `fix_chest`, soi lại sạch |
-| Lying Triceps Press | đạt | đạt | đạt | 29/12: bài mới; khuỷu đưa nhẹ về phía chân để đòn dừng trên trán; mép ngoài cơ ngực vểnh khi tay giơ thẳng ra trước, đã sửa, soi lại sạch |
-| Barbell Shrug | đạt | đạt | đạt | 29/12: bài mới; vai lên 8 cm theo video; hố giữa cổ và vai khi nhún, sửa bằng cơ thang trên dồn lên (`fix_chest`); ngón cái vòng hở như móc câu, giải lại cho **mọi bài cầm tạ** |
+| Lying Triceps Press | đạt | đạt | đạt | 29/12: bài mới; khuỷu đưa nhẹ về phía chân để đòn dừng trên trán; mép ngoài cơ ngực vểnh khi tay giơ thẳng ra trước, đã sửa. Soi lại lần sau thấy **lỗi đã lọt**: lỗ hở ở nếp gấp khuỷu lúc gập sâu nhất, ép lại bằng `clasp`; còn vết lõm vài mm, chỉ thấy khi nhìn rất gần từ dưới |
+| Barbell Shrug | đạt | đạt | đạt | 29/12: bài mới; vai lên 8 cm theo video; hố giữa cổ và vai khi nhún, sửa bằng cơ thang trên dồn lên (`fix_chest`); ngón cái vòng hở như móc câu: lần này mới sửa được một phần (còn hở khoảng 9 mm ở đốt giữa), sửa hẳn ở đợt sau (dòng Incline Dumbbell Press) |
 | Dumbbell Flyes | đạt | đạt | đạt | 29/12: bài mới; khuỷu gập nhẹ gần như không đổi, dừng khi bắp tay ngang ghế; nếp nhúm dưới cơ ngực khi tay dang (có cả ở Dumbbell Bench Press), sửa ở `fix_chest` |
+| Incline Dumbbell Press | đạt | đạt | đạt | 29/12: bài mới; đầu, lưng và mông cùng tựa ghế 45 độ, cẳng chân gần đứng. Ngón cái của **mọi bài cầm tạ** giải lại trên chính khối thịt (trước đo trên lớp da ước lượng nên báo chạm khi còn hở): hở trung bình 6 mm còn 0,5 mm, soi lại tay từng bài |
+| Close-Grip Barbell Bench Press | đạt | đạt | đạt | 29/12: bài mới; bản đầu cẳng tay đổ ngang 53 độ, giải lại theo hướng khuỷu ép gần thân; khe ở nếp gấp khuỷu, sửa ở `clasp` |
+| Dumbbell Shrug | đạt | đạt | đạt | 29/12: bài mới; vai lên 8 cm, tay buông sát đùi, tạ không chạm quần suốt đường |
+| Incline Dumbbell Flyes | đạt | đạt | đạt | 29/12: bài mới; cùng ghế 45 độ, dừng khi bắp tay ngang vai, khuỷu gần như không đổi |
 
 Soi lại ngày 29/12 sau khi sửa ngực và nách ở thân: Bench Press, Dumbbell Bench Press, Push-Up, Dumbbell Shoulder Press, Standing Military Press, hai bài Row, Band Pull-Apart, đầu, giữa và cuối pha. Bắt thêm nếp gấp ở nách Dumbbell Bench Press và gợn ngực Barbell Row, **chỉ có ở giữa đường**: điều kiện bật bước vuốt da phải thử ở tư thế lưng chừng, không chỉ ở hai đầu.
 Cùng ngày: góc dưới bả vai lồi nhọn khi tay giơ cao (Lateral Raise, Military Press, Pullups), làm mềm ở `fix_chest`. Đã xem trong simulator: chín bài mở được, tám bài mới lật hết các bước; sửa khung Lying Triceps Press (đầu thanh bị cắt), Pullups và Military Press (đè tiêu đề), Pullups nhìn ngang (cột che thân).

@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "exercise_id": "close_grip_barbell_bench_press",
+  "exercise_name": "Close-Grip Barbell Bench Press",
+  "exercise_category": "upper_body_push",
+  "equipment": [
+    "barbell",
+    "bench"
+  ],
+  "primary_muscles": [
+    "triceps_brachii"
+  ],
+  "secondary_muscles": [
+    "pectoralis_major",
+    "deltoid_anterior"
+  ],
+  "stabilizing_muscles": [
+    "rectus_abdominis"
+  ],
+  "motion_source_id": "solved_figure_pose_v1",
+  "motion_source_type": "MANUAL_KEYFRAME",
+  "motion_source_license": "Original motion solved by figure/closegrip.py in this repository. No third-party motion data, no motion capture, no generated video.",
+  "motion_source_verification": "UNVERIFIED — NOT APPROVED FOR PRODUCTION",
+  "app_demo": {
+    "title": "Close-Grip Barbell Bench Press",
+    "family_label": "close_grip_barbell_bench_press (nhân vật tự nặn)",
+    "figure_only": true,
+    "note": "29/12: bản chuẩn, tay rộng bằng vai, khuỷu ép gần thân; chưa có huấn luyện viên duyệt",
+    "review": null,
+    "aliases": [
+      "close-grip barbell bench press",
+      "close grip bench press",
+      "narrow grip bench press",
+      "close grip bench"
+    ],
+    "catalog_order": 21,
+    "duration_s": 5.0
+  },
+  "motion_provenance": [
+    {
+      "what": "motion",
+      "source": "figure/closegrip.py (this repository): every pose is solved from the lengths of the hand-made figure",
+      "license": "original work of this repository"
+    },
+    {
+      "what": "hands about shoulder width, elbows close to the torso, bar touches the lower chest",
+      "source": "YouTube 8o7jud9YlHU (MyTraining App); YouTube FiQUzPtS90E (Renaissance Periodization)",
+      "license": "facts (read or watched only, nothing downloaded or copied)"
+    }
+  ]
+}

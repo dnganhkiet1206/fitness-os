@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "id": "close_grip_barbell_bench_press",
+  "title": "Close-Grip Barbell Bench Press",
+  "family_label": "close_grip_barbell_bench_press (nhân vật tự nặn)",
+  "aliases": [
+    "close-grip barbell bench press",
+    "close grip bench press",
+    "narrow grip bench press",
+    "close grip bench"
+  ],
+  "usdz": null,
+  "loop": null,
+  "poster": "close_grip_barbell_bench_press_poster",
+  "duration_s": 5.0,
+  "camera": {
+    "position": null,
+    "target": null
+  },
+  "legend": [
+    {
+      "hex": "#E8552B",
+      "name_key": "eg.demo3d.legend.tricepsBrachii",
+      "role_key": "eg.demo3d.legend.primary"
+    },
+    {
+      "hex": "#F2A33A",
+      "name_key": "eg.demo3d.legend.pectoralisMajor",
+      "role_key": "eg.demo3d.legend.secondary"
+    },
+    {
+      "hex": "#F2A33A",
+      "name_key": "eg.demo3d.legend.deltoidAnterior",
+      "role_key": "eg.demo3d.legend.secondary"
+    }
+  ],
+  "roles": {
+    "primary": [
+      "triceps_brachii"
+    ],
+    "secondary": [
+      "pectoralis_major",
+      "deltoid_anterior"
+    ],
+    "stabilizing": [
+      "rectus_abdominis"
+    ]
+  },
+  "focus_prefix": null,
+  "motion": null,
+  "full_prefix": null,
+  "review": null,
+  "note": "29/12: bản chuẩn, tay rộng bằng vai, khuỷu ép gần thân; chưa có huấn luyện viên duyệt",
+  "modules": {}
+}
