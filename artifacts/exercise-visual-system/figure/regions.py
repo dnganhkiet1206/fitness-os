@@ -105,6 +105,10 @@ def fix_chest(P0, P, E, M, rest):
         q = P0.copy(); q[:, 0] = np.abs(q[:, 0]); w = np.clip(1 - np.linalg.norm((q - A([.088, -.118, 1.325])) / A([.105, .075, .085]), axis=1) ** 2, 0, 1) ** 2 * (P0[:, 1] < 0)
         long = np.clip((turned(M, 'upperarm', d) - 45) / 95, 0, 1); P = P + (w * long)[:, None] * (M['l']['spine_03'][:3, :3] @ A([0, .021, .010])); P = flex.ease(P0, P, E, A([.088, -.110, 1.335]), A([.095, .060, .080]), 45, .55 * long)
     if arm > 0: P = flex.ease(P0, P, E, A([.120, -.085, 1.400]), A([.080, .055, .070]), 40, .6 * arm)
+    T = M['l']['spine_03'][:3, :3]; lift = np.degrees(np.arcsin(np.clip((T.T @ M['l']['clavicle'][:3, :3] @ A([1., 0, 0]))[2], -1, 1))); bunch = np.clip((lift - 5) / 18, 0, 1) * np.clip((-(T.T @ M['l']['upperarm'][:3, :3] @ d)[2] - .86) / .08, 0, 1)
+    if bunch > 0:                                                                                # shoulders shrugged, arms hanging: the upper trapezius gets short and thick and fills the space between neck and shoulder
+        at_, r, rise = A([.098, .045, 1.525]), A([.105, .085, .100]), A([0, .004, .046]); q = P0.copy(); q[:, 0] = np.abs(q[:, 0]); w = np.clip(1 - np.linalg.norm((q - at_) / r, axis=1) ** 2, 0, 1) ** 2
+        P = P + (w * bunch)[:, None] * (T @ rise); P = flex.ease(P0, P, E, at_, r * .9, 60, .6 * bunch)
     drawn = max(arm, np.clip((turned(M, 'clavicle', A([1., 0, 0])) - 1) / 2, 0, 1))              # arm lifted or shoulder blade in: the edges between the three parts of the pectoral do not show as fine lines
     if drawn > 0: P = flex.ease(P0, P, E, A([.065, -.100, 1.388]), A([.085, .070, .062]), 24, .6 * drawn)
     u = M['l']['spine_03'][:3, :3].T @ M['l']['upperarm'][:3, :3] @ d; ahead = np.clip((-u[1] - .55) / .30, 0, 1)      # arm straight out in front: the outer edge of the pectoral rolls into the arm as one soft form, not as a lip with notches
@@ -114,6 +118,8 @@ def fix_chest(P0, P, E, M, rest):
     half = np.clip((sideways(M) - .50) / .15, 0, 1) * np.clip((130 - turned(M, 'upperarm', d)) / 30, 0, 1); out = max(out, half)      # half way out, half way forward (pressing with tucked elbows) the armpit folds just the same
     if half > 0: P = flex.ease(P0, P, E, A([.194, -.014, 1.346]), A([.040, .046, .042]), 160, .85 * half)
     if out > 0: P = flex.ease(P0, P, E, A([.180, -.070, 1.335]), A([.040, .056, .075]), 60, .7 * out); P = flex.ease(P0, P, E, A([.190, -.010, 1.360]), A([.036, .040, .044]), 110, .8 * out)
+    under = np.clip((sideways(M) - .30) / .35, 0, 1)                                             # arm opening to the side: the groove under the pectoral stays one soft line, without small gathers
+    if under > 0: P = flex.ease(P0, P, E, A([.116, -.094, 1.280]), A([.052, .044, .036]), 60, .75 * under)
     return flex.ease(P0, P, E, A([.150, -.045, 1.425]), A([.062, .062, .085]), 45, .6 * k) if k > 0 else P
 fix_shoulder = fix_head = fix_chest
 

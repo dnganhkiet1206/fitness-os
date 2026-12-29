@@ -1,0 +1,167 @@
+{
+  "schema": 1,
+  "primary": [
+    "chest"
+  ],
+  "secondary": [
+    "delt_front"
+  ],
+  "equipment": "dumbbell_12kg",
+  "pair": true,
+  "stand": "plain_bench",
+  "center": 0.16,
+  "shadow": [
+    1.5,
+    2.1
+  ],
+  "heights": {
+    "angle": 4.9,
+    "front": 4.8,
+    "side": 4.2,
+    "back": 4.8
+  },
+  "steps": [
+    {
+      "id": "whole",
+      "view": "angle",
+      "height": 4.9,
+      "lines": [],
+      "text": {
+        "en": {
+          "title": "Watch the whole rep",
+          "body": "Feel your chest. Open your arms slowly in a wide arc, close them like a hug."
+        },
+        "es": {
+          "title": "Mira la repetición completa",
+          "body": "Siente el pecho. Abre los brazos despacio en un arco amplio y ciérralos como en un abrazo."
+        },
+        "vi": {
+          "title": "Xem trọn động tác",
+          "body": "Tập trung vào ngực. Mở tay chậm thành vòng cung rộng, khép lại như đang ôm."
+        }
+      }
+    },
+    {
+      "id": "elbows",
+      "view": "front",
+      "height": 4.8,
+      "pause": 1.8,
+      "lines": [
+        {
+          "from": {
+            "joint": "shoulder"
+          },
+          "to": {
+            "joint": "elbow"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        },
+        {
+          "from": {
+            "joint": "elbow"
+          },
+          "to": {
+            "joint": "wrist"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Soft elbows, keep the angle",
+          "body": "Your elbows hardly change all the way. Bend them more and it becomes a press."
+        },
+        "es": {
+          "title": "Codos algo flexionados, fijos",
+          "body": "El ángulo casi no cambia en todo el recorrido. Si doblas más, se vuelve un press."
+        },
+        "vi": {
+          "title": "Khuỷu gập nhẹ, giữ nguyên",
+          "body": "Góc khuỷu gần như không đổi suốt đường. Gập thêm là thành bài đẩy."
+        }
+      }
+    },
+    {
+      "id": "depth",
+      "view": "front",
+      "height": 4.8,
+      "pause": 3.0,
+      "lines": [
+        {
+          "from": {
+            "joint": "shoulder"
+          },
+          "to": {
+            "joint": "elbow"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Stop level with the bench",
+          "body": "Lower until you feel a light stretch in your chest. Deeper can hurt your shoulders."
+        },
+        "es": {
+          "title": "Para a la altura del banco",
+          "body": "Baja hasta notar un estiramiento suave en el pecho. Más abajo puede dañar los hombros."
+        },
+        "vi": {
+          "title": "Dừng khi tay ngang ghế",
+          "body": "Xuống tới khi ngực căng nhẹ. Sâu hơn dễ đau vai."
+        }
+      }
+    },
+    {
+      "id": "top",
+      "view": "angle",
+      "height": 4.9,
+      "pause": 0.3,
+      "lines": [
+        {
+          "from": {
+            "joint": "shoulder"
+          },
+          "to": {
+            "joint": "wrist"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Close above your shoulders",
+          "body": "Palms face each other, dumbbells close but not touching. Go lighter than when you press."
+        },
+        "es": {
+          "title": "Cierra sobre los hombros",
+          "body": "Palmas enfrentadas, mancuernas cerca sin tocarse. Usa menos peso que en el press."
+        },
+        "vi": {
+          "title": "Khép lại trên vai",
+          "body": "Hai lòng bàn tay nhìn nhau, tạ gần nhau nhưng không chạm. Dùng tạ nhẹ hơn bài đẩy."
+        }
+      }
+    }
+  ]
+}
