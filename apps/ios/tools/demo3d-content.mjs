@@ -145,6 +145,14 @@ function checkGuide(data, has, bad) {
   if (data.band !== undefined && (data.band !== true || data.equipment != null)) bad('band chỉ nhận true và không đi cùng equipment');
   if (data.pair !== undefined && (data.pair !== true || data.equipment == null)) bad('pair chỉ nhận true và phải có equipment');
   if (data.stand != null && (!isText(data.stand) || !has(`equipment_${data.stand}`, 'usdz'))) bad(`vật đứng yên equipment_${data.stand}.usdz không có trong bundle`);
+  if (data.cable !== undefined) {
+    const c = data.cable ?? {};
+    if (data.equipment == null || data.pair !== undefined) bad('cable phải có equipment (thanh kéo) và không đi cùng pair');
+    for (const k of ['tower', 'load']) if (!isText(c[k]) || !has(`equipment_${c[k]}`, 'usdz')) bad(`máy cáp: equipment_${c[k]}.usdz không có trong bundle`);
+    for (const k of ['pulley', 'drop', 'hook']) if (!isVec3(c[k])) bad(`máy cáp: ${k} phải là 3 số`);
+    if (c.at !== undefined && !isVec3(c.at)) bad('máy cáp: at phải là 3 số');
+    if (!(c.top > 0 && c.top < 2.5)) bad(`máy cáp: top = ${c.top} lạ (mét)`);
+  }
   if (data.center !== undefined && !(Math.abs(data.center) < 2)) bad(`center = ${data.center} lạ (mét)`);
   for (const [v, h] of Object.entries(data.heights ?? {})) if (!VIEWS.has(v) || !(h > 0)) bad(`heights: "${v}" = ${h} lạ`);
   if (!Array.isArray(data.steps) || !data.steps.length) return bad('không có bước nào');
@@ -341,6 +349,11 @@ const CASES = [
   ['ghế đứng yên không có tệp', 'vật đứng yên', (dir) => {
     const name = `${guided(dir)}_guide`; const f = json(dir, name);
     f.stand = 'khong_co'; writeFileSync(join(dir, `${name}.json`), dump(f));
+  }],
+  ['máy cáp thiếu tệp', 'máy cáp', (dir) => {
+    const name = `${guided(dir)}_guide`; const f = json(dir, name);
+    f.equipment = 'barbell_60kg'; f.cable = { tower: 'khong_co', load: 'khong_co', pulley: [0, 2, 0], drop: [0, 2, 1], hook: [0, 0, 0], top: 0.5 };
+    delete f.pair; writeFileSync(join(dir, `${name}.json`), dump(f));
   }],
   ['đường kẻ nối khớp không có', 'điểm nối', (dir) => {
     const name = `${guided(dir)}_guide`; const f = json(dir, name);

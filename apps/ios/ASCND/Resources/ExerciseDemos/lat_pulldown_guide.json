@@ -1,0 +1,208 @@
+{
+  "schema": 1,
+  "primary": [
+    "lats"
+  ],
+  "secondary": [
+    "biceps",
+    "traps",
+    "delt_rear"
+  ],
+  "equipment": "lat_bar",
+  "stand": "lat_seat",
+  "cable": {
+    "tower": "cable_tower",
+    "load": "cable_load",
+    "pulley": [
+      0,
+      2.11,
+      0
+    ],
+    "drop": [
+      0,
+      2.11,
+      0.95
+    ],
+    "hook": [
+      0,
+      0.05,
+      0
+    ],
+    "top": 0.615
+  },
+  "center": 0.3,
+  "shadow": [
+    1.2,
+    1.9
+  ],
+  "heights": {
+    "angle": 5.3,
+    "front": 5.2,
+    "side": 5.2,
+    "back": 5.2
+  },
+  "steps": [
+    {
+      "id": "whole",
+      "view": "angle",
+      "height": 5.3,
+      "lines": [],
+      "text": {
+        "en": {
+          "title": "Watch the whole rep",
+          "body": "Feel the sides of your back. Pull the bar down firmly, let it rise slowly."
+        },
+        "es": {
+          "title": "Mira la repetición completa",
+          "body": "Siente los lados de la espalda. Baja la barra con decisión y súbela despacio."
+        },
+        "vi": {
+          "title": "Xem trọn động tác",
+          "body": "Tập trung vào hai bên lưng. Kéo thanh xuống dứt khoát, trả lên chậm."
+        }
+      }
+    },
+    {
+      "id": "seat",
+      "view": "side",
+      "height": 5.2,
+      "pause": 0.2,
+      "lines": [
+        {
+          "from": {
+            "joint": "hip"
+          },
+          "to": {
+            "joint": "shoulder"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Lock your thighs in",
+          "body": "Set the pads snug on your thighs, feet flat. Lean back only a little."
+        },
+        "es": {
+          "title": "Fija bien los muslos",
+          "body": "Ajusta los rodillos sobre los muslos, pies planos. Inclínate solo un poco atrás."
+        },
+        "vi": {
+          "title": "Kẹp chắc hai đùi",
+          "body": "Chỉnh đệm sát mặt trên đùi, bàn chân bẹt trên sàn. Thân chỉ hơi ngả ra sau."
+        }
+      }
+    },
+    {
+      "id": "blades",
+      "view": "back",
+      "height": 5.2,
+      "pause": 0.75,
+      "lines": [
+        {
+          "from": {
+            "joint": "neck"
+          },
+          "to": {
+            "joint": "shoulder"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Shoulders down first",
+          "body": "Draw your shoulder blades down, then bend your elbows. Keep your shoulders away from your ears."
+        },
+        "es": {
+          "title": "Primero baja los hombros",
+          "body": "Lleva las escápulas abajo y luego dobla los codos. Hombros lejos de las orejas."
+        },
+        "vi": {
+          "title": "Hạ vai xuống trước",
+          "body": "Kéo bả vai xuống rồi mới gập khuỷu. Vai không rụt lên tai."
+        }
+      }
+    },
+    {
+      "id": "elbows",
+      "view": "back",
+      "height": 5.2,
+      "pause": 1.95,
+      "lines": [
+        {
+          "from": {
+            "joint": "shoulder"
+          },
+          "to": {
+            "joint": "elbow"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Drive your elbows down",
+          "body": "Think of bringing your elbows to your ribs, not of pulling with your hands."
+        },
+        "es": {
+          "title": "Lleva los codos abajo",
+          "body": "Piensa en llevar los codos a las costillas, no en tirar con las manos."
+        },
+        "vi": {
+          "title": "Kéo khuỷu xuống sườn",
+          "body": "Nghĩ tới việc đưa khuỷu xuống, không phải kéo bằng tay."
+        }
+      }
+    },
+    {
+      "id": "chest",
+      "view": "side",
+      "height": 5.2,
+      "pause": 2.0,
+      "lines": [
+        {
+          "from": {
+            "joint": "hip"
+          },
+          "to": {
+            "joint": "shoulder"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Stop at your upper chest",
+          "body": "Bring the bar just in front of your collarbones. Do not lean back to pull further."
+        },
+        "es": {
+          "title": "Para en la parte alta del pecho",
+          "body": "Lleva la barra justo delante de las clavículas. No te eches atrás para tirar más."
+        },
+        "vi": {
+          "title": "Dừng ở ngực trên",
+          "body": "Thanh xuống ngay trước xương đòn. Đừng ngả người ra sau để kéo thêm."
+        }
+      }
+    }
+  ]
+}

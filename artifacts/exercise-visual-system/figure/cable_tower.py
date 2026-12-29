@@ -1,0 +1,59 @@
+"""The cable machine for the figure screen, hand-made: a tower with a weight stack and an arm that carries the cable over two wheels, a seat with
+thigh pads, and the bars that hang on the cable. The upper part of the stack is a model of its own: the app lifts it as the cable is pulled.
+Blender -b -P cable_tower.py -- <out.blend> ; then export_stand.py <out folder> <key> <objects>:
+  cable_tower TFrame,TMetal,TStack | cable_load LStack,LMetal | lat_seat SPad,SFrame | lat_bar BBar,BGrip | cable_bar CBar,CGrip"""
+import bpy, sys, bmesh, math
+from mathutils import Matrix, Vector as V
+out = sys.argv[sys.argv.index('--') + 1]; s = bpy.context.scene
+for o in list(bpy.data.objects): bpy.data.objects.remove(o)
+PULL, TOP, COL, WHEEL = 0., 2.165, -.95, .055         # the cable leaves the front wheel above y = PULL; height of its level part; the stack hangs at y = COL
+N, T, GAP, LOW = 14, .030, .0025, .11                  # plates: how many, how thick, gap, height of the lowest
+LIFT = 6                                               # how many of them are lifted
+
+
+def mesh(name, make, look, bevel=0.):
+    b = bmesh.new(); make(b); bmesh.ops.recalc_face_normals(b, faces=b.faces); m = bpy.data.meshes.new(name); b.to_mesh(m); o = bpy.data.objects.new(name, m); s.collection.objects.link(o)
+    m.materials.append(bpy.data.materials.get(look) or bpy.data.materials.new(look))
+    if bevel: v = o.modifiers.new('b', 'BEVEL'); v.width = bevel; v.segments = 3; v.limit_method = 'ANGLE'; bpy.context.view_layer.objects.active = o; bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.ops.object.modifier_apply(modifier='b')
+    for q in m.polygons: q.use_smooth = True
+    m.set_sharp_from_angle(angle=.6); return o
+def box(b, c, size): r = bmesh.ops.create_cube(b, size=1.); bmesh.ops.transform(b, verts=r['verts'], matrix=Matrix.Translation(c) @ Matrix.Diagonal((*size, 1)))
+def rod(b, p, q, r, n=28): p, q = V(p), V(q); bmesh.ops.create_cone(b, cap_ends=True, segments=n, radius1=r, radius2=r, depth=(q - p).length, matrix=Matrix.Translation((p + q) / 2) @ (q - p).to_track_quat('Z', 'Y').to_matrix().to_4x4())
+
+
+def tower(b):
+    for x in (-.19, .19): box(b, (x, COL, (TOP + .05) / 2), (.05, .07, TOP + .05))
+    box(b, (0, COL, TOP + .055), (.43, .08, .06)); box(b, (0, COL, .03), (.62, .09, .06))
+    box(b, (0, (COL + PULL) / 2 - .02, TOP + .053), (.06, PULL - COL + .06, .06))                     # the arm above the head
+    box(b, (0, (COL - .06) / 2 - .02, .025), (.07, -COL - .02, .05))                                  # floor beam towards the seat
+    for y in (PULL - WHEEL, COL + WHEEL):
+        for x in (-.017, .017): box(b, (x, y, TOP - .028), (.006, .05, .125))
+def tower_metal(b):
+    for x in (-.075, .075): rod(b, (x, COL, .05), (x, COL, TOP + .03), .0095)
+    for y in (PULL - WHEEL, COL + WHEEL): rod(b, (-.012, y, TOP - WHEEL), (.012, y, TOP - WHEEL), WHEEL - .003, 48); rod(b, (-.026, y, TOP - WHEEL), (.026, y, TOP - WHEEL), .010)
+    rod(b, (0, PULL - WHEEL, TOP), (0, COL + WHEEL, TOP), .0032, 12)
+def plates(k0, k1):
+    def make(b):
+        for k in range(k0, k1): box(b, (0, COL, LOW + (k + .5) * T + k * GAP), (.285, .105, T))
+    return make
+top = LOW + N * (T + GAP)
+def load_metal(b): rod(b, (0, COL, top - .03), (0, COL, top + .05), .013); rod(b, (.0, COL + .05, LOW + (N - LIFT + .5) * (T + GAP)), (.0, COL + .085, LOW + (N - LIFT + .5) * (T + GAP)), .009)      # stem of the stack, and the pin
+def seat_pad(b): box(b, (0, .05, .425), (.36, .40, .060)); [rod(b, (x * .045, -.175, .676), (x * .300, -.175, .676), .052, 40) for x in (-1, 1)]
+def seat_frame(b): box(b, (0, .06, .21), (.07, .10, .38)); box(b, (0, .05, .385), (.20, .30, .022)); box(b, (0, -.02, .025), (.07, .56, .05)); box(b, (0, .25, .025), (.46, .07, .05)); box(b, (0, -.215, .36), (.044, .044, .66)); box(b, (0, -.195, .676), (.05, .07, .05)); rod(b, (-.31, -.175, .676), (.31, -.175, .676), .012)
+def bar(b):
+    for x in (-1, 1): rod(b, (0, 0, 0), (x * .455, 0, 0), .0135); rod(b, (x * .4535, 0, 0), (x * .600, 0, -.062), .0135)
+    for x in (-.4535, .4535): bmesh.ops.create_uvsphere(b, u_segments=28, v_segments=16, radius=.0135, matrix=Matrix.Translation((x, 0, 0)))      # the bend, closed
+    rod(b, (0, 0, 0), (0, 0, .050), .010); rod(b, (-.022, 0, 0), (.022, 0, 0), .020)
+def bar_grip(b):
+    for x in (-1, 1): rod(b, (x * .270, 0, 0), (x * .425, 0, 0), .0148); rod(b, (x * .480, 0, -.011), (x * .602, 0, -.063), .0155)
+def short(b):
+    rod(b, (-.290, 0, 0), (.290, 0, 0), .0135); rod(b, (0, 0, 0), (0, 0, .050), .010); rod(b, (-.022, 0, 0), (.022, 0, 0), .020)
+    for x in (-1, 1): rod(b, (x * .290, 0, 0), (x * .298, 0, 0), .019)
+def short_grip(b):
+    for x in (-1, 1): rod(b, (x * .155, 0, 0), (x * .286, 0, 0), .0148)
+mesh('TFrame', tower, 'EVS_Frame', .006); mesh('TMetal', tower_metal, 'EVS_Metal'); mesh('TStack', plates(0, N - LIFT), 'EVS_Pad', .004)
+mesh('LStack', plates(N - LIFT, N), 'EVS_Pad', .004); mesh('LMetal', load_metal, 'EVS_Metal')
+mesh('SPad', seat_pad, 'EVS_Pad', .016); mesh('SFrame', seat_frame, 'EVS_Frame', .005)
+mesh('CBar', short, 'EVS_Metal'); mesh('CGrip', short_grip, 'EVS_Pad', .002)
+mesh('BBar', bar, 'EVS_Metal'); mesh('BGrip', bar_grip, 'EVS_Pad', .002)
+print('TOWER load top', round(top + .05, 3)); bpy.ops.wm.save_as_mainfile(filepath=out)

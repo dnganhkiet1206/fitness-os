@@ -22,7 +22,7 @@
     }
     /// `["down", 2.0]`: tên pha và số giây.
     struct Phase: Decodable, Equatable {
-      enum Kind: String, Decodable { case top, down, bottom, up, ready, open, squeeze, close }
+      enum Kind: String, Decodable { case top, down, bottom, up, ready, open, pull, push, squeeze, close }
       let kind: Kind
       let seconds: Double
       init(from decoder: Decoder) throws {
@@ -149,6 +149,22 @@
       let lines: [Line]
       let text: [String: Words]
     }
+    /// A cable machine: tower, lifted stack, and where the wire runs (metres, the figure's own axes).
+    ///
+    /// Máy cáp: trụ, phần tạ được nâng, và đường đi của dây.
+    struct Cable: Decodable {
+      let tower: String
+      let load: String
+      /// Chỗ dây rời ròng rọc, và chỗ dây chạy xuống khối tạ.
+      let pulley: [Float]
+      let drop: [Float]
+      /// Mắt treo dây, tính từ tâm thanh kéo.
+      let hook: [Float]
+      /// Độ cao đỉnh khối tạ lúc nghỉ.
+      let top: Float
+      /// Cả máy dời đi bao nhiêu; bỏ trống thì đứng nguyên chỗ.
+      let at: [Float]?
+    }
     let schema: Int
     let primary: [String]
     let secondary: [String]
@@ -158,6 +174,8 @@
     let pair: Bool?
     /// Dây kháng lực nối hai nắm tay (khớp `bar` và `tail`), giãn theo tay.
     let band: Bool?
+    /// Máy cáp kéo `equipment`.
+    let cable: Cable?
     /// Bóng dưới sàn to hơn bóng người đứng bao nhiêu lần (ngang, dọc).
     let shadow: [Float]?
     /// Bóng nhỏ ở chỗ chạm sàn: x, z, rộng, dài (mét).
