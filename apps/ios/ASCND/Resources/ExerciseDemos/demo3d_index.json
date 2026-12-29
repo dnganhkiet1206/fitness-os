@@ -40,7 +40,8 @@
     "reverse_flyes",
     "standing_dumbbell_calf_raise",
     "standing_barbell_calf_raise",
-    "incline_dumbbell_curl"
+    "incline_dumbbell_curl",
+    "seated_barbell_military_press"
   ],
   "files": {
     "arnold_dumbbell_press_demo": "b938341d70b4cbf4",
@@ -83,6 +84,7 @@
     "reverse_barbell_curl_demo": "49cc331a23b68d46",
     "reverse_flyes_demo": "0db043034ebae25f",
     "romanian_deadlift_demo": "3bdabceb15e39558",
+    "seated_barbell_military_press_demo": "6018b78bfc30d71a",
     "side_lateral_raise_demo": "53578047f1d58089",
     "side_lateral_raise_tempo": "ed08a76899c16572",
     "standing_barbell_calf_raise_demo": "1b3e45b051d8c4cd",

@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "exercise_id": "seated_barbell_military_press",
+  "exercise_name": "Seated Barbell Military Press",
+  "exercise_category": "upper_body_push",
+  "equipment": [
+    "barbell",
+    "bench"
+  ],
+  "primary_muscles": [
+    "deltoid_anterior",
+    "deltoid_lateral"
+  ],
+  "secondary_muscles": [
+    "triceps",
+    "trapezius_upper"
+  ],
+  "stabilizing_muscles": [
+    "rectus_abdominis"
+  ],
+  "motion_source_id": "solved_figure_pose_v1",
+  "motion_source_type": "MANUAL_KEYFRAME",
+  "motion_source_license": "Original motion solved by figure/seatohp.py in this repository. No third-party motion data, no motion capture, no generated video.",
+  "motion_source_verification": "UNVERIFIED — NOT APPROVED FOR PRODUCTION",
+  "app_demo": {
+    "title": "Seated Barbell Military Press",
+    "family_label": "seated_barbell_military_press (nhân vật tự nặn)",
+    "figure_only": true,
+    "note": "29/12: bản chuẩn, ngồi tựa ghế 70 độ, thanh trước mặt, xuống ngang cằm; không vẽ giá đỡ thanh; chưa có huấn luyện viên duyệt",
+    "review": null,
+    "aliases": [
+      "seated barbell military press",
+      "seated barbell shoulder press",
+      "seated military press",
+      "barbell shoulder press"
+    ],
+    "catalog_order": 40,
+    "duration_s": 4.4
+  },
+  "motion_provenance": [
+    {
+      "what": "motion",
+      "source": "figure/seatohp.py (this repository): every pose is solved from the lengths of the hand-made figure",
+      "license": "original work of this repository"
+    },
+    {
+      "what": "seated against a steep pad, hands a little wider than the shoulders, bar lowered in front to chin level with the forearms upright, pressed straight up past the face and finished over the shoulders",
+      "source": "YouTube oBGeXxnigsQ (ScottHermanFitness, Seated Barbell Shoulder Press); hevyapp.com, setforset.com, strengthlog.com and fitnessvolt.com seated barbell press (search summaries)",
+      "license": "facts (read or watched only, nothing downloaded or copied)"
+    }
+  ]
+}
