@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "id": "underhand_cable_pulldowns",
+  "title": "Underhand Cable Pulldowns",
+  "family_label": "underhand_cable_pulldowns (nhân vật tự nặn)",
+  "aliases": [
+    "underhand cable pulldowns",
+    "underhand cable pulldown",
+    "reverse grip lat pulldown",
+    "underhand lat pulldown"
+  ],
+  "usdz": null,
+  "loop": null,
+  "poster": "underhand_cable_pulldowns_poster",
+  "duration_s": 4.3,
+  "camera": {
+    "position": null,
+    "target": null
+  },
+  "legend": [
+    {
+      "hex": "#E8552B",
+      "name_key": "eg.demo3d.legend.latissimusDorsi",
+      "role_key": "eg.demo3d.legend.primary"
+    },
+    {
+      "hex": "#E8552B",
+      "name_key": "eg.demo3d.legend.bicepsBrachii",
+      "role_key": "eg.demo3d.legend.primary"
+    },
+    {
+      "hex": "#F2A33A",
+      "name_key": "eg.demo3d.legend.trapezius",
+      "role_key": "eg.demo3d.legend.secondary"
+    },
+    {
+      "hex": "#F2A33A",
+      "name_key": "eg.demo3d.legend.deltoidPosterior",
+      "role_key": "eg.demo3d.legend.secondary"
+    }
+  ],
+  "roles": {
+    "primary": [
+      "latissimus_dorsi",
+      "biceps_brachii"
+    ],
+    "secondary": [
+      "trapezius_middle",
+      "deltoid_posterior"
+    ],
+    "stabilizing": [
+      "rectus_abdominis"
+    ]
+  },
+  "focus_prefix": null,
+  "motion": null,
+  "full_prefix": null,
+  "review": null,
+  "note": "29/12: bản chuẩn trên máy cáp, nắm ngửa rộng bằng vai; chưa có huấn luyện viên duyệt",
+  "modules": {}
+}

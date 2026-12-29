@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "exercise_id": "smith_machine_squat",
+  "exercise_name": "Smith Machine Squat",
+  "exercise_category": "lower_body_squat",
+  "equipment": [
+    "smith_machine"
+  ],
+  "primary_muscles": [
+    "quadriceps",
+    "gluteus_maximus"
+  ],
+  "secondary_muscles": [
+    "adductors",
+    "erector_spinae"
+  ],
+  "stabilizing_muscles": [
+    "rectus_abdominis"
+  ],
+  "motion_source_id": "solved_figure_pose_v1",
+  "motion_source_type": "MANUAL_KEYFRAME",
+  "motion_source_license": "Original motion solved by figure/smithsquat.py in this repository. No third-party motion data, no motion capture, no generated video.",
+  "motion_source_verification": "UNVERIFIED — NOT APPROVED FOR PRODUCTION",
+  "app_demo": {
+    "title": "Smith Machine Squat",
+    "family_label": "smith_machine_squat (nhân vật tự nặn)",
+    "figure_only": true,
+    "note": "29/12: bản chuẩn trên máy Smith, thanh trên cơ cầu vai, chân trước thanh; chưa có huấn luyện viên duyệt",
+    "review": null,
+    "aliases": [
+      "smith machine squat",
+      "smith squat",
+      "smith machine squats",
+      "smith machine back squat"
+    ],
+    "catalog_order": 54,
+    "duration_s": 4.4
+  },
+  "motion_provenance": [
+    {
+      "what": "motion",
+      "source": "figure/smithsquat.py (this repository): every pose is solved from the lengths of the hand-made figure",
+      "license": "original work of this repository"
+    },
+    {
+      "what": "bar on the upper back and guided straight up and down, feet a little in front of the bar, shoulder width, trunk nearly upright, down until the thighs are level, knees over the toes, stand without locking",
+      "source": "YouTube qPWXdq7idrI (LIVESTRONG, How to Use the Smith Machine); repfitness.com, setforset.com, muscleandstrength.com, julielohre.com and livestrong.com Smith machine squat (search summaries)",
+      "license": "facts (read or watched only, nothing downloaded or copied)"
+    }
+  ]
+}
