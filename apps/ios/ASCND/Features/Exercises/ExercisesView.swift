@@ -246,7 +246,7 @@ struct ExercisesView: View {
       .dsHaptic(.button, trigger: demo?.name) { _, new in new != nil }
       #if DEBUG
         .fullScreenCover(item: $demo) { t in
-          ExerciseDemo3DView(name: t.name)
+          ExerciseDemoScreen(name: t.name)
         }
       #endif
   }
