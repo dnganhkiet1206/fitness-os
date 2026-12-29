@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "exercise_id": "standing_biceps_cable_curl",
+  "exercise_name": "Standing Biceps Cable Curl",
+  "exercise_category": "upper_body_pull",
+  "equipment": [
+    "cable_machine"
+  ],
+  "primary_muscles": [
+    "biceps_brachii"
+  ],
+  "secondary_muscles": [
+    "forearm_muscles"
+  ],
+  "stabilizing_muscles": [
+    "rectus_abdominis"
+  ],
+  "motion_source_id": "solved_figure_pose_v1",
+  "motion_source_type": "MANUAL_KEYFRAME",
+  "motion_source_license": "Original motion solved by figure/cablecurl.py in this repository. No third-party motion data, no motion capture, no generated video.",
+  "motion_source_verification": "UNVERIFIED — NOT APPROVED FOR PRODUCTION",
+  "app_demo": {
+    "title": "Standing Biceps Cable Curl",
+    "family_label": "standing_biceps_cable_curl (nhân vật tự nặn)",
+    "figure_only": true,
+    "note": "29/12: bản chuẩn trên máy cáp, ròng rọc thấp, thanh thẳng nắm ngửa rộng bằng vai; chưa có huấn luyện viên duyệt",
+    "review": null,
+    "aliases": [
+      "standing biceps cable curl",
+      "cable curl",
+      "cable curls",
+      "cable biceps curl",
+      "cable bicep curl"
+    ],
+    "catalog_order": 58,
+    "duration_s": 4.2
+  },
+  "motion_provenance": [
+    {
+      "what": "motion",
+      "source": "figure/cablecurl.py (this repository): every pose is solved from the lengths of the hand-made figure",
+      "license": "original work of this repository"
+    },
+    {
+      "what": "facing a low pulley half a step away, underhand shoulder-width grip on a straight bar, elbows by the ribs, trunk still, squeeze at the top, slow return until the arms are almost straight",
+      "source": "YouTube NFzTWp2qpiE (Fit Father Project, How To Do Cable Bicep Curls); healthline.com, legionathletics.com, setforset.com and garagegymreviews.com cable curl (search summaries)",
+      "license": "facts (read or watched only, nothing downloaded or copied)"
+    }
+  ]
+}
