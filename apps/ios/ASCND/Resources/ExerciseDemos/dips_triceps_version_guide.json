@@ -1,0 +1,151 @@
+{
+  "schema": 1,
+  "primary": [
+    "triceps"
+  ],
+  "secondary": [
+    "delt_front",
+    "chest"
+  ],
+  "stand": "dip_bars",
+  "center": 0.05,
+  "shadow": [
+    1.5,
+    2.0
+  ],
+  "heights": {
+    "angle": 5.0,
+    "front": 4.8,
+    "side": 4.8,
+    "back": 4.8
+  },
+  "steps": [
+    {
+      "id": "whole",
+      "view": "angle",
+      "height": 5.0,
+      "lines": [],
+      "text": {
+        "en": {
+          "title": "Watch the whole rep",
+          "body": "Feel the back of your upper arms. Lower slowly, press up firmly, no swinging."
+        },
+        "es": {
+          "title": "Mira la repetición completa",
+          "body": "Siente la parte trasera de los brazos. Baja despacio, empuja con decisión, sin balanceo."
+        },
+        "vi": {
+          "title": "Xem trọn động tác",
+          "body": "Tập trung vào mặt sau cánh tay. Hạ xuống chậm, đẩy lên dứt khoát, không đung đưa."
+        }
+      }
+    },
+    {
+      "id": "start",
+      "view": "front",
+      "height": 4.4,
+      "pause": 0.2,
+      "lines": [
+        {
+          "from": {
+            "joint": "shoulder"
+          },
+          "to": {
+            "joint": "wrist"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Arms straight, shoulders down",
+          "body": "Hands right beside your hips. Push your shoulders away from your ears, feet tucked behind."
+        },
+        "es": {
+          "title": "Brazos rectos, hombros abajo",
+          "body": "Manos junto a las caderas. Aleja los hombros de las orejas, pies recogidos atrás."
+        },
+        "vi": {
+          "title": "Tay thẳng, vai hạ xuống",
+          "body": "Hai tay chống ngay bên hông. Ép vai xuống xa tai, chân co ra sau."
+        }
+      }
+    },
+    {
+      "id": "elbows",
+      "view": "back",
+      "height": 4.4,
+      "pause": 2.0,
+      "lines": [
+        {
+          "from": {
+            "joint": "shoulder"
+          },
+          "to": {
+            "joint": "elbow"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Elbows go straight back",
+          "body": "Keep them close to your body all the way down, not out to the sides."
+        },
+        "es": {
+          "title": "Codos directos hacia atrás",
+          "body": "Mantenlos cerca del cuerpo al bajar, sin abrirlos a los lados."
+        },
+        "vi": {
+          "title": "Khuỷu đi thẳng ra sau",
+          "body": "Giữ khuỷu sát thân suốt đường xuống, không bè ra hai bên."
+        }
+      }
+    },
+    {
+      "id": "depth",
+      "view": "side",
+      "height": 4.4,
+      "pause": 2.45,
+      "lines": [
+        {
+          "from": {
+            "joint": "shoulder"
+          },
+          "to": {
+            "joint": "elbow"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Stop at level upper arms",
+          "body": "Going deeper strains your shoulders. Lean forward only as much as balance needs."
+        },
+        "es": {
+          "title": "Para con los brazos horizontales",
+          "body": "Bajar más carga los hombros. Inclínate solo lo justo para mantener el equilibrio."
+        },
+        "vi": {
+          "title": "Dừng khi bắp tay ngang sàn",
+          "body": "Xuống sâu hơn dễ đau vai. Thân chỉ ngả tới vừa đủ giữ thăng bằng."
+        }
+      }
+    }
+  ]
+}

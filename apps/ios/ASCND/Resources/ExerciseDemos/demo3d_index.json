@@ -42,7 +42,8 @@
     "standing_barbell_calf_raise",
     "incline_dumbbell_curl",
     "seated_barbell_military_press",
-    "goblet_squat"
+    "goblet_squat",
+    "dips_triceps_version"
   ],
   "files": {
     "arnold_dumbbell_press_demo": "b938341d70b4cbf4",
@@ -62,6 +63,7 @@
     "bent_over_two_dumbbell_row_tempo": "ff557905dcce5165",
     "chin_up_demo": "ff09774de0807aac",
     "close_grip_barbell_bench_press_demo": "c92e717bb07b1f44",
+    "dips_triceps_version_demo": "44a3aca2610a789b",
     "dumbbell_bench_press_demo": "32a5566ec3a573fa",
     "dumbbell_curl_demo": "576460ba2cc37bae",
     "dumbbell_curl_mistakes": "62460e79629048bc",
