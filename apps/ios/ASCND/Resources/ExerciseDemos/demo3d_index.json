@@ -56,7 +56,8 @@
     "straight_arm_pulldown",
     "underhand_cable_pulldowns",
     "smith_machine_squat",
-    "seated_leg_curl"
+    "seated_leg_curl",
+    "close_grip_front_lat_pulldown"
   ],
   "files": {
     "arnold_dumbbell_press_demo": "9bee940adc45f809",
@@ -77,6 +78,7 @@
     "butterfly_demo": "f2de322b4b89ee57",
     "chin_up_demo": "ff09774de0807aac",
     "close_grip_barbell_bench_press_demo": "c92e717bb07b1f44",
+    "close_grip_front_lat_pulldown_demo": "3a96870f48d91af4",
     "dips_triceps_version_demo": "44a3aca2610a789b",
     "dumbbell_bench_press_demo": "32a5566ec3a573fa",
     "dumbbell_curl_demo": "576460ba2cc37bae",
