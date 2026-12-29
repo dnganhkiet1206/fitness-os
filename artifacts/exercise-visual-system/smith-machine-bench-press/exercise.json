@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "exercise_id": "smith_machine_bench_press",
+  "exercise_name": "Smith Machine Bench Press",
+  "exercise_category": "upper_body_push",
+  "equipment": [
+    "smith_machine",
+    "bench"
+  ],
+  "primary_muscles": [
+    "pectoralis_major"
+  ],
+  "secondary_muscles": [
+    "deltoid_anterior",
+    "triceps_brachii"
+  ],
+  "stabilizing_muscles": [
+    "rectus_abdominis"
+  ],
+  "motion_source_id": "solved_figure_pose_v1",
+  "motion_source_type": "MANUAL_KEYFRAME",
+  "motion_source_license": "Original motion solved by figure/smithbench.py in this repository. No third-party motion data, no motion capture, no generated video.",
+  "motion_source_verification": "UNVERIFIED — NOT APPROVED FOR PRODUCTION",
+  "app_demo": {
+    "title": "Smith Machine Bench Press",
+    "family_label": "smith_machine_bench_press (nhân vật tự nặn)",
+    "figure_only": true,
+    "note": "29/12: bản chuẩn trên máy Smith, ghế phẳng, thanh đi thẳng đứng xuống giữa ngực; chưa có huấn luyện viên duyệt",
+    "review": null,
+    "aliases": [
+      "smith machine bench press",
+      "smith bench press",
+      "smith machine flat bench press",
+      "smith bench"
+    ],
+    "catalog_order": 59,
+    "duration_s": 4.4
+  },
+  "motion_provenance": [
+    {
+      "what": "motion",
+      "source": "figure/smithbench.py (this repository): every pose is solved from the lengths of the hand-made figure",
+      "license": "original work of this repository"
+    },
+    {
+      "what": "flat bench centred under the guided bar, bar lands on the middle of the chest, forearms upright at the bottom, light touch, straight up without a drift to the shoulders",
+      "source": "YouTube AfcBc_nSHIc (Live Lean TV, Smith Machine Flat Bench Press); repfitness.com, ritfitsports.com, liftosaur.com, strengthlog.com and gym-mikolo.com Smith machine bench press (search summaries)",
+      "license": "facts (read or watched only, nothing downloaded or copied)"
+    }
+  ]
+}

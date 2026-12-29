@@ -59,7 +59,8 @@
     "seated_leg_curl",
     "close_grip_front_lat_pulldown",
     "triceps_pushdown_v_bar_attachment",
-    "standing_biceps_cable_curl"
+    "standing_biceps_cable_curl",
+    "smith_machine_bench_press"
   ],
   "files": {
     "arnold_dumbbell_press_demo": "9bee940adc45f809",
@@ -117,6 +118,7 @@
     "seated_leg_curl_demo": "896d6f0b0bcab1ff",
     "side_lateral_raise_demo": "53578047f1d58089",
     "side_lateral_raise_tempo": "ed08a76899c16572",
+    "smith_machine_bench_press_demo": "1a34ee8785f53460",
     "smith_machine_squat_demo": "8060d5851087d4f2",
     "standing_barbell_calf_raise_demo": "1b3e45b051d8c4cd",
     "standing_biceps_cable_curl_demo": "0a7a7763314140da",
