@@ -36,7 +36,7 @@ def path(u):
 
 
 def pose(u):
-    M = body(u); s = pt(M['clavicle'], J['shoulder']); c = path(u) + A([HOLD, 0, 0]); c[1] = min(c[1], skin_at(M, c[2]) - BAR - NEAR); el = s; pole = A([1., -.30 + .35 * u, -.55 - .3 * u])
+    M = body(u); s = pt(M['clavicle'], J['shoulder']); c = path(u) + A([HOLD, 0, 0]); c[1] = min(c[1], skin_at(M, c[2]) - BAR - NEAR); el = s; pole = A([1., -.40 - .10 * u, -.55 - .5 * u])
     for _ in range(14):
         v = U(c - el); palm = U(A([0, -1., 0]) + v * v[1]); up, fore, hd = reach(M, c, -X, palm, pole); el = s + up * la
     r = arm(M, up, fore, palm, A([.2, -1., 0]), hd); return M, A([0, r[0][1], r[0][2]]), r

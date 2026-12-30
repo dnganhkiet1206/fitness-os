@@ -14,7 +14,7 @@ Lập 28/12/2026, sau khi Kiệt thấy ngay Dumbbell Shoulder Press sai mà lư
 ## A. Cả người (mọi bài, 5 thời điểm, 4 hướng: trước, chéo, bên, sau)
 
 - A1 So với video người thật ở cùng thời điểm: đường tạ, khuỷu, gối, hông, thân
-- A2 Tạ nằm trên khớp đỡ nó; trọng tâm trên giữa bàn chân (hoặc trên ghế)
+- A2 Tạ nằm trên khớp đỡ nó; trọng tâm trên giữa bàn chân (hoặc trên ghế). Cẳng tay soi **cả từ trước lẫn từ bên**: nhìn từ trước thẳng mà từ bên khuỷu có thể đã trôi ra trước hoặc sau thanh
 - A3 Tạ, ghế, đòn không xuyên vào người; chỗ tì có chạm thật
 - A4 Tư thế không gồng cứng: khuỷu và gối không khoá chết, cổ theo thân
 - A5 Dáng hài hoà, không có khối cơ nào phồng quá so với thân
@@ -60,15 +60,15 @@ Lập 28/12/2026, sau khi Kiệt thấy ngay Dumbbell Shoulder Press sai mà lư
 | Dumbbell Bench Press | đạt | đạt | đạt | 29/12: bài mới; so với video ở 5 thời điểm |
 | Barbell Deadlift | đạt | đạt | đạt | 29/12: bài mới; sửa cạp quần trễ ở giữa khi đứng thẳng |
 | Romanian Deadlift | đạt | đạt | đạt | 29/12: bài mới; so với video ở 5 thời điểm, không phải sửa thêm |
-| Bent Over Barbell Row | đạt | đạt | đạt | 29/12: bài mới; thân hạ từ 55 xuống 50 độ cho gần video; đòn chạm bụng trên, đo cách da 4 mm |
-| Standing Military Press | đạt | đạt | đạt | 29/12: bài mới; khuỷu không loe, đòn sát mặt, khoá trên đỉnh đầu. Soi lại khi làm bài ngồi thấy **lỗi đã lọt**: bắp tay trước bị kéo thành mỏm nhọn có khe hở ở khoảng 50 tới 90 % đường đi, đã vá |
+| Bent Over Barbell Row | đạt | đạt | đạt | 29/12: bài mới; thân hạ từ 55 xuống 50 độ cho gần video; đòn chạm bụng trên, đo cách da 4 mm; rà động tác 29/12 (tối): khuỷu lệch sau thanh 31 độ ở đỉnh, cho thanh chạm thấp hơn 3,5 cm trên bụng, còn 26 |
+| Standing Military Press | đạt | đạt | đạt | 29/12: bài mới; khuỷu không loe, đòn sát mặt, khoá trên đỉnh đầu. Soi lại khi làm bài ngồi thấy **lỗi đã lọt**: bắp tay trước bị kéo thành mỏm nhọn có khe hở ở khoảng 50 tới 90 % đường đi, đã vá; rà động tác 29/12 (tối): **sai đường tay**, khuỷu bị đẩy ra trước thanh, cẳng tay ngả 38 độ giữa đường đẩy; nắm rộng hơn 5 cm mỗi bên, khuỷu mở khi thanh qua mặt, thanh về trên vai sớm hơn, còn nhiều nhất 20 |
 | Barbell Curl | đạt | đạt | đạt | 29/12: bài mới; khuỷu cạnh sườn, thân không ngả, đòn lên ngực trên |
 | Pullups | đạt | đạt | đạt | 29/12: bài mới; nếp nhăn mảnh ở ngực trên khi lên đỉnh do mép giữa ba bó cơ ngực, sửa ở `fix_chest`, soi lại sạch |
 | Lying Triceps Press | đạt | đạt | đạt | 29/12: bài mới; khuỷu đưa nhẹ về phía chân để đòn dừng trên trán; mép ngoài cơ ngực vểnh khi tay giơ thẳng ra trước, đã sửa. Soi lại lần sau thấy **lỗi đã lọt**: lỗ hở ở nếp gấp khuỷu lúc gập sâu nhất, ép lại bằng `clasp`; còn vết lõm vài mm, chỉ thấy khi nhìn rất gần từ dưới |
 | Barbell Shrug | đạt | đạt | đạt | 29/12: bài mới; vai lên 8 cm theo video; hố giữa cổ và vai khi nhún, sửa bằng cơ thang trên dồn lên (`fix_chest`); ngón cái vòng hở như móc câu: lần này mới sửa được một phần (còn hở khoảng 9 mm ở đốt giữa), sửa hẳn ở đợt sau (dòng Incline Dumbbell Press) |
 | Dumbbell Flyes | đạt | đạt | đạt | 29/12: bài mới; khuỷu gập nhẹ gần như không đổi, dừng khi bắp tay ngang ghế; nếp nhúm dưới cơ ngực khi tay dang (có cả ở Dumbbell Bench Press), sửa ở `fix_chest` |
 | Incline Dumbbell Press | đạt | đạt | đạt | 29/12: bài mới; đầu, lưng và mông cùng tựa ghế 45 độ, cẳng chân gần đứng. Ngón cái của **mọi bài cầm tạ** giải lại trên chính khối thịt (trước đo trên lớp da ước lượng nên báo chạm khi còn hở): hở trung bình 6 mm còn 0,5 mm, soi lại tay từng bài |
-| Close-Grip Barbell Bench Press | đạt | đạt | đạt | 29/12: bài mới; bản đầu cẳng tay đổ ngang 53 độ, giải lại theo hướng khuỷu ép gần thân; khe ở nếp gấp khuỷu, sửa ở `clasp` |
+| Close-Grip Barbell Bench Press | đạt | đạt | đạt | 29/12: bài mới; bản đầu cẳng tay đổ ngang 53 độ, giải lại theo hướng khuỷu ép gần thân; khe ở nếp gấp khuỷu, sửa ở `clasp`; rà động tác 29/12 (tối): khuỷu rộng hơn tay ở đáy 25 độ; nắm rộng hơn 3 cm mỗi bên, khuỷu ép hơn, thanh đi chéo sớm hơn, đáy còn 10 |
 | Dumbbell Shrug | đạt | đạt | đạt | 29/12: bài mới; vai lên 8 cm, tay buông sát đùi, tạ không chạm quần suốt đường |
 | Incline Dumbbell Flyes | đạt | đạt | đạt | 29/12: bài mới; cùng ghế 45 độ, dừng khi bắp tay ngang vai, khuỷu gần như không đổi |
 | Front Two-Dumbbell Raise | đạt | đạt | đạt | 29/12: bài mới; dừng ngang vai, khuỷu cong nhẹ giữ nguyên, hai tạ cách nhau 2,4 cm suốt đường |
@@ -87,10 +87,10 @@ Lập 28/12/2026, sau khi Kiệt thấy ngay Dumbbell Shoulder Press sai mà lư
 | Standing Dumbbell Calf Raise | đạt | đạt | đạt | 29/12: bài mới, bục thấp 4,5 cm; mép bục dời sát ụ bàn chân để bàn chân không lún; độ nhón 40 xuống 35 độ cho nếp mu bàn chân mềm |
 | Standing Barbell Calf Raise | đạt | đạt | đạt | 29/12: bài mới, tay và thanh của Back Squat, chân và bục của Standing Dumbbell Calf Raise; không vẽ giá đỡ |
 | Incline Dumbbell Curl | đạt | đạt | đạt | 29/12: bài mới, ghế 60 độ; bản nháp 45 độ kéo tay ra sau quá xa làm mép ngực gập, đã đổi ghế và thêm phần vá `trailing` trong `regions.py` (đo lại 39 bài cũ: chênh nhiều nhất 0,06 mm) |
-| Seated Barbell Military Press | đạt | đạt | đạt | 29/12: bài mới, ghế 70 độ, thanh trước mặt xuống ngang cằm; bản nháp đưa thanh về sau quá sớm làm cẳng tay ngả 44 độ, đã cho thanh đi thẳng lên trước mặt; mỏm nhọn và khe hở ở bắp tay trước khi gập khuỷu, vá bằng `belly` và `pressing` trong `regions.py` |
+| Seated Barbell Military Press | đạt | đạt | đạt | 29/12: bài mới, ghế 70 độ, thanh trước mặt xuống ngang cằm; bản nháp đưa thanh về sau quá sớm làm cẳng tay ngả 44 độ, đã cho thanh đi thẳng lên trước mặt; mỏm nhọn và khe hở ở bắp tay trước khi gập khuỷu, vá bằng `belly` và `pressing` trong `regions.py`; rà động tác 29/12 (tối): cẳng tay ngả 23 độ lúc thanh qua đầu, mở khuỷu thêm, còn 13 |
 | Goblet Squat | đạt | đạt | đạt | 29/12: bài mới, biến thể với một quả tạ đơn (danh mục là tạ ấm); hai lòng bàn tay ôm đầu tạ, từng ngón tìm góc chạm trên da; bản đầu khuỷu tì vào eo, đã đưa ra ngoài 3 cm |
 | Dips - Triceps Version | đạt | đạt | đạt | 29/12: bài mới, bản chuẩn trên xà kép; dừng khi bắp tay ngang sàn, thân ngả tới vừa đủ giữ trọng tâm trên tay; vá nách, mặt trong bắp tay và nếp khuỷu khi khuỷu ra xa sau thân |
-| Lat Pulldown | đạt | đạt | đạt | 29/12: bài mới, bản chuẩn trên máy cáp (trụ, dây và khối tạ chạy theo tay); vá nếp khuỷu khi tay kéo xuống từ trên cao. Còn lại: soi sát từ phía sau ở cuối pha vẫn thấy một khe mảnh ở đầu ngoài nếp khuỷu |
+| Lat Pulldown | đạt | đạt | đạt | 29/12: bài mới, bản chuẩn trên máy cáp (trụ, dây và khối tạ chạy theo tay); vá nếp khuỷu khi tay kéo xuống từ trên cao. Còn lại: soi sát từ phía sau ở cuối pha vẫn thấy một khe mảnh ở đầu ngoài nếp khuỷu; rà động tác 29/12 (tối): khuỷu ra sau thanh 44 độ ở cuối pha, cho khuỷu chỉ xuống sàn, còn 29 |
 | Triceps Pushdown | đạt | đạt | đạt | 29/12: bài mới, bản chuẩn trên máy cáp với thanh thẳng; bắp tay đứng yên, chỉ cẳng tay quay; nhìn chính diện thì trụ máy mờ đi để không che người |
 | Pullups (sửa lại) | đạt | đạt | đạt | 29/12: lần duyệt trước bỏ sót hốc hở ở nếp khuỷu; đã khép, mặt trước gọn. Còn khe mảnh như Lat Pulldown khi soi sát từ phía sau |
 | Seated Cable Rows | đạt | đạt | đạt | 29/12: bài mới, bản chuẩn trên máy kéo ngang với tay cầm chữ V; bả vai khép trước rồi khuỷu mới gập, thân gần như đứng yên (từ -7 tới 5 độ). Vá vết rách nhỏ ở mép dưới ngoài cơ ngực khi khuỷu sát sườn; cổ tay từ 33–45 độ xuống dưới 14 độ |
