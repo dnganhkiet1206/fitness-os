@@ -79,7 +79,7 @@ struct Demo3DLabView: View {
             let said = (d.reasons + [d.note]).filter { !$0.isEmpty }.joined(separator: ". ")
             Text(verbatim: said.isEmpty ? "Không ghi lý do" : said).font(.footnote).foregroundStyle(.secondary)
           } else {
-            FigureVerdictText(id: r.id)
+            FigureVerdictText(id: r.id, brief: true)
           }
         }
       }

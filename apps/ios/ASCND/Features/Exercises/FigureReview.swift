@@ -183,7 +183,7 @@
     private func group(_ name: String, _ reasons: [String]) -> some View {
       VStack(alignment: .leading, spacing: DS.Spacing.xs) {
         Text(verbatim: name).font(DS.TextStyle.footnote).foregroundStyle(DS.Color.mutedForeground.swiftUI)
-        FlowRows(spacing: 8, centered: false) {
+        ScrollView(.horizontal, showsIndicators: false) { HStack(spacing: 8) {
           ForEach(reasons, id: \.self) { r in
             let on = picked.contains(r)
             Button { if on { picked.remove(r) } else { picked.insert(r) } } label: {
@@ -198,7 +198,8 @@
             .buttonStyle(DSPressStyle())
             .accessibilityAddTraits(on ? .isSelected : [])
           }
-        }
+        } }
+        .scrollClipDisabled()
       }
     }
 
@@ -219,6 +220,8 @@
   /// "Đạt" kèm lý do, hoặc lỗi ở đâu và đã sửa gì.
   struct FigureVerdictText: View {
     let id: String
+    /// Danh sách chỉ cần một câu; đủ câu thì đọc ở bảng duyệt.
+    var brief = false
 
     var body: some View {
       VStack(alignment: .leading, spacing: 4) {
@@ -228,7 +231,7 @@
             .foregroundStyle(v.wrong == nil ? Color.green : DS.Color.metricOrange.swiftUI)
           if let good = v.good { Text(verbatim: good) }
           if let wrong = v.wrong { Text(verbatim: "Lỗi: \(wrong)") }
-          if let fixed = v.fixed { Text(verbatim: "Đã sửa: \(fixed)") }
+          if !brief, let fixed = v.fixed { Text(verbatim: "Đã sửa: \(fixed)") }
         } else {
           Text(verbatim: "Chưa kiểm")
         }
