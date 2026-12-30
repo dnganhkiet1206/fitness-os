@@ -209,6 +209,12 @@
           .font(DS.TextStyle.body)
           .lineLimit(2...8)
           .focused($typing)
+          // Ô vừa hiện ra: đợi nó vào cây rồi mới bật bàn phím, đặt sớm thì bị bỏ qua.
+          .task {
+            guard note.isEmpty else { return }
+            try? await Task.sleep(for: .milliseconds(150))
+            typing = true
+          }
           .padding(14)
           .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(DS.Color.foreground.swiftUI.opacity(0.09)))
           .toolbar {
@@ -218,7 +224,7 @@
             }
           }
       } else {
-        Button { writing = true; Task { typing = true } } label: {
+        Button { writing = true } label: {
           Label { Text(verbatim: "Tự miêu tả") } icon: { Image(systemName: "square.and.pencil") }
             .font(DS.TextStyle.body.weight(.semibold))
             .foregroundStyle(DS.Color.foreground.swiftUI)
