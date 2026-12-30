@@ -1,12 +1,12 @@
 """Upright row with a barbell on the hand-made figure: overhand grip about shoulder-width, the elbows lead up and out while the bar
-climbs close to the body, and it stops when the upper arms come level with the shoulders. frame(i): i 0..100 = pulling; same path back.
-The end of the lift is set by the elbows, not by the bar: on this figure the bar is then in front of the chest."""
+climbs close to the body to the upper chest, and it stops when the elbows come level with the shoulders. frame(i): i 0..100 = pulling; same path back.
+The end of the lift is set by the elbows. They go out to the side, not forward: with the elbows in front the forearms hang and the bar stays under the chest."""
 import numpy as np
 from db import *
 
-HOLD, BAR, NEAR, SOFT = .270, .014, .006, 5            # hand from the middle; radius of the bar; bar to body; elbow bend while hanging
+HOLD, BAR, NEAR, SOFT = .245, .014, .006, 5            # hand from the middle; radius of the bar; bar to body; elbow bend while hanging
 RAISE, BACK, LEAN = (-3, 11), 3, 0                      # collar bones from their rest line, hanging and at the top; shoulder blades back
-STOP = 8                                                # the upper arm stops this many degrees below level
+STOP, SLIP = -2, 8                                      # the upper arm stops this many degrees below level; the bar turns a little in the fist, so the wrist bends less
 timeline = rep(1.4, .5, 2.0)
 _f = np.concatenate([SKIN, CLOTH]); FRONT = _f[(np.abs(_f[:, 0]) < .30) & (_f[:, 2] > .60) & (_f[:, 2] < 1.50) & (_f[:, 1] < .05)]; BODY = FRONT[(np.abs(FRONT[:, 0]) < .17) | (FRONT[:, 2] < .95)]
 
@@ -20,11 +20,16 @@ _z = np.linspace(.70, 1.45, 76); _y = np.array([clear(z) for z in _z]); _k = np.
 def ahead(z): return float(np.interp(z, _z, _s))
 
 
+def lifted(M, c, palm, pole, u):
+    """reach() of db.py, with the bar slipping round in the fist as the arms open."""
+    t = np.radians(TILT + SLIP * u); hd = U(U(np.cross(-X, palm)) * np.cos(t) - X * np.sin(t)); w = c - hd * ALONG - palm * OFF; s = pt(M['clavicle'], J['shoulder']); el = two(s, w, la, lb, U(A(pole, float))); return U(el - s), U(w - el), hd
+
+
 def pose(u, z=None):
-    M = stand(back=BACK, raise_=RAISE[0] + (RAISE[1] - RAISE[0]) * smooth(u)); s = pt(M['clavicle'], J['shoulder']); c = A([HOLD, ahead(z), z]); pole = mix([.8, .22, .1], [1., -.12, .55], min(u * 1.3, 1))
+    M = stand(back=BACK, raise_=RAISE[0] + (RAISE[1] - RAISE[0]) * smooth(u)); s = pt(M['clavicle'], J['shoulder']); c = A([HOLD, ahead(z), z]); pole = mix([.8, .22, .1], [1., .55, .55], min(u * 1.3, 1))
     el = s + A([.1, 0, -la])
     for _ in range(12):
-        v = c - el; v = U(A([0, v[1], v[2]])); palm = U(A([0, 1., 0]) - v * v[1]); up, fore, hd = reach(M, c, -X, palm, pole); el = s + up * la
+        v = c - el; v = U(A([0, v[1], v[2]])); palm = U(A([0, 1., 0]) - v * v[1]); up, fore, hd = lifted(M, c, palm, pole, u); el = s + up * la
     r = arm(M, up, fore, palm, A([.3, -1., 0]), hd); return M, A([0, r[0][1], r[0][2]]), r
 
 

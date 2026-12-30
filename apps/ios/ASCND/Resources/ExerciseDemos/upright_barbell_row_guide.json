@@ -59,15 +59,15 @@
       ],
       "text": {
         "en": {
-          "title": "Hands just wider than your shoulders",
+          "title": "Hands shoulder-width apart",
           "body": "Palms face you. A narrow grip can pinch your shoulders."
         },
         "es": {
-          "title": "Manos algo más anchas que los hombros",
+          "title": "Manos a la anchura de los hombros",
           "body": "Palmas hacia ti. Un agarre estrecho puede pinzar el hombro."
         },
         "vi": {
-          "title": "Tay rộng hơn vai một chút",
+          "title": "Tay rộng bằng vai",
           "body": "Lòng bàn tay hướng vào người. Nắm hẹp dễ kẹt vai."
         }
       }
@@ -96,15 +96,15 @@
       "text": {
         "en": {
           "title": "Bar stays close to your body",
-          "body": "Pull straight up along your body. Do not lean back for momentum."
+          "body": "Pull it up along your body to your upper chest. Do not lean back for momentum."
         },
         "es": {
           "title": "La barra va pegada al cuerpo",
-          "body": "Tira recto hacia arriba. No te eches atrás para coger impulso."
+          "body": "Súbela hasta la parte alta del pecho. No te eches atrás para coger impulso."
         },
         "vi": {
           "title": "Thanh đi sát thân",
-          "body": "Kéo thẳng lên dọc theo người. Không ngả lưng lấy đà."
+          "body": "Kéo dọc theo người tới ngực trên. Không ngả lưng lấy đà."
         }
       }
     },

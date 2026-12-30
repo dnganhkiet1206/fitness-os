@@ -40,7 +40,7 @@ struct Demo3DLabView: View {
     let hasUSDZ = demo?.isBundled == true
     VStack(alignment: .leading, spacing: 8) {
       Button {
-        if hasUSDZ { target = Target(key: item.key) }
+        if hasUSDZ { target = Target(key: item.title) }
       } label: {
         HStack(spacing: 12) {
           poster(demo)

@@ -1,6 +1,6 @@
 """Shoulder press machine for the figure screen, hand-made: the seat with its frame, and the lever that carries both handles.
 Blender -b -P shoulder_machine.py -- <out.blend> ; then export_stand.py <out folder> <key> <objects>:
-  shoulder_seat FPad,FFrame,FMetal,FStack | shoulder_lever LPad,LFrame,LMetal
+  shoulder_seat FPad,FFrame,FMetal,FStack,FLoad | shoulder_lever LPad,LFrame,LMetal
 The lever is modelled at the middle between its handles: x along them, z away from the axle."""
 import bpy, sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -17,8 +17,10 @@ def seat_frame(b):
 def seat_metal(b):
     for x in (-1, 1): rod(b, (x * .085, .60, .06), (x * .085, .60, 1.28), .010); rod(b, (x * (SX - .02), AY, AZ), (x * (SX + .096), AY, AZ), .017)
     rod(b, (0, .60, .66), (0, .60, 1.28), .004)
-def stack(b):
-    for k in range(14): box(b, (0, .60, .085 + k * .040), (.27, .10, .037))
+def plates(a, z):
+    def make(b):
+        for k in range(a, z): box(b, (0, .60, .085 + k * .040), (.27, .10, .037))
+    return make
 def grips(b):
     for x in (-1, 1): rod(b, (x * (GX - .070), 0, 0), (x * (GX + .068), 0, 0), .0160)
 def lever(b):
@@ -28,6 +30,6 @@ def lever(b):
         bmesh.ops.create_uvsphere(b, u_segments=32, v_segments=18, radius=.0215, matrix=Matrix.Translation(pts[0])); rod(b, (x * (SX - .030), 0, -ARM), (x * (SX + .030), 0, -ARM), .036, 40)
 def lever_metal(b):
     for x in (-1, 1): rod(b, (x * (GX - .078), 0, 0), (x * SX, 0, -.004), .0125); rod(b, (x * (GX - .084), 0, 0), (x * (GX - .074), 0, 0), .0185); rod(b, (x * (GX + .072), 0, 0), (x * (GX + .082), 0, 0), .0185)
-mesh('FPad', seat_pad, 'EVS_Pad', .016); mesh('FFrame', seat_frame, 'EVS_Frame', .005); mesh('FMetal', seat_metal, 'EVS_Metal'); mesh('FStack', stack, 'EVS_Pad', .004)
+mesh('FPad', seat_pad, 'EVS_Pad', .016); mesh('FFrame', seat_frame, 'EVS_Frame', .005); mesh('FMetal', seat_metal, 'EVS_Metal'); mesh('FStack', plates(0, 8), 'EVS_Pad', .004); mesh('FLoad', plates(8, 14), 'EVS_Pad', .004)      # FLoad: the plates the app lifts with the handles
 mesh('LPad', grips, 'EVS_Pad', .002); mesh('LFrame', lever, 'EVS_Frame'); mesh('LMetal', lever_metal, 'EVS_Metal', .001)
 save()

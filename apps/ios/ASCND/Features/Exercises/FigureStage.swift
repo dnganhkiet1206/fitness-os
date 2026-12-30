@@ -164,6 +164,9 @@
     private var pair: [Entity] = []
     private var band: FigureBand?
     private var cable: FigureCable?
+    /// Phần tạ được nhấc của máy có cột tạ sau lưng ghế (`FLoad` trong khối ghế).
+    private var stack: Entity?
+    private var stackRate: Float = 0
     private let pack: FigurePack
     private let mesh: LowLevelMesh
     private let queue: any MTLCommandQueue
@@ -237,6 +240,14 @@
       if let key = pack.guide.stand, let still = await Self.tool(key) {
         content.addChild(still)
         lit(still)
+        if let plates = still.findEntity(named: "FLoad"), let from = pack.joint("bar", at: 0) {
+          // Tay đi xa nhất thì tạ lên 26 cm; máy nào cũng còn chỗ trống phía trên.
+          let far = (0..<pack.motion.frames).reduce(Float(0)) { m, f in
+            max(m, simd_distance(pack.joint("bar", at: Double(f) / pack.motion.fps) ?? from, from))
+          }
+          stack = plates
+          stackRate = far > 0.01 ? 0.26 / far : 0
+        }
       }
       if let c = pack.guide.cable, let bar = pack.joint("bar", at: 0), let tower = await Self.tool(c.tower), let load = await Self.tool(c.load) {
         let machine = FigureCable(c, tower: tower, load: load, bar: bar)
@@ -267,6 +278,10 @@
         else if let bar = pack.joint("bar", at: player.time) {
           equipment?.position = bar
           cable?.draw(bar: bar)
+        }
+        if let stack, let bar = pack.joint("bar", at: player.time), let from = pack.joint("bar", at: 0) {
+          // Luôn nhấc khỏi chồng 2 cm: cơ không được nghỉ giữa hai lần.
+          stack.position.y = 0.02 + simd_distance(bar, from) * stackRate
         }
       }
       cable?.face(yaw: player.now.yaw)

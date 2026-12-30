@@ -46,9 +46,8 @@
     @State private var pinched: CGFloat = 1
     @State private var ticks: EventSubscription?
 
-    /// Cam của app trên nút và thanh tua; chữ trắng trên nền này đạt tương phản 4,5.
-    private static let ember = Color(red: 0.77, green: 0.26, blue: 0.11)
-    private static let spark = Color(red: 0.91, green: 0.33, blue: 0.17)
+    /// Màu nhấn của mọi màn tập luyện. Cam chỉ dành cho cơ đang làm việc.
+    private static let accent = WorkoutsHomeView.accent
 
     private var current: FigureGuide.Step? { pack.flatMap { $0.guide.steps.indices.contains(step) ? $0.guide.steps[step] : nil } }
 
@@ -157,7 +156,7 @@
           dotted.stroke(.white, style: StrokeStyle(lineWidth: 2.4, lineCap: .round, dash: [0.5, 7]))
           solid.stroke(.white, style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
           dots.fill(.white)
-          dots.stroke(Self.spark, lineWidth: 3)
+          dots.stroke(Self.accent, lineWidth: 3)
         }
       }
       .ignoresSafeArea()
@@ -193,13 +192,24 @@
     private var header: some View {
       HStack(spacing: DS.Spacing.sm) {
         round("xmark", label: "common.close") { dismiss() }
-        Text(verbatim: name)
-          .font(DS.TextStyle.title2)
-          .foregroundStyle(DS.Color.foreground.swiftUI)
-          .lineLimit(2)
-          .minimumScaleFactor(0.8)
-          .frame(maxWidth: .infinity, alignment: .leading)
-          .accessibilityAddTraits(.isHeader)
+        // Cùng kiểu đầu trang với màn đang tập: tên và dòng phụ ở giữa, nút tròn hai bên.
+        VStack(spacing: 1) {
+          Text(verbatim: name)
+            .font(DS.TextStyle.headline)
+            .foregroundStyle(DS.Color.foreground.swiftUI)
+            .lineLimit(2)
+            .multilineTextAlignment(.center)
+            .minimumScaleFactor(0.85)
+            .accessibilityAddTraits(.isHeader)
+          if !muscles.isEmpty {
+            Text(verbatim: muscles)
+              .font(DS.TextStyle.footnote)
+              .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+              .lineLimit(1)
+              .minimumScaleFactor(0.8)
+          }
+        }
+        .frame(maxWidth: .infinity)
         if let onFullGuide { round("book", label: "eg.demo3d.fullGuide", action: onFullGuide) }
         if pack?.guide.secondary.isEmpty == false {
           round("square.3.layers.3d", label: showSecondary ? "eg.demo3d.hideSecondary" : "eg.demo3d.showSecondary", tint: showSecondary ? DS.Color.metricOrange.swiftUI : nil) {
@@ -211,6 +221,14 @@
       .padding(.horizontal, DS.Spacing.md)
       .padding(.top, DS.Spacing.xs)
       .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { player.headY = $0 }
+    }
+
+    /// "Vai trước · Vai giữa": cơ chính của bài.
+    private var muscles: String {
+      (ExerciseDemo3D.demo(for: name)?.legend ?? [])
+        .filter { $0.roleKey == "eg.demo3d.legend.primary" }
+        .map { String(localized: String.LocalizationValue($0.nameKey)) }
+        .joined(separator: " · ")
     }
 
     private func round(_ symbol: String, label: LocalizedStringKey, tint: Color? = nil, action: @escaping () -> Void) -> some View {
@@ -234,9 +252,11 @@
           ForEach(FigureGuide.View.allCases, id: \.self) { v in
             Button { face(v) } label: {
               Text(Self.key("eg.figure.view.", v.rawValue))
-                .font(.subheadline.weight(facing == v ? .bold : .medium))
-                .foregroundStyle(DS.Color.foreground.swiftUI.opacity(facing == v ? 1 : 0.66))
-                .padding(.horizontal, 13)
+                .font(DS.TextStyle.footnote.weight(.semibold))
+                .foregroundStyle(facing == v ? DS.Color.foreground.swiftUI : DS.Color.glassMuted.swiftUI)
+                .padding(.horizontal, 14)
+                .frame(minHeight: 36)
+                .background(DS.Color.foreground.swiftUI.opacity(facing == v ? 0.12 : 0), in: Capsule())
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
             }
@@ -258,7 +278,7 @@
         .frame(maxWidth: .infinity)
         .background {
           UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28, style: .continuous)
-            .fill(Color(white: 0.115))
+            .fill(DS.Color.card.swiftUI)
             .ignoresSafeArea()
         }
       }
@@ -289,7 +309,7 @@
               player.speed = slow ? 0.5 : 1
             } label: {
               Text(LocalizedStringKey(slow ? "eg.demo3d.tempo.slow" : "eg.demo3d.tempo.normal"))
-                .font(.subheadline.weight(.semibold))
+                .font(DS.TextStyle.mono(.footnote).weight(.semibold))
                 .foregroundStyle(DS.Color.mutedForeground.swiftUI)
                 .frame(minWidth: 44, minHeight: 44)
                 .contentShape(Rectangle())
@@ -304,7 +324,7 @@
               Spacer()
               Text(LocalizedStringKey(Self.breath(kind))).foregroundStyle(DS.Color.mutedForeground.swiftUI)
             }
-            .font(.footnote)
+            .font(DS.TextStyle.footnote)
             .padding(.horizontal, 56)
             .accessibilityHidden(true)
           }
@@ -332,7 +352,7 @@
               let w = width * p.seconds / total
               Capsule().fill(DS.Color.foreground.swiftUI.opacity(0.13))
                 .overlay(alignment: .leading) {
-                  Capsule().fill(Self.spark).frame(width: w * (i < at.index ? 1 : i == at.index ? at.progress : 0))
+                  Capsule().fill(Self.accent).frame(width: w * (i < at.index ? 1 : i == at.index ? at.progress : 0))
                 }
                 .frame(width: w, height: 5)
             }
@@ -376,8 +396,8 @@
 
     private func copy(_ w: FigureGuide.Words?) -> some View {
       VStack(alignment: .leading, spacing: 4) {
-        Text(verbatim: w?.title ?? "").font(DS.TextStyle.title2).foregroundStyle(DS.Color.foreground.swiftUI)
-        Text(verbatim: w?.body ?? "").font(.subheadline).foregroundStyle(DS.Color.mutedForeground.swiftUI)
+        Text(verbatim: w?.title ?? "").font(DS.TextStyle.title).foregroundStyle(DS.Color.foreground.swiftUI)
+        Text(verbatim: w?.body ?? "").font(DS.TextStyle.body).foregroundStyle(DS.Color.mutedForeground.swiftUI)
       }
       .fixedSize(horizontal: false, vertical: true)
       .frame(maxWidth: .infinity, alignment: .leading)
@@ -387,7 +407,7 @@
       let n = pack?.guide.steps.count ?? 1
       return HStack(spacing: 0) {
         Button { go(step - 1) } label: {
-          Text("eg.figure.back").font(.body).foregroundStyle(DS.Color.mutedForeground.swiftUI)
+          Text("eg.figure.back").font(DS.TextStyle.body.weight(.semibold)).foregroundStyle(DS.Color.mutedForeground.swiftUI)
             .frame(minWidth: 52, minHeight: 48, alignment: .leading).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -396,7 +416,7 @@
         Spacer(minLength: 0)
         HStack(spacing: 7) {
           ForEach(0..<n, id: \.self) { i in
-            Capsule().fill(i == step ? Self.spark : DS.Color.mutedForeground.swiftUI.opacity(0.45)).frame(width: i == step ? 18 : 7, height: 7)
+            Capsule().fill(i == step ? Self.accent : DS.Color.mutedForeground.swiftUI.opacity(0.45)).frame(width: i == step ? 18 : 7, height: 7)
           }
         }
         .accessibilityElement()
@@ -404,9 +424,9 @@
         Spacer(minLength: 0)
         Button { go(step + 1 < n ? step + 1 : 0) } label: {
           Text(LocalizedStringKey(step == 0 ? "eg.figure.start" : step + 1 < n ? "eg.figure.next" : "eg.figure.again"))
-            .font(.body.weight(.semibold)).foregroundStyle(.white).lineLimit(1)
-            .padding(.horizontal, 20).frame(minWidth: 120, minHeight: 48)
-            .background(Capsule().fill(Self.ember))
+            .font(DS.TextStyle.headline).foregroundStyle(DS.Color.primaryForeground.swiftUI).lineLimit(1)
+            .padding(.horizontal, 22).frame(minWidth: 132, minHeight: 50)
+            .background(Capsule().fill(Self.accent))
         }
         .buttonStyle(DSPressStyle())
         .accessibilityIdentifier("figure.next")
