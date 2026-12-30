@@ -3,7 +3,9 @@
   "overrides": {
     "forearm_muscles": "forearms",
     "trapezius_middle": "trapezius",
-    "trapezius_lower": "trapezius"
+    "trapezius_lower": "trapezius",
+    "rhomboids": "trapezius",
+    "brachioradialis": "forearms"
   },
   "role_keys": {"primary": "eg.demo3d.legend.primary", "secondary": "eg.demo3d.legend.secondary", "stabilizing": "eg.demo3d.legend.stabilizer"},
   "role_colors": {"primary": "muscle_primary", "secondary": "muscle_secondary", "stabilizing": "muscle_stabilizer"}

@@ -27,11 +27,6 @@
       "hex": "#F2A33A",
       "name_key": "eg.demo3d.legend.trapezius",
       "role_key": "eg.demo3d.legend.secondary"
-    },
-    {
-      "hex": "#F2A33A",
-      "name_key": "eg.demo3d.legend.rhomboids",
-      "role_key": "eg.demo3d.legend.secondary"
     }
   ],
   "roles": {

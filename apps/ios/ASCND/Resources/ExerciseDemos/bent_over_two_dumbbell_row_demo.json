@@ -36,11 +36,6 @@
       "role_key": "eg.demo3d.legend.primary"
     },
     {
-      "hex": "#E8552B",
-      "name_key": "eg.demo3d.legend.rhomboids",
-      "role_key": "eg.demo3d.legend.primary"
-    },
-    {
       "hex": "#F2A33A",
       "name_key": "eg.demo3d.legend.deltoidPosterior",
       "role_key": "eg.demo3d.legend.secondary"

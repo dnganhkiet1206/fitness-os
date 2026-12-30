@@ -43,7 +43,9 @@ static half figureBorder(float4 muscles)
     float top = max(a.x, b.x);
     float next = max(min(a.x, b.x), max(a.y, b.y));
     float gap = none > top ? none - top : top - max(next, none);
-    float pixels = gap / max(fwidth(gap), 1e-4);
+    // the slope of the channels themselves: the slope of `gap` drops to nothing right on the border and would break the line into dashes
+    float4 slope = fwidth(muscles);
+    float pixels = gap / max(2.0 * max(max(slope.x, slope.y), max(slope.z, slope.w)), 1e-4);
     return half((1.0 - smoothstep(0.6, 1.8, pixels)) * smoothstep(0.22, 0.34, top));
 }
 
