@@ -46,6 +46,8 @@
     var still = false  // Giảm chuyển động: góc nhìn đổi ngay, không trượt
     /// Khung màn hình (pt): cỡ, mép dưới thanh tiêu đề, chỗ đặt bàn chân.
     var size = CGSize(width: 390, height: 844)
+    /// Cả người nằm gọn giữa tiêu đề và hàng nút; tắt khi người dùng tự phóng to hoặc bước cố ý nhìn gần.
+    private var fits = true
     var headY: CGFloat = 110
     var floorY: CGFloat = 480
     /// Bài nằm: sàn dâng lên bao nhiêu phần chiều cao màn, để người ở giữa khung. 0 = bài đứng.
@@ -67,6 +69,7 @@
     func turn(to v: FigureGuide.View, height: Float? = nil) {
       let p = view(v)
       goal = Camera(yaw: Self.near(now.yaw, p.yaw), pitch: p.pitch, height: height ?? p.height)
+      fits = goal.height >= 2.9
     }
 
     /// Phóng to vào đúng chỗ hai ngón chụm: điểm đó đứng yên dưới tay. Thu về cỡ thường thì khung tự về giữa.
@@ -77,6 +80,7 @@
       anchor = spot
       goal.height = min(max(now.height / scale, Self.heights.lowerBound), Self.heights.upperBound)
       now.height = goal.height
+      fits = goal.height >= 3.3
       pan = .zero
       let middle = lens.target.y, free = min(max((3.4 - now.height) / 0.7, 0), 1)
       let reach = SIMD2<Float>(min(max(spot.x - x * now.height, -0.8), 0.8), min(max(spot.y + y * now.height, 0.2), 1.9) - middle)
@@ -118,7 +122,7 @@
       let k = still ? 1 : Float(1 - exp(-dt * 7))
       // Người đứng thẳng phải nằm gọn giữa tiêu đề và hàng nút, trừ khi người dùng tự phóng to.
       let room = Float(max(floorY - headY, 120) / max(size.height, 1))
-      var height = goal.height >= 3.3 && rise == 0 && focusGoal == 0 ? max(goal.height, 1.9 / room) : goal.height
+      var height = fits && rise == 0 && focusGoal == 0 ? max(goal.height, 1.9 / room) : goal.height
       // Bài nằm vừa khung theo chiều ngang: màn rộng hơn iPhone thì lại gần thêm.
       if rise > 0 { height *= min(max(0.46 * Float(size.height / max(size.width, 1)), 0.7), 1) }
       now.yaw += (goal.yaw - now.yaw) * k
