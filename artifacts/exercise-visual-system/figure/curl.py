@@ -5,13 +5,13 @@ import numpy as np
 from db import *
 
 
-OUT, DRIFT, TOP, AWAY = 9, 9, 133, 7            # upper arm out from the ribs, forward by the top; elbow at the top; hands a little wider than the elbows
+OUT, HANG, DRIFT, TOP, AWAY = 9, 7, 9, 133, 7   # upper arm out from the ribs, forward at the bottom and by the top; elbow at the top; hands a little wider than the elbows
 timeline = rep(1.5, .5, 2.2)
 
 
 def pose(t, u):
     """t: elbow bend in degrees, u: 0..1 through the lift."""
-    M = stand(back=2.); w, g, e = np.radians(OUT), np.radians(2 + (DRIFT - 2) * u), np.radians(t); up = U(A([np.sin(w), -np.sin(g), -np.cos(w)])); ahead = A([np.sin(np.radians(AWAY)), -np.cos(np.radians(AWAY)), 0]); ahead = U(ahead - up * (ahead @ up))
+    M = stand(back=2.); w, g, e = np.radians(OUT), np.radians(HANG + (DRIFT - HANG) * u), np.radians(t); up = U(A([np.sin(w), -np.sin(g), -np.cos(w)])); ahead = A([np.sin(np.radians(AWAY)), -np.cos(np.radians(AWAY)), 0]); ahead = U(ahead - up * (ahead @ up))
     fore = up * np.cos(e) + ahead * np.sin(e); palm = ahead * np.cos(e) - up * np.sin(e); return (M, *arm(M, up, fore, palm, ahead))
 
 

@@ -7,7 +7,7 @@ from db import *
 PLATE, BAR = .225, .014                          # radius of the plate, so the height of the bar on the floor; radius of the bar
 GRIP, MID, NEAR = .246, J['ankle'][1] - .105, .003      # hand from the middle; the bar over the middle of the foot; bar to leg
 KEYS = (list(range(100, -1, -10)),)               # the skin is worked out from standing down to the floor, so that no fold stays behind when the hips open
-KNEE = 80                                        # knee bend on the floor, degrees; the trunk follows from the length of the arms
+KNEE = 92                                        # knee bend on the floor, degrees; the trunk follows from the length of the arms
 timeline = rep(1.6, .4, 2.0, .6, ('bottom', 'up', 'top', 'down'))
 _LEG = lambda M: np.concatenate([carried(M, 'thigh', THIGH), carried(M, 'calf', SHIN)])
 

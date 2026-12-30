@@ -5,8 +5,8 @@ import numpy as np
 from db import *
 
 BAR, HOLD = 1.02, .262                           # height of the bars; bar from the middle
-LEAN, STRAIGHT, LEVEL = (7, 33), 6, 0            # trunk forward from upright, top and bottom; bend left in the elbow at the top; upper arm above the horizontal at the bottom, degrees
-THIGH, KNEE, TOES = (3, 14), (58, 74), 30        # legs: thigh back from hanging straight down, knee bent, toes pointed
+LEAN, STRAIGHT, LEVEL = (5, 25), 6, 0            # trunk forward from upright, top and bottom; bend left in the elbow at the top; upper arm above the horizontal at the bottom, degrees
+THIGH, KNEE, TOES = (4, 18), (58, 76), 30        # legs: thigh back from hanging straight down, knee bent, toes pointed
 PALM = 42                                        # the palm lies on top of the bar and outside it: this far from facing the body
 timeline = rep(1.8, .3, 1.4, .5, ('top', 'down', 'bottom', 'up'))
 TOL = .0016                                       # the arm folds far behind the body: kept closer than usual when packed

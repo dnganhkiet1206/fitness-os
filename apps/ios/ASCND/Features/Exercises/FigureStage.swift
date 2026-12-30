@@ -26,8 +26,8 @@
     var time = 0.0
     var running = true
     var speed = 0.5
+    /// Chỗ cần nhìn của bước hiện tại (giây trong động tác): nhịp đầu đi chậm lại quanh đó, không dừng hẳn.
     var pause: Double?
-    private var held = 0.0
     var secondary: Float = 0
     var equipment: Float = 1
     var center: SIMD3<Float> = .zero
@@ -46,6 +46,8 @@
     var still = false  // Giảm chuyển động: góc nhìn đổi ngay, không trượt
     /// Khung màn hình (pt): cỡ, mép dưới thanh tiêu đề, chỗ đặt bàn chân.
     var size = CGSize(width: 390, height: 844)
+    /// Cả người nằm gọn giữa tiêu đề và hàng nút; tắt khi người dùng tự phóng to hoặc bước cố ý nhìn gần.
+    private var fits = true
     var headY: CGFloat = 110
     var floorY: CGFloat = 480
     /// Bài nằm: sàn dâng lên bao nhiêu phần chiều cao màn, để người ở giữa khung. 0 = bài đứng.
@@ -67,6 +69,7 @@
     func turn(to v: FigureGuide.View, height: Float? = nil) {
       let p = view(v)
       goal = Camera(yaw: Self.near(now.yaw, p.yaw), pitch: p.pitch, height: height ?? p.height)
+      fits = goal.height >= 2.9
     }
 
     /// Phóng to vào đúng chỗ hai ngón chụm: điểm đó đứng yên dưới tay. Thu về cỡ thường thì khung tự về giữa.
@@ -77,6 +80,7 @@
       anchor = spot
       goal.height = min(max(now.height / scale, Self.heights.lowerBound), Self.heights.upperBound)
       now.height = goal.height
+      fits = goal.height >= 3.3
       pan = .zero
       let middle = lens.target.y, free = min(max((3.4 - now.height) / 0.7, 0), 1)
       let reach = SIMD2<Float>(min(max(spot.x - x * now.height, -0.8), 0.8), min(max(spot.y + y * now.height, 0.2), 1.9) - middle)
@@ -96,23 +100,29 @@
       return nil
     }
 
-    func restart(pause: Double?) { time = 0; held = 0; self.pause = pause }
+    func restart(pause: Double?) { time = 0; self.pause = pause }
+
+    /// Eases down to a quarter of the pace around the point of the step and back up again. The figure used to freeze there for
+    /// 2.2 s in every rep, which looked like the app hanging (Kiệt, 29/12/2026).
+    private func pace(_ duration: Double) -> Double {
+      guard let pause else { return 1 }
+      let away = abs(remainder(time - pause, duration)) / 0.45
+      guard away < 1 else { return 1 }
+      return 0.25 + 0.75 * away * away * (3 - 2 * away)
+    }
 
     func tick(_ dt: Double, duration: Double) {
       if running {
-        let before = time
-        if let pause, before <= pause, before + dt * speed >= pause, held < 2.2 {
-          time = pause
-          held += dt
-        } else {
-          time += dt * speed
-          if time >= duration { time -= duration; held = 0 }
+        time += dt * speed * pace(duration)
+        if time >= duration {
+          time -= duration
+          pause = nil  // chỉ nhịp đầu của bước đi chậm, các nhịp sau chạy đều
         }
       }
       let k = still ? 1 : Float(1 - exp(-dt * 7))
       // Người đứng thẳng phải nằm gọn giữa tiêu đề và hàng nút, trừ khi người dùng tự phóng to.
       let room = Float(max(floorY - headY, 120) / max(size.height, 1))
-      var height = goal.height >= 3.3 && rise == 0 && focusGoal == 0 ? max(goal.height, 1.9 / room) : goal.height
+      var height = fits && rise == 0 && focusGoal == 0 ? max(goal.height, 1.9 / room) : goal.height
       // Bài nằm vừa khung theo chiều ngang: màn rộng hơn iPhone thì lại gần thêm.
       if rise > 0 { height *= min(max(0.46 * Float(size.height / max(size.width, 1)), 0.7), 1) }
       now.yaw += (goal.yaw - now.yaw) * k
@@ -158,6 +168,9 @@
     private var pair: [Entity] = []
     private var band: FigureBand?
     private var cable: FigureCable?
+    /// Phần tạ được nhấc của máy có cột tạ sau lưng ghế (`FLoad` trong khối ghế).
+    private var stack: Entity?
+    private var stackRate: Float = 0
     private let pack: FigurePack
     private let mesh: LowLevelMesh
     private let queue: any MTLCommandQueue
@@ -231,6 +244,14 @@
       if let key = pack.guide.stand, let still = await Self.tool(key) {
         content.addChild(still)
         lit(still)
+        if let plates = still.findEntity(named: "FLoad"), let from = pack.joint("bar", at: 0) {
+          // Tay đi xa nhất thì tạ lên 26 cm; máy nào cũng còn chỗ trống phía trên.
+          let far = (0..<pack.motion.frames).reduce(Float(0)) { m, f in
+            max(m, simd_distance(pack.joint("bar", at: Double(f) / pack.motion.fps) ?? from, from))
+          }
+          stack = plates
+          stackRate = far > 0.01 ? 0.26 / far : 0
+        }
       }
       if let c = pack.guide.cable, let bar = pack.joint("bar", at: 0), let tower = await Self.tool(c.tower), let load = await Self.tool(c.load) {
         let machine = FigureCable(c, tower: tower, load: load, bar: bar)
@@ -238,6 +259,10 @@
         cable = machine
       }
       pose(weights: pack.weights(at: 0))
+      if !pair.isEmpty {
+        hold(at: pack.duration / 2)
+        pair.forEach(FigureLogo.upright)
+      }
     }
 
     private var studio: Entity?
@@ -257,6 +282,10 @@
         else if let bar = pack.joint("bar", at: player.time) {
           equipment?.position = bar
           cable?.draw(bar: bar)
+        }
+        if let stack, let bar = pack.joint("bar", at: player.time), let from = pack.joint("bar", at: 0) {
+          // Luôn nhấc khỏi chồng 2 cm: cơ không được nghỉ giữa hai lần.
+          stack.position.y = 0.02 + simd_distance(bar, from) * stackRate
         }
       }
       cable?.face(yaw: player.now.yaw)
@@ -537,25 +566,26 @@
       return face
     }
 
-    /// Dụng cụ dùng chung của app, cộng một logo đúc ở mặt ngoài mỗi bánh tạ.
+    /// Dụng cụ dùng chung của app, cộng logo (`FigureLogo`).
     private static func tool(_ key: String) async -> Entity? {
       guard let file = try? await Entity(named: "equipment_\(key)", in: .main), let model = file.findEntity(named: "EQ_\(key)") else { return nil }
       model.removeFromParent()
       model.transform = .identity
       let holder = Entity()
       holder.addChild(model)
-      if key.hasPrefix("barbell"), let mark = await brandMask() {
-        // Một logo mỗi bánh, chỉ ở mặt ngoài (Kiệt 27/12).
+      if let mark = await brandMask() {
         var m = PhysicallyBasedMaterial()
-        m.baseColor = .init(tint: UIColor(white: 0.86, alpha: 1))
+        m.baseColor = .init(tint: UIColor(white: 0.46, alpha: 1))  // thép xỉn, chìm hơn logo quần
         m.roughness = 0.45
-        m.metallic = 0.2
+        m.metallic = 0.35
         m.emissiveColor = .init(color: UIColor(white: 0.5, alpha: 1))
-        m.emissiveIntensity = 0.25
+        m.emissiveIntensity = 0.08
         m.blending = .transparent(opacity: .init(scale: 1, texture: .init(mark)))
         m.opacityThreshold = 0.5  // cắt theo nét: phần trong suốt không còn bắt sáng thành khung vuông
-        for side in [Float(1), -1] {
-          let e = ModelEntity(mesh: .generatePlane(width: 0.066, height: 0.066), materials: [m])
+        FigureLogo.add(key, to: holder, material: m)
+        // Bánh tạ đòn: một logo mỗi bánh, chỉ ở mặt ngoài (Kiệt 27/12).
+        for side in key.hasPrefix("barbell") ? [Float(1), -1] : [] {
+          let e = ModelEntity(mesh: .generatePlane(width: 0.058, height: 0.058), materials: [m])
           e.orientation = simd_quatf(angle: side * .pi / 2, axis: [0, 1, 0])
           e.position = [side * plateFace(model), 0.130, 0]
           holder.addChild(e)
