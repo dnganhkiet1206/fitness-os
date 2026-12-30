@@ -571,7 +571,7 @@
       holder.addChild(model)
       if let mark = await brandMask() {
         var m = PhysicallyBasedMaterial()
-        m.baseColor = .init(tint: UIColor(white: 0.46, alpha: 1)  // thép xỉn, chìm hơn logo quần)
+        m.baseColor = .init(tint: UIColor(white: 0.46, alpha: 1))  // thép xỉn, chìm hơn logo quần
         m.roughness = 0.45
         m.metallic = 0.35
         m.emissiveColor = .init(color: UIColor(white: 0.5, alpha: 1))
