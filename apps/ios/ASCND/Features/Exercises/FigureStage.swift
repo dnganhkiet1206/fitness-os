@@ -244,6 +244,10 @@
         cable = machine
       }
       pose(weights: pack.weights(at: 0))
+      if !pair.isEmpty {
+        hold(at: pack.duration / 2)
+        pair.forEach(FigureLogo.upright)
+      }
     }
 
     private var studio: Entity?
@@ -543,15 +547,14 @@
       return face
     }
 
-    /// Dụng cụ dùng chung của app, cộng một logo đúc ở mặt ngoài mỗi bánh tạ.
+    /// Dụng cụ dùng chung của app, cộng logo (`FigureLogo`).
     private static func tool(_ key: String) async -> Entity? {
       guard let file = try? await Entity(named: "equipment_\(key)", in: .main), let model = file.findEntity(named: "EQ_\(key)") else { return nil }
       model.removeFromParent()
       model.transform = .identity
       let holder = Entity()
       holder.addChild(model)
-      if key.hasPrefix("barbell"), let mark = await brandMask() {
-        // Một logo mỗi bánh, chỉ ở mặt ngoài (Kiệt 27/12).
+      if let mark = await brandMask() {
         var m = PhysicallyBasedMaterial()
         m.baseColor = .init(tint: UIColor(white: 0.86, alpha: 1))
         m.roughness = 0.45
@@ -560,7 +563,9 @@
         m.emissiveIntensity = 0.25
         m.blending = .transparent(opacity: .init(scale: 1, texture: .init(mark)))
         m.opacityThreshold = 0.5  // cắt theo nét: phần trong suốt không còn bắt sáng thành khung vuông
-        for side in [Float(1), -1] {
+        FigureLogo.add(key, to: holder, material: m)
+        // Bánh tạ đòn: một logo mỗi bánh, chỉ ở mặt ngoài (Kiệt 27/12).
+        for side in key.hasPrefix("barbell") ? [Float(1), -1] : [] {
           let e = ModelEntity(mesh: .generatePlane(width: 0.066, height: 0.066), materials: [m])
           e.orientation = simd_quatf(angle: side * .pi / 2, axis: [0, 1, 0])
           e.position = [side * plateFace(model), 0.130, 0]

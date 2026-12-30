@@ -145,24 +145,19 @@
     private var guideLines: some View {
       // reduce-motion: chỉ vẽ theo đồng hồ của động tác; bật Giảm chuyển động thì đồng hồ dừng sẵn, người dùng tự bấm chạy
       TimelineView(.animation(paused: current?.lines.isEmpty != false || facing != current?.view)) { _ in
-        // Tính điểm ở đây (main actor); Canvas chỉ vẽ.
+        // Nét vẽ (Path), không dùng Canvas: Canvas phủ cả màn phải vẽ lại mọi điểm ảnh mỗi khung, trên iPhone 16 Pro Max
+        // kéo giao diện từ 120 xuống 60–80 khung/giây (đo 29/12/2026).
         let marks = marks()
-        Canvas { g, _ in
-          for m in marks {
-            let path = Path { $0.move(to: m.a); $0.addLine(to: m.b) }
-            if m.dotted {
-              let style = { (w: CGFloat) in StrokeStyle(lineWidth: w, lineCap: .round, dash: [0.5, 7]) }
-              g.stroke(path, with: .color(Color.black.opacity(0.55)), style: style(5))
-              g.stroke(path, with: .color(.white), style: style(2.4))
-            } else {
-              g.stroke(path, with: .color(.white), style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
-            }
-          }
-          for p in marks.flatMap(\.dots) {
-            let dot = Path(ellipseIn: CGRect(x: p.x - 5.5, y: p.y - 5.5, width: 11, height: 11))
-            g.fill(dot, with: .color(.white))
-            g.stroke(dot, with: .color(Self.spark), lineWidth: 3)
-          }
+        let solid = Self.path(marks.filter { !$0.dotted }), dotted = Self.path(marks.filter(\.dotted))
+        let dots = Path { p in
+          for d in marks.flatMap(\.dots) { p.addEllipse(in: CGRect(x: d.x - 5.5, y: d.y - 5.5, width: 11, height: 11)) }
+        }
+        ZStack {
+          dotted.stroke(Color.black.opacity(0.55), style: StrokeStyle(lineWidth: 5, lineCap: .round, dash: [0.5, 7]))
+          dotted.stroke(.white, style: StrokeStyle(lineWidth: 2.4, lineCap: .round, dash: [0.5, 7]))
+          solid.stroke(.white, style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
+          dots.fill(.white)
+          dots.stroke(Self.spark, lineWidth: 3)
         }
       }
       .ignoresSafeArea()
@@ -171,6 +166,10 @@
     }
 
     private struct Mark { let a: CGPoint; let b: CGPoint; let dotted: Bool; let dots: [CGPoint] }
+
+    private static func path(_ marks: [Mark]) -> Path {
+      Path { p in for m in marks { p.move(to: m.a); p.addLine(to: m.b) } }
+    }
 
     private func marks() -> [Mark] {
       guard let pack, let current, facing == current.view else { return [] }
