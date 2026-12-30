@@ -103,7 +103,7 @@
     private var label: String {
       switch store.decision(item.id)?.status {
       case .approved: "Đã duyệt"
-      case .rejected: "Chưa đạt"
+      case .rejected: "Có lỗi"
       case nil: "Duyệt bài này"
       }
     }
@@ -131,10 +131,18 @@
     let onDone: (Bool) -> Void
 
     private static let good = ["Động tác đúng", "Góc nhìn rõ", "Dụng cụ đúng tỷ lệ", "Lời dạy dễ hiểu", "Lỗi nhỏ, bỏ qua"]
-    private static let bad = ["Sai động tác", "Sai góc khớp", "Sai góc nhìn", "Dụng cụ sai tỷ lệ", "Cơ thể bị lỗi", "Lời dạy khó hiểu"]
+    /// Ghi lỗi (Kiệt 29/12): lỗi gì, ở phần nào, lúc nào.
+    private static let faults = [
+      "Sai động tác", "Chưa đủ tầm", "Quá tầm", "Bị khựng, giật", "Nhìn cứng", "Cơ thể méo", "Dụng cụ sai tỷ lệ", "Dụng cụ xuyên người",
+      "Dụng cụ không chạy", "Góc nhìn khó thấy", "Sai cơ tô màu", "Logo chưa hợp lý", "Lời dạy sai", "Lời dạy khó hiểu",
+    ]
+    private static let places = ["Cổ tay", "Bàn tay", "Khuỷu", "Vai", "Đầu, cổ", "Lưng", "Hông", "Gối", "Bàn chân", "Dụng cụ"]
+    private static let moments = ["Đầu động tác", "Giữa đường", "Cuối động tác", "Lúc quay về", "Cả động tác"]
 
     @State private var picked: Set<String> = []
     @State private var note = ""
+    /// Đang ghi lỗi: bảng đổi sang các nút lỗi.
+    @State private var faulting = false
     private let store = FigureReviewStore.shared
 
     var body: some View {
@@ -142,10 +150,15 @@
         VStack(alignment: .leading, spacing: DS.Spacing.md) {
           Text(verbatim: title).font(DS.TextStyle.title).foregroundStyle(DS.Color.foreground.swiftUI)
             .accessibilityAddTraits(.isHeader)
-          FigureVerdictText(id: id)
-          group("Lý do duyệt", Self.good)
-          group("Chưa đạt ở", Self.bad)
-          TextField(text: $note, axis: .vertical) { Text(verbatim: "Ghi thêm (không bắt buộc)") }
+          if faulting {
+            group("Lỗi gì", Self.faults)
+            group("Ở phần nào", Self.places)
+            group("Lúc nào", Self.moments)
+          } else {
+            FigureVerdictText(id: id)
+            group("Lý do duyệt", Self.good)
+          }
+          TextField(text: $note, axis: .vertical) { Text(verbatim: faulting ? "Tả lỗi bằng lời của bạn" : "Ghi thêm (không bắt buộc)") }
             .font(DS.TextStyle.body)
             .padding(14)
             .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(DS.Color.foreground.swiftUI.opacity(0.07)))
@@ -167,8 +180,17 @@
       .scrollDismissesKeyboard(.interactively)
       .safeAreaInset(edge: .bottom) {
         HStack(spacing: DS.Spacing.sm) {
-          answer("Chưa đạt", .rejected, Self.bad, fill: DS.Color.foreground.swiftUI.opacity(0.12), ink: DS.Color.foreground.swiftUI)
-          answer("Duyệt", .approved, Self.good, fill: WorkoutsHomeView.accent, ink: DS.Color.primaryForeground.swiftUI)
+          if faulting {
+            button("Quay lại", fill: Self.quiet, ink: DS.Color.foreground.swiftUI) { faulting = false }
+            button("Lưu lỗi", fill: WorkoutsHomeView.accent, ink: DS.Color.primaryForeground.swiftUI) {
+              answer(.rejected, Self.faults + Self.places + Self.moments)
+            }
+            .disabled(!hasFault)
+            .opacity(hasFault ? 1 : 0.45)
+          } else {
+            button("Ghi lỗi", fill: Self.quiet, ink: DS.Color.foreground.swiftUI) { faulting = true }
+            button("Duyệt", fill: WorkoutsHomeView.accent, ink: DS.Color.primaryForeground.swiftUI) { answer(.approved, Self.good) }
+          }
         }
         .padding(.horizontal, 20)
         .padding(.vertical, DS.Spacing.sm)
@@ -176,14 +198,14 @@
       }
       .presentationBackground(DS.Color.card.swiftUI)
       .onAppear {
-        if let d = store.decision(id) { picked = Set(d.reasons); note = d.note }
+        if let d = store.decision(id) { picked = Set(d.reasons); note = d.note; faulting = d.status == .rejected }
       }
     }
 
     private func group(_ name: String, _ reasons: [String]) -> some View {
       VStack(alignment: .leading, spacing: DS.Spacing.xs) {
         Text(verbatim: name).font(DS.TextStyle.footnote).foregroundStyle(DS.Color.mutedForeground.swiftUI)
-        ScrollView(.horizontal, showsIndicators: false) { HStack(spacing: 8) {
+        FlowRows(spacing: 8, centered: false) {
           ForEach(reasons, id: \.self) { r in
             let on = picked.contains(r)
             Button { if on { picked.remove(r) } else { picked.insert(r) } } label: {
@@ -198,16 +220,24 @@
             .buttonStyle(DSPressStyle())
             .accessibilityAddTraits(on ? .isSelected : [])
           }
-        } }
-        .scrollClipDisabled()
+        }
       }
     }
 
-    private func answer(_ name: String, _ status: FigureReviewStore.Decision.Status, _ reasons: [String], fill: Color, ink: Color) -> some View {
-      Button {
-        store.set(id, status, reasons: reasons.filter(picked.contains), note: note)
-        if !store.saveFailed { onDone(true) }
-      } label: {
+    private static let quiet = DS.Color.foreground.swiftUI.opacity(0.12)
+
+    /// Lưu lỗi cần ít nhất một nút lỗi hoặc một câu tả.
+    private var hasFault: Bool {
+      !picked.isDisjoint(with: Self.faults + Self.places + Self.moments) || !note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    private func answer(_ status: FigureReviewStore.Decision.Status, _ reasons: [String]) {
+      store.set(id, status, reasons: reasons.filter(picked.contains), note: note)
+      if !store.saveFailed { onDone(true) }
+    }
+
+    private func button(_ name: String, fill: Color, ink: Color, action: @escaping () -> Void) -> some View {
+      Button(action: action) {
         Text(verbatim: name).font(DS.TextStyle.headline).foregroundStyle(ink)
           .frame(maxWidth: .infinity, minHeight: 50)
           .background(Capsule().fill(fill))

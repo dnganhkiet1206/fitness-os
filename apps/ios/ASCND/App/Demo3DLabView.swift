@@ -3,7 +3,7 @@ import ASCNDDesignSystem
 import SwiftUI
 
 /// Màn Lab "3D" (chỉ bản Debug): mọi bài có bản minh hoạ 3D, chia theo quyết
-/// định của Kiệt (29/12): chờ duyệt ở trên, chưa đạt ở giữa, đã duyệt xuống
+/// định của Kiệt (29/12): chờ duyệt ở trên, có lỗi ở giữa, đã duyệt xuống
 /// cuối. Chạm một bài để xem mô hình chạy và duyệt ngay tại đó.
 struct Demo3DLabView: View {
   private let store = FigureReviewStore.shared
@@ -32,7 +32,7 @@ struct Demo3DLabView: View {
     NavigationStack {
       List {
         section("Chờ duyệt", waiting, empty: "Đã xem hết các bài.")
-        section("Chưa đạt", rejected, empty: nil)
+        section("Có lỗi", rejected, empty: nil)
         section("Đã duyệt", approved, empty: nil)
       }
       // Chừa chỗ cho thanh Ghi nhanh + tab bar, dòng cuối không bị che.
