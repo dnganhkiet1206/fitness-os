@@ -1,98 +1,92 @@
 #if DEBUG
+import ASCNDDesignSystem
 import SwiftUI
 
-/// Màn Lab "3D" (chỉ bản Debug, Kiệt 14/11): danh sách mọi bài đã làm bản
-/// minh hoạ 3D (`ExerciseDemo3D.catalog`), mỗi dòng có poster, tên, họ động
-/// tác và thời lượng; chạm mở thẳng trình xem 3D. Dòng báo "thiếu USDZ" khi
-/// tệp không có trong bundle, để thấy ngay bài nào chưa được chép vào app.
+/// Màn Lab "3D" (chỉ bản Debug): mọi bài có bản minh hoạ 3D, chia theo quyết
+/// định của Kiệt (29/12): chờ duyệt ở trên, chưa đạt ở giữa, đã duyệt xuống
+/// cuối. Chạm một bài để xem mô hình chạy và duyệt ngay tại đó.
 struct Demo3DLabView: View {
-  private struct Target: Identifiable {
-    let key: String
-    var id: String { key }
+  private let store = FigureReviewStore.shared
+  @State private var open: FigureReviewFlow.Item?
+
+  private struct Row: Identifiable {
+    let id: String
+    let title: String
+    let demo: ExerciseDemo3D.Demo?
   }
 
-  @State private var target: Target?
-  @State private var expanded: Set<String> = []
+  /// Bài vừa sửa đứng trước: đó là những bài cần xem lại nhất.
+  private static let rows: [Row] = {
+    let all = ExerciseDemo3D.catalog.map { c in
+      let demo = ExerciseDemo3D.demo(for: c.key)
+      return Row(id: demo?.id ?? c.key, title: c.title, demo: demo)
+    }
+    let fixed = { (r: Row) in FigureVerdict.all[r.id]?.wrong != nil }
+    return all.filter(fixed) + all.filter { !fixed($0) }
+  }()
 
   var body: some View {
+    let waiting = Self.rows.filter { store.decision($0.id) == nil }
+    let rejected = Self.rows.filter { store.decision($0.id)?.status == .rejected }
+    let approved = Self.rows.filter { store.decision($0.id)?.status == .approved }
     NavigationStack {
       List {
-        Section {
-          ForEach(ExerciseDemo3D.catalog, id: \.key) { item in
-            row(item)
-          }
-        } footer: {
-          Text(verbatim: "\(ExerciseDemo3D.catalog.count) bài có 3D · \(ExerciseDemo3D.catalog.filter { $0.review != nil }.count) bài agent đã kiểm đủ (dấu xanh) · chạm \"Đã kiểm\" để xem ghi chú · chuyển động chưa được chuyên gia duyệt")
-        }
+        section("Chờ duyệt", waiting, empty: "Đã xem hết các bài.")
+        section("Chưa đạt", rejected, empty: nil)
+        section("Đã duyệt", approved, empty: nil)
       }
       // Chừa chỗ cho thanh Ghi nhanh + tab bar, dòng cuối không bị che.
       .contentMargins(.bottom, 140, for: .scrollContent)
-      .navigationTitle(Text(verbatim: "Bài đã có 3D"))
+      .navigationTitle(Text(verbatim: "Duyệt bài 3D"))
     }
-    .fullScreenCover(item: $target) { t in
-      ExerciseDemoScreen(name: t.key)
+    .fullScreenCover(item: $open) { item in
+      FigureReviewFlow(items: Self.rows.filter { $0.demo?.isBundled == true }.map { .init(id: $0.id, title: $0.title) }, item: item)
+    }
+    .task {
+      // Mở thẳng một bài khi chụp ảnh kiểm: `-lab.review YES -lab.id <bài>`.
+      if let id = UserDefaults.standard.string(forKey: "lab.id"), let r = Self.rows.first(where: { $0.id == id }) {
+        open = .init(id: r.id, title: r.title)
+      }
     }
   }
 
   @ViewBuilder
-  private func row(_ item: ExerciseDemo3D.CatalogEntry) -> some View {
-    let demo = ExerciseDemo3D.demo(for: item.key)
-    let hasUSDZ = demo?.isBundled == true
-    VStack(alignment: .leading, spacing: 8) {
-      Button {
-        if hasUSDZ { target = Target(key: item.title) }
-      } label: {
-        HStack(spacing: 12) {
-          poster(demo)
-            .frame(width: 96, height: 54)
-            .clipShape(RoundedRectangle(cornerRadius: 8))
-            .overlay(alignment: .topTrailing) {
-              if item.review != nil {
-                Image(systemName: "checkmark.seal.fill")
-                  .font(.title3)
-                  .foregroundStyle(.white, .green)
-                  .offset(x: 6, y: -6)
-                  .accessibilityLabel(Text(verbatim: "Đã kiểm đầy đủ"))
-              }
-            }
-          VStack(alignment: .leading, spacing: 2) {
-            Text(verbatim: item.title).font(.body.weight(.semibold))
-            Text(verbatim: item.family).font(.caption.monospaced()).foregroundStyle(.secondary)
-            if let demo {
-              Text(verbatim: hasUSDZ ? String(format: "%.1f s", demo.durationS) : "thiếu tệp 3D trong bundle")
-                .font(.caption2)
-                .foregroundStyle(hasUSDZ ? Color.secondary : Color.red)
-            }
-          }
-          Spacer()
-          Image(systemName: "cube.transparent").foregroundStyle(.secondary)
-        }
-        .contentShape(Rectangle())  // khoảng trống giữa dòng cũng nhận chạm (iPad)
-      }
-      .buttonStyle(.plain)
-      if let r = item.review {
-        DisclosureGroup(isExpanded: Binding(get: { expanded.contains(item.key) }, set: { open in
-          if open { expanded.insert(item.key) } else { expanded.remove(item.key) }
-        })) {
-          VStack(alignment: .leading, spacing: 4) {
-            ForEach(r.checked, id: \.self) { line in
-              Label { Text(verbatim: line) } icon: { Image(systemName: "checkmark").foregroundStyle(.green) }
-            }
-            ForEach(r.remaining, id: \.self) { line in
-              Label { Text(verbatim: line) } icon: { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange) }
-            }
-          }
-          .font(.caption)
-          .padding(.top, 4)
-        } label: {
-          Text(verbatim: r.remaining.isEmpty ? "Đã kiểm \(r.date) · không còn lỗi máy bắt được" : "Đã kiểm \(r.date) · còn \(r.remaining.count) lỗi đã biết")
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(r.remaining.isEmpty ? Color.green : Color.orange)
-        }
-      } else if let note = item.note {
-        Text(verbatim: note).font(.caption).foregroundStyle(.secondary)
+  private func section(_ name: String, _ rows: [Row], empty: String?) -> some View {
+    if !rows.isEmpty || empty != nil {
+      Section {
+        ForEach(rows) { row($0) }
+        if rows.isEmpty, let empty { Text(verbatim: empty).foregroundStyle(.secondary) }
+      } header: {
+        Text(verbatim: "\(name) · \(rows.count)")
       }
     }
+  }
+
+  private func row(_ r: Row) -> some View {
+    let bundled = r.demo?.isBundled == true
+    return Button {
+      if bundled { open = .init(id: r.id, title: r.title) }
+    } label: {
+      HStack(alignment: .top, spacing: 12) {
+        poster(r.demo)
+          .frame(width: 96, height: 54)
+          .clipShape(RoundedRectangle(cornerRadius: 8))
+        VStack(alignment: .leading, spacing: 2) {
+          Text(verbatim: r.title).font(.body.weight(.semibold))
+          if !bundled {
+            Text(verbatim: "Thiếu tệp 3D trong bản cài").font(.footnote).foregroundStyle(.red)
+          } else if let d = store.decision(r.id) {
+            let said = (d.reasons + [d.note]).filter { !$0.isEmpty }.joined(separator: ". ")
+            Text(verbatim: said.isEmpty ? "Không ghi lý do" : said).font(.footnote).foregroundStyle(.secondary)
+          } else {
+            FigureVerdictText(id: r.id)
+          }
+        }
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .contentShape(Rectangle())  // khoảng trống giữa dòng cũng nhận chạm (iPad)
+    }
+    .buttonStyle(.plain)
   }
 
   @ViewBuilder
