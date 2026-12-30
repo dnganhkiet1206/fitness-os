@@ -143,6 +143,9 @@
     @State private var note = ""
     /// Đang ghi lỗi: bảng đổi sang các nút lỗi.
     @State private var faulting = false
+    /// Đã bấm "Tự miêu tả": nút đổi thành ô gõ.
+    @State private var writing = false
+    @FocusState private var typing: Bool
     private let store = FigureReviewStore.shared
 
     var body: some View {
@@ -150,6 +153,7 @@
         VStack(alignment: .leading, spacing: DS.Spacing.md) {
           Text(verbatim: title).font(DS.TextStyle.title).foregroundStyle(DS.Color.foreground.swiftUI)
             .accessibilityAddTraits(.isHeader)
+          ownWords
           if faulting {
             group("Lỗi gì", Self.faults)
             group("Ở phần nào", Self.places)
@@ -158,10 +162,6 @@
             FigureVerdictText(id: id)
             group("Lý do duyệt", Self.good)
           }
-          TextField(text: $note, axis: .vertical) { Text(verbatim: faulting ? "Tả lỗi bằng lời của bạn" : "Ghi thêm (không bắt buộc)") }
-            .font(DS.TextStyle.body)
-            .padding(14)
-            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(DS.Color.foreground.swiftUI.opacity(0.07)))
           if store.saveFailed {
             Text(verbatim: "Chưa lưu được. Bấm lại lần nữa.").font(DS.TextStyle.footnote).foregroundStyle(DS.Color.metricOrange.swiftUI)
           }
@@ -198,7 +198,35 @@
       }
       .presentationBackground(DS.Color.card.swiftUI)
       .onAppear {
-        if let d = store.decision(id) { picked = Set(d.reasons); note = d.note; faulting = d.status == .rejected }
+        if let d = store.decision(id) { picked = Set(d.reasons); note = d.note; faulting = d.status == .rejected; writing = !note.isEmpty }
+      }
+    }
+
+    /// Nút "Tự miêu tả" ở đầu bảng (Kiệt 29/12); bấm thì hiện ô gõ và bàn phím.
+    @ViewBuilder private var ownWords: some View {
+      if writing {
+        TextField(text: $note, axis: .vertical) { Text(verbatim: faulting ? "Tả lỗi bằng lời của bạn" : "Viết nhận xét của bạn") }
+          .font(DS.TextStyle.body)
+          .lineLimit(2...8)
+          .focused($typing)
+          .padding(14)
+          .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(DS.Color.foreground.swiftUI.opacity(0.09)))
+          .toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+              Spacer()
+              Button { typing = false } label: { Text(verbatim: "Xong") }
+            }
+          }
+      } else {
+        Button { writing = true; Task { typing = true } } label: {
+          Label { Text(verbatim: "Tự miêu tả") } icon: { Image(systemName: "square.and.pencil") }
+            .font(DS.TextStyle.body.weight(.semibold))
+            .foregroundStyle(DS.Color.foreground.swiftUI)
+            .frame(maxWidth: .infinity, minHeight: 50)
+            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(DS.Color.foreground.swiftUI.opacity(0.12)))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(DSPressStyle())
       }
     }
 
