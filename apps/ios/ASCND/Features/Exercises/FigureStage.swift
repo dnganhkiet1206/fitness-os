@@ -352,8 +352,9 @@
         .init(semantic: .normal, format: .float3, layoutIndex: 0, offset: 12),
         .init(semantic: .uv0, format: .float2, layoutIndex: 1, offset: 0),
         .init(semantic: .uv1, format: .float2, layoutIndex: 1, offset: 8),
+        .init(semantic: .color, format: .float4, layoutIndex: 1, offset: 16),
       ]
-      d.vertexLayouts = [.init(bufferIndex: 0, bufferStride: 24), .init(bufferIndex: 1, bufferStride: 16)]
+      d.vertexLayouts = [.init(bufferIndex: 0, bufferStride: 24), .init(bufferIndex: 1, bufferStride: 32)]
       d.indexCapacity = h.indices
       d.indexType = .uint16
       let mesh = try LowLevelMesh(descriptor: d)
@@ -368,14 +369,16 @@
         }
       }
       let logo = FigurePack.floats(data, h.logo_uv)
+      let channels = data.withUnsafeBytes { neighbours(pack.guide.primary + pack.guide.secondary, h, $0) }
       mesh.withUnsafeMutableBytes(bufferIndex: 1) { out in
         let f = out.bindMemory(to: Float.self)
         data.withUnsafeBytes { b in
           for v in 0..<n {
-            f[v * 4] = strongest(pack.guide.primary, v, b)
-            f[v * 4 + 1] = strongest(pack.guide.secondary, v, b)
-            f[v * 4 + 2] = logo[v * 2]
-            f[v * 4 + 3] = logo[v * 2 + 1]
+            f[v * 8] = strongest(pack.guide.primary, v, b)
+            f[v * 8 + 1] = strongest(pack.guide.secondary, v, b)
+            f[v * 8 + 2] = logo[v * 2]
+            f[v * 8 + 3] = logo[v * 2 + 1]
+            for c in 0..<4 { f[v * 8 + 4 + c] = strongest(channels[c], v, b) }
           }
         }
       }
@@ -385,6 +388,20 @@
         .init(indexOffset: h.body_indices * 2, indexCount: h.indices - h.body_indices, topology: .triangle, materialIndex: 1, bounds: box),
       ])
       return mesh
+    }
+
+    /// Splits the lit muscles over four colour channels so that two muscles that touch never share one: the shader draws a fine line where two channels
+    /// are equal. Chia các cơ đang sáng vào bốn kênh, hai cơ sát nhau không chung kênh.
+    private static func neighbours(_ names: [String], _ h: FigurePack.MeshHeader, _ b: UnsafeRawBufferPointer) -> [[String]] {
+      let n = h.vertices
+      let lit = names.compactMap { g in h.groups.firstIndex(of: g).map { (g, h.lit[0] + $0 * n) } }
+      func shared(_ i: Int, _ j: Int) -> Int { stride(from: 0, to: n, by: 4).reduce(0) { $0 + (b[lit[i].1 + $1] > 60 && b[lit[j].1 + $1] > 60 ? 1 : 0) } }
+      var channels = [[Int]](repeating: [], count: 4)
+      for i in lit.indices {
+        let costs = channels.map { $0.reduce(0) { $0 + shared(i, $1) } }
+        channels[costs.firstIndex(of: costs.min() ?? 0) ?? 0].append(i)
+      }
+      return channels.map { $0.map { lit[$0].0 } }
     }
 
     private static func skin(library: any MTLLibrary) async throws -> [any RealityKit.Material] {

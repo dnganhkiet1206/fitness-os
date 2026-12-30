@@ -6,7 +6,7 @@ from db import *
 
 LEAN, SEAT, SIT = 45, .430, .157                 # pad from upright; top of the seat; hip joint above it
 ANKLE = A([.235, -.45, J['ankle'][2]]); TOE = 16
-LOW, HIGH = -24, 84                              # upper arm above level at the bottom and at the top, degrees
+LOW, HIGH = -40, 84                              # upper arm above level at the bottom and at the top, degrees
 SIDE = (62, 62)                                  # upper arm out from straight ahead seen from above, bottom and top, degrees
 OUT, IN = 2, 5                                   # forearm: a little outward at the bottom, inward only near the top
 TURN = (16, 8)                                   # palms towards the feet, turned in, degrees

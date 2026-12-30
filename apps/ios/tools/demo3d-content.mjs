@@ -39,6 +39,8 @@ const KINDS = new Set(['ready', 'concentric', 'eccentric', 'top_hold', 'bottom_h
 const ID = /^[a-z0-9_]+$/;
 // Nhân vật mới: FigureGuide (FigurePack.swift) và export_app.py.
 const VIEWS = new Set(['angle', 'front', 'side', 'back']);
+// vùng cơ có trong figure_mesh.bin (sculpt.py + parts.py): gõ sai tên thì vùng đó lặng lẽ không sáng
+const FIGURE_MUSCLES = new Set(['chest', 'chest_upper', 'chest_lower', 'delt_front', 'delt_side', 'delt_rear', 'traps', 'lats', 'rear_cuff', 'biceps', 'brachialis', 'triceps', 'forearms', 'abs', 'lower_back', 'glutes', 'quads', 'hams', 'adductors', 'calves']);
 const FIGURE_JOINTS = new Set(['hip', 'knee', 'ankle', 'toe', 'low', 'mid', 'neck', 'shoulder', 'elbow', 'wrist', 'bar', 'tail', 'bar_axis', 'bar_palm']);
 const OWNED = /^[a-z0-9_]+_(demo|tips|tempo|mistakes)\.json$/;
 // Chữ khung của app dùng chung tiền tố với chữ từng mẹo / lỗi sai: mã nội dung không được trùng.
@@ -143,6 +145,7 @@ function checkGuide(data, has, bad) {
   if (data.schema !== APP_SCHEMA) bad(`schema ${data.schema}, app đọc ${APP_SCHEMA}`);
   if (!Array.isArray(data.primary) || !data.primary.length || !data.primary.every(isText)) bad('thiếu cơ chính (primary)');
   if (!Array.isArray(data.secondary) || !data.secondary.every(isText)) bad('thiếu cơ phụ (secondary)');
+  for (const m of [...(data.primary ?? []), ...(data.secondary ?? [])]) if (!FIGURE_MUSCLES.has(m)) bad(`vùng cơ "${m}" không có trên nhân vật`);
   if (data.shadow !== undefined && !(Array.isArray(data.shadow) && data.shadow.length === 2 && data.shadow.every((x) => x > 0))) bad('shadow phải là 2 số dương');
   if (data.rise !== undefined && !(data.rise > 0 && data.rise < 0.4)) bad(`rise = ${data.rise} lạ (phần chiều cao màn)`);
   if (data.contacts !== undefined && !(Array.isArray(data.contacts) && data.contacts.every((c) => Array.isArray(c) && c.length === 4 && c.every(Number.isFinite) && c[2] > 0 && c[3] > 0))) bad('contacts: mỗi chỗ chạm là [x, z, rộng, dài]');
@@ -363,6 +366,10 @@ const CASES = [
   ['tên cơ app không biết', 'tên cơ', (dir) => {
     const name = `${guided(dir)}_demo`; const f = json(dir, name);
     f.legend[0].name_key = 'eg.demo3d.legend.khongCo'; writeFileSync(join(dir, `${name}.json`), dump(f));
+  }],
+  ['vùng cơ gõ sai tên', 'vùng cơ', (dir) => {
+    const name = `${guided(dir)}_guide`; const f = json(dir, name);
+    f.secondary = ['low_back']; writeFileSync(join(dir, `${name}.json`), dump(f));
   }],
   ['góc chéo riêng sai đơn vị', 'yaw = ', (dir) => {
     const name = `${guided(dir)}_guide`; const f = json(dir, name);

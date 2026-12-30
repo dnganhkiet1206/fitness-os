@@ -8,9 +8,10 @@
     "bench"
   ],
   "primary_muscles": [
-    "pectoralis_major"
+    "pectoralis_major_clavicular"
   ],
   "secondary_muscles": [
+    "pectoralis_major_sternocostal",
     "deltoid_anterior",
     "triceps_brachii"
   ],

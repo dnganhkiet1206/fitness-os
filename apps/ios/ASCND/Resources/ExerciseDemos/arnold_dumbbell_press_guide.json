@@ -33,7 +33,7 @@
         },
         "vi": {
           "title": "Xem trọn động tác",
-          "body": "Tập trung vào vai. Vừa đẩy lên vừa xoay tay, hạ xuống chậm theo đúng đường cũ."
+          "body": "Cơ chính: vai trước, vai giữa. Cơ phụ: tay sau, cầu vai. Vừa đẩy lên vừa xoay tay, rồi hạ xuống chậm theo đúng đường cũ."
         }
       }
     },
@@ -69,7 +69,7 @@
         },
         "vi": {
           "title": "Bắt đầu trước cằm",
-          "body": "Lòng bàn tay quay vào mặt, khuỷu ở trước thân, cẳng tay dựng thẳng."
+          "body": "Lòng bàn tay quay vào mặt, khuỷu tay ở trước người."
         }
       }
     },
@@ -104,8 +104,8 @@
           "body": "Lleva los codos a los lados mientras giras las palmas al frente. Un solo movimiento, sin tirones."
         },
         "vi": {
-          "title": "Mở khuỷu, xoay tay",
-          "body": "Mở khuỷu sang hai bên và xoay lòng bàn tay dần ra trước. Làm liền một nhịp, không giật."
+          "title": "Mở khuỷu tay và xoay tay",
+          "body": "Đưa khuỷu tay sang hai bên, lòng bàn tay xoay dần ra trước. Làm liền một nhịp."
         }
       }
     },
@@ -140,8 +140,8 @@
           "body": "Palmas al frente, las mancuernas se acercan sin tocarse. La espalda sigue en el respaldo."
         },
         "vi": {
-          "title": "Đẩy lên trên vai",
-          "body": "Lòng bàn tay hướng ra trước, hai tạ lại gần nhưng không chạm. Lưng vẫn tựa ghế."
+          "title": "Đẩy thẳng lên trên vai",
+          "body": "Ở trên cùng, lòng bàn tay hướng ra trước. Hai tạ gần nhau, lưng vẫn tựa ghế."
         }
       }
     }

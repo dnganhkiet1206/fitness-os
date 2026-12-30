@@ -2,10 +2,13 @@
 import bpy, sys, os, json, math
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, HERE + '/../stills']; sys.dont_write_bytecode = True
 import numpy as np, logo
+from parts import PARTS, part
 from mathutils import Vector as V, Matrix as M
 C = json.load(open(sys.argv[-1])); s = bpy.context.scene; b, sh = bpy.data.objects['Figure'], bpy.data.objects['Shorts']
 MARK = HERE + '/../../../apps/ios/ASCND/Resources/Assets.xcassets/BrandMark.imageset/brand-mark-light.png'
 for ob in (b, sh): ob.modifiers.clear(); ob.parent = None
+for g in [g for g in C.get('lit', ()) if g in PARTS]:
+    n = len(b.data.vertices); co, v = np.empty(n * 3), np.empty(n, np.float32); b.data.vertices.foreach_get('co', co); b.data.attributes['lit_' + PARTS[g]].data.foreach_get('value', v); b.data.attributes.new('lit_' + g, 'FLOAT', 'POINT').data.foreach_set('value', part(g, co.reshape(-1, 3), v).astype(np.float32))
 def mat(name, c, ro, lit=(), glow=.35, hot=(.85, .13, .02), mark=False):
     m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; p = [x for x in nt.nodes if x.type == 'BSDF_PRINCIPLED'][0]; p.inputs['Base Color'].default_value = (*c, 1); p.inputs['Roughness'].default_value = ro; add = None; col = None
     for n in lit:

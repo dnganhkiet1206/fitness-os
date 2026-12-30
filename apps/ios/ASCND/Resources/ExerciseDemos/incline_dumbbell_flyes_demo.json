@@ -20,8 +20,13 @@
   "legend": [
     {
       "hex": "#E8552B",
-      "name_key": "eg.demo3d.legend.pectoralisMajor",
+      "name_key": "eg.demo3d.legend.pectoralisMajorClavicular",
       "role_key": "eg.demo3d.legend.primary"
+    },
+    {
+      "hex": "#F2A33A",
+      "name_key": "eg.demo3d.legend.pectoralisMajorSternocostal",
+      "role_key": "eg.demo3d.legend.secondary"
     },
     {
       "hex": "#F2A33A",
@@ -31,9 +36,10 @@
   ],
   "roles": {
     "primary": [
-      "pectoralis_major"
+      "pectoralis_major_clavicular"
     ],
     "secondary": [
+      "pectoralis_major_sternocostal",
       "deltoid_anterior"
     ],
     "stabilizing": [

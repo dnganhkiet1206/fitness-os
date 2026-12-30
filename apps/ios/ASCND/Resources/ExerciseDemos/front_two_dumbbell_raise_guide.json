@@ -24,7 +24,7 @@
       "text": {
         "en": {
           "title": "Watch the whole rep",
-          "body": "Feel the front of your shoulders. Lift with your shoulders, lower slowly."
+          "body": "Feel your front delts. Lift with your shoulders, lower slowly."
         },
         "es": {
           "title": "Mira la repetición completa",
@@ -32,7 +32,7 @@
         },
         "vi": {
           "title": "Xem trọn động tác",
-          "body": "Tập trung vào vai trước. Nâng lên bằng vai, hạ xuống chậm."
+          "body": "Cơ chính: vai trước. Cơ phụ: vai giữa, cầu vai. Nâng tạ ra trước mặt, rồi hạ xuống chậm."
         }
       }
     },
@@ -81,8 +81,8 @@
           "body": "Mancuernas a la misma altura, manos al ancho de los hombros. Codos apenas doblados, sin cambiar."
         },
         "vi": {
-          "title": "Lòng bàn tay úp",
-          "body": "Hai tạ ngang nhau, tay rộng bằng vai. Khuỷu cong nhẹ và giữ nguyên."
+          "title": "Lòng bàn tay úp xuống",
+          "body": "Hai tay rộng bằng vai. Khuỷu tay hơi cong và giữ nguyên."
         }
       }
     },
@@ -116,8 +116,8 @@
           "body": "Sube al frente hasta que los brazos queden paralelos al suelo y haz una pausa."
         },
         "vi": {
-          "title": "Dừng ngang vai",
-          "body": "Nâng ra thẳng phía trước tới khi tay song song sàn, dừng một nhịp."
+          "title": "Nâng tới ngang vai thì dừng",
+          "body": "Nâng thẳng ra trước tới khi tay song song với sàn, giữ một nhịp."
         }
       }
     },
@@ -150,7 +150,7 @@
           "body": "No te inclines atrás ni te balancees. Si necesitas impulso, baja el peso."
         },
         "vi": {
-          "title": "Thân đứng yên",
+          "title": "Không lắc người",
           "body": "Không ngả lưng, không vung tạ. Phải lấy đà thì bớt tạ."
         }
       }

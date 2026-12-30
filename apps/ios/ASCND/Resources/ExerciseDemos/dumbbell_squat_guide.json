@@ -33,7 +33,7 @@
         },
         "vi": {
           "title": "Xem trọn động tác",
-          "body": "Tập trung đùi trước và mông. Xuống chậm, lên dứt khoát."
+          "body": "Cơ chính: đùi trước, mông. Cơ phụ: đùi trong, cẳng tay. Ngồi xuống chậm, rồi đạp sàn đứng lên."
         }
       }
     },
@@ -66,8 +66,8 @@
           "body": "Las mancuernas cuelgan bajo los hombros, sobre el medio del pie. Que no se vayan adelante."
         },
         "vi": {
-          "title": "Hai tay chỉ giữ tạ",
-          "body": "Tạ treo thẳng dưới vai, trên giữa bàn chân. Không để tạ đưa ra trước."
+          "title": "Tay chỉ giữ tạ",
+          "body": "Để tạ buông thẳng hai bên người. Đừng để tạ đưa ra trước."
         }
       }
     },
@@ -116,8 +116,8 @@
           "body": "Pies al ancho de los hombros, puntas algo afuera. Que las rodillas no se junten."
         },
         "vi": {
-          "title": "Gối theo hướng mũi chân",
-          "body": "Chân rộng bằng vai, mũi chân hơi xoay ra. Gối không chụm vào trong."
+          "title": "Gối đi theo mũi chân",
+          "body": "Chân rộng bằng vai, mũi chân hơi xoay ra. Đừng để hai gối chụm vào nhau."
         }
       }
     },
@@ -151,8 +151,8 @@
           "body": "Espalda recta, todo el pie en el suelo. Empuja el suelo para subir."
         },
         "vi": {
-          "title": "Đùi song song sàn",
-          "body": "Lưng thẳng, cả bàn chân bám sàn. Đạp sàn để đứng lên."
+          "title": "Xuống tới khi đùi ngang sàn",
+          "body": "Lưng thẳng, cả bàn chân chạm sàn, gót không nhấc lên."
         }
       }
     }

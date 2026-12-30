@@ -32,7 +32,22 @@ kernel void ascndFigurePose(device FigureVertex *out [[buffer(0)]],
     out[v].normal = normalize(n);
 }
 
-// uv0 = (primary, secondary) muscle, uv1 = logo; custom_parameter = (secondary shown 0…1, cloth 0/1, –, –)
+// The fine line where two muscles meet (Kiệt 30/12). Neighbouring muscles sit in different channels of the vertex colour, so the border is where the
+// two strongest values are equal. The width is counted in pixels: it stays as thin when the viewer zooms in.
+// Nét mảnh giữa hai nhóm cơ: chỗ hai kênh mạnh nhất bằng nhau; bề rộng tính theo điểm ảnh nên zoom vẫn mảnh.
+static half figureBorder(float4 muscles)
+{
+    float none = saturate(1.0 - (muscles.x + muscles.y + muscles.z + muscles.w));
+    float2 a = float2(max(muscles.x, muscles.y), min(muscles.x, muscles.y));
+    float2 b = float2(max(muscles.z, muscles.w), min(muscles.z, muscles.w));
+    float top = max(a.x, b.x);
+    float next = max(min(a.x, b.x), max(a.y, b.y));
+    float gap = none > top ? none - top : top - max(next, none);
+    float pixels = gap / max(fwidth(gap), 1e-4);
+    return half((1.0 - smoothstep(0.6, 1.8, pixels)) * smoothstep(0.22, 0.34, top));
+}
+
+// uv0 = (primary, secondary) muscle, colour = the same muscles by neighbour, uv1 = logo; custom_parameter = (secondary shown 0…1, cloth 0/1, –, –)
 [[visible]]
 void ascndFigureSurface(realitykit::surface_parameters params)
 {
@@ -48,13 +63,16 @@ void ascndFigureSurface(realitykit::surface_parameters params)
     half3 color = half3(params.material_constants().base_color_tint());
     color = mix(color, half3(0.80h, 0.17h, 0.045h) * dim, first);
     color = mix(color, half3(0.78h, 0.42h, 0.10h) * dim, second);
+    half shown = half(max(smoothstep(0.22, 0.34, muscle.x), smoothstep(0.22, 0.34, muscle.y) * look.x));
+    half border = figureBorder(params.geometry().color()) * shown;
+    color = mix(color, half3(0.035h, 0.025h, 0.022h), border * 0.8h);
     if (cloth > 0.5h && all(logo > 0.0) && all(logo < 1.0)) {
         half a = params.textures().custom().sample(smooth, float2(logo.x, 1.0 - logo.y)).a;
         color = mix(color, half3(0.75h), a);
     }
     auto surface = params.surface();
     surface.set_base_color(color);
-    surface.set_emissive_color((half3(1.0h, 0.26h, 0.07h) * first + half3(0.9h, 0.42h, 0.05h) * second) * 0.05h * dim);
+    surface.set_emissive_color((half3(1.0h, 0.26h, 0.07h) * first + half3(0.9h, 0.42h, 0.05h) * second) * 0.05h * dim * (1.0h - border));
     surface.set_roughness(half(params.material_constants().roughness_scale()));
     surface.set_metallic(0.0h);
 }

@@ -33,7 +33,7 @@
         },
         "vi": {
           "title": "Xem trọn động tác",
-          "body": "Tập trung vào vai. Đẩy lên dứt khoát, hạ xuống chậm."
+          "body": "Cơ chính: vai trước, vai giữa. Cơ phụ: tay sau, cầu vai. Đẩy tạ lên mạnh, rồi hạ xuống chậm."
         }
       }
     },
@@ -67,8 +67,8 @@
           "body": "Banco a unos 70 grados. Cadera, espalda y cabeza apoyadas, pies planos."
         },
         "vi": {
-          "title": "Lưng tựa ghế",
-          "body": "Ghế dựng khoảng 70 độ. Hông, lưng và đầu tựa đệm, bàn chân bẹt trên sàn."
+          "title": "Tựa lưng vào ghế",
+          "body": "Chỉnh ghế dựng khoảng 70 độ. Mông, lưng và đầu tựa ghế, hai bàn chân đặt phẳng."
         }
       }
     },
@@ -103,8 +103,8 @@
           "body": "Bajo las muñecas y un poco por delante del cuerpo, sin abrirlos."
         },
         "vi": {
-          "title": "Khuỷu hơi ra trước",
-          "body": "Khuỷu ở dưới cổ tay, chếch ra trước thân một chút, không banh ngang."
+          "title": "Khuỷu tay hơi đưa ra trước",
+          "body": "Khuỷu tay ở ngay dưới cổ tay và chếch ra trước người một chút, không giang ngang hẳn."
         }
       }
     },
@@ -139,8 +139,8 @@
           "body": "Las mancuernas se acercan sin tocarse. Brazos rectos, sin encoger los hombros."
         },
         "vi": {
-          "title": "Đẩy lên trên vai",
-          "body": "Hai tạ lại gần nhau nhưng không chạm. Tay thẳng, vai không nhún."
+          "title": "Đẩy thẳng lên trên vai",
+          "body": "Hai tạ lại gần nhau nhưng không chạm. Tay thẳng thì dừng, vai không rụt lên tai."
         }
       }
     }

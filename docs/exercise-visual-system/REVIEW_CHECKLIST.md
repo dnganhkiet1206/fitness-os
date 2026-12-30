@@ -115,3 +115,10 @@ Cùng ngày, sáu bài máy: soi trong Blender đạt nhưng **simulator mới l
 
 **Rà lại cả 60 bài bằng mắt, tối 29/12 (Kiệt yêu cầu):** mỗi bài xem 4 góc × 5 thời điểm cùng lời hướng dẫn, hỏi một câu: huấn luyện viên có dạy như vậy không. 52 bài đạt, không đổi. 8 bài có lỗi, đã sửa:
 Upright Barbell Row (thanh chưa tới ngực trên; trước đó ghi "đạt" sai vì chỉ dựa vào số); Barbell Deadlift (hông cao, lưng gần nằm ngang lúc bắt đầu, 19 lên 28 độ); Dumbbell Biceps Curl và Reverse Barbell Curl (đáy chưa duỗi hết); Dips bản tay sau (thân đổ trước 29 xuống 21 độ); Butterfly, Machine Bench Press, Machine Shoulder Press (chồng tạ đứng yên). Nhận xét từng bài nằm ở `FigureVerdicts.swift`. "Đạt" ở đây là agent đánh giá; Kiệt duyệt trong app dev, Lab, mục 3D.
+
+**Kiệt duyệt trong app, 30/12:** 52 bài duyệt, 8 bài nhờ kiểm lại. Kết quả kiểm lại:
+- Bent Over Two-Dumbbell Row: kéo sâu thêm, khuỷu qua khỏi lưng. Dumbbell Bench Press, Incline Dumbbell Press: hạ sâu thêm tới cạnh ngực.
+- Barbell Shrug: nghiêng người 7 độ, giữ yên. Dumbbell Shrug: đứng thẳng là đúng, không đổi (tạ ở hai bên người).
+- Straight-Arm Pulldown: người đứng yên là đúng; cúi từ hông 13 lên 25 độ để xô căng hơn ở trên.
+- Barbell Incline Bench Press (và hai bài ghế dốc khác): cơ chính là ngực trên. Reverse Flyes: cầm đúng, thêm lời chỉ cách cầm.
+Tám bài này quay về mục chờ duyệt (lượt 2). Hướng dẫn cả 60 bài viết lại bằng chữ phòng gym; thân người có nét mảnh giữa các nhóm cơ đang sáng.

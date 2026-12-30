@@ -1,9 +1,10 @@
 {
   "schema": 1,
   "primary": [
-    "chest"
+    "chest_upper"
   ],
   "secondary": [
+    "chest_lower",
     "delt_front"
   ],
   "equipment": "dumbbell_12kg",
@@ -37,7 +38,7 @@
         },
         "vi": {
           "title": "Xem trọn động tác",
-          "body": "Tập trung vào ngực trên. Mở tay chậm thành vòng cung rộng, khép lại như đang ôm."
+          "body": "Cơ chính: ngực trên. Cơ phụ: phần ngực còn lại, vai trước. Mở tay chậm thành vòng cung, rồi khép lại như đang ôm."
         }
       }
     },
@@ -86,8 +87,8 @@
           "body": "El ángulo casi no cambia en todo el recorrido. Si doblas más, se vuelve un press."
         },
         "vi": {
-          "title": "Khuỷu gập nhẹ, giữ nguyên",
-          "body": "Góc khuỷu gần như không đổi suốt đường. Gập thêm là thành bài đẩy."
+          "title": "Khuỷu tay hơi cong",
+          "body": "Giữ nguyên độ cong đó cả bài. Gập thêm thì thành bài đẩy ngực."
         }
       }
     },
@@ -122,8 +123,8 @@
           "body": "Baja hasta notar un estiramiento suave en el pecho. Más abajo puede dañar los hombros."
         },
         "vi": {
-          "title": "Dừng khi tay ngang vai",
-          "body": "Xuống tới khi ngực căng nhẹ. Sâu hơn dễ đau vai."
+          "title": "Mở tới khi tay ngang vai",
+          "body": "Dừng khi ngực trên vừa căng. Xuống sâu hơn dễ đau vai."
         }
       }
     },
@@ -158,7 +159,7 @@
           "body": "Lleva las mancuernas hacia el techo, no adelante. La espalda sigue en el respaldo."
         },
         "vi": {
-          "title": "Khép lại ngay trên vai",
+          "title": "Khép tay ngay trên vai",
           "body": "Đưa tạ thẳng lên trần, không đưa ra trước. Lưng luôn chạm ghế."
         }
       }

@@ -70440,13 +70440,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Infraspinatus"
+            "value": "Rotator cuff"
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cơ dưới gai"
+            "value": "Chóp xoay vai"
           }
         },
         "es": {
@@ -70463,7 +70463,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pectoralis major"
+            "value": "Chest"
           }
         },
         "es": {
@@ -70475,7 +70475,53 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cơ ngực lớn"
+            "value": "Ngực"
+          }
+        }
+      }
+    },
+    "eg.demo3d.legend.pectoralisMajorClavicular": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Upper chest"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pecho superior"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ngực trên"
+          }
+        }
+      }
+    },
+    "eg.demo3d.legend.pectoralisMajorSternocostal": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mid & lower chest"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pecho medio e inferior"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ngực giữa, dưới"
           }
         }
       }
@@ -70486,7 +70532,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Anterior deltoid"
+            "value": "Front delts"
           }
         },
         "es": {
@@ -70498,7 +70544,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cơ delta trước"
+            "value": "Vai trước"
           }
         }
       }
@@ -70509,7 +70555,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gastrocnemius"
+            "value": "Calves"
           }
         },
         "es": {
@@ -70521,7 +70567,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cơ bụng chân"
+            "value": "Bắp chân"
           }
         }
       }
@@ -70532,7 +70578,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gastrocnemius (inner)"
+            "value": "Inner calves"
           }
         },
         "es": {
@@ -70544,7 +70590,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cơ bụng chân trong"
+            "value": "Bắp chân trong"
           }
         }
       }
@@ -70555,7 +70601,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gastrocnemius (outer)"
+            "value": "Outer calves"
           }
         },
         "es": {
@@ -70567,7 +70613,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cơ bụng chân ngoài"
+            "value": "Bắp chân ngoài"
           }
         }
       }
@@ -70578,7 +70624,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Soleus"
+            "value": "Lower calves"
           }
         },
         "es": {
@@ -70590,7 +70636,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cơ dép"
+            "value": "Bắp chân dưới"
           }
         }
       }
@@ -70613,7 +70659,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cơ cánh tay trước"
+            "value": "Tay trước ngoài"
           }
         }
       }
@@ -70624,7 +70670,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Brachioradialis"
+            "value": "Forearms"
           }
         },
         "es": {
@@ -70636,7 +70682,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cơ cánh tay quay"
+            "value": "Cẳng tay"
           }
         }
       }
@@ -70647,7 +70693,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Triceps brachii"
+            "value": "Triceps"
           }
         },
         "es": {
@@ -70659,7 +70705,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cơ tam đầu"
+            "value": "Tay sau"
           }
         }
       }
@@ -70981,7 +71027,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cơ nhị đầu"
+            "value": "Tay trước"
           }
         }
       }
@@ -71004,7 +71050,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cơ cẳng tay"
+            "value": "Cẳng tay"
           }
         }
       }
@@ -71015,7 +71061,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quadriceps"
+            "value": "Quads"
           }
         },
         "es": {
@@ -71027,7 +71073,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cơ tứ đầu đùi"
+            "value": "Đùi trước"
           }
         }
       }
@@ -71050,7 +71096,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cơ mông lớn"
+            "value": "Mông"
           }
         }
       }
@@ -71061,7 +71107,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Adductors"
+            "value": "Inner thighs"
           }
         },
         "es": {
@@ -71073,7 +71119,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cơ khép đùi"
+            "value": "Đùi trong"
           }
         }
       }
@@ -71096,7 +71142,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cơ dựng sống"
+            "value": "Lưng dưới"
           }
         }
       }
@@ -71119,7 +71165,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cơ delta giữa"
+            "value": "Vai giữa"
           }
         }
       }
@@ -71130,7 +71176,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Middle & lower trapezius"
+            "value": "Mid back"
           }
         },
         "es": {
@@ -71142,7 +71188,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cơ thang giữa, dưới"
+            "value": "Lưng giữa"
           }
         }
       }
@@ -71165,7 +71211,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cơ đùi sau"
+            "value": "Đùi sau"
           }
         }
       }
@@ -71188,7 +71234,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cơ lưng xô"
+            "value": "Xô"
           }
         }
       }
@@ -71211,7 +71257,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cơ delta sau"
+            "value": "Vai sau"
           }
         }
       }
@@ -71222,7 +71268,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Serratus anterior"
+            "value": "Serratus"
           }
         },
         "es": {
@@ -71234,7 +71280,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cơ răng trước"
+            "value": "Răng cưa (sườn)"
           }
         }
       }
@@ -71257,7 +71303,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cơ bắp chân"
+            "value": "Bắp chân"
           }
         }
       }
@@ -71268,7 +71314,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Infraspinatus, teres minor"
+            "value": "Rotator cuff"
           }
         },
         "es": {
@@ -71280,7 +71326,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cơ dưới gai, tròn bé"
+            "value": "Chóp xoay vai"
           }
         }
       }
@@ -71613,7 +71659,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Upper trapezius"
+            "value": "Upper traps"
           }
         },
         "es": {
@@ -71625,7 +71671,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cơ thang trên"
+            "value": "Cầu vai"
           }
         }
       }
@@ -71648,7 +71694,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cơ trám"
+            "value": "Lưng giữa (cơ trám)"
           }
         }
       }
@@ -71671,7 +71717,7 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cơ bụng thẳng"
+            "value": "Bụng"
           }
         }
       }

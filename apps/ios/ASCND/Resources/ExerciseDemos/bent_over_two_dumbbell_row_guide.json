@@ -31,7 +31,7 @@
         },
         "vi": {
           "title": "Xem trọn động tác",
-          "body": "Tập trung vào lưng. Kéo khuỷu ra sau, rồi hạ xuống chậm."
+          "body": "Cơ chính: xô, lưng giữa. Cơ phụ: vai sau, chóp xoay vai, tay trước. Kéo khuỷu tay ra sau, giữ một nhịp, rồi hạ xuống chậm."
         }
       }
     },
@@ -65,8 +65,8 @@
           "body": "Flexiona en la cadera con la espalda recta. El tronco no sube al tirar."
         },
         "vi": {
-          "title": "Giữ nguyên độ gập",
-          "body": "Gập ở hông, lưng thẳng. Thân không nhấc lên khi kéo."
+          "title": "Cúi người và giữ yên",
+          "body": "Đẩy mông ra sau, lưng thẳng, gối hơi cong. Khi kéo, thân người không nhấc lên."
         }
       }
     },
@@ -105,16 +105,16 @@
       ],
       "text": {
         "en": {
-          "title": "Elbows to your hips",
-          "body": "Pull the dumbbells beside your waist. Your forearms keep hanging straight down."
+          "title": "Elbows past your back",
+          "body": "Pull the dumbbells beside your waist until your elbows rise a little above your back. Forearms keep hanging straight down."
         },
         "es": {
-          "title": "Codos hacia la cadera",
-          "body": "Lleva las mancuernas junto a la cintura. Los antebrazos cuelgan rectos."
+          "title": "Codos por encima de la espalda",
+          "body": "Lleva las mancuernas junto a la cintura hasta que los codos queden un poco por encima de la espalda. Antebrazos siempre verticales."
         },
         "vi": {
-          "title": "Khuỷu kéo về hông",
-          "body": "Kéo tạ tới cạnh eo. Cẳng tay luôn buông thẳng xuống."
+          "title": "Kéo khuỷu tay qua khỏi lưng",
+          "body": "Kéo tạ về cạnh eo tới khi khuỷu tay cao hơn lưng một chút. Cẳng tay vẫn thẳng xuống sàn."
         }
       }
     },
@@ -149,8 +149,8 @@
           "body": "Haz una pausa con las escápulas juntas. No encojas los hombros."
         },
         "vi": {
-          "title": "Ép bả vai ở đỉnh",
-          "body": "Dừng một nhịp, hai bả vai lại gần nhau. Vai không nhún lên tai."
+          "title": "Ép hai bả vai lại",
+          "body": "Ở trên cùng, dừng một nhịp và ép hai bả vai lại gần nhau. Vai không rụt lên tai."
         }
       }
     }

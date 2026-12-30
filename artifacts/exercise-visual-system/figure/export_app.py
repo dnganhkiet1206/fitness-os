@@ -9,6 +9,7 @@ import bpy, sys, os, importlib, json, subprocess, struct, hashlib
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); sys.dont_write_bytecode = True
 import numpy as np
 from mathutils.kdtree import KDTree
+from parts import PARTS, part
 av = sys.argv[sys.argv.index('--') + 1:]; out, ex, mod, caches = av[0], av[1], av[2], av[3:]
 SQ = importlib.import_module(mod); import functools; SQ.frame = functools.lru_cache(None)(SQ.frame)      # each frame is asked for up to four times
 FPS = 24; BODY, ENDS, CLOTH, TOL = 29000, 12000, 5500, 5.5e-3      # 1 vertex in 1000 may be 5.5 mm off; the median error is about .1 mm
@@ -68,6 +69,7 @@ groups = [a.name[4:] for a in body[0].data.attributes if a.name.startswith('lit_
 for o, u, lo in ((body[0], body[1], 0), (cloth[0], cloth[1], nb)):
     for i, g in enumerate(groups):
         if 'lit_' + g in o.data.attributes: v = np.empty(len(o.data.vertices), np.float32); o.data.attributes['lit_' + g].data.foreach_get('value', v); v = soft(o, v); lit[i, lo:lo + len(u)] = np.clip(v[u] * 255, 0, 255)
+rest_ = np.concatenate([here[0][body[1]], here[1][cloth[1]]]); lit = np.vstack([lit] + [np.clip(part(g, rest_, lit[groups.index(w)].astype(float)), 0, 255).astype(np.uint8)[None] for g, w in PARTS.items()]); groups += list(PARTS)
 v = np.empty(len(cloth[0].data.vertices) * 3, np.float32); cloth[0].data.attributes['logo'].data.foreach_get('vector', v); uv[nb:] = v.reshape(-1, 3)[cloth[1], :2]
 tri = np.concatenate([body[2], cloth[2] + nb]).astype(np.uint16); key = hashlib.sha256(tri.tobytes()).hexdigest()[:16]
 save('figure_mesh.bin', dict(schema=1, vertices=n, body_vertices=nb, body_indices=int(body[2].size), indices=int(tri.size), groups=groups, mesh=key), dict(triangles=tri, lit=lit, logo_uv=uv))

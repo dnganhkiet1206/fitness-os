@@ -1,11 +1,11 @@
 """Flat dumbbell bench press on the hand-made figure: the same lying body as the barbell bench press, elbows about halfway between
 the ribs and straight out, forearms upright above the elbows; the dumbbells come down beside the chest and rise in a shallow arc
-until they are above the shoulders. frame(i): i 0..100 = lowering (0 arms straight, 100 upper arms just below the shoulders); same path back."""
+until they are above the shoulders. frame(i): i 0..100 = lowering (0 arms straight, 100 upper arms below the shoulders); same path back."""
 import numpy as np, bench
 from db import *
 
-LOW, HIGH = -9, 81                               # upper arm above level at the bottom and at the top, degrees
-SIDE = (47, 60)                                  # upper arm out from the trunk seen from above, bottom and top, degrees
+LOW, HIGH = -21, 81                               # upper arm above level at the bottom and at the top, degrees
+SIDE = (43, 60)                                  # upper arm out from the trunk seen from above, bottom and top, degrees
 OUT, IN = 2, 6                                   # forearm: a little outward at the bottom, inward only near the top
 TURN = (14, 8)                                   # palms towards the feet, thumbs a little lower than the little fingers' side: turned in, degrees
 timeline = rep(2.0, .3, 1.6, names=('top', 'down', 'bottom', 'up'))

@@ -6,7 +6,7 @@
   ],
   "secondary": [
     "adductors",
-    "low_back"
+    "lower_back"
   ],
   "equipment": "smith_bar",
   "stand": "smith_frame",
@@ -38,7 +38,7 @@
         },
         "vi": {
           "title": "Xem trọn động tác",
-          "body": "Tập trung vào đùi trước và mông. Hạ xuống có kiểm soát, đứng lên dứt khoát."
+          "body": "Cơ chính: đùi trước, mông. Cơ phụ: đùi trong, lưng dưới. Ngồi xuống chậm, rồi đạp sàn đứng lên."
         }
       }
     },
@@ -73,8 +73,8 @@
           "body": "Adelántalos más o menos una mano, al ancho de los hombros, puntas un poco hacia fuera."
         },
         "vi": {
-          "title": "Đặt chân trước thanh một chút",
-          "body": "Bàn chân nhích lên trước khoảng một bàn tay, rộng bằng vai, mũi chân hơi xoay ra."
+          "title": "Chân đặt trước thanh một chút",
+          "body": "Bước lên trước khoảng một bàn tay. Chân rộng bằng vai, mũi chân hơi xoay ra."
         }
       }
     },
@@ -108,8 +108,8 @@
           "body": "Apoya la barra en la parte alta de la espalda, no en el cuello. Abdomen firme y espalda recta."
         },
         "vi": {
-          "title": "Thân gần thẳng đứng",
-          "body": "Thanh nằm trên cơ cầu vai, không đè lên cổ. Siết bụng, lưng giữ thẳng."
+          "title": "Người gần thẳng đứng",
+          "body": "Thanh nằm trên cầu vai, không đè lên cổ. Gồng bụng, lưng thẳng."
         }
       }
     },
@@ -143,8 +143,8 @@
           "body": "Las rodillas siguen las puntas y los talones no se levantan."
         },
         "vi": {
-          "title": "Hạ tới khi đùi ngang sàn",
-          "body": "Gối đi theo hướng mũi chân, gót bám chắc sàn."
+          "title": "Xuống tới khi đùi ngang sàn",
+          "body": "Gối đi theo mũi chân, gót luôn chạm sàn."
         }
       }
     },
@@ -191,8 +191,8 @@
           "body": "Empuja con todo el pie. Al terminar, gira la barra para engancharla antes de salir."
         },
         "vi": {
-          "title": "Đứng lên, không khoá gối",
-          "body": "Đẩy cả bàn chân. Xong hiệp thì xoay thanh gài móc trước khi bước ra."
+          "title": "Đứng lên, gối còn hơi cong",
+          "body": "Đạp bằng cả bàn chân. Tập xong thì xoay thanh gài vào móc rồi mới bước ra."
         }
       }
     }
