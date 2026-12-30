@@ -7,8 +7,11 @@
   /// changing the brand needs no re-export of the models and no re-render of any exercise.
   ///
   /// Chỗ gắn logo trên từng dụng cụ (mét, hệ trục của chính dụng cụ, y hướng lên). Điểm nằm đúng trên mặt phẳng, đo bằng tia
-  /// chiếu lên khối. Bánh tạ đòn tự đo ở `FigureStage.plateFace`. Tay kéo cáp và cần đẩy không có mặt phẳng nào đủ rộng:
-  /// logo nằm ở trụ máy hoặc ghế đi cùng.
+  /// chiếu lên khối. Bánh tạ đòn tự đo ở `FigureStage.plateFace`.
+  ///
+  /// Quy tắc (Kiệt 29/12): kín đáo và không trùng logo trên quần. Không đặt ở tầm hông và đùi của người tập: ghế thì đặt ở lưng
+  /// ghế hay phía đầu, máy thì ở xà trên. Tạ đơn chỉ một đầu, phía ngón út:
+  /// buông tay thì logo quay ra sau, đẩy qua đầu thì quay ra ngoài.
   @MainActor
   enum FigureLogo {
     struct Spot {
@@ -50,54 +53,32 @@
         Spot(at: [0, 0.045, 0.21], out: [0, 1, 0], up: [0, 0, -1], size: 0.07),
       ],
       "chest_seat": [
-        Spot(at: [0.2, 0.415, 0.1], out: [1, 0, 0], up: [0, 1, 0], size: 0.05),
-        Spot(at: [-0.2, 0.415, 0.1], out: [-1, 0, 0], up: [0, 1, 0], size: 0.05),
         Spot(at: [0, 1.297, -0.65], out: [0, 0, -1], up: [0, 1, 0], size: 0.042),
-      ],
-      "curl_bench": [
-        Spot(at: [0.21, 0.632, -0.17], out: [1, 0, 0], up: [0, 1, 0], size: 0.048),
-        Spot(at: [-0.21, 0.632, -0.17], out: [-1, 0, 0], up: [0, 1, 0], size: 0.048),
       ],
       "curl_lever": [
         Spot(at: [-0.33, 0.31, 0], out: [-1, 0, 0], up: [0, 1, 0], size: 0.07),
       ],
       "dip_bars": [
-        Spot(at: [0.287, 0.8, 0.46], out: [1, 0, 0], up: [0, 1, 0], size: 0.042),
-        Spot(at: [-0.287, 0.8, 0.46], out: [-1, 0, 0], up: [0, 1, 0], size: 0.042),
+        Spot(at: [0.287, 0.3, 0.46], out: [1, 0, 0], up: [0, 1, 0], size: 0.042),
+        Spot(at: [-0.287, 0.3, 0.46], out: [-1, 0, 0], up: [0, 1, 0], size: 0.042),
       ],
       "dumbbell_12kg": [
-        Spot(at: [0.15, 0, 0], out: [1, 0, 0], up: [0, 1, 0], size: 0.052),
-        Spot(at: [-0.15, 0, 0], out: [-1, 0, 0], up: [0, 1, 0], size: 0.052),
-      ],
-      "ext_lever": [
-        Spot(at: [-0.33, 0.31, 0], out: [-1, 0, 0], up: [0, 1, 0], size: 0.07),
+        Spot(at: [-0.15, 0, 0], out: [-1, 0, 0], up: [0, 1, 0], size: 0.038),
       ],
       "ext_seat": [
-        Spot(at: [0.21, 0.525, 0.17], out: [1, 0, 0], up: [0, 1, 0], size: 0.046),
-        Spot(at: [-0.243, 0.525, 0.17], out: [-1, 0, 0], up: [0, 1, 0], size: 0.046),
         Spot(at: [0, 1.049, -0.355], out: [0, -0.242, -0.97], up: [0, 0.97, -0.242], size: 0.11),
       ],
       "flat_bench": [
-        Spot(at: [0.15, 0.405, 0.42], out: [1, 0, 0], up: [0, 1, 0], size: 0.05),
-        Spot(at: [-0.15, 0.405, 0.42], out: [-1, 0, 0], up: [0, 1, 0], size: 0.05),
+        Spot(at: [0.15, 0.405, -0.42], out: [1, 0, 0], up: [0, 1, 0], size: 0.042),
+        Spot(at: [-0.15, 0.405, -0.42], out: [-1, 0, 0], up: [0, 1, 0], size: 0.042),
       ],
       "fly_seat": [
-        Spot(at: [0.2, 0.415, 0.1], out: [1, 0, 0], up: [0, 1, 0], size: 0.05),
-        Spot(at: [-0.2, 0.415, 0.1], out: [-1, 0, 0], up: [0, 1, 0], size: 0.05),
         Spot(at: [0, 1.767, -0.65], out: [0, 0, -1], up: [0, 1, 0], size: 0.042),
       ],
       "incline_bench": [
-        Spot(at: [0.155, 0.395, 0.2], out: [1, 0, 0], up: [0, 1, 0], size: 0.044),
-        Spot(at: [-0.155, 0.395, 0.2], out: [-1, 0, 0], up: [0, 1, 0], size: 0.044),
         Spot(at: [0, 1.023, -0.707], out: [0, -0.707, -0.707], up: [0, 0.707, -0.707], size: 0.1),
       ],
-      "lat_seat": [
-        Spot(at: [0.18, 0.425, -0.05], out: [1, 0, 0], up: [0, 1, 0], size: 0.036),
-        Spot(at: [-0.18, 0.425, -0.05], out: [-1, 0, 0], up: [0, 1, 0], size: 0.036),
-      ],
       "low_incline_bench": [
-        Spot(at: [0.155, 0.395, 0.2], out: [1, 0, 0], up: [0, 1, 0], size: 0.044),
-        Spot(at: [-0.155, 0.395, 0.2], out: [-1, 0, 0], up: [0, 1, 0], size: 0.044),
         Spot(at: [0, 0.798, -0.751], out: [0, -0.866, -0.5], up: [0, 0.5, -0.866], size: 0.11),
       ],
       "low_tower": [
@@ -105,8 +86,8 @@
         Spot(at: [0, 1.629, 0.905], out: [0, 0, -1], up: [0, 1, 0], size: 0.046),
       ],
       "plain_bench": [
-        Spot(at: [0.15, 0.405, 0.42], out: [1, 0, 0], up: [0, 1, 0], size: 0.05),
-        Spot(at: [-0.15, 0.405, 0.42], out: [-1, 0, 0], up: [0, 1, 0], size: 0.05),
+        Spot(at: [0.15, 0.405, -0.42], out: [1, 0, 0], up: [0, 1, 0], size: 0.042),
+        Spot(at: [-0.15, 0.405, -0.42], out: [-1, 0, 0], up: [0, 1, 0], size: 0.042),
       ],
       "press_seat": [
         Spot(at: [0, 0.658, -0.979], out: [0, -0.866, -0.5], up: [0, 0.5, -0.866], size: 0.12),
@@ -118,27 +99,17 @@
       "pullup_bar": [
         Spot(at: [0.667, 1.95, 0.03], out: [0, 0, 1], up: [0, 1, 0], size: 0.045),
       ],
-      "row_seat": [
-        Spot(at: [0.15, 0.39, -0.09], out: [1, 0, 0], up: [0, 1, 0], size: 0.045),
-        Spot(at: [-0.15, 0.39, -0.09], out: [-1, 0, 0], up: [0, 1, 0], size: 0.045),
-      ],
       "row_tower": [
         Spot(at: [0, 1.629, 0.995], out: [0, 0, 1], up: [0, 1, 0], size: 0.046),
         Spot(at: [0, 1.629, 0.905], out: [0, 0, -1], up: [0, 1, 0], size: 0.046),
       ],
       "scurl_seat": [
-        Spot(at: [0.243, 0.525, 0.17], out: [1, 0, 0], up: [0, 1, 0], size: 0.046),
-        Spot(at: [-0.243, 0.525, 0.17], out: [-1, 0, 0], up: [0, 1, 0], size: 0.046),
         Spot(at: [0, 1.049, -0.355], out: [0, -0.242, -0.97], up: [0, 0.97, -0.242], size: 0.11),
       ],
       "shoulder_bench": [
-        Spot(at: [0.14, 0.415, 0.2], out: [1, 0, 0], up: [0, 1, 0], size: 0.05),
-        Spot(at: [-0.14, 0.415, 0.2], out: [-1, 0, 0], up: [0, 1, 0], size: 0.05),
         Spot(at: [0, 1.047, -0.288], out: [0, -0.342, -0.94], up: [0, 0.94, -0.342], size: 0.11),
       ],
       "shoulder_seat": [
-        Spot(at: [0.2, 0.415, 0.1], out: [1, 0, 0], up: [0, 1, 0], size: 0.05),
-        Spot(at: [-0.2, 0.415, 0.1], out: [-1, 0, 0], up: [0, 1, 0], size: 0.05),
         Spot(at: [0, 1.297, -0.65], out: [0, 0, -1], up: [0, 1, 0], size: 0.042),
       ],
       "smith_bar": [
@@ -146,8 +117,7 @@
         Spot(at: [-0.752, 0.12, 0], out: [-1, 0, 0], up: [0, 1, 0], size: 0.07),
       ],
       "smith_bench": [
-        Spot(at: [0.15, 0.405, 0.42], out: [1, 0, 0], up: [0, 1, 0], size: 0.05),
-        Spot(at: [-0.15, 0.405, 0.42], out: [-1, 0, 0], up: [0, 1, 0], size: 0.05),
+        Spot(at: [-0.15, 0.405, -0.42], out: [-1, 0, 0], up: [0, 1, 0], size: 0.042),
         Spot(at: [0, 2.099, -0.025], out: [0, 0, 1], up: [0, 1, 0], size: 0.046),
       ],
       "smith_frame": [
@@ -155,12 +125,9 @@
         Spot(at: [0, 2.099, -0.449], out: [0, 0, -1], up: [0, 1, 0], size: 0.046),
       ],
       "steep_incline_bench": [
-        Spot(at: [0.155, 0.395, 0.2], out: [1, 0, 0], up: [0, 1, 0], size: 0.044),
-        Spot(at: [-0.155, 0.395, 0.2], out: [-1, 0, 0], up: [0, 1, 0], size: 0.044),
         Spot(at: [0, 1.182, -0.566], out: [0, -0.5, -0.866], up: [0, 0.866, -0.5], size: 0.1),
       ],
       "thrust_bench": [
-        Spot(at: [0, 0.365, 0], out: [0, 0, 1], up: [0, 1, 0], size: 0.05),
         Spot(at: [0, 0.365, -0.29], out: [0, 0, -1], up: [0, 1, 0], size: 0.05),
       ],
     ]

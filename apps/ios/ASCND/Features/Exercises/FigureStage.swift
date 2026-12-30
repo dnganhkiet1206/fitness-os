@@ -571,17 +571,17 @@
       holder.addChild(model)
       if let mark = await brandMask() {
         var m = PhysicallyBasedMaterial()
-        m.baseColor = .init(tint: UIColor(white: 0.86, alpha: 1))
+        m.baseColor = .init(tint: UIColor(white: 0.46, alpha: 1)  // thép xỉn, chìm hơn logo quần)
         m.roughness = 0.45
-        m.metallic = 0.2
+        m.metallic = 0.35
         m.emissiveColor = .init(color: UIColor(white: 0.5, alpha: 1))
-        m.emissiveIntensity = 0.25
+        m.emissiveIntensity = 0.08
         m.blending = .transparent(opacity: .init(scale: 1, texture: .init(mark)))
         m.opacityThreshold = 0.5  // cắt theo nét: phần trong suốt không còn bắt sáng thành khung vuông
         FigureLogo.add(key, to: holder, material: m)
         // Bánh tạ đòn: một logo mỗi bánh, chỉ ở mặt ngoài (Kiệt 27/12).
         for side in key.hasPrefix("barbell") ? [Float(1), -1] : [] {
-          let e = ModelEntity(mesh: .generatePlane(width: 0.066, height: 0.066), materials: [m])
+          let e = ModelEntity(mesh: .generatePlane(width: 0.058, height: 0.058), materials: [m])
           e.orientation = simd_quatf(angle: side * .pi / 2, axis: [0, 1, 0])
           e.position = [side * plateFace(model), 0.130, 0]
           holder.addChild(e)
