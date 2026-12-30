@@ -26,8 +26,8 @@
     var time = 0.0
     var running = true
     var speed = 0.5
+    /// Chỗ cần nhìn của bước hiện tại (giây trong động tác): nhịp đầu đi chậm lại quanh đó, không dừng hẳn.
     var pause: Double?
-    private var held = 0.0
     var secondary: Float = 0
     var equipment: Float = 1
     var center: SIMD3<Float> = .zero
@@ -96,17 +96,23 @@
       return nil
     }
 
-    func restart(pause: Double?) { time = 0; held = 0; self.pause = pause }
+    func restart(pause: Double?) { time = 0; self.pause = pause }
+
+    /// Eases down to a quarter of the pace around the point of the step and back up again. The figure used to freeze there for
+    /// 2.2 s in every rep, which looked like the app hanging (Kiệt, 29/12/2026).
+    private func pace(_ duration: Double) -> Double {
+      guard let pause else { return 1 }
+      let away = abs(remainder(time - pause, duration)) / 0.45
+      guard away < 1 else { return 1 }
+      return 0.25 + 0.75 * away * away * (3 - 2 * away)
+    }
 
     func tick(_ dt: Double, duration: Double) {
       if running {
-        let before = time
-        if let pause, before <= pause, before + dt * speed >= pause, held < 2.2 {
-          time = pause
-          held += dt
-        } else {
-          time += dt * speed
-          if time >= duration { time -= duration; held = 0 }
+        time += dt * speed * pace(duration)
+        if time >= duration {
+          time -= duration
+          pause = nil  // chỉ nhịp đầu của bước đi chậm, các nhịp sau chạy đều
         }
       }
       let k = still ? 1 : Float(1 - exp(-dt * 7))
