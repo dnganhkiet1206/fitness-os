@@ -57,7 +57,7 @@
       } else {
         ZStack(alignment: .bottom) {
           room
-          if pack != nil { guideLines }
+          if pack != nil, stage != nil { guideLines }
           sheet
         }
         .overlay(alignment: .top) { header }
