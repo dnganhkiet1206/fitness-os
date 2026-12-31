@@ -73,4 +73,25 @@ struct TodayCtaTests {
     ])
     #expect(TodayRules.cta(on: monday, library: lib, trained: []) == .start)
   }
+
+  /// Đổi lịch của riêng một ngày thắng lịch mẫu: thẻ hôm nay và dải tuần không được nói khác nhau (Kiệt báo 30/12).
+  @Test func dayOverrideBeatsTheWeeklySchedule() {
+    func lib(_ day: RoutineDay, _ own: DayOverride) -> TemplateSnapshot {
+      TemplateSnapshot(routine: [day], templates: [push], overrides: [own], fetchedAt: EpochMillis(1))
+    }
+    let train = RoutineDay(dayOfWeek: 0, isRest: false, templateId: "push", startMinute: 1080)
+    let off = RoutineDay(dayOfWeek: 0, isRest: true, templateId: nil)
+    let rested = lib(train, DayOverride(date: monday, templateId: nil, isRest: true))
+    let movedIn = lib(off, DayOverride(date: monday, templateId: "push", isRest: false))
+    let otherDay = lib(train, DayOverride(date: tuesday, templateId: nil, isRest: true))
+    #expect(TodayRules.cta(on: monday, library: rested, trained: []) == .logFree)
+    #expect(TodayRules.cta(on: monday, library: movedIn, trained: []) == .start)
+    #expect(TodayRules.cta(on: monday, library: otherDay, trained: []) == .start)
+    #expect(DayTileOrder.plannedWorkoutHour(rested, on: monday) == nil)
+    #expect(DayTileOrder.plannedWorkoutHour(otherDay, on: monday) == 18)
+    for l in [rested, movedIn, otherDay] {
+      let planned = l.plan(for: monday, today: monday).template != nil
+      #expect((TodayRules.cta(on: monday, library: l, trained: []) == .start) == planned)
+    }
+  }
 }
