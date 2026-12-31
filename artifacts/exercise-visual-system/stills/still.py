@@ -90,6 +90,44 @@ if C.get('primary') is not None:
   k=mul(mul(rng(gp.outputs[1],.04,.09),rng(gp.outputs[2],.80,.86)).outputs[0],mul(rng(gp.outputs[2],1.04,.98),rng(ax.outputs[0],.004,.03)).outputs[0])
   SG=mul(k.outputs[0],None); sx_=N('ShaderNodeMix'); sx_.data_type='RGBA'; sx_.inputs[6].default_value=(.012,.012,.014,1); sx_.inputs[7].default_value=(.85,.1,.008,1); L(SG.outputs[0],sx_.inputs[0]); L(sx_.outputs[2],pr.inputs['Base Color'])
   pr.inputs['Emission Color'].default_value=(1,.13,.012,1); se=N('ShaderNodeMath'); se.operation='MULTIPLY'; se.inputs[1].default_value=.35; L(SG.outputs[0],se.inputs[0]); L(se.outputs[0],pr.inputs['Emission Strength'])
+  # Đùi trước vẽ riêng: bản đồ cơ để hở khe và cắt ngang trên gối. Ba bó (thẳng, ngoài, trong) liền nhau, rãnh mờ
+  # ở giữa, bó trong xuống thấp thành giọt nước, sợi cơ chạy chéo.
+  import numpy as np
+  body=bpy.data.objects['MasterBody']; rig=bpy.data.objects['MasterRig']; me=body.data; co=np.empty(len(me.vertices)*3,np.float32); me.vertices.foreach_get('co',co); co=co.reshape(-1,3)
+  W2=rig.matrix_world.inverted()@body.matrix_world; co=co@np.array(W2.to_3x3()).T+np.array(W2.translation)
+  dow=np.full(len(co),2,np.float32); ang=np.full(len(co),180,np.float32)
+  for side in ('l','r'):
+    h=np.array(rig.data.bones['thigh_'+side].head_local); kn=np.array(rig.data.bones['calf_'+side].head_local); ax_=kn-h; Lg=np.linalg.norm(ax_); ax_/=Lg
+    r=co-h; t=r@ax_/Lg; r=r-(r@ax_)[:,None]*ax_; fr=np.array([0,-1.,0]); fr-=fr@ax_*ax_; fr/=np.linalg.norm(fr); inn=np.cross(ax_,fr); inn*=-np.sign(inn[0]*h[0]) or 1
+    a=np.degrees(np.arctan2(r@inn,r@fr))-14; near=(np.sign(co[:,0])==np.sign(h[0]))&(t>0)&(t<1.15)&(np.linalg.norm(r,axis=1)<.16)
+    dow=np.where(near,t,dow); ang=np.where(near,a,ang)
+  for nm,v in (('thigh_t',dow),('thigh_a',ang)):
+    at=me.attributes.get(nm) or me.attributes.new(nm,'FLOAT','POINT'); at.data.foreach_set('value',v.astype(np.float32))
+  bm=bpy.data.materials['EVS_Body'].node_tree; BN=bm.nodes.new; BL=bm.links.new
+  tex=[n for n in bm.nodes if n.type=='TEX_IMAGE' and 'HighlightMap' in n.image.name][0]; outs=[l.to_socket for l in tex.outputs[0].links]
+  def attr(n): x=BN('ShaderNodeAttribute'); x.attribute_name=n; return x.outputs['Fac']
+  def op(o,*v):
+    m=BN('ShaderNodeMath'); m.operation=o
+    for i,x in enumerate(v):
+      if isinstance(x,(int,float)): m.inputs[i].default_value=x
+      else: BL(x,m.inputs[i])
+    return m.outputs[0]
+  def ss(a,b,x):
+    m=BN('ShaderNodeMapRange'); m.interpolation_type='SMOOTHSTEP'; m.inputs[1].default_value=a; m.inputs[2].default_value=b; BL(x,m.inputs[0]); return m.outputs[0]
+  t,a=attr('thigh_t'),attr('thigh_a'); fc=BN('ShaderNodeFloatCurve'); cu=fc.mapping.curves[0]
+  LOW=[(-110,.66),(-75,.82),(-45,.885),(-12,.85),(12,.85),(30,.93),(50,.965),(80,.90),(110,.72)]
+  for x,y in LOW[1:-1]: cu.points.new((x+110)/220,y)
+  cu.points[0].location=(0,LOW[0][1]); cu.points[-1].location=(1,LOW[-1][1]); fc.mapping.update(); BL(op('DIVIDE',op('ADD',a,110),220),fc.inputs[1]); low=fc.outputs[0]
+  edge=op('MULTIPLY',ss(.012,-.012,op('SUBTRACT',t,low)),op('MULTIPLY',ss(98,88,a),ss(-108,-96,a)))
+  # rãnh hai bên cơ thẳng đùi: khép dần về phía gối
+  g=op('ADD',14,op('MULTIPLY',op('SUBTRACT',1,t),26)); off=op('SUBTRACT',op('ABSOLUTE',a),g); groove=op('MULTIPLY',ss(4.5,.8,op('ABSOLUTE',off)),ss(.25,.45,t))
+  rf=op('ADD',op('MULTIPLY',op('ABSOLUTE',a),.30),op('MULTIPLY',t,5)); vm=op('ADD',op('MULTIPLY',t,30),op('MULTIPLY',op('ABSOLUTE',a),.12)); out_=ss(-.4,.4,off)
+  pha=op('ADD',op('MULTIPLY',rf,op('SUBTRACT',1,out_)),op('MULTIPLY',vm,out_))
+  wave=op('POWER',op('ADD',op('MULTIPLY',op('SINE',op('MULTIPLY',pha,6.2832)),.5),.5),2.0)
+  val=op('MULTIPLY',edge,op('MULTIPLY',op('SUBTRACT',.96,op('MULTIPLY',wave,.24)),op('SUBTRACT',1,op('MULTIPLY',groove,.6))))
+  cc=BN('ShaderNodeCombineColor'); BL(val,cc.inputs[0]); mx=BN('ShaderNodeMix'); mx.data_type='RGBA'; BL(tex.outputs[0],mx.inputs[6]); BL(cc.outputs[0],mx.inputs[7]); TH=mx.inputs[0]; TH.default_value=0
+  for o in outs: BL(mx.outputs[2],o)
+REST={}
 def strike(pose):
   # Dáng đứng không tập động tác nào: đặt tay / khuỷu / chân (toạ độ thế giới, bên trái; bên phải đối xứng), xoay thêm vài khớp (độ).
   if not pose: return
@@ -101,6 +139,9 @@ def strike(pose):
       for c in list(b.constraints): b.constraints.remove(c)
     h=r.pose.bones['hand_'+n]
     for c in list(h.constraints): h.constraints.remove(c)
+  # mỗi dáng bắt đầu lại từ tư thế gốc: góc xoay thêm của dáng trước không cộng dồn
+  for n,m in REST.items(): r.pose.bones[n].matrix_basis=m
+  for b in r.pose.bones: REST.setdefault(b.name,b.matrix_basis.copy())
   bpy.context.view_layer.update()
   sx=1 if (r.matrix_world@r.pose.bones['ctl_hand_l'].head).x>0 else -1
   for k,v in pose.items():
@@ -109,9 +150,7 @@ def strike(pose):
         b=r.pose.bones['ctl_%s_%s'%(k,side)]; M=(r.matrix_world@b.matrix).copy(); w=v.get(side,v['at']) if isinstance(v,dict) else v
         M.translation=Vector((w[0]*m,w[1],w[2])); b.matrix=r.matrix_world.inverted()@M; bpy.context.view_layer.update()
     else:
-      b=r.pose.bones[k]; q=Euler([math.radians(x) for x in v]).to_quaternion()
-      if b.rotation_mode=='QUATERNION': b.rotation_quaternion=b.rotation_quaternion@q
-      else: b.rotation_euler=(b.rotation_euler.to_quaternion()@q).to_euler(b.rotation_mode)
+      b=r.pose.bones[k]; b.matrix_basis=b.matrix_basis@Euler([math.radians(x) for x in v]).to_matrix().to_4x4()
       bpy.context.view_layer.update()
 RIG={'dark':[(1.3,1.9,.7,.35,2.4,170,(1,.93,.86)),(1.2,-1.9,.6,.35,2.4,140,(.8,.89,1)),(.3,0,2.2,1.4,.5,45,(1,.96,.92)),(-1.6,-1.6,1.2,1.2,1.2,26,(1,1,1))],
      'light':[(1.2,1.9,.9,.5,2.4,120,(1,.95,.9)),(1.1,-1.9,.8,.5,2.4,105,(.9,.95,1)),(.1,0,2.3,2.4,1.6,95,(1,1,1)),(-1.9,-1.3,1.2,2,2,60,(1,.98,.95)),(-1.9,1.3,.6,2,2,30,(.95,.97,1))]}
@@ -130,7 +169,7 @@ for q in C['shots']:
     k=max((max(xs)-min(xs))/2,(max(ys)-min(ys))/2)/.95
     T+=X*((max(xs)+min(xs))/2*tx*d)+Y*((max(ys)+min(ys))/2*ty*d); d*=k
   if C.get('primary') is not None:
-    light_up(q['primary']); SG.inputs[1].default_value=1 if q.get('glutes') else 0
+    light_up(q['primary']); TH.default_value=1 if q.get('thigh') else 0; SG.inputs[1].default_value=1 if q.get('glutes') else 0
   z=q.get('zoom',1); d/=z; cam.location=T+u*d+Y*q.get('dy',0)+X*q.get('dx',0)
   bpy.context.view_layer.update(); (None if C.get('hide') else logo.upright(cam))
   D=(-u).copy(); D.z=0; D.normalize(); side=V((D.y,-D.x,0)); B=V((T.x,T.y,(lo.z+hi.z)/2+.1)); effort.inputs[1].default_value=q.get('ef',.35 if q.get('m')=='light' else 1.3)

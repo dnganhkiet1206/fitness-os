@@ -54,44 +54,11 @@ public enum WorkoutArt {
     return images[((day.daysSinceEpoch % images.count) + images.count) % images.count]
   }
 
-  /// The picture shown while the user performs an exercise, or `nil` when no picture shows that exact movement
-  /// with that equipment. Someone mid-set reads the picture as an instruction, so a near match is worse than none.
-  ///
-  /// Hình ở màn đang tập (27/12): chỉ khi đúng động tác và đúng dụng cụ. Không có thì màn ấy vẽ nhóm cơ của bài.
-  public static func sessionImage(name: String, day: LocalDate) -> String? {
-    let n = MuscleGroup.fold(name)
-    let words = Set(n.split(whereSeparator: { !$0.isLetter }).map(String.init))
-    let motion: Motion
-    if words.contains("squat") || words.contains("squats") {
-      motion = .squat
-    } else if let m = self.motion(name: name) {
-      motion = m
-    } else {
-      return nil
-    }
-    // Chữ còn lại phải nằm trong cách gọi quen của đúng bài ấy; có chữ lạ ("incline", "cable", "goblet"…) là bài khác.
-    let allowed: Set<String> = switch motion {
-    case .bench: ["bench", "press", "barbell", "flat", "medium", "grip"]
-    case .squat: ["squat", "squats", "back", "barbell", "full"]
-    case .row: ["row", "rows", "bent", "over", "two", "dumbbell", "db"]
-    case .curl: ["curl", "curls", "dumbbell", "bicep", "biceps", "db", "standing"]
-    case .hammer: ["hammer", "curl", "curls", "dumbbell", "db", "standing"]
-    case .press: ["shoulder", "overhead", "press", "dumbbell", "db"]
-    case .raise: ["side", "lateral", "raise", "raises", "dumbbell", "db", "standing"]
-    case .deadlift: ["stiff", "leg", "legged", "romanian", "dumbbell", "db", "deadlift", "deadlifts"]
-    }
-    guard words.isSubset(of: allowed) else { return nil }
-    // Hình dựng bằng tạ đơn: tên không nói tạ gì mà bài thường tập bằng tạ đòn thì phải có chữ "dumbbell".
-    let dumbbell = words.contains("dumbbell") || words.contains("db")
-    if [.row, .press, .deadlift].contains(motion), !dumbbell { return nil }
-    let images = motion.images
-    return images[((day.daysSinceEpoch % images.count) + images.count) % images.count]
-  }
-
-  /// The athlete standing in a pose, with one muscle group lit, for an exercise that has no picture of its own.
+  /// The athlete standing in a pose, with one muscle group lit: the picture on the active set card for every exercise.
   /// The pose is no exercise at all, so it cannot be mistaken for the technique; the light says what the set trains.
   ///
-  /// Người đứng tạo dáng (Kiệt 27/12: "3D tư thế không tập bài gì, chỉ pose rồi gán vào"). Không rõ nhóm cơ: dáng không tô cơ.
+  /// Người đứng tạo dáng (Kiệt 27/12: "3D tư thế không tập bài gì, chỉ pose rồi gán vào"; 30/12: "không cần làm riêng cho từng
+  /// thẻ, chỉ làm cho nhóm cơ"). Không rõ nhóm cơ: dáng không tô cơ.
   public static func poseImage(muscles: [MuscleGroup]) -> String {
     let group = muscles.first { $0 != .cardio }
     return "workout-pose-\(group?.rawValue ?? "plain")"

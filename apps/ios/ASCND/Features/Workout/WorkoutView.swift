@@ -949,11 +949,11 @@ public struct WorkoutView: View {
     return (found?.muscles ?? []).filter { $0 != .cardio }
   }
 
-  /// Hình của bài. Chưa có hình 3D: người đứng tạo dáng, sáng nhóm cơ của bài.
+  /// Hình của bài: người đứng tạo dáng, sáng nhóm cơ của bài.
   private func focusFigure(
     _ row: PlannedSet, group: (key: String, name: String, rows: [PlannedSet])
   ) -> FocusArtView {
-    let art = WorkoutArt.sessionImage(name: group.name, day: today) ?? WorkoutArt.poseImage(muscles: focusMuscles(row))
+    let art = WorkoutArt.poseImage(muscles: focusMuscles(row))
     // Máy thấp thì hình nhỏ lại: nút "Xong set" luôn nằm trong màn.
     let height: CGFloat = pageHeight < 700 ? 168 : pageHeight < 800 ? 214 : 262
     let done = group.rows.filter { controller.progress.done[$0.key] == true }.count

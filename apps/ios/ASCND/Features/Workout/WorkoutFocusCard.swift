@@ -3,8 +3,8 @@ import ASCNDDesignSystem
 import SwiftUI
 import UIKit
 
-/// Large 3D athlete on the active set card, bleeding off the right edge. An exercise with its own picture shows that
-/// movement; any other shows the athlete standing in a pose with the trained muscles lit (`WorkoutArt.poseImage`).
+/// Large 3D athlete on the active set card, bleeding off the right edge: he stands in a pose with the
+/// trained muscles lit (`WorkoutArt.poseImage`).
 ///
 /// Hình ở màn đang tập (Kiệt 27/12): bố cục lệch, người tập lớn và tràn ra khỏi mép phải của thẻ.
 struct FocusArtView: View {
@@ -13,25 +13,11 @@ struct FocusArtView: View {
   /// Phần set của bài đã xong, 0…1: ánh sáng ấm dần theo buổi.
   var progress: Double = 0
 
-  private enum Kind { case square, landscape, bust, standing }
-  private var kind: Kind {
-    if WorkoutArt.poseIsFullBody(image) { return .standing }
-    if image.hasPrefix("workout-pose") { return .bust }
-    return image.contains("bench") ? .landscape : .square
-  }
-
-  /// Cỡ hình và phần tràn ra mép phải, theo bề cao của khối đầu thẻ.
-  private var scale: (height: CGFloat, shift: CGFloat) {
-    switch kind {
-    case .square: (1.08, 0.27)
-    case .landscape: (0.86, 0.2)
-    case .bust: (1.08, 0.12)
-    case .standing: (1.08, 0.24)
-    }
-  }
+  /// Dáng cả người (chân, mông, bắp chân) gầy hơn nên tràn ra mép phải nhiều hơn dáng nửa người.
+  private var fullBody: Bool { WorkoutArt.poseIsFullBody(image) }
 
   var body: some View {
-    let h = height * scale.height
+    let h = height * 1.08
     Image(image)
       .resizable()
       .scaledToFit()
@@ -39,10 +25,10 @@ struct FocusArtView: View {
       .mask {
         // dáng nửa người: tan dần ở đùi, không đứt thẳng
         LinearGradient(
-          stops: [.init(color: .black, location: 0), .init(color: .black, location: kind == .bust ? 0.8 : 1), .init(color: kind == .bust ? .clear : .black, location: 1)],
+          stops: [.init(color: .black, location: 0), .init(color: .black, location: fullBody ? 1 : 0.8), .init(color: fullBody ? .black : .clear, location: 1)],
           startPoint: .top, endPoint: .bottom)
       }
-      .offset(x: h * scale.shift)
+      .offset(x: h * (fullBody ? 0.24 : 0.12))
       .frame(height: height, alignment: .bottom)
       .frame(maxWidth: .infinity, alignment: .trailing)
       .accessibilityHidden(true)
