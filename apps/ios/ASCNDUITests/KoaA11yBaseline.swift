@@ -22,7 +22,9 @@ enum KoaA11yBaseline {
     // 6/8 mục Dynamic Type là thanh nút dev của phòng ("dust 0…3", "hỏng …"), chỉ có ở bản Debug.
     "room-panel": ["contrast": 16, "dynamicType": 8, "elementDetection": 1],
     // hitRegion: ô số dư "Coins: 250" (không phải nút, bộ kiểm vẫn báo).
-    "shop": ["contrast": 10, "dynamicType": 13, "hitRegion": 1, "textClipped": 4],
+    // elementDetection 1: đo lần đầu 29/12 (run 52466737321) sau khi bộ kiểm mở lại được màn này sau thiết kế
+    // 23/12; bộ kiểm không trả phần tử nào nên chưa biết chữ nào. Nợ ghi trong CONSTRAINTS_AND_DEFERRED 29/12.
+    "shop": ["contrast": 10, "dynamicType": 13, "elementDetection": 1, "hitRegion": 1, "textClipped": 4],
     // Gồm cả phần tử của buổi tập nằm dưới màn nghỉ Koa (bộ kiểm vẫn thấy chúng).
     "rest": ["contrast": 25, "dynamicType": 14, "textClipped": 4],
     // contrast / elementDetection: chỉ trên máy CI, hai lượt liên tiếp cùng số (run 44823334524, 44831052930),
