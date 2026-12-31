@@ -4,14 +4,14 @@ import numpy as np
 from db import *
 
 
-PITCH, KNEE = 55, 24                             # trunk from upright; knee bend; both held through the rep
+PITCH, KNEE, SIT = 55, 26, .18                   # trunk from upright; knee bend; how far the dumbbells hang in front of the ankle, which the hips sit back to balance; all held through the rep
 OUT, TOP = (7, 9), -82                           # upper arm away from the body; from hanging, how far the elbow travels back and up
 WAVE = lambda u: smooth(min(u / .6, 1.))
 timeline = rep(1.2, .5, 1.9)
 
 
 def pose(u, wide=0.):
-    M = stand(PITCH, KNEE, look=18, back=-3 + 11 * u); g = np.radians(4 + (-TOP - 4) * u); w = np.radians(OUT[0] + (OUT[1] - OUT[0]) * u + wide * WAVE(u)); up = U(A([np.sin(w), np.sin(g) * np.cos(w), -np.cos(g) * np.cos(w)]))
+    M = stand(PITCH, KNEE, look=18, back=-3 + 11 * u, load=SIT); g = np.radians(4 + (-TOP - 4) * u); w = np.radians(OUT[0] + (OUT[1] - OUT[0]) * u + wide * WAVE(u)); up = U(A([np.sin(w), np.sin(g) * np.cos(w), -np.cos(g) * np.cos(w)]))
     fore = U(A([-.05 * u, -.07 - .10 * u, -1.])); return (M, *arm(M, up, fore, A([-1., 0, 0]), A([0, -1., 0])))
 
 

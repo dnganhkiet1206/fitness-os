@@ -6,6 +6,7 @@ from db import *
 
 BLOCK = .045                                     # height of the block (calf_block.py)
 HIGH, SOFT, ARM, AHEAD = 35, 4, 7, 3             # heel up from flat, degrees; what is left of the knee bend; the hanging arms: elbow, and in front of the side seam
+OVER = .64, .94                                  # the weight between ankle (0) and ball of the foot (1): at the bottom, at the top
 HEEL, LEAN = .003, 3                              # under the heel at the bottom; the trunk leans with the legs, degrees
 KEYS = ([0, 8, 16, 24, 32, 40, 48, 56, 64, 72, 80, 90, 100],)
 timeline = rep(1.2, .8, 1.8)
@@ -25,7 +26,7 @@ LOW = solve(lambda q: heel(SIGN * q) - HEEL, -40, 5)
 
 def pose(u, out):
     q = LOW + (HIGH - LOW) * u; M = trunk(about(X, LEAN), look=LEAN, raise_=-4., back=2.); F = foot(SIGN * q); ank = pt(F, J['ankle'])
-    over = ank[1] + (ROOT[1] - ank[1]) * (.42 + .48 * u); hj = pt(M['pelvis'], J['hip'])      # where the weight goes: near the middle of the foot, then over its ball
+    over = ank[1] + (ROOT[1] - ank[1]) * (OVER[0] + (OVER[1] - OVER[0]) * u); hj = pt(M['pelvis'], J['hip'])      # where the weight goes: over the ball of the foot, which alone stands on the block
     g = np.radians(SOFT); L = (lt ** 2 + lc ** 2 + 2 * lt * lc * np.cos(g)) ** .5; hy = (over - .12 * ank[1]) / .88; wide = ank[0] - hj[0]; dy = hy - ank[1]
     move(M, A([0, hy, ank[2] + (L ** 2 - wide ** 2 - dy ** 2) ** .5]) - hj * A([0, 1, 1])); leg(M, ank); M['foot'] = F; M['ball'] = at(np.eye(3), B0, ROOT)
     w, a, e = np.radians(out), np.radians(AHEAD), np.radians(ARM); up = U(A([np.sin(w), -np.sin(a), -np.cos(w)])); ahead = A([-.02, -1., 0]); ahead = U(ahead - up * (ahead @ up))

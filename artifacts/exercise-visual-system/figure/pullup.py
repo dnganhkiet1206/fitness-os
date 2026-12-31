@@ -25,7 +25,7 @@ def legs(M):
 def place(u):
     """Trunk hung under the bar: how high it is and how far behind the bar."""
     lift = lambda M, z: move(M, A([0, 0, z])) or M
-    M = body(0); s = pt(M['clavicle'], J['shoulder']); z0 = BAR - ((la + lb + ALONG) ** 2 * .9945 - (HOLD - s[0]) ** 2 - .02 ** 2) ** .5 - s[2]; low = pt(M['head'], A([0, -.09, CHIN]))[2] + z0
+    M = body(0); s = pt(M['clavicle'], J['shoulder']); z0 = BAR - ((la + lb + ALONG) ** 2 * .966 - (HOLD - s[0]) ** 2 - .02 ** 2) ** .5 - s[2]; low = pt(M['head'], A([0, -.09, CHIN]))[2] + z0
     M = body(1); high = BAR + .045; z1 = high - pt(M['head'], A([0, -.09, CHIN]))[2]; M = body(u); z = low + (high - low) * u - pt(M['head'], A([0, -.09, CHIN]))[2]; lift(M, z)
     F = np.concatenate([carried(M, b, _f[g(_f[:, 2])]) for b, g in (('spine_03', lambda q: q < 1.5), ('head', lambda q: q > 1.53))]); F = F[np.abs(F[:, 2] - BAR) < .06]; s = pt(M['clavicle'], J['shoulder']); hung = .02 + .07 * smooth(u) - s[1]
     need = -F[:, 1].min() + NEAR if len(F) else -9; return M, hung, need
