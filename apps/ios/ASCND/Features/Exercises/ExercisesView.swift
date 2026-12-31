@@ -751,7 +751,7 @@ struct AddExerciseSheet: View {
           useExisting(first.exercise)
         } label: {
           Text(String(localized: "ex.dup.use \(first.exercise.primaryName)"))
-            .font(.system(size: 15, weight: .semibold))
+            .font(DS.TextStyle.sized(15, .semibold))
             .foregroundStyle(.white)
             .lineLimit(1)
             .padding(.horizontal, DS.Spacing.md)

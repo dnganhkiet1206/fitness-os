@@ -313,7 +313,9 @@ struct ManualLogView: View {
       Color.clear.frame(width: 44 + DS.Spacing.sm + 32)
     }
     .eyebrow()
-    .accessibilityHidden(true)
+    // Tên cột đọc một lần như tiêu đề bảng, thay vì giấu chữ đang hiện (bộ kiểm trợ năng 29/12).
+    .accessibilityElement(children: .combine)
+    .accessibilityAddTraits(.isHeader)
   }
 
   /// Rộng theo cỡ chữ, để số thứ tự không tràn khỏi vòng tròn.
@@ -351,7 +353,10 @@ struct ManualLogView: View {
       }
       .frame(width: setCol, height: max(32, setCol))
       .background(row.warmup ? Self.rose.opacity(0.12) : DS.Color.secondary.swiftUI, in: Circle())
-      .accessibilityHidden(true)
+      // Số set đang hiện thì đọc được ("Set 2"); ngọn lửa khởi động thì ô bên cạnh đã nói.
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel(Text(verbatim: "\(String(localized: "manualLog.col.set")) \(working ?? 0)"))
+      .accessibilityHidden(working == nil)
       // Gạch ngang, không phải "kg": cột đã nói đơn vị, ô trống là bodyweight.
       numberField(
         text("w:\(row.id)", row.weight) { await log.setWeight($0, row: row.id) }, bad: bad.contains(.weight),

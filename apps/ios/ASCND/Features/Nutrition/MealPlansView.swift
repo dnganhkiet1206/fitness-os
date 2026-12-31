@@ -138,7 +138,7 @@ struct PlanRowView: View {
       }
       // Chú thích cho dãy chấm (15/10, audit: chấm không nhãn khó hiểu).
       Text(verbatim: "\(fill.values.filter { $0 > 0 }.count)/7")
-        .font(.system(size: 11, weight: .medium).monospacedDigit())
+        .font(DS.TextStyle.sized(11, .medium).monospacedDigit())
         .foregroundStyle(DS.Color.mutedForeground.swiftUI)
         .padding(.leading, 2)
     }
@@ -265,7 +265,7 @@ struct MealPlanView: View {
         Button { day = d } label: {
           VStack(spacing: 2) {
             Text(verbatim: "\(d + 1)")
-              .font(.system(size: 15, weight: .semibold).monospacedDigit())
+              .font(DS.TextStyle.sized(15, .semibold).monospacedDigit())
             Text(verbatim: kcal > 0 ? DiaryView.whole(kcal) : "—")
               .font(DS.TextStyle.number(10, .caption2))
               .lineLimit(1)

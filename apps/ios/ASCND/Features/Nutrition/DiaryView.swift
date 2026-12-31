@@ -1096,7 +1096,7 @@ private struct UsualSlotRow: View {
 private struct PlanTag: View {
   var body: some View {
     Text("plan.tag")
-      .font(.system(size: 10, weight: .bold))
+      .font(DS.TextStyle.sized(10, .bold))
       .foregroundStyle(DS.Color.metricOrangeGraphic.swiftUI)
       .padding(.horizontal, 6).padding(.vertical, 2)
       .background(DS.Color.metricOrangeGraphic.swiftUI.opacity(0.12), in: Capsule())
