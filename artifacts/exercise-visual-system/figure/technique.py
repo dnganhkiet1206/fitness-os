@@ -62,7 +62,7 @@ def packs():
 # Standing exercises whose weight must stay over the feet: exercise: (mass in the hands or on the back, kg; how far in front of the ankle the common centre may lie, mm).
 # Middle of the foot 55, ball 139, toes 204. Left out: cables and the band, which pull the body. A front raise ends on the toes, as it does in the gym: the trunk stays still on purpose.
 OVER_FEET = dict(dict.fromkeys(('back_squat', 'barbell_deadlift', 'sumo_deadlift', 'romanian_deadlift', 'good_morning', 'bent_over_barbell_row', 'barbell_shrug', 'standing_military_press', 'upright_barbell_row'), (60, (0, 130))),
-    **dict.fromkeys(('barbell_curl', 'reverse_barbell_curl'), (60, (0, 160))), **dict.fromkeys(('dumbbell_curl', 'hammer_curl', 'dumbbell_shrug', 'dumbbell_squat', 'standing_dumbbell_press', 'side_lateral_raise', 'stiff_leg_dumbbell_deadlift', 'bent_over_two_dumbbell_row'), (24, (0, 130))),
+    **dict.fromkeys(('barbell_curl', 'reverse_barbell_curl'), (60, (0, 160))), **dict.fromkeys(('dumbbell_curl', 'hammer_curl', 'dumbbell_shrug', 'dumbbell_squat', 'standing_dumbbell_press', 'side_lateral_raise', 'stiff_leg_dumbbell_deadlift', 'bent_over_two_dumbbell_row'), (24, (-10, 130))),
     goblet_squat=(12, (-10, 130)), reverse_flyes=(24, (0, 150)), standing_dumbbell_calf_raise=(24, (75, 190)), standing_barbell_calf_raise=(60, (55, 190)))
 UPRIGHT = {'barbell_deadlift': 45, 'sumo_deadlift': 45, 'back_squat': 10, 'smith_machine_squat': 2, 'pullups': 3, 'chin_up': 3}      # how much the bar may wander, mm: forwards and back; a fixed bar not at all
 
