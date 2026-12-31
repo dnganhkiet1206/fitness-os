@@ -88,7 +88,7 @@ struct BrandLockup: View {
         .interpolation(.high)
         .frame(width: 37, height: 37)
       Text(String(localized: "brand.name"))
-        .font(.system(size: 22, weight: .bold))
+        .font(DS.TextStyle.sized(22, .bold))
         .tracking(0.6)
         .foregroundStyle(DS.Color.foreground.swiftUI)
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)

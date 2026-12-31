@@ -118,7 +118,7 @@ struct DetailSheet<Icon: View, Tag: View, Content: View>: View {
                   .minimumScaleFactor(0.8)
               }
               Text(verbatim: s.value)
-                .font(.system(size: 20, weight: .bold).monospacedDigit())
+                .font(DS.TextStyle.sized(20, .bold).monospacedDigit())
                 .foregroundStyle(DS.Color.foreground.swiftUI)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
