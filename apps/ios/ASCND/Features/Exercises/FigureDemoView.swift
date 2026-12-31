@@ -49,6 +49,9 @@
     /// Màu nhấn của mọi màn tập luyện. Cam chỉ dành cho cơ đang làm việc.
     private static let accent = WorkoutsHomeView.accent
 
+    /// Màu cơ phụ trên nhân vật (`FigureSkin.metal`, `second`).
+    private static let secondaryTint = Color(red: 0.93, green: 0.70, blue: 0.36)
+
     private var current: FigureGuide.Step? { pack.flatMap { $0.guide.steps.indices.contains(step) ? $0.guide.steps[step] : nil } }
 
     var body: some View {
@@ -200,11 +203,13 @@
             .minimumScaleFactor(0.85)
             .accessibilityAddTraits(.isHeader)
           if !muscles.isEmpty {
-            Text(verbatim: muscles)
-              .font(DS.TextStyle.footnote)
-              .foregroundStyle(DS.Color.mutedForeground.swiftUI)
-              .lineLimit(1)
-              .minimumScaleFactor(0.8)
+            muscleLine(muscles, role: "eg.demo3d.legend.primary", strong: true)
+          }
+          // Luôn chừa sẵn chỗ: bấm nút thì tên hiện ra, nhân vật không bị xê dịch.
+          if !secondaryMuscles.isEmpty {
+            muscleLine(secondaryMuscles, role: "eg.demo3d.legend.secondary", strong: false)
+              .opacity(showSecondary ? 1 : 0)
+              .accessibilityHidden(!showSecondary)
           }
         }
         .frame(maxWidth: .infinity)
@@ -227,6 +232,58 @@
         .filter { $0.roleKey == "eg.demo3d.legend.primary" }
         .map { String(localized: String.LocalizationValue($0.nameKey)) }
         .joined(separator: " · ")
+    }
+
+    /// Tên cơ phụ lấy từ đúng các vùng sáng lên khi bấm nút, không lấy từ chú giải của bài (chú giải có thể kể cơ không vẽ trên người).
+    private var secondaryMuscles: String {
+      guard let guide = pack?.guide else { return "" }
+      return guide.secondary.compactMap { Self.muscleKey($0, pull: guide.primary.contains { $0 == "lats" || $0 == "delt_rear" }) }
+        .map { String(localized: String.LocalizationValue("eg.demo3d.legend." + $0)) }
+        .joined(separator: " · ")
+    }
+
+    /// Vùng trên nhân vật → khoá tên cơ. Vùng cầu vai trải xuống giữa lưng: bài kéo gọi là lưng giữa, bài đẩy và nâng gọi là cầu vai.
+    private static func muscleKey(_ region: String, pull: Bool) -> String? {
+      switch region {
+      case "abs": "rectusAbdominis"
+      case "adductors": "adductors"
+      case "biceps": "bicepsBrachii"
+      case "brachialis": "brachialis"
+      case "calves": "calves"
+      case "chest": "pectoralisMajor"
+      case "chest_lower": "pectoralisMajorSternocostal"
+      case "chest_upper": "pectoralisMajorClavicular"
+      case "delt_front": "deltoidAnterior"
+      case "delt_rear": "deltoidPosterior"
+      case "delt_side": "deltoidLateral"
+      case "forearms": "forearms"
+      case "glutes": "gluteusMaximus"
+      case "hams": "hamstrings"
+      case "lats": "latissimusDorsi"
+      case "lower_back": "erectorSpinae"
+      case "quads": "quadriceps"
+      case "rear_cuff": "rotatorCuffPosterior"
+      case "traps": pull ? "trapezius" : "trapeziusUpper"
+      case "triceps": "tricepsBrachii"
+      default: nil
+      }
+    }
+
+    /// Một dòng tên cơ. Khi đang hiện cơ phụ, cả hai dòng có chấm màu và chữ Chính / Phụ để biết màu nào là cơ nào.
+    private func muscleLine(_ names: String, role: String, strong: Bool) -> some View {
+      HStack(spacing: 5) {
+        if showSecondary || !strong {
+          Circle().fill(strong ? DS.Color.metricOrange.swiftUI : Self.secondaryTint).frame(width: 6, height: 6)
+          Text(verbatim: String(localized: String.LocalizationValue(role)) + ": " + names)
+        } else {
+          Text(verbatim: names)
+        }
+      }
+      .font(DS.TextStyle.footnote)
+      .foregroundStyle(DS.Color.mutedForeground.swiftUI)
+      .lineLimit(1)
+      .minimumScaleFactor(0.75)
+      .accessibilityElement(children: .combine)
     }
 
     private func round(_ symbol: String, label: LocalizedStringKey, tint: Color? = nil, action: @escaping () -> Void) -> some View {
