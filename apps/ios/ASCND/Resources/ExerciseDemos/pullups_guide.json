@@ -23,7 +23,7 @@
     {
       "id": "whole",
       "view": "angle",
-      "height": 5.4,
+      "height": 5.8,
       "lines": [],
       "text": {
         "en": {
@@ -43,7 +43,7 @@
     {
       "id": "hang",
       "view": "front",
-      "height": 5.3,
+      "height": 5.8,
       "pause": 0.2,
       "lines": [
         {
@@ -79,7 +79,7 @@
     {
       "id": "blades",
       "view": "back",
-      "height": 5.3,
+      "height": 5.8,
       "pause": 0.7,
       "lines": [
         {
@@ -115,7 +115,7 @@
     {
       "id": "elbows",
       "view": "front",
-      "height": 5.3,
+      "height": 5.8,
       "pause": 1.9,
       "lines": [
         {
@@ -151,7 +151,7 @@
     {
       "id": "top",
       "view": "angle",
-      "height": 5.4,
+      "height": 5.8,
       "pause": 1.9,
       "lines": [
         {
