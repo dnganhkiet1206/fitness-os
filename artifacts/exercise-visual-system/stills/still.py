@@ -101,7 +101,9 @@ if C.get('primary') is not None:
     r=co-h; t=r@ax_/Lg; r=r-(r@ax_)[:,None]*ax_; fr=np.array([0,-1.,0]); fr-=fr@ax_*ax_; fr/=np.linalg.norm(fr); inn=np.cross(ax_,fr); inn*=-np.sign(inn[0]*h[0]) or 1
     a=np.degrees(np.arctan2(r@inn,r@fr))-14; near=(np.sign(co[:,0])==np.sign(h[0]))&(t>0)&(t<1.15)&(np.linalg.norm(r,axis=1)<.16)
     dow=np.where(near,t,dow); ang=np.where(near,a,ang)
-  for nm,v in (('thigh_t',dow),('thigh_a',ang)):
+  # bụng: |x| và quãng cong quanh thân tính từ giữa bụng (s); ngoài thân thì đẩy ra xa
+  trunk=(co[:,2]>.95)&(co[:,2]<1.36)&(np.abs(co[:,0])<.19); arc=np.where(trunk,.13*np.arctan2(np.abs(co[:,0]),np.maximum(-co[:,1]+.02,-.05)),9)
+  for nm,v in (('thigh_t',dow),('thigh_a',ang),('ab_x',np.where(trunk,np.abs(co[:,0]),9)),('ab_s',arc),('ab_z',co[:,2])):
     at=me.attributes.get(nm) or me.attributes.new(nm,'FLOAT','POINT'); at.data.foreach_set('value',v.astype(np.float32))
   bm=bpy.data.materials['EVS_Body'].node_tree; BN=bm.nodes.new; BL=bm.links.new
   tex=[n for n in bm.nodes if n.type=='TEX_IMAGE' and 'HighlightMap' in n.image.name][0]; outs=[l.to_socket for l in tex.outputs[0].links]
@@ -125,6 +127,22 @@ if C.get('primary') is not None:
   pha=op('ADD',op('MULTIPLY',rf,op('SUBTRACT',1,out_)),op('MULTIPLY',vm,out_))
   wave=op('POWER',op('ADD',op('MULTIPLY',op('SINE',op('MULTIPLY',pha,6.2832)),.5),.5),2.0)
   val=op('MULTIPLY',edge,op('MULTIPLY',op('SUBTRACT',.96,op('MULTIPLY',wave,.24)),op('SUBTRACT',1,op('MULTIPLY',groove,.6))))
+  # Bụng vẽ riêng: sáu múi bo góc khớp với khối cơ có sẵn trên người (rãnh ngang ở 1.193 và 1.128 m), cơ liên sườn hai bên
+  # chạy chéo, mép trên bám theo bờ sườn.
+  mul=lambda *v: v[0] if len(v)==1 else op('MULTIPLY',v[0],mul(*v[1:]))
+  mn=lambda a,b: op('MINIMUM',a,b); ab=lambda x: op('ABSOLUTE',x); sub=lambda a,b: op('SUBTRACT',a,b); add=lambda a,b: op('ADD',a,b)
+  x,sa,z=attr('ab_x'),attr('ab_s'),attr('ab_z')
+  w=add(.050,op('MULTIPLY',ss(1.05,1.20,z),.019)); gx=mn(sub(x,.0024),sub(w,x))
+  bow=op('MULTIPLY',ss(.0,.06,x),.006)                       # rãnh ngang hơi cong lên phía ngoài
+  zb=sub(z,bow); gz=mn(sub(mn(ab(sub(zb,1.193)),ab(sub(zb,1.128))),.0018),sub(1.252,zb)); r=.013
+  rd=lambda g: op('POWER',op('MAXIMUM',sub(r,g),0),2.0)
+  d=sub(r,op('SQRT',add(rd(gx),rd(gz))))
+  hair=lambda ph,k: sub(1,op('MULTIPLY',op('POWER',add(op('MULTIPLY',op('SINE',op('MULTIPLY',ph,6.2832)),.5),.5),2.0),k))
+  pack=mul(ss(.0,.0045,d),add(.80,op('MULTIPLY',ss(.002,.013,d),.18)),hair(op('DIVIDE',x,.0042),.13))
+  diag=sub(z,op('MULTIPLY',sa,.75)); fing=op('DIVIDE',add(diag,.004),.034); saw=op('FRACT',fing); seam=ss(.0,.13,mn(saw,sub(1,saw)))
+  rib=add(1.236,op('MULTIPLY',ss(.07,.17,sa),.040)); tooth=op('MULTIPLY',op('POWER',ab(sub(op('FRACT',op('DIVIDE',sa,.036)),.5)),1.5),.035)
+  side=mul(ss(.0,.006,sub(x,add(w,.0032))),ss(.0,.006,sub(sub(rib,tooth),z)),ss(.235,.205,sa),hair(op('DIVIDE',diag,.0058),.20),add(.70,op('MULTIPLY',seam,.30)),.80)
+  AB=BN('ShaderNodeMix'); BL(val,AB.inputs[2]); BL(add(pack,side),AB.inputs[3]); AB.inputs[0].default_value=0; val=AB.outputs[0]; AB=AB.inputs[0]
   cc=BN('ShaderNodeCombineColor'); BL(val,cc.inputs[0]); mx=BN('ShaderNodeMix'); mx.data_type='RGBA'; BL(tex.outputs[0],mx.inputs[6]); BL(cc.outputs[0],mx.inputs[7]); TH=mx.inputs[0]; TH.default_value=0
   for o in outs: BL(mx.outputs[2],o)
 REST={}
@@ -169,7 +187,7 @@ for q in C['shots']:
     k=max((max(xs)-min(xs))/2,(max(ys)-min(ys))/2)/.95
     T+=X*((max(xs)+min(xs))/2*tx*d)+Y*((max(ys)+min(ys))/2*ty*d); d*=k
   if C.get('primary') is not None:
-    light_up(q['primary']); TH.default_value=1 if q.get('thigh') else 0; SG.inputs[1].default_value=1 if q.get('glutes') else 0
+    light_up(q['primary']); TH.default_value=1 if q.get('thigh') or q.get('abs') else 0; AB.default_value=1 if q.get('abs') else 0; SG.inputs[1].default_value=1 if q.get('glutes') else 0
   z=q.get('zoom',1); d/=z; cam.location=T+u*d+Y*q.get('dy',0)+X*q.get('dx',0)
   bpy.context.view_layer.update(); (None if C.get('hide') else logo.upright(cam))
   D=(-u).copy(); D.z=0; D.normalize(); side=V((D.y,-D.x,0)); B=V((T.x,T.y,(lo.z+hi.z)/2+.1)); effort.inputs[1].default_value=q.get('ef',.35 if q.get('m')=='light' else 1.3)
