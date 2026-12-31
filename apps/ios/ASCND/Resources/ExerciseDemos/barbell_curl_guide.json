@@ -1,0 +1,145 @@
+{
+  "schema": 1,
+  "primary": [
+    "biceps"
+  ],
+  "secondary": [
+    "brachialis",
+    "forearms"
+  ],
+  "equipment": "barbell_60kg",
+  "heights": {
+    "angle": 4.6,
+    "side": 4.2
+  },
+  "steps": [
+    {
+      "id": "whole",
+      "view": "angle",
+      "height": 4.6,
+      "lines": [],
+      "text": {
+        "en": {
+          "title": "Watch the whole rep",
+          "body": "Main muscle: biceps. Also working: brachialis (outer arm), forearms. Curl up firmly, lower slowly."
+        },
+        "es": {
+          "title": "Mira la repetición completa",
+          "body": "Músculo principal: bíceps. También trabajan: braquial (lado externo del brazo), antebrazos. Sube con decisión y baja despacio."
+        },
+        "vi": {
+          "title": "Xem trọn động tác",
+          "body": "Cơ chính: tay trước. Cơ phụ: tay trước ngoài, cẳng tay. Cuốn thanh lên, siết tay trước, rồi hạ chậm."
+        }
+      }
+    },
+    {
+      "id": "grip",
+      "view": "front",
+      "height": 3.8,
+      "pause": 0.9,
+      "lines": [
+        {
+          "from": {
+            "joint": "elbow"
+          },
+          "to": {
+            "joint": "wrist"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Shoulder-width grip",
+          "body": "Palms face up. Keep your wrists in line with your forearms."
+        },
+        "es": {
+          "title": "Agarre al ancho de los hombros",
+          "body": "Palmas hacia arriba. Muñecas en línea con los antebrazos."
+        },
+        "vi": {
+          "title": "Nắm ngửa, rộng bằng vai",
+          "body": "Lòng bàn tay hướng lên trên, cổ tay giữ thẳng."
+        }
+      }
+    },
+    {
+      "id": "elbows",
+      "view": "side",
+      "height": 3.8,
+      "pause": 1.9,
+      "fade_equipment": true,
+      "lines": [
+        {
+          "from": {
+            "joint": "shoulder"
+          },
+          "to": {
+            "joint": "elbow"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Elbows stay by your ribs",
+          "body": "Only your forearms move. Do not swing your elbows forward."
+        },
+        "es": {
+          "title": "Codos junto a las costillas",
+          "body": "Solo se mueven los antebrazos. No lleves los codos adelante."
+        },
+        "vi": {
+          "title": "Khoá khuỷu bên sườn",
+          "body": "Khuỷu đứng yên cả rep. Khuỷu chạy ra trước thì vai trước làm thay tay trước."
+        }
+      }
+    },
+    {
+      "id": "still",
+      "view": "side",
+      "height": 4.2,
+      "pause": 1.2,
+      "fade_equipment": true,
+      "lines": [
+        {
+          "from": {
+            "joint": "hip"
+          },
+          "to": {
+            "joint": "shoulder"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Keep your body still",
+          "body": "Do not lean back to lift the bar. That is cheating the rep: go lighter."
+        },
+        "es": {
+          "title": "Cuerpo quieto",
+          "body": "No te eches atrás para subir la barra. Eso es hacer trampa: baja el peso."
+        },
+        "vi": {
+          "title": "Không cheat",
+          "body": "Không ngả lưng, không lắc hông lấy đà. Phải lắc mới lên được thì bớt tạ."
+        }
+      }
+    }
+  ]
+}

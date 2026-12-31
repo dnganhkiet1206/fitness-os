@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "id": "reverse_barbell_curl",
+  "title": "Reverse Barbell Curl",
+  "family_label": "reverse_barbell_curl (nhân vật tự nặn)",
+  "aliases": [
+    "reverse barbell curl",
+    "barbell reverse curl",
+    "reverse curl",
+    "reverse curls"
+  ],
+  "usdz": null,
+  "loop": null,
+  "poster": "reverse_barbell_curl_poster",
+  "duration_s": 4.9,
+  "camera": {
+    "position": null,
+    "target": null
+  },
+  "legend": [
+    {
+      "hex": "#E8552B",
+      "name_key": "eg.demo3d.legend.forearms",
+      "role_key": "eg.demo3d.legend.primary"
+    },
+    {
+      "hex": "#E8552B",
+      "name_key": "eg.demo3d.legend.brachialis",
+      "role_key": "eg.demo3d.legend.primary"
+    },
+    {
+      "hex": "#F2A33A",
+      "name_key": "eg.demo3d.legend.bicepsBrachii",
+      "role_key": "eg.demo3d.legend.secondary"
+    }
+  ],
+  "roles": {
+    "primary": [
+      "brachioradialis",
+      "brachialis"
+    ],
+    "secondary": [
+      "biceps_brachii"
+    ],
+    "stabilizing": [
+      "rectus_abdominis"
+    ]
+  },
+  "focus_prefix": null,
+  "motion": null,
+  "full_prefix": null,
+  "review": null,
+  "note": "29/12: bản chuẩn, nắm sấp, rộng bằng vai; chưa có huấn luyện viên duyệt",
+  "modules": {}
+}

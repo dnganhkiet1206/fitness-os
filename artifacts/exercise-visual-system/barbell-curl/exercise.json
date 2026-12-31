@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "exercise_id": "barbell_curl",
+  "exercise_name": "Barbell Curl",
+  "exercise_category": "upper_body_pull",
+  "equipment": [
+    "barbell"
+  ],
+  "primary_muscles": [
+    "biceps_brachii"
+  ],
+  "secondary_muscles": [
+    "forearm_muscles"
+  ],
+  "stabilizing_muscles": [
+    "rectus_abdominis"
+  ],
+  "motion_source_id": "solved_figure_pose_v1",
+  "motion_source_type": "MANUAL_KEYFRAME",
+  "motion_source_license": "Original motion solved by figure/bbcurl.py in this repository. No third-party motion data, no motion capture, no generated video.",
+  "motion_source_verification": "UNVERIFIED — NOT APPROVED FOR PRODUCTION",
+  "app_demo": {
+    "title": "Barbell Curl",
+    "family_label": "barbell_curl (nhân vật tự nặn)",
+    "figure_only": true,
+    "note": "29/12: bản chuẩn, nắm rộng bằng vai; chưa có huấn luyện viên duyệt",
+    "review": null,
+    "aliases": [
+      "barbell curl",
+      "barbell biceps curl",
+      "standing barbell curl"
+    ],
+    "catalog_order": 16,
+    "duration_s": 4.7
+  },
+  "motion_provenance": [
+    {
+      "what": "motion",
+      "source": "figure/bbcurl.py (this repository): every pose is solved from the lengths of the hand-made figure",
+      "license": "original work of this repository"
+    },
+    {
+      "what": "shoulder-width underhand grip, elbows by the ribs, trunk still, bar to the upper chest",
+      "source": "YouTube pQfJR-sSIvA (NASM)",
+      "license": "facts (read or watched only, nothing downloaded or copied)"
+    }
+  ]
+}

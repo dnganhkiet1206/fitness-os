@@ -201,6 +201,8 @@ extension EnvironmentValues {
 /// Độ nghiêng điện thoại, đọc từng khung theo đồng hồ của sân khấu.
 @MainActor
 final class KoaTiltSensor {
+  /// Người dùng tắt chiều sâu của phòng (Kiệt 28/12). Mặc định bật nên lưu "đã tắt".
+  nonisolated static let offKey = "koa.spatial.off"
   private let motion = CMMotionManager()
   private var tilt = KoaParallax.Tilt()
   private var on = false
@@ -356,6 +358,7 @@ struct StudioTallRoom: View {
             StudioBroken(item: broken, t: reduceMotion ? 0 : t, drop: Double(drop), k: k, side: room.side)
               .frame(width: size.width, height: size.height)
               .offset(x: shot.shift(layer.plane.amp) * k)
+              .transition(.identity)
           }
           if layer.id == "wall", let run = neonRepair, let shot = KoaRepairLayer.shot(run.shots, at: timeline.date, start: run.start) {
             Canvas { ctx, _ in
@@ -365,11 +368,13 @@ struct StudioTallRoom: View {
               KoaRepairLayer.drawNeon(&c, shot.neon)
             }
             .frame(width: size.width, height: size.height)
+            .transition(.identity)
           }
           if !reduceMotion, layer.id == "wall", !options.light, broken != .neon, neonRepair == nil {
             StudioNeon(t: t, drop: Double(drop), k: k, side: room.side, neon: Color(hex: live.neon))
               .frame(width: size.width, height: size.height)
               .offset(x: shot.shift(layer.plane.amp) * k)
+              .transition(.identity)
           }
         }
       }

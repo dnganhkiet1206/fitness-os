@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "exercise_id": "incline_dumbbell_curl",
+  "exercise_name": "Incline Dumbbell Curl",
+  "exercise_category": "upper_body_pull_isolation",
+  "equipment": [
+    "dumbbell",
+    "incline_bench"
+  ],
+  "primary_muscles": [
+    "biceps_brachii"
+  ],
+  "secondary_muscles": [
+    "forearm_muscles"
+  ],
+  "stabilizing_muscles": [
+    "deltoid_anterior"
+  ],
+  "motion_source_id": "solved_figure_pose_v1",
+  "motion_source_type": "MANUAL_KEYFRAME",
+  "motion_source_license": "Original motion solved by figure/inccurl.py in this repository. No third-party motion data, no motion capture, no generated video.",
+  "motion_source_verification": "UNVERIFIED — NOT APPROVED FOR PRODUCTION",
+  "app_demo": {
+    "title": "Incline Dumbbell Curl",
+    "family_label": "incline_dumbbell_curl (nhân vật tự nặn)",
+    "figure_only": true,
+    "note": "29/12: bản chuẩn, ghế 60 độ so với phương ngang, hai tay cùng lúc, lòng bàn tay ngửa suốt; chưa có huấn luyện viên duyệt",
+    "review": null,
+    "aliases": [
+      "incline dumbbell curl",
+      "incline dumbbell curls",
+      "seated incline dumbbell curl"
+    ],
+    "catalog_order": 39,
+    "duration_s": 4.9
+  },
+  "motion_provenance": [
+    {
+      "what": "motion",
+      "source": "figure/inccurl.py (this repository): every pose is solved from the lengths of the hand-made figure",
+      "license": "original work of this repository"
+    },
+    {
+      "what": "back on an incline bench of 45 to 60 degrees, arms hanging straight down behind the trunk, upper arms still, palms up, dumbbells lowered until the arms are almost straight",
+      "source": "YouTube soxrZlIl35U (ScottHermanFitness, Seated Incline Dumbbell Bicep Curl); healthline.com, setforset.com, puregym.com, legionathletics.com and repfitness.com incline dumbbell curl (search summaries)",
+      "license": "facts (read or watched only, nothing downloaded or copied)"
+    }
+  ]
+}

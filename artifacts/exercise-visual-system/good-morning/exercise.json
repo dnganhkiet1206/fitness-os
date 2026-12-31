@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "exercise_id": "good_morning",
+  "exercise_name": "Good Morning",
+  "exercise_category": "lower_body_hinge",
+  "equipment": [
+    "barbell"
+  ],
+  "primary_muscles": [
+    "hamstrings",
+    "gluteus_maximus"
+  ],
+  "secondary_muscles": [
+    "erector_spinae"
+  ],
+  "stabilizing_muscles": [
+    "rectus_abdominis"
+  ],
+  "motion_source_id": "solved_figure_pose_v1",
+  "motion_source_type": "MANUAL_KEYFRAME",
+  "motion_source_license": "Original motion solved by figure/goodmorning.py in this repository. No third-party motion data, no motion capture, no generated video.",
+  "motion_source_verification": "UNVERIFIED — NOT APPROVED FOR PRODUCTION",
+  "app_demo": {
+    "title": "Good Morning",
+    "family_label": "good_morning (nhân vật tự nặn)",
+    "figure_only": true,
+    "note": "29/12: bản chuẩn, thanh trên cơ cầu vai, gối cong nhẹ, thân dừng khoảng 20 độ trên phương ngang; chưa có huấn luyện viên duyệt",
+    "review": null,
+    "aliases": [
+      "good morning",
+      "barbell good morning",
+      "good mornings"
+    ],
+    "catalog_order": 30,
+    "duration_s": 5.0
+  },
+  "motion_provenance": [
+    {
+      "what": "motion",
+      "source": "figure/goodmorning.py (this repository): every pose is solved from the lengths of the hand-made figure",
+      "license": "original work of this repository"
+    },
+    {
+      "what": "bar on the upper back, chest up, back tight, knees just slightly bent, hips back, trunk close to level at the bottom",
+      "source": "YouTube dEJ0FTm-CEk (Renaissance Periodization, High Bar Good Morning); nasm.org, experiencelife.lifetime.life and gymshark.com good mornings (search summaries)",
+      "license": "facts (read or watched only, nothing downloaded or copied)"
+    }
+  ]
+}

@@ -8,7 +8,7 @@ import bpy
 A = np.array; U = K.unit; J = K.J; d, d2, f, o = K.d, K.d2, K.f, K.o
 KEYS = ([0, 9, 18, 27, 36, 45, 54, 63, 72, 81, 90, 100],); RETURNS = True      # RETURNS: the rep runs the keys forwards and back
 CHEST = .040                                   # gap between chest and floor at the bottom
-HAND, LEAD, TOE_OUT = .290, .060, 8            # wrist from the middle; shoulder ahead of the wrist with straight arms; fingers turned out
+HAND, LEAD, TOE_OUT = .330, .080, 8            # wrist from the middle; shoulder ahead of the wrist with straight arms; fingers turned out
 FEET = .085                                    # balls of the feet from the middle
 FLEX, LOOK = -14, 6                             # heel a little behind the ball of the foot, so the toes bend about 60 degrees; head a little up
 OPEN = dict(index=(8, 2, 0), middle=(8, 3, 0), ring=(8, 3, 0), pinky=(7, 2, 0), thumb=(0, 0, 0))      # fingers flat on the floor
@@ -52,7 +52,7 @@ def timeline(fps, top=.4, down=1.8, hold=.3, up=1.3):
 
 def frame(i):
     u = min(max(i, 0), 100) / 100; u = u * u * (3 - 2 * u); M = body(high + (low - high) * u, u); s = pt(M['clavicle'], J['shoulder']); w = WRIST
-    pole = U(A([1., .8, .4])); el = two(s, w, la, lb, pole); ud, fd = U(el - s), U(w - el); M['upperarm'] = at(turn(d, f, ud, -pole), J['shoulder'], s)
+    pole = U(A([1., 1., .4])); el = two(s, w, la, lb, pole); ud, fd = U(el - s), U(w - el); M['upperarm'] = at(turn(d, f, ud, -pole), J['shoulder'], s)
     to = np.radians(TOE_OUT); hd = A([np.sin(to), -np.cos(to), 0]); palm = A([0, 0, -1.]); Rh = turn(d2, -o, hd, palm); M['hand'] = at(Rh, J['wrist'], w); M['lowerarm'] = at(turn(d2, -o, fd, -hd), J['elbow'], el)
     for n, open_ in OPEN.items():
         acc = np.eye(3)

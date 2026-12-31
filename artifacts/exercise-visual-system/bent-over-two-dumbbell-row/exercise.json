@@ -107,6 +107,11 @@
       "what": "muscle roles (target -> primary, synergists -> secondary, stabilizers -> stabilizing)",
       "source": "ExRx https://exrx.net/WeightExercises/BackGeneral/BBBentOverRow",
       "license": "facts"
+    },
+    {
+      "what": "figure version (28/12/2026): trunk held at 55 degrees, elbows close, dumbbells beside the waist",
+      "source": "figure/row.py (this repository), solved from the figure's own lengths; technique checked against YouTube QFq5jdwWwX4, fFmwY2dA2ds (watched only, nothing downloaded or copied)",
+      "license": "original work of this repository; facts"
     }
   ],
   "phase_cues": {
@@ -333,7 +338,7 @@
   "app_demo": {
     "title": "Bent Over Two-Dumbbell Row",
     "family_label": "row",
-    "note": "Kiệt 14–15/11: sai tư thế. Làm lại theo 2 video YouTube người thật + Garage Gym Reviews, PowerliftingTechnique, Muscle & Strength: thân gập ~52° và giữ nguyên, gối hơi gập, lưng thẳng, cổ trung tính; khuỷu sát thân kéo về phía hông, tạ lên ngang eo. QA 17/17. Chờ Kiệt xem lại",
+    "note": "28/12: dựng lại trên nhân vật tự nặn, bản chuẩn (không phải biến thể); chưa có huấn luyện viên duyệt",
     "review": null,
     "aliases": [
       "bent over two-dumbbell row",

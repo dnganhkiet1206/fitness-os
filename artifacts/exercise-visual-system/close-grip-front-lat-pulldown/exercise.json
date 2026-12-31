@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "exercise_id": "close_grip_front_lat_pulldown",
+  "exercise_name": "Close-Grip Front Lat Pulldown",
+  "exercise_category": "upper_body_pull",
+  "equipment": [
+    "cable_machine"
+  ],
+  "primary_muscles": [
+    "latissimus_dorsi"
+  ],
+  "secondary_muscles": [
+    "biceps_brachii",
+    "trapezius_middle",
+    "deltoid_posterior"
+  ],
+  "stabilizing_muscles": [
+    "rectus_abdominis"
+  ],
+  "motion_source_id": "solved_figure_pose_v1",
+  "motion_source_type": "MANUAL_KEYFRAME",
+  "motion_source_license": "Original motion solved by figure/closepull.py in this repository. No third-party motion data, no motion capture, no generated video.",
+  "motion_source_verification": "UNVERIFIED — NOT APPROVED FOR PRODUCTION",
+  "app_demo": {
+    "title": "Close-Grip Front Lat Pulldown",
+    "family_label": "close_grip_front_lat_pulldown (nhân vật tự nặn)",
+    "figure_only": true,
+    "note": "29/12: bản chuẩn trên máy cáp, thanh thẳng, nắm sấp vừa trong vai; chưa có huấn luyện viên duyệt",
+    "review": null,
+    "aliases": [
+      "close-grip front lat pulldown",
+      "close grip front lat pulldown",
+      "close grip lat pulldown",
+      "close grip pulldown"
+    ],
+    "catalog_order": 56,
+    "duration_s": 4.3
+  },
+  "motion_provenance": [
+    {
+      "what": "motion",
+      "source": "figure/closepull.py (this repository): every pose is solved from the lengths of the hand-made figure",
+      "license": "original work of this repository"
+    },
+    {
+      "what": "seated with the thighs under the pads, overhand grip on the straight bar just inside the shoulders, shoulder blades down first, elbows down in front of the body and close to the ribs, bar to the upper chest, only a slight lean back, slow return",
+      "source": "YouTube ecRF8ERf2q4 (Bodybuilding.com, Close Grip Front Lat Pulldown); puregym.com, breakingmuscle.com, sweat.com and legionathletics.com close-grip lat pulldown (search summaries)",
+      "license": "facts (read or watched only, nothing downloaded or copied)"
+    }
+  ]
+}

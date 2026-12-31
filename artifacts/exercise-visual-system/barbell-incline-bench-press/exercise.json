@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "exercise_id": "barbell_incline_bench_press",
+  "exercise_name": "Barbell Incline Bench Press - Medium Grip",
+  "exercise_category": "upper_body_push",
+  "equipment": [
+    "barbell",
+    "bench"
+  ],
+  "primary_muscles": [
+    "pectoralis_major_clavicular"
+  ],
+  "secondary_muscles": [
+    "pectoralis_major_sternocostal",
+    "deltoid_anterior",
+    "triceps_brachii"
+  ],
+  "stabilizing_muscles": [
+    "rectus_abdominis"
+  ],
+  "motion_source_id": "solved_figure_pose_v1",
+  "motion_source_type": "MANUAL_KEYFRAME",
+  "motion_source_license": "Original motion solved by figure/inclbar.py in this repository. No third-party motion data, no motion capture, no generated video.",
+  "motion_source_verification": "UNVERIFIED — NOT APPROVED FOR PRODUCTION",
+  "app_demo": {
+    "title": "Barbell Incline Bench Press - Medium Grip",
+    "family_label": "barbell_incline_bench_press (nhân vật tự nặn)",
+    "figure_only": true,
+    "note": "29/12: bản chuẩn, ghế nghiêng 30 độ, tay rộng hơn vai một chút; không vẽ giá đỡ; chưa có huấn luyện viên duyệt",
+    "review": null,
+    "aliases": [
+      "barbell incline bench press - medium grip",
+      "incline barbell bench press",
+      "incline bench press",
+      "barbell incline bench press"
+    ],
+    "catalog_order": 31,
+    "duration_s": 5.0
+  },
+  "motion_provenance": [
+    {
+      "what": "motion",
+      "source": "figure/inclbar.py (this repository): every pose is solved from the lengths of the hand-made figure",
+      "license": "original work of this repository"
+    },
+    {
+      "what": "bench about 30 degrees, shoulder blades back and down, bar to the upper chest, pressed over the shoulders",
+      "source": "YouTube SrqOu55lrYU (ScottHermanFitness); nasm.org, barbend.com, legionathletics.com incline barbell bench press (search summaries)",
+      "license": "facts (read or watched only, nothing downloaded or copied)"
+    }
+  ]
+}

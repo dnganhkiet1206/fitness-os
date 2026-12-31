@@ -1,0 +1,131 @@
+{
+  "schema": 1,
+  "primary": [
+    "quads",
+    "glutes"
+  ],
+  "secondary": [
+    "adductors",
+    "abs"
+  ],
+  "equipment": "dumbbell_12kg",
+  "shadow": [
+    1.25,
+    1.35
+  ],
+  "steps": [
+    {
+      "id": "whole",
+      "view": "angle",
+      "height": 4.4,
+      "lines": [],
+      "text": {
+        "en": {
+          "title": "Watch the whole rep",
+          "body": "Main muscles: quads, glutes. Also working: inner thighs, abs. You only need one dumbbell. Go down slowly, drive up firmly."
+        },
+        "es": {
+          "title": "Mira la repetición completa",
+          "body": "Músculos principales: cuádriceps, glúteos. También trabajan: aductores, abdomen. Solo necesitas una mancuerna. Baja despacio y sube con decisión."
+        },
+        "vi": {
+          "title": "Xem trọn động tác",
+          "body": "Cơ chính: đùi trước, mông. Cơ phụ: đùi trong, bụng. Xuống chậm, rồi đạp mạnh sàn đứng lên. Chỉ cần một quả tạ đơn."
+        }
+      }
+    },
+    {
+      "id": "hold",
+      "view": "angle",
+      "height": 2.6,
+      "focus": 1.28,
+      "pause": 0.3,
+      "lines": [],
+      "text": {
+        "en": {
+          "title": "Cup the top of the dumbbell",
+          "body": "Palms under and around the top end, dumbbell upright against your chest. Elbows down, near your ribs."
+        },
+        "es": {
+          "title": "Sujeta la parte de arriba",
+          "body": "Palmas por debajo y alrededor del extremo superior, mancuerna vertical junto al pecho. Codos hacia abajo, cerca de las costillas."
+        },
+        "vi": {
+          "title": "Ôm tạ sát ngực",
+          "body": "Dựng đứng quả tạ, hai tay đỡ đầu tạ phía trên. Khuỷu chỉ xuống sàn."
+        }
+      }
+    },
+    {
+      "id": "depth",
+      "view": "side",
+      "height": 3.9,
+      "pause": 2.4,
+      "lines": [
+        {
+          "from": {
+            "joint": "hip"
+          },
+          "to": {
+            "joint": "knee"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Thighs level with the floor",
+          "body": "Chest open, back straight, dumbbell stays at your chest. Heels stay down."
+        },
+        "es": {
+          "title": "Muslos paralelos al suelo",
+          "body": "Pecho abierto, espalda recta, la mancuerna junto al pecho. Los talones no se levantan."
+        },
+        "vi": {
+          "title": "Xuống tới khi đùi ngang sàn",
+          "body": "Ngực mở, gồng core. Tạ không rời ngực, gót không nhấc."
+        }
+      }
+    },
+    {
+      "id": "knees",
+      "view": "front",
+      "height": 3.9,
+      "pause": 2.4,
+      "lines": [
+        {
+          "from": {
+            "joint": "knee"
+          },
+          "to": {
+            "joint": "toe"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Knees follow your toes",
+          "body": "Toes turned out a little. Push your knees the same way, never let them cave in."
+        },
+        "es": {
+          "title": "Rodillas en la línea de los pies",
+          "body": "Puntas un poco hacia fuera. Empuja las rodillas en esa dirección, sin que se junten."
+        },
+        "vi": {
+          "title": "Gối mở theo mũi chân",
+          "body": "Mũi chân hơi xoay ra. Hai gối chụm vào nhau là sai form."
+        }
+      }
+    }
+  ]
+}

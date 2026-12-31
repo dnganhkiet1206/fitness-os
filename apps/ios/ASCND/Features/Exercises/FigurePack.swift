@@ -22,7 +22,7 @@
     }
     /// `["down", 2.0]`: tên pha và số giây.
     struct Phase: Decodable, Equatable {
-      enum Kind: String, Decodable { case top, down, bottom, up, ready, open, squeeze, close }
+      enum Kind: String, Decodable { case top, down, bottom, up, ready, open, pull, push, squeeze, close, together }
       let kind: Kind
       let seconds: Double
       init(from decoder: Decoder) throws {
@@ -74,32 +74,43 @@
       data.withUnsafeBytes { b in (0..<span[1]).map { b.loadUnaligned(fromByteOffset: span[0] + $0 * 4, as: Float.self) } }
     }
 
-    /// Hai khung kề nhau quanh thời điểm `t` (giây, tự quay vòng) và phần lẻ giữa chúng.
-    private func frames(at t: Double) -> (Int, Int, Float) {
-      let f = (t / duration - floor(t / duration)) * Double(motion.frames)
-      let a = min(Int(f), motion.frames - 1)
-      return (a, (a + 1) % motion.frames, Float(f - Double(a)))
+    /// The four frames around time `t` (seconds, looping) and the share of each: a uniform cubic B-spline, so speed
+    /// changes evenly between the 24 stored frames a second instead of in steps on a 60 or 120 Hz screen.
+    ///
+    /// Bốn khung quanh thời điểm `t` và phần của từng khung: chuyển động liền mạch ở màn hình 120 Hz.
+    private func frames(at t: Double) -> ([Int], SIMD4<Float>) {
+      let n = motion.frames
+      let f = (t / duration - floor(t / duration)) * Double(n)
+      let a = min(Int(f), n - 1)
+      let u = Float(f - Double(a)), v: Float = 1 - u
+      let first: Float = v * v * v / 6
+      let second: Float = (3 * u * u * u - 6 * u * u + 4) / 6
+      let last: Float = u * u * u / 6
+      let shares = SIMD4<Float>(first, second, 1 - first - second - last, last)
+      return ([(a + n - 1) % n, a, (a + 1) % n, (a + 2) % n], shares)
     }
 
     func weights(at t: Double) -> [Float] {
-      let (a, b, u) = frames(at: t), k = motion.shapes
+      let (at, share) = frames(at: t), k = motion.shapes
       // tách từng bước: gộp một dòng thì trình biên dịch trên CI hết giờ suy luận kiểu (PR 1232)
       return (0..<k).map { (i: Int) -> Float in
-        let from: Float = weights[a * k + i]
-        let to: Float = weights[b * k + i]
-        return from + (to - from) * u
+        var sum: Float = 0
+        for s in 0..<4 { sum += weights[at[s] * k + i] * share[s] }
+        return sum
       }
     }
 
     /// Vị trí khớp trái (và tâm thanh đòn) theo tên, trong hệ của người mẫu.
     func joint(_ name: String, at t: Double) -> SIMD3<Float>? {
       guard let j = motion.joints.firstIndex(of: name) else { return nil }
-      let (a, b, u) = frames(at: t), n = motion.joints.count * 3
+      let (at, share) = frames(at: t), n = motion.joints.count * 3
       func p(_ f: Int) -> SIMD3<Float> {
         let o: Int = f * n + j * 3
         return SIMD3<Float>(track[o], track[o + 1], track[o + 2])
       }
-      return simd_mix(p(a), p(b), SIMD3(repeating: u))
+      var sum = SIMD3<Float>()
+      for s in 0..<4 { sum += p(at[s]) * share[s] }
+      return sum
     }
 
     /// Pha đang chạy tại `t` và phần đã đi trong pha đó.
@@ -149,13 +160,33 @@
       let lines: [Line]
       let text: [String: Words]
     }
+    /// A cable machine: tower, lifted stack, and where the wire runs (metres, the figure's own axes).
+    ///
+    /// Máy cáp: trụ, phần tạ được nâng, và đường đi của dây.
+    struct Cable: Decodable {
+      let tower: String
+      let load: String
+      /// Chỗ dây rời ròng rọc, và chỗ dây chạy xuống khối tạ.
+      let pulley: [Float]
+      let drop: [Float]
+      /// Mắt treo dây, tính từ tâm thanh kéo.
+      let hook: [Float]
+      /// Độ cao đỉnh khối tạ lúc nghỉ.
+      let top: Float
+      /// Cả máy dời đi bao nhiêu; bỏ trống thì đứng nguyên chỗ.
+      let at: [Float]?
+    }
     let schema: Int
     let primary: [String]
     let secondary: [String]
     /// Dụng cụ đi theo tay; bỏ trống cho bài chỉ dùng thân người.
     let equipment: String?
+    /// Mỗi tay một cái (tạ đơn): đặt theo khớp `bar`, `bar_axis`, `bar_palm` của tay trái, tay phải là ảnh gương.
+    let pair: Bool?
     /// Dây kháng lực nối hai nắm tay (khớp `bar` và `tail`), giãn theo tay.
     let band: Bool?
+    /// Máy cáp kéo `equipment`.
+    let cable: Cable?
     /// Bóng dưới sàn to hơn bóng người đứng bao nhiêu lần (ngang, dọc).
     let shadow: [Float]?
     /// Bóng nhỏ ở chỗ chạm sàn: x, z, rộng, dài (mét).
@@ -168,6 +199,8 @@
     let heights: [String: Float]?
     /// Tâm xoay theo chiều trước–sau (mét, + về phía chân người nằm); bỏ trống thì xoay quanh bàn chân người đứng.
     let center: Float?
+    /// Hướng riêng của góc "chéo" (độ, 0 = chính diện), khi máy tập che người nhìn từ trước.
+    let yaw: Float?
     let steps: [Step]
   }
 #endif

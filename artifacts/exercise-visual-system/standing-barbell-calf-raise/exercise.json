@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "exercise_id": "standing_barbell_calf_raise",
+  "exercise_name": "Standing Barbell Calf Raise",
+  "exercise_category": "lower_body_isolation",
+  "equipment": [
+    "barbell",
+    "step"
+  ],
+  "primary_muscles": [
+    "gastrocnemius_medial",
+    "gastrocnemius_lateral"
+  ],
+  "secondary_muscles": [
+    "soleus"
+  ],
+  "stabilizing_muscles": [
+    "erector_spinae",
+    "rectus_abdominis"
+  ],
+  "motion_source_id": "solved_figure_pose_v1",
+  "motion_source_type": "MANUAL_KEYFRAME",
+  "motion_source_license": "Original motion solved by figure/barcalf.py in this repository. No third-party motion data, no motion capture, no generated video.",
+  "motion_source_verification": "UNVERIFIED — NOT APPROVED FOR PRODUCTION",
+  "app_demo": {
+    "title": "Standing Barbell Calf Raise",
+    "family_label": "standing_barbell_calf_raise (nhân vật tự nặn)",
+    "figure_only": true,
+    "note": "29/12: bản chuẩn, thanh trên cơ cầu vai, mũi chân trên bục 4,5 cm; không vẽ giá đỡ; chưa có huấn luyện viên duyệt",
+    "review": null,
+    "aliases": [
+      "standing barbell calf raise",
+      "barbell calf raise",
+      "barbell standing calf raise"
+    ],
+    "catalog_order": 38,
+    "duration_s": 5.0
+  },
+  "motion_provenance": [
+    {
+      "what": "motion",
+      "source": "figure/barcalf.py (this repository): every pose is solved from the lengths of the hand-made figure",
+      "license": "original work of this repository"
+    },
+    {
+      "what": "bar on the upper back, not the neck, balls of the feet on a low block, knees almost straight and still, heels from low to as high as possible, short pause at the top",
+      "source": "YouTube 3UWi44yN-wM (ScottHermanFitness, Standing Barbell Calf Raise); bodybuilding.com, fitnessvolt.com, betterme.world and musclewiki.com barbell calf raise (search summaries)",
+      "license": "facts (read or watched only, nothing downloaded or copied)"
+    }
+  ]
+}

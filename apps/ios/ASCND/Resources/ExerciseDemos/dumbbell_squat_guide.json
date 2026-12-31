@@ -1,0 +1,160 @@
+{
+  "schema": 1,
+  "primary": [
+    "quads",
+    "glutes"
+  ],
+  "secondary": [
+    "adductors",
+    "lower_back"
+  ],
+  "equipment": "dumbbell_12kg",
+  "pair": true,
+  "heights": {
+    "angle": 4.4,
+    "front": 4.6,
+    "side": 4.4,
+    "back": 4.6
+  },
+  "steps": [
+    {
+      "id": "whole",
+      "view": "angle",
+      "height": 4.4,
+      "lines": [],
+      "text": {
+        "en": {
+          "title": "Watch the whole rep",
+          "body": "Main muscles: quads, glutes. Also working: inner thighs, lower back. Go down slowly, drive up firmly."
+        },
+        "es": {
+          "title": "Mira la repetición completa",
+          "body": "Músculos principales: cuádriceps, glúteos. También trabajan: aductores, zona lumbar. Baja despacio y sube con decisión."
+        },
+        "vi": {
+          "title": "Xem trọn động tác",
+          "body": "Cơ chính: đùi trước, mông. Cơ phụ: đùi trong, lưng dưới. Xuống chậm, rồi đạp mạnh sàn đứng lên."
+        }
+      }
+    },
+    {
+      "id": "hang",
+      "view": "side",
+      "height": 4.2,
+      "lines": [
+        {
+          "from": {
+            "joint": "shoulder"
+          },
+          "to": {
+            "joint": "wrist"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Your arms only hold",
+          "body": "The dumbbells hang straight under your shoulders, over mid-foot. Do not let them drift forward."
+        },
+        "es": {
+          "title": "Los brazos solo sujetan",
+          "body": "Las mancuernas cuelgan bajo los hombros, sobre el medio del pie. Que no se vayan adelante."
+        },
+        "vi": {
+          "title": "Tay chỉ giữ tạ",
+          "body": "Tạ buông thẳng hai bên người. Tạ trôi ra trước sẽ kéo lưng cong theo."
+        }
+      }
+    },
+    {
+      "id": "knees",
+      "view": "front",
+      "height": 4.2,
+      "pause": 2.6,
+      "lines": [
+        {
+          "from": {
+            "joint": "hip"
+          },
+          "to": {
+            "joint": "knee"
+          },
+          "style": "solid",
+          "dots": [
+            false,
+            true
+          ],
+          "mirror": true
+        },
+        {
+          "from": {
+            "joint": "knee"
+          },
+          "to": {
+            "joint": "toe"
+          },
+          "style": "solid",
+          "dots": [
+            false,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Knees follow your toes",
+          "body": "Feet shoulder-width, toes slightly out. Do not let your knees cave in."
+        },
+        "es": {
+          "title": "Rodillas hacia las puntas",
+          "body": "Pies al ancho de los hombros, puntas algo afuera. Que las rodillas no se junten."
+        },
+        "vi": {
+          "title": "Gối mở theo mũi chân",
+          "body": "Chân rộng bằng vai, mũi chân hơi xoay ra. Hai gối chụm vào nhau là sai form."
+        }
+      }
+    },
+    {
+      "id": "depth",
+      "view": "side",
+      "height": 4.0,
+      "pause": 2.65,
+      "lines": [
+        {
+          "from": {
+            "joint": "hip"
+          },
+          "to": {
+            "joint": "knee"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Thighs level with the floor",
+          "body": "Back straight, whole foot on the floor. Push the floor away to stand up."
+        },
+        "es": {
+          "title": "Muslos paralelos al suelo",
+          "body": "Espalda recta, todo el pie en el suelo. Empuja el suelo para subir."
+        },
+        "vi": {
+          "title": "Xuống tới khi đùi ngang sàn",
+          "body": "Lưng thẳng, gồng core. Cả bàn chân bám sàn, gót không nhấc."
+        }
+      }
+    }
+  ]
+}

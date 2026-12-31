@@ -22,6 +22,7 @@ def mesh(name, G):
 bpy.ops.wm.read_factory_settings(use_empty=True)
 body, P = mesh('Figure', F)
 import bmesh
+once = lambda x: list(dict.fromkeys(x))             # no repeats, order kept: a set would shuffle the points on every build and every app file would change
 
 
 def detail(box, at, way, reach, fh=.0024, gap=.004):
@@ -33,14 +34,14 @@ def detail(box, at, way, reach, fh=.0024, gap=.004):
     for m in (1, -1):
         f_ = np.array([m, 1, 1]); a_, w_ = V(at * f_), V(np.array(way) * f_); me = body.data; bm = bmesh.new(); bm.from_mesh(me)
         near = [v for v in bm.verts if all(box[0][i] - .02 < (v.co[i] * f_[i]) < box[1][i] + .02 for i in range(3))]; near = set(near); fs = [x for x in bm.faces if all(v in near for v in x.verts)]
-        geo = list({v for x in fs for v in x.verts}) + list({e for x in fs for e in x.edges}) + fs
+        geo = once(v for x in fs for v in x.verts) + once(e for x in fs for e in x.edges) + fs
         bmesh.ops.bisect_plane(bm, geom=geo, plane_co=a_, plane_no=w_, clear_outer=True); old = set(bm.verts)
         tmp = bpy.data.meshes.new('t'); Q = q if m == 1 else q[:, ::-1]; tmp.from_pydata((p * f_).tolist(), [], Q.tolist()); tmp.update()
         if (sum(x.center.dot(x.normal) * x.area for x in tmp.polygons) - sum(V(a_).dot(x.normal) * x.area for x in tmp.polygons)) < 0: tmp.flip_normals()
-        bm.from_mesh(tmp); new = {v for v in bm.verts if v not in old}; fs = [x for x in bm.faces if x.verts[0] in new]
-        bmesh.ops.bisect_plane(bm, geom=list(new) + list({e for x in fs for e in x.edges}) + fs, plane_co=a_ + w_ * gap, plane_no=w_, clear_inner=True)
+        bm.from_mesh(tmp); new = [v for v in bm.verts if v not in old]; mine = set(new); fs = [x for x in bm.faces if x.verts[0] in mine]
+        bmesh.ops.bisect_plane(bm, geom=new + once(e for x in fs for e in x.edges) + fs, plane_co=a_ + w_ * gap, plane_no=w_, clear_inner=True)
         rim = [e for e in bm.edges if e.is_boundary]; rim = [e for e in rim if all(abs((v.co - a_).dot(w_)) < gap * 1.5 for v in e.verts)]
-        bmesh.ops.bridge_loops(bm, edges=rim); bmesh.ops.remove_doubles(bm, verts=list({v for e in rim if e.is_valid for v in e.verts}), dist=.0004)
+        bmesh.ops.bridge_loops(bm, edges=rim); bmesh.ops.remove_doubles(bm, verts=once(v for e in rim if e.is_valid for v in e.verts), dist=.0004)
         left = sum(e.is_boundary for e in bm.edges); bm.to_mesh(me); bm.free(); me.update(); me.polygons.foreach_set('use_smooth', [True] * len(me.polygons)); print('DETAIL', m, 'verts', len(me.vertices), 'open edges', left)
 
 

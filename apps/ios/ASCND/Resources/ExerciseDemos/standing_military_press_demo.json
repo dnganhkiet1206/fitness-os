@@ -1,0 +1,62 @@
+{
+  "schema": 1,
+  "id": "standing_military_press",
+  "title": "Standing Military Press",
+  "family_label": "standing_military_press (nhân vật tự nặn)",
+  "aliases": [
+    "standing military press",
+    "military press",
+    "overhead press",
+    "barbell overhead press",
+    "standing barbell press"
+  ],
+  "usdz": null,
+  "loop": null,
+  "poster": "standing_military_press_poster",
+  "duration_s": 4.4,
+  "camera": {
+    "position": null,
+    "target": null
+  },
+  "legend": [
+    {
+      "hex": "#E8552B",
+      "name_key": "eg.demo3d.legend.deltoidAnterior",
+      "role_key": "eg.demo3d.legend.primary"
+    },
+    {
+      "hex": "#E8552B",
+      "name_key": "eg.demo3d.legend.deltoidLateral",
+      "role_key": "eg.demo3d.legend.primary"
+    },
+    {
+      "hex": "#F2A33A",
+      "name_key": "eg.demo3d.legend.tricepsBrachii",
+      "role_key": "eg.demo3d.legend.secondary"
+    },
+    {
+      "hex": "#F2A33A",
+      "name_key": "eg.demo3d.legend.trapeziusUpper",
+      "role_key": "eg.demo3d.legend.secondary"
+    }
+  ],
+  "roles": {
+    "primary": [
+      "deltoid_anterior",
+      "deltoid_lateral"
+    ],
+    "secondary": [
+      "triceps_brachii",
+      "trapezius_upper"
+    ],
+    "stabilizing": [
+      "rectus_abdominis"
+    ]
+  },
+  "focus_prefix": null,
+  "motion": null,
+  "full_prefix": null,
+  "review": null,
+  "note": "29/12: bản chuẩn, chân rộng bằng hông; chưa có huấn luyện viên duyệt",
+  "modules": {}
+}

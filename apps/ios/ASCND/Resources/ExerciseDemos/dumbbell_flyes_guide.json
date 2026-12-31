@@ -1,0 +1,167 @@
+{
+  "schema": 1,
+  "primary": [
+    "chest"
+  ],
+  "secondary": [
+    "delt_front"
+  ],
+  "equipment": "dumbbell_12kg",
+  "pair": true,
+  "stand": "plain_bench",
+  "center": 0.16,
+  "shadow": [
+    1.5,
+    2.1
+  ],
+  "heights": {
+    "angle": 4.9,
+    "front": 4.8,
+    "side": 4.2,
+    "back": 4.8
+  },
+  "steps": [
+    {
+      "id": "whole",
+      "view": "angle",
+      "height": 4.9,
+      "lines": [],
+      "text": {
+        "en": {
+          "title": "Watch the whole rep",
+          "body": "Main muscle: chest. Also working: front delts. Open your arms slowly in a wide arc, close them like a hug."
+        },
+        "es": {
+          "title": "Mira la repetición completa",
+          "body": "Músculo principal: pecho. También trabaja: hombro anterior. Abre los brazos despacio en un arco amplio y ciérralos como en un abrazo."
+        },
+        "vi": {
+          "title": "Xem trọn động tác",
+          "body": "Cơ chính: ngực. Cơ phụ: vai trước. Mở tay chậm thành vòng cung, rồi khép lại như đang ôm."
+        }
+      }
+    },
+    {
+      "id": "elbows",
+      "view": "front",
+      "height": 4.8,
+      "pause": 1.8,
+      "lines": [
+        {
+          "from": {
+            "joint": "shoulder"
+          },
+          "to": {
+            "joint": "elbow"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        },
+        {
+          "from": {
+            "joint": "elbow"
+          },
+          "to": {
+            "joint": "wrist"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Soft elbows, keep the angle",
+          "body": "Your elbows hardly change all the way. Bend them more and it becomes a press."
+        },
+        "es": {
+          "title": "Codos algo flexionados, fijos",
+          "body": "El ángulo casi no cambia en todo el recorrido. Si doblas más, se vuelve un press."
+        },
+        "vi": {
+          "title": "Khuỷu hơi cong, giữ nguyên",
+          "body": "Độ cong không đổi cả rep. Gập thêm khuỷu thì thành bài đẩy."
+        }
+      }
+    },
+    {
+      "id": "depth",
+      "view": "front",
+      "height": 4.8,
+      "pause": 3.0,
+      "lines": [
+        {
+          "from": {
+            "joint": "shoulder"
+          },
+          "to": {
+            "joint": "elbow"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Stop level with the bench",
+          "body": "Lower until you feel a light stretch in your chest. Deeper can hurt your shoulders."
+        },
+        "es": {
+          "title": "Para a la altura del banco",
+          "body": "Baja hasta notar un estiramiento suave en el pecho. Más abajo puede dañar los hombros."
+        },
+        "vi": {
+          "title": "Mở tới khi ngực căng",
+          "body": "Tay ngang mặt ghế là dừng. Cố xuống sâu hơn dễ đau vai."
+        }
+      }
+    },
+    {
+      "id": "top",
+      "view": "angle",
+      "height": 4.9,
+      "pause": 0.3,
+      "lines": [
+        {
+          "from": {
+            "joint": "shoulder"
+          },
+          "to": {
+            "joint": "wrist"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Close above your shoulders",
+          "body": "Palms face each other, dumbbells close but not touching. Go lighter than when you press."
+        },
+        "es": {
+          "title": "Cierra sobre los hombros",
+          "body": "Palmas enfrentadas, mancuernas cerca sin tocarse. Ve más ligero que en el press."
+        },
+        "vi": {
+          "title": "Khép tay, siết ngực",
+          "body": "Lòng bàn tay quay vào nhau, dừng ngay trên ngực. Bài này cần cảm nhận cơ, đi tạ nhẹ thôi."
+        }
+      }
+    }
+  ]
+}

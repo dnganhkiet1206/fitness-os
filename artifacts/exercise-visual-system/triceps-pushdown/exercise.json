@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "exercise_id": "triceps_pushdown",
+  "exercise_name": "Triceps Pushdown",
+  "exercise_category": "upper_body_push",
+  "equipment": [
+    "cable_machine"
+  ],
+  "primary_muscles": [
+    "triceps_brachii"
+  ],
+  "secondary_muscles": [],
+  "stabilizing_muscles": [
+    "rectus_abdominis"
+  ],
+  "motion_source_id": "solved_figure_pose_v1",
+  "motion_source_type": "MANUAL_KEYFRAME",
+  "motion_source_license": "Original motion solved by figure/pushdown.py in this repository. No third-party motion data, no motion capture, no generated video.",
+  "motion_source_verification": "UNVERIFIED — NOT APPROVED FOR PRODUCTION",
+  "app_demo": {
+    "title": "Triceps Pushdown",
+    "family_label": "triceps_pushdown (nhân vật tự nặn)",
+    "figure_only": true,
+    "note": "29/12: bản chuẩn trên máy cáp với thanh thẳng, nắm sấp rộng bằng vai; chưa có huấn luyện viên duyệt",
+    "review": null,
+    "aliases": [
+      "triceps pushdown",
+      "tricep pushdown",
+      "triceps pushdowns",
+      "triceps push down",
+      "cable pushdown"
+    ],
+    "catalog_order": 44,
+    "duration_s": 3.8
+  },
+  "motion_provenance": [
+    {
+      "what": "motion",
+      "source": "figure/pushdown.py (this repository): every pose is solved from the lengths of the hand-made figure",
+      "license": "original work of this repository"
+    },
+    {
+      "what": "overhand grip at shoulder width, elbows fixed beside the ribs, only the forearms move, arms straightened in front of the thighs, wrists straight, slow return",
+      "source": "YouTube LXkCrxn3caQ (PureGym, How To Do A Tricep Pushdown); puregym.com, bodybuilding.com, fitbod.me and strengthlog.com triceps pushdown (search summaries)",
+      "license": "facts (read or watched only, nothing downloaded or copied)"
+    }
+  ]
+}

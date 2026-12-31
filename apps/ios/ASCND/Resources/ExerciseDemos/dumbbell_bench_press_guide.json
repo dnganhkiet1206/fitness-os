@@ -1,0 +1,188 @@
+{
+  "schema": 1,
+  "primary": [
+    "chest"
+  ],
+  "secondary": [
+    "delt_front",
+    "triceps"
+  ],
+  "equipment": "dumbbell_12kg",
+  "pair": true,
+  "stand": "plain_bench",
+  "center": 0.16,
+  "shadow": [
+    1.35,
+    2.1
+  ],
+  "heights": {
+    "angle": 4.4,
+    "front": 4.4,
+    "side": 4.2,
+    "back": 4.4
+  },
+  "steps": [
+    {
+      "id": "whole",
+      "view": "angle",
+      "height": 4.4,
+      "lines": [],
+      "text": {
+        "en": {
+          "title": "Watch the whole rep",
+          "body": "Main muscle: chest. Also working: front delts, triceps. Lower the dumbbells slowly, press up firmly."
+        },
+        "es": {
+          "title": "Mira la repetición completa",
+          "body": "Músculo principal: pecho. También trabajan: hombro anterior, tríceps. Baja las mancuernas despacio y empuja con decisión."
+        },
+        "vi": {
+          "title": "Xem trọn động tác",
+          "body": "Cơ chính: ngực. Cơ phụ: vai trước, tay sau. Hạ tạ chậm khoảng 2 giây, rồi đẩy lên mạnh."
+        }
+      }
+    },
+    {
+      "id": "base",
+      "view": "side",
+      "height": 4.0,
+      "fade_equipment": true,
+      "lines": [
+        {
+          "from": {
+            "joint": "hip"
+          },
+          "to": {
+            "joint": "shoulder"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Set your base",
+          "body": "Pull your shoulder blades back and down. Glutes on the bench, both feet planted."
+        },
+        "es": {
+          "title": "Prepara tu base",
+          "body": "Junta las escápulas y llévalas abajo. Glúteos en el banco, los dos pies firmes."
+        },
+        "vi": {
+          "title": "Khoá người trên ghế",
+          "body": "Ép hai bả vai lại và xuống ghế. Mông chạm ghế, hai bàn chân đạp chắc sàn."
+        }
+      }
+    },
+    {
+      "id": "forearm",
+      "view": "front",
+      "height": 3.4,
+      "pause": 2.5,
+      "lines": [
+        {
+          "from": {
+            "joint": "elbow"
+          },
+          "to": {
+            "joint": "wrist"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Lower beside your chest",
+          "body": "Elbows go a little below your body until your chest stretches. Forearms stay upright."
+        },
+        "es": {
+          "title": "Baja junto al pecho",
+          "body": "Los codos bajan un poco más que el cuerpo hasta estirar el pecho. Antebrazos siempre verticales."
+        },
+        "vi": {
+          "title": "Hạ sâu tới khi ngực căng",
+          "body": "Tạ xuống cạnh ngực, khuỷu thấp hơn thân một chút. Cẳng tay luôn dựng đứng."
+        }
+      }
+    },
+    {
+      "id": "elbows",
+      "view": "angle",
+      "height": 3.7,
+      "pause": 2.5,
+      "lines": [
+        {
+          "from": {
+            "joint": "shoulder"
+          },
+          "to": {
+            "joint": "elbow"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Do not flare your elbows",
+          "body": "Tuck them to about 45–70 degrees from your body. Straight out to the sides is hard on your shoulders."
+        },
+        "es": {
+          "title": "No abras los codos",
+          "body": "Mantenlos a unos 45–70 grados del cuerpo. Abiertos en cruz castigan los hombros."
+        },
+        "vi": {
+          "title": "Khuỷu không bè ngang vai",
+          "body": "Khép khuỷu chếch về phía hông, khoảng 45–70 độ so với thân. Bè ngang dễ đau vai."
+        }
+      }
+    },
+    {
+      "id": "top",
+      "view": "front",
+      "height": 4.2,
+      "pause": 0.2,
+      "lines": [
+        {
+          "from": {
+            "joint": "shoulder"
+          },
+          "to": {
+            "joint": "wrist"
+          },
+          "style": "dotted",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Finish over your shoulders",
+          "body": "The dumbbells come close without touching. Keep your shoulder blades on the bench."
+        },
+        "es": {
+          "title": "Termina sobre los hombros",
+          "body": "Las mancuernas se acercan sin tocarse. Las escápulas siguen en el banco."
+        },
+        "vi": {
+          "title": "Đẩy lên trên vai, siết ngực",
+          "body": "Hai tạ lại gần nhau, không cần đập vào nhau. Bả vai vẫn ép xuống ghế."
+        }
+      }
+    }
+  ]
+}

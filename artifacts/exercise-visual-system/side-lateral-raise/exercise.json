@@ -94,6 +94,11 @@
       "what": "muscle roles (target -> primary, synergists -> secondary, stabilizers -> stabilizing)",
       "source": "ExRx https://exrx.net/WeightExercises/DeltoidLateral/DBLateralRaise",
       "license": "facts"
+    },
+    {
+      "what": "figure version (28/12/2026): arms a little ahead of the body, stops with the elbows level with the shoulders",
+      "source": "figure/lateral.py (this repository), solved from the figure's own lengths; technique checked against YouTube XPPfnSEATJA; ACE exercise library (lateral raise) (watched only, nothing downloaded or copied)",
+      "license": "original work of this repository; facts"
     }
   ],
   "phase_cues": {
@@ -317,7 +322,7 @@
   "app_demo": {
     "title": "Side Lateral Raise",
     "family_label": "raise_lateral",
-    "note": "Kiệt 14/11: chưa đúng. Đã sửa theo ảnh ExRx: bắt đầu tạ trước đùi, thân hơi cúi, gối hơi gập; ở đỉnh khuỷu ngang vai ngay bên vai, cẳng tay chếch trước; tay cầm nằm ngang (trước bị xoay nghiêng ~45°); vai nâng theo tay. QA 18/18. Chờ Kiệt xem lại",
+    "note": "28/12: dựng lại trên nhân vật tự nặn, bản chuẩn (không phải biến thể); chưa có huấn luyện viên duyệt",
     "review": null,
     "aliases": [
       "side lateral raise",

@@ -1,0 +1,153 @@
+{
+  "schema": 1,
+  "primary": [
+    "delt_front",
+    "delt_side"
+  ],
+  "secondary": [
+    "triceps",
+    "traps"
+  ],
+  "equipment": "barbell_60kg",
+  "stand": "shoulder_bench",
+  "center": -0.05,
+  "shadow": [
+    2.2,
+    1.6
+  ],
+  "heights": {
+    "angle": 5.0,
+    "front": 5.2,
+    "side": 4.8,
+    "back": 5.2
+  },
+  "steps": [
+    {
+      "id": "whole",
+      "view": "angle",
+      "height": 5.0,
+      "lines": [],
+      "text": {
+        "en": {
+          "title": "Watch the whole rep",
+          "body": "Main muscles: front delts, side delts. Also working: triceps, traps. Press up firmly, lower slowly."
+        },
+        "es": {
+          "title": "Mira la repetición completa",
+          "body": "Músculos principales: hombro anterior, hombro lateral. También trabajan: tríceps, trapecios. Empuja con decisión y baja despacio."
+        },
+        "vi": {
+          "title": "Xem trọn động tác",
+          "body": "Cơ chính: vai trước, vai giữa. Cơ phụ: tay sau, cầu vai. Đẩy thanh lên mạnh, rồi hạ xuống chậm."
+        }
+      }
+    },
+    {
+      "id": "seat",
+      "view": "side",
+      "height": 4.6,
+      "fade_equipment": true,
+      "lines": [
+        {
+          "from": {
+            "joint": "hip"
+          },
+          "to": {
+            "joint": "shoulder"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Sit tight against the pad",
+          "body": "Glutes and upper back on the pad, belly tight. Feet flat, no big arch in your lower back."
+        },
+        "es": {
+          "title": "Pégate al respaldo",
+          "body": "Glúteos y espalda alta en el respaldo, abdomen firme. Pies planos, sin arquear mucho la espalda baja."
+        },
+        "vi": {
+          "title": "Tựa chắc vào ghế",
+          "body": "Mông và lưng trên chạm ghế, gồng core. Lưng dưới không ưỡn khi đẩy."
+        }
+      }
+    },
+    {
+      "id": "rack",
+      "view": "front",
+      "height": 4.6,
+      "pause": 0.5,
+      "lines": [
+        {
+          "from": {
+            "joint": "elbow"
+          },
+          "to": {
+            "joint": "wrist"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ],
+          "mirror": true
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Forearms straight up",
+          "body": "Hands a little wider than your shoulders. Lower the bar to chin level, wrists over elbows."
+        },
+        "es": {
+          "title": "Antebrazos verticales",
+          "body": "Manos algo más abiertas que los hombros. Baja la barra hasta la barbilla, muñecas sobre los codos."
+        },
+        "vi": {
+          "title": "Hạ thanh ngang cằm",
+          "body": "Nắm rộng hơn vai một chút. Cẳng tay dựng đứng, khuỷu ngay dưới thanh."
+        }
+      }
+    },
+    {
+      "id": "top",
+      "view": "side",
+      "height": 4.8,
+      "pause": 2.2,
+      "fade_equipment": true,
+      "lines": [
+        {
+          "from": {
+            "joint": "shoulder"
+          },
+          "to": {
+            "joint": "wrist"
+          },
+          "style": "solid",
+          "dots": [
+            true,
+            true
+          ]
+        }
+      ],
+      "text": {
+        "en": {
+          "title": "Finish over your shoulders",
+          "body": "The bar goes straight up in front of your face, then back over your shoulders. Arms straight, no jerk."
+        },
+        "es": {
+          "title": "Termina sobre los hombros",
+          "body": "La barra sube recta delante de la cara y luego vuelve sobre los hombros. Brazos extendidos, sin tirones."
+        },
+        "vi": {
+          "title": "Đẩy lên trên vai",
+          "body": "Thanh đi sát mặt, qua trán thì đưa về ngay trên vai. Tay thẳng là xong rep."
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "exercise_id": "standing_dumbbell_press",
+  "exercise_name": "Standing Dumbbell Press",
+  "exercise_category": "upper_body_push",
+  "equipment": [
+    "dumbbell"
+  ],
+  "primary_muscles": [
+    "deltoid_anterior",
+    "deltoid_lateral"
+  ],
+  "secondary_muscles": [
+    "triceps_brachii",
+    "trapezius_upper"
+  ],
+  "stabilizing_muscles": [
+    "rectus_abdominis",
+    "gluteus_maximus"
+  ],
+  "motion_source_id": "solved_figure_pose_v1",
+  "motion_source_type": "MANUAL_KEYFRAME",
+  "motion_source_license": "Original motion solved by figure/dbohp.py in this repository. No third-party motion data, no motion capture, no generated video.",
+  "motion_source_verification": "UNVERIFIED — NOT APPROVED FOR PRODUCTION",
+  "app_demo": {
+    "title": "Standing Dumbbell Press",
+    "family_label": "standing_dumbbell_press (nhân vật tự nặn)",
+    "figure_only": true,
+    "note": "29/12: bản chuẩn, đứng, khuỷu hơi ra trước, lòng bàn tay hướng ra trước chếch vào trong; chưa có huấn luyện viên duyệt",
+    "review": null,
+    "aliases": [
+      "standing dumbbell press",
+      "standing dumbbell shoulder press",
+      "standing db press"
+    ],
+    "catalog_order": 34,
+    "duration_s": 5.2
+  },
+  "motion_provenance": [
+    {
+      "what": "motion",
+      "source": "figure/dbohp.py (this repository): every pose is solved from the lengths of the hand-made figure",
+      "license": "original work of this repository"
+    },
+    {
+      "what": "standing feet hip-wide, dumbbells start beside the shoulders at ear height, elbows under the wrists and a little in front, forearms upright, dumbbells finish above the shoulders without touching",
+      "source": "YouTube Raemd3qWgJc (Standing Dumbbell Shoulder Press); arms as in dumbbell_shoulder_press",
+      "license": "facts (read or watched only, nothing downloaded or copied)"
+    }
+  ]
+}

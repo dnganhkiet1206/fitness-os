@@ -47,6 +47,12 @@ public enum RoomPanel {
     min(size, width / (em * Double(max(1, s.count))))
   }
 
+  /// Width of a bold figure such as "+2%" in the system font. One average per letter is not enough here: "+" and "%" are
+  /// wide, and the arrow in front of them ended up on top of the "+" (Kiệt 28/12).
+  static func width(_ s: String, _ size: Double) -> Double {
+    s.reduce(0) { $0 + ($1 == "%" ? 0.9 : ".,: ".contains($1) ? 0.32 : 0.66) } * size
+  }
+
   static func text(_ s: String, _ x: Double, _ y: Double, _ size: Double, _ colour: String, weight: Double = 700, anchor: String = "start") -> Element {
     Element(
       "Text",
@@ -130,7 +136,7 @@ public enum RoomPanel {
       out.append(text(d.aside, right, r.y + 29.6, size, colour, weight: 700, anchor: "end"))
       if d.good {
         // mũi tên lên: chỉ có khi số thật sự tăng
-        let ax = right - 0.58 * size * Double(d.aside.count) - 4.5
+        let ax = right - width(d.aside, size) - 6.5
         out.append(KoaBedroom.line("M\(ax) \(r.y + 29)V\(r.y + 22.6)M\(ax - 2.8) \(r.y + 25.4)L\(ax) \(r.y + 22.6)L\(ax + 2.8) \(r.y + 25.4)", colour, width: 1.5))
       }
     }
